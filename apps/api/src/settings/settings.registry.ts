@@ -61,6 +61,14 @@ export const SETTINGS = {
   /** Ruxsat etilgan telefon prefikslari. */
   otp_allowed_phone_prefixes: { schema: z.array(z.string()), default: ['+998'], public: false },
   password_max_failed_attempts: { schema: z.number().int().min(3), default: 5, public: false },
+  /** Admin kontent (W4): moderator elementni necha daqiqaga qulflaydi (claim). */
+  moderation_lock_minutes: { schema: z.number().int().min(1).max(240), default: 15, public: false },
+  /** Maxfiylik so'rovlari (eksport/o'chirish) SLA, kunlarda. */
+  privacy_request_sla_days: { schema: z.number().int().min(1).max(90), default: 30, public: false },
+  /** Moderatsiyada audio tinglash havolasi amal qilish muddati (soniya). */
+  moderation_preview_ttl_sec: { schema: z.number().int().min(30).max(900), default: 120, public: false },
+  /** Admin "view-as" (faqat o'qish) sessiyasi davomiyligi, daqiqalarda. */
+  impersonation_minutes: { schema: z.number().int().min(5).max(120), default: 30, public: false },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
