@@ -92,6 +92,8 @@ export const JOBS = {
   sendCampaign: 'send-campaign',
   // royalty
   royaltyCalculate: 'royalty-calculate',
+  /** Admin yaratgan run'ni bajarish (API `RoyaltyCalculationService.execute(runId)`, idempotent). */
+  royaltyExecuteRun: 'royalty-execute-run',
   // billing (API BillingJobsService bajaradi)
   billingSweep: BILLING_JOBS.sweep,
   billingCharge: BILLING_JOBS.charge,
@@ -178,6 +180,8 @@ export const royaltyCalculateJobSchema = z.object({
   rerun: z.boolean().optional(),
   requestedById: uuid.optional(),
 });
+/** Admin panelda yaratilgan (`running`) run — worker bajaradi; `running` bo'lmasa hech narsa qilinmaydi. */
+export const royaltyExecuteRunJobSchema = z.object({ runId: uuid });
 
 // ---------------------------------------------------------------- maintenance
 export const dispatchOutboxJobSchema = z.object({}).strict();
@@ -225,6 +229,7 @@ export const jobPayloadSchemas = {
   [JOBS.pushReceipts]: pushReceiptsJobSchema,
   [JOBS.sendCampaign]: sendCampaignJobSchema,
   [JOBS.royaltyCalculate]: royaltyCalculateJobSchema,
+  [JOBS.royaltyExecuteRun]: royaltyExecuteRunJobSchema,
   [JOBS.billingSweep]: billingJobPayloadSchemas[BILLING_JOBS.sweep],
   [JOBS.billingCharge]: billingJobPayloadSchemas[BILLING_JOBS.charge],
   [JOBS.billingExpirePending]: billingJobPayloadSchemas[BILLING_JOBS.expirePending],
@@ -278,6 +283,7 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.pushReceipts]: QUEUES.notifications,
   [JOBS.sendCampaign]: QUEUES.notifications,
   [JOBS.royaltyCalculate]: QUEUES.royalty,
+  [JOBS.royaltyExecuteRun]: QUEUES.royalty,
   [JOBS.billingSweep]: QUEUES.billing,
   [JOBS.billingCharge]: QUEUES.billing,
   [JOBS.billingExpirePending]: QUEUES.billing,
@@ -376,6 +382,8 @@ export function defaultJobId<N extends JobName>(name: N, data: JobPayload<N>): s
       return `notif-${String(d.notificationId)}`;
     case JOBS.releaseFanout:
       return `fanout-${String(d.targetType)}-${String(d.targetId)}`;
+    case JOBS.royaltyExecuteRun:
+      return `royalty-run-${String(d.runId)}`;
     case JOBS.privacyExport:
     case JOBS.privacyDelete:
       return `privacy-${String(d.requestId)}`;

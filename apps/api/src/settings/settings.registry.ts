@@ -70,6 +70,8 @@ export const SETTINGS = {
   /** Ruxsat etilgan telefon prefikslari. */
   otp_allowed_phone_prefixes: { schema: z.array(z.string()), default: ['+998'], public: false },
   password_max_failed_attempts: { schema: z.number().int().min(3), default: 5, public: false },
+  /** Admin marshrutlari (/admin/*) faqat ip_allowlist (scope=admin) dagi IP'lardan. Ro'yxat bo'sh bo'lsa cheklov yo'q. */
+  admin_ip_allowlist_enabled: { schema: z.boolean(), default: false, public: false },
   /** Email havolalari (tasdiqlash, parolni tiklash, email almashtirish): muddatlar va yuborish cheklovlari. */
   auth_email_limits: {
     schema: z.object({
@@ -303,6 +305,7 @@ export const FOUR_EYES_SETTING_KEYS = [
   'platform_share_bps',
   'payout_min_amount_minor',
   'subscription_grace_days',
+  'admin_ip_allowlist_enabled',
 ] as const satisfies readonly SettingKey[];
 
 export const requiresFourEyes = (key: SettingKey): boolean => (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);

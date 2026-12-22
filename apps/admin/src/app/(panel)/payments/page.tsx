@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { Transaction } from '@zornavo/shared';
-import { Badge, Button, ConfirmDialog, PageHeader, StatusBadge, formatDateTime, formatUzs } from '@zornavo/panel-ui';
+import { Badge, Button, Dialog, DialogContent, Field, Input, PageHeader, StatusBadge, Textarea, formatDateTime, formatUzs, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
-import { useUpdateRow } from '@/lib/hooks';
+import { useInvalidate } from '@/lib/hooks';
+import { opsApi } from '@/lib/api-ext/ops';
+import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
 
@@ -14,9 +15,26 @@ const PROVIDERS = { click: 'Click', payme: 'Payme', uzum: 'Uzum', card: 'Uzcard 
 export default function PaymentsPage() {
   const { t, locale } = useT();
   const { can } = useSession();
-  const api = getApi();
-  const upd = useUpdateRow('transactions');
+  const invalidate = useInvalidate();
   const [refund, setRefund] = useState<Transaction | null>(null);
+  const [reason, setReason] = useState('');
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const amountOk = !amount || (Number(amount) > 0 && refund !== null && Number(amount) <= refund.amountUzs);
+  const doRefund = async () => {
+    if (!refund) return;
+    setBusy(true);
+    try {
+      const r = await opsApi().refund(refund.id, { reason: reason.trim(), ...(amount ? { amountMinor: String(Math.round(Number(amount) * 100)) } : {}) });
+      toast.success(r.status === 'succeeded' ? t('payments.refunded') : t('xFinance.refundPending'));
+      setRefund(null); setReason(''); setAmount('');
+      await invalidate('transactions');
+    } catch (e) {
+      toast.error(errorText(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       <PageHeader title={t('payments.title')} description={t('payments.subtitle')} />
@@ -41,15 +59,19 @@ export default function PaymentsPage() {
         ]}
         rowActions={(x) => can('billing.refund') && x.status === 'succeeded' && <Button size="sm" variant="ghost" onClick={() => setRefund(x)}><RotateCcw /> {t('payments.refund')}</Button>}
       />
-      <ConfirmDialog
-        open={!!refund}
-        onOpenChange={(o) => !o && setRefund(null)}
-        title={t('payments.refundConfirm', { amount: refund ? formatUzs(refund.amountUzs, locale) : '' })}
-        description={t('payments.refundBody')}
-        confirmLabel={t('payments.refund')}
-        cancelLabel={t('common.cancel')}
-        onConfirm={async () => { if (!refund) return; await api.action('payments.refund', { target: refund.id }); upd(refund.id, { status: 'refunded' }, { message: t('payments.refunded') }); setRefund(null); }}
-      />
+      <Dialog open={!!refund} onOpenChange={(o) => !o && setRefund(null)}>
+        <DialogContent
+          title={t('payments.refundConfirm', { amount: refund ? formatUzs(refund.amountUzs, locale) : '' })}
+          description={t('payments.refundBody')}
+          closeLabel={t('common.close')}
+          footer={<><Button variant="secondary" onClick={() => setRefund(null)}>{t('common.cancel')}</Button><Button variant="danger" disabled={busy || reason.trim().length < 3 || !amountOk} onClick={() => void doRefund()}><RotateCcw /> {t('payments.refund')}</Button></>}
+        >
+          <div className="flex flex-col gap-4">
+            <Field label={t('xFinance.refundAmount')} hint={t('xFinance.refundFull')} error={amountOk ? undefined : t('validation.invalid')}><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} /></Field>
+            <Field label={t('xFinance.refundReason')}><Textarea rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
