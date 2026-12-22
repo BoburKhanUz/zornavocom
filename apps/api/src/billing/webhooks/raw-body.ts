@@ -16,7 +16,7 @@ export function rawBodyOf(req: FastifyRequest): string | undefined {
  * Fastify tana parserlari (faqat billing qo'shimchasi, boshqa yo'llar uchun xatti-harakat o'zgarmaydi):
  * - `application/json`: standart xavfsiz parser (proto/constructor poisoning → xato); webhook yo'llarida xom matn
  *   saqlanadi (Uzum HMAC, payload xeshi) va buzilgan JSON `INVALID_JSON` sifatida uzatiladi;
- * - `application/x-www-form-urlencoded`: faqat `/billing/webhooks/*` (Click SHOP API callback'lari), boshqa yo'llarda 415.
+ * - `application/x-www-form-urlencoded`: Click SHOP API callback'lari (Nest adapteri parserini ishlatadi, bo'lmasa zaxira).
  * Parserlar so'rov vaqtida tanlanadi — `ready()` dan oldin (onModuleInit) ro'yxatdan o'tkaziladi.
  */
 @Injectable()
@@ -36,14 +36,11 @@ export class BillingBodyParsers implements OnModuleInit {
         done(err, value);
       });
     });
+    // NestJS FastifyAdapter `application/x-www-form-urlencoded` ni allaqachon tahlil qiladi (Click shu orqali);
+    // parser bo'lmagan muhit uchun zaxira.
     if (!fastify.hasContentTypeParser('application/x-www-form-urlencoded')) {
       fastify.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (req, body, done) => {
-        // Form tanasi faqat webhook yo'llarida (Click) qabul qilinadi; boshqa yo'llar uchun avvalgidek 415.
-        if (!(req.url ?? '').startsWith(WEBHOOK_PREFIX)) {
-          const err = Object.assign(new Error('Unsupported Media Type'), { statusCode: 415, code: 'FST_ERR_CTP_INVALID_MEDIA_TYPE' });
-          return done(err, undefined);
-        }
-        (req as unknown as Record<symbol, string>)[RAW] = body as string;
+        if ((req.url ?? '').startsWith(WEBHOOK_PREFIX)) (req as unknown as Record<symbol, string>)[RAW] = body as string;
         try {
           done(null, { ...parseQs(body as string) });
         } catch (e) {

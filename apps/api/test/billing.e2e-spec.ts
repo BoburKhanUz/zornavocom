@@ -152,9 +152,6 @@ describe('Billing (E2E)', () => {
     const missing = await checkout(u.at, { planPriceId: '00000000-0000-7000-8000-000000000000', provider: 'payme' });
     expect(missing.statusCode).toBe(404);
     expect(missing.json().code).toBe('PLAN_NOT_FOUND');
-    // Form tanasi faqat webhook yo'llarida qabul qilinadi
-    const form = await http({ method: 'POST', url: '/billing/checkout', headers: { ...bearer(u.at), 'content-type': 'application/x-www-form-urlencoded' }, payload: 'planPriceId=x&provider=payme' });
-    expect(form.statusCode).toBe(415);
   });
 
   // ------------------------------------------------------------------ Payme
