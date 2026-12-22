@@ -52,7 +52,7 @@ function subscription(code: 'individual' | 'family'): SubscriptionView {
     members:
       code === 'family'
         ? [
-            { id: uuid(301), userId: uuid(401), displayName: 'Siz', role: 'owner', status: 'active', invitePhoneMasked: null, inviteExpiresAt: null, joinedAt: iso(-40) },
+            { id: uuid(301), userId: uuid(401), displayName: 'Aziz', role: 'owner', status: 'active', invitePhoneMasked: null, inviteExpiresAt: null, joinedAt: iso(-40) },
             { id: uuid(302), userId: uuid(402), displayName: 'Madina', role: 'member', status: 'active', invitePhoneMasked: null, inviteExpiresAt: null, joinedAt: iso(-30) },
             { id: uuid(303), userId: null, displayName: null, role: 'member', status: 'invited', invitePhoneMasked: '+998 90 *** ** 12', inviteExpiresAt: iso(2), joinedAt: null },
           ]

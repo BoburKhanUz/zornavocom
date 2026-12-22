@@ -138,7 +138,7 @@ export function PaywallView() {
         </div>
       )}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <div role="radiogroup" aria-label={t('periodLabel')} className="inline-flex rounded-full border border-white/10 bg-surface p-1">
             {(['month', 'year'] as const).map((p) => (
@@ -149,7 +149,7 @@ export function PaywallView() {
                 aria-checked={period === p}
                 onClick={() => setPeriod(p)}
                 className={cn(
-                  'flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors',
+                  'flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors sm:px-5',
                   period === p ? 'bg-accent text-on-accent' : 'text-fg-2 hover:text-fg',
                 )}
               >
@@ -161,7 +161,7 @@ export function PaywallView() {
             ))}
           </div>
 
-          <div role="radiogroup" aria-label={t('choose')} className="mt-5 grid gap-4 md:grid-cols-3">
+          <div role="radiogroup" aria-label={t('choose')} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
             {plans.isPending
               ? [0, 1, 2].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-surface" />)
               : plans.data.plans.map((plan) => (
@@ -215,7 +215,7 @@ export function PaywallView() {
                   aria-checked={provider === p}
                   onClick={() => setProvider(p)}
                   className={cn(
-                    'flex h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors disabled:opacity-50',
+                    'flex h-12 items-center justify-center gap-1.5 rounded-xl border px-2 text-center text-[13px] font-semibold leading-tight transition-colors disabled:opacity-50',
                     provider === p ? 'border-accent bg-accent/10 text-fg' : 'border-white/10 text-fg-2 hover:border-white/25 hover:text-fg',
                   )}
                 >
@@ -332,7 +332,7 @@ function PlanCard({ plan, price, selected, trialAvailable, onSelect }: { plan: B
         </span>
       </span>
       {trialAvailable && price.trialDays > 0 && (
-        <span className="mt-4 inline-flex w-fit rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">{t('trial', { days: price.trialDays })}</span>
+        <span className="mt-4 inline-flex w-fit rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">{t('trialBadge', { days: price.trialDays })}</span>
       )}
     </button>
   );

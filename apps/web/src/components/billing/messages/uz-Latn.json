@@ -74,7 +74,8 @@
     "pay": "{amount} so'm to'lash",
     "redirecting": "To'lov sahifasiga o'tilmoqda…",
     "secureNote": "To'lov provayderning xavfsiz sahifasida amalga oshiriladi. Biz karta ma'lumotlaringizni saqlamaymiz.",
-    "terms": "Davom etib, siz foydalanish shartlariga rozilik bildirasiz. Obunani istalgan vaqtda bekor qilishingiz mumkin."
+    "terms": "Davom etib, siz foydalanish shartlariga rozilik bildirasiz. Obunani istalgan vaqtda bekor qilishingiz mumkin.",
+    "trialBadge": "{days} kun bepul"
   },
   "return": {
     "title": "To'lov holati",

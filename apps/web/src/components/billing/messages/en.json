@@ -50,7 +50,7 @@
     "periodLabel": "Billing period",
     "yearlySave": "2 months free",
     "members": "{count, plural, one {# person} other {up to # people}}",
-    "trial": "{days} days free",
+    "trial": "Try {days} days free",
     "choose": "Choose",
     "selected": "Selected",
     "featuresTitle": "Premium features",
@@ -74,7 +74,8 @@
     "pay": "Pay {amount} UZS",
     "redirecting": "Redirecting to the payment page…",
     "secureNote": "Payment happens on the provider's secure page. We never store your card details.",
-    "terms": "By continuing you agree to the terms of use. You can cancel anytime."
+    "terms": "By continuing you agree to the terms of use. You can cancel anytime.",
+    "trialBadge": "{days} days free"
   },
   "return": {
     "title": "Payment status",

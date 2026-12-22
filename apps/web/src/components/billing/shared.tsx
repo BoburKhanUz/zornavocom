@@ -7,23 +7,32 @@ import { isApiError } from '@/lib/api/errors';
 import { cn } from '@/lib/utils/cn';
 import { billingMessages } from './i18n';
 
-const intlLocale = (l: string) => (l.startsWith('uz') ? 'uz' : l);
-
 /** Tiyin → "25 000" (so'm, kasrsiz agar butun bo'lsa). */
 export function useMoney() {
   const locale = useLocale();
   return (minor: number) => {
-    const sum = minor / 100;
-    return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: Number.isInteger(sum) ? 0 : 2, minimumFractionDigits: 0 })
-      .format(sum)
-      .replace(/\u202f|\u00a0/g, ' ');
+    // O'zbek/rus yozuvi: minglar bo'sh joy bilan ("25 000"), ingliz: vergul ("25,000"). Intl'ning `uz` ma'lumotlari
+    // brauzerlarda bir xil emas, shuning uchun qo'lda.
+    const whole = Math.trunc(minor / 100);
+    const frac = Math.abs(minor % 100);
+    const sep = locale === 'en' ? ',' : '\u00a0';
+    const grouped = String(Math.abs(whole)).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    return `${minor < 0 ? '-' : ''}${grouped}${frac ? `${locale === 'en' ? '.' : ','}${String(frac).padStart(2, '0')}` : ''}`;
   };
 }
 
 export function useDate() {
   const locale = useLocale();
-  return (iso: string | null | undefined) =>
-    iso ? new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Tashkent' }).format(new Date(iso)) : '';
+  return (iso: string | null | undefined) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (locale.startsWith('uz')) {
+      // Brauzerlarda `uz` sana ma'lumotlari to'liq emas — O'zbekistonda keng tarqalgan kk.oo.yyyy shakli.
+      const t = new Date(d.getTime() + 5 * 3_600_000);
+      return `${String(t.getUTCDate()).padStart(2, '0')}.${String(t.getUTCMonth() + 1).padStart(2, '0')}.${t.getUTCFullYear()}`;
+    }
+    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Tashkent' }).format(d);
+  };
 }
 
 /** API xato kodi → tarjima (`billing.errors.*`). */
