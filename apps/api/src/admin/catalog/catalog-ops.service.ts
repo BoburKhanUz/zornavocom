@@ -306,7 +306,9 @@ export class CatalogOpsService {
   async importCsv(body: BulkImportRequest, user: AuthUser): Promise<BulkImportReport> {
     const table = parseCsv(body.csv);
     if (!table.length) throw Errors.badRequest('IMPORT_EMPTY', 'CSV bo\'sh');
-    const header = table[0]!.map((h) => h.trim().toLowerCase());
+    // Admin UI shabloni bilan moslik: track_title → title, release_title → album
+    const ALIASES: Record<string, string> = { track_title: 'title', release_title: 'album' };
+    const header = table[0]!.map((h) => h.trim().toLowerCase()).map((h, _i, all) => (ALIASES[h] && !all.includes(ALIASES[h]!) ? ALIASES[h]! : h));
     const missing = ['title', 'artist'].filter((c) => !header.includes(c));
     if (missing.length) throw Errors.badRequest('IMPORT_BAD_HEADER', 'Majburiy ustunlar yo\'q', { missing, expected: IMPORT_CSV_COLUMNS });
     const dataRows = table.slice(1).filter((r) => r.some((c) => c.trim()));
@@ -319,7 +321,8 @@ export class CatalogOpsService {
     const genres = new Map((await this.prisma.genre.findMany({ select: { id: true, slug: true, nameI18n: true } })).flatMap((g) => [[g.slug, g.id] as const, ...Object.values((g.nameI18n ?? {}) as Record<string, string>).map((n) => [n.toLowerCase(), g.id] as const)]));
     const artistNames = [...new Set(dataRows.map((r) => (r[header.indexOf('artist')] ?? '').trim()).filter(Boolean))];
     const artists = new Map((await this.prisma.artist.findMany({ where: { deletedAt: null, name: { in: artistNames, mode: 'insensitive' } }, select: { id: true, name: true } })).map((a) => [a.name.toLowerCase(), a.id]));
-    const isrcs = dataRows.map((r) => (r[header.indexOf('isrc')] ?? '').trim().toUpperCase()).filter(Boolean);
+    const normIsrc = (v: string) => v.replace(/[\s-]/g, '').toUpperCase();
+    const isrcs = dataRows.map((r) => normIsrc(r[header.indexOf('isrc')] ?? '')).filter(Boolean);
     const liveIsrc = new Set((await this.prisma.track.findMany({ where: { isrc: { in: isrcs }, deletedAt: null, status: { in: ['published', 'scheduled'] } }, select: { isrc: true } })).map((t) => t.isrc!));
     const seenIsrc = new Set<string>();
 
@@ -333,7 +336,7 @@ export class CatalogOpsService {
       const errors: string[] = [];
       const title = get('title');
       const artistName = get('artist');
-      const isrc = get('isrc').toUpperCase();
+      const isrc = normIsrc(get('isrc'));
       if (!title) errors.push('title: bo\'sh');
       if (title.length > 255) errors.push('title: juda uzun');
       if (!artistName) errors.push('artist: bo\'sh');
