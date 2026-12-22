@@ -43,7 +43,10 @@ function fill(t: Translate, key: string, values: Record<string, string | number>
   const raw = t.raw?.(key);
   if (typeof raw !== 'string') return values;
   const out = { ...values };
-  for (const m of raw.matchAll(PLACEHOLDER_RE)) if (!(m[1] in out)) out[m[1]] = '';
+  for (const m of raw.matchAll(PLACEHOLDER_RE)) {
+    const name = m[1];
+    if (name && !(name in out)) out[name] = '';
+  }
   return out;
 }
 
@@ -67,4 +70,22 @@ export function notificationText(
     };
   }
   return { title: t('fallback'), body: null };
+}
+
+/** "5 daqiqa oldin" kabi nisbiy vaqt; 7 kundan eski — sana. */
+export function relativeTime(iso: string, locale: string, now = Date.now()): string | null {
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return null;
+  const sec = Math.round((ts - now) / 1000);
+  const abs = Math.abs(sec);
+  if (abs < 45) return null; // UI "hozirgina" ko'rsatadi
+  try {
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    if (abs < 3600) return rtf.format(Math.round(sec / 60), 'minute');
+    if (abs < 86_400) return rtf.format(Math.round(sec / 3600), 'hour');
+    if (abs < 7 * 86_400) return rtf.format(Math.round(sec / 86_400), 'day');
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(ts));
+  } catch {
+    return new Date(ts).toISOString().slice(0, 10);
+  }
 }

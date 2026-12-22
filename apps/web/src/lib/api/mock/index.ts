@@ -13,6 +13,10 @@ import {
   type AlbumSummary,
   type ArtistSummary,
   type Locale,
+  type NotificationPreferenceItem,
+  type NotificationView,
+  NOTIFICATION_TYPES,
+  USER_NOTIFICATION_CHANNELS,
   type TrackSummary,
   type UserMe,
 } from '@zornavo/shared';
@@ -63,7 +67,42 @@ interface MockDb {
   /** Tasdiqlanmagan (ro'yxatdan o'tgan) emaillar. */
   pendingEmails?: string[];
   failedLogins: number;
+  notifications?: NotificationView[];
+  notificationPrefs?: NotificationPreferenceItem[];
 }
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+/** Demo inbox: turli bildirishnoma turlari (matn klientda i18n orqali). */
+const seedNotifications = (): NotificationView[] => {
+  const n = (
+    i: number,
+    type: NotificationView['type'],
+    titleKey: string,
+    params: Record<string, unknown> | null,
+    data: Record<string, unknown> | null,
+    h: number,
+    read = false,
+  ): NotificationView => ({
+    id: `00000000-0000-4000-8000-0000000f${String(i).padStart(4, '0')}`,
+    type,
+    titleKey,
+    params,
+    data,
+    imageUrl: null,
+    read,
+    readAt: read ? hoursAgo(h - 0.5) : null,
+    createdAt: hoursAgo(h),
+  });
+  return [
+    n(1, 'new_release', 'notifications.new_release', { artist: 'Shahzoda', title: 'Yangi tong' }, { route: `/album/${ids.album(2)}`, targetType: 'album', targetId: ids.album(2) }, 0.3),
+    n(2, 'comment_reply', 'notifications.comment_reply', { actorName: 'Dilnoza', trackTitle: 'Toshkent oqshomi' }, { trackId: ids.track(3) }, 2),
+    n(3, 'system', 'notifications.legal_update', { document: 'Foydalanish shartlari', date: '2027-01-25' }, { route: '/terms', code: 'terms_of_use' }, 20),
+    n(4, 'subscription', 'notifications.billing.renewed', { until: '2027-01-22T00:00:00Z' }, { link: '/account/subscription' }, 30, true),
+    n(5, 'system', 'notifications.security.password_changed', { at: hoursAgo(50) }, { kind: 'security', event: 'password_changed' }, 50, true),
+    n(6, 'payment', 'notifications.billing.payment_failed', { code: null }, { link: '/account/subscription' }, 72, true),
+    n(7, 'new_release', 'notifications.new_release', { artist: 'Ozodbek Nazarbekov', title: 'Sevgi qo\u02bbshig\u02bbi' }, { route: `/artist/${ids.artist(3)}` }, 120, true),
+  ];
+};
 
 const STORAGE_KEY = 'zn-mock-db-v1';
 
@@ -695,6 +734,76 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             ...db.history.filter((h) => h.trackId !== event.trackId),
           ].slice(0, 100);
           save();
+        }),
+    },
+    notifications: {
+      list: (o = {}) =>
+        delay(() => {
+          requireUser();
+          const all = (db.notifications ??= seedNotifications()).filter((x) => !o.unreadOnly || !x.read);
+          const limit = o.limit ?? 20;
+          const start = o.cursor ? all.findIndex((x) => x.id === o.cursor) + 1 : 0;
+          const items = all.slice(start, start + limit);
+          return { items, nextCursor: start + limit < all.length ? (items[items.length - 1]?.id ?? null) : null };
+        }),
+      unreadCount: () =>
+        delay(() => {
+          requireUser();
+          return (db.notifications ??= seedNotifications()).filter((x) => !x.read).length;
+        }),
+      markRead: (markIds) =>
+        delay(() => {
+          requireUser();
+          const list = (db.notifications ??= seedNotifications());
+          for (const x of list) if (markIds.includes(x.id) && !x.read) Object.assign(x, { read: true, readAt: new Date().toISOString() });
+          save();
+          return { unread: list.filter((x) => !x.read).length };
+        }),
+      markAllRead: () =>
+        delay(() => {
+          requireUser();
+          for (const x of (db.notifications ??= seedNotifications())) if (!x.read) Object.assign(x, { read: true, readAt: new Date().toISOString() });
+          save();
+          return { unread: 0 };
+        }),
+      remove: (id) =>
+        delay(() => {
+          requireUser();
+          const before = (db.notifications ??= seedNotifications()).length;
+          db.notifications = db.notifications.filter((x) => x.id !== id);
+          if (db.notifications.length === before) fail(404, 'NOT_FOUND', 'Not found');
+          save();
+        }),
+      preferences: () =>
+        delay(() => {
+          requireUser();
+          const stored = db.notificationPrefs ?? [];
+          return NOTIFICATION_TYPES.filter((t) => t !== 'system').flatMap((type) =>
+            USER_NOTIFICATION_CHANNELS.map((channel) => ({
+              type,
+              channel,
+              enabled: stored.find((p) => p.type === type && p.channel === channel)?.enabled ?? type !== 'marketing',
+            })),
+          );
+        }),
+      updatePreferences: (items) =>
+        delay(() => {
+          requireUser();
+          if (items.some((i) => i.type === 'system')) fail(400, 'NOTIFICATION_TYPE_LOCKED', 'System notifications cannot be disabled');
+          const stored = (db.notificationPrefs ??= []);
+          for (const i of items) {
+            const ex = stored.find((p) => p.type === i.type && p.channel === i.channel);
+            if (ex) ex.enabled = i.enabled;
+            else stored.push({ ...i });
+          }
+          save();
+          return NOTIFICATION_TYPES.filter((t) => t !== 'system').flatMap((type) =>
+            USER_NOTIFICATION_CHANNELS.map((channel) => ({
+              type,
+              channel,
+              enabled: stored.find((p) => p.type === type && p.channel === channel)?.enabled ?? type !== 'marketing',
+            })),
+          );
         }),
     },
     legal: {

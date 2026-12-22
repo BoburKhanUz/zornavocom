@@ -1,7 +1,8 @@
 'use client';
 
 import { AUDIO_QUALITIES, type AudioQuality, type Locale } from '@zornavo/shared';
-import { Check } from 'lucide-react';
+import { Bell, Check, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useTransition, type ReactNode } from 'react';
@@ -82,6 +83,7 @@ function Switch({
 export function SettingsView() {
   const t = useTranslations('settings');
   const th = useTranslations('header');
+  const ti = useTranslations('inbox');
   const locale = useLocale() as Locale;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -233,6 +235,23 @@ export function SettingsView() {
             ))}
           </dl>
         </Section>
+
+        {user && (
+          <Section title={ti('title')}>
+            <Link
+              href="/settings/notifications"
+              data-testid="settings-notifications-link"
+              className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.04]"
+            >
+              <Bell className="size-5 text-accent" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{ti('settings')}</span>
+                <span className="block text-sm text-fg-2">{ti('prefs.hint')}</span>
+              </span>
+              <ChevronRight className="size-5 text-fg-3" aria-hidden />
+            </Link>
+          </Section>
+        )}
 
         <SecuritySection />
 
