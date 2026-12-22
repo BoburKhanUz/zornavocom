@@ -19,8 +19,11 @@ import {
   artistApplicationSchema,
   artistProfileSchema,
   bankDetailsSchema,
+  fanCommentSchema,
   labelApplicationSchema,
   labelArtistPermissionsSchema,
+  publisherScopeSchema,
+  revenueStatementSchema,
   socialLinksSchema,
   UPLOAD_KINDS,
 } from '../studio';
@@ -562,6 +565,19 @@ export const itemStatsSchema = z.object({
 });
 export type ItemStats = z.infer<typeof itemStatsSchema>;
 
+/** Kabinet ro'yxati: `revenueStatementSchema` + id va egasi turi (batafsil ko'rish/CSV uchun). */
+export const studioRevenueStatementSchema = revenueStatementSchema.extend({ id: uuid, holderType: z.enum(['artist', 'label']) });
+export type StudioRevenueStatement = z.infer<typeof studioRevenueStatementSchema>;
+export const revenueQuerySchema = z.object({
+  artistId: uuid.optional(),
+  labelId: uuid.optional(),
+  publisher: publisherScopeSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+});
+
+/** Kunlik agregat `by_city` kaliti: "CC:Shahar" (masalan "UZ:Toshkent"); `by_country` — ISO2; `by_platform` — android|ios|web. */
+export const STATS_CITY_KEY_SEPARATOR = ':';
+
 export const revenueStatementDetailSchema = z.object({
   id: uuid,
   period: z.string(),
@@ -628,6 +644,9 @@ export const studioCommentsQuerySchema = z.object({
   cursor: uuid.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
+export const studioFanCommentSchema = fanCommentSchema.extend({ status: z.enum(COMMENT_STATUSES), isPinned: z.boolean(), replyCount: z.number().int() });
+export type StudioFanComment = z.infer<typeof studioFanCommentSchema>;
+export const studioCommentsPageSchema = z.object({ items: z.array(studioFanCommentSchema), nextCursor: z.string().nullable() });
 export const commentModerationSchema = z.object({ action: z.enum(['hide', 'unhide', 'pin', 'unpin']) });
 
 /** Kabinet konteksti tanlovi: so'rovlarda `?artistId=` / `?labelId=` (bir nechta a'zolik bo'lsa). */

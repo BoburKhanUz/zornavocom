@@ -1,3 +1,4 @@
+import { SecurityModule } from '../common/security/security.module';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { CatalogModule } from '../catalog/catalog.module';
@@ -8,6 +9,10 @@ import { StudioMfaGuard } from './common/studio-mfa.guard';
 import { StudioQueueService } from './common/studio-queue.service';
 import { StudioScopeService } from './common/studio-scope.service';
 import { StudioStorageService } from './common/studio-storage.service';
+import { StudioCommentsService } from './comments/studio-comments.service';
+import { StudioInsightsController } from './revenue/studio-insights.controller';
+import { StudioRevenueService } from './revenue/studio-revenue.service';
+import { StudioStatsService } from './stats/studio-stats.service';
 import { StudioContractsController } from './contracts/studio-contracts.controller';
 import { StudioContractsService } from './contracts/studio-contracts.service';
 import { StudioLabelsController } from './labels/studio-labels.controller';
@@ -24,8 +29,8 @@ import { StudioUploadsService } from './uploads/studio-uploads.service';
 
 /** San'atkor va leybl kabinetlari API'si (`/studio/*`). */
 @Module({
-  imports: [AuthModule, CatalogModule, PartnersModule, SmsModule],
-  controllers: [StudioController, StudioUploadsController, StudioProfileController, StudioReleasesController, StudioLabelsController, StudioContractsController],
+  imports: [SecurityModule, AuthModule, CatalogModule, PartnersModule, SmsModule],
+  controllers: [StudioController, StudioUploadsController, StudioProfileController, StudioReleasesController, StudioLabelsController, StudioContractsController, StudioInsightsController],
   providers: [
     StudioMfaGuard,
     StudioQueueService,
@@ -39,6 +44,9 @@ import { StudioUploadsService } from './uploads/studio-uploads.service';
     StudioRevisionsService,
     StudioLabelsService,
     StudioContractsService,
+    StudioStatsService,
+    StudioRevenueService,
+    StudioCommentsService,
   ],
   exports: [StudioQueueService, StudioStorageService],
 })
