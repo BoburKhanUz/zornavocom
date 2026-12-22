@@ -24,7 +24,7 @@ describe('kashfiyot yordamchilari', () => {
     expect(etagMatches('*', e)).toBe(true);
     expect(etagMatches(undefined, e)).toBe(false);
     expect(etagMatches('W/"other"', e)).toBe(false);
-    expect(cacheControlValue({ maxAge: 60, sMaxAge: 300, staleWhileRevalidate: 600 })).toBe('public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+    expect(cacheControlValue({ maxAge: 60, sMaxAge: 300, staleWhileRevalidate: 600, personalised: false })).toBe('public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     expect(cacheControlValue({ maxAge: 600, sMaxAge: 600, personalised: true })).toBe('private, max-age=60, must-revalidate');
   });
 
