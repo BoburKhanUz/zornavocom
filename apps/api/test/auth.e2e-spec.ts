@@ -292,6 +292,51 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect((await http({ method: 'POST', url: '/auth/logout', headers: bearer(at), payload: {} })).statusCode).toBe(204);
   });
 
+  it('SEC2-N01: web (cookie) — kirish → mfaRequired → 403 MFA_REQUIRED → tiklash kodi / TOTP bilan tasdiq → kirish ochiladi', async () => {
+    const phone = '+998901000032';
+    const userId = (await phoneLogin(phone)).json().user.id;
+    const secret = authenticator.generateSecret(20);
+    const factor = await prisma.mfaFactor.create({ data: { userId, type: 'totp', label: 'A', verifiedAt: new Date() } });
+    const { FieldEncryptionService } = await import('../src/common/security/field-encryption.service');
+    await prisma.mfaFactor.update({ where: { id: factor.id }, data: { secretEnc: app.get(FieldEncryptionService).encrypt(secret, factor.id) } });
+    await prisma.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
+    const { createHash } = await import('node:crypto');
+    const recovery = 'k7p2-m9xq';
+    await prisma.mfaRecoveryCode.create({ data: { userId, codeHash: createHash('sha256').update('zv-recovery:k7p2m9xq').digest('hex') } });
+
+    // 1) Web kabi cookie transport bilan kirish
+    await flushRedis();
+    const login = await phoneLogin(phone, { 'x-auth-transport': 'cookie' });
+    expect(login.json()).toMatchObject({ mfaRequired: true, tokens: null, transport: 'cookie' });
+    const jar = Object.fromEntries(login.cookies.map((c) => [c.name, c.value]));
+    const cookieHdr = { 'x-auth-transport': 'cookie', 'x-csrf-token': jar.zv_csrf };
+    // 2) Himoyalangan marshrut — 403 MFA_REQUIRED (web global oynani ochadi)
+    const denied = await http({ method: 'GET', url: '/me/playlists', cookies: jar, headers: cookieHdr });
+    expect({ status: denied.statusCode, body: denied.json() }).toMatchObject({ status: 403, body: { statusCode: 403, code: 'MFA_REQUIRED' } });
+    // 3) Noto'g'ri kod — MFA_INVALID_CODE; CSRF'siz — rad
+    expect((await http({ method: 'POST', url: '/auth/mfa/verify', cookies: jar, headers: { 'x-auth-transport': 'cookie' }, payload: { code: recovery } })).json().code).toBe('CSRF_INVALID');
+    expect((await http({ method: 'POST', url: '/auth/mfa/verify', cookies: jar, headers: cookieHdr, payload: { code: 'zzzz-zzzz' } })).json().code).toBe('MFA_INVALID_CODE');
+    // 4) Tiklash kodi bilan tasdiq — yangi cookie'lar, kirish ochiladi
+    const v = await http({ method: 'POST', url: '/auth/mfa/verify', cookies: jar, headers: cookieHdr, payload: { code: recovery } });
+    expect(v.statusCode).toBe(200);
+    expect(v.json()).toMatchObject({ mfaRequired: false, tokens: null, transport: 'cookie', user: { id: userId } });
+    const jar2 = { ...jar, ...Object.fromEntries(v.cookies.map((c) => [c.name, c.value])) };
+    expect(jar2.zv_at).not.toBe(jar.zv_at);
+    expect((await http({ method: 'GET', url: '/me/playlists', cookies: jar2, headers: { 'x-auth-transport': 'cookie' } })).statusCode).toBe(200);
+    expect(await prisma.mfaRecoveryCode.count({ where: { userId, usedAt: { not: null } } })).toBe(1);
+
+    // 5) Yangi kirish: ishlatilgan tiklash kodi qayta ishlamaydi; TOTP ishlaydi
+    await flushRedis();
+    const again = await phoneLogin(phone, { 'x-auth-transport': 'cookie' });
+    const jar3 = Object.fromEntries(again.cookies.map((c) => [c.name, c.value]));
+    const h3 = { 'x-auth-transport': 'cookie', 'x-csrf-token': jar3.zv_csrf };
+    expect((await http({ method: 'POST', url: '/auth/mfa/verify', cookies: jar3, headers: h3, payload: { code: recovery } })).json().code).toBe('MFA_INVALID_CODE');
+    const t = await http({ method: 'POST', url: '/auth/mfa/verify', cookies: jar3, headers: h3, payload: { code: authenticator.generate(secret) } });
+    expect(t.json()).toMatchObject({ mfaRequired: false });
+    const jar4 = { ...jar3, ...Object.fromEntries(t.cookies.map((c) => [c.name, c.value])) };
+    expect((await http({ method: 'GET', url: '/me/playlists', cookies: jar4, headers: { 'x-auth-transport': 'cookie' } })).statusCode).toBe(200);
+  });
+
   it('health, metrics va xato formati', async () => {
     // L3: ommaviy /health faqat holat; tafsilotlar /health/details (metrics kabi himoyalangan).
     const h = await http({ method: 'GET', url: '/health' });
