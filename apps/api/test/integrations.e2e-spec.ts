@@ -267,7 +267,8 @@ describe('Integratsiyalar seyfi', () => {
     expect(audits.map((a) => a.action)).toEqual(expect.arrayContaining(['integrations.update.requested', 'integrations.update', 'approval.approve']));
     expectNoSecrets(audits);
     const hist = (await http({ method: 'GET', url: '/admin/integrations/payments.payme/history', headers: bearer(a1.at) })).json();
-    expect(hist[0]).toMatchObject({ action: 'integrations.update', actorUserId: a2.userId, approvalRequestId: ar.id });
+    expect(hist).toEqual(expect.arrayContaining([expect.objectContaining({ action: 'integrations.update', actorUserId: a2.userId, approvalRequestId: ar.id })]));
+    expect(hist.find((h: { action: string }) => h.action === 'approval.execute')).toMatchObject({ approvalRequestId: ar.id });
   });
 
   it('to\'lov so\'rovini rad etish — kalit qo\'llanmaydi', async () => {

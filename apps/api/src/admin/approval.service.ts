@@ -173,7 +173,7 @@ export class ApprovalService {
       const h = this.handlers.get(row.actionType)!;
       const out = (await h.execute(row, approverId)) ?? {};
       const done = await this.prisma.approvalRequest.update({ where: { id }, data: { status: 'executed', executedAt: new Date() } });
-      await this.audit.log({ actorUserId: approverId, action: 'approval.execute', entityType: row.entityType, entityId: row.entityId, meta: { approvalId: id, action: row.actionType, requestedBy: row.requestedById, ...(out.auditMeta ? { detail: out.auditMeta } : {}) } });
+      await this.audit.log({ actorUserId: approverId, action: 'approval.execute', entityType: row.entityType, entityId: row.entityId, meta: { approvalId: id, approvalRequestId: id, action: row.actionType, requestedBy: row.requestedById, ...(out.auditMeta ? { detail: out.auditMeta } : {}) } });
       return out.response === undefined ? this.view(done) : { ...this.view(done), result: out.response };
     } catch (err) {
       this.logger.error({ err, id, action: row.actionType }, 'Tasdiqlangan amal bajarilmadi');
