@@ -1,6 +1,8 @@
 import {
   CLIENT_ENDPOINTS as EP,
   clientListOf,
+  clientLyricsSchema,
+  clientRelatedArtistsSchema,
   acceptedResultSchema,
   emailVerifyResultSchema,
   identitySchema,
@@ -268,8 +270,21 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     updateMe: (patch) => request(EP.me, { method: 'PATCH', body: patch, schema: userMeSchema }),
 
     home: () => request(EP.home, { schema: homeFeedSchema }),
-    track: (trackId) => request(EP.track(trackId), { schema: trackDetailSchema }),
-    artist: (artistId) => request(EP.artist(artistId), { schema: artistDetailSchema }),
+    // Qo'shiq matni va o'xshash artistlar API'da alohida endpointlar — parallel so'raladi, xato bo'lsa e'tiborsiz.
+    track: async (trackId) => {
+      const [detail, lyrics] = await Promise.all([
+        request(EP.track(trackId), { schema: trackDetailSchema }),
+        request(EP.trackLyrics(trackId), { schema: clientLyricsSchema }).catch(() => null),
+      ]);
+      return { ...detail, lyrics: detail.lyrics ?? lyrics };
+    },
+    artist: async (artistId) => {
+      const [detail, related] = await Promise.all([
+        request(EP.artist(artistId), { schema: artistDetailSchema }),
+        request(EP.artistRelated(artistId), { schema: clientRelatedArtistsSchema }).catch(() => null),
+      ]);
+      return { ...detail, related: detail.related.length ? detail.related : (related?.artists ?? []) };
+    },
     album: (albumId) => request(EP.album(albumId), { schema: albumDetailSchema }),
     // Foydalanuvchi pleylistlari `/playlists/:id`, tahririyat to'plamlari `/collections/:id` (discovery).
     // UI bitta `/playlist/:id` sahifasidan foydalanadi: 404 bo'lsa to'plam sifatida so'raladi.

@@ -8,3 +8,4 @@ export * from './admin';
 export * from './contracts/auth';
 export * from './contracts/client';
 export * from './contracts/listener';
+export * from './contracts/discovery';

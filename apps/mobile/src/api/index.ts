@@ -7,6 +7,7 @@ import {
   clientDownloadLicenseSchema,
   clientDownloadValidateResultSchema,
   clientListOf,
+  clientRelatedArtistsSchema,
   clientHistoryItemSchema,
   clientNotificationPageSchema,
   clientPlaylistSummarySchema,
@@ -37,6 +38,7 @@ import {
   artistDetailSchema,
   genreSchema,
   homeSchema,
+  lyricsSchema,
   playlistSchema,
   searchResultSchema,
   streamSchema,
@@ -167,9 +169,21 @@ export const api = {
     home: () => client.get(EP.home, { schema: homeSchema }),
     genres: () => client.get(EP.genres, { schema: clientListOf(genreSchema) }),
     search: (q: string) => client.get(EP.search(q), { schema: searchResultSchema }),
-    track: (id: string) => client.get(EP.track(id), { schema: trackDetailSchema }),
+    track: async (id: string) => {
+      const [detail, lyrics] = await Promise.all([
+        client.get(EP.track(id), { schema: trackDetailSchema }),
+        client.get(EP.trackLyrics(id), { schema: lyricsSchema }).catch(() => null),
+      ]);
+      return { ...detail, lyrics: detail.lyrics ?? lyrics };
+    },
     stream: (id: string) => client.get(EP.stream(id), { auth: 'required', schema: streamSchema }),
-    artist: (id: string) => client.get(EP.artist(id), { schema: artistDetailSchema }),
+    artist: async (id: string) => {
+      const [detail, related] = await Promise.all([
+        client.get(EP.artist(id), { schema: artistDetailSchema }),
+        client.get(EP.artistRelated(id), { schema: clientRelatedArtistsSchema }).catch(() => null),
+      ]);
+      return { ...detail, related: detail.related.length ? detail.related : (related?.artists ?? []) };
+    },
     album: (id: string) => client.get(EP.album(id), { schema: albumDetailSchema }),
     collection: (id: string) => client.get(EP.collection(id), { schema: playlistSchema }),
   },

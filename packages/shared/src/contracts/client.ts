@@ -49,33 +49,64 @@ export type ClientLyricsLine = z.infer<typeof clientLyricsLineSchema>;
 
 export const CLIENT_CREDIT_ROLES = ['performer', 'lyrics', 'music', 'producer'] as const;
 
-export const clientArtistDetailSchema = artistSummarySchema.extend({
+/** API (`artistDetailSchema`) `followerCount` qaytaradi — klient nomi `followers`. */
+const withFollowers = (v: unknown) =>
+  v && typeof v === 'object' && !('followers' in v) && 'followerCount' in v
+    ? { ...(v as Record<string, unknown>), followers: (v as { followerCount: unknown }).followerCount }
+    : v;
+/** API (`albumDetailSchema`) `durationSec` qaytaradi — klient nomi `totalDurationSec`. */
+const withTotalDuration = (v: unknown) =>
+  v && typeof v === 'object' && !('totalDurationSec' in v) && 'durationSec' in v
+    ? { ...(v as Record<string, unknown>), totalDurationSec: (v as { durationSec: unknown }).durationSec }
+    : v;
+
+const clientArtistDetailObject = artistSummarySchema.extend({
   bio: z.string().nullable(),
   followers: z.number().int(),
   monthlyListeners: z.number().int(),
   following: z.boolean().optional(),
   topTracks: z.array(trackSummarySchema),
   albums: z.array(albumSummarySchema),
+  /** API'da alohida: `GET /artists/:id/related` (klient qo'shib qo'yadi). */
   related: z.array(artistSummarySchema).default([]),
 });
+export const clientArtistDetailSchema = z.preprocess(withFollowers, clientArtistDetailObject);
 export type ClientArtistDetail = z.infer<typeof clientArtistDetailSchema>;
 
-export const clientAlbumDetailSchema = albumSummarySchema.extend({
-  tracks: z.array(trackSummarySchema),
-  totalDurationSec: z.number().int(),
-  label: z.string().nullable(),
-  genre: clientGenreSchema.nullable().default(null),
-  moreByArtist: z.array(albumSummarySchema).default([]),
-  saved: z.boolean().optional(),
-});
+export const clientAlbumDetailSchema = z.preprocess(
+  withTotalDuration,
+  albumSummarySchema.extend({
+    tracks: z.array(trackSummarySchema),
+    totalDurationSec: z.number().int(),
+    label: z.string().nullable().default(null),
+    genre: clientGenreSchema.nullable().catch(null).default(null),
+    moreByArtist: z.array(albumSummarySchema).default([]),
+    saved: z.boolean().optional(),
+  }),
+);
 export type ClientAlbumDetail = z.infer<typeof clientAlbumDetailSchema>;
 
+/** Katalog janri ranglarsiz kelishi mumkin — brend neytral gradienti bilan to'ldiriladi. */
+const clientGenreLooseSchema = clientGenreSchema.extend({
+  colors: z.tuple([z.string(), z.string()]).default(['#3f3f46', '#18181b']),
+});
+
 export const clientTrackDetailSchema = trackSummarySchema.extend({
-  genre: clientGenreSchema.nullable(),
-  releaseDate: z.string().nullable(),
+  genre: clientGenreLooseSchema.nullable().default(null),
+  releaseDate: z.string().nullable().default(null),
   likeCount: z.number().int().default(0),
-  lyrics: clientLyricsSchema.nullable(),
-  credits: z.array(z.object({ role: z.enum(CLIENT_CREDIT_ROLES), name: z.string() })).default([]),
+  /** API'da alohida: `GET /tracks/:id/lyrics` (klient qo'shib qo'yadi). */
+  lyrics: clientLyricsSchema.nullable().default(null),
+  /** Noma'lum rollar (`featured`, `remixer` …) `performer` sifatida ko'rsatiladi. */
+  credits: z
+    .array(z.object({ role: z.string(), name: z.string() }))
+    .default([])
+    .transform((rows) =>
+      rows.map((r) => ({
+        name: r.name,
+        role: ((CLIENT_CREDIT_ROLES as readonly string[]).includes(r.role) ? r.role : 'performer') as (typeof CLIENT_CREDIT_ROLES)[number],
+      })),
+    ),
   moreByArtist: z.array(trackSummarySchema).default([]),
 });
 export type ClientTrackDetail = z.infer<typeof clientTrackDetailSchema>;
@@ -223,6 +254,9 @@ export type ClientDownloadValidateResult = z.infer<typeof clientDownloadValidate
  * Ro'yxat javoblari: API sahifalangan `{ items, nextCursor }` qaytaradi; eski/mock klientlar massiv. Ikkalasi ham
  * massivga aylantiriladi (birinchi sahifa).
  */
+/** `GET /artists/:id/related` javobi. */
+export const clientRelatedArtistsSchema = z.object({ artists: z.array(artistSummarySchema) });
+
 export const clientListOf = <T extends z.ZodTypeAny>(item: T) =>
   z.union([z.array(item), z.object({ items: z.array(item) }).transform((r) => r.items)]);
 
@@ -257,8 +291,10 @@ export const CLIENT_ENDPOINTS = {
   me: '/me',
   home: '/home',
   track: (id: string) => `/tracks/${e(id)}`,
+  trackLyrics: (id: string) => `/tracks/${e(id)}/lyrics`,
   stream: (id: string) => `/tracks/${e(id)}/stream`,
   artist: (id: string) => `/artists/${e(id)}`,
+  artistRelated: (id: string) => `/artists/${e(id)}/related`,
   album: (id: string) => `/albums/${e(id)}`,
   playlist: (id: string) => `/playlists/${e(id)}`,
   playlistTracks: (id: string) => `/playlists/${e(id)}/tracks`,
