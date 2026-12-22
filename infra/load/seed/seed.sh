@@ -16,7 +16,7 @@ esac
 PSQL_URL=$(printf '%s' "$URL" | sed -E 's#\?.*##')
 
 echo "== migratsiyalar"
-(cd "$ROOT/apps/api" && DATABASE_URL="$URL" MIGRATE_DATABASE_URL="" sh scripts/migrate.sh)
+(cd "$ROOT/apps/api" && DATABASE_URL="$URL" MIGRATE_DATABASE_URL="$URL" sh scripts/migrate.sh)
 echo "== seed.sql (scale=$SCALE) $(date +%T)"
 psql "$PSQL_URL" -v ON_ERROR_STOP=1 -v scale="$SCALE" -f "$ROOT/infra/load/seed/seed.sql"
 echo "== chartlar (API ChartsService orqali)"

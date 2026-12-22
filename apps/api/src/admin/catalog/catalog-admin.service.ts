@@ -98,7 +98,7 @@ export class CatalogAdminService {
       if (patch.slug && patch.slug !== before.slug) await this.redirect(tx, 'artist', before.slug, id);
       await tx.artist.update({ where: { id }, data });
     });
-    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'artist', entityIds: [id], reason: 'admin_edit' });
+    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'artist', entityIds: [id], reason: patch.status !== undefined ? 'admin_status' : 'admin_edit' });
     return (await this.listArtists({ q: before.slug, limit: 200, offset: 0 })).find((a) => a.id === id) ?? { id };
   }
 
@@ -158,7 +158,7 @@ export class CatalogAdminService {
         });
       }
     });
-    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'album', entityIds: [id], reason: 'admin_edit' });
+    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'album', entityIds: [id], reason: patch.status !== undefined ? 'admin_status' : 'admin_edit' });
     return (await this.listAlbums({ q: patch.title ?? before.title, limit: 200, offset: 0 })).find((a) => a.id === id) ?? { id };
   }
 
@@ -232,7 +232,7 @@ export class CatalogAdminService {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') throw Errors.conflict('ISRC_CONFLICT', 'ISRC boshqa jonli trekda band');
       throw err;
     }
-    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'track', entityIds: [id], reason: 'admin_edit' });
+    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'track', entityIds: [id], reason: patch.status !== undefined ? 'admin_status' : 'admin_edit' });
     const row = await this.prisma.track.findUniqueOrThrow({
       where: { id },
       select: {

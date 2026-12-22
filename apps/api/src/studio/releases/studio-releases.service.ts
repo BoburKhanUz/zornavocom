@@ -17,6 +17,7 @@ import { AuditService } from '../../audit/audit.service';
 import { ReleaseService } from '../../catalog/release.service';
 import { Errors } from '../../common/errors/app-exception';
 import { requestMeta } from '../../common/http/request-meta';
+import { CatalogInvalidationService } from '../../discovery/common/catalog-invalidation.service';
 import { isStaff, type AuthUser } from '../../common/security/auth-user';
 import { PolicyService } from '../../policy/policy.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -77,6 +78,7 @@ export class StudioReleasesService {
     private readonly uploads: StudioUploadsService,
     private readonly queue: StudioQueueService,
     private readonly audit: AuditService,
+    private readonly catalog: CatalogInvalidationService,
   ) {}
 
   private async log(user: AuthUser, req: FastifyRequest, action: string, entityId: string, meta?: unknown) {
@@ -634,6 +636,8 @@ export class StudioReleasesService {
         });
       }
     });
+    // Hududlar e'lon qilingan relizda darhol amal qiladi: albom/trek sahifalari, ro'yxatlar va qidiruv yangilanadi.
+    if (LIVE.includes(album.status)) await this.catalog.changed({ albums: [albumId] }, { visibility: true });
     await this.log(user, req, 'studio.release.availability', albumId, body ? { mode: body.mode, count: body.territories.length } : { worldwide: true });
     return this.detail(user, albumId);
   }

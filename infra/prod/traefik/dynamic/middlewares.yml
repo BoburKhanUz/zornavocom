@@ -43,6 +43,18 @@ http:
         sourceCriterion:
           requestHeaderName: CF-Connecting-IP
 
+    # Yuk tashlash (global zaxira qatlam): api.* host'iga bir vaqtda ko'pi bilan `amount` ta so'rov; ortig'i
+    # darhol 429 oladi (navbatga turmaydi). `requestHost` — chegara klient bo'yicha emas, butun host bo'yicha
+    # (Cloudflare ortida remote address CF edge'i bo'ladi). Asosiy, aniqroq himoya ilovaning o'zida:
+    # LOAD_SHED_* (instansiya boshiga 503 OVERLOADED + Retry-After). Taxminiy qiymat: API_REPLICAS ×
+    # LOAD_SHED_MAX_IN_FLIGHT (2 × 64) + zaxira. Replikalar sonini o'zgartirsangiz shu yerni ham yangilang
+    # (docs/runbooks/scaling.md). To'lov/SMS webhook'lari alohida router'da — bu cheklovga tushmaydi.
+    api-inflight:
+      inFlightReq:
+        amount: 300
+        sourceCriterion:
+          requestHost: true
+
     api-body-limit:
       buffering:
         maxRequestBodyBytes: 10485760  # 10 MB; audio/video R2'ga to'g'ridan-to'g'ri yuklanadi

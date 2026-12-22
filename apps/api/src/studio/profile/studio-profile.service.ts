@@ -4,6 +4,7 @@ import { socialLinksSchema, type StudioArtistProfile, type StudioArtistProfileUp
 import type { FastifyRequest } from 'fastify';
 import { AuditService } from '../../audit/audit.service';
 import { requestMeta } from '../../common/http/request-meta';
+import { CatalogInvalidationService } from '../../discovery/common/catalog-invalidation.service';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PolicyService } from '../../policy/policy.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -27,6 +28,7 @@ export class StudioProfileService {
     private readonly policy: PolicyService,
     private readonly uploads: StudioUploadsService,
     private readonly audit: AuditService,
+    private readonly catalog: CatalogInvalidationService,
   ) {}
 
   private async isPublished(artistId: string, verifiedAt: Date | null): Promise<boolean> {
@@ -103,6 +105,9 @@ export class StudioProfileService {
         else await tx.moderationItem.create({ data: { targetType: 'artist', targetId: artistId, artistId, snapshot, submittedById: user.id } });
       }
     });
+    // E'lon qilingan artistning to'g'ridan-to'g'ri maydonlari (bio, ijtimoiy tarmoqlar, shahar) darhol ko'rinadi —
+    // artist sahifasi keshi va qidiruv indeksi yangilanadi. Nom/rasm moderatsiyadan keyin (moderation.service).
+    if (published) await this.catalog.changed({ artists: [artistId] });
     const meta = requestMeta(req);
     await this.audit.log({
       actorUserId: user.id,

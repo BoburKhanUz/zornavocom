@@ -68,6 +68,12 @@ export const options = {
     'http_req_duration{group:write}': ['p(95)<500'],
     'http_req_duration{group:search}': ['p(95)<500'],
     dropped_iterations: strict ? ['count<' + Math.max(10, Math.round(RATE * 0.01))] : [],
+    // Yuk tashlash (LOAD_SHED_*): qabul qilingan (2xx/3xx) va rad etilgan (503 OVERLOADED, 429) so'rovlar alohida.
+    'http_req_duration{expected_response:true}': ['max>=0'],
+    'http_req_duration{status:503}': ['max>=0'],
+    'http_reqs{status:503}': ['count>=0'],
+    'http_reqs{status:429}': ['count>=0'],
+    'http_reqs{status:0}': ['count>=0'],
     // Marshrut bo'yicha sub-metrikalar (faqat hisobot uchun; chegara amalda cheksiz).
     ...Object.fromEntries(ROUTE_NAMES.map((n) => [`http_req_duration{name:${n}}`, ['max>=0']])),
     ...Object.fromEntries(ROUTE_NAMES.map((n) => [`http_reqs{name:${n}}`, ['count>=0']])),

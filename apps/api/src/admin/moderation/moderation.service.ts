@@ -427,6 +427,7 @@ export class ModerationService {
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return d === 'approve' ? 'active' : d;
       });
+      if (d === 'approve' && item.targetType === 'artist') await this.jobs.searchIndex({ op: 'upsert', entityType: 'artist', entityIds: [item.targetId], reason: 'moderation' });
     } else {
       resultStatus = await this.prisma.$transaction(async (tx) => {
         await this.resolve(tx, item, user.id, d, reasonId, note);

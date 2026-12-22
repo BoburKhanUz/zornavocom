@@ -9,7 +9,7 @@ import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { REDIS } from '../../redis/redis.module';
 import { ApprovalService } from '../approval.service';
-import { cached } from '../ops/cache';
+import { cachedSwr } from '../ops/cache';
 import { KNOWN_QUEUES, QueueRegistry } from '../ops/queue-registry';
 
 const TZ = 'Asia/Tashkent';
@@ -18,7 +18,9 @@ const n = (v: bigint | number | null | undefined) => Number(v ?? 0);
 
 /**
  * Analitika (faol foydalanuvchi = tinglash hodisasi bor foydalanuvchi; kunlar Toshkent vaqti bilan).
- * So'rovlar play_events partitsiyalarida vaqt oralig'i bilan cheklanadi va Redis'da keshlanadi (5–10 daqiqa).
+ * So'rovlar play_events partitsiyalarida vaqt oralig'i bilan cheklanadi va Redis'da stale-while-revalidate bilan
+ * keshlanadi (dashboard: 60 s yangi / 10 daqiqagacha eski; overview: 10 daqiqa / 1 soat) — sovuq hisoblash (katta
+ * bazada soniyalar) faqat birinchi so'rovda kutiladi. Profil va o'lchovlar: docs/LOAD-TESTING.md (admin analitika).
  */
 @ApiTags('admin-analytics')
 @ApiBearerAuth()
@@ -34,7 +36,7 @@ export class AdminAnalyticsController {
   @RequirePermission('dashboard.view')
   @Get('dashboard/summary')
   async dashboard(@CurrentUser() user: AuthUser): Promise<DashboardSummary> {
-    const base = await cached(this.redis, 'analytics:dashboard', 60, () => this.computeDashboard());
+    const base = await cachedSwr(this.redis, 'analytics:dashboard', 60, 600, () => this.computeDashboard());
     // Tasdiqlashlar — foydalanuvchining vakolatiga qarab (keshlanmaydi).
     const approvals = (await this.approvals.list('pending', 200, user)).length;
     return { ...base, pending: { ...base.pending, approvals } };
@@ -44,18 +46,23 @@ export class AdminAnalyticsController {
   @Get('analytics/overview')
   @ApiZodQuery(overviewQuery)
   overview(@ZodQuery(overviewQuery) q: z.infer<typeof overviewQuery>): Promise<AnalyticsOverview> {
-    return cached(this.redis, `analytics:overview:${q.days}`, 600, () => this.computeOverview(q.days));
+    return cachedSwr(this.redis, `analytics:overview:${q.days}`, 600, 3600, () => this.computeOverview(q.days));
   }
 
   private async computeDashboard(): Promise<DashboardSummary> {
     const since30 = new Date(Date.now() - 30 * 86400_000);
     const [[kpi], [rev], series, [pending], subs] = await Promise.all([
+      // Foydalanuvchi bo'yicha bitta hash-agregat (count(DISTINCT) ikki marta saralardi): ~2.5× tezroq.
       this.prisma.$queryRaw<Array<{ dau: bigint; mau: bigint; plays_today: bigint; new_users: bigint }>>`
-        SELECT count(DISTINCT user_id) FILTER (WHERE occurred_at >= date_trunc('day', now() AT TIME ZONE ${TZ}) AT TIME ZONE ${TZ}) AS dau,
-               count(DISTINCT user_id) AS mau,
-               count(*) FILTER (WHERE counted AND occurred_at >= date_trunc('day', now() AT TIME ZONE ${TZ}) AT TIME ZONE ${TZ}) AS plays_today,
-               (SELECT count(*) FROM users WHERE created_at >= date_trunc('day', now() AT TIME ZONE ${TZ}) AT TIME ZONE ${TZ} AND deleted_at IS NULL) AS new_users
-        FROM play_events WHERE occurred_at >= ${since30}`,
+        WITH b AS (SELECT date_trunc('day', now() AT TIME ZONE ${TZ}) AT TIME ZONE ${TZ} AS t0)
+        SELECT count(*) FILTER (WHERE x.today) AS dau,
+               count(*) AS mau,
+               COALESCE(sum(x.plays_today), 0)::bigint AS plays_today,
+               (SELECT count(*) FROM users, b WHERE created_at >= b.t0 AND deleted_at IS NULL) AS new_users
+        FROM (
+          SELECT p.user_id, bool_or(p.occurred_at >= b.t0) AS today, count(*) FILTER (WHERE p.counted AND p.occurred_at >= b.t0) AS plays_today
+          FROM play_events p, b WHERE p.occurred_at >= ${since30} GROUP BY p.user_id
+        ) x`,
       this.prisma.$queryRaw<Array<{ revenue: bigint | null }>>`
         SELECT sum(amount_minor - refunded_minor) AS revenue FROM payments
         WHERE paid_at >= ${since30} AND status IN ('succeeded','partially_refunded','refunded') AND currency = 'UZS'`,
@@ -91,20 +98,32 @@ export class AdminAnalyticsController {
   private async computeOverview(days: number): Promise<AnalyticsOverview> {
     const [[rt], dau, cohorts, [funnel], top, zero, regions, platforms] = await Promise.all([
       this.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(DISTINCT user_id) AS n FROM play_events WHERE occurred_at >= now() - interval '5 minutes'`,
-      // Har kun uchun DAU, 7 va 30 kunlik sirpanuvchi oynada noyob foydalanuvchilar (WAU/MAU).
+      // Har kun uchun DAU, 7 va 30 kunlik sirpanuvchi oynada noyob foydalanuvchilar (WAU/MAU). Avval har kun × har
+      // faol kun JOIN (days × 30 fanout) edi; endi har foydalanuvchining faol kuni o'z oynasini [max(d, oldingi+N), d+N-1]
+      // qoplaydi (oraliqlar kesishmaydi) → +1/−1 deltalar va kumulyativ yig'indi. Natija bir xil, ~2× tezroq.
       this.prisma.$queryRaw<Array<{ d: Date; dau: bigint; wau: bigint; mau: bigint }>>`
         WITH act AS (
-          SELECT DISTINCT user_id, (occurred_at AT TIME ZONE ${TZ})::date AS d
-          FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days + 30}::int)
+          SELECT user_id, d, lag(d) OVER (PARTITION BY user_id ORDER BY d) AS prev
+          FROM (SELECT DISTINCT user_id, (occurred_at AT TIME ZONE ${TZ})::date AS d
+                FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days + 30}::int)) x
+        ), deltas AS (
+          SELECT d AS day, 1 AS dau, 0 AS wau, 0 AS mau FROM act
+          UNION ALL SELECT GREATEST(d, prev + 7), 0, 1, 0 FROM act
+          UNION ALL SELECT d + 7, 0, -1, 0 FROM act
+          UNION ALL SELECT GREATEST(d, prev + 30), 0, 0, 1 FROM act
+          UNION ALL SELECT d + 30, 0, 0, -1 FROM act
+        ), per_day AS (
+          SELECT day, sum(dau) AS dau, sum(wau) AS wau, sum(mau) AS mau FROM deltas GROUP BY day
         ), days AS (
-          SELECT generate_series((now() AT TIME ZONE ${TZ})::date - ${days - 1}::int, (now() AT TIME ZONE ${TZ})::date, interval '1 day')::date AS d
+          SELECT generate_series((now() AT TIME ZONE ${TZ})::date - ${days + 31}::int, (now() AT TIME ZONE ${TZ})::date, interval '1 day')::date AS d
+        ), running AS (
+          SELECT days.d, COALESCE(p.dau, 0) AS dau,
+                 sum(COALESCE(p.wau, 0)) OVER (ORDER BY days.d) AS wau,
+                 sum(COALESCE(p.mau, 0)) OVER (ORDER BY days.d) AS mau
+          FROM days LEFT JOIN per_day p ON p.day = days.d
         )
-        SELECT days.d,
-               count(DISTINCT act.user_id) FILTER (WHERE act.d = days.d) AS dau,
-               count(DISTINCT act.user_id) FILTER (WHERE act.d > days.d - 7) AS wau,
-               count(DISTINCT act.user_id) AS mau
-        FROM days LEFT JOIN act ON act.d > days.d - 30 AND act.d <= days.d
-        GROUP BY days.d ORDER BY days.d`,
+        SELECT d, dau::bigint AS dau, wau::bigint AS wau, mau::bigint AS mau FROM running
+        WHERE d > (now() AT TIME ZONE ${TZ})::date - ${days}::int ORDER BY d`,
       // Haftalik ro'yxatdan o'tish kogortalari (8 hafta): k-haftada tinglagan ulush.
       this.prisma.$queryRaw<Array<{ cohort: Date; size: bigint; wk: number; active: bigint }>>`
         WITH c AS (
@@ -130,11 +149,16 @@ export class AdminAnalyticsController {
       this.prisma.$queryRaw<Array<{ q: string; c: bigint }>>`
         SELECT lower(trim(query)) AS q, count(*) AS c FROM search_history WHERE created_at >= now() - make_interval(days => ${days}::int) GROUP BY 1
         HAVING count(*) FILTER (WHERE clicked_id IS NOT NULL) = 0 ORDER BY 2 DESC LIMIT 20`,
+      // DISTINCT (guruh, user) hash-agregat, so'ng sanash: count(DISTINCT) guruh ichida saralashdan 3–6× tezroq.
       this.prisma.$queryRaw<Array<{ name: string | null; users: bigint }>>`
-        SELECT COALESCE(NULLIF(city, ''), region_code, country_code) AS name, count(DISTINCT user_id) AS users
-        FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int) GROUP BY 1 ORDER BY 2 DESC LIMIT 15`,
+        SELECT name, count(*) AS users FROM (
+          SELECT DISTINCT COALESCE(NULLIF(city, ''), region_code, country_code) AS name, user_id
+          FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int)
+        ) x GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 15`,
       this.prisma.$queryRaw<Array<{ platform: string | null; users: bigint }>>`
-        SELECT platform::text, count(DISTINCT user_id) AS users FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int) GROUP BY 1 ORDER BY 2 DESC`,
+        SELECT platform::text, count(*) AS users FROM (
+          SELECT DISTINCT platform, user_id FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int)
+        ) x GROUP BY 1 ORDER BY 2 DESC`,
     ]);
     const byCohort = new Map<string, { size: number; weeks: number[] }>();
     for (const r of cohorts) {

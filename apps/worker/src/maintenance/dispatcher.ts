@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { JOBS } from '@zornavo/shared';
+import { CatalogInvalidationService } from '../../../api/src/discovery/common/catalog-invalidation.service';
 import { notificationJobFromRow } from '../../../api/src/notifications/notification-job';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { SettingsService } from '../../../api/src/settings/settings.service';
@@ -19,6 +20,7 @@ export class OutboxDispatcher {
     private readonly prisma: PrismaService,
     private readonly queues: QueueService,
     private readonly settings: SettingsService,
+    private readonly catalog: CatalogInvalidationService,
   ) {}
 
   async run(): Promise<Record<string, number>> {
@@ -26,6 +28,7 @@ export class OutboxDispatcher {
     out.assets = await this.assets();
     out.ringtones = await this.ringtones();
     out.notifications = await this.notifications();
+    out.goLive = await this.goLive();
     out.releases = await this.releases();
     out.campaigns = await this.campaigns();
     out.dataRequests = await this.dataRequests();
@@ -95,6 +98,37 @@ export class OutboxDispatcher {
     const rows = await this.prisma.notification.findMany({ where: { id: { in: ids } } });
     await this.queues.addBulk(JOBS.deliverNotification, rows.map((n) => ({ data: notificationJobFromRow(n) })));
     return rows.length;
+  }
+
+  /**
+   * Reliz go-live: moderatsiyada tasdiqlangan, lekin reliz vaqti kelajakda bo'lgan kontent `scheduled` holatida
+   * turadi (tinglovchiga ko'rinmaydi — `visibleTrack` faqat `published`). Vaqti kelganda `published` ga o'tkaziladi,
+   * so'ng obyekt keshlari (albom/trek/artist sahifalari, bosh sahifa, chartlar, qidiruv) bekor qilinadi va qidiruv
+   * indeksi yangilanadi. Albom treklari: o'z reliz vaqti yo'q bo'lsa albom bilan birga. Idempotent (holat sharti).
+   */
+  private async goLive(): Promise<number> {
+    const albums = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      UPDATE albums SET status = 'published', published_at = COALESCE(published_at, now()), updated_at = now()
+      WHERE status = 'scheduled' AND deleted_at IS NULL AND release_at IS NOT NULL AND release_at <= now()
+      RETURNING id`);
+    const tracks = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      UPDATE tracks t SET status = 'published', published_at = COALESCE(t.published_at, now()), updated_at = now()
+      WHERE t.status = 'scheduled' AND t.deleted_at IS NULL
+        AND ((t.release_at IS NOT NULL AND t.release_at <= now())
+          OR (t.release_at IS NULL AND EXISTS (
+                SELECT 1 FROM release_tracks rt JOIN albums a ON a.id = rt.album_id
+                WHERE rt.track_id = t.id AND a.status = 'published' AND a.deleted_at IS NULL)))
+      RETURNING t.id`);
+    if (!albums.length && !tracks.length) return 0;
+    const trackIds = tracks.map((t) => t.id);
+    const artistRows = trackIds.length
+      ? await this.prisma.trackArtist.findMany({ where: { trackId: { in: trackIds } }, select: { artistId: true }, distinct: ['artistId'] })
+      : [];
+    await this.catalog.changed(
+      { albums: albums.map((a) => a.id), tracks: trackIds, artists: artistRows.map((a) => a.artistId) },
+      { visibility: true },
+    );
+    return albums.length + tracks.length;
   }
 
   /** Yangi chiqqan relizlar (oxirgi 2 kun) — obunachilarga xabar hali yuborilmagan bo'lsa. */

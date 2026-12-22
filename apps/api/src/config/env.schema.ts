@@ -89,7 +89,7 @@ export const envSchema = z
     SWAGGER_ALLOW_IN_PROD: bool(false),
     BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
 
-    /** Ilova ulanishi: prod'da PgBouncer transaction pool (`?pgbouncer=true`). */
+    /** Ilova ulanishi: prod'da PgBouncer transaction pool (prepared statement'lar bilan, `pgbouncer=true` siz). */
     DATABASE_URL: z.string().min(1),
     /** Faqat migratsiyalar/DDL uchun (zornavo_migrator, PgBouncer session pool). Ilova ishlatmaydi. */
     MIGRATE_DATABASE_URL: z.string().optional().default(''),
@@ -187,6 +187,16 @@ export const envSchema = z
      * Har biri 1 DB ulanishi oladi; ortig'i 3 s kutadi, so'ng 503 SEARCH_BUSY (DB pulini himoya qiladi).
      */
     SEARCH_DB_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(3),
+    /**
+     * Yuk tashlash (common/http/load-shed.ts, docs/runbooks/scaling.md): to'yinganda 503 OVERLOADED + Retry-After.
+     * Event-loop o'rtacha kechikishi (ms, oyna LOAD_SHED_SAMPLE_MS) yoki bir vaqtdagi so'rovlar soni (0 — o'chiq)
+     * chegaradan oshsa. Healthcheck, /metrics va to'lov/SMS webhook'lari hech qachon rad etilmaydi.
+     */
+    LOAD_SHED_ENABLED: bool(true),
+    LOAD_SHED_MAX_EVENT_LOOP_DELAY_MS: z.coerce.number().int().min(0).max(10_000).default(150),
+    LOAD_SHED_MAX_IN_FLIGHT: z.coerce.number().int().min(0).max(100_000).default(64),
+    LOAD_SHED_RETRY_AFTER_SEC: z.coerce.number().int().min(1).max(300).default(2),
+    LOAD_SHED_SAMPLE_MS: z.coerce.number().int().min(50).max(10_000).default(500),
   })
   .superRefine((env, ctx) => {
     try {

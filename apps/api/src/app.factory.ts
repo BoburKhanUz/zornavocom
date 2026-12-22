@@ -8,6 +8,7 @@ import { Logger } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { LoadShedder } from './common/http/load-shed';
 import { resolveClientIp } from './common/http/request-meta';
 import { parseCidrs, validateEnv } from './config/env.schema';
 import { MetricsService } from './metrics/metrics.service';
@@ -34,6 +35,15 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     req.clientIp = resolveClientIp(req, env.TRUST_PROXY, trustedProxies);
   });
   const metrics = app.get(MetricsService);
+  // Yuk tashlash birinchi hook'lardan: rad etiladigan so'rov uchun keyingi ish (auth, DB) bajarilmaydi.
+  new LoadShedder({
+    enabled: env.LOAD_SHED_ENABLED,
+    maxEventLoopDelayMs: env.LOAD_SHED_MAX_EVENT_LOOP_DELAY_MS,
+    maxInFlight: env.LOAD_SHED_MAX_IN_FLIGHT,
+    retryAfterSec: env.LOAD_SHED_RETRY_AFTER_SEC,
+    sampleMs: env.LOAD_SHED_SAMPLE_MS,
+    onShed: (reason) => metrics.loadShed.inc({ reason }),
+  }).register(fastify);
   fastify.addHook('onResponse', async (req, reply) => {
     const route = req.routeOptions?.url ?? 'unmatched'; // shablon (/tracks/:id), kardinallik past
     if (route === '/metrics') return;
