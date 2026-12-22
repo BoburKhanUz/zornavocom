@@ -11,6 +11,14 @@ import { CHART_PERIODS, HOME_SECTION_TYPES } from '../domain-enums';
 import { albumSummarySchema, artistSummarySchema, trackSummarySchema } from '../schemas';
 
 const uuid = z.string().uuid();
+/** Haqiqiy kalendar sanasi (YYYY-MM-DD). */
+const isoDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00.000Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+  }, 'Sana noto\'g\'ri');
 /** Slug yoki UUID (`/genres/:id`, `/collections/:id`). */
 export const idOrSlugParamSchema = z.string().trim().min(1).max(160).regex(/^[A-Za-z0-9-]+$/);
 
@@ -156,7 +164,7 @@ export const chartQuerySchema = z.object({
     .transform((v) => v.toUpperCase())
     .optional(),
   /** Davr ichidagi istalgan sana (YYYY-MM-DD); bo'lmasa oxirgi e'lon qilingan chart. */
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  date: isoDateSchema.optional(),
   limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 export type ChartQuery = z.infer<typeof chartQuerySchema>;
@@ -367,12 +375,13 @@ export type SearchIndexJob = z.infer<typeof searchIndexJobSchema>;
  * - `cache.invalidate` — tag'lar bo'yicha kesh versiyasini oshirish
  */
 export const DISCOVERY_QUEUE = 'discovery' as const;
+export { isoDateSchema as discoveryIsoDateSchema };
 export const discoveryJobSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('charts.build'),
     period: z.enum(CHART_PERIODS),
     /** Davr ichidagi sana (YYYY-MM-DD, UTC). Bo'lmasa — oxirgi to'liq davr. */
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    date: isoDateSchema.optional(),
   }),
   z.object({ type: z.literal('recs.neighbours'), days: z.number().int().min(1).max(180).optional() }),
   z.object({ type: z.literal('recs.discover_weekly'), userIds: z.array(uuid).max(1000).optional() }),
