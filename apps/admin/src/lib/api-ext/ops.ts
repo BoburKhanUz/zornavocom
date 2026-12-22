@@ -163,14 +163,14 @@ const real = () => {
 export type OpsApi = ReturnType<typeof real>;
 
 const mockPayoutAccounts: PayoutAccountAdmin[] = [
-  { id: '00000000-0000-4000-8000-00000000a001', holderType: 'artist', holderId: '00000000-0000-4000-8000-00000000b001', holderDisplayName: 'Shahzoda', accountHolderName: 'SHAHZODA M.', bankName: 'Ipoteka bank', type: 'bank_account', accountMasked: '2020 8000 •••• 0002', status: 'pending_verification', isDefault: true, createdAt: new Date(Date.now() - 2 * 86400_000).toISOString(), verifiedAt: null, verifiedById: null },
-  { id: '00000000-0000-4000-8000-00000000a002', holderType: 'label', holderId: '00000000-0000-4000-8000-00000000b002', holderDisplayName: 'Tarona Records', accountHolderName: 'TARONA RECORDS MCHJ', bankName: 'Kapitalbank', type: 'bank_account', accountMasked: '2020 8000 •••• 0417', status: 'pending_verification', isDefault: true, createdAt: new Date(Date.now() - 86400_000).toISOString(), verifiedAt: null, verifiedById: null },
+  { id: '00000000-0000-4000-8000-00000000a001', holderType: 'artist', holderId: '00000000-0000-4000-8000-00000000b001', holderDisplayName: 'Shahzoda', accountHolderName: 'SHAHZODA M.', bankName: 'Ipoteka bank', type: 'bank_account', accountMasked: '2020 8000 •••• 0002', status: 'pending_verification', isDefault: true, createdAt: new Date(Date.now() - 2 * 86400_000).toISOString(), verifiedAt: null, verifiedById: null, rejectionReason: null },
+  { id: '00000000-0000-4000-8000-00000000a002', holderType: 'label', holderId: '00000000-0000-4000-8000-00000000b002', holderDisplayName: 'Tarona Records', accountHolderName: 'TARONA RECORDS MCHJ', bankName: 'Kapitalbank', type: 'bank_account', accountMasked: '2020 8000 •••• 0417', status: 'pending_verification', isDefault: true, createdAt: new Date(Date.now() - 86400_000).toISOString(), verifiedAt: null, verifiedById: null, rejectionReason: null },
 ];
-function decideMock(id: string, status: 'verified' | 'rejected'): PayoutAccountAdmin {
+function decideMock(id: string, status: 'verified' | 'rejected', note?: string): PayoutAccountAdmin {
   const a = mockPayoutAccounts.find((x) => x.id === id);
   if (!a) throw new ApiRequestError(404, 'NOT_FOUND', 'mock');
   if (a.status !== 'pending_verification') throw new ApiRequestError(409, 'PAYOUT_ACCOUNT_NOT_PENDING', 'mock');
-  Object.assign(a, { status, verifiedAt: new Date().toISOString(), verifiedById: 'me' });
+  Object.assign(a, { status, verifiedAt: new Date().toISOString(), verifiedById: 'me', rejectionReason: status === 'rejected' ? (note ?? null) : null });
   return { ...a };
 }
 
@@ -237,7 +237,7 @@ const mock = (): OpsApi => {
     payoutAccounts: async (status = 'pending_verification') => wait(mockPayoutAccounts.filter((a) => status === 'all' || a.status === status)),
     payoutAccountDetails: async (id) => wait({ id, accountNumber: '20208000900100000002', cardNumber: null, mfo: '00873', stir: '301234567', bankName: 'Ipoteka bank' }),
     verifyPayoutAccount: async (id) => wait(decideMock(id, 'verified')),
-    rejectPayoutAccount: async (id) => wait(decideMock(id, 'rejected')),
+    rejectPayoutAccount: async (id, note) => wait(decideMock(id, 'rejected', note)),
     adStats: async (id) => {
       const ad = (await api.list('ads')).find((a) => a.id === id);
       const s = ad?.stats ?? { impressions: 0, clicks: 0, completed: 0 };
