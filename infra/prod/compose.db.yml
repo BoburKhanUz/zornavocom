@@ -164,6 +164,9 @@ services:
       SECONDARY_RO_ACCESS_KEY_ID: ${SECONDARY_RO_ACCESS_KEY_ID:?}
       SECONDARY_RO_SECRET_ACCESS_KEY: ${SECONDARY_RO_SECRET_ACCESS_KEY:?}
       MEDIA_BACKUP_ENCRYPT: ${MEDIA_BACKUP_ENCRYPT:-true}
+      # Mantiqiy dump (logical-dump.sh): faqat age PUBLIC kalit(lar)i; yopiq kalit egasida offline.
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:?}
+      LOGICAL_KEEP_DAYS: ${LOGICAL_KEEP_DAYS:-56}
       RCLONE_CRYPT_PASSWORD_FILE: /run/secrets/rclone_crypt_password
       RCLONE_CRYPT_SALT_FILE: /run/secrets/rclone_crypt_salt
       TELEGRAM_ALERT_BOT_TOKEN: ${TELEGRAM_ALERT_BOT_TOKEN:-}

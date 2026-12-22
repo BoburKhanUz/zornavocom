@@ -29,6 +29,7 @@ RUN pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/api build
 # 3) Runtime: faqat production bog'liqliklari. `prisma` CLI devDependency — client'ni build stage'dagi CLI
 #    generatsiya qiladi. CLI @prisma/client'ning ixtiyoriy peer'i sifatida baribir tushib qoladi — uni va faqat
 #    CLI ishlatadigan paketlarni (config/engines yuklovchi, effect, deepmerge-ts, c12) olib tashlaymiz.
+# hadolint ignore=DL3003
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @zornavo/api deploy --legacy --prod /out \
  && cd /out && /repo/apps/api/node_modules/.bin/prisma generate --schema prisma/schema.prisma \
@@ -37,6 +38,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
            node_modules/.pnpm/c12@* node_modules/.bin/prisma \
  && node -e "require('/out/node_modules/@prisma/client')"
 # 4) Migratsiya: dev bog'liqliklari bilan (lockfile bo'yicha qat'iy versiyalar) — Prisma CLI + schema engine.
+# hadolint ignore=DL3003
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @zornavo/api deploy --legacy /out-migrate \
  && cd /out-migrate && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma \

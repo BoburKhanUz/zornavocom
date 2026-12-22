@@ -26,6 +26,7 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@zornavo/worker..." --filter "@zornavo/api"
 RUN pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/brand build && pnpm --filter @zornavo/worker build
+# hadolint ignore=DL3003
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @zornavo/worker deploy --legacy --prod /out \
  && mkdir -p /out/prisma /out/sql \
@@ -39,11 +40,12 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
  && node -e "require('/out/node_modules/@prisma/client')"
 
 FROM base AS runtime
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # ffmpeg/ffprobe (AAC, libx264, libwebp, loudnorm, chromaprint muxer), fpcalc (Chromaprint), DejaVu (PDF: o'zbek lotin/kirill)
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg libchromaprint-tools fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
- && ffmpeg -hide_banner -muxers 2>/dev/null | grep -q chromaprint \
+ && ffmpeg -hide_banner -muxers 2>/dev/null | grep chromaprint >/dev/null \
  && mkdir -p /work && chown node:node /work
 ENV NODE_ENV=production WORK_DIR=/work WORKER_METRICS_PORT=9464 \
     FFMPEG_PATH=/usr/bin/ffmpeg FFPROBE_PATH=/usr/bin/ffprobe FPCALC_PATH=/usr/bin/fpcalc \
