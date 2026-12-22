@@ -1,0 +1,100 @@
+# @zornavo/mobile — Zornavo tinglovchi ilovasi (iOS / Android)
+
+Expo SDK 58 + Expo Router, TypeScript (strict), react-native-track-player, Reanimated 4,
+Gesture Handler 3, TanStack Query, Zustand, i18next (uz-Latn, uz-Cyrl, ru, en).
+
+## Tezkor start
+
+```bash
+pnpm install                                   # monorepo ildizida
+pnpm -F @zornavo/brand -F @zornavo/shared build # paketlar dist/ dan import qilinadi
+pnpm -F @zornavo/mobile dev                    # Metro (dev client uchun)
+pnpm -F @zornavo/mobile web                    # brauzerda dizayn ko'rigi (audio: HTMLAudio)
+```
+
+| Skript | Nima qiladi |
+| --- | --- |
+| `dev` | `expo start --dev-client` |
+| `build` | `tsc --noEmit` + `expo export --platform web` (CI tekshiruvi) |
+| `typecheck` / `lint` / `test` | TS, ESLint (0 warning), Jest (jest-expo) |
+
+### Mock rejim (standart)
+
+`EXPO_PUBLIC_USE_MOCKS=true` (standart) — tarmoq o'rniga `src/api/mock/server.ts` ishlaydi.
+U `packages/shared` Zod sxemalariga mos javob qaytaradi va haqiqiy API kabi xatolarni beradi.
+
+- SMS kodi: **123456**
+- `+998 90 000 00 00` — `CAPTCHA_REQUIRED` qaytaradi (Turnstile oqimini sinash uchun)
+- Email: `demo@zornavo.com` / `zornavo123`
+- Bir raqamga 60 soniyada bir martadan ko'p kod so'ralsa — `429 TOO_MANY_REQUESTS`
+- Demo audio `assets/audio/*.mp3` — `assets/source/gen-demo-audio.py` bilan sintez qilingan (litsenziya muammosi yo'q)
+
+Haqiqiy API: `EXPO_PUBLIC_USE_MOCKS=false EXPO_PUBLIC_API_URL=https://api.zornavo.com`.
+
+## Qurilmada ishga tushirish (dev client + EAS)
+
+react-native-track-player native modul, shuning uchun **Expo Go ishlamaydi** — dev client kerak.
+
+```bash
+npm i -g eas-cli && eas login
+cd apps/mobile
+eas build --profile development --platform android   # yoki ios (Apple hisob kerak)
+eas build --profile development-simulator --platform ios
+pnpm dev                                              # dev client'dan Metro'ga ulaning
+```
+
+Lokal native build (Xcode / Android Studio o'rnatilgan bo'lsa): `npx expo run:android` yoki `npx expo run:ios`.
+
+Profillar (`eas.json`): `development` (dev client, mocks), `preview` (APK, staging API),
+`production` (store, `https://api.zornavo.com`, autoIncrement). Bundle ID: `com.zornavo.app`
+(`.dev` / `.preview` qo'shimchalari bir qurilmada yonma-yon o'rnatish uchun).
+
+## Monorepo / Metro
+
+- pnpm izolyatsiyalangan `node_modules` bilan ishlaydi (SDK 54+): `nodeLinker: hoisted` kerak emas.
+- SDK 52+ Metro monorepoga avtomatik sozlanadi (`watchFolders`, `nodeModulesPaths`), shu sabab
+  `metro.config.js` faqat `getDefaultConfig` dan iborat. SDK 55+ da autolinking modul resolution ham avtomatik.
+- `@zornavo/shared` va `@zornavo/brand` `dist/` orqali import qilinadi — o'zgartirgandan so'ng
+  `pnpm -F @zornavo/shared build` qiling (Turborepo `dev` buni kuzatadi).
+- Kirish nuqtasi `index.ts`: produksiyada `console.log` o'chiriladi, playback service ro'yxatdan
+  o'tadi, so'ng `expo-router/entry` yuklanadi.
+
+## Tuzilma
+
+```
+src/app/            Expo Router ekranlari: (tabs), (auth), album, artist, collection, playlist, track
+src/api/            tiplangan klient (refresh rotation), mock server, React Query hook'lari
+src/auth/           telefon maskasi/validatsiya, auth oqimlari, token saqlash
+src/player/         Zustand store (sof, test qilinadigan), engine.native (RNTP) / engine.web
+src/components/     UI primitivlar, TrackRow (swipe/long-press), sheets, FullPlayer, MiniPlayer
+src/lib/            qidiruv (lotin↔kirill), deep link validatsiya, offline shifrlash, logger
+src/i18n/           4 til, tiplangan kalitlar (kalitlar uz-Latn.ts dan)
+plugins/            with-track-player config plugin (background audio, foreground service)
+```
+
+## Xavfsizlik
+
+- Tokenlar **faqat** `expo-secure-store` da (Keychain / Keystore, `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`),
+  Android backup o'chirilgan. Vebda tokenlar faqat xotirada (localStorage ishlatilmaydi — ESLint qoidasi).
+- Bearer + refresh rotation; bir vaqtdagi so'rovlar bitta refresh'ni kutadi; `REFRESH_TOKEN_REUSED`
+  yoki boshqa 4xx refresh javobida sessiya darhol tugatiladi va kesh/pleyer tozalanadi.
+- Bundle'da maxfiy kalit yo'q: `EXPO_PUBLIC_*` faqat ommaviy qiymatlar (Turnstile site key, OAuth client ID).
+- Produksiyada faqat HTTPS: `assertSecureBaseUrl`, iOS ATS (`NSAllowsLocalNetworking` faqat dev),
+  Android `usesCleartextTraffic: false`.
+- Deep link'lar `+native-intent.tsx` + `src/lib/deeplink.ts`: faqat `https://zornavo.com` / `www`,
+  `zornavo://` sxemasi va ma'lum marshrutlar (UUID tekshiruvi, `..`, `\\`, port, userinfo rad etiladi).
+- Offline yuklamalar: AES-256-GCM (`@noble/ciphers`), qurilmaga xos 32 baytli kalit secure-store'da,
+  AAD = trackId, litsenziya muddati. `src/lib/offline/` — interfeys tayyor, UI hozircha placeholder.
+  Ijro uchun vaqtinchalik ochilgan fayl ilova keshida turadi va ishga tushishda tozalanadi
+  (TODO: native decrypting proxy orqali diskka ochiq yozmaslik).
+- Turnstile: OTP so'rovi `CAPTCHA_REQUIRED` qaytarsa `(auth)/captcha` ochiladi — WebView faqat
+  `challenges.cloudflare.com` ga ruxsat beradi, CSP bilan; token `X-Captcha-Token` sarlavhasida yuboriladi.
+- Produksiyada `console.log/info/debug` o'chiriladi; telefon raqamlar loglarda maskalanadi.
+
+## UX tafsilotlari
+
+Mini player (chapga/o'ngga surish — trek almashtirish, yuqoriga — ochish), to'liq pleyer (pastga surib yopish,
+muqova rangidan dinamik fon, uzun nomlar uchun marquee, sinxron matn), trek qatori (o'ngga surish — navbatga,
+uzoq bosish — amallar menyusi + haptik), optimistik like/follow + "Bekor qilish" toast, skeletonlar, offline banner,
+xato/bo'sh holatlar, OTP avtoto'ldirish (iOS `oneTimeCode`, Android `sms-otp`) va avto-yuborish,
+reduce-motion hurmat qilinadi, barcha ikonka tugmalarida a11y label va ≥44pt bosish maydoni.

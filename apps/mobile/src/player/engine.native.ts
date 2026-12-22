@@ -1,0 +1,128 @@
+import TrackPlayer, {
+  AppKilledPlaybackBehavior,
+  Capability,
+  Event,
+  RepeatMode as RntpRepeat,
+  State,
+  type Track,
+} from 'react-native-track-player';
+import { logger } from '@/lib/logger';
+import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RepeatMode } from './types';
+
+const toRntp = (t: EngineTrack): Track => ({
+  id: t.id,
+  url: t.url,
+  title: t.title,
+  artist: t.artist,
+  artwork: t.artwork,
+  duration: t.duration,
+});
+
+function mapState(state: State | undefined): PlaybackStatus {
+  switch (state) {
+    case State.Playing:
+      return 'playing';
+    case State.Paused:
+    case State.Ready:
+    case State.Stopped:
+      return 'paused';
+    case State.Loading:
+    case State.Buffering:
+      return 'loading';
+    case State.Ended:
+      return 'ended';
+    case State.Error:
+      return 'error';
+    default:
+      return 'idle';
+  }
+}
+
+const REPEAT: Record<RepeatMode, RntpRepeat> = {
+  off: RntpRepeat.Off,
+  all: RntpRepeat.Queue,
+  one: RntpRepeat.Track,
+};
+
+/**
+ * react-native-track-player dvigateli: fonda ijro, lock screen, Bluetooth/quloqchin tugmalari.
+ * Remote hodisalar (lock screen) playback service orqali store'ga yo'naltiriladi (service.native.ts).
+ */
+export function createNativeEngine(): PlayerEngine {
+  let ready: Promise<void> | null = null;
+  const listeners = new Set<(e: EngineEvent) => void>();
+  const emit = (e: EngineEvent) => listeners.forEach((l) => l(e));
+
+  async function doSetup() {
+    try {
+      await TrackPlayer.setupPlayer({ autoHandleInterruptions: true });
+    } catch (e) {
+      // Fast refresh yoki service qayta ishga tushganda "already initialized" — normal holat.
+      logger.debug('setupPlayer', e);
+    }
+    await TrackPlayer.updateOptions({
+      android: { appKilledPlaybackBehavior: AppKilledPlaybackBehavior.StopPlaybackAndRemoveNotification },
+      capabilities: [Capability.Play, Capability.Pause, Capability.SkipToNext, Capability.SkipToPrevious, Capability.SeekTo, Capability.Stop],
+      compactCapabilities: [Capability.Play, Capability.Pause, Capability.SkipToNext],
+      progressUpdateEventInterval: 1,
+    });
+    TrackPlayer.addEventListener(Event.PlaybackState, ({ state }) => emit({ type: 'state', state: mapState(state) }));
+    TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, ({ index }) => {
+      if (typeof index === 'number') emit({ type: 'trackChanged', index });
+    });
+    TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, ({ position, duration, buffered }) =>
+      emit({ type: 'progress', position, duration, buffered }),
+    );
+    TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => emit({ type: 'queueEnded' }));
+    TrackPlayer.addEventListener(Event.PlaybackError, ({ message }) => emit({ type: 'error', message }));
+  }
+
+  const ensure = () => (ready ??= doSetup());
+
+  return {
+    setup: ensure,
+    async setQueue(tracks, startIndex, autoplay) {
+      await ensure();
+      await TrackPlayer.setQueue(tracks.map(toRntp));
+      if (startIndex > 0) await TrackPlayer.skip(startIndex);
+      if (autoplay) await TrackPlayer.play();
+    },
+    async rebuildAround(before, after) {
+      await ensure();
+      const current = (await TrackPlayer.getActiveTrackIndex()) ?? 0;
+      await TrackPlayer.removeUpcomingTracks();
+      if (current > 0) await TrackPlayer.remove(Array.from({ length: current }, (_, i) => i));
+      if (before.length) await TrackPlayer.add(before.map(toRntp), 0);
+      if (after.length) await TrackPlayer.add(after.map(toRntp));
+    },
+    async add(tracks, insertBeforeIndex) {
+      await ensure();
+      await TrackPlayer.add(tracks.map(toRntp), insertBeforeIndex);
+    },
+    async remove(index) {
+      await TrackPlayer.remove(index);
+    },
+    async move(from, to) {
+      await TrackPlayer.move(from, to);
+    },
+    async skipTo(index) {
+      await TrackPlayer.skip(index);
+    },
+    play: () => TrackPlayer.play(),
+    pause: () => TrackPlayer.pause(),
+    seekTo: (s) => TrackPlayer.seekTo(s),
+    async setRepeat(mode) {
+      await ensure();
+      await TrackPlayer.setRepeatMode(REPEAT[mode]);
+    },
+    async reset() {
+      if (ready) await TrackPlayer.reset();
+    },
+    subscribe(l) {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+  };
+}
+
+export const createEngine = createNativeEngine;

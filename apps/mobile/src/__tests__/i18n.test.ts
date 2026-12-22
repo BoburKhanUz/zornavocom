@@ -1,0 +1,39 @@
+import en from '@/i18n/locales/en';
+import ru from '@/i18n/locales/ru';
+import uzCyrl from '@/i18n/locales/uz-Cyrl';
+import uzLatn from '@/i18n/locales/uz-Latn';
+import { detectLocale } from '@/i18n';
+
+function keys(obj: object, prefix = ''): string[] {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    typeof v === 'object' && v !== null ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`],
+  );
+}
+
+const base = keys(uzLatn).sort();
+
+describe('i18n', () => {
+  it.each([
+    ['uz-Cyrl', uzCyrl],
+    ['ru', ru],
+    ['en', en],
+  ])('%s has every key of uz-Latn', (_name, locale) => {
+    const k = new Set(keys(locale));
+    expect(base.filter((x) => !k.has(x))).toEqual([]);
+  });
+
+  it('uz-Cyrl contains no Latin Uzbek words (except brand/tech terms)', () => {
+    const latin = keys(uzCyrl)
+      .map((k) => k.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown>)[p], uzCyrl) as string)
+      .filter((v) => /\b(va|uchun|bilan|qilish|bo['ʻ]lish)\b/.test(v));
+    expect(latin).toEqual([]);
+  });
+
+  it('detects the device locale', () => {
+    expect(detectLocale([{ languageTag: 'uz-Cyrl-UZ', languageCode: 'uz' }])).toBe('uz-Cyrl');
+    expect(detectLocale([{ languageTag: 'uz-UZ', languageCode: 'uz' }])).toBe('uz-Latn');
+    expect(detectLocale([{ languageTag: 'ru-RU', languageCode: 'ru' }])).toBe('ru');
+    expect(detectLocale([{ languageTag: 'de-DE', languageCode: 'de' }, { languageTag: 'en-US', languageCode: 'en' }])).toBe('en');
+    expect(detectLocale([{ languageTag: 'tr-TR', languageCode: 'tr' }])).toBe('uz-Latn');
+  });
+});

@@ -1,0 +1,362 @@
+import type { TrackSummary } from '@zornavo/shared';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import { joinArtists } from '@/lib/format';
+import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, QueueItem, RepeatMode } from './types';
+
+export interface PlayerState {
+  queue: QueueItem[];
+  index: number;
+  /** Shuffle yoqilganda asl tartib (qayta tiklash uchun). */
+  originalOrder: string[] | null;
+  status: PlaybackStatus;
+  position: number;
+  duration: number;
+  buffered: number;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  sleepTimerEndsAt: number | null;
+  sleepAtTrackEnd: boolean;
+  /** Bepul tarifda soatiga skip limiti (admin sozlamasi). null — cheksiz. */
+  skipLimit: number | null;
+  skipLog: number[];
+  error: string | null;
+  source: string | null;
+}
+
+export interface PlayerActions {
+  playQueue(tracks: (TrackSummary & { url: string })[], startIndex?: number, opts?: { shuffle?: boolean; source?: string }): Promise<void>;
+  togglePlay(): Promise<void>;
+  play(): Promise<void>;
+  pause(): Promise<void>;
+  /** @returns false — skip limiti tugagan. */
+  next(opts?: { userInitiated?: boolean }): Promise<boolean>;
+  previous(): Promise<void>;
+  seek(seconds: number): Promise<void>;
+  skipTo(index: number): Promise<boolean>;
+  toggleShuffle(): Promise<void>;
+  cycleRepeat(): Promise<void>;
+  addToQueue(track: TrackSummary & { url: string }): Promise<void>;
+  playNext(track: TrackSummary & { url: string }): Promise<void>;
+  removeFromQueue(index: number): Promise<void>;
+  moveInQueue(from: number, to: number): Promise<void>;
+  setSleepTimer(minutes: number | 'end' | null): void;
+  setSkipLimit(limit: number | null): void;
+  canSkip(): boolean;
+  reset(): Promise<void>;
+  handleEngineEvent(e: EngineEvent): void;
+}
+
+export type PlayerStore = StoreApi<PlayerState & PlayerActions>;
+
+export interface PlayerStoreDeps {
+  engine: PlayerEngine;
+  random?: () => number;
+  now?: () => number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (handle: unknown) => void;
+}
+
+export const initialPlayerState: PlayerState = {
+  queue: [],
+  index: -1,
+  originalOrder: null,
+  status: 'idle',
+  position: 0,
+  duration: 0,
+  buffered: 0,
+  shuffle: false,
+  repeat: 'off',
+  sleepTimerEndsAt: null,
+  sleepAtTrackEnd: false,
+  skipLimit: null,
+  skipLog: [],
+  error: null,
+  source: null,
+};
+
+const HOUR = 3600_000;
+/** Shundan ko'p eshitilgan bo'lsa "oldingi" tugmasi trek boshiga qaytaradi. */
+export const PREVIOUS_RESTART_THRESHOLD_SEC = 3;
+
+let keySeq = 0;
+const toItem = (t: TrackSummary & { url: string }): QueueItem => ({ ...t, key: `${t.id}:${++keySeq}` });
+
+export const toEngineTrack = (t: QueueItem): EngineTrack => ({
+  id: t.key,
+  url: t.url,
+  title: t.title,
+  artist: joinArtists(t.artists),
+  artwork: t.coverUrl && !t.coverUrl.startsWith('data:') ? t.coverUrl : undefined,
+  duration: t.durationSec,
+});
+
+/** Fisher–Yates. */
+export function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
+}
+
+export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
+  const { engine } = deps;
+  const random = deps.random ?? Math.random;
+  const now = deps.now ?? Date.now;
+  const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+  const clearTimer = deps.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
+  let sleepHandle: unknown = null;
+
+  return createStore<PlayerState & PlayerActions>()((set, get) => {
+    const recordSkip = () => {
+      const t = now();
+      set({ skipLog: [...get().skipLog.filter((x) => t - x < HOUR), t] });
+    };
+
+    const clearSleep = () => {
+      if (sleepHandle !== null) clearTimer(sleepHandle);
+      sleepHandle = null;
+      set({ sleepTimerEndsAt: null, sleepAtTrackEnd: false });
+    };
+
+    return {
+      ...initialPlayerState,
+
+      async playQueue(tracks, startIndex = 0, opts = {}) {
+        if (tracks.length === 0) return;
+        let items = tracks.map(toItem);
+        let start = Math.min(Math.max(0, startIndex), items.length - 1);
+        let originalOrder: string[] | null = null;
+        const shuffle = opts.shuffle ?? get().shuffle;
+        if (shuffle) {
+          originalOrder = items.map((i) => i.key);
+          const first = items[start]!;
+          const rest = items.filter((_, i) => i !== start);
+          items = [first, ...shuffled(rest, random)];
+          start = 0;
+        }
+        set({ queue: items, index: start, originalOrder, shuffle, status: 'loading', position: 0, duration: items[start]!.durationSec, error: null, source: opts.source ?? null });
+        await engine.setQueue(items.map(toEngineTrack), start, true);
+      },
+
+      async togglePlay() {
+        if (get().status === 'playing') await get().pause();
+        else await get().play();
+      },
+
+      async play() {
+        const { index, status } = get();
+        if (index < 0) return;
+        if (status === 'ended') await engine.seekTo(0);
+        await engine.play();
+      },
+
+      async pause() {
+        await engine.pause();
+      },
+
+      canSkip() {
+        const { skipLimit, skipLog } = get();
+        if (skipLimit === null) return true;
+        const t = now();
+        return skipLog.filter((x) => t - x < HOUR).length < skipLimit;
+      },
+
+      async next(opts = {}) {
+        const { queue, index, repeat } = get();
+        if (index < 0) return false;
+        if (opts.userInitiated) {
+          if (!get().canSkip()) return false;
+          recordSkip();
+        }
+        let target = index + 1;
+        if (target >= queue.length) {
+          if (repeat === 'all') target = 0;
+          else return false;
+        }
+        set({ index: target, position: 0, duration: queue[target]!.durationSec });
+        await engine.skipTo(target);
+        await engine.play();
+        return true;
+      },
+
+      async previous() {
+        const { index, position, queue, repeat } = get();
+        if (index < 0) return;
+        if (position > PREVIOUS_RESTART_THRESHOLD_SEC || (index === 0 && repeat !== 'all')) {
+          set({ position: 0 });
+          await engine.seekTo(0);
+          return;
+        }
+        const target = index === 0 ? queue.length - 1 : index - 1;
+        set({ index: target, position: 0, duration: queue[target]!.durationSec });
+        await engine.skipTo(target);
+        await engine.play();
+      },
+
+      async seek(seconds) {
+        const s = Math.max(0, Math.min(seconds, get().duration || seconds));
+        set({ position: s });
+        await engine.seekTo(s);
+      },
+
+      async skipTo(i) {
+        const { queue, index } = get();
+        if (i < 0 || i >= queue.length || i === index) return false;
+        set({ index: i, position: 0, duration: queue[i]!.durationSec });
+        await engine.skipTo(i);
+        await engine.play();
+        return true;
+      },
+
+      async toggleShuffle() {
+        const { queue, index, shuffle, originalOrder } = get();
+        if (index < 0) {
+          set({ shuffle: !shuffle });
+          return;
+        }
+        const current = queue[index]!;
+        let next: QueueItem[];
+        let nextIndex: number;
+        if (!shuffle) {
+          const rest = queue.filter((_, i) => i !== index);
+          next = [current, ...shuffled(rest, random)];
+          nextIndex = 0;
+          set({ originalOrder: queue.map((q) => q.key) });
+        } else {
+          const byKey = new Map(queue.map((q) => [q.key, q]));
+          const restored = (originalOrder ?? []).map((k) => byKey.get(k)).filter((q): q is QueueItem => Boolean(q));
+          // Shuffle paytida qo'shilgan treklar oxiriga qo'shiladi.
+          const extra = queue.filter((q) => !originalOrder?.includes(q.key));
+          next = [...restored, ...extra];
+          nextIndex = next.findIndex((q) => q.key === current.key);
+          set({ originalOrder: null });
+        }
+        set({ queue: next, index: nextIndex, shuffle: !shuffle });
+        await engine.rebuildAround(next.slice(0, nextIndex).map(toEngineTrack), next.slice(nextIndex + 1).map(toEngineTrack));
+      },
+
+      async cycleRepeat() {
+        const order: RepeatMode[] = ['off', 'all', 'one'];
+        const repeat = order[(order.indexOf(get().repeat) + 1) % order.length]!;
+        set({ repeat });
+        await engine.setRepeat(repeat);
+      },
+
+      async addToQueue(track) {
+        if (get().index < 0) return get().playQueue([track]);
+        const item = toItem(track);
+        set({ queue: [...get().queue, item], originalOrder: get().originalOrder ? [...get().originalOrder!, item.key] : null });
+        await engine.add([toEngineTrack(item)]);
+      },
+
+      async playNext(track) {
+        const { index, queue } = get();
+        if (index < 0) return get().playQueue([track]);
+        const item = toItem(track);
+        const q = [...queue];
+        q.splice(index + 1, 0, item);
+        set({ queue: q });
+        await engine.add([toEngineTrack(item)], index + 1 < queue.length ? index + 1 : undefined);
+      },
+
+      async removeFromQueue(i) {
+        const { queue, index } = get();
+        if (i < 0 || i >= queue.length || i === index) return;
+        const removed = queue[i]!;
+        set({
+          queue: queue.filter((_, k) => k !== i),
+          index: i < index ? index - 1 : index,
+          originalOrder: get().originalOrder?.filter((k) => k !== removed.key) ?? null,
+        });
+        await engine.remove(i);
+      },
+
+      async moveInQueue(from, to) {
+        const { queue, index } = get();
+        if (from === to || from < 0 || to < 0 || from >= queue.length || to >= queue.length) return;
+        const q = [...queue];
+        const [item] = q.splice(from, 1);
+        q.splice(to, 0, item!);
+        const currentKey = queue[index]?.key;
+        set({ queue: q, index: q.findIndex((x) => x.key === currentKey) });
+        await engine.move(from, to);
+      },
+
+      setSleepTimer(minutes) {
+        clearSleep();
+        if (minutes === null) return;
+        if (minutes === 'end') {
+          set({ sleepAtTrackEnd: true });
+          return;
+        }
+        const ms = minutes * 60_000;
+        set({ sleepTimerEndsAt: now() + ms });
+        sleepHandle = setTimer(() => {
+          sleepHandle = null;
+          set({ sleepTimerEndsAt: null });
+          void get().pause();
+        }, ms);
+      },
+
+      setSkipLimit(limit) {
+        set({ skipLimit: limit });
+      },
+
+      async reset() {
+        clearSleep();
+        set({ ...initialPlayerState, repeat: get().repeat, skipLimit: get().skipLimit });
+        await engine.reset();
+      },
+
+      handleEngineEvent(e) {
+        switch (e.type) {
+          case 'state':
+            set({ status: e.state, ...(e.state === 'error' ? {} : { error: null }) });
+            return;
+          case 'progress':
+            set({ position: e.position, duration: e.duration || get().duration, buffered: e.buffered });
+            return;
+          case 'trackChanged': {
+            const prev = get().index;
+            if (e.index === prev || e.index < 0 || e.index >= get().queue.length) return;
+            set({ index: e.index, position: 0, duration: get().queue[e.index]!.durationSec });
+            // "Trek oxirida to'xtatish" uyqu taymeri.
+            if (get().sleepAtTrackEnd && prev >= 0) {
+              set({ sleepAtTrackEnd: false });
+              void get().pause();
+            }
+            return;
+          }
+          case 'queueEnded':
+            set({ status: 'ended', position: get().duration });
+            if (get().sleepAtTrackEnd) set({ sleepAtTrackEnd: false });
+            return;
+          case 'error':
+            set({ status: 'error', error: e.message });
+            return;
+          case 'remote':
+            switch (e.action) {
+              case 'play':
+                void get().play();
+                return;
+              case 'pause':
+              case 'stop':
+                void get().pause();
+                return;
+              case 'next':
+                void get().next({ userInitiated: true });
+                return;
+              case 'previous':
+                void get().previous();
+                return;
+              case 'seek':
+                if (typeof e.position === 'number') void get().seek(e.position);
+                return;
+            }
+        }
+      },
+    };
+  });
+}

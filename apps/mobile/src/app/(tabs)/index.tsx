@@ -1,0 +1,210 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { useHome } from '@/api/hooks';
+import type { Home } from '@/api/types';
+import { AlbumCard, ArtistCircle, CollectionCard, HorizontalList } from '@/components/Cards';
+import { useChromeInset } from '@/components/chrome/useChromeInset';
+import { TrackRow } from '@/components/TrackRow';
+import { Button } from '@/components/ui/Button';
+import { Cover } from '@/components/ui/Cover';
+import { IconButton } from '@/components/ui/IconButton';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { CardRowSkeleton, Skeleton, TrackRowSkeleton } from '@/components/ui/Skeleton';
+import { ErrorState } from '@/components/ui/StateViews';
+import { Text } from '@/components/ui/Text';
+import { playTracks } from '@/features/playback';
+import { useVisibleTracks } from '@/features/useVisibleTracks';
+import { api } from '@/api';
+import { darken, getCoverColor } from '@/lib/coverColor';
+import { useAuth } from '@/stores/auth';
+import { useLibrary } from '@/stores/library';
+import { colors, radius } from '@/theme';
+
+function greetingKey(h: number) {
+  if (h < 5) return 'home.greetingNight' as const;
+  if (h < 12) return 'home.greetingMorning' as const;
+  if (h < 18) return 'home.greetingDay' as const;
+  if (h < 23) return 'home.greetingEvening' as const;
+  return 'home.greetingNight' as const;
+}
+
+function Logo() {
+  return (
+    <LinearGradient colors={['#fde047', '#f59e0b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo} accessible accessibilityLabel="Zornavo" accessibilityRole="image">
+      <Text variant="heading" color={colors.onAccent} style={styles.logoZ} maxFontSizeMultiplier={1}>
+        Z
+      </Text>
+    </LinearGradient>
+  );
+}
+
+function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const base = getCoverColor(premiere.album.coverUrl);
+  const play = async () => {
+    setBusy(true);
+    try {
+      const album = await api.catalog.album(premiere.album.id);
+      await playTracks(album.tracks, 0, { source: album.title });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <PressableScale scaleTo={0.985} onPress={() => router.push(`/album/${premiere.album.id}`)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.headline} — ${premiere.album.title}`} style={styles.heroWrap}>
+      <LinearGradient colors={['#141416', darken(base, 0.1), '#7c2d12']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={styles.heroCover} pointerEvents="none">
+          <Cover uri={premiere.album.coverUrl} size={132} radius={radius.md} />
+        </View>
+        <View style={styles.badge}>
+          <Text variant="overline" color={colors.onAccent} style={styles.badgeText}>
+            {t('home.premiere')}
+          </Text>
+        </View>
+        <Text variant="display" style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
+          {premiere.headline.toUpperCase()}
+        </Text>
+        <Text variant="subheading" color={colors.accent} style={styles.heroAlbum} numberOfLines={1}>
+          “{premiere.album.title}”
+        </Text>
+        <Text variant="body" numberOfLines={2} style={styles.heroDesc}>
+          {premiere.description}
+        </Text>
+        <Button title={t('home.listenNow')} icon="play" onPress={() => void play()} loading={busy} />
+      </LinearGradient>
+    </PressableScale>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <View>
+      <View style={styles.pad}>
+        <Skeleton width={200} height={32} />
+      </View>
+      <View style={[styles.pad, { marginTop: 20 }]}>
+        <Skeleton width="100%" height={280} style={{ borderRadius: radius.xl }} />
+      </View>
+      <View style={[styles.pad, { marginTop: 28, marginBottom: 12 }]}>
+        <Skeleton width={180} height={22} />
+      </View>
+      {[0, 1, 2, 3].map((i) => (
+        <TrackRowSkeleton key={i} />
+      ))}
+      <View style={[styles.pad, { marginTop: 28, marginBottom: 12 }]}>
+        <Skeleton width={150} height={22} />
+      </View>
+      <CardRowSkeleton />
+    </View>
+  );
+}
+
+export default function HomeScreen() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const bottom = useChromeInset();
+  const { width } = useWindowDimensions();
+  const home = useHome();
+  const user = useAuth((s) => s.user);
+  const history = useVisibleTracks(useLibrary((s) => s.history)).slice(0, 10);
+  const trending = useVisibleTracks(home.data?.trending);
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await home.refetch();
+    setRefreshing(false);
+  }, [home]);
+  const cardSize = width >= 768 ? 180 : width < 380 ? 132 : 148;
+  const isTablet = width >= 768;
+  const greet = t(greetingKey(new Date().getHours()));
+  const firstName = user?.displayName?.split(' ')[0];
+
+  return (
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: bottom + 24 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
+    >
+      <View style={styles.topBar}>
+        <Logo />
+        <View style={styles.flex} />
+        <IconButton icon="search-outline" label={t('tabs.search')} onPress={() => router.navigate('/search')} />
+        <IconButton icon="person-circle-outline" label={t('tabs.profile')} size={28} onPress={() => router.navigate('/profile')} />
+      </View>
+
+      <Text variant="display" accessibilityRole="header" style={styles.greeting} numberOfLines={2}>
+        {firstName ? `${greet}, ${firstName}` : greet}
+      </Text>
+
+      {home.isPending ? (
+        <HomeSkeleton />
+      ) : home.isError ? (
+        <ErrorState error={home.error} onRetry={() => void home.refetch()} />
+      ) : (
+        <View style={isTablet ? styles.tablet : null}>
+          {home.data.premiere ? <PremiereHero premiere={home.data.premiere} /> : null}
+
+          {history.length > 0 ? (
+            <>
+              <SectionHeader title={t('home.recentlyPlayed')} />
+              <HorizontalList
+                data={history}
+                keyOf={(x) => x.id}
+                renderItem={(tr) => (
+                  <PressableScale style={{ width: cardSize * 0.8 }} onPress={() => void playTracks(history, history.indexOf(tr), { source: t('home.recentlyPlayed') })} accessibilityLabel={tr.title}>
+                    <Cover uri={tr.coverUrl} size={cardSize * 0.8} radius={8} />
+                    <Text variant="label" numberOfLines={1} style={{ marginTop: 8 }}>
+                      {tr.title}
+                    </Text>
+                  </PressableScale>
+                )}
+              />
+            </>
+          ) : null}
+
+          <SectionHeader title={t('home.trending')} actionLabel={t('common.seeAll')} onAction={() => void playTracks(trending, 0, { source: t('home.trending') })} />
+          <View style={styles.listCard}>
+            {trending.slice(0, 5).map((tr, i) => (
+              <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(trending, i, { source: t('home.trending') })} />
+            ))}
+          </View>
+
+          <SectionHeader title={t('home.newReleases')} />
+          <HorizontalList data={home.data.newReleases} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={cardSize} />} />
+
+          <SectionHeader title={t('home.collections')} />
+          <HorizontalList data={home.data.collections} keyOf={(c) => c.id} renderItem={(c) => <CollectionCard c={c} size={cardSize} />} />
+
+          <SectionHeader title={t('home.popularArtists')} />
+          <HorizontalList data={home.data.popularArtists} keyOf={(a) => a.id} renderItem={(a) => <ArtistCircle artist={a} size={cardSize * 0.76} />} />
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  pad: { paddingHorizontal: 16 },
+  tablet: { maxWidth: 1000, width: '100%', alignSelf: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, height: 52 },
+  logo: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', shadowColor: colors.accent, shadowOpacity: 0.35, shadowRadius: 12, elevation: 6 },
+  logoZ: { fontFamily: 'Inter_900Black', fontSize: 22, lineHeight: 26 },
+  greeting: { paddingHorizontal: 16, marginTop: 12, marginBottom: 20 },
+  heroWrap: { marginHorizontal: 16 },
+  hero: { borderRadius: radius.xl, padding: 22, paddingTop: 24, gap: 8, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, minHeight: 270 },
+  heroCover: { position: 'absolute', right: -18, top: 22, transform: [{ rotate: '8deg' }], opacity: 0.9 },
+  badge: { alignSelf: 'flex-start', backgroundColor: colors.accent, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 5 },
+  badgeText: { color: colors.onAccent, letterSpacing: 0.8 },
+  heroTitle: { fontSize: 40, lineHeight: 46, marginTop: 6, maxWidth: '72%' },
+  heroAlbum: { fontStyle: 'italic', maxWidth: '72%' },
+  heroDesc: { marginBottom: 10, color: '#cbd5e1' },
+  listCard: { marginHorizontal: 0 },
+});

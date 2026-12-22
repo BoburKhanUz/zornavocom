@@ -1,0 +1,78 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useAlbum } from '@/api/hooks';
+import { DetailLayout } from '@/components/DetailLayout';
+import { TrackRow } from '@/components/TrackRow';
+import { IconButton } from '@/components/ui/IconButton';
+import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { TrackRowSkeleton } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
+import { playTracks } from '@/features/playback';
+import { useVisibleTracks } from '@/features/useVisibleTracks';
+import { formatDuration, joinArtists } from '@/lib/format';
+import { usePlayer } from '@/player';
+import { colors } from '@/theme';
+import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
+import { shareLink } from '@/lib/share';
+
+export default function AlbumScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useTranslation();
+  const q = useAlbum(id);
+  const tracks = useVisibleTracks(q.data?.tracks);
+  const source = q.data?.title ?? null;
+  const playingHere = usePlayer((s) => s.source === source && s.status === 'playing');
+  const togglePlay = usePlayer((s) => s.togglePlay);
+
+  if (q.isPending) return <DetailSkeleton />;
+  if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
+  const a = q.data;
+  const year = a.releaseDate?.slice(0, 4) ?? '';
+  const artist = a.artists[0];
+
+  return (
+    <DetailLayout
+      title={a.title}
+      coverUri={a.coverUrl}
+      overline={t('album.meta', { type: t(`album.type_${a.type}`), year })}
+      refreshing={q.isRefetching}
+      onRefresh={() => void q.refetch()}
+      subtitle={
+        <>
+          {artist ? (
+            <PressableScale onPress={() => router.push(`/artist/${artist.id}`)} accessibilityRole="link" style={styles.artist}>
+              <Text variant="bodyStrong">{joinArtists(a.artists)}</Text>
+            </PressableScale>
+          ) : null}
+          <Text variant="caption">{t('album.summary', { tracks: t('common.tracksCount', { count: a.tracks.length }), duration: formatDuration(a.totalDurationSec) })}</Text>
+        </>
+      }
+      actions={
+        <>
+          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.title, shuffle: true })} />
+          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareLink(`/album/${a.id}`, a.title)} />
+          <View style={styles.flex} />
+          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.title }))} size={56} />
+        </>
+      }
+    >
+      {q.isRefetching && tracks.length === 0 ? <TrackRowSkeleton /> : null}
+      {tracks.map((tr, i) => (
+        <TrackRow key={tr.id} track={tr} number={i + 1} showCover={false} showDuration onPress={() => void playTracks(tracks, i, { source: a.title })} />
+      ))}
+      {a.label ? (
+        <Text variant="caption" style={styles.label}>
+          ℗ {year} {a.label}
+        </Text>
+      ) : null}
+    </DetailLayout>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  artist: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
+  label: { paddingHorizontal: 16, marginTop: 16 },
+});

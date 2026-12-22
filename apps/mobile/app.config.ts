@@ -1,0 +1,80 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+/**
+ * Muhit: development | preview | production. EAS profillari APP_ENV ni o'rnatadi (eas.json).
+ * Maxfiy kalitlar bu yerga ham, EXPO_PUBLIC_* ga ham yozilmaydi — ular bundle ichiga tushadi.
+ */
+const ENVS = ['development', 'preview', 'production'] as const;
+// Ildiz .env dagi APP_ENV=local kabi boshqa qiymatlar development deb hisoblanadi.
+const APP_ENV: (typeof ENVS)[number] = (ENVS as readonly string[]).includes(process.env.APP_ENV ?? '') ? (process.env.APP_ENV as (typeof ENVS)[number]) : 'development';
+const IS_PROD = APP_ENV === 'production';
+
+const suffix = APP_ENV === 'production' ? '' : `.${APP_ENV === 'preview' ? 'preview' : 'dev'}`;
+const name = APP_ENV === 'production' ? 'Zornavo' : APP_ENV === 'preview' ? 'Zornavo (preview)' : 'Zornavo (dev)';
+
+const BG = '#09090b';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name,
+  slug: 'zornavo',
+  owner: process.env.EXPO_OWNER || undefined,
+  version: '0.1.0',
+  scheme: 'zornavo',
+  orientation: 'default',
+  userInterfaceStyle: 'dark',
+  backgroundColor: BG,
+  icon: './assets/icon.png',
+  ios: {
+    bundleIdentifier: `com.zornavo.app${suffix}`,
+    supportsTablet: true,
+    associatedDomains: ['applinks:zornavo.com'],
+    infoPlist: {
+      UIBackgroundModes: ['audio'],
+      // Faqat standart shifrlash (HTTPS, kontentni himoyalash) — eksport deklaratsiyasidan ozod.
+      ITSAppUsesNonExemptEncryption: false,
+      // ATS: produksiyada faqat HTTPS. Dev'da lokal tarmoqdagi API (http://192.168.x.x) ga ruxsat.
+      NSAppTransportSecurity: IS_PROD
+        ? { NSAllowsArbitraryLoads: false }
+        : { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true },
+    },
+  },
+  android: {
+    package: `com.zornavo.app${suffix}`,
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: BG },
+    allowBackup: false,
+    predictiveBackGestureEnabled: true,
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: [{ scheme: 'https', host: 'zornavo.com', pathPrefix: '/' }],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
+  },
+  web: { output: 'single', favicon: './assets/favicon.png', bundler: 'metro' },
+  plugins: [
+    'expo-router',
+    'expo-dev-client',
+    'expo-font',
+    'expo-localization',
+    ['expo-secure-store', { configureAndroidBackup: true }],
+    'expo-image',
+    [
+      'expo-splash-screen',
+      { backgroundColor: BG, image: './assets/splash-icon.png', imageWidth: 160 },
+    ],
+    'expo-status-bar',
+    [
+      'expo-build-properties',
+      {
+        // Produksiyada ochiq matnli (http) trafik taqiqlanadi.
+        android: { usesCleartextTraffic: !IS_PROD },
+      },
+    ],
+    './plugins/with-track-player',
+  ],
+  experiments: { typedRoutes: false },
+  extra: { appEnv: APP_ENV },
+});
