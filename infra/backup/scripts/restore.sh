@@ -62,7 +62,8 @@ touch "${dest}/recovery.signal"
 {
   echo ""
   echo "# --- zornavo restore.sh ($(date -u +%Y-%m-%dT%H:%M:%SZ)) ---"
-  echo "restore_command = '/opt/zornavo-backup/scripts/wal-fetch.sh %f %p'"
+  # Skript yo'li image'da /opt/zornavo-backup/scripts; drill'da repo yo'li (common.sh -> BACKUP_SCRIPTS_DIR).
+  echo "restore_command = '${BACKUP_SCRIPTS_DIR}/wal-fetch.sh %f %p'"
   echo "recovery_target_timeline = 'latest'"
   if [[ -n "$target_time" ]]; then
     echo "recovery_target_time = '${target_time}'"

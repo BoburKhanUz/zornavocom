@@ -30,7 +30,8 @@ cleanup() {
   if [[ "$pg_started" == "true" ]]; then
     "${PG_BIN}/pg_ctl" -D "$data" -m immediate -w stop >/dev/null 2>&1 || true
   fi
-  rm -rf "$work"
+  # wal-g prefetch jarayonlari bir lahza yozishda davom etishi mumkin — qayta urinish.
+  rm -rf "$work" 2>/dev/null || { sleep 3; rm -rf "$work"; }
 }
 trap cleanup EXIT
 
@@ -64,6 +65,9 @@ cat >"${work}/pg_hba.conf" <<'HBA'
 local all all peer
 HBA
 
+# hot_standby=off: recovery paytida ulanish yo'q, shuning uchun primary'dagi max_connections/max_wal_senders va
+# h.k.dan kichik qiymatlar bilan ham tiklash ishlaydi ("recovery aborted because of insufficient parameter settings"
+# xatosi faqat hot_standby=on'da tekshiriladi). pg_ctl -w promote'dan keyin ulanish ochilganda qaytadi.
 export PGDATA="$data"
 "${PG_BIN}/pg_ctl" -D "$data" -l "${work}/postgres.log" -w -t 3600 start -o "\
  -c config_file=${data}/postgresql.conf \
@@ -73,6 +77,7 @@ export PGDATA="$data"
  -c unix_socket_directories=${run} \
  -c archive_mode=off \
  -c shared_buffers=512MB \
+ -c hot_standby=off \
  -c max_connections=20 \
  -c max_wal_senders=0 \
  -c wal_level=replica \
@@ -90,7 +95,7 @@ until [[ "$(psql_v -c 'select pg_is_in_recovery()')" == "f" ]]; do
 done
 
 replay_ts="$(psql_v -c "select coalesce(extract(epoch from pg_last_xact_replay_timestamp())::bigint, 0)")"
-report="$(psql_v -f /opt/zornavo-backup/sql/sanity.sql)" || fail "sanity SQL xato"
+report="$(psql_v -f "${BACKUP_SQL_DIR}/sanity.sql")" || fail "sanity SQL xato"
 log "sanity natijasi:"
 printf '%s\n' "$report" >&2
 

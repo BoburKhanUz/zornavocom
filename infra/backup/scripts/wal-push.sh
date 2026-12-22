@@ -8,4 +8,4 @@ if [[ "${WALG_ARCHIVE_DISABLED:-false}" == "true" ]]; then
   exit 0
 fi
 
-exec /usr/local/bin/wal-g wal-push "$1"
+exec "${WALG_BIN:-/usr/local/bin/wal-g}" wal-push "$1"

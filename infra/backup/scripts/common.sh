@@ -92,17 +92,34 @@ use_walg_source() {
   esac
 }
 
-# rclone remote'lari faqat muhit o'zgaruvchilari orqali (konfiguratsiya fayli diskda yo'q).
-setup_rclone_remotes() {
-  local r2_endpoint="https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com"
+# Backup skriptlari joylashgan katalog (image'da /opt/zornavo-backup/scripts; drill/lokal sinovda repo yo'li).
+BACKUP_SCRIPTS_DIR="${BACKUP_SCRIPTS_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+BACKUP_SQL_DIR="${BACKUP_SQL_DIR:-$(cd "${BACKUP_SCRIPTS_DIR}/.." && pwd)/sql}"
 
-  # zornavo-backups (WAL-G prefiksi va shartnomalar) — backup tokeni
+# Faqat zornavo-backups remote'i (WAL-G prefiksi, mantiqiy dump'lar, shartnomalar) — backup tokeni.
+# Endpoint: AWS_ENDPOINT (WAL-G bilan bir xil; BACKUP_S3_ENDPOINT yoki R2), bo'lmasa R2_ACCOUNT_ID'dan.
+setup_rclone_backup_remote() {
+  # Konfiguratsiya fayli ishlatilmaydi (read-only konteyner, HOME yozilmaydi) — remote'lar faqat env'da.
+  export RCLONE_CONFIG="${RCLONE_CONFIG:-/dev/null}"
   export RCLONE_CONFIG_R2BACKUP_TYPE=s3
   export RCLONE_CONFIG_R2BACKUP_PROVIDER="${BACKUP_S3_PROVIDER:-Cloudflare}"
   export RCLONE_CONFIG_R2BACKUP_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:?}"
   export RCLONE_CONFIG_R2BACKUP_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:?}"
-  export RCLONE_CONFIG_R2BACKUP_ENDPOINT="${AWS_ENDPOINT:-$r2_endpoint}"
+  if [[ -n "${AWS_ENDPOINT:-}" ]]; then
+    export RCLONE_CONFIG_R2BACKUP_ENDPOINT="$AWS_ENDPOINT"
+  else
+    export RCLONE_CONFIG_R2BACKUP_ENDPOINT="https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com"
+  fi
+  export RCLONE_CONFIG_R2BACKUP_REGION="${AWS_REGION:-auto}"
+  export RCLONE_CONFIG_R2BACKUP_FORCE_PATH_STYLE=true
   export RCLONE_CONFIG_R2BACKUP_NO_CHECK_BUCKET=true
+}
+
+# rclone remote'lari faqat muhit o'zgaruvchilari orqali (konfiguratsiya fayli diskda yo'q).
+setup_rclone_remotes() {
+  local r2_endpoint="https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com"
+
+  setup_rclone_backup_remote
 
   # zornavo-originals — faqat o'qish tokeni
   export RCLONE_CONFIG_R2MEDIA_TYPE=s3
