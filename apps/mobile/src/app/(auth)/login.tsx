@@ -79,7 +79,7 @@ export default function LoginScreen() {
       }
     });
     setBusy(null);
-    if (res.kind === 'ok') completeLogin(res);
+    if (res.kind === 'ok' || res.kind === 'mfa_required') completeLogin(res);
     else if (!cancelled) toast({ message: loginErrorMessage(t, res), tone: 'error' });
   };
   const show = (kind: SocialProvider) => env.useMocks || social.available[kind];

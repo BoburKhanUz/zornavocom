@@ -43,6 +43,7 @@ import {
   TRACKS,
   ids,
 } from './seed';
+import { mockLegalDocument } from './legal';
 
 interface MockPlaylist {
   id: string;
@@ -302,7 +303,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           db.pendingEmails = [...(db.pendingEmails ?? []), input.email.toLowerCase()];
           save();
           if (process.env.NODE_ENV !== 'production')
-            console.info(`[mock] tasdiqlash havolasi: /verify-email?token=${MOCK_EMAIL_TOKEN}`);
+            console.info(`[mock] tasdiqlash havolasi: /verify-email#token=${MOCK_EMAIL_TOKEN}`);
           return { status: 'accepted' as const };
         }),
       verifyEmail: (token) =>
@@ -316,7 +317,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       forgotPassword: () =>
         delay(() => {
           if (process.env.NODE_ENV !== 'production')
-            console.info(`[mock] parolni tiklash: /reset-password?token=${MOCK_EMAIL_TOKEN}`);
+            console.info(`[mock] parolni tiklash: /reset-password#token=${MOCK_EMAIL_TOKEN}`);
           return { status: 'accepted' as const };
         }),
       resetPassword: ({ token }) =>
@@ -336,6 +337,13 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           return { status: 'verified' as const, email: db.user?.email ?? 'demo@zornavo.uz' };
         }),
       stepUp: () => delay(() => (requireUser(), { reauthenticatedAt: new Date().toISOString() })),
+      // Demo: 2FA kodi MOCK_OTP_CODE yoki tiklash kodi `demo-code`.
+      verifyMfa: (code) =>
+        delay(() => {
+          const user = requireUser();
+          if (code !== MOCK_OTP_CODE && code !== 'demo-code') fail(400, 'MFA_INVALID_CODE', 'Invalid code');
+          return { user, mfaRequired: false };
+        }),
       google: () =>
         delay(() =>
           signIn(makeUser({ email: 'demo@gmail.com', displayName: 'Google foydalanuvchi' })),
@@ -687,6 +695,20 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             ...db.history.filter((h) => h.trackId !== event.trackId),
           ].slice(0, 100);
           save();
+        }),
+    },
+    legal: {
+      document: (slug, loc) => delay(() => mockLegalDocument(slug, loc)),
+      updates: () => delay(() => []),
+      acceptance: () =>
+        delay(() => {
+          requireUser();
+          return { items: [], needsAcceptance: false };
+        }),
+      accept: () =>
+        delay(() => {
+          requireUser();
+          return { items: [], needsAcceptance: false };
         }),
     },
   };

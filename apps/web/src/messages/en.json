@@ -404,6 +404,37 @@
       "openApp": "Open the app"
     }
   },
+  "mfa": {
+    "title": "Two-step verification",
+    "subtitle": "Your account is protected. Enter a verification code to finish signing in.",
+    "totpLabel": "Code from your authenticator app",
+    "totpHint": "Open your authenticator app (Google Authenticator, 1Password, etc.) and enter the 6-digit code.",
+    "recoveryLabel": "Recovery code",
+    "recoveryHint": "Enter one of the one-time recovery codes you saved when you turned on 2FA. Each code works only once.",
+    "useRecovery": "Use a recovery code",
+    "useTotp": "Use the code from your app",
+    "verify": "Verify",
+    "cancel": "Sign in with another account",
+    "success": "Welcome, {name}!",
+    "mockHint": "Demo mode: the code is {code}, recovery code {recovery}",
+    "errors": {
+      "totpFormat": "The code has 6 digits",
+      "recoveryFormat": "Enter the recovery code as abcd-efgh",
+      "invalid": "That code is wrong or has already been used. Please try again",
+      "notEnrolled": "Two-step verification isn’t set up for this account. Please contact support",
+      "tooMany": "Too many attempts. Please wait a moment and try again",
+      "expired": "Your session has expired. Please sign in again",
+      "network": "Check your internet connection",
+      "generic": "Something went wrong. Please try again"
+    }
+  },
+  "notifications": {
+    "legal_update": {
+      "title": "Policy update: {document}",
+      "body": "A new version of \"{document}\" takes effect on {date}. Please review the changes."
+    },
+    "fallback": "New notification"
+  },
   "toast": {
     "liked": "Added to Liked Songs",
     "unliked": "Removed from Liked Songs",
@@ -439,8 +470,34 @@
     "nowPlayingIndicator": "Now playing"
   },
   "legal": {
-    "terms": "Terms of Use",
-    "privacy": "Privacy Policy",
-    "placeholder": "This document is being prepared and will be published here soon."
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "cookies": "Cookie policy",
+    "copyright": "Copyright policy",
+    "communityGuidelines": "Community guidelines",
+    "advertisingPolicy": "Advertising policy",
+    "placeholder": "The document is being prepared and will be published here soon.",
+    "documents": "Legal",
+    "version": "Version {version}",
+    "effectiveFrom": "Effective from {date}",
+    "print": "Print",
+    "noticeTransliterated": "This text was automatically transliterated from the Latin-script original. In case of discrepancies, the Latin-script text prevails.",
+    "noticeOtherLocale": "This document is not yet available in English — showing the {language} version.",
+    "languageUzLatn": "Uzbek",
+    "languageUzCyrl": "Uzbek (Cyrillic)",
+    "languageRu": "Russian",
+    "languageEn": "English",
+    "upcoming": "A new version ({version}) takes effect on {date}. Until then, the text below applies.",
+    "bannerUpcoming": "\"{title}\" is being updated: the new version takes effect on {date}.",
+    "bannerMore": "Learn more",
+    "bannerDismiss": "Dismiss",
+    "bannerAcceptRequired": "Our Terms of use or Privacy policy have been updated. Please review and accept them to continue.",
+    "bannerAccept": "I accept",
+    "bannerAccepted": "Thank you! Your acceptance has been recorded.",
+    "bannerRegion": "Legal documents notice",
+    "cookieNotice": "We only use cookies that are necessary for the site to work.",
+    "cookieNoticeMore": "Cookie policy",
+    "cookieNoticeOk": "Got it",
+    "footerRights": "© {year} Zornavo. All rights reserved."
   }
 }

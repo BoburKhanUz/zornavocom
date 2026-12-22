@@ -125,7 +125,8 @@ export function contentApi(c: Client) {
       case 'contractTemplates': {
         // Yangi versiya: qoralama saqlanadi va darhol chop etiladi (chop etilgan versiya o'zgarmaydi).
         const draft = await c.post<{ id: string }>(`/admin/contracts/templates/${enc(id)}/draft`, {
-          texts: { 'uz-Latn': String(patch.body ?? '') },
+          // Barcha tillar yuboriladi (avval faqat uz-Latn ketardi — ru/en/uz-Cyrl matnlari yangi versiyada yo'qolardi).
+          texts: contractTexts(patch),
           changelog: String(patch.changes ?? ''),
         });
         await c.post(`/admin/contracts/versions/${enc(draft.id)}/publish`, {});
@@ -222,4 +223,16 @@ export function contentApi(c: Client) {
   }
 
   return { viewAs, list: (k: string) => c.get(path(k)), update, create, remove: (k: string, id: string) => c.delete(`${path(k)}/${enc(id)}`), action, approvalPayload, previewUrl };
+}
+
+/** Shartnoma versiyasi matnlari: `texts` (har til) + eski `body` (uz-Latn) — bo'sh tillar yuborilmaydi. */
+export function contractTexts(patch: Record<string, unknown>): Partial<Record<'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en', string>> {
+  const out: Partial<Record<'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en', string>> = {};
+  const texts = (patch.texts && typeof patch.texts === 'object' ? patch.texts : {}) as Record<string, unknown>;
+  for (const l of ['uz-Latn', 'uz-Cyrl', 'ru', 'en'] as const) {
+    const v = texts[l];
+    if (typeof v === 'string' && v.trim()) out[l] = v;
+  }
+  if (!out['uz-Latn'] && typeof patch.body === 'string' && patch.body.trim()) out['uz-Latn'] = patch.body;
+  return out;
 }

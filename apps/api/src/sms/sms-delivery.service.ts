@@ -20,6 +20,9 @@ export const onlineGroupWebhookSchema = z.object({
   error_code: z.string().max(64).nullish(),
   sent_at: z.string().max(64).nullish(),
   delivered_at: z.string().max(64).nullish(),
+  /** Ixtiyoriy (hozirgi protokolda yo'q): gateway yuborsa replay oynasi va dedup uchun ishlatiladi (SEC2-N04). */
+  timestamp: z.union([z.string().max(64), z.number()]).nullish(),
+  event_id: z.string().max(128).nullish(),
 });
 export type OnlineGroupWebhookEvent = z.infer<typeof onlineGroupWebhookSchema>;
 

@@ -8,6 +8,7 @@ export const PERMISSIONS_KEY = 'zv:permissions';
 export const STEP_UP_KEY = 'zv:stepUp';
 export const REQUIRE_MFA_KEY = 'zv:requireMfa';
 export const SKIP_CSRF_KEY = 'zv:skipCsrf';
+export const ALLOW_MFA_PENDING_KEY = 'zv:allowMfaPending';
 
 /** Avtorizatsiyasiz ochiq marshrut (token bo'lsa ham o'qiladi — ixtiyoriy foydalanuvchi). */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
@@ -29,6 +30,12 @@ export const RequireMfa = () => SetMetadata(REQUIRE_MFA_KEY, true);
  * Rollarni o'zgartirish, to'lov rekvizitlari, chiqarib olish kabi harakatlar uchun.
  */
 export const StepUp = (maxAgeSec = 300) => SetMetadata(STEP_UP_KEY, maxAgeSec);
+
+/**
+ * 2FA yoqilgan foydalanuvchining sessiyasi hali 2FA bilan tasdiqlanmagan bo'lsa ham ruxsat (faqat 2FA'ni yakunlash
+ * uchun kerakli marshrutlar: `/auth/mfa/verify`, `/auth/logout`, `GET /me`). Qolgan barcha marshrutlar — `403 MFA_REQUIRED`.
+ */
+export const AllowMfaPending = () => SetMetadata(ALLOW_MFA_PENDING_KEY, true);
 
 /** CSRF tekshiruvini o'tkazib yuborish (faqat tashqi webhook'lar uchun). */
 export const SkipCsrf = () => SetMetadata(SKIP_CSRF_KEY, true);

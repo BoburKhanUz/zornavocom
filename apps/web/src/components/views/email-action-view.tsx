@@ -11,6 +11,7 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils/cn';
+import { tokenFromHash } from '@/lib/utils/email-token';
 
 export type EmailActionKind = 'verify' | 'reset' | 'change';
 
@@ -44,21 +45,29 @@ function Result({ ok, title, body, action }: { ok: boolean; title: string; body?
 }
 
 /**
- * Emaildagi havolalar: `/verify-email`, `/reset-password`, `/confirm-email` (`?token=`).
+ * Emaildagi havolalar: `/verify-email`, `/reset-password`, `/confirm-email`.
+ * SEC2-N07: token URL fragmentida (`#token=`) — serverga va `Referer`ga tushmaydi; klientda o'qiladi.
+ * Eski `?token=` havolalar (bir reliz davomida) `queryToken` orqali qabul qilinadi.
  * Token faqat POST so'rov tanasida yuboriladi; sahifa yuklanishi bilan URL'dan tozalanadi (tarix/Referer'ga tushmasin).
  */
-export function EmailActionView({ kind, token }: { kind: EmailActionKind; token: string }) {
+export function EmailActionView({ kind, token: queryToken }: { kind: EmailActionKind; token: string }) {
   const t = useTranslations('auth.action');
   const toMessage = useErrorMessage();
   const [state, setState] = useState<State>(kind === 'reset' ? { kind: 'form' } : { kind: 'working' });
+  const [token, setToken] = useState<string | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
-    if (token && typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname);
-  }, [token]);
+    if (typeof window === 'undefined') return;
+    const fromHash = tokenFromHash(window.location.hash);
+    const found = fromHash || queryToken;
+    if (found || window.location.hash || window.location.search)
+      window.history.replaceState(null, '', window.location.pathname);
+    setToken(found);
+  }, [queryToken]);
 
   useEffect(() => {
-    if (kind === 'reset' || started.current) return;
+    if (kind === 'reset' || started.current || token === null) return;
     started.current = true;
     if (!token) {
       setState({ kind: 'error', message: t('missingToken') });
@@ -105,7 +114,7 @@ export function EmailActionView({ kind, token }: { kind: EmailActionKind; token:
   }
   return (
     <Shell>
-      <ResetForm token={token} onDone={() => setState({ kind: 'done' })} />
+      <ResetForm token={token ?? ''} onDone={() => setState({ kind: 'done' })} />
     </Shell>
   );
 }

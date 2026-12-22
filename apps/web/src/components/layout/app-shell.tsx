@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { LoginModal } from '@/components/auth/login-modal';
+import { MfaModal } from '@/components/auth/mfa-modal';
 import { FullPlayer } from '@/components/player/full-player';
 import { MiniPlayer, PlayerBar } from '@/components/player/player-bar';
 import { PlayerController } from '@/components/player/player-controller';
@@ -11,6 +12,9 @@ import { QueuePanel } from '@/components/player/queue-panel';
 import { CreatePlaylistDialog } from '@/components/playlist/create-playlist-dialog';
 import { CommandPalette } from '@/components/search/command-palette';
 import { TrackContextMenuHost } from '@/components/track/track-menu';
+import { CookieNotice } from '@/components/legal/cookie-notice';
+import { LegalUpdateBanner } from '@/components/legal/legal-update-banner';
+import { SiteFooter } from '@/components/legal/site-footer';
 import { cn } from '@/lib/utils/cn';
 import { useSettings } from '@/stores/settings';
 import { useUi } from '@/stores/ui';
@@ -46,9 +50,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <Header />
+        <LegalUpdateBanner />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1680px] outline-none">
           {children}
         </main>
+        <SiteFooter />
       </div>
       <QueuePanel />
       <PlayerBar />
@@ -56,10 +62,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MobileNav />
       <FullPlayer />
       <LoginModal />
+      <MfaModal />
       <CreatePlaylistDialog />
       <CommandPalette />
       <TrackContextMenuHost />
       <Toaster />
+      <CookieNotice />
       <PlayerController />
     </MotionConfig>
   );

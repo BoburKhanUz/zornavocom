@@ -1,15 +1,18 @@
-import { Controller, HttpCode, Logger, Optional, Post, Req } from '@nestjs/common';
+import { Controller, HttpCode, Inject, Logger, Optional, Post, Req } from '@nestjs/common';
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import Redis from 'ioredis';
 import { Readable } from 'node:stream';
 import { Public, SkipCsrf } from '../common/decorators/auth.decorators';
 import { AppException, Errors } from '../common/errors/app-exception';
 import { clientIp } from '../common/http/request-meta';
 import { AppConfig } from '../config/app-config.service';
 import { IntegrationConfigService } from '../integrations/integration-config.service';
+import { REDIS } from '../redis/redis.module';
 import { onlineGroupWebhookSchema, SmsDeliveryService } from './sms-delivery.service';
 import { SmsMetrics } from './sms-metrics';
+import { SMS_WEBHOOK_SEEN_TTL_SEC, timestampWithinWindow, webhookSeenKey, webhookTimestamp } from './webhook-replay';
 import { verifyWebhookSignature } from './webhook-signature';
 
 export const ONLINEGROUP_WEBHOOK_PATH = '/webhooks/sms/onlinegroup';
@@ -62,6 +65,7 @@ export class SmsWebhookController {
     private readonly config: AppConfig,
     private readonly delivery: SmsDeliveryService,
     private readonly metrics: SmsMetrics,
+    @Inject(REDIS) private readonly redis: Redis,
     @Optional() private readonly integrations?: IntegrationConfigService,
   ) {}
 
@@ -106,9 +110,17 @@ export class SmsWebhookController {
     if (!parsed.success) {
       this.reject('format', Errors.badRequest('VALIDATION_ERROR', 'Webhook tanasi noto\'g\'ri', parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))));
     }
+    // SEC2-N04: vaqt tamg'asi (gateway yuborsa) ±5 daqiqa, aynan shu hodisa qayta kelsa — duplicate.
+    if (!timestampWithinWindow(webhookTimestamp(req.headers, parsed.data))) {
+      this.reject('replay', Errors.unauthorized('Webhook vaqt tamg\'asi eskirgan', 'WEBHOOK_TIMESTAMP_INVALID'));
+    }
+    const seenKey = webhookSeenKey('onlinegroup', req.headers, parsed.data, String(req.headers['x-signature']));
+    if (await this.redis.exists(seenKey)) return { ok: true, result: 'duplicate' };
     if (parsed.data.event !== 'message.status') return { ok: true, result: 'ignored' };
     const outcome = await this.delivery.applyOnlineGroupEvent(parsed.data);
+    // Noma'lum xabar belgilanmaydi: gateway qayta uradi va keyingi urinish qo'llanishi kerak.
     if (outcome === 'unknown_message') throw Errors.notFound('Xabar topilmadi', 'SMS_MESSAGE_NOT_FOUND');
+    await this.redis.set(seenKey, '1', 'EX', SMS_WEBHOOK_SEEN_TTL_SEC, 'NX');
     return { ok: true, result: outcome };
   }
 }

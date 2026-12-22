@@ -264,6 +264,8 @@ export const SETTINGS = {
   },
   /** Reliz bildirishnomalari: obunachilar shuncha-shunchadan bo'laklarda qayta ishlanadi. */
   release_fanout_chunk_size: { schema: z.number().int().min(100).max(5000), default: 1000, public: false },
+  /** Huquqiy hujjat (oferta, maxfiylik, shartnoma) yangi versiyasi kuchga kirishigacha minimal kunlar (Elektron tijorat qonuni 13²: ≥ 30). */
+  legal_change_notice_days: { schema: z.number().int().min(30).max(365), default: 30, public: false },
   /** play_events jonli saqlanadigan oylar (keyin partitsiya arxivlanadi va DROP qilinadi, docs/DB.md §4). */
   play_events_hot_months: { schema: z.number().int().min(13).max(60), default: 13, public: false },
   /** Saqlash muddatlari (docs/DB.md §5a). Worker `retention` vazifasi har kuni qo'llaydi. */

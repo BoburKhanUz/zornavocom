@@ -17,6 +17,9 @@ import {
   sessionSchema,
   trackSummarySchema,
   userMeSchema,
+  LEGAL_ENDPOINTS,
+  legalAcceptanceStatusSchema,
+  legalUpdatesSchema,
   type AppleLogin,
   type AudioQuality,
   type ClientCreatePlaylist,
@@ -71,6 +74,13 @@ export const onSessionEnd = (l: SessionListener) => {
   return () => sessionListeners.delete(l);
 };
 
+const mfaListeners = new Set<() => void>();
+/** SEC2-N01: istalgan so'rov `403 MFA_REQUIRED` qaytarsa chaqiriladi (ilova 2FA ekranini ochadi). */
+export const onMfaRequired = (l: () => void) => {
+  mfaListeners.add(l);
+  return () => mfaListeners.delete(l);
+};
+
 function createDefaultClient(): ApiClient {
   if (!env.useMocks) assertSecureBaseUrl(env.apiUrl, env.isDev);
   const transport = env.useMocks ? createMockServer({ latencyMs: 450 }).transport : createFetchTransport(env.apiUrl);
@@ -85,6 +95,7 @@ function createDefaultClient(): ApiClient {
       }
     },
     onSessionEnd: (reason) => sessionListeners.forEach((l) => l(reason)),
+    onMfaRequired: () => mfaListeners.forEach((l) => l()),
   });
 }
 
@@ -112,6 +123,8 @@ export const api = {
     google: (idToken: string) => client.post(EP.auth.google, { idToken }, { auth: 'none', schema: loginResponseSchema }),
     apple: (body: AppleLogin) => client.post(EP.auth.apple, body, { auth: 'none', schema: loginResponseSchema }),
     telegram: (payload: TelegramLogin) => client.post(EP.auth.telegram, payload, { auth: 'none', schema: loginResponseSchema }),
+    /** 2FA: TOTP yoki tiklash kodi bilan joriy sessiyani tasdiqlash — yangi (2FA tasdiqlangan) tokenlar. */
+    verifyMfa: (code: string) => client.post(EP.auth.mfaVerify, { code }, { auth: 'required', schema: loginResponseSchema }),
     sessions: () => client.get(EP.auth.sessions, { auth: 'required', schema: z.array(sessionSchema) }),
     revokeSession: (id: string) => client.del(EP.auth.session(id), { auth: 'required' }),
     revokeOtherSessions: () => client.del(EP.auth.sessions, { auth: 'required', schema: revokeSessionsResultSchema }),
@@ -146,6 +159,13 @@ export const api = {
     addTracks: (id: string, trackIds: string[]) => client.post(EP.playlistTracks(id), { trackIds }, { auth: 'required', schema: ok }),
     removeTrack: (id: string, trackId: string) => client.del(EP.playlistTrack(id, trackId), { auth: 'required' }),
     reorder: (id: string, trackIds: string[]) => client.request('PUT', EP.playlistTracks(id), { body: { trackIds }, auth: 'required' }),
+  },
+  /** Huquqiy hujjatlar: kutilayotgan o'zgarishlar (banner) va oferta/maxfiylik qabul qilish (13²-modda). */
+  legal: {
+    updates: (locale: string) =>
+      client.get(`${LEGAL_ENDPOINTS.updates}?locale=${encodeURIComponent(locale)}`, { auth: 'none', schema: legalUpdatesSchema }),
+    acceptance: () => client.get(LEGAL_ENDPOINTS.acceptance, { auth: 'required', schema: legalAcceptanceStatusSchema }),
+    accept: () => client.post(LEGAL_ENDPOINTS.acceptance, {}, { auth: 'required', schema: legalAcceptanceStatusSchema }),
   },
   notifications: {
     list: (cursor?: string) =>

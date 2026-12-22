@@ -404,6 +404,37 @@
       "openApp": "Ilovani ochish"
     }
   },
+  "mfa": {
+    "title": "Ikki bosqichli tekshiruv",
+    "subtitle": "Akkauntingiz himoyalangan. Kirishni yakunlash uchun tasdiqlash kodini kiriting.",
+    "totpLabel": "Autentifikator ilovasidagi kod",
+    "totpHint": "Autentifikator ilovasini (Google Authenticator, 1Password va h.k.) oching va 6 xonali kodni kiriting.",
+    "recoveryLabel": "Tiklash kodi",
+    "recoveryHint": "2FA yoqilganda saqlab qo‘ygan bir martalik tiklash kodlaringizdan birini kiriting. Har bir kod faqat bir marta ishlaydi.",
+    "useRecovery": "Tiklash kodidan foydalanish",
+    "useTotp": "Ilovadagi koddan foydalanish",
+    "verify": "Tasdiqlash",
+    "cancel": "Boshqa akkaunt bilan kirish",
+    "success": "Xush kelibsiz, {name}!",
+    "mockHint": "Demo rejim: kod {code}, tiklash kodi {recovery}",
+    "errors": {
+      "totpFormat": "Kod 6 ta raqamdan iborat",
+      "recoveryFormat": "Tiklash kodini abcd-efgh ko‘rinishida kiriting",
+      "invalid": "Kod noto‘g‘ri yoki allaqachon ishlatilgan. Qaytadan urinib ko‘ring",
+      "notEnrolled": "Bu akkaunt uchun 2FA sozlanmagan. Qo‘llab-quvvatlash xizmatiga murojaat qiling",
+      "tooMany": "Juda ko‘p urinish. Biroz kutib, qayta urinib ko‘ring",
+      "expired": "Sessiya muddati tugadi. Qaytadan kiring",
+      "network": "Internet aloqasini tekshiring",
+      "generic": "Nimadir xato ketdi. Qaytadan urinib ko‘ring"
+    }
+  },
+  "notifications": {
+    "legal_update": {
+      "title": "Hujjat yangilanmoqda: {document}",
+      "body": "«{document}» ning yangi tahriri {date} dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing."
+    },
+    "fallback": "Yangi bildirishnoma"
+  },
   "toast": {
     "liked": "Sevimlilarga qoʻshildi",
     "unliked": "Sevimlilardan olib tashlandi",
@@ -441,6 +472,32 @@
   "legal": {
     "terms": "Foydalanish shartlari",
     "privacy": "Maxfiylik siyosati",
-    "placeholder": "Hujjat matni tayyorlanmoqda va tez orada shu yerda eʼlon qilinadi."
+    "cookies": "Cookie siyosati",
+    "copyright": "Mualliflik huquqi siyosati",
+    "communityGuidelines": "Hamjamiyat qoidalari",
+    "advertisingPolicy": "Reklama siyosati",
+    "placeholder": "Hujjat matni tayyorlanmoqda va tez orada shu yerda eʼlon qilinadi.",
+    "documents": "Huquqiy hujjatlar",
+    "version": "{version}-tahrir",
+    "effectiveFrom": "Kuchga kirgan sana: {date}",
+    "print": "Chop etish",
+    "noticeTransliterated": "Bu matn lotin yozuvidagi asl nusxadan avtomatik tarzda kirillga oʻgirilgan. Farq boʻlsa, lotin yozuvidagi matn ustun turadi.",
+    "noticeOtherLocale": "Hujjat hozircha tanlangan tilda mavjud emas — {language} tilidagi matn koʻrsatilmoqda.",
+    "languageUzLatn": "oʻzbek",
+    "languageUzCyrl": "oʻzbek (kirill)",
+    "languageRu": "rus",
+    "languageEn": "ingliz",
+    "upcoming": "Yangi tahrir ({version}) {date} dan kuchga kiradi. Shu sanagacha quyidagi matn amal qiladi.",
+    "bannerUpcoming": "«{title}» yangilanmoqda: yangi tahrir {date} dan kuchga kiradi.",
+    "bannerMore": "Batafsil",
+    "bannerDismiss": "Yopish",
+    "bannerAcceptRequired": "Foydalanish shartlari yoki Maxfiylik siyosati yangilandi. Davom etish uchun tanishib chiqing va rozilik bildiring.",
+    "bannerAccept": "Roziman",
+    "bannerAccepted": "Rahmat! Roziligingiz qayd etildi.",
+    "bannerRegion": "Huquqiy hujjatlar haqida xabar",
+    "cookieNotice": "Biz faqat sayt ishlashi uchun zarur cookie fayllardan foydalanamiz.",
+    "cookieNoticeMore": "Cookie siyosati",
+    "cookieNoticeOk": "Tushunarli",
+    "footerRights": "© {year} Zornavo. Barcha huquqlar himoyalangan."
   }
 }

@@ -65,6 +65,14 @@ describe('Admin foydalanuvchilar, qo\'llab-quvvatlash, maxfiylik', () => {
 
     const blocker = await fx.staff('+998903000405', 'users.block');
     expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/ban`, headers: bearer(blocker.at), payload: { reason: 'sinov sababi' } })).statusCode).toBe(403);
+    // SEC2-05: eski `/block`, `/bans`, sessiyalarni bekor qilish va view-as ham xodimga nisbatan admins.manage talab qiladi.
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/block`, headers: bearer(blocker.at), payload: { reason: 'sinov sababi' } })).statusCode).toBe(403);
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/bans`, headers: bearer(blocker.at), payload: { scope: 'full', reason: 'sinov sababi' } })).statusCode).toBe(403);
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/revoke-sessions`, headers: bearer(blocker.at) })).statusCode).toBe(403);
+    const peeker = await fx.staff('+998903000406', 'users.impersonate');
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/view-as`, headers: bearer(peeker.at), payload: { reason: 'xodim tarixini ko\'rish' } })).statusCode).toBe(403);
+    expect((await fx.prisma.user.findUniqueOrThrow({ where: { id: ops2.userId } })).status).toBe('active');
+    expect((await http({ method: 'GET', url: '/admin/me', headers: bearer(ops2.at) })).statusCode).toBe(200);
   });
 
   it('rollar: so\'rov 202, o\'zi tasdiqlay olmaydi, boshqa admin tasdiqlaydi → rol qo\'llanadi', async () => {
@@ -177,6 +185,13 @@ describe('Admin foydalanuvchilar, qo\'llab-quvvatlash, maxfiylik', () => {
     expect(start.json().status).toBe('in_progress');
     const notReady = await http({ method: 'POST', url: `/admin/privacy/requests/${exp.id}/decision`, headers: bearer(ops.at), payload: { decision: 'complete' } });
     expect(notReady.statusCode).toBe(409);
+    // SEC2-L03: boshqa foydalanuvchiga tegishli maxfiy fayl (masalan, ariza hujjati) eksport natijasi qilib berilmaydi
+    const foreignDoc = await fx.prisma.mediaAsset.create({ data: { kind: 'document', usage: 'application_document', status: 'ready', bucket: 'zornavo-private', storageKey: 'studio/document/x/kyc.pdf', mimeType: 'application/pdf', uploadedById: target.userId, ownerEntityType: 'partner_application', ownerEntityId: victim.userId } });
+    const leak = await http({ method: 'POST', url: `/admin/privacy/requests/${exp.id}/decision`, headers: bearer(ops.at), payload: { decision: 'complete', resultAssetId: foreignDoc.id } });
+    expect(leak.statusCode).toBe(400);
+    const own = await fx.prisma.mediaAsset.create({ data: { kind: 'document', usage: 'data_export', status: 'uploaded', bucket: 'zornavo-private', storageKey: `staff/${ops.userId}/e/export.zip`, mimeType: 'application/zip', uploadedById: ops.userId } });
+    const ok = await http({ method: 'POST', url: `/admin/privacy/requests/${exp.id}/decision`, headers: bearer(ops.at), payload: { decision: 'complete', resultAssetId: own.id } });
+    expect(ok.statusCode).toBe(200);
     expect((await http({ method: 'POST', url: `/admin/privacy/requests/${del.id}/decision`, headers: bearer(ops.at), payload: { decision: 'reject' } })).statusCode).toBe(400);
     const done = await http({ method: 'POST', url: `/admin/privacy/requests/${del.id}/decision`, headers: bearer(ops.at), payload: { decision: 'complete', note: 'Foydalanuvchi so\'rovi bo\'yicha' } });
     expect(done.statusCode).toBe(200);

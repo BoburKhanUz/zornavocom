@@ -22,6 +22,7 @@ import { analyzeLoudness, type LoudnessResult } from './loudness';
 import { audioStream, ffprobe, sniffFile, videoStream, type ProbeResult } from './probe';
 import { validateMedia } from './validation';
 import { computeWaveform } from './waveform';
+import { safeInput } from './ffmpeg-safety';
 
 /** Qayta ishlanadigan asl fayl turlari. */
 const PROCESSABLE = new Set(['audio_original', 'image_original', 'video_original']);
@@ -617,7 +618,7 @@ export class MediaProcessor implements QueueProcessor {
     const rows: Prisma.MediaAssetCreateManyInput[] = [];
     for (const o of outputs) {
       const out = join(dir, `ringtone.${o.ext}`);
-      await run(this.ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-ss', ss, '-t', t, '-i', input, '-vn', '-map_metadata', '-1', '-af', fade, '-ar', '44100', '-ac', '2', ...o.args, out], {
+      await run(this.ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-ss', ss, '-t', t, ...safeInput(input), '-vn', '-map_metadata', '-1', '-af', fade, '-ar', '44100', '-ac', '2', ...o.args, out], {
         timeoutMs: 300_000,
         maxStdoutBytes: 1024 * 1024,
       });

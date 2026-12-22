@@ -16,6 +16,8 @@ import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { maskPhone } from '../../common/security/mask.util';
+import { LegalPublishPolicy } from '../../legal/legal-publish.policy';
+import { pickVersions } from '../../legal/legal-versions';
 import { PartnerApplicationCrypto } from '../../partners/partner-application.crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
@@ -41,6 +43,7 @@ export class PartnersAdminService {
     private readonly files: PrivateFilesService,
     private readonly jobs: JobQueueService,
     private readonly permissions: PermissionService,
+    private readonly legal: LegalPublishPolicy,
   ) {}
 
   // ------------------------------------------------------------------ arizalar
@@ -256,7 +259,8 @@ export class PartnersAdminService {
     });
     const out = [];
     for (const t of rows) {
-      const published = t.versions.find((v) => v.status === 'published');
+      // Kuchdagi versiya (yangi versiya 13²-modda bo'yicha kelajakda kuchga kirishi mumkin — u `upcoming`).
+      const { current: published, upcoming } = pickVersions(t.versions);
       const draft = t.versions.find((v) => v.status === 'draft');
       const audience = t.audience === 'artist' ? 'artist' : t.audience === 'label' ? 'label' : null;
       // Kutilayotgan imzolar: auditoriyadagi faol hamkorlar soni − joriy versiyani imzolaganlar
@@ -272,12 +276,16 @@ export class PartnersAdminService {
         version: published?.version ?? 0,
         versionId: published?.id ?? null,
         body: published?.texts.find((x) => x.locale === 'uz-Latn')?.body ?? '',
+        /** Kuchdagi versiyaning barcha tillardagi matni (admin yangi versiyani shu asosda tahrirlaydi). */
+        texts: Object.fromEntries((published?.texts ?? []).map((x) => [x.locale, x.body])) as Partial<Record<Locale, string>>,
         changes: published?.changelog ?? '',
         publishedAt: published?.publishedAt?.toISOString() ?? '',
+        effectiveAt: iso(published?.effectiveAt ?? null),
+        upcoming: upcoming ? { id: upcoming.id, version: upcoming.version, publishedAt: iso(upcoming.publishedAt), effectiveAt: iso(upcoming.effectiveAt) } : null,
         signatures: signed,
         pending: Math.max(0, population - signed),
         draft: draft ? { id: draft.id, version: draft.version, changelog: draft.changelog, texts: Object.fromEntries(draft.texts.map((x) => [x.locale, x.body])) } : null,
-        versions: t.versions.map((v) => ({ id: v.id, version: v.version, status: v.status, publishedAt: iso(v.publishedAt), changelog: v.changelog, sha256: Object.fromEntries(v.texts.map((x) => [x.locale, x.sha256])) })),
+        versions: t.versions.map((v) => ({ id: v.id, version: v.version, status: v.status, publishedAt: iso(v.publishedAt), effectiveAt: iso(v.effectiveAt), changelog: v.changelog, sha256: Object.fromEntries(v.texts.map((x) => [x.locale, x.sha256])) })),
       });
     }
     return out;
@@ -324,12 +332,15 @@ export class PartnersAdminService {
     if (v.status !== 'draft') throw Errors.conflict('VERSION_IMMUTABLE', 'Chop etilgan versiya o\'zgarmaydi');
     if (!v.texts.some((t) => t.locale === 'uz-Latn' && t.body.trim())) throw Errors.badRequest('MISSING_DEFAULT_LOCALE', 'Asosiy til (uz-Latn) matni majburiy');
     const now = new Date();
+    // 13²-modda: birinchi versiyadan boshqasi kamida N kun oldin e'lon qilinadi (LegalPublishPolicy).
+    const plan = await this.legal.plan(v.templateId, versionId, effectiveAt, now);
     await this.prisma.$transaction([
-      this.prisma.contractVersion.updateMany({ where: { templateId: v.templateId, status: 'published' }, data: { status: 'retired' } }),
-      this.prisma.contractVersion.update({ where: { id: versionId }, data: { status: 'published', publishedAt: now, effectiveAt: effectiveAt ? new Date(effectiveAt) : now } }),
+      this.prisma.contractVersion.updateMany({ where: { id: { in: plan.retire }, status: 'published' }, data: { status: 'retired' } }),
+      this.prisma.contractVersion.update({ where: { id: versionId }, data: { status: 'published', publishedAt: now, effectiveAt: plan.effectiveAt } }),
     ]);
-    await this.audit.log({ actorUserId: user.id, action: 'contract.version.publish', entityType: 'contract_version', entityId: versionId, meta: { templateId: v.templateId, version: v.version, sha256: Object.fromEntries(v.texts.map((t) => [t.locale, t.sha256])) } });
-    return { id: versionId, version: v.version, status: 'published' as const, publishedAt: now.toISOString() };
+    const notified = await this.legal.afterPublish(versionId, plan.first);
+    await this.audit.log({ actorUserId: user.id, action: 'contract.version.publish', entityType: 'contract_version', entityId: versionId, meta: { templateId: v.templateId, version: v.version, effectiveAt: plan.effectiveAt.toISOString(), first: plan.first, noticeDays: plan.noticeDays, notifyQueued: notified, sha256: Object.fromEntries(v.texts.map((t) => [t.locale, t.sha256])) } });
+    return { id: versionId, version: v.version, status: 'published' as const, publishedAt: now.toISOString(), effectiveAt: plan.effectiveAt.toISOString() };
   }
 
   async signatures(q: { limit: number; offset: number }) {

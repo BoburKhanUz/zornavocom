@@ -49,7 +49,7 @@ import {
 } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { CurrentUser, Public, StepUp } from '../common/decorators/auth.decorators';
+import { CurrentUser, Public, StepUp, AllowMfaPending } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
@@ -258,6 +258,7 @@ export class AuthController {
   }
 
   @Public()
+  @AllowMfaPending()
   @Post('logout')
   @HttpCode(204)
   @ApiZodBody(refreshRequestSchema)
@@ -381,6 +382,7 @@ export class AuthController {
    */
   @ApiBearerAuth()
   @Throttle(AUTH_THROTTLE)
+  @AllowMfaPending()
   @Post('mfa/totp/setup')
   @HttpCode(200)
   @ApiZodBody(totpSetupBodySchema)
@@ -391,6 +393,7 @@ export class AuthController {
 
   @ApiBearerAuth()
   @Throttle(AUTH_THROTTLE)
+  @AllowMfaPending()
   @Post('mfa/totp/confirm')
   @HttpCode(200)
   @ApiZodBody(totpConfirmBodySchema)
@@ -404,6 +407,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @AllowMfaPending()
   @Post('mfa/verify')
   @HttpCode(200)
   @ApiZodBody(mfaVerifySchema)

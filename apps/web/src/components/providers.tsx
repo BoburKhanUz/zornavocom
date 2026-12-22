@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isApiError } from '@/lib/api';
+import { onMfaRequired } from '@/lib/auth/mfa';
 import { setClientRuntimeConfig, type RuntimeConfig } from '@/lib/runtime-config';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
@@ -27,6 +28,8 @@ export function Providers({ children, runtime }: { children: ReactNode; runtime:
   useEffect(() => {
     void useSettings.persist.rehydrate();
     void useAuth.getState().bootstrap();
+    // SEC2-N01: istalgan so'rov `403 MFA_REQUIRED` qaytarsa — 2FA oynasi (MfaModal / kirish shaklidagi bosqich).
+    return onMfaRequired(() => useAuth.getState().requireMfa());
   }, []);
 
   // Kirgan foydalanuvchida 18+ sozlamasi profildan olinadi

@@ -4,6 +4,7 @@
  * API (`apps/api/src/studio`) ham, klient (`apps/studio`) ham shu sxemalardan foydalanadi.
  */
 import { z } from 'zod';
+import { httpUrlSchema } from '../http-url';
 import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, RELEASE_TYPES } from '../enums';
 import {
   APPLICATION_STATUSES,
@@ -475,7 +476,7 @@ export type LabelProfile = z.infer<typeof labelProfileSchema>;
 export const labelProfileUpdateSchema = z
   .object({
     description: z.string().max(5000).nullable(),
-    website: z.string().url().max(255).nullable().or(z.literal('')),
+    website: httpUrlSchema.pipe(z.string().max(255)).nullable().or(z.literal('')),
     contactEmail: z.string().email().max(254).nullable(),
     contactPhone: uzPhone.nullable(),
     socials: socialLinksSchema,

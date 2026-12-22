@@ -191,6 +191,12 @@ describe('Admin operatsiyalari', () => {
     // Kreativ yuklash — staff + ad_creative qoidasi; noto'g'ri tur rad etiladi.
     const up = await http({ method: 'POST', url: '/admin/ads/creatives/upload', headers: bearer(ads.at), payload: { filename: 'x.exe', contentType: 'application/x-msdownload', sizeBytes: 100 } });
     expect(up.json().code).toBe('UNSUPPORTED_CONTENT_TYPE');
+    // SEC2-N13: umumiy /media/uploads orqali ad_creative — faqat ads.manage ruxsatli xodim
+    const creativeUp = { usage: 'ad_creative', filename: 'banner.png', contentType: 'image/png', sizeBytes: 1000 };
+    const noPerm = await http({ method: 'POST', url: '/media/uploads', headers: bearer(finance.at), payload: creativeUp });
+    expect(noPerm.statusCode).toBe(403);
+    const withPerm = await http({ method: 'POST', url: '/media/uploads', headers: bearer(ads.at), payload: creativeUp });
+    expect([200, 201]).toContain(withPerm.statusCode);
     expect((await http({ method: 'GET', url: '/admin/ads', headers: bearer(finance.at) })).statusCode).toBe(403);
     expect((await http({ method: 'DELETE', url: `/admin/ads/${campaignId}`, headers: bearer(ads.at) })).statusCode).toBe(204);
     expect((await http({ method: 'GET', url: `/admin/ads/${campaignId}/stats`, headers: bearer(ads.at) })).statusCode).toBe(404);
@@ -272,7 +278,9 @@ describe('Admin operatsiyalari', () => {
   it('bayroqlar: CRUD + GET /flags (targeting, rollout barqaror)', async () => {
     const ops = await h.makeAdmin('+998903200009', 'ops.view', 'flags.manage');
     const mk = (b: Record<string, unknown>) => http({ method: 'POST', url: '/admin/flags', headers: bearer(ops.at), payload: b });
-    const base = { description: '', targeting: {} };
+    const base = { description: '', targeting: {}, public: true };
+    // SEC2-N13: public belgisiz (standart) bayroq ochiq GET /flags da ko'rinmaydi
+    expect((await mk({ description: '', targeting: {}, key: 'internal_exp', enabled: true, rolloutPercent: 100 })).json().public).toBe(false);
     expect((await mk({ ...base, key: 'new_player', enabled: true, rolloutPercent: 100 })).statusCode).toBe(201);
     expect((await mk({ ...base, key: 'ios_only', enabled: true, rolloutPercent: 100, targeting: { platforms: ['ios'] } })).statusCode).toBe(201);
     expect((await mk({ ...base, key: 'half', enabled: true, rolloutPercent: 50 })).statusCode).toBe(201);
@@ -286,6 +294,8 @@ describe('Admin operatsiyalari', () => {
     expect(anon.statusCode).toBe(200);
     expect(anon.json().flags).toMatchObject({ new_player: true, ios_only: false, half: false, v2: false });
     expect(anon.json().flags.off).toBeUndefined();
+    expect(anon.json().flags.internal_exp).toBeUndefined();
+    expect((await http({ method: 'GET', url: '/flags', headers: bearer(user.at) })).json().flags.internal_exp).toBeUndefined();
     const ios = await http({ method: 'GET', url: '/flags?platform=ios&appVersion=2.1.0', headers: bearer(user.at) });
     expect(ios.json().flags).toMatchObject({ ios_only: true, v2: true });
     const again = await http({ method: 'GET', url: '/flags?platform=ios&appVersion=2.1.0', headers: bearer(user.at) });
@@ -294,8 +304,12 @@ describe('Admin operatsiyalari', () => {
 
     const up = await http({ method: 'PATCH', url: '/admin/flags/half', headers: bearer(ops.at), payload: { rolloutPercent: 0 } });
     expect(up.json().rolloutPercent).toBe(0);
+    expect(up.json().public).toBe(true); // patch boshqa maydonda public'ni o'zgartirmaydi
+    const pub = await http({ method: 'PATCH', url: '/admin/flags/internal_exp', headers: bearer(ops.at), payload: { public: true } });
+    expect(pub.json().public).toBe(true);
+    expect((await http({ method: 'GET', url: '/flags' })).json().flags.internal_exp).toBe(true);
     expect((await http({ method: 'DELETE', url: '/admin/flags/off', headers: bearer(ops.at) })).statusCode).toBe(204);
-    expect((await http({ method: 'GET', url: '/admin/flags', headers: bearer(ops.at) })).json()).toHaveLength(4);
+    expect((await http({ method: 'GET', url: '/admin/flags', headers: bearer(ops.at) })).json()).toHaveLength(5);
     expect((await http({ method: 'POST', url: '/admin/flags', headers: bearer(viewer.at), payload: { ...base, key: 'zz', enabled: true, rolloutPercent: 1 } })).statusCode).toBe(403);
   });
 
@@ -385,6 +399,40 @@ describe('Admin operatsiyalari', () => {
     expect((await http({ method: 'GET', url: '/admin/approval-requests?status=pending', headers: bearer(viewer.at) })).json()).toEqual([]);
   });
 
+  it('SEC2-N12: super adminni o\'chirish — faqat super admin so\'raydi, boshqa super admin tasdiqlaydi', async () => {
+    const sa3 = await h.makeAdmin('+998903200012', '*');
+    const mgr = await h.makeAdmin('+998903200013', 'admins.manage');
+    await h.stepUp(sa);
+    await h.stepUp(mgr);
+    const superCount = () => prisma.adminRoleAssignment.count({ where: { userId: sa3.userId, adminRole: { grantsAll: true } } });
+    // admins.manage bor, lekin super emas — rad
+    const byMgr = await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(mgr.at), payload: { status: 'inactive' } });
+    expect(byMgr.statusCode).toBe(403);
+    expect(byMgr.json().code).toBe('SUPER_ADMIN_REQUIRED');
+    // Super admin so'raydi → 202, darhol o'chmaydi
+    const req = await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(sa.at), payload: { status: 'inactive', reason: 'ketdi' } });
+    expect(req.statusCode).toBe(202);
+    expect(req.json()).toMatchObject({ approvalRequired: true, approvalRequest: { action: 'admins.deactivate_super', status: 'pending', entityId: sa3.userId } });
+    expect(await superCount()).toBe(1);
+    // Takroriy ochiq so'rov — 409; umumiy endpoint orqali yaratib bo'lmaydi (internalOnly)
+    expect((await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(sa.at), payload: { status: 'inactive' } })).json().code).toBe('APPROVAL_DUPLICATE');
+    expect((await http({ method: 'POST', url: '/admin/approval-requests', headers: bearer(sa.at), payload: { action: 'admins.deactivate_super', payload: { userId: sa3.userId }, reason: 'x' } })).json().code).toBe('APPROVAL_ACTION_UNSUPPORTED');
+    // O'zi tasdiqlay olmaydi; super bo'lmagan tasdiqlovchi — bajarilmaydi
+    expect((await approveAs(sa, req.json().approvalRequest.id)).json().code).toBe('FOUR_EYES_SELF');
+    expect((await approveAs(mgr, req.json().approvalRequest.id)).json().status).toBe('failed');
+    expect(await superCount()).toBe(1);
+    // Yangi so'rov, boshqa super admin tasdiqlaydi → o'chiriladi, audit yoziladi
+    const req2 = await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(sa.at), payload: { status: 'inactive' } });
+    expect(req2.statusCode).toBe(202);
+    const ok = await approveAs(sa2, req2.json().approvalRequest.id);
+    expect(ok.json().status).toBe('executed');
+    expect(await prisma.adminRoleAssignment.count({ where: { userId: sa3.userId } })).toBe(0);
+    expect(await prisma.auditLog.count({ where: { action: 'approval.execute', entityId: sa3.userId } })).toBe(1);
+    // Oddiy (super bo'lmagan) xodim — avvalgidek darhol
+    const plain = await http({ method: 'PATCH', url: `/admin/admins/${mgr.userId}`, headers: bearer(sa.at), payload: { status: 'inactive' } });
+    expect(plain.statusCode).toBe(200);
+  });
+
   it('kirishlar tarixi va audit: qidiruv, CSV (step-up, formula himoyasi)', async () => {
     await prisma.adminLoginHistory.create({ data: { userId: sa.userId, identifier: 'sa@zornavo.uz', success: false, failReason: 'totp_invalid', ip: '213.230.64.10', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/120' } });
     const lg = await http({ method: 'GET', url: '/admin/logins', headers: bearer(sa.at) });
@@ -419,6 +467,11 @@ describe('Admin operatsiyalari', () => {
     expect((await approveAs(sa2, add.json().approvalRequest.id)).statusCode).toBe(200);
     expect((await http({ method: 'GET', url: '/admin/ipAllowlist', headers: bearer(sa.at) })).json()).toEqual([expect.objectContaining({ cidr: '10.99.0.0/16', label: 'Ofis' })]);
 
+    // SEC2-08: umumiy PUT /admin/settings orqali yoqish (IP tekshiruvisiz, security.manage'siz) — rad.
+    const generic = await http({ method: 'PUT', url: '/admin/settings/admin_ip_allowlist_enabled', headers: bearer(sa.at), payload: { value: true } });
+    expect(generic.statusCode).toBe(400);
+    expect(generic.json()).toMatchObject({ code: 'SETTING_DEDICATED_ENDPOINT', details: { endpoint: '/admin/security/ip-allowlist/enforcement' } });
+    expect(await prisma.approvalRequest.count({ where: { actionType: 'settings.update', entityId: 'admin_ip_allowlist_enabled', status: 'pending' } })).toBe(0);
     // Joriy IP ro'yxatda emas — yoqishga ruxsat yo'q.
     expect((await http({ method: 'POST', url: '/admin/security/ip-allowlist/enforcement', headers: bearer(sa.at), payload: { enabled: true } })).json().code).toBe('LOCKOUT_PREVENTED');
     const en = await http({ method: 'POST', url: '/admin/security/ip-allowlist/enforcement', headers: bearer(sa.at), payload: { enabled: true }, remoteAddress: inside });

@@ -10,6 +10,11 @@ import type {
   ArtistSummary,
   EmailLogin,
   EmailRegister,
+  LegalAccept,
+  LegalAcceptanceStatus,
+  LegalDocument,
+  LegalSlug,
+  LegalUpdate,
   Locale,
   TelegramLogin,
   TrackSummary,
@@ -72,6 +77,8 @@ export interface ZornavoApi {
     requestEmailChange(newEmail: string): Promise<AcceptedResult>;
     confirmEmailChange(token: string): Promise<EmailVerifyResult>;
     stepUp(input: StepUpRequest): Promise<{ reauthenticatedAt: string }>;
+    /** 2FA: TOTP (6 raqam) yoki tiklash kodi bilan joriy sessiyani tasdiqlash (`POST /auth/mfa/verify`). */
+    verifyMfa(code: string): Promise<AuthSession>;
     google(input: { idToken: string }): Promise<AuthSession>;
     apple(input: AppleLogin): Promise<AuthSession>;
     telegram(input: TelegramLogin): Promise<AuthSession>;
@@ -114,5 +121,12 @@ export interface ZornavoApi {
     savedAlbums(): Promise<AlbumSummary[]>;
     history(): Promise<HistoryItem[]>;
     recordPlay(event: PlayEvent): Promise<void>;
+  };
+  /** Huquqiy hujjatlar (versiyalangan manba — API `/legal/*`). */
+  legal: {
+    document(slug: LegalSlug, locale: Locale): Promise<LegalDocument>;
+    updates(locale: Locale): Promise<LegalUpdate[]>;
+    acceptance(): Promise<LegalAcceptanceStatus>;
+    accept(codes?: LegalAccept['codes']): Promise<LegalAcceptanceStatus>;
   };
 }

@@ -205,7 +205,13 @@ export class SupportPrivacyService {
     } else if (r.type === 'export') {
       const assetId = body.resultAssetId ?? r.resultAssetId;
       if (!assetId) throw Errors.conflict('EXPORT_NOT_READY', 'Eksport fayli hali tayyor emas');
-      const a = await this.prisma.mediaAsset.findFirst({ where: { id: assetId, bucket: this.files.bucket, deletedAt: null, status: { in: ['uploaded', 'ready'] } }, select: { id: true } });
+      // Qo'lda berilgan fayl faqat shu xodim yuklagan va hech narsaga biriktirilmagan bo'lishi mumkin — boshqa
+      // foydalanuvchining eksporti / ariza hujjatini so'rovchiga berib yuborish (va retention'da o'chirish) mumkin emas.
+      const manual = body.resultAssetId !== undefined && body.resultAssetId !== r.resultAssetId;
+      const a = await this.prisma.mediaAsset.findFirst({
+        where: { id: assetId, bucket: this.files.bucket, deletedAt: null, status: { in: ['uploaded', 'ready'] }, ...(manual ? { uploadedById: user.id, ownerEntityId: null } : {}) },
+        select: { id: true },
+      });
       if (!a) throw Errors.badRequest('ASSET_NOT_READY', 'Eksport fayli topilmadi');
       await this.prisma.dataRequest.update({ where: { id }, data: { status: 'completed', resultAssetId: assetId, processedById: user.id, processedAt: now, expiresAt: new Date(now.getTime() + 7 * 86_400_000), notes: body.note ?? r.notes } });
     } else {

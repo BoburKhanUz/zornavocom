@@ -63,7 +63,7 @@ describe('Auth e2e: email tasdiqlash, parol, email almashtirish, Apple, sessiyal
     expect((await login(email, 'wrong-password')).json().code).toBe('INVALID_CREDENTIALS');
 
     const mail = app.get(MailerService).lastTo(email, 'email_verify');
-    expect(mail?.params.link).toMatch(/^http:\/\/localhost:3000\/verify-email\?token=/);
+    expect(mail?.params.link).toMatch(/^http:\/\/localhost:3000\/verify-email#token=[^?&]+$/);
     const token = lastMailToken(app, email);
     const ok = await http({ method: 'POST', url: '/auth/email/verify', payload: { token } });
     expect(ok.statusCode).toBe(200);
@@ -113,6 +113,8 @@ describe('Auth e2e: email tasdiqlash, parol, email almashtirish, Apple, sessiyal
     expect(known.json()).toEqual(unknown.json());
     expect(app.get(MailerService).lastTo('ghost@example.com')).toBeUndefined();
 
+    // SEC2-N07: tiklash tokeni query'da emas, fragmentda
+    expect(app.get(MailerService).lastTo(email, 'password_reset')?.params.link).toMatch(/^http:\/\/localhost:3000\/reset-password#token=[^?&]+$/);
     const token = lastMailToken(app, email, 'password_reset');
     expect((await http({ method: 'POST', url: '/auth/password/reset', payload: { token, password: 'short' } })).statusCode).toBe(400);
     const reset = await http({ method: 'POST', url: '/auth/password/reset', payload: { token, password: 'N3wPassw0rd!!' } });

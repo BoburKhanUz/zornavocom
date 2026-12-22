@@ -371,6 +371,7 @@ describe('Billing (E2E)', () => {
   it('Octo: prepare_payment, callback imzosi va server-server holat tekshiruvi', async () => {
     const original = BillingHttp.fetchImpl;
     let octoStatus = 'created';
+    let statusExtra: Record<string, unknown> = { total_sum: 25000 };
     let uuid = '';
     BillingHttp.fetchImpl = (async (url: string, init: { body?: string }) => {
       const body = JSON.parse(init.body ?? '{}');
@@ -378,7 +379,7 @@ describe('Billing (E2E)', () => {
       uuid ||= `octo-uuid-${body.shop_transaction_id}`;
       const res = body.total_sum
         ? { error: 0, data: { shop_transaction_id: body.shop_transaction_id, octo_payment_UUID: uuid, status: 'created', octo_pay_url: `https://pay2.octo.uz/pay/${uuid}` } }
-        : { error: 0, data: { shop_transaction_id: body.shop_transaction_id, octo_payment_UUID: uuid, status: octoStatus, total_sum: 25000 } };
+        : { error: 0, data: { shop_transaction_id: body.shop_transaction_id, octo_payment_UUID: uuid, status: octoStatus, ...statusExtra } };
       expect(String(url)).toMatch(/secure\.octo\.uz\/prepare_payment$/);
       return new Response(JSON.stringify(res), { status: 200 });
     }) as typeof fetch;
@@ -395,6 +396,18 @@ describe('Billing (E2E)', () => {
       expect(early.statusCode).toBe(200);
       expect((await prisma.payment.findUniqueOrThrow({ where: { id: co.paymentId } })).status).toBe('pending');
       octoStatus = 'succeeded';
+      // SEC2-N02: server-server javobida summa yo'q → fail-closed; summa/valyuta mos emas → 409
+      for (const [extra, code] of [
+        [{}, 'amount_unverified'],
+        [{ total_sum: 1000 }, 'amount_mismatch'],
+        [{ total_sum: 25000, currency: 'USD' }, 'currency_mismatch'],
+      ] as const) {
+        statusExtra = extra;
+        const r = await http({ method: 'POST', url: '/billing/webhooks/octo', payload: { octo_payment_UUID: uuid, shop_transaction_id: ref, status: 'succeeded', signature: sign('succeeded'), total_sum: 25000 }, remoteAddress: OCTO_IP });
+        expect({ code, status: r.statusCode, body: r.json().error }).toEqual({ code, status: 409, body: code });
+        expect((await prisma.payment.findUniqueOrThrow({ where: { id: co.paymentId } })).status).toBe('pending');
+      }
+      statusExtra = { total_sum: '25000.00', currency: 'UZS' };
       const ok = await http({ method: 'POST', url: '/billing/webhooks/octo', payload: { octo_payment_UUID: uuid, shop_transaction_id: ref, status: 'succeeded', signature: sign('succeeded') }, remoteAddress: OCTO_IP });
       expect(ok.statusCode).toBe(200);
       expect((await prisma.payment.findUniqueOrThrow({ where: { id: co.paymentId } })).status).toBe('succeeded');
@@ -448,6 +461,17 @@ describe('Billing (E2E)', () => {
 
     const validate = await http({ method: 'POST', url: '/billing/promo/validate', headers: bearer(x.at), payload: { code: 'NOPE', planPriceId: prices['individual.month'] } });
     expect(validate.json()).toMatchObject({ valid: false, reason: 'not_found' });
+
+    // SEC2-N03: "faqat birinchi marta" — bir foydalanuvchining parallel ikki checkout'i (ikki xil kod) → bittasi
+    await prisma.promoCode.createMany({ data: [
+      { code: 'FIRSTA', type: 'percent_off', percentOffBps: 5000, firstTimeOnly: true },
+      { code: 'FIRSTB', type: 'percent_off', percentOffBps: 4000, firstTimeOnly: true },
+    ] });
+    const ft = await login();
+    const ftRes = await Promise.all(['FIRSTA', 'FIRSTB'].map((code) => checkout(ft.at, { planPriceId: prices['individual.month'], provider: 'click', promoCode: code })));
+    expect(ftRes.map((r) => r.statusCode).sort()).toEqual([200, 400]);
+    expect(ftRes.find((r) => r.statusCode === 400)!.json()).toMatchObject({ code: 'PROMO_INVALID', details: { reason: 'first_time_only' } });
+    expect(await prisma.promoRedemption.count({ where: { userId: ft.id } })).toBe(1);
   });
 
   // ------------------------------------------------------------------ Oila
@@ -682,7 +706,10 @@ describe('Billing (E2E)', () => {
     expect(list.json().items[0]).toMatchObject({ id: co.paymentId, status: 'succeeded', orderRef: ref });
 
     const original = BillingHttp.fetchImpl;
+    let providerCalls = 0;
     BillingHttp.fetchImpl = (async (url: string, init: { method?: string; headers?: Record<string, string> }) => {
+      providerCalls++;
+      await new Promise((r) => setTimeout(r, 150)); // sekin provayder: parallel so'rovlar bir-birini "ko'rmasin"
       expect(init.method).toBe('DELETE');
       expect(String(url)).toContain('/payment/reversal/12345/7300');
       expect(init.headers?.Auth).toMatch(/^999:[0-9a-f]{40}:\d+$/);
@@ -691,8 +718,16 @@ describe('Billing (E2E)', () => {
     try {
       const tooMuch = await http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 99_000_000, reason: 'test refund' } });
       expect(tooMuch.json().code).toBe('REFUND_AMOUNT_INVALID');
-      const ref1 = await http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 2_500_000, reason: 'customer request' } });
-      expect(ref1.statusCode).toBe(200);
+      // SEC2-06: ikki parallel to'liq qaytarish — provayderga faqat bittasi yuboriladi (ortiqcha qaytarish yo'q).
+      const [a, b] = await Promise.all(
+        [0, 1].map(() => http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 2_500_000, reason: 'customer request' } })),
+      );
+      const ok = [a, b].filter((r) => r.statusCode === 200);
+      const rejected = [a, b].filter((r) => r.statusCode !== 200);
+      expect(ok).toHaveLength(1);
+      expect(rejected.map((r) => r.json().code)).toEqual(['REFUND_AMOUNT_INVALID']);
+      expect(providerCalls).toBe(1);
+      const ref1 = ok[0];
       expect(ref1.json()).toMatchObject({ status: 'succeeded', amountMinor: 2_500_000 });
     } finally {
       BillingHttp.fetchImpl = original;

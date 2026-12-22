@@ -49,6 +49,7 @@ export default function FlagsPage() {
                 <p className="mt-2 flex flex-wrap gap-1">
                   {[...f.targeting.platforms, ...f.targeting.locales.map((l) => LOCALE_LABELS[l].short), ...f.targeting.plans].map((x) => <Badge key={x}>{x}</Badge>)}
                   {!f.targeting.platforms.length && !f.targeting.locales.length && !f.targeting.plans.length && <Badge>{t('flags.allUsers')}</Badge>}
+                  <Badge tone={f.public ? 'info' : undefined}>{f.public ? t('xOps.flags.publicBadge') : t('xOps.flags.internalBadge')}</Badge>
                   <span className="ml-1 text-xs text-fg-subtle">{formatRelative(f.updatedAt, locale)}</span>
                 </p>
               </div>
@@ -70,7 +71,7 @@ export default function FlagsPage() {
       </div>
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
         {edit && (
-          <DialogContent title={edit.key} description={edit.description} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setEdit(null)}>{t('common.cancel')}</Button><Button onClick={() => { upd(edit.key, { targeting: edit.targeting }, { message: t('flags.saved') }); setEdit(null); }}>{t('common.save')}</Button></>}>
+          <DialogContent title={edit.key} description={edit.description} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setEdit(null)}>{t('common.cancel')}</Button><Button onClick={() => { upd(edit.key, { targeting: edit.targeting, public: edit.public ?? false }, { message: t('flags.saved') }); setEdit(null); }}>{t('common.save')}</Button></>}>
             <div className="flex flex-col gap-4">
               {([['platforms', PLATFORMS, (x: string) => x], ['locales', LOCALES, (x: string) => LOCALE_LABELS[x as (typeof LOCALES)[number]].name], ['plans', PLANS, (x: string) => x]] as const).map(([key, opts, label]) => (
                 <Field key={key} label={t(`flags.${key}`)} hint={t('flags.allUsers')}>
@@ -83,6 +84,11 @@ export default function FlagsPage() {
                   </div>
                 </Field>
               ))}
+              <Field label={t('xOps.flags.public')} hint={t('xOps.flags.publicHint')}>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                  <Checkbox checked={edit.public ?? false} onCheckedChange={(v) => setEdit({ ...edit, public: v === true })} /> {t('xOps.flags.publicLabel')}
+                </label>
+              </Field>
             </div>
           </DialogContent>
         )}

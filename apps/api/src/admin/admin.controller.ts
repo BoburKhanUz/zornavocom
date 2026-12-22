@@ -14,6 +14,7 @@ import { requiresFourEyes } from '../settings/settings.registry';
 import { SettingsService } from '../settings/settings.service';
 import { UsersService } from '../users/users.service';
 import { ApprovalService } from './approval.service';
+import { UsersAdminService } from './users/users-admin.service';
 
 const settingBody = z.object({ value: z.unknown(), reason: z.string().max(500).optional() });
 const auditQuery = z.object({
@@ -41,6 +42,11 @@ const banBody = z.object({
  * Audit jurnali faqat o'qiladi: o'zgartirish/o'chirish endpointi yo'q (DB triggeri ham taqiqlaydi).
  * Sezgir sozlamalar (`FOUR_EYES_SETTING_KEYS`) — to'rt ko'z: so'rov → boshqa admin tasdig'i → qo'llanadi.
  */
+
+/** Umumiy `PUT /admin/settings/:key` orqali o'zgartirilmaydigan sozlamalar → maxsus endpoint. */
+const DEDICATED_SETTING_ENDPOINTS: Partial<Record<string, string>> = {
+  admin_ip_allowlist_enabled: '/admin/security/ip-allowlist/enforcement',
+};
 @ApiTags('admin')
 @ApiBearerAuth()
 @Controller('admin')
@@ -51,6 +57,7 @@ export class AdminController {
     private readonly approvals: ApprovalService,
     private readonly users: UsersService,
     private readonly auth: AuthService,
+    private readonly usersAdmin: UsersAdminService,
   ) {}
 
   @RequirePermission('settings.manage')
@@ -75,6 +82,10 @@ export class AdminController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     if (!this.settings.isKnownKey(key)) throw Errors.notFound('Sozlama topilmadi');
+    // Maxsus endpoint orqali boshqariladigan sozlamalar: u yerda qo'shimcha ruxsat (security.manage) va biznes tekshiruvlari
+    // (bo'sh ro'yxat, so'rovchining IP'si — LOCKOUT_PREVENTED) bor. Umumiy PUT ularni chetlab o'tmasin.
+    const dedicated = DEDICATED_SETTING_ENDPOINTS[key];
+    if (dedicated) throw Errors.badRequest('SETTING_DEDICATED_ENDPOINT', 'Bu sozlama alohida sahifa orqali o\'zgartiriladi', { endpoint: dedicated });
     if (requiresFourEyes(key)) {
       void reply.status(202);
       return { key, approvalRequired: true as const, approvalRequest: await this.approvals.requestSettingChange(key, body.value, user.id, body.reason) };
@@ -133,6 +144,7 @@ export class AdminController {
   @ApiZodBody(blockBody)
   async blockUser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(blockBody) _body: z.infer<typeof blockBody>, @CurrentUser() user: AuthUser) {
     if (id === user.id) throw Errors.forbidden('O\'zingizni bloklay olmaysiz', 'FOUR_EYES_SELF');
+    await this.usersAdmin.assertNotPrivileged(id, user);
     await this.users.block(id);
   }
 
@@ -141,8 +153,9 @@ export class AdminController {
   @Audit('user.ban', { entityType: 'user', entityIdParam: 'id' })
   @Post('users/:id/bans')
   @ApiZodBody(banBody)
-  banUser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(banBody) body: z.infer<typeof banBody>, @CurrentUser() user: AuthUser) {
+  async banUser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(banBody) body: z.infer<typeof banBody>, @CurrentUser() user: AuthUser) {
     if (id === user.id) throw Errors.forbidden('O\'zingizni ban qila olmaysiz', 'FOUR_EYES_SELF');
+    await this.usersAdmin.assertNotPrivileged(id, user);
     return this.users.ban(id, { scope: body.scope, reason: body.reason, until: body.until ? new Date(body.until) : null, createdById: user.id });
   }
 

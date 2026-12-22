@@ -211,6 +211,25 @@ describe('Integratsiyalar seyfi', () => {
     expect(await prisma.integrationSecret.count({ where: { integration: { in: ['infra.database', 'email.smtp'] } } })).toBe(0);
   });
 
+  it('SEC2-04: manzil o\'zgarsa sir qayta kiritilmaguncha rad; ichki/IP/http manzillar taqiqlangan (sirni o\'g\'irlash/SSRF)', async () => {
+    const sa = await superAdmin();
+    const put = (url: string, payload: unknown) => http({ method: 'PUT', url, headers: bearer(sa.at), payload });
+    expect((await put('/admin/integrations/sms.eskiz', { values: { email: 'ops@zornavo.com', password: ESKIZ_PASSWORD } })).statusCode).toBe(200);
+    // Saqlangan parolni hujumchi serveriga yo'naltirish.
+    const steal = await put('/admin/integrations/sms.eskiz', { values: { apiUrl: 'https://attacker.example.com/api' } });
+    expect(steal.statusCode).toBe(400);
+    expect(steal.json().details).toEqual([{ field: 'password', code: 'secret_required_on_endpoint_change' }]);
+    for (const bad of ['http://notify.eskiz.uz/api', 'https://169.254.169.254/latest', 'https://redis/x', 'https://localhost/api', 'https://minio.internal/x', 'https://u:p@notify.eskiz.uz/api']) {
+      const r = await put('/admin/integrations/sms.eskiz', { values: { apiUrl: bad, password: ESKIZ_PASSWORD } });
+      expect(r.statusCode).toBe(400);
+      expect(r.json().details[0]).toMatchObject({ field: 'apiUrl', code: 'https_public_host_required' });
+    }
+    expect((await put('/admin/integrations/email.smtp', { values: { host: '10.0.0.5', user: 'u', password: 'smtp-pass-123' } })).json().details[0]).toMatchObject({ field: 'host', code: 'public_host_required' });
+    // Sir bilan birga — ruxsat.
+    expect((await put('/admin/integrations/sms.eskiz', { values: { apiUrl: 'https://notify.eskiz.uz/api/v2', password: ESKIZ_PASSWORD } })).statusCode).toBe(200);
+    expect((await app.get(IntegrationConfigService).get('sms.eskiz')).apiUrl).toBe('https://notify.eskiz.uz/api/v2');
+  });
+
   // ------------------------------------------------------------------ to'rt ko'z
 
   it('to\'lov kalitlari: 202 tasdiq so\'rovi → o\'zi tasdiqlay olmaydi → boshqa super admin tasdiqlaydi → qo\'llanadi', async () => {

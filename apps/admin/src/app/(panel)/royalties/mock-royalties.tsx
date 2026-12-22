@@ -9,6 +9,7 @@ import { useResource } from '@/lib/hooks';
 import { canApproveRequest } from '@/lib/permissions';
 import { ROYALTY_UI_STAGES, royaltyStatusLabel, royaltyUiStage } from '@/lib/royalty';
 import { useSession } from '@/components/session';
+import { PayoutAccountsCard } from './payout-accounts-card';
 import { ResourceTable } from '@/components/resource-table';
 
 /** Mock (demo) rejimi uchun soddalashtirilgan oqim — real API'siz. Real rejim: `real-royalties.tsx`. */
@@ -97,6 +98,7 @@ export function MockRoyalties() {
           <CardBody>{payees.data ? <BarList items={payees.data.map((p) => ({ label: p.name, value: p.streams, hint: <Badge>{formatUzs(p.amountUzs, locale)}</Badge> }))} valueFormat={(v) => formatCompact(v, locale)} /> : <Skeleton className="h-60" />}</CardBody>
         </Card>
       </div>
+      {can('payouts.execute') && <PayoutAccountsCard />}
     </>
   );
 }

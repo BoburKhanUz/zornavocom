@@ -8,6 +8,7 @@ import { ADMIN_PERMISSIONS, LOCALES, PLAN_CODES } from '../enums';
 import { AD_TYPES, DEVICE_TYPES, localizedNameSchema } from '../admin';
 import { AD_PLACEMENTS } from '../domain-enums';
 import { minorAmountSchema } from './royalty';
+import { httpUrlSchema } from '../http-url';
 
 // ---------------------------------------------------------------- moliya
 
@@ -248,6 +249,8 @@ export const featureFlagUpsertSchema = z.object({
   key: z.string().regex(/^[a-z0-9_.-]{2,80}$/),
   description: z.string().max(500).default(''),
   enabled: z.boolean(),
+  /** Ochiq `GET /flags` da ko'rinadimi (SEC2-N13). Standart — false. */
+  public: z.boolean().default(false),
   rolloutPercent: z.number().int().min(0).max(100),
   targeting: z.object({
     platforms: z.array(z.enum(DEVICE_TYPES)).max(3).default([]),
@@ -284,7 +287,7 @@ export const appVersionUpsertSchema = z.object({
   minSupported: z.string().regex(/^\d+\.\d+\.\d+$/),
   latest: z.string().regex(/^\d+\.\d+\.\d+$/),
   forceUpdate: z.boolean().default(false),
-  storeUrl: z.string().url().max(500).nullish(),
+  storeUrl: httpUrlSchema.pipe(z.string().max(500)).nullish(),
   releaseNotes: z.string().max(2000).nullish(),
 });
 

@@ -3,6 +3,7 @@
  * UI ruxsatlarga qarab bo'limlarni yashiradi, lekin haqiqiy tekshiruv API'da.
  */
 import { z } from 'zod';
+import { httpUrlSchema } from './http-url';
 import { ADMIN_PERMISSIONS, CONTENT_STATUSES, LOCALES, PAYMENT_PROVIDERS, PLAN_CODES, SMS_PROVIDERS, type AdminPermission } from './enums';
 import { APPROVAL_STATUSES, BILLING_PERIODS, HOME_SECTION_TYPES, ROYALTY_PERIOD_STATUSES } from './domain-enums';
 
@@ -31,7 +32,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPe
 };
 
 /** Ikki kishilik tasdiq (four-eyes) talab qilinadigan amallar. */
-export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore'] as const;
+export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore', 'admins.deactivate_super'] as const;
 export type FourEyesAction = (typeof FOUR_EYES_ACTIONS)[number];
 
 export const adminRoleSchema = z.object({
@@ -229,7 +230,7 @@ export const adCampaignSchema = z.object({
   }),
   frequencyEveryNTracks: z.number().int().min(1).max(50),
   dailyCap: z.number().int().positive().nullable(),
-  clickUrl: z.string().url(),
+  clickUrl: httpUrlSchema,
   stats: z.object({ impressions: z.number().int(), clicks: z.number().int(), completed: z.number().int() }),
 });
 export type AdCampaign = z.infer<typeof adCampaignSchema>;
@@ -272,6 +273,8 @@ export const featureFlagSchema = z.object({
   key: z.string().regex(/^[a-z0-9_.-]+$/),
   description: z.string(),
   enabled: z.boolean(),
+  /** Ochiq `GET /flags` da ko'rinadimi (SEC2-N13). */
+  public: z.boolean().optional(),
   rolloutPercent: z.number().int().min(0).max(100),
   targeting: z.object({ platforms: z.array(z.enum(DEVICE_TYPES)), locales: z.array(z.enum(LOCALES)), plans: z.array(z.enum(PLAN_CODES)) }),
   updatedAt: z.string(),

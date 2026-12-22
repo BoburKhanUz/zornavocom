@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { run } from '../common/exec';
+import { safeInput } from './ffmpeg-safety';
 
 /** Foydalanish turi bo'yicha rasm o'lchamlari (px). Kvadrat (muqova/avatar) yoki kenglik bo'yicha (banner). */
 export const IMAGE_SIZES: Record<string, { sizes: number[]; square: boolean }> = {
@@ -53,7 +54,7 @@ export async function renderImageVariants(
     const codec = format === 'webp' ? ['-c:v', 'libwebp', '-quality', '82', '-compression_level', '4'] : ['-c:v', 'mjpeg', '-q:v', '3', '-pix_fmt', 'yuvj420p'];
     await run(
       ffmpeg,
-      ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-i', input, '-map', '0:v:0', '-frames:v', '1', '-map_metadata', '-1', '-vf', `${vf},format=${format === 'webp' ? 'yuva420p' : 'yuvj420p'}`, ...codec, '-f', format === 'webp' ? 'webp' : 'image2', path],
+      ['-hide_banner', '-nostdin', '-v', 'error', '-y', ...safeInput(input), '-map', '0:v:0', '-frames:v', '1', '-map_metadata', '-1', '-vf', `${vf},format=${format === 'webp' ? 'yuva420p' : 'yuvj420p'}`, ...codec, '-f', format === 'webp' ? 'webp' : 'image2', path],
       { timeoutMs, maxStdoutBytes: 1024 * 1024 },
     );
     out.push({ size, format, path, width: size, height: h });
@@ -65,7 +66,7 @@ export async function renderImageVariants(
 export async function videoThumbnail(ffmpeg: string, input: string, outPath: string, atSec: number, timeoutMs: number): Promise<void> {
   await run(
     ffmpeg,
-    ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-ss', atSec.toFixed(2), '-i', input, '-frames:v', '1', '-map_metadata', '-1', '-vf', 'scale=1280:-2:flags=lanczos', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2', outPath],
+    ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-ss', atSec.toFixed(2), ...safeInput(input), '-frames:v', '1', '-map_metadata', '-1', '-vf', 'scale=1280:-2:flags=lanczos', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2', outPath],
     { timeoutMs, maxStdoutBytes: 1024 * 1024 },
   );
 }

@@ -110,9 +110,12 @@ describe('Xavfsizlik regression (audit)', () => {
     const confirm = await http({ method: 'POST', url: '/auth/mfa/totp/confirm', headers: bearer(at), payload: { code: '123456' } });
     expect(confirm.statusCode).toBe(403);
     expect(confirm.json().code).toBe('MFA_REQUIRED');
-    // SMS bilan step-up ham 2FA o'rnini bosmaydi.
-    const su = await smsStepUp(phone, at);
-    expect(su.json().code).toBe('STEP_UP_REQUIRES_TOTP');
+    // SMS bilan step-up ham 2FA o'rnini bosmaydi (SEC2-01 dan beri 2FA tasdiqlanmagan sessiya step-up'ga umuman kira olmaydi).
+    await flushRedis();
+    const suSms = await http({ method: 'POST', url: '/auth/step-up/sms', headers: bearer(at), remoteAddress: ipFor(phone) });
+    expect(suSms.json().code).toBe('MFA_REQUIRED');
+    const su = await http({ method: 'POST', url: '/auth/step-up', headers: bearer(at), payload: { method: 'sms', code: '123456' }, remoteAddress: ipFor(phone) });
+    expect(su.json().code).toBe('MFA_REQUIRED');
     // Hatto step-up vaqti qo'lda yangilansa ham — sessiya 2FA bilan tasdiqlanmagan.
     await prisma.session.update({ where: { id: (await prisma.session.findFirstOrThrow({ where: { userId: victim.userId }, orderBy: { createdAt: 'desc' } })).id }, data: { reauthenticatedAt: new Date() } });
     expect((await http({ method: 'POST', url: '/auth/mfa/totp/setup', headers: bearer(at) })).json().code).toBe('MFA_REQUIRED');

@@ -2,7 +2,8 @@
 # Har bir muhit uchun ikkita (yoki ko'proq) qabul qiluvchi:
 #   1) server kaliti (serverda /etc/zornavo/age.key — deploy vaqtida shifrdan chiqarish uchun)
 #   2) egasining offline kaliti (YubiKey/qog'oz/parol menejeri — server yo'qolsa tiklash uchun)
-# Quyidagi public kalitlar NAMUNA — `age-keygen` bilan yaratib, almashtiring (SECURITY.md).
+# Quyidagi public kalitlar NAMUNA — `age-keygen` bilan yaratib, almashtiring (infra/README.md "age kalitlari",
+# SECURITY.md). Namuna turganda `prod/secrets.sh` (va `deploy.sh render`) ishlamaydi.
 creation_rules:
   - path_regex: prod/secrets/production\.env\.sops$
     age: >-

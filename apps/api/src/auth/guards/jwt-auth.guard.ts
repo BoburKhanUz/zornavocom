@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
-import { IS_PUBLIC_KEY } from '../../common/decorators/auth.decorators';
+import { ALLOW_MFA_PENDING_KEY, IS_PUBLIC_KEY } from '../../common/decorators/auth.decorators';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { AppConfig } from '../../config/app-config.service';
@@ -57,6 +57,20 @@ export class JwtAuthGuard implements CanActivate {
       mfaEnabled: payload.mfae === true,
       via,
     };
+
+    // 2FA yoqilgan, lekin sessiya hali 2FA bilan tasdiqlanmagan: parol/SMS bilan kirgan hujumchi akkauntdan
+    // foydalana olmasin (to'lov usullari, oila obunasi, eksport...). Faqat 2FA'ni yakunlash marshrutlari ochiq;
+    // ochiq (`@Public`) marshrutlarda foydalanuvchi anonim hisoblanadi (shaxsiy ma'lumot qaytmaydi).
+    if (req.user.mfaEnabled && !req.user.mfa) {
+      const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_MFA_PENDING_KEY, [context.getHandler(), context.getClass()]);
+      if (!allowed) {
+        if (isPublic) {
+          req.user = undefined;
+          return true;
+        }
+        throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
+      }
+    }
     return true;
   }
 

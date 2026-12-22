@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { run } from '../common/exec';
+import { safeInput } from './ffmpeg-safety';
 
 /** Audio HLS sifatlari: AudioQuality → AAC bitreyti (kbps). `lossless` hozircha HLS'da berilmaydi. */
 export const AUDIO_RENDITIONS = [
@@ -65,7 +66,7 @@ export async function transcodeAudioHls(
   await run(
     ffmpeg,
     [
-      '-hide_banner', '-nostdin', '-y', '-i', input,
+      '-hide_banner', '-nostdin', '-y', ...safeInput(input),
       '-map', '0:a:0', '-vn', '-sn', '-dn', '-map_metadata', '-1',
       '-c:a', 'aac', '-b:a', `${r.kbps}k`, '-ar', '44100', '-ac', '2',
       '-f', 'hls', '-hls_time', String(HLS_SEGMENT_SEC), '-hls_playlist_type', 'vod', '-hls_segment_type', 'mpegts',
@@ -84,7 +85,7 @@ export async function transcodeVideoHls(ffmpeg: string, input: string, outDir: s
   await run(
     ffmpeg,
     [
-      '-hide_banner', '-nostdin', '-y', '-i', input,
+      '-hide_banner', '-nostdin', '-y', ...safeInput(input),
       '-map', '0:v:0', ...(hasAudio ? ['-map', '0:a:0'] : []), '-sn', '-dn', '-map_metadata', '-1',
       '-vf', `scale=-2:${r.height}:flags=lanczos,format=yuv420p`,
       '-c:v', 'libx264', '-preset', 'veryfast', '-profile:v', 'main', '-level', '4.0',

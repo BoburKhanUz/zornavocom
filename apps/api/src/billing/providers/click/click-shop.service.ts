@@ -54,6 +54,8 @@ export class ClickShopService {
 
   /** Imzoni tekshirish (doimiy vaqtda). */
   verifySign(p: ClickParams, action: 0 | 1): boolean {
+    // Sir sozlanmagan bo'lsa imzoni hamma hisoblay oladi — rad etamiz (fail-closed).
+    if (!this.config.env.CLICK_SECRET_KEY) return false;
     const parts = [p.click_trans_id, p.service_id, this.config.env.CLICK_SECRET_KEY, p.merchant_trans_id, ...(action === 1 ? [p.merchant_prepare_id ?? ''] : []), p.amount, p.action, p.sign_time];
     const expected = Buffer.from(createHash('md5').update(parts.join('')).digest('hex'));
     const got = Buffer.from(String(p.sign_string ?? '').toLowerCase());
