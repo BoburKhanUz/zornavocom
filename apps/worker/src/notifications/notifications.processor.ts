@@ -1,9 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma, type NotificationChannel, type NotificationType } from '@prisma/client';
-import type { Redis } from 'ioredis';
-import { JOBS, type JobPayload } from '@zornavo/shared';
+import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
+import { notificationJobFromRow } from '../../../api/src/notifications/notification-job';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
-import { REDIS } from '../../../api/src/redis/redis.module';
 import { SettingsService } from '../../../api/src/settings/settings.service';
 import { SmsService } from '../../../api/src/sms/sms.service';
 import { WorkerConfig } from '../config/worker-config.service';
@@ -19,7 +18,6 @@ import { renderEmail, renderText } from './templates';
 
 /** Push kvitansiyalarini (receipts) tekshirish kechikishi — Expo tavsiyasi ~15 daqiqa. */
 const RECEIPT_DELAY_MS = 15 * 60_000;
-const DEDUPE_TTL_SEC = 30 * 24 * 3600;
 
 type NotificationRow = Prisma.NotificationGetPayload<{
   include: { user: { select: { id: true; locale: true; email: true; emailVerifiedAt: true; phone: true; phoneVerifiedAt: true; status: true; deletedAt: true; preferences: true } } };
@@ -49,13 +47,11 @@ export class NotificationsProcessor implements QueueProcessor {
     private readonly queues: QueueService,
     private readonly metrics: WorkerMetrics,
     private readonly config: WorkerConfig,
-    @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
   handlers(): JobHandlers {
     return {
       [JOBS.deliverNotification]: (d, ctx) => this.deliverNotification(d, ctx),
-      [JOBS.createNotification]: (d, ctx) => this.createNotification(d, ctx),
       [JOBS.releaseFanout]: (d, ctx) => this.releaseFanout(d, ctx),
       [JOBS.releaseFanoutChunk]: (d, ctx) => this.releaseFanoutChunk(d, ctx),
       [JOBS.pushReceipts]: (d) => this.pushReceipts(d),
@@ -72,10 +68,12 @@ export class NotificationsProcessor implements QueueProcessor {
     });
   }
 
-  async deliverNotification(data: JobPayload<typeof JOBS.deliverNotification>, ctx: JobContext): Promise<Record<string, string>> {
+  async deliverNotification(data: ParsedJobPayload<typeof JOBS.deliverNotification>, ctx: JobContext): Promise<Record<string, string>> {
+    // Payload (API `notificationJobSchema`) faqat ID va kanallar uchun; matn/parametrlar DB'dagi qatordan (haqiqat manbai).
     const n = await this.loadNotification(data.notificationId);
     if (!n) throw new PermanentJobError('NOTIFICATION_NOT_FOUND', data.notificationId);
-    return this.deliver(n, data.channels as NotificationChannel[] | undefined, ctx);
+    if (n.userId !== data.userId) throw new PermanentJobError('NOTIFICATION_USER_MISMATCH', data.notificationId);
+    return this.deliver(n, data.channels as NotificationChannel[], ctx);
   }
 
   /** Kanal → natija (`sent`, `skipped:<sabab>`, `deferred`, `failed`). */
@@ -134,7 +132,7 @@ export class NotificationsProcessor implements QueueProcessor {
     }
     if (deferred.length) {
       const day = new Date().toISOString().slice(0, 10);
-      await this.queues.add(JOBS.deliverNotification, { notificationId: n.id, channels: deferred }, { delay, jobId: `notif-${n.id}-quiet-${day}` });
+      await this.queues.add(JOBS.deliverNotification, notificationJobFromRow(n, deferred), { delay, jobId: `notif-${n.id}-quiet-${day}` });
     }
     if (transientError) throw transientError;
     return result;
@@ -179,7 +177,9 @@ export class NotificationsProcessor implements QueueProcessor {
   private linkFor(data: unknown): string | null {
     const d = (data ?? {}) as Record<string, unknown>;
     if (typeof d.url === 'string' && /^https:\/\//.test(d.url)) return d.url;
-    if (typeof d.route === 'string' && d.route.startsWith('/') && !d.route.startsWith('//')) return `${this.config.get('PUBLIC_WEB_URL').replace(/\/$/, '')}${d.route}`;
+    // `route` (bildirishnomalar) yoki `link` (billing SubscriptionLifecycle) — sayt ichidagi yo'l.
+    const path = typeof d.route === 'string' ? d.route : typeof d.link === 'string' ? d.link : null;
+    if (path && path.startsWith('/') && !path.startsWith('//')) return `${this.config.get('PUBLIC_WEB_URL').replace(/\/$/, '')}${path}`;
     return null;
   }
 
@@ -282,7 +282,7 @@ export class NotificationsProcessor implements QueueProcessor {
     return ok.length;
   }
 
-  async pushReceipts(data: JobPayload<typeof JOBS.pushReceipts>): Promise<{ delivered: number; failed: number }> {
+  async pushReceipts(data: ParsedJobPayload<typeof JOBS.pushReceipts>): Promise<{ delivered: number; failed: number }> {
     const rows = await this.prisma.notificationDelivery.findMany({
       where: { id: { in: data.deliveryIds }, status: 'sent', providerMessageId: { not: null } },
       select: { id: true, providerMessageId: true, pushTokenId: true },
@@ -308,34 +308,6 @@ export class NotificationsProcessor implements QueueProcessor {
     return { delivered, failed };
   }
 
-  // ------------------------------------------------------------------ tranzaksion bildirishnoma
-
-  async createNotification(data: JobPayload<typeof JOBS.createNotification>, ctx: JobContext): Promise<{ notificationId: string | null }> {
-    const id = stableUuid(`notification:${data.dedupeKey}`);
-    const user = await this.prisma.user.findUnique({ where: { id: data.userId }, select: { id: true, deletedAt: true } });
-    if (!user || user.deletedAt) return { notificationId: null };
-    // Ikkinchi himoya (jobId dedup'dan tashqari): Redis'da kalit + deterministik id.
-    await this.redis.set(`notif:dedupe:${id}`, '1', 'EX', DEDUPE_TTL_SEC, 'NX');
-    await this.prisma.notification.createMany({
-      data: [
-        {
-          id,
-          userId: data.userId,
-          type: data.type,
-          titleKey: data.titleKey,
-          params: (data.params ?? undefined) as Prisma.InputJsonValue | undefined,
-          data: (data.data ?? undefined) as Prisma.InputJsonValue | undefined,
-          imageUrl: data.imageUrl,
-        },
-      ],
-      skipDuplicates: true,
-    });
-    const n = await this.loadNotification(id);
-    if (!n) return { notificationId: null };
-    await this.deliver(n, data.channels as NotificationChannel[] | undefined, ctx);
-    return { notificationId: id };
-  }
-
   // ------------------------------------------------------------------ reliz fan-out
 
   private async releaseInfo(targetType: 'album' | 'track', targetId: string) {
@@ -354,7 +326,7 @@ export class NotificationsProcessor implements QueueProcessor {
     return t ? { title: t.title, artists: t.artists.map((x) => x.artist), cover: t.cover?.storageKey ?? null, route: `/track/${t.id}` } : null;
   }
 
-  async releaseFanout(data: JobPayload<typeof JOBS.releaseFanout>, ctx: JobContext): Promise<{ artists: number; deferredMs: number }> {
+  async releaseFanout(data: ParsedJobPayload<typeof JOBS.releaseFanout>, ctx: JobContext): Promise<{ artists: number; deferredMs: number }> {
     const info = await this.releaseInfo(data.targetType, data.targetId);
     if (!info) return { artists: 0, deferredMs: 0 }; // nashr etilmagan/olib tashlangan — jim o'tkaziladi
     const chunkSize = await this.settings.get('release_fanout_chunk_size');
@@ -376,7 +348,7 @@ export class NotificationsProcessor implements QueueProcessor {
    * (deterministik id → qayta bajarishda dublikat yo'q, bir nechta artistli relizda ham bitta) va push.
    * Keyingi bo'lak alohida vazifa — xotira va tranzaksiyalar kichik.
    */
-  async releaseFanoutChunk(data: JobPayload<typeof JOBS.releaseFanoutChunk>, ctx: JobContext): Promise<{ users: number; created: number; pushed: number; next: boolean }> {
+  async releaseFanoutChunk(data: ParsedJobPayload<typeof JOBS.releaseFanoutChunk>, ctx: JobContext): Promise<{ users: number; created: number; pushed: number; next: boolean }> {
     const info = await this.releaseInfo(data.targetType, data.targetId);
     if (!info) return { users: 0, created: 0, pushed: 0, next: false };
     const artistName = info.artists.map((a) => a.name).join(', ').slice(0, 200);
@@ -443,7 +415,7 @@ export class NotificationsProcessor implements QueueProcessor {
    * Admin kampaniyasi (push_campaigns): segment bo'yicha foydalanuvchilarga bo'laklab. Holat:
    * scheduled → sending → sent. Har bo'lak keyingisini navbatga qo'yadi (afterUserId).
    */
-  async sendCampaign(data: JobPayload<typeof JOBS.sendCampaign>, ctx: JobContext): Promise<{ users: number; next: boolean }> {
+  async sendCampaign(data: ParsedJobPayload<typeof JOBS.sendCampaign>, ctx: JobContext): Promise<{ users: number; next: boolean }> {
     const c = await this.prisma.pushCampaign.findUnique({ where: { id: data.campaignId } });
     if (!c) throw new PermanentJobError('CAMPAIGN_NOT_FOUND', data.campaignId);
     if (c.status === 'cancelled' || c.status === 'sent' || c.status === 'failed') return { users: 0, next: false };
@@ -481,11 +453,10 @@ export class NotificationsProcessor implements QueueProcessor {
           campaignId: c.id,
         })),
         skipDuplicates: true,
-        select: { id: true },
       });
       if (c.channels.includes('push') || c.channels.includes('email')) {
         const channels = c.channels.filter((ch) => ch !== 'in_app');
-        await this.queues.addBulk(JOBS.deliverNotification, inserted.map((n) => ({ data: { notificationId: n.id, channels } })));
+        await this.queues.addBulk(JOBS.deliverNotification, inserted.map((n) => ({ data: notificationJobFromRow(n, channels) })));
       }
       const stats = (c.stats ?? {}) as Record<string, number>;
       await this.prisma.pushCampaign.update({ where: { id: c.id }, data: { stats: { ...stats, targeted: (stats.targeted ?? 0) + inserted.length } } });

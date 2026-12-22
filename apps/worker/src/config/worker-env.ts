@@ -51,19 +51,16 @@ export const workerEnvSchema = z.object({
   CLAMAV_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
   /** HLS kalit havolasi bazasi (playlist'dagi `#EXT-X-KEY URI`). Bo'sh — `${API_PUBLIC_URL}/media/keys/`. */
   HLS_KEY_URI_BASE: z.string().optional().default(''),
-  /** Meilisearch (API sxemasida faqat MEILI_MASTER_KEY bor). */
-  MEILI_URL: z.string().url().default('http://localhost:7700'),
-  /** Email (SMTP). Bo'sh SMTP_HOST — email kanali o'chiq (yetkazish `skipped`). */
-  SMTP_HOST: z.string().optional().default(''),
-  SMTP_PORT: z.coerce.number().int().default(587),
+  /**
+   * Email (SMTP). Host/port/login/parol/yuboruvchi — integratsiyalar seyfi `email.smtp` (admin panel), zaxira env:
+   * SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (IntegrationConfigService o'qiydi). Bu yerda faqat:
+   */
   SMTP_SECURE: bool(false),
-  SMTP_USER: z.string().optional().default(''),
-  SMTP_PASSWORD: z.string().optional().default(''),
+  /** `email.smtp.from` bo'sh bo'lsa yuboruvchi. */
   MAIL_FROM: z.string().default('Zornavo <no-reply@zornavo.com>'),
-  /** Expo push API. EXPO_ACCESS_TOKEN — "Enhanced push security" yoqilgan bo'lsa majburiy. */
+  /** Expo push API. Access token — seyf `push.expo` (zaxira env EXPO_ACCESS_TOKEN; "Enhanced push security" uchun). */
   EXPO_PUSH_URL: z.string().url().default('https://exp.host/--/api/v2/push/send'),
   EXPO_RECEIPTS_URL: z.string().url().default('https://exp.host/--/api/v2/push/getReceipts'),
-  EXPO_ACCESS_TOKEN: z.string().optional().default(''),
   /** Email/push havolalari uchun ommaviy sayt manzili. */
   PUBLIC_WEB_URL: z.string().url().default('http://localhost:3000'),
   /** Shartnoma PDF shriftlari (Lotin + Kirill, o'zbekcha ʻ belgilari bilan). */

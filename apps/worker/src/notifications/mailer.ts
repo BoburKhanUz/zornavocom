@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
+import { IntegrationConfigService } from '../../../api/src/integrations/integration-config.service';
 import { WorkerConfig } from '../config/worker-config.service';
 
 export interface MailMessage {
@@ -9,41 +10,64 @@ export interface MailMessage {
   html: string;
 }
 
-/** SMTP (nodemailer). SMTP_HOST bo'sh — email kanali o'chiq (`isConfigured() === false`, yetkazish `skipped`). */
+type SmtpConfig = { host?: string; port?: string; user?: string; password?: string; from?: string };
+
+/**
+ * SMTP (nodemailer). Kalitlar — integratsiyalar seyfi `email.smtp` (admin panel) > env (`SMTP_HOST/PORT/USER/PASSWORD`,
+ * `SMTP_FROM`/`MAIL_FROM`) > default. Host bo'sh — email kanali o'chiq (`isConfigured() === false`, yetkazish
+ * `skipped`). Konfiguratsiya o'zgarsa transport qayta yaratiladi. `SMTP_SECURE` (yoki port 465) — darhol TLS.
+ */
 @Injectable()
 export class Mailer {
-  private transport?: Transporter;
+  private transport?: { key: string; t: Transporter };
+  private override?: Transporter;
 
-  constructor(private readonly config: WorkerConfig) {}
+  constructor(
+    private readonly config: WorkerConfig,
+    private readonly integrations: IntegrationConfigService,
+  ) {}
 
+  /** Sinxron (keshdan) — seyf qiymati yoki env. */
   isConfigured(): boolean {
-    return Boolean(this.config.get('SMTP_HOST'));
+    return Boolean(this.override || this.integrations.peek('email.smtp').host);
   }
 
   /** Testlar uchun transportni almashtirish. */
   useTransport(t: Transporter): void {
-    this.transport = t;
+    this.override = t;
   }
 
-  private getTransport(): Transporter {
-    if (!this.transport) {
-      const user = this.config.get('SMTP_USER');
-      this.transport = createTransport({
-        host: this.config.get('SMTP_HOST'),
-        port: this.config.get('SMTP_PORT'),
-        secure: this.config.get('SMTP_SECURE'),
-        requireTLS: !this.config.get('SMTP_SECURE') && this.config.isProduction,
-        auth: user ? { user, pass: this.config.get('SMTP_PASSWORD') } : undefined,
-        connectionTimeout: 15_000,
-        greetingTimeout: 10_000,
-        socketTimeout: 30_000,
-      });
+  private build(c: SmtpConfig): Transporter {
+    const port = Number(c.port || 587);
+    const secure = this.config.get('SMTP_SECURE') || port === 465;
+    return createTransport({
+      host: c.host,
+      port,
+      secure,
+      requireTLS: !secure && this.config.isProduction,
+      auth: c.user ? { user: c.user, pass: c.password ?? '' } : undefined,
+      connectionTimeout: 15_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 30_000,
+    });
+  }
+
+  private async current(): Promise<{ t: Transporter; from: string }> {
+    const c: SmtpConfig = await this.integrations.get('email.smtp');
+    const from = c.from || this.config.get('MAIL_FROM');
+    if (this.override) return { t: this.override, from };
+    if (!c.host) throw new Error('SMTP sozlanmagan (email.smtp)');
+    const key = [c.host, c.port, c.user, c.password].join('\u0000');
+    if (!this.transport || this.transport.key !== key) {
+      this.transport?.t.close();
+      this.transport = { key, t: this.build(c) };
     }
-    return this.transport;
+    return { t: this.transport.t, from };
   }
 
   async send(msg: MailMessage): Promise<{ messageId: string }> {
-    const info = await this.getTransport().sendMail({ from: this.config.get('MAIL_FROM'), to: msg.to, subject: msg.subject, text: msg.text, html: msg.html });
+    const { t, from } = await this.current();
+    const info = await t.sendMail({ from, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html });
     return { messageId: String(info.messageId ?? '') };
   }
 }

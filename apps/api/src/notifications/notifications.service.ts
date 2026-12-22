@@ -25,6 +25,8 @@ export interface NotifyInput {
    * (deterministik id), takroriy chaqiruv yangisini yaratmaydi, faqat yetkazish job'ini (dedup) qayta qo'yadi.
    */
   dedupeKey?: string;
+  /** Faqat shu kanallar (sozlamalar baribir hisobga olinadi). Bo'sh — barcha foydalanuvchi kanallari. */
+  channels?: readonly UserChannel[];
 }
 
 type UserChannel = (typeof USER_NOTIFICATION_CHANNELS)[number];
@@ -62,6 +64,7 @@ export class NotificationsService {
       : await this.prisma.notification.create({ data });
     const prefs = await this.prisma.notificationPreference.findMany({ where: { userId, type: input.type } });
     const channels = USER_NOTIFICATION_CHANNELS.filter((ch) => {
+      if (input.channels && !input.channels.includes(ch)) return false;
       if (input.type === 'system') return true;
       const p = prefs.find((x) => x.channel === ch);
       return p ? p.enabled : defaultEnabled(input.type, ch);

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { JOBS, type JobPayload } from '@zornavo/shared';
+import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
+import { NotificationsService } from '../../../api/src/notifications/notifications.service';
 import { createHash } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -12,7 +13,6 @@ import { UsersService } from '../../../api/src/users/users.service';
 import { WorkerConfig } from '../config/worker-config.service';
 import { PermanentJobError, errorMessage } from '../common/errors';
 import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runner';
-import { QueueService } from '../common/queues';
 import { stableUuid } from '../common/stable-uuid';
 import { CACHE_PRIVATE, StorageService } from '../common/storage.service';
 import { sha256File } from '../media/media.processor';
@@ -28,10 +28,12 @@ const NOTIFICATIONS_MAX = 2_000;
 type Section = { name: string; rows: unknown[] };
 
 /**
- * privacy navbati:
- * - `data-export`: foydalanuvchining barcha ma'lumotlari (JSON + har bo'lim CSV) → zip → maxfiy bucket;
+ * privacy navbati (API `PrivacyService`/admin `JobQueueService` va outbox dispatcheri — `privacyJobSchema` v1,
+ * jobId `privacy-<requestId>`):
+ * - `export`: foydalanuvchining barcha ma'lumotlari (JSON + har bo'lim CSV) → zip → maxfiy bucket;
  *   imzolangan havola faqat tasdiqlangan emailga yuboriladi (DB'ga yozilmaydi), ilova ichida — xabar.
- * - `account-deletion`: `UsersService.anonymize` (API bilan bir xil mantiq) + so'rov yopiladi.
+ * - `delete` (`notBefore` gacha kechiktirilgan): `UsersService.anonymize` (API bilan bir xil mantiq) + so'rov yopiladi.
+ * documents navbati (studio `StudioQueueService.documents`, dispatcher):
  * - `contract-pdf`: imzolangan shartnoma PDF'i → maxfiy bucket, imzoga faqat pdf_* ustunlari yoziladi.
  */
 @Injectable()
@@ -42,15 +44,15 @@ export class PrivacyProcessor implements QueueProcessor {
     private readonly users: UsersService,
     private readonly storage: StorageService,
     private readonly mailer: Mailer,
-    private readonly queues: QueueService,
+    private readonly notifications: NotificationsService,
     private readonly config: WorkerConfig,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
   handlers(): JobHandlers {
     return {
-      [JOBS.dataExport]: (d, ctx) => this.dataExport(d, ctx),
-      [JOBS.accountDeletion]: (d, ctx) => this.accountDeletion(d, ctx),
+      [JOBS.privacyExport]: (d, ctx) => this.dataExport(d, ctx),
+      [JOBS.privacyDelete]: (d, ctx) => this.accountDeletion(d, ctx),
       [JOBS.contractPdf]: (d, ctx) => this.contractPdf(d, ctx),
     };
   }
@@ -109,11 +111,11 @@ export class PrivacyProcessor implements QueueProcessor {
     return sections.map((s) => ({ name: s.name, rows: s.rows.map(sanitize) }));
   }
 
-  async dataExport(d: JobPayload<typeof JOBS.dataExport>, ctx: JobContext): Promise<{ status: string; assetId?: string }> {
-    const req = await this.prisma.dataRequest.findUnique({ where: { id: d.dataRequestId } });
-    if (!req || req.type !== 'export') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.dataRequestId);
+  async dataExport(d: ParsedJobPayload<typeof JOBS.dataExport>, ctx: JobContext): Promise<{ status: string; assetId?: string }> {
+    const req = await this.prisma.dataRequest.findUnique({ where: { id: d.requestId } });
+    if (!req || req.type !== 'export') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
     if (req.status === 'completed' || req.status === 'cancelled' || req.status === 'rejected') return { status: req.status };
-    if (!req.userId) throw new PermanentJobError('DATA_REQUEST_NO_USER', d.dataRequestId);
+    if (!req.userId) throw new PermanentJobError('DATA_REQUEST_NO_USER', d.requestId);
     await this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'processing' } });
 
     const sections = await this.collect(req.userId);
@@ -164,13 +166,12 @@ export class PrivacyProcessor implements QueueProcessor {
       }
     }
     // Ilova ichida (va push) — havolasiz: yuklab olish sozlamalar sahifasidan (API imzolangan havola beradi).
-    await this.queues.add(JOBS.createNotification, {
-      userId: req.userId,
+    await this.notifications.notify(req.userId, {
       type: 'system',
       titleKey: 'notifications.data_export_ready',
       params: { days: Math.floor(ttl / 86400), link: `${this.config.get('PUBLIC_WEB_URL')}/settings/privacy` },
       data: { route: '/settings/privacy', dataRequestId: req.id },
-      channels: ['in_app', 'push'],
+      channels: ['push'],
       dedupeKey: `data-export:${req.id}`,
     });
     ctx.log.info({ dataRequestId: req.id, sizeBytes: size, sections: sections.length, emailed }, 'ma\'lumotlar eksporti tayyor');
@@ -179,10 +180,14 @@ export class PrivacyProcessor implements QueueProcessor {
 
   // ------------------------------------------------------------------ o'chirish
 
-  async accountDeletion(d: JobPayload<typeof JOBS.accountDeletion>, ctx: JobContext): Promise<{ status: string }> {
-    const req = await this.prisma.dataRequest.findUnique({ where: { id: d.dataRequestId } });
-    if (!req || req.type !== 'delete') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.dataRequestId);
+  async accountDeletion(d: ParsedJobPayload<typeof JOBS.accountDeletion>, ctx: JobContext): Promise<{ status: string }> {
+    const req = await this.prisma.dataRequest.findUnique({ where: { id: d.requestId } });
+    if (!req || req.type !== 'delete') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
     if (req.status !== 'pending' && req.status !== 'processing') return { status: req.status };
+    // Grace muddati: so'rovdagi `expiresAt` (API: notBefore) va payload `notBefore`. Erta kelgan vazifa hech narsa
+    // qilmaydi — muddat kelgach outbox dispatcheri qayta qo'yadi.
+    const notBefore = Math.max(new Date(d.notBefore).getTime(), req.expiresAt?.getTime() ?? 0);
+    if (notBefore > Date.now() + 1000) return { status: 'deferred' };
     if (!req.userId) {
       await this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'completed', processedAt: new Date() } });
       return { status: 'completed' };
@@ -212,7 +217,7 @@ export class PrivacyProcessor implements QueueProcessor {
 
   // ------------------------------------------------------------------ shartnoma PDF
 
-  async contractPdf(d: JobPayload<typeof JOBS.contractPdf>, ctx: JobContext): Promise<{ status: string; key?: string }> {
+  async contractPdf(d: ParsedJobPayload<typeof JOBS.contractPdf>, ctx: JobContext): Promise<{ status: string; key?: string }> {
     const sig = await this.prisma.contractSignature.findUnique({
       where: { id: d.signatureId },
       include: {
@@ -224,7 +229,7 @@ export class PrivacyProcessor implements QueueProcessor {
     });
     if (!sig) throw new PermanentJobError('SIGNATURE_NOT_FOUND', d.signatureId);
     if (sig.pdfStorageKey) return { status: 'exists', key: sig.pdfStorageKey };
-    const locale = normalizeLocale(d.locale ?? sig.locale);
+    const locale = normalizeLocale(sig.locale);
     // Imzolangan matn — imzodagi xesh bilan mos keladigan til varianti (boshqasi emas).
     const text = sig.version.texts.find((t) => t.sha256 === sig.textSha256) ?? sig.version.texts.find((t) => t.locale === sig.locale);
     if (!text) throw new PermanentJobError('CONTRACT_TEXT_NOT_FOUND', sig.versionId);

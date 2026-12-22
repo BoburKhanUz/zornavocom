@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Logger } from 'pino';
-import { JOB_QUEUE, jobPayloadSchemas, JOBS, QUEUES, type JobName, type JobPayload, type WorkerQueueName } from '@zornavo/shared';
+import { JOB_QUEUE, jobPayloadSchemas, JOBS, QUEUES, type JobName, type ParsedJobPayload, type WorkerQueueName } from '@zornavo/shared';
 import { WorkerConfig } from '../config/worker-config.service';
 import { errorMessage, PermanentJobError } from './errors';
 import { LOGGER } from './logger';
@@ -19,7 +19,7 @@ export interface JobContext {
   workDir(): Promise<string>;
 }
 
-export type JobHandler<N extends JobName = JobName> = (data: JobPayload<N>, ctx: JobContext) => Promise<unknown>;
+export type JobHandler<N extends JobName = JobName> = (data: ParsedJobPayload<N>, ctx: JobContext) => Promise<unknown>;
 export type JobHandlers = { [N in JobName]?: JobHandler<N> };
 
 /** Har bir processor (media, notifications, ...) o'z vazifa nomlari uchun handler beradi. */
@@ -58,6 +58,10 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
 
   hasHandler(name: JobName): boolean {
     return this.handlers.has(name);
+  }
+
+  handlerNames(): string[] {
+    return [...this.handlers.keys()];
   }
 
   async onApplicationBootstrap(): Promise<void> {

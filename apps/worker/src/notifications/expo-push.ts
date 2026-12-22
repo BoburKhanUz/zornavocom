@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { IntegrationConfigService } from '../../../api/src/integrations/integration-config.service';
 import { WorkerConfig } from '../config/worker-config.service';
 
 export interface ExpoMessage {
@@ -28,11 +29,15 @@ export type FetchFn = typeof fetch;
 export class ExpoPushClient {
   fetchFn: FetchFn = (...a) => fetch(...a);
 
-  constructor(private readonly config: WorkerConfig) {}
+  constructor(
+    private readonly config: WorkerConfig,
+    private readonly integrations: IntegrationConfigService,
+  ) {}
 
-  private headers(): Record<string, string> {
+  /** Expo access token — seyf `push.expo` (admin panel) > env `EXPO_ACCESS_TOKEN`. */
+  private async headers(): Promise<Record<string, string>> {
     const h: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json', 'accept-encoding': 'gzip, deflate' };
-    const token = this.config.get('EXPO_ACCESS_TOKEN');
+    const token = (await this.integrations.get('push.expo')).accessToken;
     if (token) h.authorization = `Bearer ${token}`;
     return h;
   }
@@ -41,7 +46,7 @@ export class ExpoPushClient {
     const tickets: ExpoTicket[] = [];
     for (let i = 0; i < messages.length; i += EXPO_BATCH) {
       const batch = messages.slice(i, i + EXPO_BATCH);
-      const res = await this.fetchFn(this.config.get('EXPO_PUSH_URL'), { method: 'POST', headers: this.headers(), body: JSON.stringify(batch), signal: AbortSignal.timeout(15_000) });
+      const res = await this.fetchFn(this.config.get('EXPO_PUSH_URL'), { method: 'POST', headers: await this.headers(), body: JSON.stringify(batch), signal: AbortSignal.timeout(15_000) });
       if (res.status === 429 || res.status >= 500) throw new Error(`expo push: HTTP ${res.status}`);
       const json = (await res.json().catch(() => ({}))) as { data?: ExpoTicket[]; errors?: { message: string }[] };
       if (!res.ok || !Array.isArray(json.data)) {
@@ -60,7 +65,7 @@ export class ExpoPushClient {
     for (let i = 0; i < ids.length; i += 1000) {
       const res = await this.fetchFn(this.config.get('EXPO_RECEIPTS_URL'), {
         method: 'POST',
-        headers: this.headers(),
+        headers: await this.headers(),
         body: JSON.stringify({ ids: ids.slice(i, i + 1000) }),
         signal: AbortSignal.timeout(15_000),
       });

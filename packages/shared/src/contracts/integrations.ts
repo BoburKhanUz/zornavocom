@@ -157,7 +157,7 @@ export const INTEGRATIONS = {
       pub('port', ['SMTP_PORT'], { format: 'port', default: '587', maxLength: 5 }),
       pub('user', ['SMTP_USER'], { maxLength: 254 }),
       secret('password', ['SMTP_PASSWORD']),
-      pub('from', ['SMTP_FROM'], { maxLength: 254 }),
+      pub('from', ['SMTP_FROM', 'MAIL_FROM'], { required: false, maxLength: 254 }),
     ],
   },
   'push.expo': {
