@@ -1,7 +1,6 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { Prisma, type Role } from '@prisma/client';
 import { adminInviteSchema, roleChangeSchema, staffMfaResetSchema, type AdminListQuery, type AdminUserRow } from '@zornavo/shared';
-import type Redis from 'ioredis';
 import { z } from 'zod';
 import { AuditService } from '../../audit/audit.service';
 import { MfaEnrolmentService } from '../../auth/mfa-enrolment.service';
@@ -12,7 +11,6 @@ import { isStaff, type AuthUser } from '../../common/security/auth-user';
 import { maskEmail, maskPhone } from '../../common/security/mask.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
-import { REDIS } from '../../redis/redis.module';
 import { SettingsService } from '../../settings/settings.service';
 import { UsersService } from '../../users/users.service';
 import { ApprovalService } from '../approval.service';
@@ -56,7 +54,6 @@ export class UsersAdminService implements OnModuleInit {
     private readonly settings: SettingsService,
     private readonly notifier: SecurityNotifier,
     private readonly enrolment: MfaEnrolmentService,
-    @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
   onModuleInit() {
@@ -322,6 +319,5 @@ export class UsersAdminService implements OnModuleInit {
   async endViewAs(id: string, impersonationId: string, actor: AuthUser) {
     await this.prisma.impersonationSession.updateMany({ where: { id: impersonationId, targetUserId: id, adminUserId: actor.id, endedAt: null }, data: { endedAt: new Date() } });
     await this.audit.log({ actorUserId: actor.id, action: 'user.view_as.end', entityType: 'user', entityId: id, meta: { impersonationId } });
-    void this.redis;
   }
 }
