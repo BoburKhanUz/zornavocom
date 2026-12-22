@@ -81,6 +81,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE zornavo_migrator IN SCHEMA public
 -- 5. Monitoring va backup
 GRANT pg_monitor TO zornavo_exporter;
 GRANT pg_monitor TO zornavo_backup;
+-- Haftalik mantiqiy dump (logical-dump.sh, pg_dump) uchun barcha jadvallarni o'qish (yozish huquqi yo'q).
+GRANT pg_read_all_data TO zornavo_backup;
 GRANT EXECUTE ON FUNCTION pg_backup_start(text, boolean) TO zornavo_backup;
 GRANT EXECUTE ON FUNCTION pg_backup_stop(boolean) TO zornavo_backup;
 GRANT EXECUTE ON FUNCTION pg_switch_wal() TO zornavo_backup;

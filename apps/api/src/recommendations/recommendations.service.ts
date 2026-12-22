@@ -1,14 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { LOCALES, type AlbumSummary, type CollectionDetail, type Locale, type Recommendations, type TrackSummary } from '@zornavo/shared';
+import { DISCOVERY_CACHE_TAGS, LOCALES, type AlbumSummary, type CollectionDetail, type Locale, type Recommendations, type TrackSummary } from '@zornavo/shared';
 import { randomBytes } from 'node:crypto';
 import { isoDate, periodContaining } from '../charts/chart-period';
 import { CatalogReadService, PLAYLIST_INCLUDE } from '../discovery/common/catalog-read.service';
+import { DiscoveryCacheService } from '../discovery/common/discovery-cache.service';
 import type { Viewer } from '../discovery/common/viewer';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { NeighboursStore } from './neighbours.store';
 import { PopularityService } from './popularity.service';
+
+/** "Siz uchun" keshi (s). */
+const FOR_YOU_TTL_SEC = 300;
 
 export const DISCOVER_WEEKLY = 'discover_weekly';
 
@@ -43,6 +47,7 @@ export class RecommendationsService {
     private readonly neighbours: NeighboursStore,
     private readonly popularity: PopularityService,
     private readonly settings: SettingsService,
+    private readonly cache: DiscoveryCacheService,
   ) {}
 
   /** Foydalanuvchining oxirgi `days` kunda eng ko'p tinglagan treklari (urug'lar). */
@@ -85,10 +90,26 @@ export class RecommendationsService {
     return rows.flatMap((r) => (r.genreId ? [r.genreId] : []));
   }
 
+  /**
+   * "Siz uchun". Kirgan foydalanuvchi uchun natija (liked belgisisiz) 5 daqiqa keshlanadi: hisoblash play_events,
+   * qo'shnilar va mashhurlik zaxirasi bo'yicha 10+ so'rov — har bosh sahifa ochilishida qayta hisoblash shart emas
+   * (docs/LOAD-TESTING.md). `liked` har safar yangidan qo'yiladi.
+   */
   async forYou(viewer: Viewer, limit: number): Promise<TrackSummary[]> {
     if (!viewer.userId) return this.popularity.popularTracks({ days: 7, limit }, viewer);
-    const seeds = await this.seeds(viewer.userId, 30, 20);
-    const recent = await this.playedSet(viewer.userId, 14);
+    const userId = viewer.userId;
+    const tracks = await this.cache.wrap(
+      `recs:fy:${userId}:${limit}:${viewer.country}:${viewer.hideExplicit ? 1 : 0}`,
+      [DISCOVERY_CACHE_TAGS.catalog],
+      FOR_YOU_TTL_SEC,
+      () => this.computeForYou(userId, { ...viewer, userId: undefined }, limit),
+    );
+    return this.read.annotateLiked(tracks, userId);
+  }
+
+  private async computeForYou(userId: string, viewer: Viewer, limit: number): Promise<TrackSummary[]> {
+    const seeds = await this.seeds(userId, 30, 20);
+    const recent = await this.playedSet(userId, 14);
     const ids = await this.scoreCandidates(seeds, recent);
     const out = (await this.read.tracksByIds(ids.slice(0, limit * 2), viewer)).slice(0, limit);
     if (out.length < limit) {

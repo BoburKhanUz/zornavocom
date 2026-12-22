@@ -351,12 +351,16 @@ Workflow'lar: `ci.yml` (PR/push), `deploy.yml` + `_deploy.yml`, `security.yml` (
 
 ## 7. Backup va tiklash (runbook)
 
+> To'liq runbook'lar: [`docs/runbooks/`](../docs/runbooks/README.md) — backup/restore (RPO/RTO, drill natijalari),
+> deploy/rollback, incident response, secret rotation, scaling, on-call, birinchi deploy. Drill: `infra/backup/drill.sh`.
+
 ### Nima, qayerga, qachon
 
 | Ma'lumot | Usul | Asosiy | Ikkinchi | Jadval (Asia/Tashkent) |
 | --- | --- | --- | --- | --- |
 | PostgreSQL WAL | WAL-G `archive_command` (`archive_timeout=60s`) | R2 `zornavo-backups/walg/<env>` | rclone copy → S3/B2 `walg/<env>` | uzluksiz / har soat :17 |
 | PostgreSQL to'liq nusxa | `backup-now.sh` (WAL-G base backup, zstd, libsodium) | R2 | ↑ (har soatlik nusxa bilan) | har kecha 02:30 |
+| PostgreSQL mantiqiy dump | `logical-dump.sh` (`pg_dump -Fc \| age`, faqat public kalit serverda) | R2 `zornavo-backups/logical/<env>` | — | yakshanba 03:30 (8 hafta) |
 | Asl audio/video | `sync-secondary.sh media` | R2 `zornavo-originals` | S3/B2 `media-crypt/originals` (rclone crypt) | har kecha 04:00 |
 | Shartnoma PDF'lari | ↑ | R2 `zornavo-backups/contracts` | S3/B2 `media-crypt/contracts` | har kecha 04:00 |
 | Tiklash sinovi | `verify-restore.sh` (toq oy — R2, juft oy — S3/B2) | — | — | har oyning 3-kuni 05:00 |
@@ -438,7 +442,10 @@ yozadi, keyin hammasini o'chiradi. Qo'lda: `dc exec backup verify-restore.sh sec
   nishon ishlamayapti, API sog'lom replikasi yo'q, disk > 80% / > 90% / 24 soatda to'ladi, RAM/CPU, 5xx > 5%,
   p95 > 1.5 s, sertifikat muddati, Redis xotira/AOF, PostgreSQL down / WAL arxivlash xatosi / oxirgi arxiv > 15 daqiqa /
   replika kechikishi / ulanishlar / uzun tranzaksiya, base backup > 26 soat, WAL nusxasi > 3 soat, media nusxasi > 2 kun,
-  tiklash sinovi > 35 kun, backup vazifasi xatosi.
+  tiklash sinovi > 35 kun, mantiqiy dump > 8 kun, backup vazifasi xatosi; Redis ishlamayapti; ilova (`rules/app.yml`):
+  API route 5xx / p99 / event loop, to'lov webhook 5xx va imzo xatolari, navbat backlog/tiqilish, dead-letter, worker
+  xatolari, SMS budjeti (Alloy `alert` log maydonidan `zornavo_log_alerts_total`), SMS provayder failover. Qoidalar
+  unit testlari: `rules/tests/` (`promtool test rules`).
 - **Uptime Kuma** (`status.zornavo.com`): tashqi tekshiruvlar (Cloudflare orqali, foydalanuvchi ko'rgandek).
 - **Sentry:** ilova xatolari — `SENTRY_DSN_API`, `SENTRY_DSN_WEB` (sentry.io yoki self-hosted; shaxsiy ma'lumot
   yuborilmasligi uchun `sendDefaultPii: false`).
@@ -524,7 +531,8 @@ birinchi `sync-secondary.sh wal` natijasini tekshiring.
 ```
 infra/
 ├── README.md, SECURITY.md, .sops.yaml
-├── backup/   Dockerfile, crontab, scripts/{common,backup-now,retention,sync-secondary,restore,verify-restore,wal-push,wal-fetch}.sh, sql/sanity.sql
+├── backup/   Dockerfile, crontab, drill.sh, scripts/{common,backup-now,retention,sync-secondary,restore,verify-restore,
+│             wal-push,wal-fetch,logical-dump,logical-restore}.sh, sql/{sanity,fingerprint,drill-data}.sql
 ├── prod/     docker-compose.yml, compose.db.yml, compose.monitoring.yml, compose.db-host.yml, .env.prod.example,
 │             deploy.sh, secrets.sh, secrets/, traefik/, postgres/, pgbouncer/, redis/, monitoring/
 └── server/   bootstrap.sh, cloudflare-ips.sh, fetch-origin-pull-ca.sh, files/ (systemd, auditd)

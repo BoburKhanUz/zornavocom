@@ -182,6 +182,11 @@ export const envSchema = z
     MEILI_INDEX_PREFIX: z.string().regex(/^[a-z0-9_]*$/).default('zv_'),
     /** Qidiruv so'rovi uchun vaqt chegarasi (ms); oshsa pg_trgm zaxirasiga o'tiladi. */
     MEILI_TIMEOUT_MS: z.coerce.number().int().positive().default(1500),
+    /**
+     * pg_trgm zaxira qidiruvi (Meilisearch ishlamaganda) uchun bir instansiyadagi parallel so'rovlar chegarasi.
+     * Har biri 1 DB ulanishi oladi; ortig'i 3 s kutadi, so'ng 503 SEARCH_BUSY (DB pulini himoya qiladi).
+     */
+    SEARCH_DB_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(3),
   })
   .superRefine((env, ctx) => {
     try {

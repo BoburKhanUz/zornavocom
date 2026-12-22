@@ -4,6 +4,9 @@
 # Har kecha 02:30 — to'liq base backup + retention (14 kunlik / 8 haftalik / 12 oylik)
 30 2 * * * /opt/zornavo-backup/scripts/backup-now.sh
 
+# Har yakshanba 03:30 — mustaqil mantiqiy nusxa (pg_dump | age -> R2 logical/<env>), 8 hafta saqlanadi
+30 3 * * 0 /opt/zornavo-backup/scripts/logical-dump.sh
+
 # Har soat — WAL-G prefiksini ikkinchi provayderga nusxalash (RPO ikkinchi provayder uchun <= 1 soat)
 17 * * * * /opt/zornavo-backup/scripts/sync-secondary.sh wal
 

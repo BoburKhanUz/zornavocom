@@ -403,4 +403,6 @@ export const DISCOVERY_CACHE_TAGS = {
   collections: 'collections',
   lyrics: (trackId: string) => `lyrics:${trackId}`,
   artist: (artistId: string) => `artist:${artistId}`,
+  /** Pleylist elementlari (boshqalar ko'radigan sahifa keshi). */
+  playlist: (playlistId: string) => `playlist:${playlistId}`,
 } as const;

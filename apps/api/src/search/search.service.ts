@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type {
   AlbumSummary,
@@ -11,8 +11,11 @@ import type {
   SearchTopResult,
   TrackSummary,
 } from '@zornavo/shared';
-import { Errors } from '../common/errors/app-exception';
+import { DISCOVERY_CACHE_TAGS } from '@zornavo/shared';
+import { AppException, Errors } from '../common/errors/app-exception';
+import { AppConfig } from '../config/app-config.service';
 import { CatalogReadService } from '../discovery/common/catalog-read.service';
+import { DiscoveryCacheService } from '../discovery/common/discovery-cache.service';
 import type { Viewer } from '../discovery/common/viewer';
 import { PrismaService } from '../prisma/prisma.service';
 import { MeiliClient, type MeiliSearchParams } from './meili.client';
@@ -23,6 +26,44 @@ type Ranked = { id: string; score: number };
 type Hits = Record<SearchEntity, { hits: Ranked[]; total: number }>;
 
 const ENTITY_ORDER: SearchEntity[] = ['artist', 'track', 'album', 'playlist'];
+
+/** Qidiruv natijalari (ID + ball) keshi, s. Ko'rinish qoidalari baribir o'qishda DB'dan qo'llanadi. */
+const HITS_TTL_SEC = 60;
+/** pg_trgm zaxirasida navbatda kutish chegarasi (ms) — oshsa 503 (butun API'ni to'xtatgandan ko'ra). */
+const DB_SEARCH_QUEUE_MS = 3000;
+
+/** Oddiy semafor: bir instansiyada bir vaqtda N ta zaxira qidiruvi (DB pulini himoya qiladi — "bulkhead"). */
+class Bulkhead {
+  private active = 0;
+  private readonly waiters: (() => void)[] = [];
+  constructor(private readonly max: number) {}
+
+  async run<T>(fn: () => Promise<T>, timeoutMs: number): Promise<T> {
+    if (this.active >= this.max) {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          const i = this.waiters.indexOf(wake);
+          if (i >= 0) this.waiters.splice(i, 1);
+          reject(new AppException(HttpStatus.SERVICE_UNAVAILABLE, 'SEARCH_BUSY', 'Qidiruv vaqtincha band. Birozdan keyin qayta urinib ko\'ring', undefined, { 'Retry-After': '2' }));
+        }, timeoutMs);
+        const wake = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        this.waiters.push(wake);
+      });
+    } else {
+      this.active++;
+    }
+    try {
+      return await fn();
+    } finally {
+      const next = this.waiters.shift();
+      if (next) next(); // slot keyingisiga o'tadi (active o'zgarmaydi)
+      else this.active--;
+    }
+  }
+}
 
 export function encodeCursor(offset: number): string {
   return Buffer.from(JSON.stringify({ o: offset })).toString('base64url');
@@ -49,8 +90,29 @@ export function queryVariants(q: string): string[] {
   return [...new Set([base, latin, latinToCyrillic(latin).toLowerCase()].map(stripApostrophes).filter((s) => s.length > 0))];
 }
 
-/** SQL: ustunni kichik harf va tutuq belgilarisiz (ʻ ʼ ‘ ’ ` ´ ') ko'rinishga keltiradi. */
-const normCol = (col: Prisma.Sql) => Prisma.sql`translate(lower(${col}), ${"ʻʼ‘’`´'"}, '')`;
+/**
+ * SQL: ustunni kichik harf va tutuq belgilarisiz (ʻ ʼ ‘ ’ ` ´ ') ko'rinishga keltiradi. Belgilar ro'yxati SQL
+ * literal sifatida (parametr emas) yoziladi — aks holda ifoda indekslari (migratsiya `20261223006100_load_perf`:
+ * `*_search_trgm`) ishlatilmaydi.
+ */
+const APOSTROPHES_SQL = Prisma.raw(`'${"ʻʼ‘’`´'".replace(/'/g, "''")}'`);
+const normCol = (col: Prisma.Sql) => Prisma.sql`translate(lower(${col}), ${APOSTROPHES_SQL}, '')`;
+
+/** Trigram indeksi 3 belgidan qisqa so'rovga yordam bermaydi — bunday so'rovlar nom boshidan (prefiks) qidiriladi. */
+const MIN_TRGM_LEN = 3;
+
+/**
+ * Indeksdan foydalana oladigan moslik sharti: har bir variant uchun `col ILIKE '%v%' OR v <% col` (GIN trigram,
+ * BitmapOr), qisqa so'rovlarda — `col LIKE 'v%'` (btree text_pattern_ops).
+ */
+function matchSql(col: Prisma.Sql, variants: string[]): Prisma.Sql {
+  const n = normCol(col);
+  const short = variants.every((v) => v.length < MIN_TRGM_LEN);
+  const parts = variants.flatMap((v) =>
+    short ? [Prisma.sql`${n} LIKE ${`${likeEscape(v)}%`}`] : [Prisma.sql`${n} ILIKE ${`%${likeEscape(v)}%`}`, Prisma.sql`${v} <% ${n}`],
+  );
+  return Prisma.sql`(${Prisma.join(parts, ' OR ')})`;
+}
 
 /**
  * Qidiruv: Meilisearch (typo tolerance, sinonimlar, lotin/kirill shakllari, mashhurlik bo'yicha tartib) va
@@ -58,11 +120,17 @@ const normCol = (col: Prisma.Sql) => Prisma.sql`translate(lower(${col}), ${"ʻʼ
  */
 @Injectable()
 export class SearchService {
+  private readonly dbBulkhead: Bulkhead;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly meili: MeiliClient,
     private readonly read: CatalogReadService,
-  ) {}
+    private readonly cache: DiscoveryCacheService,
+    config: AppConfig,
+  ) {
+    this.dbBulkhead = new Bulkhead(config.get('SEARCH_DB_MAX_CONCURRENCY'));
+  }
 
   private limits(query: SearchQuery): Record<SearchEntity, number> {
     if (query.type !== 'all') {
@@ -73,25 +141,56 @@ export class SearchService {
     return { track: query.limit, artist: small, album: small, playlist: small };
   }
 
+  /**
+   * Javobning shaxsiy bo'lmagan qismi (ID'lar + kartochkalar) `HITS_TTL_SEC` keshlanadi; `liked` belgisi har safar
+   * yangidan qo'yiladi. Yuk sinovida kartochkalarni (trek/albom/artist/pleylist) har so'rovda bazadan yig'ish
+   * qidiruvning asosiy narxi edi (~20 ms CPU/so'rov; docs/LOAD-TESTING.md).
+   */
   async search(query: SearchQuery, viewer: Viewer): Promise<SearchResult> {
     if (query.cursor && query.type === 'all') throw Errors.badRequest('INVALID_CURSOR', 'Kursor faqat aniq `type` bilan ishlaydi');
+    const hideExplicit = viewer.hideExplicit || query.explicit === false;
+    const shared: Viewer = { ...viewer, userId: undefined };
+    const key = [
+      'search:res',
+      query.type,
+      query.limit,
+      query.cursor ?? '-',
+      hideExplicit ? 1 : 0,
+      query.genre ?? '-',
+      viewer.country,
+      viewer.locale,
+      normalizeQuery(query.q),
+    ].join(':');
+    const r = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.catalog], HITS_TTL_SEC, () => this.searchShared(query, shared));
+    if (!viewer.userId) return r;
+    const liked = await this.read.likedSet(viewer.userId, [...r.tracks.map((t) => t.id), ...(r.topResult?.type === 'track' ? [r.topResult.track.id] : [])]);
+    const mark = (t: TrackSummary) => ({ ...t, liked: liked?.has(t.id) ?? false });
+    return {
+      ...r,
+      tracks: r.tracks.map(mark),
+      topResult: r.topResult?.type === 'track' ? { ...r.topResult, track: mark(r.topResult.track) } : r.topResult,
+    };
+  }
+
+  private async searchShared(query: SearchQuery, viewer: Viewer): Promise<SearchResult> {
     const offset = decodeCursor(query.cursor);
     const limits = this.limits(query);
     const hideExplicit = viewer.hideExplicit || query.explicit === false;
 
-    let engine: 'meili' | 'db' = 'meili';
-    let hits: Hits | null = null;
-    if (this.meili.enabled) {
-      try {
-        hits = await this.meiliSearch(query.q, limits, offset, hideExplicit, query.genre);
-      } catch (err) {
-        this.meili.logFailure(err, 'search');
+    // Natija ID'lari qisqa muddat keshlanadi (mashhur so'rovlar takrorlanadi; single-flight bilan bir xil so'rov
+    // bir vaqtda bir marta bajariladi). Kalitda shaxsiy ma'lumot yo'q — faqat so'rov parametrlari.
+    const cacheKey = `search:${query.type}:${query.limit}:${offset}:${hideExplicit ? 1 : 0}:${query.genre ?? '-'}:${normalizeQuery(query.q)}`;
+    const { engine, hits } = await this.cache.wrap(cacheKey, [DISCOVERY_CACHE_TAGS.catalog], HITS_TTL_SEC, async () => {
+      if (this.meili.enabled) {
+        try {
+          return { engine: 'meili' as const, hits: await this.meiliSearch(query.q, limits, offset, hideExplicit, query.genre) };
+        } catch (err) {
+          this.meili.logFailure(err, 'search');
+        }
       }
-    }
-    if (!hits) {
-      engine = 'db';
-      hits = await this.dbSearch(query.q, limits, offset, hideExplicit, query.genre);
-    }
+      const db = await this.dbBulkhead.run(() => this.dbSearch(query.q, limits, offset, hideExplicit, query.genre), DB_SEARCH_QUEUE_MS);
+      return { engine: 'db' as const, hits: db };
+    });
 
     const v: Viewer = { ...viewer, hideExplicit };
     const [tracks, albums, artists, playlists] = await Promise.all([
@@ -175,6 +274,11 @@ export class SearchService {
   }
 
   // ---------- PostgreSQL pg_trgm zaxirasi ----------
+  /**
+   * Meilisearch ishlamaganda. Avval indekslangan shartlar bilan nomzodlar (sarlavha bo'yicha + ijrochi nomi bo'yicha,
+   * UNION), keyin faqat nomzodlar ballanadi. Oldingi variant har so'rovda butun jadvalni (200k trek) word_similarity
+   * bilan skanerlardi (~2-8 s, yuk ostida DB pulini to'ldirib, butun API'ni to'xtatardi — docs/LOAD-TESTING.md).
+   */
   private async dbSearch(q: string, limits: Record<SearchEntity, number>, offset: number, hideExplicit: boolean, genre?: string): Promise<Hits> {
     const variants = queryVariants(q);
     const patterns = variants.map((v) => `%${likeEscape(v)}%`);
@@ -182,24 +286,35 @@ export class SearchService {
     const explicitSql = hideExplicit ? Prisma.sql`AND x.explicit = false` : Prisma.empty;
     const genreSql = genre ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})` : Prisma.empty;
     const take = (e: SearchEntity) => limits[e] + 1;
+    const simOf = (col: string) => Prisma.sql`(SELECT MAX(word_similarity(v, ${normCol(Prisma.raw(col))})) FROM unnest(${variants}::text[]) v)`;
+    const aliasMatch = Prisma.sql`cardinality(a.aliases) > 0 AND EXISTS (SELECT 1 FROM unnest(a.aliases) al WHERE ${normCol(Prisma.raw('al'))} ILIKE ANY(${patterns}::text[]))`;
+    /**
+     * Nom (yoki taxallus) bo'yicha mos artistlar va ularning nom o'xshashligi × `factor`. Nom sharti GIN indeksdan
+     * foydalanadi; taxalluslar alohida (kam, `cardinality > 0`). Ball bir marta hisoblanadi (har trek uchun emas).
+     */
+    const matchedArtists = (factor: number, withAliases: boolean) => Prisma.sql`
+      SELECT a.id, ${simOf('a.name')} * ${factor}::float8 AS s FROM artists a
+      WHERE a.id IN (
+        SELECT a.id FROM artists a WHERE ${matchSql(Prisma.raw('a.name'), variants)}
+        ${withAliases ? Prisma.sql`UNION SELECT a.id FROM artists a WHERE ${aliasMatch}` : Prisma.empty}
+      )`;
 
-    const jobs: Promise<void>[] = [];
+    // Ketma-ket (bitta ulanish): zaxira rejimida bir qidiruv DB pulidan 4 emas, 1 ulanish oladi.
+    const jobs: (() => Promise<void>)[] = [];
     if (limits.track > 0) {
-      jobs.push(
+      jobs.push(() =>
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
-          SELECT x.id, GREATEST(
-              (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.title'))})) FROM unnest(${variants}::text[]) v),
-              COALESCE((SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('a.name'))})) * 0.8 FROM track_artists ta JOIN artists a ON a.id = ta.artist_id,
-                        unnest(${variants}::text[]) v WHERE ta.track_id = x.id), 0)
-            )::float8 AS score
-          FROM tracks x
+          WITH am AS (${matchedArtists(0.8, true)}),
+          cand AS (
+            SELECT x.id, 0::float8 AS s FROM tracks x WHERE ${matchSql(Prisma.raw('x.title'), variants)}
+            UNION ALL
+            SELECT ta.track_id, am.s FROM am JOIN track_artists ta ON ta.artist_id = am.id
+          ),
+          c AS (SELECT id, MAX(s) AS s FROM cand GROUP BY id)
+          SELECT x.id, GREATEST(${simOf('x.title')}, c.s)::float8 AS score
+          FROM c JOIN tracks x ON x.id = c.id
           WHERE x.status = 'published' AND x.deleted_at IS NULL AND (x.release_at IS NULL OR x.release_at <= now())
             ${explicitSql} ${genreSql}
-            AND (${normCol(Prisma.raw('x.title'))} ILIKE ANY(${patterns}::text[])
-                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.title'))})
-                 OR EXISTS (SELECT 1 FROM track_artists ta JOIN artists a ON a.id = ta.artist_id
-                            WHERE ta.track_id = x.id AND (${normCol(Prisma.raw('a.name'))} ILIKE ANY(${patterns}::text[])
-                              OR EXISTS (SELECT 1 FROM unnest(a.aliases) al WHERE ${normCol(Prisma.raw('al'))} ILIKE ANY(${patterns}::text[])))))
           ORDER BY score DESC, x.play_count DESC, x.id
           LIMIT ${take('track')} OFFSET ${offset}`.then((rows) => {
           out.track = this.page(rows, limits.track, offset);
@@ -207,20 +322,19 @@ export class SearchService {
       );
     }
     if (limits.album > 0) {
-      jobs.push(
+      jobs.push(() =>
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
-          SELECT x.id, GREATEST(
-              (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.title'))})) FROM unnest(${variants}::text[]) v),
-              COALESCE((SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('a.name'))})) * 0.7 FROM album_artists aa JOIN artists a ON a.id = aa.artist_id,
-                        unnest(${variants}::text[]) v WHERE aa.album_id = x.id), 0)
-            )::float8 AS score
-          FROM albums x
+          WITH am AS (${matchedArtists(0.7, false)}),
+          cand AS (
+            SELECT x.id, 0::float8 AS s FROM albums x WHERE ${matchSql(Prisma.raw('x.title'), variants)}
+            UNION ALL
+            SELECT aa.album_id, am.s FROM am JOIN album_artists aa ON aa.artist_id = am.id
+          ),
+          c AS (SELECT id, MAX(s) AS s FROM cand GROUP BY id)
+          SELECT x.id, GREATEST(${simOf('x.title')}, c.s)::float8 AS score
+          FROM c JOIN albums x ON x.id = c.id
           WHERE x.status = 'published' AND x.deleted_at IS NULL AND (x.release_at IS NULL OR x.release_at <= now())
             ${explicitSql} ${genreSql}
-            AND (${normCol(Prisma.raw('x.title'))} ILIKE ANY(${patterns}::text[])
-                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.title'))})
-                 OR EXISTS (SELECT 1 FROM album_artists aa JOIN artists a ON a.id = aa.artist_id
-                            WHERE aa.album_id = x.id AND ${normCol(Prisma.raw('a.name'))} ILIKE ANY(${patterns}::text[])))
           ORDER BY score DESC, x.like_count DESC, x.id
           LIMIT ${take('album')} OFFSET ${offset}`.then((rows) => {
           out.album = this.page(rows, limits.album, offset);
@@ -228,17 +342,19 @@ export class SearchService {
       );
     }
     if (limits.artist > 0) {
-      jobs.push(
+      jobs.push(() =>
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
+          WITH cand AS (
+            SELECT a.id FROM artists a WHERE ${matchSql(Prisma.raw('a.name'), variants)}
+            UNION
+            SELECT a.id FROM artists a WHERE ${aliasMatch}
+          )
           SELECT x.id, GREATEST(
-              (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.name'))})) FROM unnest(${variants}::text[]) v),
+              ${simOf('x.name')},
               COALESCE((SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('al'))})) FROM unnest(x.aliases) al, unnest(${variants}::text[]) v), 0)
             )::float8 AS score
-          FROM artists x
+          FROM cand JOIN artists x ON x.id = cand.id
           WHERE x.status = 'active' AND x.deleted_at IS NULL
-            AND (${normCol(Prisma.raw('x.name'))} ILIKE ANY(${patterns}::text[])
-                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.name'))})
-                 OR EXISTS (SELECT 1 FROM unnest(x.aliases) al WHERE ${normCol(Prisma.raw('al'))} ILIKE ANY(${patterns}::text[])))
           ORDER BY score DESC, x.monthly_listeners DESC, x.follower_count DESC, x.id
           LIMIT ${take('artist')} OFFSET ${offset}`.then((rows) => {
           out.artist = this.page(rows, limits.artist, offset);
@@ -247,22 +363,22 @@ export class SearchService {
     }
     if (limits.playlist > 0) {
       const pGenre = genre ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})` : Prisma.empty;
-      jobs.push(
+      jobs.push(() =>
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
-          SELECT x.id, (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.title'))})) FROM unnest(${variants}::text[]) v)::float8 AS score
+          SELECT x.id, ${simOf('x.title')}::float8 AS score
           FROM playlists x
-          WHERE x.deleted_at IS NULL AND x.visibility = 'public' ${pGenre}
+          WHERE ${matchSql(Prisma.raw('x.title'), variants)}
+            AND x.deleted_at IS NULL AND x.visibility = 'public' ${pGenre}
             AND (x.publish_at IS NULL OR x.publish_at <= now()) AND (x.unpublish_at IS NULL OR x.unpublish_at > now())
             AND (x.kind = 'user' OR (x.kind = 'system' AND x.owner_user_id IS NULL)
                  OR (x.kind = 'editorial' AND x.editorial_status IN ('published', 'scheduled')))
-            AND (${normCol(Prisma.raw('x.title'))} ILIKE ANY(${patterns}::text[]) OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.title'))}))
           ORDER BY score DESC, (x.kind <> 'user') DESC, x.like_count DESC, x.id
           LIMIT ${take('playlist')} OFFSET ${offset}`.then((rows) => {
           out.playlist = this.page(rows, limits.playlist, offset);
         }),
       );
     }
-    await Promise.all(jobs);
+    for (const job of jobs) await job();
     return out;
   }
 

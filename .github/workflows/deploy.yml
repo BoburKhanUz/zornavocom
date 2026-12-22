@@ -36,15 +36,15 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { name: api, context: ., file: apps/api/Dockerfile, target: runtime, nonroot: true }
+          - { name: api, context: ., file: apps/api/Dockerfile, target: runtime, nonroot: true, healthcheck: true }
           # Migratsiya image'i (Prisma CLI + schema engine); runtime api image'ida CLI yo'q. deploy.sh `migrate` servisi.
-          - { name: api-migrate, context: ., file: apps/api/Dockerfile, target: migrate, nonroot: true }
-          - { name: worker, context: ., file: apps/worker/Dockerfile, nonroot: true }
-          - { name: web, context: ., file: apps/web/Dockerfile, nonroot: true }
-          - { name: studio, context: ., file: apps/studio/Dockerfile, nonroot: true }
-          - { name: admin, context: ., file: apps/admin/Dockerfile, nonroot: true }
+          - { name: api-migrate, context: ., file: apps/api/Dockerfile, target: migrate, nonroot: true, healthcheck: false }
+          - { name: worker, context: ., file: apps/worker/Dockerfile, nonroot: true, healthcheck: true }
+          - { name: web, context: ., file: apps/web/Dockerfile, nonroot: true, healthcheck: true }
+          - { name: studio, context: ., file: apps/studio/Dockerfile, nonroot: true, healthcheck: true }
+          - { name: admin, context: ., file: apps/admin/Dockerfile, nonroot: true, healthcheck: true }
           # PostgreSQL + WAL-G + backup (postgres entrypoint o'zi gosu bilan foydalanuvchini almashtiradi)
-          - { name: pg, context: infra, file: infra/backup/Dockerfile, nonroot: false }
+          - { name: pg, context: infra, file: infra/backup/Dockerfile, nonroot: false, healthcheck: false }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,18 +115,27 @@ jobs:
             exit 1
           fi
 
-      - name: Trivy image scan (CRITICAL -> xato)
-        if: steps.check.outputs.exists == 'true'
+      - name: HEALTHCHECK tekshiruvi
+        if: steps.check.outputs.exists == 'true' && matrix.healthcheck
         env:
           IMAGE: ${{ steps.meta.outputs.image }}:${{ github.sha }}
-          GH_USER: ${{ github.actor }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          docker run --rm \
-            -e TRIVY_USERNAME="$GH_USER" -e TRIVY_PASSWORD="$GH_TOKEN" \
-            -v trivy-cache:/root/.cache \
-            aquasec/trivy:0.77.0 image --exit-code 1 --severity CRITICAL --ignore-unfixed \
-            --no-progress --scanners vuln,secret "$IMAGE"
+          hc="$(docker inspect -f '{{if .Config.Healthcheck}}{{json .Config.Healthcheck.Test}}{{end}}' "$IMAGE")"
+          [[ -n "$hc" && "$hc" != "null" ]] || { echo "::error::$IMAGE da HEALTHCHECK yo'q"; exit 1; }
+
+      # Trivy registry'dagi image'ni docker/login-action yozgan ~/.docker/config.json orqali o'qiydi.
+      - name: Trivy image scan (CRITICAL -> xato)
+        if: steps.check.outputs.exists == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          version: v0.77.0
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          scanners: vuln,secret
+          hide-progress: true
 
   deploy-staging:
     name: Deploy staging

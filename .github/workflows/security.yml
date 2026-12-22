@@ -48,7 +48,14 @@ jobs:
           persist-credentials: false
 
       - name: Trivy fs + IaC (misconfig)
-        run: |
-          docker run --rm -v "$PWD:/src:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.0 \
-            fs --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress \
-            --scanners vuln,secret,misconfig --skip-dirs node_modules --skip-dirs design /src
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          version: v0.77.0
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          scanners: vuln,secret,misconfig
+          skip-dirs: node_modules,design
+          hide-progress: true
