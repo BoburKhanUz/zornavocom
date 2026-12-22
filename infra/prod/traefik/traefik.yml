@@ -1,0 +1,116 @@
+# Traefik v3 — statik konfiguratsiya (prod).
+# Dinamik qism: /etc/traefik/dynamic/*.yml (middleware, TLS opsiyalari, sertifikat rejimi).
+# Cloudflare IP ro'yxati `infra/server/cloudflare-ips.sh --write-traefik` bilan yangilanadi
+# (BEGIN/END belgilari orasidagi qatorlarni qo'lda o'zgartirmang).
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  level: INFO
+  format: json
+
+accessLog:
+  format: json
+  bufferingSize: 100
+  fields:
+    defaultMode: keep
+    headers:
+      defaultMode: drop
+      names:
+        CF-Connecting-IP: keep
+        CF-Ray: keep
+        CF-IPCountry: keep
+        User-Agent: keep
+        # Authorization, Cookie va boshqalar loglarga yozilmaydi.
+
+api:
+  dashboard: false
+
+ping:
+  entryPoint: ping
+
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addRoutersLabels: true
+    addServicesLabels: true
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+    forwardedHeaders:
+      trustedIPs: &cloudflare_ips
+        # BEGIN CLOUDFLARE IPS
+        - 173.245.48.0/20
+        - 103.21.244.0/22
+        - 103.22.200.0/22
+        - 103.31.4.0/22
+        - 141.101.64.0/18
+        - 108.162.192.0/18
+        - 190.93.240.0/20
+        - 188.114.96.0/20
+        - 197.234.240.0/22
+        - 198.41.128.0/17
+        - 162.158.0.0/15
+        - 104.16.0.0/13
+        - 104.24.0.0/14
+        - 172.64.0.0/13
+        - 131.0.72.0/22
+        - 2400:cb00::/32
+        - 2606:4700::/32
+        - 2803:f800::/32
+        - 2405:b500::/32
+        - 2405:8100::/32
+        - 2a06:98c0::/29
+        - 2c0f:f248::/32
+        # END CLOUDFLARE IPS
+  websecure:
+    address: ":443"
+    http:
+      tls: {}
+      middlewares:
+        - security-headers@file
+        - compress@file
+    http2:
+      maxConcurrentStreams: 250
+    transport:
+      respondingTimeouts:
+        readTimeout: 120s   # katta bo'lmagan so'rovlar; fayllar R2'ga to'g'ridan-to'g'ri yuklanadi
+        writeTimeout: 120s
+        idleTimeout: 180s
+    forwardedHeaders:
+      trustedIPs: *cloudflare_ips
+  ping:
+    address: "127.0.0.1:8082"
+  metrics:
+    address: ":8899"
+
+providers:
+  docker:
+    endpoint: "tcp://socket-proxy:2375"
+    exposedByDefault: false
+    network: zornavo_edge
+    watch: true
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+certificatesResolvers:
+  # Faqat TLS_MODE=letsencrypt bo'lganda ishlatiladi (modes/letsencrypt.yml).
+  le:
+    acme:
+      email: ops@zornavo.com
+      storage: /letsencrypt/acme.json
+      dnsChallenge:
+        provider: cloudflare
+        resolvers:
+          - "1.1.1.1:53"
+          - "1.0.0.1:53"

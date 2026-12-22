@@ -1,0 +1,110 @@
+# Qayta ishlatiladigan deploy bosqichi (deploy.yml chaqiradi).
+# Environment secrets: SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS
+# Environment vars:    PUBLIC_API_URL (masalan https://api.zornavo.com), DEPLOY_PATH (standart /opt/zornavo)
+name: _deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.PUBLIC_API_URL }}
+    env:
+      ENV_NAME: ${{ inputs.environment }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/zornavo' }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      SSH_USER: ${{ secrets.SSH_USER || 'deploy' }}
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: SSH sozlash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 0700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 0600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host zornavo
+            HostName ${SSH_HOST}
+            Port ${SSH_PORT}
+            User ${SSH_USER}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Infra fayllarini serverga yuborish
+        run: |
+          rsync -az --delete \
+            --exclude 'prod/traefik/certs/*' \
+            --exclude 'prod/monitoring/prometheus/targets/*.yml' \
+            --exclude 'dev/' \
+            infra/ "zornavo:${DEPLOY_PATH}/infra/"
+
+      - name: GHCR'ga kirish (serverda, faqat shu job davomida amal qiladigan token)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          # shellcheck disable=SC2029 # o'zgaruvchilar ataylab klient tomonda qo'yiladi
+          printf '%s' "$GH_TOKEN" | ssh zornavo "docker login ghcr.io -u '${GH_ACTOR}' --password-stdin" >/dev/null
+
+      - name: Deploy (pull, migrate, up, health, xato bo'lsa rollback)
+        id: deploy
+        run: |
+          # shellcheck disable=SC2029 # o'zgaruvchilar ataylab klient tomonda qo'yiladi
+          ssh zornavo "${DEPLOY_PATH}/infra/prod/deploy.sh '${ENV_NAME}' deploy '${IMAGE_TAG}'"
+
+      - name: Tashqi health check (Cloudflare orqali)
+        id: external
+        env:
+          PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
+        run: |
+          if [[ -z "$PUBLIC_API_URL" ]]; then
+            echo "::warning::vars.PUBLIC_API_URL berilmagan — tashqi tekshiruv o'tkazib yuborildi"
+            exit 0
+          fi
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "${PUBLIC_API_URL%/}/health" >/dev/null; then
+              echo "OK (${i}-urinish)"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::${PUBLIC_API_URL}/health javob bermadi"
+          exit 1
+
+      # deploy.sh o'zi ichki health check xatosida rollback qiladi; bu yerda faqat deploy muvaffaqiyatli
+      # bo'lib, tashqi (Cloudflare orqali) tekshiruv o'tmagan holat uchun.
+      - name: Rollback (tashqi tekshiruv xato bo'lsa)
+        if: failure() && steps.deploy.outcome == 'success' && steps.external.outcome == 'failure'
+        run: |
+          # shellcheck disable=SC2029 # o'zgaruvchilar ataylab klient tomonda qo'yiladi
+          ssh zornavo "${DEPLOY_PATH}/infra/prod/deploy.sh '${ENV_NAME}' rollback" || true
+
+      - name: Tozalash
+        if: always()
+        run: |
+          ssh zornavo "docker logout ghcr.io" >/dev/null 2>&1 || true
+          rm -f ~/.ssh/deploy_key

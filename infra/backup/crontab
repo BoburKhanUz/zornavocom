@@ -1,0 +1,14 @@
+# supercronic jadvali (vaqt mintaqasi: TZ=Asia/Tashkent)
+# min hour dom mon dow  buyruq
+
+# Har kecha 02:30 — to'liq base backup + retention (14 kunlik / 8 haftalik / 12 oylik)
+30 2 * * * /opt/zornavo-backup/scripts/backup-now.sh
+
+# Har soat — WAL-G prefiksini ikkinchi provayderga nusxalash (RPO ikkinchi provayder uchun <= 1 soat)
+17 * * * * /opt/zornavo-backup/scripts/sync-secondary.sh wal
+
+# Har kecha 04:00 — asl media va shartnoma PDF'larini ikkinchi provayderga nusxalash
+0 4 * * * /opt/zornavo-backup/scripts/sync-secondary.sh media
+
+# Har oyning 3-kuni 05:00 — avtomatik tiklash sinovi (natija Telegram'ga)
+0 5 3 * * /opt/zornavo-backup/scripts/verify-restore.sh

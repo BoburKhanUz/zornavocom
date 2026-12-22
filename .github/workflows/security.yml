@@ -1,0 +1,54 @@
+# Ta'minot zanjiri xavfsizligi: gitleaks (sirlar), Trivy (fayl tizimi: bog'liqliklar, IaC, sirlar).
+# CRITICAL topilsa — xato. Image skanerlash deploy.yml'da (har bir image push'dan keyin).
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Gitleaks (sirlar)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks o'rnatish (SHA256 tekshiruvi bilan)
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSLo gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          rm -f gitleaks gitleaks.tgz
+
+      - name: gitleaks (butun tarix)
+        run: gitleaks git --redact --verbose --exit-code 1 --config .github/gitleaks.toml .
+
+  trivy-fs:
+    name: Trivy (fayl tizimi)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Trivy fs + IaC (misconfig)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.0 \
+            fs --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress \
+            --scanners vuln,secret,misconfig --skip-dirs node_modules --skip-dirs design /src

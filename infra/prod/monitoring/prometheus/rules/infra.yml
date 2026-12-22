@@ -1,0 +1,141 @@
+groups:
+  - name: availability
+    rules:
+      - alert: TargetDown
+        expr: up{job!~"api|worker"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} ishlamayapti ({{ $labels.instance }})"
+          description: "Prometheus {{ $labels.job }} nishonini 3 daqiqadan beri ololmayapti."
+
+      - alert: ApiBackendDown
+        expr: sum(traefik_service_server_up{service=~"api@docker"}) == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API'ning birorta ham sog'lom replikasi yo'q"
+          description: "Traefik healthcheck (/health) barcha API replikalarida muvaffaqiyatsiz."
+
+      - alert: ApiReplicaUnhealthy
+        expr: traefik_service_server_up{service=~"api@docker"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API replikasi {{ $labels.url }} sog'lom emas"
+
+      - alert: WorkerDown
+        expr: count(up{job="worker"} == 1) == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Worker ishlamayapti"
+          description: "Hech bir worker replikasi javob bermayapti (transkodlash navbati to'xtaydi)."
+
+      - alert: ContainerRestarting
+        expr: increase(container_start_time_seconds{name=~".+"}[15m]) > 2
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.name }} konteyneri qayta-qayta ishga tushmoqda"
+          description: "15 daqiqada 2 martadan ko'p qayta ishga tushdi."
+
+  - name: host
+    rules:
+      - alert: DiskUsageHigh
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk {{ $labels.mountpoint }} {{ $value | printf \"%.0f\" }}% to'lgan ({{ $labels.host }})"
+          description: "Disk 80% dan ko'p band. WAL, loglar va Docker image'larni tekshiring."
+
+      - alert: DiskUsageCritical
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) * 100 > 90
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk {{ $labels.mountpoint }} {{ $value | printf \"%.0f\" }}% — KRITIK"
+          description: "Disk 90% dan ko'p band; PostgreSQL to'xtab qolishi mumkin."
+
+      - alert: DiskWillFillIn24h
+        expr: predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk {{ $labels.mountpoint }} 24 soat ichida to'lishi kutilmoqda"
+
+      - alert: HighMemoryUsage
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAM {{ $value | printf \"%.0f\" }}% band"
+
+      - alert: HighCpuLoad
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU 15 daqiqadan beri 90% dan yuqori"
+
+
+  - name: http
+    rules:
+      - alert: High5xxRate
+        expr: |
+          sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+            / sum by (service) (rate(traefik_service_requests_total[5m])) > 0.05
+          and sum by (service) (rate(traefik_service_requests_total[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }}: 5xx xatolar {{ $value | humanizePercentage }}"
+          description: "So'nggi 5 daqiqada so'rovlarning 5% dan ko'pi 5xx bilan tugadi."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket[5m]))) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }}: p95 javob vaqti {{ $value | printf \"%.2f\" }} s"
+
+      - alert: TraefikCertExpiringSoon
+        expr: (traefik_tls_certs_not_after - time()) / 86400 < 14
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS sertifikat {{ $labels.cn }} {{ $value | printf \"%.0f\" }} kunda tugaydi"
+
+  - name: redis
+    rules:
+      - alert: RedisMemoryHigh
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.85 and redis_memory_max_bytes > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis xotirasi {{ $value | humanizePercentage }} (noeviction: to'lsa yozish to'xtaydi)"
+
+      - alert: RedisAofFailing
+        expr: redis_aof_last_bgrewrite_status == 0 or redis_aof_last_write_status == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis AOF yozish xatosi"

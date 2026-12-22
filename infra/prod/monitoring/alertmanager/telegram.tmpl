@@ -1,0 +1,8 @@
+{{ define "zornavo.telegram" -}}
+{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}</b> — {{ .CommonLabels.project }}
+{{ range .Alerts -}}
+• <b>{{ .Labels.severity }}</b>: {{ .Annotations.summary | html }}
+{{ if .Annotations.description }}  {{ .Annotations.description | html }}
+{{ end -}}
+{{ end -}}
+{{- end }}

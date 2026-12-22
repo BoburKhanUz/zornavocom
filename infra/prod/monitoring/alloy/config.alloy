@@ -1,0 +1,63 @@
+// Grafana Alloy: Docker konteyner loglarini Loki'ga yuborish.
+// Docker API'ga faqat socket-proxy orqali (faqat o'qish) ulaniladi.
+
+discovery.docker "containers" {
+  host             = "tcp://socket-proxy:2375"
+  refresh_interval = "30s"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "(zornavo).*"
+    target_label  = "project"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+}
+
+loki.source.docker "containers" {
+  host             = "tcp://socket-proxy:2375"
+  targets          = discovery.relabel.containers.output
+  relabel_rules    = discovery.relabel.containers.rules
+  refresh_interval = "30s"
+  forward_to       = [loki.process.redact.receiver]
+}
+
+// Maxfiy ma'lumotlarni loglardan tozalash (telefon raqamlari, tokenlar).
+loki.process "redact" {
+  // replace bosqichi har bir capture group qiymatini `replace` bilan almashtiradi.
+  stage.replace {
+    expression = "(?i)(?:authorization|bearer|password|secret|token)[\"'=: ]+([^\\s\"',]+)"
+    replace    = "***"
+  }
+
+  stage.replace {
+    expression = "\\+?998\\d{2}(\\d{3})\\d{4}"
+    replace    = "***"
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

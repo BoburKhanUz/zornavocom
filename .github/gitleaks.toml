@@ -1,0 +1,19 @@
+# gitleaks konfiguratsiyasi: standart qoidalar + namuna/shifrlangan fayllar uchun istisnolar.
+title = "zornavo gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Namuna va shifrlangan fayllar"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)\.env\.prod\.example$''',
+  '''infra/prod/secrets/.*\.env\.sops$''',
+  '''(^|/)pnpm-lock\.yaml$''',
+]
+regexes = [
+  '''change-me[-a-z]*''',
+  '''dev-master-key-change-me''',
+  '''zornavo-dev-secret''',
+]

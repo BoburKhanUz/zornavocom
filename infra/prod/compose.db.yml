@@ -1,0 +1,251 @@
+# Zornavo — production: ma'lumotlar bazasi qatlami (PostgreSQL 16, PgBouncer, backup, exporter).
+#
+# Bitta serverda: docker-compose.yml bilan birga ulanadi.
+# Alohida DB serverda: shu fayl + compose.db-host.yml (+ compose.monitoring.yml'dan node-exporter)
+# ishga tushiriladi; app server esa PGBOUNCER_HOST=<db private IP> bilan ulanadi.
+#
+# Ruxsatlar (least privilege) — postgres/init/01-roles.sh:
+#   zornavo_migrator  — sxema egasi, faqat `prisma migrate deploy` uchun (to'g'ridan-to'g'ri postgres'ga)
+#   zornavo_app       — API/worker: faqat DML (SELECT/INSERT/UPDATE/DELETE), PgBouncer orqali
+#   zornavo_readonly  — analitika/hisobotlar: faqat SELECT
+#   zornavo_backup    — WAL-G base backup (pg_backup_start/stop)
+#   zornavo_exporter  — postgres-exporter (pg_monitor)
+#   pgbouncer_auth    — PgBouncer auth_query (faqat pgbouncer.get_auth())
+
+x-db-logging: &db-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+    tag: "{{.Name}}"
+
+x-db-hardened: &db-hardened
+  restart: unless-stopped
+  logging: *db-logging
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+# WAL-G: asosiy ombor — Cloudflare R2 (zornavo-backups bucket), libsodium bilan shifrlangan.
+x-walg-env: &walg-env
+  WALG_S3_PREFIX: s3://${BACKUP_R2_BUCKET:-zornavo-backups}/walg/${APP_ENV:-production}
+  AWS_ACCESS_KEY_ID: ${BACKUP_R2_ACCESS_KEY_ID:?}
+  AWS_SECRET_ACCESS_KEY: ${BACKUP_R2_SECRET_ACCESS_KEY:?}
+  AWS_ENDPOINT: https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com
+  AWS_REGION: auto
+  AWS_S3_FORCE_PATH_STYLE: "true"
+  WALG_COMPRESSION_METHOD: zstd
+  WALG_DELTA_MAX_STEPS: "0"          # har bir nusxa mustaqil (to'liq) — oylik nusxalar o'zaro bog'liq emas
+  WALG_UPLOAD_CONCURRENCY: "4"
+  WALG_LIBSODIUM_KEY_PATH: /run/secrets/walg_libsodium_key
+  WALG_LIBSODIUM_KEY_TRANSFORM: hex
+  WALG_ARCHIVE_DISABLED: ${WALG_ARCHIVE_DISABLED:-false}
+
+services:
+  postgres:
+    image: ${IMAGE_REGISTRY:?}/zornavo-pg:${PG_IMAGE_TAG:-${IMAGE_TAG:?}}
+    <<: *db-hardened
+    user: postgres
+    read_only: true
+    shm_size: 1g
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+    environment:
+      <<: *walg-env
+      POSTGRES_USER: postgres
+      POSTGRES_DB: zornavo
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser_password
+      POSTGRES_INITDB_ARGS: --data-checksums --auth-host=scram-sha-256 --auth-local=peer
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: UTC
+    secrets:
+      - pg_superuser_password
+      - pg_migrator_password
+      - pg_app_password
+      - pg_readonly_password
+      - pg_backup_password
+      - pg_exporter_password
+      - pg_pgbouncer_auth_password
+      - walg_libsodium_key
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    # egress: WAL arxivini R2'ga yuborish (archive_command) uchun.
+    networks: [db, egress]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d zornavo -h /var/run/postgresql"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    stop_grace_period: 2m
+    deploy:
+      resources:
+        limits: { cpus: "6.0", memory: 14G }
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.26.2-p0
+    <<: *db-hardened
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Konfiguratsiya fayldan (pgbouncer/pgbouncer.ini); image'ning env orqali generatsiyasi ishlatilmaydi,
+    # chunki u barcha ulanishlarni bitta foydalanuvchiga majburlaydi.
+    volumes:
+      - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pgbouncer_userlist:/etc/pgbouncer/userlist.txt:ro
+    networks:
+      db: {}
+      backend: {}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 6432"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 256M }
+
+  backup:
+    # Xuddi shu zornavo-pg image: WAL-G + rclone + supercronic + backup skriptlari.
+    image: ${IMAGE_REGISTRY:?}/zornavo-pg:${PG_IMAGE_TAG:-${IMAGE_TAG:?}}
+    <<: *db-hardened
+    user: postgres
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+      - /var/run/postgresql
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/usr/local/bin/supercronic", "-json", "/opt/zornavo-backup/crontab"]
+    environment:
+      <<: *walg-env
+      APP_ENV: ${APP_ENV:-production}
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: zornavo_backup
+      PGDATABASE: zornavo
+      PGPASSFILE: /tmp/.pgpass
+      PGPASSWORD_FILE: /run/secrets/pg_backup_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?}
+      BACKUP_R2_BUCKET: ${BACKUP_R2_BUCKET:-zornavo-backups}
+      # Media/shartnomalarni o'qish uchun alohida, FAQAT O'QISH huquqli R2 token.
+      MEDIA_R2_ACCESS_KEY_ID: ${MEDIA_R2_RO_ACCESS_KEY_ID:?}
+      MEDIA_R2_SECRET_ACCESS_KEY: ${MEDIA_R2_RO_SECRET_ACCESS_KEY:?}
+      # Ikkinchi provayder (AWS S3 yoki Backblaze B2, S3-mos API).
+      SECONDARY_S3_PROVIDER: ${SECONDARY_S3_PROVIDER:-Other}
+      SECONDARY_S3_ENDPOINT: ${SECONDARY_S3_ENDPOINT:?}
+      SECONDARY_S3_REGION: ${SECONDARY_S3_REGION:?}
+      SECONDARY_S3_BUCKET: ${SECONDARY_S3_BUCKET:?}
+      # Yozish-only kalit (List + Put; Delete/Get YO'Q) — ransomware'ga qarshi.
+      SECONDARY_WO_ACCESS_KEY_ID: ${SECONDARY_WO_ACCESS_KEY_ID:?}
+      SECONDARY_WO_SECRET_ACCESS_KEY: ${SECONDARY_WO_SECRET_ACCESS_KEY:?}
+      # Faqat o'qish kaliti — oylik tiklash sinovi ikkinchi provayderdan ham o'tkaziladi.
+      SECONDARY_RO_ACCESS_KEY_ID: ${SECONDARY_RO_ACCESS_KEY_ID:?}
+      SECONDARY_RO_SECRET_ACCESS_KEY: ${SECONDARY_RO_SECRET_ACCESS_KEY:?}
+      MEDIA_BACKUP_ENCRYPT: ${MEDIA_BACKUP_ENCRYPT:-true}
+      RCLONE_CRYPT_PASSWORD_FILE: /run/secrets/rclone_crypt_password
+      RCLONE_CRYPT_SALT_FILE: /run/secrets/rclone_crypt_salt
+      TELEGRAM_ALERT_BOT_TOKEN: ${TELEGRAM_ALERT_BOT_TOKEN:-}
+      TELEGRAM_ALERT_CHAT_ID: ${TELEGRAM_ALERT_CHAT_ID:-}
+      METRICS_DIR: /metrics
+      SCRATCH_DIR: /scratch
+      TZ: Asia/Tashkent
+    secrets:
+      - pg_backup_password
+      - walg_libsodium_key
+      - rclone_crypt_password
+      - rclone_crypt_salt
+    volumes:
+      # Base backup uchun PGDATA faqat o'qish rejimida.
+      - pg-data:/var/lib/postgresql/data:ro
+      - backup-scratch:/scratch
+      - backup-metrics:/metrics
+    networks: [db, egress]
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 3G }
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    <<: *db-hardened
+    read_only: true
+    user: "65534:65534"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATA_SOURCE_URI: postgres:5432/zornavo?sslmode=disable
+      DATA_SOURCE_USER: zornavo_exporter
+      DATA_SOURCE_PASS_FILE: /run/secrets/pg_exporter_password
+    secrets:
+      - pg_exporter_password
+    command:
+      - --collector.stat_statements
+      - --collector.long_running_transactions
+    networks: [db, monitoring]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M }
+
+networks:
+  # docker-compose.yml bilan bir xil nomlar: alohida (DB server) ishlatilganda ham to'g'ri yaratiladi.
+  backend:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_backend
+    internal: true
+  db:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_db
+    internal: true
+  monitoring:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_monitoring
+    internal: true
+  egress:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_egress
+
+secrets:
+  # deploy.sh shifrdan chiqarilgan .env'dan /run/zornavo/<env>/secrets/* fayllarini yaratadi (tmpfs, 0444,
+  # ota papka 0700). Fayllar diskka yozilmaydi.
+  pg_superuser_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pg_superuser_password
+  pg_migrator_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pg_migrator_password
+  pg_app_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pg_app_password
+  pg_readonly_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pg_readonly_password
+  pg_backup_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pg_backup_password
+  pg_exporter_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pg_exporter_password
+  pg_pgbouncer_auth_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pg_pgbouncer_auth_password
+  walg_libsodium_key:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/walg_libsodium_key
+  rclone_crypt_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/rclone_crypt_password
+  rclone_crypt_salt:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/rclone_crypt_salt
+
+volumes:
+  pg-data:
+    # Nomi o'zgaruvchi orqali: point-in-time restore'dan keyin yangi volume'ga o'tish uchun
+    # (infra/README.md -> "Tiklash").
+    name: ${PG_DATA_VOLUME:-zornavo_pg_data}
+  backup-scratch:
+  backup-metrics:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_backup_metrics

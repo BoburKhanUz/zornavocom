@@ -1,0 +1,5 @@
+# Root .gitignore `.env.*` ni e'tiborsiz qoldiradi; namuna fayl git'da qolishi kerak.
+!.env.prod.example
+.env
+*.env
+!*.env.sops

@@ -1,0 +1,71 @@
+# Umumiy middleware'lar. Router'lar ularga `nomi@file` orqali murojaat qiladi.
+http:
+  middlewares:
+    security-headers:
+      headers:
+        stsSeconds: 63072000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        forceSTSHeader: true
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        customResponseHeaders:
+          X-Powered-By: ""
+          Server: ""
+          Cross-Origin-Opener-Policy: "same-origin"
+          X-Permitted-Cross-Domain-Policies: "none"
+        # Content-Security-Policy har bir Next.js ilovasining o'zida (nonce bilan) beriladi.
+
+    compress:
+      compress:
+        excludedContentTypes:
+          - text/event-stream
+
+    # API: umumiy chastota cheklovi. Haqiqiy klient IP'si CF-Connecting-IP sarlavhasidan olinadi
+    # (origin'ga faqat Cloudflare ulana oladi: firewall + Authenticated Origin Pulls).
+    api-ratelimit:
+      rateLimit:
+        average: 30
+        period: 1s
+        burst: 60
+        sourceCriterion:
+          requestHeaderName: CF-Connecting-IP
+
+    # Auth (SMS kod yuborish, login) uchun qattiqroq cheklov — SMS-bombing'ga qarshi.
+    # Asosiy himoya API ichida (raqam + IP bo'yicha), bu esa qo'shimcha qatlam.
+    auth-ratelimit:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 10
+        sourceCriterion:
+          requestHeaderName: CF-Connecting-IP
+
+    api-body-limit:
+      buffering:
+        maxRequestBodyBytes: 10485760  # 10 MB; audio/video R2'ga to'g'ridan-to'g'ri yuklanadi
+        memRequestBodyBytes: 2097152
+
+    # label.zornavo.com -> leybl.zornavo.com
+    label-to-leybl:
+      redirectRegex:
+        regex: "^https?://label\\.zornavo\\.com/(.*)"
+        replacement: "https://leybl.zornavo.com/${1}"
+        permanent: true
+
+    # www -> apex
+    www-to-apex:
+      redirectRegex:
+        regex: "^https?://www\\.zornavo\\.com/(.*)"
+        replacement: "https://zornavo.com/${1}"
+        permanent: true
+
+    # Admin va monitoring panellari: ixtiyoriy IP allowlist (CF-Connecting-IP bo'yicha).
+    # Asosiy himoya — Cloudflare Access (Zero Trust) + ilovadagi 2FA. Ro'yxat ADMIN_ALLOWLIST
+    # bo'yicha `ipallowlist.yml` faylida (deploy.sh yaratadi); bo'sh bo'lsa hammaga ochiq.
+    noindex:
+      headers:
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow"

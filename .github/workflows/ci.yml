@@ -1,0 +1,154 @@
+# CI: har bir PR va main'ga push'da — build, typecheck, lint, test (Postgres + Redis bilan),
+# infra tekshiruvlari (shellcheck, compose, Prometheus/Alertmanager/Alloy, actionlint).
+# Barcha action'lar commit SHA bilan qat'iy belgilangan (Dependabot yangilab turadi).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  build-test:
+    name: Build, typecheck, lint, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: zornavo
+          POSTGRES_PASSWORD: zornavo
+          POSTGRES_DB: zornavo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U zornavo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8.4.10-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      APP_ENV: ci
+      DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
+      DIRECT_DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      SMS_PROVIDERS: mock
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: auto
+      S3_ACCESS_KEY_ID: ci
+      S3_SECRET_ACCESS_KEY: ci-secret
+      MEILI_URL: http://localhost:7700
+      MEILI_MASTER_KEY: ci-master-key
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build, typecheck, lint, test
+        run: pnpm turbo run build typecheck lint test --cache-dir=.turbo/cache --continue
+
+  infra:
+    name: Infra tekshiruvlari
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          find infra -type f -name '*.sh' -print0 | xargs -0 shellcheck -x
+
+      - name: docker compose config (dev)
+        run: docker compose -f infra/dev/docker-compose.yml config -q
+
+      - name: docker compose config (prod)
+        working-directory: infra/prod
+        run: |
+          ef=.env.prod.example
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml --profile worker config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.monitoring.yml config -q
+          DB_PRIVATE_IP=10.0.0.3 docker compose --env-file $ef -f compose.db.yml -f compose.db-host.yml config -q
+
+      - name: Prometheus qoidalari va konfiguratsiyasi (promtool)
+        run: |
+          docker run --rm -v "$PWD/infra/prod/monitoring/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/infra/prod/monitoring/prometheus/rules:/rules:ro" \
+            --entrypoint promtool prom/prometheus:v3.17.0 check rules /rules/infra.yml /rules/postgres.yml /rules/backup.yml
+
+      - name: Alertmanager konfiguratsiyasi (amtool)
+        run: |
+          tmp="$(mktemp -d)"
+          sed 's/__TELEGRAM_CHAT_ID__/-100123/; s/__APP_ENV__/ci/' infra/prod/monitoring/alertmanager/alertmanager.tmpl.yml > "$tmp/alertmanager.yml"
+          cp infra/prod/monitoring/alertmanager/telegram.tmpl "$tmp/"
+          echo "123:ci" > "$tmp/token"
+          sed -i "s#/etc/alertmanager/telegram.tmpl#/cfg/telegram.tmpl#; s#/run/secrets/telegram_alert_bot_token#/cfg/token#" "$tmp/alertmanager.yml"
+          docker run --rm -v "$tmp:/cfg:ro" --entrypoint amtool prom/alertmanager:v0.35.1 check-config /cfg/alertmanager.yml
+
+      - name: Alloy konfiguratsiyasi
+        run: |
+          docker run --rm -v "$PWD/infra/prod/monitoring/alloy:/cfg:ro" grafana/alloy:v1.23.0 validate /cfg/config.alloy
+
+      - name: Loki konfiguratsiyasi
+        run: |
+          docker run --rm -v "$PWD/infra/prod/monitoring/loki:/cfg:ro" grafana/loki:3.6.24 \
+            -config.file=/cfg/loki.yml -verify-config
+
+      - name: actionlint
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+      - name: Sirlar shifrlanganini tekshirish
+        run: |
+          shopt -s nullglob
+          for f in infra/prod/secrets/*.env.sops; do
+            grep -q '^sops_version=' "$f" || { echo "::error file=$f::sops bilan shifrlanmagan!"; exit 1; }
+          done
+          if git ls-files | grep -E '(^|/)\.env(\.[a-z]+)?$' | grep -vE '\.example$'; then
+            echo "::error::Ochiq .env fayl git'da!"; exit 1
+          fi
+
+      - name: zornavo-pg image build (backup)
+        run: docker build -f infra/backup/Dockerfile -t zornavo-pg:ci infra
