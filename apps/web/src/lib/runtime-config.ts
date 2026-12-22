@@ -1,4 +1,5 @@
 import { env } from './env';
+import { mocksCompiled, resolveUseMocks } from './mock-guard';
 
 /**
  * Ish vaqtidagi (runtime) ommaviy sozlamalar.
@@ -23,10 +24,11 @@ export type RuntimeConfig = {
 
 const trimSlash = (s: string) => s.replace(/\/+$/, '');
 
-/** Build vaqtidagi qiymatlar — runtime qiymat berilmasa zaxira. */
+/** Build vaqtidagi qiymatlar — runtime qiymat berilmasa zaxira (brauzerda faqat server config kelmaguncha). */
 export const buildTimeConfig: RuntimeConfig = {
   apiUrl: env.apiUrl,
-  useMocks: env.useMocks,
+  // Brauzer zaxirasi: faqat mock kodi build'da bo'lsa va aniq yoqilgan bo'lsa.
+  useMocks: env.useMocksRaw === 'true' && mocksCompiled(),
   turnstileSiteKey: env.turnstileSiteKey,
   googleClientId: env.googleClientId,
   telegramBotName: env.telegramBotName,
@@ -46,10 +48,11 @@ function runtimeEnv(name: string): string | undefined {
 
 export function readServerRuntimeConfig(): RuntimeConfig {
   const b = buildTimeConfig;
-  const mocks = runtimeEnv('NEXT_PUBLIC_USE_MOCKS');
+  // Runtime qiymat ustun; bo'lmasa build vaqtidagi xom qiymat. Productionda ruxsatsiz true — xato.
+  const mocks = runtimeEnv('NEXT_PUBLIC_USE_MOCKS') ?? runtimeEnv('USE_MOCKS') ?? env.useMocksRaw;
   return {
     apiUrl: trimSlash(runtimeEnv('NEXT_PUBLIC_API_URL') ?? b.apiUrl),
-    useMocks: mocks === undefined ? b.useMocks : mocks === 'true',
+    useMocks: resolveUseMocks(mocks, process.env as Record<string, string | undefined>),
     turnstileSiteKey: runtimeEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY') ?? b.turnstileSiteKey,
     googleClientId: runtimeEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID') ?? b.googleClientId,
     telegramBotName: runtimeEnv('NEXT_PUBLIC_TELEGRAM_BOT_NAME') ?? b.telegramBotName,
@@ -66,7 +69,8 @@ export function serverApiBaseUrl(): string {
 let clientConfig: RuntimeConfig | null = null;
 
 export function setClientRuntimeConfig(config: RuntimeConfig): void {
-  clientConfig = config;
+  // Mock kodi build'da bo'lmasa, server nima desa ham haqiqiy API ishlatiladi.
+  clientConfig = { ...config, useMocks: config.useMocks && mocksCompiled() };
 }
 
 /** Joriy muhit uchun sozlamalar: serverda — env'dan, brauzerda — server uzatgan qiymatlar. */

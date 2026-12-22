@@ -10,18 +10,17 @@ import { AuthForm } from '@/components/auth/auth-form';
 import { Toaster } from '@/components/layout/toaster';
 import { Logo } from '@/components/ui/logo';
 import { useAuth } from '@/stores/auth';
+import { safeNextPath } from '@/lib/utils/safe-url';
 
 const COVERS = [1, 2, 5, 3, 8, 10, 6, 11, 9];
 
-/** Faqat ichki yo'llarga qaytarish (open redirect'dan himoya). */
-const safeNext = (next?: string) =>
-  next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
 
 export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: string }) {
   const t = useTranslations('auth');
   const router = useRouter();
   const status = useAuth((s) => s.status);
-  const target = safeNext(next);
+  // Faqat ichki yo'llarga qaytarish (open redirect'dan himoya: boshqaruv belgilari, `\`, boshqa origin).
+  const target = safeNextPath(next);
   useEffect(() => {
     if (status === 'authenticated') router.replace(target);
   }, [status, router, target]);

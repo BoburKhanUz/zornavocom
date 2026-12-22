@@ -27,9 +27,12 @@ scrape_configs:
       - targets: ["traefik:8899"]
 
   # API replikalari: compose DNS barcha replika IP'larini qaytaradi.
-  # API `/metrics` endpointini (prom-client) faqat ichki tarmoqda berishi kerak.
+  # API `/metrics` faqat METRICS_TOKEN bilan javob beradi (Authorization: Bearer).
   - job_name: api
     metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/metrics_token
     dns_sd_configs:
       - names: ["api"]
         type: A

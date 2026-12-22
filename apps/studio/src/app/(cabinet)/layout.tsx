@@ -151,7 +151,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
   const api = getApi();
   return (
     <SessionGate>
-      <StepUpProvider method="sms" mock={publicEnv.useMocks} verify={(code, action) => api.stepUp(code, action)}>
+      <StepUpProvider method="sms" mock={publicEnv.useMocks} onRequest={() => void api.requestStepUpSms().catch(() => undefined)} verify={(code, action) => api.stepUp(code, action)}>
         <Shell>{children}</Shell>
       </StepUpProvider>
     </SessionGate>

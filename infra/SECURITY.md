@@ -8,7 +8,7 @@ Texnik sozlash: [README.md](README.md).
 | Qatlam | Nima qilingan |
 | --- | --- |
 | Chekka (Cloudflare) | DDoS, WAF managed rules, rate limiting (`/auth/*`), bot himoyasi, admin/monitoring uchun **Cloudflare Access** (MFA) |
-| Origin | 80/443 faqat Cloudflare IP'laridan (ipset + `DOCKER-USER`, haftalik yangilanadi), **Authenticated Origin Pulls** (mTLS — Cloudflare sertifikatisiz TLS ulanish rad etiladi), TLS 1.2+ va faqat AEAD shifrlar, HSTS va xavfsizlik sarlavhalari |
+| Origin | 80/443 faqat Cloudflare IP'laridan (ipset + `DOCKER-USER`, haftalik yangilanadi), Traefik'da ham Cloudflare bo'lmagan manba rad etiladi, **Authenticated Origin Pulls** (mTLS, zonaga xos CA tavsiya etiladi — 5.1), TLS 1.2+ va faqat AEAD shifrlar, HSTS va xavfsizlik sarlavhalari |
 | Server | SSH faqat kalit bilan, root kirish yo'q, `AllowUsers deploy`, ixtiyoriy nostandart port va IP cheklovi, fail2ban, ufw, auditd, avtomatik xavfsizlik yangilanishlari, kernel/sysctl hardening |
 | Konteynerlar | non-root (CI tekshiradi), `read_only` root FS, `no-new-privileges`, `cap_drop: ALL`, resurs limitlari, ichki tarmoqlar (DB/Redis/Meili hostga ochilmagan va internetga chiqmaydi), Docker socket faqat o'qish proxy orqali |
 | Ma'lumotlar | PostgreSQL `scram-sha-256`, superuser tarmoqdan kira olmaydi, alohida least-privilege rollar, Redis paroli va xavfli buyruqlar o'chirilgan, sirlar fayl (Docker secrets) sifatida |
@@ -152,6 +152,91 @@ tiklash kodlari offline, umumiy (shared) login yo'q — har bir odamga alohida h
   `apt-get upgrade` va reboot (`/var/run/reboot-required`).
 - auditd jurnallari: `ausearch -k zornavo_secrets`, `ausearch -k sshd`, `aureport --summary`.
 - Hech qachon `docker compose ... config` natijasini (sirlar bilan) ulashmang.
+
+### 5.1. Origin himoyasi va haqiqiy klient IP'si
+
+Klient IP'si (rate-limit, audit, OTP cheklovlari) `CF-Connecting-IP` sarlavhasidan olinadi. Uni soxtalashtirib
+bo'lmasligi uchun zanjir:
+
+1. **Firewall** — 80/443 faqat Cloudflare IP'laridan (`server/cloudflare-ips.sh apply`, `DOCKER-USER`).
+2. **Authenticated Origin Pulls (mTLS)** — `traefik/dynamic/tls.yml` `RequireAndVerifyClientCert`. CA fayli
+   `AOP_CA_FILE` (standart `origin-pull-ca.pem`, `traefik/certs/` ichida); deploy.sh uni tls.yml'ga qo'yadi, fayl
+   yo'q bo'lsa deploy to'xtaydi.
+3. **Traefik** — `forwardedHeaders.trustedIPs` = Cloudflare; `cloudflare-only` middleware
+   (`traefik/dynamic/cloudflare.yml`, websecure entrypoint'ida birinchi) TCP manzili Cloudflare oralig'ida
+   bo'lmagan so'rovni 403 bilan rad etadi. Ro'yxatni yangilash:
+   `server/cloudflare-ips.sh write-traefik prod/traefik/traefik.yml prod/traefik/dynamic/cloudflare.yml`.
+4. **API** — `TRUSTED_PROXY_CIDRS` (standart: Traefik'ning qat'iy manzili `TRAEFIK_EDGE_IP`/32, `edge` tarmog'i
+   `EDGE_SUBNET` = 172.30.10.0/24). `CF-Connecting-IP`/`X-Forwarded-For` faqat shu manzildan kelgan so'rovda
+   hisobga olinadi — edge tarmog'idagi boshqa konteynerlar (web SSR va h.k.) uni soxtalashtira olmaydi.
+   Mavjud serverda `edge` tarmog'i subnet'siz yaratilgan bo'lsa, bir marta
+   `docker compose down && docker network rm zornavo_edge` qilib qayta ko'taring.
+
+**Tavsiya: zonaga xos (per-zone) AOP sertifikati.** Cloudflare'ning global AOP sertifikati barcha Cloudflare
+mijozlari uchun bir xil — boshqa Cloudflare hisobi o'z zonasini bizning origin IP'ga yo'naltirib mTLS'dan
+o'tishi (bizning WAF/Access qoidalarimizni chetlab) mumkin. Productionda o'z CA'ingiz bilan zonaga xos
+sertifikat ishlating:
+
+```bash
+# Ishonchli kompyuterda: CA va Cloudflare uchun mijoz sertifikati
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
+  -subj "/CN=zornavo-aop-ca" -keyout aop-ca.key -out zone-aop-ca.pem
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=cloudflare-origin-pull" \
+  -keyout aop-client.key -out aop-client.csr
+openssl x509 -req -in aop-client.csr -CA zone-aop-ca.pem -CAkey aop-ca.key -CAcreateserial -days 825 -out aop-client.pem
+# Cloudflare: SSL/TLS -> Origin Server -> Authenticated Origin Pulls -> zonaga xos sertifikat (aop-client.pem + key)
+#   (yoki API: POST /zones/<zone_id>/origin_tls_client_auth) va yoqish.
+# Serverga faqat CA (kalitsiz): /opt/zornavo/infra/prod/traefik/certs/zone-aop-ca.pem
+# Sirlarda: AOP_CA_FILE=zone-aop-ca.pem, so'ng deploy.sh <env> up
+```
+
+`aop-ca.key` va `aop-client.key` serverga qo'yilmaydi (offline, 3.3-bo'limdagidek). Almashtirishda avval yangi
+CA'ni qo'shing, Cloudflare'da yangi sertifikatni yoqing, so'ng eskisini olib tashlang.
+
+### 5.2. Panellar va web: mock rejim
+
+`USE_MOCKS` / `NEXT_PUBLIC_USE_MOCKS` / `EXPO_PUBLIC_USE_MOCKS` — API'siz namuna rejim (soxta OTP/TOTP, persona
+sessiyasi):
+- faqat aniq `true` bilan yoqiladi, standart o'chiq; prod compose'da `USE_MOCKS=false`, `NEXT_PUBLIC_USE_MOCKS=false`;
+- `NODE_ENV=production`da `ALLOW_MOCKS_IN_PROD=true` bo'lmasa server ishga tushmaydi (instrumentation `exit 1`,
+  middleware/layout ham xato beradi) — jim mock rejim yo'q;
+- production build'da mock kodi bundle'ga kirmaydi (`ZORNAVO_MOCKS_COMPILED`, next.config.ts); demo image faqat
+  `--build-arg ALLOW_MOCKS_IN_PROD=true` bilan. `zn_mock_session` cookie faqat mock rejimda qabul qilinadi;
+- mobil: `production` profili mock bilan yig'ilmaydi (`app.config.ts`), ilova ham ishga tushishda rad etadi.
+
+### 5.3. Monitoring
+
+- cAdvisor Docker socket'ini (`/var/run`) ulamaydi: Docker API'ga faqat o'qish uchun `socket-proxy` orqali
+  (`--docker=tcp://socket-proxy:2375`, proxy'da `INFO=1`). Docker containerd image store rejimida cAdvisor
+  containerd socket'ini so'raydi — uni ham ulamang (root'ga teng); bu holda faqat cgroup metrikalari qoladi.
+- API `/metrics` va `/health/details` — `METRICS_TOKEN` majburiy (≥ 32 belgi; compose `${METRICS_TOKEN:?}`,
+  `secrets.sh check`, deploy.sh uzunligini tekshiradi). Prometheus uni `metrics_token` secret faylidan Bearer
+  sifatida yuboradi (`credentials_file`).
+- `TurnstileDisabled` alerti (`rules/security.yml`): `zornavo_turnstile_enabled == 0` — API captchasiz ishlayapti.
+- `SWAGGER_ENABLED` productionda doim `"false"` (compose'da qattiq yozilgan).
+
+### 5.4. PgBouncer TLS (DB alohida serverda)
+
+Bitta serverda API ↔ PgBouncer trafigi faqat ichki `backend` tarmog'ida — TLS o'chiq. DB alohida serverga
+ko'chganda trafik serverlar orasidan o'tadi — TLS **majburiy**:
+
+1. DB serverda `infra/prod/pgbouncer/certs/server.crt` + `server.key` (git'ga kirmaydi, CI rsync ularni
+   o'chirmaydi); `CN`/`subjectAltName` = DB serverning xususiy IP'si/nomi. Kalitni PgBouncer konteyner
+   foydalanuvchisi o'qiy olsin (`chmod 0640`, mos guruh).
+2. Sirlarda: DB serverda `PGBOUNCER_CLIENT_TLS=true` (deploy.sh `pgbouncer-tls.ini` ni `client_tls_sslmode = require`,
+   TLS 1.2+ bilan yaratadi; sertifikat bo'lmasa deploy to'xtaydi), app serverda `PGBOUNCER_SSLMODE=require`
+   (API `DATABASE_URL` va migratsiya URL'iga `sslmode=require`).
+3. Sertifikatni tekshirish (MITM'ga qarshi) kerak bo'lsa: CA faylini api/migrate konteyneriga ulab, URL'ga
+   `sslcert=<ca.pem>&sslaccept=strict` qo'shing (Prisma).
+
+### 5.5. Deploy va lokal muhit
+
+- Production deploy faqat `main` branch'idan: GitHub Environment "deployment branches" qoidasi + workflow'dagi
+  `github.ref == 'refs/heads/main'` sharti (`deploy.yml`, `_deploy.yml`).
+- Migratsiya alohida `zornavo-api-migrate` image'idan (Prisma CLI faqat unda; runtime api image'ida yo'q),
+  `zornavo_migrator` roli bilan.
+- `infra/dev/docker-compose.yml` portlari faqat `127.0.0.1` ga bog'langan.
+- Imzolangan media havolalari `MEDIA_URL_TTL_SEC` standart 300 s.
 
 ## 6. Hodisaga javob (incident response)
 

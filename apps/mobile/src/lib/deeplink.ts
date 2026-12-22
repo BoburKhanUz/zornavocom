@@ -23,6 +23,8 @@ export function validateDeepLink(input: string): string | null {
   let path: string;
   const raw = input.trim();
   if (!raw) return null;
+  // Boshqaruv belgilari (tab, qator ko'chirish — URL parserlari ularni jim olib tashlaydi) va `\` — rad.
+  if (/[\u0000-\u001f\u007f-\u009f\\]/.test(raw)) return null;
 
   if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) {
     let url: URL;
@@ -53,7 +55,7 @@ export function validateDeepLink(input: string): string | null {
   } catch {
     return null;
   }
-  if (path.includes('..') || path.includes('\\')) return null;
+  if (path.includes('..') || /[\u0000-\u001f\u007f-\u009f\\]/.test(path)) return null;
   path = path.toLowerCase().replace(/\/{2,}/g, '/');
   if (path.length > 1) path = path.replace(/\/$/, '');
   if (path === '') path = '/';

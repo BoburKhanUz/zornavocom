@@ -1,0 +1,60 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NextRequest } from 'next/server';
+import { AUTH_COOKIES } from '@zornavo/shared';
+import { ACCESS_COOKIE, MOCK_SESSION_COOKIE, REFRESH_COOKIE } from '@zornavo/panel-ui/security';
+import { middleware } from './middleware';
+
+const HOST = 'artist.localhost';
+const req = (path: string, cookies: Record<string, string> = {}) =>
+  new NextRequest(new URL(path, `https://${HOST}`), {
+    headers: {
+      host: HOST,
+      cookie: Object.entries(cookies)
+        .map(([k, v]) => `${k}=${v}`)
+        .join('; '),
+    },
+  });
+const isLoginRedirect = (res: Response) => res.status >= 300 && res.status < 400 && (res.headers.get('location') ?? '').includes('/login');
+
+describe('middleware — sessiya cookie kelishuvi (@zornavo/shared)', () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    process.env = { ...saved, USE_MOCKS: 'false', NODE_ENV: 'test' };
+  });
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it('cookie nomlari shared konstantalaridan', () => {
+    expect(ACCESS_COOKIE).toBe(AUTH_COOKIES.access);
+    expect(REFRESH_COOKIE).toBe(AUTH_COOKIES.refresh);
+  });
+
+  it('sessiyasiz — /login ga', () => {
+    expect(isLoginRedirect(middleware(req('/releases')))).toBe(true);
+  });
+
+  it('API access yoki refresh cookie bilan — o\'tkaziladi', () => {
+    expect(isLoginRedirect(middleware(req('/releases', { [AUTH_COOKIES.access]: 'x' })))).toBe(false);
+    expect(isLoginRedirect(middleware(req('/releases', { [AUTH_COOKIES.refresh]: 'x' })))).toBe(false);
+  });
+
+  it('eski zn_at/zn_rt nomlari sessiya hisoblanmaydi', () => {
+    expect(isLoginRedirect(middleware(req('/releases', { zn_at: 'x', zn_rt: 'x' })))).toBe(true);
+  });
+
+  it('mock sessiya cookie\'si mock rejim o\'chiq bo\'lsa qabul qilinmaydi', () => {
+    expect(isLoginRedirect(middleware(req('/releases', { [MOCK_SESSION_COOKIE]: 'super_admin' })))).toBe(true);
+  });
+
+  it('mock rejim (dev) yoqilganda mock sessiya qabul qilinadi', () => {
+    process.env.USE_MOCKS = 'true';
+    expect(isLoginRedirect(middleware(req('/releases', { [MOCK_SESSION_COOKIE]: 'super_admin' })))).toBe(false);
+  });
+
+  it('productionda USE_MOCKS=true — so\'rov xizmat qilinmaydi (fail closed)', () => {
+    process.env = { ...saved, USE_MOCKS: 'true', NODE_ENV: 'production' };
+    delete process.env.ALLOW_MOCKS_IN_PROD;
+    expect(() => middleware(req('/releases', { [MOCK_SESSION_COOKIE]: 'super_admin' }))).toThrow(/rad etildi/);
+  });
+});

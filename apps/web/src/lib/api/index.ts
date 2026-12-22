@@ -3,12 +3,14 @@ import type { ZornavoApi } from './types';
 
 /**
  * Ilova bo'ylab yagona API klienti.
- * NEXT_PUBLIC_USE_MOCKS=true bo'lsa mock qatlam, aks holda haqiqiy HTTP API.
+ * NEXT_PUBLIC_USE_MOCKS=true (faqat dev/demo build) bo'lsa mock qatlam, aks holda haqiqiy HTTP API.
  * Sozlamalar ish vaqtida o'qiladi (runtime-config), shuning uchun klient birinchi murojaatda yaratiladi.
  */
 function create(): ZornavoApi {
   const config = getRuntimeConfig();
-  if (config.useMocks) {
+  // `process.env.ZORNAVO_MOCKS_COMPILED` build vaqtida "true"/"false" bilan almashtiriladi (next.config.ts):
+  // production build'da shart doim false — mock qatlam (soxta OTP, demo sessiya) bundle'ga kirmaydi.
+  if (process.env.ZORNAVO_MOCKS_COMPILED === 'true' && config.useMocks) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return (require('./mock') as typeof import('./mock')).createMockApi(
       typeof window === 'undefined' ? { latencyMs: 0 } : {},

@@ -700,7 +700,7 @@ export const LYRICS: Record<string, string[]> = {
 };
 export const LYRICS_STEP_MS = 4000;
 
-export const MOCK_OTP_CODE = '123456';
+export { MOCK_OTP_CODE } from './constants';
 
 export const PREMIERE = {
   album: 1,

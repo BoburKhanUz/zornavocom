@@ -2,11 +2,36 @@
  * Klient muhit sozlamalari. Bu yerda faqat OMMAVIY qiymatlar bo'ladi: EXPO_PUBLIC_* o'zgaruvchilari
  * ilova bundle'iga ochiq holda tushadi, shuning uchun ularga hech qachon maxfiy kalit yozilmaydi.
  */
+import Constants from 'expo-constants';
+
 const rawApiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+export class MockModeRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'MockModeRefusedError';
+  }
+}
+
+/**
+ * Mock rejim (ichki mock server, soxta OTP) faqat aniq yoqilganda: EXPO_PUBLIC_USE_MOCKS=true.
+ * Standart — o'chiq. `production` profili (APP_ENV=production) mock'ni hech qachon qabul qilmaydi:
+ * app.config.ts build'ni to'xtatadi, bu yerda esa ilova ishga tushishda xato beradi (fail closed).
+ */
+export function resolveMobileUseMocks(raw: string | undefined, appEnv: string | undefined): boolean {
+  if ((raw ?? '').trim().toLowerCase() !== 'true') return false;
+  if (appEnv === 'production') {
+    throw new MockModeRefusedError('EXPO_PUBLIC_USE_MOCKS=true production profilida rad etildi');
+  }
+  return true;
+}
+
+const appEnv = (Constants.expoConfig?.extra as { appEnv?: string } | undefined)?.appEnv;
 
 export const env = {
   apiUrl: rawApiUrl.replace(/\/+$/, ''),
-  useMocks: (process.env.EXPO_PUBLIC_USE_MOCKS ?? 'true') !== 'false',
+  appEnv: appEnv ?? 'development',
+  useMocks: resolveMobileUseMocks(process.env.EXPO_PUBLIC_USE_MOCKS, appEnv),
   /** Cloudflare Turnstile site key — ommaviy (maxfiy kalit faqat API serverda). */
   turnstileSiteKey: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '',
   /** Google OAuth client ID'lari ham ommaviy identifikatorlar. */

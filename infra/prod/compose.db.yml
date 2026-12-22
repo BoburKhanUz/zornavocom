@@ -108,6 +108,9 @@ services:
     volumes:
       - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
       - ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/pgbouncer_userlist:/etc/pgbouncer/userlist.txt:ro
+      # Client TLS sozlamasi (deploy.sh yaratadi) va sertifikatlar (git'ga kirmaydi; SECURITY.md -> PgBouncer TLS)
+      - ${ZORNAVO_RUNTIME_DIR:-/opt/zornavo/runtime}/pgbouncer/pgbouncer-tls.ini:/etc/pgbouncer/pgbouncer-tls.ini:ro
+      - ./pgbouncer/certs:/etc/pgbouncer/certs:ro
     networks:
       db: {}
       backend: {}

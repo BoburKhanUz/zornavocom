@@ -9,6 +9,11 @@ const ENVS = ['development', 'preview', 'production'] as const;
 const APP_ENV: (typeof ENVS)[number] = (ENVS as readonly string[]).includes(process.env.APP_ENV ?? '') ? (process.env.APP_ENV as (typeof ENVS)[number]) : 'development';
 const IS_PROD = APP_ENV === 'production';
 
+// Production profili mock rejim bilan yig'ilmaydi (soxta OTP/sessiya do'konga chiqib ketmasligi uchun).
+if (IS_PROD && (process.env.EXPO_PUBLIC_USE_MOCKS ?? '').trim().toLowerCase() === 'true') {
+  throw new Error('APP_ENV=production bilan EXPO_PUBLIC_USE_MOCKS=true taqiqlangan (eas.json production profilini tekshiring)');
+}
+
 const suffix = APP_ENV === 'production' ? '' : `.${APP_ENV === 'preview' ? 'preview' : 'dev'}`;
 const name = APP_ENV === 'production' ? 'Zornavo' : APP_ENV === 'preview' ? 'Zornavo (preview)' : 'Zornavo (dev)';
 

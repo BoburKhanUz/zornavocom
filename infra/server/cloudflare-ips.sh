@@ -8,7 +8,8 @@
 # Foydalanish (root):
 #   cloudflare-ips.sh apply                    ipset'larni yangilash + DOCKER-USER qoidalari
 #   cloudflare-ips.sh remove                   qoidalarni olib tashlash (80/443 hammaga ochiq bo'ladi)
-#   cloudflare-ips.sh write-traefik <fayl>     traefik.yml'dagi trustedIPs blokini yangilash
+#   cloudflare-ips.sh write-traefik <fayl>...  BEGIN/END CLOUDFLARE IPS bloklarini yangilash
+#                                              (traefik.yml trustedIPs + dynamic/cloudflare.yml allowlist)
 #   cloudflare-ips.sh show                     joriy ro'yxat
 # systemd: zornavo-cloudflare-firewall.service (boot va docker restart'da) + haftalik timer.
 set -euo pipefail
@@ -112,12 +113,12 @@ write_traefik() {
     !skip { print }
   ' "$file" >"$tmp"
   if cmp -s "$tmp" "$file"; then
-    log "traefik.yml o'zgarmadi"
+    log "${file} o'zgarmadi"
     rm -f "$tmp"
   else
     cat "$tmp" >"$file"
     rm -f "$tmp"
-    log "traefik.yml yangilandi — o'zgarishni git'ga commit qiling va Traefik'ni qayta ishga tushiring"
+    log "${file} yangilandi — o'zgarishni git'ga commit qiling va Traefik'ni qayta ishga tushiring"
   fi
 }
 
@@ -142,9 +143,13 @@ case "$1" in
     log "qoidalar olib tashlandi"
     ;;
   write-traefik)
-    [[ $# -eq 2 ]] || { log "fayl yo'lini bering"; exit 1; }
+    [[ $# -ge 2 ]] || { log "fayl yo'lini bering"; exit 1; }
+    shift
     refresh_cache
-    write_traefik "$2"
+    for f in "$@"; do
+      grep -q '# BEGIN CLOUDFLARE IPS' "$f" || { log "XATO: ${f} da BEGIN CLOUDFLARE IPS belgisi yo'q"; exit 1; }
+      write_traefik "$f"
+    done
     ;;
   show)
     refresh_cache

@@ -9,6 +9,7 @@ import { Input } from './input';
 import { OtpInput } from './otp-input';
 import { useI18n } from '../i18n/provider';
 import { TooltipProvider } from './menu';
+import { setStepUpHandler } from '../lib/api';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -76,9 +77,15 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
 }
 
 // ---------- Step-up (muhim amal oldidan qayta tasdiqlash) ----------
-type StepUpFn = (action: string) => Promise<boolean>;
+/** `force` — API `STEP_UP_REQUIRED` qaytarganda: lokal 5 daqiqalik kesh e'tiborga olinmaydi. */
+type StepUpFn = (action: string, force?: boolean) => Promise<boolean>;
 const StepUpCtx = createContext<StepUpFn | null>(null);
 
+/**
+ * Qayta tasdiqlash (step-up) dialogi. `verify` API'da sessiyani qayta tasdiqlaydi (POST /auth/step-up);
+ * token qaytmaydi va saqlanmaydi. Provider API klientiga handler sifatida ham ulanadi: server
+ * `403 STEP_UP_REQUIRED` qaytarsa dialog ochiladi va asl so'rov tasdiqdan keyin takrorlanadi.
+ */
 export function StepUpProvider({ verify, method = 'totp', mock, onRequest, children }: { verify: (code: string, action: string) => Promise<boolean>; method?: 'totp' | 'sms'; mock?: boolean; onRequest?: (action: string) => void; children: ReactNode }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -88,8 +95,11 @@ export function StepUpProvider({ verify, method = 'totp', mock, onRequest, child
   const pending = useRef<{ action: string; resolve: (ok: boolean) => void } | null>(null);
   const validUntil = useRef(0);
 
-  const require: StepUpFn = useCallback((action) => {
-    if (Date.now() < validUntil.current) return Promise.resolve(true);
+  const require: StepUpFn = useCallback((action, force = false) => {
+    if (!force && Date.now() < validUntil.current) return Promise.resolve(true);
+    if (force) validUntil.current = 0;
+    // Oldingi ochiq so'rov bo'lsa, u bekor qilinadi (bitta dialog).
+    pending.current?.resolve(false);
     return new Promise<boolean>((resolve) => {
       pending.current = { action, resolve };
       onRequest?.(action);
@@ -109,11 +119,14 @@ export function StepUpProvider({ verify, method = 'totp', mock, onRequest, child
       setCode('');
       return;
     }
-    validUntil.current = Date.now() + 5 * 60_000;
+    // API step-up oynasi (StepUp() standart 300 s) bilan mos; server baribir o'zi tekshiradi.
+    validUntil.current = Date.now() + 4 * 60_000;
     pending.current.resolve(true);
     pending.current = null;
     setOpen(false);
   };
+
+  useEffect(() => setStepUpHandler(() => require('session', true)), [require]);
 
   return (
     <StepUpCtx.Provider value={require}>

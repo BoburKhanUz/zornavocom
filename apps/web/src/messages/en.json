@@ -331,6 +331,7 @@
       "tooMany": "Too many attempts. Please wait a moment and try again",
       "credentials": "Incorrect email or password",
       "emailTaken": "An account with this email already exists. Try logging in",
+      "registrationAccepted": "If this email is new, your account has been created. Check your email or log in with your password",
       "email": "Check your email address",
       "password": "Password must be at least 8 characters",
       "name": "Enter your name",

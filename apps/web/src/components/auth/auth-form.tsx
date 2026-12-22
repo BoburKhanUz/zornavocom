@@ -13,7 +13,7 @@ import { api, ERROR_CODES, isApiError } from '@/lib/api';
 import type { AuthSession } from '@/lib/api/schemas';
 import { getRuntimeConfig } from '@/lib/runtime-config';
 import { formatDuration } from '@/lib/utils/format';
-import { MOCK_OTP_CODE } from '@/lib/api/mock/seed';
+import { MOCK_OTP_CODE } from '@/lib/api/mock/constants';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
@@ -37,6 +37,8 @@ function useErrorMessage() {
         return t('credentials');
       case ERROR_CODES.emailTaken:
         return t('emailTaken');
+      case ERROR_CODES.registrationAccepted:
+        return t('registrationAccepted');
       case ERROR_CODES.network:
         return t('network');
       default:
@@ -582,7 +584,8 @@ export function AuthForm({
 
   const provider = async (kind: 'google' | 'telegram') => {
     // TODO(API): haqiqiy rejimda Google Identity Services (idToken) va Telegram Login Widget ulanadi
-    if (!getRuntimeConfig().useMocks) {
+    // Build vaqtidagi shart: production build'da mock provayder kodi bundle'ga kirmaydi.
+    if (process.env.ZORNAVO_MOCKS_COMPILED !== 'true' || !getRuntimeConfig().useMocks) {
       toast({ message: t('providerUnavailable') });
       return;
     }

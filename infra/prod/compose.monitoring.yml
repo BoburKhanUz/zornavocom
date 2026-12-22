@@ -38,6 +38,9 @@ services:
     volumes:
       - ./monitoring/prometheus:/etc/prometheus:ro
       - prometheus-data:/prometheus
+    # API /metrics uchun Bearer token (prometheus.yml: credentials_file). deploy.sh METRICS_TOKEN'dan yozadi.
+    secrets:
+      - metrics_token
     networks: [monitoring]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
@@ -196,7 +199,16 @@ services:
     read_only: true
     devices:
       - /dev/kmsg
+    # Docker socket (/var/run) ULANMAYDI — u host ustidan root huquqini beradi. Docker API'ga faqat
+    # o'qish uchun socket-proxy orqali ulanadi (CONTAINERS, INFO, VERSION; POST=0).
+    # Eslatma: Docker containerd image store (snapshotter) rejimida cAdvisor containerd socket'ini
+    # so'raydi — uni ham ulamang (root'ga teng); bu holda docker yorliqlari bo'lmaydi, cgroup metrikalari qoladi.
+    depends_on:
+      socket-proxy:
+        condition: service_started
+        required: false   # DB serverda compose.monitoring.yml alohida ishlatilganda proxy bo'lmasligi mumkin
     command:
+      - --docker=tcp://socket-proxy:2375
       - --docker_only=true
       - --housekeeping_interval=30s
       - --store_container_labels=false
@@ -204,11 +216,10 @@ services:
       - --disable_metrics=percpu,sched,tcp,udp,disk,referenced_memory,hugetlb
     volumes:
       - /:/rootfs:ro
-      - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
-    networks: [monitoring]
+    networks: [monitoring, socket]
     deploy:
       resources:
         limits: { cpus: "0.5", memory: 256M }
@@ -268,6 +279,8 @@ secrets:
     file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/telegram_alert_bot_token
   grafana_admin_password:
     file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/grafana_admin_password
+  metrics_token:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/metrics_token
 
 volumes:
   prometheus-data:

@@ -1,5 +1,6 @@
 # Lokal ishlab chiqish uchun xizmatlar: PostgreSQL, Redis, Meilisearch, MinIO (R2 o'rniga).
 # Ishga tushirish: docker compose -f infra/dev/docker-compose.yml up -d
+# Portlar faqat 127.0.0.1 ga bog'langan: dev parollari bilan xizmatlar lokal tarmoqqa ochilmaydi.
 name: zornavo-dev
 services:
   postgres:
@@ -8,7 +9,7 @@ services:
       POSTGRES_USER: zornavo
       POSTGRES_PASSWORD: zornavo
       POSTGRES_DB: zornavo
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes: [pg-data:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U zornavo"]
@@ -17,14 +18,14 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
 
   meilisearch:
     image: getmeili/meilisearch:v1.12
     environment:
       MEILI_MASTER_KEY: dev-master-key-change-me
       MEILI_ENV: development
-    ports: ["7700:7700"]
+    ports: ["127.0.0.1:7700:7700"]
     volumes: [meili-data:/meili_data]
 
   minio:
@@ -33,7 +34,7 @@ services:
     environment:
       MINIO_ROOT_USER: zornavo
       MINIO_ROOT_PASSWORD: zornavo-dev-secret
-    ports: ["9000:9000", "9001:9001"]
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
     volumes: [minio-data:/data]
 
   minio-init:
