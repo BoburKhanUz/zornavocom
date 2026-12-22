@@ -33,7 +33,7 @@ import {
   type Column,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PhoneInput } from '@/components/phone-input';
 
@@ -57,6 +57,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
         void qc.invalidateQueries({ queryKey: ['roster'] });
       } else setLink(r.inviteUrl);
     },
+    onError: (e) => toast.error(errorMessage(t, e)),
   });
   const PermToggles = (
     <fieldset className="flex flex-col gap-1 rounded-lg border border-line p-1">
@@ -175,12 +176,12 @@ export default function RosterPage() {
       id: 'perms',
       header: t('roster.colPerms'),
       cell: (a) => (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           {PERM_KEYS.map((k) => (
             <Tooltip key={k} content={manage ? t(`perms.${k}`) : t('roster.noManage')}>
               <span className="inline-flex items-center gap-1.5">
                 <Switch checked={a.permissions[k]} disabled={!manage || a.status !== 'active'} onCheckedChange={(v) => togglePerm(a, k, v)} aria-label={`${a.name}: ${t(`perms.${k}`)}`} />
-                <span className="hidden text-xs text-fg-subtle xl:inline">{t(`perms.${k}`)}</span>
+                <span className="text-xs text-fg-subtle sm:hidden xl:inline">{t(`perms.${k}`)}</span>
               </span>
             </Tooltip>
           ))}

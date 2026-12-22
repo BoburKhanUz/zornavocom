@@ -70,6 +70,9 @@ export const envSchema = z
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
     /** Tinglovchi web ilovasi (ulashish havolalari, OG `url`, email havolalari `/verify-email` …): https://zornavo.com */
     WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
+    /** Studio (artist/leybl kabinetlari) ochiq manzillari — taklif havolalari uchun. */
+    STUDIO_ARTIST_URL: z.string().url().default('http://localhost:3001'),
+    STUDIO_LABEL_URL: z.string().url().default('http://localhost:3001'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
      * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. Klient IP `CF-Connecting-IP` (bo'lmasa

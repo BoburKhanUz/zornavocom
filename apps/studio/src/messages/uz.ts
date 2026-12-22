@@ -25,7 +25,7 @@ export const uz = {
   onboarding: {
     title: 'Studio’ga ulanish', subtitle: "Kim sifatida ulanmoqchisiz? Ma'lumotlarni to'ldiring — moderatorlarimiz tekshirib, tasdiqlaydi.", chooseArtist: "San'atkor", chooseArtistHint: "Yakkaxon ijrochi, guruh yoki bastakor",
     chooseLabel: 'Leybl', chooseLabelHint: "Bir nechta san'atkorni boshqaradigan kompaniya", stepIdentity: "Asosiy ma'lumotlar", stepDocs: 'Hujjatlar', stepSocials: 'Ijtimoiy tarmoqlar', stepBank: 'Bank rekvizitlari',
-    stepContacts: "Kontaktlar", stageName: 'Sahna nomi', stageNameHint: "Tinglovchilar shu nomni ko'radi", realName: "To'liq ism-sharif (pasport bo'yicha)", city: 'Shahar', docs: "Shaxsni tasdiqlovchi hujjat",
+    stepContacts: "Kontaktlar", stageName: 'Sahna nomi', stageNameHint: "Tinglovchilar shu nomni ko'radi", birthDate: "Tug'ilgan sana", realName: "To'liq ism-sharif (pasport bo'yicha)", city: 'Shahar', docs: "Shaxsni tasdiqlovchi hujjat",
     docsHint: "Pasport yoki ID-karta nusxasi (PDF, JPG, PNG). Faqat moderatorlar ko'radi.", docsLabel: "Guvohnoma va ustav nusxalari", docsLabelHint: "Davlat ro'yxatidan o'tganlik guvohnomasi, direktor tayinlangani haqidagi buyruq",
     instagram: 'Instagram', telegram: 'Telegram kanal', youtube: 'YouTube', tiktok: 'TikTok', website: 'Veb-sayt', holderName: 'Hisob egasi', bankName: 'Bank nomi',
     account: 'Hisob raqami yoki karta raqami', accountHint: '20 xonali hisob raqami yoki 16 xonali karta raqami', mfo: 'MFO', inn: 'STIR (INN)', companyName: 'Kompaniya nomi',
@@ -103,7 +103,7 @@ publisher: "Bu leybl nomidan yuklashga ruxsatingiz yo'q",       type: 'Reliz tur
     agree: "Shartnoma matni bilan to'liq tanishdim va uning shartlariga roziman", sign: 'Imzolash', sendCode: 'SMS kod yuborish', codeSent: '{phone} raqamiga 6 xonali kod yuborildi', confirm: 'Tasdiqlash va imzolash',
     signedAt: 'Imzolangan: {date}', hash: 'Matn xeshi', downloadPdf: 'PDF yuklab olish', signedToast: 'Shartnoma imzolandi', scrollToRead: "Imzolash uchun matnni oxirigacha o'qing",
     legalNote: "Elektron imzo sifatida SMS kod, sana-vaqt, IP manzil, qurilma va matn xeshi saqlanadi.", noPending: "Imzolanmagan shartnoma yo'q", noPendingBody: 'Yangi versiya chiqsa sizga xabar beramiz.',
-    superseded: 'Eskirgan', pdfStub: "PDF tayyorlanmoqda — API ulanganda yuklab olinadi", mockCode: 'Namuna rejim: kod {code}',
+    superseded: 'Eskirgan', pdfStub: "PDF hali tayyor emas — birozdan keyin qayta urinib ko'ring", mockCode: 'Namuna rejim: kod {code}',
   },
   invitations: {
     title: 'Leybl takliflari', subtitle: "Leyblga qo'shilish takliflari", accept: 'Qabul qilish', decline: 'Rad etish', permissionsTitle: 'Leybl so‘ragan ruxsatlar:', invitedAt: 'Taklif: {date}',
@@ -146,6 +146,7 @@ publisher: "Bu leybl nomidan yuklashga ruxsatingiz yo'q",       type: 'Reliz tur
     noUploadRight: "{label} nomidan yuklashga ruxsat yo'q", onBehalfOf: '{label} nomidan', revenueHiddenLabels: "Ba'zi leyblar daromadingizni ko'rsatishga ruxsat bermagan: {labels}",
     payoutViaLabel: "Leybl relizlari daromadi leybl orqali to'lanadi",
   },
+  apiErrors: { MFA_INVALID_CODE: "Kod noto'g'ri. Ilovadagi yangi kodni kiriting", MFA_ALREADY_ENABLED: "2FA allaqachon yoqilgan", MFA_SETUP_NOT_STARTED: "Sozlash muddati tugadi — qaytadan boshlang", MFA_REQUIRED: "Avval 2FA kodini tasdiqlang", STEP_UP_REQUIRED: "Amalni tasdiqlash uchun SMS kod kerak", RELEASE_INCOMPLETE: "Reliz to'liq emas — barcha maydonlarni to'ldiring", PUBLISHER_NOT_ALLOWED: "Bu leybl nomidan reliz yuklashga ruxsat yo'q", RELEASE_NOT_EDITABLE: "Relizni hozir o'zgartirib bo'lmaydi", UPLOAD_NOT_FOUND: "Yuklangan fayl topilmadi — qayta yuklang", FILE_TOO_LARGE: "Fayl juda katta", UNSUPPORTED_CONTENT_TYPE: "Fayl turi qo'llab-quvvatlanmaydi", PARTNER_REQUIRED: "Bu amal faqat tasdiqlangan hamkorlar uchun", APPLICATION_EXISTS: "Sizda ko'rib chiqilayotgan ariza bor", INVITATION_EXISTS: "Bu raqamga taklif allaqachon yuborilgan", ALREADY_LINKED: "Artist allaqachon leyblda", ALREADY_MEMBER: "Foydalanuvchi allaqachon jamoada", LAST_OWNER: "Leyblda kamida bitta egasi qolishi kerak", CONTRACT_ALREADY_SIGNED: "Shartnoma allaqachon imzolangan", SIGN_NOT_STARTED: "Avval SMS kod so'rang", OTP_INVALID: "Kod noto'g'ri", OTP_EXPIRED: "Kod muddati tugagan — yangisini so'rang", PAYOUT_BELOW_MINIMUM: "Summa minimal chiqarish summasidan kam", INSUFFICIENT_BALANCE: "Balans yetarli emas", PAYOUT_ACCOUNT_REQUIRED: "Avval to'lov rekvizitlarini kiriting" },
   user: { mode: 'Rejim', roleArtist: "San'atkor", roleLabel: 'Leybl', signedInAs: 'Kirgan: {name}' },
 };
 

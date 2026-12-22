@@ -5,7 +5,7 @@ import { CheckCircle2, Download, FileSignature, FileText, ShieldCheck } from 'lu
 import type { ContractDetail } from '@zornavo/shared';
 import { Badge, Button, Callout, Card, CardBody, CardHeader, Checkbox, EmptyState, OtpInput, PageHeader, Skeleton, StatusBadge, formatDateTime, publicEnv, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi, MOCK_OTP } from '@/lib/api';
+import { errorMessage, getApi, MOCK_OTP } from '@/lib/api';
 import { useSession } from '@/components/session';
 
 function SignFlow({ contract }: { contract: ContractDetail }) {
@@ -23,7 +23,7 @@ function SignFlow({ contract }: { contract: ContractDetail }) {
     const el = box.current;
     if (el && el.scrollHeight <= el.clientHeight + 4) setRead(true);
   }, []);
-  const start = useMutation({ mutationFn: () => api.startContractSign(contract.id), onSuccess: () => setStage('code') });
+  const start = useMutation({ mutationFn: () => api.startContractSign(contract.id), onSuccess: () => setStage('code'), onError: (e) => toast.error(errorMessage(t, e)) });
   const confirm = useMutation({
     mutationFn: (c: string) => api.confirmContractSign(contract.id, c),
     onSuccess: () => {
@@ -128,7 +128,11 @@ export default function ContractsPage() {
                     <p className="mt-1 text-xs text-fg-subtle">{t('contracts.signedAt', { date: formatDateTime(c.signedAt, locale) })}</p>
                     {c.textHash && <p className="mt-0.5 truncate font-mono text-[11px] text-fg-subtle">{t('contracts.hash')}: {c.textHash}</p>}
                   </div>
-                  <Button variant="ghost" size="icon" aria-label={t('contracts.downloadPdf')} onClick={() => toast.info(t('contracts.pdfStub'))}>
+                  <Button variant="ghost" size="icon" aria-label={t('contracts.downloadPdf')} onClick={async () => {
+                    const url = await api.contractPdfUrl(c.id).catch(() => null);
+                    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                    else toast.info(t('contracts.pdfStub'));
+                  }}>
                     <Download />
                   </Button>
                 </li>

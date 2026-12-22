@@ -12,7 +12,7 @@ import {
   type MaskedBankDetails,
   type ReleaseDraft,
   type ReleaseSummary,
-  type TotpSetupResponse,
+  type TotpSetupResult,
 } from '@zornavo/shared';
 import { MOCK_SESSION_COOKIE, mockDelay, mockError, readCookie } from '@zornavo/panel-ui';
 import {
@@ -71,7 +71,7 @@ export function mockApi(): StudioApi {
     team: mockTeam(),
     bank: INITIAL_BANK as MaskedBankDetails | null,
     totp: false,
-    pendingTotp: null as TotpSetupResponse | null,
+    pendingTotp: null as TotpSetupResult | null,
     signCodeSent: new Set<string>(),
   };
   const persona = () => currentPersona();
@@ -164,6 +164,7 @@ export function mockApi(): StudioApi {
       inv.status = accept ? 'accepted' : 'declined';
       return mockDelay(inv);
     },
+    contractPdfUrl: async () => mockDelay(null),
     comments: () => mockDelay(db.comments),
     replyComment: async (id, body) => {
       const c = db.comments.find((x) => x.id === id)!;
@@ -207,17 +208,18 @@ export function mockApi(): StudioApi {
     },
     totpSetup: async () => {
       const secret = 'JBSWY3DPEHPK3PXP' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z2-7]/g, 'Q');
-      db.pendingTotp = {
+      const setup: TotpSetupResult = {
+        factorId: '00000000-0000-4000-8000-000000000001',
         secret,
         otpauthUrl: `otpauth://totp/Zornavo%20Studio:${encodeURIComponent(mockUser(persona()).displayName)}?secret=${secret}&issuer=Zornavo`,
-        backupCodes: Array.from({ length: 10 }, () => `${Math.random().toString().slice(2, 6)}-${Math.random().toString().slice(2, 6)}`),
       };
-      return mockDelay(db.pendingTotp, 400);
+      db.pendingTotp = setup;
+      return mockDelay(setup, 400);
     },
     totpEnable: async (code) => {
-      if (!/^\d{6}$/.test(code)) return mockError(400, 'TOTP_INVALID', 'Invalid code');
+      if (!/^\d{6}$/.test(code)) return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
       db.totp = true;
-      return mockDelay(undefined, 500);
+      return mockDelay(Array.from({ length: 10 }, () => `${Math.random().toString().slice(2, 6)}-${Math.random().toString().slice(2, 6)}`), 500);
     },
     totpDisable: async () => {
       db.totp = false;

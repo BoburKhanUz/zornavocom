@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AUTH_PROVIDERS, LOCALES } from './enums';
 import { DEVICE_PLATFORMS, MEDIA_USAGES, MFA_FACTOR_TYPES } from './domain-enums';
+import { bankDetailsSchema } from './studio';
 import {
   AUDIO_QUALITY_PREFERENCES,
   albumSummarySchema,
@@ -201,6 +202,8 @@ export const partnerApplicationPayloadSchema = z.discriminatedUnion('kind', [
     pinfl: pinflSchema.optional(),
     passportSeries: z.string().regex(/^[A-Z]{2}\d{7}$/).optional(),
     address: z.string().max(500).optional(),
+    /** To'lov rekvizitlari (ariza tasdiqlangach payout_accounts'ga ko'chiriladi). */
+    bank: bankDetailsSchema.optional(),
   }),
   z.object({
     kind: z.literal('label'),

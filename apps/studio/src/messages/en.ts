@@ -25,7 +25,7 @@ export const en: DeepStrings<StudioMessages> = {
   onboarding: {
     title: 'Join Studio', subtitle: 'How do you want to join? Fill in the details — our moderators will review and approve.', chooseArtist: 'Artist', chooseArtistHint: 'Solo performer, band or composer',
     chooseLabel: 'Label', chooseLabelHint: 'A company managing several artists', stepIdentity: 'Basic details', stepDocs: 'Documents', stepSocials: 'Social media', stepBank: 'Bank details',
-    stepContacts: 'Contacts', stageName: 'Stage name', stageNameHint: 'Listeners will see this name', realName: 'Full legal name (as in passport)', city: 'City', docs: 'Identity document',
+    stepContacts: 'Contacts', stageName: 'Stage name', stageNameHint: 'Listeners will see this name', birthDate: 'Date of birth', realName: 'Full legal name (as in passport)', city: 'City', docs: 'Identity document',
     docsHint: 'Copy of passport or ID card (PDF, JPG, PNG). Only moderators can see it.', docsLabel: 'Registration certificate and charter', docsLabelHint: 'State registration certificate, director appointment order',
     instagram: 'Instagram', telegram: 'Telegram channel', youtube: 'YouTube', tiktok: 'TikTok', website: 'Website', holderName: 'Account holder', bankName: 'Bank name',
     account: 'Account or card number', accountHint: '20-digit account number or 16-digit card number', mfo: 'MFO (bank code)', inn: 'Tax ID (INN)', companyName: 'Company name',
@@ -103,7 +103,7 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
     agree: 'I have read the full contract and agree to its terms', sign: 'Sign', sendCode: 'Send SMS code', codeSent: 'A 6-digit code was sent to {phone}', confirm: 'Confirm and sign',
     signedAt: 'Signed: {date}', hash: 'Text hash', downloadPdf: 'Download PDF', signedToast: 'Contract signed', scrollToRead: 'Read to the end to sign',
     legalNote: 'The SMS code, date and time, IP address, device and text hash are stored as your electronic signature.', noPending: 'No contracts to sign', noPendingBody: "We'll let you know when a new version is out.",
-    superseded: 'Superseded', pdfStub: 'PDF is being prepared — available once the API is connected', mockCode: 'Demo mode: code {code}',
+    superseded: 'Superseded', pdfStub: 'The PDF is not ready yet — try again shortly', mockCode: 'Demo mode: code {code}',
   },
   invitations: {
     title: 'Label invitations', subtitle: 'Invitations to join a label', accept: 'Accept', decline: 'Decline', permissionsTitle: 'Permissions requested by the label:', invitedAt: 'Invited: {date}',
@@ -146,5 +146,6 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
     noUploadRight: 'No permission to upload on behalf of {label}', onBehalfOf: 'On behalf of {label}', revenueHiddenLabels: 'Some labels have not allowed you to see revenue: {labels}',
     payoutViaLabel: 'Revenue from label releases is paid out through the label',
   },
+  apiErrors: { MFA_INVALID_CODE: "Wrong code. Enter a fresh code from the app", MFA_ALREADY_ENABLED: "2FA is already enabled", MFA_SETUP_NOT_STARTED: "Setup expired — start again", MFA_REQUIRED: "Confirm your 2FA code first", STEP_UP_REQUIRED: "An SMS code is required to confirm this action", RELEASE_INCOMPLETE: "The release is incomplete — fill in all fields", PUBLISHER_NOT_ALLOWED: "You may not upload releases on behalf of this label", RELEASE_NOT_EDITABLE: "The release cannot be changed right now", UPLOAD_NOT_FOUND: "Uploaded file not found — upload it again", FILE_TOO_LARGE: "File is too large", UNSUPPORTED_CONTENT_TYPE: "File type is not supported", PARTNER_REQUIRED: "Only approved partners can do this", APPLICATION_EXISTS: "You already have an application under review", INVITATION_EXISTS: "An invitation was already sent to this number", ALREADY_LINKED: "The artist is already on the label", ALREADY_MEMBER: "The user is already on the team", LAST_OWNER: "The label must keep at least one owner", CONTRACT_ALREADY_SIGNED: "The contract is already signed", SIGN_NOT_STARTED: "Request an SMS code first", OTP_INVALID: "Wrong code", OTP_EXPIRED: "The code has expired — request a new one", PAYOUT_BELOW_MINIMUM: "Amount is below the minimum payout", INSUFFICIENT_BALANCE: "Insufficient balance", PAYOUT_ACCOUNT_REQUIRED: "Add your payout details first" },
   user: { mode: 'Mode', roleArtist: 'Artist', roleLabel: 'Label', signedInAs: 'Signed in as {name}' },
 };

@@ -149,6 +149,10 @@ export class PolicyService {
     }
 
     if (owner.ownerArtistId) {
+      // Artist nomidagi (mustaqil) kontent — faqat artist a'zolari (va yuqoridagi xodimlar). Leybl a'zolari
+      // artist bilan bog'langan bo'lsa ham mustaqil relizlarni ko'rmaydi/tahrirlamaydi: leybl faqat o'z relizlarini ko'radi.
+      const member = await this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId: owner.ownerArtistId, userId: user.id } } });
+      if (!member) return false;
       const map: Record<ContentAction, ArtistAction> = {
         view: 'view',
         view_stats: 'view_stats',

@@ -171,7 +171,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card className="xl:col-span-2">
               <CardHeader title={t('dashboard.topTracks')} />
               <CardBody className="pt-3">
@@ -229,7 +229,7 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card className="xl:col-span-2">
               <CardHeader title={t('dashboard.geography')} />
               <CardBody className="pt-3">
