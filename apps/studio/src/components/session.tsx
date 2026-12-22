@@ -3,10 +3,10 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'r
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ApiRequestError, Skeleton, ZornavoMark } from '@zornavo/panel-ui';
-import type { StudioContextResponse, UserMe } from '@zornavo/shared';
+import type { PublisherScope, StudioContextResponse, UserMe } from '@zornavo/shared';
 import { getApi } from '@/lib/api';
 import { cabinetUrl, type StudioMode } from '@/lib/mode';
-import { can as canDo, decideAccess, type StudioAction } from '@/lib/permissions';
+import { can as canDo, decideAccess, type StudioAction, type StudioContext } from '@/lib/permissions';
 import { useMode } from './root-providers';
 import { useT } from '@/lib/i18n';
 
@@ -14,7 +14,9 @@ interface Session {
   user: UserMe;
   ctx: StudioContextResponse;
   mode: StudioMode;
-  can: (a: StudioAction) => boolean;
+  /** `scope` — san'atkor rejimida leybl id ('independent'/'all' yoki bo'sh — o'z relizlari). */
+  can: (a: StudioAction, scope?: PublisherScope) => boolean;
+  permCtx: StudioContext;
   hasBothCabinets: boolean;
 }
 
@@ -61,12 +63,13 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   const value = useMemo<Session | null>(() => {
     if (!me.data || !ctx.data) return null;
-    const c = { roles: me.data.roles, artistLabelPermissions: ctx.data.artist?.labelPermissions ?? null, labelRole: ctx.data.label?.role ?? null };
+    const c: StudioContext = { roles: me.data.roles, artistLabels: ctx.data.artist?.labels ?? [], labelRole: ctx.data.label?.role ?? null };
     return {
       user: me.data,
       ctx: ctx.data,
       mode,
-      can: (a) => canDo(mode, c, a),
+      can: (a, scope) => canDo(mode, c, a, scope),
+      permCtx: c,
       hasBothCabinets: me.data.roles.includes('artist') && me.data.roles.includes('label_member'),
     };
   }, [me.data, ctx.data, mode]);

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, Cloud, CloudOff, Copy, Disc, Disc3, ImagePlus, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, Check, CheckCircle2, Cloud, CloudOff, Copy, Disc, Disc3, ImagePlus, Loader2, Plus, Trash2, Upload, UserRound, X } from 'lucide-react';
 import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, releaseInputSchema, type Credit, type CreditRole, type ReleaseInput, type ReleaseType } from '@zornavo/shared';
 import {
   Avatar,
@@ -34,6 +34,7 @@ import {
   type Step,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { publisherOptions } from '@/lib/permissions';
 import { getApi, getUploadClient } from '@/lib/api';
 import { useSession } from './session';
 
@@ -58,6 +59,8 @@ interface WizardState {
   id: string;
   type: ReleaseType | null;
   artistId: string | null;
+  /** null — mustaqil reliz; aks holda leybl id */
+  publisherLabelId: string | null;
   title: string;
   genreId: string;
   secondaryGenreId: string;
@@ -80,16 +83,17 @@ const STORAGE_KEY = 'zn.wizard.draft';
 const uid = () => Math.random().toString(36).slice(2, 10);
 const today = () => new Date().toISOString().slice(0, 10);
 
-function emptyState(artistId: string | null): WizardState {
-  return { id: `draft_${uid()}`, type: null, artistId, title: '', genreId: '', secondaryGenreId: '', language: '', copyrightLine: '', upc: '', cover: null, tracks: [], scheduleMode: 'asap', releaseDate: '', agree: false };
+function emptyState(artistId: string | null, publisherLabelId: string | null = null): WizardState {
+  return { id: `draft_${uid()}`, type: null, artistId, publisherLabelId, title: '', genreId: '', secondaryGenreId: '', language: '', copyrightLine: '', upc: '', cover: null, tracks: [], scheduleMode: 'asap', releaseDate: '', agree: false };
 }
 
 type ErrKey = keyof typeof import('@/messages/uz').uz.wizard.errors;
 
 /** Har bir qadam uchun xatolar (xato kalitlari). */
-function validate(s: WizardState, needArtist: boolean, uploads: Record<string, UploadInfo>): Record<number, ErrKey[]> {
+function validate(s: WizardState, needArtist: boolean, uploads: Record<string, UploadInfo>, publishers: (string | null)[]): Record<number, ErrKey[]> {
   const e: Record<number, ErrKey[]> = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
   if (!s.type) e[0].push('type');
+  if (!needArtist && !publishers.includes(s.publisherLabelId ?? null)) e[0].push('publisher');
   if (needArtist && !s.artistId) e[0].push('artist');
   if (!s.title.trim()) e[1].push('title');
   if (!s.genreId) e[1].push('genre');
@@ -107,13 +111,15 @@ function validate(s: WizardState, needArtist: boolean, uploads: Record<string, U
 
 export function ReleaseWizard() {
   const { t, locale } = useT();
-  const { mode, ctx, can } = useSession();
+  const { mode, ctx, can, permCtx } = useSession();
+  const publishers = useMemo(() => publisherOptions(permCtx), [permCtx]);
+  const memberships = (ctx.artist?.labels ?? []).filter((m) => m.status === 'active');
   const api = getApi();
   const qc = useQueryClient();
   const needArtist = mode === 'label';
   const genres = useQuery({ queryKey: ['genres'], queryFn: () => api.genres() });
   const roster = useQuery({ queryKey: ['roster'], queryFn: () => api.roster(), enabled: needArtist });
-  const [s, setS] = useState<WizardState>(() => emptyState(mode === 'artist' ? (ctx.artist?.id ?? null) : null));
+  const [s, setS] = useState<WizardState>(() => (mode === 'artist' ? emptyState(ctx.artist?.id ?? null) : emptyState(null, ctx.label?.id ?? null)));
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState<Set<number>>(new Set([0]));
   const [attempted, setAttempted] = useState<Set<number>>(new Set());
@@ -172,7 +178,7 @@ export function ReleaseWizard() {
     return () => window.removeEventListener('beforeunload', h);
   }, [uploads]);
 
-  const errors = useMemo(() => validate(s, needArtist, uploads), [s, needArtist, uploads]);
+  const errors = useMemo(() => validate(s, needArtist, uploads, publishers), [s, needArtist, uploads, publishers]);
   const stepIds = ['type', 'details', 'cover', 'tracks', 'credits', 'schedule', 'review'] as const;
   const steps: Step[] = stepIds.map((id, i) => ({ id, label: t(`wizard.steps.${id}`), invalid: attempted.has(i) && errors[i].length > 0 }));
   const showErr = (i: number, k: ErrKey) => (attempted.has(i) && errors[i].includes(k) ? t(`wizard.errors.${k}`) : undefined);
@@ -285,6 +291,7 @@ export function ReleaseWizard() {
       releaseDate: s.scheduleMode === 'date' ? s.releaseDate : today(),
       copyrightLine: s.copyrightLine || undefined,
       upc: s.upc || undefined,
+      publisherLabelId: mode === 'label' ? (ctx.label?.id ?? null) : (s.publisherLabelId ?? null),
       tracks: s.tracks.map((tr) => ({ title: tr.title.trim(), version: tr.version || undefined, audioUploadId: tr.uploadId!, durationSec: tr.durationSec ?? undefined, explicit: tr.explicit, isrc: tr.isrc || undefined, language: tr.language, credits: tr.credits.filter((c) => c.name.trim()) })),
     };
     // Mock ID'lar UUID emas — klient tomonda faqat bo'sh emasligini tekshiramiz (API to'liq tekshiradi)
@@ -377,6 +384,42 @@ export function ReleaseWizard() {
                   <Field label={t('wizard.chooseArtist')} hint={t('wizard.chooseArtistHint')} error={showErr(0, 'artist')}>
                     <Select value={s.artistId ?? undefined} onValueChange={(v) => update({ artistId: v })} placeholder={t('common.select')} options={allowedArtists.map((a) => ({ value: a.artistId, label: a.name }))} />
                   </Field>
+                )}
+                {!needArtist && memberships.length > 0 && (
+                  <fieldset>
+                    <legend className="mb-3 text-sm font-medium text-fg">{t('publisher.wizardLabel')}</legend>
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={t('publisher.wizardLabel')}>
+                      {[null, ...memberships.map((m) => m.labelId)].map((id) => {
+                        const m = memberships.find((x) => x.labelId === id);
+                        const allowed = publishers.includes(id);
+                        const sel = (s.publisherLabelId ?? null) === id;
+                        return (
+                          <button
+                            key={id ?? 'independent'}
+                            type="button"
+                            role="radio"
+                            aria-checked={sel}
+                            aria-disabled={!allowed}
+                            onClick={() => allowed && update({ publisherLabelId: id })}
+                            className={cn(
+                              'flex min-h-20 items-start gap-3 rounded-xl border p-4 text-left transition-colors',
+                              sel ? 'border-accent bg-accent/[0.08]' : 'border-line-strong',
+                              allowed ? (sel ? '' : 'hover:border-white/25 hover:bg-white/[0.02]') : 'cursor-not-allowed opacity-50',
+                            )}
+                          >
+                            <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', sel ? 'bg-accent text-accent-fg' : 'bg-white/5 text-fg-muted')}>
+                              {id ? <Building2 className="size-5" /> : <UserRound className="size-5" />}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block font-semibold text-fg">{m ? m.labelName : t('publisher.independent')}</span>
+                              <span className="block text-xs text-fg-subtle">{!m ? t('publisher.independentHint') : allowed ? t('publisher.labelHint', { label: m.labelName }) : t('publisher.noUploadRight', { label: m.labelName })}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {showErr(0, 'publisher') && <p role="alert" className="mt-2 text-xs text-red-400">{showErr(0, 'publisher')}</p>}
+                  </fieldset>
                 )}
                 <fieldset>
                   <legend className="mb-3 text-sm font-medium text-fg">{t('wizard.chooseType')}</legend>
@@ -654,6 +697,7 @@ export function ReleaseWizard() {
                       [t('wizard.language'), s.language ? t(`languages.${s.language}`) : '—'],
                       [t('wizard.releaseDate'), s.scheduleMode === 'asap' ? t('wizard.asap') : formatDate(s.releaseDate, locale)],
                       [t('releases.colTracks'), t('wizard.tracksCount', { count: s.tracks.length })],
+                      [t('publisher.column'), mode === 'label' ? (ctx.label?.name ?? '—') : (memberships.find((m) => m.labelId === s.publisherLabelId)?.labelName ?? t('publisher.independent'))],
                     ].map(([k, v]) => (
                       <div key={k} className="min-w-0">
                         <dt className="text-xs text-fg-subtle">{k}</dt>

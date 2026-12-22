@@ -44,7 +44,7 @@ export default function LyricsPage() {
   const { mode } = useSession();
   const api = getApi();
   const stats = useQuery({ queryKey: ['stats', mode, '28d', 'all'], queryFn: () => api.stats(mode, '28d') });
-  const tracks = stats.data?.topTracks ?? [];
+  const tracks = useMemo(() => stats.data?.topTracks ?? [], [stats.data]);
   const [trackId, setTrackId] = useState<string>('');
   const [text, setText] = useState(SAMPLE);
   const [lines, setLines] = useState<LrcLine[]>(() => SAMPLE.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => ({ time: null, text: l })));

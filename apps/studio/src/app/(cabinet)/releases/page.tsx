@@ -9,14 +9,23 @@ import { Avatar, Button, Callout, DataTable, DefinitionList, EmptyState, PageHea
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
+import { PublisherBadge } from '@/components/publisher';
+import { inScope, labelOwnsRelease } from '@/lib/permissions';
 
 function ReleasesInner() {
   const { t, locale } = useT();
-  const { mode, can } = useSession();
+  const { mode, can, ctx } = useSession();
   const api = getApi();
   const router = useRouter();
   const params = useSearchParams();
-  const q = useQuery({ queryKey: ['releases', mode], queryFn: () => api.releases(mode) });
+  const q = useQuery({
+    queryKey: ['releases', mode],
+    queryFn: () => api.releases(mode),
+    // Leybl kabineti faqat o'z relizlarini ko'rsatadi (API ham cheklaydi — bu qo'shimcha himoya)
+    select: (rows) => (mode === 'label' && ctx.label ? rows.filter((r) => labelOwnsRelease(ctx.label!.id, r)) : rows),
+  });
+  const labels = mode === 'artist' ? (ctx.artist?.labels ?? []) : [];
+  const canEdit = (r: ReleaseSummary) => (mode === 'artist' ? can('release.upload', r.labelId ?? undefined) : can('release.uploadOnBehalf'));
   const [open, setOpen] = useState<ReleaseSummary | null>(null);
   const canUpload = mode === 'artist' ? can('release.upload') : can('release.uploadOnBehalf');
 
@@ -42,6 +51,7 @@ function ReleasesInner() {
       ),
     },
     ...(mode === 'label' ? [{ id: 'type', header: t('releases.colType'), cell: (r: ReleaseSummary) => t(`releaseTypes.${r.type}`), sortValue: (r: ReleaseSummary) => r.type }] : []),
+    ...(labels.length ? [{ id: 'publisher', header: t('publisher.column'), cell: (r: ReleaseSummary) => <PublisherBadge labelName={r.labelName} />, sortValue: (r: ReleaseSummary) => r.labelName ?? '' }] : []),
     { id: 'status', header: t('releases.colStatus'), cell: (r) => <StatusBadge status={r.status} />, sortValue: (r) => r.status },
     { id: 'date', header: t('releases.colDate'), cell: (r) => formatDate(r.releaseDate, locale), sortValue: (r) => r.releaseDate },
     { id: 'tracks', header: t('releases.colTracks'), align: 'right', cell: (r) => r.trackCount, sortValue: (r) => r.trackCount, hideOnMobile: true },
@@ -84,6 +94,9 @@ function ReleasesInner() {
         filters={[
           { id: 'status', label: t('releases.colStatus'), options: CONTENT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })), predicate: (r, v) => r.status === v },
           { id: 'type', label: t('releases.colType'), options: RELEASE_TYPES.map((s) => ({ value: s, label: t(`releaseTypes.${s}`) })), predicate: (r, v) => r.type === v },
+          ...(labels.length
+            ? [{ id: 'publisher', label: t('publisher.filter'), options: [{ value: 'independent', label: t('publisher.independent') }, ...labels.map((m) => ({ value: m.labelId, label: m.labelName }))], predicate: (r: ReleaseSummary, v: string) => inScope(r, v) }]
+            : []),
         ]}
         onRowClick={setOpen}
         empty={
@@ -117,7 +130,7 @@ function ReleasesInner() {
         footer={
           open && (
             <>
-              {(open.status === 'draft' || open.status === 'rejected') && canUpload && (
+              {(open.status === 'draft' || open.status === 'rejected') && canEdit(open) && (
                 <Button asChild>
                   <Link href={`/releases/new?from=${open.id}`}>
                     <Pencil /> {open.status === 'draft' ? t('releases.continueDraft') : t('releases.fixAndResubmit')}
@@ -157,6 +170,7 @@ function ReleasesInner() {
                 { label: t('releases.colStreams'), value: open.streams ? formatCompact(open.streams, locale) : '—' },
                 { label: t('releases.colUpdated'), value: formatDateTime(open.updatedAt, locale) },
                 { label: t('releases.colArtist'), value: open.artistName },
+                { label: t('publisher.column'), value: <PublisherBadge labelName={open.labelName} /> },
               ]}
             />
           </div>

@@ -74,7 +74,7 @@ export const uz = {
     onDateHint: "Kamida 3 kun oldin rejalashtirish tavsiya etiladi — muxlislarga e'lon qilishga ulgurasiz", releaseDate: 'Reliz sanasi', reviewTitle: 'Yuborishdan oldin tekshiring', reviewHint: "Yuborilgandan keyin reliz moderatsiyaga tushadi. Tasdiqlanguncha o'zgartirish mumkin emas.",
     agreeRights: "Bu yozuvlarga barcha huquqlar menga tegishli yoki ulardan foydalanishga ruxsatim bor", submit: 'Moderatsiyaga yuborish', submitted: 'Reliz moderatsiyaga yuborildi', submittedBody: "Audio qayta ishlangach moderatorlar ko'rib chiqadi. Natija haqida xabar beramiz.",
     missing: "To'ldirilmagan: {fields}", edit: "O'zgartirish", tracksCount: '{count} ta trek', duration: 'Davomiyligi', uploadingWait: 'Fayllar yuklanishini kuting', errors: {
-      type: 'Reliz turini tanlang', title: 'Reliz nomini kiriting', genre: 'Janrni tanlang', language: 'Tilni tanlang', cover: 'Talabga mos muqova yuklang', tracks: 'Kamida bitta trek yuklang',
+publisher: "Bu leybl nomidan yuklashga ruxsatingiz yo'q",       type: 'Reliz turini tanlang', title: 'Reliz nomini kiriting', genre: 'Janrni tanlang', language: 'Tilni tanlang', cover: 'Talabga mos muqova yuklang', tracks: 'Kamida bitta trek yuklang',
       trackTitle: 'Barcha treklarga nom bering', credits: "Har bir trekda kamida bitta muallif bo'lsin", date: 'Reliz sanasini tanlang', datePast: "Sana o'tib ketgan", isrc: "ISRC formati noto'g'ri (UZ-ABC-26-00001)", artist: "San'atkorni tanlang", agree: 'Huquqlarni tasdiqlang',
     },
   },
@@ -108,7 +108,7 @@ export const uz = {
   invitations: {
     title: 'Leybl takliflari', subtitle: "Leyblga qo'shilish takliflari", accept: 'Qabul qilish', decline: 'Rad etish', permissionsTitle: 'Leybl so‘ragan ruxsatlar:', invitedAt: 'Taklif: {date}',
     accepted: 'Taklif qabul qilindi', declined: 'Taklif rad etildi', emptyTitle: "Takliflar yo'q", emptyBody: "Leybl sizni taklif qilsa, shu yerda ko'rinadi.", leaveNote: "Leybldan chiqsangiz ham kabinetingiz va relizlaringiz saqlanib qoladi.",
-    acceptConfirmTitle: '{label} leybliga qo‘shilasizmi?', acceptConfirmBody: "Qabul qilsangiz, leybl sizning nomingizdan reliz yuklashi va daromad leyblga tushishi mumkin.",
+    acceptConfirmTitle: '{label} leybliga qo‘shilasizmi?', acceptConfirmBody: "Leybl sizning nomingizdan reliz yuklay oladi; faqat shu leybl nomidan chiqqan relizlar daromadi leybl orqali o'tadi. Boshqa leyblaringiz va mustaqil relizlaringiz o'zgarmaydi.",
   },
   perms: { canUpload: 'Reliz yuklash', canEditProfile: 'Profilni tahrirlash', canViewRevenue: "Daromadni ko'rish", canUploadHint: "San'atkor o'zi reliz yuklay oladi", canEditProfileHint: "Bio, rasm va havolalarni o'zgartira oladi", canViewRevenueHint: "Daromad hisobotlarini ko'ra oladi" },
   comments: {
@@ -136,6 +136,15 @@ export const uz = {
     bankTitle: "To'lov rekvizitlari", bankBody: "Daromad shu hisobga o'tkaziladi. Xavfsizlik uchun saqlangan rekvizitlar to'liq ko'rsatilmaydi.", noBank: "Rekvizitlar kiritilmagan", change: "O'zgartirish", addBank: "Rekvizit qo'shish",
     bankSaved: 'Rekvizitlar saqlandi', updatedAt: 'Yangilangan: {date}', stepUpNote: "O'zgartirishdan oldin shaxsingizni SMS kod bilan tasdiqlaysiz.", bankLocked: "Leyblga tegishli san'atkorlar daromadi leyblga tushadi — rekvizitlarni leybl boshqaradi.",
     sessionsTitle: 'Faol sessiyalar', sessionsBody: "Boshqa qurilmalardan chiqish kerak bo'lsa, barcha sessiyalarni yakunlang.", endSessions: 'Boshqa sessiyalarni yakunlash', sessionsEnded: 'Boshqa qurilmalardagi sessiyalar yakunlandi',
+  },
+  publisher: {
+    filter: 'Nashriyotchi', all: 'Barcha relizlar', independent: 'Mustaqil', column: 'Nashriyotchi',
+    labelsTitle: 'Mening leyblarim', labelsHint: "Bir vaqtda bir nechta leyblda bo'lishingiz mumkin. Ruxsatlar har bir leybl relizlari uchun alohida; mustaqil relizlar har doim sizniki.",
+    labelsEmpty: "Siz hozircha mustaqil san'atkorsiz. Leybl takliflari «Takliflar» bo'limida ko'rinadi.", since: '{date} dan beri', ended: 'Tugagan', verified: 'Tasdiqlangan',
+    perms: { canUpload: 'Reliz yuklash', canEditProfile: 'Profilni tahrirlash', canViewRevenue: "Daromadni ko'rish" }, allowed: 'ruxsat', denied: "ruxsat yo'q",
+    wizardLabel: 'Kim nashr qiladi?', independentHint: "Reliz va undan tushadigan daromad to'liq sizniki", labelHint: "Reliz {label} katalogiga qo'shiladi, daromad leybl orqali",
+    noUploadRight: "{label} nomidan yuklashga ruxsat yo'q", onBehalfOf: '{label} nomidan', revenueHiddenLabels: "Ba'zi leyblar daromadingizni ko'rsatishga ruxsat bermagan: {labels}",
+    payoutViaLabel: "Leybl relizlari daromadi leybl orqali to'lanadi",
   },
   user: { mode: 'Rejim', roleArtist: "San'atkor", roleLabel: 'Leybl', signedInAs: 'Kirgan: {name}' },
 };

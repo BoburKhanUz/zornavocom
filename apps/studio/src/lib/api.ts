@@ -42,19 +42,25 @@ import {
   type TotpSetupResponse,
   type UserMe,
   type ApplicationState,
+  type PublisherScope,
+  PUBLISHER_SCOPE_ALL,
+  PUBLISHER_SCOPE_INDEPENDENT,
   artistProfileSchema,
 } from '@zornavo/shared';
 import { ApiRequestError, createApiClient, mockDelay, mockError, publicEnv, readCookie, MOCK_SESSION_COOKIE } from '@zornavo/panel-ui';
 import {
   GENRES,
   INITIAL_BANK,
+  LABEL,
   MOCK_OTP,
+  labelNameOf,
+  mockCatalog,
+  mockMemberships,
   PERSONAS,
   mockComments,
   mockContext,
   mockContracts,
   mockInvitations,
-  mockReleases,
   mockRoster,
   mockStatements,
   mockStats,
@@ -78,7 +84,8 @@ export interface StudioApi {
   context(): Promise<StudioContextResponse>;
   submitArtistApplication(data: ArtistApplication): Promise<ApplicationState>;
   submitLabelApplication(data: LabelApplication): Promise<ApplicationState>;
-  stats(mode: StudioMode, range: StatsRange, artistId?: string): Promise<StatsOverview>;
+  /** `publisher` — san'atkor rejimida 'all' | 'independent' | leybl id. */
+  stats(mode: StudioMode, range: StatsRange, opts?: { artistId?: string; publisher?: PublisherScope }): Promise<StatsOverview>;
   releases(mode: StudioMode): Promise<ReleaseSummary[]>;
   genres(): Promise<Genre[]>;
   getDraft(id: string): Promise<ReleaseDraft | null>;
@@ -86,7 +93,7 @@ export interface StudioApi {
   submitRelease(input: ReleaseInput, draftId: string): Promise<ReleaseSummary>;
   profile(): Promise<ArtistProfile>;
   updateProfile(data: ArtistProfileUpdate): Promise<ArtistProfile>;
-  statements(mode: StudioMode): Promise<RevenueStatement[]>;
+  statements(mode: StudioMode, publisher?: PublisherScope): Promise<RevenueStatement[]>;
   contracts(): Promise<ContractDetail[]>;
   startContractSign(id: string): Promise<void>;
   confirmContractSign(id: string, code: string): Promise<ContractDetail>;
@@ -131,7 +138,7 @@ function realApi(): StudioApi {
     context: () => api.get('/studio/context', { schema: studioContextSchema }),
     submitArtistApplication: (d) => api.post('/studio/applications/artist', d, { schema: applicationStateSchema }),
     submitLabelApplication: (d) => api.post('/studio/applications/label', d, { schema: applicationStateSchema }),
-    stats: (mode, range, artistId) => api.get(`/studio/${mode}/stats`, { query: { range, artistId }, schema: statsOverviewSchema }),
+    stats: (mode, range, opts) => api.get(`/studio/${mode}/stats`, { query: { range, artistId: opts?.artistId, publisher: opts?.publisher }, schema: statsOverviewSchema }),
     releases: (mode) => api.get(`/studio/${mode}/releases`, { schema: z.array(releaseSummarySchema) }),
     genres: () => api.get('/catalog/genres', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), ru: z.string(), en: z.string() }) })) }),
     getDraft: (id) => api.get(`/studio/drafts/${encodeURIComponent(id)}`, { schema: releaseDraftSchema.nullable() }),
@@ -139,7 +146,7 @@ function realApi(): StudioApi {
     submitRelease: (input, draftId) => api.post('/studio/releases', { ...input, draftId }, { schema: releaseSummarySchema }),
     profile: () => api.get('/studio/artist/profile', { schema: artistProfileSchema }),
     updateProfile: (d) => api.patch('/studio/artist/profile', d, { schema: artistProfileSchema }),
-    statements: (mode) => api.get(`/studio/${mode}/revenue/statements`, { schema: z.array(revenueStatementSchema) }),
+    statements: (mode, publisher) => api.get(`/studio/${mode}/revenue/statements`, { query: { publisher }, schema: z.array(revenueStatementSchema) }),
     contracts: () => api.get('/studio/contracts', { schema: z.array(contractDetailSchema) }),
     startContractSign: async (id) => void (await api.post(`/studio/contracts/${encodeURIComponent(id)}/sign`, { agree: true }, { schema: ok })),
     confirmContractSign: (id, code) => api.post(`/studio/contracts/${encodeURIComponent(id)}/confirm`, { code }, { schema: contractDetailSchema }),
@@ -183,9 +190,11 @@ function setMockSession(persona: Persona | null) {
   document.cookie = persona ? `${MOCK_SESSION_COOKIE}=${persona}; path=/; max-age=86400; samesite=strict` : `${MOCK_SESSION_COOKIE}=; path=/; max-age=0`;
 }
 
+const PERSONA_ARTIST: Partial<Record<Persona, string>> = { artist: 'art-nurafshon', artist_signed: 'art-kamron', both: 'art-azamat' };
+
 function mockApi(): StudioApi {
   const db = {
-    releases: { artist: mockReleases(false), label: mockReleases(true) },
+    catalog: mockCatalog(),
     drafts: new Map<string, ReleaseDraft>(),
     profile: {
       id: 'art-nurafshon',
@@ -195,8 +204,7 @@ function mockApi(): StudioApi {
       bannerUrl: null,
       socials: { instagram: 'https://instagram.com/nurafshon.music', telegram: 'https://t.me/nurafshon_music', youtube: '', tiktok: '', website: '' },
       verified: true,
-      labelId: null,
-      labelName: null,
+      labels: [],
     } as ArtistProfile,
     contracts: mockContracts(),
     invitations: mockInvitations(),
@@ -229,8 +237,16 @@ function mockApi(): StudioApi {
     context: () => mockDelay(mockContext(persona(), db.totp)),
     submitArtistApplication: async () => mockDelay<ApplicationState>({ kind: 'artist', status: 'pending', submittedAt: new Date().toISOString(), rejectionReason: null }, 900),
     submitLabelApplication: async () => mockDelay<ApplicationState>({ kind: 'label', status: 'pending', submittedAt: new Date().toISOString(), rejectionReason: null }, 900),
-    stats: (mode, range, artistId) => mockDelay(mockStats(range, mode === 'label' && !artistId ? 3.4 : 1, artistId ? artistId.length : 7), 450),
-    releases: (mode) => mockDelay(db.releases[mode]),
+    stats: (mode, range, opts) => {
+      const pub = opts?.publisher ?? PUBLISHER_SCOPE_ALL;
+      const scale = mode === 'label' && !opts?.artistId ? 3.4 : pub === PUBLISHER_SCOPE_ALL ? 1 : pub === PUBLISHER_SCOPE_INDEPENDENT ? 0.45 : pub === LABEL.id ? 0.4 : 0.15;
+      return mockDelay(mockStats(range, scale, (opts?.artistId?.length ?? 7) + pub.length), 450);
+    },
+    releases: (mode) => {
+      const artistId = PERSONA_ARTIST[persona()] ?? '';
+      // API ham shunday cheklaydi: leybl faqat o'z relizlarini, san'atkor faqat o'zinikini ko'radi
+      return mockDelay(db.catalog.filter((r) => (mode === 'label' ? r.labelId === LABEL.id : r.artistId === artistId)));
+    },
     genres: () => mockDelay(GENRES),
     getDraft: async (id) => mockDelay(db.drafts.get(id) ?? null, 120),
     saveDraft: async (d) => {
@@ -254,18 +270,23 @@ function mockApi(): StudioApi {
         updatedAt: new Date().toISOString(),
         rejectionReason: null,
         streams: 0,
+        labelId: input.publisherLabelId,
+        labelName: labelNameOf(input.publisherLabelId),
       };
       void scheduled;
-      db.releases.artist.unshift(r);
-      db.releases.label.unshift(r);
+      db.catalog.unshift(r);
       return mockDelay(r, 1200);
     },
-    profile: () => mockDelay(db.profile),
+    profile: () => mockDelay({ ...db.profile, labels: mockMemberships(persona()).filter((m) => m.status === 'active').map((m) => ({ id: m.labelId, name: m.labelName })) }),
     updateProfile: async (d) => {
       db.profile = { ...db.profile, stageName: d.stageName, bio: d.bio, socials: d.socials };
       return mockDelay(db.profile, 600);
     },
-    statements: () => mockDelay(mockStatements()),
+    statements: (mode, publisher = PUBLISHER_SCOPE_ALL) => {
+      const scopes = mode === 'label' ? [LABEL.id] : [null, ...mockMemberships(persona()).filter((m) => m.permissions.canViewRevenue).map((m) => m.labelId)];
+      const pick = publisher === PUBLISHER_SCOPE_ALL ? scopes : scopes.filter((x) => (publisher === PUBLISHER_SCOPE_INDEPENDENT ? x === null : x === publisher));
+      return mockDelay(mockStatements(pick));
+    },
     contracts: () => mockDelay(db.contracts),
     startContractSign: async (id) => {
       db.signCodeSent.add(id);

@@ -157,6 +157,8 @@ export const releaseInputSchema = z.object({
   copyrightLine: z.string().max(200).optional(),
   upc: z.string().regex(/^\d{12,13}$/).optional().or(z.literal('')),
   tracks: z.array(releaseTrackInputSchema).min(1),
+  /** Kim nashr qiladi: null — mustaqil (reliz san'atkorning o'ziniki), aks holda san'atkor faol a'zo bo'lgan leybl id. Leybl rejimida — shu leybl. */
+  publisherLabelId: z.string().nullable(),
 });
 export type ReleaseInput = z.infer<typeof releaseInputSchema>;
 
@@ -177,8 +179,18 @@ export const releaseSummarySchema = z.object({
   updatedAt: z.string(),
   rejectionReason: z.string().nullable(),
   streams: z.number().int(),
+  /** Relizga egalik qiluvchi leybl; null — mustaqil reliz (san'atkorniki). Leybl kabineti faqat o'z labelId relizlarini ko'radi. */
+  labelId: z.string().nullable(),
+  labelName: z.string().nullable(),
 });
 export type ReleaseSummary = z.infer<typeof releaseSummarySchema>;
+
+// ---------- Nashriyotchi doirasi ----------
+/** San'atkor statistikasi/daromadi filtri: 'all' — hammasi, 'independent' — mustaqil relizlar, yoki leybl id. */
+export const PUBLISHER_SCOPE_ALL = 'all' as const;
+export const PUBLISHER_SCOPE_INDEPENDENT = 'independent' as const;
+export const publisherScopeSchema = z.string().min(1).describe("'all' | 'independent' | labelId");
+export type PublisherScope = z.infer<typeof publisherScopeSchema>;
 
 // ---------- Statistika ----------
 export const STATS_RANGES = ['7d', '28d', '90d', '365d'] as const;
@@ -190,6 +202,7 @@ export const statsQuerySchema = z.object({
   range: z.enum(STATS_RANGES).default('28d'),
   granularity: z.enum(STATS_GRANULARITIES).default('day'),
   artistId: z.string().optional(),
+  publisher: publisherScopeSchema.optional(),
 });
 export type StatsQuery = z.infer<typeof statsQuerySchema>;
 
@@ -225,8 +238,8 @@ export const artistProfileSchema = z.object({
   bannerUrl: z.string().nullable(),
   socials: socialLinksSchema,
   verified: z.boolean(),
-  labelId: z.string().nullable(),
-  labelName: z.string().nullable(),
+  /** San'atkor bir vaqtda bir nechta leyblda faol bo'lishi mumkin. */
+  labels: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 export type ArtistProfile = z.infer<typeof artistProfileSchema>;
 
@@ -244,6 +257,9 @@ export const revenueStatementSchema = z.object({
   grossUzs: z.number(),
   netUzs: z.number(),
   status: z.enum(['open', 'calculated', 'paid']),
+  /** Hisobot doirasi: null — mustaqil relizlar (to'lov san'atkorga), aks holda shu leybl relizlari (to'lov leybl orqali). */
+  labelId: z.string().nullable(),
+  labelName: z.string().nullable(),
 });
 export type RevenueStatement = z.infer<typeof revenueStatementSchema>;
 
@@ -278,6 +294,17 @@ export const labelArtistPermissionsSchema = z.object({
   canViewRevenue: z.boolean(),
 });
 export type LabelArtistPermissions = z.infer<typeof labelArtistPermissionsSchema>;
+
+/** San'atkorning bitta leybldagi a'zoligi (san'atkor bir nechta leyblda bo'lishi mumkin). Ruxsatlar faqat shu leybl relizlariga taalluqli. */
+export const artistLabelMembershipSchema = z.object({
+  labelId: z.string(),
+  labelName: z.string(),
+  labelVerified: z.boolean(),
+  status: z.enum(['active', 'ended']),
+  joinedAt: z.string(),
+  permissions: labelArtistPermissionsSchema,
+});
+export type ArtistLabelMembership = z.infer<typeof artistLabelMembershipSchema>;
 
 export const labelArtistSchema = z.object({
   artistId: z.string(),
@@ -358,7 +385,7 @@ export const localeSchema = z.enum(LOCALES);
 /** GET /studio/context — joriy foydalanuvchining kabinet konteksti (GET /me ustiga). */
 export const studioContextSchema = z.object({
   artist: z
-    .object({ id: z.string(), name: z.string(), verified: z.boolean(), labelId: z.string().nullable(), labelName: z.string().nullable(), labelPermissions: labelArtistPermissionsSchema.nullable() })
+    .object({ id: z.string(), name: z.string(), verified: z.boolean(), labels: z.array(artistLabelMembershipSchema) })
     .nullable(),
   label: z.object({ id: z.string(), name: z.string(), role: z.enum(LABEL_MEMBER_ROLES), verified: z.boolean() }).nullable(),
   application: applicationStateSchema.nullable(),

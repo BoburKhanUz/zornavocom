@@ -1,0 +1,102 @@
+'use client';
+import { BadgeCheck, Building2, Check, FileText, Mic2, X, Zap } from 'lucide-react';
+import { Badge, Button, PageHeader, StatusBadge, Switch, Tabs, TabsContent, TabsList, TabsTrigger, formatCompact, formatDate, formatRelative, type FilterDef } from '@zornavo/panel-ui';
+import { useT } from '@/lib/i18n';
+import { useUpdateRow } from '@/lib/hooks';
+import { ResourceTable } from '@/components/resource-table';
+import type { ApplicationRow } from '@/lib/mock-data';
+
+export default function ArtistsPage() {
+  const { t, locale } = useT();
+  const updApp = useUpdateRow('applications');
+  const updClaim = useUpdateRow('claims');
+  const updArtist = useUpdateRow('catalogArtists');
+  const undo = t('common.undo');
+  const pendingFilter = <T extends { status: string }>(): FilterDef<T>[] => [{ id: 'status', label: t('cols.status'), options: ['pending', 'approved', 'rejected'].map((s) => ({ value: s, label: t(`status.${s as 'pending'}`) })), predicate: (r: T, v: string) => r.status === v }];
+  return (
+    <>
+      <PageHeader title={t('artists.title')} description={t('artists.subtitle')} />
+      <Tabs defaultValue="applications">
+        <TabsList>
+          <TabsTrigger value="applications">{t('artists.tabApplications')}</TabsTrigger>
+          <TabsTrigger value="artists">{t('artists.tabArtists')}</TabsTrigger>
+          <TabsTrigger value="labels">{t('artists.tabLabels')}</TabsTrigger>
+          <TabsTrigger value="claims">{t('artists.tabClaims')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="applications">
+          <ResourceTable
+            resource="applications"
+            label={t('artists.tabApplications')}
+            searchText={(a) => `${a.name} ${a.applicant} ${a.phone}`}
+            filters={pendingFilter<ApplicationRow>()}
+            initialSort={{ id: 'date', dir: 'desc' }}
+            columns={[
+              { id: 'name', header: t('cols.name'), primary: true, sortValue: (a) => a.name, cell: (a) => <span className="flex items-center gap-2 font-medium text-fg">{a.kind === 'label' ? <Building2 className="size-4 text-fg-subtle" /> : <Mic2 className="size-4 text-fg-subtle" />}{a.name}</span> },
+              { id: 'kind', header: t('artists.kind'), cell: (a) => <Badge tone={a.kind === 'label' ? 'purple' : 'info'}>{a.kind === 'label' ? t('artists.label') : t('artists.artist')}</Badge> },
+              { id: 'applicant', header: t('artists.applicant'), cell: (a) => <span className="flex flex-col"><span>{a.applicant}</span><span className="text-xs text-fg-subtle">{a.phone}</span></span>, hideOnMobile: true },
+              { id: 'docs', header: t('artists.documents'), cell: (a) => <span className="inline-flex items-center gap-1 text-fg-muted"><FileText className="size-3.5" /> {a.documents}</span>, hideOnMobile: true },
+              { id: 'date', header: t('cols.created'), sortValue: (a) => a.submittedAt, cell: (a) => formatRelative(a.submittedAt, locale) },
+              { id: 'status', header: t('cols.status'), cell: (a) => <StatusBadge status={a.status} /> },
+            ]}
+            rowActions={(a) => a.status === 'pending' && (
+              <span className="flex gap-1">
+                <Button size="sm" onClick={() => updApp(a.id, { status: 'approved' }, { message: t('artists.approved'), undoLabel: undo, before: { status: 'pending' } })}><Check /> {t('artists.approve')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => updApp(a.id, { status: 'rejected' }, { message: t('artists.rejectedMsg'), undoLabel: undo, before: { status: 'pending' } })}><X /> {t('artists.reject')}</Button>
+              </span>
+            )}
+          />
+        </TabsContent>
+        <TabsContent value="artists">
+          <ResourceTable
+            resource="catalogArtists"
+            label={t('artists.tabArtists')}
+            searchText={(a) => a.name}
+            initialSort={{ id: 'listeners', dir: 'desc' }}
+            columns={[
+              { id: 'name', header: t('cols.artist'), primary: true, sortValue: (a) => a.name, cell: (a) => <span className="flex items-center gap-1.5 font-medium text-fg">{a.name}{a.verified && <BadgeCheck className="size-4 text-accent" aria-label={t('catalog.verified')} />}</span> },
+              { id: 'label', header: t('cols.label'), cell: (a) => (a.labels.length ? a.labels.join(', ') : '—'), hideOnMobile: true },
+              { id: 'listeners', header: t('cols.listeners'), align: 'right', sortValue: (a) => a.listeners, cell: (a) => formatCompact(a.listeners, locale) },
+              { id: 'verified', header: t('catalog.verified'), cell: (a) => <Switch checked={a.verified} aria-label={`${a.name}: ${t('catalog.verified')}`} onCheckedChange={(v) => updArtist(a.id, { verified: v }, { message: t('artists.updated'), undoLabel: undo, before: { verified: a.verified } })} /> },
+              { id: 'auto', header: <span className="inline-flex items-center gap-1"><Zap className="size-3.5" /> {t('artists.autoApprove')}</span>, mobileLabel: t('artists.autoApprove'), cell: (a) => <Switch checked={a.autoApprove} aria-label={`${a.name}: ${t('artists.autoApprove')}`} onCheckedChange={(v) => updArtist(a.id, { autoApprove: v }, { message: t('artists.updated'), undoLabel: undo, before: { autoApprove: a.autoApprove } })} /> },
+            ]}
+          />
+        </TabsContent>
+        <TabsContent value="labels">
+          <ResourceTable
+            resource="labels"
+            label={t('artists.tabLabels')}
+            searchText={(l) => `${l.name} ${l.inn} ${l.owner}`}
+            columns={[
+              { id: 'name', header: t('cols.label'), primary: true, sortValue: (l) => l.name, cell: (l) => <span className="font-medium text-fg">{l.name}</span> },
+              { id: 'inn', header: 'STIR', cell: (l) => <span className="font-mono text-xs">{l.inn}</span> },
+              { id: 'owner', header: t('cols.user'), cell: (l) => l.owner, hideOnMobile: true },
+              { id: 'artists', header: t('artists.tabArtists'), align: 'right', sortValue: (l) => l.artists, cell: (l) => l.artists },
+              { id: 'created', header: t('cols.created'), sortValue: (l) => l.createdAt, cell: (l) => formatDate(l.createdAt, locale), hideOnMobile: true },
+              { id: 'status', header: t('cols.status'), cell: (l) => <StatusBadge status={l.status} /> },
+            ]}
+          />
+        </TabsContent>
+        <TabsContent value="claims">
+          <ResourceTable
+            resource="claims"
+            label={t('artists.tabClaims')}
+            searchText={(c) => `${c.artistPage} ${c.claimant}`}
+            columns={[
+              { id: 'page', header: t('artists.claimTarget'), primary: true, cell: (c) => <span className="font-medium text-fg">{c.artistPage}</span> },
+              { id: 'claimant', header: t('cols.claimant'), cell: (c) => c.claimant },
+              { id: 'evidence', header: t('artists.evidence'), cell: (c) => <span className="text-fg-muted">{c.evidence}</span>, hideOnMobile: true },
+              { id: 'date', header: t('cols.created'), sortValue: (c) => c.submittedAt, cell: (c) => formatRelative(c.submittedAt, locale) },
+              { id: 'status', header: t('cols.status'), cell: (c) => <StatusBadge status={c.status} /> },
+            ]}
+            rowActions={(c) => c.status === 'pending' && (
+              <span className="flex gap-1">
+                <Button size="sm" onClick={() => updClaim(c.id, { status: 'approved' }, { message: t('artists.approved'), undoLabel: undo, before: { status: 'pending' } })}><Check /> {t('artists.approve')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => updClaim(c.id, { status: 'rejected' }, { message: t('artists.rejectedMsg'), undoLabel: undo, before: { status: 'pending' } })}><X /> {t('artists.reject')}</Button>
+              </span>
+            )}
+          />
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+}

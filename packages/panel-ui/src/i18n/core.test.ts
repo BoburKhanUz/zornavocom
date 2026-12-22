@@ -31,3 +31,11 @@ describe('translator', () => {
     expect(t('c')).toBe('C');
   });
 });
+
+describe('lookup', () => {
+  it("nuqtali kalitlarni (ruxsat nomlari) topadi", () => {
+    const t = createTranslator({ perms: { 'catalog.edit': 'Katalogni tahrirlash' }, a: { b: 'ok' } });
+    expect(t('perms.catalog.edit')).toBe('Katalogni tahrirlash');
+    expect(t('a.b')).toBe('ok');
+  });
+});

@@ -88,3 +88,22 @@ export function delta(current: number, previous: number): number | null {
   if (!previous) return null;
   return (current - previous) / previous;
 }
+
+const REL: Record<Locale, { now: string; m: string; h: string; d: string }> = {
+  'uz-Latn': { now: 'hozirgina', m: '{n} daq. oldin', h: '{n} soat oldin', d: '{n} kun oldin' },
+  'uz-Cyrl': { now: 'ҳозиргина', m: '{n} дақ. олдин', h: '{n} соат олдин', d: '{n} кун олдин' },
+  ru: { now: 'только что', m: '{n} мин назад', h: '{n} ч назад', d: '{n} дн назад' },
+  en: { now: 'just now', m: '{n} min ago', h: '{n} h ago', d: '{n} d ago' },
+};
+
+/** Nisbiy vaqt ("5 daq. oldin"); 7 kundan eski bo'lsa — sana. */
+export function formatRelative(iso: string | Date, locale: Locale, now: number = Date.now()) {
+  const t = typeof iso === 'string' ? Date.parse(iso) : iso.getTime();
+  const min = Math.round((now - t) / 60_000);
+  const s = REL[locale];
+  if (min < 1) return s.now;
+  if (min < 60) return s.m.replace('{n}', String(min));
+  if (min < 60 * 24) return s.h.replace('{n}', String(Math.floor(min / 60)));
+  if (min < 60 * 24 * 7) return s.d.replace('{n}', String(Math.floor(min / 1440)));
+  return formatDate(new Date(t), locale);
+}

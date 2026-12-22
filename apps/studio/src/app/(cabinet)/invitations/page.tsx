@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Inbox, X } from 'lucide-react';
 import type { LabelInvitation } from '@zornavo/shared';
 import { Avatar, Button, Callout, Card, CardBody, ConfirmDialog, EmptyState, PageHeader, Skeleton, StatusBadge, formatDate, toast } from '@zornavo/panel-ui';
+import { MyLabelsCard } from '@/components/publisher';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 
@@ -25,6 +26,7 @@ export default function InvitationsPage() {
   return (
     <>
       <PageHeader title={t('invitations.title')} description={t('invitations.subtitle')} />
+      <div className="mb-6"><MyLabelsCard /></div>
       <div className="flex max-w-3xl flex-col gap-3">
         {q.isLoading && <Skeleton className="h-40 rounded-xl" />}
         {q.data?.length === 0 && (

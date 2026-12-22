@@ -26,7 +26,6 @@ export function formatLrcTime(sec: number): string {
 
 function sanitize(text: string) {
   // Qator ichida [ ] teg sifatida talqin qilinmasligi uchun; boshqaruv belgilari olib tashlanadi
-  // eslint-disable-next-line no-control-regex
   return text.replace(/[\u0000-\u001f]/g, ' ').trim();
 }
 

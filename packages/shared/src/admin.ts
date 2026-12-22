@@ -373,3 +373,7 @@ export const ipAllowlistEntrySchema = z.object({
 });
 
 export const contentStatusListSchema = z.array(z.enum(CONTENT_STATUSES));
+
+export type EditHistoryEntry = z.infer<typeof editHistoryEntrySchema>;
+export type PrivacyRequest = z.infer<typeof privacyRequestSchema>;
+export type TakedownRequest = z.infer<typeof takedownRequestSchema>;

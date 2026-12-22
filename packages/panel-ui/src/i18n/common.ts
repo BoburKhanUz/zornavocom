@@ -38,7 +38,7 @@ export const commonUz = {
     replace: 'Almashtirish', checking: 'Tekshirilmoqda…',
   },
   status: {
-    draft: 'Qoralama', processing: 'Qayta ishlanmoqda', in_review: 'Moderatsiyada', rejected: 'Rad etilgan', scheduled: 'Rejalashtirilgan', published: 'Chiqarilgan', taken_down: 'Olib tashlangan',
+    calculated: 'Hisoblangan', declined: 'Rad etildi', draft: 'Qoralama', processing: 'Qayta ishlanmoqda', in_review: 'Moderatsiyada', rejected: 'Rad etilgan', scheduled: 'Rejalashtirilgan', published: 'Chiqarilgan', taken_down: 'Olib tashlangan',
     pending: 'Kutilmoqda', approved: 'Tasdiqlangan', active: 'Faol', inactive: 'Nofaol', invited: 'Taklif qilingan', blocked: 'Bloklangan', signed: 'Imzolangan', open: 'Ochiq', paid: "To'langan",
     failed: 'Xato', succeeded: 'Muvaffaqiyatli', refunded: 'Qaytarilgan', paused: "To'xtatilgan", ended: 'Tugagan', resolved: 'Hal qilingan', closed: 'Yopilgan', expired: "Muddati o'tgan",
   },
@@ -88,7 +88,7 @@ export const commonRu: DeepStrings<CommonMessages> = {
     replace: 'Заменить', checking: 'Проверка…',
   },
   status: {
-    draft: 'Черновик', processing: 'Обработка', in_review: 'На модерации', rejected: 'Отклонён', scheduled: 'Запланирован', published: 'Опубликован', taken_down: 'Снят',
+    calculated: 'Рассчитан', declined: 'Отклонено', draft: 'Черновик', processing: 'Обработка', in_review: 'На модерации', rejected: 'Отклонён', scheduled: 'Запланирован', published: 'Опубликован', taken_down: 'Снят',
     pending: 'Ожидает', approved: 'Одобрен', active: 'Активен', inactive: 'Неактивен', invited: 'Приглашён', blocked: 'Заблокирован', signed: 'Подписан', open: 'Открыт', paid: 'Оплачен',
     failed: 'Ошибка', succeeded: 'Успешно', refunded: 'Возвращён', paused: 'Приостановлен', ended: 'Завершён', resolved: 'Решён', closed: 'Закрыт', expired: 'Истёк',
   },
@@ -132,7 +132,7 @@ export const commonEn: DeepStrings<CommonMessages> = {
     invalidType: "This file type isn't accepted. Allowed: {types}", tooLarge: 'File is too large. Max: {max}', allowed: 'Formats: {types} · up to {max}', replace: 'Replace', checking: 'Checking…',
   },
   status: {
-    draft: 'Draft', processing: 'Processing', in_review: 'In review', rejected: 'Rejected', scheduled: 'Scheduled', published: 'Published', taken_down: 'Taken down', pending: 'Pending',
+    calculated: 'Calculated', declined: 'Declined', draft: 'Draft', processing: 'Processing', in_review: 'In review', rejected: 'Rejected', scheduled: 'Scheduled', published: 'Published', taken_down: 'Taken down', pending: 'Pending',
     approved: 'Approved', active: 'Active', inactive: 'Inactive', invited: 'Invited', blocked: 'Blocked', signed: 'Signed', open: 'Open', paid: 'Paid', failed: 'Failed',
     succeeded: 'Succeeded', refunded: 'Refunded', paused: 'Paused', ended: 'Ended', resolved: 'Resolved', closed: 'Closed', expired: 'Expired',
   },

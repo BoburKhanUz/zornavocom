@@ -101,10 +101,14 @@ export function interpolate(template: string, vars?: Record<string, string | num
 }
 
 export function lookup(messages: Messages, key: string): string | undefined {
+  const parts = key.split('.');
   let cur: string | Messages | undefined = messages;
-  for (const part of key.split('.')) {
+  for (let i = 0; i < parts.length; i++) {
     if (cur === undefined || typeof cur === 'string') return undefined;
-    cur = cur[part];
+    // Kalitning o'zida nuqta bo'lishi mumkin (masalan, ruxsat nomlari: 'catalog.edit')
+    const rest = parts.slice(i).join('.');
+    if (i < parts.length - 1 && typeof cur[rest] === 'string') return cur[rest] as string;
+    cur = cur[parts[i]!];
   }
   return typeof cur === 'string' ? cur : undefined;
 }

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Info, Landmark, Lock, Sparkles, Wallet } from 'lucide-react';
 import type { RevenueStatement } from '@zornavo/shared';
@@ -7,13 +8,19 @@ import { Button, Callout, Card, CardBody, CardHeader, DataTable, EmptyState, Fie
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
+import { PublisherBadge, PublisherFilter } from '@/components/publisher';
+import { revenueScopes } from '@/lib/permissions';
 
 export default function RevenuePage() {
   const { t, locale } = useT();
-  const { mode, can } = useSession();
+  const { mode, can, ctx, permCtx } = useSession();
   const api = getApi();
   const allowed = can('revenue.view');
-  const q = useQuery({ queryKey: ['statements', mode], queryFn: () => api.statements(mode), enabled: allowed });
+  const [publisher, setPublisher] = useState<string>('all');
+  const multi = mode === 'artist' && revenueScopes(permCtx).length > 2;
+  const q = useQuery({ queryKey: ['statements', mode, publisher], queryFn: () => api.statements(mode, mode === 'artist' ? publisher : undefined), enabled: allowed });
+  // Daromadni ko'rsatishga ruxsat bermagan leyblar — foydalanuvchiga nega ko'rinmasligini tushuntiramiz
+  const hiddenLabels = mode === 'artist' ? (ctx.artist?.labels ?? []).filter((m) => !m.permissions.canViewRevenue).map((m) => m.labelName) : [];
   const bank = useQuery({ queryKey: ['bank'], queryFn: () => api.bankDetails(), enabled: allowed && can('bank.edit') });
   const periodLabel = (p: string) => formatDate(`${p}-01`, locale, { month: 'long', year: 'numeric' });
 
@@ -29,7 +36,8 @@ export default function RevenuePage() {
   }
 
   const columns: Column<RevenueStatement>[] = [
-    { id: 'period', header: t('revenue.period'), primary: true, cell: (r) => <span className="font-medium capitalize text-fg">{periodLabel(r.period)}</span>, sortValue: (r) => r.period },
+    { id: 'period', header: t('revenue.period'), primary: true, cell: (r) => <span className="whitespace-nowrap font-medium capitalize text-fg">{periodLabel(r.period)}</span>, sortValue: (r) => r.period },
+    ...(multi ? [{ id: 'publisher', header: t('publisher.column'), cell: (r: RevenueStatement) => <PublisherBadge labelName={r.labelName} />, sortValue: (r: RevenueStatement) => r.labelName ?? '' } satisfies Column<RevenueStatement>] : []),
     { id: 'streams', header: t('revenue.countedStreams'), align: 'right', cell: (r) => formatNumber(r.countedStreams, locale), sortValue: (r) => r.countedStreams },
     { id: 'share', header: t('revenue.share'), align: 'right', cell: (r) => formatPercent(r.countedStreams / r.totalPlatformStreams, locale, 3), hideOnMobile: true },
     { id: 'gross', header: t('revenue.gross'), align: 'right', cell: (r) => formatUzs(r.grossUzs, locale) },
@@ -40,16 +48,21 @@ export default function RevenuePage() {
 
   return (
     <>
-      <PageHeader title={t('revenue.title')} description={t('revenue.subtitle')} />
+      <PageHeader title={t('revenue.title')} description={t('revenue.subtitle')} actions={multi && <PublisherFilter value={publisher} onChange={setPublisher} scopes={revenueScopes(permCtx)} />} />
       <Callout tone="accent" icon={<Sparkles />} title={t('revenue.freeTitle')} className="mb-6">
         {t('revenue.freeBody')}
       </Callout>
+      {hiddenLabels.length > 0 && (
+        <Callout tone="info" icon={<Lock />} className="mb-6">
+          {t('publisher.revenueHiddenLabels', { labels: hiddenLabels.join(', ') })}
+        </Callout>
+      )}
       <div className="grid gap-3 sm:grid-cols-3 lg:gap-4">
         <KpiCard label={t('revenue.balance')} value={0} format={(v) => formatUzs(v, locale)} icon={<Wallet />} hint={t('revenue.payoutDisabled')} loading={q.isLoading} />
         <KpiCard label={t('revenue.countedStreams')} value={total} icon={<Info />} hint={`6 ${t('common.month').toLowerCase()}`} loading={q.isLoading} />
         <KpiCard label={t('revenue.net')} value={0} format={(v) => formatUzs(v, locale)} icon={<Landmark />} hint={t('revenue.payoutDisabled')} loading={q.isLoading} />
       </div>
-      <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mt-6 grid gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
           <h2 className="mb-3 text-base font-semibold text-fg">{t('revenue.statements')}</h2>
           <DataTable
@@ -59,9 +72,9 @@ export default function RevenuePage() {
             error={q.error}
             onRetry={() => q.refetch()}
             columns={columns}
-            getRowId={(r) => r.period}
+            getRowId={(r) => `${r.labelId ?? 'independent'}-${r.period}`}
             toolbar={
-              <Button variant="secondary" size="sm" disabled={!q.data} onClick={() => downloadCsv('zornavo-revenue.csv', [['period', 'counted_streams', 'gross_uzs', 'net_uzs', 'status'], ...(q.data ?? []).map((r) => [r.period, r.countedStreams, r.grossUzs, r.netUzs, r.status])])}>
+              <Button variant="secondary" size="sm" disabled={!q.data} onClick={() => downloadCsv('zornavo-revenue.csv', [['period', 'publisher', 'counted_streams', 'gross_uzs', 'net_uzs', 'status'], ...(q.data ?? []).map((r) => [r.period, r.labelName ?? 'independent', r.countedStreams, r.grossUzs, r.netUzs, r.status])])}>
                 <Download /> {t('common.exportCsv')}
               </Button>
             }
@@ -90,6 +103,7 @@ export default function RevenuePage() {
                 <Button disabled>{t('revenue.requestPayout')}</Button>
               </fieldset>
               <p className="mt-3 text-xs text-fg-subtle">{t('revenue.payoutDisabled')}</p>
+              {multi && <p className="mt-1 text-xs text-fg-subtle">{t('publisher.payoutViaLabel')}</p>}
             </CardBody>
           </Card>
           {can('bank.edit') && (

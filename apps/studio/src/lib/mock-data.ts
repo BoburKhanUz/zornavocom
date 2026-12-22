@@ -3,6 +3,7 @@
  * Mutatsiyalar xotirada saqlanadi va sahifa yangilanganda tiklanadi.
  */
 import type {
+  ArtistLabelMembership,
   ContractDetail,
   FanComment,
   LabelArtist,
@@ -30,7 +31,23 @@ function rng(seed: number) {
   };
 }
 
-const LABEL = { id: 'lbl-oltin-nota', name: 'Oltin Nota Records' };
+export const LABEL = { id: 'lbl-oltin-nota', name: 'Oltin Nota Records' };
+export const LABEL_SHARQ = { id: 'lbl-sharq', name: 'Sharq Sadolari' };
+const LABEL_NAMES: Record<string, string> = { [LABEL.id]: LABEL.name, [LABEL_SHARQ.id]: LABEL_SHARQ.name };
+export const labelNameOf = (id: string | null) => (id ? LABEL_NAMES[id] ?? id : null);
+
+/** San'atkor bir vaqtda bir nechta leyblda bo'lishi mumkin; ruxsatlar har bir leybl uchun alohida. */
+export function mockMemberships(persona: Persona): ArtistLabelMembership[] {
+  const oltin = (p: ArtistLabelMembership['permissions'], joinedAt: string): ArtistLabelMembership => ({ labelId: LABEL.id, labelName: LABEL.name, labelVerified: true, status: 'active', joinedAt, permissions: p });
+  if (persona === 'artist')
+    return [
+      oltin({ canUpload: true, canEditProfile: true, canViewRevenue: true }, '2025-02-10'),
+      { labelId: LABEL_SHARQ.id, labelName: LABEL_SHARQ.name, labelVerified: false, status: 'active', joinedAt: '2026-06-01', permissions: { canUpload: false, canEditProfile: false, canViewRevenue: false } },
+    ];
+  if (persona === 'artist_signed') return [oltin({ canUpload: false, canEditProfile: true, canViewRevenue: false }, '2026-04-02')];
+  if (persona === 'both') return [oltin({ canUpload: true, canEditProfile: true, canViewRevenue: true }, '2024-10-01')];
+  return [];
+}
 
 export function mockUser(persona: Persona): UserMe {
   const roles: UserMe['roles'] = ['listener'];
@@ -61,11 +78,11 @@ export function mockUser(persona: Persona): UserMe {
 export function mockContext(persona: Persona, totpEnabled: boolean): StudioContextResponse {
   const artist =
     persona === 'artist'
-      ? { id: 'art-nurafshon', name: 'Nurafshon', verified: true, labelId: null, labelName: null, labelPermissions: null }
+      ? { id: 'art-nurafshon', name: 'Nurafshon', verified: true, labels: mockMemberships(persona) }
       : persona === 'artist_signed'
-        ? { id: 'art-kamron', name: 'Kamron Saidov', verified: false, labelId: LABEL.id, labelName: LABEL.name, labelPermissions: { canUpload: false, canEditProfile: true, canViewRevenue: false } }
+        ? { id: 'art-kamron', name: 'Kamron Saidov', verified: false, labels: mockMemberships(persona) }
         : persona === 'both'
-          ? { id: 'art-azamat', name: 'Azamat', verified: true, labelId: LABEL.id, labelName: LABEL.name, labelPermissions: { canUpload: true, canEditProfile: true, canViewRevenue: true } }
+          ? { id: 'art-azamat', name: 'Azamat', verified: true, labels: mockMemberships(persona) }
           : null;
   const label =
     persona === 'label_owner' || persona === 'both'
@@ -141,32 +158,40 @@ export function mockStats(range: StatsRange, scale: number, seed: number): Stats
 }
 
 // ---------- Relizlar ----------
-export function mockReleases(label: boolean): ReleaseSummary[] {
-  const base: Omit<ReleaseSummary, 'artistName' | 'artistId'>[] = [
-    { id: 'rel-1', title: 'Samarqand tunlari', type: 'album', status: 'published', coverUrl: null, trackCount: 11, releaseDate: '2026-09-12', updatedAt: '2026-09-12T08:00:00Z', rejectionReason: null, streams: 1284500 },
-    { id: 'rel-2', title: 'Bahor kuyi', type: 'single', status: 'published', coverUrl: null, trackCount: 1, releaseDate: '2026-05-03', updatedAt: '2026-05-03T08:00:00Z', rejectionReason: null, streams: 932110 },
-    { id: 'rel-3', title: 'Yangi yil kechasi', type: 'single', status: 'scheduled', coverUrl: null, trackCount: 1, releaseDate: '2026-12-31', updatedAt: '2026-12-18T14:10:00Z', rejectionReason: null, streams: 0 },
-    { id: 'rel-4', title: 'Shamol', type: 'ep', status: 'in_review', coverUrl: null, trackCount: 4, releaseDate: '2027-01-15', updatedAt: '2026-12-21T10:42:00Z', rejectionReason: null, streams: 0 },
-    { id: 'rel-5', title: 'Ona (akustik)', type: 'single', status: 'rejected', coverUrl: null, trackCount: 1, releaseDate: null, updatedAt: '2026-12-10T16:05:00Z', rejectionReason: "Muqova o'lchami 3000x3000 dan kichik (1600x1600). Iltimos, yuqori sifatli muqova yuklang.", streams: 0 },
-    { id: 'rel-6', title: 'Ishonch', type: 'single', status: 'processing', coverUrl: null, trackCount: 1, releaseDate: '2027-01-20', updatedAt: '2026-12-22T09:15:00Z', rejectionReason: null, streams: 0 },
-    { id: 'rel-7', title: 'Nomsiz qoralama', type: 'ep', status: 'draft', coverUrl: null, trackCount: 2, releaseDate: null, updatedAt: '2026-12-20T19:30:00Z', rejectionReason: null, streams: 0 },
-    { id: 'rel-8', title: 'Eski qo‘shiqlar', type: 'compilation', status: 'taken_down', coverUrl: null, trackCount: 9, releaseDate: '2025-11-01', updatedAt: '2026-08-01T12:00:00Z', rejectionReason: null, streams: 210450 },
-  ];
-  const artists = label
-    ? [
-        ['art-nurafshon', 'Nurafshon'],
-        ['art-kamron', 'Kamron Saidov'],
-        ['art-samo', 'Samo Band'],
-        ['art-malika', 'Malika Oydin'],
-      ]
-    : [['art-nurafshon', 'Nurafshon']];
-  const list = base.map((r, i) => ({ ...r, artistId: artists[i % artists.length][0], artistName: artists[i % artists.length][1] }));
-  if (label)
-    list.push(
-      { id: 'rel-9', title: 'Tumaris', type: 'single', status: 'published', coverUrl: null, trackCount: 1, releaseDate: '2026-10-20', updatedAt: '2026-10-20T08:00:00Z', rejectionReason: null, streams: 455300, artistId: 'art-malika', artistName: 'Malika Oydin' },
-      { id: 'rel-10', title: 'Yo‘llar', type: 'album', status: 'in_review', coverUrl: null, trackCount: 8, releaseDate: '2027-02-01', updatedAt: '2026-12-22T07:50:00Z', rejectionReason: null, streams: 0, artistId: 'art-samo', artistName: 'Samo Band' },
-    );
-  return list;
+type R = Omit<ReleaseSummary, 'labelName'>;
+const N = ['art-nurafshon', 'Nurafshon'] as const;
+const K = ['art-kamron', 'Kamron Saidov'] as const;
+const S = ['art-samo', 'Samo Band'] as const;
+const M = ['art-malika', 'Malika Oydin'] as const;
+const rel = (id: string, title: string, type: R['type'], status: R['status'], trackCount: number, releaseDate: string | null, updatedAt: string, streams: number, [artistId, artistName]: readonly [string, string], labelId: string | null, rejectionReason: string | null = null): R => ({
+  id, title, type, status, coverUrl: null, trackCount, releaseDate, updatedAt, rejectionReason, streams, artistId, artistName, labelId,
+});
+
+/** Platformadagi relizlar: har birining egasi — mustaqil san'atkor (labelId=null) yoki leybl. */
+const CATALOG: R[] = [
+  rel('rel-1', 'Samarqand tunlari', 'album', 'published', 11, '2026-09-12', '2026-09-12T08:00:00Z', 1284500, N, LABEL.id),
+  rel('rel-2', 'Bahor kuyi', 'single', 'published', 1, '2026-05-03', '2026-05-03T08:00:00Z', 932110, N, null),
+  rel('rel-3', 'Yangi yil kechasi', 'single', 'scheduled', 1, '2026-12-31', '2026-12-18T14:10:00Z', 0, N, LABEL_SHARQ.id),
+  rel('rel-4', 'Shamol', 'ep', 'in_review', 4, '2027-01-15', '2026-12-21T10:42:00Z', 0, N, LABEL.id),
+  rel('rel-5', 'Ona (akustik)', 'single', 'rejected', 1, null, '2026-12-10T16:05:00Z', 0, N, null, "Muqova o'lchami 3000x3000 dan kichik (1600x1600). Iltimos, yuqori sifatli muqova yuklang."),
+  rel('rel-6', 'Ishonch', 'single', 'processing', 1, '2027-01-20', '2026-12-22T09:15:00Z', 0, N, null),
+  rel('rel-7', 'Nomsiz qoralama', 'ep', 'draft', 2, null, '2026-12-20T19:30:00Z', 0, N, null),
+  rel('rel-8', 'Eski qo‘shiqlar', 'compilation', 'taken_down', 9, '2025-11-01', '2026-08-01T12:00:00Z', 210450, N, LABEL_SHARQ.id),
+  rel('rel-9', 'Tumaris', 'single', 'published', 1, '2026-10-20', '2026-10-20T08:00:00Z', 455300, M, LABEL.id),
+  rel('rel-10', 'Yo‘llar', 'album', 'in_review', 8, '2027-02-01', '2026-12-22T07:50:00Z', 0, S, LABEL.id),
+  rel('rel-11', 'Kuz', 'single', 'published', 1, '2026-11-02', '2026-11-02T08:00:00Z', 188200, K, LABEL.id),
+  rel('rel-12', 'Ko‘cha', 'ep', 'published', 5, '2026-07-14', '2026-07-14T08:00:00Z', 301900, S, LABEL.id),
+  rel('rel-13', 'Mustaqil yo‘l', 'single', 'published', 1, '2026-08-08', '2026-08-08T08:00:00Z', 77400, K, null),
+  rel('rel-14', 'Sharq qo‘shig‘i', 'single', 'published', 1, '2026-03-21', '2026-03-21T08:00:00Z', 120300, M, LABEL_SHARQ.id),
+];
+
+export function mockCatalog(): ReleaseSummary[] {
+  return CATALOG.map((r) => ({ ...r, labelName: labelNameOf(r.labelId) }));
+}
+
+/** San'atkor kabineti: shu san'atkorning barcha relizlari (mustaqil + barcha leyblari). Leybl kabineti: faqat shu leybl egalik qilganlari. */
+export function mockReleases(view: { artistId: string } | { labelId: string }): ReleaseSummary[] {
+  return mockCatalog().filter((r) => ('artistId' in view ? r.artistId === view.artistId : r.labelId === view.labelId));
 }
 
 export const GENRES = [
@@ -201,17 +226,23 @@ export function mockTeam(): LabelTeamMember[] {
   ];
 }
 
-export function mockStatements(): RevenueStatement[] {
+/** Daromad hisobotlari doiralar bo'yicha: mustaqil (labelId=null) va har bir leybl. */
+export function mockStatements(scopes: (string | null)[]): RevenueStatement[] {
   const months = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06'];
-  return months.map((period, i) => ({
-    period,
-    countedStreams: Math.round(140000 - i * 14000 + (i % 2) * 6100),
-    totalPlatformStreams: 48_200_000 - i * 3_100_000,
-    sharePercent: 0,
-    grossUzs: 0,
-    netUzs: 0,
-    status: i === 0 ? 'open' : 'calculated',
-  }));
+  const weight = (id: string | null) => (id === null ? 1 : id === LABEL.id ? 0.8 : 0.35);
+  return scopes.flatMap((labelId) =>
+    months.map((period, i) => ({
+      period,
+      countedStreams: Math.round((140000 - i * 14000 + (i % 2) * 6100) * weight(labelId)),
+      totalPlatformStreams: 48_200_000 - i * 3_100_000,
+      sharePercent: 0,
+      grossUzs: 0,
+      netUzs: 0,
+      status: i === 0 ? ('open' as const) : ('calculated' as const),
+      labelId,
+      labelName: labelNameOf(labelId),
+    })),
+  );
 }
 
 const CONTRACT_BODY = `ZORNAVO PLATFORMASIDA KONTENT JOYLASHTIRISH BO'YICHA LITSENZIYA SHARTNOMASI (OFERTA)

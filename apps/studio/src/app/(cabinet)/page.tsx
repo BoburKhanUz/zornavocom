@@ -29,18 +29,24 @@ import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { aggregate } from '@/lib/series';
+import { statsScopes } from '@/lib/permissions';
+import { MyLabelsCard, PublisherFilter } from '@/components/publisher';
 
 type Metric = 'streams' | 'listeners' | 'followers' | 'likes';
 
 export default function DashboardPage() {
   const { t, locale } = useT();
-  const { user, ctx, mode, can } = useSession();
+  const { user, ctx, mode, can, permCtx } = useSession();
   const api = getApi();
   const [range, setRange] = useState<StatsRange>('28d');
   const [granularity, setGranularity] = useState<StatsGranularity>('day');
   const [metric, setMetric] = useState<Metric>('streams');
   const [artistId, setArtistId] = useState<string>('all');
-  const stats = useQuery({ queryKey: ['stats', mode, range, artistId], queryFn: () => api.stats(mode, range, artistId === 'all' ? undefined : artistId) });
+  const [publisher, setPublisher] = useState<string>('all');
+  const stats = useQuery({
+    queryKey: ['stats', mode, range, artistId, publisher],
+    queryFn: () => api.stats(mode, range, mode === 'label' ? { artistId: artistId === 'all' ? undefined : artistId } : { publisher }),
+  });
   const roster = useQuery({ queryKey: ['roster'], queryFn: () => api.roster(), enabled: mode === 'label' });
   const contracts = useQuery({ queryKey: ['contracts'], queryFn: () => api.contracts() });
   const releases = useQuery({ queryKey: ['releases', mode], queryFn: () => api.releases(mode) });
@@ -69,6 +75,7 @@ export default function DashboardPage() {
                 />
               </div>
             )}
+            {mode === 'artist' && <PublisherFilter value={publisher} onChange={setPublisher} scopes={statsScopes(permCtx)} />}
             <Segmented
               label={t('dashboard.range')}
               value={range}
@@ -157,6 +164,12 @@ export default function DashboardPage() {
             />
             <CardBody>{data ? <TimeSeriesChart title={metricLabel[metric]} data={series} xKey="date" series={[{ key: metric, label: metricLabel[metric] }]} dateFormat={granularity === 'month' ? { month: 'short', year: '2-digit' } : undefined} /> : <ChartSkeleton />}</CardBody>
           </Card>
+
+          {mode === 'artist' && !!ctx.artist?.labels.length && (
+            <div className="mt-4">
+              <MyLabelsCard />
+            </div>
+          )}
 
           <div className="mt-4 grid gap-4 xl:grid-cols-3">
             <Card className="xl:col-span-2">
