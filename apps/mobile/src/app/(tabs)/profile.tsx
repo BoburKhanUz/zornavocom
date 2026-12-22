@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
+import { billingBundle } from '@/billing/i18n';
 import { LOCALE_LABELS } from '@/i18n';
 import { formatE164ForDisplay } from '@/auth/phone';
 import { usePlayer } from '@/player';
@@ -120,6 +121,7 @@ export default function ProfileScreen() {
           {t('profile.settings')}
         </Text>
         <View style={styles.group}>
+          <SettingRow icon="diamond-outline" label={billingBundle(i18n.language).nav.premium} onPress={() => router.push('/premium')} />
           <SettingRow icon="language-outline" label={t('profile.language')} value={LOCALE_LABELS[(i18n.language as Locale) ?? 'uz-Latn']} onPress={() => openSheet({ kind: 'language' })} />
           <SettingRow
             icon="eye-off-outline"

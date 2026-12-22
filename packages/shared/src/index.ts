@@ -10,3 +10,4 @@ export * from './contracts/integrations';
 export * from './contracts/discovery';
 export * from './contracts/queues';
 export * from './contracts/admin-content';
+export * from './contracts/billing';
