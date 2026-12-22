@@ -3,6 +3,7 @@ import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { authenticator } from 'otplib';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { PermissionService } from '../src/rbac/permission.service';
 import { bootApp, flushRedis, injector, lastOtp, resetDb, type Inject } from './utils';
 
 describe('Auth e2e: telefon → /me → refresh → logout', () => {
@@ -161,7 +162,11 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
   it('xodim: 2FA majburiy, step-up, audit (append-only)', async () => {
     const login = (await phoneLogin('+998901000006')).json();
     const userId = login.user.id;
-    await prisma.userRole.create({ data: { userId, role: 'admin' } });
+    // Admin vakolatlari faqat AdminRole + Permission orqali; `staff` — faqat kirish belgisi.
+    await prisma.userRole.create({ data: { userId, role: 'staff' } });
+    const perm = await prisma.permission.create({ data: { code: 'settings.manage', group: 'system' } });
+    const opsRole = await prisma.adminRole.create({ data: { code: 'ops', name: 'Ops', permissions: { create: { permissionId: perm.id } } } });
+    await prisma.adminRoleAssignment.create({ data: { userId, adminRoleId: opsRole.id } });
     const r1 = (await http({ method: 'POST', url: '/auth/refresh', payload: { refreshToken: login.tokens.refreshToken } })).json();
     expect(r1.mfaRequired).toBe(true);
 
@@ -213,7 +218,12 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     await expect(prisma.auditLog.update({ where: { id: logs[0].id }, data: { action: 'tampered' } })).rejects.toThrow();
     await expect(prisma.auditLog.delete({ where: { id: logs[0].id } })).rejects.toThrow();
 
+    // audit.read yo'q → 403; ruxsat berilib kesh tozalansa → 200.
     expect((await http({ method: 'GET', url: '/admin/audit-logs', headers: bearer(at) })).statusCode).toBe(403);
+    const auditPerm = await prisma.permission.create({ data: { code: 'audit.read', group: 'system' } });
+    await prisma.rolePermission.create({ data: { adminRoleId: opsRole.id, permissionId: auditPerm.id } });
+    await app.get(PermissionService).invalidate(userId);
+    expect((await http({ method: 'GET', url: '/admin/audit-logs', headers: bearer(at) })).statusCode).toBe(200);
     const listener = (await phoneLogin('+998901000007')).json();
     expect((await http({ method: 'GET', url: '/admin/settings', headers: bearer(listener.tokens.accessToken) })).statusCode).toBe(403);
   });

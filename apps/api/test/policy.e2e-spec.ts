@@ -46,10 +46,35 @@ describe('PolicyService (IDOR)', () => {
     // Leybl B artistni boshqaradi (yuklash bor, daromadni ko'rish yo'q)
     await prisma.labelArtist.create({ data: { labelId: label.id, artistId: artistB.id, status: 'active', canUpload: true, canEditProfile: true, canViewRevenue: false } });
 
+    // Artist B bir vaqtda ikkinchi leybl (Y) bilan ham faol — bu leybl relizlarida artist tahrir qila olmaydi.
+    const labelY = await prisma.label.create({ data: { slug: 'label-y', name: 'Y' } });
+    ids.labelY = labelY.id;
+    await prisma.labelArtist.create({ data: { labelId: labelY.id, artistId: artistB.id, status: 'active', canUpload: false, canEditProfile: true, canViewRevenue: true } });
+    const artistBOwner = await mk('artistBOwner');
+    ids.artistBOwner = artistBOwner.id;
+    await prisma.artistMember.create({ data: { artistId: artistB.id, userId: artistBOwner.id, role: 'owner' } });
+
+    // Staff: faqat katalog muharriri ruxsatlari (AdminRole orqali).
+    const perms = await Promise.all(
+      ['catalog.read', 'catalog.write'].map((code) => prisma.permission.create({ data: { code, group: 'catalog' } })),
+    );
+    const editorRole = await prisma.adminRole.create({
+      data: { code: 'catalog_editor', name: 'Editor', permissions: { create: perms.map((p) => ({ permissionId: p.id })) } },
+    });
+    await prisma.adminRoleAssignment.create({ data: { userId: admin.id, adminRoleId: editorRole.id } });
+    const superRole = await prisma.adminRole.create({ data: { code: 'super_admin', name: 'Super', grantsAll: true } });
+    const superUser = await mk('super');
+    ids.superUser = superUser.id;
+    await prisma.adminRoleAssignment.create({ data: { userId: superUser.id, adminRoleId: superRole.id } });
+
     const trackA = await prisma.track.create({ data: { slug: 't-a', title: 'TA', durationMs: 1000, rightsHolderType: 'artist', ownerArtistId: artistA.id, artists: { create: { artistId: artistA.id, role: 'primary' } } } });
     const trackL = await prisma.track.create({ data: { slug: 't-l', title: 'TL', durationMs: 1000, rightsHolderType: 'label', ownerLabelId: label.id, artists: { create: { artistId: artistB.id, role: 'primary' } } } });
+    const trackY = await prisma.track.create({ data: { slug: 't-y', title: 'TY', durationMs: 1000, rightsHolderType: 'label', ownerLabelId: labelY.id, artists: { create: { artistId: artistB.id, role: 'primary' } } } });
+    const trackB = await prisma.track.create({ data: { slug: 't-b', title: 'TB', durationMs: 1000, rightsHolderType: 'artist', ownerArtistId: artistB.id, artists: { create: { artistId: artistB.id, role: 'primary' } } } });
     ids.trackA = trackA.id;
     ids.trackL = trackL.id;
+    ids.trackY = trackY.id;
+    ids.trackB = trackB.id;
   });
 
   after(async () => {
@@ -86,8 +111,39 @@ describe('PolicyService (IDOR)', () => {
     await expect(policy.assertContent(actor(ids.labelOwner), 'track', ids.trackL, 'edit')).resolves.toBeUndefined();
   });
 
-  it('admin hamma narsaga kira oladi', async () => {
-    await expect(policy.assertContent(actor(ids.admin, ['admin']), 'track', ids.trackA, 'edit')).resolves.toBeUndefined();
-    await expect(policy.assertArtist(actor(ids.admin, ['admin']), ids.artistA, 'view_revenue')).resolves.toBeUndefined();
+  it('bir nechta leybl: ruxsat reliz egasi bo\'lgan aniq leybl bog\'lanishidan', async () => {
+    const b = actor(ids.artistBOwner);
+    // Leybl X relizi: X bog'lanishida canUpload=true → tahrir mumkin; daromad — canViewRevenue=false.
+    await expect(policy.assertContent(b, 'track', ids.trackL, 'edit')).resolves.toBeUndefined();
+    await denied(policy.assertContent(b, 'track', ids.trackL, 'view_revenue'));
+    // Leybl Y relizi: canUpload=false → tahrir yo'q; canViewRevenue=true → daromad bor.
+    await denied(policy.assertContent(b, 'track', ids.trackY, 'edit'));
+    await expect(policy.assertContent(b, 'track', ids.trackY, 'view_revenue')).resolves.toBeUndefined();
+    // Artist nomidagi reliz — leybllar cheklamaydi.
+    await expect(policy.assertContent(b, 'track', ids.trackB, 'edit')).resolves.toBeUndefined();
+    // Leybl X a'zosi Y relizini ham, artistning o'z relizi daromadini ham ko'ra olmaydi.
+    await denied(policy.assertContent(actor(ids.labelOwner), 'track', ids.trackY, 'view'));
+    await denied(policy.assertContent(actor(ids.labelOwner), 'track', ids.trackB, 'view_revenue'));
+    await denied(policy.assertArtist(actor(ids.labelOwner), ids.artistB, 'view_revenue'));
+    // Aniq leybl nomidan reliz yaratish.
+    expect(await policy.canActForLabel(b, ids.artistB, ids.label)).toBe(true);
+    expect(await policy.canActForLabel(b, ids.artistB, ids.labelY)).toBe(false);
+    expect(await policy.canActForLabel(actor(ids.labelOwner), ids.artistB, ids.label)).toBe(true);
+    expect(await policy.canActForLabel(actor(ids.labelOwner), ids.artistB, ids.labelY)).toBe(false);
+    // Bitta (leybl, artist) juftligida ikkinchi faol bog'lanish — DB rad etadi.
+    await expect(prisma.labelArtist.create({ data: { labelId: ids.label, artistId: ids.artistB, status: 'active' } })).rejects.toThrow();
+  });
+
+  it('staff: vakolatlar faqat AdminRole ruxsatlaridan, 2FA shart', async () => {
+    const editor = actor(ids.admin, ['staff']);
+    await expect(policy.assertContent(editor, 'track', ids.trackA, 'edit')).resolves.toBeUndefined();
+    await denied(policy.assertArtist(editor, ids.artistA, 'view_revenue'));
+    // staff roli bo'lsa ham 2FA'siz sessiya xodim vakolatidan foydalana olmaydi.
+    const noMfa = { id: ids.admin, sessionId: 's', roles: ['staff'], mfa: false, mfaEnabled: true, via: 'bearer' } as never;
+    await denied(policy.assertContent(noMfa, 'track', ids.trackA, 'edit'));
+    // staff roli yo'q — AdminRole tayinlangan bo'lsa ham hech narsa bermaydi.
+    await denied(policy.assertContent(actor(ids.admin), 'track', ids.trackA, 'edit'));
+    // grantsAll — hammasi.
+    await expect(policy.assertArtist(actor(ids.superUser, ['staff']), ids.artistA, 'view_revenue')).resolves.toBeUndefined();
   });
 });

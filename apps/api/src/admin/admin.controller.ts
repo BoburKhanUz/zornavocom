@@ -2,7 +2,7 @@ import { Controller, Get, Param, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
-import { CurrentUser, Roles, StepUp } from '../common/decorators/auth.decorators';
+import { CurrentUser, RequirePermission, StepUp } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
@@ -19,7 +19,7 @@ const auditQuery = z.object({
 });
 
 /**
- * Admin panel uchun boshlang'ich endpointlar. Hammasi: rol + 2FA (RolesGuard), o'zgartirishlar — step-up + audit.
+ * Admin panel uchun boshlang'ich endpointlar. Hammasi: staff + 2FA + admin ruxsati (RolesGuard), o'zgartirishlar — step-up + audit.
  * Audit jurnali faqat o'qiladi: o'zgartirish/o'chirish endpointi yo'q (DB triggeri ham taqiqlaydi).
  */
 @ApiTags('admin')
@@ -31,13 +31,13 @@ export class AdminController {
     private readonly prisma: PrismaService,
   ) {}
 
-  @Roles('admin')
+  @RequirePermission('settings.manage')
   @Get('settings')
   allSettings() {
     return this.settings.getAll(false);
   }
 
-  @Roles('admin')
+  @RequirePermission('settings.manage')
   @StepUp(600)
   @Audit('settings.update', { entityType: 'setting', entityIdParam: 'key' })
   @Put('settings/:key')
@@ -47,7 +47,7 @@ export class AdminController {
     return { key, value: await this.settings.set(key, body.value, user.id) };
   }
 
-  @Roles('super_admin')
+  @RequirePermission('audit.read')
   @Get('audit-logs')
   @ApiZodQuery(auditQuery)
   auditLogs(@ZodQuery(auditQuery) q: z.infer<typeof auditQuery>) {

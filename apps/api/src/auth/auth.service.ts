@@ -82,7 +82,7 @@ export class AuthService {
     });
     if (exists) throw Errors.conflict('EMAIL_TAKEN', 'Bu email bilan akkaunt mavjud');
     const passwordHash = await this.passwords.hash(body.password);
-    const emailFree = !(await this.prisma.user.findUnique({ where: { email }, select: { id: true } }));
+    const emailFree = !(await this.prisma.user.findFirst({ where: { email, deletedAt: null }, select: { id: true } }));
     const user = await this.prisma.user.create({
       data: {
         displayName: body.displayName,
@@ -252,7 +252,7 @@ export class AuthService {
   async linkPhone(user: AuthUser, phone: string, code: string): Promise<IdentityInfo[]> {
     await this.otp.verify(phone, 'link_phone', code);
     await this.linkIdentity(user.id, 'phone', phone, { verified: true });
-    const taken = await this.prisma.user.findUnique({ where: { phone }, select: { id: true } });
+    const taken = await this.prisma.user.findFirst({ where: { phone, deletedAt: null }, select: { id: true } });
     if (!taken) await this.prisma.user.update({ where: { id: user.id }, data: { phone, phoneVerifiedAt: new Date() } });
     return this.listIdentities(user.id);
   }
@@ -260,7 +260,7 @@ export class AuthService {
   async linkEmail(user: AuthUser, emailRaw: string, password: string): Promise<IdentityInfo[]> {
     const email = emailRaw.toLowerCase();
     await this.linkIdentity(user.id, 'email', email, { email, passwordHash: await this.passwords.hash(password) });
-    const taken = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    const taken = await this.prisma.user.findFirst({ where: { email, deletedAt: null }, select: { id: true } });
     if (!taken) await this.prisma.user.update({ where: { id: user.id }, data: { email } });
     return this.listIdentities(user.id);
   }
@@ -404,8 +404,8 @@ export class AuthService {
       return { userId: existing.userId, isNew: false };
     }
     const [phoneTaken, emailTaken] = await Promise.all([
-      data.phone ? this.prisma.user.findUnique({ where: { phone: data.phone }, select: { id: true } }) : null,
-      data.email ? this.prisma.user.findUnique({ where: { email: data.email }, select: { id: true } }) : null,
+      data.phone ? this.prisma.user.findFirst({ where: { phone: data.phone, deletedAt: null }, select: { id: true } }) : null,
+      data.email ? this.prisma.user.findFirst({ where: { email: data.email, deletedAt: null }, select: { id: true } }) : null,
     ]);
     try {
       const user = await this.prisma.user.create({

@@ -56,8 +56,8 @@ Entrypoint migratsiyani faqat `RUN_MIGRATIONS=true` yoki `MIGRATE_DATABASE_URL` 
 | GET | `/tracks/:id/stream?quality=` | Imzolangan CDN havola |
 | POST | `/media/uploads`, `/media/uploads/:id/complete` | Presigned yuklash |
 | GET | `/media/keys/:keyId` | HLS kaliti |
-| GET/PUT | `/admin/settings`, `/admin/settings/:key` | Admin (2FA, step-up, audit) |
-| GET | `/admin/audit-logs` | super_admin |
+| GET/PUT | `/admin/settings`, `/admin/settings/:key` | `staff` + 2FA + ruxsat `settings.manage` (PUT — step-up, audit) |
+| GET | `/admin/audit-logs` | `staff` + 2FA + ruxsat `audit.read` |
 
 Web mijozlar `X-Auth-Transport: cookie` yuboradi (httpOnly cookie + `X-CSRF-Token`), mobil — `Authorization: Bearer`.
 Xato formati: `{ statusCode, code, message, details? }`.

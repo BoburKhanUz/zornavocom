@@ -7,7 +7,16 @@ import { publicMediaUrl } from '../common/http/media-url';
 import { PrismaService } from '../prisma/prisma.service';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const idOrSlug = (v: string) => (UUID_RE.test(v) ? { id: v } : { slug: v });
+/** Slug'lar har doim kichik harfda saqlanadi (CHECK), shuning uchun oddiy tenglik indeksdan foydalanadi. */
+const idOrSlug = (v: string) => (UUID_RE.test(v) ? { id: v } : { slug: v.toLowerCase() });
+
+/** Trekning asosiy relizi: e'lon qilingan eng birinchi albom (trek bir nechta relizda bo'lishi mumkin). */
+const PRIMARY_RELEASE = {
+  where: { album: { status: 'published', deletedAt: null } },
+  orderBy: [{ album: { releaseDate: 'asc' } }, { albumId: 'asc' }],
+  take: 1,
+  select: { album: { select: { id: true, title: true, releaseDate: true, cover: { select: { storageKey: true } } } } },
+} satisfies Prisma.Track$releaseTracksArgs;
 
 const ARTIST_SELECT = {
   id: true,
@@ -19,7 +28,7 @@ const ARTIST_SELECT = {
 
 const TRACK_INCLUDE = {
   cover: { select: { storageKey: true } },
-  album: { select: { id: true, title: true, cover: { select: { storageKey: true } } } },
+  releaseTracks: PRIMARY_RELEASE,
   artists: { orderBy: { position: 'asc' }, include: { artist: { select: ARTIST_SELECT } } },
 } satisfies Prisma.TrackInclude;
 
@@ -75,14 +84,15 @@ export class CatalogService {
   }
 
   toTrack(t: TrackRow, liked?: Set<string> | null): TrackSummary {
+    const album = t.releaseTracks[0]?.album;
     return {
       id: t.id,
       title: t.version ? `${t.title} (${t.version})` : t.title,
       durationSec: Math.round(t.durationMs / 1000),
       explicit: t.explicit,
-      coverUrl: this.url(t.cover?.storageKey ?? t.album?.cover?.storageKey),
+      coverUrl: this.url(t.cover?.storageKey ?? album?.cover?.storageKey),
       artists: t.artists.map((x) => this.toArtist(x.artist)),
-      album: t.album ? { id: t.album.id, title: t.album.title } : null,
+      album: album ? { id: album.id, title: album.title } : null,
       playCount: Number(t.playCount),
       ...(liked ? { liked: liked.has(t.id) } : {}),
     };
@@ -108,7 +118,6 @@ export class CatalogService {
         genre: { select: { id: true, slug: true, nameI18n: true } },
         credits: { orderBy: { position: 'asc' } },
         lyrics: { where: { status: 'published', deletedAt: null }, select: { id: true } },
-        album: { select: { id: true, title: true, releaseDate: true, cover: { select: { storageKey: true } } } },
       },
     });
     if (!t || (hide && t.explicit)) throw Errors.notFound('Trek topilmadi');
@@ -118,7 +127,8 @@ export class CatalogService {
       ...this.toTrack(t, liked),
       language: t.language,
       genre: t.genre ? { id: t.genre.id, slug: t.genre.slug, name: names['uz-Latn'] ?? t.genre.slug } : null,
-      releaseDate: t.album?.releaseDate?.toISOString().slice(0, 10) ?? t.publishedAt?.toISOString().slice(0, 10) ?? null,
+      releaseDate:
+        t.releaseTracks[0]?.album.releaseDate?.toISOString().slice(0, 10) ?? t.publishedAt?.toISOString().slice(0, 10) ?? null,
       hasLyrics: t.lyrics.length > 0,
       credits: t.credits.map((c) => ({ role: c.role, name: c.name, artistId: c.artistId })),
     };
@@ -130,17 +140,22 @@ export class CatalogService {
       where: { ...idOrSlug(idOrSlugValue), ...visibleAlbum(false) },
       include: {
         ...ALBUM_INCLUDE,
-        tracks: { where: visibleTrack(hide), orderBy: [{ discNumber: 'asc' }, { trackNumber: 'asc' }], include: TRACK_INCLUDE },
+        releaseTracks: {
+          where: { track: visibleTrack(hide) },
+          orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+          include: { track: { include: TRACK_INCLUDE } },
+        },
       },
     });
     if (!a) throw Errors.notFound('Albom topilmadi');
-    const liked = await this.likedSet(userId, a.tracks.map((t) => t.id));
+    const tracks = a.releaseTracks.map((rt) => rt.track);
+    const liked = await this.likedSet(userId, tracks.map((t) => t.id));
     return {
       ...this.toAlbum(a),
       description: a.description,
-      trackCount: a.tracks.length,
-      durationSec: Math.round(a.tracks.reduce((s, t) => s + t.durationMs, 0) / 1000),
-      tracks: a.tracks.map((t) => this.toTrack(t, liked)),
+      trackCount: tracks.length,
+      durationSec: Math.round(tracks.reduce((s, t) => s + t.durationMs, 0) / 1000),
+      tracks: tracks.map((t) => this.toTrack(t, liked)),
     };
   }
 

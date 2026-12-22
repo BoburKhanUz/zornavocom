@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { LabelMemberRole } from '@prisma/client';
 import { Errors } from '../common/errors/app-exception';
-import { isStaff, type AuthUser } from '../common/security/auth-user';
+import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionService } from '../rbac/permission.service';
 
 export type ArtistAction = 'view' | 'edit_profile' | 'upload' | 'view_stats' | 'view_revenue' | 'manage_members';
 export type ContentAction = 'view' | 'edit' | 'delete' | 'view_stats' | 'view_revenue';
@@ -30,49 +31,80 @@ const LABEL_ROLE_FOR_CONTENT_ACTION: Record<ContentAction, LabelMemberRole> = {
  * Markazlashgan resurs avtorizatsiyasi (RBAC + egalik). Har bir studio/admin endpoint shu servis orqali tekshiradi.
  *
  * Qoidalar:
- * - admin/super_admin — hammasi (moderator — faqat ko'rish).
+ * - Xodimlar (staff) — admin ruxsatlari bo'yicha: catalog.read → ko'rish/statistika, catalog.write → tahrir,
+ *   billing.read yoki royalty.calculate → daromad; grantsAll (super admin) — hammasi.
  * - Artist a'zosi (artist_members): owner — hammasi; manager — a'zolarni boshqarishdan boshqa hammasi.
- *   Artist faol leyblga bog'langan bo'lsa, o'zi yuklash/profil/daromad — label_artists bayroqlariga bog'liq.
- * - Leybl a'zosi (label_members): faqat leybl bilan FAOL bog'langan artistlar va leybl egalik qiladigan kontent;
- *   owner > manager > viewer (viewer faqat ko'radi).
+ *   Artist bir vaqtda bir nechta leyblda bo'lishi mumkin. Huquq egasi reliz/trek darajasida (artist yoki aniq
+ *   leybl). Artist nomidagi relizlar — artistniki (leybl cheklamaydi). Leybl relizida artistning tahrir/daromad
+ *   huquqi faqat O'SHA leybl bilan bog'lanish bayroqlaridan (canUpload, canViewRevenue). Profil tahriri — har
+ *   bir faol bog'lanish canEditProfile=true bo'lsa.
+ * - Leybl a'zosi (label_members): faqat leybl bilan FAOL bog'langan artistlar (ko'rish/profil/yuklash) va leybl
+ *   egalik qiladigan kontent; owner > manager > viewer (viewer faqat ko'radi). Artist relizlari daromadi — yo'q.
  * - Ruxsat bo'lmasa 404 qaytariladi (resurs mavjudligi oshkor qilinmaydi — IDOR'ga qarshi).
  */
 @Injectable()
 export class PolicyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permissions: PermissionService,
+  ) {}
 
-  private isAdmin(user: AuthUser) {
-    return user.roles.includes('admin') || user.roles.includes('super_admin');
+  /** Xodim ruxsati amalni qoplaydimi (xodim bo'lmasa yoki sessiya 2FA'siz bo'lsa — false). */
+  private async staffAllows(user: AuthUser, action: ArtistAction | ContentAction | 'label_view' | 'label_manage'): Promise<boolean> {
+    if (!user.mfa) return false;
+    const p = await this.permissions.forUser(user);
+    if (p.all) return true;
+    switch (action) {
+      case 'view':
+      case 'view_stats':
+      case 'label_view':
+        return p.codes.has('catalog.read');
+      case 'view_revenue':
+        return p.codes.has('billing.read') || p.codes.has('royalty.calculate');
+      default:
+        return p.codes.has('catalog.write');
+    }
   }
 
   async canArtist(user: AuthUser, artistId: string, action: ArtistAction): Promise<boolean> {
-    if (this.isAdmin(user)) return true;
-    if (isStaff(user.roles) && (action === 'view' || action === 'view_stats')) return true;
+    if (await this.staffAllows(user, action)) return true;
 
-    const [member, links] = await Promise.all([
-      this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId, userId: user.id } } }),
-      this.prisma.labelArtist.findMany({ where: { artistId, status: 'active' }, select: { labelId: true, canUpload: true, canEditProfile: true, canViewRevenue: true } }),
-    ]);
-
+    const member = await this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId, userId: user.id } } });
     if (member) {
       if (action === 'manage_members') return member.role === 'owner';
-      if (action === 'view' || action === 'view_stats') return true;
-      if (!links.length) return true; // mustaqil artist — to'liq huquq
-      // Leyblga bog'langan: kamida bitta faol bog'lanishda ruxsat bo'lsa.
-      if (action === 'upload') return links.some((l) => l.canUpload);
-      if (action === 'edit_profile') return links.some((l) => l.canEditProfile);
-      if (action === 'view_revenue') return links.some((l) => l.canViewRevenue);
+      if (action === 'edit_profile') {
+        // Profil bitta — har qaysi faol leybl shartnomasi profilni tahrirlashni cheklashi mumkin.
+        const restricted = await this.prisma.labelArtist.count({ where: { artistId, status: 'active', canEditProfile: false } });
+        return restricted === 0;
+      }
+      // Artist nomidagi (artist egalik qiladigan) relizlar va daromad — leybl bog'lanishlari cheklamaydi.
+      // Leyblga tegishli relizlar uchun ruxsat canContent/canActForLabel'da O'SHA leybl bog'lanishidan olinadi.
+      return true;
     }
 
-    if (links.length) {
-      const memberships = await this.prisma.labelMember.findMany({
-        where: { userId: user.id, labelId: { in: links.map((l) => l.labelId) } },
-        select: { role: true },
-      });
-      const need = LABEL_RANK[LABEL_ROLE_FOR_ARTIST_ACTION[action]];
-      if (memberships.some((m) => LABEL_RANK[m.role] >= need)) return true;
-    }
-    return false;
+    // Leybl a'zosi: artist bilan FAOL bog'langan leyblda. Artist egalik qiladigan relizlar daromadi artistniki —
+    // leybl faqat o'z relizlari daromadini ko'radi (canContent / canLabel orqali).
+    if (action === 'view_revenue') return false;
+    const memberships = await this.prisma.labelMember.findMany({
+      where: { userId: user.id, label: { artists: { some: { artistId, status: 'active' } } } },
+      select: { role: true },
+    });
+    const need = LABEL_RANK[LABEL_ROLE_FOR_ARTIST_ACTION[action]];
+    return memberships.some((m) => LABEL_RANK[m.role] >= need);
+  }
+
+  /**
+   * Artist uchun aynan shu leybl nomidan reliz yaratish/tahrirlash mumkinmi (artist bir nechta leyblda bo'lishi mumkin).
+   * Leybl a'zosi: shu leyblda manager+ va artist bilan faol bog'lanish. Artist a'zosi: shu (label, artist)
+   * bog'lanishida canUpload.
+   */
+  async canActForLabel(user: AuthUser, artistId: string, labelId: string): Promise<boolean> {
+    if (await this.staffAllows(user, 'upload')) return true;
+    const link = await this.prisma.labelArtist.findFirst({ where: { labelId, artistId, status: 'active' }, select: { canUpload: true } });
+    if (!link) return false;
+    if (await this.canLabel(user, labelId, 'manager')) return true;
+    const member = await this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId, userId: user.id } } });
+    return Boolean(member) && link.canUpload;
   }
 
   async assertArtist(user: AuthUser, artistId: string, action: ArtistAction): Promise<void> {
@@ -85,8 +117,7 @@ export class PolicyService {
   }
 
   async canLabel(user: AuthUser, labelId: string, minRole: LabelMemberRole): Promise<boolean> {
-    if (this.isAdmin(user)) return true;
-    if (isStaff(user.roles) && minRole === 'viewer') return true;
+    if (await this.staffAllows(user, minRole === 'viewer' ? 'label_view' : 'label_manage')) return true;
     const role = await this.labelRole(user, labelId);
     return role !== null && LABEL_RANK[role] >= LABEL_RANK[minRole];
   }
@@ -97,8 +128,7 @@ export class PolicyService {
 
   /** Trek/albom/video bo'yicha amal: huquq egasi (leybl yoki artist) va trekdagi asosiy artistlar orqali. */
   async canContent(user: AuthUser, kind: 'track' | 'album' | 'video', id: string, action: ContentAction): Promise<boolean> {
-    if (this.isAdmin(user)) return true;
-    if (isStaff(user.roles) && (action === 'view' || action === 'view_stats')) return true;
+    if (await this.staffAllows(user, action)) return true;
 
     const owner = await this.loadOwner(kind, id);
     if (!owner) return false;

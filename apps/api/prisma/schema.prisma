@@ -21,20 +21,19 @@ generator client {
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
-  extensions = [pg_trgm]
+  extensions = [pg_trgm, btree_gist]
 }
 
 // =====================================================================
 // ENUMLAR
 // =====================================================================
 
+/// Platforma rollari. Admin vakolatlari faqat AdminRole + Permission orqali (staff rolida).
 enum Role {
   listener
   artist
   label_member
-  moderator
-  admin
-  super_admin
+  staff
 }
 
 enum LabelMemberRole {
@@ -331,6 +330,8 @@ enum ModerationTargetType {
   ad_creative
   artist_claim
   partner_application
+  track_revision
+  album_revision
 }
 
 enum ModerationStatus {
@@ -809,11 +810,56 @@ enum RoyaltyStatementStatus {
 
 enum LedgerEntryType {
   royalty
+  /// Escrow: RoyaltyHold oynasidagi summa (held balansga).
+  royalty_hold
+  /// Escrow'dan egaga qaytarish.
+  royalty_release
+  /// Escrow'dan da'vogarga/platformaga (egaga to'lanmaydi).
+  royalty_hold_forfeit
+  /// To'lov so'rovi yaratilganda (manfiy).
+  payout_hold
+  /// So'rov rad etilsa/xato bo'lsa yoki to'lov bajarilganda (musbat).
+  payout_hold_reversal
   payout
   payout_reversal
   adjustment
   fee
   tax_withholding
+}
+
+/// Royalti hisob run'i holati.
+enum RoyaltyRunStatus {
+  running
+  completed
+  failed
+  approved
+  superseded
+}
+
+/// Tahrir (revision) holati: tasdiqlangan kontent tahriri moderatsiyadan keyin qo'llanadi.
+enum RevisionStatus {
+  draft
+  pending_review
+  approved
+  rejected
+  applied
+  superseded
+}
+
+/// Hudud ro'yxati rejimi.
+enum AvailabilityMode {
+  include
+  exclude
+}
+
+/// Eski slug'dan yangisiga yo'naltirish uchun ob'ekt turi.
+enum SlugEntityType {
+  artist
+  label
+  album
+  track
+  video
+  playlist
 }
 
 enum PayoutAccountType {
@@ -861,12 +907,13 @@ model User {
   id               String     @id @default(uuid(7)) @db.Uuid
   displayName      String     @map("display_name") @db.VarChar(80)
   /// Ommaviy profil manzili (do'stlar lentasi uchun), ixtiyoriy.
-  username         String?    @unique @db.VarChar(32)
+  /// Unikal: lower(username) WHERE deleted_at IS NULL (SQL migratsiyada).
+  username         String?    @db.VarChar(32)
   /// Asosiy telefon (E.164, +998...). Kirish manbai auth_identities'da.
-  phone            String?    @unique @db.VarChar(20)
+  phone            String?    @db.VarChar(20)
   phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
   /// Kichik harflarda saqlanadi.
-  email            String?    @unique @db.VarChar(254)
+  email            String?    @db.VarChar(254)
   emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
   avatarAssetId    String?    @map("avatar_asset_id") @db.Uuid
   bio              String?    @db.VarChar(500)
@@ -891,6 +938,8 @@ model User {
   /// Bir qancha xato urinishlardan keyin vaqtincha bloklash (parol/2FA).
   lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz(3)
   failedLoginCount Int        @default(0) @map("failed_login_count")
+  /// "Yaqinda tinglangan" shu vaqtdan keyingi play_events'dan olinadi (foydalanuvchi tarixni tozalagan).
+  historyClearedAt DateTime?  @map("history_cleared_at") @db.Timestamptz(3)
   metadata         Json?
   createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -919,7 +968,6 @@ model User {
   artistFollows           ArtistFollow[]
   following               UserFollow[]             @relation("Follower")
   followers               UserFollow[]             @relation("Followee")
-  playHistory             PlayHistory[]
   downloads               Download[]
   searchHistory           SearchHistory[]
   playbackState           PlaybackState?
@@ -943,6 +991,10 @@ model User {
   supportTickets          SupportTicket[]
   ticketMessages          TicketMessage[]
 
+  @@index([phone])
+  @@index([email])
+  @@index([username])
+  @@index([avatarAssetId])
   @@index([status, createdAt])
   @@index([displayName(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("users")
@@ -1007,6 +1059,7 @@ model Session {
   impersonation ImpersonationSession? @relation(fields: [impersonationId], references: [id], onDelete: SetNull)
 
   @@index([userId, revokedAt])
+  @@index([deviceId])
   @@index([expiresAt])
   @@map("sessions")
 }
@@ -1138,6 +1191,7 @@ model SmsLog {
 
   @@index([phone, createdAt])
   @@index([createdAt])
+  @@index([otpCodeId])
   @@index([provider, status, createdAt])
   @@map("sms_logs")
 }
@@ -1166,7 +1220,8 @@ model UserBan {
 /// Shaxsiy ma'lumotlarni eksport qilish yoki o'chirish so'rovlari.
 model DataRequest {
   id            String            @id @default(uuid(7)) @db.Uuid
-  userId        String            @map("user_id") @db.Uuid
+  /// O'chirish so'rovi bajarilgandan keyin ham yozuv qoladi (SetNull) — qonuniy dalil.
+  userId        String?           @map("user_id") @db.Uuid
   type          DataRequestType
   status        DataRequestStatus @default(pending)
   reason        String?           @db.Text
@@ -1178,10 +1233,11 @@ model DataRequest {
   createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([userId])
+  @@index([resultAssetId])
   @@map("data_requests")
 }
 
@@ -1208,6 +1264,8 @@ model AdminRole {
   description String?  @db.VarChar(255)
   /// Tizim rollari o'chirilmaydi.
   isSystem    Boolean  @default(false) @map("is_system")
+  /// Barcha ruxsatlar (super admin). Faqat boshqa super admin tayinlaydi.
+  grantsAll   Boolean  @default(false) @map("grants_all")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1226,6 +1284,7 @@ model RolePermission {
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([adminRoleId, permissionId])
+  @@index([permissionId])
   @@map("role_permissions")
 }
 
@@ -1240,6 +1299,7 @@ model AdminRoleAssignment {
   adminRole AdminRole @relation(fields: [adminRoleId], references: [id], onDelete: Cascade)
 
   @@unique([userId, adminRoleId])
+  @@index([adminRoleId])
   @@map("admin_role_assignments")
 }
 
@@ -1318,6 +1378,7 @@ model ApprovalRequest {
   expiresAt      DateTime?      @map("expires_at") @db.Timestamptz(3)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  // CHECK (approved_by_id IS NULL OR approved_by_id <> requested_by_id) — SQL migratsiyada.
 
   @@index([status, createdAt])
   @@index([requestedById])
@@ -1330,7 +1391,8 @@ model ApprovalRequest {
 
 model Artist {
   id               String        @id @default(uuid(7)) @db.Uuid
-  slug             String        @unique @db.VarChar(120)
+  /// Unikal: lower(slug) WHERE deleted_at IS NULL (SQL). Eski slug'lar slug_redirects'da.
+  slug             String        @db.VarChar(120)
   name             String        @db.VarChar(200)
   /// Boshqa yozuvlardagi nomlar: {"uz-Cyrl": "...", "ru": "..."}.
   nameI18n         Json?         @map("name_i18n")
@@ -1386,6 +1448,9 @@ model Artist {
   payouts            Payout[]
   dailyStats         DailyArtistStats[]
 
+  @@index([slug])
+  @@index([avatarAssetId])
+  @@index([bannerAssetId])
   @@index([status, verifiedAt])
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("artists")
@@ -1430,7 +1495,8 @@ model ArtistEvent {
 
 model Label {
   id            String        @id @default(uuid(7)) @db.Uuid
-  slug          String        @unique @db.VarChar(120)
+  /// Unikal: lower(slug) WHERE deleted_at IS NULL (SQL).
+  slug          String        @db.VarChar(120)
   name          String        @db.VarChar(200)
   legalName     String?       @map("legal_name") @db.VarChar(255)
   /// STIR (INN).
@@ -1467,6 +1533,9 @@ model Label {
   payoutRequests     PayoutRequest[]
   payouts            Payout[]
 
+  @@index([slug])
+  @@index([logoAssetId])
+  @@index([bannerAssetId])
   @@index([status])
   @@map("labels")
 }
@@ -1490,15 +1559,20 @@ model LabelMember {
 }
 
 /// Leybl va artist bog'lanishi, artistning ruxsatlari bilan. Tarix saqlanadi (endedAt).
-/// Faol bog'lanish yagonaligi (labelId, artistId, status=active) ilova darajasida tekshiriladi.
+/// Mahsulot qarori: artist bir vaqtda BIR NECHTA leyblda faol bo'lishi mumkin; bitta juftlikda bitta faol
+/// bog'lanish — partial unique `label_artists_one_active_per_pair (label_id, artist_id) WHERE status='active'` (SQL).
+/// Huquq egasi reliz/trek darajasida (artist yoki aniq leybl); bayroqlar faqat O'SHA leybl relizlariga taalluqli,
+/// daromad reliz egasiga tushadi.
 model LabelArtist {
   id             String            @id @default(uuid(7)) @db.Uuid
   labelId        String            @map("label_id") @db.Uuid
   artistId       String            @map("artist_id") @db.Uuid
   status         LabelArtistStatus @default(active)
-  /// Artist o'zi yuklay oladimi (yo'q bo'lsa faqat leybl yuklaydi).
+  /// Artist shu leybl relizlarini o'zi yaratib/tahrirlay oladimi (yo'q bo'lsa faqat leybl).
   canUpload      Boolean           @default(true) @map("can_upload")
+  /// Artist profilini o'zi tahrirlay oladimi (har qaysi faol bog'lanish cheklashi mumkin).
   canEditProfile Boolean           @default(true) @map("can_edit_profile")
+  /// Artist shu leybl relizlari daromadini ko'ra oladimi.
   canViewRevenue Boolean           @default(false) @map("can_view_revenue")
   startedAt      DateTime          @default(now()) @map("started_at") @db.Timestamptz(3)
   endedAt        DateTime?         @map("ended_at") @db.Timestamptz(3)
@@ -1507,8 +1581,8 @@ model LabelArtist {
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  label  Label  @relation(fields: [labelId], references: [id], onDelete: Cascade)
-  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  label  Label  @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Restrict)
 
   @@index([labelId, status])
   @@index([artistId, status])
@@ -1543,6 +1617,7 @@ model LabelInvitation {
   artist Artist? @relation(fields: [artistId], references: [id], onDelete: SetNull)
 
   @@index([labelId, status])
+  @@index([artistId])
   @@index([phone])
   @@map("label_invitations")
 }
@@ -1550,11 +1625,15 @@ model LabelInvitation {
 /// San'atkor yoki leybl arizasi (hujjatlar, ijtimoiy tarmoqlar). Bank rekvizitlari payout_accounts'da.
 model PartnerApplication {
   id               String            @id @default(uuid(7)) @db.Uuid
-  userId           String            @map("user_id") @db.Uuid
+  /// Foydalanuvchi o'chirilsa ariza (huquqiy dalil) qoladi.
+  userId           String?           @map("user_id") @db.Uuid
   kind             PartnerKind
   status           ApplicationStatus @default(draft)
-  /// Ariza maydonlari (ism/kompaniya, tavsif, ijtimoiy tarmoqlar ...).
-  payload          Json
+  /// Ochiq maydonlar (artist/kompaniya nomi, janr, ijtimoiy tarmoqlar) — moderator ro'yxati uchun.
+  summary          Json?
+  /// Shaxsiy maydonlar (F.I.Sh., pasport/PINFL, STIR, manzil, telefon): zod sxema bilan tekshirilib,
+  /// AES-256-GCM bilan shifrlanadi (AAD = ariza id). `partnerApplicationPayloadSchema` (shared).
+  payloadEnc       String            @map("payload_enc") @db.Text
   /// Hujjatlar (media_assets id'lari, usage=application_document).
   documentAssetIds String[]          @default([]) @map("document_asset_ids") @db.Uuid
   /// Tasdiqlangandan keyin yaratilgan profil.
@@ -1567,7 +1646,7 @@ model PartnerApplication {
   createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([status, submittedAt])
   @@index([userId])
@@ -1594,6 +1673,7 @@ model ArtistProfileClaim {
 
   @@index([status, createdAt])
   @@index([artistId])
+  @@index([userId])
   @@map("artist_profile_claims")
 }
 
@@ -1616,6 +1696,8 @@ model Genre {
   albums    Album[]
   playlists Playlist[]
 
+  @@index([parentId])
+  @@index([iconAssetId])
   @@map("genres")
 }
 
@@ -1634,18 +1716,23 @@ model Mood {
   tracks    TrackMood[]
   playlists Playlist[]
 
+  @@index([iconAssetId])
   @@map("moods")
 }
 
 /// Reliz: singl, EP, albom, to'plam.
+/// Reliz — moderatsiya va mavjudlik birligi. Undagi treklar holati relizdan kelib chiqadi
+/// (`CatalogService`/reliz servisi qo'llaydi); faqat mustaqil singl (relizsiz trek) o'z holatiga ega.
 model Album {
   id                  String           @id @default(uuid(7)) @db.Uuid
-  slug                String           @unique @db.VarChar(160)
+  /// Unikal: lower(slug) WHERE deleted_at IS NULL (SQL).
+  slug                String           @db.VarChar(160)
   title               String           @db.VarChar(255)
   titleI18n           Json?            @map("title_i18n")
   type                ReleaseType
   status              ContentStatus    @default(draft)
-  upc                 String?          @unique @db.VarChar(14)
+  /// Unikal: upc WHERE deleted_at IS NULL (SQL).
+  upc                 String?          @db.VarChar(14)
   description         String?          @db.Text
   coverAssetId        String?          @map("cover_asset_id") @db.Uuid
   genreId             String?          @map("genre_id") @db.Uuid
@@ -1678,14 +1765,20 @@ model Album {
   updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt           DateTime?        @map("deleted_at") @db.Timestamptz(3)
 
-  cover       MediaAsset?   @relation("AlbumCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
-  genre       Genre?        @relation(fields: [genreId], references: [id], onDelete: SetNull)
-  ownerArtist Artist?       @relation("AlbumOwnerArtist", fields: [ownerArtistId], references: [id], onDelete: Restrict)
-  ownerLabel  Label?        @relation("AlbumOwnerLabel", fields: [ownerLabelId], references: [id], onDelete: Restrict)
-  artists     AlbumArtist[]
-  tracks      Track[]
-  likes       AlbumLike[]
+  cover         MediaAsset?           @relation("AlbumCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  genre         Genre?                @relation(fields: [genreId], references: [id], onDelete: SetNull)
+  ownerArtist   Artist?               @relation("AlbumOwnerArtist", fields: [ownerArtistId], references: [id], onDelete: Restrict)
+  ownerLabel    Label?                @relation("AlbumOwnerLabel", fields: [ownerLabelId], references: [id], onDelete: Restrict)
+  artists       AlbumArtist[]
+  releaseTracks ReleaseTrack[]
+  likes         AlbumLike[]
+  revisions     AlbumRevision[]
+  availability  ReleaseAvailability[]
 
+  @@index([slug])
+  @@index([upc])
+  @@index([coverAssetId])
+  @@index([genreId])
   @@index([status, releaseDate])
   @@index([status, publishedAt])
   @@index([ownerArtistId])
@@ -1701,24 +1794,29 @@ model AlbumArtist {
   position Int             @default(0)
 
   album  Album  @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  /// Artistni o'chirishning yagona yo'li — birlashtirish (entity_merges), shuning uchun Restrict.
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Restrict)
 
   @@id([albumId, artistId, role])
   @@index([artistId, albumId])
   @@map("album_artists")
 }
 
+/// Trek = yozuv (recording). Relizlardagi o'rni release_tracks'da (bitta yozuv bir nechta relizda:
+/// singl + albom + to'plam). Versiyalar (remaster/live/remix) originalTrackId bilan bog'lanadi.
 model Track {
   id               String           @id @default(uuid(7)) @db.Uuid
-  slug             String           @unique @db.VarChar(160)
+  /// Unikal: lower(slug) WHERE deleted_at IS NULL (SQL).
+  slug             String           @db.VarChar(160)
   title            String           @db.VarChar(255)
   titleI18n        Json?            @map("title_i18n")
   /// "Remix", "Live", "Acoustic" ...
   version          String?          @db.VarChar(120)
-  albumId          String?          @map("album_id") @db.Uuid
-  discNumber       Int              @default(1) @map("disc_number")
-  trackNumber      Int?             @map("track_number")
-  isrc             String?          @unique @db.VarChar(12)
+  /// Asl yozuv (bu trek uning remaster/live/remix versiyasi bo'lsa).
+  originalTrackId  String?          @map("original_track_id") @db.Uuid
+  /// Global unikal emas: partial unique `tracks_isrc_live_uniq` (isrc) WHERE deleted_at IS NULL AND
+  /// status IN ('scheduled','published') (SQL). Mos kelmasa — moderatsiyaga `isrc_conflict`.
+  isrc             String?          @db.VarChar(12)
   durationMs       Int              @default(0) @map("duration_ms")
   explicit         Boolean          @default(false)
   /// Qo'shiq tili, ISO 639-1 (uz, ru, en ...); instrumental uchun "zxx".
@@ -1744,8 +1842,6 @@ model Track {
   takedownReason   TakedownReason?  @map("takedown_reason")
   takedownNote     String?          @map("takedown_note") @db.Text
   commentsEnabled  Boolean          @default(true) @map("comments_enabled")
-  /// Royalti hisobidan chiqarish (masalan firibgarlik tergovi vaqtida).
-  royaltyHold      Boolean          @default(false) @map("royalty_hold")
   // Keshlangan hisoblagichlar
   playCount        BigInt           @default(0) @map("play_count")
   likeCount        Int              @default(0) @map("like_count")
@@ -1755,7 +1851,13 @@ model Track {
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(3)
 
-  album          Album?                 @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  originalTrack  Track?                 @relation("TrackVersions", fields: [originalTrackId], references: [id], onDelete: SetNull)
+  versions       Track[]                @relation("TrackVersions")
+  releaseTracks  ReleaseTrack[]
+  revisions      TrackRevision[]
+  availability   ReleaseAvailability[]
+  royaltyHolds   RoyaltyHold[]
+  royaltyTotals  RoyaltyTrackTotal[]
   genre          Genre?                 @relation(fields: [genreId], references: [id], onDelete: SetNull)
   cover          MediaAsset?            @relation("TrackCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
   audio          MediaAsset?            @relation("TrackAudio", fields: [audioAssetId], references: [id], onDelete: SetNull)
@@ -1770,14 +1872,17 @@ model Track {
   ringtones      Ringtone[]
   likes          TrackLike[]
   playlistTracks PlaylistTrack[]
-  playHistory    PlayHistory[]
   downloads      Download[]
   comments       Comment[]
   dailyStats     DailyTrackStats[]
   statementLines RoyaltyStatementLine[]
   chartEntries   ChartEntry[]
 
-  @@index([albumId, discNumber, trackNumber])
+  @@index([slug])
+  @@index([isrc])
+  @@index([originalTrackId])
+  @@index([coverAssetId])
+  @@index([audioAssetId])
   @@index([status, publishedAt])
   @@index([status, releaseAt])
   @@index([ownerArtistId])
@@ -1795,7 +1900,7 @@ model TrackArtist {
   position Int             @default(0)
 
   track  Track  @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Restrict)
 
   @@id([trackId, artistId, role])
   /// Artist sahifasidagi treklar lentasi uchun.
@@ -1822,8 +1927,10 @@ model TrackCredit {
   @@map("track_credits")
 }
 
-/// Daromad bo'linishi (bir nechta huquq egasi bo'lsa). Yozuv bo'lmasa 100% trek egasiga.
-/// shareBps yig'indisi 10000 bo'lishi ilova darajasida tekshiriladi.
+/// Daromad bo'linishi. Append-only: o'zgartirish = eski qatorni validTo bilan yopish + yangisini qo'shish
+/// (trigger faqat valid_to NULL → qiymat o'zgarishiga ruxsat beradi). Bir (trek, huquq egasi) uchun oynalar
+/// kesishmaydi (btree_gist EXCLUDE). Bir vaqt nuqtasidagi ulushlar yig'indisi = 10000 — royalti hisob
+/// run'ida tekshiriladi. Tinglash paytida split bo'lmasa — play_events'dagi huquq egasi snapshot'iga 100%.
 model TrackRightsSplit {
   id         String           @id @default(uuid(7)) @db.Uuid
   trackId    String           @map("track_id") @db.Uuid
@@ -1835,12 +1942,122 @@ model TrackRightsSplit {
   validTo    DateTime?        @map("valid_to") @db.Timestamptz(3)
   createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  track  Track   @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  artist Artist? @relation(fields: [artistId], references: [id], onDelete: Restrict)
-  label  Label?  @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  track          Track                  @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  artist         Artist?                @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label          Label?                 @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  statementLines RoyaltyStatementLine[]
 
-  @@index([trackId])
+  @@index([trackId, validFrom])
+  @@index([artistId])
+  @@index([labelId])
   @@map("track_rights_splits")
+}
+
+/// Relizdagi trek o'rni (yozuv ↔ reliz).
+model ReleaseTrack {
+  albumId    String   @map("album_id") @db.Uuid
+  trackId    String   @map("track_id") @db.Uuid
+  discNumber Int      @default(1) @map("disc_number")
+  position   Int
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Restrict)
+
+  @@id([albumId, trackId])
+  @@unique([albumId, discNumber, position])
+  @@index([trackId])
+  @@map("release_tracks")
+}
+
+/// Nashr qilingan trekni tahrirlash: o'zgarish revision sifatida moderatsiyadan o'tadi va tasdiqlangach
+/// trekka qo'llanadi. Oldingi audio asset o'chirilmaydi (revision tarixida qoladi).
+model TrackRevision {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  entityId         String         @map("entity_id") @db.Uuid
+  revision         Int
+  /// O'zgargan metama'lumotlar (title, version, explicit, credits, artists ...).
+  payload          Json
+  audioAssetId     String?        @map("audio_asset_id") @db.Uuid
+  coverAssetId     String?        @map("cover_asset_id") @db.Uuid
+  status           RevisionStatus @default(draft)
+  moderationItemId String?        @map("moderation_item_id") @db.Uuid
+  createdByUserId  String?        @map("created_by_user_id") @db.Uuid
+  appliedAt        DateTime?      @map("applied_at") @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  track          Track           @relation(fields: [entityId], references: [id], onDelete: Restrict)
+  audio          MediaAsset?     @relation("TrackRevisionAudio", fields: [audioAssetId], references: [id], onDelete: Restrict)
+  cover          MediaAsset?     @relation("TrackRevisionCover", fields: [coverAssetId], references: [id], onDelete: Restrict)
+  moderationItem ModerationItem? @relation("TrackRevisionModeration", fields: [moderationItemId], references: [id], onDelete: SetNull)
+
+  @@unique([entityId, revision])
+  @@index([status, createdAt])
+  @@index([audioAssetId])
+  @@index([coverAssetId])
+  @@index([moderationItemId])
+  @@map("track_revisions")
+}
+
+model AlbumRevision {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  entityId         String         @map("entity_id") @db.Uuid
+  revision         Int
+  /// O'zgargan maydonlar, shu jumladan trek tartibi (release_tracks).
+  payload          Json
+  coverAssetId     String?        @map("cover_asset_id") @db.Uuid
+  status           RevisionStatus @default(draft)
+  moderationItemId String?        @map("moderation_item_id") @db.Uuid
+  createdByUserId  String?        @map("created_by_user_id") @db.Uuid
+  appliedAt        DateTime?      @map("applied_at") @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  album          Album           @relation(fields: [entityId], references: [id], onDelete: Restrict)
+  cover          MediaAsset?     @relation("AlbumRevisionCover", fields: [coverAssetId], references: [id], onDelete: Restrict)
+  moderationItem ModerationItem? @relation("AlbumRevisionModeration", fields: [moderationItemId], references: [id], onDelete: SetNull)
+
+  @@unique([entityId, revision])
+  @@index([status, createdAt])
+  @@index([coverAssetId])
+  @@index([moderationItemId])
+  @@map("album_revisions")
+}
+
+/// Hududiy mavjudlik (litsenziya). Reliz yoki alohida trek uchun; yozuv bo'lmasa — hamma joyda.
+/// CHECK: aynan bittasi (album_id, track_id) to'ldirilgan (SQL).
+model ReleaseAvailability {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  albumId     String?          @map("album_id") @db.Uuid
+  trackId     String?          @map("track_id") @db.Uuid
+  mode        AvailabilityMode
+  /// ISO 3166-1 alpha-2 (UZ, KZ, RU ...).
+  territories String[]         @db.Char(2)
+  startsAt    DateTime?        @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime?        @map("ends_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  album Album? @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  track Track? @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([albumId])
+  @@index([trackId])
+  @@map("release_availability")
+}
+
+/// Eski slug → yangi obyekt (301). slug o'zgarganda yoki birlashtirishda yoziladi.
+model SlugRedirect {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  entityType SlugEntityType @map("entity_type")
+  oldSlug    String         @map("old_slug") @db.VarChar(160)
+  entityId   String         @map("entity_id") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([entityType, oldSlug])
+  @@index([entityType, entityId])
+  @@map("slug_redirects")
 }
 
 model TrackMood {
@@ -1902,6 +2119,10 @@ model MediaAsset {
   validatedAt      DateTime?        @map("validated_at") @db.Timestamptz(3)
   errorMessage     String?          @map("error_message") @db.Text
   uploadedById     String?          @map("uploaded_by_id") @db.Uuid
+  /// Kimga tegishli (orqaga havola): track | album | artist | label | user | video | partner_application |
+  /// contract_signature | data_request ... Yetim fayllarni tozalash va ruxsat tekshiruvi uchun.
+  ownerEntityType  String?          @map("owner_entity_type") @db.VarChar(40)
+  ownerEntityId    String?          @map("owner_entity_id") @db.Uuid
   /// Yuklash havolasi amal qilish muddati (pending_upload uchun).
   uploadExpiresAt  DateTime?        @map("upload_expires_at") @db.Timestamptz(3)
   metadata         Json?
@@ -1916,24 +2137,30 @@ model MediaAsset {
   fingerprintMatches   AudioFingerprintMatch[] @relation("FingerprintSource")
   fingerprintMatchedBy AudioFingerprintMatch[] @relation("FingerprintMatched")
 
-  userAvatars    User[]       @relation("UserAvatar")
-  artistAvatars  Artist[]     @relation("ArtistAvatar")
-  artistBanners  Artist[]     @relation("ArtistBanner")
-  labelLogos     Label[]      @relation("LabelLogo")
-  labelBanners   Label[]      @relation("LabelBanner")
-  albumCovers    Album[]      @relation("AlbumCover")
-  trackCovers    Track[]      @relation("TrackCover")
-  trackAudios    Track[]      @relation("TrackAudio")
-  videoOriginals Video[]      @relation("VideoOriginal")
-  videoThumbs    Video[]      @relation("VideoThumbnail")
-  ringtoneAudios Ringtone[]
-  playlistCovers Playlist[]
-  adCreatives    AdCreative[]
+  userAvatars         User[]          @relation("UserAvatar")
+  artistAvatars       Artist[]        @relation("ArtistAvatar")
+  artistBanners       Artist[]        @relation("ArtistBanner")
+  labelLogos          Label[]         @relation("LabelLogo")
+  labelBanners        Label[]         @relation("LabelBanner")
+  albumCovers         Album[]         @relation("AlbumCover")
+  trackCovers         Track[]         @relation("TrackCover")
+  trackAudios         Track[]         @relation("TrackAudio")
+  videoOriginals      Video[]         @relation("VideoOriginal")
+  videoThumbs         Video[]         @relation("VideoThumbnail")
+  ringtoneAudios      Ringtone[]
+  playlistCovers      Playlist[]
+  adCreatives         AdCreative[]
+  trackRevisionAudios TrackRevision[] @relation("TrackRevisionAudio")
+  trackRevisionCovers TrackRevision[] @relation("TrackRevisionCover")
+  albumRevisionCovers AlbumRevision[] @relation("AlbumRevisionCover")
 
   @@unique([bucket, storageKey])
   @@index([parentId, kind])
   @@index([status, createdAt])
   @@index([fingerprintHash])
+  @@index([uploadedById])
+  @@index([encryptionKeyId])
+  @@index([ownerEntityType, ownerEntityId])
   @@map("media_assets")
 }
 
@@ -1967,6 +2194,7 @@ model AudioFingerprintMatch {
   matchedAsset MediaAsset @relation("FingerprintMatched", fields: [matchedAssetId], references: [id], onDelete: Cascade)
 
   @@unique([assetId, matchedAssetId])
+  @@index([matchedAssetId])
   @@map("audio_fingerprint_matches")
 }
 
@@ -1990,14 +2218,16 @@ model Lyrics {
 
   track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
-  @@unique([trackId, language])
+  /// Unikal: (track_id, lower(language)) WHERE deleted_at IS NULL (SQL).
+  @@index([trackId, language])
   @@map("lyrics")
 }
 
 /// Klip va videolar: Zornavo'ga yuklangan fayl yoki YouTube havolasi.
 model Video {
   id               String           @id @default(uuid(7)) @db.Uuid
-  slug             String           @unique @db.VarChar(160)
+  /// Unikal: lower(slug) WHERE deleted_at IS NULL (SQL).
+  slug             String           @db.VarChar(160)
   title            String           @db.VarChar(255)
   description      String?          @db.Text
   type             VideoType        @default(music_video)
@@ -2033,8 +2263,13 @@ model Video {
   likes       VideoLike[]
   comments    Comment[]
 
+  @@index([slug])
   @@index([status, publishedAt])
   @@index([trackId])
+  @@index([originalAssetId])
+  @@index([thumbnailAssetId])
+  @@index([ownerArtistId])
+  @@index([ownerLabelId])
   @@map("videos")
 }
 
@@ -2045,7 +2280,7 @@ model VideoArtist {
   position Int             @default(0)
 
   video  Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Restrict)
 
   @@id([videoId, artistId, role])
   @@index([artistId])
@@ -2075,6 +2310,8 @@ model Ringtone {
 
   @@index([status, createdAt])
   @@index([artistId])
+  @@index([trackId])
+  @@index([audioAssetId])
   @@map("ringtones")
 }
 
@@ -2089,6 +2326,7 @@ model RingtoneDownload {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([ringtoneId])
   @@map("ringtone_downloads")
 }
 
@@ -2096,7 +2334,8 @@ model RingtoneDownload {
 // 4. MODERATSIYA, SHIKOYATLAR, MUALLIFLIK HUQUQI, FIRIBGARLIK
 // =====================================================================
 
-/// Moderatsiya navbatidagi element (polimorf: targetType + targetId).
+/// Moderatsiya navbatidagi element (polimorf: targetType + targetId). Bir obyekt uchun bitta ochiq element:
+/// partial unique (target_type, target_id) WHERE status IN ('pending','in_review') (SQL).
 model ModerationItem {
   id            String               @id @default(uuid(7)) @db.Uuid
   targetType    ModerationTargetType @map("target_type")
@@ -2120,8 +2359,10 @@ model ModerationItem {
   createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  decisions ModerationDecision[]
-  reports   Report[]
+  decisions      ModerationDecision[]
+  reports        Report[]
+  trackRevisions TrackRevision[]      @relation("TrackRevisionModeration")
+  albumRevisions AlbumRevision[]      @relation("AlbumRevisionModeration")
 
   @@index([status, priority, createdAt])
   @@index([targetType, targetId])
@@ -2141,10 +2382,11 @@ model ModerationDecision {
   note        String?           @db.Text
   createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  item   ModerationItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  reason ModerationReason? @relation(fields: [reasonId], references: [id], onDelete: SetNull)
+  item   ModerationItem    @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  reason ModerationReason? @relation(fields: [reasonId], references: [id], onDelete: Restrict)
 
   @@index([itemId, createdAt])
+  @@index([reasonId])
   @@map("moderation_decisions")
 }
 
@@ -2185,6 +2427,8 @@ model Report {
 
   @@index([status, createdAt])
   @@index([targetType, targetId])
+  @@index([reporterUserId])
+  @@index([moderationItemId])
   @@map("reports")
 }
 
@@ -2212,7 +2456,8 @@ model CopyrightClaim {
   createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  disputes ClaimDispute[]
+  disputes     ClaimDispute[]
+  royaltyHolds RoyaltyHold[]
 
   @@index([status, createdAt])
   @@index([targetType, targetId])
@@ -2248,6 +2493,8 @@ model FraudFlag {
   targetType         FraudTargetType @map("target_type")
   /// play_event uchun id; ip uchun null va `ip` to'ldiriladi.
   targetId           String?         @map("target_id") @db.Uuid
+  /// play_event uchun: hodisaning occurred_at (partitsiyalangan PK = (id, occurred_at)).
+  targetOccurredAt   DateTime?       @map("target_occurred_at") @db.Timestamptz(3)
   ip                 String?         @db.Inet
   /// Qoida kodi: `rapid_repeat`, `bot_ua`, `vpn_farm` ...
   rule               String          @db.VarChar(64)
@@ -2366,10 +2613,14 @@ model Playlist {
   genre  Genre?          @relation(fields: [genreId], references: [id], onDelete: SetNull)
   tracks PlaylistTrack[]
   likes  PlaylistLike[]
+  // CHECK (kind <> 'user' OR owner_user_id IS NOT NULL) — SQL.
 
   @@index([ownerUserId, updatedAt(sort: Desc)])
   @@index([kind, editorialStatus, publishAt])
   @@index([visibility, likeCount])
+  @@index([coverAssetId])
+  @@index([moodId])
+  @@index([genreId])
   @@map("playlists")
 }
 
@@ -2421,25 +2672,6 @@ model UserFollow {
   @@map("user_follows")
 }
 
-/// Foydalanuvchiga ko'rinadigan tinglash tarixi ("yaqinda tinglanganlar"). Foydalanuvchi o'chira oladi.
-/// Analitika va royalti uchun o'zgarmas manba — play_events.
-model PlayHistory {
-  id          String      @id @default(uuid(7)) @db.Uuid
-  userId      String      @map("user_id") @db.Uuid
-  trackId     String      @map("track_id") @db.Uuid
-  source      PlaySource?
-  /// playlist | album | artist | radio ...
-  contextType String?     @map("context_type") @db.VarChar(32)
-  contextId   String?     @map("context_id") @db.Uuid
-  playedAt    DateTime    @default(now()) @map("played_at") @db.Timestamptz(3)
-
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
-
-  @@index([userId, playedAt(sort: Desc)])
-  @@map("play_history")
-}
-
 /// Offline yuklab olingan treklar (qurilma bo'yicha, litsenziya muddati bilan).
 model Download {
   id               String         @id @default(uuid(7)) @db.Uuid
@@ -2462,6 +2694,7 @@ model Download {
 
   @@unique([deviceId, trackId])
   @@index([userId, status])
+  @@index([trackId])
   @@index([licenseExpiresAt])
   @@map("downloads")
 }
@@ -2550,6 +2783,8 @@ model Comment {
   @@index([trackId, status, createdAt(sort: Desc)])
   @@index([videoId, status, createdAt(sort: Desc)])
   @@index([rootId, createdAt])
+  @@index([parentId])
+  @@index([asArtistId])
   @@index([userId, createdAt])
   @@map("comments")
 }
@@ -2581,6 +2816,7 @@ model Share {
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([targetType, targetId, createdAt])
+  @@index([userId])
   @@map("shares")
 }
 
@@ -2603,8 +2839,9 @@ model Notification {
   campaign   PushCampaign?          @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   deliveries NotificationDelivery[]
 
+  /// O'qilmaganlar uchun partial indeks: (user_id, created_at DESC) WHERE read_at IS NULL (SQL).
   @@index([userId, createdAt(sort: Desc)])
-  @@index([userId, readAt])
+  @@index([campaignId])
   @@map("notifications")
 }
 
@@ -2642,6 +2879,7 @@ model PushToken {
   device Device? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([deviceId])
   @@map("push_tokens")
 }
 
@@ -2690,13 +2928,19 @@ model PushCampaign {
 // 7. TINGLASH HISOBI VA STATISTIKA
 // =====================================================================
 
-/// Har bir tinglash (o'zgarmas jurnal). Royalti va statistika manbai.
-/// OYLAR BO'YICHA BO'LINGAN (PARTITION BY RANGE (occurred_at)) — raw SQL migratsiyada
-/// (`*_play_events_partitioning`). Shu sababli PK (id, occurred_at) va boshqa jadvallarga FK yo'q
-/// (yozish tezligi va bo'limlarni arxivlash/ClickHouse'ga ko'chirish uchun).
+/// Har bir tinglash (o'zgarmas jurnal). Royalti, statistika va "yaqinda tinglangan" manbai.
+/// OYLAR BO'YICHA BO'LINGAN (PARTITION BY RANGE (occurred_at), UTC oy chegaralari) — SQL migratsiyada.
+/// PK (id, occurred_at), FK yo'q. Idempotent: klient har hodisaga clientEventId beradi,
+/// UNIQUE (client_event_id, occurred_at). Qabul oynasi: occurred_at ∈ [now − 14 kun, now + 5 daq]
+/// (ilova tekshiradi; default partitsiya yo'q — oynadan tashqari vaqt INSERT xatosi beradi).
 model PlayEvent {
-  id                 String           @default(uuid(7)) @db.Uuid
+  /// DB default: uuidv7() SQL funksiyasi.
+  id                 String           @default(dbgenerated("uuidv7()")) @db.Uuid
   occurredAt         DateTime         @map("occurred_at") @db.Timestamptz(3)
+  /// Klient yaratgan hodisa ID (qayta yuborishda dublikat bo'lmaydi).
+  clientEventId      String           @map("client_event_id") @db.Uuid
+  /// Serverga kelgan vaqt. Davr yopilgandan keyin kelgan hodisalar keyingi davr tuzatmasiga kiradi.
+  receivedAt         DateTime         @default(now()) @map("received_at") @db.Timestamptz(3)
   userId             String           @map("user_id") @db.Uuid
   trackId            String           @map("track_id") @db.Uuid
   albumId            String?          @map("album_id") @db.Uuid
@@ -2728,13 +2972,12 @@ model PlayEvent {
   regionCode         String?          @map("region_code") @db.VarChar(10)
   city               String?          @db.VarChar(100)
   fraudFlagged       Boolean          @default(false) @map("fraud_flagged")
-  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@id([id, occurredAt])
-  @@index([trackId, occurredAt])
+  @@unique([clientEventId, occurredAt])
   @@index([userId, occurredAt])
-  @@index([artistId, occurredAt])
-  @@index([rightsHolderId, occurredAt])
+  @@index([trackId, occurredAt])
+  @@index([occurredAt], type: Brin)
   @@map("play_events")
 }
 
@@ -2870,6 +3113,7 @@ model ContractTemplate {
 }
 
 /// Shartnoma versiyasi. Yangi versiya chiqsa — qayta imzolash so'raladi (requiresResign).
+/// status <> 'draft' bo'lgach matnlar (contract_version_texts) va changelog/version o'zgarmaydi (trigger).
 model ContractVersion {
   id             String                @id @default(uuid(7)) @db.Uuid
   templateId     String                @map("template_id") @db.Uuid
@@ -2945,6 +3189,8 @@ model ContractSignature {
   @@index([artistId])
   @@index([labelId])
   @@index([versionId])
+  @@index([pdfAssetId])
+  @@index([otpCodeId])
   @@map("contract_signatures")
 }
 
@@ -3000,6 +3246,9 @@ model PlanPrice {
 }
 
 /// Obuna. Holatlar: pending → trialing/active → past_due (3 kun imtiyoz) → canceled/expired.
+/// Bir foydalanuvchida bitta faol Premium: partial unique (user_id) WHERE status IN
+/// ('trialing','active','past_due') va subscription_members (user_id) WHERE status='active' (SQL).
+/// Egasi ham har doim subscription_members'ga (role=owner, status=active) yoziladi.
 model Subscription {
   id                     String             @id @default(uuid(7)) @db.Uuid
   userId                 String             @map("user_id") @db.Uuid
@@ -3025,7 +3274,7 @@ model Subscription {
 
   user          User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
   plan          Plan                 @relation(fields: [planId], references: [id], onDelete: Restrict)
-  planPrice     PlanPrice?           @relation(fields: [planPriceId], references: [id], onDelete: SetNull)
+  planPrice     PlanPrice?           @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
   paymentMethod PaymentMethod?       @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
   members       SubscriptionMember[]
   events        SubscriptionEvent[]
@@ -3034,6 +3283,9 @@ model Subscription {
   @@unique([provider, externalSubscriptionId])
   @@index([userId, status])
   @@index([status, currentPeriodEnd])
+  @@index([planId])
+  @@index([planPriceId])
+  @@index([paymentMethodId])
   @@map("subscriptions")
 }
 
@@ -3101,6 +3353,7 @@ model PaymentMethod {
   subscriptions Subscription[]
   payments      Payment[]
 
+  /// Bitta default: partial unique (user_id) WHERE is_default AND status = 'active' (SQL).
   @@index([userId, status])
   @@map("payment_methods")
 }
@@ -3113,6 +3366,9 @@ model Payment {
   purpose               PaymentPurpose
   provider              BillingProvider
   status                PaymentStatus   @default(pending)
+  /// Obuna to'lovi qaysi davr uchun. Ikki marta yechilmasligi: partial unique (subscription_id,
+  /// billing_period_start) WHERE status IN ('pending','processing','succeeded') (SQL).
+  billingPeriodStart    DateTime?       @map("billing_period_start") @db.Timestamptz(3)
   amountMinor           BigInt          @map("amount_minor")
   currency              String          @default("UZS") @db.Char(3)
   /// To'lov tizimi komissiyasi va soliq (royalti sof daromadi uchun).
@@ -3135,19 +3391,85 @@ model Payment {
   createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  subscription   Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-  advertiser     Advertiser?     @relation(fields: [advertiserId], references: [id], onDelete: SetNull)
-  paymentMethod  PaymentMethod?  @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
-  events         PaymentEvent[]
-  refunds        Refund[]
-  fiscalReceipts FiscalReceipt[]
+  user                 User?                        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  subscription         Subscription?                @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  advertiser           Advertiser?                  @relation(fields: [advertiserId], references: [id], onDelete: SetNull)
+  paymentMethod        PaymentMethod?               @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  events               PaymentEvent[]
+  refunds              Refund[]
+  fiscalReceipts       FiscalReceipt[]
+  providerTransactions PaymentProviderTransaction[]
+  revenueRecognitions  RevenueRecognition[]
 
   @@unique([provider, providerTransactionId])
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([subscriptionId])
+  @@index([advertiserId])
+  @@index([paymentMethodId])
   @@map("payments")
+}
+
+/// Payme (JSON-RPC: Create/Perform/CancelTransaction) va Click (prepare/complete) tranzaksiya holati —
+/// provayder protokoli talab qiladigan aniq maydonlar bilan.
+model PaymentProviderTransaction {
+  id                    String          @id @default(uuid(7)) @db.Uuid
+  paymentId             String          @map("payment_id") @db.Uuid
+  provider              BillingProvider
+  /// Payme `id` / Click `click_trans_id`.
+  providerTransactionId String          @map("provider_transaction_id") @db.VarChar(255)
+  /// Payme: 1 yaratilgan, 2 bajarilgan, -1 yaratilgandan keyin bekor, -2 bajarilgandan keyin bekor.
+  /// Click: 0 prepare, 1 complete, -1 xato/bekor.
+  state                 Int
+  /// Payme cancel reason (1..10) / Click error kodi.
+  reason                Int?
+  /// Payme `time` (provayder ms) va bizning vaqtlarimiz.
+  providerTime          BigInt?         @map("provider_time")
+  createTime            DateTime?       @map("create_time") @db.Timestamptz(3)
+  performTime           DateTime?       @map("perform_time") @db.Timestamptz(3)
+  cancelTime            DateTime?       @map("cancel_time") @db.Timestamptz(3)
+  /// Click prepare javobidagi merchant_prepare_id.
+  merchantPrepareId     BigInt?         @map("merchant_prepare_id")
+  amountMinor           BigInt          @map("amount_minor")
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerTransactionId])
+  @@index([paymentId])
+  @@index([provider, state, createTime])
+  @@map("payment_provider_transactions")
+}
+
+/// Daromadni tan olish: yillik tarif to'lovi 12 ta oylik bo'lakka bo'linadi (Asia/Tashkent oylari) —
+/// royalti davri faqat o'z oyining ulushini oladi.
+model RevenueRecognition {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  paymentId           String        @map("payment_id") @db.Uuid
+  /// Oy boshi (Asia/Tashkent kalendar oyi, sana sifatida).
+  periodMonth         DateTime      @map("period_month") @db.Date
+  source              RevenueSource
+  grossMinor          BigInt        @map("gross_minor")
+  feesMinor           BigInt        @default(0) @map("fees_minor")
+  taxesMinor          BigInt        @default(0) @map("taxes_minor")
+  /// Har doim UZS (hovuz valyutasi); asl valyuta va kurs quyida.
+  currency            String        @default("UZS") @db.Char(3)
+  originalCurrency    String        @default("UZS") @map("original_currency") @db.Char(3)
+  originalAmountMinor BigInt        @map("original_amount_minor")
+  /// 1 birlik asl valyuta = fxRate UZS (CBU kursi, to'lov kuni).
+  fxRate              Decimal       @default(1) @map("fx_rate") @db.Decimal(18, 8)
+  /// Qaysi royalti hisob run'ida ishlatilgan (null — hali yo'q).
+  royaltyInputId      String?       @map("royalty_input_id") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment      Payment              @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  royaltyInput RoyaltyRevenueInput? @relation(fields: [royaltyInputId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, periodMonth])
+  @@index([periodMonth])
+  @@index([royaltyInputId])
+  @@map("revenue_recognitions")
 }
 
 /// Provayder webhook/callback'lari (Click prepare/complete, Payme JSON-RPC ...) — xom holda, imzo tekshiruvi natijasi bilan.
@@ -3192,22 +3514,24 @@ model IdempotencyKey {
 }
 
 model Refund {
-  id               String       @id @default(uuid(7)) @db.Uuid
-  paymentId        String       @map("payment_id") @db.Uuid
-  amountMinor      BigInt       @map("amount_minor")
-  currency         String       @default("UZS") @db.Char(3)
-  status           RefundStatus @default(pending)
-  reason           String?      @db.Text
-  providerRefundId String?      @map("provider_refund_id") @db.VarChar(255)
-  requestedById    String?      @map("requested_by_id") @db.Uuid
-  processedAt      DateTime?    @map("processed_at") @db.Timestamptz(3)
-  rawPayload       Json?        @map("raw_payload")
-  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String          @id @default(uuid(7)) @db.Uuid
+  paymentId        String          @map("payment_id") @db.Uuid
+  provider         BillingProvider
+  amountMinor      BigInt          @map("amount_minor")
+  currency         String          @default("UZS") @db.Char(3)
+  status           RefundStatus    @default(pending)
+  reason           String?         @db.Text
+  providerRefundId String?         @map("provider_refund_id") @db.VarChar(255)
+  requestedById    String?         @map("requested_by_id") @db.Uuid
+  processedAt      DateTime?       @map("processed_at") @db.Timestamptz(3)
+  rawPayload       Json?           @map("raw_payload")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   payment        Payment         @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   fiscalReceipts FiscalReceipt[]
 
+  @@unique([provider, providerRefundId])
   @@index([paymentId])
   @@map("refunds")
 }
@@ -3235,6 +3559,7 @@ model FiscalReceipt {
   refund  Refund?  @relation(fields: [refundId], references: [id], onDelete: Restrict)
 
   @@index([paymentId])
+  @@index([refundId])
   @@index([status, createdAt])
   @@map("fiscal_receipts")
 }
@@ -3268,20 +3593,28 @@ model PromoCode {
   @@map("promo_codes")
 }
 
+/// Poyga holatiga chidamli: foydalanuvchining n-ishlatilishi (1..perUserLimit) unikal —
+/// parallel ikki so'rov bir xil n bilan to'qnashadi. Umumiy limit: `UPDATE promo_codes SET redeemed_count =
+/// redeemed_count + 1 WHERE id = $1 AND (max_redemptions IS NULL OR redeemed_count < max_redemptions)`.
 model PromoRedemption {
-  id             String   @id @default(uuid(7)) @db.Uuid
-  promoCodeId    String   @map("promo_code_id") @db.Uuid
-  userId         String   @map("user_id") @db.Uuid
-  subscriptionId String?  @map("subscription_id") @db.Uuid
-  paymentId      String?  @map("payment_id") @db.Uuid
-  discountMinor  BigInt   @default(0) @map("discount_minor")
-  currency       String   @default("UZS") @db.Char(3)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id               String   @id @default(uuid(7)) @db.Uuid
+  promoCodeId      String   @map("promo_code_id") @db.Uuid
+  /// Foydalanuvchi o'chirilsa ham hisob (redeemed_count) mos qolishi uchun yozuv saqlanadi.
+  userId           String?  @map("user_id") @db.Uuid
+  redemptionNumber Int      @default(1) @map("redemption_number")
+  subscriptionId   String?  @map("subscription_id") @db.Uuid
+  paymentId        String?  @map("payment_id") @db.Uuid
+  discountMinor    BigInt   @default(0) @map("discount_minor")
+  currency         String   @default("UZS") @db.Char(3)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Restrict)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  @@index([promoCodeId, userId])
+  @@unique([promoCodeId, userId, redemptionNumber])
+  @@index([userId])
+  @@index([paymentId])
+  @@index([subscriptionId])
   @@map("promo_redemptions")
 }
 
@@ -3302,6 +3635,7 @@ model StudentVerification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status])
+  @@index([documentAssetId])
   @@map("student_verifications")
 }
 
@@ -3343,6 +3677,7 @@ model AdvertiserMember {
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([advertiserId, userId])
+  @@index([userId])
   @@map("advertiser_members")
 }
 
@@ -3379,6 +3714,7 @@ model AdCampaign {
   creatives  AdCreative[]
 
   @@index([status, startsAt, endsAt])
+  @@index([advertiserId])
   @@map("ad_campaigns")
 }
 
@@ -3407,6 +3743,7 @@ model AdCreative {
   dailyStats DailyAdStats[]
 
   @@index([campaignId, status])
+  @@index([assetId])
   @@map("ad_creatives")
 }
 
@@ -3463,6 +3800,7 @@ model DailyAdStats {
   creative AdCreative @relation(fields: [creativeId], references: [id], onDelete: Cascade)
 
   @@id([date, creativeId])
+  @@index([creativeId, date])
   @@index([campaignId, date])
   @@map("daily_ad_stats")
 }
@@ -3471,132 +3809,242 @@ model DailyAdStats {
 // 11. ROYALTI VA TO'LOVLAR (san'atkor/leyblga)
 // =====================================================================
 
-/// Oylik hisob-kitob davri (pro-rata).
+/// Oylik hisob-kitob davri (pro-rata). Davr = Asia/Tashkent kalendar oyi (periodStart — oyning 1-kuni,
+/// periodEnd — keyingi oyning 1-kuni, eksklyuziv). Hovuz valyutasi faqat UZS (CHECK).
+/// Davr yopilgandan keyin kelgan (received_at > closedAt) tinglashlar keyingi davr run'ida
+/// `late_events` tuzatmasi sifatida hisoblanadi.
 model RoyaltyPeriod {
-  id                     String              @id @default(uuid(7)) @db.Uuid
-  periodStart            DateTime            @map("period_start") @db.Date
-  periodEnd              DateTime            @map("period_end") @db.Date
-  status                 RoyaltyPeriodStatus @default(open)
-  currency               String              @default("UZS") @db.Char(3)
-  grossRevenueMinor      BigInt              @default(0) @map("gross_revenue_minor")
-  paymentFeesMinor       BigInt              @default(0) @map("payment_fees_minor")
-  taxesMinor             BigInt              @default(0) @map("taxes_minor")
-  netRevenueMinor        BigInt              @default(0) @map("net_revenue_minor")
-  platformShareBps       Int                 @default(3000) @map("platform_share_bps")
-  platformShareMinor     BigInt              @default(0) @map("platform_share_minor")
-  /// Taqsimlanadigan fond = net - platforma ulushi.
-  poolMinor              BigInt              @default(0) @map("pool_minor")
-  totalCountedPlays      BigInt              @default(0) @map("total_counted_plays")
-  /// Yaxlitlashdan qolgan qoldiq (keyingi davrga o'tkaziladi).
-  roundingRemainderMinor BigInt              @default(0) @map("rounding_remainder_minor")
-  calculatedAt           DateTime?           @map("calculated_at") @db.Timestamptz(3)
-  approvedById           String?             @map("approved_by_id") @db.Uuid
-  approvedAt             DateTime?           @map("approved_at") @db.Timestamptz(3)
-  closedAt               DateTime?           @map("closed_at") @db.Timestamptz(3)
-  notes                  String?             @db.Text
-  metadata               Json?
-  createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt              DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String              @id @default(uuid(7)) @db.Uuid
+  periodStart   DateTime            @map("period_start") @db.Date
+  periodEnd     DateTime            @map("period_end") @db.Date
+  status        RoyaltyPeriodStatus @default(open)
+  currency      String              @default("UZS") @db.Char(3)
+  /// Tasdiqlangan hisob run'i (yakuniy raqamlar shu run'da).
+  approvedRunId String?             @unique @map("approved_run_id") @db.Uuid
+  approvedById  String?             @map("approved_by_id") @db.Uuid
+  approvedAt    DateTime?           @map("approved_at") @db.Timestamptz(3)
+  closedAt      DateTime?           @map("closed_at") @db.Timestamptz(3)
+  notes         String?             @db.Text
+  metadata      Json?
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  approvedRun   RoyaltyCalculationRun?  @relation("PeriodApprovedRun", fields: [approvedRunId], references: [id], onDelete: Restrict)
+  runs          RoyaltyCalculationRun[] @relation("PeriodRuns")
   revenueInputs RoyaltyRevenueInput[]
   statements    RoyaltyStatement[]
 
-  @@unique([periodStart, currency])
+  @@unique([periodStart])
   @@map("royalty_periods")
 }
 
-/// Fond kirimlari: obunalar, reklama, boshqa, tuzatishlar.
+/// Fond kirimlari (UZS). Obuna daromadi revenue_recognitions orqali (yillik tarif oylarga bo'lingan),
+/// reklama va boshqa manbalar — admin kiritadi. Asl valyuta va kurs saqlanadi.
 model RoyaltyRevenueInput {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  periodId    String        @map("period_id") @db.Uuid
-  source      RevenueSource
-  description String?       @db.VarChar(255)
-  grossMinor  BigInt        @map("gross_minor")
-  feesMinor   BigInt        @default(0) @map("fees_minor")
-  taxesMinor  BigInt        @default(0) @map("taxes_minor")
-  createdById String?       @map("created_by_id") @db.Uuid
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  periodId            String        @map("period_id") @db.Uuid
+  source              RevenueSource
+  description         String?       @db.VarChar(255)
+  grossMinor          BigInt        @map("gross_minor")
+  feesMinor           BigInt        @default(0) @map("fees_minor")
+  taxesMinor          BigInt        @default(0) @map("taxes_minor")
+  originalCurrency    String        @default("UZS") @map("original_currency") @db.Char(3)
+  originalAmountMinor BigInt?       @map("original_amount_minor")
+  fxRate              Decimal       @default(1) @map("fx_rate") @db.Decimal(18, 8)
+  createdById         String?       @map("created_by_id") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  period RoyaltyPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  period       RoyaltyPeriod        @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  recognitions RevenueRecognition[]
 
   @@index([periodId])
   @@map("royalty_revenue_inputs")
 }
 
-/// Huquq egasi (artist yoki leybl) bo'yicha oylik hisobot.
-/// amount = pool × (egasining hisoblangan tinglashlari / jami hisoblangan tinglashlar).
+/// Qayta takrorlanadigan hisob: har hisoblash yangi run. Konfiguratsiya (platform_share_bps,
+/// min_play_seconds, firibgarlik qoidalari versiyasi) va kirimlar xeshi saqlanadi — bir xil kirim bilan
+/// qayta ishga tushirilsa bir xil natija. Faqat bitta run tasdiqlanadi (royalty_periods.approved_run_id).
+model RoyaltyCalculationRun {
+  id                     String           @id @default(uuid(7)) @db.Uuid
+  periodId               String           @map("period_id") @db.Uuid
+  runNumber              Int              @map("run_number")
+  status                 RoyaltyRunStatus @default(running)
+  /// {"platformShareBps":3000,"minPlaySeconds":30,"fraudRulesVersion":"2026-12-01","splitSource":"track_rights_splits"}
+  configSnapshot         Json             @map("config_snapshot")
+  /// sha256(kirimlar + hold'lar + split'lar + play_events maksimal received_at).
+  inputsHash             String           @map("inputs_hash") @db.VarChar(64)
+  netRevenueMinor        BigInt           @default(0) @map("net_revenue_minor")
+  platformShareMinor     BigInt           @default(0) @map("platform_share_minor")
+  poolMinor              BigInt           @default(0) @map("pool_minor")
+  /// Maxraj: counted + held (excluded kirmaydi).
+  totalCountedPlays      BigInt           @default(0) @map("total_counted_plays")
+  totalHeldPlays         BigInt           @default(0) @map("total_held_plays")
+  roundingRemainderMinor BigInt           @default(0) @map("rounding_remainder_minor")
+  errorMessage           String?          @map("error_message") @db.Text
+  createdById            String?          @map("created_by_id") @db.Uuid
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt            DateTime?        @map("completed_at") @db.Timestamptz(3)
+
+  period      RoyaltyPeriod       @relation("PeriodRuns", fields: [periodId], references: [id], onDelete: Restrict)
+  approvedFor RoyaltyPeriod?      @relation("PeriodApprovedRun")
+  trackTotals RoyaltyTrackTotal[]
+  statements  RoyaltyStatement[]
+
+  @@unique([periodId, runNumber])
+  @@map("royalty_calculation_runs")
+}
+
+/// Run bo'yicha trek yig'indilari (audit va qayta tekshirish).
+model RoyaltyTrackTotal {
+  runId         String @map("run_id") @db.Uuid
+  trackId       String @map("track_id") @db.Uuid
+  countedPlays  BigInt @default(0) @map("counted_plays")
+  /// RoyaltyHold oynasidagi hisoblangan tinglashlar (maxrajda bor, summa escrow'da).
+  heldPlays     BigInt @default(0) @map("held_plays")
+  /// Firibgarlik/qisqa/boshqa sabab bilan chiqarilganlar (maxrajda yo'q).
+  excludedPlays BigInt @default(0) @map("excluded_plays")
+  premiumPlays  BigInt @default(0) @map("premium_plays")
+  amountMinor   BigInt @default(0) @map("amount_minor")
+
+  run   RoyaltyCalculationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  track Track                 @relation(fields: [trackId], references: [id], onDelete: Restrict)
+
+  @@id([runId, trackId])
+  @@index([trackId])
+  @@map("royalty_track_totals")
+}
+
+/// Royalti to'xtatish (mualliflik nizosi, tergov). Oyna ichidagi tinglashlar maxrajda hisoblanadi,
+/// ularning summasi `royalty_hold` ledger yozuvi bilan escrow'ga tushadi; hal bo'lganda
+/// `royalty_release` (egaga) yoki `royalty_hold_forfeit` (da'vogarga/platformaga).
+model RoyaltyHold {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  trackId     String    @map("track_id") @db.Uuid
+  validFrom   DateTime  @map("valid_from") @db.Timestamptz(3)
+  /// null — hali ochiq.
+  validTo     DateTime? @map("valid_to") @db.Timestamptz(3)
+  reason      String    @db.VarChar(255)
+  claimId     String?   @map("claim_id") @db.Uuid
+  createdById String?   @map("created_by_id") @db.Uuid
+  /// released | forfeited
+  resolution  String?   @db.VarChar(16)
+  resolvedAt  DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  track         Track           @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  claim         CopyrightClaim? @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  ledgerEntries LedgerEntry[]
+
+  @@index([trackId, validFrom])
+  @@index([claimId])
+  @@map("royalty_holds")
+}
+
+/// Huquq egasi (artist yoki leybl) bo'yicha run hisoboti.
 model RoyaltyStatement {
-  id           String                 @id @default(uuid(7)) @db.Uuid
-  periodId     String                 @map("period_id") @db.Uuid
-  holderType   RightsHolderType       @map("holder_type")
-  artistId     String?                @map("artist_id") @db.Uuid
-  labelId      String?                @map("label_id") @db.Uuid
-  countedPlays BigInt                 @default(0) @map("counted_plays")
+  id              String                 @id @default(uuid(7)) @db.Uuid
+  runId           String                 @map("run_id") @db.Uuid
+  periodId        String                 @map("period_id") @db.Uuid
+  holderType      RightsHolderType       @map("holder_type")
+  artistId        String?                @map("artist_id") @db.Uuid
+  labelId         String?                @map("label_id") @db.Uuid
+  countedPlays    BigInt                 @default(0) @map("counted_plays")
+  heldPlays       BigInt                 @default(0) @map("held_plays")
   /// Ulush, milliondan bir (ppm) — ko'rsatish uchun.
-  sharePpm     Int                    @default(0) @map("share_ppm")
-  amountMinor  BigInt                 @default(0) @map("amount_minor")
-  currency     String                 @default("UZS") @db.Char(3)
-  status       RoyaltyStatementStatus @default(draft)
-  pdfAssetId   String?                @map("pdf_asset_id") @db.Uuid
-  finalizedAt  DateTime?              @map("finalized_at") @db.Timestamptz(3)
-  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sharePpm        Int                    @default(0) @map("share_ppm")
+  /// To'lanadigan summa (hold'siz).
+  amountMinor     BigInt                 @default(0) @map("amount_minor")
+  /// Escrow'dagi summa.
+  heldAmountMinor BigInt                 @default(0) @map("held_amount_minor")
+  currency        String                 @default("UZS") @db.Char(3)
+  status          RoyaltyStatementStatus @default(draft)
+  pdfAssetId      String?                @map("pdf_asset_id") @db.Uuid
+  finalizedAt     DateTime?              @map("finalized_at") @db.Timestamptz(3)
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  period RoyaltyPeriod          @relation(fields: [periodId], references: [id], onDelete: Cascade)
-  artist Artist?                @relation(fields: [artistId], references: [id], onDelete: Restrict)
-  label  Label?                 @relation(fields: [labelId], references: [id], onDelete: Restrict)
-  lines  RoyaltyStatementLine[]
+  run           RoyaltyCalculationRun  @relation(fields: [runId], references: [id], onDelete: Restrict)
+  period        RoyaltyPeriod          @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  artist        Artist?                @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label         Label?                 @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  lines         RoyaltyStatementLine[]
+  ledgerEntries LedgerEntry[]
 
-  @@unique([periodId, holderType, artistId, labelId])
+  /// SQL'da NULLS NOT DISTINCT bilan qayta yaratiladi.
+  @@unique([runId, holderType, artistId, labelId])
+  @@index([periodId])
   @@index([artistId])
   @@index([labelId])
+  @@index([pdfAssetId])
   @@map("royalty_statements")
 }
 
-/// Hisobot satri: trek bo'yicha tinglashlar va summa.
+/// Hisobot satri: trek × split bo'yicha (splitId null — snapshot egasi, split yo'q).
 model RoyaltyStatementLine {
-  id           String @id @default(uuid(7)) @db.Uuid
-  statementId  String @map("statement_id") @db.Uuid
-  trackId      String @map("track_id") @db.Uuid
-  countedPlays BigInt @map("counted_plays")
-  /// Bo'linish ulushi (TrackRightsSplit), 10000 = 100%.
-  shareBps     Int    @default(10000) @map("share_bps")
-  amountMinor  BigInt @map("amount_minor")
-  premiumPlays BigInt @default(0) @map("premium_plays")
+  id              String  @id @default(uuid(7)) @db.Uuid
+  statementId     String  @map("statement_id") @db.Uuid
+  trackId         String  @map("track_id") @db.Uuid
+  splitId         String? @map("split_id") @db.Uuid
+  countedPlays    BigInt  @map("counted_plays")
+  heldPlays       BigInt  @default(0) @map("held_plays")
+  /// Bo'linish ulushi, 10000 = 100%.
+  shareBps        Int     @default(10000) @map("share_bps")
+  amountMinor     BigInt  @map("amount_minor")
+  heldAmountMinor BigInt  @default(0) @map("held_amount_minor")
+  premiumPlays    BigInt  @default(0) @map("premium_plays")
 
-  statement RoyaltyStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
-  track     Track            @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  statement RoyaltyStatement  @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  track     Track             @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  split     TrackRightsSplit? @relation(fields: [splitId], references: [id], onDelete: Restrict)
 
-  @@unique([statementId, trackId])
+  /// SQL'da NULLS NOT DISTINCT bilan qayta yaratiladi.
+  @@unique([statementId, trackId, splitId])
   @@index([trackId])
+  @@index([splitId])
   @@map("royalty_statement_lines")
 }
 
-/// Huquq egasi balansining ikki tomonlama yozuvlari (balans = SUM(amountMinor)). O'zgartirilmaydi.
+/// Huquq egasi balansi daftari (append-only). Summalar ishorali; balanslar:
+///   available = Σ(royalty, royalty_release, payout_hold, payout_hold_reversal, payout, payout_reversal, adjustment, fee, tax_withholding)
+///   held      = Σ(royalty_hold) − Σ(royalty_release + royalty_hold_forfeit) (absolyut qiymatlar)
+/// To'lov oqimi: so'rov → payout_hold (−X); rad/xato → payout_hold_reversal (+X);
+/// muvaffaqiyat → payout_hold_reversal (+X) va payout (−X).
+/// Unikal (SQL): (statement_id) WHERE type='royalty'; (statement_id) WHERE type='royalty_hold';
+/// (payout_id, type) WHERE payout_id IS NOT NULL; (payout_request_id, type) WHERE payout_request_id IS NOT NULL.
 model LedgerEntry {
-  id          String           @id @default(uuid(7)) @db.Uuid
-  holderType  RightsHolderType @map("holder_type")
-  artistId    String?          @map("artist_id") @db.Uuid
-  labelId     String?          @map("label_id") @db.Uuid
-  type        LedgerEntryType
-  /// Musbat — kirim, manfiy — chiqim.
-  amountMinor BigInt           @map("amount_minor")
-  currency    String           @default("UZS") @db.Char(3)
-  statementId String?          @map("statement_id") @db.Uuid
-  payoutId    String?          @map("payout_id") @db.Uuid
-  note        String?          @db.VarChar(500)
-  createdById String?          @map("created_by_id") @db.Uuid
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  id              String           @id @default(uuid(7)) @db.Uuid
+  holderType      RightsHolderType @map("holder_type")
+  artistId        String?          @map("artist_id") @db.Uuid
+  labelId         String?          @map("label_id") @db.Uuid
+  type            LedgerEntryType
+  amountMinor     BigInt           @map("amount_minor")
+  currency        String           @default("UZS") @db.Char(3)
+  statementId     String?          @map("statement_id") @db.Uuid
+  payoutRequestId String?          @map("payout_request_id") @db.Uuid
+  payoutId        String?          @map("payout_id") @db.Uuid
+  royaltyHoldId   String?          @map("royalty_hold_id") @db.Uuid
+  note            String?          @db.VarChar(500)
+  createdById     String?          @map("created_by_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  artist Artist? @relation(fields: [artistId], references: [id], onDelete: Restrict)
-  label  Label?  @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  artist        Artist?           @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label         Label?            @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  statement     RoyaltyStatement? @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  payoutRequest PayoutRequest?    @relation(fields: [payoutRequestId], references: [id], onDelete: Restrict)
+  payout        Payout?           @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  royaltyHold   RoyaltyHold?      @relation(fields: [royaltyHoldId], references: [id], onDelete: Restrict)
 
   @@index([artistId, createdAt])
   @@index([labelId, createdAt])
+  @@index([statementId])
+  @@index([payoutRequestId])
+  @@index([payoutId])
+  @@index([royaltyHoldId])
   @@map("ledger_entries")
 }
 
 /// To'lov rekvizitlari (bank hisobi yoki karta). Raqamlar shifrlangan (detailsEnc), faqat maskalangan ko'rinish ochiq.
+/// Bitta default: partial unique (holder_type, coalesce(artist_id, label_id)) WHERE is_default AND deleted_at IS NULL (SQL).
 model PayoutAccount {
   id              String              @id @default(uuid(7)) @db.Uuid
   holderType      RightsHolderType    @map("holder_type")
@@ -3628,7 +4076,8 @@ model PayoutAccount {
   @@map("payout_accounts")
 }
 
-/// Chiqarib olish so'rovi (minimal summadan oshganda).
+/// Chiqarib olish so'rovi (minimal summadan oshganda). Yaratilganda payout_hold ledger yozuvi.
+/// CHECK: reviewed_by_id <> requested_by_user_id (SQL).
 model PayoutRequest {
   id                String              @id @default(uuid(7)) @db.Uuid
   holderType        RightsHolderType    @map("holder_type")
@@ -3649,10 +4098,12 @@ model PayoutRequest {
   label         Label?        @relation(fields: [labelId], references: [id], onDelete: Restrict)
   payoutAccount PayoutAccount @relation(fields: [payoutAccountId], references: [id], onDelete: Restrict)
   payouts       Payout[]
+  ledgerEntries LedgerEntry[]
 
   @@index([status, createdAt])
   @@index([artistId])
   @@index([labelId])
+  @@index([payoutAccountId])
   @@map("payout_requests")
 }
 
@@ -3679,14 +4130,17 @@ model Payout {
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  payoutRequest PayoutRequest? @relation(fields: [payoutRequestId], references: [id], onDelete: SetNull)
+  payoutRequest PayoutRequest? @relation(fields: [payoutRequestId], references: [id], onDelete: Restrict)
   artist        Artist?        @relation(fields: [artistId], references: [id], onDelete: Restrict)
   label         Label?         @relation(fields: [labelId], references: [id], onDelete: Restrict)
   payoutAccount PayoutAccount  @relation(fields: [payoutAccountId], references: [id], onDelete: Restrict)
+  ledgerEntries LedgerEntry[]
 
   @@index([status, createdAt])
   @@index([artistId])
   @@index([labelId])
+  @@index([payoutRequestId])
+  @@index([payoutAccountId])
   @@map("payouts")
 }
 
@@ -3737,6 +4191,7 @@ model FeaturedItem {
 
   @@index([slot, startsAt, endsAt])
   @@index([targetType, targetId])
+  @@index([imageAssetId])
   @@map("featured_items")
 }
 
@@ -3858,6 +4313,7 @@ model TicketMessage {
   author User?         @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
 
   @@index([ticketId, createdAt])
+  @@index([authorUserId])
   @@map("ticket_messages")
 }
 
@@ -3884,6 +4340,7 @@ model BulkImportJob {
   rows BulkImportRow[]
 
   @@index([status, createdAt])
+  @@index([fileAssetId])
   @@map("bulk_import_jobs")
 }
 
@@ -3912,7 +4369,7 @@ model EntityChange {
   id           String   @id @default(uuid(7)) @db.Uuid
   entityType   String   @map("entity_type") @db.VarChar(64)
   entityId     String   @map("entity_id") @db.Uuid
-  /// {"title": {"from": "A", "to": "B"}, ...}
+  /// {"title": {"from": "A", "to": "B"}, ...} — redactAuditPayload'dan o'tgan (PII maskalangan).
   diff         Json
   actorUserId  String?  @map("actor_user_id") @db.Uuid
   /// studio | admin | import | system
@@ -3990,6 +4447,7 @@ model AuditLog {
   action             String   @db.VarChar(100)
   entityType         String?  @map("entity_type") @db.VarChar(64)
   entityId           String?  @map("entity_id") @db.VarChar(128)
+  /// Faqat ID'lar va maskalangan qiymatlar (AuditService.redact — telefon/email maska, sirlar olib tashlanadi).
   before             Json?
   after              Json?
   meta               Json?

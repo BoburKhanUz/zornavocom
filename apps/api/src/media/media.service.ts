@@ -33,7 +33,7 @@ export class MediaService {
       throw Errors.badRequest('FILE_TOO_LARGE', 'Fayl hajmi juda katta', { maxBytes: rule.maxBytes });
     }
     const id = randomUUID();
-    const bucket = this.config.get('S3_BUCKET_UPLOADS');
+    const bucket = rule.private ? this.config.get('S3_BUCKET_PRIVATE_LOCAL') : this.config.get('S3_BUCKET_UPLOADS');
     const key = `u/${user.id}/${id}/${sanitizeFilename(body.filename)}`;
     const ttl = this.config.get('UPLOAD_URL_TTL_SEC');
     const expiresAt = new Date(Date.now() + ttl * 1000);
