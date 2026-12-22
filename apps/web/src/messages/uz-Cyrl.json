@@ -744,6 +744,12 @@
       "support": "Қўллаб-қувватлаш",
       "system": "Тизим",
       "marketing": "Акция ва янгиликлар"
+    },
+    "ago": {
+      "minutes": "{count, plural, other {# дақиқа олдин}}",
+      "hours": "{count, plural, other {# соат олдин}}",
+      "days": "{count, plural, other {# кун олдин}}",
+      "yesterday": "кеча"
     }
   }
 }

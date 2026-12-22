@@ -69,7 +69,15 @@ function Row({ n }: { n: NotificationView }) {
   const { markRead, remove } = useNotificationActions();
   const { title, body } = notificationText(n, tn, locale);
   const link = notificationHref(n);
-  const when = relativeTime(n.createdAt, locale) ?? t('justNow');
+  const rel = relativeTime(n.createdAt, locale);
+  const when =
+    rel.kind === 'justNow'
+      ? t('justNow')
+      : rel.kind === 'yesterday'
+        ? t('ago.yesterday')
+        : rel.kind === 'date'
+          ? rel.text
+          : t(`ago.${rel.kind}`, { count: rel.count });
   const Icon = iconFor(n);
 
   const open = () => {

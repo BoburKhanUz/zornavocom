@@ -744,6 +744,12 @@
       "support": "Qoʻllab-quvvatlash",
       "system": "Tizim",
       "marketing": "Aksiya va yangiliklar"
+    },
+    "ago": {
+      "minutes": "{count, plural, other {# daqiqa oldin}}",
+      "hours": "{count, plural, other {# soat oldin}}",
+      "days": "{count, plural, other {# kun oldin}}",
+      "yesterday": "kecha"
     }
   }
 }

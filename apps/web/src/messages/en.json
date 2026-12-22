@@ -744,6 +744,12 @@
       "support": "Support",
       "system": "System",
       "marketing": "Offers & news"
+    },
+    "ago": {
+      "minutes": "{count, plural, one {# minute ago} other {# minutes ago}}",
+      "hours": "{count, plural, one {# hour ago} other {# hours ago}}",
+      "days": "{count, plural, one {# day ago} other {# days ago}}",
+      "yesterday": "yesterday"
     }
   }
 }

@@ -34,7 +34,7 @@ function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onCh
     >
       <span
         className={cn(
-          'absolute top-1 size-5 rounded-full bg-white shadow transition-transform duration-200',
+          'absolute left-0 top-1 size-5 rounded-full bg-white shadow transition-transform duration-200',
           checked ? 'translate-x-6' : 'translate-x-1',
         )}
       />

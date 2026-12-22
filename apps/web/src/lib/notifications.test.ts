@@ -111,11 +111,12 @@ describe('w18: barcha bildirishnoma turlari 4 tilda', () => {
   });
   it('nisbiy vaqt', () => {
     const now = Date.parse('2026-12-22T12:00:00Z');
-    expect(relativeTime('2026-12-22T11:59:50Z', 'en', now)).toBeNull();
-    expect(relativeTime('2026-12-22T11:55:00Z', 'en', now)).toBe('5 minutes ago');
-    expect(relativeTime('2026-12-22T09:00:00Z', 'en', now)).toBe('3 hours ago');
-    expect(relativeTime('2026-12-21T12:00:00Z', 'en', now)).toBe('yesterday');
-    expect(relativeTime('2026-11-01T12:00:00Z', 'en', now)).toMatch(/2026/);
+    expect(relativeTime('2026-12-22T11:59:50Z', 'en', now)).toEqual({ kind: 'justNow' });
+    expect(relativeTime('2026-12-22T11:55:00Z', 'en', now)).toEqual({ kind: 'minutes', count: 5 });
+    expect(relativeTime('2026-12-22T09:00:00Z', 'en', now)).toEqual({ kind: 'hours', count: 3 });
+    expect(relativeTime('2026-12-21T12:00:00Z', 'en', now)).toEqual({ kind: 'yesterday' });
+    expect(relativeTime('2026-12-19T12:00:00Z', 'en', now)).toEqual({ kind: 'days', count: 3 });
+    expect(relativeTime('2026-11-01T12:00:00Z', 'uz-Latn', now)).toEqual({ kind: 'date', text: '2026-yil 1-noyabr' });
   });
 });
 
