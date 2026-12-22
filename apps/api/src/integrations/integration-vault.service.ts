@@ -16,7 +16,6 @@ import { APPROVAL_TTL_MS, approvalView, type ApprovalView } from '../admin/appro
 import { AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors/app-exception';
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
-import { parseCidrs } from '../config/env.schema';
 import { PrismaService } from '../prisma/prisma.service';
 import { isComplete, resolveField, vaultAad } from './integration-config.core';
 import { INTEGRATIONS_ENV, IntegrationConfigService } from './integration-config.service';
@@ -205,22 +204,22 @@ export class IntegrationVaultService {
     return { ok: r.ok, code: r.code, detail: r.detail, latencyMs: r.latencyMs, at: at.toISOString() };
   }
 
-  /** `ip_allowlist` (scope = integrations) bo'sh bo'lmasa — mijoz IP ro'yxatda bo'lishi shart. */
+  /**
+   * `ip_allowlist` (scope = integrations) bo'sh bo'lmasa — mijoz IP ro'yxatda bo'lishi shart.
+   * CIDR tekshiruvi PostgreSQL `inet <<=` operatori bilan (Prisma `Inet` turi prefiksli qiymatni o'qiy olmaydi).
+   */
   async assertIpAllowed(ip: string | null): Promise<void> {
-    const entries = await this.prisma.ipAllowlistEntry.findMany({
-      where: { scope: INTEGRATIONS_IP_SCOPE, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
-      select: { cidr: true },
-    });
-    if (entries.length === 0) return;
-    const family = ip ? isIP(ip) : 0;
-    if (ip && family) {
-      for (const e of entries) {
-        try {
-          if (parseCidrs([e.cidr]).check(ip, family === 6 ? 'ipv6' : 'ipv4')) return;
-        } catch {
-          /* noto'g'ri yozuv — o'tkazib yuboramiz */
-        }
-      }
+    const [{ total }] = await this.prisma.$queryRaw<{ total: number }[]>`
+      SELECT count(*)::int AS total FROM ip_allowlist
+      WHERE scope = ${INTEGRATIONS_IP_SCOPE} AND (expires_at IS NULL OR expires_at > now())`;
+    if (total === 0) return;
+    if (ip && isIP(ip)) {
+      const [{ allowed }] = await this.prisma.$queryRaw<{ allowed: boolean }[]>`
+        SELECT EXISTS (
+          SELECT 1 FROM ip_allowlist
+          WHERE scope = ${INTEGRATIONS_IP_SCOPE} AND (expires_at IS NULL OR expires_at > now()) AND ${ip}::inet <<= cidr
+        ) AS allowed`;
+      if (allowed) return;
     }
     throw Errors.forbidden('Bu IP manzildan integratsiyalarni boshqarish taqiqlangan', 'IP_NOT_ALLOWED');
   }
