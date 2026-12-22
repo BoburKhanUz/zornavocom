@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
+import { CatalogModule } from '../catalog/catalog.module';
+import { PartnersModule } from '../partners/partners.module';
+import { SmsModule } from '../sms/sms.module';
+import { StudioApplicationsService } from './applications/studio-applications.service';
+import { StudioMfaGuard } from './common/studio-mfa.guard';
+import { StudioQueueService } from './common/studio-queue.service';
+import { StudioScopeService } from './common/studio-scope.service';
+import { StudioStorageService } from './common/studio-storage.service';
+import { StudioProfileController } from './profile/studio-profile.controller';
+import { StudioProfileService } from './profile/studio-profile.service';
+import { StudioReleasesController } from './releases/studio-releases.controller';
+import { StudioReleasesService } from './releases/studio-releases.service';
+import { StudioRevisionsService } from './releases/studio-revisions.service';
+import { StudioContextService } from './studio-context.service';
+import { StudioController } from './studio.controller';
+import { StudioUploadsController } from './uploads/studio-uploads.controller';
+import { StudioUploadsService } from './uploads/studio-uploads.service';
+
+/** San'atkor va leybl kabinetlari API'si (`/studio/*`). */
+@Module({
+  imports: [AuthModule, CatalogModule, PartnersModule, SmsModule],
+  controllers: [StudioController, StudioUploadsController, StudioProfileController, StudioReleasesController],
+  providers: [
+    StudioMfaGuard,
+    StudioQueueService,
+    StudioScopeService,
+    StudioStorageService,
+    StudioUploadsService,
+    StudioApplicationsService,
+    StudioContextService,
+    StudioProfileService,
+    StudioReleasesService,
+    StudioRevisionsService,
+  ],
+  exports: [StudioQueueService, StudioStorageService],
+})
+export class StudioModule {}

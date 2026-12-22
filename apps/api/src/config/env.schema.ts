@@ -68,6 +68,9 @@ export const envSchema = z
     APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
     API_PORT: z.coerce.number().int().default(4000),
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+    /** Studio (artist/leybl kabinetlari) ochiq manzillari — taklif havolalari uchun. */
+    STUDIO_ARTIST_URL: z.string().url().default('http://localhost:3001'),
+    STUDIO_LABEL_URL: z.string().url().default('http://localhost:3001'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
      * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. Klient IP `CF-Connecting-IP` (bo'lmasa

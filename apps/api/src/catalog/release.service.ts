@@ -52,7 +52,11 @@ export class ReleaseService {
     return this.prisma.$transaction(async (tx) => {
       const album = await tx.album.findFirst({
         where: { id: albumId, deletedAt: null },
-        include: { releaseTracks: { include: { track: { select: { id: true, status: true, durationMs: true, deletedAt: true } } } } },
+        include: {
+          releaseTracks: {
+            include: { track: { select: { id: true, status: true, durationMs: true, deletedAt: true, audio: { select: { status: true, deletedAt: true } } } } },
+          },
+        },
       });
       if (!album) throw Errors.notFound('Reliz topilmadi');
       if (album.status !== 'draft' && album.status !== 'rejected') {
@@ -60,13 +64,16 @@ export class ReleaseService {
       }
       const tracks = album.releaseTracks.map((rt) => rt.track).filter((t) => !t.deletedAt);
       if (!tracks.length) throw Errors.badRequest('RELEASE_EMPTY', 'Relizda trek yo\'q');
-      const notReady = tracks.filter((t) => !LIVE.includes(t.status) && t.durationMs <= 0).map((t) => t.id);
+      // Trek tayyor: e'lon qilingan, yoki audio qayta ishlangan (durationMs > 0), yoki asl audio yuklangan —
+      // transkodlash (media-processing navbati) moderatsiya bilan parallel ketadi.
+      const audioUploaded = (t: (typeof tracks)[number]) => Boolean(t.audio && !t.audio.deletedAt && ['uploaded', 'processing', 'ready'].includes(t.audio.status));
+      const notReady = tracks.filter((t) => !LIVE.includes(t.status) && t.durationMs <= 0 && !audioUploaded(t)).map((t) => t.id);
       if (notReady.length) throw Errors.badRequest('TRACKS_NOT_READY', 'Audio hali qayta ishlanmagan', { trackIds: notReady });
 
       const conflicts = await this.findIsrcConflicts(tracks.map((t) => t.id), tx);
       const pendingTrackIds = tracks.filter((t) => !LIVE.includes(t.status)).map((t) => t.id);
-      await tx.album.update({ where: { id: albumId }, data: { status: 'in_review' } });
-      await tx.track.updateMany({ where: { id: { in: pendingTrackIds } }, data: { status: 'in_review' } });
+      await tx.album.update({ where: { id: albumId }, data: { status: 'in_review', submittedAt: new Date() } });
+      await tx.track.updateMany({ where: { id: { in: pendingTrackIds } }, data: { status: 'in_review', submittedAt: new Date() } });
 
       const autoChecks = { isrcConflict: conflicts.length ? conflicts : null } as Prisma.InputJsonValue;
       const existing = await tx.moderationItem.findFirst({
