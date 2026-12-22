@@ -203,6 +203,65 @@ export const SETTINGS = {
       vatPercent: number;
       title: Record<string, string>;
     },
+  /** Worker: yuklangan media tekshiruvi chegaralari (ffprobe bo'yicha). Oshsa fayl rad etiladi. */
+  media_processing_limits: {
+    schema: z.object({
+      minAudioDurationSec: z.number().int().min(1).max(600),
+      maxAudioDurationSec: z.number().int().min(10).max(4 * 3600),
+      maxVideoDurationSec: z.number().int().min(10).max(4 * 3600),
+      /** Asl fayl bitreyti (kbps) — 24 bit / 192 kHz stereo WAV ~9216 kbps. */
+      maxAudioBitrateKbps: z.number().int().min(64).max(20_000),
+      maxVideoBitrateKbps: z.number().int().min(500).max(200_000),
+      maxVideoHeight: z.number().int().min(240).max(4320),
+      /** Muqova minimal tomoni (px) va maksimal piksel soni (dekompressiya bombasidan himoya). */
+      minCoverSidePx: z.number().int().min(64).max(3000),
+      maxImagePixels: z.number().int().min(1_000_000).max(200_000_000),
+    }),
+    default: {
+      minAudioDurationSec: 1,
+      maxAudioDurationSec: 3600,
+      maxVideoDurationSec: 1800,
+      maxAudioBitrateKbps: 10_000,
+      maxVideoBitrateKbps: 60_000,
+      maxVideoHeight: 2160,
+      minCoverSidePx: 640,
+      maxImagePixels: 64_000_000,
+    },
+    public: false,
+  },
+  /** Ovoz balandligi normallashtirish maqsadi (LUFS, EBU R128) — pleyer gain metama'lumoti uchun. */
+  loudness_target_lufs: { schema: z.number().min(-30).max(-5), default: -14, public: true },
+  /**
+   * Bildirishnomalar uchun sokin soatlar (mahalliy vaqt): marketing/reliz push'lari shu oraliqda yuborilmaydi,
+   * oraliq tugagach yuboriladi. Tranzaksion xabarlar (to'lov, xavfsizlik) bunga bo'ysunmaydi.
+   */
+  notification_quiet_hours: {
+    schema: z.object({
+      enabled: z.boolean(),
+      start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      timezone: z.string().min(1).max(64),
+    }),
+    default: { enabled: true, start: '22:00', end: '08:00', timezone: 'Asia/Tashkent' },
+    public: false,
+  },
+  /** Reliz bildirishnomalari: obunachilar shuncha-shunchadan bo'laklarda qayta ishlanadi. */
+  release_fanout_chunk_size: { schema: z.number().int().min(100).max(5000), default: 1000, public: false },
+  /** play_events jonli saqlanadigan oylar (keyin partitsiya arxivlanadi va DROP qilinadi, docs/DB.md §4). */
+  play_events_hot_months: { schema: z.number().int().min(13).max(60), default: 13, public: false },
+  /** Saqlash muddatlari (docs/DB.md §5a). Worker `retention` vazifasi har kuni qo'llaydi. */
+  retention_policy: {
+    schema: z.object({
+      otpCodesDays: z.number().int().min(1).max(365),
+      smsLogsDays: z.number().int().min(30).max(3650),
+      paymentRawPayloadDays: z.number().int().min(30).max(3650),
+      notificationsDays: z.number().int().min(7).max(3650),
+      /** Yuklanmay qolgan / tasdiqlanmagan fayllar (soat). */
+      staleUploadHours: z.number().int().min(1).max(24 * 30),
+      /** Ma'lumot eksporti arxivi (kun) — keyin maxfiy bucket'dan o'chiriladi. */
+      dataExportDays: z.number().int().min(1).max(90),
+    }),
+    default: { otpCodesDays: 7, smsLogsDays: 90, paymentRawPayloadDays: 365, notificationsDays: 90, staleUploadHours: 48, dataExportDays: 7 },
     public: false,
   },
 } as const;

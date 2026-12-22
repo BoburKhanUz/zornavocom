@@ -232,7 +232,9 @@ services:
     networks: [backend, egress]
 
   worker:
-    # apps/worker hali yo'q: `--profile worker` bilan yoqiladi (deploy.sh WORKER_ENABLED=true bo'lsa).
+    # apps/worker (BullMQ): media (FFmpeg HLS), qidiruv, bildirishnomalar, statistika/maintenance, privacy.
+    # `--profile worker` bilan yoqiladi (deploy.sh WORKER_ENABLED=true bo'lsa). Faqat tashqi HTTPS (egress):
+    # R2, Expo Push, SMTP, SMS provayderlari. Ichki: Redis, PgBouncer, Meilisearch, clamd.
     image: ${IMAGE_REGISTRY:?}/zornavo-worker:${IMAGE_TAG:?}
     profiles: [worker]
     <<: *hardened
@@ -242,14 +244,80 @@ services:
     environment:
       <<: *app-env
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      WORKER_MEDIA_CONCURRENCY: ${WORKER_MEDIA_CONCURRENCY:-2}
+      # Bo'sh — barcha navbatlar. Masalan alohida media serveri: media-processing
+      WORKER_QUEUES: ${WORKER_QUEUES:-}
+      WORKER_SCHEDULER_ENABLED: ${WORKER_SCHEDULER_ENABLED:-true}
       WORK_DIR: /work
+      WORKER_METRICS_PORT: "9464"
+      API_PUBLIC_URL: https://api.${DOMAIN:-zornavo.com}
+      PUBLIC_WEB_URL: https://${DOMAIN:-zornavo.com}
+      # HLS kalit URI: API /media/keys/:id (imzolangan sessiya bilan beriladi)
+      HLS_KEY_URI_BASE: https://api.${DOMAIN:-zornavo.com}/media/keys/
+      # Media kalitlari va SMS: API bilan bir xil shifrlash kalitlari (media_encryption_keys.key_enc)
+      FIELD_ENCRYPTION_KEYS: ${FIELD_ENCRYPTION_KEYS:?}
+      FIELD_ENCRYPTION_ACTIVE_VERSION: ${FIELD_ENCRYPTION_ACTIVE_VERSION:-1}
+      # Worker JWT/OTP/CDN sirlarini OLMAYDI (validateWorkerEnv ularni ichki tasodifiy qiymat bilan to'ldiradi).
+      CLAMAV_HOST: ${CLAMAV_HOST:-clamav}
+      CLAMAV_PORT: "3310"
+      SMS_PROVIDERS: ${SMS_PROVIDERS:-eskiz,playmobile,onlinegroup}
+      ESKIZ_EMAIL: ${ESKIZ_EMAIL:-}
+      ESKIZ_PASSWORD: ${ESKIZ_PASSWORD:-}
+      ESKIZ_FROM: ${ESKIZ_FROM:-4546}
+      PLAYMOBILE_LOGIN: ${PLAYMOBILE_LOGIN:-}
+      PLAYMOBILE_PASSWORD: ${PLAYMOBILE_PASSWORD:-}
+      PLAYMOBILE_ORIGINATOR: ${PLAYMOBILE_ORIGINATOR:-}
+      ONLINEGROUP_API_URL: ${ONLINEGROUP_API_URL:-https://sms.onlinegroup.uz}
+      ONLINEGROUP_TOKEN: ${ONLINEGROUP_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-Zornavo <no-reply@zornavo.com>}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      METRICS_ENABLED: "true"
+      METRICS_TOKEN: ${METRICS_TOKEN:?}
+      # Ixtiyoriy (DDL: ensure-partitions + eski partitsiyalarni arxivlash): zornavo_migrator URL. Bo'sh —
+      # vazifa o'tkazib yuboriladi (deploy.sh migrate.sh partitsiyalarni har deployda yaratadi).
+      MIGRATE_DATABASE_URL: ${WORKER_MIGRATE_DATABASE_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - worker-work:/work   # FFmpeg vaqtinchalik fayllari (katta bo'lishi mumkin)
     networks: [backend, egress, monitoring]
+    depends_on:
+      clamav:
+        condition: service_healthy
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9464/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
     stop_grace_period: 2m
     deploy:
       resources:
         limits: { cpus: "6.0", memory: 6G }
+
+  clamav:
+    # clamd (INSTREAM, TCP 3310) — worker yuklangan fayllarni tekshiradi. Imzolar freshclam bilan yangilanadi
+    # (egress: database.clamav.net). Faqat backend tarmog'ida tinglaydi, hostga ochilmaydi.
+    image: clamav/clamav:1.4
+    profiles: [worker]
+    <<: *hardened
+    cap_add: [SETUID, SETGID, CHOWN, DAC_OVERRIDE]
+    environment:
+      CLAMAV_NO_MILTERD: "true"
+      CLAMD_STARTUP_TIMEOUT: "1800"
+    volumes:
+      - clamav-db:/var/lib/clamav
+    networks: [backend, egress]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15m
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 3G }
 
   web:
     image: ${IMAGE_REGISTRY:?}/zornavo-web:${IMAGE_TAG:?}
@@ -422,3 +490,4 @@ volumes:
   redis-data:
   meili-data:
   worker-work:
+  clamav-db:
