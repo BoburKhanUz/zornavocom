@@ -3,6 +3,7 @@
  * UI ruxsatlarga qarab bo'limlarni yashiradi, lekin haqiqiy tekshiruv API'da.
  */
 import { z } from 'zod';
+import { httpUrlSchema } from './http-url';
 import { ADMIN_PERMISSIONS, CONTENT_STATUSES, LOCALES, PAYMENT_PROVIDERS, PLAN_CODES, SMS_PROVIDERS, type AdminPermission } from './enums';
 import { APPROVAL_STATUSES, BILLING_PERIODS, HOME_SECTION_TYPES, ROYALTY_PERIOD_STATUSES } from './domain-enums';
 
@@ -229,7 +230,7 @@ export const adCampaignSchema = z.object({
   }),
   frequencyEveryNTracks: z.number().int().min(1).max(50),
   dailyCap: z.number().int().positive().nullable(),
-  clickUrl: z.string().url(),
+  clickUrl: httpUrlSchema,
   stats: z.object({ impressions: z.number().int(), clicks: z.number().int(), completed: z.number().int() }),
 });
 export type AdCampaign = z.infer<typeof adCampaignSchema>;

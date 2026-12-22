@@ -3,6 +3,7 @@
  * `apps/studio` shu sxemalar bo'yicha so'rov yuboradi va javobni tekshiradi.
  */
 import { z } from 'zod';
+import { httpUrlSchema } from './http-url';
 import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, LOCALES, PLAY_SOURCES, RELEASE_TYPES } from './enums';
 import { APPLICATION_STATUSES, CREDIT_ROLES, type ApplicationStatus } from './domain-enums';
 
@@ -51,11 +52,11 @@ export const completeUploadRequestSchema = z.object({ uploadId: z.string() });
 
 // ---------- Ijtimoiy tarmoqlar va bank ----------
 export const socialLinksSchema = z.object({
-  instagram: z.string().url().or(z.literal('')).optional(),
-  telegram: z.string().url().or(z.literal('')).optional(),
-  youtube: z.string().url().or(z.literal('')).optional(),
-  tiktok: z.string().url().or(z.literal('')).optional(),
-  website: z.string().url().or(z.literal('')).optional(),
+  instagram: httpUrlSchema.or(z.literal('')).optional(),
+  telegram: httpUrlSchema.or(z.literal('')).optional(),
+  youtube: httpUrlSchema.or(z.literal('')).optional(),
+  tiktok: httpUrlSchema.or(z.literal('')).optional(),
+  website: httpUrlSchema.or(z.literal('')).optional(),
 });
 export type SocialLinks = z.infer<typeof socialLinksSchema>;
 
@@ -106,7 +107,7 @@ export const labelApplicationSchema = z.object({
   contactPhone: z.string().regex(/^\+998\d{9}$/),
   contactEmail: z.string().email(),
   documentUploadIds: z.array(z.string()).min(1, 'Kamida bitta hujjat yuklang'),
-  website: z.string().url().or(z.literal('')).optional(),
+  website: httpUrlSchema.or(z.literal('')).optional(),
 });
 export type LabelApplication = z.infer<typeof labelApplicationSchema>;
 

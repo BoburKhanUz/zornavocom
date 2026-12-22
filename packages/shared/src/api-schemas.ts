@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { httpUrlSchema } from './http-url';
 import { AUTH_PROVIDERS, LOCALES } from './enums';
 import { DEVICE_PLATFORMS, MEDIA_USAGES, MFA_FACTOR_TYPES } from './domain-enums';
 import { bankDetailsSchema } from './studio';
@@ -180,7 +181,7 @@ export type StreamUrl = z.infer<typeof streamUrlSchema>;
 export const partnerApplicationSummarySchema = z.object({
   displayName: z.string().trim().min(1).max(200),
   genres: z.array(z.string().max(64)).max(10).default([]),
-  links: z.array(z.string().url().max(500)).max(10).default([]),
+  links: z.array(httpUrlSchema.pipe(z.string().max(500))).max(10).default([]),
   city: z.string().max(100).optional(),
 });
 export type PartnerApplicationSummary = z.infer<typeof partnerApplicationSummarySchema>;
