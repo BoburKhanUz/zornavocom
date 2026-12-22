@@ -1,0 +1,67 @@
+import { useLocalSearchParams } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useCollection } from '@/api/hooks';
+import { DetailLayout } from '@/components/DetailLayout';
+import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
+import { TrackRow } from '@/components/TrackRow';
+import { IconButton } from '@/components/ui/IconButton';
+import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
+import { Text } from '@/components/ui/Text';
+import { playTracks } from '@/features/playback';
+import { useVisibleTracks } from '@/features/useVisibleTracks';
+import { shareLink } from '@/lib/share';
+import { usePlayer } from '@/player';
+import { colors } from '@/theme';
+
+export default function CollectionScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useTranslation();
+  const q = useCollection(id);
+  const tracks = useVisibleTracks(q.data?.tracks);
+  const playingHere = usePlayer((s) => s.source === q.data?.title && s.status === 'playing');
+  const togglePlay = usePlayer((s) => s.togglePlay);
+
+  if (q.isPending) return <DetailSkeleton />;
+  if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
+  const c = q.data;
+  const hidden = (c.tracks.length ?? 0) - tracks.length;
+
+  return (
+    <DetailLayout
+      title={c.title}
+      coverUri={c.coverUrl}
+      overline="Zornavo"
+      refreshing={q.isRefetching}
+      onRefresh={() => void q.refetch()}
+      subtitle={
+        <>
+          {c.description ? <Text variant="body">{c.description}</Text> : null}
+          <Text variant="caption">{t('common.tracksCount', { count: tracks.length })}</Text>
+        </>
+      }
+      actions={
+        <>
+          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: c.title, shuffle: true })} />
+          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareLink(`/collection/${c.id}`, c.title)} />
+          <View style={styles.flex} />
+          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: c.title }))} size={56} />
+        </>
+      }
+    >
+      {tracks.map((tr, i) => (
+        <TrackRow key={tr.id} track={tr} onPress={() => void playTracks(tracks, i, { source: c.title })} />
+      ))}
+      {hidden > 0 ? (
+        <Text variant="caption" style={styles.note}>
+          {t('player.explicitHidden')}
+        </Text>
+      ) : null}
+    </DetailLayout>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  note: { paddingHorizontal: 16, marginTop: 12 },
+});

@@ -1,0 +1,91 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { Lyrics } from '@/api/types';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { Text } from '@/components/ui/Text';
+import { colors } from '@/theme';
+
+/** Joriy qator indeksi (vaqt bo'yicha). Testlanadi. */
+export function activeLineIndex(lines: { timeMs: number }[], positionMs: number): number {
+  let lo = 0;
+  let hi = lines.length - 1;
+  let ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (lines[mid]!.timeMs <= positionMs) {
+      ans = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return ans;
+}
+
+/**
+ * Qo'shiq matni. Sinxron bo'lsa joriy qator ajratiladi va avtomatik suriladi, qatorni bosish —
+ * o'sha joyga o'tish. Oddiy matn bo'lsa shunchaki ko'rsatiladi.
+ */
+export function LyricsView({ lyrics, positionSec, onSeek, compact, active }: { lyrics: Lyrics; positionSec: number; onSeek?: (sec: number) => void; compact?: boolean; active: boolean }) {
+  const { t } = useTranslation();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const offsets = useRef<number[]>([]);
+  const idx = useMemo(() => (lyrics.synced && active ? activeLineIndex(lyrics.lines, positionSec * 1000) : -1), [lyrics, positionSec, active]);
+
+  useEffect(() => {
+    if (idx < 0 || compact) return;
+    const y = offsets.current[idx];
+    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 120), animated: true });
+  }, [idx, compact]);
+
+  if (!lyrics.synced) {
+    const text = (
+      <Text variant="subheading" style={styles.plain}>
+        {lyrics.plain ?? t('player.noLyrics')}
+      </Text>
+    );
+    return compact ? text : <ScrollView contentContainerStyle={styles.plainPad}>{text}</ScrollView>;
+  }
+
+  const lines = compact ? lyrics.lines.slice(Math.max(0, idx - 1), Math.max(0, idx - 1) + 4) : lyrics.lines;
+
+  const body = lines.map((line, i) => {
+    const realIndex = compact ? Math.max(0, idx - 1) + i : i;
+    const state = realIndex === idx ? 'current' : realIndex < idx ? 'past' : 'future';
+    return (
+      <PressableScale
+        key={`${line.timeMs}-${realIndex}`}
+        onLayout={(e) => {
+          offsets.current[realIndex] = e.nativeEvent.layout.y;
+        }}
+        onPress={onSeek ? () => onSeek(line.timeMs / 1000) : undefined}
+        disabled={!onSeek}
+        accessibilityRole="button"
+        accessibilityState={{ selected: state === 'current' }}
+        scaleTo={0.99}
+      >
+        <Text
+          variant="heading"
+          style={[styles.line, compact && styles.compactLine]}
+          color={state === 'current' ? colors.text : state === 'past' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.5)'}
+        >
+          {line.text}
+        </Text>
+      </PressableScale>
+    );
+  });
+
+  if (compact) return <View>{body}</View>;
+  return (
+    <ScrollView ref={scroll} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      {body}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { paddingVertical: 24, paddingHorizontal: 24 },
+  line: { paddingVertical: 8, fontSize: 24, lineHeight: 32 },
+  compactLine: { fontSize: 19, lineHeight: 26, paddingVertical: 4 },
+  plain: { lineHeight: 30, color: colors.text },
+  plainPad: { paddingHorizontal: 24, paddingVertical: 16 },
+});

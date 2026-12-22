@@ -1,0 +1,173 @@
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { api } from '@/api';
+import { MOCK_CAPTCHA_PHONE, MOCK_OTP_CODE } from '@/api/mock/data';
+import { extractLocalDigits, formatLocalPhone, toE164, validateLocalPhone } from '@/auth/phone';
+import { AuthScaffold } from '@/components/AuthScaffold';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { loginErrorMessage } from '@/features/authErrors';
+import { completeLogin } from '@/features/authNavigation';
+import { env } from '@/lib/env';
+import { authFlows, useAuth } from '@/stores/auth';
+import { useAuthFlow } from '@/stores/authFlow';
+import { toast } from '@/stores/toast';
+import { colors, radius, noOutline } from '@/theme';
+
+export default function LoginScreen() {
+  const { t } = useTranslation();
+  const [digits, setDigits] = useState(() => {
+    const p = useAuthFlow.getState().phone;
+    return p ? p.slice(4) : '';
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<null | 'phone' | 'google' | 'telegram'>(null);
+  const [focused, setFocused] = useState(false);
+  const input = useRef<TextInputInstance>(null);
+  const validation = validateLocalPhone(digits);
+
+  const onChange = (v: string) => {
+    setError(null);
+    setDigits(extractLocalDigits(v));
+  };
+
+  const submit = async () => {
+    if (validation !== 'ok') {
+      setError(validation === 'incomplete' ? t('auth.phoneIncomplete') : t('auth.unknownOperator'));
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      return;
+    }
+    const phone = toE164(digits);
+    setBusy('phone');
+    const res = await authFlows.requestOtp(phone);
+    setBusy(null);
+    switch (res.kind) {
+      case 'sent':
+        useAuthFlow.getState().setSent(phone, res.sentAt, res.resendAfterSec);
+        router.replace('/otp');
+        break;
+      case 'captcha':
+        useAuthFlow.getState().setPhone(phone);
+        router.replace('/captcha');
+        break;
+      default:
+        setError(loginErrorMessage(t, res));
+    }
+  };
+
+  const provider = async (kind: 'google' | 'telegram') => {
+    const name = kind === 'google' ? 'Google' : 'Telegram';
+    // Haqiqiy SDK ulanmaguncha: mock rejimida soxta token bilan, aks holda "tez orada".
+    if (!env.useMocks) {
+      toast({ message: t('auth.providerSoon', { provider: name }) });
+      return;
+    }
+    setBusy(kind);
+    const res = await authFlows.finishLogin(() =>
+      kind === 'google' ? api.auth.google('mock-google-id-token') : api.auth.telegram({ id: 1, first_name: 'Demo', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' }),
+    );
+    setBusy(null);
+    if (res.kind === 'ok') completeLogin(res);
+    else toast({ message: loginErrorMessage(t, res), tone: 'error' });
+  };
+
+  return (
+    <AuthScaffold
+      title={t('auth.welcomeTitle')}
+      subtitle={t('auth.welcomeSubtitle')}
+      back="close"
+      onBack={() => {
+        useAuth.getState().setPendingAction(null);
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
+      }}
+      footer={
+        <Text variant="caption" style={styles.terms}>
+          {t('auth.terms')}
+        </Text>
+      }
+    >
+      <View>
+        <Text variant="label" style={styles.label} nativeID="phoneLabel">
+          {t('auth.phoneLabel')}
+        </Text>
+        <View style={[styles.phoneBox, focused && styles.phoneFocused, error ? styles.phoneError : null]}>
+          <View style={styles.prefix}>
+            <Text variant="bodyStrong" style={styles.flag} accessibilityElementsHidden importantForAccessibility="no">
+              🇺🇿
+            </Text>
+            <Text variant="bodyStrong" style={styles.prefixText}>
+              +998
+            </Text>
+          </View>
+          <TextInput
+            ref={input}
+            value={formatLocalPhone(digits)}
+            onChangeText={onChange}
+            placeholder={t('auth.phonePlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            keyboardType="phone-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel"
+            maxLength={12}
+            autoFocus
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onSubmitEditing={() => void submit()}
+            returnKeyType="done"
+            style={styles.phoneInput}
+            accessibilityLabel={`${t('auth.phoneLabel')}, +998`}
+            accessibilityLabelledBy="phoneLabel"
+            maxFontSizeMultiplier={1.4}
+            testID="phone-input"
+          />
+          {validation === 'ok' ? <Icon name="checkmark-circle" size={22} color={colors.success} style={styles.ok} accessibilityElementsHidden /> : null}
+        </View>
+        {error ? (
+          <Text variant="caption" color={colors.error} style={styles.error} accessibilityLiveRegion="polite" accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+      </View>
+
+      <Button title={t('auth.getCode')} size="lg" fullWidth onPress={() => void submit()} loading={busy === 'phone'} disabled={busy !== null && busy !== 'phone'} testID="get-code" />
+
+      {env.useMocks ? (
+        <Text variant="caption" style={styles.demo}>
+          {t('auth.demoHint', { code: MOCK_OTP_CODE })}{'\n'}{t('auth.demoCaptchaHint', { phone: `+998 ${formatLocalPhone(MOCK_CAPTCHA_PHONE.slice(4))}` })}
+        </Text>
+      ) : null}
+
+      <View style={styles.dividerRow}>
+        <View style={styles.divider} />
+        <Text variant="caption">{t('auth.or')}</Text>
+        <View style={styles.divider} />
+      </View>
+
+      <Button title={t('auth.continueGoogle')} kind="secondary" icon="logo-google" size="lg" fullWidth onPress={() => void provider('google')} loading={busy === 'google'} />
+      <Button title={t('auth.continueTelegram')} kind="secondary" icon="paper-plane" size="lg" fullWidth onPress={() => void provider('telegram')} loading={busy === 'telegram'} />
+      <Button title={t('auth.continueEmail')} kind="ghost" icon="mail-outline" size="lg" fullWidth onPress={() => router.replace('/email')} />
+    </AuthScaffold>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { marginBottom: 8, color: colors.textSecondary },
+  phoneBox: { flexDirection: 'row', alignItems: 'center', minHeight: 60, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border, overflow: 'hidden' },
+  phoneFocused: { borderColor: colors.accent },
+  phoneError: { borderColor: colors.error },
+  prefix: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, alignSelf: 'stretch', borderRightWidth: 1, borderRightColor: colors.border },
+  flag: { fontSize: 18 },
+  prefixText: { fontSize: 18, fontVariant: ['tabular-nums'] },
+  phoneInput: { flex: 1, minWidth: 0, ...noOutline, color: colors.text, fontFamily: 'Inter_600SemiBold', fontSize: 20, letterSpacing: 0.5, paddingHorizontal: 14, paddingVertical: 14, fontVariant: ['tabular-nums'] },
+  ok: { marginRight: 14 },
+  error: { marginTop: 8 },
+  demo: { textAlign: 'center', color: colors.accent },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
+  divider: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
+  terms: { textAlign: 'center', marginTop: 24 },
+});

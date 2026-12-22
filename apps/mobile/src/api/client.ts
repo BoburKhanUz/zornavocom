@@ -1,0 +1,175 @@
+import { authTokensSchema, type AuthTokens } from '@zornavo/shared';
+import type { ZodType, ZodTypeDef } from 'zod';
+import { ApiError, ERROR_CODES } from './errors';
+
+export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+export interface TransportRequest {
+  method: HttpMethod;
+  path: string;
+  body?: unknown;
+  headers: Record<string, string>;
+}
+export interface TransportResponse {
+  status: number;
+  body: unknown;
+}
+/** Tarmoq qatlami: real (fetch) yoki mock. Klient logikasi ikkalasida bir xil ishlaydi. */
+export type Transport = (req: TransportRequest) => Promise<TransportResponse>;
+
+export interface StoredTokens extends AuthTokens {
+  /** access token tugash vaqti (epoch ms). */
+  expiresAt: number;
+}
+
+export interface TokenStore {
+  get(): Promise<StoredTokens | null>;
+  set(tokens: StoredTokens): Promise<void>;
+  clear(): Promise<void>;
+}
+
+export type SessionEndReason = 'refresh_failed' | 'refresh_reused' | 'logout';
+
+export interface ApiClientOptions {
+  transport: Transport;
+  tokenStore: TokenStore;
+  /** Sessiya tugaganda (refresh rad etildi yoki qayta ishlatildi) chaqiriladi. */
+  onSessionEnd?: (reason: SessionEndReason) => void;
+  now?: () => number;
+  /** access token tugashidan shuncha ms oldin oldindan yangilanadi. */
+  refreshSkewMs?: number;
+}
+
+export interface RequestOptions<T> {
+  body?: unknown;
+  schema?: ZodType<T, ZodTypeDef, unknown>;
+  /** 'required' — token bo'lmasa so'rov yuborilmaydi; 'optional' — bo'lsa qo'shiladi; 'none' — hech qachon. */
+  auth?: 'required' | 'optional' | 'none';
+  headers?: Record<string, string>;
+}
+
+export function toStoredTokens(tokens: AuthTokens, now: number): StoredTokens {
+  return { ...tokens, expiresAt: now + tokens.expiresIn * 1000 };
+}
+
+export function createApiClient(opts: ApiClientOptions) {
+  const now = opts.now ?? Date.now;
+  const skew = opts.refreshSkewMs ?? 30_000;
+  let refreshing: Promise<StoredTokens | null> | null = null;
+
+  async function endSession(reason: SessionEndReason) {
+    await opts.tokenStore.clear();
+    opts.onSessionEnd?.(reason);
+  }
+
+  /** Bir vaqtda faqat bitta refresh (single-flight); rotatsiya: yangi refresh token saqlanadi. */
+  function refresh(current: StoredTokens): Promise<StoredTokens | null> {
+    if (refreshing) return refreshing;
+    refreshing = (async () => {
+      try {
+        const res = await opts.transport({
+          method: 'POST',
+          path: '/auth/refresh',
+          body: { refreshToken: current.refreshToken },
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (res.status >= 200 && res.status < 300) {
+          const tokens = toStoredTokens(authTokensSchema.parse(res.body), now());
+          await opts.tokenStore.set(tokens);
+          return tokens;
+        }
+        const err = ApiError.from(res.status, res.body);
+        // Tarmoq/server xatosida sessiyani o'chirmaymiz — keyinroq qayta urinish mumkin.
+        if (res.status >= 500) throw err;
+        await endSession(err.code === ERROR_CODES.refreshReused ? 'refresh_reused' : 'refresh_failed');
+        return null;
+      } finally {
+        refreshing = null;
+      }
+    })();
+    return refreshing;
+  }
+
+  async function validTokens(): Promise<StoredTokens | null> {
+    const tokens = await opts.tokenStore.get();
+    if (!tokens) return null;
+    if (tokens.expiresAt - skew <= now()) return refresh(tokens);
+    return tokens;
+  }
+
+  async function send(method: HttpMethod, path: string, o: RequestOptions<unknown>, token: string | null) {
+    const headers: Record<string, string> = { Accept: 'application/json', ...o.headers };
+    if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = `Bearer ${token}`;
+    try {
+      return await opts.transport({ method, path, body: o.body, headers });
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+      throw new ApiError(0, ERROR_CODES.network, 'Network request failed');
+    }
+  }
+
+  async function request<T = unknown>(method: HttpMethod, path: string, o: RequestOptions<T> = {}): Promise<T> {
+    const mode = o.auth ?? 'optional';
+    let tokens = mode === 'none' ? null : await validTokens();
+    if (mode === 'required' && !tokens) throw new ApiError(401, ERROR_CODES.unauthorized, 'Login required');
+
+    let res = await send(method, path, o, tokens?.accessToken ?? null);
+
+    if (res.status === 401 && tokens) {
+      tokens = await refresh(tokens);
+      if (!tokens) throw ApiError.from(401, res.body);
+      res = await send(method, path, o, tokens.accessToken);
+    }
+
+    if (res.status < 200 || res.status >= 300) throw ApiError.from(res.status, res.body);
+    if (res.status === 204 || o.schema === undefined) return res.body as T;
+    return o.schema.parse(res.body);
+  }
+
+  return {
+    request,
+    get: <T>(path: string, o?: RequestOptions<T>) => request<T>('GET', path, o),
+    post: <T>(path: string, body?: unknown, o?: RequestOptions<T>) => request<T>('POST', path, { ...o, body }),
+    patch: <T>(path: string, body?: unknown, o?: RequestOptions<T>) => request<T>('PATCH', path, { ...o, body }),
+    del: <T>(path: string, o?: RequestOptions<T>) => request<T>('DELETE', path, o),
+    async setTokens(tokens: AuthTokens) {
+      await opts.tokenStore.set(toStoredTokens(tokens, now()));
+    },
+    async logout() {
+      await endSession('logout');
+    },
+    hasTokens: async () => (await opts.tokenStore.get()) !== null,
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+/** fetch asosidagi transport. 15 s timeout, faqat JSON. */
+export function createFetchTransport(baseUrl: string, timeoutMs = 15_000): Transport {
+  return async ({ method, path, body, headers }) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+        credentials: 'omit',
+      });
+      const text = await res.text();
+      let json: unknown = null;
+      if (text) {
+        try {
+          json = JSON.parse(text);
+        } catch {
+          json = null;
+        }
+      }
+      return { status: res.status, body: json };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}

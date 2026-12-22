@@ -1,0 +1,53 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { colors } from '@/theme';
+import { IconButton } from './ui/IconButton';
+import { Text } from './ui/Text';
+
+/** Kirish ekranlari uchun umumiy karkas: yopish/orqaga, sarlavha, klaviaturadan qochish. */
+export function AuthScaffold({ title, subtitle, children, footer, back = 'back', onBack }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; back?: 'back' | 'close' | 'none'; onBack?: () => void }) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
+  return (
+    <View style={styles.root}>
+      <LinearGradient colors={['rgba(250,204,21,0.10)', 'rgba(250,204,21,0)']} style={styles.glow} pointerEvents="none" />
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
+          {back !== 'none' ? <IconButton icon={back === 'close' ? 'close' : 'chevron-back'} label={back === 'close' ? t('common.close') : t('common.back')} onPress={goBack} /> : null}
+        </View>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+          <View style={styles.inner}>
+            <Text variant="display" accessibilityRole="header">
+              {title}
+            </Text>
+            {typeof subtitle === 'string' ? (
+              <Text variant="body" style={styles.subtitle}>
+                {subtitle}
+              </Text>
+            ) : (
+              subtitle
+            )}
+            <View style={styles.body}>{children}</View>
+          </View>
+          {footer ? <View style={styles.inner}>{footer}</View> : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 320 },
+  top: { paddingHorizontal: 8, minHeight: 52, flexDirection: 'row', alignItems: 'center' },
+  content: { flexGrow: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
+  inner: { width: '100%', maxWidth: 440, alignSelf: 'center' },
+  subtitle: { marginTop: 8, fontSize: 16, lineHeight: 24 },
+  body: { marginTop: 28, gap: 16 },
+});

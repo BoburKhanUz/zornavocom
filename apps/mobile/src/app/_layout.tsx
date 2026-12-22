@@ -1,0 +1,128 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_900Black, useFonts } from '@expo-google-fonts/inter';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { onSessionEnd } from '@/api';
+import { queryClient } from '@/api/hooks';
+import { BottomChrome } from '@/components/chrome/BottomChrome';
+import { FullPlayer } from '@/components/player/FullPlayer';
+import { SheetHost } from '@/components/sheets/SheetHost';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { ToastHost } from '@/components/ui/ToastHost';
+import { i18n, setLocale } from '@/i18n';
+import { logger } from '@/lib/logger';
+import { getOfflineStore } from '@/lib/offline';
+import { playerEngine, playerStore } from '@/player';
+import { onLogout, useAuth } from '@/stores/auth';
+import { useLibrary } from '@/stores/library';
+import { usePlayerUi } from '@/stores/playerUi';
+import { useSettings } from '@/stores/settings';
+import { toast } from '@/stores/toast';
+import { colors } from '@/theme';
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text, border: colors.border },
+};
+
+/** Bir martalik global obunalar (ilova ishga tushganda). */
+function useAppWiring() {
+  const status = useAuth((s) => s.status);
+
+  useEffect(() => {
+    void useAuth.getState().bootstrap();
+    try {
+      getOfflineStore()?.purgeTemp();
+    } catch (e) {
+      logger.warn('offline purge failed', e);
+    }
+    // Tinglash tarixi: trek almashganda yoziladi.
+    const unsubHistory = playerStore.subscribe((s, prev) => {
+      if (s.index !== prev.index && s.index >= 0) {
+        const tr = s.queue[s.index];
+        if (tr) useLibrary.getState().pushHistory(tr);
+      }
+    });
+    const unsubLogout = onLogout(() => {
+      void playerStore.getState().reset();
+      usePlayerUi.getState().setExpanded(false);
+      useLibrary.getState().reset();
+      queryClient.clear();
+    });
+    const unsubSession = onSessionEnd((reason) => {
+      if (reason !== 'logout') toast({ message: i18n.t('toast.sessionEnded'), tone: 'error', durationMs: 6000 });
+    });
+    return () => {
+      unsubHistory();
+      unsubLogout();
+      unsubSession();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'authed') return;
+    void playerEngine.setup().catch((e) => logger.error('player setup failed', e));
+    void useLibrary.getState().hydrateLikes();
+  }, [status]);
+
+  // Saqlangan til afzalligi (persist qayta tiklangach).
+  useEffect(() => {
+    const apply = () => {
+      const l = useSettings.getState().locale;
+      if (l && i18n.language !== l) setLocale(l);
+    };
+    apply();
+    return useSettings.persist.onFinishHydration(apply);
+  }, []);
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_900Black });
+  const authStatus = useAuth((s) => s.status);
+  useAppWiring();
+
+  const ready = (fontsLoaded || Boolean(fontError)) && authStatus !== 'loading';
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider value={theme}>
+            <StatusBar style="light" />
+            <View style={styles.root}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.bg },
+                  animation: Platform.OS === 'android' ? 'fade_from_bottom' : 'default',
+                }}
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="(auth)" options={{ presentation: Platform.OS === 'ios' ? 'modal' : 'card', animation: 'slide_from_bottom' }} />
+              </Stack>
+              <BottomChrome />
+              <FullPlayer />
+              <OfflineBanner />
+              <ToastHost />
+              <SheetHost />
+            </View>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.bg } });
