@@ -21,7 +21,7 @@ echo "== seed.sql (scale=$SCALE) $(date +%T)"
 psql "$PSQL_URL" -v ON_ERROR_STOP=1 -v scale="$SCALE" -f "$ROOT/infra/load/seed/seed.sql"
 echo "== chartlar (API ChartsService orqali)"
 for p in daily weekly monthly; do
-  (cd "$ROOT/apps/api" && DATABASE_URL="$URL" node dist/cli/discovery-cli.js charts "$p" >/dev/null)
+  (cd "$ROOT/apps/api" && DATABASE_URL="$URL" node dist/cli/discovery-cli.js charts "$p" | tail -c 300)
 done
 echo "== tokenlar"
 DATABASE_URL="$URL" node "$ROOT/infra/load/seed/tokens.cjs" "$TOKENS"
