@@ -156,6 +156,20 @@ services:
       ONLINEGROUP_TOKEN: ${ONLINEGROUP_TOKEN:-}
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # API productionda bularsiz ishga tushmaydi (apps/api/src/config).
+      OTP_SECRET: ${OTP_SECRET:?}
+      CDN_SIGNING_SECRET: ${CDN_SIGNING_SECRET:?}
+      FIELD_ENCRYPTION_KEYS: ${FIELD_ENCRYPTION_KEYS:?}
+      FIELD_ENCRYPTION_ACTIVE_VERSION: ${FIELD_ENCRYPTION_ACTIVE_VERSION:-1}
+      COOKIE_SECURE: "true"
+      COOKIE_DOMAIN: .${DOMAIN:-zornavo.com}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      METRICS_ENABLED: "true"
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MEDIA_URL_TTL_SEC: ${MEDIA_URL_TTL_SEC:-3600}
+      UPLOAD_URL_TTL_SEC: ${UPLOAD_URL_TTL_SEC:-900}
     networks: [edge, backend, egress, monitoring]
     healthcheck:
       <<: *node-health

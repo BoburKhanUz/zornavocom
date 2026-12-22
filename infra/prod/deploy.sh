@@ -187,8 +187,8 @@ migrate() {
   log "migratsiya: prisma migrate deploy (zornavo_migrator, PgBouncer session pool)"
   # MIGRATE_CMD api image'dagi buyruq (apps/api Dockerfile bilan kelishilgan).
   dc run --rm --no-deps -T \
-    -e DATABASE_URL="$url" -e DIRECT_DATABASE_URL="$url" -e npm_config_cache=/tmp/.npm \
-    --entrypoint sh api -c "${cmd:-npx --no-install prisma migrate deploy}"
+    -e DATABASE_URL="$url" -e DIRECT_DATABASE_URL="$url" -e MIGRATE_DATABASE_URL="$url" -e npm_config_cache=/tmp/.npm \
+    --entrypoint sh api -c "${cmd:-sh scripts/migrate.sh}"
 }
 
 wait_healthy() {
