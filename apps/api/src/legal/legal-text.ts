@@ -5,7 +5,7 @@ import { latinToCyrillic } from '../search/transliterate';
 const KEEP_WORDS = new Set([
   'Zornavo', 'Premium', 'Google', 'Telegram', 'Apple', 'iOS', 'Android', 'App', 'Store', 'Play', 'Sign', 'in', 'with',
   'SMS', 'OTP', 'Email', 'email', 'E-IMZO', 'IMZO', 'PDF', 'HLS', 'FLAC', 'Lossless', 'Payme', 'Click', 'Uzum', 'Octo',
-  'Cloudflare', 'R2', 'S3', 'CDN', 'Sentry', 'Expo', 'Duo', 'IP', 'URL', 'ID', 'API', 'DPO', 'ZRU', 'MChJ', 'STIR', 'MFO',
+  'Cloudflare', 'R2', 'S3', 'CDN', 'Sentry', 'Expo', 'Duo', 'IP', 'URL', 'ID', 'API', 'DPO',
   'ISRC', 'UPC', 'DDEX', 'DMCA', 'GDPR', 'cookie', 'cookies', 'Cookie', 'Face-ID', 'Meta', 'TikTok', 'YouTube', 'Instagram',
 ]);
 
