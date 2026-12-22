@@ -143,12 +143,7 @@ services:
       - ./monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
       - loki-data:/loki
     networks: [monitoring]
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/ready"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
+    # Healthcheck yo'q: rasmiy image'da shell/wget kafolatlanmagan; holat Prometheus orqali kuzatiladi.
     deploy:
       resources:
         limits: { cpus: "1.0", memory: 1G }

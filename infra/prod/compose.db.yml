@@ -27,13 +27,14 @@ x-db-hardened: &db-hardened
   cap_drop:
     - ALL
 
-# WAL-G: asosiy ombor — Cloudflare R2 (zornavo-backups bucket), libsodium bilan shifrlangan.
+# WAL-G: asosiy ombor — S3-mos ombor (standart: Cloudflare R2, zornavo-backups), libsodium bilan shifrlangan.
+# BACKUP_S3_ENDPOINT bilan O'zbekistondagi S3-mos omborga ham yo'naltirish mumkin (README -> Qonunchilik).
 x-walg-env: &walg-env
   WALG_S3_PREFIX: s3://${BACKUP_R2_BUCKET:-zornavo-backups}/walg/${APP_ENV:-production}
   AWS_ACCESS_KEY_ID: ${BACKUP_R2_ACCESS_KEY_ID:?}
   AWS_SECRET_ACCESS_KEY: ${BACKUP_R2_SECRET_ACCESS_KEY:?}
-  AWS_ENDPOINT: https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com
-  AWS_REGION: auto
+  AWS_ENDPOINT: ${BACKUP_S3_ENDPOINT:-https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com}
+  AWS_REGION: ${BACKUP_S3_REGION:-auto}
   AWS_S3_FORCE_PATH_STYLE: "true"
   WALG_COMPRESSION_METHOD: zstd
   WALG_DELTA_MAX_STEPS: "0"          # har bir nusxa mustaqil (to'liq) — oylik nusxalar o'zaro bog'liq emas
@@ -144,6 +145,7 @@ services:
       PGDATA: /var/lib/postgresql/data/pgdata
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?}
       BACKUP_R2_BUCKET: ${BACKUP_R2_BUCKET:-zornavo-backups}
+      BACKUP_S3_PROVIDER: ${BACKUP_S3_PROVIDER:-Cloudflare}
       # Media/shartnomalarni o'qish uchun alohida, FAQAT O'QISH huquqli R2 token.
       MEDIA_R2_ACCESS_KEY_ID: ${MEDIA_R2_RO_ACCESS_KEY_ID:?}
       MEDIA_R2_SECRET_ACCESS_KEY: ${MEDIA_R2_RO_SECRET_ACCESS_KEY:?}

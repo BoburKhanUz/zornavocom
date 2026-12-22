@@ -98,10 +98,10 @@ setup_rclone_remotes() {
 
   # zornavo-backups (WAL-G prefiksi va shartnomalar) — backup tokeni
   export RCLONE_CONFIG_R2BACKUP_TYPE=s3
-  export RCLONE_CONFIG_R2BACKUP_PROVIDER=Cloudflare
+  export RCLONE_CONFIG_R2BACKUP_PROVIDER="${BACKUP_S3_PROVIDER:-Cloudflare}"
   export RCLONE_CONFIG_R2BACKUP_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:?}"
   export RCLONE_CONFIG_R2BACKUP_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:?}"
-  export RCLONE_CONFIG_R2BACKUP_ENDPOINT="$r2_endpoint"
+  export RCLONE_CONFIG_R2BACKUP_ENDPOINT="${AWS_ENDPOINT:-$r2_endpoint}"
   export RCLONE_CONFIG_R2BACKUP_NO_CHECK_BUCKET=true
 
   # zornavo-originals — faqat o'qish tokeni
