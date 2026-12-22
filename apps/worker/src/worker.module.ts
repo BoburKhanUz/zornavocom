@@ -6,6 +6,7 @@ import { PrismaModule } from '../../api/src/prisma/prisma.module';
 import { RedisModule } from '../../api/src/redis/redis.module';
 import { SmsModule } from '../../api/src/sms/sms.module';
 import { UsersService } from '../../api/src/users/users.service';
+import { BILLING_ENGINE, BillingEngineNotIntegrated } from './billing/billing-engine';
 import { BillingProcessor } from './billing/billing.processor';
 import { ApiSharedModule } from './common/api-shared.module';
 import { JobRunner, QUEUE_PROCESSORS, type QueueProcessor } from './common/job-runner';
@@ -19,11 +20,18 @@ import { WorkerConfigModule } from './config/worker-config.module';
 import { WorkerConfig } from './config/worker-config.service';
 import { ClamdScanner, DisabledScanner, MALWARE_SCANNER } from './media/clamav';
 import { MediaProcessor } from './media/media.processor';
+import { ChartBuilder } from './maintenance/charts';
+import { OutboxDispatcher } from './maintenance/dispatcher';
 import { MaintenanceProcessor } from './maintenance/maintenance.processor';
+import { PartitionMaintenance } from './maintenance/partitions';
+import { CoListeningRecommendations, RECOMMENDATIONS_ENGINE } from './maintenance/recommendations';
+import { RetentionService } from './maintenance/retention';
+import { StatsAggregator } from './maintenance/stats';
 import { ExpoPushClient } from './notifications/expo-push';
 import { Mailer } from './notifications/mailer';
 import { NotificationsProcessor } from './notifications/notifications.processor';
 import { PrivacyProcessor } from './privacy/privacy.processor';
+import { ROYALTY_ENGINE, RoyaltyEngineNotIntegrated } from './royalty/royalty-engine';
 import { RoyaltyProcessor } from './royalty/royalty.processor';
 import { MeiliClient } from './search/meili.client';
 import { SearchProcessor } from './search/search.processor';
@@ -62,6 +70,15 @@ const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, Roy
     ExpoPushClient,
     Mailer,
     MeiliClient,
+    OutboxDispatcher,
+    StatsAggregator,
+    ChartBuilder,
+    PartitionMaintenance,
+    RetentionService,
+    { provide: RECOMMENDATIONS_ENGINE, useClass: CoListeningRecommendations },
+    // Integratsiya nuqtalari: API servislari tayyor bo'lgach shu yerda almashtiriladi (royalty-engine.ts, billing-engine.ts).
+    { provide: ROYALTY_ENGINE, useClass: RoyaltyEngineNotIntegrated },
+    { provide: BILLING_ENGINE, useClass: BillingEngineNotIntegrated },
     ...PROCESSORS,
     {
       provide: QUEUE_PROCESSORS,

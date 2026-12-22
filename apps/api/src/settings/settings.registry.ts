@@ -105,6 +105,10 @@ export const SETTINGS = {
   },
   /** Reliz bildirishnomalari: obunachilar shuncha-shunchadan bo'laklarda qayta ishlanadi. */
   release_fanout_chunk_size: { schema: z.number().int().min(100).max(5000), default: 1000, public: false },
+  /** Akkauntni o'chirish so'rovi shuncha kundan keyin bajariladi (foydalanuvchi bekor qilishi mumkin bo'lgan muddat). */
+  account_deletion_grace_days: { schema: z.number().int().min(0).max(60), default: 14, public: true },
+  /** play_events jonli saqlanadigan oylar (keyin partitsiya arxivlanadi va DROP qilinadi, docs/DB.md §4). */
+  play_events_hot_months: { schema: z.number().int().min(13).max(60), default: 13, public: false },
   /** Saqlash muddatlari (docs/DB.md §5a). Worker `retention` vazifasi har kuni qo'llaydi. */
   retention_policy: {
     schema: z.object({
