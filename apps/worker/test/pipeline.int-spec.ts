@@ -191,6 +191,35 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     expect((await mods.queues.queue('media-processing').getJobs(['waiting'])).filter((j: any) => j.id === `asset-${id}`)).toHaveLength(1);
   });
 
+  it('dispatcher: reliz go-live — scheduled → published, kesh teglari va qidiruv indeksi', async () => {
+    const owner = await prisma.artist.create({ data: { name: 'GoLive Artist', slug: `golive-${randomUUID().slice(0, 8)}` } });
+    const past = new Date(Date.now() - 60_000);
+    const album = await prisma.album.create({
+      data: { title: 'GoLive Album', slug: `golive-album-${randomUUID().slice(0, 8)}`, type: 'single', status: 'scheduled', releaseAt: past, rightsHolderType: 'artist', ownerArtistId: owner.id },
+    });
+    const future = await prisma.album.create({
+      data: { title: 'Kelajak', slug: `golive-future-${randomUUID().slice(0, 8)}`, type: 'single', status: 'scheduled', releaseAt: new Date(Date.now() + 86400_000), rightsHolderType: 'artist', ownerArtistId: owner.id },
+    });
+    const track = await prisma.track.create({
+      data: { title: 'GoLive Track', slug: `golive-track-${randomUUID().slice(0, 8)}`, durationMs: 1000, status: 'scheduled', rightsHolderType: 'artist', ownerArtistId: owner.id },
+    });
+    await prisma.trackArtist.create({ data: { trackId: track.id, artistId: owner.id, role: 'primary' } });
+    await prisma.releaseTrack.create({ data: { albumId: album.id, trackId: track.id, position: 1 } });
+    const { REDIS } = await import('../../api/src/redis/redis.module');
+    const redis = app.get(REDIS);
+    await redis.del(`dc:tag:album:${album.id}`, `dc:tag:track:${track.id}`, `dc:tag:artist:${owner.id}`);
+
+    const out = await mods.dispatcher.run();
+    expect(out.goLive).toBeGreaterThanOrEqual(2);
+    expect((await prisma.album.findUnique({ where: { id: album.id } })).status).toBe('published');
+    expect((await prisma.track.findUnique({ where: { id: track.id } })).status).toBe('published');
+    expect((await prisma.album.findUnique({ where: { id: future.id } })).status).toBe('scheduled');
+    for (const tag of [`album:${album.id}`, `track:${track.id}`, `artist:${owner.id}`, 'home', 'search']) expect(await redis.get(`dc:tag:${tag}`)).toBeTruthy();
+    const jobs = await mods.queues.queue('search-index').getJobs(['waiting', 'delayed', 'prioritized']);
+    expect(jobs.some((j: any) => j.data?.op === 'upsert' && j.data?.entity === 'album' && j.data.ids.includes(album.id))).toBe(true);
+    expect((await mods.dispatcher.run()).goLive).toBe(0); // idempotent
+  });
+
   it('privacy: eksport zip maxfiy bucket\'da, maxfiy maydonlarsiz; o\'chirish — anonimlashtirish', async () => {
     const user = await newUser({ email: 'u@example.com', emailVerifiedAt: new Date(), displayName: 'Exporter' });
     await prisma.session.create({ data: { userId: user.id, refreshTokenHash: 'secret-hash-value', expiresAt: new Date(Date.now() + 1e9) } }).catch(() => undefined);
