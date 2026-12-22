@@ -11,7 +11,10 @@ export type SecurityEvent =
   | 'mfa_enrolment_token_issued'
   | 'login_method_linked'
   | 'login_method_unlinked'
-  | 'register_attempt_existing_email';
+  | 'register_attempt_existing_email'
+  | 'password_reset'
+  | 'password_changed'
+  | 'email_changed';
 
 /**
  * Xavfsizlik bildirishnomalari: ilova ichidagi bildirishnoma + email/push yetkazish navbati

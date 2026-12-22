@@ -15,6 +15,7 @@ function prodEnv(overrides: Record<string, string | undefined> = {}): Record<str
     CDN_SIGNING_SECRET: rnd(),
     FIELD_ENCRYPTION_KEYS: `1:${randomBytes(32).toString('base64')}`,
     COOKIE_SECURE: 'true',
+    MAIL_TRANSPORT: 'queue',
     SMS_PROVIDERS: 'eskiz',
     METRICS_TOKEN: rnd(),
     TRUST_PROXY: 'true',
@@ -44,6 +45,11 @@ describe('envSchema (production)', () => {
     expect(issuesOf(prodEnv({ METRICS_TOKEN: '' }))).toContain('METRICS_TOKEN');
     expect(issuesOf(prodEnv({ METRICS_TOKEN: 'short' }))).toContain('METRICS_TOKEN');
     expect(issuesOf(prodEnv({ METRICS_TOKEN: '', METRICS_ENABLED: 'false' }))).toEqual([]);
+  });
+
+  it('productionda console mailer taqiqlangan (havolalar logga yozilmasin)', () => {
+    expect(issuesOf(prodEnv({ MAIL_TRANSPORT: 'console' }))).toContain('MAIL_TRANSPORT');
+    expect(issuesOf(prodEnv({ MAIL_TRANSPORT: undefined }))).toContain('MAIL_TRANSPORT');
   });
 
   it('L4: .env.example / dev qiymatlari rad etiladi', () => {

@@ -126,6 +126,15 @@ export const envSchema = z
     SMS_HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
 
     GOOGLE_CLIENT_IDS: csv,
+    /** Apple Sign In: ruxsat etilgan `aud` qiymatlari (iOS bundle ID, web Services ID), vergul bilan. */
+    APPLE_CLIENT_IDS: csv,
+    /** Tinglovchi web manzili — email havolalari (`/verify-email`, `/reset-password`) shu yerga olib boradi. */
+    WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
+    /**
+     * Xat yuborish: `queue` — BullMQ `mail` navbati (worker SMTP orqali yuboradi); `console` — faqat dev/test:
+     * xat (havola bilan) API logiga yoziladi. Productionda faqat `queue`.
+     */
+    MAIL_TRANSPORT: z.enum(['console', 'queue']).default('console'),
     TELEGRAM_BOT_TOKEN: z.string().optional().default(''),
     TURNSTILE_SECRET_KEY: z.string().optional().default(''),
 
@@ -198,6 +207,7 @@ export const envSchema = z
         issue('JWT_ACCESS_SECRET', 'JWT/OTP/CDN sirlari har xil bo\'lishi kerak');
       }
       if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', 'productionda true bo\'lishi shart');
+      if (env.MAIL_TRANSPORT !== 'queue') issue('MAIL_TRANSPORT', 'productionda faqat queue (console mailer havolalarni logga yozadi)');
       if (env.SMS_PROVIDERS.includes('mock')) issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
       if (env.SWAGGER_ENABLED && !env.SWAGGER_ALLOW_IN_PROD) {
         issue('SWAGGER_ENABLED', 'productionda Swagger o\'chiq bo\'lishi kerak (zarur bo\'lsa SWAGGER_ALLOW_IN_PROD=true)');
