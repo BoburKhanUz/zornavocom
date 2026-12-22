@@ -37,6 +37,7 @@ import {
   GENRES,
   LYRICS,
   LYRICS_STEP_MS,
+  MOCK_EMAIL_TOKEN,
   MOCK_OTP_CODE,
   PREMIERE,
   TRACKS,
@@ -58,6 +59,8 @@ interface MockDb {
   savedAlbums: string[];
   history: Array<{ trackId: string; playedAt: string }>;
   otpRequests: number[];
+  /** Tasdiqlanmagan (ro'yxatdan o'tgan) emaillar. */
+  pendingEmails?: string[];
   failedLogins: number;
 }
 
@@ -257,7 +260,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           save();
           if (process.env.NODE_ENV !== 'production')
             console.info(`[mock] SMS kod: ${MOCK_OTP_CODE}`);
-          return { retryAfterSec: 60, expiresInSec: 300 };
+          return { sent: true as const, retryAfterSec: 60, expiresInSec: 300 };
         }),
       verifyPhoneOtp: ({ phone, code, displayName }) =>
         delay(() => {
@@ -276,6 +279,8 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       emailLogin: ({ captchaToken, ...input }) =>
         delay(() => {
           captchaGate(db.failedLogins >= 3, captchaToken);
+          if (db.pendingEmails?.includes(input.email.toLowerCase()))
+            fail(403, 'EMAIL_NOT_VERIFIED', 'Email not verified');
           const p = emailLoginSchema.safeParse(input);
           if (!p.success || p.data.password.length < 8) {
             db.failedLogins += 1;
@@ -294,13 +299,52 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           captchaGate(false, captchaToken);
           const p = emailRegisterSchema.safeParse(input);
           if (!p.success) fail(400, 'VALIDATION_ERROR', 'Invalid input', p.error.flatten());
-          if (input.email.startsWith('taken@'))
-            fail(409, ERROR_CODES.emailTaken, 'Email already registered');
-          return signIn(makeUser({ email: input.email, displayName: input.displayName }), true);
+          db.pendingEmails = [...(db.pendingEmails ?? []), input.email.toLowerCase()];
+          save();
+          if (process.env.NODE_ENV !== 'production')
+            console.info(`[mock] tasdiqlash havolasi: /verify-email?token=${MOCK_EMAIL_TOKEN}`);
+          return { status: 'accepted' as const };
         }),
+      verifyEmail: (token) =>
+        delay(() => {
+          if (token !== MOCK_EMAIL_TOKEN) fail(400, 'INVALID_EMAIL_TOKEN', 'Invalid token');
+          const email = db.pendingEmails?.pop() ?? 'demo@zornavo.uz';
+          save();
+          return { status: 'verified' as const, email };
+        }),
+      resendVerification: () => delay(() => ({ status: 'accepted' as const })),
+      forgotPassword: () =>
+        delay(() => {
+          if (process.env.NODE_ENV !== 'production')
+            console.info(`[mock] parolni tiklash: /reset-password?token=${MOCK_EMAIL_TOKEN}`);
+          return { status: 'accepted' as const };
+        }),
+      resetPassword: ({ token }) =>
+        delay(() => {
+          if (token !== MOCK_EMAIL_TOKEN) fail(400, 'INVALID_EMAIL_TOKEN', 'Invalid token');
+        }),
+      changePassword: ({ currentPassword }) =>
+        delay(() => {
+          requireUser();
+          if (currentPassword.length < 8) fail(401, ERROR_CODES.invalidCredentials, 'Wrong password');
+          return { revoked: 0 };
+        }),
+      requestEmailChange: () => delay(() => (requireUser(), { status: 'accepted' as const })),
+      confirmEmailChange: (token) =>
+        delay(() => {
+          if (token !== MOCK_EMAIL_TOKEN) fail(400, 'INVALID_EMAIL_TOKEN', 'Invalid token');
+          return { status: 'verified' as const, email: db.user?.email ?? 'demo@zornavo.uz' };
+        }),
+      stepUp: () => delay(() => (requireUser(), { reauthenticatedAt: new Date().toISOString() })),
       google: () =>
         delay(() =>
           signIn(makeUser({ email: 'demo@gmail.com', displayName: 'Google foydalanuvchi' })),
+        ),
+      apple: (input) =>
+        delay(() =>
+          signIn(
+            makeUser({ displayName: input.fullName?.givenName ?? 'Apple foydalanuvchi' }),
+          ),
         ),
       telegram: (input) =>
         delay(() =>
@@ -312,6 +356,34 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           db.user = null;
           save();
         }),
+      logoutAll: () =>
+        delay(() => {
+          db.user = null;
+          save();
+          return { revoked: 1 };
+        }),
+      sessions: () =>
+        delay(() => {
+          requireUser();
+          const now = new Date().toISOString();
+          return [
+            {
+              id: '00000000-0000-4000-8000-000000000001',
+              deviceName: null,
+              platform: 'web' as const,
+              ip: '127.0.0.1',
+              city: 'Toshkent',
+              countryCode: 'UZ',
+              userAgent: typeof navigator === 'undefined' ? null : navigator.userAgent,
+              createdAt: now,
+              lastUsedAt: now,
+              current: true,
+            },
+          ];
+        }),
+      revokeSession: () => delay(() => void requireUser()),
+      revokeOtherSessions: () => delay(() => (requireUser(), { revoked: 0 })),
+      identities: () => delay(() => (requireUser(), [])),
     },
     me: () => delay(() => requireUser()),
     updateMe: (patch) =>

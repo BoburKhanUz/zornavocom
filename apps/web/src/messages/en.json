@@ -284,7 +284,32 @@
       "mute": "Mute",
       "search": "Search"
     },
-    "saved": "Saved"
+    "saved": "Saved",
+    "security": {
+      "title": "Security & devices",
+      "sessionsHint": "Devices signed in to your account. Sign out any you don’t recognise.",
+      "sessions": "Active sessions",
+      "thisDevice": "This device",
+      "unknownDevice": "Unknown device",
+      "lastActive": "active {time}",
+      "revoke": "Sign out",
+      "revokeNamed": "Sign out {name}",
+      "revoked": "Session ended",
+      "revokeOthers": "Sign out other devices",
+      "othersRevoked": "{count, plural, one {# session ended} other {# sessions ended}}",
+      "logoutAll": "Sign out everywhere",
+      "loggedOutEverywhere": "Signed out on all devices",
+      "changePassword": "Change password",
+      "currentPassword": "Current password",
+      "newPassword": "New password (min. 8 characters)",
+      "passwordInvalid": "Enter your current password; the new one needs 8+ characters",
+      "passwordChanged": "Password changed. {count, plural, =0 {} one {# other device signed out.} other {# other devices signed out.}}",
+      "changeEmail": "Change email",
+      "newEmail": "New email",
+      "emailInvalid": "Enter the new email and your current password",
+      "emailChangeSent": "We sent a confirmation link to {email}",
+      "needsTotp": "Two-step verification is on: this action needs your authenticator code"
+    }
   },
   "auth": {
     "title": "Welcome to Zornavo",
@@ -336,7 +361,46 @@
       "password": "Password must be at least 8 characters",
       "name": "Enter your name",
       "network": "Check your internet connection",
-      "generic": "Something went wrong. Please try again"
+      "generic": "Something went wrong. Please try again",
+      "emailNotVerified": "Your email isn’t confirmed yet. Open the link we emailed you",
+      "accountExists": "An account with this email already exists. Sign in the usual way and link it in Settings",
+      "invalidToken": "The link is invalid, expired or already used"
+    },
+    "apple": "Continue with Apple",
+    "forgotPassword": "Forgot password?",
+    "forgotHint": "Enter your email and we’ll send you a link to reset your password.",
+    "sendLink": "Send link",
+    "checkEmailTitle": "Check your email",
+    "checkEmailVerify": "If {email} is registered, we’ve sent a confirmation link to it. Open the link, then sign in.",
+    "checkEmailReset": "If an account exists for {email}, we’ve sent a password reset link. It’s valid for 30 minutes.",
+    "resendLink": "Resend link",
+    "linkResent": "Link sent again",
+    "backToLogin": "Back to sign in",
+    "action": {
+      "meta": {
+        "verify": "Confirm email",
+        "reset": "New password",
+        "change": "Confirm new email"
+      },
+      "working": "Checking…",
+      "missingToken": "The link is incomplete. Open the link from the email again.",
+      "failedTitle": "This link didn’t work",
+      "verifiedTitle": "Email confirmed",
+      "verifiedBody": "{email} is confirmed. You can now sign in with your password.",
+      "changedTitle": "Email updated",
+      "changedBody": "You now sign in with {email}.",
+      "resetTitle": "Set a new password",
+      "resetHint": "After the change, you’ll be signed out on all devices.",
+      "newPassword": "New password",
+      "confirmPassword": "Repeat password",
+      "mismatch": "Passwords don’t match",
+      "resetSubmit": "Save password",
+      "resetTitleDone": "Password updated",
+      "resetDone": "Sign in with your new password.",
+      "goLogin": "Sign in",
+      "telegramReturning": "Returning to the app…",
+      "telegramFailed": "No Telegram response found. Try again in the app.",
+      "openApp": "Open the app"
     }
   },
   "toast": {

@@ -18,6 +18,7 @@ export type RuntimeConfig = {
   turnstileSiteKey: string;
   googleClientId: string;
   telegramBotName: string;
+  appleClientId: string;
   siteUrl: string;
   cdnUrl: string;
 };
@@ -32,6 +33,7 @@ export const buildTimeConfig: RuntimeConfig = {
   turnstileSiteKey: env.turnstileSiteKey,
   googleClientId: env.googleClientId,
   telegramBotName: env.telegramBotName,
+  appleClientId: env.appleClientId,
   siteUrl: env.siteUrl,
   cdnUrl: trimSlash(process.env.NEXT_PUBLIC_CDN_URL ?? ''),
 };
@@ -56,6 +58,7 @@ export function readServerRuntimeConfig(): RuntimeConfig {
     turnstileSiteKey: runtimeEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY') ?? b.turnstileSiteKey,
     googleClientId: runtimeEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID') ?? b.googleClientId,
     telegramBotName: runtimeEnv('NEXT_PUBLIC_TELEGRAM_BOT_NAME') ?? b.telegramBotName,
+    appleClientId: runtimeEnv('NEXT_PUBLIC_APPLE_CLIENT_ID') ?? b.appleClientId,
     siteUrl: trimSlash(runtimeEnv('NEXT_PUBLIC_SITE_URL') ?? b.siteUrl),
     cdnUrl: trimSlash(runtimeEnv('NEXT_PUBLIC_CDN_URL') ?? b.cdnUrl),
   };

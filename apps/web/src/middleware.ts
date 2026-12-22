@@ -21,6 +21,7 @@ export function buildCsp(nonce: string, isDev: boolean): string {
   const api = config.useMocks ? '' : origin(config.apiUrl);
   const cdn = origin(config.cdnUrl);
   const turnstile = 'https://challenges.cloudflare.com';
+  const google = 'https://accounts.google.com';
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': [
@@ -34,10 +35,11 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     'img-src': ["'self'", 'data:', 'blob:', cdn, api].filter(Boolean),
     'font-src': ["'self'", 'data:'],
     'media-src': ["'self'", 'blob:', cdn].filter(Boolean),
-    'connect-src': ["'self'", api, cdn, turnstile, ...(isDev ? ['ws:', 'wss:'] : [])].filter(
+    'connect-src': ["'self'", api, cdn, turnstile, google, ...(isDev ? ['ws:', 'wss:'] : [])].filter(
       Boolean,
     ),
-    'frame-src': [turnstile, 'https://oauth.telegram.org', 'https://accounts.google.com'],
+    // Kirish provayderlari: Google Identity Services, Telegram Login Widget, Sign in with Apple JS.
+    'frame-src': [turnstile, 'https://oauth.telegram.org', google, 'https://appleid.apple.com'],
     'worker-src': ["'self'", 'blob:'],
     'manifest-src': ["'self'"],
     'object-src': ["'none'"],

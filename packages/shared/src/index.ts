@@ -6,3 +6,4 @@ export * from './api-schemas';
 export * from './studio';
 export * from './admin';
 export * from './contracts/auth';
+export * from './contracts/client';

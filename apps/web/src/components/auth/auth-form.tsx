@@ -3,7 +3,7 @@
 import { emailLoginSchema, emailRegisterSchema, uzPhoneSchema } from '@zornavo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -18,11 +18,12 @@ import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 import { OtpInput } from './otp-input';
+import { SocialButtons } from './social-buttons';
 import { Turnstile } from './turnstile';
 
 type Method = 'phone' | 'email';
 
-function useErrorMessage() {
+export function useErrorMessage() {
   const t = useTranslations('auth.errors');
   return (e: unknown): string => {
     if (!isApiError(e)) return t('generic');
@@ -39,6 +40,12 @@ function useErrorMessage() {
         return t('emailTaken');
       case ERROR_CODES.registrationAccepted:
         return t('registrationAccepted');
+      case ERROR_CODES.emailNotVerified:
+        return t('emailNotVerified');
+      case ERROR_CODES.accountExists:
+        return t('accountExists');
+      case ERROR_CODES.invalidEmailToken:
+        return t('invalidToken');
       case ERROR_CODES.network:
         return t('network');
       default:
@@ -306,6 +313,8 @@ function PhoneFlow({
   );
 }
 
+type EmailMode = 'login' | 'register' | 'forgot' | 'verifySent' | 'resetSent';
+
 function EmailFlow({
   onSuccess,
   captcha,
@@ -318,7 +327,7 @@ function EmailFlow({
   const t = useTranslations('auth');
   const te = useTranslations('auth.errors');
   const toMessage = useErrorMessage();
-  const [mode, setMode] = useState(initialMode);
+  const [mode, setMode] = useState<EmailMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -332,6 +341,27 @@ function EmailFlow({
   }>({});
   const ids = { email: useId(), password: useId(), name: useId() };
 
+  const switchMode = (next: EmailMode) => {
+    setMode(next);
+    setErrors({});
+  };
+
+  const resend = async (token?: string) => {
+    setBusy(true);
+    try {
+      if (mode === 'resetSent') await api.auth.forgotPassword({ email, captchaToken: token });
+      else await api.auth.resendVerification({ email, captchaToken: token });
+      captcha.reset();
+      toast({ message: t('linkResent') });
+    } catch (e) {
+      if (isApiError(e) && e.code === ERROR_CODES.captchaRequired)
+        captcha.require((tok) => void resend(tok));
+      else setErrors({ form: toMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async (token?: string) => {
     const next: typeof errors = {};
     if (mode === 'register') {
@@ -342,6 +372,8 @@ function EmailFlow({
         if (f.password) next.password = te('password');
         if (f.displayName) next.name = te('name');
       }
+    } else if (mode === 'forgot') {
+      if (!emailLoginSchema.shape.email.safeParse(email).success) next.email = te('email');
     } else if (!emailLoginSchema.safeParse({ email, password }).success) {
       if (!emailLoginSchema.shape.email.safeParse(email).success) next.email = te('email');
       if (!password) next.password = te('password');
@@ -350,25 +382,62 @@ function EmailFlow({
     if (Object.keys(next).length) return;
     setBusy(true);
     try {
-      const session =
-        mode === 'register'
-          ? await api.auth.emailRegister({
-              email,
-              password,
-              displayName: name.trim(),
-              captchaToken: token,
-            })
-          : await api.auth.emailLogin({ email, password, captchaToken: token });
-      captcha.reset();
-      onSuccess(session);
+      if (mode === 'register') {
+        await api.auth.emailRegister({ email, password, displayName: name.trim(), captchaToken: token });
+        captcha.reset();
+        switchMode('verifySent');
+      } else if (mode === 'forgot') {
+        await api.auth.forgotPassword({ email, captchaToken: token });
+        captcha.reset();
+        switchMode('resetSent');
+      } else {
+        const session = await api.auth.emailLogin({ email, password, captchaToken: token });
+        captcha.reset();
+        onSuccess(session);
+      }
     } catch (e) {
       if (isApiError(e) && e.code === ERROR_CODES.captchaRequired)
         captcha.require((tok) => void submit(tok));
+      else if (isApiError(e) && e.code === ERROR_CODES.emailNotVerified) switchMode('verifySent');
       else setErrors({ form: toMessage(e) });
     } finally {
       setBusy(false);
     }
   };
+
+  if (mode === 'verifySent' || mode === 'resetSent') {
+    return (
+      <div className="space-y-4" role="status" aria-live="polite">
+        <div className="flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/10 p-4">
+          <MailCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+          <div>
+            <p className="font-semibold text-fg">{t('checkEmailTitle')}</p>
+            <p className="mt-1 text-sm text-fg-2">
+              {mode === 'verifySent'
+                ? t('checkEmailVerify', { email })
+                : t('checkEmailReset', { email })}
+            </p>
+          </div>
+        </div>
+        {errors.form && (
+          <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+            {errors.form}
+          </p>
+        )}
+        {captcha.node}
+        <Button variant="outline" size="lg" className="w-full" loading={busy} onClick={() => void resend()}>
+          {t('resendLink')}
+        </Button>
+        <button
+          type="button"
+          onClick={() => switchMode('login')}
+          className="block w-full text-center text-sm font-semibold text-fg hover:underline"
+        >
+          {t('backToLogin')}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -379,6 +448,7 @@ function EmailFlow({
       className="space-y-4"
       noValidate
     >
+      {mode === 'forgot' && <p className="text-sm text-fg-2">{t('forgotHint')}</p>}
       {mode === 'register' && (
         <Field label={t('displayName')} id={ids.name} error={errors.name}>
           <input
@@ -406,37 +476,50 @@ function EmailFlow({
           placeholder="siz@misol.uz"
         />
       </Field>
-      <Field
-        label={t('password')}
-        id={ids.password}
-        error={errors.password}
-        hint={mode === 'register' ? t('passwordHint') : undefined}
-      >
-        <div className="relative">
-          <input
-            id={ids.password}
-            type={show ? 'text' : 'password'}
-            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={Boolean(errors.password) || undefined}
-            className={cn(inputClass(Boolean(errors.password)), 'pr-12')}
-          />
+      {mode !== 'forgot' && (
+        <Field
+          label={t('password')}
+          id={ids.password}
+          error={errors.password}
+          hint={mode === 'register' ? t('passwordHint') : undefined}
+        >
+          <div className="relative">
+            <input
+              id={ids.password}
+              type={show ? 'text' : 'password'}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={Boolean(errors.password) || undefined}
+              className={cn(inputClass(Boolean(errors.password)), 'pr-12')}
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              aria-label={show ? t('hidePassword') : t('showPassword')}
+              aria-pressed={show}
+              className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-fg-3 hover:text-fg"
+            >
+              {show ? (
+                <EyeOff className="size-5" aria-hidden />
+              ) : (
+                <Eye className="size-5" aria-hidden />
+              )}
+            </button>
+          </div>
+        </Field>
+      )}
+      {mode === 'login' && (
+        <div className="-mt-1 text-right">
           <button
             type="button"
-            onClick={() => setShow((v) => !v)}
-            aria-label={show ? t('hidePassword') : t('showPassword')}
-            aria-pressed={show}
-            className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-fg-3 hover:text-fg"
+            onClick={() => switchMode('forgot')}
+            className="text-sm font-medium text-fg-2 hover:text-fg hover:underline"
           >
-            {show ? (
-              <EyeOff className="size-5" aria-hidden />
-            ) : (
-              <Eye className="size-5" aria-hidden />
-            )}
+            {t('forgotPassword')}
           </button>
         </div>
-      </Field>
+      )}
       {errors.form && (
         <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
           {errors.form}
@@ -444,20 +527,29 @@ function EmailFlow({
       )}
       {captcha.node}
       <Button type="submit" size="lg" className="w-full" loading={busy}>
-        {mode === 'register' ? t('register') : t('login')}
+        {mode === 'register' ? t('register') : mode === 'forgot' ? t('sendLink') : t('login')}
       </Button>
       <p className="text-center text-sm text-fg-2">
-        {mode === 'register' ? t('haveAccount') : t('noAccount')}{' '}
-        <button
-          type="button"
-          onClick={() => {
-            setMode(mode === 'register' ? 'login' : 'register');
-            setErrors({});
-          }}
-          className="font-semibold text-fg hover:underline"
-        >
-          {mode === 'register' ? t('login') : t('register')}
-        </button>
+        {mode === 'forgot' ? (
+          <button
+            type="button"
+            onClick={() => switchMode('login')}
+            className="font-semibold text-fg hover:underline"
+          >
+            {t('backToLogin')}
+          </button>
+        ) : (
+          <>
+            {mode === 'register' ? t('haveAccount') : t('noAccount')}{' '}
+            <button
+              type="button"
+              onClick={() => switchMode(mode === 'register' ? 'login' : 'register')}
+              className="font-semibold text-fg hover:underline"
+            >
+              {mode === 'register' ? t('login') : t('register')}
+            </button>
+          </>
+        )}
       </p>
     </form>
   );
@@ -506,59 +598,7 @@ function useCaptcha(): CaptchaApi {
   };
 }
 
-function ProviderButton({
-  onClick,
-  children,
-  icon,
-  busy,
-}: {
-  onClick(): void;
-  children: ReactNode;
-  icon: ReactNode;
-  busy?: boolean;
-}) {
-  return (
-    <Button
-      variant="outline"
-      size="lg"
-      className="w-full justify-center gap-3"
-      onClick={onClick}
-      loading={busy}
-    >
-      {!busy && icon}
-      <span>{children}</span>
-    </Button>
-  );
-}
-
-const GoogleIcon = (
-  <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-    <path
-      fill="#4285F4"
-      d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.3-4.7 3.3-8Z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23Z"
-    />
-    <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 10l3.7-2.9Z" />
-    <path
-      fill="#EA4335"
-      d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4Z"
-    />
-  </svg>
-);
-const TelegramIcon = (
-  <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-    <circle cx="12" cy="12" r="11" fill="#29A9EB" />
-    <path
-      fill="#fff"
-      d="m5.4 11.6 11.3-4.4c.5-.2 1 .1.8 1l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.4c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9Z"
-    />
-  </svg>
-);
-
-/** Kirish/ro'yxatdan o'tish shakli: telefon + SMS kod, email, Google va Telegram. */
+/** Kirish/ro'yxatdan o'tish shakli: telefon + SMS kod, email, Google, Apple va Telegram. */
 export function AuthForm({
   onSuccess,
   initialMode = 'login',
@@ -568,7 +608,7 @@ export function AuthForm({
 }) {
   const t = useTranslations('auth');
   const [method, setMethod] = useState<Method>('phone');
-  const [providerBusy, setProviderBusy] = useState<'google' | 'telegram' | null>(null);
+  const toMessage = useErrorMessage();
   const setUser = useAuth((s) => s.setUser);
   const qc = useQueryClient();
   const captchaPhone = useCaptcha();
@@ -582,31 +622,7 @@ export function AuthForm({
     onSuccess?.();
   };
 
-  const provider = async (kind: 'google' | 'telegram') => {
-    // TODO(API): haqiqiy rejimda Google Identity Services (idToken) va Telegram Login Widget ulanadi
-    // Build vaqtidagi shart: production build'da mock provayder kodi bundle'ga kirmaydi.
-    if (process.env.ZORNAVO_MOCKS_COMPILED !== 'true' || !getRuntimeConfig().useMocks) {
-      toast({ message: t('providerUnavailable') });
-      return;
-    }
-    setProviderBusy(kind);
-    try {
-      done(
-        kind === 'google'
-          ? await api.auth.google({ idToken: 'mock-google-id-token' })
-          : await api.auth.telegram({
-              id: 1,
-              first_name: 'Telegram',
-              auth_date: Math.floor(Date.now() / 1000),
-              hash: 'mock',
-            }),
-      );
-    } catch {
-      toast({ message: t('errors.generic'), tone: 'error' });
-    } finally {
-      setProviderBusy(null);
-    }
-  };
+  const providerError = (e: unknown) => toast({ message: toMessage(e), tone: 'error' });
 
   return (
     <div className="space-y-5">
@@ -631,27 +647,17 @@ export function AuthForm({
           <EmailFlow onSuccess={done} captcha={captchaEmail} initialMode={initialMode} />
         )}
       </div>
-      <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-fg-3">
-        <span className="h-px flex-1 bg-white/10" />
-        {t('or')}
-        <span className="h-px flex-1 bg-white/10" />
-      </div>
-      <div className="space-y-2.5">
-        <ProviderButton
-          icon={GoogleIcon}
-          onClick={() => void provider('google')}
-          busy={providerBusy === 'google'}
-        >
-          {t('google')}
-        </ProviderButton>
-        <ProviderButton
-          icon={TelegramIcon}
-          onClick={() => void provider('telegram')}
-          busy={providerBusy === 'telegram'}
-        >
-          {t('telegram')}
-        </ProviderButton>
-      </div>
+      <SocialButtons
+        onDone={done}
+        onError={providerError}
+        divider={
+          <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-fg-3">
+            <span className="h-px flex-1 bg-white/10" />
+            {t('or')}
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+        }
+      />
       <p className="text-center text-xs leading-relaxed text-fg-3">
         {t.rich('terms', {
           terms: (chunks) => (

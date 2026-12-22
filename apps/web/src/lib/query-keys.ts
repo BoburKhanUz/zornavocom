@@ -12,4 +12,5 @@ export const qk = {
   playlists: ['library', 'playlists'] as const,
   following: ['library', 'following'] as const,
   history: ['library', 'history'] as const,
+  sessions: ['auth', 'sessions'] as const,
 };

@@ -17,5 +17,7 @@ export const env = {
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || (isDev ? '1x00000000000000000000AA' : ''),
   googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '',
   telegramBotName: process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME ?? '',
+  /** Sign in with Apple JS: Services ID (ommaviy). */
+  appleClientId: process.env.NEXT_PUBLIC_APPLE_CLIENT_ID ?? '',
   siteUrl: (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, ''),
 } as const;

@@ -1,4 +1,10 @@
 import {
+  CLIENT_ENDPOINTS as EP,
+  acceptedResultSchema,
+  emailVerifyResultSchema,
+  identitySchema,
+  revokeSessionsResultSchema,
+  sessionSchema,
   AUTH_COOKIES,
   AUTH_HEADERS,
   AUTH_TRANSPORT_COOKIE,
@@ -7,7 +13,7 @@ import {
   artistSummarySchema,
   albumSummarySchema,
 } from '@zornavo/shared';
-import { z, type ZodType } from 'zod';
+import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { readCookie } from '../utils/cookies';
 import { ApiError, ERROR_CODES } from './errors';
 import {
@@ -33,7 +39,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 interface RequestOptions<T> {
   method?: Method;
   body?: unknown;
-  schema?: ZodType<T>;
+  schema?: ZodType<T, ZodTypeDef, unknown>;
   /** 401 bo'lsa refresh qilib qayta urinmaslik (auth endpointlari uchun) */
   noRefresh?: boolean;
   headers?: Record<string, string>;
@@ -171,34 +177,69 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           schema: authSessionSchema,
           noRefresh: true,
         }),
-      /**
-       * Ro'yxatdan o'tish: API doim `202 { status: 'accepted' }` qaytaradi (email band yoki yo'qligini
-       * oshkor qilmaydi) va sessiya bermaydi. Shuning uchun keyin xuddi shu ma'lumot bilan kirishga
-       * urinamiz; kirish o'xshamasa (email allaqachon boshqa parol bilan band, tasdiqlash kerak va h.k.)
-       * — `REGISTRATION_ACCEPTED`: UI "emailni tekshiring / parol bilan kiring" deb ko'rsatadi.
-       */
-      emailRegister: async ({ captchaToken, ...body }) => {
-        await request('/auth/email/register', {
+      /** API doim `202 {status:'accepted'}` qaytaradi (email bandligi oshkor qilinmaydi), sessiya bermaydi. */
+      emailRegister: ({ captchaToken, ...body }) =>
+        request(EP.auth.emailRegister, {
           method: 'POST',
           body: withCaptcha(body, captchaToken),
+          schema: acceptedResultSchema,
           noRefresh: true,
-        });
-        try {
-          return await request('/auth/email/login', {
-            method: 'POST',
-            body: { email: body.email, password: body.password },
-            schema: authSessionSchema,
-            noRefresh: true,
-          });
-        } catch (e) {
-          if (e instanceof ApiError && e.code === ERROR_CODES.captchaRequired) throw e;
-          throw new ApiError({
-            statusCode: 202,
-            code: ERROR_CODES.registrationAccepted,
-            message: 'Registration accepted',
-          });
-        }
-      },
+        }),
+      verifyEmail: (token) =>
+        request(EP.auth.emailVerify, {
+          method: 'POST',
+          body: { token },
+          schema: emailVerifyResultSchema,
+          noRefresh: true,
+        }),
+      resendVerification: ({ captchaToken, ...body }) =>
+        request(EP.auth.emailResend, {
+          method: 'POST',
+          body: withCaptcha(body, captchaToken),
+          schema: acceptedResultSchema,
+          noRefresh: true,
+        }),
+      forgotPassword: ({ captchaToken, ...body }) =>
+        request(EP.auth.passwordForgot, {
+          method: 'POST',
+          body: withCaptcha(body, captchaToken),
+          schema: acceptedResultSchema,
+          noRefresh: true,
+        }),
+      resetPassword: (body) =>
+        request(EP.auth.passwordReset, { method: 'POST', body, noRefresh: true }),
+      changePassword: (body) =>
+        request(EP.auth.passwordChange, {
+          method: 'POST',
+          body,
+          schema: revokeSessionsResultSchema,
+        }),
+      requestEmailChange: (newEmail) =>
+        request(EP.auth.emailChange, {
+          method: 'POST',
+          body: { newEmail },
+          schema: acceptedResultSchema,
+        }),
+      confirmEmailChange: (token) =>
+        request(EP.auth.emailChangeConfirm, {
+          method: 'POST',
+          body: { token },
+          schema: emailVerifyResultSchema,
+          noRefresh: true,
+        }),
+      stepUp: (body) =>
+        request(EP.auth.stepUp, {
+          method: 'POST',
+          body,
+          schema: z.object({ reauthenticatedAt: z.string() }),
+        }),
+      apple: (body) =>
+        request(EP.auth.apple, {
+          method: 'POST',
+          body,
+          schema: authSessionSchema,
+          noRefresh: true,
+        }),
       google: (body) =>
         request('/auth/google', {
           method: 'POST',
@@ -214,7 +255,14 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           noRefresh: true,
         }),
       refresh,
-      logout: () => request('/auth/logout', { method: 'POST', body: {}, noRefresh: true }),
+      logout: () => request(EP.auth.logout, { method: 'POST', body: {}, noRefresh: true }),
+      logoutAll: () =>
+        request(EP.auth.logoutAll, { method: 'POST', body: {}, schema: revokeSessionsResultSchema }),
+      sessions: () => request(EP.auth.sessions, { schema: z.array(sessionSchema) }),
+      revokeSession: (sid) => request(EP.auth.session(sid), { method: 'DELETE' }),
+      revokeOtherSessions: () =>
+        request(EP.auth.sessions, { method: 'DELETE', schema: revokeSessionsResultSchema }),
+      identities: () => request(EP.auth.identities, { schema: z.array(identitySchema) }),
     },
     me: () => request('/me', { schema: userMeSchema }),
     updateMe: (patch) => request('/me', { method: 'PATCH', body: patch, schema: userMeSchema }),

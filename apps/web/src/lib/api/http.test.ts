@@ -13,7 +13,7 @@ describe('web HTTP klienti — API auth kelishuvi', () => {
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
         calls.push({ url, init });
-        return new Response(JSON.stringify({ retryAfterSec: 60, expiresInSec: 300 }), {
+        return new Response(JSON.stringify({ sent: true, retryAfterSec: 60, expiresInSec: 300 }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         });
@@ -58,24 +58,60 @@ describe('web HTTP klienti — API auth kelishuvi', () => {
 describe('ro\'yxatdan o\'tish (API: doim 202, sessiyasiz)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('202 dan keyin kirish; kirish o\'xshamasa REGISTRATION_ACCEPTED', async () => {
+  it('202 qabul qilindi: avtomatik kirish yo\'q (email tasdiqlangach kiriladi)', async () => {
     const calls: string[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         calls.push(new URL(url).pathname);
-        if (url.endsWith('/auth/email/register'))
-          return new Response(JSON.stringify({ status: 'accepted' }), { status: 202 });
-        return new Response(
-          JSON.stringify({ statusCode: 401, code: 'INVALID_CREDENTIALS', message: 'x' }),
-          { status: 401 },
-        );
+        return new Response(JSON.stringify({ status: 'accepted' }), { status: 202 });
       }),
     );
     const api = createHttpApi('https://api.test');
     await expect(
       api.auth.emailRegister({ email: 'a@b.uz', password: 'parol12345', displayName: 'A' }),
-    ).rejects.toMatchObject({ code: 'REGISTRATION_ACCEPTED' });
-    expect(calls).toEqual(['/auth/email/register', '/auth/email/login']);
+    ).resolves.toEqual({ status: 'accepted' });
+    expect(calls).toEqual(['/auth/email/register']);
+  });
+
+  it('EMAIL_NOT_VERIFIED kodi saqlanadi (UI "pochtani tekshiring" ko\'rsatadi)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ statusCode: 403, code: 'EMAIL_NOT_VERIFIED', message: 'x' }), {
+            status: 403,
+          }),
+      ),
+    );
+    const api = createHttpApi('https://api.test');
+    await expect(api.auth.emailLogin({ email: 'a@b.uz', password: 'parol12345' })).rejects.toMatchObject({
+      code: 'EMAIL_NOT_VERIFIED',
+      statusCode: 403,
+    });
+  });
+
+  it('sessiyalar va hamma joydan chiqish yo\'llari', async () => {
+    const calls: Array<[string, string]> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push([String(init.method), new URL(url).pathname]);
+        if (url.endsWith('/auth/sessions') && init.method === 'GET') return new Response('[]', { status: 200 });
+        if (init.method === 'DELETE' && url.includes('/auth/sessions/')) return new Response(null, { status: 204 });
+        return new Response(JSON.stringify({ revoked: 2 }), { status: 200 });
+      }),
+    );
+    const api = createHttpApi('https://api.test');
+    await api.auth.sessions();
+    await api.auth.revokeSession('00000000-0000-4000-8000-000000000001');
+    await expect(api.auth.revokeOtherSessions()).resolves.toEqual({ revoked: 2 });
+    await expect(api.auth.logoutAll()).resolves.toEqual({ revoked: 2 });
+    expect(calls).toEqual([
+      ['GET', '/auth/sessions'],
+      ['DELETE', '/auth/sessions/00000000-0000-4000-8000-000000000001'],
+      ['DELETE', '/auth/sessions'],
+      ['POST', '/auth/logout/all'],
+    ]);
   });
 });
