@@ -1,11 +1,13 @@
 import {
+  AUTH_COOKIES,
+  AUTH_HEADERS,
+  AUTH_TRANSPORT_COOKIE,
   userMeSchema,
   trackSummarySchema,
   artistSummarySchema,
   albumSummarySchema,
 } from '@zornavo/shared';
 import { z, type ZodType } from 'zod';
-import { env } from '../env';
 import { readCookie } from '../utils/cookies';
 import { ApiError, ERROR_CODES } from './errors';
 import {
@@ -41,9 +43,32 @@ const currentLocale = () =>
   (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'uz-Latn';
 
 /**
+ * Brauzer so'rovlari uchun auth sarlavhalari (API kelishuvi: @zornavo/shared auth-contract).
+ * - `X-Auth-Transport: cookie` HAR DOIM: API tokenlarni JSON'da emas, faqat httpOnly cookie'da beradi —
+ *   JS tokenlarni ko'rmaydi va saqlamaydi.
+ * - O'zgartiruvchi so'rovlarda double-submit CSRF: CSRF cookie qiymati `X-CSRF-Token` sarlavhasida.
+ */
+let csrfFromResponse: string | null = null;
+
+/** CSRF tokeni sessiyaga bog'langan (API HMAC(sid)): klient uni yaratmaydi — cookie yoki auth javobidagi `csrfToken`. */
+export function rememberCsrfToken(json: unknown): void {
+  if (json && typeof json === 'object' && typeof (json as { csrfToken?: unknown }).csrfToken === 'string')
+    csrfFromResponse = (json as { csrfToken: string }).csrfToken;
+}
+
+export function authHeaders(method: string): Record<string, string> {
+  const headers: Record<string, string> = { [AUTH_HEADERS.transport]: AUTH_TRANSPORT_COOKIE };
+  if (method !== 'GET' && method !== 'HEAD') {
+    const csrf = readCookie(AUTH_COOKIES.csrf) ?? csrfFromResponse;
+    if (csrf) headers[AUTH_HEADERS.csrf] = csrf;
+  }
+  return headers;
+}
+
+/**
  * Haqiqiy API klienti.
  * - Sessiya httpOnly Secure cookie'larda (API o'rnatadi), shuning uchun `credentials: 'include'`.
- * - O'zgartiruvchi so'rovlarda double-submit CSRF: `zn_csrf` cookie qiymati `X-CSRF-Token` sarlavhasida.
+ * - Sarlavhalar: `authHeaders()` (transport + CSRF). Captcha tokeni JSON body'da `captchaToken`.
  * - 401 bo'lsa bir marta `/auth/refresh` chaqiriladi (parallel so'rovlar bitta refreshni kutadi).
  * - Javoblar Zod sxemalari bilan tekshiriladi.
  */
@@ -60,12 +85,9 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       Accept: 'application/json',
       'Accept-Language': currentLocale(),
       ...extraHeaders,
+      ...authHeaders(method),
     };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    if (method !== 'GET') {
-      const csrf = readCookie(env.csrfCookie);
-      if (csrf) headers['X-CSRF-Token'] = csrf;
-    }
     try {
       return await fetch(`${baseUrl}${path}`, {
         method,
@@ -82,7 +104,9 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
   function refresh(): Promise<void> {
     refreshing ??= raw('/auth/refresh', 'POST', {})
       .then(async (res) => {
-        if (!res.ok) throw ApiError.from(await res.json().catch(() => null), res.status);
+        const json: unknown = await res.json().catch(() => null);
+        if (!res.ok) throw ApiError.from(json, res.status);
+        rememberCsrfToken(json);
       })
       .finally(() => {
         refreshing = null;
@@ -104,6 +128,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     if (!res.ok) throw ApiError.from(await res.json().catch(() => null), res.status);
     if (!opts.schema || res.status === 204) return undefined as T;
     const json: unknown = await res.json();
+    rememberCsrfToken(json);
     const parsed = opts.schema.safeParse(json);
     if (!parsed.success) {
       if (process.env.NODE_ENV !== 'production')
@@ -117,8 +142,9 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     return parsed.data;
   }
 
-  const captchaHeader = (token?: string): Record<string, string> | undefined =>
-    token ? { 'X-Turnstile-Token': token } : undefined;
+  /** Captcha (Turnstile) tokeni API sxemasiga ko'ra JSON body'da `captchaToken` maydonida yuboriladi. */
+  const withCaptcha = <B extends object>(body: B, captchaToken?: string) =>
+    captchaToken ? { ...body, captchaToken } : body;
   const id = encodeURIComponent;
 
   return {
@@ -127,10 +153,9 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       requestPhoneOtp: ({ captchaToken, ...body }) =>
         request('/auth/phone/request', {
           method: 'POST',
-          body,
+          body: withCaptcha(body, captchaToken),
           schema: otpRequestResultSchema,
           noRefresh: true,
-          headers: captchaHeader(captchaToken),
         }),
       verifyPhoneOtp: (body) =>
         request('/auth/phone/verify', {
@@ -142,19 +167,38 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       emailLogin: ({ captchaToken, ...body }) =>
         request('/auth/email/login', {
           method: 'POST',
-          body,
+          body: withCaptcha(body, captchaToken),
           schema: authSessionSchema,
           noRefresh: true,
-          headers: captchaHeader(captchaToken),
         }),
-      emailRegister: ({ captchaToken, ...body }) =>
-        request('/auth/email/register', {
+      /**
+       * Ro'yxatdan o'tish: API doim `202 { status: 'accepted' }` qaytaradi (email band yoki yo'qligini
+       * oshkor qilmaydi) va sessiya bermaydi. Shuning uchun keyin xuddi shu ma'lumot bilan kirishga
+       * urinamiz; kirish o'xshamasa (email allaqachon boshqa parol bilan band, tasdiqlash kerak va h.k.)
+       * — `REGISTRATION_ACCEPTED`: UI "emailni tekshiring / parol bilan kiring" deb ko'rsatadi.
+       */
+      emailRegister: async ({ captchaToken, ...body }) => {
+        await request('/auth/email/register', {
           method: 'POST',
-          body,
-          schema: authSessionSchema,
+          body: withCaptcha(body, captchaToken),
           noRefresh: true,
-          headers: captchaHeader(captchaToken),
-        }),
+        });
+        try {
+          return await request('/auth/email/login', {
+            method: 'POST',
+            body: { email: body.email, password: body.password },
+            schema: authSessionSchema,
+            noRefresh: true,
+          });
+        } catch (e) {
+          if (e instanceof ApiError && e.code === ERROR_CODES.captchaRequired) throw e;
+          throw new ApiError({
+            statusCode: 202,
+            code: ERROR_CODES.registrationAccepted,
+            message: 'Registration accepted',
+          });
+        }
+      },
       google: (body) =>
         request('/auth/google', {
           method: 'POST',

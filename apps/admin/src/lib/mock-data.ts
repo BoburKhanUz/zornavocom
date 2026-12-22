@@ -25,9 +25,8 @@ import {
   type Transaction,
 } from '@zornavo/shared';
 
-export const MOCK_TOTP = '111111';
-export type Persona = 'moderator' | 'admin' | 'super_admin';
-export const PERSONAS: Persona[] = ['moderator', 'admin', 'super_admin'];
+import type { Persona } from './mock-constants';
+export { MOCK_TOTP, PERSONAS, type Persona } from './mock-constants';
 
 function rng(seed: number) {
   let s = seed >>> 0;

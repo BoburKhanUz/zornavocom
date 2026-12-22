@@ -1,10 +1,50 @@
 /**
  * Tiplangan API klient. Tokenlar httpOnly cookie'larda (API o'rnatadi), shuning uchun
- * har bir so'rov `credentials: 'include'` bilan yuboriladi. Mutatsiyalarda CSRF double-submit:
- * `zn_csrf` cookie qiymati `X-CSRF-Token` sarlavhasiga qo'yiladi. 401 bo'lsa bir marta /auth/refresh.
+ * har bir so'rov `credentials: 'include'` va `X-Auth-Transport: cookie` bilan yuboriladi — API
+ * tokenlarni JSON javobda qaytarmaydi, JS ularni ko'rmaydi va saqlamaydi. Mutatsiyalarda CSRF
+ * double-submit: CSRF cookie qiymati `X-CSRF-Token` sarlavhasiga qo'yiladi. 401 bo'lsa bir marta /auth/refresh.
+ *
+ * Qayta tasdiqlash (step-up) sessiyaga bog'liq: API `403 STEP_UP_REQUIRED` qaytarsa, ro'yxatdan
+ * o'tgan handler foydalanuvchidan kod so'raydi va POST /auth/step-up chaqiradi, so'ng asl so'rov
+ * bir marta qayta yuboriladi. Alohida step-up token/sarlavha yo'q.
  */
 import { apiErrorSchema, type ZodTypeAnyLike } from './zod-compat';
-import { CSRF_COOKIE, CSRF_HEADER } from '../security';
+import { CSRF_COOKIE, CSRF_HEADER, TRANSPORT_COOKIE, TRANSPORT_HEADER } from '../security';
+
+/** API step-up talab qilganda qaytaradigan xato kodi (apps/api roles.guard). */
+export const STEP_UP_REQUIRED = 'STEP_UP_REQUIRED';
+
+type StepUpHandler = () => Promise<boolean>;
+let stepUpHandler: StepUpHandler | null = null;
+
+/** StepUpProvider o'zini shu yerda ro'yxatdan o'tkazadi; qaytgan funksiya ro'yxatdan chiqaradi. */
+export function setStepUpHandler(handler: StepUpHandler | null): () => void {
+  stepUpHandler = handler;
+  return () => {
+    if (stepUpHandler === handler) stepUpHandler = null;
+  };
+}
+
+/**
+ * CSRF tokeni sessiyaga bog'langan (API: HMAC(sid)). Klient uni o'zi yaratmaydi: CSRF cookie'dan o'qiydi,
+ * cookie o'qib bo'lmasa (masalan admin API alohida hostda, host-only cookie) — auth javobidagi `csrfToken`
+ * (faqat xotirada; bu auth token emas). Access/refresh tokenlar hech qachon JS'da bo'lmaydi.
+ */
+let csrfFromResponse: string | null = null;
+
+/** Auth javobidan (`csrfToken`) CSRF tokenini eslab qoladi. */
+export function rememberCsrfToken(json: unknown): void {
+  if (json && typeof json === 'object' && typeof (json as { csrfToken?: unknown }).csrfToken === 'string') {
+    csrfFromResponse = (json as { csrfToken: string }).csrfToken;
+  }
+}
+
+/** Barcha brauzer so'rovlari uchun umumiy auth sarlavhalari (tokenlar faqat cookie'da). */
+export function authHeaders(method: string): Record<string, string> {
+  const h: Record<string, string> = { [TRANSPORT_HEADER]: TRANSPORT_COOKIE };
+  if (method !== 'GET' && method !== 'HEAD') h[CSRF_HEADER] = readCookie(CSRF_COOKIE) ?? csrfFromResponse ?? '';
+  return h;
+}
 
 export class ApiRequestError extends Error {
   constructor(
@@ -29,8 +69,6 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export interface ApiClientOptions {
   baseUrl: string;
   onUnauthorized?: () => void;
-  /** Muhim amallar uchun step-up token (sarlavha: X-Step-Up-Token). */
-  getStepUpToken?: () => string | null;
 }
 
 export interface RequestOptions<T> {
@@ -38,19 +76,21 @@ export interface RequestOptions<T> {
   schema?: ZodTypeAnyLike<T>;
   signal?: AbortSignal;
   query?: Record<string, string | number | boolean | undefined | null>;
-  stepUp?: boolean;
 }
 
-export function createApiClient({ baseUrl, onUnauthorized, getStepUpToken }: ApiClientOptions) {
+export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
   let refreshing: Promise<boolean> | null = null;
 
   async function refresh(): Promise<boolean> {
     refreshing ??= fetch(`${baseUrl}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
-      headers: { [CSRF_HEADER]: readCookie(CSRF_COOKIE) ?? '' },
+      headers: authHeaders('POST'),
     })
-      .then((r) => r.ok)
+      .then(async (r) => {
+        if (r.ok) rememberCsrfToken(await r.json().catch(() => null));
+        return r.ok;
+      })
       .catch(() => false)
       .finally(() => {
         setTimeout(() => (refreshing = null), 0);
@@ -58,16 +98,11 @@ export function createApiClient({ baseUrl, onUnauthorized, getStepUpToken }: Api
     return refreshing;
   }
 
-  async function request<T = unknown>(method: Method, path: string, opts: RequestOptions<T> = {}, retried = false): Promise<T> {
+  async function request<T = unknown>(method: Method, path: string, opts: RequestOptions<T> = {}, retried = false, steppedUp = false): Promise<T> {
     const url = new URL(path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
     if (opts.query) for (const [k, v] of Object.entries(opts.query)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { Accept: 'application/json', ...authHeaders(method) };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-    if (method !== 'GET') headers[CSRF_HEADER] = readCookie(CSRF_COOKIE) ?? '';
-    if (opts.stepUp) {
-      const tok = getStepUpToken?.();
-      if (tok) headers['X-Step-Up-Token'] = tok;
-    }
     const res = await fetch(url, {
       method,
       headers,
@@ -76,13 +111,23 @@ export function createApiClient({ baseUrl, onUnauthorized, getStepUpToken }: Api
       signal: opts.signal,
     });
     if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('/auth/')) {
-      if (await refresh()) return request(method, path, opts, true);
+      if (await refresh()) return request(method, path, opts, true, steppedUp);
       onUnauthorized?.();
     }
     const text = await res.text();
-    const json: unknown = text ? JSON.parse(text) : undefined;
+    let json: unknown;
+    try {
+      json = text ? JSON.parse(text) : undefined;
+    } catch {
+      json = undefined;
+    }
+    if (res.ok) rememberCsrfToken(json);
     if (!res.ok) {
       const parsed = apiErrorSchema.safeParse(json);
+      if (res.status === 403 && parsed.success && parsed.data.code === STEP_UP_REQUIRED && !steppedUp && stepUpHandler) {
+        // Sessiya qayta tasdiqlanadi (POST /auth/step-up), keyin asl so'rov bir marta takrorlanadi.
+        if (await stepUpHandler().catch(() => false)) return request(method, path, opts, retried, true);
+      }
       if (parsed.success) throw new ApiRequestError(parsed.data.statusCode, parsed.data.code, parsed.data.message, parsed.data.details);
       throw new ApiRequestError(res.status, 'HTTP_ERROR', res.statusText);
     }

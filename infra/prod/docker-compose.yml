@@ -35,7 +35,8 @@ x-app-env: &app-env
   NODE_ENV: production
   APP_ENV: ${APP_ENV:-production}
   TZ: Asia/Tashkent
-  DATABASE_URL: postgresql://zornavo_app:${PG_APP_PASSWORD:?}@${PGBOUNCER_HOST:-pgbouncer}:6432/zornavo?schema=public&pgbouncer=true&connection_limit=10
+  # PGBOUNCER_SSLMODE=require — DB alohida serverda bo'lsa (PgBouncer client TLS yoqilgan, SECURITY.md).
+  DATABASE_URL: postgresql://zornavo_app:${PG_APP_PASSWORD:?}@${PGBOUNCER_HOST:-pgbouncer}:6432/zornavo?schema=public&pgbouncer=true&connection_limit=10&sslmode=${PGBOUNCER_SSLMODE:-prefer}
   REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
   S3_ENDPOINT: https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com
   S3_REGION: auto
@@ -60,6 +61,10 @@ x-next-env: &next-env
   API_INTERNAL_URL: http://api:4000
   NEXT_PUBLIC_API_URL: https://api.${DOMAIN:-zornavo.com}
   SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+  # Mock rejim productionda HECH QACHON yoqilmaydi: aniq "false". Ilovalar NODE_ENV=production'da
+  # USE_MOCKS=true ni ALLOW_MOCKS_IN_PROD=true bo'lmasa ishga tushishda rad etadi (fail closed).
+  USE_MOCKS: "false"
+  NEXT_PUBLIC_USE_MOCKS: "false"
 
 # Node ilovalari uchun healthcheck (curl/wget bo'lmasa ham ishlaydi).
 x-node-health: &node-health
@@ -71,7 +76,8 @@ x-node-health: &node-health
 services:
   # ---------------------------------------------------------------- edge
   socket-proxy:
-    # Docker socket'ni to'g'ridan-to'g'ri ulamaslik uchun: faqat o'qish, faqat konteynerlar ro'yxati.
+    # Docker socket'ni to'g'ridan-to'g'ri ulamaslik uchun: faqat o'qish (GET), POST=0.
+    # Mijozlar: Traefik (provider), Alloy (loglar), cAdvisor (metrikalar).
     image: tecnativa/docker-socket-proxy:v0.5.0
     <<: *hardened
     # haproxy root sifatida socket'ni o'qiydi; boshqa capability kerak emas.
@@ -85,7 +91,7 @@ services:
       NETWORKS: 1
       SERVICES: 0
       TASKS: 0
-      INFO: 0
+      INFO: 1       # cAdvisor (docker info: storage driver, versiya) uchun; faqat o'qish
       POST: 0
       EVENTS: 1
       PING: 1
@@ -118,7 +124,14 @@ services:
       - ${ZORNAVO_RUNTIME_DIR:-/opt/zornavo/runtime}/traefik/dynamic:/etc/traefik/dynamic:ro
       - ./traefik/certs:/etc/traefik/certs:ro
       - letsencrypt:/letsencrypt
-    networks: [edge, egress, socket, monitoring]
+    networks:
+      # Qat'iy IP: API CF-Connecting-IP / X-Forwarded-For sarlavhalariga faqat shu manzildan ishonadi
+      # (TRUSTED_PROXY_CIDRS). Boshqa konteynerlar (web SSR va h.k.) bu sarlavhalarni soxtalashtira olmaydi.
+      edge:
+        ipv4_address: ${TRAEFIK_EDGE_IP:-172.30.10.2}
+      egress: {}
+      socket: {}
+      monitoring: {}
     healthcheck:
       test: ["CMD", "traefik", "healthcheck", "--ping"]
       interval: 10s
@@ -141,6 +154,11 @@ services:
       API_PUBLIC_URL: https://api.${DOMAIN:-zornavo.com}
       CORS_ORIGINS: https://${DOMAIN:-zornavo.com},https://www.${DOMAIN:-zornavo.com},https://artist.${DOMAIN:-zornavo.com},https://leybl.${DOMAIN:-zornavo.com},https://label.${DOMAIN:-zornavo.com},https://admin.${DOMAIN:-zornavo.com}
       TRUST_PROXY: "true"
+      # Klient IP'si (CF-Connecting-IP) faqat Traefik'dan kelgan so'rovlarda qabul qilinadi.
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-${TRAEFIK_EDGE_IP:-172.30.10.2}/32}
+      # Admin API alohida hostda bo'lsa (ixtiyoriy). Bo'sh — o'chiq; ADMIN_COOKIE_DOMAIN bo'sh — host-only __Host- cookie.
+      ADMIN_API_HOST: ${ADMIN_API_HOST:-}
+      ADMIN_COOKIE_DOMAIN: ${ADMIN_COOKIE_DOMAIN:-}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-900}
@@ -164,11 +182,13 @@ services:
       COOKIE_SECURE: "true"
       COOKIE_DOMAIN: .${DOMAIN:-zornavo.com}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
-      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      # Productionda Swagger UI/JSON ochilmaydi (API sxemasi ommaga berilmaydi).
+      SWAGGER_ENABLED: "false"
       METRICS_ENABLED: "true"
-      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # /metrics faqat Bearer token bilan (Prometheus `metrics_token` secret faylidan yuboradi).
+      METRICS_TOKEN: ${METRICS_TOKEN:?}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      MEDIA_URL_TTL_SEC: ${MEDIA_URL_TTL_SEC:-3600}
+      MEDIA_URL_TTL_SEC: ${MEDIA_URL_TTL_SEC:-300}
       UPLOAD_URL_TTL_SEC: ${UPLOAD_URL_TTL_SEC:-900}
     networks: [edge, backend, egress, monitoring]
     healthcheck:
@@ -191,6 +211,23 @@ services:
       replicas: ${API_REPLICAS:-2}
       resources:
         limits: { cpus: "2.0", memory: 2G }
+
+  migrate:
+    # Faqat migratsiya uchun (deploy.sh `--profile migrate run`): apps/api Dockerfile `--target migrate`
+    # (Prisma CLI + schema engine). Runtime api image'ida CLI yo'q. zornavo_migrator roli bilan, PgBouncer
+    # session pool (zornavo_migrate) orqali; URL deploy.sh MIGRATE_DATABASE_URL sifatida beradi.
+    image: ${IMAGE_REGISTRY:?}/zornavo-api-migrate:${IMAGE_TAG:?}
+    profiles: [migrate]
+    <<: *hardened
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    environment:
+      NODE_ENV: production
+      TZ: Asia/Tashkent
+    # backend — bitta serverda PgBouncer; egress — DB alohida serverda (PGBOUNCER_HOST xususiy IP), api kabi.
+    networks: [backend, egress]
 
   worker:
     # apps/worker hali yo'q: `--profile worker` bilan yoqiladi (deploy.sh WORKER_ENABLED=true bo'lsa).
@@ -353,6 +390,10 @@ networks:
   edge:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_edge
     internal: true
+    # Qat'iy subnet: Traefik'ning manzili (TRAEFIK_EDGE_IP) shu oraliqda bo'lishi shart.
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.30.10.0/24}
   # API/worker <-> Redis, Meilisearch, PgBouncer.
   backend:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_backend
@@ -365,7 +406,7 @@ networks:
   monitoring:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_monitoring
     internal: true
-  # Docker socket proxy (faqat Traefik va Alloy).
+  # Docker socket proxy (faqat Traefik, Alloy va cAdvisor).
   socket:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_socket
     internal: true

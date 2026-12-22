@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -22,7 +23,15 @@ const securityHeaders = [
     : []),
 ];
 
-const nextConfig: NextConfig = {
+/**
+ * Mock qatlami build'ga kiradimi (build vaqtidagi konstanta, kodda `process.env.ZORNAVO_MOCKS_COMPILED`).
+ * `next dev` — ha; production build — faqat ALLOW_MOCKS_IN_PROD=true bilan (demo stend). Aks holda
+ * mock API (soxta SMS kod, demo sessiya) bundle'dan butunlay tushib qoladi.
+ */
+const mocksCompiled = (phase: string) =>
+  phase === PHASE_DEVELOPMENT_SERVER || process.env.ALLOW_MOCKS_IN_PROD === 'true';
+
+const createConfig = (phase: string): NextConfig => ({
   output: 'standalone',
   // Monorepo: standalone chiqishi uchun ildizni ko'rsatamiz
   outputFileTracingRoot: path.join(__dirname, '../../'),
@@ -32,9 +41,12 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
+  env: { ZORNAVO_MOCKS_COMPILED: String(mocksCompiled(phase)) },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
-};
+});
 
-export default withNextIntl(nextConfig);
+const config = (phase: string) => withNextIntl(createConfig(phase));
+
+export default config;

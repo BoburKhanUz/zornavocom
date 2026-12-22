@@ -19,9 +19,8 @@ import type {
   PlaySource,
 } from '@zornavo/shared';
 
-export type Persona = 'artist' | 'artist_signed' | 'label_owner' | 'label_viewer' | 'both' | 'pending' | 'listener';
-export const PERSONAS: Persona[] = ['artist', 'artist_signed', 'label_owner', 'label_viewer', 'both', 'pending', 'listener'];
-export const MOCK_OTP = '111111';
+import type { Persona } from './mock-constants';
+export { MOCK_OTP, PERSONAS, type Persona } from './mock-constants';
 
 function rng(seed: number) {
   let s = seed >>> 0;

@@ -22,6 +22,9 @@ export const en: DeepStrings<AdminMessages> = {
     logins: 'Login history', ip: 'IP allowlist', audit: 'Audit log',
   },
   login: {
+    enrolStart: 'First sign-in: set up 2FA', enrolTokenLabel: 'Enrolment token', enrolTokenHint: 'One-time token handed to you in person by a super admin (valid for 24 hours).', enrolContinue: 'Continue',
+    secretLabel: "If the QR code doesn't scan, enter this key manually", recoveryTitle: 'Save your backup codes', recoveryBody: 'These codes are shown only once. Keep them somewhere safe.', enrolDone: '2FA is on. Enter the next code from your app to sign in.',
+    errEnrolRequired: 'You need an enrolment token from a super admin to turn on 2FA.', errEnrolInvalid: 'The enrolment token is invalid or has expired.', errAlreadyEnabled: '2FA is already on for this account — enter the code from your app.',
     title: 'Sign in to Admin', subtitle: 'Zornavo staff only. Every action is recorded in the audit log.', totpTitle: 'Two-step verification',
     totpBody: 'Enter the 6-digit code from your authenticator app.', totpSetupTitle: 'Set up 2FA', totpSetupBody: '2FA is mandatory for the admin panel. Scan the QR code in your authenticator app and enter the code.',
     useBackup: 'Use a backup code', backupCode: 'Backup code', mockHint: 'Demo mode: any email/password, 2FA code — {code}', persona: 'Role (demo)', back: 'Different account',
@@ -184,6 +187,7 @@ export const en: DeepStrings<AdminMessages> = {
     saved: 'Flag updated', allUsers: 'Everyone', minVersion: 'Minimum app version', forceUpdate: 'Force update', forceUpdateHint: "Users on older versions can't use the app until they update",
   },
   settings: {
+    sentForApproval: 'Sent for approval', sentForApprovalBody: '{count} setting(s) will take effect once another admin approves.', unsupported: 'These fields are not supported by the API yet and were not saved: {fields}',
     title: 'Settings', subtitle: 'Platform rules. Changes need a second approval and re-authentication.', tabPlayback: 'Playback & ads', tabSms: 'SMS', tabLocales: 'Languages',
     tabApp: 'App', tabMoney: 'Finance', skipLimit: 'Skips per hour (free tier)', skipLimitHint: '0 — unlimited', adFrequency: 'Ad frequency', adFrequencyHint: 'For free users, after every N tracks',
     minPlay: 'Minimum counted play (seconds)', minPlayHint: 'Used for royalties and stats. Default — 30 seconds', smsOrder: 'SMS provider order', smsOrderHint: 'If the first one fails, the next one is used',

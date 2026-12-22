@@ -1,7 +1,10 @@
 # Traefik v3 — statik konfiguratsiya (prod).
 # Dinamik qism: /etc/traefik/dynamic/*.yml (middleware, TLS opsiyalari, sertifikat rejimi).
-# Cloudflare IP ro'yxati `infra/server/cloudflare-ips.sh --write-traefik` bilan yangilanadi
-# (BEGIN/END belgilari orasidagi qatorlarni qo'lda o'zgartirmang).
+# Cloudflare IP ro'yxati `infra/server/cloudflare-ips.sh write-traefik traefik.yml dynamic/cloudflare.yml`
+# bilan yangilanadi (BEGIN/END belgilari orasidagi qatorlarni qo'lda o'zgartirmang).
+# forwardedHeaders.trustedIPs: X-Forwarded-For/-Proto/-Host faqat Cloudflare'dan qabul qilinadi; boshqa
+# manbadan kelganlari Traefik tomonidan o'chiriladi. CF-Connecting-IP esa dynamic/cloudflare.yml'dagi
+# `cloudflare-only` middleware bilan himoyalanadi (Cloudflare bo'lmagan manba — 403).
 
 global:
   checkNewVersion: false
@@ -77,6 +80,8 @@ entryPoints:
     http:
       tls: {}
       middlewares:
+        # Birinchi: Cloudflare'dan boshqa manbadan kelgan so'rovlar rad etiladi (dynamic/cloudflare.yml).
+        - cloudflare-only@file
         - security-headers@file
         - compress@file
     http2:

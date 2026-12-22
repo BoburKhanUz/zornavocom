@@ -18,9 +18,11 @@ pnpm -F @zornavo/mobile web                    # brauzerda dizayn ko'rigi (audio
 | `build` | `tsc --noEmit` + `expo export --platform web` (CI tekshiruvi) |
 | `typecheck` / `lint` / `test` | TS, ESLint (0 warning), Jest (jest-expo) |
 
-### Mock rejim (standart)
+### Mock rejim (faqat aniq yoqilganda)
 
-`EXPO_PUBLIC_USE_MOCKS=true` (standart) — tarmoq o'rniga `src/api/mock/server.ts` ishlaydi.
+`EXPO_PUBLIC_USE_MOCKS=true` — tarmoq o'rniga `src/api/mock/server.ts` ishlaydi. Kodda standart **o'chiq**;
+lokal `expo start` uchun `apps/mobile/.env.development` uni yoqadi. `production` profili (APP_ENV=production)
+mock bilan yig'ilmaydi: `app.config.ts` build'ni to'xtatadi, ilova esa ishga tushishda rad etadi.
 U `packages/shared` Zod sxemalariga mos javob qaytaradi va haqiqiy API kabi xatolarni beradi.
 
 - SMS kodi: **123456**

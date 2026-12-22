@@ -1,0 +1,13 @@
+groups:
+  - name: security
+    rules:
+      # API productionda TURNSTILE_SECRET_KEY'siz ishlasa captcha o'chiq: SMS-bombing va credential stuffing'ga
+      # qarshi qatlam yo'q. Metrika API'da (apps/api turnstile.service).
+      - alert: TurnstileDisabled
+        expr: max by (instance) (zornavo_turnstile_enabled) == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API'da Cloudflare Turnstile (captcha) o'chiq ({{ $labels.instance }})"
+          description: "zornavo_turnstile_enabled == 0: TURNSTILE_SECRET_KEY berilmagan. SMS/login so'rovlari captchasiz qabul qilinmoqda — production sirlariga kalitni qo'shib deploy qiling."

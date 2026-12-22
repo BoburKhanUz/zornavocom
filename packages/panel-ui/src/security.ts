@@ -3,13 +3,18 @@
  * Bu fayl Edge middleware'da ham ishlaydi — React importlari yo'q.
  *
  * Tokenlar faqat API o'rnatadigan httpOnly + Secure cookie'larda (domain .zornavo.com) saqlanadi.
- * Brauzer JS ularni o'qiy olmaydi; mutatsiyalarda CSRF uchun double-submit: `zn_csrf` cookie qiymati
- * `X-CSRF-Token` sarlavhasida yuboriladi.
+ * Brauzer JS ularni o'qiy olmaydi va hech qachon saqlamaydi; auth so'rovlarida doim
+ * `X-Auth-Transport: cookie` yuboriladi. Mutatsiyalarda CSRF uchun double-submit: CSRF cookie
+ * qiymati `X-CSRF-Token` sarlavhasida yuboriladi. Nomlar API bilan yagona kelishuvdan (@zornavo/shared).
  */
-export const ACCESS_COOKIE = 'zn_at';
-export const REFRESH_COOKIE = 'zn_rt';
-export const CSRF_COOKIE = 'zn_csrf';
-export const CSRF_HEADER = 'X-CSRF-Token';
+import { AUTH_COOKIES, AUTH_HEADERS, AUTH_TRANSPORT_COOKIE } from '@zornavo/shared';
+
+export const ACCESS_COOKIE = AUTH_COOKIES.access;
+export const REFRESH_COOKIE = AUTH_COOKIES.refresh;
+export const CSRF_COOKIE = AUTH_COOKIES.csrf;
+export const CSRF_HEADER = AUTH_HEADERS.csrf;
+export const TRANSPORT_HEADER = AUTH_HEADERS.transport;
+export const TRANSPORT_COOKIE = AUTH_TRANSPORT_COOKIE;
 /** Faqat mock rejimda (API yo'q paytda) ishlatiladigan sessiya belgisi. Unda token yo'q. */
 export const MOCK_SESSION_COOKIE = 'zn_mock_session';
 export const LOCALE_COOKIE = 'zn_locale';
@@ -78,8 +83,38 @@ export function createNonce(): string {
   return btoa(bin);
 }
 
-/** Ichki yo'naltirish manzilini tekshirish (open redirect'ga qarshi). */
-export function safeNextPath(next: string | null | undefined, fallback = '/'): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return fallback;
-  return next;
+const UNSAFE_NEXT = /[\u0000-\u001f\u007f-\u009f\\]/;
+
+/**
+ * Login'dan keyingi ichki yo'naltirish manzilini tekshirish (open redirect'ga qarshi).
+ * Brauzerlar URL'dagi tab/qator ko'chirishni olib tashlaydi va `\` ni `/` deb o'qiydi, shuning uchun
+ * `/%09/evil.com`, `/\evil.com` kabi qiymatlar tashqi saytga olib ketishi mumkin. Qoida:
+ *  - boshqaruv belgilari (shu jumladan foiz bilan kodlangan) yoki `\` bo'lsa — rad;
+ *  - `new URL(next, origin)` bilan hal qilinadi va origin aynan bir xil bo'lishi shart;
+ *  - natija faqat `pathname + search + hash` (sxema/host hech qachon qaytmaydi).
+ */
+export function safeNextPath(next: string | null | undefined, fallback = '/', origin = 'https://panel.invalid'): string {
+  if (!next || next.length > 2048 || !next.startsWith('/')) return fallback;
+  let decoded = next;
+  try {
+    // Ikki marta kodlangan (%2509) variantlar ham ushlanadi.
+    for (let i = 0; i < 3; i++) {
+      const d = decodeURIComponent(decoded);
+      if (d === decoded) break;
+      decoded = d;
+    }
+  } catch {
+    return fallback;
+  }
+  if (UNSAFE_NEXT.test(next) || UNSAFE_NEXT.test(decoded)) return fallback;
+  if (next.startsWith('//') || decoded.startsWith('//')) return fallback;
+  let url: URL;
+  try {
+    url = new URL(next, origin);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== new URL(origin).origin) return fallback;
+  const out = `${url.pathname}${url.search}${url.hash}`;
+  return out.startsWith('/') && !out.startsWith('//') ? out : fallback;
 }

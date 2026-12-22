@@ -22,6 +22,9 @@ export const uz = {
     logins: 'Kirishlar tarixi', ip: 'IP ruxsat ro‘yxati', audit: 'Audit jurnali',
   },
   login: {
+    enrolStart: "Birinchi kirish: 2FA ni sozlash", enrolTokenLabel: 'Enrolment tokeni', enrolTokenHint: "Bosh admin sizga shaxsan bergan bir martalik token (24 soat amal qiladi).", enrolContinue: 'Davom etish',
+    secretLabel: "QR skanerlanmasa, kalitni qo'lda kiriting", recoveryTitle: 'Zaxira kodlarni saqlang', recoveryBody: "Bu kodlar faqat hozir ko'rsatiladi. Ularni xavfsiz joyda saqlang.", enrolDone: "2FA yoqildi. Kirish uchun ilovadagi keyingi kodni kiriting.",
+    errEnrolRequired: "2FA ni yoqish uchun bosh admin bergan enrolment tokeni kerak.", errEnrolInvalid: "Enrolment tokeni noto'g'ri yoki muddati tugagan.", errAlreadyEnabled: "Bu akkauntda 2FA allaqachon yoqilgan — ilovadagi kodni kiriting.",
     title: 'Admin panelga kirish', subtitle: 'Faqat Zornavo xodimlari uchun. Barcha harakatlar audit jurnaliga yoziladi.', totpTitle: 'Ikki bosqichli tasdiqlash',
     totpBody: 'Autentifikator ilovasidagi 6 xonali kodni kiriting.', totpSetupTitle: '2FA ni sozlang', totpSetupBody: "Admin panelda 2FA majburiy. QR kodni autentifikator ilovasida skanerlang va kodni kiriting.",
     useBackup: 'Zaxira kod bilan kirish', backupCode: 'Zaxira kod', mockHint: 'Namuna rejim: istalgan email/parol, 2FA kodi — {code}', persona: 'Rol (namuna)', back: 'Boshqa akkaunt',
@@ -184,6 +187,7 @@ export const uz = {
     saved: 'Bayroq yangilandi', allUsers: 'Hamma', minVersion: 'Minimal ilova versiyasi', forceUpdate: "Majburiy yangilash", forceUpdateHint: 'Eski versiyadagilar ilovani yangilamaguncha foydalana olmaydi',
   },
   settings: {
+    sentForApproval: "Tasdiqlashga yuborildi", sentForApprovalBody: "{count} ta sozlama boshqa admin tasdiqlagach kuchga kiradi.", unsupported: "Bu maydonlar hali API'da yo'q va saqlanmadi: {fields}",
     title: 'Sozlamalar', subtitle: 'Platforma qoidalari. O‘zgartirish ikkinchi tasdiq va qayta autentifikatsiya talab qiladi.', tabPlayback: 'Ijro va reklama', tabSms: 'SMS', tabLocales: 'Tillar',
     tabApp: 'Ilova', tabMoney: 'Moliya', skipLimit: "Soatiga o'tkazib yuborish limiti (bepul)", skipLimitHint: '0 — cheksiz', adFrequency: 'Reklama chastotasi', adFrequencyHint: 'Bepul foydalanuvchilarga har N trekdan keyin',
     minPlay: "Tinglash hisoblanadigan minimal vaqt (soniya)", minPlayHint: "Royalti va statistika uchun. Standart — 30 soniya", smsOrder: 'SMS provayderlar tartibi', smsOrderHint: "Birinchisi ishlamasa, keyingisiga o'tadi",

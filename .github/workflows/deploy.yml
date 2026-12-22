@@ -36,7 +36,9 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { name: api, context: ., file: apps/api/Dockerfile, nonroot: true }
+          - { name: api, context: ., file: apps/api/Dockerfile, target: runtime, nonroot: true }
+          # Migratsiya image'i (Prisma CLI + schema engine); runtime api image'ida CLI yo'q. deploy.sh `migrate` servisi.
+          - { name: api-migrate, context: ., file: apps/api/Dockerfile, target: migrate, nonroot: true }
           - { name: worker, context: ., file: apps/worker/Dockerfile, nonroot: true }
           - { name: web, context: ., file: apps/web/Dockerfile, nonroot: true }
           - { name: studio, context: ., file: apps/studio/Dockerfile, nonroot: true }
@@ -84,6 +86,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
+          target: ${{ matrix.target || '' }}
           push: true
           provenance: mode=max
           sbom: true
@@ -142,8 +145,10 @@ jobs:
   deploy-production:
     name: Deploy production
     needs: [build, deploy-staging]
+    # Production faqat main'dan: Environment "deployment branches" qoidasiga qo'shimcha, aniq tekshiruv
+    # (workflow_dispatch boshqa branch'dan ishga tushirilsa ham production'ga chiqmaydi).
     if: >-
-      always() && needs.build.result == 'success' &&
+      always() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
       (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production'))

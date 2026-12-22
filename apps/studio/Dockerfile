@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Zornavo studio paneli — Next.js standalone production image.
 # Build (repo ildizidan): docker build -f apps/studio/Dockerfile -t zornavo/studio .
-# API manzili ishga tushishda o'qiladi (API_URL, CDN_URL, TURNSTILE_SITE_KEY, USE_MOCKS),
+# API manzili ishga tushishda o'qiladi (API_URL, CDN_URL, TURNSTILE_SITE_KEY, USE_MOCKS — standart false),
 # shuning uchun bitta image staging va production'ga xizmat qiladi.
 ARG NODE_VERSION=22-alpine
 
@@ -24,10 +24,14 @@ COPY packages/shared packages/shared
 COPY packages/brand packages/brand
 COPY packages/panel-ui packages/panel-ui
 COPY apps/studio apps/studio
+# Mock qatlami production image'ga kirmaydi. Faqat demo stend image'i uchun: --build-arg ALLOW_MOCKS_IN_PROD=true
+# (ishga tushishda ham USE_MOCKS=true + ALLOW_MOCKS_IN_PROD=true kerak; aks holda server rad etadi).
+ARG ALLOW_MOCKS_IN_PROD=false
+ENV ALLOW_MOCKS_IN_PROD=${ALLOW_MOCKS_IN_PROD}
 RUN pnpm --filter @zornavo/studio... build
 
 FROM node:${NODE_VERSION} AS runner
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3001 HOSTNAME=0.0.0.0
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 USE_MOCKS=false PORT=3001 HOSTNAME=0.0.0.0
 WORKDIR /app
 RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
 COPY --from=build --chown=nextjs:nodejs /app/apps/studio/.next/standalone ./

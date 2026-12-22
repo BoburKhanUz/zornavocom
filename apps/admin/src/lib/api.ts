@@ -1,21 +1,22 @@
 /**
- * Admin API klienti. Haqiqiy rejimda barcha so'rovlar httpOnly cookie (credentials: 'include') va
- * X-CSRF-Token bilan yuboriladi; muhim amallar X-Step-Up-Token talab qiladi. Ruxsatlar API'da tekshiriladi.
- * Mock rejimda (standart) ma'lumotlar xotirada saqlanadi va har bir o'zgarish audit jurnaliga yoziladi.
+ * Admin API klienti. Haqiqiy rejimda barcha so'rovlar httpOnly cookie (credentials: 'include'),
+ * `X-Auth-Transport: cookie` va X-CSRF-Token bilan yuboriladi; tokenlar JS'ga hech qachon tushmaydi.
+ * Muhim amallar sessiyaga bog'liq step-up talab qiladi: API `403 STEP_UP_REQUIRED` qaytarsa
+ * StepUpProvider TOTP so'raydi (POST /auth/step-up) va so'rov takrorlanadi. Ruxsatlar API'da tekshiriladi.
+ * Mock rejim faqat USE_MOCKS=true bilan va faqat dev/demo build'larda (mock-api.ts).
  */
 import { adminMeSchema, type AdminMe, type ApprovalRequest, type FourEyesAction, type PlatformSettings } from '@zornavo/shared';
-import { MOCK_SESSION_COOKIE, createApiClient, mockDelay, mockError, publicEnv, readCookie } from '@zornavo/panel-ui';
-import * as M from './mock-data';
+import { createApiClient, publicEnv } from '@zornavo/panel-ui';
+import type { resources } from './mock-api';
+import type { Persona } from './mock-constants';
+import { toApprovalRequest, type SettingChange, type SettingsUpdateResult } from './settings-map';
 
-export const resources = {
-  users: M.users, moderation: M.moderationQueue, catalogArtists: M.catalogArtists, albums: M.catalogAlbums, tracks: M.catalogTracks, genres: M.genres,
-  history: M.editHistory, duplicates: M.duplicates, homeSections: M.homeSections, banners: M.banners, playlists: M.playlists, premieres: M.premieres,
-  pages: M.pages, translations: M.translations, applications: M.applications, claims: M.claims, labels: M.labels, contractTemplates: M.contractTemplates,
-  signatures: M.signatures, plans: M.plans, promoCodes: M.promoCodes, transactions: M.transactions, royalties: M.royalties, payees: M.topPayees, ads: M.ads,
-  pushCampaigns: M.pushCampaigns, services: M.services, queues: M.queues, failedJobs: M.failedJobs, sms: M.smsStats, flags: M.flags, tickets: M.tickets,
-  privacy: M.privacyRequests, fraud: M.fraudFlags, takedowns: M.takedowns, roles: M.roles, admins: M.adminAccounts, logins: M.logins, approvals: M.approvals,
-  ipAllowlist: M.ipAllowlist, audit: M.auditLog,
-};
+/** POST /auth/mfa/totp/setup javobi (QR uchun otpauthUrl; secret faqat ekranda ko'rsatiladi). */
+export interface TotpSetup {
+  secret: string;
+  otpauthUrl: string;
+}
+
 export type Resources = { [K in keyof typeof resources]: (typeof resources)[K] };
 export type ResourceKey = keyof Resources;
 export type Row<K extends ResourceKey> = Resources[K][number];
@@ -24,8 +25,14 @@ const ID_KEYS: Partial<Record<ResourceKey, string>> = { plans: 'code', promoCode
 export const rowId = <K extends ResourceKey>(k: K, row: Row<K>): string => String((row as Record<string, unknown>)[ID_KEYS[k] ?? 'id']);
 
 export interface AdminApi {
-  login(email: string, password: string, persona?: M.Persona, turnstileToken?: string): Promise<{ mfaToken: string; mfaSetupRequired: boolean }>;
+  login(email: string, password: string, persona?: Persona, captchaToken?: string): Promise<{ mfaToken: string; mfaSetupRequired: boolean }>;
   verifyTotp(mfaToken: string, code: string): Promise<AdminMe>;
+  /**
+   * Xodimning birinchi 2FA omili: admin bergan bir martalik enrolment tokeni bilan. Tasdiqlash sessiyani
+   * 2FA bilan belgilamaydi — keyin keyingi TOTP kod bilan `verifyTotp` chaqiriladi.
+   */
+  totpSetup(enrolmentToken?: string): Promise<TotpSetup>;
+  totpConfirm(code: string, enrolmentToken?: string): Promise<{ recoveryCodes: string[] }>;
   me(): Promise<AdminMe>;
   logout(): Promise<void>;
   stepUp(code: string, action: string): Promise<boolean>;
@@ -39,128 +46,83 @@ export interface AdminApi {
   requestApproval(action: FourEyesAction, summary: string, payload?: unknown): Promise<ApprovalRequest>;
   decideApproval(id: string, approve: boolean): Promise<ApprovalRequest>;
   settings(): Promise<PlatformSettings>;
+  /** PUT /admin/settings/:key har bir kalit uchun; sezgir kalitlar 202 — boshqa admin tasdig'iga yuboriladi. */
+  updateSettings(changes: SettingChange[], reason?: string): Promise<SettingsUpdateResult>;
 }
 
 function realApi(): AdminApi {
-  let stepUpToken: string | null = null;
   const c = createApiClient({
     baseUrl: publicEnv.apiUrl,
     onUnauthorized: () => {
       if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
     },
-    getStepUpToken: () => stepUpToken,
   });
   return {
-    login: (email, password, _p, turnstileToken) => c.post('/admin/auth/login', { email, password, turnstileToken }),
-    verifyTotp: (mfaToken, code) => c.post('/admin/auth/totp', { mfaToken, code }, { schema: adminMeSchema }),
+    // Xodim: email + parol (captcha JSON body'da `captchaToken`), so'ng majburiy 2FA (POST /auth/mfa/verify).
+    // Sessiya cookie'larda; mfaToken klientda yo'q (API sessiyaga bog'laydi).
+    login: async (email, password, _p, captchaToken) => {
+      await c.post('/auth/email/login', { email, password, ...(captchaToken ? { captchaToken } : {}) });
+      return { mfaToken: '', mfaSetupRequired: false };
+    },
+    verifyTotp: async (_mfaToken, code) => {
+      await c.post('/auth/mfa/verify', { code });
+      return c.get('/admin/me', { schema: adminMeSchema });
+    },
+    totpSetup: (enrolmentToken) => c.post('/auth/mfa/totp/setup', enrolmentToken ? { enrolmentToken } : {}),
+    totpConfirm: (code, enrolmentToken) => c.post('/auth/mfa/totp/confirm', { code, ...(enrolmentToken ? { enrolmentToken } : {}) }),
     me: () => c.get('/admin/me', { schema: adminMeSchema }),
     logout: () => c.post('/auth/logout'),
-    stepUp: async (code, action) => {
+    // Sessiyani qayta tasdiqlash; javob { reauthenticatedAt } — token yo'q, hech narsa saqlanmaydi.
+    stepUp: async (code) => {
       try {
-        const r = await c.post<{ stepUpToken: string }>('/auth/step-up', { code, action, method: 'totp' });
-        stepUpToken = r.stepUpToken;
+        await c.post('/auth/step-up', { method: 'totp', code });
         return true;
       } catch {
         return false;
       }
     },
-    list: (k) => c.get(`/admin/${k}`),
-    update: (k, id, patch) => c.patch(`/admin/${k}/${encodeURIComponent(id)}`, patch, { stepUp: true }),
-    create: (k, row) => c.post(`/admin/${k}`, row, { stepUp: true }),
-    remove: (k, id) => c.delete(`/admin/${k}/${encodeURIComponent(id)}`, { stepUp: true }),
-    action: (name, payload) => c.post(`/admin/actions/${name}`, payload ?? {}, { stepUp: true }),
-    requestApproval: (action, summary, payload) => c.post('/admin/approvals', { action, summary, payload }, { stepUp: true }),
-    decideApproval: (id, approve) => c.post(`/admin/approvals/${id}/${approve ? 'approve' : 'reject'}`, undefined, { stepUp: true }),
-    settings: () => c.get('/admin/settings'),
-  };
-}
-
-export function currentPersona(): M.Persona | null {
-  const v = readCookie(MOCK_SESSION_COOKIE);
-  return v && (M.PERSONAS as string[]).includes(v) ? (v as M.Persona) : null;
-}
-function setMockSession(p: M.Persona | null) {
-  document.cookie = p ? `${MOCK_SESSION_COOKIE}=${p}; path=/; max-age=43200; samesite=strict` : `${MOCK_SESSION_COOKIE}=; path=/; max-age=0`;
-}
-
-function mockApi(): AdminApi {
-  const db = structuredClone(resources) as Resources;
-  let settings = structuredClone(M.initialSettings);
-  let pendingPersona: M.Persona = 'super_admin';
-  const me = () => M.mockMe(currentPersona() ?? 'moderator');
-  const audit = (action: string, target: string, details: unknown = {}) => {
-    db.audit.unshift({ id: `aud_${Date.now()}`, at: new Date().toISOString(), actor: me().email, action, target, ip: '127.0.0.1', details: JSON.stringify(details) });
-  };
-  const find = <K extends ResourceKey>(k: K, id: string) => (db[k] as Row<K>[]).findIndex((r) => rowId(k, r) === id);
-  return {
-    login: async (email, password, persona) => {
-      if (!email.includes('@') || password.length < 4) return mockError(401, 'INVALID_CREDENTIALS', 'Invalid credentials');
-      pendingPersona = persona ?? 'super_admin';
-      return mockDelay({ mfaToken: 'mock-mfa', mfaSetupRequired: false }, 500);
-    },
-    verifyTotp: async (_t, code) => {
-      if (code !== M.MOCK_TOTP) return mockError(400, 'TOTP_INVALID', 'Invalid code');
-      setMockSession(pendingPersona);
-      return mockDelay(M.mockMe(pendingPersona), 400);
-    },
-    me: async () => (currentPersona() ? mockDelay(me(), 150) : mockError(401, 'UNAUTHORIZED', 'Not signed in')),
-    logout: async () => {
-      setMockSession(null);
-      return mockDelay(undefined, 100);
-    },
-    stepUp: async (code) => mockDelay(/^\d{6}$/.test(code), 400),
-    list: async (k) => mockDelay(structuredClone(db[k])),
-    update: async (k, id, patch) => {
-      const i = find(k, id);
-      if (i < 0) return mockError(404, 'NOT_FOUND', 'Not found');
-      const arr = db[k] as Row<typeof k>[];
-      arr[i] = { ...arr[i]!, ...patch };
-      audit(`${k}.update`, id, patch);
-      return mockDelay(structuredClone(arr[i]!));
-    },
-    create: async (k, row) => {
-      (db[k] as Row<typeof k>[]).unshift(row);
-      audit(`${k}.create`, rowId(k, row));
-      return mockDelay(row);
-    },
-    remove: async (k, id) => {
-      const i = find(k, id);
-      if (i >= 0) (db[k] as unknown[]).splice(i, 1);
-      audit(`${k}.delete`, id);
-      return mockDelay(undefined);
-    },
-    action: async (name, payload) => {
-      if (name === 'moderation.decide') {
-        const ids = (payload?.itemIds as string[]) ?? [];
-        db.moderation = db.moderation.filter((m) => !ids.includes(m.id));
+    list: async (k) => {
+      if (k === 'approvals') {
+        const rows = await c.get<Record<string, unknown>[]>('/admin/approval-requests');
+        return rows.map(toApprovalRequest) as never;
       }
-      if (name === 'settings.allFree') settings = { ...settings, allFree: !!payload?.value };
-      audit(name, String(payload?.target ?? payload?.itemIds ?? '—'), payload);
-      return mockDelay({ ok: true as const }, 350);
+      return c.get(`/admin/${k}`);
     },
-    requestApproval: async (action, summary, payload) => {
-      const req: ApprovalRequest = { id: `apr_${Date.now()}`, action, summary, requestedBy: me().id, requestedAt: new Date().toISOString(), status: 'pending', decidedBy: null };
-      db.approvals.unshift(req);
-      if (action === 'settings.update' && payload) settings = { ...settings, ...(payload as Partial<PlatformSettings>) };
-      audit('approval.request', action, { summary });
-      return mockDelay(req, 400);
+    update: (k, id, patch) => c.patch(`/admin/${k}/${encodeURIComponent(id)}`, patch),
+    create: (k, row) => c.post(`/admin/${k}`, row),
+    remove: (k, id) => c.delete(`/admin/${k}/${encodeURIComponent(id)}`),
+    action: (name, payload) => c.post(`/admin/actions/${name}`, payload ?? {}),
+    requestApproval: (action, summary, payload) => c.post('/admin/approvals', { action, summary, payload }),
+    decideApproval: async (id, approve) =>
+      toApprovalRequest(await c.post<Record<string, unknown>>(`/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, {})),
+    settings: () => c.get('/admin/settings'),
+    updateSettings: async (changes, reason) => {
+      const result: SettingsUpdateResult = { applied: [], pending: [] };
+      for (const ch of changes) {
+        const r = await c.put<{ key: string; approvalRequired?: boolean; approvalRequest?: Record<string, unknown> }>(
+          `/admin/settings/${encodeURIComponent(ch.key)}`,
+          { value: ch.value, ...(reason ? { reason } : {}) },
+        );
+        if (r.approvalRequired && r.approvalRequest) result.pending.push(toApprovalRequest(r.approvalRequest));
+        else result.applied.push(ch.key);
+      }
+      return result;
     },
-    decideApproval: async (id, approve) => {
-      const i = find('approvals', id);
-      const req = db.approvals[i];
-      if (!req) return mockError(404, 'NOT_FOUND', 'Not found');
-      if (req.requestedBy === me().id) return mockError(403, 'FOUR_EYES', 'Cannot approve own request');
-      db.approvals[i] = { ...req, status: approve ? 'approved' : 'rejected', decidedBy: me().id };
-      audit(approve ? 'approval.approve' : 'approval.reject', id);
-      return mockDelay(db.approvals[i]!);
-    },
-    settings: async () => mockDelay(structuredClone(settings)),
   };
 }
 
 let instance: AdminApi | null = null;
 export function getApi(): AdminApi {
-  instance ??= publicEnv.useMocks ? mockApi() : realApi();
+  if (!instance) {
+    // `process.env.ZORNAVO_MOCKS_COMPILED` build vaqtida "true"/"false" bilan almashtiriladi (next.config.ts):
+    // production build'da shart doim false — mock modul (soxta TOTP, persona sessiyasi) bundle'ga kirmaydi.
+    if (process.env.ZORNAVO_MOCKS_COMPILED === 'true' && publicEnv.useMocks) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      instance = (require('./mock-api') as typeof import('./mock-api')).mockApi();
+    } else {
+      instance = realApi();
+    }
+  }
   return instance;
 }
-export { MOCK_TOTP, PERSONAS, type Persona } from './mock-data';
+export { DEMO_LOGIN, MOCK_TOTP, PERSONAS, type Persona } from './mock-constants';

@@ -73,8 +73,11 @@ Foydalanuvchi ──HTTPS──> Cloudflare (DNS, WAF, DDoS, CDN, Access)
   Next.js uchun `/app/apps/<nom>/.next/cache` (tmpfs).
 - API: `GET /health` (200), `GET /metrics` (Prometheus, ixtiyoriy lekin tavsiya), port 4000. Haqiqiy klient IP —
   `CF-Connecting-IP` sarlavhasi (Traefik faqat Cloudflare'dan kelganini qabul qiladi).
-- API image'ida Prisma CLI va engine'lar bo'lsin: deploy `MIGRATE_CMD` (standart `npx --no-install prisma migrate deploy`) ni
-  api image ichida `zornavo_migrator` roli bilan ishga tushiradi. Ilova `DATABASE_URL` PgBouncer (transaction rejimi) orqali.
+- Runtime API image'ida Prisma CLI yo'q. Migratsiya alohida image'dan: `apps/api/Dockerfile --target migrate` →
+  `zornavo-api-migrate:<git-sha>` (CI yig'adi). deploy.sh compose `migrate` servisi (profile `migrate`) orqali
+  `MIGRATE_CMD` (standart `sh scripts/migrate.sh`) ni `zornavo_migrator` roli bilan, `MIGRATE_DATABASE_URL` berib
+  ishga tushiradi. Ilova `DATABASE_URL` PgBouncer (transaction rejimi) orqali.
+- API `/metrics` va `/health/details` faqat `METRICS_TOKEN` (≥ 32 belgi) Bearer bilan; Prometheus secret fayldan yuboradi.
 - Next.js: `output: "standalone"`, `HOSTNAME=0.0.0.0`, server tomonda API'ga `API_INTERNAL_URL=http://api:4000`.
 - Worker: Prometheus metrikalari 9464-portda, FFmpeg vaqtinchalik fayllari `WORK_DIR=/work`.
 
@@ -159,7 +162,7 @@ faqat Cloudflare IP'lari va AOP sertifikatini qabul qiladi.
 - **Authenticated Origin Pulls** (SSL/TLS → Origin Server) — **on** (global sertifikat). Traefik `RequireAndVerifyClientCert`
   bilan sozlangan: AOP o'chirilsa sayt ishlamaydi (bu ataylab). Zonaga xos AOP sertifikatiga o'tish yanada kuchli (ixtiyoriy).
 - Firewall: serverda 80/443 faqat Cloudflare IP'lari (`server/cloudflare-ips.sh`, haftalik yangilanadi).
-- Cloudflare IP ro'yxati o'zgarsa: `server/cloudflare-ips.sh write-traefik infra/prod/traefik/traefik.yml` → commit.
+- Cloudflare IP ro'yxati o'zgarsa: `server/cloudflare-ips.sh write-traefik infra/prod/traefik/traefik.yml infra/prod/traefik/dynamic/cloudflare.yml` → commit.
 
 ### WAF, botlar, rate limiting
 

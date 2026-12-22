@@ -6,10 +6,12 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 export const env = {
   apiUrl: (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, ''),
-  /** Standart: devda true, prod buildda false. */
-  useMocks: (process.env.NEXT_PUBLIC_USE_MOCKS ?? (isDev ? 'true' : 'false')) === 'true',
+  /**
+   * Build vaqtidagi so'rov (xom qiymat). Faqat aniq "true" — mock; standart o'chiq. Yakuniy qaror
+   * runtime-config.ts da (`resolveUseMocks`: productionda ruxsatsiz rad etiladi).
+   */
+  useMocksRaw: process.env.NEXT_PUBLIC_USE_MOCKS,
   mockLatencyMs: Number(process.env.NEXT_PUBLIC_MOCK_LATENCY_MS ?? 350),
-  csrfCookie: process.env.NEXT_PUBLIC_CSRF_COOKIE_NAME ?? 'zn_csrf',
   /** Cloudflare Turnstile ommaviy kaliti. Devda Cloudflare test kaliti (doim o'tadi). */
   turnstileSiteKey:
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || (isDev ? '1x00000000000000000000AA' : ''),

@@ -101,8 +101,14 @@ render() {
   write_secret rclone_crypt_salt "$(env_get RCLONE_CRYPT_SALT)"
   write_secret telegram_alert_bot_token "$(env_get TELEGRAM_ALERT_BOT_TOKEN)"
   write_secret grafana_admin_password "$(env_get GRAFANA_ADMIN_PASSWORD)"
+  # Prometheus -> API /metrics (Bearer). API'ga esa env orqali (METRICS_TOKEN) beriladi.
+  local metrics_token
+  metrics_token="$(env_get METRICS_TOKEN)"
+  [[ ${#metrics_token} -ge 32 ]] || die "METRICS_TOKEN kamida 32 belgi bo'lishi shart (openssl rand -hex 32)"
+  write_secret metrics_token "$metrics_token"
 
   render_traefik
+  render_pgbouncer_tls
   check_tls_files
   log "sirlar tayyor: ${RUN_DIR}"
 }
@@ -116,7 +122,45 @@ render_traefik() {
   find "$dyn" -maxdepth 1 -name '*.yml' ! -name 'zz-allowlist.yml' -delete
   cp "${here}"/traefik/dynamic/*.yml "$dyn/"
   cp "${here}/traefik/modes/${mode}.yml" "${dyn}/zz-mode.yml"
+  # Authenticated Origin Pulls CA (zonaga xos CA tavsiya etiladi — SECURITY.md)
+  local ca
+  ca="$(aop_ca_file)"
+  sed -i "s|/etc/traefik/certs/origin-pull-ca.pem|/etc/traefik/certs/${ca}|" "${dyn}/tls.yml"
   render_allowlist
+}
+
+aop_ca_file() {
+  local ca
+  ca="$(env_get AOP_CA_FILE)"
+  ca="${ca:-origin-pull-ca.pem}"
+  [[ "$ca" =~ ^[A-Za-z0-9._-]+\.pem$ ]] || die "AOP_CA_FILE noto'g'ri (faqat traefik/certs/ ichidagi *.pem nomi): ${ca}"
+  printf '%s' "$ca"
+}
+
+# PgBouncer client TLS (API <-> PgBouncer). DB alohida serverda bo'lsa yoqing: PGBOUNCER_CLIENT_TLS=true,
+# sertifikatlar: infra/prod/pgbouncer/certs/server.crt + server.key (SECURITY.md -> "PgBouncer TLS").
+render_pgbouncer_tls() {
+  local out="${RUNTIME_DIR}/pgbouncer" certs="${here}/pgbouncer/certs"
+  mkdir -p "$out"
+  if [[ "$(env_get PGBOUNCER_CLIENT_TLS)" == "true" ]]; then
+    [[ "$ROLE" == "app" ]] || [[ -s "${certs}/server.crt" && -s "${certs}/server.key" ]] \
+      || die "PGBOUNCER_CLIENT_TLS=true, lekin ${certs}/server.crt yoki server.key yo'q"
+    cat >"${out}/.tls.tmp" <<'INI'
+; deploy.sh yaratadi (PGBOUNCER_CLIENT_TLS=true). Qo'lda o'zgartirmang.
+[pgbouncer]
+client_tls_sslmode = require
+client_tls_cert_file = /etc/pgbouncer/certs/server.crt
+client_tls_key_file = /etc/pgbouncer/certs/server.key
+client_tls_protocols = tlsv1.2,tlsv1.3
+INI
+  else
+    cat >"${out}/.tls.tmp" <<'INI'
+; deploy.sh yaratadi. PgBouncer client TLS o'chiq (bitta server: trafik faqat ichki docker tarmog'ida).
+[pgbouncer]
+client_tls_sslmode = disable
+INI
+  fi
+  mv -f "${out}/.tls.tmp" "${out}/pgbouncer-tls.ini"
 }
 
 render_allowlist() {
@@ -150,8 +194,10 @@ YAML
 check_tls_files() {
   [[ "$ROLE" == "db" ]] && return 0
   local certs="${here}/traefik/certs"
-  [[ -s "${certs}/origin-pull-ca.pem" ]] \
-    || die "Cloudflare origin-pull CA yo'q: infra/server/fetch-origin-pull-ca.sh ni ishga tushiring"
+  local ca
+  ca="$(aop_ca_file)"
+  [[ -s "${certs}/${ca}" ]] \
+    || die "Cloudflare origin-pull CA yo'q (${certs}/${ca}): infra/server/fetch-origin-pull-ca.sh yoki SECURITY.md -> zonaga xos AOP"
   if [[ "$(env_get TLS_MODE)" != "letsencrypt" ]]; then
     [[ -s "${certs}/origin.pem" && -s "${certs}/origin.key" ]] \
       || die "Cloudflare Origin sertifikati yo'q: ${certs}/origin.pem va origin.key (README -> TLS)"
@@ -179,16 +225,17 @@ notify() {
 
 migrate() {
   [[ "$ROLE" == "db" ]] && return 0
-  local pw host url cmd
+  local pw host url cmd sslmode
   cmd="$(env_get MIGRATE_CMD)"
   pw="$(env_get PG_MIGRATOR_PASSWORD)"
   host="$(env_get PGBOUNCER_HOST)"
-  url="postgresql://zornavo_migrator:${pw}@${host:-pgbouncer}:6432/zornavo_migrate?schema=public"
-  log "migratsiya: prisma migrate deploy (zornavo_migrator, PgBouncer session pool)"
-  # MIGRATE_CMD api image'dagi buyruq (apps/api Dockerfile bilan kelishilgan).
-  dc run --rm --no-deps -T \
-    -e DATABASE_URL="$url" -e DIRECT_DATABASE_URL="$url" -e MIGRATE_DATABASE_URL="$url" -e npm_config_cache=/tmp/.npm \
-    --entrypoint sh api -c "${cmd:-sh scripts/migrate.sh}"
+  sslmode="$(env_get PGBOUNCER_SSLMODE)"
+  url="postgresql://zornavo_migrator:${pw}@${host:-pgbouncer}:6432/zornavo_migrate?schema=public&sslmode=${sslmode:-prefer}"
+  log "migratsiya: zornavo-api-migrate image (prisma migrate deploy, zornavo_migrator, PgBouncer session pool)"
+  # Runtime api image'ida Prisma CLI yo'q — alohida `migrate` target image (compose `migrate` servisi).
+  dc --profile migrate run --rm --no-deps -T \
+    -e MIGRATE_DATABASE_URL="$url" -e DATABASE_URL="$url" -e npm_config_cache=/tmp/.npm \
+    migrate sh -c "${cmd:-sh scripts/migrate.sh}"
 }
 
 wait_healthy() {
@@ -219,7 +266,7 @@ deploy() {
   log "deploy: ${old_tag:-<none>} -> ${new_tag}"
   set_tag "$new_tag"
 
-  if ! dc pull --quiet; then
+  if ! dc pull --quiet || { [[ "$ROLE" != "db" ]] && ! dc --profile migrate pull --quiet migrate; }; then
     log "pull muvaffaqiyatsiz — eski versiya qoladi"
     [[ -n "$old_tag" ]] && set_tag "$old_tag"
     notify "❌ Deploy ${new_tag}: image pull xato, eski versiya (${old_tag}) qoldi"

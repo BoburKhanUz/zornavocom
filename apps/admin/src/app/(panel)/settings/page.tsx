@@ -11,6 +11,7 @@ import {
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
+import { toSettingChanges } from '@/lib/settings-map';
 
 const SMS_LABELS = { eskiz: 'Eskiz', playmobile: 'Playmobile', onlinegroup: 'OnlineGroup (sms.onlinegroup.uz)' } as const;
 
@@ -29,11 +30,16 @@ export default function SettingsPage() {
 
   const save = form.handleSubmit(async (v) => {
     if (!(await stepUp('settings.update'))) return;
-    const changed = Object.keys(dirtyFields).join(', ');
-    await api.requestApproval('settings.update', `Sozlamalar: ${changed}`, v);
-    qc.setQueryData(['settings'], v);
+    const { changes, unsupported } = toSettingChanges(Object.keys(dirtyFields), v);
+    if (unsupported.length) toast.warning(t('settings.unsupported', { fields: unsupported.join(', ') }));
+    if (!changes.length) return;
+    // Oddiy kalitlar darhol qo'llanadi (200); sezgirlari (SMS budjeti, OTP chegaralari, ...) — 202, boshqa admin tasdig'iga.
+    const r = await api.updateSettings(changes);
+    void qc.invalidateQueries({ queryKey: ['res', 'approvals'] });
+    void qc.invalidateQueries({ queryKey: ['settings'] });
     form.reset(v);
-    toast.success(t('settings.saved'), { description: t('settings.fourEyes') });
+    if (r.pending.length) toast.success(t('settings.sentForApproval'), { description: t('settings.sentForApprovalBody', { count: r.pending.length }) });
+    else toast.success(t('settings.saved'));
   });
 
   if (q.isLoading || !q.data) return (<><PageHeader title={t('settings.title')} description={t('settings.subtitle')} /><Skeleton className="h-96 max-w-4xl rounded-xl" /></>);

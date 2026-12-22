@@ -331,6 +331,7 @@
       "tooMany": "Juda koʻp urinish. Birozdan keyin qayta urinib koʻring",
       "credentials": "Email yoki parol notoʻgʻri",
       "emailTaken": "Bu email bilan hisob allaqachon bor. Kirib koʻring",
+      "registrationAccepted": "Agar bu email yangi boʻlsa, hisob yaratildi. Emailingizni tekshiring yoki parolingiz bilan kiring",
       "email": "Email manzilini tekshiring",
       "password": "Parol kamida 8 ta belgidan iborat boʻlsin",
       "name": "Ismingizni kiriting",

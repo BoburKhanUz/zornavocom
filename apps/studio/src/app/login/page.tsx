@@ -9,7 +9,7 @@ import { BarChart3, CalendarClock, FileSignature, Lock, Mail, Smartphone } from 
 import { BrandLockup, Button, Callout, Field, Input, LocaleSwitcher, OtpInput, Tabs, TabsContent, TabsList, TabsTrigger, Turnstile, cn, publicEnv, safeNextPath } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi, MOCK_OTP } from '@/lib/api';
-import { PERSONAS, type Persona } from '@/lib/mock-data';
+import { PERSONAS, type Persona } from '@/lib/mock-constants';
 import { PhoneInput, formatUzPhone } from '@/components/phone-input';
 import { useMode } from '@/components/root-providers';
 
@@ -100,7 +100,7 @@ function LoginForm() {
   const onEmail = emailForm.handleSubmit(async (v) => {
     setEmailError(null);
     try {
-      await api.emailLogin(v.email, v.password, persona);
+      await api.emailLogin(v.email, v.password, persona, captcha);
       await finish();
     } catch {
       setEmailError(t('auth.invalidCredentials'));

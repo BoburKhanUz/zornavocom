@@ -33,3 +33,25 @@ describe('validateDeepLink', () => {
     expect(validateDeepLink(input)).toBeNull();
   });
 });
+
+describe('validateDeepLink — open redirect sinfi (boshqaruv belgilari, backslash, kodlash)', () => {
+  it.each([
+    '/%09/evil.com',
+    '/\t/evil.com',
+    '/\n/evil.com',
+    '/%0a/evil.com',
+    '/%250a/evil.com',
+    '/\\evil.com',
+    '/%5cevil.com',
+    '//evil.com',
+    '/%2F%2Fevil.com',
+    'https://evil.com',
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    'zornavo://%09evil.com',
+    `zornavo://track/${ID}%0a`,
+    `https://zornavo.com/track/${ID}%09`,
+  ])('rejects %j', (input) => {
+    expect(validateDeepLink(input)).toBeNull();
+  });
+});

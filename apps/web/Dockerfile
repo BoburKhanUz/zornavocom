@@ -7,7 +7,7 @@
 # konteyner ishga tushganda muhit o'zgaruvchilaridan o'qiladi (src/lib/runtime-config.ts):
 #   NEXT_PUBLIC_API_URL, API_INTERNAL_URL, NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_CDN_URL,
 #   NEXT_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_GOOGLE_CLIENT_ID, NEXT_PUBLIC_TELEGRAM_BOT_NAME,
-#   NEXT_PUBLIC_USE_MOCKS (standart: false).
+#   NEXT_PUBLIC_USE_MOCKS (standart: false; productionda true faqat ALLOW_MOCKS_IN_PROD=true bilan).
 # Build argumentlari faqat zaxira (runtime qiymat berilmasa) sifatida ishlatiladi.
 
 ARG NODE_IMAGE=node:22-alpine
@@ -39,11 +39,15 @@ COPY --from=pruner /app/tsconfig.base.json ./tsconfig.base.json
 ARG NEXT_PUBLIC_API_URL=https://api.zornavo.com
 ARG NEXT_PUBLIC_SITE_URL=https://zornavo.com
 ARG NEXT_PUBLIC_USE_MOCKS=false
+# Mock qatlami production image'ga kirmaydi. Faqat demo stend uchun: --build-arg ALLOW_MOCKS_IN_PROD=true
+# (ishga tushishda ham NEXT_PUBLIC_USE_MOCKS=true + ALLOW_MOCKS_IN_PROD=true kerak; aks holda server rad etadi).
+ARG ALLOW_MOCKS_IN_PROD=false
 ARG GIT_SHA=dev
 ENV NODE_ENV=production \
     NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
-    NEXT_PUBLIC_USE_MOCKS=${NEXT_PUBLIC_USE_MOCKS}
+    NEXT_PUBLIC_USE_MOCKS=${NEXT_PUBLIC_USE_MOCKS} \
+    ALLOW_MOCKS_IN_PROD=${ALLOW_MOCKS_IN_PROD}
 
 RUN pnpm --filter @zornavo/shared --filter @zornavo/brand build \
  && pnpm --filter @zornavo/web build
@@ -56,7 +60,8 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     TZ=Asia/Tashkent \
-    GIT_SHA=${GIT_SHA}
+    GIT_SHA=${GIT_SHA} \
+    NEXT_PUBLIC_USE_MOCKS=false
 WORKDIR /app
 
 # Root bo'lmagan foydalanuvchi (CI shuni tekshiradi)

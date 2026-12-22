@@ -33,7 +33,10 @@ export const ERROR_CODES = {
   otpExpired: 'OTP_EXPIRED',
   tooManyRequests: 'TOO_MANY_REQUESTS',
   invalidCredentials: 'INVALID_CREDENTIALS',
+  /** Eski API; yangi API email bandligini oshkor qilmaydi (register doim 202). Mock qatlam uchun qoldi. */
   emailTaken: 'EMAIL_TAKEN',
+  /** Klient kodi: ro'yxat qabul qilindi, lekin avtomatik kirish bo'lmadi (emailni tekshiring / kiring). */
+  registrationAccepted: 'REGISTRATION_ACCEPTED',
   notFound: 'NOT_FOUND',
   network: 'NETWORK_ERROR',
   invalidResponse: 'INVALID_RESPONSE',

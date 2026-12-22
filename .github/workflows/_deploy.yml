@@ -17,6 +17,8 @@ permissions:
 jobs:
   deploy:
     name: ${{ inputs.environment }}
+    # Ikkinchi himoya: production faqat main branch'idan (chaqiruvchi workflow'dagi shartdan tashqari).
+    if: inputs.environment != 'production' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -58,6 +60,7 @@ jobs:
         run: |
           rsync -az --delete \
             --exclude 'prod/traefik/certs/*' \
+            --exclude 'prod/pgbouncer/certs/*' \
             --exclude 'prod/monitoring/prometheus/targets/*.yml' \
             --exclude 'dev/' \
             infra/ "zornavo:${DEPLOY_PATH}/infra/"
