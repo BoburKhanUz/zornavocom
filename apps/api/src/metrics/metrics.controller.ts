@@ -9,6 +9,22 @@ import { AppConfig } from '../config/app-config.service';
 import { MetricsService } from './metrics.service';
 
 /**
+ * Ichki monitoring endpointlari (/metrics, /health/details) uchun umumiy tekshiruv:
+ * proksi orqali kelgan so'rov (X-Forwarded-For / CF-Connecting-IP / X-Real-IP) — 404; METRICS_TOKEN berilgan
+ * bo'lsa (productionda majburiy) `Authorization: Bearer <token>` talab qilinadi — aks holda 404.
+ */
+export function assertInternalAccess(req: FastifyRequest, config: AppConfig): void {
+  if (req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'] || req.headers['x-real-ip']) throw Errors.notFound();
+  const token = config.get('METRICS_TOKEN');
+  if (token) {
+    const auth = req.headers.authorization ?? '';
+    if (!safeEqual(auth, `Bearer ${token}`)) throw Errors.notFound();
+  } else if (config.isProduction) {
+    throw Errors.notFound();
+  }
+}
+
+/**
  * Prometheus metrikalari. Faqat ichki tarmoqdan (Prometheus konteynerga to'g'ridan-to'g'ri ulanadi):
  * Traefik/Cloudflare orqali kelgan so'rov (X-Forwarded-For / CF-Connecting-IP bor) 404 oladi.
  * METRICS_TOKEN berilgan bo'lsa `Authorization: Bearer <token>` ham talab qilinadi.
@@ -28,12 +44,7 @@ export class MetricsController {
   @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
   async scrape(@Req() req: FastifyRequest): Promise<string> {
     if (!this.config.get('METRICS_ENABLED')) throw Errors.notFound();
-    if (req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'] || req.headers['x-real-ip']) throw Errors.notFound();
-    const token = this.config.get('METRICS_TOKEN');
-    if (token) {
-      const auth = req.headers.authorization ?? '';
-      if (!safeEqual(auth, `Bearer ${token}`)) throw Errors.notFound();
-    }
+    assertInternalAccess(req, this.config);
     return this.metrics.registry.metrics();
   }
 }

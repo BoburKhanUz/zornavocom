@@ -1,14 +1,26 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { AppConfig } from '../config/app-config.service';
+import { MetricsService } from '../metrics/metrics.service';
 
 /** Cloudflare Turnstile tokenini server tomonda tekshirish. */
 @Injectable()
-export class TurnstileService {
+export class TurnstileService implements OnModuleInit {
   private readonly logger = new Logger(TurnstileService.name);
   /** Testlarda almashtirish uchun. */
   fetchFn: typeof fetch = (...args) => fetch(...args);
 
-  constructor(private readonly config: AppConfig) {}
+  constructor(
+    private readonly config: AppConfig,
+    @Optional() private readonly metrics?: MetricsService,
+  ) {}
+
+  /** Productionda captcha o'chiq bo'lsa — ishga tushishda ogohlantirish va `zornavo_turnstile_enabled 0` metrikasi. */
+  onModuleInit(): void {
+    this.metrics?.turnstileEnabled.set(this.enabled ? 1 : 0);
+    if (!this.enabled && this.config.isProduction) {
+      this.logger.warn({ alert: 'turnstile_disabled' }, 'ALERT: TURNSTILE_SECRET_KEY berilmagan — productionda captcha o\'chiq (OTP/kirish suiiste\'moliga ochiq)');
+    }
+  }
 
   get enabled(): boolean {
     return Boolean(this.config.get('TURNSTILE_SECRET_KEY'));

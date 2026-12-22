@@ -10,6 +10,8 @@ export interface AccessPayload {
   roles: Role[];
   mfa: boolean;
   mfae: boolean;
+  /** Foydalanuvchi tokenVersion'i (berilgan paytdagi). Joriy qiymatdan farq qilsa token rad etiladi. */
+  tv: number;
   typ: 'access';
 }
 

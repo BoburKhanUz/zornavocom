@@ -37,6 +37,17 @@ import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { AuthService } from './auth.service';
 
+/** 2FA omilini sozlash: ixtiyoriy admin bergan enrolment tokeni (xodimning birinchi omili uchun). */
+const enrolmentTokenField = z.string().min(20).max(128).optional();
+const totpSetupBodySchema = z
+  .object({ enrolmentToken: enrolmentTokenField })
+  .nullish()
+  .transform((v) => ({ enrolmentToken: v?.enrolmentToken }));
+const totpConfirmBodySchema = totpCodeSchema.extend({ enrolmentToken: enrolmentTokenField });
+
+/** Ro'yxatdan o'tish javobi — email band bo'lsa ham bir xil. */
+const registerAcceptedSchema = z.object({ status: z.literal('accepted') });
+
 /** Kirish endpointlari uchun qattiqroq IP cheklovi (global cheklovdan tashqari). */
 const AUTH_THROTTLE = { default: { limit: 20, ttl: 60_000 } };
 
@@ -77,14 +88,15 @@ export class AuthController {
 
   // ---------- Email ----------
 
+  /** Javob doim `202 {status:'accepted'}` (email band bo'lsa ham); keyin klient `/auth/email/login` chaqiradi. */
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('email/register')
-  @transportHeader
+  @HttpCode(202)
   @ApiZodBody(emailRegisterSchema)
-  @ApiZodResponse(authResultSchema)
-  register(@ZodBody(emailRegisterSchema) body: EmailRegister, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    return this.auth.registerEmail(body, { req, reply });
+  @ApiZodResponse(registerAcceptedSchema, 'Qabul qilindi')
+  register(@ZodBody(emailRegisterSchema) body: EmailRegister) {
+    return this.auth.registerEmail(body);
   }
 
   @Public()
@@ -176,7 +188,9 @@ export class AuthController {
     return this.auth.listIdentities(user.id);
   }
 
+  // Yangi kirish usulini bog'lash = akkauntga doimiy kirish yo'li: step-up (+ 2FA yoqilgan bo'lsa 2FA sessiya).
   @ApiBearerAuth()
+  @StepUp()
   @Throttle(AUTH_THROTTLE)
   @Post('link/phone/request')
   @HttpCode(200)
@@ -186,11 +200,12 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @StepUp()
   @Post('link/phone/verify')
   @HttpCode(200)
   @ApiZodBody(linkPhoneVerifySchema)
-  linkPhone(@CurrentUser() user: AuthUser, @ZodBody(linkPhoneVerifySchema) body: z.infer<typeof linkPhoneVerifySchema>) {
-    return this.auth.linkPhone(user, body.phone, body.code);
+  linkPhone(@CurrentUser() user: AuthUser, @ZodBody(linkPhoneVerifySchema) body: z.infer<typeof linkPhoneVerifySchema>, @Req() req: FastifyRequest) {
+    return this.auth.linkPhone(user, body.phone, body.code, req);
   }
 
   @ApiBearerAuth()
@@ -198,24 +213,26 @@ export class AuthController {
   @Post('link/email')
   @HttpCode(200)
   @ApiZodBody(linkEmailSchema)
-  linkEmail(@CurrentUser() user: AuthUser, @ZodBody(linkEmailSchema) body: z.infer<typeof linkEmailSchema>) {
-    return this.auth.linkEmail(user, body.email, body.password);
+  linkEmail(@CurrentUser() user: AuthUser, @ZodBody(linkEmailSchema) body: z.infer<typeof linkEmailSchema>, @Req() req: FastifyRequest) {
+    return this.auth.linkEmail(user, body.email, body.password, req);
   }
 
   @ApiBearerAuth()
+  @StepUp()
   @Post('link/google')
   @HttpCode(200)
   @ApiZodBody(googleLoginSchema)
-  linkGoogle(@CurrentUser() user: AuthUser, @ZodBody(googleLoginSchema) body: GoogleLogin) {
-    return this.auth.linkGoogle(user, body.idToken);
+  linkGoogle(@CurrentUser() user: AuthUser, @ZodBody(googleLoginSchema) body: GoogleLogin, @Req() req: FastifyRequest) {
+    return this.auth.linkGoogle(user, body.idToken, req);
   }
 
   @ApiBearerAuth()
+  @StepUp()
   @Post('link/telegram')
   @HttpCode(200)
   @ApiZodBody(telegramLoginSchema)
-  linkTelegram(@CurrentUser() user: AuthUser, @ZodBody(telegramLoginSchema) body: TelegramLogin) {
-    return this.auth.linkTelegram(user, body);
+  linkTelegram(@CurrentUser() user: AuthUser, @ZodBody(telegramLoginSchema) body: TelegramLogin, @Req() req: FastifyRequest) {
+    return this.auth.linkTelegram(user, body, req);
   }
 
   @ApiBearerAuth()
@@ -227,25 +244,32 @@ export class AuthController {
 
   // ---------- 2FA (TOTP) ----------
 
+  /**
+   * 2FA omilini qo'shish/almashtirish. Omil bor bo'lsa: 2FA sessiya + step-up (5 daq.). Xodimning birinchi omili:
+   * `enrolmentToken` (admin beradi). Tasdiqlash sessiyani 2FA bilan tasdiqlangan deb belgilamaydi.
+   */
   @ApiBearerAuth()
+  @Throttle(AUTH_THROTTLE)
   @Post('mfa/totp/setup')
   @HttpCode(200)
+  @ApiZodBody(totpSetupBodySchema)
   @ApiZodResponse(totpSetupResultSchema)
-  totpSetup(@CurrentUser() user: AuthUser) {
-    return this.auth.startTotpSetup(user);
+  totpSetup(@CurrentUser() user: AuthUser, @ZodBody(totpSetupBodySchema) body: z.infer<typeof totpSetupBodySchema>) {
+    return this.auth.startTotpSetup(user, body.enrolmentToken);
   }
 
   @ApiBearerAuth()
+  @Throttle(AUTH_THROTTLE)
   @Post('mfa/totp/confirm')
   @HttpCode(200)
-  @ApiZodBody(totpCodeSchema)
+  @ApiZodBody(totpConfirmBodySchema)
   totpConfirm(
     @CurrentUser() user: AuthUser,
-    @ZodBody(totpCodeSchema) body: { code: string },
+    @ZodBody(totpConfirmBodySchema) body: z.infer<typeof totpConfirmBodySchema>,
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    return this.auth.confirmTotpSetup(user, body.code, { req, reply });
+    return this.auth.confirmTotpSetup(user, body.code, body.enrolmentToken, { req, reply });
   }
 
   @ApiBearerAuth()
@@ -267,8 +291,8 @@ export class AuthController {
   @Post('mfa/recovery-codes')
   @HttpCode(200)
   @ApiZodResponse(recoveryCodesSchema)
-  async recoveryCodes(@CurrentUser() user: AuthUser) {
-    return { recoveryCodes: await this.auth.regenerateRecoveryCodes(user) };
+  async recoveryCodes(@CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
+    return { recoveryCodes: await this.auth.regenerateRecoveryCodes(user, req) };
   }
 
   @ApiBearerAuth()

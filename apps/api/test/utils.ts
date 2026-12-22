@@ -39,6 +39,8 @@ export type Inject = (opts: {
   payload?: unknown;
   headers?: Record<string, string>;
   cookies?: Record<string, string>;
+  /** Soket manzili (IP bo'yicha cheklovlarni sinash uchun). */
+  remoteAddress?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 }) => Promise<{ statusCode: number; json: () => any; headers: Record<string, unknown>; cookies: { name: string; value: string }[] }>;
 

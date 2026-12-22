@@ -4,6 +4,8 @@ import { AppConfig } from '../../config/app-config.service';
 
 const ALGO = 'aes-256-gcm';
 const IV_BYTES = 12;
+/** GCM autentifikatsiya tegi doim to'liq 16 bayt (qisqartirilgan teg — soxtalashtirish ehtimolini oshiradi). */
+const TAG_BYTES = 16;
 
 /**
  * Ilova darajasidagi maydon shifrlash (AES-256-GCM).
@@ -44,7 +46,7 @@ export class FieldEncryptionService {
   encrypt(plaintext: string, aad?: string): string {
     const key = this.keys.get(this.activeVersion)!;
     const iv = randomBytes(IV_BYTES);
-    const cipher = createCipheriv(ALGO, key, iv);
+    const cipher = createCipheriv(ALGO, key, iv, { authTagLength: TAG_BYTES });
     if (aad) cipher.setAAD(Buffer.from(aad));
     const ct = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
     const tag = cipher.getAuthTag();
@@ -56,9 +58,12 @@ export class FieldEncryptionService {
     const version = Number(v?.slice(1));
     const key = this.keys.get(version);
     if (!key || !ivB64 || !tagB64 || ctB64 === undefined) throw new Error('Shifrlangan qiymat formati noto\'g\'ri yoki kalit yo\'q');
-    const decipher = createDecipheriv(ALGO, key, Buffer.from(ivB64, 'base64'));
+    const iv = Buffer.from(ivB64, 'base64');
+    const tag = Buffer.from(tagB64, 'base64');
+    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) throw new Error('Shifrlangan qiymat formati noto\'g\'ri (IV/teg uzunligi)');
+    const decipher = createDecipheriv(ALGO, key, iv, { authTagLength: TAG_BYTES });
     if (aad) decipher.setAAD(Buffer.from(aad));
-    decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+    decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(Buffer.from(ctB64, 'base64')), decipher.final()]).toString('utf8');
   }
 

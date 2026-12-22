@@ -1,7 +1,10 @@
 # syntax=docker/dockerfile:1.7
 # Zornavo API. Build konteksti — repo ildizi:  docker build -f apps/api/Dockerfile -t zornavo-api .
-# Migratsiya (deploy.sh, migrator roli bilan):  docker run --rm -e MIGRATE_DATABASE_URL=... zornavo-api sh scripts/migrate.sh
-#   yoki infra standarti:                         npx --no-install prisma migrate deploy
+# Ikki target:
+#   runtime (standart, oxirgi stage) — ilova. Prisma CLI YO'Q (faqat generatsiya qilingan client + query engine).
+#   migrate — Prisma CLI + schema engine bilan, faqat migratsiya uchun:
+#     docker build -f apps/api/Dockerfile --target migrate -t zornavo-api-migrate .
+#     docker run --rm -e MIGRATE_DATABASE_URL=... zornavo-api-migrate          (CMD: sh scripts/migrate.sh)
 
 ARG NODE_VERSION=22.12
 
@@ -23,11 +26,29 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@zornavo/api..."
 RUN pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/api build
-# 3) Faqat production bog'liqliklari bilan alohida papka; Prisma client + engine'lar (query va schema engine)
+# 3) Runtime: faqat production bog'liqliklari. `prisma` CLI devDependency — client'ni build stage'dagi CLI
+#    generatsiya qiladi. CLI @prisma/client'ning ixtiyoriy peer'i sifatida baribir tushib qoladi — uni va faqat
+#    CLI ishlatadigan paketlarni (config/engines yuklovchi, effect, deepmerge-ts, c12) olib tashlaymiz.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @zornavo/api deploy --legacy --prod /out \
- && cd /out && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma \
+ && cd /out && /repo/apps/api/node_modules/.bin/prisma generate --schema prisma/schema.prisma \
+ && rm -rf node_modules/.pnpm/prisma@* node_modules/.pnpm/@prisma+config@* node_modules/.pnpm/@prisma+engines@* \
+           node_modules/.pnpm/@prisma+fetch-engine@* node_modules/.pnpm/effect@* node_modules/.pnpm/deepmerge-ts@* \
+           node_modules/.pnpm/c12@* node_modules/.bin/prisma \
+ && node -e "require('/out/node_modules/@prisma/client')"
+# 4) Migratsiya: dev bog'liqliklari bilan (lockfile bo'yicha qat'iy versiyalar) — Prisma CLI + schema engine.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm --filter @zornavo/api deploy --legacy /out-migrate \
+ && cd /out-migrate && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma \
  && ./node_modules/.bin/prisma --version
+
+FROM base AS migrate
+ENV NODE_ENV=production npm_config_cache=/tmp/.npm npm_config_update_notifier=false
+WORKDIR /app
+COPY --from=build /out-migrate /app
+USER node
+ENTRYPOINT []
+CMD ["sh", "scripts/migrate.sh"]
 
 FROM base AS runtime
 ENV NODE_ENV=production API_PORT=4000 npm_config_cache=/tmp/.npm npm_config_update_notifier=false

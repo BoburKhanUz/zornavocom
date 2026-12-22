@@ -14,7 +14,11 @@ export class FakeRedis {
   async get(k: string) {
     return this.alive(k)?.v ?? null;
   }
-  async set(k: string, v: string, mode?: string, sec?: number) {
+  /** Haqiqiy Redis xatosini sinash uchun: true bo'lsa yozish buyruqlari xato beradi. */
+  failWrites = false;
+  async set(k: string, v: string, mode?: string, sec?: number, flag?: string) {
+    if (this.failWrites) throw new Error('fake redis: write failed');
+    if (flag === 'NX' && this.alive(k)) return null;
     this.store.set(k, { v, exp: mode === 'EX' && sec ? Date.now() + sec * 1000 : undefined });
     return 'OK';
   }
@@ -58,7 +62,8 @@ export class FakeRedis {
     const ops: (() => Promise<unknown>)[] = [];
     const chain = {
       set: (k: string, v: string, m?: string, s?: number) => (ops.push(() => this.set(k, v, m, s)), chain),
-      exec: async () => Promise.all(ops.map((o) => o())),
+      // ioredis kabi: [[err, natija], ...]
+      exec: async () => Promise.all(ops.map((o) => o().then((r) => [null, r] as [Error | null, unknown], (e: Error) => [e, null] as [Error | null, unknown]))),
     };
     return chain;
   }

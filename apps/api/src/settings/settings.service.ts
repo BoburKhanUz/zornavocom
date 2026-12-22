@@ -77,19 +77,25 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
     return value;
   }
 
-  async set<K extends SettingKey>(key: K, value: unknown, actorUserId?: string): Promise<SettingValue<K>> {
+  /** Qiymatni sxema bo'yicha tekshiradi (yozmaydi). Noto'g'ri bo'lsa 400 INVALID_SETTING_VALUE. */
+  validate<K extends SettingKey>(key: K, value: unknown): SettingValue<K> {
     const parsed = SETTINGS[key].schema.safeParse(value);
     if (!parsed.success) {
       throw Errors.badRequest('INVALID_SETTING_VALUE', 'Sozlama qiymati noto\'g\'ri', parsed.error.issues);
     }
-    const json = parsed.data as Prisma.InputJsonValue;
+    return parsed.data as SettingValue<K>;
+  }
+
+  async set<K extends SettingKey>(key: K, value: unknown, actorUserId?: string): Promise<SettingValue<K>> {
+    const data = this.validate(key, value);
+    const json = data as Prisma.InputJsonValue;
     await this.prisma.setting.upsert({
       where: { key },
       create: { key, value: json, isPublic: SETTINGS[key].public, updatedById: actorUserId },
       update: { value: json, updatedById: actorUserId },
     });
     await this.invalidate(key);
-    return parsed.data as SettingValue<K>;
+    return data;
   }
 
   async invalidate(key: SettingKey | '*'): Promise<void> {

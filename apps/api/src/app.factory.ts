@@ -1,6 +1,7 @@
 import fastifyCookie from '@fastify/cookie';
 import fastifyHelmet from '@fastify/helmet';
 import { NestFactory } from '@nestjs/core';
+import { AUTH_HEADERS } from '@zornavo/shared';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
@@ -8,14 +9,16 @@ import { randomUUID } from 'node:crypto';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { resolveClientIp } from './common/http/request-meta';
-import { validateEnv } from './config/env.schema';
+import { parseCidrs, validateEnv } from './config/env.schema';
 import { MetricsService } from './metrics/metrics.service';
 
 /** Ilovani yaratadi va sozlaydi (main.ts va e2e testlar uchun umumiy). */
 export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
   const env = validateEnv(process.env);
+  const trustedProxies = env.TRUSTED_PROXY_CIDRS.length ? parseCidrs(env.TRUSTED_PROXY_CIDRS) : undefined;
   const adapter = new FastifyAdapter({
-    trustProxy: env.TRUST_PROXY,
+    // CIDR ro'yxati berilsa X-Forwarded-For faqat shu proksilardan kelgan hop'lar uchun hisobga olinadi.
+    trustProxy: env.TRUST_PROXY ? (env.TRUSTED_PROXY_CIDRS.length ? env.TRUSTED_PROXY_CIDRS : true) : false,
     bodyLimit: env.BODY_LIMIT_BYTES,
     genReqId: (req: { headers: Record<string, string | string[] | undefined> }) => {
       const h = req.headers['x-request-id'];
@@ -28,7 +31,7 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
   const fastify = app.getHttpAdapter().getInstance();
   fastify.decorateRequest('clientIp', undefined);
   fastify.addHook('onRequest', async (req) => {
-    req.clientIp = resolveClientIp(req, env.TRUST_PROXY);
+    req.clientIp = resolveClientIp(req, env.TRUST_PROXY, trustedProxies);
   });
   const metrics = app.get(MetricsService);
   fastify.addHook('onResponse', async (req, reply) => {
@@ -39,13 +42,15 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
 
   await app.register(fastifyCookie);
   await app.register(fastifyHelmet, {
-    // API JSON qaytaradi; /docs uchun Swagger UI inline skriptlari kerak.
+    // API JSON qaytaradi: qat'iy CSP. Swagger UI'ning inline skriptlari uchun yumshoqroq CSP faqat /docs'da (pastda).
     contentSecurityPolicy: {
       directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'https:'],
+        defaultSrc: ["'none'"],
+        scriptSrc: ["'none'"],
+        styleSrc: ["'none'"],
+        imgSrc: ["'none'"],
+        baseUri: ["'none'"],
+        formAction: ["'none'"],
         frameAncestors: ["'none'"],
       },
     },
@@ -58,7 +63,7 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     origin: (origin, cb) => cb(null, !origin || origins.has(origin)),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Auth-Transport', 'X-Device-Id', 'X-Request-Id', 'Accept-Language'],
+    allowedHeaders: ['Content-Type', 'Authorization', AUTH_HEADERS.csrf, AUTH_HEADERS.transport, AUTH_HEADERS.deviceId, AUTH_HEADERS.requestId, 'Accept-Language'],
     exposedHeaders: ['X-Request-Id', 'Retry-After'],
     maxAge: 600,
   });
@@ -66,7 +71,18 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
   app.useGlobalFilters(new AllExceptionsFilter(env.NODE_ENV !== 'production'));
   app.enableShutdownHooks();
 
-  if (env.SWAGGER_ENABLED) {
+  // Productionda Swagger faqat aniq ruxsat bilan (env sxemasi ham tekshiradi).
+  const swaggerOn = env.SWAGGER_ENABLED && (env.NODE_ENV !== 'production' || env.SWAGGER_ALLOW_IN_PROD);
+  if (swaggerOn) {
+    fastify.addHook('onSend', async (req, reply, payload) => {
+      if (req.url === '/docs' || req.url.startsWith('/docs/')) {
+        void reply.header(
+          'content-security-policy',
+          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-ancestors 'none'",
+        );
+      }
+      return payload;
+    });
     const doc = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()

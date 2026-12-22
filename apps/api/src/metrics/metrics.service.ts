@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Counter, collectDefaultMetrics, Histogram, Registry } from 'prom-client';
+import { Counter, collectDefaultMetrics, Gauge, Histogram, Registry } from 'prom-client';
 
 @Injectable()
 export class MetricsService {
@@ -24,6 +24,13 @@ export class MetricsService {
     name: 'zornavo_sms_attempts_total',
     help: 'SMS yuborish urinishlari (provayder, natija)',
     labelNames: ['provider', 'status'] as const,
+    registers: [this.registry],
+  });
+
+  /** 1 — Turnstile (captcha) sozlangan, 0 — o'chiq (productionda alert). */
+  readonly turnstileEnabled = new Gauge({
+    name: 'zornavo_turnstile_enabled',
+    help: 'Cloudflare Turnstile captcha yoqilganmi (1/0)',
     registers: [this.registry],
   });
 

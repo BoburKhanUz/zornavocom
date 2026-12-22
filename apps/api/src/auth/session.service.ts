@@ -1,11 +1,10 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { DevicePlatform, SessionRevokeReason } from '@prisma/client';
-import Redis from 'ioredis';
 import { Errors } from '../common/errors/app-exception';
 import { safeEqual } from '../common/security/crypto.util';
 import type { RequestMeta } from '../common/http/request-meta';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
+import { RevocationService } from './revocation.service';
 import { TokenService } from './token.service';
 
 export interface DeviceHints {
@@ -25,7 +24,7 @@ export class SessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokenService,
-    @Inject(REDIS) private readonly redis: Redis,
+    private readonly revocation: RevocationService,
   ) {}
 
   async create(userId: string, meta: RequestMeta, transport: 'bearer' | 'cookie', hints: DeviceHints = {}) {
@@ -40,6 +39,10 @@ export class SessionService {
       });
       if (device.blockedAt) throw Errors.forbidden('Bu qurilma bloklangan', 'DEVICE_BLOCKED');
       deviceId = device.id;
+    } else if (await this.prisma.device.count({ where: { userId, blockedAt: { not: null } } })) {
+      // X-Device-Id yuborilmasa qurilma "noma'lum": bloklangan qurilmasi bor akkaunt sarlavhani tashlab yuborib
+      // blokni chetlab o'tolmaydi — qurilma identifikatori majburiy.
+      throw Errors.forbidden('Qurilma identifikatori talab qilinadi', 'DEVICE_ID_REQUIRED');
     }
     const session = await this.prisma.session.create({
       data: {
@@ -89,12 +92,13 @@ export class SessionService {
     return { session: fresh, refreshToken: this.tokens.formatRefresh(session.id, secret) };
   }
 
+  /** Avval Redis belgisi (yozilmasa 503, hech narsa o'zgarmaydi), keyin DB. */
   async revoke(sessionId: string, reason: SessionRevokeReason): Promise<void> {
+    await this.revocation.markSessionsRevoked([sessionId]);
     await this.prisma.session.updateMany({
       where: { id: sessionId, revokedAt: null },
       data: { revokedAt: new Date(), revokeReason: reason },
     });
-    await this.markRevoked([sessionId]);
   }
 
   async revokeAllForUser(userId: string, reason: SessionRevokeReason, exceptSessionId?: string): Promise<number> {
@@ -103,30 +107,16 @@ export class SessionService {
       select: { id: true },
     });
     if (!sessions.length) return 0;
+    await this.revocation.markSessionsRevoked(sessions.map((s) => s.id));
     await this.prisma.session.updateMany({
       where: { id: { in: sessions.map((s) => s.id) } },
       data: { revokedAt: new Date(), revokeReason: reason },
     });
-    await this.markRevoked(sessions.map((s) => s.id));
     return sessions.length;
   }
 
-  /** Access token amal qilish muddati davomida Redis'da "bekor qilingan" belgisi. */
-  private async markRevoked(ids: string[]): Promise<void> {
-    if (!ids.length) return;
-    const pipeline = this.redis.pipeline();
-    for (const id of ids) pipeline.set(`sess:revoked:${id}`, '1', 'EX', this.tokens.accessTtl + 60);
-    await pipeline.exec().catch((err) => this.logger.error({ err }, 'Redis: revoked belgisi yozilmadi'));
-  }
-
-  async isRevoked(sessionId: string): Promise<boolean> {
-    try {
-      return (await this.redis.exists(`sess:revoked:${sessionId}`)) === 1;
-    } catch {
-      // Redis ishlamasa — DB'dan tekshiramiz (xavfsiz tomonga).
-      const s = await this.prisma.session.findUnique({ where: { id: sessionId }, select: { revokedAt: true } });
-      return !s || Boolean(s.revokedAt);
-    }
+  isRevoked(sessionId: string): Promise<boolean> {
+    return this.revocation.isSessionRevoked(sessionId);
   }
 
   async touch(sessionId: string, patch: { mfaVerifiedAt?: Date; reauthenticatedAt?: Date }): Promise<void> {

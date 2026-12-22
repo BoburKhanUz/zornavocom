@@ -1,15 +1,21 @@
-import { Controller, Get, Param, Put } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { APPROVAL_STATUSES } from '@zornavo/shared';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
+import { AuthService } from '../auth/auth.service';
 import { CurrentUser, RequirePermission, StepUp } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { requiresFourEyes } from '../settings/settings.registry';
 import { SettingsService } from '../settings/settings.service';
+import { UsersService } from '../users/users.service';
+import { ApprovalService } from './approval.service';
 
-const settingBody = z.object({ value: z.unknown() });
+const settingBody = z.object({ value: z.unknown(), reason: z.string().max(500).optional() });
 const auditQuery = z.object({
   entityType: z.string().max(64).optional(),
   entityId: z.string().max(128).optional(),
@@ -17,10 +23,22 @@ const auditQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   before: z.string().datetime().optional(),
 });
+const approvalsQuery = z.object({
+  status: z.enum(APPROVAL_STATUSES).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+const decisionBody = z.object({ note: z.string().max(1000).optional() }).nullish().transform((v) => ({ note: v?.note }));
+const blockBody = z.object({ reason: z.string().min(3).max(1000) });
+const banBody = z.object({
+  scope: z.enum(['full', 'comments', 'uploads', 'payments']).default('full'),
+  reason: z.string().min(3).max(1000),
+  until: z.string().datetime().nullish(),
+});
 
 /**
  * Admin panel uchun boshlang'ich endpointlar. Hammasi: staff + 2FA + admin ruxsati (RolesGuard), o'zgartirishlar — step-up + audit.
  * Audit jurnali faqat o'qiladi: o'zgartirish/o'chirish endpointi yo'q (DB triggeri ham taqiqlaydi).
+ * Sezgir sozlamalar (`FOUR_EYES_SETTING_KEYS`) — to'rt ko'z: so'rov → boshqa admin tasdig'i → qo'llanadi.
  */
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -29,6 +47,9 @@ export class AdminController {
   constructor(
     private readonly settings: SettingsService,
     private readonly prisma: PrismaService,
+    private readonly approvals: ApprovalService,
+    private readonly users: UsersService,
+    private readonly auth: AuthService,
   ) {}
 
   @RequirePermission('settings.manage')
@@ -37,14 +58,89 @@ export class AdminController {
     return this.settings.getAll(false);
   }
 
+  /**
+   * Oddiy sozlama — darhol qo'llanadi (200). Sezgir sozlama — `202 { approvalRequest }`: boshqa admin
+   * `POST /admin/approval-requests/:id/approve` bilan tasdiqlagach qo'llanadi.
+   */
   @RequirePermission('settings.manage')
   @StepUp(600)
   @Audit('settings.update', { entityType: 'setting', entityIdParam: 'key' })
   @Put('settings/:key')
   @ApiZodBody(settingBody)
-  async updateSetting(@Param('key') key: string, @ZodBody(settingBody) body: z.infer<typeof settingBody>, @CurrentUser() user: AuthUser) {
+  async updateSetting(
+    @Param('key') key: string,
+    @ZodBody(settingBody) body: z.infer<typeof settingBody>,
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     if (!this.settings.isKnownKey(key)) throw Errors.notFound('Sozlama topilmadi');
+    if (requiresFourEyes(key)) {
+      void reply.status(202);
+      return { key, approvalRequired: true as const, approvalRequest: await this.approvals.requestSettingChange(key, body.value, user.id, body.reason) };
+    }
     return { key, value: await this.settings.set(key, body.value, user.id) };
+  }
+
+  // ---------- To'rt ko'z: tasdiq so'rovlari ----------
+
+  @RequirePermission('settings.manage')
+  @Get('approval-requests')
+  @ApiZodQuery(approvalsQuery)
+  listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>) {
+    return this.approvals.list(q.status, q.limit);
+  }
+
+  /** Tasdiqlash: so'rovchidan BOSHQA admin, step-up bilan. Tasdiqlangach amal darhol bajariladi. */
+  @RequirePermission('settings.manage')
+  @StepUp(600)
+  @Audit('approval.approve', { entityType: 'approval_request', entityIdParam: 'id' })
+  @Post('approval-requests/:id/approve')
+  @HttpCode(200)
+  @ApiZodBody(decisionBody)
+  approve(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
+    return this.approvals.approve(id, user.id, body.note);
+  }
+
+  @RequirePermission('settings.manage')
+  @StepUp(600)
+  @Audit('approval.reject', { entityType: 'approval_request', entityIdParam: 'id' })
+  @Post('approval-requests/:id/reject')
+  @HttpCode(200)
+  @ApiZodBody(decisionBody)
+  reject(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
+    return this.approvals.reject(id, user.id, body.note);
+  }
+
+  // ---------- Foydalanuvchilar: blok / ban (tokenlar darhol bekor) ----------
+
+  @RequirePermission('users.block')
+  @StepUp(600)
+  @Audit('user.block', { entityType: 'user', entityIdParam: 'id' })
+  @Post('users/:id/block')
+  @HttpCode(204)
+  @ApiZodBody(blockBody)
+  async blockUser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(blockBody) _body: z.infer<typeof blockBody>, @CurrentUser() user: AuthUser) {
+    if (id === user.id) throw Errors.forbidden('O\'zingizni bloklay olmaysiz', 'FOUR_EYES_SELF');
+    await this.users.block(id);
+  }
+
+  @RequirePermission('users.block')
+  @StepUp(600)
+  @Audit('user.ban', { entityType: 'user', entityIdParam: 'id' })
+  @Post('users/:id/bans')
+  @ApiZodBody(banBody)
+  banUser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(banBody) body: z.infer<typeof banBody>, @CurrentUser() user: AuthUser) {
+    if (id === user.id) throw Errors.forbidden('O\'zingizni ban qila olmaysiz', 'FOUR_EYES_SELF');
+    return this.users.ban(id, { scope: body.scope, reason: body.reason, until: body.until ? new Date(body.until) : null, createdById: user.id });
+  }
+
+  /** Xodimning birinchi 2FA omili uchun bir martalik enrolment tokeni (shaxsan topshiriladi, 24 soat). */
+  @RequirePermission('admins.manage')
+  @StepUp(300)
+  @Post('users/:id/mfa-enrolment-token')
+  @HttpCode(200)
+  issueMfaEnrolmentToken(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
+    return this.auth.issueMfaEnrolmentToken(user, id, req);
   }
 
   @RequirePermission('audit.read')

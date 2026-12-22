@@ -7,10 +7,12 @@ import { CsrfGuard } from './guards/csrf.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { MaintenanceGuard } from './guards/maintenance.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { MfaEnrolmentService } from './mfa-enrolment.service';
 import { MfaService } from './mfa.service';
 import { OtpService } from './otp.service';
 import { PasswordService } from './password.service';
 import { RateLimiterService } from './rate-limiter.service';
+import { SecurityNotifier } from './security-notifier.service';
 import { SessionService } from './session.service';
 import { GoogleVerifier } from './strategies/google.verifier';
 import { TokenService } from './token.service';
@@ -26,6 +28,8 @@ import { TurnstileService } from './turnstile.service';
     OtpService,
     PasswordService,
     MfaService,
+    MfaEnrolmentService,
+    SecurityNotifier,
     RateLimiterService,
     TurnstileService,
     GoogleVerifier,
@@ -34,6 +38,6 @@ import { TurnstileService } from './turnstile.service';
     RolesGuard,
     MaintenanceGuard,
   ],
-  exports: [TokenService, SessionService, RateLimiterService, JwtAuthGuard, CsrfGuard, RolesGuard, MaintenanceGuard, OtpService],
+  exports: [AuthService, SecurityNotifier, TurnstileService, TokenService, SessionService, RateLimiterService, JwtAuthGuard, CsrfGuard, RolesGuard, MaintenanceGuard, OtpService],
 })
 export class AuthModule {}

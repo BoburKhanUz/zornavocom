@@ -28,9 +28,11 @@ describe('verifyTelegramLogin', () => {
     expect(verifyTelegramLogin({ ...base, hash: sign(base, '999:OTHER') }, BOT, now)).toEqual({ ok: false, reason: 'bad_hash' });
   });
 
-  it('1 kundan eski auth_date ni rad etadi', () => {
-    const old = { ...base, auth_date: now - 86_401 };
+  it('L6: 10 daqiqadan eski auth_date ni rad etadi', () => {
+    const old = { ...base, auth_date: now - 601 };
     expect(verifyTelegramLogin({ ...old, hash: sign(old) }, BOT, now)).toEqual({ ok: false, reason: 'expired' });
+    const fresh = { ...base, auth_date: now - 599 };
+    expect(verifyTelegramLogin({ ...fresh, hash: sign(fresh) }, BOT, now)).toEqual({ ok: true });
   });
 
   it('kelajakdagi auth_date ni rad etadi', () => {

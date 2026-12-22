@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 import { z } from 'zod';
 
 const csv = z
@@ -18,6 +19,46 @@ const bool = (def: boolean) =>
     .transform((v) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())));
 
 /**
+ * `.env.example`, `infra/dev` va test sozlamalaridagi ma'lum (ommaviy) qiymatlar — productionda taqiqlangan.
+ * Bu ro'yxatni `.env.example` o'zgarsa yangilang.
+ */
+export const KNOWN_DEV_VALUES: readonly string[] = [
+  'change-me-access',
+  'change-me-refresh',
+  'change-me-otp-secret-min-16',
+  'change-me-cdn-signing-secret',
+  'ZGV2LW9ubHktZmllbGQta2V5LWNoYW5nZS1tZS0zMmI=',
+  'dev-master-key-change-me',
+  'zornavo-dev-secret',
+  'minioadmin',
+  'test-access-secret-0123456789abcdef',
+  'test-refresh-secret-0123456789abcdef',
+  'test-otp-secret-0123456789abcdef',
+  'test-cdn-secret-0123456789abcdef',
+];
+/** Placeholder ko'rinishidagi qiymatlar (`change-me`, `change-me-hex`, ...). */
+const PLACEHOLDER_RE = /change-?me|replace-?me|example|dev-only|insecure/i;
+
+/** `TRUSTED_PROXY_CIDRS` ni tekshiradi va BlockList'ga aylantiradi. */
+export function parseCidrs(list: readonly string[]): BlockList {
+  const bl = new BlockList();
+  for (const raw of list) {
+    const [addr, bitsRaw] = raw.split('/');
+    const family = isIP(addr);
+    if (!family) throw new Error(`TRUSTED_PROXY_CIDRS: noto'g'ri manzil ${raw}`);
+    const type = family === 6 ? 'ipv6' : 'ipv4';
+    if (bitsRaw === undefined) {
+      bl.addAddress(addr, type);
+    } else {
+      const bits = Number(bitsRaw);
+      if (!Number.isInteger(bits) || bits < 0 || bits > (family === 6 ? 128 : 32)) throw new Error(`TRUSTED_PROXY_CIDRS: noto'g'ri prefiks ${raw}`);
+      bl.addSubnet(addr, bits, type);
+    }
+  }
+  return bl;
+}
+
+/**
  * Muhit o'zgaruvchilari sxemasi. Ilova ishga tushganda tekshiriladi — noto'g'ri bo'lsa ishga tushmaydi.
  * Yangi o'zgaruvchi qo'shilsa `.env.example` ga ham yozing.
  */
@@ -29,14 +70,18 @@ export const envSchema = z
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
-     * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. true bo'lsa klient IP `CF-Connecting-IP`
-     * (bo'lmasa X-Forwarded-For) dan olinadi; false bo'lsa sarlavhalar e'tiborsiz (soxtalashtirib bo'lmaydi).
+     * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. Klient IP `CF-Connecting-IP` (bo'lmasa
+     * X-Forwarded-For) dan FAQAT so'rov `TRUSTED_PROXY_CIDRS` dagi manzildan kelganda olinadi; aks holda soket manzili.
      */
     TRUST_PROXY: bool(false),
-    /** /metrics uchun ixtiyoriy Bearer token. Proksi orqali kelgan so'rovlarga /metrics har doim yopiq. */
+    /** Ishonchli proksi (Traefik) manzillari/CIDR, vergul bilan. Productionda TRUST_PROXY=true bo'lsa majburiy. */
+    TRUSTED_PROXY_CIDRS: csv,
+    /** /metrics va /health/details uchun Bearer token. Productionda majburiy (≥ 32 belgi). */
     METRICS_ENABLED: bool(true),
     METRICS_TOKEN: z.string().optional().default(''),
-    SWAGGER_ENABLED: bool(true),
+    /** Swagger (/docs). Standart o'chiq; productionda faqat SWAGGER_ALLOW_IN_PROD=true bilan yoqiladi. */
+    SWAGGER_ENABLED: bool(false),
+    SWAGGER_ALLOW_IN_PROD: bool(false),
     BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
 
     /** Ilova ulanishi: prod'da PgBouncer transaction pool (`?pgbouncer=true`). */
@@ -54,6 +99,12 @@ export const envSchema = z
     CORS_ORIGINS: csv,
     COOKIE_DOMAIN: z.string().optional().default(''),
     COOKIE_SECURE: bool(false),
+    /**
+     * Admin API alohida hostda bo'lsa (masalan `admin-api.zornavo.com`): shu hostga kelgan so'rovlar uchun cookie
+     * doirasi `ADMIN_COOKIE_DOMAIN` (bo'sh — host-only, Secure bo'lsa `__Host-` prefiksli). Bo'sh — o'chiq.
+     */
+    ADMIN_API_HOST: z.string().optional().default(''),
+    ADMIN_COOKIE_DOMAIN: z.string().optional().default(''),
 
     /** `1:<base64 32 bayt>,2:<base64 32 bayt>` — maydon shifrlash kalitlari (versiyali). */
     FIELD_ENCRYPTION_KEYS: z.string().min(1),
@@ -106,17 +157,54 @@ export const envSchema = z
     SUPER_ADMIN_PHONE: z.string().optional().default(''),
     SUPER_ADMIN_EMAIL: z.string().optional().default(''),
     SUPER_ADMIN_PASSWORD: z.string().optional().default(''),
+    /** API ishlatmaydi; faqat productionda dev qiymati qolib ketmaganini tekshirish uchun o'qiladi. */
+    MEILI_MASTER_KEY: z.string().optional().default(''),
   })
   .superRefine((env, ctx) => {
+    try {
+      parseCidrs(env.TRUSTED_PROXY_CIDRS);
+    } catch (e) {
+      ctx.addIssue({ code: 'custom', path: ['TRUSTED_PROXY_CIDRS'], message: (e as Error).message });
+    }
     if (env.NODE_ENV === 'production') {
+      const issue = (key: string, message: string) => ctx.addIssue({ code: 'custom', path: [key], message });
       for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'OTP_SECRET', 'CDN_SIGNING_SECRET'] as const) {
-        if (env[key].length < 32 || env[key].startsWith('change-me')) {
-          ctx.addIssue({ code: 'custom', path: [key], message: 'productionda kamida 32 belgili tasodifiy qiymat kerak' });
+        if (env[key].length < 32 || env[key].startsWith('change-me')) issue(key, 'productionda kamida 32 belgili tasodifiy qiymat kerak');
+      }
+      // Ma'lum dev/namuna qiymatlari (repoda ochiq) — productionda taqiqlangan.
+      const secretKeys = [
+        'JWT_ACCESS_SECRET',
+        'JWT_REFRESH_SECRET',
+        'OTP_SECRET',
+        'CDN_SIGNING_SECRET',
+        'FIELD_ENCRYPTION_KEYS',
+        'S3_ACCESS_KEY_ID',
+        'S3_SECRET_ACCESS_KEY',
+        'S3_PRIVATE_ACCESS_KEY_ID',
+        'S3_PRIVATE_SECRET_ACCESS_KEY',
+        'MEILI_MASTER_KEY',
+        'METRICS_TOKEN',
+        'TURNSTILE_SECRET_KEY',
+        'SUPER_ADMIN_PASSWORD',
+      ] as const;
+      for (const key of secretKeys) {
+        const value = env[key];
+        if (!value) continue;
+        if (KNOWN_DEV_VALUES.some((d) => value.includes(d)) || PLACEHOLDER_RE.test(value)) {
+          issue(key, 'productionda dev/namuna qiymati (.env.example) ishlatilgan — yangi maxfiy qiymat yarating');
         }
       }
-      if (!env.COOKIE_SECURE) ctx.addIssue({ code: 'custom', path: ['COOKIE_SECURE'], message: 'productionda true bo\'lishi shart' });
-      if (env.SMS_PROVIDERS.includes('mock')) {
-        ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDERS'], message: 'productionda mock provayder taqiqlangan' });
+      if (new Set([env.JWT_ACCESS_SECRET, env.JWT_REFRESH_SECRET, env.OTP_SECRET, env.CDN_SIGNING_SECRET]).size < 4) {
+        issue('JWT_ACCESS_SECRET', 'JWT/OTP/CDN sirlari har xil bo\'lishi kerak');
+      }
+      if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', 'productionda true bo\'lishi shart');
+      if (env.SMS_PROVIDERS.includes('mock')) issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
+      if (env.SWAGGER_ENABLED && !env.SWAGGER_ALLOW_IN_PROD) {
+        issue('SWAGGER_ENABLED', 'productionda Swagger o\'chiq bo\'lishi kerak (zarur bo\'lsa SWAGGER_ALLOW_IN_PROD=true)');
+      }
+      if (env.METRICS_ENABLED && env.METRICS_TOKEN.length < 32) issue('METRICS_TOKEN', 'productionda kamida 32 belgili token majburiy');
+      if (env.TRUST_PROXY && env.TRUSTED_PROXY_CIDRS.length === 0) {
+        issue('TRUSTED_PROXY_CIDRS', 'TRUST_PROXY=true bo\'lsa ishonchli proksi CIDR\'lari majburiy (masalan Traefik tarmog\'i)');
       }
     }
   });

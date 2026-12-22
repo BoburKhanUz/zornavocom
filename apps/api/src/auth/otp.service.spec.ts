@@ -31,6 +31,7 @@ function fakePrisma() {
     });
   return {
     rows,
+    device: { count: async ({ where }: { where: { installId: string } }) => (where.installId === 'blocked-device-1' ? 1 : 0) },
     otpCode: {
       create: async ({ data }: { data: Partial<Row> }) => {
         const row = { id: `otp-${++seq}`, attempts: 0, consumedAt: null, createdAt: new Date(Date.now() + seq), ...data } as Row;
@@ -129,6 +130,19 @@ describe('OtpService', () => {
     const { svc } = setup();
     await svc.request('+998901234567', 'login', meta);
     expect(await errCode(svc.request('+998901234567', 'login', meta))).toBe('TOO_MANY_REQUESTS');
+  });
+
+  it('H2: userId bilan bog\'langan kod boshqa foydalanuvchi uchun ishlamaydi', async () => {
+    const { svc, sent } = setup();
+    await svc.request('+998901234567', 'link_phone', meta, { userId: 'user-a' });
+    const code = codeOf(sent[0].text);
+    expect(await errCode(svc.verify('+998901234567', 'link_phone', code, { userId: 'user-b' }))).toBe('OTP_EXPIRED');
+    await expect(svc.verify('+998901234567', 'link_phone', code, { userId: 'user-a' })).resolves.toMatch(/^otp-/);
+  });
+
+  it('L7: bloklangan qurilma ID\'si bilan SMS so\'rab bo\'lmaydi', async () => {
+    const { svc } = setup();
+    expect(await errCode(svc.request('+998901234567', 'login', { ...meta, deviceInstallId: 'blocked-device-1' }))).toBe('DEVICE_BLOCKED');
   });
 
   it('IP bo\'yicha cheklov', async () => {

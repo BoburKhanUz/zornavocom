@@ -7,7 +7,7 @@ export interface RequestMeta {
   deviceInstallId: string | null;
 }
 
-import { isIP } from 'node:net';
+import { type BlockList, isIP } from 'node:net';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -16,16 +16,28 @@ declare module 'fastify' {
   }
 }
 
+const normalize = (ip: string) => (ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 ? ip.slice(7) : ip);
+
+/** Manzil ishonchli proksilar ro'yxatidami. */
+export function isTrustedProxy(addr: string | undefined, trusted: BlockList): boolean {
+  if (!addr) return false;
+  const ip = normalize(addr);
+  const family = isIP(ip);
+  return family !== 0 && trusted.check(ip, family === 6 ? 'ipv6' : 'ipv4');
+}
+
 /**
- * Haqiqiy klient IP. Faqat `trustProxy` yoqilganda (ilova Cloudflare → Traefik ortida, to'g'ridan-to'g'ri
- * kirish yopiq) `CF-Connecting-IP` ga ishoniladi; aks holda soket manzili (sarlavhalarni soxtalashtirib bo'lmaydi).
+ * Haqiqiy klient IP. `CF-Connecting-IP` faqat `trustProxy` yoqilgan VA (berilgan bo'lsa) so'rov bevosita
+ * `trusted` (TRUSTED_PROXY_CIDRS) dagi proksidan kelganda ishlatiladi; aks holda soket manzili —
+ * sarlavhalarni soxtalashtirib rate limit/auditni chetlab bo'lmaydi.
  */
-export function resolveClientIp(req: FastifyRequest, trustProxy: boolean): string {
-  if (trustProxy) {
-    const cf = req.headers['cf-connecting-ip'];
-    if (typeof cf === 'string' && isIP(cf.trim())) return cf.trim();
-  }
-  return req.ip; // trustProxy=true bo'lsa Fastify X-Forwarded-For'dan oladi
+export function resolveClientIp(req: FastifyRequest, trustProxy: boolean, trusted?: BlockList): string {
+  const socketIp = req.socket?.remoteAddress ? normalize(req.socket.remoteAddress) : undefined;
+  const fromTrustedProxy = trustProxy && (!trusted || isTrustedProxy(socketIp, trusted));
+  if (!fromTrustedProxy) return socketIp ?? req.ip;
+  const cf = req.headers['cf-connecting-ip'];
+  if (typeof cf === 'string' && isIP(cf.trim())) return cf.trim();
+  return req.ip; // Fastify trustProxy (CIDR ro'yxati) bo'yicha X-Forwarded-For'dan oladi
 }
 
 export function clientIp(req: FastifyRequest): string | null {

@@ -20,7 +20,7 @@ export interface SendSmsOptions {
 /**
  * SMS yuborish: provayderlar tartib bo'yicha (sozlama `sms_providers_order` yoki env `SMS_PROVIDERS`),
  * xato bo'lsa keyingisiga o'tadi (failover). Har urinish `sms_logs` ga yoziladi.
- * Kunlik budjet (`sms_daily_budget`) oshsa yuborish to'xtaydi va ALERT logi yoziladi.
+ * Kunlik budjet (`sms_daily_budget`) oshsa yuborish to'xtaydi va ALERT logi yoziladi; 0 — umuman yuborilmaydi.
  */
 @Injectable()
 export class SmsService {
@@ -48,7 +48,11 @@ export class SmsService {
 
   private async checkBudget(): Promise<void> {
     const budget = await this.settings.get('sms_daily_budget');
-    if (budget <= 0) return;
+    // 0 — "hech narsa yubormaslik" (favqulodda to'xtatish), cheksiz EMAS.
+    if (budget <= 0) {
+      this.logger.error({ alert: 'sms_budget_zero', budget }, 'ALERT: sms_daily_budget = 0 — SMS yuborish to\'xtatilgan');
+      throw Errors.serviceUnavailable('SMS_BUDGET_EXCEEDED', 'SMS xizmati vaqtincha mavjud emas. Keyinroq urinib ko\'ring');
+    }
     const key = `sms:count:${new Date().toISOString().slice(0, 10)}`;
     const count = await this.redis.incr(key);
     if (count === 1) await this.redis.expire(key, 2 * 86400);

@@ -1,6 +1,7 @@
 import { JwtService } from '@nestjs/jwt';
 import type { AppException } from '../common/errors/app-exception';
 import { FakeRedis, fakeConfig } from '../test-utils/fakes';
+import { RevocationService } from './revocation.service';
 import { SessionService } from './session.service';
 import { TokenService } from './token.service';
 
@@ -19,7 +20,7 @@ function fakePrisma() {
   let n = 0;
   return {
     sessions,
-    device: { upsert: jest.fn() },
+    device: { upsert: jest.fn(), count: async () => 0 },
     session: {
       create: async ({ data }: { data: Partial<S> }) => {
         const id = `0000000${++n}-0000-4000-8000-000000000000`.slice(-36).replace(/^.{8}/, `0000000${n}`.slice(-8));
@@ -59,7 +60,8 @@ function setup() {
   const tokens = new TokenService(new JwtService({}), config as never);
   const prisma = fakePrisma();
   const redis = new FakeRedis();
-  return { svc: new SessionService(prisma as never, tokens, redis as never), prisma, tokens, redis };
+  const revocation = new RevocationService(prisma as never, redis as never, config as never);
+  return { svc: new SessionService(prisma as never, tokens, revocation), prisma, tokens, redis };
 }
 
 const code = (e: unknown) => (e as AppException).code;
@@ -119,13 +121,26 @@ describe('SessionService: refresh rotation va qayta ishlatishni aniqlash', () =>
     await svc.revoke(session.id, 'logout');
     expect(await svc.isRevoked(session.id)).toBe(true);
   });
+
+  it('M6: Redis yozilmasa revoke 503 bilan rad etiladi (fail closed), DB o\'zgarmaydi', async () => {
+    const { svc, prisma, redis } = setup();
+    const { session } = await svc.create('u1', meta, 'bearer');
+    redis.failWrites = true;
+    const err = await svc.revoke(session.id, 'logout').catch((e) => e);
+    expect(code(err)).toBe('REVOCATION_UNAVAILABLE');
+    expect((err as AppException).getStatus()).toBe(503);
+    expect(prisma.sessions.get(session.id)!.revokedAt).toBeNull();
+    redis.failWrites = false;
+    await svc.revoke(session.id, 'logout');
+    expect(await svc.isRevoked(session.id)).toBe(true);
+  });
 });
 
 describe('TokenService', () => {
   it('access token imzosi, issuer/audience tekshiriladi', () => {
     const { tokens } = setup();
-    const t = tokens.signAccess({ sub: 'u', sid: 's', roles: ['listener'], mfa: false, mfae: false });
-    expect(tokens.verifyAccess(t)).toMatchObject({ sub: 'u', sid: 's', typ: 'access' });
+    const t = tokens.signAccess({ sub: 'u', sid: 's', roles: ['listener'], mfa: false, mfae: false, tv: 3 });
+    expect(tokens.verifyAccess(t)).toMatchObject({ sub: 'u', sid: 's', typ: 'access', tv: 3 });
     const other = new TokenService(new JwtService({}), fakeConfig({ JWT_ACCESS_SECRET: 'x'.repeat(32), JWT_ACCESS_TTL: 900 }) as never);
     expect(other.verifyAccess(t)).toBeNull();
     expect(tokens.verifyAccess(t.slice(0, -2) + 'xx')).toBeNull();

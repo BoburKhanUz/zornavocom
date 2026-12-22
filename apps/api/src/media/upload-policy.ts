@@ -31,7 +31,8 @@ export const UPLOAD_RULES: Partial<Record<MediaUsage, UploadRule>> = {
   banner: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 20 * MB, roles: CREATORS },
   logo: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: CREATORS },
   video: { kind: 'video_original', contentTypes: ['video/mp4', 'video/quicktime'], maxBytes: 8 * 1024 * MB, roles: CREATORS },
-  lyrics: { kind: 'document', contentTypes: ['text/plain', 'application/octet-stream'], maxBytes: 1 * MB, roles: CREATORS },
+  // Faqat matn/LRC: application/octet-stream (ixtiyoriy binar) qabul qilinmaydi.
+  lyrics: { kind: 'document', contentTypes: ['text/plain', 'text/x-lrc', 'application/x-lrc'], maxBytes: 1 * MB, roles: CREATORS },
   application_document: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },
   claim_evidence: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },
   avatar: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },

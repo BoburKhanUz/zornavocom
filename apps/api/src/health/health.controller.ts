@@ -1,9 +1,11 @@
-import { Controller, Get, HttpStatus, Inject, Res } from '@nestjs/common';
+import { Controller, Get, Header, HttpStatus, Inject, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { FastifyReply } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import Redis from 'ioredis';
 import { Public } from '../common/decorators/auth.decorators';
+import { AppConfig } from '../config/app-config.service';
+import { assertInternalAccess } from '../metrics/metrics.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
 
@@ -15,16 +17,32 @@ export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly config: AppConfig,
   ) {}
 
-  /** DB va Redis holati. Biri ishlamasa 503. */
-  @Get()
-  async check(@Res({ passthrough: true }) reply: FastifyReply) {
+  private async probe() {
     const [db, redis] = await Promise.all([
       timed(() => this.prisma.$queryRaw`SELECT 1`),
       timed(() => this.redis.ping()),
     ]);
-    const ok = db.ok && redis.ok;
+    return { ok: db.ok && redis.ok, db, redis };
+  }
+
+  /** Ommaviy: faqat holat (`ok` | `degraded`). Biri ishlamasa 503. Tafsilotlar — /health/details. */
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  async check(@Res({ passthrough: true }) reply: FastifyReply) {
+    const { ok } = await this.probe();
+    void reply.status(ok ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
+    return { status: ok ? 'ok' : 'degraded' };
+  }
+
+  /** Ichki: DB/Redis kechikishi va uptime. /metrics kabi himoyalangan (METRICS_TOKEN, proksi orqali — 404). */
+  @Get('details')
+  @Header('Cache-Control', 'no-store')
+  async details(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    assertInternalAccess(req, this.config);
+    const { ok, db, redis } = await this.probe();
     void reply.status(ok ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
     return { status: ok ? 'ok' : 'degraded', checks: { database: db, redis }, uptimeSec: Math.round(process.uptime()) };
   }

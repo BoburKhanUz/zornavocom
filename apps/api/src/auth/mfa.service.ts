@@ -27,7 +27,12 @@ export class MfaService {
     return { factorId: factor.id, secret, otpauthUrl: authenticator.keyuri(accountLabel, 'Zornavo', secret) };
   }
 
-  async confirmTotpSetup(userId: string, code: string): Promise<string[]> {
+  /**
+   * Yangi TOTP omilini tasdiqlaydi. Eski tasdiqlangan omil(lar) faqat `replaceExisting` bo'lsa o'chiriladi —
+   * chaqiruvchi (AuthService) buni faqat 2FA tasdiqlangan + step-up qilingan sessiyada beradi.
+   * `replaceExisting` berilmagan va tasdiqlangan omil mavjud bo'lsa — rad (birinchi factor faqat bir marta).
+   */
+  async confirmTotpSetup(userId: string, code: string, opts: { replaceExisting: boolean }): Promise<string[]> {
     const factor = await this.prisma.mfaFactor.findFirst({
       where: { userId, type: 'totp', verifiedAt: null },
       orderBy: { createdAt: 'desc' },
@@ -36,7 +41,11 @@ export class MfaService {
     const step = this.matchStep(this.crypto.decrypt(factor.secretEnc, factor.id), code);
     if (step === null) throw Errors.badRequest('MFA_INVALID_CODE', 'Kod noto\'g\'ri');
     const codes = await this.prisma.$transaction(async (tx) => {
-      await tx.mfaFactor.deleteMany({ where: { userId, type: 'totp', verifiedAt: { not: null } } });
+      if (opts.replaceExisting) {
+        await tx.mfaFactor.deleteMany({ where: { userId, verifiedAt: { not: null }, id: { not: factor.id } } });
+      } else if ((await tx.mfaFactor.count({ where: { userId, verifiedAt: { not: null } } })) > 0) {
+        throw Errors.forbidden('2FA allaqachon yoqilgan', 'MFA_ALREADY_ENABLED');
+      }
       await tx.mfaFactor.update({ where: { id: factor.id }, data: { verifiedAt: new Date(), lastUsedAt: new Date(), lastUsedStep: BigInt(step) } });
       await tx.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
       return this.replaceRecoveryCodes(tx, userId);

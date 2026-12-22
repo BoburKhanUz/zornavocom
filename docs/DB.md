@@ -90,13 +90,13 @@ o'chirishga yo'l qo'ymaydi.
 
 | Jadval | Vazifasi |
 | --- | --- |
-| `users` | Profil: `displayName`, `phone`/`email`/`username` (jonlilar orasida registrsiz unikal, email kichik harfda — CHECK), `locale` (`uz-Latn`, `uz-Cyrl`, `ru`, `en` — CHECK), `hideExplicit`, `status`, `historyClearedAt` ("yaqinda tinglangan" shu vaqtdan keyin), `deletedAt`. Anonimlashtirish (`UsersService.anonymize`): telefon/email/username NULL, `auth_identities`, 2FA, push tokenlar o'chiriladi, sessiyalar bekor |
+| `users` | Profil: `displayName`, `phone`/`email`/`username` (jonlilar orasida registrsiz unikal, email kichik harfda — CHECK), `locale` (`uz-Latn`, `uz-Cyrl`, `ru`, `en` — CHECK), `hideExplicit`, `status`, `historyClearedAt` ("yaqinda tinglangan" shu vaqtdan keyin), `deletedAt`, `tokenVersion` (JWT `tv` bilan solishtiriladi; blok, to'liq ban, o'chirishda oshadi — barcha access tokenlar darhol yaroqsiz, Redis kesh `user:tv:<id>`). Anonimlashtirish (`UsersService.anonymize`): telefon/email/username NULL, `auth_identities`, 2FA, push tokenlar o'chiriladi, sessiyalar bekor (Redis belgilari + `tokenVersion`) |
 | `auth_identities` | Kirish usullari: phone, email (argon2id `passwordHash`), google, telegram. `@@unique([provider, providerUserId])`. Bitta userga bir nechta identity (bog'lash) |
 | `sessions` | **Refresh token oilasi**: `refreshTokenHash` (sha256), `generation`, `transport` (bearer/cookie), `mfaVerifiedAt`, `reauthenticatedAt` (step-up), `impersonationId`, `revokedAt`/`revokeReason`. Eski token qayta ishlatilsa butun sessiya bekor |
 | `devices` | O'rnatish ID (`X-Device-Id`), platforma, oxirgi IP; `blockedAt` — qurilmani bloklash |
 | `user_roles` | `listener`, `artist`, `label_member`, `staff` (admin vakolatlari — AdminRole orqali) |
 | `mfa_factors`, `mfa_recovery_codes` | TOTP (`secretEnc` shifrlangan, `lastUsedStep` — qayta ishlatishga qarshi), zaxira kodlar sha256 xesh |
-| `otp_codes` | SMS kod HMAC xeshi, `purpose`, `attempts`/`maxAttempts`, `expiresAt`, `consumedAt` |
+| `otp_codes` | SMS kod HMAC xeshi, `purpose`, `userId` (bog'lash/step-up kodi shu foydalanuvchiga bog'langan — boshqa akkaunt ishlata olmaydi), `attempts`/`maxAttempts`, `expiresAt`, `consumedAt` |
 | `sms_logs` | Har bir urinish: provayder, holat, maskalangan matn, javob, davomiylik |
 | `user_bans` | To'liq yoki qisman (izoh, yuklash ...) blok, muddat, sabab |
 | `data_requests` | Ma'lumotlarni eksport/o'chirish so'rovlari (GDPR/O'zR qonuni), holat va natija fayli (maxfiy bucket). Foydalanuvchi o'chirilsa so'rov qoladi (`user_id` SetNull) |
@@ -104,7 +104,7 @@ o'chirishga yo'l qo'ymaydi.
 | `admin_login_history` | Admin kirishlari (IP, UA, natija, 2FA) |
 | `ip_allowlist` | Admin panel uchun ruxsat etilgan CIDR (`inet`) |
 | `impersonation_sessions` | Admin "foydalanuvchi nomidan ko'rish": kim, kimni, sabab, muddat, faqat o'qish bayrog'i; sessiya `impersonationId` bilan bog'lanadi |
-| `approval_requests` | **To'rt ko'z** tamoyili: xavfli amal (payout, takedown, rol berish) ikkinchi admin tasdig'ini kutadi. CHECK `approved_by_id <> requested_by_id` |
+| `approval_requests` | **To'rt ko'z** tamoyili: xavfli amal (payout, takedown, rol berish, sezgir sozlama) ikkinchi admin tasdig'ini kutadi. CHECK `approved_by_id <> requested_by_id`. Hozir ishlatiladi: `action_type = 'settings.update'`, `entity_id` = sozlama kaliti, `payload = {value}`, `expires_at` (72 soat); holatlar `pending → approved → executed/failed` yoki `rejected`/`expired`; `approved_by_id` — qaror qilgan admin (rad etganda ham) |
 
 ### 2.2 Katalog
 
@@ -274,7 +274,8 @@ deploy'siz o'zgartirish), `app_versions` (minimal/so'nggi mobil versiya — majb
 ### 2.14 Tizim
 
 `settings` (kalit → JSON qiymat; registr `apps/api/src/settings/settings.registry.ts`, `isPublic` — mijozlarga
-ochiq; texnik ishlar rejimi `maintenance_mode` shu yerda), `feature_flags` (rollout 0–100 — CHECK, targeting
+ochiq; texnik ishlar rejimi `maintenance_mode` shu yerda; sezgir kalitlar — `FOUR_EYES_SETTING_KEYS`, faqat
+`approval_requests` orqali o'zgaradi; `sms_daily_budget = 0` — SMS umuman yuborilmaydi), `feature_flags` (rollout 0–100 — CHECK, targeting
 JSON: rol, platforma, versiya, user ID), `audit_logs` (**append-only**: aktyor, amal, obyekt, IP, UA,
 requestId, oldin/keyin). `before`/`after`/`meta` va `entity_changes.diff` faqat ID'lar va maskalangan qiymatlar:
 `src/audit/redact.ts` (`redactAuditPayload`) sirlarni (parol, token, OTP, `...Enc`, karta/hisob, PINFL/STIR,

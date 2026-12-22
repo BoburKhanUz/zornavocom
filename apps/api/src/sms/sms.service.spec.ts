@@ -136,4 +136,11 @@ describe('SmsService failover', () => {
     const err = await svc.send('+998901234567', 'x', { purpose: 'login' }).catch((e: AppException) => e);
     expect((err as AppException).code).toBe('SMS_BUDGET_EXCEEDED');
   });
+
+  it('M3: sms_daily_budget = 0 — hech narsa yuborilmaydi (cheksiz emas)', async () => {
+    const fetchImpl = jest.fn();
+    const { svc } = setup(fetchImpl, { sms_providers_order: ['mock'], sms_daily_budget: 0 });
+    const err = await svc.send('+998901234567', 'x', { purpose: 'login' }).catch((e: AppException) => e);
+    expect((err as AppException).code).toBe('SMS_BUDGET_EXCEEDED');
+  });
 });

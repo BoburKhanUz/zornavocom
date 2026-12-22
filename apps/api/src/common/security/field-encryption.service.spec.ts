@@ -43,6 +43,16 @@ describe('FieldEncryptionService (AES-256-GCM)', () => {
     expect(() => make(`1:${k1}`, 2)).toThrow();
   });
 
+  it('L5: qisqartirilgan (16 baytdan kam) GCM tegi rad etiladi', () => {
+    const svc = make(`1:${k1}`, 1);
+    const [v, iv, tag, ct] = svc.encrypt('secret').split(':');
+    for (const len of [4, 8, 12, 15]) {
+      const short = Buffer.from(tag, 'base64').subarray(0, len).toString('base64');
+      expect(() => svc.decrypt([v, iv, short, ct].join(':'))).toThrow(/teg uzunligi/);
+    }
+    expect(Buffer.from(tag, 'base64')).toHaveLength(16);
+  });
+
   it('JSON yordamchilari', () => {
     const svc = make(`1:${k1}`, 1);
     expect(svc.decryptJson(svc.encryptJson({ mfo: '00014', acc: '2020' }))).toEqual({ mfo: '00014', acc: '2020' });

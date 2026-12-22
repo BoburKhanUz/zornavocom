@@ -54,6 +54,11 @@ export class OtpService {
 
     const limits = await this.settings.get('otp_limits');
 
+    // Bloklangan qurilma (firibgarlik) — qaysi akkauntda bo'lmasin, shu o'rnatish ID'siga SMS yuborilmaydi.
+    if (meta.deviceInstallId && (await this.prisma.device.count({ where: { installId: meta.deviceInstallId, blockedAt: { not: null } } })) > 0) {
+      throw Errors.forbidden('Bu qurilma bloklangan', 'DEVICE_BLOCKED');
+    }
+
     // Captcha: IP bo'yicha joriy soatdagi so'rovlar soniga qarab.
     const captchaMode = await this.settings.get('otp_captcha_mode');
     if (captchaMode !== 'off' && this.turnstile.enabled) {
@@ -71,6 +76,8 @@ export class OtpService {
       [`otp:phone:${phone}`, limits.perPhonePerDay, 86_400],
     ];
     if (meta.ip) checks.push([`otp:ip:${meta.ip}`, limits.perIpPerHour, 3600]);
+    // X-Device-Id yo'q bo'lsa qurilma "noma'lum": qurilma cheklovi o'rniga faqat telefon va IP cheklovlari
+    // (yuqorida, har doim) ishlaydi; blok esa sessiya yaratishda tekshiriladi (DEVICE_ID_REQUIRED).
     if (meta.deviceInstallId) checks.push([`otp:dev:${meta.deviceInstallId}`, limits.perDevicePerHour, 3600]);
 
     for (const [key, limit, window] of checks) {
@@ -113,7 +120,11 @@ export class OtpService {
   }
 
   /** Kodni tekshiradi va ishlatilgan deb belgilaydi. Muvaffaqiyatli bo'lsa otp_codes.id qaytaradi. */
-  async verify(phone: string, purpose: OtpPurpose, code: string): Promise<string> {
+  /**
+   * `opts.userId` berilsa kod aynan shu foydalanuvchi so'ragan bo'lishi shart (bog'lash, step-up):
+   * boshqa akkaunt so'ragan kod bilan raqamni o'ziga bog'lab bo'lmaydi.
+   */
+  async verify(phone: string, purpose: OtpPurpose, code: string, opts: { userId?: string } = {}): Promise<string> {
     const locked = await this.lockRemaining(phone);
     if (locked > 0) throw Errors.tooManyRequests(locked, 'OTP_LOCKED', 'Juda ko\'p noto\'g\'ri urinish. Keyinroq qayta urinib ko\'ring');
 
@@ -121,7 +132,7 @@ export class OtpService {
       where: { target: phone, purpose, consumedAt: null },
       orderBy: { createdAt: 'desc' },
     });
-    if (!otp || otp.expiresAt <= new Date()) {
+    if (!otp || otp.expiresAt <= new Date() || (opts.userId !== undefined && otp.userId !== opts.userId)) {
       throw Errors.badRequest('OTP_EXPIRED', 'Kod muddati tugagan yoki topilmadi. Yangi kod so\'rang');
     }
 

@@ -2,7 +2,8 @@ import { createHash, createHmac } from 'node:crypto';
 import type { TelegramLogin } from '@zornavo/shared';
 import { safeEqual } from '../../common/security/crypto.util';
 
-export const TELEGRAM_MAX_AGE_SEC = 86_400;
+/** Telegram Login ma'lumoti shuncha soniyadan eski bo'lsa rad etiladi (replay oynasini qisqartirish). */
+export const TELEGRAM_MAX_AGE_SEC = 600;
 
 /**
  * Telegram Login Widget ma'lumotini tekshirish (https://core.telegram.org/widgets/login#checking-authorization):

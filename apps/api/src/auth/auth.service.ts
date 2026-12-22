@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma, type AuthProvider, type Session } from '@prisma/client';
 import type {
   AuthResult,
@@ -11,6 +11,7 @@ import type {
   TelegramLogin,
 } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import Redis from 'ioredis';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
 import { isStaff, type AuthUser } from '../common/security/auth-user';
@@ -18,20 +19,34 @@ import { maskEmail, maskPhone } from '../common/security/mask.util';
 import { requestMeta, type RequestMeta } from '../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
 import { UsersService } from '../users/users.service';
-import { assertCsrf, clearAuthCookies, REFRESH_COOKIE, setAuthCookies, wantsCookieTransport } from './auth-cookies';
+import { assertCsrf, clearAuthCookies, readRefreshCookie, setAuthCookies, wantsCookieTransport } from './auth-cookies';
+import { MfaEnrolmentService } from './mfa-enrolment.service';
 import { MfaService } from './mfa.service';
 import { OtpService } from './otp.service';
 import { PasswordService } from './password.service';
 import { RateLimiterService } from './rate-limiter.service';
+import { SecurityNotifier } from './security-notifier.service';
 import { SessionService } from './session.service';
 import { GoogleVerifier } from './strategies/google.verifier';
-import { verifyTelegramLogin } from './strategies/telegram.verifier';
+import { TELEGRAM_MAX_AGE_SEC, verifyTelegramLogin } from './strategies/telegram.verifier';
 import { TokenService } from './token.service';
 
 /** Xodimlar uchun 2FA tasdig'i shuncha vaqt amal qiladi. */
 const MFA_VALIDITY_MS = 12 * 3600 * 1000;
+/** 2FA omilini almashtirish/qo'shish uchun step-up shu soniyadan eski bo'lmasligi kerak. */
+const MFA_CHANGE_STEP_UP_SEC = 300;
+/** Email kirish: (email, IP) juftligi bo'yicha bloklash oynasi. */
+const LOGIN_FAIL_WINDOW_SEC = 3600;
+/** Akkaunt bo'yicha (taqsimlangan hujum) bloklash chegarasi = password_max_failed_attempts × shu koeffitsient. */
+const ACCOUNT_LOCK_FACTOR = 4;
+
+/** Email ro'yxatdan o'tish javobi: email mavjudmi-yo'qmi — bir xil (enumeration yo'q). */
+export interface RegisterAccepted {
+  status: 'accepted';
+}
 
 interface HttpCtx {
   req: FastifyRequest;
@@ -55,6 +70,9 @@ export class AuthService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly config: AppConfig,
+    private readonly notifier: SecurityNotifier,
+    private readonly enrolment: MfaEnrolmentService,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
   // ------------------------------------------------------------------ Telefon
@@ -75,54 +93,83 @@ export class AuthService {
 
   // ------------------------------------------------------------------ Email
 
-  async registerEmail(body: EmailRegister, ctx: HttpCtx): Promise<AuthResult> {
+  /**
+   * Ro'yxatdan o'tish. Javob har doim bir xil (`202 {status:'accepted'}`), sessiya ochilmaydi: klient keyin
+   * `/auth/email/login` chaqiradi. Email band bo'lsa yangi akkaunt yaratilmaydi, egasiga xavfsizlik xabari yuboriladi.
+   * Vaqt farqini kamaytirish uchun ikkala holatda ham argon2 xesh hisoblanadi.
+   */
+  async registerEmail(body: EmailRegister): Promise<RegisterAccepted> {
     const email = body.email.toLowerCase();
+    const passwordHash = await this.passwords.hash(body.password);
     const exists = await this.prisma.authIdentity.findUnique({
       where: { provider_providerUserId: { provider: 'email', providerUserId: email } },
+      select: { userId: true },
     });
-    if (exists) throw Errors.conflict('EMAIL_TAKEN', 'Bu email bilan akkaunt mavjud');
-    const passwordHash = await this.passwords.hash(body.password);
+    if (exists) {
+      await this.notifier.notify(exists.userId, 'register_attempt_existing_email', {});
+      return { status: 'accepted' };
+    }
     const emailFree = !(await this.prisma.user.findFirst({ where: { email, deletedAt: null }, select: { id: true } }));
-    const user = await this.prisma.user.create({
-      data: {
-        displayName: body.displayName,
-        email: emailFree ? email : null,
-        roles: { create: { role: 'listener' } },
-        identities: { create: { provider: 'email', providerUserId: email, email, passwordHash, passwordUpdatedAt: new Date() } },
-      },
-    });
-    return this.startSession(user.id, ctx, true);
+    try {
+      await this.prisma.user.create({
+        data: {
+          displayName: body.displayName,
+          email: emailFree ? email : null,
+          roles: { create: { role: 'listener' } },
+          identities: { create: { provider: 'email', providerUserId: email, email, passwordHash, passwordUpdatedAt: new Date() } },
+        },
+      });
+    } catch (e) {
+      // Parallel ro'yxatdan o'tish — natija baribir bir xil.
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+    }
+    return { status: 'accepted' };
   }
 
+  /**
+   * Email + parol. Noma'lum email, noto'g'ri parol va bloklangan holat — bir xil javob (`401 INVALID_CREDENTIALS`).
+   * Bloklash asosan (email, IP) juftligi bo'yicha (begona IP'dan urinishlar egasini bloklay olmaydi);
+   * akkaunt bo'yicha umumiy blok faqat ancha yuqori chegarada (taqsimlangan hujum).
+   */
   async loginEmail(body: EmailLogin, ctx: HttpCtx): Promise<AuthResult> {
     const email = body.email.toLowerCase();
+    const ip = requestMeta(ctx.req).ip ?? 'unknown';
+    const pairKey = `login:${email}:${ip}`;
+    const invalid = () => Errors.unauthorized('Email yoki parol noto\'g\'ri', 'INVALID_CREDENTIALS');
     const identity = await this.prisma.authIdentity.findUnique({
       where: { provider_providerUserId: { provider: 'email', providerUserId: email } },
       include: { user: true },
     });
     const user = identity?.user;
-    if (user?.lockedUntil && user.lockedUntil > new Date()) {
-      // Parolni tekshirmasdan ham bir xil vaqt sarflaymiz.
+    const pairLocked = (await this.limiter.lockTtl(pairKey)) > 0;
+    const accountLocked = Boolean(user?.lockedUntil && user.lockedUntil > new Date());
+    if (pairLocked || accountLocked) {
+      // Parolni tekshirmasdan ham bir xil vaqt sarflaymiz va bir xil javob qaytaramiz.
       await this.passwords.verify(null, body.password);
-      throw Errors.tooManyRequests(Math.ceil((user.lockedUntil.getTime() - Date.now()) / 1000), 'ACCOUNT_LOCKED', 'Juda ko\'p noto\'g\'ri urinish. Keyinroq urinib ko\'ring');
+      throw invalid();
     }
     const ok = await this.passwords.verify(identity?.passwordHash, body.password);
     if (!ok || !identity || !user) {
-      if (user) await this.registerFailedLogin(user.id, user.failedLoginCount + 1);
-      throw Errors.unauthorized('Email yoki parol noto\'g\'ri', 'INVALID_CREDENTIALS');
+      await this.registerFailedLogin(pairKey, user ? { id: user.id, failed: user.failedLoginCount + 1 } : null);
+      throw invalid();
     }
     if (identity.passwordHash && this.passwords.needsRehash(identity.passwordHash)) {
       await this.prisma.authIdentity.update({ where: { id: identity.id }, data: { passwordHash: await this.passwords.hash(body.password) } });
     }
+    await this.limiter.reset(pairKey, LOGIN_FAIL_WINDOW_SEC);
     await this.prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null } });
     await this.prisma.authIdentity.update({ where: { id: identity.id }, data: { lastLoginAt: new Date() } });
     return this.startSession(user.id, ctx, false);
   }
 
-  private async registerFailedLogin(userId: string, failed: number) {
+  private async registerFailedLogin(pairKey: string, account: { id: string; failed: number } | null) {
     const max = await this.settings.get('password_max_failed_attempts');
-    const lockedUntil = failed >= max ? new Date(Date.now() + Math.min(60_000 * 2 ** (failed - max), 86_400_000)) : null;
-    await this.prisma.user.update({ where: { id: userId }, data: { failedLoginCount: failed, lockedUntil } });
+    const { count } = await this.limiter.hit(pairKey, Number.MAX_SAFE_INTEGER, LOGIN_FAIL_WINDOW_SEC);
+    if (count >= max) await this.limiter.setLock(pairKey, Math.min(60 * 2 ** (count - max), 86_400));
+    if (!account) return;
+    const accountMax = max * ACCOUNT_LOCK_FACTOR;
+    const lockedUntil = account.failed >= accountMax ? new Date(Date.now() + Math.min(60_000 * 2 ** (account.failed - accountMax), 86_400_000)) : null;
+    await this.prisma.user.update({ where: { id: account.id }, data: { failedLoginCount: account.failed, lockedUntil } });
   }
 
   // ------------------------------------------------------------------ Google / Telegram
@@ -141,7 +188,7 @@ export class AuthService {
   }
 
   async loginTelegram(data: TelegramLogin, ctx: HttpCtx): Promise<AuthResult> {
-    this.assertTelegram(data);
+    await this.assertTelegram(data);
     const name = [data.first_name, data.last_name].filter(Boolean).join(' ') || data.username || 'Tinglovchi';
     const { userId, isNew } = await this.findOrCreateByIdentity('telegram', String(data.id), {
       displayName: name.slice(0, 80),
@@ -151,13 +198,21 @@ export class AuthService {
     return this.startSession(userId, ctx, isNew);
   }
 
-  private assertTelegram(data: TelegramLogin) {
+  /** Imzo, `auth_date` (maks. 10 daqiqa) va qayta ishlatish (Redis'da ishlatilgan hash'lar) tekshiruvi. */
+  private async assertTelegram(data: TelegramLogin) {
     const res = verifyTelegramLogin(data, this.config.get('TELEGRAM_BOT_TOKEN'));
     if (!res.ok) {
       if (res.reason === 'not_configured') throw Errors.serviceUnavailable('TELEGRAM_NOT_CONFIGURED', 'Telegram orqali kirish sozlanmagan');
       if (res.reason === 'expired') throw Errors.unauthorized('Telegram ma\'lumoti eskirgan', 'TELEGRAM_AUTH_EXPIRED');
       throw Errors.unauthorized('Telegram imzosi noto\'g\'ri', 'INVALID_TELEGRAM_HASH');
     }
+    let fresh: string | null;
+    try {
+      fresh = await this.redis.set(`tg:used:${data.hash.toLowerCase()}`, '1', 'EX', TELEGRAM_MAX_AGE_SEC + 600, 'NX');
+    } catch {
+      throw Errors.serviceUnavailable('TELEGRAM_UNAVAILABLE', 'Telegram orqali kirish vaqtincha mavjud emas');
+    }
+    if (fresh !== 'OK') throw Errors.unauthorized('Telegram ma\'lumoti allaqachon ishlatilgan', 'TELEGRAM_AUTH_REPLAYED');
   }
 
   // ------------------------------------------------------------------ Tokenlar
@@ -166,9 +221,9 @@ export class AuthService {
     let token = bodyToken;
     let viaCookie = false;
     if (!token) {
-      token = ctx.req.cookies?.[REFRESH_COOKIE];
+      token = readRefreshCookie(ctx.req, this.config);
       viaCookie = Boolean(token);
-      if (viaCookie) assertCsrf(ctx.req);
+      if (token) assertCsrf(ctx.req, this.config, this.tokens.parseRefresh(token)?.sessionId);
     }
     if (!token) throw Errors.unauthorized('Refresh token yo\'q', 'INVALID_REFRESH_TOKEN');
     const { session, refreshToken } = await this.sessions.rotate(token, requestMeta(ctx.req));
@@ -185,12 +240,12 @@ export class AuthService {
   async logout(user: AuthUser | undefined, bodyToken: string | undefined, ctx: HttpCtx): Promise<void> {
     let sessionId = user?.sessionId;
     if (!sessionId) {
-      const token = bodyToken ?? ctx.req.cookies?.[REFRESH_COOKIE];
-      if (!bodyToken && token) assertCsrf(ctx.req);
+      const token = bodyToken ?? readRefreshCookie(ctx.req, this.config);
       sessionId = token ? this.tokens.parseRefresh(token)?.sessionId : undefined;
+      if (!bodyToken && token) assertCsrf(ctx.req, this.config, sessionId);
     }
     if (sessionId) await this.sessions.revoke(sessionId, 'logout');
-    clearAuthCookies(ctx.reply, this.config);
+    clearAuthCookies(ctx.req, ctx.reply, this.config);
   }
 
   async listSessions(user: AuthUser): Promise<SessionInfo[]> {
@@ -249,35 +304,47 @@ export class AuthService {
     return this.otp.request(phone, 'link_phone', requestMeta(req), { userId: user.id });
   }
 
-  async linkPhone(user: AuthUser, phone: string, code: string): Promise<IdentityInfo[]> {
-    await this.otp.verify(phone, 'link_phone', code);
-    await this.linkIdentity(user.id, 'phone', phone, { verified: true });
+  /** Kod aynan shu foydalanuvchi so'ragan bo'lishi shart (otp.userId === user.id). */
+  async linkPhone(user: AuthUser, phone: string, code: string, req: FastifyRequest): Promise<IdentityInfo[]> {
+    await this.otp.verify(phone, 'link_phone', code, { userId: user.id });
+    const identity = await this.linkIdentity(user.id, 'phone', phone, { verified: true });
     const taken = await this.prisma.user.findFirst({ where: { phone, deletedAt: null }, select: { id: true } });
     if (!taken) await this.prisma.user.update({ where: { id: user.id }, data: { phone, phoneVerifiedAt: new Date() } });
+    await this.onLinked(user, identity, req);
     return this.listIdentities(user.id);
   }
 
-  async linkEmail(user: AuthUser, emailRaw: string, password: string): Promise<IdentityInfo[]> {
+  async linkEmail(user: AuthUser, emailRaw: string, password: string, req: FastifyRequest): Promise<IdentityInfo[]> {
     const email = emailRaw.toLowerCase();
-    await this.linkIdentity(user.id, 'email', email, { email, passwordHash: await this.passwords.hash(password) });
+    const identity = await this.linkIdentity(user.id, 'email', email, { email, passwordHash: await this.passwords.hash(password) });
     const taken = await this.prisma.user.findFirst({ where: { email, deletedAt: null }, select: { id: true } });
     if (!taken) await this.prisma.user.update({ where: { id: user.id }, data: { email } });
+    await this.onLinked(user, identity, req);
     return this.listIdentities(user.id);
   }
 
-  async linkGoogle(user: AuthUser, idToken: string): Promise<IdentityInfo[]> {
+  async linkGoogle(user: AuthUser, idToken: string, req: FastifyRequest): Promise<IdentityInfo[]> {
     const p = await this.google.verify(idToken);
-    await this.linkIdentity(user.id, 'google', p.sub, { email: p.email, verified: true, profile: { name: p.name, picture: p.picture } });
+    const identity = await this.linkIdentity(user.id, 'google', p.sub, { email: p.email, verified: true, profile: { name: p.name, picture: p.picture } });
+    await this.onLinked(user, identity, req);
     return this.listIdentities(user.id);
   }
 
-  async linkTelegram(user: AuthUser, data: TelegramLogin): Promise<IdentityInfo[]> {
-    this.assertTelegram(data);
-    await this.linkIdentity(user.id, 'telegram', String(data.id), {
+  async linkTelegram(user: AuthUser, data: TelegramLogin, req: FastifyRequest): Promise<IdentityInfo[]> {
+    await this.assertTelegram(data);
+    const identity = await this.linkIdentity(user.id, 'telegram', String(data.id), {
       verified: true,
       profile: { username: data.username, firstName: data.first_name, lastName: data.last_name },
     });
+    await this.onLinked(user, identity, req);
     return this.listIdentities(user.id);
+  }
+
+  /** Yangi kirish usuli: audit + foydalanuvchiga xavfsizlik bildirishnomasi. */
+  private async onLinked(user: AuthUser, identity: { id: string; provider: AuthProvider; created: boolean }, req: FastifyRequest) {
+    if (!identity.created) return;
+    await this.audit.log({ actorUserId: user.id, action: 'auth.identity.link', entityType: 'auth_identity', entityId: identity.id, meta: { provider: identity.provider }, ...this.auditMeta(req) });
+    await this.notifier.notify(user.id, 'login_method_linked', { provider: identity.provider });
   }
 
   async unlinkIdentity(user: AuthUser, identityId: string, meta: RequestMeta): Promise<IdentityInfo[]> {
@@ -287,6 +354,7 @@ export class AuthService {
     if (identities.length <= 1) throw Errors.badRequest('LAST_IDENTITY', 'Oxirgi kirish usulini o\'chirib bo\'lmaydi');
     await this.prisma.authIdentity.delete({ where: { id: target.id } });
     await this.audit.log({ actorUserId: user.id, action: 'auth.identity.unlink', entityType: 'auth_identity', entityId: target.id, meta: { provider: target.provider }, ip: meta.ip, userAgent: meta.userAgent, requestId: meta.requestId });
+    await this.notifier.notify(user.id, 'login_method_unlinked', { provider: target.provider });
     return this.listIdentities(user.id);
   }
 
@@ -298,10 +366,10 @@ export class AuthService {
   ) {
     const existing = await this.prisma.authIdentity.findUnique({ where: { provider_providerUserId: { provider, providerUserId } } });
     if (existing && existing.userId !== userId) throw Errors.conflict('IDENTITY_IN_USE', 'Bu kirish usuli boshqa akkauntga bog\'langan');
-    if (existing) return existing;
+    if (existing) return { id: existing.id, provider, created: false };
     const sameProvider = await this.prisma.authIdentity.count({ where: { userId, provider } });
     if (sameProvider > 0) throw Errors.conflict('PROVIDER_ALREADY_LINKED', 'Bu turdagi kirish usuli allaqachon bog\'langan');
-    return this.prisma.authIdentity.create({
+    const created = await this.prisma.authIdentity.create({
       data: {
         userId,
         provider,
@@ -313,21 +381,83 @@ export class AuthService {
         profile: (extra.profile as Prisma.InputJsonValue | undefined) ?? undefined,
       },
     });
+    return { id: created.id, provider, created: true };
   }
 
   // ------------------------------------------------------------------ 2FA va step-up
 
-  async startTotpSetup(user: AuthUser) {
+  /**
+   * 2FA omilini qo'shish/almashtirish huquqi (C1: qayta ro'yxatdan o'tkazish orqali 2FA'ni chetlab o'tishga qarshi):
+   * - Tasdiqlangan omil BOR: sessiya 2FA bilan tasdiqlangan (`mfa=true`) + so'nggi 5 daqiqada step-up.
+   * - Omil YO'Q, xodim: admin bergan bir martalik enrolment tokeni; tizimda hali birorta xodimda 2FA bo'lmasa
+   *   (bootstrap — birinchi super admin) birinchi omil bilan step-up yetarli.
+   * - Omil yo'q, oddiy foydalanuvchi: qo'shimcha shart yo'q (ixtiyoriy 2FA).
+   */
+  private async assertMayEnrol(user: AuthUser, enrolmentToken: string | undefined): Promise<{ replacing: boolean; viaToken: boolean }> {
+    if (await this.mfa.hasVerifiedFactor(user.id)) {
+      await this.assertRecentStepUp(user, MFA_CHANGE_STEP_UP_SEC, { requireMfa: true });
+      return { replacing: true, viaToken: false };
+    }
+    if (isStaff(await this.users.rolesOf(user.id))) {
+      if (enrolmentToken) {
+        if (!(await this.enrolment.check(user.id, enrolmentToken))) {
+          throw Errors.forbidden('Enrolment tokeni noto\'g\'ri yoki muddati tugagan', 'MFA_ENROLMENT_TOKEN_INVALID');
+        }
+        return { replacing: false, viaToken: true };
+      }
+      const anyStaffMfa = await this.prisma.mfaFactor.count({
+        where: { verifiedAt: { not: null }, user: { deletedAt: null, roles: { some: { role: 'staff' } } } },
+      });
+      if (anyStaffMfa > 0) {
+        throw Errors.forbidden('Xodim 2FA\'ni faqat admin bergan enrolment tokeni bilan yoqadi', 'MFA_ENROLMENT_TOKEN_REQUIRED');
+      }
+      await this.assertRecentStepUp(user, MFA_CHANGE_STEP_UP_SEC);
+    }
+    return { replacing: false, viaToken: false };
+  }
+
+  /** Sessiya holati DB'dan (JWT'dagi `mfa` belgisi step-up'dan keyin eskirgan bo'lishi mumkin). */
+  private async assertRecentStepUp(user: AuthUser, maxAgeSec: number, opts: { requireMfa?: boolean } = {}) {
+    const session = await this.prisma.session.findUnique({ where: { id: user.sessionId }, select: { reauthenticatedAt: true, mfaVerifiedAt: true } });
+    if (opts.requireMfa && !(session?.mfaVerifiedAt && Date.now() - session.mfaVerifiedAt.getTime() < MFA_VALIDITY_MS)) {
+      throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
+    }
+    const at = session?.reauthenticatedAt?.getTime() ?? 0;
+    if (Date.now() - at > maxAgeSec * 1000) throw Errors.forbidden('Bu amal uchun qayta tasdiqlash kerak', 'STEP_UP_REQUIRED');
+  }
+
+  async startTotpSetup(user: AuthUser, enrolmentToken?: string) {
+    await this.assertMayEnrol(user, enrolmentToken);
     const u = await this.users.findActiveById(user.id);
     return this.mfa.startTotpSetup(user.id, u.email ?? u.phone ?? u.displayName);
   }
 
-  async confirmTotpSetup(user: AuthUser, code: string, ctx: HttpCtx) {
-    const recoveryCodes = await this.mfa.confirmTotpSetup(user.id, code);
-    const now = new Date();
-    await this.sessions.touch(user.sessionId, { mfaVerifiedAt: now, reauthenticatedAt: now });
-    await this.audit.log({ actorUserId: user.id, action: 'auth.mfa.enable', entityType: 'user', entityId: user.id, ...this.auditMeta(ctx.req) });
+  /**
+   * Omilni tasdiqlash. Sessiyaning 2FA/step-up holatini O'ZGARTIRMAYDI: birinchi marta yoqilganda klient
+   * keyingi kod bilan `/auth/mfa/verify` chaqiradi. Almashtirilganda boshqa sessiyalar bekor qilinadi.
+   */
+  async confirmTotpSetup(user: AuthUser, code: string, enrolmentToken: string | undefined, ctx: HttpCtx) {
+    const { replacing, viaToken } = await this.assertMayEnrol(user, enrolmentToken);
+    await this.throttleMfa(user.id);
+    const recoveryCodes = await this.mfa.confirmTotpSetup(user.id, code, { replaceExisting: replacing });
+    if (viaToken) await this.enrolment.consume(user.id);
+    if (replacing) await this.sessions.revokeAllForUser(user.id, 'user_revoked', user.sessionId);
+    const action = replacing ? 'auth.mfa.replace' : 'auth.mfa.enable';
+    await this.audit.log({ actorUserId: user.id, action, entityType: 'user', entityId: user.id, meta: { viaEnrolmentToken: viaToken }, ...this.auditMeta(ctx.req) });
+    await this.notifier.notify(user.id, replacing ? 'mfa_replaced' : 'mfa_enabled');
     return { recoveryCodes, auth: await this.reissue(user, ctx) };
+  }
+
+  /** Admin: xodimga birinchi 2FA omili uchun bir martalik token (o'ziga berib bo'lmaydi). */
+  async issueMfaEnrolmentToken(actor: AuthUser, targetUserId: string, req: FastifyRequest) {
+    if (actor.id === targetUserId) throw Errors.forbidden('O\'zingizga token berib bo\'lmaydi', 'FOUR_EYES_SELF');
+    const target = await this.prisma.user.findFirst({ where: { id: targetUserId, deletedAt: null }, select: { id: true } });
+    if (!target || !isStaff(await this.users.rolesOf(targetUserId))) throw Errors.notFound('Xodim topilmadi');
+    if (await this.mfa.hasVerifiedFactor(targetUserId)) throw Errors.conflict('MFA_ALREADY_ENABLED', 'Xodimda 2FA allaqachon yoqilgan');
+    const issued = await this.enrolment.issue(targetUserId);
+    await this.audit.log({ actorUserId: actor.id, action: 'auth.mfa.enrolment_token.issue', entityType: 'user', entityId: targetUserId, ...this.auditMeta(req) });
+    await this.notifier.notify(targetUserId, 'mfa_enrolment_token_issued');
+    return issued;
   }
 
   async verifyMfa(user: AuthUser, code: string, ctx: HttpCtx): Promise<AuthResult> {
@@ -342,11 +472,15 @@ export class AuthService {
     if (isStaff(user.roles)) throw Errors.forbidden('Xodimlar uchun 2FA majburiy', 'MFA_REQUIRED_FOR_STAFF');
     await this.mfa.disable(user.id);
     await this.audit.log({ actorUserId: user.id, action: 'auth.mfa.disable', entityType: 'user', entityId: user.id, ...this.auditMeta(req) });
+    await this.notifier.notify(user.id, 'mfa_disabled');
   }
 
-  async regenerateRecoveryCodes(user: AuthUser): Promise<string[]> {
+  async regenerateRecoveryCodes(user: AuthUser, req: FastifyRequest): Promise<string[]> {
     if (!(await this.mfa.hasVerifiedFactor(user.id))) throw Errors.badRequest('MFA_NOT_ENABLED', '2FA yoqilmagan');
-    return this.mfa.regenerateRecoveryCodes(user.id);
+    const codes = await this.mfa.regenerateRecoveryCodes(user.id);
+    await this.audit.log({ actorUserId: user.id, action: 'auth.mfa.recovery_codes', entityType: 'user', entityId: user.id, ...this.auditMeta(req) });
+    await this.notifier.notify(user.id, 'mfa_recovery_codes_regenerated');
+    return codes;
   }
 
   async requestStepUpSms(user: AuthUser, req: FastifyRequest) {
@@ -372,7 +506,7 @@ export class AuthService {
     } else {
       const u = await this.users.findActiveById(user.id);
       if (!u.phone) throw Errors.badRequest('NO_PHONE', 'Akkauntga telefon raqam bog\'lanmagan');
-      await this.otp.verify(u.phone, 'step_up', body.code);
+      await this.otp.verify(u.phone, 'step_up', body.code, { userId: user.id });
     }
     const now = new Date();
     await this.sessions.touch(user.sessionId, body.method === 'totp' ? { reauthenticatedAt: now, mfaVerifiedAt: now } : { reauthenticatedAt: now });
@@ -476,6 +610,7 @@ export class AuthService {
       roles: me.roles,
       mfa: mfaVerified,
       mfae: user.mfaEnabled,
+      tv: user.tokenVersion,
     });
     const result: AuthResult = {
       user: me,
@@ -485,7 +620,8 @@ export class AuthService {
       ...(isNewUser !== undefined ? { isNewUser } : {}),
     };
     if (transport === 'cookie') {
-      result.csrfToken = setAuthCookies(ctx.reply, this.config, {
+      result.csrfToken = setAuthCookies(ctx.req, ctx.reply, this.config, {
+        sessionId: session.id,
         accessToken,
         refreshToken,
         accessTtl: this.tokens.accessTtl,

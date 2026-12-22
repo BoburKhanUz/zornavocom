@@ -20,6 +20,15 @@ esac
 export DATABASE_URL="$URL"
 export PRISMA_HIDE_UPDATE_MESSAGE=1 CHECKPOINT_DISABLE=1
 
-npx --no-install prisma migrate deploy
-npx --no-install prisma db execute --schema prisma/schema.prisma --file prisma/sql/ensure-partitions.sql
+# Prisma CLI faqat `migrate` image'da (apps/api/Dockerfile --target migrate) yoki dev muhitida bor.
+if [ -x ./node_modules/.bin/prisma ]; then
+  PRISMA=./node_modules/.bin/prisma
+elif command -v prisma >/dev/null 2>&1; then
+  PRISMA=prisma
+else
+  echo "migrate: Prisma CLI topilmadi — runtime image'da CLI yo'q; migratsiya uchun 'migrate' target image'ini ishlating" >&2
+  exit 1
+fi
+$PRISMA migrate deploy
+$PRISMA db execute --schema prisma/schema.prisma --file prisma/sql/ensure-partitions.sql
 echo "migrate: tayyor (migratsiyalar + partitsiyalar)"

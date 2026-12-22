@@ -13,6 +13,7 @@ import { CsrfGuard } from './auth/guards/csrf.guard';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { MaintenanceGuard } from './auth/guards/maintenance.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
+import { RevocationModule } from './auth/revocation.service';
 import { CatalogModule } from './catalog/catalog.module';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { LOG_REDACT_PATHS } from './common/security/mask.util';
@@ -65,6 +66,7 @@ function hasPinoPretty(): boolean {
     PrismaModule,
     RedisModule,
     SecurityModule,
+    RevocationModule,
     ThrottlerModule.forRootAsync({
       inject: [REDIS],
       useFactory: (redis: Redis) => ({

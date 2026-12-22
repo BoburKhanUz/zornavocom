@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type User } from '@prisma/client';
+import { Prisma, type BanScope, type User } from '@prisma/client';
 import { LOCALES, type Locale, type Role, type UpdateMe, type UserMe } from '@zornavo/shared';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
 import { PrismaService } from '../prisma/prisma.service';
+import { RevocationService } from '../auth/revocation.service';
 
 const ME_INCLUDE = { roles: true, avatar: { select: { storageKey: true } } } satisfies Prisma.UserInclude;
 type UserWithRoles = Prisma.UserGetPayload<{ include: typeof ME_INCLUDE }>;
@@ -14,6 +15,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
+    private readonly revocation: RevocationService,
   ) {}
 
   async findActiveById(id: string): Promise<UserWithRoles> {
@@ -37,9 +39,13 @@ export class UsersService {
    * auth_identities, 2FA, push tokenlar o'chiriladi, sessiyalar bekor qilinadi, tokenVersion oshiriladi.
    * Moliyaviy/huquqiy yozuvlar (to'lovlar, imzolar, ledger) FK SetNull/Restrict bilan saqlanadi;
    * play_events'dagi user_id anonim statistikaga qoladi (FK yo'q).
+   * Access tokenlar ham darhol bekor: avval Redis belgilari (yozilmasa 503, hech narsa o'zgarmaydi), keyin DB,
+   * so'ng yangi tokenVersion Redis'ga yoziladi.
    */
   async anonymize(userId: string): Promise<void> {
     const now = new Date();
+    const active = await this.prisma.session.findMany({ where: { userId, revokedAt: null }, select: { id: true } });
+    await this.revocation.markSessionsRevoked(active.map((s) => s.id));
     await this.prisma.$transaction([
       this.prisma.authIdentity.deleteMany({ where: { userId } }),
       this.prisma.mfaRecoveryCode.deleteMany({ where: { userId } }),
@@ -69,6 +75,27 @@ export class UsersService {
         },
       }),
     ]);
+    await this.revocation.publishTokenVersion(userId);
+  }
+
+  /** Akkauntni bloklash: status `blocked` + barcha sessiyalar va access tokenlar darhol bekor. */
+  async block(userId: string): Promise<void> {
+    const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true } });
+    if (!user) throw Errors.notFound('Foydalanuvchi topilmadi');
+    await this.prisma.user.update({ where: { id: userId }, data: { status: 'blocked' } });
+    await this.revocation.revokeUser(userId, 'account_blocked');
+  }
+
+  /** Ban. `full` — kirish taqiqlanadi: sessiyalar va access tokenlar darhol bekor qilinadi. */
+  async ban(userId: string, opts: { scope: BanScope; reason: string; until?: Date | null; createdById: string }): Promise<{ id: string }> {
+    const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true } });
+    if (!user) throw Errors.notFound('Foydalanuvchi topilmadi');
+    const ban = await this.prisma.userBan.create({
+      data: { userId, scope: opts.scope, reason: opts.reason, until: opts.until ?? null, createdById: opts.createdById },
+      select: { id: true },
+    });
+    if (opts.scope === 'full') await this.revocation.revokeUser(userId, 'account_blocked');
+    return ban;
   }
 
   async rolesOf(userId: string): Promise<Role[]> {

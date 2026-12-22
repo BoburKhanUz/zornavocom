@@ -6,6 +6,9 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { PermissionService } from '../src/rbac/permission.service';
 import { bootApp, flushRedis, injector, lastOtp, resetDb, type Inject } from './utils';
 
+/** Keyingi TOTP qadami kodi (tasdiqlashda joriy qadam band — replay himoyasi). */
+const nextTotp = (secret: string) => authenticator.clone({ epoch: Date.now() + 30_000 }).generate(secret);
+
 describe('Auth e2e: telefon → /me → refresh → logout', () => {
   let app: NestFastifyApplication;
   let http: Inject;
@@ -139,12 +142,16 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
   });
 
   it("email: ro'yxatdan o'tish, kirish, bir xil xato xabari (enumeration yo'q)", async () => {
+    // L1: ro'yxatdan o'tish javobi bir xil (email band bo'lsa ham), sessiya ochilmaydi — keyin login.
     const reg = await http({ method: 'POST', url: '/auth/email/register', payload: { email: 'Test@Example.com', password: 'Str0ngPassw0rd!', displayName: 'Vali' } });
-    expect(reg.statusCode).toBe(201);
-    expect(reg.json().user.email).toBe('test@example.com');
+    expect(reg.statusCode).toBe(202);
+    expect(reg.json()).toEqual({ status: 'accepted' });
     const dup = await http({ method: 'POST', url: '/auth/email/register', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!', displayName: 'X' } });
-    expect(dup.statusCode).toBe(409);
-    expect((await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!' } })).statusCode).toBe(200);
+    expect(dup.statusCode).toBe(202);
+    expect(dup.json()).toEqual(reg.json());
+    const login = await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!' } });
+    expect(login.statusCode).toBe(200);
+    expect(login.json().user.email).toBe('test@example.com');
     const wrongPass = await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'test@example.com', password: 'nope' } });
     const noUser = await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'ghost@example.com', password: 'nope' } });
     expect(wrongPass.json()).toEqual(noUser.json());
@@ -174,6 +181,14 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect(denied.statusCode).toBe(403);
     expect(denied.json().code).toBe('MFA_REQUIRED');
 
+    // Bootstrap: tizimda hali hech bir xodimda 2FA yo'q — birinchi omil bilan step-up (SMS) yetarli.
+    const noStepUp = await http({ method: 'POST', url: '/auth/mfa/totp/setup', headers: bearer(r1.tokens.accessToken) });
+    expect(noStepUp.json().code).toBe('STEP_UP_REQUIRED');
+    await flushRedis(); // telefon bo'yicha daqiqalik OTP cheklovi
+    expect((await http({ method: 'POST', url: '/auth/step-up/sms', headers: bearer(r1.tokens.accessToken) })).statusCode).toBe(200);
+    const smsStepUp = await http({ method: 'POST', url: '/auth/step-up', headers: bearer(r1.tokens.accessToken), payload: { method: 'sms', code: lastOtp(app, '+998901000006') } });
+    expect(smsStepUp.statusCode).toBe(200);
+
     const setup = (await http({ method: 'POST', url: '/auth/mfa/totp/setup', headers: bearer(r1.tokens.accessToken) })).json();
     expect(setup.otpauthUrl).toContain('otpauth://totp/');
     const factor = await prisma.mfaFactor.findFirst({ where: { userId } });
@@ -184,37 +199,43 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect(confirm.statusCode).toBe(200);
     const { recoveryCodes, auth: a2 } = confirm.json();
     expect(recoveryCodes).toHaveLength(10);
-    expect(a2.mfaRequired).toBe(false);
-    const at = a2.tokens.accessToken;
+    // C1: omilni yoqish sessiyani 2FA bilan tasdiqlangan deb belgilamaydi — alohida /auth/mfa/verify kerak.
+    expect(a2.mfaRequired).toBe(true);
+    expect((await http({ method: 'GET', url: '/admin/settings', headers: bearer(a2.tokens.accessToken) })).json().code).toBe('MFA_REQUIRED');
+    const verified = await http({ method: 'POST', url: '/auth/mfa/verify', headers: bearer(a2.tokens.accessToken), payload: { code: nextTotp(setup.secret) } });
+    expect(verified.statusCode).toBe(200);
+    expect(verified.json().mfaRequired).toBe(false);
+    const at = verified.json().tokens.accessToken;
 
     const allowed = await http({ method: 'GET', url: '/admin/settings', headers: bearer(at) });
     expect(allowed.statusCode).toBe(200);
     expect(allowed.json().min_play_seconds).toBe(30);
 
-    const put = await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: 6 } });
+    // Oddiy (to'rt ko'z talab qilmaydigan) sozlama darhol qo'llanadi.
+    const put = await http({ method: 'PUT', url: '/admin/settings/min_play_seconds', headers: bearer(at), payload: { value: 31 } });
     expect(put.statusCode).toBe(200);
-    expect(put.json()).toEqual({ key: 'free_skip_limit_per_hour', value: 6 });
+    expect(put.json()).toEqual({ key: 'min_play_seconds', value: 31 });
     const pub = (await http({ method: 'GET', url: '/settings/public' })).json();
-    expect(pub.free_skip_limit_per_hour).toBe(6);
+    expect(pub.min_play_seconds).toBe(31);
     expect(pub.platform_share_bps).toBeUndefined();
 
-    expect((await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: -1 } })).statusCode).toBe(400);
+    expect((await http({ method: 'PUT', url: '/admin/settings/min_play_seconds', headers: bearer(at), payload: { value: -1 } })).statusCode).toBe(400);
 
     await prisma.session.updateMany({ where: { userId }, data: { reauthenticatedAt: new Date(Date.now() - 3600_000) } });
-    const stale = await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: 7 } });
+    const stale = await http({ method: 'PUT', url: '/admin/settings/min_play_seconds', headers: bearer(at), payload: { value: 32 } });
     expect(stale.json().code).toBe('STEP_UP_REQUIRED');
     const su = await http({ method: 'POST', url: '/auth/step-up', headers: bearer(at), payload: { method: 'totp', code: recoveryCodes[0] } });
     expect(su.statusCode).toBe(200);
     const su2 = await http({ method: 'POST', url: '/auth/step-up', headers: bearer(at), payload: { method: 'totp', code: recoveryCodes[0] } });
     expect(su2.json().code).toBe('MFA_INVALID_CODE');
-    expect((await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: 7 } })).statusCode).toBe(200);
+    expect((await http({ method: 'PUT', url: '/admin/settings/min_play_seconds', headers: bearer(at), payload: { value: 32 } })).statusCode).toBe(200);
 
     expect((await http({ method: 'DELETE', url: '/auth/mfa', headers: bearer(at) })).json().code).toBe('MFA_REQUIRED_FOR_STAFF');
 
     await new Promise((r) => setTimeout(r, 100));
     const logs = await prisma.auditLog.findMany({ where: { action: 'settings.update' } });
     expect(logs.length).toBe(2);
-    expect(logs[0]).toMatchObject({ actorUserId: userId, entityType: 'setting', entityId: 'free_skip_limit_per_hour' });
+    expect(logs[0]).toMatchObject({ actorUserId: userId, entityType: 'setting', entityId: 'min_play_seconds' });
     await expect(prisma.auditLog.update({ where: { id: logs[0].id }, data: { action: 'tampered' } })).rejects.toThrow();
     await expect(prisma.auditLog.delete({ where: { id: logs[0].id } })).rejects.toThrow();
 
@@ -229,9 +250,14 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
   });
 
   it('health, metrics va xato formati', async () => {
+    // L3: ommaviy /health faqat holat; tafsilotlar /health/details (metrics kabi himoyalangan).
     const h = await http({ method: 'GET', url: '/health' });
     expect(h.statusCode).toBe(200);
-    expect(h.json()).toMatchObject({ status: 'ok', checks: { database: { ok: true }, redis: { ok: true } } });
+    expect(h.json()).toEqual({ status: 'ok' });
+    const d = await http({ method: 'GET', url: '/health/details' });
+    expect(d.statusCode).toBe(200);
+    expect(d.json()).toMatchObject({ status: 'ok', checks: { database: { ok: true }, redis: { ok: true } } });
+    expect((await http({ method: 'GET', url: '/health/details', headers: { 'x-forwarded-for': '1.2.3.4' } })).statusCode).toBe(404);
     const nf = await http({ method: 'GET', url: '/does-not-exist' });
     expect(nf.statusCode).toBe(404);
     expect(nf.json()).toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
@@ -242,6 +268,8 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect(text).toContain('http_request_duration_seconds_bucket');
     expect(text).toContain('route="/health"');
     expect(text).toContain('process_cpu_user_seconds_total');
+    // L7: Turnstile o'chiq — metrika 0 (productionda alert).
+    expect(text).toMatch(/zornavo_turnstile_enabled\{[^}]*\} 0/);
     // Proksi (Traefik/Cloudflare) orqali kelgan so'rovga yopiq
     expect((await http({ method: 'GET', url: '/metrics', headers: { 'cf-connecting-ip': '1.2.3.4' } })).statusCode).toBe(404);
     expect((await http({ method: 'GET', url: '/metrics', headers: { 'x-forwarded-for': '1.2.3.4' } })).statusCode).toBe(404);

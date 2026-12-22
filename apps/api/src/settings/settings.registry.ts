@@ -30,15 +30,16 @@ export const SETTINGS = {
   },
   /** SMS provayderlar tartibi (bo'sh bo'lsa SMS_PROVIDERS env ishlatiladi). */
   sms_providers_order: { schema: z.array(z.string()), default: [] as string[], public: false },
-  /** Kunlik SMS soni chegarasi (budjet). Oshsa SMS yuborilmaydi va alert yoziladi. */
-  sms_daily_budget: { schema: z.number().int().min(0), default: 5000, public: false },
+  /** Kunlik SMS soni chegarasi (budjet). Oshsa SMS yuborilmaydi va alert yoziladi. 0 — umuman yuborilmaydi. */
+  sms_daily_budget: { schema: z.number().int().min(0).max(1_000_000), default: 5000, public: false },
+  /** Chegaralar: noto'g'ri sozlama bilan cheklovlarni amalda o'chirib bo'lmaydi. */
   otp_limits: {
     schema: z.object({
-      perPhonePerMinute: z.number().int().min(1),
-      perPhonePerHour: z.number().int().min(1),
-      perPhonePerDay: z.number().int().min(1),
-      perIpPerHour: z.number().int().min(1),
-      perDevicePerHour: z.number().int().min(1),
+      perPhonePerMinute: z.number().int().min(1).max(3),
+      perPhonePerHour: z.number().int().min(1).max(20),
+      perPhonePerDay: z.number().int().min(1).max(50),
+      perIpPerHour: z.number().int().min(1).max(500),
+      perDevicePerHour: z.number().int().min(1).max(30),
       maxAttempts: z.number().int().min(1).max(10),
       ttlSeconds: z.number().int().min(60).max(900),
     }),
@@ -63,6 +64,30 @@ export const SETTINGS = {
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
+
+/**
+ * To'rt ko'z (four-eyes) talab qilinadigan sozlamalar: `PUT /admin/settings/:key` darhol qo'llamaydi,
+ * `approval_requests` yaratadi; boshqa admin tasdiqlagach qo'llanadi (FOUR_EYES_ACTIONS: `settings.update`).
+ * Ro'yxat aniq: SMS budjeti va OTP himoyasi, narx/daromad, skip limiti, reklama chastotasi, bepul rejim.
+ */
+export const FOUR_EYES_SETTING_KEYS = [
+  'sms_daily_budget',
+  'sms_providers_order',
+  'otp_captcha_mode',
+  'otp_captcha_ip_threshold',
+  'otp_limits',
+  'otp_allowed_phone_prefixes',
+  'password_max_failed_attempts',
+  'free_skip_limit_per_hour',
+  'ad_frequency_tracks',
+  'ads_enabled',
+  'all_free_mode',
+  'platform_share_bps',
+  'payout_min_amount_minor',
+  'subscription_grace_days',
+] as const satisfies readonly SettingKey[];
+
+export const requiresFourEyes = (key: SettingKey): boolean => (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]['schema']>;
 
 export const isSettingKey = (key: string): key is SettingKey => Object.prototype.hasOwnProperty.call(SETTINGS, key);

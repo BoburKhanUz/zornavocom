@@ -7,6 +7,9 @@ import { isStaff, STAFF_ROLE, type AuthUser } from '../../common/security/auth-u
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
 
+/** Sessiyadagi 2FA tasdig'i shuncha vaqt amal qiladi (AuthService bilan bir xil). */
+const MFA_VALIDITY_MS = 12 * 3600 * 1000;
+
 /**
  * Rollar (RBAC), admin ruxsatlari, 2FA va qayta tasdiqlash (step-up) tekshiruvi.
  * - `@RequirePermission(...)`: `staff` roli + 2FA + AdminRole orqali ruxsat (yoki grantsAll).
@@ -45,7 +48,16 @@ export class RolesGuard implements CanActivate {
     if (perms?.length && !(await this.permissions.has(user, ...perms))) throw Errors.forbidden();
 
     if (stepUp !== undefined) {
-      const session = await this.prisma.session.findUnique({ where: { id: user.sessionId }, select: { reauthenticatedAt: true } });
+      const session = await this.prisma.session.findUnique({
+        where: { id: user.sessionId },
+        select: { reauthenticatedAt: true, mfaVerifiedAt: true, user: { select: { mfaEnabled: true } } },
+      });
+      // 2FA yoqilgan foydalanuvchi uchun step-up marshrutlari 2FA tasdiqlangan sessiyani ham talab qiladi
+      // (holat DB'dan: JWT'dagi belgi step-up'dan keyin yangilanmagan bo'lishi mumkin).
+      const mfaFresh = Boolean(session?.mfaVerifiedAt && Date.now() - session.mfaVerifiedAt.getTime() < MFA_VALIDITY_MS);
+      if ((session?.user.mfaEnabled || user.mfaEnabled) && !mfaFresh && !user.mfa) {
+        throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
+      }
       const at = session?.reauthenticatedAt?.getTime() ?? 0;
       if (Date.now() - at > stepUp * 1000) {
         throw Errors.forbidden('Bu amal uchun qayta tasdiqlash kerak', 'STEP_UP_REQUIRED');
