@@ -79,9 +79,11 @@ describe('legal-change-notify', () => {
   });
 
   it('shablon matni 4 tilda (email/push)', () => {
+    // ISO sana parametri tilga mos o'qiladigan shaklda (Toshkent vaqti, o'zbek oylari ICU'siz)
+    const expected: Record<string, string> = { 'uz-Latn': '25-yanvar, 2027', 'uz-Cyrl': '25-январ, 2027', ru: '25 января 2027', en: '25 January 2027' };
     for (const l of ['uz-Latn', 'uz-Cyrl', 'ru', 'en']) {
       const t = renderText('notifications.legal_update', l, { document: 'X', date: '2027-01-25' });
-      expect(t.body).toContain('2027-01-25');
+      expect(t.body).toContain(expected[l]);
       expect(t.title).toContain('X');
     }
   });

@@ -372,7 +372,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 
 /**
  * ISO sana parametri (`2027-01-25` yoki `2027-01-25T10:00:00Z`) — o'qiladigan shaklga (Toshkent vaqti, o'zbekcha oy
- * nomlari ICU'siz — @zornavo/shared): "25-yanvar, 2027", "25 января 2027", "January 25, 2027". Faqat sana — UTC kun.
+ * nomlari ICU'siz — @zornavo/shared): "25-yanvar, 2027", "25 января 2027", "25 January 2027". Faqat sana — UTC kun.
  */
 export function formatParamValue(v: unknown, locale?: Locale): string {
   const s = String(v);
