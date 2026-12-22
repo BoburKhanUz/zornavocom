@@ -98,6 +98,8 @@ function TwoFactor() {
   );
 }
 
+const BANK_STATUS_TONE = { pending_verification: 'warning', verified: 'success', rejected: 'danger', disabled: 'neutral' } as const;
+
 function Payout() {
   const { t, locale } = useT();
   const { can } = useSession();
@@ -156,6 +158,12 @@ function Payout() {
                   <p className="font-semibold text-fg">{q.data.bankName}</p>
                   <p className="tabular font-mono text-sm tracking-wider text-fg-muted">{q.data.accountMasked}</p>
                   <p className="text-xs text-fg-subtle">{q.data.holderName} · {t('settings.updatedAt', { date: formatDateTime(q.data.updatedAt, locale) })}</p>
+                  {q.data.status && (
+                    <div className="mt-2 flex flex-col gap-1" role="status">
+                      <Badge tone={BANK_STATUS_TONE[q.data.status]} className="self-start">{t(`settings.bankStatus.${q.data.status}`)}</Badge>
+                      <p className="max-w-md text-xs text-fg-muted">{t(`settings.bankStatusHint.${q.data.status}`)}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (

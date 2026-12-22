@@ -203,7 +203,7 @@ export function mockApi(): StudioApi {
     },
     bankDetails: () => mockDelay(db.bank),
     updateBankDetails: async (d) => {
-      db.bank = { holderName: d.holderName.toUpperCase(), bankName: d.bankName, accountMasked: `•••• •••• •••• ${d.account.slice(-4)}`, updatedAt: new Date().toISOString() };
+      db.bank = { holderName: d.holderName.toUpperCase(), bankName: d.bankName, accountMasked: `•••• •••• •••• ${d.account.slice(-4)}`, updatedAt: new Date().toISOString(), status: 'pending_verification' };
       return mockDelay(db.bank, 700);
     },
     totpSetup: async () => {
