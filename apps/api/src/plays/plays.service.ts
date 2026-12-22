@@ -241,7 +241,7 @@ export class PlaysService {
     const now = new Date();
     const floor = new Date(Math.max(now.getTime() - HISTORY_WINDOW_MS, user?.historyClearedAt?.getTime() ?? 0));
     const c = decodeCursor(q.cursor);
-    const hidden = privateIntervals(user?.preferences, now);
+    const hidden = privateIntervals(user?.preferences);
     const where: Prisma.PlayEventWhereInput = {
       userId,
       occurredAt: { gt: floor, lte: new Date(now.getTime() + 3600_000) },

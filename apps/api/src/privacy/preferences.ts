@@ -26,13 +26,12 @@ export function publicPreferences(json: unknown, now = new Date()): UserPreferen
   return { audioQuality: q, privateSession: active, privateSessionExpiresAt: active ? p.privateSession!.expiresAt : null };
 }
 
-/** Tarixdan yashiriladigan oraliqlar (faol seans — hozirgacha). */
-export function privateIntervals(json: unknown, now = new Date()): { from: Date; to: Date }[] {
+/** Tarixdan yashiriladigan oraliqlar (faol seans — tugash vaqtigacha: klient soati biroz oldinda bo'lsa ham yashiriladi). */
+export function privateIntervals(json: unknown): { from: Date; to: Date }[] {
   const p = asStored(json);
   const out = (p.privateIntervals ?? []).map((i) => ({ from: new Date(i.from), to: new Date(i.to) }));
   if (p.privateSession) {
-    const exp = new Date(p.privateSession.expiresAt);
-    out.push({ from: new Date(p.privateSession.startedAt), to: exp < now ? exp : now });
+    out.push({ from: new Date(p.privateSession.startedAt), to: new Date(p.privateSession.expiresAt) });
   }
   return out.filter((i) => Number.isFinite(i.from.getTime()) && Number.isFinite(i.to.getTime()) && i.to > i.from);
 }
