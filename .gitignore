@@ -11,3 +11,4 @@ coverage/
 .DS_Store
 infra/data/
 .claude/worktrees/
+dump.rdb
