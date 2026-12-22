@@ -91,6 +91,7 @@ describe('formatLegalDate', () => {
     expect(formatLegalDate('2027-01-22T20:00:00Z', 'uz-Latn')).toBe('23-yanvar, 2027'); // Toshkent vaqti (UTC+5)
     expect(formatLegalDate('2027-01-22T20:00:00Z', 'uz-Cyrl')).toBe('23-январ, 2027');
     expect(formatLegalDate('2027-01-23T00:00:00Z', 'en')).toContain('2027');
+    expect(formatLegalDate('2027-01-23T00:00:00Z', 'ru')).toBe('23 января 2027');
   });
 });
 

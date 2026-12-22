@@ -47,7 +47,7 @@ export function LegalUpdateBanner() {
   }, [updates.data]);
 
   const box =
-    'mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4 text-sm text-fg md:mx-6 print:hidden';
+    'mx-4 mb-2 mt-3 flex items-start gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4 text-sm text-fg md:mx-6 print:hidden';
 
   if (authed && (acceptance.data?.needsAcceptance || done)) {
     const required = acceptance.data?.items.find((i) => i.required);

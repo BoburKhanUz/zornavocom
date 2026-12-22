@@ -40,5 +40,7 @@ export function formatLegalDate(iso: string, locale: Locale): string {
     );
     return `${parts.day}-${UZ_MONTHS[locale][Number(parts.month) - 1]}, ${parts.year}`;
   }
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Asia/Tashkent' }).format(d);
+  const out = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Asia/Tashkent' }).format(d);
+  // ru: "23 января 2027 г." — matnlar nuqta bilan tugaydi, "г.." bo'lmasligi uchun qisqartma olib tashlanadi.
+  return locale === 'ru' ? out.replace(/\s*г\.$/, '') : out;
 }
