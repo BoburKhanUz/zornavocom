@@ -108,7 +108,12 @@ export type ClientChartPeriod = (typeof CHART_PERIODS)[number];
 export const clientChartSchema = z.object({
   period: z.enum(CHART_PERIODS),
   updatedAt: z.string(),
-  items: z.array(z.object({ rank: z.number().int(), previousRank: z.number().int().nullable(), track: trackSummarySchema })),
+  // Trek chartida `track` doim bor; albom/artist chartlari elementlari (track yo'q) klient ro'yxatidan chiqariladi.
+  items: z
+    .array(z.object({ rank: z.number().int(), previousRank: z.number().int().nullable(), track: trackSummarySchema.optional() }))
+    .transform((rows) =>
+      rows.flatMap((r) => (r.track ? [{ rank: r.rank, previousRank: r.previousRank, track: r.track }] : [])),
+    ),
 });
 export type ClientChart = z.infer<typeof clientChartSchema>;
 
