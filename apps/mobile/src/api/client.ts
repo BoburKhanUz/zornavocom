@@ -1,4 +1,4 @@
-import { authTokensSchema, type AuthTokens } from '@zornavo/shared';
+import { authResultSchema, authTokensSchema, type AuthTokens } from '@zornavo/shared';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { ApiError, ERROR_CODES } from './errors';
 
@@ -38,6 +38,18 @@ export interface ApiClientOptions {
   now?: () => number;
   /** access token tugashidan shuncha ms oldin oldindan yangilanadi. */
   refreshSkewMs?: number;
+  /** Har so'rovga qo'shiladigan sarlavhalar (masalan `X-Device-Id` — qurilma o'rnatish identifikatori). */
+  defaultHeaders?: () => Promise<Record<string, string>>;
+}
+
+/** `/auth/refresh` javobi: API `AuthResult` (tokenlar `tokens` ichida, bearer transport). */
+export function parseRefreshTokens(body: unknown): AuthTokens {
+  const result = authResultSchema.safeParse(body);
+  if (result.success) {
+    if (!result.data.tokens) throw new Error('REFRESH_WITHOUT_TOKENS');
+    return result.data.tokens;
+  }
+  return authTokensSchema.parse(body);
 }
 
 export interface RequestOptions<T> {
@@ -49,7 +61,13 @@ export interface RequestOptions<T> {
 }
 
 export function toStoredTokens(tokens: AuthTokens, now: number): StoredTokens {
-  return { ...tokens, expiresAt: now + tokens.expiresIn * 1000 };
+  // Faqat token maydonlari saqlanadi (kirish javobida `user` va boshqalar ham bo'ladi).
+  return {
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
+    expiresIn: tokens.expiresIn,
+    expiresAt: now + tokens.expiresIn * 1000,
+  };
 }
 
 export function createApiClient(opts: ApiClientOptions) {
@@ -71,10 +89,10 @@ export function createApiClient(opts: ApiClientOptions) {
           method: 'POST',
           path: '/auth/refresh',
           body: { refreshToken: current.refreshToken },
-          headers: { 'Content-Type': 'application/json' },
+          headers: { ...(await opts.defaultHeaders?.()), 'Content-Type': 'application/json' },
         });
         if (res.status >= 200 && res.status < 300) {
-          const tokens = toStoredTokens(authTokensSchema.parse(res.body), now());
+          const tokens = toStoredTokens(parseRefreshTokens(res.body), now());
           await opts.tokenStore.set(tokens);
           return tokens;
         }
@@ -98,7 +116,7 @@ export function createApiClient(opts: ApiClientOptions) {
   }
 
   async function send(method: HttpMethod, path: string, o: RequestOptions<unknown>, token: string | null) {
-    const headers: Record<string, string> = { Accept: 'application/json', ...o.headers };
+    const headers: Record<string, string> = { Accept: 'application/json', ...(await opts.defaultHeaders?.()), ...o.headers };
     if (o.body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
     try {
@@ -136,7 +154,16 @@ export function createApiClient(opts: ApiClientOptions) {
     async setTokens(tokens: AuthTokens) {
       await opts.tokenStore.set(toStoredTokens(tokens, now()));
     },
+    /** Mahalliy sessiyani tugatadi; serverda ham bekor qilish uchun avval `/auth/logout` chaqiriladi (xato bo'lsa ham davom etadi). */
     async logout() {
+      const tokens = await opts.tokenStore.get();
+      if (tokens) {
+        await send('POST', '/auth/logout', { body: { refreshToken: tokens.refreshToken } }, tokens.accessToken).catch(() => undefined);
+      }
+      await endSession('logout');
+    },
+    /** Server allaqachon barcha sessiyalarni bekor qilgan (masalan `/auth/logout/all`) — faqat mahalliy tozalash. */
+    async endLocalSession() {
       await endSession('logout');
     },
     hasTokens: async () => (await opts.tokenStore.get()) !== null,

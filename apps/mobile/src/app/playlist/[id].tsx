@@ -14,6 +14,7 @@ import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { usePlayer } from '@/player';
 import { useAuth } from '@/stores/auth';
+import { useDownloads } from '@/lib/offline/downloads';
 import { useLibrary } from '@/stores/library';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
@@ -32,6 +33,7 @@ export default function PlaylistScreen() {
   const cache = useLibrary((s) => s.trackCache);
   const clearHistory = useLibrary((s) => s.clearHistory);
   const local = playlists.find((p) => p.id === id);
+  const downloadIds = useDownloads((s) => s.ids);
 
   const { title, raw, accent, empty } = useMemo(() => {
     if (id === 'liked')
@@ -41,6 +43,13 @@ export default function PlaylistScreen() {
         accent: '#b45309',
         empty: { title: t('library.emptyLiked'), hint: t('library.emptyLikedHint') },
       };
+    if (id === 'downloads')
+      return {
+        title: t('library.downloads'),
+        raw: downloadIds.map((x) => likedTracks[x] ?? cache[x]).filter((x): x is TrackSummary => Boolean(x)),
+        accent: '#3f3f46',
+        empty: { title: t('library.downloads'), hint: t('library.downloadsHint') },
+      };
     if (id === 'history') return { title: t('library.history'), raw: history, accent: '#1e3a8a', empty: { title: t('library.emptyHistory'), hint: t('library.emptyHistoryHint') } };
     return {
       title: local?.title ?? t('errors.notFound'),
@@ -48,7 +57,7 @@ export default function PlaylistScreen() {
       accent: '#4c1d95',
       empty: { title: t('library.emptyPlaylist'), hint: undefined },
     };
-  }, [id, likedIds, likedTracks, cache, history, local, t]);
+  }, [id, likedIds, likedTracks, cache, history, local, downloadIds, t]);
 
   const tracks = useVisibleTracks(raw);
   const playingHere = usePlayer((s) => s.source === title && s.status === 'playing');

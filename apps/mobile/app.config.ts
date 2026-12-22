@@ -33,6 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: `com.zornavo.app${suffix}`,
     supportsTablet: true,
+    // Sign in with Apple (API `APPLE_CLIENT_IDS` ga shu bundle ID qo'shilishi kerak).
+    usesAppleSignIn: true,
     associatedDomains: ['applinks:zornavo.com'],
     infoPlist: {
       UIBackgroundModes: ['audio'],
@@ -66,6 +68,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-localization',
     ['expo-secure-store', { configureAndroidBackup: true }],
     'expo-image',
+    'expo-apple-authentication',
+    'expo-web-browser',
+    ['expo-notifications', { color: '#facc15' }],
     [
       'expo-splash-screen',
       { backgroundColor: BG, image: './assets/splash-icon.png', imageWidth: 160 },

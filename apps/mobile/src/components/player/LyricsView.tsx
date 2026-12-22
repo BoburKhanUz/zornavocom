@@ -7,13 +7,13 @@ import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
 
 /** Joriy qator indeksi (vaqt bo'yicha). Testlanadi. */
-export function activeLineIndex(lines: { timeMs: number }[], positionMs: number): number {
+export function activeLineIndex(lines: { timeMs: number | null }[], positionMs: number): number {
   let lo = 0;
   let hi = lines.length - 1;
   let ans = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (lines[mid]!.timeMs <= positionMs) {
+    if ((lines[mid]!.timeMs ?? 0) <= positionMs) {
       ans = mid;
       lo = mid + 1;
     } else hi = mid - 1;
@@ -40,7 +40,7 @@ export function LyricsView({ lyrics, positionSec, onSeek, compact, active }: { l
   if (!lyrics.synced) {
     const text = (
       <Text variant="subheading" style={styles.plain}>
-        {lyrics.plain ?? t('player.noLyrics')}
+        {lyrics.plain ?? (lyrics.lines.length ? lyrics.lines.map((l) => l.text).join('\n') : t('player.noLyrics'))}
       </Text>
     );
     return compact ? text : <ScrollView contentContainerStyle={styles.plainPad}>{text}</ScrollView>;
@@ -57,8 +57,8 @@ export function LyricsView({ lyrics, positionSec, onSeek, compact, active }: { l
         onLayout={(e) => {
           offsets.current[realIndex] = e.nativeEvent.layout.y;
         }}
-        onPress={onSeek ? () => onSeek(line.timeMs / 1000) : undefined}
-        disabled={!onSeek}
+        onPress={onSeek && line.timeMs !== null ? () => onSeek(line.timeMs! / 1000) : undefined}
+        disabled={!onSeek || line.timeMs === null}
         accessibilityRole="button"
         accessibilityState={{ selected: state === 'current' }}
         scaleTo={0.99}

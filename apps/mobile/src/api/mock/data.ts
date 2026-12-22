@@ -142,18 +142,21 @@ export const COLLECTIONS: (Collection & { trackIds: string[] })[] = [
   description: c.description,
   coverUrl: gradientCover(c.c[0], c.c[1], c.title),
   trackCount: c.t.length,
+  owner: { id: mockId('a9', 0), displayName: 'Zornavo' },
+  isPublic: true,
+  editorial: true,
   trackIds: c.t.map((n) => mockId('a3', n)),
 }));
 
 export const GENRES: Genre[] = [
-  { id: 'milliy-pop', name: 'Milliy pop', colors: ['#eab308', '#c2410c'] },
-  { id: 'maqom', name: 'Maqom', colors: ['#10b981', '#0d9488'] },
-  { id: 'hip-hop', name: 'Hip-hop', colors: ['#475569', '#1e293b'] },
-  { id: 'raqsbop', name: 'Raqsbop', colors: ['#ec4899', '#f43f5e'] },
-  { id: 'retro', name: 'Retro xitlar', colors: ['#3b82f6', '#4f46e5'] },
-  { id: 'toy', name: "Toʻybop", colors: ['#ef4444', '#ea580c'] },
-  { id: 'sokin', name: 'Sokin taronalar', colors: ['#14b8a6', '#06b6d4'] },
-  { id: 'estrada', name: 'Estrada', colors: ['#f59e0b', '#d97706'] },
+  { id: 'milliy-pop', slug: 'milliy-pop', name: 'Milliy pop', colors: ['#eab308', '#c2410c'] },
+  { id: 'maqom', slug: 'maqom', name: 'Maqom', colors: ['#10b981', '#0d9488'] },
+  { id: 'hip-hop', slug: 'hip-hop', name: 'Hip-hop', colors: ['#475569', '#1e293b'] },
+  { id: 'raqsbop', slug: 'raqsbop', name: 'Raqsbop', colors: ['#ec4899', '#f43f5e'] },
+  { id: 'retro', slug: 'retro', name: 'Retro xitlar', colors: ['#3b82f6', '#4f46e5'] },
+  { id: 'toy', slug: 'toy', name: "Toʻybop", colors: ['#ef4444', '#ea580c'] },
+  { id: 'sokin', slug: 'sokin', name: 'Sokin taronalar', colors: ['#14b8a6', '#06b6d4'] },
+  { id: 'estrada', slug: 'estrada', name: 'Estrada', colors: ['#f59e0b', '#d97706'] },
 ];
 
 const lines = (rows: [number, string][]) => rows.map(([s, text]) => ({ timeMs: Math.round(s * 1000), text }));

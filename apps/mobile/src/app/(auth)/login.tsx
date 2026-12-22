@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/Text';
 import { loginErrorMessage } from '@/features/authErrors';
 import { completeLogin } from '@/features/authNavigation';
 import { env } from '@/lib/env';
+import { SocialCancelled, useSocialSignIn, type SocialProvider } from '@/auth/useSocialSignIn';
 import { authFlows, useAuth } from '@/stores/auth';
 import { useAuthFlow } from '@/stores/authFlow';
 import { toast } from '@/stores/toast';
@@ -25,7 +26,8 @@ export default function LoginScreen() {
     return p ? p.slice(4) : '';
   });
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<null | 'phone' | 'google' | 'telegram'>(null);
+  const [busy, setBusy] = useState<null | 'phone' | SocialProvider>(null);
+  const social = useSocialSignIn();
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
   const validation = validateLocalPhone(digits);
@@ -59,21 +61,28 @@ export default function LoginScreen() {
     }
   };
 
-  const provider = async (kind: 'google' | 'telegram') => {
-    const name = kind === 'google' ? 'Google' : 'Telegram';
-    // Haqiqiy SDK ulanmaguncha: mock rejimida soxta token bilan, aks holda "tez orada".
-    if (!env.useMocks) {
-      toast({ message: t('auth.providerSoon', { provider: name }) });
-      return;
-    }
+  const provider = async (kind: SocialProvider) => {
     setBusy(kind);
-    const res = await authFlows.finishLogin(() =>
-      kind === 'google' ? api.auth.google('mock-google-id-token') : api.auth.telegram({ id: 1, first_name: 'Demo', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' }),
-    );
+    let cancelled = false;
+    const res = await authFlows.finishLogin(async () => {
+      // Mock rejimida soxta token (mock server qabul qiladi); haqiqiy rejimda native SDK/OAuth.
+      if (env.useMocks) {
+        if (kind === 'google') return api.auth.google('mock-google-id-token');
+        if (kind === 'apple') return api.auth.apple({ identityToken: 'mock.apple.token' });
+        return api.auth.telegram({ id: 1, first_name: 'Demo', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' });
+      }
+      try {
+        return await social[kind]();
+      } catch (e) {
+        if (e instanceof SocialCancelled) cancelled = true;
+        throw e;
+      }
+    });
     setBusy(null);
     if (res.kind === 'ok') completeLogin(res);
-    else toast({ message: loginErrorMessage(t, res), tone: 'error' });
+    else if (!cancelled) toast({ message: loginErrorMessage(t, res), tone: 'error' });
   };
+  const show = (kind: SocialProvider) => env.useMocks || social.available[kind];
 
   return (
     <AuthScaffold
@@ -148,8 +157,15 @@ export default function LoginScreen() {
         <View style={styles.divider} />
       </View>
 
-      <Button title={t('auth.continueGoogle')} kind="secondary" icon="logo-google" size="lg" fullWidth onPress={() => void provider('google')} loading={busy === 'google'} />
-      <Button title={t('auth.continueTelegram')} kind="secondary" icon="paper-plane" size="lg" fullWidth onPress={() => void provider('telegram')} loading={busy === 'telegram'} />
+      {show('apple') ? (
+        <Button title={t('auth.continueApple')} kind="secondary" icon="logo-apple" size="lg" fullWidth onPress={() => void provider('apple')} loading={busy === 'apple'} disabled={busy !== null && busy !== 'apple'} />
+      ) : null}
+      {show('google') ? (
+        <Button title={t('auth.continueGoogle')} kind="secondary" icon="logo-google" size="lg" fullWidth onPress={() => void provider('google')} loading={busy === 'google'} disabled={busy !== null && busy !== 'google'} />
+      ) : null}
+      {show('telegram') ? (
+        <Button title={t('auth.continueTelegram')} kind="secondary" icon="paper-plane" size="lg" fullWidth onPress={() => void provider('telegram')} loading={busy === 'telegram'} disabled={busy !== null && busy !== 'telegram'} />
+      ) : null}
       <Button title={t('auth.continueEmail')} kind="ghost" icon="mail-outline" size="lg" fullWidth onPress={() => router.replace('/email')} />
     </AuthScaffold>
   );

@@ -57,7 +57,7 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
     }
   };
   return (
-    <PressableScale scaleTo={0.985} onPress={() => router.push(`/album/${premiere.album.id}`)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.headline} — ${premiere.album.title}`} style={styles.heroWrap}>
+    <PressableScale scaleTo={0.985} onPress={() => router.push(`/album/${premiere.album.id}`)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.tagline} — ${premiere.album.title}`} style={styles.heroWrap}>
       <LinearGradient colors={['#141416', darken(base, 0.1), '#7c2d12']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View style={styles.heroCover} pointerEvents="none">
           <Cover uri={premiere.album.coverUrl} size={132} radius={radius.md} />
@@ -68,7 +68,7 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
           </Text>
         </View>
         <Text variant="display" style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
-          {premiere.headline.toUpperCase()}
+          {premiere.tagline.toUpperCase()}
         </Text>
         <Text variant="subheading" color={colors.accent} style={styles.heroAlbum} numberOfLines={1}>
           “{premiere.album.title}”

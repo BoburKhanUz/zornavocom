@@ -1,7 +1,7 @@
 import { decryptBytes, encryptBytes, type KeyProvider, type RandomBytes } from './crypto';
 
 /**
- * Offline yuklab olishlar ombori (UI hozircha placeholder). Fayllar faqat shifrlangan holda
+ * Offline yuklab olishlar ombori (server litsenziyasi: features/offlineDownloads). Fayllar faqat shifrlangan holda
  * ilovaning shaxsiy papkasida saqlanadi va faqat ilova ichida ochiladi.
  *
  * Ijro uchun `openForPlayback` vaqtinchalik shifrsiz nusxani ilova kesh papkasiga yozadi va
@@ -36,6 +36,7 @@ export interface OfflineStoreDeps {
 }
 
 const DATA_DIR = 'offline';
+const MANIFEST = 'offline/manifest.json';
 const TMP_DIR = 'offline-tmp';
 const SAFE_ID = /^[0-9a-f-]{36}$/;
 
@@ -49,15 +50,33 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
     return `${DATA_DIR}/${id}.zdl`;
   };
   const tmpPath = (id: string) => `${TMP_DIR}/${id}.m4a`;
+  /** Manifest (litsenziya muddatlari) diskda saqlanadi — ilova qayta ochilganda offline ijro ishlashi uchun. */
+  const persist = async () => {
+    await deps.fs.write(MANIFEST, new TextEncoder().encode(JSON.stringify([...manifest.values()])));
+  };
 
   return {
-    async save(trackId: string, plaintext: Uint8Array): Promise<OfflineEntry> {
+    /** `licenseExpiresAt` — server litsenziyasi muddati (`POST /downloads`); berilmasa standart TTL. */
+    async save(trackId: string, plaintext: Uint8Array, licenseExpiresAt?: number): Promise<OfflineEntry> {
       const key = await deps.keys.getKey();
       const blob = encryptBytes(key, plaintext, trackId, deps.random);
       await deps.fs.write(dataPath(trackId), blob);
-      const entry: OfflineEntry = { trackId, sizeBytes: blob.length, downloadedAt: now(), licenseExpiresAt: now() + ttl };
+      const entry: OfflineEntry = { trackId, sizeBytes: blob.length, downloadedAt: now(), licenseExpiresAt: licenseExpiresAt ?? now() + ttl };
       manifest.set(trackId, entry);
+      await persist();
       return entry;
+    },
+    /** Diskdagi manifestni o'qiydi (fayli yo'q yozuvlar tashlab yuboriladi). */
+    async hydrate() {
+      if (!deps.fs.exists(MANIFEST)) return;
+      try {
+        const rows = JSON.parse(new TextDecoder().decode(await deps.fs.read(MANIFEST))) as OfflineEntry[];
+        for (const r of rows) {
+          if (r && typeof r.trackId === 'string' && SAFE_ID.test(r.trackId) && deps.fs.exists(dataPath(r.trackId))) manifest.set(r.trackId, r);
+        }
+      } catch {
+        // Buzilgan manifest — litsenziyalar onlayn qayta tasdiqlanadi.
+      }
     },
     has: (trackId: string) => deps.fs.exists(dataPath(trackId)),
     entry: (trackId: string) => manifest.get(trackId) ?? null,
@@ -66,9 +85,12 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
       return Boolean(e && e.licenseExpiresAt > now());
     },
     /** Litsenziya onlayn qayta tasdiqlanganda. */
-    renewLicense(trackId: string) {
+    async renewLicense(trackId: string, licenseExpiresAt?: number) {
       const e = manifest.get(trackId);
-      if (e) manifest.set(trackId, { ...e, licenseExpiresAt: now() + ttl });
+      if (e) {
+        manifest.set(trackId, { ...e, licenseExpiresAt: licenseExpiresAt ?? now() + ttl });
+        await persist();
+      }
     },
     async read(trackId: string): Promise<Uint8Array> {
       const key = await deps.keys.getKey();
@@ -87,6 +109,7 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
       this.release(trackId);
       if (deps.fs.exists(dataPath(trackId))) deps.fs.remove(dataPath(trackId));
       manifest.delete(trackId);
+      void persist();
     },
     list: () => deps.fs.list(DATA_DIR).filter((n) => n.endsWith('.zdl')).map((n) => n.replace(/\.zdl$/, '')),
     /** Ilova ishga tushganda: oldingi sessiyadan qolgan vaqtinchalik shifrsiz fayllarni tozalaydi. */
