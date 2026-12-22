@@ -216,6 +216,8 @@ export const SETTINGS = {
       vatPercent: number;
       title: Record<string, string>;
     },
+    public: false,
+  },
   /** Worker: yuklangan media tekshiruvi chegaralari (ffprobe bo'yicha). Oshsa fayl rad etiladi. */
   media_processing_limits: {
     schema: z.object({
