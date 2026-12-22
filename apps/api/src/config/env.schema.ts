@@ -157,8 +157,14 @@ export const envSchema = z
     SUPER_ADMIN_PHONE: z.string().optional().default(''),
     SUPER_ADMIN_EMAIL: z.string().optional().default(''),
     SUPER_ADMIN_PASSWORD: z.string().optional().default(''),
-    /** API ishlatmaydi; faqat productionda dev qiymati qolib ketmaganini tekshirish uchun o'qiladi. */
+    /** Meilisearch (qidiruv). Bo'sh — faqat PostgreSQL pg_trgm zaxira qidiruvi. */
+    MEILI_URL: z.string().url().optional().or(z.literal('')).default(''),
+    /** Meilisearch kaliti (server tomoni: indeks sozlash va yozish uchun). */
     MEILI_MASTER_KEY: z.string().optional().default(''),
+    /** Indeks nomlari prefiksi (bitta Meili'da bir nechta muhit: `zv_`, `zv_staging_`). */
+    MEILI_INDEX_PREFIX: z.string().regex(/^[a-z0-9_]*$/).default('zv_'),
+    /** Qidiruv so'rovi uchun vaqt chegarasi (ms); oshsa pg_trgm zaxirasiga o'tiladi. */
+    MEILI_TIMEOUT_MS: z.coerce.number().int().positive().default(1500),
   })
   .superRefine((env, ctx) => {
     try {

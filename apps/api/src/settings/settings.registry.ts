@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AUDIO_QUALITIES } from '@zornavo/shared';
+import { AUDIO_QUALITIES, HOME_SECTION_TYPES } from '@zornavo/shared';
 
 const localized = z.record(z.string(), z.string());
 
@@ -61,6 +61,65 @@ export const SETTINGS = {
   /** Ruxsat etilgan telefon prefikslari. */
   otp_allowed_phone_prefixes: { schema: z.array(z.string()), default: ['+998'], public: false },
   password_max_failed_attempts: { schema: z.number().int().min(3), default: 5, public: false },
+
+  // ----- Kashfiyot (qidiruv, bosh sahifa, chartlar, tavsiyalar) -----
+  /** Hudud aniqlanmasa (CF-IPCountry yo'q) ishlatiladigan mamlakat — reliz hudud cheklovlari uchun. */
+  default_territory: { schema: z.string().regex(/^[A-Z]{2}$/), default: 'UZ', public: false },
+  /** Qidiruv: so'nggi qidiruvlar soni (Redis, foydalanuvchi bo'yicha) va sinonimlar (Meilisearch). */
+  search_config: {
+    schema: z.object({
+      recentLimit: z.number().int().min(1).max(100),
+      synonyms: z.record(z.string().max(60), z.array(z.string().max(60)).max(20)),
+    }),
+    default: {
+      recentLimit: 20,
+      synonyms: {
+        rep: ['rap'],
+        rap: ['rep'],
+        'xip-xop': ['hip-hop', 'hiphop'],
+        'hip-hop': ['xip-xop'],
+        estrada: ['pop'],
+        qoshiq: ['qo\'shiq'],
+        remiks: ['remix'],
+        remix: ['remiks'],
+      } as Record<string, string[]>,
+    },
+    public: false,
+  },
+  /** Bosh sahifa: bo'lim elementlari soni va `home_layout_sections` bo'sh bo'lsa standart tartib. */
+  home_config: {
+    schema: z.object({
+      defaultLimit: z.number().int().min(1).max(50),
+      defaultLayout: z.array(z.enum(HOME_SECTION_TYPES)).max(20),
+      /** Trend: necha kunlik tinglashlar bo'yicha. */
+      trendingDays: z.number().int().min(1).max(60),
+    }),
+    default: {
+      defaultLimit: 12,
+      defaultLayout: ['hero_banner', 'premieres', 'recommendations', 'trending', 'new_releases', 'editorial_playlists', 'charts', 'artists', 'genres', 'moods'] as (typeof HOME_SECTION_TYPES)[number][],
+      trendingDays: 7,
+    },
+    public: false,
+  },
+  /** Chartlar: o'lcham va mamlakat chartlari ro'yxati. */
+  charts_config: {
+    schema: z.object({ size: z.number().int().min(10).max(200), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20), genreCharts: z.boolean() }),
+    default: { size: 100, countries: ['UZ'], genreCharts: true },
+    public: false,
+  },
+  /** Tavsiyalar: co-occurrence oynasi va chegaralar, Discover Weekly va radio. */
+  recs_config: {
+    schema: z.object({
+      windowDays: z.number().int().min(1).max(365),
+      minCooccurrence: z.number().int().min(1).max(100),
+      neighbours: z.number().int().min(5).max(200),
+      maxTracksPerUser: z.number().int().min(10).max(2000),
+      discoverWeeklySize: z.number().int().min(5).max(100),
+      radioMaxPerArtist: z.number().int().min(1).max(20),
+    }),
+    default: { windowDays: 90, minCooccurrence: 2, neighbours: 50, maxTracksPerUser: 200, discoverWeeklySize: 30, radioMaxPerArtist: 3 },
+    public: false,
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
