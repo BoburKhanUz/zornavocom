@@ -55,3 +55,26 @@ describe('validateDeepLink — open redirect sinfi (boshqaruv belgilari, backsla
     expect(validateDeepLink(input)).toBeNull();
   });
 });
+
+describe('validateDeepLink — premium (to\'lov qaytishi, taklif)', () => {
+  const PAY = 'b1000000-0000-4000-8000-00000000abcd';
+  const TOKEN = 'Inv1te_Token-ABCdef12';
+  it.each([
+    ['https://zornavo.com/premium', '/premium'],
+    [`https://zornavo.com/premium/return?paymentId=${PAY}`, `/premium/return?paymentId=${PAY}`],
+    [`zornavo://premium/return?paymentId=${PAY}&utm=x`, `/premium/return?paymentId=${PAY}`],
+    [`zornavo://premium/invite?token=${TOKEN}`, `/premium/invite?token=${TOKEN}`],
+    [`/premium/subscription?token=${TOKEN}`, `/premium/subscription?token=${TOKEN}`],
+    ['/premium/return?paymentId=not-a-uuid', '/premium/return'],
+    ['/premium/invite?token=short', '/premium/invite'],
+    [`/premium/invite?token=${TOKEN}&token=${TOKEN}`, '/premium/invite'],
+    [`/premium/invite?token=${TOKEN}%3Cscript%3E`, '/premium/invite'],
+    [`/track/${ID}?paymentId=${PAY}`, `/track/${ID}`],
+  ])('accepts %s → %s', (input, expected) => {
+    expect(validateDeepLink(input)).toBe(expected);
+  });
+
+  it.each(['/premium/admin', '/premium/return/extra', 'https://evil.com/premium/return', '/premiumx'])('rejects %s', (input) => {
+    expect(validateDeepLink(input)).toBeNull();
+  });
+});
