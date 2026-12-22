@@ -46,7 +46,7 @@ function GenreDialog({ genre, onClose }: { genre: Genre | 'new' | null; onClose:
 export default function CatalogPage() {
   const { t, locale } = useT();
   const { can } = useSession();
-  const edit = can('catalog.edit');
+  const edit = can('catalog.write');
   const updArtist = useUpdateRow('catalogArtists');
   const updTrack = useUpdateRow('tracks');
   const updGenre = useUpdateRow('genres');
@@ -76,7 +76,7 @@ export default function CatalogPage() {
               { id: 'listeners', header: t('cols.listeners'), align: 'right', sortValue: (a) => a.listeners, cell: (a) => formatCompact(a.listeners, locale) },
               { id: 'tracks', header: t('cols.tracks'), align: 'right', sortValue: (a) => a.tracks, cell: (a) => a.tracks, hideOnMobile: true },
               { id: 'verified', header: t('catalog.verified'), cell: (a) => <Switch checked={a.verified} disabled={!edit} aria-label={`${a.name}: ${t('catalog.verified')}`} onCheckedChange={(v) => updArtist(a.id, { verified: v }, { message: t('common.updated'), undoLabel: undo, before: { verified: a.verified } })} /> },
-              { id: 'auto', header: <Tooltip content={t('artists.autoApproveHint')}><span className="inline-flex items-center gap-1"><Zap className="size-3.5" /> {t('artists.autoApprove')}</span></Tooltip>, mobileLabel: t('artists.autoApprove'), cell: (a) => <Switch checked={a.autoApprove} disabled={!can('artists.manage')} aria-label={`${a.name}: ${t('artists.autoApprove')}`} onCheckedChange={(v) => updArtist(a.id, { autoApprove: v }, { message: t('common.updated'), undoLabel: undo, before: { autoApprove: a.autoApprove } })} /> },
+              { id: 'auto', header: <Tooltip content={t('artists.autoApproveHint')}><span className="inline-flex items-center gap-1"><Zap className="size-3.5" /> {t('artists.autoApprove')}</span></Tooltip>, mobileLabel: t('artists.autoApprove'), cell: (a) => <Switch checked={a.autoApprove} disabled={!can('partners.manage')} aria-label={`${a.name}: ${t('artists.autoApprove')}`} onCheckedChange={(v) => updArtist(a.id, { autoApprove: v }, { message: t('common.updated'), undoLabel: undo, before: { autoApprove: a.autoApprove } })} /> },
               { id: 'status', header: t('cols.status'), cell: (a) => <StatusBadge status={a.status} /> },
             ]}
           />

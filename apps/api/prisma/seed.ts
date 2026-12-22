@@ -6,7 +6,13 @@
  */
 import { PrismaClient, type Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { ADMIN_PERMISSIONS, type AdminPermission } from '@zornavo/shared';
+import {
+  ADMIN_PERMISSIONS,
+  BUILTIN_ADMIN_ROLES,
+  DEFAULT_ROLE_PERMISSIONS,
+  type AdminPermission,
+  type BuiltinAdminRole,
+} from '@zornavo/shared';
 import { SETTINGS } from '../src/settings/settings.registry';
 
 const prisma = new PrismaClient();
@@ -109,73 +115,57 @@ const MOODS: [string, ReturnType<typeof i18n>][] = [
   ['gamgin', i18n('Gʻamgin', 'Ғамгин', 'Грустное', 'Sad')],
 ];
 
+/** [kod, guruh, tavsif]. Kodlar — @zornavo/shared ADMIN_PERMISSIONS (quyida to'liqligi tekshiriladi). */
 const PERMISSIONS: [AdminPermission, string, string][] = [
   ['dashboard.view', 'dashboard', 'Dashboard'],
+  ['analytics.view', 'dashboard', 'Analitika (DAU/MAU, retention, voronka)'],
   ['moderation.review', 'moderation', 'Moderatsiya navbati'],
   ['moderation.takedown', 'moderation', 'Kontentni olib tashlash'],
   ['catalog.read', 'catalog', "Katalogni ko'rish"],
   ['catalog.write', 'catalog', 'Katalogni tahrirlash'],
   ['catalog.merge', 'catalog', 'Dublikatlarni birlashtirish'],
   ['catalog.import', 'catalog', 'Ommaviy import'],
+  ['editorial.manage', 'cms', 'Bosh sahifa, muharrir pleylistlari, premyeralar, bannerlar'],
+  ['cms.manage', 'cms', 'Sahifalar va tarjimalar'],
   ['users.read', 'users', "Foydalanuvchilarni ko'rish"],
-  ['users.block', 'users', 'Bloklash'],
+  ['users.block', 'users', 'Bloklash va sessiyalarni bekor qilish'],
+  ['users.roles', 'users', 'Foydalanuvchilarga platforma rollarini berish'],
   ['users.impersonate', 'users', "Foydalanuvchi nomidan ko'rish"],
-  ['users.roles', 'users', 'Rollar berish'],
-  ['partners.review', 'partners', "San'atkor/leybl arizalari"],
-  ['contracts.manage', 'contracts', 'Shartnomalar'],
+  ['support.manage', 'support', 'Murojaatlar'],
+  ['privacy.manage', 'support', "Shaxsiy ma'lumotlar so'rovlari (eksport/o'chirish)"],
+  ['partners.manage', 'partners', "San'atkor/leybl arizalari, verifikatsiya va da'volar"],
+  ['contracts.manage', 'partners', 'Shartnomalar'],
+  ['fraud.review', 'trust', 'Firibgarlik signallarini tekshirish'],
+  ['copyright.manage', 'trust', 'Mualliflik huquqi shikoyatlari'],
+  ['plans.manage', 'billing', 'Tariflar va promo-kodlar'],
   ['billing.read', 'billing', "To'lovlarni ko'rish"],
   ['billing.refund', 'billing', 'Qaytarish'],
-  ['plans.manage', 'billing', 'Tariflar va promo-kodlar'],
+  ['royalty.read', 'royalty', "Royalti hisobotlarini ko'rish"],
   ['royalty.calculate', 'royalty', 'Royalti hisoblash'],
   ['royalty.approve', 'royalty', 'Royalti tasdiqlash'],
   ['payouts.execute', 'royalty', "To'lovlarni amalga oshirish"],
   ['ads.manage', 'ads', 'Reklama kampaniyalari'],
   ['notifications.send', 'notifications', 'Push/email yuborish'],
-  ['cms.manage', 'cms', 'Sahifalar, bosh sahifa, tarjimalar'],
   ['settings.manage', 'system', 'Sozlamalar'],
-  ['support.manage', 'support', 'Murojaatlar'],
-  ['audit.read', 'system', 'Audit jurnali'],
-  ['admins.manage', 'system', 'Adminlar va rollar'],
+  ['ops.view', 'system', "Tizim holatini ko'rish"],
+  ['ops.manage', 'system', 'Tizimni boshqarish (navbatlar, texnik rejim)'],
+  ['flags.manage', 'system', 'Funksiya bayroqlari'],
+  ['admins.manage', 'security', 'Admin hisoblari'],
+  ['roles.manage', 'security', 'Admin rollari va ruxsatlar matritsasi'],
+  ['security.manage', 'security', "Xavfsizlik: to'rt ko'z tasdiqlari, IP ro'yxati, kirishlar"],
+  ['audit.read', 'security', 'Audit jurnali'],
 ];
 
-const ADMIN_ROLES: [string, string, AdminPermission[]][] = [
-  [
-    'moderator',
-    'Moderator',
-    ['dashboard.view', 'moderation.review', 'catalog.read', 'users.read', 'support.manage'],
-  ],
-  [
-    'catalog_editor',
-    'Katalog muharriri',
-    [
-      'dashboard.view',
-      'catalog.read',
-      'catalog.write',
-      'catalog.merge',
-      'catalog.import',
-      'cms.manage',
-    ],
-  ],
-  [
-    'finance',
-    'Moliya',
-    [
-      'dashboard.view',
-      'billing.read',
-      'billing.refund',
-      'plans.manage',
-      'royalty.calculate',
-      'royalty.approve',
-      'payouts.execute',
-    ],
-  ],
-  [
-    'support',
-    "Qo'llab-quvvatlash",
-    ['dashboard.view', 'users.read', 'support.manage', 'billing.read'],
-  ],
-  ['marketing', 'Marketing', ['dashboard.view', 'ads.manage', 'notifications.send', 'cms.manage']],
-];
+/** Tizim rollari nomlari; ruxsatlari — @zornavo/shared DEFAULT_ROLE_PERMISSIONS. */
+const ADMIN_ROLE_NAMES: Record<BuiltinAdminRole, string> = {
+  super_admin: 'Super admin',
+  admin: 'Administrator',
+  moderator: 'Moderator',
+  catalog_editor: 'Katalog muharriri',
+  finance: 'Moliya',
+  support: "Qo'llab-quvvatlash",
+  marketing: 'Marketing',
+};
 
 const MODERATION_REASONS: [string, ReturnType<typeof i18n>][] = [
   [
@@ -378,19 +368,29 @@ async function seedReference() {
       update: { group, description },
     });
   }
+  // Ro'yxatdan chiqarilgan (eski nomdagi) ruxsatlar o'chiriladi — role_permissions kaskad bilan tozalanadi.
+  const removed = await prisma.permission.deleteMany({ where: { code: { notIn: [...ADMIN_PERMISSIONS] } } });
+  if (removed.count) console.log(`Eskirgan ruxsatlar o'chirildi: ${removed.count}`);
   // Super admin: barcha ruxsatlar (grantsAll), faqat boshqa super admin tayinlaydi.
   await prisma.adminRole.upsert({
     where: { code: 'super_admin' },
-    create: { code: 'super_admin', name: 'Super admin', isSystem: true, grantsAll: true },
+    create: { code: 'super_admin', name: ADMIN_ROLE_NAMES.super_admin, isSystem: true, grantsAll: true },
     update: { grantsAll: true, isSystem: true },
   });
-  for (const [code, name, perms] of ADMIN_ROLES) {
+  // Qolgan tizim rollari: ruxsatlar to'plami DEFAULT_ROLE_PERMISSIONS bilan aynan bir xil qilinadi.
+  for (const code of BUILTIN_ADMIN_ROLES) {
+    if (code === 'super_admin') continue;
     const role = await prisma.adminRole.upsert({
       where: { code },
-      create: { code, name, isSystem: true },
-      update: { name },
+      create: { code, name: ADMIN_ROLE_NAMES[code], isSystem: true },
+      update: { name: ADMIN_ROLE_NAMES[code], isSystem: true },
     });
-    const permissions = await prisma.permission.findMany({ where: { code: { in: perms } } });
+    const permissions = await prisma.permission.findMany({
+      where: { code: { in: [...DEFAULT_ROLE_PERMISSIONS[code]] } },
+    });
+    await prisma.rolePermission.deleteMany({
+      where: { adminRoleId: role.id, permissionId: { notIn: permissions.map((p) => p.id) } },
+    });
     for (const p of permissions) {
       await prisma.rolePermission.upsert({
         where: { adminRoleId_permissionId: { adminRoleId: role.id, permissionId: p.id } },

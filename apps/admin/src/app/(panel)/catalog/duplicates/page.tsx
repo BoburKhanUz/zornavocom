@@ -54,7 +54,7 @@ export default function DuplicatesPage() {
                   <TrackSide track={d.a} primary={p === 'a'} onPick={() => setPrimary((s) => ({ ...s, [d.id]: 'a' }))} label={t('duplicates.keep')} />
                   <TrackSide track={d.b} primary={p === 'b'} onPick={() => setPrimary((s) => ({ ...s, [d.id]: 'b' }))} label={t('duplicates.keep')} />
                 </div>
-                {can('catalog.edit') && (
+                {can('catalog.merge') && (
                   <div className="flex flex-wrap justify-end gap-2">
                     <Button variant="ghost" onClick={() => { const prev = drop(d.id); toast.success(t('duplicates.dismissed'), { action: { label: t('common.undo'), onClick: () => qc.setQueryData(['res', 'duplicates'], prev) } }); void api.action('duplicates.dismiss', { target: d.id }); }}><X /> {t('duplicates.notDuplicate')}</Button>
                     <Button onClick={() => setMerging(d)}><GitMerge /> {t('duplicates.merge')}</Button>

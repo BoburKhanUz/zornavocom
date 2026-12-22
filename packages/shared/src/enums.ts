@@ -5,34 +5,50 @@
 export const ROLES = ['listener', 'artist', 'label_member', 'staff'] as const;
 export type Role = (typeof ROLES)[number];
 
-/** Admin panel ruxsatlari (permissions.code). Super admin — AdminRole.grantsAll. */
+/**
+ * Admin panel ruxsatlari (permissions.code) — API guard'lari (@RequirePermission), seed va admin UI uchun
+ * YAGONA manba. Nomlash: `<bo'lim>.<amal>`; amallar: view/read (ko'rish), write (tahrirlash), manage (to'liq
+ * boshqarish) yoki aniq fe'l (merge, block, refund, approve...). Super admin — AdminRole.grantsAll.
+ * Yangi ruxsat qo'shilsa: seed.ts PERMISSIONS, DEFAULT_ROLE_PERMISSIONS va admin i18n (`perms.*`) ham yangilanadi.
+ */
 export const ADMIN_PERMISSIONS = [
   'dashboard.view',
+  'analytics.view',
   'moderation.review',
   'moderation.takedown',
   'catalog.read',
   'catalog.write',
   'catalog.merge',
   'catalog.import',
+  'editorial.manage',
+  'cms.manage',
   'users.read',
   'users.block',
-  'users.impersonate',
   'users.roles',
-  'partners.review',
+  'users.impersonate',
+  'support.manage',
+  'privacy.manage',
+  'partners.manage',
   'contracts.manage',
+  'fraud.review',
+  'copyright.manage',
+  'plans.manage',
   'billing.read',
   'billing.refund',
-  'plans.manage',
+  'royalty.read',
   'royalty.calculate',
   'royalty.approve',
   'payouts.execute',
   'ads.manage',
   'notifications.send',
-  'cms.manage',
   'settings.manage',
-  'support.manage',
-  'audit.read',
+  'ops.view',
+  'ops.manage',
+  'flags.manage',
   'admins.manage',
+  'roles.manage',
+  'security.manage',
+  'audit.read',
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 

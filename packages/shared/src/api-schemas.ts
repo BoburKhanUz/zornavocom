@@ -78,7 +78,7 @@ export const totpSetupResultSchema = z.object({
 });
 export type TotpSetupResult = z.infer<typeof totpSetupResultSchema>;
 
-export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
+export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "Kod 6 xonali bo'lishi kerak") });
 
 /** 2FA tasdiqlash: 6 xonali TOTP yoki zaxira kod (xxxx-xxxx). */
 export const mfaVerifySchema = z.object({ code: z.string().min(6).max(20) });

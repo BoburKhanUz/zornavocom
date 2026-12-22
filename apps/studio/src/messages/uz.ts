@@ -47,7 +47,7 @@ export const uz = {
   releaseTypes: { single: 'Singl', ep: 'EP', album: 'Albom', compilation: "To'plam" },
   releaseTypeHints: { single: '1–3 trek', ep: '4–6 trek', album: '7 va undan ko‘p trek', compilation: "Turli yozuvlar to'plami" },
   languages: { uz: "O'zbekcha", ru: 'Ruscha', en: 'Inglizcha', tg: 'Tojikcha', kk: 'Qozoqcha', tr: 'Turkcha', other: 'Boshqa / cholg‘u' },
-  creditRoles: { performer: 'Ijrochi', lyricist: "So'z muallifi", composer: 'Bastakor', producer: 'Prodyuser', arranger: 'Aranjirovkachi', featured: 'Hamkor ijrochi (feat.)' },
+  creditRoles: { performer: 'Ijrochi', vocalist: 'Vokalist', featured: 'Hamkor ijrochi (feat.)', lyricist: "So'z muallifi", composer: 'Bastakor', producer: 'Prodyuser', arranger: 'Aranjirovkachi', mixing_engineer: 'Miks muhandisi', mastering_engineer: 'Mastering muhandisi', remixer: 'Remiks muallifi', musician: 'Musiqachi', other: 'Boshqa' },
   releases: {
     title: 'Relizlar', subtitle: 'Barcha relizlaringiz va ularning holati', new: 'Yangi reliz', colRelease: 'Reliz', colType: 'Turi', colStatus: 'Holati', colDate: 'Reliz sanasi', colTracks: 'Treklar',
     colStreams: 'Tinglashlar', colUpdated: 'Yangilangan', colArtist: "San'atkor", searchPlaceholder: 'Reliz nomi yoki san‘atkor…', emptyTitle: "Hali reliz yo'q", emptyBody: "Birinchi singlingiz yoki albomingizni yuklang. Bu atigi bir necha daqiqa vaqt oladi.",

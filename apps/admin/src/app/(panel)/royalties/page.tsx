@@ -7,10 +7,9 @@ import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
 import { canApproveRequest } from '@/lib/permissions';
+import { ROYALTY_UI_STAGES, royaltyStatusLabel, royaltyUiStage } from '@/lib/royalty';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
-
-const STAGES = ['open', 'preview', 'awaiting_approval', 'approved', 'paid'] as const;
 
 export default function RoyaltiesPage() {
   const { t, locale } = useT();
@@ -28,7 +27,6 @@ export default function RoyaltiesPage() {
     if (!current || !(await stepUp('royalties.approve'))) return;
     const r = await api.requestApproval('royalties.approve', `${current.period}: ${formatNumber(current.countedStreams, locale)}`);
     qc.setQueryData<ApprovalRequest[]>(['res', 'approvals'], (l) => [r, ...(l ?? [])]);
-    setPeriod({ status: 'awaiting_approval' });
     toast.success(t('royalties.requested'));
   };
   const approve = async () => {
@@ -47,7 +45,7 @@ export default function RoyaltiesPage() {
     await api.action('payouts.export', { target: current.period });
     downloadCsv(`zornavo-payouts-${current.period}.csv`, [['payee', 'streams', 'amount_uzs'], ...(payees.data ?? []).map((p) => [p.name, p.streams, p.amountUzs])]);
   };
-  const stage = current ? STAGES.indexOf(current.status === 'preview' && req ? 'awaiting_approval' : current.status) : 0;
+  const stage = current ? ROYALTY_UI_STAGES.indexOf(royaltyUiStage(current.status, !!req)) : 0;
   const canApprove = !!req && canApproveRequest(me, req);
   return (
     <>
@@ -56,9 +54,9 @@ export default function RoyaltiesPage() {
         <>
           <Callout tone="info" icon={<Info />} className="mb-4">{t('royalties.freeNote')}</Callout>
           <Card className="mb-4">
-            <CardHeader title={`${t('cols.period')}: ${current.period}`} action={<StatusBadge status={req && current.status === 'preview' ? 'awaiting_approval' : current.status} />} />
+            <CardHeader title={`${t('cols.period')}: ${current.period}`} action={<StatusBadge status={royaltyStatusLabel(current.status, !!req)} />} />
             <CardBody className="flex flex-col gap-5">
-              <Stepper steps={STAGES.map((s) => ({ id: s, label: t(`status.${s}`) }))} current={stage} completed={new Set(STAGES.map((_, i) => i).filter((i) => i < stage))} />
+              <Stepper steps={ROYALTY_UI_STAGES.map((s) => ({ id: s, label: t(`status.${s}`) }))} current={stage} completed={new Set(ROYALTY_UI_STAGES.map((_, i) => i).filter((i) => i < stage))} />
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <KpiCard label={t('royalties.pool')} value={current.poolUzs} format={(v) => formatUzs(v, locale)} />
                 <KpiCard label={t('royalties.platformShare')} value={current.platformSharePercent} format={(v) => `${v}%`} />
@@ -70,10 +68,10 @@ export default function RoyaltiesPage() {
                   {req ? (canApprove ? t('royalties.approvalNeeded') : req.requestedBy === me.id ? t('royalties.ownRequest') : t('royalties.approvalNeeded')) : current.status === 'approved' ? <span className="inline-flex items-center gap-1.5 text-emerald-300"><CheckCircle2 className="size-4" /> {t('royalties.approved')}</span> : null}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {current.status === 'open' && can('royalties.run') && <Button onClick={() => setPeriod({ status: 'preview' })}><Play /> {t('royalties.run')}</Button>}
-                  {current.status === 'preview' && !req && can('royalties.run') && <Button onClick={() => void requestApproval()}><Send /> {t('royalties.requestApproval')}</Button>}
-                  {req && can('royalties.approve') && <Button disabled={!canApprove} onClick={() => void approve()}><Lock /> {t('royalties.approve')}</Button>}
-                  <Button variant="secondary" disabled={current.status !== 'approved' && current.status !== 'paid'} onClick={() => void exportCsv()}><Download /> {t('royalties.exportCsv')}</Button>
+                  {current.status === 'open' && can('royalty.calculate') && <Button onClick={() => setPeriod({ status: 'calculated' })}><Play /> {t('royalties.run')}</Button>}
+                  {current.status === 'calculated' && !req && can('royalty.calculate') && <Button onClick={() => void requestApproval()}><Send /> {t('royalties.requestApproval')}</Button>}
+                  {req && can('royalty.approve') && <Button disabled={!canApprove} onClick={() => void approve()}><Lock /> {t('royalties.approve')}</Button>}
+                  {can('payouts.execute') && <Button variant="secondary" disabled={current.status !== 'approved' && current.status !== 'closed'} onClick={() => void exportCsv()}><Download /> {t('royalties.exportCsv')}</Button>}
                 </div>
               </div>
             </CardBody>

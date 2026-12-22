@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, LOCALES, PLAY_SOURCES, RELEASE_TYPES } from './enums';
+import { APPLICATION_STATUSES, CREDIT_ROLES, type ApplicationStatus } from './domain-enums';
 
 // ---------- Fayl yuklash (presigned URL) ----------
 export const UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'bulk_csv', 'bulk_zip'] as const;
@@ -78,8 +79,12 @@ export const maskedBankDetailsSchema = z.object({
 export type MaskedBankDetails = z.infer<typeof maskedBankDetailsSchema>;
 
 // ---------- Ulanish arizalari ----------
-export const APPLICATION_STATUSES = ['none', 'pending', 'approved', 'rejected'] as const;
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+// Holatlar — DB `ApplicationStatus` (domain-enums). Ariza yo'qligi — `application: null` (alohida 'none' qiymati yo'q).
+/** Ko'rib chiqilayotgan (foydalanuvchi kutayotgan) ariza holatlari. */
+export const APPLICATION_PENDING_STATUSES = ['submitted', 'in_review'] as const satisfies readonly ApplicationStatus[];
+export function isApplicationPending(status: ApplicationStatus | null | undefined): boolean {
+  return !!status && (APPLICATION_PENDING_STATUSES as readonly string[]).includes(status);
+}
 
 export const artistApplicationSchema = z.object({
   stageName: z.string().min(1).max(80),
@@ -114,9 +119,7 @@ export const applicationStateSchema = z.object({
 export type ApplicationState = z.infer<typeof applicationStateSchema>;
 
 // ---------- Relizlar ----------
-export const CREDIT_ROLES = ['performer', 'lyricist', 'composer', 'producer', 'arranger', 'featured'] as const;
-export type CreditRole = (typeof CREDIT_ROLES)[number];
-
+// Mualliflar rollari — DB `CreditRole` (domain-enums: CREDIT_ROLES).
 export const creditSchema = z.object({
   role: z.enum(CREDIT_ROLES),
   name: z.string().min(1).max(120),
@@ -370,7 +373,7 @@ export const totpSetupResponseSchema = z.object({
 });
 export type TotpSetupResponse = z.infer<typeof totpSetupResponseSchema>;
 
-export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "Kod 6 xonali bo'lishi kerak") });
+// 6 xonali TOTP kodi — `totpCodeSchema` (api-schemas).
 
 /** Muhim amallar oldidan qayta tasdiqlash (step-up). */
 export const stepUpRequestSchema = z.object({

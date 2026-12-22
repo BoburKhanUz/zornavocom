@@ -60,7 +60,7 @@ export class PolicyService {
       case 'label_view':
         return p.codes.has('catalog.read');
       case 'view_revenue':
-        return p.codes.has('billing.read') || p.codes.has('royalty.calculate');
+        return p.codes.has('billing.read') || p.codes.has('royalty.read') || p.codes.has('royalty.calculate');
       default:
         return p.codes.has('catalog.write');
     }

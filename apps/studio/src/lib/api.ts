@@ -235,8 +235,8 @@ function mockApi(): StudioApi {
     },
     me: () => mockDelay(mockUser(persona())),
     context: () => mockDelay(mockContext(persona(), db.totp)),
-    submitArtistApplication: async () => mockDelay<ApplicationState>({ kind: 'artist', status: 'pending', submittedAt: new Date().toISOString(), rejectionReason: null }, 900),
-    submitLabelApplication: async () => mockDelay<ApplicationState>({ kind: 'label', status: 'pending', submittedAt: new Date().toISOString(), rejectionReason: null }, 900),
+    submitArtistApplication: async () => mockDelay<ApplicationState>({ kind: 'artist', status: 'submitted', submittedAt: new Date().toISOString(), rejectionReason: null }, 900),
+    submitLabelApplication: async () => mockDelay<ApplicationState>({ kind: 'label', status: 'submitted', submittedAt: new Date().toISOString(), rejectionReason: null }, 900),
     stats: (mode, range, opts) => {
       const pub = opts?.publisher ?? PUBLISHER_SCOPE_ALL;
       const scale = mode === 'label' && !opts?.artistId ? 3.4 : pub === PUBLISHER_SCOPE_ALL ? 1 : pub === PUBLISHER_SCOPE_INDEPENDENT ? 0.45 : pub === LABEL.id ? 0.4 : 0.15;

@@ -47,7 +47,7 @@ export const ru: DeepStrings<StudioMessages> = {
   releaseTypes: { single: 'Сингл', ep: 'EP', album: 'Альбом', compilation: 'Сборник' },
   releaseTypeHints: { single: '1–3 трека', ep: '4–6 треков', album: '7 и более треков', compilation: 'Сборник разных записей' },
   languages: { uz: 'Узбекский', ru: 'Русский', en: 'Английский', tg: 'Таджикский', kk: 'Казахский', tr: 'Турецкий', other: 'Другой / инструментал' },
-  creditRoles: { performer: 'Исполнитель', lyricist: 'Автор слов', composer: 'Композитор', producer: 'Продюсер', arranger: 'Аранжировщик', featured: 'Приглашённый артист (feat.)' },
+  creditRoles: { performer: 'Исполнитель', vocalist: 'Вокалист', featured: 'Приглашённый исполнитель (feat.)', lyricist: 'Автор слов', composer: 'Композитор', producer: 'Продюсер', arranger: 'Аранжировщик', mixing_engineer: 'Звукорежиссёр сведения', mastering_engineer: 'Инженер мастеринга', remixer: 'Автор ремикса', musician: 'Музыкант', other: 'Другое' },
   releases: {
     title: 'Релизы', subtitle: 'Все ваши релизы и их статус', new: 'Новый релиз', colRelease: 'Релиз', colType: 'Тип', colStatus: 'Статус', colDate: 'Дата релиза', colTracks: 'Треки',
     colStreams: 'Прослушивания', colUpdated: 'Обновлён', colArtist: 'Артист', searchPlaceholder: 'Название релиза или артист…', emptyTitle: 'Релизов пока нет', emptyBody: 'Загрузите первый сингл или альбом. Это займёт всего несколько минут.',

@@ -7,10 +7,10 @@ export const en: DeepStrings<AdminMessages> = {
     ...commonEn.status,
     new: 'New', in_progress: 'In progress', completed: 'Completed', excluded: 'Excluded', dismissed: 'Dismissed', received: 'Received', content_hidden: 'Content hidden',
     disputed: 'Disputed', upheld: 'Upheld', awaiting_approval: 'Awaiting approval', preview: 'Preview', healthy: 'Healthy', degraded: 'Degraded', down: 'Down',
-    high: 'High', normal: 'Normal', calculated: 'Calculated', declined: 'Declined', accepted: 'Accepted', superseded: 'Superseded', queued: 'Queued', sent: 'Sent', success: 'Success',
+    high: 'High', normal: 'Normal', calculated: 'Calculated', calculating: 'Calculating', declined: 'Declined', accepted: 'Accepted', superseded: 'Superseded', queued: 'Queued', sent: 'Sent', success: 'Success',
   },
   app: { name: 'Zornavo Admin', tagline: 'Platform administration' },
-  roles: { moderator: 'Moderator', admin: 'Administrator', super_admin: 'Super admin' },
+  roles: { super_admin: 'Super admin', admin: 'Administrator', moderator: 'Moderator', catalog_editor: 'Catalog editor', finance: 'Finance', support: 'Support', marketing: 'Marketing' },
   nav: {
     groupOverview: 'Overview', groupContent: 'Content', groupEditorial: 'Editorial', groupPeople: 'Users', groupArtists: 'Artists', groupTrust: 'Trust & rights',
     groupMoney: 'Finance', groupGrowth: 'Marketing', groupOps: 'Operations', groupSecurity: 'Admin security',
@@ -42,13 +42,14 @@ export const en: DeepStrings<AdminMessages> = {
     registered: 'Registered', requestedBy: 'Requested by', decidedBy: 'Decided by', claimant: 'Claimant', note: 'Note', position: 'Position', items: 'Items', count: 'Count', note2: 'Note',
   },
   perms: {
-    'dashboard.view': 'View dashboard', 'analytics.view': 'Analytics', 'moderation.review': 'Moderation', 'catalog.view': 'View catalog', 'catalog.edit': 'Edit catalog',
-    'catalog.import': 'Bulk import', 'editorial.manage': 'Editorial', 'cms.manage': 'Pages & translations', 'users.view': 'View users', 'users.manage': 'Manage users',
-    'users.impersonate': 'View as user', 'support.manage': 'Support', 'privacy.manage': 'Data requests', 'artists.manage': 'Artists & labels',
-    'contracts.manage': 'Contracts', 'plans.manage': 'Plans & promo codes', 'payments.view': 'View payments', 'payments.refund': 'Refunds', 'royalties.view': 'View royalties',
-    'royalties.run': 'Run royalties', 'royalties.approve': 'Approve royalties', 'fraud.review': 'Review fraud', 'copyright.manage': 'Copyright', 'ads.manage': 'Ads',
-    'notifications.send': 'Send notifications', 'settings.edit': 'Platform settings', 'ops.view': 'View system health', 'ops.manage': 'Manage operations', 'flags.manage': 'Feature flags',
-    'roles.manage': 'Manage roles', 'admins.manage': 'Manage admins', 'security.manage': 'Security settings', 'audit.view': 'Audit log',
+    'dashboard.view': 'View dashboard', 'analytics.view': 'Analytics', 'moderation.review': 'Moderation', 'moderation.takedown': 'Take down content', 'catalog.read': 'View catalog',
+    'catalog.write': 'Edit catalog', 'catalog.merge': 'Merge duplicates', 'catalog.import': 'Bulk import', 'editorial.manage': 'Editorial', 'cms.manage': 'Pages & translations',
+    'users.read': 'View users', 'users.block': 'Block users & revoke sessions', 'users.roles': 'Assign user roles', 'users.impersonate': 'View as user', 'support.manage': 'Support',
+    'privacy.manage': 'Data requests', 'partners.manage': 'Artists & labels', 'contracts.manage': 'Contracts', 'fraud.review': 'Review fraud', 'copyright.manage': 'Copyright',
+    'plans.manage': 'Plans & promo codes', 'billing.read': 'View payments', 'billing.refund': 'Refunds', 'royalty.read': 'View royalties', 'royalty.calculate': 'Calculate royalties',
+    'royalty.approve': 'Approve royalties', 'payouts.execute': 'Execute royalty payouts', 'ads.manage': 'Ads', 'notifications.send': 'Send notifications', 'settings.manage': 'Platform settings',
+    'ops.view': 'View system health', 'ops.manage': 'Manage operations', 'flags.manage': 'Feature flags', 'admins.manage': 'Manage admins', 'roles.manage': 'Manage admin roles',
+    'security.manage': 'Security settings', 'audit.read': 'Audit log',
   },
   dashboard: {
     title: 'Dashboard', subtitle: "Today's platform status", realtime: 'Listening now', dau: 'Daily active (DAU)', newUsers: 'New sign-ups', streams: 'Streams (24 h)',
@@ -100,7 +101,7 @@ export const en: DeepStrings<AdminMessages> = {
   home: {
     title: 'Home layout', subtitle: 'Order of sections on the app home screen — per language and on a schedule', locale: 'Language', addSection: 'Add section', publish: 'Publish',
     published: 'Home screen updated', visible: 'Visible', hiddenSection: 'Hidden', scheduleFrom: 'Starts', scheduleTo: 'Ends', always: 'Always', drag: 'Drag to reorder',
-    preview: 'App preview', types: { banner_carousel: 'Banner carousel', new_releases: 'New releases', charts: 'Charts', editorial_playlists: 'Editorial playlists', genres: 'Genres', premieres: 'Premieres', recommended: 'For you', artists_spotlight: 'Artists' },
+    preview: 'App preview', types: { hero_banner: 'Banner carousel', premieres: 'Premieres', trending: 'Trending', new_releases: 'New releases', recommendations: 'For you', editorial_playlists: 'Editorial playlists', charts: 'Charts', genres: 'Genres', moods: 'Moods', artists: 'Artists', videos: 'Videos', custom: 'Custom section' },
     unsaved: 'Unsaved changes', sectionTitle: 'Section title',
   },
   playlists: {

@@ -93,7 +93,7 @@ export function mockContext(persona: Persona, totpEnabled: boolean): StudioConte
   return {
     artist,
     label,
-    application: persona === 'pending' ? { kind: 'artist', status: 'pending', submittedAt: '2026-12-19T11:20:00Z', rejectionReason: null } : null,
+    application: persona === 'pending' ? { kind: 'artist', status: 'in_review', submittedAt: '2026-12-19T11:20:00Z', rejectionReason: null } : null,
     totpEnabled,
   };
 }

@@ -7,10 +7,10 @@ export const uz = {
     ...commonUz.status,
     new: 'Yangi', in_progress: 'Jarayonda', completed: 'Bajarildi', excluded: 'Chiqarilgan', dismissed: 'Asossiz', received: 'Qabul qilindi', content_hidden: 'Kontent yashirilgan',
     disputed: 'E’tiroz bildirilgan', upheld: 'Tasdiqlangan', awaiting_approval: 'Tasdiq kutilmoqda', preview: "Ko'rib chiqish", healthy: 'Sog‘lom', degraded: 'Sekinlashgan', down: 'Ishlamayapti',
-    high: 'Yuqori', normal: 'Oddiy', calculated: 'Hisoblangan', declined: 'Rad etilgan', accepted: 'Qabul qilingan', superseded: 'Eskirgan', queued: 'Navbatda', sent: 'Yuborilgan', success: 'Muvaffaqiyatli',
+    high: 'Yuqori', normal: 'Oddiy', calculated: 'Hisoblangan', calculating: 'Hisoblanmoqda', declined: 'Rad etilgan', accepted: 'Qabul qilingan', superseded: 'Eskirgan', queued: 'Navbatda', sent: 'Yuborilgan', success: 'Muvaffaqiyatli',
   },
   app: { name: 'Zornavo Admin', tagline: 'Platformani boshqarish paneli' },
-  roles: { moderator: 'Moderator', admin: 'Administrator', super_admin: 'Super admin' },
+  roles: { super_admin: 'Super admin', admin: 'Administrator', moderator: 'Moderator', catalog_editor: 'Katalog muharriri', finance: 'Moliya', support: "Qo'llab-quvvatlash", marketing: 'Marketing' },
   nav: {
     groupOverview: 'Umumiy', groupContent: 'Kontent', groupEditorial: 'Muharrirlik', groupPeople: 'Foydalanuvchilar', groupArtists: "San'atkorlar", groupTrust: 'Xavfsizlik va huquq',
     groupMoney: 'Moliya', groupGrowth: 'Marketing', groupOps: 'Tizim', groupSecurity: 'Admin xavfsizligi',
@@ -42,13 +42,14 @@ export const uz = {
     registered: "Ro'yxatdan o'tgan", requestedBy: "So'ragan", decidedBy: 'Qaror qilgan', claimant: 'Da’vogar', note: 'Izoh', position: "O'rni", items: 'Elementlar', count: 'Soni', note2: 'Izoh',
   },
   perms: {
-    'dashboard.view': "Bosh sahifani ko'rish", 'analytics.view': 'Analitika', 'moderation.review': 'Moderatsiya', 'catalog.view': "Katalogni ko'rish", 'catalog.edit': 'Katalogni tahrirlash',
-    'catalog.import': 'Ommaviy import', 'editorial.manage': 'Muharrirlik', 'cms.manage': 'Sahifalar va tarjimalar', 'users.view': "Foydalanuvchilarni ko'rish", 'users.manage': 'Foydalanuvchilarni boshqarish',
-    'users.impersonate': 'Foydalanuvchi sifatida ko‘rish', 'support.manage': "Qo'llab-quvvatlash", 'privacy.manage': "Ma'lumot so'rovlari", 'artists.manage': "San'atkorlar va leybllar",
-    'contracts.manage': 'Shartnomalar', 'plans.manage': 'Tariflar va promokodlar', 'payments.view': "To'lovlarni ko'rish", 'payments.refund': "Pulni qaytarish", 'royalties.view': "Royaltini ko'rish",
-    'royalties.run': 'Royalti hisoblash', 'royalties.approve': 'Royaltini tasdiqlash', 'fraud.review': 'Firibgarlikni tekshirish', 'copyright.manage': 'Mualliflik huquqi', 'ads.manage': 'Reklama',
-    'notifications.send': 'Bildirishnoma yuborish', 'settings.edit': 'Platforma sozlamalari', 'ops.view': "Tizim holatini ko'rish", 'ops.manage': 'Tizimni boshqarish', 'flags.manage': 'Funksiya bayroqlari',
-    'roles.manage': 'Rollarni boshqarish', 'admins.manage': 'Adminlarni boshqarish', 'security.manage': 'Xavfsizlik sozlamalari', 'audit.view': 'Audit jurnali',
+    'dashboard.view': "Bosh sahifani ko'rish", 'analytics.view': 'Analitika', 'moderation.review': 'Moderatsiya', 'moderation.takedown': 'Kontentni olib tashlash', 'catalog.read': "Katalogni ko'rish",
+    'catalog.write': 'Katalogni tahrirlash', 'catalog.merge': 'Dublikatlarni birlashtirish', 'catalog.import': 'Ommaviy import', 'editorial.manage': 'Muharrirlik', 'cms.manage': 'Sahifalar va tarjimalar',
+    'users.read': "Foydalanuvchilarni ko'rish", 'users.block': 'Bloklash va sessiyalarni bekor qilish', 'users.roles': 'Foydalanuvchi rollarini berish', 'users.impersonate': 'Foydalanuvchi sifatida ko‘rish', 'support.manage': "Qo'llab-quvvatlash",
+    'privacy.manage': "Ma'lumot so'rovlari", 'partners.manage': "San'atkorlar va leybllar", 'contracts.manage': 'Shartnomalar', 'fraud.review': 'Firibgarlikni tekshirish', 'copyright.manage': 'Mualliflik huquqi',
+    'plans.manage': 'Tariflar va promokodlar', 'billing.read': "To'lovlarni ko'rish", 'billing.refund': 'Pulni qaytarish', 'royalty.read': "Royaltini ko'rish", 'royalty.calculate': 'Royalti hisoblash',
+    'royalty.approve': 'Royaltini tasdiqlash', 'payouts.execute': "Royalti to'lovlarini amalga oshirish", 'ads.manage': 'Reklama', 'notifications.send': 'Bildirishnoma yuborish', 'settings.manage': 'Platforma sozlamalari',
+    'ops.view': "Tizim holatini ko'rish", 'ops.manage': 'Tizimni boshqarish', 'flags.manage': 'Funksiya bayroqlari', 'admins.manage': 'Adminlarni boshqarish', 'roles.manage': 'Admin rollarini boshqarish',
+    'security.manage': 'Xavfsizlik sozlamalari', 'audit.read': 'Audit jurnali',
   },
   dashboard: {
     title: 'Bosh sahifa', subtitle: 'Platformaning bugungi holati', realtime: 'Hozir tinglayapti', dau: 'Kunlik faol (DAU)', newUsers: "Yangi ro'yxatdan o'tganlar", streams: 'Tinglashlar (24 soat)',
@@ -100,7 +101,7 @@ export const uz = {
   home: {
     title: 'Bosh sahifa tuzilmasi', subtitle: "Ilova bosh sahifasidagi bo'limlar tartibi — tillar bo'yicha va jadval bilan", locale: 'Til', addSection: "Bo'lim qo'shish", publish: "E'lon qilish",
     published: "Bosh sahifa yangilandi", visible: "Ko'rinadi", hiddenSection: 'Yashirilgan', scheduleFrom: 'Boshlanishi', scheduleTo: 'Tugashi', always: 'Doimiy', drag: 'Tartibini o‘zgartirish uchun torting',
-    preview: "Ilovada ko'rinishi", types: { banner_carousel: 'Banner karuseli', new_releases: 'Yangi relizlar', charts: 'Chartlar', editorial_playlists: 'Muharrir pleylistlari', genres: 'Janrlar', premieres: 'Premyeralar', recommended: 'Siz uchun', artists_spotlight: "San'atkorlar" },
+    preview: "Ilovada ko'rinishi", types: { hero_banner: 'Banner karuseli', premieres: 'Premyeralar', trending: 'Trenddagilar', new_releases: 'Yangi relizlar', recommendations: 'Siz uchun', editorial_playlists: 'Muharrir pleylistlari', charts: 'Chartlar', genres: 'Janrlar', moods: 'Kayfiyatlar', artists: "San'atkorlar", videos: 'Videolar', custom: 'Maxsus bo‘lim' },
     unsaved: "Saqlanmagan o'zgarishlar", sectionTitle: "Bo'lim sarlavhasi",
   },
   playlists: {

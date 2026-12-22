@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'r
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ApiRequestError, Skeleton, ZornavoMark } from '@zornavo/panel-ui';
-import type { PublisherScope, StudioContextResponse, UserMe } from '@zornavo/shared';
+import { isApplicationPending, type PublisherScope, type StudioContextResponse, type UserMe } from '@zornavo/shared';
 import { getApi } from '@/lib/api';
 import { cabinetUrl, type StudioMode } from '@/lib/mode';
 import { can as canDo, decideAccess, type StudioAction, type StudioContext } from '@/lib/permissions';
@@ -49,7 +49,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const mode = useMode();
   const router = useRouter();
   const { me, ctx } = useSessionQueries();
-  const decision = me.data && ctx.data ? decideAccess(mode, me.data.roles, ctx.data.application?.status === 'pending') : null;
+  const decision = me.data && ctx.data ? decideAccess(mode, me.data.roles, isApplicationPending(ctx.data.application?.status)) : null;
 
   useEffect(() => {
     if (me.error instanceof ApiRequestError && me.error.status === 401) router.replace('/login');

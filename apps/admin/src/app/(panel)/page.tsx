@@ -27,7 +27,7 @@ export default function DashboardPage() {
     { show: can('support.manage'), n: tickets.data?.filter((x) => x.status === 'open').length, label: t('dashboard.openTickets'), href: '/support', icon: LifeBuoy },
     { show: can('fraud.review'), n: fraud.data?.filter((x) => x.status === 'open').length, label: t('dashboard.fraudFlags'), href: '/fraud', icon: ShieldAlert },
     { show: can('copyright.manage'), n: takedowns.data?.filter((x) => x.status === 'received' || x.status === 'disputed').length, label: t('dashboard.takedowns'), href: '/copyright', icon: Gavel },
-    { show: can('artists.manage'), n: apps.data?.filter((x) => x.status === 'pending').length, label: t('dashboard.applications'), href: '/artists', icon: Mic2 },
+    { show: can('partners.manage'), n: apps.data?.filter((x) => x.status === 'pending').length, label: t('dashboard.applications'), href: '/artists', icon: Mic2 },
   ].filter((x) => x.show);
 
   return (

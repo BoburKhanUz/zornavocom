@@ -7,6 +7,7 @@ import {
   AppShell, Avatar, BrandLockup, Button, Card, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
   EmptyState, IdleTimeout, LocaleSwitcher, MockBanner, StepUpProvider, ZornavoMark, publicEnv, type NavGroup,
 } from '@zornavo/panel-ui';
+import { BUILTIN_ADMIN_ROLES, type BuiltinAdminRole } from '@zornavo/shared';
 import { SessionGate, useSession } from '@/components/session';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
@@ -42,7 +43,7 @@ function Shell({ children }: { children: ReactNode }) {
   })).filter((g) => g.items.length > 0);
   const section = sectionForPath(pathname);
   const allowed = !section || canAccessSection(me, section);
-  const roleLabel = me.roleIds.map((r) => (['moderator', 'admin', 'super_admin'].includes(r) ? t(`roles.${r as 'admin'}`) : r)).join(', ');
+  const roleLabel = me.roleIds.map((r) => ((BUILTIN_ADMIN_ROLES as readonly string[]).includes(r) ? t(`roles.${r as BuiltinAdminRole}`) : r)).join(', ');
 
   const banner = (
     <>

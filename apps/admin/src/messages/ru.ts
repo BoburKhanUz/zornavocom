@@ -7,10 +7,10 @@ export const ru: DeepStrings<AdminMessages> = {
     ...commonRu.status,
     new: 'Новый', in_progress: 'В работе', completed: 'Выполнено', excluded: 'Исключено', dismissed: 'Необоснованно', received: 'Получено', content_hidden: 'Контент скрыт',
     disputed: 'Оспорено', upheld: 'Подтверждено', awaiting_approval: 'Ждёт подтверждения', preview: 'Предпросмотр', healthy: 'Исправно', degraded: 'Замедление', down: 'Не работает',
-    high: 'Высокий', normal: 'Обычный', calculated: 'Рассчитано', declined: 'Отклонено', accepted: 'Принято', superseded: 'Устарел', queued: 'В очереди', sent: 'Отправлено', success: 'Успешно',
+    high: 'Высокий', normal: 'Обычный', calculated: 'Рассчитано', calculating: 'Идёт расчёт', declined: 'Отклонено', accepted: 'Принято', superseded: 'Устарел', queued: 'В очереди', sent: 'Отправлено', success: 'Успешно',
   },
   app: { name: 'Zornavo Admin', tagline: 'Панель управления платформой' },
-  roles: { moderator: 'Модератор', admin: 'Администратор', super_admin: 'Суперадмин' },
+  roles: { super_admin: 'Суперадмин', admin: 'Администратор', moderator: 'Модератор', catalog_editor: 'Редактор каталога', finance: 'Финансы', support: 'Поддержка', marketing: 'Маркетинг' },
   nav: {
     groupOverview: 'Общее', groupContent: 'Контент', groupEditorial: 'Редакция', groupPeople: 'Пользователи', groupArtists: 'Артисты', groupTrust: 'Безопасность и права',
     groupMoney: 'Финансы', groupGrowth: 'Маркетинг', groupOps: 'Система', groupSecurity: 'Безопасность админов',
@@ -42,13 +42,14 @@ export const ru: DeepStrings<AdminMessages> = {
     registered: 'Регистрация', requestedBy: 'Запросил', decidedBy: 'Решил', claimant: 'Заявитель', note: 'Комментарий', position: 'Позиция', items: 'Элементы', count: 'Количество', note2: 'Примечание',
   },
   perms: {
-    'dashboard.view': 'Просмотр главной', 'analytics.view': 'Аналитика', 'moderation.review': 'Модерация', 'catalog.view': 'Просмотр каталога', 'catalog.edit': 'Редактирование каталога',
-    'catalog.import': 'Массовый импорт', 'editorial.manage': 'Редакция', 'cms.manage': 'Страницы и переводы', 'users.view': 'Просмотр пользователей', 'users.manage': 'Управление пользователями',
-    'users.impersonate': 'Просмотр от имени пользователя', 'support.manage': 'Поддержка', 'privacy.manage': 'Запросы данных', 'artists.manage': 'Артисты и лейблы',
-    'contracts.manage': 'Договоры', 'plans.manage': 'Тарифы и промокоды', 'payments.view': 'Просмотр платежей', 'payments.refund': 'Возвраты', 'royalties.view': 'Просмотр роялти',
-    'royalties.run': 'Расчёт роялти', 'royalties.approve': 'Подтверждение роялти', 'fraud.review': 'Проверка фрода', 'copyright.manage': 'Авторские права', 'ads.manage': 'Реклама',
-    'notifications.send': 'Отправка уведомлений', 'settings.edit': 'Настройки платформы', 'ops.view': 'Просмотр состояния системы', 'ops.manage': 'Управление системой', 'flags.manage': 'Фича-флаги',
-    'roles.manage': 'Управление ролями', 'admins.manage': 'Управление администраторами', 'security.manage': 'Настройки безопасности', 'audit.view': 'Журнал аудита',
+    'dashboard.view': 'Просмотр главной', 'analytics.view': 'Аналитика', 'moderation.review': 'Модерация', 'moderation.takedown': 'Снятие контента', 'catalog.read': 'Просмотр каталога',
+    'catalog.write': 'Редактирование каталога', 'catalog.merge': 'Объединение дубликатов', 'catalog.import': 'Массовый импорт', 'editorial.manage': 'Редакция', 'cms.manage': 'Страницы и переводы',
+    'users.read': 'Просмотр пользователей', 'users.block': 'Блокировка и завершение сессий', 'users.roles': 'Назначение ролей пользователям', 'users.impersonate': 'Просмотр от имени пользователя', 'support.manage': 'Поддержка',
+    'privacy.manage': 'Запросы данных', 'partners.manage': 'Артисты и лейблы', 'contracts.manage': 'Договоры', 'fraud.review': 'Проверка фрода', 'copyright.manage': 'Авторские права',
+    'plans.manage': 'Тарифы и промокоды', 'billing.read': 'Просмотр платежей', 'billing.refund': 'Возвраты', 'royalty.read': 'Просмотр роялти', 'royalty.calculate': 'Расчёт роялти',
+    'royalty.approve': 'Подтверждение роялти', 'payouts.execute': 'Проведение выплат роялти', 'ads.manage': 'Реклама', 'notifications.send': 'Отправка уведомлений', 'settings.manage': 'Настройки платформы',
+    'ops.view': 'Просмотр состояния системы', 'ops.manage': 'Управление системой', 'flags.manage': 'Фича-флаги', 'admins.manage': 'Управление администраторами', 'roles.manage': 'Управление ролями админов',
+    'security.manage': 'Настройки безопасности', 'audit.read': 'Журнал аудита',
   },
   dashboard: {
     title: 'Главная', subtitle: 'Состояние платформы на сегодня', realtime: 'Слушают сейчас', dau: 'Активные за день (DAU)', newUsers: 'Новые регистрации', streams: 'Прослушивания (24 ч)',
@@ -100,7 +101,7 @@ export const ru: DeepStrings<AdminMessages> = {
   home: {
     title: 'Структура главной', subtitle: 'Порядок разделов на главной приложения — по языкам и по расписанию', locale: 'Язык', addSection: 'Добавить раздел', publish: 'Опубликовать',
     published: 'Главная обновлена', visible: 'Показывается', hiddenSection: 'Скрыт', scheduleFrom: 'Начало', scheduleTo: 'Окончание', always: 'Всегда', drag: 'Перетащите, чтобы изменить порядок',
-    preview: 'Как выглядит в приложении', types: { banner_carousel: 'Карусель баннеров', new_releases: 'Новые релизы', charts: 'Чарты', editorial_playlists: 'Редакционные плейлисты', genres: 'Жанры', premieres: 'Премьеры', recommended: 'Для вас', artists_spotlight: 'Артисты' },
+    preview: 'Как выглядит в приложении', types: { hero_banner: 'Карусель баннеров', premieres: 'Премьеры', trending: 'В тренде', new_releases: 'Новые релизы', recommendations: 'Для вас', editorial_playlists: 'Редакционные плейлисты', charts: 'Чарты', genres: 'Жанры', moods: 'Настроения', artists: 'Артисты', videos: 'Видео', custom: 'Свой раздел' },
     unsaved: 'Несохранённые изменения', sectionTitle: 'Заголовок раздела',
   },
   playlists: {

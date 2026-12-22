@@ -1,6 +1,8 @@
 /** Admin panel namuna ma'lumotlari (API tayyor bo'lmaguncha). Barcha matnlar — oddiy matn. */
 import {
+  BUILTIN_ADMIN_ROLES,
   DEFAULT_ROLE_PERMISSIONS,
+  type BuiltinAdminRole,
   type AdCampaign,
   type AdminMe,
   type AdminRole,
@@ -11,7 +13,7 @@ import {
   type FraudFlag,
   type Genre,
   type HomeBanner,
-  type HomeSection,
+  type AdminHomeSectionConfig,
   type ModerationItem,
   type Plan,
   type PlatformSettings,
@@ -120,15 +122,15 @@ export const duplicates: DuplicatePair[] = Array.from({ length: 6 }, (_, i) => (
 
 // ---------- Muharrirlik ----------
 const L = (a: string, b: string, c: string, d: string) => ({ 'uz-Latn': a, 'uz-Cyrl': b, ru: c, en: d });
-export const homeSections: HomeSection[] = [
-  { id: 'hs_1', type: 'banner_carousel', title: L('Bannerlar', 'Баннерлар', 'Баннеры', 'Banners'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: true, startsAt: null, endsAt: null },
+export const homeSections: AdminHomeSectionConfig[] = [
+  { id: 'hs_1', type: 'hero_banner', title: L('Bannerlar', 'Баннерлар', 'Баннеры', 'Banners'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: true, startsAt: null, endsAt: null },
   { id: 'hs_2', type: 'new_releases', title: L('Yangi relizlar', 'Янги релизлар', 'Новые релизы', 'New releases'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: true, startsAt: null, endsAt: null },
   { id: 'hs_3', type: 'premieres', title: L('Yangi yil premyeralari', 'Янги йил премьералари', 'Новогодние премьеры', 'New Year premieres'), locales: ['uz-Latn', 'uz-Cyrl', 'ru'], visible: true, startsAt: ago(60 * 24), endsAt: ahead(60 * 24 * 14) },
   { id: 'hs_4', type: 'charts', title: L('Top 100 O‘zbekiston', 'Топ 100 Ўзбекистон', 'Топ-100 Узбекистан', 'Top 100 Uzbekistan'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: true, startsAt: null, endsAt: null },
   { id: 'hs_5', type: 'editorial_playlists', title: L('Muharrir tanlovi', 'Муҳаррир танлови', 'Выбор редакции', 'Editor’s picks'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: true, startsAt: null, endsAt: null },
-  { id: 'hs_6', type: 'recommended', title: L('Siz uchun', 'Сиз учун', 'Для вас', 'For you'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: true, startsAt: null, endsAt: null },
+  { id: 'hs_6', type: 'recommendations', title: L('Siz uchun', 'Сиз учун', 'Для вас', 'For you'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: true, startsAt: null, endsAt: null },
   { id: 'hs_7', type: 'genres', title: L('Janrlar', 'Жанрлар', 'Жанры', 'Genres'), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], visible: false, startsAt: null, endsAt: null },
-  { id: 'hs_8', type: 'artists_spotlight', title: L('Diqqat markazida', 'Диққат марказида', 'В центре внимания', 'Spotlight'), locales: ['uz-Latn', 'uz-Cyrl'], visible: true, startsAt: null, endsAt: null },
+  { id: 'hs_8', type: 'artists', title: L('Diqqat markazida', 'Диққат марказида', 'В центре внимания', 'Spotlight'), locales: ['uz-Latn', 'uz-Cyrl'], visible: true, startsAt: null, endsAt: null },
 ];
 export const banners: HomeBanner[] = [
   { id: 'bn_1', title: L('Yangi yil kolleksiyasi', 'Янги йил коллекцияси', 'Новогодняя коллекция', 'New Year collection'), imageUrl: null, targetUrl: 'zornavo://playlist/new-year', startsAt: ago(60 * 24 * 3), endsAt: ahead(60 * 24 * 12), locales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], active: true },
@@ -196,7 +198,7 @@ export const transactions: Transaction[] = Array.from({ length: 48 }, (_, i) => 
   const st = i % 11 === 3 ? 'failed' : i % 17 === 8 ? 'refunded' : i % 13 === 6 ? 'pending' : 'succeeded';
   return { id: id('txn', i + 1), provider: pick(['click', 'payme', 'uzum', 'card'] as const), providerTxnId: String(int(10_000_000, 99_999_999)), userName: person(), plan, amountUzs: plans.find((p) => p.code === plan)!.prices[0]!.amountUzs, status: st, createdAt: ago(i * 47 + int(1, 40)), errorCode: st === 'failed' ? pick(['INSUFFICIENT_FUNDS', 'CARD_EXPIRED', 'TIMEOUT']) : null };
 });
-export const royalties: RoyaltyPeriod[] = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06'].map((period, i) => ({ id: `roy_${period}`, period, grossUzs: 0, platformSharePercent: 30, poolUzs: 0, countedStreams: 4_812_000 - i * 520_000, excludedStreams: 18_400 - i * 1900, status: i === 0 ? 'preview' : 'paid', preparedBy: 'Diyora Xasanova', approvedBy: i === 0 ? null : 'Akmal Rasulov' }));
+export const royalties: RoyaltyPeriod[] = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06'].map((period, i) => ({ id: `roy_${period}`, period, grossUzs: 0, platformSharePercent: 30, poolUzs: 0, countedStreams: 4_812_000 - i * 520_000, excludedStreams: 18_400 - i * 1900, status: i === 0 ? 'calculated' : 'closed', preparedBy: 'Diyora Xasanova', approvedBy: i === 0 ? null : 'Akmal Rasulov' }));
 export interface Payee { name: string; streams: number; amountUzs: number; share: number }
 export const topPayees: Payee[] = ARTISTS.slice(0, 8).map((name, i) => ({ name, streams: Math.round(612_000 / (i + 1.3)), amountUzs: 0, share: 1 / (i + 1.3) / 6 }));
 
@@ -262,12 +264,19 @@ export const takedowns: TakedownRequest[] = [
 ];
 
 // ---------- Admin xavfsizligi ----------
+/** Tizim rollari — API seed bilan bir xil (BUILTIN_ADMIN_ROLES + DEFAULT_ROLE_PERMISSIONS). */
+const BUILTIN_ROLE_META: Record<BuiltinAdminRole, { name: string; description: string; memberCount: number }> = {
+  super_admin: { name: 'Super admin', description: 'To‘liq huquq', memberCount: 2 },
+  admin: { name: 'Administrator', description: 'Platformani kundalik boshqarish', memberCount: 2 },
+  moderator: { name: 'Moderator', description: 'Kontent moderatsiyasi, firibgarlik va mualliflik huquqi', memberCount: 4 },
+  catalog_editor: { name: 'Katalog muharriri', description: 'Katalog, import, bosh sahifa va sahifalar', memberCount: 3 },
+  finance: { name: 'Moliya', description: 'To‘lovlar, tariflar, royalti va to‘lovlar', memberCount: 1 },
+  support: { name: 'Qo‘llab-quvvatlash', description: 'Murojaatlar va ma’lumot so‘rovlari', memberCount: 3 },
+  marketing: { name: 'Marketing', description: 'Reklama, bildirishnomalar va muharrirlik', memberCount: 1 },
+};
 export const roles: AdminRole[] = [
-  { id: 'moderator', name: 'Moderator', description: 'Kontent moderatsiyasi va qo‘llab-quvvatlash', builtin: true, permissions: [...DEFAULT_ROLE_PERMISSIONS.moderator], memberCount: 4 },
-  { id: 'admin', name: 'Administrator', description: 'Platformani kundalik boshqarish', builtin: true, permissions: [...DEFAULT_ROLE_PERMISSIONS.admin], memberCount: 2 },
-  { id: 'super_admin', name: 'Super admin', description: 'To‘liq huquq', builtin: true, permissions: [...DEFAULT_ROLE_PERMISSIONS.super_admin], memberCount: 2 },
-  { id: 'finance', name: 'Moliya bo‘limi', description: 'To‘lovlar, royalti va hisobotlar', builtin: false, permissions: ['dashboard.view', 'payments.view', 'payments.refund', 'royalties.view', 'royalties.run', 'audit.view'], memberCount: 1 },
-  { id: 'editor', name: 'Muharrir', description: 'Bosh sahifa, pleylistlar va sahifalar', builtin: false, permissions: ['dashboard.view', 'catalog.view', 'editorial.manage', 'cms.manage'], memberCount: 3 },
+  ...BUILTIN_ADMIN_ROLES.map((id) => ({ id, ...BUILTIN_ROLE_META[id], builtin: true, permissions: [...DEFAULT_ROLE_PERMISSIONS[id]] })),
+  { id: 'custom_auditor', name: 'Auditor', description: 'Moliya va audit jurnalini faqat ko‘rish', builtin: false, permissions: ['dashboard.view', 'billing.read', 'royalty.read', 'audit.read'], memberCount: 1 },
 ];
 export interface AdminAccountRow { id: string; displayName: string; email: string; roleIds: string[]; totp: boolean; lastLoginAt: string; status: 'active' | 'inactive' }
 export const adminAccounts: AdminAccountRow[] = ADMIN_ACCOUNTS.map((a, i) => ({ ...a, totp: true, lastLoginAt: ago(i * 400 + 3), status: i === 4 ? 'inactive' : 'active' }));

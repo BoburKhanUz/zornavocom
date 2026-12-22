@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Clock, FileText, Mic2, Send } from 'lucide-react';
-import { bankDetailsSchema } from '@zornavo/shared';
+import { bankDetailsSchema, isApplicationPending } from '@zornavo/shared';
 import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, LocaleSwitcher, Skeleton, UploadRow, cn, formatDateTime, uploadFile } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi, getUploadClient } from '@/lib/api';
@@ -192,7 +192,7 @@ export default function OnboardingPage() {
   const { ctx } = useSessionQueries();
   const [kind, setKind] = useState<'artist' | 'label'>(mode);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
-  const pending = ctx.data?.application?.status === 'pending' || submittedAt;
+  const pending = isApplicationPending(ctx.data?.application?.status) || submittedAt;
   return (
     <div className="min-h-dvh">
       <header className="flex h-16 items-center justify-between border-b border-line px-4 sm:px-8">

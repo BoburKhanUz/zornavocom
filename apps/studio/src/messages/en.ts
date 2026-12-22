@@ -47,7 +47,7 @@ export const en: DeepStrings<StudioMessages> = {
   releaseTypes: { single: 'Single', ep: 'EP', album: 'Album', compilation: 'Compilation' },
   releaseTypeHints: { single: '1–3 tracks', ep: '4–6 tracks', album: '7 or more tracks', compilation: 'A collection of various recordings' },
   languages: { uz: 'Uzbek', ru: 'Russian', en: 'English', tg: 'Tajik', kk: 'Kazakh', tr: 'Turkish', other: 'Other / instrumental' },
-  creditRoles: { performer: 'Performer', lyricist: 'Lyricist', composer: 'Composer', producer: 'Producer', arranger: 'Arranger', featured: 'Featured artist (feat.)' },
+  creditRoles: { performer: 'Performer', vocalist: 'Vocalist', featured: 'Featured artist', lyricist: 'Lyricist', composer: 'Composer', producer: 'Producer', arranger: 'Arranger', mixing_engineer: 'Mixing engineer', mastering_engineer: 'Mastering engineer', remixer: 'Remixer', musician: 'Musician', other: 'Other' },
   releases: {
     title: 'Releases', subtitle: 'All your releases and their status', new: 'New release', colRelease: 'Release', colType: 'Type', colStatus: 'Status', colDate: 'Release date', colTracks: 'Tracks',
     colStreams: 'Streams', colUpdated: 'Updated', colArtist: 'Artist', searchPlaceholder: 'Release title or artist…', emptyTitle: 'No releases yet', emptyBody: 'Upload your first single or album. It only takes a few minutes.',

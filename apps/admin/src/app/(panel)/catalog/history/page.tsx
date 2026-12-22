@@ -36,7 +36,7 @@ export default function HistoryPage() {
           { id: 'actor', header: t('history.changedBy'), sortValue: (h) => h.actor, cell: (h) => h.actor, hideOnMobile: true },
           { id: 'at', header: t('cols.date'), sortValue: (h) => h.at, cell: (h) => formatDateTime(h.at, locale) },
         ]}
-        rowActions={(h) => can('catalog.edit') && <Button size="sm" variant="ghost" onClick={() => setRevert(h)}><RotateCcw /> {t('history.revert')}</Button>}
+        rowActions={(h) => can('catalog.write') && <Button size="sm" variant="ghost" onClick={() => setRevert(h)}><RotateCcw /> {t('history.revert')}</Button>}
       />
       <ConfirmDialog
         open={!!revert}

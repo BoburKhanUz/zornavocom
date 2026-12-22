@@ -78,7 +78,7 @@ o'chirishga yo'l qo'ymaydi.
   kirish belgisi (2FA majburiy).
 - Admin vakolatlari **faqat** `admin_roles` → `role_permissions` → `permissions` orqali
   (`admin_role_assignments`). Super admin — `admin_roles.grants_all = true` (seed: `super_admin`).
-  Ruxsat kodlari — `packages/shared` `ADMIN_PERMISSIONS`; endpointlar `@RequirePermission('settings.manage')`.
+  Ruxsat kodlari — `packages/shared` `ADMIN_PERMISSIONS` (enums.ts; API, seed va admin UI uchun yagona ro'yxat); endpointlar `@RequirePermission('settings.manage')`.
 - `PermissionService` ruxsatlarni Redis'da 30 s keshlaydi (JWT'ga yozilmaydi — olib tashlangan ruxsat token
   muddatini kutmaydi); tayinlash o'zgarsa `invalidate(userId)`.
 
@@ -100,7 +100,7 @@ o'chirishga yo'l qo'ymaydi.
 | `sms_logs` | Har bir urinish: provayder, holat, maskalangan matn, javob, davomiylik |
 | `user_bans` | To'liq yoki qisman (izoh, yuklash ...) blok, muddat, sabab |
 | `data_requests` | Ma'lumotlarni eksport/o'chirish so'rovlari (GDPR/O'zR qonuni), holat va natija fayli (maxfiy bucket). Foydalanuvchi o'chirilsa so'rov qoladi (`user_id` SetNull) |
-| `permissions`, `admin_roles`, `role_permissions`, `admin_role_assignments` | **Yagona admin vakolat manbai**: ruxsat to'plamlari (super_admin `grantsAll`, moderator, katalog muharriri, moliya, support, marketing — seed) |
+| `permissions`, `admin_roles`, `role_permissions`, `admin_role_assignments` | **Yagona admin vakolat manbai**: ruxsat to'plamlari (super_admin `grantsAll`, admin, moderator, katalog muharriri, moliya, support, marketing — `BUILTIN_ADMIN_ROLES` + `DEFAULT_ROLE_PERMISSIONS` (packages/shared), seed shu yerdan oladi) |
 | `admin_login_history` | Admin kirishlari (IP, UA, natija, 2FA) |
 | `ip_allowlist` | Admin panel uchun ruxsat etilgan CIDR (`inet`) |
 | `impersonation_sessions` | Admin "foydalanuvchi nomidan ko'rish": kim, kimni, sabab, muddat, faqat o'qish bayrog'i; sessiya `impersonationId` bilan bog'lanadi |

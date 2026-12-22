@@ -3,56 +3,31 @@
  * UI ruxsatlarga qarab bo'limlarni yashiradi, lekin haqiqiy tekshiruv API'da.
  */
 import { z } from 'zod';
-import { CONTENT_STATUSES, LOCALES, PAYMENT_PROVIDERS, PLAN_CODES, SMS_PROVIDERS } from './enums';
+import { ADMIN_PERMISSIONS, CONTENT_STATUSES, LOCALES, PAYMENT_PROVIDERS, PLAN_CODES, SMS_PROVIDERS, type AdminPermission } from './enums';
+import { BILLING_PERIODS, HOME_SECTION_TYPES, ROYALTY_PERIOD_STATUSES } from './domain-enums';
 
 // ---------- Ruxsatlar ----------
-export const ADMIN_PERMISSIONS = [
-  'dashboard.view',
-  'analytics.view',
-  'moderation.review',
-  'catalog.view',
-  'catalog.edit',
-  'catalog.import',
-  'editorial.manage',
-  'cms.manage',
-  'users.view',
-  'users.manage',
-  'users.impersonate',
-  'support.manage',
-  'privacy.manage',
-  'artists.manage',
-  'contracts.manage',
-  'plans.manage',
-  'payments.view',
-  'payments.refund',
-  'royalties.view',
-  'royalties.run',
-  'royalties.approve',
-  'fraud.review',
-  'copyright.manage',
-  'ads.manage',
-  'notifications.send',
-  'settings.edit',
-  'ops.view',
-  'ops.manage',
-  'flags.manage',
-  'roles.manage',
-  'admins.manage',
-  'security.manage',
-  'audit.view',
-] as const;
-export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
+// ADMIN_PERMISSIONS / AdminPermission — `./enums` da (API guard'lari, seed va UI uchun yagona ro'yxat).
 
-export const BUILTIN_ADMIN_ROLES = ['moderator', 'admin', 'super_admin'] as const;
+/**
+ * Tizim (o'rnatilgan) admin rollari — API seed (`admin_roles.is_system = true`) va admin UI shu ro'yxatdan foydalanadi.
+ * `super_admin` DB'da `grants_all = true` (ruxsatlar ro'yxati shart emas, lekin UI uchun hammasi ko'rsatiladi).
+ */
+export const BUILTIN_ADMIN_ROLES = ['super_admin', 'admin', 'moderator', 'catalog_editor', 'finance', 'support', 'marketing'] as const;
 export type BuiltinAdminRole = (typeof BUILTIN_ADMIN_ROLES)[number];
 
-const ADMIN_ONLY_EXCLUDED: AdminPermission[] = ['roles.manage', 'admins.manage', 'security.manage'];
+/** Faqat super admin'da bo'ladigan ruxsatlar (admin rollari va xavfsizlikni boshqarish). */
+export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly AdminPermission[] = ['roles.manage', 'admins.manage', 'security.manage'];
 
 /** O'rnatilgan rollar uchun standart ruxsatlar. Maxsus rollar admin panelda yaratiladi. */
 export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPermission[]> = {
-  moderator: ['dashboard.view', 'moderation.review', 'catalog.view', 'users.view', 'support.manage', 'fraud.review', 'copyright.manage'],
-  admin: ADMIN_PERMISSIONS.filter((p) => !ADMIN_ONLY_EXCLUDED.includes(p)),
   super_admin: ADMIN_PERMISSIONS,
+  admin: ADMIN_PERMISSIONS.filter((p) => !SUPER_ADMIN_ONLY_PERMISSIONS.includes(p)),
+  moderator: ['dashboard.view', 'moderation.review', 'moderation.takedown', 'catalog.read', 'users.read', 'support.manage', 'fraud.review', 'copyright.manage'],
+  catalog_editor: ['dashboard.view', 'catalog.read', 'catalog.write', 'catalog.merge', 'catalog.import', 'editorial.manage', 'cms.manage'],
+  finance: ['dashboard.view', 'analytics.view', 'billing.read', 'billing.refund', 'plans.manage', 'royalty.read', 'royalty.calculate', 'royalty.approve', 'payouts.execute'],
+  support: ['dashboard.view', 'users.read', 'support.manage', 'privacy.manage', 'billing.read'],
+  marketing: ['dashboard.view', 'analytics.view', 'ads.manage', 'notifications.send', 'editorial.manage', 'cms.manage'],
 };
 
 /** Ikki kishilik tasdiq (four-eyes) talab qilinadigan amallar. */
@@ -154,8 +129,11 @@ export const homeBannerSchema = z.object({
 });
 export type HomeBanner = z.infer<typeof homeBannerSchema>;
 
-export const HOME_SECTION_TYPES = ['banner_carousel', 'new_releases', 'charts', 'editorial_playlists', 'genres', 'premieres', 'recommended', 'artists_spotlight'] as const;
-export const homeSectionSchema = z.object({
+/**
+ * Admin bosh sahifa tartibi muharriri uchun bo'lim konfiguratsiyasi (`home_layout_sections` jadvali).
+ * Tinglovchiga qaytadigan tayyor bo'lim — `homeSectionSchema` (api-schemas) — bu boshqa narsa.
+ */
+export const adminHomeSectionConfigSchema = z.object({
   id: z.string(),
   type: z.enum(HOME_SECTION_TYPES),
   title: localizedNameSchema,
@@ -164,7 +142,7 @@ export const homeSectionSchema = z.object({
   startsAt: z.string().nullable(),
   endsAt: z.string().nullable(),
 });
-export type HomeSection = z.infer<typeof homeSectionSchema>;
+export type AdminHomeSectionConfig = z.infer<typeof adminHomeSectionConfigSchema>;
 
 export const editHistoryEntrySchema = z.object({
   id: z.string(),
@@ -177,12 +155,14 @@ export const editHistoryEntrySchema = z.object({
 });
 
 // ---------- Tariflar ----------
-export const BILLING_PERIODS = ['month', 'year'] as const;
+/** Admin UI tarif narxi uchun taklif qiladigan davrlar (BILLING_PERIODS ichidan). */
+export const PLAN_UI_BILLING_PERIODS = ['month', 'year'] as const satisfies readonly (typeof BILLING_PERIODS)[number][];
 export const planSchema = z.object({
   code: z.enum(PLAN_CODES),
   name: localizedNameSchema,
   maxMembers: z.number().int().min(1).max(6),
   trialDays: z.number().int().min(0).max(90),
+  /** DB `BillingPeriod` to'liq ro'yxati; admin UI hozircha faqat `PLAN_UI_BILLING_PERIODS` ni taklif qiladi. */
   prices: z.array(z.object({ period: z.enum(BILLING_PERIODS), amountUzs: z.number().int().min(0) })),
   active: z.boolean(),
 });
@@ -213,7 +193,7 @@ export const transactionSchema = z.object({
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 
-export const ROYALTY_RUN_STATUSES = ['open', 'preview', 'awaiting_approval', 'approved', 'paid'] as const;
+/** Royalti davri (`royalty_periods`); holat — DB `RoyaltyPeriodStatus`. UI bosqichi (tasdiq kutilmoqda) approval so'rovidan olinadi. */
 export const royaltyPeriodSchema = z.object({
   id: z.string(),
   period: z.string(),
@@ -222,7 +202,7 @@ export const royaltyPeriodSchema = z.object({
   poolUzs: z.number(),
   countedStreams: z.number().int(),
   excludedStreams: z.number().int(),
-  status: z.enum(ROYALTY_RUN_STATUSES),
+  status: z.enum(ROYALTY_PERIOD_STATUSES),
   preparedBy: z.string().nullable(),
   approvedBy: z.string().nullable(),
 });

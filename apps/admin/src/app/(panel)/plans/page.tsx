@@ -56,7 +56,7 @@ export default function PlansPage() {
             <p className="text-sm text-fg-muted">{t('plans.allFreeHint')}</p>
           </div>
           {settings.isLoading ? <Skeleton className="h-6 w-11" /> : (
-            <Switch checked={allFree} disabled={!can('settings.edit')} aria-label={t('plans.allFree')} onCheckedChange={async (v) => {
+            <Switch checked={allFree} disabled={!can('settings.manage')} aria-label={t('plans.allFree')} onCheckedChange={async (v) => {
               if (!(await stepUp('settings.update'))) return;
               await api.action('settings.allFree', { value: v, target: 'allFree' });
               qc.setQueryData(['settings'], { ...settings.data!, allFree: v });

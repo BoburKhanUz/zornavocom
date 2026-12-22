@@ -32,7 +32,7 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
   const [roles, setRoles] = useState<string[]>([]);
   if (q.isLoading) return <Skeleton className="h-96 rounded-xl" />;
   if (!u) return <Card><EmptyState title={t('common.noResults')} action={<Button asChild variant="secondary"><Link href="/users">{t('common.back')}</Link></Button>} /></Card>;
-  const manage = can('users.manage');
+  const manage = can('users.block');
   const ban = async () => {
     const days = DUR[dur];
     const until = days ? new Date(Date.now() + days * 86_400_000).toISOString() : '2099-12-31T00:00:00.000Z';
@@ -80,7 +80,7 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
               </CardBody>
             </Card>
           )}
-          {can('roles.manage') && (
+          {can('users.roles') && (
             <Card>
               <CardBody>
                 <Button variant="secondary" className="w-full" onClick={() => { setRoles(u.roles); setRolesOpen(true); }}><ShieldPlus /> {t('users.assignRoles')}</Button>

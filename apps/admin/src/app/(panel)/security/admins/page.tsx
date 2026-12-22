@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
-import { BUILTIN_ADMIN_ROLES } from '@zornavo/shared';
+import { BUILTIN_ADMIN_ROLES, type BuiltinAdminRole } from '@zornavo/shared';
 import { Badge, Button, ConfirmDialog, Dialog, DialogContent, Field, Input, PageHeader, Select, StatusBadge, formatRelative, toast, useStepUp } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
@@ -30,7 +30,7 @@ export default function AdminsPage() {
         searchText={(a) => `${a.displayName} ${a.email}`}
         columns={[
           { id: 'name', header: t('cols.name'), primary: true, sortValue: (a) => a.displayName, cell: (a) => <span className="flex flex-col"><span className="font-medium text-fg">{a.displayName}{a.id === me.id && <Badge tone="accent" className="ml-2">{t('approvals.own')}</Badge>}</span><span className="text-xs text-fg-subtle">{a.email}</span></span> },
-          { id: 'roles', header: t('cols.roles'), cell: (a) => <span className="flex flex-wrap gap-1">{a.roleIds.map((r) => <Badge key={r} tone={r === 'super_admin' ? 'accent' : 'neutral'}>{(BUILTIN_ADMIN_ROLES as readonly string[]).includes(r) ? t(`roles.${r as 'admin'}`) : r}</Badge>)}</span> },
+          { id: 'roles', header: t('cols.roles'), cell: (a) => <span className="flex flex-wrap gap-1">{a.roleIds.map((r) => <Badge key={r} tone={r === 'super_admin' ? 'accent' : 'neutral'}>{(BUILTIN_ADMIN_ROLES as readonly string[]).includes(r) ? t(`roles.${r as BuiltinAdminRole}`) : r}</Badge>)}</span> },
           { id: 'totp', header: t('admins.totp'), cell: (a) => (a.totp ? <ShieldCheck className="size-4 text-emerald-400" aria-label="2FA ✓" /> : <ShieldOff className="size-4 text-red-400" aria-label="2FA ✗" />) },
           { id: 'login', header: t('cols.lastLogin'), sortValue: (a) => a.lastLoginAt, cell: (a) => formatRelative(a.lastLoginAt, locale), hideOnMobile: true },
           { id: 'status', header: t('cols.status'), cell: (a) => <StatusBadge status={a.status} /> },

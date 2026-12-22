@@ -39,7 +39,7 @@ export default function PaymentsPage() {
           { id: 'at', header: t('cols.date'), sortValue: (x) => x.createdAt, cell: (x) => formatDateTime(x.createdAt, locale) },
           { id: 'status', header: t('cols.status'), cell: (x) => <span className="flex flex-col items-start gap-0.5"><StatusBadge status={x.status} />{x.errorCode && <span className="font-mono text-[11px] text-red-300">{x.errorCode}</span>}</span> },
         ]}
-        rowActions={(x) => can('payments.refund') && x.status === 'succeeded' && <Button size="sm" variant="ghost" onClick={() => setRefund(x)}><RotateCcw /> {t('payments.refund')}</Button>}
+        rowActions={(x) => can('billing.refund') && x.status === 'succeeded' && <Button size="sm" variant="ghost" onClick={() => setRefund(x)}><RotateCcw /> {t('payments.refund')}</Button>}
       />
       <ConfirmDialog
         open={!!refund}

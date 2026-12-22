@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, Eye, EyeOff, Send, Smartphone } from 'lucide-react';
-import { LOCALES, type HomeSection } from '@zornavo/shared';
+import { LOCALES, type AdminHomeSectionConfig } from '@zornavo/shared';
 import { Badge, Button, Card, CardBody, CardHeader, LOCALE_LABELS, PageHeader, Segmented, Skeleton, SortableList, Switch, cn, formatDate, toast } from '@zornavo/panel-ui';
 import type { Locale } from '@zornavo/shared';
 import { useT } from '@/lib/i18n';
@@ -15,12 +15,12 @@ export default function HomeLayoutPage() {
   const qc = useQueryClient();
   const q = useResource('homeSections');
   const [loc, setLoc] = useState<Locale>('uz-Latn');
-  const [items, setItems] = useState<HomeSection[]>([]);
+  const [items, setItems] = useState<AdminHomeSectionConfig[]>([]);
   const [dirty, setDirty] = useState(false);
   useEffect(() => { if (q.data) setItems(q.data); }, [q.data]);
   const visibleFor = items.filter((s) => s.locales.includes(loc));
-  const change = (next: HomeSection[]) => { setItems(next); setDirty(true); };
-  const reorder = (subset: HomeSection[]) => {
+  const change = (next: AdminHomeSectionConfig[]) => { setItems(next); setDirty(true); };
+  const reorder = (subset: AdminHomeSectionConfig[]) => {
     // Faqat tanlangan tildagi bo'limlar tartibi o'zgaradi; qolganlar o'z joyida
     const queue = [...subset];
     change(items.map((s) => (s.locales.includes(loc) ? queue.shift()! : s)));
@@ -31,7 +31,7 @@ export default function HomeLayoutPage() {
     setDirty(false);
     toast.success(t('home.published'));
   };
-  const schedule = (s: HomeSection) => (s.startsAt || s.endsAt ? `${s.startsAt ? formatDate(s.startsAt, locale, { day: 'numeric', month: 'short' }) : '…'} – ${s.endsAt ? formatDate(s.endsAt, locale, { day: 'numeric', month: 'short' }) : '…'}` : t('home.always'));
+  const schedule = (s: AdminHomeSectionConfig) => (s.startsAt || s.endsAt ? `${s.startsAt ? formatDate(s.startsAt, locale, { day: 'numeric', month: 'short' }) : '…'} – ${s.endsAt ? formatDate(s.endsAt, locale, { day: 'numeric', month: 'short' }) : '…'}` : t('home.always'));
   return (
     <>
       <PageHeader title={t('home.title')} description={t('home.subtitle')} actions={<Button disabled={!dirty} onClick={() => void publish()}><Send /> {t('home.publish')}</Button>} />
@@ -73,8 +73,8 @@ export default function HomeLayoutPage() {
                 {visibleFor.filter((s) => s.visible).map((s) => (
                   <div key={s.id}>
                     <p className="mb-1.5 truncate text-[11px] font-bold text-fg">{s.title[loc]}</p>
-                    {s.type === 'banner_carousel' ? <div className="h-16 rounded-lg bg-gradient-to-r from-amber-500/50 to-orange-600/30" /> : (
-                      <div className="flex gap-1.5">{Array.from({ length: 4 }, (_, k) => <div key={k} className={cn('size-12 shrink-0 bg-white/10', s.type === 'artists_spotlight' ? 'rounded-full' : 'rounded-md')} />)}</div>
+                    {s.type === 'hero_banner' ? <div className="h-16 rounded-lg bg-gradient-to-r from-amber-500/50 to-orange-600/30" /> : (
+                      <div className="flex gap-1.5">{Array.from({ length: 4 }, (_, k) => <div key={k} className={cn('size-12 shrink-0 bg-white/10', s.type === 'artists' ? 'rounded-full' : 'rounded-md')} />)}</div>
                     )}
                   </div>
                 ))}
