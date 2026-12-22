@@ -25,6 +25,7 @@ const auditQuery = z.object({
 });
 const approvalsQuery = z.object({
   status: z.enum(APPROVAL_STATUSES).optional(),
+  action: z.string().max(64).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 const decisionBody = z.object({ note: z.string().max(1000).optional() }).nullish().transform((v) => ({ note: v?.note }));
@@ -88,7 +89,7 @@ export class AdminController {
   @Get('approval-requests')
   @ApiZodQuery(approvalsQuery)
   listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>, @CurrentUser() user: AuthUser) {
-    return this.approvals.list(q.status, q.limit, user);
+    return this.approvals.list(q.status, q.limit, user, q.action);
   }
 
   /** Umumiy to'rt ko'z so'rovi (roles.grant, admins.create, staff.mfa_reset, takedown.restore ...). */

@@ -1,10 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { Flag } from 'lucide-react';
+import { Flag, Plus } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, type FeatureFlag } from '@zornavo/shared';
-import { Badge, Button, Card, CardBody, Checkbox, Dialog, DialogContent, Field, LOCALE_LABELS, PageHeader, Skeleton, Switch, formatRelative } from '@zornavo/panel-ui';
+import { Badge, Button, Card, CardBody, Checkbox, Dialog, DialogContent, Field, Input, LOCALE_LABELS, PageHeader, Skeleton, Switch, formatRelative, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { useResource, useUpdateRow } from '@/lib/hooks';
+import { useSession } from '@/components/session';
+import { opsApi } from '@/lib/api-ext/ops';
+import { errorText } from '@/lib/api-ext/error-text';
 
 const PLATFORMS = ['android', 'ios', 'web'] as const;
 const PLANS = ['free', 'individual', 'duo', 'family', 'student'] as const;
@@ -14,10 +18,26 @@ export default function FlagsPage() {
   const q = useResource('flags');
   const upd = useUpdateRow('flags');
   const [edit, setEdit] = useState<FeatureFlag | null>(null);
+  const { can } = useSession();
+  const qc = useQueryClient();
+  const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState({ key: '', description: '' });
+  const keyOk = /^[a-z0-9_.-]{2,80}$/.test(draft.key);
+  const create = async () => {
+    try {
+      // Yangi bayroq o'chiq va 0% bilan yaratiladi — keyin bosqichma-bosqich yoqiladi.
+      await opsApi().createFlag({ key: draft.key, description: draft.description.trim(), enabled: false, rolloutPercent: 0, targeting: {} });
+      await qc.invalidateQueries({ queryKey: ['res', 'flags'] });
+      setCreating(false); setDraft({ key: '', description: '' });
+      toast.success(t('common.created'));
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
+  };
   const toggle = <T extends string>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   return (
     <>
-      <PageHeader title={t('flags.title')} description={t('flags.subtitle')} />
+      <PageHeader title={t('flags.title')} description={t('flags.subtitle')} actions={can('flags.manage') && <Button onClick={() => setCreating(true)}><Plus /> {t('xOps.flags.create')}</Button>} />
       <div className="flex flex-col gap-3">
         {q.isLoading && <Skeleton className="h-60 rounded-xl" />}
         {q.data?.map((f) => (
@@ -66,6 +86,14 @@ export default function FlagsPage() {
             </div>
           </DialogContent>
         )}
+      </Dialog>
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent title={t('xOps.flags.create')} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setCreating(false)}>{t('common.cancel')}</Button><Button disabled={!keyOk} onClick={() => void create()}>{t('common.create')}</Button></>}>
+          <div className="grid gap-4">
+            <Field label={t('xOps.flags.key')} hint="a-z 0-9 _ . -" error={draft.key && !keyOk ? t('validation.invalid') : undefined}><Input className="font-mono" value={draft.key} maxLength={80} onChange={(e) => setDraft({ ...draft, key: e.target.value.toLowerCase().trim() })} /></Field>
+            <Field label={t('cols.description')} optionalLabel={t('common.optional')}><Input value={draft.description} maxLength={500} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
+          </div>
+        </DialogContent>
       </Dialog>
     </>
   );

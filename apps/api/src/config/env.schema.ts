@@ -176,6 +176,8 @@ export const envSchema = z
     MEILI_URL: z.string().url().optional().or(z.literal('')).default(''),
     /** Meilisearch kaliti (server tomoni: indeks sozlash va yozish uchun). */
     MEILI_MASTER_KEY: z.string().optional().default(''),
+    /** Favqulodda: admin IP ro'yxati cheklovini o'chiradi (super admin bloklanib qolganda). Odatda false. */
+    ADMIN_IP_ALLOWLIST_BREAK_GLASS: bool(false),
     /** Indeks nomlari prefiksi (bitta Meili'da bir nechta muhit: `zv_`, `zv_staging_`). */
     MEILI_INDEX_PREFIX: z.string().regex(/^[a-z0-9_]*$/).default('zv_'),
     /** Qidiruv so'rovi uchun vaqt chegarasi (ms); oshsa pg_trgm zaxirasiga o'tiladi. */

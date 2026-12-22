@@ -10,7 +10,7 @@ import { createApiClient, publicEnv } from '@zornavo/panel-ui';
 import type { resources } from './mock-api';
 import type { Persona } from './mock-constants';
 import { contentApi, isContentResource, type ViewAsData } from './content-api';
-import { toApprovalRequest, type SettingChange, type SettingsUpdateResult } from './settings-map';
+import { fromApiSettings, toApprovalRequest, type SettingChange, type SettingsUpdateResult } from './settings-map';
 
 /** POST /auth/mfa/totp/setup javobi (QR uchun otpauthUrl; secret faqat ekranda ko'rsatiladi). */
 export interface TotpSetup {
@@ -55,13 +55,25 @@ export interface AdminApi {
   updateSettings(changes: SettingChange[], reason?: string): Promise<SettingsUpdateResult>;
 }
 
-function realApi(): AdminApi {
-  const c = createApiClient({
+let httpInstance: ReturnType<typeof createApiClient> | null = null;
+/**
+ * Umumiy HTTP klient (cookie + CSRF + step-up). Bo'lim-maxsus API modullari (`lib/api/*.ts`) shu orqali chaqiradi.
+ */
+export function adminHttp(): ReturnType<typeof createApiClient> {
+  httpInstance ??= createApiClient({
     baseUrl: publicEnv.apiUrl,
     onUnauthorized: () => {
       if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
     },
   });
+  return httpInstance;
+}
+
+/** Mock rejimi (faqat dev/demo build'da `USE_MOCKS=true`). Bo'lim modullari bu holatda o'z namuna ma'lumotini qaytaradi. */
+export const isMockMode = (): boolean => process.env.ZORNAVO_MOCKS_COMPILED === 'true' && publicEnv.useMocks;
+
+function realApi(): AdminApi {
+  const c = adminHttp();
   const content = contentApi(c);
   return {
     // Xodim: email + parol (captcha JSON body'da `captchaToken`), so'ng majburiy 2FA (POST /auth/mfa/verify).
@@ -108,7 +120,7 @@ function realApi(): AdminApi {
     viewAs: (id, reason) => content.viewAs(id, reason),
     decideApproval: async (id, approve) =>
       toApprovalRequest(await c.post<Record<string, unknown>>(`/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, {})),
-    settings: () => c.get('/admin/settings'),
+    settings: async () => fromApiSettings(await c.get<Record<string, unknown>>('/admin/settings')),
     updateSettings: async (changes, reason) => {
       const result: SettingsUpdateResult = { applied: [], pending: [] };
       for (const ch of changes) {

@@ -5,6 +5,8 @@ export * from './schemas';
 export * from './api-schemas';
 export * from './studio';
 export * from './admin';
+export * from './contracts/royalty';
+export * from './contracts/admin-ops';
 export * from './contracts/listener';
 export * from './contracts/integrations';
 export * from './contracts/discovery';

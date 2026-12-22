@@ -28,7 +28,23 @@ export class RoyaltyProcessor implements QueueProcessor {
   ) {}
 
   handlers(): JobHandlers {
-    return { [JOBS.royaltyCalculate]: (d, ctx) => this.calculate(d, ctx) };
+    return {
+      [JOBS.royaltyCalculate]: (d, ctx) => this.calculate(d, ctx),
+      [JOBS.royaltyExecuteRun]: (d, ctx) => this.executeRun(d, ctx),
+    };
+  }
+
+  /** Admin yaratgan run (API: POST /admin/royalties/periods/:id/runs) — API servisi bajaradi; run yo'q — qayta urinilmaydi. */
+  async executeRun(d: ParsedJobPayload<typeof JOBS.royaltyExecuteRun>, ctx: JobContext): Promise<{ runId: string; status: string }> {
+    try {
+      const res = await this.engine.executeRun(d.runId);
+      ctx.log.info({ runId: res.runId, status: res.status }, 'royalti run bajarildi');
+      return res;
+    } catch (err) {
+      if (err instanceof RoyaltyEngineMissingError) throw new PermanentJobError('ROYALTY_ENGINE_NOT_INTEGRATED', err.message);
+      if ((err as { getStatus?: () => number }).getStatus?.() === 404) throw new PermanentJobError('RUN_NOT_FOUND', d.runId);
+      throw err;
+    }
   }
 
   async calculate(d: ParsedJobPayload<typeof JOBS.royaltyCalculate>, ctx: JobContext): Promise<{ runId: string; status: string } | { skipped: string }> {

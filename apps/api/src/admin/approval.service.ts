@@ -24,6 +24,11 @@ export interface ApprovalHandler {
   approvePermission: AdminPermission;
   /** Payload sxemasi — yaratishda tekshiriladi va saqlanadi. */
   payload: ZodTypeAny;
+  /**
+   * true — so'rov faqat dasturiy `create()` orqali (maxsus endpoint biznes holatini tekshiradi, masalan
+   * POST /admin/royalties/runs/:id/request-approval); umumiy POST /admin/approval-requests 400 APPROVAL_ACTION_UNSUPPORTED.
+   */
+  internalOnly?: boolean;
   /** So'rovni yaratishdan oldingi qo'shimcha tekshiruv (masalan, o'ziga nisbatan amal taqiqi). */
   precheck?: (payload: unknown, requester: AuthUser) => Promise<{ entityType?: string; entityId?: string } | void>;
   summary: (row: Pick<ApprovalRequest, 'entityId' | 'payload'>) => string;
@@ -32,6 +37,16 @@ export interface ApprovalHandler {
    * (masalan, yangi enrolment tokeni) — DB'ga ham, auditga ham yozilmaydi; `auditMeta` auditga yoziladi.
    */
   execute: (row: ApprovalRequest, approverId: string) => Promise<{ response?: unknown; auditMeta?: unknown } | void>;
+}
+
+/** Dasturiy so'rov yaratish (`ApprovalService.create`) parametrlari — maxsus endpoint'lar o'z tekshiruvini qiladi. */
+export interface ApprovalCreateInput {
+  entityType?: string | null;
+  entityId?: string | null;
+  payload?: unknown;
+  reason?: string | null;
+  /** true (standart) — shu (action, entityId) bo'yicha ochiq so'rov bo'lsa 409 APPROVAL_DUPLICATE (so'rovchidan qat'i nazar). */
+  uniquePending?: boolean;
 }
 
 /** Eski nom (moslik uchun): hozirgi ijro etiladigan amallar ro'yxati runtime'da `executableActions()`. */
@@ -109,10 +124,41 @@ export class ApprovalService {
     return this.view(row);
   }
 
+  /**
+   * Dasturiy so'rov yaratish (royalti, to'lov eksporti, IP ro'yxati, ...): chaqiruvchi ruxsat va biznes qoidalarini
+   * o'zi tekshiradi. Payload handler sxemasidan o'tkaziladi. Takror ochiq so'rov — 409 APPROVAL_DUPLICATE.
+   */
+  async create(action: string, requestedById: string, input: ApprovalCreateInput = {}): Promise<ApprovalView> {
+    const h = this.handlers.get(action);
+    if (!h) throw Errors.badRequest('APPROVAL_ACTION_UNSUPPORTED', 'Bu turdagi so\'rov qo\'llab-quvvatlanmaydi');
+    const parsed = h.payload.safeParse(input.payload ?? {});
+    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'So\'rov ma\'lumotlari noto\'g\'ri', parsed.error.flatten());
+    if (input.uniquePending !== false && input.entityId) {
+      const open = await this.prisma.approvalRequest.findFirst({
+        where: { actionType: action, entityId: input.entityId, status: 'pending', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+        select: { id: true },
+      });
+      if (open) throw Errors.conflict('APPROVAL_DUPLICATE', 'Shu amal uchun ochiq so\'rov allaqachon bor');
+    }
+    const row = await this.prisma.approvalRequest.create({
+      data: {
+        actionType: action,
+        entityType: input.entityType ?? null,
+        entityId: input.entityId ?? null,
+        payload: (parsed.data ?? {}) as Prisma.InputJsonValue,
+        requestedById,
+        requestReason: input.reason ?? null,
+        expiresAt: new Date(Date.now() + APPROVAL_TTL_MS),
+      },
+    });
+    await this.audit.log({ actorUserId: requestedById, action: 'approval.request', entityType: 'approval_request', entityId: row.id, meta: { action, entityId: input.entityId ?? null } });
+    return this.view(row);
+  }
+
   /** Umumiy so'rov yaratish: amal ro'yxatdan o'tgan, so'rovchida ruxsat bor, payload sxemaga mos. */
   async request(user: AuthUser, action: string, payload: unknown, reason?: string): Promise<ApprovalView> {
     const h = this.handlers.get(action);
-    if (!h || action === 'settings.update') throw Errors.badRequest('APPROVAL_ACTION_UNSUPPORTED', 'Bu turdagi so\'rov qo\'llab-quvvatlanmaydi');
+    if (!h || h.internalOnly || action === 'settings.update') throw Errors.badRequest('APPROVAL_ACTION_UNSUPPORTED', 'Bu turdagi so\'rov qo\'llab-quvvatlanmaydi');
     if (!(await this.permissions.has(user, h.requestPermission))) throw Errors.forbidden();
     const parsed = h.payload.safeParse(payload);
     if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'So\'rov ma\'lumotlari noto\'g\'ri', parsed.error.flatten());
@@ -139,7 +185,7 @@ export class ApprovalService {
   }
 
   /** Ro'yxat: faqat foydalanuvchi tasdiqlay oladigan yoki o'zi yaratgan so'rovlar. */
-  async list(status?: ApprovalStatus, limit = 50, viewer?: AuthUser): Promise<ApprovalView[]> {
+  async list(status?: ApprovalStatus, limit = 50, viewer?: AuthUser, action?: string): Promise<ApprovalView[]> {
     await this.prisma.approvalRequest.updateMany({
       where: { status: 'pending', expiresAt: { lt: new Date() } },
       data: { status: 'expired' },
@@ -152,6 +198,7 @@ export class ApprovalService {
     const rows = await this.prisma.approvalRequest.findMany({
       where: {
         ...(status ? { status } : {}),
+        ...(action ? { actionType: action } : {}),
         ...(actions ? { OR: [{ actionType: { in: actions } }, { requestedById: viewer!.id }] } : {}),
       },
       orderBy: { createdAt: 'desc' },

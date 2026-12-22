@@ -1,4 +1,8 @@
 import { commonEn, type DeepStrings } from '@zornavo/panel-ui';
+import { financeEn } from './ext/finance';
+import { opsEn } from './ext/ops';
+import { securityEn } from './ext/security';
+import { royaltyEn } from './ext/royalty';
 import type { AdminMessages } from './uz';
 
 export const en: DeepStrings<AdminMessages> = {
@@ -168,7 +172,7 @@ export const en: DeepStrings<AdminMessages> = {
   },
   finance: { title: 'Finance', subtitle: 'Revenue, subscriptions and refunds', mrr: 'Monthly recurring revenue (MRR)', arpu: 'ARPU', subs: 'Active subscriptions', churn: 'Churn', revenueChart: 'Revenue, 12 months', byProvider: 'Payment providers', refunds: 'Refunds' },
   ads: {
-    title: 'Ads', subtitle: 'Banner, video and player-cover ads', new: 'New campaign', types: { banner: 'Banner', video: 'Video', player_cover: 'Player cover' }, targeting: 'Targeting',
+    title: 'Ads', subtitle: 'Banner, video and player-cover ads', new: 'New campaign', types: { banner: 'Banner', video: 'Video', player_cover: 'Player cover', audio: 'Audio' }, targeting: 'Targeting',
     frequency: 'Frequency', frequencyHint: 'After every {n} tracks', budget: 'Cap', pause: 'Pause', resume: 'Resume', paused: 'Campaign paused', resumed: 'Campaign resumed', saved: 'Campaign saved',
     advertiser: 'Advertiser', start: 'Start', end: 'End', allRegions: 'All regions', freeOnly: 'Free users only',
   },
@@ -202,11 +206,15 @@ export const en: DeepStrings<AdminMessages> = {
   },
   approvals: {
     title: 'Four-eyes approvals', subtitle: 'Sensitive actions are confirmed by a second admin', approve: 'Approve', reject: 'Reject', approvedMsg: 'Request approved', rejectedMsg: 'Request rejected',
-    own: 'Yours', actions: { roles_grant: 'Grant role', royalties_approve: 'Approve royalties', payouts_export: 'Export payouts', settings_update: 'Change settings', admins_create: 'Add admin', integrations_update: "Change integration keys", ip_allowlist_update: 'Change IP allowlist' },
+    own: 'Yours', actions: { roles_permissions: 'Add role permissions', staff_mfa_reset: 'Reset staff 2FA', takedown_restore: 'Restore after takedown', roles_grant: 'Grant role', royalties_approve: 'Approve royalties', payouts_export: 'Export payouts', settings_update: 'Change settings', admins_create: 'Add admin', integrations_update: "Change integration keys", ip_allowlist_update: 'Change IP allowlist' },
   },
   logins: { title: 'Login history', subtitle: 'Sign-in attempts to admin accounts', success: 'Success', failedLogin: 'Failed', location: 'Location' },
   ip: { title: 'IP allowlist', subtitle: 'The admin panel can only be accessed from these addresses (CIDR)', add: 'Add address', cidr: 'CIDR', cidrHint: 'For example: 213.230.64.0/24', invalid: 'Invalid CIDR format', label: 'Note', added: 'Request created — needs a second admin’s approval', removed: 'Removal request created', currentIp: 'Your IP: {ip}', enforce: 'Enforce the allowlist' },
   audit: { title: 'Audit log', subtitle: 'All significant admin and system actions', exportCsv: 'Export CSV', details: 'Details', since: 'Period' },
+  xFinance: financeEn,
+  xOps: opsEn,
+  xSecurity: securityEn,
+  xRoyalty: royaltyEn,
   integrations: {
     title: 'Integrations', subtitle: 'Third-party service keys: SMS, payments, sign-in, email, push. Super admin only.',
     vaultNote: 'Values are stored encrypted and are never shown again. Every change requires re-authentication and is written to the audit log.',

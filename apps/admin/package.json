@@ -11,7 +11,10 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e:prepare": "node e2e/prepare.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "e2e": "playwright test",
+    "e2e:moderation": "E2E_SUITE=moderation playwright test",
+    "e2e:ops": "E2E_SUITE=ops playwright test"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.1.1",
