@@ -244,6 +244,64 @@ describe('Royalti: hisob → tasdiq → ledger → to\'lov', () => {
     expect(after.find((b: { holderId: string }) => b.holderId === ids.a1)).toMatchObject({ availableMinor: '0', inFlightMinor: '0' });
   });
 
+  it('SEC2-N10: rekvizit tekshiruvi — tasdiqlanmagan hisob eksportga tushmaydi, tasdiqdan keyin tushadi', async () => {
+    // A2 (balans 15 400 000) — studio kabi pending_verification rekvizit (studio bilan bir xil shifr konteksti)
+    const owner = await h.makeUser('+998903100009');
+    await prisma.artistMember.create({ data: { artistId: ids.a2, userId: owner.userId, role: 'owner' } });
+    const acc = await prisma.payoutAccount.create({ data: { holderType: 'artist', artistId: ids.a2, type: 'bank_account', detailsEnc: 'x', displayMask: '2020 8000 •••• 0002', holderName: 'Artist Ikki', bankName: 'Ipoteka', isDefault: true, status: 'pending_verification', createdByUserId: owner.userId } });
+    await prisma.payoutAccount.update({ where: { id: acc.id }, data: { detailsEnc: app.get(FieldEncryptionService).encryptJson({ accountNumber: '20208000900100000002', mfo: '00873' }, `payout_account:${acc.id}`) } });
+    const exportOnce = async () => {
+      const r = await http({ method: 'POST', url: '/admin/royalties/payouts/request-export', headers: bearer(calcAdmin.at), payload: {} });
+      expect(r.statusCode).toBe(201);
+      expect((await http({ method: 'POST', url: `/admin/approval-requests/${r.json().id}/approve`, headers: bearer(approver.at) })).json().status).toBe('executed');
+      return (await http({ method: 'GET', url: `/admin/royalties/payout-batches/${r.json().id}`, headers: bearer(calcAdmin.at) })).json();
+    };
+    await h.stepUp(calcAdmin);
+    const before = await exportOnce();
+    expect(before.payouts.find((p: { holderName: string }) => p.holderName === 'Artist Ikki')).toBeUndefined();
+    expect(before.skipped.map((x: { reason: string }) => x.reason)).toContain('NO_VERIFIED_ACCOUNT');
+
+    // Ro'yxat: ruxsatsiz — 403; payouts.execute — pending ro'yxatda
+    expect((await http({ method: 'GET', url: '/admin/payout-accounts', headers: bearer(staffNoPerm.at) })).statusCode).toBe(403);
+    expect((await http({ method: 'GET', url: '/admin/payout-accounts', headers: bearer(user.at) })).statusCode).toBe(403);
+    const list = await http({ method: 'GET', url: '/admin/payout-accounts?status=pending_verification', headers: bearer(calcAdmin.at) });
+    expect(list.json()).toEqual([expect.objectContaining({ id: acc.id, holderDisplayName: 'Artist Ikki', status: 'pending_verification', accountMasked: '2020 8000 •••• 0002' })]);
+    expect(JSON.stringify(list.json())).not.toContain('20208000900100000002');
+    expect((await http({ method: 'GET', url: '/admin/payout-accounts?status=bogus', headers: bearer(calcAdmin.at) })).statusCode).toBe(400);
+    // To'liq rekvizit — step-up talab qiladi, audit
+    await h.expireStepUp(calcAdmin);
+    expect((await http({ method: 'GET', url: `/admin/payout-accounts/${acc.id}/details`, headers: bearer(calcAdmin.at) })).json().code).toBe('STEP_UP_REQUIRED');
+    expect((await http({ method: 'POST', url: `/admin/payout-accounts/${acc.id}/verify`, headers: bearer(calcAdmin.at), payload: {} })).json().code).toBe('STEP_UP_REQUIRED');
+    await h.stepUp(calcAdmin);
+    const det = await http({ method: 'GET', url: `/admin/payout-accounts/${acc.id}/details`, headers: bearer(calcAdmin.at) });
+    expect(det.json()).toMatchObject({ id: acc.id, accountNumber: '20208000900100000002', mfo: '00873' });
+    // Validatsiya, noma'lum ID
+    expect((await http({ method: 'POST', url: `/admin/payout-accounts/${acc.id}/reject`, headers: bearer(calcAdmin.at), payload: { reason: '' } })).statusCode).toBe(400);
+    expect((await http({ method: 'POST', url: `/admin/payout-accounts/${randomUUID()}/verify`, headers: bearer(calcAdmin.at), payload: {} })).statusCode).toBe(404);
+    expect((await http({ method: 'POST', url: '/admin/payout-accounts/not-a-uuid/verify', headers: bearer(calcAdmin.at), payload: {} })).statusCode).toBe(400);
+    // Tasdiqlash → audit; takror — 409
+    const ok = await http({ method: 'POST', url: `/admin/payout-accounts/${acc.id}/verify`, headers: bearer(calcAdmin.at), payload: { note: 'Hujjat bilan solishtirildi' } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ id: acc.id, status: 'verified', verifiedById: calcAdmin.userId });
+    expect((await http({ method: 'POST', url: `/admin/payout-accounts/${acc.id}/reject`, headers: bearer(calcAdmin.at), payload: { reason: 'kech' } })).json().code).toBe('PAYOUT_ACCOUNT_NOT_PENDING');
+    expect(await prisma.auditLog.count({ where: { action: 'payout_account.verify', entityId: acc.id, actorUserId: calcAdmin.userId } })).toBe(1);
+    for (let i = 0; i < 20 && (await prisma.auditLog.count({ where: { action: 'payout_account.details.view', entityId: acc.id } })) === 0; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(await prisma.auditLog.count({ where: { action: 'payout_account.details.view', entityId: acc.id } })).toBe(1);
+
+    // Endi eksportda A2 bor
+    await h.stepUp(calcAdmin);
+    const afterVerify = await exportOnce();
+    expect(afterVerify.payouts).toEqual([expect.objectContaining({ holderName: 'Artist Ikki', amountMinor: '15400000', accountMask: '2020 8000 •••• 0002' })]);
+
+    // Rad etish oqimi: yangi rekvizit (studio almashtiradi) → rad → eksportga tushmaydi
+    const acc2 = await prisma.payoutAccount.create({ data: { holderType: 'label', labelId: ids.l1, type: 'card', detailsEnc: 'x', displayMask: '8600 •••• 0003', holderName: 'Leybl Bir', isDefault: true, status: 'pending_verification' } });
+    const rej = await http({ method: 'POST', url: `/admin/payout-accounts/${acc2.id}/reject`, headers: bearer(calcAdmin.at), payload: { reason: 'Ism mos emas' } });
+    expect(rej.json()).toMatchObject({ status: 'rejected' });
+    // O'z rekvizitini tasdiqlash taqiqlangan (yaratgan foydalanuvchi = xodim)
+    const acc3 = await prisma.payoutAccount.create({ data: { holderType: 'label', labelId: ids.l1, type: 'card', detailsEnc: 'x', displayMask: '8600 •••• 0004', holderName: 'Leybl Bir', isDefault: false, status: 'pending_verification', createdByUserId: calcAdmin.userId } });
+    expect((await http({ method: 'POST', url: `/admin/payout-accounts/${acc3.id}/verify`, headers: bearer(calcAdmin.at), payload: {} })).json().code).toBe('FOUR_EYES_SELF');
+  });
+
   it('IDOR/validatsiya: noma\'lum ID — 404, noto\'g\'ri UUID — 400, davr yopish', async () => {
     expect((await http({ method: 'GET', url: `/admin/royalties/statements/${randomUUID()}`, headers: bearer(calcAdmin.at) })).statusCode).toBe(404);
     expect((await http({ method: 'GET', url: '/admin/royalties/runs/not-a-uuid', headers: bearer(calcAdmin.at) })).statusCode).toBe(400);
