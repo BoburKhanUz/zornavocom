@@ -55,7 +55,8 @@ export class SocialController {
     return this.comments.replies(id, user?.id, q);
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // IP bo'yicha keng chegara (NAT/mobil operatorlar); foydalanuvchi limiti — `comment_rate_limit_per_hour` (Redis).
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('tracks/:id/comments')
   @ApiZodBody(createCommentSchema)
   @ApiZodResponse(commentSchema)
@@ -80,7 +81,7 @@ export class SocialController {
     return this.comments.like(user.id, id, false);
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('comments/:id/report')
   @ApiZodBody(reportSchema)
   report(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(reportSchema) body: ReportInput) {
