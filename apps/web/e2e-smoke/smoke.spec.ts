@@ -80,7 +80,7 @@ test.describe.serial('cross-app smoke', () => {
 
     await test.step('email havolasi bilan tasdiqlash', async () => {
       const link = new URL(await mailLink(email, 'email_verify'));
-      await page.goto(`${WEB}${link.pathname}${link.search}`);
+      await page.goto(`${WEB}${link.pathname}${link.search}${link.hash}`);
       await expect(page.getByText(a.action.verifiedTitle)).toBeVisible();
     });
 

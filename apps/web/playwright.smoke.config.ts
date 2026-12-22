@@ -8,7 +8,7 @@ import path from 'node:path';
  * Portlar: SMOKE_API_PORT (57511), SMOKE_WORKER_PORT (57512, /health), SMOKE_CTL_PORT (57513),
  * SMOKE_WEB_PORT (3511), SMOKE_STUDIO_PORT (3512), SMOKE_ADMIN_PORT (3513).
  */
-const root = path.resolve(import.meta.dirname, '../..');
+const root = path.resolve(__dirname, '../..');
 const port = (name: string, def: number) => Number(process.env[name] ?? def);
 export const SMOKE = {
   api: port('SMOKE_API_PORT', 57511),
@@ -23,7 +23,7 @@ const WEB_URL = `http://localhost:${SMOKE.web}`;
 const STUDIO_URL = `http://localhost:${SMOKE.studio}`;
 const ADMIN_URL = `http://localhost:${SMOKE.admin}`;
 // Spec'lar seed natijasini shu fayldan o'qiydi (worker'lar konfiguratsiyani qayta yuklaydi — qiymat bir xil).
-process.env.SMOKE_STATE ??= path.resolve(import.meta.dirname, 'e2e-smoke/.state.json');
+process.env.SMOKE_STATE ??= path.resolve(__dirname, 'e2e-smoke/.state.json');
 process.env.SMOKE_WEB_URL = WEB_URL;
 process.env.SMOKE_STUDIO_URL = STUDIO_URL;
 process.env.SMOKE_ADMIN_URL = ADMIN_URL;
