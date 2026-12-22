@@ -158,6 +158,15 @@ export function createApiClient(opts: ApiClientOptions) {
     post: <T>(path: string, body?: unknown, o?: RequestOptions<T>) => request<T>('POST', path, { ...o, body }),
     patch: <T>(path: string, body?: unknown, o?: RequestOptions<T>) => request<T>('PATCH', path, { ...o, body }),
     del: <T>(path: string, o?: RequestOptions<T>) => request<T>('DELETE', path, o),
+    /**
+     * JSON bo'lmagan so'rovlar uchun (masalan HLS AES kaliti `GET /media/keys/:id` — binar): yangilangan bearer
+     * token + standart sarlavhalar. Kirilmagan bo'lsa — `UNAUTHORIZED`.
+     */
+    async authHeaders(): Promise<Record<string, string>> {
+      const tokens = await validTokens();
+      if (!tokens) throw new ApiError(401, ERROR_CODES.unauthorized, 'Login required');
+      return { ...(await opts.defaultHeaders?.()), Authorization: `Bearer ${tokens.accessToken}` };
+    },
     async setTokens(tokens: AuthTokens) {
       await opts.tokenStore.set(toStoredTokens(tokens, now()));
     },

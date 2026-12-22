@@ -8,3 +8,4 @@
 | 2026-12-22 | Integratsiya kalitlari (SMS, to'lov, OAuth, SMTP, push) deploydan keyin admin paneldagi super admin "Integratsiyalar" sahifasidan kiritiladi | Shifrlangan holda DB'da, faqat yozish mumkin, step-up + to'lov kalitlari uchun ikki kishilik tasdiq. Infra kalitlari (DB, JWT, shifrlash) faqat server muhitida (sops) |
 | 2026-12-22 | Huquqiy hujjatlar namunasi lex.uz asosida tayyorlanadi, yurist ko'rib chiqadi | docs/legal/ |
 | 2026-12-22 | Merchant, SMS, do'kon hisoblari va brend (logotip) deploydan keyin | |
+| 2026-12-22 | Mobil offline: shifrlangan HLS yuklanib, qurilmada AES-GCM bilan shifrlangan bitta M4A faylga qayta o'raladi (lokal HLS emas) | RNTP iOS'da kalit uchun resource-loader yo'q; M4A ikkala platformada seek bilan ishlaydi. Tafsilot: apps/mobile/README.md "Offline HLS" |

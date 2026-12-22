@@ -86,7 +86,34 @@ plugins/            with-track-player config plugin (background audio, foregroun
 - Deep link'lar `+native-intent.tsx` + `src/lib/deeplink.ts`: faqat `https://zornavo.com` / `www`,
   `zornavo://` sxemasi va ma'lum marshrutlar (UUID tekshiruvi, `..`, `\\`, port, userinfo rad etiladi).
 - Offline yuklamalar: AES-256-GCM (`@noble/ciphers`), qurilmaga xos 32 baytli kalit secure-store'da,
-  AAD = trackId, litsenziya muddati. `src/lib/offline/` — interfeys tayyor, UI hozircha placeholder.
+  AAD = trackId, server litsenziyasi (`/downloads`) muddati. Batafsil — quyidagi "Offline HLS" bo'limi.
+
+### Offline HLS (AES-128)
+
+API yuklab olish uchun ham shifrlangan HLS (`index.m3u8` + MPEG-TS segmentlar, `#EXT-X-KEY` → `/media/keys/:id`)
+qaytaradi. `src/features/offlineDownloads.ts` + `src/lib/offline/hls.ts`:
+
+1. `POST /downloads` → litsenziya (`url`, `keyIds`, `licenseExpiresAt`).
+2. Playlist (master bo'lsa — eng yaxshi variant), CDN imzosi (`?exp&p&sig`) nisbiy segmentlarga ko'chiriladi.
+3. Kalit: faqat litsenziya `active` va muddati o'tmagan bo'lsa; kalit URI yo'li `/media/keys/<uuid>` va ID
+   litsenziyadagi `keyIds` ichida bo'lishi shart. Kalit playlist URI'sidan emas, ID bo'yicha ilovaning o'z API'sidan
+   (bearer + `X-Device-Id`) olinadi — soxta playlist tokenni begona hostga yubora olmaydi. Kalit diskka yozilmaydi.
+4. Segmentlar (4 parallel) → AES-128-CBC ochish (IV: aniq yoki media-sequence) → MPEG-TS demux → AAC → **M4A** (MP4,
+   to'liq sample jadvali, `moov` oldinda) → AES-256-GCM (qurilma kaliti) bilan bitta `offline/<trackId>.zdl` fayl.
+5. Har qanday xatoda hech narsa saqlanmaydi va serverdagi litsenziya bo'shatiladi (qurilma limiti band qolmaydi).
+6. Ijro: litsenziya muddati ichida `openForPlayback` vaqtinchalik shifrsiz `.m4a` ni kesh papkasiga yozadi
+   (`release` / ishga tushishda `purgeTemp`). Muddat o'tgan bo'lsa — `OFFLINE_LICENSE_EXPIRED`, onlayn stream'ga qaytadi.
+7. Ilova ochilganda `POST /downloads/validate`: `valid` — muddat yangilanadi, `revoked`/javobda yo'q — fayl o'chiriladi.
+
+**Nega lokal HLS emas, M4A.** react-native-track-player 4.x iOS'da AVAssetResourceLoader hook bermaydi: lokal
+shifrlangan HLS uchun kalitni `file://` orqali berish kerak bo'lardi (kontent kaliti diskda shifrsiz) yoki alohida native
+modul. Android'da ExoPlayer lokal HLS'ni o'ynaydi, lekin ikki platformada ikki xil yo'l bo'lardi. Xom ADTS (`.aac`)
+KotlinAudio standart sozlamasida seek qilinmaydi. MP4 ikkala pleyerda progressiv fayl sifatida seek/davomiylik bilan
+ishlaydi (ffprobe/ffmpeg bilan tekshirilgan). Narxi: yuklab olishda bir martalik JS ishlov (AES-CBC + demux,
+trek uchun bir necha soniya) va ijro paytida keshdagi vaqtinchalik shifrsiz nusxa. Keyingi qadam (to'liq himoya):
+native resource-loader / ExoPlayer `DataSource` — shifrni xotirada ochadi; `rewritePlaylist` shu variant uchun tayyor.
+Cheklovlar: faqat AES-128 (SAMPLE-AES va `EXT-X-BYTERANGE` — `UNSUPPORTED_FORMAT`/`PLAYLIST_INVALID`), MPEG-TS
+segmentlar (worker aynan shunday chiqaradi).
   Ijro uchun vaqtinchalik ochilgan fayl ilova keshida turadi va ishga tushishda tozalanadi
   (TODO: native decrypting proxy orqali diskka ochiq yozmaslik).
 - Turnstile: OTP so'rovi `CAPTCHA_REQUIRED` qaytarsa `(auth)/captcha` ochiladi — WebView faqat
