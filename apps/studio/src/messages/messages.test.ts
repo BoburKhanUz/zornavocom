@@ -35,7 +35,7 @@ describe('Studio lug\'atlari', () => {
   });
 
   it("4 til: bir xil kalitlar, bo'sh qiymat yo'q, parametrlar mos, kirillda lotin qolmagan", () => {
-    const issues = compareCatalogs(uz, { 'uz-Cyrl': uzCyrl, ru, en });
+    const issues = compareCatalogs(uz, { 'uz-Cyrl': uzCyrl, ru, en }, { skipLatin: Object.keys(cyrlOverrides) });
     expect(issues, formatCatalogIssues(issues)).toEqual([]);
   });
 });

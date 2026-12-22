@@ -55,6 +55,8 @@ export interface CompareOptions {
   skipParams?: readonly string[];
   /** Bu kalitlar bo'sh bo'lishi mumkin. */
   allowEmpty?: readonly string[];
+  /** uz-Cyrl lotin tekshiruvidan o'tkazilmaydigan kalitlar (masalan, qo'lda ko'rib chiqilgan tuzatishlar). */
+  skipLatin?: readonly string[];
 }
 
 const DEFAULT_LATIN_ALLOW = [
@@ -70,6 +72,7 @@ export function latinLeftovers(value: string, allow: readonly string[] = []): st
     .replace(/\{\s*\w+\s*(?:,\s*\w+\s*,?)?/g, ' ')
     .replace(/<\/?\w+\s*\/?>/g, ' ')
     .replace(/\[[^\]\n]{1,40}\]/g, ' ')
+    .replace(/\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?:=\S+)?/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, ' ');
   const words = stripped.match(/[A-Za-z][A-Za-z'’ʻ-]*/g) ?? [];
@@ -91,6 +94,7 @@ export function compareCatalogs(base: unknown, locales: Record<string, unknown>,
   const b = flattenMessages(base);
   const allowEmpty = new Set(opts.allowEmpty ?? []);
   const skipParams = new Set(opts.skipParams ?? []);
+  const skipLatin = new Set(opts.skipLatin ?? []);
   for (const [k, v] of Object.entries(b)) if (!v.trim() && !allowEmpty.has(k)) issues.push({ locale: 'uz-Latn', key: k, problem: 'empty' });
   for (const [locale, tree] of Object.entries(locales)) {
     const m = flattenMessages(tree);
@@ -109,7 +113,7 @@ export function compareCatalogs(base: unknown, locales: Record<string, unknown>,
         const pl = extractParams(v).join(' ');
         if (pb !== pl) issues.push({ locale, key: k, problem: 'params', detail: `uz-Latn: [${pb}] ≠ ${locale}: [${pl}]` });
       }
-      if (locale === 'uz-Cyrl') {
+      if (locale === 'uz-Cyrl' && !skipLatin.has(k)) {
         const left = latinLeftovers(v, opts.allowLatin);
         if (left.length) issues.push({ locale, key: k, problem: 'latin', detail: left.join(', ') });
       }

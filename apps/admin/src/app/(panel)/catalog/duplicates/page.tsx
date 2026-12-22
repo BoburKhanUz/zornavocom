@@ -48,7 +48,7 @@ export default function DuplicatesPage() {
               <CardBody className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={d.similarity > 0.9 ? 'danger' : 'warning'}>{t('duplicates.similarity')}: {formatPercent(d.similarity, locale, 0)}</Badge>
-                  <Badge>{d.reason === 'fingerprint' ? <><Fingerprint className="size-3" /> {t('duplicates.fingerprint')}</> : 'Metadata'}</Badge>
+                  <Badge>{d.reason === 'fingerprint' ? <><Fingerprint className="size-3" /> {t('duplicates.fingerprint')}</> : t('duplicates.metadata')}</Badge>
                 </div>
                 <div className="flex flex-col gap-3 md:flex-row">
                   <TrackSide track={d.a} primary={p === 'a'} onPick={() => setPrimary((s) => ({ ...s, [d.id]: 'a' }))} label={t('duplicates.keep')} />

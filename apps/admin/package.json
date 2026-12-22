@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "e2e": "playwright test",
     "e2e:moderation": "E2E_SUITE=moderation playwright test",
-    "e2e:ops": "E2E_SUITE=ops playwright test"
+    "e2e:ops": "E2E_SUITE=ops playwright test",
+    "i18n:cyrl": "UPDATE_I18N=1 vitest run src/messages/messages.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.1.1",

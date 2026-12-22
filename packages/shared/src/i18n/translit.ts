@@ -22,7 +22,7 @@ export const TRANSLIT_PROTECTED = new Set([
   'facebook', 'visa', 'mastercard', 'google', 'apple', 'authenticator', 'turnstile', 'cloudflare', 'ios', 'android', 'web', 'spotify', 'e-imzo',
   'premium', 'duo', 'family', 'student', 'individual', 'wrapped', 'lossless', 'hls', 'aac', 'flac', 'wav', 'mp3', 'lufs', 'totp', 'qr', 'cdn',
   'api', 'url', 'email', 'e-mail', 'webhook', 'expo', 'push', 'endpoint', 'bucket', 'site', 'key', 'secret', 'client', 'markdown',
-  'id', 'kbps', 'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'db', 'px', 'ms', 'studio', 'enter', 'esc', 'space', 'ctrl', 'shift', 'tab', 'alt', 'backspace', 'delete', 'home', 'end', 'cmd', 'feat', 'ft', 'remix',
+  'id', 'kbps', 'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'db', 'px', 'ms', 'studio', 'enter', 'esc', 'space', 'ctrl', 'shift', 'tab', 'alt', 'backspace', 'delete', 'home', 'end', 'cmd', 'feat', 'ft', 'remix', 'octo', 'service', 'access', 'callback', 'unique', 'true', 'false', 'null',
 ]);
 /** Katta harfli qisqartmalardan transliteratsiya qilinadiganlari. */
 const CAPS_TRANSLIT = new Set(['STIR', 'SMS', 'MFO', 'INN', 'IP', 'JSHSHIR', 'PINFL', 'ID']);
@@ -123,6 +123,8 @@ const SEGMENTS = new RegExp(
     String.raw`[\w.+-]+@[\w-]+\.[\w.-]+`,
     String.raw`Zornavo(?:\s+(?:Studio|Admin|Premium|Wrapped))?`,
     String.raw`Sign in with Apple|Google Play|App Store`,
+    String.raw`\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?:=\S+)?`, // snake_case / ENV_NAME=qiymat identifikatorlar
+    String.raw`\b[a-z]+[A-Z][A-Za-z0-9]*\b`, // camelCase identifikatorlar
     String.raw`\[[^\]\n]{1,40}\]`, // [mm:ss.xx] kabi format namunalari
   ].join('|'),
   'g',
@@ -145,6 +147,9 @@ function convertToken(w: string): string {
   const bare = w.replace(/['‘’ʻʼ`]$/, '');
   if (!bare) return w;
   if (TRANSLIT_PROTECTED.has(bare.toLowerCase())) return w;
+  // Qisqartma + qo'shimcha: "API'da", "ISRC'ni", "SMS'ga" — qisqartma (yoki uning kirill shakli) + apostrof + qo'shimcha
+  const abbr = /^([A-Z0-9]{2,})(['‘’ʻʼ`])([a-z]{1,8})$/.exec(bare);
+  if (abbr) return (CAPS_TRANSLIT.has(abbr[1]) ? convertWord(abbr[1]) : abbr[1]) + abbr[2] + convertWord(abbr[3]) + w.slice(bare.length);
   const lower = bare.toLowerCase();
   const stem = PROTECTED_STEMS.find((p) => lower.startsWith(p) && /^['‘’ʻʼ`]?[a-z]{1,8}$/.test(lower.slice(p.length)));
   if (stem) {

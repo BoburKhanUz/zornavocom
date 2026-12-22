@@ -85,7 +85,7 @@ export default function PlansPage() {
         columns={[
           { id: 'code', header: t('cols.code'), primary: true, sortValue: (p) => p.code, cell: (p) => <span className="font-mono font-semibold text-fg">{p.code}</span> },
           { id: 'disc', header: t('cols.discount'), align: 'right', sortValue: (p) => p.discountPercent, cell: (p) => `${p.discountPercent}%` },
-          { id: 'plans', header: t('cols.plan'), cell: (p) => <span className="flex flex-wrap gap-1">{p.plans.map((x) => <Badge key={x}>{x === 'free' ? 'Free' : t(`plans.names.${x}`)}</Badge>)}</span>, hideOnMobile: true },
+          { id: 'plans', header: t('cols.plan'), cell: (p) => <span className="flex flex-wrap gap-1">{p.plans.map((x) => <Badge key={x}>{t(`plans.names.${x}`)}</Badge>)}</span>, hideOnMobile: true },
           { id: 'used', header: t('cols.used'), align: 'right', sortValue: (p) => p.redemptions, cell: (p) => `${formatNumber(p.redemptions, locale)}${p.maxRedemptions ? ` / ${formatNumber(p.maxRedemptions, locale)}` : ''}` },
           { id: 'exp', header: t('cols.validUntil'), cell: (p) => (p.expiresAt ? formatDate(p.expiresAt, locale) : '∞'), hideOnMobile: true },
           { id: 'active', header: t('cols.status'), cell: (p) => <StatusBadge status={p.active ? 'active' : 'inactive'} /> },

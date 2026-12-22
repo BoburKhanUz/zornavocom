@@ -1,10 +1,8 @@
 'use client';
-import { buildDictionaries, useI18n, type Messages, type Path } from '@zornavo/panel-ui';
-import { uz, type AdminMessages } from '@/messages/uz';
-import { ru } from '@/messages/ru';
-import { en } from '@/messages/en';
+import { useI18n, type Path } from '@zornavo/panel-ui';
+import type { AdminMessages } from '@/messages/uz';
 
-export const dictionaries = buildDictionaries<AdminMessages>(uz, ru, en) as unknown as Record<'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en', Messages>;
+export { dictionaries } from './dictionaries';
 
 export type AdminKey = Path<AdminMessages>;
 

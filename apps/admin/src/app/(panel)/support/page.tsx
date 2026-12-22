@@ -30,7 +30,7 @@ export default function SupportPage() {
     setReply('');
     toast.success(t('support.replied'));
   };
-  const templates = ["Assalomu alaykum! Murojaatingiz uchun rahmat. Ilovani yangilab, qayta urinib ko'ring.", "To'lov 15 daqiqa ichida tasdiqlanadi. Agar Premium yoqilmasa, chek raqamini yuboring."];
+  const templates = [t('support.cannedGreeting'), t('support.cannedPayment')];
   return (
     <>
       <PageHeader title={t('support.title')} description={t('support.subtitle')} actions={<Segmented label={t('cols.status')} value={filter} onChange={(v) => { setFilter(v); setActiveId(null); }} options={(['open', 'pending', 'resolved', 'all'] as const).map((s) => ({ value: s, label: s === 'all' ? t('common.all') : t(`status.${s}`) }))} />} />

@@ -97,7 +97,7 @@ export const uz = {
     importing: 'Import qilinmoqda…', done: 'Import yakunlandi: {count} ta trek moderatsiyaga yuborildi', again: 'Yana import', downloadReport: 'Hisobotni yuklab olish',
   },
   duplicates: {
-    title: 'Dublikatlar', subtitle: 'Audio barmoq izi va metadata o‘xshashligi bo‘yicha topilgan nusxalar', similarity: "O'xshashlik", keep: 'Asosiy sifatida qoldirish', merge: 'Birlashtirish',
+    title: 'Dublikatlar', subtitle: 'Audio barmoq izi va metadata o‘xshashligi bo‘yicha topilgan nusxalar', similarity: "O'xshashlik", metadata: 'Metama’lumotlar', keep: 'Asosiy sifatida qoldirish', merge: 'Birlashtirish',
     notDuplicate: 'Dublikat emas', merged: 'Birlashtirildi: statistika va pleylistlar asosiy yozuvga o‘tkazildi', dismissed: 'Belgilandi: dublikat emas', empty: 'Dublikatlar topilmadi', primary: 'Asosiy',
     fingerprint: 'Audio barmoq izi', mergeConfirm: 'Birlashtirilsinmi?', mergeBody: "Ikkinchi yozuv o'chiriladi, tinglashlar, layklar va pleylistlardagi o'rni asosiy yozuvga o'tadi. Amalni tahrirlar tarixidan qaytarish mumkin.",
   },
@@ -136,7 +136,7 @@ export const uz = {
   },
   support: {
     title: "Qo'llab-quvvatlash", subtitle: 'Foydalanuvchi murojaatlari', reply: 'Javob yozish', send: 'Yuborish', assignMe: "O'zimga olish", resolve: 'Hal qilindi deb belgilash', resolved: 'Murojaat yopildi',
-    replied: 'Javob yuborildi', categories: { feedback: 'Taklif', complaint: 'Shikoyat', payment: "To'lov", account: 'Akkaunt', content: 'Kontent', bug: 'Xatolik' }, empty: 'Murojaat tanlang', templates: 'Tayyor javoblar',
+    replied: 'Javob yuborildi', categories: { feedback: 'Taklif', complaint: 'Shikoyat', payment: "To'lov", account: 'Akkaunt', content: 'Kontent', bug: 'Xatolik' }, empty: 'Murojaat tanlang', templates: 'Tayyor javoblar', cannedGreeting: "Assalomu alaykum! Murojaatingiz uchun rahmat. Ilovani yangilab, qayta urinib ko'ring.", cannedPayment: "To'lov 15 daqiqa ichida tasdiqlanadi. Agar Premium yoqilmasa, chek raqamini yuboring.",
   },
   privacy: { title: "Ma'lumot so'rovlari", subtitle: "Shaxsiy ma'lumotlarni eksport qilish va o'chirish so'rovlari (30 kun ichida)", export: 'Eksport', delete: "O'chirish", process: 'Bajarish', processed: "So'rov bajarildi", due: 'Muddat', deleteConfirm: 'Akkaunt butunlay o‘chirilsinmi?', deleteBody: "Bu amalni qaytarib bo'lmaydi. Moliyaviy yozuvlar qonun bo'yicha anonimlashtirilgan holda saqlanadi." },
   artists: {
@@ -160,7 +160,7 @@ export const uz = {
   },
   plans: {
     title: 'Tariflar', subtitle: 'Narxlar, sinov muddati va promokodlar', allFree: 'Hamma uchun bepul rejim', allFreeHint: "Yoqilganda barcha Premium imkoniyatlar hamma uchun ochiq, to'lov olinmaydi",
-    allFreeOn: 'Bepul rejim yoqildi', allFreeOff: "Bepul rejim o'chirildi", promo: 'Promokodlar', newPromo: 'Yangi promokod', names: { individual: 'Individual', duo: 'Duo', family: 'Oila', student: 'Talaba' },
+    allFreeOn: 'Bepul rejim yoqildi', allFreeOff: "Bepul rejim o'chirildi", promo: 'Promokodlar', newPromo: 'Yangi promokod', names: { free: 'Bepul', individual: 'Individual', duo: 'Duo', family: 'Oila', student: 'Talaba' },
     members: '{count} kishigacha', perMonth: "so'm / oy", savedPlan: 'Tarif saqlandi', trialDays: 'Sinov kunlari', price: 'Oylik narx', active: 'Faol',
   },
   payments: { title: "To'lovlar", subtitle: "Click, Payme, Uzum va karta to'lovlari (faqat o'qish)", refund: 'Qaytarish', refunded: "Pul qaytarildi", refundConfirm: "{amount} qaytarilsinmi?", refundBody: "Mablag' foydalanuvchining to'lov usuliga qaytariladi. Obuna davr oxirida tugaydi.", total: 'Jami tushum' },
@@ -182,7 +182,7 @@ export const uz = {
   },
   health: {
     title: 'Tizim holati', subtitle: 'Xizmatlar, navbatlar, transkodlash, SMS va saqlash', services: 'Xizmatlar', queues: 'Navbatlar', waiting: 'Kutmoqda', active: 'Faol', failed: 'Xato', workers: 'Workerlar',
-    failedJobs: 'Xato bergan transkodlash vazifalari', retry: 'Qayta urinish', retried: 'Vazifa navbatga qaytarildi', retryAll: 'Hammasini qayta urinish', sms: 'SMS provayderlar', delivery: 'Yetkazish',
+    queue: 'Navbat', per24h: '/ 24 soat', failedJobs: 'Xato bergan transkodlash vazifalari', retry: 'Qayta urinish', retried: 'Vazifa navbatga qaytarildi', retryAll: 'Hammasini qayta urinish', sms: 'SMS provayderlar', delivery: 'Yetkazish',
     balance: 'Balans', storage: 'Saqlash', storageCost: 'Oylik xarajat', maintenance: 'Texnik ishlar rejimi', maintenanceHint: 'Yoqilganda ilova foydalanuvchilarga xabar ko‘rsatadi', latency: 'Kechikish',
     uptime: 'Ishlash vaqti', error: 'Xato', attempts: 'Urinishlar',
   },

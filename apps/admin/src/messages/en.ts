@@ -97,7 +97,7 @@ export const en: DeepStrings<AdminMessages> = {
     importing: 'Importing…', done: 'Import finished: {count} tracks sent to moderation', again: 'Import more', downloadReport: 'Download report',
   },
   duplicates: {
-    title: 'Duplicates', subtitle: 'Copies found by audio fingerprint and metadata similarity', similarity: 'Similarity', keep: 'Keep as primary', merge: 'Merge',
+    title: 'Duplicates', subtitle: 'Copies found by audio fingerprint and metadata similarity', similarity: 'Similarity', metadata: 'Metadata', keep: 'Keep as primary', merge: 'Merge',
     notDuplicate: 'Not a duplicate', merged: 'Merged: stats and playlists moved to the primary record', dismissed: 'Marked as not a duplicate', empty: 'No duplicates found', primary: 'Primary',
     fingerprint: 'Audio fingerprint', mergeConfirm: 'Merge these records?', mergeBody: 'The second record will be removed; streams, likes and playlist positions move to the primary. You can revert from the edit history.',
   },
@@ -136,7 +136,7 @@ export const en: DeepStrings<AdminMessages> = {
   },
   support: {
     title: 'Support', subtitle: 'User tickets', reply: 'Reply', send: 'Send', assignMe: 'Assign to me', resolve: 'Mark as resolved', resolved: 'Ticket closed',
-    replied: 'Reply sent', categories: { feedback: 'Feedback', complaint: 'Complaint', payment: 'Payment', account: 'Account', content: 'Content', bug: 'Bug' }, empty: 'Select a ticket', templates: 'Canned replies',
+    replied: 'Reply sent', categories: { feedback: 'Feedback', complaint: 'Complaint', payment: 'Payment', account: 'Account', content: 'Content', bug: 'Bug' }, empty: 'Select a ticket', templates: 'Canned replies', cannedGreeting: 'Hello! Thank you for contacting us. Please update the app and try again.', cannedPayment: 'Payments are confirmed within 15 minutes. If Premium is not active, please send us the receipt number.',
   },
   privacy: { title: 'Data requests', subtitle: 'Personal data export and deletion requests (within 30 days)', export: 'Export', delete: 'Deletion', process: 'Process', processed: 'Request processed', due: 'Due', deleteConfirm: 'Delete the account permanently?', deleteBody: "This can't be undone. Financial records are kept in anonymised form as required by law." },
   artists: {
@@ -160,7 +160,7 @@ export const en: DeepStrings<AdminMessages> = {
   },
   plans: {
     title: 'Plans', subtitle: 'Prices, trial period and promo codes', allFree: 'Free for everyone', allFreeHint: 'When on, all Premium features are open to everyone and no payments are taken',
-    allFreeOn: 'Free mode turned on', allFreeOff: 'Free mode turned off', promo: 'Promo codes', newPromo: 'New promo code', names: { individual: 'Individual', duo: 'Duo', family: 'Family', student: 'Student' },
+    allFreeOn: 'Free mode turned on', allFreeOff: 'Free mode turned off', promo: 'Promo codes', newPromo: 'New promo code', names: { free: 'Free', individual: 'Individual', duo: 'Duo', family: 'Family', student: 'Student' },
     members: 'Up to {count} people', perMonth: 'UZS / month', savedPlan: 'Plan saved', trialDays: 'Trial days', price: 'Monthly price', active: 'Active',
   },
   payments: { title: 'Payments', subtitle: 'Click, Payme, Uzum and card payments (read-only)', refund: 'Refund', refunded: 'Refund issued', refundConfirm: 'Refund {amount}?', refundBody: "Funds return to the user's payment method. The subscription ends at the end of the period.", total: 'Total revenue' },
@@ -182,7 +182,7 @@ export const en: DeepStrings<AdminMessages> = {
   },
   health: {
     title: 'System health', subtitle: 'Services, queues, transcoding, SMS and storage', services: 'Services', queues: 'Queues', waiting: 'Waiting', active: 'Active', failed: 'Failed', workers: 'Workers',
-    failedJobs: 'Failed transcoding jobs', retry: 'Retry', retried: 'Job re-queued', retryAll: 'Retry all', sms: 'SMS providers', delivery: 'Delivery',
+    queue: 'Queue', per24h: '/ 24h', failedJobs: 'Failed transcoding jobs', retry: 'Retry', retried: 'Job re-queued', retryAll: 'Retry all', sms: 'SMS providers', delivery: 'Delivery',
     balance: 'Balance', storage: 'Storage', storageCost: 'Monthly cost', maintenance: 'Maintenance mode', maintenanceHint: 'When on, the app shows users a notice', latency: 'Latency',
     uptime: 'Uptime', error: 'Error', attempts: 'Attempts',
   },

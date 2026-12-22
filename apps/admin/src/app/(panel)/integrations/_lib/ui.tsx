@@ -1,6 +1,6 @@
 'use client';
 import { Badge } from '@zornavo/panel-ui';
-import type { IntegrationStatus } from '@zornavo/shared';
+import { isKnownApiErrorCode, type IntegrationStatus } from '@zornavo/shared';
 import { useT } from '@/lib/i18n';
 
 /** `sms.eskiz` → `sms_eskiz` (i18n kalitlari nuqtasiz). */
@@ -9,7 +9,9 @@ export const integrationKey = (id: string) => id.replace('.', '_');
 const KNOWN_ERRORS = ['INTEGRATION_APPROVAL_PENDING', 'IP_NOT_ALLOWED', 'INTEGRATION_READ_ONLY', 'INVALID_INTEGRATION_VALUE'] as const;
 
 export function errorMessage(t: ReturnType<typeof useT>['t'], code: string | null): string {
-  return (KNOWN_ERRORS as readonly string[]).includes(code ?? '') ? t(`integrations.errors.${code as (typeof KNOWN_ERRORS)[number]}`) : t('integrations.errors.generic');
+  if ((KNOWN_ERRORS as readonly string[]).includes(code ?? '')) return t(`integrations.errors.${code as (typeof KNOWN_ERRORS)[number]}`);
+  // Boshqa ma'lum API kodlari — umumiy matnlar (@zornavo/shared, `apiErrors.*`)
+  return code && isKnownApiErrorCode(code) ? (t as unknown as (k: string) => string)(`apiErrors.${code}`) : t('integrations.errors.generic');
 }
 
 /** Holat belgilari: Sozlangan / Sozlanmagan, manba (Seyf / Env), oxirgi test, to'rt ko'z, kutilayotgan tasdiq. */

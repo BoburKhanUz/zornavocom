@@ -51,7 +51,7 @@ export default function FinancePage() {
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader title={t('xFinance.byPlan')} />
-              <CardBody>{!o ? <Skeleton className="h-40" /> : o.byPlan.length ? <BarList items={o.byPlan.map((p) => ({ label: p.plan === 'free' ? 'Free' : t(`plans.names.${p.plan as 'duo'}`), value: p.active, hint: <Badge>{formatUzs(minorToUzs(p.mrrMinor), locale)}</Badge> }))} valueFormat={(v) => formatCompact(v, locale)} /> : <p className="text-sm text-fg-subtle">{t('common.noResults')}</p>}</CardBody>
+              <CardBody>{!o ? <Skeleton className="h-40" /> : o.byPlan.length ? <BarList items={o.byPlan.map((p) => ({ label: t(`plans.names.${p.plan as 'duo'}`), value: p.active, hint: <Badge>{formatUzs(minorToUzs(p.mrrMinor), locale)}</Badge> }))} valueFormat={(v) => formatCompact(v, locale)} /> : <p className="text-sm text-fg-subtle">{t('common.noResults')}</p>}</CardBody>
             </Card>
             <Card>
               <CardHeader title={<span className="flex items-center gap-2"><RotateCcw className="size-4 text-fg-subtle" /> {t('finance.refunds')}</span>} />

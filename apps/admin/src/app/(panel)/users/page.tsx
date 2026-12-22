@@ -21,12 +21,12 @@ export default function UsersPage() {
         pageSize={20}
         filters={[
           { id: 'status', label: t('cols.status'), options: ['active', 'blocked'].map((s) => ({ value: s, label: t(`status.${s as 'active'}`) })), predicate: (u, v) => u.status === v },
-          { id: 'plan', label: t('cols.plan'), options: ['free', 'individual', 'duo', 'family', 'student'].map((p) => ({ value: p, label: p === 'free' ? 'Free' : t(`plans.names.${p as 'duo'}`) })), predicate: (u, v) => u.plan === v },
+          { id: 'plan', label: t('cols.plan'), options: ['free', 'individual', 'duo', 'family', 'student'].map((p) => ({ value: p, label: t(`plans.names.${p as 'duo'}`) })), predicate: (u, v) => u.plan === v },
           { id: 'region', label: t('cols.region'), options: REGIONS.map((r) => ({ value: r, label: r })), predicate: (u, v) => u.region === v },
         ]}
         columns={[
           { id: 'name', header: t('cols.user'), primary: true, sortValue: (u) => u.name, cell: (u) => <span className="flex flex-col"><span className="font-medium text-fg">{u.name}</span><span className="text-xs text-fg-subtle">{u.phone}</span></span> },
-          { id: 'plan', header: t('cols.plan'), cell: (u) => <Badge tone={u.plan === 'free' ? 'neutral' : 'accent'}>{u.plan === 'free' ? 'Free' : t(`plans.names.${u.plan}`)}</Badge> },
+          { id: 'plan', header: t('cols.plan'), cell: (u) => <Badge tone={u.plan === 'free' ? 'neutral' : 'accent'}>{t(`plans.names.${u.plan}`)}</Badge> },
           { id: 'region', header: t('cols.region'), cell: (u) => u.region, hideOnMobile: true },
           { id: 'streams', header: t('cols.streams'), align: 'right', sortValue: (u) => u.streams30d, cell: (u) => formatNumber(u.streams30d, locale), hideOnMobile: true },
           { id: 'reg', header: t('cols.registered'), sortValue: (u) => u.registeredAt, cell: (u) => formatDate(u.registeredAt, locale), hideOnMobile: true },

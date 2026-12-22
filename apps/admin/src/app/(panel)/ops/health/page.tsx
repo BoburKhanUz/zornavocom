@@ -58,7 +58,7 @@ export default function HealthPage() {
           <CardHeader title={<span className="flex items-center gap-2"><Activity className="size-4 text-fg-subtle" /> {t('health.queues')}</span>} />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-fg-subtle"><tr><th className="px-5 py-2 font-medium">Queue</th><th className="px-3 py-2 text-right font-medium">{t('health.waiting')}</th><th className="px-3 py-2 text-right font-medium">{t('health.active')}</th><th className="px-3 py-2 text-right font-medium">{t('health.failed')}</th><th className="px-5 py-2 text-right font-medium">{t('health.workers')}</th></tr></thead>
+              <thead className="text-left text-xs uppercase tracking-wide text-fg-subtle"><tr><th className="px-5 py-2 font-medium">{t('health.queue')}</th><th className="px-3 py-2 text-right font-medium">{t('health.waiting')}</th><th className="px-3 py-2 text-right font-medium">{t('health.active')}</th><th className="px-3 py-2 text-right font-medium">{t('health.failed')}</th><th className="px-5 py-2 text-right font-medium">{t('health.workers')}</th></tr></thead>
               <tbody className="divide-y divide-line tabular">
                 {queues.data?.map((q) => (
                   <tr key={q.name}><td className="px-5 py-2.5 font-mono text-xs text-fg">{q.name}</td><td className="px-3 py-2.5 text-right">{q.waiting}</td><td className="px-3 py-2.5 text-right">{q.active}</td><td className={cn('px-3 py-2.5 text-right', q.failed > 0 && 'font-semibold text-red-300')}>{q.failed}</td><td className="px-5 py-2.5 text-right text-fg-muted">{q.workers}</td></tr>
@@ -73,7 +73,7 @@ export default function HealthPage() {
             {sms.data?.map((s) => (
               <li key={s.provider} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                 <span className="w-28 font-medium capitalize text-fg">{s.provider}</span>
-                <span className="flex-1 text-fg-muted">{t('health.delivery')}: <span className={cn('tabular', s.deliveryRate < 0.97 ? 'text-amber-300' : 'text-fg')}>{formatPercent(s.deliveryRate, locale, 1)}</span> · {formatNumber(s.sent24h, locale)} / 24h</span>
+                <span className="flex-1 text-fg-muted">{t('health.delivery')}: <span className={cn('tabular', s.deliveryRate < 0.97 ? 'text-amber-300' : 'text-fg')}>{formatPercent(s.deliveryRate, locale, 1)}</span> · {formatNumber(s.sent24h, locale)} {t('health.per24h')}</span>
                 <span className="tabular text-fg">{s.balanceUzs === null || s.balanceUzs === undefined ? '—' : formatUzs(s.balanceUzs, locale)}</span>
                 <StatusBadge status={s.status} />
               </li>
