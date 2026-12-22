@@ -1,0 +1,25 @@
+{
+  "name": "@zornavo/i18n-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "i18n tekshiruvlari (CI): qattiq yozilgan UI matnlarini topish, API xato kodlari ro'yxati va kirill lug'atlarini generatsiya qilish",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "scan": "vitest run test/hardcoded.test.ts",
+    "i18n:gen": "UPDATE_I18N=1 vitest run test/generated.test.ts"
+  },
+  "dependencies": {
+    "@zornavo/shared": "workspace:*",
+    "typescript": "^5.7.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "eslint": "^9.17.0",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^3.0.0"
+  }
+}
