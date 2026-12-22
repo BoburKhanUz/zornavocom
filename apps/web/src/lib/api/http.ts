@@ -15,6 +15,10 @@ import {
   trackSummarySchema,
   artistSummarySchema,
   albumSummarySchema,
+  LEGAL_ENDPOINTS,
+  legalAcceptanceStatusSchema,
+  legalDocumentSchema,
+  legalUpdatesSchema,
 } from '@zornavo/shared';
 import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { readCookie } from '../utils/cookies';
@@ -329,6 +333,28 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         request(EP.plays, {
           method: 'POST',
           body: { ...event, clientEventId: event.clientEventId ?? crypto.randomUUID() },
+        }),
+    },
+
+    legal: {
+      document: (slug, locale) =>
+        request(`${LEGAL_ENDPOINTS.document(slug)}?locale=${encodeURIComponent(locale)}`, {
+          schema: legalDocumentSchema,
+          noRefresh: true,
+        }),
+      updates: async (locale) =>
+        (
+          await request(`${LEGAL_ENDPOINTS.updates}?locale=${encodeURIComponent(locale)}`, {
+            schema: legalUpdatesSchema,
+            noRefresh: true,
+          })
+        ).items,
+      acceptance: () => request(LEGAL_ENDPOINTS.acceptance, { schema: legalAcceptanceStatusSchema }),
+      accept: (codes) =>
+        request(LEGAL_ENDPOINTS.acceptance, {
+          method: 'POST',
+          body: codes ? { codes } : {},
+          schema: legalAcceptanceStatusSchema,
         }),
     },
   };

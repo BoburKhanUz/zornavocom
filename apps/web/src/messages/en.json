@@ -439,8 +439,34 @@
     "nowPlayingIndicator": "Now playing"
   },
   "legal": {
-    "terms": "Terms of Use",
-    "privacy": "Privacy Policy",
-    "placeholder": "This document is being prepared and will be published here soon."
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "cookies": "Cookie policy",
+    "copyright": "Copyright policy",
+    "communityGuidelines": "Community guidelines",
+    "advertisingPolicy": "Advertising policy",
+    "placeholder": "The document is being prepared and will be published here soon.",
+    "documents": "Legal",
+    "version": "Version {version}",
+    "effectiveFrom": "Effective from {date}",
+    "print": "Print",
+    "noticeTransliterated": "This text was automatically transliterated from the Latin-script original. In case of discrepancies, the Latin-script text prevails.",
+    "noticeOtherLocale": "This document is not yet available in English — showing the {language} version.",
+    "languageUzLatn": "Uzbek",
+    "languageUzCyrl": "Uzbek (Cyrillic)",
+    "languageRu": "Russian",
+    "languageEn": "English",
+    "upcoming": "A new version ({version}) takes effect on {date}. Until then, the text below applies.",
+    "bannerUpcoming": "\"{title}\" is being updated: the new version takes effect on {date}.",
+    "bannerMore": "Learn more",
+    "bannerDismiss": "Dismiss",
+    "bannerAcceptRequired": "Our Terms of use or Privacy policy have been updated. Please review and accept them to continue.",
+    "bannerAccept": "I accept",
+    "bannerAccepted": "Thank you! Your acceptance has been recorded.",
+    "bannerRegion": "Legal documents notice",
+    "cookieNotice": "We only use cookies that are necessary for the site to work.",
+    "cookieNoticeMore": "Cookie policy",
+    "cookieNoticeOk": "Got it",
+    "footerRights": "© {year} Zornavo. All rights reserved."
   }
 }

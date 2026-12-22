@@ -43,6 +43,7 @@ import {
   TRACKS,
   ids,
 } from './seed';
+import { mockLegalDocument } from './legal';
 
 interface MockPlaylist {
   id: string;
@@ -687,6 +688,20 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             ...db.history.filter((h) => h.trackId !== event.trackId),
           ].slice(0, 100);
           save();
+        }),
+    },
+    legal: {
+      document: (slug, loc) => delay(() => mockLegalDocument(slug, loc)),
+      updates: () => delay(() => []),
+      acceptance: () =>
+        delay(() => {
+          requireUser();
+          return { items: [], needsAcceptance: false };
+        }),
+      accept: () =>
+        delay(() => {
+          requireUser();
+          return { items: [], needsAcceptance: false };
         }),
     },
   };

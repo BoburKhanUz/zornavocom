@@ -441,6 +441,32 @@
   "legal": {
     "terms": "Foydalanish shartlari",
     "privacy": "Maxfiylik siyosati",
-    "placeholder": "Hujjat matni tayyorlanmoqda va tez orada shu yerda eʼlon qilinadi."
+    "cookies": "Cookie siyosati",
+    "copyright": "Mualliflik huquqi siyosati",
+    "communityGuidelines": "Hamjamiyat qoidalari",
+    "advertisingPolicy": "Reklama siyosati",
+    "placeholder": "Hujjat matni tayyorlanmoqda va tez orada shu yerda eʼlon qilinadi.",
+    "documents": "Huquqiy hujjatlar",
+    "version": "{version}-tahrir",
+    "effectiveFrom": "Kuchga kirgan sana: {date}",
+    "print": "Chop etish",
+    "noticeTransliterated": "Bu matn lotin yozuvidagi asl nusxadan avtomatik tarzda kirillga oʻgirilgan. Farq boʻlsa, lotin yozuvidagi matn ustun turadi.",
+    "noticeOtherLocale": "Hujjat hozircha tanlangan tilda mavjud emas — {language} tilidagi matn koʻrsatilmoqda.",
+    "languageUzLatn": "oʻzbek",
+    "languageUzCyrl": "oʻzbek (kirill)",
+    "languageRu": "rus",
+    "languageEn": "ingliz",
+    "upcoming": "Yangi tahrir ({version}) {date} dan kuchga kiradi. Shu sanagacha quyidagi matn amal qiladi.",
+    "bannerUpcoming": "«{title}» yangilanmoqda: yangi tahrir {date} dan kuchga kiradi.",
+    "bannerMore": "Batafsil",
+    "bannerDismiss": "Yopish",
+    "bannerAcceptRequired": "Foydalanish shartlari yoki Maxfiylik siyosati yangilandi. Davom etish uchun tanishib chiqing va rozilik bildiring.",
+    "bannerAccept": "Roziman",
+    "bannerAccepted": "Rahmat! Roziligingiz qayd etildi.",
+    "bannerRegion": "Huquqiy hujjatlar haqida xabar",
+    "cookieNotice": "Biz faqat sayt ishlashi uchun zarur cookie fayllardan foydalanamiz.",
+    "cookieNoticeMore": "Cookie siyosati",
+    "cookieNoticeOk": "Tushunarli",
+    "footerRights": "© {year} Zornavo. Barcha huquqlar himoyalangan."
   }
 }

@@ -207,3 +207,48 @@
     transform: scaleY(0.7);
   }
 }
+
+/* Huquqiy hujjatlarni chop etish: faqat hujjat (qobiq, pleyer, navigatsiya yashiriladi), oq fon, qora matn. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body:has(.legal-print) * {
+    visibility: hidden;
+  }
+  body:has(.legal-print) .legal-print,
+  body:has(.legal-print) .legal-print * {
+    visibility: visible;
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #999 !important;
+  }
+  body:has(.legal-print) .legal-print {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+  .legal-print a {
+    text-decoration: underline;
+  }
+  .legal-print a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+  }
+  .legal-print h2,
+  .legal-print h3,
+  .legal-print h4 {
+    break-after: avoid;
+  }
+  .legal-print table,
+  .legal-print blockquote {
+    break-inside: avoid;
+  }
+  @page {
+    margin: 18mm 16mm;
+  }
+}
