@@ -9,6 +9,7 @@ import { adminMeSchema, type AdminMe, type ApprovalRequest, type FourEyesAction,
 import { createApiClient, publicEnv } from '@zornavo/panel-ui';
 import type { resources } from './mock-api';
 import type { Persona } from './mock-constants';
+import { contentApi, isContentResource, type ViewAsData } from './content-api';
 import { toApprovalRequest, type SettingChange, type SettingsUpdateResult } from './settings-map';
 
 /** POST /auth/mfa/totp/setup javobi (QR uchun otpauthUrl; secret faqat ekranda ko'rsatiladi). */
@@ -45,6 +46,10 @@ export interface AdminApi {
   /** To'rt ko'z: so'rov yaratadi, ikkinchi admin tasdiqlagach kuchga kiradi. */
   requestApproval(action: FourEyesAction, summary: string, payload?: unknown): Promise<ApprovalRequest>;
   decideApproval(id: string, approve: boolean): Promise<ApprovalRequest>;
+  /** Moderatsiya: tinglash uchun qisqa muddatli imzolangan havola (faqat haqiqiy API; mock'da yo'q). */
+  previewUrl?(moderationItemId: string): Promise<string | null>;
+  /** Foydalanuvchi ko'zi bilan (faqat o'qish, audit). Faqat haqiqiy API; mock'da sahifa namunani ko'rsatadi. */
+  viewAs?(userId: string, reason: string): Promise<{ data: ViewAsData; end: () => Promise<void> }>;
   settings(): Promise<PlatformSettings>;
   /** PUT /admin/settings/:key har bir kalit uchun; sezgir kalitlar 202 — boshqa admin tasdig'iga yuboriladi. */
   updateSettings(changes: SettingChange[], reason?: string): Promise<SettingsUpdateResult>;
@@ -57,6 +62,7 @@ function realApi(): AdminApi {
       if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
     },
   });
+  const content = contentApi(c);
   return {
     // Xodim: email + parol (captcha JSON body'da `captchaToken`), so'ng majburiy 2FA (POST /auth/mfa/verify).
     // Sessiya cookie'larda; mfaToken klientda yo'q (API sessiyaga bog'laydi).
@@ -86,13 +92,20 @@ function realApi(): AdminApi {
         const rows = await c.get<Record<string, unknown>[]>('/admin/approval-requests');
         return rows.map(toApprovalRequest) as never;
       }
+      if (isContentResource(k)) return content.list(k) as never;
       return c.get(`/admin/${k}`);
     },
-    update: (k, id, patch) => c.patch(`/admin/${k}/${encodeURIComponent(id)}`, patch),
-    create: (k, row) => c.post(`/admin/${k}`, row),
-    remove: (k, id) => c.delete(`/admin/${k}/${encodeURIComponent(id)}`),
-    action: (name, payload) => c.post(`/admin/actions/${name}`, payload ?? {}),
-    requestApproval: (action, summary, payload) => c.post('/admin/approvals', { action, summary, payload }),
+    update: (k, id, patch) => (isContentResource(k) ? (content.update(k, id, patch as Record<string, unknown>) as never) : c.patch(`/admin/${k}/${encodeURIComponent(id)}`, patch)),
+    create: (k, row) => (isContentResource(k) ? (content.create(k, row as Record<string, unknown>) as never) : c.post(`/admin/${k}`, row)),
+    remove: (k, id) => (isContentResource(k) ? (content.remove(k, id) as never) : c.delete(`/admin/${k}/${encodeURIComponent(id)}`)),
+    action: async (name, payload) => (await content.action(name, payload ?? {})) ?? c.post(`/admin/actions/${name}`, payload ?? {}),
+    // To'rt ko'z: POST /admin/approval-requests (202); ikkinchi admin tasdiqlagach API amalni bajaradi.
+    requestApproval: async (action, summary, payload) => {
+      const body = { ...((content.approvalPayload(action, payload) as Record<string, unknown> | undefined) ?? {}), reason: summary };
+      return toApprovalRequest(await c.post<Record<string, unknown>>('/admin/approval-requests', { action, payload: body, reason: summary }));
+    },
+    previewUrl: (id) => content.previewUrl(id),
+    viewAs: (id, reason) => content.viewAs(id, reason),
     decideApproval: async (id, approve) =>
       toApprovalRequest(await c.post<Record<string, unknown>>(`/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, {})),
     settings: () => c.get('/admin/settings'),
@@ -125,4 +138,5 @@ export function getApi(): AdminApi {
   }
   return instance;
 }
+export type { ViewAsData } from './content-api';
 export { DEMO_LOGIN, MOCK_TOTP, PERSONAS, type Persona } from './mock-constants';

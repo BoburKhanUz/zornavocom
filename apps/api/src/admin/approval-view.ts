@@ -20,6 +20,8 @@ export interface ApprovalView {
   executedAt: string | null;
   executionError: string | null;
   expiresAt: string | null;
+  /** Faqat tasdiqlash javobida (bir marta): amal natijasi. */
+  result?: unknown;
 }
 
 function summaryOf(r: ApprovalRequest): string {

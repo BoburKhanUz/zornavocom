@@ -8,3 +8,5 @@ export * from './admin';
 export * from './contracts/listener';
 export * from './contracts/integrations';
 export * from './contracts/discovery';
+export * from './contracts/queues';
+export * from './contracts/admin-content';

@@ -1,11 +1,11 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { APPROVAL_STATUSES } from '@zornavo/shared';
+import { APPROVAL_STATUSES, approvalCreateSchema } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
 import { AuthService } from '../auth/auth.service';
-import { CurrentUser, RequirePermission, StepUp } from '../common/decorators/auth.decorators';
+import { CurrentUser, RequirePermission, Roles, StepUp } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
@@ -82,33 +82,44 @@ export class AdminController {
   }
 
   // ---------- To'rt ko'z: tasdiq so'rovlari ----------
+  // Ro'yxat/qaror: istalgan xodim (2FA), lekin har bir amal uchun ruxsat ApprovalService'da (handler.approvePermission).
 
-  @RequirePermission('settings.manage')
+  @Roles('staff')
   @Get('approval-requests')
   @ApiZodQuery(approvalsQuery)
-  listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>) {
-    return this.approvals.list(q.status, q.limit);
+  listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>, @CurrentUser() user: AuthUser) {
+    return this.approvals.list(q.status, q.limit, user);
   }
 
-  /** Tasdiqlash: so'rovchidan BOSHQA admin, step-up bilan. Tasdiqlangach amal darhol bajariladi. */
-  @RequirePermission('settings.manage')
+  /** Umumiy to'rt ko'z so'rovi (roles.grant, admins.create, staff.mfa_reset, takedown.restore ...). */
+  @Roles('staff')
+  @StepUp(600)
+  @Post('approval-requests')
+  @ApiZodBody(approvalCreateSchema)
+  createApproval(@ZodBody(approvalCreateSchema) body: z.infer<typeof approvalCreateSchema>, @CurrentUser() user: AuthUser, @Res({ passthrough: true }) reply: FastifyReply) {
+    void reply.status(202);
+    return this.approvals.request(user, body.action, body.payload, body.reason);
+  }
+
+  /** Tasdiqlash: so'rovchidan BOSHQA, amal ruxsatiga ega admin, step-up bilan. Tasdiqlangach amal darhol bajariladi. */
+  @Roles('staff')
   @StepUp(600)
   @Audit('approval.approve', { entityType: 'approval_request', entityIdParam: 'id' })
   @Post('approval-requests/:id/approve')
   @HttpCode(200)
   @ApiZodBody(decisionBody)
   approve(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
-    return this.approvals.approve(id, user.id, body.note);
+    return this.approvals.approve(id, user, body.note);
   }
 
-  @RequirePermission('settings.manage')
+  @Roles('staff')
   @StepUp(600)
   @Audit('approval.reject', { entityType: 'approval_request', entityIdParam: 'id' })
   @Post('approval-requests/:id/reject')
   @HttpCode(200)
   @ApiZodBody(decisionBody)
   reject(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
-    return this.approvals.reject(id, user.id, body.note);
+    return this.approvals.reject(id, user, body.note);
   }
 
   // ---------- Foydalanuvchilar: blok / ban (tokenlar darhol bekor) ----------

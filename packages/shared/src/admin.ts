@@ -31,7 +31,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPe
 };
 
 /** Ikki kishilik tasdiq (four-eyes) talab qilinadigan amallar. */
-export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update'] as const;
+export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore'] as const;
 export type FourEyesAction = (typeof FOUR_EYES_ACTIONS)[number];
 
 export const adminRoleSchema = z.object({
@@ -47,7 +47,8 @@ export type AdminRole = z.infer<typeof adminRoleSchema>;
 export const adminMeSchema = z.object({
   id: z.string(),
   displayName: z.string(),
-  email: z.string().email(),
+  /** Telefon orqali kirgan xodimda email bo'lmasligi mumkin — bo'sh satr. */
+  email: z.union([z.string().email(), z.literal('')]),
   roleIds: z.array(z.string()),
   permissions: z.array(z.enum(ADMIN_PERMISSIONS)),
   totpEnabled: z.boolean(),
