@@ -14,6 +14,7 @@ import {
   type BuiltinAdminRole,
 } from '@zornavo/shared';
 import { SETTINGS } from '../src/settings/settings.registry';
+import { seedLegal } from './seed-legal';
 
 const prisma = new PrismaClient();
 
@@ -712,6 +713,8 @@ async function seedDemo() {
 
 async function main() {
   await seedReference();
+  // Huquqiy hujjatlar (docs/legal → contract_templates/versions + cms_pages), idempotent.
+  console.log(`Huquqiy hujjatlar: ${JSON.stringify(await seedLegal(prisma))}`);
   await seedSuperAdmin();
   const demo =
     (process.env.SEED_DEMO ?? 'true') !== 'false' && process.env.NODE_ENV !== 'production';

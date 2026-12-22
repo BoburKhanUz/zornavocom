@@ -19,6 +19,7 @@ import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { useSheet } from '@/stores/sheet';
 import { colors, radius } from '@/theme';
+import { openLegalPage } from '@/features/legal/LegalBanner';
 
 function SettingRow({ icon, label, value, hint, onPress, right }: { icon: IconName; label: string; value?: string; hint?: string; onPress?: () => void; right?: ReactNode }) {
   const content = (
@@ -163,6 +164,9 @@ export default function ProfileScreen() {
         </View>
 
         <View style={[styles.group, styles.groupGap]}>
+          <SettingRow icon="document-text-outline" label={t('legal.terms')} onPress={() => openLegalPage('terms')} />
+          <SettingRow icon="shield-checkmark-outline" label={t('legal.privacy')} onPress={() => openLegalPage('privacy')} />
+          <SettingRow icon="people-outline" label={t('legal.communityGuidelines')} onPress={() => openLegalPage('community-guidelines')} />
           <SettingRow icon="information-circle-outline" label={t('profile.about')} value={t('profile.version', { version })} />
           {status === 'authed' ? <SettingRow icon="phone-portrait-outline" label={t('account.sessions')} hint={t('account.sessionsHint')} onPress={() => router.push('/sessions')} /> : null}
           {status === 'authed' ? <SettingRow icon="log-out-outline" label={t('profile.logout')} onPress={confirmLogout} /> : null}

@@ -17,6 +17,9 @@ import {
   sessionSchema,
   trackSummarySchema,
   userMeSchema,
+  LEGAL_ENDPOINTS,
+  legalAcceptanceStatusSchema,
+  legalUpdatesSchema,
   type AppleLogin,
   type AudioQuality,
   type ClientCreatePlaylist,
@@ -146,6 +149,13 @@ export const api = {
     addTracks: (id: string, trackIds: string[]) => client.post(EP.playlistTracks(id), { trackIds }, { auth: 'required', schema: ok }),
     removeTrack: (id: string, trackId: string) => client.del(EP.playlistTrack(id, trackId), { auth: 'required' }),
     reorder: (id: string, trackIds: string[]) => client.request('PUT', EP.playlistTracks(id), { body: { trackIds }, auth: 'required' }),
+  },
+  /** Huquqiy hujjatlar: kutilayotgan o'zgarishlar (banner) va oferta/maxfiylik qabul qilish (13²-modda). */
+  legal: {
+    updates: (locale: string) =>
+      client.get(`${LEGAL_ENDPOINTS.updates}?locale=${encodeURIComponent(locale)}`, { auth: 'none', schema: legalUpdatesSchema }),
+    acceptance: () => client.get(LEGAL_ENDPOINTS.acceptance, { auth: 'required', schema: legalAcceptanceStatusSchema }),
+    accept: () => client.post(LEGAL_ENDPOINTS.acceptance, {}, { auth: 'required', schema: legalAcceptanceStatusSchema }),
   },
   notifications: {
     list: (cursor?: string) =>
