@@ -15,10 +15,8 @@ const config = fakeConfig({
   PLAYMOBILE_LOGIN: 'l',
   PLAYMOBILE_PASSWORD: 'p',
   PLAYMOBILE_ORIGINATOR: '3700',
-  ONLINEGROUP_API_URL: 'https://og.test',
-  ONLINEGROUP_SEND_PATH: '/api/v1/sms/send',
-  ONLINEGROUP_TOKEN: 'tok',
-  ONLINEGROUP_FROM: '',
+  ONLINEGROUP_BASE_URL: 'https://og.test',
+  ONLINEGROUP_API_KEY: 'sk_test',
   SMS_HTTP_TIMEOUT_MS: 1000,
   SMS_PROVIDERS: ['eskiz', 'playmobile', 'onlinegroup'],
 });
@@ -93,7 +91,7 @@ describe('SmsService failover', () => {
       throw new Error('unexpected ' + url);
     });
     const { svc, prisma } = setup(fetchImpl);
-    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toEqual({ provider: 'eskiz' });
+    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toMatchObject({ provider: 'eskiz' });
     expect(sends).toBe(2);
     expect(prisma.logs[0]).toMatchObject({ provider: 'eskiz', status: 'sent', providerMessageId: 'abc' });
     const form = calls(fetchImpl).find((c) => c[0].endsWith('/message/sms/send'))![1].body as FormData;
@@ -108,23 +106,25 @@ describe('SmsService failover', () => {
     expect(prisma.logs.map((l) => l.status)).toEqual(['failed', 'failed', 'failed']);
   });
 
-  it('tarmoq xatosi (timeout) ham failover qiladi; OnlineGroup formati', async () => {
+  it('tarmoq xatosi (timeout) ham failover qiladi; OnlineGroup formati (X-API-Key, /v1/sms)', async () => {
     const fetchImpl = jest.fn(async (url: string) => {
       if (url.includes('eskiz') || url.includes('pm.test')) throw new Error('ETIMEDOUT');
-      return json(200, { success: true, data: { id: 77 } });
+      return json(201, { id: 'og-77', phone: '+998901234567', kind: 'transactional', status: 'queued', provider: 'device', segments: 1, attempts: 0, error_code: null });
     });
     const { svc, prisma } = setup(fetchImpl);
-    await expect(svc.send('+998901234567', 'salom', { purpose: 'login' })).resolves.toEqual({ provider: 'onlinegroup' });
-    expect(prisma.logs[2]).toMatchObject({ status: 'sent', providerMessageId: '77' });
-    const og = calls(fetchImpl).find((c) => c[0] === 'https://og.test/api/v1/sms/send')!;
-    expect(JSON.parse(og[1].body)).toEqual({ phone: '998901234567', message: 'salom' });
-    expect(og[1].headers.Authorization).toBe('Bearer tok');
+    await expect(svc.send('+998901234567', 'salom', { purpose: 'login' })).resolves.toEqual({ provider: 'onlinegroup', providerMessageId: 'og-77', segments: 1 });
+    expect(prisma.logs[2]).toMatchObject({ status: 'sent', providerMessageId: 'og-77' });
+    expect(prisma.logs[2].responsePayload).toMatchObject({ segments: 1, encoding: 'GSM-7', providerStatus: 'queued', duplicate: false });
+    const og = calls(fetchImpl).find((c) => c[0] === 'https://og.test/v1/sms')!;
+    expect(JSON.parse(og[1].body)).toEqual({ phone: '+998901234567', text: 'salom', kind: 'transactional' });
+    expect(og[1].headers['X-API-Key']).toBe('sk_test');
+    expect(og[1].headers.Authorization).toBeUndefined();
   });
 
   it('sozlamadagi tartib env tartibidan ustun', async () => {
     const fetchImpl = jest.fn();
     const { svc } = setup(fetchImpl, { sms_providers_order: ['mock', 'eskiz'] });
-    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toEqual({ provider: 'mock' });
+    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toMatchObject({ provider: 'mock' });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

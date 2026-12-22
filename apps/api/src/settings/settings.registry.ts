@@ -32,6 +32,15 @@ export const SETTINGS = {
   sms_providers_order: { schema: z.array(z.string()), default: [] as string[], public: false },
   /** Kunlik SMS soni chegarasi (budjet). Oshsa SMS yuborilmaydi va alert yoziladi. 0 — umuman yuborilmaydi. */
   sms_daily_budget: { schema: z.number().int().min(0).max(1_000_000), default: 5000, public: false },
+  /**
+   * SMS matn siyosati (narx): `normalizeApostrophes` — o'zbek apostroflari (ʻ ʼ ‘ ’) ASCII ' ga (GSM-7, 160 belgi);
+   * `forceLatinOtp` — OTP kirill lokallarda ham lotincha (docs/SMS.md).
+   */
+  sms_text_policy: {
+    schema: z.object({ normalizeApostrophes: z.boolean(), forceLatinOtp: z.boolean() }),
+    default: { normalizeApostrophes: true, forceLatinOtp: true },
+    public: false,
+  },
   /** Chegaralar: noto'g'ri sozlama bilan cheklovlarni amalda o'chirib bo'lmaydi. */
   otp_limits: {
     schema: z.object({
