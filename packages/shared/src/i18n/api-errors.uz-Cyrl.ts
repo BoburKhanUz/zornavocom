@@ -235,6 +235,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "SEARCH_UNAVAILABLE": "Қидирув вақтинча ишламаяпти",
   "SEND_AT_IN_PAST": "Юбориш вақти ўтиб кетган",
   "SEND_AT_TOO_FAR": "Кўпи билан 90 кун олдинга режалаштириш мумкин",
+  "OVERLOADED": "Сервер ҳозир банд. Бироздан кейин қайта уриниб кўринг",
   "SERVICE_UNAVAILABLE": "Хизмат вақтинча мавжуд эмас. Бироздан кейин қайта уриниб кўринг",
   "SESSION_EXPIRED": "Сессия тугаган. Қайтадан киринг",
   "SESSION_REVOKED": "Сессия якунланган. Қайтадан киринг",

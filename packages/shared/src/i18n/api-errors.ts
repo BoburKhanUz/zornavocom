@@ -243,6 +243,7 @@ const T = {
   SEARCH_UNAVAILABLE: ['Qidiruv vaqtincha ishlamayapti', 'Поиск временно недоступен', 'Search is temporarily unavailable'],
   SEND_AT_IN_PAST: ['Yuborish vaqti o‘tib ketgan', 'Время отправки уже прошло', 'The send time is in the past'],
   SEND_AT_TOO_FAR: ['Ko‘pi bilan 90 kun oldinga rejalashtirish mumkin', 'Запланировать можно не более чем на 90 дней вперёд', 'You can schedule up to 90 days ahead'],
+  OVERLOADED: ['Server hozir band. Birozdan keyin qayta urinib ko‘ring', 'Сервер сейчас перегружен. Попробуйте чуть позже', 'The server is busy right now. Please try again shortly'],
   SERVICE_UNAVAILABLE: ['Xizmat vaqtincha mavjud emas. Birozdan keyin qayta urinib ko‘ring', 'Сервис временно недоступен. Попробуйте чуть позже', 'The service is temporarily unavailable. Please try again shortly'],
   SESSION_EXPIRED: ['Sessiya tugagan. Qaytadan kiring', 'Сессия истекла. Войдите снова', 'Your session has expired. Please sign in again'],
   SESSION_REVOKED: ['Sessiya yakunlangan. Qaytadan kiring', 'Сессия завершена. Войдите снова', 'Your session was ended. Please sign in again'],

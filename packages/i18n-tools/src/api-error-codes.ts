@@ -58,7 +58,7 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
   const unresolved: ExtractResult['unresolved'] = [];
   for (const file of listTs(apiSrc)) {
     const src = readFileSync(file, 'utf8');
-    if (!src.includes('Errors.') && !src.includes('AppException(')) continue;
+    if (!src.includes('Errors.') && !src.includes('AppException(') && !src.includes('statusCode')) continue;
     const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true);
     const rel = relative(root, file);
     // Shu fayldagi `const X = 'CODE'` va `const X = { a: 'CODE' }` konstantalari
@@ -126,6 +126,15 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
         const msg = textOf(n.arguments[2]);
         if (r) r.forEach((c) => add(c, msg, n));
         else unresolved.push({ file: rel, line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, expr: n.arguments[1]?.getText(sf) ?? '' });
+      } else if (ts.isObjectLiteralExpression(n)) {
+        // To'g'ridan-to'g'ri javob: `reply.send({ statusCode: 503, code: 'OVERLOADED', message })` (middleware/hook'lar)
+        const prop = (name: string) => n.properties.find((p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && p.name.getText(sf) === name);
+        const status = prop('statusCode');
+        const code = prop('code');
+        if (status && code && ts.isNumericLiteral(status.initializer) && Number(status.initializer.text) >= 400) {
+          const c = textOf(code.initializer);
+          if (c && /^[A-Z][A-Z0-9_]+$/.test(c)) add(c, textOf(prop('message')?.initializer), n);
+        }
       }
       ts.forEachChild(n, visit);
     };
