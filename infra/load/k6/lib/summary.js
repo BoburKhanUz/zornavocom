@@ -14,6 +14,15 @@ export function textSummary(data) {
     const x = m[`http_req_duration{group:${g}}`]?.values;
     if (x) lines.push(`  group ${g.padEnd(7)} p50 ${f(x.med)} p95 ${f(x['p(95)'])} p99 ${f(x['p(99)'])} ms`);
   }
+  const ok = m['http_req_duration{expected_response:true}']?.values;
+  const shed = m['http_req_duration{status:503}']?.values;
+  const n503 = m['http_reqs{status:503}']?.values.count ?? 0;
+  const n429 = m['http_reqs{status:429}']?.values.count ?? 0;
+  const n0 = m['http_reqs{status:0}']?.values.count ?? 0;
+  if (ok) lines.push(`  qabul (2xx/3xx) p50 ${f(ok.med)} p95 ${f(ok['p(95)'])} p99 ${f(ok['p(99)'])} max ${f(ok.max)} ms`);
+  if (n503 || n429 || n0) {
+    lines.push(`  rad: 503=${n503} (${((n503 / (reqs?.count || 1)) * 100).toFixed(1)}%) 429=${n429} timeout/0=${n0}` + (shed && n503 ? `; 503 javob p50 ${f(shed.med)} p95 ${f(shed['p(95)'])} p99 ${f(shed['p(99)'])} ms` : ''));
+  }
   lines.push('');
   lines.push(`${'marshrut'.padEnd(34)} ${'rps'.padStart(7)} ${'p50'.padStart(7)} ${'p95'.padStart(7)} ${'p99'.padStart(7)} ${'xato%'.padStart(7)}`);
   const rows = Object.keys(m)
@@ -29,7 +38,7 @@ export function textSummary(data) {
   lines.push('thresholds:');
   for (const [k, v] of Object.entries(m)) {
     if (!v.thresholds || k.includes('{name:')) continue;
-    for (const [t, r] of Object.entries(v.thresholds)) lines.push(`  ${r.ok ? 'OK  ' : 'FAIL'} ${k} ${t}`);
+    for (const [t, r] of Object.entries(v.thresholds)) if (!/>=0$/.test(t)) lines.push(`  ${r.ok ? 'OK  ' : 'FAIL'} ${k} ${t}`);
   }
   return lines.join('\n') + '\n';
 }

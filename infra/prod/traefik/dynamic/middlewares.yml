@@ -47,11 +47,11 @@ http:
     # darhol 429 oladi (navbatga turmaydi). `requestHost` — chegara klient bo'yicha emas, butun host bo'yicha
     # (Cloudflare ortida remote address CF edge'i bo'ladi). Asosiy, aniqroq himoya ilovaning o'zida:
     # LOAD_SHED_* (instansiya boshiga 503 OVERLOADED + Retry-After). Taxminiy qiymat: API_REPLICAS ×
-    # LOAD_SHED_MAX_IN_FLIGHT (2 × 400) + zaxira. Replikalar sonini o'zgartirsangiz shu yerni ham yangilang
+    # LOAD_SHED_MAX_IN_FLIGHT (2 × 64) + zaxira. Replikalar sonini o'zgartirsangiz shu yerni ham yangilang
     # (docs/runbooks/scaling.md). To'lov/SMS webhook'lari alohida router'da — bu cheklovga tushmaydi.
     api-inflight:
       inFlightReq:
-        amount: 1000
+        amount: 300
         sourceCriterion:
           requestHost: true
 

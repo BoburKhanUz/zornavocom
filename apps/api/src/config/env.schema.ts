@@ -194,7 +194,7 @@ export const envSchema = z
      */
     LOAD_SHED_ENABLED: bool(true),
     LOAD_SHED_MAX_EVENT_LOOP_DELAY_MS: z.coerce.number().int().min(0).max(10_000).default(150),
-    LOAD_SHED_MAX_IN_FLIGHT: z.coerce.number().int().min(0).max(100_000).default(400),
+    LOAD_SHED_MAX_IN_FLIGHT: z.coerce.number().int().min(0).max(100_000).default(64),
     LOAD_SHED_RETRY_AFTER_SEC: z.coerce.number().int().min(1).max(300).default(2),
     LOAD_SHED_SAMPLE_MS: z.coerce.number().int().min(50).max(10_000).default(500),
   })
