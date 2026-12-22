@@ -209,7 +209,7 @@ describe('Royalti: hisob → tasdiq → ledger → to\'lov', () => {
   it('to\'lov: eksport to\'rt ko\'z bilan, CSV (to\'liq rekvizit), to\'landi → ledger payout, idempotent', async () => {
     await app.get(SettingsService).set('payout_min_amount_minor', 10_000_000);
     const acc = await prisma.payoutAccount.create({ data: { holderType: 'artist', artistId: ids.a1, type: 'bank_account', detailsEnc: 'x', displayMask: '2020 8000 •••• 0001', holderName: 'Artist Bir', bankName: 'Kapitalbank', isDefault: true, status: 'verified' } });
-    await prisma.payoutAccount.update({ where: { id: acc.id }, data: { detailsEnc: app.get(FieldEncryptionService).encryptJson({ accountNumber: '20208000900100000001', mfo: '01018' }, acc.id) } });
+    await prisma.payoutAccount.update({ where: { id: acc.id }, data: { detailsEnc: app.get(FieldEncryptionService).encryptJson({ accountNumber: '20208000900100000001', mfo: '01018' }, `payout_account:${acc.id}`) } }); // studio bilan bir xil kontekst (SEC2-L05)
     const req = await http({ method: 'POST', url: '/admin/royalties/payouts/request-export', headers: bearer(calcAdmin.at), payload: {} });
     expect(req.statusCode).toBe(201);
     const aprId = req.json().id;
@@ -229,6 +229,8 @@ describe('Royalti: hisob → tasdiq → ledger → to\'lov', () => {
     const body = (csv as unknown as { body: string }).body;
     expect(body).toContain('20208000900100000001');
     expect(body).toContain('420000.00');
+    // @Audit interceptor yozuvni javobdan keyin (fire-and-forget) yozadi — qisqa kutish.
+    for (let i = 0; i < 20 && (await prisma.auditLog.count({ where: { action: 'payouts.export.download', entityId: aprId } })) === 0; i++) await new Promise((r) => setTimeout(r, 50));
     expect(await prisma.auditLog.count({ where: { action: 'payouts.export.download', entityId: aprId } })).toBe(1);
     // Takroriy eksport: jarayondagi to'lov qayta kiritilmaydi
     const bal = (await http({ method: 'GET', url: '/admin/royalties/balances', headers: bearer(calcAdmin.at) })).json();

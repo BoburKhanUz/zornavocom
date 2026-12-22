@@ -193,8 +193,8 @@ export class RoyaltyLedgerService implements OnModuleInit {
 
   // ------------------------------------------------------------ balanslar
 
-  async balances(opts: { minAvailable?: bigint; limit?: number } = {}): Promise<HolderBalance[]> {
-    const rows = await this.prisma.$queryRaw<
+  async balances(opts: { minAvailable?: bigint; limit?: number } = {}, db: Pick<Prisma.TransactionClient, '$queryRaw'> = this.prisma): Promise<HolderBalance[]> {
+    const rows = await db.$queryRaw<
       Array<{ holder_type: RightsHolderType; holder_id: string; name: string | null; available: bigint; held: bigint; inflight: bigint }>
     >`
       WITH l AS (
@@ -237,14 +237,17 @@ export class RoyaltyLedgerService implements OnModuleInit {
    */
   async createPayoutBatch(row: ApprovalRequest, approverId: string) {
     const min = BigInt(await this.settings.get('payout_min_amount_minor'));
-    const candidates = await this.balances({ minAvailable: min > 0n ? min : 1n, limit: 5000 });
-    const accounts = await this.prisma.payoutAccount.findMany({
-      where: { isDefault: true, deletedAt: null, status: 'verified', OR: [{ artistId: { in: candidates.filter((c) => c.holderType === 'artist').map((c) => c.holderId) } }, { labelId: { in: candidates.filter((c) => c.holderType === 'label').map((c) => c.holderId) } }] },
-    });
-    const accountFor = new Map(accounts.map((a) => [`${a.holderType}:${a.artistId ?? a.labelId}`, a]));
     const payoutIds: string[] = [];
     const skipped: Array<{ holderType: string; holderId: string; reason: string }> = [];
+    // Balans o'qish va to'lov yaratish bitta tranzaksiyada, global advisory lock ostida: parallel ikki eksport bir xil
+    // balansni ikki marta to'lovga chiqarmasin (ikkinchisida birinchisining "jarayondagi" summasi ayiriladi).
     await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('zornavo:payout-export'))`;
+      const candidates = await this.balances({ minAvailable: min > 0n ? min : 1n, limit: 5000 }, tx);
+      const accounts = await tx.payoutAccount.findMany({
+        where: { isDefault: true, deletedAt: null, status: 'verified', OR: [{ artistId: { in: candidates.filter((c) => c.holderType === 'artist').map((c) => c.holderId) } }, { labelId: { in: candidates.filter((c) => c.holderType === 'label').map((c) => c.holderId) } }] },
+      });
+      const accountFor = new Map(accounts.map((a) => [`${a.holderType}:${a.artistId ?? a.labelId}`, a]));
       for (const c of candidates) {
         const amount = c.availableMinor - c.inFlightMinor;
         if (amount < (min > 0n ? min : 1n)) continue;
@@ -294,7 +297,8 @@ export class RoyaltyLedgerService implements OnModuleInit {
     for (const p of payouts) {
       let details: Record<string, string> = {};
       try {
-        details = this.crypto.decryptJson<Record<string, string>>(p.payoutAccount.detailsEnc, p.payoutAccount.id);
+        // Kontekst studio'dagi shifrlash bilan bir xil (`StudioRevenueService.saveAccount`).
+        details = this.crypto.decryptJson<Record<string, string>>(p.payoutAccount.detailsEnc, `payout_account:${p.payoutAccount.id}`);
       } catch {
         details = {};
       }
