@@ -75,7 +75,7 @@ export default function EmailLoginScreen() {
     setError(null);
     const res = await authFlows.loginWithEmail(parsed.data.email, parsed.data.password);
     setBusy(false);
-    if (res.kind === 'ok') completeLogin(res);
+    if (res.kind === 'ok' || res.kind === 'mfa_required') completeLogin(res);
     else if (res.kind === 'error' && res.code === 'EMAIL_NOT_VERIFIED') switchMode('verifySent');
     else setError(loginErrorMessage(t, res));
   };

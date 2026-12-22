@@ -1,13 +1,13 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_900Black, useFonts } from '@expo-google-fonts/inter';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { onSessionEnd } from '@/api';
+import { onMfaRequired, onSessionEnd } from '@/api';
 import { queryClient } from '@/api/hooks';
 import { BottomChrome } from '@/components/chrome/BottomChrome';
 import { FullPlayer } from '@/components/player/FullPlayer';
@@ -37,6 +37,21 @@ const theme = {
 /** Bir martalik global obunalar (ilova ishga tushganda). */
 function useAppWiring() {
   const status = useAuth((s) => s.status);
+  const mfaPending = useAuth((s) => s.mfaPending);
+  const pathname = usePathname();
+
+  // SEC2-N01: istalgan so'rov `403 MFA_REQUIRED` qaytarsa yoki ilova 2FA tasdiqlanmagan sessiya bilan ochilsa — 2FA ekrani.
+  useEffect(() => {
+    const off = onMfaRequired(() => useAuth.getState().requireMfa());
+    return () => {
+      off();
+    };
+  }, []);
+  useEffect(() => {
+    if (!mfaPending || pathname === '/mfa') return;
+    const id = setTimeout(() => router.push('/mfa'), 0);
+    return () => clearTimeout(id);
+  }, [mfaPending, pathname]);
 
   useEffect(() => {
     void useAuth.getState().bootstrap();

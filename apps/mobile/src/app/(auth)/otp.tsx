@@ -55,7 +55,7 @@ export default function OtpScreen() {
     setBusy(true);
     const res = await authFlows.verifyOtp(phone, value);
     setBusy(false);
-    if (res.kind === 'ok') {
+    if (res.kind === 'ok' || res.kind === 'mfa_required') {
       verified.current = true;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       completeLogin(res);

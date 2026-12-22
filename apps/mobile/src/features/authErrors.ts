@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { LoginResult, OtpRequestResult } from '@/auth/flows';
 
-export function loginErrorMessage(t: TFunction, r: Exclude<LoginResult, { kind: 'ok' }> | Extract<OtpRequestResult, { kind: 'rate_limited' | 'error' }>): string {
+export function loginErrorMessage(t: TFunction, r: Exclude<LoginResult, { kind: 'ok' | 'mfa_required' }> | Extract<OtpRequestResult, { kind: 'rate_limited' | 'error' }>): string {
   switch (r.kind) {
     case 'invalid_code':
       return t('auth.otpInvalid');
@@ -11,6 +11,10 @@ export function loginErrorMessage(t: TFunction, r: Exclude<LoginResult, { kind: 
       return t('auth.invalidCredentials');
     case 'rate_limited':
       return t('auth.rateLimited', { sec: r.retryAfterSec });
+    case 'invalid_format':
+      return t('mfa.errorFormat');
+    case 'mfa_not_enrolled':
+      return t('mfa.errorNotEnrolled');
     default:
       switch (r.code) {
         case 'NETWORK_ERROR':

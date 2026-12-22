@@ -1,6 +1,7 @@
 import type { UserMe } from '@zornavo/shared';
 import type { LoginResponse } from '@/api';
 import { ApiError, ERROR_CODES, isApiError } from '@/api/errors';
+import { isValidMfaCode, normalizeMfaCode, type MfaMode } from './mfa';
 
 /**
  * Kirish oqimining UI'dan ajratilgan logikasi (testlanadi). UI faqat natija turiga qarab
@@ -12,6 +13,8 @@ export interface AuthFlowDeps {
   emailLogin: (body: { email: string; password: string }) => Promise<LoginResponse>;
   setTokens: (tokens: LoginResponse) => Promise<void>;
   getMe: () => Promise<UserMe>;
+  /** `POST /auth/mfa/verify` (joriy sessiya tokeni bilan) — 2FA tasdiqlangan yangi tokenlar. */
+  verifyMfa?: (code: string) => Promise<LoginResponse>;
   now?: () => number;
 }
 
@@ -23,6 +26,10 @@ export type OtpRequestResult =
 
 export type LoginResult =
   | { kind: 'ok'; user: UserMe; needsName: boolean }
+  /** SEC2-N01: akkauntda 2FA yoqilgan — sessiya hali tasdiqlanmagan, 2FA ekrani ochilishi kerak. */
+  | { kind: 'mfa_required' }
+  | { kind: 'invalid_format' }
+  | { kind: 'mfa_not_enrolled' }
   | { kind: 'invalid_code' }
   | { kind: 'expired_code' }
   | { kind: 'invalid_credentials' }
@@ -39,6 +46,8 @@ export function createAuthFlows(deps: AuthFlowDeps) {
 
   async function finishLogin(res: LoginResponse): Promise<LoginResult> {
     await deps.setTokens(res);
+    // Tokenlar saqlanadi (2FA tasdiqlash shu sessiya bilan), lekin foydalanuvchi hali "kirgan" emas.
+    if (res.mfaRequired) return { kind: 'mfa_required' };
     const user = await deps.getMe();
     return { kind: 'ok', user, needsName: Boolean(res.isNewUser) || !user.displayName.trim() };
   }
@@ -47,7 +56,10 @@ export function createAuthFlows(deps: AuthFlowDeps) {
     if (!isApiError(e)) return { kind: 'error', code: 'UNKNOWN_ERROR' };
     switch (e.code) {
       case ERROR_CODES.otpInvalid:
+      case 'MFA_INVALID_CODE':
         return { kind: 'invalid_code' };
+      case 'MFA_NOT_ENROLLED':
+        return { kind: 'mfa_not_enrolled' };
       case ERROR_CODES.otpExpired:
         return { kind: 'expired_code' };
       case ERROR_CODES.invalidCredentials:
@@ -83,6 +95,17 @@ export function createAuthFlows(deps: AuthFlowDeps) {
     async loginWithEmail(email: string, password: string): Promise<LoginResult> {
       try {
         return await finishLogin(await deps.emailLogin({ email: email.trim(), password }));
+      } catch (e) {
+        return mapLoginError(e);
+      }
+    },
+    /** 2FA kodi (TOTP yoki tiklash kodi) bilan joriy sessiyani tasdiqlash. */
+    async verifyMfa(input: string, mode: MfaMode): Promise<LoginResult> {
+      const code = normalizeMfaCode(input, mode);
+      if (!isValidMfaCode(code, mode)) return { kind: 'invalid_format' };
+      if (!deps.verifyMfa) return { kind: 'error', code: 'UNSUPPORTED' };
+      try {
+        return await finishLogin(await deps.verifyMfa(code));
       } catch (e) {
         return mapLoginError(e);
       }
