@@ -5,6 +5,7 @@ import type { Locale } from '@zornavo/shared';
 import { ScrollText, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { formatLegalDate } from '@/lib/legal';
@@ -22,6 +23,7 @@ export function LegalUpdateBanner() {
   const locale = useLocale() as Locale;
   const authed = useAuth((s) => s.status === 'authenticated');
   const qc = useQueryClient();
+  const pathname = usePathname();
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [done, setDone] = useState(false);
 
@@ -76,7 +78,8 @@ export function LegalUpdateBanner() {
     );
   }
 
-  const item = (updates.data ?? []).find((u) => !dismissed.has(dismissKey(u.code, u.version)));
+  // Hujjat sahifasining o'zida xabar matn ustida ko'rsatiladi — banner takrorlanmaydi.
+  const item = (updates.data ?? []).find((u) => !dismissed.has(dismissKey(u.code, u.version)) && pathname !== `/${u.slug}`);
   if (!item) return null;
   const close = () => {
     try {

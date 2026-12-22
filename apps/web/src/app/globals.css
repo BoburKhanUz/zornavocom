@@ -215,22 +215,26 @@
     background: #fff !important;
     color: #000 !important;
   }
-  body:has(.legal-print) * {
-    visibility: hidden;
+  /* Hujjatga aloqasi yo'q hamma narsa (ajdodlari va o'zidan tashqari) — ko'rsatilmaydi, bo'sh sahifa qolmaydi. */
+  body:has(.legal-print) :not(:has(.legal-print)):not(.legal-print):not(.legal-print *) {
+    display: none !important;
   }
-  body:has(.legal-print) .legal-print,
-  body:has(.legal-print) .legal-print * {
-    visibility: visible;
+  body:has(.legal-print) :has(.legal-print) {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    display: block !important;
+  }
+  .legal-print,
+  .legal-print * {
     color: #000 !important;
     background: transparent !important;
     border-color: #999 !important;
+    box-shadow: none !important;
   }
-  body:has(.legal-print) .legal-print {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-    max-width: none;
-    padding: 0;
+  .legal-print {
+    max-width: none !important;
   }
   .legal-print a {
     text-decoration: underline;

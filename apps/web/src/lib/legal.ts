@@ -20,10 +20,25 @@ export const LOCALE_NAME_KEYS: Record<Locale, string> = {
   en: 'languageEn',
 };
 
+const UZ_MONTHS = {
+  'uz-Latn': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+  'uz-Cyrl': ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентабр', 'октабр', 'ноябр', 'декабр'],
+} as const;
+
+/**
+ * Sana (Toshkent vaqti). O'zbek tillari uchun o'zimiz formatlaymiz: brauzerlarning ko'pida `uz` ICU ma'lumoti yo'q
+ * ("2027 M01 23" kabi chiqadi) — server va brauzer bir xil natija beradi: "23-yanvar, 2027".
+ */
 export function formatLegalDate(iso: string, locale: Locale): string {
-  try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Asia/Tashkent' }).format(new Date(iso));
-  } catch {
-    return iso.slice(0, 10);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  if (locale === 'uz-Latn' || locale === 'uz-Cyrl') {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'numeric', day: 'numeric' })
+        .formatToParts(d)
+        .map((p) => [p.type, p.value]),
+    );
+    return `${parts.day}-${UZ_MONTHS[locale][Number(parts.month) - 1]}, ${parts.year}`;
   }
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Asia/Tashkent' }).format(d);
 }

@@ -84,3 +84,20 @@ describe('LegalMarkdown — xavfsiz render', () => {
     expect(headingId('2. Ёш чекловлари')).toBe('2-ёш-чекловлари');
   });
 });
+
+describe('formatLegalDate', () => {
+  it('o\'zbek tillari — ICU ga bog\'liq emas; ru/en — Intl', async () => {
+    const { formatLegalDate } = await import('@/lib/legal');
+    expect(formatLegalDate('2027-01-22T20:00:00Z', 'uz-Latn')).toBe('23-yanvar, 2027'); // Toshkent vaqti (UTC+5)
+    expect(formatLegalDate('2027-01-22T20:00:00Z', 'uz-Cyrl')).toBe('23-январ, 2027');
+    expect(formatLegalDate('2027-01-23T00:00:00Z', 'en')).toContain('2027');
+  });
+});
+
+describe('LegalMarkdown — bo\'sh jadval sarlavhasi', () => {
+  it('`| | |` sarlavhasi chiqarilmaydi, ma\'lumot qatorlari qoladi', () => {
+    const el = dom('| | |\n| --- | --- |\n| Kompaniya | X |');
+    expect(el.querySelector('thead')).toBeNull();
+    expect(el.querySelector('td')?.textContent).toBe('Kompaniya');
+  });
+});

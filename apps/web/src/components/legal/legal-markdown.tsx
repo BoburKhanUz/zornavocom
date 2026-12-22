@@ -78,6 +78,8 @@ const components: Components = {
       <table className="w-full border-collapse text-left text-sm" {...p} />
     </div>
   ),
+  // Bo'sh sarlavha qatori (`| | |` — rekvizitlar jadvali) ko'rsatilmaydi.
+  thead: ({ node: _n, children, ...p }) => (textOf(children).trim() ? <thead {...p}>{children}</thead> : null),
   th: ({ node: _n, ...p }) => <th className="border-b border-line bg-surface px-3 py-2 font-semibold text-fg" {...p} />,
   td: ({ node: _n, ...p }) => <td className="border-b border-line px-3 py-2 align-top text-fg-2 [tr:last-child>&]:border-b-0" {...p} />,
   a: ({ href, children }) => {
