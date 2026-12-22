@@ -254,6 +254,44 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect((await http({ method: 'GET', url: '/admin/settings', headers: bearer(listener.tokens.accessToken) })).statusCode).toBe(403);
   });
 
+  it('SEC2-01: 2FA yoqilgan tinglovchi — parol/SMS bilan kirish 2FA tasdig\'isiz akkauntni ochmaydi', async () => {
+    const phone = '+998901000031';
+    const login = (await phoneLogin(phone)).json();
+    const userId = login.user.id;
+    const secret = authenticator.generateSecret(20);
+    const factor = await prisma.mfaFactor.create({ data: { userId, type: 'totp', label: 'A', verifiedAt: new Date() } });
+    const { FieldEncryptionService } = await import('../src/common/security/field-encryption.service');
+    await prisma.mfaFactor.update({ where: { id: factor.id }, data: { secretEnc: app.get(FieldEncryptionService).encrypt(secret, factor.id) } });
+    await prisma.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
+    // Hujumchi: telefon (SMS) bilan qayta kiradi — 2FA kodi yo'q.
+    await flushRedis();
+    const r = (await phoneLogin(phone)).json();
+    expect(r.mfaRequired).toBe(true);
+    const at = r.tokens.accessToken;
+    for (const [method, url, payload] of [
+      ['GET', '/me/playlists', undefined],
+      ['PATCH', '/me', { displayName: 'Hacker' }],
+      ['GET', '/billing/payment-methods', undefined],
+      ['POST', '/billing/subscription/members', { phone: '+998901000099' }],
+      ['POST', '/me/data-export', {}],
+      ['GET', '/auth/sessions', undefined],
+      ['GET', '/me/notifications', undefined],
+    ] as const) {
+      const res = await http({ method, url, headers: bearer(at), ...(payload ? { payload } : {}) });
+      expect({ url, status: res.statusCode, code: res.json().code }).toEqual({ url, status: 403, code: 'MFA_REQUIRED' });
+    }
+    // Ochiq marshrutda — anonim (shaxsiy ma'lumotsiz), xato emas.
+    expect((await http({ method: 'GET', url: '/settings/public', headers: bearer(at) })).statusCode).toBe(200);
+    // 2FA'ni yakunlash uchun kerakli marshrutlar ochiq.
+    expect((await http({ method: 'GET', url: '/me', headers: bearer(at) })).statusCode).toBe(200);
+    const v = await http({ method: 'POST', url: '/auth/mfa/verify', headers: bearer(at), payload: { code: authenticator.generate(secret) } });
+    expect(v.statusCode).toBe(200);
+    const full = v.json().tokens.accessToken;
+    expect((await http({ method: 'GET', url: '/me/playlists', headers: bearer(full) })).statusCode).toBe(200);
+    expect((await http({ method: 'GET', url: '/auth/sessions', headers: bearer(full) })).statusCode).toBe(200);
+    expect((await http({ method: 'POST', url: '/auth/logout', headers: bearer(at), payload: {} })).statusCode).toBe(204);
+  });
+
   it('health, metrics va xato formati', async () => {
     // L3: ommaviy /health faqat holat; tafsilotlar /health/details (metrics kabi himoyalangan).
     const h = await http({ method: 'GET', url: '/health' });
