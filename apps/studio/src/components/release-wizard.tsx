@@ -30,12 +30,13 @@ import {
   formatDateTime,
   readAudioDuration,
   readImageSize,
-  uploadFile,
   type Step,
+  toast,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { publisherOptions } from '@/lib/permissions';
-import { getApi, getUploadClient } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
+import { studioUpload } from '@/lib/upload';
 import { useSession } from './session';
 
 type Lang = ReleaseInput['language'];
@@ -160,14 +161,14 @@ export function ReleaseWizard() {
       const persisted = { ...s, cover: s.cover ? { ...s.cover, previewUrl: null } : null, savedAt: new Date().toISOString() };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-        await api.saveDraft({ id: s.id, updatedAt: persisted.savedAt, title: s.title, type: s.type ?? undefined, genreId: s.genreId || undefined });
+        await api.saveDraft({ id: s.id, updatedAt: persisted.savedAt, title: s.title, type: s.type ?? undefined, genreId: s.genreId || undefined, primaryArtistId: s.artistId ?? undefined, publisherLabelId: mode === 'label' ? (ctx.label?.id ?? null) : (s.publisherLabelId ?? null) });
         setSave({ status: 'saved', at: new Date().toISOString() });
       } catch {
         setSave({ status: 'error' });
       }
     }, 1200);
     return () => clearTimeout(id);
-  }, [s, api, done]);
+  }, [s, api, done, mode, ctx.label?.id]);
 
   // Sahifani tark etishda ogohlantirish (yuklash davom etayotgan bo'lsa)
   useEffect(() => {
@@ -200,7 +201,7 @@ export function ReleaseWizard() {
     controllers.current.set(localId, c);
     setUploads((u) => ({ ...u, [localId]: { status: 'uploading', progress: 0 } }));
     try {
-      const { uploadId } = await uploadFile({ file, kind: 'audio', api: getUploadClient(), signal: c.signal, onProgress: (p) => setUploads((u) => ({ ...u, [localId]: { status: 'uploading', progress: p } })) });
+      const { uploadId } = await studioUpload({ file, kind: 'audio', signal: c.signal, onProgress: (p) => setUploads((u) => ({ ...u, [localId]: { status: 'uploading', progress: p } })) });
       setUploads((u) => ({ ...u, [localId]: { status: 'done', progress: 1 } }));
       updateTrack(localId, { uploadId });
     } catch (e) {
@@ -256,7 +257,7 @@ export function ReleaseWizard() {
     if (size.width < COVER_MIN_SIZE) return setCoverError(t('wizard.coverTooSmall', { w: size.width, h: size.height }));
     setCoverUpload({ status: 'uploading', progress: 0 });
     try {
-      const { uploadId } = await uploadFile({ file, kind: 'cover', api: getUploadClient(), onProgress: (p) => setCoverUpload({ status: 'uploading', progress: p }) });
+      const { uploadId } = await studioUpload({ file, kind: 'cover', onProgress: (p) => setCoverUpload({ status: 'uploading', progress: p }) });
       setCoverUpload({ status: 'done', progress: 1 });
       update((p) => ({ cover: p.cover ? { ...p.cover, uploadId } : null }));
     } catch {
@@ -303,6 +304,8 @@ export function ReleaseWizard() {
       localStorage.removeItem(STORAGE_KEY);
       await qc.invalidateQueries({ queryKey: ['releases'] });
       setDone(true);
+    } catch (e) {
+      toast.error(errorMessage(t, e));
     } finally {
       setSubmitting(false);
     }

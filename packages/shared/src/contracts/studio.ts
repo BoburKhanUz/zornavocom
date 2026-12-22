@@ -491,7 +491,8 @@ export const labelArtistInviteSchema = z.object({
   artistId: uuid.optional(),
   permissions: labelArtistPermissionsSchema,
   message: z.string().trim().max(1000).optional(),
-}).refine((v) => Boolean(v.phone || v.email || v.artistId), { message: 'Telefon, email yoki artist kerak' });
+});
+/** Telefon/email/artist berilmasa — ochiq havola (token bilan istalgan artist egasi qabul qiladi). */
 export type LabelArtistInvite = z.infer<typeof labelArtistInviteSchema>;
 
 export const labelMemberInviteSchema = z

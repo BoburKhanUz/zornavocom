@@ -33,7 +33,7 @@ import {
   type Column,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PhoneInput } from '@/components/phone-input';
 
@@ -57,6 +57,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
         void qc.invalidateQueries({ queryKey: ['roster'] });
       } else setLink(r.inviteUrl);
     },
+    onError: (e) => toast.error(errorMessage(t, e)),
   });
   const PermToggles = (
     <fieldset className="flex flex-col gap-1 rounded-lg border border-line p-1">

@@ -5,21 +5,25 @@
  */
 import { z } from 'zod';
 import {
-  applicationStateSchema,
   contractDetailSchema,
   fanCommentSchema,
   labelArtistSchema,
   labelInvitationSchema,
   labelTeamMemberSchema,
-  maskedBankDetailsSchema,
-  releaseDraftSchema,
   releaseSummarySchema,
   revenueStatementSchema,
   statsOverviewSchema,
   studioContextSchema,
-  totpSetupResponseSchema,
+  totpSetupResultSchema,
+  contractSignatureSchema,
+  signedUrlSchema,
+  recoveryCodesSchema,
+  payoutAccountSchema,
+  releaseDetailSchema,
+  releaseSubmitResultSchema,
+  studioCommentsPageSchema,
+  studioApplicationSchema,
   userMeSchema,
-  type ArtistApplication,
   type ArtistProfile,
   type ArtistProfileUpdate,
   type BankDetails,
@@ -39,7 +43,8 @@ import {
   type StatsOverview,
   type StatsRange,
   type StudioContextResponse,
-  type TotpSetupResponse,
+  type TotpSetupResult,
+  type StudioArtistApplication,
   type UserMe,
   type ApplicationState,
   type PublisherScope,
@@ -61,7 +66,7 @@ export interface StudioApi {
   logout(): Promise<void>;
   me(): Promise<UserMe>;
   context(): Promise<StudioContextResponse>;
-  submitArtistApplication(data: ArtistApplication): Promise<ApplicationState>;
+  submitArtistApplication(data: StudioArtistApplication): Promise<ApplicationState>;
   submitLabelApplication(data: LabelApplication): Promise<ApplicationState>;
   /** `publisher` — san'atkor rejimida 'all' | 'independent' | leybl id. */
   stats(mode: StudioMode, range: StatsRange, opts?: { artistId?: string; publisher?: PublisherScope }): Promise<StatsOverview>;
@@ -76,6 +81,8 @@ export interface StudioApi {
   contracts(): Promise<ContractDetail[]>;
   startContractSign(id: string): Promise<void>;
   confirmContractSign(id: string, code: string): Promise<ContractDetail>;
+  /** Imzolangan PDF uchun vaqtinchalik havola; hali tayyor bo'lmasa null. */
+  contractPdfUrl(versionId: string): Promise<string | null>;
   invitations(): Promise<LabelInvitation[]>;
   respondInvitation(id: string, accept: boolean): Promise<LabelInvitation>;
   comments(): Promise<FanComment[]>;
@@ -90,9 +97,12 @@ export interface StudioApi {
   removeMember(userId: string): Promise<void>;
   bankDetails(): Promise<MaskedBankDetails | null>;
   updateBankDetails(data: BankDetails): Promise<MaskedBankDetails>;
-  totpSetup(): Promise<TotpSetupResponse>;
-  totpEnable(code: string): Promise<void>;
-  totpDisable(code: string): Promise<void>;
+  /** POST /auth/mfa/totp/setup (omil bor bo'lsa — step-up kerak, klient avtomatik so'raydi). */
+  totpSetup(): Promise<TotpSetupResult>;
+  /** POST /auth/mfa/totp/confirm → zaxira kodlar (bir marta ko'rsatiladi). */
+  totpEnable(code: string): Promise<string[]>;
+  /** DELETE /auth/mfa (step-up). */
+  totpDisable(): Promise<void>;
   /** Qayta tasdiqlash uchun SMS kod yuborish (POST /auth/step-up/sms). */
   requestStepUpSms(): Promise<void>;
   /** Sessiyani qayta tasdiqlash (POST /auth/step-up). Token qaytmaydi — server sessiyada belgilaydi. */
@@ -100,6 +110,24 @@ export interface StudioApi {
 }
 
 // ---------- Haqiqiy API ----------
+const SERVER_IDS_KEY = 'zn.wizard.server';
+const isUuid = (v: string | undefined | null): v is string => Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v));
+
+/** Wizard'ning lokal qoralama id'si → serverdagi reliz (albom) id'si. */
+function serverIds(): Record<string, { id: string; key: string }> {
+  try {
+    return JSON.parse(localStorage.getItem(SERVER_IDS_KEY) ?? '{}') as Record<string, { id: string; key: string }>;
+  } catch {
+    return {};
+  }
+}
+function rememberServerId(localId: string, v: { id: string; key: string } | null) {
+  const m = serverIds();
+  if (v) m[localId] = v;
+  else delete m[localId];
+  localStorage.setItem(SERVER_IDS_KEY, JSON.stringify(m));
+}
+
 function realApi(): StudioApi {
   const api = createApiClient({
     baseUrl: publicEnv.apiUrl,
@@ -108,6 +136,21 @@ function realApi(): StudioApi {
     },
   });
   const ok = z.unknown();
+  const toState = (a: z.infer<typeof studioApplicationSchema>): ApplicationState => ({ kind: a.kind, status: a.status, submittedAt: a.submittedAt, rejectionReason: a.rejectionReason });
+  const toMasked = (a: z.infer<typeof payoutAccountSchema>): MaskedBankDetails => ({ holderName: a.holderName, bankName: a.bankName ?? '', accountMasked: a.accountMasked, updatedAt: a.updatedAt });
+
+  /** Serverdagi qoralama: tur/artist/nashriyotchi o'zgarsa — eski qoralama o'chirilib, yangisi yaratiladi. */
+  async function ensureServerDraft(localId: string, d: { type?: string; title?: string; primaryArtistId?: string; publisherLabelId?: string | null }): Promise<string | null> {
+    if (!d.type || !d.title?.trim() || !isUuid(d.primaryArtistId)) return null;
+    const key = `${d.type}|${d.primaryArtistId}|${d.publisherLabelId ?? ''}`;
+    const known = serverIds()[localId];
+    if (known && known.key === key) return known.id;
+    if (known) await api.delete(`/studio/releases/${known.id}`, { schema: ok }).catch(() => undefined);
+    const created = await api.post('/studio/releases', { type: d.type, title: d.title.trim(), primaryArtistId: d.primaryArtistId, publisherLabelId: d.publisherLabelId ?? null }, { schema: releaseDetailSchema });
+    rememberServerId(localId, { id: created.id, key });
+    return created.id;
+  }
+
   return {
     // Captcha JSON body'da `captchaToken` sifatida (phoneOtpRequestSchema).
     requestOtp: async (phone, captchaToken) => void (await api.post('/auth/phone/request', { phone, ...(captchaToken ? { captchaToken } : {}) }, { schema: ok })),
@@ -116,23 +159,84 @@ function realApi(): StudioApi {
     logout: async () => void (await api.post('/auth/logout', {}, { schema: ok })),
     me: () => api.get('/me', { schema: userMeSchema }),
     context: () => api.get('/studio/context', { schema: studioContextSchema }),
-    submitArtistApplication: (d) => api.post('/studio/applications/artist', d, { schema: applicationStateSchema }),
-    submitLabelApplication: (d) => api.post('/studio/applications/label', d, { schema: applicationStateSchema }),
+    submitArtistApplication: async (d) => toState(await api.post('/studio/applications/artist', d, { schema: studioApplicationSchema })),
+    submitLabelApplication: async (d) => toState(await api.post('/studio/applications/label', d, { schema: studioApplicationSchema })),
     stats: (mode, range, opts) => api.get(`/studio/${mode}/stats`, { query: { range, artistId: opts?.artistId, publisher: opts?.publisher }, schema: statsOverviewSchema }),
     releases: (mode) => api.get(`/studio/${mode}/releases`, { schema: z.array(releaseSummarySchema) }),
-    genres: () => api.get('/catalog/genres', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), ru: z.string(), en: z.string() }) })) }),
-    getDraft: (id) => api.get(`/studio/drafts/${encodeURIComponent(id)}`, { schema: releaseDraftSchema.nullable() }),
-    saveDraft: (d) => api.put(`/studio/drafts/${encodeURIComponent(d.id)}`, d, { schema: releaseDraftSchema }),
-    submitRelease: (input, draftId) => api.post('/studio/releases', { ...input, draftId }, { schema: releaseSummarySchema }),
+    genres: () => api.get('/studio/genres', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), ru: z.string(), en: z.string() }) })) }),
+    // Qoralama wizard'da lokal saqlanadi (fayllar bilan); serverda — reliz qoralamasi (sarlavha/janr).
+    getDraft: async () => null,
+    saveDraft: async (d) => {
+      const id = await ensureServerDraft(d.id, { type: d.type, title: d.title, primaryArtistId: d.primaryArtistId, publisherLabelId: d.publisherLabelId });
+      if (id) await api.patch(`/studio/releases/${id}`, { title: d.title?.trim(), ...(isUuid(d.genreId) ? { genreId: d.genreId } : {}) }, { schema: ok });
+      return d;
+    },
+    submitRelease: async (input, draftId) => {
+      const id = await ensureServerDraft(draftId, input);
+      if (!id) throw new ApiRequestError(400, 'VALIDATION_FAILED', 'primaryArtistId');
+      const futureDate = input.releaseDate > new Date().toISOString().slice(0, 10);
+      await api.patch(
+        `/studio/releases/${id}`,
+        {
+          title: input.title,
+          genreId: input.genreId,
+          language: input.language,
+          coverUploadId: input.coverUploadId,
+          releaseDate: input.releaseDate,
+          // Kelajakdagi sana — o'sha kuni 00:00 (Toshkent, UTC+5) da ochiladi; aks holda moderatsiyadan keyin darhol.
+          releaseAt: futureDate ? `${input.releaseDate}T00:00:00+05:00` : null,
+          copyrightLine: input.copyrightLine ?? null,
+          upc: input.upc || null,
+          tracks: input.tracks.map((t) => ({
+            title: t.title,
+            version: t.version,
+            audioUploadId: t.audioUploadId,
+            durationSec: t.durationSec,
+            explicit: t.explicit,
+            isrc: t.isrc || undefined,
+            language: t.language,
+            credits: t.credits.map((c) => ({ role: c.role, name: c.name, ...(isUuid(c.artistId) ? { artistId: c.artistId } : {}) })),
+            lyricsPlain: t.lyricsPlain,
+            lyricsLrc: t.lyricsLrc,
+          })),
+        },
+        { schema: ok },
+      );
+      const r = await api.post(`/studio/releases/${id}/submit`, {}, { schema: releaseSubmitResultSchema });
+      rememberServerId(draftId, null);
+      const d = r.release;
+      return {
+        id: d.id,
+        title: d.title,
+        type: d.type,
+        status: d.status,
+        coverUrl: d.cover?.url ?? null,
+        artistName: d.primaryArtist.name,
+        artistId: d.primaryArtist.id,
+        trackCount: d.tracks.length,
+        releaseDate: d.releaseDate,
+        updatedAt: new Date().toISOString(),
+        rejectionReason: null,
+        streams: 0,
+        labelId: d.publisherLabel?.id ?? null,
+        labelName: d.publisherLabel?.name ?? null,
+      };
+    },
     profile: () => api.get('/studio/artist/profile', { schema: artistProfileSchema }),
     updateProfile: (d) => api.patch('/studio/artist/profile', d, { schema: artistProfileSchema }),
     statements: (mode, publisher) => api.get(`/studio/${mode}/revenue/statements`, { query: { publisher }, schema: z.array(revenueStatementSchema) }),
     contracts: () => api.get('/studio/contracts', { schema: z.array(contractDetailSchema) }),
     startContractSign: async (id) => void (await api.post(`/studio/contracts/${encodeURIComponent(id)}/sign`, { agree: true }, { schema: ok })),
     confirmContractSign: (id, code) => api.post(`/studio/contracts/${encodeURIComponent(id)}/confirm`, { code }, { schema: contractDetailSchema }),
+    contractPdfUrl: async (versionId) => {
+      const sigs = await api.get('/studio/contracts/signatures', { schema: z.array(contractSignatureSchema) });
+      const sig = sigs.find((x) => x.versionId === versionId && x.pdfReady);
+      if (!sig) return null;
+      return (await api.get(`/studio/contracts/signatures/${sig.id}/pdf`, { schema: signedUrlSchema })).url;
+    },
     invitations: () => api.get('/studio/artist/invitations', { schema: z.array(labelInvitationSchema) }),
     respondInvitation: (id, accept) => api.post(`/studio/artist/invitations/${encodeURIComponent(id)}/${accept ? 'accept' : 'decline'}`, {}, { schema: labelInvitationSchema }),
-    comments: () => api.get('/studio/artist/comments', { schema: z.array(fanCommentSchema) }),
+    comments: async () => (await api.get('/studio/artist/comments', { schema: studioCommentsPageSchema })).items,
     replyComment: (id, body) => api.post(`/studio/artist/comments/${encodeURIComponent(id)}/reply`, { body }, { schema: fanCommentSchema }),
     roster: () => api.get('/studio/label/artists', { schema: z.array(labelArtistSchema) }),
     inviteArtist: (phone, permissions) => api.post('/studio/label/artists/invite', { phone, permissions }, { schema: z.object({ inviteUrl: z.string() }) }),
@@ -142,15 +246,18 @@ function realApi(): StudioApi {
     inviteMember: (phone, role) => api.post('/studio/label/team', { phone, role }, { schema: labelTeamMemberSchema }),
     updateMemberRole: (id, role) => api.patch(`/studio/label/team/${encodeURIComponent(id)}`, { role }, { schema: labelTeamMemberSchema }),
     removeMember: async (id) => void (await api.delete(`/studio/label/team/${encodeURIComponent(id)}`, { schema: ok })),
-    bankDetails: () => api.get('/studio/payout/bank', { schema: maskedBankDetailsSchema.nullable() }),
-    updateBankDetails: (d) => api.put('/studio/payout/bank', d, { schema: maskedBankDetailsSchema }),
-    totpSetup: () => api.post('/me/2fa/setup', {}, { schema: totpSetupResponseSchema }),
-    totpEnable: async (code) => void (await api.post('/me/2fa/enable', { code }, { schema: ok })),
-    totpDisable: async (code) => void (await api.post('/me/2fa/disable', { code }, { schema: ok })),
+    bankDetails: async () => {
+      const a = await api.get('/studio/payout/bank', { schema: payoutAccountSchema.nullable() });
+      return a ? toMasked(a) : null;
+    },
+    updateBankDetails: async (d) => toMasked(await api.put('/studio/payout/bank', d, { schema: payoutAccountSchema })),
+    totpSetup: () => api.post('/auth/mfa/totp/setup', {}, { schema: totpSetupResultSchema }),
+    totpEnable: async (code) => (await api.post('/auth/mfa/totp/confirm', { code }, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
+    totpDisable: async () => void (await api.delete('/auth/mfa', { schema: ok })),
     requestStepUpSms: async () => void (await api.post('/auth/step-up/sms', {}, { schema: ok })),
     stepUp: async (code) => {
       try {
-        await api.post('/auth/step-up', { method: 'sms', code }, { schema: z.object({ reauthenticatedAt: z.string() }) });
+        await api.post('/auth/step-up', { method: 'sms', code }, { schema: ok });
         return true;
       } catch {
         return false;
@@ -180,10 +287,14 @@ export function errorCode(e: unknown): string | null {
 
 export { MOCK_OTP };
 
-let uploadClient: ReturnType<typeof createApiClient> | null = null;
-/** Fayl yuklash uchun klient: mock rejimda null (yuklash taqlid qilinadi). */
-export function getUploadClient() {
-  if (publicEnv.useMocks) return null;
-  uploadClient ??= createApiClient({ baseUrl: publicEnv.apiUrl });
-  return uploadClient;
+/** API xato kodini foydalanuvchi matniga aylantirish (`apiErrors.*` i18n kalitlari; noma'lum — umumiy xato). */
+export function errorMessage(t: (k: never) => string, e: unknown): string {
+  const code = errorCode(e);
+  const tt = t as unknown as (k: string) => string;
+  if (code) {
+    const key = `apiErrors.${code}`;
+    const msg = tt(key);
+    if (msg && msg !== key) return msg;
+  }
+  return tt('common.error');
 }

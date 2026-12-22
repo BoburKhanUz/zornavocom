@@ -6,9 +6,10 @@ import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Clock, FileText, Mic2, Send } from 'lucide-react';
 import { bankDetailsSchema, isApplicationPending } from '@zornavo/shared';
-import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, LocaleSwitcher, Skeleton, UploadRow, cn, formatDateTime, uploadFile } from '@zornavo/panel-ui';
+import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, LocaleSwitcher, Skeleton, UploadRow, cn, formatDateTime, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi, getUploadClient } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
+import { studioUpload } from '@/lib/upload';
 import { useSessionQueries } from '@/components/session';
 import { useMode } from '@/components/root-providers';
 
@@ -25,7 +26,7 @@ function useDocs() {
   const start = async (d: Doc) => {
     setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, status: 'uploading', progress: 0 } : x)));
     try {
-      const { uploadId } = await uploadFile({ file: d.file, kind: 'document', api: getUploadClient(), onProgress: (p) => setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, progress: p } : x))) });
+      const { uploadId } = await studioUpload({ file: d.file, kind: 'document', onProgress: (p) => setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, progress: p } : x))) });
       setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, status: 'done', progress: 1, uploadId } : x)));
     } catch {
       setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, status: 'error' } : x)));
@@ -71,6 +72,7 @@ function ArtistForm({ onDone }: { onDone: () => void }) {
   const schema = z.object({
     stageName: z.string().trim().min(1, t('validation.required')).max(80),
     realName: z.string().trim().min(3, t('validation.min', { min: 3 })).max(120),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, t('validation.required')),
     city: z.string().max(80).optional(),
     instagram: url,
     telegram: url,
@@ -78,18 +80,23 @@ function ArtistForm({ onDone }: { onDone: () => void }) {
     bank: bankDetailsSchema,
   });
   type F = z.infer<typeof schema>;
-  const f = useForm<F>({ resolver: zodResolver(schema), mode: 'onBlur', defaultValues: { stageName: '', realName: '', city: '', instagram: '', telegram: '', youtube: '', bank: { holderName: '', bankName: '', account: '', mfo: '', inn: '' } } });
+  const f = useForm<F>({ resolver: zodResolver(schema), mode: 'onBlur', defaultValues: { stageName: '', realName: '', birthDate: '', city: '', instagram: '', telegram: '', youtube: '', bank: { holderName: '', bankName: '', account: '', mfo: '', inn: '' } } });
   const e = f.formState.errors;
   const submit = f.handleSubmit(async (v) => {
     if (!docs.ids.length) return setDocErr(t('validation.required'));
-    await api.submitArtistApplication({ stageName: v.stageName, realName: v.realName, country: 'UZ', city: v.city, documentUploadIds: docs.ids, socials: { instagram: v.instagram, telegram: v.telegram, youtube: v.youtube }, bank: v.bank });
-    onDone();
+    try {
+      await api.submitArtistApplication({ stageName: v.stageName, realName: v.realName, birthDate: v.birthDate, country: 'UZ', city: v.city, documentUploadIds: docs.ids, socials: { instagram: v.instagram, telegram: v.telegram, youtube: v.youtube }, bank: v.bank });
+      onDone();
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
   });
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <Section n={1} title={t('onboarding.stepIdentity')}>
         <Field label={t('onboarding.stageName')} hint={t('onboarding.stageNameHint')} error={e.stageName?.message}><Input {...f.register('stageName')} autoFocus /></Field>
         <Field label={t('onboarding.realName')} error={e.realName?.message}><Input {...f.register('realName')} autoComplete="name" /></Field>
+        <Field label={t('onboarding.birthDate')} error={e.birthDate?.message}><Input type="date" {...f.register('birthDate')} autoComplete="bday" max={new Date().toISOString().slice(0, 10)} /></Field>
         <Field label={t('onboarding.city')} optionalLabel={t('common.optional')}><Input {...f.register('city')} /></Field>
       </Section>
       <Section n={2} title={t('onboarding.stepDocs')}>
@@ -133,8 +140,12 @@ function LabelForm({ onDone }: { onDone: () => void }) {
   const e = f.formState.errors;
   const submit = f.handleSubmit(async (v) => {
     if (!docs.ids.length) return setDocErr(t('validation.required'));
-    await api.submitLabelApplication({ ...v, documentUploadIds: docs.ids });
-    onDone();
+    try {
+      await api.submitLabelApplication({ ...v, documentUploadIds: docs.ids });
+      onDone();
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
   });
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

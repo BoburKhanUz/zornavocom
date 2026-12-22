@@ -77,8 +77,12 @@ describe('Studio API: leybl va shartnomalar', () => {
     expect(app.get(MockSmsProvider).lastTo(P.artist)).toContain('Sado Records');
     // Takroriy taklif — rad
     expect((await http({ method: 'POST', url: '/studio/label/artists/invite', headers: bearer(u.manager.at), payload: { phone: P.artist, permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false } } })).json().code).toBe('INVITATION_EXISTS');
-    // Validatsiya: na telefon, na email, na artistId
-    expect((await http({ method: 'POST', url: '/studio/label/artists/invite', headers: bearer(u.manager.at), payload: { permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false } } })).statusCode).toBe(400);
+    // Validatsiya: ruxsatlar majburiy; manzilsiz taklif — ochiq havola (keyin bekor qilinadi)
+    expect((await http({ method: 'POST', url: '/studio/label/artists/invite', headers: bearer(u.manager.at), payload: { phone: P.newbie } })).statusCode).toBe(400);
+    const open = await http({ method: 'POST', url: '/studio/label/artists/invite', headers: bearer(u.manager.at), payload: { permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false } } });
+    expect(open.statusCode).toBe(201);
+    expect((await http({ method: 'DELETE', url: `/studio/label/invitations/${open.json().invitationId}`, headers: bearer(u.manager.at) })).statusCode).toBe(204);
+    expect((await http({ method: 'POST', url: '/studio/invitations/accept-token', headers: bearer(u.artist.at), payload: { token: tokenFrom(open.json().inviteUrl) } })).json().code).toBe('INVITATION_NOT_PENDING');
     // Begona leybl nomidan — 404
     expect((await http({ method: 'POST', url: `/studio/label/artists/invite?labelId=${ids.label}`, headers: bearer(u.stranger.at), payload: { phone: P.newbie, permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false } } })).statusCode).toBe(404);
 
@@ -137,7 +141,7 @@ describe('Studio API: leybl va shartnomalar', () => {
     expect((await http({ method: 'DELETE', url: `/studio/label/artists/${ids.artist}?labelId=${ids.label}`, headers: bearer(u.stranger.at) })).statusCode).toBe(404);
     // Yuborilgan takliflar va bekor qilish
     const sent = (await http({ method: 'GET', url: '/studio/label/invitations', headers: bearer(u.owner.at) })).json();
-    expect(sent.map((s: { status: string }) => s.status).sort()).toEqual(['accepted', 'declined']);
+    expect(sent.map((s: { status: string }) => s.status).sort()).toEqual(['accepted', 'declined', 'revoked']);
     expect((await http({ method: 'GET', url: '/studio/label/invitations', headers: bearer(u.artist.at) })).json().code).toBe('NO_LABEL');
   });
 
