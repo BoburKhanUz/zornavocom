@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { ADMIN_PERMISSIONS, CONTENT_STATUSES, LOCALES, PAYMENT_PROVIDERS, PLAN_CODES, SMS_PROVIDERS, type AdminPermission } from './enums';
-import { BILLING_PERIODS, HOME_SECTION_TYPES, ROYALTY_PERIOD_STATUSES } from './domain-enums';
+import { APPROVAL_STATUSES, BILLING_PERIODS, HOME_SECTION_TYPES, ROYALTY_PERIOD_STATUSES } from './domain-enums';
 
 // ---------- Ruxsatlar ----------
 // ADMIN_PERMISSIONS / AdminPermission — `./enums` da (API guard'lari, seed va UI uchun yagona ro'yxat).
@@ -338,12 +338,20 @@ export type AuditLogEntry = z.infer<typeof auditLogEntrySchema>;
 
 export const approvalRequestSchema = z.object({
   id: z.string(),
-  action: z.enum(FOUR_EYES_ACTIONS),
+  /** API kelajakda yangi amallar qo'shishi mumkin, shuning uchun erkin satr. */
+  action: z.union([z.enum(FOUR_EYES_ACTIONS), z.string()]),
   summary: z.string(),
+  entityType: z.string().nullable().optional(),
+  entityId: z.string().nullable().optional(),
+  payload: z.unknown().optional(),
   requestedBy: z.string(),
   requestedAt: z.string(),
-  status: z.enum(['pending', 'approved', 'rejected', 'expired']),
+  requestReason: z.string().nullable().optional(),
+  status: z.enum(APPROVAL_STATUSES),
   decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable().optional(),
+  decisionNote: z.string().nullable().optional(),
+  executedAt: z.string().nullable().optional(),
 });
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>;
 
