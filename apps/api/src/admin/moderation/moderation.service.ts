@@ -562,7 +562,7 @@ export class ModerationService {
         : (await this.prisma.track.findUnique({ where: { id: tracks[0]! }, select: { releaseAt: true } }))?.releaseAt;
       delay = at ? Math.max(0, at.getTime() - Date.now()) : 0;
     }
-    await this.jobs.notify({ kind: 'release.published', albumId, trackIds: tracks, artistIds }, { delay, jobId: `release-published:${albumId ?? tracks[0]}` });
+    await this.jobs.notify({ kind: 'release.published', albumId, trackIds: tracks, artistIds }, { delay, jobId: `release-published-${albumId ?? tracks[0]}` });
   }
 
   private async resolve(tx: Prisma.TransactionClient, item: ModerationItem, moderatorId: string, d: ModerationDecide['decision'], reasonId: string | null, note?: string) {
