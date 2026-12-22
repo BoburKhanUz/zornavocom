@@ -34,9 +34,8 @@ describe('env: OnlineGroup', () => {
     expect(issuesOf(prodEnv())).toEqual([]);
   });
 
-  it('productionda onlinegroup bo\'lsa API_KEY (sk_) va WEBHOOK_SECRET majburiy', () => {
-    const issues = issuesOf(prodEnv({ SMS_PROVIDERS: 'eskiz,onlinegroup' }));
-    expect(issues).toEqual(expect.arrayContaining(['ONLINEGROUP_API_KEY', 'ONLINEGROUP_WEBHOOK_SECRET']));
+  it('productionda kalitlar bo\'sh bo\'lsa boot to\'xtamaydi (Integratsiyalar sahifasidan kiritiladi), berilsa formati tekshiriladi', () => {
+    expect(issuesOf(prodEnv({ SMS_PROVIDERS: 'eskiz,onlinegroup' }))).toEqual([]);
     expect(issuesOf(prodEnv({ SMS_PROVIDERS: 'onlinegroup', ONLINEGROUP_API_KEY: 'tok_123', ONLINEGROUP_WEBHOOK_SECRET: rnd() }))).toContain('ONLINEGROUP_API_KEY');
     expect(issuesOf(prodEnv({ SMS_PROVIDERS: 'onlinegroup', ONLINEGROUP_API_KEY: `sk_${rnd()}`, ONLINEGROUP_WEBHOOK_SECRET: 'change-me-webhook-secret' }))).toContain('ONLINEGROUP_WEBHOOK_SECRET');
     expect(issuesOf(prodEnv({ SMS_PROVIDERS: 'onlinegroup', ONLINEGROUP_API_KEY: `sk_${rnd()}`, ONLINEGROUP_WEBHOOK_SECRET: rnd(), ONLINEGROUP_WEBHOOK_IPS: '1.2.3.4,5.6.7.8' }))).toEqual([]);

@@ -204,13 +204,14 @@ export const envSchema = z
       }
       if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', 'productionda true bo\'lishi shart');
       if (env.SMS_PROVIDERS.includes('mock')) issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
-      if (env.SMS_PROVIDERS.includes('onlinegroup')) {
-        if (!env.ONLINEGROUP_API_KEY.startsWith('sk_') || PLACEHOLDER_RE.test(env.ONLINEGROUP_API_KEY)) {
-          issue('ONLINEGROUP_API_KEY', 'SMS_PROVIDERS da onlinegroup bor: sk_ bilan boshlanadigan haqiqiy kalit majburiy');
-        }
-        if (env.ONLINEGROUP_WEBHOOK_SECRET.length < 16 || PLACEHOLDER_RE.test(env.ONLINEGROUP_WEBHOOK_SECRET)) {
-          issue('ONLINEGROUP_WEBHOOK_SECRET', 'SMS_PROVIDERS da onlinegroup bor: webhook_secret majburiy (imzosiz webhook qabul qilinmaydi)');
-        }
+      // OnlineGroup kalitlari deploydan keyin admin paneldagi Integratsiyalar sahifasidan ham kiritilishi mumkin
+      // (docs/DECISIONS.md). Shuning uchun bo'sh qiymat xato emas — provayder "sozlanmagan" deb o'tkazib yuboriladi.
+      // Berilgan bo'lsa esa formati tekshiriladi.
+      if (env.ONLINEGROUP_API_KEY && (!env.ONLINEGROUP_API_KEY.startsWith('sk_') || PLACEHOLDER_RE.test(env.ONLINEGROUP_API_KEY))) {
+        issue('ONLINEGROUP_API_KEY', 'OnlineGroup kaliti sk_ bilan boshlanishi kerak');
+      }
+      if (env.ONLINEGROUP_WEBHOOK_SECRET && (env.ONLINEGROUP_WEBHOOK_SECRET.length < 16 || PLACEHOLDER_RE.test(env.ONLINEGROUP_WEBHOOK_SECRET))) {
+        issue('ONLINEGROUP_WEBHOOK_SECRET', 'OnlineGroup webhook siri kamida 16 belgi bo\'lishi kerak');
       }
       if (env.SWAGGER_ENABLED && !env.SWAGGER_ALLOW_IN_PROD) {
         issue('SWAGGER_ENABLED', 'productionda Swagger o\'chiq bo\'lishi kerak (zarur bo\'lsa SWAGGER_ALLOW_IN_PROD=true)');
