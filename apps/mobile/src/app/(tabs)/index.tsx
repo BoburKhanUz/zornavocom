@@ -18,6 +18,7 @@ import { CardRowSkeleton, Skeleton, TrackRowSkeleton } from '@/components/ui/Ske
 import { ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { playTracks } from '@/features/playback';
+import { LegalBanner } from '@/features/legal/LegalBanner';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { api } from '@/api';
 import { darken, getCoverColor } from '@/lib/coverColor';
@@ -141,6 +142,8 @@ export default function HomeScreen() {
       <Text variant="display" accessibilityRole="header" style={styles.greeting} numberOfLines={2}>
         {firstName ? `${greet}, ${firstName}` : greet}
       </Text>
+
+      <LegalBanner />
 
       {home.isPending ? (
         <HomeSkeleton />

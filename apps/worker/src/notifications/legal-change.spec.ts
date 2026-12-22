@@ -7,7 +7,7 @@ const VERSION_ID = '0190a1b2-0000-7000-8000-000000000001';
 const uid = (n: number) => `0190a1b2-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
 function deps(opts: { status?: string; audience?: string; users: { id: string; locale: string }[]; chunk?: number }) {
-  const notify = jest.fn(async (userId: string) => ({ id: `n-${userId}` }));
+  const notify = jest.fn(async (userId: string, _input: any) => ({ id: `n-${userId}` }));
   const add = jest.fn(async () => 'job');
   const findMany = jest.fn(async (args: any) => {
     const after = args.where.id?.gt;
@@ -71,7 +71,7 @@ describe('legal-change-notify', () => {
     const a = deps({ users: [{ id: uid(1), locale: 'uz-Latn' }], audience: 'artist' });
     await runLegalChangeNotify(a.d, { versionId: VERSION_ID, afterUserId: null }, ctx);
     expect(a.findMany.mock.calls[0][0].where.artistMemberships).toBeDefined();
-    expect(a.notify.mock.calls[0][1].data.route).toBe('/terms');
+    expect(a.notify.mock.calls[0]![1].data.route).toBe('/terms');
 
     const r = deps({ users: [{ id: uid(1), locale: 'uz-Latn' }], status: 'retired' });
     expect(await runLegalChangeNotify(r.d, { versionId: VERSION_ID, afterUserId: null }, ctx)).toMatchObject({ users: 0, skipped: 'version_not_published' });
