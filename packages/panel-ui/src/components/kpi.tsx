@@ -26,11 +26,11 @@ export function KpiCard({ label, value, previous, icon, spark, format, loading, 
   return (
     <div className="relative overflow-hidden rounded-xl border border-line bg-bg-raised p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-sm font-medium text-fg-muted">{label}</p>
+        <p className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-fg-muted" title={typeof label === "string" ? label : undefined}>{label}</p>
         {icon && <span className="text-fg-subtle [&_svg]:size-4">{icon}</span>}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
-        <p className="tabular whitespace-nowrap text-[26px] font-bold leading-none tracking-tight text-fg sm:text-[28px]">{format ? format(value) : formatCompact(value, locale)}</p>
+        <KpiValue text={format ? format(value) : formatCompact(value, locale)} />
         {spark && spark.length > 1 && showSpark && (
           <div className="h-9 w-16 min-w-0 shrink 2xl:w-24" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
@@ -64,9 +64,23 @@ export function KpiCard({ label, value, previous, icon, spark, format, loading, 
   );
 }
 
+/**
+ * Qiymat + birlik ("1 131 000 so'm"): birlik kichikroq va alohida qatorga o'tishi mumkin — tor kartalarda
+ * (390px, 2 ustun) raqam kesilmaydi. Raqamning o'zi bo'linmaydi.
+ */
+function KpiValue({ text }: { text: string }) {
+  const m = /^(.*\d[%]?)\u00a0(\D+)$/.exec(text);
+  return (
+    <p className="tabular min-w-0 text-[26px] font-bold leading-none tracking-tight text-fg sm:text-[28px]">
+      <span className="whitespace-nowrap">{m ? m[1] : text}</span>
+      {m && <span className="whitespace-nowrap text-base font-semibold text-fg-muted"> {m[2]}</span>}
+    </p>
+  );
+}
+
 export function Segmented<T extends string>({ value, onChange, options, label, size = 'md' }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; size?: 'sm' | 'md' }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-bg-raised p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-line bg-bg-raised p-0.5 [scrollbar-width:none]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -75,7 +89,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'rounded-md px-3 font-medium transition-colors [@media(pointer:coarse)]:min-h-[40px]',
+            'shrink-0 whitespace-nowrap rounded-md px-3 font-medium transition-colors [@media(pointer:coarse)]:min-h-[40px]',
             size === 'sm' ? 'h-7 text-xs' : 'h-8 text-sm',
             value === o.value ? 'bg-white/10 text-fg' : 'text-fg-muted hover:text-fg',
           )}

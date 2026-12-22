@@ -170,7 +170,7 @@ export const ru: DeepStrings<AdminMessages> = {
     payable: 'К выплате', excludedStreams: 'Исключённые прослушивания', exportCsv: 'Экспорт пакета выплат в CSV', requested: 'Запрос на подтверждение отправлен', approved: 'Роялти подтверждены', topPayees: 'Крупнейшие получатели',
     stage: 'Этап', freeNote: 'Платформа в бесплатном режиме — фонд 0 сумов, но прослушивания учитываются.',
   },
-  finance: { title: 'Финансы', subtitle: 'Выручка, подписки и возвраты', mrr: 'Ежемесячная выручка (MRR)', arpu: 'ARPU', subs: 'Активные подписки', churn: 'Отток (churn)', revenueChart: 'Выручка, 12 месяцев', byProvider: 'Платёжные системы', refunds: 'Возвраты' },
+  finance: { title: 'Финансы', subtitle: 'Выручка, подписки и возвраты', mrr: 'Ежемесячная выручка (MRR)', arpu: 'ARPU', subs: 'Активные подписки', churn: 'Отток (churn)', revenueChart: 'Динамика выручки', byProvider: 'Платёжные системы', refunds: 'Возвраты' },
   ads: {
     title: 'Реклама', subtitle: 'Баннеры, видео и реклама на обложке плеера', new: 'Новая кампания', types: { banner: 'Баннер', video: 'Видео', player_cover: 'Обложка плеера', audio: 'Аудио' }, targeting: 'Таргетинг',
     frequency: 'Частота', frequencyHint: 'После каждых {n} треков', budget: 'Лимит', pause: 'Приостановить', resume: 'Возобновить', paused: 'Кампания приостановлена', resumed: 'Кампания возобновлена', saved: 'Кампания сохранена',

@@ -12,7 +12,8 @@ export function CardHeader({ title, description, action, className }: { title: R
         <h2 className="text-base font-semibold text-fg">{title}</h2>
         {description && <p className="mt-0.5 text-sm text-fg-muted">{description}</p>}
       </div>
-      {action}
+      {/* max-w-full: uzun tarjimali tugmalar guruhi kartadan chiqib ketmasin (Segmented o'zi skroll qiladi) */}
+      {action && <div className="min-w-0 max-w-full">{action}</div>}
     </div>
   );
 }

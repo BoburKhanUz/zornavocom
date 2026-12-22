@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n';
 import { useResource } from '@/lib/hooks';
 import { minorToUzs, opsApi } from '@/lib/api-ext/ops';
 
-const PROVIDER_LABEL: Record<string, string> = { click: 'Click', payme: 'Payme', uzum: 'Uzum', card: 'Uzcard/Humo', app_store: 'App Store', google_play: 'Google Play', promo: 'Promo', manual: 'Manual' };
+const PROVIDER_LABEL: Record<string, string> = { click: 'Click', payme: 'Payme', uzum: 'Uzum', card: 'Uzcard/Humo', app_store: 'App Store', google_play: 'Google Play' };
 
 /** Moliya paneli: tushum, MRR, ARPU, obunalar, churn, provayder va tarif kesimi (`GET /admin/finance/overview`). */
 export default function FinancePage() {
@@ -17,7 +17,7 @@ export default function FinancePage() {
   const tx = useResource('transactions');
   const refunds = (tx.data ?? []).filter((x) => x.status === 'refunded').slice(0, 10);
   const o = q.data;
-  const revenue = (o?.series ?? []).map((p) => ({ day: p.date.slice(5), revenue: minorToUzs(p.revenueMinor) }));
+  const revenue = (o?.series ?? []).map((p) => ({ day: `${p.date.slice(8, 10)}.${p.date.slice(5, 7)}`, revenue: minorToUzs(p.revenueMinor) }));
   return (
     <>
       <PageHeader
@@ -38,14 +38,14 @@ export default function FinancePage() {
             <KpiCard label={t('finance.subs')} value={o?.activeSubscriptions ?? 0} loading={!o} icon={<Users />} format={(v) => formatCompact(v, locale)} hint={o ? `+${o.newSubscriptions} / −${o.canceledSubscriptions}` : undefined} />
             <KpiCard label={t('finance.churn')} value={o?.churnRate ?? 0} loading={!o} icon={<TrendingDown />} format={(v) => formatPercent(v, locale)} hint={o ? `${t('xFinance.failedRate')}: ${formatPercent(o.failedPaymentRate, locale)}` : undefined} />
           </div>
-          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
             <Card>
               <CardHeader title={t('finance.revenueChart')} />
               <CardBody>{!o ? <ChartSkeleton /> : revenue.length ? <SimpleBarChart data={revenue} xKey="day" yKey="revenue" label={t('finance.revenueChart')} valueFormat={(v) => formatCompact(v, locale)} highlightIndex={revenue.length - 1} /> : <p className="py-16 text-center text-sm text-fg-subtle">{t('xFinance.noRevenue')}</p>}</CardBody>
             </Card>
             <Card>
               <CardHeader title={t('finance.byProvider')} />
-              <CardBody>{!o ? <Skeleton className="h-60" /> : !o.byProvider.length ? <p className="py-16 text-center text-sm text-fg-subtle">{t('xFinance.noRevenue')}</p> : <DonutChart items={o.byProvider.map((p) => ({ label: PROVIDER_LABEL[p.provider] ?? p.provider, value: minorToUzs(p.revenueMinor) }))} title={t('finance.byProvider')} valueFormat={(v) => formatUzs(v, locale)} />}</CardBody>
+              <CardBody>{!o ? <Skeleton className="h-60" /> : !o.byProvider.length ? <p className="py-16 text-center text-sm text-fg-subtle">{t('xFinance.noRevenue')}</p> : <DonutChart items={o.byProvider.map((p) => ({ label: p.provider === 'promo' ? t('xFinance.providerPromo') : p.provider === 'manual' ? t('xFinance.providerManual') : (PROVIDER_LABEL[p.provider] ?? p.provider), value: minorToUzs(p.revenueMinor) }))} title={t('finance.byProvider')} valueFormat={(v) => formatUzs(v, locale)} />}</CardBody>
             </Card>
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">

@@ -170,7 +170,7 @@ export const uz = {
     payable: "To'lanadigan", excludedStreams: 'Chiqarilgan tinglashlar', exportCsv: "To'lov paketini CSV eksport", requested: "Tasdiq so'rovi yuborildi", approved: 'Royalti tasdiqlandi', topPayees: 'Eng katta oluvchilar',
     stage: 'Bosqich', freeNote: "Platforma bepul rejimda — fond 0 so'm, lekin tinglashlar hisobga olinmoqda.",
   },
-  finance: { title: 'Moliya paneli', subtitle: "Tushum, obunalar va qaytarishlar", mrr: 'Oylik takroriy tushum (MRR)', arpu: 'ARPU', subs: 'Faol obunalar', churn: 'Ketish (churn)', revenueChart: 'Tushum, 12 oy', byProvider: "To'lov tizimlari", refunds: 'Qaytarishlar' },
+  finance: { title: 'Moliya paneli', subtitle: "Tushum, obunalar va qaytarishlar", mrr: 'Oylik takroriy tushum (MRR)', arpu: 'ARPU', subs: 'Faol obunalar', churn: 'Ketish (churn)', revenueChart: 'Tushum dinamikasi', byProvider: "To'lov tizimlari", refunds: 'Qaytarishlar' },
   ads: {
     title: 'Reklama', subtitle: 'Banner, video va pleyer muqovasi reklamalari', new: 'Yangi kampaniya', types: { banner: 'Banner', video: 'Video', player_cover: 'Pleyer muqovasi', audio: 'Audio' }, targeting: 'Nishon',
     frequency: 'Chastota', frequencyHint: 'Har {n} ta trekdan keyin', budget: 'Limit', pause: "To'xtatish", resume: 'Davom ettirish', paused: "Kampaniya to'xtatildi", resumed: 'Kampaniya davom etmoqda', saved: 'Kampaniya saqlandi',

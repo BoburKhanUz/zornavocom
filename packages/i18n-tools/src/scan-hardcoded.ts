@@ -38,11 +38,14 @@ export const VISIBLE_ATTRS = new Set([
  * Matndan bular olib tashlangandan keyin harf qolmasa — topilma hisoblanmaydi.
  */
 export const ALLOW: RegExp[] = [
+  /\b(App Store|Google Play|Playmobile|OnlineGroup)\b/g,
   /\bZornavo( Studio| Admin| Premium| Wrapped)?\b/g,
   /\b(Premium|Duo|Family|Lossless|Wrapped)\b/g,
   /\b(Click|Payme|Uzum|Visa|Mastercard|Humo|Uzcard|Google|Apple|Telegram|Instagram|YouTube|TikTok|Facebook|Spotify|Eskiz|Expo|Cloudflare|Turnstile|E-IMZO)\b/g,
   /\b(ISRC|UPC|ISWC|IPI|HLS|AAC|FLAC|WAV|MP3|LUFS|CSV|PDF|JSON|API|URL|SMS|OTP|TOTP|2FA|MFA|QR|IP|ID|UZS|USD|EUR|RUB|CDN|DNS|SMTP|S3|JWT|HMAC|iOS|Android|Web|OK|PRO|BETA|DEV|kbps|Hz|kHz|dB|px|ms|KB|MB|GB|TB)\b/g,
   /\b(uz-Latn|uz-Cyrl|ru|en)\b/g,
+  /(O['ʻ‘]zbek(cha)?|Ўзбек(ча)?|Русский|English)/g, // tillar o'z nomida (endonim) — tarjima qilinmaydi
+  /\b[\w-]+(\.[\w-]+)*\.(uz|com|ru|net|org|io)\b/g, // domenlar
   /\b(O['ʻ‘]z|Ўз|Ру|En|EN|RU|UZ)\b/g,
   /(\b(Space|Esc|Enter|Ctrl|Shift|Alt|Tab|Backspace|Cmd)\b|⌘)(\s*\+?\s*[A-Z]\b)?/g, // klaviatura tugmalari
   /%s/g, // Next.js metadata shabloni
@@ -118,6 +121,17 @@ function isMessageCall(expr: ts.Expression): boolean {
   return false;
 }
 
+/** Yorliq jadvallari: `const PROVIDER_LABEL = { promo: 'Promo' }` — qiymatlari UI'da ko'rsatiladi. */
+const LABEL_MAP_NAME = /(LABELS?|NAMES|TEXTS?|TITLES?)$/;
+
+function labelMapValues(node: ts.VariableDeclaration, sf: ts.SourceFile): ts.PropertyAssignment[] {
+  if (!LABEL_MAP_NAME.test(node.name.getText(sf)) || !node.initializer) return [];
+  let init: ts.Expression = node.initializer;
+  while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init) || ts.isParenthesizedExpression(init)) init = init.expression;
+  if (!ts.isObjectLiteralExpression(init)) return [];
+  return init.properties.filter(ts.isPropertyAssignment);
+}
+
 export function scanSource(fileName: string, source: string): Finding[] {
   const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, fileName.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const lines = source.split('\n');
@@ -141,6 +155,10 @@ export function scanSource(fileName: string, source: string): Finding[] {
       }
     } else if (ts.isPropertyAssignment(node) && VISIBLE_PROPS.has(node.name.getText(sf).replace(/['"]/g, '')) && !isInsideMessagesObject(node)) {
       for (const v of stringValues(node.initializer)) if (hasVisibleLetters(v) && /\p{Ll}/u.test(v) && !I18N_KEY.test(v) && !/^[!a-z0-9:-]+(\s[!a-z0-9:/\[\]().-]+)*$/.test(v)) push(node, { kind: 'prop', attr: node.name.getText(sf), text: v.trim() });
+    } else if (ts.isVariableDeclaration(node)) {
+      for (const pa of labelMapValues(node, sf)) {
+        for (const v of stringValues(pa.initializer)) if (hasVisibleLetters(v) && /\p{Ll}/u.test(v) && !I18N_KEY.test(v)) push(pa, { kind: 'prop', attr: node.name.getText(sf), text: v.trim() });
+      }
     } else if (ts.isCallExpression(node) && isMessageCall(node.expression)) {
       for (const a of node.arguments.slice(0, 2)) for (const v of stringValues(a)) if (hasVisibleLetters(v)) push(node, { kind: 'call', text: v.trim() });
     }

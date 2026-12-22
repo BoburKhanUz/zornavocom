@@ -74,7 +74,8 @@ function NavList({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collap
                     >
                       {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-accent" aria-hidden />}
                       <Icon className={cn('size-[18px] shrink-0', active ? 'text-accent' : 'text-fg-subtle group-hover:text-fg-muted')} />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {/* Uzun tarjimalar (uz-Cyrl/ru) kesilmasin — ikki qatorga o'tadi */}
+                      {!collapsed && <span className="min-w-0 py-1.5 leading-tight [overflow-wrap:anywhere]">{item.label}</span>}
                       {!collapsed && item.badge !== undefined && item.badge !== 0 && (
                         <span className="tabular ml-auto rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">{item.badge}</span>
                       )}

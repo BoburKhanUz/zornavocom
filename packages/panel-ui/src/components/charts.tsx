@@ -192,7 +192,7 @@ export function SimpleBarChart<T extends Record<string, string | number>>({ data
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey={xKey} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} interval={0} />
+          <XAxis dataKey={xKey} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} interval={data.length > 12 ? 'preserveStartEnd' : 0} minTickGap={8} />
           <YAxis tick={(p: YTickProps) => <YTick {...p} fmt={(v) => formatCompact(v, locale)} />} stroke={AXIS} tickLine={false} axisLine={false} width={64} />
           <RTooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={<ChartTooltip formatLabel={(l) => l} formatValue={fmtV} />} />
           <Bar dataKey={yKey} name={label} radius={[4, 4, 0, 0]} maxBarSize={48}>

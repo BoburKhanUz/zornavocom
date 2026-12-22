@@ -170,7 +170,7 @@ export const en: DeepStrings<AdminMessages> = {
     payable: 'Payable', excludedStreams: 'Excluded streams', exportCsv: 'Export payout batch CSV', requested: 'Approval requested', approved: 'Royalties approved', topPayees: 'Top payees',
     stage: 'Stage', freeNote: 'The platform is in free mode — the pool is 0 UZS, but streams are being counted.',
   },
-  finance: { title: 'Finance', subtitle: 'Revenue, subscriptions and refunds', mrr: 'Monthly recurring revenue (MRR)', arpu: 'ARPU', subs: 'Active subscriptions', churn: 'Churn', revenueChart: 'Revenue, 12 months', byProvider: 'Payment providers', refunds: 'Refunds' },
+  finance: { title: 'Finance', subtitle: 'Revenue, subscriptions and refunds', mrr: 'Monthly recurring revenue (MRR)', arpu: 'ARPU', subs: 'Active subscriptions', churn: 'Churn', revenueChart: 'Revenue trend', byProvider: 'Payment providers', refunds: 'Refunds' },
   ads: {
     title: 'Ads', subtitle: 'Banner, video and player-cover ads', new: 'New campaign', types: { banner: 'Banner', video: 'Video', player_cover: 'Player cover', audio: 'Audio' }, targeting: 'Targeting',
     frequency: 'Frequency', frequencyHint: 'After every {n} tracks', budget: 'Cap', pause: 'Pause', resume: 'Resume', paused: 'Campaign paused', resumed: 'Campaign resumed', saved: 'Campaign saved',

@@ -22,6 +22,10 @@ describe('scanner', () => {
     expect(hasVisibleLetters('UZS · 128 kbps')).toBe(false);
     expect(hasVisibleLetters('Pleylist')).toBe(true);
   });
+  it("yorliq jadvallari (*_LABEL, *_NAMES) qiymatlari ham tekshiriladi", () => {
+    const f = scanSource('x.ts', `const PROVIDER_LABEL: Record<string, string> = { click: 'Click', promo: 'Promo', manual: 'Manual' };\nconst LANG_LABEL = { ru: 'Русский' } as const;`);
+    expect(f.map((x) => x.text)).toEqual(['Promo', 'Manual']);
+  });
 });
 
 describe("UI kodida i18n'siz matn yo'q", () => {
