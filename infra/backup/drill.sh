@@ -160,6 +160,10 @@ base_json="$(as_pg wal-g backup-list --json --detail 2>/dev/null | jq -c 'max_by
 say "base backup: ${t_base} s, nom=$(jq -r .backup_name <<<"$base_json"), hajm: asl=$(jq -r .uncompressed_size <<<"$base_json") B, siqilgan+shifrlangan=$(jq -r .compressed_size <<<"$base_json") B"
 grep -q 'zornavo_backup_last_run_success{type="base"} 1' "${METRICS_DIR}/zornavo_backup_base.prom" \
   || { echo "base backup metrikasi yozilmadi" >&2; exit 1; }
+# Retention rejasi (jq hisob-kitobi) haqiqiy backup-list bilan — o'chirmasdan (--dry-run)
+as_pg "${BACKUP_SCRIPTS_DIR}/retention.sh" --dry-run >>"${DRILL_DIR}/backup.log" 2>&1 \
+  || { echo "retention.sh --dry-run xato" >&2; tail -n 5 "${DRILL_DIR}/backup.log" >&2; exit 1; }
+say "retention reja: $(sed -n 's/.*reja: //p' "${DRILL_DIR}/backup.log" | tail -n 1)"
 
 # ---------- 4. Base backup'dan keyingi yozuvlar + PITR nuqtasi ----------
 psql_at "$SRC_PORT" -d zornavo -v phase=B -v rows="$DRILL_ROWS" -f "${BACKUP_SQL_DIR}/drill-data.sql" | tee -a "$report" >&2
