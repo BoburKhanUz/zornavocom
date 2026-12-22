@@ -11,6 +11,10 @@ Qisqa xulosa:
 - Tuzatishlardan keyin bitta instansiya **100 rps** da barcha maqsadlarni bajaradi (p95 157 ms, 0.017% xato). PgBouncer
   orqali prepared statement'lar yoqilsa (pastdagi 1-tavsiya) — **150 rps** (p95 176 ms, 0.011% xato).
   Sinish nuqtasi ~170–180 rps/instansiya.
+- **2-bosqich (W19, §9):** prepared statement'lar prod'da yoqildi (`pgbouncer=true` olib tashlandi; 150 rps da p95
+  146 → 47 ms, PG CPU 4.2 → 2.1 ms/so'rov), yuk tashlash qo'shildi (sig'imdan 1.5× ortiq yukda qabul qilingan so'rovlar
+  p95 24.8 s → 0.69 s, ortig'i ~6 ms da 503), katalog keshi takedown/tahrirda darhol bekor qilinadi (obyekt teglari),
+  admin analitikasi sovuq holatda 2.5–5× tezroq va stale-while-revalidate keshda.
 - **3000 rps bitta mashinada sinalmadi** (sinov mashinasi 4 vCPU edi va boshqa ishlar bilan bo'lishilgan). Taxminiy
   hisob (pastda, farazlari bilan): ~20 ta API instansiyasi (≈40 vCPU), PostgreSQL uchun ~8 vCPU, PgBouncer bir nechta
   jarayon. Bu raqamlar o'lchangan CPU narxidan olingan ekstrapolyatsiya, 3000 rps da o'tkazilgan sinov emas.
@@ -156,7 +160,7 @@ Guruhlar bo'yicha (keyin, 150 rps, prepared): hot p95 173 ms, stream 165 ms, wri
 | 3 | **Kesh "stampede"**: sovuq kalitni (bosh sahifa, chartlar) bir vaqtda o'nlab so'rov hisoblardi. Har biri ~1.6–3.3 s lik mashhurlik agregati. | `DiscoveryCacheService.wrap` endi single-flight: bir jarayonda bir kalit faqat bir marta hisoblanadi. |
 | 4 | **Mashhurlik** (`popularTracks`): kirgan foydalanuvchining "Siz uchun" zaxirasi uchun har safar `daily_track_stats` dan 28 kunlik agregat (3.3 s). | ID ro'yxatlari 10 daqiqa keshlanadi, istisnolar JS'da filtrlanadi. Janr/kayfiyat/artist filtrli variant korrelyatsiyalangan subquery bilan ishlaydi (hash-agg o'rniga). |
 | 5 | **"Yangi relizlar"**: 50k albomda to'liq skaner + saralash, 425 ms. | Partial indeks `albums_published_release_date_idx`: 0.1 ms. |
-| 6 | **Trek/albom/artist sahifalari** keshsiz edi: har biri 8–12 Prisma so'rovi. | Shaxsiy bo'lmagan qism 30 s keshlanadi, `liked` alohida. TTL ataylab qisqa: `catalog` tegi hech qayerda invalidatsiya qilinmaydi, shuning uchun takedown boshqalarga 30 s gacha kechikib ko'rinadi. Ijro (`/stream`) har doim keshsiz tekshiriladi. |
+| 6 | **Trek/albom/artist sahifalari** keshsiz edi: har biri 8–12 Prisma so'rovi. | Shaxsiy bo'lmagan qism keshlanadi, `liked` alohida. W19: kalit va teg obyekt ID'si (`track:/album:/artist:<id>`), takedown/tahrir/go-live darhol bekor qiladi (§9.3), TTL 120 s. Ijro (`/stream`) har doim keshsiz tekshiriladi. |
 | 7 | **"Siz uchun"** har bosh sahifada qayta hisoblanardi (10+ so'rov). | Foydalanuvchi boshiga 5 daqiqa kesh, `liked` alohida. |
 | 8 | **Pleylist sahifasi**: 50 trek = 6 so'rov + og'ir serializatsiya. **`/me/playlists`**: `OR(owner, likes some)` sabab har so'rovda barcha ommaviy pleylistlar (105k) EXISTS bilan tekshirilardi, 50 ms. | Egasi bo'lmaganlar uchun sahifa 30 s keshlanadi. Tahrirdan keyin `playlist:<id>` tegi orqali darhol eskiradi; egasi har doim yangi holatni ko'radi. Obunalar avval alohida olinadi (`id IN (...)`). |
 | 9 | **Like/obuna** interaktiv tranzaksiyada edi (2–3 aylanma yo'l JS orqali). Mashhur trek qatori JS kechikishi davomida qulflangan bo'lib, ulanishlar "idle in transaction" holatda pulni to'ldirardi. Like'larning ~90% i yuk ostida xato edi. | Bitta atomar SQL: `WITH c AS (INSERT … ON CONFLICT DO NOTHING RETURNING 1) UPDATE … RETURNING`. Natija avvalgidek. |
@@ -216,11 +220,10 @@ Ehtiyot bo'ling:
    - `apps/api/scripts/migrate.sh` dagi "transaction pool URL bilan migratsiya qilmaslik" tekshiruvini `pgbouncer=true`
      o'rniga host/port bo'yicha qilish.
 
-   Bu o'zgarish deploy va xavfsizlik tekshiruviga taalluqli. Shuning uchun u shu PR'da qilinmadi, faqat o'lchandi.
+   **W19 da bajarildi** (§9.1).
 2. **API instansiyalari:** jarayon boshiga ~1.5–2 vCPU, `connection_limit=10`. Instansiyalar sonini yuk bo'yicha
    oshiring: taxminan 150 rps ga bitta. Node jarayoniga 2 vCPU dan ko'p berish foyda bermaydi.
-3. **Yuk tashlash:** jarayon to'yinganda navbat cheksiz o'sadi va p99 o'nlab soniyaga chiqadi. Event-loop kechikishiga
-   qarab 503 qaytarish (masalan `@fastify/under-pressure`) va Traefik'da `inFlightReq` cheklovi tavsiya etiladi.
+3. **Yuk tashlash:** **W19 da bajarildi** (§9.2, `LOAD_SHED_*`, Traefik `api-inflight`; docs/runbooks/scaling.md).
 4. **PgBouncer:** `default_pool_size` 40 yetarli (instansiya boshiga 10 ulanish). 3000 rps da bir nechta jarayon
    kerak (`so_reuseport`), PG `max_connections` ≥ jami pool + 20.
 5. **Meilisearch** majburiy deb hisoblansin. DB zaxirasi endi indeksli va bulkhead bilan cheklangan, lekin u faqat
@@ -243,5 +246,99 @@ Ehtiyot bo'ling:
 - 3000 rps da haqiqiy sinov o'tkazilmagan. 6-bo'lim — ekstrapolyatsiya.
 - Tavsiya qo'shnilari 14 kunlik oyna bilan qurildi (30 kunlisi bu mashinada 10 daqiqadan oshdi). Bu kunlik worker
   vazifasi uchun alohida e'tibor talab qiladi.
-- Kesh TTL'lari (30 s katalog sahifalari, 60 s qidiruv, 5 daqiqa "Siz uchun") moderatsiya kechikishi bilan muvozanat.
-  To'g'ri yechim — takedown/tahrirda `catalog` (yoki obyekt) tegini invalidatsiya qilish.
+- Kesh TTL'lari (120 s katalog sahifalari, 60 s qidiruv, 5 daqiqa "Siz uchun"). W19: takedown/tahrirda obyekt teglari
+  va qidiruv keshi darhol bekor qilinadi (§9.3); janr/to'plam sahifalari va boshqalarning pleylist sahifalari TTL bilan.
+
+## 9. W19: prepared statements, yuk tashlash, kesh invalidatsiyasi, admin analitika
+
+**Sharoit va halollik.** Xuddi shu 4 vCPU VM (boshqa agentlar bilan bo'lishilgan, load average 1–6), API 0–1 yadrolarda,
+k6 2–3 yadrolarda. Vaqt cheklovi tufayli **kichik seed: `scale=0.25`** (25k foydalanuvchi, 50k trek, 12.5k albom,
+1.27M tinglash, 5000 token; `-e SCALE=0.25`). Kichik katalogda kesh ulushi yuqoriroq, shuning uchun mutlaq raqamlar
+§4 dagidan yaxshiroq — **taqqoslashlar faqat shu jadval ichida** ma'noli. PostgreSQL 16 (`fsync=off`, `shared_buffers=1GB`),
+PgBouncer 1.22 (transaction, `max_prepared_statements=200`), Redis 7, Meilisearch 1.60.2. Har sinovdan oldin 20 s
+qizdirish (60 rps). Natijalar: `/tmp/claude-0/s/716068417563/scratchpad/w19-results/` (`*.txt`, `*.json`).
+
+### 9.1. Prepared statement'lar (PgBouncer orqali)
+
+O'zgarish: prod `DATABASE_URL` dan `pgbouncer=true` olib tashlandi (`infra/prod/docker-compose.yml`, `.env.example`);
+`pgbouncer.ini`: `max_prepared_statements = 200`, `ignore_startup_parameters = extra_float_digits,options,search_path`.
+Prod image `edoburu/pgbouncer:v1.26.2-p0` (≥ 1.21 — protokol darajasidagi prepared statement'lar qo'llanadi).
+`apps/api/scripts/migrate.sh` endi URL parametriga emas, manzilga qaraydi: PgBouncer porti (`PGBOUNCER_PORT`, 6432)
+yoki host (`pgbouncer`/`PGBOUNCER_HOST`) bo'lsa faqat session pool bazasi (`MIGRATE_POOL_DBS`, `zornavo_migrate`)
+qabul qilinadi; `NODE_ENV=production` da `MIGRATE_DATABASE_URL` majburiy; eski `pgbouncer=true` ham rad etiladi
+(unit test: `src/ops/migrate-script.spec.ts`). Kod bir xil (`dist` nusxasi), faqat URL farq qiladi:
+
+| 1 instansiya, 60 s | So'ralgan → bajarilgan | p50 | p95 | p99 | Xato | API CPU ms/so'rov | PG CPU ms/so'rov | PgBouncer ms/so'rov |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pgbouncer=true` (oldin) | 150 → 150 | 29.3 ms | 146.0 ms | 390.3 ms | 0.011% | 8.30 | 4.17 | 1.23 |
+| prepared statements (keyin) | 150 → 150 | **14.8 ms** | **47.3 ms** | **64.0 ms** | 0.011% | 7.82 | **2.06** | 0.72 |
+| `pgbouncer=true` | 200 → 154 (1236 tashlab yuborilgan) | 3 129 ms | 19 607 ms | 26 231 ms | 0.44% | 8.72 | 4.31 | — |
+| prepared statements | 200 → 200 (21) | 44 ms | 1 697 ms | 3 344 ms | 0.025% | 7.53 | 2.12 | — |
+
+PgBouncer logida xato yo'q (prepared statement to'qnashuvi ham). 200 rps — bu sozlamada sig'im chegarasi (Node asosiy
+oqimi); `pgbouncer=true` bilan esa undan oldin qulaydi.
+
+### 9.2. Yuk tashlash (load shedding)
+
+`apps/api/src/common/http/load-shed.ts` (birinchi `onRequest` hook): in-flight ≥ `LOAD_SHED_MAX_IN_FLIGHT` yoki
+event-loop kechikishi > `LOAD_SHED_MAX_EVENT_LOOP_DELAY_MS` bo'lsa darhol `503 {code:"OVERLOADED"}` + `Retry-After`.
+`/health*`, `/metrics`, `/billing/webhooks/*`, `/webhooks/*` istisno. Prometheus: `zornavo_load_shed_total{reason}`.
+Traefik `api-inflight` (global zaxira, 429). Testlar: `src/common/http/load-shed.spec.ts` (haqiqiy Fastify: in-flight,
+event-loop bloklash, istisnolar), `test/load-shed.e2e-spec.ts` (butun ilova, apiErrorSchema, metrika).
+
+k6 endi qabul qilingan (2xx/3xx) va rad etilgan (503/429) so'rovlarni alohida ko'rsatadi. 400 rps (≈ 1.5× sig'im), 60 s:
+
+| Sozlama | Bajarilgan rps | Qabul p50 | Qabul p95 | Qabul p99 | 503 ulushi | 503 javob p50 / p95 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Yuk tashlashsiz | 258 (6114 tashlab yuborilgan, 4 timeout) | 3 456 ms | **24 750 ms** | 44 165 ms | 0 | — |
+| `in-flight=400` | 400 | 865 ms | 4 958 ms | 6 189 ms | 27.9% | 5 / 48 ms |
+| **`in-flight=64` (standart)** | 400 | 180 ms | **690 ms** | 865 ms | 27.7% | 6 / 98 ms |
+| `in-flight=32` | 400 | 100 ms | 317 ms | 441 ms | 29.3% | 6 / 142 ms |
+
+Oddiy yukda rad etish yo'q: `in-flight=32`, 150 rps — p95 43 ms, 0 ta 503. Sig'im chegarasida (250 rps) `32` — 1.6%,
+`64` — 4.2% rad (shovqinli o'lchov: bir xil yukda latentlik ham yuqori edi). Standart 64 tanlandi (prod'da tarmoq/DB
+kechikishi uchun zaxira); qattiqroq latentlik kerak bo'lsa 32. Event-loop chegarasi (150 ms) — CPU to'liq bloklangan
+holatlar uchun ikkinchi signal.
+
+### 9.3. Kesh invalidatsiyasi
+
+`CatalogInvalidationService` (`apps/api/src/discovery/common/catalog-invalidation.service.ts`) — katalog o'zgarishining
+yagona nuqtasi: obyekt teglari (`track:<id>`, `album:<id>`, `artist:<id>`, `lyrics:<id>`) bog'liqlar bilan kengaytiriladi
+(trek → albomlari va artistlari; albom → treklari va artistlari; artist → treklari va albomlari, 2000 dan ko'p bo'lsa
+`catalog`), har doim `search` (qidiruv natijalari keshi), ko'rinish o'zgarsa `home` + `charts`; qidiruv indeksiga
+upsert/delete. Ulangan joylar: admin katalog tahriri va takedown/tiklash (`JobQueueService.searchIndex` orqali — barcha
+admin yo'llari: moderatsiya qarorlari, revision, artist profili tasdig'i, copyright takedown/restore, birlashtirish,
+qaytarish, tahririy pleylistlar), studio (e'lon qilingan artistning bio/ijtimoiy tarmoqlari, e'lon qilingan reliz
+hududlari) va **reliz go-live** — worker outbox dispatcheri har daqiqada `scheduled` → `published` (reliz vaqti kelgan
+albom va treklar; avval bunday o'tish umuman yo'q edi — `scheduled` kontent tinglovchiga hech qachon ko'rinmasdi).
+Tafsilot sahifalari endi slug → ID orqali ID bo'yicha keshlanadi (slug orqali ochilgan sahifa ham bekor qilinadi).
+Tag versiyasi — takrorlanmas token, 7 kunlik TTL (Redis `noeviction` uchun; obyekt teglari millionlab bo'lishi mumkin).
+Testlar: `test/catalog-cache.e2e-spec.ts` (tahrir → yangi nom; takedown → ID/slug 404, artist sahifasi va qidiruvdan
+yo'qoladi; tiklash; boshqa artist keshi tegilmaydi), worker `test/pipeline.int-spec.ts` (go-live). 150 rps da
+narx o'zgarmadi: p95 44 ms, API 7.48 / PG 1.93 ms CPU/so'rov (§9.1 bilan bir xil).
+
+### 9.4. Admin dashboard / analitika
+
+Token: `node infra/load/seed/admin-token.cjs` — seed'dagi oxirgi foydalanuvchi uchun `staff` roli, eng kam huquqli
+`load_analyst` admin roli (`dashboard.view`, `analytics.view`), `mfa_enabled`, 2FA tasdiqlangan sessiya va
+`tokens.cjs` dagi kabi haqiqiy `TokenService` bilan `mfa: true, mfae: true` JWT (guard, RBAC, revocation ishlaydi).
+pg_stat_statements bo'yicha asosiy narx: DAU/WAU/MAU so'rovi (har kun × 30 kunlik faol kunlar JOIN), keyin
+`count(DISTINCT user_id)` guruhlari (hudud, platforma, KPI). Tuzatishlar (migratsiyasiz, natija bir xil — eski va yangi
+javoblar solishtirildi):
+
+- WAU/MAU: har faol kun foydalanuvchining kesishmaydigan oynasini qoplaydi → +1/−1 deltalar + kumulyativ yig'indi;
+- hudud/platforma: `DISTINCT (guruh, user)` hash-agregat, so'ng `count(*)`; KPI: foydalanuvchi bo'yicha bitta agregat;
+- kesh: stale-while-revalidate (dashboard 60 s yangi / 10 daqiqa eski, overview 10 daqiqa / 1 soat), jarayon ichida
+  single-flight, fon yangilanishi Redis `SET NX` qulfi bilan bitta instansiyada.
+
+| scale=0.25 (1.27M tinglash) | Oldin | Keyin |
+| --- | --- | --- |
+| `GET /admin/dashboard/summary` sovuq | 0.81 s | 0.44 s |
+| `GET /admin/analytics/overview?days=30` sovuq | 4.68 s | 1.80 s |
+| `GET /admin/analytics/overview?days=90` sovuq | 10.0 s | 1.86 s |
+| overview, 10 ta parallel sovuq so'rov (oxirgisi) | 14.2 s (har biri qayta hisoblaydi) | 1.47 s (bitta hisoblash) |
+| issiq / eskirgan kesh | ~10 ms / (eski: TTL tugagach yana sovuq) | ~10 ms (eskirganda ham darhol, fonda yangilanadi) |
+
+Alohida SQL (psql, `\timing`): DAU/WAU/MAU 4.66 → 2.23 s, platforma 1.33 → 0.48 s, hudud 1.33 → 0.20 s, KPI 0.74 → 0.29 s.
+To'liq hajmda (5M tinglash) taxminan 4× ko'p. Keyingi qadam (kerak bo'lsa): kunlik `(day, user_id)` rollup jadvali
+(worker statistika vazifasi) — DAU/WAU/MAU ni xom `play_events` skanerisiz hisoblash.

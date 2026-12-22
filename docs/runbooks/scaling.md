@@ -8,6 +8,7 @@ Arxitektura bosqichlari (DB alohida server, read replica, alohida worker, bir ne
 | Belgi | Ogohlantirish / panel | Birinchi qadam |
 | --- | --- | --- |
 | API CPU, event loop lag, p95/p99 o'sishi | `ApiEventLoopLagHigh`, `HighLatencyP95`, Grafana "Konteyner CPU" | API replikalari |
+| `zornavo_load_shed_total` o'smoqda, klientlarda 503 `OVERLOADED` | `rate(zornavo_load_shed_total[5m])` | API replikalari (pastda "Yuk tashlash") |
 | Navbatlar o'smoqda, worker CPU 100% | `QueueBacklogHigh`, "Worker navbatlari" | worker concurrency / instansiya |
 | PgBouncer `cl_waiting` > 0, `PostgresTooManyConnections` | `show pools`, "PostgreSQL ulanishlar" | pool hajmi (pastda) |
 | Host RAM > 90%, swap | `HighMemoryUsage` | konteyner limitlari / server |
@@ -27,6 +28,46 @@ dc ps api                                # 4 ta healthy
 
 Har replika: `cpus`/`memory` limiti `docker-compose.yml` → `api.deploy.resources`; Node.js bitta yadroni yaxshi ishlatadi —
 replikalar soni ≈ API uchun ajratilgan vCPU soni. Har replika PgBouncer'ga `connection_limit=10` (Prisma pool) ochadi.
+Replikalar sonini o'zgartirsangiz Traefik `api-inflight` `amount` ini ham yangilang (pastda "Yuk tashlash").
+
+## Yuk tashlash (load shedding)
+
+Instansiya to'yinganda (Node asosiy oqimi ~1 yadro; bitta replika taxminan 150–250 rps, docs/LOAD-TESTING.md) navbat
+cheksiz o'smasin: ortiqcha so'rovlar **darhol** `503 {code: "OVERLOADED"}` + `Retry-After` oladi, qabul qilinganlar
+tez xizmat qilinadi. Ikki qatlam:
+
+1. **Ilova** (`apps/api/src/common/http/load-shed.ts`, birinchi `onRequest` hook — auth/DB ishidan oldin):
+
+   | Env (compose `api` → `environment`) | Standart | Ma'nosi |
+   | --- | --- | --- |
+   | `LOAD_SHED_ENABLED` | `true` | o'chirish — `false` |
+   | `LOAD_SHED_MAX_IN_FLIGHT` | `64` | replika ichida bir vaqtda bajarilayotgan so'rovlar chegarasi (0 — o'chiq) |
+   | `LOAD_SHED_MAX_EVENT_LOOP_DELAY_MS` | `150` | event-loop kechikishi (oyna o'rtachasi yoki o'lchov taymeri kechikishi, kattasi) (0 — o'chiq) |
+   | `LOAD_SHED_RETRY_AFTER_SEC` | `2` | `Retry-After` |
+   | `LOAD_SHED_SAMPLE_MS` | `500` | event-loop o'lchov oynasi |
+
+   **Hech qachon rad etilmaydi:** `/health*` (Docker healthcheck va Traefik LB — aks holda yuk ostida konteyner
+   "nosog'lom" deb qayta ishga tushadi va yuk qolgan replikaga ag'dariladi), `/metrics`, `/billing/webhooks/*`
+   (Payme, Click, Uzum, Octo) va `/webhooks/*` (SMS DLR). To'lov provayderlari: Payme/Click so'rovlari sinxron
+   (foydalanuvchi to'lov oynasida kutadi) — 5xx/timeout tranzaksiyani bekor qiladi yoki provayder bir necha marta
+   qayta urinadi (Click `complete`, Payme `Perform/Check` qayta so'raladi); Octo/Uzum callback'lari 5xx da qayta
+   yuboriladi. Shuning uchun webhook'lar navbatsiz qabul qilinadi: hajmi kichik, idempotent (`payment_events`).
+
+   Tanlov (k6, 1 replika 2 vCPU, 400 rps ≈ 1.5× sig'im, docs/LOAD-TESTING.md §4.4): yuk tashlashsiz qabul qilingan
+   so'rovlar p95 **24.8 s** (navbat), `in-flight=64` bilan p95 **0.69 s**, `32` bilan **0.32 s**; 503 javob p50 ~6 ms.
+   `32` sig'im chegarasida (250 rps) ~1.6% so'rovni ham rad etdi — standart 64 (tarmoq/DB kechikishi kattaroq prod
+   uchun zaxira). Kichikroq qiymat — pastroq latentlik, lekin ertaroq rad etish.
+
+   Eslatma: web/mobil klientlarda hozircha `Retry-After` asosidagi avtomatik qayta urinish yo'q (503 oddiy xato
+   sifatida ko'rsatiladi) — klient tomonda qo'shish alohida vazifa.
+
+2. **Traefik** (`infra/prod/traefik/dynamic/middlewares.yml` → `api-inflight`, `inFlightReq amount: 300`,
+   host bo'yicha): global zaxira — ortiqchasi `429`. Webhook'lar alohida router'da (`api-webhooks`, cheklovsiz).
+   **Replikalar sonini o'zgartirganda** `amount` ≈ `API_REPLICAS × LOAD_SHED_MAX_IN_FLIGHT × 2` qiling (masalan 20
+   replika → 2600), aks holda Traefik ilovadan oldin rad eta boshlaydi.
+
+Nima qilish kerak: 503 `OVERLOADED` doimiy bo'lsa — bu sig'im yetishmasligi, chegara emas: replikalar qo'shing
+(yuqorida) yoki sekin endpointni toping. Chegarani oshirish faqat latentlikni oshiradi (navbat qaytadi).
 
 ## Worker
 
@@ -42,6 +83,11 @@ replikalar soni ≈ API uchun ajratilgan vCPU soni. Har replika PgBouncer'ga `co
 
 `infra/prod/pgbouncer/pgbouncer.ini`: `pool_mode = transaction`, `default_pool_size = 40`, `reserve_pool_size = 10`,
 `max_db_connections = 150`, `max_client_conn = 2000`; `zornavo_migrate` — session, 3/5. PostgreSQL `max_connections = 200`.
+Prepared statement'lar: `max_prepared_statements = 200` (PgBouncer ≥ 1.21; image `edoburu/pgbouncer:v1.26.2`), ilova
+URL'ida `pgbouncer=true` **yo'q**, `ignore_startup_parameters` da `search_path`. PgBouncer'ni 1.21 dan eski versiyaga
+tushirmang — aks holda Prisma "prepared statement s0 already exists" xatolarini beradi (unda vaqtincha URL'ga
+`pgbouncer=true` qaytaring). Migratsiya faqat `zornavo_migrate` (session) yoki to'g'ridan-to'g'ri PG orqali —
+`scripts/migrate.sh` transaction pool'ni host/port bo'yicha rad etadi.
 
 Hisob: **server ulanishlari** = `max_db_connections` (150) + migratsiya (5) + backup/exporter/admin (~10) < 200.
 **Klient ulanishlari** = API replikalari × 10 + worker instansiyalari × (Prisma `connection_limit`, standart 10) ≪ 2000.
