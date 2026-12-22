@@ -1,0 +1,115 @@
+import { Injectable } from '@nestjs/common';
+import { authenticator } from 'otplib';
+import { Errors } from '../common/errors/app-exception';
+import { FieldEncryptionService } from '../common/security/field-encryption.service';
+import { randomToken, safeEqual, sha256Hex } from '../common/security/crypto.util';
+import { PrismaService } from '../prisma/prisma.service';
+
+authenticator.options = { step: 30, window: 1, digits: 6 };
+
+/**
+ * TOTP 2FA. Secret AES-256-GCM bilan shifrlangan (AAD = factor id), zaxira kodlar sha256 xesh, bir martalik.
+ * Bir xil TOTP qadamini qayta ishlatish taqiqlangan (lastUsedStep).
+ */
+@Injectable()
+export class MfaService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly crypto: FieldEncryptionService,
+  ) {}
+
+  async startTotpSetup(userId: string, accountLabel: string) {
+    // Tasdiqlanmagan eski urinishlarni tozalaymiz.
+    await this.prisma.mfaFactor.deleteMany({ where: { userId, type: 'totp', verifiedAt: null } });
+    const secret = authenticator.generateSecret(20);
+    const factor = await this.prisma.mfaFactor.create({ data: { userId, type: 'totp', label: 'Authenticator' } });
+    await this.prisma.mfaFactor.update({ where: { id: factor.id }, data: { secretEnc: this.crypto.encrypt(secret, factor.id) } });
+    return { factorId: factor.id, secret, otpauthUrl: authenticator.keyuri(accountLabel, 'Zornavo', secret) };
+  }
+
+  async confirmTotpSetup(userId: string, code: string): Promise<string[]> {
+    const factor = await this.prisma.mfaFactor.findFirst({
+      where: { userId, type: 'totp', verifiedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!factor?.secretEnc) throw Errors.badRequest('MFA_SETUP_NOT_STARTED', '2FA sozlash boshlanmagan');
+    const step = this.matchStep(this.crypto.decrypt(factor.secretEnc, factor.id), code);
+    if (step === null) throw Errors.badRequest('MFA_INVALID_CODE', 'Kod noto\'g\'ri');
+    const codes = await this.prisma.$transaction(async (tx) => {
+      await tx.mfaFactor.deleteMany({ where: { userId, type: 'totp', verifiedAt: { not: null } } });
+      await tx.mfaFactor.update({ where: { id: factor.id }, data: { verifiedAt: new Date(), lastUsedAt: new Date(), lastUsedStep: BigInt(step) } });
+      await tx.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
+      return this.replaceRecoveryCodes(tx, userId);
+    });
+    return codes;
+  }
+
+  /** TOTP yoki zaxira kod bilan tasdiqlash. */
+  async verify(userId: string, code: string): Promise<'totp' | 'recovery'> {
+    const normalized = code.replace(/\s/g, '');
+    if (/^\d{6}$/.test(normalized)) {
+      const factors = await this.prisma.mfaFactor.findMany({ where: { userId, type: 'totp', verifiedAt: { not: null } } });
+      for (const f of factors) {
+        if (!f.secretEnc) continue;
+        const step = this.matchStep(this.crypto.decrypt(f.secretEnc, f.id), normalized);
+        if (step === null) continue;
+        // Qadamni atomar band qilamiz (replay'ga qarshi).
+        const res = await this.prisma.mfaFactor.updateMany({
+          where: { id: f.id, OR: [{ lastUsedStep: null }, { lastUsedStep: { lt: BigInt(step) } }] },
+          data: { lastUsedStep: BigInt(step), lastUsedAt: new Date() },
+        });
+        if (res.count === 1) return 'totp';
+      }
+      throw Errors.badRequest('MFA_INVALID_CODE', 'Kod noto\'g\'ri');
+    }
+    const hash = this.hashRecovery(normalized);
+    const res = await this.prisma.mfaRecoveryCode.updateMany({ where: { userId, codeHash: hash, usedAt: null }, data: { usedAt: new Date() } });
+    if (res.count === 1) return 'recovery';
+    throw Errors.badRequest('MFA_INVALID_CODE', 'Kod noto\'g\'ri');
+  }
+
+  async hasVerifiedFactor(userId: string): Promise<boolean> {
+    return (await this.prisma.mfaFactor.count({ where: { userId, verifiedAt: { not: null } } })) > 0;
+  }
+
+  async regenerateRecoveryCodes(userId: string): Promise<string[]> {
+    return this.prisma.$transaction((tx) => this.replaceRecoveryCodes(tx, userId));
+  }
+
+  async disable(userId: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.mfaFactor.deleteMany({ where: { userId } }),
+      this.prisma.mfaRecoveryCode.deleteMany({ where: { userId } }),
+      this.prisma.user.update({ where: { id: userId }, data: { mfaEnabled: false } }),
+    ]);
+  }
+
+  private matchStep(secret: string, code: string): number | null {
+    const step = 30;
+    const now = Math.floor(Date.now() / 1000 / step);
+    for (const delta of [0, -1, 1]) {
+      const counter = now + delta;
+      // otplib: belgilangan vaqt uchun token
+      const expected = authenticator.clone({ epoch: counter * step * 1000, window: 0 }).generate(secret);
+      if (safeEqual(expected, code)) return counter;
+    }
+    return null;
+  }
+
+  private hashRecovery(code: string): string {
+    return sha256Hex(`zv-recovery:${code.toLowerCase().replace(/[^a-z0-9]/g, '')}`);
+  }
+
+  private async replaceRecoveryCodes(
+    tx: Pick<PrismaService, 'mfaRecoveryCode'>,
+    userId: string,
+  ): Promise<string[]> {
+    await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
+    const codes = Array.from({ length: 10 }, () => {
+      const raw = randomToken(8).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toLowerCase().padEnd(8, '0');
+      return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+    });
+    await tx.mfaRecoveryCode.createMany({ data: codes.map((c) => ({ userId, codeHash: this.hashRecovery(c) })) });
+    return codes;
+  }
+}

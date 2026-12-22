@@ -1,0 +1,4005 @@
+// =====================================================================
+// Zornavo — ma'lumotlar bazasi sxemasi (PostgreSQL 16, Prisma)
+// Batafsil tushuntirish: docs/DB.md
+//
+// Qoidalar:
+//  * ID: UUID v7 (vaqt bo'yicha tartiblangan, Prisma tomonidan yaratiladi).
+//  * Vaqt: timestamptz(3). Sana (reliz sanasi, statistika kuni): date.
+//  * Pul: BigInt minor birlikda (tiyin) + `currency` (ISO 4217, default UZS). Float yo'q.
+//  * Foizlar: basis point (bps, 10000 = 100%).
+//  * Enumlar packages/shared/src/{enums,domain-enums}.ts bilan bir xil.
+//  * Yumshoq o'chirish: `deletedAt` (foydalanuvchi va katalog kontenti).
+//  * Kim bajargani (reviewedById, createdById ...) FK emas — tarix admin o'chirilganda ham saqlanadi.
+//  * Shifrlangan maydonlar `...Enc` bilan tugaydi: AES-256-GCM, format `v<keyVersion>:<iv>:<tag>:<ciphertext>` (base64).
+// =====================================================================
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm]
+}
+
+// =====================================================================
+// ENUMLAR
+// =====================================================================
+
+enum Role {
+  listener
+  artist
+  label_member
+  moderator
+  admin
+  super_admin
+}
+
+enum LabelMemberRole {
+  owner
+  manager
+  viewer
+}
+
+enum AuthProvider {
+  phone
+  email
+  google
+  telegram
+  apple
+}
+
+enum ContentStatus {
+  draft
+  processing
+  in_review
+  rejected
+  scheduled
+  published
+  taken_down
+}
+
+enum ReleaseType {
+  single
+  ep
+  album
+  compilation
+}
+
+enum AudioQuality {
+  low
+  normal
+  high
+  lossless
+}
+
+enum PlaySource {
+  search
+  recommendation
+  playlist
+  album
+  artist
+  radio
+  chart
+  library
+  share
+  other
+}
+
+enum UserStatus {
+  active
+  blocked
+  pending_deletion
+  deleted
+}
+
+enum Gender {
+  male
+  female
+  other
+  undisclosed
+}
+
+enum DevicePlatform {
+  web
+  ios
+  android
+  desktop
+  tv
+  car
+  other
+}
+
+enum SessionRevokeReason {
+  logout
+  user_revoked
+  admin_revoked
+  reuse_detected
+  password_changed
+  expired
+  account_blocked
+}
+
+enum OtpPurpose {
+  login
+  link_phone
+  change_phone
+  contract_sign
+  step_up
+  payout_confirm
+}
+
+enum MfaFactorType {
+  totp
+  sms
+}
+
+enum SmsStatus {
+  pending
+  sent
+  delivered
+  failed
+}
+
+enum BanScope {
+  full
+  comments
+  uploads
+  payments
+}
+
+enum DataRequestType {
+  export
+  delete
+}
+
+enum DataRequestStatus {
+  pending
+  processing
+  completed
+  rejected
+  cancelled
+}
+
+enum ArtistMemberRole {
+  owner
+  manager
+}
+
+enum PartnerStatus {
+  pending
+  active
+  suspended
+}
+
+enum PartnerKind {
+  artist
+  label
+}
+
+enum ApplicationStatus {
+  draft
+  submitted
+  in_review
+  needs_changes
+  approved
+  rejected
+}
+
+enum ClaimStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  declined
+  revoked
+  expired
+}
+
+enum LabelInvitationType {
+  member
+  artist
+}
+
+enum LabelArtistStatus {
+  active
+  ended
+}
+
+enum RightsHolderType {
+  artist
+  label
+}
+
+enum TrackArtistRole {
+  primary
+  featured
+  remixer
+}
+
+enum CreditRole {
+  performer
+  vocalist
+  featured
+  lyricist
+  composer
+  producer
+  arranger
+  mixing_engineer
+  mastering_engineer
+  remixer
+  musician
+  other
+}
+
+enum TakedownReason {
+  copyright
+  rights_holder_request
+  label_request
+  legal
+  policy_violation
+  quality
+  other
+}
+
+enum MediaAssetKind {
+  audio_original
+  audio_stream
+  audio_preview
+  audio_ringtone
+  image_original
+  image_variant
+  video_original
+  video_stream
+  video_thumbnail
+  waveform
+  document
+}
+
+enum MediaUsage {
+  track_audio
+  cover
+  avatar
+  banner
+  logo
+  video
+  ringtone
+  lyrics
+  contract
+  application_document
+  claim_evidence
+  ad_creative
+  genre_icon
+  playlist_cover
+  cms
+  import
+  data_export
+  other
+}
+
+enum MediaAssetStatus {
+  pending_upload
+  uploaded
+  processing
+  ready
+  failed
+  deleted
+}
+
+enum VideoQuality {
+  p240
+  p360
+  p480
+  p720
+  p1080
+  p1440
+  p2160
+}
+
+enum VideoSource {
+  upload
+  youtube
+}
+
+enum VideoType {
+  music_video
+  lyric_video
+  live
+  behind_the_scenes
+  visualizer
+  other
+}
+
+enum ModerationTargetType {
+  track
+  album
+  video
+  ringtone
+  lyrics
+  comment
+  artist
+  label
+  user
+  playlist
+  ad_creative
+  artist_claim
+  partner_application
+}
+
+enum ModerationStatus {
+  pending
+  in_review
+  approved
+  rejected
+  changes_requested
+  escalated
+  cancelled
+}
+
+enum ModerationAction {
+  approve
+  reject
+  request_changes
+  escalate
+  takedown
+  restore
+  assign
+  comment
+}
+
+enum ReportReason {
+  spam
+  abuse
+  hate
+  sexual
+  violence
+  copyright
+  wrong_metadata
+  explicit_unmarked
+  impersonation
+  poor_quality
+  other
+}
+
+enum ReportStatus {
+  open
+  in_review
+  resolved
+  dismissed
+}
+
+enum CopyrightClaimStatus {
+  submitted
+  in_review
+  accepted
+  rejected
+  disputed
+  reinstated
+  withdrawn
+}
+
+enum DisputeStatus {
+  open
+  in_review
+  upheld
+  rejected
+  withdrawn
+}
+
+enum FraudTargetType {
+  play_event
+  user
+  device
+  track
+  artist
+  ip
+}
+
+enum FraudFlagStatus {
+  open
+  confirmed
+  dismissed
+}
+
+enum PlaylistVisibility {
+  public
+  unlisted
+  private
+}
+
+enum PlaylistKind {
+  user
+  editorial
+  system
+}
+
+enum DownloadStatus {
+  pending
+  active
+  expired
+  revoked
+}
+
+enum CommentStatus {
+  published
+  pending
+  hidden
+  removed
+}
+
+enum ShareTargetType {
+  track
+  album
+  playlist
+  artist
+  video
+  profile
+}
+
+enum ShareChannel {
+  telegram
+  instagram_stories
+  whatsapp
+  facebook
+  x
+  copy_link
+  native
+  other
+}
+
+enum NotificationType {
+  new_release
+  comment_reply
+  comment_like
+  new_follower
+  moderation_result
+  contract_required
+  label_invitation
+  subscription
+  payment
+  payout
+  royalty_statement
+  support
+  system
+  marketing
+}
+
+enum NotificationChannel {
+  in_app
+  push
+  email
+  sms
+  web_push
+}
+
+enum DeliveryStatus {
+  pending
+  sent
+  delivered
+  failed
+  skipped
+}
+
+enum PushProvider {
+  fcm
+  apns
+  expo
+  web_push
+}
+
+enum CampaignStatus {
+  draft
+  scheduled
+  sending
+  sent
+  cancelled
+  failed
+}
+
+enum ChartPeriod {
+  daily
+  weekly
+  monthly
+}
+
+enum HomeSectionType {
+  hero_banner
+  premieres
+  trending
+  new_releases
+  recommendations
+  editorial_playlists
+  charts
+  genres
+  moods
+  artists
+  videos
+  custom
+}
+
+enum FeaturedTargetType {
+  track
+  album
+  video
+  playlist
+  artist
+}
+
+enum PublishStatus {
+  draft
+  scheduled
+  published
+  archived
+}
+
+enum ImportJobType {
+  tracks
+  albums
+  artists
+  users
+  isrc_upc
+  other
+}
+
+enum JobStatus {
+  pending
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum ImportRowStatus {
+  pending
+  success
+  failed
+  skipped
+}
+
+enum MergeEntityType {
+  artist
+  album
+  track
+  user
+  label
+  genre
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+  expired
+  executed
+  failed
+}
+
+enum TicketStatus {
+  open
+  pending_user
+  pending_staff
+  resolved
+  closed
+}
+
+enum TicketPriority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum TicketCategory {
+  account
+  payment
+  subscription
+  content
+  copyright
+  artist
+  label
+  technical
+  other
+}
+
+enum ContractAudience {
+  artist
+  label
+  listener
+  advertiser
+}
+
+enum ContractVersionStatus {
+  draft
+  published
+  retired
+}
+
+enum SignatureMethod {
+  sms_otp
+  checkbox
+  e_imzo
+  manual_upload
+}
+
+enum BillingPeriod {
+  day
+  week
+  month
+  year
+}
+
+enum SubscriptionStatus {
+  pending
+  trialing
+  active
+  past_due
+  paused
+  canceled
+  expired
+}
+
+enum SubscriptionMemberRole {
+  owner
+  member
+}
+
+enum SubscriptionMemberStatus {
+  invited
+  active
+  removed
+  left
+}
+
+enum BillingProvider {
+  click
+  payme
+  uzum
+  card
+  app_store
+  google_play
+  promo
+  manual
+}
+
+enum PaymentStatus {
+  pending
+  processing
+  succeeded
+  failed
+  canceled
+  refunded
+  partially_refunded
+}
+
+enum PaymentPurpose {
+  subscription
+  ad_campaign
+  other
+}
+
+enum PaymentMethodType {
+  card
+  wallet
+}
+
+enum CardBrand {
+  uzcard
+  humo
+  visa
+  mastercard
+  unionpay
+  mir
+  other
+}
+
+enum PaymentMethodStatus {
+  active
+  expired
+  removed
+}
+
+enum RefundStatus {
+  pending
+  succeeded
+  failed
+  canceled
+}
+
+enum FiscalReceiptStatus {
+  pending
+  issued
+  failed
+  canceled
+}
+
+enum FiscalReceiptType {
+  sale
+  refund
+}
+
+enum PromoCodeType {
+  percent_off
+  amount_off
+  trial_days
+  free_period
+}
+
+enum VerificationStatus {
+  pending
+  approved
+  rejected
+  expired
+}
+
+enum AdvertiserMemberRole {
+  owner
+  manager
+  viewer
+}
+
+enum AdCampaignStatus {
+  draft
+  pending_review
+  scheduled
+  active
+  paused
+  completed
+  rejected
+  archived
+}
+
+enum AdFormat {
+  banner
+  video
+  player_cover
+  audio
+}
+
+enum AdPlacement {
+  home_banner
+  sidebar_banner
+  between_tracks
+  on_skip
+  player_cover
+  video_preroll
+}
+
+enum AdPricingModel {
+  cpm
+  cpc
+  cpv
+  flat
+}
+
+enum AdCreativeStatus {
+  draft
+  in_review
+  approved
+  rejected
+  archived
+}
+
+enum RoyaltyPeriodStatus {
+  open
+  calculating
+  calculated
+  approved
+  closed
+}
+
+enum RevenueSource {
+  subscriptions
+  ads
+  other
+  adjustment
+}
+
+enum RoyaltyStatementStatus {
+  draft
+  final
+  void
+}
+
+enum LedgerEntryType {
+  royalty
+  payout
+  payout_reversal
+  adjustment
+  fee
+  tax_withholding
+}
+
+enum PayoutAccountType {
+  bank_account
+  card
+}
+
+enum PayoutAccountStatus {
+  pending_verification
+  verified
+  rejected
+  disabled
+}
+
+enum PayoutRequestStatus {
+  pending
+  approved
+  rejected
+  processing
+  paid
+  failed
+  canceled
+}
+
+enum PayoutStatus {
+  processing
+  paid
+  failed
+  reversed
+}
+
+enum AppPlatform {
+  ios
+  android
+  web
+  desktop
+}
+
+// =====================================================================
+// 1. AKKAUNTLAR, AUTENTIFIKATSIYA, XAVFSIZLIK
+// =====================================================================
+
+/// Foydalanuvchi (tinglovchi, artist, leybl xodimi, admin — rollar user_roles'da).
+model User {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  displayName      String     @map("display_name") @db.VarChar(80)
+  /// Ommaviy profil manzili (do'stlar lentasi uchun), ixtiyoriy.
+  username         String?    @unique @db.VarChar(32)
+  /// Asosiy telefon (E.164, +998...). Kirish manbai auth_identities'da.
+  phone            String?    @unique @db.VarChar(20)
+  phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
+  /// Kichik harflarda saqlanadi.
+  email            String?    @unique @db.VarChar(254)
+  emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  avatarAssetId    String?    @map("avatar_asset_id") @db.Uuid
+  bio              String?    @db.VarChar(500)
+  birthDate        DateTime?  @map("birth_date") @db.Date
+  gender           Gender?
+  countryCode      String?    @map("country_code") @db.Char(2)
+  city             String?    @db.VarChar(100)
+  /// uz-Latn | uz-Cyrl | ru | en
+  locale           String     @default("uz-Latn") @db.VarChar(8)
+  hideExplicit     Boolean    @default(false) @map("hide_explicit")
+  status           UserStatus @default(active)
+  /// Ijro, sifat, crossfade va boshqa shaxsiy sozlamalar.
+  preferences      Json?
+  /// Keshlangan: faol Premium tugash vaqti (subscriptions'dan hisoblanadi).
+  premiumUntil     DateTime?  @map("premium_until") @db.Timestamptz(3)
+  /// Har qanday mfa omili tasdiqlangan bo'lsa true (admin/moderator uchun majburiy).
+  mfaEnabled       Boolean    @default(false) @map("mfa_enabled")
+  /// O'zgarsa barcha access tokenlar bekor bo'ladi (JWT'dagi `tv` bilan solishtiriladi).
+  tokenVersion     Int        @default(0) @map("token_version")
+  lastActiveAt     DateTime?  @map("last_active_at") @db.Timestamptz(3)
+  lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// Bir qancha xato urinishlardan keyin vaqtincha bloklash (parol/2FA).
+  lockedUntil      DateTime?  @map("locked_until") @db.Timestamptz(3)
+  failedLoginCount Int        @default(0) @map("failed_login_count")
+  metadata         Json?
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  avatar                  MediaAsset?              @relation("UserAvatar", fields: [avatarAssetId], references: [id], onDelete: SetNull)
+  identities              AuthIdentity[]
+  sessions                Session[]
+  devices                 Device[]
+  roles                   UserRole[]
+  mfaFactors              MfaFactor[]
+  mfaRecoveryCodes        MfaRecoveryCode[]
+  adminRoleAssignments    AdminRoleAssignment[]
+  bans                    UserBan[]
+  dataRequests            DataRequest[]
+  artistMemberships       ArtistMember[]
+  labelMemberships        LabelMember[]
+  partnerApplications     PartnerApplication[]
+  artistClaims            ArtistProfileClaim[]
+  uploadedAssets          MediaAsset[]             @relation("AssetUploader")
+  trackLikes              TrackLike[]
+  albumLikes              AlbumLike[]
+  playlistLikes           PlaylistLike[]
+  videoLikes              VideoLike[]
+  playlists               Playlist[]
+  artistFollows           ArtistFollow[]
+  following               UserFollow[]             @relation("Follower")
+  followers               UserFollow[]             @relation("Followee")
+  playHistory             PlayHistory[]
+  downloads               Download[]
+  searchHistory           SearchHistory[]
+  playbackState           PlaybackState?
+  comments                Comment[]
+  commentLikes            CommentLike[]
+  shares                  Share[]
+  notifications           Notification[]
+  notificationPrefs       NotificationPreference[]
+  pushTokens              PushToken[]
+  reports                 Report[]
+  contractSignatures      ContractSignature[]
+  subscriptions           Subscription[]
+  subscriptionMemberships SubscriptionMember[]
+  payments                Payment[]
+  paymentMethods          PaymentMethod[]
+  promoRedemptions        PromoRedemption[]
+  studentVerifications    StudentVerification[]
+  advertiserMemberships   AdvertiserMember[]
+  ringtoneDownloads       RingtoneDownload[]
+  wrappedReports          WrappedReport[]
+  supportTickets          SupportTicket[]
+  ticketMessages          TicketMessage[]
+
+  @@index([status, createdAt])
+  @@index([displayName(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("users")
+}
+
+/// Kirish usuli: telefon, email (parol bilan), Google, Telegram, Apple.
+model AuthIdentity {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  provider          AuthProvider
+  /// phone: E.164; email: kichik harf; google/apple: `sub`; telegram: user id.
+  providerUserId    String       @map("provider_user_id") @db.VarChar(255)
+  email             String?      @db.VarChar(254)
+  /// Faqat email provayderi uchun: argon2id xesh.
+  passwordHash      String?      @map("password_hash") @db.VarChar(255)
+  passwordUpdatedAt DateTime?    @map("password_updated_at") @db.Timestamptz(3)
+  verifiedAt        DateTime?    @map("verified_at") @db.Timestamptz(3)
+  /// Provayder qaytargan profil (ism, rasm, username). Tokenlar saqlanmaydi.
+  profile           Json?
+  lastLoginAt       DateTime?    @map("last_login_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+/// Kirish sessiyasi (refresh token oilasi). Token: `<sessionId>.<secret>`, bazada sha256(secret).
+/// Har yangilanishda secret almashadi; eski secret kelib qolsa — qayta ishlatish, sessiya bekor qilinadi.
+model Session {
+  id                String               @id @default(uuid(7)) @db.Uuid
+  userId            String               @map("user_id") @db.Uuid
+  deviceId          String?              @map("device_id") @db.Uuid
+  refreshTokenHash  String               @unique @map("refresh_token_hash") @db.VarChar(128)
+  /// Necha marta aylantirilgan (rotation).
+  generation        Int                  @default(0)
+  /// cookie (web) yoki bearer (mobil).
+  transport         String               @default("bearer") @db.VarChar(16)
+  ip                String?              @db.Inet
+  userAgent         String?              @map("user_agent") @db.VarChar(512)
+  deviceName        String?              @map("device_name") @db.VarChar(120)
+  platform          DevicePlatform?
+  countryCode       String?              @map("country_code") @db.Char(2)
+  city              String?              @db.VarChar(100)
+  /// Admin "shaxsini o'zlashtirish" (impersonation) sessiyasi bo'lsa.
+  impersonationId   String?              @unique @map("impersonation_id") @db.Uuid
+  /// Oxirgi 2FA / qayta tasdiqlash vaqti (step-up uchun).
+  mfaVerifiedAt     DateTime?            @map("mfa_verified_at") @db.Timestamptz(3)
+  reauthenticatedAt DateTime?            @map("reauthenticated_at") @db.Timestamptz(3)
+  lastUsedAt        DateTime             @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt         DateTime             @map("expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime?            @map("revoked_at") @db.Timestamptz(3)
+  revokeReason      SessionRevokeReason? @map("revoke_reason")
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device        Device?               @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  impersonation ImpersonationSession? @relation(fields: [impersonationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Foydalanuvchi qurilmasi (ilova o'rnatilishi yoki brauzer).
+model Device {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  /// Klient yaratadigan o'rnatish ID (har ilova o'rnatilishida yangi).
+  installId  String         @map("install_id") @db.VarChar(128)
+  platform   DevicePlatform
+  name       String?        @db.VarChar(120)
+  model      String?        @db.VarChar(120)
+  osVersion  String?        @map("os_version") @db.VarChar(40)
+  appVersion String?        @map("app_version") @db.VarChar(40)
+  lastIp     String?        @map("last_ip") @db.Inet
+  lastSeenAt DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// Firibgarlik sababli bloklangan qurilma.
+  blockedAt  DateTime?      @map("blocked_at") @db.Timestamptz(3)
+  metadata   Json?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions   Session[]
+  pushTokens PushToken[]
+  downloads  Download[]
+
+  @@unique([userId, installId])
+  @@index([installId])
+  @@map("devices")
+}
+
+/// Platforma rollari (bitta foydalanuvchi — bir nechta rol).
+model UserRole {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  role        Role
+  grantedById String?  @map("granted_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+  @@map("user_roles")
+}
+
+/// 2FA omillari. TOTP secret shifrlangan (secretEnc).
+model MfaFactor {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  type         MfaFactorType
+  label        String?       @db.VarChar(80)
+  secretEnc    String?       @map("secret_enc") @db.Text
+  verifiedAt   DateTime?     @map("verified_at") @db.Timestamptz(3)
+  lastUsedAt   DateTime?     @map("last_used_at") @db.Timestamptz(3)
+  /// TOTP qadamini qayta ishlatishga qarshi: oxirgi qabul qilingan vaqt qadami.
+  lastUsedStep BigInt?       @map("last_used_step")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_factors")
+}
+
+/// 2FA zaxira kodlari (argon2/sha256 xesh, bir martalik).
+model MfaRecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.VarChar(255)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+}
+
+/// Bir martalik SMS kodlar (xeshlangan, 5 daqiqa).
+model OtpCode {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  /// Telefon raqam (E.164) yoki email.
+  target          String     @db.VarChar(254)
+  purpose         OtpPurpose
+  userId          String?    @map("user_id") @db.Uuid
+  codeHash        String     @map("code_hash") @db.VarChar(128)
+  expiresAt       DateTime   @map("expires_at") @db.Timestamptz(3)
+  attempts        Int        @default(0)
+  maxAttempts     Int        @default(5) @map("max_attempts")
+  consumedAt      DateTime?  @map("consumed_at") @db.Timestamptz(3)
+  ip              String?    @db.Inet
+  userAgent       String?    @map("user_agent") @db.VarChar(512)
+  deviceInstallId String?    @map("device_install_id") @db.VarChar(128)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  smsLogs SmsLog[]
+
+  @@index([target, purpose, createdAt])
+  @@index([expiresAt])
+  @@map("otp_codes")
+}
+
+/// Har bir SMS yuborish urinishi (provayder failover bilan). Matndagi kod maskalanadi.
+model SmsLog {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  /// Maskalangan bo'lmagan raqam faqat shu jadvalda (loglarda maskalanadi).
+  phone             String    @db.VarChar(20)
+  provider          String    @db.VarChar(32)
+  purpose           String    @db.VarChar(32)
+  status            SmsStatus @default(pending)
+  attempt           Int       @default(1)
+  otpCodeId         String?   @map("otp_code_id") @db.Uuid
+  /// Kod o'rniga ****** yozilgan matn.
+  messagePreview    String?   @map("message_preview") @db.VarChar(500)
+  providerMessageId String?   @map("provider_message_id") @db.VarChar(128)
+  errorMessage      String?   @map("error_message") @db.Text
+  responsePayload   Json?     @map("response_payload")
+  costMinor         BigInt?   @map("cost_minor")
+  currency          String?   @db.Char(3)
+  durationMs        Int?      @map("duration_ms")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  otpCode OtpCode? @relation(fields: [otpCodeId], references: [id], onDelete: SetNull)
+
+  @@index([phone, createdAt])
+  @@index([createdAt])
+  @@index([provider, status, createdAt])
+  @@map("sms_logs")
+}
+
+/// Foydalanuvchini bloklash (to'liq yoki qisman: izoh, yuklash, to'lov).
+model UserBan {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  scope       BanScope  @default(full)
+  reason      String    @db.Text
+  /// null — muddatsiz.
+  until       DateTime? @db.Timestamptz(3)
+  createdById String?   @map("created_by_id") @db.Uuid
+  liftedAt    DateTime? @map("lifted_at") @db.Timestamptz(3)
+  liftedById  String?   @map("lifted_by_id") @db.Uuid
+  liftReason  String?   @map("lift_reason") @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, liftedAt])
+  @@map("user_bans")
+}
+
+/// Shaxsiy ma'lumotlarni eksport qilish yoki o'chirish so'rovlari.
+model DataRequest {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  userId        String            @map("user_id") @db.Uuid
+  type          DataRequestType
+  status        DataRequestStatus @default(pending)
+  reason        String?           @db.Text
+  resultAssetId String?           @map("result_asset_id") @db.Uuid
+  processedById String?           @map("processed_by_id") @db.Uuid
+  processedAt   DateTime?         @map("processed_at") @db.Timestamptz(3)
+  expiresAt     DateTime?         @map("expires_at") @db.Timestamptz(3)
+  notes         String?           @db.Text
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("data_requests")
+}
+
+// ---------- Admin rollari, ruxsatlar, kirishlar ----------
+
+/// Ruxsat (masalan `catalog.write`, `royalty.approve`). Kod — kodda ishlatiladigan kalit.
+model Permission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  code        String   @unique @db.VarChar(100)
+  group       String   @db.VarChar(50)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+/// Admin panel uchun maxsus rollar (masalan "Moliya", "Katalog muharriri").
+model AdminRole {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  code        String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(100)
+  description String?  @db.VarChar(255)
+  /// Tizim rollari o'chirilmaydi.
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  permissions RolePermission[]
+  assignments AdminRoleAssignment[]
+
+  @@map("admin_roles")
+}
+
+model RolePermission {
+  adminRoleId  String   @map("admin_role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  adminRole  AdminRole  @relation(fields: [adminRoleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([adminRoleId, permissionId])
+  @@map("role_permissions")
+}
+
+model AdminRoleAssignment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  adminRoleId String   @map("admin_role_id") @db.Uuid
+  grantedById String?  @map("granted_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adminRole AdminRole @relation(fields: [adminRoleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, adminRoleId])
+  @@map("admin_role_assignments")
+}
+
+/// Admin panelga kirishlar tarixi (muvaffaqiyatli va muvaffaqiyatsiz).
+model AdminLoginHistory {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  identifier  String?  @db.VarChar(254)
+  success     Boolean
+  failReason  String?  @map("fail_reason") @db.VarChar(64)
+  mfaUsed     Boolean  @default(false) @map("mfa_used")
+  ip          String?  @db.Inet
+  userAgent   String?  @map("user_agent") @db.VarChar(512)
+  countryCode String?  @map("country_code") @db.Char(2)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([ip, createdAt])
+  @@map("admin_login_history")
+}
+
+/// Admin panelga ruxsat etilgan IP/CIDR ro'yxati (bo'sh bo'lsa — cheklov yo'q).
+model IpAllowlistEntry {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  /// IP yoki CIDR (masalan 10.0.0.0/8), inet sifatida saqlanadi.
+  cidr        String    @db.Inet
+  /// admin | api | webhook
+  scope       String    @default("admin") @db.VarChar(32)
+  label       String?   @db.VarChar(120)
+  createdById String?   @map("created_by_id") @db.Uuid
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([scope, cidr])
+  @@map("ip_allowlist")
+}
+
+/// Admin boshqa foydalanuvchi nomidan ko'rish (support). Har biri audit qilinadi.
+model ImpersonationSession {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  adminUserId       String    @map("admin_user_id") @db.Uuid
+  targetUserId      String    @map("target_user_id") @db.Uuid
+  reason            String    @db.Text
+  /// Faqat o'qish rejimi (default) yoki yozishga ruxsat.
+  readOnly          Boolean   @default(true) @map("read_only")
+  approvalRequestId String?   @map("approval_request_id") @db.Uuid
+  ip                String?   @db.Inet
+  userAgent         String?   @map("user_agent") @db.VarChar(512)
+  startedAt         DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  endedAt           DateTime? @map("ended_at") @db.Timestamptz(3)
+
+  session Session?
+
+  @@index([adminUserId, startedAt])
+  @@index([targetUserId, startedAt])
+  @@map("impersonation_sessions")
+}
+
+/// "To'rt ko'z" tamoyili: xavfli admin harakati ikkinchi admin tasdig'idan keyin bajariladi.
+model ApprovalRequest {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  /// Masalan: `royalty.approve_period`, `user.grant_role`, `payout.execute`.
+  actionType     String         @map("action_type") @db.VarChar(100)
+  entityType     String?        @map("entity_type") @db.VarChar(64)
+  entityId       String?        @map("entity_id") @db.VarChar(128)
+  payload        Json
+  status         ApprovalStatus @default(pending)
+  requestedById  String         @map("requested_by_id") @db.Uuid
+  requestReason  String?        @map("request_reason") @db.Text
+  approvedById   String?        @map("approved_by_id") @db.Uuid
+  decidedAt      DateTime?      @map("decided_at") @db.Timestamptz(3)
+  decisionNote   String?        @map("decision_note") @db.Text
+  executedAt     DateTime?      @map("executed_at") @db.Timestamptz(3)
+  executionError String?        @map("execution_error") @db.Text
+  expiresAt      DateTime?      @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([requestedById])
+  @@map("approval_requests")
+}
+
+// =====================================================================
+// 2. KATALOG: ARTISTLAR, LEYBLLAR, RELIZLAR, TREKLAR
+// =====================================================================
+
+model Artist {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  slug             String        @unique @db.VarChar(120)
+  name             String        @db.VarChar(200)
+  /// Boshqa yozuvlardagi nomlar: {"uz-Cyrl": "...", "ru": "..."}.
+  nameI18n         Json?         @map("name_i18n")
+  /// Qidiruv uchun muqobil yozilishlar (lotin/kirill, taxalluslar).
+  aliases          String[]      @default([])
+  bio              String?       @db.Text
+  bioI18n          Json?         @map("bio_i18n")
+  avatarAssetId    String?       @map("avatar_asset_id") @db.Uuid
+  bannerAssetId    String?       @map("banner_asset_id") @db.Uuid
+  countryCode      String?       @map("country_code") @db.Char(2)
+  city             String?       @db.VarChar(100)
+  isGroup          Boolean       @default(false) @map("is_group")
+  status           PartnerStatus @default(active)
+  verifiedAt       DateTime?     @map("verified_at") @db.Timestamptz(3)
+  /// Ishonchli artist: yuklamalari moderatsiyasiz chiqadi, tekshiruv keyin.
+  autoApprove      Boolean       @default(false) @map("auto_approve")
+  /// Admin yaratgan va hali hech kimga biriktirilmagan sahifa (egalik da'vosi mumkin).
+  isClaimable      Boolean       @default(false) @map("is_claimable")
+  /// {"instagram": "...", "telegram": "...", "youtube": "..."}
+  socialLinks      Json?         @map("social_links")
+  // Keshlangan hisoblagichlar (worker yangilaydi)
+  followerCount    Int           @default(0) @map("follower_count")
+  monthlyListeners Int           @default(0) @map("monthly_listeners")
+  playCount        BigInt        @default(0) @map("play_count")
+  metadata         Json?
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  avatar             MediaAsset?          @relation("ArtistAvatar", fields: [avatarAssetId], references: [id], onDelete: SetNull)
+  banner             MediaAsset?          @relation("ArtistBanner", fields: [bannerAssetId], references: [id], onDelete: SetNull)
+  members            ArtistMember[]
+  labelLinks         LabelArtist[]
+  labelInvitations   LabelInvitation[]
+  claims             ArtistProfileClaim[]
+  events             ArtistEvent[]
+  trackArtists       TrackArtist[]
+  albumArtists       AlbumArtist[]
+  videoArtists       VideoArtist[]
+  credits            TrackCredit[]
+  ownedTracks        Track[]              @relation("TrackOwnerArtist")
+  ownedAlbums        Album[]              @relation("AlbumOwnerArtist")
+  ownedVideos        Video[]              @relation("VideoOwnerArtist")
+  rightsSplits       TrackRightsSplit[]
+  ringtones          Ringtone[]
+  followers          ArtistFollow[]
+  comments           Comment[]            @relation("CommentAsArtist")
+  contractSignatures ContractSignature[]
+  royaltyStatements  RoyaltyStatement[]
+  ledgerEntries      LedgerEntry[]
+  payoutAccounts     PayoutAccount[]
+  payoutRequests     PayoutRequest[]
+  payouts            Payout[]
+  dailyStats         DailyArtistStats[]
+
+  @@index([status, verifiedAt])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("artists")
+}
+
+/// Artist profilini boshqaradigan foydalanuvchilar (artistning o'zi, menejeri).
+model ArtistMember {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  artistId  String           @map("artist_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  role      ArtistMemberRole @default(owner)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([artistId, userId])
+  @@index([userId])
+  @@map("artist_members")
+}
+
+/// Konsertlar va tadbirlar (artist profilida).
+model ArtistEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  artistId    String    @map("artist_id") @db.Uuid
+  title       String    @db.VarChar(200)
+  venue       String?   @db.VarChar(200)
+  city        String?   @db.VarChar(100)
+  countryCode String?   @map("country_code") @db.Char(2)
+  startsAt    DateTime  @map("starts_at") @db.Timestamptz(3)
+  ticketUrl   String?   @map("ticket_url") @db.VarChar(500)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@index([artistId, startsAt])
+  @@map("artist_events")
+}
+
+model Label {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  slug          String        @unique @db.VarChar(120)
+  name          String        @db.VarChar(200)
+  legalName     String?       @map("legal_name") @db.VarChar(255)
+  /// STIR (INN).
+  taxId         String?       @map("tax_id") @db.VarChar(20)
+  description   String?       @db.Text
+  logoAssetId   String?       @map("logo_asset_id") @db.Uuid
+  bannerAssetId String?       @map("banner_asset_id") @db.Uuid
+  website       String?       @db.VarChar(255)
+  contactEmail  String?       @map("contact_email") @db.VarChar(254)
+  contactPhone  String?       @map("contact_phone") @db.VarChar(20)
+  countryCode   String?       @map("country_code") @db.Char(2)
+  status        PartnerStatus @default(pending)
+  verifiedAt    DateTime?     @map("verified_at") @db.Timestamptz(3)
+  autoApprove   Boolean       @default(false) @map("auto_approve")
+  socialLinks   Json?         @map("social_links")
+  metadata      Json?
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  logo               MediaAsset?         @relation("LabelLogo", fields: [logoAssetId], references: [id], onDelete: SetNull)
+  banner             MediaAsset?         @relation("LabelBanner", fields: [bannerAssetId], references: [id], onDelete: SetNull)
+  members            LabelMember[]
+  artists            LabelArtist[]
+  invitations        LabelInvitation[]
+  ownedTracks        Track[]             @relation("TrackOwnerLabel")
+  ownedAlbums        Album[]             @relation("AlbumOwnerLabel")
+  ownedVideos        Video[]             @relation("VideoOwnerLabel")
+  rightsSplits       TrackRightsSplit[]
+  contractSignatures ContractSignature[]
+  royaltyStatements  RoyaltyStatement[]
+  ledgerEntries      LedgerEntry[]
+  payoutAccounts     PayoutAccount[]
+  payoutRequests     PayoutRequest[]
+  payouts            Payout[]
+
+  @@index([status])
+  @@map("labels")
+}
+
+/// Leybl xodimlari: egasi, menejer, faqat ko'ruvchi.
+model LabelMember {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  labelId     String          @map("label_id") @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  role        LabelMemberRole
+  invitedById String?         @map("invited_by_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([labelId, userId])
+  @@index([userId])
+  @@map("label_members")
+}
+
+/// Leybl va artist bog'lanishi, artistning ruxsatlari bilan. Tarix saqlanadi (endedAt).
+/// Faol bog'lanish yagonaligi (labelId, artistId, status=active) ilova darajasida tekshiriladi.
+model LabelArtist {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  labelId        String            @map("label_id") @db.Uuid
+  artistId       String            @map("artist_id") @db.Uuid
+  status         LabelArtistStatus @default(active)
+  /// Artist o'zi yuklay oladimi (yo'q bo'lsa faqat leybl yuklaydi).
+  canUpload      Boolean           @default(true) @map("can_upload")
+  canEditProfile Boolean           @default(true) @map("can_edit_profile")
+  canViewRevenue Boolean           @default(false) @map("can_view_revenue")
+  startedAt      DateTime          @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt        DateTime?         @map("ended_at") @db.Timestamptz(3)
+  endedReason    String?           @map("ended_reason") @db.VarChar(255)
+  invitationId   String?           @map("invitation_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  label  Label  @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@index([labelId, status])
+  @@index([artistId, status])
+  @@map("label_artists")
+}
+
+/// Leybl taklifnomalari: xodim yoki artist (havola yoki SMS orqali).
+model LabelInvitation {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  labelId          String              @map("label_id") @db.Uuid
+  type             LabelInvitationType
+  /// Xodim taklifi uchun rol.
+  memberRole       LabelMemberRole?    @map("member_role")
+  /// Mavjud artist sahifasiga taklif.
+  artistId         String?             @map("artist_id") @db.Uuid
+  phone            String?             @db.VarChar(20)
+  email            String?             @db.VarChar(254)
+  /// Taklif havolasidagi token xeshi (sha256).
+  tokenHash        String              @unique @map("token_hash") @db.VarChar(128)
+  /// Artist taklifi uchun: {"canUpload":true,"canEditProfile":true,"canViewRevenue":false}
+  permissions      Json?
+  message          String?             @db.VarChar(1000)
+  status           InvitationStatus    @default(pending)
+  invitedById      String              @map("invited_by_id") @db.Uuid
+  acceptedByUserId String?             @map("accepted_by_user_id") @db.Uuid
+  respondedAt      DateTime?           @map("responded_at") @db.Timestamptz(3)
+  expiresAt        DateTime            @map("expires_at") @db.Timestamptz(3)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  label  Label   @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  artist Artist? @relation(fields: [artistId], references: [id], onDelete: SetNull)
+
+  @@index([labelId, status])
+  @@index([phone])
+  @@map("label_invitations")
+}
+
+/// San'atkor yoki leybl arizasi (hujjatlar, ijtimoiy tarmoqlar). Bank rekvizitlari payout_accounts'da.
+model PartnerApplication {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  userId           String            @map("user_id") @db.Uuid
+  kind             PartnerKind
+  status           ApplicationStatus @default(draft)
+  /// Ariza maydonlari (ism/kompaniya, tavsif, ijtimoiy tarmoqlar ...).
+  payload          Json
+  /// Hujjatlar (media_assets id'lari, usage=application_document).
+  documentAssetIds String[]          @default([]) @map("document_asset_ids") @db.Uuid
+  /// Tasdiqlangandan keyin yaratilgan profil.
+  artistId         String?           @map("artist_id") @db.Uuid
+  labelId          String?           @map("label_id") @db.Uuid
+  submittedAt      DateTime?         @map("submitted_at") @db.Timestamptz(3)
+  reviewedById     String?           @map("reviewed_by_id") @db.Uuid
+  reviewedAt       DateTime?         @map("reviewed_at") @db.Timestamptz(3)
+  decisionNote     String?           @map("decision_note") @db.Text
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, submittedAt])
+  @@index([userId])
+  @@map("partner_applications")
+}
+
+/// "Bu mening sahifam" — mavjud artist sahifasiga egalik da'vosi.
+model ArtistProfileClaim {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  artistId         String      @map("artist_id") @db.Uuid
+  userId           String      @map("user_id") @db.Uuid
+  status           ClaimStatus @default(pending)
+  message          String?     @db.Text
+  evidence         Json?
+  documentAssetIds String[]    @default([]) @map("document_asset_ids") @db.Uuid
+  reviewedById     String?     @map("reviewed_by_id") @db.Uuid
+  reviewedAt       DateTime?   @map("reviewed_at") @db.Timestamptz(3)
+  decisionNote     String?     @map("decision_note") @db.Text
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([artistId])
+  @@map("artist_profile_claims")
+}
+
+/// Janrlar. `nameI18n`: {"uz-Latn":"Estrada","uz-Cyrl":"Эстрада","ru":"Эстрада","en":"Pop"}.
+model Genre {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  slug        String   @unique @db.VarChar(80)
+  nameI18n    Json     @map("name_i18n")
+  parentId    String?  @map("parent_id") @db.Uuid
+  color       String?  @db.VarChar(120)
+  iconAssetId String?  @map("icon_asset_id") @db.Uuid
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parent    Genre?     @relation("GenreTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Genre[]    @relation("GenreTree")
+  tracks    Track[]
+  albums    Album[]
+  playlists Playlist[]
+
+  @@map("genres")
+}
+
+/// Kayfiyatlar ("Ertalabki", "Sokin" ...).
+model Mood {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  slug        String   @unique @db.VarChar(80)
+  nameI18n    Json     @map("name_i18n")
+  color       String?  @db.VarChar(120)
+  iconAssetId String?  @map("icon_asset_id") @db.Uuid
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tracks    TrackMood[]
+  playlists Playlist[]
+
+  @@map("moods")
+}
+
+/// Reliz: singl, EP, albom, to'plam.
+model Album {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  slug                String           @unique @db.VarChar(160)
+  title               String           @db.VarChar(255)
+  titleI18n           Json?            @map("title_i18n")
+  type                ReleaseType
+  status              ContentStatus    @default(draft)
+  upc                 String?          @unique @db.VarChar(14)
+  description         String?          @db.Text
+  coverAssetId        String?          @map("cover_asset_id") @db.Uuid
+  genreId             String?          @map("genre_id") @db.Uuid
+  /// ISO 639-1: uz, ru, en, tr ...
+  language            String?          @db.VarChar(8)
+  explicit            Boolean          @default(false)
+  /// Ko'rsatiladigan reliz sanasi.
+  releaseDate         DateTime?        @map("release_date") @db.Date
+  /// Aniq ochilish vaqti (rejalashtirilgan reliz).
+  releaseAt           DateTime?        @map("release_at") @db.Timestamptz(3)
+  /// Premium uchun erta kirish boshlanishi.
+  earlyAccessAt       DateTime?        @map("early_access_at") @db.Timestamptz(3)
+  originalReleaseDate DateTime?        @map("original_release_date") @db.Date
+  copyrightLine       String?          @map("copyright_line") @db.VarChar(255)
+  phonographicLine    String?          @map("phonographic_line") @db.VarChar(255)
+  rightsHolderType    RightsHolderType @map("rights_holder_type")
+  ownerArtistId       String?          @map("owner_artist_id") @db.Uuid
+  ownerLabelId        String?          @map("owner_label_id") @db.Uuid
+  createdByUserId     String?          @map("created_by_user_id") @db.Uuid
+  submittedAt         DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  publishedAt         DateTime?        @map("published_at") @db.Timestamptz(3)
+  takenDownAt         DateTime?        @map("taken_down_at") @db.Timestamptz(3)
+  takedownReason      TakedownReason?  @map("takedown_reason")
+  takedownNote        String?          @map("takedown_note") @db.Text
+  trackCount          Int              @default(0) @map("track_count")
+  durationSec         Int              @default(0) @map("duration_sec")
+  likeCount           Int              @default(0) @map("like_count")
+  metadata            Json?
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt           DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  cover       MediaAsset?   @relation("AlbumCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  genre       Genre?        @relation(fields: [genreId], references: [id], onDelete: SetNull)
+  ownerArtist Artist?       @relation("AlbumOwnerArtist", fields: [ownerArtistId], references: [id], onDelete: Restrict)
+  ownerLabel  Label?        @relation("AlbumOwnerLabel", fields: [ownerLabelId], references: [id], onDelete: Restrict)
+  artists     AlbumArtist[]
+  tracks      Track[]
+  likes       AlbumLike[]
+
+  @@index([status, releaseDate])
+  @@index([status, publishedAt])
+  @@index([ownerArtistId])
+  @@index([ownerLabelId])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("albums")
+}
+
+model AlbumArtist {
+  albumId  String          @map("album_id") @db.Uuid
+  artistId String          @map("artist_id") @db.Uuid
+  role     TrackArtistRole @default(primary)
+  position Int             @default(0)
+
+  album  Album  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([albumId, artistId, role])
+  @@index([artistId, albumId])
+  @@map("album_artists")
+}
+
+model Track {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  slug             String           @unique @db.VarChar(160)
+  title            String           @db.VarChar(255)
+  titleI18n        Json?            @map("title_i18n")
+  /// "Remix", "Live", "Acoustic" ...
+  version          String?          @db.VarChar(120)
+  albumId          String?          @map("album_id") @db.Uuid
+  discNumber       Int              @default(1) @map("disc_number")
+  trackNumber      Int?             @map("track_number")
+  isrc             String?          @unique @db.VarChar(12)
+  durationMs       Int              @default(0) @map("duration_ms")
+  explicit         Boolean          @default(false)
+  /// Qo'shiq tili, ISO 639-1 (uz, ru, en ...); instrumental uchun "zxx".
+  language         String?          @db.VarChar(8)
+  genreId          String?          @map("genre_id") @db.Uuid
+  status           ContentStatus    @default(draft)
+  /// Treklarning o'z muqovasi bo'lmasa albom muqovasi ishlatiladi.
+  coverAssetId     String?          @map("cover_asset_id") @db.Uuid
+  /// Yuklangan asl audio (variantlar media_assets.parentId orqali).
+  audioAssetId     String?          @map("audio_asset_id") @db.Uuid
+  previewStartMs   Int?             @map("preview_start_ms")
+  bpm              Int?
+  musicalKey       String?          @map("musical_key") @db.VarChar(8)
+  releaseAt        DateTime?        @map("release_at") @db.Timestamptz(3)
+  earlyAccessAt    DateTime?        @map("early_access_at") @db.Timestamptz(3)
+  rightsHolderType RightsHolderType @map("rights_holder_type")
+  ownerArtistId    String?          @map("owner_artist_id") @db.Uuid
+  ownerLabelId     String?          @map("owner_label_id") @db.Uuid
+  uploadedByUserId String?          @map("uploaded_by_user_id") @db.Uuid
+  submittedAt      DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  publishedAt      DateTime?        @map("published_at") @db.Timestamptz(3)
+  takenDownAt      DateTime?        @map("taken_down_at") @db.Timestamptz(3)
+  takedownReason   TakedownReason?  @map("takedown_reason")
+  takedownNote     String?          @map("takedown_note") @db.Text
+  commentsEnabled  Boolean          @default(true) @map("comments_enabled")
+  /// Royalti hisobidan chiqarish (masalan firibgarlik tergovi vaqtida).
+  royaltyHold      Boolean          @default(false) @map("royalty_hold")
+  // Keshlangan hisoblagichlar
+  playCount        BigInt           @default(0) @map("play_count")
+  likeCount        Int              @default(0) @map("like_count")
+  commentCount     Int              @default(0) @map("comment_count")
+  metadata         Json?
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  album          Album?                 @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  genre          Genre?                 @relation(fields: [genreId], references: [id], onDelete: SetNull)
+  cover          MediaAsset?            @relation("TrackCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  audio          MediaAsset?            @relation("TrackAudio", fields: [audioAssetId], references: [id], onDelete: SetNull)
+  ownerArtist    Artist?                @relation("TrackOwnerArtist", fields: [ownerArtistId], references: [id], onDelete: Restrict)
+  ownerLabel     Label?                 @relation("TrackOwnerLabel", fields: [ownerLabelId], references: [id], onDelete: Restrict)
+  artists        TrackArtist[]
+  credits        TrackCredit[]
+  rightsSplits   TrackRightsSplit[]
+  moods          TrackMood[]
+  lyrics         Lyrics[]
+  videos         Video[]
+  ringtones      Ringtone[]
+  likes          TrackLike[]
+  playlistTracks PlaylistTrack[]
+  playHistory    PlayHistory[]
+  downloads      Download[]
+  comments       Comment[]
+  dailyStats     DailyTrackStats[]
+  statementLines RoyaltyStatementLine[]
+  chartEntries   ChartEntry[]
+
+  @@index([albumId, discNumber, trackNumber])
+  @@index([status, publishedAt])
+  @@index([status, releaseAt])
+  @@index([ownerArtistId])
+  @@index([ownerLabelId])
+  @@index([genreId, status])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("tracks")
+}
+
+/// Trekdagi ko'rsatiladigan artistlar (asosiy, feat., remiks).
+model TrackArtist {
+  trackId  String          @map("track_id") @db.Uuid
+  artistId String          @map("artist_id") @db.Uuid
+  role     TrackArtistRole @default(primary)
+  position Int             @default(0)
+
+  track  Track  @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([trackId, artistId, role])
+  /// Artist sahifasidagi treklar lentasi uchun.
+  @@index([artistId, trackId])
+  @@map("track_artists")
+}
+
+/// Mualliflar: so'z, musiqa, prodyuser, ijrochi. Platformada profili bo'lmasa — faqat ism.
+model TrackCredit {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  trackId     String     @map("track_id") @db.Uuid
+  role        CreditRole
+  artistId    String?    @map("artist_id") @db.Uuid
+  name        String     @db.VarChar(200)
+  /// IPI/ISNI kabi tashqi identifikatorlar.
+  externalIds Json?      @map("external_ids")
+  position    Int        @default(0)
+
+  track  Track   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  artist Artist? @relation(fields: [artistId], references: [id], onDelete: SetNull)
+
+  @@index([trackId])
+  @@index([artistId])
+  @@map("track_credits")
+}
+
+/// Daromad bo'linishi (bir nechta huquq egasi bo'lsa). Yozuv bo'lmasa 100% trek egasiga.
+/// shareBps yig'indisi 10000 bo'lishi ilova darajasida tekshiriladi.
+model TrackRightsSplit {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  trackId    String           @map("track_id") @db.Uuid
+  holderType RightsHolderType @map("holder_type")
+  artistId   String?          @map("artist_id") @db.Uuid
+  labelId    String?          @map("label_id") @db.Uuid
+  shareBps   Int              @map("share_bps")
+  validFrom  DateTime         @default(now()) @map("valid_from") @db.Timestamptz(3)
+  validTo    DateTime?        @map("valid_to") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  track  Track   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  artist Artist? @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label  Label?  @relation(fields: [labelId], references: [id], onDelete: Restrict)
+
+  @@index([trackId])
+  @@map("track_rights_splits")
+}
+
+model TrackMood {
+  trackId String @map("track_id") @db.Uuid
+  moodId  String @map("mood_id") @db.Uuid
+
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  mood  Mood  @relation(fields: [moodId], references: [id], onDelete: Cascade)
+
+  @@id([trackId, moodId])
+  @@index([moodId])
+  @@map("track_moods")
+}
+
+// =====================================================================
+// 3. MEDIA: FAYLLAR, MATNLAR, VIDEO, RINGTON
+// =====================================================================
+
+/// R2/S3'dagi har bir fayl. Hosilalar (HLS variantlari, muqova o'lchamlari, preview) parentId orqali asl faylga bog'lanadi.
+model MediaAsset {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  parentId         String?          @map("parent_id") @db.Uuid
+  kind             MediaAssetKind
+  usage            MediaUsage
+  status           MediaAssetStatus @default(pending_upload)
+  bucket           String           @db.VarChar(64)
+  /// Bucket ichidagi kalit; HLS uchun master playlist yo'li.
+  storageKey       String           @map("storage_key") @db.VarChar(512)
+  mimeType         String?          @map("mime_type") @db.VarChar(100)
+  sizeBytes        BigInt?          @map("size_bytes")
+  checksumSha256   String?          @map("checksum_sha256") @db.VarChar(64)
+  originalFilename String?          @map("original_filename") @db.VarChar(255)
+  // Audio/video
+  durationMs       Int?             @map("duration_ms")
+  codec            String?          @db.VarChar(32)
+  container        String?          @db.VarChar(16)
+  bitrateKbps      Int?             @map("bitrate_kbps")
+  sampleRate       Int?             @map("sample_rate")
+  bitDepth         Int?             @map("bit_depth")
+  channels         Int?
+  audioQuality     AudioQuality?    @map("audio_quality")
+  videoQuality     VideoQuality?    @map("video_quality")
+  /// Integral loudness (LUFS) va true peak (dBTP).
+  loudnessLufs     Decimal?         @map("loudness_lufs") @db.Decimal(6, 2)
+  truePeakDb       Decimal?         @map("true_peak_db") @db.Decimal(6, 2)
+  /// Pleyer to'lqin shakli uchun namunalar (masalan 200 ta 0..255 qiymat).
+  waveform         Json?
+  /// Audio barmoq izi (Chromaprint), dublikatlarni aniqlash uchun.
+  fingerprint      String?          @db.Text
+  fingerprintHash  String?          @map("fingerprint_hash") @db.VarChar(64)
+  // Rasm
+  width            Int?
+  height           Int?
+  /// Rasm o'lcham varianti (px), masalan 64, 300, 640, 1200, 3000.
+  sizeVariant      Int?             @map("size_variant")
+  /// HLS AES-128 kaliti (media_encryption_keys).
+  encryptionKeyId  String?          @map("encryption_key_id") @db.Uuid
+  /// Fayl turini serverda tekshirish natijasi (worker: magic bytes, ffprobe).
+  validatedAt      DateTime?        @map("validated_at") @db.Timestamptz(3)
+  errorMessage     String?          @map("error_message") @db.Text
+  uploadedById     String?          @map("uploaded_by_id") @db.Uuid
+  /// Yuklash havolasi amal qilish muddati (pending_upload uchun).
+  uploadExpiresAt  DateTime?        @map("upload_expires_at") @db.Timestamptz(3)
+  metadata         Json?
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  parent               MediaAsset?             @relation("AssetVariants", fields: [parentId], references: [id], onDelete: Cascade)
+  variants             MediaAsset[]            @relation("AssetVariants")
+  uploadedBy           User?                   @relation("AssetUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  encryptionKey        MediaEncryptionKey?     @relation(fields: [encryptionKeyId], references: [id], onDelete: SetNull)
+  fingerprintMatches   AudioFingerprintMatch[] @relation("FingerprintSource")
+  fingerprintMatchedBy AudioFingerprintMatch[] @relation("FingerprintMatched")
+
+  userAvatars    User[]       @relation("UserAvatar")
+  artistAvatars  Artist[]     @relation("ArtistAvatar")
+  artistBanners  Artist[]     @relation("ArtistBanner")
+  labelLogos     Label[]      @relation("LabelLogo")
+  labelBanners   Label[]      @relation("LabelBanner")
+  albumCovers    Album[]      @relation("AlbumCover")
+  trackCovers    Track[]      @relation("TrackCover")
+  trackAudios    Track[]      @relation("TrackAudio")
+  videoOriginals Video[]      @relation("VideoOriginal")
+  videoThumbs    Video[]      @relation("VideoThumbnail")
+  ringtoneAudios Ringtone[]
+  playlistCovers Playlist[]
+  adCreatives    AdCreative[]
+
+  @@unique([bucket, storageKey])
+  @@index([parentId, kind])
+  @@index([status, createdAt])
+  @@index([fingerprintHash])
+  @@map("media_assets")
+}
+
+/// HLS AES-128 kalitlari. Kalit o'zi ilova master kaliti bilan shifrlangan (keyEnc).
+model MediaEncryptionKey {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  keyEnc    String    @map("key_enc") @db.Text
+  ivHex     String?   @map("iv_hex") @db.VarChar(32)
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  assets MediaAsset[]
+
+  @@map("media_encryption_keys")
+}
+
+/// Barmoq izi bo'yicha topilgan o'xshashliklar (dublikat/mualliflik huquqi tekshiruvi).
+model AudioFingerprintMatch {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  assetId        String   @map("asset_id") @db.Uuid
+  matchedAssetId String   @map("matched_asset_id") @db.Uuid
+  /// 0..1 o'xshashlik.
+  score          Decimal  @db.Decimal(5, 4)
+  offsetMs       Int?     @map("offset_ms")
+  reviewedById   String?  @map("reviewed_by_id") @db.Uuid
+  /// duplicate | cover | false_positive
+  verdict        String?  @db.VarChar(32)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  asset        MediaAsset @relation("FingerprintSource", fields: [assetId], references: [id], onDelete: Cascade)
+  matchedAsset MediaAsset @relation("FingerprintMatched", fields: [matchedAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, matchedAssetId])
+  @@map("audio_fingerprint_matches")
+}
+
+/// Qo'shiq matni: har til uchun bitta yozuv; oddiy matn va/yoki sinxron (LRC).
+model Lyrics {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  trackId         String        @map("track_id") @db.Uuid
+  /// ISO 639-1 yoki yozuv bilan: uz-Latn, uz-Cyrl, ru, en.
+  language        String        @db.VarChar(8)
+  plainText       String?       @map("plain_text") @db.Text
+  /// LRC formatidagi asl matn.
+  syncedLrc       String?       @map("synced_lrc") @db.Text
+  /// Tahlil qilingan qatorlar: [{"t": 12340, "text": "..."}].
+  syncedLines     Json?         @map("synced_lines")
+  status          ContentStatus @default(draft)
+  source          String?       @db.VarChar(32)
+  createdByUserId String?       @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([trackId, language])
+  @@map("lyrics")
+}
+
+/// Klip va videolar: Zornavo'ga yuklangan fayl yoki YouTube havolasi.
+model Video {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  slug             String           @unique @db.VarChar(160)
+  title            String           @db.VarChar(255)
+  description      String?          @db.Text
+  type             VideoType        @default(music_video)
+  source           VideoSource
+  trackId          String?          @map("track_id") @db.Uuid
+  youtubeVideoId   String?          @map("youtube_video_id") @db.VarChar(20)
+  originalAssetId  String?          @map("original_asset_id") @db.Uuid
+  thumbnailAssetId String?          @map("thumbnail_asset_id") @db.Uuid
+  durationMs       Int?             @map("duration_ms")
+  explicit         Boolean          @default(false)
+  status           ContentStatus    @default(draft)
+  rightsHolderType RightsHolderType @map("rights_holder_type")
+  ownerArtistId    String?          @map("owner_artist_id") @db.Uuid
+  ownerLabelId     String?          @map("owner_label_id") @db.Uuid
+  uploadedByUserId String?          @map("uploaded_by_user_id") @db.Uuid
+  releaseAt        DateTime?        @map("release_at") @db.Timestamptz(3)
+  publishedAt      DateTime?        @map("published_at") @db.Timestamptz(3)
+  takenDownAt      DateTime?        @map("taken_down_at") @db.Timestamptz(3)
+  takedownReason   TakedownReason?  @map("takedown_reason")
+  viewCount        BigInt           @default(0) @map("view_count")
+  likeCount        Int              @default(0) @map("like_count")
+  metadata         Json?
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  track       Track?        @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  original    MediaAsset?   @relation("VideoOriginal", fields: [originalAssetId], references: [id], onDelete: SetNull)
+  thumbnail   MediaAsset?   @relation("VideoThumbnail", fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
+  ownerArtist Artist?       @relation("VideoOwnerArtist", fields: [ownerArtistId], references: [id], onDelete: Restrict)
+  ownerLabel  Label?        @relation("VideoOwnerLabel", fields: [ownerLabelId], references: [id], onDelete: Restrict)
+  artists     VideoArtist[]
+  likes       VideoLike[]
+  comments    Comment[]
+
+  @@index([status, publishedAt])
+  @@index([trackId])
+  @@map("videos")
+}
+
+model VideoArtist {
+  videoId  String          @map("video_id") @db.Uuid
+  artistId String          @map("artist_id") @db.Uuid
+  role     TrackArtistRole @default(primary)
+  position Int             @default(0)
+
+  video  Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([videoId, artistId, role])
+  @@index([artistId])
+  @@map("video_artists")
+}
+
+/// Ringtonlar: trekdan kesilgan parcha yoki alohida fayl.
+model Ringtone {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  title           String        @db.VarChar(255)
+  trackId         String?       @map("track_id") @db.Uuid
+  artistId        String?       @map("artist_id") @db.Uuid
+  audioAssetId    String?       @map("audio_asset_id") @db.Uuid
+  startMs         Int?          @map("start_ms")
+  durationMs      Int           @default(30000) @map("duration_ms")
+  status          ContentStatus @default(draft)
+  downloadCount   Int           @default(0) @map("download_count")
+  createdByUserId String?       @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  track     Track?             @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  artist    Artist?            @relation(fields: [artistId], references: [id], onDelete: SetNull)
+  audio     MediaAsset?        @relation(fields: [audioAssetId], references: [id], onDelete: SetNull)
+  downloads RingtoneDownload[]
+
+  @@index([status, createdAt])
+  @@index([artistId])
+  @@map("ringtones")
+}
+
+/// Rington yuklab olishlar (bepul foydalanuvchilar limiti uchun).
+model RingtoneDownload {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  ringtoneId String   @map("ringtone_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  ringtone Ringtone @relation(fields: [ringtoneId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ringtone_downloads")
+}
+
+// =====================================================================
+// 4. MODERATSIYA, SHIKOYATLAR, MUALLIFLIK HUQUQI, FIRIBGARLIK
+// =====================================================================
+
+/// Moderatsiya navbatidagi element (polimorf: targetType + targetId).
+model ModerationItem {
+  id            String               @id @default(uuid(7)) @db.Uuid
+  targetType    ModerationTargetType @map("target_type")
+  targetId      String               @map("target_id") @db.Uuid
+  status        ModerationStatus     @default(pending)
+  priority      Int                  @default(0)
+  /// Har qayta yuborishda oshadi.
+  revision      Int                  @default(1)
+  /// Avtomatik tasdiqlangan (ishonchli artist/leybl) — keyinroq tekshiriladi.
+  autoApproved  Boolean              @default(false) @map("auto_approved")
+  /// Yuborilgan paytdagi metama'lumotlar nusxasi.
+  snapshot      Json?
+  /// Avtomatik tekshiruv natijalari (fingerprint, so'kinish filtri, rasm).
+  autoChecks    Json?                @map("auto_checks")
+  submittedById String?              @map("submitted_by_id") @db.Uuid
+  artistId      String?              @map("artist_id") @db.Uuid
+  labelId       String?              @map("label_id") @db.Uuid
+  assignedToId  String?              @map("assigned_to_id") @db.Uuid
+  slaDueAt      DateTime?            @map("sla_due_at") @db.Timestamptz(3)
+  resolvedAt    DateTime?            @map("resolved_at") @db.Timestamptz(3)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  decisions ModerationDecision[]
+  reports   Report[]
+
+  @@index([status, priority, createdAt])
+  @@index([targetType, targetId])
+  @@index([assignedToId, status])
+  @@map("moderation_items")
+}
+
+/// Moderator qarori va sababi. O'zgarmas tarix.
+model ModerationDecision {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  itemId      String            @map("item_id") @db.Uuid
+  moderatorId String?           @map("moderator_id") @db.Uuid
+  action      ModerationAction
+  fromStatus  ModerationStatus? @map("from_status")
+  toStatus    ModerationStatus? @map("to_status")
+  reasonId    String?           @map("reason_id") @db.Uuid
+  note        String?           @db.Text
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  item   ModerationItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  reason ModerationReason? @relation(fields: [reasonId], references: [id], onDelete: SetNull)
+
+  @@index([itemId, createdAt])
+  @@map("moderation_decisions")
+}
+
+/// Rad etish sabablari ro'yxati (admin boshqaradi, 4 tilda).
+model ModerationReason {
+  id          String                 @id @default(uuid(7)) @db.Uuid
+  code        String                 @unique @db.VarChar(64)
+  labelI18n   Json                   @map("label_i18n")
+  targetTypes ModerationTargetType[] @map("target_types")
+  isActive    Boolean                @default(true) @map("is_active")
+  sortOrder   Int                    @default(0) @map("sort_order")
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  decisions ModerationDecision[]
+
+  @@map("moderation_reasons")
+}
+
+/// Foydalanuvchi shikoyatlari.
+model Report {
+  id               String               @id @default(uuid(7)) @db.Uuid
+  reporterUserId   String?              @map("reporter_user_id") @db.Uuid
+  targetType       ModerationTargetType @map("target_type")
+  targetId         String               @map("target_id") @db.Uuid
+  reason           ReportReason
+  details          String?              @db.Text
+  status           ReportStatus         @default(open)
+  moderationItemId String?              @map("moderation_item_id") @db.Uuid
+  handledById      String?              @map("handled_by_id") @db.Uuid
+  handledAt        DateTime?            @map("handled_at") @db.Timestamptz(3)
+  resolutionNote   String?              @map("resolution_note") @db.Text
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reporter       User?           @relation(fields: [reporterUserId], references: [id], onDelete: SetNull)
+  moderationItem ModerationItem? @relation(fields: [moderationItemId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
+}
+
+/// Mualliflik huquqi shikoyati / olib tashlash so'rovi (takedown).
+model CopyrightClaim {
+  id                   String               @id @default(uuid(7)) @db.Uuid
+  claimantUserId       String?              @map("claimant_user_id") @db.Uuid
+  claimantName         String               @map("claimant_name") @db.VarChar(200)
+  claimantOrganization String?              @map("claimant_organization") @db.VarChar(255)
+  claimantEmail        String?              @map("claimant_email") @db.VarChar(254)
+  claimantPhone        String?              @map("claimant_phone") @db.VarChar(20)
+  targetType           ModerationTargetType @map("target_type")
+  targetId             String               @map("target_id") @db.Uuid
+  /// Asl asar haqida ma'lumot.
+  originalWork         String?              @map("original_work") @db.Text
+  description          String               @db.Text
+  evidenceAssetIds     String[]             @default([]) @map("evidence_asset_ids") @db.Uuid
+  /// Shikoyatchi qasamyodi ("men huquq egasiman").
+  declarationAccepted  Boolean              @default(false) @map("declaration_accepted")
+  status               CopyrightClaimStatus @default(submitted)
+  decidedById          String?              @map("decided_by_id") @db.Uuid
+  decidedAt            DateTime?            @map("decided_at") @db.Timestamptz(3)
+  resolution           String?              @db.Text
+  ip                   String?              @db.Inet
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  disputes ClaimDispute[]
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("copyright_claims")
+}
+
+/// Kontent egasining e'tirozi (counter-notice).
+model ClaimDispute {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  claimId          String        @map("claim_id") @db.Uuid
+  filedByUserId    String?       @map("filed_by_user_id") @db.Uuid
+  artistId         String?       @map("artist_id") @db.Uuid
+  labelId          String?       @map("label_id") @db.Uuid
+  statement        String        @db.Text
+  evidenceAssetIds String[]      @default([]) @map("evidence_asset_ids") @db.Uuid
+  status           DisputeStatus @default(open)
+  decidedById      String?       @map("decided_by_id") @db.Uuid
+  decidedAt        DateTime?     @map("decided_at") @db.Timestamptz(3)
+  resolution       String?       @db.Text
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  claim CopyrightClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
+  @@index([status])
+  @@map("claim_disputes")
+}
+
+/// Firibgarlik belgilari (bot tinglashlar, soxta akkauntlar, qurilmalar). Tasdiqlansa royaltidan chiqariladi.
+model FraudFlag {
+  id                 String          @id @default(uuid(7)) @db.Uuid
+  targetType         FraudTargetType @map("target_type")
+  /// play_event uchun id; ip uchun null va `ip` to'ldiriladi.
+  targetId           String?         @map("target_id") @db.Uuid
+  ip                 String?         @db.Inet
+  /// Qoida kodi: `rapid_repeat`, `bot_ua`, `vpn_farm` ...
+  rule               String          @db.VarChar(64)
+  score              Int             @default(0)
+  details            Json?
+  status             FraudFlagStatus @default(open)
+  /// Royalti va statistikadan chiqarish.
+  excludeFromRoyalty Boolean         @default(true) @map("exclude_from_royalty")
+  periodStart        DateTime?       @map("period_start") @db.Timestamptz(3)
+  periodEnd          DateTime?       @map("period_end") @db.Timestamptz(3)
+  reviewedById       String?         @map("reviewed_by_id") @db.Uuid
+  reviewedAt         DateTime?       @map("reviewed_at") @db.Timestamptz(3)
+  reviewNote         String?         @map("review_note") @db.Text
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([targetType, targetId])
+  @@index([status, createdAt])
+  @@map("fraud_flags")
+}
+
+// =====================================================================
+// 5. KUTUBXONA: LAYKLAR, PLEYLISTLAR, OBUNALAR, TARIX, OFFLINE
+// =====================================================================
+
+model TrackLike {
+  userId    String   @map("user_id") @db.Uuid
+  trackId   String   @map("track_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([userId, trackId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([trackId])
+  @@map("track_likes")
+}
+
+model AlbumLike {
+  userId    String   @map("user_id") @db.Uuid
+  albumId   String   @map("album_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@id([userId, albumId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([albumId])
+  @@map("album_likes")
+}
+
+/// Pleylistni kutubxonaga saqlash (layk).
+model PlaylistLike {
+  userId     String   @map("user_id") @db.Uuid
+  playlistId String   @map("playlist_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@id([userId, playlistId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([playlistId])
+  @@map("playlist_likes")
+}
+
+model VideoLike {
+  userId    String   @map("user_id") @db.Uuid
+  videoId   String   @map("video_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@id([userId, videoId])
+  @@index([videoId])
+  @@map("video_likes")
+}
+
+/// Pleylistlar: foydalanuvchi, tahririy (admin "to'plamlar") va tizim (haftalik tavsiya, radio).
+model Playlist {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  ownerUserId     String?            @map("owner_user_id") @db.Uuid
+  kind            PlaylistKind       @default(user)
+  title           String             @db.VarChar(200)
+  titleI18n       Json?              @map("title_i18n")
+  description     String?            @db.VarChar(1000)
+  descriptionI18n Json?              @map("description_i18n")
+  coverAssetId    String?            @map("cover_asset_id") @db.Uuid
+  /// Muqova yo'q bo'lsa gradient.
+  coverColor      String?            @map("cover_color") @db.VarChar(120)
+  visibility      PlaylistVisibility @default(private)
+  /// Havola orqali ulashish tokeni (unlisted/private uchun ham).
+  shareToken      String             @unique @map("share_token") @db.VarChar(32)
+  moodId          String?            @map("mood_id") @db.Uuid
+  genreId         String?            @map("genre_id") @db.Uuid
+  /// Tahririy pleylist: rejalashtirilgan nashr.
+  editorialStatus PublishStatus?     @map("editorial_status")
+  publishAt       DateTime?          @map("publish_at") @db.Timestamptz(3)
+  unpublishAt     DateTime?          @map("unpublish_at") @db.Timestamptz(3)
+  isFeatured      Boolean            @default(false) @map("is_featured")
+  sortOrder       Int                @default(0) @map("sort_order")
+  trackCount      Int                @default(0) @map("track_count")
+  durationSec     Int                @default(0) @map("duration_sec")
+  likeCount       Int                @default(0) @map("like_count")
+  metadata        Json?
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  owner  User?           @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  cover  MediaAsset?     @relation(fields: [coverAssetId], references: [id], onDelete: SetNull)
+  mood   Mood?           @relation(fields: [moodId], references: [id], onDelete: SetNull)
+  genre  Genre?          @relation(fields: [genreId], references: [id], onDelete: SetNull)
+  tracks PlaylistTrack[]
+  likes  PlaylistLike[]
+
+  @@index([ownerUserId, updatedAt(sort: Desc)])
+  @@index([kind, editorialStatus, publishAt])
+  @@index([visibility, likeCount])
+  @@map("playlists")
+}
+
+/// Pleylistdagi trek. Tartib — `rank` (fractional indexing, lexicographic satr, "C" collation bilan solishtiriladi):
+/// ikki element orasiga qo'shish boshqa qatorlarni o'zgartirmaydi.
+model PlaylistTrack {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  playlistId    String   @map("playlist_id") @db.Uuid
+  trackId       String   @map("track_id") @db.Uuid
+  rank          String   @db.VarChar(64)
+  addedByUserId String?  @map("added_by_user_id") @db.Uuid
+  addedAt       DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  track    Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, rank])
+  @@index([trackId])
+  @@map("playlist_tracks")
+}
+
+/// Artistga obuna (yangi reliz bildirishnomasi).
+model ArtistFollow {
+  userId    String   @map("user_id") @db.Uuid
+  artistId  String   @map("artist_id") @db.Uuid
+  notify    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([userId, artistId])
+  @@index([artistId, createdAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("artist_follows")
+}
+
+/// Foydalanuvchiga obuna (keyingi bosqich: do'stlar faolligi lentasi).
+model UserFollow {
+  followerId String   @map("follower_id") @db.Uuid
+  followeeId String   @map("followee_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  follower User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followee User @relation("Followee", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+  @@index([followeeId])
+  @@map("user_follows")
+}
+
+/// Foydalanuvchiga ko'rinadigan tinglash tarixi ("yaqinda tinglanganlar"). Foydalanuvchi o'chira oladi.
+/// Analitika va royalti uchun o'zgarmas manba — play_events.
+model PlayHistory {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  trackId     String      @map("track_id") @db.Uuid
+  source      PlaySource?
+  /// playlist | album | artist | radio ...
+  contextType String?     @map("context_type") @db.VarChar(32)
+  contextId   String?     @map("context_id") @db.Uuid
+  playedAt    DateTime    @default(now()) @map("played_at") @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([userId, playedAt(sort: Desc)])
+  @@map("play_history")
+}
+
+/// Offline yuklab olingan treklar (qurilma bo'yicha, litsenziya muddati bilan).
+model Download {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  userId           String         @map("user_id") @db.Uuid
+  deviceId         String         @map("device_id") @db.Uuid
+  trackId          String         @map("track_id") @db.Uuid
+  quality          AudioQuality   @default(normal)
+  status           DownloadStatus @default(pending)
+  /// Qurilma kaliti versiyasi (kalit almashsa qayta yuklash).
+  keyVersion       Int            @default(1) @map("key_version")
+  licenseExpiresAt DateTime       @map("license_expires_at") @db.Timestamptz(3)
+  lastValidatedAt  DateTime?      @map("last_validated_at") @db.Timestamptz(3)
+  revokedAt        DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  track  Track  @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, trackId])
+  @@index([userId, status])
+  @@index([licenseExpiresAt])
+  @@map("downloads")
+}
+
+model SearchHistory {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  query       String   @db.VarChar(200)
+  /// Natijadan tanlangan element (ixtiyoriy).
+  clickedType String?  @map("clicked_type") @db.VarChar(32)
+  clickedId   String?  @map("clicked_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("search_history")
+}
+
+/// Oxirgi ijro holati (qurilmalar orasida davom ettirish / keyinroq Connect).
+model PlaybackState {
+  userId     String   @id @map("user_id") @db.Uuid
+  deviceId   String?  @map("device_id") @db.Uuid
+  trackId    String?  @map("track_id") @db.Uuid
+  positionMs Int      @default(0) @map("position_ms")
+  /// Navbat: [{"trackId": "...", "source": "..."}], shuffle/repeat holati.
+  queue      Json?
+  context    Json?
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("playback_states")
+}
+
+/// Yil yakunlari (Wrapped) — worker hisoblaydi.
+model WrappedReport {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  year      Int
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
+  @@map("wrapped_reports")
+}
+
+// =====================================================================
+// 6. IJTIMOIY: IZOHLAR, ULASHISH, BILDIRISHNOMALAR
+// =====================================================================
+
+/// Izohlar trek yoki video ostida; javoblar (parentId), artist nomidan javob (asArtistId), trekdagi vaqt.
+model Comment {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  trackId       String?       @map("track_id") @db.Uuid
+  videoId       String?       @map("video_id") @db.Uuid
+  parentId      String?       @map("parent_id") @db.Uuid
+  /// Tarmoq ildizi (javoblarni tez olish uchun).
+  rootId        String?       @map("root_id") @db.Uuid
+  asArtistId    String?       @map("as_artist_id") @db.Uuid
+  body          String        @db.VarChar(2000)
+  /// Trekdagi vaqt (ms), ixtiyoriy.
+  timestampMs   Int?          @map("timestamp_ms")
+  status        CommentStatus @default(published)
+  /// So'kinish filtri natijasi.
+  toxicityScore Decimal?      @map("toxicity_score") @db.Decimal(4, 3)
+  isPinned      Boolean       @default(false) @map("is_pinned")
+  likeCount     Int           @default(0) @map("like_count")
+  replyCount    Int           @default(0) @map("reply_count")
+  editedAt      DateTime?     @map("edited_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track    Track?        @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  video    Video?        @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  parent   Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Comment[]     @relation("CommentReplies")
+  asArtist Artist?       @relation("CommentAsArtist", fields: [asArtistId], references: [id], onDelete: SetNull)
+  likes    CommentLike[]
+
+  @@index([trackId, status, createdAt(sort: Desc)])
+  @@index([videoId, status, createdAt(sort: Desc)])
+  @@index([rootId, createdAt])
+  @@index([userId, createdAt])
+  @@map("comments")
+}
+
+model CommentLike {
+  userId    String   @map("user_id") @db.Uuid
+  commentId String   @map("comment_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, commentId])
+  @@index([commentId])
+  @@map("comment_likes")
+}
+
+model Share {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  userId     String?         @map("user_id") @db.Uuid
+  targetType ShareTargetType @map("target_type")
+  targetId   String          @map("target_id") @db.Uuid
+  channel    ShareChannel
+  /// Qisqa havola kodi (zornavo.com/s/<code>).
+  shortCode  String?         @unique @map("short_code") @db.VarChar(16)
+  clickCount Int             @default(0) @map("click_count")
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId, createdAt])
+  @@map("shares")
+}
+
+/// Ilova ichidagi bildirishnoma. Matn i18n kalit + parametrlar orqali.
+model Notification {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  type       NotificationType
+  /// i18n kaliti, masalan `notifications.new_release`.
+  titleKey   String           @map("title_key") @db.VarChar(120)
+  params     Json?
+  /// Bosilganda ochiladigan ichki havola/maqsad.
+  data       Json?
+  imageUrl   String?          @map("image_url") @db.VarChar(500)
+  campaignId String?          @map("campaign_id") @db.Uuid
+  readAt     DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign   PushCampaign?          @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+/// Bildirishnomaning har bir kanal bo'yicha yetkazilishi (push, email, sms).
+model NotificationDelivery {
+  id                String              @id @default(uuid(7)) @db.Uuid
+  notificationId    String              @map("notification_id") @db.Uuid
+  channel           NotificationChannel
+  status            DeliveryStatus      @default(pending)
+  pushTokenId       String?             @map("push_token_id") @db.Uuid
+  providerMessageId String?             @map("provider_message_id") @db.VarChar(255)
+  error             String?             @db.Text
+  sentAt            DateTime?           @map("sent_at") @db.Timestamptz(3)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId])
+  @@index([status, createdAt])
+  @@map("notification_deliveries")
+}
+
+model PushToken {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  deviceId   String?      @map("device_id") @db.Uuid
+  provider   PushProvider
+  token      String       @unique @db.VarChar(512)
+  locale     String?      @db.VarChar(8)
+  lastSeenAt DateTime     @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt  DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+model NotificationPreference {
+  userId    String              @map("user_id") @db.Uuid
+  type      NotificationType
+  channel   NotificationChannel
+  enabled   Boolean             @default(true)
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type, channel])
+  @@map("notification_preferences")
+}
+
+/// Admin yuboradigan ommaviy push/email kampaniyalari (segment bo'yicha).
+model PushCampaign {
+  id           String                @id @default(uuid(7)) @db.Uuid
+  name         String                @db.VarChar(200)
+  channels     NotificationChannel[]
+  /// Har til uchun matn: {"uz-Latn": {"title": "...", "body": "..."}, ...}
+  contentI18n  Json                  @map("content_i18n")
+  data         Json?
+  imageUrl     String?               @map("image_url") @db.VarChar(500)
+  /// Segment: {"locales": [...], "platforms": [...], "plans": [...], "cities": [...], "lastActiveDays": 30}
+  segment      Json
+  status       CampaignStatus        @default(draft)
+  scheduledAt  DateTime?             @map("scheduled_at") @db.Timestamptz(3)
+  startedAt    DateTime?             @map("started_at") @db.Timestamptz(3)
+  completedAt  DateTime?             @map("completed_at") @db.Timestamptz(3)
+  /// {"targeted": 0, "sent": 0, "delivered": 0, "opened": 0, "failed": 0}
+  stats        Json?
+  createdById  String?               @map("created_by_id") @db.Uuid
+  approvedById String?               @map("approved_by_id") @db.Uuid
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  notifications Notification[]
+
+  @@index([status, scheduledAt])
+  @@map("push_campaigns")
+}
+
+// =====================================================================
+// 7. TINGLASH HISOBI VA STATISTIKA
+// =====================================================================
+
+/// Har bir tinglash (o'zgarmas jurnal). Royalti va statistika manbai.
+/// OYLAR BO'YICHA BO'LINGAN (PARTITION BY RANGE (occurred_at)) — raw SQL migratsiyada
+/// (`*_play_events_partitioning`). Shu sababli PK (id, occurred_at) va boshqa jadvallarga FK yo'q
+/// (yozish tezligi va bo'limlarni arxivlash/ClickHouse'ga ko'chirish uchun).
+model PlayEvent {
+  id                 String           @default(uuid(7)) @db.Uuid
+  occurredAt         DateTime         @map("occurred_at") @db.Timestamptz(3)
+  userId             String           @map("user_id") @db.Uuid
+  trackId            String           @map("track_id") @db.Uuid
+  albumId            String?          @map("album_id") @db.Uuid
+  /// Trekning asosiy artisti (statistika uchun denormalizatsiya).
+  artistId           String?          @map("artist_id") @db.Uuid
+  /// Tinglash paytidagi huquq egasi (royalti egasi keyin o'zgarsa ham to'g'ri hisob).
+  rightsHolderType   RightsHolderType @map("rights_holder_type")
+  rightsHolderId     String           @map("rights_holder_id") @db.Uuid
+  sessionId          String?          @map("session_id") @db.Uuid
+  deviceId           String?          @map("device_id") @db.Uuid
+  platform           DevicePlatform?
+  appVersion         String?          @map("app_version") @db.VarChar(40)
+  source             PlaySource       @default(other)
+  contextType        String?          @map("context_type") @db.VarChar(32)
+  contextId          String?          @map("context_id") @db.Uuid
+  durationListenedMs Int              @map("duration_listened_ms")
+  trackDurationMs    Int              @map("track_duration_ms")
+  /// min_play_seconds (default 30 s) dan oshgan va firibgarlik filtridan o'tgan.
+  counted            Boolean          @default(false)
+  /// Nega hisoblanmadi: too_short | rate_limited | fraud | duplicate ...
+  notCountedReason   String?          @map("not_counted_reason") @db.VarChar(32)
+  skipped            Boolean          @default(false)
+  quality            AudioQuality?
+  isOffline          Boolean          @default(false) @map("is_offline")
+  /// Tinglash paytida Premium bo'lganmi (daromad hovuzlari uchun).
+  isPremium          Boolean          @default(false) @map("is_premium")
+  ip                 String?          @db.Inet
+  countryCode        String?          @map("country_code") @db.Char(2)
+  regionCode         String?          @map("region_code") @db.VarChar(10)
+  city               String?          @db.VarChar(100)
+  fraudFlagged       Boolean          @default(false) @map("fraud_flagged")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([id, occurredAt])
+  @@index([trackId, occurredAt])
+  @@index([userId, occurredAt])
+  @@index([artistId, occurredAt])
+  @@index([rightsHolderId, occurredAt])
+  @@map("play_events")
+}
+
+/// Kunlik trek statistikasi (har kecha play_events'dan).
+model DailyTrackStats {
+  date            DateTime @db.Date
+  trackId         String   @map("track_id") @db.Uuid
+  plays           Int      @default(0)
+  /// Hisoblanmagan ijrolar ham kiradi.
+  streamsTotal    Int      @default(0) @map("streams_total")
+  uniqueListeners Int      @default(0) @map("unique_listeners")
+  listenMs        BigInt   @default(0) @map("listen_ms")
+  skips           Int      @default(0)
+  likes           Int      @default(0)
+  playlistAdds    Int      @default(0) @map("playlist_adds")
+  shares          Int      @default(0)
+  premiumPlays    Int      @default(0) @map("premium_plays")
+  /// {"search": 10, "playlist": 5, ...}
+  bySource        Json?    @map("by_source")
+  /// {"UZ": 100, "RU": 20}
+  byCountry       Json?    @map("by_country")
+  byCity          Json?    @map("by_city")
+  byPlatform      Json?    @map("by_platform")
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([date, trackId])
+  @@index([trackId, date])
+  @@map("daily_track_stats")
+}
+
+/// Kunlik artist statistikasi (kabinet grafiklari, demografiya).
+model DailyArtistStats {
+  date            DateTime @db.Date
+  artistId        String   @map("artist_id") @db.Uuid
+  plays           Int      @default(0)
+  uniqueListeners Int      @default(0) @map("unique_listeners")
+  listenMs        BigInt   @default(0) @map("listen_ms")
+  newFollowers    Int      @default(0) @map("new_followers")
+  lostFollowers   Int      @default(0) @map("lost_followers")
+  likes           Int      @default(0)
+  playlistAdds    Int      @default(0) @map("playlist_adds")
+  bySource        Json?    @map("by_source")
+  byCountry       Json?    @map("by_country")
+  byCity          Json?    @map("by_city")
+  byPlatform      Json?    @map("by_platform")
+  /// {"18-24": 100, ...}
+  byAgeBand       Json?    @map("by_age_band")
+  byGender        Json?    @map("by_gender")
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([date, artistId])
+  @@index([artistId, date])
+  @@map("daily_artist_stats")
+}
+
+/// Platforma bo'yicha kunlik ko'rsatkichlar (admin dashboard).
+model DailyPlatformStats {
+  date             DateTime @db.Date
+  activeUsers      Int      @default(0) @map("active_users")
+  newUsers         Int      @default(0) @map("new_users")
+  plays            BigInt   @default(0)
+  listenMs         BigInt   @default(0) @map("listen_ms")
+  premiumUsers     Int      @default(0) @map("premium_users")
+  newSubscriptions Int      @default(0) @map("new_subscriptions")
+  revenueMinor     BigInt   @default(0) @map("revenue_minor")
+  currency         String   @default("UZS") @db.Char(3)
+  byPlatform       Json?    @map("by_platform")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([date])
+  @@map("daily_platform_stats")
+}
+
+/// Chartlar (kunlik/haftalik/oylik, umumiy yoki janr bo'yicha).
+model Chart {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  period      ChartPeriod
+  /// null — umumiy chart.
+  genreId     String?     @map("genre_id") @db.Uuid
+  countryCode String?     @map("country_code") @db.Char(2)
+  periodStart DateTime    @map("period_start") @db.Date
+  periodEnd   DateTime    @map("period_end") @db.Date
+  publishedAt DateTime?   @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  entries ChartEntry[]
+
+  @@unique([period, genreId, countryCode, periodStart])
+  @@index([period, periodStart])
+  @@map("charts")
+}
+
+model ChartEntry {
+  chartId          String @map("chart_id") @db.Uuid
+  position         Int
+  trackId          String @map("track_id") @db.Uuid
+  plays            Int
+  previousPosition Int?   @map("previous_position")
+  peakPosition     Int?   @map("peak_position")
+  weeksOnChart     Int?   @map("weeks_on_chart")
+
+  chart Chart @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([chartId, position])
+  @@index([trackId])
+  @@map("chart_entries")
+}
+
+// =====================================================================
+// 8. SHARTNOMALAR VA IMZOLAR
+// =====================================================================
+
+model ContractTemplate {
+  id                String           @id @default(uuid(7)) @db.Uuid
+  /// artist_distribution | label_distribution | terms_of_use | privacy_policy ...
+  code              String           @unique @db.VarChar(64)
+  audience          ContractAudience
+  titleI18n         Json             @map("title_i18n")
+  /// Imzo talab qilinadimi (yoki faqat "roziman").
+  requiresSignature Boolean          @default(true) @map("requires_signature")
+  isActive          Boolean          @default(true) @map("is_active")
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  versions ContractVersion[]
+
+  @@map("contract_templates")
+}
+
+/// Shartnoma versiyasi. Yangi versiya chiqsa — qayta imzolash so'raladi (requiresResign).
+model ContractVersion {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  templateId     String                @map("template_id") @db.Uuid
+  version        Int
+  status         ContractVersionStatus @default(draft)
+  changelog      String?               @db.Text
+  requiresResign Boolean               @default(true) @map("requires_resign")
+  effectiveAt    DateTime?             @map("effective_at") @db.Timestamptz(3)
+  publishedAt    DateTime?             @map("published_at") @db.Timestamptz(3)
+  createdById    String?               @map("created_by_id") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  template   ContractTemplate      @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  texts      ContractVersionText[]
+  signatures ContractSignature[]
+
+  @@unique([templateId, version])
+  @@map("contract_versions")
+}
+
+/// Versiya matni har til uchun; sha256 imzoda saqlanadi.
+model ContractVersionText {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  versionId String   @map("version_id") @db.Uuid
+  locale    String   @db.VarChar(8)
+  /// Markdown matn.
+  body      String   @db.Text
+  sha256    String   @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  version ContractVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, locale])
+  @@map("contract_version_texts")
+}
+
+/// Imzo: kim, qachon, IP, qurilma, versiya, matn xeshi, SMS tasdiq, PDF. O'zgartirilmaydi.
+model ContractSignature {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  versionId        String          @map("version_id") @db.Uuid
+  signerUserId     String          @map("signer_user_id") @db.Uuid
+  /// Kim nomidan: artist, leybl yoki o'zi (null).
+  artistId         String?         @map("artist_id") @db.Uuid
+  labelId          String?         @map("label_id") @db.Uuid
+  method           SignatureMethod
+  locale           String          @db.VarChar(8)
+  textSha256       String          @map("text_sha256") @db.VarChar(64)
+  ip               String          @db.Inet
+  userAgent        String          @map("user_agent") @db.VarChar(512)
+  deviceId         String?         @map("device_id") @db.Uuid
+  /// SMS tasdiq: otp_codes.id va telefon (sms_otp usuli).
+  otpCodeId        String?         @map("otp_code_id") @db.Uuid
+  signerPhone      String?         @map("signer_phone") @db.VarChar(20)
+  /// E-IMZO (keyingi bosqich): PKCS#7 imzo va sertifikat ma'lumotlari.
+  eimzoSignature   String?         @map("eimzo_signature") @db.Text
+  eimzoCertificate Json?           @map("eimzo_certificate")
+  pdfAssetId       String?         @map("pdf_asset_id") @db.Uuid
+  /// R2'dagi imzolangan PDF kaliti (zornavo-backups).
+  pdfStorageKey    String?         @map("pdf_storage_key") @db.VarChar(512)
+  pdfSha256        String?         @map("pdf_sha256") @db.VarChar(64)
+  signedAt         DateTime        @default(now()) @map("signed_at") @db.Timestamptz(3)
+  supersededAt     DateTime?       @map("superseded_at") @db.Timestamptz(3)
+  revokedAt        DateTime?       @map("revoked_at") @db.Timestamptz(3)
+  revokeReason     String?         @map("revoke_reason") @db.Text
+
+  version ContractVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  signer  User            @relation(fields: [signerUserId], references: [id], onDelete: Restrict)
+  artist  Artist?         @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label   Label?          @relation(fields: [labelId], references: [id], onDelete: Restrict)
+
+  @@index([signerUserId])
+  @@index([artistId])
+  @@index([labelId])
+  @@index([versionId])
+  @@map("contract_signatures")
+}
+
+// =====================================================================
+// 9. OBUNA VA TO'LOVLAR
+// =====================================================================
+
+/// Tarif. code: individual | duo | family | student (packages/shared PLAN_CODES).
+model Plan {
+  id                          String   @id @default(uuid(7)) @db.Uuid
+  code                        String   @unique @db.VarChar(32)
+  nameI18n                    Json     @map("name_i18n")
+  descriptionI18n             Json?    @map("description_i18n")
+  /// Imkoniyatlar: {"adFree":true,"offline":true,"maxQuality":"high","unlimitedSkips":true,"earlyAccess":true}
+  features                    Json
+  maxMembers                  Int      @default(1) @map("max_members")
+  requiresStudentVerification Boolean  @default(false) @map("requires_student_verification")
+  isActive                    Boolean  @default(true) @map("is_active")
+  isPublic                    Boolean  @default(true) @map("is_public")
+  sortOrder                   Int      @default(0) @map("sort_order")
+  metadata                    Json?
+  createdAt                   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  prices        PlanPrice[]
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+/// Narx: davr + valyuta. Narx o'zgarsa yangi yozuv (eski obunalar eski narxda qolishi mumkin).
+model PlanPrice {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  planId              String        @map("plan_id") @db.Uuid
+  period              BillingPeriod
+  intervalCount       Int           @default(1) @map("interval_count")
+  currency            String        @default("UZS") @db.Char(3)
+  amountMinor         BigInt        @map("amount_minor")
+  trialDays           Int           @default(0) @map("trial_days")
+  isActive            Boolean       @default(true) @map("is_active")
+  validFrom           DateTime?     @map("valid_from") @db.Timestamptz(3)
+  validTo             DateTime?     @map("valid_to") @db.Timestamptz(3)
+  appStoreProductId   String?       @map("app_store_product_id") @db.VarChar(255)
+  googlePlayProductId String?       @map("google_play_product_id") @db.VarChar(255)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  plan          Plan           @relation(fields: [planId], references: [id], onDelete: Restrict)
+  subscriptions Subscription[]
+
+  @@index([planId, isActive])
+  @@map("plan_prices")
+}
+
+/// Obuna. Holatlar: pending → trialing/active → past_due (3 kun imtiyoz) → canceled/expired.
+model Subscription {
+  id                     String             @id @default(uuid(7)) @db.Uuid
+  userId                 String             @map("user_id") @db.Uuid
+  planId                 String             @map("plan_id") @db.Uuid
+  planPriceId            String?            @map("plan_price_id") @db.Uuid
+  status                 SubscriptionStatus @default(pending)
+  provider               BillingProvider
+  externalSubscriptionId String?            @map("external_subscription_id") @db.VarChar(255)
+  paymentMethodId        String?            @map("payment_method_id") @db.Uuid
+  currentPeriodStart     DateTime?          @map("current_period_start") @db.Timestamptz(3)
+  currentPeriodEnd       DateTime?          @map("current_period_end") @db.Timestamptz(3)
+  trialEndsAt            DateTime?          @map("trial_ends_at") @db.Timestamptz(3)
+  graceUntil             DateTime?          @map("grace_until") @db.Timestamptz(3)
+  autoRenew              Boolean            @default(true) @map("auto_renew")
+  cancelAtPeriodEnd      Boolean            @default(false) @map("cancel_at_period_end")
+  canceledAt             DateTime?          @map("canceled_at") @db.Timestamptz(3)
+  cancelReason           String?            @map("cancel_reason") @db.VarChar(255)
+  endedAt                DateTime?          @map("ended_at") @db.Timestamptz(3)
+  promoRedemptionId      String?            @map("promo_redemption_id") @db.Uuid
+  metadata               Json?
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  plan          Plan                 @relation(fields: [planId], references: [id], onDelete: Restrict)
+  planPrice     PlanPrice?           @relation(fields: [planPriceId], references: [id], onDelete: SetNull)
+  paymentMethod PaymentMethod?       @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  members       SubscriptionMember[]
+  events        SubscriptionEvent[]
+  payments      Payment[]
+
+  @@unique([provider, externalSubscriptionId])
+  @@index([userId, status])
+  @@index([status, currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+/// Duo/Oila a'zolari (to'lovchi — owner, taklif qilinganlar — member).
+model SubscriptionMember {
+  id              String                   @id @default(uuid(7)) @db.Uuid
+  subscriptionId  String                   @map("subscription_id") @db.Uuid
+  userId          String?                  @map("user_id") @db.Uuid
+  role            SubscriptionMemberRole   @default(member)
+  status          SubscriptionMemberStatus @default(invited)
+  invitePhone     String?                  @map("invite_phone") @db.VarChar(20)
+  inviteTokenHash String?                  @unique @map("invite_token_hash") @db.VarChar(128)
+  inviteExpiresAt DateTime?                @map("invite_expires_at") @db.Timestamptz(3)
+  invitedAt       DateTime                 @default(now()) @map("invited_at") @db.Timestamptz(3)
+  joinedAt        DateTime?                @map("joined_at") @db.Timestamptz(3)
+  removedAt       DateTime?                @map("removed_at") @db.Timestamptz(3)
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, userId])
+  @@index([userId, status])
+  @@map("subscription_members")
+}
+
+/// Obuna holati o'zgarishlari tarixi.
+model SubscriptionEvent {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  subscriptionId String              @map("subscription_id") @db.Uuid
+  fromStatus     SubscriptionStatus? @map("from_status")
+  toStatus       SubscriptionStatus  @map("to_status")
+  reason         String?             @db.VarChar(255)
+  paymentId      String?             @map("payment_id") @db.Uuid
+  actorUserId    String?             @map("actor_user_id") @db.Uuid
+  data           Json?
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, createdAt])
+  @@map("subscription_events")
+}
+
+/// Saqlangan karta/hamyon. Provayder tokeni shifrlangan (providerTokenEnc); karta raqami saqlanmaydi.
+model PaymentMethod {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  userId           String              @map("user_id") @db.Uuid
+  provider         BillingProvider
+  type             PaymentMethodType   @default(card)
+  providerTokenEnc String              @map("provider_token_enc") @db.Text
+  brand            CardBrand?
+  last4            String?             @db.VarChar(4)
+  expMonth         Int?                @map("exp_month")
+  expYear          Int?                @map("exp_year")
+  holderName       String?             @map("holder_name") @db.VarChar(120)
+  isDefault        Boolean             @default(false) @map("is_default")
+  status           PaymentMethodStatus @default(active)
+  metadata         Json?
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+  payments      Payment[]
+
+  @@index([userId, status])
+  @@map("payment_methods")
+}
+
+model Payment {
+  id                    String          @id @default(uuid(7)) @db.Uuid
+  userId                String?         @map("user_id") @db.Uuid
+  subscriptionId        String?         @map("subscription_id") @db.Uuid
+  advertiserId          String?         @map("advertiser_id") @db.Uuid
+  purpose               PaymentPurpose
+  provider              BillingProvider
+  status                PaymentStatus   @default(pending)
+  amountMinor           BigInt          @map("amount_minor")
+  currency              String          @default("UZS") @db.Char(3)
+  /// To'lov tizimi komissiyasi va soliq (royalti sof daromadi uchun).
+  feeMinor              BigInt          @default(0) @map("fee_minor")
+  taxMinor              BigInt          @default(0) @map("tax_minor")
+  refundedMinor         BigInt          @default(0) @map("refunded_minor")
+  /// Click click_trans_id, Payme transaction id, Uzum transId ...
+  providerTransactionId String?         @map("provider_transaction_id") @db.VarChar(255)
+  /// Ichki buyurtma raqami (merchant_trans_id / account).
+  orderRef              String          @unique @map("order_ref") @db.VarChar(64)
+  paymentMethodId       String?         @map("payment_method_id") @db.Uuid
+  promoRedemptionId     String?         @map("promo_redemption_id") @db.Uuid
+  failureCode           String?         @map("failure_code") @db.VarChar(64)
+  failureMessage        String?         @map("failure_message") @db.Text
+  /// Provayderdan kelgan oxirgi xom javob (maxfiy maydonlarsiz).
+  rawPayload            Json?           @map("raw_payload")
+  paidAt                DateTime?       @map("paid_at") @db.Timestamptz(3)
+  canceledAt            DateTime?       @map("canceled_at") @db.Timestamptz(3)
+  metadata              Json?
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  subscription   Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  advertiser     Advertiser?     @relation(fields: [advertiserId], references: [id], onDelete: SetNull)
+  paymentMethod  PaymentMethod?  @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  events         PaymentEvent[]
+  refunds        Refund[]
+  fiscalReceipts FiscalReceipt[]
+
+  @@unique([provider, providerTransactionId])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([subscriptionId])
+  @@map("payments")
+}
+
+/// Provayder webhook/callback'lari (Click prepare/complete, Payme JSON-RPC ...) — xom holda, imzo tekshiruvi natijasi bilan.
+model PaymentEvent {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  paymentId       String?         @map("payment_id") @db.Uuid
+  provider        BillingProvider
+  eventType       String          @map("event_type") @db.VarChar(64)
+  /// Provayder hodisa ID'si (takroriy webhook'larni aniqlash).
+  externalEventId String?         @map("external_event_id") @db.VarChar(255)
+  signatureValid  Boolean         @map("signature_valid")
+  payload         Json
+  ip              String?         @db.Inet
+  processedAt     DateTime?       @map("processed_at") @db.Timestamptz(3)
+  error           String?         @db.Text
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalEventId])
+  @@index([paymentId])
+  @@index([provider, createdAt])
+  @@map("payment_events")
+}
+
+/// Idempotentlik kalitlari (to'lov yaratish, webhook qayta ishlash va boshqa takrorlanmasligi kerak bo'lgan so'rovlar).
+model IdempotencyKey {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  /// `user:<id>` yoki `provider:payme` kabi.
+  scope        String    @db.VarChar(100)
+  key          String    @db.VarChar(255)
+  requestHash  String    @map("request_hash") @db.VarChar(64)
+  responseCode Int?      @map("response_code")
+  responseBody Json?     @map("response_body")
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(3)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model Refund {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  amountMinor      BigInt       @map("amount_minor")
+  currency         String       @default("UZS") @db.Char(3)
+  status           RefundStatus @default(pending)
+  reason           String?      @db.Text
+  providerRefundId String?      @map("provider_refund_id") @db.VarChar(255)
+  requestedById    String?      @map("requested_by_id") @db.Uuid
+  processedAt      DateTime?    @map("processed_at") @db.Timestamptz(3)
+  rawPayload       Json?        @map("raw_payload")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment        Payment         @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  fiscalReceipts FiscalReceipt[]
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+/// Fiskal cheklar (OFD / soliq.uz).
+model FiscalReceipt {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  paymentId   String?             @map("payment_id") @db.Uuid
+  refundId    String?             @map("refund_id") @db.Uuid
+  type        FiscalReceiptType
+  status      FiscalReceiptStatus @default(pending)
+  provider    String              @db.VarChar(32)
+  receiptId   String?             @map("receipt_id") @db.VarChar(128)
+  fiscalSign  String?             @map("fiscal_sign") @db.VarChar(128)
+  terminalId  String?             @map("terminal_id") @db.VarChar(64)
+  qrCodeUrl   String?             @map("qr_code_url") @db.VarChar(500)
+  amountMinor BigInt              @map("amount_minor")
+  currency    String              @default("UZS") @db.Char(3)
+  rawPayload  Json?               @map("raw_payload")
+  issuedAt    DateTime?           @map("issued_at") @db.Timestamptz(3)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  refund  Refund?  @relation(fields: [refundId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([status, createdAt])
+  @@map("fiscal_receipts")
+}
+
+model PromoCode {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  /// Katta harflarda saqlanadi.
+  code           String        @unique @db.VarChar(40)
+  description    String?       @db.VarChar(255)
+  type           PromoCodeType
+  percentOffBps  Int?          @map("percent_off_bps")
+  amountOffMinor BigInt?       @map("amount_off_minor")
+  currency       String?       @db.Char(3)
+  trialDays      Int?          @map("trial_days")
+  freePeriodDays Int?          @map("free_period_days")
+  /// Qo'llaniladigan tariflar (bo'sh — hammasi).
+  planIds        String[]      @default([]) @map("plan_ids") @db.Uuid
+  maxRedemptions Int?          @map("max_redemptions")
+  perUserLimit   Int           @default(1) @map("per_user_limit")
+  redeemedCount  Int           @default(0) @map("redeemed_count")
+  firstTimeOnly  Boolean       @default(false) @map("first_time_only")
+  validFrom      DateTime?     @map("valid_from") @db.Timestamptz(3)
+  validTo        DateTime?     @map("valid_to") @db.Timestamptz(3)
+  isActive       Boolean       @default(true) @map("is_active")
+  createdById    String?       @map("created_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  redemptions PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+model PromoRedemption {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  promoCodeId    String   @map("promo_code_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  subscriptionId String?  @map("subscription_id") @db.Uuid
+  paymentId      String?  @map("payment_id") @db.Uuid
+  discountMinor  BigInt   @default(0) @map("discount_minor")
+  currency       String   @default("UZS") @db.Char(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Restrict)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([promoCodeId, userId])
+  @@map("promo_redemptions")
+}
+
+/// Talaba tarifi uchun tasdiqlash (keyingi bosqich).
+model StudentVerification {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  userId          String             @map("user_id") @db.Uuid
+  status          VerificationStatus @default(pending)
+  institution     String             @db.VarChar(255)
+  documentAssetId String?            @map("document_asset_id") @db.Uuid
+  reviewedById    String?            @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?          @map("reviewed_at") @db.Timestamptz(3)
+  expiresAt       DateTime?          @map("expires_at") @db.Timestamptz(3)
+  note            String?            @db.Text
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("student_verifications")
+}
+
+// =====================================================================
+// 10. REKLAMA (admin hozir, adv.zornavo.com keyin)
+// =====================================================================
+
+model Advertiser {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  name         String        @db.VarChar(200)
+  legalName    String?       @map("legal_name") @db.VarChar(255)
+  taxId        String?       @map("tax_id") @db.VarChar(20)
+  contactEmail String?       @map("contact_email") @db.VarChar(254)
+  contactPhone String?       @map("contact_phone") @db.VarChar(20)
+  status       PartnerStatus @default(pending)
+  /// Oldindan to'langan balans.
+  balanceMinor BigInt        @default(0) @map("balance_minor")
+  currency     String        @default("UZS") @db.Char(3)
+  metadata     Json?
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  members   AdvertiserMember[]
+  campaigns AdCampaign[]
+  payments  Payment[]
+
+  @@map("advertisers")
+}
+
+model AdvertiserMember {
+  id           String               @id @default(uuid(7)) @db.Uuid
+  advertiserId String               @map("advertiser_id") @db.Uuid
+  userId       String               @map("user_id") @db.Uuid
+  role         AdvertiserMemberRole
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  advertiser Advertiser @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([advertiserId, userId])
+  @@map("advertiser_members")
+}
+
+model AdCampaign {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  /// null — admin yaratgan ichki kampaniya.
+  advertiserId       String?          @map("advertiser_id") @db.Uuid
+  name               String           @db.VarChar(200)
+  status             AdCampaignStatus @default(draft)
+  startsAt           DateTime?        @map("starts_at") @db.Timestamptz(3)
+  endsAt             DateTime?        @map("ends_at") @db.Timestamptz(3)
+  pricingModel       AdPricingModel   @default(flat) @map("pricing_model")
+  /// CPM/CPC narxi (minor).
+  bidMinor           BigInt?          @map("bid_minor")
+  budgetMinor        BigInt?          @map("budget_minor")
+  dailyBudgetMinor   BigInt?          @map("daily_budget_minor")
+  spentMinor         BigInt           @default(0) @map("spent_minor")
+  currency           String           @default("UZS") @db.Char(3)
+  totalImpressionCap Int?             @map("total_impression_cap")
+  dailyImpressionCap Int?             @map("daily_impression_cap")
+  /// Chastota: {"perUserPerDay": 3, "everyNTracks": 3}
+  frequencyCap       Json?            @map("frequency_cap")
+  /// Auditoriya: {"locales": [...], "cities": [...], "ageMin": 18, "ageMax": 35, "genders": [...], "platforms": [...], "plans": ["free"]}
+  targeting          Json?
+  priority           Int              @default(0)
+  createdById        String?          @map("created_by_id") @db.Uuid
+  approvedById       String?          @map("approved_by_id") @db.Uuid
+  metadata           Json?
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  advertiser Advertiser?  @relation(fields: [advertiserId], references: [id], onDelete: SetNull)
+  creatives  AdCreative[]
+
+  @@index([status, startsAt, endsAt])
+  @@map("ad_campaigns")
+}
+
+model AdCreative {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  campaignId       String           @map("campaign_id") @db.Uuid
+  format           AdFormat
+  placements       AdPlacement[]
+  status           AdCreativeStatus @default(draft)
+  name             String           @db.VarChar(200)
+  title            String?          @db.VarChar(120)
+  body             String?          @db.VarChar(500)
+  clickUrl         String?          @map("click_url") @db.VarChar(1000)
+  assetId          String?          @map("asset_id") @db.Uuid
+  durationMs       Int?             @map("duration_ms")
+  skippableAfterMs Int?             @map("skippable_after_ms")
+  locale           String?          @db.VarChar(8)
+  weight           Int              @default(1)
+  metadata         Json?
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  campaign   AdCampaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  asset      MediaAsset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  dailyStats DailyAdStats[]
+
+  @@index([campaignId, status])
+  @@map("ad_creatives")
+}
+
+/// Reklama ko'rsatilishi (yuqori hajm; play_events kabi oylar bo'yicha bo'linadi, FK yo'q).
+model AdImpression {
+  id          String          @default(uuid(7)) @db.Uuid
+  occurredAt  DateTime        @map("occurred_at") @db.Timestamptz(3)
+  creativeId  String          @map("creative_id") @db.Uuid
+  campaignId  String          @map("campaign_id") @db.Uuid
+  userId      String?         @map("user_id") @db.Uuid
+  deviceId    String?         @map("device_id") @db.Uuid
+  placement   AdPlacement
+  platform    DevicePlatform?
+  countryCode String?         @map("country_code") @db.Char(2)
+  city        String?         @db.VarChar(100)
+  viewedMs    Int?            @map("viewed_ms")
+  completed   Boolean         @default(false)
+  skipped     Boolean         @default(false)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([id, occurredAt])
+  @@index([campaignId, occurredAt])
+  @@index([creativeId, occurredAt])
+  @@index([userId, occurredAt])
+  @@map("ad_impressions")
+}
+
+model AdClick {
+  id           String   @default(uuid(7)) @db.Uuid
+  occurredAt   DateTime @map("occurred_at") @db.Timestamptz(3)
+  impressionId String?  @map("impression_id") @db.Uuid
+  creativeId   String   @map("creative_id") @db.Uuid
+  campaignId   String   @map("campaign_id") @db.Uuid
+  userId       String?  @map("user_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([id, occurredAt])
+  @@index([campaignId, occurredAt])
+  @@map("ad_clicks")
+}
+
+model DailyAdStats {
+  date        DateTime @db.Date
+  creativeId  String   @map("creative_id") @db.Uuid
+  campaignId  String   @map("campaign_id") @db.Uuid
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+  completions Int      @default(0)
+  uniqueUsers Int      @default(0) @map("unique_users")
+  spendMinor  BigInt   @default(0) @map("spend_minor")
+  currency    String   @default("UZS") @db.Char(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  creative AdCreative @relation(fields: [creativeId], references: [id], onDelete: Cascade)
+
+  @@id([date, creativeId])
+  @@index([campaignId, date])
+  @@map("daily_ad_stats")
+}
+
+// =====================================================================
+// 11. ROYALTI VA TO'LOVLAR (san'atkor/leyblga)
+// =====================================================================
+
+/// Oylik hisob-kitob davri (pro-rata).
+model RoyaltyPeriod {
+  id                     String              @id @default(uuid(7)) @db.Uuid
+  periodStart            DateTime            @map("period_start") @db.Date
+  periodEnd              DateTime            @map("period_end") @db.Date
+  status                 RoyaltyPeriodStatus @default(open)
+  currency               String              @default("UZS") @db.Char(3)
+  grossRevenueMinor      BigInt              @default(0) @map("gross_revenue_minor")
+  paymentFeesMinor       BigInt              @default(0) @map("payment_fees_minor")
+  taxesMinor             BigInt              @default(0) @map("taxes_minor")
+  netRevenueMinor        BigInt              @default(0) @map("net_revenue_minor")
+  platformShareBps       Int                 @default(3000) @map("platform_share_bps")
+  platformShareMinor     BigInt              @default(0) @map("platform_share_minor")
+  /// Taqsimlanadigan fond = net - platforma ulushi.
+  poolMinor              BigInt              @default(0) @map("pool_minor")
+  totalCountedPlays      BigInt              @default(0) @map("total_counted_plays")
+  /// Yaxlitlashdan qolgan qoldiq (keyingi davrga o'tkaziladi).
+  roundingRemainderMinor BigInt              @default(0) @map("rounding_remainder_minor")
+  calculatedAt           DateTime?           @map("calculated_at") @db.Timestamptz(3)
+  approvedById           String?             @map("approved_by_id") @db.Uuid
+  approvedAt             DateTime?           @map("approved_at") @db.Timestamptz(3)
+  closedAt               DateTime?           @map("closed_at") @db.Timestamptz(3)
+  notes                  String?             @db.Text
+  metadata               Json?
+  createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  revenueInputs RoyaltyRevenueInput[]
+  statements    RoyaltyStatement[]
+
+  @@unique([periodStart, currency])
+  @@map("royalty_periods")
+}
+
+/// Fond kirimlari: obunalar, reklama, boshqa, tuzatishlar.
+model RoyaltyRevenueInput {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  periodId    String        @map("period_id") @db.Uuid
+  source      RevenueSource
+  description String?       @db.VarChar(255)
+  grossMinor  BigInt        @map("gross_minor")
+  feesMinor   BigInt        @default(0) @map("fees_minor")
+  taxesMinor  BigInt        @default(0) @map("taxes_minor")
+  createdById String?       @map("created_by_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  period RoyaltyPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+
+  @@index([periodId])
+  @@map("royalty_revenue_inputs")
+}
+
+/// Huquq egasi (artist yoki leybl) bo'yicha oylik hisobot.
+/// amount = pool × (egasining hisoblangan tinglashlari / jami hisoblangan tinglashlar).
+model RoyaltyStatement {
+  id           String                 @id @default(uuid(7)) @db.Uuid
+  periodId     String                 @map("period_id") @db.Uuid
+  holderType   RightsHolderType       @map("holder_type")
+  artistId     String?                @map("artist_id") @db.Uuid
+  labelId      String?                @map("label_id") @db.Uuid
+  countedPlays BigInt                 @default(0) @map("counted_plays")
+  /// Ulush, milliondan bir (ppm) — ko'rsatish uchun.
+  sharePpm     Int                    @default(0) @map("share_ppm")
+  amountMinor  BigInt                 @default(0) @map("amount_minor")
+  currency     String                 @default("UZS") @db.Char(3)
+  status       RoyaltyStatementStatus @default(draft)
+  pdfAssetId   String?                @map("pdf_asset_id") @db.Uuid
+  finalizedAt  DateTime?              @map("finalized_at") @db.Timestamptz(3)
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  period RoyaltyPeriod          @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  artist Artist?                @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label  Label?                 @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  lines  RoyaltyStatementLine[]
+
+  @@unique([periodId, holderType, artistId, labelId])
+  @@index([artistId])
+  @@index([labelId])
+  @@map("royalty_statements")
+}
+
+/// Hisobot satri: trek bo'yicha tinglashlar va summa.
+model RoyaltyStatementLine {
+  id           String @id @default(uuid(7)) @db.Uuid
+  statementId  String @map("statement_id") @db.Uuid
+  trackId      String @map("track_id") @db.Uuid
+  countedPlays BigInt @map("counted_plays")
+  /// Bo'linish ulushi (TrackRightsSplit), 10000 = 100%.
+  shareBps     Int    @default(10000) @map("share_bps")
+  amountMinor  BigInt @map("amount_minor")
+  premiumPlays BigInt @default(0) @map("premium_plays")
+
+  statement RoyaltyStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  track     Track            @relation(fields: [trackId], references: [id], onDelete: Restrict)
+
+  @@unique([statementId, trackId])
+  @@index([trackId])
+  @@map("royalty_statement_lines")
+}
+
+/// Huquq egasi balansining ikki tomonlama yozuvlari (balans = SUM(amountMinor)). O'zgartirilmaydi.
+model LedgerEntry {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  holderType  RightsHolderType @map("holder_type")
+  artistId    String?          @map("artist_id") @db.Uuid
+  labelId     String?          @map("label_id") @db.Uuid
+  type        LedgerEntryType
+  /// Musbat — kirim, manfiy — chiqim.
+  amountMinor BigInt           @map("amount_minor")
+  currency    String           @default("UZS") @db.Char(3)
+  statementId String?          @map("statement_id") @db.Uuid
+  payoutId    String?          @map("payout_id") @db.Uuid
+  note        String?          @db.VarChar(500)
+  createdById String?          @map("created_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  artist Artist? @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label  Label?  @relation(fields: [labelId], references: [id], onDelete: Restrict)
+
+  @@index([artistId, createdAt])
+  @@index([labelId, createdAt])
+  @@map("ledger_entries")
+}
+
+/// To'lov rekvizitlari (bank hisobi yoki karta). Raqamlar shifrlangan (detailsEnc), faqat maskalangan ko'rinish ochiq.
+model PayoutAccount {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  holderType      RightsHolderType    @map("holder_type")
+  artistId        String?             @map("artist_id") @db.Uuid
+  labelId         String?             @map("label_id") @db.Uuid
+  type            PayoutAccountType
+  /// Shifrlangan JSON: {"accountNumber","mfo","bankName","cardNumber","pinfl","stir"}.
+  detailsEnc      String              @map("details_enc") @db.Text
+  /// Masalan "HUMO •••• 1234" yoki "2020 8000 •••• 0001".
+  displayMask     String              @map("display_mask") @db.VarChar(64)
+  holderName      String              @map("holder_name") @db.VarChar(200)
+  bankName        String?             @map("bank_name") @db.VarChar(200)
+  isDefault       Boolean             @default(false) @map("is_default")
+  status          PayoutAccountStatus @default(pending_verification)
+  verifiedById    String?             @map("verified_by_id") @db.Uuid
+  verifiedAt      DateTime?           @map("verified_at") @db.Timestamptz(3)
+  createdByUserId String?             @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?           @map("deleted_at") @db.Timestamptz(3)
+
+  artist         Artist?         @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label          Label?          @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  payoutRequests PayoutRequest[]
+  payouts        Payout[]
+
+  @@index([artistId])
+  @@index([labelId])
+  @@map("payout_accounts")
+}
+
+/// Chiqarib olish so'rovi (minimal summadan oshganda).
+model PayoutRequest {
+  id                String              @id @default(uuid(7)) @db.Uuid
+  holderType        RightsHolderType    @map("holder_type")
+  artistId          String?             @map("artist_id") @db.Uuid
+  labelId           String?             @map("label_id") @db.Uuid
+  payoutAccountId   String              @map("payout_account_id") @db.Uuid
+  amountMinor       BigInt              @map("amount_minor")
+  currency          String              @default("UZS") @db.Char(3)
+  status            PayoutRequestStatus @default(pending)
+  requestedByUserId String              @map("requested_by_user_id") @db.Uuid
+  reviewedById      String?             @map("reviewed_by_id") @db.Uuid
+  reviewedAt        DateTime?           @map("reviewed_at") @db.Timestamptz(3)
+  rejectionReason   String?             @map("rejection_reason") @db.Text
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  artist        Artist?       @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label         Label?        @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  payoutAccount PayoutAccount @relation(fields: [payoutAccountId], references: [id], onDelete: Restrict)
+  payouts       Payout[]
+
+  @@index([status, createdAt])
+  @@index([artistId])
+  @@index([labelId])
+  @@map("payout_requests")
+}
+
+/// Haqiqiy pul o'tkazmasi.
+model Payout {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  payoutRequestId  String?          @map("payout_request_id") @db.Uuid
+  holderType       RightsHolderType @map("holder_type")
+  artistId         String?          @map("artist_id") @db.Uuid
+  labelId          String?          @map("label_id") @db.Uuid
+  payoutAccountId  String           @map("payout_account_id") @db.Uuid
+  amountMinor      BigInt           @map("amount_minor")
+  feeMinor         BigInt           @default(0) @map("fee_minor")
+  /// Ushlab qolingan soliq.
+  taxWithheldMinor BigInt           @default(0) @map("tax_withheld_minor")
+  netAmountMinor   BigInt           @map("net_amount_minor")
+  currency         String           @default("UZS") @db.Char(3)
+  status           PayoutStatus     @default(processing)
+  /// Bank to'lov topshirig'i raqami va h.k.
+  externalRef      String?          @map("external_ref") @db.VarChar(255)
+  failureReason    String?          @map("failure_reason") @db.Text
+  paidAt           DateTime?        @map("paid_at") @db.Timestamptz(3)
+  createdById      String?          @map("created_by_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payoutRequest PayoutRequest? @relation(fields: [payoutRequestId], references: [id], onDelete: SetNull)
+  artist        Artist?        @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label         Label?         @relation(fields: [labelId], references: [id], onDelete: Restrict)
+  payoutAccount PayoutAccount  @relation(fields: [payoutAccountId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([artistId])
+  @@index([labelId])
+  @@map("payouts")
+}
+
+// =====================================================================
+// 12. KONTENT BOSHQARUVI (admin): bosh sahifa, premyeralar, CMS, tarjimalar
+// =====================================================================
+
+/// Bosh sahifa bo'limlari (tartib, til, jadval, sozlama).
+model HomeLayoutSection {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  type        HomeSectionType
+  titleI18n   Json?            @map("title_i18n")
+  /// null — barcha tillar.
+  locale      String?          @db.VarChar(8)
+  /// web | ios | android; bo'sh — hammasi.
+  platforms   DevicePlatform[]
+  position    Int              @default(0)
+  /// Bo'lim sozlamasi: {"playlistIds": [...], "limit": 12, "bannerAssetId": "...", "link": "..."}
+  config      Json?
+  isActive    Boolean          @default(true) @map("is_active")
+  startsAt    DateTime?        @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime?        @map("ends_at") @db.Timestamptz(3)
+  createdById String?          @map("created_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([isActive, position])
+  @@map("home_layout_sections")
+}
+
+/// Premyeralar va tavsiya etilgan kontent jadvali.
+model FeaturedItem {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  targetType   FeaturedTargetType @map("target_type")
+  targetId     String             @map("target_id") @db.Uuid
+  /// premiere | featured | hero | spotlight
+  slot         String             @db.VarChar(32)
+  titleI18n    Json?              @map("title_i18n")
+  subtitleI18n Json?              @map("subtitle_i18n")
+  imageAssetId String?            @map("image_asset_id") @db.Uuid
+  locale       String?            @db.VarChar(8)
+  position     Int                @default(0)
+  startsAt     DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime?          @map("ends_at") @db.Timestamptz(3)
+  createdById  String?            @map("created_by_id") @db.Uuid
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([slot, startsAt, endsAt])
+  @@index([targetType, targetId])
+  @@map("featured_items")
+}
+
+/// Statik sahifalar (foydalanuvchi shartnomasi, maxfiylik, FAQ) — har til uchun matn.
+model CmsPage {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  slug        String        @unique @db.VarChar(120)
+  status      PublishStatus @default(draft)
+  publishedAt DateTime?     @map("published_at") @db.Timestamptz(3)
+  updatedById String?       @map("updated_by_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contents CmsPageContent[]
+
+  @@map("cms_pages")
+}
+
+model CmsPageContent {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  pageId         String   @map("page_id") @db.Uuid
+  locale         String   @db.VarChar(8)
+  title          String   @db.VarChar(255)
+  /// Markdown (klientda xavfsiz render qilinadi, innerHTML emas).
+  body           String   @db.Text
+  seoTitle       String?  @map("seo_title") @db.VarChar(255)
+  seoDescription String?  @map("seo_description") @db.VarChar(500)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  page CmsPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, locale])
+  @@map("cms_page_contents")
+}
+
+/// i18n kalitlarini admin paneldan qayta yozish (deploysiz matn tuzatish).
+model TranslationOverride {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// web | mobile | studio | admin | api | all
+  namespace   String   @default("all") @db.VarChar(32)
+  key         String   @db.VarChar(255)
+  locale      String   @db.VarChar(8)
+  value       String   @db.Text
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([namespace, key, locale])
+  @@map("translation_overrides")
+}
+
+/// Mobil/desktop ilova versiyalari: majburiy yangilash.
+model AppVersion {
+  id                  String      @id @default(uuid(7)) @db.Uuid
+  platform            AppPlatform
+  latestVersion       String      @map("latest_version") @db.VarChar(32)
+  minSupportedVersion String      @map("min_supported_version") @db.VarChar(32)
+  forceUpdate         Boolean     @default(false) @map("force_update")
+  storeUrl            String?     @map("store_url") @db.VarChar(500)
+  releaseNotesI18n    Json?       @map("release_notes_i18n")
+  isActive            Boolean     @default(true) @map("is_active")
+  updatedById         String?     @map("updated_by_id") @db.Uuid
+  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([platform])
+  @@map("app_versions")
+}
+
+// =====================================================================
+// 13. ADMIN OPERATSIYALARI: SUPPORT, IMPORT, TARIX, BIRLASHTIRISH
+// =====================================================================
+
+model SupportTicket {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  /// Ko'rsatiladigan raqam (Z-000123).
+  number          Int            @unique @default(autoincrement())
+  userId          String?        @map("user_id") @db.Uuid
+  /// Ro'yxatdan o'tmagan murojaat uchun.
+  contactEmail    String?        @map("contact_email") @db.VarChar(254)
+  contactPhone    String?        @map("contact_phone") @db.VarChar(20)
+  subject         String         @db.VarChar(255)
+  category        TicketCategory @default(other)
+  priority        TicketPriority @default(normal)
+  status          TicketStatus   @default(open)
+  assignedToId    String?        @map("assigned_to_id") @db.Uuid
+  /// Bog'liq obyekt (to'lov, trek ...).
+  relatedType     String?        @map("related_type") @db.VarChar(32)
+  relatedId       String?        @map("related_id") @db.Uuid
+  locale          String?        @db.VarChar(8)
+  firstResponseAt DateTime?      @map("first_response_at") @db.Timestamptz(3)
+  resolvedAt      DateTime?      @map("resolved_at") @db.Timestamptz(3)
+  closedAt        DateTime?      @map("closed_at") @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages TicketMessage[]
+
+  @@index([status, priority, createdAt])
+  @@index([assignedToId, status])
+  @@index([userId])
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  ticketId           String   @map("ticket_id") @db.Uuid
+  authorUserId       String?  @map("author_user_id") @db.Uuid
+  /// Xodim javobi yoki foydalanuvchi xabari.
+  isStaff            Boolean  @default(false) @map("is_staff")
+  /// Faqat xodimlarga ko'rinadigan ichki izoh.
+  isInternal         Boolean  @default(false) @map("is_internal")
+  body               String   @db.Text
+  attachmentAssetIds String[] @default([]) @map("attachment_asset_ids") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User?         @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_messages")
+}
+
+/// Ommaviy import (CSV/XLSX: treklar, artistlar, ISRC/UPC).
+model BulkImportJob {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  type          ImportJobType
+  status        JobStatus     @default(pending)
+  fileAssetId   String?       @map("file_asset_id") @db.Uuid
+  /// Ustunlar moslash va sozlamalar.
+  options       Json?
+  totalRows     Int           @default(0) @map("total_rows")
+  processedRows Int           @default(0) @map("processed_rows")
+  successRows   Int           @default(0) @map("success_rows")
+  failedRows    Int           @default(0) @map("failed_rows")
+  dryRun        Boolean       @default(false) @map("dry_run")
+  error         String?       @db.Text
+  createdById   String?       @map("created_by_id") @db.Uuid
+  startedAt     DateTime?     @map("started_at") @db.Timestamptz(3)
+  finishedAt    DateTime?     @map("finished_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  rows BulkImportRow[]
+
+  @@index([status, createdAt])
+  @@map("bulk_import_jobs")
+}
+
+model BulkImportRow {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  jobId      String          @map("job_id") @db.Uuid
+  rowNumber  Int             @map("row_number")
+  status     ImportRowStatus @default(pending)
+  input      Json
+  /// Yaratilgan/yangilangan obyekt.
+  entityType String?         @map("entity_type") @db.VarChar(32)
+  entityId   String?         @map("entity_id") @db.Uuid
+  errors     Json?
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  job BulkImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, rowNumber])
+  @@index([jobId, status])
+  @@map("bulk_import_rows")
+}
+
+/// Metama'lumot o'zgarishlari tarixi (qaytarish — revert uchun): maydonlar farqi.
+model EntityChange {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  entityType   String   @map("entity_type") @db.VarChar(64)
+  entityId     String   @map("entity_id") @db.Uuid
+  /// {"title": {"from": "A", "to": "B"}, ...}
+  diff         Json
+  actorUserId  String?  @map("actor_user_id") @db.Uuid
+  /// studio | admin | import | system
+  source       String   @default("system") @db.VarChar(32)
+  /// Qaytarilgan bo'lsa — qaytarish yozuvi id.
+  revertedById String?  @map("reverted_by_id") @db.Uuid
+  revertOfId   String?  @map("revert_of_id") @db.Uuid
+  requestId    String?  @map("request_id") @db.VarChar(64)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("entity_changes")
+}
+
+/// Dublikat obyektlarni birlashtirish jurnali (masalan ikki artist sahifasi).
+model EntityMerge {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  entityType  MergeEntityType @map("entity_type")
+  /// Saqlanib qolgan obyekt.
+  targetId    String          @map("target_id") @db.Uuid
+  /// Birlashtirilgan (o'chirilgan) obyektlar.
+  sourceIds   String[]        @map("source_ids") @db.Uuid
+  /// Qaysi bog'lanishlar ko'chirildi: {"tracks": 12, "followers": 340}.
+  summary     Json?
+  /// Qaytarish uchun manba obyektlar nusxasi.
+  snapshot    Json?
+  actorUserId String?         @map("actor_user_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, targetId])
+  @@map("entity_merges")
+}
+
+// =====================================================================
+// 14. TIZIM: SOZLAMALAR, FEATURE FLAG, AUDIT
+// =====================================================================
+
+/// Kalit-qiymat sozlamalar (skip limiti, reklama chastotasi, texnik ishlar rejimi ...).
+model Setting {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  description String?  @db.VarChar(500)
+  /// Klientlarga ochiq (GET /settings/public).
+  isPublic    Boolean  @default(false) @map("is_public")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+}
+
+model FeatureFlag {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  key            String   @unique @db.VarChar(100)
+  description    String?  @db.VarChar(500)
+  enabled        Boolean  @default(false)
+  /// 0..100, foydalanuvchi id xeshi bo'yicha.
+  rolloutPercent Int      @default(0) @map("rollout_percent")
+  /// {"roles": [...], "platforms": [...], "userIds": [...], "minAppVersion": "1.2.0", "locales": [...]}
+  targeting      Json?
+  updatedById    String?  @map("updated_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feature_flags")
+}
+
+/// Audit jurnali — faqat qo'shiladi (update/delete DB triggeri bilan taqiqlangan).
+model AuditLog {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  actorUserId        String?  @map("actor_user_id") @db.Uuid
+  /// Impersonation paytida haqiqiy admin.
+  impersonatorUserId String?  @map("impersonator_user_id") @db.Uuid
+  action             String   @db.VarChar(100)
+  entityType         String?  @map("entity_type") @db.VarChar(64)
+  entityId           String?  @map("entity_id") @db.VarChar(128)
+  before             Json?
+  after              Json?
+  meta               Json?
+  ip                 String?  @db.Inet
+  userAgent          String?  @map("user_agent") @db.VarChar(512)
+  requestId          String?  @map("request_id") @db.VarChar(64)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}

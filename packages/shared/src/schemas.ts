@@ -10,7 +10,11 @@ export const uzPhoneSchema = z
 export const otpCodeSchema = z.string().regex(/^\d{6}$/, "Kod 6 xonali bo'lishi kerak");
 
 // ---------- Auth ----------
-export const phoneOtpRequestSchema = z.object({ phone: uzPhoneSchema });
+export const phoneOtpRequestSchema = z.object({
+  phone: uzPhoneSchema,
+  /** Cloudflare Turnstile tokeni — server `CAPTCHA_REQUIRED` qaytarganda yuboriladi. */
+  captchaToken: z.string().max(4096).optional(),
+});
 export type PhoneOtpRequest = z.infer<typeof phoneOtpRequestSchema>;
 
 export const phoneOtpVerifySchema = z.object({

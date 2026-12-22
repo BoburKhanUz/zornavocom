@@ -1,0 +1,169 @@
+import { z } from 'zod';
+import { AUTH_PROVIDERS, LOCALES } from './enums';
+import { DEVICE_PLATFORMS, MEDIA_USAGES, MFA_FACTOR_TYPES } from './domain-enums';
+import {
+  albumSummarySchema,
+  artistSummarySchema,
+  authTokensSchema,
+  emailLoginSchema,
+  otpCodeSchema,
+  trackSummarySchema,
+  userMeSchema,
+  uzPhoneSchema,
+} from './schemas';
+
+// ---------- Auth: javoblar ----------
+
+/**
+ * Kirish natijasi.
+ * - `transport: 'bearer'` (mobil): tokenlar javob tanasida.
+ * - `transport: 'cookie'` (web, `X-Auth-Transport: cookie` sarlavhasi bilan): tokenlar httpOnly cookie'da,
+ *   `tokens` = null, `csrfToken` — keyingi POST/PATCH/DELETE so'rovlarda `X-CSRF-Token` sarlavhasiga qo'yiladi.
+ * - `mfaRequired: true` — imtiyozli (xodim) amallar uchun `/auth/mfa/verify` orqali 2FA tasdiqlash kerak.
+ */
+export const authResultSchema = z.object({
+  user: userMeSchema,
+  tokens: authTokensSchema.nullable(),
+  transport: z.enum(['bearer', 'cookie']),
+  csrfToken: z.string().optional(),
+  mfaRequired: z.boolean(),
+  isNewUser: z.boolean().optional(),
+});
+export type AuthResult = z.infer<typeof authResultSchema>;
+
+export const otpRequestResultSchema = z.object({
+  sent: z.literal(true),
+  /** Qayta so'rash mumkin bo'lgan vaqtgacha soniya. */
+  retryAfterSec: z.number().int(),
+  expiresInSec: z.number().int(),
+});
+export type OtpRequestResult = z.infer<typeof otpRequestResultSchema>;
+
+/** Web cookie rejimida body bo'sh bo'lishi mumkin (refresh token cookie'dan olinadi). */
+export const refreshRequestSchema = z.object({ refreshToken: z.string().min(10).optional() });
+export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
+
+export const sessionSchema = z.object({
+  id: z.string().uuid(),
+  deviceName: z.string().nullable(),
+  platform: z.enum(DEVICE_PLATFORMS).nullable(),
+  ip: z.string().nullable(),
+  city: z.string().nullable(),
+  countryCode: z.string().nullable(),
+  userAgent: z.string().nullable(),
+  createdAt: z.string(),
+  lastUsedAt: z.string(),
+  current: z.boolean(),
+});
+export type SessionInfo = z.infer<typeof sessionSchema>;
+
+export const identitySchema = z.object({
+  id: z.string().uuid(),
+  provider: z.enum(AUTH_PROVIDERS),
+  /** Maskalangan identifikator (telefon/email) yoki provayder nomi. */
+  label: z.string(),
+  createdAt: z.string(),
+  lastLoginAt: z.string().nullable(),
+});
+export type IdentityInfo = z.infer<typeof identitySchema>;
+
+export const linkPhoneVerifySchema = z.object({ phone: uzPhoneSchema, code: otpCodeSchema });
+export const linkEmailSchema = emailLoginSchema.extend({ password: z.string().min(8).max(128) });
+
+// ---------- 2FA va qayta tasdiqlash ----------
+export const totpSetupResultSchema = z.object({
+  factorId: z.string().uuid(),
+  secret: z.string(),
+  otpauthUrl: z.string(),
+});
+export type TotpSetupResult = z.infer<typeof totpSetupResultSchema>;
+
+export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
+
+/** 2FA tasdiqlash: 6 xonali TOTP yoki zaxira kod (xxxx-xxxx). */
+export const mfaVerifySchema = z.object({ code: z.string().min(6).max(20) });
+
+export const recoveryCodesSchema = z.object({ recoveryCodes: z.array(z.string()) });
+
+export const stepUpSchema = z.discriminatedUnion('method', [
+  z.object({ method: z.literal('password'), password: z.string().min(1) }),
+  z.object({ method: z.literal('totp'), code: z.string().min(6).max(20) }),
+  z.object({ method: z.literal('sms'), code: otpCodeSchema }),
+]);
+export type StepUpRequest = z.infer<typeof stepUpSchema>;
+
+export const mfaFactorTypeSchema = z.enum(MFA_FACTOR_TYPES);
+
+// ---------- Foydalanuvchi ----------
+export const updateMeSchema = z
+  .object({
+    displayName: z.string().trim().min(1).max(80),
+    locale: z.enum(LOCALES),
+    hideExplicit: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
+export type UpdateMe = z.infer<typeof updateMeSchema>;
+
+// ---------- Katalog: batafsil ----------
+export const artistDetailSchema = artistSummarySchema.extend({
+  bio: z.string().nullable(),
+  bannerUrl: z.string().url().nullable(),
+  followerCount: z.number().int(),
+  monthlyListeners: z.number().int(),
+  topTracks: z.array(trackSummarySchema),
+  albums: z.array(albumSummarySchema),
+});
+export type ArtistDetail = z.infer<typeof artistDetailSchema>;
+
+export const albumDetailSchema = albumSummarySchema.extend({
+  description: z.string().nullable(),
+  trackCount: z.number().int(),
+  durationSec: z.number().int(),
+  tracks: z.array(trackSummarySchema),
+});
+export type AlbumDetail = z.infer<typeof albumDetailSchema>;
+
+export const trackDetailSchema = trackSummarySchema.extend({
+  language: z.string().nullable(),
+  genre: z.object({ id: z.string().uuid(), slug: z.string(), name: z.string() }).nullable(),
+  releaseDate: z.string().nullable(),
+  hasLyrics: z.boolean(),
+  credits: z.array(z.object({ role: z.string(), name: z.string(), artistId: z.string().uuid().nullable() })),
+});
+export type TrackDetail = z.infer<typeof trackDetailSchema>;
+
+export const homeSectionSchema = z.object({
+  key: z.string(),
+  type: z.enum(['tracks', 'albums', 'artists']),
+  title: z.string(),
+  items: z.array(z.union([trackSummarySchema, albumSummarySchema, artistSummarySchema])),
+});
+export const homeResponseSchema = z.object({ sections: z.array(homeSectionSchema) });
+export type HomeResponse = z.infer<typeof homeResponseSchema>;
+
+// ---------- Media ----------
+export const uploadRequestSchema = z.object({
+  usage: z.enum(MEDIA_USAGES),
+  contentType: z.string().min(3).max(100),
+  sizeBytes: z.number().int().positive(),
+  filename: z.string().min(1).max(255).optional(),
+});
+export type UploadRequest = z.infer<typeof uploadRequestSchema>;
+
+export const uploadTicketSchema = z.object({
+  assetId: z.string().uuid(),
+  uploadUrl: z.string().url(),
+  method: z.literal('PUT'),
+  /** Yuklashda aynan shu sarlavhalar yuborilishi shart (imzoga kiritilgan). */
+  headers: z.record(z.string(), z.string()),
+  expiresAt: z.string(),
+});
+export type UploadTicket = z.infer<typeof uploadTicketSchema>;
+
+export const streamUrlSchema = z.object({
+  url: z.string().url(),
+  quality: z.string(),
+  expiresAt: z.string(),
+});
+export type StreamUrl = z.infer<typeof streamUrlSchema>;
