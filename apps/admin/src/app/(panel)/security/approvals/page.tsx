@@ -1,0 +1,51 @@
+'use client';
+import { useQueryClient } from '@tanstack/react-query';
+import { Check, X } from 'lucide-react';
+import type { ApprovalRequest } from '@zornavo/shared';
+import { Badge, Button, PageHeader, StatusBadge, Tooltip, formatRelative, toast, useStepUp } from '@zornavo/panel-ui';
+import { useT } from '@/lib/i18n';
+import { getApi } from '@/lib/api';
+import { canApproveRequest } from '@/lib/permissions';
+import { ADMIN_ACCOUNTS } from '@/lib/mock-data';
+import { useSession } from '@/components/session';
+import { ResourceTable } from '@/components/resource-table';
+
+export default function ApprovalsPage() {
+  const { t, locale } = useT();
+  const { me } = useSession();
+  const api = getApi();
+  const qc = useQueryClient();
+  const stepUp = useStepUp();
+  const who = (id: string | null) => (id ? ADMIN_ACCOUNTS.find((a) => a.id === id)?.displayName ?? id : '—');
+  const decide = async (r: ApprovalRequest, ok: boolean) => {
+    if (!(await stepUp(r.action === 'royalties.approve' ? 'royalties.approve' : 'roles.change'))) return;
+    try {
+      const res = await api.decideApproval(r.id, ok);
+      qc.setQueryData<ApprovalRequest[]>(['res', 'approvals'], (l) => l?.map((x) => (x.id === res.id ? res : x)));
+      toast.success(ok ? t('approvals.approvedMsg') : t('approvals.rejectedMsg'));
+    } catch { toast.error(t('royalties.ownRequest')); }
+  };
+  return (
+    <>
+      <PageHeader title={t('approvals.title')} description={t('approvals.subtitle')} />
+      <ResourceTable
+        resource="approvals"
+        label={t('approvals.title')}
+        searchText={(r) => r.summary}
+        initialSort={{ id: 'at', dir: 'desc' }}
+        filters={[{ id: 'status', label: t('cols.status'), options: ['pending', 'approved', 'rejected'].map((s) => ({ value: s, label: t(`status.${s as 'pending'}`) })), predicate: (r, v) => r.status === v }]}
+        columns={[
+          { id: 'action', header: t('cols.action'), cell: (r) => <Badge tone="info">{t(`approvals.actions.${r.action.replace('.', '_') as 'roles_grant'}`)}</Badge> },
+          { id: 'summary', header: t('cols.description'), primary: true, cell: (r) => <span className="text-fg">{r.summary}</span> },
+          { id: 'by', header: t('cols.requestedBy'), cell: (r) => <span>{who(r.requestedBy)}{r.requestedBy === me.id && <Badge tone="accent" className="ml-2">{t('approvals.own')}</Badge>}</span> },
+          { id: 'at', header: t('cols.date'), sortValue: (r) => r.requestedAt, cell: (r) => formatRelative(r.requestedAt, locale), hideOnMobile: true },
+          { id: 'dec', header: t('cols.decidedBy'), cell: (r) => who(r.decidedBy), hideOnMobile: true },
+          { id: 'status', header: t('cols.status'), cell: (r) => <StatusBadge status={r.status} /> },
+        ]}
+        rowActions={(r) => r.status === 'pending' && (canApproveRequest(me, r)
+          ? <span className="flex gap-1"><Button size="sm" onClick={() => void decide(r, true)}><Check /> {t('approvals.approve')}</Button><Button size="sm" variant="ghost" onClick={() => void decide(r, false)}><X /> {t('approvals.reject')}</Button></span>
+          : <Tooltip content={t('royalties.ownRequest')}><span><Button size="sm" variant="ghost" disabled>{t('approvals.approve')}</Button></span></Tooltip>)}
+      />
+    </>
+  );
+}

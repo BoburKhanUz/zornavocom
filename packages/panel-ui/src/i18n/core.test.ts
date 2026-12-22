@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { createTranslator, interpolate, latnToCyrl } from './core';
+
+describe('latnToCyrl', () => {
+  it('asosiy harflar va digraflar', () => {
+    expect(latnToCyrl("O'zbekiston")).toBe('Ўзбекистон');
+    expect(latnToCyrl('Shartnoma')).toBe('Шартнома');
+    expect(latnToCyrl("yo'q")).toBe('йўқ');
+    expect(latnToCyrl("g'oya")).toBe('ғоя');
+    expect(latnToCyrl('choy')).toBe('чой');
+    expect(latnToCyrl('Yangi reliz')).toBe('Янги релиз');
+  });
+  it("e harfi: so'z boshida э, undoshdan keyin е", () => {
+    expect(latnToCyrl('eng yaxshi')).toBe('энг яхши');
+    expect(latnToCyrl('teatr')).toBe('театр');
+  });
+  it("tutuq belgisi ъ ga aylanadi", () => {
+    expect(latnToCyrl("ma'lumot")).toBe('маълумот');
+  });
+  it("placeholder, qisqartma va brendlar o'zgarmaydi", () => {
+    expect(latnToCyrl('{count} ta trek ISRC Zornavo')).toBe('{count} та трек ISRC Zornavo');
+    expect(latnToCyrl('SMS kod')).toBe('СМС код');
+  });
+});
+
+describe('translator', () => {
+  it('interpolatsiya va zaxira lug\'at', () => {
+    expect(interpolate('Salom, {name}!', { name: 'Ali' })).toBe('Salom, Ali!');
+    const t = createTranslator({ a: { b: 'B {x}' } }, { c: 'C' });
+    expect(t('a.b', { x: 1 })).toBe('B 1');
+    expect(t('c')).toBe('C');
+  });
+});
+
+describe('lookup', () => {
+  it("nuqtali kalitlarni (ruxsat nomlari) topadi", () => {
+    const t = createTranslator({ perms: { 'catalog.edit': 'Katalogni tahrirlash' }, a: { b: 'ok' } });
+    expect(t('perms.catalog.edit')).toBe('Katalogni tahrirlash');
+    expect(t('a.b')).toBe('ok');
+  });
+});

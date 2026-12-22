@@ -1,0 +1,90 @@
+'use client';
+import Link from 'next/link';
+import { BadgeCheck, Building2, Check, Lock, User } from 'lucide-react';
+import { PUBLISHER_SCOPE_ALL, PUBLISHER_SCOPE_INDEPENDENT, type ArtistLabelMembership, type LabelArtistPermissions, type PublisherScope } from '@zornavo/shared';
+import { Avatar, Badge, Card, CardBody, CardHeader, Select, cn, formatDate } from '@zornavo/panel-ui';
+import { useT } from '@/lib/i18n';
+import { useSession } from './session';
+
+export function useScopeLabel() {
+  const { t } = useT();
+  const { ctx } = useSession();
+  return (scope: PublisherScope | null) =>
+    scope === PUBLISHER_SCOPE_ALL ? t('publisher.all') : scope === null || scope === PUBLISHER_SCOPE_INDEPENDENT ? t('publisher.independent') : ctx.artist?.labels.find((m) => m.labelId === scope)?.labelName ?? scope;
+}
+
+/** Statistika/daromad uchun nashriyotchi filtri (faqat leyblga a'zo san'atkorlarga ko'rinadi). */
+export function PublisherFilter({ value, onChange, scopes }: { value: PublisherScope; onChange: (v: PublisherScope) => void; scopes: PublisherScope[] }) {
+  const { t } = useT();
+  const label = useScopeLabel();
+  if (scopes.length <= 2) return null;
+  return (
+    <div className="w-full sm:w-52">
+      <Select aria-label={t('publisher.filter')} value={value} onValueChange={onChange} options={scopes.map((s) => ({ value: s, label: label(s) }))} />
+    </div>
+  );
+}
+
+export function PublisherBadge({ labelName }: { labelName: string | null }) {
+  const { t } = useT();
+  return labelName ? (
+    <Badge tone="info" className="max-w-full"><Building2 className="size-3 shrink-0" /> <span className="truncate">{labelName}</span></Badge>
+  ) : (
+    <Badge><User className="size-3" /> {t('publisher.independent')}</Badge>
+  );
+}
+
+const PERM_KEYS: (keyof LabelArtistPermissions)[] = ['canUpload', 'canViewRevenue', 'canEditProfile'];
+
+function MembershipRow({ m }: { m: ArtistLabelMembership }) {
+  const { t, locale } = useT();
+  return (
+    <li className={cn('flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center', m.status === 'ended' && 'opacity-60')}>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <Avatar name={m.labelName} size={40} square />
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 truncate font-medium text-fg">
+            {m.labelName}
+            {m.labelVerified && <BadgeCheck className="size-4 shrink-0 text-accent" aria-label={t('publisher.verified')} />}
+          </p>
+          <p className="text-xs text-fg-subtle">{m.status === 'ended' ? t('publisher.ended') : t('publisher.since', { date: formatDate(m.joinedAt, locale) })}</p>
+        </div>
+      </div>
+      <ul className="flex flex-wrap gap-1.5" aria-label={m.labelName}>
+        {PERM_KEYS.map((k) => {
+          const on = m.permissions[k];
+          return (
+            <li key={k}>
+              <Badge tone={on ? 'success' : 'neutral'} className={cn(!on && 'text-fg-subtle')}>
+                {on ? <Check className="size-3" /> : <Lock className="size-3" />} {t(`publisher.perms.${k}`)}
+                <span className="sr-only">: {on ? t('publisher.allowed') : t('publisher.denied')}</span>
+              </Badge>
+            </li>
+          );
+        })}
+      </ul>
+    </li>
+  );
+}
+
+/** San'atkorning barcha leyblari va har biridagi ruxsatlar. */
+export function MyLabelsCard() {
+  const { t } = useT();
+  const { ctx } = useSession();
+  const labels = ctx.artist?.labels ?? [];
+  return (
+    <Card>
+      <CardHeader title={<span className="flex items-center gap-2"><Building2 className="size-4 text-fg-subtle" /> {t('publisher.labelsTitle')}</span>} description={labels.length ? t('publisher.labelsHint') : undefined} />
+      <CardBody>
+        {labels.length ? (
+          <ul className="divide-y divide-line">{labels.map((m) => <MembershipRow key={m.labelId} m={m} />)}</ul>
+        ) : (
+          <p className="text-sm text-fg-muted">
+            {t('publisher.labelsEmpty')}{' '}
+            <Link href="/invitations" className="font-medium text-accent underline-offset-4 hover:underline">→</Link>
+          </p>
+        )}
+      </CardBody>
+    </Card>
+  );
+}

@@ -1,0 +1,108 @@
+import { DEFAULT_ROLE_PERMISSIONS, FOUR_EYES_ACTIONS, type AdminMe, type AdminPermission, type FourEyesAction } from '@zornavo/shared';
+
+/**
+ * UI darajasidagi ruxsatlar. Muhim: bu faqat ko'rinishni boshqaradi — haqiqiy tekshiruv API'da
+ * (har bir endpoint o'z ruxsatini talab qiladi). UI'da yashirilgan amal API'da ham rad etiladi.
+ */
+export type SectionId =
+  | 'dashboard' | 'analytics' | 'moderation' | 'catalog' | 'import' | 'duplicates' | 'history'
+  | 'home' | 'playlists' | 'premieres' | 'banners' | 'pages' | 'translations'
+  | 'users' | 'support' | 'privacy' | 'artists' | 'contracts'
+  | 'fraud' | 'copyright' | 'plans' | 'payments' | 'royalties' | 'finance'
+  | 'ads' | 'notifications' | 'health' | 'flags' | 'settings'
+  | 'admins' | 'roles' | 'approvals' | 'logins' | 'ip' | 'audit';
+
+export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
+  dashboard: 'dashboard.view',
+  analytics: 'analytics.view',
+  moderation: 'moderation.review',
+  catalog: 'catalog.view',
+  import: 'catalog.import',
+  duplicates: 'catalog.edit',
+  history: 'catalog.view',
+  home: 'editorial.manage',
+  playlists: 'editorial.manage',
+  premieres: 'editorial.manage',
+  banners: 'editorial.manage',
+  pages: 'cms.manage',
+  translations: 'cms.manage',
+  users: 'users.view',
+  support: 'support.manage',
+  privacy: 'privacy.manage',
+  artists: 'artists.manage',
+  contracts: 'contracts.manage',
+  fraud: 'fraud.review',
+  copyright: 'copyright.manage',
+  plans: 'plans.manage',
+  payments: 'payments.view',
+  royalties: 'royalties.view',
+  finance: 'payments.view',
+  ads: 'ads.manage',
+  notifications: 'notifications.send',
+  health: 'ops.view',
+  flags: 'flags.manage',
+  settings: 'settings.edit',
+  admins: 'admins.manage',
+  roles: 'roles.manage',
+  approvals: 'security.manage',
+  logins: 'security.manage',
+  ip: 'security.manage',
+  audit: 'audit.view',
+};
+
+/** Qadam-baqadam qayta autentifikatsiya talab qilinadigan amallar. */
+export const STEP_UP_ACTIONS = ['roles.change', 'payouts.export', 'royalties.approve', 'settings.update', 'bank.update', 'admins.create', 'ip_allowlist.update', 'users.impersonate', 'flags.update'] as const;
+export type StepUpAction = (typeof STEP_UP_ACTIONS)[number];
+
+type MeLike = Pick<AdminMe, 'permissions'> | null | undefined;
+
+export function hasPermission(me: MeLike, perm: AdminPermission): boolean {
+  return !!me && me.permissions.includes(perm);
+}
+
+export function hasAll(me: MeLike, perms: readonly AdminPermission[]): boolean {
+  return perms.every((p) => hasPermission(me, p));
+}
+
+export function canAccessSection(me: MeLike, section: SectionId): boolean {
+  return hasPermission(me, SECTION_PERMISSION[section]);
+}
+
+/** URL yo'lidan bo'limni aniqlaydi (eng uzun mos prefiks). */
+export const SECTION_PATHS: [string, SectionId][] = (
+  [
+    ['/', 'dashboard'], ['/analytics', 'analytics'], ['/moderation', 'moderation'], ['/catalog', 'catalog'], ['/catalog/import', 'import'],
+    ['/catalog/duplicates', 'duplicates'], ['/catalog/history', 'history'], ['/editorial/home', 'home'], ['/editorial/playlists', 'playlists'],
+    ['/editorial/premieres', 'premieres'], ['/editorial/banners', 'banners'], ['/editorial/pages', 'pages'], ['/editorial/translations', 'translations'],
+    ['/users', 'users'], ['/support', 'support'], ['/privacy', 'privacy'], ['/artists', 'artists'], ['/contracts', 'contracts'], ['/fraud', 'fraud'],
+    ['/copyright', 'copyright'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/finance', 'finance'], ['/ads', 'ads'],
+    ['/notifications', 'notifications'], ['/ops/health', 'health'], ['/ops/flags', 'flags'], ['/settings', 'settings'], ['/security/admins', 'admins'],
+    ['/security/roles', 'roles'], ['/security/approvals', 'approvals'], ['/security/logins', 'logins'], ['/security/ip', 'ip'], ['/audit', 'audit'],
+  ] as [string, SectionId][]
+).sort((a, b) => b[0].length - a[0].length);
+
+export function sectionForPath(path: string): SectionId | null {
+  for (const [prefix, id] of SECTION_PATHS) {
+    if (prefix === '/' ? path === '/' : path === prefix || path.startsWith(`${prefix}/`)) return id;
+  }
+  return null;
+}
+
+/** To'rt ko'z qoidasi: so'rov yaratgan admin uni o'zi tasdiqlay olmaydi. */
+export function requiresFourEyes(action: string): action is FourEyesAction {
+  return (FOUR_EYES_ACTIONS as readonly string[]).includes(action);
+}
+
+export function canApproveRequest(me: (Pick<AdminMe, 'permissions' | 'id'>) | null | undefined, req: { requestedBy: string; status: string }): boolean {
+  return !!me && req.status === 'pending' && req.requestedBy !== me.id && hasPermission(me, 'security.manage');
+}
+
+/** Rollar to'plamidan ruxsatlar birlashmasi (maxsus rollar ham qo'shiladi). */
+export function permissionsForRoles(roleIds: string[], custom: Record<string, readonly AdminPermission[]> = {}): AdminPermission[] {
+  const set = new Set<AdminPermission>();
+  for (const r of roleIds) {
+    const perms = (DEFAULT_ROLE_PERMISSIONS as Record<string, readonly AdminPermission[]>)[r] ?? custom[r] ?? [];
+    perms.forEach((p) => set.add(p));
+  }
+  return [...set];
+}

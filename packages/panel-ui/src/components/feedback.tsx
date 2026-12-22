@@ -1,0 +1,224 @@
+'use client';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Toaster as SonnerToaster, toast } from 'sonner';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ShieldCheck, FlaskConical } from 'lucide-react';
+import { Dialog, DialogContent } from './dialog';
+import { Button } from './button';
+import { Input } from './input';
+import { OtpInput } from './otp-input';
+import { useI18n } from '../i18n/provider';
+import { TooltipProvider } from './menu';
+
+export function Providers({ children }: { children: ReactNode }) {
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false } },
+      }),
+  );
+  return (
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export function Toaster() {
+  return (
+    <SonnerToaster
+      theme="dark"
+      position="bottom-right"
+      closeButton
+      toastOptions={{
+        classNames: {
+          toast: '!bg-bg-overlay !border !border-line-strong !text-fg !rounded-xl !shadow-pop',
+          description: '!text-fg-muted',
+          actionButton: '!bg-accent !text-accent-fg !font-semibold',
+        },
+      }}
+    />
+  );
+}
+
+/** Muvaffaqiyat xabari "Qaytarish" tugmasi bilan (tasdiqlash dialogi o'rniga). */
+export function toastUndo(message: string, undoLabel: string, onUndo: () => void) {
+  toast.success(message, { action: { label: undoLabel, onClick: onUndo }, duration: 6000 });
+}
+export { toast };
+
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel, onConfirm, danger = true, requireText, children, loading }: { open: boolean; onOpenChange: (o: boolean) => void; title: ReactNode; description?: ReactNode; confirmLabel: string; cancelLabel: string; onConfirm: () => void; danger?: boolean; requireText?: string; children?: ReactNode; loading?: boolean }) {
+  const [typed, setTyped] = useState('');
+  useEffect(() => {
+    if (!open) setTyped('');
+  }, [open]);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        title={title}
+        description={description}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => onOpenChange(false)}>
+              {cancelLabel}
+            </Button>
+            <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading} disabled={!!requireText && typed !== requireText}>
+              {confirmLabel}
+            </Button>
+          </>
+        }
+      >
+        {children}
+        {requireText && <Input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={requireText} placeholder={requireText} autoComplete="off" />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------- Step-up (muhim amal oldidan qayta tasdiqlash) ----------
+type StepUpFn = (action: string) => Promise<boolean>;
+const StepUpCtx = createContext<StepUpFn | null>(null);
+
+export function StepUpProvider({ verify, method = 'totp', mock, onRequest, children }: { verify: (code: string, action: string) => Promise<boolean>; method?: 'totp' | 'sms'; mock?: boolean; onRequest?: (action: string) => void; children: ReactNode }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef<{ action: string; resolve: (ok: boolean) => void } | null>(null);
+  const validUntil = useRef(0);
+
+  const require: StepUpFn = useCallback((action) => {
+    if (Date.now() < validUntil.current) return Promise.resolve(true);
+    return new Promise<boolean>((resolve) => {
+      pending.current = { action, resolve };
+      onRequest?.(action);
+      setCode('');
+      setError(false);
+      setOpen(true);
+    });
+  }, [onRequest]);
+
+  const submit = async (value = code) => {
+    if (value.length !== 6 || !pending.current) return;
+    setBusy(true);
+    const ok = await verify(value, pending.current.action).catch(() => false);
+    setBusy(false);
+    if (!ok) {
+      setError(true);
+      setCode('');
+      return;
+    }
+    validUntil.current = Date.now() + 5 * 60_000;
+    pending.current.resolve(true);
+    pending.current = null;
+    setOpen(false);
+  };
+
+  return (
+    <StepUpCtx.Provider value={require}>
+      {children}
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!o) {
+            pending.current?.resolve(false);
+            pending.current = null;
+          }
+          setOpen(o);
+        }}
+      >
+        <DialogContent
+          title={
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="size-5 text-accent" /> {t('stepUp.title')}
+            </span>
+          }
+          description={method === 'sms' ? t('stepUp.descriptionSms') : t('stepUp.description')}
+          footer={
+            <Button onClick={() => submit()} loading={busy} disabled={code.length !== 6}>
+              {t('stepUp.confirm')}
+            </Button>
+          }
+        >
+          <div className="flex flex-col items-center gap-3 py-2">
+            <OtpInput value={code} onChange={setCode} label={t('stepUp.code')} autoFocus invalid={error} onComplete={(v) => void submit(v)} />
+            {error && (
+              <p role="alert" className="text-sm text-red-400">
+                {t('stepUp.failed')}
+              </p>
+            )}
+            {mock && <p className="text-xs text-fg-subtle">{t('stepUp.mockHint')}</p>}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </StepUpCtx.Provider>
+  );
+}
+
+export function useStepUp(): StepUpFn {
+  const v = useContext(StepUpCtx);
+  if (!v) throw new Error('StepUpProvider topilmadi');
+  return v;
+}
+
+// ---------- Faolsizlik taymeri ----------
+export function IdleTimeout({ timeoutMs, warnMs = 60_000, onTimeout }: { timeoutMs: number; warnMs?: number; onTimeout: () => void }) {
+  const { t } = useI18n();
+  const last = useRef(Date.now());
+  const [remaining, setRemaining] = useState<number | null>(null);
+  useEffect(() => {
+    const bump = () => {
+      if (remaining === null) last.current = Date.now();
+    };
+    const events = ['mousemove', 'keydown', 'pointerdown', 'scroll', 'touchstart'] as const;
+    events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
+    const id = setInterval(() => {
+      const idle = Date.now() - last.current;
+      if (idle >= timeoutMs) {
+        clearInterval(id);
+        onTimeout();
+      } else if (idle >= timeoutMs - warnMs) setRemaining(Math.ceil((timeoutMs - idle) / 1000));
+    }, 1000);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, bump));
+      clearInterval(id);
+    };
+  }, [timeoutMs, warnMs, onTimeout, remaining]);
+  return (
+    <Dialog open={remaining !== null} onOpenChange={() => undefined}>
+      <DialogContent
+        hideClose
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
+        title={t('idle.title')}
+        description={t('idle.body', { sec: remaining ?? 0 })}
+        footer={
+          <>
+            <Button variant="secondary" onClick={onTimeout}>
+              {t('idle.logout')}
+            </Button>
+            <Button
+              onClick={() => {
+                last.current = Date.now();
+                setRemaining(null);
+              }}
+            >
+              {t('idle.stay')}
+            </Button>
+          </>
+        }
+      />
+    </Dialog>
+  );
+}
+
+export function MockBanner() {
+  const { t } = useI18n();
+  return (
+    <div className="flex items-center justify-center gap-2 border-b border-accent/20 bg-accent/[0.07] px-4 py-1.5 text-xs font-medium text-amber-200">
+      <FlaskConical className="size-3.5" aria-hidden />
+      {t('common.mockBanner')}
+    </div>
+  );
+}

@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1.7
+# Zornavo studio paneli — Next.js standalone production image.
+# Build (repo ildizidan): docker build -f apps/studio/Dockerfile -t zornavo/studio .
+# API manzili ishga tushishda o'qiladi (API_URL, CDN_URL, TURNSTILE_SITE_KEY, USE_MOCKS),
+# shuning uchun bitta image staging va production'ga xizmat qiladi.
+ARG NODE_VERSION=22-alpine
+
+FROM node:${NODE_VERSION} AS base
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
+RUN corepack enable && apk add --no-cache libc6-compat
+WORKDIR /app
+
+FROM base AS deps
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/brand/package.json packages/brand/
+COPY packages/panel-ui/package.json packages/panel-ui/
+COPY apps/studio/package.json apps/studio/
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile --filter @zornavo/studio...
+
+FROM deps AS build
+COPY packages/shared packages/shared
+COPY packages/brand packages/brand
+COPY packages/panel-ui packages/panel-ui
+COPY apps/studio apps/studio
+RUN pnpm --filter @zornavo/studio... build
+
+FROM node:${NODE_VERSION} AS runner
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3001 HOSTNAME=0.0.0.0
+WORKDIR /app
+RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
+COPY --from=build --chown=nextjs:nodejs /app/apps/studio/.next/standalone ./
+COPY --from=build --chown=nextjs:nodejs /app/apps/studio/.next/static ./apps/studio/.next/static
+COPY --from=build --chown=nextjs:nodejs /app/apps/studio/public ./apps/studio/public
+RUN mkdir -p /app/apps/studio/.next/cache && chown -R nextjs:nodejs /app/apps/studio/.next/cache
+USER nextjs
+EXPOSE 3001
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3001/health >/dev/null || exit 1
+CMD ["node", "apps/studio/server.js"]

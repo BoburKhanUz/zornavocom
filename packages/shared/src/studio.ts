@@ -1,0 +1,394 @@
+/**
+ * San'atkor va leybl kabinetlari (studio) uchun API kontraktlari.
+ * `apps/studio` shu sxemalar bo'yicha so'rov yuboradi va javobni tekshiradi.
+ */
+import { z } from 'zod';
+import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, LOCALES, PLAY_SOURCES, RELEASE_TYPES } from './enums';
+
+// ---------- Fayl yuklash (presigned URL) ----------
+export const UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'bulk_csv', 'bulk_zip'] as const;
+export type UploadKind = (typeof UPLOAD_KINDS)[number];
+
+/** Har bir yuklash turi uchun ruxsat etilgan MIME turlari va maksimal hajm (bayt). Klient ham, API ham tekshiradi. */
+export const UPLOAD_RULES: Record<UploadKind, { mime: readonly string[]; ext: readonly string[]; maxBytes: number }> = {
+  audio: {
+    mime: ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/flac', 'audio/x-flac', 'audio/mpeg'],
+    ext: ['wav', 'flac', 'mp3'],
+    maxBytes: 500 * 1024 * 1024,
+  },
+  cover: { mime: ['image/jpeg', 'image/png'], ext: ['jpg', 'jpeg', 'png'], maxBytes: 30 * 1024 * 1024 },
+  avatar: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 10 * 1024 * 1024 },
+  banner: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 15 * 1024 * 1024 },
+  document: { mime: ['application/pdf', 'image/jpeg', 'image/png'], ext: ['pdf', 'jpg', 'jpeg', 'png'], maxBytes: 20 * 1024 * 1024 },
+  lyrics: { mime: ['text/plain', 'application/octet-stream', ''], ext: ['lrc', 'txt'], maxBytes: 256 * 1024 },
+  video: { mime: ['video/mp4', 'video/quicktime'], ext: ['mp4', 'mov'], maxBytes: 4 * 1024 * 1024 * 1024 },
+  bulk_csv: { mime: ['text/csv', 'application/vnd.ms-excel', ''], ext: ['csv'], maxBytes: 20 * 1024 * 1024 },
+  bulk_zip: { mime: ['application/zip', 'application/x-zip-compressed', ''], ext: ['zip'], maxBytes: 10 * 1024 * 1024 * 1024 },
+};
+
+/** Muqova talabi: kamida 3000x3000, kvadrat. */
+export const COVER_MIN_SIZE = 3000;
+
+export const presignUploadRequestSchema = z.object({
+  kind: z.enum(UPLOAD_KINDS),
+  fileName: z.string().min(1).max(255),
+  contentType: z.string().max(120),
+  size: z.number().int().positive(),
+});
+export type PresignUploadRequest = z.infer<typeof presignUploadRequestSchema>;
+
+export const presignUploadResponseSchema = z.object({
+  uploadId: z.string(),
+  url: z.string().url(),
+  method: z.enum(['PUT', 'POST']),
+  headers: z.record(z.string()).default({}),
+  expiresAt: z.string(),
+});
+export type PresignUploadResponse = z.infer<typeof presignUploadResponseSchema>;
+
+export const completeUploadRequestSchema = z.object({ uploadId: z.string() });
+
+// ---------- Ijtimoiy tarmoqlar va bank ----------
+export const socialLinksSchema = z.object({
+  instagram: z.string().url().or(z.literal('')).optional(),
+  telegram: z.string().url().or(z.literal('')).optional(),
+  youtube: z.string().url().or(z.literal('')).optional(),
+  tiktok: z.string().url().or(z.literal('')).optional(),
+  website: z.string().url().or(z.literal('')).optional(),
+});
+export type SocialLinks = z.infer<typeof socialLinksSchema>;
+
+export const bankDetailsSchema = z.object({
+  holderName: z.string().min(3).max(120),
+  bankName: z.string().min(2).max(120),
+  /** 20 xonali hisob raqami yoki 16 xonali karta raqami */
+  account: z.string().regex(/^(\d{16}|\d{20})$/, "Hisob raqami 20 xonali yoki karta raqami 16 xonali bo'lishi kerak"),
+  mfo: z.string().regex(/^\d{5}$/, "MFO 5 xonali bo'lishi kerak").optional().or(z.literal('')),
+  inn: z.string().regex(/^\d{9}$/, "STIR (INN) 9 xonali bo'lishi kerak").optional().or(z.literal('')),
+});
+export type BankDetails = z.infer<typeof bankDetailsSchema>;
+
+/** API bank rekvizitlarini saqlagandan keyin faqat niqoblangan ko'rinishda qaytaradi. */
+export const maskedBankDetailsSchema = z.object({
+  holderName: z.string(),
+  bankName: z.string(),
+  accountMasked: z.string().describe('masalan **** **** **** 1234'),
+  updatedAt: z.string(),
+});
+export type MaskedBankDetails = z.infer<typeof maskedBankDetailsSchema>;
+
+// ---------- Ulanish arizalari ----------
+export const APPLICATION_STATUSES = ['none', 'pending', 'approved', 'rejected'] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export const artistApplicationSchema = z.object({
+  stageName: z.string().min(1).max(80),
+  realName: z.string().min(3).max(120),
+  country: z.string().length(2).default('UZ'),
+  city: z.string().max(80).optional(),
+  documentUploadIds: z.array(z.string()).min(1, 'Kamida bitta hujjat yuklang'),
+  socials: socialLinksSchema,
+  bank: bankDetailsSchema,
+  claimExistingArtistId: z.string().uuid().optional(),
+});
+export type ArtistApplication = z.infer<typeof artistApplicationSchema>;
+
+export const labelApplicationSchema = z.object({
+  companyName: z.string().min(2).max(160),
+  inn: z.string().regex(/^\d{9}$/, "STIR (INN) 9 xonali bo'lishi kerak"),
+  legalAddress: z.string().min(5).max(255),
+  contactName: z.string().min(3).max(120),
+  contactPhone: z.string().regex(/^\+998\d{9}$/),
+  contactEmail: z.string().email(),
+  documentUploadIds: z.array(z.string()).min(1, 'Kamida bitta hujjat yuklang'),
+  website: z.string().url().or(z.literal('')).optional(),
+});
+export type LabelApplication = z.infer<typeof labelApplicationSchema>;
+
+export const applicationStateSchema = z.object({
+  kind: z.enum(['artist', 'label']),
+  status: z.enum(APPLICATION_STATUSES),
+  submittedAt: z.string().nullable(),
+  rejectionReason: z.string().nullable(),
+});
+export type ApplicationState = z.infer<typeof applicationStateSchema>;
+
+// ---------- Relizlar ----------
+export const CREDIT_ROLES = ['performer', 'lyricist', 'composer', 'producer', 'arranger', 'featured'] as const;
+export type CreditRole = (typeof CREDIT_ROLES)[number];
+
+export const creditSchema = z.object({
+  role: z.enum(CREDIT_ROLES),
+  name: z.string().min(1).max(120),
+  artistId: z.string().uuid().optional(),
+});
+export type Credit = z.infer<typeof creditSchema>;
+
+export const isrcSchema = z
+  .string()
+  .regex(/^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/, "ISRC formati: UZ-ABC-26-00001")
+  .optional()
+  .or(z.literal(''));
+
+export const releaseTrackInputSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1).max(200),
+  version: z.string().max(80).optional(),
+  audioUploadId: z.string().min(1, 'Audio fayl yuklanmagan'),
+  durationSec: z.number().int().positive().optional(),
+  explicit: z.boolean(),
+  isrc: isrcSchema,
+  language: z.enum(['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other']),
+  credits: z.array(creditSchema).min(1, "Kamida bitta muallif ko'rsating"),
+  lyricsPlain: z.string().max(20000).optional(),
+  lyricsLrc: z.string().max(40000).optional(),
+});
+export type ReleaseTrackInput = z.infer<typeof releaseTrackInputSchema>;
+
+export const releaseInputSchema = z.object({
+  type: z.enum(RELEASE_TYPES),
+  title: z.string().min(1).max(200),
+  primaryArtistId: z.string().uuid(),
+  genreId: z.string().min(1),
+  secondaryGenreId: z.string().optional(),
+  language: z.enum(['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other']),
+  coverUploadId: z.string().min(1, 'Muqova yuklanmagan'),
+  releaseDate: z.string().describe('ISO sana; kelajakda bo\'lsa — rejalashtirilgan'),
+  copyrightLine: z.string().max(200).optional(),
+  upc: z.string().regex(/^\d{12,13}$/).optional().or(z.literal('')),
+  tracks: z.array(releaseTrackInputSchema).min(1),
+  /** Kim nashr qiladi: null — mustaqil (reliz san'atkorning o'ziniki), aks holda san'atkor faol a'zo bo'lgan leybl id. Leybl rejimida — shu leybl. */
+  publisherLabelId: z.string().nullable(),
+});
+export type ReleaseInput = z.infer<typeof releaseInputSchema>;
+
+/** Qoralama: hamma maydonlar ixtiyoriy, avtomatik saqlanadi. */
+export const releaseDraftSchema = releaseInputSchema.deepPartial().extend({ id: z.string(), updatedAt: z.string() });
+export type ReleaseDraft = z.infer<typeof releaseDraftSchema>;
+
+export const releaseSummarySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  type: z.enum(RELEASE_TYPES),
+  status: z.enum(CONTENT_STATUSES),
+  coverUrl: z.string().nullable(),
+  artistName: z.string(),
+  artistId: z.string(),
+  trackCount: z.number().int(),
+  releaseDate: z.string().nullable(),
+  updatedAt: z.string(),
+  rejectionReason: z.string().nullable(),
+  streams: z.number().int(),
+  /** Relizga egalik qiluvchi leybl; null — mustaqil reliz (san'atkorniki). Leybl kabineti faqat o'z labelId relizlarini ko'radi. */
+  labelId: z.string().nullable(),
+  labelName: z.string().nullable(),
+});
+export type ReleaseSummary = z.infer<typeof releaseSummarySchema>;
+
+// ---------- Nashriyotchi doirasi ----------
+/** San'atkor statistikasi/daromadi filtri: 'all' — hammasi, 'independent' — mustaqil relizlar, yoki leybl id. */
+export const PUBLISHER_SCOPE_ALL = 'all' as const;
+export const PUBLISHER_SCOPE_INDEPENDENT = 'independent' as const;
+export const publisherScopeSchema = z.string().min(1).describe("'all' | 'independent' | labelId");
+export type PublisherScope = z.infer<typeof publisherScopeSchema>;
+
+// ---------- Statistika ----------
+export const STATS_RANGES = ['7d', '28d', '90d', '365d'] as const;
+export type StatsRange = (typeof STATS_RANGES)[number];
+export const STATS_GRANULARITIES = ['day', 'week', 'month'] as const;
+export type StatsGranularity = (typeof STATS_GRANULARITIES)[number];
+
+export const statsQuerySchema = z.object({
+  range: z.enum(STATS_RANGES).default('28d'),
+  granularity: z.enum(STATS_GRANULARITIES).default('day'),
+  artistId: z.string().optional(),
+  publisher: publisherScopeSchema.optional(),
+});
+export type StatsQuery = z.infer<typeof statsQuerySchema>;
+
+export const statsPointSchema = z.object({
+  date: z.string(),
+  streams: z.number().int(),
+  listeners: z.number().int(),
+  followers: z.number().int(),
+  likes: z.number().int(),
+});
+export type StatsPoint = z.infer<typeof statsPointSchema>;
+
+export const kpiSchema = z.object({ value: z.number(), previous: z.number() });
+
+export const statsOverviewSchema = z.object({
+  totals: z.object({ streams: kpiSchema, listeners: kpiSchema, followers: kpiSchema, likes: kpiSchema }),
+  series: z.array(statsPointSchema),
+  topTracks: z.array(
+    z.object({ id: z.string(), title: z.string(), artistName: z.string(), coverUrl: z.string().nullable(), streams: z.number().int(), listeners: z.number().int(), saves: z.number().int() }),
+  ),
+  sources: z.array(z.object({ source: z.enum(PLAY_SOURCES), streams: z.number().int() })),
+  geography: z.array(z.object({ country: z.string(), city: z.string(), listeners: z.number().int(), streams: z.number().int() })),
+  devices: z.array(z.object({ device: z.enum(['android', 'ios', 'web']), share: z.number() })),
+});
+export type StatsOverview = z.infer<typeof statsOverviewSchema>;
+
+// ---------- Profil ----------
+export const artistProfileSchema = z.object({
+  id: z.string(),
+  stageName: z.string().min(1).max(80),
+  bio: z.string().max(3000),
+  avatarUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
+  socials: socialLinksSchema,
+  verified: z.boolean(),
+  /** San'atkor bir vaqtda bir nechta leyblda faol bo'lishi mumkin. */
+  labels: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type ArtistProfile = z.infer<typeof artistProfileSchema>;
+
+export const artistProfileUpdateSchema = artistProfileSchema
+  .pick({ stageName: true, bio: true, socials: true })
+  .extend({ avatarUploadId: z.string().optional(), bannerUploadId: z.string().optional() });
+export type ArtistProfileUpdate = z.infer<typeof artistProfileUpdateSchema>;
+
+// ---------- Daromad ----------
+export const revenueStatementSchema = z.object({
+  period: z.string().describe('YYYY-MM'),
+  countedStreams: z.number().int(),
+  totalPlatformStreams: z.number().int(),
+  sharePercent: z.number(),
+  grossUzs: z.number(),
+  netUzs: z.number(),
+  status: z.enum(['open', 'calculated', 'paid']),
+  /** Hisobot doirasi: null — mustaqil relizlar (to'lov san'atkorga), aks holda shu leybl relizlari (to'lov leybl orqali). */
+  labelId: z.string().nullable(),
+  labelName: z.string().nullable(),
+});
+export type RevenueStatement = z.infer<typeof revenueStatementSchema>;
+
+export const payoutRequestSchema = z.object({
+  amountUzs: z.number().int().positive(),
+  method: z.enum(['bank_account', 'card']),
+});
+export type PayoutRequest = z.infer<typeof payoutRequestSchema>;
+
+// ---------- Shartnomalar ----------
+export const contractSummarySchema = z.object({
+  id: z.string(),
+  templateCode: z.string(),
+  title: z.string(),
+  version: z.number().int(),
+  status: z.enum(['pending', 'signed', 'superseded']),
+  signedAt: z.string().nullable(),
+  textHash: z.string().nullable(),
+});
+export type ContractSummary = z.infer<typeof contractSummarySchema>;
+
+export const contractDetailSchema = contractSummarySchema.extend({ body: z.string().describe('oddiy matn, HTML emas') });
+export type ContractDetail = z.infer<typeof contractDetailSchema>;
+
+export const contractSignStartSchema = z.object({ contractId: z.string(), agree: z.literal(true) });
+export const contractSignConfirmSchema = z.object({ contractId: z.string(), code: z.string().regex(/^\d{6}$/) });
+
+// ---------- Leybl ----------
+export const labelArtistPermissionsSchema = z.object({
+  canUpload: z.boolean(),
+  canEditProfile: z.boolean(),
+  canViewRevenue: z.boolean(),
+});
+export type LabelArtistPermissions = z.infer<typeof labelArtistPermissionsSchema>;
+
+/** San'atkorning bitta leybldagi a'zoligi (san'atkor bir nechta leyblda bo'lishi mumkin). Ruxsatlar faqat shu leybl relizlariga taalluqli. */
+export const artistLabelMembershipSchema = z.object({
+  labelId: z.string(),
+  labelName: z.string(),
+  labelVerified: z.boolean(),
+  status: z.enum(['active', 'ended']),
+  joinedAt: z.string(),
+  permissions: labelArtistPermissionsSchema,
+});
+export type ArtistLabelMembership = z.infer<typeof artistLabelMembershipSchema>;
+
+export const labelArtistSchema = z.object({
+  artistId: z.string(),
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  verified: z.boolean(),
+  status: z.enum(['active', 'invited', 'left']),
+  joinedAt: z.string().nullable(),
+  monthlyListeners: z.number().int(),
+  releases: z.number().int(),
+  permissions: labelArtistPermissionsSchema,
+});
+export type LabelArtist = z.infer<typeof labelArtistSchema>;
+
+export const labelInviteSchema = z.object({
+  phone: z.string().regex(/^\+998\d{9}$/).optional(),
+  permissions: labelArtistPermissionsSchema,
+});
+export type LabelInvite = z.infer<typeof labelInviteSchema>;
+
+export const labelInvitationSchema = z.object({
+  id: z.string(),
+  labelId: z.string(),
+  labelName: z.string(),
+  invitedAt: z.string(),
+  permissions: labelArtistPermissionsSchema,
+  status: z.enum(['pending', 'accepted', 'declined', 'expired']),
+});
+export type LabelInvitation = z.infer<typeof labelInvitationSchema>;
+
+export const labelTeamMemberSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  role: z.enum(LABEL_MEMBER_ROLES),
+  status: z.enum(['active', 'invited']),
+  addedAt: z.string(),
+});
+export type LabelTeamMember = z.infer<typeof labelTeamMemberSchema>;
+
+// ---------- Izohlar ----------
+export const fanCommentSchema = z.object({
+  id: z.string(),
+  trackId: z.string(),
+  trackTitle: z.string(),
+  authorName: z.string(),
+  authorAvatarUrl: z.string().nullable(),
+  body: z.string(),
+  createdAt: z.string(),
+  likes: z.number().int(),
+  reply: z.object({ body: z.string(), createdAt: z.string() }).nullable(),
+});
+export type FanComment = z.infer<typeof fanCommentSchema>;
+
+export const commentReplySchema = z.object({ body: z.string().trim().min(1).max(1000) });
+
+// ---------- Ikki bosqichli himoya (2FA) ----------
+export const totpSetupResponseSchema = z.object({
+  secret: z.string(),
+  otpauthUrl: z.string(),
+  backupCodes: z.array(z.string()).length(10),
+});
+export type TotpSetupResponse = z.infer<typeof totpSetupResponseSchema>;
+
+export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "Kod 6 xonali bo'lishi kerak") });
+
+/** Muhim amallar oldidan qayta tasdiqlash (step-up). */
+export const stepUpRequestSchema = z.object({
+  method: z.enum(['totp', 'sms', 'password']),
+  code: z.string().min(4).max(128),
+  action: z.string().describe('masalan bank.update, payout.request, roles.assign'),
+});
+export const stepUpResponseSchema = z.object({ stepUpToken: z.string(), expiresAt: z.string() });
+
+export const localeSchema = z.enum(LOCALES);
+
+/** GET /studio/context — joriy foydalanuvchining kabinet konteksti (GET /me ustiga). */
+export const studioContextSchema = z.object({
+  artist: z
+    .object({ id: z.string(), name: z.string(), verified: z.boolean(), labels: z.array(artistLabelMembershipSchema) })
+    .nullable(),
+  label: z.object({ id: z.string(), name: z.string(), role: z.enum(LABEL_MEMBER_ROLES), verified: z.boolean() }).nullable(),
+  application: applicationStateSchema.nullable(),
+  totpEnabled: z.boolean(),
+});
+export type StudioContextResponse = z.infer<typeof studioContextSchema>;

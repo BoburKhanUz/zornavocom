@@ -1,0 +1,182 @@
+'use client';
+import { useEffect } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Lock, MessageSquareText, ShieldCheck } from 'lucide-react';
+import { LOCALES, platformSettingsSchema, type PlatformSettings } from '@zornavo/shared';
+import {
+  Badge, Button, Callout, Card, CardBody, CardHeader, Checkbox, Field, Input, LOCALE_LABELS, PageHeader, Select, Skeleton, SortableList, Switch, Tabs, TabsContent, TabsList,
+  TabsTrigger, Textarea, toast, useStepUp,
+} from '@zornavo/panel-ui';
+import { useT } from '@/lib/i18n';
+import { getApi } from '@/lib/api';
+
+const SMS_LABELS = { eskiz: 'Eskiz', playmobile: 'Playmobile', onlinegroup: 'OnlineGroup (sms.onlinegroup.uz)' } as const;
+
+export default function SettingsPage() {
+  const { t } = useT();
+  const api = getApi();
+  const qc = useQueryClient();
+  const stepUp = useStepUp();
+  const q = useQuery({ queryKey: ['settings'], queryFn: () => api.settings() });
+  const form = useForm<PlatformSettings>({ resolver: zodResolver(platformSettingsSchema), mode: 'onChange' });
+  useEffect(() => {
+    if (q.data) form.reset(q.data);
+  }, [q.data, form]);
+  const { errors, isDirty, dirtyFields, isSubmitting } = form.formState;
+  const num = { setValueAs: (v: string) => (v === '' ? NaN : Number(v)) };
+
+  const save = form.handleSubmit(async (v) => {
+    if (!(await stepUp('settings.update'))) return;
+    const changed = Object.keys(dirtyFields).join(', ');
+    await api.requestApproval('settings.update', `Sozlamalar: ${changed}`, v);
+    qc.setQueryData(['settings'], v);
+    form.reset(v);
+    toast.success(t('settings.saved'), { description: t('settings.fourEyes') });
+  });
+
+  if (q.isLoading || !q.data) return (<><PageHeader title={t('settings.title')} description={t('settings.subtitle')} /><Skeleton className="h-96 max-w-4xl rounded-xl" /></>);
+
+  return (
+    <form onSubmit={save} noValidate className="max-w-4xl pb-24">
+      <PageHeader title={t('settings.title')} description={t('settings.subtitle')} actions={<Button type="submit" disabled={!isDirty} loading={isSubmitting}><Lock /> {t('settings.saveRequest')}</Button>} />
+      <Callout tone="info" icon={<ShieldCheck />} className="mb-5">{t('settings.fourEyes')}</Callout>
+      <Tabs defaultValue="playback">
+        <TabsList className="max-w-full overflow-x-auto">
+          <TabsTrigger value="playback">{t('settings.tabPlayback')}</TabsTrigger>
+          <TabsTrigger value="sms">{t('settings.tabSms')}</TabsTrigger>
+          <TabsTrigger value="locales">{t('settings.tabLocales')}</TabsTrigger>
+          <TabsTrigger value="app">{t('settings.tabApp')}</TabsTrigger>
+          <TabsTrigger value="money">{t('settings.tabMoney')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="playback">
+          <Card>
+            <ul className="divide-y divide-line">
+              {([
+                ['skipLimitPerHour', t('settings.skipLimit'), t('settings.skipLimitHint'), 0, 100],
+                ['adFrequencyEveryNTracks', t('settings.adFrequency'), t('settings.adFrequencyHint'), 1, 50],
+                ['minPlaySeconds', t('settings.minPlay'), t('settings.minPlayHint'), 5, 120],
+              ] as const).map(([name, label, hint, min, max]) => (
+                <li key={name} className="grid gap-3 p-5 sm:grid-cols-[1fr_160px] sm:items-center">
+                  <div>
+                    <label htmlFor={name} className="text-sm font-medium text-fg">{label}</label>
+                    <p className="mt-0.5 text-xs text-fg-subtle">{hint}</p>
+                  </div>
+                  <div>
+                    <Input id={name} type="number" min={min} max={max} inputMode="numeric" aria-invalid={!!errors[name]} className="tabular" {...form.register(name, num)} />
+                    {errors[name] && <p role="alert" className="mt-1 text-xs text-red-400">{t('validation.invalid')} ({min}–{max})</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </TabsContent>
+        <TabsContent value="sms">
+          <Card>
+            <CardHeader title={t('settings.smsOrder')} description={t('settings.smsOrderHint')} />
+            <CardBody className="max-w-md">
+              <Controller
+                control={form.control}
+                name="smsProvidersOrder"
+                render={({ field }) => (
+                  <SortableList
+                    items={field.value}
+                    getId={(p) => p}
+                    onReorder={field.onChange}
+                    handleLabel={t('home.drag')}
+                    render={(p, i) => (
+                      <div className="flex flex-1 items-center gap-3">
+                        <span className="flex size-7 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-fg">{i + 1}</span>
+                        <MessageSquareText className="size-4 text-fg-subtle" />
+                        <span className="font-medium text-fg">{SMS_LABELS[p]}</span>
+                        {i === 0 && <Badge tone="accent" className="ml-auto">1</Badge>}
+                      </div>
+                    )}
+                  />
+                )}
+              />
+            </CardBody>
+          </Card>
+        </TabsContent>
+        <TabsContent value="locales">
+          <Card>
+            <CardBody className="grid gap-6 sm:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="supportedLocales"
+                render={({ field }) => (
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-fg">{t('settings.locales')}</legend>
+                    <div className="flex flex-col gap-1">
+                      {LOCALES.map((l) => (
+                        <label key={l} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-white/[0.03]">
+                          <Checkbox checked={field.value.includes(l)} onCheckedChange={(v) => field.onChange(v ? [...field.value, l] : field.value.filter((x) => x !== l))} />
+                          <span className="text-sm text-fg">{LOCALE_LABELS[l].name}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {errors.supportedLocales && <p className="mt-1 text-xs text-red-400">{t('validation.required')}</p>}
+                  </fieldset>
+                )}
+              />
+              <Controller control={form.control} name="defaultLocale" render={({ field }) => (
+                <Field label={t('settings.defaultLocale')}>
+                  <Select value={field.value} onValueChange={field.onChange} options={LOCALES.map((l) => ({ value: l, label: LOCALE_LABELS[l].name }))} />
+                </Field>
+              )} />
+            </CardBody>
+          </Card>
+        </TabsContent>
+        <TabsContent value="app" className="flex flex-col gap-4">
+          <Card>
+            <CardHeader title={t('settings.announcement')} description={t('settings.announcementHint')} action={<Controller control={form.control} name="announcement.enabled" render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={t('settings.announcement')} />} />} />
+            <CardBody className="grid gap-4 sm:grid-cols-2">
+              {LOCALES.map((l) => (
+                <Field key={l} label={t('settings.announcementText', { locale: LOCALE_LABELS[l].name })}>
+                  <Input {...form.register(`announcement.text.${l}`)} maxLength={80} />
+                </Field>
+              ))}
+              <Controller control={form.control} name="announcement.tone" render={({ field }) => (
+                <Field label={t('settings.tone')}>
+                  <Select value={field.value} onValueChange={field.onChange} options={[{ value: 'info', label: t('settings.toneInfo') }, { value: 'warning', label: t('settings.toneWarning') }]} />
+                </Field>
+              )} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={t('health.maintenance')} description={t('health.maintenanceHint')} action={<Controller control={form.control} name="maintenanceMode" render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={t('health.maintenance')} />} />} />
+            <CardBody className="grid gap-4 sm:grid-cols-2">
+              <Field className="sm:col-span-2" label={t('settings.maintenanceMessage')}><Textarea rows={2} maxLength={300} {...form.register('maintenanceMessage')} /></Field>
+              <Field label={t('settings.minIos')}><Input {...form.register('minAppVersion.ios')} placeholder="1.0.0" /></Field>
+              <Field label={t('settings.minAndroid')}><Input {...form.register('minAppVersion.android')} placeholder="1.0.0" /></Field>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 sm:col-span-2">
+                <Controller control={form.control} name="forceUpdate" render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} className="mt-0.5" />} />
+                <span><span className="block text-sm font-medium text-fg">{t('flags.forceUpdate')}</span><span className="block text-xs text-fg-subtle">{t('flags.forceUpdateHint')}</span></span>
+              </label>
+            </CardBody>
+          </Card>
+        </TabsContent>
+        <TabsContent value="money">
+          <Card>
+            <CardBody className="grid gap-5 sm:grid-cols-2">
+              <Field label={t('settings.share')} error={errors.platformSharePercent && t('validation.invalid')}><Input type="number" min={0} max={100} {...form.register('platformSharePercent', num)} /></Field>
+              <Field label={t('settings.minPayout')} error={errors.minPayoutUzs && t('validation.invalid')}><Input type="number" min={0} step={1000} {...form.register('minPayoutUzs', num)} /></Field>
+            </CardBody>
+          </Card>
+        </TabsContent>
+      </Tabs>
+      {isDirty && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-accent/30 bg-bg-overlay/95 backdrop-blur lg:left-[var(--sidebar-w,0px)]" role="region" aria-label={t('settings.unsaved')}>
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
+            <span className="text-sm text-fg">{t('settings.unsaved')}</span>
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={() => form.reset(q.data)}>{t('common.discard')}</Button>
+              <Button type="submit" loading={isSubmitting}><Lock /> {t('settings.saveRequest')}</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}
