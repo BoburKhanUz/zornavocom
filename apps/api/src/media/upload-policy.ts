@@ -7,11 +7,13 @@ export interface UploadRule {
   maxBytes: number;
   /** Qaysi rollar yuklay oladi (bo'sh — har qanday kirgan foydalanuvchi). */
   roles: Role[];
+  /** Maxfiy hujjat: S3_BUCKET_PRIVATE_LOCAL (alohida endpoint) ga yuklanadi, CDN orqali berilmaydi. */
+  private?: boolean;
 }
 
 const MB = 1024 * 1024;
 const IMAGES = ['image/jpeg', 'image/png', 'image/webp'];
-const CREATORS: Role[] = ['artist', 'label_member', 'admin', 'super_admin'];
+const CREATORS: Role[] = ['artist', 'label_member', 'staff'];
 
 /**
  * Yuklash qoidalari: ruxsat etilgan MIME turlari va maksimal hajm imzoga kiritiladi (R2/S3 boshqasini qabul qilmaydi).
@@ -30,8 +32,8 @@ export const UPLOAD_RULES: Partial<Record<MediaUsage, UploadRule>> = {
   logo: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: CREATORS },
   video: { kind: 'video_original', contentTypes: ['video/mp4', 'video/quicktime'], maxBytes: 8 * 1024 * MB, roles: CREATORS },
   lyrics: { kind: 'document', contentTypes: ['text/plain', 'application/octet-stream'], maxBytes: 1 * MB, roles: CREATORS },
-  application_document: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [] },
-  claim_evidence: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [] },
+  application_document: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },
+  claim_evidence: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },
   avatar: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
   playlist_cover: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
 };

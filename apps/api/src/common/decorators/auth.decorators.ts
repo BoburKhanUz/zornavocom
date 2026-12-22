@@ -1,9 +1,10 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { Role } from '@zornavo/shared';
+import type { AdminPermission, Role } from '@zornavo/shared';
 import type { AuthUser } from '../security/auth-user';
 
 export const IS_PUBLIC_KEY = 'zv:isPublic';
 export const ROLES_KEY = 'zv:roles';
+export const PERMISSIONS_KEY = 'zv:permissions';
 export const STEP_UP_KEY = 'zv:stepUp';
 export const REQUIRE_MFA_KEY = 'zv:requireMfa';
 export const SKIP_CSRF_KEY = 'zv:skipCsrf';
@@ -11,8 +12,14 @@ export const SKIP_CSRF_KEY = 'zv:skipCsrf';
 /** Avtorizatsiyasiz ochiq marshrut (token bo'lsa ham o'qiladi — ixtiyoriy foydalanuvchi). */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
-/** Kamida bitta rol talab qilinadi. Xodim rollari (moderator/admin/super_admin) uchun 2FA majburiy. */
+/** Kamida bitta rol talab qilinadi. `staff` roli uchun 2FA majburiy. */
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
+
+/**
+ * Admin ruxsati(lar) talab qilinadi (hammasi). `staff` roli + 2FA + AdminRole orqali berilgan ruxsat
+ * (yoki grantsAll). Admin endpointlari faqat shu dekorator bilan himoyalanadi.
+ */
+export const RequirePermission = (...permissions: AdminPermission[]) => SetMetadata(PERMISSIONS_KEY, permissions);
 
 /** 2FA tasdiqlangan sessiya talab qilinadi. */
 export const RequireMfa = () => SetMetadata(REQUIRE_MFA_KEY, true);

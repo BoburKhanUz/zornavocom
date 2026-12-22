@@ -169,6 +169,8 @@ export const MODERATION_TARGET_TYPES = [
   'ad_creative',
   'artist_claim',
   'partner_application',
+  'track_revision',
+  'album_revision',
 ] as const;
 export type ModerationTargetType = (typeof MODERATION_TARGET_TYPES)[number];
 
@@ -436,8 +438,36 @@ export type RevenueSource = (typeof REVENUE_SOURCES)[number];
 export const ROYALTY_STATEMENT_STATUSES = ['draft', 'final', 'void'] as const;
 export type RoyaltyStatementStatus = (typeof ROYALTY_STATEMENT_STATUSES)[number];
 
-export const LEDGER_ENTRY_TYPES = ['royalty', 'payout', 'payout_reversal', 'adjustment', 'fee', 'tax_withholding'] as const;
+export const LEDGER_ENTRY_TYPES = [
+  'royalty',
+  'royalty_hold',
+  'royalty_release',
+  'royalty_hold_forfeit',
+  'payout_hold',
+  'payout_hold_reversal',
+  'payout',
+  'payout_reversal',
+  'adjustment',
+  'fee',
+  'tax_withholding',
+] as const;
 export type LedgerEntryType = (typeof LEDGER_ENTRY_TYPES)[number];
+
+/** Royalti hisob run'i holati. */
+export const ROYALTY_RUN_STATUSES = ['running', 'completed', 'failed', 'approved', 'superseded'] as const;
+export type RoyaltyRunStatus = (typeof ROYALTY_RUN_STATUSES)[number];
+
+/** Tasdiqlangan kontent tahriri (revision) holati. */
+export const REVISION_STATUSES = ['draft', 'pending_review', 'approved', 'rejected', 'applied', 'superseded'] as const;
+export type RevisionStatus = (typeof REVISION_STATUSES)[number];
+
+/** Hudud ro'yxati rejimi (release_availability). */
+export const AVAILABILITY_MODES = ['include', 'exclude'] as const;
+export type AvailabilityMode = (typeof AVAILABILITY_MODES)[number];
+
+/** slug_redirects ob'ekt turlari. */
+export const SLUG_ENTITY_TYPES = ['artist', 'label', 'album', 'track', 'video', 'playlist'] as const;
+export type SlugEntityType = (typeof SLUG_ENTITY_TYPES)[number];
 
 export const PAYOUT_ACCOUNT_TYPES = ['bank_account', 'card'] as const;
 export type PayoutAccountType = (typeof PAYOUT_ACCOUNT_TYPES)[number];

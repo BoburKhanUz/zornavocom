@@ -13,6 +13,7 @@ export interface AuthUser {
   via: 'bearer' | 'cookie';
 }
 
-export const STAFF_ROLES: readonly Role[] = ['moderator', 'admin', 'super_admin'];
+/** Admin panelga kirish belgisi. Aniq vakolatlar — PermissionService (AdminRole + Permission). */
+export const STAFF_ROLE: Role = 'staff';
 
-export const isStaff = (roles: readonly Role[]) => roles.some((r) => STAFF_ROLES.includes(r));
+export const isStaff = (roles: readonly Role[]) => roles.includes(STAFF_ROLE);

@@ -86,6 +86,17 @@ export const envSchema = z
     S3_BUCKET_MEDIA: z.string().default('zornavo-media'),
     S3_BUCKET_UPLOADS: z.string().default('zornavo-uploads'),
     S3_FORCE_PATH_STYLE: bool(true),
+    /**
+     * Maxfiy hujjatlar (KYC/ariza hujjatlari, shartnoma PDF'lari, ma'lumot eksportlari) — alohida bucket va
+     * alohida endpoint (O'zbekistondagi saqlash, shaxsiy ma'lumotlarni lokalizatsiya talabi). Bo'sh qoldirilsa
+     * asosiy S3_* qiymatlari ishlatiladi (productionda ogohlantirish logga yoziladi; infra sozlagach majburiy qilinadi).
+     */
+    S3_BUCKET_PRIVATE_LOCAL: z.string().default('zornavo-private'),
+    S3_PRIVATE_ENDPOINT: z.string().url().optional().or(z.literal('')).default(''),
+    S3_PRIVATE_REGION: z.string().default(''),
+    S3_PRIVATE_ACCESS_KEY_ID: z.string().default(''),
+    S3_PRIVATE_SECRET_ACCESS_KEY: z.string().default(''),
+    S3_PRIVATE_FORCE_PATH_STYLE: bool(true),
     CDN_PUBLIC_URL: z.string().url().default('http://localhost:9000/zornavo-media'),
     /** CDN (Cloudflare Worker) imzolangan havolalarni tekshiradigan HMAC kalit. */
     CDN_SIGNING_SECRET: z.string().min(16),

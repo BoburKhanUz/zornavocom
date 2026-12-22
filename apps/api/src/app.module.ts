@@ -22,7 +22,9 @@ import { AppConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
 import { MediaModule } from './media/media.module';
 import { MetricsModule } from './metrics/metrics.module';
+import { PartnersModule } from './partners/partners.module';
 import { PolicyModule } from './policy/policy.module';
+import { RbacModule } from './rbac/rbac.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { REDIS, RedisModule } from './redis/redis.module';
 import { SettingsModule } from './settings/settings.module';
@@ -72,12 +74,14 @@ function hasPinoPretty(): boolean {
     }),
     SettingsModule,
     AuditModule,
+    RbacModule,
     PolicyModule,
     UsersModule,
     AuthModule,
     CatalogModule,
     MediaModule,
     AdminModule,
+    PartnersModule,
     HealthModule,
     MetricsModule,
   ],

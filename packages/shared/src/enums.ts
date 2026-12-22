@@ -1,6 +1,40 @@
-/** Platformadagi rollar. Bitta foydalanuvchi bir nechta rolga ega bo'lishi mumkin. */
-export const ROLES = ['listener', 'artist', 'label_member', 'moderator', 'admin', 'super_admin'] as const;
+/**
+ * Platformadagi rollar. Bitta foydalanuvchi bir nechta rolga ega bo'lishi mumkin.
+ * `staff` — faqat admin panelga kirish belgisi; aniq vakolatlar AdminRole + Permission orqali (ADMIN_PERMISSIONS).
+ */
+export const ROLES = ['listener', 'artist', 'label_member', 'staff'] as const;
 export type Role = (typeof ROLES)[number];
+
+/** Admin panel ruxsatlari (permissions.code). Super admin — AdminRole.grantsAll. */
+export const ADMIN_PERMISSIONS = [
+  'dashboard.view',
+  'moderation.review',
+  'moderation.takedown',
+  'catalog.read',
+  'catalog.write',
+  'catalog.merge',
+  'catalog.import',
+  'users.read',
+  'users.block',
+  'users.impersonate',
+  'users.roles',
+  'partners.review',
+  'contracts.manage',
+  'billing.read',
+  'billing.refund',
+  'plans.manage',
+  'royalty.calculate',
+  'royalty.approve',
+  'payouts.execute',
+  'ads.manage',
+  'notifications.send',
+  'cms.manage',
+  'settings.manage',
+  'support.manage',
+  'audit.read',
+  'admins.manage',
+] as const;
+export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
 /** Leybl ichidagi rollar. */
 export const LABEL_MEMBER_ROLES = ['owner', 'manager', 'viewer'] as const;

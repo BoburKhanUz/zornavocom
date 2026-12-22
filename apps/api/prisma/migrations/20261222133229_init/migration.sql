@@ -1,8 +1,24 @@
 -- CreateExtension
+CREATE EXTENSION IF NOT EXISTS "btree_gist";
+
+-- CreateExtension
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
+-- uuidv7(): play_events.id uchun DB default (PostgreSQL 18'da o'rnatilgan funksiya bor; 16'da shu).
+-- Qo'lda qo'shilgan: jadval yaratilishidan oldin mavjud bo'lishi kerak.
+CREATE OR REPLACE FUNCTION uuidv7() RETURNS uuid LANGUAGE plpgsql VOLATILE PARALLEL SAFE AS $$
+DECLARE
+  u  bytea := uuid_send(gen_random_uuid());
+  ts bytea := substring(int8send(floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint) FROM 3 FOR 6);
+BEGIN
+  u := overlay(u PLACING ts FROM 1 FOR 6);
+  u := set_byte(u, 6, (get_byte(u, 6) & 15) | 112);
+  u := set_byte(u, 8, (get_byte(u, 8) & 63) | 128);
+  RETURN encode(u, 'hex')::uuid;
+END $$;
+
 -- CreateEnum
-CREATE TYPE "Role" AS ENUM ('listener', 'artist', 'label_member', 'moderator', 'admin', 'super_admin');
+CREATE TYPE "Role" AS ENUM ('listener', 'artist', 'label_member', 'staff');
 
 -- CreateEnum
 CREATE TYPE "LabelMemberRole" AS ENUM ('owner', 'manager', 'viewer');
@@ -107,7 +123,7 @@ CREATE TYPE "VideoSource" AS ENUM ('upload', 'youtube');
 CREATE TYPE "VideoType" AS ENUM ('music_video', 'lyric_video', 'live', 'behind_the_scenes', 'visualizer', 'other');
 
 -- CreateEnum
-CREATE TYPE "ModerationTargetType" AS ENUM ('track', 'album', 'video', 'ringtone', 'lyrics', 'comment', 'artist', 'label', 'user', 'playlist', 'ad_creative', 'artist_claim', 'partner_application');
+CREATE TYPE "ModerationTargetType" AS ENUM ('track', 'album', 'video', 'ringtone', 'lyrics', 'comment', 'artist', 'label', 'user', 'playlist', 'ad_creative', 'artist_claim', 'partner_application', 'track_revision', 'album_revision');
 
 -- CreateEnum
 CREATE TYPE "ModerationStatus" AS ENUM ('pending', 'in_review', 'approved', 'rejected', 'changes_requested', 'escalated', 'cancelled');
@@ -284,7 +300,19 @@ CREATE TYPE "RevenueSource" AS ENUM ('subscriptions', 'ads', 'other', 'adjustmen
 CREATE TYPE "RoyaltyStatementStatus" AS ENUM ('draft', 'final', 'void');
 
 -- CreateEnum
-CREATE TYPE "LedgerEntryType" AS ENUM ('royalty', 'payout', 'payout_reversal', 'adjustment', 'fee', 'tax_withholding');
+CREATE TYPE "LedgerEntryType" AS ENUM ('royalty', 'royalty_hold', 'royalty_release', 'royalty_hold_forfeit', 'payout_hold', 'payout_hold_reversal', 'payout', 'payout_reversal', 'adjustment', 'fee', 'tax_withholding');
+
+-- CreateEnum
+CREATE TYPE "RoyaltyRunStatus" AS ENUM ('running', 'completed', 'failed', 'approved', 'superseded');
+
+-- CreateEnum
+CREATE TYPE "RevisionStatus" AS ENUM ('draft', 'pending_review', 'approved', 'rejected', 'applied', 'superseded');
+
+-- CreateEnum
+CREATE TYPE "AvailabilityMode" AS ENUM ('include', 'exclude');
+
+-- CreateEnum
+CREATE TYPE "SlugEntityType" AS ENUM ('artist', 'label', 'album', 'track', 'video', 'playlist');
 
 -- CreateEnum
 CREATE TYPE "PayoutAccountType" AS ENUM ('bank_account', 'card');
@@ -327,6 +355,7 @@ CREATE TABLE "users" (
     "last_login_at" TIMESTAMPTZ(3),
     "locked_until" TIMESTAMPTZ(3),
     "failed_login_count" INTEGER NOT NULL DEFAULT 0,
+    "history_cleared_at" TIMESTAMPTZ(3),
     "metadata" JSONB,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL,
@@ -499,7 +528,7 @@ CREATE TABLE "user_bans" (
 -- CreateTable
 CREATE TABLE "data_requests" (
     "id" UUID NOT NULL,
-    "user_id" UUID NOT NULL,
+    "user_id" UUID,
     "type" "DataRequestType" NOT NULL,
     "status" "DataRequestStatus" NOT NULL DEFAULT 'pending',
     "reason" TEXT,
@@ -532,6 +561,7 @@ CREATE TABLE "admin_roles" (
     "name" VARCHAR(100) NOT NULL,
     "description" VARCHAR(255),
     "is_system" BOOLEAN NOT NULL DEFAULT false,
+    "grants_all" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL,
 
@@ -769,10 +799,11 @@ CREATE TABLE "label_invitations" (
 -- CreateTable
 CREATE TABLE "partner_applications" (
     "id" UUID NOT NULL,
-    "user_id" UUID NOT NULL,
+    "user_id" UUID,
     "kind" "PartnerKind" NOT NULL,
     "status" "ApplicationStatus" NOT NULL DEFAULT 'draft',
-    "payload" JSONB NOT NULL,
+    "summary" JSONB,
+    "payload_enc" TEXT NOT NULL,
     "document_asset_ids" UUID[] DEFAULT ARRAY[]::UUID[],
     "artist_id" UUID,
     "label_id" UUID,
@@ -892,9 +923,7 @@ CREATE TABLE "tracks" (
     "title" VARCHAR(255) NOT NULL,
     "title_i18n" JSONB,
     "version" VARCHAR(120),
-    "album_id" UUID,
-    "disc_number" INTEGER NOT NULL DEFAULT 1,
-    "track_number" INTEGER,
+    "original_track_id" UUID,
     "isrc" VARCHAR(12),
     "duration_ms" INTEGER NOT NULL DEFAULT 0,
     "explicit" BOOLEAN NOT NULL DEFAULT false,
@@ -918,7 +947,6 @@ CREATE TABLE "tracks" (
     "takedown_reason" "TakedownReason",
     "takedown_note" TEXT,
     "comments_enabled" BOOLEAN NOT NULL DEFAULT true,
-    "royalty_hold" BOOLEAN NOT NULL DEFAULT false,
     "play_count" BIGINT NOT NULL DEFAULT 0,
     "like_count" INTEGER NOT NULL DEFAULT 0,
     "comment_count" INTEGER NOT NULL DEFAULT 0,
@@ -969,6 +997,78 @@ CREATE TABLE "track_rights_splits" (
 );
 
 -- CreateTable
+CREATE TABLE "release_tracks" (
+    "album_id" UUID NOT NULL,
+    "track_id" UUID NOT NULL,
+    "disc_number" INTEGER NOT NULL DEFAULT 1,
+    "position" INTEGER NOT NULL,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "release_tracks_pkey" PRIMARY KEY ("album_id","track_id")
+);
+
+-- CreateTable
+CREATE TABLE "track_revisions" (
+    "id" UUID NOT NULL,
+    "entity_id" UUID NOT NULL,
+    "revision" INTEGER NOT NULL,
+    "payload" JSONB NOT NULL,
+    "audio_asset_id" UUID,
+    "cover_asset_id" UUID,
+    "status" "RevisionStatus" NOT NULL DEFAULT 'draft',
+    "moderation_item_id" UUID,
+    "created_by_user_id" UUID,
+    "applied_at" TIMESTAMPTZ(3),
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(3) NOT NULL,
+
+    CONSTRAINT "track_revisions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "album_revisions" (
+    "id" UUID NOT NULL,
+    "entity_id" UUID NOT NULL,
+    "revision" INTEGER NOT NULL,
+    "payload" JSONB NOT NULL,
+    "cover_asset_id" UUID,
+    "status" "RevisionStatus" NOT NULL DEFAULT 'draft',
+    "moderation_item_id" UUID,
+    "created_by_user_id" UUID,
+    "applied_at" TIMESTAMPTZ(3),
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(3) NOT NULL,
+
+    CONSTRAINT "album_revisions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "release_availability" (
+    "id" UUID NOT NULL,
+    "album_id" UUID,
+    "track_id" UUID,
+    "mode" "AvailabilityMode" NOT NULL,
+    "territories" CHAR(2)[],
+    "starts_at" TIMESTAMPTZ(3),
+    "ends_at" TIMESTAMPTZ(3),
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(3) NOT NULL,
+
+    CONSTRAINT "release_availability_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "slug_redirects" (
+    "id" UUID NOT NULL,
+    "entity_type" "SlugEntityType" NOT NULL,
+    "old_slug" VARCHAR(160) NOT NULL,
+    "entity_id" UUID NOT NULL,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "slug_redirects_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "track_moods" (
     "track_id" UUID NOT NULL,
     "mood_id" UUID NOT NULL,
@@ -1010,6 +1110,8 @@ CREATE TABLE "media_assets" (
     "validated_at" TIMESTAMPTZ(3),
     "error_message" TEXT,
     "uploaded_by_id" UUID,
+    "owner_entity_type" VARCHAR(40),
+    "owner_entity_id" UUID,
     "upload_expires_at" TIMESTAMPTZ(3),
     "metadata" JSONB,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1254,6 +1356,7 @@ CREATE TABLE "fraud_flags" (
     "id" UUID NOT NULL,
     "target_type" "FraudTargetType" NOT NULL,
     "target_id" UUID,
+    "target_occurred_at" TIMESTAMPTZ(3),
     "ip" INET,
     "rule" VARCHAR(64) NOT NULL,
     "score" INTEGER NOT NULL DEFAULT 0,
@@ -1367,19 +1470,6 @@ CREATE TABLE "user_follows" (
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "user_follows_pkey" PRIMARY KEY ("follower_id","followee_id")
-);
-
--- CreateTable
-CREATE TABLE "play_history" (
-    "id" UUID NOT NULL,
-    "user_id" UUID NOT NULL,
-    "track_id" UUID NOT NULL,
-    "source" "PlaySource",
-    "context_type" VARCHAR(32),
-    "context_id" UUID,
-    "played_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "play_history_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1564,8 +1654,10 @@ CREATE TABLE "push_campaigns" (
 
 -- CreateTable
 CREATE TABLE "play_events" (
-    "id" UUID NOT NULL,
+    "id" UUID NOT NULL DEFAULT uuidv7(),
     "occurred_at" TIMESTAMPTZ(3) NOT NULL,
+    "client_event_id" UUID NOT NULL,
+    "received_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "user_id" UUID NOT NULL,
     "track_id" UUID NOT NULL,
     "album_id" UUID,
@@ -1592,7 +1684,6 @@ CREATE TABLE "play_events" (
     "region_code" VARCHAR(10),
     "city" VARCHAR(100),
     "fraud_flagged" BOOLEAN NOT NULL DEFAULT false,
-    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "play_events_pkey" PRIMARY KEY ("id","occurred_at")
 );
@@ -1886,6 +1977,7 @@ CREATE TABLE "payments" (
     "purpose" "PaymentPurpose" NOT NULL,
     "provider" "BillingProvider" NOT NULL,
     "status" "PaymentStatus" NOT NULL DEFAULT 'pending',
+    "billing_period_start" TIMESTAMPTZ(3),
     "amount_minor" BIGINT NOT NULL,
     "currency" CHAR(3) NOT NULL DEFAULT 'UZS',
     "fee_minor" BIGINT NOT NULL DEFAULT 0,
@@ -1905,6 +1997,45 @@ CREATE TABLE "payments" (
     "updated_at" TIMESTAMPTZ(3) NOT NULL,
 
     CONSTRAINT "payments_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "payment_provider_transactions" (
+    "id" UUID NOT NULL,
+    "payment_id" UUID NOT NULL,
+    "provider" "BillingProvider" NOT NULL,
+    "provider_transaction_id" VARCHAR(255) NOT NULL,
+    "state" INTEGER NOT NULL,
+    "reason" INTEGER,
+    "provider_time" BIGINT,
+    "create_time" TIMESTAMPTZ(3),
+    "perform_time" TIMESTAMPTZ(3),
+    "cancel_time" TIMESTAMPTZ(3),
+    "merchant_prepare_id" BIGINT,
+    "amount_minor" BIGINT NOT NULL,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(3) NOT NULL,
+
+    CONSTRAINT "payment_provider_transactions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "revenue_recognitions" (
+    "id" UUID NOT NULL,
+    "payment_id" UUID NOT NULL,
+    "period_month" DATE NOT NULL,
+    "source" "RevenueSource" NOT NULL,
+    "gross_minor" BIGINT NOT NULL,
+    "fees_minor" BIGINT NOT NULL DEFAULT 0,
+    "taxes_minor" BIGINT NOT NULL DEFAULT 0,
+    "currency" CHAR(3) NOT NULL DEFAULT 'UZS',
+    "original_currency" CHAR(3) NOT NULL DEFAULT 'UZS',
+    "original_amount_minor" BIGINT NOT NULL,
+    "fx_rate" DECIMAL(18,8) NOT NULL DEFAULT 1,
+    "royalty_input_id" UUID,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "revenue_recognitions_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1943,6 +2074,7 @@ CREATE TABLE "idempotency_keys" (
 CREATE TABLE "refunds" (
     "id" UUID NOT NULL,
     "payment_id" UUID NOT NULL,
+    "provider" "BillingProvider" NOT NULL,
     "amount_minor" BIGINT NOT NULL,
     "currency" CHAR(3) NOT NULL DEFAULT 'UZS',
     "status" "RefundStatus" NOT NULL DEFAULT 'pending',
@@ -2009,7 +2141,8 @@ CREATE TABLE "promo_codes" (
 CREATE TABLE "promo_redemptions" (
     "id" UUID NOT NULL,
     "promo_code_id" UUID NOT NULL,
-    "user_id" UUID NOT NULL,
+    "user_id" UUID,
+    "redemption_number" INTEGER NOT NULL DEFAULT 1,
     "subscription_id" UUID,
     "payment_id" UUID,
     "discount_minor" BIGINT NOT NULL DEFAULT 0,
@@ -2175,16 +2308,7 @@ CREATE TABLE "royalty_periods" (
     "period_end" DATE NOT NULL,
     "status" "RoyaltyPeriodStatus" NOT NULL DEFAULT 'open',
     "currency" CHAR(3) NOT NULL DEFAULT 'UZS',
-    "gross_revenue_minor" BIGINT NOT NULL DEFAULT 0,
-    "payment_fees_minor" BIGINT NOT NULL DEFAULT 0,
-    "taxes_minor" BIGINT NOT NULL DEFAULT 0,
-    "net_revenue_minor" BIGINT NOT NULL DEFAULT 0,
-    "platform_share_bps" INTEGER NOT NULL DEFAULT 3000,
-    "platform_share_minor" BIGINT NOT NULL DEFAULT 0,
-    "pool_minor" BIGINT NOT NULL DEFAULT 0,
-    "total_counted_plays" BIGINT NOT NULL DEFAULT 0,
-    "rounding_remainder_minor" BIGINT NOT NULL DEFAULT 0,
-    "calculated_at" TIMESTAMPTZ(3),
+    "approved_run_id" UUID,
     "approved_by_id" UUID,
     "approved_at" TIMESTAMPTZ(3),
     "closed_at" TIMESTAMPTZ(3),
@@ -2205,6 +2329,9 @@ CREATE TABLE "royalty_revenue_inputs" (
     "gross_minor" BIGINT NOT NULL,
     "fees_minor" BIGINT NOT NULL DEFAULT 0,
     "taxes_minor" BIGINT NOT NULL DEFAULT 0,
+    "original_currency" CHAR(3) NOT NULL DEFAULT 'UZS',
+    "original_amount_minor" BIGINT,
+    "fx_rate" DECIMAL(18,8) NOT NULL DEFAULT 1,
     "created_by_id" UUID,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -2212,15 +2339,69 @@ CREATE TABLE "royalty_revenue_inputs" (
 );
 
 -- CreateTable
+CREATE TABLE "royalty_calculation_runs" (
+    "id" UUID NOT NULL,
+    "period_id" UUID NOT NULL,
+    "run_number" INTEGER NOT NULL,
+    "status" "RoyaltyRunStatus" NOT NULL DEFAULT 'running',
+    "config_snapshot" JSONB NOT NULL,
+    "inputs_hash" VARCHAR(64) NOT NULL,
+    "net_revenue_minor" BIGINT NOT NULL DEFAULT 0,
+    "platform_share_minor" BIGINT NOT NULL DEFAULT 0,
+    "pool_minor" BIGINT NOT NULL DEFAULT 0,
+    "total_counted_plays" BIGINT NOT NULL DEFAULT 0,
+    "total_held_plays" BIGINT NOT NULL DEFAULT 0,
+    "rounding_remainder_minor" BIGINT NOT NULL DEFAULT 0,
+    "error_message" TEXT,
+    "created_by_id" UUID,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "completed_at" TIMESTAMPTZ(3),
+
+    CONSTRAINT "royalty_calculation_runs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "royalty_track_totals" (
+    "run_id" UUID NOT NULL,
+    "track_id" UUID NOT NULL,
+    "counted_plays" BIGINT NOT NULL DEFAULT 0,
+    "held_plays" BIGINT NOT NULL DEFAULT 0,
+    "excluded_plays" BIGINT NOT NULL DEFAULT 0,
+    "premium_plays" BIGINT NOT NULL DEFAULT 0,
+    "amount_minor" BIGINT NOT NULL DEFAULT 0,
+
+    CONSTRAINT "royalty_track_totals_pkey" PRIMARY KEY ("run_id","track_id")
+);
+
+-- CreateTable
+CREATE TABLE "royalty_holds" (
+    "id" UUID NOT NULL,
+    "track_id" UUID NOT NULL,
+    "valid_from" TIMESTAMPTZ(3) NOT NULL,
+    "valid_to" TIMESTAMPTZ(3),
+    "reason" VARCHAR(255) NOT NULL,
+    "claim_id" UUID,
+    "created_by_id" UUID,
+    "resolution" VARCHAR(16),
+    "resolved_at" TIMESTAMPTZ(3),
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "royalty_holds_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "royalty_statements" (
     "id" UUID NOT NULL,
+    "run_id" UUID NOT NULL,
     "period_id" UUID NOT NULL,
     "holder_type" "RightsHolderType" NOT NULL,
     "artist_id" UUID,
     "label_id" UUID,
     "counted_plays" BIGINT NOT NULL DEFAULT 0,
+    "held_plays" BIGINT NOT NULL DEFAULT 0,
     "share_ppm" INTEGER NOT NULL DEFAULT 0,
     "amount_minor" BIGINT NOT NULL DEFAULT 0,
+    "held_amount_minor" BIGINT NOT NULL DEFAULT 0,
     "currency" CHAR(3) NOT NULL DEFAULT 'UZS',
     "status" "RoyaltyStatementStatus" NOT NULL DEFAULT 'draft',
     "pdf_asset_id" UUID,
@@ -2236,9 +2417,12 @@ CREATE TABLE "royalty_statement_lines" (
     "id" UUID NOT NULL,
     "statement_id" UUID NOT NULL,
     "track_id" UUID NOT NULL,
+    "split_id" UUID,
     "counted_plays" BIGINT NOT NULL,
+    "held_plays" BIGINT NOT NULL DEFAULT 0,
     "share_bps" INTEGER NOT NULL DEFAULT 10000,
     "amount_minor" BIGINT NOT NULL,
+    "held_amount_minor" BIGINT NOT NULL DEFAULT 0,
     "premium_plays" BIGINT NOT NULL DEFAULT 0,
 
     CONSTRAINT "royalty_statement_lines_pkey" PRIMARY KEY ("id")
@@ -2254,7 +2438,9 @@ CREATE TABLE "ledger_entries" (
     "amount_minor" BIGINT NOT NULL,
     "currency" CHAR(3) NOT NULL DEFAULT 'UZS',
     "statement_id" UUID,
+    "payout_request_id" UUID,
     "payout_id" UUID,
+    "royalty_hold_id" UUID,
     "note" VARCHAR(500),
     "created_by_id" UUID,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -2580,13 +2766,16 @@ CREATE TABLE "audit_logs" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "users_username_key" ON "users"("username");
+CREATE INDEX "users_phone_idx" ON "users"("phone");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "users_phone_key" ON "users"("phone");
+CREATE INDEX "users_email_idx" ON "users"("email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
+CREATE INDEX "users_username_idx" ON "users"("username");
+
+-- CreateIndex
+CREATE INDEX "users_avatar_asset_id_idx" ON "users"("avatar_asset_id");
 
 -- CreateIndex
 CREATE INDEX "users_status_created_at_idx" ON "users"("status", "created_at");
@@ -2608,6 +2797,9 @@ CREATE UNIQUE INDEX "sessions_impersonation_id_key" ON "sessions"("impersonation
 
 -- CreateIndex
 CREATE INDEX "sessions_user_id_revoked_at_idx" ON "sessions"("user_id", "revoked_at");
+
+-- CreateIndex
+CREATE INDEX "sessions_device_id_idx" ON "sessions"("device_id");
 
 -- CreateIndex
 CREATE INDEX "sessions_expires_at_idx" ON "sessions"("expires_at");
@@ -2643,6 +2835,9 @@ CREATE INDEX "sms_logs_phone_created_at_idx" ON "sms_logs"("phone", "created_at"
 CREATE INDEX "sms_logs_created_at_idx" ON "sms_logs"("created_at");
 
 -- CreateIndex
+CREATE INDEX "sms_logs_otp_code_id_idx" ON "sms_logs"("otp_code_id");
+
+-- CreateIndex
 CREATE INDEX "sms_logs_provider_status_created_at_idx" ON "sms_logs"("provider", "status", "created_at");
 
 -- CreateIndex
@@ -2655,10 +2850,19 @@ CREATE INDEX "data_requests_status_created_at_idx" ON "data_requests"("status", 
 CREATE INDEX "data_requests_user_id_idx" ON "data_requests"("user_id");
 
 -- CreateIndex
+CREATE INDEX "data_requests_result_asset_id_idx" ON "data_requests"("result_asset_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "permissions_code_key" ON "permissions"("code");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "admin_roles_code_key" ON "admin_roles"("code");
+
+-- CreateIndex
+CREATE INDEX "role_permissions_permission_id_idx" ON "role_permissions"("permission_id");
+
+-- CreateIndex
+CREATE INDEX "admin_role_assignments_admin_role_id_idx" ON "admin_role_assignments"("admin_role_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "admin_role_assignments_user_id_admin_role_id_key" ON "admin_role_assignments"("user_id", "admin_role_id");
@@ -2685,7 +2889,13 @@ CREATE INDEX "approval_requests_status_created_at_idx" ON "approval_requests"("s
 CREATE INDEX "approval_requests_requested_by_id_idx" ON "approval_requests"("requested_by_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "artists_slug_key" ON "artists"("slug");
+CREATE INDEX "artists_slug_idx" ON "artists"("slug");
+
+-- CreateIndex
+CREATE INDEX "artists_avatar_asset_id_idx" ON "artists"("avatar_asset_id");
+
+-- CreateIndex
+CREATE INDEX "artists_banner_asset_id_idx" ON "artists"("banner_asset_id");
 
 -- CreateIndex
 CREATE INDEX "artists_status_verified_at_idx" ON "artists"("status", "verified_at");
@@ -2703,7 +2913,13 @@ CREATE UNIQUE INDEX "artist_members_artist_id_user_id_key" ON "artist_members"("
 CREATE INDEX "artist_events_artist_id_starts_at_idx" ON "artist_events"("artist_id", "starts_at");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "labels_slug_key" ON "labels"("slug");
+CREATE INDEX "labels_slug_idx" ON "labels"("slug");
+
+-- CreateIndex
+CREATE INDEX "labels_logo_asset_id_idx" ON "labels"("logo_asset_id");
+
+-- CreateIndex
+CREATE INDEX "labels_banner_asset_id_idx" ON "labels"("banner_asset_id");
 
 -- CreateIndex
 CREATE INDEX "labels_status_idx" ON "labels"("status");
@@ -2727,6 +2943,9 @@ CREATE UNIQUE INDEX "label_invitations_token_hash_key" ON "label_invitations"("t
 CREATE INDEX "label_invitations_label_id_status_idx" ON "label_invitations"("label_id", "status");
 
 -- CreateIndex
+CREATE INDEX "label_invitations_artist_id_idx" ON "label_invitations"("artist_id");
+
+-- CreateIndex
 CREATE INDEX "label_invitations_phone_idx" ON "label_invitations"("phone");
 
 -- CreateIndex
@@ -2742,16 +2961,34 @@ CREATE INDEX "artist_profile_claims_status_created_at_idx" ON "artist_profile_cl
 CREATE INDEX "artist_profile_claims_artist_id_idx" ON "artist_profile_claims"("artist_id");
 
 -- CreateIndex
+CREATE INDEX "artist_profile_claims_user_id_idx" ON "artist_profile_claims"("user_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "genres_slug_key" ON "genres"("slug");
+
+-- CreateIndex
+CREATE INDEX "genres_parent_id_idx" ON "genres"("parent_id");
+
+-- CreateIndex
+CREATE INDEX "genres_icon_asset_id_idx" ON "genres"("icon_asset_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "moods_slug_key" ON "moods"("slug");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "albums_slug_key" ON "albums"("slug");
+CREATE INDEX "moods_icon_asset_id_idx" ON "moods"("icon_asset_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "albums_upc_key" ON "albums"("upc");
+CREATE INDEX "albums_slug_idx" ON "albums"("slug");
+
+-- CreateIndex
+CREATE INDEX "albums_upc_idx" ON "albums"("upc");
+
+-- CreateIndex
+CREATE INDEX "albums_cover_asset_id_idx" ON "albums"("cover_asset_id");
+
+-- CreateIndex
+CREATE INDEX "albums_genre_id_idx" ON "albums"("genre_id");
 
 -- CreateIndex
 CREATE INDEX "albums_status_release_date_idx" ON "albums"("status", "release_date");
@@ -2772,13 +3009,19 @@ CREATE INDEX "albums_title_idx" ON "albums" USING GIN ("title" gin_trgm_ops);
 CREATE INDEX "album_artists_artist_id_album_id_idx" ON "album_artists"("artist_id", "album_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "tracks_slug_key" ON "tracks"("slug");
+CREATE INDEX "tracks_slug_idx" ON "tracks"("slug");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "tracks_isrc_key" ON "tracks"("isrc");
+CREATE INDEX "tracks_isrc_idx" ON "tracks"("isrc");
 
 -- CreateIndex
-CREATE INDEX "tracks_album_id_disc_number_track_number_idx" ON "tracks"("album_id", "disc_number", "track_number");
+CREATE INDEX "tracks_original_track_id_idx" ON "tracks"("original_track_id");
+
+-- CreateIndex
+CREATE INDEX "tracks_cover_asset_id_idx" ON "tracks"("cover_asset_id");
+
+-- CreateIndex
+CREATE INDEX "tracks_audio_asset_id_idx" ON "tracks"("audio_asset_id");
 
 -- CreateIndex
 CREATE INDEX "tracks_status_published_at_idx" ON "tracks"("status", "published_at");
@@ -2808,7 +3051,58 @@ CREATE INDEX "track_credits_track_id_idx" ON "track_credits"("track_id");
 CREATE INDEX "track_credits_artist_id_idx" ON "track_credits"("artist_id");
 
 -- CreateIndex
-CREATE INDEX "track_rights_splits_track_id_idx" ON "track_rights_splits"("track_id");
+CREATE INDEX "track_rights_splits_track_id_valid_from_idx" ON "track_rights_splits"("track_id", "valid_from");
+
+-- CreateIndex
+CREATE INDEX "track_rights_splits_artist_id_idx" ON "track_rights_splits"("artist_id");
+
+-- CreateIndex
+CREATE INDEX "track_rights_splits_label_id_idx" ON "track_rights_splits"("label_id");
+
+-- CreateIndex
+CREATE INDEX "release_tracks_track_id_idx" ON "release_tracks"("track_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "release_tracks_album_id_disc_number_position_key" ON "release_tracks"("album_id", "disc_number", "position");
+
+-- CreateIndex
+CREATE INDEX "track_revisions_status_created_at_idx" ON "track_revisions"("status", "created_at");
+
+-- CreateIndex
+CREATE INDEX "track_revisions_audio_asset_id_idx" ON "track_revisions"("audio_asset_id");
+
+-- CreateIndex
+CREATE INDEX "track_revisions_cover_asset_id_idx" ON "track_revisions"("cover_asset_id");
+
+-- CreateIndex
+CREATE INDEX "track_revisions_moderation_item_id_idx" ON "track_revisions"("moderation_item_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "track_revisions_entity_id_revision_key" ON "track_revisions"("entity_id", "revision");
+
+-- CreateIndex
+CREATE INDEX "album_revisions_status_created_at_idx" ON "album_revisions"("status", "created_at");
+
+-- CreateIndex
+CREATE INDEX "album_revisions_cover_asset_id_idx" ON "album_revisions"("cover_asset_id");
+
+-- CreateIndex
+CREATE INDEX "album_revisions_moderation_item_id_idx" ON "album_revisions"("moderation_item_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "album_revisions_entity_id_revision_key" ON "album_revisions"("entity_id", "revision");
+
+-- CreateIndex
+CREATE INDEX "release_availability_album_id_idx" ON "release_availability"("album_id");
+
+-- CreateIndex
+CREATE INDEX "release_availability_track_id_idx" ON "release_availability"("track_id");
+
+-- CreateIndex
+CREATE INDEX "slug_redirects_entity_type_entity_id_idx" ON "slug_redirects"("entity_type", "entity_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "slug_redirects_entity_type_old_slug_key" ON "slug_redirects"("entity_type", "old_slug");
 
 -- CreateIndex
 CREATE INDEX "track_moods_mood_id_idx" ON "track_moods"("mood_id");
@@ -2823,22 +3117,46 @@ CREATE INDEX "media_assets_status_created_at_idx" ON "media_assets"("status", "c
 CREATE INDEX "media_assets_fingerprint_hash_idx" ON "media_assets"("fingerprint_hash");
 
 -- CreateIndex
+CREATE INDEX "media_assets_uploaded_by_id_idx" ON "media_assets"("uploaded_by_id");
+
+-- CreateIndex
+CREATE INDEX "media_assets_encryption_key_id_idx" ON "media_assets"("encryption_key_id");
+
+-- CreateIndex
+CREATE INDEX "media_assets_owner_entity_type_owner_entity_id_idx" ON "media_assets"("owner_entity_type", "owner_entity_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "media_assets_bucket_storage_key_key" ON "media_assets"("bucket", "storage_key");
+
+-- CreateIndex
+CREATE INDEX "audio_fingerprint_matches_matched_asset_id_idx" ON "audio_fingerprint_matches"("matched_asset_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "audio_fingerprint_matches_asset_id_matched_asset_id_key" ON "audio_fingerprint_matches"("asset_id", "matched_asset_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "lyrics_track_id_language_key" ON "lyrics"("track_id", "language");
+CREATE INDEX "lyrics_track_id_language_idx" ON "lyrics"("track_id", "language");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "videos_slug_key" ON "videos"("slug");
+CREATE INDEX "videos_slug_idx" ON "videos"("slug");
 
 -- CreateIndex
 CREATE INDEX "videos_status_published_at_idx" ON "videos"("status", "published_at");
 
 -- CreateIndex
 CREATE INDEX "videos_track_id_idx" ON "videos"("track_id");
+
+-- CreateIndex
+CREATE INDEX "videos_original_asset_id_idx" ON "videos"("original_asset_id");
+
+-- CreateIndex
+CREATE INDEX "videos_thumbnail_asset_id_idx" ON "videos"("thumbnail_asset_id");
+
+-- CreateIndex
+CREATE INDEX "videos_owner_artist_id_idx" ON "videos"("owner_artist_id");
+
+-- CreateIndex
+CREATE INDEX "videos_owner_label_id_idx" ON "videos"("owner_label_id");
 
 -- CreateIndex
 CREATE INDEX "video_artists_artist_id_idx" ON "video_artists"("artist_id");
@@ -2850,7 +3168,16 @@ CREATE INDEX "ringtones_status_created_at_idx" ON "ringtones"("status", "created
 CREATE INDEX "ringtones_artist_id_idx" ON "ringtones"("artist_id");
 
 -- CreateIndex
+CREATE INDEX "ringtones_track_id_idx" ON "ringtones"("track_id");
+
+-- CreateIndex
+CREATE INDEX "ringtones_audio_asset_id_idx" ON "ringtones"("audio_asset_id");
+
+-- CreateIndex
 CREATE INDEX "ringtone_downloads_user_id_created_at_idx" ON "ringtone_downloads"("user_id", "created_at");
+
+-- CreateIndex
+CREATE INDEX "ringtone_downloads_ringtone_id_idx" ON "ringtone_downloads"("ringtone_id");
 
 -- CreateIndex
 CREATE INDEX "moderation_items_status_priority_created_at_idx" ON "moderation_items"("status", "priority", "created_at");
@@ -2865,6 +3192,9 @@ CREATE INDEX "moderation_items_assigned_to_id_status_idx" ON "moderation_items"(
 CREATE INDEX "moderation_decisions_item_id_created_at_idx" ON "moderation_decisions"("item_id", "created_at");
 
 -- CreateIndex
+CREATE INDEX "moderation_decisions_reason_id_idx" ON "moderation_decisions"("reason_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "moderation_reasons_code_key" ON "moderation_reasons"("code");
 
 -- CreateIndex
@@ -2872,6 +3202,12 @@ CREATE INDEX "reports_status_created_at_idx" ON "reports"("status", "created_at"
 
 -- CreateIndex
 CREATE INDEX "reports_target_type_target_id_idx" ON "reports"("target_type", "target_id");
+
+-- CreateIndex
+CREATE INDEX "reports_reporter_user_id_idx" ON "reports"("reporter_user_id");
+
+-- CreateIndex
+CREATE INDEX "reports_moderation_item_id_idx" ON "reports"("moderation_item_id");
 
 -- CreateIndex
 CREATE INDEX "copyright_claims_status_created_at_idx" ON "copyright_claims"("status", "created_at");
@@ -2925,6 +3261,15 @@ CREATE INDEX "playlists_kind_editorial_status_publish_at_idx" ON "playlists"("ki
 CREATE INDEX "playlists_visibility_like_count_idx" ON "playlists"("visibility", "like_count");
 
 -- CreateIndex
+CREATE INDEX "playlists_cover_asset_id_idx" ON "playlists"("cover_asset_id");
+
+-- CreateIndex
+CREATE INDEX "playlists_mood_id_idx" ON "playlists"("mood_id");
+
+-- CreateIndex
+CREATE INDEX "playlists_genre_id_idx" ON "playlists"("genre_id");
+
+-- CreateIndex
 CREATE INDEX "playlist_tracks_track_id_idx" ON "playlist_tracks"("track_id");
 
 -- CreateIndex
@@ -2940,10 +3285,10 @@ CREATE INDEX "artist_follows_user_id_created_at_idx" ON "artist_follows"("user_i
 CREATE INDEX "user_follows_followee_id_idx" ON "user_follows"("followee_id");
 
 -- CreateIndex
-CREATE INDEX "play_history_user_id_played_at_idx" ON "play_history"("user_id", "played_at" DESC);
+CREATE INDEX "downloads_user_id_status_idx" ON "downloads"("user_id", "status");
 
 -- CreateIndex
-CREATE INDEX "downloads_user_id_status_idx" ON "downloads"("user_id", "status");
+CREATE INDEX "downloads_track_id_idx" ON "downloads"("track_id");
 
 -- CreateIndex
 CREATE INDEX "downloads_license_expires_at_idx" ON "downloads"("license_expires_at");
@@ -2967,6 +3312,12 @@ CREATE INDEX "comments_video_id_status_created_at_idx" ON "comments"("video_id",
 CREATE INDEX "comments_root_id_created_at_idx" ON "comments"("root_id", "created_at");
 
 -- CreateIndex
+CREATE INDEX "comments_parent_id_idx" ON "comments"("parent_id");
+
+-- CreateIndex
+CREATE INDEX "comments_as_artist_id_idx" ON "comments"("as_artist_id");
+
+-- CreateIndex
 CREATE INDEX "comments_user_id_created_at_idx" ON "comments"("user_id", "created_at");
 
 -- CreateIndex
@@ -2979,10 +3330,13 @@ CREATE UNIQUE INDEX "shares_short_code_key" ON "shares"("short_code");
 CREATE INDEX "shares_target_type_target_id_created_at_idx" ON "shares"("target_type", "target_id", "created_at");
 
 -- CreateIndex
+CREATE INDEX "shares_user_id_idx" ON "shares"("user_id");
+
+-- CreateIndex
 CREATE INDEX "notifications_user_id_created_at_idx" ON "notifications"("user_id", "created_at" DESC);
 
 -- CreateIndex
-CREATE INDEX "notifications_user_id_read_at_idx" ON "notifications"("user_id", "read_at");
+CREATE INDEX "notifications_campaign_id_idx" ON "notifications"("campaign_id");
 
 -- CreateIndex
 CREATE INDEX "notification_deliveries_notification_id_idx" ON "notification_deliveries"("notification_id");
@@ -2997,19 +3351,22 @@ CREATE UNIQUE INDEX "push_tokens_token_key" ON "push_tokens"("token");
 CREATE INDEX "push_tokens_user_id_idx" ON "push_tokens"("user_id");
 
 -- CreateIndex
-CREATE INDEX "push_campaigns_status_scheduled_at_idx" ON "push_campaigns"("status", "scheduled_at");
+CREATE INDEX "push_tokens_device_id_idx" ON "push_tokens"("device_id");
 
 -- CreateIndex
-CREATE INDEX "play_events_track_id_occurred_at_idx" ON "play_events"("track_id", "occurred_at");
+CREATE INDEX "push_campaigns_status_scheduled_at_idx" ON "push_campaigns"("status", "scheduled_at");
 
 -- CreateIndex
 CREATE INDEX "play_events_user_id_occurred_at_idx" ON "play_events"("user_id", "occurred_at");
 
 -- CreateIndex
-CREATE INDEX "play_events_artist_id_occurred_at_idx" ON "play_events"("artist_id", "occurred_at");
+CREATE INDEX "play_events_track_id_occurred_at_idx" ON "play_events"("track_id", "occurred_at");
 
 -- CreateIndex
-CREATE INDEX "play_events_rights_holder_id_occurred_at_idx" ON "play_events"("rights_holder_id", "occurred_at");
+CREATE INDEX "play_events_occurred_at_idx" ON "play_events" USING BRIN ("occurred_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "play_events_client_event_id_occurred_at_key" ON "play_events"("client_event_id", "occurred_at");
 
 -- CreateIndex
 CREATE INDEX "daily_track_stats_track_id_date_idx" ON "daily_track_stats"("track_id", "date");
@@ -3048,6 +3405,12 @@ CREATE INDEX "contract_signatures_label_id_idx" ON "contract_signatures"("label_
 CREATE INDEX "contract_signatures_version_id_idx" ON "contract_signatures"("version_id");
 
 -- CreateIndex
+CREATE INDEX "contract_signatures_pdf_asset_id_idx" ON "contract_signatures"("pdf_asset_id");
+
+-- CreateIndex
+CREATE INDEX "contract_signatures_otp_code_id_idx" ON "contract_signatures"("otp_code_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "plans_code_key" ON "plans"("code");
 
 -- CreateIndex
@@ -3058,6 +3421,15 @@ CREATE INDEX "subscriptions_user_id_status_idx" ON "subscriptions"("user_id", "s
 
 -- CreateIndex
 CREATE INDEX "subscriptions_status_current_period_end_idx" ON "subscriptions"("status", "current_period_end");
+
+-- CreateIndex
+CREATE INDEX "subscriptions_plan_id_idx" ON "subscriptions"("plan_id");
+
+-- CreateIndex
+CREATE INDEX "subscriptions_plan_price_id_idx" ON "subscriptions"("plan_price_id");
+
+-- CreateIndex
+CREATE INDEX "subscriptions_payment_method_id_idx" ON "subscriptions"("payment_method_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "subscriptions_provider_external_subscription_id_key" ON "subscriptions"("provider", "external_subscription_id");
@@ -3090,7 +3462,31 @@ CREATE INDEX "payments_status_created_at_idx" ON "payments"("status", "created_a
 CREATE INDEX "payments_subscription_id_idx" ON "payments"("subscription_id");
 
 -- CreateIndex
+CREATE INDEX "payments_advertiser_id_idx" ON "payments"("advertiser_id");
+
+-- CreateIndex
+CREATE INDEX "payments_payment_method_id_idx" ON "payments"("payment_method_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "payments_provider_provider_transaction_id_key" ON "payments"("provider", "provider_transaction_id");
+
+-- CreateIndex
+CREATE INDEX "payment_provider_transactions_payment_id_idx" ON "payment_provider_transactions"("payment_id");
+
+-- CreateIndex
+CREATE INDEX "payment_provider_transactions_provider_state_create_time_idx" ON "payment_provider_transactions"("provider", "state", "create_time");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "payment_provider_transactions_provider_provider_transaction_key" ON "payment_provider_transactions"("provider", "provider_transaction_id");
+
+-- CreateIndex
+CREATE INDEX "revenue_recognitions_period_month_idx" ON "revenue_recognitions"("period_month");
+
+-- CreateIndex
+CREATE INDEX "revenue_recognitions_royalty_input_id_idx" ON "revenue_recognitions"("royalty_input_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "revenue_recognitions_payment_id_period_month_key" ON "revenue_recognitions"("payment_id", "period_month");
 
 -- CreateIndex
 CREATE INDEX "payment_events_payment_id_idx" ON "payment_events"("payment_id");
@@ -3111,7 +3507,13 @@ CREATE UNIQUE INDEX "idempotency_keys_scope_key_key" ON "idempotency_keys"("scop
 CREATE INDEX "refunds_payment_id_idx" ON "refunds"("payment_id");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "refunds_provider_provider_refund_id_key" ON "refunds"("provider", "provider_refund_id");
+
+-- CreateIndex
 CREATE INDEX "fiscal_receipts_payment_id_idx" ON "fiscal_receipts"("payment_id");
+
+-- CreateIndex
+CREATE INDEX "fiscal_receipts_refund_id_idx" ON "fiscal_receipts"("refund_id");
 
 -- CreateIndex
 CREATE INDEX "fiscal_receipts_status_created_at_idx" ON "fiscal_receipts"("status", "created_at");
@@ -3120,10 +3522,25 @@ CREATE INDEX "fiscal_receipts_status_created_at_idx" ON "fiscal_receipts"("statu
 CREATE UNIQUE INDEX "promo_codes_code_key" ON "promo_codes"("code");
 
 -- CreateIndex
-CREATE INDEX "promo_redemptions_promo_code_id_user_id_idx" ON "promo_redemptions"("promo_code_id", "user_id");
+CREATE INDEX "promo_redemptions_user_id_idx" ON "promo_redemptions"("user_id");
+
+-- CreateIndex
+CREATE INDEX "promo_redemptions_payment_id_idx" ON "promo_redemptions"("payment_id");
+
+-- CreateIndex
+CREATE INDEX "promo_redemptions_subscription_id_idx" ON "promo_redemptions"("subscription_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "promo_redemptions_promo_code_id_user_id_redemption_number_key" ON "promo_redemptions"("promo_code_id", "user_id", "redemption_number");
 
 -- CreateIndex
 CREATE INDEX "student_verifications_user_id_status_idx" ON "student_verifications"("user_id", "status");
+
+-- CreateIndex
+CREATE INDEX "student_verifications_document_asset_id_idx" ON "student_verifications"("document_asset_id");
+
+-- CreateIndex
+CREATE INDEX "advertiser_members_user_id_idx" ON "advertiser_members"("user_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "advertiser_members_advertiser_id_user_id_key" ON "advertiser_members"("advertiser_id", "user_id");
@@ -3132,7 +3549,13 @@ CREATE UNIQUE INDEX "advertiser_members_advertiser_id_user_id_key" ON "advertise
 CREATE INDEX "ad_campaigns_status_starts_at_ends_at_idx" ON "ad_campaigns"("status", "starts_at", "ends_at");
 
 -- CreateIndex
+CREATE INDEX "ad_campaigns_advertiser_id_idx" ON "ad_campaigns"("advertiser_id");
+
+-- CreateIndex
 CREATE INDEX "ad_creatives_campaign_id_status_idx" ON "ad_creatives"("campaign_id", "status");
+
+-- CreateIndex
+CREATE INDEX "ad_creatives_asset_id_idx" ON "ad_creatives"("asset_id");
 
 -- CreateIndex
 CREATE INDEX "ad_impressions_campaign_id_occurred_at_idx" ON "ad_impressions"("campaign_id", "occurred_at");
@@ -3147,13 +3570,34 @@ CREATE INDEX "ad_impressions_user_id_occurred_at_idx" ON "ad_impressions"("user_
 CREATE INDEX "ad_clicks_campaign_id_occurred_at_idx" ON "ad_clicks"("campaign_id", "occurred_at");
 
 -- CreateIndex
+CREATE INDEX "daily_ad_stats_creative_id_date_idx" ON "daily_ad_stats"("creative_id", "date");
+
+-- CreateIndex
 CREATE INDEX "daily_ad_stats_campaign_id_date_idx" ON "daily_ad_stats"("campaign_id", "date");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "royalty_periods_period_start_currency_key" ON "royalty_periods"("period_start", "currency");
+CREATE UNIQUE INDEX "royalty_periods_approved_run_id_key" ON "royalty_periods"("approved_run_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "royalty_periods_period_start_key" ON "royalty_periods"("period_start");
 
 -- CreateIndex
 CREATE INDEX "royalty_revenue_inputs_period_id_idx" ON "royalty_revenue_inputs"("period_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "royalty_calculation_runs_period_id_run_number_key" ON "royalty_calculation_runs"("period_id", "run_number");
+
+-- CreateIndex
+CREATE INDEX "royalty_track_totals_track_id_idx" ON "royalty_track_totals"("track_id");
+
+-- CreateIndex
+CREATE INDEX "royalty_holds_track_id_valid_from_idx" ON "royalty_holds"("track_id", "valid_from");
+
+-- CreateIndex
+CREATE INDEX "royalty_holds_claim_id_idx" ON "royalty_holds"("claim_id");
+
+-- CreateIndex
+CREATE INDEX "royalty_statements_period_id_idx" ON "royalty_statements"("period_id");
 
 -- CreateIndex
 CREATE INDEX "royalty_statements_artist_id_idx" ON "royalty_statements"("artist_id");
@@ -3162,19 +3606,37 @@ CREATE INDEX "royalty_statements_artist_id_idx" ON "royalty_statements"("artist_
 CREATE INDEX "royalty_statements_label_id_idx" ON "royalty_statements"("label_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "royalty_statements_period_id_holder_type_artist_id_label_id_key" ON "royalty_statements"("period_id", "holder_type", "artist_id", "label_id");
+CREATE INDEX "royalty_statements_pdf_asset_id_idx" ON "royalty_statements"("pdf_asset_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "royalty_statements_run_id_holder_type_artist_id_label_id_key" ON "royalty_statements"("run_id", "holder_type", "artist_id", "label_id");
 
 -- CreateIndex
 CREATE INDEX "royalty_statement_lines_track_id_idx" ON "royalty_statement_lines"("track_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "royalty_statement_lines_statement_id_track_id_key" ON "royalty_statement_lines"("statement_id", "track_id");
+CREATE INDEX "royalty_statement_lines_split_id_idx" ON "royalty_statement_lines"("split_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "royalty_statement_lines_statement_id_track_id_split_id_key" ON "royalty_statement_lines"("statement_id", "track_id", "split_id");
 
 -- CreateIndex
 CREATE INDEX "ledger_entries_artist_id_created_at_idx" ON "ledger_entries"("artist_id", "created_at");
 
 -- CreateIndex
 CREATE INDEX "ledger_entries_label_id_created_at_idx" ON "ledger_entries"("label_id", "created_at");
+
+-- CreateIndex
+CREATE INDEX "ledger_entries_statement_id_idx" ON "ledger_entries"("statement_id");
+
+-- CreateIndex
+CREATE INDEX "ledger_entries_payout_request_id_idx" ON "ledger_entries"("payout_request_id");
+
+-- CreateIndex
+CREATE INDEX "ledger_entries_payout_id_idx" ON "ledger_entries"("payout_id");
+
+-- CreateIndex
+CREATE INDEX "ledger_entries_royalty_hold_id_idx" ON "ledger_entries"("royalty_hold_id");
 
 -- CreateIndex
 CREATE INDEX "payout_accounts_artist_id_idx" ON "payout_accounts"("artist_id");
@@ -3192,6 +3654,9 @@ CREATE INDEX "payout_requests_artist_id_idx" ON "payout_requests"("artist_id");
 CREATE INDEX "payout_requests_label_id_idx" ON "payout_requests"("label_id");
 
 -- CreateIndex
+CREATE INDEX "payout_requests_payout_account_id_idx" ON "payout_requests"("payout_account_id");
+
+-- CreateIndex
 CREATE INDEX "payouts_status_created_at_idx" ON "payouts"("status", "created_at");
 
 -- CreateIndex
@@ -3201,6 +3666,12 @@ CREATE INDEX "payouts_artist_id_idx" ON "payouts"("artist_id");
 CREATE INDEX "payouts_label_id_idx" ON "payouts"("label_id");
 
 -- CreateIndex
+CREATE INDEX "payouts_payout_request_id_idx" ON "payouts"("payout_request_id");
+
+-- CreateIndex
+CREATE INDEX "payouts_payout_account_id_idx" ON "payouts"("payout_account_id");
+
+-- CreateIndex
 CREATE INDEX "home_layout_sections_is_active_position_idx" ON "home_layout_sections"("is_active", "position");
 
 -- CreateIndex
@@ -3208,6 +3679,9 @@ CREATE INDEX "featured_items_slot_starts_at_ends_at_idx" ON "featured_items"("sl
 
 -- CreateIndex
 CREATE INDEX "featured_items_target_type_target_id_idx" ON "featured_items"("target_type", "target_id");
+
+-- CreateIndex
+CREATE INDEX "featured_items_image_asset_id_idx" ON "featured_items"("image_asset_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "cms_pages_slug_key" ON "cms_pages"("slug");
@@ -3237,7 +3711,13 @@ CREATE INDEX "support_tickets_user_id_idx" ON "support_tickets"("user_id");
 CREATE INDEX "ticket_messages_ticket_id_created_at_idx" ON "ticket_messages"("ticket_id", "created_at");
 
 -- CreateIndex
+CREATE INDEX "ticket_messages_author_user_id_idx" ON "ticket_messages"("author_user_id");
+
+-- CreateIndex
 CREATE INDEX "bulk_import_jobs_status_created_at_idx" ON "bulk_import_jobs"("status", "created_at");
+
+-- CreateIndex
+CREATE INDEX "bulk_import_jobs_file_asset_id_idx" ON "bulk_import_jobs"("file_asset_id");
 
 -- CreateIndex
 CREATE INDEX "bulk_import_rows_job_id_status_idx" ON "bulk_import_rows"("job_id", "status");
@@ -3300,7 +3780,7 @@ ALTER TABLE "sms_logs" ADD CONSTRAINT "sms_logs_otp_code_id_fkey" FOREIGN KEY ("
 ALTER TABLE "user_bans" ADD CONSTRAINT "user_bans_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "data_requests" ADD CONSTRAINT "data_requests_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "data_requests" ADD CONSTRAINT "data_requests_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_admin_role_id_fkey" FOREIGN KEY ("admin_role_id") REFERENCES "admin_roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -3342,10 +3822,10 @@ ALTER TABLE "label_members" ADD CONSTRAINT "label_members_label_id_fkey" FOREIGN
 ALTER TABLE "label_members" ADD CONSTRAINT "label_members_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "label_artists" ADD CONSTRAINT "label_artists_label_id_fkey" FOREIGN KEY ("label_id") REFERENCES "labels"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "label_artists" ADD CONSTRAINT "label_artists_label_id_fkey" FOREIGN KEY ("label_id") REFERENCES "labels"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "label_artists" ADD CONSTRAINT "label_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "label_artists" ADD CONSTRAINT "label_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "label_invitations" ADD CONSTRAINT "label_invitations_label_id_fkey" FOREIGN KEY ("label_id") REFERENCES "labels"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -3354,7 +3834,7 @@ ALTER TABLE "label_invitations" ADD CONSTRAINT "label_invitations_label_id_fkey"
 ALTER TABLE "label_invitations" ADD CONSTRAINT "label_invitations_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "partner_applications" ADD CONSTRAINT "partner_applications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "artist_profile_claims" ADD CONSTRAINT "artist_profile_claims_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -3381,10 +3861,10 @@ ALTER TABLE "albums" ADD CONSTRAINT "albums_owner_label_id_fkey" FOREIGN KEY ("o
 ALTER TABLE "album_artists" ADD CONSTRAINT "album_artists_album_id_fkey" FOREIGN KEY ("album_id") REFERENCES "albums"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "album_artists" ADD CONSTRAINT "album_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "album_artists" ADD CONSTRAINT "album_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "tracks" ADD CONSTRAINT "tracks_album_id_fkey" FOREIGN KEY ("album_id") REFERENCES "albums"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "tracks" ADD CONSTRAINT "tracks_original_track_id_fkey" FOREIGN KEY ("original_track_id") REFERENCES "tracks"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "tracks" ADD CONSTRAINT "tracks_genre_id_fkey" FOREIGN KEY ("genre_id") REFERENCES "genres"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -3405,7 +3885,7 @@ ALTER TABLE "tracks" ADD CONSTRAINT "tracks_owner_label_id_fkey" FOREIGN KEY ("o
 ALTER TABLE "track_artists" ADD CONSTRAINT "track_artists_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "track_artists" ADD CONSTRAINT "track_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "track_artists" ADD CONSTRAINT "track_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "track_credits" ADD CONSTRAINT "track_credits_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -3414,13 +3894,46 @@ ALTER TABLE "track_credits" ADD CONSTRAINT "track_credits_track_id_fkey" FOREIGN
 ALTER TABLE "track_credits" ADD CONSTRAINT "track_credits_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "track_rights_splits" ADD CONSTRAINT "track_rights_splits_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "track_rights_splits" ADD CONSTRAINT "track_rights_splits_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "track_rights_splits" ADD CONSTRAINT "track_rights_splits_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "track_rights_splits" ADD CONSTRAINT "track_rights_splits_label_id_fkey" FOREIGN KEY ("label_id") REFERENCES "labels"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "release_tracks" ADD CONSTRAINT "release_tracks_album_id_fkey" FOREIGN KEY ("album_id") REFERENCES "albums"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "release_tracks" ADD CONSTRAINT "release_tracks_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "track_revisions" ADD CONSTRAINT "track_revisions_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "tracks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "track_revisions" ADD CONSTRAINT "track_revisions_audio_asset_id_fkey" FOREIGN KEY ("audio_asset_id") REFERENCES "media_assets"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "track_revisions" ADD CONSTRAINT "track_revisions_cover_asset_id_fkey" FOREIGN KEY ("cover_asset_id") REFERENCES "media_assets"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "track_revisions" ADD CONSTRAINT "track_revisions_moderation_item_id_fkey" FOREIGN KEY ("moderation_item_id") REFERENCES "moderation_items"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "album_revisions" ADD CONSTRAINT "album_revisions_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "albums"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "album_revisions" ADD CONSTRAINT "album_revisions_cover_asset_id_fkey" FOREIGN KEY ("cover_asset_id") REFERENCES "media_assets"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "album_revisions" ADD CONSTRAINT "album_revisions_moderation_item_id_fkey" FOREIGN KEY ("moderation_item_id") REFERENCES "moderation_items"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "release_availability" ADD CONSTRAINT "release_availability_album_id_fkey" FOREIGN KEY ("album_id") REFERENCES "albums"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "release_availability" ADD CONSTRAINT "release_availability_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "track_moods" ADD CONSTRAINT "track_moods_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -3465,7 +3978,7 @@ ALTER TABLE "videos" ADD CONSTRAINT "videos_owner_label_id_fkey" FOREIGN KEY ("o
 ALTER TABLE "video_artists" ADD CONSTRAINT "video_artists_video_id_fkey" FOREIGN KEY ("video_id") REFERENCES "videos"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "video_artists" ADD CONSTRAINT "video_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "video_artists" ADD CONSTRAINT "video_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ringtones" ADD CONSTRAINT "ringtones_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -3483,10 +3996,10 @@ ALTER TABLE "ringtone_downloads" ADD CONSTRAINT "ringtone_downloads_ringtone_id_
 ALTER TABLE "ringtone_downloads" ADD CONSTRAINT "ringtone_downloads_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "moderation_decisions" ADD CONSTRAINT "moderation_decisions_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "moderation_items"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "moderation_decisions" ADD CONSTRAINT "moderation_decisions_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "moderation_items"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "moderation_decisions" ADD CONSTRAINT "moderation_decisions_reason_id_fkey" FOREIGN KEY ("reason_id") REFERENCES "moderation_reasons"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "moderation_decisions" ADD CONSTRAINT "moderation_decisions_reason_id_fkey" FOREIGN KEY ("reason_id") REFERENCES "moderation_reasons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "reports" ADD CONSTRAINT "reports_reporter_user_id_fkey" FOREIGN KEY ("reporter_user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -3550,12 +4063,6 @@ ALTER TABLE "user_follows" ADD CONSTRAINT "user_follows_follower_id_fkey" FOREIG
 
 -- AddForeignKey
 ALTER TABLE "user_follows" ADD CONSTRAINT "user_follows_followee_id_fkey" FOREIGN KEY ("followee_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "play_history" ADD CONSTRAINT "play_history_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "play_history" ADD CONSTRAINT "play_history_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "downloads" ADD CONSTRAINT "downloads_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -3657,7 +4164,7 @@ ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_user_id_fkey" FOREIGN 
 ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "plans"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_plan_price_id_fkey" FOREIGN KEY ("plan_price_id") REFERENCES "plan_prices"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_plan_price_id_fkey" FOREIGN KEY ("plan_price_id") REFERENCES "plan_prices"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_payment_method_id_fkey" FOREIGN KEY ("payment_method_id") REFERENCES "payment_methods"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -3687,6 +4194,15 @@ ALTER TABLE "payments" ADD CONSTRAINT "payments_advertiser_id_fkey" FOREIGN KEY 
 ALTER TABLE "payments" ADD CONSTRAINT "payments_payment_method_id_fkey" FOREIGN KEY ("payment_method_id") REFERENCES "payment_methods"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "payment_provider_transactions" ADD CONSTRAINT "payment_provider_transactions_payment_id_fkey" FOREIGN KEY ("payment_id") REFERENCES "payments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "revenue_recognitions" ADD CONSTRAINT "revenue_recognitions_payment_id_fkey" FOREIGN KEY ("payment_id") REFERENCES "payments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "revenue_recognitions" ADD CONSTRAINT "revenue_recognitions_royalty_input_id_fkey" FOREIGN KEY ("royalty_input_id") REFERENCES "royalty_revenue_inputs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "payment_events" ADD CONSTRAINT "payment_events_payment_id_fkey" FOREIGN KEY ("payment_id") REFERENCES "payments"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -3702,7 +4218,7 @@ ALTER TABLE "fiscal_receipts" ADD CONSTRAINT "fiscal_receipts_refund_id_fkey" FO
 ALTER TABLE "promo_redemptions" ADD CONSTRAINT "promo_redemptions_promo_code_id_fkey" FOREIGN KEY ("promo_code_id") REFERENCES "promo_codes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "promo_redemptions" ADD CONSTRAINT "promo_redemptions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "promo_redemptions" ADD CONSTRAINT "promo_redemptions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "student_verifications" ADD CONSTRAINT "student_verifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -3726,10 +4242,31 @@ ALTER TABLE "ad_creatives" ADD CONSTRAINT "ad_creatives_asset_id_fkey" FOREIGN K
 ALTER TABLE "daily_ad_stats" ADD CONSTRAINT "daily_ad_stats_creative_id_fkey" FOREIGN KEY ("creative_id") REFERENCES "ad_creatives"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "royalty_revenue_inputs" ADD CONSTRAINT "royalty_revenue_inputs_period_id_fkey" FOREIGN KEY ("period_id") REFERENCES "royalty_periods"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "royalty_periods" ADD CONSTRAINT "royalty_periods_approved_run_id_fkey" FOREIGN KEY ("approved_run_id") REFERENCES "royalty_calculation_runs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "royalty_statements" ADD CONSTRAINT "royalty_statements_period_id_fkey" FOREIGN KEY ("period_id") REFERENCES "royalty_periods"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "royalty_revenue_inputs" ADD CONSTRAINT "royalty_revenue_inputs_period_id_fkey" FOREIGN KEY ("period_id") REFERENCES "royalty_periods"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "royalty_calculation_runs" ADD CONSTRAINT "royalty_calculation_runs_period_id_fkey" FOREIGN KEY ("period_id") REFERENCES "royalty_periods"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "royalty_track_totals" ADD CONSTRAINT "royalty_track_totals_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "royalty_calculation_runs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "royalty_track_totals" ADD CONSTRAINT "royalty_track_totals_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "royalty_holds" ADD CONSTRAINT "royalty_holds_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "royalty_holds" ADD CONSTRAINT "royalty_holds_claim_id_fkey" FOREIGN KEY ("claim_id") REFERENCES "copyright_claims"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "royalty_statements" ADD CONSTRAINT "royalty_statements_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "royalty_calculation_runs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "royalty_statements" ADD CONSTRAINT "royalty_statements_period_id_fkey" FOREIGN KEY ("period_id") REFERENCES "royalty_periods"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "royalty_statements" ADD CONSTRAINT "royalty_statements_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -3744,10 +4281,25 @@ ALTER TABLE "royalty_statement_lines" ADD CONSTRAINT "royalty_statement_lines_st
 ALTER TABLE "royalty_statement_lines" ADD CONSTRAINT "royalty_statement_lines_track_id_fkey" FOREIGN KEY ("track_id") REFERENCES "tracks"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "royalty_statement_lines" ADD CONSTRAINT "royalty_statement_lines_split_id_fkey" FOREIGN KEY ("split_id") REFERENCES "track_rights_splits"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "ledger_entries" ADD CONSTRAINT "ledger_entries_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ledger_entries" ADD CONSTRAINT "ledger_entries_label_id_fkey" FOREIGN KEY ("label_id") REFERENCES "labels"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ledger_entries" ADD CONSTRAINT "ledger_entries_statement_id_fkey" FOREIGN KEY ("statement_id") REFERENCES "royalty_statements"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ledger_entries" ADD CONSTRAINT "ledger_entries_payout_request_id_fkey" FOREIGN KEY ("payout_request_id") REFERENCES "payout_requests"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ledger_entries" ADD CONSTRAINT "ledger_entries_payout_id_fkey" FOREIGN KEY ("payout_id") REFERENCES "payouts"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ledger_entries" ADD CONSTRAINT "ledger_entries_royalty_hold_id_fkey" FOREIGN KEY ("royalty_hold_id") REFERENCES "royalty_holds"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "payout_accounts" ADD CONSTRAINT "payout_accounts_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -3765,7 +4317,7 @@ ALTER TABLE "payout_requests" ADD CONSTRAINT "payout_requests_label_id_fkey" FOR
 ALTER TABLE "payout_requests" ADD CONSTRAINT "payout_requests_payout_account_id_fkey" FOREIGN KEY ("payout_account_id") REFERENCES "payout_accounts"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "payouts" ADD CONSTRAINT "payouts_payout_request_id_fkey" FOREIGN KEY ("payout_request_id") REFERENCES "payout_requests"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "payouts" ADD CONSTRAINT "payouts_payout_request_id_fkey" FOREIGN KEY ("payout_request_id") REFERENCES "payout_requests"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "payouts" ADD CONSTRAINT "payouts_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -3790,3 +4342,4 @@ ALTER TABLE "ticket_messages" ADD CONSTRAINT "ticket_messages_author_user_id_fke
 
 -- AddForeignKey
 ALTER TABLE "bulk_import_rows" ADD CONSTRAINT "bulk_import_rows_job_id_fkey" FOREIGN KEY ("job_id") REFERENCES "bulk_import_jobs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+

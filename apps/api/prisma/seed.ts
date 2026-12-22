@@ -6,11 +6,17 @@
  */
 import { PrismaClient, type Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { ADMIN_PERMISSIONS, type AdminPermission } from '@zornavo/shared';
 import { SETTINGS } from '../src/settings/settings.registry';
 
 const prisma = new PrismaClient();
 
-const i18n = (uzLatn: string, uzCyrl: string, ru: string, en: string) => ({ 'uz-Latn': uzLatn, 'uz-Cyrl': uzCyrl, ru, en });
+const i18n = (uzLatn: string, uzCyrl: string, ru: string, en: string) => ({
+  'uz-Latn': uzLatn,
+  'uz-Cyrl': uzCyrl,
+  ru,
+  en,
+});
 
 export function slugify(s: string): string {
   return s
@@ -24,21 +30,73 @@ export function slugify(s: string): string {
 }
 
 const GENRES: [string, ReturnType<typeof i18n>, string][] = [
-  ['milliy-pop', i18n('Milliy pop', 'Миллий поп', 'Национальный поп', 'Uzbek Pop'), 'linear-gradient(135deg, #eab308 0%, #c2410c 100%)'],
-  ['estrada', i18n('Estrada', 'Эстрада', 'Эстрада', 'Estrada'), 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'],
-  ['maqom', i18n('Maqom', 'Мақом', 'Макам', 'Maqam'), 'linear-gradient(135deg, #10b981 0%, #0d9488 100%)'],
-  ['xalq', i18n('Xalq musiqasi', 'Халқ мусиқаси', 'Народная музыка', 'Folk'), 'linear-gradient(135deg, #a16207 0%, #713f12 100%)'],
-  ['hip-hop', i18n('Hip-hop', 'Хип-хоп', 'Хип-хоп', 'Hip-Hop'), 'linear-gradient(135deg, #475569 0%, #1e293b 100%)'],
-  ['raqsbop', i18n('Raqsbop', 'Рақсбоп', 'Танцевальная', 'Dance'), 'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)'],
-  ['retro', i18n('Retro xitlar', 'Ретро хитлар', 'Ретро хиты', 'Retro Hits'), 'linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%)'],
-  ['jazz-blues', i18n('Jazz va blyuz', 'Жаз ва блюз', 'Джаз и блюз', 'Jazz & Blues'), 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)'],
-  ['toy-bop', i18n('Toʻybop', 'Тўйбоп', 'Свадебные', 'Wedding'), 'linear-gradient(135deg, #ef4444 0%, #ea580c 100%)'],
-  ['sokin', i18n('Sokin taronalar', 'Сокин тароналар', 'Спокойная музыка', 'Chill'), 'linear-gradient(135deg, #14b8a6 0%, #06b6d4 100%)'],
+  [
+    'milliy-pop',
+    i18n('Milliy pop', 'Миллий поп', 'Национальный поп', 'Uzbek Pop'),
+    'linear-gradient(135deg, #eab308 0%, #c2410c 100%)',
+  ],
+  [
+    'estrada',
+    i18n('Estrada', 'Эстрада', 'Эстрада', 'Estrada'),
+    'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+  ],
+  [
+    'maqom',
+    i18n('Maqom', 'Мақом', 'Макам', 'Maqam'),
+    'linear-gradient(135deg, #10b981 0%, #0d9488 100%)',
+  ],
+  [
+    'xalq',
+    i18n('Xalq musiqasi', 'Халқ мусиқаси', 'Народная музыка', 'Folk'),
+    'linear-gradient(135deg, #a16207 0%, #713f12 100%)',
+  ],
+  [
+    'hip-hop',
+    i18n('Hip-hop', 'Хип-хоп', 'Хип-хоп', 'Hip-Hop'),
+    'linear-gradient(135deg, #475569 0%, #1e293b 100%)',
+  ],
+  [
+    'raqsbop',
+    i18n('Raqsbop', 'Рақсбоп', 'Танцевальная', 'Dance'),
+    'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)',
+  ],
+  [
+    'retro',
+    i18n('Retro xitlar', 'Ретро хитлар', 'Ретро хиты', 'Retro Hits'),
+    'linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%)',
+  ],
+  [
+    'jazz-blues',
+    i18n('Jazz va blyuz', 'Жаз ва блюз', 'Джаз и блюз', 'Jazz & Blues'),
+    'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
+  ],
+  [
+    'toy-bop',
+    i18n('Toʻybop', 'Тўйбоп', 'Свадебные', 'Wedding'),
+    'linear-gradient(135deg, #ef4444 0%, #ea580c 100%)',
+  ],
+  [
+    'sokin',
+    i18n('Sokin taronalar', 'Сокин тароналар', 'Спокойная музыка', 'Chill'),
+    'linear-gradient(135deg, #14b8a6 0%, #06b6d4 100%)',
+  ],
   ['rock', i18n('Rok', 'Рок', 'Рок', 'Rock'), 'linear-gradient(135deg, #374151 0%, #111827 100%)'],
   ['rnb', i18n('R&B', 'R&B', 'R&B', 'R&B'), 'linear-gradient(135deg, #7c3aed 0%, #312e81 100%)'],
-  ['elektron', i18n('Elektron', 'Электрон', 'Электронная', 'Electronic'), 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)'],
-  ['klassik', i18n('Klassik', 'Классик', 'Классика', 'Classical'), 'linear-gradient(135deg, #ca8a04 0%, #a16207 100%)'],
-  ['bolalar', i18n('Bolalar uchun', 'Болалар учун', 'Детская', 'Kids'), 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)'],
+  [
+    'elektron',
+    i18n('Elektron', 'Электрон', 'Электронная', 'Electronic'),
+    'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
+  ],
+  [
+    'klassik',
+    i18n('Klassik', 'Классик', 'Классика', 'Classical'),
+    'linear-gradient(135deg, #ca8a04 0%, #a16207 100%)',
+  ],
+  [
+    'bolalar',
+    i18n('Bolalar uchun', 'Болалар учун', 'Детская', 'Kids'),
+    'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
+  ],
 ];
 
 const MOODS: [string, ReturnType<typeof i18n>][] = [
@@ -51,26 +109,26 @@ const MOODS: [string, ReturnType<typeof i18n>][] = [
   ['gamgin', i18n('Gʻamgin', 'Ғамгин', 'Грустное', 'Sad')],
 ];
 
-const PERMISSIONS: [string, string, string][] = [
+const PERMISSIONS: [AdminPermission, string, string][] = [
   ['dashboard.view', 'dashboard', 'Dashboard'],
   ['moderation.review', 'moderation', 'Moderatsiya navbati'],
   ['moderation.takedown', 'moderation', 'Kontentni olib tashlash'],
-  ['catalog.read', 'catalog', 'Katalogni ko\'rish'],
+  ['catalog.read', 'catalog', "Katalogni ko'rish"],
   ['catalog.write', 'catalog', 'Katalogni tahrirlash'],
   ['catalog.merge', 'catalog', 'Dublikatlarni birlashtirish'],
   ['catalog.import', 'catalog', 'Ommaviy import'],
-  ['users.read', 'users', 'Foydalanuvchilarni ko\'rish'],
+  ['users.read', 'users', "Foydalanuvchilarni ko'rish"],
   ['users.block', 'users', 'Bloklash'],
-  ['users.impersonate', 'users', 'Foydalanuvchi nomidan ko\'rish'],
+  ['users.impersonate', 'users', "Foydalanuvchi nomidan ko'rish"],
   ['users.roles', 'users', 'Rollar berish'],
-  ['partners.review', 'partners', 'San\'atkor/leybl arizalari'],
+  ['partners.review', 'partners', "San'atkor/leybl arizalari"],
   ['contracts.manage', 'contracts', 'Shartnomalar'],
-  ['billing.read', 'billing', 'To\'lovlarni ko\'rish'],
+  ['billing.read', 'billing', "To'lovlarni ko'rish"],
   ['billing.refund', 'billing', 'Qaytarish'],
   ['plans.manage', 'billing', 'Tariflar va promo-kodlar'],
   ['royalty.calculate', 'royalty', 'Royalti hisoblash'],
   ['royalty.approve', 'royalty', 'Royalti tasdiqlash'],
-  ['payouts.execute', 'royalty', 'To\'lovlarni amalga oshirish'],
+  ['payouts.execute', 'royalty', "To'lovlarni amalga oshirish"],
   ['ads.manage', 'ads', 'Reklama kampaniyalari'],
   ['notifications.send', 'notifications', 'Push/email yuborish'],
   ['cms.manage', 'cms', 'Sahifalar, bosh sahifa, tarjimalar'],
@@ -80,44 +138,188 @@ const PERMISSIONS: [string, string, string][] = [
   ['admins.manage', 'system', 'Adminlar va rollar'],
 ];
 
-const ADMIN_ROLES: [string, string, string[]][] = [
-  ['moderator', 'Moderator', ['dashboard.view', 'moderation.review', 'catalog.read', 'users.read', 'support.manage']],
-  ['catalog_editor', 'Katalog muharriri', ['dashboard.view', 'catalog.read', 'catalog.write', 'catalog.merge', 'catalog.import', 'cms.manage']],
-  ['finance', 'Moliya', ['dashboard.view', 'billing.read', 'billing.refund', 'plans.manage', 'royalty.calculate', 'royalty.approve', 'payouts.execute']],
-  ['support', 'Qo\'llab-quvvatlash', ['dashboard.view', 'users.read', 'support.manage', 'billing.read']],
+const ADMIN_ROLES: [string, string, AdminPermission[]][] = [
+  [
+    'moderator',
+    'Moderator',
+    ['dashboard.view', 'moderation.review', 'catalog.read', 'users.read', 'support.manage'],
+  ],
+  [
+    'catalog_editor',
+    'Katalog muharriri',
+    [
+      'dashboard.view',
+      'catalog.read',
+      'catalog.write',
+      'catalog.merge',
+      'catalog.import',
+      'cms.manage',
+    ],
+  ],
+  [
+    'finance',
+    'Moliya',
+    [
+      'dashboard.view',
+      'billing.read',
+      'billing.refund',
+      'plans.manage',
+      'royalty.calculate',
+      'royalty.approve',
+      'payouts.execute',
+    ],
+  ],
+  [
+    'support',
+    "Qo'llab-quvvatlash",
+    ['dashboard.view', 'users.read', 'support.manage', 'billing.read'],
+  ],
   ['marketing', 'Marketing', ['dashboard.view', 'ads.manage', 'notifications.send', 'cms.manage']],
 ];
 
 const MODERATION_REASONS: [string, ReturnType<typeof i18n>][] = [
-  ['poor_audio', i18n('Audio sifati past', 'Аудио сифати паст', 'Низкое качество аудио', 'Poor audio quality')],
-  ['bad_cover', i18n('Muqova talabga javob bermaydi', 'Муқова талабга жавоб бермайди', 'Обложка не соответствует требованиям', 'Cover does not meet requirements')],
-  ['wrong_metadata', i18n('Metamaʼlumotlar notoʻgʻri', 'Метамаълумотлар нотўғри', 'Неверные метаданные', 'Incorrect metadata')],
-  ['copyright', i18n('Mualliflik huquqi buzilgan', 'Муаллифлик ҳуқуқи бузилган', 'Нарушение авторских прав', 'Copyright infringement')],
+  [
+    'poor_audio',
+    i18n('Audio sifati past', 'Аудио сифати паст', 'Низкое качество аудио', 'Poor audio quality'),
+  ],
+  [
+    'bad_cover',
+    i18n(
+      'Muqova talabga javob bermaydi',
+      'Муқова талабга жавоб бермайди',
+      'Обложка не соответствует требованиям',
+      'Cover does not meet requirements',
+    ),
+  ],
+  [
+    'wrong_metadata',
+    i18n(
+      'Metamaʼlumotlar notoʻgʻri',
+      'Метамаълумотлар нотўғри',
+      'Неверные метаданные',
+      'Incorrect metadata',
+    ),
+  ],
+  [
+    'copyright',
+    i18n(
+      'Mualliflik huquqi buzilgan',
+      'Муаллифлик ҳуқуқи бузилган',
+      'Нарушение авторских прав',
+      'Copyright infringement',
+    ),
+  ],
   ['duplicate', i18n('Dublikat', 'Дубликат', 'Дубликат', 'Duplicate')],
-  ['explicit_unmarked', i18n('“E” belgisi qoʻyilmagan', '“E” белгиси қўйилмаган', 'Не отмечен знак «E»', 'Explicit flag missing')],
-  ['prohibited_content', i18n('Taqiqlangan kontent', 'Тақиқланган контент', 'Запрещённый контент', 'Prohibited content')],
+  [
+    'explicit_unmarked',
+    i18n(
+      '“E” belgisi qoʻyilmagan',
+      '“E” белгиси қўйилмаган',
+      'Не отмечен знак «E»',
+      'Explicit flag missing',
+    ),
+  ],
+  [
+    'prohibited_content',
+    i18n('Taqiqlangan kontent', 'Тақиқланган контент', 'Запрещённый контент', 'Prohibited content'),
+  ],
   ['other', i18n('Boshqa sabab', 'Бошқа сабаб', 'Другая причина', 'Other')],
 ];
 
 // design/sado-template/data.js dan (faqat dev demo uchun)
 const DEMO_ARTISTS = [
-  { key: 1, name: 'Shohruhxon', bio: "O'zbekistonning eng mashhur pop san'atkorlaridan biri", followers: 2500000, monthly: 890000 },
-  { key: 2, name: 'Yulduz Usmonova', bio: "O'zbek estrada yulduzi", followers: 3200000, monthly: 1200000 },
-  { key: 3, name: 'Konsta', bio: "O'zbek hip-hop san'atining yetakchisi", followers: 890000, monthly: 450000 },
-  { key: 4, name: 'Rayhon', bio: "Pop va R&B uslubida ijod qiluvchi san'atkor", followers: 1800000, monthly: 670000 },
-  { key: 5, name: 'Tohir Sodiqov', bio: "Afsonaviy o'zbek san'atkori", followers: 4500000, monthly: 1500000 },
-  { key: 6, name: 'Munisa Rizayeva', bio: 'Yangi avlod pop yulduzi', followers: 1200000, monthly: 520000 },
-  { key: 7, name: "Shohjahon Jo'rayev", bio: "O'zbek maqom san'atining ustasi", followers: 2800000, monthly: 980000 },
-  { key: 8, name: 'Ozoda Nursaidova', bio: "Zamonaviy pop san'atkori", followers: 950000, monthly: 380000 },
-  { key: 9, name: "Sherali Jo'rayev", bio: 'Xalq artisti, maqom ustasi', followers: 3800000, monthly: 1100000 },
+  {
+    key: 1,
+    name: 'Shohruhxon',
+    bio: "O'zbekistonning eng mashhur pop san'atkorlaridan biri",
+    followers: 2500000,
+    monthly: 890000,
+  },
+  {
+    key: 2,
+    name: 'Yulduz Usmonova',
+    bio: "O'zbek estrada yulduzi",
+    followers: 3200000,
+    monthly: 1200000,
+  },
+  {
+    key: 3,
+    name: 'Konsta',
+    bio: "O'zbek hip-hop san'atining yetakchisi",
+    followers: 890000,
+    monthly: 450000,
+  },
+  {
+    key: 4,
+    name: 'Rayhon',
+    bio: "Pop va R&B uslubida ijod qiluvchi san'atkor",
+    followers: 1800000,
+    monthly: 670000,
+  },
+  {
+    key: 5,
+    name: 'Tohir Sodiqov',
+    bio: "Afsonaviy o'zbek san'atkori",
+    followers: 4500000,
+    monthly: 1500000,
+  },
+  {
+    key: 6,
+    name: 'Munisa Rizayeva',
+    bio: 'Yangi avlod pop yulduzi',
+    followers: 1200000,
+    monthly: 520000,
+  },
+  {
+    key: 7,
+    name: "Shohjahon Jo'rayev",
+    bio: "O'zbek maqom san'atining ustasi",
+    followers: 2800000,
+    monthly: 980000,
+  },
+  {
+    key: 8,
+    name: 'Ozoda Nursaidova',
+    bio: "Zamonaviy pop san'atkori",
+    followers: 950000,
+    monthly: 380000,
+  },
+  {
+    key: 9,
+    name: "Sherali Jo'rayev",
+    bio: 'Xalq artisti, maqom ustasi',
+    followers: 3800000,
+    monthly: 1100000,
+  },
 ];
 
 const DEMO_ALBUMS = [
-  { key: 1, title: 'Odamlar Nima Deydi', artist: 3, year: 2024, type: 'album' as const, genre: 'hip-hop' },
+  {
+    key: 1,
+    title: 'Odamlar Nima Deydi',
+    artist: 3,
+    year: 2024,
+    type: 'album' as const,
+    genre: 'hip-hop',
+  },
   { key: 2, title: "Yomg'ir", artist: 1, year: 2023, type: 'album' as const, genre: 'milliy-pop' },
   { key: 3, title: 'Bolalar', artist: 5, year: 2023, type: 'album' as const, genre: 'retro' },
-  { key: 4, title: 'Boringga Shukr', artist: 6, year: 2024, type: 'single' as const, genre: 'milliy-pop' },
-  { key: 5, title: 'Xitlar', artist: 2, year: 2023, type: 'compilation' as const, genre: 'estrada' },
+  {
+    key: 4,
+    title: 'Boringga Shukr',
+    artist: 6,
+    year: 2024,
+    type: 'single' as const,
+    genre: 'milliy-pop',
+  },
+  {
+    key: 5,
+    title: 'Xitlar',
+    artist: 2,
+    year: 2023,
+    type: 'compilation' as const,
+    genre: 'estrada',
+  },
   { key: 6, title: 'Klassika', artist: 7, year: 2023, type: 'album' as const, genre: 'maqom' },
   { key: 7, title: 'Unutmoq', artist: 4, year: 2024, type: 'single' as const, genre: 'milliy-pop' },
   { key: 8, title: 'Muhabbat', artist: 8, year: 2023, type: 'album' as const, genre: 'milliy-pop' },
@@ -146,10 +348,18 @@ const DEMO_TRACKS = [
 
 async function seedReference() {
   for (const [i, [slug, nameI18n, color]] of GENRES.entries()) {
-    await prisma.genre.upsert({ where: { slug }, create: { slug, nameI18n, color, sortOrder: i }, update: { nameI18n, color } });
+    await prisma.genre.upsert({
+      where: { slug },
+      create: { slug, nameI18n, color, sortOrder: i },
+      update: { nameI18n, color },
+    });
   }
   for (const [i, [slug, nameI18n]] of MOODS.entries()) {
-    await prisma.mood.upsert({ where: { slug }, create: { slug, nameI18n, sortOrder: i }, update: { nameI18n } });
+    await prisma.mood.upsert({
+      where: { slug },
+      create: { slug, nameI18n, sortOrder: i },
+      update: { nameI18n },
+    });
   }
   // Sozlamalar: faqat yo'q bo'lsa yaratiladi (admin o'zgartirgan qiymat ustidan yozilmaydi).
   for (const [key, def] of Object.entries(SETTINGS)) {
@@ -159,11 +369,27 @@ async function seedReference() {
       update: { isPublic: def.public },
     });
   }
+  const missing = ADMIN_PERMISSIONS.filter((c) => !PERMISSIONS.some(([code]) => code === c));
+  if (missing.length) throw new Error(`PERMISSIONS ro'yxatida yo'q: ${missing.join(', ')}`);
   for (const [code, group, description] of PERMISSIONS) {
-    await prisma.permission.upsert({ where: { code }, create: { code, group, description }, update: { group, description } });
+    await prisma.permission.upsert({
+      where: { code },
+      create: { code, group, description },
+      update: { group, description },
+    });
   }
+  // Super admin: barcha ruxsatlar (grantsAll), faqat boshqa super admin tayinlaydi.
+  await prisma.adminRole.upsert({
+    where: { code: 'super_admin' },
+    create: { code: 'super_admin', name: 'Super admin', isSystem: true, grantsAll: true },
+    update: { grantsAll: true, isSystem: true },
+  });
   for (const [code, name, perms] of ADMIN_ROLES) {
-    const role = await prisma.adminRole.upsert({ where: { code }, create: { code, name, isSystem: true }, update: { name } });
+    const role = await prisma.adminRole.upsert({
+      where: { code },
+      create: { code, name, isSystem: true },
+      update: { name },
+    });
     const permissions = await prisma.permission.findMany({ where: { code: { in: perms } } });
     for (const p of permissions) {
       await prisma.rolePermission.upsert({
@@ -176,23 +402,72 @@ async function seedReference() {
   for (const [i, [code, labelI18n]] of MODERATION_REASONS.entries()) {
     await prisma.moderationReason.upsert({
       where: { code },
-      create: { code, labelI18n, targetTypes: ['track', 'album', 'video', 'lyrics', 'comment', 'artist'], sortOrder: i },
+      create: {
+        code,
+        labelI18n,
+        targetTypes: ['track', 'album', 'video', 'lyrics', 'comment', 'artist'],
+        sortOrder: i,
+      },
       update: { labelI18n },
     });
   }
 
   // Tariflar (narxlar — namunaviy, admin panelda o'zgartiriladi). Pul: tiyin (1 so'm = 100 tiyin).
   const plans = [
-    { code: 'individual', name: i18n('Individual', 'Индивидуал', 'Индивидуальный', 'Individual'), maxMembers: 1, month: 2_500_000n, year: 25_000_000n, isActive: true },
-    { code: 'duo', name: i18n('Duo', 'Дуо', 'Дуо', 'Duo'), maxMembers: 2, month: 3_500_000n, year: 35_000_000n, isActive: true },
-    { code: 'family', name: i18n('Oila', 'Оила', 'Семейный', 'Family'), maxMembers: 6, month: 4_500_000n, year: 45_000_000n, isActive: true },
-    { code: 'student', name: i18n('Talaba', 'Талаба', 'Студенческий', 'Student'), maxMembers: 1, month: 1_500_000n, year: 15_000_000n, isActive: false },
+    {
+      code: 'individual',
+      name: i18n('Individual', 'Индивидуал', 'Индивидуальный', 'Individual'),
+      maxMembers: 1,
+      month: 2_500_000n,
+      year: 25_000_000n,
+      isActive: true,
+    },
+    {
+      code: 'duo',
+      name: i18n('Duo', 'Дуо', 'Дуо', 'Duo'),
+      maxMembers: 2,
+      month: 3_500_000n,
+      year: 35_000_000n,
+      isActive: true,
+    },
+    {
+      code: 'family',
+      name: i18n('Oila', 'Оила', 'Семейный', 'Family'),
+      maxMembers: 6,
+      month: 4_500_000n,
+      year: 45_000_000n,
+      isActive: true,
+    },
+    {
+      code: 'student',
+      name: i18n('Talaba', 'Талаба', 'Студенческий', 'Student'),
+      maxMembers: 1,
+      month: 1_500_000n,
+      year: 15_000_000n,
+      isActive: false,
+    },
   ];
-  const features = { adFree: true, offline: true, maxQuality: 'high', unlimitedSkips: true, earlyAccess: true, videoBackground: true, premiumBadge: true };
+  const features = {
+    adFree: true,
+    offline: true,
+    maxQuality: 'high',
+    unlimitedSkips: true,
+    earlyAccess: true,
+    videoBackground: true,
+    premiumBadge: true,
+  };
   for (const [i, p] of plans.entries()) {
     const plan = await prisma.plan.upsert({
       where: { code: p.code },
-      create: { code: p.code, nameI18n: p.name, features, maxMembers: p.maxMembers, isActive: p.isActive, sortOrder: i, requiresStudentVerification: p.code === 'student' },
+      create: {
+        code: p.code,
+        nameI18n: p.name,
+        features,
+        maxMembers: p.maxMembers,
+        isActive: p.isActive,
+        sortOrder: i,
+        requiresStudentVerification: p.code === 'student',
+      },
       update: { nameI18n: p.name, maxMembers: p.maxMembers },
     });
     if ((await prisma.planPrice.count({ where: { planId: plan.id } })) === 0) {
@@ -206,13 +481,57 @@ async function seedReference() {
   }
 
   const templates: [string, 'artist' | 'label' | 'listener', ReturnType<typeof i18n>, boolean][] = [
-    ['artist_distribution', 'artist', i18n('San\'atkor bilan tarqatish shartnomasi', 'Санъаткор билан тарқатиш шартномаси', 'Договор дистрибуции с артистом', 'Artist distribution agreement'), true],
-    ['label_distribution', 'label', i18n('Leybl bilan tarqatish shartnomasi', 'Лейбл билан тарқатиш шартномаси', 'Договор дистрибуции с лейблом', 'Label distribution agreement'), true],
-    ['terms_of_use', 'listener', i18n('Foydalanish shartlari', 'Фойдаланиш шартлари', 'Пользовательское соглашение', 'Terms of use'), false],
-    ['privacy_policy', 'listener', i18n('Maxfiylik siyosati', 'Махфийлик сиёсати', 'Политика конфиденциальности', 'Privacy policy'), false],
+    [
+      'artist_distribution',
+      'artist',
+      i18n(
+        "San'atkor bilan tarqatish shartnomasi",
+        'Санъаткор билан тарқатиш шартномаси',
+        'Договор дистрибуции с артистом',
+        'Artist distribution agreement',
+      ),
+      true,
+    ],
+    [
+      'label_distribution',
+      'label',
+      i18n(
+        'Leybl bilan tarqatish shartnomasi',
+        'Лейбл билан тарқатиш шартномаси',
+        'Договор дистрибуции с лейблом',
+        'Label distribution agreement',
+      ),
+      true,
+    ],
+    [
+      'terms_of_use',
+      'listener',
+      i18n(
+        'Foydalanish shartlari',
+        'Фойдаланиш шартлари',
+        'Пользовательское соглашение',
+        'Terms of use',
+      ),
+      false,
+    ],
+    [
+      'privacy_policy',
+      'listener',
+      i18n(
+        'Maxfiylik siyosati',
+        'Махфийлик сиёсати',
+        'Политика конфиденциальности',
+        'Privacy policy',
+      ),
+      false,
+    ],
   ];
   for (const [code, audience, titleI18n, requiresSignature] of templates) {
-    await prisma.contractTemplate.upsert({ where: { code }, create: { code, audience, titleI18n, requiresSignature }, update: { titleI18n } });
+    await prisma.contractTemplate.upsert({
+      where: { code },
+      create: { code, audience, titleI18n, requiresSignature },
+      update: { titleI18n },
+    });
   }
 
   for (const platform of ['ios', 'android'] as const) {
@@ -232,20 +551,53 @@ async function seedSuperAdmin() {
     console.log('SUPER_ADMIN_EMAIL/SUPER_ADMIN_PHONE berilmagan — super admin yaratilmadi');
     return;
   }
-  if (email && password && password.length < 12) throw new Error('SUPER_ADMIN_PASSWORD kamida 12 belgi bo\'lishi kerak');
+  if (email && password && password.length < 12)
+    throw new Error("SUPER_ADMIN_PASSWORD kamida 12 belgi bo'lishi kerak");
 
-  const existing = await prisma.user.findFirst({ where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] } });
+  const existing = await prisma.user.findFirst({
+    where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
+  });
   const user =
     existing ??
-    (await prisma.user.create({ data: { displayName: 'Super Admin', email: email || null, phone: phone || null, phoneVerifiedAt: phone ? new Date() : null } }));
-  for (const role of ['listener', 'admin', 'super_admin'] as const) {
-    await prisma.userRole.upsert({ where: { userId_role: { userId: user.id, role } }, create: { userId: user.id, role }, update: {} });
+    (await prisma.user.create({
+      data: {
+        displayName: 'Super Admin',
+        email: email || null,
+        phone: phone || null,
+        phoneVerifiedAt: phone ? new Date() : null,
+      },
+    }));
+  for (const role of ['listener', 'staff'] as const) {
+    await prisma.userRole.upsert({
+      where: { userId_role: { userId: user.id, role } },
+      create: { userId: user.id, role },
+      update: {},
+    });
   }
+  // Admin vakolatlari faqat AdminRole orqali: super_admin = grantsAll.
+  const superRole = await prisma.adminRole.findUniqueOrThrow({ where: { code: 'super_admin' } });
+  await prisma.adminRoleAssignment.upsert({
+    where: { userId_adminRoleId: { userId: user.id, adminRoleId: superRole.id } },
+    create: { userId: user.id, adminRoleId: superRole.id },
+    update: {},
+  });
   if (email && password) {
-    const passwordHash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 });
+    const passwordHash = await argon2.hash(password, {
+      type: argon2.argon2id,
+      memoryCost: 19_456,
+      timeCost: 2,
+      parallelism: 1,
+    });
     await prisma.authIdentity.upsert({
       where: { provider_providerUserId: { provider: 'email', providerUserId: email } },
-      create: { userId: user.id, provider: 'email', providerUserId: email, email, passwordHash, verifiedAt: new Date() },
+      create: {
+        userId: user.id,
+        provider: 'email',
+        providerUserId: email,
+        email,
+        passwordHash,
+        verifiedAt: new Date(),
+      },
       update: {},
     });
   }
@@ -264,35 +616,44 @@ async function seedDemo() {
   const artistIds = new Map<number, string>();
   for (const a of DEMO_ARTISTS) {
     const slug = slugify(a.name);
-    const artist = await prisma.artist.upsert({
-      where: { slug },
-      create: { slug, name: a.name, bio: a.bio, verifiedAt: new Date(), isClaimable: true, followerCount: a.followers, monthlyListeners: a.monthly, metadata: { demo: true } },
-      update: {},
-    });
+    const artist =
+      (await prisma.artist.findFirst({ where: { slug, deletedAt: null } })) ??
+      (await prisma.artist.create({
+        data: {
+          slug,
+          name: a.name,
+          bio: a.bio,
+          verifiedAt: new Date(),
+          isClaimable: true,
+          followerCount: a.followers,
+          monthlyListeners: a.monthly,
+          metadata: { demo: true },
+        },
+      }));
     artistIds.set(a.key, artist.id);
   }
   const albumIds = new Map<number, string>();
   for (const al of DEMO_ALBUMS) {
     const artistId = artistIds.get(al.artist)!;
     const slug = `${slugify(DEMO_ARTISTS.find((x) => x.key === al.artist)!.name)}-${slugify(al.title)}`;
-    const album = await prisma.album.upsert({
-      where: { slug },
-      create: {
-        slug,
-        title: al.title,
-        type: al.type,
-        status: 'published',
-        genreId: genres.get(al.genre),
-        language: 'uz',
-        releaseDate: new Date(`${al.year}-01-01`),
-        publishedAt: new Date(`${al.year}-01-01`),
-        rightsHolderType: 'artist',
-        ownerArtistId: artistId,
-        metadata: { demo: true },
-        artists: { create: { artistId, role: 'primary' } },
-      },
-      update: {},
-    });
+    const album =
+      (await prisma.album.findFirst({ where: { slug, deletedAt: null } })) ??
+      (await prisma.album.create({
+        data: {
+          slug,
+          title: al.title,
+          type: al.type,
+          status: 'published',
+          genreId: genres.get(al.genre),
+          language: 'uz',
+          releaseDate: new Date(`${al.year}-01-01`),
+          publishedAt: new Date(`${al.year}-01-01`),
+          rightsHolderType: 'artist',
+          ownerArtistId: artistId,
+          metadata: { demo: true },
+          artists: { create: { artistId, role: 'primary' } },
+        },
+      }));
     albumIds.set(al.key, album.id);
   }
   const trackNo = new Map<number, number>();
@@ -302,13 +663,13 @@ async function seedDemo() {
     const n = (trackNo.get(t.album) ?? 0) + 1;
     trackNo.set(t.album, n);
     const slug = `${slugify(DEMO_ARTISTS.find((x) => x.key === t.artist)!.name)}-${slugify(t.title)}`;
-    await prisma.track.upsert({
-      where: { slug },
-      create: {
+    if (await prisma.track.findFirst({ where: { slug, deletedAt: null }, select: { id: true } }))
+      continue;
+    await prisma.track.create({
+      data: {
         slug,
         title: t.title,
-        albumId: albumIds.get(t.album),
-        trackNumber: n,
+        releaseTracks: { create: { albumId: albumIds.get(t.album)!, discNumber: 1, position: n } },
         durationMs: t.sec * 1000,
         language: 'uz',
         genreId: genres.get(albumMeta.genre),
@@ -319,23 +680,40 @@ async function seedDemo() {
         playCount: BigInt(t.plays),
         metadata: { demo: true },
         artists: { create: { artistId, role: 'primary' } },
-        credits: { create: [{ role: 'performer', name: DEMO_ARTISTS.find((x) => x.key === t.artist)!.name, artistId }] },
+        credits: {
+          create: [
+            {
+              role: 'performer',
+              name: DEMO_ARTISTS.find((x) => x.key === t.artist)!.name,
+              artistId,
+            },
+          ],
+        },
       },
-      update: {},
     });
   }
   for (const [key, id] of albumIds) {
-    const agg = await prisma.track.aggregate({ where: { albumId: id }, _count: true, _sum: { durationMs: true } });
-    await prisma.album.update({ where: { id }, data: { trackCount: agg._count, durationSec: Math.round((agg._sum.durationMs ?? 0) / 1000) } });
+    const agg = await prisma.track.aggregate({
+      where: { releaseTracks: { some: { albumId: id } } },
+      _count: true,
+      _sum: { durationMs: true },
+    });
+    await prisma.album.update({
+      where: { id },
+      data: { trackCount: agg._count, durationSec: Math.round((agg._sum.durationMs ?? 0) / 1000) },
+    });
     void key;
   }
-  console.log(`Demo katalog: ${artistIds.size} artist, ${albumIds.size} albom, ${DEMO_TRACKS.length} trek`);
+  console.log(
+    `Demo katalog: ${artistIds.size} artist, ${albumIds.size} albom, ${DEMO_TRACKS.length} trek`,
+  );
 }
 
 async function main() {
   await seedReference();
   await seedSuperAdmin();
-  const demo = (process.env.SEED_DEMO ?? 'true') !== 'false' && process.env.NODE_ENV !== 'production';
+  const demo =
+    (process.env.SEED_DEMO ?? 'true') !== 'false' && process.env.NODE_ENV !== 'production';
   if (demo) await seedDemo();
   console.log('Seed tugadi');
 }

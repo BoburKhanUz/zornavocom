@@ -167,3 +167,46 @@ export const streamUrlSchema = z.object({
   expiresAt: z.string(),
 });
 export type StreamUrl = z.infer<typeof streamUrlSchema>;
+
+// ---------- Hamkorlik arizasi (artist.zornavo.com / leybl.zornavo.com) ----------
+
+/** Ochiq qism (partner_applications.summary): moderator ro'yxati uchun, shaxsiy ma'lumotsiz. */
+export const partnerApplicationSummarySchema = z.object({
+  displayName: z.string().trim().min(1).max(200),
+  genres: z.array(z.string().max(64)).max(10).default([]),
+  links: z.array(z.string().url().max(500)).max(10).default([]),
+  city: z.string().max(100).optional(),
+});
+export type PartnerApplicationSummary = z.infer<typeof partnerApplicationSummarySchema>;
+
+const pinflSchema = z.string().regex(/^\d{14}$/, 'PINFL 14 raqam');
+const stirSchema = z.string().regex(/^\d{9}$/, 'STIR 9 raqam');
+
+/**
+ * Shaxsiy qism — faqat shifrlangan holda saqlanadi (partner_applications.payload_enc, AAD = ariza id).
+ * Ochiq ustunlarga, auditga yoki logga tushmaydi.
+ */
+export const partnerApplicationPayloadSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('artist'),
+    fullName: z.string().trim().min(3).max(200),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    phone: uzPhoneSchema,
+    email: z.string().email().max(254).optional(),
+    pinfl: pinflSchema.optional(),
+    passportSeries: z.string().regex(/^[A-Z]{2}\d{7}$/).optional(),
+    address: z.string().max(500).optional(),
+  }),
+  z.object({
+    kind: z.literal('label'),
+    legalName: z.string().trim().min(2).max(255),
+    stir: stirSchema,
+    directorFullName: z.string().trim().min(3).max(200),
+    phone: uzPhoneSchema,
+    email: z.string().email().max(254),
+    legalAddress: z.string().max(500),
+    bankAccount: z.string().regex(/^\d{20}$/).optional(),
+    bankMfo: z.string().regex(/^\d{5}$/).optional(),
+  }),
+]);
+export type PartnerApplicationPayload = z.infer<typeof partnerApplicationPayloadSchema>;

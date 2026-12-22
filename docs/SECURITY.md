@@ -45,7 +45,7 @@ backup) — `infra/SECURITY.md`.
 
 - **TOTP** (RFC 6238, otplib), secret AES-256-GCM bilan shifrlangan (AAD = factor ID), bir xil vaqt qadamini
   qayta ishlatish taqiqlangan (`lastUsedStep`). 10 ta zaxira kod (`xxxx-xxxx`), sha256 xesh, bir martalik.
-- **Moderator/admin/super_admin uchun majburiy**: sessiyada `mfa` belgisi bo'lmasa (yoki 12 soatdan eski)
+- **Xodimlar (`staff` roli) uchun majburiy**: sessiyada `mfa` belgisi bo'lmasa (yoki 12 soatdan eski)
   himoyalangan marshrutlar `MFA_REQUIRED` qaytaradi; xodim 2FA'ni o'chira olmaydi. Artist/leybl uchun
   ixtiyoriy — yoqilgan bo'lsa rolli marshrutlarda talab qilinadi.
 - **Step-up** (`@StepUp(maxAgeSec)`): xavfli amallar (sozlamalar, identity bog'lash/o'chirish, zaxira kodlar,
@@ -56,9 +56,18 @@ backup) — `infra/SECURITY.md`.
 
 - Global guard tartibi: Throttler → JWT (standart **hamma marshrut yopiq**, `@Public()` bilan ochiladi) →
   CSRF → Roles/MFA/Step-up → Maintenance.
-- `@Roles(...)`: `super_admin` barcha xodim rollarini qamraydi.
+- Rollar: `listener`, `artist`, `label_member`, `staff`. `staff` — faqat admin panelga kirish belgisi.
+  **Admin vakolatlari faqat AdminRole + Permission orqali**: `@RequirePermission('settings.manage')` →
+  `staff` roli + 2FA tasdiqlangan sessiya + tayinlangan admin rolida shu ruxsat (yoki `grantsAll` — super admin).
+  Ruxsat 2FA'dan keyin tekshiriladi. `PermissionService` ruxsatlarni Redis'da 30 s keshlaydi va JWT'ga
+  yozmaydi — olib tashlangan ruxsat token muddatini kutmaydi (`invalidate(userId)`).
+- `PolicyService` ham xodimlar uchun ruxsat kodlarini ishlatadi (`catalog.read` — ko'rish/statistika,
+  `catalog.write` — tahrir, `billing.read`/`royalty.calculate` — daromad) va 2FA'siz sessiyada xodim
+  vakolatini bermaydi.
 - **Egalik tekshiruvi markazlashgan** — `PolicyService` (`assertArtist`, `assertLabel`, `assertContent`):
   artist a'zosi roli, leybl roli (`viewer < manager < owner`), `label_artists` ruxsatlari, huquq egasi.
+  Artist bir nechta leyblda bo'lishi mumkin: leybl relizi bo'yicha ruxsat **o'sha relizning egasi bo'lgan
+  leybl** bog'lanishidan olinadi; leybl a'zosi artistning o'z relizlari daromadini ko'rmaydi.
   Rad etilsa **404** — obyekt mavjudligi oshkor bo'lmaydi. IDOR testlari: `test/policy.e2e-spec.ts`,
   sessiyalar uchun `test/auth.e2e-spec.ts`.
 - Admin panel uchun qo'shimcha: moslashuvchan admin rollari (`admin_roles`/`permissions`), IP allowlist,
@@ -71,7 +80,16 @@ backup) — `infra/SECURITY.md`.
   Kalitlar `FIELD_ENCRYPTION_KEYS=1:<b64>,2:<b64>`, faol — `FIELD_ENCRYPTION_ACTIVE_VERSION`.
   **Rotatsiya**: yangi kalitni qo'shib faol qiling → eski qiymatlar o'qilaveradi, `needsRotation()` bo'yicha
   fon job qayta shifrlaydi → eski kalitni olib tashlang. Shifrlanadi: TOTP secret, to'lov tokeni,
-  payout rekvizitlari, HLS kalitlari.
+  payout rekvizitlari, HLS kalitlari, hamkorlik arizasining shaxsiy maydonlari (`partner_applications.payloadEnc`,
+  zod sxema bilan tekshiriladi, AAD = ariza id).
+- **Maxfiy hujjatlar** (KYC/ariza hujjatlari, da'vo dalillari, shartnoma PDF'lari, ma'lumot eksportlari) —
+  alohida bucket `S3_BUCKET_PRIVATE_LOCAL` va alohida endpoint/kalitlar (`S3_PRIVATE_*`, O'zbekistondagi saqlash
+  uchun). CDN orqali berilmaydi. Productionda `S3_PRIVATE_ENDPOINT` berilmasa ogohlantirish logga yoziladi
+  (infra sozlangach env tekshiruvida majburiy qilinadi).
+- **Anonimlashtirish**: akkaunt o'chirilganda telefon/email/username NULL, `auth_identities`, 2FA, push
+  tokenlar o'chiriladi, sessiyalar bekor; unikal indekslar partial (`WHERE deleted_at IS NULL`) — qiymatlar bo'shaydi.
+- **Saqlash muddatlari**: OTP 7 kun, SMS loglari 90 kun, to'lov xom payload'i 1 yildan keyin tozalanadi,
+  bildirishnomalar 90 kun (jadval: `docs/DB.md` 5a).
 - **Log redaction** (pino): `authorization`, `cookie`, `set-cookie`, parollar, tokenlar, OTP kodlari,
   `secret`, `*Enc`; so'rov tanasi logga yozilmaydi; telefon/email maskalanadi.
 - **Production'da stack trace va 5xx matni klientga chiqmaydi** (`Ichki xatolik`); xato formati doim
@@ -114,18 +132,23 @@ backup) — `infra/SECURITY.md`.
 
 ## 9. Audit
 
-- `@Audit(action)` dekoratori + global interceptor: aktyor, amal, obyekt, IP, UA, requestId, tana
-  (maxfiy kalitlar olib tashlangan). Auth hodisalari (identity bog'lash/o'chirish, 2FA) servisdan yoziladi.
-- `audit_logs`, `ledger_entries`, `moderation_decisions` — **append-only** (DB trigger UPDATE/DELETE'ni
-  rad etadi), `contract_signatures` — o'chirilmaydi.
-- Audit jurnalini faqat `super_admin` o'qiydi (`GET /admin/audit-logs`).
+- `@Audit(action)` dekoratori + global interceptor: aktyor, amal, obyekt, IP, UA, requestId, tana.
+  Auth hodisalari (identity bog'lash/o'chirish, 2FA) servisdan yoziladi.
+- **Redaksiya**: `audit_logs.before/after/meta` va `entity_changes.diff` faqat `redactAuditPayload`
+  (`src/audit/redact.ts`) dan o'tib yoziladi — ID'lar va maskalangan qiymatlar; parol, token, OTP, `...Enc`,
+  karta/hisob raqami, PINFL/STIR, xom payload olib tashlanadi; ism/manzil/IP `[redacted]`. Unit test bor.
+- `audit_logs`, `ledger_entries`, `moderation_decisions`, `royalty_track_totals` — **append-only** (DB trigger
+  UPDATE/DELETE'ni rad etadi); `track_rights_splits` — faqat oynani yopish; `contract_signatures` — o'chirilmaydi;
+  e'lon qilingan shartnoma versiyasi va matni o'zgarmaydi.
+- Audit jurnalini `audit.read` ruxsati borlar o'qiydi (`GET /admin/audit-logs`).
 
 ## 10. Bog'liqliklar va tekshiruvlar
 
 - `pnpm --filter @zornavo/api audit:deps` — `pnpm audit --prod --audit-level=high`. CI'da Dependabot,
   CodeQL, gitleaks (`.github/`).
 - Testlar: OTP (xesh, bir martalik, blok, cheklovlar, captcha), SMS failover, Telegram imzo, refresh
-  rotatsiya/qayta ishlatish, maydon shifrlash, klient IP, IDOR, cookie+CSRF, 2FA/step-up, audit append-only.
+  rotatsiya/qayta ishlatish, maydon shifrlash, klient IP, IDOR (shu jumladan ko'p leybl), admin ruxsatlari,
+  cookie+CSRF, 2FA/step-up, audit append-only va redaksiya, DB invariantlari (`test/schema.e2e-spec.ts`).
 
 ## 11. Ma'lum cheklovlar / keyingi ishlar
 

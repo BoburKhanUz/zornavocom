@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, User } from '@prisma/client';
+import { Prisma, type User } from '@prisma/client';
 import { LOCALES, type Locale, type Role, type UpdateMe, type UserMe } from '@zornavo/shared';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
@@ -29,6 +29,46 @@ export class UsersService {
   async updateMe(id: string, patch: UpdateMe): Promise<UserMe> {
     const user = await this.prisma.user.update({ where: { id }, data: patch, include: ME_INCLUDE });
     return this.toMe(user);
+  }
+
+  /**
+   * Akkauntni anonimlashtirish (o'chirish so'rovi bajarilganda). Kirish identifikatorlari (telefon/email/username)
+   * NULL qilinadi — partial unique indekslar ularni bo'shatadi va boshqa odam ro'yxatdan o'ta oladi;
+   * auth_identities, 2FA, push tokenlar o'chiriladi, sessiyalar bekor qilinadi, tokenVersion oshiriladi.
+   * Moliyaviy/huquqiy yozuvlar (to'lovlar, imzolar, ledger) FK SetNull/Restrict bilan saqlanadi;
+   * play_events'dagi user_id anonim statistikaga qoladi (FK yo'q).
+   */
+  async anonymize(userId: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.authIdentity.deleteMany({ where: { userId } }),
+      this.prisma.mfaRecoveryCode.deleteMany({ where: { userId } }),
+      this.prisma.mfaFactor.deleteMany({ where: { userId } }),
+      this.prisma.pushToken.deleteMany({ where: { userId } }),
+      this.prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokeReason: 'user_revoked' } }),
+      this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          displayName: 'O\'chirilgan foydalanuvchi',
+          username: null,
+          phone: null,
+          phoneVerifiedAt: null,
+          email: null,
+          emailVerifiedAt: null,
+          avatarAssetId: null,
+          bio: null,
+          birthDate: null,
+          gender: null,
+          city: null,
+          preferences: Prisma.DbNull,
+          metadata: Prisma.DbNull,
+          mfaEnabled: false,
+          status: 'deleted',
+          deletedAt: now,
+          tokenVersion: { increment: 1 },
+        },
+      }),
+    ]);
   }
 
   async rolesOf(userId: string): Promise<Role[]> {
