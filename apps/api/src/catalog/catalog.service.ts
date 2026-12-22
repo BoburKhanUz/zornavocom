@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { AlbumDetail, AlbumSummary, ArtistDetail, ArtistSummary, HomeResponse, TrackDetail, TrackSummary } from '@zornavo/shared';
+import type { AlbumDetail, AlbumSummary, ArtistDetail, ArtistSummary, TrackDetail, TrackSummary } from '@zornavo/shared';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
@@ -189,25 +189,6 @@ export class CatalogService {
       monthlyListeners: a.monthlyListeners,
       topTracks: topTracks.map((t) => this.toTrack(t, liked)),
       albums: albums.map((x) => this.toAlbum(x)),
-    };
-  }
-
-  async home(userId?: string): Promise<HomeResponse> {
-    const hide = await this.hideExplicitFor(userId);
-    const [trending, fresh, newAlbums, artists] = await Promise.all([
-      this.prisma.track.findMany({ where: visibleTrack(hide), orderBy: { playCount: 'desc' }, take: 20, include: TRACK_INCLUDE }),
-      this.prisma.track.findMany({ where: visibleTrack(hide), orderBy: { publishedAt: 'desc' }, take: 20, include: TRACK_INCLUDE }),
-      this.prisma.album.findMany({ where: visibleAlbum(hide), orderBy: [{ releaseDate: 'desc' }, { publishedAt: 'desc' }], take: 12, include: ALBUM_INCLUDE }),
-      this.prisma.artist.findMany({ where: { deletedAt: null, status: 'active' }, orderBy: { followerCount: 'desc' }, take: 12, select: ARTIST_SELECT }),
-    ]);
-    const liked = await this.likedSet(userId, [...trending, ...fresh].map((t) => t.id));
-    return {
-      sections: [
-        { key: 'trending', type: 'tracks', title: 'Trendlar', items: trending.map((t) => this.toTrack(t, liked)) },
-        { key: 'new_releases', type: 'tracks', title: 'Yangi treklar', items: fresh.map((t) => this.toTrack(t, liked)) },
-        { key: 'new_albums', type: 'albums', title: 'Yangi relizlar', items: newAlbums.map((a) => this.toAlbum(a)) },
-        { key: 'popular_artists', type: 'artists', title: 'Mashhur artistlar', items: artists.map((a) => this.toArtist(a)) },
-      ],
     };
   }
 }

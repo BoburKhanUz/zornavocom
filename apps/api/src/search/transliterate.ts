@@ -107,7 +107,7 @@ export function normalizeQuery(q: string): string {
   let s = normalizeApostrophes(q.normalize('NFC')).toLowerCase();
   if (hasCyrillic(s)) s = cyrillicToLatin(s).toLowerCase();
   return s
-    .replace(/[\u0000-\u001F]/g, ' ')
+    .replace(/\p{Cc}/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
