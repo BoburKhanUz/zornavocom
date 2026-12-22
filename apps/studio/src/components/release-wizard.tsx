@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, Check, CheckCircle2, Cloud, CloudOff, Copy, Disc, Disc3, ImagePlus, Loader2, Plus, Trash2, Upload, UserRound, X } from 'lucide-react';
-import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, releaseInputSchema, type Credit, type CreditRole, type ReleaseInput, type ReleaseType } from '@zornavo/shared';
+import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseInput, type ReleaseType } from '@zornavo/shared';
 import {
   Avatar,
   Button,
@@ -315,7 +315,7 @@ export function ReleaseWizard() {
   const canUpload = mode === 'artist' ? can('release.upload') : can('release.uploadOnBehalf');
   const genreName = (id: string) => {
     const g = genres.data?.find((x) => x.id === id);
-    return g ? (g.names[locale === 'uz-Cyrl' ? 'uz-Latn' : locale] ?? g.names['uz-Latn']) : '—';
+    return g ? (locale === 'uz-Cyrl' ? (g.names['uz-Cyrl'] ?? latnToCyrl(g.names['uz-Latn'])) : (g.names[locale] ?? g.names['uz-Latn'])) : '—';
   };
 
   if (!canUpload) {

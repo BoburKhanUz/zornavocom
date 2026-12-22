@@ -3,7 +3,7 @@ import { commonUz } from '@zornavo/panel-ui';
 /** Studio matnlari — o'zbek (lotin). Asosiy lug'at: ru/en shu shaklga mos bo'lishi shart, kirill avtomatik. */
 export const uz = {
   ...commonUz,
-  app: { name: 'Zornavo Studio', artistCabinet: "San'atkor kabineti", labelCabinet: 'Leybl kabineti' },
+  app: { name: 'Zornavo Studio', artistCabinet: "San'atkor kabineti", labelCabinet: 'Leybl kabineti', metaDescription: "San'atkor va leybllar uchun Zornavo kabineti" },
   nav: {
     dashboard: 'Umumiy ko‘rinish', releases: 'Relizlar', upload: 'Yangi reliz', lyrics: "Qo'shiq matni", profile: 'Profil', revenue: 'Daromad', contracts: 'Shartnomalar',
     invitations: 'Leybl takliflari', comments: 'Muxlislar izohlari', roster: "San'atkorlar", team: 'Jamoa', settings: 'Sozlamalar', groupContent: 'Kontent', groupAudience: 'Auditoriya',
@@ -67,7 +67,7 @@ export const uz = {
     language: 'Ijro tili', copyright: 'Mualliflik huquqi qatori', copyrightHint: 'Masalan: © 2026 Nurafshon', upc: 'UPC/EAN', coverTitle: 'Muqova', coverReq: "Kvadrat, kamida 3000×3000 piksel, JPG yoki PNG. Matn va logotiplar o'qiladigan bo'lsin.",
     coverTooSmall: "Muqova {w}×{h} — kamida 3000×3000 bo'lishi kerak", coverNotSquare: "Muqova kvadrat emas ({w}×{h})", coverOk: '{w}×{h} — talabga mos', tracksTitle: 'Treklar', addTrack: "Trek qo'shish",
     dropAudio: 'Audio fayllarni shu yerga tashlang', audioReq: "WAV yoki FLAC (16/24-bit), yoki 320 kbps MP3. Har bir fayl alohida trek bo'ladi.", trackTitle: 'Trek nomi', version: 'Versiya',
-    versionHint: 'Masalan: Remix, Akustik', explicit: '“E” — 18+ so‘zlar bor', explicitHint: "So'kinish yoki kattalar uchun mavzular bo'lsa belgilang", isrc: 'ISRC', isrcHint: "Yo'q bo'lsa bo'sh qoldiring — o'zimiz beramiz",
+    versionHint: 'Masalan: Remiks, Akustik', explicit: '“E” — 18+ so‘zlar bor', explicitHint: "So'kinish yoki kattalar uchun mavzular bo'lsa belgilang", isrc: 'ISRC', isrcHint: "Yo'q bo'lsa bo'sh qoldiring — o'zimiz beramiz",
     noTracks: "Kamida bitta trek yuklang", trackN: '{n}-trek', removeTrack: "Trekni olib tashlash", moveUp: 'Yuqoriga', moveDown: 'Pastga', creditsTitle: 'Mualliflar va ijrochilar',
     creditsHint: "Har bir trek uchun kamida ijrochini ko'rsating. So'z muallifi va bastakor royalti hisob-kitobi uchun muhim.", addCredit: "Muallif qo'shish", creditName: 'Ism', creditRole: 'Roli',
     copyCredits: "Birinchi trekdagi mualliflarni hammasiga nusxalash", scheduleTitle: 'Qachon chiqarilsin?', asap: 'Tasdiqlangandan keyin darhol', asapHint: 'Odatda 24 soat ichida', onDate: 'Aniq sanada',
@@ -84,7 +84,7 @@ publisher: "Bu leybl nomidan yuklashga ruxsatingiz yo'q",       type: 'Reliz tur
     syncTitle: 'Sinxronlash', tap: 'Qatorni belgilash', tapHint: 'Space yoki Enter — joriy qatorni belgilash · Backspace — oxirgisini bekor qilish · ←/→ — 5 s siljitish', reset: 'Vaqtlarni tozalash',
     undo: 'Oxirgisini bekor qilish', exportLrc: 'LRC yuklab olish', importLrc: 'LRC fayl yuklash', importInvalid: "{count} ta qator tanilmadi va o'tkazib yuborildi", imported: '{count} ta qator yuklandi',
     preview: "Oldindan ko'rish", progress: '{done} / {total} qator belgilandi', notSet: '—', save: 'Saqlash', saved: "Qo'shiq matni saqlandi", empty: "Avval matnni kiriting va “Qatorlarga ajratish” tugmasini bosing.",
-    nudge: 'Vaqtni sozlash', demoNote: "Namuna rejim: sinov uchun sintez qilingan audio ijro etiladi.", line: 'Qator', time: 'Vaqt', jump: "Shu joyga o'tish",
+    nudge: 'Vaqtni sozlash', nudgeBack: 'Vaqtni 0,1 soniya oldinga surish', nudgeForward: 'Vaqtni 0,1 soniya keyinga surish', seekHint: '±5 soniya', playPause: 'ijro / pauza', demoNote: "Namuna rejim: sinov uchun sintez qilingan audio ijro etiladi.", line: 'Qator', time: 'Vaqt', jump: "Shu joyga o'tish",
   },
   profile: {
     title: 'Profil', subtitle: "Tinglovchilar ilovada ko'radigan sahifangiz", avatar: 'Profil rasmi', avatarHint: 'Kvadrat, kamida 750×750', banner: 'Banner', bannerHint: 'Kamida 2660×1140, muhim qism markazda',

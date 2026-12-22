@@ -35,8 +35,9 @@ function isActive(pathname: string, item: NavItem) {
 function NavList({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collapsed: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const [closedGroups, setClosedGroups] = useLocalStorage<string[]>('zn.nav.closed', []);
+  const { t } = useI18n();
   return (
-    <nav className="flex flex-col gap-4" aria-label="main">
+    <nav className="flex flex-col gap-4" aria-label={t('common.mainNav')}>
       {groups.map((g) => {
         const groupActive = g.items.some((i) => isActive(pathname, i));
         const open = collapsed || !g.collapsible || groupActive || !closedGroups.includes(g.id);

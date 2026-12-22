@@ -44,6 +44,9 @@ export const ALLOW: RegExp[] = [
   /\b(ISRC|UPC|ISWC|IPI|HLS|AAC|FLAC|WAV|MP3|LUFS|CSV|PDF|JSON|API|URL|SMS|OTP|TOTP|2FA|MFA|QR|IP|ID|UZS|USD|EUR|RUB|CDN|DNS|SMTP|S3|JWT|HMAC|iOS|Android|Web|OK|PRO|BETA|DEV|kbps|Hz|kHz|dB|px|ms|KB|MB|GB|TB)\b/g,
   /\b(uz-Latn|uz-Cyrl|ru|en)\b/g,
   /\b(O['ʻ‘]z|Ўз|Ру|En|EN|RU|UZ)\b/g,
+  /(\b(Space|Esc|Enter|Ctrl|Shift|Alt|Tab|Backspace|Cmd)\b|⌘)(\s*\+?\s*[A-Z]\b)?/g, // klaviatura tugmalari
+  /%s/g, // Next.js metadata shabloni
+  /^v$/g, // versiya prefiksi ("v{version}")
   /^[A-Z]$/g, // bitta harf (masalan, avatar bosh harfi, "E" explicit belgisi)
 ];
 
@@ -92,13 +95,16 @@ function stringValues(node: ts.Node | undefined): string[] {
 /** UI konfiguratsiya obyektlaridagi ko'rinadigan maydonlar (`{ label: 'Saqlash' }`, ustun `header`, toast `description`). */
 export const VISIBLE_PROPS = new Set(['label', 'title', 'description', 'header', 'placeholder', 'hint', 'subtitle', 'emptyText', 'cta', 'tooltip', 'ariaLabel', 'confirmLabel', 'cancelLabel']);
 
-/** Metadata (`export const metadata = { title }`) Next.js ichida — alohida tekshiriladi; bu yerda faqat UI obyektlari. */
+/** `viewport` (themeColor va h.k.) — matn emas. Metadata (`title`, `description`) tekshiriladi. */
 function isInsideMessagesObject(node: ts.Node): boolean {
   for (let p: ts.Node | undefined = node.parent; p; p = p.parent) {
-    if (ts.isVariableDeclaration(p)) return /^(metadata|viewport)$/.test(p.name.getText());
+    if (ts.isVariableDeclaration(p)) return p.name.getText() === 'viewport';
   }
   return false;
 }
+
+/** Placeholder'dagi format namunalari: URL, email, kod/slug ("UZ-ABC-26-00001", "abcd-efgh", "royalty."). */
+const FORMAT_SAMPLE = /^(https?:\/\/\S*|[\w.+-]+@[\w.-]+|[A-Za-z0-9]*[-_.:/][A-Za-z0-9\-_.:/…@]*|[a-z_.]+)$/;
 
 /** Foydalanuvchiga ko'rsatiladigan xabar funksiyalari: toast(...), toast.error(...), alert/confirm/prompt. */
 function isMessageCall(expr: ts.Expression): boolean {
@@ -128,7 +134,10 @@ export function scanSource(fileName: string, source: string): Finding[] {
     } else if (ts.isJsxAttribute(node)) {
       const name = node.name.getText(sf);
       if (VISIBLE_ATTRS.has(name)) {
-        for (const v of stringValues(node.initializer)) if (hasVisibleLetters(v)) push(node, { kind: 'attr', attr: name, text: v.trim() });
+        for (const v of stringValues(node.initializer)) {
+          if (name === 'placeholder' && FORMAT_SAMPLE.test(v.trim())) continue;
+          if (hasVisibleLetters(v)) push(node, { kind: 'attr', attr: name, text: v.trim() });
+        }
       }
     } else if (ts.isPropertyAssignment(node) && VISIBLE_PROPS.has(node.name.getText(sf).replace(/['"]/g, '')) && !isInsideMessagesObject(node)) {
       for (const v of stringValues(node.initializer)) if (hasVisibleLetters(v) && /\p{Ll}/u.test(v) && !I18N_KEY.test(v) && !/^[!a-z0-9:-]+(\s[!a-z0-9:/\[\]().-]+)*$/.test(v)) push(node, { kind: 'prop', attr: node.name.getText(sf), text: v.trim() });

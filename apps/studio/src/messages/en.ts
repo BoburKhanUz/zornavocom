@@ -3,7 +3,7 @@ import type { StudioMessages } from './uz';
 
 export const en: DeepStrings<StudioMessages> = {
   ...commonEn,
-  app: { name: 'Zornavo Studio', artistCabinet: 'Artist workspace', labelCabinet: 'Label workspace' },
+  app: { name: 'Zornavo Studio', artistCabinet: 'Artist workspace', labelCabinet: 'Label workspace', metaDescription: 'Zornavo workspace for artists and labels' },
   nav: {
     dashboard: 'Overview', releases: 'Releases', upload: 'New release', lyrics: 'Lyrics', profile: 'Profile', revenue: 'Revenue', contracts: 'Contracts',
     invitations: 'Label invitations', comments: 'Fan comments', roster: 'Artists', team: 'Team', settings: 'Settings', groupContent: 'Content', groupAudience: 'Audience',
@@ -84,7 +84,7 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
     syncTitle: 'Sync', tap: 'Mark line', tapHint: 'Space or Enter — mark current line · Backspace — undo last · ←/→ — skip 5 s', reset: 'Clear timings',
     undo: 'Undo last', exportLrc: 'Download LRC', importLrc: 'Upload LRC file', importInvalid: "{count} lines weren't recognised and were skipped", imported: '{count} lines imported',
     preview: 'Preview', progress: '{done} / {total} lines marked', notSet: '—', save: 'Save', saved: 'Lyrics saved', empty: 'Enter the lyrics first and press “Split into lines”.',
-    nudge: 'Adjust timing', demoNote: 'Demo mode: synthesised audio plays for testing.', line: 'Line', time: 'Time', jump: 'Jump here',
+    nudge: 'Adjust timing', nudgeBack: 'Move 0.1 s earlier', nudgeForward: 'Move 0.1 s later', seekHint: '±5 s', playPause: 'play / pause', demoNote: 'Demo mode: synthesised audio plays for testing.', line: 'Line', time: 'Time', jump: 'Jump here',
   },
   profile: {
     title: 'Profile', subtitle: 'Your page as listeners see it in the app', avatar: 'Profile picture', avatarHint: 'Square, at least 750×750', banner: 'Banner', bannerHint: 'At least 2660×1140, keep key content centred',

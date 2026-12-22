@@ -6,14 +6,23 @@ import { readServerRuntimeConfig } from '@zornavo/panel-ui/env';
 import { DEFAULT_LOCALE } from '@zornavo/shared';
 import { parseMode } from '@/lib/mode';
 import { RootProviders } from '@/components/root-providers';
+import { serverT } from '@/lib/dictionaries';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: { default: 'Zornavo Studio', template: '%s · Zornavo Studio' },
-  description: "San'atkor va leybllar uchun Zornavo kabineti",
-  robots: { index: false, follow: false },
-  icons: { icon: '/icon.svg' },
-};
+async function requestLocale() {
+  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
+  return isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = serverT(await requestLocale());
+  return {
+    title: { default: 'Zornavo Studio', template: '%s · Zornavo Studio' },
+    description: t('app.metaDescription'),
+    robots: { index: false, follow: false },
+    icons: { icon: '/icon.svg' },
+  };
+}
 
 export const viewport: Viewport = { themeColor: '#09090b', width: 'device-width', initialScale: 1 };
 

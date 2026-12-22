@@ -22,7 +22,7 @@ export const TRANSLIT_PROTECTED = new Set([
   'facebook', 'visa', 'mastercard', 'google', 'apple', 'authenticator', 'turnstile', 'cloudflare', 'ios', 'android', 'web', 'spotify', 'e-imzo',
   'premium', 'duo', 'family', 'student', 'individual', 'wrapped', 'lossless', 'hls', 'aac', 'flac', 'wav', 'mp3', 'lufs', 'totp', 'qr', 'cdn',
   'api', 'url', 'email', 'e-mail', 'webhook', 'expo', 'push', 'endpoint', 'bucket', 'site', 'key', 'secret', 'client', 'markdown',
-  'id', 'kbps', 'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'db', 'px', 'ms', 'studio', 'enter', 'esc', 'space', 'ctrl', 'shift', 'tab', 'alt',
+  'id', 'kbps', 'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'db', 'px', 'ms', 'studio', 'enter', 'esc', 'space', 'ctrl', 'shift', 'tab', 'alt', 'backspace', 'delete', 'home', 'end', 'cmd', 'feat', 'ft', 'remix',
 ]);
 /** Katta harfli qisqartmalardan transliteratsiya qilinadiganlari. */
 const CAPS_TRANSLIT = new Set(['STIR', 'SMS', 'MFO', 'INN', 'IP', 'JSHSHIR', 'PINFL', 'ID']);

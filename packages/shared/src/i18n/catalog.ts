@@ -69,6 +69,7 @@ export function latinLeftovers(value: string, allow: readonly string[] = []): st
     .replace(/\{\{\s*\w+\s*\}\}/g, ' ')
     .replace(/\{\s*\w+\s*(?:,\s*\w+\s*,?)?/g, ' ')
     .replace(/<\/?\w+\s*\/?>/g, ' ')
+    .replace(/\[[^\]\n]{1,40}\]/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, ' ');
   const words = stripped.match(/[A-Za-z][A-Za-z'’ʻ-]*/g) ?? [];

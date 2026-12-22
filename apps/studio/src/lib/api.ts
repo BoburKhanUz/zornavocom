@@ -56,7 +56,8 @@ import type { StudioMode } from './mode';
 
 export interface Genre {
   id: string;
-  names: Record<'uz-Latn' | 'ru' | 'en', string>;
+  /** uz-Cyrl ixtiyoriy: eski API javoblarida bo'lmasa, uz-Latn'dan transliteratsiya qilinadi. */
+  names: Record<'uz-Latn' | 'ru' | 'en', string> & { 'uz-Cyrl'?: string };
 }
 
 export interface StudioApi {
@@ -168,7 +169,7 @@ function realApi(): StudioApi {
     submitLabelApplication: async (d) => toState(await api.post('/studio/applications/label', d, { schema: studioApplicationSchema })),
     stats: (mode, range, opts) => api.get(`/studio/${mode}/stats`, { query: { range, artistId: opts?.artistId, publisher: opts?.publisher }, schema: statsOverviewSchema }),
     releases: (mode) => api.get(`/studio/${mode}/releases`, { schema: z.array(releaseSummarySchema) }),
-    genres: () => api.get('/studio/genres', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), ru: z.string(), en: z.string() }) })) }),
+    genres: () => api.get('/studio/genres', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), 'uz-Cyrl': z.string().optional(), ru: z.string(), en: z.string() }) })) }),
     // Qoralama wizard'da lokal saqlanadi (fayllar bilan); serverda — reliz qoralamasi (sarlavha/janr).
     getDraft: async () => null,
     saveDraft: async (d) => {

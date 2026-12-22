@@ -19,7 +19,7 @@ export const commonUz = {
     commandEmpty: 'Mos natija yo\'q', commandHint: 'Tezkor qidiruv', skipToContent: "Asosiy kontentga o'tish", mockBanner: "Namuna ma'lumotlar rejimi — API ulanmagan",
     changedFrom: 'oldingi davrga nisbatan', vsPrevious: 'oldingi davrga nisbatan', perPage: '{count} ta', page: 'Sahifa {page} / {total}', notAvailable: 'Mavjud emas',
     showTable: "Jadval ko'rinishi", showChart: "Grafik ko'rinishi", account: 'Hisob', profile: 'Profil', help: 'Yordam', comingSoon: 'Tez orada', keyboardShortcuts: 'Klaviatura yorliqlari',
-    dismiss: 'Yopish', deleted: "O'chirildi", updated: 'Yangilandi', created: 'Yaratildi', unsavedChanges: "Saqlanmagan o'zgarishlar bor", discard: 'Bekor qilish',
+    dismiss: 'Yopish', deleted: "O'chirildi", updated: 'Yangilandi', created: 'Yaratildi', unsavedChanges: "Saqlanmagan o'zgarishlar bor", discard: 'Bekor qilish', mainNav: 'Asosiy menyu', progress: 'Bosqichlar',
   },
   validation: {
     required: "Bu maydonni to'ldiring", phone: "Telefon raqam +998 XX XXX XX XX ko'rinishida bo'lsin", code6: "Kod 6 ta raqamdan iborat bo'lsin", email: "Email manzil noto'g'ri",
@@ -69,7 +69,7 @@ export const commonRu: DeepStrings<CommonMessages> = {
     commandPlaceholder: 'Найдите раздел или действие…', commandEmpty: 'Ничего не найдено', commandHint: 'Быстрый поиск', skipToContent: 'Перейти к содержимому',
     mockBanner: 'Режим демо-данных — API не подключён', changedFrom: 'к предыдущему периоду', vsPrevious: 'к предыдущему периоду', perPage: '{count}', page: 'Страница {page} из {total}',
     notAvailable: 'Недоступно', showTable: 'Таблица', showChart: 'График', account: 'Аккаунт', profile: 'Профиль', help: 'Помощь', comingSoon: 'Скоро', keyboardShortcuts: 'Горячие клавиши',
-    dismiss: 'Закрыть', deleted: 'Удалено', updated: 'Обновлено', created: 'Создано', unsavedChanges: 'Есть несохранённые изменения', discard: 'Отменить',
+    dismiss: 'Закрыть', deleted: 'Удалено', updated: 'Обновлено', created: 'Создано', unsavedChanges: 'Есть несохранённые изменения', discard: 'Отменить', mainNav: 'Основное меню', progress: 'Этапы',
   },
   validation: {
     required: 'Заполните это поле', phone: 'Номер в формате +998 XX XXX XX XX', code6: 'Код состоит из 6 цифр', email: 'Неверный email', min: 'Минимум {min} символов',
@@ -114,7 +114,7 @@ export const commonEn: DeepStrings<CommonMessages> = {
     closeMenu: 'Close menu', commandPlaceholder: 'Search sections or actions…', commandEmpty: 'No matches', commandHint: 'Quick search', skipToContent: 'Skip to content',
     mockBanner: 'Sample data mode — API not connected', changedFrom: 'vs previous period', vsPrevious: 'vs previous period', perPage: '{count}', page: 'Page {page} of {total}',
     notAvailable: 'Not available', showTable: 'Table view', showChart: 'Chart view', account: 'Account', profile: 'Profile', help: 'Help', comingSoon: 'Coming soon',
-    keyboardShortcuts: 'Keyboard shortcuts', dismiss: 'Dismiss', deleted: 'Deleted', updated: 'Updated', created: 'Created', unsavedChanges: 'You have unsaved changes', discard: 'Discard',
+    keyboardShortcuts: 'Keyboard shortcuts', dismiss: 'Dismiss', deleted: 'Deleted', updated: 'Updated', created: 'Created', unsavedChanges: 'You have unsaved changes', discard: 'Discard', mainNav: 'Main navigation', progress: 'Steps',
   },
   validation: {
     required: 'This field is required', phone: 'Use the format +998 XX XXX XX XX', code6: 'The code has 6 digits', email: 'Invalid email address', min: 'At least {min} characters',

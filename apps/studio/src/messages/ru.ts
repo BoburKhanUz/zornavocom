@@ -3,7 +3,7 @@ import type { StudioMessages } from './uz';
 
 export const ru: DeepStrings<StudioMessages> = {
   ...commonRu,
-  app: { name: 'Zornavo Studio', artistCabinet: 'Кабинет артиста', labelCabinet: 'Кабинет лейбла' },
+  app: { name: 'Zornavo Studio', artistCabinet: 'Кабинет артиста', labelCabinet: 'Кабинет лейбла', metaDescription: 'Кабинет Zornavo для артистов и лейблов' },
   nav: {
     dashboard: 'Обзор', releases: 'Релизы', upload: 'Новый релиз', lyrics: 'Тексты песен', profile: 'Профиль', revenue: 'Доходы', contracts: 'Договоры',
     invitations: 'Приглашения лейблов', comments: 'Комментарии фанатов', roster: 'Артисты', team: 'Команда', settings: 'Настройки', groupContent: 'Контент', groupAudience: 'Аудитория',
@@ -84,7 +84,7 @@ publisher: 'У вас нет права загружать от имени эт�
     syncTitle: 'Синхронизация', tap: 'Отметить строку', tapHint: 'Space или Enter — отметить текущую строку · Backspace — отменить последнюю · ←/→ — сдвиг на 5 с', reset: 'Сбросить время',
     undo: 'Отменить последнюю', exportLrc: 'Скачать LRC', importLrc: 'Загрузить LRC', importInvalid: 'Не распознано строк: {count}, они пропущены', imported: 'Загружено строк: {count}',
     preview: 'Предпросмотр', progress: 'Отмечено {done} из {total}', notSet: '—', save: 'Сохранить', saved: 'Текст песни сохранён', empty: 'Сначала введите текст и нажмите «Разбить на строки».',
-    nudge: 'Подстройка времени', demoNote: 'Демо-режим: воспроизводится синтезированное аудио для теста.', line: 'Строка', time: 'Время', jump: 'Перейти сюда',
+    nudge: 'Подстройка времени', nudgeBack: 'Сдвинуть время на 0,1 с раньше', nudgeForward: 'Сдвинуть время на 0,1 с позже', seekHint: '±5 с', playPause: 'воспроизведение / пауза', demoNote: 'Демо-режим: воспроизводится синтезированное аудио для теста.', line: 'Строка', time: 'Время', jump: 'Перейти сюда',
   },
   profile: {
     title: 'Профиль', subtitle: 'Ваша страница, которую видят слушатели в приложении', avatar: 'Фото профиля', avatarHint: 'Квадрат, минимум 750×750', banner: 'Баннер', bannerHint: 'Минимум 2660×1140, важное — по центру',

@@ -134,13 +134,13 @@ function Payout() {
             <Field label={t('onboarding.bankName')} error={e.bankName && t('validation.required')}>
               <Input {...form.register('bankName')} />
             </Field>
-            <Field className="sm:col-span-2" label={t('onboarding.account')} hint={t('onboarding.accountHint')} error={e.account?.message}>
+            <Field className="sm:col-span-2" label={t('onboarding.account')} hint={t('onboarding.accountHint')} error={e.account && t('onboarding.accountHint')}>
               <Input {...form.register('account', { setValueAs: (v: string) => v.replace(/\s/g, '') })} inputMode="numeric" className="tabular tracking-wider" />
             </Field>
-            <Field label={t('onboarding.mfo')} optionalLabel={t('common.optional')} error={e.mfo?.message}>
+            <Field label={t('onboarding.mfo')} optionalLabel={t('common.optional')} error={e.mfo && t('validation.invalid')}>
               <Input {...form.register('mfo')} inputMode="numeric" />
             </Field>
-            <Field label={t('onboarding.inn')} optionalLabel={t('common.optional')} error={e.inn?.message}>
+            <Field label={t('onboarding.inn')} optionalLabel={t('common.optional')} error={e.inn && t('validation.invalid')}>
               <Input {...form.register('inn')} inputMode="numeric" />
             </Field>
             <p className="text-xs text-fg-subtle sm:col-span-2">{t('onboarding.bankSecure')}</p>

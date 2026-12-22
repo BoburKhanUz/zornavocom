@@ -180,8 +180,8 @@ export default function LyricsPage() {
               <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-subtle sm:flex">
                 <span className="flex items-center gap-1"><Kbd>Space</Kbd>/<Kbd><CornerDownLeft className="size-3" /></Kbd> {t('lyrics.tap').toLowerCase()}</span>
                 <span className="flex items-center gap-1"><Kbd>⌫</Kbd> {t('lyrics.undo').toLowerCase()}</span>
-                <span className="flex items-center gap-1"><Kbd>←</Kbd><Kbd>→</Kbd> ±5 s</span>
-                <span className="flex items-center gap-1"><Kbd>P</Kbd> play / pause</span>
+                <span className="flex items-center gap-1"><Kbd>←</Kbd><Kbd>→</Kbd> {t('lyrics.seekHint')}</span>
+                <span className="flex items-center gap-1"><Kbd>P</Kbd> {t('lyrics.playPause')}</span>
               </p>
             </CardBody>
           </Card>
@@ -209,8 +209,8 @@ export default function LyricsPage() {
                       <span className={cn('min-w-0 flex-1 truncate text-sm', i === active ? 'font-semibold text-fg' : 'text-fg-muted')}>{l.text}</span>
                       {l.time !== null && (
                         <span className="flex shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                          <Button variant="ghost" size="icon-sm" aria-label={`${t('lyrics.nudge')} −0.1 s`} onClick={() => nudge(i, -0.1)}><Minus /></Button>
-                          <Button variant="ghost" size="icon-sm" aria-label={`${t('lyrics.nudge')} +0.1 s`} onClick={() => nudge(i, 0.1)}><Plus /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('lyrics.nudgeBack')} onClick={() => nudge(i, -0.1)}><Minus /></Button>
+                          <Button variant="ghost" size="icon-sm" aria-label={t('lyrics.nudgeForward')} onClick={() => nudge(i, 0.1)}><Plus /></Button>
                           <Button variant="ghost" size="sm" onClick={() => player.current?.seek(l.time ?? 0)}>{t('lyrics.jump')}</Button>
                         </span>
                       )}

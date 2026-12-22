@@ -163,7 +163,7 @@ export function formatDate(value: DateInput, locale: AnyLocale, opts: DateOption
     } else {
       const m = month ? UZ_MONTHS[locale][month][p.month - 1] : '';
       out = day && m ? `${p.day}-${m}` : m || (day ? String(p.day) : '');
-      if (year) out += `${out ? ', ' : ''}${p.year}`;
+      if (year) out += `${out ? (day ? ', ' : ' ') : ''}${p.year}`;
     }
     if (weekday) out = `${UZ_WEEKDAYS[locale][p.weekday]}, ${out}`;
     if (time) out += `${out ? ', ' : ''}${pad(p.hour)}:${pad(p.minute)}`;

@@ -1,6 +1,7 @@
 'use client';
 import { Check } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { useI18n } from '../i18n/provider';
 
 export interface Step {
   id: string;
@@ -10,8 +11,9 @@ export interface Step {
 }
 
 export function Stepper({ steps, current, onStepClick, completed }: { steps: Step[]; current: number; onStepClick?: (i: number) => void; completed: Set<number> }) {
+  const { t } = useI18n();
   return (
-    <nav aria-label="progress" className="overflow-x-auto">
+    <nav aria-label={t('common.progress')} className="overflow-x-auto">
       <ol className="flex min-w-max items-center gap-1 sm:gap-2">
         {steps.map((s, i) => {
           const isCurrent = i === current;

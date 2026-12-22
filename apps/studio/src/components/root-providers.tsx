@@ -2,7 +2,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { I18nProvider, Providers, Toaster, setRuntimeConfig, type RuntimeConfig } from '@zornavo/panel-ui';
 import type { Locale } from '@zornavo/shared';
-import { dictionaries } from '@/lib/i18n';
+import { dictionaries } from '@/lib/dictionaries';
 import { setApiMode } from '@/lib/api';
 import type { StudioMode } from '@/lib/mode';
 
