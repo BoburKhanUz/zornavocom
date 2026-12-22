@@ -1,0 +1,280 @@
+# Zornavo — production: monitoring va ogohlantirishlar.
+# Prometheus + Alertmanager (Telegram) + Grafana + Loki + Alloy (loglar) + exporter'lar + Uptime Kuma.
+#
+# Eslatma: Promtail 2026-yil boshida EOL bo'lgan; loglarni Loki'ga Grafana Alloy yuboradi
+# (Promtail'ning rasmiy vorisi, bir xil vazifa).
+#
+# Tashqi kirish (Traefik orqali, Cloudflare Access + IP allowlist bilan himoyalangan):
+#   grafana.zornavo.com, status.zornavo.com (Uptime Kuma). Prometheus/Alertmanager/Loki tashqariga ochilmaydi.
+
+x-mon-logging: &mon-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    tag: "{{.Name}}"
+
+x-mon-hardened: &mon-hardened
+  restart: unless-stopped
+  logging: *mon-logging
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    <<: *mon-hardened
+    user: "65534:65534"
+    read_only: true
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=20GB
+      - --web.enable-lifecycle
+      - --web.listen-address=:9090
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    networks: [monitoring]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 2G }
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    <<: *mon-hardened
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Telegram chat_id raqam bo'lishi kerak va Alertmanager env o'zgaruvchilarini qo'llab-quvvatlamaydi,
+    # shuning uchun shablondan ishga tushishda konfiguratsiya yaratiladi. Token faylda (secret).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        sed "s/__TELEGRAM_CHAT_ID__/$${TELEGRAM_ALERT_CHAT_ID:?}/g; s/__APP_ENV__/$${APP_ENV:-production}/g" \
+          /etc/alertmanager/alertmanager.tmpl.yml > /tmp/alertmanager.yml
+        exec /bin/alertmanager --config.file=/tmp/alertmanager.yml \
+          --storage.path=/alertmanager --web.listen-address=:9093 \
+          --cluster.listen-address=
+    environment:
+      TELEGRAM_ALERT_CHAT_ID: ${TELEGRAM_ALERT_CHAT_ID:?}
+      APP_ENV: ${APP_ENV:-production}
+    secrets:
+      - telegram_alert_bot_token
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager
+    networks: [monitoring, egress]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9093/-/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M }
+
+  grafana:
+    image: grafana/grafana:13.0.16
+    <<: *mon-hardened
+    user: "472:0"
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      GF_SERVER_ROOT_URL: https://grafana.${DOMAIN:-zornavo.com}
+      GF_SERVER_DOMAIN: grafana.${DOMAIN:-zornavo.com}
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_LOG_MODE: console
+      GF_PATHS_DATA: /var/lib/grafana
+    secrets:
+      - grafana_admin_password
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana-dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [monitoring, edge]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.grafana.rule: Host(`grafana.${DOMAIN:-zornavo.com}`)
+      traefik.http.routers.grafana.entrypoints: websecure
+      traefik.http.routers.grafana.middlewares: admin-allowlist@file,noindex@file
+      traefik.http.services.grafana.loadbalancer.server.port: "3000"
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+
+  loki:
+    image: grafana/loki:3.6.24
+    <<: *mon-hardened
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    networks: [monitoring]
+    # Healthcheck yo'q: rasmiy image'da shell/wget kafolatlanmagan; holat Prometheus orqali kuzatiladi.
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+
+  alloy:
+    # Docker konteyner loglarini Loki'ga yuboradi (socket-proxy orqali, faqat o'qish).
+    image: grafana/alloy:v1.23.0
+    <<: *mon-hardened
+    read_only: true
+    tmpfs:
+      - /tmp
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+    networks: [monitoring, socket]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    <<: *mon-hardened
+    user: "65534:65534"
+    read_only: true
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+)($|/)
+      - --collector.textfile.directory=/textfile
+      - --collector.systemd
+      - --collector.processes
+    volumes:
+      - /:/host:ro,rslave
+      - /run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket:ro
+      - backup-metrics:/textfile:ro
+    networks: [monitoring]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M }
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    <<: *mon-hardened
+    read_only: true
+    devices:
+      - /dev/kmsg
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service,com.docker.compose.project
+      - --disable_metrics=percpu,sched,tcp,udp,disk,referenced_memory,hugetlb
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks: [monitoring]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    <<: *mon-hardened
+    user: "59000:59000"
+    read_only: true
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    networks: [monitoring]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 64M }
+
+  uptime-kuma:
+    # Tashqi (Cloudflare orqali) tekshiruvlar: zornavo.com, api /health, artist, leybl, admin, cdn.
+    # Ichki holat Prometheus'da. Monitorlar birinchi kirishda UI orqali qo'shiladi (README).
+    image: louislam/uptime-kuma:2.5.13-rootless
+    <<: *mon-hardened
+    volumes:
+      - uptime-kuma-data:/app/data
+    networks: [edge, egress]
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3001').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.uptime.rule: Host(`status.${DOMAIN:-zornavo.com}`)
+      traefik.http.routers.uptime.entrypoints: websecure
+      traefik.http.routers.uptime.middlewares: admin-allowlist@file,noindex@file
+      traefik.http.services.uptime.loadbalancer.server.port: "3001"
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+
+networks:
+  edge:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_edge
+    internal: true
+  monitoring:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_monitoring
+    internal: true
+  socket:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_socket
+    internal: true
+  egress:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_egress
+
+secrets:
+  telegram_alert_bot_token:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/telegram_alert_bot_token
+  grafana_admin_password:
+    file: ${ZORNAVO_SECRETS_DIR:-/run/zornavo/production/secrets}/grafana_admin_password
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:
+  loki-data:
+  alloy-data:
+  uptime-kuma-data:
+  backup-metrics:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_backup_metrics

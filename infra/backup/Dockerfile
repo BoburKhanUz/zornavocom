@@ -1,0 +1,45 @@
+# zornavo-pg: PostgreSQL 16 + WAL-G + rclone + supercronic + backup skriptlari.
+# Bitta image ikki xizmat uchun: `postgres` (archive_command -> wal-g) va `backup` (cron).
+# Build (repo ildizidan): docker build -f infra/backup/Dockerfile -t zornavo-pg infra
+# Versiyalar va SHA256 yig'indilari qat'iy belgilangan; yangilashda ikkalasini ham o'zgartiring.
+
+ARG PG_IMAGE=postgres:16.16-bookworm
+
+FROM debian:bookworm-slim AS fetch
+ARG WALG_VERSION=v3.0.11
+ARG WALG_SHA256=c321fd71a43553331a69dae5e96954fd3ccdb4978ff92da2365fa7109e6ef462
+ARG RCLONE_VERSION=v1.76.1
+ARG RCLONE_SHA256=76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31
+ARG SUPERCRONIC_VERSION=v0.2.52
+ARG SUPERCRONIC_SHA256=e618162b8c48b42027460defcfebf68349011c99c65e263a9965623a035be48f
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /dl
+RUN mkdir -p /out
+# wal-g: Ubuntu 22.04 build (glibc 2.35) — Debian bookworm (glibc 2.36) bilan mos.
+RUN curl -fsSLo walg.tar.gz "https://github.com/wal-g/wal-g/releases/download/${WALG_VERSION}/wal-g-pg-22.04-amd64.tar.gz" \
+ && echo "${WALG_SHA256}  walg.tar.gz" | sha256sum -c - \
+ && tar -xzf walg.tar.gz \
+ && install -m 0755 wal-g-pg-22.04-amd64 /out/wal-g
+RUN curl -fsSLo rclone.zip "https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}-linux-amd64.zip" \
+ && echo "${RCLONE_SHA256}  rclone.zip" | sha256sum -c - \
+ && unzip -q rclone.zip \
+ && install -m 0755 "rclone-${RCLONE_VERSION}-linux-amd64/rclone" /out/rclone
+RUN curl -fsSLo supercronic "https://github.com/aptible/supercronic/releases/download/${SUPERCRONIC_VERSION}/supercronic-linux-amd64" \
+ && echo "${SUPERCRONIC_SHA256}  supercronic" | sha256sum -c - \
+ && install -m 0755 supercronic /out/supercronic
+
+FROM ${PG_IMAGE}
+LABEL org.opencontainers.image.title="zornavo-pg" \
+      org.opencontainers.image.description="PostgreSQL 16 + WAL-G + rclone backup tooling for Zornavo"
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl jq \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=fetch /out/wal-g /out/rclone /out/supercronic /usr/local/bin/
+COPY backup/scripts/ /opt/zornavo-backup/scripts/
+COPY backup/sql/ /opt/zornavo-backup/sql/
+COPY backup/crontab /opt/zornavo-backup/crontab
+RUN chmod 0755 /opt/zornavo-backup/scripts/*.sh \
+ && wal-g --version && rclone version | head -1 && supercronic -version
+ENV PATH="/opt/zornavo-backup/scripts:${PATH}"

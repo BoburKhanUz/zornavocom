@@ -1,0 +1,52 @@
+# Backup metrikalari backup konteyneri tomonidan node-exporter textfile collector'iga yoziladi.
+groups:
+  - name: backup
+    rules:
+      - alert: BaseBackupTooOld
+        expr: time() - zornavo_backup_last_success_timestamp_seconds{type="base"} > 26 * 3600
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Oxirgi muvaffaqiyatli base backup {{ $value | humanizeDuration }} oldin"
+          description: "Kunlik WAL-G base backup 26 soatdan beri muvaffaqiyatli bo'lmadi."
+
+      - alert: BaseBackupMetricMissing
+        expr: absent(zornavo_backup_last_success_timestamp_seconds{type="base"})
+        for: 30h
+        labels:
+          severity: critical
+        annotations:
+          summary: "Base backup metrikasi yo'q — backup xizmati ishlamayapti"
+
+      - alert: SecondaryWalSyncTooOld
+        expr: time() - zornavo_backup_last_success_timestamp_seconds{type="sync_wal"} > 3 * 3600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "WAL-G ikkinchi provayderga {{ $value | humanizeDuration }} dan beri nusxalanmadi"
+
+      - alert: SecondaryMediaSyncTooOld
+        expr: time() - zornavo_backup_last_success_timestamp_seconds{type="sync_media"} > 50 * 3600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Asl media ikkinchi provayderga 2 kundan beri nusxalanmadi"
+
+      - alert: RestoreTestTooOld
+        expr: time() - zornavo_backup_last_success_timestamp_seconds{type="verify"} > 35 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Oxirgi muvaffaqiyatli tiklash sinovi 35 kundan oldin"
+
+      - alert: BackupRunFailed
+        expr: zornavo_backup_last_run_success == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backup vazifasi ({{ $labels.type }}) muvaffaqiyatsiz tugadi"

@@ -1,0 +1,42 @@
+# Alertmanager shabloni. Ishga tushishda __TELEGRAM_CHAT_ID__ va __APP_ENV__ almashtiriladi
+# (compose.monitoring.yml -> alertmanager entrypoint). Bot tokeni secret fayldan o'qiladi.
+global:
+  resolve_timeout: 5m
+
+templates:
+  - /etc/alertmanager/telegram.tmpl
+
+route:
+  receiver: telegram
+  group_by: ["alertname", "job", "service"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: telegram
+      repeat_interval: 1h
+    - matchers:
+        - severity="info"
+      receiver: telegram
+      repeat_interval: 24h
+
+inhibit_rules:
+  # Postgres o'chgan bo'lsa, unga bog'liq ogohlantirishlarni takrorlamaslik
+  - source_matchers: ['alertname="PostgresDown"']
+    target_matchers: ['alertname=~"PostgresWal.*|PostgresTooManyConnections"']
+  - source_matchers: ['alertname="DiskUsageCritical"']
+    target_matchers: ['alertname="DiskUsageHigh"']
+    equal: ["mountpoint"]
+  - source_matchers: ['alertname="ApiBackendDown"']
+    target_matchers: ['alertname=~"ApiReplicaUnhealthy|High5xxRate"']
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /run/secrets/telegram_alert_bot_token
+        chat_id: __TELEGRAM_CHAT_ID__
+        parse_mode: HTML
+        send_resolved: true
+        message: '{{ template "zornavo.telegram" . }}'

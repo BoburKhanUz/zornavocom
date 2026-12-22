@@ -1,0 +1,71 @@
+# Mobil ilova build'lari (Expo EAS). Hozircha faqat qo'lda ishga tushiriladi.
+# Kerak: repo secret EXPO_TOKEN (expo.dev -> Access tokens), apps/mobile/eas.json profillari.
+name: Mobile (EAS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforma
+        type: choice
+        options: [all, android, ios]
+        default: all
+      profile:
+        description: EAS build profili (eas.json)
+        type: choice
+        options: [preview, production]
+        default: preview
+      submit:
+        description: Build'dan keyin do'konga yuborish (faqat production)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  eas-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: apps/mobile bormi?
+        run: |
+          test -f apps/mobile/package.json || { echo "::error::apps/mobile hali yo'q"; exit 1; }
+          test -f apps/mobile/eas.json || { echo "::error::apps/mobile/eas.json yo'q"; exit 1; }
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: EAS build
+        working-directory: apps/mobile
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          PROFILE: ${{ inputs.profile }}
+        run: eas build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --no-wait
+
+      - name: EAS submit
+        if: inputs.submit && inputs.profile == 'production'
+        working-directory: apps/mobile
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: eas submit --platform "$PLATFORM" --profile production --latest --non-interactive

@@ -1,0 +1,156 @@
+# Deploy: Docker image'larni yig'ish (GHCR), Trivy bilan skanerlash, serverga SSH orqali deploy.
+#   - main'ga push: staging (agar vars.STAGING_ENABLED == 'true') -> production (Environment'da
+#     "Required reviewers" — qo'lda tasdiqlash shart).
+#   - Qo'lda (workflow_dispatch): tanlangan muhitga.
+# Kerakli Environment secrets/vars ro'yxati: infra/README.md -> "GitHub sozlamalari".
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Muhit
+        type: choice
+        options: [staging, production]
+        required: true
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Image ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { name: api, context: ., file: apps/api/Dockerfile, nonroot: true }
+          - { name: worker, context: ., file: apps/worker/Dockerfile, nonroot: true }
+          - { name: web, context: ., file: apps/web/Dockerfile, nonroot: true }
+          - { name: studio, context: ., file: apps/studio/Dockerfile, nonroot: true }
+          - { name: admin, context: ., file: apps/admin/Dockerfile, nonroot: true }
+          # PostgreSQL + WAL-G + backup (postgres entrypoint o'zi gosu bilan foydalanuvchini almashtiradi)
+          - { name: pg, context: infra, file: infra/backup/Dockerfile, nonroot: false }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dockerfile bormi?
+        id: check
+        env:
+          DOCKERFILE: ${{ matrix.file }}
+        run: |
+          if [[ -f "$DOCKERFILE" ]]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$DOCKERFILE hali yo'q — o'tkazib yuborildi"
+          fi
+
+      - name: Image nomi
+        if: steps.check.outputs.exists == 'true'
+        id: meta
+        env:
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ matrix.name }}
+        run: echo "image=ghcr.io/${OWNER,,}/zornavo-${NAME}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.check.outputs.exists == 'true'
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: steps.check.outputs.exists == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push
+        if: steps.check.outputs.exists == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:main
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://api.zornavo.com' }}
+            GIT_SHA=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      - name: Non-root tekshiruvi
+        if: steps.check.outputs.exists == 'true' && matrix.nonroot
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}:${{ github.sha }}
+        run: |
+          docker pull -q "$IMAGE"
+          user="$(docker inspect -f '{{.Config.User}}' "$IMAGE")"
+          echo "USER=${user:-<empty>}"
+          if [[ -z "$user" || "$user" == "root" || "$user" == "0" || "$user" == 0:* ]]; then
+            echo "::error::$IMAGE root sifatida ishlaydi — Dockerfile'da USER (masalan 1001) bering"
+            exit 1
+          fi
+
+      - name: Trivy image scan (CRITICAL -> xato)
+        if: steps.check.outputs.exists == 'true'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          GH_USER: ${{ github.actor }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm \
+            -e TRIVY_USERNAME="$GH_USER" -e TRIVY_PASSWORD="$GH_TOKEN" \
+            -v trivy-cache:/root/.cache \
+            aquasec/trivy:0.77.0 image --exit-code 1 --severity CRITICAL --ignore-unfixed \
+            --no-progress --scanners vuln,secret "$IMAGE"
+
+  deploy-staging:
+    name: Deploy staging
+    needs: build
+    if: >-
+      (github.event_name == 'push' && vars.STAGING_ENABLED == 'true') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging')
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: staging
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: read
+
+  deploy-production:
+    name: Deploy production
+    needs: [build, deploy-staging]
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production'))
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: production
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: read

@@ -1,0 +1,24 @@
+# TLS opsiyalari: faqat TLS 1.2+ va zamonaviy shifrlar.
+# `default` opsiyasi Cloudflare Authenticated Origin Pulls (mTLS) ni talab qiladi:
+# origin'ga faqat Cloudflare sertifikatini ko'rsatgan ulanishlar qabul qilinadi.
+# CA fayli `infra/server/fetch-origin-pull-ca.sh` bilan yuklab olinadi (certs/ git'ga kirmaydi).
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: true
+      cipherSuites:
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305
+        - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305
+        - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+      curvePreferences:
+        - X25519
+        - CurveP256
+        - CurveP384
+      clientAuth:
+        caFiles:
+          - /etc/traefik/certs/origin-pull-ca.pem
+        clientAuthType: RequireAndVerifyClientCert

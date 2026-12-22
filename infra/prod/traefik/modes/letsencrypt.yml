@@ -1,0 +1,16 @@
+# TLS_MODE=letsencrypt: Let's Encrypt wildcard sertifikati Cloudflare DNS-01 challenge orqali.
+# CF_DNS_API_TOKEN (Zone:DNS:Edit, faqat zornavo.com) kerak. Bu "yordamchi" router faqat
+# sertifikatni so'rash uchun; boshqa router'lar SNI bo'yicha shu sertifikatdan foydalanadi.
+http:
+  routers:
+    acme-wildcard:
+      rule: "Host(`acme-holder.zornavo.com`)"
+      entryPoints:
+        - websecure
+      service: noop@internal
+      tls:
+        certResolver: le
+        domains:
+          - main: "zornavo.com"
+            sans:
+              - "*.zornavo.com"

@@ -1,0 +1,13 @@
+# TLS_MODE=origin (tavsiya etiladi): Cloudflare Origin CA sertifikati (15 yilgacha amal qiladi).
+# Cloudflare SSL/TLS rejimi: "Full (strict)". Fayllar serverda:
+#   /opt/zornavo/infra/prod/traefik/certs/origin.pem  (sertifikat)
+#   /opt/zornavo/infra/prod/traefik/certs/origin.key  (yopiq kalit, chmod 600)
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/origin.pem
+        keyFile: /etc/traefik/certs/origin.key
+  certificates:
+    - certFile: /etc/traefik/certs/origin.pem
+      keyFile: /etc/traefik/certs/origin.key
