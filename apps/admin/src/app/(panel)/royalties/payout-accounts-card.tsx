@@ -81,6 +81,11 @@ export function PayoutAccountsCard() {
                   {a.accountHolderName} · {a.bankName ?? '—'} · <span className="tabular font-mono tracking-wider">{a.accountMasked}</span>
                 </p>
                 <p className="text-xs text-fg-subtle">{t('xRoyalty.accounts.submitted')}: {formatDateTime(a.createdAt, locale)}</p>
+                {a.status === 'rejected' && a.rejectionReason && (
+                  <p className="mt-0.5 text-xs text-danger" data-testid="payout-account-rejection-reason">
+                    {t('xRoyalty.accounts.reason')}: {a.rejectionReason}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="ghost" loading={busy === `details:${a.id}`} disabled={busy !== null} onClick={() => void showDetails(a)}>

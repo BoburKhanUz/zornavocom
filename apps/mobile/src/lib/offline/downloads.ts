@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { api } from '@/api';
+import { api, client } from '@/api';
+import { env } from '@/lib/env';
 import { createOfflineDownloads } from '@/features/offlineDownloads';
 import { logger } from '@/lib/logger';
 import { getOfflineStore } from './index';
@@ -18,6 +19,18 @@ export function getOfflineDownloads() {
         store,
         fetchBytes: async (url) => {
           const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return new Uint8Array(await res.arrayBuffer());
+        },
+        fetchText: async (url) => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.text();
+        },
+        // Kalit faqat API'dan, bearer + X-Device-Id bilan; javob keshlanmaydi (`no-store`), faqat xotirada ishlatiladi.
+        fetchKey: async (keyId) => {
+          const base = env.apiUrl.replace(/\/$/, '');
+          const res = await fetch(`${base}/media/keys/${encodeURIComponent(keyId)}`, { headers: await client.authHeaders(), cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return new Uint8Array(await res.arrayBuffer());
         },

@@ -10,6 +10,9 @@ import {
   clientRelatedArtistsSchema,
   clientHistoryItemSchema,
   clientNotificationPageSchema,
+  notificationPreferencesSchema,
+  unreadCountSchema,
+  type NotificationPreferenceItem,
   clientPlaylistSummarySchema,
   identitySchema,
   otpRequestResultSchema,
@@ -168,9 +171,24 @@ export const api = {
     accept: () => client.post(LEGAL_ENDPOINTS.acceptance, {}, { auth: 'required', schema: legalAcceptanceStatusSchema }),
   },
   notifications: {
-    list: (cursor?: string) =>
-      client.get(`${EP.notifications}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { auth: 'required', schema: clientNotificationPageSchema }),
-    markRead: (ids?: string[]) => client.post(EP.notificationsRead, ids ? { ids } : {}, { auth: 'required' }),
+    /** Keyset sahifalash (`{ items, nextCursor }`). */
+    list: (opts: { cursor?: string | null; unreadOnly?: boolean; limit?: number } | string = {}) => {
+      const o = typeof opts === 'string' ? { cursor: opts } : opts;
+      const q = new URLSearchParams();
+      if (o.cursor) q.set('cursor', o.cursor);
+      if (o.limit) q.set('limit', String(o.limit));
+      if (o.unreadOnly) q.set('unreadOnly', '1');
+      const qs = q.toString();
+      return client.get(`${EP.notifications}${qs ? `?${qs}` : ''}`, { auth: 'required', schema: clientNotificationPageSchema });
+    },
+    unreadCount: async () => (await client.get(`${EP.notifications}/unread-count`, { auth: 'required', schema: unreadCountSchema })).unread,
+    /** `ids` berilmasa — hammasi (`{ all: true }`). */
+    markRead: (ids?: string[]) =>
+      client.post(EP.notificationsRead, ids?.length ? { ids } : { all: true }, { auth: 'required', schema: unreadCountSchema.passthrough() }),
+    remove: (id: string) => client.del(`${EP.notifications}/${encodeURIComponent(id)}`, { auth: 'required' }),
+    preferences: async () => (await client.get('/me/notification-preferences', { auth: 'required', schema: notificationPreferencesSchema })).items,
+    updatePreferences: async (items: NotificationPreferenceItem[]) =>
+      (await client.request('PUT', '/me/notification-preferences', { body: { items }, auth: 'required', schema: notificationPreferencesSchema })).items,
     registerPushToken: (body: ClientPushTokenRegister) => client.post(EP.pushTokens, body, { auth: 'required' }),
     unregisterPushToken: (token: string) => client.post(EP.pushTokensUnregister, { token }, { auth: 'required' }),
   },

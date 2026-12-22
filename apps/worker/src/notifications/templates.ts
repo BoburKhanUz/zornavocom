@@ -22,11 +22,12 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Новый подписчик', body: 'У вас новый подписчик.' },
     en: { title: 'New follower', body: 'You have a new follower.' },
   },
+  // API `comments.service`: params = { actorName, trackTitle }.
   'notifications.comment_reply': {
-    'uz-Latn': { title: 'Izohingizga javob', body: '«{title}» ostidagi izohingizga javob yozishdi.' },
-    'uz-Cyrl': { title: 'Изоҳингизга жавоб', body: '«{title}» остидаги изоҳингизга жавоб ёзишди.' },
-    ru: { title: 'Ответ на комментарий', body: 'На ваш комментарий к «{title}» ответили.' },
-    en: { title: 'Reply to your comment', body: 'Someone replied to your comment on "{title}".' },
+    'uz-Latn': { title: 'Izohingizga javob', body: '{actorName} «{trackTitle}» ostidagi izohingizga javob yozdi.' },
+    'uz-Cyrl': { title: 'Изоҳингизга жавоб', body: '{actorName} «{trackTitle}» остидаги изоҳингизга жавоб ёзди.' },
+    ru: { title: 'Ответ на комментарий', body: '{actorName} ответил(а) на ваш комментарий к «{trackTitle}».' },
+    en: { title: 'Reply to your comment', body: '{actorName} replied to your comment on "{trackTitle}".' },
   },
   'notifications.comment_like': {
     'uz-Latn': { title: 'Izohingiz yoqdi', body: '«{title}» ostidagi izohingiz kimgadir yoqdi.' },
@@ -99,6 +100,19 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     'uz-Cyrl': { title: 'Тўлов юборилди', body: '{amount} сўм ҳисобингизга юборилди.' },
     ru: { title: 'Выплата отправлена', body: '{amount} сум отправлены на ваш счёт.' },
     en: { title: 'Payout sent', body: '{amount} UZS has been sent to your account.' },
+  },
+  // API admin `payout-accounts` qarori: params = { account, holder, reason? }.
+  'notifications.payout_account_verified': {
+    'uz-Latn': { title: 'Rekvizitlar tasdiqlandi', body: '{holder}: {account} hisobi tasdiqlandi. To\'lovlar shu hisobga o\'tkaziladi.' },
+    'uz-Cyrl': { title: 'Реквизитлар тасдиқланди', body: '{holder}: {account} ҳисоби тасдиқланди. Тўловлар шу ҳисобга ўтказилади.' },
+    ru: { title: 'Реквизиты подтверждены', body: '{holder}: счёт {account} подтверждён. Выплаты будут поступать на него.' },
+    en: { title: 'Payout details verified', body: '{holder}: account {account} is verified. Payouts will be sent to it.' },
+  },
+  'notifications.payout_account_rejected': {
+    'uz-Latn': { title: 'Rekvizitlar rad etildi', body: '{holder}: {account} hisobi rad etildi. Sabab: {reason}. Studioda rekvizitlarni qayta kiriting.' },
+    'uz-Cyrl': { title: 'Реквизитлар рад этилди', body: '{holder}: {account} ҳисоби рад этилди. Сабаб: {reason}. Студиода реквизитларни қайта киритинг.' },
+    ru: { title: 'Реквизиты отклонены', body: '{holder}: счёт {account} отклонён. Причина: {reason}. Введите реквизиты заново в студии.' },
+    en: { title: 'Payout details rejected', body: '{holder}: account {account} was rejected. Reason: {reason}. Please re-enter your details in Studio.' },
   },
   'notifications.royalty_statement': {
     'uz-Latn': { title: 'Royalti hisoboti tayyor', body: '{period} davri uchun hisobot kabinetda.' },

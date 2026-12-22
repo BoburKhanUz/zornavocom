@@ -617,6 +617,8 @@ export const payoutAccountSchema = z.object({
   status: z.enum(PAYOUT_ACCOUNT_STATUSES),
   isDefault: z.boolean(),
   updatedAt: z.string(),
+  /** `rejected` holatida — admin ko'rsatgan sabab (aks holda null). */
+  rejectionReason: z.string().nullable().default(null),
 });
 export type PayoutAccountInfo = z.infer<typeof payoutAccountSchema>;
 export const payoutAccountUpdateSchema = bankDetailsSchema;

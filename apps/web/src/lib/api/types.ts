@@ -15,6 +15,8 @@ import type {
   LegalDocument,
   LegalSlug,
   LegalUpdate,
+  NotificationPreferenceItem,
+  NotificationView,
   Locale,
   TelegramLogin,
   TrackSummary,
@@ -121,6 +123,20 @@ export interface ZornavoApi {
     savedAlbums(): Promise<AlbumSummary[]>;
     history(): Promise<HistoryItem[]>;
     recordPlay(event: PlayEvent): Promise<void>;
+  };
+  /** Ilova ichidagi bildirishnomalar (`/me/notifications*`, `/me/notification-preferences`). */
+  notifications: {
+    /** Keyset sahifalash: `nextCursor` null bo'lsa — oxiri. */
+    list(opts?: { cursor?: string | null; limit?: number; unreadOnly?: boolean }): Promise<{
+      items: NotificationView[];
+      nextCursor: string | null;
+    }>;
+    unreadCount(): Promise<number>;
+    markRead(ids: string[]): Promise<{ unread: number }>;
+    markAllRead(): Promise<{ unread: number }>;
+    remove(id: string): Promise<void>;
+    preferences(): Promise<NotificationPreferenceItem[]>;
+    updatePreferences(items: NotificationPreferenceItem[]): Promise<NotificationPreferenceItem[]>;
   };
   /** Huquqiy hujjatlar (versiyalangan manba — API `/legal/*`). */
   legal: {

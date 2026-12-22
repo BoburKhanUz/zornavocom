@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { buttonClass } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { LogoMark } from '@/components/ui/logo';
@@ -214,7 +215,10 @@ export function Header() {
           <Search className="size-[22px]" aria-hidden />
         </IconButton>
         {status === 'authenticated' ? (
-          <AccountMenu />
+          <>
+            <NotificationBell />
+            <AccountMenu />
+          </>
         ) : status === 'anonymous' ? (
           <>
             <Link

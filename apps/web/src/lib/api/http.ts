@@ -19,6 +19,9 @@ import {
   legalAcceptanceStatusSchema,
   legalDocumentSchema,
   legalUpdatesSchema,
+  notificationPreferencesSchema,
+  pagedNotificationsSchema,
+  unreadCountSchema,
 } from '@zornavo/shared';
 import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
@@ -344,6 +347,33 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         }),
     },
 
+    notifications: {
+      list: (o = {}) => {
+        const q = new URLSearchParams();
+        if (o.cursor) q.set('cursor', o.cursor);
+        if (o.limit) q.set('limit', String(o.limit));
+        if (o.unreadOnly) q.set('unreadOnly', '1');
+        const qs = q.toString();
+        return request(`${EP.notifications}${qs ? `?${qs}` : ''}`, { schema: pagedNotificationsSchema });
+      },
+      unreadCount: async () =>
+        (await request(`${EP.notifications}/unread-count`, { schema: unreadCountSchema })).unread,
+      markRead: (ids) =>
+        request(EP.notificationsRead, { method: 'POST', body: { ids }, schema: unreadCountSchema.passthrough() }),
+      markAllRead: () =>
+        request(EP.notificationsRead, { method: 'POST', body: { all: true }, schema: unreadCountSchema.passthrough() }),
+      remove: (id) => request(`${EP.notifications}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      preferences: async () =>
+        (await request('/me/notification-preferences', { schema: notificationPreferencesSchema })).items,
+      updatePreferences: async (items) =>
+        (
+          await request('/me/notification-preferences', {
+            method: 'PUT',
+            body: { items },
+            schema: notificationPreferencesSchema,
+          })
+        ).items,
+    },
     legal: {
       document: (slug, locale) =>
         request(`${LEGAL_ENDPOINTS.document(slug)}?locale=${encodeURIComponent(locale)}`, {

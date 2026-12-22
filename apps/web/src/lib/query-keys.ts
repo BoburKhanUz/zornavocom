@@ -13,4 +13,8 @@ export const qk = {
   following: ['library', 'following'] as const,
   history: ['library', 'history'] as const,
   sessions: ['auth', 'sessions'] as const,
+  notifications: (filter: 'all' | 'unread') => ['notifications', 'list', filter] as const,
+  notificationsAll: ['notifications'] as const,
+  unreadCount: ['notifications', 'unread'] as const,
+  notificationPrefs: ['notifications', 'prefs'] as const,
 };

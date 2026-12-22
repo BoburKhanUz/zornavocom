@@ -162,6 +162,11 @@ function Payout() {
                     <div className="mt-2 flex flex-col gap-1" role="status">
                       <Badge tone={BANK_STATUS_TONE[q.data.status]} className="self-start">{t(`settings.bankStatus.${q.data.status}`)}</Badge>
                       <p className="max-w-md text-xs text-fg-muted">{t(`settings.bankStatusHint.${q.data.status}`)}</p>
+                      {q.data.status === 'rejected' && q.data.rejectionReason && (
+                        <p className="max-w-md rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-fg" data-testid="bank-rejection-reason">
+                          <span className="font-semibold">{t('settings.bankRejectionReason')}:</span> {q.data.rejectionReason}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>

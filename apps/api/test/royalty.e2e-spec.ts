@@ -282,7 +282,10 @@ describe('Royalti: hisob → tasdiq → ledger → to\'lov', () => {
     // Tasdiqlash → audit; takror — 409
     const ok = await http({ method: 'POST', url: `/admin/payout-accounts/${acc.id}/verify`, headers: bearer(calcAdmin.at), payload: { note: 'Hujjat bilan solishtirildi' } });
     expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toMatchObject({ id: acc.id, status: 'verified', verifiedById: calcAdmin.userId });
+    expect(ok.json()).toMatchObject({ id: acc.id, status: 'verified', verifiedById: calcAdmin.userId, rejectionReason: null });
+    // Egasiga bildirishnoma (payout turi, idempotent kalit bilan)
+    const verifiedN = await prisma.notification.findMany({ where: { userId: owner.userId, titleKey: 'notifications.payout_account_verified' } });
+    expect(verifiedN).toEqual([expect.objectContaining({ type: 'payout', params: expect.objectContaining({ account: '2020 8000 •••• 0002' }) })]);
     expect((await http({ method: 'POST', url: `/admin/payout-accounts/${acc.id}/reject`, headers: bearer(calcAdmin.at), payload: { reason: 'kech' } })).json().code).toBe('PAYOUT_ACCOUNT_NOT_PENDING');
     expect(await prisma.auditLog.count({ where: { action: 'payout_account.verify', entityId: acc.id, actorUserId: calcAdmin.userId } })).toBe(1);
     for (let i = 0; i < 20 && (await prisma.auditLog.count({ where: { action: 'payout_account.details.view', entityId: acc.id } })) === 0; i++) await new Promise((r) => setTimeout(r, 50));
@@ -295,8 +298,22 @@ describe('Royalti: hisob → tasdiq → ledger → to\'lov', () => {
 
     // Rad etish oqimi: yangi rekvizit (studio almashtiradi) → rad → eksportga tushmaydi
     const acc2 = await prisma.payoutAccount.create({ data: { holderType: 'label', labelId: ids.l1, type: 'card', detailsEnc: 'x', displayMask: '8600 •••• 0003', holderName: 'Leybl Bir', isDefault: true, status: 'pending_verification' } });
+    const labelOwner = await h.makeUser('+998903100019');
+    const labelManager = await h.makeUser('+998903100029');
+    await prisma.labelMember.create({ data: { labelId: ids.l1, userId: labelOwner.userId, role: 'owner' } });
+    await prisma.labelMember.create({ data: { labelId: ids.l1, userId: labelManager.userId, role: 'manager' } });
     const rej = await http({ method: 'POST', url: `/admin/payout-accounts/${acc2.id}/reject`, headers: bearer(calcAdmin.at), payload: { reason: 'Ism mos emas' } });
-    expect(rej.json()).toMatchObject({ status: 'rejected' });
+    expect(rej.json()).toMatchObject({ status: 'rejected', rejectionReason: 'Ism mos emas' });
+    expect((await prisma.payoutAccount.findUniqueOrThrow({ where: { id: acc2.id } })).rejectionReason).toBe('Ism mos emas');
+    const rejN = await prisma.notification.findMany({ where: { titleKey: 'notifications.payout_account_rejected', data: { path: ['payoutAccountId'], equals: acc2.id } } });
+    // Faqat egaga (menejerga emas), sabab parametrda
+    expect(rejN.map((n) => n.userId)).toEqual([labelOwner.userId]);
+    expect(rejN[0].params).toMatchObject({ reason: 'Ism mos emas', account: '8600 •••• 0003' });
+    const rejected = await http({ method: 'GET', url: '/admin/payout-accounts?status=rejected', headers: bearer(calcAdmin.at) });
+    expect(rejected.json()).toEqual(expect.arrayContaining([expect.objectContaining({ id: acc2.id, rejectionReason: 'Ism mos emas' })]));
+    // Egasi o'z inbox'ida ko'radi (GET /me/notifications)
+    const inbox = await http({ method: 'GET', url: '/me/notifications', headers: bearer(labelOwner.at) });
+    expect(inbox.json().items).toEqual([expect.objectContaining({ titleKey: 'notifications.payout_account_rejected', type: 'payout' })]);
     // O'z rekvizitini tasdiqlash taqiqlangan (yaratgan foydalanuvchi = xodim)
     const acc3 = await prisma.payoutAccount.create({ data: { holderType: 'label', labelId: ids.l1, type: 'card', detailsEnc: 'x', displayMask: '8600 •••• 0004', holderName: 'Leybl Bir', isDefault: false, status: 'pending_verification', createdByUserId: calcAdmin.userId } });
     expect((await http({ method: 'POST', url: `/admin/payout-accounts/${acc3.id}/verify`, headers: bearer(calcAdmin.at), payload: {} })).json().code).toBe('FOUR_EYES_SELF');

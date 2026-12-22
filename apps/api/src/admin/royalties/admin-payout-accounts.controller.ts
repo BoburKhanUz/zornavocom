@@ -1,4 +1,4 @@
-import { Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode, Logger, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { PayoutAccount } from '@prisma/client';
 import {
@@ -19,6 +19,7 @@ import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../.
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { FieldEncryptionService } from '../../common/security/field-encryption.service';
+import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 type Row = PayoutAccount & { artist: { name: string } | null; label: { name: string } | null };
@@ -33,10 +34,13 @@ type Row = PayoutAccount & { artist: { name: string } | null; label: { name: str
 @RequirePermission('payouts.execute')
 @Controller('admin/payout-accounts')
 export class AdminPayoutAccountsController {
+  private readonly logger = new Logger(AdminPayoutAccountsController.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: FieldEncryptionService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   @Get()
@@ -92,7 +96,7 @@ export class AdminPayoutAccountsController {
     const now = new Date();
     const r = await this.prisma.payoutAccount.updateMany({
       where: { id, deletedAt: null, status: 'pending_verification' },
-      data: { status, verifiedById: user.id, verifiedAt: now },
+      data: { status, verifiedById: user.id, verifiedAt: now, rejectionReason: status === 'rejected' ? (note ?? null) : null },
     });
     if (r.count !== 1) throw Errors.conflict(PAYOUT_ACCOUNT_ERROR_CODES.notPending, 'Rekvizit tekshiruv kutilayotgan holatda emas');
     await this.audit.log({
@@ -103,7 +107,35 @@ export class AdminPayoutAccountsController {
       meta: { holderType: a.holderType, holderId: a.artistId ?? a.labelId, mask: a.displayMask, ...(note ? { note } : {}) },
     });
     const row = await this.prisma.payoutAccount.findUniqueOrThrow({ where: { id }, include: { artist: { select: { name: true } }, label: { select: { name: true } } } });
+    await this.notifyOwners(row, status);
     return view(row);
+  }
+
+  /**
+   * Artist/leybl egalariga (owner; egasi bo'lmasa — barcha a'zolarga) bildirishnoma. Xato qarorni buzmaydi
+   * (holat allaqachon saqlangan, audit yozilgan) — faqat log.
+   */
+  private async notifyOwners(a: Row, status: 'verified' | 'rejected'): Promise<void> {
+    try {
+      const members = a.artistId
+        ? await this.prisma.artistMember.findMany({ where: { artistId: a.artistId }, select: { userId: true, role: true } })
+        : a.labelId
+          ? await this.prisma.labelMember.findMany({ where: { labelId: a.labelId }, select: { userId: true, role: true } })
+          : [];
+      const owners = members.filter((m) => m.role === 'owner');
+      const userIds = [...new Set((owners.length ? owners : members).map((m) => m.userId))];
+      for (const userId of userIds) {
+        await this.notifications.notify(userId, {
+          type: 'payout',
+          titleKey: status === 'verified' ? 'notifications.payout_account_verified' : 'notifications.payout_account_rejected',
+          params: { account: a.displayMask, holder: a.artist?.name ?? a.label?.name ?? '', ...(status === 'rejected' ? { reason: a.rejectionReason ?? '' } : {}) },
+          data: { route: '/settings?tab=payout', studio: a.holderType, payoutAccountId: a.id, status },
+          dedupeKey: `payout-account:${a.id}:${status}:${userId}`,
+        });
+      }
+    } catch (err) {
+      this.logger.error({ err, payoutAccountId: a.id }, 'rekvizit qarori bildirishnomasi yuborilmadi');
+    }
   }
 
   private async isHolderMember(a: PayoutAccount, userId: string): Promise<boolean> {
@@ -128,5 +160,6 @@ function view(a: Row): PayoutAccountAdmin {
     createdAt: a.createdAt.toISOString(),
     verifiedAt: a.verifiedAt ? a.verifiedAt.toISOString() : null,
     verifiedById: a.verifiedById,
+    rejectionReason: a.rejectionReason,
   };
 }

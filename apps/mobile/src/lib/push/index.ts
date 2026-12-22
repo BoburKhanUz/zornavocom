@@ -42,3 +42,24 @@ export const push = createPushRegistration({
 export function syncPushToken() {
   void push.sync().catch((e) => logger.warn('push token sync failed', e));
 }
+
+/**
+ * Push bosilganda (ilova ochiq/fon yoki sovuq start): `data` — worker `pushMessage` (`notificationId`, `type`, `route` ...).
+ * Qaytaradi: obunani bekor qilish funksiyasi.
+ */
+export function listenNotificationOpens(handler: (data: Record<string, unknown>) => void): () => void {
+  const seen = new Set<string>();
+  const onResponse = (r: Notifications.NotificationResponse | null) => {
+    if (!r) return;
+    const id = r.notification.request.identifier;
+    if (seen.has(id)) return;
+    seen.add(id);
+    const data = r.notification.request.content.data;
+    if (data && typeof data === 'object') handler(data as Record<string, unknown>);
+  };
+  const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
+  void Notifications.getLastNotificationResponseAsync()
+    .then(onResponse)
+    .catch(() => undefined);
+  return () => sub.remove();
+}
