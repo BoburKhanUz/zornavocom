@@ -6,8 +6,11 @@ import { cn } from '../lib/cn';
 import { delta, formatCompact, formatPercent } from '../lib/format';
 import { useI18n } from '../i18n/provider';
 import { Skeleton } from './card';
+import { useMediaQuery } from '../hooks/use-media-query';
 
 export function KpiCard({ label, value, previous, icon, spark, format, loading, hint }: { label: ReactNode; value: number; previous?: number; icon?: ReactNode; spark?: number[]; format?: (v: number) => string; loading?: boolean; hint?: ReactNode }) {
+  // Mobilda sparkline ko'rsatilmaydi: yashirin konteynerda Recharts o'lchamni 0 deb ogohlantiradi
+  const showSpark = useMediaQuery('(min-width: 640px)');
   const { locale, t } = useI18n();
   if (loading) {
     return (
@@ -28,8 +31,8 @@ export function KpiCard({ label, value, previous, icon, spark, format, loading, 
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
         <p className="tabular whitespace-nowrap text-[26px] font-bold leading-none tracking-tight text-fg sm:text-[28px]">{format ? format(value) : formatCompact(value, locale)}</p>
-        {spark && spark.length > 1 && (
-          <div className="hidden h-9 w-16 min-w-0 shrink sm:block 2xl:w-24" aria-hidden>
+        {spark && spark.length > 1 && showSpark && (
+          <div className="h-9 w-16 min-w-0 shrink 2xl:w-24" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={spark.map((v, i) => ({ i, v }))} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
                 <defs>

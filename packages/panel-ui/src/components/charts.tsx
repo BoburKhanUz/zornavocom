@@ -1,6 +1,16 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts';
+
+interface YTickProps { x?: number | string; y?: number | string; payload?: { value: number } }
+/** Y o'qi belgisi bir qatorda ("800 ming" ikki qatorga bo'linmasligi uchun). */
+function YTick({ x, y, payload, fmt }: YTickProps & { fmt: (v: number) => string }) {
+  return (
+    <text x={Number(x)} y={Number(y)} dy={4} textAnchor="end" fill={AXIS} fontSize={12}>
+      {payload ? fmt(payload.value) : ''}
+    </text>
+  );
+}
 import { BarChart3, Table2 } from 'lucide-react';
 import { useI18n } from '../i18n/provider';
 import { formatCompact, formatDate, formatNumber } from '../lib/format';
@@ -99,7 +109,7 @@ export function TimeSeriesChart<T extends Record<string, string | number>>({ dat
                 </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis dataKey={xKey} tickFormatter={fmtX} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} minTickGap={24} />
-                <YAxis tickFormatter={(v: number) => formatCompact(v, locale)} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} width={64} />
+                <YAxis tick={(p: YTickProps) => <YTick {...p} fmt={(v) => formatCompact(v, locale)} />} stroke={AXIS} tickLine={false} axisLine={false} width={64} />
                 <RTooltip cursor={{ stroke: 'rgba(255,255,255,0.25)' }} content={<ChartTooltip formatLabel={fmtX} formatValue={fmtV} />} />
                 <Area isAnimationActive={false} type="monotone" dataKey={series[0].key} name={series[0].label} stroke={colors[0]} strokeWidth={2} fill={`url(#fill-${series[0].key})`} activeDot={{ r: 4, strokeWidth: 2, stroke: '#121214' }} />
               </AreaChart>
@@ -107,7 +117,7 @@ export function TimeSeriesChart<T extends Record<string, string | number>>({ dat
               <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis dataKey={xKey} tickFormatter={fmtX} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} minTickGap={24} />
-                <YAxis tickFormatter={(v: number) => formatCompact(v, locale)} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} width={64} />
+                <YAxis tick={(p: YTickProps) => <YTick {...p} fmt={(v) => formatCompact(v, locale)} />} stroke={AXIS} tickLine={false} axisLine={false} width={64} />
                 <RTooltip cursor={{ stroke: 'rgba(255,255,255,0.25)' }} content={<ChartTooltip formatLabel={fmtX} formatValue={fmtV} />} />
                 {series.map((s, i) => (
                   <Line isAnimationActive={false} key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={colors[i]} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#121214' }} />
@@ -183,7 +193,7 @@ export function SimpleBarChart<T extends Record<string, string | number>>({ data
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey={xKey} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} interval={0} />
-          <YAxis tickFormatter={(v: number) => formatCompact(v, locale)} stroke={AXIS} fontSize={12} tickLine={false} axisLine={false} width={64} />
+          <YAxis tick={(p: YTickProps) => <YTick {...p} fmt={(v) => formatCompact(v, locale)} />} stroke={AXIS} tickLine={false} axisLine={false} width={64} />
           <RTooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={<ChartTooltip formatLabel={(l) => l} formatValue={fmtV} />} />
           <Bar dataKey={yKey} name={label} radius={[4, 4, 0, 0]} maxBarSize={48}>
             {data.map((_, i) => (
