@@ -16,6 +16,7 @@ const prodEnv = (over: Record<string, string | undefined> = {}) => ({
   METRICS_TOKEN: rnd(),
   TRUST_PROXY: 'true',
   TRUSTED_PROXY_CIDRS: '172.18.0.0/16',
+  MAIL_TRANSPORT: 'queue',
   ...over,
 });
 const issuesOf = (env: Record<string, string | undefined>) => {

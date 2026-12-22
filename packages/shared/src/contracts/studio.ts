@@ -85,9 +85,9 @@ export type MediaProcessingJob = z.infer<typeof mediaProcessingJobSchema>;
  * PDF yaratadi, S3_BUCKET_PRIVATE_LOCAL ga `contracts/<signatureId>.pdf` qilib yozadi va
  * contract_signatures.pdf_storage_key / pdf_sha256 / pdf_asset_id ni to'ldiradi (trigger shu maydonlarga ruxsat beradi).
  */
-export const contractPdfJobSchema = z.object({ type: z.literal('contract-pdf'), signatureId: uuid });
-export type ContractPdfJob = z.infer<typeof contractPdfJobSchema>;
-export const documentsJobSchema = z.discriminatedUnion('type', [contractPdfJobSchema]);
+export const studioContractPdfJobSchema = z.object({ type: z.literal('contract-pdf'), signatureId: uuid });
+export type StudioContractPdfJob = z.infer<typeof studioContractPdfJobSchema>;
+export const documentsJobSchema = z.discriminatedUnion('type', [studioContractPdfJobSchema]);
 export type DocumentsJob = z.infer<typeof documentsJobSchema>;
 
 // =====================================================================
