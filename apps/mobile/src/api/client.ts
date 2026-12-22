@@ -1,5 +1,6 @@
 import { authResultSchema, authTokensSchema, type AuthTokens } from '@zornavo/shared';
 import type { ZodType, ZodTypeDef } from 'zod';
+import { shouldSignalMfa } from '../auth/mfa';
 import { ApiError, ERROR_CODES } from './errors';
 
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -40,6 +41,8 @@ export interface ApiClientOptions {
   refreshSkewMs?: number;
   /** Har so'rovga qo'shiladigan sarlavhalar (masalan `X-Device-Id` — qurilma o'rnatish identifikatori). */
   defaultHeaders?: () => Promise<Record<string, string>>;
+  /** SEC2-N01: API `403 MFA_REQUIRED` qaytardi (2FA tasdiqlanmagan sessiya) — ilova 2FA ekraniga o'tadi. */
+  onMfaRequired?: () => void;
 }
 
 /** `/auth/refresh` javobi: API `AuthResult` (tokenlar `tokens` ichida, bearer transport). */
@@ -140,7 +143,11 @@ export function createApiClient(opts: ApiClientOptions) {
       res = await send(method, path, o, tokens.accessToken);
     }
 
-    if (res.status < 200 || res.status >= 300) throw ApiError.from(res.status, res.body);
+    if (res.status < 200 || res.status >= 300) {
+      const err = ApiError.from(res.status, res.body);
+      if (shouldSignalMfa(path, err.statusCode, err.code)) opts.onMfaRequired?.();
+      throw err;
+    }
     if (res.status === 204 || o.schema === undefined) return res.body as T;
     return o.schema.parse(res.body);
   }
@@ -167,6 +174,8 @@ export function createApiClient(opts: ApiClientOptions) {
       await endSession('logout');
     },
     hasTokens: async () => (await opts.tokenStore.get()) !== null,
+    /** Saqlangan access token (faqat UI qarorlari uchun, masalan 2FA kutilayotganini aniqlash). */
+    accessToken: async () => (await opts.tokenStore.get())?.accessToken ?? null,
   };
 }
 

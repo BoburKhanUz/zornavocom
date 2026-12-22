@@ -125,6 +125,35 @@ describe('SMS webhook (OnlineGroup)', () => {
     expect(allowed.statusCode).toBe(404); // IP o'tdi, imzo o'tdi, xabar noma'lum
   });
 
+  it('SEC2-N04: vaqt tamg\'asi ±5 daqiqa, hodisa ID / imzo bo\'yicha dedup, 404 belgilanmaydi', async () => {
+    await prisma.smsLog.create({ data: { phone: '+998901234569', provider: 'onlinegroup', purpose: 'notify', status: 'sent', providerMessageId: 'og-msg-3' } });
+    const old = Math.floor(Date.now() / 1000) - 10 * 60;
+    const stale = await post(body({ message_id: 'og-msg-3', status: 'sent' }), { 'x-timestamp': String(old) });
+    expect(stale.statusCode).toBe(401);
+    expect(stale.json()).toMatchObject({ statusCode: 401, code: 'WEBHOOK_TIMESTAMP_INVALID' });
+    const future = await post(body({ message_id: 'og-msg-3', status: 'sent', timestamp: new Date(Date.now() + 6 * 60_000).toISOString() }));
+    expect(future.json().code).toBe('WEBHOOK_TIMESTAMP_INVALID');
+    const garbage = await post(body({ message_id: 'og-msg-3', status: 'sent' }), { 'x-webhook-timestamp': 'yesterday' });
+    expect(garbage.statusCode).toBe(401);
+
+    // Oyna ichida + hodisa ID'si: birinchisi qo'llanadi, xuddi shu ID qayta (boshqa tana bilan ham) — duplicate
+    const fresh = await post(body({ message_id: 'og-msg-3', status: 'delivered', event_id: 'evt-1', timestamp: Math.floor(Date.now() / 1000) }));
+    expect(fresh.json()).toEqual({ ok: true, result: 'applied' });
+    const replay = await post(body({ message_id: 'og-msg-3', status: 'failed', event_id: 'evt-1' }));
+    expect(replay.json()).toEqual({ ok: true, result: 'duplicate' });
+    expect((await prisma.smsLog.findFirstOrThrow({ where: { providerMessageId: 'og-msg-3' } })).status).toBe('delivered');
+    const hdr = await post(body({ message_id: 'og-msg-3', status: 'expired' }), { 'x-event-id': 'evt-1' });
+    expect(hdr.json().result).toBe('duplicate');
+
+    // Noma'lum xabar (404) belgilanmaydi — gateway qayta urganda xabar saqlangan bo'lsa qo'llanadi
+    const raw = body({ message_id: 'og-msg-4', status: 'delivered' });
+    expect((await post(raw)).statusCode).toBe(404);
+    await prisma.smsLog.create({ data: { phone: '+998901234560', provider: 'onlinegroup', purpose: 'notify', status: 'sent', providerMessageId: 'og-msg-4' } });
+    expect((await post(raw)).json()).toEqual({ ok: true, result: 'applied' });
+    // Aynan shu tana/imzo qayta → imzo xeshi bo'yicha duplicate
+    expect((await post(raw)).json()).toEqual({ ok: true, result: 'duplicate' });
+  });
+
   it('16 KB dan katta tana → 413', async () => {
     const raw = body({ provider: 'x'.repeat(20_000) });
     const res = await post(raw);

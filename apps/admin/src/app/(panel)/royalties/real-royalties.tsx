@@ -10,6 +10,7 @@ import { minorToUzs, opsApi } from '@/lib/api-ext/ops';
 import { errorText } from '@/lib/api-ext/error-text';
 import { ROYALTY_UI_STAGES, royaltyStatusLabel, royaltyUiStage } from '@/lib/royalty';
 import { useSession } from '@/components/session';
+import { PayoutAccountsCard } from './payout-accounts-card';
 
 const prevMonth = () => {
   const d = new Date();
@@ -194,6 +195,7 @@ export function RealRoyalties() {
           )}
         </>
       )}
+      {can('payouts.execute') && <PayoutAccountsCard />}
     </>
   );
 }

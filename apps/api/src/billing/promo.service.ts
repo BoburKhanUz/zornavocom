@@ -66,6 +66,7 @@ export class PromoService {
 
   /** Band qilish (tranzaksiya ichida). Qaytaradi: redemption id. */
   async reserve(tx: Tx, q: PromoQuote, userId: string, links: { subscriptionId?: string; paymentId?: string } = {}): Promise<string> {
+    if (q.promo.firstTimeOnly) await this.assertFirstTimeLocked(tx, userId);
     const updated = await tx.$executeRaw`
       UPDATE promo_codes SET redeemed_count = redeemed_count + 1, updated_at = now()
       WHERE id = ${q.promo.id}::uuid AND is_active
@@ -86,6 +87,21 @@ export class PromoService {
       if (isUniqueViolation(err)) throw Errors.conflict(BILLING_ERROR_CODES.promoAlreadyUsed, 'Siz bu promo-koddan foydalangansiz');
       throw err;
     }
+  }
+
+  /**
+   * SEC2-N03: `firstTimeOnly` tekshiruvi poygaga chidamli. Foydalanuvchi bo'yicha tranzaksiya advisory lock'i
+   * parallel checkout'larni ketma-ket qiladi; lock ostida qayta tekshiramiz: (1) pending'dan boshqa obuna yo'q,
+   * (2) boshqa "faqat birinchi marta" promo band qilinmagan (pending checkout ham hisobga olinadi — bekor bo'lsa
+   * `release` yozuvni o'chiradi).
+   */
+  private async assertFirstTimeLocked(tx: Tx, userId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('promo_first_time'), hashtext(${userId}))`;
+    const invalid = () => Errors.badRequest(BILLING_ERROR_CODES.promoInvalid, 'Promo-kod yaroqsiz', { reason: 'first_time_only' });
+    const had = await tx.subscription.count({ where: { userId, status: { not: 'pending' } } });
+    if (had) throw invalid();
+    const other = await tx.promoRedemption.count({ where: { userId, promoCode: { firstTimeOnly: true } } });
+    if (other) throw invalid();
   }
 
   async link(tx: Tx, redemptionId: string, links: { subscriptionId?: string; paymentId?: string }): Promise<void> {

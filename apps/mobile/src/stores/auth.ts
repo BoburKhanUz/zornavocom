@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { api, client, onSessionEnd, type LoginResponse } from '@/api';
 import { isApiError } from '@/api/errors';
 import { createAuthFlows } from '@/auth/flows';
+import { isMfaPendingToken } from '@/auth/mfa';
 import { logger } from '@/lib/logger';
 import { push } from '@/lib/push';
 
@@ -13,6 +14,11 @@ interface AuthState {
   user: UserMe | null;
   /** Kirishdan keyin bajariladigan amal (masalan, bosilgan trekni ijro etish). */
   pendingAction: (() => void) | null;
+  /** SEC2-N01: sessiya bor, lekin 2FA tasdiqlanmagan — 2FA ekrani ko'rsatiladi (foydalanuvchi mehmon hisoblanadi). */
+  mfaPending: boolean;
+  requireMfa(): void;
+  /** 2FA ekranidan voz kechish: yarim sessiya serverda ham bekor qilinadi. */
+  cancelMfa(): Promise<void>;
   bootstrap(): Promise<void>;
   signedIn(user: UserMe): void;
   setPendingAction(fn: (() => void) | null): void;
@@ -27,6 +33,7 @@ export const authFlows = createAuthFlows({
   emailLogin: api.auth.emailLogin,
   setTokens: (t: LoginResponse) => client.setTokens({ accessToken: t.accessToken, refreshToken: t.refreshToken, expiresIn: t.expiresIn }),
   getMe: api.me.get,
+  verifyMfa: api.auth.verifyMfa,
 });
 
 const logoutListeners = new Set<() => void>();
@@ -40,10 +47,25 @@ export const useAuth = create<AuthState>()((set, get) => ({
   status: 'loading',
   user: null,
   pendingAction: null,
+  mfaPending: false,
+
+  requireMfa() {
+    set({ status: 'guest', user: null, mfaPending: true });
+  },
+
+  async cancelMfa() {
+    set({ mfaPending: false });
+    await client.logout();
+  },
 
   async bootstrap() {
     if (!(await client.hasTokens())) {
       set({ status: 'guest' });
+      return;
+    }
+    // Ilova 2FA tasdiqlanmagan sessiya bilan qayta ochildi — avval 2FA.
+    if (isMfaPendingToken(await client.accessToken())) {
+      set({ status: 'guest', user: null, mfaPending: true });
       return;
     }
     try {
@@ -57,7 +79,7 @@ export const useAuth = create<AuthState>()((set, get) => ({
   },
 
   signedIn(user) {
-    set({ status: 'authed', user });
+    set({ status: 'authed', user, mfaPending: false });
   },
 
   setPendingAction(fn) {
@@ -83,6 +105,6 @@ export const useAuth = create<AuthState>()((set, get) => ({
 }));
 
 onSessionEnd(() => {
-  useAuth.setState({ status: 'guest', user: null, pendingAction: null });
+  useAuth.setState({ status: 'guest', user: null, pendingAction: null, mfaPending: false });
   logoutListeners.forEach((l) => l());
 });

@@ -17,6 +17,7 @@ import { MOCK_OTP_CODE } from '@/lib/api/mock/constants';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
+import { MfaChallenge } from './mfa-challenge';
 import { OtpInput } from './otp-input';
 import { SocialButtons } from './social-buttons';
 import { Turnstile } from './turnstile';
@@ -615,14 +616,40 @@ export function AuthForm({
   const captchaEmail = useCaptcha();
   const tabBase = useId();
 
-  const done = (session: AuthSession) => {
-    setUser(session.user);
-    void qc.invalidateQueries();
+  const requireMfa = useAuth((s) => s.requireMfa);
+  const tm = useTranslations('mfa');
+  const [mfaStep, setMfaStep] = useState(false);
+
+  const welcome = (session: AuthSession) => {
     toast({ message: t('welcome', { name: session.user.displayName }) });
     onSuccess?.();
   };
+  const done = (session: AuthSession) => {
+    // SEC2-N01: 2FA yoqilgan akkaunt — sessiya 2FA kodi bilan tasdiqlanmaguncha foydalanuvchi kirgan hisoblanmaydi.
+    if (session.mfaRequired) {
+      requireMfa();
+      setMfaStep(true);
+      return;
+    }
+    setUser(session.user);
+    void qc.invalidateQueries();
+    welcome(session);
+  };
 
   const providerError = (e: unknown) => toast({ message: toMessage(e), tone: 'error' });
+
+  if (mfaStep)
+    return (
+      <section aria-labelledby={`${tabBase}-mfa-title`} className="space-y-4">
+        <div>
+          <h2 id={`${tabBase}-mfa-title`} className="text-lg font-bold">
+            {tm('title')}
+          </h2>
+          <p className="mt-1 text-sm text-fg-2">{tm('subtitle')}</p>
+        </div>
+        <MfaChallenge onDone={welcome} onCancel={() => setMfaStep(false)} />
+      </section>
+    );
 
   return (
     <div className="space-y-5">

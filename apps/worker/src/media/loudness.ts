@@ -1,4 +1,5 @@
 import { run } from '../common/exec';
+import { safeInput } from './ffmpeg-safety';
 
 export interface LoudnessResult {
   integratedLufs: number;
@@ -44,7 +45,7 @@ export function computeGain(integratedLufs: number, truePeakDb: number, targetLu
 export async function analyzeLoudness(ffmpeg: string, file: string, targetLufs: number, timeoutMs: number): Promise<LoudnessResult> {
   const { stderr } = await run(
     ffmpeg,
-    ['-hide_banner', '-nostdin', '-i', file, '-vn', '-af', `loudnorm=I=${targetLufs}:TP=-1:LRA=11:print_format=json`, '-f', 'null', '-'],
+    ['-hide_banner', '-nostdin', ...safeInput(file), '-vn', '-af', `loudnorm=I=${targetLufs}:TP=-1:LRA=11:print_format=json`, '-f', 'null', '-'],
     { timeoutMs, maxStdoutBytes: 1024 * 1024 },
   );
   return parseLoudnorm(stderr, targetLufs);

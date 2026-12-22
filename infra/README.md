@@ -105,10 +105,24 @@ Foydalanuvchi ──HTTPS──> Cloudflare (DNS, WAF, DDoS, CDN, Access)
    Oxirida server age public kalitini chiqaradi.
 3. **Yangi terminalda** `ssh -p 2222 deploy@<IP>` bilan kirishni tekshiring. Shundan keyingina root sessiyani yoping.
 4. **age kalitlari va sirlar** (lokal kompyuterda, [SECURITY.md](SECURITY.md) — "Sirlar"):
-   - `infra/.sops.yaml` dagi namunalarni server public kaliti va egasining offline kaliti bilan almashtiring.
+   - `infra/.sops.yaml` dagi namunalarni server public kaliti va egasining offline kaliti bilan almashtiring
+     (pastdagi "age kalitlari" bo'limi). Namuna kalitlar turganda `secrets.sh` (va u orqali `deploy.sh render`)
+     ishlamaydi — `XATO: namuna yoki noto'g'ri age kaliti` bilan to'xtaydi (SEC2-N08).
    - `cp infra/prod/.env.prod.example /tmp/production.env`, qiymatlarni to'ldiring (`openssl rand -hex 32`).
    - `infra/prod/secrets.sh encrypt production /tmp/production.env && shred -u /tmp/production.env`
    - `infra/prod/secrets.sh check production`, so'ng `infra/prod/secrets/production.env.sops` ni commit qiling.
+   <a id="age-keys"></a>**age kalitlari** (repo'da haqiqiy kalitlar yo'q — ularni faqat loyiha egasi yaratadi):
+   ```bash
+   # 1) Egasining offline kaliti — ishonchli kompyuterda, bir marta:
+   age-keygen -o zornavo-owner.agekey     # stderr: "Public key: age1..." — shu public kalitni oling
+   #    Faylning o'zi (AGE-SECRET-KEY-1...) — parol menejeri + seyfdagi qog'oz; git'ga HECH QACHON qo'yilmaydi.
+   # 2) Server kaliti — bootstrap.sh /etc/zornavo/age.key ni yaratadi va public kalitini chiqaradi.
+   #    Qayta ko'rish: sudo age-keygen -y /etc/zornavo/age.key
+   # 3) infra/.sops.yaml: tegishli muhit qoidasidagi `age:` ro'yxatiga ikkala public kalitni (vergul bilan) yozing.
+   #    Format: "age1" + 58 ta kichik harf/raqam (bech32). staging va production uchun alohida server kaliti.
+   # 4) Tekshirish: infra/prod/secrets.sh check production
+   # Kalit almashtirilsa: sops --config infra/.sops.yaml updatekeys infra/prod/secrets/production.env.sops
+   ```
 5. **TLS** (Cloudflare → SSL/TLS → Origin Server → Create Certificate, RSA yoki ECC, `zornavo.com, *.zornavo.com`, 15 yil):
    ```bash
    # serverda (deploy):

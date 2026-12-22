@@ -176,7 +176,7 @@ export const labels: LabelRow[] = [
   { id: 'lbl_2', name: 'Tarona Music', inn: '306987654', artists: 3, owner: 'Gulnora Azimova', status: 'active', createdAt: ago(60 * 24 * 120) },
   { id: 'lbl_3', name: 'Sado Records', inn: '307456123', artists: 0, owner: 'Rustam Yusupov', status: 'pending', createdAt: ago(60 * 20) },
 ];
-export interface ContractTemplate { id: string; name: string; version: number; body: string; changes: string; publishedAt: string; signatures: number; pending: number }
+export interface ContractTemplate { id: string; name: string; version: number; body: string; /** Barcha tillardagi matn (real API); yo'q bo'lsa `body` = uz-Latn. */ texts?: Partial<Record<'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en', string>>; changes: string; publishedAt: string; signatures: number; pending: number }
 export const contractTemplates: ContractTemplate[] = [
   { id: 'ct_artist', name: "San'atkor litsenziya shartnomasi", version: 3, body: "1. TARAFLAR\n\nZornavo MChJ (keyingi o'rinlarda — Platforma) va San'atkor…\n\n2. SHARTNOMA PREDMETI\n\nSan'atkor Platformaga yozuvlarni tarqatish uchun noeksklyuziv litsenziya beradi…\n\n3. DAROMAD TAQSIMOTI\n\nPlatforma ulushi 30%…", changes: 'Royalti hisob-kitobi formulasi aniqlashtirildi; minimal tinglash vaqti 30 soniya', publishedAt: ago(60 * 24 * 9), signatures: 184, pending: 31 },
   { id: 'ct_label', name: 'Leybl shartnomasi', version: 2, body: '1. TARAFLAR\n\nZornavo MChJ va Leybl…', changes: "Leybl ichidagi ruxsatlar bo'limi qo'shildi", publishedAt: ago(60 * 24 * 60), signatures: 12, pending: 1 },

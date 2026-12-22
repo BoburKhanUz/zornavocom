@@ -27,6 +27,49 @@ export const PAYOUT_EXPORT_ENTITY = 'royalty-payouts';
 const royaltyApprovePayload = z.object({ periodId: z.string().uuid(), month: z.string(), runNumber: z.number().int(), poolMinor: z.string(), inputsHash: z.string() });
 const payoutExportPayload = z.object({ note: z.string().max(1000).nullable() });
 
+/** SEC2-N11: hold qatorlarini deterministik (id) tartibda `FOR UPDATE` qulflash (deadlock'siz). */
+export async function lockHolds(tx: Pick<Prisma.TransactionClient, '$queryRaw'>, holdIds: string[]): Promise<void> {
+  if (!holdIds.length) return;
+  await tx.$queryRaw`SELECT id FROM royalty_holds WHERE id = ANY(${holdIds}::uuid[]) ORDER BY id FOR UPDATE`;
+}
+
+/**
+ * Boshqa oqimlar (takedown: restore/uphold) `resolution`ni o'rnatgan hold'lar uchun escrow qoldig'ini yozadi.
+ * Chaqiruvchi tranzaksiyasi ichida, hold'lar `lockHolds` bilan qulflangandan keyin chaqiriladi.
+ */
+export async function settleResolvedHolds(tx: Prisma.TransactionClient, holdIds: string[], actorId: string): Promise<number> {
+  if (!holdIds.length) return 0;
+  const holds = await tx.royaltyHold.findMany({ where: { id: { in: holdIds }, resolution: { not: null } }, select: { id: true, resolution: true } });
+  let total = 0;
+  for (const h of holds) {
+    const rows = await tx.$queryRaw<Array<{ holder_type: RightsHolderType; artist_id: string | null; label_id: string | null; held: bigint; settled: bigint }>>`
+      SELECT holder_type, artist_id, label_id,
+        COALESCE(sum(amount_minor) FILTER (WHERE type = 'royalty_hold'), 0)::bigint AS held,
+        COALESCE(sum(abs(amount_minor)) FILTER (WHERE type IN ('royalty_release', 'royalty_hold_forfeit')), 0)::bigint AS settled
+      FROM ledger_entries WHERE royalty_hold_id = ${h.id}::uuid
+      GROUP BY holder_type, artist_id, label_id`;
+    const released = h.resolution === 'released';
+    const entries: Prisma.LedgerEntryCreateManyInput[] = [];
+    for (const row of rows) {
+      const left = BigInt(row.held) - BigInt(row.settled);
+      if (left <= 0n) continue;
+      entries.push({
+        holderType: row.holder_type,
+        artistId: row.artist_id,
+        labelId: row.label_id,
+        type: released ? 'royalty_release' : 'royalty_hold_forfeit',
+        amountMinor: released ? left : -left,
+        royaltyHoldId: h.id,
+        createdById: actorId,
+        note: `Hold ${h.resolution}`,
+      });
+    }
+    if (entries.length) await tx.ledgerEntry.createMany({ data: entries });
+    total += entries.length;
+  }
+  return total;
+}
+
 /**
  * Tasdiq (to'rt ko'z) → ledger, hold'lar, to'lov eksporti va "to'landi" belgilash.
  * Ledger append-only: xato faqat teskari yozuv (`adjustment`) bilan tuzatiladi. Idempotentlik — DB unikal
@@ -112,6 +155,10 @@ export class RoyaltyLedgerService implements OnModuleInit {
         const statements = await tx.royaltyStatement.findMany({ where: { runId: run.id } });
         await tx.royaltyStatement.updateMany({ where: { runId: run.id }, data: { status: 'final', finalizedAt: new Date() } });
         const holdIds = [...new Set([...holdAmounts.values()].flatMap((m) => [...m.keys()]))];
+        // SEC2-N11: hold qatorlari FOR UPDATE (id tartibida) — parallel `resolveHold` bilan ketma-ketlik kafolati:
+        // yoki resolveHold avval commit qiladi va biz `resolution`ni ko'ramiz (release/forfeit shu yerda yoziladi),
+        // yoki u bizning commit'imizni kutadi va escrow yozuvlarimizni ko'rib qoldiqni hal qiladi.
+        await lockHolds(tx, holdIds);
         const holds = new Map((await tx.royaltyHold.findMany({ where: { id: { in: holdIds } } })).map((h) => [h.id, h]));
         const entries: Prisma.LedgerEntryCreateManyInput[] = [];
         const month = monthOf(run.period).slice(0, 7);
@@ -158,6 +205,8 @@ export class RoyaltyLedgerService implements OnModuleInit {
   async resolveHold(holdId: string, resolution: 'released' | 'forfeited', actorId: string) {
     return this.prisma.$transaction(async (tx) => {
       const now = new Date();
+      // SEC2-N11: avval hold qatorini qulflaymiz (postRun bilan ketma-ketlik, yuqoriga qarang).
+      await lockHolds(tx, [holdId]);
       const hold = await tx.royaltyHold.findUnique({ where: { id: holdId } });
       if (!hold) throw Errors.notFound('Hold topilmadi');
       const r = await tx.royaltyHold.updateMany({
@@ -165,31 +214,11 @@ export class RoyaltyLedgerService implements OnModuleInit {
         data: { resolution, resolvedAt: now, ...(hold.validTo && hold.validTo <= now ? {} : { validTo: now > hold.validFrom ? now : new Date(hold.validFrom.getTime() + 1) }) },
       });
       if (r.count !== 1) throw Errors.conflict('HOLD_ALREADY_RESOLVED', 'Hold allaqachon hal qilingan');
-      const rows = await tx.$queryRaw<Array<{ holder_type: RightsHolderType; artist_id: string | null; label_id: string | null; held: bigint; settled: bigint }>>`
-        SELECT holder_type, artist_id, label_id,
-          COALESCE(sum(amount_minor) FILTER (WHERE type = 'royalty_hold'), 0)::bigint AS held,
-          COALESCE(sum(abs(amount_minor)) FILTER (WHERE type IN ('royalty_release', 'royalty_hold_forfeit')), 0)::bigint AS settled
-        FROM ledger_entries WHERE royalty_hold_id = ${holdId}::uuid
-        GROUP BY holder_type, artist_id, label_id`;
-      const entries: Prisma.LedgerEntryCreateManyInput[] = [];
-      for (const row of rows) {
-        const left = BigInt(row.held) - BigInt(row.settled);
-        if (left <= 0n) continue;
-        entries.push({
-          holderType: row.holder_type,
-          artistId: row.artist_id,
-          labelId: row.label_id,
-          type: resolution === 'released' ? 'royalty_release' : 'royalty_hold_forfeit',
-          amountMinor: resolution === 'released' ? left : -left,
-          royaltyHoldId: holdId,
-          createdById: actorId,
-          note: `Hold ${resolution}`,
-        });
-      }
-      if (entries.length) await tx.ledgerEntry.createMany({ data: entries });
-      return { hold: await tx.royaltyHold.findUniqueOrThrow({ where: { id: holdId } }), entries: entries.length };
+      const entries = await settleResolvedHolds(tx, [holdId], actorId);
+      return { hold: await tx.royaltyHold.findUniqueOrThrow({ where: { id: holdId } }), entries };
     });
   }
+
 
   // ------------------------------------------------------------ balanslar
 

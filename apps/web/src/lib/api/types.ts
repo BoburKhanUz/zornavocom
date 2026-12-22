@@ -77,6 +77,8 @@ export interface ZornavoApi {
     requestEmailChange(newEmail: string): Promise<AcceptedResult>;
     confirmEmailChange(token: string): Promise<EmailVerifyResult>;
     stepUp(input: StepUpRequest): Promise<{ reauthenticatedAt: string }>;
+    /** 2FA: TOTP (6 raqam) yoki tiklash kodi bilan joriy sessiyani tasdiqlash (`POST /auth/mfa/verify`). */
+    verifyMfa(code: string): Promise<AuthSession>;
     google(input: { idToken: string }): Promise<AuthSession>;
     apple(input: AppleLogin): Promise<AuthSession>;
     telegram(input: TelegramLogin): Promise<AuthSession>;

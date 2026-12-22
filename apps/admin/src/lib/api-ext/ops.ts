@@ -10,6 +10,8 @@ import type {
   DashboardSummary,
   FinanceOverview,
   HolderBalanceView,
+  PayoutAccountAdmin,
+  PayoutAccountAdminDetails,
   PayoutBatchView,
   PushCampaignDetail,
   RoyaltyPeriodDetail,
@@ -120,6 +122,11 @@ const real = () => {
     payoutBatch: (id: string) => c.get<PayoutBatchView>(`/admin/royalties/payout-batches/${id}`),
     downloadPayoutCsv: (id: string) => downloadFromApi(`/admin/royalties/payout-batches/${id}/csv`, `zornavo-payouts-${id}.csv`),
     markPaid: (id: string, externalRef?: string) => c.post<{ paid: number }>(`/admin/royalties/payout-batches/${id}/mark-paid`, { externalRef }),
+    // ---- to'lov rekvizitlarini tekshirish (SEC2-N10)
+    payoutAccounts: (status: PayoutAccountAdmin['status'] | 'all' = 'pending_verification') => c.get<PayoutAccountAdmin[]>('/admin/payout-accounts', { query: { status, limit: 100 } }),
+    payoutAccountDetails: (id: string) => c.get<PayoutAccountAdminDetails>(`/admin/payout-accounts/${id}/details`),
+    verifyPayoutAccount: (id: string, note?: string) => c.post<PayoutAccountAdmin>(`/admin/payout-accounts/${id}/verify`, { note: note || undefined }),
+    rejectPayoutAccount: (id: string, reason: string) => c.post<PayoutAccountAdmin>(`/admin/payout-accounts/${id}/reject`, { reason }),
     // ---- reklama
     adStats: (id: string, days = 30) => c.get<AdStats>(`/admin/ads/${id}/stats`, { query: { days } }),
     creatives: (id: string) => c.get<AdCreativeView[]>(`/admin/ads/${id}/creatives`),
@@ -143,7 +150,8 @@ const real = () => {
     requestEnforcement: (enabled: boolean) => c.post<ApprovalAck>('/admin/security/ip-allowlist/enforcement', { enabled }),
     createAdmin: (b: { email?: string; phone?: string; roleIds: string[]; reason?: string }) => c.post<ApprovalAck>('/admin/admins', b),
     setAdminRoles: (id: string, roleIds: string[]) => c.post<ApprovalAck>(`/admin/admins/${id}/roles`, { roleIds }),
-    deactivateAdmin: (id: string) => c.patch(`/admin/admins/${id}`, { status: 'inactive' }),
+    /** SEC2-N12: super admin uchun 202 `ApprovalAck` (to'rt ko'z), oddiy xodim — darhol. */
+    deactivateAdmin: (id: string) => c.patch<ApprovalAck | { id: string; status: 'inactive' }>(`/admin/admins/${id}`, { status: 'inactive' }),
     createRole: (b: { name: string; description: string; permissions: string[] }) => c.post('/admin/roles', b),
     updateRole: (id: string, b: { name?: string; description?: string; permissions?: string[] }) => c.patch<ApprovalAck | Record<string, unknown>>(`/admin/roles/${id}`, b),
     // ---- audit
@@ -153,6 +161,18 @@ const real = () => {
 };
 
 export type OpsApi = ReturnType<typeof real>;
+
+const mockPayoutAccounts: PayoutAccountAdmin[] = [
+  { id: '00000000-0000-4000-8000-00000000a001', holderType: 'artist', holderId: '00000000-0000-4000-8000-00000000b001', holderDisplayName: 'Shahzoda', accountHolderName: 'SHAHZODA M.', bankName: 'Ipoteka bank', type: 'bank_account', accountMasked: '2020 8000 •••• 0002', status: 'pending_verification', isDefault: true, createdAt: new Date(Date.now() - 2 * 86400_000).toISOString(), verifiedAt: null, verifiedById: null },
+  { id: '00000000-0000-4000-8000-00000000a002', holderType: 'label', holderId: '00000000-0000-4000-8000-00000000b002', holderDisplayName: 'Tarona Records', accountHolderName: 'TARONA RECORDS MCHJ', bankName: 'Kapitalbank', type: 'bank_account', accountMasked: '2020 8000 •••• 0417', status: 'pending_verification', isDefault: true, createdAt: new Date(Date.now() - 86400_000).toISOString(), verifiedAt: null, verifiedById: null },
+];
+function decideMock(id: string, status: 'verified' | 'rejected'): PayoutAccountAdmin {
+  const a = mockPayoutAccounts.find((x) => x.id === id);
+  if (!a) throw new ApiRequestError(404, 'NOT_FOUND', 'mock');
+  if (a.status !== 'pending_verification') throw new ApiRequestError(409, 'PAYOUT_ACCOUNT_NOT_PENDING', 'mock');
+  Object.assign(a, { status, verifiedAt: new Date().toISOString(), verifiedById: 'me' });
+  return { ...a };
+}
 
 /** Mock: demo uchun soddalashtirilgan, deterministik ma'lumotlar. */
 const mock = (): OpsApi => {
@@ -214,6 +234,10 @@ const mock = (): OpsApi => {
     payoutBatch: async () => { throw new ApiRequestError(404, 'NOT_FOUND', 'mock'); },
     downloadPayoutCsv: async () => undefined,
     markPaid: async () => wait({ paid: 0 }),
+    payoutAccounts: async (status = 'pending_verification') => wait(mockPayoutAccounts.filter((a) => status === 'all' || a.status === status)),
+    payoutAccountDetails: async (id) => wait({ id, accountNumber: '20208000900100000002', cardNumber: null, mfo: '00873', stir: '301234567', bankName: 'Ipoteka bank' }),
+    verifyPayoutAccount: async (id) => wait(decideMock(id, 'verified')),
+    rejectPayoutAccount: async (id) => wait(decideMock(id, 'rejected')),
     adStats: async (id) => {
       const ad = (await api.list('ads')).find((a) => a.id === id);
       const s = ad?.stats ?? { impressions: 0, clicks: 0, completed: 0 };
@@ -261,7 +285,10 @@ const mock = (): OpsApi => {
       await api.requestApproval('roles.grant', `${id} → ${roleIds.join(', ')}`, { id, roleIds });
       return mockAck('roles.grant');
     },
-    deactivateAdmin: async (id) => api.update('admins', id, { status: 'inactive' }),
+    deactivateAdmin: async (id) => {
+      await api.update('admins', id, { status: 'inactive' });
+      return { id, status: 'inactive' as const };
+    },
     createRole: async (b) => api.create('roles', { id: `role_${Date.now()}`, builtin: false, memberCount: 0, ...b, permissions: b.permissions as never }),
     updateRole: async (id, b) => {
       await api.requestApproval('roles.grant', id, b);

@@ -20,6 +20,44 @@ env_name="$2"
 case "$env_name" in production|staging) ;; *) echo "muhit: production|staging" >&2; exit 1 ;; esac
 enc="${here}/secrets/${env_name}.env.sops"
 
+# SEC2-N08: .sops.yaml dagi age kalitlari NAMUNA bo'lsa (yoki age public kaliti formatida bo'lmasa) — ishlamaymiz.
+# Haqiqiy age public kaliti: "age1" + 58 ta bech32 belgi (qpzry9x8gf2tvdw0s3jn54khce6mua7l).
+age_recipients() {
+  # Faqat shu muhit qoidasining (path_regex .../<env>.env.sops) blokidagi kalitlar.
+  awk -v env="$1" '
+    /^[[:space:]]*-[[:space:]]*path_regex:/ { inblock = (index($0, env "\\.env\\.sops") > 0 || index($0, env ".env.sops") > 0) }
+    inblock { line = $0; while (match(line, /age1[0-9a-z]+/)) { print substr(line, RSTART, RLENGTH); line = substr(line, RSTART + RLENGTH) } }
+  ' "$sops_cfg"
+}
+assert_real_age_keys() {
+  local env="$1" keys bad=0 k
+  [[ -f "$sops_cfg" ]] || { echo "XATO: ${sops_cfg} topilmadi" >&2; exit 2; }
+  keys="$(age_recipients "$env")"
+  if [[ -z "$keys" ]]; then
+    echo "XATO: ${sops_cfg} da '${env}' muhiti uchun age kaliti yo'q." >&2
+    bad=1
+  fi
+  for k in $keys; do
+    if [[ ! "$k" =~ ^age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$ ]] || [[ "$k" == *xxxxxxxxxx* ]]; then
+      echo "XATO: namuna yoki noto'g'ri age kaliti: ${k}" >&2
+      bad=1
+    fi
+  done
+  if [[ "$bad" -ne 0 ]]; then
+    cat >&2 <<MSG
+
+infra/.sops.yaml dagi age public kalitlari hali NAMUNA (placeholder). Ular bilan shifrlash/deploy qilish
+mumkin emas — sirlarni hech kim ochib bo'lmaydigan "kalit"ga shifrlab qo'yish xavfi bor.
+Kalitlarni yarating va .sops.yaml ga qo'ying (infra/README.md — "age kalitlari", infra/SECURITY.md 3.2):
+  age-keygen -o zornavo-owner.agekey        # egasining offline kaliti, "Public key: age1..." ni oling
+  # server kaliti: bootstrap.sh /etc/zornavo/age.key ni yaratadi va public kalitini chiqaradi
+  # (qo'lda: age-keygen -y /etc/zornavo/age.key)
+MSG
+    exit 2
+  fi
+}
+assert_real_age_keys "$env_name"
+
 command -v sops >/dev/null || { echo "sops o'rnatilmagan" >&2; exit 1; }
 
 required_keys=(

@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { httpUrlSchema } from './http-url';
 import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, LOCALES, PLAY_SOURCES, RELEASE_TYPES } from './enums';
-import { APPLICATION_STATUSES, CREDIT_ROLES, type ApplicationStatus } from './domain-enums';
+import { APPLICATION_STATUSES, CREDIT_ROLES, PAYOUT_ACCOUNT_STATUSES, type ApplicationStatus } from './domain-enums';
 
 // ---------- Fayl yuklash (presigned URL) ----------
 export const UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'bulk_csv', 'bulk_zip'] as const;
@@ -76,6 +76,8 @@ export const maskedBankDetailsSchema = z.object({
   bankName: z.string(),
   accountMasked: z.string().describe('masalan **** **** **** 1234'),
   updatedAt: z.string(),
+  /** SEC2-N10: admin tekshiruvi holati (to'lovlar faqat `verified` hisobga). */
+  status: z.enum(PAYOUT_ACCOUNT_STATUSES).optional(),
 });
 export type MaskedBankDetails = z.infer<typeof maskedBankDetailsSchema>;
 

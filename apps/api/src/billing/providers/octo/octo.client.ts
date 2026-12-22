@@ -7,11 +7,13 @@ export interface OctoPrepareResponse {
   error: number;
   errMessage?: string;
   status?: string;
-  data?: { shop_transaction_id: string; octo_payment_UUID: string; status: string; octo_pay_url?: string; total_sum?: number; refunded_sum?: number };
+  data?: { shop_transaction_id: string; octo_payment_UUID: string; status: string; octo_pay_url?: string; total_sum?: number | string; refunded_sum?: number; currency?: string };
   /** Ba'zi javoblarda maydonlar ildizda keladi. */
   shop_transaction_id?: string;
   octo_payment_UUID?: string;
   octo_pay_url?: string;
+  total_sum?: number | string;
+  currency?: string;
 }
 
 /** Octo holatlari: created, wait_user_action, waiting_for_capture, succeeded, canceled, (refunded). */

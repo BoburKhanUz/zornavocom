@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ExecError, run } from '../common/exec';
+import { safeInput } from './ffmpeg-safety';
 
 /** Barmoq izi uchun tahlil qilinadigan davomiylik (soniya) — Chromaprint standarti (fpcalc -length 120). */
 export const FINGERPRINT_SECONDS = 120;
@@ -71,7 +72,7 @@ export async function computeFingerprint(opts: { ffmpeg: string; fpcalc?: string
   }
   const { stdout } = await run(
     opts.ffmpeg,
-    ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, '-t', String(FINGERPRINT_SECONDS), '-vn', '-f', 'chromaprint', '-fp_format', 'raw', '-'],
+    ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(file), '-t', String(FINGERPRINT_SECONDS), '-vn', '-f', 'chromaprint', '-fp_format', 'raw', '-'],
     { timeoutMs, maxStdoutBytes: 4 * 1024 * 1024 },
   );
   if (stdout.length < 4) return null;

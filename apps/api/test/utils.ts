@@ -53,7 +53,9 @@ export const injector = (app: NestFastifyApplication): Inject => (opts) =>
 export function lastMailToken(app: NestFastifyApplication, email: string, template: MailTemplate = 'email_verify'): string {
   const mail = app.get(MailerService).lastTo(email, template);
   const link = String(mail?.params.link ?? '');
-  const token = new URL(link || 'http://x').searchParams.get('token');
+  // SEC2-N07: token fragmentda (`#token=`)
+  const url = new URL(link || 'http://x');
+  const token = new URLSearchParams(url.hash.replace(/^#/, '')).get('token');
   if (!token) throw new Error(`Xat topilmadi: ${email} (${template})`);
   return token;
 }

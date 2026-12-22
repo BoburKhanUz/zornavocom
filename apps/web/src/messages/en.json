@@ -404,6 +404,37 @@
       "openApp": "Open the app"
     }
   },
+  "mfa": {
+    "title": "Two-step verification",
+    "subtitle": "Your account is protected. Enter a verification code to finish signing in.",
+    "totpLabel": "Code from your authenticator app",
+    "totpHint": "Open your authenticator app (Google Authenticator, 1Password, etc.) and enter the 6-digit code.",
+    "recoveryLabel": "Recovery code",
+    "recoveryHint": "Enter one of the one-time recovery codes you saved when you turned on 2FA. Each code works only once.",
+    "useRecovery": "Use a recovery code",
+    "useTotp": "Use the code from your app",
+    "verify": "Verify",
+    "cancel": "Sign in with another account",
+    "success": "Welcome, {name}!",
+    "mockHint": "Demo mode: the code is {code}, recovery code {recovery}",
+    "errors": {
+      "totpFormat": "The code has 6 digits",
+      "recoveryFormat": "Enter the recovery code as abcd-efgh",
+      "invalid": "That code is wrong or has already been used. Please try again",
+      "notEnrolled": "Two-step verification isn’t set up for this account. Please contact support",
+      "tooMany": "Too many attempts. Please wait a moment and try again",
+      "expired": "Your session has expired. Please sign in again",
+      "network": "Check your internet connection",
+      "generic": "Something went wrong. Please try again"
+    }
+  },
+  "notifications": {
+    "legal_update": {
+      "title": "Policy update: {document}",
+      "body": "A new version of \"{document}\" takes effect on {date}. Please review the changes."
+    },
+    "fallback": "New notification"
+  },
   "toast": {
     "liked": "Added to Liked Songs",
     "unliked": "Removed from Liked Songs",

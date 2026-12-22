@@ -206,7 +206,7 @@ export const en: DeepStrings<AdminMessages> = {
   },
   approvals: {
     title: 'Four-eyes approvals', subtitle: 'Sensitive actions are confirmed by a second admin', approve: 'Approve', reject: 'Reject', approvedMsg: 'Request approved', rejectedMsg: 'Request rejected',
-    own: 'Yours', actions: { roles_permissions: 'Add role permissions', staff_mfa_reset: 'Reset staff 2FA', takedown_restore: 'Restore after takedown', roles_grant: 'Grant role', royalties_approve: 'Approve royalties', payouts_export: 'Export payouts', settings_update: 'Change settings', admins_create: 'Add admin', integrations_update: "Change integration keys", ip_allowlist_update: 'Change IP allowlist' },
+    own: 'Yours', actions: { roles_permissions: 'Add role permissions', staff_mfa_reset: 'Reset staff 2FA', takedown_restore: 'Restore after takedown', roles_grant: 'Grant role', royalties_approve: 'Approve royalties', payouts_export: 'Export payouts', settings_update: 'Change settings', admins_create: 'Add admin', integrations_update: "Change integration keys", ip_allowlist_update: 'Change IP allowlist', admins_deactivate_super: 'Deactivate super admin' },
   },
   logins: { title: 'Login history', subtitle: 'Sign-in attempts to admin accounts', success: 'Success', failedLogin: 'Failed', location: 'Location' },
   ip: { title: 'IP allowlist', subtitle: 'The admin panel can only be accessed from these addresses (CIDR)', add: 'Add address', cidr: 'CIDR', cidrHint: 'For example: 213.230.64.0/24', invalid: 'Invalid CIDR format', label: 'Note', added: 'Request created — needs a second admin’s approval', removed: 'Removal request created', currentIp: 'Your IP: {ip}', enforce: 'Enforce the allowlist' },

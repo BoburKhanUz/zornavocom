@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { LoginModal } from '@/components/auth/login-modal';
+import { MfaModal } from '@/components/auth/mfa-modal';
 import { FullPlayer } from '@/components/player/full-player';
 import { MiniPlayer, PlayerBar } from '@/components/player/player-bar';
 import { PlayerController } from '@/components/player/player-controller';
@@ -61,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MobileNav />
       <FullPlayer />
       <LoginModal />
+      <MfaModal />
       <CreatePlaylistDialog />
       <CommandPalette />
       <TrackContextMenuHost />

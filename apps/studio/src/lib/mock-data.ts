@@ -302,4 +302,4 @@ export function mockComments(): FanComment[] {
   }));
 }
 
-export const INITIAL_BANK: MaskedBankDetails | null = { holderName: 'NURAFSHON XXX', bankName: 'Kapitalbank', accountMasked: '•••• •••• •••• 4821', updatedAt: '2026-06-02T12:00:00Z' };
+export const INITIAL_BANK: MaskedBankDetails | null = { holderName: 'NURAFSHON XXX', bankName: 'Kapitalbank', accountMasked: '•••• •••• •••• 4821', updatedAt: '2026-06-02T12:00:00Z', status: 'verified' };

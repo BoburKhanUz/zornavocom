@@ -1,4 +1,5 @@
 import { run } from '../common/exec';
+import { safeInput } from './ffmpeg-safety';
 
 /** Pleyer to'lqin shakli uchun namunalar soni (media_assets.waveform: 0..255 qiymatlar massivi). */
 export const WAVEFORM_POINTS = 200;
@@ -29,7 +30,7 @@ export function computePeaks(pcm: Buffer, points = WAVEFORM_POINTS): number[] {
 export async function computeWaveform(ffmpeg: string, file: string, timeoutMs: number): Promise<number[]> {
   const { stdout } = await run(
     ffmpeg,
-    ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', String(PCM_RATE), '-f', 's16le', '-acodec', 'pcm_s16le', '-'],
+    ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(file), '-vn', '-ac', '1', '-ar', String(PCM_RATE), '-f', 's16le', '-acodec', 'pcm_s16le', '-'],
     // 4 soatlik audio: 4000 * 14400 * 2 ≈ 115 MB
     { timeoutMs, maxStdoutBytes: 128 * 1024 * 1024 },
   );

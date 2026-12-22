@@ -110,6 +110,12 @@ Bizdagi amalga oshirish (`sms-webhook.controller.ts`, `sms-delivery.service.ts`)
   `404 SMS_MESSAGE_NOT_FOUND` — `message_id` hali bazada yo'q (yuborish javobi saqlanishidan oldin webhook kelgan
   poyga) — gateway 1/5/25 s da qayta uradi va keyingi urinishda qo'llanadi.
 - Idempotentlik: Redis `sms:dlr:onlinegroup:<message_id>:<status>` (7 kun) + shartli `updateMany`.
+- Replay himoyasi (SEC2-N04, `webhook-replay.ts`): gateway vaqt tamg'asi yuborsa (`X-Timestamp` /
+  `X-Webhook-Timestamp` sarlavhasi yoki tanadagi `timestamp`; unix s/ms yoki ISO) va u ±5 daqiqadan tashqarida
+  bo'lsa → `401 WEBHOOK_TIMESTAMP_INVALID`. Hozirgi protokolda tamg'a yo'q — tekshiruv o'tkazib yuboriladi.
+  Qayta ishlangan hodisa Redis'da `sms:wh:onlinegroup:id:<sha256(event id)>` (`X-Event-Id` / `X-Webhook-Id` /
+  `event_id`) yoki `sms:wh:onlinegroup:sig:<sha256(X-Signature)>` sifatida 7 kun saqlanadi → takror `duplicate`.
+  `404 SMS_MESSAGE_NOT_FOUND` belgilanmaydi (gateway qayta urinishi qo'llanishi kerak).
 - Webhook kelmay qolsa: `SmsDeliveryService.reconcileOnlineGroup({ limit })` — `GET /v1/sms/{id}` bilan solishtirish
   (worker/cron chaqirishi uchun; limit kichik, chunki 60 so'rov/daqiqa yuborish bilan umumiy).
 

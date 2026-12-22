@@ -287,6 +287,7 @@ export const CLIENT_ENDPOINTS = {
     session: (id: string) => `/auth/sessions/${e(id)}`,
     identities: '/auth/identities',
     stepUp: '/auth/step-up',
+    mfaVerify: '/auth/mfa/verify',
   },
   me: '/me',
   home: '/home',

@@ -66,7 +66,7 @@ export default function AdminsPage() {
           </div>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog open={!!disable} onOpenChange={(o) => !o && setDisable(null)} title={`${t('admins.disable')}: ${disable?.displayName ?? ''}`} confirmLabel={t('admins.disable')} cancelLabel={t('common.cancel')} onConfirm={async () => { if (!disable || !(await stepUp('roles.change'))) return; try { await opsApi().deactivateAdmin(disable.id); toast.success(t('admins.disabled')); await invalidate('admins'); } catch (e) { toast.error(errorText(e, t)); } setDisable(null); }} />
+      <ConfirmDialog open={!!disable} onOpenChange={(o) => !o && setDisable(null)} title={`${t('admins.disable')}: ${disable?.displayName ?? ''}`} confirmLabel={t('admins.disable')} cancelLabel={t('common.cancel')} onConfirm={async () => { if (!disable || !(await stepUp('roles.change'))) return; try { const r = await opsApi().deactivateAdmin(disable.id); toast.success(r && 'approvalRequired' in r ? t('xOps.approvalSent') : t('admins.disabled')); await invalidate('admins'); } catch (e) { toast.error(errorText(e, t)); } setDisable(null); }} />
     </>
   );
 }

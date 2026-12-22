@@ -51,6 +51,20 @@ export class OctoWebhookService {
     return exp.length === got.length && timingSafeEqual(exp, got);
   }
 
+  /** `null` — summa (va berilgan bo'lsa valyuta) to'lovga mos; aks holda xato kodi. */
+  private amountMismatch(
+    payment: { amountMinor: bigint; currency: string },
+    totalSum: number | string | undefined,
+    currency: string | undefined,
+  ): 'amount_unverified' | 'amount_mismatch' | 'currency_mismatch' | null {
+    if (totalSum === undefined || totalSum === null || totalSum === '') return 'amount_unverified';
+    const total = sumToTiyin(totalSum);
+    if (total === null) return 'amount_unverified';
+    if (total !== payment.amountMinor) return 'amount_mismatch';
+    if (currency && currency.toUpperCase() !== payment.currency.toUpperCase()) return 'currency_mismatch';
+    return null;
+  }
+
   async handle(body: unknown): Promise<{ status: number; body: Record<string, unknown>; paymentId?: string; error?: string }> {
     const p = callbackSchema.safeParse(body);
     if (!p.success || !ORDER_REF_RE.test(p.data.shop_transaction_id)) return { status: 400, body: { error: 'bad_request' }, error: 'bad_request' };
@@ -59,15 +73,20 @@ export class OctoWebhookService {
 
     // Server-server tasdiq: haqiqiy holat Octo'dan.
     const verify = await this.client.checkStatus(payment.orderRef);
-    const data = verify.data ?? { octo_payment_UUID: verify.octo_payment_UUID ?? '', status: verify.status ?? '', total_sum: undefined };
+    const data = verify.data ?? { octo_payment_UUID: verify.octo_payment_UUID ?? '', status: verify.status ?? '', total_sum: verify.total_sum, currency: verify.currency };
     if (verify.error !== 0 || data.octo_payment_UUID !== p.data.octo_payment_UUID) {
       return { status: 409, body: { error: 'status_mismatch' }, paymentId: payment.id, error: 'status_mismatch' };
     }
     const status = data.status;
-    const total = data.total_sum !== undefined ? sumToTiyin(data.total_sum) : null;
-    if (status === 'succeeded' && total !== null && total !== payment.amountMinor) {
-      this.logger.error({ paymentId: payment.id }, 'Octo summasi mos emas');
-      return { status: 409, body: { error: 'amount_mismatch' }, paymentId: payment.id, error: 'amount_mismatch' };
+    // SEC2-N02: muvaffaqiyatli holatda summa va valyuta server-server javobi bo'yicha majburiy tekshiriladi.
+    // `total_sum` javobda bo'lmasa — fail-closed (409, Octo callback'ni qayta yuboradi); callback tanasidagi
+    // summaga ishonilmaydi.
+    if (status === 'succeeded') {
+      const mismatch = this.amountMismatch(payment, data.total_sum ?? verify.total_sum, data.currency ?? verify.currency);
+      if (mismatch) {
+        this.logger.error({ paymentId: payment.id, reason: mismatch }, 'Octo summasi/valyutasi tasdiqlanmadi');
+        return { status: 409, body: { error: mismatch }, paymentId: payment.id, error: mismatch };
+      }
     }
     const state = STATE[status] ?? 1;
     let after: { users: string[] } | null = null;
