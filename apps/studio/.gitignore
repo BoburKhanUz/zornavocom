@@ -3,3 +3,5 @@ node_modules
 *.tsbuildinfo
 # Root .gitignore `.env.*` ni e'tiborsiz qoldiradi; faqat dev uchun mock sozlamasi git'da qoladi.
 !.env.development
+/test-results
+/playwright-report
