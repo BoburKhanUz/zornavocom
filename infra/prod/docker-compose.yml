@@ -226,7 +226,7 @@ services:
     networks: [edge]
     healthcheck:
       <<: *node-health
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000${WEB_HEALTH_PATH:-/}',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000${WEB_HEALTH_PATH:-/health}',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
     labels:
       traefik.enable: "true"
       traefik.http.routers.web.rule: Host(`${DOMAIN:-zornavo.com}`)
