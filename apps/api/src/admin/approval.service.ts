@@ -1,35 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, type ApprovalRequest, type ApprovalStatus } from '@prisma/client';
 import { Errors } from '../common/errors/app-exception';
+import { IntegrationVaultService } from '../integrations/integration-vault.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionService } from '../rbac/permission.service';
 import { isSettingKey } from '../settings/settings.registry';
 import { SettingsService } from '../settings/settings.service';
+import { APPROVAL_TTL_MS, approvalView, type ApprovalView } from './approval-view';
 
-/** Tasdiq so'rovi amal qilish muddati. */
-const APPROVAL_TTL_MS = 72 * 3600 * 1000;
-
-/** Hozircha ijro etiladigan to'rt ko'z amallari (FOUR_EYES_ACTIONS'dan). Qolganlari endpointlari bilan qo'shiladi. */
-export const EXECUTABLE_APPROVAL_ACTIONS = ['settings.update'] as const;
+/** Ijro etiladigan to'rt ko'z amallari (FOUR_EYES_ACTIONS'dan). Qolganlari endpointlari bilan qo'shiladi. */
+export const EXECUTABLE_APPROVAL_ACTIONS = ['settings.update', 'integrations.update'] as const;
 export type ExecutableApprovalAction = (typeof EXECUTABLE_APPROVAL_ACTIONS)[number];
 
-export interface ApprovalView {
-  id: string;
-  action: string;
-  summary: string;
-  entityType: string | null;
-  entityId: string | null;
-  payload: unknown;
-  requestedBy: string;
-  requestedAt: string;
-  requestReason: string | null;
-  status: ApprovalStatus;
-  decidedBy: string | null;
-  decidedAt: string | null;
-  decisionNote: string | null;
-  executedAt: string | null;
-  executionError: string | null;
-  expiresAt: string | null;
-}
+export type { ApprovalView };
 
 /**
  * "To'rt ko'z" tamoyili: xavfli o'zgarish so'rov sifatida yoziladi va FAQAT boshqa admin tasdiqlagach bajariladi.
@@ -42,6 +25,8 @@ export class ApprovalService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
+    private readonly permissions: PermissionService,
+    private readonly integrations: IntegrationVaultService,
   ) {}
 
   async requestSettingChange(key: string, value: unknown, requestedById: string, reason?: string): Promise<ApprovalView> {
@@ -103,6 +88,11 @@ export class ApprovalService {
       throw Errors.badRequest('APPROVAL_ACTION_UNSUPPORTED', 'Bu turdagi so\'rov hozircha qo\'llab-quvvatlanmaydi');
     }
     if (row.requestedById === approverId) throw Errors.forbidden('O\'z so\'rovingizni tasdiqlay olmaysiz', 'FOUR_EYES_SELF');
+    // Integratsiya kalitlari: qaror qiluvchi ham `integrations.manage` (super admin) bo'lishi shart.
+    if (row.actionType === 'integrations.update') {
+      const perms = await this.permissions.load(approverId);
+      if (!perms.all && !perms.codes.has('integrations.manage')) throw Errors.forbidden();
+    }
     if (row.status !== 'pending') throw Errors.conflict('APPROVAL_NOT_PENDING', 'So\'rov allaqachon ko\'rib chiqilgan');
     if (row.expiresAt && row.expiresAt <= new Date()) {
       await this.prisma.approvalRequest.updateMany({ where: { id, status: 'pending' }, data: { status: 'expired' } });
@@ -123,27 +113,14 @@ export class ApprovalService {
       await this.settings.set(key, (row.payload as { value: unknown }).value, row.approvedById ?? undefined);
       return;
     }
+    if (row.actionType === 'integrations.update') {
+      await this.integrations.applyApproved(row);
+      return;
+    }
     throw new Error(`Ijro etilmaydigan amal: ${row.actionType}`);
   }
 
   private view(r: ApprovalRequest): ApprovalView {
-    return {
-      id: r.id,
-      action: r.actionType,
-      summary: r.actionType === 'settings.update' ? `Sozlama: ${r.entityId}` : r.actionType,
-      entityType: r.entityType,
-      entityId: r.entityId,
-      payload: r.payload,
-      requestedBy: r.requestedById,
-      requestedAt: r.createdAt.toISOString(),
-      requestReason: r.requestReason,
-      status: r.status,
-      decidedBy: r.approvedById,
-      decidedAt: r.decidedAt?.toISOString() ?? null,
-      decisionNote: r.decisionNote,
-      executedAt: r.executedAt?.toISOString() ?? null,
-      executionError: r.executionError,
-      expiresAt: r.expiresAt?.toISOString() ?? null,
-    };
+    return approvalView(r);
   }
 }
