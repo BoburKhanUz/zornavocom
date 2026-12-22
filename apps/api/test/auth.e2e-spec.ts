@@ -1,0 +1,239 @@
+import { after, before, describe, it } from 'node:test';
+import { expect } from 'expect';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { authenticator } from 'otplib';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { bootApp, flushRedis, injector, lastOtp, resetDb, type Inject } from './utils';
+
+describe('Auth e2e: telefon → /me → refresh → logout', () => {
+  let app: NestFastifyApplication;
+  let http: Inject;
+  let prisma: PrismaService;
+
+  before(async () => {
+    await flushRedis();
+    app = await bootApp();
+    http = injector(app);
+    prisma = app.get(PrismaService);
+    await resetDb(prisma);
+  });
+
+  after(async () => {
+    await app.close();
+  });
+
+  async function phoneLogin(phone: string, headers: Record<string, string> = {}) {
+    const req = await http({ method: 'POST', url: '/auth/phone/request', payload: { phone } });
+    expect(req.statusCode).toBe(200);
+    expect(req.json()).toEqual({ sent: true, retryAfterSec: 60, expiresInSec: 300 });
+    const code = lastOtp(app, phone);
+    return http({ method: 'POST', url: '/auth/phone/verify', payload: { phone, code, displayName: 'Ali' }, headers });
+  }
+  const bearer = (t: string) => ({ authorization: `Bearer ${t}` });
+
+  it("to'liq oqim (Bearer / mobil)", async () => {
+    const phone = '+998901000001';
+    const res = await phoneLogin(phone);
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body).toMatchObject({ transport: 'bearer', mfaRequired: false, isNewUser: true, user: { phone, roles: ['listener'], displayName: 'Ali' } });
+    const { accessToken, refreshToken, expiresIn } = body.tokens;
+    expect(expiresIn).toBe(900);
+
+    const otp = await prisma.otpCode.findFirst({ where: { target: phone } });
+    expect(otp?.codeHash).toHaveLength(64);
+    expect(otp?.consumedAt).not.toBeNull();
+    const smsLog = await prisma.smsLog.findFirst({ where: { phone } });
+    expect(smsLog).toMatchObject({ provider: 'mock', status: 'sent' });
+    expect(smsLog?.messagePreview).toContain('******');
+
+    const me = await http({ method: 'GET', url: '/me', headers: bearer(accessToken) });
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toMatchObject({ phone, locale: 'uz-Latn', hideExplicit: false });
+
+    const patched = await http({ method: 'PATCH', url: '/me', headers: bearer(accessToken), payload: { locale: 'ru', hideExplicit: true } });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json()).toMatchObject({ locale: 'ru', hideExplicit: true });
+
+    const badPatch = await http({ method: 'PATCH', url: '/me', headers: bearer(accessToken), payload: { locale: 'de' } });
+    expect(badPatch.statusCode).toBe(400);
+    expect(badPatch.json()).toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
+
+    const refreshed = await http({ method: 'POST', url: '/auth/refresh', payload: { refreshToken } });
+    expect(refreshed.statusCode).toBe(200);
+    const t2 = refreshed.json().tokens;
+    expect(t2.refreshToken).not.toBe(refreshToken);
+
+    // Eski refresh tokenni qayta ishlatish → sessiya bekor, yangi tokenlar ham ishlamaydi
+    const reuse = await http({ method: 'POST', url: '/auth/refresh', payload: { refreshToken } });
+    expect(reuse.statusCode).toBe(401);
+    expect(reuse.json().code).toBe('REFRESH_TOKEN_REUSED');
+    expect((await http({ method: 'GET', url: '/me', headers: bearer(t2.accessToken) })).statusCode).toBe(401);
+
+    // Qayta kirish va logout
+    await flushRedis(); // daqiqalik OTP cheklovini tozalash
+    const again = (await phoneLogin(phone)).json();
+    expect(again.isNewUser).toBe(false);
+    const at = again.tokens.accessToken;
+    const sessions = await http({ method: 'GET', url: '/auth/sessions', headers: bearer(at) });
+    expect(sessions.json()).toHaveLength(1);
+    expect(sessions.json()[0].current).toBe(true);
+
+    const out = await http({ method: 'POST', url: '/auth/logout', headers: bearer(at) });
+    expect(out.statusCode).toBe(204);
+    expect((await http({ method: 'GET', url: '/me', headers: bearer(at) })).statusCode).toBe(401);
+    expect((await http({ method: 'POST', url: '/auth/refresh', payload: { refreshToken: again.tokens.refreshToken } })).statusCode).toBe(401);
+  });
+
+  it("noto'g'ri kod va himoyalangan marshrutlar", async () => {
+    const phone = '+998901000002';
+    await http({ method: 'POST', url: '/auth/phone/request', payload: { phone } });
+    const good = lastOtp(app, phone);
+    const bad = await http({ method: 'POST', url: '/auth/phone/verify', payload: { phone, code: good === '000000' ? '111111' : '000000' } });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json()).toMatchObject({ code: 'OTP_INVALID', details: { attemptsLeft: 4 } });
+    expect((await http({ method: 'GET', url: '/me' })).statusCode).toBe(401);
+    expect((await http({ method: 'GET', url: '/me', headers: { authorization: 'Bearer abc.def.ghi' } })).json().code).toBe('INVALID_ACCESS_TOKEN');
+    expect((await http({ method: 'POST', url: '/auth/phone/request', payload: { phone: '+79001234567' } })).statusCode).toBe(400);
+  });
+
+  it('web: httpOnly cookie + CSRF double-submit', async () => {
+    const res = await phoneLogin('+998901000003', { 'x-auth-transport': 'cookie' });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.tokens).toBeNull();
+    expect(body.transport).toBe('cookie');
+    const jar = Object.fromEntries(res.cookies.map((c) => [c.name, c.value]));
+    expect(jar.zv_at).toBeDefined();
+    expect(jar.zv_rt).toBeDefined();
+    expect(jar.zv_csrf).toBe(body.csrfToken);
+    const setCookie = ([] as string[]).concat(res.headers['set-cookie'] as string[]);
+    expect(setCookie.find((c) => c.startsWith('zv_at='))).toMatch(/HttpOnly/i);
+    expect(setCookie.find((c) => c.startsWith('zv_rt='))).toMatch(/Path=\/auth/);
+    expect(setCookie.find((c) => c.startsWith('zv_csrf='))).not.toMatch(/HttpOnly/i);
+
+    expect((await http({ method: 'GET', url: '/me', cookies: { zv_at: jar.zv_at } })).statusCode).toBe(200);
+    const noCsrf = await http({ method: 'PATCH', url: '/me', cookies: jar, payload: { locale: 'en' } });
+    expect(noCsrf.statusCode).toBe(403);
+    expect(noCsrf.json().code).toBe('CSRF_INVALID');
+    const wrongCsrf = await http({ method: 'PATCH', url: '/me', cookies: jar, headers: { 'x-csrf-token': 'x' }, payload: { locale: 'en' } });
+    expect(wrongCsrf.statusCode).toBe(403);
+    const ok = await http({ method: 'PATCH', url: '/me', cookies: jar, headers: { 'x-csrf-token': jar.zv_csrf }, payload: { locale: 'en' } });
+    expect(ok.statusCode).toBe(200);
+
+    expect((await http({ method: 'POST', url: '/auth/refresh', cookies: { zv_rt: jar.zv_rt, zv_csrf: jar.zv_csrf } })).statusCode).toBe(403);
+    const r = await http({ method: 'POST', url: '/auth/refresh', cookies: { zv_rt: jar.zv_rt, zv_csrf: jar.zv_csrf }, headers: { 'x-csrf-token': jar.zv_csrf } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().transport).toBe('cookie');
+  });
+
+  it("IDOR: boshqa foydalanuvchining sessiyasini o'chirib bo'lmaydi", async () => {
+    const a = (await phoneLogin('+998901000004')).json();
+    const b = (await phoneLogin('+998901000005')).json();
+    const bSessionId = (await http({ method: 'GET', url: '/auth/sessions', headers: bearer(b.tokens.accessToken) })).json()[0].id;
+    const attack = await http({ method: 'DELETE', url: `/auth/sessions/${bSessionId}`, headers: bearer(a.tokens.accessToken) });
+    expect(attack.statusCode).toBe(404);
+    expect((await http({ method: 'GET', url: '/me', headers: bearer(b.tokens.accessToken) })).statusCode).toBe(200);
+    expect((await http({ method: 'DELETE', url: `/auth/sessions/${bSessionId}`, headers: bearer(b.tokens.accessToken) })).statusCode).toBe(204);
+  });
+
+  it("email: ro'yxatdan o'tish, kirish, bir xil xato xabari (enumeration yo'q)", async () => {
+    const reg = await http({ method: 'POST', url: '/auth/email/register', payload: { email: 'Test@Example.com', password: 'Str0ngPassw0rd!', displayName: 'Vali' } });
+    expect(reg.statusCode).toBe(201);
+    expect(reg.json().user.email).toBe('test@example.com');
+    const dup = await http({ method: 'POST', url: '/auth/email/register', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!', displayName: 'X' } });
+    expect(dup.statusCode).toBe(409);
+    expect((await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!' } })).statusCode).toBe(200);
+    const wrongPass = await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'test@example.com', password: 'nope' } });
+    const noUser = await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'ghost@example.com', password: 'nope' } });
+    expect(wrongPass.json()).toEqual(noUser.json());
+    expect(wrongPass.json().code).toBe('INVALID_CREDENTIALS');
+    const identity = await prisma.authIdentity.findFirst({ where: { providerUserId: 'test@example.com' } });
+    expect(identity?.passwordHash).toMatch(/^\$argon2id\$/);
+  });
+
+  it('Telegram: imzo tekshiruvi', async () => {
+    const res = await http({ method: 'POST', url: '/auth/telegram', payload: { id: 1, first_name: 'A', auth_date: Math.floor(Date.now() / 1000), hash: 'deadbeef' } });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().code).toBe('INVALID_TELEGRAM_HASH');
+  });
+
+  it('xodim: 2FA majburiy, step-up, audit (append-only)', async () => {
+    const login = (await phoneLogin('+998901000006')).json();
+    const userId = login.user.id;
+    await prisma.userRole.create({ data: { userId, role: 'admin' } });
+    const r1 = (await http({ method: 'POST', url: '/auth/refresh', payload: { refreshToken: login.tokens.refreshToken } })).json();
+    expect(r1.mfaRequired).toBe(true);
+
+    const denied = await http({ method: 'GET', url: '/admin/settings', headers: bearer(r1.tokens.accessToken) });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().code).toBe('MFA_REQUIRED');
+
+    const setup = (await http({ method: 'POST', url: '/auth/mfa/totp/setup', headers: bearer(r1.tokens.accessToken) })).json();
+    expect(setup.otpauthUrl).toContain('otpauth://totp/');
+    const factor = await prisma.mfaFactor.findFirst({ where: { userId } });
+    expect(factor?.secretEnc).toMatch(/^v2:/);
+    expect(factor?.secretEnc).not.toContain(setup.secret);
+
+    const confirm = await http({ method: 'POST', url: '/auth/mfa/totp/confirm', headers: bearer(r1.tokens.accessToken), payload: { code: authenticator.generate(setup.secret) } });
+    expect(confirm.statusCode).toBe(200);
+    const { recoveryCodes, auth: a2 } = confirm.json();
+    expect(recoveryCodes).toHaveLength(10);
+    expect(a2.mfaRequired).toBe(false);
+    const at = a2.tokens.accessToken;
+
+    const allowed = await http({ method: 'GET', url: '/admin/settings', headers: bearer(at) });
+    expect(allowed.statusCode).toBe(200);
+    expect(allowed.json().min_play_seconds).toBe(30);
+
+    const put = await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: 6 } });
+    expect(put.statusCode).toBe(200);
+    expect(put.json()).toEqual({ key: 'free_skip_limit_per_hour', value: 6 });
+    const pub = (await http({ method: 'GET', url: '/settings/public' })).json();
+    expect(pub.free_skip_limit_per_hour).toBe(6);
+    expect(pub.platform_share_bps).toBeUndefined();
+
+    expect((await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: -1 } })).statusCode).toBe(400);
+
+    await prisma.session.updateMany({ where: { userId }, data: { reauthenticatedAt: new Date(Date.now() - 3600_000) } });
+    const stale = await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: 7 } });
+    expect(stale.json().code).toBe('STEP_UP_REQUIRED');
+    const su = await http({ method: 'POST', url: '/auth/step-up', headers: bearer(at), payload: { method: 'totp', code: recoveryCodes[0] } });
+    expect(su.statusCode).toBe(200);
+    const su2 = await http({ method: 'POST', url: '/auth/step-up', headers: bearer(at), payload: { method: 'totp', code: recoveryCodes[0] } });
+    expect(su2.json().code).toBe('MFA_INVALID_CODE');
+    expect((await http({ method: 'PUT', url: '/admin/settings/free_skip_limit_per_hour', headers: bearer(at), payload: { value: 7 } })).statusCode).toBe(200);
+
+    expect((await http({ method: 'DELETE', url: '/auth/mfa', headers: bearer(at) })).json().code).toBe('MFA_REQUIRED_FOR_STAFF');
+
+    await new Promise((r) => setTimeout(r, 100));
+    const logs = await prisma.auditLog.findMany({ where: { action: 'settings.update' } });
+    expect(logs.length).toBe(2);
+    expect(logs[0]).toMatchObject({ actorUserId: userId, entityType: 'setting', entityId: 'free_skip_limit_per_hour' });
+    await expect(prisma.auditLog.update({ where: { id: logs[0].id }, data: { action: 'tampered' } })).rejects.toThrow();
+    await expect(prisma.auditLog.delete({ where: { id: logs[0].id } })).rejects.toThrow();
+
+    expect((await http({ method: 'GET', url: '/admin/audit-logs', headers: bearer(at) })).statusCode).toBe(403);
+    const listener = (await phoneLogin('+998901000007')).json();
+    expect((await http({ method: 'GET', url: '/admin/settings', headers: bearer(listener.tokens.accessToken) })).statusCode).toBe(403);
+  });
+
+  it('health, metrics va xato formati', async () => {
+    const h = await http({ method: 'GET', url: '/health' });
+    expect(h.statusCode).toBe(200);
+    expect(h.json()).toMatchObject({ status: 'ok', checks: { database: { ok: true }, redis: { ok: true } } });
+    const nf = await http({ method: 'GET', url: '/does-not-exist' });
+    expect(nf.statusCode).toBe(404);
+    expect(nf.json()).toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
+
+    const m = await http({ method: 'GET', url: '/metrics' });
+    expect(m.statusCode).toBe(200);
+    const text = (m as unknown as { body: string }).body;
+    expect(text).toContain('http_request_duration_seconds_bucket');
+    expect(text).toContain('route="/health"');
+    expect(text).toContain('process_cpu_user_seconds_total');
+    // Proksi (Traefik/Cloudflare) orqali kelgan so'rovga yopiq
+    expect((await http({ method: 'GET', url: '/metrics', headers: { 'cf-connecting-ip': '1.2.3.4' } })).statusCode).toBe(404);
+    expect((await http({ method: 'GET', url: '/metrics', headers: { 'x-forwarded-for': '1.2.3.4' } })).statusCode).toBe(404);
+  });
+});

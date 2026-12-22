@@ -1,0 +1,123 @@
+import { $Enums } from '@prisma/client';
+import * as shared from '@zornavo/shared';
+
+/**
+ * Prisma enumlari packages/shared dagi ro'yxatlar bilan bir xil bo'lishi shart (API kontrakti va DB mos).
+ */
+const PAIRS: [keyof typeof $Enums, readonly string[]][] = [
+  ['Role', shared.ROLES],
+  ['LabelMemberRole', shared.LABEL_MEMBER_ROLES],
+  ['AuthProvider', shared.AUTH_PROVIDERS],
+  ['ContentStatus', shared.CONTENT_STATUSES],
+  ['ReleaseType', shared.RELEASE_TYPES],
+  ['AudioQuality', shared.AUDIO_QUALITIES],
+  ['PlaySource', shared.PLAY_SOURCES],
+  ['UserStatus', shared.USER_STATUSES],
+  ['Gender', shared.GENDERS],
+  ['DevicePlatform', shared.DEVICE_PLATFORMS],
+  ['SessionRevokeReason', shared.SESSION_REVOKE_REASONS],
+  ['OtpPurpose', shared.OTP_PURPOSES],
+  ['MfaFactorType', shared.MFA_FACTOR_TYPES],
+  ['SmsStatus', shared.SMS_STATUSES],
+  ['BanScope', shared.BAN_SCOPES],
+  ['DataRequestType', shared.DATA_REQUEST_TYPES],
+  ['DataRequestStatus', shared.DATA_REQUEST_STATUSES],
+  ['ArtistMemberRole', shared.ARTIST_MEMBER_ROLES],
+  ['PartnerStatus', shared.PARTNER_STATUSES],
+  ['PartnerKind', shared.PARTNER_KINDS],
+  ['ApplicationStatus', shared.APPLICATION_STATUSES],
+  ['ClaimStatus', shared.CLAIM_STATUSES],
+  ['InvitationStatus', shared.INVITATION_STATUSES],
+  ['LabelInvitationType', shared.LABEL_INVITATION_TYPES],
+  ['LabelArtistStatus', shared.LABEL_ARTIST_STATUSES],
+  ['RightsHolderType', shared.RIGHTS_HOLDER_TYPES],
+  ['TrackArtistRole', shared.TRACK_ARTIST_ROLES],
+  ['CreditRole', shared.CREDIT_ROLES],
+  ['TakedownReason', shared.TAKEDOWN_REASONS],
+  ['MediaAssetKind', shared.MEDIA_ASSET_KINDS],
+  ['MediaUsage', shared.MEDIA_USAGES],
+  ['MediaAssetStatus', shared.MEDIA_ASSET_STATUSES],
+  ['VideoQuality', shared.VIDEO_QUALITIES],
+  ['VideoSource', shared.VIDEO_SOURCES],
+  ['VideoType', shared.VIDEO_TYPES],
+  ['ModerationTargetType', shared.MODERATION_TARGET_TYPES],
+  ['ModerationStatus', shared.MODERATION_STATUSES],
+  ['ModerationAction', shared.MODERATION_ACTIONS],
+  ['ReportReason', shared.REPORT_REASONS],
+  ['ReportStatus', shared.REPORT_STATUSES],
+  ['CopyrightClaimStatus', shared.COPYRIGHT_CLAIM_STATUSES],
+  ['DisputeStatus', shared.DISPUTE_STATUSES],
+  ['FraudTargetType', shared.FRAUD_TARGET_TYPES],
+  ['FraudFlagStatus', shared.FRAUD_FLAG_STATUSES],
+  ['PlaylistVisibility', shared.PLAYLIST_VISIBILITIES],
+  ['PlaylistKind', shared.PLAYLIST_KINDS],
+  ['DownloadStatus', shared.DOWNLOAD_STATUSES],
+  ['CommentStatus', shared.COMMENT_STATUSES],
+  ['ShareTargetType', shared.SHARE_TARGET_TYPES],
+  ['ShareChannel', shared.SHARE_CHANNELS],
+  ['NotificationType', shared.NOTIFICATION_TYPES],
+  ['NotificationChannel', shared.NOTIFICATION_CHANNELS],
+  ['DeliveryStatus', shared.DELIVERY_STATUSES],
+  ['PushProvider', shared.PUSH_PROVIDERS],
+  ['CampaignStatus', shared.CAMPAIGN_STATUSES],
+  ['ChartPeriod', shared.CHART_PERIODS],
+  ['HomeSectionType', shared.HOME_SECTION_TYPES],
+  ['FeaturedTargetType', shared.FEATURED_TARGET_TYPES],
+  ['PublishStatus', shared.PUBLISH_STATUSES],
+  ['ImportJobType', shared.IMPORT_JOB_TYPES],
+  ['JobStatus', shared.JOB_STATUSES],
+  ['ImportRowStatus', shared.IMPORT_ROW_STATUSES],
+  ['MergeEntityType', shared.MERGE_ENTITY_TYPES],
+  ['ApprovalStatus', shared.APPROVAL_STATUSES],
+  ['TicketStatus', shared.TICKET_STATUSES],
+  ['TicketPriority', shared.TICKET_PRIORITIES],
+  ['TicketCategory', shared.TICKET_CATEGORIES],
+  ['ContractAudience', shared.CONTRACT_AUDIENCES],
+  ['ContractVersionStatus', shared.CONTRACT_VERSION_STATUSES],
+  ['SignatureMethod', shared.SIGNATURE_METHODS],
+  ['BillingPeriod', shared.BILLING_PERIODS],
+  ['SubscriptionStatus', shared.SUBSCRIPTION_STATUSES],
+  ['SubscriptionMemberRole', shared.SUBSCRIPTION_MEMBER_ROLES],
+  ['SubscriptionMemberStatus', shared.SUBSCRIPTION_MEMBER_STATUSES],
+  ['BillingProvider', shared.BILLING_PROVIDERS],
+  ['PaymentStatus', shared.PAYMENT_STATUSES],
+  ['PaymentPurpose', shared.PAYMENT_PURPOSES],
+  ['PaymentMethodType', shared.PAYMENT_METHOD_TYPES],
+  ['CardBrand', shared.CARD_BRANDS],
+  ['PaymentMethodStatus', shared.PAYMENT_METHOD_STATUSES],
+  ['RefundStatus', shared.REFUND_STATUSES],
+  ['FiscalReceiptStatus', shared.FISCAL_RECEIPT_STATUSES],
+  ['FiscalReceiptType', shared.FISCAL_RECEIPT_TYPES],
+  ['PromoCodeType', shared.PROMO_CODE_TYPES],
+  ['VerificationStatus', shared.VERIFICATION_STATUSES],
+  ['AdvertiserMemberRole', shared.ADVERTISER_MEMBER_ROLES],
+  ['AdCampaignStatus', shared.AD_CAMPAIGN_STATUSES],
+  ['AdFormat', shared.AD_FORMATS],
+  ['AdPlacement', shared.AD_PLACEMENTS],
+  ['AdPricingModel', shared.AD_PRICING_MODELS],
+  ['AdCreativeStatus', shared.AD_CREATIVE_STATUSES],
+  ['RoyaltyPeriodStatus', shared.ROYALTY_PERIOD_STATUSES],
+  ['RevenueSource', shared.REVENUE_SOURCES],
+  ['RoyaltyStatementStatus', shared.ROYALTY_STATEMENT_STATUSES],
+  ['LedgerEntryType', shared.LEDGER_ENTRY_TYPES],
+  ['PayoutAccountType', shared.PAYOUT_ACCOUNT_TYPES],
+  ['PayoutAccountStatus', shared.PAYOUT_ACCOUNT_STATUSES],
+  ['PayoutRequestStatus', shared.PAYOUT_REQUEST_STATUSES],
+  ['PayoutStatus', shared.PAYOUT_STATUSES],
+  ['AppPlatform', shared.APP_PLATFORMS],
+];
+
+describe('Prisma ↔ @zornavo/shared enumlari', () => {
+  it.each(PAIRS)('%s', (name, values) => {
+    expect(Object.values($Enums[name] as Record<string, string>)).toEqual([...values]);
+  });
+
+  it('barcha Prisma enumlari tekshirilgan', () => {
+    const checked = new Set(PAIRS.map(([n]) => n));
+    expect(Object.keys($Enums).filter((n) => !checked.has(n as keyof typeof $Enums))).toEqual([]);
+  });
+
+  it("PAYMENT_PROVIDERS BILLING_PROVIDERS ichida", () => {
+    for (const p of shared.PAYMENT_PROVIDERS) expect(shared.BILLING_PROVIDERS).toContain(p);
+  });
+});
