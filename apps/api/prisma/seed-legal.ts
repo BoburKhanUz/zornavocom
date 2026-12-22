@@ -112,6 +112,7 @@ export async function seedLegal(prisma: PrismaClient, dir = defaultLegalDir(), n
 if (require.main === module) {
   const prisma = new PrismaClient();
   seedLegal(prisma, process.argv[2] ? resolve(process.argv[2]) : undefined)
+    // eslint-disable-next-line no-console -- CLI natijasi
     .then((r) => console.log(`seed-legal: ${JSON.stringify(r)}`))
     .catch((e) => {
       console.error(e);
