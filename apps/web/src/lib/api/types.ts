@@ -10,6 +10,11 @@ import type {
   ArtistSummary,
   EmailLogin,
   EmailRegister,
+  LegalAccept,
+  LegalAcceptanceStatus,
+  LegalDocument,
+  LegalSlug,
+  LegalUpdate,
   Locale,
   TelegramLogin,
   TrackSummary,
@@ -116,5 +121,12 @@ export interface ZornavoApi {
     savedAlbums(): Promise<AlbumSummary[]>;
     history(): Promise<HistoryItem[]>;
     recordPlay(event: PlayEvent): Promise<void>;
+  };
+  /** Huquqiy hujjatlar (versiyalangan manba — API `/legal/*`). */
+  legal: {
+    document(slug: LegalSlug, locale: Locale): Promise<LegalDocument>;
+    updates(locale: Locale): Promise<LegalUpdate[]>;
+    acceptance(): Promise<LegalAcceptanceStatus>;
+    accept(codes?: LegalAccept['codes']): Promise<LegalAcceptanceStatus>;
   };
 }

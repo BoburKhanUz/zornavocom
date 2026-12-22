@@ -68,7 +68,8 @@ export class StudioContractsService {
   private async currentVersions(audience: ContractAudience) {
     const templates = await this.prisma.contractTemplate.findMany({
       where: { audience, isActive: true },
-      include: { versions: { where: { status: 'published' }, orderBy: { version: 'desc' }, take: 1, include: { texts: true } } },
+      // Kuchga kirgan versiya (13²-modda: yangi versiya e'lon qilingandan kamida 30 kun keyin kuchga kiradi).
+      include: { versions: { where: { status: 'published', OR: [{ effectiveAt: null }, { effectiveAt: { lte: new Date() } }] }, orderBy: { version: 'desc' }, take: 1, include: { texts: true } } },
       orderBy: { code: 'asc' },
     });
     return templates.filter((t) => t.versions.length).map((t) => ({ template: t, version: t.versions[0] }));

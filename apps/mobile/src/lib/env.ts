@@ -30,6 +30,8 @@ const appEnv = (Constants.expoConfig?.extra as { appEnv?: string } | undefined)?
 
 export const env = {
   apiUrl: rawApiUrl.replace(/\/+$/, ''),
+  /** Ommaviy veb-sayt (huquqiy hujjatlar sahifalari: /terms, /privacy ...). */
+  webUrl: (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://zornavo.com').replace(/\/+$/, ''),
   appEnv: appEnv ?? 'development',
   useMocks: resolveMobileUseMocks(process.env.EXPO_PUBLIC_USE_MOCKS, appEnv),
   /** Cloudflare Turnstile site key — ommaviy (maxfiy kalit faqat API serverda). */

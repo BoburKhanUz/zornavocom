@@ -20,6 +20,7 @@ import { isStaff, type AuthUser } from '../common/security/auth-user';
 import { maskEmail, maskPhone } from '../common/security/mask.util';
 import { requestMeta, type RequestMeta } from '../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
+import { LegalAcceptanceService } from '../legal/legal-acceptance.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
@@ -80,6 +81,7 @@ export class AuthService {
     private readonly emailAuth: EmailAuthService,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly integrations: IntegrationConfigService,
+    private readonly legal: LegalAcceptanceService,
   ) {}
 
   // ------------------------------------------------------------------ Telefon
@@ -129,6 +131,8 @@ export class AuthService {
         },
         include: { identities: true },
       });
+      // Ro'yxatdan o'tish shakli: "davom etish orqali shartlarga rozilik bildirasiz" — joriy versiyalar qayd etiladi.
+      await this.legal.recordRegistration(user.id, req ? requestMeta(req) : {}, locale);
       // Kirish email tasdiqlangandan keyin ochiladi (EMAIL_NOT_VERIFIED).
       await this.emailAuth.sendVerification(user.identities[0], locale);
     } catch (e) {
@@ -658,6 +662,8 @@ export class AuthService {
     const user = await this.users.findActiveById(userId);
     await this.users.assertCanLogin(user);
     const transport = wantsCookieTransport(ctx.req) ? 'cookie' : 'bearer';
+    // Yangi akkaunt (telefon/Google/Telegram/Apple): joriy oferta va maxfiylik versiyalarini qabul qilish yozuvi.
+    if (isNewUser) await this.legal.recordRegistration(userId, requestMeta(ctx.req), pickLocale(ctx.req));
     const { session, refreshToken } = await this.sessions.create(userId, requestMeta(ctx.req), transport);
     await this.prisma.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
     return this.buildResult(session, refreshToken, transport, ctx, isNewUser);

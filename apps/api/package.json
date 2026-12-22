@@ -17,6 +17,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "sh scripts/migrate.sh",
     "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
+    "prisma:seed-legal": "ts-node --transpile-only prisma/seed-legal.ts",
     "audit:deps": "pnpm audit --prod --audit-level=high",
     "prisma:partitions": "prisma db execute --schema prisma/schema.prisma --file prisma/sql/ensure-partitions.sql",
     "discovery": "node dist/cli/discovery-cli.js",

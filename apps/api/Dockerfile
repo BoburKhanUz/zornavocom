@@ -46,6 +46,9 @@ FROM base AS migrate
 ENV NODE_ENV=production npm_config_cache=/tmp/.npm npm_config_update_notifier=false
 WORKDIR /app
 COPY --from=build /out-migrate /app
+# Huquqiy hujjatlar manbasi (scripts/migrate.sh → prisma/seed-legal.ts).
+COPY --from=build /repo/docs/legal /app/legal-docs
+ENV LEGAL_DOCS_DIR=/app/legal-docs
 USER node
 ENTRYPOINT []
 CMD ["sh", "scripts/migrate.sh"]

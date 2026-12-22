@@ -28,6 +28,7 @@ import { AppConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
 import { ListenerModule } from './listener.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { LegalModule } from './legal/legal.module';
 import { MediaModule } from './media/media.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { PartnersModule } from './partners/partners.module';
@@ -85,6 +86,7 @@ function hasPinoPretty(): boolean {
       }),
     }),
     SettingsModule,
+    LegalModule,
     AuditModule,
     RbacModule,
     PolicyModule,

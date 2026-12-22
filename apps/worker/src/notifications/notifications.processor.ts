@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type NotificationChannel, type NotificationType } from '@prisma/client';
 import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
 import { notificationJobFromRow } from '../../../api/src/notifications/notification-job';
+import { NotificationsService } from '../../../api/src/notifications/notifications.service';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { SettingsService } from '../../../api/src/settings/settings.service';
 import { SmsService } from '../../../api/src/sms/sms.service';
@@ -12,6 +13,7 @@ import { WorkerMetrics } from '../common/metrics';
 import { QueueService } from '../common/queues';
 import { stableUuid } from '../common/stable-uuid';
 import { ExpoPushClient, isExpoToken, type ExpoMessage } from './expo-push';
+import { runLegalChangeNotify } from './legal-change';
 import { Mailer } from './mailer';
 import { channelAllowed, DEFAULT_CHANNELS, effectiveQuietHours, quietDelayMs, TRANSACTIONAL } from './policy';
 import { renderEmail, renderText } from './templates';
@@ -47,6 +49,7 @@ export class NotificationsProcessor implements QueueProcessor {
     private readonly queues: QueueService,
     private readonly metrics: WorkerMetrics,
     private readonly config: WorkerConfig,
+    private readonly notifications: NotificationsService,
   ) {}
 
   handlers(): JobHandlers {
@@ -56,6 +59,7 @@ export class NotificationsProcessor implements QueueProcessor {
       [JOBS.releaseFanoutChunk]: (d, ctx) => this.releaseFanoutChunk(d, ctx),
       [JOBS.pushReceipts]: (d) => this.pushReceipts(d),
       [JOBS.sendCampaign]: (d, ctx) => this.sendCampaign(d, ctx),
+      [JOBS.legalChangeNotify]: (d, ctx) => runLegalChangeNotify({ prisma: this.prisma, settings: this.settings, notifications: this.notifications, queues: this.queues }, d, ctx),
     };
   }
 
