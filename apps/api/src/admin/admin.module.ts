@@ -10,13 +10,15 @@ import { JobQueueService } from './common/job-queue.service';
 import { CatalogAdminController } from './catalog/catalog-admin.controller';
 import { CatalogAdminService } from './catalog/catalog-admin.service';
 import { CatalogOpsService } from './catalog/catalog-ops.service';
+import { EditorialController } from './editorial/editorial.controller';
+import { EditorialService } from './editorial/editorial.service';
 import { ModerationController } from './moderation/moderation.controller';
 import { ModerationService } from './moderation/moderation.service';
 
 @Module({
   imports: [AuthModule, CatalogModule, MediaModule],
-  controllers: [AdminController, AdminMeController, ModerationController, CatalogAdminController],
-  providers: [ApprovalService, AdminViewHelper, JobQueueService, ModerationService, CatalogAdminService, CatalogOpsService],
+  controllers: [AdminController, AdminMeController, ModerationController, CatalogAdminController, EditorialController],
+  providers: [ApprovalService, AdminViewHelper, JobQueueService, ModerationService, CatalogAdminService, CatalogOpsService, EditorialService],
   exports: [ApprovalService, JobQueueService],
 })
 export class AdminModule {}
