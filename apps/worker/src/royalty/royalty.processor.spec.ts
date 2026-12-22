@@ -21,7 +21,7 @@ describe('royalty job shell', () => {
   });
 
   it('hisobni ROYALTY_ENGINE ga topshiradi (kontrakt)', async () => {
-    const engine = { calculate: jest.fn().mockResolvedValue({ runId: 'r1', status: 'completed' }) };
+    const engine = { calculate: jest.fn().mockResolvedValue({ runId: 'r1', status: 'completed' }), executeRun: jest.fn() };
     const db = prisma();
     const p = new RoyaltyProcessor(db as never, engine);
     await expect(p.calculate({ month: '2026-04-01' }, ctx)).resolves.toEqual({ runId: 'r1', status: 'completed' });
@@ -30,14 +30,14 @@ describe('royalty job shell', () => {
   });
 
   it('tasdiqlangan davr qayta hisoblanmaydi, hisoblangan — faqat rerun bilan', async () => {
-    const engine = { calculate: jest.fn() };
+    const engine = { calculate: jest.fn(), executeRun: jest.fn() };
     await expect(new RoyaltyProcessor(prisma({ status: 'approved' }) as never, engine).calculate({ periodId: '0190f0f0-0000-7000-8000-000000000001' }, ctx)).resolves.toEqual({ skipped: 'period_approved' });
     await expect(new RoyaltyProcessor(prisma({ status: 'calculated' }) as never, engine).calculate({}, ctx)).resolves.toEqual({ skipped: 'already_calculated' });
     expect(engine.calculate).not.toHaveBeenCalled();
   });
 
   it('parallel hisob — vaqtinchalik xato (qayta urinish)', async () => {
-    const engine = { calculate: jest.fn() };
+    const engine = { calculate: jest.fn(), executeRun: jest.fn() };
     const p = new RoyaltyProcessor(prisma({}, { id: 'r0', createdAt: new Date() }) as never, engine);
     await expect(p.calculate({}, ctx)).rejects.not.toBeInstanceOf(PermanentJobError);
   });
@@ -56,5 +56,19 @@ describe('billing processor', () => {
     expect(Object.keys(h).sort()).toEqual(['billing.charge', 'billing.expire_pending', 'billing.fiscal_retry', 'billing.retention', 'billing.sweep']);
     await expect(h['billing.sweep']!({ limit: 500 } as never, ctx)).resolves.toEqual({ processed: 2 });
     expect(billing.run).toHaveBeenCalledWith('billing.sweep', { limit: 500 });
+  });
+});
+
+describe('royalty-execute-run', () => {
+  const ctx2 = { job: {} as never, log: pino({ level: 'silent' }), workDir: async () => '/tmp' };
+  it('run\'ni ROYALTY_ENGINE.executeRun ga topshiradi', async () => {
+    const engine = { calculate: jest.fn(), executeRun: jest.fn().mockResolvedValue({ runId: 'r9', status: 'completed' }) };
+    const p = new RoyaltyProcessor({} as never, engine);
+    await expect(p.executeRun({ runId: 'r9' }, ctx2)).resolves.toEqual({ runId: 'r9', status: 'completed' });
+    expect(engine.executeRun).toHaveBeenCalledWith('r9');
+  });
+  it('dvigatel ulanmagan — qaytarib bo\'lmaydigan xato', async () => {
+    const p = new RoyaltyProcessor({} as never, new RoyaltyEngineNotIntegrated());
+    await expect(p.executeRun({ runId: 'r9' }, ctx2)).rejects.toThrow(/ROYALTY_ENGINE_NOT_INTEGRATED/);
   });
 });

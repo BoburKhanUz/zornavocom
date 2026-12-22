@@ -9,6 +9,8 @@ import { getApi } from '@/lib/api';
 import { useResource, useUpdateRow } from '@/lib/hooks';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
+import { opsApi } from '@/lib/api-ext/ops';
+import { errorText } from '@/lib/api-ext/error-text';
 
 function PlanCard({ plan }: { plan: Plan }) {
   const { t, locale } = useT();
@@ -56,11 +58,16 @@ export default function PlansPage() {
             <p className="text-sm text-fg-muted">{t('plans.allFreeHint')}</p>
           </div>
           {settings.isLoading ? <Skeleton className="h-6 w-11" /> : (
-            <Switch checked={allFree} disabled={!can('settings.manage')} aria-label={t('plans.allFree')} onCheckedChange={async (v) => {
+            <Switch checked={allFree} disabled={!can('settings.manage') || !can('plans.manage')} aria-label={t('plans.allFree')} onCheckedChange={async (v) => {
               if (!(await stepUp('settings.update'))) return;
-              await api.action('settings.allFree', { value: v, target: 'allFree' });
-              qc.setQueryData(['settings'], { ...settings.data!, allFree: v });
-              toast.success(v ? t('plans.allFreeOn') : t('plans.allFreeOff'));
+              try {
+                // To'rt ko'z: o'zgarish boshqa admin tasdiqlagach qo'llanadi (Xavfsizlik → Tasdiqlashlar).
+                await opsApi().requestAllFree(v);
+                toast.success(t('xOps.approvalSent'), { description: v ? t('plans.allFreeOn') : t('plans.allFreeOff') });
+                await qc.invalidateQueries({ queryKey: ['res', 'approvals'] });
+              } catch (e) {
+                toast.error(errorText(e, t));
+              }
             }} />
           )}
         </CardBody>
@@ -74,7 +81,7 @@ export default function PlansPage() {
         resource="promoCodes"
         label={t('plans.promo')}
         searchText={(p) => p.code}
-        toolbar={<Button size="sm" onClick={() => setOpen(true)}><Plus /> {t('plans.newPromo')}</Button>}
+        toolbar={can('plans.manage') && <Button size="sm" onClick={() => setOpen(true)}><Plus /> {t('plans.newPromo')}</Button>}
         columns={[
           { id: 'code', header: t('cols.code'), primary: true, sortValue: (p) => p.code, cell: (p) => <span className="font-mono font-semibold text-fg">{p.code}</span> },
           { id: 'disc', header: t('cols.discount'), align: 'right', sortValue: (p) => p.discountPercent, cell: (p) => `${p.discountPercent}%` },
@@ -86,7 +93,7 @@ export default function PlansPage() {
         rowActions={(p: PromoCode) => <Switch checked={p.active} aria-label={`${p.code}: ${t('plans.active')}`} onCheckedChange={(v) => updPromo(p.code, { active: v }, { message: t('common.updated'), undoLabel: t('common.undo'), before: { active: p.active } })} />}
       />
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent title={t('plans.newPromo')} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setOpen(false)}>{t('common.cancel')}</Button><Button disabled={!parsed.success} onClick={async () => { if (!parsed.success) return; await api.create('promoCodes', parsed.data); await qc.invalidateQueries({ queryKey: ['res', 'promoCodes'] }); setOpen(false); setPromo({ code: '', discount: '20', max: '' }); toast.success(t('common.created')); }}>{t('common.create')}</Button></>}>
+        <DialogContent title={t('plans.newPromo')} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setOpen(false)}>{t('common.cancel')}</Button><Button disabled={!parsed.success} onClick={async () => { if (!parsed.success) return; try { await api.create('promoCodes', parsed.data); await qc.invalidateQueries({ queryKey: ['res', 'promoCodes'] }); setOpen(false); setPromo({ code: '', discount: '20', max: '' }); toast.success(t('common.created')); } catch (e) { toast.error(errorText(e, t)); } }}>{t('common.create')}</Button></>}>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field className="sm:col-span-3" label={t('cols.code')} hint="A–Z, 0–9, _ -" error={promo.code && !/^[A-Z0-9_-]{4,24}$/.test(promo.code) ? t('validation.invalid') : undefined}><Input className="font-mono uppercase" value={promo.code} maxLength={24} onChange={(e) => setPromo({ ...promo, code: e.target.value.toUpperCase() })} /></Field>
             <Field label={`${t('cols.discount')} (%)`}><Input inputMode="numeric" value={promo.discount} onChange={(e) => setPromo({ ...promo, discount: e.target.value.replace(/\D/g, '') })} /></Field>

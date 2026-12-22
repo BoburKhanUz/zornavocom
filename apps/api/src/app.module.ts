@@ -6,6 +6,9 @@ import type Redis from 'ioredis';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { AdminModule } from './admin/admin.module';
+import { QueueModule } from './admin/ops/queue-registry';
+import { AdminRoyaltiesModule } from './admin/royalties/admin-royalties.module';
+import { AdminOpsModule } from './admin/ops/admin-ops.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
@@ -93,6 +96,9 @@ function hasPinoPretty(): boolean {
     IntegrationsModule,
     BillingModule,
     AdminModule,
+    QueueModule,
+    AdminRoyaltiesModule,
+    AdminOpsModule,
     PartnersModule,
     ListenerModule,
     StudioModule,

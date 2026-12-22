@@ -108,3 +108,52 @@ export function proRata(poolMinor: bigint, plays: Map<string, bigint>): { amount
   }
   return { amounts, remainder: poolMinor - used };
 }
+
+export interface PlayWindow {
+  /** Hodisa sodir bo'lgan oy (occurred_at oralig'i). */
+  month: string;
+  start: Date;
+  end: Date;
+  /** received_at > shu (kechikkan hodisa: oy va oraliq oylar yopilgan vaqtlarning eng kechi). */
+  receivedAfter: Date | null;
+  /** received_at <= shu (o'z oyi yopilgan bo'lsa — yopilish vaqti). */
+  receivedAtOrBefore: Date | null;
+  late: boolean;
+}
+
+/**
+ * `target` oy run'iga kiradigan hodisa oynalari (attributePlay qoidasining SQL uchun teskari ko'rinishi):
+ * - o'z oyi: occurred_at ∈ target, received_at ≤ target.closedAt (yopilmagan bo'lsa chegarasiz);
+ * - kechikkan: oldingi X oy (lookback ichida) yopilgan va X..target−1 oylarining hammasi yopilgan bo'lsa,
+ *   occurred_at ∈ X, received_at > max(closedAt(X..target−1)) va ≤ target.closedAt.
+ * Qabul oynasi 14 kun bo'lgani uchun 3 oylik lookback yetarli.
+ */
+export function playWindowsFor(target: string, periods: PeriodState[], lookbackMonths = 3): PlayWindow[] {
+  const byMonth = new Map(periods.map((p) => [p.month, p]));
+  const targetClosed = byMonth.get(target)?.closedAt ?? null;
+  const out: PlayWindow[] = [{ month: target, ...tashkentMonthRange(target), receivedAfter: null, receivedAtOrBefore: targetClosed, late: false }];
+  for (let back = 1; back <= lookbackMonths; back++) {
+    let x = target;
+    for (let i = 0; i < back; i++) x = prevMonth(x);
+    // X va X dan target'gacha bo'lgan barcha oylar yopilgan bo'lishi kerak.
+    let maxClosed: Date | null = null;
+    let ok = true;
+    for (let m = x; m !== target; m = nextMonth(m)) {
+      const c = byMonth.get(m)?.closedAt;
+      if (!c) {
+        ok = false;
+        break;
+      }
+      if (!maxClosed || c > maxClosed) maxClosed = c;
+    }
+    if (!ok || !maxClosed) continue;
+    if (targetClosed && targetClosed <= maxClosed) continue;
+    out.push({ month: x, ...tashkentMonthRange(x), receivedAfter: maxClosed, receivedAtOrBefore: targetClosed, late: true });
+  }
+  return out;
+}
+
+export function prevMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`;
+}

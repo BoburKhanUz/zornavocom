@@ -32,7 +32,10 @@ import { ExpoPushClient } from './notifications/expo-push';
 import { Mailer } from './notifications/mailer';
 import { NotificationsProcessor } from './notifications/notifications.processor';
 import { PrivacyProcessor } from './privacy/privacy.processor';
-import { ROYALTY_ENGINE, RoyaltyEngineNotIntegrated } from './royalty/royalty-engine';
+import { RoyaltyCalculationService } from '../../api/src/royalty/royalty-calculation.service';
+import { RoyaltyInputsRepository } from '../../api/src/royalty/royalty-inputs.repository';
+import { ApiRoyaltyEngine } from './royalty/api-royalty-engine';
+import { ROYALTY_ENGINE } from './royalty/royalty-engine';
 import { RoyaltyProcessor } from './royalty/royalty.processor';
 import { SearchProcessor } from './search/search.processor';
 
@@ -79,8 +82,10 @@ const PROCESSORS = [
     StatsAggregator,
     PartitionMaintenance,
     RetentionService,
-    // Royalti dvigateli — INTEGRATSIYA NUQTASI (royalty-engine.ts): W5 API servisi birlashtirilgach shu yerda bog'lanadi.
-    { provide: ROYALTY_ENGINE, useClass: RoyaltyEngineNotIntegrated },
+    // Royalti dvigateli — API RoyaltyCalculationService (W5) ga bog'langan (api-royalty-engine.ts).
+    RoyaltyInputsRepository,
+    RoyaltyCalculationService,
+    { provide: ROYALTY_ENGINE, useClass: ApiRoyaltyEngine },
     ...PROCESSORS,
     {
       provide: QUEUE_PROCESSORS,

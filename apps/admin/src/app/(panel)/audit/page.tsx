@@ -1,34 +1,63 @@
 'use client';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
-import { Badge, Button, PageHeader, downloadCsv, formatDateTime } from '@zornavo/panel-ui';
+import { Download, Search } from 'lucide-react';
+import { Badge, Button, Card, CardBody, DataTable, Field, Input, PageHeader, formatDateTime, toast, useDebounced, useStepUp } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
-import { ResourceTable } from '@/components/resource-table';
+import { opsApi, type AuditQuery } from '@/lib/api-ext/ops';
+import { errorText } from '@/lib/api-ext/error-text';
 
 const tone = (a: string) => (a.includes('ban') || a.includes('reject') ? 'danger' : a.includes('impersonate') || a.includes('payout') || a.includes('settings') ? 'warning' : 'neutral');
+const toIso = (d: string, end = false) => (d ? new Date(`${d}T${end ? '23:59:59' : '00:00:00'}Z`).toISOString() : undefined);
 
+/** Audit jurnali: serverda qidiruv (matn, amal prefiksi, sana oralig'i) va CSV eksport (step-up talab qilinadi). */
 export default function AuditPage() {
   const { t, locale } = useT();
-  const q = useQuery({ queryKey: ['res', 'audit'], queryFn: () => getApi().list('audit') });
-  const actions = [...new Set((q.data ?? []).map((a) => a.action))].sort();
+  const stepUp = useStepUp();
+  const [text, setText] = useState('');
+  const [action, setAction] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const dq = useDebounced(text.trim(), 300);
+  const da = useDebounced(action.trim(), 300);
+  const query: AuditQuery = { q: dq || undefined, action: da || undefined, from: toIso(from), to: toIso(to, true), limit: 500 };
+  const q = useQuery({ queryKey: ['audit', query], queryFn: () => opsApi().audit(query) });
+  const exportCsv = async () => {
+    if (!(await stepUp('audit.export'))) return;
+    try {
+      await opsApi().downloadAuditCsv(query);
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
+  };
   return (
     <>
-      <PageHeader title={t('audit.title')} description={t('audit.subtitle')} actions={<Button variant="secondary" disabled={!q.data} onClick={() => downloadCsv(`zornavo-audit-${new Date().toISOString().slice(0, 10)}.csv`, [['at', 'actor', 'action', 'target', 'ip', 'details'], ...(q.data ?? []).map((a) => [a.at, a.actor, a.action, a.target, a.ip, a.details])])}><Download /> {t('audit.exportCsv')}</Button>} />
-      <ResourceTable
-        resource="audit"
+      <PageHeader title={t('audit.title')} description={t('audit.subtitle')} actions={<Button variant="secondary" disabled={!q.data?.length} onClick={() => void exportCsv()}><Download /> {t('audit.exportCsv')}</Button>} />
+      <Card className="mb-4">
+        <CardBody className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label={t('common.search')}><Input value={text} maxLength={100} placeholder={t('xSecurity.auditSearchHint')} onChange={(e) => setText(e.target.value)} /></Field>
+          <Field label={t('cols.action')}><Input className="font-mono" value={action} maxLength={100} placeholder="royalty." onChange={(e) => setAction(e.target.value)} /></Field>
+          <Field label={t('xSecurity.from')}><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label={t('xSecurity.to')}><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        </CardBody>
+      </Card>
+      <DataTable
         label={t('audit.title')}
-        searchText={(a) => `${a.actor} ${a.action} ${a.target} ${a.ip} ${a.details}`}
+        rows={q.data}
+        loading={q.isLoading}
+        error={q.error}
+        onRetry={() => void q.refetch()}
+        getRowId={(a) => a.id}
         initialSort={{ id: 'at', dir: 'desc' }}
         pageSize={25}
-        filters={[{ id: 'action', label: t('cols.action'), options: actions.map((a) => ({ value: a, label: a })), predicate: (a, v) => a.action === v }]}
+        empty={<span className="inline-flex items-center gap-2 text-fg-subtle"><Search className="size-4" /> {t('common.noResults')}</span>}
         columns={[
           { id: 'at', header: t('cols.date'), sortValue: (a) => a.at, cell: (a) => <span className="whitespace-nowrap">{formatDateTime(a.at, locale)}</span> },
           { id: 'actor', header: t('cols.admin'), primary: true, sortValue: (a) => a.actor, cell: (a) => a.actor },
-          { id: 'action', header: t('cols.action'), cell: (a) => <Badge tone={tone(a.action)} className="font-mono">{a.action}</Badge> },
-          { id: 'target', header: t('cols.target'), cell: (a) => <span className="font-mono text-xs">{a.target}</span> },
+          { id: 'action', header: t('cols.action'), cell: (a) => <Badge tone={tone(a.action)} className="max-w-full font-mono"><span className="truncate">{a.action}</span></Badge> },
+          { id: 'target', header: t('cols.target'), cell: (a) => <span className="break-all font-mono text-xs">{a.target}</span> },
           { id: 'ip', header: t('cols.ip'), cell: (a) => <span className="font-mono text-xs text-fg-subtle">{a.ip}</span>, hideOnMobile: true },
-          { id: 'details', header: t('audit.details'), cell: (a) => (a.details !== '{}' ? <code className="rounded bg-white/[0.05] px-1.5 py-0.5 text-xs text-fg-muted">{a.details}</code> : null), hideOnMobile: true },
+          { id: 'details', header: t('audit.details'), cell: (a) => (a.details !== '{}' ? <code className="block max-w-md truncate rounded bg-white/[0.05] px-1.5 py-0.5 text-xs text-fg-muted" title={a.details}>{a.details}</code> : null), hideOnMobile: true },
         ]}
       />
     </>

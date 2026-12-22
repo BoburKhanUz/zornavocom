@@ -45,6 +45,7 @@ describe('navbat kontrakti (producer ↔ consumer)', () => {
       [JOBS.searchIndex, { op: 'upsert', entity: 'track', ids: [id, id.replace('0b', '1c')] }],
       [JOBS.searchIndex, { op: 'reindex', entity: 'artist' }],
       [JOBS.releaseFanout, { targetType: 'album', targetId: id }],
+      [JOBS.royaltyExecuteRun, { runId: id }],
       [JOBS.privacyExport, { version: 1, requestId: id, userId: id, type: 'export', notBefore: new Date().toISOString(), requestedAt: new Date().toISOString() }],
       [JOBS.contractPdf, { type: 'contract-pdf', signatureId: id }],
       [JOBS.releasePublished, { kind: 'release.published', albumId: id, trackIds: [id], artistIds: [id] }],

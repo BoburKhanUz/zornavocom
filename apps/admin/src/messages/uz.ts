@@ -1,4 +1,8 @@
 import { commonUz } from '@zornavo/panel-ui';
+import { financeUz } from './ext/finance';
+import { opsUz } from './ext/ops';
+import { securityUz } from './ext/security';
+import { royaltyUz } from './ext/royalty';
 
 /** Admin panel matnlari — o'zbek (lotin). Kirill avtomatik transliteratsiya qilinadi. */
 export const uz = {
@@ -168,7 +172,7 @@ export const uz = {
   },
   finance: { title: 'Moliya paneli', subtitle: "Tushum, obunalar va qaytarishlar", mrr: 'Oylik takroriy tushum (MRR)', arpu: 'ARPU', subs: 'Faol obunalar', churn: 'Ketish (churn)', revenueChart: 'Tushum, 12 oy', byProvider: "To'lov tizimlari", refunds: 'Qaytarishlar' },
   ads: {
-    title: 'Reklama', subtitle: 'Banner, video va pleyer muqovasi reklamalari', new: 'Yangi kampaniya', types: { banner: 'Banner', video: 'Video', player_cover: 'Pleyer muqovasi' }, targeting: 'Nishon',
+    title: 'Reklama', subtitle: 'Banner, video va pleyer muqovasi reklamalari', new: 'Yangi kampaniya', types: { banner: 'Banner', video: 'Video', player_cover: 'Pleyer muqovasi', audio: 'Audio' }, targeting: 'Nishon',
     frequency: 'Chastota', frequencyHint: 'Har {n} ta trekdan keyin', budget: 'Limit', pause: "To'xtatish", resume: 'Davom ettirish', paused: "Kampaniya to'xtatildi", resumed: 'Kampaniya davom etmoqda', saved: 'Kampaniya saqlandi',
     advertiser: 'Reklama beruvchi', start: 'Boshlanishi', end: 'Tugashi', allRegions: 'Barcha viloyatlar', freeOnly: 'Faqat bepul foydalanuvchilarga',
   },
@@ -202,11 +206,15 @@ export const uz = {
   },
   approvals: {
     title: "To'rt ko'z tasdiqlari", subtitle: "Muhim amallar ikkinchi admin tomonidan tasdiqlanadi", approve: 'Tasdiqlash', reject: 'Rad etish', approvedMsg: "So'rov tasdiqlandi", rejectedMsg: "So'rov rad etildi",
-    own: "O'zingizniki", actions: { roles_grant: 'Rol berish', royalties_approve: 'Royaltini tasdiqlash', payouts_export: "To'lov eksporti", settings_update: 'Sozlamalarni o‘zgartirish', admins_create: "Admin qo'shish", integrations_update: "Integratsiya kalitlarini o'zgartirish", ip_allowlist_update: "IP ro'yxatini o'zgartirish" },
+    own: "O'zingizniki", actions: { roles_permissions: "Rolga ruxsat qo'shish", staff_mfa_reset: 'Xodim 2FA tiklash', takedown_restore: 'Shikoyatdan keyin tiklash', roles_grant: 'Rol berish', royalties_approve: 'Royaltini tasdiqlash', payouts_export: "To'lov eksporti", settings_update: 'Sozlamalarni o‘zgartirish', admins_create: "Admin qo'shish", integrations_update: "Integratsiya kalitlarini o'zgartirish", ip_allowlist_update: "IP ro'yxatini o'zgartirish" },
   },
   logins: { title: 'Kirishlar tarixi', subtitle: 'Admin akkauntlariga kirish urinishlari', success: 'Muvaffaqiyatli', failedLogin: 'Muvaffaqiyatsiz', location: 'Joylashuv' },
   ip: { title: 'IP ruxsat ro‘yxati', subtitle: "Admin panelga faqat shu manzillardan kirish mumkin (CIDR)", add: "Manzil qo'shish", cidr: 'CIDR', cidrHint: 'Masalan: 213.230.64.0/24', invalid: "CIDR formati noto'g'ri", label: 'Izoh', added: "So'rov yaratildi — ikkinchi admin tasdiqlashi kerak", removed: "O'chirish so'rovi yaratildi", currentIp: 'Sizning IP: {ip}', enforce: "Ro'yxatni majburiy qilish" },
   audit: { title: 'Audit jurnali', subtitle: "Adminlar va tizimning barcha muhim harakatlari", exportCsv: 'CSV eksport', details: 'Tafsilotlar', since: 'Davr' },
+  xFinance: financeUz,
+  xOps: opsUz,
+  xSecurity: securityUz,
+  xRoyalty: royaltyUz,
   integrations: {
     title: 'Integratsiyalar', subtitle: "Uchinchi tomon xizmatlari kalitlari: SMS, to'lov, kirish, pochta, push. Faqat super admin.",
     vaultNote: "Qiymatlar shifrlangan holda saqlanadi va hech qachon qayta ko'rsatilmaydi. Har bir o'zgarish qayta tasdiqlash talab qiladi va audit jurnaliga yoziladi.",

@@ -37,6 +37,8 @@ export const UPLOAD_RULES: Partial<Record<MediaUsage, UploadRule>> = {
   claim_evidence: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },
   avatar: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
   playlist_cover: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
+  // Reklama kreativlari (banner/audio/video/pleyer muqovasi) — faqat xodimlar (admin panel, ads.manage).
+  ad_creative: { kind: 'image_original', contentTypes: [...IMAGES, 'audio/mpeg', 'audio/aac', 'video/mp4'], maxBytes: 200 * MB, roles: ['staff'] },
 };
 
 export function sanitizeFilename(name: string | undefined): string {
