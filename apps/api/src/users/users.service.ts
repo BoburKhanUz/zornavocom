@@ -6,6 +6,8 @@ import { Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
 import { PrismaService } from '../prisma/prisma.service';
 import { RevocationService } from '../auth/revocation.service';
+import { applyPrivateSession, asStored, publicPreferences } from '../privacy/preferences';
+import { SettingsService } from '../settings/settings.service';
 
 const ME_INCLUDE = { roles: true, avatar: { select: { storageKey: true } } } satisfies Prisma.UserInclude;
 type UserWithRoles = Prisma.UserGetPayload<{ include: typeof ME_INCLUDE }>;
@@ -16,6 +18,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
     private readonly revocation: RevocationService,
+    private readonly settings: SettingsService,
   ) {}
 
   async findActiveById(id: string): Promise<UserWithRoles> {
@@ -25,12 +28,32 @@ export class UsersService {
   }
 
   async getMe(id: string): Promise<UserMe> {
-    return this.toMe(await this.findActiveById(id));
+    const user = await this.findActiveById(id);
+    const premium = (await this.settings.get('all_free_mode')) || Boolean(user.premiumUntil && user.premiumUntil > new Date());
+    return { ...this.toMe(user), premium };
   }
 
+  /**
+   * Profil va ijro sozlamalari. `audioQuality` va `privateSession` — `users.preferences` JSON'da
+   * (shaxsiy seans `private_session_hours` dan keyin o'zi o'chadi, oraliqlari tarixdan yashiriladi).
+   */
   async updateMe(id: string, patch: UpdateMe): Promise<UserMe> {
-    const user = await this.prisma.user.update({ where: { id }, data: patch, include: ME_INCLUDE });
-    return this.toMe(user);
+    const { audioQuality, privateSession, ...profile } = patch;
+    const data: Prisma.UserUpdateInput = { ...profile };
+    if (audioQuality !== undefined || privateSession !== undefined) {
+      const current = await this.findActiveById(id);
+      let prefs = { ...asStored(current.preferences) };
+      if (audioQuality !== undefined) prefs.audioQuality = audioQuality;
+      if (privateSession !== undefined) {
+        const active = publicPreferences(prefs).privateSession;
+        if (privateSession !== active || privateSession) {
+          prefs = applyPrivateSession(prefs, privateSession, await this.settings.get('private_session_hours'));
+        }
+      }
+      data.preferences = prefs as Prisma.InputJsonValue;
+    }
+    await this.prisma.user.update({ where: { id }, data });
+    return this.getMe(id);
   }
 
   /**
@@ -126,6 +149,7 @@ export class UsersService {
       roles: user.roles.map((r) => r.role),
       hideExplicit: user.hideExplicit,
       createdAt: user.createdAt.toISOString(),
+      preferences: publicPreferences(user.preferences),
     };
   }
 }

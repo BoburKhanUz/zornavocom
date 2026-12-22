@@ -139,7 +139,9 @@ export type ClientStreamInfo = z.infer<typeof clientStreamInfoSchema>;
 export const clientHistoryItemSchema = z.object({ playedAt: z.string(), track: trackSummarySchema });
 export type ClientHistoryItem = z.infer<typeof clientHistoryItemSchema>;
 
+/** `POST /plays` (listener.ts `playEventInputSchema` ning klient qismi). `clientEventId` — idempotentlik kaliti. */
 export const clientPlayEventSchema = z.object({
+  clientEventId: z.string().uuid().optional(),
   trackId: z.string(),
   source: z.enum(PLAY_SOURCES),
   listenedSec: z.number().int().min(0),

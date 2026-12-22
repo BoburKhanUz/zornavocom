@@ -25,6 +25,7 @@ import {
   type TelegramLogin,
   type UserMe,
 } from '@zornavo/shared';
+import { randomUUID } from 'expo-crypto';
 import { z } from 'zod';
 import { getInstallId } from '@/auth/deviceId';
 import { createSecureTokenStore } from '@/auth/tokenStore';
@@ -132,7 +133,8 @@ export const api = {
     unfollow: (artistId: string) => client.del(EP.followedArtist(artistId), { auth: 'required' }),
     savedAlbums: () => client.get(EP.savedAlbums, { auth: 'required', schema: clientListOf(albumSummarySchema) }),
     history: () => client.get(EP.history, { auth: 'required', schema: clientListOf(clientHistoryItemSchema) }),
-    recordPlay: (event: ClientPlayEvent) => client.post(EP.plays, event, { auth: 'required' }),
+    recordPlay: (event: ClientPlayEvent) =>
+      client.post(EP.plays, { ...event, clientEventId: event.clientEventId ?? randomUUID() }, { auth: 'required' }),
   },
   playlists: {
     mine: () => client.get(EP.myPlaylists, { auth: 'required', schema: clientListOf(clientPlaylistSummarySchema) }),

@@ -114,4 +114,59 @@ describe('ro\'yxatdan o\'tish (API: doim 202, sessiyasiz)', () => {
       ['POST', '/auth/logout/all'],
     ]);
   });
+
+  it('ro\'yxatlar: API sahifalangan {items} ham, massiv ham qabul qilinadi', async () => {
+    const track = {
+      id: '00000000-0000-4000-8000-000000000001',
+      title: 'T',
+      durationSec: 100,
+      explicit: false,
+      coverUrl: null,
+      playCount: 0,
+      artists: [],
+      album: null,
+    };
+    let paged = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(paged ? { items: [track], nextCursor: 'c' } : [track]), { status: 200 })),
+    );
+    const api = createHttpApi('https://api.test');
+    expect((await api.library.likedTracks()).map((t) => t.id)).toEqual([track.id]);
+    paged = false;
+    expect((await api.library.likedTracks()).map((t) => t.id)).toEqual([track.id]);
+  });
+
+  it('pleylist 404 bo\'lsa tahririyat to\'plami (/collections/:id) so\'raladi', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const path = new URL(url).pathname;
+        calls.push(path);
+        if (path.startsWith('/playlists/')) {
+          return new Response(JSON.stringify({ statusCode: 404, code: 'NOT_FOUND', message: 'x' }), { status: 404 });
+        }
+        return new Response(JSON.stringify({ statusCode: 500, code: 'X', message: 'stop' }), { status: 500 });
+      }),
+    );
+    const api = createHttpApi('https://api.test');
+    await expect(api.playlist('abc')).rejects.toMatchObject({ statusCode: 500 });
+    expect(calls).toEqual(['/playlists/abc', '/collections/abc']);
+  });
+
+  it('tinglash hodisasi clientEventId bilan yuboriladi (idempotentlik)', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return new Response(null, { status: 204 });
+      }),
+    );
+    const api = createHttpApi('https://api.test');
+    await api.library.recordPlay({ trackId: 't', source: 'album', listenedSec: 31 });
+    expect(bodies[0]).toMatchObject({ trackId: 't', listenedSec: 31 });
+    expect(String(bodies[0]!.clientEventId)).toMatch(/^[0-9a-f-]{36}$/);
+  });
 });

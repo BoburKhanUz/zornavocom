@@ -68,6 +68,8 @@ export const envSchema = z
     APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
     API_PORT: z.coerce.number().int().default(4000),
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+    /** Tinglovchi web ilovasi (ulashish havolalari, OG `url`, email havolalari `/verify-email` …): https://zornavo.com */
+    WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
      * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. Klient IP `CF-Connecting-IP` (bo'lmasa
@@ -128,8 +130,6 @@ export const envSchema = z
     GOOGLE_CLIENT_IDS: csv,
     /** Apple Sign In: ruxsat etilgan `aud` qiymatlari (iOS bundle ID, web Services ID), vergul bilan. */
     APPLE_CLIENT_IDS: csv,
-    /** Tinglovchi web manzili — email havolalari (`/verify-email`, `/reset-password`) shu yerga olib boradi. */
-    WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
     /**
      * Xat yuborish: `queue` — BullMQ `mail` navbati (worker SMTP orqali yuboradi); `console` — faqat dev/test:
      * xat (havola bilan) API logiga yoziladi. Productionda faqat `queue`.

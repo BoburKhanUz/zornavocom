@@ -6,9 +6,9 @@ import { Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
 import { PrismaService } from '../prisma/prisma.service';
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Slug'lar har doim kichik harfda saqlanadi (CHECK), shuning uchun oddiy tenglik indeksdan foydalanadi. */
-const idOrSlug = (v: string) => (UUID_RE.test(v) ? { id: v } : { slug: v.toLowerCase() });
+export const idOrSlug = (v: string) => (UUID_RE.test(v) ? { id: v } : { slug: v.toLowerCase() });
 
 /** Trekning asosiy relizi: e'lon qilingan eng birinchi albom (trek bir nechta relizda bo'lishi mumkin). */
 const PRIMARY_RELEASE = {
@@ -18,7 +18,7 @@ const PRIMARY_RELEASE = {
   select: { album: { select: { id: true, title: true, releaseDate: true, cover: { select: { storageKey: true } } } } },
 } satisfies Prisma.Track$releaseTracksArgs;
 
-const ARTIST_SELECT = {
+export const ARTIST_SELECT = {
   id: true,
   name: true,
   slug: true,
@@ -26,29 +26,29 @@ const ARTIST_SELECT = {
   avatar: { select: { storageKey: true } },
 } satisfies Prisma.ArtistSelect;
 
-const TRACK_INCLUDE = {
+export const TRACK_INCLUDE = {
   cover: { select: { storageKey: true } },
   releaseTracks: PRIMARY_RELEASE,
   artists: { orderBy: { position: 'asc' }, include: { artist: { select: ARTIST_SELECT } } },
 } satisfies Prisma.TrackInclude;
 
-const ALBUM_INCLUDE = {
+export const ALBUM_INCLUDE = {
   cover: { select: { storageKey: true } },
   artists: { orderBy: { position: 'asc' }, include: { artist: { select: ARTIST_SELECT } } },
 } satisfies Prisma.AlbumInclude;
 
-type TrackRow = Prisma.TrackGetPayload<{ include: typeof TRACK_INCLUDE }>;
-type AlbumRow = Prisma.AlbumGetPayload<{ include: typeof ALBUM_INCLUDE }>;
-type ArtistRow = Prisma.ArtistGetPayload<{ select: typeof ARTIST_SELECT }>;
+export type TrackRow = Prisma.TrackGetPayload<{ include: typeof TRACK_INCLUDE }>;
+export type AlbumRow = Prisma.AlbumGetPayload<{ include: typeof ALBUM_INCLUDE }>;
+export type ArtistRow = Prisma.ArtistGetPayload<{ select: typeof ARTIST_SELECT }>;
 
 /** Faqat tinglovchilarga ko'rinadigan kontent: chiqarilgan, o'chirilmagan, reliz vaqti kelgan. */
-const visibleTrack = (hideExplicit: boolean): Prisma.TrackWhereInput => ({
+export const visibleTrack = (hideExplicit: boolean): Prisma.TrackWhereInput => ({
   status: 'published',
   deletedAt: null,
   OR: [{ releaseAt: null }, { releaseAt: { lte: new Date() } }],
   ...(hideExplicit ? { explicit: false } : {}),
 });
-const visibleAlbum = (hideExplicit: boolean): Prisma.AlbumWhereInput => ({
+export const visibleAlbum = (hideExplicit: boolean): Prisma.AlbumWhereInput => ({
   status: 'published',
   deletedAt: null,
   OR: [{ releaseAt: null }, { releaseAt: { lte: new Date() } }],
@@ -67,13 +67,13 @@ export class CatalogService {
     return publicMediaUrl(this.config.get('CDN_PUBLIC_URL'), key);
   }
 
-  private async hideExplicitFor(userId?: string): Promise<boolean> {
+  async hideExplicitFor(userId?: string): Promise<boolean> {
     if (!userId) return false;
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { hideExplicit: true } });
     return u?.hideExplicit ?? false;
   }
 
-  private async likedSet(userId: string | undefined, trackIds: string[]): Promise<Set<string> | null> {
+  async likedSet(userId: string | undefined, trackIds: string[]): Promise<Set<string> | null> {
     if (!userId || !trackIds.length) return null;
     const rows = await this.prisma.trackLike.findMany({ where: { userId, trackId: { in: trackIds } }, select: { trackId: true } });
     return new Set(rows.map((r) => r.trackId));

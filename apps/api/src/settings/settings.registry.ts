@@ -74,6 +74,33 @@ export const SETTINGS = {
     default: { verifyTtlHours: 24, resetTtlMinutes: 30, changeTtlMinutes: 60, resendCooldownSec: 60, perEmailPerHour: 5, perIpPerHour: 20 },
     public: false,
   },
+  // ---------- Tinglovchi: kutubxona, pleyer, offline, izohlar, maxfiylik ----------
+  /** Bitta pleylistdagi maksimal treklar soni. */
+  playlist_max_tracks: { schema: z.number().int().min(1).max(100_000), default: 10_000, public: true },
+  /** Bitta foydalanuvchi yaratishi mumkin bo'lgan pleylistlar soni. */
+  playlist_max_per_user: { schema: z.number().int().min(1).max(100_000), default: 1_000, public: true },
+  /** Offline: bitta akkaunt nechta qurilmada yuklab olishi mumkin. */
+  offline_max_devices: { schema: z.number().int().min(1).max(20), default: 3, public: true },
+  /** Offline litsenziya muddati (kun) — keyin ilova onlayn qayta tekshiradi. */
+  offline_license_days: { schema: z.number().int().min(1).max(90), default: 30, public: true },
+  /** Bitta qurilmadagi maksimal offline treklar. */
+  offline_max_tracks_per_device: { schema: z.number().int().min(1).max(100_000), default: 10_000, public: true },
+  /** Bitta foydalanuvchi soatiga yozishi mumkin bo'lgan izohlar. */
+  comment_rate_limit_per_hour: { schema: z.number().int().min(1).max(1000), default: 30, public: false },
+  /** So'kinish filtri: taqiqlangan so'zlar (kichik harfda, butun so'z bo'yicha). */
+  comment_blocked_words: { schema: z.array(z.string().min(2).max(64)).max(5000), default: [] as string[], public: false },
+  /** Filtrga tushgan izoh: `pending` — moderatsiyaga, `reject` — rad etiladi. */
+  comment_profanity_action: { schema: z.enum(['pending', 'reject']), default: 'pending' as 'pending' | 'reject', public: false },
+  /** Barcha izohlar avval moderatsiyadan o'tadi. */
+  comment_premoderation: { schema: z.boolean(), default: false, public: false },
+  /** Bitta foydalanuvchi bitta trekni soatiga shundan ko'p hisoblangan tinglasa — firibgarlik belgisi. */
+  play_fraud_max_repeats_per_hour: { schema: z.number().int().min(1).max(1000), default: 12, public: false },
+  /** Shaxsiy seans necha soatdan keyin avtomatik o'chadi. */
+  private_session_hours: { schema: z.number().int().min(1).max(72), default: 6, public: true },
+  /** Akkauntni o'chirish so'rovi necha kundan keyin bajariladi (shu muddatda bekor qilish mumkin). */
+  account_deletion_grace_days: { schema: z.number().int().min(0).max(60), default: 14, public: true },
+  /** Ma'lumot eksporti so'rovlari orasidagi minimal vaqt (soat). */
+  data_export_cooldown_hours: { schema: z.number().int().min(0).max(720), default: 24, public: false },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;

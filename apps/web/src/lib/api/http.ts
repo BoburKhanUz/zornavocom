@@ -271,7 +271,18 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     track: (trackId) => request(EP.track(trackId), { schema: trackDetailSchema }),
     artist: (artistId) => request(EP.artist(artistId), { schema: artistDetailSchema }),
     album: (albumId) => request(EP.album(albumId), { schema: albumDetailSchema }),
-    playlist: (playlistId) => request(EP.playlist(playlistId), { schema: playlistDetailSchema }),
+    // Foydalanuvchi pleylistlari `/playlists/:id`, tahririyat to'plamlari `/collections/:id` (discovery).
+    // UI bitta `/playlist/:id` sahifasidan foydalanadi: 404 bo'lsa to'plam sifatida so'raladi.
+    playlist: async (playlistId) => {
+      try {
+        return await request(EP.playlist(playlistId), { schema: playlistDetailSchema });
+      } catch (e) {
+        if (e instanceof ApiError && e.statusCode === 404) {
+          return request(EP.collection(playlistId), { schema: playlistDetailSchema });
+        }
+        throw e;
+      }
+    },
     genres: () => request(EP.genres, { schema: clientListOf(genreSchema) }),
     genre: (genreId) => request(EP.genre(genreId), { schema: genreDetailSchema }),
     chart: (period) => request(EP.chart(period), { schema: chartSchema }),
@@ -298,7 +309,12 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       unfollowArtist: (a) => request(EP.followedArtist(a), { method: 'DELETE' }),
       savedAlbums: () => request(EP.savedAlbums, { schema: clientListOf(albumSummarySchema) }),
       history: () => request(EP.history, { schema: clientListOf(historyItemSchema) }),
-      recordPlay: (event) => request(EP.plays, { method: 'POST', body: event }),
+      // Idempotentlik: har tinglash uchun bitta clientEventId (qayta urinishda o'zgarmaydi).
+      recordPlay: (event) =>
+        request(EP.plays, {
+          method: 'POST',
+          body: { ...event, clientEventId: event.clientEventId ?? crypto.randomUUID() },
+        }),
     },
   };
 }
