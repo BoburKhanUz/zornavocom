@@ -8,6 +8,10 @@ import { StudioMfaGuard } from './common/studio-mfa.guard';
 import { StudioQueueService } from './common/studio-queue.service';
 import { StudioScopeService } from './common/studio-scope.service';
 import { StudioStorageService } from './common/studio-storage.service';
+import { StudioContractsController } from './contracts/studio-contracts.controller';
+import { StudioContractsService } from './contracts/studio-contracts.service';
+import { StudioLabelsController } from './labels/studio-labels.controller';
+import { StudioLabelsService } from './labels/studio-labels.service';
 import { StudioProfileController } from './profile/studio-profile.controller';
 import { StudioProfileService } from './profile/studio-profile.service';
 import { StudioReleasesController } from './releases/studio-releases.controller';
@@ -21,7 +25,7 @@ import { StudioUploadsService } from './uploads/studio-uploads.service';
 /** San'atkor va leybl kabinetlari API'si (`/studio/*`). */
 @Module({
   imports: [AuthModule, CatalogModule, PartnersModule, SmsModule],
-  controllers: [StudioController, StudioUploadsController, StudioProfileController, StudioReleasesController],
+  controllers: [StudioController, StudioUploadsController, StudioProfileController, StudioReleasesController, StudioLabelsController, StudioContractsController],
   providers: [
     StudioMfaGuard,
     StudioQueueService,
@@ -33,6 +37,8 @@ import { StudioUploadsService } from './uploads/studio-uploads.service';
     StudioProfileService,
     StudioReleasesService,
     StudioRevisionsService,
+    StudioLabelsService,
+    StudioContractsService,
   ],
   exports: [StudioQueueService, StudioStorageService],
 })

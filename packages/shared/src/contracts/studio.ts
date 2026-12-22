@@ -488,7 +488,7 @@ export const labelArtistInviteSchema = z.object({
   artistId: uuid.optional(),
   permissions: labelArtistPermissionsSchema,
   message: z.string().trim().max(1000).optional(),
-});
+}).refine((v) => Boolean(v.phone || v.email || v.artistId), { message: 'Telefon, email yoki artist kerak' });
 export type LabelArtistInvite = z.infer<typeof labelArtistInviteSchema>;
 
 export const labelMemberInviteSchema = z
