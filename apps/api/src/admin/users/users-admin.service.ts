@@ -257,13 +257,17 @@ export class UsersAdminService implements OnModuleInit {
   async revokeSessions(id: string, actor: AuthUser) {
     if (id === actor.id) throw Errors.forbidden('O\'z sessiyalaringizni bu yerda bekor qila olmaysiz', 'FOUR_EYES_SELF');
     await this.assertUser(id);
+    await this.assertNotPrivileged(id, actor);
     const n = await this.prisma.session.count({ where: { userId: id, revokedAt: null } });
     await this.revocation.revokeUser(id, 'admin_revoked');
     return { revoked: n };
   }
 
-  /** Xodimni (yoki super adminni) faqat `admins.manage` egasi bloklay oladi. */
-  private async assertNotPrivileged(id: string, actor: AuthUser) {
+  /**
+   * Xodimga (yoki super adminga) nisbatan blok/ban/sessiyalarni bekor qilish/view-as — faqat `admins.manage` egasi.
+   * AdminController (`/admin/users/:id/block|bans`) ham shu tekshiruvdan foydalanadi.
+   */
+  async assertNotPrivileged(id: string, actor: AuthUser) {
     if (isStaff(await this.users.rolesOf(id)) && !(await this.permissions.has(actor, 'admins.manage'))) throw Errors.forbidden('Xodimni bloklash uchun admins.manage kerak');
   }
 
@@ -286,6 +290,7 @@ export class UsersAdminService implements OnModuleInit {
   async startViewAs(id: string, reason: string, actor: AuthUser, meta: { ip: string | null; userAgent: string | null }) {
     if (id === actor.id) throw Errors.badRequest('VIEW_AS_SELF', 'O\'zingizni ko\'rish shart emas');
     await this.assertUser(id);
+    await this.assertNotPrivileged(id, actor);
     const minutes = await this.settings.get('impersonation_minutes');
     const s = await this.prisma.impersonationSession.create({
       data: { adminUserId: actor.id, targetUserId: id, reason, readOnly: true, ip: meta.ip, userAgent: meta.userAgent?.slice(0, 512) ?? null, expiresAt: new Date(Date.now() + minutes * 60_000) },

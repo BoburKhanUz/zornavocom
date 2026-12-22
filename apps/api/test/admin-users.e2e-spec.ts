@@ -65,6 +65,14 @@ describe('Admin foydalanuvchilar, qo\'llab-quvvatlash, maxfiylik', () => {
 
     const blocker = await fx.staff('+998903000405', 'users.block');
     expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/ban`, headers: bearer(blocker.at), payload: { reason: 'sinov sababi' } })).statusCode).toBe(403);
+    // SEC2-05: eski `/block`, `/bans`, sessiyalarni bekor qilish va view-as ham xodimga nisbatan admins.manage talab qiladi.
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/block`, headers: bearer(blocker.at), payload: { reason: 'sinov sababi' } })).statusCode).toBe(403);
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/bans`, headers: bearer(blocker.at), payload: { scope: 'full', reason: 'sinov sababi' } })).statusCode).toBe(403);
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/revoke-sessions`, headers: bearer(blocker.at) })).statusCode).toBe(403);
+    const peeker = await fx.staff('+998903000406', 'users.impersonate');
+    expect((await http({ method: 'POST', url: `/admin/users/${ops2.userId}/view-as`, headers: bearer(peeker.at), payload: { reason: 'xodim tarixini ko\'rish' } })).statusCode).toBe(403);
+    expect((await fx.prisma.user.findUniqueOrThrow({ where: { id: ops2.userId } })).status).toBe('active');
+    expect((await http({ method: 'GET', url: '/admin/me', headers: bearer(ops2.at) })).statusCode).toBe(200);
   });
 
   it('rollar: so\'rov 202, o\'zi tasdiqlay olmaydi, boshqa admin tasdiqlaydi → rol qo\'llanadi', async () => {
