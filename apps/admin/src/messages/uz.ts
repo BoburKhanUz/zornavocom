@@ -172,7 +172,7 @@ export const uz = {
   },
   finance: { title: 'Moliya paneli', subtitle: "Tushum, obunalar va qaytarishlar", mrr: 'Oylik takroriy tushum (MRR)', arpu: 'ARPU', subs: 'Faol obunalar', churn: 'Ketish (churn)', revenueChart: 'Tushum, 12 oy', byProvider: "To'lov tizimlari", refunds: 'Qaytarishlar' },
   ads: {
-    title: 'Reklama', subtitle: 'Banner, video va pleyer muqovasi reklamalari', new: 'Yangi kampaniya', types: { banner: 'Banner', video: 'Video', player_cover: 'Pleyer muqovasi' }, targeting: 'Nishon',
+    title: 'Reklama', subtitle: 'Banner, video va pleyer muqovasi reklamalari', new: 'Yangi kampaniya', types: { banner: 'Banner', video: 'Video', player_cover: 'Pleyer muqovasi', audio: 'Audio' }, targeting: 'Nishon',
     frequency: 'Chastota', frequencyHint: 'Har {n} ta trekdan keyin', budget: 'Limit', pause: "To'xtatish", resume: 'Davom ettirish', paused: "Kampaniya to'xtatildi", resumed: 'Kampaniya davom etmoqda', saved: 'Kampaniya saqlandi',
     advertiser: 'Reklama beruvchi', start: 'Boshlanishi', end: 'Tugashi', allRegions: 'Barcha viloyatlar', freeOnly: 'Faqat bepul foydalanuvchilarga',
   },

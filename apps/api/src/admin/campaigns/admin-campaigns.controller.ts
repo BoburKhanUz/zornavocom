@@ -18,7 +18,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { QueueRegistry } from '../ops/queue-registry';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
-/** Worker kontrakti: `notifications` navbati, job nomi `push-campaign`, ma'lumot `{ campaignId }`, jobId `push-campaign:<id>`. */
+/** Worker kontrakti: `notifications` navbati, job nomi `push-campaign`, ma'lumot `{ campaignId }`, jobId `push-campaign-<id>`. */
 export const PUSH_CAMPAIGN_JOB = 'push-campaign';
 
 type Audience = z.infer<typeof pushAudienceSchema>;
@@ -132,7 +132,7 @@ export class AdminCampaignsController {
       where: { id },
       data: { status: 'scheduled', scheduledAt: at, approvedById: user.id, stats: { ...EMPTY_STATS, targeted: Number(aud?.n ?? 0n) } },
     });
-    const jobId = `${PUSH_CAMPAIGN_JOB}:${id}`;
+    const jobId = `${PUSH_CAMPAIGN_JOB}-${id}`;
     const q = this.queues.get(NOTIFICATIONS_QUEUE);
     const existing = await q.getJob(jobId);
     if (existing && (await existing.isDelayed())) await existing.remove();
@@ -145,7 +145,7 @@ export class AdminCampaignsController {
   async cancel(@Param('id', new ParseUUIDPipe()) id: string): Promise<PushCampaignDetail> {
     const cur = await this.must(id);
     if (!['draft', 'scheduled'].includes(cur.status)) throw Errors.conflict('CAMPAIGN_NOT_CANCELLABLE', 'Yuborilayotgan kampaniyani bekor qilib bo\'lmaydi');
-    const job = await this.queues.get(NOTIFICATIONS_QUEUE).getJob(`${PUSH_CAMPAIGN_JOB}:${id}`);
+    const job = await this.queues.get(NOTIFICATIONS_QUEUE).getJob(`${PUSH_CAMPAIGN_JOB}-${id}`);
     if (job && (await job.isDelayed())) await job.remove();
     return this.detail(await this.prisma.pushCampaign.update({ where: { id }, data: { status: 'cancelled' } }));
   }
@@ -227,7 +227,7 @@ export function audienceSql(a: Audience): Prisma.Sql {
   if (a.segment === 'premium') conds.push(Prisma.sql`u.premium_until >= now()`);
   if (a.segment === 'inactive7') conds.push(Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - interval '7 days')`);
   if (a.segment === 'artists') conds.push(Prisma.sql`EXISTS (SELECT 1 FROM artist_members am WHERE am.user_id = u.id)`);
-  if (a.inactiveDays) conds.push(Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - make_interval(days => ${a.inactiveDays}))`);
+  if (a.inactiveDays) conds.push(Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - make_interval(days => ${a.inactiveDays}::int))`);
   if (a.locales.length) conds.push(Prisma.sql`${loc} = ANY(${a.locales}::text[])`);
   if (a.platforms.length) conds.push(Prisma.sql`${plat} = ANY(${a.platforms}::text[])`);
   if (a.plans.length) {

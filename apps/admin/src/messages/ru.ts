@@ -172,7 +172,7 @@ export const ru: DeepStrings<AdminMessages> = {
   },
   finance: { title: 'Финансы', subtitle: 'Выручка, подписки и возвраты', mrr: 'Ежемесячная выручка (MRR)', arpu: 'ARPU', subs: 'Активные подписки', churn: 'Отток (churn)', revenueChart: 'Выручка, 12 месяцев', byProvider: 'Платёжные системы', refunds: 'Возвраты' },
   ads: {
-    title: 'Реклама', subtitle: 'Баннеры, видео и реклама на обложке плеера', new: 'Новая кампания', types: { banner: 'Баннер', video: 'Видео', player_cover: 'Обложка плеера' }, targeting: 'Таргетинг',
+    title: 'Реклама', subtitle: 'Баннеры, видео и реклама на обложке плеера', new: 'Новая кампания', types: { banner: 'Баннер', video: 'Видео', player_cover: 'Обложка плеера', audio: 'Аудио' }, targeting: 'Таргетинг',
     frequency: 'Частота', frequencyHint: 'После каждых {n} треков', budget: 'Лимит', pause: 'Приостановить', resume: 'Возобновить', paused: 'Кампания приостановлена', resumed: 'Кампания возобновлена', saved: 'Кампания сохранена',
     advertiser: 'Рекламодатель', start: 'Начало', end: 'Окончание', allRegions: 'Все области', freeOnly: 'Только бесплатным пользователям',
   },

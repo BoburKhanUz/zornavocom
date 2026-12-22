@@ -172,7 +172,7 @@ export const en: DeepStrings<AdminMessages> = {
   },
   finance: { title: 'Finance', subtitle: 'Revenue, subscriptions and refunds', mrr: 'Monthly recurring revenue (MRR)', arpu: 'ARPU', subs: 'Active subscriptions', churn: 'Churn', revenueChart: 'Revenue, 12 months', byProvider: 'Payment providers', refunds: 'Refunds' },
   ads: {
-    title: 'Ads', subtitle: 'Banner, video and player-cover ads', new: 'New campaign', types: { banner: 'Banner', video: 'Video', player_cover: 'Player cover' }, targeting: 'Targeting',
+    title: 'Ads', subtitle: 'Banner, video and player-cover ads', new: 'New campaign', types: { banner: 'Banner', video: 'Video', player_cover: 'Player cover', audio: 'Audio' }, targeting: 'Targeting',
     frequency: 'Frequency', frequencyHint: 'After every {n} tracks', budget: 'Cap', pause: 'Pause', resume: 'Resume', paused: 'Campaign paused', resumed: 'Campaign resumed', saved: 'Campaign saved',
     advertiser: 'Advertiser', start: 'Start', end: 'End', allRegions: 'All regions', freeOnly: 'Free users only',
   },

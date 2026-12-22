@@ -209,7 +209,7 @@ export const royaltyPeriodSchema = z.object({
 export type RoyaltyPeriod = z.infer<typeof royaltyPeriodSchema>;
 
 // ---------- Reklama ----------
-export const AD_TYPES = ['banner', 'video', 'player_cover'] as const;
+export const AD_TYPES = ['banner', 'video', 'player_cover', 'audio'] as const;
 export const DEVICE_TYPES = ['android', 'ios', 'web'] as const;
 export const adCampaignSchema = z.object({
   id: z.string(),

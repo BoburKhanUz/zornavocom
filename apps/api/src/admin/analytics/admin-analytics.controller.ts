@@ -95,7 +95,7 @@ export class AdminAnalyticsController {
       this.prisma.$queryRaw<Array<{ d: Date; dau: bigint; wau: bigint; mau: bigint }>>`
         WITH act AS (
           SELECT DISTINCT user_id, (occurred_at AT TIME ZONE ${TZ})::date AS d
-          FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days + 30})
+          FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days + 30}::int)
         ), days AS (
           SELECT generate_series((now() AT TIME ZONE ${TZ})::date - ${days - 1}::int, (now() AT TIME ZONE ${TZ})::date, interval '1 day')::date AS d
         )
@@ -119,23 +119,23 @@ export class AdminAnalyticsController {
         SELECT sz.cohort, sz.size, COALESCE(act.wk, 0)::int AS wk, count(act.id) AS active
         FROM sz LEFT JOIN act ON act.cohort = sz.cohort GROUP BY 1, 2, 3 ORDER BY 1, 3`,
       this.prisma.$queryRaw<Array<{ signups: bigint; played: bigint; engaged: bigint; premium: bigint }>>`
-        WITH u AS (SELECT id FROM users WHERE created_at >= now() - make_interval(days => ${days}) AND deleted_at IS NULL),
-        pc AS (SELECT user_id, count(*) AS plays FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}) AND counted AND user_id IN (SELECT id FROM u) GROUP BY 1)
+        WITH u AS (SELECT id FROM users WHERE created_at >= now() - make_interval(days => ${days}::int) AND deleted_at IS NULL),
+        pc AS (SELECT user_id, count(*) AS plays FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int) AND counted AND user_id IN (SELECT id FROM u) GROUP BY 1)
         SELECT (SELECT count(*) FROM u) AS signups,
                (SELECT count(*) FROM pc) AS played,
                (SELECT count(*) FROM pc WHERE plays >= 5) AS engaged,
                (SELECT count(DISTINCT s.user_id) FROM subscriptions s WHERE s.user_id IN (SELECT id FROM u) AND s.status IN ('active','trialing','past_due','canceled','expired')) AS premium`,
       this.prisma.$queryRaw<Array<{ q: string; c: bigint }>>`
-        SELECT lower(trim(query)) AS q, count(*) AS c FROM search_history WHERE created_at >= now() - make_interval(days => ${days}) GROUP BY 1 ORDER BY 2 DESC LIMIT 20`,
+        SELECT lower(trim(query)) AS q, count(*) AS c FROM search_history WHERE created_at >= now() - make_interval(days => ${days}::int) GROUP BY 1 ORDER BY 2 DESC LIMIT 20`,
       // Natijaga bosilmagan qidiruvlar (nol natija jurnali yo'q — eng yaqin ko'rsatkich).
       this.prisma.$queryRaw<Array<{ q: string; c: bigint }>>`
-        SELECT lower(trim(query)) AS q, count(*) AS c FROM search_history WHERE created_at >= now() - make_interval(days => ${days}) GROUP BY 1
+        SELECT lower(trim(query)) AS q, count(*) AS c FROM search_history WHERE created_at >= now() - make_interval(days => ${days}::int) GROUP BY 1
         HAVING count(*) FILTER (WHERE clicked_id IS NOT NULL) = 0 ORDER BY 2 DESC LIMIT 20`,
       this.prisma.$queryRaw<Array<{ name: string | null; users: bigint }>>`
         SELECT COALESCE(NULLIF(city, ''), region_code, country_code) AS name, count(DISTINCT user_id) AS users
-        FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}) GROUP BY 1 ORDER BY 2 DESC LIMIT 15`,
+        FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int) GROUP BY 1 ORDER BY 2 DESC LIMIT 15`,
       this.prisma.$queryRaw<Array<{ platform: string | null; users: bigint }>>`
-        SELECT platform::text, count(DISTINCT user_id) AS users FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}) GROUP BY 1 ORDER BY 2 DESC`,
+        SELECT platform::text, count(DISTINCT user_id) AS users FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int) GROUP BY 1 ORDER BY 2 DESC`,
     ]);
     const byCohort = new Map<string, { size: number; weeks: number[] }>();
     for (const r of cohorts) {
