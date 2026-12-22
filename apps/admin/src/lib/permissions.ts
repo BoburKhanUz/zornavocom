@@ -10,7 +10,7 @@ export type SectionId =
   | 'users' | 'support' | 'privacy' | 'artists' | 'contracts'
   | 'fraud' | 'copyright' | 'plans' | 'payments' | 'royalties' | 'finance'
   | 'ads' | 'notifications' | 'health' | 'flags' | 'settings'
-  | 'admins' | 'roles' | 'approvals' | 'logins' | 'ip' | 'audit';
+  | 'admins' | 'roles' | 'approvals' | 'logins' | 'ip' | 'audit' | 'integrations';
 
 export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   dashboard: 'dashboard.view',
@@ -48,6 +48,7 @@ export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   logins: 'security.manage',
   ip: 'security.manage',
   audit: 'audit.read',
+  integrations: 'integrations.manage',
 };
 
 /** Qadam-baqadam qayta autentifikatsiya talab qilinadigan amallar. */
@@ -78,6 +79,7 @@ export const SECTION_PATHS: [string, SectionId][] = (
     ['/copyright', 'copyright'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/finance', 'finance'], ['/ads', 'ads'],
     ['/notifications', 'notifications'], ['/ops/health', 'health'], ['/ops/flags', 'flags'], ['/settings', 'settings'], ['/security/admins', 'admins'],
     ['/security/roles', 'roles'], ['/security/approvals', 'approvals'], ['/security/logins', 'logins'], ['/security/ip', 'ip'], ['/audit', 'audit'],
+    ['/integrations', 'integrations'],
   ] as [string, SectionId][]
 ).sort((a, b) => b[0].length - a[0].length);
 
