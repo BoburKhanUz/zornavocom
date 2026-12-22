@@ -66,15 +66,13 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
+// SEC2-N06: prefetch (RSC) so'rovlari ham middleware'dan o'tadi — CSP har javobda. Qolgan xavfsizlik
+// sarlavhalari next.config `headers()` orqali barcha javoblarga (statik fayllar ham) qo'yiladi.
 export const config = {
   matcher: [
     {
       source:
         '/((?!_next/static|_next/image|favicon|icon|covers/|audio/|health|robots.txt|manifest.webmanifest).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
     },
   ],
 };

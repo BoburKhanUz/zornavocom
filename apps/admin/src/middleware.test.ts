@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { AUTH_COOKIES } from '@zornavo/shared';
 import { ACCESS_COOKIE, MOCK_SESSION_COOKIE, REFRESH_COOKIE } from '@zornavo/panel-ui/security';
-import { middleware } from './middleware';
+import { config as middlewareConfig, middleware } from './middleware';
+import { securityHeaders } from '@zornavo/panel-ui/security';
+import { staticSecurityHeaders } from '../next.config';
 
 const HOST = 'admin.localhost';
 const req = (path: string, cookies: Record<string, string> = {}) =>
@@ -56,5 +58,21 @@ describe('middleware — sessiya cookie kelishuvi (@zornavo/shared)', () => {
     process.env = { ...saved, USE_MOCKS: 'true', NODE_ENV: 'production' };
     delete process.env.ALLOW_MOCKS_IN_PROD;
     expect(() => middleware(req('/releases', { [MOCK_SESSION_COOKIE]: 'super_admin' }))).toThrow(/rad etildi/);
+  });
+
+  it('SEC2-N06: prefetch so\'rovlari ham CSP va xavfsizlik sarlavhalarini oladi', () => {
+    const r = new NextRequest(new URL('/releases', `https://${HOST}`), {
+      headers: { host: HOST, cookie: `${AUTH_COOKIES.access}=x`, 'next-router-prefetch': '1', rsc: '1', purpose: 'prefetch' },
+    });
+    const res = middleware(r);
+    expect(res.headers.get('content-security-policy')).toMatch(/script-src [^;]*'nonce-/);
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(JSON.stringify(middlewareConfig.matcher)).not.toMatch(/prefetch|missing/);
+  });
+
+  it('SEC2-N06: next.config statik sarlavhalari middleware bilan bir xil', () => {
+    for (const dev of [true, false]) {
+      expect(Object.fromEntries(staticSecurityHeaders(dev).map((h) => [h.key, h.value]))).toEqual(securityHeaders(dev));
+    }
   });
 });
