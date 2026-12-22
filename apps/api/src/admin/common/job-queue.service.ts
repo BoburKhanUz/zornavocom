@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { JOBS, SEARCH_ENTITIES, type DomainEventJob, type SearchEntity } from '@zornavo/shared';
+import { SEARCH_ENTITIES, type DomainEventJob, type SearchEntity } from '@zornavo/shared';
 import type { JobsOptions } from 'bullmq';
 import { ListenerQueuesService } from '../../notifications/listener-queues.service';
 import { QueueProducer } from '../../queues/queue-producer.service';
