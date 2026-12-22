@@ -50,7 +50,12 @@ DRILL_ROWS="${DRILL_ROWS:-20000}"
 PG_BIN="${PG_BIN:-$(ls -d /usr/lib/postgresql/16/bin 2>/dev/null || dirname "$(command -v pg_ctl)")}"
 bucket="${WALG_S3_PREFIX#s3://}"; bucket="${bucket%%/*}"
 export BACKUP_R2_BUCKET="${BACKUP_R2_BUCKET:-$bucket}"
-export APP_ENV="${APP_ENV:-drill}"
+# APP_ENV majburan "drill": mantiqiy dump logical/drill/ ga tushadi (backup konteynerida APP_ENV=production bo'lsa ham
+# production dump'lari va ularning retention'iga tegilmaydi).
+export APP_ENV="${DRILL_APP_ENV:-drill}"
+[[ "$APP_ENV" != "production" ]] || { echo "DRILL_APP_ENV=production taqiqlangan" >&2; exit 2; }
+# Skriptlar ichidagi Telegram xabarlari (masalan verify-restore "✅ Oylik sinov") drill'da yuborilmaydi.
+[[ "${DRILL_NOTIFY:-false}" == "true" ]] || unset TELEGRAM_ALERT_BOT_TOKEN TELEGRAM_ALERT_CHAT_ID
 export AWS_REGION="${AWS_REGION:-us-east-1}" AWS_S3_FORCE_PATH_STYLE=true
 export WALG_COMPRESSION_METHOD="${WALG_COMPRESSION_METHOD:-zstd}" WALG_DELTA_MAX_STEPS=0
 export BACKUP_S3_PROVIDER="${BACKUP_S3_PROVIDER:-Other}"

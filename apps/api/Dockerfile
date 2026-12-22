@@ -50,6 +50,9 @@ WORKDIR /app
 COPY --from=build /out-migrate /app
 # Huquqiy hujjatlar manbasi (scripts/migrate.sh → prisma/seed-legal.ts).
 COPY --from=build /repo/docs/legal /app/legal-docs
+# Bir martalik boshlang'ich seed (prisma/seed.ts — docs/runbooks/first-deploy.md 7-bosqich) settings registry'ni
+# manbadan import qiladi; paket `files` ro'yxatida src yo'q.
+COPY --from=build /repo/apps/api/src/settings/settings.registry.ts /app/src/settings/settings.registry.ts
 ENV LEGAL_DOCS_DIR=/app/legal-docs
 USER node
 ENTRYPOINT []

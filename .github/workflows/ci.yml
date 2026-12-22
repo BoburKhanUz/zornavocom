@@ -269,7 +269,8 @@ jobs:
         if: matrix.smoke == 'migrate'
         run: |
           docker run --rm --read-only --tmpfs /tmp --entrypoint sh "$IMAGE" -c \
-            './node_modules/.bin/prisma --version && ls prisma/migrations/*/migration.sql >/dev/null && test -f scripts/migrate.sh'
+            './node_modules/.bin/prisma --version && ls prisma/migrations/*/migration.sql >/dev/null && test -f scripts/migrate.sh \
+             && test -x node_modules/.bin/ts-node && test -f prisma/seed.ts && test -f src/settings/settings.registry.ts'
 
       - name: Smoke — worker (ffmpeg, fpcalc, shrift, modul)
         if: matrix.smoke == 'worker'
