@@ -1,6 +1,8 @@
 import {
   CLIENT_ENDPOINTS,
   clientDownloadLicenseSchema,
+  clientDownloadValidateResultSchema,
+  clientListOf,
   clientPlaylistDetailSchema,
   clientPlaylistSummarySchema,
   sessionSchema,
@@ -93,7 +95,7 @@ describe('mock server: yangi yo\'llar (CLIENT_ENDPOINTS bilan bir xil)', () => {
     const { client, login } = authedMock();
     await login();
     await client.request('PUT', CLIENT_ENDPOINTS.likedTrack(T3), { auth: 'required' });
-    const liked = await client.get<{ id: string }[]>(CLIENT_ENDPOINTS.likedTracks, { auth: 'required', schema: z.array(z.object({ id: z.string() })) });
+    const liked = await client.get(CLIENT_ENDPOINTS.likedTracks, { auth: 'required', schema: clientListOf(z.object({ id: z.string() })) });
     expect(liked.map((t) => t.id)).toContain(T3);
 
     const pl = await client.post(CLIENT_ENDPOINTS.myPlaylists, { title: 'Yoʻl' }, { auth: 'required', schema: clientPlaylistSummarySchema });
@@ -104,8 +106,12 @@ describe('mock server: yangi yo\'llar (CLIENT_ENDPOINTS bilan bir xil)', () => {
     const lic = await client.post(CLIENT_ENDPOINTS.downloads, { trackId: T1 }, { auth: 'required', schema: clientDownloadLicenseSchema });
     expect(lic).toMatchObject({ trackId: T1, status: 'active' });
     expect(lic.url).toBeTruthy();
-    const v = await client.post(CLIENT_ENDPOINTS.downloadsValidate, { trackIds: [T1, T2] }, { auth: 'required', schema: z.array(clientDownloadLicenseSchema) });
-    expect(v.map((l) => l.status)).toEqual(['active', 'revoked']);
+    const other = '00000000-0000-4000-8000-0000000000ff';
+    const v = await client.post(CLIENT_ENDPOINTS.downloadsValidate, { ids: [lic.id, other] }, { auth: 'required', schema: clientDownloadValidateResultSchema });
+    expect(v.valid.map((x) => x.id)).toEqual([lic.id]);
+    expect(v.revoked.map((x) => x.id)).toEqual([other]);
+    const list = await client.get(CLIENT_ENDPOINTS.downloads, { auth: 'required', schema: clientListOf(clientDownloadLicenseSchema) });
+    expect(list.map((l) => l.trackId)).toEqual([T1]);
   });
 
   it('push token ro\'yxatdan o\'tadi va o\'chiriladi', async () => {
@@ -114,7 +120,7 @@ describe('mock server: yangi yo\'llar (CLIENT_ENDPOINTS bilan bir xil)', () => {
     await expect(
       client.post(CLIENT_ENDPOINTS.pushTokens, { token: 'fcm-token-123456', provider: 'fcm', platform: 'android' }, { auth: 'required' }),
     ).resolves.toBeNull();
-    await expect(client.del(CLIENT_ENDPOINTS.pushToken('fcm-token-123456'), { auth: 'required' })).resolves.toBeNull();
+    await expect(client.post(CLIENT_ENDPOINTS.pushTokensUnregister, { token: 'fcm-token-123456' }, { auth: 'required' })).resolves.toBeNull();
   });
 });
 
@@ -221,12 +227,15 @@ describe('offline yuklab olish (server litsenziyasi + AES-GCM)', () => {
     };
   }
   const lic = (trackId: string, status: ClientDownloadLicense['status'], url?: string): ClientDownloadLicense => ({
+    id: `lic-${trackId}`,
     trackId,
     status,
     quality: 'normal',
     licenseExpiresAt: new Date(10_000).toISOString(),
     keyVersion: 1,
-    ...(url ? { url, urlExpiresAt: new Date(5_000).toISOString() } : {}),
+    keyIds: [],
+    url: url ?? null,
+    urlExpiresAt: url ? new Date(5_000).toISOString() : null,
   });
 
   it('yuklaydi, server muddatini saqlaydi, qayta ochilganda manifest tiklanadi, bekor qilinganini o\'chiradi', async () => {
@@ -240,7 +249,10 @@ describe('offline yuklab olish (server litsenziyasi + AES-GCM)', () => {
     const dl = createOfflineDownloads({
       api: {
         request: async (id) => lic(id, 'active', `https://cdn.test/${id}`),
-        validate: async (ids) => ids.map((id) => lic(id, revoked.has(id) ? 'revoked' : 'active')),
+        validate: async (ids) => ({
+          valid: ids.filter((id) => !revoked.has(id)).map((id) => ({ id, licenseExpiresAt: new Date(50_000).toISOString() })),
+          revoked: ids.filter((id) => revoked.has(id)).map((id) => ({ id, reason: 'premium_expired' })),
+        }),
         remove: async (id) => void removed.push(id),
       },
       store,
@@ -256,23 +268,25 @@ describe('offline yuklab olish (server litsenziyasi + AES-GCM)', () => {
     expect(reopened.isLicenseValid(T1)).toBe(true);
     await expect(reopened.read(T1)).resolves.toEqual(new Uint8Array([1, 2, 3]));
 
-    revoked.add(T2);
+    revoked.add(`lic-${T2}`);
     now = 20_000;
     const res = await dl.validate();
     expect(res).toEqual({ renewed: [T1], removed: [T2] });
     expect(store.has(T2)).toBe(false);
 
     await dl.remove(T1);
-    expect(removed).toEqual([T1]);
+    expect(removed).toEqual([`lic-${T1}`]);
+    expect(reopened.entry(T1)?.licenseId).toBe(`lic-${T1}`);
     expect(store.list()).toEqual([]);
   });
 
   it('havola yoki faol litsenziya bo\'lmasa saqlamaydi', async () => {
     const store = createOfflineStore({ fs: memoryFs(), keys: { getKey: async () => random(32) }, random });
     const mk = (l: ClientDownloadLicense) =>
-      createOfflineDownloads({ api: { request: async () => l, validate: async () => [], remove: async () => undefined }, store, fetchBytes: async () => new Uint8Array([1]) });
+      createOfflineDownloads({ api: { request: async () => l, validate: async () => ({ valid: [], revoked: [] }), remove: async () => undefined }, store, fetchBytes: async () => new Uint8Array([1]) });
     await expect(mk(lic(T1, 'active')).download(T1)).rejects.toEqual(new DownloadError('NO_URL'));
     await expect(mk(lic(T1, 'revoked', 'https://x')).download(T1)).rejects.toEqual(new DownloadError('NOT_ACTIVE'));
+    await expect(mk(lic(T1, 'active', 'https://cdn.test/a/master.m3u8?sig=1')).download(T1)).rejects.toEqual(new DownloadError('UNSUPPORTED_FORMAT'));
     expect(store.list()).toEqual([]);
   });
 });
@@ -293,7 +307,7 @@ describe('push token', () => {
     });
     expect(await push.sync()).toBe('registered');
     expect(await push.sync()).toBe('unchanged');
-    expect(sent).toEqual([{ token: 'apns-token-0001', provider: 'apns', platform: 'ios', locale: 'ru' }]);
+    expect(sent).toEqual([{ token: 'apns-token-0001', provider: 'apns', locale: 'ru' }]);
     await push.unregister();
     expect(deleted).toEqual(['apns-token-0001']);
     token = null;

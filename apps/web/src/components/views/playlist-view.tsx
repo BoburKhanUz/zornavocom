@@ -190,7 +190,7 @@ export function PlaylistView({ id }: { id: string }) {
     qk.playlist(id),
   );
   const own = useMemo(
-    () => Boolean(data && !data.editorial && user && data.owner.id === user.id),
+    () => Boolean(data && !data.editorial && user && data.owner?.id === user.id),
     [data, user],
   );
 
@@ -232,7 +232,7 @@ export function PlaylistView({ id }: { id: string }) {
         description={data.description}
         meta={
           <>
-            <span className="font-bold text-white">{data.owner.displayName || 'Zornavo'}</span>
+            <span className="font-bold text-white">{data.owner?.displayName || 'Zornavo'}</span>
             <Dot />
             {!data.editorial && (
               <>

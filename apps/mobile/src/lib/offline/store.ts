@@ -24,6 +24,8 @@ export interface OfflineEntry {
   downloadedAt: number;
   /** Litsenziya muddati: shundan keyin onlayn tekshiruv talab qilinadi (obuna holati). */
   licenseExpiresAt: number;
+  /** Server litsenziyasi ID (`/downloads/:id`). */
+  licenseId?: string;
 }
 
 export interface OfflineStoreDeps {
@@ -56,12 +58,18 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
   };
 
   return {
-    /** `licenseExpiresAt` — server litsenziyasi muddati (`POST /downloads`); berilmasa standart TTL. */
-    async save(trackId: string, plaintext: Uint8Array, licenseExpiresAt?: number): Promise<OfflineEntry> {
+    /** `license` — server litsenziyasi (`POST /downloads`): ID va muddat; berilmasa standart TTL. */
+    async save(trackId: string, plaintext: Uint8Array, license?: { id: string; expiresAt: number }): Promise<OfflineEntry> {
       const key = await deps.keys.getKey();
       const blob = encryptBytes(key, plaintext, trackId, deps.random);
       await deps.fs.write(dataPath(trackId), blob);
-      const entry: OfflineEntry = { trackId, sizeBytes: blob.length, downloadedAt: now(), licenseExpiresAt: licenseExpiresAt ?? now() + ttl };
+      const entry: OfflineEntry = {
+        trackId,
+        sizeBytes: blob.length,
+        downloadedAt: now(),
+        licenseExpiresAt: license?.expiresAt ?? now() + ttl,
+        ...(license ? { licenseId: license.id } : {}),
+      };
       manifest.set(trackId, entry);
       await persist();
       return entry;

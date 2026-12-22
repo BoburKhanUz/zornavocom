@@ -5,6 +5,8 @@ import {
   artistSummarySchema,
   authResultSchema,
   clientDownloadLicenseSchema,
+  clientDownloadValidateResultSchema,
+  clientListOf,
   clientHistoryItemSchema,
   clientNotificationPageSchema,
   clientPlaylistSummarySchema,
@@ -122,18 +124,18 @@ export const api = {
     get: () => client.get<UserMe>(EP.me, { auth: 'required', schema: userMeSchema }),
     update: (patch: Partial<Pick<UserMe, 'displayName' | 'hideExplicit' | 'locale'>>) =>
       client.patch<UserMe>(EP.me, patch, { auth: 'required', schema: userMeSchema }),
-    likes: () => client.get(EP.likedTracks, { auth: 'required', schema: z.array(trackSummarySchema) }),
+    likes: () => client.get(EP.likedTracks, { auth: 'required', schema: clientListOf(trackSummarySchema) }),
     like: (trackId: string) => client.request('PUT', EP.likedTrack(trackId), { auth: 'required' }),
     unlike: (trackId: string) => client.del(EP.likedTrack(trackId), { auth: 'required' }),
-    followedArtists: () => client.get(EP.followedArtists, { auth: 'required', schema: z.array(artistSummarySchema) }),
+    followedArtists: () => client.get(EP.followedArtists, { auth: 'required', schema: clientListOf(artistSummarySchema) }),
     follow: (artistId: string) => client.request('PUT', EP.followedArtist(artistId), { auth: 'required' }),
     unfollow: (artistId: string) => client.del(EP.followedArtist(artistId), { auth: 'required' }),
-    savedAlbums: () => client.get(EP.savedAlbums, { auth: 'required', schema: z.array(albumSummarySchema) }),
-    history: () => client.get(EP.history, { auth: 'required', schema: z.array(clientHistoryItemSchema) }),
+    savedAlbums: () => client.get(EP.savedAlbums, { auth: 'required', schema: clientListOf(albumSummarySchema) }),
+    history: () => client.get(EP.history, { auth: 'required', schema: clientListOf(clientHistoryItemSchema) }),
     recordPlay: (event: ClientPlayEvent) => client.post(EP.plays, event, { auth: 'required' }),
   },
   playlists: {
-    mine: () => client.get(EP.myPlaylists, { auth: 'required', schema: z.array(clientPlaylistSummarySchema) }),
+    mine: () => client.get(EP.myPlaylists, { auth: 'required', schema: clientListOf(clientPlaylistSummarySchema) }),
     get: (id: string) => client.get(EP.playlist(id), { auth: 'optional', schema: playlistSchema }),
     create: (body: ClientCreatePlaylist) => client.post(EP.myPlaylists, body, { auth: 'required', schema: clientPlaylistSummarySchema }),
     remove: (id: string) => client.del(EP.playlist(id), { auth: 'required' }),
@@ -146,20 +148,22 @@ export const api = {
       client.get(`${EP.notifications}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { auth: 'required', schema: clientNotificationPageSchema }),
     markRead: (ids?: string[]) => client.post(EP.notificationsRead, ids ? { ids } : {}, { auth: 'required' }),
     registerPushToken: (body: ClientPushTokenRegister) => client.post(EP.pushTokens, body, { auth: 'required' }),
-    unregisterPushToken: (token: string) => client.del(EP.pushToken(token), { auth: 'required' }),
+    unregisterPushToken: (token: string) => client.post(EP.pushTokensUnregister, { token }, { auth: 'required' }),
   },
   downloads: {
     /** Litsenziya + qisqa muddatli fayl havolasi (`X-Device-Id` avtomatik qo'shiladi). */
     request: (trackId: string, quality?: AudioQuality) =>
       client.post(EP.downloads, quality ? { trackId, quality } : { trackId }, { auth: 'required', schema: clientDownloadLicenseSchema }),
-    list: () => client.get(EP.downloads, { auth: 'required', schema: z.array(clientDownloadLicenseSchema) }),
-    validate: (trackIds: string[]) =>
-      client.post(EP.downloadsValidate, { trackIds }, { auth: 'required', schema: z.array(clientDownloadLicenseSchema) }),
-    remove: (trackId: string) => client.del(EP.download(trackId), { auth: 'required' }),
+    list: () => client.get(EP.downloads, { auth: 'required', schema: clientListOf(clientDownloadLicenseSchema) }),
+    /** Litsenziya ID'lari bo'yicha: `{ valid, revoked }`. */
+    validate: (licenseIds: string[]) =>
+      client.post(EP.downloadsValidate, { ids: licenseIds }, { auth: 'required', schema: clientDownloadValidateResultSchema }),
+    renew: (licenseId: string) => client.post(EP.downloadRenew(licenseId), {}, { auth: 'required', schema: clientDownloadLicenseSchema }),
+    remove: (licenseId: string) => client.del(EP.download(licenseId), { auth: 'required' }),
   },
   catalog: {
     home: () => client.get(EP.home, { schema: homeSchema }),
-    genres: () => client.get(EP.genres, { schema: z.array(genreSchema) }),
+    genres: () => client.get(EP.genres, { schema: clientListOf(genreSchema) }),
     search: (q: string) => client.get(EP.search(q), { schema: searchResultSchema }),
     track: (id: string) => client.get(EP.track(id), { schema: trackDetailSchema }),
     stream: (id: string) => client.get(EP.stream(id), { auth: 'required', schema: streamSchema }),

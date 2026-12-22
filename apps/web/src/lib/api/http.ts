@@ -1,5 +1,6 @@
 import {
   CLIENT_ENDPOINTS as EP,
+  clientListOf,
   acceptedResultSchema,
   emailVerifyResultSchema,
   identitySchema,
@@ -151,7 +152,6 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
   /** Captcha (Turnstile) tokeni API sxemasiga ko'ra JSON body'da `captchaToken` maydonida yuboriladi. */
   const withCaptcha = <B extends object>(body: B, captchaToken?: string) =>
     captchaToken ? { ...body, captchaToken } : body;
-  const id = encodeURIComponent;
 
   return {
     mode: 'http',
@@ -264,43 +264,41 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         request(EP.auth.sessions, { method: 'DELETE', schema: revokeSessionsResultSchema }),
       identities: () => request(EP.auth.identities, { schema: z.array(identitySchema) }),
     },
-    me: () => request('/me', { schema: userMeSchema }),
-    updateMe: (patch) => request('/me', { method: 'PATCH', body: patch, schema: userMeSchema }),
+    me: () => request(EP.me, { schema: userMeSchema }),
+    updateMe: (patch) => request(EP.me, { method: 'PATCH', body: patch, schema: userMeSchema }),
 
-    home: () => request('/home', { schema: homeFeedSchema }),
-    track: (trackId) => request(`/tracks/${id(trackId)}`, { schema: trackDetailSchema }),
-    artist: (artistId) => request(`/artists/${id(artistId)}`, { schema: artistDetailSchema }),
-    album: (albumId) => request(`/albums/${id(albumId)}`, { schema: albumDetailSchema }),
-    playlist: (playlistId) =>
-      request(`/playlists/${id(playlistId)}`, { schema: playlistDetailSchema }),
-    genres: () => request('/genres', { schema: z.array(genreSchema) }),
-    genre: (genreId) => request(`/genres/${id(genreId)}`, { schema: genreDetailSchema }),
-    chart: (period) => request(`/charts/${period}`, { schema: chartSchema }),
-    search: (q, o) =>
-      request(`/search?q=${id(q)}&limit=${o?.limit ?? 20}`, { schema: searchResultSchema }),
-    stream: (trackId) => request(`/tracks/${id(trackId)}/stream`, { schema: streamInfoSchema }),
+    home: () => request(EP.home, { schema: homeFeedSchema }),
+    track: (trackId) => request(EP.track(trackId), { schema: trackDetailSchema }),
+    artist: (artistId) => request(EP.artist(artistId), { schema: artistDetailSchema }),
+    album: (albumId) => request(EP.album(albumId), { schema: albumDetailSchema }),
+    playlist: (playlistId) => request(EP.playlist(playlistId), { schema: playlistDetailSchema }),
+    genres: () => request(EP.genres, { schema: clientListOf(genreSchema) }),
+    genre: (genreId) => request(EP.genre(genreId), { schema: genreDetailSchema }),
+    chart: (period) => request(EP.chart(period), { schema: chartSchema }),
+    search: (q, o) => request(EP.search(q, o?.limit ?? 20), { schema: searchResultSchema }),
+    stream: (trackId) => request(EP.stream(trackId), { schema: streamInfoSchema }),
 
+    // Ro'yxatlar: API `{ items, nextCursor }` qaytaradi (clientListOf massivga aylantiradi).
     library: {
-      likedTracks: () => request('/me/likes/tracks', { schema: z.array(trackSummarySchema) }),
-      likeTrack: (t) => request(`/me/likes/tracks/${id(t)}`, { method: 'PUT' }),
-      unlikeTrack: (t) => request(`/me/likes/tracks/${id(t)}`, { method: 'DELETE' }),
-      playlists: () => request('/me/playlists', { schema: z.array(playlistSummarySchema) }),
+      likedTracks: () => request(EP.likedTracks, { schema: clientListOf(trackSummarySchema) }),
+      likeTrack: (t) => request(EP.likedTrack(t), { method: 'PUT' }),
+      unlikeTrack: (t) => request(EP.likedTrack(t), { method: 'DELETE' }),
+      playlists: () => request(EP.myPlaylists, { schema: clientListOf(playlistSummarySchema) }),
       createPlaylist: (body) =>
-        request('/me/playlists', { method: 'POST', body, schema: playlistSummarySchema }),
-      deletePlaylist: (p) => request(`/playlists/${id(p)}`, { method: 'DELETE' }),
+        request(EP.myPlaylists, { method: 'POST', body, schema: playlistSummarySchema }),
+      deletePlaylist: (p) => request(EP.playlist(p), { method: 'DELETE' }),
       addToPlaylist: (p, trackIds) =>
-        request(`/playlists/${id(p)}/tracks`, { method: 'POST', body: { trackIds } }),
-      removeFromPlaylist: (p, t) =>
-        request(`/playlists/${id(p)}/tracks/${id(t)}`, { method: 'DELETE' }),
+        request(EP.playlistTracks(p), { method: 'POST', body: { trackIds } }),
+      removeFromPlaylist: (p, t) => request(EP.playlistTrack(p, t), { method: 'DELETE' }),
       reorderPlaylist: (p, trackIds) =>
-        request(`/playlists/${id(p)}/tracks`, { method: 'PUT', body: { trackIds } }),
+        request(EP.playlistTracks(p), { method: 'PUT', body: { trackIds } }),
       followedArtists: () =>
-        request('/me/following/artists', { schema: z.array(artistSummarySchema) }),
-      followArtist: (a) => request(`/me/following/artists/${id(a)}`, { method: 'PUT' }),
-      unfollowArtist: (a) => request(`/me/following/artists/${id(a)}`, { method: 'DELETE' }),
-      savedAlbums: () => request('/me/albums', { schema: z.array(albumSummarySchema) }),
-      history: () => request('/me/history', { schema: z.array(historyItemSchema) }),
-      recordPlay: (event) => request('/plays', { method: 'POST', body: event }),
+        request(EP.followedArtists, { schema: clientListOf(artistSummarySchema) }),
+      followArtist: (a) => request(EP.followedArtist(a), { method: 'PUT' }),
+      unfollowArtist: (a) => request(EP.followedArtist(a), { method: 'DELETE' }),
+      savedAlbums: () => request(EP.savedAlbums, { schema: clientListOf(albumSummarySchema) }),
+      history: () => request(EP.history, { schema: clientListOf(historyItemSchema) }),
+      recordPlay: (event) => request(EP.plays, { method: 'POST', body: event }),
     },
   };
 }

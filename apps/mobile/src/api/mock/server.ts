@@ -54,7 +54,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
 
   const playlists = new Map<string, { id: string; userId: string; title: string; trackIds: string[] }>();
   const pushTokens = new Map<string, string>();
-  const downloads = new Map<string, Set<string>>();
+  /** userId → (licenseId → trackId) */
+  const downloads = new Map<string, Map<string, string>>();
   const pendingEmails = new Set<string>();
 
   function issue(userId: string, family = token('fam')) {
@@ -86,13 +87,16 @@ export function createMockServer(opts: MockServerOptions = {}) {
     isPublic: false,
     editorial: false,
   });
-  const license = (trackId: string, withUrl: boolean) => ({
+  const license = (id: string, trackId: string, withUrl: boolean) => ({
+    id,
     trackId,
     status: 'active' as const,
     quality: 'normal' as const,
     licenseExpiresAt: new Date(now() + 30 * 24 * 3600_000).toISOString(),
     keyVersion: 1,
-    ...(withUrl ? { url: streamUrlFor(trackId), urlExpiresAt: new Date(now() + 300_000).toISOString() } : {}),
+    keyIds: [],
+    url: withUrl ? streamUrlFor(trackId) : null,
+    urlExpiresAt: withUrl ? new Date(now() + 300_000).toISOString() : null,
   });
 
   function createUser(partial: Partial<UserMe>): UserMe {
@@ -149,11 +153,6 @@ export function createMockServer(opts: MockServerOptions = {}) {
     const query = new URLSearchParams(qs);
     const parts = (pathname ?? '').split('/').filter(Boolean);
     const route = `${req.method} /${parts.map((p, i) => (i > 0 && /^[0-9a-f-]{36}$|^liked$/.test(p) ? ':id' : p)).join('/')}`;
-    // `/me/push-tokens/<token>` — token UUID emas.
-    if (parts[0] === 'me' && parts[1] === 'push-tokens' && parts[2] && req.method === 'DELETE') {
-      pushTokens.delete(decodeURIComponent(parts[2]));
-      return json(204, null);
-    }
     const id = parts.find((p, i) => i > 0 && /^[0-9a-f-]{36}$|^liked$/.test(p)) ?? '';
     const userId = authUser(req);
     const body = (req.body ?? {}) as Record<string, unknown>;
@@ -341,7 +340,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
       case 'GET /me/likes/tracks': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const set = likes.get(userId) ?? new Set();
-        return json(200, TRACKS.filter((t) => set.has(t.id)).map(withLiked(userId)));
+        // API kabi sahifalangan javob.
+        return json(200, { items: TRACKS.filter((t) => set.has(t.id)).map(withLiked(userId)), nextCursor: null });
       }
       case 'PUT /me/likes/tracks/:id':
       case 'DELETE /me/likes/tracks/:id': {
@@ -391,9 +391,13 @@ export function createMockServer(opts: MockServerOptions = {}) {
         else p.trackIds = p.trackIds.filter((t) => t !== parts[parts.length - 1]);
         return json(204, null);
       }
+      case 'POST /me/push-tokens/unregister':
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        pushTokens.delete(String(body.token ?? ''));
+        return json(204, null);
       case 'POST /me/push-tokens': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        if (typeof body.token !== 'string' || body.token.length < 8) return error(400, 'VALIDATION_ERROR', 'Invalid token');
+        if (typeof body.token !== 'string' || body.token.length < 10) return error(400, 'VALIDATION_ERROR', 'Invalid token');
         pushTokens.set(body.token, userId);
         return json(204, null);
       }
@@ -401,19 +405,25 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const trackId = String(body.trackId ?? '');
         if (!TRACKS.some((t) => t.id === trackId)) return error(404, 'NOT_FOUND', 'Track not found');
-        const set = downloads.get(userId) ?? new Set<string>();
-        set.add(trackId);
-        downloads.set(userId, set);
-        return json(200, license(trackId, true));
+        const mine = downloads.get(userId) ?? new Map<string, string>();
+        const existing = [...mine].find(([, t]) => t === trackId)?.[0];
+        const licenseId = existing ?? mockId('d1', mine.size + 1 + downloads.size * 1000);
+        mine.set(licenseId, trackId);
+        downloads.set(userId, mine);
+        return json(201, license(licenseId, trackId, true));
       }
       case 'GET /downloads':
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        return json(200, [...(downloads.get(userId) ?? [])].map((t) => license(t, false)));
+        return json(200, { items: [...(downloads.get(userId) ?? [])].map(([l, t]) => license(l, t, false)), nextCursor: null });
       case 'POST /downloads/validate': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        const mine = downloads.get(userId) ?? new Set<string>();
-        const ids = Array.isArray(body.trackIds) ? (body.trackIds as string[]) : [];
-        return json(200, ids.map((t) => (mine.has(t) ? license(t, false) : { ...license(t, false), status: 'revoked' as const })));
+        const mine = downloads.get(userId) ?? new Map<string, string>();
+        const ids = Array.isArray(body.ids) ? (body.ids as string[]) : [];
+        const exp = new Date(now() + 30 * 24 * 3600_000).toISOString();
+        return json(200, {
+          valid: ids.filter((l) => mine.has(l)).map((id) => ({ id, licenseExpiresAt: exp })),
+          revoked: ids.filter((l) => !mine.has(l)).map((id) => ({ id, reason: 'not_found' })),
+        });
       }
       case 'DELETE /downloads/:id':
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');

@@ -7,6 +7,7 @@ import { LOCALES, type ClientPushTokenRegister, type DevicePlatform, type Locale
 export interface PushDeps {
   /** Ruxsat berilgan bo'lsa native token (FCM/APNs) yoki Expo push token; aks holda null. */
   getToken(): Promise<{ token: string; provider: ClientPushTokenRegister['provider'] } | null>;
+  /** Ma'lumot uchun (API platformani sessiyadan aniqlaydi). */
   platform: DevicePlatform;
   locale(): string;
   register(body: ClientPushTokenRegister): Promise<unknown>;
@@ -26,7 +27,6 @@ export function createPushRegistration(deps: PushDeps) {
       await deps.register({
         token: t.token,
         provider: t.provider,
-        platform: deps.platform,
         ...((LOCALES as readonly string[]).includes(locale) ? { locale: locale as Locale } : {}),
       });
       await deps.lastSent.set(t.token);

@@ -8,7 +8,7 @@
  */
 import { z } from 'zod';
 import { AUDIO_QUALITIES, LOCALES, PLAY_SOURCES } from '../enums';
-import { CHART_PERIODS, DEVICE_PLATFORMS, DOWNLOAD_STATUSES, NOTIFICATION_TYPES, PUSH_PROVIDERS } from '../domain-enums';
+import { CHART_PERIODS, DOWNLOAD_STATUSES, NOTIFICATION_TYPES, PUSH_PROVIDERS } from '../domain-enums';
 import { albumSummarySchema, artistSummarySchema, paginated, trackSummarySchema } from '../schemas';
 import { authResultSchema } from '../api-schemas';
 
@@ -28,7 +28,8 @@ export const clientPlaylistSummarySchema = z.object({
   title: z.string(),
   description: z.string().nullable(),
   coverUrl: z.string().nullable(),
-  owner: z.object({ id: z.string(), displayName: z.string() }),
+  /** Tahririyat/tizim pleylistlarida egasi bo'lmasligi mumkin. */
+  owner: z.object({ id: z.string(), displayName: z.string() }).nullable(),
   trackCount: z.number().int(),
   isPublic: z.boolean(),
   /** Tahririyat to'plami (collection) — foydalanuvchi pleylisti emas. */
@@ -157,12 +158,13 @@ export type ClientAuthSession = z.infer<typeof clientAuthSessionSchema>;
 // ---------- Bildirishnomalar va push ----------
 
 /** `POST /me/push-tokens` — qurilma push tokenini ro'yxatdan o'tkazish (idempotent, token bo'yicha upsert). */
+/** `POST /me/push-tokens` (platforma sessiya/qurilmadan aniqlanadi). O'chirish: `POST /me/push-tokens/unregister`. */
 export const clientPushTokenRegisterSchema = z.object({
-  token: z.string().min(8).max(512),
+  token: z.string().min(10).max(512),
   provider: z.enum(PUSH_PROVIDERS),
-  platform: z.enum(DEVICE_PLATFORMS),
   locale: z.enum(LOCALES).optional(),
 });
+export const clientPushTokenUnregisterSchema = z.object({ token: z.string().min(10).max(512) });
 export type ClientPushTokenRegister = z.infer<typeof clientPushTokenRegisterSchema>;
 
 export const clientNotificationSchema = z.object({
@@ -172,6 +174,7 @@ export const clientNotificationSchema = z.object({
   params: z.record(z.string(), z.unknown()).nullable(),
   data: z.record(z.string(), z.unknown()).nullable(),
   imageUrl: z.string().nullable(),
+  read: z.boolean().optional(),
   readAt: z.string().nullable(),
   createdAt: z.string(),
 });
@@ -186,18 +189,35 @@ export const clientNotificationPageSchema = paginated(clientNotificationSchema);
  */
 export const clientDownloadRequestSchema = z.object({ trackId: z.string(), quality: z.enum(AUDIO_QUALITIES).optional() });
 export const clientDownloadLicenseSchema = z.object({
+  /** Litsenziya ID — `DELETE /downloads/:id`, `POST /downloads/:id/renew`, validate shu ID bilan. */
+  id: z.string(),
   trackId: z.string(),
   status: z.enum(DOWNLOAD_STATUSES),
   quality: z.enum(AUDIO_QUALITIES),
-  licenseExpiresAt: z.string(),
   keyVersion: z.number().int(),
-  /** Faqat `POST /downloads` javobida: qisqa muddatli fayl havolasi. */
-  url: z.string().optional(),
-  urlExpiresAt: z.string().optional(),
+  licenseExpiresAt: z.string(),
+  /** Faqat yaratish/yangilashda: qisqa muddatli havola (HLS manifest yoki progressiv fayl). */
+  url: z.string().nullable().optional(),
+  urlExpiresAt: z.string().nullable().optional(),
+  /** HLS AES kalit ID'lari (`/media/keys/:id`). */
+  keyIds: z.array(z.string()).default([]),
 });
 export type ClientDownloadLicense = z.infer<typeof clientDownloadLicenseSchema>;
-/** `POST /downloads/validate` — qurilmadagi treklar litsenziyasini yangilash (obuna holati bo'yicha). */
-export const clientDownloadValidateSchema = z.object({ trackIds: z.array(z.string()).max(2000) });
+/** `POST /downloads/validate` — qurilmadagi litsenziyalarni tekshirish (obuna holati, qurilma). */
+export const clientDownloadValidateSchema = z.object({ ids: z.array(z.string()).min(1).max(1000) });
+export const clientDownloadValidateResultSchema = z.object({
+  valid: z.array(z.object({ id: z.string(), licenseExpiresAt: z.string() })),
+  /** O'chirilishi kerak bo'lgan fayllar. */
+  revoked: z.array(z.object({ id: z.string(), reason: z.string() })),
+});
+export type ClientDownloadValidateResult = z.infer<typeof clientDownloadValidateResultSchema>;
+
+/**
+ * Ro'yxat javoblari: API sahifalangan `{ items, nextCursor }` qaytaradi; eski/mock klientlar massiv. Ikkalasi ham
+ * massivga aylantiriladi (birinchi sahifa).
+ */
+export const clientListOf = <T extends z.ZodTypeAny>(item: T) =>
+  z.union([z.array(item), z.object({ items: z.array(item) }).transform((r) => r.items)]);
 
 // ---------- Endpoint yo'llari (ikkala klient aynan shularni chaqiradi) ----------
 
@@ -253,8 +273,9 @@ export const CLIENT_ENDPOINTS = {
   notifications: '/me/notifications',
   notificationsRead: '/me/notifications/read',
   pushTokens: '/me/push-tokens',
-  pushToken: (token: string) => `/me/push-tokens/${e(token)}`,
+  pushTokensUnregister: '/me/push-tokens/unregister',
   downloads: '/downloads',
-  download: (trackId: string) => `/downloads/${e(trackId)}`,
+  download: (licenseId: string) => `/downloads/${e(licenseId)}`,
+  downloadRenew: (licenseId: string) => `/downloads/${e(licenseId)}/renew`,
   downloadsValidate: '/downloads/validate',
 } as const;
