@@ -265,14 +265,26 @@ export class SearchIndexService {
     if (wait) await this.meili.waitForTask(t);
   }
 
+  /** Bir jarayon ichida bir obyekt turini parallel qayta indekslash vaqtinchalik indeksda to'qnashadi — ketma-ket bajaramiz. */
+  private readonly reindexChain = new Map<SearchEntity, Promise<unknown>>();
+
   /** To'liq qayta indekslash: `<uid>_reindex` ga yozib, asosiy indeks bilan almashtiradi (uzilishsiz). */
-  async reindex(entity: SearchEntity): Promise<number> {
+  reindex(entity: SearchEntity): Promise<number> {
+    const prev = this.reindexChain.get(entity) ?? Promise.resolve();
+    const run = prev.catch(() => undefined).then(() => this.reindexNow(entity));
+    this.reindexChain.set(entity, run);
+    void run.finally(() => {
+      if (this.reindexChain.get(entity) === run) this.reindexChain.delete(entity);
+    }).catch(() => undefined);
+    return run;
+  }
+
+  private async reindexNow(entity: SearchEntity): Promise<number> {
     const uid = this.uid(entity);
     const tmp = `${uid}_reindex`;
     await this.meili.ensureIndex(uid);
     await this.applySettings(entity, uid, true);
-    const dropped = await this.meili.deleteIndex(tmp);
-    if (dropped !== null) await this.meili.waitForTask(dropped);
+    await this.meili.deleteIndex(tmp);
     await this.applySettings(entity, tmp, true);
     let cursor: string | undefined;
     let total = 0;
@@ -287,8 +299,7 @@ export class SearchIndexService {
     }
     if (last !== null) await this.meili.waitForTask(last, 600_000);
     await this.meili.waitForTask(await this.meili.swapIndexes(uid, tmp));
-    const del = await this.meili.deleteIndex(tmp);
-    if (del !== null) await this.meili.waitForTask(del);
+    await this.meili.deleteIndex(tmp);
     this.logger.log({ entity, total }, 'Qidiruv indeksi qayta qurildi');
     return total;
   }

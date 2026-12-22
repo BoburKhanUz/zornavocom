@@ -156,13 +156,19 @@ export class MeiliClient {
     return t.taskUid;
   }
 
-  async deleteIndex(uid: string): Promise<number | null> {
+  /** Indeksni o'chiradi va kutadi; indeks bo'lmasa — xato emas. */
+  async deleteIndex(uid: string): Promise<void> {
+    let task: number;
     try {
-      const t = await this.request<{ taskUid: number }>('DELETE', `/indexes/${uid}`, undefined, 10_000);
-      return t.taskUid;
+      task = (await this.request<{ taskUid: number }>('DELETE', `/indexes/${uid}`, undefined, 10_000)).taskUid;
     } catch (err) {
-      if (err instanceof MeiliError && err.status === 404) return null;
+      if (err instanceof MeiliError && err.status === 404) return;
       throw err;
+    }
+    try {
+      await this.waitForTask(task);
+    } catch (err) {
+      if (!(err instanceof MeiliError) || !/not found/i.test(err.message)) throw err;
     }
   }
 
