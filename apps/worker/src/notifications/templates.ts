@@ -52,6 +52,12 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Подпишите договор', body: 'Чтобы продолжить, подпишите новую версию договора.' },
     en: { title: 'Please sign the contract', body: 'Sign the new contract version to continue.' },
   },
+  'notifications.legal_update': {
+    'uz-Latn': { title: 'Hujjat yangilanmoqda: {document}', body: '«{document}» ning yangi tahriri {date} dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing.' },
+    'uz-Cyrl': { title: 'Ҳужжат янгиланмоқда: {document}', body: '«{document}» нинг янги таҳрири {date} дан кучга киради. Ўзгаришлар билан танишиб чиқинг.' },
+    ru: { title: 'Обновление документа: {document}', body: 'Новая редакция «{document}» вступит в силу {date}. Пожалуйста, ознакомьтесь с изменениями.' },
+    en: { title: 'Policy update: {document}', body: 'A new version of "{document}" takes effect on {date}. Please review the changes.' },
+  },
   'notifications.label_invitation': {
     'uz-Latn': { title: 'Leybldan taklif', body: '«{label}» sizni taklif qildi.' },
     'uz-Cyrl': { title: 'Лейблдан таклиф', body: '«{label}» сизни таклиф қилди.' },

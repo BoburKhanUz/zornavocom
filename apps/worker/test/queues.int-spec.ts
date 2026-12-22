@@ -140,6 +140,30 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     expect(await prisma.notificationDelivery.count({ where: { notificationId: a.id, channel: 'email' } })).toBe(1);
   });
 
+  it('notifications/legal-change-notify: QueueProducer → worker → NotificationsService (faol foydalanuvchilar, email)', async () => {
+    const code = `legal_q_${randomUUID().slice(0, 8)}`;
+    const tpl = await prisma.contractTemplate.create({ data: { code, audience: 'listener', titleI18n: { 'uz-Latn': 'Sinov shartlari', ru: 'Тестовые условия' }, requiresSignature: false } });
+    const v = await prisma.contractVersion.create({ data: { templateId: tpl.id, version: 2, status: 'draft' } });
+    await prisma.contractVersionText.create({ data: { versionId: v.id, locale: 'uz-Latn', body: 'v2', sha256: 'x'.repeat(64) } });
+    await prisma.contractVersion.update({ where: { id: v.id }, data: { status: 'published', publishedAt: new Date(), effectiveAt: new Date(Date.now() + 31 * 86400_000) } });
+    const email = `l-${randomUUID().slice(0, 8)}@example.com`;
+    const active = await newUser({ email, emailVerifiedAt: new Date(), locale: 'ru' });
+    const blocked = await newUser({ status: 'blocked' });
+    const { JOBS } = await import('@zornavo/shared');
+    await api.producer.add(JOBS.legalChangeNotify, { versionId: v.id, afterUserId: null });
+    const n = await waitFor<any>(() => prisma.notification.findFirst({ where: { userId: active.id, titleKey: 'notifications.legal_update' } }), 'legal notification');
+    expect(n.type).toBe('system');
+    expect(n.params).toMatchObject({ document: 'Тестовые условия', version: 2 });
+    await waitFor(() => prisma.notificationDelivery.findFirst({ where: { notificationId: n.id, channel: 'email', status: 'sent' } }), 'legal email');
+    const mail = qp(mailsTo(email)[0].data);
+    expect(mail).toContain('Тестовые условия');
+    expect(await prisma.notification.count({ where: { userId: blocked.id, titleKey: 'notifications.legal_update' } })).toBe(0);
+    // Qayta yuborilsa (boshqa jobId) dublikat bildirishnoma yo'q (dedupeKey).
+    await api.producer.add(JOBS.legalChangeNotify, { versionId: v.id, afterUserId: null }, { jobId: `legal-notify-${v.id}-again` });
+    await waitFor(async () => (await api.producer.getJob('notifications', `legal-notify-${v.id}-again`))?.finishedOn, 'second run');
+    expect(await prisma.notification.count({ where: { userId: active.id, titleKey: 'notifications.legal_update' } })).toBe(1);
+  });
+
   it('mail/<template>: MailerService (MAIL_TRANSPORT=queue) → SMTP, 4 tilda shablon, havola faqat sayt originida', async () => {
     const to = `m-${randomUUID().slice(0, 8)}@example.com`;
     await api.mailer.send({ to, template: 'email_verify', locale: 'uz-Cyrl', params: { link: 'https://zornavo.test/verify-email?token=abc%3Cx', ttlHours: 24 } });
