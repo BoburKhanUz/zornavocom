@@ -6,11 +6,12 @@
 const transform = { '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json', diagnostics: false }] };
 
 module.exports = {
+  // Integratsiya testlari (ffmpeg) uzoq ishlaydi; `testTimeout` faqat global darajada qo'llab-quvvatlanadi.
+  testTimeout: 180000,
   projects: [
-    { displayName: 'unit', testEnvironment: 'node', transform, testTimeout: 30000, setupFiles: ['<rootDir>/test/setup-env.ts'], testMatch: ['<rootDir>/src/**/*.spec.ts'] },
+    { displayName: 'unit', testEnvironment: 'node', transform, setupFiles: ['<rootDir>/test/setup-env.ts'], testMatch: ['<rootDir>/src/**/*.spec.ts'] },
     {
       displayName: 'integration',
-      testTimeout: 180000,
       testEnvironment: 'node',
       transform,
       setupFiles: ['<rootDir>/test/setup-env.ts'],
