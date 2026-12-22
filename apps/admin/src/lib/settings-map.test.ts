@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlatformSettings } from '@zornavo/shared';
-import { toApprovalRequest, toSettingChanges } from './settings-map';
+import { fromApiSettings, toApprovalRequest, toSettingChanges } from './settings-map';
 
 const s = {
   allFree: false, skipLimitPerHour: 6, adFrequencyEveryNTracks: 4, minPlaySeconds: 30, smsProvidersOrder: ['eskiz'],
@@ -34,5 +34,24 @@ describe('toApprovalRequest', () => {
     expect(toApprovalRequest({ ...base, status: 'executed' }).status).toBe('approved');
     expect(toApprovalRequest({ ...base, status: 'failed' }).status).toBe('rejected');
     expect(toApprovalRequest({ ...base, status: 'pending', decidedBy: null })).toMatchObject({ status: 'pending', decidedBy: null });
+  });
+});
+
+describe('fromApiSettings', () => {
+  it('API kalitlarini forma maydonlariga aylantiradi (minor → so\'m, bps → %)', () => {
+    const s = fromApiSettings({ all_free_mode: false, free_skip_limit_per_hour: 6, platform_share_bps: 2500, payout_min_amount_minor: 5_000_000, maintenance_mode: { enabled: true, message: { 'uz-Latn': 'Texnik ishlar' } } });
+    expect(s.allFree).toBe(false);
+    expect(s.skipLimitPerHour).toBe(6);
+    expect(s.platformSharePercent).toBe(25);
+    expect(s.minPayoutUzs).toBe(50_000);
+    expect(s.maintenanceMode).toBe(true);
+    expect(s.maintenanceMessage).toBe('Texnik ishlar');
+  });
+  it("round-trip: toSettingChanges qiymatlari qayta o'qilganda bir xil", () => {
+    const s = fromApiSettings({});
+    const { changes } = toSettingChanges(['platformSharePercent', 'minPayoutUzs'], s);
+    const back = fromApiSettings(Object.fromEntries(changes.map((c) => [c.key, c.value])));
+    expect(back.platformSharePercent).toBe(s.platformSharePercent);
+    expect(back.minPayoutUzs).toBe(s.minPayoutUzs);
   });
 });

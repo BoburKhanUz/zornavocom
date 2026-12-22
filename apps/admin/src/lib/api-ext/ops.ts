@@ -7,7 +7,6 @@ import type {
   AdCreativeView,
   AdStats,
   AnalyticsOverview,
-  AppVersionGate,
   DashboardSummary,
   FinanceOverview,
   HolderBalanceView,
