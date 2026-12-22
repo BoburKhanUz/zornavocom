@@ -47,7 +47,7 @@ export function AppVersionsCard() {
           const ok = SEMVER.test(r.minSupported) && SEMVER.test(r.latest);
           return (
             <div key={p} className="rounded-lg border border-line p-4">
-              <p className="mb-3 text-sm font-semibold capitalize text-fg">{p === 'ios' ? 'iOS' : 'Android'}</p>
+              <p className="mb-3 text-sm font-semibold text-fg">{p === 'ios' ? 'iOS' : 'Android'}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t('xOps.health.minSupported')}><Input value={r.minSupported} disabled={!can('ops.manage')} onChange={(e) => set(p, { minSupported: e.target.value.trim() })} /></Field>
                 <Field label={t('xOps.health.latest')}><Input value={r.latest} disabled={!can('ops.manage')} onChange={(e) => set(p, { latest: e.target.value.trim() })} /></Field>

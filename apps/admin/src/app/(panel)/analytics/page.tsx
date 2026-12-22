@@ -29,6 +29,7 @@ export default function AnalyticsPage() {
   const last = analytics.dau.at(-1) ?? zero;
   const prev = analytics.dau.at(-8) ?? analytics.dau[0] ?? zero;
   const funnelMax = analytics.funnel[0]?.value || 1;
+  const empty = <p className="py-6 text-center text-sm text-fg-subtle">{t('common.noResults')}</p>;
   return (
     <>
       {header}
@@ -84,7 +85,7 @@ export default function AnalyticsPage() {
                   <li key={s.step}>
                     <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
                       <span className="text-fg">{t(`analytics.funnelSteps.${s.step as 'visit'}`)}</span>
-                      <span className="tabular text-fg-muted">{formatNumber(s.value, locale)} · <span className="text-fg">{formatPercent(pct, locale, 0)}</span>{prevV && <span className="ml-1 text-xs text-fg-subtle">(−{formatPercent(1 - s.value / prevV, locale, 0)})</span>}</span>
+                      <span className="tabular text-fg-muted">{formatNumber(s.value, locale)} · <span className="text-fg">{formatPercent(pct, locale, 0)}</span>{prevV ? <span className="ml-1 text-xs text-fg-subtle">(−{formatPercent(1 - s.value / prevV, locale, 0)})</span> : null}</span>
                     </div>
                     <div className="h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-accent" style={{ width: `${pct * 100}%` }} /></div>
                   </li>
@@ -97,19 +98,19 @@ export default function AnalyticsPage() {
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><Search className="size-4 text-fg-subtle" /> {t('analytics.topSearches')}</span>} />
-          <CardBody><BarList items={analytics.topSearches.map((s) => ({ label: s.query, value: s.count }))} valueFormat={(v) => formatCompact(v, locale)} /></CardBody>
+          <CardBody>{!analytics.topSearches.length ? empty : <BarList items={analytics.topSearches.map((s) => ({ label: s.query, value: s.count }))} valueFormat={(v) => formatCompact(v, locale)} />}</CardBody>
         </Card>
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><SearchX className="size-4 text-fg-subtle" /> {t('analytics.zeroSearches')}</span>} description={t('analytics.zeroHint')} />
-          <CardBody><BarList items={analytics.zeroSearches.map((s) => ({ label: s.query, value: s.count }))} valueFormat={(v) => formatCompact(v, locale)} /></CardBody>
+          <CardBody>{!analytics.zeroSearches.length ? empty : <BarList items={analytics.zeroSearches.map((s) => ({ label: s.query, value: s.count }))} valueFormat={(v) => formatCompact(v, locale)} />}</CardBody>
         </Card>
         <Card>
           <CardHeader title={t('analytics.geo')} />
-          <CardBody><BarList items={analytics.regions.slice(0, 8).map((r) => ({ label: r.name, value: r.users }))} valueFormat={(v) => formatCompact(v, locale)} /></CardBody>
+          <CardBody>{!analytics.regions.length ? empty : <BarList items={analytics.regions.slice(0, 8).map((r) => ({ label: r.name, value: r.users }))} valueFormat={(v) => formatCompact(v, locale)} />}</CardBody>
         </Card>
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><Smartphone className="size-4 text-fg-subtle" /> {t('analytics.platforms')}</span>} />
-          <CardBody><DonutChart items={analytics.platforms} title={t('analytics.platforms')} valueFormat={(v) => `${v}%`} /></CardBody>
+          <CardBody>{!analytics.platforms.length ? empty : <DonutChart items={analytics.platforms} title={t('analytics.platforms')} valueFormat={(v) => `${v}%`} />}</CardBody>
         </Card>
       </div>
     </>

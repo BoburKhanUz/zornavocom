@@ -55,6 +55,7 @@ export default function IpPage() {
         <Card>
           <ul className="divide-y divide-line">
             {q.isLoading && <li className="p-4"><Skeleton className="h-24" /></li>}
+            {q.data && !q.data.length && <li className="px-5 py-8 text-center text-sm text-fg-subtle">{t('common.noResults')}</li>}
             {q.data?.map((e) => (
               <li key={e.cidr} className="flex items-center gap-3 px-5 py-3">
                 <span className="min-w-0 flex-1"><span className="block font-mono text-sm text-fg">{e.cidr}</span><span className="block text-xs text-fg-subtle">{e.label}</span></span>

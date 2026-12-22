@@ -45,7 +45,7 @@ export default function FinancePage() {
             </Card>
             <Card>
               <CardHeader title={t('finance.byProvider')} />
-              <CardBody>{!o ? <Skeleton className="h-60" /> : <DonutChart items={o.byProvider.map((p) => ({ label: PROVIDER_LABEL[p.provider] ?? p.provider, value: minorToUzs(p.revenueMinor) }))} title={t('finance.byProvider')} valueFormat={(v) => formatUzs(v, locale)} />}</CardBody>
+              <CardBody>{!o ? <Skeleton className="h-60" /> : !o.byProvider.length ? <p className="py-16 text-center text-sm text-fg-subtle">{t('xFinance.noRevenue')}</p> : <DonutChart items={o.byProvider.map((p) => ({ label: PROVIDER_LABEL[p.provider] ?? p.provider, value: minorToUzs(p.revenueMinor) }))} title={t('finance.byProvider')} valueFormat={(v) => formatUzs(v, locale)} />}</CardBody>
             </Card>
           </div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">

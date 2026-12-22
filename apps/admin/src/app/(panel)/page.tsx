@@ -17,7 +17,8 @@ export default function DashboardPage() {
   const takedowns = useResource('takedowns');
   const apps = useResource('applications');
   const services = useResource('services');
-  const issues = services.data?.filter((s) => s.status !== 'healthy') ?? [];
+  // "Sozlanmagan" (masalan, Meilisearch yo'q) muammo emas — faqat degraded/down ko'rsatiladi.
+  const issues = services.data?.filter((s) => s.status !== 'healthy' && (s.status as string) !== 'not_configured') ?? [];
   const series = summary.data?.playsSeries ?? [];
   const streams = series.map((p) => ({ date: p.date, streams: p.plays }));
   const dau = series.map((p) => p.activeUsers);
@@ -88,11 +89,11 @@ export default function DashboardPage() {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader title={t('analytics.topSearches')} />
-            <CardBody>{geo.data ? <BarList items={geo.data.topSearches.slice(0, 5).map((r) => ({ label: r.query, value: r.count }))} valueFormat={(v) => formatCompact(v, locale)} /> : <Skeleton className="h-40" />}</CardBody>
+            <CardBody>{geo.data ? !geo.data.topSearches.length ? <p className="text-sm text-fg-subtle">{t('common.noResults')}</p> : <BarList items={geo.data.topSearches.slice(0, 5).map((r) => ({ label: r.query, value: r.count }))} valueFormat={(v) => formatCompact(v, locale)} /> : <Skeleton className="h-40" />}</CardBody>
           </Card>
           <Card>
             <CardHeader title={t('analytics.geo')} />
-            <CardBody>{geo.data ? <BarList items={geo.data.regions.slice(0, 5).map((r) => ({ label: r.name, value: r.users }))} valueFormat={(v) => formatCompact(v, locale)} /> : <Skeleton className="h-40" />}</CardBody>
+            <CardBody>{geo.data ? !geo.data.regions.length ? <p className="text-sm text-fg-subtle">{t('common.noResults')}</p> : <BarList items={geo.data.regions.slice(0, 5).map((r) => ({ label: r.name, value: r.users }))} valueFormat={(v) => formatCompact(v, locale)} /> : <Skeleton className="h-40" />}</CardBody>
           </Card>
         </div>
       )}

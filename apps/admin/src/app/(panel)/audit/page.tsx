@@ -54,8 +54,8 @@ export default function AuditPage() {
         columns={[
           { id: 'at', header: t('cols.date'), sortValue: (a) => a.at, cell: (a) => <span className="whitespace-nowrap">{formatDateTime(a.at, locale)}</span> },
           { id: 'actor', header: t('cols.admin'), primary: true, sortValue: (a) => a.actor, cell: (a) => a.actor },
-          { id: 'action', header: t('cols.action'), cell: (a) => <Badge tone={tone(a.action)} className="font-mono">{a.action}</Badge> },
-          { id: 'target', header: t('cols.target'), cell: (a) => <span className="font-mono text-xs">{a.target}</span> },
+          { id: 'action', header: t('cols.action'), cell: (a) => <Badge tone={tone(a.action)} className="max-w-full font-mono"><span className="truncate">{a.action}</span></Badge> },
+          { id: 'target', header: t('cols.target'), cell: (a) => <span className="break-all font-mono text-xs">{a.target}</span> },
           { id: 'ip', header: t('cols.ip'), cell: (a) => <span className="font-mono text-xs text-fg-subtle">{a.ip}</span>, hideOnMobile: true },
           { id: 'details', header: t('audit.details'), cell: (a) => (a.details !== '{}' ? <code className="block max-w-md truncate rounded bg-white/[0.05] px-1.5 py-0.5 text-xs text-fg-muted" title={a.details}>{a.details}</code> : null), hideOnMobile: true },
         ]}

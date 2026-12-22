@@ -137,14 +137,14 @@ export function RealRoyalties() {
               {!run ? <CardBody className="text-sm text-fg-subtle">{t('xRoyalty.noRun')}</CardBody> : !runDetail.data ? <CardBody><Skeleton className="h-48" /></CardBody> : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-left text-xs uppercase tracking-wide text-fg-subtle"><tr><th className="px-5 py-2 font-medium">{t('xRoyalty.holder')}</th><th className="px-3 py-2 text-right font-medium">{t('xRoyalty.plays')}</th><th className="px-3 py-2 text-right font-medium">{t('xRoyalty.share')}</th><th className="px-5 py-2 text-right font-medium">{t('xRoyalty.amount')}</th></tr></thead>
+                    <thead className="text-left text-xs uppercase tracking-wide text-fg-subtle"><tr><th className="px-4 py-2 font-medium sm:px-5">{t('xRoyalty.holder')}</th><th className="px-3 py-2 text-right font-medium">{t('xRoyalty.plays')}</th><th className="hidden px-3 py-2 text-right font-medium sm:table-cell">{t('xRoyalty.share')}</th><th className="px-5 py-2 text-right font-medium">{t('xRoyalty.amount')}</th></tr></thead>
                     <tbody className="divide-y divide-line tabular">
                       {runDetail.data.statements.map((s) => (
                         <tr key={s.id}>
                           <td className="px-5 py-2.5"><span className="font-medium text-fg">{s.holderName}</span> <Badge className="ml-1">{t(`xRoyalty.holderTypes.${s.holderType}`)}</Badge></td>
                           <td className="px-3 py-2.5 text-right">{formatNumber(s.countedPlays + s.heldPlays, locale)}</td>
-                          <td className="px-3 py-2.5 text-right text-fg-muted">{(s.sharePpm / 10_000).toFixed(2)}%</td>
-                          <td className="px-5 py-2.5 text-right">{formatUzs(minorToUzs(s.amountMinor), locale)}{s.heldAmountMinor !== '0' && <span className="block text-xs text-amber-300">{t('xRoyalty.held')}: {formatUzs(minorToUzs(s.heldAmountMinor), locale)}</span>}</td>
+                          <td className="hidden px-3 py-2.5 text-right text-fg-muted sm:table-cell">{(s.sharePpm / 10_000).toFixed(2)}%</td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right sm:px-5">{formatUzs(minorToUzs(s.amountMinor), locale)}{s.heldAmountMinor !== '0' && <span className="block text-xs text-amber-300">{t('xRoyalty.held')}: {formatUzs(minorToUzs(s.heldAmountMinor), locale)}</span>}</td>
                         </tr>
                       ))}
                       {!runDetail.data.statements.length && <tr><td colSpan={4} className="px-5 py-4 text-fg-subtle">{t('common.noResults')}</td></tr>}

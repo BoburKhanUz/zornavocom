@@ -41,7 +41,7 @@ export default function ApprovalsPage() {
         columns={[
           { id: 'action', header: t('cols.action'), cell: (r) => <Badge tone="info">{t(`approvals.actions.${r.action.replace('.', '_') as 'roles_grant'}`)}</Badge> },
           { id: 'summary', header: t('cols.description'), primary: true, cell: (r) => <span className="text-fg">{r.summary}</span> },
-          { id: 'by', header: t('cols.requestedBy'), cell: (r) => <span>{who(r.requestedBy)}{r.requestedBy === me.id && <Badge tone="accent" className="ml-2">{t('approvals.own')}</Badge>}</span> },
+          { id: 'by', header: t('cols.requestedBy'), cell: (r) => <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">{who(r.requestedBy)}{r.requestedBy === me.id && <Badge tone="accent">{t('approvals.own')}</Badge>}</span> },
           { id: 'at', header: t('cols.date'), sortValue: (r) => r.requestedAt, cell: (r) => formatRelative(r.requestedAt, locale), hideOnMobile: true },
           { id: 'dec', header: t('cols.decidedBy'), cell: (r) => who(r.decidedBy), hideOnMobile: true },
           { id: 'status', header: t('cols.status'), cell: (r) => <StatusBadge status={r.status} /> },

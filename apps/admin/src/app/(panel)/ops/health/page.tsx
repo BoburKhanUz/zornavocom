@@ -53,7 +53,7 @@ export default function HealthPage() {
           )}
         </CardBody>
       </Card>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><Activity className="size-4 text-fg-subtle" /> {t('health.queues')}</span>} />
           <div className="overflow-x-auto">
