@@ -7,3 +7,4 @@ export * from './studio';
 export * from './admin';
 export * from './contracts/listener';
 export * from './contracts/integrations';
+export * from './contracts/discovery';

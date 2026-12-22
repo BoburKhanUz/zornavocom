@@ -15,6 +15,7 @@ import { MaintenanceGuard } from './auth/guards/maintenance.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { RevocationModule } from './auth/revocation.service';
 import { CatalogModule } from './catalog/catalog.module';
+import { DiscoveryModule } from './discovery/discovery.module';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { LOG_REDACT_PATHS } from './common/security/mask.util';
 import { SecurityModule } from './common/security/security.module';
@@ -83,6 +84,7 @@ function hasPinoPretty(): boolean {
     UsersModule,
     AuthModule,
     CatalogModule,
+    DiscoveryModule,
     MediaModule,
     IntegrationsModule,
     AdminModule,
