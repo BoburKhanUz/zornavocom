@@ -10,7 +10,7 @@
     "start": "node dist/apps/worker/src/main.js",
     "typecheck": "prisma generate --schema ../api/prisma/schema.prisma && tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "prisma generate --schema ../api/prisma/schema.prisma && jest",
+    "test": "prisma generate --schema ../api/prisma/schema.prisma && jest --maxWorkers=2",
     "test:integration": "jest --selectProjects integration"
   },
   "dependencies": {

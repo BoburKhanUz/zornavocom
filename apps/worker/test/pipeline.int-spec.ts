@@ -11,6 +11,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
+import pino from 'pino';
 import { S3Mock } from './support/s3-mock';
 
 const FFMPEG = '/usr/bin/ffmpeg';
@@ -25,7 +26,7 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
   let tmp: string;
   let mods: Record<string, any>;
   const B = { uploads: 'zv-uploads', originals: 'zv-originals', media: 'zv-media', private: 'zv-private' };
-  const ctx = (log = require('pino')({ level: 'silent' })) => ({
+  const ctx = (log = pino({ level: 'silent' })) => ({
     job: { id: 't', name: 't', queueName: 't', attemptsMade: 0, data: {} } as any,
     log,
     workDir: async () => mkdtemp(join(tmp, 'job-')),
