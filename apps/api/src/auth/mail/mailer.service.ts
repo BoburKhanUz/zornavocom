@@ -1,26 +1,29 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { MAIL_QUEUE, mailJobSchema, type MailJob } from '@zornavo/shared';
-import { Queue } from 'bullmq';
+import { Injectable, Logger } from '@nestjs/common';
+import { mailJobSchema, type MailJob } from '@zornavo/shared';
 import { AppConfig } from '../../config/app-config.service';
 import { Errors } from '../../common/errors/app-exception';
 import { maskEmail } from '../../common/security/mask.util';
+import { QueueProducer } from '../../queues/queue-producer.service';
 
 /** Dev/test uchun xotiradagi oxirgi xatlar soni (e2e testlar havolani shu yerdan o'qiydi). */
 const OUTBOX_LIMIT = 50;
 
 /**
  * Xat yuborish (SMTP worker'da). API faqat navbatga qo'yadi:
- * - `MAIL_TRANSPORT=queue` — BullMQ `mail` navbati (job nomi = shablon, ma'lumot = `MailJob`).
+ * - `MAIL_TRANSPORT=queue` — BullMQ `mail` navbati (job nomi = shablon, ma'lumot = `MailJob`) — yagona kontrakt
+ *   (`QueueProducer`); worker `MailProcessor` SMTP orqali 4 tilda yuboradi.
  * - `MAIL_TRANSPORT=console` — faqat dev/test (productionda env tekshiruvi taqiqlaydi): xat logga yoziladi
  *   va xotirada saqlanadi. Test muhitida log yozilmaydi.
  */
 @Injectable()
-export class MailerService implements OnModuleDestroy {
+export class MailerService {
   private readonly logger = new Logger('Mailer');
-  private queue: Queue | null = null;
   private readonly memory: MailJob[] = [];
 
-  constructor(private readonly config: AppConfig) {}
+  constructor(
+    private readonly config: AppConfig,
+    private readonly producer: QueueProducer,
+  ) {}
 
   async send(job: MailJob): Promise<void> {
     const data = mailJobSchema.parse(job);
@@ -35,17 +38,7 @@ export class MailerService implements OnModuleDestroy {
       return;
     }
     try {
-      this.queue ??= new Queue(MAIL_QUEUE, {
-        connection: { url: this.config.get('REDIS_URL'), maxRetriesPerRequest: 2 },
-        defaultJobOptions: {
-          attempts: 5,
-          backoff: { type: 'exponential', delay: 10_000 },
-          // Havolali job'lar Redis'da qolib ketmasin.
-          removeOnComplete: true,
-          removeOnFail: { age: 24 * 3600 },
-        },
-      });
-      await this.queue.add(data.template, data);
+      await this.producer.add(data.template, data);
     } catch (err) {
       this.logger.error({ err: (err as Error).message, to: maskEmail(data.to), template: data.template }, 'Xat navbatga qo\'yilmadi');
       throw Errors.serviceUnavailable('MAIL_UNAVAILABLE', 'Xat yuborish vaqtincha mavjud emas');
@@ -57,9 +50,5 @@ export class MailerService implements OnModuleDestroy {
     if (this.config.isProduction) return undefined;
     const addr = to.toLowerCase();
     return [...this.memory].reverse().find((m) => m.to === addr && (!template || m.template === template));
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.queue?.close().catch(() => undefined);
   }
 }
