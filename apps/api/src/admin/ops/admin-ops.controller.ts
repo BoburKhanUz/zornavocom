@@ -186,7 +186,7 @@ export class AdminOpsController {
         const rate = total ? Number(r?.delivered ?? 0n) / total : 1;
         return {
           provider,
-          deliveryRate: Math.round(rate * 1000) / 10,
+          deliveryRate: Math.round(rate * 1000) / 1000,
           sent24h: total,
           balanceUzs: provider === 'eskiz' ? await this.eskizBalance() : null,
           status: rate >= 0.9 ? 'healthy' : rate >= 0.6 ? 'degraded' : 'down',
@@ -381,7 +381,7 @@ async function probe(name: string, fn: () => Promise<unknown>, failStatus: 'down
   try {
     await withTimeout(fn(), 3000);
     const latencyMs = Date.now() - started;
-    return { name, status: latencyMs > 1000 ? 'degraded' : 'healthy', latencyMs, uptime: 100 };
+    return { name, status: latencyMs > 1000 ? 'degraded' : 'healthy', latencyMs, uptime: 1 };
   } catch (err) {
     return { name, status: failStatus, latencyMs: Date.now() - started, uptime: 0, detail: String((err as Error)?.message ?? err).slice(0, 120) };
   }

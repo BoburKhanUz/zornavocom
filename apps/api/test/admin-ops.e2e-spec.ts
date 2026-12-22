@@ -318,7 +318,8 @@ describe('Admin operatsiyalari', () => {
     expect(body.realtime).toBe(1);
     expect(body.topSearches).toEqual([{ query: 'shahzoda', count: 1 }]);
     expect(body.regions[0]).toEqual({ name: 'Toshkent', users: 1 });
-    expect(body.funnel.map((f: { step: string }) => f.step)).toEqual(['signup', 'first_play', 'engaged', 'subscribed']);
+    expect(body.funnel.map((f: { step: string }) => f.step)).toEqual(['signup', 'firstPlay', 'day7']);
+    expect(body.funnel[1].value).toBe(1);
     const d = await http({ method: 'GET', url: '/admin/dashboard/summary', headers: bearer(analyst.at) });
     expect(d.json().kpis).toMatchObject({ dau: 1, playsToday: 1, activeSubscriptions: 1 });
     expect((await http({ method: 'GET', url: '/admin/analytics/overview', headers: bearer(viewer.at) })).statusCode).toBe(403);

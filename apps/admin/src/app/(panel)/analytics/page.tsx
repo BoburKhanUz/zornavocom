@@ -1,8 +1,10 @@
 'use client';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Radio, Search, SearchX, Smartphone, Users } from 'lucide-react';
-import { BarList, Card, CardBody, CardHeader, DonutChart, KpiCard, PageHeader, TimeSeriesChart, cn, formatCompact, formatDate, formatNumber, formatPercent } from '@zornavo/panel-ui';
+import { BarList, Card, CardBody, CardHeader, ChartSkeleton, DonutChart, EmptyState, ErrorState, KpiCard, PageHeader, Segmented, Skeleton, TimeSeriesChart, cn, formatCompact, formatDate, formatDateTime, formatNumber, formatPercent } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { analytics } from '@/lib/mock-data';
+import { opsApi } from '@/lib/api-ext/ops';
 
 /** Kogorta katagi: bitta rang (oltin), yorqinlik qiymatga mos. */
 function cellStyle(v: number) {
@@ -11,18 +13,31 @@ function cellStyle(v: number) {
 
 export default function AnalyticsPage() {
   const { t, locale } = useT();
-  const last = analytics.dau.at(-1)!;
-  const prev = analytics.dau.at(-8)!;
-  const funnelMax = analytics.funnel[0]!.value;
+  const [days, setDays] = useState<'7' | '30' | '90'>('30');
+  const q = useQuery({ queryKey: ['analytics', days], queryFn: () => opsApi().analytics(Number(days)), staleTime: 60_000 });
+  const header = (
+    <PageHeader
+      title={t('analytics.title')}
+      description={q.data ? `${t('analytics.subtitle')} · ${formatDateTime(q.data.generatedAt, locale)}` : t('analytics.subtitle')}
+      actions={<Segmented size="sm" label={t('xFinance.period')} value={days} onChange={setDays} options={[{ value: '7', label: t('xFinance.days', { n: 7 }) }, { value: '30', label: t('xFinance.days', { n: 30 }) }, { value: '90', label: t('xFinance.days', { n: 90 }) }]} />}
+    />
+  );
+  if (q.isError) return <>{header}<ErrorState onRetry={() => void q.refetch()} /></>;
+  if (!q.data) return <>{header}<div className="grid grid-cols-2 gap-3 lg:grid-cols-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div><ChartSkeleton className="mt-4" /></>;
+  const analytics = q.data;
+  const zero = { date: '', dau: 0, wau: 0, mau: 0 };
+  const last = analytics.dau.at(-1) ?? zero;
+  const prev = analytics.dau.at(-8) ?? analytics.dau[0] ?? zero;
+  const funnelMax = analytics.funnel[0]?.value || 1;
   return (
     <>
-      <PageHeader title={t('analytics.title')} description={t('analytics.subtitle')} />
+      {header}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
         <KpiCard label={t('analytics.realtime')} value={analytics.realtime} icon={<Radio />} hint={t('analytics.listenersNow')} format={(v) => formatNumber(v, locale)} />
         <KpiCard label={t('analytics.dau')} value={last.dau} previous={prev.dau} icon={<Users />} format={(v) => formatCompact(v, locale)} />
         <KpiCard label={t('analytics.wau')} value={last.wau} previous={prev.wau} format={(v) => formatCompact(v, locale)} />
         <KpiCard label={t('analytics.mau')} value={last.mau} previous={prev.mau} format={(v) => formatCompact(v, locale)} />
-        <KpiCard label={t('analytics.stickiness')} value={last.dau / last.mau} previous={prev.dau / prev.mau} format={(v) => formatPercent(v, locale)} />
+        <KpiCard label={t('analytics.stickiness')} value={last.mau ? last.dau / last.mau : 0} previous={prev.mau ? prev.dau / prev.mau : undefined} format={(v) => formatPercent(v, locale)} />
       </div>
       <Card className="mt-4">
         <CardHeader title={t('analytics.usersChart')} />
@@ -43,6 +58,7 @@ export default function AnalyticsPage() {
                 </tr>
               </thead>
               <tbody>
+                {!analytics.cohorts.length && <tr><td colSpan={10}><EmptyState title={t('common.noResults')} /></td></tr>}
                 {analytics.cohorts.map((c) => (
                   <tr key={c.cohort}>
                     <th scope="row" className="whitespace-nowrap px-2 py-1 text-left font-medium text-fg-muted">{formatDate(c.cohort, locale, { day: 'numeric', month: 'short' })}</th>

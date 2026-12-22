@@ -9,7 +9,7 @@ import { adminMeSchema, type AdminMe, type ApprovalRequest, type FourEyesAction,
 import { createApiClient, publicEnv } from '@zornavo/panel-ui';
 import type { resources } from './mock-api';
 import type { Persona } from './mock-constants';
-import { toApprovalRequest, type SettingChange, type SettingsUpdateResult } from './settings-map';
+import { fromApiSettings, toApprovalRequest, type SettingChange, type SettingsUpdateResult } from './settings-map';
 
 /** POST /auth/mfa/totp/setup javobi (QR uchun otpauthUrl; secret faqat ekranda ko'rsatiladi). */
 export interface TotpSetup {
@@ -107,7 +107,7 @@ function realApi(): AdminApi {
     requestApproval: (action, summary, payload) => c.post('/admin/approvals', { action, summary, payload }),
     decideApproval: async (id, approve) =>
       toApprovalRequest(await c.post<Record<string, unknown>>(`/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, {})),
-    settings: () => c.get('/admin/settings'),
+    settings: async () => fromApiSettings(await c.get<Record<string, unknown>>('/admin/settings')),
     updateSettings: async (changes, reason) => {
       const result: SettingsUpdateResult = { applied: [], pending: [] };
       for (const ch of changes) {

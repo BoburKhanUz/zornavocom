@@ -118,13 +118,12 @@ export class AdminAnalyticsController {
         )
         SELECT sz.cohort, sz.size, COALESCE(act.wk, 0)::int AS wk, count(act.id) AS active
         FROM sz LEFT JOIN act ON act.cohort = sz.cohort GROUP BY 1, 2, 3 ORDER BY 1, 3`,
-      this.prisma.$queryRaw<Array<{ signups: bigint; played: bigint; engaged: bigint; premium: bigint }>>`
-        WITH u AS (SELECT id FROM users WHERE created_at >= now() - make_interval(days => ${days}::int) AND deleted_at IS NULL),
-        pc AS (SELECT user_id, count(*) AS plays FROM play_events WHERE occurred_at >= now() - make_interval(days => ${days}::int) AND counted AND user_id IN (SELECT id FROM u) GROUP BY 1)
+      // Voronka: ro'yxatdan o'tdi → birinchi tinglash → 7-kuni (yoki keyin) qaytdi.
+      this.prisma.$queryRaw<Array<{ signups: bigint; played: bigint; day7: bigint }>>`
+        WITH u AS (SELECT id, created_at FROM users WHERE created_at >= now() - make_interval(days => ${days}::int) AND deleted_at IS NULL)
         SELECT (SELECT count(*) FROM u) AS signups,
-               (SELECT count(*) FROM pc) AS played,
-               (SELECT count(*) FROM pc WHERE plays >= 5) AS engaged,
-               (SELECT count(DISTINCT s.user_id) FROM subscriptions s WHERE s.user_id IN (SELECT id FROM u) AND s.status IN ('active','trialing','past_due','canceled','expired')) AS premium`,
+               (SELECT count(*) FROM u WHERE EXISTS (SELECT 1 FROM play_events p WHERE p.user_id = u.id AND p.counted AND p.occurred_at >= u.created_at)) AS played,
+               (SELECT count(*) FROM u WHERE EXISTS (SELECT 1 FROM play_events p WHERE p.user_id = u.id AND p.occurred_at >= u.created_at + interval '7 days')) AS day7`,
       this.prisma.$queryRaw<Array<{ q: string; c: bigint }>>`
         SELECT lower(trim(query)) AS q, count(*) AS c FROM search_history WHERE created_at >= now() - make_interval(days => ${days}::int) GROUP BY 1 ORDER BY 2 DESC LIMIT 20`,
       // Natijaga bosilmagan qidiruvlar (nol natija jurnali yo'q — eng yaqin ko'rsatkich).
@@ -141,7 +140,7 @@ export class AdminAnalyticsController {
     for (const r of cohorts) {
       const key = r.cohort.toISOString().slice(0, 10);
       const cur = byCohort.get(key) ?? { size: n(r.size), weeks: [] };
-      if (r.wk >= 0 && r.wk < 8 && cur.size) cur.weeks[r.wk] = Math.round((n(r.active) / cur.size) * 1000) / 10;
+      if (r.wk >= 0 && r.wk < 8 && cur.size) cur.weeks[r.wk] = Math.round((n(r.active) / cur.size) * 1000) / 1000;
       byCohort.set(key, cur);
     }
     const totalPlatform = platforms.reduce((a, r) => a + n(r.users), 0);
@@ -154,9 +153,8 @@ export class AdminAnalyticsController {
       }),
       funnel: [
         { step: 'signup', value: n(funnel?.signups) },
-        { step: 'first_play', value: n(funnel?.played) },
-        { step: 'engaged', value: n(funnel?.engaged) },
-        { step: 'subscribed', value: n(funnel?.premium) },
+        { step: 'firstPlay', value: n(funnel?.played) },
+        { step: 'day7', value: n(funnel?.day7) },
       ],
       topSearches: top.map((r) => ({ query: r.q, count: n(r.c) })),
       zeroSearches: zero.map((r) => ({ query: r.q, count: n(r.c) })),

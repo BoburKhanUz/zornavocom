@@ -66,3 +66,28 @@ export interface SettingsUpdateResult {
   applied: string[];
   pending: ApprovalRequest[];
 }
+
+/**
+ * API `GET /admin/settings` (kalit → qiymat) → panel formasi (PlatformSettings). API'da kaliti yo'q maydonlar
+ * (supportedLocales, announcement, minAppVersion — ilova versiyasi "Tizim" sahifasida) standart qiymat bilan to'ldiriladi.
+ */
+export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings {
+  const maintenance = (raw.maintenance_mode as { enabled?: boolean; message?: Record<string, string> } | undefined) ?? {};
+  const num = (k: string, d: number) => (typeof raw[k] === 'number' ? (raw[k] as number) : d);
+  return {
+    allFree: raw.all_free_mode !== false,
+    skipLimitPerHour: num('free_skip_limit_per_hour', 0),
+    adFrequencyEveryNTracks: num('ad_frequency_tracks', 3),
+    minPlaySeconds: num('min_play_seconds', 30),
+    smsProvidersOrder: (Array.isArray(raw.sms_providers_order) && raw.sms_providers_order.length ? raw.sms_providers_order : ['eskiz']) as PlatformSettings['smsProvidersOrder'],
+    supportedLocales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'],
+    defaultLocale: 'uz-Latn',
+    platformSharePercent: num('platform_share_bps', 3000) / 100,
+    minPayoutUzs: Math.round(num('payout_min_amount_minor', 10_000_000) / 100),
+    maintenanceMode: !!maintenance.enabled,
+    maintenanceMessage: maintenance.message?.['uz-Latn'] ?? '',
+    minAppVersion: { ios: '0.0.0', android: '0.0.0' },
+    forceUpdate: false,
+    announcement: { enabled: false, text: { 'uz-Latn': '', 'uz-Cyrl': '', ru: '', en: '' }, tone: 'info' },
+  };
+}
