@@ -61,6 +61,47 @@ export const SETTINGS = {
   /** Ruxsat etilgan telefon prefikslari. */
   otp_allowed_phone_prefixes: { schema: z.array(z.string()), default: ['+998'], public: false },
   password_max_failed_attempts: { schema: z.number().int().min(3), default: 5, public: false },
+
+  // ----- Billing (apps/api/src/billing) -----
+  /** Checkout'da ko'rsatiladigan/ruxsat etilgan provayderlar (env'da kalitlari ham bo'lishi kerak). */
+  billing_enabled_providers: {
+    schema: z.array(z.enum(['click', 'payme', 'uzum', 'card'])),
+    default: ['payme', 'click', 'uzum', 'card'] as ('click' | 'payme' | 'uzum' | 'card')[],
+    public: true,
+  },
+  /** Kutilayotgan (pending) to'lov necha daqiqadan keyin bekor qilinadi (Payme o'z tranzaksiyasini 12 soat ushlaydi). */
+  billing_pending_payment_ttl_minutes: { schema: z.number().int().min(15).max(1440), default: 720, public: false },
+  /** Saqlangan karta bilan yechish: davr tugashidan necha soat oldin urinib ko'riladi. */
+  billing_renewal_lead_hours: { schema: z.number().int().min(0).max(72), default: 12, public: false },
+  /** Muvaffaqiyatsiz avtomatik yechishdan keyingi qayta urinishlar oralig'i (soat), imtiyoz davri ichida. */
+  billing_renewal_retry_hours: { schema: z.array(z.number().int().min(1).max(240)).max(10), default: [24, 48] as number[], public: false },
+  /** Karta saqlanmagan obunalar uchun eslatma: davr tugashidan necha kun oldin. */
+  billing_renewal_reminder_days: { schema: z.number().int().min(0).max(14), default: 3, public: false },
+  /** Oila/Duo taklif havolasi amal qilish muddati (soat). */
+  billing_invite_ttl_hours: { schema: z.number().int().min(1).max(720), default: 72, public: false },
+  /** Sinov muddati bir foydalanuvchiga faqat bir marta. */
+  billing_trial_once_per_user: { schema: z.boolean(), default: true, public: false },
+  /** To'lov provayderlarining xom payload'i necha kundan keyin tozalanadi (docs/DB.md 5a). */
+  billing_raw_payload_retention_days: { schema: z.number().int().min(30).max(3650), default: 365, public: false },
+  /**
+   * Fiskal chek (OFD) uchun mahsulot ma'lumotlari: IKPU (MXIK, tasnif.soliq.uz), qadoq kodi, QQS foizi.
+   * `ikpuCode` bo'sh — provayderga fiskal ma'lumot yuborilmaydi (chek `pending` qoladi).
+   */
+  billing_fiscal: {
+    schema: z.object({
+      ikpuCode: z.string().regex(/^(\d{17})?$/),
+      packageCode: z.string().max(20),
+      vatPercent: z.number().int().min(0).max(100),
+      title: localized,
+    }),
+    default: { ikpuCode: '', packageCode: '', vatPercent: 12, title: { 'uz-Latn': 'Zornavo Premium obunasi', ru: 'Подписка Zornavo Premium' } } as {
+      ikpuCode: string;
+      packageCode: string;
+      vatPercent: number;
+      title: Record<string, string>;
+    },
+    public: false,
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;

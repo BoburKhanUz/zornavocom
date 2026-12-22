@@ -9,6 +9,7 @@ import { AdminModule } from './admin/admin.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { BillingModule } from './billing/billing.module';
 import { CsrfGuard } from './auth/guards/csrf.guard';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { MaintenanceGuard } from './auth/guards/maintenance.guard';
@@ -82,6 +83,7 @@ function hasPinoPretty(): boolean {
     AuthModule,
     CatalogModule,
     MediaModule,
+    BillingModule,
     AdminModule,
     PartnersModule,
     HealthModule,
