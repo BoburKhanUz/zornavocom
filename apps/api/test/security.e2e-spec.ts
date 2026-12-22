@@ -12,7 +12,7 @@ import { FieldEncryptionService } from '../src/common/security/field-encryption.
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SettingsService } from '../src/settings/settings.service';
 import { UsersService } from '../src/users/users.service';
-import { bootApp, flushRedis, injector, lastOtp, resetDb, type Inject } from './utils';
+import { bootApp, flushRedis, injector, lastOtp, resetDb, verifyEmail, type Inject } from './utils';
 
 const BOT = '123456:TEST-BOT-TOKEN';
 const nextTotp = (secret: string) => authenticator.clone({ epoch: Date.now() + 30_000 }).generate(secret);
@@ -212,6 +212,7 @@ describe('Xavfsizlik regression (audit)', () => {
     // B — email bilan kirgan (telefoni yo'q), parol bilan step-up.
     const creds = { email: 'link-b@example.com', password: 'Str0ngPassw0rd!' };
     await http({ method: 'POST', url: '/auth/email/register', payload: { ...creds, displayName: 'B' } });
+    await verifyEmail(app, creds.email);
     const b = (await http({ method: 'POST', url: '/auth/email/login', payload: creds })).json();
     expect((await http({ method: 'POST', url: '/auth/step-up', headers: bearer(b.tokens.accessToken), payload: { method: 'password', password: creds.password } })).statusCode).toBe(200);
     const target = '+998902000203';
@@ -331,6 +332,7 @@ describe('Xavfsizlik regression (audit)', () => {
     const email = 'victim@example.com';
     const password = 'Str0ngPassw0rd!';
     expect((await http({ method: 'POST', url: '/auth/email/register', payload: { email, password, displayName: 'V' } })).statusCode).toBe(202);
+    await verifyEmail(app, email);
     const dup = await http({ method: 'POST', url: '/auth/email/register', payload: { email, password: 'other-pass-123', displayName: 'X' } });
     expect(dup.statusCode).toBe(202);
     const owner = await prisma.authIdentity.findFirstOrThrow({ where: { providerUserId: email } });

@@ -176,6 +176,9 @@ services:
       ONLINEGROUP_WEBHOOK_IPS: ${ONLINEGROUP_WEBHOOK_IPS:-}
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
+      WEB_PUBLIC_URL: https://${DOMAIN:-zornavo.com}
+      MAIL_TRANSPORT: queue
       # API productionda bularsiz ishga tushmaydi (apps/api/src/config).
       OTP_SECRET: ${OTP_SECRET:?}
       CDN_SIGNING_SECRET: ${CDN_SIGNING_SECRET:?}

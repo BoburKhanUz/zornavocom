@@ -284,7 +284,33 @@
       "mute": "Ovozni oʻchirish",
       "search": "Qidiruv"
     },
-    "saved": "Saqlandi"
+    "saved": "Saqlandi",
+    "security": {
+      "title": "Xavfsizlik va qurilmalar",
+      "sessionsHint": "Hisobingizga kirilgan qurilmalar. Tanimagan qurilmani chiqarib yuboring.",
+      "sessions": "Faol sessiyalar",
+      "thisDevice": "Shu qurilma",
+      "unknownDevice": "Nomaʼlum qurilma",
+      "lastActive": "faol: {time}",
+      "revoke": "Chiqarish",
+      "revokeNamed": "{name} sessiyasini yakunlash",
+      "revoked": "Sessiya yakunlandi",
+      "revokeOthers": "Boshqa qurilmalardan chiqish",
+      "othersRevoked": "{count, plural, other {# ta sessiya yakunlandi}}",
+      "logoutAll": "Hamma joydan chiqish",
+      "loggedOutEverywhere": "Barcha qurilmalardan chiqdingiz",
+      "changePassword": "Parolni oʻzgartirish",
+      "currentPassword": "Joriy parol",
+      "newPassword": "Yangi parol (kamida 8 belgi)",
+      "passwordInvalid": "Joriy parolni kiriting; yangisi kamida 8 belgi boʻlsin",
+      "passwordChanged": "Parol oʻzgardi. {count, plural, =0 {} other {# ta boshqa qurilmadan chiqildi.}}",
+      "changeEmail": "Emailni oʻzgartirish",
+      "newEmail": "Yangi email",
+      "emailInvalid": "Yangi email va joriy parolni kiriting",
+      "emailChangeSent": "{email} manziliga tasdiqlash havolasi yuborildi",
+      "needsTotp": "Ikki bosqichli tekshiruv yoqilgan: bu amal uchun ilovadagi kod kerak",
+      "justNow": "hozirgina"
+    }
   },
   "auth": {
     "title": "Zornavoga xush kelibsiz",
@@ -336,7 +362,46 @@
       "password": "Parol kamida 8 ta belgidan iborat boʻlsin",
       "name": "Ismingizni kiriting",
       "network": "Internet aloqasini tekshiring",
-      "generic": "Nimadir xato ketdi. Qayta urinib koʻring"
+      "generic": "Nimadir xato ketdi. Qayta urinib koʻring",
+      "emailNotVerified": "Email hali tasdiqlanmagan. Pochtangizdagi havolani oching",
+      "accountExists": "Bu email bilan hisob allaqachon bor. Avval oʻsha usul bilan kiring, soʻng Sozlamalarda bogʻlang",
+      "invalidToken": "Havola notoʻgʻri, muddati tugagan yoki allaqachon ishlatilgan"
+    },
+    "apple": "Apple orqali davom etish",
+    "forgotPassword": "Parolni unutdingizmi?",
+    "forgotHint": "Emailingizni kiriting — parolni tiklash havolasini yuboramiz.",
+    "sendLink": "Havola yuborish",
+    "checkEmailTitle": "Pochtangizni tekshiring",
+    "checkEmailVerify": "Agar {email} manzili roʻyxatdan oʻtgan boʻlsa, unga tasdiqlash havolasini yubordik. Havolani oching, soʻng kiring.",
+    "checkEmailReset": "Agar {email} bilan hisob boʻlsa, parolni tiklash havolasini yubordik. Havola 30 daqiqa amal qiladi.",
+    "resendLink": "Havolani qayta yuborish",
+    "linkResent": "Havola qayta yuborildi",
+    "backToLogin": "Kirishga qaytish",
+    "action": {
+      "meta": {
+        "verify": "Emailni tasdiqlash",
+        "reset": "Yangi parol",
+        "change": "Yangi emailni tasdiqlash"
+      },
+      "working": "Tekshirilmoqda…",
+      "missingToken": "Havola toʻliq emas. Emaildagi havolani qayta oching.",
+      "failedTitle": "Havola ishlamadi",
+      "verifiedTitle": "Email tasdiqlandi",
+      "verifiedBody": "{email} tasdiqlandi. Endi parolingiz bilan kirishingiz mumkin.",
+      "changedTitle": "Email yangilandi",
+      "changedBody": "Endi {email} bilan kirasiz.",
+      "resetTitle": "Yangi parol oʻrnating",
+      "resetHint": "Parol oʻzgargach, barcha qurilmalardagi sessiyalar yakunlanadi.",
+      "newPassword": "Yangi parol",
+      "confirmPassword": "Parolni takrorlang",
+      "mismatch": "Parollar mos kelmadi",
+      "resetSubmit": "Parolni saqlash",
+      "resetTitleDone": "Parol yangilandi",
+      "resetDone": "Yangi parol bilan kiring.",
+      "goLogin": "Kirish",
+      "telegramReturning": "Ilovaga qaytilmoqda…",
+      "telegramFailed": "Telegram javobi topilmadi. Ilovada qayta urinib koʻring.",
+      "openApp": "Ilovani ochish"
     }
   },
   "toast": {

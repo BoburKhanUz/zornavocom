@@ -4,7 +4,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { authenticator } from 'otplib';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PermissionService } from '../src/rbac/permission.service';
-import { bootApp, flushRedis, injector, lastOtp, resetDb, type Inject } from './utils';
+import { bootApp, flushRedis, injector, lastOtp, resetDb, verifyEmail, type Inject } from './utils';
 
 /** Keyingi TOTP qadami kodi (tasdiqlashda joriy qadam band — replay himoyasi). */
 const nextTotp = (secret: string) => authenticator.clone({ epoch: Date.now() + 30_000 }).generate(secret);
@@ -149,6 +149,11 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     const dup = await http({ method: 'POST', url: '/auth/email/register', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!', displayName: 'X' } });
     expect(dup.statusCode).toBe(202);
     expect(dup.json()).toEqual(reg.json());
+    // Tasdiqlanmagan email bilan kirib bo'lmaydi (parol to'g'ri bo'lsagina holat aytiladi).
+    const unverified = await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!' } });
+    expect(unverified.statusCode).toBe(403);
+    expect(unverified.json().code).toBe('EMAIL_NOT_VERIFIED');
+    await verifyEmail(app, 'test@example.com');
     const login = await http({ method: 'POST', url: '/auth/email/login', payload: { email: 'test@example.com', password: 'Str0ngPassw0rd!' } });
     expect(login.statusCode).toBe(200);
     expect(login.json().user.email).toBe('test@example.com');

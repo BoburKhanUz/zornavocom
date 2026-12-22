@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { i18n } from '@/i18n';
 import { filterExplicit } from '@/lib/explicit';
 import { logger } from '@/lib/logger';
+import { getOfflineStore } from '@/lib/offline';
 import { playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
@@ -11,8 +12,21 @@ import { toast } from '@/stores/toast';
 
 type WithUrl = TrackSummary & { url: string };
 
+/** Yuklab olingan va litsenziyasi amal qilayotgan trek — qurilmadagi shifrlangan nusxadan; aks holda stream. */
+async function resolveUrl(trackId: string): Promise<string> {
+  const store = getOfflineStore();
+  if (store?.has(trackId) && store.isLicenseValid(trackId)) {
+    try {
+      return await store.openForPlayback(trackId);
+    } catch (e) {
+      logger.warn('offline open failed, falling back to stream', e);
+    }
+  }
+  return (await api.catalog.stream(trackId)).url;
+}
+
 async function resolveUrls(tracks: TrackSummary[]): Promise<WithUrl[]> {
-  const urls = await Promise.all(tracks.map((t) => api.catalog.stream(t.id).then((s) => s.url)));
+  const urls = await Promise.all(tracks.map((t) => resolveUrl(t.id)));
   return tracks.map((t, i) => ({ ...t, url: urls[i]! }));
 }
 

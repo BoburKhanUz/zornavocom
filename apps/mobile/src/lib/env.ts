@@ -38,6 +38,10 @@ export const env = {
   googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
   googleAndroidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
   telegramBotName: process.env.EXPO_PUBLIC_TELEGRAM_BOT_NAME ?? '',
+  /** Telegram OAuth (oauth.telegram.org) uchun bot ID — tokenning ':' dan oldingi raqam qismi, ommaviy. */
+  telegramBotId: (process.env.EXPO_PUBLIC_TELEGRAM_BOT_ID ?? '').replace(/\D/g, ''),
+  /** Google web client ID (ID token `aud` uchun; API GOOGLE_CLIENT_IDS ga ham qo'shiladi). */
+  googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
   isDev: typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production',
 } as const;
 

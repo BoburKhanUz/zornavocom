@@ -12,6 +12,19 @@ export function loginErrorMessage(t: TFunction, r: Exclude<LoginResult, { kind: 
     case 'rate_limited':
       return t('auth.rateLimited', { sec: r.retryAfterSec });
     default:
-      return r.code === 'NETWORK_ERROR' ? t('errors.network') : t('errors.generic');
+      switch (r.code) {
+        case 'NETWORK_ERROR':
+          return t('errors.network');
+        case 'EMAIL_NOT_VERIFIED':
+          return t('auth.emailNotVerified');
+        case 'ACCOUNT_EXISTS':
+          return t('auth.accountExists');
+        case 'INVALID_APPLE_TOKEN':
+        case 'INVALID_GOOGLE_TOKEN':
+        case 'INVALID_TELEGRAM_AUTH':
+          return t('auth.providerFailed');
+        default:
+          return t('errors.generic');
+      }
   }
 }

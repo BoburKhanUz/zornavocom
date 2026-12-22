@@ -164,6 +164,7 @@ export default function ProfileScreen() {
 
         <View style={[styles.group, styles.groupGap]}>
           <SettingRow icon="information-circle-outline" label={t('profile.about')} value={t('profile.version', { version })} />
+          {status === 'authed' ? <SettingRow icon="phone-portrait-outline" label={t('account.sessions')} hint={t('account.sessionsHint')} onPress={() => router.push('/sessions')} /> : null}
           {status === 'authed' ? <SettingRow icon="log-out-outline" label={t('profile.logout')} onPress={confirmLogout} /> : null}
         </View>
       </ScrollView>

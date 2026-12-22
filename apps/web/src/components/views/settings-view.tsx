@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useTransition, type ReactNode } from 'react';
 import { usePageChrome } from '@/components/layout/page-chrome';
+import { SecuritySection } from '@/components/settings/security-section';
 import { Button } from '@/components/ui/button';
 import { LOCALE_COOKIE, LOCALE_LABELS, locales } from '@/i18n/config';
 import { api } from '@/lib/api';
@@ -232,6 +233,8 @@ export function SettingsView() {
             ))}
           </dl>
         </Section>
+
+        <SecuritySection />
 
         <Section title={t('account')}>
           {user ? (

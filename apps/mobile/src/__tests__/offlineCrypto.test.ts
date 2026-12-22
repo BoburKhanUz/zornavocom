@@ -84,7 +84,7 @@ describe('offline store', () => {
     await store.save(ID, new Uint8Array([1]));
     t = 2000;
     await expect(store.openForPlayback(ID)).rejects.toThrow('OFFLINE_LICENSE_EXPIRED');
-    store.renewLicense(ID);
+    await store.renewLicense(ID);
     await expect(store.openForPlayback(ID)).resolves.toContain(ID);
   });
 

@@ -21,10 +21,9 @@ function setup() {
   });
   const flows = createAuthFlows({
     requestPhoneOtp: (phone, captcha) =>
-      client.post('/auth/phone/request', { phone }, {
+      client.post('/auth/phone/request', captcha ? { phone, captchaToken: captcha } : { phone }, {
         auth: 'none',
         schema: otpRequestResponseSchema,
-        headers: captcha ? { 'X-Captcha-Token': captcha } : undefined,
       }),
     verifyPhoneOtp: (phone, code) => client.post('/auth/phone/verify', { phone, code }, { auth: 'none', schema: loginResponseSchema }),
     emailLogin: (body) => client.post('/auth/email/login', body, { auth: 'none', schema: loginResponseSchema }),

@@ -70,6 +70,19 @@ export const SETTINGS = {
   /** Ruxsat etilgan telefon prefikslari. */
   otp_allowed_phone_prefixes: { schema: z.array(z.string()), default: ['+998'], public: false },
   password_max_failed_attempts: { schema: z.number().int().min(3), default: 5, public: false },
+  /** Email havolalari (tasdiqlash, parolni tiklash, email almashtirish): muddatlar va yuborish cheklovlari. */
+  auth_email_limits: {
+    schema: z.object({
+      verifyTtlHours: z.number().int().min(1).max(168),
+      resetTtlMinutes: z.number().int().min(5).max(60),
+      changeTtlMinutes: z.number().int().min(10).max(1440),
+      resendCooldownSec: z.number().int().min(30).max(3600),
+      perEmailPerHour: z.number().int().min(1).max(10),
+      perIpPerHour: z.number().int().min(1).max(200),
+    }),
+    default: { verifyTtlHours: 24, resetTtlMinutes: 30, changeTtlMinutes: 60, resendCooldownSec: 60, perEmailPerHour: 5, perIpPerHour: 20 },
+    public: false,
+  },
   // ---------- Tinglovchi: kutubxona, pleyer, offline, izohlar, maxfiylik ----------
   /** Bitta pleylistdagi maksimal treklar soni. */
   playlist_max_tracks: { schema: z.number().int().min(1).max(100_000), default: 10_000, public: true },

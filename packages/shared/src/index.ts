@@ -12,3 +12,5 @@ export * from './contracts/queues';
 export * from './contracts/admin-content';
 export * from './contracts/billing';
 export * from './contracts/worker-jobs';
+export * from './contracts/auth';
+export * from './contracts/client';

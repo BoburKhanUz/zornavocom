@@ -17,6 +17,8 @@ import { ToastHost } from '@/components/ui/ToastHost';
 import { i18n, setLocale } from '@/i18n';
 import { logger } from '@/lib/logger';
 import { getOfflineStore } from '@/lib/offline';
+import { useDownloads } from '@/lib/offline/downloads';
+import { syncPushToken } from '@/lib/push';
 import { playerEngine, playerStore } from '@/player';
 import { onLogout, useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
@@ -70,6 +72,9 @@ function useAppWiring() {
     if (status !== 'authed') return;
     void playerEngine.setup().catch((e) => logger.error('player setup failed', e));
     void useLibrary.getState().hydrateLikes();
+    void useLibrary.getState().syncPlaylists();
+    void useDownloads.getState().hydrateAndValidate();
+    syncPushToken();
   }, [status]);
 
   // Saqlangan til afzalligi (persist qayta tiklangach).

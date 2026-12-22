@@ -2,6 +2,8 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { type PrismaClient } from '@prisma/client';
 import Redis from 'ioredis';
 import { createApp } from '../src/app.factory';
+import type { MailTemplate } from '@zornavo/shared';
+import { MailerService } from '../src/auth/mail/mailer.service';
 import { MockSmsProvider } from '../src/sms/providers/mock.provider';
 
 export async function bootApp(): Promise<NestFastifyApplication> {
@@ -46,3 +48,18 @@ export type Inject = (opts: {
 
 export const injector = (app: NestFastifyApplication): Inject => (opts) =>
   app.getHttpAdapter().getInstance().inject(opts as never) as never;
+
+/** Dev mailer (MAIL_TRANSPORT=console) xotirasidagi oxirgi xat havolasidan token. */
+export function lastMailToken(app: NestFastifyApplication, email: string, template: MailTemplate = 'email_verify'): string {
+  const mail = app.get(MailerService).lastTo(email, template);
+  const link = String(mail?.params.link ?? '');
+  const token = new URL(link || 'http://x').searchParams.get('token');
+  if (!token) throw new Error(`Xat topilmadi: ${email} (${template})`);
+  return token;
+}
+
+/** Ro'yxatdan o'tgan emailni tasdiqlash (kirish faqat tasdiqlangandan keyin). */
+export async function verifyEmail(app: NestFastifyApplication, email: string): Promise<void> {
+  const res = await injector(app)({ method: 'POST', url: '/auth/email/verify', payload: { token: lastMailToken(app, email) } });
+  if (res.statusCode !== 200) throw new Error(`Email tasdiqlanmadi: ${res.statusCode} ${JSON.stringify(res.json())}`);
+}

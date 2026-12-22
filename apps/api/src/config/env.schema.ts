@@ -68,7 +68,7 @@ export const envSchema = z
     APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
     API_PORT: z.coerce.number().int().default(4000),
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
-    /** Tinglovchi web ilovasi (ulashish havolalari, OG `url`): https://zornavo.com */
+    /** Tinglovchi web ilovasi (ulashish havolalari, OG `url`, email havolalari `/verify-email` …): https://zornavo.com */
     WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
@@ -131,6 +131,13 @@ export const envSchema = z
     SMS_HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
 
     GOOGLE_CLIENT_IDS: csv,
+    /** Apple Sign In: ruxsat etilgan `aud` qiymatlari (iOS bundle ID, web Services ID), vergul bilan. */
+    APPLE_CLIENT_IDS: csv,
+    /**
+     * Xat yuborish: `queue` — BullMQ `mail` navbati (worker SMTP orqali yuboradi); `console` — faqat dev/test:
+     * xat (havola bilan) API logiga yoziladi. Productionda faqat `queue`.
+     */
+    MAIL_TRANSPORT: z.enum(['console', 'queue']).default('console'),
     TELEGRAM_BOT_TOKEN: z.string().optional().default(''),
     TURNSTILE_SECRET_KEY: z.string().optional().default(''),
 
@@ -211,6 +218,7 @@ export const envSchema = z
         issue('JWT_ACCESS_SECRET', 'JWT/OTP/CDN sirlari har xil bo\'lishi kerak');
       }
       if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', 'productionda true bo\'lishi shart');
+      if (env.MAIL_TRANSPORT !== 'queue') issue('MAIL_TRANSPORT', 'productionda faqat queue (console mailer havolalarni logga yozadi)');
       if (env.SMS_PROVIDERS.includes('mock')) issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
       // OnlineGroup kalitlari deploydan keyin admin paneldagi Integratsiyalar sahifasidan ham kiritilishi mumkin
       // (docs/DECISIONS.md). Shuning uchun bo'sh qiymat xato emas — provayder "sozlanmagan" deb o'tkazib yuboriladi.

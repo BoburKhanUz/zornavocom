@@ -1,4 +1,11 @@
 import type {
+  AcceptedResult,
+  AppleLogin,
+  EmailVerifyResult,
+  IdentityInfo,
+  RevokeSessionsResult,
+  SessionInfo,
+  StepUpRequest,
   AlbumSummary,
   ArtistSummary,
   EmailLogin,
@@ -52,11 +59,30 @@ export interface ZornavoApi {
       displayName?: string;
     }): Promise<AuthSession>;
     emailLogin(input: EmailLogin & CaptchaInput): Promise<AuthSession>;
-    emailRegister(input: EmailRegister & CaptchaInput): Promise<AuthSession>;
+    /**
+     * Ro'yxatdan o'tish: API doim `202 {status:'accepted'}` qaytaradi va emailga tasdiqlash havolasi yuboradi.
+     * Kirish havola ochilgandan keyin (`EMAIL_NOT_VERIFIED` bo'lsa UI "pochtani tekshiring" ko'rsatadi).
+     */
+    emailRegister(input: EmailRegister & CaptchaInput): Promise<AcceptedResult>;
+    verifyEmail(token: string): Promise<EmailVerifyResult>;
+    resendVerification(input: { email: string } & CaptchaInput): Promise<AcceptedResult>;
+    forgotPassword(input: { email: string } & CaptchaInput): Promise<AcceptedResult>;
+    resetPassword(input: { token: string; password: string }): Promise<void>;
+    changePassword(input: { currentPassword: string; newPassword: string }): Promise<RevokeSessionsResult>;
+    requestEmailChange(newEmail: string): Promise<AcceptedResult>;
+    confirmEmailChange(token: string): Promise<EmailVerifyResult>;
+    stepUp(input: StepUpRequest): Promise<{ reauthenticatedAt: string }>;
     google(input: { idToken: string }): Promise<AuthSession>;
+    apple(input: AppleLogin): Promise<AuthSession>;
     telegram(input: TelegramLogin): Promise<AuthSession>;
     refresh(): Promise<void>;
     logout(): Promise<void>;
+    /** Hamma qurilmalardan chiqish (joriy sessiya ham). */
+    logoutAll(): Promise<RevokeSessionsResult>;
+    sessions(): Promise<SessionInfo[]>;
+    revokeSession(id: string): Promise<void>;
+    revokeOtherSessions(): Promise<RevokeSessionsResult>;
+    identities(): Promise<IdentityInfo[]>;
   };
   me(): Promise<UserMe>;
   updateMe(patch: UserPatch): Promise<UserMe>;
