@@ -119,10 +119,13 @@ export const envSchema = z
     PLAYMOBILE_LOGIN: z.string().optional().default(''),
     PLAYMOBILE_PASSWORD: z.string().optional().default(''),
     PLAYMOBILE_ORIGINATOR: z.string().optional().default(''),
-    ONLINEGROUP_API_URL: z.string().url().default('https://sms.onlinegroup.uz'),
-    ONLINEGROUP_SEND_PATH: z.string().default('/api/v1/sms/send'),
-    ONLINEGROUP_TOKEN: z.string().optional().default(''),
-    ONLINEGROUP_FROM: z.string().optional().default(''),
+    /** sms.onlinegroup.uz gateway (docs/SMS.md). Kalit faqat `X-API-Key` sarlavhasida yuboriladi, logga yozilmaydi. */
+    ONLINEGROUP_BASE_URL: z.string().url().default('https://sms.onlinegroup.uz'),
+    ONLINEGROUP_API_KEY: z.string().optional().default(''),
+    /** Webhook imzosi: X-Signature = hex(HMAC-SHA256(xom tana, secret)). */
+    ONLINEGROUP_WEBHOOK_SECRET: z.string().optional().default(''),
+    /** Ixtiyoriy: webhook faqat shu IP'lardan qabul qilinadi (vergul bilan). Bo'sh — cheklovsiz (imzo baribir majburiy). */
+    ONLINEGROUP_WEBHOOK_IPS: csv,
     SMS_HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
 
     GOOGLE_CLIENT_IDS: csv,
@@ -186,6 +189,8 @@ export const envSchema = z
         'METRICS_TOKEN',
         'TURNSTILE_SECRET_KEY',
         'SUPER_ADMIN_PASSWORD',
+        'ONLINEGROUP_API_KEY',
+        'ONLINEGROUP_WEBHOOK_SECRET',
       ] as const;
       for (const key of secretKeys) {
         const value = env[key];
@@ -199,6 +204,14 @@ export const envSchema = z
       }
       if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', 'productionda true bo\'lishi shart');
       if (env.SMS_PROVIDERS.includes('mock')) issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
+      if (env.SMS_PROVIDERS.includes('onlinegroup')) {
+        if (!env.ONLINEGROUP_API_KEY.startsWith('sk_') || PLACEHOLDER_RE.test(env.ONLINEGROUP_API_KEY)) {
+          issue('ONLINEGROUP_API_KEY', 'SMS_PROVIDERS da onlinegroup bor: sk_ bilan boshlanadigan haqiqiy kalit majburiy');
+        }
+        if (env.ONLINEGROUP_WEBHOOK_SECRET.length < 16 || PLACEHOLDER_RE.test(env.ONLINEGROUP_WEBHOOK_SECRET)) {
+          issue('ONLINEGROUP_WEBHOOK_SECRET', 'SMS_PROVIDERS da onlinegroup bor: webhook_secret majburiy (imzosiz webhook qabul qilinmaydi)');
+        }
+      }
       if (env.SWAGGER_ENABLED && !env.SWAGGER_ALLOW_IN_PROD) {
         issue('SWAGGER_ENABLED', 'productionda Swagger o\'chiq bo\'lishi kerak (zarur bo\'lsa SWAGGER_ALLOW_IN_PROD=true)');
       }
