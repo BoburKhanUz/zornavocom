@@ -1,0 +1,66 @@
+'use client';
+
+import { MotionConfig } from 'motion/react';
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+import { LoginModal } from '@/components/auth/login-modal';
+import { FullPlayer } from '@/components/player/full-player';
+import { MiniPlayer, PlayerBar } from '@/components/player/player-bar';
+import { PlayerController } from '@/components/player/player-controller';
+import { QueuePanel } from '@/components/player/queue-panel';
+import { CreatePlaylistDialog } from '@/components/playlist/create-playlist-dialog';
+import { CommandPalette } from '@/components/search/command-palette';
+import { TrackContextMenuHost } from '@/components/track/track-menu';
+import { cn } from '@/lib/utils/cn';
+import { useSettings } from '@/stores/settings';
+import { useUi } from '@/stores/ui';
+import { usePlayer } from '@/stores/player-instance';
+import { Header } from './header';
+import { MobileNav } from './mobile-nav';
+import { Sidebar } from './sidebar';
+import { Toaster } from './toaster';
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const t = useTranslations('a11y');
+  const collapsed = useSettings((s) => s.sidebarCollapsed);
+  const queueOpen = useUi((s) => s.queueOpen);
+  const hasTrack = usePlayer((s) => s.index >= 0);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <a
+        href="#main"
+        className="fixed left-3 top-3 z-[100] -translate-y-20 rounded-lg bg-accent px-4 py-2 font-semibold text-on-accent transition-transform focus:translate-y-0"
+      >
+        {t('skipToContent')}
+      </a>
+      <Sidebar />
+      <div
+        className={cn(
+          'min-h-dvh transition-[padding] duration-300 ease-out md:pl-[var(--sidebar-w-collapsed)] md:pb-[var(--player-h)]',
+          collapsed ? 'lg:pl-[var(--sidebar-w-collapsed)]' : 'lg:pl-[var(--sidebar-w)]',
+          queueOpen && 'xl:pr-[360px]',
+          hasTrack
+            ? 'pb-[calc(var(--mobile-nav-h)+var(--mini-player-h)+env(safe-area-inset-bottom)+16px)]'
+            : 'pb-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+8px)]',
+        )}
+      >
+        <Header />
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1680px] outline-none">
+          {children}
+        </main>
+      </div>
+      <QueuePanel />
+      <PlayerBar />
+      <MiniPlayer />
+      <MobileNav />
+      <FullPlayer />
+      <LoginModal />
+      <CreatePlaylistDialog />
+      <CommandPalette />
+      <TrackContextMenuHost />
+      <Toaster />
+      <PlayerController />
+    </MotionConfig>
+  );
+}

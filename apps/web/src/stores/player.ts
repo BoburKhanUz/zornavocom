@@ -1,0 +1,333 @@
+import type { PlaySource, TrackSummary } from '@zornavo/shared';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { StreamInfo } from '@/lib/api/schemas';
+import type { AudioEngineLike } from '@/lib/audio/engine';
+
+export type RepeatMode = 'off' | 'all' | 'one';
+
+export interface QueueItem {
+  /** navbatdagi noyob kalit (bir trek ikki marta qo'shilishi mumkin) */
+  key: string;
+  track: TrackSummary;
+}
+
+export interface PlayerState {
+  queue: QueueItem[];
+  /** shuffle o'chirilganda tiklash uchun asl tartib */
+  originalQueue: QueueItem[] | null;
+  index: number;
+  source: PlaySource;
+  /** ijro qayerdan boshlangan (albom/pleylist/artist id) — kartadagi tugma holati uchun */
+  contextId: string | null;
+  isPlaying: boolean;
+  isBuffering: boolean;
+  position: number;
+  duration: number;
+  volume: number;
+  muted: boolean;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  error: string | null;
+}
+
+export interface PlayerActions {
+  playQueue(
+    tracks: TrackSummary[],
+    startIndex?: number,
+    source?: PlaySource,
+    contextId?: string | null,
+  ): Promise<void>;
+  playTrack(track: TrackSummary, source?: PlaySource): Promise<void>;
+  togglePlay(): Promise<void>;
+  play(): Promise<void>;
+  pause(): void;
+  next(auto?: boolean): Promise<void>;
+  prev(): Promise<void>;
+  seek(sec: number): void;
+  seekBy(delta: number): void;
+  setVolume(v: number): void;
+  toggleMute(): void;
+  toggleShuffle(): void;
+  cycleRepeat(): void;
+  addToQueue(track: TrackSummary): void;
+  playNext(track: TrackSummary): void;
+  removeAt(index: number): void;
+  move(from: number, to: number): void;
+  jumpTo(index: number): Promise<void>;
+  clearUpcoming(): void;
+}
+
+export type PlayerStore = PlayerState & PlayerActions;
+
+export interface PlayerDeps {
+  engine: AudioEngineLike;
+  resolveStream(track: TrackSummary): Promise<StreamInfo>;
+  /** Ijro uchun ruxsat: false bo'lsa kirish oynasi ochiladi va ijro boshlanmaydi. */
+  canPlay(): boolean;
+  onAuthRequired(): void;
+  /** 18+ yashirilganmi */
+  hideExplicit?(): boolean;
+  onError?(message: string): void;
+  random?(): number;
+}
+
+let keySeq = 0;
+const toItem = (track: TrackSummary): QueueItem => ({ key: `q${++keySeq}`, track });
+
+export function shuffleKeepingFirst<T>(items: T[], first: number, random = Math.random): T[] {
+  const head = items[first];
+  const rest = items.filter((_, i) => i !== first);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+  }
+  return head === undefined ? rest : [head, ...rest];
+}
+
+export const initialPlayerState: PlayerState = {
+  queue: [],
+  originalQueue: null,
+  index: -1,
+  source: 'other',
+  contextId: null,
+  isPlaying: false,
+  isBuffering: false,
+  position: 0,
+  duration: 0,
+  volume: 0.8,
+  muted: false,
+  shuffle: false,
+  repeat: 'off',
+  error: null,
+};
+
+export function createPlayerStore(
+  deps: PlayerDeps,
+  initial: Partial<PlayerState> = {},
+): StoreApi<PlayerStore> {
+  const random = deps.random ?? Math.random;
+
+  return createStore<PlayerStore>()((set, get) => {
+    const current = () => get().queue[get().index]?.track;
+
+    async function loadIndex(index: number, autoplay = true) {
+      const item = get().queue[index];
+      if (!item) return;
+      set({ index, position: 0, duration: item.track.durationSec, error: null, isBuffering: true });
+      try {
+        const stream = await deps.resolveStream(item.track);
+        // Boshqa trek tanlangan bo'lsa, eskisini yuklamaymiz
+        if (get().queue[get().index]?.key !== item.key) return;
+        await deps.engine.load(stream, { autoplay });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'stream error';
+        set({ error: message, isBuffering: false, isPlaying: false });
+        deps.onError?.(message);
+      }
+    }
+
+    deps.engine.setListeners({
+      onTime: (position) => set({ position }),
+      onDuration: (duration) => set({ duration }),
+      onPlaying: (isPlaying) => set({ isPlaying }),
+      onBuffering: (isBuffering) => set({ isBuffering }),
+      onEnded: () => void get().next(true),
+      onError: (message) => {
+        set({ error: message, isPlaying: false, isBuffering: false });
+        deps.onError?.(message);
+      },
+    });
+
+    const gate = () => {
+      if (deps.canPlay()) return true;
+      deps.onAuthRequired();
+      return false;
+    };
+
+    return {
+      ...initialPlayerState,
+      ...initial,
+
+      async playQueue(tracks, startIndex = 0, source = 'other', contextId = null) {
+        if (!gate()) return;
+        const start = tracks[startIndex];
+        const list = deps.hideExplicit?.() ? tracks.filter((t) => !t.explicit) : tracks;
+        if (list.length === 0) return;
+        let idx = start ? Math.max(0, list.indexOf(start)) : 0;
+        let items = list.map(toItem);
+        let originalQueue: QueueItem[] | null = null;
+        if (get().shuffle) {
+          originalQueue = items;
+          items = shuffleKeepingFirst(items, idx, random);
+          idx = 0;
+        }
+        set({ queue: items, originalQueue, source, contextId });
+        await loadIndex(idx);
+      },
+
+      playTrack(track, source = 'other') {
+        return get().playQueue([track], 0, source);
+      },
+
+      async togglePlay() {
+        if (get().isPlaying) get().pause();
+        else await get().play();
+      },
+
+      async play() {
+        if (!gate()) return;
+        if (get().index < 0) return;
+        if (get().error) {
+          await loadIndex(get().index);
+          return;
+        }
+        set({ isPlaying: true });
+        await deps.engine.play();
+      },
+
+      pause() {
+        deps.engine.pause();
+        set({ isPlaying: false });
+      },
+
+      async next(auto = false) {
+        const { index, queue, repeat } = get();
+        if (queue.length === 0) return;
+        if (auto && repeat === 'one') {
+          deps.engine.seek(0);
+          await deps.engine.play();
+          return;
+        }
+        if (index + 1 < queue.length) return loadIndex(index + 1);
+        if (repeat === 'all' || (!auto && repeat !== 'off')) return loadIndex(0);
+        if (auto) {
+          deps.engine.pause();
+          deps.engine.seek(0);
+          set({ isPlaying: false, position: 0 });
+          return;
+        }
+        // qo'lda "keyingi" oxirida: boshidan, lekin ijrosiz
+        await loadIndex(0, false);
+        set({ isPlaying: false });
+      },
+
+      async prev() {
+        const { index, position, repeat, queue } = get();
+        if (position > 3 || index <= 0) {
+          if (index <= 0 && repeat === 'all' && position <= 3 && queue.length > 1)
+            return loadIndex(queue.length - 1);
+          deps.engine.seek(0);
+          set({ position: 0 });
+          return;
+        }
+        await loadIndex(index - 1);
+      },
+
+      seek(sec) {
+        const duration = get().duration || current()?.durationSec || 0;
+        const clamped = Math.max(0, Math.min(sec, duration));
+        deps.engine.seek(clamped);
+        set({ position: clamped });
+      },
+
+      seekBy(delta) {
+        get().seek(get().position + delta);
+      },
+
+      setVolume(v) {
+        const volume = Math.min(1, Math.max(0, v));
+        const muted = volume === 0 ? true : false;
+        deps.engine.setVolume(volume, muted);
+        set({ volume, muted });
+      },
+
+      toggleMute() {
+        const muted = !get().muted;
+        const volume = !muted && get().volume === 0 ? 0.5 : get().volume;
+        deps.engine.setVolume(volume, muted);
+        set({ muted, volume });
+      },
+
+      toggleShuffle() {
+        const { shuffle, queue, index, originalQueue } = get();
+        if (!shuffle) {
+          set({
+            shuffle: true,
+            originalQueue: queue,
+            queue: shuffleKeepingFirst(queue, index, random),
+            index: queue.length ? 0 : -1,
+          });
+        } else {
+          const cur = queue[index];
+          const restored = originalQueue ?? queue;
+          // asl tartibda bo'lmagan (keyin qo'shilgan) elementlar oxirida qoladi
+          const extra = queue.filter((q) => !restored.some((r) => r.key === q.key));
+          const merged = [...restored.filter((r) => queue.some((q) => q.key === r.key)), ...extra];
+          set({
+            shuffle: false,
+            originalQueue: null,
+            queue: merged,
+            index: cur ? merged.findIndex((q) => q.key === cur.key) : -1,
+          });
+        }
+      },
+
+      cycleRepeat() {
+        const order: RepeatMode[] = ['off', 'all', 'one'];
+        set({ repeat: order[(order.indexOf(get().repeat) + 1) % order.length]! });
+      },
+
+      addToQueue(track) {
+        const item = toItem(track);
+        set((s) => ({
+          queue: [...s.queue, item],
+          originalQueue: s.originalQueue ? [...s.originalQueue, item] : null,
+        }));
+        if (get().index < 0) set({ index: 0 });
+      },
+
+      playNext(track) {
+        const item = toItem(track);
+        set((s) => {
+          const q = [...s.queue];
+          q.splice(s.index + 1, 0, item);
+          return {
+            queue: q,
+            originalQueue: s.originalQueue ? [...s.originalQueue, item] : null,
+            index: s.index < 0 ? 0 : s.index,
+          };
+        });
+      },
+
+      removeAt(i) {
+        const { queue, index } = get();
+        if (i < 0 || i >= queue.length || i === index) return;
+        const removed = queue[i]!;
+        set((s) => ({
+          queue: s.queue.filter((_, j) => j !== i),
+          originalQueue: s.originalQueue?.filter((q) => q.key !== removed.key) ?? null,
+          index: i < index ? index - 1 : index,
+        }));
+      },
+
+      move(from, to) {
+        const { queue, index } = get();
+        if (from === to || from < 0 || to < 0 || from >= queue.length || to >= queue.length) return;
+        const q = [...queue];
+        const [item] = q.splice(from, 1);
+        q.splice(to, 0, item!);
+        const curKey = queue[index]?.key;
+        set({ queue: q, index: curKey ? q.findIndex((x) => x.key === curKey) : index });
+      },
+
+      async jumpTo(i) {
+        if (!gate()) return;
+        if (i >= 0 && i < get().queue.length) await loadIndex(i);
+      },
+
+      clearUpcoming() {
+        set((s) => ({ queue: s.queue.slice(0, s.index + 1), originalQueue: null }));
+      },
+    };
+  });
+}

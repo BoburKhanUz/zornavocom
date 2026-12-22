@@ -1,0 +1,39 @@
+'use client';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState, type ReactNode } from 'react';
+import { isApiError } from '@/lib/api';
+import { setClientRuntimeConfig, type RuntimeConfig } from '@/lib/runtime-config';
+import { useAuth } from '@/stores/auth';
+import { useSettings } from '@/stores/settings';
+
+export function Providers({ children, runtime }: { children: ReactNode; runtime: RuntimeConfig }) {
+  // Render paytida (effektdan oldin) o'rnatiladi: bolalar komponentlar API'ga murojaat qilishidan avval
+  setClientRuntimeConfig(runtime);
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+            retry: (count, e) =>
+              !(isApiError(e) && e.statusCode >= 400 && e.statusCode < 500) && count < 2,
+          },
+        },
+      }),
+  );
+
+  useEffect(() => {
+    void useSettings.persist.rehydrate();
+    void useAuth.getState().bootstrap();
+  }, []);
+
+  // Kirgan foydalanuvchida 18+ sozlamasi profildan olinadi
+  const user = useAuth((s) => s.user);
+  useEffect(() => {
+    if (user) useSettings.getState().setHideExplicit(user.hideExplicit);
+  }, [user]);
+
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}

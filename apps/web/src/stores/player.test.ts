@@ -1,0 +1,223 @@
+import type { TrackSummary } from '@zornavo/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AudioEngineLike, EngineEvents } from '@/lib/audio/engine';
+import { createPlayerStore, shuffleKeepingFirst, type PlayerDeps } from './player';
+
+const track = (n: number, explicit = false): TrackSummary => ({
+  id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+  title: `Trek ${n}`,
+  durationSec: 200,
+  explicit,
+  coverUrl: null,
+  artists: [],
+  album: null,
+  playCount: 0,
+});
+
+class FakeEngine implements AudioEngineLike {
+  events!: EngineEvents;
+  loaded: string[] = [];
+  playing = false;
+  position = 0;
+  volume = 1;
+  muted = false;
+  setListeners(e: EngineEvents) {
+    this.events = e;
+  }
+  async load(stream: { url: string }, opts: { autoplay: boolean }) {
+    this.loaded.push(stream.url);
+    this.position = 0;
+    if (opts.autoplay) await this.play();
+  }
+  async play() {
+    this.playing = true;
+    this.events.onPlaying(true);
+  }
+  pause() {
+    this.playing = false;
+    this.events.onPlaying(false);
+  }
+  seek(s: number) {
+    this.position = s;
+    this.events.onTime(s);
+  }
+  setVolume(v: number, m: boolean) {
+    this.volume = v;
+    this.muted = m;
+  }
+  stop() {}
+}
+
+let engine: FakeEngine;
+let authed: boolean;
+let deps: PlayerDeps;
+const tracks = [1, 2, 3, 4, 5].map((n) => track(n));
+
+function setup(extra: Partial<PlayerDeps> = {}) {
+  engine = new FakeEngine();
+  deps = {
+    engine,
+    resolveStream: async (t) => ({
+      url: `stream:${t.title}`,
+      type: 'hls',
+      quality: 'normal',
+      expiresAt: null,
+    }),
+    canPlay: () => authed,
+    onAuthRequired: vi.fn(),
+    ...extra,
+  };
+  return createPlayerStore(deps);
+}
+
+beforeEach(() => {
+  authed = true;
+});
+
+describe('player store', () => {
+  it('kirmagan foydalanuvchi uchun ijro o‘rniga kirish so‘raladi', async () => {
+    authed = false;
+    const store = setup();
+    await store.getState().playQueue(tracks, 0);
+    expect(deps.onAuthRequired).toHaveBeenCalledOnce();
+    expect(store.getState().queue).toHaveLength(0);
+    expect(engine.loaded).toHaveLength(0);
+  });
+
+  it('navbatni ijro qiladi va keyingi/oldingiga o‘tadi', async () => {
+    const store = setup();
+    await store.getState().playQueue(tracks, 1, 'album');
+    expect(store.getState().index).toBe(1);
+    expect(store.getState().isPlaying).toBe(true);
+    expect(store.getState().source).toBe('album');
+    expect(engine.loaded.at(-1)).toBe('stream:Trek 2');
+    await store.getState().next();
+    expect(engine.loaded.at(-1)).toBe('stream:Trek 3');
+    await store.getState().prev();
+    expect(engine.loaded.at(-1)).toBe('stream:Trek 2');
+  });
+
+  it('3 soniyadan keyin "oldingi" trekni boshiga qaytaradi', async () => {
+    const store = setup();
+    await store.getState().playQueue(tracks, 2);
+    engine.events.onTime(10);
+    await store.getState().prev();
+    expect(store.getState().index).toBe(2);
+    expect(engine.position).toBe(0);
+  });
+
+  it('repeat: off → all → one va oxirida to‘xtaydi', async () => {
+    const store = setup();
+    await store.getState().playQueue(tracks, 4);
+    engine.events.onEnded();
+    await vi.waitFor(() => expect(store.getState().isPlaying).toBe(false));
+    expect(store.getState().index).toBe(4);
+
+    store.getState().cycleRepeat();
+    expect(store.getState().repeat).toBe('all');
+    await store.getState().play();
+    engine.events.onEnded();
+    await vi.waitFor(() => expect(store.getState().index).toBe(0));
+
+    store.getState().cycleRepeat();
+    expect(store.getState().repeat).toBe('one');
+    const loads = engine.loaded.length;
+    engine.events.onTime(50);
+    engine.events.onEnded();
+    await vi.waitFor(() => expect(engine.position).toBe(0));
+    expect(engine.loaded.length).toBe(loads);
+    expect(store.getState().index).toBe(0);
+  });
+
+  it('shuffle joriy trekni saqlaydi va o‘chirilganda asl tartib tiklanadi', async () => {
+    let seed = 0.3;
+    const store = setup({ random: () => (seed = (seed * 9301 + 0.49297) % 1) });
+    await store.getState().playQueue(tracks, 2);
+    store.getState().toggleShuffle();
+    const s = store.getState();
+    expect(s.shuffle).toBe(true);
+    expect(s.index).toBe(0);
+    expect(s.queue[0]!.track.title).toBe('Trek 3');
+    expect(s.queue.map((q) => q.track.title).sort()).toEqual(tracks.map((t) => t.title).sort());
+    store.getState().toggleShuffle();
+    expect(store.getState().queue.map((q) => q.track.title)).toEqual(tracks.map((t) => t.title));
+    expect(store.getState().index).toBe(2);
+  });
+
+  it('navbatga qo‘shish, keyingisi qilib qo‘yish, ko‘chirish va o‘chirish', async () => {
+    const store = setup();
+    await store.getState().playQueue(tracks.slice(0, 3), 0);
+    store.getState().addToQueue(track(9));
+    store.getState().playNext(track(8));
+    expect(store.getState().queue.map((q) => q.track.title)).toEqual([
+      'Trek 1',
+      'Trek 8',
+      'Trek 2',
+      'Trek 3',
+      'Trek 9',
+    ]);
+    store.getState().move(4, 1);
+    expect(store.getState().queue.map((q) => q.track.title)).toEqual([
+      'Trek 1',
+      'Trek 9',
+      'Trek 8',
+      'Trek 2',
+      'Trek 3',
+    ]);
+    store.getState().move(0, 2); // joriy trek ko'chsa index ham ko'chadi
+    expect(store.getState().index).toBe(2);
+    store.getState().removeAt(0);
+    expect(store.getState().queue).toHaveLength(4);
+    expect(store.getState().index).toBe(1);
+    store.getState().removeAt(1); // joriy trekni o'chirib bo'lmaydi
+    expect(store.getState().queue).toHaveLength(4);
+  });
+
+  it('seek davomiylik bilan cheklanadi, ovoz va mute', async () => {
+    const store = setup();
+    await store.getState().playQueue(tracks, 0);
+    store.getState().seek(9999);
+    expect(store.getState().position).toBe(200);
+    store.getState().seek(-5);
+    expect(store.getState().position).toBe(0);
+    store.getState().setVolume(0.3);
+    expect(engine.volume).toBe(0.3);
+    store.getState().toggleMute();
+    expect(engine.muted).toBe(true);
+    store.getState().setVolume(0);
+    expect(store.getState().muted).toBe(true);
+  });
+
+  it('18+ yashirilganda explicit treklar navbatga tushmaydi', async () => {
+    const store = setup({ hideExplicit: () => true });
+    await store.getState().playQueue([track(1), track(2, true), track(3)], 0);
+    expect(store.getState().queue.map((q) => q.track.title)).toEqual(['Trek 1', 'Trek 3']);
+  });
+
+  it('oqim xatosi saqlanadi va play qayta yuklaydi', async () => {
+    let failOnce = true;
+    const onError = vi.fn();
+    const store = setup({
+      onError,
+      resolveStream: async (t) => {
+        if (failOnce) {
+          failOnce = false;
+          throw new Error('boom');
+        }
+        return { url: `stream:${t.title}`, type: 'hls', quality: 'normal', expiresAt: null };
+      },
+    });
+    await store.getState().playQueue(tracks, 0);
+    expect(store.getState().error).toBe('boom');
+    expect(onError).toHaveBeenCalledWith('boom');
+    await store.getState().play();
+    expect(store.getState().error).toBeNull();
+    expect(engine.loaded).toEqual(['stream:Trek 1']);
+  });
+
+  it('shuffleKeepingFirst birinchi elementni boshida qoldiradi', () => {
+    const out = shuffleKeepingFirst([1, 2, 3, 4, 5], 3, () => 0.5);
+    expect(out[0]).toBe(4);
+    expect([...out].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+});

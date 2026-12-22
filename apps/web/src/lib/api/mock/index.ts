@@ -1,0 +1,626 @@
+/**
+ * Mock API: haqiqiy API tayyor bo'lguncha ilova to'liq mustaqil ishlashi uchun.
+ * Interfeys haqiqiy klient bilan bir xil (ZornavoApi). Holat (layklar, pleylistlar, "sessiya")
+ * localStorage'da saqlanadi — bu faqat demo ma'lumot, token emas.
+ */
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  emailLoginSchema,
+  emailRegisterSchema,
+  otpCodeSchema,
+  uzPhoneSchema,
+  type AlbumSummary,
+  type ArtistSummary,
+  type Locale,
+  type TrackSummary,
+  type UserMe,
+} from '@zornavo/shared';
+import { env } from '../../env';
+import { rankBy } from '../../search/search';
+import { ApiError, ERROR_CODES } from '../errors';
+import type {
+  AlbumDetail,
+  ArtistDetail,
+  Genre,
+  HistoryItem,
+  Lyrics,
+  PlaylistDetail,
+  PlaylistSummary,
+  TrackDetail,
+} from '../schemas';
+import type { ZornavoApi } from '../types';
+import {
+  ALBUMS,
+  ARTISTS,
+  COLLECTIONS,
+  GENRES,
+  LYRICS,
+  LYRICS_STEP_MS,
+  MOCK_OTP_CODE,
+  PREMIERE,
+  TRACKS,
+  ids,
+} from './seed';
+
+interface MockPlaylist {
+  id: string;
+  title: string;
+  isPublic: boolean;
+  trackIds: string[];
+  createdAt: string;
+}
+interface MockDb {
+  user: UserMe | null;
+  liked: string[];
+  playlists: MockPlaylist[];
+  following: string[];
+  savedAlbums: string[];
+  history: Array<{ trackId: string; playedAt: string }>;
+  otpRequests: number[];
+  failedLogins: number;
+}
+
+const STORAGE_KEY = 'zn-mock-db-v1';
+
+const emptyDb = (): MockDb => ({
+  user: null,
+  liked: [ids.track(2), ids.track(4), ids.track(7), ids.track(13)],
+  playlists: [
+    {
+      id: ids.playlist(1),
+      title: 'Yoʻl musiqasi',
+      isPublic: true,
+      trackIds: [2, 7, 11, 13, 18].map(ids.track),
+      createdAt: '2026-10-01T10:00:00Z',
+    },
+    {
+      id: ids.playlist(2),
+      title: 'Tungi Toshkent',
+      isPublic: false,
+      trackIds: [1, 6, 10, 14, 17].map(ids.track),
+      createdAt: '2026-11-01T10:00:00Z',
+    },
+  ],
+  following: [ids.artist(3), ids.artist(5)],
+  savedAlbums: [ids.album(2)],
+  history: [],
+  otpRequests: [],
+  failedLogins: 0,
+});
+
+function loadDb(): MockDb {
+  if (typeof localStorage === 'undefined') return emptyDb();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? { ...emptyDb(), ...(JSON.parse(raw) as Partial<MockDb>) } : emptyDb();
+  } catch {
+    return emptyDb();
+  }
+}
+
+const locale = (): Locale => {
+  const l = typeof document !== 'undefined' ? document.documentElement.lang : '';
+  return (LOCALES as readonly string[]).includes(l) ? (l as Locale) : DEFAULT_LOCALE;
+};
+const bioLang = () => (locale() === 'ru' ? 'ru' : locale() === 'en' ? 'en' : 'uz');
+
+const fail = (statusCode: number, code: string, message: string, details?: unknown): never => {
+  throw new ApiError({ statusCode, code, message, details });
+};
+
+export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
+  const db = loadDb();
+  const save = () => {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  };
+  const latency = opts.latencyMs ?? env.mockLatencyMs;
+  const delay = <T>(fn: () => T): Promise<T> =>
+    new Promise((resolve, reject) => {
+      const ms = latency > 0 ? latency * (0.6 + Math.random() * 0.8) : 0;
+      setTimeout(() => {
+        try {
+          resolve(fn());
+        } catch (e) {
+          reject(e);
+        }
+      }, ms);
+    });
+  const requireUser = (): UserMe =>
+    db.user ?? fail(401, ERROR_CODES.unauthorized, 'Not authenticated');
+
+  // ---------- Mapperlar ----------
+  const artistSummary = (n: number): ArtistSummary => {
+    const a = ARTISTS.find((x) => x.n === n)!;
+    return {
+      id: ids.artist(n),
+      name: a.name,
+      slug: a.slug,
+      avatarUrl: `/covers/artist-${n}.svg`,
+      verified: true,
+    };
+  };
+  const albumSummary = (n: number): AlbumSummary => {
+    const a = ALBUMS.find((x) => x.n === n)!;
+    return {
+      id: ids.album(n),
+      title: a.title,
+      type: a.type,
+      coverUrl: `/covers/album-${n}.svg`,
+      releaseDate: a.releaseDate,
+      artists: [artistSummary(a.artist)],
+    };
+  };
+  const trackSummary = (n: number): TrackSummary => {
+    const tr = TRACKS.find((x) => x.n === n)!;
+    const al = ALBUMS.find((x) => x.n === tr.album)!;
+    return {
+      id: ids.track(n),
+      title: tr.title,
+      durationSec: tr.durationSec,
+      explicit: tr.explicit,
+      coverUrl: `/covers/album-${tr.album}.svg`,
+      artists: tr.artists.map(artistSummary),
+      album: { id: ids.album(al.n), title: al.title },
+      playCount: tr.plays,
+      liked: db.user ? db.liked.includes(ids.track(n)) : undefined,
+    };
+  };
+  const genre = (gid: string): Genre => {
+    const g = GENRES.find((x) => x.id === gid)!;
+    return { id: g.id, slug: g.slug, name: g.name[locale()], colors: g.colors };
+  };
+  const nOf = (id: string) => Number(id.slice(-12));
+  const trackN = (id: string) => {
+    const n = nOf(id);
+    return TRACKS.some((x) => x.n === n) && id.startsWith('c')
+      ? n
+      : fail(404, ERROR_CODES.notFound, 'Track not found');
+  };
+  const durationOf = (ns: number[]) =>
+    ns.reduce((s, n) => s + TRACKS.find((x) => x.n === n)!.durationSec, 0);
+
+  const lyricsFor = (key?: string, kind?: 'synced' | 'plain'): Lyrics | null => {
+    if (!key || !kind) return null;
+    const lines = LYRICS[key] ?? [];
+    return {
+      synced: kind === 'synced',
+      lines: lines.map((text, i) => ({
+        timeMs: kind === 'synced' ? 1500 + i * LYRICS_STEP_MS : null,
+        text,
+      })),
+    };
+  };
+
+  const collectionSummary = (c: (typeof COLLECTIONS)[number]): PlaylistSummary => ({
+    id: ids.playlist(c.n),
+    title: c.title,
+    description: c.description,
+    coverUrl: `/covers/${c.cover}.svg`,
+    owner: { id: ids.user(0), displayName: 'Zornavo' },
+    trackCount: c.tracks.length,
+    isPublic: true,
+    editorial: true,
+  });
+  const userPlaylistSummary = (p: MockPlaylist, i: number): PlaylistSummary => {
+    const first = p.trackIds[0];
+    return {
+      id: p.id,
+      title: p.title,
+      description: null,
+      coverUrl: first
+        ? `/covers/album-${TRACKS.find((x) => x.n === nOf(first))?.album ?? 1}.svg`
+        : `/covers/playlist-${(i % 5) + 1}.svg`,
+      owner: { id: db.user?.id ?? ids.user(1), displayName: db.user?.displayName ?? '' },
+      trackCount: p.trackIds.length,
+      isPublic: p.isPublic,
+      editorial: false,
+    };
+  };
+  const findUserPlaylist = (pid: string) =>
+    db.playlists.find((p) => p.id === pid) ?? fail(404, ERROR_CODES.notFound, 'Playlist not found');
+
+  const makeUser = (patch: Partial<UserMe>): UserMe => ({
+    id: ids.user(Math.floor(Math.random() * 1e6) + 10),
+    displayName: 'Tinglovchi',
+    avatarUrl: null,
+    phone: null,
+    email: null,
+    locale: locale(),
+    roles: ['listener'],
+    hideExplicit: false,
+    createdAt: new Date().toISOString(),
+    ...patch,
+  });
+  const signIn = (user: UserMe, isNewUser = false) => {
+    db.user = user;
+    db.failedLogins = 0;
+    save();
+    return { user, isNewUser };
+  };
+  const captchaGate = (needed: boolean, token?: string) => {
+    if (needed && !token) fail(403, ERROR_CODES.captchaRequired, 'Captcha required');
+  };
+
+  return {
+    mode: 'mock',
+    auth: {
+      requestPhoneOtp: ({ phone, captchaToken }) =>
+        delay(() => {
+          const p = uzPhoneSchema.safeParse(phone);
+          if (!p.success) fail(400, 'VALIDATION_ERROR', 'Invalid phone');
+          const now = Date.now();
+          db.otpRequests = db.otpRequests.filter((ts) => now - ts < 10 * 60_000);
+          // 3-so'rovdan boshlab bot tekshiruvi talab qilinadi (API xatti-harakatini taqlid qiladi)
+          captchaGate(db.otpRequests.length >= 2, captchaToken);
+          db.otpRequests.push(now);
+          save();
+          if (process.env.NODE_ENV !== 'production')
+            console.info(`[mock] SMS kod: ${MOCK_OTP_CODE}`);
+          return { retryAfterSec: 60, expiresInSec: 300 };
+        }),
+      verifyPhoneOtp: ({ phone, code, displayName }) =>
+        delay(() => {
+          if (!otpCodeSchema.safeParse(code).success || code !== MOCK_OTP_CODE)
+            fail(400, ERROR_CODES.otpInvalid, 'Wrong code');
+          const normalized = uzPhoneSchema.parse(phone);
+          return signIn(
+            makeUser({
+              phone: normalized,
+              displayName:
+                displayName ?? `+998 ${normalized.slice(4, 6)} ••• •• ${normalized.slice(-2)}`,
+            }),
+            true,
+          );
+        }),
+      emailLogin: ({ captchaToken, ...input }) =>
+        delay(() => {
+          captchaGate(db.failedLogins >= 3, captchaToken);
+          const p = emailLoginSchema.safeParse(input);
+          if (!p.success || p.data.password.length < 8) {
+            db.failedLogins += 1;
+            save();
+            fail(401, ERROR_CODES.invalidCredentials, 'Invalid credentials');
+          }
+          return signIn(
+            makeUser({
+              email: input.email,
+              displayName: input.email.split('@')[0] ?? 'Tinglovchi',
+            }),
+          );
+        }),
+      emailRegister: ({ captchaToken, ...input }) =>
+        delay(() => {
+          captchaGate(false, captchaToken);
+          const p = emailRegisterSchema.safeParse(input);
+          if (!p.success) fail(400, 'VALIDATION_ERROR', 'Invalid input', p.error.flatten());
+          if (input.email.startsWith('taken@'))
+            fail(409, ERROR_CODES.emailTaken, 'Email already registered');
+          return signIn(makeUser({ email: input.email, displayName: input.displayName }), true);
+        }),
+      google: () =>
+        delay(() =>
+          signIn(makeUser({ email: 'demo@gmail.com', displayName: 'Google foydalanuvchi' })),
+        ),
+      telegram: (input) =>
+        delay(() =>
+          signIn(makeUser({ displayName: input.first_name ?? input.username ?? 'Telegram' })),
+        ),
+      refresh: () => delay(() => void requireUser()),
+      logout: () =>
+        delay(() => {
+          db.user = null;
+          save();
+        }),
+    },
+    me: () => delay(() => requireUser()),
+    updateMe: (patch) =>
+      delay(() => {
+        const user = { ...requireUser(), ...patch };
+        db.user = user;
+        save();
+        return user;
+      }),
+
+    home: () =>
+      delay(() => {
+        const l = locale();
+        return {
+          premiere: {
+            album: albumSummary(PREMIERE.album),
+            tagline: PREMIERE.tagline[l],
+            description: PREMIERE.description[l],
+          },
+          trending: [...TRACKS]
+            .sort((a, b) => b.plays - a.plays)
+            .slice(0, 10)
+            .map((x) => trackSummary(x.n)),
+          newReleases: [...ALBUMS]
+            .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))
+            .map((a) => albumSummary(a.n)),
+          collections: COLLECTIONS.map(collectionSummary),
+          popularArtists: [...ARTISTS]
+            .sort((a, b) => b.monthlyListeners - a.monthlyListeners)
+            .map((a) => artistSummary(a.n)),
+          genres: GENRES.map((g) => genre(g.id)),
+        };
+      }),
+    track: (id) =>
+      delay((): TrackDetail => {
+        const n = trackN(id);
+        const tr = TRACKS.find((x) => x.n === n)!;
+        const al = ALBUMS.find((x) => x.n === tr.album)!;
+        return {
+          ...trackSummary(n),
+          genre: genre(tr.genre),
+          releaseDate: al.releaseDate,
+          likeCount: tr.likes + (db.liked.includes(id) ? 1 : 0),
+          lyrics: lyricsFor(tr.lyricsKey, tr.lyrics),
+          credits: [
+            ...tr.artists.map((a) => ({
+              role: 'performer' as const,
+              name: ARTISTS.find((x) => x.n === a)!.name,
+            })),
+            { role: 'lyrics', name: 'Sardor Rahimov' },
+            { role: 'music', name: ARTISTS.find((x) => x.n === tr.artists[0])!.name },
+          ],
+          moreByArtist: TRACKS.filter((x) => x.artists.includes(tr.artists[0]!) && x.n !== n).map(
+            (x) => trackSummary(x.n),
+          ),
+        };
+      }),
+    artist: (id) =>
+      delay((): ArtistDetail => {
+        const n = nOf(id);
+        const a = id.startsWith('a') ? ARTISTS.find((x) => x.n === n) : undefined;
+        if (!a) return fail(404, ERROR_CODES.notFound, 'Artist not found');
+        const genresOf = new Set(TRACKS.filter((x) => x.artists.includes(n)).map((x) => x.genre));
+        return {
+          ...artistSummary(n),
+          bio: a.bio[bioLang()],
+          followers: a.followers + (db.following.includes(id) ? 1 : 0),
+          monthlyListeners: a.monthlyListeners,
+          following: db.user ? db.following.includes(id) : undefined,
+          topTracks: TRACKS.filter((x) => x.artists.includes(n))
+            .sort((x, y) => y.plays - x.plays)
+            .map((x) => trackSummary(x.n)),
+          albums: ALBUMS.filter((x) => x.artist === n)
+            .sort((x, y) => y.releaseDate.localeCompare(x.releaseDate))
+            .map((x) => albumSummary(x.n)),
+          related: ARTISTS.filter(
+            (x) =>
+              x.n !== n && TRACKS.some((tr) => tr.artists.includes(x.n) && genresOf.has(tr.genre)),
+          ).map((x) => artistSummary(x.n)),
+        };
+      }),
+    album: (id) =>
+      delay((): AlbumDetail => {
+        const n = nOf(id);
+        const a = id.startsWith('b') ? ALBUMS.find((x) => x.n === n) : undefined;
+        if (!a) return fail(404, ERROR_CODES.notFound, 'Album not found');
+        const tracks = TRACKS.filter((x) => x.album === n);
+        return {
+          ...albumSummary(n),
+          tracks: tracks.map((x) => trackSummary(x.n)),
+          totalDurationSec: durationOf(tracks.map((x) => x.n)),
+          label: a.label,
+          genre: genre(a.genre),
+          moreByArtist: ALBUMS.filter((x) => x.artist === a.artist && x.n !== n).map((x) =>
+            albumSummary(x.n),
+          ),
+        };
+      }),
+    playlist: (id) =>
+      delay((): PlaylistDetail => {
+        const c = COLLECTIONS.find((x) => ids.playlist(x.n) === id);
+        if (c)
+          return {
+            ...collectionSummary(c),
+            tracks: c.tracks.map(trackSummary),
+            totalDurationSec: durationOf(c.tracks),
+          };
+        const idx = db.playlists.findIndex((p) => p.id === id);
+        const p = db.playlists[idx];
+        if (!p) return fail(404, ERROR_CODES.notFound, 'Playlist not found');
+        const ns = p.trackIds.map(nOf);
+        return {
+          ...userPlaylistSummary(p, idx),
+          tracks: ns.map(trackSummary),
+          totalDurationSec: durationOf(ns),
+        };
+      }),
+    genres: () => delay(() => GENRES.map((g) => genre(g.id))),
+    genre: (id) =>
+      delay(() => {
+        const g =
+          GENRES.find((x) => x.id === id) ?? fail(404, ERROR_CODES.notFound, 'Genre not found');
+        const tracks = TRACKS.filter((x) => x.genre === g.id).sort((a, b) => b.plays - a.plays);
+        const artistNs = [...new Set(tracks.flatMap((x) => x.artists))];
+        return {
+          ...genre(g.id),
+          topTracks: tracks.map((x) => trackSummary(x.n)),
+          albums: ALBUMS.filter((x) => x.genre === g.id).map((x) => albumSummary(x.n)),
+          artists: artistNs.map(artistSummary),
+          playlists: COLLECTIONS.filter((c) =>
+            c.tracks.some((n) => tracks.some((x) => x.n === n)),
+          ).map(collectionSummary),
+        };
+      }),
+    chart: (period) =>
+      delay(() => {
+        const factor = { daily: 0, weekly: 1, monthly: 2 }[period];
+        const sorted = [...TRACKS].sort(
+          (a, b) =>
+            b.plays * (b.n % 3 === factor ? 1.4 : 1) - a.plays * (a.n % 3 === factor ? 1.4 : 1),
+        );
+        return {
+          period,
+          updatedAt: new Date().toISOString(),
+          items: sorted.map((x, i) => ({
+            rank: i + 1,
+            previousRank:
+              (x.n * 7 + factor) % 9 === 0
+                ? null
+                : Math.max(1, i + 1 + (((x.n * 5 + factor) % 7) - 3)),
+            track: trackSummary(x.n),
+          })),
+        };
+      }),
+    search: (q, o) =>
+      delay(() => {
+        const limit = o?.limit ?? 20;
+        const query = q.trim();
+        if (!query) return { tracks: [], artists: [], albums: [], playlists: [] };
+        const artistName = (n: number) => ARTISTS.find((a) => a.n === n)!.name;
+        return {
+          tracks: rankBy(
+            TRACKS,
+            query,
+            (x) => [
+              x.title,
+              ...x.artists.map(artistName),
+              `${artistName(x.artists[0]!)} ${x.title}`,
+            ],
+            (x) => Math.log10(x.plays),
+          )
+            .slice(0, limit)
+            .map((x) => trackSummary(x.n)),
+          artists: rankBy(
+            ARTISTS,
+            query,
+            (a) => [a.name],
+            (a) => Math.log10(a.followers),
+          )
+            .slice(0, limit)
+            .map((a) => artistSummary(a.n)),
+          albums: rankBy(ALBUMS, query, (a) => [a.title, artistName(a.artist)])
+            .slice(0, limit)
+            .map((a) => albumSummary(a.n)),
+          playlists: rankBy(COLLECTIONS, query, (c) => [c.title, c.description])
+            .slice(0, limit)
+            .map(collectionSummary),
+        };
+      }),
+    stream: (trackId) =>
+      delay(() => {
+        requireUser();
+        const n = trackN(trackId);
+        return {
+          url: `/audio/demo-${((n - 1) % 4) + 1}/index.m3u8`,
+          type: 'hls' as const,
+          quality: 'normal' as const,
+          expiresAt: null,
+        };
+      }),
+
+    library: {
+      likedTracks: () =>
+        delay(() => {
+          requireUser();
+          return [...db.liked].reverse().map((id) => trackSummary(nOf(id)));
+        }),
+      likeTrack: (id) =>
+        delay(() => {
+          requireUser();
+          trackN(id);
+          if (!db.liked.includes(id)) db.liked.push(id);
+          save();
+        }),
+      unlikeTrack: (id) =>
+        delay(() => {
+          requireUser();
+          db.liked = db.liked.filter((x) => x !== id);
+          save();
+        }),
+      playlists: () =>
+        delay(() => {
+          requireUser();
+          return db.playlists.map(userPlaylistSummary);
+        }),
+      createPlaylist: ({ title, isPublic = false }) =>
+        delay(() => {
+          requireUser();
+          const p: MockPlaylist = {
+            id: ids.playlist(1000 + Math.floor(Math.random() * 1e8)),
+            title: title.trim().slice(0, 100),
+            isPublic,
+            trackIds: [],
+            createdAt: new Date().toISOString(),
+          };
+          db.playlists.unshift(p);
+          save();
+          return userPlaylistSummary(p, 0);
+        }),
+      deletePlaylist: (pid) =>
+        delay(() => {
+          requireUser();
+          db.playlists = db.playlists.filter((p) => p.id !== pid);
+          save();
+        }),
+      addToPlaylist: (pid, trackIds) =>
+        delay(() => {
+          requireUser();
+          const p = findUserPlaylist(pid);
+          for (const id of trackIds) if (!p.trackIds.includes(id)) p.trackIds.push(id);
+          save();
+        }),
+      removeFromPlaylist: (pid, trackId) =>
+        delay(() => {
+          requireUser();
+          const p = findUserPlaylist(pid);
+          p.trackIds = p.trackIds.filter((x) => x !== trackId);
+          save();
+        }),
+      reorderPlaylist: (pid, trackIds) =>
+        delay(() => {
+          requireUser();
+          const p = findUserPlaylist(pid);
+          p.trackIds = trackIds.filter((x) => p.trackIds.includes(x));
+          save();
+        }),
+      followedArtists: () =>
+        delay(() => {
+          requireUser();
+          return db.following.map((id) => artistSummary(nOf(id)));
+        }),
+      followArtist: (id) =>
+        delay(() => {
+          requireUser();
+          if (!db.following.includes(id)) db.following.push(id);
+          save();
+        }),
+      unfollowArtist: (id) =>
+        delay(() => {
+          requireUser();
+          db.following = db.following.filter((x) => x !== id);
+          save();
+        }),
+      savedAlbums: () =>
+        delay(() => {
+          requireUser();
+          return db.savedAlbums.map((id) => albumSummary(nOf(id)));
+        }),
+      history: () =>
+        delay((): HistoryItem[] => {
+          requireUser();
+          return db.history
+            .slice(0, 50)
+            .map((h) => ({ playedAt: h.playedAt, track: trackSummary(nOf(h.trackId)) }));
+        }),
+      recordPlay: (event) =>
+        delay(() => {
+          requireUser();
+          db.history = [
+            { trackId: event.trackId, playedAt: new Date().toISOString() },
+            ...db.history.filter((h) => h.trackId !== event.trackId),
+          ].slice(0, 100);
+          save();
+        }),
+    },
+  };
+}
+
+/** Testlar uchun: mock holatini tozalash. */
+export function resetMockDb() {
+  if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY);
+}
