@@ -36,7 +36,7 @@ export const workerEnvSchema = z.object({
   /** Takroriy (cron) vazifalarni ro'yxatdan o'tkazish. Bir nechta replikada ham xavfsiz (idempotent upsert). */
   WORKER_SCHEDULER_ENABLED: bool(true),
   /** FFmpeg vaqtinchalik fayllari (prod: /work tmpfs/volume). */
-  WORK_DIR: z.string().default(tmpdir()),
+  WORK_DIR: z.string().optional().transform((v) => v || tmpdir()),
   /** Prometheus /metrics va /health porti. */
   WORKER_METRICS_PORT: z.coerce.number().int().default(9464),
   FFMPEG_PATH: z.string().default('ffmpeg'),
