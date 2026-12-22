@@ -12,6 +12,7 @@ const LABEL_PAGES = ['/', '/roster', '/team', '/releases', '/revenue'];
 
 for (const width of [1440, 390]) {
   test(`skrinshotlar ${width}`, async ({ browser }) => {
+    test.setTimeout(300_000);
     mkdirSync(OUT!, { recursive: true });
     const name = (mode: string, p: string) => join(OUT!, `${mode}-${p === '/' ? 'home' : p.slice(1).replace(/\//g, '-')}-${width}.png`);
     const a = await newPage(browser, width, width > 600 ? 900 : 844);

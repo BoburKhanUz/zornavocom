@@ -110,6 +110,11 @@ export interface StudioApi {
 }
 
 // ---------- Haqiqiy API ----------
+/** Joriy kabinet rejimi (host bo'yicha, RootProviders o'rnatadi): shartnoma va to'lov so'rovlarida `?mode=`. */
+let currentMode: StudioMode = 'artist';
+export function setApiMode(mode: StudioMode) {
+  currentMode = mode;
+}
 const SERVER_IDS_KEY = 'zn.wizard.server';
 const isUuid = (v: string | undefined | null): v is string => Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v));
 
@@ -225,14 +230,14 @@ function realApi(): StudioApi {
     profile: () => api.get('/studio/artist/profile', { schema: artistProfileSchema }),
     updateProfile: (d) => api.patch('/studio/artist/profile', d, { schema: artistProfileSchema }),
     statements: (mode, publisher) => api.get(`/studio/${mode}/revenue/statements`, { query: { publisher }, schema: z.array(revenueStatementSchema) }),
-    contracts: () => api.get('/studio/contracts', { schema: z.array(contractDetailSchema) }),
-    startContractSign: async (id) => void (await api.post(`/studio/contracts/${encodeURIComponent(id)}/sign`, { agree: true }, { schema: ok })),
-    confirmContractSign: (id, code) => api.post(`/studio/contracts/${encodeURIComponent(id)}/confirm`, { code }, { schema: contractDetailSchema }),
+    contracts: () => api.get('/studio/contracts', { query: { mode: currentMode }, schema: z.array(contractDetailSchema) }),
+    startContractSign: async (id) => void (await api.post(`/studio/contracts/${encodeURIComponent(id)}/sign`, { agree: true }, { query: { mode: currentMode }, schema: ok })),
+    confirmContractSign: (id, code) => api.post(`/studio/contracts/${encodeURIComponent(id)}/confirm`, { code }, { query: { mode: currentMode }, schema: contractDetailSchema }),
     contractPdfUrl: async (versionId) => {
-      const sigs = await api.get('/studio/contracts/signatures', { schema: z.array(contractSignatureSchema) });
+      const sigs = await api.get('/studio/contracts/signatures', { query: { mode: currentMode }, schema: z.array(contractSignatureSchema) });
       const sig = sigs.find((x) => x.versionId === versionId && x.pdfReady);
       if (!sig) return null;
-      return (await api.get(`/studio/contracts/signatures/${sig.id}/pdf`, { schema: signedUrlSchema })).url;
+      return (await api.get(`/studio/contracts/signatures/${sig.id}/pdf`, { query: { mode: currentMode }, schema: signedUrlSchema })).url;
     },
     invitations: () => api.get('/studio/artist/invitations', { schema: z.array(labelInvitationSchema) }),
     respondInvitation: (id, accept) => api.post(`/studio/artist/invitations/${encodeURIComponent(id)}/${accept ? 'accept' : 'decline'}`, {}, { schema: labelInvitationSchema }),
@@ -247,10 +252,10 @@ function realApi(): StudioApi {
     updateMemberRole: (id, role) => api.patch(`/studio/label/team/${encodeURIComponent(id)}`, { role }, { schema: labelTeamMemberSchema }),
     removeMember: async (id) => void (await api.delete(`/studio/label/team/${encodeURIComponent(id)}`, { schema: ok })),
     bankDetails: async () => {
-      const a = await api.get('/studio/payout/bank', { schema: payoutAccountSchema.nullable() });
+      const a = await api.get('/studio/payout/bank', { query: { mode: currentMode }, schema: payoutAccountSchema.nullable() });
       return a ? toMasked(a) : null;
     },
-    updateBankDetails: async (d) => toMasked(await api.put('/studio/payout/bank', d, { schema: payoutAccountSchema })),
+    updateBankDetails: async (d) => toMasked(await api.put('/studio/payout/bank', d, { query: { mode: currentMode }, schema: payoutAccountSchema })),
     totpSetup: () => api.post('/auth/mfa/totp/setup', {}, { schema: totpSetupResultSchema }),
     totpEnable: async (code) => (await api.post('/auth/mfa/totp/confirm', { code }, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
     totpDisable: async () => void (await api.delete('/auth/mfa', { schema: ok })),

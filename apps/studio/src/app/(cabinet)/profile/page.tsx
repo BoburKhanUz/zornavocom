@@ -5,17 +5,19 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Camera, Instagram, Lock, Send, Youtube, Globe, Music2 } from 'lucide-react';
-import { Avatar, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, PageHeader, Skeleton, Textarea, readImageSize, toast } from '@zornavo/panel-ui';
+import { Avatar, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, PageHeader, Skeleton, Textarea, formatNumber, readImageSize, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 
 export default function ProfilePage() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { can } = useSession();
   const api = getApi();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['profile'], queryFn: () => api.profile() });
+  // Oylik tinglovchilar — oxirgi 28 kun statistikasi (boshqaruv paneli bilan bir xil kesh kaliti).
+  const stats = useQuery({ queryKey: ['stats', 'artist', '28d', 'all'], queryFn: () => api.stats('artist', '28d') });
   const editable = can('profile.edit');
   const url = z.string().trim().url(t('validation.url')).startsWith('https://', t('validation.url')).or(z.literal(''));
   const schema = z.object({
@@ -134,7 +136,7 @@ export default function ProfilePage() {
                 <span className="truncate">{stageName || '—'}</span>
                 {q.data?.verified && <BadgeCheck className="size-5 shrink-0 text-accent" aria-label={t('profile.verified')} />}
               </p>
-              <p className="text-sm text-fg-subtle">184 200 {t('profile.monthlyListeners')}</p>
+              {stats.data && <p className="text-sm text-fg-subtle">{formatNumber(stats.data.totals.listeners.value, locale)} {t('profile.monthlyListeners')}</p>}
               <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm text-fg-muted">{bio}</p>
               <p className="mt-4 text-xs uppercase tracking-wide text-fg-subtle">{t('profile.preview')}</p>
             </CardBody>
