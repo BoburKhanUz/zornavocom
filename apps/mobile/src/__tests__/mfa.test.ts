@@ -103,9 +103,11 @@ describe('SEC2-N01: mobil 2FA', () => {
 describe('notifications.legal_update (4 til)', () => {
   it.each(['uz-Latn', 'uz-Cyrl', 'ru', 'en'])('%s', async (lng) => {
     await i18n.changeLanguage(lng);
-    const r = notificationText({ titleKey: 'notifications.legal_update', params: { document: 'Shartlar', date: '2027-01-25', version: 2 } }, i18n.t);
+    const r = notificationText({ titleKey: 'notifications.legal_update', params: { document: 'Shartlar', date: '2027-01-25', version: 2 } }, i18n.t, lng);
     expect(r.title).toContain('Shartlar');
-    expect(r.body).toContain('2027-01-25');
+    // Sana joriy tilda formatlanadi ("25-yanvar, 2027", "25 января 2027", "January 25, 2027").
+    expect(r.body).toContain('2027');
+    expect(r.body).toContain('25');
     expect(r.body).not.toMatch(/\{\{|notifications\./);
   });
   it("noma'lum kalit — umumiy matn", async () => {

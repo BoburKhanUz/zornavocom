@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -136,6 +137,7 @@ export default function HomeScreen() {
         <Logo />
         <View style={styles.flex} />
         <IconButton icon="search-outline" label={t('tabs.search')} onPress={() => router.navigate('/search')} />
+        <NotificationBell />
         <IconButton icon="person-circle-outline" label={t('tabs.profile')} size={28} onPress={() => router.navigate('/profile')} />
       </View>
 

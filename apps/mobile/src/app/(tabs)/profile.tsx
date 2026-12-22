@@ -20,6 +20,7 @@ import { useSettings } from '@/stores/settings';
 import { useSheet } from '@/stores/sheet';
 import { colors, radius } from '@/theme';
 import { openLegalPage } from '@/features/legal/LegalBanner';
+import { useUnreadCount } from '@/features/notifications/queries';
 
 function SettingRow({ icon, label, value, hint, onPress, right }: { icon: IconName; label: string; value?: string; hint?: string; onPress?: () => void; right?: ReactNode }) {
   const content = (
@@ -59,6 +60,7 @@ export default function ProfileScreen() {
   const sleepEndsAt = usePlayer((s) => s.sleepTimerEndsAt);
   const sleepAtEnd = usePlayer((s) => s.sleepAtTrackEnd);
   const version = Constants.expoConfig?.version ?? '0.1.0';
+  const { data: unread = 0 } = useUnreadCount();
 
   const sleepValue = sleepEndsAt
     ? t('profile.sleepActive', { time: new Date(sleepEndsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
@@ -123,6 +125,10 @@ export default function ProfileScreen() {
         </Text>
         <View style={styles.group}>
           <SettingRow icon="diamond-outline" label={billingBundle(i18n.language).nav.premium} onPress={() => router.push('/premium')} />
+          {status === 'authed' ? (
+            <SettingRow icon="notifications-outline" label={t('inbox.title')} value={unread > 0 ? t('inbox.unreadCount', { count: unread }) : undefined} onPress={() => router.push('/notifications')} />
+          ) : null}
+          {status === 'authed' ? <SettingRow icon="options-outline" label={t('inbox.settings')} onPress={() => router.push('/notifications/settings')} /> : null}
           <SettingRow icon="language-outline" label={t('profile.language')} value={LOCALE_LABELS[(i18n.language as Locale) ?? 'uz-Latn']} onPress={() => openSheet({ kind: 'language' })} />
           <SettingRow
             icon="eye-off-outline"

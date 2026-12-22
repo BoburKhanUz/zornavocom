@@ -12,6 +12,7 @@ const ROUTES: RegExp[] = [
   /^\/search$/,
   /^\/library$/,
   /^\/profile$/,
+  /^\/notifications(\/settings)?$/,
   /^\/login$/,
   new RegExp(`^/(track|album|artist)/${UUID}$`),
   new RegExp(`^/playlist/(${UUID}|liked)$`),

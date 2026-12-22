@@ -1,5 +1,4 @@
-import type { UserMe } from '@zornavo/shared';
-import { phoneOtpRequestSchema, phoneOtpVerifySchema, emailLoginSchema } from '@zornavo/shared';
+import { phoneOtpRequestSchema, phoneOtpVerifySchema, emailLoginSchema, NOTIFICATION_TYPES, USER_NOTIFICATION_CHANNELS, type ClientNotification, type UserMe } from '@zornavo/shared';
 import { searchItems } from '@/lib/search';
 import type { Transport, TransportRequest, TransportResponse } from '../client';
 import type { AlbumDetail, ArtistDetail, Home, Playlist, SearchResult, TrackDetail } from '../types';
@@ -38,6 +37,32 @@ const json = (status: number, body: unknown): TransportResponse => ({ status, bo
 const error = (statusCode: number, code: string, message: string, details?: unknown) =>
   json(statusCode, { statusCode, code, message, ...(details === undefined ? {} : { details }) });
 
+type MockNotification = ClientNotification & { read: boolean };
+
+/** Demo inbox: turli turlar (matn klientda i18n orqali). */
+function seedInbox(nowMs: number, albumId: string, trackId: string): MockNotification[] {
+  const ago = (h: number) => new Date(nowMs - h * 3600_000).toISOString();
+  const n = (i: number, type: ClientNotification['type'], titleKey: string, params: Record<string, unknown> | null, data: Record<string, unknown> | null, h: number, read = false): MockNotification => ({
+    id: `00000000-0000-4000-8000-0000000f${String(i).padStart(4, '0')}`,
+    type,
+    titleKey,
+    params,
+    data,
+    imageUrl: null,
+    read,
+    readAt: read ? ago(h) : null,
+    createdAt: ago(h),
+  });
+  return [
+    n(1, 'new_release', 'notifications.new_release', { artist: 'Konsta', title: 'Odamlar nima deydi?' }, { route: `/album/${albumId}`, targetType: 'album', targetId: albumId }, 0.3),
+    n(2, 'comment_reply', 'notifications.comment_reply', { actorName: 'Dilnoza', trackTitle: 'Toshkent oqshomi' }, { trackId }, 2),
+    n(3, 'system', 'notifications.legal_update', { document: 'Foydalanish shartlari', date: '2027-01-25' }, { route: '/terms', code: 'terms_of_use' }, 20),
+    n(4, 'subscription', 'notifications.billing.renewed', { until: '2027-01-22T00:00:00Z' }, { link: '/account/subscription' }, 30, true),
+    n(5, 'system', 'notifications.security.password_changed', {}, { kind: 'security', event: 'password_changed' }, 50, true),
+    n(6, 'payment', 'notifications.billing.payment_failed', {}, { link: '/account/subscription' }, 72, true),
+  ];
+}
+
 let seq = 0;
 const token = (kind: string) => `${kind}.${Date.now().toString(36)}.${(++seq).toString(36)}.${Math.random().toString(36).slice(2, 10)}`;
 
@@ -57,6 +82,23 @@ export function createMockServer(opts: MockServerOptions = {}) {
   /** userId → (licenseId → trackId) */
   const downloads = new Map<string, Map<string, string>>();
   const pendingEmails = new Set<string>();
+  /** userId → inbox (yangisi birinchi). */
+  const inbox = new Map<string, MockNotification[]>();
+  const prefs = new Map<string, Map<string, boolean>>();
+  const inboxOf = (userId: string) => {
+    let list = inbox.get(userId);
+    if (!list) {
+      list = seedInbox(now(), ALBUMS[0]?.id ?? mockId('b1', 1), TRACKS[0]?.id ?? mockId('c1', 1));
+      inbox.set(userId, list);
+    }
+    return list;
+  };
+  const prefItems = (userId: string) => {
+    const m = prefs.get(userId) ?? new Map<string, boolean>();
+    return NOTIFICATION_TYPES.filter((x) => x !== 'system').flatMap((type) =>
+      USER_NOTIFICATION_CHANNELS.map((channel) => ({ type, channel, enabled: m.get(`${type}:${channel}`) ?? type !== 'marketing' })),
+    );
+  };
 
   function issue(userId: string, family = token('fam')) {
     const a = token('at');
@@ -390,6 +432,53 @@ export function createMockServer(opts: MockServerOptions = {}) {
         else if (route === 'PUT /playlists/:id/tracks') p.trackIds = ids.filter((t) => p.trackIds.includes(t));
         else p.trackIds = p.trackIds.filter((t) => t !== parts[parts.length - 1]);
         return json(204, null);
+      }
+      case 'GET /me/notifications': {
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        const limit = Math.min(Number(query.get('limit') ?? 20) || 20, 100);
+        const all = inboxOf(userId).filter((n) => !(query.get('unreadOnly') === '1' && n.read));
+        const cursor = query.get('cursor');
+        const start = cursor ? all.findIndex((n) => n.id === cursor) + 1 : 0;
+        const items = all.slice(start, start + limit);
+        return json(200, { items, nextCursor: start + limit < all.length ? (items[items.length - 1]?.id ?? null) : null });
+      }
+      case 'GET /me/notifications/unread-count':
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        return json(200, { unread: inboxOf(userId).filter((n) => !n.read).length });
+      case 'POST /me/notifications/read': {
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        const ids = Array.isArray(body.ids) ? (body.ids as string[]) : null;
+        if (!ids && body.all !== true) return error(400, 'VALIDATION_ERROR', 'ids or all required');
+        let updated = 0;
+        for (const n of inboxOf(userId)) {
+          if (!n.read && (!ids || ids.includes(n.id))) {
+            n.read = true;
+            n.readAt = new Date(now()).toISOString();
+            updated++;
+          }
+        }
+        return json(200, { updated, unread: inboxOf(userId).filter((n) => !n.read).length });
+      }
+      case 'DELETE /me/notifications/:id': {
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        const list = inboxOf(userId);
+        const i = list.findIndex((n) => n.id === id);
+        if (i < 0) return error(404, 'NOT_FOUND', 'Notification not found');
+        list.splice(i, 1);
+        return json(200, { deleted: true });
+      }
+      case 'GET /me/notification-preferences':
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        return json(200, { items: prefItems(userId) });
+      case 'PUT /me/notification-preferences': {
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        const items = Array.isArray(body.items) ? (body.items as { type: string; channel: string; enabled: boolean }[]) : [];
+        if (!items.length) return error(400, 'VALIDATION_ERROR', 'items required');
+        if (items.some((i) => i.type === 'system')) return error(400, 'NOTIFICATION_TYPE_LOCKED', 'System notifications cannot be disabled');
+        const m = prefs.get(userId) ?? new Map<string, boolean>();
+        for (const i of items) m.set(`${i.type}:${i.channel}`, Boolean(i.enabled));
+        prefs.set(userId, m);
+        return json(200, { items: prefItems(userId) });
       }
       case 'POST /me/push-tokens/unregister':
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');

@@ -7,7 +7,8 @@ import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { onMfaRequired, onSessionEnd } from '@/api';
+import { api, onMfaRequired, onSessionEnd } from '@/api';
+import { openNotificationTarget } from '@/features/notifications/openNotification';
 import { queryClient } from '@/api/hooks';
 import { BottomChrome } from '@/components/chrome/BottomChrome';
 import { FullPlayer } from '@/components/player/FullPlayer';
@@ -18,7 +19,8 @@ import { i18n, setLocale } from '@/i18n';
 import { logger } from '@/lib/logger';
 import { getOfflineStore } from '@/lib/offline';
 import { useDownloads } from '@/lib/offline/downloads';
-import { syncPushToken } from '@/lib/push';
+import { listenNotificationOpens, syncPushToken } from '@/lib/push';
+import { handlePushOpen } from '@/features/notifications/pushOpen';
 import { playerEngine, playerStore } from '@/player';
 import { onLogout, useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
@@ -32,6 +34,12 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 const theme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text, border: colors.border },
+};
+
+const PUSH_OPEN_DEPS = {
+  open: (n: Parameters<typeof openNotificationTarget>[0]) => openNotificationTarget(n),
+  markRead: (ids: string[]) => api.notifications.markRead(ids),
+  openInbox: () => router.push('/notifications'),
 };
 
 /** Bir martalik global obunalar (ilova ishga tushganda). */
@@ -90,6 +98,8 @@ function useAppWiring() {
     void useLibrary.getState().syncPlaylists();
     void useDownloads.getState().hydrateAndValidate();
     syncPushToken();
+    // Push bosilganda — tegishli ekran (kirgan foydalanuvchi uchun).
+    return listenNotificationOpens((data) => handlePushOpen(data, queryClient, { ...PUSH_OPEN_DEPS }));
   }, [status]);
 
   // Saqlangan til afzalligi (persist qayta tiklangach).
