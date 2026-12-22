@@ -80,14 +80,16 @@ oxirgi qo'shilganlar chiqariladi. Qaytarish yo'q (kredit faqat upgrade'da ishlat
 ## `billing` navbati (worker kontrakti — `@zornavo/shared` `BILLING_QUEUE`, `BILLING_JOBS`, `billingJobPayloadSchemas`)
 | Job | Payload | Davriylik |
 |---|---|---|
-| `billing.sweep` | `{ now?, limit? }` | 5 daqiqa: avtomatik yechish, past_due, expire, eslatmalar |
+| `billing.sweep` | `{ now?, limit? }` | 10 daqiqa: avtomatik yechish, past_due, expire, eslatmalar |
 | `billing.charge` | `{ subscriptionId }` | bitta obunani darhol uzaytirish |
-| `billing.expire_pending` | `{ now? }` | 15 daqiqa |
-| `billing.fiscal_retry` | `{ limit? }` | 15 daqiqa |
-| `billing.retention` | `{ now? }` | kuniga 1 marta (`billing_raw_payload_retention_days`) |
+| `billing.expire_pending` | `{ now? }` | soatiga (:35) |
+| `billing.fiscal_retry` | `{ limit? }` | soatiga (:50) |
+| `billing.retention` | `{ now? }` | kuniga 1 marta, 04:55 (`billing_raw_payload_retention_days`) |
 
-Worker: `app.get(BillingJobsService).run(job.name, job.data)` (idempotent). Worker hali yo'q — vaqtincha
-`BILLING_SCHEDULER_ENABLED=true` (Redis qulfi bilan bitta instansiya).
+Worker: `apps/worker/src/billing/billing.processor.ts` → `BillingJobsService.run(job.name, job.data)` (idempotent);
+jadval — worker `SCHEDULES` (`apps/worker/src/common/scheduler.ts`). Worker `BillingCoreModule` (controller'larsiz)
+ni import qiladi. API ichidagi rejalashtiruvchi `BILLING_SCHEDULER_ENABLED` standart **o'chiq** va productionda o'chiq
+qolishi kerak (aks holda sweep ikki joyda ishlaydi) — faqat worker'siz lokal/dev uchun.
 
 ## Sozlamalar (settings)
 `all_free_mode`, `subscription_grace_days`, `billing_enabled_providers`, `billing_pending_payment_ttl_minutes`,

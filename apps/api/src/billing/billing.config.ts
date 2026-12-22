@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { BlockList } from 'node:net';
 import { z } from 'zod';
 import { parseCidrs } from '../config/env.schema';
+import { IntegrationConfigService } from '../integrations/integration-config.service';
 
 const csv = z
   .string()
@@ -21,7 +22,8 @@ const bool = (def: boolean) =>
 const str = z.string().optional().default('');
 
 /**
- * Billing muhit o'zgaruvchilari (sirlar faqat env'da; `.env.example` ga yozilgan).
+ * Billing muhit o'zgaruvchilari. Provayder kalitlari (Payme, Click, Uzum, Octo) — integratsiyalar seyfidan
+ * (admin → Integratsiyalar: `payments.*`), seyfda bo'lmasa shu env qiymatlari (zaxira, `.env.example`).
  * Har bir provayder kalitlari berilgandagina "sozlangan" hisoblanadi; checkout'da ko'rinishi uchun
  * `billing_enabled_providers` sozlamasida ham bo'lishi kerak.
  */
@@ -88,12 +90,12 @@ const PAYME_PROD_CHECKOUT = 'https://checkout.paycom.uz';
 @Injectable()
 export class BillingConfig {
   private readonly logger = new Logger(BillingConfig.name);
-  readonly env: BillingEnv;
+  private readonly baseEnv: BillingEnv;
   readonly sandbox: boolean;
   private readonly allowlists = new Map<WebhookProvider, BlockList | 'any'>();
 
-  constructor() {
-    this.env = billingEnvSchema.parse(process.env);
+  constructor(@Optional() private readonly integrations?: IntegrationConfigService) {
+    this.baseEnv = billingEnvSchema.parse(process.env);
     const prod = this.env.NODE_ENV === 'production' && this.env.APP_ENV === 'production';
     this.sandbox = this.env.BILLING_SANDBOX === undefined || this.env.BILLING_SANDBOX === '' ? !prod : ['1', 'true', 'yes', 'on'].includes(this.env.BILLING_SANDBOX.toLowerCase());
     if (prod && this.sandbox) throw new Error('BILLING_SANDBOX=true production muhitida taqiqlangan');
@@ -107,11 +109,44 @@ export class BillingConfig {
     for (const [p, list] of Object.entries(lists) as [WebhookProvider, string[]][]) {
       if (list.length === 1 && list[0] === '*') this.allowlists.set(p, 'any');
       else if (list.length) this.allowlists.set(p, parseCidrs(list));
-      else if (this.env.NODE_ENV === 'production' && this.isConfigured(p)) {
+      else if (this.env.NODE_ENV === 'production') {
         // Fail-closed: productionda allowlist berilmasa webhook'lar rad etiladi (aniq `*` bilan ochish mumkin).
-        this.logger.error(`${p.toUpperCase()}_IP_ALLOWLIST bo'sh — productionda ${p} webhook'lari rad etiladi`);
+        // Kalitlar keyinroq seyfga kiritilishi mumkin — shuning uchun sozlanmagan provayder uchun ham yopiq.
+        if (this.isConfigured(p)) this.logger.error(`${p.toUpperCase()}_IP_ALLOWLIST bo'sh — productionda ${p} webhook'lari rad etiladi`);
       } else this.allowlists.set(p, 'any');
     }
+  }
+
+  /**
+   * Amaldagi qiymatlar: provayder kalitlari seyfdan (`IntegrationConfigService.peek` — xotira keshi, fonda yangilanadi;
+   * seyfda bo'lmasa env), qolganlari (URL, allowlist, timeout) env'dan.
+   */
+  get env(): BillingEnv {
+    const i = this.integrations;
+    if (!i) return this.baseEnv;
+    const payme = i.peek('payments.payme');
+    const click = i.peek('payments.click');
+    const uzum = i.peek('payments.uzum');
+    const card = i.peek('payments.card');
+    const b = this.baseEnv;
+    return {
+      ...b,
+      PAYME_MERCHANT_ID: payme.merchantId ?? b.PAYME_MERCHANT_ID,
+      PAYME_KEY: payme.key ?? b.PAYME_KEY,
+      PAYME_TEST_KEY: payme.testKey ?? b.PAYME_TEST_KEY,
+      CLICK_SERVICE_ID: click.serviceId ?? b.CLICK_SERVICE_ID,
+      CLICK_MERCHANT_ID: click.merchantId ?? b.CLICK_MERCHANT_ID,
+      CLICK_MERCHANT_USER_ID: click.merchantUserId ?? b.CLICK_MERCHANT_USER_ID,
+      CLICK_SECRET_KEY: click.secretKey ?? b.CLICK_SECRET_KEY,
+      UZUM_SERVICE_ID: uzum.serviceId ?? b.UZUM_SERVICE_ID,
+      UZUM_WEBHOOK_LOGIN: uzum.webhookLogin ?? b.UZUM_WEBHOOK_LOGIN,
+      UZUM_WEBHOOK_PASSWORD: uzum.webhookPassword ?? b.UZUM_WEBHOOK_PASSWORD,
+      UZUM_WEBHOOK_HMAC_SECRET: uzum.hmacSecret ?? b.UZUM_WEBHOOK_HMAC_SECRET,
+      OCTO_SHOP_ID: card.shopId ?? b.OCTO_SHOP_ID,
+      OCTO_SECRET: card.secret ?? b.OCTO_SECRET,
+      OCTO_UNIQUE_KEY: card.uniqueKey ?? b.OCTO_UNIQUE_KEY,
+      OCTO_API_URL: card.apiUrl ?? b.OCTO_API_URL,
+    };
   }
 
   /** Provayder kalitlari berilganmi. */

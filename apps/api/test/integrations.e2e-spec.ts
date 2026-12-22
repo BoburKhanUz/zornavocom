@@ -274,7 +274,7 @@ describe('Integratsiyalar seyfi', () => {
   it('to\'lov so\'rovini rad etish — kalit qo\'llanmaydi', async () => {
     const a1 = await superAdmin();
     const a2 = await superAdmin();
-    const req = await http({ method: 'PUT', url: '/admin/integrations/payments.uzum', headers: bearer(a1.at), payload: { values: { terminalId: 'T-1', apiKey: 'uzum-api-key-123456' } } });
+    const req = await http({ method: 'PUT', url: '/admin/integrations/payments.uzum', headers: bearer(a1.at), payload: { values: { serviceId: 'T-1', webhookLogin: 'uzum', webhookPassword: 'uzum-webhook-pass-123456' } } });
     expect(req.statusCode).toBe(202);
     const rej = await http({ method: 'POST', url: `/admin/approval-requests/${req.json().approvalRequest.id}/reject`, headers: bearer(a2.at) });
     expect(rej.json().status).toBe('rejected');

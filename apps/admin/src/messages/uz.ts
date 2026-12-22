@@ -219,14 +219,14 @@ export const uz = {
     },
     descriptions: {
       sms_eskiz: 'OTP va xabarlar uchun asosiy SMS shlyuz', sms_playmobile: 'Zaxira SMS shlyuz', sms_onlinegroup: 'Android SIM shlyuz, yetkazish webhook bilan', payments_payme: "Payme Merchant API (to'rt ko'z)",
-      payments_click: "Click SHOP API (to'rt ko'z)", payments_uzum: "Uzum Bank to'lovlari (to'rt ko'z)", payments_card: "Visa/Mastercard provayderi (to'rt ko'z)", auth_google: 'Web, iOS va Android client ID',
+      payments_click: "Click SHOP API (to'rt ko'z)", payments_uzum: "Uzum Bank to'lovlari (to'rt ko'z)", payments_card: "Visa/Mastercard — Octo (to'rt ko'z)", auth_google: 'Web, iOS va Android client ID',
       auth_apple: 'Sign in with Apple (ES256 kalit)', messaging_telegram: 'Telegram orqali kirish va xabarlar', email_smtp: 'Tizim xatlari (tasdiqlash, kvitansiya)', push_expo: 'Mobil push yuborish tokeni',
       security_turnstile: 'Captcha (site key ochiq, secret yopiq)', storage_media: 'Ilova media fayllari', storage_backups: 'Kunlik DB va media zaxirasi', infra_database: 'PostgreSQL va Redis ulanishi', infra_keys: 'JWT, OTP, maydon shifrlash, CDN imzo',
     },
     fields: {
       email: 'Email', password: 'Parol', from: 'Yuboruvchi nomi', apiUrl: 'API manzili', login: 'Login', originator: 'Originator', apiKey: 'API kalit', webhookSecret: 'Webhook maxfiy kaliti',
       webhookIps: "Webhook IP manzillari (vergul bilan)", baseUrl: 'API manzili', merchantId: 'Merchant ID', key: 'Kalit (prod)', testKey: 'Test kaliti', serviceId: 'Service ID', secretKey: 'Maxfiy kalit',
-      merchantUserId: 'Merchant user ID', terminalId: 'Terminal ID', provider: 'Provayder', publishableKey: 'Ochiq kalit (publishable)', webClientId: 'Web client ID', iosClientId: 'iOS client ID',
+      merchantUserId: 'Merchant user ID', shopId: 'Shop ID', secret: 'Maxfiy kalit', uniqueKey: 'Callback imzo kaliti (unique key)', webhookLogin: 'Webhook login', webhookPassword: 'Webhook paroli', hmacSecret: 'HMAC kaliti (X-Signature)', terminalId: 'Terminal ID', provider: 'Provayder', publishableKey: 'Ochiq kalit (publishable)', webClientId: 'Web client ID', iosClientId: 'iOS client ID',
       androidClientId: 'Android client ID', clientSecret: 'Client secret', teamId: 'Team ID', keyId: 'Key ID', privateKey: 'Maxfiy kalit (.p8)', botName: 'Bot nomi', botToken: 'Bot tokeni',
       host: 'Server (host)', port: 'Port', user: 'Foydalanuvchi', accessToken: 'Kirish tokeni', siteKey: 'Site key', endpoint: 'Endpoint', bucket: 'Bucket', accessKeyId: 'Access key ID',
       secretAccessKey: 'Secret access key', databaseUrl: 'DATABASE_URL', redisUrl: 'REDIS_URL', jwtAccessSecret: 'JWT access kaliti', jwtRefreshSecret: 'JWT refresh kaliti', otpSecret: 'OTP kaliti',

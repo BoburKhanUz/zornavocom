@@ -1,4 +1,4 @@
-import { Controller, HttpCode, Logger, Post, Req } from '@nestjs/common';
+import { Controller, HttpCode, Logger, Optional, Post, Req } from '@nestjs/common';
 import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -7,6 +7,7 @@ import { Public, SkipCsrf } from '../common/decorators/auth.decorators';
 import { AppException, Errors } from '../common/errors/app-exception';
 import { clientIp } from '../common/http/request-meta';
 import { AppConfig } from '../config/app-config.service';
+import { IntegrationConfigService } from '../integrations/integration-config.service';
 import { onlineGroupWebhookSchema, SmsDeliveryService } from './sms-delivery.service';
 import { SmsMetrics } from './sms-metrics';
 import { verifyWebhookSignature } from './webhook-signature';
@@ -61,7 +62,15 @@ export class SmsWebhookController {
     private readonly config: AppConfig,
     private readonly delivery: SmsDeliveryService,
     private readonly metrics: SmsMetrics,
+    @Optional() private readonly integrations?: IntegrationConfigService,
   ) {}
+
+  /** Webhook sirlari: seyf (`sms.onlinegroup`) > env. */
+  private async webhookConfig(): Promise<{ secret: string; ips: string[] }> {
+    if (!this.integrations) return { secret: this.config.get('ONLINEGROUP_WEBHOOK_SECRET'), ips: this.config.get('ONLINEGROUP_WEBHOOK_IPS') };
+    const c = await this.integrations.get('sms.onlinegroup');
+    return { secret: c.webhookSecret ?? '', ips: (c.webhookIps ?? '').split(',').map((x) => x.trim()).filter(Boolean) };
+  }
 
   private reject(reason: string, err: AppException): never {
     this.metrics.webhookRejected?.inc({ provider: 'onlinegroup', reason });
@@ -75,12 +84,11 @@ export class SmsWebhookController {
   @HttpCode(200)
   @ApiExcludeEndpoint()
   async onlineGroup(@Req() req: FastifyRequest): Promise<{ ok: true; result: string }> {
-    const secret = this.config.get('ONLINEGROUP_WEBHOOK_SECRET');
+    const { secret, ips: allowIps } = await this.webhookConfig();
     if (!secret) {
       this.logger.error({ alert: 'sms_webhook_unconfigured' }, 'ALERT: ONLINEGROUP_WEBHOOK_SECRET sozlanmagan — webhook rad etildi');
       this.reject('unconfigured', Errors.serviceUnavailable('WEBHOOK_NOT_CONFIGURED', 'Webhook sozlanmagan'));
     }
-    const allowIps = this.config.get('ONLINEGROUP_WEBHOOK_IPS');
     if (allowIps.length) {
       const ip = clientIp(req);
       if (!ip || !allowIps.includes(ip)) this.reject('ip', Errors.forbidden('Ruxsat yo\'q', 'WEBHOOK_IP_FORBIDDEN'));

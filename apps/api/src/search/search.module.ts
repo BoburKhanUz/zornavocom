@@ -8,7 +8,8 @@ import { SearchService } from './search.service';
 
 /**
  * Qidiruv: Meilisearch + pg_trgm zaxira, avtoto'ldirish, so'nggi qidiruvlar, indeks sinxronlash.
- * Boshqa modullar kontent o'zgarganda `SearchIndexProducer.changed(entity, ids)` ni chaqiradi.
+ * Boshqa modullar kontent o'zgarganda `SearchIndexProducer.changed(entity, ids)` ni chaqiradi (`search-index/index`
+ * vazifasi); worker shu moduldagi `SearchIndexService` ni chaqiradi (worker'da alohida indeksator yo'q — indeks nomlari bitta).
  */
 @Module({
   controllers: [SearchController],

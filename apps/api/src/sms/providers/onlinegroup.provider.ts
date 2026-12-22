@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { AppConfig } from '../../config/app-config.service';
+import { IntegrationConfigService } from '../../integrations/integration-config.service';
 import {
   defaultSleep,
   FetchFn,
@@ -76,21 +77,29 @@ export class OnlineGroupSmsProvider implements SmsProviderAdapter {
     private readonly config: AppConfig,
     @Inject(SMS_FETCH) private readonly fetchFn: FetchFn,
     @Optional() @Inject(SMS_SLEEP) sleep?: SleepFn,
+    @Optional() private readonly integrations?: IntegrationConfigService,
   ) {
     this.sleep = sleep ?? defaultSleep;
   }
 
+  /** Kalitlar: seyf (`sms.onlinegroup`) > env > default; seyf servisi bo'lmasa (unit test) — AppConfig. */
+  private cfg(): { apiKey: string; baseUrl: string } {
+    const c = this.integrations?.peek('sms.onlinegroup');
+    if (c) return { apiKey: c.apiKey ?? '', baseUrl: c.baseUrl ?? this.config.get('ONLINEGROUP_BASE_URL') };
+    return { apiKey: this.config.get('ONLINEGROUP_API_KEY'), baseUrl: this.config.get('ONLINEGROUP_BASE_URL') };
+  }
+
   isConfigured(): boolean {
-    return Boolean(this.config.get('ONLINEGROUP_API_KEY'));
+    return Boolean(this.cfg().apiKey);
   }
 
   private url(path: string): string {
-    return `${this.config.get('ONLINEGROUP_BASE_URL').replace(/\/+$/, '')}${path}`;
+    return `${this.cfg().baseUrl.replace(/\/+$/, '')}${path}`;
   }
 
   private headers(extra: Record<string, string> = {}): Record<string, string> {
     return {
-      'X-API-Key': this.config.get('ONLINEGROUP_API_KEY'),
+      'X-API-Key': this.cfg().apiKey,
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...extra,

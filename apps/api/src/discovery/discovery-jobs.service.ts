@@ -7,9 +7,10 @@ import { SearchIndexService } from '../search/search-index.service';
 import { DiscoveryCacheService } from './common/discovery-cache.service';
 
 /**
- * Worker vazifalari dispetcheri (`search-index` va `discovery` navbatlari). Worker yo API kontekstini
- * (`NestFactory.createApplicationContext(AppModule)`) ochib `handle()` ni chaqiradi, yoki CLI'ni ishga tushiradi:
- * `node apps/api/dist/cli/discovery-cli.js job <queue> '<json>'`. Payload shared Zod sxemasi bilan tekshiriladi.
+ * `search-index` va `discovery` navbatlari mantig'i. Worker (`apps/worker/src/discovery/discovery.processor.ts`,
+ * `search/search.processor.ts`) shu servis va `SearchIndexService` ni to'g'ridan-to'g'ri chaqiradi — payload
+ * `@zornavo/shared` (contracts/worker-jobs) sxemasi bilan JobRunner'da tekshiriladi. CLI:
+ * `node apps/api/dist/cli/discovery-cli.js job <queue> '<json>'`.
  */
 @Injectable()
 export class DiscoveryJobsService {

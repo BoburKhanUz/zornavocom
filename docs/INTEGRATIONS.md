@@ -35,7 +35,7 @@ Test kodlari: `OK, NOT_CONFIGURED, NOT_SUPPORTED, INVALID_CONFIG, AUTH_FAILED, T
 | `sms.onlinegroup` | `GET {baseUrl}/v1/sms?limit=1` (`X-API-Key`) |
 | `sms.playmobile` | yo'q (xavfsiz endpoint yo'q) |
 | `payments.payme/click/uzum` | lokal format (merchant API'lari kiruvchi — ping yo'q) |
-| `payments.card` | `provider=stripe` → `GET /v1/balance`; boshqalar — format |
+| `payments.card` | Octo: `shopId` raqamli, `secret` uzunligi (lokal format — Octo'da test endpoint yo'q) |
 | `auth.google` | client ID formati |
 | `auth.apple` | team/key ID formati + `.p8` kalit ES256 (P-256) bilan imzolay olishi |
 | `messaging.telegram` | `getMe` (+ bot nomi mosligi) |
@@ -53,33 +53,33 @@ Deshifrlab bo'lmagan qiymat (kalit yo'q/buzilgan) logga (qiymatsiz) yoziladi va 
 > Eslatma: `@nestjs/config` validatsiyadan keyin standart qiymatlarni `process.env` ga yozadi — shuning uchun masalan `ESKIZ_API_URL`
 > panelda "Server env" manbasi bilan ko'rinadi. Bu to'g'ri: qiymat haqiqatan serverdan keladi.
 
-## Provayderlarni ulash (koordinator uchun — har biri bir qatorli o'zgarish)
+## Provayderlar qanday ulangan (holat)
 
-`IntegrationsModule` global — import shart emas, faqat konstruktorga inject qiling:
+Barcha provayderlar `IntegrationConfigService` orqali o'qiydi (seyf > env > default). Konstruktorda `@Optional()` —
+seyf servisi yo'q kontekstda (unit testlar) eski `AppConfig`/env yo'li ishlaydi. Sinxron joylarda `peek()` (xotira keshi,
+ishga tushishda oldindan yuklanadi, muddati o'tsa fonda yangilanadi), asinxron joylarda `get()`.
 
-```ts
-import { IntegrationConfigService } from '../../integrations';
+| Provayder (fayl) | Integratsiya | Qanday o'qiladi | Env zaxirasi |
+|---|---|---|---|
+| Eskiz (`sms/providers/eskiz.provider.ts`) | `sms.eskiz` | `peek` (`cfg()`); hisob/parol almashsa JWT keshi tashlanadi | `ESKIZ_EMAIL/PASSWORD/FROM/API_URL` |
+| Play Mobile (`sms/providers/playmobile.provider.ts`) | `sms.playmobile` | `peek` | `PLAYMOBILE_LOGIN/PASSWORD/ORIGINATOR/API_URL` |
+| OnlineGroup (`sms/providers/onlinegroup.provider.ts`) | `sms.onlinegroup` | `peek` (`apiKey`, `baseUrl`) | `ONLINEGROUP_API_KEY` (`_TOKEN`), `ONLINEGROUP_BASE_URL` |
+| OnlineGroup webhook (`sms/sms-webhook.controller.ts`) | `sms.onlinegroup` | `get` (`webhookSecret`, `webhookIps` — vergulli satr) | `ONLINEGROUP_WEBHOOK_SECRET/IPS` |
+| OTP (`auth/otp.service.ts`) | — | `SmsService.sendOtp` (provayder zanjiri + yetkazish jurnali) | — |
+| Payme / Click / Uzum / Octo (`billing/billing.config.ts`) | `payments.payme/click/uzum/card` | `BillingConfig.env` getter: kalit maydonlari `peek` dan, URL/allowlist/timeout — env | `PAYME_*`, `CLICK_*`, `UZUM_*`, `OCTO_*` (eski `UZUM_TERMINAL_ID`, `UZUM_WEBHOOK_SECRET`, `CARD_SECRET_KEY`, `CARD_WEBHOOK_SECRET` — ikkinchi o'rinda) |
+| Google (`auth/strategies/google.verifier.ts`) | `auth.google` | `get`: `aud` = web/iOS/Android client ID ∪ `GOOGLE_CLIENT_IDS` | `GOOGLE_*_CLIENT_ID`, `GOOGLE_CLIENT_IDS` |
+| Apple (`auth/strategies/apple.verifier.ts`) | `auth.apple` | `get`: `aud` = `serviceId` ∪ `APPLE_CLIENT_IDS` (iOS bundle ID'lar) | `APPLE_SERVICE_ID`, `APPLE_CLIENT_IDS` |
+| Telegram (`auth/auth.service.ts`, `assertTelegram`) | `messaging.telegram` | `get` (`botToken`) | `TELEGRAM_BOT_TOKEN` |
+| Turnstile (`auth/turnstile.service.ts`) | `security.turnstile` | `enabled` — `peek`, `verify` — `get` | `TURNSTILE_SECRET_KEY` |
+| SMTP (`apps/worker/src/notifications/mailer.ts`) | `email.smtp` | `isConfigured` — `peek`, yuborish — `get`; host/port/login almashsa transport qayta quriladi | `SMTP_HOST/PORT/USER/PASSWORD`, `SMTP_FROM` (`MAIL_FROM`) |
+| Expo push (`apps/worker/src/notifications/expo-push.ts`) | `push.expo` | `get` (`accessToken`) | `EXPO_ACCESS_TOKEN` |
 
-constructor(private readonly integrations: IntegrationConfigService, /* ... */) {}
-```
+Billing provayder maydonlari aynan billing o'qiydigan qiymatlarga mos: `payments.uzum` = `serviceId`, `webhookLogin`,
+`webhookPassword`, `hmacSecret`; `payments.card` (Octo) = `provider` (`octo`), `shopId`, `secret`, `uniqueKey`, `apiUrl`.
+Admin panel (Integratsiyalar) billing ishlashi uchun kerak bo'lgan barcha kalitlarni sozlay oladi (to'rt ko'z).
 
-Keyin `this.config.get('ESKIZ_EMAIL')` o'rniga:
-
-| Provayder (fayl) | Hozir (env) | Yangi |
-|---|---|---|
-| Eskiz (`sms/providers/eskiz.provider.ts`) | `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM`, `ESKIZ_API_URL` | `const { email, password, from, apiUrl } = await this.integrations.get('sms.eskiz')` |
-| Play Mobile (`sms/providers/playmobile.provider.ts`) | `PLAYMOBILE_LOGIN/PASSWORD/ORIGINATOR/API_URL` | `const { login, password, originator, apiUrl } = await this.integrations.get('sms.playmobile')` |
-| OnlineGroup (`sms/providers/onlinegroup.provider.ts`, webhook controller) | `ONLINEGROUP_API_KEY`, `ONLINEGROUP_WEBHOOK_SECRET`, `ONLINEGROUP_WEBHOOK_IPS`, `ONLINEGROUP_FROM`, `ONLINEGROUP_BASE_URL` | `const { apiKey, webhookSecret, webhookIps, from, baseUrl } = await this.integrations.get('sms.onlinegroup')` (`webhookIps` — vergulli satr: `.split(',').map(s => s.trim()).filter(Boolean)`) |
-| Payme (billing) | `PAYME_*` | `const { merchantId, key, testKey } = await this.integrations.get('payments.payme')` |
-| Click (billing) | `CLICK_*` | `const { serviceId, merchantId, secretKey, merchantUserId } = await this.integrations.get('payments.click')` |
-| Uzum (billing) | `UZUM_*` | `const { terminalId, apiKey, webhookSecret } = await this.integrations.get('payments.uzum')` |
-| Xalqaro karta (billing) | `CARD_*` | `const { provider, publishableKey, secretKey, webhookSecret } = await this.integrations.get('payments.card')` |
-| Google (`auth/strategies/google.verifier.ts`) | `GOOGLE_CLIENT_IDS` (csv) | `const g = await this.integrations.get('auth.google'); const audience = [g.webClientId, g.iosClientId, g.androidClientId].filter(Boolean)` (env `GOOGLE_CLIENT_IDS` ni ham qo'shib qo'yish mumkin — orqaga moslik) |
-| Apple (auth) | `APPLE_*` | `const { teamId, keyId, serviceId, privateKey } = await this.integrations.get('auth.apple')` |
-| Telegram (`auth/strategies/telegram.verifier.ts`) | `TELEGRAM_BOT_TOKEN` | `const { botToken, botName } = await this.integrations.get('messaging.telegram')` |
-| Turnstile (`auth/turnstile.service.ts`) | `TURNSTILE_SECRET_KEY` | `const { secretKey, siteKey } = await this.integrations.get('security.turnstile')` |
-| SMTP (worker/bildirishnomalar) | `SMTP_*` | `const { host, port, user, password, from } = await this.integrations.get('email.smtp')` |
-| Expo push (worker) | `EXPO_ACCESS_TOKEN` | `const { accessToken } = await this.integrations.get('push.expo')` |
+Worker `apps/worker/src/common/api-shared.module.ts` da `IntegrationConfigService` ni (`INTEGRATIONS_ENV = process.env`)
+global qilib beradi — API bilan bir xil seyf va bir xil invalidatsiya kanali.
 
 * Majburiy maydonlar: `requireIntegrationFields('sms.eskiz', cfg, 'email', 'password')` — yo'q bo'lsa qiymatsiz xato tashlaydi.
 * Sinxron `isConfigured()` uchun: `const c = this.integrations.peek('sms.eskiz'); return Boolean(c.email && c.password);`
@@ -89,18 +89,8 @@ Keyin `this.config.get('ESKIZ_EMAIL')` o'rniga:
 
 ### Worker
 
-Worker Nest ilovasi bo'lsa — `IntegrationsModule` ni import qiling (u `PrismaService`, `REDIS`, `FieldEncryptionService` ni talab qiladi).
-Nest'siz bo'lsa — framework'siz `IntegrationConfigResolver` (`apps/api/src/integrations/integration-config.core.ts`):
-
-```ts
-const resolver = new IntegrationConfigResolver({
-  env: process.env,
-  loadRows: (id) => prisma.integrationSecret.findMany({ where: id ? { integration: id } : {}, select: { integration: true, field: true, valueEnc: true } }),
-  decrypt: (payload, aad) => fieldEncryption.decrypt(payload, aad),
-});
-subscriber.subscribe('integrations:invalidate'); subscriber.on('message', (_c, id) => resolver.invalidate(id as never));
-const { accessToken } = await resolver.get('push.expo');
-```
+Worker — Nest ilovasi: `ApiSharedModule` (`apps/worker/src/common/api-shared.module.ts`) `IntegrationConfigService` ni beradi.
+Nest'siz skript uchun framework'siz `IntegrationConfigResolver` (`apps/api/src/integrations/integration-config.core.ts`) bor.
 
 ## Yangi integratsiya qo'shish
 

@@ -1,5 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { AppConfig } from '../../config/app-config.service';
+import { IntegrationConfigService } from '../../integrations/integration-config.service';
 import { FetchFn, readBody, SMS_FETCH, SmsProviderAdapter, SmsProviderError, SmsSendResult, toMsisdn } from '../sms.types';
 
 /**
@@ -12,17 +13,36 @@ export class EskizSmsProvider implements SmsProviderAdapter {
   readonly name = 'eskiz';
   private token: string | null = null;
 
+  /** Token qaysi hisobga tegishli (seyfda login almashsa token tashlanadi). */
+  private tokenFor: string | null = null;
+
   constructor(
     private readonly config: AppConfig,
     @Inject(SMS_FETCH) private readonly fetchFn: FetchFn,
+    @Optional() private readonly integrations?: IntegrationConfigService,
   ) {}
 
+  /** Kalitlar: seyf (`sms.eskiz`) > env > default; seyf servisi bo'lmasa (unit test) — AppConfig. */
+  private cfg(): { email: string; password: string; from: string; apiUrl: string } {
+    const c = this.integrations?.peek('sms.eskiz');
+    const out = c
+      ? { email: c.email ?? '', password: c.password ?? '', from: c.from ?? '', apiUrl: c.apiUrl ?? this.config.get('ESKIZ_API_URL') }
+      : { email: this.config.get('ESKIZ_EMAIL'), password: this.config.get('ESKIZ_PASSWORD'), from: this.config.get('ESKIZ_FROM'), apiUrl: this.config.get('ESKIZ_API_URL') };
+    const who = `${out.apiUrl}\u0000${out.email}\u0000${out.password}`;
+    if (this.tokenFor !== who) {
+      this.token = null;
+      this.tokenFor = who;
+    }
+    return out;
+  }
+
   isConfigured(): boolean {
-    return Boolean(this.config.get('ESKIZ_EMAIL') && this.config.get('ESKIZ_PASSWORD'));
+    const c = this.cfg();
+    return Boolean(c.email && c.password);
   }
 
   private url(path: string) {
-    return `${this.config.get('ESKIZ_API_URL').replace(/\/$/, '')}${path}`;
+    return `${this.cfg().apiUrl.replace(/\/$/, '')}${path}`;
   }
 
   private signal() {
@@ -31,8 +51,9 @@ export class EskizSmsProvider implements SmsProviderAdapter {
 
   async login(): Promise<string> {
     const form = new FormData();
-    form.set('email', this.config.get('ESKIZ_EMAIL'));
-    form.set('password', this.config.get('ESKIZ_PASSWORD'));
+    const c = this.cfg();
+    form.set('email', c.email);
+    form.set('password', c.password);
     const res = await this.fetchFn(this.url('/auth/login'), { method: 'POST', body: form, signal: this.signal() });
     const body = (await readBody(res)) as { data?: { token?: string } } | null;
     if (!res.ok || !body?.data?.token) throw new SmsProviderError(this.name, `login muvaffaqiyatsiz (${res.status})`, body);
@@ -57,7 +78,7 @@ export class EskizSmsProvider implements SmsProviderAdapter {
     const form = new FormData();
     form.set('mobile_phone', toMsisdn(phone));
     form.set('message', text);
-    form.set('from', this.config.get('ESKIZ_FROM'));
+    form.set('from', this.cfg().from);
     return this.fetchFn(this.url('/message/sms/send'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
@@ -67,6 +88,7 @@ export class EskizSmsProvider implements SmsProviderAdapter {
   }
 
   async send(phone: string, text: string): Promise<SmsSendResult> {
+    this.cfg(); // hisob almashgan bo'lsa eski tokenni tashlaydi
     let token = this.token ?? (await this.login());
     let res = await this.doSend(token, phone, text);
     if (res.status === 401) {
