@@ -20,3 +20,4 @@ export * from './contracts/client';
 export * from './contracts/studio';
 export * from './contracts/payout-accounts';
 export * from './contracts/legal';
+export * from './contracts/notification-links';

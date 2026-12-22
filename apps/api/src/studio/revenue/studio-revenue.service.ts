@@ -207,8 +207,8 @@ export class StudioRevenueService {
 
   // ---------- Rekvizitlar ----------
 
-  private toAccount(a: { id: string; type: 'bank_account' | 'card'; holderName: string; bankName: string | null; displayMask: string; status: PayoutAccountInfo['status']; isDefault: boolean; updatedAt: Date }): PayoutAccountInfo {
-    return { id: a.id, type: a.type, holderName: a.holderName, bankName: a.bankName, accountMasked: a.displayMask, status: a.status, isDefault: a.isDefault, updatedAt: a.updatedAt.toISOString() };
+  private toAccount(a: { id: string; type: 'bank_account' | 'card'; holderName: string; bankName: string | null; displayMask: string; status: PayoutAccountInfo['status']; isDefault: boolean; updatedAt: Date; rejectionReason?: string | null }): PayoutAccountInfo {
+    return { id: a.id, type: a.type, holderName: a.holderName, bankName: a.bankName, accountMasked: a.displayMask, status: a.status, isDefault: a.isDefault, updatedAt: a.updatedAt.toISOString(), rejectionReason: a.status === 'rejected' ? (a.rejectionReason ?? null) : null };
   }
 
   async account(holder: Holder): Promise<PayoutAccountInfo | null> {

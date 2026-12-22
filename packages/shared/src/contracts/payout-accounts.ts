@@ -32,6 +32,8 @@ export const payoutAccountAdminSchema = z.object({
   createdAt: z.string(),
   verifiedAt: z.string().nullable(),
   verifiedById: z.string().uuid().nullable(),
+  /** Rad etilganda sabab (`POST .../reject { reason }`). */
+  rejectionReason: z.string().nullable().default(null),
 });
 export type PayoutAccountAdmin = z.infer<typeof payoutAccountAdminSchema>;
 

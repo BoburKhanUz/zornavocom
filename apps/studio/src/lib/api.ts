@@ -142,7 +142,7 @@ function realApi(): StudioApi {
   });
   const ok = z.unknown();
   const toState = (a: z.infer<typeof studioApplicationSchema>): ApplicationState => ({ kind: a.kind, status: a.status, submittedAt: a.submittedAt, rejectionReason: a.rejectionReason });
-  const toMasked = (a: z.infer<typeof payoutAccountSchema>): MaskedBankDetails => ({ holderName: a.holderName, bankName: a.bankName ?? '', accountMasked: a.accountMasked, updatedAt: a.updatedAt, status: a.status });
+  const toMasked = (a: z.infer<typeof payoutAccountSchema>): MaskedBankDetails => ({ holderName: a.holderName, bankName: a.bankName ?? '', accountMasked: a.accountMasked, updatedAt: a.updatedAt, status: a.status, rejectionReason: a.rejectionReason ?? null });
 
   /** Serverdagi qoralama: tur/artist/nashriyotchi o'zgarsa — eski qoralama o'chirilib, yangisi yaratiladi. */
   async function ensureServerDraft(localId: string, d: { type?: string; title?: string; primaryArtistId?: string; publisherLabelId?: string | null }): Promise<string | null> {

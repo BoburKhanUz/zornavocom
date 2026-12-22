@@ -78,6 +78,8 @@ export const maskedBankDetailsSchema = z.object({
   updatedAt: z.string(),
   /** SEC2-N10: admin tekshiruvi holati (to'lovlar faqat `verified` hisobga). */
   status: z.enum(PAYOUT_ACCOUNT_STATUSES).optional(),
+  /** Rad etilgan bo'lsa — admin ko'rsatgan sabab. */
+  rejectionReason: z.string().nullable().optional(),
 });
 export type MaskedBankDetails = z.infer<typeof maskedBankDetailsSchema>;
 

@@ -433,7 +433,203 @@
       "title": "Policy update: {document}",
       "body": "A new version of \"{document}\" takes effect on {date}. Please review the changes."
     },
-    "fallback": "New notification"
+    "fallback": "New notification",
+    "new_release": {
+      "title": "{artist}: new release",
+      "body": "\"{title}\" is out now on Zornavo. Listen now!"
+    },
+    "new_follower": {
+      "title": "New follower",
+      "body": "You have a new follower."
+    },
+    "comment_reply": {
+      "title": "Reply to your comment",
+      "body": "{actorName} replied to your comment on \"{trackTitle}\"."
+    },
+    "comment_like": {
+      "title": "Your comment was liked",
+      "body": "Someone liked your comment on \"{title}\"."
+    },
+    "moderation_approved": {
+      "title": "Approved",
+      "body": "\"{title}\" has been approved."
+    },
+    "moderation_rejected": {
+      "title": "Moderation result",
+      "body": "\"{title}\" was rejected. See details in your dashboard."
+    },
+    "contract_required": {
+      "title": "Please sign the contract",
+      "body": "Sign the new contract version to continue."
+    },
+    "label_invitation": {
+      "title": "Label invitation",
+      "body": "\"{label}\" has invited you."
+    },
+    "subscription_renewed": {
+      "title": "Subscription renewed",
+      "body": "Your Premium subscription is renewed until {date}."
+    },
+    "subscription_expiring": {
+      "title": "Subscription ending soon",
+      "body": "Your Premium subscription ends on {date}."
+    },
+    "subscription_expired": {
+      "title": "Subscription ended",
+      "body": "Your Premium subscription has ended. Open the app to renew."
+    },
+    "payment_succeeded": {
+      "title": "Payment received",
+      "body": "Your payment of {amount} UZS was successful."
+    },
+    "payment_failed": {
+      "title": "Payment failed",
+      "body": "We could not charge your subscription. Please check your card."
+    },
+    "payout_sent": {
+      "title": "Payout sent",
+      "body": "{amount} UZS has been sent to your account."
+    },
+    "payout_account_verified": {
+      "title": "Payout details verified",
+      "body": "{holder}: account {account} is verified. Payouts will be sent to it."
+    },
+    "payout_account_rejected": {
+      "title": "Payout details rejected",
+      "body": "{holder}: account {account} was rejected. Reason: {reason}. Please re-enter your details in Studio."
+    },
+    "royalty_statement": {
+      "title": "Royalty statement ready",
+      "body": "Your statement for {period} is available in your dashboard."
+    },
+    "support_reply": {
+      "title": "Support reply",
+      "body": "Your support request has a new reply."
+    },
+    "data_export_ready": {
+      "title": "Your data is ready",
+      "body": "Your personal data archive is ready. The link is valid for {days} days: {link}"
+    },
+    "account_deleted": {
+      "title": "Account deleted",
+      "body": "Your Zornavo account has been deleted as requested."
+    },
+    "billing": {
+      "activated": {
+        "title": "Premium activated",
+        "body": "Your Premium subscription is active until {until}. Enjoy!"
+      },
+      "activation_conflict": {
+        "title": "Payment under review",
+        "body": "We received your payment but could not activate the subscription. Support will contact you."
+      },
+      "ended": {
+        "title": "Subscription ended",
+        "body": "Your Premium subscription has ended."
+      },
+      "expired": {
+        "title": "Subscription expired",
+        "body": "Your Premium subscription has expired. Open the app to renew."
+      },
+      "family_invite": {
+        "title": "Family plan invitation",
+        "body": "You have been invited to a Premium Family plan."
+      },
+      "member_joined": {
+        "title": "Member joined",
+        "body": "A new member joined your Premium Family plan."
+      },
+      "past_due": {
+        "title": "Payment past due",
+        "body": "We could not charge your subscription. Premium stays active until {until} — please update your card."
+      },
+      "payment_failed": {
+        "title": "Payment failed",
+        "body": "We could not charge your subscription. Please check your card."
+      },
+      "renewal_reminder": {
+        "title": "Renewal coming up",
+        "body": "Your Premium subscription renews on {until}."
+      },
+      "renewed": {
+        "title": "Subscription renewed",
+        "body": "Your Premium subscription is renewed until {until}."
+      },
+      "trial_started": {
+        "title": "Trial started",
+        "body": "Your Premium trial runs until {until}. Enjoy!"
+      }
+    },
+    "moderation_changes_requested": {
+      "title": "Changes requested",
+      "body": "A moderator requested changes to \"{title}\". See details in your dashboard."
+    },
+    "takedown_applied": {
+      "title": "Content taken down",
+      "body": "\"{title}\" was taken down following a rights holder claim."
+    },
+    "takedown_restored": {
+      "title": "Content restored",
+      "body": "\"{title}\" is available again."
+    },
+    "partner_application_approved": {
+      "title": "Application approved",
+      "body": "Your partner application has been approved. Open your dashboard."
+    },
+    "partner_application_rejected": {
+      "title": "Application result",
+      "body": "Unfortunately, your partner application was declined."
+    },
+    "security": {
+      "mfa_enabled": {
+        "title": "Two-factor authentication enabled",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "mfa_replaced": {
+        "title": "Two-factor authentication replaced",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "mfa_disabled": {
+        "title": "Two-factor authentication disabled",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "mfa_recovery_codes_regenerated": {
+        "title": "Recovery codes regenerated",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "mfa_enrolment_token_issued": {
+        "title": "2FA setup link issued",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "login_method_linked": {
+        "title": "Sign-in method added",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "login_method_unlinked": {
+        "title": "Sign-in method removed",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "register_attempt_existing_email": {
+        "title": "Sign-up attempt",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "password_reset": {
+        "title": "Password reset",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "password_changed": {
+        "title": "Password changed",
+        "body": "If this wasn't you, change your password now and contact support."
+      },
+      "email_changed": {
+        "title": "Password changed",
+        "body": "The password on your Zornavo account was changed. If this wasn't you, reset it and contact support."
+      }
+    },
+    "campaign": {
+      "title": "{title}",
+      "body": "{body}"
+    }
   },
   "toast": {
     "liked": "Added to Liked Songs",

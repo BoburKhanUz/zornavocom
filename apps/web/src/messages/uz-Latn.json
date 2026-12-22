@@ -433,7 +433,203 @@
       "title": "Hujjat yangilanmoqda: {document}",
       "body": "«{document}» ning yangi tahriri {date} dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing."
     },
-    "fallback": "Yangi bildirishnoma"
+    "fallback": "Yangi bildirishnoma",
+    "new_release": {
+      "title": "{artist}: yangi reliz",
+      "body": "«{title}» Zornavo'da chiqdi. Hozir tinglang!"
+    },
+    "new_follower": {
+      "title": "Yangi obunachi",
+      "body": "Sizga yangi obunachi qo'shildi."
+    },
+    "comment_reply": {
+      "title": "Izohingizga javob",
+      "body": "{actorName} «{trackTitle}» ostidagi izohingizga javob yozdi."
+    },
+    "comment_like": {
+      "title": "Izohingiz yoqdi",
+      "body": "«{title}» ostidagi izohingiz kimgadir yoqdi."
+    },
+    "moderation_approved": {
+      "title": "Moderatsiyadan o'tdi",
+      "body": "«{title}» tasdiqlandi."
+    },
+    "moderation_rejected": {
+      "title": "Moderatsiya natijasi",
+      "body": "«{title}» rad etildi. Tafsilotlar kabinetda."
+    },
+    "contract_required": {
+      "title": "Shartnomani imzolang",
+      "body": "Davom etish uchun yangi shartnoma versiyasini imzolang."
+    },
+    "label_invitation": {
+      "title": "Leybldan taklif",
+      "body": "«{label}» sizni taklif qildi."
+    },
+    "subscription_renewed": {
+      "title": "Obuna yangilandi",
+      "body": "Premium obunangiz {date} gacha uzaytirildi."
+    },
+    "subscription_expiring": {
+      "title": "Obuna tugamoqda",
+      "body": "Premium obunangiz {date} kuni tugaydi."
+    },
+    "subscription_expired": {
+      "title": "Obuna tugadi",
+      "body": "Premium obunangiz tugadi. Qayta yoqish uchun ilovaga kiring."
+    },
+    "payment_succeeded": {
+      "title": "To'lov qabul qilindi",
+      "body": "{amount} so'm to'lov muvaffaqiyatli."
+    },
+    "payment_failed": {
+      "title": "To'lov o'tmadi",
+      "body": "Obuna to'lovi amalga oshmadi. Kartangizni tekshiring."
+    },
+    "payout_sent": {
+      "title": "To'lov yuborildi",
+      "body": "{amount} so'm hisobingizga yuborildi."
+    },
+    "payout_account_verified": {
+      "title": "Rekvizitlar tasdiqlandi",
+      "body": "{holder}: {account} hisobi tasdiqlandi. To'lovlar shu hisobga o'tkaziladi."
+    },
+    "payout_account_rejected": {
+      "title": "Rekvizitlar rad etildi",
+      "body": "{holder}: {account} hisobi rad etildi. Sabab: {reason}. Studioda rekvizitlarni qayta kiriting."
+    },
+    "royalty_statement": {
+      "title": "Royalti hisoboti tayyor",
+      "body": "{period} davri uchun hisobot kabinetda."
+    },
+    "support_reply": {
+      "title": "Qo'llab-quvvatlash javobi",
+      "body": "Murojaatingizga javob berildi."
+    },
+    "data_export_ready": {
+      "title": "Ma'lumotlaringiz tayyor",
+      "body": "Shaxsiy ma'lumotlaringiz arxivi tayyor. Havola {days} kun amal qiladi: {link}"
+    },
+    "account_deleted": {
+      "title": "Akkaunt o'chirildi",
+      "body": "So'rovingiz bo'yicha Zornavo akkauntingiz o'chirildi."
+    },
+    "billing": {
+      "activated": {
+        "title": "Premium faollashtirildi",
+        "body": "Premium obunangiz {until} gacha faol. Yoqimli tinglash!"
+      },
+      "activation_conflict": {
+        "title": "To'lov tekshirilmoqda",
+        "body": "To'lovingiz qabul qilindi, lekin obunani faollashtirishda muammo bo'ldi. Qo'llab-quvvatlash xizmati bog'lanadi."
+      },
+      "ended": {
+        "title": "Obuna tugadi",
+        "body": "Premium obunangiz yakunlandi."
+      },
+      "expired": {
+        "title": "Obuna muddati tugadi",
+        "body": "Premium obunangiz muddati tugadi. Qayta yoqish uchun ilovaga kiring."
+      },
+      "family_invite": {
+        "title": "Oilaviy obunaga taklif",
+        "body": "Sizni Premium Family obunasiga taklif qilishdi."
+      },
+      "member_joined": {
+        "title": "Oilaga a'zo qo'shildi",
+        "body": "Premium Family obunangizga yangi a'zo qo'shildi."
+      },
+      "past_due": {
+        "title": "To'lov kechikdi",
+        "body": "Obuna to'lovi amalga oshmadi. Premium {until} gacha saqlanadi — kartani yangilang."
+      },
+      "payment_failed": {
+        "title": "To'lov o'tmadi",
+        "body": "Obuna to'lovi amalga oshmadi. Kartangizni tekshiring."
+      },
+      "renewal_reminder": {
+        "title": "Obuna yangilanadi",
+        "body": "Premium obunangiz {until} kuni yangilanadi."
+      },
+      "renewed": {
+        "title": "Obuna yangilandi",
+        "body": "Premium obunangiz {until} gacha uzaytirildi."
+      },
+      "trial_started": {
+        "title": "Sinov davri boshlandi",
+        "body": "Premium sinov davri {until} gacha. Yoqimli tinglash!"
+      }
+    },
+    "moderation_changes_requested": {
+      "title": "O'zgartirish so'raldi",
+      "body": "«{title}» bo'yicha moderator o'zgartirish so'radi. Tafsilotlar kabinetda."
+    },
+    "takedown_applied": {
+      "title": "Kontent olib tashlandi",
+      "body": "Huquq egasining shikoyati bo'yicha «{title}» vaqtincha olib tashlandi."
+    },
+    "takedown_restored": {
+      "title": "Kontent tiklandi",
+      "body": "«{title}» qayta e'lon qilindi."
+    },
+    "partner_application_approved": {
+      "title": "Ariza tasdiqlandi",
+      "body": "Hamkorlik arizangiz tasdiqlandi. Kabinetga kiring."
+    },
+    "partner_application_rejected": {
+      "title": "Ariza natijasi",
+      "body": "Afsuski, hamkorlik arizangiz rad etildi."
+    },
+    "security": {
+      "mfa_enabled": {
+        "title": "Ikki bosqichli himoya yoqildi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_replaced": {
+        "title": "Ikki bosqichli himoya almashtirildi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_disabled": {
+        "title": "Ikki bosqichli himoya o'chirildi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_recovery_codes_regenerated": {
+        "title": "Zaxira kodlar yangilandi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_enrolment_token_issued": {
+        "title": "2FA sozlash havolasi berildi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "login_method_linked": {
+        "title": "Kirish usuli qo'shildi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "login_method_unlinked": {
+        "title": "Kirish usuli olib tashlandi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "register_attempt_existing_email": {
+        "title": "Ro'yxatdan o'tishga urinish",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "password_reset": {
+        "title": "Parol tiklandi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "password_changed": {
+        "title": "Parol o'zgartirildi",
+        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
+      "email_changed": {
+        "title": "Parol o'zgartirildi",
+        "body": "Zornavo akkauntingiz paroli o'zgartirildi. Agar bu siz bo'lmasangiz, parolni tiklang va qo'llab-quvvatlash xizmatiga yozing."
+      }
+    },
+    "campaign": {
+      "title": "{title}",
+      "body": "{body}"
+    }
   },
   "toast": {
     "liked": "Sevimlilarga qoʻshildi",
