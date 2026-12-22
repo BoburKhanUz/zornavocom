@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compareCatalogs, formatCatalogIssues } from '@zornavo/shared';
 import en from './en.json';
 import ru from './ru.json';
 import uzCyrl from './uz-Cyrl.json';
@@ -20,5 +21,12 @@ describe('billing tarjimalari', () => {
   it('kirillchada lotin harflari qolmagan (brendlardan tashqari)', () => {
     const allowed = /\b(Zornavo|Premium|Payme|Click|Uzum|Bank|Visa|Mastercard|Duo|ZORNAVO2027|kbit|s|plural|one|other|count|amount|days|date|plan|owner|max)\b/g;
     for (const k of keys(uzCyrl)) expect(get(uzCyrl, k).replace(allowed, ''), k).not.toMatch(/[A-Za-z]/);
+  });
+});
+
+describe('billing tarjimalari (umumiy tekshiruv: @zornavo/shared compareCatalogs)', () => {
+  it("bo'sh qiymat, ortiqcha kalit va ICU parametrlari", () => {
+    const issues = compareCatalogs(uzLatn, { 'uz-Cyrl': uzCyrl, ru, en }, { allowLatin: ['Bank', 'ZORNAVO2027', 'kbit'] });
+    expect(issues, formatCatalogIssues(issues)).toEqual([]);
   });
 });

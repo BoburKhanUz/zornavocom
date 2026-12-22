@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/errors';
+import { apiErrorText } from '@/i18n';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -56,7 +57,7 @@ export function useBillingError() {
   const { t } = useBillingT();
   return (e: unknown) => {
     const code = e instanceof ApiError ? e.code : 'default';
-    return t(`errors.${code}`, { defaultValue: t('errors.default') });
+    return t(`errors.${code}`, { defaultValue: apiErrorText(code) ?? t('errors.default') });
   };
 }
 

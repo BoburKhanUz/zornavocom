@@ -4,6 +4,7 @@ import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { SessionInfo } from '@zornavo/shared';
+import { formatDate } from '@zornavo/shared';
 import { api } from '@/api';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -64,7 +65,7 @@ export default function SessionsScreen() {
 
   const fmt = (iso: string) => {
     try {
-      return new Date(iso).toLocaleString(i18n.language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return formatDate(iso, i18n.language, { month: 'short', year: false, time: true });
     } catch {
       return iso;
     }

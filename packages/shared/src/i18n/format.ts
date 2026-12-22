@@ -24,6 +24,8 @@ export const UZ_MONTHS: Record<UzScript, { long: readonly string[]; short: reado
   },
 };
 
+const UZ_YEAR: Record<UzScript, string> = { 'uz-Latn': 'yil', 'uz-Cyrl': 'йил' };
+
 export const UZ_WEEKDAYS: Record<UzScript, readonly string[]> = {
   // 0 = yakshanba (Date#getDay bilan mos)
   'uz-Latn': ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'],
@@ -31,10 +33,10 @@ export const UZ_WEEKDAYS: Record<UzScript, readonly string[]> = {
 };
 
 const UNITS = {
-  'uz-Latn': { k: 'ming', m: 'mln', b: 'mlrd', year: 'yil', sum: "so'm" },
-  'uz-Cyrl': { k: 'минг', m: 'млн', b: 'млрд', year: 'йил', sum: 'сўм' },
-  ru: { k: 'тыс.', m: 'млн', b: 'млрд', year: 'г.', sum: 'сум' },
-  en: { k: 'K', m: 'M', b: 'B', year: '', sum: 'UZS' },
+  'uz-Latn': { k: 'ming', m: 'mln', b: 'mlrd', sum: "so'm" },
+  'uz-Cyrl': { k: 'минг', m: 'млн', b: 'млрд', sum: 'сўм' },
+  ru: { k: 'тыс.', m: 'млн', b: 'млрд', sum: 'сум' },
+  en: { k: 'K', m: 'M', b: 'B', sum: 'UZS' },
 } as const;
 
 /** Intl uchun BCP-47 teg. */
@@ -141,6 +143,8 @@ export interface DateOptions {
   time?: boolean;
   /** Hafta kuni nomi qo'shilsinmi. */
   weekday?: boolean;
+  /** O'zbekcha rasmiy uzun shakl: "2026-yil 12-dekabr" (faqat uz-Latn/uz-Cyrl, oy nomi bilan). */
+  yearFirst?: boolean;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -154,7 +158,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function formatDate(value: DateInput, locale: AnyLocale, opts: DateOptions = {}): string {
   const d = toDate(value);
   if (!d) return '—';
-  const { month = 'long', day = true, year = true, time = false, weekday = false } = opts;
+  const { month = 'long', day = true, year = true, time = false, weekday = false, yearFirst = false } = opts;
   if (isUzLocale(locale)) {
     const p = tashkentParts(d);
     let out: string;
@@ -163,7 +167,8 @@ export function formatDate(value: DateInput, locale: AnyLocale, opts: DateOption
     } else {
       const m = month ? UZ_MONTHS[locale][month][p.month - 1] : '';
       out = day && m ? `${p.day}-${m}` : m || (day ? String(p.day) : '');
-      if (year) out += `${out ? (day ? ', ' : ' ') : ''}${p.year}`;
+      if (year && yearFirst && m) out = `${p.year}-${UZ_YEAR[locale]} ${out}`;
+      else if (year) out += `${out ? (day ? ', ' : ' ') : ''}${p.year}`;
     }
     if (weekday) out = `${UZ_WEEKDAYS[locale][p.weekday]}, ${out}`;
     if (time) out += `${out ? ', ' : ''}${pad(p.hour)}:${pad(p.minute)}`;

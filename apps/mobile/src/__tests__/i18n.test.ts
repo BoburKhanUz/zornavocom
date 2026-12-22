@@ -1,3 +1,8 @@
+import { compareCatalogs } from '@zornavo/shared';
+import bEn from '@/billing/locales/en';
+import bRu from '@/billing/locales/ru';
+import bUzCyrl from '@/billing/locales/uz-Cyrl';
+import bUzLatn from '@/billing/locales/uz-Latn';
 import en from '@/i18n/locales/en';
 import ru from '@/i18n/locales/ru';
 import uzCyrl from '@/i18n/locales/uz-Cyrl';
@@ -35,5 +40,16 @@ describe('i18n', () => {
     expect(detectLocale([{ languageTag: 'ru-RU', languageCode: 'ru' }])).toBe('ru');
     expect(detectLocale([{ languageTag: 'de-DE', languageCode: 'de' }, { languageTag: 'en-US', languageCode: 'en' }])).toBe('en');
     expect(detectLocale([{ languageTag: 'tr-TR', languageCode: 'tr' }])).toBe('uz-Latn');
+  });
+});
+
+describe('i18n (umumiy tekshiruv: @zornavo/shared compareCatalogs)', () => {
+  it("kalitlar bir xil, bo'sh qiymat yo'q, {{parametrlar}} mos, kirillda lotin qolmagan", () => {
+    const issues = compareCatalogs(uzLatn, { 'uz-Cyrl': uzCyrl, ru, en }, { i18nextPlurals: true, allowLatin: ['Lossless', 'Wi-Fi', 'Fi', 'Wi', 'Captcha', 'Enter', 'XX'] });
+    expect(issues).toEqual([]);
+  });
+  it('billing lug\'ati ham to\'liq', () => {
+    const issues = compareCatalogs(bUzLatn, { 'uz-Cyrl': bUzCyrl, ru: bRu, en: bEn }, { i18nextPlurals: true, allowLatin: ['Bank', 'ZORNAVO2027', 'kbit'] });
+    expect(issues).toEqual([]);
   });
 });

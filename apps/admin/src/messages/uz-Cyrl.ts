@@ -1356,7 +1356,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
       "messaging_telegram": "Telegram орқали кириш ва хабарлар",
       "email_smtp": "Тизим хатлари (тасдиқлаш, квитанция)",
       "push_expo": "Мобил push юбориш токени",
-      "security_turnstile": "Цаптча (site key очиқ, secret ёпиқ)",
+      "security_turnstile": "Captcha (site key очиқ, secret ёпиқ)",
       "storage_media": "Илова медиа файллари",
       "storage_backups": "Кунлик DB ва медиа захираси",
       "infra_database": "ПостгреСҚЛ ва Редис уланиши",

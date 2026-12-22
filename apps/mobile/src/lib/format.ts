@@ -1,3 +1,5 @@
+import { formatCompact } from '@zornavo/shared';
+
 /** 222 → "3:42" */
 export function formatDuration(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec));
@@ -9,12 +11,8 @@ export function formatDuration(totalSec: number): string {
 
 /** 2450000 → "2,4 mln" (locale'ga mos qisqa yozuv). */
 export function formatCount(n: number, locale: string): string {
-  const tag = locale === 'uz-Cyrl' ? 'uz-Cyrl' : locale === 'uz-Latn' ? 'uz' : locale;
-  try {
-    return new Intl.NumberFormat(tag, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-  } catch {
-    return String(n);
-  }
+  // Hermes ICU'sida `uz` ixcham yozuvi yo'q — @zornavo/shared ("2,5 mln", "12,5 минг")
+  return formatCompact(n, locale);
 }
 
 export function joinArtists(artists: readonly { name: string }[]): string {

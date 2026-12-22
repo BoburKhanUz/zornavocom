@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useErrorMessage } from '@/components/auth/auth-form';
 import { Button } from '@/components/ui/button';
+import { formatRelative } from '@zornavo/shared';
 import { api, isApiError } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 import { cn } from '@/lib/utils/cn';
@@ -52,9 +53,11 @@ export function describeUserAgent(ua: string | null): string | null {
 /** `null` — bir daqiqadan kam (UI `justNow` tarjimasini ko'rsatadi; ba'zi brauzerlarda uz uchun ICU ma'lumoti yo'q). */
 function relativeTime(iso: string, locale: string): string | null {
   const diffSec = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const abs = Math.abs(diffSec);
   if (abs < 60) return null;
+  // O'zbekcha — ICU'siz (@zornavo/shared); 7 kundan eski bo'lsa qisqa sana
+  if ((locale === 'uz-Latn' || locale === 'uz-Cyrl') && diffSec < 0) return formatRelative(iso, locale);
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   if (abs < 3600) return rtf.format(Math.round(diffSec / 60), 'minute');
   if (abs < 86_400) return rtf.format(Math.round(diffSec / 3600), 'hour');
   return rtf.format(Math.round(diffSec / 86_400), 'day');

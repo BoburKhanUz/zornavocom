@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
 import { api, ERROR_CODES, isApiError } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api/error-text';
 import type { AuthSession } from '@/lib/api/schemas';
 import { getRuntimeConfig } from '@/lib/runtime-config';
 import { formatDuration } from '@/lib/utils/format';
@@ -26,6 +27,7 @@ type Method = 'phone' | 'email';
 
 export function useErrorMessage() {
   const t = useTranslations('auth.errors');
+  const apiText = useApiErrorText();
   return (e: unknown): string => {
     if (!isApiError(e)) return t('generic');
     switch (e.code) {
@@ -50,7 +52,7 @@ export function useErrorMessage() {
       case ERROR_CODES.network:
         return t('network');
       default:
-        return e.statusCode === 429 ? t('tooMany') : t('generic');
+        return e.statusCode === 429 ? t('tooMany') : (apiText(e) ?? t('generic'));
     }
   };
 }

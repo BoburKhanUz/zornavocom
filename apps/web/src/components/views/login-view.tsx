@@ -47,7 +47,7 @@ export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: s
           <div className="absolute bottom-12 left-12 right-12">
             <Logo />
             <p className="mt-5 max-w-md text-4xl font-black leading-tight tracking-tight">
-              Zoʻr navolar shu yerda.
+              {t('slogan')}
             </p>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, LOCALES, type Locale } from '@zornavo/shared';
+import { API_ERROR_MESSAGES, DEFAULT_LOCALE, LOCALES, isKnownApiErrorCode, type Locale } from '@zornavo/shared';
 import { getLocales } from 'expo-localization';
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
@@ -37,10 +37,11 @@ export function deviceLocale(): Locale {
 const i18next = createInstance();
 void i18next.use(initReactI18next).init({
   resources: {
-    'uz-Latn': { translation: uzLatn },
-    'uz-Cyrl': { translation: uzCyrl },
-    ru: { translation: ru },
-    en: { translation: en },
+    // `apiErrors` — API'ning barcha xato kodlari matni (@zornavo/shared, 4 tilda)
+    'uz-Latn': { translation: uzLatn, apiErrors: API_ERROR_MESSAGES['uz-Latn'] },
+    'uz-Cyrl': { translation: uzCyrl, apiErrors: API_ERROR_MESSAGES['uz-Cyrl'] },
+    ru: { translation: ru, apiErrors: API_ERROR_MESSAGES.ru },
+    en: { translation: en, apiErrors: API_ERROR_MESSAGES.en },
   },
   lng: deviceLocale(),
   fallbackLng: DEFAULT_LOCALE,
@@ -51,6 +52,12 @@ void i18next.use(initReactI18next).init({
 });
 
 export const i18n = i18next;
+
+/** API xato kodi → joriy tildagi matn (`apiErrors` nomlar maydoni); noma'lum kod — `null`. */
+export function apiErrorText(code: string | null | undefined): string | null {
+  if (!code || !isKnownApiErrorCode(code)) return null;
+  return (i18next.t as unknown as (k: string, o: { ns: string }) => string)(code, { ns: 'apiErrors' });
+}
 
 export function setLocale(locale: Locale) {
   void i18next.changeLanguage(locale);

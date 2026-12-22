@@ -57,6 +57,11 @@ export interface CompareOptions {
   allowEmpty?: readonly string[];
   /** uz-Cyrl lotin tekshiruvidan o'tkazilmaydigan kalitlar (masalan, qo'lda ko'rib chiqilgan tuzatishlar). */
   skipLatin?: readonly string[];
+  /**
+   * i18next ko'plik kalitlari (`count_one`, `count_few`, `count_other`): tillar orasida variantlar soni farq qiladi,
+   * shuning uchun asosiy nom (`count`) bo'yicha solishtiriladi (parametrlar — barcha variantlar birlashmasi).
+   */
+  i18nextPlurals?: boolean;
 }
 
 const DEFAULT_LATIN_ALLOW = [
@@ -89,15 +94,27 @@ export function latinLeftovers(value: string, allow: readonly string[] = []): st
  * Asosiy (uz-Latn) lug'at bilan boshqa tillarni solishtiradi. `locales` — { 'uz-Cyrl': …, ru: …, en: … }.
  * Asosiy lug'atning o'zi ham bo'sh qiymatlarga tekshiriladi.
  */
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+
+function collapsePlurals(m: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(m)) {
+    const base = k.replace(PLURAL_SUFFIX, '');
+    out[base] = base in out ? `${out[base]} | ${v}` : v;
+  }
+  return out;
+}
+
 export function compareCatalogs(base: unknown, locales: Record<string, unknown>, opts: CompareOptions = {}): CatalogIssue[] {
   const issues: CatalogIssue[] = [];
-  const b = flattenMessages(base);
+  const flat = (t: unknown) => (opts.i18nextPlurals ? collapsePlurals(flattenMessages(t)) : flattenMessages(t));
+  const b = flat(base);
   const allowEmpty = new Set(opts.allowEmpty ?? []);
   const skipParams = new Set(opts.skipParams ?? []);
   const skipLatin = new Set(opts.skipLatin ?? []);
   for (const [k, v] of Object.entries(b)) if (!v.trim() && !allowEmpty.has(k)) issues.push({ locale: 'uz-Latn', key: k, problem: 'empty' });
   for (const [locale, tree] of Object.entries(locales)) {
-    const m = flattenMessages(tree);
+    const m = flat(tree);
     for (const k of Object.keys(b)) {
       if (!(k in m)) {
         issues.push({ locale, key: k, problem: 'missing' });

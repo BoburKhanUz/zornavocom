@@ -315,6 +315,7 @@
   "auth": {
     "title": "Welcome to Zornavo",
     "subtitle": "Log in or sign up to start listening",
+    "slogan": "Great music lives here.",
     "modalTitle": "Log in to listen",
     "modalSubtitle": "Signing up is free and takes less than a minute",
     "phoneTab": "Phone",

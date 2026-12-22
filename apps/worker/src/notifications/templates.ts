@@ -1,5 +1,5 @@
 import { brand, colors } from '@zornavo/brand';
-import { LOCALES, type Locale } from '@zornavo/shared';
+import { formatDate, LOCALES, type Locale } from '@zornavo/shared';
 
 /**
  * Bildirishnoma matnlari (push, email, SMS) — 4 tilda. Kalit = `notifications.titleKey`; `{param}` o'rniga
@@ -368,18 +368,32 @@ export function normalizeLocale(l: string | null | undefined): Locale {
   return (LOCALES as readonly string[]).includes(l ?? '') ? (l as Locale) : 'uz-Latn';
 }
 
-export function interpolate(tpl: string, params: Record<string, unknown> | null | undefined): string {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/**
+ * ISO sana parametri (`2027-01-25` yoki `2027-01-25T10:00:00Z`) — o'qiladigan shaklga (Toshkent vaqti, o'zbekcha oy
+ * nomlari ICU'siz — @zornavo/shared): "25-yanvar, 2027", "25 января 2027", "January 25, 2027". Faqat sana — UTC kun.
+ */
+export function formatParamValue(v: unknown, locale?: Locale): string {
+  const s = String(v);
+  if (!locale || !ISO_DATE.test(s)) return s;
+  const d = new Date(s.length === 10 ? `${s}T12:00:00Z` : s);
+  return Number.isNaN(d.getTime()) ? s : formatDate(d, locale);
+}
+
+export function interpolate(tpl: string, params: Record<string, unknown> | null | undefined, locale?: Locale): string {
   return tpl.replace(/\{(\w+)\}/g, (_m, k: string) => {
     const v = params?.[k];
-    return v === undefined || v === null ? '' : String(v).slice(0, 300);
+    return v === undefined || v === null ? '' : formatParamValue(v, locale).slice(0, 300);
   });
 }
 
 /** Matn (push/SMS): noma'lum kalit — umumiy "system" matni. */
 export function renderText(titleKey: string, locale: string | null | undefined, params?: Record<string, unknown> | null): Text {
   const set = TEMPLATES[titleKey] ?? TEMPLATES['notifications.system'];
-  const t = set[normalizeLocale(locale)];
-  return { title: interpolate(t.title, params).slice(0, 120), body: interpolate(t.body, params).slice(0, 1000) };
+  const loc = normalizeLocale(locale);
+  const t = set[loc];
+  return { title: interpolate(t.title, params, loc).slice(0, 120), body: interpolate(t.body, params, loc).slice(0, 1000) };
 }
 
 const HTML_ESCAPE: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

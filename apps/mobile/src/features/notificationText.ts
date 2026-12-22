@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { ClientNotification } from '@zornavo/shared';
+import { formatDate } from '@zornavo/shared';
 
 /**
  * Ilova ichidagi bildirishnoma matni: API `titleKey` (masalan `notifications.legal_update` yoki
@@ -10,10 +11,6 @@ import type { ClientNotification } from '@zornavo/shared';
 const KEY_RE = /^notifications\.([a-z0-9_]+(?:\.[a-z0-9_]+)?)$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
-const UZ_MONTHS: Record<'uz-Latn' | 'uz-Cyrl', readonly string[]> = {
-  'uz-Latn': ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
-  'uz-Cyrl': ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентабр', 'октабр', 'ноябр', 'декабр'],
-};
 
 /** Sana (Toshkent vaqti). O'zbek tillari uchun o'z formatimiz — Hermes/ICU'da `uz` ma'lumoti to'liq emas. */
 export function formatDateParam(iso: string, locale = 'uz-Latn'): string | null {
@@ -22,7 +19,8 @@ export function formatDateParam(iso: string, locale = 'uz-Latn'): string | null 
   // Faqat sana (`2027-01-25`) — UTC kun; vaqt bilan — Toshkent (UTC+5, yozgi vaqt yo'q).
   const t = iso.length === 10 ? d : new Date(d.getTime() + 5 * 3600_000);
   const [y, m, day] = [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()];
-  if (locale === 'uz-Latn' || locale === 'uz-Cyrl') return `${day}-${UZ_MONTHS[locale][m]}, ${y}`;
+  // O'zbekcha oy nomlari — @zornavo/shared (ICU'siz)
+  if (locale === 'uz-Latn' || locale === 'uz-Cyrl') return formatDate(new Date(Date.UTC(y, m, day, 12)), locale);
   try {
     return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m, day))).replace(/\s*г\.$/, '');
   } catch {

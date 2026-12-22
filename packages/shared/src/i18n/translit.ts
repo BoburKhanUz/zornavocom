@@ -22,7 +22,7 @@ export const TRANSLIT_PROTECTED = new Set([
   'facebook', 'visa', 'mastercard', 'google', 'apple', 'authenticator', 'turnstile', 'cloudflare', 'ios', 'android', 'web', 'spotify', 'e-imzo',
   'premium', 'duo', 'family', 'student', 'individual', 'wrapped', 'lossless', 'hls', 'aac', 'flac', 'wav', 'mp3', 'lufs', 'totp', 'qr', 'cdn',
   'api', 'url', 'email', 'e-mail', 'webhook', 'expo', 'push', 'endpoint', 'bucket', 'site', 'key', 'secret', 'client', 'markdown',
-  'id', 'kbps', 'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'db', 'px', 'ms', 'studio', 'enter', 'esc', 'space', 'ctrl', 'shift', 'tab', 'alt', 'backspace', 'delete', 'home', 'end', 'cmd', 'feat', 'ft', 'remix', 'octo', 'service', 'access', 'callback', 'unique', 'true', 'false', 'null',
+  'id', 'kbps', 'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'db', 'px', 'ms', 'studio', 'enter', 'esc', 'space', 'ctrl', 'shift', 'tab', 'alt', 'backspace', 'delete', 'home', 'end', 'cmd', 'feat', 'ft', 'remix', 'octo', 'service', 'access', 'callback', 'unique', 'true', 'false', 'null', 'wi-fi', 'wifi', 'captcha', '1password', 'password',
 ]);
 /** Katta harfli qisqartmalardan transliteratsiya qilinadiganlari. */
 const CAPS_TRANSLIT = new Set(['STIR', 'SMS', 'MFO', 'INN', 'IP', 'JSHSHIR', 'PINFL', 'ID']);
@@ -38,7 +38,7 @@ const STEMS: [string, string][] = ([
   ['distansiya', 'дистанция'], ['instansiya', 'инстанция'], ['stansiya', 'станция'], ['tendensiya', 'тенденция'], ['konferensiya', 'конференция'],
   ['respublika', 'республика'], ['sensor', 'сенсор'], ['senariy', 'сценарий'], ['sena', 'сцена'], ['protsent', 'процент'], ['protsess', 'процесс'],
   ['protsedura', 'процедура'], ['dotsent', 'доцент'], ['kalsiy', 'кальций'], ['albom', 'альбом'], ['film', 'фильм'], ['fayl', 'файл'],
-  ['signal', 'сигнал'], ['oktyabr', 'октябр'], ['sentyabr', 'сентябр'], ['yanvar', 'январ'], ['fevral', 'феврал'], ['aprel', 'апрел'],
+  ['signal', 'сигнал'], ['cookie', 'куки'], ['inbox', 'инбокс'], ['offline', 'офлайн'], ['online', 'онлайн'], ['oktyabr', 'октябр'], ['sentyabr', 'сентябр'], ['yanvar', 'январ'], ['fevral', 'феврал'], ['aprel', 'апрел'],
   ['iyun', 'июн'], ['iyul', 'июл'], ['noyabr', 'ноябр'], ['dekabr', 'декабр'], ['avgust', 'август'],
   ['moderator', 'модератор'], ['shtamp', 'штамп'], ['shtat', 'штат'], ['shtraf', 'штраф'], ['tsikl', 'цикл'], ['tsent', 'цент'], ['tsifr', 'цифр'],
 ] as [string, string][]).sort((a, b) => b[0].length - a[0].length);

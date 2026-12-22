@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { LoginResult, OtpRequestResult } from '@/auth/flows';
+import { apiErrorText } from '@/i18n';
 
 export function loginErrorMessage(t: TFunction, r: Exclude<LoginResult, { kind: 'ok' | 'mfa_required' }> | Extract<OtpRequestResult, { kind: 'rate_limited' | 'error' }>): string {
   switch (r.kind) {
@@ -28,7 +29,7 @@ export function loginErrorMessage(t: TFunction, r: Exclude<LoginResult, { kind: 
         case 'INVALID_TELEGRAM_AUTH':
           return t('auth.providerFailed');
         default:
-          return t('errors.generic');
+          return apiErrorText(r.code) ?? t('errors.generic');
       }
   }
 }

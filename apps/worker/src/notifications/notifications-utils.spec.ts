@@ -1,4 +1,4 @@
-import { LOCALES } from '@zornavo/shared';
+import { compareCatalogs, formatCatalogIssues, LOCALES } from '@zornavo/shared';
 import { ExpoPushClient, isExpoToken } from './expo-push';
 import { channelAllowed, effectiveQuietHours, quietDelayMs, type QuietHours } from './policy';
 import { escapeHtml, normalizeLocale, renderEmail, renderText, TEMPLATES } from './templates';
@@ -15,8 +15,15 @@ describe('shablonlar (4 til)', () => {
       }
     }
   });
+  it("umumiy katalog tekshiruvi (@zornavo/shared): bo'sh qiymat, parametrlar (sarlavha ham), kirillda lotin qolmagan", () => {
+    const by = (l: (typeof LOCALES)[number]) => Object.fromEntries(Object.entries(TEMPLATES).map(([k, set]) => [k, set[l]]));
+    const issues = compareCatalogs(by('uz-Latn'), { 'uz-Cyrl': by('uz-Cyrl'), ru: by('ru'), en: by('en') }, { allowLatin: ['Studio', 'Wrapped'] });
+    expect(formatCatalogIssues(issues)).toBe('');
+  });
   it('interpolatsiya va til tanlash', () => {
-    expect(renderText('notifications.subscription_expiring', 'ru', { date: '2026-01-01' }).body).toContain('2026-01-01');
+    expect(renderText('notifications.subscription_expiring', 'ru', { date: '2026-01-01' }).body).toContain('1 января 2026');
+    expect(renderText('notifications.subscription_expiring', 'uz-Latn', { date: '2026-01-01' }).body).toContain('1-yanvar, 2026');
+    expect(renderText('notifications.subscription_expiring', 'uz-Cyrl', { date: '2026-12-31T20:00:00Z' }).body).toContain('1-январ, 2027'); // Toshkent vaqti (UTC+5)
     expect(renderText('notifications.unknown', 'xx', {}).title).toBe('Zornavo');
     expect(normalizeLocale('fr')).toBe('uz-Latn');
     expect(normalizeLocale('uz-Cyrl')).toBe('uz-Cyrl');

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compareCatalogs, formatCatalogIssues } from '@zornavo/shared';
 import en from './en.json';
 import ru from './ru.json';
 import uzCyrl from './uz-Cyrl.json';
@@ -33,5 +34,16 @@ describe('tarjimalar', () => {
       v = v.replace(/\{\s*\w+\s*(,\s*\w+\s*,?)?/g, '').replace(allowed, '');
       expect(/[A-Za-z]/.test(v), `${k}: ${v}`).toBe(false);
     }
+  });
+});
+
+describe('tarjimalar (umumiy tekshiruv: @zornavo/shared compareCatalogs)', () => {
+  it("kalitlar bir xil, bo'sh qiymat yo'q, ICU parametrlari mos, kirillda lotin qolmagan", () => {
+    const issues = compareCatalogs(
+      uzLatn,
+      { 'uz-Cyrl': uzCyrl, ru, en },
+      { allowLatin: ['Lossless', 'EP', 'Enter', 'XX', 'terms', 'privacy', '2FA', 'Push'] },
+    );
+    expect(issues, formatCatalogIssues(issues)).toEqual([]);
   });
 });

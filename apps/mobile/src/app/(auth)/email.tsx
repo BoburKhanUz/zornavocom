@@ -12,6 +12,7 @@ import { completeLogin } from '@/features/authNavigation';
 import { env } from '@/lib/env';
 import { api } from '@/api';
 import { isApiError } from '@/api/errors';
+import { apiErrorText } from '@/i18n';
 import { Icon } from '@/components/ui/Icon';
 import { authFlows } from '@/stores/auth';
 import { toast } from '@/stores/toast';
@@ -46,7 +47,7 @@ export default function EmailLoginScreen() {
       if (isApiError(e) && e.code === 'TOO_MANY_REQUESTS') {
         const d = e.details as { retryAfterSec?: number } | undefined;
         setError(t('auth.rateLimited', { sec: d?.retryAfterSec ?? 60 }));
-      } else setError(isApiError(e) && e.code === 'NETWORK_ERROR' ? t('errors.network') : t('errors.generic'));
+      } else setError(isApiError(e) && e.code === 'NETWORK_ERROR' ? t('errors.network') : ((isApiError(e) && apiErrorText(e.code)) || t('errors.generic')));
     } finally {
       setBusy(false);
     }
