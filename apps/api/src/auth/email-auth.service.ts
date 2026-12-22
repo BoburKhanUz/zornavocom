@@ -277,9 +277,13 @@ export class EmailAuthService {
     }
   }
 
+  /**
+   * SEC2-N07: token URL fragmentida (`#token=`) — fragment serverga, proksi/CDN loglariga va `Referer`ga tushmaydi.
+   * Web sahifa uni klientda o'qib POST qiladi va tarixdan o'chiradi (eski `?token=` havolalar ham ishlaydi).
+   */
   private link(path: string, token: string): string {
     const base = this.config.get('WEB_PUBLIC_URL').replace(/\/$/, '');
-    return `${base}${path}?token=${encodeURIComponent(token)}`;
+    return `${base}${path}#token=${encodeURIComponent(token)}`;
   }
 
   private meta(req: FastifyRequest) {

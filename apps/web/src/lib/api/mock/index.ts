@@ -302,7 +302,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           db.pendingEmails = [...(db.pendingEmails ?? []), input.email.toLowerCase()];
           save();
           if (process.env.NODE_ENV !== 'production')
-            console.info(`[mock] tasdiqlash havolasi: /verify-email?token=${MOCK_EMAIL_TOKEN}`);
+            console.info(`[mock] tasdiqlash havolasi: /verify-email#token=${MOCK_EMAIL_TOKEN}`);
           return { status: 'accepted' as const };
         }),
       verifyEmail: (token) =>
@@ -316,7 +316,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       forgotPassword: () =>
         delay(() => {
           if (process.env.NODE_ENV !== 'production')
-            console.info(`[mock] parolni tiklash: /reset-password?token=${MOCK_EMAIL_TOKEN}`);
+            console.info(`[mock] parolni tiklash: /reset-password#token=${MOCK_EMAIL_TOKEN}`);
           return { status: 'accepted' as const };
         }),
       resetPassword: ({ token }) =>
