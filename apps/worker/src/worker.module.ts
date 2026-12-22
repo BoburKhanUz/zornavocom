@@ -20,9 +20,12 @@ import { WorkerConfig } from './config/worker-config.service';
 import { ClamdScanner, DisabledScanner, MALWARE_SCANNER } from './media/clamav';
 import { MediaProcessor } from './media/media.processor';
 import { MaintenanceProcessor } from './maintenance/maintenance.processor';
+import { ExpoPushClient } from './notifications/expo-push';
+import { Mailer } from './notifications/mailer';
 import { NotificationsProcessor } from './notifications/notifications.processor';
 import { PrivacyProcessor } from './privacy/privacy.processor';
 import { RoyaltyProcessor } from './royalty/royalty.processor';
+import { MeiliClient } from './search/meili.client';
 import { SearchProcessor } from './search/search.processor';
 
 const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, RoyaltyProcessor, BillingProcessor, MaintenanceProcessor, PrivacyProcessor];
@@ -56,6 +59,9 @@ const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, Roy
     WorkerMetrics,
     QueueService,
     StorageService,
+    ExpoPushClient,
+    Mailer,
+    MeiliClient,
     ...PROCESSORS,
     {
       provide: QUEUE_PROCESSORS,
