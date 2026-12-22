@@ -21,19 +21,35 @@ export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 
 /** Bildirishnomalar: obunachilarga yangi reliz; kontent egasiga moderatsiya natijasi va h.k. */
 export const DOMAIN_EVENT_KINDS = ['release.published', 'moderation.decided', 'takedown.applied', 'takedown.restored', 'support.replied', 'partner.application_decided'] as const;
+export const releasePublishedEventSchema = z.object({
+  kind: z.literal('release.published'),
+  albumId: z.string().uuid().nullable(),
+  trackIds: z.array(z.string().uuid()),
+  artistIds: z.array(z.string().uuid()),
+});
+export const moderationDecidedEventSchema = z.object({
+  kind: z.literal('moderation.decided'),
+  moderationItemId: z.string().uuid(),
+  userId: z.string().uuid().nullable(),
+  decision: z.enum(['approve', 'reject', 'request_changes']),
+  targetType: z.string(),
+  targetId: z.string().uuid(),
+});
+export const takedownAppliedEventSchema = z.object({ kind: z.literal('takedown.applied'), claimId: z.string().uuid(), targetType: z.string(), targetId: z.string().uuid() });
+export const takedownRestoredEventSchema = z.object({ kind: z.literal('takedown.restored'), claimId: z.string().uuid(), targetType: z.string(), targetId: z.string().uuid() });
+export const supportRepliedEventSchema = z.object({ kind: z.literal('support.replied'), ticketId: z.string().uuid(), userId: z.string().uuid() });
+export const partnerApplicationDecidedEventSchema = z.object({
+  kind: z.literal('partner.application_decided'),
+  applicationId: z.string().uuid(),
+  userId: z.string().uuid().nullable(),
+  approved: z.boolean(),
+});
 export const domainEventJobSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('release.published'), albumId: z.string().uuid().nullable(), trackIds: z.array(z.string().uuid()), artistIds: z.array(z.string().uuid()) }),
-  z.object({
-    kind: z.literal('moderation.decided'),
-    moderationItemId: z.string().uuid(),
-    userId: z.string().uuid().nullable(),
-    decision: z.enum(['approve', 'reject', 'request_changes']),
-    targetType: z.string(),
-    targetId: z.string().uuid(),
-  }),
-  z.object({ kind: z.literal('takedown.applied'), claimId: z.string().uuid(), targetType: z.string(), targetId: z.string().uuid() }),
-  z.object({ kind: z.literal('takedown.restored'), claimId: z.string().uuid(), targetType: z.string(), targetId: z.string().uuid() }),
-  z.object({ kind: z.literal('support.replied'), ticketId: z.string().uuid(), userId: z.string().uuid() }),
-  z.object({ kind: z.literal('partner.application_decided'), applicationId: z.string().uuid(), userId: z.string().uuid().nullable(), approved: z.boolean() }),
+  releasePublishedEventSchema,
+  moderationDecidedEventSchema,
+  takedownAppliedEventSchema,
+  takedownRestoredEventSchema,
+  supportRepliedEventSchema,
+  partnerApplicationDecidedEventSchema,
 ]);
 export type DomainEventJob = z.infer<typeof domainEventJobSchema>;

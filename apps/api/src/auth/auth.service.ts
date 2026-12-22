@@ -13,6 +13,7 @@ import type {
 } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import Redis from 'ioredis';
+import { IntegrationConfigService } from '../integrations/integration-config.service';
 import { AppConfig } from '../config/app-config.service';
 import { AppException, Errors } from '../common/errors/app-exception';
 import { isStaff, type AuthUser } from '../common/security/auth-user';
@@ -78,6 +79,7 @@ export class AuthService {
     private readonly apple: AppleVerifier,
     private readonly emailAuth: EmailAuthService,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly integrations: IntegrationConfigService,
   ) {}
 
   // ------------------------------------------------------------------ Telefon
@@ -262,7 +264,9 @@ export class AuthService {
 
   /** Imzo, `auth_date` (maks. 10 daqiqa) va qayta ishlatish (Redis'da ishlatilgan hash'lar) tekshiruvi. */
   private async assertTelegram(data: TelegramLogin) {
-    const res = verifyTelegramLogin(data, this.config.get('TELEGRAM_BOT_TOKEN'));
+    // Bot tokeni: seyf (`messaging.telegram`) > env (TELEGRAM_BOT_TOKEN).
+    const botToken = (await this.integrations.get('messaging.telegram')).botToken ?? '';
+    const res = verifyTelegramLogin(data, botToken);
     if (!res.ok) {
       if (res.reason === 'not_configured') throw Errors.serviceUnavailable('TELEGRAM_NOT_CONFIGURED', 'Telegram orqali kirish sozlanmagan');
       if (res.reason === 'expired') throw Errors.unauthorized('Telegram ma\'lumoti eskirgan', 'TELEGRAM_AUTH_EXPIRED');

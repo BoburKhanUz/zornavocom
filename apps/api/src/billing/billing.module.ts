@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { SettingsModule } from '../settings/settings.module';
 import { BillingAdminController } from './billing-admin.controller';
 import { BillingConfig } from './billing.config';
 import { BillingController } from './billing.controller';
@@ -30,18 +29,12 @@ import { PaymentEventStore } from './webhooks/payment-event.store';
 import { BillingBodyParsers } from './webhooks/raw-body';
 
 /**
- * Billing: Premium obunalar, to'lov provayderlari (Payme, Click, Uzum, Octo), webhook'lar, huquqlar (entitlement),
- * qaytarishlar, fiskal cheklar va `billing` navbati job'lari. Batafsil: `src/billing/README.md`.
- *
- * Boshqa modullar uchun eksport: `BillingEntitlementService.getEntitlement(userId)` (streaming, skip, reklama,
- * offline), `BillingRefundService` (admin), `BillingJobsService` (worker).
+ * Billing servislari (controller'larsiz): API `BillingModule` ham, worker (`billing` navbati — `BillingJobsService`)
+ * ham shu modulni import qiladi — provayderlar grafi bitta joyda. `SettingsService`/`AuditService` global.
  */
 @Module({
-  imports: [SettingsModule],
-  controllers: [BillingController, BillingWebhooksController, BillingAdminController],
   providers: [
     BillingConfig,
-    BillingBodyParsers,
     BillingEntitlementService,
     SubscriptionLifecycle,
     PromoService,
@@ -69,6 +62,50 @@ import { BillingBodyParsers } from './webhooks/raw-body';
     BillingJobsService,
     BillingQueryService,
   ],
-  exports: [BillingEntitlementService, BillingRefundService, BillingJobsService, RenewalService],
+  exports: [
+    BillingConfig,
+    BillingEntitlementService,
+    SubscriptionLifecycle,
+    PromoService,
+    IdempotencyService,
+    FiscalService,
+    PaymentsService,
+    PaymentEventStore,
+    PaymeSubscribeClient,
+    ClickMerchantClient,
+    OctoClient,
+    PaymeAdapter,
+    ClickAdapter,
+    UzumAdapter,
+    OctoAdapter,
+    ProviderRegistry,
+    PaymeMerchantService,
+    ClickShopService,
+    UzumMerchantService,
+    OctoWebhookService,
+    CheckoutService,
+    SubscriptionsService,
+    PaymentMethodsService,
+    RenewalService,
+    BillingRefundService,
+    BillingJobsService,
+    BillingQueryService,
+  ],
+})
+export class BillingCoreModule {}
+
+/**
+ * Billing: Premium obunalar, to'lov provayderlari (Payme, Click, Uzum, Octo), webhook'lar, huquqlar (entitlement),
+ * qaytarishlar, fiskal cheklar va `billing` navbati job'lari. Batafsil: `src/billing/README.md`.
+ *
+ * Boshqa modullar uchun eksport: `BillingEntitlementService.getEntitlement(userId)` (streaming, skip, reklama,
+ * offline), `BillingRefundService` (admin), `BillingJobsService` (worker).
+ */
+@Module({
+  imports: [BillingCoreModule],
+  controllers: [BillingController, BillingWebhooksController, BillingAdminController],
+  // Webhook xom tanasi (Fastify) — faqat HTTP ilovada.
+  providers: [BillingBodyParsers],
+  exports: [BillingCoreModule],
 })
 export class BillingModule {}

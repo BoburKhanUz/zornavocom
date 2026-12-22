@@ -29,3 +29,12 @@ describe('ApiRoyaltyEngine (ROYALTY_ENGINE → API RoyaltyCalculationService)', 
     expect(calc.createRun).toHaveBeenCalledWith('p1', null);
   });
 });
+
+describe('ApiRoyaltyEngine.executeRun', () => {
+  it('RoyaltyCalculationService.execute(runId) ga topshiradi', async () => {
+    const calc = { execute: jest.fn().mockResolvedValue({ id: 'r5', status: 'completed' }) };
+    const e = new ApiRoyaltyEngine({} as never, calc as never);
+    await expect(e.executeRun('r5')).resolves.toEqual({ runId: 'r5', status: 'completed' });
+    expect(calc.execute).toHaveBeenCalledWith('r5');
+  });
+});

@@ -227,14 +227,14 @@ export const ru: DeepStrings<AdminMessages> = {
     },
     descriptions: {
       sms_eskiz: 'Основной SMS-шлюз для OTP и сообщений', sms_playmobile: 'Резервный SMS-шлюз', sms_onlinegroup: 'Android SIM-шлюз с webhook доставки', payments_payme: 'Payme Merchant API («четыре глаза»)',
-      payments_click: 'Click SHOP API («четыре глаза»)', payments_uzum: 'Платежи Uzum Bank («четыре глаза»)', payments_card: 'Провайдер Visa/Mastercard («четыре глаза»)', auth_google: 'Client ID для web, iOS и Android',
+      payments_click: 'Click SHOP API («четыре глаза»)', payments_uzum: 'Платежи Uzum Bank («четыре глаза»)', payments_card: 'Visa/Mastercard через Octo («четыре глаза»)', auth_google: 'Client ID для web, iOS и Android',
       auth_apple: 'Sign in with Apple (ключ ES256)', messaging_telegram: 'Вход и сообщения через Telegram', email_smtp: 'Системные письма (подтверждения, чеки)', push_expo: 'Токен отправки мобильных push',
       security_turnstile: 'Капча (site key открытый, secret закрытый)', storage_media: 'Медиафайлы приложения', storage_backups: 'Ежедневные копии БД и медиа', infra_database: 'Подключение PostgreSQL и Redis', infra_keys: 'JWT, OTP, шифрование полей, подпись CDN',
     },
     fields: {
       email: 'Email', password: 'Пароль', from: 'Имя отправителя', apiUrl: 'Адрес API', login: 'Логин', originator: 'Originator', apiKey: 'API-ключ', webhookSecret: 'Секрет webhook',
       webhookIps: 'IP-адреса webhook (через запятую)', baseUrl: 'Адрес API', merchantId: 'Merchant ID', key: 'Ключ (prod)', testKey: 'Тестовый ключ', serviceId: 'Service ID', secretKey: 'Секретный ключ',
-      merchantUserId: 'Merchant user ID', terminalId: 'Terminal ID', provider: 'Провайдер', publishableKey: 'Публичный ключ (publishable)', webClientId: 'Web client ID', iosClientId: 'iOS client ID',
+      merchantUserId: 'Merchant user ID', shopId: 'Shop ID', secret: 'Секрет', uniqueKey: 'Ключ подписи callback (unique key)', webhookLogin: 'Логин webhook', webhookPassword: 'Пароль webhook', hmacSecret: 'HMAC-секрет (X-Signature)', terminalId: 'Terminal ID', provider: 'Провайдер', publishableKey: 'Публичный ключ (publishable)', webClientId: 'Web client ID', iosClientId: 'iOS client ID',
       androidClientId: 'Android client ID', clientSecret: 'Client secret', teamId: 'Team ID', keyId: 'Key ID', privateKey: 'Закрытый ключ (.p8)', botName: 'Имя бота', botToken: 'Токен бота',
       host: 'Сервер (host)', port: 'Порт', user: 'Пользователь', accessToken: 'Токен доступа', siteKey: 'Site key', endpoint: 'Endpoint', bucket: 'Bucket', accessKeyId: 'Access key ID',
       secretAccessKey: 'Secret access key', databaseUrl: 'DATABASE_URL', redisUrl: 'REDIS_URL', jwtAccessSecret: 'Ключ JWT access', jwtRefreshSecret: 'Ключ JWT refresh', otpSecret: 'Ключ OTP',

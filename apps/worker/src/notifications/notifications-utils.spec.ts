@@ -58,9 +58,11 @@ describe('kanal siyosati', () => {
 });
 
 describe('ExpoPushClient', () => {
-  const config = { get: (k: string) => ({ EXPO_PUSH_URL: 'https://push.test/send', EXPO_RECEIPTS_URL: 'https://push.test/receipts', EXPO_ACCESS_TOKEN: 'tok' })[k] };
+  const config = { get: (k: string) => ({ EXPO_PUSH_URL: 'https://push.test/send', EXPO_RECEIPTS_URL: 'https://push.test/receipts' })[k] };
+  // Token seyfdan (push.expo) — env zaxirasi IntegrationConfigService ichida.
+  const integrations = { get: async () => ({ accessToken: 'tok' }) };
   it('100 tadan partiyalar, Authorization sarlavhasi', async () => {
-    const c = new ExpoPushClient(config as never);
+    const c = new ExpoPushClient(config as never, integrations as never);
     const calls: { body: unknown[]; auth: string }[] = [];
     c.fetchFn = (async (_url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body)) as unknown[];
@@ -74,7 +76,7 @@ describe('ExpoPushClient', () => {
     expect(calls[0].auth).toBe('Bearer tok');
   });
   it('429/5xx — vaqtinchalik xato (qayta urinish), 400 — har xabar xato tiketi', async () => {
-    const c = new ExpoPushClient(config as never);
+    const c = new ExpoPushClient(config as never, integrations as never);
     c.fetchFn = (async () => new Response('', { status: 503 })) as never;
     await expect(c.send([{ to: 'ExponentPushToken[a]', title: 't', body: 'b' }])).rejects.toThrow(/503/);
     c.fetchFn = (async () => new Response(JSON.stringify({ errors: [{ message: 'bad' }] }), { status: 400 })) as never;

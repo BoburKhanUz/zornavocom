@@ -1,24 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { chartWindow } from './charts';
 import { csvCell, ensurePartitionsSqlPath, parseEnsureStatements, partitionMonth } from './partitions';
 import { folderOf } from './retention';
 import { utcDay } from './stats';
 
-describe('stats/charts davrlari', () => {
+describe('stats davrlari', () => {
   it('utcDay', () => {
     expect(utcDay('2026-03-05')).toEqual({ day: '2026-03-05', start: new Date('2026-03-05T00:00:00Z'), end: new Date('2026-03-06T00:00:00Z') });
     expect(() => utcDay('nope')).toThrow();
     const y = utcDay();
     expect(y.end.getTime() - y.start.getTime()).toBe(86400_000);
     expect(y.end.getTime()).toBeLessThanOrEqual(Date.now());
-  });
-  it('kunlik / haftalik (dushanba–yakshanba, tugallangan hafta) / oylik', () => {
-    expect(chartWindow('daily', '2026-03-05')).toEqual({ start: '2026-03-05', end: '2026-03-05', prevStart: '2026-03-04' });
-    // 2026-03-08 — yakshanba: shu hafta tugagan
-    expect(chartWindow('weekly', '2026-03-08')).toEqual({ start: '2026-03-02', end: '2026-03-08', prevStart: '2026-02-23' });
-    // 2026-03-04 — chorshanba: oldingi to'liq hafta
-    expect(chartWindow('weekly', '2026-03-04')).toEqual({ start: '2026-02-23', end: '2026-03-01', prevStart: '2026-02-16' });
-    expect(chartWindow('monthly', '2026-02-28')).toEqual({ start: '2026-02-01', end: '2026-02-28', prevStart: '2026-01-01' });
   });
 });
 

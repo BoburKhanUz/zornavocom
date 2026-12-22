@@ -43,7 +43,8 @@ async function main() {
         email,
         mfaEnabled: true,
         roles: { create: [{ role: 'listener' }, { role: 'staff' }] },
-        identities: { create: { provider: 'email', providerUserId: email, email, passwordHash: await passwords.hash(PASSWORD), passwordUpdatedAt: new Date() } },
+        emailVerifiedAt: new Date(),
+        identities: { create: { provider: 'email', providerUserId: email, email, verifiedAt: new Date(), passwordHash: await passwords.hash(PASSWORD), passwordUpdatedAt: new Date() } },
       },
     });
     await prisma.adminRoleAssignment.create({ data: { userId: user.id, adminRoleId: superRole.id } });

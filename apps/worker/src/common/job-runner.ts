@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Logger } from 'pino';
-import { JOB_QUEUE, jobPayloadSchemas, JOBS, QUEUES, type JobName, type JobPayload, type WorkerQueueName } from '@zornavo/shared';
+import { JOB_QUEUE, jobPayloadSchemas, JOBS, QUEUES, type JobName, type ParsedJobPayload, type WorkerQueueName } from '@zornavo/shared';
 import { WorkerConfig } from '../config/worker-config.service';
 import { errorMessage, PermanentJobError } from './errors';
 import { LOGGER } from './logger';
@@ -19,7 +19,7 @@ export interface JobContext {
   workDir(): Promise<string>;
 }
 
-export type JobHandler<N extends JobName = JobName> = (data: JobPayload<N>, ctx: JobContext) => Promise<unknown>;
+export type JobHandler<N extends JobName = JobName> = (data: ParsedJobPayload<N>, ctx: JobContext) => Promise<unknown>;
 export type JobHandlers = { [N in JobName]?: JobHandler<N> };
 
 /** Har bir processor (media, notifications, ...) o'z vazifa nomlari uchun handler beradi. */
@@ -39,6 +39,7 @@ const LOCK_DURATION_MS: Partial<Record<WorkerQueueName, number>> = { [QUEUES.med
 export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly handlers = new Map<string, JobHandler>();
   private readonly workers: Worker[] = [];
+  private readonly connections: Redis[] = [];
 
   constructor(
     @Inject(QUEUE_PROCESSORS) processors: QueueProcessor[],
@@ -60,6 +61,10 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
     return this.handlers.has(name);
   }
 
+  handlerNames(): string[] {
+    return [...this.handlers.keys()];
+  }
+
   async onApplicationBootstrap(): Promise<void> {
     if (process.env.WORKER_DISABLE_CONSUMERS === 'true') return;
     await mkdir(this.config.get('WORK_DIR'), { recursive: true });
@@ -69,8 +74,11 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
       const names = [...this.handlers.keys()].filter((n) => JOB_QUEUE[n as JobName] === queue);
       if (!names.length) continue;
       const concurrency = queue === QUEUES.mediaProcessing ? this.config.get('WORKER_MEDIA_CONCURRENCY') : this.config.get('WORKER_CONCURRENCY');
+      // Tashqaridan berilgan ulanishni BullMQ yopmaydi — har bir worker'ning nusxasi `onModuleDestroy`da yopiladi.
+      const connection = this.connection.duplicate();
+      this.connections.push(connection);
       const worker = new Worker(queue, (job) => this.process(job), {
-        connection: this.connection.duplicate(),
+        connection,
         concurrency,
         lockDuration: LOCK_DURATION_MS[queue] ?? 60_000,
         maxStalledCount: 2,
@@ -86,6 +94,9 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     // Faol vazifalar tugashini kutadi (docker stop_grace_period); tugamaganlari stalled bo'lib qayta bajariladi.
     await Promise.all(this.workers.map((w) => w.close().catch(() => undefined)));
+    await Promise.all(this.connections.map((c) => c.quit().catch(() => c.disconnect())));
+    this.workers.length = 0;
+    this.connections.length = 0;
   }
 
   /** Bitta vazifani bajarish (testlarda to'g'ridan-to'g'ri chaqiriladi). */

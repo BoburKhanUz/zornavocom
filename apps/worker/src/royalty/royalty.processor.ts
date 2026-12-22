@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { JOBS, type JobPayload } from '@zornavo/shared';
+import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { PermanentJobError } from '../common/errors';
 import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runner';
@@ -28,10 +28,26 @@ export class RoyaltyProcessor implements QueueProcessor {
   ) {}
 
   handlers(): JobHandlers {
-    return { [JOBS.royaltyCalculate]: (d, ctx) => this.calculate(d, ctx) };
+    return {
+      [JOBS.royaltyCalculate]: (d, ctx) => this.calculate(d, ctx),
+      [JOBS.royaltyExecuteRun]: (d, ctx) => this.executeRun(d, ctx),
+    };
   }
 
-  async calculate(d: JobPayload<typeof JOBS.royaltyCalculate>, ctx: JobContext): Promise<{ runId: string; status: string } | { skipped: string }> {
+  /** Admin yaratgan run (API: POST /admin/royalties/periods/:id/runs) — API servisi bajaradi; run yo'q — qayta urinilmaydi. */
+  async executeRun(d: ParsedJobPayload<typeof JOBS.royaltyExecuteRun>, ctx: JobContext): Promise<{ runId: string; status: string }> {
+    try {
+      const res = await this.engine.executeRun(d.runId);
+      ctx.log.info({ runId: res.runId, status: res.status }, 'royalti run bajarildi');
+      return res;
+    } catch (err) {
+      if (err instanceof RoyaltyEngineMissingError) throw new PermanentJobError('ROYALTY_ENGINE_NOT_INTEGRATED', err.message);
+      if ((err as { getStatus?: () => number }).getStatus?.() === 404) throw new PermanentJobError('RUN_NOT_FOUND', d.runId);
+      throw err;
+    }
+  }
+
+  async calculate(d: ParsedJobPayload<typeof JOBS.royaltyCalculate>, ctx: JobContext): Promise<{ runId: string; status: string } | { skipped: string }> {
     let period = d.periodId ? await this.prisma.royaltyPeriod.findUnique({ where: { id: d.periodId } }) : null;
     if (d.periodId && !period) throw new PermanentJobError('PERIOD_NOT_FOUND', d.periodId);
     if (!period) {

@@ -118,6 +118,202 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Аккаунт удалён', body: 'По вашему запросу аккаунт Zornavo удалён.' },
     en: { title: 'Account deleted', body: 'Your Zornavo account has been deleted as requested.' },
   },
+  // ---------------------------------------------------------------- billing (API SubscriptionLifecycle)
+  'notifications.billing.activated': {
+    'uz-Latn': { title: 'Premium faollashtirildi', body: 'Premium obunangiz {until} gacha faol. Yoqimli tinglash!' },
+    'uz-Cyrl': { title: 'Premium фаоллаштирилди', body: 'Premium обунангиз {until} гача фаол. Ёқимли тинглаш!' },
+    ru: { title: 'Premium активирован', body: 'Подписка Premium активна до {until}. Приятного прослушивания!' },
+    en: { title: 'Premium activated', body: 'Your Premium subscription is active until {until}. Enjoy!' },
+  },
+  'notifications.billing.activation_conflict': {
+    'uz-Latn': { title: 'To\'lov tekshirilmoqda', body: 'To\'lovingiz qabul qilindi, lekin obunani faollashtirishda muammo bo\'ldi. Qo\'llab-quvvatlash xizmati bog\'lanadi.' },
+    'uz-Cyrl': { title: 'Тўлов текширилмоқда', body: 'Тўловингиз қабул қилинди, лекин обунани фаоллаштиришда муаммо бўлди. Қўллаб-қувватлаш хизмати боғланади.' },
+    ru: { title: 'Платёж проверяется', body: 'Платёж получен, но при активации подписки возникла проблема. Служба поддержки свяжется с вами.' },
+    en: { title: 'Payment under review', body: 'We received your payment but could not activate the subscription. Support will contact you.' },
+  },
+  'notifications.billing.ended': {
+    'uz-Latn': { title: 'Obuna tugadi', body: 'Premium obunangiz yakunlandi.' },
+    'uz-Cyrl': { title: 'Обуна тугади', body: 'Premium обунангиз якунланди.' },
+    ru: { title: 'Подписка завершена', body: 'Ваша подписка Premium завершена.' },
+    en: { title: 'Subscription ended', body: 'Your Premium subscription has ended.' },
+  },
+  'notifications.billing.expired': {
+    'uz-Latn': { title: 'Obuna muddati tugadi', body: 'Premium obunangiz muddati tugadi. Qayta yoqish uchun ilovaga kiring.' },
+    'uz-Cyrl': { title: 'Обуна муддати тугади', body: 'Premium обунангиз муддати тугади. Қайта ёқиш учун иловага киринг.' },
+    ru: { title: 'Срок подписки истёк', body: 'Срок подписки Premium истёк. Откройте приложение, чтобы продлить.' },
+    en: { title: 'Subscription expired', body: 'Your Premium subscription has expired. Open the app to renew.' },
+  },
+  'notifications.billing.family_invite': {
+    'uz-Latn': { title: 'Oilaviy obunaga taklif', body: 'Sizni Premium Family obunasiga taklif qilishdi.' },
+    'uz-Cyrl': { title: 'Оилавий обунага таклиф', body: 'Сизни Premium Family обунасига таклиф қилишди.' },
+    ru: { title: 'Приглашение в семейную подписку', body: 'Вас пригласили в подписку Premium Family.' },
+    en: { title: 'Family plan invitation', body: 'You have been invited to a Premium Family plan.' },
+  },
+  'notifications.billing.member_joined': {
+    'uz-Latn': { title: 'Oilaga a\'zo qo\'shildi', body: 'Premium Family obunangizga yangi a\'zo qo\'shildi.' },
+    'uz-Cyrl': { title: 'Оилага аъзо қўшилди', body: 'Premium Family обунангизга янги аъзо қўшилди.' },
+    ru: { title: 'Новый участник', body: 'К вашей подписке Premium Family присоединился новый участник.' },
+    en: { title: 'Member joined', body: 'A new member joined your Premium Family plan.' },
+  },
+  'notifications.billing.past_due': {
+    'uz-Latn': { title: 'To\'lov kechikdi', body: 'Obuna to\'lovi amalga oshmadi. Premium {until} gacha saqlanadi — kartani yangilang.' },
+    'uz-Cyrl': { title: 'Тўлов кечикди', body: 'Обуна тўлови амалга ошмади. Premium {until} гача сақланади — картани янгиланг.' },
+    ru: { title: 'Платёж просрочен', body: 'Не удалось списать оплату. Premium сохранится до {until} — обновите карту.' },
+    en: { title: 'Payment past due', body: 'We could not charge your subscription. Premium stays active until {until} — please update your card.' },
+  },
+  'notifications.billing.payment_failed': {
+    'uz-Latn': { title: 'To\'lov o\'tmadi', body: 'Obuna to\'lovi amalga oshmadi. Kartangizni tekshiring.' },
+    'uz-Cyrl': { title: 'Тўлов ўтмади', body: 'Обуна тўлови амалга ошмади. Картангизни текширинг.' },
+    ru: { title: 'Платёж не прошёл', body: 'Не удалось списать оплату подписки. Проверьте карту.' },
+    en: { title: 'Payment failed', body: 'We could not charge your subscription. Please check your card.' },
+  },
+  'notifications.billing.renewal_reminder': {
+    'uz-Latn': { title: 'Obuna yangilanadi', body: 'Premium obunangiz {until} kuni yangilanadi.' },
+    'uz-Cyrl': { title: 'Обуна янгиланади', body: 'Premium обунангиз {until} куни янгиланади.' },
+    ru: { title: 'Скоро продление', body: 'Подписка Premium будет продлена {until}.' },
+    en: { title: 'Renewal coming up', body: 'Your Premium subscription renews on {until}.' },
+  },
+  'notifications.billing.renewed': {
+    'uz-Latn': { title: 'Obuna yangilandi', body: 'Premium obunangiz {until} gacha uzaytirildi.' },
+    'uz-Cyrl': { title: 'Обуна янгиланди', body: 'Premium обунангиз {until} гача узайтирилди.' },
+    ru: { title: 'Подписка продлена', body: 'Подписка Premium продлена до {until}.' },
+    en: { title: 'Subscription renewed', body: 'Your Premium subscription is renewed until {until}.' },
+  },
+  'notifications.billing.trial_started': {
+    'uz-Latn': { title: 'Sinov davri boshlandi', body: 'Premium sinov davri {until} gacha. Yoqimli tinglash!' },
+    'uz-Cyrl': { title: 'Синов даври бошланди', body: 'Premium синов даври {until} гача. Ёқимли тинглаш!' },
+    ru: { title: 'Пробный период начался', body: 'Пробный Premium действует до {until}. Приятного прослушивания!' },
+    en: { title: 'Trial started', body: 'Your Premium trial runs until {until}. Enjoy!' },
+  },
+  // ---------------------------------------------------------------- domen hodisalari (domain-events)
+  'notifications.moderation_changes_requested': {
+    'uz-Latn': { title: 'O\'zgartirish so\'raldi', body: '«{title}» bo\'yicha moderator o\'zgartirish so\'radi. Tafsilotlar kabinetda.' },
+    'uz-Cyrl': { title: 'Ўзгартириш сўралди', body: '«{title}» бўйича модератор ўзгартириш сўради. Тафсилотлар кабинетда.' },
+    ru: { title: 'Требуются изменения', body: 'Модератор запросил изменения для «{title}». Подробности в кабинете.' },
+    en: { title: 'Changes requested', body: 'A moderator requested changes to "{title}". See details in your dashboard.' },
+  },
+  'notifications.takedown_applied': {
+    'uz-Latn': { title: 'Kontent olib tashlandi', body: 'Huquq egasining shikoyati bo\'yicha «{title}» vaqtincha olib tashlandi.' },
+    'uz-Cyrl': { title: 'Контент олиб ташланди', body: 'Ҳуқуқ эгасининг шикояти бўйича «{title}» вақтинча олиб ташланди.' },
+    ru: { title: 'Контент снят', body: '«{title}» снят по жалобе правообладателя.' },
+    en: { title: 'Content taken down', body: '"{title}" was taken down following a rights holder claim.' },
+  },
+  'notifications.takedown_restored': {
+    'uz-Latn': { title: 'Kontent tiklandi', body: '«{title}» qayta e\'lon qilindi.' },
+    'uz-Cyrl': { title: 'Контент тикланди', body: '«{title}» қайта эълон қилинди.' },
+    ru: { title: 'Контент восстановлен', body: '«{title}» снова доступен.' },
+    en: { title: 'Content restored', body: '"{title}" is available again.' },
+  },
+  'notifications.partner_application_approved': {
+    'uz-Latn': { title: 'Ariza tasdiqlandi', body: 'Hamkorlik arizangiz tasdiqlandi. Kabinetga kiring.' },
+    'uz-Cyrl': { title: 'Ариза тасдиқланди', body: 'Ҳамкорлик аризангиз тасдиқланди. Кабинетга киринг.' },
+    ru: { title: 'Заявка одобрена', body: 'Ваша партнёрская заявка одобрена. Войдите в кабинет.' },
+    en: { title: 'Application approved', body: 'Your partner application has been approved. Open your dashboard.' },
+  },
+  'notifications.partner_application_rejected': {
+    'uz-Latn': { title: 'Ariza natijasi', body: 'Afsuski, hamkorlik arizangiz rad etildi.' },
+    'uz-Cyrl': { title: 'Ариза натижаси', body: 'Афсуски, ҳамкорлик аризангиз рад этилди.' },
+    ru: { title: 'Результат заявки', body: 'К сожалению, ваша партнёрская заявка отклонена.' },
+    en: { title: 'Application result', body: 'Unfortunately, your partner application was declined.' },
+  },
+  // ---------------------------------------------------------------- xavfsizlik (API SecurityNotifier)
+  'notifications.security.mfa_enabled': {
+    'uz-Latn': { title: 'Ikki bosqichli himoya yoqildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Икки босқичли ҳимоя ёқилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Двухфакторная защита включена', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Two-factor authentication enabled', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.mfa_replaced': {
+    'uz-Latn': { title: 'Ikki bosqichli himoya almashtirildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Икки босқичли ҳимоя алмаштирилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Двухфакторная защита заменена', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Two-factor authentication replaced', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.mfa_disabled': {
+    'uz-Latn': { title: 'Ikki bosqichli himoya o\'chirildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Икки босқичли ҳимоя ўчирилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Двухфакторная защита отключена', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Two-factor authentication disabled', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.mfa_recovery_codes_regenerated': {
+    'uz-Latn': { title: 'Zaxira kodlar yangilandi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Захира кодлар янгиланди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Резервные коды обновлены', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Recovery codes regenerated', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.mfa_enrolment_token_issued': {
+    'uz-Latn': { title: '2FA sozlash havolasi berildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: '2FA созлаш ҳаволаси берилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Выдана ссылка настройки 2FA', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: '2FA setup link issued', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.login_method_linked': {
+    'uz-Latn': { title: 'Kirish usuli qo\'shildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Кириш усули қўшилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Добавлен способ входа', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Sign-in method added', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.login_method_unlinked': {
+    'uz-Latn': { title: 'Kirish usuli olib tashlandi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Кириш усули олиб ташланди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Способ входа удалён', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Sign-in method removed', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.register_attempt_existing_email': {
+    'uz-Latn': { title: 'Ro\'yxatdan o\'tishga urinish', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Рўйхатдан ўтишга уриниш', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Попытка регистрации', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Sign-up attempt', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.password_reset': {
+    'uz-Latn': { title: 'Parol tiklandi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Парол тикланди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Пароль сброшен', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Password reset', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.password_changed': {
+    'uz-Latn': { title: 'Parol o\'zgartirildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Парол ўзгартирилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Пароль изменён', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Password changed', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  'notifications.security.email_changed': {
+    'uz-Latn': { title: 'Email o\'zgartirildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Email ўзгартирилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Email изменён', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Email changed', body: 'If this wasn\'t you, change your password now and contact support.' },
+  },
+  // ---------------------------------------------------------------- tranzaksion xatlar (`mail` navbati, API MailerService)
+  'mail.email_verify': {
+    'uz-Latn': { title: 'Emailingizni tasdiqlang', body: 'Zornavo akkauntingiz uchun emailni tasdiqlash uchun tugmani bosing. Havola {ttlHours} soat amal qiladi. Agar siz so\'ramagan bo\'lsangiz, bu xatni e\'tiborsiz qoldiring.' },
+    'uz-Cyrl': { title: 'Emailингизни тасдиқланг', body: 'Zornavo аккаунтингиз учун emailни тасдиқлаш учун тугмани босинг. Ҳавола {ttlHours} соат амал қилади. Агар сиз сўрамаган бўлсангиз, бу хатни эътиборсиз қолдиринг.' },
+    ru: { title: 'Подтвердите email', body: 'Нажмите кнопку, чтобы подтвердить email для аккаунта Zornavo. Ссылка действует {ttlHours} ч. Если вы этого не запрашивали, просто проигнорируйте письмо.' },
+    en: { title: 'Confirm your email', body: 'Click the button to confirm the email for your Zornavo account. The link is valid for {ttlHours} hours. If you did not request this, ignore this email.' },
+  },
+  'mail.password_reset': {
+    'uz-Latn': { title: 'Parolni tiklash', body: 'Yangi parol o\'rnatish uchun tugmani bosing. Havola {ttlMinutes} daqiqa amal qiladi. Agar siz so\'ramagan bo\'lsangiz, parolingiz o\'zgarmaydi.' },
+    'uz-Cyrl': { title: 'Паролни тиклаш', body: 'Янги парол ўрнатиш учун тугмани босинг. Ҳавола {ttlMinutes} дақиқа амал қилади. Агар сиз сўрамаган бўлсангиз, паролингиз ўзгармайди.' },
+    ru: { title: 'Сброс пароля', body: 'Нажмите кнопку, чтобы задать новый пароль. Ссылка действует {ttlMinutes} мин. Если вы этого не запрашивали, пароль не изменится.' },
+    en: { title: 'Reset your password', body: 'Click the button to set a new password. The link is valid for {ttlMinutes} minutes. If you did not request this, your password stays the same.' },
+  },
+  'mail.email_change_verify': {
+    'uz-Latn': { title: 'Yangi emailni tasdiqlang', body: 'Zornavo akkauntingizga shu manzilni bog\'lash uchun tugmani bosing. Havola {ttlMinutes} daqiqa amal qiladi.' },
+    'uz-Cyrl': { title: 'Янги emailни тасдиқланг', body: 'Zornavo аккаунтингизга шу манзилни боғлаш учун тугмани босинг. Ҳавола {ttlMinutes} дақиқа амал қилади.' },
+    ru: { title: 'Подтвердите новый email', body: 'Нажмите кнопку, чтобы привязать этот адрес к аккаунту Zornavo. Ссылка действует {ttlMinutes} мин.' },
+    en: { title: 'Confirm your new email', body: 'Click the button to link this address to your Zornavo account. The link is valid for {ttlMinutes} minutes.' },
+  },
+  'mail.email_changed_notice': {
+    'uz-Latn': { title: 'Email o\'zgartirildi', body: 'Zornavo akkauntingiz emaili {newEmail} ga o\'zgartirildi. Agar bu siz bo\'lmasangiz, darhol qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Email ўзгартирилди', body: 'Zornavo аккаунтингиз emailи {newEmail} га ўзгартирилди. Агар бу сиз бўлмасангиз, дарҳол қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Email изменён', body: 'Email аккаунта Zornavo изменён на {newEmail}. Если это были не вы, срочно напишите в поддержку.' },
+    en: { title: 'Email changed', body: 'The email on your Zornavo account was changed to {newEmail}. If this wasn\'t you, contact support immediately.' },
+  },
+  'mail.password_changed_notice': {
+    'uz-Latn': { title: 'Parol o\'zgartirildi', body: 'Zornavo akkauntingiz paroli o\'zgartirildi. Agar bu siz bo\'lmasangiz, parolni tiklang va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Парол ўзгартирилди', body: 'Zornavo аккаунтингиз пароли ўзгартирилди. Агар бу сиз бўлмасангиз, паролни тикланг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Пароль изменён', body: 'Пароль аккаунта Zornavo изменён. Если это были не вы, сбросьте пароль и напишите в поддержку.' },
+    en: { title: 'Password changed', body: 'The password on your Zornavo account was changed. If this wasn\'t you, reset it and contact support.' },
+  },
   'notifications.campaign': {
     'uz-Latn': { title: '{title}', body: '{body}' },
     'uz-Cyrl': { title: '{title}', body: '{body}' },
@@ -137,6 +333,13 @@ const EMAIL_FOOTER: Record<Locale, string> = {
   'uz-Cyrl': 'Бу хат Zornavo томонидан автоматик юборилди. Билдиришнома созламаларини иловада ўзгартиришингиз мумкин.',
   ru: 'Это письмо отправлено Zornavo автоматически. Настройки уведомлений можно изменить в приложении.',
   en: 'This email was sent automatically by Zornavo. You can change notification settings in the app.',
+};
+
+const TRANSACTIONAL_FOOTER: Record<Locale, string> = {
+  'uz-Latn': 'Bu xat Zornavo akkauntingiz xavfsizligi uchun avtomatik yuborildi. Javob yozmang.',
+  'uz-Cyrl': 'Бу хат Zornavo аккаунтингиз хавфсизлиги учун автоматик юборилди. Жавоб ёзманг.',
+  ru: 'Это письмо отправлено автоматически для безопасности вашего аккаунта Zornavo. Не отвечайте на него.',
+  en: 'This email was sent automatically for the security of your Zornavo account. Please do not reply.',
 };
 
 const OPEN_APP: Record<Locale, string> = { 'uz-Latn': 'Ochish', 'uz-Cyrl': 'Очиш', ru: 'Открыть', en: 'Open' };
@@ -171,11 +374,13 @@ export function renderEmail(
   locale: string | null | undefined,
   params: Record<string, unknown> | null | undefined,
   link: string | null,
+  opts: { transactional?: boolean } = {},
 ): { subject: string; text: string; html: string } {
   const loc = normalizeLocale(locale);
+  const footer = (opts.transactional ? TRANSACTIONAL_FOOTER : EMAIL_FOOTER)[loc];
   const { title, body } = renderText(titleKey, loc, params);
   const safeLink = link && /^https?:\/\//i.test(link) ? link : null;
-  const text = [title, '', body, ...(safeLink ? ['', safeLink] : []), '', '—', EMAIL_FOOTER[loc]].join('\n');
+  const text = [title, '', body, ...(safeLink ? ['', safeLink] : []), '', '—', footer].join('\n');
   const button = safeLink
     ? `<p style="margin:24px 0"><a href="${escapeHtml(safeLink)}" style="background:${colors.accent.DEFAULT};color:${colors.accent.onAccent};padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:600">${escapeHtml(OPEN_APP[loc])}</a></p>`
     : '';
@@ -186,6 +391,6 @@ export function renderEmail(
 <tr><td><div style="color:${colors.accent.DEFAULT};font-weight:900;font-size:22px;letter-spacing:.5px">${escapeHtml(brand.name)}</div>
 <h1 style="font-size:20px;margin:24px 0 8px">${escapeHtml(title)}</h1>
 <p style="font-size:15px;line-height:1.6;color:${colors.text.secondary};white-space:pre-line">${escapeHtml(body)}</p>${button}
-<p style="font-size:12px;color:${colors.text.muted};margin-top:32px">${escapeHtml(EMAIL_FOOTER[loc])}</p></td></tr></table></td></tr></table></body></html>`;
+<p style="font-size:12px;color:${colors.text.muted};margin-top:32px">${escapeHtml(footer)}</p></td></tr></table></td></tr></table></body></html>`;
   return { subject: title, text, html };
 }

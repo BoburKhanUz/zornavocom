@@ -19,6 +19,8 @@ export interface RoyaltyCalculateInput {
 
 export interface RoyaltyEngine {
   calculate(input: RoyaltyCalculateInput): Promise<{ runId: string; status: string }>;
+  /** Admin panelda yaratilgan (`running`) run'ni bajarish — idempotent (`running` bo'lmasa o'zgarishsiz qaytadi). */
+  executeRun(runId: string): Promise<{ runId: string; status: string }>;
 }
 
 export const ROYALTY_ENGINE = Symbol('ROYALTY_ENGINE');
@@ -26,6 +28,10 @@ export const ROYALTY_ENGINE = Symbol('ROYALTY_ENGINE');
 /** Dvigatel hali ulanmagan: vazifa qaytarib bo'lmaydigan xato bilan tugaydi (dead-letter + alert) — jim o'tkazilmaydi. */
 export class RoyaltyEngineNotIntegrated implements RoyaltyEngine {
   async calculate(): Promise<{ runId: string; status: string }> {
+    throw new RoyaltyEngineMissingError();
+  }
+
+  async executeRun(): Promise<{ runId: string; status: string }> {
     throw new RoyaltyEngineMissingError();
   }
 }

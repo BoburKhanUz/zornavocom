@@ -8,6 +8,7 @@ import {
   featureFlagPatchSchema,
   featureFlagUpsertSchema,
   flagsEvaluateQuerySchema,
+  QUEUES,
   type AppVersionGate,
   type FeatureFlag,
 } from '@zornavo/shared';
@@ -110,7 +111,7 @@ export class AdminOpsController {
           ? probe('storage', () => this.s3Client().send(new HeadBucketCommand({ Bucket: this.config.get('S3_BUCKET_MEDIA') })))
           : Promise.resolve<Health>({ name: 'storage', status: 'not_configured', latencyMs: 0, uptime: 0 }),
         probe('queues', async () => {
-          const workers = await this.queues.get('transcode').getWorkersCount();
+          const workers = await this.queues.get(QUEUES.mediaProcessing).getWorkersCount();
           if (!workers) throw new Error('worker ulanmagan');
         }, 'degraded'),
       ]);

@@ -81,15 +81,14 @@ export class IntegrationTesterService {
         if (c.secretKey!.length < 8) return outcome('INVALID_CONFIG', 'secretKey');
         return outcome('OK', 'format');
       case 'payments.uzum':
-        if (c.apiKey!.length < 8) return outcome('INVALID_CONFIG', 'apiKey');
+        if (!/^[\w-]{1,64}$/.test(c.serviceId!)) return outcome('INVALID_CONFIG', 'serviceId');
+        if (c.webhookPassword!.length < 8) return outcome('INVALID_CONFIG', 'webhookPassword');
         return outcome('OK', 'format');
-      case 'payments.card': {
-        if (c.provider !== 'stripe') return outcome('OK', 'format');
-        if (!/^(sk|rk)_(live|test)_/.test(c.secretKey!)) return outcome('INVALID_CONFIG', 'secretKey');
-        const res = await this.http('https://api.stripe.com/v1/balance', { method: 'GET', headers: { Authorization: `Bearer ${c.secretKey}` } });
-        await res.body?.cancel().catch(() => undefined);
-        return res.ok ? outcome('OK') : byStatus(res.status);
-      }
+      case 'payments.card':
+        // Octo: so'rov faqat haqiqiy to'lov bilan (test endpoint yo'q) — format tekshiruvi.
+        if (!/^\d+$/.test(c.shopId!)) return outcome('INVALID_CONFIG', 'shopId');
+        if (c.secret!.length < 8) return outcome('INVALID_CONFIG', 'secret');
+        return outcome('OK', 'format');
       case 'auth.google':
         for (const k of ['webClientId', 'iosClientId', 'androidClientId'] as const) {
           if (c[k] !== undefined && !GOOGLE_CLIENT_ID.test(c[k]!)) return outcome('INVALID_CONFIG', k);

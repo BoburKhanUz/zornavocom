@@ -96,4 +96,17 @@ describe('BillingConfig', () => {
     expect(c.ipAllowed('payme', '1.2.3.4')).toBe(false);
     expect(c.paymeCheckoutUrl).toBe('https://checkout.paycom.uz');
   });
+
+  it('kalitlar: seyf (payments.*) > env; seyfda bo\'lmasa env zaxirasi', () => {
+    Object.assign(process.env, { OCTO_SHOP_ID: '111', OCTO_SECRET: 'env-secret', UZUM_SERVICE_ID: 'env-svc', UZUM_WEBHOOK_LOGIN: '', UZUM_WEBHOOK_PASSWORD: '' });
+    const vault: Record<string, Record<string, string | undefined>> = {
+      'payments.uzum': { serviceId: 'vault-svc', webhookLogin: 'vlogin', webhookPassword: 'vpass', hmacSecret: undefined },
+      'payments.card': { shopId: undefined, secret: 'vault-secret', uniqueKey: 'vault-uk', apiUrl: 'https://secure.octo.uz' },
+    };
+    const c = new BillingConfig({ peek: (id: string) => vault[id] ?? {} } as never);
+    expect(c.env).toMatchObject({ UZUM_SERVICE_ID: 'vault-svc', UZUM_WEBHOOK_LOGIN: 'vlogin', OCTO_SHOP_ID: '111', OCTO_SECRET: 'vault-secret', OCTO_UNIQUE_KEY: 'vault-uk' });
+    expect(c.isConfigured('uzum')).toBe(true);
+    expect(c.isConfigured('card')).toBe(true);
+    expect(new BillingConfig().isConfigured('uzum')).toBe(false); // seyfsiz — faqat env (login/parol yo'q)
+  });
 });

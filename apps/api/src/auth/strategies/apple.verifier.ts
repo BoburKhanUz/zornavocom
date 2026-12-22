@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { createPublicKey, createVerify, type JsonWebKey, type KeyObject } from 'node:crypto';
 import { AppConfig } from '../../config/app-config.service';
+import { IntegrationConfigService } from '../../integrations/integration-config.service';
 import { Errors } from '../../common/errors/app-exception';
 import { safeEqual, sha256Hex } from '../../common/security/crypto.util';
 
@@ -38,10 +39,19 @@ export class AppleVerifier {
   private keys = new Map<string, KeyObject>();
   private fetchedAt = 0;
 
-  constructor(private readonly config: AppConfig) {}
+  constructor(
+    private readonly config: AppConfig,
+    @Optional() private readonly integrations?: IntegrationConfigService,
+  ) {}
+
+  /** Ruxsat etilgan `aud`: APPLE_CLIENT_IDS (iOS bundle ID'lar) ∪ seyf `auth.apple.serviceId` (web Services ID). */
+  async audiences(): Promise<string[]> {
+    const c = this.integrations ? await this.integrations.get('auth.apple') : {};
+    return [...new Set([...this.config.get('APPLE_CLIENT_IDS'), c.serviceId].filter((x): x is string => Boolean(x)))];
+  }
 
   async verify(identityToken: string, nonce?: string): Promise<AppleProfile> {
-    const audiences = this.config.get('APPLE_CLIENT_IDS');
+    const audiences = await this.audiences();
     if (!audiences.length) throw Errors.serviceUnavailable('APPLE_NOT_CONFIGURED', 'Apple orqali kirish sozlanmagan');
     const invalid = () => Errors.unauthorized('Apple tokeni noto\'g\'ri', 'INVALID_APPLE_TOKEN');
     const parts = identityToken.split('.');

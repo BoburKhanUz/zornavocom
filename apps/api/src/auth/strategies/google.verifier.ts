@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { OAuth2Client } from 'google-auth-library';
 import { AppConfig } from '../../config/app-config.service';
+import { IntegrationConfigService } from '../../integrations/integration-config.service';
 import { Errors } from '../../common/errors/app-exception';
 
 export interface GoogleProfile {
@@ -11,15 +12,24 @@ export interface GoogleProfile {
   picture: string | null;
 }
 
-/** Google ID tokenini tekshirish (imzo, muddat, `aud` ∈ GOOGLE_CLIENT_IDS, `iss`). */
+/** Google ID tokenini tekshirish (imzo, muddat, `aud` ∈ seyf `auth.google` client ID'lari ∪ GOOGLE_CLIENT_IDS, `iss`). */
 @Injectable()
 export class GoogleVerifier {
   private readonly client = new OAuth2Client();
 
-  constructor(private readonly config: AppConfig) {}
+  constructor(
+    private readonly config: AppConfig,
+    @Optional() private readonly integrations?: IntegrationConfigService,
+  ) {}
+
+  /** Ruxsat etilgan `aud`: seyf (`auth.google` web/iOS/Android client ID; seyfda bo'lmasa env) ∪ GOOGLE_CLIENT_IDS. */
+  async audiences(): Promise<string[]> {
+    const c = this.integrations ? await this.integrations.get('auth.google') : {};
+    return [...new Set([...this.config.get('GOOGLE_CLIENT_IDS'), c.webClientId, c.iosClientId, c.androidClientId].filter((x): x is string => Boolean(x)))];
+  }
 
   async verify(idToken: string): Promise<GoogleProfile> {
-    const audiences = this.config.get('GOOGLE_CLIENT_IDS');
+    const audiences = await this.audiences();
     if (!audiences.length) throw Errors.serviceUnavailable('GOOGLE_NOT_CONFIGURED', 'Google orqali kirish sozlanmagan');
     try {
       const ticket = await this.client.verifyIdToken({ idToken, audience: audiences });

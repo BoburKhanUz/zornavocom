@@ -2,7 +2,9 @@ import { Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/comm
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma, type PushCampaign } from '@prisma/client';
 import {
+  JOBS,
   LOCALES,
+  QUEUES,
   pushAudienceSchema,
   pushCampaignUpsertSchema,
   type PushCampaignDetail,
@@ -15,11 +17,14 @@ import { ApiZodBody, ZodBody } from '../../common/decorators/zod-api.decorators'
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
-import { QueueRegistry } from '../ops/queue-registry';
+import { QueueProducer } from '../../queues/queue-producer.service';
 
-export const NOTIFICATIONS_QUEUE = 'notifications';
-/** Worker kontrakti: `notifications` navbati, job nomi `push-campaign`, ma'lumot `{ campaignId }`, jobId `push-campaign-<id>`. */
-export const PUSH_CAMPAIGN_JOB = 'push-campaign';
+/**
+ * Worker kontrakti: JOBS.sendCampaign (`notifications` navbati) — worker NotificationsProcessor.sendCampaign
+ * bo'laklab yuboradi. jobId `campaign-<id>-start` — worker dispatcher'i (rejalashtirilgan kampaniyalarni skanerlash)
+ * bilan bir xil, shuning uchun dublikat bo'lmaydi.
+ */
+export const campaignStartJobId = (id: string) => `campaign-${id}-start`;
 
 type Audience = z.infer<typeof pushAudienceSchema>;
 type Stats = PushCampaignDetail['stats'];
@@ -38,7 +43,7 @@ const scheduleSchema = z.object({ sendAt: z.string().datetime().nullish() });
 export class AdminCampaignsController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly queues: QueueRegistry,
+    private readonly queues: QueueProducer,
   ) {}
 
   /** `useResource('pushCampaigns')` — pushCampaignSchema ko'rinishi. */
@@ -132,11 +137,10 @@ export class AdminCampaignsController {
       where: { id },
       data: { status: 'scheduled', scheduledAt: at, approvedById: user.id, stats: { ...EMPTY_STATS, targeted: Number(aud?.n ?? 0n) } },
     });
-    const jobId = `${PUSH_CAMPAIGN_JOB}-${id}`;
-    const q = this.queues.get(NOTIFICATIONS_QUEUE);
-    const existing = await q.getJob(jobId);
-    if (existing && (await existing.isDelayed())) await existing.remove();
-    await this.queues.add(NOTIFICATIONS_QUEUE, PUSH_CAMPAIGN_JOB, { campaignId: id }, { jobId, delay: Math.max(0, at.getTime() - Date.now()), attempts: 3, removeOnComplete: 1000 });
+    const jobId = campaignStartJobId(id);
+    const existing = await this.queues.getJob(QUEUES.notifications, jobId);
+    if (existing && ((await existing.isDelayed()) || (await existing.isCompleted()) || (await existing.isFailed()))) await existing.remove();
+    await this.queues.add(JOBS.sendCampaign, { campaignId: id }, { jobId, delay: Math.max(0, at.getTime() - Date.now()) });
     return this.detail(row);
   }
 
@@ -145,7 +149,7 @@ export class AdminCampaignsController {
   async cancel(@Param('id', new ParseUUIDPipe()) id: string): Promise<PushCampaignDetail> {
     const cur = await this.must(id);
     if (!['draft', 'scheduled'].includes(cur.status)) throw Errors.conflict('CAMPAIGN_NOT_CANCELLABLE', 'Yuborilayotgan kampaniyani bekor qilib bo\'lmaydi');
-    const job = await this.queues.get(NOTIFICATIONS_QUEUE).getJob(`${PUSH_CAMPAIGN_JOB}-${id}`);
+    const job = await this.queues.getJob(QUEUES.notifications, campaignStartJobId(id));
     if (job && (await job.isDelayed())) await job.remove();
     return this.detail(await this.prisma.pushCampaign.update({ where: { id }, data: { status: 'cancelled' } }));
   }

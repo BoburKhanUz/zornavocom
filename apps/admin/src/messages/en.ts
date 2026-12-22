@@ -227,14 +227,14 @@ export const en: DeepStrings<AdminMessages> = {
     },
     descriptions: {
       sms_eskiz: 'Primary SMS gateway for OTP and messages', sms_playmobile: 'Fallback SMS gateway', sms_onlinegroup: 'Android SIM gateway with delivery webhook', payments_payme: 'Payme Merchant API (four-eyes)',
-      payments_click: 'Click SHOP API (four-eyes)', payments_uzum: 'Uzum Bank payments (four-eyes)', payments_card: 'Visa/Mastercard provider (four-eyes)', auth_google: 'Web, iOS and Android client IDs',
+      payments_click: 'Click SHOP API (four-eyes)', payments_uzum: 'Uzum Bank payments (four-eyes)', payments_card: 'Visa/Mastercard via Octo (four-eyes)', auth_google: 'Web, iOS and Android client IDs',
       auth_apple: 'Sign in with Apple (ES256 key)', messaging_telegram: 'Telegram login and messages', email_smtp: 'System emails (verification, receipts)', push_expo: 'Mobile push sending token',
       security_turnstile: 'Captcha (site key public, secret private)', storage_media: 'App media files', storage_backups: 'Daily DB and media backups', infra_database: 'PostgreSQL and Redis connection', infra_keys: 'JWT, OTP, field encryption, CDN signing',
     },
     fields: {
       email: 'Email', password: 'Password', from: 'Sender name', apiUrl: 'API URL', login: 'Login', originator: 'Originator', apiKey: 'API key', webhookSecret: 'Webhook secret',
       webhookIps: 'Webhook IP addresses (comma separated)', baseUrl: 'API URL', merchantId: 'Merchant ID', key: 'Key (prod)', testKey: 'Test key', serviceId: 'Service ID', secretKey: 'Secret key',
-      merchantUserId: 'Merchant user ID', terminalId: 'Terminal ID', provider: 'Provider', publishableKey: 'Publishable key', webClientId: 'Web client ID', iosClientId: 'iOS client ID',
+      merchantUserId: 'Merchant user ID', shopId: 'Shop ID', secret: 'Secret', uniqueKey: 'Callback key (unique key)', webhookLogin: 'Webhook login', webhookPassword: 'Webhook password', hmacSecret: 'HMAC secret (X-Signature)', terminalId: 'Terminal ID', provider: 'Provider', publishableKey: 'Publishable key', webClientId: 'Web client ID', iosClientId: 'iOS client ID',
       androidClientId: 'Android client ID', clientSecret: 'Client secret', teamId: 'Team ID', keyId: 'Key ID', privateKey: 'Private key (.p8)', botName: 'Bot name', botToken: 'Bot token',
       host: 'Server (host)', port: 'Port', user: 'User', accessToken: 'Access token', siteKey: 'Site key', endpoint: 'Endpoint', bucket: 'Bucket', accessKeyId: 'Access key ID',
       secretAccessKey: 'Secret access key', databaseUrl: 'DATABASE_URL', redisUrl: 'REDIS_URL', jwtAccessSecret: 'JWT access secret', jwtRefreshSecret: 'JWT refresh secret', otpSecret: 'OTP secret',

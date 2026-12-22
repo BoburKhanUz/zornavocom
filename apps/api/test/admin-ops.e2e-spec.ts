@@ -6,9 +6,11 @@
 import { after, before, describe, it } from 'node:test';
 import { expect } from 'expect';
 import { Worker } from 'bullmq';
+import IORedis from 'ioredis';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ProviderRegistry } from '../src/billing/providers/provider.registry';
 import { QueueRegistry } from '../src/admin/ops/queue-registry';
+import { JOBS } from '@zornavo/shared';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { adminHelpers, bearer, type TestAdmin } from './admin-helpers';
 import { bootApp, flushRedis, injector, resetDb, type Inject } from './utils';
@@ -214,18 +216,19 @@ describe('Admin operatsiyalari', () => {
     const sc = await http({ method: 'POST', url: `/admin/push-campaigns/${id}/schedule`, headers: bearer(pusher.at), payload: { sendAt } });
     expect(sc.statusCode).toBe(201);
     expect(sc.json()).toMatchObject({ status: 'scheduled', stats: { targeted: 1 } });
-    const job = await app.get(QueueRegistry).get('notifications').getJob(`push-campaign-${id}`);
+    const job = await app.get(QueueRegistry).get('notifications').getJob(`campaign-${id}-start`);
+    expect(job?.name).toBe(JOBS.sendCampaign);
     expect(job?.data).toEqual({ campaignId: id });
     expect(await job?.isDelayed()).toBe(true);
     // Qayta rejalashtirish — bitta job.
     await http({ method: 'POST', url: `/admin/push-campaigns/${id}/schedule`, headers: bearer(pusher.at), payload: { sendAt } });
-    expect((await app.get(QueueRegistry).get('notifications').getDelayed()).filter((j) => j.id === `push-campaign-${id}`)).toHaveLength(1);
+    expect((await app.get(QueueRegistry).get('notifications').getDelayed()).filter((j) => j.id === `campaign-${id}-start`)).toHaveLength(1);
     expect((await http({ method: 'PATCH', url: `/admin/push-campaigns/${id}`, headers: bearer(pusher.at), payload: { name: 'yangi' } })).statusCode).toBe(409);
     const list = await http({ method: 'GET', url: '/admin/pushCampaigns', headers: bearer(pusher.at) });
     expect(list.json()[0]).toMatchObject({ title: 'Yangi albom', status: 'scheduled', segment: 'all' });
     const cancel = await http({ method: 'POST', url: `/admin/push-campaigns/${id}/cancel`, headers: bearer(pusher.at) });
     expect(cancel.json().status).toBe('cancelled');
-    expect(await app.get(QueueRegistry).get('notifications').getJob(`push-campaign-${id}`)).toBeUndefined();
+    expect(await app.get(QueueRegistry).get('notifications').getJob(`campaign-${id}-start`)).toBeUndefined();
     expect((await http({ method: 'GET', url: '/admin/pushCampaigns', headers: bearer(viewer.at) })).statusCode).toBe(403);
   });
 
@@ -238,24 +241,26 @@ describe('Admin operatsiyalari', () => {
     const byName = Object.fromEntries(s.json().map((x: { name: string; status: string }) => [x.name, x.status]));
     expect(byName).toMatchObject({ postgres: 'healthy', redis: 'healthy', meilisearch: 'not_configured', storage: 'not_configured' });
 
-    const q = app.get(QueueRegistry).get('stats');
+    const q = app.get(QueueRegistry).get('maintenance');
     const job = await q.add('test-job', { x: 1 }, { attempts: 1 });
-    const worker = new Worker('stats', async () => { throw new Error('sinov xatosi'); }, { connection: q.opts.connection });
+    const workerConn = new IORedis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
+    const worker = new Worker('maintenance', async () => { throw new Error('sinov xatosi'); }, { connection: workerConn });
     await new Promise((resolve) => worker.on('failed', resolve));
     await worker.close();
+    await workerConn.quit();
     const queues = await http({ method: 'GET', url: '/admin/queues', headers: bearer(ops.at) });
     expect(queues.json().map((x: { name: string }) => x.name)).toContain('royalty');
     const failed = await http({ method: 'GET', url: '/admin/failedJobs', headers: bearer(ops.at) });
     expect(failed.statusCode).toBe(200);
-    const mine = failed.json().find((f: { id: string }) => f.id === `stats:${job.id}`);
-    expect(mine).toMatchObject({ queue: 'stats', target: 'test-job', error: 'sinov xatosi', attempts: 1 });
+    const mine = failed.json().find((f: { id: string }) => f.id === `maintenance:${job.id}`);
+    expect(mine).toMatchObject({ queue: 'maintenance', target: 'test-job', error: 'sinov xatosi', attempts: 1 });
     const r = await http({ method: 'POST', url: `/admin/failedJobs/${encodeURIComponent(mine.id)}/retry`, headers: bearer(ops.at) });
     expect(r.statusCode).toBe(200);
     expect(await (await q.getJob(job.id!))!.isWaiting()).toBe(true);
     expect((await http({ method: 'POST', url: `/admin/failedJobs/${encodeURIComponent(mine.id)}/retry`, headers: bearer(ops.at) })).json().code).toBe('JOB_NOT_FAILED');
     expect((await http({ method: 'POST', url: '/admin/failedJobs/nope:1/retry', headers: bearer(ops.at) })).statusCode).toBe(400);
-    expect((await http({ method: 'POST', url: '/admin/failedJobs/stats:999999/retry', headers: bearer(ops.at) })).statusCode).toBe(404);
-    expect((await http({ method: 'POST', url: `/admin/failedJobs/stats:${job.id}/retry`, headers: bearer(viewer.at) })).statusCode).toBe(403);
+    expect((await http({ method: 'POST', url: '/admin/failedJobs/maintenance:999999/retry', headers: bearer(ops.at) })).statusCode).toBe(404);
+    expect((await http({ method: 'POST', url: `/admin/failedJobs/maintenance:${job.id}/retry`, headers: bearer(viewer.at) })).statusCode).toBe(403);
     await q.obliterate({ force: true });
 
     const sms = await http({ method: 'GET', url: '/admin/sms', headers: bearer(ops.at) });

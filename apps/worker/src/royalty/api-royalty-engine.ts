@@ -28,4 +28,9 @@ export class ApiRoyaltyEngine implements RoyaltyEngine {
     const out = await this.calc.execute(run.id);
     return { runId: out.id, status: out.status };
   }
+
+  async executeRun(runId: string): Promise<{ runId: string; status: string }> {
+    const out = await this.calc.execute(runId);
+    return { runId: out.id, status: out.status };
+  }
 }

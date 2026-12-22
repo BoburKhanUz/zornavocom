@@ -34,6 +34,7 @@ import { PartnersModule } from './partners/partners.module';
 import { PolicyModule } from './policy/policy.module';
 import { RbacModule } from './rbac/rbac.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { QueuesModule } from './queues/queues.module';
 import { REDIS, RedisModule } from './redis/redis.module';
 import { SettingsModule } from './settings/settings.module';
 import { StudioModule } from './studio/studio.module';
@@ -73,6 +74,7 @@ function hasPinoPretty(): boolean {
     }),
     PrismaModule,
     RedisModule,
+    QueuesModule,
     SecurityModule,
     RevocationModule,
     ThrottlerModule.forRootAsync({

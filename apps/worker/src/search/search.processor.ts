@@ -1,28 +1,31 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { Redis } from 'ioredis';
-import { JOBS, SEARCH_ENTITY_TYPES, type JobPayload, type SearchEntityType } from '@zornavo/shared';
+import { JOBS, SEARCH_ENTITIES, type ParsedJobPayload, type SearchEntity } from '@zornavo/shared';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { REDIS } from '../../../api/src/redis/redis.module';
+import { MeiliClient } from '../../../api/src/search/meili.client';
+import { SearchIndexService } from '../../../api/src/search/search-index.service';
 import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runner';
 import { WorkerMetrics } from '../common/metrics';
-import { ENTITY_DEFS } from './documents';
-import { MeiliClient } from './meili.client';
 
-const PAGE = 500;
-const SYNC_BATCH = 1000;
-const cursorKey = (t: SearchEntityType) => `search:sync:cursor:${t}`;
+const SYNC_BATCH = 500;
+const MAX_BATCHES = 10;
+export const searchCursorKey = (e: SearchEntity) => `search:sync:cursor:${e}`;
 
 /**
- * search-index navbati: katalogni Meilisearch'ga sinxronlash.
- * - `index-entity`: bitta obyekt (API o'zgarishdan keyin qo'yadi) — ko'rinadigan bo'lsa upsert, aks holda o'chirish.
- * - `sync-changed` (har 5 daqiqa): `updated_at` kursori bo'yicha o'zgarganlar + reliz vaqti kelganlar —
- *   API vazifa qo'ymasa ham indeks yangilanadi (outbox o'rniga kursor).
- * - `reindex-all`: vaqtinchalik indeksga to'liq yozib, `swap-indexes` bilan almashtirish (uzilishsiz).
+ * search-index navbati. Indekslash mantiqi — API'ning `SearchIndexService` i (API qidiruvi aynan shu indekslarni
+ * o'qiydi: `MEILI_INDEX_PREFIX`, sinonimlar, lotin/kirill shakllari) — worker o'zining alohida hujjat/indeks
+ * kodini saqlamaydi.
+ * - `index` — API producer (`SearchIndexProducer`, admin `JobQueueService`) qo'yadi: upsert/delete/reindex.
+ * - `sync-changed` (har 5 daqiqa) — `updated_at` (va reliz vaqti kelgan) bo'yicha kursor: API vazifa qo'ymagan
+ *   o'zgarishlar ham indeksga tushadi.
  */
 @Injectable()
 export class SearchProcessor implements QueueProcessor {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly index: SearchIndexService,
     private readonly meili: MeiliClient,
     private readonly metrics: WorkerMetrics,
     @Inject(REDIS) private readonly redis: Redis,
@@ -30,114 +33,71 @@ export class SearchProcessor implements QueueProcessor {
 
   handlers(): JobHandlers {
     return {
-      [JOBS.indexEntity]: (d) => this.indexEntity(d),
-      [JOBS.syncChanged]: (_d, ctx) => this.syncChanged(ctx),
-      [JOBS.reindexAll]: (d, ctx) => this.reindexAll(d, ctx),
+      [JOBS.searchIndex]: (d) => this.handleIndex(d),
+      [JOBS.searchSyncChanged]: (_d, ctx) => this.syncChanged(ctx),
     };
   }
 
-  /** id'lar bo'yicha: ko'rinadiganlar upsert, qolganlari indeksdan o'chiriladi. */
-  async syncIds(type: SearchEntityType, ids: string[], index = ENTITY_DEFS[type].index): Promise<{ upserted: number; deleted: number }> {
-    if (!ids.length) return { upserted: 0, deleted: 0 };
-    const def = ENTITY_DEFS[type];
-    const docs = await def.load(this.prisma, ids, new Date());
-    const present = new Set(docs.map((d) => d.id));
-    const gone = ids.filter((id) => !present.has(id));
-    if (docs.length) {
-      await this.meili.waitTask(await this.meili.addDocuments(index, docs));
-      this.metrics.searchDocuments.inc({ index: def.index, op: 'upsert' }, docs.length);
-    }
-    if (gone.length) {
-      await this.meili.waitTask(await this.meili.deleteDocuments(index, gone));
-      this.metrics.searchDocuments.inc({ index: def.index, op: 'delete' }, gone.length);
-    }
-    return { upserted: docs.length, deleted: gone.length };
+  async handleIndex(d: ParsedJobPayload<typeof JOBS.searchIndex>): Promise<unknown> {
+    if (!this.meili.enabled) return { skipped: 'meili_disabled' };
+    const res = await this.index.handleJob(d);
+    if (d.op !== 'reindex') this.metrics.searchDocuments.inc({ index: d.entity, op: d.op }, d.ids.length);
+    return res;
   }
 
-  async indexEntity(d: JobPayload<typeof JOBS.indexEntity>): Promise<{ upserted: number; deleted: number }> {
-    if (d.op === 'delete') {
-      await this.meili.waitTask(await this.meili.deleteDocuments(ENTITY_DEFS[d.entityType].index, [d.entityId]));
-      this.metrics.searchDocuments.inc({ index: ENTITY_DEFS[d.entityType].index, op: 'delete' });
-      return { upserted: 0, deleted: 1 };
-    }
-    return this.syncIds(d.entityType, [d.entityId]);
+  private table(entity: SearchEntity): Prisma.Sql {
+    return Prisma.raw({ track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' }[entity]);
   }
 
-  async ensureIndex(type: SearchEntityType, index = ENTITY_DEFS[type].index): Promise<void> {
-    if (!(await this.meili.getIndex(index))) await this.meili.waitTask(await this.meili.createIndex(index));
-    await this.meili.waitTask(await this.meili.updateSettings(index, ENTITY_DEFS[type].settings));
+  /** Kursordan keyin o'zgargan yozuvlar (`updated_at` bo'yicha tartiblangan). */
+  async changedIds(entity: SearchEntity, after: Date, until: Date, take: number): Promise<{ id: string; at: Date }[]> {
+    return this.prisma.$queryRaw<{ id: string; at: Date }[]>(Prisma.sql`
+      SELECT id, updated_at AS at FROM ${this.table(entity)}
+      WHERE updated_at > ${after} AND updated_at <= ${until} ORDER BY updated_at, id LIMIT ${take}`);
+  }
+
+  /** Reliz vaqti (release_at) shu oraliqda kelgan trek/albomlar — `updated_at` o'zgarmagan bo'lsa ham ko'rinadigan bo'ladi. */
+  async releasedIds(entity: SearchEntity, after: Date, until: Date): Promise<string[]> {
+    if (entity !== 'track' && entity !== 'album') return [];
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT id FROM ${this.table(entity)} WHERE release_at > ${after} AND release_at <= ${until} LIMIT 5000`);
+    return rows.map((r) => r.id);
   }
 
   async syncChanged(ctx: JobContext): Promise<Record<string, number>> {
+    if (!this.meili.enabled) return {};
     const now = new Date();
     const out: Record<string, number> = {};
-    for (const type of SEARCH_ENTITY_TYPES) {
-      const raw = await this.redis.get(cursorKey(type));
+    for (const entity of SEARCH_ENTITIES) {
+      const raw = await this.redis.get(searchCursorKey(entity));
       if (!raw) {
-        // Birinchi ishga tushish: indeks va sozlamalar, keyin to'liq qayta indekslash shu vazifa ichida.
-        await this.ensureIndex(type);
-        const n = await this.fill(type, ENTITY_DEFS[type].index);
-        await this.redis.set(cursorKey(type), now.toISOString());
-        out[type] = n;
+        // Birinchi ishga tushish: to'liq qayta indekslash (API bilan bir xil swap usuli).
+        out[entity] = await this.index.reindex(entity);
+        await this.redis.set(searchCursorKey(entity), now.toISOString());
         continue;
       }
       let cursor = new Date(raw);
-      let total = 0;
-      // Bitta ishga tushishda ko'pi bilan 10 partiya; qolgani keyingi safar (kursor saqlanadi).
-      for (let i = 0; i < 10; i++) {
-        const rows = await ENTITY_DEFS[type].changed(this.prisma, cursor, now, SYNC_BATCH);
-        if (rows.length) await this.syncIds(type, [...new Set(rows.map((r) => r.id))]);
+      const released = await this.releasedIds(entity, cursor, now);
+      for (let i = 0; i < released.length; i += SYNC_BATCH) await this.index.upsert(entity, released.slice(i, i + SYNC_BATCH));
+      let total = released.length;
+      for (let i = 0; i < MAX_BATCHES; i++) {
+        const rows = await this.changedIds(entity, cursor, now, SYNC_BATCH);
+        if (rows.length) await this.index.upsert(entity, rows.map((r) => r.id));
         total += rows.length;
         if (rows.length < SYNC_BATCH) {
           cursor = now;
           break;
         }
-        // Partiya chegarasidagi bir xil updatedAt'li yozuvlar yo'qolmasin: 1 ms orqaga (takror — idempotent),
-        // lekin oldinga siljish bo'lmasa (1000+ bir xil vaqt) — aniq qiymat.
-        const last = rows[rows.length - 1].updatedAt;
+        // Bir xil vaqtli yozuvlar chegarada yo'qolmasin: 1 ms orqaga (takror — idempotent upsert).
+        const last = new Date(rows[rows.length - 1].at);
         const back = new Date(last.getTime() - 1);
         cursor = back > cursor ? back : last;
       }
-      await this.redis.set(cursorKey(type), cursor.toISOString());
-      out[type] = total;
+      await this.redis.set(searchCursorKey(entity), cursor.toISOString());
+      out[entity] = total;
+      if (total) this.metrics.searchDocuments.inc({ index: entity, op: 'upsert' }, total);
     }
     ctx.log.info(out, 'qidiruv indeksi sinxronlandi');
-    return out;
-  }
-
-  private async fill(type: SearchEntityType, index: string): Promise<number> {
-    let after: string | null = null;
-    let total = 0;
-    const def = ENTITY_DEFS[type];
-    for (;;) {
-      const ids = await def.pageIds(this.prisma, after, PAGE, new Date());
-      if (!ids.length) break;
-      const docs = await def.load(this.prisma, ids, new Date());
-      if (docs.length) await this.meili.waitTask(await this.meili.addDocuments(index, docs), 300_000);
-      total += docs.length;
-      this.metrics.searchDocuments.inc({ index: def.index, op: 'upsert' }, docs.length);
-      after = ids[ids.length - 1];
-      if (ids.length < PAGE) break;
-    }
-    return total;
-  }
-
-  async reindexAll(d: JobPayload<typeof JOBS.reindexAll>, ctx: JobContext): Promise<Record<string, number>> {
-    const out: Record<string, number> = {};
-    for (const type of d.entityTypes ?? SEARCH_ENTITY_TYPES) {
-      const live = ENTITY_DEFS[type].index;
-      const tmp = `${live}_reindex`;
-      await this.meili.waitTask(await this.meili.deleteIndex(tmp));
-      await this.ensureIndex(type, tmp);
-      const started = new Date();
-      out[type] = await this.fill(type, tmp);
-      await this.ensureIndex(type, live);
-      await this.meili.waitTask(await this.meili.swapIndexes(live, tmp));
-      await this.meili.waitTask(await this.meili.deleteIndex(tmp));
-      // To'liq indekslash davomida o'zgarganlar keyingi sync-changed'da qayta olinadi.
-      await this.redis.set(cursorKey(type), started.toISOString());
-    }
-    ctx.log.info(out, 'qidiruv indeksi to\'liq qayta qurildi');
     return out;
   }
 }

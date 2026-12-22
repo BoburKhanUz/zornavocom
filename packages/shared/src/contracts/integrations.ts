@@ -106,21 +106,25 @@ export const INTEGRATIONS = {
       pub('merchantUserId', ['CLICK_MERCHANT_USER_ID'], { maxLength: 32 }),
     ],
   },
+  // Maydonlar billing aynan o'qiydigan qiymatlarga mos (apps/api/src/billing/billing.config.ts); env zaxirasi —
+  // billing env nomlari, eski nomlar ikkinchi o'rinda (orqaga moslik).
   'payments.uzum': {
     id: 'payments.uzum', category: 'payments', fourEyes: true, test: 'local',
     fields: [
-      pub('terminalId', ['UZUM_TERMINAL_ID'], { maxLength: 64 }),
-      secret('apiKey', ['UZUM_API_KEY'], { showLast4: true }),
-      secret('webhookSecret', ['UZUM_WEBHOOK_SECRET'], { required: false }),
+      pub('serviceId', ['UZUM_SERVICE_ID', 'UZUM_TERMINAL_ID'], { maxLength: 64 }),
+      pub('webhookLogin', ['UZUM_WEBHOOK_LOGIN'], { maxLength: 128 }),
+      secret('webhookPassword', ['UZUM_WEBHOOK_PASSWORD']),
+      secret('hmacSecret', ['UZUM_WEBHOOK_HMAC_SECRET', 'UZUM_WEBHOOK_SECRET'], { required: false }),
     ],
   },
   'payments.card': {
-    id: 'payments.card', category: 'payments', fourEyes: true, test: 'remote',
+    id: 'payments.card', category: 'payments', fourEyes: true, test: 'local',
     fields: [
-      pub('provider', ['CARD_PROVIDER'], { format: 'select', options: ['stripe', 'checkout', 'other'], maxLength: 32 }),
-      pub('publishableKey', ['CARD_PUBLISHABLE_KEY'], { required: false }),
-      secret('secretKey', ['CARD_SECRET_KEY'], { showLast4: true }),
-      secret('webhookSecret', ['CARD_WEBHOOK_SECRET'], { required: false }),
+      pub('provider', ['CARD_PROVIDER'], { format: 'select', options: ['octo'], default: 'octo', required: false, maxLength: 32 }),
+      pub('shopId', ['OCTO_SHOP_ID'], { maxLength: 64 }),
+      secret('secret', ['OCTO_SECRET', 'CARD_SECRET_KEY'], { showLast4: true }),
+      secret('uniqueKey', ['OCTO_UNIQUE_KEY', 'CARD_WEBHOOK_SECRET'], { required: false }),
+      pub('apiUrl', ['OCTO_API_URL'], { format: 'url', required: false, default: 'https://secure.octo.uz' }),
     ],
   },
   // ---------- Kirish ----------
@@ -157,7 +161,7 @@ export const INTEGRATIONS = {
       pub('port', ['SMTP_PORT'], { format: 'port', default: '587', maxLength: 5 }),
       pub('user', ['SMTP_USER'], { maxLength: 254 }),
       secret('password', ['SMTP_PASSWORD']),
-      pub('from', ['SMTP_FROM'], { maxLength: 254 }),
+      pub('from', ['SMTP_FROM', 'MAIL_FROM'], { required: false, maxLength: 254 }),
     ],
   },
   'push.expo': {

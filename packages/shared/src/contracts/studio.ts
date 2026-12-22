@@ -81,13 +81,14 @@ export const mediaProcessingJobSchema = z.discriminatedUnion('type', [validateUp
 export type MediaProcessingJob = z.infer<typeof mediaProcessingJobSchema>;
 
 /**
- * `contract-pdf` — imzodan keyin. Worker imzo yozuvidan (contract_signatures) matn, xesh, imzolovchi, IP, vaqtni oladi,
+ * `contract-pdf` (navbat `documents`) — YAGONA sxema: studio ham, worker outbox dispatcheri ham shu bilan qo'yadi
+ * (contracts/worker-jobs `JOBS.contractPdf`). Imzodan keyin. Worker imzo yozuvidan (contract_signatures) matn, xesh, imzolovchi, IP, vaqtni oladi,
  * PDF yaratadi, S3_BUCKET_PRIVATE_LOCAL ga `contracts/<signatureId>.pdf` qilib yozadi va
  * contract_signatures.pdf_storage_key / pdf_sha256 / pdf_asset_id ni to'ldiradi (trigger shu maydonlarga ruxsat beradi).
  */
-export const studioContractPdfJobSchema = z.object({ type: z.literal('contract-pdf'), signatureId: uuid });
-export type StudioContractPdfJob = z.infer<typeof studioContractPdfJobSchema>;
-export const documentsJobSchema = z.discriminatedUnion('type', [studioContractPdfJobSchema]);
+export const contractPdfJobSchema = z.object({ type: z.literal('contract-pdf'), signatureId: uuid });
+export type ContractPdfJob = z.infer<typeof contractPdfJobSchema>;
+export const documentsJobSchema = z.discriminatedUnion('type', [contractPdfJobSchema]);
 export type DocumentsJob = z.infer<typeof documentsJobSchema>;
 
 // =====================================================================

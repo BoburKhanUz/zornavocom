@@ -109,12 +109,9 @@ export class OtpService {
       },
     });
 
-    const text = `Zornavo tasdiqlash kodi: ${code}. Kodni hech kimga bermang.`;
-    await this.sms.send(phone, text, {
-      purpose,
-      otpCodeId: otp.id,
-      logText: text.replace(code, '******'),
-    });
+    // Matn SmsService.sendOtp'da (sms-text.ts: 4 til, `sms_text_policy.forceLatinOtp`); logga kod yashirilib yoziladi.
+    const locale = opts.userId ? (await this.prisma.user.findUnique({ where: { id: opts.userId }, select: { locale: true } }))?.locale : null;
+    await this.sms.sendOtp(phone, code, { otpCodeId: otp.id, purpose, locale });
 
     return { retryAfterSec: 60, expiresInSec: limits.ttlSeconds };
   }

@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { RoyaltyCalculationRun, RoyaltyPeriod, RoyaltyRevenueInput } from '@prisma/client';
 import {
   approvalReasonSchema,
+  JOBS,
   createRoyaltyPeriodSchema,
   createRoyaltyRunSchema,
   payoutMarkFailedSchema,
@@ -29,8 +30,7 @@ import { RevenueRecognitionService } from '../../royalty/revenue-recognition.ser
 import type { RoyaltyConfigSnapshot } from '../../royalty/royalty-calc';
 import { monthOf, RoyaltyCalculationService } from '../../royalty/royalty-calculation.service';
 import { RoyaltyLedgerService } from '../../royalty/royalty-ledger.service';
-import { ROYALTY_JOB_CALCULATE, ROYALTY_QUEUE } from '../../royalty/royalty.queue';
-import { QueueRegistry } from '../ops/queue-registry';
+import { QueueProducer } from '../../queues/queue-producer.service';
 
 const pageQuery = z.object({ cursor: z.string().uuid().optional(), limit: z.coerce.number().int().min(1).max(200).default(50) });
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(120).default(24) });
@@ -53,7 +53,7 @@ export class AdminRoyaltiesController {
     private readonly calc: RoyaltyCalculationService,
     private readonly ledger: RoyaltyLedgerService,
     private readonly revenue: RevenueRecognitionService,
-    private readonly queues: QueueRegistry,
+    private readonly queues: QueueProducer,
   ) {}
 
   // ---------------------------------------------------------------- ro'yxatlar (admin UI resurslari)
@@ -183,7 +183,8 @@ export class AdminRoyaltiesController {
       await this.calc.execute(run.id);
     } else {
       try {
-        await this.queues.add(ROYALTY_QUEUE, ROYALTY_JOB_CALCULATE, { runId: run.id }, { jobId: `royalty-calc-${run.id}` });
+        // Worker: `royalty` navbati, JOBS.royaltyExecuteRun → RoyaltyCalculationService.execute(runId)
+        await this.queues.add(JOBS.royaltyExecuteRun, { runId: run.id });
       } catch {
         // Navbat ishlamasa run osilib qolmasin: darhol bajaramiz.
         await this.calc.execute(run.id);

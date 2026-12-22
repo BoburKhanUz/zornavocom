@@ -30,14 +30,17 @@ Teglar: `DISCOVERY_CACHE_TAGS` (`@zornavo/shared`). Katalog/tahririy o'zgarishla
 Redis ishlamasa kesh chetlab o'tiladi.
 
 ## Navbatlar (worker kontrakti, `@zornavo/shared`)
-- `search-index`: `{op:'upsert'|'delete', entity, ids}` yoki `{op:'reindex', entity?}`. Katalog o'zgarganda
-  `SearchIndexProducer.changed(entity, ids)` chaqiriladi (upsert ko'rinmay qolgan hujjatlarni indeksdan o'chiradi).
-- `discovery`: `charts.build {period, date?}`, `recs.neighbours {days?}`, `recs.discover_weekly`,
-  `artists.monthly_listeners`, `cache.invalidate {tags}`.
-Worker `DiscoveryJobsService.handle(queue, data)` ni chaqiradi (yoki CLI orqali).
+Yagona reestr: `packages/shared/src/contracts/worker-jobs.ts` (`JOBS`, `jobPayloadSchemas`, `defaultJobId`).
+Producer — API `QueueProducer.add(name, data)` (sxema bilan tekshiradi, deterministik jobId, `:` taqiqlangan).
+- `search-index`, job `index`: `{op:'upsert'|'delete', entity, ids}` yoki `{op:'reindex', entity?}`. Katalog o'zgarganda
+  `SearchIndexProducer.changed(entity, ids)` / `removed(entity, ids)` (500 tadan bo'laklab). Worker →
+  `SearchIndexService.handleJob`. Qo'shimcha `sync-changed` (worker jadvali, 5 daq): `updated_at`/`release_at` bo'yicha kursor.
+- `discovery`, job nomi = `type`: `charts.build {period, date?}`, `recs.neighbours {days?}`, `recs.discover_weekly`,
+  `artists.monthly_listeners`, `cache.invalidate {tags}`. Worker → `DiscoveryJobsService.run`.
 
-Tavsiya etilgan jadval (UTC): `charts.build daily` har kuni 01:00, `weekly` dushanba 01:30, `monthly` 1-sanada 02:00;
-`recs.neighbours` 03:00; `artists.monthly_listeners` 04:00; `recs.discover_weekly` dushanba 05:00.
+Jadval (worker `SCHEDULES`, Asia/Tashkent): `charts.build daily` 01:10 (kunlik statistika 00:20 dan keyin), `weekly`
+dushanba 01:30, `monthly` 1-sanada 01:50; `recs.neighbours` 02:15; `artists.monthly_listeners` 02:45;
+`recs.discover_weekly` dushanba 05:00. Worker'da chart/tavsiya/oylik tinglovchilar uchun alohida kod YO'Q.
 
 ## CLI
 ```bash

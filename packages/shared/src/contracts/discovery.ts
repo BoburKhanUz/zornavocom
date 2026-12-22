@@ -351,19 +351,18 @@ export type TrackLyrics = z.infer<typeof trackLyricsSchema>;
 /**
  * Navbat `search-index`: katalog o'zgarganda Meilisearch indekslarini yangilash.
  * Producer — API (`SearchIndexProducer`), consumer — worker. Ishlov berish: API'dagi `discovery-cli job '<json>'`
- * yoki `SearchIndexService.handleJob()` (bir xil mantiq). `jobId` = `${entity}:${op}:${ids.join(',')}` tavsiya etiladi.
+ * yoki `SearchIndexService.handleJob()` (bir xil mantiq). Job nomi `index`, jobId — `defaultJobId` (contracts/worker-jobs).
  */
 export const SEARCH_INDEX_QUEUE = 'search-index' as const;
 export const SEARCH_ENTITIES = ['track', 'album', 'artist', 'playlist'] as const;
 export type SearchEntity = (typeof SEARCH_ENTITIES)[number];
 
-export const searchIndexJobSchema = z.discriminatedUnion('op', [
-  /** Berilgan yozuvlarni DB'dan qayta o'qib indeksga yozadi (ko'rinmas bo'lib qolganlari o'chiriladi). */
-  z.object({ op: z.literal('upsert'), entity: z.enum(SEARCH_ENTITIES), ids: z.array(uuid).min(1).max(500) }),
-  z.object({ op: z.literal('delete'), entity: z.enum(SEARCH_ENTITIES), ids: z.array(uuid).min(1).max(500) }),
-  /** To'liq qayta indekslash (bitta yoki barcha ob'ektlar). */
-  z.object({ op: z.literal('reindex'), entity: z.enum(SEARCH_ENTITIES).optional() }),
-]);
+/** Berilgan yozuvlarni DB'dan qayta o'qib indeksga yozadi (ko'rinmas bo'lib qolganlari o'chiriladi). */
+export const searchIndexUpsertJobSchema = z.object({ op: z.literal('upsert'), entity: z.enum(SEARCH_ENTITIES), ids: z.array(uuid).min(1).max(500) });
+export const searchIndexDeleteJobSchema = z.object({ op: z.literal('delete'), entity: z.enum(SEARCH_ENTITIES), ids: z.array(uuid).min(1).max(500) });
+/** To'liq qayta indekslash (bitta yoki barcha ob'ektlar). */
+export const searchIndexReindexJobSchema = z.object({ op: z.literal('reindex'), entity: z.enum(SEARCH_ENTITIES).optional() });
+export const searchIndexJobSchema = z.discriminatedUnion('op', [searchIndexUpsertJobSchema, searchIndexDeleteJobSchema, searchIndexReindexJobSchema]);
 export type SearchIndexJob = z.infer<typeof searchIndexJobSchema>;
 
 /**
@@ -376,17 +375,22 @@ export type SearchIndexJob = z.infer<typeof searchIndexJobSchema>;
  */
 export const DISCOVERY_QUEUE = 'discovery' as const;
 export { isoDateSchema as discoveryIsoDateSchema };
+export const chartsBuildJobSchema = z.object({
+  type: z.literal('charts.build'),
+  period: z.enum(CHART_PERIODS),
+  /** Davr ichidagi sana (YYYY-MM-DD, UTC). Bo'lmasa — oxirgi to'liq davr. */
+  date: isoDateSchema.optional(),
+});
+export const recsNeighboursJobSchema = z.object({ type: z.literal('recs.neighbours'), days: z.number().int().min(1).max(180).optional() });
+export const recsDiscoverWeeklyJobSchema = z.object({ type: z.literal('recs.discover_weekly'), userIds: z.array(uuid).max(1000).optional() });
+export const artistsMonthlyListenersJobSchema = z.object({ type: z.literal('artists.monthly_listeners') });
+export const cacheInvalidateJobSchema = z.object({ type: z.literal('cache.invalidate'), tags: z.array(z.string().max(120)).min(1).max(100) });
 export const discoveryJobSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('charts.build'),
-    period: z.enum(CHART_PERIODS),
-    /** Davr ichidagi sana (YYYY-MM-DD, UTC). Bo'lmasa — oxirgi to'liq davr. */
-    date: isoDateSchema.optional(),
-  }),
-  z.object({ type: z.literal('recs.neighbours'), days: z.number().int().min(1).max(180).optional() }),
-  z.object({ type: z.literal('recs.discover_weekly'), userIds: z.array(uuid).max(1000).optional() }),
-  z.object({ type: z.literal('artists.monthly_listeners') }),
-  z.object({ type: z.literal('cache.invalidate'), tags: z.array(z.string().max(120)).min(1).max(100) }),
+  chartsBuildJobSchema,
+  recsNeighboursJobSchema,
+  recsDiscoverWeeklyJobSchema,
+  artistsMonthlyListenersJobSchema,
+  cacheInvalidateJobSchema,
 ]);
 export type DiscoveryJob = z.infer<typeof discoveryJobSchema>;
 

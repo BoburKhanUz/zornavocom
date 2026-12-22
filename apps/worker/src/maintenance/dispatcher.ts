@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { JOBS } from '@zornavo/shared';
+import { notificationJobFromRow } from '../../../api/src/notifications/notification-job';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { SettingsService } from '../../../api/src/settings/settings.service';
 import { QueueService } from '../common/queues';
@@ -88,8 +89,12 @@ export class OutboxDispatcher {
       take: LIMIT,
     });
     const ids = [...new Set([...pending.map((p) => p.notificationId), ...orphan.map((o) => o.id)])];
-    await this.queues.addBulk(JOBS.deliverNotification, ids.map((notificationId) => ({ data: { notificationId } })));
-    return ids.length;
+    if (!ids.length) return 0;
+    // Bir xil `deliver` kontrakti (API NotificationsService bilan): kanallar bo'sh — worker kutilayotgan
+    // yetkazishlar yoki tur bo'yicha standart kanallarni oladi.
+    const rows = await this.prisma.notification.findMany({ where: { id: { in: ids } } });
+    await this.queues.addBulk(JOBS.deliverNotification, rows.map((n) => ({ data: notificationJobFromRow(n) })));
+    return rows.length;
   }
 
   /** Yangi chiqqan relizlar (oxirgi 2 kun) — obunachilarga xabar hali yuborilmagan bo'lsa. */
@@ -114,21 +119,38 @@ export class OutboxDispatcher {
     return rows.length;
   }
 
-  /** Eksport — darhol; o'chirish — `account_deletion_grace_days` o'tgach (shu muddatda foydalanuvchi bekor qila oladi). */
+  /**
+   * Ma'lumot so'rovlari (API `privacy` navbatiga qo'ymagan/yo'qolgan bo'lsa): eksport — darhol; o'chirish —
+   * `expires_at` (API: notBefore) yoki `created_at + account_deletion_grace_days` o'tgach. Payload va jobId
+   * (`privacy-<id>`) API bilan bir xil — dublikat yo'q.
+   */
   private async dataRequests(): Promise<number> {
     const grace = await this.settings.get('account_deletion_grace_days');
+    const now = new Date();
     const [exports, deletions] = await Promise.all([
-      this.prisma.dataRequest.findMany({ where: { type: 'export', status: 'pending' }, select: { id: true }, take: 50 }),
-      this.prisma.dataRequest.findMany({ where: { type: 'delete', status: 'pending', createdAt: { lte: new Date(Date.now() - grace * 86400_000) } }, select: { id: true }, take: 50 }),
+      this.prisma.dataRequest.findMany({ where: { type: 'export', status: 'pending', userId: { not: null } }, select: { id: true, userId: true, createdAt: true }, take: 50 }),
+      this.prisma.dataRequest.findMany({
+        where: {
+          type: 'delete',
+          status: 'pending',
+          userId: { not: null },
+          OR: [{ expiresAt: { lte: now } }, { expiresAt: null, createdAt: { lte: new Date(now.getTime() - grace * 86400_000) } }],
+        },
+        select: { id: true, userId: true, createdAt: true },
+        take: 50,
+      }),
     ]);
-    await this.queues.addBulk(JOBS.dataExport, exports.map((r) => ({ data: { dataRequestId: r.id } })));
-    await this.queues.addBulk(JOBS.accountDeletion, deletions.map((r) => ({ data: { dataRequestId: r.id } })));
+    const job = (r: { id: string; userId: string | null; createdAt: Date }, type: 'export' | 'delete') => ({
+      data: { version: 1 as const, requestId: r.id, userId: r.userId!, type, notBefore: now.toISOString(), requestedAt: r.createdAt.toISOString() },
+    });
+    await this.queues.addBulk(JOBS.privacyExport, exports.map((r) => job(r, 'export')));
+    await this.queues.addBulk(JOBS.privacyDelete, deletions.map((r) => job(r, 'delete')));
     return exports.length + deletions.length;
   }
 
   private async contracts(): Promise<number> {
     const rows = await this.prisma.contractSignature.findMany({ where: { pdfStorageKey: null, revokedAt: null, signedAt: { lt: sec(30) } }, select: { id: true }, take: 100 });
-    await this.queues.addBulk(JOBS.contractPdf, rows.map((r) => ({ data: { signatureId: r.id } })));
+    await this.queues.addBulk(JOBS.contractPdf, rows.map((r) => ({ data: { type: 'contract-pdf' as const, signatureId: r.id } })));
     return rows.length;
   }
 }

@@ -7,7 +7,9 @@ import { randomUUID } from 'node:crypto';
 import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { FieldEncryptionService } from '../src/common/security/field-encryption.service';
+import { JOBS, QUEUES } from '@zornavo/shared';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { QueueProducer } from '../src/queues/queue-producer.service';
 import { addMonths } from '../src/royalty/royalty-calc';
 import { tashkentMonth, tashkentMonthRange } from '../src/royalty/royalty-rules';
 import { SettingsService } from '../src/settings/settings.service';
@@ -246,5 +248,18 @@ describe('Royalti: hisob → tasdiq → ledger → to\'lov', () => {
     expect((await http({ method: 'POST', url: `/admin/royalties/periods/${periodId}/close`, headers: bearer(calcAdmin.at) })).statusCode).toBe(403);
     const c = await http({ method: 'POST', url: `/admin/royalties/periods/${periodId}/close`, headers: bearer(approver.at) });
     expect(c.json()).toMatchObject({ status: 'closed' });
+  });
+
+  it('navbat: inline bo\'lmagan run — royalty navbatiga JOBS.royaltyExecuteRun { runId } (worker bajaradi)', async () => {
+    const old = addMonths(month, -6).slice(0, 7);
+    const p = await http({ method: 'POST', url: '/admin/royalties/periods', headers: bearer(calcAdmin.at), payload: { month: old } });
+    expect(p.statusCode).toBe(201);
+    const r = await http({ method: 'POST', url: `/admin/royalties/periods/${p.json().id}/runs`, headers: bearer(calcAdmin.at), payload: {} });
+    expect(r.statusCode).toBe(201);
+    expect(r.json().status).toBe('running');
+    const job = await app.get(QueueProducer).getJob(QUEUES.royalty, `royalty-run-${r.json().id}`);
+    expect(job?.name).toBe(JOBS.royaltyExecuteRun);
+    expect(job?.data).toEqual({ runId: r.json().id });
+    await app.get(QueueProducer).queue(QUEUES.royalty).obliterate({ force: true });
   });
 });
