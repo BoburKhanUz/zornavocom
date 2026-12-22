@@ -111,7 +111,7 @@ export class PrivacyProcessor implements QueueProcessor {
     return sections.map((s) => ({ name: s.name, rows: s.rows.map(sanitize) }));
   }
 
-  async dataExport(d: ParsedJobPayload<typeof JOBS.dataExport>, ctx: JobContext): Promise<{ status: string; assetId?: string }> {
+  async dataExport(d: ParsedJobPayload<typeof JOBS.privacyExport>, ctx: JobContext): Promise<{ status: string; assetId?: string }> {
     const req = await this.prisma.dataRequest.findUnique({ where: { id: d.requestId } });
     if (!req || req.type !== 'export') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
     if (req.status === 'completed' || req.status === 'cancelled' || req.status === 'rejected') return { status: req.status };
@@ -180,7 +180,7 @@ export class PrivacyProcessor implements QueueProcessor {
 
   // ------------------------------------------------------------------ o'chirish
 
-  async accountDeletion(d: ParsedJobPayload<typeof JOBS.accountDeletion>, ctx: JobContext): Promise<{ status: string }> {
+  async accountDeletion(d: ParsedJobPayload<typeof JOBS.privacyDelete>, ctx: JobContext): Promise<{ status: string }> {
     const req = await this.prisma.dataRequest.findUnique({ where: { id: d.requestId } });
     if (!req || req.type !== 'delete') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
     if (req.status !== 'pending' && req.status !== 'processing') return { status: req.status };

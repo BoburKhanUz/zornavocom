@@ -1,7 +1,6 @@
 import pino from 'pino';
 import { PermanentJobError } from '../common/errors';
 import { BillingProcessor } from '../billing/billing.processor';
-import { BillingEngineNotIntegrated } from '../billing/billing-engine';
 import { monthPeriod, RoyaltyProcessor } from './royalty.processor';
 import { RoyaltyEngineNotIntegrated } from './royalty-engine';
 
@@ -49,25 +48,13 @@ describe('royalty job shell', () => {
   });
 });
 
-describe('billing job shell', () => {
-  const queues = { addBulk: jest.fn() };
-  it('renewals: muddati kelgan obunalar engine.renew ga, bitta xato boshqalarini to\'xtatmaydi', async () => {
-    const db = { subscription: { findMany: jest.fn().mockResolvedValue([{ id: 's1' }, { id: 's2' }, { id: 's3' }]) } };
-    const engine = { renew: jest.fn().mockResolvedValueOnce({ status: 'renewed' }).mockRejectedValueOnce(new Error('card declined')).mockResolvedValueOnce({ status: 'failed' }), expire: jest.fn() };
-    const p = new BillingProcessor(db as never, queues as never, engine);
-    await expect(p.renewals({ now: '2026-05-01T00:00:00.000Z' }, ctx)).resolves.toEqual({ renewed: 1, error: 1, failed: 1 });
-    expect(db.subscription.findMany.mock.calls[0][0].where).toMatchObject({ autoRenew: true, cancelAtPeriodEnd: false, currentPeriodEnd: { lte: new Date('2026-05-01T00:00:00.000Z') } });
-  });
-  it('ulanmagan dvigatel — DLQ', async () => {
-    const db = { subscription: { findMany: jest.fn().mockResolvedValue([{ id: 's1' }]) } };
-    await expect(new BillingProcessor(db as never, queues as never, new BillingEngineNotIntegrated()).expire({}, ctx)).rejects.toThrow(/BILLING_ENGINE_NOT_INTEGRATED/);
-  });
-  it('reminders: davr uchun bitta deterministik bildirishnoma', async () => {
-    const db = { subscription: { findMany: jest.fn().mockResolvedValue([{ id: 's1', userId: 'u1', currentPeriodEnd: new Date('2026-05-03T10:00:00Z') }]) } };
-    const p = new BillingProcessor(db as never, queues as never, new BillingEngineNotIntegrated());
-    await expect(p.reminders({ now: '2026-05-01T00:00:00.000Z' })).resolves.toEqual({ queued: 1 });
-    expect(queues.addBulk).toHaveBeenCalledWith('create-notification', [
-      { data: expect.objectContaining({ userId: 'u1', type: 'subscription', titleKey: 'notifications.subscription_expiring', params: { date: '2026-05-03' }, dedupeKey: 'sub-expiring:s1:2026-05-03' }) },
-    ]);
+describe('billing processor', () => {
+  it('har bir billing job nomi API BillingJobsService.run(name, data) ga uzatiladi', async () => {
+    const billing = { run: jest.fn().mockResolvedValue({ processed: 2 }) };
+    const p = new BillingProcessor(billing as never);
+    const h = p.handlers();
+    expect(Object.keys(h).sort()).toEqual(['billing.charge', 'billing.expire_pending', 'billing.fiscal_retry', 'billing.retention', 'billing.sweep']);
+    await expect(h['billing.sweep']!({ limit: 500 } as never, ctx)).resolves.toEqual({ processed: 2 });
+    expect(billing.run).toHaveBeenCalledWith('billing.sweep', { limit: 500 });
   });
 });

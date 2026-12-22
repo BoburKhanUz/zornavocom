@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { JOBS, type JobPayload } from '@zornavo/shared';
+import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { PermanentJobError } from '../common/errors';
 import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runner';
@@ -31,7 +31,7 @@ export class RoyaltyProcessor implements QueueProcessor {
     return { [JOBS.royaltyCalculate]: (d, ctx) => this.calculate(d, ctx) };
   }
 
-  async calculate(d: JobPayload<typeof JOBS.royaltyCalculate>, ctx: JobContext): Promise<{ runId: string; status: string } | { skipped: string }> {
+  async calculate(d: ParsedJobPayload<typeof JOBS.royaltyCalculate>, ctx: JobContext): Promise<{ runId: string; status: string } | { skipped: string }> {
     let period = d.periodId ? await this.prisma.royaltyPeriod.findUnique({ where: { id: d.periodId } }) : null;
     if (d.periodId && !period) throw new PermanentJobError('PERIOD_NOT_FOUND', d.periodId);
     if (!period) {

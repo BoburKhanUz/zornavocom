@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma, type AudioQuality, type MediaAsset, type VideoQuality } from '@prisma/client';
-import { JOBS, type JobPayload } from '@zornavo/shared';
+import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
@@ -28,6 +28,8 @@ const PROCESSABLE = new Set(['audio_original', 'image_original', 'video_original
 /** Moderatsiya navbatidagi ochiq holatlar (avtomatik tekshiruv natijasi shu elementlarga qo'shiladi). */
 const OPEN_MODERATION = ['pending', 'in_review', 'escalated', 'changes_requested'] as const;
 const MAX_DOWNLOAD_BYTES = 9 * 1024 * 1024 * 1024;
+/** Studio yuklash turi → asl asset turi (validate-upload tekshiruvi). */
+const STUDIO_KIND_ASSET: Partial<Record<string, string>> = { audio: 'audio_original', cover: 'image_original', avatar: 'image_original', banner: 'image_original', video: 'video_original' };
 
 export interface AutoChecks {
   version: 1;
@@ -68,7 +70,74 @@ export class MediaProcessor implements QueueProcessor {
     return {
       [JOBS.processAsset]: (d, ctx) => this.processAsset(d, ctx),
       [JOBS.generateRingtone]: (d, ctx) => this.generateRingtone(d, ctx),
+      [JOBS.validateUpload]: (d, ctx) => this.validateUpload(d, ctx),
+      [JOBS.transcodeRelease]: (d, ctx) => this.transcodeRelease(d, ctx),
+      [JOBS.transcodeTrackRevision]: (d, ctx) => this.transcodeTrackRevision(d, ctx),
     };
+  }
+
+  // ------------------------------------------------------------------ studio vazifalari (bitta mantiq — processAsset)
+
+  /**
+   * Studio `validate-upload` (`/studio/uploads/:id/complete` dan keyin). Tekshiruv + qayta ishlash — `processAsset`
+   * bilan bir xil (alohida tekshiruv kodi yo'q); outbox dispatcheri ham shu faylni `process-asset` bilan topsa,
+   * atomik "claim" ikkinchi ishga tushishni `skipped` qiladi.
+   */
+  async validateUpload(d: ParsedJobPayload<typeof JOBS.validateUpload>, ctx: JobContext): Promise<{ status: string; code?: string }> {
+    const expected = STUDIO_KIND_ASSET[d.kind];
+    const asset = await this.prisma.mediaAsset.findUnique({ where: { id: d.assetId }, select: { kind: true } });
+    if (!asset) throw new PermanentJobError('ASSET_NOT_FOUND', d.assetId);
+    if (expected && asset.kind !== expected) throw new PermanentJobError('KIND_MISMATCH', `${d.kind} ≠ ${asset.kind}`);
+    if (!PROCESSABLE.has(asset.kind)) return { status: 'skipped', code: 'NOT_PROCESSABLE' };
+    return this.processAsset({ assetId: d.assetId }, ctx);
+  }
+
+  /** Bitta audio asset: tayyor bo'lmasa shu yerda qayta ishlanadi (`processAsset`). */
+  private async ensureAudio(assetId: string | null, ctx: JobContext): Promise<{ status: string; code?: string }> {
+    if (!assetId) return { status: 'failed', code: 'NO_AUDIO' };
+    const a = await this.prisma.mediaAsset.findUnique({ where: { id: assetId }, select: { status: true, errorMessage: true } });
+    if (!a) return { status: 'failed', code: 'ASSET_NOT_FOUND' };
+    if (a.status === 'ready') return { status: 'ready' };
+    if (a.status === 'failed') return { status: 'failed', code: (a.errorMessage ?? 'FAILED').split(':')[0].slice(0, 64) };
+    if (a.status === 'pending_upload') return { status: 'failed', code: 'NOT_UPLOADED' };
+    const r = await this.processAsset({ assetId }, ctx);
+    if (r.status === 'skipped') throw new Error(`asset ${assetId} boshqa vazifada qayta ishlanmoqda`); // qayta urinish
+    return r;
+  }
+
+  /** Natija moderatsiya elementiga: `auto_checks.processing` (moderator ko'radi). */
+  private async recordProcessing(moderationItemId: string, processing: Record<string, unknown>): Promise<void> {
+    await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE moderation_items SET auto_checks = COALESCE(auto_checks, '{}'::jsonb) || jsonb_build_object('processing', ${JSON.stringify(processing)}::jsonb), updated_at = now()
+      WHERE id = ${moderationItemId}::uuid`);
+  }
+
+  /**
+   * Studio `transcode-release` (reliz moderatsiyaga yuborilganda): har trek audiosi tayyor bo'lishi (HLS, waveform,
+   * loudness, fingerprint, `tracks.duration_ms`) — `processAsset` orqali; xatolar moderatsiya elementiga yoziladi.
+   */
+  async transcodeRelease(d: ParsedJobPayload<typeof JOBS.transcodeRelease>, ctx: JobContext): Promise<{ ready: number; failed: number }> {
+    const tracks = await this.prisma.track.findMany({ where: { id: { in: d.trackIds }, deletedAt: null }, select: { id: true, audioAssetId: true } });
+    const failed: { trackId: string; code: string }[] = [];
+    let ready = 0;
+    for (const id of d.trackIds) {
+      const t = tracks.find((x) => x.id === id);
+      const r = await this.ensureAudio(t?.audioAssetId ?? null, ctx);
+      if (r.status === 'ready') ready++;
+      else failed.push({ trackId: id, code: r.code ?? r.status });
+    }
+    await this.recordProcessing(d.moderationItemId, { checkedAt: new Date().toISOString(), ready, failed });
+    return { ready, failed: failed.length };
+  }
+
+  /** Studio `transcode-track-revision`: reviziya audiosi qayta ishlanadi, natija reviziya moderatsiyasiga yoziladi. */
+  async transcodeTrackRevision(d: ParsedJobPayload<typeof JOBS.transcodeTrackRevision>, ctx: JobContext): Promise<{ status: string; code?: string }> {
+    const r = await this.ensureAudio(d.assetId, ctx);
+    const rev = await this.prisma.trackRevision.findUnique({ where: { id: d.revisionId }, select: { moderationItemId: true } });
+    if (rev?.moderationItemId) {
+      await this.recordProcessing(rev.moderationItemId, { checkedAt: new Date().toISOString(), ready: r.status === 'ready' ? 1 : 0, failed: r.status === 'ready' ? [] : [{ trackId: d.trackId, code: r.code ?? r.status }] });
+    }
+    return r;
   }
 
   private get timeoutMs(): number {
@@ -81,7 +150,7 @@ export class MediaProcessor implements QueueProcessor {
 
   // ------------------------------------------------------------------ process-asset
 
-  async processAsset(data: JobPayload<typeof JOBS.processAsset>, ctx: JobContext): Promise<{ status: string; code?: string }> {
+  async processAsset(data: ParsedJobPayload<typeof JOBS.processAsset>, ctx: JobContext): Promise<{ status: string; code?: string }> {
     const asset = await this.prisma.mediaAsset.findUnique({ where: { id: data.assetId } });
     if (!asset || asset.deletedAt) throw new PermanentJobError('ASSET_NOT_FOUND', data.assetId);
     if (!PROCESSABLE.has(asset.kind)) throw new PermanentJobError('UNSUPPORTED_KIND', asset.kind);
@@ -516,7 +585,7 @@ export class MediaProcessor implements QueueProcessor {
    * audio (`audioAssetId`, usage=ringtone) yoki trekning asl audiosi. Natija fayllari manba asset'ning
    * variantlari (`kind=audio_ringtone`, metadata.ringtoneId).
    */
-  async generateRingtone(data: JobPayload<typeof JOBS.generateRingtone>, ctx: JobContext): Promise<{ status: string }> {
+  async generateRingtone(data: ParsedJobPayload<typeof JOBS.generateRingtone>, ctx: JobContext): Promise<{ status: string }> {
     const ringtone = await this.prisma.ringtone.findUnique({
       where: { id: data.ringtoneId },
       include: { audio: true, track: { select: { audio: true, previewStartMs: true } } },

@@ -1,30 +1,31 @@
 import { Module } from '@nestjs/common';
 import type { Logger } from 'pino';
+import { AuditModule } from '../../api/src/audit/audit.module';
 import { RevocationModule } from '../../api/src/auth/revocation.service';
+import { BillingCoreModule } from '../../api/src/billing/billing.module';
 import { SecurityModule } from '../../api/src/common/security/security.module';
 import { PrismaModule } from '../../api/src/prisma/prisma.module';
 import { RedisModule } from '../../api/src/redis/redis.module';
 import { SmsModule } from '../../api/src/sms/sms.module';
 import { UsersService } from '../../api/src/users/users.service';
-import { BILLING_ENGINE, BillingEngineNotIntegrated } from './billing/billing-engine';
 import { BillingProcessor } from './billing/billing.processor';
 import { ApiSharedModule } from './common/api-shared.module';
 import { JobRunner, QUEUE_PROCESSORS, type QueueProcessor } from './common/job-runner';
 import { createLogger, LOGGER } from './common/logger';
 import { WorkerMetrics } from './common/metrics';
 import { MetricsServer } from './common/metrics-server';
-import { BULL_CONNECTION, createBullConnection, QueueService } from './common/queues';
 import { SchedulerService } from './common/scheduler';
 import { StorageService } from './common/storage.service';
 import { WorkerConfigModule } from './config/worker-config.module';
 import { WorkerConfig } from './config/worker-config.service';
+import { DiscoveryProcessor } from './discovery/discovery.processor';
+import { DomainEventsProcessor } from './domain-events/domain-events.processor';
+import { MailProcessor } from './mail/mail.processor';
 import { ClamdScanner, DisabledScanner, MALWARE_SCANNER } from './media/clamav';
 import { MediaProcessor } from './media/media.processor';
-import { ChartBuilder } from './maintenance/charts';
 import { OutboxDispatcher } from './maintenance/dispatcher';
 import { MaintenanceProcessor } from './maintenance/maintenance.processor';
 import { PartitionMaintenance } from './maintenance/partitions';
-import { CoListeningRecommendations, RECOMMENDATIONS_ENGINE } from './maintenance/recommendations';
 import { RetentionService } from './maintenance/retention';
 import { StatsAggregator } from './maintenance/stats';
 import { ExpoPushClient } from './notifications/expo-push';
@@ -33,25 +34,31 @@ import { NotificationsProcessor } from './notifications/notifications.processor'
 import { PrivacyProcessor } from './privacy/privacy.processor';
 import { ROYALTY_ENGINE, RoyaltyEngineNotIntegrated } from './royalty/royalty-engine';
 import { RoyaltyProcessor } from './royalty/royalty.processor';
-import { MeiliClient } from './search/meili.client';
 import { SearchProcessor } from './search/search.processor';
 
-const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, RoyaltyProcessor, BillingProcessor, MaintenanceProcessor, PrivacyProcessor];
+const PROCESSORS = [
+  MediaProcessor,
+  SearchProcessor,
+  NotificationsProcessor,
+  RoyaltyProcessor,
+  BillingProcessor,
+  MaintenanceProcessor,
+  PrivacyProcessor,
+  DiscoveryProcessor,
+  DomainEventsProcessor,
+  MailProcessor,
+];
 
 /**
  * Worker ilovasi (Nest standalone application context — HTTP API yo'q, faqat ichki /metrics va /health).
- * API modullari va servislari manba kodidan qayta ishlatiladi (PrismaService, SettingsService, SmsService,
- * UsersService.anonymize, FieldEncryptionService) — biznes mantiqi ikki joyda yozilmaydi.
+ * Navbat kontrakti — `@zornavo/shared` (contracts/worker-jobs): har bir job nomiga bitta sxema, bitta handler.
+ * Biznes mantiqi API manba kodidan qayta ishlatiladi (PrismaService, SettingsService, SmsService, UsersService.anonymize,
+ * NotificationsService, SearchIndexService, DiscoveryJobsService, BillingJobsService, IntegrationConfigService).
  */
 @Module({
-  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, ApiSharedModule, RevocationModule, SmsModule],
+  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsModule, BillingCoreModule],
   providers: [
     { provide: LOGGER, inject: [WorkerConfig], useFactory: (c: WorkerConfig) => createLogger(c.get('LOG_LEVEL')) },
-    {
-      provide: BULL_CONNECTION,
-      inject: [WorkerConfig],
-      useFactory: (c: WorkerConfig) => createBullConnection(c.get('REDIS_URL')),
-    },
     {
       provide: MALWARE_SCANNER,
       inject: [WorkerConfig, LOGGER],
@@ -65,20 +72,15 @@ const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, Roy
     },
     UsersService,
     WorkerMetrics,
-    QueueService,
     StorageService,
     ExpoPushClient,
     Mailer,
-    MeiliClient,
     OutboxDispatcher,
     StatsAggregator,
-    ChartBuilder,
     PartitionMaintenance,
     RetentionService,
-    { provide: RECOMMENDATIONS_ENGINE, useClass: CoListeningRecommendations },
-    // Integratsiya nuqtalari: API servislari tayyor bo'lgach shu yerda almashtiriladi (royalty-engine.ts, billing-engine.ts).
+    // Royalti dvigateli — INTEGRATSIYA NUQTASI (royalty-engine.ts): W5 API servisi birlashtirilgach shu yerda bog'lanadi.
     { provide: ROYALTY_ENGINE, useClass: RoyaltyEngineNotIntegrated },
-    { provide: BILLING_ENGINE, useClass: BillingEngineNotIntegrated },
     ...PROCESSORS,
     {
       provide: QUEUE_PROCESSORS,
@@ -89,6 +91,6 @@ const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, Roy
     SchedulerService,
     MetricsServer,
   ],
-  exports: [QueueService, JobRunner],
+  exports: [JobRunner],
 })
 export class WorkerModule {}

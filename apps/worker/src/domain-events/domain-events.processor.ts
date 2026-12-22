@@ -101,7 +101,7 @@ export class DomainEventsProcessor implements QueueProcessor {
     );
   }
 
-  async takedown(d: ParsedJobPayload<typeof JOBS.takedownApplied>, titleKey: string, ctx: JobContext): Promise<{ notified: number }> {
+  async takedown(d: ParsedJobPayload<typeof JOBS.takedownApplied> | ParsedJobPayload<typeof JOBS.takedownRestored>, titleKey: string, ctx: JobContext): Promise<{ notified: number }> {
     const t = await this.target(d.targetType, d.targetId);
     if (!t?.userIds.length) return { notified: 0 };
     return this.notifyMany(t.userIds, { type: 'moderation_result', titleKey, params: { title: t.title }, data: { route: t.route, claimId: d.claimId } }, ctx);

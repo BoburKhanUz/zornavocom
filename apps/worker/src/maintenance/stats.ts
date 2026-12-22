@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { STATS_CITY_KEY_SEPARATOR } from '@zornavo/shared';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
+
+/** `by_city` kaliti: "CC:Shahar" (studio statistikasi shu formatni o'qiydi). */
+const CITY_SEP = STATS_CITY_KEY_SEPARATOR;
 
 /** YYYY-MM-DD (UTC) → [kun boshi, keyingi kun boshi). Bo'sh — kecha (UTC). */
 export function utcDay(date?: string): { day: string; start: Date; end: Date } {
@@ -16,7 +20,8 @@ const COUNTED = Prisma.sql`counted AND NOT fraud_flagged`;
 
 /**
  * Kunlik agregatlar `play_events` dan (UTC kun — partitsiya chegaralari bilan bir xil): daily_track_stats,
- * daily_artist_stats (demografiya bilan), daily_platform_stats; artistlarning oylik tinglovchilari (28 kun).
+ * daily_artist_stats (demografiya bilan), daily_platform_stats. `by_city` kalitlari — "CC:Shahar" (STATS_CITY_KEY_SEPARATOR).
+ * Oylik tinglovchilar — `discovery` navbatidagi `artists.monthly_listeners` (API RecommendationsService).
  * Idempotent: `ON CONFLICT DO UPDATE` — kunni qayta hisoblash (kechikkan hodisalar) xavfsiz.
  */
 @Injectable()
@@ -43,9 +48,9 @@ export class StatsAggregator {
       src AS (SELECT track_id, jsonb_object_agg(source, c) j FROM (SELECT track_id, source, count(*) c FROM ev WHERE ok GROUP BY 1, 2) x GROUP BY 1),
       ctry AS (SELECT track_id, jsonb_object_agg(country_code, c) j FROM (SELECT track_id, country_code, count(*) c FROM ev WHERE ok AND country_code IS NOT NULL GROUP BY 1, 2) x GROUP BY 1),
       cty AS (
-        SELECT track_id, jsonb_object_agg(city, c) j FROM (
-          SELECT track_id, city, c, row_number() OVER (PARTITION BY track_id ORDER BY c DESC) rn
-          FROM (SELECT track_id, city, count(*) c FROM ev WHERE ok AND city IS NOT NULL GROUP BY 1, 2) y
+        SELECT track_id, jsonb_object_agg(city_key, c) j FROM (
+          SELECT track_id, city_key, c, row_number() OVER (PARTITION BY track_id ORDER BY c DESC) rn
+          FROM (SELECT track_id, coalesce(country_code, 'ZZ') || ${CITY_SEP}::text || city AS city_key, count(*) c FROM ev WHERE ok AND city IS NOT NULL GROUP BY 1, 2) y
         ) x WHERE rn <= 50 GROUP BY 1
       ),
       plt AS (SELECT track_id, jsonb_object_agg(platform, c) j FROM (SELECT track_id, platform, count(*) c FROM ev WHERE ok AND platform IS NOT NULL GROUP BY 1, 2) x GROUP BY 1),
@@ -83,9 +88,9 @@ export class StatsAggregator {
       src AS (SELECT artist_id, jsonb_object_agg(source, c) j FROM (SELECT artist_id, source, count(*) c FROM ev GROUP BY 1, 2) x GROUP BY 1),
       ctry AS (SELECT artist_id, jsonb_object_agg(country_code, c) j FROM (SELECT artist_id, country_code, count(*) c FROM ev WHERE country_code IS NOT NULL GROUP BY 1, 2) x GROUP BY 1),
       cty AS (
-        SELECT artist_id, jsonb_object_agg(city, c) j FROM (
-          SELECT artist_id, city, c, row_number() OVER (PARTITION BY artist_id ORDER BY c DESC) rn
-          FROM (SELECT artist_id, city, count(*) c FROM ev WHERE city IS NOT NULL GROUP BY 1, 2) y
+        SELECT artist_id, jsonb_object_agg(city_key, c) j FROM (
+          SELECT artist_id, city_key, c, row_number() OVER (PARTITION BY artist_id ORDER BY c DESC) rn
+          FROM (SELECT artist_id, coalesce(country_code, 'ZZ') || ${CITY_SEP}::text || city AS city_key, count(*) c FROM ev WHERE city IS NOT NULL GROUP BY 1, 2) y
         ) x WHERE rn <= 50 GROUP BY 1
       ),
       plt AS (SELECT artist_id, jsonb_object_agg(platform, c) j FROM (SELECT artist_id, platform, count(*) c FROM ev WHERE platform IS NOT NULL GROUP BY 1, 2) x GROUP BY 1),
@@ -156,21 +161,6 @@ export class StatsAggregator {
         premium_users = EXCLUDED.premium_users, new_subscriptions = EXCLUDED.new_subscriptions, revenue_minor = EXCLUDED.revenue_minor,
         by_platform = EXCLUDED.by_platform, updated_at = now()`);
 
-    await this.updateMonthlyListeners(end);
     return { day, tracks, artists };
-  }
-
-  /** Artistning oylik tinglovchilari: oxirgi 28 kundagi noyob tinglovchilar (keshlangan hisoblagich). */
-  async updateMonthlyListeners(until: Date): Promise<void> {
-    const from = new Date(until.getTime() - 28 * 86400_000);
-    await this.prisma.$executeRaw(Prisma.sql`
-      WITH s AS (
-        SELECT artist_id, count(DISTINCT user_id)::int n FROM play_events
-        WHERE occurred_at >= ${from} AND occurred_at < ${until} AND artist_id IS NOT NULL AND ${COUNTED}
-        GROUP BY artist_id
-      )
-      UPDATE artists a SET monthly_listeners = coalesce(s.n, 0), updated_at = now()
-      FROM artists a2 LEFT JOIN s ON s.artist_id = a2.id
-      WHERE a.id = a2.id AND a.monthly_listeners IS DISTINCT FROM coalesce(s.n, 0)`);
   }
 }

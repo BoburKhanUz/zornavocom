@@ -41,7 +41,7 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
       S3_ENDPOINT: s3.endpoint, S3_ACCESS_KEY_ID: 'test', S3_SECRET_ACCESS_KEY: 'test', S3_REGION: 'us-east-1', S3_FORCE_PATH_STYLE: 'true',
       S3_BUCKET_UPLOADS: B.uploads, S3_BUCKET_ORIGINALS: B.originals, S3_BUCKET_MEDIA: B.media, S3_BUCKET_PRIVATE_LOCAL: B.private,
       WORK_DIR: tmp, WORKER_DISABLE_CONSUMERS: 'true', API_PUBLIC_URL: 'https://api.zornavo.test', PUBLIC_WEB_URL: 'https://zornavo.test',
-      SMTP_HOST: '', MEILI_URL: 'http://127.0.0.1:1',
+      SMTP_HOST: '', MEILI_URL: '',
     });
     const { NestFactory } = await import('@nestjs/core');
     const { WorkerModule } = await import('../src/worker.module');
@@ -52,10 +52,8 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
       privacy: app.get((await import('../src/privacy/privacy.processor')).PrivacyProcessor),
       dispatcher: app.get((await import('../src/maintenance/dispatcher')).OutboxDispatcher),
       stats: app.get((await import('../src/maintenance/stats')).StatsAggregator),
-      charts: app.get((await import('../src/maintenance/charts')).ChartBuilder),
       retention: app.get((await import('../src/maintenance/retention')).RetentionService),
       partitions: app.get((await import('../src/maintenance/partitions')).PartitionMaintenance),
-      recs: app.get((await import('../src/maintenance/recommendations')).RECOMMENDATIONS_ENGINE),
       notifications: app.get((await import('../src/notifications/notifications.processor')).NotificationsProcessor),
       queues: app.get((await import('../src/common/queues')).QueueService),
       crypto: app.get((await import('../../api/src/common/security/field-encryption.service')).FieldEncryptionService),
@@ -188,7 +186,7 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     const out = await mods.dispatcher.run();
     expect(out.assets).toBeGreaterThanOrEqual(1);
     expect(await mods.queues.queue('media-processing').getJob(`asset-${id}`)).toBeTruthy();
-    expect(await mods.queues.queue('privacy').getJob(`data-export-${req.id}`)).toBeTruthy();
+    expect((await mods.queues.queue('privacy').getJob(`privacy-${req.id}`))?.name).toBe('export');
     await mods.dispatcher.run(); // takror — dublikat yo'q
     expect((await mods.queues.queue('media-processing').getJobs(['waiting'])).filter((j: any) => j.id === `asset-${id}`)).toHaveLength(1);
   });
@@ -197,7 +195,8 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     const user = await newUser({ email: 'u@example.com', emailVerifiedAt: new Date(), displayName: 'Exporter' });
     await prisma.session.create({ data: { userId: user.id, refreshTokenHash: 'secret-hash-value', expiresAt: new Date(Date.now() + 1e9) } }).catch(() => undefined);
     const req = await prisma.dataRequest.create({ data: { userId: user.id, type: 'export' } });
-    const r = await mods.privacy.dataExport({ dataRequestId: req.id }, ctx());
+    const pj = (r: { id: string; type: string }) => ({ version: 1, requestId: r.id, userId: user.id, type: r.type, notBefore: new Date().toISOString(), requestedAt: new Date().toISOString() });
+    const r = await mods.privacy.dataExport(pj(req), ctx());
     expect(r.status).toBe('completed');
     const done = await prisma.dataRequest.findUnique({ where: { id: req.id } });
     expect(done).toMatchObject({ status: 'completed', resultAssetId: r.assetId });
@@ -222,14 +221,19 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     expect(json.sections.profile[0]).toMatchObject({ id: user.id, displayName: 'Exporter', email: 'u@example.com' });
     expect(JSON.stringify(json)).not.toMatch(/refreshTokenHash|passwordHash|tokenVersion/);
     // Ilova ichidagi xabar navbatda (havolasiz — havola faqat emailda)
-    const nj = (await mods.queues.queue('notifications').getJobs(['waiting', 'delayed'])).find((j: any) => j.data?.dedupeKey === `data-export:${req.id}`);
-    expect(nj?.data).toMatchObject({ titleKey: 'notifications.data_export_ready', channels: ['in_app', 'push'] });
+    // NotificationsService.notify (API bilan bir xil yo'l): inbox qatori + `deliver` (faqat push — havola emailda alohida).
+    const inbox = await prisma.notification.findMany({ where: { userId: user.id, titleKey: 'notifications.data_export_ready' } });
+    expect(inbox).toHaveLength(1);
+    const nj = await mods.queues.queue('notifications').getJob(`notif-${inbox[0].id}`);
+    expect(nj?.name).toBe('deliver');
+    expect(nj?.data).toMatchObject({ version: 1, titleKey: 'notifications.data_export_ready', channels: ['push'] });
     expect(JSON.stringify(nj?.data)).not.toContain('X-Amz-Signature');
     // Qayta ishga tushirish — idempotent
-    await expect(mods.privacy.dataExport({ dataRequestId: req.id }, ctx())).resolves.toEqual({ status: 'completed' });
+    await expect(mods.privacy.dataExport(pj(req), ctx())).resolves.toEqual({ status: 'completed' });
+    expect(await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.data_export_ready' } })).toBe(1);
 
     const del = await prisma.dataRequest.create({ data: { userId: user.id, type: 'delete' } });
-    await expect(mods.privacy.accountDeletion({ dataRequestId: del.id }, ctx())).resolves.toEqual({ status: 'completed' });
+    await expect(mods.privacy.accountDeletion(pj(del), ctx())).resolves.toEqual({ status: 'completed' });
     const anon = await prisma.user.findUnique({ where: { id: user.id } });
     expect(anon).toMatchObject({ status: 'deleted', email: null, phone: null });
     expect(anon.deletedAt).toBeTruthy();
@@ -243,32 +247,20 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     const ver = await prisma.contractVersion.create({ data: { templateId: tpl.id, version: 1, texts: { create: [{ locale: 'uz-Latn', body, sha256: sha }] } } });
     await prisma.contractVersion.update({ where: { id: ver.id }, data: { status: 'published', publishedAt: new Date() } }).catch(() => undefined);
     const sig = await prisma.contractSignature.create({ data: { versionId: ver.id, signerUserId: user.id, method: 'checkbox', locale: 'uz-Latn', textSha256: sha, ip: '203.0.113.9', userAgent: 'jest' } });
-    const r = await mods.privacy.contractPdf({ signatureId: sig.id }, ctx());
+    const r = await mods.privacy.contractPdf({ type: 'contract-pdf', signatureId: sig.id }, ctx());
     expect(r.status).toBe('created');
     const row = await prisma.contractSignature.findUnique({ where: { id: sig.id } });
     const pdf = s3.get(B.private, row.pdfStorageKey)!.body;
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(row.pdfSha256).toBe(createHash('sha256').update(pdf).digest('hex'));
     expect(row.pdfAssetId).toBeTruthy();
-    await expect(mods.privacy.contractPdf({ signatureId: sig.id }, ctx())).resolves.toMatchObject({ status: 'exists' });
+    await expect(mods.privacy.contractPdf({ type: 'contract-pdf', signatureId: sig.id }, ctx())).resolves.toMatchObject({ status: 'exists' });
   });
 
-  it('notifications: createNotification idempotent (dedupeKey)', async () => {
-    const user = await newUser();
-    const data = { userId: user.id, type: 'system', titleKey: 'notifications.system', dedupeKey: `t-${randomUUID()}`, channels: ['in_app'] };
-    const a = await mods.notifications.createNotification(data, ctx());
-    const b = await mods.notifications.createNotification(data, ctx());
-    expect(a.notificationId).toBe(b.notificationId);
-    expect(await prisma.notification.count({ where: { userId: user.id } })).toBe(1);
-  });
-
-  it('maintenance SQL: statistika, chartlar, tavsiyalar, partitsiyalar, retention, yuklamalar', async () => {
+  it('maintenance SQL: statistika, partitsiyalar, retention, yuklamalar', async () => {
     await expect(mods.stats.aggregate('2026-01-15')).resolves.toMatchObject({ day: '2026-01-15' });
     await expect(mods.stats.aggregate('2026-01-15')).resolves.toMatchObject({ day: '2026-01-15' }); // idempotent upsert
     expect(await prisma.dailyPlatformStats.count({ where: { date: new Date('2026-01-15T00:00:00Z') } })).toBe(1);
-    await expect(mods.charts.snapshot('daily', '2026-01-15')).resolves.toMatchObject({ start: '2026-01-15' });
-    await expect(mods.charts.snapshot('weekly', '2026-01-18')).resolves.toMatchObject({ start: '2026-01-12', end: '2026-01-18' });
-    await expect(mods.recs.runNightly('2026-01-15')).resolves.toMatchObject({ artists: 0 });
     const part = await mods.partitions.ensure(12, () => mkdtemp(join(tmp, 'p-')));
     expect(part.statements).toBeGreaterThanOrEqual(1);
     const ahead = new Date();
