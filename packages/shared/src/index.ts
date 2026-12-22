@@ -15,3 +15,4 @@ export * from './contracts/worker-jobs';
 export * from './contracts/auth';
 export * from './contracts/client';
 export * from './contracts/studio';
+export * from './contracts/legal';

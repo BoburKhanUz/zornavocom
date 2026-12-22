@@ -979,6 +979,7 @@ model User {
   pushTokens              PushToken[]
   reports                 Report[]
   contractSignatures      ContractSignature[]
+  termsAcceptances        UserTermsAcceptance[]
   subscriptions           Subscription[]
   subscriptionMemberships SubscriptionMember[]
   payments                Payment[]
@@ -3127,9 +3128,10 @@ model ContractVersion {
   createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  template   ContractTemplate      @relation(fields: [templateId], references: [id], onDelete: Restrict)
-  texts      ContractVersionText[]
-  signatures ContractSignature[]
+  template    ContractTemplate      @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  texts       ContractVersionText[]
+  signatures  ContractSignature[]
+  acceptances UserTermsAcceptance[]
 
   @@unique([templateId, version])
   @@map("contract_versions")
@@ -3192,6 +3194,32 @@ model ContractSignature {
   @@index([pdfAssetId])
   @@index([otpCodeId])
   @@map("contract_signatures")
+}
+
+/// Tinglovchining ommaviy hujjat (oferta, maxfiylik) versiyasini qabul qilishi ("roziman" — ro'yxatdan o'tishda
+/// yoki yangi versiya kuchga kirgach). Dalil sifatida: versiya, matn xeshi, vaqt, IP. O'zgartirilmaydi.
+model UserTermsAcceptance {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  versionId  String   @map("version_id") @db.Uuid
+  /// contract_templates.code (terms_of_use | privacy_policy).
+  code       String   @db.VarChar(64)
+  version    Int
+  locale     String   @db.VarChar(8)
+  textSha256 String?  @map("text_sha256") @db.VarChar(64)
+  /// registration | banner | settings
+  source     String   @db.VarChar(32)
+  ip         String?  @db.Inet
+  userAgent  String?  @map("user_agent") @db.VarChar(512)
+  acceptedAt DateTime @default(now()) @map("accepted_at") @db.Timestamptz(3)
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contractVersion ContractVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, versionId])
+  @@index([versionId])
+  @@index([userId, code, acceptedAt(sort: Desc)])
+  @@map("user_terms_acceptances")
 }
 
 // =====================================================================

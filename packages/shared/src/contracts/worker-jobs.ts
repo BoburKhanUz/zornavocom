@@ -11,6 +11,7 @@ import {
   SEARCH_INDEX_QUEUE,
   searchIndexJobSchema,
 } from './discovery';
+import { legalChangeNotifyJobSchema } from './legal';
 import { LISTENER_QUEUES, NOTIFICATION_JOB_NAME, notificationJobSchema, privacyJobSchema } from './listener';
 import {
   moderationDecidedEventSchema,
@@ -90,6 +91,8 @@ export const JOBS = {
   releaseFanoutChunk: 'release-fanout-chunk',
   pushReceipts: 'push-receipts',
   sendCampaign: 'send-campaign',
+  /** Huquqiy hujjat yangi versiyasi (13²-modda: 30 kun oldin xabar) — foydalanuvchilarga bo'laklab. */
+  legalChangeNotify: 'legal-change-notify',
   // royalty
   royaltyCalculate: 'royalty-calculate',
   // billing (API BillingJobsService bajaradi)
@@ -224,6 +227,7 @@ export const jobPayloadSchemas = {
   [JOBS.releaseFanoutChunk]: releaseFanoutChunkJobSchema,
   [JOBS.pushReceipts]: pushReceiptsJobSchema,
   [JOBS.sendCampaign]: sendCampaignJobSchema,
+  [JOBS.legalChangeNotify]: legalChangeNotifyJobSchema,
   [JOBS.royaltyCalculate]: royaltyCalculateJobSchema,
   [JOBS.billingSweep]: billingJobPayloadSchemas[BILLING_JOBS.sweep],
   [JOBS.billingCharge]: billingJobPayloadSchemas[BILLING_JOBS.charge],
@@ -277,6 +281,7 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.releaseFanoutChunk]: QUEUES.notifications,
   [JOBS.pushReceipts]: QUEUES.notifications,
   [JOBS.sendCampaign]: QUEUES.notifications,
+  [JOBS.legalChangeNotify]: QUEUES.notifications,
   [JOBS.royaltyCalculate]: QUEUES.royalty,
   [JOBS.billingSweep]: QUEUES.billing,
   [JOBS.billingCharge]: QUEUES.billing,
@@ -376,6 +381,8 @@ export function defaultJobId<N extends JobName>(name: N, data: JobPayload<N>): s
       return `notif-${String(d.notificationId)}`;
     case JOBS.releaseFanout:
       return `fanout-${String(d.targetType)}-${String(d.targetId)}`;
+    case JOBS.legalChangeNotify:
+      return `legal-notify-${String(d.versionId)}-${String(d.afterUserId ?? 'start')}`;
     case JOBS.privacyExport:
     case JOBS.privacyDelete:
       return `privacy-${String(d.requestId)}`;
