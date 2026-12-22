@@ -308,7 +308,8 @@
       "newEmail": "Yangi email",
       "emailInvalid": "Yangi email va joriy parolni kiriting",
       "emailChangeSent": "{email} manziliga tasdiqlash havolasi yuborildi",
-      "needsTotp": "Ikki bosqichli tekshiruv yoqilgan: bu amal uchun ilovadagi kod kerak"
+      "needsTotp": "Ikki bosqichli tekshiruv yoqilgan: bu amal uchun ilovadagi kod kerak",
+      "justNow": "hozirgina"
     }
   },
   "auth": {

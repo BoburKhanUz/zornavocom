@@ -49,11 +49,12 @@ export function describeUserAgent(ua: string | null): string | null {
   return [browser, os].filter(Boolean).join(' · ') || null;
 }
 
-function relativeTime(iso: string, locale: string): string {
+/** `null` — bir daqiqadan kam (UI `justNow` tarjimasini ko'rsatadi; ba'zi brauzerlarda uz uchun ICU ma'lumoti yo'q). */
+function relativeTime(iso: string, locale: string): string | null {
   const diffSec = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat(locale.startsWith('uz') ? 'uz' : locale, { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const abs = Math.abs(diffSec);
-  if (abs < 60) return rtf.format(0, 'second');
+  if (abs < 60) return null;
   if (abs < 3600) return rtf.format(Math.round(diffSec / 60), 'minute');
   if (abs < 86_400) return rtf.format(Math.round(diffSec / 3600), 'hour');
   return rtf.format(Math.round(diffSec / 86_400), 'day');
@@ -80,7 +81,9 @@ function SessionRow({ s, onRevoke, busy }: { s: SessionInfo; onRevoke(): void; b
           )}
         </p>
         <p className="truncate text-sm text-fg-2">
-          {[place, t('lastActive', { time: relativeTime(s.lastUsedAt, locale) })].filter(Boolean).join(' · ')}
+          {[place, t('lastActive', { time: relativeTime(s.lastUsedAt, locale) ?? t('justNow') })]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </div>
       {!s.current && (

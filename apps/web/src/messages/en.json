@@ -308,7 +308,8 @@
       "newEmail": "New email",
       "emailInvalid": "Enter the new email and your current password",
       "emailChangeSent": "We sent a confirmation link to {email}",
-      "needsTotp": "Two-step verification is on: this action needs your authenticator code"
+      "needsTotp": "Two-step verification is on: this action needs your authenticator code",
+      "justNow": "just now"
     }
   },
   "auth": {
