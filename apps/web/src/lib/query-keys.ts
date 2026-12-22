@@ -1,0 +1,15 @@
+export const qk = {
+  home: ['home'] as const,
+  track: (id: string) => ['track', id] as const,
+  artist: (id: string) => ['artist', id] as const,
+  album: (id: string) => ['album', id] as const,
+  playlist: (id: string) => ['playlist', id] as const,
+  genres: ['genres'] as const,
+  genre: (id: string) => ['genre', id] as const,
+  chart: (p: string) => ['chart', p] as const,
+  search: (q: string) => ['search', q] as const,
+  liked: ['library', 'liked'] as const,
+  playlists: ['library', 'playlists'] as const,
+  following: ['library', 'following'] as const,
+  history: ['library', 'history'] as const,
+};

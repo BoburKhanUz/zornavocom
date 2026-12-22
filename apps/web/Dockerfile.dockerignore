@@ -1,0 +1,16 @@
+# BuildKit `apps/web/Dockerfile` uchun shu faylni ishlatadi (kontekst — repozitoriy ildizi)
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.claude
+**/.env
+**/.env.*
+!.env.example
+infra
+design
+docs

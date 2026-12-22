@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import en from './en.json';
+import ru from './ru.json';
+import uzCyrl from './uz-Cyrl.json';
+import uzLatn from './uz-Latn.json';
+
+const keys = (o: object, p = ''): string[] =>
+  Object.entries(o).flatMap(([k, v]) =>
+    v && typeof v === 'object' ? keys(v as object, `${p}${k}.`) : [`${p}${k}`],
+  );
+
+const placeholders = (s: string) => (s.match(/\{(\w+)/g) ?? []).sort();
+
+describe('tarjimalar', () => {
+  const base = keys(uzLatn);
+  const get = (o: object, path: string) =>
+    path.split('.').reduce<unknown>((acc, k) => (acc as Record<string, unknown>)[k], o) as string;
+  for (const [name, msgs] of Object.entries({ 'uz-Cyrl': uzCyrl, ru, en })) {
+    it(`${name}: barcha kalitlar mavjud`, () => {
+      expect(keys(msgs).sort()).toEqual([...base].sort());
+    });
+    it(`${name}: o'zgaruvchilar bir xil`, () => {
+      for (const k of base)
+        expect(placeholders(get(msgs, k)), k).toEqual(placeholders(get(uzLatn, k)));
+    });
+  }
+  it('kirill tarjimada lotin harflari qolmagan (brend va atamalardan tashqari)', () => {
+    const allowed =
+      /\b(Zornavo|Google|Telegram|Email|email|Premium|Lossless|FLAC|EP|SMS|Enter|E|XX|plural|other|terms|privacy)\b/g;
+    for (const k of keys(uzCyrl)) {
+      let v = get(uzCyrl, k).replace(/<\/?\w+>/g, '');
+      // ICU: {count, plural, other {# та …}} — faqat o'zgaruvchi nomlari va kalit so'zlarni olib tashlaymiz
+      v = v.replace(/\{\s*\w+\s*(,\s*\w+\s*,?)?/g, '').replace(allowed, '');
+      expect(/[A-Za-z]/.test(v), `${k}: ${v}`).toBe(false);
+    }
+  });
+});
