@@ -6,6 +6,9 @@ import { Badge, Button, PageHeader, StatusBadge, Tooltip, formatRelative, toast,
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { canApproveRequest } from '@/lib/permissions';
+import { useResource } from '@/lib/hooks';
+import { errorCode } from '@/lib/errors';
+import { errorText } from '@/lib/api-ext/error-text';
 import { ADMIN_ACCOUNTS } from '@/lib/mock-data';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
@@ -16,14 +19,15 @@ export default function ApprovalsPage() {
   const api = getApi();
   const qc = useQueryClient();
   const stepUp = useStepUp();
-  const who = (id: string | null) => (id ? ADMIN_ACCOUNTS.find((a) => a.id === id)?.displayName ?? id : '—');
+  const admins = useResource('admins');
+  const who = (id: string | null) => (id ? admins.data?.find((a) => a.id === id)?.displayName ?? ADMIN_ACCOUNTS.find((a) => a.id === id)?.displayName ?? id.slice(0, 8) : '—');
   const decide = async (r: ApprovalRequest, ok: boolean) => {
     if (!(await stepUp(r.action === 'royalties.approve' ? 'royalties.approve' : 'roles.change'))) return;
     try {
       const res = await api.decideApproval(r.id, ok);
       qc.setQueryData<ApprovalRequest[]>(['res', 'approvals'], (l) => l?.map((x) => (x.id === res.id ? res : x)));
       toast.success(ok ? t('approvals.approvedMsg') : t('approvals.rejectedMsg'));
-    } catch { toast.error(t('royalties.ownRequest')); }
+    } catch (e) { toast.error(errorCode(e) === 'FOUR_EYES_SELF' ? t('royalties.ownRequest') : errorText(e, t)); }
   };
   return (
     <>

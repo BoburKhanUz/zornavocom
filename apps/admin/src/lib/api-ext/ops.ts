@@ -34,6 +34,15 @@ export interface PushCompose {
   audience: PushAudience;
   scheduledAt?: string | null;
 }
+/** POST /admin/royalties/runs/:id/verify: saqlangan natija qayta hisoblash bilan solishtiriladi. */
+export interface RunVerify {
+  runId: string;
+  storedHash: string;
+  currentHash: string;
+  inputsMatch: boolean;
+  resultMatch: boolean;
+}
+
 export interface AuditQuery {
   q?: string;
   action?: string;
@@ -102,7 +111,7 @@ const real = () => {
     syncRevenue: (id: string) => c.post<RoyaltyPeriodDetail>(`/admin/royalties/periods/${id}/sync-revenue`, {}),
     runCalculation: (periodId: string) => c.post<RoyaltyRunSummary>(`/admin/royalties/periods/${periodId}/runs`, { inline: true }),
     run: (runId: string) => c.get<RoyaltyRunDetail>(`/admin/royalties/runs/${runId}`),
-    verifyRun: (runId: string) => c.post<{ ok: boolean }>(`/admin/royalties/runs/${runId}/verify`, {}),
+    verifyRun: (runId: string) => c.post<RunVerify>(`/admin/royalties/runs/${runId}/verify`, {}),
     requestRunApproval: (runId: string, reason?: string) => c.post<{ id: string }>(`/admin/royalties/runs/${runId}/request-approval`, { reason }),
     closePeriod: (id: string) => c.post<RoyaltyPeriodDetail>(`/admin/royalties/periods/${id}/close`, {}),
     balances: () => c.get<HolderBalanceView[]>('/admin/royalties/balances'),
@@ -193,7 +202,7 @@ const mock = (): OpsApi => {
     syncRevenue: async () => { throw new ApiRequestError(501, 'MOCK', 'mock'); },
     runCalculation: async () => { throw new ApiRequestError(501, 'MOCK', 'mock'); },
     run: async () => { throw new ApiRequestError(501, 'MOCK', 'mock'); },
-    verifyRun: async () => wait({ ok: true }),
+    verifyRun: async (runId) => wait({ runId, storedHash: '', currentHash: '', inputsMatch: true, resultMatch: true }),
     requestRunApproval: async () => { throw new ApiRequestError(501, 'MOCK', 'mock'); },
     closePeriod: async () => { throw new ApiRequestError(501, 'MOCK', 'mock'); },
     balances: async () => wait((await api.list('payees')).map((p, i) => ({ holderType: 'artist' as const, holderId: `h${i}`, holderName: p.name, availableMinor: String(p.amountUzs * 100), heldMinor: '0', inFlightMinor: '0' }))),

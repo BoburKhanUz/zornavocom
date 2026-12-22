@@ -112,14 +112,15 @@ export class AdminSecurityController implements OnModuleInit {
     const [u, set, assignments] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { displayName: true, email: true, phone: true, mfaEnabled: true } }),
       this.permissions.forUser(user),
-      this.prisma.adminRoleAssignment.findMany({ where: { userId: user.id }, select: { adminRoleId: true } }),
+      this.prisma.adminRoleAssignment.findMany({ where: { userId: user.id }, select: { adminRole: { select: { code: true } } } }),
     ]);
     return {
       id: user.id,
       displayName: u.displayName,
       email: u.email ?? '',
       phone: u.phone ? maskPhone(u.phone) : null,
-      roleIds: assignments.map((a) => a.adminRoleId),
+      // Ko'rsatish uchun rol kodlari (masalan `super_admin`); boshqaruv endpoint'lari esa rol UUID'larini ishlatadi.
+      roleIds: assignments.map((a) => a.adminRole.code),
       permissions: set.all ? [...ADMIN_PERMISSIONS] : ADMIN_PERMISSIONS.filter((p) => set.codes.has(p)),
       totpEnabled: u.mfaEnabled,
     };

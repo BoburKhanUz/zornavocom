@@ -64,6 +64,20 @@ export function RealRoyalties() {
     }
   };
 
+  // Kirimlar o'zgargan bo'lsa (yangi to'lov/tinglash) — qayta hisoblash kerak; natija mos kelmasa — jiddiy ogohlantirish.
+  const verify = async (runId: string) => {
+    setBusy('verify');
+    try {
+      const r = await opsApi().verifyRun(runId);
+      if (r.inputsMatch && r.resultMatch) toast.success(t('xRoyalty.verified'));
+      else if (!r.inputsMatch) toast.warning(t('xRoyalty.inputsChanged'));
+      else toast.error(t('xRoyalty.resultMismatch'));
+    } catch (e) {
+      toast.error(errorText(e, t));
+    } finally {
+      setBusy(null);
+    }
+  };
   const status = detail.data?.status ?? 'open';
   const stage = ROYALTY_UI_STAGES.indexOf(royaltyUiStage(status, !!pendingId));
   const locked = status === 'approved' || status === 'closed';
@@ -96,7 +110,7 @@ export function RealRoyalties() {
             />
             <CardBody className="flex flex-col gap-5">
               <Stepper steps={ROYALTY_UI_STAGES.map((s) => ({ id: s, label: t(`status.${s}`) }))} current={stage} completed={new Set(ROYALTY_UI_STAGES.map((_, i) => i).filter((i) => i < stage))} />
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
                 <KpiCard label={t('xRoyalty.net')} value={minorToUzs(run?.netRevenueMinor)} format={(v) => formatUzs(v, locale)} />
                 <KpiCard label={t('royalties.pool')} value={minorToUzs(run?.poolMinor)} format={(v) => formatUzs(v, locale)} hint={run ? `${t('royalties.platformShare')}: ${run.config.platformShareBps / 100}%` : undefined} />
                 <KpiCard label={t('cols.streams')} value={run ? run.totalCountedPlays + run.totalHeldPlays : 0} format={(v) => formatCompact(v, locale)} hint={run && run.totalHeldPlays ? `${t('xRoyalty.held')}: ${formatNumber(run.totalHeldPlays, locale)}` : undefined} />
@@ -109,7 +123,7 @@ export function RealRoyalties() {
                 <div className="flex flex-wrap gap-2">
                   {!locked && can('royalty.calculate') && <Button variant="secondary" disabled={busy !== null} onClick={() => void act('sync', () => opsApi().syncRevenue(detail.data!.id), t('xRoyalty.synced'))}><RefreshCw /> {t('xRoyalty.sync')}</Button>}
                   {!locked && !pending && can('royalty.calculate') && <Button disabled={busy !== null} loading={busy === 'run'} onClick={() => void act('run', () => opsApi().runCalculation(detail.data!.id), t('xRoyalty.calculated'))}><Play /> {t('royalties.run')}</Button>}
-                  {runReady && !locked && can('royalty.calculate') && <Button variant="ghost" disabled={busy !== null} onClick={() => void act('verify', async () => { const r = await opsApi().verifyRun(run!.id); if (!r.ok) throw new Error('mismatch'); }, t('xRoyalty.verified'))}><ShieldCheck /> {t('xRoyalty.verify')}</Button>}
+                  {runReady && !locked && can('royalty.calculate') && <Button variant="ghost" disabled={busy !== null} onClick={() => void verify(run!.id)}><ShieldCheck /> {t('xRoyalty.verify')}</Button>}
                   {runReady && !locked && !pending && can('royalty.calculate') && <Button disabled={busy !== null} onClick={() => void act('request', () => opsApi().requestRunApproval(run!.id), t('royalties.requested'))}><Send /> {t('royalties.requestApproval')}</Button>}
                   {pending && can('royalty.approve') && <Button disabled={own || busy !== null} onClick={() => void act('approve', () => getApi().decideApproval(pending.id, true), t('royalties.approved'))}><Lock /> {t('royalties.approve')}</Button>}
                   {status === 'approved' && can('royalty.approve') && <Button variant="secondary" disabled={busy !== null} onClick={() => void act('close', () => opsApi().closePeriod(detail.data!.id), t('xRoyalty.closed'))}>{t('xRoyalty.close')}</Button>}
@@ -117,8 +131,8 @@ export function RealRoyalties() {
               </div>
             </CardBody>
           </Card>
-          <div className="grid gap-4 2xl:grid-cols-2">
-            <Card>
+          <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
+            <Card className="min-w-0">
               <CardHeader title={t('xRoyalty.preview')} description={run?.completedAt ? formatDateTime(run.completedAt, locale) : undefined} />
               {!run ? <CardBody className="text-sm text-fg-subtle">{t('xRoyalty.noRun')}</CardBody> : !runDetail.data ? <CardBody><Skeleton className="h-48" /></CardBody> : (
                 <div className="overflow-x-auto">
@@ -139,7 +153,7 @@ export function RealRoyalties() {
                 </div>
               )}
             </Card>
-            <Card>
+            <Card className="min-w-0">
               <CardHeader title={t('xRoyalty.topTracks')} />
               {!runDetail.data ? <CardBody><Skeleton className="h-48" /></CardBody> : (
                 <ul className="divide-y divide-line text-sm">
@@ -147,7 +161,7 @@ export function RealRoyalties() {
                     <li key={tr.trackId} className="flex items-center gap-3 px-5 py-2.5">
                       <span className="min-w-0 flex-1 truncate text-fg">{tr.trackTitle}</span>
                       <span className="tabular text-fg-muted">{formatNumber(tr.countedPlays, locale)}{tr.excludedPlays ? <span className="ml-1 text-xs text-red-300">−{formatNumber(tr.excludedPlays, locale)}</span> : null}</span>
-                      <span className="w-32 text-right tabular text-fg">{formatUzs(minorToUzs(tr.amountMinor), locale)}</span>
+                      <span className="shrink-0 text-right tabular text-fg sm:w-32">{formatUzs(minorToUzs(tr.amountMinor), locale)}</span>
                     </li>
                   ))}
                 </ul>

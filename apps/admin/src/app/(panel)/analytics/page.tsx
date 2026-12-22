@@ -45,8 +45,8 @@ export default function AnalyticsPage() {
           <TimeSeriesChart data={analytics.dau} xKey="date" series={[{ key: 'dau', label: 'DAU' }, { key: 'wau', label: 'WAU' }, { key: 'mau', label: 'MAU' }]} valueFormat={(v) => formatCompact(v, locale)} title={t('analytics.usersChart')} />
         </CardBody>
       </Card>
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card>
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card className="min-w-0">
           <CardHeader title={t('analytics.retention')} description={t('analytics.retentionHint')} />
           <CardBody className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-separate border-spacing-1 text-xs">

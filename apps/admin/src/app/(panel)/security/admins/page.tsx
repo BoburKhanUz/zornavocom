@@ -53,7 +53,7 @@ export default function AdminsPage() {
           { id: 'name', header: t('cols.name'), primary: true, sortValue: (a) => a.displayName, cell: (a) => <span className="flex flex-col"><span className="font-medium text-fg">{a.displayName}{a.id === me.id && <Badge tone="accent" className="ml-2">{t('approvals.own')}</Badge>}</span><span className="text-xs text-fg-subtle">{a.email}</span></span> },
           { id: 'roles', header: t('cols.roles'), cell: (a) => <span className="flex flex-wrap gap-1">{a.roleIds.map((r) => <Badge key={r} tone={roleLabel(r) === t('roles.super_admin') ? 'accent' : 'neutral'}>{roleLabel(r)}</Badge>)}</span> },
           { id: 'totp', header: t('admins.totp'), cell: (a) => (a.totp ? <ShieldCheck className="size-4 text-emerald-400" aria-label="2FA ✓" /> : <ShieldOff className="size-4 text-red-400" aria-label="2FA ✗" />) },
-          { id: 'login', header: t('cols.lastLogin'), sortValue: (a) => a.lastLoginAt, cell: (a) => formatRelative(a.lastLoginAt, locale), hideOnMobile: true },
+          { id: 'login', header: t('cols.lastLogin'), sortValue: (a) => a.lastLoginAt, cell: (a) => (a.lastLoginAt ? formatRelative(a.lastLoginAt, locale) : '—'), hideOnMobile: true },
           { id: 'status', header: t('cols.status'), cell: (a) => <StatusBadge status={a.status} /> },
         ]}
         rowActions={(a) => can('admins.manage') && a.id !== me.id && a.status === 'active' && <Button size="sm" variant="danger-ghost" onClick={() => setDisable(a)}><UserMinus /> {t('admins.disable')}</Button>}

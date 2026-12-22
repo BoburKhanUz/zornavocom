@@ -88,6 +88,6 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
     maintenanceMessage: maintenance.message?.['uz-Latn'] ?? '',
     minAppVersion: { ios: '0.0.0', android: '0.0.0' },
     forceUpdate: false,
-    announcement: { enabled: false, text: { 'uz-Latn': '', 'uz-Cyrl': '', ru: '', en: '' }, tone: 'info' },
+    announcement: { enabled: false, text: {}, tone: 'info' },
   };
 }

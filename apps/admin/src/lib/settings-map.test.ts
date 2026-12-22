@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlatformSettings } from '@zornavo/shared';
+import { platformSettingsSchema, type PlatformSettings } from '@zornavo/shared';
 import { fromApiSettings, toApprovalRequest, toSettingChanges } from './settings-map';
 
 const s = {
@@ -46,6 +46,9 @@ describe('fromApiSettings', () => {
     expect(s.minPayoutUzs).toBe(50_000);
     expect(s.maintenanceMode).toBe(true);
     expect(s.maintenanceMessage).toBe('Texnik ishlar');
+  });
+  it('natija forma sxemasidan o\'tadi (aks holda "Saqlash" jim turib qoladi)', () => {
+    expect(platformSettingsSchema.safeParse(fromApiSettings({})).success).toBe(true);
   });
   it("round-trip: toSettingChanges qiymatlari qayta o'qilganda bir xil", () => {
     const s = fromApiSettings({});

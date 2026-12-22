@@ -12,6 +12,7 @@ import {
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { toSettingChanges } from '@/lib/settings-map';
+import { errorText } from '@/lib/api-ext/error-text';
 
 const SMS_LABELS = { eskiz: 'Eskiz', playmobile: 'Playmobile', onlinegroup: 'OnlineGroup (sms.onlinegroup.uz)' } as const;
 
@@ -34,13 +35,19 @@ export default function SettingsPage() {
     if (unsupported.length) toast.warning(t('settings.unsupported', { fields: unsupported.join(', ') }));
     if (!changes.length) return;
     // Oddiy kalitlar darhol qo'llanadi (200); sezgirlari (SMS budjeti, OTP chegaralari, ...) — 202, boshqa admin tasdig'iga.
-    const r = await api.updateSettings(changes);
+    let r;
+    try {
+      r = await api.updateSettings(changes);
+    } catch (e) {
+      toast.error(errorText(e, t));
+      return;
+    }
     void qc.invalidateQueries({ queryKey: ['res', 'approvals'] });
     void qc.invalidateQueries({ queryKey: ['settings'] });
     form.reset(v);
     if (r.pending.length) toast.success(t('settings.sentForApproval'), { description: t('settings.sentForApprovalBody', { count: r.pending.length }) });
     else toast.success(t('settings.saved'));
-  });
+  }, (errs) => toast.error(`${t('validation.invalid')}: ${Object.keys(errs).join(', ')}`));
 
   if (q.isLoading || !q.data) return (<><PageHeader title={t('settings.title')} description={t('settings.subtitle')} /><Skeleton className="h-96 max-w-4xl rounded-xl" /></>);
 
