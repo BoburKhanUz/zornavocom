@@ -1,0 +1,117 @@
+'use client';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { Download, Info, Landmark, Lock, Sparkles, Wallet } from 'lucide-react';
+import type { RevenueStatement } from '@zornavo/shared';
+import { Button, Callout, Card, CardBody, CardHeader, DataTable, EmptyState, Field, Input, KpiCard, PageHeader, Select, StatusBadge, downloadCsv, formatDate, formatNumber, formatPercent, formatUzs, type Column } from '@zornavo/panel-ui';
+import { useT } from '@/lib/i18n';
+import { getApi } from '@/lib/api';
+import { useSession } from '@/components/session';
+
+export default function RevenuePage() {
+  const { t, locale } = useT();
+  const { mode, can } = useSession();
+  const api = getApi();
+  const allowed = can('revenue.view');
+  const q = useQuery({ queryKey: ['statements', mode], queryFn: () => api.statements(mode), enabled: allowed });
+  const bank = useQuery({ queryKey: ['bank'], queryFn: () => api.bankDetails(), enabled: allowed && can('bank.edit') });
+  const periodLabel = (p: string) => formatDate(`${p}-01`, locale, { month: 'long', year: 'numeric' });
+
+  if (!allowed) {
+    return (
+      <>
+        <PageHeader title={t('revenue.title')} />
+        <Card>
+          <EmptyState icon={<Lock />} title={t('revenue.title')} description={t('revenue.noAccess')} />
+        </Card>
+      </>
+    );
+  }
+
+  const columns: Column<RevenueStatement>[] = [
+    { id: 'period', header: t('revenue.period'), primary: true, cell: (r) => <span className="font-medium capitalize text-fg">{periodLabel(r.period)}</span>, sortValue: (r) => r.period },
+    { id: 'streams', header: t('revenue.countedStreams'), align: 'right', cell: (r) => formatNumber(r.countedStreams, locale), sortValue: (r) => r.countedStreams },
+    { id: 'share', header: t('revenue.share'), align: 'right', cell: (r) => formatPercent(r.countedStreams / r.totalPlatformStreams, locale, 3), hideOnMobile: true },
+    { id: 'gross', header: t('revenue.gross'), align: 'right', cell: (r) => formatUzs(r.grossUzs, locale) },
+    { id: 'net', header: t('revenue.net'), align: 'right', cell: (r) => <span className="font-semibold text-fg">{formatUzs(r.netUzs, locale)}</span> },
+    { id: 'status', header: t('revenue.status'), cell: (r) => <StatusBadge status={r.status} /> },
+  ];
+  const total = q.data?.reduce((s, r) => s + r.countedStreams, 0) ?? 0;
+
+  return (
+    <>
+      <PageHeader title={t('revenue.title')} description={t('revenue.subtitle')} />
+      <Callout tone="accent" icon={<Sparkles />} title={t('revenue.freeTitle')} className="mb-6">
+        {t('revenue.freeBody')}
+      </Callout>
+      <div className="grid gap-3 sm:grid-cols-3 lg:gap-4">
+        <KpiCard label={t('revenue.balance')} value={0} format={(v) => formatUzs(v, locale)} icon={<Wallet />} hint={t('revenue.payoutDisabled')} loading={q.isLoading} />
+        <KpiCard label={t('revenue.countedStreams')} value={total} icon={<Info />} hint={`6 ${t('common.month').toLowerCase()}`} loading={q.isLoading} />
+        <KpiCard label={t('revenue.net')} value={0} format={(v) => formatUzs(v, locale)} icon={<Landmark />} hint={t('revenue.payoutDisabled')} loading={q.isLoading} />
+      </div>
+      <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">
+          <h2 className="mb-3 text-base font-semibold text-fg">{t('revenue.statements')}</h2>
+          <DataTable
+            label={t('revenue.statements')}
+            rows={q.data}
+            loading={q.isLoading}
+            error={q.error}
+            onRetry={() => q.refetch()}
+            columns={columns}
+            getRowId={(r) => r.period}
+            toolbar={
+              <Button variant="secondary" size="sm" disabled={!q.data} onClick={() => downloadCsv('zornavo-revenue.csv', [['period', 'counted_streams', 'gross_uzs', 'net_uzs', 'status'], ...(q.data ?? []).map((r) => [r.period, r.countedStreams, r.grossUzs, r.netUzs, r.status])])}>
+                <Download /> {t('common.exportCsv')}
+              </Button>
+            }
+          />
+          <Card className="mt-4">
+            <CardBody className="flex gap-3 text-sm">
+              <Info className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
+              <div>
+                <p className="font-semibold text-fg">{t('revenue.howItWorks')}</p>
+                <p className="mt-1 text-fg-muted">{t('revenue.formula')}</p>
+              </div>
+            </CardBody>
+          </Card>
+        </div>
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader title={t('revenue.payoutTitle')} description={t('revenue.payoutBody', { min: formatUzs(100000, locale) })} />
+            <CardBody>
+              <fieldset disabled className="flex flex-col gap-4 opacity-60">
+                <Field label={t('revenue.amount')}>
+                  <Input value="0" readOnly />
+                </Field>
+                <Field label={t('revenue.method')}>
+                  <Select value="bank_account" options={[{ value: 'bank_account', label: t('revenue.bankAccount') }, { value: 'card', label: t('revenue.card') }]} disabled />
+                </Field>
+                <Button disabled>{t('revenue.requestPayout')}</Button>
+              </fieldset>
+              <p className="mt-3 text-xs text-fg-subtle">{t('revenue.payoutDisabled')}</p>
+            </CardBody>
+          </Card>
+          {can('bank.edit') && (
+            <Card>
+              <CardHeader title={t('revenue.bankOnFile')} />
+              <CardBody className="flex flex-col gap-3">
+                {bank.data ? (
+                  <div className="rounded-lg border border-line p-3 text-sm">
+                    <p className="font-medium text-fg">{bank.data.bankName}</p>
+                    <p className="tabular text-fg-muted">{bank.data.accountMasked}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-fg-muted">{t('settings.noBank')}</p>
+                )}
+                <Button variant="secondary" asChild>
+                  <Link href="/settings?tab=payout">{t('revenue.manageBank')}</Link>
+                </Button>
+              </CardBody>
+            </Card>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
