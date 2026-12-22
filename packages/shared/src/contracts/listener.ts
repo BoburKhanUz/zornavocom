@@ -441,8 +441,8 @@ export const unreadCountSchema = z.object({ unread: z.number().int() });
 export const markReadSchema = z.object({ ids: z.array(uuid).min(1).max(200) }).or(z.object({ all: z.literal(true) }));
 export type MarkRead = z.infer<typeof markReadSchema>;
 
-/** Foydalanuvchi o'zgartira oladigan kanallar. */
-export const USER_NOTIFICATION_CHANNELS = ['in_app', 'push', 'email'] as const satisfies readonly (typeof NOTIFICATION_CHANNELS)[number][];
+/** Foydalanuvchi o'zgartira oladigan kanallar (ilova ichidagi inbox doim yoziladi). `system` turi o'chirilmaydi. */
+export const USER_NOTIFICATION_CHANNELS = ['push', 'email'] as const satisfies readonly (typeof NOTIFICATION_CHANNELS)[number][];
 export const notificationPreferenceSchema = z.object({
   type: z.enum(NOTIFICATION_TYPES),
   channel: z.enum(USER_NOTIFICATION_CHANNELS),
@@ -527,7 +527,7 @@ export const dataRequestSchema = z.object({
 });
 export type DataRequestView = z.infer<typeof dataRequestSchema>;
 export const dataRequestListSchema = z.object({ items: z.array(dataRequestSchema) });
-export const accountDeletionSchema = z.object({ reason: z.string().trim().max(1000).optional() });
+export const accountDeletionSchema = z.object({ reason: z.string().trim().max(1000).optional() }).default({});
 
 // =====================================================================
 // Kutubxona umumiy ko'rinishi
