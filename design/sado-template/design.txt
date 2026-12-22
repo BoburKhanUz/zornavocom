@@ -1,0 +1,444 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Home, Search, Library, Disc, Mic2, Heart, 
+  Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, 
+  Volume2, Volume1, VolumeX, ListMusic, Maximize2, 
+  MoreHorizontal, ChevronDown, Music2, Bell, Settings,
+  Download, Share2, X, User, LogOut, Globe, Shield, Smartphone
+} from 'lucide-react';
+
+// --- KENGAYTIRILGAN MOCK DATA ---
+const ALL_TRACKS = [
+  { id: 1, title: "Ona", artist: "Konsta", album: "Odamlar Nima Deydi", duration: "3:42", cover: "bg-gradient-to-br from-stone-700 to-stone-900", genre: "Hip-Hop" },
+  { id: 2, title: "Yomg'ir", artist: "Shohruhxon", album: "Yomg'ir", duration: "3:15", cover: "bg-gradient-to-br from-blue-700 to-slate-900", genre: "Pop" },
+  { id: 3, title: "Malikam", artist: "Tohir Sodiqov", album: "Bolalar", duration: "4:05", cover: "bg-gradient-to-br from-indigo-700 to-purple-900", genre: "Retro" },
+  { id: 4, title: "Boringga Shukr", artist: "Munisa Rizayeva", album: "Single", duration: "3:30", cover: "bg-gradient-to-br from-pink-700 to-rose-900", genre: "Pop" },
+  { id: 5, title: "Qora Atirgullar", artist: "Yulduz Usmonova", album: "Xitlar", duration: "4:12", cover: "bg-gradient-to-br from-red-800 to-red-950", genre: "Estrada" },
+  { id: 6, title: "Majnun", artist: "Shohjahon Jo'rayev", album: "Klassika", duration: "5:10", cover: "bg-gradient-to-br from-emerald-700 to-teal-900", genre: "Maqom" },
+  { id: 7, title: "Kelibdi", artist: "Tohir Sodiqov", album: "Bolalar", duration: "3:55", cover: "bg-gradient-to-br from-amber-700 to-orange-900", genre: "Retro" },
+  { id: 8, title: "Unutmoq", artist: "Rayhon", album: "Single", duration: "3:22", cover: "bg-gradient-to-br from-cyan-700 to-blue-900", genre: "Pop" },
+];
+
+const CATEGORIES = [
+  { id: 1, name: "Milliy Pop", color: "from-yellow-600 to-orange-800" },
+  { id: 2, name: "Maqom", color: "from-emerald-600 to-teal-800" },
+  { id: 3, name: "Hip-Hop", color: "from-slate-600 to-gray-800" },
+  { id: 4, name: "Raqsabop", color: "from-pink-600 to-rose-800" },
+  { id: 5, name: "Retro Xitlar", color: "from-blue-600 to-indigo-800" },
+  { id: 6, name: "Jazz & Blues", color: "from-purple-600 to-violet-800" },
+  { id: 7, name: "To'y Bob", color: "from-red-600 to-orange-800" },
+  { id: 8, name: "Sokin Taronalar", color: "from-teal-600 to-cyan-800" },
+];
+
+const MY_PLAYLISTS = [
+  { id: 1, title: "Mening Sevimlilarim", count: 124, cover: "bg-gradient-to-br from-emerald-500 to-emerald-800" },
+  { id: 2, title: "Yo'l Musiqasi", count: 45, cover: "bg-gradient-to-br from-blue-500 to-blue-800" },
+  { id: 3, title: "Tungi Toshkent", count: 32, cover: "bg-gradient-to-br from-purple-500 to-purple-800" },
+  { id: 4, title: "Sport Zal", count: 58, cover: "bg-gradient-to-br from-red-500 to-red-800" },
+];
+
+// --- COMPONENTS ---
+
+const NavItem = ({ icon: Icon, label, active, onClick, mobile = false }) => (
+  <button 
+    onClick={onClick}
+    className={`
+      flex items-center transition-all duration-300
+      ${mobile 
+        ? 'flex-col justify-center w-full h-full gap-1' 
+        : 'w-full gap-4 px-6 py-3 rounded-r-full border-l-4'
+      }
+      ${active 
+        ? mobile ? 'text-yellow-400' : 'border-yellow-400 bg-gradient-to-r from-yellow-400/10 to-transparent text-yellow-400' 
+        : mobile ? 'text-slate-500' : 'border-transparent text-slate-400 hover:text-white hover:bg-white/5'
+      }
+    `}
+  >
+    <Icon size={mobile ? 24 : 22} className={active ? "drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]" : ""} />
+    <span className={mobile ? "text-[10px] font-medium" : "font-medium tracking-wide text-sm"}>{label}</span>
+  </button>
+);
+
+const SongRow = ({ track, idx, isCurrent, onClick }) => (
+  <div 
+    onClick={onClick}
+    className={`flex items-center justify-between p-3 rounded-xl hover:bg-white/5 cursor-pointer group transition-colors ${isCurrent ? 'bg-white/10' : ''}`}
+  >
+    <div className="flex items-center gap-4">
+      <span className="text-slate-600 font-bold w-4 text-center group-hover:hidden">{idx + 1}</span>
+      <button className="hidden group-hover:block w-4 text-yellow-400">
+        <Play size={16} fill="currentColor" />
+      </button>
+      <div className={`w-12 h-12 rounded-lg ${track.cover} flex items-center justify-center shadow-lg`}>
+        <Music2 size={20} className="text-white/40" />
+      </div>
+      <div>
+        <h4 className={`font-bold text-sm md:text-base ${isCurrent ? 'text-yellow-400' : 'text-white'}`}>{track.title}</h4>
+        <p className="text-xs text-slate-400">{track.artist}</p>
+      </div>
+    </div>
+    <div className="flex items-center gap-4 md:gap-6 pr-2 md:pr-4">
+      <span className="text-sm text-slate-500 hidden md:block">{track.album}</span>
+      <button className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition-all">
+        <Heart size={18} />
+      </button>
+      <span className="text-xs text-slate-500 font-mono">{track.duration}</span>
+    </div>
+  </div>
+);
+
+// --- MAIN APP ---
+
+export default function SadoProApp() {
+  const [activeTab, setActiveTab] = useState('Home');
+  const [currentTrack, setCurrentTrack] = useState(ALL_TRACKS[0]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showLyrics, setShowLyrics] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [volume, setVolume] = useState(80);
+  const [progress, setProgress] = useState(30);
+  const [scrolled, setScrolled] = useState(false);
+
+  // Scroll Listener
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const togglePlay = () => setIsPlaying(!isPlaying);
+
+  // --- CONTENT RENDERING LOGIC ---
+  const renderContent = () => {
+    switch (activeTab) {
+      
+      // 1. HOME TAB
+      case 'Home':
+        return (
+          <>
+            <div className="flex items-center justify-between mb-6">
+              <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight">Xayrli kun</h1>
+            </div>
+            
+            {/* HERO CARD */}
+            <div className="relative w-full h-[320px] md:h-[380px] rounded-3xl overflow-hidden mb-10 group shadow-2xl bg-[#121212]">
+              <div className="absolute inset-0 bg-gradient-to-r from-stone-900 via-stone-800 to-amber-900/40"></div>
+              <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+              <div className="absolute bottom-0 left-0 p-8 md:p-12 z-20 w-full md:w-2/3">
+                 <div className="flex gap-2 mb-4">
+                    <span className="bg-yellow-500 text-black text-[10px] font-bold px-2 py-0.5 rounded uppercase">Premyera</span>
+                 </div>
+                 <h1 className="text-5xl md:text-7xl font-black text-white mb-2 tracking-tight">KONSTA</h1>
+                 <h2 className="text-2xl md:text-3xl font-light text-yellow-400 mb-6 italic">"Odamlar nima deydi?"</h2>
+                 <p className="text-slate-300 text-sm md:text-base max-w-md mb-8 line-clamp-2">
+                    Haqiqiy hislar, chuqur ma'no va zamonaviy ohanglar uyg'unligi. Yangi albomni birinchilardan bo'lib tinglang.
+                 </p>
+                 <button onClick={togglePlay} className="px-8 py-3 bg-yellow-500 hover:bg-yellow-400 text-black font-bold rounded-full transition-all hover:scale-105 flex items-center gap-2 shadow-[0_0_20px_rgba(250,204,21,0.3)]">
+                    {isPlaying ? <Pause size={20} fill="black"/> : <Play size={20} fill="black"/>} TINGLASH
+                 </button>
+              </div>
+            </div>
+
+            {/* TRENDING */}
+            <h2 className="text-xl font-bold text-white mb-5">Trenddagi Taronalar</h2>
+            <div className="bg-[#121212]/50 rounded-2xl border border-white/5 p-2 mb-24">
+               {ALL_TRACKS.slice(0, 5).map((track, idx) => (
+                  <SongRow 
+                    key={track.id} 
+                    track={track} 
+                    idx={idx} 
+                    isCurrent={currentTrack.id === track.id} 
+                    onClick={() => { setCurrentTrack(track); setIsPlaying(true); }}
+                  />
+               ))}
+            </div>
+          </>
+        );
+
+      // 2. EXPLORE (SEARCH) TAB
+      case 'Explore':
+        const filteredTracks = ALL_TRACKS.filter(t => 
+          t.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+          t.artist.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+        return (
+          <>
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-white mb-6">Kashf Etish</h1>
+              <div className="relative max-w-2xl">
+                <Search className="absolute left-4 top-3.5 text-slate-500" size={20} />
+                <input 
+                  type="text" 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Artist, trek yoki albom qidirish..." 
+                  className="w-full bg-[#1e1e24] border border-white/10 rounded-2xl py-3.5 pl-12 pr-4 text-white focus:outline-none focus:border-yellow-500 transition-all placeholder:text-slate-600 shadow-inner"
+                />
+              </div>
+            </div>
+
+            {searchQuery ? (
+              <div className="bg-[#121212]/50 rounded-2xl border border-white/5 p-2 mb-24">
+                 <h3 className="text-sm font-bold text-slate-500 uppercase tracking-widest px-4 py-2">Qidiruv Natijalari</h3>
+                 {filteredTracks.length > 0 ? (
+                    filteredTracks.map((track, idx) => (
+                      <SongRow 
+                        key={track.id} 
+                        track={track} 
+                        idx={idx} 
+                        isCurrent={currentTrack.id === track.id} 
+                        onClick={() => { setCurrentTrack(track); setIsPlaying(true); }}
+                      />
+                    ))
+                 ) : (
+                    <div className="p-8 text-center text-slate-500">Hech narsa topilmadi.</div>
+                 )}
+              </div>
+            ) : (
+              <>
+                <h2 className="text-xl font-bold text-white mb-5">Barcha Janrlar</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-10">
+                   {CATEGORIES.map(g => (
+                      <div key={g.id} className={`h-28 rounded-xl bg-gradient-to-br ${g.color} relative overflow-hidden cursor-pointer hover:scale-[1.02] transition-transform shadow-lg group`}>
+                         <span className="absolute top-4 left-4 font-bold text-white text-lg z-10">{g.name}</span>
+                         <Music2 className="absolute -bottom-2 -right-2 w-16 h-16 text-white/20 rotate-12 group-hover:rotate-0 transition-all duration-500" />
+                      </div>
+                   ))}
+                </div>
+              </>
+            )}
+          </>
+        );
+
+      // 3. LIBRARY TAB
+      case 'Library':
+        return (
+          <>
+            <h1 className="text-3xl font-bold text-white mb-8">Kutubxona</h1>
+            
+            <div className="flex gap-4 mb-8 overflow-x-auto pb-2 no-scrollbar">
+              <button className="px-5 py-2 rounded-full bg-white text-black font-bold text-sm">Pleylistlar</button>
+              <button className="px-5 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 font-bold text-sm transition-colors">Artistlar</button>
+              <button className="px-5 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 font-bold text-sm transition-colors">Albomlar</button>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-24">
+              {/* Add New Card */}
+              <div className="aspect-square rounded-2xl bg-[#1e1e24] border-2 border-dashed border-white/10 flex flex-col items-center justify-center cursor-pointer hover:border-yellow-500 hover:text-yellow-500 text-slate-500 transition-all group">
+                 <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3 group-hover:bg-yellow-500/20">
+                    <span className="text-2xl font-light">+</span>
+                 </div>
+                 <span className="font-medium">Yangi Pleylist</span>
+              </div>
+
+              {MY_PLAYLISTS.map(pl => (
+                <div key={pl.id} className="group cursor-pointer">
+                   <div className={`aspect-square w-full ${pl.cover} rounded-2xl mb-4 shadow-lg relative overflow-hidden`}>
+                      <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-all"></div>
+                      <div className="absolute bottom-4 right-4 w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center shadow-lg opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                        <Play size={18} fill="black" />
+                      </div>
+                   </div>
+                   <h3 className="font-bold text-white truncate">{pl.title}</h3>
+                   <p className="text-sm text-slate-500">{pl.count} ta trek</p>
+                </div>
+              ))}
+            </div>
+          </>
+        );
+      
+      // 4. SETTINGS TAB
+      case 'Settings':
+        return (
+          <div className="max-w-2xl mx-auto">
+             <h1 className="text-3xl font-bold text-white mb-8">Sozlamalar</h1>
+             
+             <div className="bg-[#1e1e24] rounded-2xl overflow-hidden border border-white/5 mb-6">
+                <div className="p-4 border-b border-white/5 flex items-center gap-4">
+                   <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-xl font-bold text-white">AK</div>
+                   <div>
+                      <h3 className="font-bold text-white text-lg">Akmal K.</h3>
+                      <p className="text-slate-400 text-sm">Premium Obunachi</p>
+                   </div>
+                   <button className="ml-auto px-4 py-2 bg-white/10 hover:bg-white/20 rounded-full text-sm font-bold text-white">Profilni Tahrirlash</button>
+                </div>
+             </div>
+
+             <div className="bg-[#1e1e24] rounded-2xl overflow-hidden border border-white/5 mb-24">
+                <div className="p-4 flex items-center justify-between hover:bg-white/5 cursor-pointer border-b border-white/5">
+                   <div className="flex items-center gap-3">
+                      <Globe size={20} className="text-slate-400"/>
+                      <span className="text-white">Ilova Tili</span>
+                   </div>
+                   <span className="text-slate-400 text-sm flex items-center gap-2">O'zbekcha <ChevronDown size={14}/></span>
+                </div>
+                <div className="p-4 flex items-center justify-between hover:bg-white/5 cursor-pointer border-b border-white/5">
+                   <div className="flex items-center gap-3">
+                      <Shield size={20} className="text-slate-400"/>
+                      <span className="text-white">Maxfiylik va Xavfsizlik</span>
+                   </div>
+                   <ChevronDown size={14} className="-rotate-90 text-slate-500"/>
+                </div>
+                <div className="p-4 flex items-center justify-between hover:bg-white/5 cursor-pointer border-b border-white/5">
+                   <div className="flex items-center gap-3">
+                      <Disc size={20} className="text-slate-400"/>
+                      <span className="text-white">Audio Sifati</span>
+                   </div>
+                   <span className="text-emerald-500 text-sm font-bold">Yuqori (HQ)</span>
+                </div>
+                <div className="p-4 flex items-center justify-between hover:bg-white/5 cursor-pointer text-red-500">
+                   <div className="flex items-center gap-3">
+                      <LogOut size={20}/>
+                      <span className="font-medium">Chiqish</span>
+                   </div>
+                </div>
+             </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-[#09090b] text-slate-200 font-sans selection:bg-yellow-500/30 overflow-hidden">
+      
+      {/* --- 1. HEADER (Top Bar) --- */}
+      <header className={`h-16 fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 md:px-8 transition-all duration-300 ${scrolled ? 'bg-[#09090b]/90 backdrop-blur-xl border-b border-white/5 shadow-2xl' : 'bg-transparent'}`}>
+        
+        {/* Logo */}
+        <div className="flex items-center gap-3 w-48 md:w-64 cursor-pointer" onClick={() => setActiveTab('Home')}>
+          <div className="w-9 h-9 bg-gradient-to-br from-yellow-400 to-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-yellow-500/20">
+            <Music2 size={20} className="text-black" strokeWidth={2.5} />
+          </div>
+          <span className="text-xl font-black text-white tracking-tighter hidden md:block">
+            SADO<span className="text-yellow-400">.</span>
+          </span>
+        </div>
+
+        {/* User Profile */}
+        <div className="flex items-center gap-4 w-auto justify-end ml-auto">
+          <button className="text-slate-400 hover:text-white transition-colors hidden sm:block">
+            <Bell size={20} />
+          </button>
+          <div className="h-6 w-px bg-white/10 hidden sm:block"></div>
+          <button onClick={() => setActiveTab('Settings')} className="flex items-center gap-3 pl-2 pr-1 py-1 rounded-full hover:bg-white/5 transition-colors group">
+            <span className="text-sm font-semibold hidden md:block group-hover:text-white">Akmal</span>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white shadow-inner border border-white/10">
+              AK
+            </div>
+          </button>
+        </div>
+      </header>
+
+      {/* --- CONTENT WRAPPER --- */}
+      <div className="flex flex-1 pt-16 overflow-hidden relative">
+        
+        {/* --- 2. DESKTOP SIDEBAR --- */}
+        <aside className="hidden lg:flex w-64 flex-col bg-[#09090b] border-r border-white/5 h-full pb-24 overflow-y-auto custom-scrollbar">
+          <div className="py-6 space-y-1">
+            <div className="px-6 mb-3 text-[11px] font-bold text-slate-500 uppercase tracking-widest">Menyu</div>
+            <NavItem icon={Home} label="Bosh Sahifa" active={activeTab === 'Home'} onClick={() => setActiveTab('Home')} />
+            <NavItem icon={Search} label="Kashf Etish" active={activeTab === 'Explore'} onClick={() => setActiveTab('Explore')} />
+            <NavItem icon={Mic2} label="Artistlar" active={activeTab === 'Artists'} onClick={() => setActiveTab('Explore')} />
+          </div>
+
+          <div className="py-4 space-y-1">
+            <div className="px-6 mb-3 text-[11px] font-bold text-slate-500 uppercase tracking-widest">Mening Musiqam</div>
+            <NavItem icon={Heart} label="Sevimli" active={activeTab === 'Liked'} onClick={() => setActiveTab('Library')} />
+            <NavItem icon={Library} label="Kutubxona" active={activeTab === 'Library'} onClick={() => setActiveTab('Library')} />
+            <NavItem icon={Settings} label="Sozlamalar" active={activeTab === 'Settings'} onClick={() => setActiveTab('Settings')} />
+          </div>
+
+          <div className="mt-auto px-6 pb-6 pt-4">
+             <div className="px-6 mb-3 text-[11px] font-bold text-slate-500 uppercase tracking-widest">Tezkor Pleylistlar</div>
+             <div className="space-y-3">
+               {MY_PLAYLISTS.map((pl, i) => (
+                 <div key={i} className="flex justify-between items-center group cursor-pointer hover:bg-white/5 p-2 rounded-lg transition-colors">
+                   <span className="text-sm text-slate-400 group-hover:text-white truncate transition-colors">{pl.title}</span>
+                 </div>
+               ))}
+             </div>
+          </div>
+        </aside>
+
+        {/* --- 3. MAIN CONTENT AREA --- */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-32 scroll-smooth bg-[#09090b] relative w-full">
+           {renderContent()}
+        </main>
+      </div>
+
+      {/* --- 4. PLAYER BAR (Fixed Bottom) --- */}
+      <div className="fixed bottom-16 lg:bottom-0 left-0 right-0 z-50 bg-[#121212] border-t border-white/5 px-4 md:px-6 h-20 flex items-center justify-between shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
+         
+         {/* Track Info */}
+         <div className="flex items-center gap-4 w-[30%] min-w-[140px]">
+            <div className={`w-14 h-14 rounded-lg ${currentTrack.cover} shadow-lg cursor-pointer group relative overflow-hidden flex-shrink-0`}>
+               <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Maximize2 size={20} className="text-white" />
+               </div>
+            </div>
+            <div className="hidden sm:block overflow-hidden">
+               <h4 className="text-white font-bold hover:underline cursor-pointer truncate">{currentTrack.title}</h4>
+               <p className="text-xs text-slate-400 hover:text-white cursor-pointer truncate">{currentTrack.artist}</p>
+            </div>
+            <button className="ml-2 text-slate-400 hover:text-red-500 hidden md:block transition-colors">
+               <Heart size={18} />
+            </button>
+         </div>
+
+         {/* Controls */}
+         <div className="flex flex-col items-center justify-center w-[40%]">
+            <div className="flex items-center gap-4 md:gap-6">
+               <button className="text-slate-400 hover:text-white hidden md:block transition-colors"><Shuffle size={16} /></button>
+               <button className="text-slate-200 hover:text-white transition-colors"><SkipBack size={22} fill="currentColor" /></button>
+               <button 
+                  onClick={togglePlay}
+                  className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 hover:bg-yellow-400 transition-all shadow-lg active:scale-95"
+               >
+                  {isPlaying ? <Pause size={20} fill="black" /> : <Play size={20} fill="black" className="ml-0.5" />}
+               </button>
+               <button className="text-slate-200 hover:text-white transition-colors"><SkipForward size={22} fill="currentColor" /></button>
+               <button className="text-slate-400 hover:text-white hidden md:block transition-colors"><Repeat size={16} /></button>
+            </div>
+            {/* Progress Bar */}
+            <div className="w-full max-w-md flex items-center gap-2 mt-2 text-[10px] text-slate-400 group">
+               <span>1:24</span>
+               <div className="flex-1 h-1 bg-slate-700 rounded-full cursor-pointer relative">
+                  <div 
+                     className="absolute h-full bg-yellow-500 rounded-full group-hover:bg-yellow-400 transition-all"
+                     style={{ width: `${progress}%` }}
+                  ></div>
+               </div>
+               <span>{currentTrack.duration}</span>
+            </div>
+         </div>
+
+         {/* Volume & Extras */}
+         <div className="flex items-center justify-end gap-3 w-[30%] min-w-[140px]">
+            <div className="flex items-center gap-2 w-24 hidden lg:flex group">
+               <button onClick={() => setVolume(volume === 0 ? 80 : 0)} className="text-slate-400">
+                  {volume === 0 ? <VolumeX size={18}/> : volume < 50 ? <Volume1 size={18}/> : <Volume2 size={18}/>}
+               </button>
+               <div className="flex-1 h-1 bg-slate-700 rounded-full cursor-pointer overflow-hidden">
+                  <div 
+                     className="h-full bg-slate-400 group-hover:bg-yellow-500 transition-colors"
+                     style={{ width: `${volume}%` }}
+                  ></div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      {/* --- 5. MOBILE BOTTOM NAVIGATION (Visible only on Mobile) --- */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#09090b]/95 backdrop-blur-xl border-t border-white/10 flex justify-around items-center z-[60] px-2 pb-safe">
+         <NavItem icon={Home} label="Asosiy" active={activeTab === 'Home'} onClick={() => setActiveTab('Home')} mobile />
+         <NavItem icon={Search} label="Qidiruv" active={activeTab === 'Explore'} onClick={() => setActiveTab('Explore')} mobile />
+         <NavItem icon={Library} label="Media" active={activeTab === 'Library'} onClick={() => setActiveTab('Library')} mobile />
+         <NavItem icon={Settings} label="Sozlash" active={activeTab === 'Settings'} onClick={() => setActiveTab('Settings')} mobile />
+      </nav>
+
+    </div>
+  );
+}

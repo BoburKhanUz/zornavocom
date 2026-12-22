@@ -1,0 +1,65 @@
+/** Platformadagi rollar. Bitta foydalanuvchi bir nechta rolga ega bo'lishi mumkin. */
+export const ROLES = ['listener', 'artist', 'label_member', 'moderator', 'admin', 'super_admin'] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Leybl ichidagi rollar. */
+export const LABEL_MEMBER_ROLES = ['owner', 'manager', 'viewer'] as const;
+export type LabelMemberRole = (typeof LABEL_MEMBER_ROLES)[number];
+
+/** Interfeys tillari: o'zbek (lotin), o'zbek (kirill), rus, ingliz. */
+export const LOCALES = ['uz-Latn', 'uz-Cyrl', 'ru', 'en'] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = 'uz-Latn';
+
+/** Kirish usullari. */
+export const AUTH_PROVIDERS = ['phone', 'email', 'google', 'telegram', 'apple'] as const;
+export type AuthProvider = (typeof AUTH_PROVIDERS)[number];
+
+/** Kontent (trek, albom, video) holatlari. */
+export const CONTENT_STATUSES = [
+  'draft',
+  'processing',
+  'in_review',
+  'rejected',
+  'scheduled',
+  'published',
+  'taken_down',
+] as const;
+export type ContentStatus = (typeof CONTENT_STATUSES)[number];
+
+export const RELEASE_TYPES = ['single', 'ep', 'album', 'compilation'] as const;
+export type ReleaseType = (typeof RELEASE_TYPES)[number];
+
+/** Audio sifat variantlari (HLS, AAC kbps). */
+export const AUDIO_QUALITIES = ['low', 'normal', 'high', 'lossless'] as const;
+export type AudioQuality = (typeof AUDIO_QUALITIES)[number];
+export const AUDIO_BITRATES: Record<Exclude<AudioQuality, 'lossless'>, number> = {
+  low: 64,
+  normal: 128,
+  high: 256,
+};
+
+/** Tinglash qayerdan boshlangani (statistika uchun). */
+export const PLAY_SOURCES = ['search', 'recommendation', 'playlist', 'album', 'artist', 'radio', 'chart', 'library', 'share', 'other'] as const;
+export type PlaySource = (typeof PLAY_SOURCES)[number];
+
+export const PLAN_CODES = ['free', 'individual', 'duo', 'family', 'student'] as const;
+export type PlanCode = (typeof PLAN_CODES)[number];
+
+export const PAYMENT_PROVIDERS = ['click', 'payme', 'uzum', 'card'] as const;
+export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
+
+export const SMS_PROVIDERS = ['eskiz', 'playmobile', 'onlinegroup'] as const;
+export type SmsProvider = (typeof SMS_PROVIDERS)[number];
+
+/** Panellar va ularning subdomenlari. */
+export const APP_HOSTS = {
+  web: 'zornavo.com',
+  artist: 'artist.zornavo.com',
+  label: 'leybl.zornavo.com',
+  labelAlias: 'label.zornavo.com',
+  admin: 'admin.zornavo.com',
+  api: 'api.zornavo.com',
+  cdn: 'cdn.zornavo.com',
+  adv: 'adv.zornavo.com',
+} as const;
