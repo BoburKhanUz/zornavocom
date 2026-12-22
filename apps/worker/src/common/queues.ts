@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
 import { Queue, type ConnectionOptions, type DefaultJobOptions, type JobsOptions } from 'bullmq';
 import { Redis } from 'ioredis';
 import { defaultJobId, JOB_QUEUE, jobPayloadSchemas, QUEUES, type JobName, type JobPayload, type QueueName } from '@zornavo/shared';
@@ -32,7 +32,7 @@ export const BULL_CONNECTION = Symbol('BULL_CONNECTION');
  * dedup uchun deterministik jobId (`defaultJobId`).
  */
 @Injectable()
-export class QueueService implements OnModuleDestroy {
+export class QueueService implements OnApplicationShutdown {
   private readonly queues = new Map<QueueName, Queue>();
 
   constructor(@Inject(BULL_CONNECTION) private readonly connection: Redis) {}
@@ -81,7 +81,9 @@ export class QueueService implements OnModuleDestroy {
     return [...this.queues.values()];
   }
 
-  async onModuleDestroy(): Promise<void> {
+  /** JobRunner (onModuleDestroy) faol vazifalarni tugatgandan keyin: navbatlar va umumiy ulanish yopiladi. */
+  async onApplicationShutdown(): Promise<void> {
     await Promise.all(this.all().map((q) => q.close().catch(() => undefined)));
+    await this.connection.quit().catch(() => this.connection.disconnect());
   }
 }

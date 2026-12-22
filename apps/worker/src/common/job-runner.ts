@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { randomBytes } from 'node:crypto';
@@ -36,7 +36,7 @@ const LOCK_DURATION_MS: Partial<Record<QueueName, number>> = { [QUEUES.mediaProc
  * vaqtinchalik papkalar, dead-letter (barcha urinishlar tugaganda yoki qaytarib bo'lmaydigan xatoda).
  */
 @Injectable()
-export class JobRunner implements OnApplicationBootstrap, OnApplicationShutdown {
+export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly handlers = new Map<string, JobHandler>();
   private readonly workers: Worker[] = [];
 
@@ -83,7 +83,7 @@ export class JobRunner implements OnApplicationBootstrap, OnApplicationShutdown 
     }
   }
 
-  async onApplicationShutdown(): Promise<void> {
+  async onModuleDestroy(): Promise<void> {
     // Faol vazifalar tugashini kutadi (docker stop_grace_period); tugamaganlari stalled bo'lib qayta bajariladi.
     await Promise.all(this.workers.map((w) => w.close().catch(() => undefined)));
   }

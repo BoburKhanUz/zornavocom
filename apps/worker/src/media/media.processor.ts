@@ -374,7 +374,7 @@ export class MediaProcessor implements QueueProcessor {
     const ver = newVersion();
     const base = `img/${asset.id}/${ver}`;
     const rows: Prisma.MediaAssetCreateManyInput[] = [];
-    let display: { key: string; width: number; height: number; size: number } | null = null;
+    let display: { path: string; width: number; height: number; size: number } | null = null;
     for (const size of sizes) {
       const variants = await renderImageVariants(this.ffmpeg, input, dir, size, square, { width: v.width!, height: v.height! }, Math.min(this.timeoutMs, 300_000));
       for (const it of variants) {
@@ -398,9 +398,12 @@ export class MediaProcessor implements QueueProcessor {
           ownerEntityId: asset.ownerEntityId,
         });
         // Asosiy (asset.storageKey) ko'rinish: ≤ 640 px JPEG — har qanday klient o'qiydi, EXIF yo'q.
-        if (it.format === 'jpeg' && (!display || (size <= 640 && size > display.size))) display = { key, width: it.width, height: it.height, size };
+        if (it.format === 'jpeg' && (!display || (size <= 640 && size > display.size))) display = { path: it.path, width: it.width, height: it.height, size };
       }
     }
+    // Alohida kalit: variant qatorlari bilan (bucket, storage_key) unikal cheklovi to'qnashmasin.
+    const displayKey = `${base}/display.jpg`;
+    await this.storage.uploadFile(this.storage.buckets.media, displayKey, display!.path, { contentType: 'image/jpeg', cacheControl: CACHE_IMMUTABLE });
     await this.prisma.$transaction(async (tx) => {
       await this.retireVariants(tx, asset.id, ['image_variant']);
       await tx.mediaAsset.createMany({ data: rows });
@@ -410,7 +413,7 @@ export class MediaProcessor implements QueueProcessor {
         data: {
           status: 'ready',
           bucket: this.storage.buckets.media,
-          storageKey: display!.key,
+          storageKey: displayKey,
           width: v.width,
           height: v.height,
           metadata: mergeJson(asset.metadata, { autoChecks: checks, source: { bucket: asset.bucket, key: asset.storageKey, mimeType: asset.mimeType }, variants: base }) as Prisma.InputJsonValue,

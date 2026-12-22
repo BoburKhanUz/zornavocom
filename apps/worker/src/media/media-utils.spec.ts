@@ -33,7 +33,7 @@ describe('sniffBuffer (magic bytes)', () => {
   });
 });
 
-const audioProbe = (over: Partial<ProbeResult> = {}, stream: Record<string, unknown> = {}): ProbeResult =>
+const audioProbe = (over: Record<string, unknown> = {}, stream: Record<string, unknown> = {}): ProbeResult =>
   parseProbe({
     format: { format_name: 'wav', duration: '180.5', bit_rate: '1411200', size: '31000000', ...over },
     streams: [{ index: 0, codec_type: 'audio', codec_name: 'pcm_s16le', sample_rate: '44100', channels: 2, bits_per_sample: 16, ...stream }],
