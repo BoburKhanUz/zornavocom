@@ -11,3 +11,6 @@ ios/
 coverage/
 # Root .gitignore `.env.*` ni e'tiborsiz qoldiradi; faqat dev uchun mock sozlamasi git'da qoladi.
 !.env.development
+
+# Test fixture: throwaway AES key for the offline HLS test
+!src/__tests__/fixtures/**/*.key
