@@ -159,6 +159,10 @@ export const envSchema = z
     SUPER_ADMIN_PASSWORD: z.string().optional().default(''),
     /** API ishlatmaydi; faqat productionda dev qiymati qolib ketmaganini tekshirish uchun o'qiladi. */
     MEILI_MASTER_KEY: z.string().optional().default(''),
+    /** Faqat admin "tizim holati" sahifasi uchun (`/health` so'rovi); bo'sh — tekshirilmaydi. */
+    MEILI_URL: z.string().url().optional().or(z.literal('')).default(''),
+    /** Favqulodda: admin IP ro'yxati cheklovini o'chiradi (super admin bloklanib qolganda). Odatda false. */
+    ADMIN_IP_ALLOWLIST_BREAK_GLASS: bool(false),
   })
   .superRefine((env, ctx) => {
     try {

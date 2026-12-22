@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { AdminModule } from './admin/admin.module';
 import { QueueModule } from './admin/ops/queue-registry';
 import { AdminRoyaltiesModule } from './admin/royalties/admin-royalties.module';
+import { AdminOpsModule } from './admin/ops/admin-ops.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
@@ -87,6 +88,7 @@ function hasPinoPretty(): boolean {
     AdminModule,
     QueueModule,
     AdminRoyaltiesModule,
+    AdminOpsModule,
     PartnersModule,
     HealthModule,
     MetricsModule,
