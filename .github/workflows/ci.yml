@@ -94,7 +94,7 @@ jobs:
           TEST_REDIS_URL: redis://localhost:6379/15
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core poppler-utils
-          pnpm --filter @zornavo/api exec prisma migrate deploy
+          # pipeline testi o'z bazasini (<baza>_worker) yaratadi va migratsiyalarni qo'llaydi
           pnpm --filter @zornavo/worker exec jest --selectProjects integration
 
   infra:

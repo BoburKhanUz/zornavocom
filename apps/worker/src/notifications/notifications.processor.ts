@@ -83,6 +83,10 @@ export class NotificationsProcessor implements QueueProcessor {
     const result: Record<string, string> = {};
     if (n.user.deletedAt || n.user.status !== 'active') {
       await this.prisma.notificationDelivery.updateMany({ where: { notificationId: n.id, status: 'pending' }, data: { status: 'skipped', error: 'user_inactive' } });
+      await this.prisma.notificationDelivery.createMany({
+        data: [{ id: stableUuid(`delivery:${n.id}:in_app:`), notificationId: n.id, channel: 'in_app', status: 'skipped', error: 'user_inactive' }],
+        skipDuplicates: true,
+      });
       return { all: 'skipped:user_inactive' };
     }
     let channels = requested;
@@ -101,7 +105,13 @@ export class NotificationsProcessor implements QueueProcessor {
 
     for (const channel of channels) {
       if (channel === 'in_app') {
-        result.in_app = 'sent'; // inbox — `notifications` qatorining o'zi
+        // Inbox — `notifications` qatorining o'zi; yetkazish qatori dispatcher qayta navbatga qo'ymasligi uchun.
+        await this.prisma.notificationDelivery.updateMany({ where: { notificationId: n.id, channel: 'in_app', status: 'pending' }, data: { status: 'delivered', sentAt: new Date() } });
+        await this.prisma.notificationDelivery.createMany({
+          data: [{ id: stableUuid(`delivery:${n.id}:in_app:`), notificationId: n.id, channel: 'in_app', status: 'delivered', sentAt: new Date() }],
+          skipDuplicates: true,
+        });
+        result.in_app = 'sent';
         continue;
       }
       if (!channelAllowed(n.type, channel, prefs.get(channel))) {

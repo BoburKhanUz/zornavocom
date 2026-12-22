@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import pino from 'pino';
+import { ensureWorkerTestDb } from './support/db';
 import { S3Mock } from './support/s3-mock';
 
 const FFMPEG = '/usr/bin/ffmpeg';
@@ -35,6 +36,7 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
   beforeAll(async () => {
     await s3.start();
     tmp = await mkdtemp(join(tmpdir(), 'pipeline-'));
+    process.env.DATABASE_URL = await ensureWorkerTestDb(process.env.TEST_DATABASE_URL!);
     Object.assign(process.env, {
       S3_ENDPOINT: s3.endpoint, S3_ACCESS_KEY_ID: 'test', S3_SECRET_ACCESS_KEY: 'test', S3_REGION: 'us-east-1', S3_FORCE_PATH_STYLE: 'true',
       S3_BUCKET_UPLOADS: B.uploads, S3_BUCKET_ORIGINALS: B.originals, S3_BUCKET_MEDIA: B.media, S3_BUCKET_PRIVATE_LOCAL: B.private,
