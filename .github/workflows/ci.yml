@@ -85,6 +85,18 @@ jobs:
       - name: Build, typecheck, lint, test
         run: pnpm turbo run build typecheck lint test --cache-dir=.turbo/cache --continue
 
+      # Worker integratsiya testlari: haqiqiy ffmpeg (AES-128 HLS shifrlash/ochish, loudness, rasm variantlari)
+      # va to'liq pipeline (PostgreSQL + Redis + in-process S3). Turbo strict env rejimida TEST_* uzatilmaydi —
+      # shuning uchun alohida qadam.
+      - name: Worker integratsiya testlari (ffmpeg + Postgres + Redis)
+        env:
+          TEST_DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
+          TEST_REDIS_URL: redis://localhost:6379/15
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core poppler-utils
+          # pipeline testi o'z bazasini (<baza>_worker) yaratadi va migratsiyalarni qo'llaydi
+          pnpm --filter @zornavo/worker exec jest --selectProjects integration
+
   infra:
     name: Infra tekshiruvlari
     runs-on: ubuntu-24.04
@@ -152,3 +164,11 @@ jobs:
 
       - name: zornavo-pg image build (backup)
         run: docker build -f infra/backup/Dockerfile -t zornavo-pg:ci infra
+
+      - name: zornavo-worker image build
+        run: |
+          docker build -f apps/worker/Dockerfile -t zornavo-worker:ci .
+          # non-root, ffmpeg/fpcalc/shrift mavjud, ilova yuklanadi (konfiguratsiyasiz — env xatosi kutiladi, modul xatosi emas)
+          test "$(docker run --rm --entrypoint id zornavo-worker:ci -u)" != "0"
+          docker run --rm --entrypoint sh zornavo-worker:ci -c 'ffmpeg -hide_banner -muxers | grep -q chromaprint && fpcalc -version && test -f "$PDF_FONT_REGULAR"'
+          docker run --rm --read-only --tmpfs /tmp --entrypoint node zornavo-worker:ci -e "require('/app/node_modules/@prisma/client'); require('/app/dist/apps/worker/src/worker.module'); process.exit(0)"

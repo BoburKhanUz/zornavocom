@@ -6,10 +6,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { Download, KeyRound, Landmark, Lock, LogOut, ShieldCheck, ShieldOff } from 'lucide-react';
-import { bankDetailsSchema, type BankDetails, type TotpSetupResponse } from '@zornavo/shared';
+import { bankDetailsSchema, type BankDetails, type TotpSetupResult } from '@zornavo/shared';
 import { Badge, Button, Callout, Card, CardBody, CardHeader, Field, Input, OtpInput, PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, downloadBlob, formatDateTime, toast, useStepUp } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 
 function TwoFactor() {
@@ -18,18 +18,19 @@ function TwoFactor() {
   const api = getApi();
   const qc = useQueryClient();
   const stepUp = useStepUp();
-  const [setup, setSetup] = useState<TotpSetupResponse | null>(null);
+  const [setup, setSetup] = useState<TotpSetupResult | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState<string[] | null>(null);
   useEffect(() => {
     if (setup) void QRCode.toDataURL(setup.otpauthUrl, { margin: 1, width: 200, color: { dark: '#09090b', light: '#ffffff' } }).then(setQr);
   }, [setup]);
-  const start = useMutation({ mutationFn: () => api.totpSetup(), onSuccess: setSetup });
+  const start = useMutation({ mutationFn: () => api.totpSetup(), onSuccess: setSetup, onError: (e) => toast.error(errorMessage(t, e)) });
   const enable = useMutation({
     mutationFn: () => api.totpEnable(code),
-    onSuccess: () => {
-      setCodes(setup!.backupCodes);
+    onError: (e) => toast.error(errorMessage(t, e)),
+    onSuccess: (recovery) => {
+      setCodes(recovery);
       setSetup(null);
       setCode('');
       toast.success(t('settings.twofaEnabled'));
@@ -37,7 +38,8 @@ function TwoFactor() {
     },
   });
   const disable = useMutation({
-    mutationFn: () => api.totpDisable('000000'),
+    mutationFn: () => api.totpDisable(),
+    onError: (e) => toast.error(errorMessage(t, e)),
     onSuccess: () => {
       toast.success(t('settings.twofaDisabled'));
       void qc.invalidateQueries({ queryKey: ['studio-context'] });

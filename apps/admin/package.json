@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "test:e2e:prepare": "node e2e/prepare.mjs",
+    "test:e2e": "playwright test",
+    "e2e": "playwright test",
+    "e2e:moderation": "E2E_SUITE=moderation playwright test",
+    "e2e:ops": "E2E_SUITE=ops playwright test"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.1.1",
@@ -39,6 +43,7 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9.17.0",
     "eslint-config-next": "^15.1.0",
+    "otplib": "^12.0.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",

@@ -1,5 +1,12 @@
 # Admin panel e2e (Playwright, real API)
 
+Bitta `playwright.config.ts`, ikki loyiha: `moderation` (`*.e2e.ts`, W4: API + admin'ni Playwright o'zi ko'taradi,
+`PW_*` o'zgaruvchilar, avval `pnpm test:e2e:prepare`) va `ops` (`*.spec.ts`, quyida). Tanlash: `E2E_SUITE=moderation|ops|all`
+(`pnpm e2e:moderation`, `pnpm e2e:ops`, `pnpm e2e`). `ops` uchun `ADMIN_E2E_URL` berilmasa, Playwright `ui-e2e-server` va
+admin'ni o'zi ishga tushiradi (`TEST_DATABASE_URL`, `TEST_REDIS_URL`, `OPS_API_PORT`=4105, `OPS_ADMIN_PORT`=3105).
+
+## ops (qo'lda ishga tushirilgan serverlar bilan)
+
 Testlar haqiqiy API va test bazasiga qarshi ishlaydi (mock emas). Kerak: PostgreSQL + Redis (test DB), Chromium.
 
 ```bash
@@ -14,7 +21,7 @@ UI_E2E_STATE=/tmp/zv-ui-e2e.json API_PORT=4105 CORS_ORIGINS=http://localhost:310
 cd ../admin && pnpm build && API_URL=http://localhost:4105 USE_MOCKS=false npx next start -p 3105 &
 
 # 3) Testlar (har yugurishdan oldin API'ni qayta ishga tushiring — holat o'zgaradi)
-UI_E2E_STATE=/tmp/zv-ui-e2e.json E2E_SHOTS_DIR=/tmp/shots pnpm e2e
+ADMIN_E2E_URL=http://localhost:3105 UI_E2E_STATE=/tmp/zv-ui-e2e.json E2E_SHOTS_DIR=/tmp/shots pnpm e2e:ops
 ```
 
 - `royalty.spec.ts` — hisob (preview) → tasdiq so'rovi → so'rovchi o'zi tasdiqlay olmaydi → ikkinchi admin tasdiqlaydi.

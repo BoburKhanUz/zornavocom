@@ -2,7 +2,25 @@ import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  acceptedResultSchema,
+  appleLoginSchema,
   authResultSchema,
+  emailChangeConfirmSchema,
+  emailChangeSchema,
+  emailResendSchema,
+  emailVerifyResultSchema,
+  emailVerifySchema,
+  passwordChangeSchema,
+  passwordForgotSchema,
+  passwordResetSchema,
+  revokeSessionsResultSchema,
+  type AppleLogin,
+  type EmailChange,
+  type EmailResend,
+  type EmailVerify,
+  type PasswordChange,
+  type PasswordForgot,
+  type PasswordReset,
   emailLoginSchema,
   emailRegisterSchema,
   googleLoginSchema,
@@ -36,6 +54,7 @@ import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-ap
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { AuthService } from './auth.service';
+import { EmailAuthService } from './email-auth.service';
 
 /** 2FA omilini sozlash: ixtiyoriy admin bergan enrolment tokeni (xodimning birinchi omili uchun). */
 const enrolmentTokenField = z.string().min(20).max(128).optional();
@@ -60,7 +79,10 @@ const transportHeader = ApiHeader({
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly email: EmailAuthService,
+  ) {}
 
   // ---------- Telefon + SMS ----------
 
@@ -95,8 +117,86 @@ export class AuthController {
   @HttpCode(202)
   @ApiZodBody(emailRegisterSchema)
   @ApiZodResponse(registerAcceptedSchema, 'Qabul qilindi')
-  register(@ZodBody(emailRegisterSchema) body: EmailRegister) {
-    return this.auth.registerEmail(body);
+  register(@ZodBody(emailRegisterSchema) body: EmailRegister, @Req() req: FastifyRequest) {
+    return this.auth.registerEmail(body, req);
+  }
+
+  /** Emaildagi havola tokeni bilan tasdiqlash (bir martalik). Keyin klient `/auth/email/login` chaqiradi. */
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @Post('email/verify')
+  @HttpCode(200)
+  @ApiZodBody(emailVerifySchema)
+  @ApiZodResponse(emailVerifyResultSchema)
+  verifyEmail(@ZodBody(emailVerifySchema) body: EmailVerify, @Req() req: FastifyRequest) {
+    return this.email.verifyEmail(body.token, req);
+  }
+
+  /** Tasdiqlash xatini qayta yuborish. Javob doim `202 {status:'accepted'}`. */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('email/verify/resend')
+  @HttpCode(202)
+  @ApiZodBody(emailResendSchema)
+  @ApiZodResponse(acceptedResultSchema, 'Qabul qilindi')
+  resendVerification(@ZodBody(emailResendSchema) body: EmailResend, @Req() req: FastifyRequest) {
+    return this.email.resendVerification(body.email, body.captchaToken, req);
+  }
+
+  /** Yangi emailga tasdiqlash havolasi (step-up). Javob doim `202 {status:'accepted'}`. */
+  @ApiBearerAuth()
+  @StepUp()
+  @Throttle(AUTH_THROTTLE)
+  @Post('email/change')
+  @HttpCode(202)
+  @ApiZodBody(emailChangeSchema)
+  @ApiZodResponse(acceptedResultSchema, 'Qabul qilindi')
+  requestEmailChange(@CurrentUser() user: AuthUser, @ZodBody(emailChangeSchema) body: EmailChange, @Req() req: FastifyRequest) {
+    return this.email.requestEmailChange(user, body.newEmail, req);
+  }
+
+  /** Yangi manzildagi havola (token akkauntga bog'langan — kirish shart emas, boshqa qurilmada ochilishi mumkin). */
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @Post('email/change/confirm')
+  @HttpCode(200)
+  @ApiZodBody(emailChangeConfirmSchema)
+  @ApiZodResponse(emailVerifyResultSchema)
+  confirmEmailChange(@ZodBody(emailChangeConfirmSchema) body: EmailVerify, @Req() req: FastifyRequest) {
+    return this.email.confirmEmailChange(body.token, req);
+  }
+
+  // ---------- Parol ----------
+
+  /** Javob doim `202 {status:'accepted'}` (email mavjudligi oshkor qilinmaydi). */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('password/forgot')
+  @HttpCode(202)
+  @ApiZodBody(passwordForgotSchema)
+  @ApiZodResponse(acceptedResultSchema, 'Qabul qilindi')
+  forgotPassword(@ZodBody(passwordForgotSchema) body: PasswordForgot, @Req() req: FastifyRequest) {
+    return this.email.forgotPassword(body.email, body.captchaToken, req);
+  }
+
+  /** Token bir martalik (30 daq.). Muvaffaqiyatli bo'lsa barcha sessiyalar bekor qilinadi. */
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @Post('password/reset')
+  @HttpCode(204)
+  @ApiZodBody(passwordResetSchema)
+  async resetPassword(@ZodBody(passwordResetSchema) body: PasswordReset, @Req() req: FastifyRequest) {
+    await this.email.resetPassword(body.token, body.password, req);
+  }
+
+  @ApiBearerAuth()
+  @Throttle(AUTH_THROTTLE)
+  @Post('password/change')
+  @HttpCode(200)
+  @ApiZodBody(passwordChangeSchema)
+  @ApiZodResponse(revokeSessionsResultSchema)
+  changePassword(@CurrentUser() user: AuthUser, @ZodBody(passwordChangeSchema) body: PasswordChange, @Req() req: FastifyRequest) {
+    return this.email.changePassword(user, body.currentPassword, body.newPassword, req);
   }
 
   @Public()
@@ -132,6 +232,17 @@ export class AuthController {
   @ApiZodResponse(authResultSchema)
   telegram(@ZodBody(telegramLoginSchema) body: TelegramLogin, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     return this.auth.loginTelegram(body, { req, reply });
+  }
+
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @Post('apple')
+  @HttpCode(200)
+  @transportHeader
+  @ApiZodBody(appleLoginSchema)
+  @ApiZodResponse(authResultSchema)
+  appleLogin(@ZodBody(appleLoginSchema) body: AppleLogin, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    return this.auth.loginApple(body, { req, reply });
   }
 
   // ---------- Tokenlar va sessiyalar ----------
@@ -173,10 +284,21 @@ export class AuthController {
     await this.auth.revokeSession(user, id);
   }
 
+  /** Joriy sessiyadan boshqa barcha sessiyalarni bekor qilish. */
   @ApiBearerAuth()
   @Delete('sessions')
+  @ApiZodResponse(revokeSessionsResultSchema)
   async revokeOthers(@CurrentUser() user: AuthUser) {
     return { revoked: await this.auth.revokeOtherSessions(user) };
+  }
+
+  /** Hamma qurilmalardan chiqish (joriy sessiya ham). */
+  @ApiBearerAuth()
+  @Post('logout/all')
+  @HttpCode(200)
+  @ApiZodResponse(revokeSessionsResultSchema)
+  async logoutAll(@CurrentUser() user: AuthUser, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    return { revoked: await this.auth.logoutAll(user, { req, reply }) };
   }
 
   // ---------- Kirish usullarini bog'lash ----------
@@ -233,6 +355,15 @@ export class AuthController {
   @ApiZodBody(telegramLoginSchema)
   linkTelegram(@CurrentUser() user: AuthUser, @ZodBody(telegramLoginSchema) body: TelegramLogin, @Req() req: FastifyRequest) {
     return this.auth.linkTelegram(user, body, req);
+  }
+
+  @ApiBearerAuth()
+  @StepUp()
+  @Post('link/apple')
+  @HttpCode(200)
+  @ApiZodBody(appleLoginSchema)
+  linkApple(@CurrentUser() user: AuthUser, @ZodBody(appleLoginSchema) body: AppleLogin, @Req() req: FastifyRequest) {
+    return this.auth.linkApple(user, body, req);
   }
 
   @ApiBearerAuth()

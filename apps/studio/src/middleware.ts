@@ -6,6 +6,21 @@ import { MODE_COOKIE, canonicalHostRedirect, isLocalHost, modeFromHost, parseMod
 const PUBLIC_PATHS = ['/login', '/access-denied', '/health'];
 const isDev = process.env.NODE_ENV !== 'production';
 
+/** Fayllar to'g'ridan-to'g'ri storage'ga yuklanadi (presigned PUT): uning origin(lar)i CSP connect-src'ga qo'shiladi. */
+function withUploadOrigins(csp: string): string {
+  const origins = (process.env.STUDIO_UPLOAD_ORIGINS ?? '')
+    .split(',')
+    .map((o) => {
+      try {
+        return new URL(o.trim()).origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter((o): o is string => Boolean(o));
+  return origins.length ? csp.replace(/connect-src ([^;]*)/, (_m, v: string) => `connect-src ${v} ${origins.join(' ')}`) : csp;
+}
+
 export function middleware(req: NextRequest) {
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
 
@@ -24,7 +39,7 @@ export function middleware(req: NextRequest) {
   const rc = readServerRuntimeConfig();
   const useMocks = rc.useMocks;
   const nonce = createNonce();
-  const csp = buildCsp({ nonce, isDev, apiUrl: rc.apiUrl, cdnUrl: rc.cdnUrl, turnstile: !!rc.turnstileSiteKey });
+  const csp = withUploadOrigins(buildCsp({ nonce, isDev, apiUrl: rc.apiUrl, cdnUrl: rc.cdnUrl, turnstile: !!rc.turnstileSiteKey }));
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('x-studio-mode', mode);

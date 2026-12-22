@@ -1,4 +1,13 @@
 import {
+  CLIENT_ENDPOINTS as EP,
+  clientListOf,
+  clientLyricsSchema,
+  clientRelatedArtistsSchema,
+  acceptedResultSchema,
+  emailVerifyResultSchema,
+  identitySchema,
+  revokeSessionsResultSchema,
+  sessionSchema,
   AUTH_COOKIES,
   AUTH_HEADERS,
   AUTH_TRANSPORT_COOKIE,
@@ -7,7 +16,7 @@ import {
   artistSummarySchema,
   albumSummarySchema,
 } from '@zornavo/shared';
-import { z, type ZodType } from 'zod';
+import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { readCookie } from '../utils/cookies';
 import { ApiError, ERROR_CODES } from './errors';
 import {
@@ -33,7 +42,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 interface RequestOptions<T> {
   method?: Method;
   body?: unknown;
-  schema?: ZodType<T>;
+  schema?: ZodType<T, ZodTypeDef, unknown>;
   /** 401 bo'lsa refresh qilib qayta urinmaslik (auth endpointlari uchun) */
   noRefresh?: boolean;
   headers?: Record<string, string>;
@@ -145,7 +154,6 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
   /** Captcha (Turnstile) tokeni API sxemasiga ko'ra JSON body'da `captchaToken` maydonida yuboriladi. */
   const withCaptcha = <B extends object>(body: B, captchaToken?: string) =>
     captchaToken ? { ...body, captchaToken } : body;
-  const id = encodeURIComponent;
 
   return {
     mode: 'http',
@@ -171,34 +179,69 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           schema: authSessionSchema,
           noRefresh: true,
         }),
-      /**
-       * Ro'yxatdan o'tish: API doim `202 { status: 'accepted' }` qaytaradi (email band yoki yo'qligini
-       * oshkor qilmaydi) va sessiya bermaydi. Shuning uchun keyin xuddi shu ma'lumot bilan kirishga
-       * urinamiz; kirish o'xshamasa (email allaqachon boshqa parol bilan band, tasdiqlash kerak va h.k.)
-       * — `REGISTRATION_ACCEPTED`: UI "emailni tekshiring / parol bilan kiring" deb ko'rsatadi.
-       */
-      emailRegister: async ({ captchaToken, ...body }) => {
-        await request('/auth/email/register', {
+      /** API doim `202 {status:'accepted'}` qaytaradi (email bandligi oshkor qilinmaydi), sessiya bermaydi. */
+      emailRegister: ({ captchaToken, ...body }) =>
+        request(EP.auth.emailRegister, {
           method: 'POST',
           body: withCaptcha(body, captchaToken),
+          schema: acceptedResultSchema,
           noRefresh: true,
-        });
-        try {
-          return await request('/auth/email/login', {
-            method: 'POST',
-            body: { email: body.email, password: body.password },
-            schema: authSessionSchema,
-            noRefresh: true,
-          });
-        } catch (e) {
-          if (e instanceof ApiError && e.code === ERROR_CODES.captchaRequired) throw e;
-          throw new ApiError({
-            statusCode: 202,
-            code: ERROR_CODES.registrationAccepted,
-            message: 'Registration accepted',
-          });
-        }
-      },
+        }),
+      verifyEmail: (token) =>
+        request(EP.auth.emailVerify, {
+          method: 'POST',
+          body: { token },
+          schema: emailVerifyResultSchema,
+          noRefresh: true,
+        }),
+      resendVerification: ({ captchaToken, ...body }) =>
+        request(EP.auth.emailResend, {
+          method: 'POST',
+          body: withCaptcha(body, captchaToken),
+          schema: acceptedResultSchema,
+          noRefresh: true,
+        }),
+      forgotPassword: ({ captchaToken, ...body }) =>
+        request(EP.auth.passwordForgot, {
+          method: 'POST',
+          body: withCaptcha(body, captchaToken),
+          schema: acceptedResultSchema,
+          noRefresh: true,
+        }),
+      resetPassword: (body) =>
+        request(EP.auth.passwordReset, { method: 'POST', body, noRefresh: true }),
+      changePassword: (body) =>
+        request(EP.auth.passwordChange, {
+          method: 'POST',
+          body,
+          schema: revokeSessionsResultSchema,
+        }),
+      requestEmailChange: (newEmail) =>
+        request(EP.auth.emailChange, {
+          method: 'POST',
+          body: { newEmail },
+          schema: acceptedResultSchema,
+        }),
+      confirmEmailChange: (token) =>
+        request(EP.auth.emailChangeConfirm, {
+          method: 'POST',
+          body: { token },
+          schema: emailVerifyResultSchema,
+          noRefresh: true,
+        }),
+      stepUp: (body) =>
+        request(EP.auth.stepUp, {
+          method: 'POST',
+          body,
+          schema: z.object({ reauthenticatedAt: z.string() }),
+        }),
+      apple: (body) =>
+        request(EP.auth.apple, {
+          method: 'POST',
+          body,
+          schema: authSessionSchema,
+          noRefresh: true,
+        }),
       google: (body) =>
         request('/auth/google', {
           method: 'POST',
@@ -214,45 +257,79 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           noRefresh: true,
         }),
       refresh,
-      logout: () => request('/auth/logout', { method: 'POST', body: {}, noRefresh: true }),
+      logout: () => request(EP.auth.logout, { method: 'POST', body: {}, noRefresh: true }),
+      logoutAll: () =>
+        request(EP.auth.logoutAll, { method: 'POST', body: {}, schema: revokeSessionsResultSchema }),
+      sessions: () => request(EP.auth.sessions, { schema: z.array(sessionSchema) }),
+      revokeSession: (sid) => request(EP.auth.session(sid), { method: 'DELETE' }),
+      revokeOtherSessions: () =>
+        request(EP.auth.sessions, { method: 'DELETE', schema: revokeSessionsResultSchema }),
+      identities: () => request(EP.auth.identities, { schema: z.array(identitySchema) }),
     },
-    me: () => request('/me', { schema: userMeSchema }),
-    updateMe: (patch) => request('/me', { method: 'PATCH', body: patch, schema: userMeSchema }),
+    me: () => request(EP.me, { schema: userMeSchema }),
+    updateMe: (patch) => request(EP.me, { method: 'PATCH', body: patch, schema: userMeSchema }),
 
-    home: () => request('/home', { schema: homeFeedSchema }),
-    track: (trackId) => request(`/tracks/${id(trackId)}`, { schema: trackDetailSchema }),
-    artist: (artistId) => request(`/artists/${id(artistId)}`, { schema: artistDetailSchema }),
-    album: (albumId) => request(`/albums/${id(albumId)}`, { schema: albumDetailSchema }),
-    playlist: (playlistId) =>
-      request(`/playlists/${id(playlistId)}`, { schema: playlistDetailSchema }),
-    genres: () => request('/genres', { schema: z.array(genreSchema) }),
-    genre: (genreId) => request(`/genres/${id(genreId)}`, { schema: genreDetailSchema }),
-    chart: (period) => request(`/charts/${period}`, { schema: chartSchema }),
-    search: (q, o) =>
-      request(`/search?q=${id(q)}&limit=${o?.limit ?? 20}`, { schema: searchResultSchema }),
-    stream: (trackId) => request(`/tracks/${id(trackId)}/stream`, { schema: streamInfoSchema }),
+    home: () => request(EP.home, { schema: homeFeedSchema }),
+    // Qo'shiq matni va o'xshash artistlar API'da alohida endpointlar — parallel so'raladi, xato bo'lsa e'tiborsiz.
+    track: async (trackId) => {
+      const [detail, lyrics] = await Promise.all([
+        request(EP.track(trackId), { schema: trackDetailSchema }),
+        request(EP.trackLyrics(trackId), { schema: clientLyricsSchema }).catch(() => null),
+      ]);
+      return { ...detail, lyrics: detail.lyrics ?? lyrics };
+    },
+    artist: async (artistId) => {
+      const [detail, related] = await Promise.all([
+        request(EP.artist(artistId), { schema: artistDetailSchema }),
+        request(EP.artistRelated(artistId), { schema: clientRelatedArtistsSchema }).catch(() => null),
+      ]);
+      return { ...detail, related: detail.related.length ? detail.related : (related?.artists ?? []) };
+    },
+    album: (albumId) => request(EP.album(albumId), { schema: albumDetailSchema }),
+    // Foydalanuvchi pleylistlari `/playlists/:id`, tahririyat to'plamlari `/collections/:id` (discovery).
+    // UI bitta `/playlist/:id` sahifasidan foydalanadi: 404 bo'lsa to'plam sifatida so'raladi.
+    playlist: async (playlistId) => {
+      try {
+        return await request(EP.playlist(playlistId), { schema: playlistDetailSchema });
+      } catch (e) {
+        if (e instanceof ApiError && e.statusCode === 404) {
+          return request(EP.collection(playlistId), { schema: playlistDetailSchema });
+        }
+        throw e;
+      }
+    },
+    genres: () => request(EP.genres, { schema: clientListOf(genreSchema) }),
+    genre: (genreId) => request(EP.genre(genreId), { schema: genreDetailSchema }),
+    chart: (period) => request(EP.chart(period), { schema: chartSchema }),
+    search: (q, o) => request(EP.search(q, o?.limit ?? 20), { schema: searchResultSchema }),
+    stream: (trackId) => request(EP.stream(trackId), { schema: streamInfoSchema }),
 
+    // Ro'yxatlar: API `{ items, nextCursor }` qaytaradi (clientListOf massivga aylantiradi).
     library: {
-      likedTracks: () => request('/me/likes/tracks', { schema: z.array(trackSummarySchema) }),
-      likeTrack: (t) => request(`/me/likes/tracks/${id(t)}`, { method: 'PUT' }),
-      unlikeTrack: (t) => request(`/me/likes/tracks/${id(t)}`, { method: 'DELETE' }),
-      playlists: () => request('/me/playlists', { schema: z.array(playlistSummarySchema) }),
+      likedTracks: () => request(EP.likedTracks, { schema: clientListOf(trackSummarySchema) }),
+      likeTrack: (t) => request(EP.likedTrack(t), { method: 'PUT' }),
+      unlikeTrack: (t) => request(EP.likedTrack(t), { method: 'DELETE' }),
+      playlists: () => request(EP.myPlaylists, { schema: clientListOf(playlistSummarySchema) }),
       createPlaylist: (body) =>
-        request('/me/playlists', { method: 'POST', body, schema: playlistSummarySchema }),
-      deletePlaylist: (p) => request(`/playlists/${id(p)}`, { method: 'DELETE' }),
+        request(EP.myPlaylists, { method: 'POST', body, schema: playlistSummarySchema }),
+      deletePlaylist: (p) => request(EP.playlist(p), { method: 'DELETE' }),
       addToPlaylist: (p, trackIds) =>
-        request(`/playlists/${id(p)}/tracks`, { method: 'POST', body: { trackIds } }),
-      removeFromPlaylist: (p, t) =>
-        request(`/playlists/${id(p)}/tracks/${id(t)}`, { method: 'DELETE' }),
+        request(EP.playlistTracks(p), { method: 'POST', body: { trackIds } }),
+      removeFromPlaylist: (p, t) => request(EP.playlistTrack(p, t), { method: 'DELETE' }),
       reorderPlaylist: (p, trackIds) =>
-        request(`/playlists/${id(p)}/tracks`, { method: 'PUT', body: { trackIds } }),
+        request(EP.playlistTracks(p), { method: 'PUT', body: { trackIds } }),
       followedArtists: () =>
-        request('/me/following/artists', { schema: z.array(artistSummarySchema) }),
-      followArtist: (a) => request(`/me/following/artists/${id(a)}`, { method: 'PUT' }),
-      unfollowArtist: (a) => request(`/me/following/artists/${id(a)}`, { method: 'DELETE' }),
-      savedAlbums: () => request('/me/albums', { schema: z.array(albumSummarySchema) }),
-      history: () => request('/me/history', { schema: z.array(historyItemSchema) }),
-      recordPlay: (event) => request('/plays', { method: 'POST', body: event }),
+        request(EP.followedArtists, { schema: clientListOf(artistSummarySchema) }),
+      followArtist: (a) => request(EP.followedArtist(a), { method: 'PUT' }),
+      unfollowArtist: (a) => request(EP.followedArtist(a), { method: 'DELETE' }),
+      savedAlbums: () => request(EP.savedAlbums, { schema: clientListOf(albumSummarySchema) }),
+      history: () => request(EP.history, { schema: clientListOf(historyItemSchema) }),
+      // Idempotentlik: har tinglash uchun bitta clientEventId (qayta urinishda o'zgarmaydi).
+      recordPlay: (event) =>
+        request(EP.plays, {
+          method: 'POST',
+          body: { ...event, clientEventId: event.clientEventId ?? crypto.randomUUID() },
+        }),
     },
   };
 }

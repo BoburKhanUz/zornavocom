@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { APPROVAL_STATUSES } from '@zornavo/shared';
+import { APPROVAL_STATUSES, approvalCreateSchema } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
@@ -83,19 +83,26 @@ export class AdminController {
   }
 
   // ---------- To'rt ko'z: tasdiq so'rovlari ----------
+  // Ro'yxat/qaror: istalgan xodim (2FA), lekin har bir amal uchun ruxsat ApprovalService'da (handler.approvePermission).
 
-  /** Xodim faqat o'z ruxsatlariga mos amallar bo'yicha so'rovlarni ko'radi (ijrochi `permission`i). */
   @Roles('staff')
   @Get('approval-requests')
   @ApiZodQuery(approvalsQuery)
   listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>, @CurrentUser() user: AuthUser) {
-    return this.approvals.listFor(user, q.status, q.limit, q.action);
+    return this.approvals.list(q.status, q.limit, user, q.action);
   }
 
-  /**
-   * Tasdiqlash: so'rovchidan BOSHQA admin, step-up bilan, amalga mos ruxsat bilan (masalan royalti — `royalty.approve`).
-   * Tasdiqlangach amal darhol bajariladi.
-   */
+  /** Umumiy to'rt ko'z so'rovi (roles.grant, admins.create, staff.mfa_reset, takedown.restore ...). */
+  @Roles('staff')
+  @StepUp(600)
+  @Post('approval-requests')
+  @ApiZodBody(approvalCreateSchema)
+  createApproval(@ZodBody(approvalCreateSchema) body: z.infer<typeof approvalCreateSchema>, @CurrentUser() user: AuthUser, @Res({ passthrough: true }) reply: FastifyReply) {
+    void reply.status(202);
+    return this.approvals.request(user, body.action, body.payload, body.reason);
+  }
+
+  /** Tasdiqlash: so'rovchidan BOSHQA, amal ruxsatiga ega admin, step-up bilan. Tasdiqlangach amal darhol bajariladi. */
   @Roles('staff')
   @StepUp(600)
   @Audit('approval.approve', { entityType: 'approval_request', entityIdParam: 'id' })
@@ -103,7 +110,7 @@ export class AdminController {
   @HttpCode(200)
   @ApiZodBody(decisionBody)
   approve(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
-    return this.approvals.approve(id, user.id, body.note, user);
+    return this.approvals.approve(id, user, body.note);
   }
 
   @Roles('staff')
@@ -113,7 +120,7 @@ export class AdminController {
   @HttpCode(200)
   @ApiZodBody(decisionBody)
   reject(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
-    return this.approvals.reject(id, user.id, body.note, user);
+    return this.approvals.reject(id, user, body.note);
   }
 
   // ---------- Foydalanuvchilar: blok / ban (tokenlar darhol bekor) ----------

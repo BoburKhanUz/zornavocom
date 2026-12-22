@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Prisma, type ApprovalRequest, type LedgerEntryType, type RightsHolderType } from '@prisma/client';
+import { z } from 'zod';
 import { ApprovalService } from '../admin/approval.service';
 import { Errors } from '../common/errors/app-exception';
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
@@ -23,6 +24,9 @@ export interface HolderBalance {
 
 export const PAYOUT_EXPORT_ENTITY = 'royalty-payouts';
 
+const royaltyApprovePayload = z.object({ periodId: z.string().uuid(), month: z.string(), runNumber: z.number().int(), poolMinor: z.string(), inputsHash: z.string() });
+const payoutExportPayload = z.object({ note: z.string().max(1000).nullable() });
+
 /**
  * Tasdiq (to'rt ko'z) → ledger, hold'lar, to'lov eksporti va "to'landi" belgilash.
  * Ledger append-only: xato faqat teskari yozuv (`adjustment`) bilan tuzatiladi. Idempotentlik — DB unikal
@@ -42,20 +46,26 @@ export class RoyaltyLedgerService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.approvals.registerExecutor({
-      action: 'royalties.approve',
-      permission: 'royalty.approve',
+    // Yagona to'rt ko'z registri: so'rov faqat maxsus endpoint'lar orqali (POST /admin/royalties/runs/:id/request-approval,
+    // POST /admin/payouts/export) — ular biznes holatini tekshiradi; umumiy POST /admin/approval-requests rad etadi.
+    this.approvals.register('royalties.approve', {
+      requestPermission: 'royalty.calculate',
+      approvePermission: 'royalty.approve',
+      payload: royaltyApprovePayload,
+      internalOnly: true,
       summary: (r) => {
         const p = r.payload as { month?: string; poolMinor?: string; runNumber?: number };
         return `Royalti ${p.month?.slice(0, 7) ?? ''} — run #${p.runNumber ?? '?'}, hovuz ${p.poolMinor ?? '0'} tiyin`;
       },
-      execute: (row, approverId) => this.postRun(row, approverId),
+      execute: async (row, approverId) => ({ auditMeta: await this.postRun(row, approverId) }),
     });
-    this.approvals.registerExecutor({
-      action: 'payouts.export',
-      permission: 'payouts.execute',
-      summary: (r) => `To'lovlar eksporti: ${(r.payload as { note?: string }).note ?? 'royalti balanslari'}`,
-      execute: (row, approverId) => this.createPayoutBatch(row, approverId),
+    this.approvals.register('payouts.export', {
+      requestPermission: 'payouts.execute',
+      approvePermission: 'payouts.execute',
+      payload: payoutExportPayload,
+      internalOnly: true,
+      summary: (r) => `To'lovlar eksporti: ${(r.payload as { note?: string | null }).note ?? 'royalti balanslari'}`,
+      execute: async (row, approverId) => ({ auditMeta: await this.createPayoutBatch(row, approverId) }),
     });
   }
 
@@ -66,7 +76,7 @@ export class RoyaltyLedgerService implements OnModuleInit {
     if (!run) throw Errors.notFound('Run topilmadi');
     if (run.status !== 'completed') throw Errors.conflict('RUN_NOT_COMPLETED', 'Faqat yakunlangan (oxirgi) run tasdiqqa yuboriladi');
     if (run.period.status !== 'calculated') throw Errors.conflict('PERIOD_LOCKED', 'Davr holati tasdiqqa mos emas');
-    return this.approvals.request('royalties.approve', actorId, {
+    return this.approvals.create('royalties.approve', actorId, {
       entityType: 'royalty_run',
       entityId: run.id,
       reason,
@@ -218,7 +228,7 @@ export class RoyaltyLedgerService implements OnModuleInit {
   // ------------------------------------------------------------ to'lovlar
 
   async requestPayoutExport(actorId: string, note?: string) {
-    return this.approvals.request('payouts.export', actorId, { entityType: 'payout_batch', entityId: PAYOUT_EXPORT_ENTITY, reason: note, payload: { note: note ?? null } });
+    return this.approvals.create('payouts.export', actorId, { entityType: 'payout_batch', entityId: PAYOUT_EXPORT_ENTITY, reason: note, payload: { note: note ?? null } });
   }
 
   /**

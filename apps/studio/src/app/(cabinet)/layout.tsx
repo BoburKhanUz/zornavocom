@@ -1,5 +1,6 @@
 'use client';
 import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Disc3, FileSignature, Inbox, LayoutDashboard, LogOut, Mic2, MessageSquare, Repeat, Settings, ShieldCheck, Upload, UserCircle2, Users, Wallet } from 'lucide-react';
 import {
   AppShell,
@@ -28,6 +29,16 @@ function Shell({ children }: { children: ReactNode }) {
   const { t } = useT();
   const { user, ctx, mode, can, hasBothCabinets } = useSession();
   const api = getApi();
+  // Nishonlar (badge): javobsiz izohlar, imzolanmagan shartnomalar, kutilayotgan takliflar — sahifalar bilan bir xil kesh kalitlari.
+  const comments = useQuery({ queryKey: ['comments'], queryFn: () => api.comments(), enabled: mode === 'artist', staleTime: 60_000 });
+  const contracts = useQuery({ queryKey: ['contracts'], queryFn: () => api.contracts(), staleTime: 60_000 });
+  const invitations = useQuery({ queryKey: ['invitations'], queryFn: () => api.invitations(), enabled: mode === 'artist', staleTime: 60_000 });
+  const count = (n: number | undefined) => (n ? n : undefined);
+  const badges = {
+    comments: count(comments.data?.filter((c) => !c.reply).length),
+    contracts: count(contracts.data?.filter((c) => c.status === 'pending').length),
+    invitations: count(invitations.data?.filter((i) => i.status === 'pending').length),
+  };
   const groups: NavGroup[] =
     mode === 'artist'
       ? [
@@ -46,7 +57,7 @@ function Shell({ children }: { children: ReactNode }) {
             label: t('nav.groupAudience'),
             items: [
               { href: '/profile', label: t('nav.profile'), icon: UserCircle2 },
-              { href: '/comments', label: t('nav.comments'), icon: MessageSquare, badge: 3 },
+              { href: '/comments', label: t('nav.comments'), icon: MessageSquare, badge: badges.comments },
             ],
           },
           {
@@ -54,8 +65,8 @@ function Shell({ children }: { children: ReactNode }) {
             label: t('nav.groupBusiness'),
             items: [
               { href: '/revenue', label: t('nav.revenue'), icon: Wallet },
-              { href: '/contracts', label: t('nav.contracts'), icon: FileSignature, badge: 1 },
-              { href: '/invitations', label: t('nav.invitations'), icon: Inbox, badge: 1 },
+              { href: '/contracts', label: t('nav.contracts'), icon: FileSignature, badge: badges.contracts },
+              { href: '/invitations', label: t('nav.invitations'), icon: Inbox, badge: badges.invitations },
             ],
           },
         ]
@@ -83,7 +94,7 @@ function Shell({ children }: { children: ReactNode }) {
             label: t('nav.groupBusiness'),
             items: [
               { href: '/revenue', label: t('nav.revenue'), icon: Wallet },
-              { href: '/contracts', label: t('nav.contracts'), icon: FileSignature, badge: 1 },
+              { href: '/contracts', label: t('nav.contracts'), icon: FileSignature, badge: badges.contracts },
             ],
           },
         ];

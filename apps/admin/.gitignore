@@ -1,2 +1,10 @@
-test-results/
-playwright-report/
+.next
+node_modules
+*.tsbuildinfo
+# Root .gitignore `.env.*` ni e'tiborsiz qoldiradi; faqat dev uchun mock sozlamasi git'da qoladi.
+!.env.development
+/e2e/.state.json
+/test-results/
+/playwright-report/
+/e2e/.ops-state.json
+/e2e/.ops-state.json.totp.json

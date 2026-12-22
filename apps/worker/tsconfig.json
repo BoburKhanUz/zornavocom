@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Worker API'ning servislarini (SettingsService, SmsService, UsersService.anonymize, FieldEncryptionService ...)
+    // manba kodidan qayta ishlatadi (`../../api/src/...`) — mantiq takrorlanmaydi. Shuning uchun rootDir — repo
+    // ildizi va kompilyator sozlamalari apps/api/tsconfig.json bilan bir xil (dekoratorlar, CommonJS).
+    // Build natijasi: dist/apps/worker/src/main.js (+ dist/apps/api/src/... ishlatilgan fayllar).
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "target": "ES2022",
+    "outDir": "dist",
+    "rootDir": "../..",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "declaration": false,
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node", "jest"]
+  },
+  "include": ["src", "test"]
+}

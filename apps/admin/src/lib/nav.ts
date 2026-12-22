@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Activity, BadgeDollarSign, BarChart3, BellRing, Copy, CreditCard, FileClock, FileSignature, FileText, Flag, Gavel, Globe2, History, Home, KeyRound, Languages, LayoutDashboard,
-  LifeBuoy, ListMusic, Lock, Megaphone, Mic2, Music, Network, Package, PlayCircle, ScrollText, Settings, ShieldAlert, ShieldCheck, Sparkles, UploadCloud, UserCog, Users, Wallet,
+  LifeBuoy, ListMusic, Plug, Lock, Megaphone, Mic2, Music, Network, Package, PlayCircle, ScrollText, Settings, ShieldAlert, ShieldCheck, Sparkles, UploadCloud, UserCog, Users, Wallet,
 } from 'lucide-react';
 import type { AdminKey } from './i18n';
 import type { SectionId } from './permissions';
@@ -64,5 +64,6 @@ export const NAV: NavGroupDef[] = [
     { id: 'logins', href: '/security/logins', icon: Globe2, label: 'nav.logins' },
     { id: 'ip', href: '/security/ip', icon: Network, label: 'nav.ip', keywords: 'allowlist cidr' },
     { id: 'audit', href: '/audit', icon: ScrollText, label: 'nav.audit' },
+    { id: 'integrations', href: '/integrations', icon: Plug, label: 'nav.integrations', keywords: 'sms payme click uzum google apple telegram smtp expo turnstile keys secrets' },
   ] },
 ];

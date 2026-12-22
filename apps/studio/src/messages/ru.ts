@@ -25,7 +25,7 @@ export const ru: DeepStrings<StudioMessages> = {
   onboarding: {
     title: 'Подключение к Studio', subtitle: 'Кем вы хотите подключиться? Заполните данные — модераторы проверят и подтвердят.', chooseArtist: 'Артист', chooseArtistHint: 'Сольный исполнитель, группа или композитор',
     chooseLabel: 'Лейбл', chooseLabelHint: 'Компания, управляющая несколькими артистами', stepIdentity: 'Основные данные', stepDocs: 'Документы', stepSocials: 'Соцсети', stepBank: 'Банковские реквизиты',
-    stepContacts: 'Контакты', stageName: 'Сценическое имя', stageNameHint: 'Это имя увидят слушатели', realName: 'Полное ФИО (по паспорту)', city: 'Город', docs: 'Документ, удостоверяющий личность',
+    stepContacts: 'Контакты', stageName: 'Сценическое имя', stageNameHint: 'Это имя увидят слушатели', birthDate: 'Дата рождения', realName: 'Полное ФИО (по паспорту)', city: 'Город', docs: 'Документ, удостоверяющий личность',
     docsHint: 'Копия паспорта или ID-карты (PDF, JPG, PNG). Видят только модераторы.', docsLabel: 'Копии свидетельства и устава', docsLabelHint: 'Свидетельство о госрегистрации, приказ о назначении директора',
     instagram: 'Instagram', telegram: 'Telegram-канал', youtube: 'YouTube', tiktok: 'TikTok', website: 'Сайт', holderName: 'Владелец счёта', bankName: 'Название банка',
     account: 'Номер счёта или карты', accountHint: '20-значный номер счёта или 16-значный номер карты', mfo: 'МФО', inn: 'ИНН', companyName: 'Название компании',
@@ -103,7 +103,7 @@ publisher: 'У вас нет права загружать от имени эт�
     agree: 'Я полностью ознакомился с текстом договора и согласен с его условиями', sign: 'Подписать', sendCode: 'Отправить SMS-код', codeSent: 'Код из 6 цифр отправлен на {phone}', confirm: 'Подтвердить и подписать',
     signedAt: 'Подписан: {date}', hash: 'Хеш текста', downloadPdf: 'Скачать PDF', signedToast: 'Договор подписан', scrollToRead: 'Чтобы подписать, дочитайте текст до конца',
     legalNote: 'В качестве электронной подписи сохраняются SMS-код, дата и время, IP-адрес, устройство и хеш текста.', noPending: 'Неподписанных договоров нет', noPendingBody: 'Сообщим, когда выйдет новая версия.',
-    superseded: 'Устарел', pdfStub: 'PDF готовится — будет доступен после подключения API', mockCode: 'Демо-режим: код {code}',
+    superseded: 'Устарел', pdfStub: 'PDF ещё не готов — попробуйте чуть позже', mockCode: 'Демо-режим: код {code}',
   },
   invitations: {
     title: 'Приглашения лейблов', subtitle: 'Приглашения присоединиться к лейблу', accept: 'Принять', decline: 'Отклонить', permissionsTitle: 'Лейбл запрашивает права:', invitedAt: 'Приглашение: {date}',
@@ -146,5 +146,6 @@ publisher: 'У вас нет права загружать от имени эт�
     noUploadRight: 'Нет права загружать от имени {label}', onBehalfOf: 'От имени {label}', revenueHiddenLabels: 'Некоторые лейблы не разрешили показывать вам доход: {labels}',
     payoutViaLabel: 'Доход от релизов лейбла выплачивается через лейбл',
   },
+  apiErrors: { MFA_INVALID_CODE: "Неверный код. Введите новый код из приложения", MFA_ALREADY_ENABLED: "2FA уже включена", MFA_SETUP_NOT_STARTED: "Время настройки истекло — начните заново", MFA_REQUIRED: "Сначала подтвердите код 2FA", STEP_UP_REQUIRED: "Для подтверждения действия нужен SMS-код", RELEASE_INCOMPLETE: "Релиз не заполнен — заполните все поля", PUBLISHER_NOT_ALLOWED: "Нет права загружать релиз от имени этого лейбла", RELEASE_NOT_EDITABLE: "Релиз сейчас нельзя изменить", UPLOAD_NOT_FOUND: "Загруженный файл не найден — загрузите снова", FILE_TOO_LARGE: "Файл слишком большой", UNSUPPORTED_CONTENT_TYPE: "Тип файла не поддерживается", PARTNER_REQUIRED: "Действие доступно только подтверждённым партнёрам", APPLICATION_EXISTS: "У вас уже есть заявка на рассмотрении", INVITATION_EXISTS: "Приглашение на этот номер уже отправлено", ALREADY_LINKED: "Артист уже в лейбле", ALREADY_MEMBER: "Пользователь уже в команде", LAST_OWNER: "В лейбле должен остаться хотя бы один владелец", CONTRACT_ALREADY_SIGNED: "Договор уже подписан", SIGN_NOT_STARTED: "Сначала запросите SMS-код", OTP_INVALID: "Неверный код", OTP_EXPIRED: "Срок кода истёк — запросите новый", PAYOUT_BELOW_MINIMUM: "Сумма меньше минимальной суммы вывода", INSUFFICIENT_BALANCE: "Недостаточно средств", PAYOUT_ACCOUNT_REQUIRED: "Сначала укажите платёжные реквизиты" },
   user: { mode: 'Режим', roleArtist: 'Артист', roleLabel: 'Лейбл', signedInAs: 'Вы вошли как {name}' },
 };

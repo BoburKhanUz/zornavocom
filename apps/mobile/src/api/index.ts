@@ -1,13 +1,34 @@
 import {
-  authTokensSchema,
-  userMeSchema,
+  CLIENT_ENDPOINTS as EP,
+  acceptedResultSchema,
+  albumSummarySchema,
+  artistSummarySchema,
+  authResultSchema,
+  clientDownloadLicenseSchema,
+  clientDownloadValidateResultSchema,
+  clientListOf,
+  clientRelatedArtistsSchema,
+  clientHistoryItemSchema,
+  clientNotificationPageSchema,
+  clientPlaylistSummarySchema,
+  identitySchema,
+  otpRequestResultSchema,
+  revokeSessionsResultSchema,
+  sessionSchema,
   trackSummarySchema,
-  paginated,
+  userMeSchema,
+  type AppleLogin,
+  type AudioQuality,
+  type ClientCreatePlaylist,
+  type ClientPlayEvent,
+  type ClientPushTokenRegister,
   type EmailLogin,
   type TelegramLogin,
   type UserMe,
 } from '@zornavo/shared';
+import { randomUUID } from 'expo-crypto';
 import { z } from 'zod';
+import { getInstallId } from '@/auth/deviceId';
 import { createSecureTokenStore } from '@/auth/tokenStore';
 import { assertSecureBaseUrl, env } from '@/lib/env';
 import { createApiClient, createFetchTransport, type ApiClient, type SessionEndReason } from './client';
@@ -17,18 +38,31 @@ import {
   artistDetailSchema,
   genreSchema,
   homeSchema,
+  lyricsSchema,
   playlistSchema,
   searchResultSchema,
   streamSchema,
   trackDetailSchema,
 } from './types';
 
-export const loginResponseSchema = authTokensSchema.extend({ isNewUser: z.boolean().optional() });
-export type LoginResponse = z.infer<typeof loginResponseSchema>;
-export const otpRequestResponseSchema = z.object({
-  resendAfterSec: z.number().int().positive().default(60),
-  ttlSec: z.number().int().positive().default(300),
+/**
+ * Kirish javobi (API `AuthResult`, bearer transport) → klient ichki ko'rinishi: tokenlar + foydalanuvchi.
+ * Bearer rejimda `tokens` doim bor; bo'lmasa (noto'g'ri transport) — xato.
+ */
+export const loginResponseSchema = authResultSchema.transform((r, ctx) => {
+  if (!r.tokens) {
+    ctx.addIssue({ code: 'custom', message: 'tokens missing (bearer transport expected)' });
+    return z.NEVER;
+  }
+  return { ...r.tokens, user: r.user, isNewUser: r.isNewUser, mfaRequired: r.mfaRequired };
 });
+export type LoginResponse = z.output<typeof loginResponseSchema>;
+
+/** API `{ sent, retryAfterSec, expiresInSec }` → oqim ichidagi nomlar. */
+export const otpRequestResponseSchema = otpRequestResultSchema.transform((r) => ({
+  resendAfterSec: r.retryAfterSec,
+  ttlSec: r.expiresInSec,
+}));
 
 type SessionListener = (reason: SessionEndReason) => void;
 const sessionListeners = new Set<SessionListener>();
@@ -43,47 +77,114 @@ function createDefaultClient(): ApiClient {
   return createApiClient({
     transport,
     tokenStore: createSecureTokenStore(),
+    defaultHeaders: async (): Promise<Record<string, string>> => {
+      try {
+        return { 'X-Device-Id': await getInstallId() };
+      } catch {
+        return {};
+      }
+    },
     onSessionEnd: (reason) => sessionListeners.forEach((l) => l(reason)),
   });
 }
 
 export const client = createDefaultClient();
 
-const enc = encodeURIComponent;
+/** Captcha (Turnstile) tokeni API sxemasiga ko'ra JSON body'da `captchaToken`. */
+const withCaptcha = <B extends object>(body: B, captchaToken?: string) => (captchaToken ? { ...body, captchaToken } : body);
+const ok = z.unknown();
 
-/** Tipli endpoint funksiyalari. Har bir javob Zod sxema bilan tekshiriladi. */
+/** Tipli endpoint funksiyalari. Yo'llar `CLIENT_ENDPOINTS` (web bilan bir xil); javoblar Zod bilan tekshiriladi. */
 export const api = {
   auth: {
     requestPhoneOtp: (phone: string, captchaToken?: string) =>
-      client.post('/auth/phone/request', { phone }, {
-        auth: 'none',
-        schema: otpRequestResponseSchema,
-        headers: captchaToken ? { 'X-Captcha-Token': captchaToken } : undefined,
-      }),
+      client.post(EP.auth.phoneRequest, withCaptcha({ phone }, captchaToken), { auth: 'none', schema: otpRequestResponseSchema }),
     verifyPhoneOtp: (phone: string, code: string) =>
-      client.post('/auth/phone/verify', { phone, code }, { auth: 'none', schema: loginResponseSchema }),
-    emailLogin: (body: EmailLogin) => client.post('/auth/email/login', body, { auth: 'none', schema: loginResponseSchema }),
-    google: (idToken: string) => client.post('/auth/google', { idToken }, { auth: 'none', schema: loginResponseSchema }),
-    telegram: (payload: TelegramLogin) => client.post('/auth/telegram', payload, { auth: 'none', schema: loginResponseSchema }),
+      client.post(EP.auth.phoneVerify, { phone, code }, { auth: 'none', schema: loginResponseSchema }),
+    emailLogin: (body: EmailLogin) => client.post(EP.auth.emailLogin, body, { auth: 'none', schema: loginResponseSchema }),
+    /** Doim `202 {status:'accepted'}`; kirish email tasdiqlangandan keyin. */
+    emailRegister: (body: { email: string; password: string; displayName: string }, captchaToken?: string) =>
+      client.post(EP.auth.emailRegister, withCaptcha(body, captchaToken), { auth: 'none', schema: acceptedResultSchema }),
+    resendVerification: (email: string, captchaToken?: string) =>
+      client.post(EP.auth.emailResend, withCaptcha({ email }, captchaToken), { auth: 'none', schema: acceptedResultSchema }),
+    forgotPassword: (email: string, captchaToken?: string) =>
+      client.post(EP.auth.passwordForgot, withCaptcha({ email }, captchaToken), { auth: 'none', schema: acceptedResultSchema }),
+    google: (idToken: string) => client.post(EP.auth.google, { idToken }, { auth: 'none', schema: loginResponseSchema }),
+    apple: (body: AppleLogin) => client.post(EP.auth.apple, body, { auth: 'none', schema: loginResponseSchema }),
+    telegram: (payload: TelegramLogin) => client.post(EP.auth.telegram, payload, { auth: 'none', schema: loginResponseSchema }),
+    sessions: () => client.get(EP.auth.sessions, { auth: 'required', schema: z.array(sessionSchema) }),
+    revokeSession: (id: string) => client.del(EP.auth.session(id), { auth: 'required' }),
+    revokeOtherSessions: () => client.del(EP.auth.sessions, { auth: 'required', schema: revokeSessionsResultSchema }),
+    /** Hamma qurilmalardan chiqish: server barcha sessiyalarni bekor qiladi, keyin mahalliy tokenlar o'chiriladi. */
+    logoutAll: async () => {
+      const r = await client.post(EP.auth.logoutAll, {}, { auth: 'required', schema: revokeSessionsResultSchema });
+      await client.endLocalSession();
+      return r;
+    },
+    identities: () => client.get(EP.auth.identities, { auth: 'required', schema: z.array(identitySchema) }),
   },
   me: {
-    get: () => client.get<UserMe>('/me', { auth: 'required', schema: userMeSchema }),
+    get: () => client.get<UserMe>(EP.me, { auth: 'required', schema: userMeSchema }),
     update: (patch: Partial<Pick<UserMe, 'displayName' | 'hideExplicit' | 'locale'>>) =>
-      client.patch<UserMe>('/me', patch, { auth: 'required', schema: userMeSchema }),
-    likes: () => client.get('/me/likes', { auth: 'required', schema: paginated(trackSummarySchema) }),
-    like: (trackId: string) => client.request('PUT', `/me/likes/${enc(trackId)}`, { auth: 'required' }),
-    unlike: (trackId: string) => client.del(`/me/likes/${enc(trackId)}`, { auth: 'required' }),
-    follow: (artistId: string) => client.request('PUT', `/me/follows/${enc(artistId)}`, { auth: 'required' }),
-    unfollow: (artistId: string) => client.del(`/me/follows/${enc(artistId)}`, { auth: 'required' }),
+      client.patch<UserMe>(EP.me, patch, { auth: 'required', schema: userMeSchema }),
+    likes: () => client.get(EP.likedTracks, { auth: 'required', schema: clientListOf(trackSummarySchema) }),
+    like: (trackId: string) => client.request('PUT', EP.likedTrack(trackId), { auth: 'required' }),
+    unlike: (trackId: string) => client.del(EP.likedTrack(trackId), { auth: 'required' }),
+    followedArtists: () => client.get(EP.followedArtists, { auth: 'required', schema: clientListOf(artistSummarySchema) }),
+    follow: (artistId: string) => client.request('PUT', EP.followedArtist(artistId), { auth: 'required' }),
+    unfollow: (artistId: string) => client.del(EP.followedArtist(artistId), { auth: 'required' }),
+    savedAlbums: () => client.get(EP.savedAlbums, { auth: 'required', schema: clientListOf(albumSummarySchema) }),
+    history: () => client.get(EP.history, { auth: 'required', schema: clientListOf(clientHistoryItemSchema) }),
+    recordPlay: (event: ClientPlayEvent) =>
+      client.post(EP.plays, { ...event, clientEventId: event.clientEventId ?? randomUUID() }, { auth: 'required' }),
+  },
+  playlists: {
+    mine: () => client.get(EP.myPlaylists, { auth: 'required', schema: clientListOf(clientPlaylistSummarySchema) }),
+    get: (id: string) => client.get(EP.playlist(id), { auth: 'optional', schema: playlistSchema }),
+    create: (body: ClientCreatePlaylist) => client.post(EP.myPlaylists, body, { auth: 'required', schema: clientPlaylistSummarySchema }),
+    remove: (id: string) => client.del(EP.playlist(id), { auth: 'required' }),
+    addTracks: (id: string, trackIds: string[]) => client.post(EP.playlistTracks(id), { trackIds }, { auth: 'required', schema: ok }),
+    removeTrack: (id: string, trackId: string) => client.del(EP.playlistTrack(id, trackId), { auth: 'required' }),
+    reorder: (id: string, trackIds: string[]) => client.request('PUT', EP.playlistTracks(id), { body: { trackIds }, auth: 'required' }),
+  },
+  notifications: {
+    list: (cursor?: string) =>
+      client.get(`${EP.notifications}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { auth: 'required', schema: clientNotificationPageSchema }),
+    markRead: (ids?: string[]) => client.post(EP.notificationsRead, ids ? { ids } : {}, { auth: 'required' }),
+    registerPushToken: (body: ClientPushTokenRegister) => client.post(EP.pushTokens, body, { auth: 'required' }),
+    unregisterPushToken: (token: string) => client.post(EP.pushTokensUnregister, { token }, { auth: 'required' }),
+  },
+  downloads: {
+    /** Litsenziya + qisqa muddatli fayl havolasi (`X-Device-Id` avtomatik qo'shiladi). */
+    request: (trackId: string, quality?: AudioQuality) =>
+      client.post(EP.downloads, quality ? { trackId, quality } : { trackId }, { auth: 'required', schema: clientDownloadLicenseSchema }),
+    list: () => client.get(EP.downloads, { auth: 'required', schema: clientListOf(clientDownloadLicenseSchema) }),
+    /** Litsenziya ID'lari bo'yicha: `{ valid, revoked }`. */
+    validate: (licenseIds: string[]) =>
+      client.post(EP.downloadsValidate, { ids: licenseIds }, { auth: 'required', schema: clientDownloadValidateResultSchema }),
+    renew: (licenseId: string) => client.post(EP.downloadRenew(licenseId), {}, { auth: 'required', schema: clientDownloadLicenseSchema }),
+    remove: (licenseId: string) => client.del(EP.download(licenseId), { auth: 'required' }),
   },
   catalog: {
-    home: () => client.get('/home', { schema: homeSchema }),
-    genres: () => client.get('/genres', { schema: z.array(genreSchema) }),
-    search: (q: string) => client.get(`/search?q=${enc(q)}`, { schema: searchResultSchema }),
-    track: (id: string) => client.get(`/tracks/${enc(id)}`, { schema: trackDetailSchema }),
-    stream: (id: string) => client.get(`/tracks/${enc(id)}/stream`, { auth: 'required', schema: streamSchema }),
-    artist: (id: string) => client.get(`/artists/${enc(id)}`, { schema: artistDetailSchema }),
-    album: (id: string) => client.get(`/albums/${enc(id)}`, { schema: albumDetailSchema }),
-    collection: (id: string) => client.get(`/collections/${enc(id)}`, { schema: playlistSchema }),
+    home: () => client.get(EP.home, { schema: homeSchema }),
+    genres: () => client.get(EP.genres, { schema: clientListOf(genreSchema) }),
+    search: (q: string) => client.get(EP.search(q), { schema: searchResultSchema }),
+    track: async (id: string) => {
+      const [detail, lyrics] = await Promise.all([
+        client.get(EP.track(id), { schema: trackDetailSchema }),
+        client.get(EP.trackLyrics(id), { schema: lyricsSchema }).catch(() => null),
+      ]);
+      return { ...detail, lyrics: detail.lyrics ?? lyrics };
+    },
+    stream: (id: string) => client.get(EP.stream(id), { auth: 'required', schema: streamSchema }),
+    artist: async (id: string) => {
+      const [detail, related] = await Promise.all([
+        client.get(EP.artist(id), { schema: artistDetailSchema }),
+        client.get(EP.artistRelated(id), { schema: clientRelatedArtistsSchema }).catch(() => null),
+      ]);
+      return { ...detail, related: detail.related.length ? detail.related : (related?.artists ?? []) };
+    },
+    album: (id: string) => client.get(EP.album(id), { schema: albumDetailSchema }),
+    collection: (id: string) => client.get(EP.collection(id), { schema: playlistSchema }),
   },
 };

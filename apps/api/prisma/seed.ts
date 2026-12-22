@@ -154,6 +154,7 @@ const PERMISSIONS: [AdminPermission, string, string][] = [
   ['roles.manage', 'security', 'Admin rollari va ruxsatlar matritsasi'],
   ['security.manage', 'security', "Xavfsizlik: to'rt ko'z tasdiqlari, IP ro'yxati, kirishlar"],
   ['audit.read', 'security', 'Audit jurnali'],
+  ['integrations.manage', 'security', "Integratsiya kalitlari seyfi (SMS, to'lov, OAuth, SMTP...) — faqat super admin"],
 ];
 
 /** Tizim rollari nomlari; ruxsatlari — @zornavo/shared DEFAULT_ROLE_PERMISSIONS. */

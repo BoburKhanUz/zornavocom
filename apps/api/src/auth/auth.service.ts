@@ -1,6 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma, type AuthProvider, type Session } from '@prisma/client';
 import type {
+  AppleLogin,
   AuthResult,
   EmailLogin,
   EmailRegister,
@@ -13,7 +14,7 @@ import type {
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import Redis from 'ioredis';
 import { AppConfig } from '../config/app-config.service';
-import { Errors } from '../common/errors/app-exception';
+import { AppException, Errors } from '../common/errors/app-exception';
 import { isStaff, type AuthUser } from '../common/security/auth-user';
 import { maskEmail, maskPhone } from '../common/security/mask.util';
 import { requestMeta, type RequestMeta } from '../common/http/request-meta';
@@ -23,6 +24,7 @@ import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
 import { UsersService } from '../users/users.service';
 import { assertCsrf, clearAuthCookies, readRefreshCookie, setAuthCookies, wantsCookieTransport } from './auth-cookies';
+import { EmailAuthService, pickLocale } from './email-auth.service';
 import { MfaEnrolmentService } from './mfa-enrolment.service';
 import { MfaService } from './mfa.service';
 import { OtpService } from './otp.service';
@@ -30,6 +32,7 @@ import { PasswordService } from './password.service';
 import { RateLimiterService } from './rate-limiter.service';
 import { SecurityNotifier } from './security-notifier.service';
 import { SessionService } from './session.service';
+import { AppleVerifier } from './strategies/apple.verifier';
 import { GoogleVerifier } from './strategies/google.verifier';
 import { TELEGRAM_MAX_AGE_SEC, verifyTelegramLogin } from './strategies/telegram.verifier';
 import { TokenService } from './token.service';
@@ -72,6 +75,8 @@ export class AuthService {
     private readonly config: AppConfig,
     private readonly notifier: SecurityNotifier,
     private readonly enrolment: MfaEnrolmentService,
+    private readonly apple: AppleVerifier,
+    private readonly emailAuth: EmailAuthService,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
@@ -98,7 +103,7 @@ export class AuthService {
    * `/auth/email/login` chaqiradi. Email band bo'lsa yangi akkaunt yaratilmaydi, egasiga xavfsizlik xabari yuboriladi.
    * Vaqt farqini kamaytirish uchun ikkala holatda ham argon2 xesh hisoblanadi.
    */
-  async registerEmail(body: EmailRegister): Promise<RegisterAccepted> {
+  async registerEmail(body: EmailRegister, req?: FastifyRequest): Promise<RegisterAccepted> {
     const email = body.email.toLowerCase();
     const passwordHash = await this.passwords.hash(body.password);
     const exists = await this.prisma.authIdentity.findUnique({
@@ -110,15 +115,20 @@ export class AuthService {
       return { status: 'accepted' };
     }
     const emailFree = !(await this.prisma.user.findFirst({ where: { email, deletedAt: null }, select: { id: true } }));
+    const locale = pickLocale(req);
     try {
-      await this.prisma.user.create({
+      const user = await this.prisma.user.create({
         data: {
           displayName: body.displayName,
           email: emailFree ? email : null,
+          locale,
           roles: { create: { role: 'listener' } },
           identities: { create: { provider: 'email', providerUserId: email, email, passwordHash, passwordUpdatedAt: new Date() } },
         },
+        include: { identities: true },
       });
+      // Kirish email tasdiqlangandan keyin ochiladi (EMAIL_NOT_VERIFIED).
+      await this.emailAuth.sendVerification(user.identities[0], locale);
     } catch (e) {
       // Parallel ro'yxatdan o'tish — natija baribir bir xil.
       if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
@@ -158,6 +168,11 @@ export class AuthService {
     }
     await this.limiter.reset(pairKey, LOGIN_FAIL_WINDOW_SEC);
     await this.prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null } });
+    if (!identity.verifiedAt) {
+      // Parol to'g'ri (egasi) — holatni aytish xavfsiz. Tasdiqlash xati qayta yuboriladi (cooldown bilan).
+      await this.emailAuth.sendVerification(identity, pickLocale(ctx.req, user.locale));
+      throw Errors.forbidden('Email manzil tasdiqlanmagan. Pochtangizdagi havolani oching', 'EMAIL_NOT_VERIFIED');
+    }
     await this.prisma.authIdentity.update({ where: { id: identity.id }, data: { lastLoginAt: new Date() } });
     return this.startSession(user.id, ctx, false);
   }
@@ -176,6 +191,7 @@ export class AuthService {
 
   async loginGoogle(idToken: string, ctx: HttpCtx): Promise<AuthResult> {
     const profile = await this.google.verify(idToken);
+    await this.assertNoAccountWithEmail('google', profile.sub, profile.emailVerified ? profile.email : null);
     const { userId, isNew } = await this.findOrCreateByIdentity('google', profile.sub, {
       displayName: profile.name ?? 'Tinglovchi',
       // Email faqat Google tasdiqlagan bo'lsa saqlanadi. Mavjud akkauntga email orqali avtomatik bog'lanmaydi
@@ -185,6 +201,52 @@ export class AuthService {
       verified: true,
     });
     return this.startSession(userId, ctx, isNew);
+  }
+
+  /**
+   * Sign in with Apple. Ism faqat birinchi kirishda keladi (`fullName`). Email (Apple tasdiqlagan, relay bo'lishi
+   * mumkin) faqat yangi akkauntda saqlanadi; mavjud akkauntga avtomatik bog'lanmaydi (Google bilan bir xil qoida).
+   */
+  async loginApple(body: AppleLogin, ctx: HttpCtx): Promise<AuthResult> {
+    const p = await this.apple.verify(body.identityToken, body.nonce);
+    const email = p.emailVerified ? p.email : null;
+    await this.assertNoAccountWithEmail('apple', p.sub, email);
+    const name = [body.fullName?.givenName, body.fullName?.familyName].filter(Boolean).join(' ').trim();
+    const { userId, isNew } = await this.findOrCreateByIdentity('apple', p.sub, {
+      displayName: (name || 'Tinglovchi').slice(0, 80),
+      email,
+      profile: { privateEmail: p.isPrivateEmail, ...(name ? { name } : {}) },
+      verified: true,
+    });
+    return this.startSession(userId, ctx, isNew);
+  }
+
+  async linkApple(user: AuthUser, body: AppleLogin, req: FastifyRequest): Promise<IdentityInfo[]> {
+    const p = await this.apple.verify(body.identityToken, body.nonce);
+    const identity = await this.linkIdentity(user.id, 'apple', p.sub, { email: p.emailVerified ? p.email : null, verified: true, profile: { privateEmail: p.isPrivateEmail } });
+    await this.onLinked(user, identity, req);
+    return this.listIdentities(user.id);
+  }
+
+  /**
+   * Akkaunt bog'lash qoidasi: provayder (Google/Apple) tasdiqlagan email mavjud akkauntda tasdiqlangan bo'lsa,
+   * yangi akkaunt yaratilmaydi va avtomatik bog'lanmaydi — `409 ACCOUNT_EXISTS` (details.methods — mavjud usullar).
+   * Foydalanuvchi eski usul bilan kirib, Sozlamalarda bog'laydi. Provayder identifikatori allaqachon bor bo'lsa — oddiy kirish.
+   */
+  private async assertNoAccountWithEmail(provider: AuthProvider, providerUserId: string, email: string | null): Promise<void> {
+    if (!email) return;
+    const known = await this.prisma.authIdentity.findUnique({ where: { provider_providerUserId: { provider, providerUserId } }, select: { id: true } });
+    if (known) return;
+    const owner =
+      (await this.prisma.user.findFirst({ where: { email, emailVerifiedAt: { not: null }, deletedAt: null }, select: { id: true } })) ??
+      (await this.prisma.authIdentity
+        .findFirst({ where: { email, verifiedAt: { not: null }, user: { deletedAt: null } }, select: { userId: true } })
+        .then((i) => (i ? { id: i.userId } : null)));
+    if (!owner) return;
+    const methods = await this.prisma.authIdentity.findMany({ where: { userId: owner.id }, select: { provider: true }, distinct: ['provider'] });
+    throw new AppException(HttpStatus.CONFLICT, 'ACCOUNT_EXISTS', 'Bu email bilan akkaunt mavjud. Avval o\'sha usul bilan kiring va Sozlamalarda bog\'lang', {
+      methods: methods.map((m) => m.provider),
+    });
   }
 
   async loginTelegram(data: TelegramLogin, ctx: HttpCtx): Promise<AuthResult> {
@@ -246,6 +308,14 @@ export class AuthService {
     }
     if (sessionId) await this.sessions.revoke(sessionId, 'logout');
     clearAuthCookies(ctx.req, ctx.reply, this.config);
+  }
+
+  /** Hamma qurilmalardan chiqish: joriy sessiya ham bekor qilinadi, cookie'lar tozalanadi. */
+  async logoutAll(user: AuthUser, ctx: HttpCtx): Promise<number> {
+    const revoked = await this.sessions.revokeAllForUser(user.id, 'logout');
+    clearAuthCookies(ctx.req, ctx.reply, this.config);
+    await this.audit.log({ actorUserId: user.id, action: 'auth.logout_all', entityType: 'user', entityId: user.id, meta: { revoked }, ...this.auditMeta(ctx.req) });
+    return revoked;
   }
 
   async listSessions(user: AuthUser): Promise<SessionInfo[]> {
@@ -320,6 +390,11 @@ export class AuthService {
     const taken = await this.prisma.user.findFirst({ where: { email, deletedAt: null }, select: { id: true } });
     if (!taken) await this.prisma.user.update({ where: { id: user.id }, data: { email } });
     await this.onLinked(user, identity, req);
+    // Bog'langan email tasdiqlanmaguncha u bilan kirib bo'lmaydi.
+    if (identity.created) {
+      const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { locale: true } });
+      await this.emailAuth.sendVerification({ id: identity.id, userId: user.id, providerUserId: email }, pickLocale(req, u.locale));
+    }
     return this.listIdentities(user.id);
   }
 
@@ -462,6 +537,8 @@ export class AuthService {
 
   async verifyMfa(user: AuthUser, code: string, ctx: HttpCtx): Promise<AuthResult> {
     await this.throttleMfa(user.id);
+    // Klient omil qo'shish (enrolment) ekraniga yo'naltirishi uchun alohida kod.
+    if (!(await this.mfa.hasVerifiedFactor(user.id))) throw Errors.forbidden('2FA omili sozlanmagan', 'MFA_NOT_ENROLLED');
     await this.mfa.verify(user.id, code);
     const now = new Date();
     await this.sessions.touch(user.sessionId, { mfaVerifiedAt: now, reauthenticatedAt: now });

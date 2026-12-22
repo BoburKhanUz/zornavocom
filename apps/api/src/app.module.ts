@@ -12,18 +12,22 @@ import { AdminOpsModule } from './admin/ops/admin-ops.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { BillingModule } from './billing/billing.module';
 import { CsrfGuard } from './auth/guards/csrf.guard';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { MaintenanceGuard } from './auth/guards/maintenance.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { RevocationModule } from './auth/revocation.service';
 import { CatalogModule } from './catalog/catalog.module';
+import { DiscoveryModule } from './discovery/discovery.module';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { LOG_REDACT_PATHS } from './common/security/mask.util';
 import { SecurityModule } from './common/security/security.module';
 import { AppConfig } from './config/app-config.service';
 import { AppConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
+import { ListenerModule } from './listener.module';
+import { IntegrationsModule } from './integrations/integrations.module';
 import { MediaModule } from './media/media.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { PartnersModule } from './partners/partners.module';
@@ -32,6 +36,7 @@ import { RbacModule } from './rbac/rbac.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { REDIS, RedisModule } from './redis/redis.module';
 import { SettingsModule } from './settings/settings.module';
+import { StudioModule } from './studio/studio.module';
 import { UsersModule } from './users/users.module';
 
 /** pino-pretty faqat dev bog'liqlik — production image'da bo'lmaydi. */
@@ -84,12 +89,17 @@ function hasPinoPretty(): boolean {
     UsersModule,
     AuthModule,
     CatalogModule,
+    DiscoveryModule,
     MediaModule,
+    IntegrationsModule,
+    BillingModule,
     AdminModule,
     QueueModule,
     AdminRoyaltiesModule,
     AdminOpsModule,
     PartnersModule,
+    ListenerModule,
+    StudioModule,
     HealthModule,
     MetricsModule,
   ],

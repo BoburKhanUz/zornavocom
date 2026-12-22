@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { AUTH_PROVIDERS, LOCALES } from './enums';
 import { DEVICE_PLATFORMS, MEDIA_USAGES, MFA_FACTOR_TYPES } from './domain-enums';
+import { bankDetailsSchema } from './studio';
 import {
+  AUDIO_QUALITY_PREFERENCES,
   albumSummarySchema,
   artistSummarySchema,
   authTokensSchema,
@@ -100,6 +102,10 @@ export const updateMeSchema = z
     displayName: z.string().trim().min(1).max(80),
     locale: z.enum(LOCALES),
     hideExplicit: z.boolean(),
+    /** Afzal audio sifati (`auto` | low | normal | high | lossless). */
+    audioQuality: z.enum(AUDIO_QUALITY_PREFERENCES),
+    /** Shaxsiy seansni yoqish/o'chirish. */
+    privateSession: z.boolean(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
@@ -196,6 +202,8 @@ export const partnerApplicationPayloadSchema = z.discriminatedUnion('kind', [
     pinfl: pinflSchema.optional(),
     passportSeries: z.string().regex(/^[A-Z]{2}\d{7}$/).optional(),
     address: z.string().max(500).optional(),
+    /** To'lov rekvizitlari (ariza tasdiqlangach payout_accounts'ga ko'chiriladi). */
+    bank: bankDetailsSchema.optional(),
   }),
   z.object({
     kind: z.literal('label'),

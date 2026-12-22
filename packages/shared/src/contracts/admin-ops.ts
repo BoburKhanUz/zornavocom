@@ -53,20 +53,6 @@ export const refundResultSchema = z.object({
 });
 export type RefundResult = z.infer<typeof refundResultSchema>;
 
-/**
- * To'lov provayderi qaytarish porti (W6 to'lov integratsiyasi amalga oshiradi va `RefundGateway.register()` qiladi).
- * Ro'yxatdan o'tmagan bo'lsa API `503 NOT_CONFIGURED` qaytaradi — qaytarish yaratilmaydi.
- */
-export interface PaymentRefundPort {
-  /** Qo'llab-quvvatlanadigan provayderlar (BillingProvider). */
-  supports(provider: string): boolean;
-  refund(input: { paymentId: string; refundId: string; provider: string; providerTransactionId: string | null; amountMinor: bigint; currency: string; reason: string }): Promise<{
-    status: 'pending' | 'succeeded' | 'failed';
-    providerRefundId?: string | null;
-    error?: string | null;
-  }>;
-}
-
 export const planUpsertSchema = z.object({
   code: z.enum(PLAN_CODES),
   name: localizedNameSchema,

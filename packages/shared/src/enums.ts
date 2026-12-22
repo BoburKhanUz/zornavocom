@@ -49,6 +49,8 @@ export const ADMIN_PERMISSIONS = [
   'roles.manage',
   'security.manage',
   'audit.read',
+  /** Uchinchi tomon integratsiya kalitlari seyfi (faqat super admin). */
+  'integrations.manage',
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 

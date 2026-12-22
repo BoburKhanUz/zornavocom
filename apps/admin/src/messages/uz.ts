@@ -23,7 +23,7 @@ export const uz = {
     users: 'Foydalanuvchilar', support: "Qo'llab-quvvatlash", privacy: "Ma'lumot so'rovlari", artists: "San'atkor va leybllar", contracts: 'Shartnomalar', fraud: 'Firibgarlik',
     copyright: 'Mualliflik huquqi', plans: 'Tariflar', payments: "To'lovlar", royalties: 'Royalti', finance: 'Moliya paneli', ads: 'Reklama', notifications: 'Bildirishnomalar',
     health: 'Tizim holati', flags: 'Funksiya bayroqlari', settings: 'Sozlamalar', admins: 'Adminlar', roles: 'Rollar va ruxsatlar', approvals: 'To‘rt ko‘z tasdiqlari',
-    logins: 'Kirishlar tarixi', ip: 'IP ruxsat ro‘yxati', audit: 'Audit jurnali',
+    logins: 'Kirishlar tarixi', ip: 'IP ruxsat ro‘yxati', audit: 'Audit jurnali', integrations: 'Integratsiyalar',
   },
   login: {
     enrolStart: "Birinchi kirish: 2FA ni sozlash", enrolTokenLabel: 'Enrolment tokeni', enrolTokenHint: "Bosh admin sizga shaxsan bergan bir martalik token (24 soat amal qiladi).", enrolContinue: 'Davom etish',
@@ -56,7 +56,7 @@ export const uz = {
     'plans.manage': 'Tariflar va promokodlar', 'billing.read': "To'lovlarni ko'rish", 'billing.refund': 'Pulni qaytarish', 'royalty.read': "Royaltini ko'rish", 'royalty.calculate': 'Royalti hisoblash',
     'royalty.approve': 'Royaltini tasdiqlash', 'payouts.execute': "Royalti to'lovlarini amalga oshirish", 'ads.manage': 'Reklama', 'notifications.send': 'Bildirishnoma yuborish', 'settings.manage': 'Platforma sozlamalari',
     'ops.view': "Tizim holatini ko'rish", 'ops.manage': 'Tizimni boshqarish', 'flags.manage': 'Funksiya bayroqlari', 'admins.manage': 'Adminlarni boshqarish', 'roles.manage': 'Admin rollarini boshqarish',
-    'security.manage': 'Xavfsizlik sozlamalari', 'audit.read': 'Audit jurnali',
+    'security.manage': 'Xavfsizlik sozlamalari', 'audit.read': 'Audit jurnali', 'integrations.manage': 'Integratsiya kalitlari seyfi',
   },
   dashboard: {
     title: 'Bosh sahifa', subtitle: 'Platformaning bugungi holati', realtime: 'Hozir tinglayapti', dau: 'Kunlik faol (DAU)', newUsers: "Yangi ro'yxatdan o'tganlar", streams: 'Tinglashlar (24 soat)',
@@ -206,7 +206,7 @@ export const uz = {
   },
   approvals: {
     title: "To'rt ko'z tasdiqlari", subtitle: "Muhim amallar ikkinchi admin tomonidan tasdiqlanadi", approve: 'Tasdiqlash', reject: 'Rad etish', approvedMsg: "So'rov tasdiqlandi", rejectedMsg: "So'rov rad etildi",
-    own: "O'zingizniki", actions: { roles_grant: 'Rol berish', royalties_approve: 'Royaltini tasdiqlash', payouts_export: "To'lov eksporti", settings_update: 'Sozlamalarni o‘zgartirish', admins_create: "Admin qo'shish", ip_allowlist_update: "IP ro'yxatini o'zgartirish" },
+    own: "O'zingizniki", actions: { roles_permissions: "Rolga ruxsat qo'shish", staff_mfa_reset: 'Xodim 2FA tiklash', takedown_restore: 'Shikoyatdan keyin tiklash', roles_grant: 'Rol berish', royalties_approve: 'Royaltini tasdiqlash', payouts_export: "To'lov eksporti", settings_update: 'Sozlamalarni o‘zgartirish', admins_create: "Admin qo'shish", integrations_update: "Integratsiya kalitlarini o'zgartirish", ip_allowlist_update: "IP ro'yxatini o'zgartirish" },
   },
   logins: { title: 'Kirishlar tarixi', subtitle: 'Admin akkauntlariga kirish urinishlari', success: 'Muvaffaqiyatli', failedLogin: 'Muvaffaqiyatsiz', location: 'Joylashuv' },
   ip: { title: 'IP ruxsat ro‘yxati', subtitle: "Admin panelga faqat shu manzillardan kirish mumkin (CIDR)", add: "Manzil qo'shish", cidr: 'CIDR', cidrHint: 'Masalan: 213.230.64.0/24', invalid: "CIDR formati noto'g'ri", label: 'Izoh', added: "So'rov yaratildi — ikkinchi admin tasdiqlashi kerak", removed: "O'chirish so'rovi yaratildi", currentIp: 'Sizning IP: {ip}', enforce: "Ro'yxatni majburiy qilish" },
@@ -215,6 +215,46 @@ export const uz = {
   xOps: opsUz,
   xSecurity: securityUz,
   xRoyalty: royaltyUz,
+  integrations: {
+    title: 'Integratsiyalar', subtitle: "Uchinchi tomon xizmatlari kalitlari: SMS, to'lov, kirish, pochta, push. Faqat super admin.",
+    vaultNote: "Qiymatlar shifrlangan holda saqlanadi va hech qachon qayta ko'rsatilmaydi. Har bir o'zgarish qayta tasdiqlash talab qiladi va audit jurnaliga yoziladi.",
+    serverNote: "Bu qiymatlar konteynerlar ishga tushishida kerak — faqat server (env/sops) orqali o'zgartiriladi. Bu yerda faqat holati ko'rsatiladi.",
+    categories: { sms: 'SMS provayderlar', payments: "To'lov tizimlari", auth: 'Kirish (OAuth)', messaging: 'Telegram', email: 'Elektron pochta', push: 'Push bildirishnomalar', security: 'Bot himoyasi', storage: 'Saqlash (server)', infra: 'Infratuzilma (server)' },
+    names: {
+      sms_eskiz: 'Eskiz.uz', sms_playmobile: 'Play Mobile', sms_onlinegroup: 'OnlineGroup SMS', payments_payme: 'Payme', payments_click: 'Click', payments_uzum: 'Uzum Bank',
+      payments_card: "Xalqaro kartalar", auth_google: 'Google bilan kirish', auth_apple: 'Apple bilan kirish', messaging_telegram: 'Telegram bot', email_smtp: 'SMTP pochta',
+      push_expo: 'Expo push', security_turnstile: 'Cloudflare Turnstile', storage_media: 'Media ombori (R2/S3)', storage_backups: 'Zaxira nusxalar (R2)', infra_database: "Ma'lumotlar bazasi va Redis", infra_keys: 'Shifrlash va token kalitlari',
+    },
+    descriptions: {
+      sms_eskiz: 'OTP va xabarlar uchun asosiy SMS shlyuz', sms_playmobile: 'Zaxira SMS shlyuz', sms_onlinegroup: 'Android SIM shlyuz, yetkazish webhook bilan', payments_payme: "Payme Merchant API (to'rt ko'z)",
+      payments_click: "Click SHOP API (to'rt ko'z)", payments_uzum: "Uzum Bank to'lovlari (to'rt ko'z)", payments_card: "Visa/Mastercard provayderi (to'rt ko'z)", auth_google: 'Web, iOS va Android client ID',
+      auth_apple: 'Sign in with Apple (ES256 kalit)', messaging_telegram: 'Telegram orqali kirish va xabarlar', email_smtp: 'Tizim xatlari (tasdiqlash, kvitansiya)', push_expo: 'Mobil push yuborish tokeni',
+      security_turnstile: 'Captcha (site key ochiq, secret yopiq)', storage_media: 'Ilova media fayllari', storage_backups: 'Kunlik DB va media zaxirasi', infra_database: 'PostgreSQL va Redis ulanishi', infra_keys: 'JWT, OTP, maydon shifrlash, CDN imzo',
+    },
+    fields: {
+      email: 'Email', password: 'Parol', from: 'Yuboruvchi nomi', apiUrl: 'API manzili', login: 'Login', originator: 'Originator', apiKey: 'API kalit', webhookSecret: 'Webhook maxfiy kaliti',
+      webhookIps: "Webhook IP manzillari (vergul bilan)", baseUrl: 'API manzili', merchantId: 'Merchant ID', key: 'Kalit (prod)', testKey: 'Test kaliti', serviceId: 'Service ID', secretKey: 'Maxfiy kalit',
+      merchantUserId: 'Merchant user ID', terminalId: 'Terminal ID', provider: 'Provayder', publishableKey: 'Ochiq kalit (publishable)', webClientId: 'Web client ID', iosClientId: 'iOS client ID',
+      androidClientId: 'Android client ID', clientSecret: 'Client secret', teamId: 'Team ID', keyId: 'Key ID', privateKey: 'Maxfiy kalit (.p8)', botName: 'Bot nomi', botToken: 'Bot tokeni',
+      host: 'Server (host)', port: 'Port', user: 'Foydalanuvchi', accessToken: 'Kirish tokeni', siteKey: 'Site key', endpoint: 'Endpoint', bucket: 'Bucket', accessKeyId: 'Access key ID',
+      secretAccessKey: 'Secret access key', databaseUrl: 'DATABASE_URL', redisUrl: 'REDIS_URL', jwtAccessSecret: 'JWT access kaliti', jwtRefreshSecret: 'JWT refresh kaliti', otpSecret: 'OTP kaliti',
+      fieldEncryptionKeys: 'Maydon shifrlash kalitlari', cdnSigningSecret: 'CDN imzo kaliti',
+    },
+    chips: { configured: 'Sozlangan', notConfigured: 'Sozlanmagan', env: 'Env', db: 'Seyf', mixed: 'Seyf + env', testOk: 'Test OK', testFailed: 'Test xato', readOnly: 'Server orqali', fourEyes: "To'rt ko'z", pending: 'Tasdiq kutilmoqda' },
+    source: { db: 'Seyfda', env: 'Server env', default: 'Standart', none: "Yo'q" },
+    edit: 'Sozlash', view: "Ko'rish", test: 'Tekshirish', testing: 'Tekshirilmoqda…', history: "O'zgarishlar tarixi", noHistory: "Hali o'zgarish yo'q",
+    save: 'Saqlash', saveForApproval: "Tasdiqlashga yuborish", saved: 'Kalitlar saqlandi', sentForApproval: "So'rov yaratildi — boshqa super admin tasdiqlagach kuchga kiradi",
+    showOnce: "Diqqat: saqlangandan keyin maxfiy qiymatlar qayta ko'rsatilmaydi. Asl nusxasini xavfsiz parol menejerida saqlang.",
+    keepPlaceholder: "Sozlangan — o'zgartirmaslik uchun bo'sh qoldiring", emptyPlaceholder: 'Kiritilmagan', last4: '…{last4}',
+    clear: "Seyfdan o'chirish", clearHint: "Seyfdagi qiymat o'chiriladi, server env qiymati (bo'lsa) ishlatiladi", show: "Ko'rsatish", hide: 'Yashirish',
+    reason: "Sabab (tasdiqlovchi uchun)", reasonPlaceholder: "Masalan: prod kalitlarini almashtirish", fourEyesNote: "To'lov kalitlari: o'zgarish boshqa super admin tasdig'idan keyin qo'llanadi.",
+    pendingNote: "Tasdiq kutilayotgan so'rov bor ({date}). Yangi o'zgarish uchun avval uni hal qiling.", updatedAt: "Yangilangan: {date}", lastTest: 'Oxirgi tekshiruv: {date}', noChanges: "O'zgarish kiritilmadi",
+    required: 'majburiy', invalidField: "Qiymat noto'g'ri", fieldStatus: 'Holat: {source}',
+    errors: { INTEGRATION_APPROVAL_PENDING: "Bu integratsiya uchun tasdiq kutilayotgan so'rov bor", IP_NOT_ALLOWED: "Bu IP manzildan integratsiyalarni boshqarish taqiqlangan", INTEGRATION_READ_ONLY: 'Bu integratsiya faqat server orqali sozlanadi', INVALID_INTEGRATION_VALUE: "Ba'zi qiymatlar noto'g'ri", generic: "Saqlab bo'lmadi" },
+    testCodes: { OK: 'Ulanish muvaffaqiyatli', NOT_CONFIGURED: 'Majburiy maydonlar to\'ldirilmagan', NOT_SUPPORTED: "Bu provayder uchun avtomatik tekshiruv yo'q", INVALID_CONFIG: "Sozlama formati noto'g'ri", AUTH_FAILED: 'Provayder kalitni rad etdi', TIMEOUT: 'Provayder javob bermadi (timeout)', NETWORK_ERROR: "Provayderga ulanib bo'lmadi", UPSTREAM_ERROR: 'Provayder xato qaytardi' },
+    actions: { 'integrations.update': "Kalitlar o'zgartirildi", 'integrations.update.requested': "O'zgartirish so'raldi", 'integrations.test': 'Ulanish tekshirildi' },
+    by: '{user} · {date}',
+  },
 };
 
 export type AdminMessages = typeof uz;

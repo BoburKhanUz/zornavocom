@@ -7,7 +7,6 @@ import {
   adminRoleUpsertSchema,
   auditSearchQuerySchema,
   ipAllowlistChangeSchema,
-  type AdminMe,
   type AdminPermission,
   type AdminRole,
   type AuditLogEntry,
@@ -32,6 +31,8 @@ import { buildBlockList, ipAllowed, IpAllowlistGuard } from './ip-allowlist.guar
 const adminRolesSchema = z.object({ roleIds: z.array(z.string().uuid()).max(10), reason: z.string().max(500).optional() });
 const adminPatchSchema = z.object({ status: z.literal('inactive') });
 const enforcementSchema = z.object({ enabled: z.boolean(), reason: z.string().max(500).optional() });
+const rolePermissionsPayload = z.object({ permissions: z.array(z.enum(ADMIN_PERMISSIONS)).max(ADMIN_PERMISSIONS.length), label: z.string().max(200).optional(), added: z.array(z.string()).optional() });
+const ipChangePayload = z.object({ op: z.enum(['add', 'remove']), cidr: z.string().max(64), label: z.string().max(200).optional() });
 const loginsQuery = z.object({ limit: z.coerce.number().int().min(1).max(500).default(200), userId: z.string().uuid().optional() });
 
 /** CIDR'ni normallashtiradi (`1.2.3.4` → `1.2.3.4/32`). Noto'g'ri — null. */
@@ -52,9 +53,9 @@ const csvCell = (v: unknown) => {
 };
 
 /**
- * Xavfsizlik: joriy admin (`/admin/me`), adminlar va maxsus rollar (ruxsatlar matritsasi), kirishlar tarixi,
+ * Xavfsizlik: adminlar va maxsus rollar (ruxsatlar matritsasi), kirishlar tarixi,
  * IP ro'yxati (to'rt ko'z) va cheklovni yoqish, audit jurnali qidiruvi va CSV eksport.
- * To'rt ko'z amallari: `admins.create` (admins.manage), `roles.grant` (roles.manage), `ip_allowlist.update` (security.manage).
+ * To'rt ko'z amallari: `admins.create`/`roles.grant` (W4 ijrochilari), `roles.permissions` (roles.manage), `ip_allowlist.update` (security.manage).
  */
 @ApiTags('admin-security')
 @ApiBearerAuth()
@@ -69,32 +70,38 @@ export class AdminSecurityController implements OnModuleInit {
     private readonly ipGuard: IpAllowlistGuard,
   ) {}
 
+  /**
+   * To'rt ko'z amallari yagona registrda (`ApprovalService.register`). `admins.create` va `roles.grant` (foydalanuvchi
+   * rollari) — W4 ijrochilari (admin/users); bu yerda faqat: `roles.permissions` (rolga ruxsat qo'shish) va
+   * `ip_allowlist.update`. Ikkalasi ham faqat shu kontrollerdagi maxsus endpoint orqali yaratiladi.
+   */
   onModuleInit(): void {
-    this.approvals.registerExecutor({
-      action: 'admins.create',
-      permission: 'admins.manage',
-      summary: (r) => `Yangi admin: ${(r.payload as { label?: string }).label ?? r.entityId}`,
-      execute: (row, approverId) => this.applyRoles(row, approverId, true),
+    this.approvals.register('roles.permissions', {
+      requestPermission: 'roles.manage',
+      approvePermission: 'roles.manage',
+      payload: rolePermissionsPayload,
+      internalOnly: true,
+      summary: (r) => `Rol ruxsatlari: ${(r.payload as { label?: string }).label ?? r.entityId}`,
+      execute: async (row) => {
+        await this.applyRolePermissions(row);
+        return { auditMeta: { added: (row.payload as { added?: string[] }).added ?? [] } };
+      },
     });
-    this.approvals.registerExecutor({
-      action: 'roles.grant',
-      permission: 'roles.manage',
-      summary: (r) => `Rollar: ${(r.payload as { label?: string }).label ?? r.entityId}`,
-      execute: (row, approverId) => (row.entityType === 'admin_role' ? this.applyRolePermissions(row) : this.applyRoles(row, approverId, false)),
-    });
-    this.approvals.registerExecutor({
-      action: 'ip_allowlist.update',
-      permission: 'security.manage',
+    this.approvals.register('ip_allowlist.update', {
+      requestPermission: 'security.manage',
+      approvePermission: 'security.manage',
+      payload: ipChangePayload,
+      internalOnly: true,
       summary: (r) => {
         const p = r.payload as { op: string; cidr: string };
         return `IP ro'yxati: ${p.op === 'add' ? '+' : '−'} ${p.cidr}`;
       },
       execute: async (row) => {
-        const p = row.payload as { op: 'add' | 'remove'; cidr: string; label?: string };
+        const p = row.payload as z.infer<typeof ipChangePayload>;
         if (p.op === 'add') {
           await this.prisma.$executeRaw`
             INSERT INTO ip_allowlist (id, cidr, scope, label, created_by_id, created_at)
-            VALUES (uuidv7(), ${p.cidr}::inet, 'admin', ${p.label ?? null}, ${row.requestedById}::uuid, now())
+            VALUES (uuidv7(), ${p.cidr}::inet, 'admin', ${p.label || null}, ${row.requestedById}::uuid, now())
             ON CONFLICT (scope, cidr) DO UPDATE SET label = EXCLUDED.label, expires_at = NULL`;
         } else {
           await this.prisma.$executeRaw`DELETE FROM ip_allowlist WHERE scope = 'admin' AND cidr = ${p.cidr}::inet`;
@@ -104,27 +111,7 @@ export class AdminSecurityController implements OnModuleInit {
     });
   }
 
-  // ---------------------------------------------------------------- joriy admin
-
-  @Roles('staff')
-  @Get('me')
-  async me(@CurrentUser() user: AuthUser): Promise<AdminMe & { phone: string | null }> {
-    const [u, set, assignments] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { displayName: true, email: true, phone: true, mfaEnabled: true } }),
-      this.permissions.forUser(user),
-      this.prisma.adminRoleAssignment.findMany({ where: { userId: user.id }, select: { adminRole: { select: { code: true } } } }),
-    ]);
-    return {
-      id: user.id,
-      displayName: u.displayName,
-      email: u.email ?? '',
-      phone: u.phone ? maskPhone(u.phone) : null,
-      // Ko'rsatish uchun rol kodlari (masalan `super_admin`); boshqaruv endpoint'lari esa rol UUID'larini ishlatadi.
-      roleIds: assignments.map((a) => a.adminRole.code),
-      permissions: set.all ? [...ADMIN_PERMISSIONS] : ADMIN_PERMISSIONS.filter((p) => set.codes.has(p)),
-      totpEnabled: u.mfaEnabled,
-    };
-  }
+  // `GET /admin/me` — AdminMeController (admin/admin-me.controller.ts, W4).
 
   // ---------------------------------------------------------------- adminlar
 
@@ -166,7 +153,8 @@ export class AdminSecurityController implements OnModuleInit {
     void reply.status(202);
     return {
       approvalRequired: true as const,
-      approvalRequest: await this.approvals.request('admins.create', user.id, { entityType: 'user', entityId: target.id, payload: { roleIds: b.roleIds, label: target.displayName }, reason: b.reason }),
+      // Yagona ijrochi: admins.create (admin/users) — tasdiqda staff + rollar, birinchi 2FA uchun enrolment tokeni (bir marta).
+      approvalRequest: await this.approvals.request(user, 'admins.create', { userId: target.id, adminRoleIds: b.roleIds, reason: b.reason ?? `Yangi admin: ${target.displayName}` }, b.reason),
     };
   }
 
@@ -184,7 +172,8 @@ export class AdminSecurityController implements OnModuleInit {
     void reply.status(202);
     return {
       approvalRequired: true as const,
-      approvalRequest: await this.approvals.request('roles.grant', user.id, { entityType: 'user', entityId: id, payload: { roleIds: b.roleIds, label: target.displayName }, reason: b.reason }),
+      // Yagona ijrochi: roles.grant (admin/users, ruxsat users.roles) — rollar almashtiriladi, sessiyalar bekor qilinadi.
+      approvalRequest: await this.approvals.request(user, 'roles.grant', { userId: id, adminRoleIds: b.roleIds, reason: b.reason ?? `Admin rollari: ${target.displayName}` }, b.reason),
     };
   }
 
@@ -202,19 +191,6 @@ export class AdminSecurityController implements OnModuleInit {
     await this.prisma.$transaction([this.prisma.adminRoleAssignment.deleteMany({ where: { userId: id } }), this.prisma.userRole.deleteMany({ where: { userId: id, role: 'staff' } })]);
     await this.permissions.invalidate(id);
     return { id, status: 'inactive' as const };
-  }
-
-  private async applyRoles(row: ApprovalRequest, approverId: string, addStaff: boolean) {
-    const userId = row.entityId ?? '';
-    const roleIds = (row.payload as { roleIds: string[] }).roleIds ?? [];
-    await this.prisma.$transaction(async (tx) => {
-      if (addStaff || roleIds.length) await tx.userRole.upsert({ where: { userId_role: { userId, role: 'staff' } }, create: { userId, role: 'staff', grantedById: approverId }, update: {} });
-      await tx.adminRoleAssignment.deleteMany({ where: { userId, adminRoleId: { notIn: roleIds } } });
-      for (const adminRoleId of roleIds) {
-        await tx.adminRoleAssignment.upsert({ where: { userId_adminRoleId: { userId, adminRoleId } }, create: { userId, adminRoleId, grantedById: approverId }, update: {} });
-      }
-    });
-    await this.permissions.invalidate(userId);
   }
 
   private async assertRoles(ids: string[]) {
@@ -293,7 +269,7 @@ export class AdminSecurityController implements OnModuleInit {
         void reply.status(202);
         return {
           approvalRequired: true as const,
-          approvalRequest: await this.approvals.request('roles.grant', user.id, { entityType: 'admin_role', entityId: id, payload: { permissions: b.permissions, label: role.name, added } }),
+          approvalRequest: await this.approvals.create('roles.permissions', user.id, { entityType: 'admin_role', entityId: id, payload: { permissions: b.permissions, label: role.name, added } }),
         };
       }
       await this.writePermissions(id, b.permissions);
@@ -424,7 +400,7 @@ export class AdminSecurityController implements OnModuleInit {
     void reply.status(202);
     return {
       approvalRequired: true as const,
-      approvalRequest: await this.approvals.request('ip_allowlist.update', user.id, { entityType: 'ip_allowlist', entityId: `${op}:${cidr}`, payload: { op, cidr, label }, reason }),
+      approvalRequest: await this.approvals.create('ip_allowlist.update', user.id, { entityType: 'ip_allowlist', entityId: `${op}:${cidr}`, payload: { op, cidr, label }, reason }),
     };
   }
 

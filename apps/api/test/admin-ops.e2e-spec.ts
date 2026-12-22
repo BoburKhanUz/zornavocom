@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test';
 import { expect } from 'expect';
 import { Worker } from 'bullmq';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { RefundGateway } from '../src/admin/finance/refund-gateway';
+import { ProviderRegistry } from '../src/billing/providers/provider.registry';
 import { QueueRegistry } from '../src/admin/ops/queue-registry';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { adminHelpers, bearer, type TestAdmin } from './admin-helpers';
@@ -75,24 +75,32 @@ describe('Admin operatsiyalari', () => {
     expect((await http({ method: 'GET', url: '/admin/transactions?limit=10000', headers: bearer(finance.at) })).statusCode).toBe(400);
   });
 
-  it('qaytarish: step-up, adapter yo\'q — 503 NOT_CONFIGURED, adapter bilan — qisman qaytarish', async () => {
+  it('qaytarish: step-up, W6 BillingRefundService orqali; API\'siz provayder — 400 REFUND_UNSUPPORTED, adapter bilan — qisman', async () => {
     const url = `/admin/payments/${paymentId}/refund`;
+    const registry = app.get(ProviderRegistry);
+    const click = registry.get('click')!;
     await h.expireStepUp(finance);
     expect((await http({ method: 'POST', url, headers: bearer(finance.at), payload: { reason: 'test' } })).json().code).toBe('STEP_UP_REQUIRED');
     await h.stepUp(finance);
+    registry.override('click', { ...click, refund: undefined } as typeof click);
     const nc = await http({ method: 'POST', url, headers: bearer(finance.at), payload: { reason: 'mijoz so\'rovi' } });
-    expect(nc.statusCode).toBe(503);
-    expect(nc.json().code).toBe('NOT_CONFIGURED');
+    expect(nc.statusCode).toBe(400);
+    expect(nc.json().code).toBe('REFUND_UNSUPPORTED');
     expect(await prisma.refund.count()).toBe(0);
-    expect((await http({ method: 'POST', url, headers: bearer(finance.at), payload: { reason: 'x', amountMinor: '99999999' } })).statusCode).toBe(400);
+    expect((await http({ method: 'POST', url, headers: bearer(finance.at), payload: { reason: 'xato summa', amountMinor: '99999999' } })).json().code).toBe('REFUND_AMOUNT_INVALID');
 
-    app.get(RefundGateway).register({ supports: (p) => p === 'click', refund: async () => ({ status: 'succeeded', providerRefundId: 'rf-1' }) });
-    const ok = await http({ method: 'POST', url, headers: bearer(finance.at), payload: { reason: 'qisman', amountMinor: '500000' } });
-    expect(ok.statusCode).toBe(201);
-    expect(ok.json()).toMatchObject({ status: 'succeeded', amountMinor: '500000', providerRefundId: 'rf-1' });
-    const p = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
-    expect(p.status).toBe('partially_refunded');
-    expect(p.refundedMinor).toBe(500_000n);
+    registry.override('click', { ...click, refund: async () => ({ status: 'succeeded' as const, providerRefundId: 'rf-1', raw: {} }) } as typeof click);
+    try {
+      const ok = await http({ method: 'POST', url, headers: bearer(finance.at), payload: { reason: 'qisman', amountMinor: '500000' } });
+      expect(ok.statusCode).toBe(201);
+      expect(ok.json()).toMatchObject({ status: 'succeeded', amountMinor: '500000', providerRefundId: 'rf-1' });
+      const p = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+      expect(p.status).toBe('partially_refunded');
+      expect(p.refundedMinor).toBe(500_000n);
+      expect(await prisma.auditLog.count({ where: { action: 'billing.refund', entityId: paymentId } })).toBe(1);
+    } finally {
+      registry.override('click', click);
+    }
     expect((await http({ method: 'POST', url: `/admin/payments/${paymentId}/refund`, headers: bearer(viewer.at), payload: { reason: 'x' } })).statusCode).toBe(403);
   });
 

@@ -1,0 +1,89 @@
+import type { BillingMe, BillingPlan, PaymentView, SubscriptionView } from '@zornavo/shared';
+import { ApiError } from '@/api/errors';
+import type { MobileBillingApi } from './api';
+
+/** Faqat mock rejim (EXPO_PUBLIC_USE_MOCKS=true): xotiradagi namuna ma'lumotlar. */
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const name = (uz: string, ru: string, en: string) => ({ 'uz-Latn': uz, 'uz-Cyrl': uz, ru, en });
+const features = { adFree: true, offline: true, maxQuality: 'high' as const, unlimitedSkips: true, earlyAccess: true };
+const price = (id: number, period: 'month' | 'year', amount: number) => ({ id: uuid(id), period, intervalCount: 1, currency: 'UZS', amountMinor: amount, trialDays: 30 });
+const PLANS: BillingPlan[] = [
+  { id: uuid(1), code: 'individual', name: name('Individual', 'Индивидуальный', 'Individual'), description: null, maxMembers: 1, features, prices: [price(11, 'month', 2_500_000), price(12, 'year', 25_000_000)] },
+  { id: uuid(2), code: 'duo', name: name('Duo', 'Duo', 'Duo'), description: null, maxMembers: 2, features, prices: [price(21, 'month', 3_500_000), price(22, 'year', 35_000_000)] },
+  { id: uuid(3), code: 'family', name: name('Oila', 'Семейный', 'Family'), description: null, maxMembers: 6, features, prices: [price(31, 'month', 4_500_000), price(32, 'year', 45_000_000)] },
+];
+const iso = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 200));
+
+export function createMockBillingApi(): MobileBillingApi {
+  let sub: SubscriptionView | null = null;
+  const me = (): BillingMe => ({
+    entitlement: {
+      premium: Boolean(sub),
+      source: sub ? 'subscription' : 'none',
+      planCode: sub?.plan.code ?? null,
+      subscriptionId: sub?.id ?? null,
+      status: sub?.status ?? null,
+      expiresAt: sub?.currentPeriodEnd ?? null,
+      maxQuality: sub ? 'high' : 'normal',
+      adFree: Boolean(sub),
+      offline: Boolean(sub),
+      unlimitedSkips: Boolean(sub),
+      skipLimitPerHour: sub ? 0 : 6,
+      earlyAccess: Boolean(sub),
+    },
+    subscription: sub,
+    paymentMethods: [],
+    trialAvailable: !sub,
+    allFreeMode: false,
+  });
+  const need = () => sub ?? Promise.reject(new ApiError(404, 'NO_SUBSCRIPTION', 'No subscription'));
+  return {
+    plans: () => wait({ allFreeMode: false, providers: ['payme', 'click', 'uzum', 'card'], plans: PLANS }),
+    me: () => wait(me()),
+    async checkout(input) {
+      const plan = PLANS.find((p) => p.prices.some((x) => x.id === input.planPriceId));
+      if (!plan) throw new ApiError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+      sub = {
+        id: uuid(100),
+        role: 'owner',
+        status: 'trialing',
+        plan: { id: plan.id, code: plan.code, name: plan.name, maxMembers: plan.maxMembers },
+        price: plan.prices.find((p) => p.id === input.planPriceId)!,
+        provider: 'manual',
+        currentPeriodStart: iso(0),
+        currentPeriodEnd: iso(30),
+        trialEndsAt: iso(30),
+        graceUntil: null,
+        autoRenew: false,
+        cancelAtPeriodEnd: false,
+        paymentMethod: null,
+        members: [{ id: uuid(301), userId: uuid(401), displayName: 'Aziz', role: 'owner', status: 'active', invitePhoneMasked: null, inviteExpiresAt: null, joinedAt: iso(0) }],
+        pendingChange: null,
+      };
+      return wait({ kind: 'activated' as const, subscriptionId: sub.id, status: 'trialing' as const, reason: 'trial' as const });
+    },
+    payment: (id) => wait<PaymentView>({ id, status: 'succeeded', provider: 'payme', purpose: 'subscription', kind: 'new', amountMinor: 2_500_000, refundedMinor: 0, currency: 'UZS', planCode: 'individual', createdAt: iso(0), paidAt: iso(0), failureCode: null, receiptUrl: null, redirectUrl: null }),
+    payments: () => wait({ items: [], nextCursor: null }),
+    cancel: async () => {
+      const s = await need();
+      sub = { ...s, cancelAtPeriodEnd: true, autoRenew: false };
+      return wait(sub);
+    },
+    resume: async () => {
+      const s = await need();
+      sub = { ...s, cancelAtPeriodEnd: false };
+      return wait(sub);
+    },
+    invite: async () => {
+      await need();
+      return wait({ memberId: uuid(304), inviteToken: 'mock-invite-token-0123456789abcdef0123', inviteUrl: 'https://zornavo.com/premium/invite?token=mock-invite-token-0123456789abcdef0123', expiresAt: iso(3) });
+    },
+    removeMember: async () => wait(await need()),
+    leave: async () => {
+      sub = null;
+    },
+    previewInvite: (token) => (token.startsWith('mock') ? wait({ planCode: 'family' as const, planName: PLANS[2]!.name, ownerName: 'Aziz', expiresAt: iso(2) }) : Promise.reject(new ApiError(404, 'INVITE_INVALID', 'Invalid'))),
+    acceptInvite: async () => wait(sub ?? (await need())),
+  };
+}

@@ -4408,6 +4408,36 @@ model EntityMerge {
 // 14. TIZIM: SOZLAMALAR, FEATURE FLAG, AUDIT
 // =====================================================================
 
+/// Integratsiyalar seyfi: uchinchi tomon kalitlari (SMS, to'lov, OAuth, SMTP...). Qiymat AES-256-GCM bilan
+/// shifrlangan (FieldEncryptionService, AAD = `integration:<id>:<field>`), API hech qachon qaytarmaydi.
+model IntegrationSecret {
+  integration String   @db.VarChar(64)
+  field       String   @db.VarChar(64)
+  valueEnc    String   @map("value_enc") @db.Text
+  /// Faqat `showLast4` sirlar uchun (oxirgi 4 belgi), ochiq maydonlar uchun null.
+  last4       String?  @db.VarChar(8)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([integration, field])
+  @@map("integration_secrets")
+}
+
+/// Integratsiya bo'yicha oxirgi "ulanishni tekshirish" natijasi (sirsiz).
+model IntegrationState {
+  integration       String    @id @db.VarChar(64)
+  lastTestAt        DateTime? @map("last_test_at") @db.Timestamptz(3)
+  lastTestOk        Boolean?  @map("last_test_ok")
+  lastTestCode      String?   @map("last_test_code") @db.VarChar(32)
+  lastTestDetail    String?   @map("last_test_detail") @db.VarChar(200)
+  lastTestLatencyMs Int?      @map("last_test_latency_ms")
+  lastTestById      String?   @map("last_test_by_id") @db.Uuid
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("integration_states")
+}
+
 /// Kalit-qiymat sozlamalar (skip limiti, reklama chastotasi, texnik ishlar rejimi ...).
 model Setting {
   key         String   @id @db.VarChar(100)

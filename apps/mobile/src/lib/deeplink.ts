@@ -16,11 +16,40 @@ const ROUTES: RegExp[] = [
   new RegExp(`^/(track|album|artist)/${UUID}$`),
   new RegExp(`^/playlist/(${UUID}|liked)$`),
   new RegExp(`^/collection/${UUID}$`),
+  /^\/premium(\/(return|invite|subscription))?$/,
 ];
+
+/**
+ * Query parametrlari faqat shu marshrutlar uchun va faqat ruxsat etilganlari saqlanadi (qiymat formati tekshiriladi).
+ * To'lov qaytishi (`/premium/return?paymentId=`) va oilaviy taklif (`/premium/invite?token=`).
+ */
+const QUERY_ROUTES = /^\/premium(\/(return|invite|subscription))?$/;
+const QUERY_PARAMS: Record<string, RegExp> = {
+  paymentId: new RegExp(`^${UUID}$`, 'i'),
+  token: /^[A-Za-z0-9_-]{16,128}$/,
+};
+
+function safeQuery(search: string): string {
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(search);
+  } catch {
+    return '';
+  }
+  const out = new URLSearchParams();
+  for (const [key, re] of Object.entries(QUERY_PARAMS)) {
+    const values = params.getAll(key);
+    // Bitta qiymat va to'g'ri format; takrorlangan yoki noto'g'ri — tashlab yuboriladi.
+    if (values.length === 1 && re.test(values[0]!)) out.set(key, values[0]!);
+  }
+  const q = out.toString();
+  return q ? `?${q}` : '';
+}
 
 /** Kirish yo'lini tekshiradi; xavfsiz ichki yo'l yoki `null` (rad etildi) qaytaradi. */
 export function validateDeepLink(input: string): string | null {
   let path: string;
+  let search = '';
   const raw = input.trim();
   if (!raw) return null;
   // Boshqaruv belgilari (tab, qator ko'chirish — URL parserlari ularni jim olib tashlaydi) va `\` — rad.
@@ -38,16 +67,20 @@ export function validateDeepLink(input: string): string | null {
       if (!(ALLOWED_HOSTS as readonly string[]).includes(url.hostname.toLowerCase())) return null;
       if (url.port || url.username || url.password) return null;
       path = url.pathname;
+      search = url.search;
     } else if (protocol === `${APP_SCHEME}:`) {
       // zornavo://track/<id> → host "track", pathname "/<id>"
       path = `/${url.hostname}${url.pathname}`.replace(/\/+$/, '') || '/';
       if (url.hostname === '') path = url.pathname || '/';
+      search = url.search;
     } else {
       return null;
     }
   } else {
     if (raw.startsWith('//')) return null;
     path = raw.split(/[?#]/)[0] ?? '/';
+    const q = /\?([^#]*)/.exec(raw);
+    search = q?.[1] ? `?${q[1]}` : '';
   }
 
   try {
@@ -60,5 +93,6 @@ export function validateDeepLink(input: string): string | null {
   if (path.length > 1) path = path.replace(/\/$/, '');
   if (path === '') path = '/';
 
-  return ROUTES.some((r) => r.test(path)) ? path : null;
+  if (!ROUTES.some((r) => r.test(path))) return null;
+  return QUERY_ROUTES.test(path) ? `${path}${safeQuery(search)}` : path;
 }

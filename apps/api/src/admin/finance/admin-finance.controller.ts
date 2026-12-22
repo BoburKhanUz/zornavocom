@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, Res } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma, type BillingPeriod } from '@prisma/client';
 import {
@@ -15,7 +15,7 @@ import {
   type PromoCode as PromoRow,
   type RefundResult,
 } from '@zornavo/shared';
-import type { FastifyReply } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import type Redis from 'ioredis';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
@@ -23,12 +23,13 @@ import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/
 import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
+import { BillingRefundService } from '../../billing/refund.service';
+import { requestMeta } from '../../common/http/request-meta';
 import { PrismaService } from '../../prisma/prisma.service';
 import { REDIS } from '../../redis/redis.module';
 import { SettingsService } from '../../settings/settings.service';
 import { ApprovalService } from '../approval.service';
 import { cached, invalidateCache } from '../ops/cache';
-import { RefundGateway } from './refund-gateway';
 
 const overviewQuery = z.object({ days: z.coerce.number().int().min(7).max(365).default(30) });
 const s = (v: bigint | null | undefined) => (v ?? 0n).toString();
@@ -44,7 +45,7 @@ const uiStatus = (st: string): 'succeeded' | 'failed' | 'pending' | 'refunded' =
 
 /**
  * Moliya: daromad paneli, to'lovlar ro'yxati va qaytarish, tariflar/narxlar, promo-kodlar, "hamma bepul" (to'rt ko'z).
- * To'lov provayderlari va obuna hayot sikli — W6 (bu yerda faqat o'qiladi; qaytarish RefundGateway orqali).
+ * To'lov provayderlari va obuna hayot sikli — W6 (bu yerda faqat o'qiladi; qaytarish W6 `BillingRefundService` orqali — yagona yo'l).
  */
 @ApiTags('admin-finance')
 @ApiBearerAuth()
@@ -54,7 +55,7 @@ export class AdminFinanceController {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly approvals: ApprovalService,
-    private readonly refunds: RefundGateway,
+    private readonly refunds: BillingRefundService,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
@@ -166,44 +167,36 @@ export class AdminFinanceController {
   }
 
   /**
-   * Qaytarish: provayder adapteri (RefundGateway) orqali. Adapter yo'q — 503 NOT_CONFIGURED (hech narsa yozilmaydi).
-   * Summasi to'langan − qaytarilgan dan oshmaydi; holati provayder javobiga ko'ra.
+   * Qaytarish — W6 `BillingRefundService.refund()` ga delegatsiya (yagona qaytarish yo'li: provayder adapteri,
+   * qisman/to'liq, obuna tugatish, entitlement keshi, audit). `POST /admin/billing/payments/:id/refunds` bilan bir xil
+   * mantiq; bu endpoint admin panel shakli (`refundResultSchema`) uchun. Summa berilmasa — qolgan summa to'liq.
+   * Provayderda API orqali qaytarish yo'q — 400 REFUND_UNSUPPORTED (merchant kabinetidan).
    */
   @RequirePermission('billing.refund')
   @StepUp(300)
   @Audit('payment.refund', { entityType: 'payment', entityIdParam: 'id' })
   @Post('payments/:id/refund')
   @ApiZodBody(refundRequestSchema)
-  async refund(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(refundRequestSchema) b: z.infer<typeof refundRequestSchema>, @CurrentUser() user: AuthUser): Promise<RefundResult> {
-    const p = await this.prisma.payment.findUnique({ where: { id } });
-    if (!p) throw Errors.notFound('To\'lov topilmadi');
-    if (!['succeeded', 'partially_refunded'].includes(p.status)) throw Errors.conflict('PAYMENT_NOT_REFUNDABLE', 'Bu to\'lovni qaytarib bo\'lmaydi');
-    const pendingSum = await this.prisma.refund.aggregate({ where: { paymentId: id, status: 'pending' }, _sum: { amountMinor: true } });
-    const left = p.amountMinor - p.refundedMinor - (pendingSum._sum.amountMinor ?? 0n);
-    const amount = b.amountMinor ? BigInt(b.amountMinor) : left;
-    if (amount <= 0n || amount > left) throw Errors.badRequest('REFUND_AMOUNT_INVALID', 'Qaytarish summasi noto\'g\'ri', { maxMinor: left.toString() });
-    const port = this.refunds.portFor(p.provider);
-    if (!port) throw Errors.serviceUnavailable('NOT_CONFIGURED', 'Bu provayder uchun qaytarish ulanmagan');
-    const refund = await this.prisma.refund.create({ data: { paymentId: id, provider: p.provider, amountMinor: amount, currency: p.currency, reason: b.reason, requestedById: user.id } });
-    let result: Awaited<ReturnType<typeof port.refund>>;
-    try {
-      result = await port.refund({ paymentId: id, refundId: refund.id, provider: p.provider, providerTransactionId: p.providerTransactionId, amountMinor: amount, currency: p.currency, reason: b.reason });
-    } catch (err) {
-      result = { status: 'failed', error: String((err as Error).message ?? err).slice(0, 200) };
+  async refund(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(refundRequestSchema) b: z.infer<typeof refundRequestSchema>,
+    @CurrentUser() user: AuthUser,
+    @Req() req: FastifyRequest,
+  ): Promise<RefundResult> {
+    let amount: bigint;
+    if (b.amountMinor) amount = BigInt(b.amountMinor);
+    else {
+      const p = await this.prisma.payment.findUnique({ where: { id }, select: { amountMinor: true, refundedMinor: true } });
+      if (!p) throw Errors.notFound('To\'lov topilmadi');
+      const pending = (await this.prisma.refund.aggregate({ where: { paymentId: id, status: 'pending' }, _sum: { amountMinor: true } }))._sum.amountMinor ?? 0n;
+      amount = p.amountMinor - p.refundedMinor - pending;
     }
-    const status = result.status === 'succeeded' ? 'succeeded' : result.status === 'failed' ? 'failed' : 'pending';
-    await this.prisma.$transaction(async (tx) => {
-      await tx.refund.update({
-        where: { id: refund.id },
-        data: { status, providerRefundId: result.providerRefundId ?? null, processedAt: status === 'pending' ? null : new Date(), rawPayload: result.error ? { error: result.error } : undefined },
-      });
-      if (status === 'succeeded') {
-        const updated = await tx.payment.update({ where: { id }, data: { refundedMinor: { increment: amount } } });
-        await tx.payment.update({ where: { id }, data: { status: updated.refundedMinor >= updated.amountMinor ? 'refunded' : 'partially_refunded' } });
-      }
-    });
+    const meta = requestMeta(req);
+    const r = await this.refunds.refund(id, amount, b.reason, { userId: user.id, ip: meta.ip, userAgent: meta.userAgent, requestId: meta.requestId });
     await invalidateCache(this.redis, 'finance:');
-    return { refundId: refund.id, status, providerRefundId: result.providerRefundId ?? null, amountMinor: amount.toString() };
+    const row = await this.prisma.refund.findUniqueOrThrow({ where: { id: r.id }, select: { providerRefundId: true } });
+    const status = r.status === 'succeeded' ? 'succeeded' : r.status === 'failed' ? 'failed' : 'pending';
+    return { refundId: r.id, status, providerRefundId: row.providerRefundId ?? null, amountMinor: amount.toString() };
   }
 
   // ---------------------------------------------------------------- tariflar
@@ -230,7 +223,11 @@ export class AdminFinanceController {
     return this.planView(plan);
   }
 
-  /** Narx o'zgarsa — eski narx yopiladi (isActive=false, validTo) va yangi qator: mavjud obunalar eski narxda qoladi. */
+  /**
+   * Narx versiyalanadi (W6 billing modeli bilan bir xil): eski narx yopiladi (isActive=false, validTo=now) va yangi qator
+   * (validFrom=now). Checkout faqat faol + amal qilish oynasidagi narxni ko'rsatadi; mavjud obuna keyingi uzaytirishda
+   * shu davrning yangi faol narxiga o'tadi (`CheckoutService.renewalPrice`). Narx qatorlari o'chirilmaydi (to'lov tarixi).
+   */
   @RequirePermission('plans.manage')
   @StepUp(600)
   @Audit('plan.update', { entityType: 'plan', entityIdParam: 'code' })

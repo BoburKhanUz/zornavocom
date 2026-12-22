@@ -79,10 +79,18 @@ export default function ModerationPage() {
 
   useEffect(() => {
     if (!active?.audioUrl) return setSrc(null);
+    // Haqiqiy API: har tanlovda yangi qisqa muddatli imzolangan havola (ro'yxatdagisi eskirgan bo'lishi mumkin).
+    if (api.previewUrl) {
+      let cancelled = false;
+      setSrc(null);
+      void api.previewUrl(active.id).then((u) => { if (!cancelled) setSrc(u); });
+      return () => { cancelled = true; };
+    }
+    // Mock rejim: sintetik namuna
     const url = URL.createObjectURL(synthDemoSong(40, active.id.length + Number(active.id.slice(-2))));
     setSrc(url);
     return () => URL.revokeObjectURL(url);
-  }, [active?.id, active?.audioUrl]);
+  }, [active?.id, active?.audioUrl, api]);
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-id="${active?.id}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active?.id]);

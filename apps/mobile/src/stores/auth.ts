@@ -4,6 +4,7 @@ import { api, client, onSessionEnd, type LoginResponse } from '@/api';
 import { isApiError } from '@/api/errors';
 import { createAuthFlows } from '@/auth/flows';
 import { logger } from '@/lib/logger';
+import { push } from '@/lib/push';
 
 export type AuthStatus = 'loading' | 'guest' | 'authed';
 
@@ -75,6 +76,8 @@ export const useAuth = create<AuthState>()((set, get) => ({
   },
 
   async logout() {
+    // Push tokenni token hali amal qilganda o'chiramiz (aks holda chiqqan qurilmaga bildirishnoma kelaveradi).
+    await push.unregister();
     await client.logout();
   },
 }));

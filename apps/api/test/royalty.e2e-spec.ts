@@ -162,13 +162,15 @@ describe('Royalti: hisob → tasdiq → ledger → to\'lov', () => {
     expect(req.statusCode).toBe(201);
     const apr = req.json();
     expect(apr).toMatchObject({ action: 'royalties.approve', status: 'pending', entityId: run2 });
-    expect((await http({ method: 'POST', url: `/admin/royalties/runs/${run2}/request-approval`, headers: bearer(calcAdmin.at), payload: {} })).json().code).toBe('APPROVAL_ALREADY_PENDING');
-    // Ruxsatsiz xodim: ro'yxatda ko'rinmaydi, tasdiqlash — 404.
+    expect((await http({ method: 'POST', url: `/admin/royalties/runs/${run2}/request-approval`, headers: bearer(calcAdmin.at), payload: {} })).json().code).toBe('APPROVAL_DUPLICATE');
+    // Ruxsatsiz xodim: ro'yxatda ko'rinmaydi, tasdiqlash — 403 (yagona registr: handler.approvePermission).
     const staffList = (await http({ method: 'GET', url: '/admin/approval-requests', headers: bearer(staffNoPerm.at) })).json();
     expect(staffList).toEqual([]);
-    expect((await http({ method: 'POST', url: `/admin/approval-requests/${apr.id}/approve`, headers: bearer(staffNoPerm.at) })).statusCode).toBe(404);
-    // So'rovchi o'zi — royalty.approve yo'q → 404 (mavjudlik oshkor qilinmaydi)
-    expect((await http({ method: 'POST', url: `/admin/approval-requests/${apr.id}/approve`, headers: bearer(calcAdmin.at) })).statusCode).toBe(404);
+    expect((await http({ method: 'POST', url: `/admin/approval-requests/${apr.id}/approve`, headers: bearer(staffNoPerm.at) })).statusCode).toBe(403);
+    // So'rovchi o'zi tasdiqlay olmaydi — 403 FOUR_EYES_SELF
+    expect((await http({ method: 'POST', url: `/admin/approval-requests/${apr.id}/approve`, headers: bearer(calcAdmin.at) })).json().code).toBe('FOUR_EYES_SELF');
+    // Umumiy endpoint orqali royalti so'rovi yaratib bo'lmaydi (faqat maxsus endpoint biznes holatini tekshiradi)
+    expect((await http({ method: 'POST', url: '/admin/approval-requests', headers: bearer(calcAdmin.at), payload: { action: 'royalties.approve', payload: {}, reason: 'test' } })).json().code).toBe('APPROVAL_ACTION_UNSUPPORTED');
     const list = (await http({ method: 'GET', url: '/admin/approval-requests?status=pending', headers: bearer(approver.at) })).json();
     expect(list.map((x: { id: string }) => x.id)).toContain(apr.id);
     expect(list.find((x: { id: string }) => x.id === apr.id).summary).toContain('run #2');

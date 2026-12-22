@@ -17,7 +17,7 @@ export const BUILTIN_ADMIN_ROLES = ['super_admin', 'admin', 'moderator', 'catalo
 export type BuiltinAdminRole = (typeof BUILTIN_ADMIN_ROLES)[number];
 
 /** Faqat super admin'da bo'ladigan ruxsatlar (admin rollari va xavfsizlikni boshqarish). */
-export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly AdminPermission[] = ['roles.manage', 'admins.manage', 'security.manage'];
+export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly AdminPermission[] = ['roles.manage', 'admins.manage', 'security.manage', 'integrations.manage'];
 
 /** O'rnatilgan rollar uchun standart ruxsatlar. Maxsus rollar admin panelda yaratiladi. */
 export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPermission[]> = {
@@ -31,7 +31,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPe
 };
 
 /** Ikki kishilik tasdiq (four-eyes) talab qilinadigan amallar. */
-export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'settings.update', 'admins.create', 'ip_allowlist.update'] as const;
+export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore'] as const;
 export type FourEyesAction = (typeof FOUR_EYES_ACTIONS)[number];
 
 export const adminRoleSchema = z.object({
@@ -47,7 +47,8 @@ export type AdminRole = z.infer<typeof adminRoleSchema>;
 export const adminMeSchema = z.object({
   id: z.string(),
   displayName: z.string(),
-  email: z.string().email(),
+  /** Telefon orqali kirgan xodimda email bo'lmasligi mumkin — bo'sh satr. */
+  email: z.union([z.string().email(), z.literal('')]),
   roleIds: z.array(z.string()),
   permissions: z.array(z.enum(ADMIN_PERMISSIONS)),
   totpEnabled: z.boolean(),

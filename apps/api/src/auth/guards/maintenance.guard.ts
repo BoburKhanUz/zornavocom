@@ -4,7 +4,7 @@ import { Errors } from '../../common/errors/app-exception';
 import { isStaff, type AuthUser } from '../../common/security/auth-user';
 import { SettingsService } from '../../settings/settings.service';
 
-const ALWAYS_OPEN = [/^\/health/, /^\/auth\//, /^\/settings\/public/, /^\/docs/];
+const ALWAYS_OPEN = [/^\/health/, /^\/auth\//, /^\/settings\/public/, /^\/docs/, /^\/webhooks\//];
 
 /** `maintenance_mode` yoqilganda xodimlardan boshqalarga 503 qaytaradi. */
 @Injectable()

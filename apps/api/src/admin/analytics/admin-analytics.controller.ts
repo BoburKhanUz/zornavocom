@@ -36,7 +36,7 @@ export class AdminAnalyticsController {
   async dashboard(@CurrentUser() user: AuthUser): Promise<DashboardSummary> {
     const base = await cached(this.redis, 'analytics:dashboard', 60, () => this.computeDashboard());
     // Tasdiqlashlar — foydalanuvchining vakolatiga qarab (keshlanmaydi).
-    const approvals = (await this.approvals.listFor(user, 'pending', 200)).length;
+    const approvals = (await this.approvals.list('pending', 200, user)).length;
     return { ...base, pending: { ...base.pending, approvals } };
   }
 

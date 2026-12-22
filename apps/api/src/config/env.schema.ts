@@ -68,6 +68,11 @@ export const envSchema = z
     APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
     API_PORT: z.coerce.number().int().default(4000),
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+    /** Tinglovchi web ilovasi (ulashish havolalari, OG `url`, email havolalari `/verify-email` …): https://zornavo.com */
+    WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
+    /** Studio (artist/leybl kabinetlari) ochiq manzillari — taklif havolalari uchun. */
+    STUDIO_ARTIST_URL: z.string().url().default('http://localhost:3001'),
+    STUDIO_LABEL_URL: z.string().url().default('http://localhost:3001'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
      * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. Klient IP `CF-Connecting-IP` (bo'lmasa
@@ -119,13 +124,23 @@ export const envSchema = z
     PLAYMOBILE_LOGIN: z.string().optional().default(''),
     PLAYMOBILE_PASSWORD: z.string().optional().default(''),
     PLAYMOBILE_ORIGINATOR: z.string().optional().default(''),
-    ONLINEGROUP_API_URL: z.string().url().default('https://sms.onlinegroup.uz'),
-    ONLINEGROUP_SEND_PATH: z.string().default('/api/v1/sms/send'),
-    ONLINEGROUP_TOKEN: z.string().optional().default(''),
-    ONLINEGROUP_FROM: z.string().optional().default(''),
+    /** sms.onlinegroup.uz gateway (docs/SMS.md). Kalit faqat `X-API-Key` sarlavhasida yuboriladi, logga yozilmaydi. */
+    ONLINEGROUP_BASE_URL: z.string().url().default('https://sms.onlinegroup.uz'),
+    ONLINEGROUP_API_KEY: z.string().optional().default(''),
+    /** Webhook imzosi: X-Signature = hex(HMAC-SHA256(xom tana, secret)). */
+    ONLINEGROUP_WEBHOOK_SECRET: z.string().optional().default(''),
+    /** Ixtiyoriy: webhook faqat shu IP'lardan qabul qilinadi (vergul bilan). Bo'sh — cheklovsiz (imzo baribir majburiy). */
+    ONLINEGROUP_WEBHOOK_IPS: csv,
     SMS_HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
 
     GOOGLE_CLIENT_IDS: csv,
+    /** Apple Sign In: ruxsat etilgan `aud` qiymatlari (iOS bundle ID, web Services ID), vergul bilan. */
+    APPLE_CLIENT_IDS: csv,
+    /**
+     * Xat yuborish: `queue` — BullMQ `mail` navbati (worker SMTP orqali yuboradi); `console` — faqat dev/test:
+     * xat (havola bilan) API logiga yoziladi. Productionda faqat `queue`.
+     */
+    MAIL_TRANSPORT: z.enum(['console', 'queue']).default('console'),
     TELEGRAM_BOT_TOKEN: z.string().optional().default(''),
     TURNSTILE_SECRET_KEY: z.string().optional().default(''),
 
@@ -157,12 +172,16 @@ export const envSchema = z
     SUPER_ADMIN_PHONE: z.string().optional().default(''),
     SUPER_ADMIN_EMAIL: z.string().optional().default(''),
     SUPER_ADMIN_PASSWORD: z.string().optional().default(''),
-    /** API ishlatmaydi; faqat productionda dev qiymati qolib ketmaganini tekshirish uchun o'qiladi. */
-    MEILI_MASTER_KEY: z.string().optional().default(''),
-    /** Faqat admin "tizim holati" sahifasi uchun (`/health` so'rovi); bo'sh — tekshirilmaydi. */
+    /** Meilisearch (qidiruv). Bo'sh — faqat PostgreSQL pg_trgm zaxira qidiruvi. */
     MEILI_URL: z.string().url().optional().or(z.literal('')).default(''),
+    /** Meilisearch kaliti (server tomoni: indeks sozlash va yozish uchun). */
+    MEILI_MASTER_KEY: z.string().optional().default(''),
     /** Favqulodda: admin IP ro'yxati cheklovini o'chiradi (super admin bloklanib qolganda). Odatda false. */
     ADMIN_IP_ALLOWLIST_BREAK_GLASS: bool(false),
+    /** Indeks nomlari prefiksi (bitta Meili'da bir nechta muhit: `zv_`, `zv_staging_`). */
+    MEILI_INDEX_PREFIX: z.string().regex(/^[a-z0-9_]*$/).default('zv_'),
+    /** Qidiruv so'rovi uchun vaqt chegarasi (ms); oshsa pg_trgm zaxirasiga o'tiladi. */
+    MEILI_TIMEOUT_MS: z.coerce.number().int().positive().default(1500),
   })
   .superRefine((env, ctx) => {
     try {
@@ -190,6 +209,8 @@ export const envSchema = z
         'METRICS_TOKEN',
         'TURNSTILE_SECRET_KEY',
         'SUPER_ADMIN_PASSWORD',
+        'ONLINEGROUP_API_KEY',
+        'ONLINEGROUP_WEBHOOK_SECRET',
       ] as const;
       for (const key of secretKeys) {
         const value = env[key];
@@ -202,7 +223,17 @@ export const envSchema = z
         issue('JWT_ACCESS_SECRET', 'JWT/OTP/CDN sirlari har xil bo\'lishi kerak');
       }
       if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', 'productionda true bo\'lishi shart');
+      if (env.MAIL_TRANSPORT !== 'queue') issue('MAIL_TRANSPORT', 'productionda faqat queue (console mailer havolalarni logga yozadi)');
       if (env.SMS_PROVIDERS.includes('mock')) issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
+      // OnlineGroup kalitlari deploydan keyin admin paneldagi Integratsiyalar sahifasidan ham kiritilishi mumkin
+      // (docs/DECISIONS.md). Shuning uchun bo'sh qiymat xato emas — provayder "sozlanmagan" deb o'tkazib yuboriladi.
+      // Berilgan bo'lsa esa formati tekshiriladi.
+      if (env.ONLINEGROUP_API_KEY && (!env.ONLINEGROUP_API_KEY.startsWith('sk_') || PLACEHOLDER_RE.test(env.ONLINEGROUP_API_KEY))) {
+        issue('ONLINEGROUP_API_KEY', 'OnlineGroup kaliti sk_ bilan boshlanishi kerak');
+      }
+      if (env.ONLINEGROUP_WEBHOOK_SECRET && (env.ONLINEGROUP_WEBHOOK_SECRET.length < 16 || PLACEHOLDER_RE.test(env.ONLINEGROUP_WEBHOOK_SECRET))) {
+        issue('ONLINEGROUP_WEBHOOK_SECRET', 'OnlineGroup webhook siri kamida 16 belgi bo\'lishi kerak');
+      }
       if (env.SWAGGER_ENABLED && !env.SWAGGER_ALLOW_IN_PROD) {
         issue('SWAGGER_ENABLED', 'productionda Swagger o\'chiq bo\'lishi kerak (zarur bo\'lsa SWAGGER_ALLOW_IN_PROD=true)');
       }

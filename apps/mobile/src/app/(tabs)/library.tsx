@@ -13,6 +13,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { EmptyState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/stores/auth';
+import { useDownloads } from '@/lib/offline/downloads';
 import { useLibrary } from '@/stores/library';
 import { useSheet } from '@/stores/sheet';
 import { colors, radius } from '@/theme';
@@ -43,6 +44,7 @@ export default function LibraryScreen() {
   const status = useAuth((s) => s.status);
   const likedCount = useLibrary((s) => s.likedIds.length);
   const historyCount = useLibrary((s) => s.history.length);
+  const downloadCount = useDownloads((s) => s.ids.length);
   const playlists = useLibrary((s) => s.playlists);
   const openSheet = useSheet((s) => s.open);
 
@@ -65,14 +67,8 @@ export default function LibraryScreen() {
           icon="arrow-down-circle"
           gradient={['#3f3f46', '#18181b']}
           title={t('library.downloads')}
-          subtitle={t('library.downloadsHint')}
-          trailing={
-            <View style={styles.soon}>
-              <Text variant="overline" color={colors.accent} style={styles.soonText}>
-                {t('common.soon')}
-              </Text>
-            </View>
-          }
+          subtitle={downloadCount > 0 ? t('downloads.count', { count: downloadCount }) : t('library.downloadsHint')}
+          onPress={() => router.push('/playlist/downloads')}
         />
         <SectionHeader title={t('library.playlists')} />
         {playlists.length === 0 ? (
@@ -92,6 +88,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 8, minHeight: 72 },
   tile: { width: 56, height: 56, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   meta: { flex: 1, gap: 3 },
-  soon: { borderRadius: radius.full, borderWidth: 1, borderColor: 'rgba(250,204,21,0.4)', paddingHorizontal: 8, paddingVertical: 3 },
-  soonText: { fontSize: 10, letterSpacing: 0.5 },
 });

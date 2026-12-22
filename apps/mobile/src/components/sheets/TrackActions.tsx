@@ -11,6 +11,8 @@ import { useTrackLike } from '@/components/player/useTrackLike';
 import { addToQueue, playNext } from '@/features/playback';
 import { joinArtists } from '@/lib/format';
 import { playerStore } from '@/player';
+import { getOfflineDownloads, useDownloads } from '@/lib/offline/downloads';
+import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { usePlayerUi } from '@/stores/playerUi';
 import { toast } from '@/stores/toast';
@@ -25,6 +27,10 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
   const playlists = useLibrary((s) => s.playlists);
   const addToPlaylist = useLibrary((s) => s.addToPlaylist);
   const createPlaylist = useLibrary((s) => s.createPlaylist);
+  const authed = useAuth((s) => s.status === 'authed');
+  const downloaded = useDownloads((s) => s.ids.includes(track.id));
+  const downloading = useDownloads((s) => s.busy.includes(track.id));
+  const offlineAvailable = getOfflineDownloads() !== null;
 
   const go = (href: string) => {
     onClose();
@@ -101,6 +107,23 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
       <SheetRow icon="return-down-forward-outline" label={t('trackMenu.playNext')} onPress={run(() => void playNext(track))} />
       <SheetRow icon="list-outline" label={t('trackMenu.addToQueue')} onPress={run(() => void addToQueue(track))} />
       <SheetRow icon="add-circle-outline" label={t('trackMenu.addToPlaylist')} onPress={() => setMode('playlist')} />
+      {offlineAvailable && authed ? (
+        <SheetRow
+          icon={downloaded ? 'trash-outline' : 'arrow-down-circle-outline'}
+          label={downloaded ? t('downloads.remove') : t('downloads.download')}
+          hint={downloading ? '…' : undefined}
+          onPress={run(() => {
+            useLibrary.getState().pushTrackCache(track);
+            useDownloads
+              .getState()
+              .toggle(track.id)
+              .then(
+                (r) => toast({ message: r === 'downloaded' ? t('downloads.done', { title: track.title }) : t('downloads.removed'), tone: 'success' }),
+                () => toast({ message: t('downloads.failed'), tone: 'error' }),
+              );
+          })}
+        />
+      ) : null}
       {track.artists[0] ? <SheetRow icon="person-outline" label={t('trackMenu.goToArtist')} onPress={() => go(`/artist/${track.artists[0]!.id}`)} /> : null}
       {track.album ? <SheetRow icon="disc-outline" label={t('trackMenu.goToAlbum')} onPress={() => go(`/album/${track.album!.id}`)} /> : null}
       <SheetRow icon="document-text-outline" label={t('trackMenu.viewLyrics')} onPress={() => go(`/track/${track.id}`)} />

@@ -31,7 +31,8 @@ export default function ImportPage() {
       await new Promise((r) => setTimeout(r, 90));
       setProgress(i / 20);
     }
-    await api.action('catalog.import', { target: csv?.name, rows: n });
+    // API CSV'ni qayta tekshiradi (ISRC, artist, janr) va qoralama treklar yaratadi
+    await api.action('catalog.import', { target: csv?.name, rows: n, csv: csv?.text, dryRun: false });
     setDone(true);
   };
   const reset = () => { setStep(0); setCsv(null); setZip(null); setReport(null); setProgress(0); setDone(false); };
