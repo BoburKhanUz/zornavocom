@@ -17,6 +17,7 @@ import {
   albumSummarySchema,
 } from '@zornavo/shared';
 import { z, type ZodType, type ZodTypeDef } from 'zod';
+import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
 import { readCookie } from '../utils/cookies';
 import { ApiError, ERROR_CODES } from './errors';
 import {
@@ -134,7 +135,12 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       }
       res = await raw(path, method, opts.body, opts.headers);
     }
-    if (!res.ok) throw ApiError.from(await res.json().catch(() => null), res.status);
+    if (!res.ok) {
+      const err = ApiError.from(await res.json().catch(() => null), res.status);
+      // SEC2-N01: 2FA yoqilgan, sessiya hali tasdiqlanmagan — ilova 2FA oynasini ochadi.
+      if (shouldSignalMfa(path, err.statusCode, err.code)) notifyMfaRequired();
+      throw err;
+    }
     if (!opts.schema || res.status === 204) return undefined as T;
     const json: unknown = await res.json();
     rememberCsrfToken(json);
@@ -229,6 +235,8 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           schema: emailVerifyResultSchema,
           noRefresh: true,
         }),
+      verifyMfa: (code) =>
+        request(EP.auth.mfaVerify, { method: 'POST', body: { code }, schema: authSessionSchema }),
       stepUp: (body) =>
         request(EP.auth.stepUp, {
           method: 'POST',
