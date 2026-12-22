@@ -9,24 +9,35 @@ import { useResource } from '@/lib/hooks';
 import { ResourceTable } from '@/components/resource-table';
 import type { ContractTemplate } from '@/lib/mock-data';
 
+type TextLocale = 'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en';
+const TEXT_LOCALES: TextLocale[] = ['uz-Latn', 'uz-Cyrl', 'ru', 'en'];
+/** Til nomlari o'z tilida (endonim) — tarjima qilinmaydi. */
+const LANG_LABEL: Record<TextLocale, string> = { 'uz-Latn': "O'zbek", 'uz-Cyrl': 'Ўзбек', ru: 'Русский', en: 'English' };
+
 function TemplateEditor({ tpl }: { tpl: ContractTemplate }) {
   const { t, locale } = useT();
   const api = getApi();
   const qc = useQueryClient();
-  const [body, setBody] = useState(tpl.body);
+  const initial: Partial<Record<TextLocale, string>> = { ...(tpl.texts ?? {}), 'uz-Latn': tpl.texts?.['uz-Latn'] ?? tpl.body };
+  const [texts, setTexts] = useState(initial);
+  const [lang, setLang] = useState<TextLocale>('uz-Latn');
+  const body = texts['uz-Latn'] ?? '';
   const [changes, setChanges] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const dirty = body !== tpl.body;
+  const dirty = TEXT_LOCALES.some((l) => (texts[l] ?? '') !== (initial[l] ?? ''));
   return (
     <Card>
       <CardHeader title={<span className="flex items-center gap-2"><FileSignature className="size-5 text-accent" /> {tpl.name}</span>} description={`${t('contracts.currentVersion')}: v${tpl.version} · ${formatDate(tpl.publishedAt, locale)} · ${formatNumber(tpl.signatures, locale)} ${t('cols.signatures').toLowerCase()} · ${tpl.pending} ${t('status.pending').toLowerCase()}`} action={<Badge tone="accent">v{tpl.version}</Badge>} />
       <CardBody className="flex flex-col gap-4">
-        <Field label={t('contracts.body')}><Textarea rows={10} className="font-mono text-sm" value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+        <Tabs value={lang} onValueChange={(v) => setLang(v as TextLocale)}>
+          <TabsList>{TEXT_LOCALES.map((l) => <TabsTrigger key={l} value={l}>{LANG_LABEL[l]}</TabsTrigger>)}</TabsList>
+        </Tabs>
+        <Field label={`${t('contracts.body')} · ${LANG_LABEL[lang]}`}><Textarea rows={10} lang={lang} className="font-mono text-sm" value={texts[lang] ?? ''} onChange={(e) => setTexts((x) => ({ ...x, [lang]: e.target.value }))} /></Field>
         <Field label={t('contracts.changes')} hint={tpl.changes}><Textarea rows={2} value={changes} maxLength={500} onChange={(e) => setChanges(e.target.value)} /></Field>
         <div className="flex justify-end"><Button disabled={!dirty || !changes.trim()} onClick={() => setConfirm(true)}><Send /> {t('contracts.publishVersion')} v{tpl.version + 1}</Button></div>
       </CardBody>
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} danger={false} title={t('contracts.publishConfirm')} description={t('contracts.publishBody')} confirmLabel={t('contracts.publishVersion')} cancelLabel={t('common.cancel')} onConfirm={async () => {
-        const next = { ...tpl, body, changes, version: tpl.version + 1, publishedAt: new Date().toISOString(), pending: tpl.signatures + tpl.pending, signatures: 0 };
+        const next = { ...tpl, body, texts, changes, version: tpl.version + 1, publishedAt: new Date().toISOString(), pending: tpl.signatures + tpl.pending, signatures: 0 };
         await api.update('contractTemplates', tpl.id, next);
         qc.setQueryData<ContractTemplate[]>(['res', 'contractTemplates'], (l) => l?.map((x) => (x.id === tpl.id ? next : x)));
         setConfirm(false);

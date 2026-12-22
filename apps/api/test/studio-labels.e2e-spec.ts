@@ -238,5 +238,21 @@ describe('Studio API: leybl va shartnomalar', () => {
     await prisma.contractVersion.update({ where: { id: v1.id }, data: { status: 'retired' } });
     const l2 = (await http({ method: 'GET', url: '/studio/contracts', headers: bearer(u.artist.at) })).json();
     expect(l2).toEqual([expect.objectContaining({ version: 2, status: 'pending' })]);
+
+    // Faqat kuchdagi versiya imzolanadi: kelajakda kuchga kiradigan v3 (published, upcoming) va o'rni
+    // egallangan, lekin hali `published` qolgan v2 — CONTRACT_VERSION_NOT_CURRENT.
+    const body3 = 'Kelajakdagi matn';
+    const v3 = await prisma.contractVersion.create({
+      data: { templateId: tpl.id, version: 3, status: 'draft', texts: { create: [{ locale: 'uz-Latn', body: body3, sha256: createHash('sha256').update(body3).digest('hex') }] } },
+    });
+    await prisma.contractVersion.update({ where: { id: v3.id }, data: { status: 'published', publishedAt: new Date(), effectiveAt: new Date(Date.now() + 30 * 86_400_000) } });
+    await flushRedis();
+    expect((await http({ method: 'POST', url: `/studio/contracts/${v3.id}/sign`, headers: bearer(u.artist.at), payload: { agree: true } })).json().code).toBe('CONTRACT_VERSION_NOT_CURRENT');
+    const v4 = await prisma.contractVersion.create({
+      data: { templateId: tpl.id, version: 4, status: 'draft', texts: { create: [{ locale: 'uz-Latn', body: 'v4', sha256: createHash('sha256').update('v4').digest('hex') }] } },
+    });
+    await prisma.contractVersion.update({ where: { id: v4.id }, data: { status: 'published', publishedAt: new Date(Date.now() - 1000), effectiveAt: new Date(Date.now() - 1000) } });
+    expect((await http({ method: 'POST', url: `/studio/contracts/${v2.id}/sign`, headers: bearer(u.artist.at), payload: { agree: true } })).json().code).toBe('CONTRACT_VERSION_NOT_CURRENT');
+    expect((await http({ method: 'POST', url: `/studio/contracts/${v4.id}/sign`, headers: bearer(u.artist.at), payload: { agree: true } })).statusCode).toBe(200);
   });
 });

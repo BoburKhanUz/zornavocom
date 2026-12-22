@@ -276,6 +276,8 @@ export class PartnersAdminService {
         version: published?.version ?? 0,
         versionId: published?.id ?? null,
         body: published?.texts.find((x) => x.locale === 'uz-Latn')?.body ?? '',
+        /** Kuchdagi versiyaning barcha tillardagi matni (admin yangi versiyani shu asosda tahrirlaydi). */
+        texts: Object.fromEntries((published?.texts ?? []).map((x) => [x.locale, x.body])) as Partial<Record<Locale, string>>,
         changes: published?.changelog ?? '',
         publishedAt: published?.publishedAt?.toISOString() ?? '',
         effectiveAt: iso(published?.effectiveAt ?? null),

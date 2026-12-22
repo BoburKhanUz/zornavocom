@@ -12,6 +12,7 @@ import { Errors } from '../../common/errors/app-exception';
 import { requestMeta } from '../../common/http/request-meta';
 import type { AuthUser } from '../../common/security/auth-user';
 import { maskPhone } from '../../common/security/mask.util';
+import { pickVersions } from '../../legal/legal-versions';
 import { PrismaService } from '../../prisma/prisma.service';
 import { REDIS } from '../../redis/redis.module';
 import { StudioQueueService } from '../common/studio-queue.service';
@@ -112,6 +113,15 @@ export class StudioContractsService {
       include: { texts: true, template: true },
     });
     if (!v) throw Errors.notFound('Shartnoma topilmadi');
+    // Faqat hozir kuchda bo'lgan versiyani imzolash mumkin: kelajakda kuchga kiradigan (upcoming) yoki o'rniga
+    // yangisi kirgan, lekin hali `retired` bo'lmagan eski versiya — yo'q (imzo noto'g'ri versiyaga bog'lanmasin).
+    const siblings = await this.prisma.contractVersion.findMany({
+      where: { templateId: v.templateId, status: { in: ['published', 'retired'] } },
+      select: { id: true, version: true, status: true, publishedAt: true, effectiveAt: true },
+    });
+    if (pickVersions(siblings).current?.id !== v.id) {
+      throw Errors.conflict('CONTRACT_VERSION_NOT_CURRENT', 'Bu versiya hozir kuchda emas — amaldagi versiyani imzolang');
+    }
     return v;
   }
 
