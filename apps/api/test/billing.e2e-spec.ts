@@ -371,6 +371,7 @@ describe('Billing (E2E)', () => {
   it('Octo: prepare_payment, callback imzosi va server-server holat tekshiruvi', async () => {
     const original = BillingHttp.fetchImpl;
     let octoStatus = 'created';
+    let statusExtra: Record<string, unknown> = { total_sum: 25000 };
     let uuid = '';
     BillingHttp.fetchImpl = (async (url: string, init: { body?: string }) => {
       const body = JSON.parse(init.body ?? '{}');
@@ -378,7 +379,7 @@ describe('Billing (E2E)', () => {
       uuid ||= `octo-uuid-${body.shop_transaction_id}`;
       const res = body.total_sum
         ? { error: 0, data: { shop_transaction_id: body.shop_transaction_id, octo_payment_UUID: uuid, status: 'created', octo_pay_url: `https://pay2.octo.uz/pay/${uuid}` } }
-        : { error: 0, data: { shop_transaction_id: body.shop_transaction_id, octo_payment_UUID: uuid, status: octoStatus, total_sum: 25000 } };
+        : { error: 0, data: { shop_transaction_id: body.shop_transaction_id, octo_payment_UUID: uuid, status: octoStatus, ...statusExtra } };
       expect(String(url)).toMatch(/secure\.octo\.uz\/prepare_payment$/);
       return new Response(JSON.stringify(res), { status: 200 });
     }) as typeof fetch;
@@ -395,6 +396,18 @@ describe('Billing (E2E)', () => {
       expect(early.statusCode).toBe(200);
       expect((await prisma.payment.findUniqueOrThrow({ where: { id: co.paymentId } })).status).toBe('pending');
       octoStatus = 'succeeded';
+      // SEC2-N02: server-server javobida summa yo'q → fail-closed; summa/valyuta mos emas → 409
+      for (const [extra, code] of [
+        [{}, 'amount_unverified'],
+        [{ total_sum: 1000 }, 'amount_mismatch'],
+        [{ total_sum: 25000, currency: 'USD' }, 'currency_mismatch'],
+      ] as const) {
+        statusExtra = extra;
+        const r = await http({ method: 'POST', url: '/billing/webhooks/octo', payload: { octo_payment_UUID: uuid, shop_transaction_id: ref, status: 'succeeded', signature: sign('succeeded'), total_sum: 25000 }, remoteAddress: OCTO_IP });
+        expect({ code, status: r.statusCode, body: r.json().error }).toEqual({ code, status: 409, body: code });
+        expect((await prisma.payment.findUniqueOrThrow({ where: { id: co.paymentId } })).status).toBe('pending');
+      }
+      statusExtra = { total_sum: '25000.00', currency: 'UZS' };
       const ok = await http({ method: 'POST', url: '/billing/webhooks/octo', payload: { octo_payment_UUID: uuid, shop_transaction_id: ref, status: 'succeeded', signature: sign('succeeded') }, remoteAddress: OCTO_IP });
       expect(ok.statusCode).toBe(200);
       expect((await prisma.payment.findUniqueOrThrow({ where: { id: co.paymentId } })).status).toBe('succeeded');
