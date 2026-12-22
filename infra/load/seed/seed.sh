@@ -25,3 +25,5 @@ for p in daily weekly monthly; do
 done
 echo "== tokenlar"
 DATABASE_URL="$URL" node "$ROOT/infra/load/seed/tokens.cjs" "$TOKENS"
+echo "== tavsiya qo'shnilari (recs.neighbours, 14 kun)"
+(cd "$ROOT/apps/api" && DATABASE_URL="$URL" node dist/cli/discovery-cli.js recs 14 | tail -c 200)

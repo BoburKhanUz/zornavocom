@@ -15,11 +15,21 @@ export class EntitlementService {
   async isPremium(userId: string): Promise<boolean> {
     if (await this.settings.get('all_free_mode')) return true;
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { premiumUntil: true } });
-    return Boolean(u?.premiumUntil && u.premiumUntil > new Date());
+    return this.premiumFrom(u?.premiumUntil ?? null);
+  }
+
+  /** Foydalanuvchi qatori allaqachon o'qilgan bo'lsa (`users.premium_until`) — qayta so'rovsiz. */
+  async premiumFrom(premiumUntil: Date | null): Promise<boolean> {
+    if (await this.settings.get('all_free_mode')) return true;
+    return Boolean(premiumUntil && premiumUntil > new Date());
   }
 
   async maxQuality(userId: string): Promise<AudioQuality> {
-    return (await this.isPremium(userId)) ? this.settings.get('premium_max_quality') : this.settings.get('free_max_quality');
+    return this.maxQualityFor(await this.isPremium(userId));
+  }
+
+  maxQualityFor(premium: boolean): Promise<AudioQuality> {
+    return premium ? this.settings.get('premium_max_quality') : this.settings.get('free_max_quality');
   }
 
   allows(max: AudioQuality, requested: AudioQuality): boolean {

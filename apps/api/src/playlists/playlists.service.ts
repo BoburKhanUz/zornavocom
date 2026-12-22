@@ -1,19 +1,21 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma, type PlaylistVisibility } from '@prisma/client';
-import type {
-  AddPlaylistTracks,
-  AddPlaylistTracksResult,
-  CreatePlaylist,
-  ListQuery,
-  PlaylistDetail,
-  PlaylistSummary,
-  UpdatePlaylist,
+import {
+  DISCOVERY_CACHE_TAGS,
+  type AddPlaylistTracks,
+  type AddPlaylistTracksResult,
+  type CreatePlaylist,
+  type ListQuery,
+  type PlaylistDetail,
+  type PlaylistSummary,
+  type UpdatePlaylist,
 } from '@zornavo/shared';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { CatalogService, TRACK_INCLUDE, visibleTrack } from '../catalog/catalog.service';
 import { AppException, Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
 import { AppConfig } from '../config/app-config.service';
+import { DiscoveryCacheService } from '../discovery/common/discovery-cache.service';
 import { decodeCursor, pageOf } from '../library/cursor';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -27,6 +29,9 @@ type PlaylistRow = Prisma.PlaylistGetPayload<{ include: typeof PLAYLIST_INCLUDE 
 
 type Tx = Prisma.TransactionClient;
 type Access = 'view' | 'edit';
+
+/** Boshqalar ko'radigan pleylist sahifasi keshi (s): egasining tahriri boshqalarga ko'pi bilan shuncha kechikadi. */
+const PLAYLIST_PAGE_TTL_SEC = 30;
 
 const newShareToken = () => randomBytes(16).toString('base64url'); // 22 belgi
 const safeEq = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -53,6 +58,7 @@ export class PlaylistsService {
     private readonly catalog: CatalogService,
     private readonly settings: SettingsService,
     private readonly config: AppConfig,
+    private readonly cache: DiscoveryCacheService,
   ) {}
 
   private url(key: string | null | undefined) {
@@ -220,8 +226,11 @@ export class PlaylistsService {
   /** Foydalanuvchining pleylistlari: o'zi yaratganlar, tizim pleylistlari va obuna bo'lganlari. */
   async mine(userId: string, q: ListQuery & { filter?: 'all' | 'owned' | 'followed' }) {
     const owned: Prisma.PlaylistWhereInput = { ownerUserId: userId, kind: { in: ['user', 'system'] } };
+    // Obunalar avval alohida (playlist_likes PK/indeks bo'yicha) olinadi: `likes: { some }` OR ichida bo'lsa Postgres
+    // barcha ommaviy pleylistlarni har biri uchun EXISTS bilan tekshirardi (100k+ qator, ~50 ms; docs/LOAD-TESTING.md).
+    const followedIds = q.filter === 'owned' ? [] : (await this.prisma.playlistLike.findMany({ where: { userId }, select: { playlistId: true } })).map((l) => l.playlistId);
     const followed: Prisma.PlaylistWhereInput = {
-      likes: { some: { userId } },
+      id: { in: followedIds },
       OR: [
         { kind: 'user', visibility: { in: ['public', 'unlisted'] } },
         { kind: 'editorial', editorialStatus: 'published' },
@@ -263,38 +272,55 @@ export class PlaylistsService {
   }
 
   /** Pleylist va treklari (sahifalab: cursor = tartib raqami). */
+  /** Elementlar o'zgargach — boshqalar ko'radigan sahifa keshi darhol eskiradi. */
+  private async itemsChanged<T>(id: string, work: Promise<T>): Promise<T> {
+    const r = await work;
+    await this.cache.invalidate([DISCOVERY_CACHE_TAGS.playlist(id)]);
+    return r;
+  }
+
   async detail(id: string, viewerId: string | undefined, q: { cursor?: string; limit: number; token?: string }): Promise<PlaylistDetail> {
     const p = await this.load(id, viewerId, 'view', q.token);
     const offset = q.cursor ? Number.parseInt(q.cursor, 10) : 0;
     if (!Number.isInteger(offset) || offset < 0) throw Errors.badRequest('INVALID_CURSOR', 'Kursor noto\'g\'ri');
-    const [rows, hide, followed] = await Promise.all([
-      this.prisma.playlistTrack.findMany({
-        where: { playlistId: p.id },
-        orderBy: { rank: 'asc' },
-        skip: offset,
-        take: q.limit + 1,
-        include: { track: { include: TRACK_INCLUDE } },
-      }),
-      this.catalog.hideExplicitFor(viewerId),
+    const isOwner = p.ownerUserId === viewerId;
+    const hide = await this.catalog.hideExplicitFor(viewerId);
+    // Egasi har doim yangi holatni ko'radi; boshqalar uchun sahifa (liked belgisisiz) PLAYLIST_PAGE_TTL_SEC keshlanadi —
+    // tahririy pleylistlar eng ko'p ochiladigan sahifalardan (50 trek = 6 ta so'rov + og'ir serializatsiya).
+    const loadPage = () => this.pageItems(p.id, offset, q.limit, hide, isOwner);
+    const [page, followed] = await Promise.all([
+      isOwner
+        ? loadPage()
+        : this.cache.wrap(`pl:page:${p.id}:${offset}:${q.limit}:${hide ? 1 : 0}`, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.playlist(p.id)], PLAYLIST_PAGE_TTL_SEC, loadPage),
       this.followedSet(viewerId, [p.id]),
     ]);
-    const page = rows.slice(0, q.limit);
-    const now = new Date();
-    const liked = await this.catalog.likedSet(viewerId, page.map((r) => r.trackId));
-    const items = page.map((r, i) => {
-      const t = r.track;
-      const visible = t.status === 'published' && !t.deletedAt && (!t.releaseAt || t.releaseAt <= now) && !(hide && t.explicit);
-      return { itemId: r.id, position: offset + i, addedAt: r.addedAt.toISOString(), track: this.catalog.toTrack(t, liked), unavailable: !visible };
-    });
-    // Egasi bo'lmaganlarga yashirilgan treklar ko'rsatilmaydi.
-    const shown = p.ownerUserId === viewerId ? items : items.filter((x) => !x.unavailable);
+    const liked = await this.catalog.likedSet(viewerId, page.items.map((x) => x.track.id));
+    const items = liked ? page.items.map((x) => ({ ...x, track: { ...x.track, liked: liked.has(x.track.id) } })) : page.items;
     return {
       ...this.toSummary(p, viewerId, followed.has(p.id)),
-      items: shown,
-      tracks: shown.filter((x) => !x.unavailable).map((x) => x.track),
+      items,
+      tracks: items.filter((x) => !x.unavailable).map((x) => x.track),
       totalDurationSec: p.durationSec,
-      nextCursor: rows.length > q.limit ? String(offset + q.limit) : null,
+      nextCursor: page.more ? String(offset + q.limit) : null,
     };
+  }
+
+  private async pageItems(playlistId: string, offset: number, limit: number, hide: boolean, isOwner: boolean) {
+    const rows = await this.prisma.playlistTrack.findMany({
+      where: { playlistId },
+      orderBy: { rank: 'asc' },
+      skip: offset,
+      take: limit + 1,
+      include: { track: { include: TRACK_INCLUDE } },
+    });
+    const now = new Date();
+    const items = rows.slice(0, limit).map((r, i) => {
+      const t = r.track;
+      const visible = t.status === 'published' && !t.deletedAt && (!t.releaseAt || t.releaseAt <= now) && !(hide && t.explicit);
+      return { itemId: r.id, position: offset + i, addedAt: r.addedAt.toISOString(), track: this.catalog.toTrack(t), unavailable: !visible };
+    });
+    // Egasi bo'lmaganlarga yashirilgan treklar ko'rsatilmaydi.
+    return { items: isOwner ? items : items.filter((x) => !x.unavailable), more: rows.length > limit };
   }
 
   async byShareToken(token: string, viewerId: string | undefined, q: { cursor?: string; limit: number }): Promise<PlaylistDetail> {
@@ -315,7 +341,7 @@ export class PlaylistsService {
     if (missing.length) throw new AppException(HttpStatus.NOT_FOUND, 'TRACK_NOT_FOUND', 'Trek topilmadi', { trackIds: missing });
     const max = await this.settings.get('playlist_max_tracks');
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.itemsChanged(id, this.prisma.$transaction(async (tx) => {
       await this.lock(tx, id);
       let items = await this.orderedItems(tx, id);
       const present = new Set(items.map((i) => i.trackId));
@@ -347,25 +373,25 @@ export class PlaylistsService {
       }
       const trackCount = await this.recount(tx, id);
       return { added, skippedDuplicates: input.onDuplicate === 'skip' ? dupes : [], trackCount };
-    });
+    }));
   }
 
   /** Trekni (barcha nusxalarini) yoki aniq elementlarni olib tashlash. */
   async removeItems(userId: string, id: string, by: { trackId?: string; itemIds?: string[] }): Promise<{ removed: number; trackCount: number }> {
     await this.load(id, userId, 'edit');
-    return this.prisma.$transaction(async (tx) => {
+    return this.itemsChanged(id, this.prisma.$transaction(async (tx) => {
       await this.lock(tx, id);
       const where: Prisma.PlaylistTrackWhereInput = by.trackId ? { playlistId: id, trackId: by.trackId } : { playlistId: id, id: { in: by.itemIds ?? [] } };
       const { count } = await tx.playlistTrack.deleteMany({ where });
       if (!count) throw Errors.notFound('Pleylistda bunday trek yo\'q');
       return { removed: count, trackCount: await this.recount(tx, id) };
-    });
+    }));
   }
 
   /** Bitta elementni yangi o'ringa ko'chirish — faqat shu qatorning rank'i o'zgaradi. */
   async move(userId: string, id: string, itemId: string, position: number): Promise<{ itemId: string; position: number }> {
     await this.load(id, userId, 'edit');
-    return this.prisma.$transaction(async (tx) => {
+    return this.itemsChanged(id, this.prisma.$transaction(async (tx) => {
       await this.lock(tx, id);
       const items = await this.orderedItems(tx, id);
       const from = items.findIndex((i) => i.id === itemId);
@@ -382,7 +408,7 @@ export class PlaylistsService {
       }
       await tx.playlist.update({ where: { id }, data: { updatedAt: new Date() } });
       return { itemId, position: pos };
-    });
+    }));
   }
 
   /**
@@ -391,7 +417,7 @@ export class PlaylistsService {
    */
   async reorder(userId: string, id: string, input: { itemIds?: string[]; trackIds?: string[] }): Promise<{ trackCount: number }> {
     await this.load(id, userId, 'edit');
-    return this.prisma.$transaction(async (tx) => {
+    return this.itemsChanged(id, this.prisma.$transaction(async (tx) => {
       await this.lock(tx, id);
       const items = await this.orderedItems(tx, id);
       let order: string[];
@@ -412,6 +438,6 @@ export class PlaylistsService {
       await this.rebalance(tx, id, order);
       await tx.playlist.update({ where: { id }, data: { updatedAt: new Date() } });
       return { trackCount: items.length };
-    });
+    }));
   }
 }

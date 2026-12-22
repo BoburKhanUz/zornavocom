@@ -17,6 +17,11 @@ export function uid(prefix, n) {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
+/** seed.sql `zl_seed.h(k)`: md5 → [0,1) — seed'dagi tasodifiy xususiyatlarni (explicit, maxfiy pleylist) bilish uchun. */
+export function h(k) {
+  return parseInt(crypto.md5(k, 'hex').slice(0, 8), 16) / 4294967296;
+}
+
 /** Darajali (power-law) tanlash: 1 + floor(N * r^k) — kichik raqamlar (mashhur) ko'proq tanlanadi. */
 const skewed = (n, k) => 1 + Math.floor(n * Math.pow(Math.random(), k));
 
@@ -29,6 +34,14 @@ export function trackIndex() {
   }
 }
 export const trackId = () => uid('t', trackIndex());
+/** Explicit bo'lmagan trek (seed: h('ex'||n) < 0.08 — explicit). Stream uchun: 18+ filtri yoqilgan foydalanuvchi
+ * (5%) explicit trekni ochmaydi — haqiqiy klient ham ularni ko'rsatmaydi, shuning uchun 403 kutilmaydi. */
+export function cleanTrackId() {
+  for (;;) {
+    const n = trackIndex();
+    if (h(`ex${n}`) >= 0.08) return uid('t', n);
+  }
+}
 export function albumId() {
   for (;;) {
     const k = skewed(COUNTS.albums, 2);
@@ -37,7 +50,13 @@ export function albumId() {
 }
 /** Artistlar: seed'da kichik raqamli artistlar ko'proq relizga ega (album_artist darajali). */
 export const artistId = () => uid('a', skewed(Math.min(COUNTS.artists, 4000), 1.5));
-export const userPlaylistId = () => uid('pl', skewed(COUNTS.playlists, 1));
+/** Ommaviy foydalanuvchi pleylisti (seed: h('pv'||m) < 0.7 — public; maxfiylari begonaga 404). */
+export function userPlaylistId() {
+  for (;;) {
+    const m = skewed(COUNTS.playlists, 1);
+    if (h(`pv${m}`) < 0.7) return uid('pl', m);
+  }
+}
 export const editorialId = () => uid('ed', 1 + Math.floor(Math.random() * COUNTS.editorial));
 
 const WORDS = [
@@ -46,8 +65,11 @@ const WORDS = [
   'shahzoda', 'yulduz', 'sevara', 'jasur', 'sardor', 'otabek', 'malika', 'rayhon', 'umid', 'hayot', 'севги', 'юрак',
   'karimova', 'usmonov', 'tursunov', 'navro\'z', 'yomg\'ir', 'sog\'inch',
 ];
-export const searchQuery = () => WORDS[Math.floor(Math.random() * WORDS.length)];
-export const suggestQuery = () => searchQuery().slice(0, 2 + Math.floor(Math.random() * 3));
+const word = () => WORDS[Math.floor(Math.random() * WORDS.length)];
+/** ~2000 xil so'rov (bitta so'z yoki ikki so'z) — kesh urilishi haddan tashqari yuqori bo'lmasligi uchun. */
+export const searchQuery = () => (Math.random() < 0.4 ? `${word()} ${word()}` : word());
+/** Avtoto'ldirish: so'z boshidan 2–5 belgi (foydalanuvchi yozayotgandek). */
+export const suggestQuery = () => word().slice(0, 2 + Math.floor(Math.random() * 4));
 
 /** Klient IP'si — Traefik (ishonchli proksi) bergan CF-Connecting-IP ni simulyatsiya qiladi: 10.x.x.x havzasi. */
 export function ipFor(n) {
@@ -58,11 +80,14 @@ export const randomIp = () => ipFor(1 + Math.floor(Math.random() * 1_000_000));
 export function pick(weights) {
   const total = weights.reduce((s, [w]) => s + w, 0);
   let r = Math.random() * total;
+  let last = weights[0][1];
   for (const [w, fn] of weights) {
+    if (w <= 0) continue;
+    last = fn;
     r -= w;
     if (r <= 0) return fn;
   }
-  return weights[weights.length - 1][1];
+  return last;
 }
 
 export function uuid4() {

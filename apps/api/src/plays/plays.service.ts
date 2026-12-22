@@ -209,8 +209,14 @@ export class PlaysService {
       const mine = inserted;
       const perTrack = new Map<string, number>();
       for (const r of mine) if (r.counted) perTrack.set(r.trackId, (perTrack.get(r.trackId) ?? 0) + 1);
-      for (const [trackId, n] of perTrack) {
-        await this.prisma.track.update({ where: { id: trackId }, data: { playCount: { increment: n } } });
+      if (perTrack.size) {
+        // Bitta so'rov (avval har trek uchun alohida UPDATE + updated_at). Tartib (id) — parallel paketlar orasida
+        // qulf tartibi bir xil bo'lsin (deadlock yo'q). updated_at o'zgartirilmaydi: tinglash kontent tahriri emas.
+        const entries = [...perTrack.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+        await this.prisma.$executeRaw`
+          UPDATE tracks t SET play_count = t.play_count + v.n
+          FROM (SELECT unnest(${entries.map(([id]) => id)}::uuid[]) AS id, unnest(${entries.map(([, n]) => n)}::int[]) AS n ORDER BY 1) v
+          WHERE t.id = v.id`;
       }
       const insertedIds = new Set(mine.map((r) => r.id));
       const realFlags = flags.filter((f) => insertedIds.has(f.id));

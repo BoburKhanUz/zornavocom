@@ -7,6 +7,7 @@
 # - ENV_FILE: API muhit o'zgaruvchilari (NODE_ENV=production, maxfiy kalitlar, DATABASE_URL → PgBouncer).
 # - INSTANCES: replikalar soni (prod: API_REPLICAS=2, har biri cpus: 2.0 — infra/prod/docker-compose.yml).
 # - CPUS: har bir instansiya uchun `taskset` CPU ro'yxati, ":" bilan ajratilgan (ixtiyoriy).
+# - API_DIST: boshqa build papkasi (masalan "oldin/keyin" taqqoslash uchun dist nusxasi), standart dist.
 # - NODE_OPTIONS_EXTRA: masalan `--cpu-prof --cpu-prof-dir=/tmp/prof` (profil olish).
 # Loglar va PID'lar: ${RUN_DIR:-/tmp/zornavo-load}. k6 ga BASE_URL sifatida vergul bilan ajratilgan
 # ro'yxat beriladi (k6 so'rovlarni instansiyalar orasida aylantiradi — Traefik LB o'rniga).
@@ -33,7 +34,7 @@ case "${1:-start}" in
         export API_PORT="$port"
         cd "$ROOT/apps/api"
         # shellcheck disable=SC2086
-        exec $pin node ${NODE_OPTIONS_EXTRA:-} dist/main.js
+        exec $pin node ${NODE_OPTIONS_EXTRA:-} "${API_DIST:-dist}/main.js"
       ) > "$RUN_DIR/api-$port.log" 2>&1 &
       echo $! > "$RUN_DIR/api-$port.pid"
       urls="$urls${urls:+,}http://127.0.0.1:$port"

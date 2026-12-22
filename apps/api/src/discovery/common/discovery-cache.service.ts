@@ -19,6 +19,13 @@ const TAG_PREFIX = 'dc:tag:';
 export class DiscoveryCacheService {
   private readonly logger = new Logger(DiscoveryCacheService.name);
 
+  /**
+   * Single-flight: bir instansiyada bir kalit uchun bir vaqtda faqat BITTA hisoblash (kesh "stampede"ga qarshi).
+   * Yuk sinovida (docs/LOAD-TESTING.md) kesh bo'sh paytda yuzlab parallel so'rov bir xil og'ir so'rovni
+   * (bosh sahifa, mashhurlik) qayta-qayta bajarib, DB pulini to'ldirib qo'yardi.
+   */
+  private readonly inflight = new Map<string, Promise<unknown>>();
+
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
   async wrap<T>(name: string, tags: readonly string[], ttlSec: number, compute: () => Promise<T>): Promise<T> {
@@ -36,9 +43,20 @@ export class DiscoveryCacheService {
       this.logger.debug({ err }, 'Kesh o\'qilmadi');
       key = null;
     }
-    const value = await compute();
-    if (key) await this.redis.set(key, JSON.stringify(value), 'EX', ttlSec).catch(() => undefined);
-    return value;
+    const flightKey = key ?? `nokey:${name}`;
+    const pending = this.inflight.get(flightKey);
+    if (pending) return pending as Promise<T>;
+    const run = (async () => {
+      const value = await compute();
+      if (key) await this.redis.set(key, JSON.stringify(value), 'EX', ttlSec).catch(() => undefined);
+      return value;
+    })();
+    this.inflight.set(flightKey, run);
+    try {
+      return await run;
+    } finally {
+      this.inflight.delete(flightKey);
+    }
   }
 
   /** Tag'lar bo'yicha keshni bekor qilish (versiyani oshirish). */

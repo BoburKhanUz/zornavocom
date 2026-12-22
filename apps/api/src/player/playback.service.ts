@@ -52,7 +52,7 @@ export class PlaybackService {
   ) {}
 
   private async user(userId: string) {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { hideExplicit: true, preferences: true, countryCode: true } });
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { hideExplicit: true, preferences: true, countryCode: true, premiumUntil: true } });
     if (!u) throw Errors.unauthorized();
     return u;
   }
@@ -105,7 +105,9 @@ export class PlaybackService {
   }
 
   async stream(user: AuthUser, trackId: string, q: { quality?: AudioQuality; skip: boolean }, ctx: ClientContext): Promise<StreamGrant> {
-    const [u, premium] = await Promise.all([this.user(user.id), this.entitlements.isPremium(user.id)]);
+    // Foydalanuvchi qatori bir marta o'qiladi (avval 3 marta: user + isPremium + maxQuality).
+    const u = await this.user(user.id);
+    const premium = await this.entitlements.premiumFrom(u.premiumUntil);
     const country = ctx.country ?? u.countryCode ?? null;
     const track = await this.assertPlayable(trackId, { premium, hideExplicit: u.hideExplicit, country });
 
@@ -123,7 +125,7 @@ export class PlaybackService {
       }
     }
 
-    const max = await this.entitlements.maxQuality(user.id);
+    const max = await this.entitlements.maxQualityFor(premium);
     const pref = publicPreferences(u.preferences).audioQuality;
     const preferred = q.quality ?? (pref !== 'auto' && rankOf(pref) <= rankOf(max) ? pref : null);
     const variant = await this.pickVariant(track.audioAssetId, max, preferred);

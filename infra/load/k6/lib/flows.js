@@ -4,6 +4,7 @@ import { check } from 'k6';
 import { SharedArray } from 'k6/data';
 import {
   albumId,
+  cleanTrackId,
   artistId,
   editorialId,
   ipFor,
@@ -20,6 +21,8 @@ import {
 /** Bir yoki bir nechta API instansiyasi (vergul bilan) — so'rovlar tasodifiy taqsimlanadi (LB o'rniga). */
 export const BASES = (__ENV.BASE_URL || 'http://127.0.0.1:57461').split(',').map((s) => s.trim()).filter(Boolean);
 const base = () => BASES[Math.floor(Math.random() * BASES.length)];
+/** Qidiruv ulushi koeffitsienti (0 — qidiruvsiz, masalan Meilisearch o'chiq holatni alohida o'lchash uchun). */
+const SEARCH_WEIGHT = Number(__ENV.SEARCH_WEIGHT ?? 1);
 const LANGS = ['uz-Latn,uz;q=0.9', 'ru-RU,ru;q=0.9', 'uz-Cyrl', 'en-US,en;q=0.8'];
 
 /** Seed yaratgan tokenlar (infra/load/seed/tokens.cjs — API'ning haqiqiy JWT imzolovchisi). */
@@ -38,8 +41,9 @@ function get(path, name, group, headers) {
 }
 
 function send(method, path, body, name, group, headers) {
+  // Tanasiz so'rovda Content-Type yuborilmaydi (Fastify bo'sh JSON tanani rad etadi — haqiqiy klientlar ham yubormaydi).
   const res = http.request(method, `${base()}${path}`, body === null ? null : JSON.stringify(body), {
-    headers: { ...headers, 'Content-Type': 'application/json' },
+    headers: body === null ? headers : { ...headers, 'Content-Type': 'application/json' },
     tags: { name, group },
   });
   check(res, { [`${name} 2xx`]: (r) => r.status >= 200 && r.status < 300 });
@@ -58,8 +62,8 @@ const anonRoutes = [
   [3, (h) => get(`/artists/${artistId()}/top-tracks`, 'GET /artists/:id/top-tracks', 'hot', h)],
   [3, (h) => get('/genres', 'GET /genres', 'hot', h)],
   [3, (h) => get('/collections?limit=20', 'GET /collections', 'hot', h)],
-  [8, (h) => get(`/search?q=${encodeURIComponent(searchQuery())}`, 'GET /search', 'search', h)],
-  [8, (h) => get(`/search/suggest?q=${encodeURIComponent(suggestQuery())}`, 'GET /search/suggest', 'search', h)],
+  [8 * SEARCH_WEIGHT, (h) => get(`/search?q=${encodeURIComponent(searchQuery())}`, 'GET /search', 'search', h)],
+  [8 * SEARCH_WEIGHT, (h) => get(`/search/suggest?q=${encodeURIComponent(suggestQuery())}`, 'GET /search/suggest', 'search', h)],
 ];
 
 export function anonymous() {
@@ -108,7 +112,7 @@ const listenerRoutes = [
   [10, (c) => get(`/tracks/${trackId()}`, 'GET /tracks/:id (auth)', 'hot', c.headers)],
   [8, (c) => get(`/albums/${albumId()}`, 'GET /albums/:id (auth)', 'hot', c.headers)],
   [8, (c) => get(`/artists/${artistId()}`, 'GET /artists/:id (auth)', 'hot', c.headers)],
-  [16, (c) => get(`/tracks/${trackId()}/stream`, 'GET /tracks/:id/stream', 'stream', c.headers)],
+  [16, (c) => get(`/tracks/${cleanTrackId()}/stream`, 'GET /tracks/:id/stream', 'stream', c.headers)],
   [12, (c) => send('POST', '/plays', playEvents(), 'POST /plays', 'write', c.headers)],
   [5, (c) => get('/me', 'GET /me', 'hot', c.headers)],
   [5, (c) => get('/me/likes/tracks?limit=50', 'GET /me/likes/tracks', 'hot', c.headers)],
@@ -122,7 +126,7 @@ const listenerRoutes = [
   }],
   [2, (c) => send('DELETE', `/me/likes/tracks/${trackId()}`, null, 'DELETE /me/likes/tracks/:id', 'write', c.headers)],
   [2, (c) => send('POST', `/playlists/${uid('pl', c.user.n)}/tracks`, { trackIds: [trackId()] }, 'POST /playlists/:id/tracks', 'write', c.headers)],
-  [3, (c) => get(`/search?q=${encodeURIComponent(searchQuery())}`, 'GET /search (auth)', 'search', c.headers)],
+  [3 * SEARCH_WEIGHT, (c) => get(`/search?q=${encodeURIComponent(searchQuery())}`, 'GET /search (auth)', 'search', c.headers)],
 ];
 
 export function listener() {
