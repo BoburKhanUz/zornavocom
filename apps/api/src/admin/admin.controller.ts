@@ -5,7 +5,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
 import { AuthService } from '../auth/auth.service';
-import { CurrentUser, RequirePermission, StepUp } from '../common/decorators/auth.decorators';
+import { CurrentUser, RequirePermission, Roles, StepUp } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
@@ -25,6 +25,7 @@ const auditQuery = z.object({
 });
 const approvalsQuery = z.object({
   status: z.enum(APPROVAL_STATUSES).optional(),
+  action: z.string().max(64).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 const decisionBody = z.object({ note: z.string().max(1000).optional() }).nullish().transform((v) => ({ note: v?.note }));
@@ -83,32 +84,36 @@ export class AdminController {
 
   // ---------- To'rt ko'z: tasdiq so'rovlari ----------
 
-  @RequirePermission('settings.manage')
+  /** Xodim faqat o'z ruxsatlariga mos amallar bo'yicha so'rovlarni ko'radi (ijrochi `permission`i). */
+  @Roles('staff')
   @Get('approval-requests')
   @ApiZodQuery(approvalsQuery)
-  listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>) {
-    return this.approvals.list(q.status, q.limit);
+  listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>, @CurrentUser() user: AuthUser) {
+    return this.approvals.listFor(user, q.status, q.limit, q.action);
   }
 
-  /** Tasdiqlash: so'rovchidan BOSHQA admin, step-up bilan. Tasdiqlangach amal darhol bajariladi. */
-  @RequirePermission('settings.manage')
+  /**
+   * Tasdiqlash: so'rovchidan BOSHQA admin, step-up bilan, amalga mos ruxsat bilan (masalan royalti — `royalty.approve`).
+   * Tasdiqlangach amal darhol bajariladi.
+   */
+  @Roles('staff')
   @StepUp(600)
   @Audit('approval.approve', { entityType: 'approval_request', entityIdParam: 'id' })
   @Post('approval-requests/:id/approve')
   @HttpCode(200)
   @ApiZodBody(decisionBody)
   approve(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
-    return this.approvals.approve(id, user.id, body.note);
+    return this.approvals.approve(id, user.id, body.note, user);
   }
 
-  @RequirePermission('settings.manage')
+  @Roles('staff')
   @StepUp(600)
   @Audit('approval.reject', { entityType: 'approval_request', entityIdParam: 'id' })
   @Post('approval-requests/:id/reject')
   @HttpCode(200)
   @ApiZodBody(decisionBody)
   reject(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
-    return this.approvals.reject(id, user.id, body.note);
+    return this.approvals.reject(id, user.id, body.note, user);
   }
 
   // ---------- Foydalanuvchilar: blok / ban (tokenlar darhol bekor) ----------

@@ -1,4 +1,8 @@
 import { commonEn, type DeepStrings } from '@zornavo/panel-ui';
+import { financeEn } from './ext/finance';
+import { opsEn } from './ext/ops';
+import { securityEn } from './ext/security';
+import { royaltyEn } from './ext/royalty';
 import type { AdminMessages } from './uz';
 
 export const en: DeepStrings<AdminMessages> = {
@@ -207,4 +211,8 @@ export const en: DeepStrings<AdminMessages> = {
   logins: { title: 'Login history', subtitle: 'Sign-in attempts to admin accounts', success: 'Success', failedLogin: 'Failed', location: 'Location' },
   ip: { title: 'IP allowlist', subtitle: 'The admin panel can only be accessed from these addresses (CIDR)', add: 'Add address', cidr: 'CIDR', cidrHint: 'For example: 213.230.64.0/24', invalid: 'Invalid CIDR format', label: 'Note', added: 'Request created — needs a second admin’s approval', removed: 'Removal request created', currentIp: 'Your IP: {ip}', enforce: 'Enforce the allowlist' },
   audit: { title: 'Audit log', subtitle: 'All significant admin and system actions', exportCsv: 'Export CSV', details: 'Details', since: 'Period' },
+  xFinance: financeEn,
+  xOps: opsEn,
+  xSecurity: securityEn,
+  xRoyalty: royaltyEn,
 };

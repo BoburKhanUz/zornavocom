@@ -1,4 +1,8 @@
 import { commonUz } from '@zornavo/panel-ui';
+import { financeUz } from './ext/finance';
+import { opsUz } from './ext/ops';
+import { securityUz } from './ext/security';
+import { royaltyUz } from './ext/royalty';
 
 /** Admin panel matnlari — o'zbek (lotin). Kirill avtomatik transliteratsiya qilinadi. */
 export const uz = {
@@ -207,6 +211,10 @@ export const uz = {
   logins: { title: 'Kirishlar tarixi', subtitle: 'Admin akkauntlariga kirish urinishlari', success: 'Muvaffaqiyatli', failedLogin: 'Muvaffaqiyatsiz', location: 'Joylashuv' },
   ip: { title: 'IP ruxsat ro‘yxati', subtitle: "Admin panelga faqat shu manzillardan kirish mumkin (CIDR)", add: "Manzil qo'shish", cidr: 'CIDR', cidrHint: 'Masalan: 213.230.64.0/24', invalid: "CIDR formati noto'g'ri", label: 'Izoh', added: "So'rov yaratildi — ikkinchi admin tasdiqlashi kerak", removed: "O'chirish so'rovi yaratildi", currentIp: 'Sizning IP: {ip}', enforce: "Ro'yxatni majburiy qilish" },
   audit: { title: 'Audit jurnali', subtitle: "Adminlar va tizimning barcha muhim harakatlari", exportCsv: 'CSV eksport', details: 'Tafsilotlar', since: 'Davr' },
+  xFinance: financeUz,
+  xOps: opsUz,
+  xSecurity: securityUz,
+  xRoyalty: royaltyUz,
 };
 
 export type AdminMessages = typeof uz;

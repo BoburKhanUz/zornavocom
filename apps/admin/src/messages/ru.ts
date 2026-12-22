@@ -1,4 +1,8 @@
 import { commonRu, type DeepStrings } from '@zornavo/panel-ui';
+import { financeRu } from './ext/finance';
+import { opsRu } from './ext/ops';
+import { securityRu } from './ext/security';
+import { royaltyRu } from './ext/royalty';
 import type { AdminMessages } from './uz';
 
 export const ru: DeepStrings<AdminMessages> = {
@@ -207,4 +211,8 @@ export const ru: DeepStrings<AdminMessages> = {
   logins: { title: 'История входов', subtitle: 'Попытки входа в аккаунты администраторов', success: 'Успешно', failedLogin: 'Неудачно', location: 'Местоположение' },
   ip: { title: 'Белый список IP', subtitle: 'Вход в админ-панель возможен только с этих адресов (CIDR)', add: 'Добавить адрес', cidr: 'CIDR', cidrHint: 'Например: 213.230.64.0/24', invalid: 'Неверный формат CIDR', label: 'Комментарий', added: 'Запрос создан — нужно подтверждение второго админа', removed: 'Создан запрос на удаление', currentIp: 'Ваш IP: {ip}', enforce: 'Сделать список обязательным' },
   audit: { title: 'Журнал аудита', subtitle: 'Все важные действия администраторов и системы', exportCsv: 'Экспорт CSV', details: 'Подробности', since: 'Период' },
+  xFinance: financeRu,
+  xOps: opsRu,
+  xSecurity: securityRu,
+  xRoyalty: royaltyRu,
 };

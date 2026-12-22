@@ -50,13 +50,25 @@ export interface AdminApi {
   updateSettings(changes: SettingChange[], reason?: string): Promise<SettingsUpdateResult>;
 }
 
-function realApi(): AdminApi {
-  const c = createApiClient({
+let httpInstance: ReturnType<typeof createApiClient> | null = null;
+/**
+ * Umumiy HTTP klient (cookie + CSRF + step-up). Bo'lim-maxsus API modullari (`lib/api/*.ts`) shu orqali chaqiradi.
+ */
+export function adminHttp(): ReturnType<typeof createApiClient> {
+  httpInstance ??= createApiClient({
     baseUrl: publicEnv.apiUrl,
     onUnauthorized: () => {
       if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
     },
   });
+  return httpInstance;
+}
+
+/** Mock rejimi (faqat dev/demo build'da `USE_MOCKS=true`). Bo'lim modullari bu holatda o'z namuna ma'lumotini qaytaradi. */
+export const isMockMode = (): boolean => process.env.ZORNAVO_MOCKS_COMPILED === 'true' && publicEnv.useMocks;
+
+function realApi(): AdminApi {
+  const c = adminHttp();
   return {
     // Xodim: email + parol (captcha JSON body'da `captchaToken`), so'ng majburiy 2FA (POST /auth/mfa/verify).
     // Sessiya cookie'larda; mfaToken klientda yo'q (API sessiyaga bog'laydi).
