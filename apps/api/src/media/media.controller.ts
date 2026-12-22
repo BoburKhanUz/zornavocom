@@ -1,15 +1,11 @@
-import { Controller, Get, Header, Param, ParseUUIDPipe, Post, Query, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Header, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { AUDIO_QUALITIES, streamUrlSchema, uploadRequestSchema, uploadTicketSchema, type UploadRequest } from '@zornavo/shared';
-import { z } from 'zod';
+import { uploadRequestSchema, uploadTicketSchema, type UploadRequest } from '@zornavo/shared';
 import { CurrentUser } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-api.decorators';
-import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import type { AuthUser } from '../common/security/auth-user';
 import { MediaService } from './media.service';
-
-const qualityQuery = z.enum(AUDIO_QUALITIES).optional();
 
 @ApiTags('media')
 @ApiBearerAuth()
@@ -31,16 +27,7 @@ export class MediaController {
     return this.media.completeUpload(user, id);
   }
 
-  /** Imzolangan HLS havolasi (faqat kirgan foydalanuvchiga). */
-  @Get('tracks/:id/stream')
-  @ApiZodResponse(streamUrlSchema)
-  stream(
-    @CurrentUser() user: AuthUser,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Query('quality', new ZodValidationPipe(qualityQuery)) quality?: z.infer<typeof qualityQuery>,
-  ) {
-    return this.media.streamUrl(user, id, quality);
-  }
+  // `GET /tracks/:id/stream` — PlayerController (src/player): skip limiti, hudud, 18+, erta kirish bilan.
 
   /** HLS shifrlash kaliti (16 bayt). Keshlanmaydi. */
   @Throttle({ default: { limit: 120, ttl: 60_000 } })

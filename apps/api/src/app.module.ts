@@ -21,6 +21,7 @@ import { SecurityModule } from './common/security/security.module';
 import { AppConfig } from './config/app-config.service';
 import { AppConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
+import { ListenerModule } from './listener.module';
 import { MediaModule } from './media/media.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { PartnersModule } from './partners/partners.module';
@@ -84,6 +85,7 @@ function hasPinoPretty(): boolean {
     MediaModule,
     AdminModule,
     PartnersModule,
+    ListenerModule,
     HealthModule,
     MetricsModule,
   ],
