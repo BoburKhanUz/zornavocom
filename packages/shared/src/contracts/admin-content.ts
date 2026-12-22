@@ -4,7 +4,7 @@
  * Ro'yxat endpointlari massiv qaytaradi (admin jadvallari klientda filtrlaydi), `limit` ≤ 200, `offset` bilan.
  */
 import { z } from 'zod';
-import { LOCALES } from '../enums';
+import { LOCALES, ROLES } from '../enums';
 import {
   COPYRIGHT_CLAIM_STATUSES,
   CONTRACT_AUDIENCES,
@@ -335,7 +335,7 @@ export const userUnbanSchema = z.object({ reason: z.string().trim().min(3).max(1
 
 /** Rollarni o'zgartirish — to'rt ko'z (`roles.grant`). */
 export const roleChangeSchema = z.object({
-  roles: z.array(z.enum(['listener', 'artist', 'label', 'staff', 'advertiser'])).optional(),
+  roles: z.array(z.enum(ROLES)).optional(),
   adminRoleIds: z.array(uuid).max(20).optional(),
   reason: z.string().trim().min(3).max(1000),
 });

@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { QUEUE_NAMES, notificationJobSchema, searchIndexJobSchema, type NotificationJob, type QueueName, type SearchIndexJob } from '@zornavo/shared';
+import { QUEUE_NAMES, dataExportJobSchema, notificationJobSchema, searchIndexJobSchema, type DataExportJob, type NotificationJob, type QueueName, type SearchIndexJob } from '@zornavo/shared';
 import { Queue, type JobsOptions } from 'bullmq';
 import IORedis from 'ioredis';
 import { AppConfig } from '../../config/app-config.service';
@@ -32,6 +32,10 @@ export class JobQueueService implements OnModuleDestroy {
 
   async notify(job: NotificationJob, opts: JobsOptions = {}): Promise<void> {
     await this.add(QUEUE_NAMES.notifications, job.kind, notificationJobSchema.parse(job), opts);
+  }
+
+  async dataExport(job: DataExportJob): Promise<void> {
+    await this.add(QUEUE_NAMES.dataExport, 'export', dataExportJobSchema.parse(job), { jobId: `export-${job.dataRequestId}` });
   }
 
   private async add(name: QueueName, jobName: string, data: unknown, opts: JobsOptions = {}): Promise<void> {

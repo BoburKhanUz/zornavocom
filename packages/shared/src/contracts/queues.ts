@@ -7,6 +7,7 @@ import { z } from 'zod';
 export const QUEUE_NAMES = {
   searchIndex: 'search-index',
   notifications: 'notifications',
+  dataExport: 'data-export',
 } as const;
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 
@@ -38,3 +39,7 @@ export const notificationJobSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('partner.application_decided'), applicationId: z.string().uuid(), userId: z.string().uuid().nullable(), approved: z.boolean() }),
 ]);
 export type NotificationJob = z.infer<typeof notificationJobSchema>;
+
+/** Maxfiylik: foydalanuvchi ma'lumotlari eksporti (worker arxivni maxfiy bucketga yozadi va data_requests'ni yakunlaydi). */
+export const dataExportJobSchema = z.object({ dataRequestId: z.string().uuid(), userId: z.string().uuid() });
+export type DataExportJob = z.infer<typeof dataExportJobSchema>;
