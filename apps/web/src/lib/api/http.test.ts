@@ -170,3 +170,32 @@ describe('ro\'yxatdan o\'tish (API: doim 202, sessiyasiz)', () => {
     expect(String(bodies[0]!.clientEventId)).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
+
+describe('SEC2-N01: 2FA — global MFA_REQUIRED va /auth/mfa/verify', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const user = { id: '00000000-0000-4000-8000-000000000001', displayName: 'Ali', phone: null, email: null, avatarUrl: null, locale: 'uz-Latn', roles: ['listener'], hideExplicit: false, createdAt: '2026-01-01T00:00:00Z' };
+
+  it('403 MFA_REQUIRED → listener chaqiriladi; tasdiqdan keyin so\'rov o\'tadi', async () => {
+    const { onMfaRequired } = await import('../auth/mfa');
+    const seen: string[] = [];
+    const responses = [json(403, { statusCode: 403, code: 'MFA_REQUIRED', message: '2FA' })];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      seen.push(`${init.method} ${url} ${String(init.body ?? '')}`);
+      return responses.shift() ?? json(200, { user, mfaRequired: false });
+    }));
+    const listener = vi.fn();
+    const off = onMfaRequired(listener);
+    const api = createHttpApi('https://api.test');
+    await expect(api.library.playlists()).rejects.toMatchObject({ statusCode: 403, code: 'MFA_REQUIRED' });
+    expect(listener).toHaveBeenCalledTimes(1);
+    // Tasdiqlash endpointining o'z xatosi global oynani qayta ochmaydi
+    responses.push(json(403, { statusCode: 403, code: 'MFA_REQUIRED', message: '2FA' }));
+    await expect(api.auth.verifyMfa('123456')).rejects.toMatchObject({ code: 'MFA_REQUIRED' });
+    expect(listener).toHaveBeenCalledTimes(1);
+    const res = await api.auth.verifyMfa('123456');
+    expect(res.mfaRequired).toBe(false);
+    expect(seen.at(-1)).toBe('POST https://api.test/auth/mfa/verify {"code":"123456"}');
+    off();
+  });
+});

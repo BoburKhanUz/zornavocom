@@ -337,6 +337,13 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           return { status: 'verified' as const, email: db.user?.email ?? 'demo@zornavo.uz' };
         }),
       stepUp: () => delay(() => (requireUser(), { reauthenticatedAt: new Date().toISOString() })),
+      // Demo: 2FA kodi MOCK_OTP_CODE yoki tiklash kodi `demo-code`.
+      verifyMfa: (code) =>
+        delay(() => {
+          const user = requireUser();
+          if (code !== MOCK_OTP_CODE && code !== 'demo-code') fail(400, 'MFA_INVALID_CODE', 'Invalid code');
+          return { user, mfaRequired: false };
+        }),
       google: () =>
         delay(() =>
           signIn(makeUser({ email: 'demo@gmail.com', displayName: 'Google foydalanuvchi' })),
