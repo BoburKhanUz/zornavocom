@@ -1,5 +1,7 @@
 /** Ikkinchi xavfsizlik auditi (docs/SECURITY-AUDIT-2.md) — sxema darajasidagi regressiya testlari. */
+import { createHash } from 'node:crypto';
 import { adCampaignSchema, httpUrlSchema, labelProfileUpdateSchema, partnerApplicationSummarySchema, socialLinksSchema } from '@zornavo/shared';
+import { ClickShopService } from '../../billing/providers/click/click-shop.service';
 
 describe('SEC2-L01: foydalanuvchi havolalari faqat http(s)', () => {
   const bad = ['javascript:alert(1)//', 'JAVASCRIPT:alert(document.cookie)', 'data:text/html,<script>alert(1)</script>', 'vbscript:msgbox(1)', 'file:///etc/passwd'];
@@ -18,5 +20,21 @@ describe('SEC2-L01: foydalanuvchi havolalari faqat http(s)', () => {
     }
     expect(socialLinksSchema.safeParse({ website: '', telegram: 'https://t.me/zornavo' }).success).toBe(true);
     expect(labelProfileUpdateSchema.safeParse({ website: 'https://label.uz' }).success).toBe(true);
+  });
+});
+
+describe('SEC2-L02: Click imzosi — sir bo\'sh bo\'lsa fail-closed', () => {
+  const params = (secret: string) => {
+    const p: Record<string, string> = { click_trans_id: '1', service_id: '10', merchant_trans_id: 'ref', amount: '1000', action: '0', sign_time: '2026-01-01 00:00:00' };
+    p.sign_string = createHash('md5').update([p.click_trans_id, p.service_id, secret, p.merchant_trans_id, p.amount, p.action, p.sign_time].join('')).digest('hex');
+    return p;
+  };
+  const svc = (secret: string) => new ClickShopService({} as never, { env: { CLICK_SECRET_KEY: secret } } as never, {} as never);
+  it('bo\'sh sir bilan hisoblangan imzo rad etiladi', () => {
+    expect(svc('').verifySign(params('') as never, 0)).toBe(false);
+  });
+  it('to\'g\'ri sir bilan imzo qabul qilinadi, noto\'g\'risi — yo\'q', () => {
+    expect(svc('s3cret').verifySign(params('s3cret') as never, 0)).toBe(true);
+    expect(svc('s3cret').verifySign(params('other') as never, 0)).toBe(false);
   });
 });
