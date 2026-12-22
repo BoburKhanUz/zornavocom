@@ -160,10 +160,12 @@ export class StudioRevisionsService {
     const album = await this.prisma.album.findFirst({ where: { id: albumId, deletedAt: null } });
     if (!album) throw Errors.notFound('Reliz topilmadi');
     if (!LIVE.includes(album.status)) throw Errors.conflict('RELEASE_NOT_LIVE', 'Faqat e\'lon qilingan yoki rejalashtirilgan relizni olib tashlash mumkin');
-    const open = await this.prisma.moderationItem.findFirst({
-      where: { targetType: 'album', targetId: albumId, status: { in: [...OPEN_ITEM] }, snapshot: { path: ['request'], equals: 'takedown' } },
-    });
-    if (open) throw Errors.conflict('TAKEDOWN_ALREADY_REQUESTED', 'Olib tashlash so\'rovi allaqachon yuborilgan');
+    // Bitta ob'ektga bitta ochiq moderatsiya elementi (DB partial unique).
+    const open = await this.prisma.moderationItem.findFirst({ where: { targetType: 'album', targetId: albumId, status: { in: [...OPEN_ITEM] } } });
+    if (open) {
+      const isTakedown = (open.snapshot as { request?: string } | null)?.request === 'takedown';
+      throw Errors.conflict(isTakedown ? 'TAKEDOWN_ALREADY_REQUESTED' : 'MODERATION_PENDING', isTakedown ? 'Olib tashlash so\'rovi allaqachon yuborilgan' : 'Reliz bo\'yicha moderatsiya davom etmoqda');
+    }
     const item = await this.prisma.moderationItem.create({
       data: {
         targetType: 'album',
