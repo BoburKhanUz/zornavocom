@@ -45,8 +45,12 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 export function queryVariants(q: string): string[] {
   const base = normalizeApostrophes(q.normalize('NFC')).toLowerCase().trim();
   const latin = normalizeQuery(q);
-  return [...new Set([base, latin, latinToCyrillic(latin).toLowerCase(), stripApostrophes(latin)].filter((s) => s.length > 0))];
+  // DB ustuni ham tutuq belgilarisiz solishtiriladi (`normCol`), shuning uchun variantlar ham tutuqsiz.
+  return [...new Set([base, latin, latinToCyrillic(latin).toLowerCase()].map(stripApostrophes).filter((s) => s.length > 0))];
 }
+
+/** SQL: ustunni kichik harf va tutuq belgilarisiz (ʻ ʼ ‘ ’ ` ´ ') ko'rinishga keltiradi. */
+const normCol = (col: Prisma.Sql) => Prisma.sql`translate(lower(${col}), ${"ʻʼ‘’`´'"}, '')`;
 
 /**
  * Qidiruv: Meilisearch (typo tolerance, sinonimlar, lotin/kirill shakllari, mashhurlik bo'yicha tartib) va
@@ -184,18 +188,18 @@ export class SearchService {
       jobs.push(
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
           SELECT x.id, GREATEST(
-              (SELECT MAX(word_similarity(v, lower(x.title))) FROM unnest(${variants}::text[]) v),
-              COALESCE((SELECT MAX(word_similarity(v, lower(a.name))) * 0.8 FROM track_artists ta JOIN artists a ON a.id = ta.artist_id,
+              (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.title'))})) FROM unnest(${variants}::text[]) v),
+              COALESCE((SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('a.name'))})) * 0.8 FROM track_artists ta JOIN artists a ON a.id = ta.artist_id,
                         unnest(${variants}::text[]) v WHERE ta.track_id = x.id), 0)
             )::float8 AS score
           FROM tracks x
           WHERE x.status = 'published' AND x.deleted_at IS NULL AND (x.release_at IS NULL OR x.release_at <= now())
             ${explicitSql} ${genreSql}
-            AND (x.title ILIKE ANY(${patterns}::text[])
-                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% lower(x.title))
+            AND (${normCol(Prisma.raw('x.title'))} ILIKE ANY(${patterns}::text[])
+                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.title'))})
                  OR EXISTS (SELECT 1 FROM track_artists ta JOIN artists a ON a.id = ta.artist_id
-                            WHERE ta.track_id = x.id AND (a.name ILIKE ANY(${patterns}::text[])
-                              OR EXISTS (SELECT 1 FROM unnest(a.aliases) al WHERE al ILIKE ANY(${patterns}::text[])))))
+                            WHERE ta.track_id = x.id AND (${normCol(Prisma.raw('a.name'))} ILIKE ANY(${patterns}::text[])
+                              OR EXISTS (SELECT 1 FROM unnest(a.aliases) al WHERE ${normCol(Prisma.raw('al'))} ILIKE ANY(${patterns}::text[])))))
           ORDER BY score DESC, x.play_count DESC, x.id
           LIMIT ${take('track')} OFFSET ${offset}`.then((rows) => {
           out.track = this.page(rows, limits.track, offset);
@@ -206,17 +210,17 @@ export class SearchService {
       jobs.push(
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
           SELECT x.id, GREATEST(
-              (SELECT MAX(word_similarity(v, lower(x.title))) FROM unnest(${variants}::text[]) v),
-              COALESCE((SELECT MAX(word_similarity(v, lower(a.name))) * 0.7 FROM album_artists aa JOIN artists a ON a.id = aa.artist_id,
+              (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.title'))})) FROM unnest(${variants}::text[]) v),
+              COALESCE((SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('a.name'))})) * 0.7 FROM album_artists aa JOIN artists a ON a.id = aa.artist_id,
                         unnest(${variants}::text[]) v WHERE aa.album_id = x.id), 0)
             )::float8 AS score
           FROM albums x
           WHERE x.status = 'published' AND x.deleted_at IS NULL AND (x.release_at IS NULL OR x.release_at <= now())
             ${explicitSql} ${genreSql}
-            AND (x.title ILIKE ANY(${patterns}::text[])
-                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% lower(x.title))
+            AND (${normCol(Prisma.raw('x.title'))} ILIKE ANY(${patterns}::text[])
+                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.title'))})
                  OR EXISTS (SELECT 1 FROM album_artists aa JOIN artists a ON a.id = aa.artist_id
-                            WHERE aa.album_id = x.id AND a.name ILIKE ANY(${patterns}::text[])))
+                            WHERE aa.album_id = x.id AND ${normCol(Prisma.raw('a.name'))} ILIKE ANY(${patterns}::text[])))
           ORDER BY score DESC, x.like_count DESC, x.id
           LIMIT ${take('album')} OFFSET ${offset}`.then((rows) => {
           out.album = this.page(rows, limits.album, offset);
@@ -227,14 +231,14 @@ export class SearchService {
       jobs.push(
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
           SELECT x.id, GREATEST(
-              (SELECT MAX(word_similarity(v, lower(x.name))) FROM unnest(${variants}::text[]) v),
-              COALESCE((SELECT MAX(word_similarity(v, lower(al))) FROM unnest(x.aliases) al, unnest(${variants}::text[]) v), 0)
+              (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.name'))})) FROM unnest(${variants}::text[]) v),
+              COALESCE((SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('al'))})) FROM unnest(x.aliases) al, unnest(${variants}::text[]) v), 0)
             )::float8 AS score
           FROM artists x
           WHERE x.status = 'active' AND x.deleted_at IS NULL
-            AND (x.name ILIKE ANY(${patterns}::text[])
-                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% lower(x.name))
-                 OR EXISTS (SELECT 1 FROM unnest(x.aliases) al WHERE al ILIKE ANY(${patterns}::text[])))
+            AND (${normCol(Prisma.raw('x.name'))} ILIKE ANY(${patterns}::text[])
+                 OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.name'))})
+                 OR EXISTS (SELECT 1 FROM unnest(x.aliases) al WHERE ${normCol(Prisma.raw('al'))} ILIKE ANY(${patterns}::text[])))
           ORDER BY score DESC, x.monthly_listeners DESC, x.follower_count DESC, x.id
           LIMIT ${take('artist')} OFFSET ${offset}`.then((rows) => {
           out.artist = this.page(rows, limits.artist, offset);
@@ -245,13 +249,13 @@ export class SearchService {
       const pGenre = genre ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})` : Prisma.empty;
       jobs.push(
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
-          SELECT x.id, (SELECT MAX(word_similarity(v, lower(x.title))) FROM unnest(${variants}::text[]) v)::float8 AS score
+          SELECT x.id, (SELECT MAX(word_similarity(v, ${normCol(Prisma.raw('x.title'))})) FROM unnest(${variants}::text[]) v)::float8 AS score
           FROM playlists x
           WHERE x.deleted_at IS NULL AND x.visibility = 'public' ${pGenre}
             AND (x.publish_at IS NULL OR x.publish_at <= now()) AND (x.unpublish_at IS NULL OR x.unpublish_at > now())
             AND (x.kind = 'user' OR (x.kind = 'system' AND x.owner_user_id IS NULL)
                  OR (x.kind = 'editorial' AND x.editorial_status IN ('published', 'scheduled')))
-            AND (x.title ILIKE ANY(${patterns}::text[]) OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% lower(x.title)))
+            AND (${normCol(Prisma.raw('x.title'))} ILIKE ANY(${patterns}::text[]) OR EXISTS (SELECT 1 FROM unnest(${variants}::text[]) v WHERE v <% ${normCol(Prisma.raw('x.title'))}))
           ORDER BY score DESC, (x.kind <> 'user') DESC, x.like_count DESC, x.id
           LIMIT ${take('playlist')} OFFSET ${offset}`.then((rows) => {
           out.playlist = this.page(rows, limits.playlist, offset);

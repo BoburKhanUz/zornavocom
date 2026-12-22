@@ -73,21 +73,19 @@ export class HomeService {
   ) {}
 
   private async layout(viewer: Viewer, now: Date): Promise<SectionDef[]> {
-    const platformFilter: Prisma.HomeLayoutSectionWhereInput = viewer.platform
-      ? { OR: [{ platforms: { isEmpty: true } }, { platforms: { has: viewer.platform } }] }
-      : { platforms: { isEmpty: true } };
-    const rows = await this.prisma.homeLayoutSection.findMany({
+    const all = await this.prisma.homeLayoutSection.findMany({
       where: {
         AND: [
           { isActive: true },
           { OR: [{ locale: null }, { locale: viewer.locale }] },
           { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
           { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
-          platformFilter,
         ],
       },
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
     });
+    // Platforma: bo'sh (yoki NULL) — hammasi; aks holda faqat ko'rsatilgan platformalar (platforma noma'lum bo'lsa — ko'rsatilmaydi).
+    const rows = all.filter((r) => !r.platforms?.length || (viewer.platform !== undefined && r.platforms.includes(viewer.platform)));
     const anyConfigured = rows.length > 0 || (await this.prisma.homeLayoutSection.count({ where: { isActive: true } })) > 0;
     if (anyConfigured) {
       return rows.map((r) => {
