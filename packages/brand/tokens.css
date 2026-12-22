@@ -1,0 +1,31 @@
+/* Zornavo brend tokenlari (src/index.ts bilan sinxron tuting) */
+:root {
+  --zn-bg-primary: #09090b;
+  --zn-bg-secondary: #121214;
+  --zn-bg-tertiary: #1e1e24;
+  --zn-bg-hover: rgba(255, 255, 255, 0.05);
+  --zn-accent: #facc15;
+  --zn-accent-hover: #fbbf24;
+  --zn-accent-deep: #f59e0b;
+  --zn-accent-glow: rgba(250, 204, 21, 0.3);
+  --zn-on-accent: #09090b;
+  --zn-text-primary: #ffffff;
+  --zn-text-secondary: #94a3b8;
+  --zn-text-muted: #64748b;
+  --zn-border: rgba(255, 255, 255, 0.06);
+  --zn-border-hover: rgba(255, 255, 255, 0.12);
+  --zn-success: #22c55e;
+  --zn-warning: #f59e0b;
+  --zn-error: #ef4444;
+  --zn-info: #3b82f6;
+  --zn-gradient-gold: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+  --zn-radius-sm: 8px;
+  --zn-radius-md: 12px;
+  --zn-radius-lg: 16px;
+  --zn-radius-xl: 24px;
+  --zn-header-height: 64px;
+  --zn-player-height: 90px;
+  --zn-mobile-nav-height: 64px;
+  --zn-sidebar-width: 260px;
+  --zn-font: 'Inter', system-ui, sans-serif;
+}

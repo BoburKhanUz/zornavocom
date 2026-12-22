@@ -1,0 +1,123 @@
+import { z } from 'zod';
+import { CONTENT_STATUSES, LOCALES, RELEASE_TYPES, ROLES } from './enums';
+
+/** O'zbekiston telefon raqami: +998XXXXXXXXX */
+export const uzPhoneSchema = z
+  .string()
+  .transform((v) => v.replace(/[\s()-]/g, ''))
+  .pipe(z.string().regex(/^\+998\d{9}$/, "Telefon raqam +998XXXXXXXXX ko'rinishida bo'lishi kerak"));
+
+export const otpCodeSchema = z.string().regex(/^\d{6}$/, "Kod 6 xonali bo'lishi kerak");
+
+// ---------- Auth ----------
+export const phoneOtpRequestSchema = z.object({ phone: uzPhoneSchema });
+export type PhoneOtpRequest = z.infer<typeof phoneOtpRequestSchema>;
+
+export const phoneOtpVerifySchema = z.object({
+  phone: uzPhoneSchema,
+  code: otpCodeSchema,
+  displayName: z.string().min(1).max(80).optional(),
+});
+export type PhoneOtpVerify = z.infer<typeof phoneOtpVerifySchema>;
+
+export const emailRegisterSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8).max(128),
+  displayName: z.string().min(1).max(80),
+});
+export type EmailRegister = z.infer<typeof emailRegisterSchema>;
+
+export const emailLoginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+export type EmailLogin = z.infer<typeof emailLoginSchema>;
+
+export const googleLoginSchema = z.object({ idToken: z.string().min(10) });
+export type GoogleLogin = z.infer<typeof googleLoginSchema>;
+
+/** Telegram Login Widget qaytaradigan ma'lumot (hash bilan imzolangan). */
+export const telegramLoginSchema = z.object({
+  id: z.number(),
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
+  username: z.string().optional(),
+  photo_url: z.string().url().optional(),
+  auth_date: z.number(),
+  hash: z.string(),
+});
+export type TelegramLogin = z.infer<typeof telegramLoginSchema>;
+
+export const refreshTokenSchema = z.object({ refreshToken: z.string().min(10) });
+
+export const authTokensSchema = z.object({
+  accessToken: z.string(),
+  refreshToken: z.string(),
+  expiresIn: z.number().describe('access token amal qilish muddati, soniya'),
+});
+export type AuthTokens = z.infer<typeof authTokensSchema>;
+
+// ---------- Users ----------
+export const userMeSchema = z.object({
+  id: z.string().uuid(),
+  displayName: z.string(),
+  avatarUrl: z.string().url().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().email().nullable(),
+  locale: z.enum(LOCALES),
+  roles: z.array(z.enum(ROLES)),
+  hideExplicit: z.boolean(),
+  createdAt: z.string(),
+});
+export type UserMe = z.infer<typeof userMeSchema>;
+
+// ---------- Katalog (ommaviy ko'rinish) ----------
+export const artistSummarySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+  avatarUrl: z.string().url().nullable(),
+  verified: z.boolean(),
+});
+export type ArtistSummary = z.infer<typeof artistSummarySchema>;
+
+export const albumSummarySchema = z.object({
+  id: z.string().uuid(),
+  title: z.string(),
+  type: z.enum(RELEASE_TYPES),
+  coverUrl: z.string().url().nullable(),
+  releaseDate: z.string().nullable(),
+  artists: z.array(artistSummarySchema),
+});
+export type AlbumSummary = z.infer<typeof albumSummarySchema>;
+
+export const trackSummarySchema = z.object({
+  id: z.string().uuid(),
+  title: z.string(),
+  durationSec: z.number().int(),
+  explicit: z.boolean(),
+  coverUrl: z.string().url().nullable(),
+  artists: z.array(artistSummarySchema),
+  album: albumSummarySchema.pick({ id: true, title: true }).nullable(),
+  playCount: z.number().int(),
+  liked: z.boolean().optional(),
+});
+export type TrackSummary = z.infer<typeof trackSummarySchema>;
+
+export const contentStatusSchema = z.enum(CONTENT_STATUSES);
+
+// ---------- Umumiy ----------
+export const paginationQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
+
+export const paginated = <T extends z.ZodTypeAny>(item: T) =>
+  z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+
+/** Barcha API xatolari shu ko'rinishda qaytadi. */
+export const apiErrorSchema = z.object({
+  statusCode: z.number(),
+  code: z.string().describe('mashina o\'qiydigan kod, masalan OTP_EXPIRED'),
+  message: z.string(),
+  details: z.unknown().optional(),
+});
+export type ApiError = z.infer<typeof apiErrorSchema>;
