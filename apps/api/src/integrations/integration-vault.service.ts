@@ -132,6 +132,7 @@ export class IntegrationVaultService {
     const def = integrationDef(id);
     if (def.readOnly) throw Errors.forbidden('Bu integratsiya faqat server (env) orqali sozlanadi', 'INTEGRATION_READ_ONLY');
     const { values, clear } = this.validate(id, input);
+    await this.assertEndpointChangeSafe(id, values, clear);
     const changedFields = Object.keys(values).sort();
     const clearedFields = [...clear].sort();
 
@@ -179,6 +180,7 @@ export class IntegrationVaultService {
     }
     // Registry o'zgargan bo'lishi mumkin — qayta tekshiramiz (xato matnida qiymat yo'q).
     const validated = this.validate(id, { values, clear: stringArray(payload.clearedFields) });
+    await this.assertEndpointChangeSafe(id, validated.values, validated.clear);
     const approverId = row.approvedById ?? row.requestedById;
     await this.write(id, validated.values, validated.clear, approverId);
     await this.auditLog(
@@ -249,6 +251,30 @@ export class IntegrationVaultService {
     }
     if (issues.length) throw Errors.badRequest('INVALID_INTEGRATION_VALUE', 'Integratsiya qiymatlari noto\'g\'ri', issues);
     return { values, clear };
+  }
+
+  /**
+   * Manzil (url/host) o'zgarsa — saqlangan sirlar yangi manzilga yuborilib "o'g'irlanmasin" (seyf faqat yozish uchun):
+   * 1) URL faqat `https://`, IP literal, localhost va ichki nomlar (`.local`, `.internal`, bitta yorliqli) taqiqlangan (SSRF);
+   * 2) shu integratsiyaning sozlangan (DB yoki env) barcha sirlari o'sha so'rovda qayta kiritilishi yoki tozalanishi shart.
+   */
+  private async assertEndpointChangeSafe(id: IntegrationId, values: Record<string, string>, clear: string[]): Promise<void> {
+    const def = integrationDef(id);
+    const endpointFields = def.fields.filter((f) => f.kind === 'public' && (f.format === 'url' || f.format === 'host') && f.key in values);
+    if (!endpointFields.length) return;
+    const issues: { field: string; code: string }[] = [];
+    for (const f of endpointFields) {
+      const host = f.format === 'url' ? safeUrlHost(values[f.key]) : values[f.key].toLowerCase();
+      if (!host || isForbiddenHost(host)) issues.push({ field: f.key, code: f.format === 'url' ? 'https_public_host_required' : 'public_host_required' });
+    }
+    const rows = await this.prisma.integrationSecret.findMany({ where: { integration: id }, select: { field: true } });
+    const stored = new Set(rows.map((r) => r.field));
+    for (const f of def.fields) {
+      if (f.kind !== 'secret' || f.key in values || clear.includes(f.key)) continue;
+      const configured = stored.has(f.key) || resolveField(f, undefined, this.env).source === 'env';
+      if (configured) issues.push({ field: f.key, code: 'secret_required_on_endpoint_change' });
+    }
+    if (issues.length) throw Errors.badRequest('INVALID_INTEGRATION_VALUE', 'Manzil o\'zgarganda sirlarni qayta kiriting', issues);
   }
 
   private async write(id: IntegrationId, values: Record<string, string>, clear: string[], actorUserId: string): Promise<void> {
@@ -357,6 +383,25 @@ export class IntegrationVaultService {
       pendingApproval,
     };
   }
+}
+
+/** `https://` URL'ning host qismi (kichik harf); boshqa sxema yoki yaroqsiz URL — null. */
+function safeUrlHost(raw: string): string | null {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' || u.username || u.password) return null;
+    return u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  } catch {
+    return null;
+  }
+}
+
+/** IP literal, localhost, ichki zonalar va bitta yorliqli nomlar (Docker servis nomlari: `redis`, `postgres`). */
+function isForbiddenHost(host: string): boolean {
+  const h = host.replace(/\.$/, '');
+  if (!h || isIP(h)) return true;
+  if (!h.includes('.')) return true;
+  return /(^|\.)(localhost|local|internal|intranet|lan|home|corp|localdomain)$/.test(h);
 }
 
 function stringArray(v: unknown): string[] {
