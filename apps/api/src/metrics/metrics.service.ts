@@ -27,6 +27,14 @@ export class MetricsService {
     registers: [this.registry],
   });
 
+  /** Yuk tashlash: 503 OVERLOADED bilan rad etilgan so'rovlar (sabab: event_loop | in_flight). */
+  readonly loadShed = new Counter({
+    name: 'zornavo_load_shed_total',
+    help: 'Yuk tashlash tufayli rad etilgan so\'rovlar',
+    labelNames: ['reason'] as const,
+    registers: [this.registry],
+  });
+
   /** 1 — Turnstile (captcha) sozlangan, 0 — o'chiq (productionda alert). */
   readonly turnstileEnabled = new Gauge({
     name: 'zornavo_turnstile_enabled',

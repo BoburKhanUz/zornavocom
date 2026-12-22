@@ -23,6 +23,8 @@ const defaults: Record<string, string> = {
   WEB_PUBLIC_URL: 'http://localhost:3000',
   SWAGGER_ENABLED: 'false',
   TRUST_PROXY: 'false',
+  // Sekin CI mashinasida event-loop kechikishi testlarni tasodifan 503 qilmasin; load-shed.e2e-spec o'zi yoqadi.
+  LOAD_SHED_ENABLED: 'false',
 };
 for (const [k, v] of Object.entries(defaults)) {
   if (k === 'DATABASE_URL' || k === 'REDIS_URL' || process.env[k] === undefined || k === 'NODE_ENV') process.env[k] = v;
