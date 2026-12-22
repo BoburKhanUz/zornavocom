@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ChartsService } from '../../../api/src/charts/charts.service';
+import { CatalogInvalidationService } from '../../../api/src/discovery/common/catalog-invalidation.service';
 import { CatalogReadService } from '../../../api/src/discovery/common/catalog-read.service';
 import { DiscoveryCacheService } from '../../../api/src/discovery/common/discovery-cache.service';
 import { DiscoveryJobsService } from '../../../api/src/discovery/discovery-jobs.service';
@@ -43,6 +44,7 @@ import { BULL_CONNECTION, createBullConnection, QueueService } from './queues';
     SearchIndexProducer,
     CatalogReadService,
     DiscoveryCacheService,
+    CatalogInvalidationService,
     ChartsService,
     NeighboursStore,
     PopularityService,
@@ -62,6 +64,7 @@ import { BULL_CONNECTION, createBullConnection, QueueService } from './queues';
     SearchIndexService,
     SearchIndexProducer,
     DiscoveryCacheService,
+    CatalogInvalidationService,
     DiscoveryJobsService,
   ],
 })

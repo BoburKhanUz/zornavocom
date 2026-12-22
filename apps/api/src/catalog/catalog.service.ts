@@ -8,11 +8,12 @@ import { DiscoveryCacheService } from '../discovery/common/discovery-cache.servi
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Trek/albom/artist sahifalarining shaxsiy bo'lmagan qismi keshi (s). Qisqa: moderatsiya (olib tashlash) ko'pi
- * bilan shuncha kechikib ko'rinadi; ijro esa (`/tracks/:id/stream`) keshsiz tekshiriladi. Yuk sinovida bu
- * sahifalar har biri 8–12 ta Prisma so'rovi edi (docs/LOAD-TESTING.md).
+ * Trek/albom/artist sahifalarining shaxsiy bo'lmagan qismi keshi (s). Kalit va teg — obyekt ID'si
+ * (`track:<id>` …): takedown/tahrir/go-live `CatalogInvalidationService` orqali darhol bekor qiladi, TTL faqat
+ * ilgaksiz o'zgarishlar (ijro soni, obunachilar) uchun. Ijro (`/tracks/:id/stream`) har doim keshsiz
+ * tekshiriladi. Yuk sinovida bu sahifalar har biri 8–12 ta Prisma so'rovi edi (docs/LOAD-TESTING.md).
  */
-const DETAIL_TTL_SEC = 30;
+const DETAIL_TTL_SEC = 120;
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Slug'lar har doim kichik harfda saqlanadi (CHECK), shuning uchun oddiy tenglik indeksdan foydalanadi. */
@@ -72,6 +73,23 @@ export class CatalogService {
     private readonly cache: DiscoveryCacheService,
   ) {}
 
+  /**
+   * Slug → ID (kesh kaliti va tegi doim ID bo'yicha, aks holda slug orqali olingan sahifani obyekt tegi bilan
+   * bekor qilib bo'lmasdi). Ko'rinishdan qat'i nazar: ko'rinish keshlangan yuklovchida tekshiriladi.
+   */
+  private async resolveId(kind: 'track' | 'album' | 'artist', v: string): Promise<string | null> {
+    if (UUID_RE.test(v)) return v.toLowerCase();
+    const where = { slug: v.toLowerCase().slice(0, 160), deletedAt: null };
+    const select = { id: true } as const;
+    const row =
+      kind === 'track'
+        ? await this.prisma.track.findFirst({ where, select })
+        : kind === 'album'
+          ? await this.prisma.album.findFirst({ where, select })
+          : await this.prisma.artist.findFirst({ where, select });
+    return row?.id ?? null;
+  }
+
   /** `liked` belgisi (faqat kirgan foydalanuvchi uchun; anonimga maydon qo'shilmaydi — avvalgi javob shakli). */
   private async markLiked<T extends TrackSummary>(userId: string | undefined, tracks: T[]): Promise<T[]> {
     const liked = await this.likedSet(userId, tracks.map((t) => t.id));
@@ -125,9 +143,11 @@ export class CatalogService {
   }
 
   async track(idOrSlugValue: string, userId?: string): Promise<TrackDetail> {
+    const id = await this.resolveId('track', idOrSlugValue);
+    if (!id) throw Errors.notFound('Trek topilmadi');
     const [hide, base] = await Promise.all([
       this.hideExplicitFor(userId),
-      this.cache.wrap(`cat:track:${idOrSlugValue.toLowerCase().slice(0, 160)}`, [DISCOVERY_CACHE_TAGS.catalog], DETAIL_TTL_SEC, () => this.loadTrack(idOrSlugValue)),
+      this.cache.wrap(`cat:track:${id}`, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.track(id)], DETAIL_TTL_SEC, () => this.loadTrack(id)),
     ]);
     if (!base || (hide && base.explicit)) throw Errors.notFound('Trek topilmadi');
     const [marked] = await this.markLiked(userId, [base]);
@@ -158,12 +178,13 @@ export class CatalogService {
   }
 
   async album(idOrSlugValue: string, userId?: string): Promise<AlbumDetail> {
-    const hide = await this.hideExplicitFor(userId);
+    const [hide, id] = await Promise.all([this.hideExplicitFor(userId), this.resolveId('album', idOrSlugValue)]);
+    if (!id) throw Errors.notFound('Albom topilmadi');
     const base = await this.cache.wrap(
-      `cat:album:${idOrSlugValue.toLowerCase().slice(0, 160)}:${hide ? 1 : 0}`,
-      [DISCOVERY_CACHE_TAGS.catalog],
+      `cat:album:${id}:${hide ? 1 : 0}`,
+      [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.album(id)],
       DETAIL_TTL_SEC,
-      () => this.loadAlbum(idOrSlugValue, hide),
+      () => this.loadAlbum(id, hide),
     );
     if (!base) throw Errors.notFound('Albom topilmadi');
     return { ...base, tracks: await this.markLiked(userId, base.tracks) };
@@ -193,12 +214,13 @@ export class CatalogService {
   }
 
   async artist(idOrSlugValue: string, userId?: string): Promise<ArtistDetail> {
-    const hide = await this.hideExplicitFor(userId);
+    const [hide, id] = await Promise.all([this.hideExplicitFor(userId), this.resolveId('artist', idOrSlugValue)]);
+    if (!id) throw Errors.notFound('Artist topilmadi');
     const base = await this.cache.wrap(
-      `cat:artist:${idOrSlugValue.toLowerCase().slice(0, 160)}:${hide ? 1 : 0}`,
-      [DISCOVERY_CACHE_TAGS.catalog],
+      `cat:artist:${id}:${hide ? 1 : 0}`,
+      [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.artist(id)],
       DETAIL_TTL_SEC,
-      () => this.loadArtist(idOrSlugValue, hide),
+      () => this.loadArtist(id, hide),
     );
     if (!base) throw Errors.notFound('Artist topilmadi');
     return { ...base, topTracks: await this.markLiked(userId, base.topTracks) };

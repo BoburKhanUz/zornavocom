@@ -1,17 +1,24 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import Redis from 'ioredis';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { REDIS } from '../../redis/redis.module';
 
 const PREFIX = 'dc:v1';
 const TAG_PREFIX = 'dc:tag:';
+/**
+ * Tag versiyasi kaliti TTL'i. Obyekt teglari (`track:<id>` …) millionlab bo'lishi mumkin, Redis esa `noeviction`
+ * (barcha kalitlar TTL bilan). Versiya — takrorlanmas token (vaqt + tasodifiy), shuning uchun kalit muddati
+ * tugab "0" ga qaytsa ham eski yozuv qayta ko'rinmaydi: eng uzun kesh TTL'i (1 soat) bu muddatdan ancha qisqa.
+ */
+const TAG_TTL_SEC = 7 * 24 * 3600;
 
 /**
  * Issiq o'qish endpointlari uchun Redis kesh — **tag versiyalash** bilan:
- * kalit = `dc:v1:<nom>:<tag versiyalari xeshi>`. `invalidate(['catalog'])` tag versiyasini oshiradi —
+ * kalit = `dc:v1:<nom>:<tag versiyalari xeshi>`. `invalidate(['catalog'])` tag versiyasini almashtiradi —
  * eski kalitlar endi o'qilmaydi va TTL bilan o'z-o'zidan o'chadi (SCAN/DEL kerak emas, klaster uchun xavfsiz).
  *
- * Invalidatsiya ilgaklari: katalog/moderatsiya/admin modullari `DiscoveryCacheService.invalidate()` ni chaqiradi
+ * Invalidatsiya ilgaklari: katalog o'zgarishlari `CatalogInvalidationService.changed()` orqali (obyekt teglari
+ * `track:/album:/artist:<id>` + bog'liqlar), boshqalar `DiscoveryCacheService.invalidate()` ni chaqiradi
  * yoki worker `discovery` navbatiga `{type:'cache.invalidate', tags}` qo'yadi. Tag'lar: `DISCOVERY_CACHE_TAGS` (shared).
  * Redis ishlamasa kesh chetlab o'tiladi (so'rov DB'dan bajariladi).
  */
@@ -59,11 +66,12 @@ export class DiscoveryCacheService {
     }
   }
 
-  /** Tag'lar bo'yicha keshni bekor qilish (versiyani oshirish). */
+  /** Tag'lar bo'yicha keshni bekor qilish (yangi takrorlanmas versiya). */
   async invalidate(tags: readonly string[]): Promise<void> {
     if (!tags.length) return;
+    const version = `${Date.now().toString(36)}.${randomBytes(4).toString('hex')}`;
     const pipe = this.redis.pipeline();
-    for (const t of tags) pipe.incr(TAG_PREFIX + t);
-    await pipe.exec().catch((err) => this.logger.warn({ err, tags }, 'Kesh invalidatsiyasi bajarilmadi'));
+    for (const t of new Set(tags)) pipe.set(TAG_PREFIX + t, version, 'EX', TAG_TTL_SEC);
+    await pipe.exec().catch((err) => this.logger.warn({ err, tags: tags.slice(0, 20) }, 'Kesh invalidatsiyasi bajarilmadi'));
   }
 }

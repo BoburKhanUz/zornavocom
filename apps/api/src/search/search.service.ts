@@ -161,7 +161,7 @@ export class SearchService {
       viewer.locale,
       normalizeQuery(query.q),
     ].join(':');
-    const r = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.catalog], HITS_TTL_SEC, () => this.searchShared(query, shared));
+    const r = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.search], HITS_TTL_SEC, () => this.searchShared(query, shared));
     if (!viewer.userId) return r;
     const liked = await this.read.likedSet(viewer.userId, [...r.tracks.map((t) => t.id), ...(r.topResult?.type === 'track' ? [r.topResult.track.id] : [])]);
     const mark = (t: TrackSummary) => ({ ...t, liked: liked?.has(t.id) ?? false });
@@ -180,7 +180,7 @@ export class SearchService {
     // Natija ID'lari qisqa muddat keshlanadi (mashhur so'rovlar takrorlanadi; single-flight bilan bir xil so'rov
     // bir vaqtda bir marta bajariladi). Kalitda shaxsiy ma'lumot yo'q — faqat so'rov parametrlari.
     const cacheKey = `search:${query.type}:${query.limit}:${offset}:${hideExplicit ? 1 : 0}:${query.genre ?? '-'}:${normalizeQuery(query.q)}`;
-    const { engine, hits } = await this.cache.wrap(cacheKey, [DISCOVERY_CACHE_TAGS.catalog], HITS_TTL_SEC, async () => {
+    const { engine, hits } = await this.cache.wrap(cacheKey, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.search], HITS_TTL_SEC, async () => {
       if (this.meili.enabled) {
         try {
           return { engine: 'meili' as const, hits: await this.meiliSearch(query.q, limits, offset, hideExplicit, query.genre) };

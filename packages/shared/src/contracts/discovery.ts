@@ -401,7 +401,12 @@ export const DISCOVERY_CACHE_TAGS = {
   genres: 'genres',
   charts: 'charts',
   collections: 'collections',
+  /** Qidiruv natijalari keshi (60 s). Har qanday katalog o'zgarishida bekor qilinadi. */
+  search: 'search',
   lyrics: (trackId: string) => `lyrics:${trackId}`,
+  /** Obyekt teglari: tafsilot sahifalari (`/tracks/:id`, `/albums/:id`, `/artists/:id`) shular bilan keshlanadi. */
+  track: (trackId: string) => `track:${trackId}`,
+  album: (albumId: string) => `album:${albumId}`,
   artist: (artistId: string) => `artist:${artistId}`,
   /** Pleylist elementlari (boshqalar ko'radigan sahifa keshi). */
   playlist: (playlistId: string) => `playlist:${playlistId}`,

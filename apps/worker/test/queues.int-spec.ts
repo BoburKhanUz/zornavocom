@@ -84,6 +84,8 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     const { NotificationsService } = await import('../../api/src/notifications/notifications.service');
     const { SearchIndexProducer } = await import('../../api/src/search/search-index.producer');
     const { JobQueueService } = await import('../../api/src/admin/common/job-queue.service');
+    const { DiscoveryCacheService } = await import('../../api/src/discovery/common/discovery-cache.service');
+    const { CatalogInvalidationService } = await import('../../api/src/discovery/common/catalog-invalidation.service');
     const { MailerService } = await import('../../api/src/auth/mail/mailer.service');
     const { StudioQueueService } = await import('../../api/src/studio/common/studio-queue.service');
     apiRedis = new Redis(process.env.TEST_REDIS_URL!, { maxRetriesPerRequest: 2, lazyConnect: true, enableOfflineQueue: true });
@@ -96,7 +98,7 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
       listener,
       search,
       notifications: new NotificationsService(prisma, listener),
-      jobs: new JobQueueService(producer, search, listener),
+      jobs: new JobQueueService(producer, listener, new CatalogInvalidationService(prisma, new DiscoveryCacheService(apiRedis), search)),
       mailer: new MailerService(appConfig as never, producer),
       studio: new StudioQueueService(producer),
     };
