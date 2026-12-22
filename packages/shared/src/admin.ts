@@ -273,6 +273,8 @@ export const featureFlagSchema = z.object({
   key: z.string().regex(/^[a-z0-9_.-]+$/),
   description: z.string(),
   enabled: z.boolean(),
+  /** Ochiq `GET /flags` da ko'rinadimi (SEC2-N13). */
+  public: z.boolean().optional(),
   rolloutPercent: z.number().int().min(0).max(100),
   targeting: z.object({ platforms: z.array(z.enum(DEVICE_TYPES)), locales: z.array(z.enum(LOCALES)), plans: z.array(z.enum(PLAN_CODES)) }),
   updatedAt: z.string(),

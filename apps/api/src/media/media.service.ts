@@ -7,6 +7,7 @@ import { Errors } from '../common/errors/app-exception';
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
 import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { PermissionService } from '../rbac/permission.service';
 import { EntitlementService } from './entitlement.service';
 import { StorageService } from './storage.service';
 import { sanitizeFilename, UPLOAD_RULES } from './upload-policy';
@@ -19,12 +20,14 @@ export class MediaService {
     private readonly entitlements: EntitlementService,
     private readonly crypto: FieldEncryptionService,
     private readonly config: AppConfig,
+    private readonly permissions: PermissionService,
   ) {}
 
   async createUpload(user: AuthUser, body: UploadRequest): Promise<UploadTicket> {
     const rule = UPLOAD_RULES[body.usage];
     if (!rule) throw Errors.badRequest('UPLOAD_USAGE_NOT_ALLOWED', 'Bu turdagi faylni yuklab bo\'lmaydi');
     if (rule.roles.length && !rule.roles.some((r) => user.roles.includes(r))) throw Errors.forbidden();
+    if (rule.permission && !(await this.permissions.has(user, rule.permission))) throw Errors.forbidden();
     const contentType = body.contentType.toLowerCase().split(';')[0].trim();
     if (!rule.contentTypes.includes(contentType)) {
       throw Errors.badRequest('UNSUPPORTED_CONTENT_TYPE', 'Fayl turi qo\'llab-quvvatlanmaydi', { allowed: rule.contentTypes });

@@ -1,5 +1,5 @@
 import type { MediaAssetKind, MediaUsage } from '@prisma/client';
-import type { Role } from '@zornavo/shared';
+import type { AdminPermission, Role } from '@zornavo/shared';
 
 export interface UploadRule {
   kind: MediaAssetKind;
@@ -7,6 +7,8 @@ export interface UploadRule {
   maxBytes: number;
   /** Qaysi rollar yuklay oladi (bo'sh — har qanday kirgan foydalanuvchi). */
   roles: Role[];
+  /** Qo'shimcha admin ruxsati (SEC2-N13): rol yetarli emas, xodimda shu ruxsat ham bo'lishi shart. */
+  permission?: AdminPermission;
   /** Maxfiy hujjat: S3_BUCKET_PRIVATE_LOCAL (alohida endpoint) ga yuklanadi, CDN orqali berilmaydi. */
   private?: boolean;
 }
@@ -38,7 +40,7 @@ export const UPLOAD_RULES: Partial<Record<MediaUsage, UploadRule>> = {
   avatar: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
   playlist_cover: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
   // Reklama kreativlari (banner/audio/video/pleyer muqovasi) — faqat xodimlar (admin panel, ads.manage).
-  ad_creative: { kind: 'image_original', contentTypes: [...IMAGES, 'audio/mpeg', 'audio/aac', 'video/mp4'], maxBytes: 200 * MB, roles: ['staff'] },
+  ad_creative: { kind: 'image_original', contentTypes: [...IMAGES, 'audio/mpeg', 'audio/aac', 'video/mp4'], maxBytes: 200 * MB, roles: ['staff'], permission: 'ads.manage' },
 };
 
 export function sanitizeFilename(name: string | undefined): string {

@@ -249,6 +249,8 @@ export const featureFlagUpsertSchema = z.object({
   key: z.string().regex(/^[a-z0-9_.-]{2,80}$/),
   description: z.string().max(500).default(''),
   enabled: z.boolean(),
+  /** Ochiq `GET /flags` da ko'rinadimi (SEC2-N13). Standart — false. */
+  public: z.boolean().default(false),
   rolloutPercent: z.number().int().min(0).max(100),
   targeting: z.object({
     platforms: z.array(z.enum(DEVICE_TYPES)).max(3).default([]),

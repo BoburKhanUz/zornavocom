@@ -4461,6 +4461,8 @@ model FeatureFlag {
   rolloutPercent Int      @default(0) @map("rollout_percent")
   /// {"roles": [...], "platforms": [...], "userIds": [...], "minAppVersion": "1.2.0", "locales": [...]}
   targeting      Json?
+  /// Ochiq `GET /flags` da ko'rinadimi (SEC2-N13). Standart — yo'q: faqat aniq belgilangan bayroqlar mijozlarga.
+  isPublic       Boolean  @default(false) @map("is_public")
   updatedById    String?  @map("updated_by_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)

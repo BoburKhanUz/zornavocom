@@ -255,7 +255,7 @@ export class AdminOpsController {
   @ApiZodBody(featureFlagUpsertSchema)
   async createFlag(@ZodBody(featureFlagUpsertSchema) b: z.infer<typeof featureFlagUpsertSchema>, @CurrentUser() user: AuthUser): Promise<FeatureFlag> {
     if (await this.prisma.featureFlag.findUnique({ where: { key: b.key } })) throw Errors.conflict('FLAG_EXISTS', 'Bu kalitli bayroq mavjud');
-    const row = await this.prisma.featureFlag.create({ data: { key: b.key, description: b.description, enabled: b.enabled, rolloutPercent: b.rolloutPercent, targeting: b.targeting, updatedById: user.id } });
+    const row = await this.prisma.featureFlag.create({ data: { key: b.key, description: b.description, enabled: b.enabled, isPublic: b.public, rolloutPercent: b.rolloutPercent, targeting: b.targeting, updatedById: user.id } });
     this.flagsCache = null;
     return flagView(row);
   }
@@ -268,7 +268,8 @@ export class AdminOpsController {
     const cur = await this.prisma.featureFlag.findUnique({ where: { key } });
     if (!cur) throw Errors.notFound('Bayroq topilmadi');
     const targeting = b.targeting ? { ...((cur.targeting as object | null) ?? {}), ...b.targeting } : undefined;
-    const row = await this.prisma.featureFlag.update({ where: { key }, data: { ...b, targeting, updatedById: user.id } });
+    const { public: isPublic, ...rest } = b;
+    const row = await this.prisma.featureFlag.update({ where: { key }, data: { ...rest, ...(isPublic === undefined ? {} : { isPublic }), targeting, updatedById: user.id } });
     this.flagsCache = null;
     return flagView(row);
   }
@@ -286,6 +287,7 @@ export class AdminOpsController {
   /**
    * Mijozlar uchun bayroqlar: `{ flags: { key: boolean } }`. Ochiq (kirmagan foydalanuvchi — deviceId bo'yicha rollout),
    * token bo'lsa foydalanuvchi id, rollari va tarifi hisobga olinadi. Faqat yoqilgan bayroqlar qaytadi (qolgani false).
+   * SEC2-N13: faqat `public` deb belgilangan bayroqlar (ichki/eksperimental bayroq nomlari oshkor qilinmaydi).
    */
   @Public()
   @SkipThrottle()
@@ -293,7 +295,7 @@ export class AdminOpsController {
   @ApiZodQuery(flagsEvaluateQuerySchema)
   async evaluate(@ZodQuery(flagsEvaluateQuerySchema) q: z.infer<typeof flagsEvaluateQuerySchema>, @CurrentUser() user?: AuthUser) {
     if (!this.flagsCache || Date.now() - this.flagsCache.at > 30_000) {
-      this.flagsCache = { at: Date.now(), rows: await this.prisma.featureFlag.findMany({ where: { enabled: true } }) };
+      this.flagsCache = { at: Date.now(), rows: await this.prisma.featureFlag.findMany({ where: { enabled: true, isPublic: true } }) };
     }
     let plan: string | undefined;
     if (user && this.flagsCache.rows.some((f) => ((f.targeting as Partial<Targeting> | null)?.plans?.length ?? 0) > 0)) {
@@ -371,6 +373,7 @@ function flagView(r: FlagRow): FeatureFlag & { targeting: Targeting } {
     key: r.key,
     description: r.description ?? '',
     enabled: r.enabled,
+    public: r.isPublic,
     rolloutPercent: r.rolloutPercent,
     targeting: { platforms: t.platforms ?? [], locales: t.locales ?? [], plans: t.plans ?? [], roles: t.roles ?? [], userIds: t.userIds ?? [], minAppVersion: t.minAppVersion ?? null },
     updatedAt: r.updatedAt.toISOString(),

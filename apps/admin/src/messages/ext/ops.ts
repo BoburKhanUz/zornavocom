@@ -89,6 +89,11 @@ export const opsUz = {
     description: 'Tavsif',
     rollout: 'Ulush, %',
     created: 'Bayroq yaratildi',
+    public: 'Ilovalarga ochiq',
+    publicLabel: "Ochiq GET /flags da ko'rsatish",
+    publicHint: "Faqat mijoz ilovalari (web, mobil) o'qishi kerak bo'lgan bayroqlar. Ichki bayroqlar nomi oshkor qilinmaydi.",
+    publicBadge: 'Ochiq',
+    internalBadge: 'Ichki',
   },
 };
 export const opsRu: DeepStrings<typeof opsUz> = {
@@ -179,6 +184,11 @@ export const opsRu: DeepStrings<typeof opsUz> = {
     description: 'Описание',
     rollout: 'Доля, %',
     created: 'Флаг создан',
+    public: 'Открыт для приложений',
+    publicLabel: 'Показывать в открытом GET /flags',
+    publicHint: 'Только флаги, которые должны читать клиентские приложения (веб, мобильные). Названия внутренних флагов не раскрываются.',
+    publicBadge: 'Открытый',
+    internalBadge: 'Внутренний',
   },
 };
 export const opsEn: DeepStrings<typeof opsUz> = {
@@ -269,5 +279,10 @@ export const opsEn: DeepStrings<typeof opsUz> = {
     description: 'Description',
     rollout: 'Rollout, %',
     created: 'Flag created',
+    public: 'Visible to apps',
+    publicLabel: 'Expose in public GET /flags',
+    publicHint: 'Only flags that client apps (web, mobile) must read. Internal flag names are never exposed.',
+    publicBadge: 'Public',
+    internalBadge: 'Internal',
   },
 };
