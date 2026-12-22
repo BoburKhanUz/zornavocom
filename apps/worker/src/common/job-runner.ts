@@ -39,6 +39,7 @@ const LOCK_DURATION_MS: Partial<Record<WorkerQueueName, number>> = { [QUEUES.med
 export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly handlers = new Map<string, JobHandler>();
   private readonly workers: Worker[] = [];
+  private readonly connections: Redis[] = [];
 
   constructor(
     @Inject(QUEUE_PROCESSORS) processors: QueueProcessor[],
@@ -73,8 +74,11 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
       const names = [...this.handlers.keys()].filter((n) => JOB_QUEUE[n as JobName] === queue);
       if (!names.length) continue;
       const concurrency = queue === QUEUES.mediaProcessing ? this.config.get('WORKER_MEDIA_CONCURRENCY') : this.config.get('WORKER_CONCURRENCY');
+      // Tashqaridan berilgan ulanishni BullMQ yopmaydi — har bir worker'ning nusxasi `onModuleDestroy`da yopiladi.
+      const connection = this.connection.duplicate();
+      this.connections.push(connection);
       const worker = new Worker(queue, (job) => this.process(job), {
-        connection: this.connection.duplicate(),
+        connection,
         concurrency,
         lockDuration: LOCK_DURATION_MS[queue] ?? 60_000,
         maxStalledCount: 2,
@@ -90,6 +94,9 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     // Faol vazifalar tugashini kutadi (docker stop_grace_period); tugamaganlari stalled bo'lib qayta bajariladi.
     await Promise.all(this.workers.map((w) => w.close().catch(() => undefined)));
+    await Promise.all(this.connections.map((c) => c.quit().catch(() => c.disconnect())));
+    this.workers.length = 0;
+    this.connections.length = 0;
   }
 
   /** Bitta vazifani bajarish (testlarda to'g'ridan-to'g'ri chaqiriladi). */
