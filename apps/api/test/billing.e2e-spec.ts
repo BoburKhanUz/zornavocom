@@ -461,6 +461,17 @@ describe('Billing (E2E)', () => {
 
     const validate = await http({ method: 'POST', url: '/billing/promo/validate', headers: bearer(x.at), payload: { code: 'NOPE', planPriceId: prices['individual.month'] } });
     expect(validate.json()).toMatchObject({ valid: false, reason: 'not_found' });
+
+    // SEC2-N03: "faqat birinchi marta" — bir foydalanuvchining parallel ikki checkout'i (ikki xil kod) → bittasi
+    await prisma.promoCode.createMany({ data: [
+      { code: 'FIRSTA', type: 'percent_off', percentOffBps: 5000, firstTimeOnly: true },
+      { code: 'FIRSTB', type: 'percent_off', percentOffBps: 4000, firstTimeOnly: true },
+    ] });
+    const ft = await login();
+    const ftRes = await Promise.all(['FIRSTA', 'FIRSTB'].map((code) => checkout(ft.at, { planPriceId: prices['individual.month'], provider: 'click', promoCode: code })));
+    expect(ftRes.map((r) => r.statusCode).sort()).toEqual([200, 400]);
+    expect(ftRes.find((r) => r.statusCode === 400)!.json()).toMatchObject({ code: 'PROMO_INVALID', details: { reason: 'first_time_only' } });
+    expect(await prisma.promoRedemption.count({ where: { userId: ft.id } })).toBe(1);
   });
 
   // ------------------------------------------------------------------ Oila
