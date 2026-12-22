@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { createSecretKey, type KeyObject } from 'node:crypto';
 import type { Role } from '@zornavo/shared';
 import { AppConfig } from '../config/app-config.service';
 import { randomToken, sha256Hex } from '../common/security/crypto.util';
@@ -45,10 +46,24 @@ export class TokenService {
     );
   }
 
+  /**
+   * Tekshirish kaliti KeyObject sifatida bir marta yaratiladi. Satr berilsa, jsonwebtoken har so'rovda avval
+   * `createPublicKey(satr)` ni sinaydi (istisno tashlaydi), keyin `createSecretKey` — yuk sinovida bu autentifikatsiyali
+   * so'rov CPU vaqtining ~8% edi. Algoritm cheklovi (faqat HS256), issuer/audience tekshiruvi o'zgarmaydi.
+   */
+  private verifyKey?: { secret: string; key: KeyObject };
+
+  private accessVerifyKey(): KeyObject {
+    const secret = this.config.get('JWT_ACCESS_SECRET');
+    if (this.verifyKey?.secret !== secret) this.verifyKey = { secret, key: createSecretKey(Buffer.from(secret)) };
+    return this.verifyKey.key;
+  }
+
   verifyAccess(token: string): AccessPayload | null {
     try {
       const p = this.jwt.verify<AccessPayload>(token, {
-        secret: this.config.get('JWT_ACCESS_SECRET'),
+        // @nestjs/jwt turi `string | Buffer`, lekin qiymat jsonwebtoken'ga o'zgarishsiz uzatiladi (u KeyObject'ni qabul qiladi).
+        secret: this.accessVerifyKey() as unknown as string,
         issuer: ISSUER,
         audience: AUDIENCE,
         algorithms: ['HS256'],

@@ -1,10 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { AlbumDetail, AlbumSummary, ArtistDetail, ArtistSummary, TrackDetail, TrackSummary } from '@zornavo/shared';
+import { DISCOVERY_CACHE_TAGS, type AlbumDetail, type AlbumSummary, type ArtistDetail, type ArtistSummary, type TrackDetail, type TrackSummary } from '@zornavo/shared';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
+import { DiscoveryCacheService } from '../discovery/common/discovery-cache.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Trek/albom/artist sahifalarining shaxsiy bo'lmagan qismi keshi (s). Qisqa: moderatsiya (olib tashlash) ko'pi
+ * bilan shuncha kechikib ko'rinadi; ijro esa (`/tracks/:id/stream`) keshsiz tekshiriladi. Yuk sinovida bu
+ * sahifalar har biri 8–12 ta Prisma so'rovi edi (docs/LOAD-TESTING.md).
+ */
+const DETAIL_TTL_SEC = 30;
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Slug'lar har doim kichik harfda saqlanadi (CHECK), shuning uchun oddiy tenglik indeksdan foydalanadi. */
@@ -61,7 +69,14 @@ export class CatalogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
+    private readonly cache: DiscoveryCacheService,
   ) {}
+
+  /** `liked` belgisi (faqat kirgan foydalanuvchi uchun; anonimga maydon qo'shilmaydi — avvalgi javob shakli). */
+  private async markLiked<T extends TrackSummary>(userId: string | undefined, tracks: T[]): Promise<T[]> {
+    const liked = await this.likedSet(userId, tracks.map((t) => t.id));
+    return liked ? tracks.map((t) => ({ ...t, liked: liked.has(t.id) })) : tracks;
+  }
 
   private url(key: string | null | undefined) {
     return publicMediaUrl(this.config.get('CDN_PUBLIC_URL'), key);
@@ -110,7 +125,16 @@ export class CatalogService {
   }
 
   async track(idOrSlugValue: string, userId?: string): Promise<TrackDetail> {
-    const hide = await this.hideExplicitFor(userId);
+    const [hide, base] = await Promise.all([
+      this.hideExplicitFor(userId),
+      this.cache.wrap(`cat:track:${idOrSlugValue.toLowerCase().slice(0, 160)}`, [DISCOVERY_CACHE_TAGS.catalog], DETAIL_TTL_SEC, () => this.loadTrack(idOrSlugValue)),
+    ]);
+    if (!base || (hide && base.explicit)) throw Errors.notFound('Trek topilmadi');
+    const [marked] = await this.markLiked(userId, [base]);
+    return marked;
+  }
+
+  private async loadTrack(idOrSlugValue: string): Promise<TrackDetail | null> {
     const t = await this.prisma.track.findFirst({
       where: { ...idOrSlug(idOrSlugValue), ...visibleTrack(false) },
       include: {
@@ -120,11 +144,10 @@ export class CatalogService {
         lyrics: { where: { status: 'published', deletedAt: null }, select: { id: true } },
       },
     });
-    if (!t || (hide && t.explicit)) throw Errors.notFound('Trek topilmadi');
-    const liked = await this.likedSet(userId, [t.id]);
+    if (!t) return null;
     const names = (t.genre?.nameI18n ?? {}) as Record<string, string>;
     return {
-      ...this.toTrack(t, liked),
+      ...this.toTrack(t),
       language: t.language,
       genre: t.genre ? { id: t.genre.id, slug: t.genre.slug, name: names['uz-Latn'] ?? t.genre.slug } : null,
       releaseDate:
@@ -136,6 +159,17 @@ export class CatalogService {
 
   async album(idOrSlugValue: string, userId?: string): Promise<AlbumDetail> {
     const hide = await this.hideExplicitFor(userId);
+    const base = await this.cache.wrap(
+      `cat:album:${idOrSlugValue.toLowerCase().slice(0, 160)}:${hide ? 1 : 0}`,
+      [DISCOVERY_CACHE_TAGS.catalog],
+      DETAIL_TTL_SEC,
+      () => this.loadAlbum(idOrSlugValue, hide),
+    );
+    if (!base) throw Errors.notFound('Albom topilmadi');
+    return { ...base, tracks: await this.markLiked(userId, base.tracks) };
+  }
+
+  private async loadAlbum(idOrSlugValue: string, hide: boolean): Promise<AlbumDetail | null> {
     const a = await this.prisma.album.findFirst({
       where: { ...idOrSlug(idOrSlugValue), ...visibleAlbum(false) },
       include: {
@@ -147,25 +181,35 @@ export class CatalogService {
         },
       },
     });
-    if (!a) throw Errors.notFound('Albom topilmadi');
+    if (!a) return null;
     const tracks = a.releaseTracks.map((rt) => rt.track);
-    const liked = await this.likedSet(userId, tracks.map((t) => t.id));
     return {
       ...this.toAlbum(a),
       description: a.description,
       trackCount: tracks.length,
       durationSec: Math.round(tracks.reduce((s, t) => s + t.durationMs, 0) / 1000),
-      tracks: tracks.map((t) => this.toTrack(t, liked)),
+      tracks: tracks.map((t) => this.toTrack(t)),
     };
   }
 
   async artist(idOrSlugValue: string, userId?: string): Promise<ArtistDetail> {
     const hide = await this.hideExplicitFor(userId);
+    const base = await this.cache.wrap(
+      `cat:artist:${idOrSlugValue.toLowerCase().slice(0, 160)}:${hide ? 1 : 0}`,
+      [DISCOVERY_CACHE_TAGS.catalog],
+      DETAIL_TTL_SEC,
+      () => this.loadArtist(idOrSlugValue, hide),
+    );
+    if (!base) throw Errors.notFound('Artist topilmadi');
+    return { ...base, topTracks: await this.markLiked(userId, base.topTracks) };
+  }
+
+  private async loadArtist(idOrSlugValue: string, hide: boolean): Promise<ArtistDetail | null> {
     const a = await this.prisma.artist.findFirst({
       where: { ...idOrSlug(idOrSlugValue), deletedAt: null, status: 'active' },
       include: { avatar: { select: { storageKey: true } }, banner: { select: { storageKey: true } } },
     });
-    if (!a) throw Errors.notFound('Artist topilmadi');
+    if (!a) return null;
     const [topTracks, albums] = await Promise.all([
       this.prisma.track.findMany({
         where: { ...visibleTrack(hide), artists: { some: { artistId: a.id } } },
@@ -180,14 +224,13 @@ export class CatalogService {
         include: ALBUM_INCLUDE,
       }),
     ]);
-    const liked = await this.likedSet(userId, topTracks.map((t) => t.id));
     return {
       ...this.toArtist(a),
       bio: a.bio,
       bannerUrl: this.url(a.banner?.storageKey),
       followerCount: a.followerCount,
       monthlyListeners: a.monthlyListeners,
-      topTracks: topTracks.map((t) => this.toTrack(t, liked)),
+      topTracks: topTracks.map((t) => this.toTrack(t)),
       albums: albums.map((x) => this.toAlbum(x)),
     };
   }

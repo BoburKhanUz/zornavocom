@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type { LibrarySummary, ListQuery, ToggleResult } from '@zornavo/shared';
 import { ALBUM_INCLUDE, ARTIST_SELECT, CatalogService, TRACK_INCLUDE, visibleAlbum, visibleTrack } from '../catalog/catalog.service';
 import { Errors } from '../common/errors/app-exception';
@@ -14,6 +14,18 @@ const now = () => new Date();
  * bilan BIR tranzaksiyada `createMany(skipDuplicates)`/`deleteMany` natijasiga qarab o'zgaradi — takroriy
  * PUT/DELETE yoki parallel so'rovlar hisoblagichni buzmaydi.
  */
+/**
+ * Like/obuna + hisoblagich — bitta SQL bayonot (atomar). Avval interaktiv tranzaksiya edi (2–3 aylanma yo'l JS orqali):
+ * mashhur trekda qator qulfi JS kechikishi davomida ushlanib, ulanishlar "idle in transaction" bo'lib pulni to'ldirardi
+ * (docs/LOAD-TESTING.md). Jadval/ustun nomlari — faqat quyidagi konstantalar (foydalanuvchi kiritmasi emas).
+ */
+const TOGGLES = {
+  track: { link: 'track_likes', key: 'track_id', target: 'tracks', counter: 'like_count' },
+  album: { link: 'album_likes', key: 'album_id', target: 'albums', counter: 'like_count' },
+  artist: { link: 'artist_follows', key: 'artist_id', target: 'artists', counter: 'follower_count' },
+  playlist: { link: 'playlist_likes', key: 'playlist_id', target: 'playlists', counter: 'like_count' },
+} as const;
+
 @Injectable()
 export class LibraryService {
   constructor(
@@ -28,20 +40,30 @@ export class LibraryService {
     return { OR: [{ createdAt: { lt: c.t } }, { createdAt: c.t, [key]: { lt: c.id } }] } as never;
   }
 
+  private async toggle(kind: keyof typeof TOGGLES, userId: string, targetId: string, on: boolean): Promise<number> {
+    const t = TOGGLES[kind];
+    const [link, key, target, counter] = [t.link, t.key, t.target, t.counter].map((x) => Prisma.raw(`"${x}"`));
+    const change = on
+      ? Prisma.sql`INSERT INTO ${link} (user_id, ${key}) VALUES (${userId}::uuid, ${targetId}::uuid) ON CONFLICT DO NOTHING RETURNING 1`
+      : Prisma.sql`DELETE FROM ${link} WHERE user_id = ${userId}::uuid AND ${key} = ${targetId}::uuid RETURNING 1`;
+    const rows = await this.prisma.$queryRaw<{ count: number }[]>`
+      WITH c AS (${change}),
+      u AS (
+        UPDATE ${target} SET ${counter} = ${counter} + ${on ? 1 : -1} * (SELECT count(*) FROM c)::int
+        WHERE id = ${targetId}::uuid AND EXISTS (SELECT 1 FROM c)
+        RETURNING ${counter} AS n
+      )
+      SELECT COALESCE((SELECT n FROM u), (SELECT ${counter} FROM ${target} WHERE id = ${targetId}::uuid), 0)::int AS count`;
+    return Math.max(0, rows[0]?.count ?? 0);
+  }
+
   // ---------- Treklar ----------
   async likeTrack(userId: string, trackId: string, like: boolean): Promise<ToggleResult> {
     if (like) {
       const exists = await this.prisma.track.findFirst({ where: { id: trackId, ...visibleTrack(false) }, select: { id: true } });
       if (!exists) throw Errors.notFound('Trek topilmadi');
     }
-    const count = await this.prisma.$transaction(async (tx) => {
-      const n = like
-        ? (await tx.trackLike.createMany({ data: [{ userId, trackId }], skipDuplicates: true })).count
-        : (await tx.trackLike.deleteMany({ where: { userId, trackId } })).count;
-      if (n === 0) return (await tx.track.findUnique({ where: { id: trackId }, select: { likeCount: true } }))?.likeCount ?? 0;
-      const t = await tx.track.update({ where: { id: trackId }, data: { likeCount: { increment: like ? n : -n } }, select: { likeCount: true } });
-      return Math.max(0, t.likeCount);
-    });
+    const count = await this.toggle('track', userId, trackId, like);
     return { active: like, count };
   }
 
@@ -70,14 +92,7 @@ export class LibraryService {
       const exists = await this.prisma.album.findFirst({ where: { id: albumId, ...visibleAlbum(false) }, select: { id: true } });
       if (!exists) throw Errors.notFound('Albom topilmadi');
     }
-    const count = await this.prisma.$transaction(async (tx) => {
-      const n = like
-        ? (await tx.albumLike.createMany({ data: [{ userId, albumId }], skipDuplicates: true })).count
-        : (await tx.albumLike.deleteMany({ where: { userId, albumId } })).count;
-      if (n === 0) return (await tx.album.findUnique({ where: { id: albumId }, select: { likeCount: true } }))?.likeCount ?? 0;
-      const a = await tx.album.update({ where: { id: albumId }, data: { likeCount: { increment: like ? n : -n } }, select: { likeCount: true } });
-      return Math.max(0, a.likeCount);
-    });
+    const count = await this.toggle('album', userId, albumId, like);
     return { active: like, count };
   }
 
@@ -99,14 +114,7 @@ export class LibraryService {
       const exists = await this.prisma.artist.findFirst({ where: { id: artistId, deletedAt: null, status: 'active' }, select: { id: true } });
       if (!exists) throw Errors.notFound('Artist topilmadi');
     }
-    const count = await this.prisma.$transaction(async (tx) => {
-      const n = follow
-        ? (await tx.artistFollow.createMany({ data: [{ userId, artistId }], skipDuplicates: true })).count
-        : (await tx.artistFollow.deleteMany({ where: { userId, artistId } })).count;
-      if (n === 0) return (await tx.artist.findUnique({ where: { id: artistId }, select: { followerCount: true } }))?.followerCount ?? 0;
-      const a = await tx.artist.update({ where: { id: artistId }, data: { followerCount: { increment: follow ? n : -n } }, select: { followerCount: true } });
-      return Math.max(0, a.followerCount);
-    });
+    const count = await this.toggle('artist', userId, artistId, follow);
     return { active: follow, count };
   }
 
@@ -146,14 +154,7 @@ export class LibraryService {
       if (!p) throw Errors.notFound('Pleylist topilmadi');
       if (p.kind === 'user' && p.ownerUserId === userId) throw Errors.badRequest('PLAYLIST_OWN', 'O\'z pleylistingizga obuna bo\'lib bo\'lmaydi');
     }
-    const count = await this.prisma.$transaction(async (tx) => {
-      const n = follow
-        ? (await tx.playlistLike.createMany({ data: [{ userId, playlistId }], skipDuplicates: true })).count
-        : (await tx.playlistLike.deleteMany({ where: { userId, playlistId } })).count;
-      if (n === 0) return (await tx.playlist.findUnique({ where: { id: playlistId }, select: { likeCount: true } }))?.likeCount ?? 0;
-      const p = await tx.playlist.update({ where: { id: playlistId }, data: { likeCount: { increment: follow ? n : -n } }, select: { likeCount: true } });
-      return Math.max(0, p.likeCount);
-    });
+    const count = await this.toggle('playlist', userId, playlistId, follow);
     return { active: follow, count };
   }
 
