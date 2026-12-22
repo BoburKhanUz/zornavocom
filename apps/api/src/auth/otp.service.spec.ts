@@ -32,6 +32,7 @@ function fakePrisma() {
   return {
     rows,
     device: { count: async ({ where }: { where: { installId: string } }) => (where.installId === 'blocked-device-1' ? 1 : 0) },
+    user: { findUnique: async () => ({ locale: 'uz-Latn' }) },
     otpCode: {
       create: async ({ data }: { data: Partial<Row> }) => {
         const row = { id: `otp-${++seq}`, attempts: 0, consumedAt: null, createdAt: new Date(Date.now() + seq), ...data } as Row;
@@ -60,7 +61,14 @@ function fakePrisma() {
 function setup(settingsOverrides = {}) {
   const prisma = fakePrisma();
   const sent: { phone: string; text: string; logText?: string }[] = [];
-  const sms = { send: jest.fn(async (phone: string, text: string, o: { logText?: string }) => (sent.push({ phone, text, logText: o.logText }), { provider: 'mock' })) };
+  const send = jest.fn(async (phone: string, text: string, o: { logText?: string }) => (sent.push({ phone, text, logText: o.logText }), { provider: 'mock' }));
+  const sms = {
+    send,
+    sendOtp: jest.fn(async (phone: string, code: string) => {
+      const text = `Zornavo tasdiqlash kodi: ${code}`;
+      return send(phone, text, { logText: text.replace(code, '******') });
+    }),
+  };
   const redis = new FakeRedis();
   const limiter = new RateLimiterService(redis as never);
   const turnstile = { enabled: false, verify: jest.fn(async () => true) };

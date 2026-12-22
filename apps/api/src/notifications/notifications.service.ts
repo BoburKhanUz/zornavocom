@@ -8,8 +8,10 @@ import {
 } from '@zornavo/shared';
 import { Errors } from '../common/errors/app-exception';
 import { decodeCursor, pageOf } from '../library/cursor';
+import { stableUuid } from '../common/stable-uuid';
 import { PrismaService } from '../prisma/prisma.service';
 import { ListenerQueuesService } from './listener-queues.service';
+import { notificationJobFromRow } from './notification-job';
 
 export interface NotifyInput {
   type: NotificationType;
@@ -18,6 +20,11 @@ export interface NotifyInput {
   params?: Record<string, unknown> | null;
   data?: Record<string, unknown> | null;
   imageUrl?: string | null;
+  /**
+   * Idempotentlik kaliti (fon vazifalari qayta urinishi uchun): bir xil kalit — bitta bildirishnoma
+   * (deterministik id), takroriy chaqiruv yangisini yaratmaydi, faqat yetkazish job'ini (dedup) qayta qo'yadi.
+   */
+  dedupeKey?: string;
 }
 
 type UserChannel = (typeof USER_NOTIFICATION_CHANNELS)[number];
@@ -40,17 +47,19 @@ export class NotificationsService {
   ) {}
 
   async notify(userId: string, input: NotifyInput): Promise<{ id: string }> {
-    const n = await this.prisma.notification.create({
-      data: {
-        userId,
-        type: input.type,
-        titleKey: input.titleKey,
-        params: (input.params ?? undefined) as Prisma.InputJsonValue | undefined,
-        data: (input.data ?? undefined) as Prisma.InputJsonValue | undefined,
-        imageUrl: input.imageUrl ?? null,
-      },
-      select: { id: true, createdAt: true },
-    });
+    const id = input.dedupeKey ? stableUuid(`notification:${input.dedupeKey}`) : undefined;
+    const data = {
+      ...(id ? { id } : {}),
+      userId,
+      type: input.type,
+      titleKey: input.titleKey,
+      params: (input.params ?? undefined) as Prisma.InputJsonValue | undefined,
+      data: (input.data ?? undefined) as Prisma.InputJsonValue | undefined,
+      imageUrl: input.imageUrl ?? null,
+    };
+    const n = id
+      ? await this.prisma.notification.upsert({ where: { id }, create: data, update: {}, })
+      : await this.prisma.notification.create({ data });
     const prefs = await this.prisma.notificationPreference.findMany({ where: { userId, type: input.type } });
     const channels = USER_NOTIFICATION_CHANNELS.filter((ch) => {
       if (input.type === 'system') return true;
@@ -59,19 +68,7 @@ export class NotificationsService {
     });
     if (channels.length) {
       try {
-        await this.queues.notification({
-          version: 1,
-          notificationId: n.id,
-          userId,
-          type: input.type,
-          titleKey: input.titleKey,
-          bodyKey: input.bodyKey ?? `${input.titleKey}.body`,
-          params: input.params ?? null,
-          data: input.data ?? null,
-          imageUrl: input.imageUrl ?? null,
-          channels: [...channels],
-          createdAt: n.createdAt.toISOString(),
-        });
+        await this.queues.notification(notificationJobFromRow(n, channels, input.bodyKey));
       } catch (err) {
         // Inbox yozuvi bor; push keyin (worker qayta tekshiruvi) — so'rovni buzmaymiz.
         this.logger.error({ err, notificationId: n.id }, 'notifications navbatiga qo\'yilmadi');
