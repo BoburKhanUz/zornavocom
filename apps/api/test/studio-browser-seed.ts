@@ -54,7 +54,7 @@ async function main() {
   const v = await prisma.contractVersion.create({ data: { templateId: tpl.id, version: 1, texts: { create: [{ locale: 'uz-Latn', body, sha256: createHash('sha256').update(body).digest('hex') }] } } });
   await prisma.contractVersion.update({ where: { id: v.id }, data: { status: 'published', publishedAt: new Date() } });
   await prisma.$disconnect();
-  console.log(JSON.stringify({ artistId: artist.id, labelId: label.id, artist2Id: artist2.id }));
+  process.stdout.write(`${JSON.stringify({ artistId: artist.id, labelId: label.id, artist2Id: artist2.id })}\n`);
 }
 
 main().catch((e) => {
