@@ -29,6 +29,7 @@ import { after, before, describe, it } from 'node:test';
 import { createHash, createHmac } from 'node:crypto';
 import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Prisma } from '@prisma/client';
 import { authenticator } from 'otplib';
 import { BillingEntitlementService } from '../src/billing/entitlement.service';
 import { BillingJobsService } from '../src/billing/billing-jobs.service';
@@ -151,6 +152,9 @@ describe('Billing (E2E)', () => {
     const missing = await checkout(u.at, { planPriceId: '00000000-0000-7000-8000-000000000000', provider: 'payme' });
     expect(missing.statusCode).toBe(404);
     expect(missing.json().code).toBe('PLAN_NOT_FOUND');
+    // Form tanasi faqat webhook yo'llarida qabul qilinadi
+    const form = await http({ method: 'POST', url: '/billing/checkout', headers: { ...bearer(u.at), 'content-type': 'application/x-www-form-urlencoded' }, payload: 'planPriceId=x&provider=payme' });
+    expect(form.statusCode).toBe(415);
   });
 
   // ------------------------------------------------------------------ Payme
@@ -707,6 +711,6 @@ describe('Billing (E2E)', () => {
     expect(before).toBeGreaterThan(0);
     await app.get(BillingJobsService).run('billing.retention', { now: new Date(Date.now() + 400 * DAY).toISOString() });
     expect(await prisma.paymentEvent.count({ where: { NOT: { payload: { equals: {} } } } })).toBe(0);
-    expect(await prisma.payment.count({ where: { NOT: { rawPayload: { equals: null } } } })).toBeGreaterThanOrEqual(0);
+    expect(await prisma.payment.count({ where: { rawPayload: { not: Prisma.DbNull } } })).toBe(0);
   });
 });
