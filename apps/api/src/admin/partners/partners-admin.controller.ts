@@ -1,0 +1,175 @@
+import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  adminListQuerySchema,
+  applicationDecisionSchema,
+  claimDecisionSchema,
+  contractPublishSchema,
+  contractTemplateCreateSchema,
+  contractVersionDraftSchema,
+  countersignSchema,
+  labelArtistLinkSchema,
+  labelArtistUnlinkSchema,
+} from '@zornavo/shared';
+import type { FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { Audit } from '../../audit/audit.decorator';
+import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import { requestMeta } from '../../common/http/request-meta';
+import type { AuthUser } from '../../common/security/auth-user';
+import { PartnersAdminService } from './partners-admin.service';
+
+const appsQuery = adminListQuerySchema.extend({ status: z.enum(['open', 'all']).default('all') });
+const linksQuery = z.object({ labelId: z.string().uuid().optional() });
+const labelPatchSchema = z.object({ status: z.enum(['active', 'suspended']).optional(), verified: z.boolean().optional(), autoApprove: z.boolean().optional() }).strict();
+type B<T extends z.ZodTypeAny> = z.infer<T>;
+const Uuid = (name: string) => Param(name, new ParseUUIDPipe());
+
+/** Hamkorlar (`partners.manage`) va shartnomalar (`contracts.manage`). */
+@ApiTags('admin/partners')
+@ApiBearerAuth()
+@Controller('admin')
+export class PartnersAdminController {
+  constructor(private readonly partners: PartnersAdminService) {}
+
+  @RequirePermission('partners.manage')
+  @Get('partners/applications')
+  @ApiZodQuery(appsQuery)
+  applications(@ZodQuery(appsQuery) q: B<typeof appsQuery>) {
+    return this.partners.applications(q);
+  }
+
+  /** Shifrlangan shaxsiy ma'lumotlar: step-up + har ochilish auditda. */
+  @RequirePermission('partners.manage')
+  @StepUp(600)
+  @Post('partners/applications/:id/decrypt')
+  @HttpCode(200)
+  decrypt(@Uuid('id') id: string, @CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
+    const m = requestMeta(req);
+    return this.partners.decrypt(id, user, { ip: m.ip, userAgent: m.userAgent });
+  }
+
+  @RequirePermission('partners.manage')
+  @StepUp(600)
+  @Get('partners/applications/:id/documents/:assetId')
+  document(@Uuid('id') id: string, @Uuid('assetId') assetId: string, @CurrentUser() user: AuthUser) {
+    return this.partners.documentUrl(id, assetId, user);
+  }
+
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Post('partners/applications/:id/decision')
+  @HttpCode(200)
+  @ApiZodBody(applicationDecisionSchema)
+  decideApplication(@Uuid('id') id: string, @ZodBody(applicationDecisionSchema) body: B<typeof applicationDecisionSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.decideApplication(id, body, user);
+  }
+
+  @RequirePermission('partners.manage')
+  @Get('partners/claims')
+  @ApiZodQuery(adminListQuerySchema)
+  claims(@ZodQuery(adminListQuerySchema) q: B<typeof adminListQuerySchema>) {
+    return this.partners.claims(q);
+  }
+
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Post('partners/claims/:id/decision')
+  @HttpCode(200)
+  @ApiZodBody(claimDecisionSchema)
+  decideClaim(@Uuid('id') id: string, @ZodBody(claimDecisionSchema) body: B<typeof claimDecisionSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.decideClaim(id, body, user);
+  }
+
+  @RequirePermission('partners.manage')
+  @Get('partners/labels')
+  @ApiZodQuery(adminListQuerySchema)
+  labels(@ZodQuery(adminListQuerySchema) q: B<typeof adminListQuerySchema>) {
+    return this.partners.labels(q);
+  }
+
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Patch('partners/labels/:id')
+  @ApiZodBody(labelPatchSchema)
+  patchLabel(@Uuid('id') id: string, @ZodBody(labelPatchSchema) body: B<typeof labelPatchSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.patchLabel(id, body, user);
+  }
+
+  @RequirePermission('partners.manage')
+  @Get('partners/label-artists')
+  @ApiZodQuery(linksQuery)
+  labelArtists(@ZodQuery(linksQuery) q: B<typeof linksQuery>) {
+    return this.partners.labelArtists(q.labelId);
+  }
+
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Post('partners/label-artists')
+  @ApiZodBody(labelArtistLinkSchema)
+  link(@ZodBody(labelArtistLinkSchema) body: B<typeof labelArtistLinkSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.link(body, user);
+  }
+
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Delete('partners/label-artists/:id')
+  @HttpCode(204)
+  @ApiZodBody(labelArtistUnlinkSchema)
+  unlink(@Uuid('id') id: string, @ZodBody(labelArtistUnlinkSchema) body: B<typeof labelArtistUnlinkSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.unlink(id, body.reason, user);
+  }
+
+  // ---------------- shartnomalar
+
+  @RequirePermission('contracts.manage')
+  @Get('contracts/templates')
+  templates() {
+    return this.partners.templates();
+  }
+
+  @RequirePermission('contracts.manage')
+  @StepUp(1800)
+  @Post('contracts/templates')
+  @ApiZodBody(contractTemplateCreateSchema)
+  createTemplate(@ZodBody(contractTemplateCreateSchema) body: B<typeof contractTemplateCreateSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.createTemplate(body, user);
+  }
+
+  /** Qoralamani saqlash (yo'q bo'lsa yangi versiya raqami bilan yaratiladi). */
+  @RequirePermission('contracts.manage')
+  @Audit('contract.version.draft', { entityType: 'contract_template', entityIdParam: 'id' })
+  @Post('contracts/templates/:id/draft')
+  @HttpCode(200)
+  @ApiZodBody(contractVersionDraftSchema)
+  saveDraft(@Uuid('id') id: string, @ZodBody(contractVersionDraftSchema) body: B<typeof contractVersionDraftSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.saveDraft(id, body, user);
+  }
+
+  /** Chop etish — keyin versiya o'zgarmaydi; avvalgi chop etilgan versiya `retired`. */
+  @RequirePermission('contracts.manage')
+  @StepUp(600)
+  @Post('contracts/versions/:id/publish')
+  @HttpCode(200)
+  @ApiZodBody(contractPublishSchema)
+  publish(@Uuid('id') id: string, @ZodBody(contractPublishSchema) body: B<typeof contractPublishSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.publishVersion(id, body.effectiveAt, user);
+  }
+
+  @RequirePermission('contracts.manage')
+  @Get('contracts/signatures')
+  @ApiZodQuery(adminListQuerySchema)
+  signatures(@ZodQuery(adminListQuerySchema) q: B<typeof adminListQuerySchema>) {
+    return this.partners.signatures(q);
+  }
+
+  @RequirePermission('contracts.manage')
+  @StepUp(600)
+  @Post('contracts/signatures/:id/countersign')
+  @HttpCode(200)
+  @ApiZodBody(countersignSchema)
+  countersign(@Uuid('id') id: string, @ZodBody(countersignSchema) body: B<typeof countersignSchema>, @CurrentUser() user: AuthUser) {
+    return this.partners.countersign(id, body.note, user);
+  }
+}

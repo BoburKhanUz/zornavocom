@@ -17,13 +17,18 @@ import { PrivateFilesService } from './common/private-files.service';
 import { SupportPrivacyService } from './users/support-privacy.service';
 import { UsersAdminController } from './users/users-admin.controller';
 import { UsersAdminService } from './users/users-admin.service';
+import { PartnersModule } from '../partners/partners.module';
+import { PartnersAdminController } from './partners/partners-admin.controller';
+import { PartnersAdminService } from './partners/partners-admin.service';
+import { TrustAdminController } from './trust/trust-admin.controller';
+import { TrustAdminService } from './trust/trust-admin.service';
 import { ModerationController } from './moderation/moderation.controller';
 import { ModerationService } from './moderation/moderation.service';
 
 @Module({
-  imports: [AuthModule, CatalogModule, MediaModule],
-  controllers: [AdminController, AdminMeController, ModerationController, CatalogAdminController, EditorialController, UsersAdminController],
-  providers: [ApprovalService, AdminViewHelper, JobQueueService, ModerationService, CatalogAdminService, CatalogOpsService, EditorialService, UsersAdminService, SupportPrivacyService, PrivateFilesService, MfaEnrolmentService],
+  imports: [AuthModule, CatalogModule, MediaModule, PartnersModule],
+  controllers: [AdminController, AdminMeController, ModerationController, CatalogAdminController, EditorialController, UsersAdminController, PartnersAdminController, TrustAdminController],
+  providers: [ApprovalService, AdminViewHelper, JobQueueService, ModerationService, CatalogAdminService, CatalogOpsService, EditorialService, UsersAdminService, SupportPrivacyService, PrivateFilesService, MfaEnrolmentService, PartnersAdminService, TrustAdminService],
   exports: [ApprovalService, JobQueueService],
 })
 export class AdminModule {}
