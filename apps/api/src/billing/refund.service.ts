@@ -38,16 +38,21 @@ export class BillingRefundService {
   ) {}
 
   async refund(paymentId: string, amountMinor: bigint, reason: string, actor: RefundActor): Promise<RefundView> {
-    const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } });
-    if (!payment) throw Errors.notFound('To\'lov topilmadi');
-    if (payment.status !== 'succeeded' && payment.status !== 'partially_refunded') throw Errors.conflict(BILLING_ERROR_CODES.paymentNotRefundable, 'Bu to\'lovni qaytarib bo\'lmaydi');
-    const pendingSum = (await this.prisma.refund.aggregate({ where: { paymentId, status: 'pending' }, _sum: { amountMinor: true } }))._sum.amountMinor ?? 0n;
-    const remaining = payment.amountMinor - payment.refundedMinor - pendingSum;
-    if (amountMinor <= 0n || amountMinor > remaining) throw Errors.badRequest(BILLING_ERROR_CODES.refundAmountInvalid, 'Qaytarish summasi noto\'g\'ri', { remainingMinor: minorToNumber(remaining > 0n ? remaining : 0n) });
-    const adapter = this.providers.get(payment.provider);
-    if (!adapter?.refund) throw Errors.badRequest(BILLING_ERROR_CODES.refundUnsupported, 'Bu provayder uchun API orqali qaytarish yo\'q — merchant kabinetidan qaytaring');
-
-    const pending = await this.prisma.refund.create({ data: { paymentId, provider: payment.provider, amountMinor, currency: payment.currency, status: 'pending', reason, requestedById: actor.userId } });
+    // Qoldiqni tekshirish va `pending` qaytarishni yaratish — to'lov qatori qulfi ostida (parallel ikki so'rov
+    // ikkalasi ham "qoldiq yetarli" deb provayderga ortiqcha qaytarish yubormasin).
+    const { payment, pending, adapter } = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE`;
+      const payment = await tx.payment.findUnique({ where: { id: paymentId } });
+      if (!payment) throw Errors.notFound('To\'lov topilmadi');
+      if (payment.status !== 'succeeded' && payment.status !== 'partially_refunded') throw Errors.conflict(BILLING_ERROR_CODES.paymentNotRefundable, 'Bu to\'lovni qaytarib bo\'lmaydi');
+      const pendingSum = (await tx.refund.aggregate({ where: { paymentId, status: 'pending' }, _sum: { amountMinor: true } }))._sum.amountMinor ?? 0n;
+      const remaining = payment.amountMinor - payment.refundedMinor - pendingSum;
+      if (amountMinor <= 0n || amountMinor > remaining) throw Errors.badRequest(BILLING_ERROR_CODES.refundAmountInvalid, 'Qaytarish summasi noto\'g\'ri', { remainingMinor: minorToNumber(remaining > 0n ? remaining : 0n) });
+      const adapter = this.providers.get(payment.provider);
+      if (!adapter?.refund) throw Errors.badRequest(BILLING_ERROR_CODES.refundUnsupported, 'Bu provayder uchun API orqali qaytarish yo\'q — merchant kabinetidan qaytaring');
+      const pending = await tx.refund.create({ data: { paymentId, provider: payment.provider, amountMinor, currency: payment.currency, status: 'pending', reason, requestedById: actor.userId } });
+      return { payment, pending, adapter: adapter as typeof adapter & { refund: NonNullable<typeof adapter.refund> } };
+    });
     const auditBase = { actorUserId: actor.userId, entityType: 'payment', entityId: paymentId, ip: actor.ip, userAgent: actor.userAgent, requestId: actor.requestId };
     let result;
     try {

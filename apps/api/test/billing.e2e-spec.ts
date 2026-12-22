@@ -682,7 +682,10 @@ describe('Billing (E2E)', () => {
     expect(list.json().items[0]).toMatchObject({ id: co.paymentId, status: 'succeeded', orderRef: ref });
 
     const original = BillingHttp.fetchImpl;
+    let providerCalls = 0;
     BillingHttp.fetchImpl = (async (url: string, init: { method?: string; headers?: Record<string, string> }) => {
+      providerCalls++;
+      await new Promise((r) => setTimeout(r, 150)); // sekin provayder: parallel so'rovlar bir-birini "ko'rmasin"
       expect(init.method).toBe('DELETE');
       expect(String(url)).toContain('/payment/reversal/12345/7300');
       expect(init.headers?.Auth).toMatch(/^999:[0-9a-f]{40}:\d+$/);
@@ -691,8 +694,16 @@ describe('Billing (E2E)', () => {
     try {
       const tooMuch = await http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 99_000_000, reason: 'test refund' } });
       expect(tooMuch.json().code).toBe('REFUND_AMOUNT_INVALID');
-      const ref1 = await http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 2_500_000, reason: 'customer request' } });
-      expect(ref1.statusCode).toBe(200);
+      // SEC2-06: ikki parallel to'liq qaytarish — provayderga faqat bittasi yuboriladi (ortiqcha qaytarish yo'q).
+      const [a, b] = await Promise.all(
+        [0, 1].map(() => http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 2_500_000, reason: 'customer request' } })),
+      );
+      const ok = [a, b].filter((r) => r.statusCode === 200);
+      const rejected = [a, b].filter((r) => r.statusCode !== 200);
+      expect(ok).toHaveLength(1);
+      expect(rejected.map((r) => r.json().code)).toEqual(['REFUND_AMOUNT_INVALID']);
+      expect(providerCalls).toBe(1);
+      const ref1 = ok[0];
       expect(ref1.json()).toMatchObject({ status: 'succeeded', amountMinor: 2_500_000 });
     } finally {
       BillingHttp.fetchImpl = original;
