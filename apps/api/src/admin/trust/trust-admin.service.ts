@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
+import { lockHolds, settleResolvedHolds } from '../../royalty/royalty-ledger.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ApprovalService } from '../approval.service';
 import { JobQueueService } from '../common/job-queue.service';
@@ -216,6 +217,19 @@ export class TrustAdminService implements OnModuleInit {
     await this.jobs.notify({ kind: 'takedown.applied', claimId: c.id, targetType: c.targetType, targetId: c.targetId });
   }
 
+  /**
+   * SEC2-N11: da'vo bo'yicha ochiq hold'larni hal qilish — qulf (postRun bilan ketma-ketlik), holat va allaqachon
+   * escrow'ga yozilgan summalarning release/forfeit yozuvlari bitta tranzaksiyada (avval escrow qolib ketardi).
+   */
+  private async resolveClaimHolds(tx: Prisma.TransactionClient, claimId: string, resolution: 'released' | 'forfeited', now: Date, actorId: string) {
+    const open = await tx.royaltyHold.findMany({ where: { claimId, validTo: null, resolution: null }, select: { id: true } });
+    const ids = open.map((h) => h.id);
+    if (!ids.length) return;
+    await lockHolds(tx, ids);
+    const r = await tx.royaltyHold.updateMany({ where: { id: { in: ids }, resolution: null }, data: { validTo: now, resolution, resolvedAt: now } });
+    if (r.count) await settleResolvedHolds(tx, ids, actorId);
+  }
+
   /** To'rt ko'z tasdiqidan keyin: kontent qaytariladi, ushlab turilgan royalti bo'shatiladi. */
   private async restore(claimId: string, outcome: 'rejected' | 'reinstated', note: string | null, approverId: string) {
     const c = await this.prisma.copyrightClaim.findUniqueOrThrow({ where: { id: claimId } });
@@ -227,7 +241,7 @@ export class TrustAdminService implements OnModuleInit {
       if (c.targetType === 'video') await tx.video.updateMany({ where: { id: c.targetId, ...where }, data: live });
       if (c.targetType === 'album') await tx.album.updateMany({ where: { id: c.targetId, ...where }, data: live });
       if (trackIds.length) await tx.track.updateMany({ where: { id: { in: trackIds }, ...where }, data: live });
-      await tx.royaltyHold.updateMany({ where: { claimId, validTo: null }, data: { validTo: now, resolution: 'released', resolvedAt: now } });
+      await this.resolveClaimHolds(tx, claimId, 'released', now, approverId);
       await tx.claimDispute.updateMany({ where: { claimId, status: { in: ['open', 'in_review'] } }, data: { status: 'upheld', decidedById: approverId, decidedAt: now, resolution: note } });
       await tx.copyrightClaim.update({ where: { id: claimId }, data: { status: outcome, decidedById: approverId, decidedAt: now, resolution: note ?? c.resolution } });
     });
@@ -255,11 +269,11 @@ export class TrustAdminService implements OnModuleInit {
         break;
       case 'uphold':
         if (c.status !== 'in_review' && c.status !== 'disputed') throw bad();
-        await this.prisma.$transaction([
-          this.prisma.claimDispute.updateMany({ where: { claimId: id, status: { in: ['open', 'in_review'] } }, data: { status: 'rejected', decidedById: user.id, decidedAt: now, resolution: body.note ?? null } }),
-          this.prisma.royaltyHold.updateMany({ where: { claimId: id, validTo: null }, data: { validTo: now, resolution: 'forfeited', resolvedAt: now } }),
-          this.prisma.copyrightClaim.update({ where: { id }, data: { status: 'accepted', decidedById: user.id, decidedAt: now, resolution: body.note ?? c.resolution } }),
-        ]);
+        await this.prisma.$transaction(async (tx) => {
+          await tx.claimDispute.updateMany({ where: { claimId: id, status: { in: ['open', 'in_review'] } }, data: { status: 'rejected', decidedById: user.id, decidedAt: now, resolution: body.note ?? null } });
+          await this.resolveClaimHolds(tx, id, 'forfeited', now, user.id);
+          await tx.copyrightClaim.update({ where: { id }, data: { status: 'accepted', decidedById: user.id, decidedAt: now, resolution: body.note ?? c.resolution } });
+        });
         break;
       case 'reject':
       case 'restore': {
