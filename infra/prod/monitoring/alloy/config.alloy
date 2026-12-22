@@ -42,6 +42,30 @@ loki.source.docker "containers" {
 
 // Maxfiy ma'lumotlarni loglardan tozalash (telefon raqamlari, tokenlar).
 loki.process "redact" {
+  // Ilova JSON loglaridagi `alert` maydoni (masalan sms_budget_80, sms_budget_exceeded, onlinegroup_auth) ->
+  // Prometheus hisoblagichi zornavo_log_alerts_total{alert="..."} (Alloy /metrics, job="alloy").
+  // Ogohlantirish qoidalari: prometheus/rules/app.yml (zornavo-sms). JSON bo'lmagan qatorlar o'zgarmay o'tadi.
+  stage.json {
+    expressions = { alert = "alert" }
+  }
+
+  stage.labels {
+    values = { alert = "" }
+  }
+
+  stage.metrics {
+    metric.counter {
+      name              = "log_alerts_total"
+      prefix            = "zornavo_"
+      description       = "Ilova loglaridagi alert hodisalari (alert maydoni bo'yicha)"
+      source            = "alert"
+      action            = "inc"
+      max_idle_duration = "48h"
+    }
+  }
+
+  // Loki'da `alert` label sifatida qoladi (kardinalligi past: bir necha kod).
+
   // replace bosqichi har bir capture group qiymatini `replace` bilan almashtiradi.
   stage.replace {
     expression = "(?i)(?:authorization|bearer|password|secret|token)[\"'=: ]+([^\\s\"',]+)"

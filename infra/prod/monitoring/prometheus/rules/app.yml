@@ -1,0 +1,188 @@
+# Ilova darajasidagi ogohlantirishlar: API (prom-client), worker navbatlari (BullMQ), SMS, to'lov webhook'lari.
+# Metrikalar: apps/api/src/metrics/metrics.service.ts, apps/api/src/sms/sms-metrics.ts, apps/worker/src/common/metrics.ts.
+# Log asosidagi signal (zornavo_log_alerts_total) — Alloy `alert` maydonli JSON loglardan hisoblaydi (alloy/config.alloy).
+# Har bir ogohlantirish uchun harakat: docs/runbooks/incident-response.md (runbook annotatsiyasi — bo'lim nomi).
+groups:
+  - name: zornavo-api
+    rules:
+      - alert: ApiRouteErrorRateHigh
+        expr: |
+          sum by (route) (rate(http_requests_total{job="api", status_code=~"5.."}[5m]))
+            / sum by (route) (rate(http_requests_total{job="api"}[5m])) > 0.10
+          and sum by (route) (rate(http_requests_total{job="api"}[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API {{ $labels.route }}: 5xx {{ $value | humanizePercentage }}"
+          description: "Bitta route'da 10 daqiqadan beri so'rovlarning 10% dan ko'pi 5xx. Loki: {service=\"api\"} |= \"Kutilmagan xato\""
+          runbook: "incident-response.md#api-down--5xx"
+
+      - alert: ApiLatencyP99High
+        expr: |
+          histogram_quantile(0.99,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="api", route!~"/health.*"}[5m]))) > 3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p99 javob vaqti {{ $value | printf \"%.2f\" }} s"
+          description: "Ilova ichida o'lchangan p99 > 3 s (Traefik p95 ogohlantirishiga qo'shimcha). DB/Redis sekinligini tekshiring."
+          runbook: "incident-response.md#api-sekin"
+
+      - alert: ApiEventLoopLagHigh
+        expr: max by (instance) (nodejs_eventloop_lag_p99_seconds{job="api"}) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: Node.js event loop p99 kechikishi {{ $value | printf \"%.2f\" }} s"
+          runbook: "scaling.md#api-replikalari"
+
+  - name: zornavo-payments
+    rules:
+      - alert: PaymentWebhook5xx
+        expr: sum by (route) (increase(http_requests_total{job="api", route=~"/billing/webhooks/.*", status_code=~"5.."}[10m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "To'lov webhook'i {{ $labels.route }} 5xx qaytarmoqda ({{ $value | printf \"%.0f\" }} ta / 10 daq)"
+          description: "Provayder (Payme/Click/Uzum/Octo) qayta yuboradi, lekin obunalar faollashmayapti. Darhol tekshiring."
+          runbook: "incident-response.md#tolov-webhooklari"
+
+      - alert: PaymentWebhookAuthFailures
+        expr: sum by (route) (increase(http_requests_total{job="api", route=~"/billing/webhooks/.*", status_code=~"401|403"}[15m])) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: "To'lov webhook'i {{ $labels.route }}: imzo/IP rad etildi ({{ $value | printf \"%.0f\" }} ta / 15 daq)"
+          description: "Merchant kaliti/IP ro'yxati noto'g'ri (rotatsiyadan keyin?) yoki soxta so'rovlar."
+          runbook: "incident-response.md#tolov-webhooklari"
+
+  - name: zornavo-worker
+    rules:
+      - alert: QueueBacklogHigh
+        expr: sum by (queue) (zornavo_worker_queue_jobs{queue!="dead-letter", state=~"waiting|prioritized"}) > 1000
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Navbat {{ $labels.queue }}: {{ $value | printf \"%.0f\" }} ta vazifa kutmoqda"
+          runbook: "incident-response.md#navbat-tiqilishi"
+
+      - alert: QueueBacklogCritical
+        expr: sum by (queue) (zornavo_worker_queue_jobs{queue!="dead-letter", state=~"waiting|prioritized"}) > 10000
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Navbat {{ $labels.queue }}: {{ $value | printf \"%.0f\" }} ta vazifa kutmoqda"
+          runbook: "incident-response.md#navbat-tiqilishi"
+
+      - alert: QueueStalled
+        expr: |
+          sum by (queue) (zornavo_worker_queue_jobs{queue!="dead-letter", state="waiting"}) > 50
+          unless sum by (queue) (increase(zornavo_worker_jobs_total{status="completed"}[15m])) > 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Navbat {{ $labels.queue }}: vazifalar bor, lekin 15+ daqiqa davomida birortasi bajarilmadi"
+          runbook: "incident-response.md#navbat-tiqilishi"
+
+      - alert: DeadLetterJobs
+        expr: sum by (queue, job) (increase(zornavo_worker_dead_letter_total[30m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.queue }}/{{ $labels.job }}: {{ $value | printf \"%.0f\" }} ta vazifa dead-letter'ga tushdi"
+          runbook: "incident-response.md#navbat-tiqilishi"
+
+      - alert: DeadLetterQueueGrowing
+        expr: sum(zornavo_worker_queue_jobs{queue="dead-letter", state="waiting"}) > 100
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dead-letter navbatida {{ $value | printf \"%.0f\" }} ta vazifa ko'rib chiqilmagan"
+          runbook: "incident-response.md#navbat-tiqilishi"
+
+      - alert: WorkerJobFailureRateHigh
+        expr: |
+          sum by (queue) (rate(zornavo_worker_jobs_total{status=~"failed|retry"}[15m]))
+            / sum by (queue) (rate(zornavo_worker_jobs_total[15m])) > 0.2
+          and sum by (queue) (rate(zornavo_worker_jobs_total[15m])) > 0.01
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Navbat {{ $labels.queue }}: vazifalarning {{ $value | humanizePercentage }} xato/qayta urinish"
+          runbook: "incident-response.md#navbat-tiqilishi"
+
+      - alert: MalwareDetected
+        expr: sum(increase(zornavo_media_malware_detected_total[1h])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Yuklangan faylda zararli dastur topildi ({{ $value | printf \"%.0f\" }} ta / soat)"
+          description: "Fayl rad etilgan. Yuklagan akkauntni admin paneldan tekshiring (takroriy bo'lsa — bloklash)."
+
+  - name: zornavo-sms
+    rules:
+      - alert: SmsBudget80Percent
+        expr: sum(increase(zornavo_log_alerts_total{alert="sms_budget_80"}[30m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kunlik SMS budjetining 80% ishlatildi"
+          description: "sms_daily_budget (settings, four-eyes) — oshirish kerakmi yoki OTP hujumi bormi (Grafana: zornavo_sms_attempts_total)?"
+          runbook: "incident-response.md#sms-provayder"
+
+      - alert: SmsBudgetExhausted
+        expr: sum(increase(zornavo_log_alerts_total{alert=~"sms_budget_exceeded|sms_budget_zero"}[15m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "SMS budjeti tugadi — OTP yuborilmayapti (foydalanuvchilar kira olmaydi)"
+          runbook: "incident-response.md#sms-provayder"
+
+      - alert: SmsProviderFailing
+        expr: |
+          sum by (provider) (rate(zornavo_sms_attempts_total{status="failed"}[10m]))
+            / sum by (provider) (rate(zornavo_sms_attempts_total[10m])) > 0.5
+          and sum by (provider) (rate(zornavo_sms_attempts_total[10m])) > 0.005
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SMS provayder {{ $labels.provider }}: urinishlarning {{ $value | humanizePercentage }} xato"
+          description: "Failover keyingi provayderga o'tadi (sms_providers_order). Provayder holatini tekshiring."
+          runbook: "incident-response.md#sms-provayder"
+
+      - alert: SmsAllProvidersFailing
+        expr: |
+          sum(rate(zornavo_sms_attempts_total{status="failed"}[10m])) > 0.005
+          unless sum(rate(zornavo_sms_attempts_total{status="sent"}[10m])) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Hech bir SMS provayder orqali yuborilmayapti"
+          runbook: "incident-response.md#sms-provayder"
+
+      - alert: SmsProviderConfigAlert
+        expr: sum by (alert) (increase(zornavo_log_alerts_total{alert=~"onlinegroup_auth|onlinegroup_forbidden|sms_webhook_unconfigured"}[30m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "SMS sozlama ogohlantirishi: {{ $labels.alert }}"
+          description: "Provayder kaliti/IP ruxsati yoki webhook sirini tekshiring (admin → Integratsiyalar)."
+          runbook: "incident-response.md#sms-provayder"
+
+      - alert: SmsWebhookRejected
+        expr: sum by (provider, reason) (increase(zornavo_sms_webhook_rejected_total[15m])) > 10
+        labels:
+          severity: warning
+        annotations:
+          summary: "SMS webhook {{ $labels.provider }}: {{ $value | printf \"%.0f\" }} ta so'rov rad etildi ({{ $labels.reason }})"
+          runbook: "incident-response.md#sms-provayder"

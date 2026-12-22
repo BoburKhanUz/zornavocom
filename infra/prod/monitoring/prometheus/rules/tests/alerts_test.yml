@@ -1,0 +1,89 @@
+# promtool test rules tests/*.yml  (CI: "Prometheus qoidalari"). Asosiy ogohlantirishlar haqiqatan ishga tushishi
+# (va soxta ishga tushmasligi) tekshiriladi.
+rule_files:
+  - ../backup.yml
+  - ../infra.yml
+  - ../app.yml
+evaluation_interval: 1m
+
+tests:
+  # Base backup: oxirgi muvaffaqiyat 0-soniyada; 26 soat + for: 10m dan keyin -> ogohlantirish.
+  - interval: 1m
+    input_series:
+      - series: 'zornavo_backup_last_success_timestamp_seconds{type="base"}'
+        values: '0x2000'
+      - series: 'zornavo_backup_last_success_timestamp_seconds{type="logical"}'
+        values: '0x2000'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: BaseBackupTooOld
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: BaseBackupTooOld
+        exp_alerts:
+          - exp_labels: { severity: critical, type: base }
+            exp_annotations:
+              summary: "Oxirgi muvaffaqiyatli base backup 1d 3h 0m 0s oldin"
+              description: "Kunlik WAL-G base backup 26 soatdan beri muvaffaqiyatli bo'lmadi."
+      - eval_time: 27h
+        alertname: LogicalBackupTooOld
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'zornavo_worker_queue_jobs{job="worker", queue="media-processing", state="waiting"}'
+        values: '5000x30'
+      - series: 'zornavo_worker_queue_jobs{job="worker", queue="dead-letter", state="waiting"}'
+        values: '5000x30'
+      - series: 'zornavo_worker_jobs_total{job="worker", queue="media-processing", job_name="x", status="completed"}'
+        values: '10x30'
+      - series: 'redis_up{job="redis"}'
+        values: '1 1 0 0 0 0'
+    alert_rule_test:
+      # dead-letter navbati backlog hisobiga kirmaydi; completed o'smayapti -> QueueStalled
+      - eval_time: 20m
+        alertname: QueueBacklogHigh
+        exp_alerts:
+          - exp_labels: { severity: warning, queue: media-processing }
+            exp_annotations:
+              summary: "Navbat media-processing: 5000 ta vazifa kutmoqda"
+              runbook: "incident-response.md#navbat-tiqilishi"
+      - eval_time: 20m
+        alertname: QueueStalled
+        exp_alerts:
+          - exp_labels: { severity: critical, queue: media-processing }
+            exp_annotations:
+              summary: "Navbat media-processing: vazifalar bor, lekin 15+ daqiqa davomida birortasi bajarilmadi"
+              runbook: "incident-response.md#navbat-tiqilishi"
+      - eval_time: 5m
+        alertname: RedisDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: redis }
+            exp_annotations:
+              summary: "Redis ishlamayapti — navbatlar, rate limit va sessiya keshi to'xtadi"
+              runbook: "incident-response.md#redis-down"
+
+  - interval: 1m
+    input_series:
+      - series: 'zornavo_log_alerts_total{alert="sms_budget_exceeded", service="api"}'
+        values: '0 0 1 1 1'
+      - series: 'http_requests_total{job="api", route="/billing/webhooks/payme", method="POST", status_code="500"}'
+        values: '0 0 3 3 3'
+      - series: 'http_requests_total{job="api", route="/billing/webhooks/click/prepare", method="POST", status_code="200"}'
+        values: '0 5 10 15 20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: SmsBudgetExhausted
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: "SMS budjeti tugadi — OTP yuborilmayapti (foydalanuvchilar kira olmaydi)"
+              runbook: "incident-response.md#sms-provayder"
+      - eval_time: 4m
+        alertname: PaymentWebhook5xx
+        exp_alerts:
+          - exp_labels: { severity: critical, route: /billing/webhooks/payme }
+            exp_annotations:
+              summary: "To'lov webhook'i /billing/webhooks/payme 5xx qaytarmoqda (3 ta / 10 daq)"
+              description: "Provayder (Payme/Click/Uzum/Octo) qayta yuboradi, lekin obunalar faollashmayapti. Darhol tekshiring."
+              runbook: "incident-response.md#tolov-webhooklari"

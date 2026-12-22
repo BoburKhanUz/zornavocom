@@ -124,6 +124,15 @@ groups:
 
   - name: redis
     rules:
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis ishlamayapti — navbatlar, rate limit va sessiya keshi to'xtadi"
+          runbook: "incident-response.md#redis-down"
+
       - alert: RedisMemoryHigh
         expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.85 and redis_memory_max_bytes > 0
         for: 10m

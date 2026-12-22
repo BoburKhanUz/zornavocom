@@ -43,6 +43,16 @@ groups:
         annotations:
           summary: "Oxirgi muvaffaqiyatli tiklash sinovi 35 kundan oldin"
 
+      - alert: LogicalBackupTooOld
+        # Haftalik pg_dump | age (yakshanba 03:30). 8 kun + 2 soat — bitta o'tkazib yuborilgan ishga ruxsat yo'q.
+        expr: time() - zornavo_backup_last_success_timestamp_seconds{type="logical"} > 8 * 86400 + 7200
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Oxirgi muvaffaqiyatli mantiqiy dump (pg_dump | age) 8 kundan oldin"
+          description: "docker compose exec backup logical-dump.sh — loglarni tekshiring (BACKUP_AGE_RECIPIENTS, pg_read_all_data)."
+
       - alert: BackupRunFailed
         expr: zornavo_backup_last_run_success == 0
         for: 5m
