@@ -68,6 +68,8 @@ export const envSchema = z
     APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
     API_PORT: z.coerce.number().int().default(4000),
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+    /** Tinglovchi web ilovasi (ulashish havolalari, OG `url`): https://zornavo.com */
+    WEB_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /**
      * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. Klient IP `CF-Connecting-IP` (bo'lmasa

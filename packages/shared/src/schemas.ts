@@ -59,6 +59,17 @@ export const authTokensSchema = z.object({
 export type AuthTokens = z.infer<typeof authTokensSchema>;
 
 // ---------- Users ----------
+export const AUDIO_QUALITY_PREFERENCES = ['auto', 'low', 'normal', 'high', 'lossless'] as const;
+/** Shaxsiy ijro sozlamalari (users.preferences JSON). */
+export const userPreferencesSchema = z.object({
+  /** Afzal ko'rilgan sifat (`auto` — tarmoqqa qarab). Server baribir tarif bo'yicha cheklaydi. */
+  audioQuality: z.enum(AUDIO_QUALITY_PREFERENCES),
+  /** Shaxsiy seans: yoqilganda tinglashlar tarixda ko'rinmaydi (royalti uchun hisoblanadi). 6 soatdan keyin o'chadi. */
+  privateSession: z.boolean(),
+  privateSessionExpiresAt: z.string().nullable(),
+});
+export type UserPreferences = z.infer<typeof userPreferencesSchema>;
+
 export const userMeSchema = z.object({
   id: z.string().uuid(),
   displayName: z.string(),
@@ -69,6 +80,10 @@ export const userMeSchema = z.object({
   roles: z.array(z.enum(ROLES)),
   hideExplicit: z.boolean(),
   createdAt: z.string(),
+  /** Ijro sozlamalari (tinglovchi API qo'shgan; eski klientlar e'tiborsiz qoldiradi). */
+  preferences: userPreferencesSchema.optional(),
+  /** Premium huquqi bormi ("hamma bepul" rejimida ham true). */
+  premium: z.boolean().optional(),
 });
 export type UserMe = z.infer<typeof userMeSchema>;
 
