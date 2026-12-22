@@ -31,4 +31,14 @@ else
 fi
 $PRISMA migrate deploy
 $PRISMA db execute --schema prisma/schema.prisma --file prisma/sql/ensure-partitions.sql
-echo "migrate: tayyor (migratsiyalar + partitsiyalar)"
+
+# Huquqiy hujjatlar (docs/legal → contract_templates v1 + statik sahifalar). Idempotent: mavjud versiya/sahifa
+# o'zgartirilmaydi — yangi tahrirlar faqat admin panel orqali (30 kunlik qoida). LEGAL_SEED=0 — o'tkazib yuborish.
+if [ "${LEGAL_SEED:-1}" = "1" ]; then
+  if [ -x ./node_modules/.bin/ts-node ]; then
+    ./node_modules/.bin/ts-node --transpile-only prisma/seed-legal.ts
+  else
+    echo "migrate: ts-node yo'q — huquqiy hujjatlar seed'i o'tkazib yuborildi (pnpm prisma:seed-legal)" >&2
+  fi
+fi
+echo "migrate: tayyor (migratsiyalar + partitsiyalar + huquqiy hujjatlar)"
