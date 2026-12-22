@@ -1,6 +1,6 @@
 /** Ikkinchi xavfsizlik auditi (docs/SECURITY-AUDIT-2.md) — sxema darajasidagi regressiya testlari. */
 import { createHash } from 'node:crypto';
-import { adCampaignSchema, httpUrlSchema, labelProfileUpdateSchema, partnerApplicationSummarySchema, socialLinksSchema } from '@zornavo/shared';
+import { adCampaignSchema, appVersionUpsertSchema, httpUrlSchema, labelProfileUpdateSchema, partnerApplicationSummarySchema, socialLinksSchema } from '@zornavo/shared';
 import { ClickShopService } from '../../billing/providers/click/click-shop.service';
 
 describe('SEC2-L01: foydalanuvchi havolalari faqat http(s)', () => {
@@ -36,5 +36,15 @@ describe('SEC2-L02: Click imzosi — sir bo\'sh bo\'lsa fail-closed', () => {
   it('to\'g\'ri sir bilan imzo qabul qilinadi, noto\'g\'risi — yo\'q', () => {
     expect(svc('s3cret').verifySign(params('s3cret') as never, 0)).toBe(true);
     expect(svc('s3cret').verifySign(params('other') as never, 0)).toBe(false);
+  });
+});
+
+describe('SEC2-L04: ilova versiyasi storeUrl faqat http(s)', () => {
+  const base = { platform: 'android', minSupported: '1.0.0', latest: '1.2.0' };
+  it('javascript:/data: rad, https qabul', () => {
+    expect(appVersionUpsertSchema.safeParse({ ...base, storeUrl: 'javascript:alert(1)' }).success).toBe(false);
+    expect(appVersionUpsertSchema.safeParse({ ...base, storeUrl: 'data:text/html,x' }).success).toBe(false);
+    expect(appVersionUpsertSchema.safeParse({ ...base, storeUrl: 'https://play.google.com/store/apps/details?id=uz.zornavo' }).success).toBe(true);
+    expect(appVersionUpsertSchema.safeParse({ ...base, storeUrl: null }).success).toBe(true);
   });
 });

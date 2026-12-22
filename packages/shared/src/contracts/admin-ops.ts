@@ -8,6 +8,7 @@ import { ADMIN_PERMISSIONS, LOCALES, PLAN_CODES } from '../enums';
 import { AD_TYPES, DEVICE_TYPES, localizedNameSchema } from '../admin';
 import { AD_PLACEMENTS } from '../domain-enums';
 import { minorAmountSchema } from './royalty';
+import { httpUrlSchema } from '../http-url';
 
 // ---------------------------------------------------------------- moliya
 
@@ -284,7 +285,7 @@ export const appVersionUpsertSchema = z.object({
   minSupported: z.string().regex(/^\d+\.\d+\.\d+$/),
   latest: z.string().regex(/^\d+\.\d+\.\d+$/),
   forceUpdate: z.boolean().default(false),
-  storeUrl: z.string().url().max(500).nullish(),
+  storeUrl: httpUrlSchema.pipe(z.string().max(500)).nullish(),
   releaseNotes: z.string().max(2000).nullish(),
 });
 
