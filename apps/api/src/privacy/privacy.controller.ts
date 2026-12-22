@@ -35,7 +35,8 @@ export class PrivacyController {
     return this.privacy.list(user.id);
   }
 
-  @Throttle({ default: { limit: 3, ttl: 3600_000 } })
+  // IP chegarasi; foydalanuvchi bo'yicha — bitta ochiq so'rov + `data_export_cooldown_hours`.
+  @Throttle({ default: { limit: 10, ttl: 3600_000 } })
   @Post('data-export')
   @ApiZodResponse(dataRequestSchema)
   export(@CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {

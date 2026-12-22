@@ -35,18 +35,18 @@ export class ListenerQueuesService implements OnModuleDestroy {
 
   async notification(job: NotificationJob): Promise<void> {
     const data = notificationJobSchema.parse(job);
-    await this.queue(LISTENER_QUEUES.notifications).add(NOTIFICATION_JOB_NAME, data, { jobId: `notif:${data.notificationId}` });
+    await this.queue(LISTENER_QUEUES.notifications).add(NOTIFICATION_JOB_NAME, data, { jobId: `notif-${data.notificationId}` });
   }
 
   async privacy(job: PrivacyJob): Promise<void> {
     const data = privacyJobSchema.parse(job);
     const delay = Math.max(0, new Date(data.notBefore).getTime() - Date.now());
-    await this.queue(LISTENER_QUEUES.privacy).add(data.type, data, { jobId: `privacy:${data.requestId}`, delay });
+    await this.queue(LISTENER_QUEUES.privacy).add(data.type, data, { jobId: `privacy-${data.requestId}`, delay });
   }
 
   /** Bekor qilingan o'chirish so'rovi: kechiktirilgan job olib tashlanadi (worker baribir statusni tekshiradi). */
   async cancelPrivacy(requestId: string): Promise<void> {
-    const job = await this.queue(LISTENER_QUEUES.privacy).getJob(`privacy:${requestId}`);
+    const job = await this.queue(LISTENER_QUEUES.privacy).getJob(`privacy-${requestId}`);
     await job?.remove().catch((err: unknown) => this.logger.warn({ err, requestId }, 'privacy job olib tashlanmadi'));
   }
 

@@ -467,7 +467,7 @@ export const unregisterPushTokenSchema = z.object({ token: z.string().min(10).ma
 export const LISTENER_QUEUES = { notifications: 'notifications', privacy: 'privacy' } as const;
 
 /**
- * `notifications` navbati. Job nomi: `deliver`. jobId = `notif:<notificationId>` (takroriy enqueue dublikat yaratmaydi).
+ * `notifications` navbati. Job nomi: `deliver`. jobId = `notif-<notificationId>` (takroriy enqueue dublikat yaratmaydi).
  * Inbox yozuvi (`notifications` jadvali) API tomonidan ALLAQACHON yaratilgan; worker foydalanuvchi sozlamalari
  * (`notification_preferences`, default — yoqilgan, `marketing` — o'chirilgan) va faol `push_tokens` bo'yicha
  * push/email yuboradi, har kanal uchun `notification_deliveries` yozadi, yaroqsiz tokenni `revokedAt` bilan belgilaydi.
@@ -491,7 +491,7 @@ export type NotificationJob = z.infer<typeof notificationJobSchema>;
 export const NOTIFICATION_JOB_NAME = 'deliver';
 
 /**
- * `privacy` navbati. Job nomi: `export` yoki `delete`. jobId = `privacy:<requestId>`.
+ * `privacy` navbati. Job nomi: `export` yoki `delete`. jobId = `privacy-<requestId>`.
  * - export: worker foydalanuvchi ma'lumotlarini (profil, layklar, pleylistlar, tarix, to'lovlar) JSON/ZIP qilib maxfiy
  *   bucket'ga yozadi, `data_requests.result_asset_id`/`status=completed`/`expires_at` ni yangilaydi va
  *   `system` bildirishnomasini yaratadi.
