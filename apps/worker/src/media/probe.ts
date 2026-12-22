@@ -1,5 +1,6 @@
 import { open } from 'node:fs/promises';
 import { run } from '../common/exec';
+import { SAFE_INPUT_ARGS } from './ffmpeg-safety';
 
 /** Fayl boshidagi "magic bytes" bo'yicha haqiqiy tur (klient yuborgan Content-Type'ga ishonilmaydi). */
 export type SniffedType = 'wav' | 'flac' | 'mp3' | 'mp4' | 'jpeg' | 'png' | 'webp' | 'pdf' | 'ogg';
@@ -100,7 +101,7 @@ export function parseProbe(json: unknown): ProbeResult {
 }
 
 export async function ffprobe(ffprobePath: string, file: string, timeoutMs: number): Promise<ProbeResult> {
-  const { stdout } = await run(ffprobePath, ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', '--', file], {
+  const { stdout } = await run(ffprobePath, ['-v', 'error', ...SAFE_INPUT_ARGS, '-print_format', 'json', '-show_format', '-show_streams', '--', file], {
     timeoutMs,
     maxStdoutBytes: 4 * 1024 * 1024,
   });
