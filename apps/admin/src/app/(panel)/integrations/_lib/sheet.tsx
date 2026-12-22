@@ -233,7 +233,7 @@ function FieldRow(props: {
   }
 
   const optional = f.required ? undefined : t('common.optional');
-  const secretPlaceholder = f.configured ? `${t('integrations.keepPlaceholder')}${f.last4 ? ` (…${f.last4})` : ''}` : t('integrations.emptyPlaceholder');
+  const secretPlaceholder = f.configured ? t('integrations.keepPlaceholder') : t('integrations.emptyPlaceholder');
   let control;
   if (f.format === 'select' && f.options) {
     control = <Select value={value || undefined} onValueChange={props.onChange} options={f.options.map((o) => ({ value: o, label: o }))} placeholder={t('common.select')} disabled={cleared} />;
@@ -253,7 +253,7 @@ function FieldRow(props: {
   } else {
     control = (
       <Input
-        type={f.kind === 'secret' && !props.revealed ? 'password' : f.format === 'port' ? 'text' : 'text'}
+        type={f.kind === 'secret' && !props.revealed ? 'password' : 'text'}
         inputMode={f.format === 'port' ? 'numeric' : undefined}
         value={value}
         autoComplete={f.kind === 'secret' ? 'new-password' : 'off'}
