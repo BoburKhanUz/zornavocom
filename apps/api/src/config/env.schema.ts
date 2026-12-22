@@ -89,7 +89,7 @@ export const envSchema = z
     SWAGGER_ALLOW_IN_PROD: bool(false),
     BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(1_048_576),
 
-    /** Ilova ulanishi: prod'da PgBouncer transaction pool (`?pgbouncer=true`). */
+    /** Ilova ulanishi: prod'da PgBouncer transaction pool (prepared statement'lar bilan, `pgbouncer=true` siz). */
     DATABASE_URL: z.string().min(1),
     /** Faqat migratsiyalar/DDL uchun (zornavo_migrator, PgBouncer session pool). Ilova ishlatmaydi. */
     MIGRATE_DATABASE_URL: z.string().optional().default(''),

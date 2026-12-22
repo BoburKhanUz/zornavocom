@@ -366,11 +366,14 @@ oraliqdan tashqari vaqt INSERT xatosi beradi; ilova oldindan rad etadi (`play-wi
 
 ## 6. Ulanishlar (prod)
 
-- Ilova: `DATABASE_URL` — PgBouncer **transaction** pool (`?pgbouncer=true&connection_limit=10`): Prisma
-  prepared statement'larni o'chiradi. Ilova LISTEN/NOTIFY, advisory lock, sessiya o'zgaruvchilarini
+- Ilova: `DATABASE_URL` — PgBouncer **transaction** pool (`?connection_limit=10`, `pgbouncer=true` **siz**).
+  Prisma prepared statement'lari PgBouncer ≥1.21 `max_prepared_statements` orqali ishlaydi (PG CPU ~2× kam;
+  `search_path` `ignore_startup_parameters` da). Ilova LISTEN/NOTIFY, advisory lock, sessiya o'zgaruvchilarini
   ishlatmaydi (sozlamalar keshi Redis pub/sub orqali).
 - Migratsiya: `MIGRATE_DATABASE_URL` — PgBouncer **session** pool (`zornavo_migrate`), `zornavo_migrator` roli.
-  `scripts/migrate.sh` `pgbouncer=true` URL bilan ishlashdan bosh tortadi.
+  `scripts/migrate.sh` PgBouncer'ga (port 6432 / host `pgbouncer` / `PGBOUNCER_HOST`) qaragan URL'ni faqat
+  session pool bazasi (`MIGRATE_POOL_DBS`, standart `zornavo_migrate`) bo'lsa qabul qiladi; production'da
+  `MIGRATE_DATABASE_URL` majburiy; eski `pgbouncer=true` URL ham rad etiladi.
 - `pg_trgm` va `btree_gist` kengaytmalari birinchi migratsiyada yaratiladi — migrator roli bunga huquqli bo'lishi
   yoki kengaytmalar oldindan o'rnatilgan bo'lishi kerak.
 

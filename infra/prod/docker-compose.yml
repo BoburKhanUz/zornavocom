@@ -36,7 +36,10 @@ x-app-env: &app-env
   APP_ENV: ${APP_ENV:-production}
   TZ: Asia/Tashkent
   # PGBOUNCER_SSLMODE=require — DB alohida serverda bo'lsa (PgBouncer client TLS yoqilgan, SECURITY.md).
-  DATABASE_URL: postgresql://zornavo_app:${PG_APP_PASSWORD:?}@${PGBOUNCER_HOST:-pgbouncer}:6432/zornavo?schema=public&pgbouncer=true&connection_limit=10&sslmode=${PGBOUNCER_SSLMODE:-prefer}
+  # `pgbouncer=true` YO'Q: Prisma prepared statement'lari PgBouncer (≥1.21, max_prepared_statements) orqali
+  # transaction pool'da ishlaydi (PG CPU ~2× kam, docs/LOAD-TESTING.md). Migratsiya bu URL bilan emas —
+  # scripts/migrate.sh PgBouncer'ning transaction pool'iga qaragan har qanday URL'ni rad etadi.
+  DATABASE_URL: postgresql://zornavo_app:${PG_APP_PASSWORD:?}@${PGBOUNCER_HOST:-pgbouncer}:6432/zornavo?schema=public&connection_limit=10&sslmode=${PGBOUNCER_SSLMODE:-prefer}
   REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
   S3_ENDPOINT: https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com
   S3_REGION: auto
