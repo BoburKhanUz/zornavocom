@@ -419,6 +419,11 @@ describe('Admin operatsiyalari', () => {
     expect((await approveAs(sa2, add.json().approvalRequest.id)).statusCode).toBe(200);
     expect((await http({ method: 'GET', url: '/admin/ipAllowlist', headers: bearer(sa.at) })).json()).toEqual([expect.objectContaining({ cidr: '10.99.0.0/16', label: 'Ofis' })]);
 
+    // SEC2-08: umumiy PUT /admin/settings orqali yoqish (IP tekshiruvisiz, security.manage'siz) — rad.
+    const generic = await http({ method: 'PUT', url: '/admin/settings/admin_ip_allowlist_enabled', headers: bearer(sa.at), payload: { value: true } });
+    expect(generic.statusCode).toBe(400);
+    expect(generic.json()).toMatchObject({ code: 'SETTING_DEDICATED_ENDPOINT', details: { endpoint: '/admin/security/ip-allowlist/enforcement' } });
+    expect(await prisma.approvalRequest.count({ where: { actionType: 'settings.update', entityId: 'admin_ip_allowlist_enabled', status: 'pending' } })).toBe(0);
     // Joriy IP ro'yxatda emas — yoqishga ruxsat yo'q.
     expect((await http({ method: 'POST', url: '/admin/security/ip-allowlist/enforcement', headers: bearer(sa.at), payload: { enabled: true } })).json().code).toBe('LOCKOUT_PREVENTED');
     const en = await http({ method: 'POST', url: '/admin/security/ip-allowlist/enforcement', headers: bearer(sa.at), payload: { enabled: true }, remoteAddress: inside });

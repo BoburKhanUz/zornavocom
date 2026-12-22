@@ -42,6 +42,11 @@ const banBody = z.object({
  * Audit jurnali faqat o'qiladi: o'zgartirish/o'chirish endpointi yo'q (DB triggeri ham taqiqlaydi).
  * Sezgir sozlamalar (`FOUR_EYES_SETTING_KEYS`) — to'rt ko'z: so'rov → boshqa admin tasdig'i → qo'llanadi.
  */
+
+/** Umumiy `PUT /admin/settings/:key` orqali o'zgartirilmaydigan sozlamalar → maxsus endpoint. */
+const DEDICATED_SETTING_ENDPOINTS: Partial<Record<string, string>> = {
+  admin_ip_allowlist_enabled: '/admin/security/ip-allowlist/enforcement',
+};
 @ApiTags('admin')
 @ApiBearerAuth()
 @Controller('admin')
@@ -77,6 +82,10 @@ export class AdminController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     if (!this.settings.isKnownKey(key)) throw Errors.notFound('Sozlama topilmadi');
+    // Maxsus endpoint orqali boshqariladigan sozlamalar: u yerda qo'shimcha ruxsat (security.manage) va biznes tekshiruvlari
+    // (bo'sh ro'yxat, so'rovchining IP'si — LOCKOUT_PREVENTED) bor. Umumiy PUT ularni chetlab o'tmasin.
+    const dedicated = DEDICATED_SETTING_ENDPOINTS[key];
+    if (dedicated) throw Errors.badRequest('SETTING_DEDICATED_ENDPOINT', 'Bu sozlama alohida sahifa orqali o\'zgartiriladi', { endpoint: dedicated });
     if (requiresFourEyes(key)) {
       void reply.status(202);
       return { key, approvalRequired: true as const, approvalRequest: await this.approvals.requestSettingChange(key, body.value, user.id, body.reason) };
