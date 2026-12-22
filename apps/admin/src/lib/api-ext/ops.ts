@@ -143,7 +143,8 @@ const real = () => {
     requestEnforcement: (enabled: boolean) => c.post<ApprovalAck>('/admin/security/ip-allowlist/enforcement', { enabled }),
     createAdmin: (b: { email?: string; phone?: string; roleIds: string[]; reason?: string }) => c.post<ApprovalAck>('/admin/admins', b),
     setAdminRoles: (id: string, roleIds: string[]) => c.post<ApprovalAck>(`/admin/admins/${id}/roles`, { roleIds }),
-    deactivateAdmin: (id: string) => c.patch(`/admin/admins/${id}`, { status: 'inactive' }),
+    /** SEC2-N12: super admin uchun 202 `ApprovalAck` (to'rt ko'z), oddiy xodim — darhol. */
+    deactivateAdmin: (id: string) => c.patch<ApprovalAck | { id: string; status: 'inactive' }>(`/admin/admins/${id}`, { status: 'inactive' }),
     createRole: (b: { name: string; description: string; permissions: string[] }) => c.post('/admin/roles', b),
     updateRole: (id: string, b: { name?: string; description?: string; permissions?: string[] }) => c.patch<ApprovalAck | Record<string, unknown>>(`/admin/roles/${id}`, b),
     // ---- audit
@@ -261,7 +262,10 @@ const mock = (): OpsApi => {
       await api.requestApproval('roles.grant', `${id} → ${roleIds.join(', ')}`, { id, roleIds });
       return mockAck('roles.grant');
     },
-    deactivateAdmin: async (id) => api.update('admins', id, { status: 'inactive' }),
+    deactivateAdmin: async (id) => {
+      await api.update('admins', id, { status: 'inactive' });
+      return { id, status: 'inactive' as const };
+    },
     createRole: async (b) => api.create('roles', { id: `role_${Date.now()}`, builtin: false, memberCount: 0, ...b, permissions: b.permissions as never }),
     updateRole: async (id, b) => {
       await api.requestApproval('roles.grant', id, b);

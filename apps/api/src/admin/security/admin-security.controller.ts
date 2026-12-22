@@ -29,7 +29,7 @@ import { ApprovalService } from '../approval.service';
 import { buildBlockList, ipAllowed, IpAllowlistGuard } from './ip-allowlist.guard';
 
 const adminRolesSchema = z.object({ roleIds: z.array(z.string().uuid()).max(10), reason: z.string().max(500).optional() });
-const adminPatchSchema = z.object({ status: z.literal('inactive') });
+const adminPatchSchema = z.object({ status: z.literal('inactive'), reason: z.string().max(500).optional() });
 const enforcementSchema = z.object({ enabled: z.boolean(), reason: z.string().max(500).optional() });
 const rolePermissionsPayload = z.object({ permissions: z.array(z.enum(ADMIN_PERMISSIONS)).max(ADMIN_PERMISSIONS.length), label: z.string().max(200).optional(), added: z.array(z.string()).optional() });
 const ipChangePayload = z.object({ op: z.enum(['add', 'remove']), cidr: z.string().max(64), label: z.string().max(200).optional() });
@@ -57,6 +57,10 @@ const csvCell = (v: unknown) => {
  * IP ro'yxati (to'rt ko'z) va cheklovni yoqish, audit jurnali qidiruvi va CSV eksport.
  * To'rt ko'z amallari: `admins.create`/`roles.grant` (W4 ijrochilari), `roles.permissions` (roles.manage), `ip_allowlist.update` (security.manage).
  */
+/** SEC2-N12: super adminni deaktiv qilish (to'rt ko'z). */
+export const SUPER_DEACTIVATE_ACTION = 'admins.deactivate_super';
+const superDeactivatePayload = z.object({ userId: z.string().uuid(), label: z.string().max(200).optional() });
+
 @ApiTags('admin-security')
 @ApiBearerAuth()
 @Controller('admin')
@@ -107,6 +111,20 @@ export class AdminSecurityController implements OnModuleInit {
           await this.prisma.$executeRaw`DELETE FROM ip_allowlist WHERE scope = 'admin' AND cidr = ${p.cidr}::inet`;
         }
         this.ipGuard.invalidate();
+      },
+    });
+    // SEC2-N12: super adminni deaktiv qilish — faqat super admin so'raydi va boshqa super admin tasdiqlaydi.
+    this.approvals.register(SUPER_DEACTIVATE_ACTION, {
+      requestPermission: 'admins.manage',
+      approvePermission: 'admins.manage',
+      payload: superDeactivatePayload,
+      internalOnly: true,
+      summary: (r) => `Super adminni o'chirish: ${(r.payload as { label?: string }).label ?? r.entityId}`,
+      execute: async (row, approverId) => {
+        const p = superDeactivatePayload.parse(row.payload);
+        if (!(await this.isSuperAdmin(approverId))) throw Errors.forbidden('Super adminni faqat super admin tasdiqlaydi', 'SUPER_ADMIN_REQUIRED');
+        await this.deactivateNow(p.userId);
+        return { auditMeta: { userId: p.userId } };
       },
     });
   }
@@ -177,20 +195,63 @@ export class AdminSecurityController implements OnModuleInit {
     };
   }
 
-  /** O'chirish (vakolatlarni olish) — darhol: imtiyozni kamaytirish to'rt ko'z talab qilmaydi. Oxirgi super admin olinmaydi. */
+  /**
+   * O'chirish (vakolatlarni olish). Oddiy xodim — darhol (imtiyozni kamaytirish). Super admin — SEC2-N12: faqat super
+   * admin so'raydi, boshqa super admin tasdiqlaydi (to'rt ko'z, `admins.deactivate_super`, 202). Oxirgi super admin olinmaydi.
+   */
   @RequirePermission('admins.manage')
   @StepUp(600)
   @Audit('admins.deactivate', { entityType: 'user', entityIdParam: 'id' })
   @Patch('admins/:id')
   @ApiZodBody(adminPatchSchema)
-  async deactivate(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(adminPatchSchema) _b: z.infer<typeof adminPatchSchema>, @CurrentUser() user: AuthUser) {
+  async deactivate(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(adminPatchSchema) b: z.infer<typeof adminPatchSchema>,
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     if (id === user.id) throw Errors.forbidden('O\'zingizni o\'chira olmaysiz', 'FOUR_EYES_SELF');
+    if (await this.isSuperAdmin(id)) {
+      if (!(await this.isSuperAdmin(user.id))) throw Errors.forbidden('Super adminni faqat super admin o\'chira oladi', 'SUPER_ADMIN_REQUIRED');
+      await this.assertNotLastSuper(id);
+      const target = await this.prisma.user.findFirst({ where: { id, deletedAt: null }, select: { displayName: true } });
+      const reason = b.reason;
+      void reply.status(202);
+      return {
+        approvalRequired: true as const,
+        approvalRequest: await this.approvals.create(SUPER_DEACTIVATE_ACTION, user.id, {
+          entityType: 'user',
+          entityId: id,
+          payload: { userId: id, label: target?.displayName ?? id },
+          reason: reason ?? `Super adminni o'chirish: ${target?.displayName ?? id}`,
+        }),
+      };
+    }
+    await this.deactivateNow(id);
+    return { id, status: 'inactive' as const };
+  }
+
+  private async isSuperAdmin(userId: string): Promise<boolean> {
+    return (await this.prisma.adminRoleAssignment.count({ where: { userId, adminRole: { grantsAll: true } } })) > 0;
+  }
+
+  private async assertNotLastSuper(id: string) {
     const superRoles = await this.prisma.adminRoleAssignment.findMany({ where: { adminRole: { grantsAll: true } }, select: { userId: true } });
     const superUsers = new Set(superRoles.map((r) => r.userId));
     if (superUsers.has(id) && superUsers.size <= 1) throw Errors.conflict('LAST_SUPER_ADMIN', 'Oxirgi super adminni o\'chirib bo\'lmaydi');
-    await this.prisma.$transaction([this.prisma.adminRoleAssignment.deleteMany({ where: { userId: id } }), this.prisma.userRole.deleteMany({ where: { userId: id, role: 'staff' } })]);
+  }
+
+  /** Vakolatlarni olish; oxirgi super admin tekshiruvi rollar qulfi ostida (parallel ikki o'chirishga qarshi). */
+  private async deactivateNow(id: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admins.super_set'))`;
+      const superRoles = await tx.adminRoleAssignment.findMany({ where: { adminRole: { grantsAll: true } }, select: { userId: true } });
+      const superUsers = new Set(superRoles.map((r) => r.userId));
+      if (superUsers.has(id) && superUsers.size <= 1) throw Errors.conflict('LAST_SUPER_ADMIN', 'Oxirgi super adminni o\'chirib bo\'lmaydi');
+      await tx.adminRoleAssignment.deleteMany({ where: { userId: id } });
+      await tx.userRole.deleteMany({ where: { userId: id, role: 'staff' } });
+    });
     await this.permissions.invalidate(id);
-    return { id, status: 'inactive' as const };
   }
 
   private async assertRoles(ids: string[]) {

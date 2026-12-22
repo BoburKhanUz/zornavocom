@@ -385,6 +385,40 @@ describe('Admin operatsiyalari', () => {
     expect((await http({ method: 'GET', url: '/admin/approval-requests?status=pending', headers: bearer(viewer.at) })).json()).toEqual([]);
   });
 
+  it('SEC2-N12: super adminni o\'chirish — faqat super admin so\'raydi, boshqa super admin tasdiqlaydi', async () => {
+    const sa3 = await h.makeAdmin('+998903200012', '*');
+    const mgr = await h.makeAdmin('+998903200013', 'admins.manage');
+    await h.stepUp(sa);
+    await h.stepUp(mgr);
+    const superCount = () => prisma.adminRoleAssignment.count({ where: { userId: sa3.userId, adminRole: { grantsAll: true } } });
+    // admins.manage bor, lekin super emas — rad
+    const byMgr = await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(mgr.at), payload: { status: 'inactive' } });
+    expect(byMgr.statusCode).toBe(403);
+    expect(byMgr.json().code).toBe('SUPER_ADMIN_REQUIRED');
+    // Super admin so'raydi → 202, darhol o'chmaydi
+    const req = await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(sa.at), payload: { status: 'inactive', reason: 'ketdi' } });
+    expect(req.statusCode).toBe(202);
+    expect(req.json()).toMatchObject({ approvalRequired: true, approvalRequest: { action: 'admins.deactivate_super', status: 'pending', entityId: sa3.userId } });
+    expect(await superCount()).toBe(1);
+    // Takroriy ochiq so'rov — 409; umumiy endpoint orqali yaratib bo'lmaydi (internalOnly)
+    expect((await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(sa.at), payload: { status: 'inactive' } })).json().code).toBe('APPROVAL_DUPLICATE');
+    expect((await http({ method: 'POST', url: '/admin/approval-requests', headers: bearer(sa.at), payload: { action: 'admins.deactivate_super', payload: { userId: sa3.userId }, reason: 'x' } })).json().code).toBe('APPROVAL_ACTION_UNSUPPORTED');
+    // O'zi tasdiqlay olmaydi; super bo'lmagan tasdiqlovchi — bajarilmaydi
+    expect((await approveAs(sa, req.json().approvalRequest.id)).json().code).toBe('FOUR_EYES_SELF');
+    expect((await approveAs(mgr, req.json().approvalRequest.id)).json().status).toBe('failed');
+    expect(await superCount()).toBe(1);
+    // Yangi so'rov, boshqa super admin tasdiqlaydi → o'chiriladi, audit yoziladi
+    const req2 = await http({ method: 'PATCH', url: `/admin/admins/${sa3.userId}`, headers: bearer(sa.at), payload: { status: 'inactive' } });
+    expect(req2.statusCode).toBe(202);
+    const ok = await approveAs(sa2, req2.json().approvalRequest.id);
+    expect(ok.json().status).toBe('executed');
+    expect(await prisma.adminRoleAssignment.count({ where: { userId: sa3.userId } })).toBe(0);
+    expect(await prisma.auditLog.count({ where: { action: 'approval.execute', entityId: sa3.userId } })).toBe(1);
+    // Oddiy (super bo'lmagan) xodim — avvalgidek darhol
+    const plain = await http({ method: 'PATCH', url: `/admin/admins/${mgr.userId}`, headers: bearer(sa.at), payload: { status: 'inactive' } });
+    expect(plain.statusCode).toBe(200);
+  });
+
   it('kirishlar tarixi va audit: qidiruv, CSV (step-up, formula himoyasi)', async () => {
     await prisma.adminLoginHistory.create({ data: { userId: sa.userId, identifier: 'sa@zornavo.uz', success: false, failReason: 'totp_invalid', ip: '213.230.64.10', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/120' } });
     const lg = await http({ method: 'GET', url: '/admin/logins', headers: bearer(sa.at) });
