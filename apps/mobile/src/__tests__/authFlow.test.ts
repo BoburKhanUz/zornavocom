@@ -55,7 +55,7 @@ describe('phone helpers', () => {
   });
 
   it('extracts the OTP from pasted SMS text', () => {
-    expect(sanitizeOtp('Zornavo kodi: 123456. Hech kimga bermang')).toBe('123456');
+    expect(sanitizeOtp("Zo'rNavo kodi: 123456. Hech kimga bermang")).toBe('123456');
   });
 });
 

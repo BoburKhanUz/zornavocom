@@ -227,12 +227,12 @@ describe('OnlineGroupSmsProvider — gateway OTP (muqobil rejim)', () => {
     handler = (_r, res) =>
       send(res, 201, { request_id: 'f007385e', message_id: '9c1e', expires_at: '2026-08-06T18:22:41Z', resend_after: '2026-08-06T18:21:41Z' });
     const { p } = provider();
-    const r = await p.requestGatewayOtp('901234567', { template: 'Zornavo kodi: {code}', codeLength: 20, ttlSeconds: 5 });
+    const r = await p.requestGatewayOtp('901234567', { template: "Zo'rNavo kodi: {code}", codeLength: 20, ttlSeconds: 5 });
     expect(r.requestId).toBe('f007385e');
     expect(r.resendAfter.toISOString()).toBe('2026-08-06T18:21:41.000Z');
     expect(requests[0].url).toBe('/v1/otp/request');
     expect(requests[0].headers['idempotency-key']).toBeUndefined();
-    expect(JSON.parse(requests[0].body)).toEqual({ phone: '901234567', template: 'Zornavo kodi: {code}', code_length: 8, ttl_seconds: 30 });
+    expect(JSON.parse(requests[0].body)).toEqual({ phone: '901234567', template: "Zo'rNavo kodi: {code}", code_length: 8, ttl_seconds: 30 });
     await expect(p.requestGatewayOtp('901234567', { template: 'kodsiz' })).rejects.toMatchObject({ errorClass: 'permanent' });
   });
 
@@ -333,7 +333,7 @@ describe('SmsService + OnlineGroup (failover qoidalari)', () => {
     handler = (_r, res) => send(res, 201, message({ segments: 1 }));
     const { svc, logs } = service(['onlinegroup']);
     await svc.sendOtp('+998901234567', '482913', { otpCodeId: 'o9', purpose: 'login', locale: 'uz-Cyrl' });
-    expect(JSON.parse(requests[0].body).text).toBe('Zornavo tasdiqlash kodi: 482913. Kodni hech kimga bermang.');
+    expect(JSON.parse(requests[0].body).text).toBe("Zo'rNavo tasdiqlash kodi: 482913. Kodni hech kimga bermang.");
     expect(String(logs[0].messagePreview)).not.toContain('482913');
   });
 

@@ -25,6 +25,7 @@ import { maskPhone } from '../../common/security/mask.util';
 import { PolicyService } from '../../policy/policy.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SmsService } from '../../sms/sms.service';
+import { SMS_BRAND } from '../../sms/sms-text';
 import { StudioUploadsService } from '../uploads/studio-uploads.service';
 
 /** Taklif havolasi amal qilish muddati (texnik qiymat). */
@@ -174,7 +175,7 @@ export class StudioLabelsService {
 
   private async sendInviteSms(phone: string, labelName: string, url: string, purpose: string) {
     try {
-      await this.sms.send(phone, `Zornavo: "${labelName}" sizni taklif qildi. Qabul qilish: ${url}`, { purpose, logText: `Zornavo: "${labelName}" taklifi (havola yashirilgan)` });
+      await this.sms.send(phone, `${SMS_BRAND}: "${labelName}" sizni taklif qildi. Qabul qilish: ${url}`, { purpose, logText: `${SMS_BRAND}: "${labelName}" taklifi (havola yashirilgan)` });
     } catch (err) {
       // Taklif yaratilgan; SMS yetkazilmasa havolani nusxa qilib yuborish mumkin.
       this.logger.warn({ err, phone: maskPhone(phone) }, 'Taklif SMS yuborilmadi');

@@ -1,4 +1,4 @@
-import { countSegments, detectEncoding, isGsm7, normalizeApostrophes, otpSmsText, prepareSmsText } from './sms-text';
+import { DEFAULT_SMS_TEXT_POLICY, SMS_BRAND, countSegments, detectEncoding, isGsm7, normalizeApostrophes, otpSmsText, prepareSmsText } from './sms-text';
 
 describe('SMS kodlash va segmentlar', () => {
   it('GSM-7: 160 belgigacha 1 segment, 161 → 2 (153 lik)', () => {
@@ -69,6 +69,17 @@ describe('OTP shablonlari', () => {
     expect(t).toMatch(/^[\x20-\x7E]+$/);
     expect(countSegments(t)).toMatchObject({ encoding: 'GSM-7', segments: 1 });
     expect(t.length).toBeLessThanOrEqual(70);
+  });
+
+  it("brend nomi SMS'da GSM-7 (ASCII apostrof): ʻ (U+02BB) UCS-2 ga o'tkazib yuborardi", () => {
+    expect(SMS_BRAND).toBe("Zo'rNavo");
+    expect(isGsm7(SMS_BRAND)).toBe(true);
+    expect(isGsm7('Zo\u02BBrNavo')).toBe(false);
+    for (const locale of locales) expect(otpSmsText('482913', locale)).toContain(SMS_BRAND);
+    // Bildirishnoma shablonlaridagi "ZoʻrNavo" SMS'ga ketishda ASCII ga normallashadi (sms_text_policy standarti)
+    const notify = prepareSmsText('Yangi reliz: «Qo‘shiq» ZoʻrNavo\'da chiqdi', DEFAULT_SMS_TEXT_POLICY);
+    expect(notify).toContain(SMS_BRAND);
+    expect(notify).not.toContain('\u02BB');
   });
 
   it.each(locales)('%s: native rejim ham 1 segment', (locale) => {

@@ -89,26 +89,32 @@ export function prepareSmsText(text: string, policy: SmsTextPolicy): string {
 }
 
 /**
+ * SMS'dagi brend nomi. Ko'rinadigan nom "ZoʻrNavo" (ʻ U+02BB), lekin ʻ GSM-7 alifbosida yo'q — bitta shu belgi
+ * butun xabarni UCS-2 ga o'tkazadi (70 belgi/segment, narx ~2 baravar). Shuning uchun SMS'da ASCII `'` bilan.
+ */
+export const SMS_BRAND = "Zo'rNavo";
+
+/**
  * OTP shablonlari. Lotin variantlari — sof ASCII (GSM-7), bitta segment (< 70 belgi).
  * Kirill variantlari faqat `forceLatinOtp = false` bo'lsa ishlatiladi (UCS-2, baribir < 70 belgi → 1 segment).
  * SMS matni klient i18n kataloglaridan tashqarida: API tomonida (provayderga yuboriladigan matn), 4 til.
  */
 const OTP_TEMPLATES: Record<Locale, { latin: (code: string) => string; native: (code: string) => string }> = {
   'uz-Latn': {
-    latin: (c) => `Zornavo tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
-    native: (c) => `Zornavo tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
+    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
+    native: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
   },
   'uz-Cyrl': {
-    latin: (c) => `Zornavo tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
-    native: (c) => `Zornavo тасдиқлаш коди: ${c}. Кодни ҳеч кимга берманг.`,
+    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
+    native: (c) => `${SMS_BRAND} тасдиқлаш коди: ${c}. Кодни ҳеч кимга берманг.`,
   },
   ru: {
-    latin: (c) => `Kod Zornavo: ${c}. Nikomu ne soobshchayte ego.`,
-    native: (c) => `Код Zornavo: ${c}. Никому не сообщайте его.`,
+    latin: (c) => `Kod ${SMS_BRAND}: ${c}. Nikomu ne soobshchayte ego.`,
+    native: (c) => `Код ${SMS_BRAND}: ${c}. Никому не сообщайте его.`,
   },
   en: {
-    latin: (c) => `Zornavo verification code: ${c}. Do not share it.`,
-    native: (c) => `Zornavo verification code: ${c}. Do not share it.`,
+    latin: (c) => `${SMS_BRAND} verification code: ${c}. Do not share it.`,
+    native: (c) => `${SMS_BRAND} verification code: ${c}. Do not share it.`,
   },
 };
 

@@ -63,7 +63,7 @@ describe('SmsService failover', () => {
       throw new Error('unexpected ' + url);
     });
     const { svc, prisma } = setup(fetchImpl);
-    const r = await svc.send('+998901234567', 'Zornavo tasdiqlash kodi: 123456', { purpose: 'login', logText: 'Zornavo tasdiqlash kodi: ******' });
+    const r = await svc.send('+998901234567', "Zo'rNavo tasdiqlash kodi: 123456", { purpose: 'login', logText: "Zo'rNavo tasdiqlash kodi: ******" });
     expect(r.provider).toBe('playmobile');
     expect(prisma.logs.map((l) => [l.provider, l.status, l.attempt])).toEqual([
       ['eskiz', 'failed', 1],
