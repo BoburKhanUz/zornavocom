@@ -39,6 +39,7 @@ describe('navbat kontrakti (producer ↔ consumer)', () => {
     const samples: [JobName, unknown][] = [
       [JOBS.processAsset, { assetId: id }],
       [JOBS.generateRingtone, { ringtoneId: id }],
+      [JOBS.transcodeVideo, { videoId: id, moderationItemId: id }],
       [JOBS.validateUpload, { type: 'validate-upload', assetId: id, kind: 'audio', requestedByUserId: id }],
       [JOBS.transcodeTrackRevision, { type: 'transcode-track-revision', revisionId: id, trackId: id, assetId: id, requestedByUserId: id }],
       [JOBS.searchIndex, { op: 'upsert', entity: 'track', ids: [id] }],

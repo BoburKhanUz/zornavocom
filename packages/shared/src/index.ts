@@ -21,4 +21,5 @@ export * from './contracts/studio';
 export * from './contracts/payout-accounts';
 export * from './contracts/legal';
 export * from './contracts/notification-links';
+export * from './contracts/media-extras';
 export * from './i18n';

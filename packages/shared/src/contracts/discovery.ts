@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { LOCALES } from '../enums';
 import { CHART_PERIODS, HOME_SECTION_TYPES } from '../domain-enums';
 import { albumSummarySchema, artistSummarySchema, trackSummarySchema } from '../schemas';
+import { videoSummarySchema } from './media-extras';
 
 const uuid = z.string().uuid();
 /** Haqiqiy kalendar sanasi (YYYY-MM-DD). */
@@ -252,6 +253,7 @@ export const homeItemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('genre'), genre: discoveryGenreSchema }),
   z.object({ kind: z.literal('mood'), mood: discoveryMoodSchema }),
   z.object({ kind: z.literal('banner'), banner: homeBannerItemSchema }),
+  z.object({ kind: z.literal('video'), video: videoSummarySchema }),
   z.object({
     kind: z.literal('chart'),
     chart: z.object({ period: z.enum(CHART_PERIODS), title: z.string(), top: z.array(trackSummarySchema) }),

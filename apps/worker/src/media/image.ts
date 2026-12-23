@@ -12,6 +12,8 @@ export const IMAGE_SIZES: Record<string, { sizes: number[]; square: boolean }> =
   genre_icon: { sizes: [64, 300], square: true },
   ad_creative: { sizes: [640, 1280], square: false },
   cms: { sizes: [640, 1280], square: false },
+  /** Video muqova kadri (16:9). */
+  video_thumbnail: { sizes: [320, 640, 1280], square: false },
 };
 export const DEFAULT_IMAGE_SIZES = { sizes: [300, 640, 1200], square: false };
 

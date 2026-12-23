@@ -278,6 +278,7 @@ enum MediaUsage {
   genre_icon
   playlist_cover
   cms
+  video_thumbnail
   import
   data_export
   other
@@ -1775,6 +1776,7 @@ model Album {
   likes         AlbumLike[]
   revisions     AlbumRevision[]
   availability  ReleaseAvailability[]
+  videos        Video[]
 
   @@index([slug])
   @@index([upc])
@@ -2234,6 +2236,8 @@ model Video {
   type             VideoType        @default(music_video)
   source           VideoSource
   trackId          String?          @map("track_id") @db.Uuid
+  /// Bog'langan reliz (albom/singl) — reliz sahifasida ko'rsatiladi.
+  albumId          String?          @map("album_id") @db.Uuid
   youtubeVideoId   String?          @map("youtube_video_id") @db.VarChar(20)
   originalAssetId  String?          @map("original_asset_id") @db.Uuid
   thumbnailAssetId String?          @map("thumbnail_asset_id") @db.Uuid
@@ -2256,6 +2260,7 @@ model Video {
   deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz(3)
 
   track       Track?        @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  album       Album?        @relation(fields: [albumId], references: [id], onDelete: SetNull)
   original    MediaAsset?   @relation("VideoOriginal", fields: [originalAssetId], references: [id], onDelete: SetNull)
   thumbnail   MediaAsset?   @relation("VideoThumbnail", fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
   ownerArtist Artist?       @relation("VideoOwnerArtist", fields: [ownerArtistId], references: [id], onDelete: Restrict)
@@ -2267,6 +2272,7 @@ model Video {
   @@index([slug])
   @@index([status, publishedAt])
   @@index([trackId])
+  @@index([albumId])
   @@index([originalAssetId])
   @@index([thumbnailAssetId])
   @@index([ownerArtistId])

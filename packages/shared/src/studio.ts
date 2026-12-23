@@ -8,7 +8,7 @@ import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, LOCALES, PLAY_SOURCES, RELEASE_TY
 import { APPLICATION_STATUSES, CREDIT_ROLES, PAYOUT_ACCOUNT_STATUSES, type ApplicationStatus } from './domain-enums';
 
 // ---------- Fayl yuklash (presigned URL) ----------
-export const UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'bulk_csv', 'bulk_zip'] as const;
+export const UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'thumbnail', 'ringtone', 'bulk_csv', 'bulk_zip'] as const;
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
 
 /** Har bir yuklash turi uchun ruxsat etilgan MIME turlari va maksimal hajm (bayt). Klient ham, API ham tekshiradi. */
@@ -24,6 +24,10 @@ export const UPLOAD_RULES: Record<UploadKind, { mime: readonly string[]; ext: re
   document: { mime: ['application/pdf', 'image/jpeg', 'image/png'], ext: ['pdf', 'jpg', 'jpeg', 'png'], maxBytes: 20 * 1024 * 1024 },
   lyrics: { mime: ['text/plain', 'application/octet-stream', ''], ext: ['lrc', 'txt'], maxBytes: 256 * 1024 },
   video: { mime: ['video/mp4', 'video/quicktime'], ext: ['mp4', 'mov'], maxBytes: 4 * 1024 * 1024 * 1024 },
+  /** Video muqova kadri (16:9). */
+  thumbnail: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 10 * 1024 * 1024 },
+  /** Alohida yuklangan rington (trekdan kesilmagan) — worker 30 s gacha kesadi. */
+  ringtone: { mime: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/flac', 'audio/x-flac'], ext: ['mp3', 'wav', 'flac'], maxBytes: 50 * 1024 * 1024 },
   bulk_csv: { mime: ['text/csv', 'application/vnd.ms-excel', ''], ext: ['csv'], maxBytes: 20 * 1024 * 1024 },
   bulk_zip: { mime: ['application/zip', 'application/x-zip-compressed', ''], ext: ['zip'], maxBytes: 10 * 1024 * 1024 * 1024 },
 };

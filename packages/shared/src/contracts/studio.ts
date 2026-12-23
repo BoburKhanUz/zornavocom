@@ -97,7 +97,7 @@ export type DocumentsJob = z.infer<typeof documentsJobSchema>;
 // =====================================================================
 
 /** Studio yuklash turlari (UPLOAD_KINDS ichidan). */
-export const STUDIO_UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics'] as const;
+export const STUDIO_UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'thumbnail', 'ringtone'] as const;
 export type StudioUploadKind = (typeof STUDIO_UPLOAD_KINDS)[number];
 
 export const studioUploadCreateSchema = z.object({
