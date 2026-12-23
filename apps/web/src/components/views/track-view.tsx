@@ -9,6 +9,7 @@ import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { LyricsView } from '@/components/player/lyrics-view';
 import { TrackList } from '@/components/track/track-list';
+import { MediaExtras } from '@/components/video/media-extras';
 import { ExplicitBadge } from '@/components/ui/badges';
 import { CoverImage } from '@/components/ui/cover-image';
 import { HeartButton } from '@/components/ui/heart-button';
@@ -187,6 +188,9 @@ export function TrackView({ id }: { id: string }) {
                 </div>
               </dl>
             )}
+          </div>
+          <div className="mt-10 max-w-3xl">
+            <MediaExtras kind="track" id={data.id} />
           </div>
         </div>
 

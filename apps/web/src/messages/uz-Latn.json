@@ -62,7 +62,8 @@
     "collections": "Kayfiyatingizga mos",
     "popularArtists": "Mashhur artistlar",
     "browseGenres": "Janrlar boʻyicha",
-    "recentlyPlayed": "Yaqinda tinglaganlaringiz"
+    "recentlyPlayed": "Yaqinda tinglaganlaringiz",
+    "videos": "Yangi kliplar"
   },
   "player": {
     "play": "Tinglash",
@@ -126,7 +127,10 @@
       "lyrics": "Soʻz muallifi",
       "music": "Musiqa muallifi",
       "producer": "Prodyuser"
-    }
+    },
+    "video": "Klip",
+    "videos": "Kliplar",
+    "ringtones": "Ringtonlar"
   },
   "menu": {
     "playNext": "Keyingisi qilib qoʻyish",
@@ -155,7 +159,9 @@
     "verified": "Tasdiqlangan artist",
     "label": "Artist",
     "showMore": "Yana koʻrsatish",
-    "showLess": "Kamroq koʻrsatish"
+    "showLess": "Kamroq koʻrsatish",
+    "videos": "Kliplar",
+    "ringtones": "Ringtonlar"
   },
   "album": {
     "type": {
@@ -751,6 +757,68 @@
       "hours": "{count, plural, other {# soat oldin}}",
       "days": "{count, plural, other {# kun oldin}}",
       "yesterday": "kecha"
+    }
+  },
+  "video": {
+    "label": "Klip",
+    "views": "{count} koʻrish",
+    "play": "«{title}» videosini ijro etish",
+    "more": "Boshqa kliplar",
+    "openTrack": "Qoʻshiqni tinglash",
+    "loginToWatch": "Videoni koʻrish uchun hisobingizga kiring",
+    "login": "Kirish",
+    "notReady": "Video hali tayyorlanmoqda. Birozdan keyin qayta urinib koʻring",
+    "error": "Videoni yuklab boʻlmadi",
+    "retry": "Qayta urinish",
+    "playerTitle": "{title} — video pleyer",
+    "description": "Tavsif",
+    "published": "Chiqqan sana",
+    "duration": "Davomiyligi",
+    "notFound": "Video topilmadi",
+    "youtube": "YouTube orqali",
+    "types": {
+      "music_video": "Rasmiy klip",
+      "lyric_video": "Lyric video",
+      "live": "Jonli ijro",
+      "behind_the_scenes": "Sahna ortidan",
+      "visualizer": "Vizualizer",
+      "other": "Video"
+    }
+  },
+  "ringtone": {
+    "title": "Ringtonlar",
+    "download": "Yuklab olish",
+    "downloadNamed": "«{title}» ringtonini yuklab olish",
+    "dialogTitle": "Ringtonni yuklab olish",
+    "format": "Format",
+    "forIphone": "iPhone uchun",
+    "forAndroid": "Android uchun",
+    "recommended": "Tavsiya etiladi",
+    "quotaUnlimited": "Premium: cheksiz yuklab olish",
+    "quotaLeft": "Bepul: {remaining} ta qoldi ({limit} tadan, {days} kun ichida)",
+    "quotaEmpty": "Bepul limit tugadi. Premium bilan cheksiz yuklab oling",
+    "goPremium": "Premium olish",
+    "preparing": "Tayyorlanmoqda…",
+    "started": "Yuklab olish boshlandi",
+    "loginRequired": "Ringtonni yuklab olish uchun hisobingizga kiring",
+    "seconds": "{sec} soniya",
+    "downloads": "{count} marta yuklab olingan",
+    "howTo": "Telefonga qanday oʻrnatiladi?",
+    "tabIphone": "iPhone",
+    "tabAndroid": "Android",
+    "redownloadFree": "Avval yuklab olgan ringtonlaringiz limitga qayta hisoblanmaydi.",
+    "ios": {
+      "step1": "Faylni «Fayllar» ilovasiga saqlang (Yuklab olishlar papkasi).",
+      "step2": "GarageBand ilovasini oching (App Store’da bepul) va faylni «Fayllar» orqali yangi loyihaga qoʻshing.",
+      "step3": "Loyihalar roʻyxatida uni bosib turing → «Ulashish» → «Rington» → «Eksport».",
+      "step4": "Sozlamalar → Tovushlar va sezgirlik → Rington boʻlimida yangi ringtonni tanlang.",
+      "alt": "Kompyuter orqali: iPhone’ni Mac (Finder) yoki Windows (Apple Devices / iTunes) ga ulang va .m4r faylni qurilmaga torting."
+    },
+    "android": {
+      "step1": "Faylni yuklab oling — u «Download» papkasiga saqlanadi.",
+      "step2": "Sozlamalar → Tovush va tebranish → Rington boʻlimini oching.",
+      "step3": "«+» yoki «Qurilmadan» tugmasini bosing va yuklab olingan faylni tanlang.",
+      "note": "Zornavo mobil ilovasida faylni «Ulashish» orqali toʻgʻridan-toʻgʻri boshqa ilovaga yuborish ham mumkin."
     }
   }
 }

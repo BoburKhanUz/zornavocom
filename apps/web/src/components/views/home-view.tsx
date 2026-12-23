@@ -11,6 +11,7 @@ import { buttonClass } from '@/components/ui/button';
 import { CoverImage } from '@/components/ui/cover-image';
 import { PlayPauseIcon } from '@/components/ui/play-button';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
+import { VideoRow } from '@/components/video/video-card';
 import { HeroSkeleton, ShelfSkeleton, Skel, TrackListSkeleton } from '@/components/ui/skeletons';
 import { ErrorState } from '@/components/ui/states';
 import { useDominantColor } from '@/hooks/use-dominant-color';
@@ -126,6 +127,19 @@ function QuickPicks({ feed }: { feed: HomeFeed }) {
   );
 }
 
+/** "Yangi kliplar" javoni (`GET /videos`); kliplar bo'lmasa yoki xato bo'lsa — ko'rsatilmaydi. */
+function HomeVideos() {
+  const t = useTranslations('home');
+  const { data } = useQuery({
+    queryKey: ['videos', 'home'],
+    queryFn: () => api.videos.list({ limit: 12 }),
+    staleTime: 5 * 60_000,
+  });
+  return data?.items.length ? (
+    <VideoRow title={t('videos')} videos={data.items} id="home-videos" />
+  ) : null;
+}
+
 export function HomeView({ greeting }: { greeting: Greeting }) {
   const t = useTranslations();
   const authed = useIsAuthed();
@@ -181,6 +195,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
               <ReleaseCard key={a.id} album={a} priority={i < 4} />
             ))}
           </Shelf>
+          <HomeVideos />
           <Shelf title={t('home.collections')}>
             {data.collections.map((p) => (
               <PlaylistCard key={p.id} playlist={p} />
