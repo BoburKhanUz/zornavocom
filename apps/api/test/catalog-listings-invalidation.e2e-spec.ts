@@ -10,7 +10,7 @@ import type { SearchIndexJob } from '@zornavo/shared';
 import { DiscoveryJobsService } from '../src/discovery/discovery-jobs.service';
 import { addDays, lastCompletePeriod } from '../src/charts/chart-period';
 import { CatalogInvalidationService } from '../src/discovery/common/catalog-invalidation.service';
-import { SearchIndexProducer } from '../src/search/search-index.producer';
+import { type SearchIndexProducer } from '../src/search/search-index.producer';
 import { AdminFixture, bearer, type Staff } from './admin-helpers';
 import { makeUser, seedCatalog, seedDailyStats, type Catalog } from './discovery-fixtures';
 import { bootApp, flushRedis, injector, resetDb, type Inject } from './utils';
