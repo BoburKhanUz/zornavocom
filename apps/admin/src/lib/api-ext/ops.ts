@@ -257,11 +257,27 @@ const mock = (): OpsApi => {
     adStats: async (id) => {
       const ad = (await api.list('ads')).find((a) => a.id === id);
       const s = ad?.stats ?? { impressions: 0, clicks: 0, completed: 0 };
-      return wait({ campaignId: id, ...s, uniqueUsers: Math.round(s.impressions * 0.4), ctr: s.impressions ? s.clicks / s.impressions : 0, series: series.slice(-14).map((x, i) => ({ date: x.date, impressions: Math.round(s.impressions / 14) + i * 10, clicks: Math.round(s.clicks / 14) })), byCreative: [] });
+      const skipped = Math.round(s.impressions * 0.22);
+      const crs = mockCreatives(id);
+      const byCreative = crs.map((c, i) => {
+        const share = i === 0 ? 0.6 : 0.4 / Math.max(1, crs.length - 1);
+        const imp = Math.round(s.impressions * share);
+        return { creativeId: c.id, name: c.name, format: c.format, impressions: imp, clicks: Math.round(s.clicks * share), completed: Math.round(imp * 0.7), skipped: Math.round(imp * 0.22) };
+      });
+      return wait({ campaignId: id, ...s, skipped, completionRate: s.impressions ? s.completed / s.impressions : 0, uniqueUsers: Math.round(s.impressions * 0.4), ctr: s.impressions ? s.clicks / s.impressions : 0, series: series.slice(-14).map((x, i) => ({ date: x.date, impressions: Math.round(s.impressions / 14) + i * 10, clicks: Math.round(s.clicks / 14) })), byCreative });
     },
-    creatives: async () => wait([]),
-    createCreative: async (id, body) => wait({ id: `cr_${Date.now()}`, campaignId: id, name: body.name ?? '', format: body.format ?? 'banner', placements: body.placements ?? [], status: body.status ?? 'draft', title: null, body: null, clickUrl: null, assetId: null, durationMs: null, skippableAfterMs: null, locale: null, weight: 1 }),
-    updateCreative: async (cid, body) => wait({ id: cid, campaignId: '', name: '', format: 'banner', placements: [], status: 'draft', title: null, body: null, clickUrl: null, assetId: null, durationMs: null, skippableAfterMs: null, locale: null, weight: 1, ...body }),
+    creatives: async (id) => wait(mockCreatives(id)),
+    createCreative: async (id, body) => {
+      const row: AdCreativeView = { id: `cr_${Date.now()}`, campaignId: id, name: body.name ?? '', format: body.format ?? 'banner', placements: body.placements ?? [], status: body.status ?? 'draft', title: null, body: null, clickUrl: body.clickUrl ?? null, assetId: body.assetId ?? null, durationMs: body.durationMs ?? null, skippableAfterMs: body.skippableAfterMs ?? null, locale: null, weight: 1, assetStatus: body.assetId ? (body.format === 'video' ? 'processing' : 'ready') : null, assetError: null };
+      mockCreatives(id).push(row);
+      return wait(row);
+    },
+    updateCreative: async (cid, body) => {
+      const row = [...creativeStore.values()].flat().find((c) => c.id === cid);
+      if (row && body.status === 'approved' && row.format === 'video' && row.assetStatus !== 'ready') throw new ApiRequestError(409, 'CREATIVE_VIDEO_NOT_READY', 'mock');
+      if (row) Object.assign(row, body);
+      return wait(row ?? { id: cid, campaignId: '', name: '', format: 'banner', placements: [], status: 'draft', title: null, body: null, clickUrl: null, assetId: null, durationMs: null, skippableAfterMs: null, locale: null, weight: 1, ...body });
+    },
     pushPreview: async (a) => wait({ audienceSize: a.segment === 'all' ? 284_000 : 96_000, tokens: a.segment === 'all' ? 301_200 : 99_400, byLocale: { 'uz-Latn': 190_000, ru: 70_000, 'uz-Cyrl': 18_000, en: 6_000 }, byPlatform: { android: 210_000, ios: 74_000, web: 17_200 } }),
     createPush: async (b) => {
       const row = { id: `pc_${Date.now()}`, title: b.title['uz-Latn'] ?? b.name, body: b.body['uz-Latn'] ?? '', segment: b.audience.segment, status: 'draft' as const, sendAt: b.scheduledAt ?? new Date().toISOString(), reach: 0, opened: 0 };
@@ -327,3 +343,20 @@ export function opsApi(): OpsApi {
 
 /** Tiyin (minor) satr → so'm (UI formatlash uchun). */
 export const minorToUzs = (minor: string | number | null | undefined): number => Number(minor ?? 0) / 100;
+
+/** Mock kreativlar (kampaniya bo'yicha xotirada): video kreativlar transkod holatlari bilan (W34 namoyish). */
+const creativeStore = new Map<string, AdCreativeView[]>();
+function mockCreatives(campaignId: string): AdCreativeView[] {
+  let rows = creativeStore.get(campaignId);
+  if (!rows) {
+    const base = { campaignId, title: null, body: null, locale: null, weight: 1 } as const;
+    rows = [
+      { ...base, id: `${campaignId}_v1`, name: 'Pre-roll 15s', format: 'video', placements: ['video_preroll'], status: 'approved', clickUrl: 'https://example.uz/aksiya', assetId: '00000000-0000-4000-9000-0000000000a1', durationMs: 15_000, skippableAfterMs: 5_000, assetStatus: 'ready', assetError: null },
+      { ...base, id: `${campaignId}_v2`, name: 'Pre-roll 30s (yangi)', format: 'video', placements: ['video_preroll'], status: 'in_review', clickUrl: 'https://example.uz', assetId: '00000000-0000-4000-9000-0000000000a2', durationMs: null, skippableAfterMs: null, assetStatus: 'processing', assetError: null },
+      { ...base, id: `${campaignId}_v3`, name: 'Pre-roll 3 daqiqa', format: 'video', placements: ['video_preroll'], status: 'in_review', clickUrl: null, assetId: '00000000-0000-4000-9000-0000000000a3', durationMs: null, skippableAfterMs: null, assetStatus: 'failed', assetError: 'AD_VIDEO_TOO_LONG' },
+      { ...base, id: `${campaignId}_a1`, name: 'Audio 20s', format: 'audio', placements: ['between_tracks'], status: 'approved', clickUrl: null, assetId: '00000000-0000-4000-9000-0000000000a4', durationMs: 20_000, skippableAfterMs: null, assetStatus: 'ready', assetError: null },
+    ];
+    creativeStore.set(campaignId, rows);
+  }
+  return rows;
+}

@@ -58,3 +58,16 @@ describe('fromApiSettings', () => {
     expect(back.minPayoutUzs).toBe(s.minPayoutUzs);
   });
 });
+
+describe('video reklama sozlamalari (W34)', () => {
+  it('video_ad_every_n_views va video_ad_skippable_after_sec — ikki tomonga', () => {
+    const v = { ...s, videoAdEveryNViews: 0, videoAdSkippableAfterSec: 7 };
+    expect(toSettingChanges(['videoAdEveryNViews', 'videoAdSkippableAfterSec'], v).changes).toEqual([
+      { key: 'video_ad_every_n_views', value: 0 },
+      { key: 'video_ad_skippable_after_sec', value: 7 },
+    ]);
+    expect(fromApiSettings({ video_ad_every_n_views: 4, video_ad_skippable_after_sec: 10 })).toMatchObject({ videoAdEveryNViews: 4, videoAdSkippableAfterSec: 10 });
+    expect(fromApiSettings({})).toMatchObject({ videoAdEveryNViews: 3, videoAdSkippableAfterSec: 5 });
+    expect(platformSettingsSchema.safeParse({ ...v, videoAdSkippableAfterSec: 61 }).success).toBe(false);
+  });
+});

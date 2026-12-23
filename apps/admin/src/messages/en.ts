@@ -195,7 +195,7 @@ export const en: DeepStrings<AdminMessages> = {
   settings: {
     sentForApproval: 'Sent for approval', sentForApprovalBody: '{count} setting(s) will take effect once another admin approves.', unsupported: 'These fields are not supported by the API yet and were not saved: {fields}',
     title: 'Settings', subtitle: 'Platform rules. Changes need a second approval and re-authentication.', tabPlayback: 'Playback & ads', tabSms: 'SMS', tabLocales: 'Languages',
-    tabApp: 'App', tabMoney: 'Finance', skipLimit: 'Skips per hour (free tier)', skipLimitHint: '0 — unlimited', adFrequency: 'Ad frequency', adFrequencyHint: 'For free users, after every N tracks',
+    tabApp: 'App', tabMoney: 'Finance', skipLimit: 'Skips per hour (free tier)', skipLimitHint: '0 — unlimited', adFrequency: 'Ad frequency', adFrequencyHint: 'For free users, after every N tracks', videoAdFrequency: 'Video ad frequency', videoAdFrequencyHint: 'For free users, before every Nth video (0 — off; no ads on YouTube videos)', videoAdSkip: 'Video ad skip, s', videoAdSkipHint: 'Seconds before the “Skip” button becomes available',
     minPlay: 'Minimum counted play (seconds)', minPlayHint: 'Used for royalties and stats. Default — 30 seconds', smsOrder: 'SMS provider order', smsOrderHint: 'If the first one fails, the next one is used',
     locales: 'Active languages', defaultLocale: 'Default language', announcement: 'Announcement banner', announcementHint: 'Shown to all users at the top of the app', announcementText: 'Announcement text ({locale})',
     tone: 'Style', toneInfo: 'Info', toneWarning: 'Warning', share: 'Platform share (%)', minPayout: 'Minimum payout (UZS)', saved: 'Settings saved', saveRequest: 'Save',
