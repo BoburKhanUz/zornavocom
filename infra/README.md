@@ -85,6 +85,9 @@ Foydalanuvchi ──HTTPS──> Cloudflare (DNS, WAF, DDoS, CDN, Access)
 
 ## 2. Serverni birinchi marta sozlash
 
+> **Server boshqa loyiha bilan umumiy bo'lsa** (80/443 band, masalan Docker'dagi Caddy): bu bo'lim o'rniga
+> `docs/DEPLOY-SHARED-SERVER.md` (edge rejimi `ZORNAVO_EDGE=caddy`, kichik server preset'i `ZORNAVO_PRESET=small`).
+
 **Kerak:** afzal.cloud'da Ubuntu 24.04 VPS (16 vCPU / 32 GB / NVMe), root kirish, o'zingizning SSH kalitingiz
 (`ssh-keygen -t ed25519`), GitHub Actions uchun alohida deploy kaliti.
 
@@ -535,6 +538,7 @@ infra/
 ├── backup/   Dockerfile, crontab, drill.sh, scripts/{common,backup-now,retention,sync-secondary,restore,verify-restore,
 │             wal-push,wal-fetch,logical-dump,logical-restore}.sh, sql/{sanity,fingerprint,drill-data}.sql
 ├── prod/     docker-compose.yml, compose.db.yml, compose.monitoring.yml, compose.db-host.yml, .env.prod.example,
-│             deploy.sh, secrets.sh, secrets/, traefik/, postgres/, pgbouncer/, redis/, monitoring/
+│             deploy.sh, secrets.sh, secrets/, traefik/, postgres/, pgbouncer/, redis/, monitoring/,
+│             compose.edge.yml + edge/ (umumiy serverdagi Caddy ortida), presets/compose.small.yml (~8 GB server)
 └── server/   bootstrap.sh, cloudflare-ips.sh, fetch-origin-pull-ca.sh, files/ (systemd, auditd)
 ```

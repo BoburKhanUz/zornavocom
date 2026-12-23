@@ -172,6 +172,15 @@ bo'lmasligi uchun zanjir:
    Mavjud serverda `edge` tarmog'i subnet'siz yaratilgan bo'lsa, bir marta
    `docker compose down && docker network rm zornavo_edge` qilib qayta ko'taring.
 
+**Umumiy server — edge Caddy rejimi (`ZORNAVO_EDGE=caddy`, `docs/DEPLOY-SHARED-SERVER.md`).** 80/443 boshqa loyihaning
+Caddy'sida, TLS o'sha yerda tugaydi, shuning uchun 1-2 qatlamlar (firewall, AOP) va `cloudflare-only` ishlatilmaydi.
+O'rniga: Caddy sayt fayli (`prod/edge/zornavo.caddy.tmpl`) `X-Forwarded-For`/`X-Real-IP` ni bitta haqiqiy klient IP'si
+bilan almashtiradi; `CF-Connecting-IP`/`CF-IPCountry` faqat so'rov Cloudflare oralig'idan kelganda o'tadi
+(`EDGE_CLOUDFLARE=true`), aks holda o'chiriladi. `EDGE_CLOUDFLARE_STRICT=true` — Cloudflare'ni chetlab kelgan
+so'rovlarga 403 (cloudflare-only o'rnini bosadi). Traefik `X-Forwarded-*` ga faqat `EDGE_PROXY_CIDRS` dan ishonadi,
+rate limit `traefik/edge/ratelimit.yml` (X-Forwarded-For, depth 1). API `TRUSTED_PROXY_CIDRS` = Traefik IP + Caddy
+tarmog'i (compose.edge.yml).
+
 **Tavsiya: zonaga xos (per-zone) AOP sertifikati.** Cloudflare'ning global AOP sertifikati barcha Cloudflare
 mijozlari uchun bir xil — boshqa Cloudflare hisobi o'z zonasini bizning origin IP'ga yo'naltirib mTLS'dan
 o'tishi (bizning WAF/Access qoidalarimizni chetlab) mumkin. Productionda o'z CA'ingiz bilan zonaga xos

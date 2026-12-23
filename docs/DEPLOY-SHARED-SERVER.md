@@ -1,132 +1,231 @@
-# Zornavo'ni boshqa loyiha ishlayotgan serverga joylash (GitHub Actions orqali)
+# Zornavo'ni boshqa loyiha ishlayotgan serverga joylash (edge Caddy + GitHub Actions)
 
-Bu yo'riqnoma serverda **boshqa loyiha allaqachon 80/443 portlarni egallagan** holat uchun. Alohida, bo'sh server
-bo'lsa — `infra/README.md` dagi to'liq yo'l (`infra/server/bootstrap.sh`) ishlatiladi.
+Bu yo'riqnoma **aynan shu server** uchun: Ubuntu 24.04, 4 vCPU, 7.8 GB RAM (boshqa loyiha ~1 GB ishlatadi), 4 GB swap,
+Docker 29 + Compose v5, server O'zbekistonda. 80/443 (TCP va UDP 443) portlarni boshqa loyihaning Docker'dagi Caddy'si
+— `edge-caddy-1` (`/opt/edge/compose.yml`) egallagan. Uning `Caddyfile`i faqat `import /etc/caddy/sites/*.caddy` qiladi:
+har bir sayt — `/opt/edge/sites/` dagi bitta fayl. Alohida, bo'sh server bo'lsa — `infra/README.md` dagi to'liq yo'l
+(`infra/server/bootstrap.sh`).
 
 ## Qanday ishlaydi
 
-1. `main` ga push (yoki Actions → **Deploy** → Run workflow → `production`).
-2. GitHub 7 ta Docker image yig'adi (api, api-migrate, worker, web, studio, admin, pg), Trivy bilan tekshiradi va
-   GHCR'ga (`ghcr.io/<owner>/zornavo-*`) yuklaydi.
-3. Production Environment'da tasdiqlovchi (Required reviewer) **Approve** bosadi.
-4. GitHub serverga SSH orqali kiradi, `infra/` papkasini `/opt/zornavo/infra` ga ko'chiradi va
-   `infra/prod/deploy.sh production deploy <sha>` ni chaqiradi: sirlarni ochish → image'larni tortish → migratsiya →
-   ishga tushirish → health tekshiruvi → xato bo'lsa avtomatik oldingi versiyaga qaytish.
-5. Zornavo'ning Traefik'i faqat `127.0.0.1:8080/8443` da tinglaydi. Serverdagi mavjud proxy (nginx) Zornavo
-   domenlarini SNI bo'yicha shu portga **shifrni ochmasdan** uzatadi; boshqa loyiha domenlari avvalgidek ishlaydi.
-
-Zornavo o'z Docker tarmoqlari, bazasi, Redis'i va volume'lari bilan alohida `zornavo` compose loyihasi sifatida
-ishlaydi — boshqa loyihaning konteynerlari, bazasi va fayllariga tegmaydi.
-
-## ⚠️ Umumiy serverda nima QILINMAYDI
-
-- `infra/server/bootstrap.sh` **ishga tushirilmaydi**: u SSH siyosati, firewall (DOCKER-USER), `/etc/docker/daemon.json`
-  ni o'zgartiradi — boshqa loyihaga ta'sir qiladi.
-- Boshqa loyihaning nginx `http` bloklari o'zgarmaydi; faqat `stream` bloki qo'shiladi (pastda) va 443 ni tinglash
-  `stream` ga o'tadi.
-
-## 1. Serverni tayyorlash (bir marta, root sifatida)
-
-Talab: Docker 24+ va `docker compose` v2, kamida 4 vCPU / 8 GB RAM / 80 GB disk (boshqa loyihadan tashqari).
-
-```bash
-# deploy foydalanuvchisi (GitHub shu nom bilan kiradi)
-adduser --disabled-password --gecos "" deploy
-usermod -aG docker deploy
-mkdir -p /opt/zornavo /etc/zornavo /run/zornavo
-chown -R deploy:deploy /opt/zornavo /run/zornavo
-
-# sops + age (sirlarni shifrlash)
-apt-get install -y age
-curl -fsSLo /usr/local/bin/sops https://github.com/getsops/sops/releases/download/v3.10.2/sops-v3.10.2.linux.amd64
-chmod +x /usr/local/bin/sops
-
-# age kaliti FAQAT serverda yaratiladi va hech qayerga yuborilmaydi
-age-keygen -o /etc/zornavo/age.key
-chown deploy:deploy /etc/zornavo/age.key && chmod 0400 /etc/zornavo/age.key
-grep "public key" /etc/zornavo/age.key     # shu "age1..." qatorini 3-qadamda ishlatasiz (bu ochiq kalit)
+```
+brauzer ──HTTPS──> Cloudflare (proxied) ──HTTPS──> edge-caddy-1 :443  (TLS: Let's Encrypt, Caddy o'zi oladi)
+                                                       │  /opt/edge/sites/zornavo.caddy
+                                                       │  HTTP, Docker tarmog'i `edge_default`
+                                                       ▼
+                                         zornavo-traefik:80 (Zornavo Traefik, host port YO'Q)
+                                                       │  zornavo_edge (ichki tarmoq)
+                                     api / web / studio / admin  (+ postgres, redis, meilisearch, worker ...)
 ```
 
-GitHub uchun alohida SSH kalit (o'z kompyuteringizda):
+- Zornavo alohida `zornavo` compose loyihasi: o'z tarmoqlari, bazasi, Redis'i, volume'lari. Boshqa loyihaning
+  konteynerlari, bazasi va fayllariga tegmaydi.
+- `ZORNAVO_EDGE=caddy` (edge rejimi): Traefik hostda hech qanday port ochmaydi, mavjud `edge_default` tarmog'iga
+  `zornavo-traefik` nomi bilan qo'shiladi (`infra/prod/compose.edge.yml`). Traefik konfiguratsiyasi —
+  `traefik/traefik.edge.yml`: oddiy HTTP, TLS/HTTPS yo'naltirish/Authenticated Origin Pulls yo'q (TLS Caddy'da).
+  Xavfsizlik sarlavhalari (HSTS va h.k.), siqish, rate limit, admin allowlist avvalgidek Traefik'da.
+- Boshqa loyiha stack'ida o'zgaradigan **yagona** narsa — `/opt/edge/sites/zornavo.caddy` fayli (biz yaratamiz, siz
+  ko'chirasiz).
+- `ZORNAVO_PRESET=small`: 8 GB umumiy server uchun xotira/CPU chegaralari (`infra/prod/presets/compose.small.yml`),
+  monitoring stack o'chiq. **4 vCPU'da preset shart**: standart compose'da worker/postgres `cpus: 6.0` — Docker bunday
+  konteynerni 4 yadroli hostda umuman yaratmaydi.
+
+### Klient IP'si (rate limit, audit, admin allowlist uchun)
+
+Caddy Zornavo'ga `X-Forwarded-For` va `X-Real-IP` ni **bitta** qiymat — haqiqiy klient IP'si bilan beradi; klient
+yuborgan qiymatlar hech qachon o'tmaydi.
+
+| `EDGE_CLOUDFLARE` | Klient IP qayerdan | Soxta sarlavhalar |
+| --- | --- | --- |
+| `true` (shu server, DNS Cloudflare orqali) | so'rov Cloudflare IP oralig'idan kelsa — `CF-Connecting-IP`; aks holda Caddy ko'rgan TCP manzil | Cloudflare bo'lmagan manbadan kelgan `CF-Connecting-IP`, `CF-IPCountry`, `CF-Ray`, `True-Client-IP` o'chiriladi |
+| `false` (oddiy DNS) | Caddy ko'rgan TCP manzil | barcha `CF-*` sarlavhalar o'chiriladi |
+
+Traefik `X-Forwarded-*` ga faqat `EDGE_PROXY_CIDRS` (Caddy tarmog'i, `172.18.0.0/16`) dan ishonadi; API esa faqat
+Traefik manzilidan (`TRUSTED_PROXY_CIDRS` = `172.30.10.2/32,172.18.0.0/16`, compose.edge.yml avtomatik qo'yadi).
+Cloudflare ro'yxati sayt fayliga `deploy.sh edge-site` paytida `cloudflare.com/ips` dan (`infra/server/cloudflare-ips.sh`)
+yoziladi, yuklab bo'lmasa git'dagi ro'yxatdan (`traefik/dynamic/cloudflare.yml`).
+
+`EDGE_CLOUDFLARE_STRICT=true` — Cloudflare'ni chetlab, server IP'siga to'g'ridan-to'g'ri kelgan so'rovlar 403 oladi
+(Cloudflare WAF/DDoS himoyasini aylanib o'tib bo'lmaydi). Hammasi ishlagach yoqish tavsiya etiladi (6-qadam).
+
+## ⚠️ Nima QILINMAYDI
+
+- `infra/server/bootstrap.sh` **ishga tushirilmaydi** (SSH, firewall/DOCKER-USER, `/etc/docker/daemon.json` ni
+  o'zgartiradi — boshqa loyihaga ta'sir qiladi). `infra/server/cloudflare-ips.sh apply` ham (u 80/443 ga firewall
+  qo'yadi — boshqa loyiha saytlarini ham kesadi).
+- `/opt/edge/compose.yml`, `/opt/edge/Caddyfile`, boshqa sayt fayllari (`lookly.caddy` va h.k.) **o'zgartirilmaydi**.
+  `edge_default` tarmog'ini o'chirmang/qayta yaratmang — uni `/opt/edge` stack'i boshqaradi.
+- `docker system prune`, `docker volume prune`, `docker network prune` ishlatilmaydi (boshqa loyihaning resurslari).
+  Faqat `docker image prune` (deploy.sh o'zi 14 kundan eski image'larni tozalaydi).
+- Sayt faylini Zornavo konteynerlari **healthy** bo'lmasdan oldin qo'shmang (aks holda Zornavo domenlari 502 beradi;
+  boshqa loyihaga ta'sir qilmaydi, lekin keraksiz).
+
+---
+
+## 1. Serverni tayyorlash (bir marta, `sudo` bilan)
+
+```bash
+# deploy foydalanuvchisi (GitHub Actions shu nom bilan SSH qiladi); docker guruhi — docker CLI uchun
+sudo adduser --disabled-password --gecos "" deploy
+sudo usermod -aG docker deploy
+sudo install -d -o deploy -g deploy -m 0755 /opt/zornavo
+sudo install -d -o root -g deploy -m 0750 /etc/zornavo
+
+# /run tmpfs (reboot'da tozalanadi): sirlar papkasi har yuklanishda qayta yaratiladi
+echo 'd /run/zornavo 0700 deploy deploy -' | sudo tee /etc/tmpfiles.d/zornavo.conf
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/zornavo.conf
+
+# sops + age (sirlarni shifrlash). sops — rasmiy GitHub release (checksum bilan tekshiring)
+sudo apt-get update && sudo apt-get install -y age
+SOPS_V=3.10.2
+curl -fsSLO "https://github.com/getsops/sops/releases/download/v${SOPS_V}/sops-v${SOPS_V}.linux.amd64"
+curl -fsSLO "https://github.com/getsops/sops/releases/download/v${SOPS_V}/sops-v${SOPS_V}.checksums.txt"
+grep " sops-v${SOPS_V}.linux.amd64\$" "sops-v${SOPS_V}.checksums.txt" | sha256sum -c -
+sudo install -m 0755 "sops-v${SOPS_V}.linux.amd64" /usr/local/bin/sops && rm -f sops-v${SOPS_V}.*
+sops --version
+
+# Server age kaliti — FAQAT shu serverda yaratiladi va hech qayerga ko'chirilmaydi
+sudo -u deploy age-keygen -o /tmp/age.key
+sudo install -o deploy -g deploy -m 0400 /tmp/age.key /etc/zornavo/age.key && sudo shred -u /tmp/age.key
+sudo -u deploy age-keygen -y /etc/zornavo/age.key     # "age1..." — server PUBLIC kaliti (3-qadamda kerak)
+```
+
+GitHub Actions uchun alohida SSH kalit (**o'z kompyuteringizda**):
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/zornavo-deploy -N "" -C github-actions-deploy
+cat ~/.ssh/zornavo-deploy.pub     # quyidagi authorized_keys ga
 ```
 
-`~/.ssh/zornavo-deploy.pub` mazmunini serverda `/home/deploy/.ssh/authorized_keys` ga qo'shing
-(`chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys`, egasi `deploy`).
+Serverda:
 
-## 2. Mavjud nginx'ni ulash (SNI passthrough)
-
-Zornavo TLS'ni o'zi (Cloudflare Origin sertifikati + Authenticated Origin Pulls) boshqaradi, shuning uchun nginx
-shifrni ochmaydi — faqat SNI'ga qarab uzatadi. Asl manzil PROXY protocol bilan saqlanadi.
-
-1. Boshqa loyihaning `listen 443 ssl` qatorlarini `listen 127.0.0.1:4443 ssl` ga o'zgartiring
-   (`grep -rn "listen.*443" /etc/nginx/`). Agar ular `$remote_addr` dan foydalansa, o'sha server bloklariga
-   `listen 127.0.0.1:4443 ssl proxy_protocol;` va `set_real_ip_from 127.0.0.1; real_ip_header proxy_protocol;` qo'shing.
-2. `/etc/nginx/nginx.conf` ning eng oxiriga (`http {}` dan tashqarida):
-
-```nginx
-stream {
-    map $ssl_preread_server_name $zn_upstream {
-        zornavo.com          zornavo;
-        www.zornavo.com      zornavo;
-        ~^[a-z0-9-]+\.zornavo\.com$  zornavo;
-        default              other;
-    }
-    upstream zornavo { server 127.0.0.1:8443; }
-    upstream other   { server 127.0.0.1:4443; }
-    server {
-        listen 443;
-        listen [::]:443;
-        ssl_preread on;
-        proxy_protocol on;
-        proxy_pass $zn_upstream;
-    }
-}
+```bash
+sudo install -d -o deploy -g deploy -m 0700 /home/deploy/.ssh
+echo 'ssh-ed25519 AAAA...  github-actions-deploy' | sudo tee -a /home/deploy/.ssh/authorized_keys
+sudo chown deploy:deploy /home/deploy/.ssh/authorized_keys && sudo chmod 0600 /home/deploy/.ssh/authorized_keys
 ```
 
-3. 80-port (HTTP → HTTPS yo'naltirish) uchun boshqa loyihaning `http` qismiga:
+Edge tarmog'ini tekshirish (nomi va subnet'i `.env`dagi `EDGE_NETWORK` / `EDGE_PROXY_CIDRS` ga mos bo'lishi kerak):
 
-```nginx
-server {
-    listen 80;
-    server_name zornavo.com *.zornavo.com;
-    return 301 https://$host$request_uri;
-}
+```bash
+sudo docker inspect edge-caddy-1 --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{$v.IPAddress}}{{"\n"}}{{end}}'
+#   edge-lookly 172.20.0.3
+#   edge_default 172.18.0.2        <- Zornavo shu tarmoqqa qo'shiladi
+sudo docker network inspect edge_default --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'   # 172.18.0.0/16
+sudo docker network inspect edge_default --format '{{range .Containers}}{{.Name}} {{end}}'     # faqat edge-caddy-1
 ```
 
-4. Tekshirish va qayta yuklash: `nginx -t && systemctl reload nginx`. `stream` moduli yo'q bo'lsa:
-   `apt-get install -y libnginx-mod-stream`.
+> **Nega `edge_default`?** U `/opt/edge` stack'ining standart tarmog'i, unda faqat `edge-caddy-1` bor — boshqa loyiha
+> fayllarini o'zgartirmasdan ulanish mumkin. Muqobil: alohida `edge-zornavo` tarmog'i (`docker network create
+> edge-zornavo` + `/opt/edge/compose.yml` da caddy'ga shu tarmoqni qo'shish) — Caddy bilan Zornavo orasida boshqa hech
+> kim bo'lmaydi, lekin boshqa loyihaning compose faylini o'zgartirishni talab qiladi. Shunday qilsangiz:
+> `EDGE_NETWORK=edge-zornavo`, `EDGE_PROXY_CIDRS=<uning subnet'i>`. Agar keyinchalik `/opt/edge` ga yangi servis
+> qo'shilsa (u ham `edge_default` da bo'ladi va Traefik uning `X-Forwarded-*` sarlavhalariga ishonadi), shu variantga o'ting.
 
-> Caddy yoki Traefik ishlatilsa ham xuddi shu g'oya: Zornavo domenlari uchun TCP/SNI passthrough
-> `127.0.0.1:8443` ga, PROXY protocol v2 yoqilgan holda.
+## 2. Cloudflare R2 (media va backup ombori)
 
-## 3. Sirlar (production.env)
+Cloudflare → **R2** → Create bucket (Location: Automatic yoki Eastern Europe):
 
-O'z kompyuteringizda (repo ichida):
+| Bucket | Vazifasi | Ommaviy? |
+| --- | --- | --- |
+| `zornavo-media` | HLS segmentlari, muqovalar (worker yozadi) | Ha — **Custom domain** `cdn.zornavo.com` (bucket → Settings → Custom Domains). `r2.dev` URL o'chiq |
+| `zornavo-originals` | artist yuklagan asl audio/video (presigned PUT, katta fayl — multipart) | Yo'q |
+| `zornavo-uploads` | muqova, avatar, banner, matn (presigned PUT) | Yo'q |
+| `zornavo-private` | ariza hujjatlari, shartnomalar, ma'lumot eksporti (`S3_BUCKET_PRIVATE_LOCAL`) | Yo'q |
+| `zornavo-backups` | WAL-G, mantiqiy dump (shifrlangan) | Yo'q |
 
-1. `infra/.sops.yaml` ga 1-qadamdagi server **public key** (`age1...`) va o'zingizning (egasining) age public kalitingizni
-   yozing (namuna kalitlar bilan `secrets.sh` ishlamaydi). Egasining kaliti: `age-keygen -o ~/zornavo-owner.age`
-   (yopiq qismi faqat sizda, parol menejerida saqlanadi).
-2. `cp infra/prod/.env.prod.example /tmp/production.env` va to'ldiring (`change-me` qiymatlar, `IMAGE_REGISTRY=ghcr.io/<owner>`,
-   `WORKER_ENABLED=true`; batafsil `docs/runbooks/first-deploy.md` → 3). Umumiy server uchun albatta:
+**API tokenlar** (R2 → Manage R2 API Tokens → Create API token → *Object Read & Write*, **Apply to specific buckets
+only**). Har birini alohida yarating — Access Key ID / Secret faqat bir marta ko'rsatiladi, darhol `production.env` ga:
+
+| Token | Ruxsat | Bucket'lar | `.env` kalitlari |
+| --- | --- | --- | --- |
+| zornavo-app | Object Read & Write | media, originals, uploads, private, backups | `APP_R2_ACCESS_KEY_ID`, `APP_R2_SECRET_ACCESS_KEY` |
+| zornavo-backup | Object Read & Write | **faqat** backups | `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` |
+| zornavo-media-ro | Object Read only | originals, backups | `MEDIA_R2_RO_ACCESS_KEY_ID`, `MEDIA_R2_RO_SECRET_ACCESS_KEY` |
+
+`R2_ACCOUNT_ID` — R2 bosh sahifasidagi Account ID.
+
+**CORS** — brauzer fayllarni to'g'ridan-to'g'ri R2'ga yuklaydi: web (`zornavo.com` — avatar), studio (`artist.`,
+`leybl.`), admin (reklama kreativlari, hujjatlar). Kod faqat imzolangan **PUT** ishlatadi (`Content-Type` va
+`Content-Length` imzoga kiradi; `Content-Length`ni brauzer o'zi qo'yadi). Katta audio multipart: har qism uchun PUT,
+javobdagi **`ETag`** o'qiladi — `ExposeHeaders` da bo'lishi shart. POST (form upload) ishlatilmaydi. `label.` sahifa
+bermaydi (`leybl.` ga yo'naltiriladi), lekin zarari yo'q. Quyidagini `zornavo-originals`, `zornavo-uploads` va
+`zornavo-private` ga qo'ying (bucket → Settings → CORS Policy → Edit, JSON):
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://zornavo.com",
+      "https://artist.zornavo.com",
+      "https://leybl.zornavo.com",
+      "https://label.zornavo.com",
+      "https://admin.zornavo.com"
+    ],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+`zornavo-media` (CDN) uchun: `AllowedOrigins` yuqoridagidek + `"AllowedMethods": ["GET", "HEAD"]`,
+`"AllowedHeaders": ["Range"]`, `"ExposeHeaders": ["Content-Length", "Content-Range", "ETag"]` (web pleyer HLS'ni
+`fetch`/XHR bilan oladi).
+
+> **Ma'lumotlarni lokalizatsiya qilish (ZRU-547).** Server va PostgreSQL O'zbekistonda — asosiy talab bajarilgan.
+> Lekin **DB backup'lari (WAL-G, mantiqiy dump)** shifrlangan holda R2'ga (chet elda) ketadi, `zornavo-private`
+> (shartnoma/ariza hujjatlari) ham hozir R2'da. Mamlakat ichida ham nusxa saqlash shartmi — **yurist bilan
+> tasdiqlang**. Kerak bo'lsa: ikkinchi backup manzili O'zbekistondagi S3-mos omborga qaratiladi —
+> `SECONDARY_S3_ENDPOINT=https://s3.<provayder>.uz`, `SECONDARY_S3_REGION`, `SECONDARY_S3_BUCKET`, `SECONDARY_WO_*`
+> (faqat yozish) va `SECONDARY_RO_*` (faqat o'qish) kalitlari; yoki asosiy WAL-G omborini to'liq ko'chirish —
+> `BACKUP_S3_ENDPOINT`/`BACKUP_S3_REGION`/`BACKUP_S3_PROVIDER=Other` (`.env.prod.example` → Backup).
+
+## 3. Sirlar (`production.env` → sops)
+
+O'z kompyuteringizda, repo ichida (sops va age o'rnatilgan bo'lsin):
+
+1. Egasining offline age kaliti (server yo'qolsa tiklash uchun; yopiq qismi faqat sizda — parol menejeri/USB):
+   `age-keygen -o ~/zornavo-owner.age` → `age-keygen -y ~/zornavo-owner.age` (public).
+2. `infra/.sops.yaml` → `production` qoidasidagi ikkita namuna kalitni **server public kaliti** (1-qadam) va
+   **egasining public kaliti** bilan almashtiring. (Namuna turganda `secrets.sh` ishlamaydi.)
+3. `cp infra/prod/.env.prod.example /tmp/production.env` va to'ldiring. Parollar: `openssl rand -hex 32`
+   (`change-me` qolmasin; API productionda namuna qiymat bilan ishga tushmaydi). Shu server uchun albatta:
 
 ```dotenv
-TRAEFIK_BIND=127.0.0.1
-TRAEFIK_HTTP_PORT=8080
-TRAEFIK_HTTPS_PORT=8443
+DOMAIN=zornavo.com
+IMAGE_REGISTRY=ghcr.io/<github-owner>        # kichik harflarda
+WORKER_ENABLED=true
+OBSERVABILITY_ENABLED=false
+
+# Umumiy server: edge Caddy + kichik preset
+ZORNAVO_EDGE=caddy
+ZORNAVO_PRESET=small
+EDGE_NETWORK=edge_default
+EDGE_PROXY_CIDRS=172.18.0.0/16
+EDGE_CLOUDFLARE=true                 # DNS Cloudflare orqali (proxied). Oddiy DNS bo'lsa: false
+EDGE_CLOUDFLARE_STRICT=false         # hammasi ishlagach true (6-qadam)
+# MONITORING_ENABLED=                # bo'sh: small preset'da o'chiq (RAM). Yoqish: true (+~1.5-2.5 GB)
+
+# Edge rejimida ishlatilmaydi (TLS Caddy'da), bo'sh qoldiring:
+TRAEFIK_BIND=
+TLS_MODE=origin
+CF_DNS_API_TOKEN=
 ```
 
-   Boshqa loyiha Docker tarmoqlari `172.30.10.0/24` yoki `172.30.20.0/24` bilan to'qnashsa (`docker network inspect`),
-   `EDGE_SUBNET`, `TRAEFIK_EDGE_IP`, `EGRESS_SUBNET` ni o'zgartiring va `infra/prod/traefik/traefik.yml` dagi
-   `proxyProtocol.trustedIPs` shlyuzlarini moslang.
-3. `infra/prod/secrets.sh encrypt production /tmp/production.env && shred -u /tmp/production.env`
-4. `infra/prod/secrets.sh check production` → `infra/prod/secrets/production.env.sops` ni commit qiling
-   (u shifrlangan; ochiq fayl hech qachon commit qilinmaydi).
+   Tarmoqlar: Zornavo `172.30.10.0/24` (`EDGE_SUBNET`) va `172.30.20.0/24` (`EGRESS_SUBNET`) ishlatadi; serverdagi
+   `172.17-20.x` bilan to'qnashmaydi. Ichki tarmoqlar (`backend`, `db`, ...) Docker'ning bo'sh pool'idan oladi.
+4. Shifrlash va commit:
 
-SMS, to'lov, Google/Apple/Telegram kalitlari bu faylga emas — ishga tushgach admin panel → **Integratsiyalar** da
-kiritiladi (shifrlangan holda bazada saqlanadi).
+```bash
+infra/prod/secrets.sh encrypt production /tmp/production.env && shred -u /tmp/production.env
+infra/prod/secrets.sh check production
+git add infra/.sops.yaml infra/prod/secrets/production.env.sops && git commit -m "infra: production secrets (sops)"
+```
+
+   Keyin o'zgartirish: `infra/prod/secrets.sh edit production` → commit → deploy.
+   SMS, to'lov, Google/Apple/Telegram kalitlari bu faylga emas — ishga tushgach admin → **Integratsiyalar** da.
 
 ## 4. GitHub sozlamalari
 
@@ -138,33 +237,173 @@ kiritiladi (shifrlangan holda bazada saqlanadi).
 | Secret | `SSH_PORT` | `22` (yoki o'zingizniki) |
 | Secret | `SSH_USER` | `deploy` |
 | Secret | `SSH_PRIVATE_KEY` | `~/.ssh/zornavo-deploy` faylining **to'liq** mazmuni |
-| Secret | `SSH_KNOWN_HOSTS` | `ssh-keyscan -p 22 -t ed25519 <IP>` natijasi |
+| Secret | `SSH_KNOWN_HOSTS` | `ssh-keyscan -p 22 -t ed25519 <server IP>` natijasi (barmoq izini serverda `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` bilan solishtiring) |
 | Variable | `PUBLIC_API_URL` | `https://api.zornavo.com` |
 | Variable | `DEPLOY_PATH` | `/opt/zornavo` |
 
-Environment himoyasi: **Required reviewers** (o'zingiz) va **Deployment branches: `main`**.
+Himoya: **Required reviewers** — o'zingiz. **Deployment branches and tags → Selected branches**: `main`.
+
+- `main` ga push → avtomatik build → production (tasdiq bilan).
+- Dev branch'dan (`claude/pensive-pasteur-nvbqjl`) to'g'ridan-to'g'ri chiqarish: Deployment branches ro'yxatiga shu
+  branch nomini qo'shing, keyin **Actions → Deploy → Run workflow → Branch: o'sha branch, environment: production**.
+  Ro'yxatda bo'lmagan branch'dan ishga tushirilsa, GitHub job'ni Environment qoidasi bilan rad etadi. Xavfsizroq
+  yo'l — PR orqali `main` ga birlashtirish.
 
 **Settings → Secrets and variables → Actions → Variables:** `STAGING_ENABLED=false`,
-`NEXT_PUBLIC_API_URL=https://api.zornavo.com`.
+`NEXT_PUBLIC_API_URL=https://api.zornavo.com`. **Settings → Actions → General → Workflow permissions:** Read.
 
-**Settings → Actions → General → Workflow permissions:** Read repository contents (image'lar uchun `packages: write`
-workflow o'zida so'raladi).
+GHCR'ga kirish deploy paytida avtomatik (vaqtinchalik `GITHUB_TOKEN`, oxirida logout). Workflow butun `infra/`
+papkasini (`dev/` dan tashqari) `rsync` bilan `/opt/zornavo/infra` ga yuboradi — `compose.edge.yml`, `presets/`,
+`edge/`, `traefik/traefik.edge.yml` ham.
 
-GHCR'ga kirish deploy paytida avtomatik (workflow vaqtinchalik `GITHUB_TOKEN` bilan login qilib, oxirida logout qiladi).
+## 5. DNS (Cloudflare, `zornavo.com` zonasi)
 
-## 5. Birinchi deploy
+`@`, `www`, `api`, `artist`, `leybl`, `label`, `admin` → `A` server IP (IPv6 bo'lsa `AAAA` ham), **Proxied** (to'q
+sariq bulut). `grafana`/`status` faqat `MONITORING_ENABLED=true` bo'lsa, `errors` — `OBSERVABILITY_ENABLED=true` bo'lsa.
+`cdn` — R2 custom domain (2-qadam, Cloudflare o'zi qo'shadi).
 
-1. DNS (Cloudflare, `zornavo.com` zonasi): `@`, `www`, `api`, `artist`, `leybl`, `label`, `admin` → server IP,
-   **Proxied**. SSL/TLS: **Full (strict)**, Authenticated Origin Pulls: **on**. Origin sertifikati:
-   `infra/README.md` → "Cloudflare".
-2. Kodni `main` ga birlashtiring (PR) → Actions → **Deploy** avtomatik boshlanadi → production bosqichida **Approve**.
-3. Tekshirish: `https://api.zornavo.com/health`, `https://zornavo.com`, `https://admin.zornavo.com`.
-4. Birinchi super admin: `docs/runbooks/first-deploy.md` → 7-bo'lim.
+- **SSL/TLS → Overview → Full (strict).** Edge Caddy har bir domen uchun haqiqiy Let's Encrypt sertifikatini oladi,
+  shuning uchun strict ishlaydi; Cloudflare Origin CA sertifikati va Authenticated Origin Pulls **kerak emas**
+  (edge rejimida ishlatilmaydi).
+- Sertifikat HTTP-01 challenge bilan olinadi: Let's Encrypt `http://<domen>/.well-known/acme-challenge/...` ni
+  Cloudflare orqali so'raydi. **Always Use HTTPS** yoqilgan qolishi mumkin (odatda challenge'ga xalaqit bermaydi;
+  Caddy keyingi yangilashlarda HTTPS orqali ham javob beradi). Lekin WAF/Firewall qoidasi, "Under Attack" rejimi yoki Bot Fight `/.well-known/acme-challenge/`
+  ni bloklamasin. Birinchi sertifikat olinmasa (Caddy logida `challenge failed`): vaqtincha yozuvlarni **DNS only**
+  (kulrang) qiling, sertifikat olingach yana Proxied.
+- **SSL/TLS → Edge Certificates:** Minimum TLS 1.2, HSTS'ni Cloudflare'da yoqish shart emas (Traefik yuboradi).
 
-Server qayta yoqilgandan keyin (bootstrap'siz serverda systemd xizmati yo'q):
+**Cloudflare'siz (oddiy DNS) variant:** yozuvlar to'g'ridan-to'g'ri server IP'siga, `.env` da `EDGE_CLOUDFLARE=false`
+(va `EDGE_CLOUDFLARE_STRICT=false`). Caddy sertifikatni HTTP-01 yoki TLS-ALPN-01 bilan oladi; klient IP — TCP manzil.
+
+## 6. Birinchi deploy
+
+1. Kodni `main` ga birlashtiring (yoki 4-qadamdagi qo'lda yo'l) → Actions → **Deploy** → build (7 ta image, Trivy) →
+   production'da **Approve**. Server tomonda `deploy.sh production deploy <sha>`: sirlarni ochish → `edge_default`
+   tarmog'ini tekshirish → pull → migratsiya → `up` → health → xato bo'lsa avtomatik rollback.
+   Birinchi ishga tushishda ClamAV imzo bazasini yuklaydi (5-15 daqiqa), worker uni kutadi.
+   Bu bosqichda **"Tashqi health check" qadami xato beradi** — Caddy hali Zornavo domenlarini bilmaydi (keyingi qadam).
+   Shu sababli workflow rollback qilmoqchi bo'ladi; birinchi deployda qaytariladigan versiya yo'q — konteynerlar
+   ishlab qoladi. Tekshirish:
 
 ```bash
-sudo -u deploy /opt/zornavo/infra/prod/deploy.sh production up
+sudo -u deploy /opt/zornavo/infra/prod/deploy.sh production status     # hammasi running / healthy
+sudo docker run --rm --network edge_default curlimages/curl -s -o /dev/null -w '%{http_code}\n' \
+  -H 'Host: api.zornavo.com' http://zornavo-traefik/health        # 200
 ```
 
-Orqaga qaytish: `sudo -u deploy /opt/zornavo/infra/prod/deploy.sh production rollback`.
+2. Caddy sayt faylini yaratish va ulash (**faqat** yuqoridagi tekshiruvlar o'tgach):
+
+```bash
+sudo -u deploy /opt/zornavo/infra/prod/deploy.sh production edge-site     # -> /run/zornavo/production/zornavo.caddy
+sudo cat /run/zornavo/production/zornavo.caddy                            # ko'rib chiqing
+sudo install -m 0644 -o root -g root /run/zornavo/production/zornavo.caddy /opt/edge/sites/zornavo.caddy
+sudo docker exec edge-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile   # "Valid configuration"
+sudo /opt/edge/reload.sh
+sudo docker logs --since 5m edge-caddy-1 2>&1 | grep -E 'zornavo|error' | tail -20   # "certificate obtained successfully"
+```
+
+   `validate` xato bersa — `reload.sh` ni ishga tushirmang, faylni o'chiring (`sudo rm /opt/edge/sites/zornavo.caddy`)
+   va xatoni yuboring. Boshqa loyiha saytlari tekshiruvi: `curl -sI https://lookly.uz | head -1`.
+
+3. Tashqi tekshiruv (o'z kompyuteringizdan):
+
+```bash
+curl -sS https://api.zornavo.com/health                       # {"status":"ok",...}
+curl -sSI https://zornavo.com | head -5                       # 200, strict-transport-security
+curl -sSI https://www.zornavo.com/foo | grep -i location      # https://zornavo.com/foo
+curl -sSI http://zornavo.com | head -3                        # 301/308 -> https
+curl -sSI https://label.zornavo.com | grep -i location        # https://leybl.zornavo.com/
+curl -sSI https://admin.zornavo.com | head -1
+# Klient IP to'g'ri aniqlanayotganini Traefik access logida ko'rish (serverda; o'z IP'ingiz chiqishi kerak,
+# Cloudflare yoki 172.x emas):
+sudo docker logs --since 2m zornavo-traefik-1 2>&1 | grep -o '"ClientHost":"[^"]*"' | sort | uniq -c | tail
+```
+
+4. GitHub'da **Deploy** ni qayta ishga tushiring (yoki keyingi push) — endi tashqi health check ham o'tadi.
+5. Hammasi ishlasa: `infra/prod/secrets.sh edit production` → `EDGE_CLOUDFLARE_STRICT=true` → commit → deploy →
+   `deploy.sh production edge-site` → 2-banddagi `install` + `validate` + `reload.sh` (sayt fayli o'zgargan bo'lsa,
+   `diff /opt/edge/sites/zornavo.caddy /run/zornavo/production/zornavo.caddy`). Tekshirish:
+   `curl -sk --resolve api.zornavo.com:443:<server IP> https://api.zornavo.com/health -o /dev/null -w '%{http_code}\n'` → `403`.
+
+**Birinchi super admin:** `docs/runbooks/first-deploy.md` → 7-bo'lim. U yerdagi `dc` — quyidagi yordamchi:
+
+```bash
+sudo -iu deploy
+cd /opt/zornavo/infra/prod
+dc() { docker compose --project-directory . --env-file /run/zornavo/production/production.env \
+  --env-file /opt/zornavo/state/production/image-tag.env -f docker-compose.yml -f compose.db.yml \
+  -f compose.edge.yml -f presets/compose.small.yml --profile worker "$@"; }
+```
+
+## 7. Kundalik ishlar
+
+```bash
+D=/opt/zornavo/infra/prod/deploy.sh
+sudo -u deploy $D production status            # holat + joriy/oldingi versiya, edge va preset rejimi
+sudo -u deploy $D production rollback          # oldingi muvaffaqiyatli versiyaga (migratsiyalar qaytmaydi)
+sudo -u deploy $D production up                # joriy versiyani qayta ko'tarish (sirlarni qayta ochadi)
+sudo -u deploy $D production edge-site -       # Caddy sayt faylini ekranga chiqarish
+```
+
+**Reboot'dan keyin**: `/run/zornavo` (sirlar) tozalanadi, `bootstrap.sh` siz serverda systemd xizmati yo'q. Bir marta
+`deploy` foydalanuvchisining crontab'iga qo'shing (`sudo crontab -u deploy -e`):
+
+```cron
+@reboot sleep 60 && /opt/zornavo/infra/prod/deploy.sh production up >>/opt/zornavo/state/production/reboot.log 2>&1
+```
+
+Cloudflare IP ro'yxati o'zgarsa (yiliga 1-2 marta): `deploy.sh production edge-site` → `diff` → `install` + `reload.sh`.
+
+## 8. RAM byudjeti (small preset)
+
+Chegara (limit) — konteyner undan oshsa OOM; odatiy RSS — bo'sh/o'rtacha yuklamada kutiladigan iste'mol (taxmin).
+
+| Servis | Limit | Odatiy RSS | Izoh |
+| --- | ---: | ---: | --- |
+| postgres | 1.5 GB | 0.4-0.8 GB | shared_buffers 384MB, max_connections 100, work_mem 8MB |
+| pgbouncer | 256 MB | ~10 MB | o'zgarmagan |
+| backup (WAL-G cron) | 1 GB | ~30 MB (backup paytida 200-400 MB) | WALG_UPLOAD_CONCURRENCY 2 |
+| postgres-exporter | 128 MB | ~20 MB | |
+| redis | 256 MB | 20-60 MB | maxmemory 160MB, `noeviction` (BullMQ) |
+| meilisearch | 512 MB | 100-250 MB | MEILI_MAX_INDEXING_MEMORY 256Mb, 1 thread |
+| api ×1 | 768 MB | 250-350 MB | Node heap 512MB |
+| worker | 1.5 GB | ~200 MB (FFmpeg paytida 0.6-1.0 GB) | media concurrency 1, boshqa navbatlar 2 |
+| clamav | 1.5 GB | 1.0-1.3 GB | doimiy (imzo bazasi xotirada), ConcurrentDatabaseReload no |
+| web | 512 MB | 150-250 MB | Next.js kesh tmpfs 128MB |
+| studio | 512 MB | 120-200 MB | |
+| admin | 384 MB | 100-150 MB | |
+| traefik | 256 MB | 50-80 MB | |
+| socket-proxy | 64 MB | ~10 MB | |
+| **Jami Zornavo** | (9.3 GB limitlar yig'indisi) | **~3.0-3.5 GB** odatiy, **~4.5-5 GB** cho'qqi | |
+
+Server: 7.8 GB − boshqa loyiha ~1 GB − OS/Docker/sahifa keshi ~0.7 GB ≈ **6 GB** Zornavo uchun + 4 GB swap. Odatiy
+yuklamada ~2.5 GB zaxira qoladi. Limitlar yig'indisi RAM'dan katta — bu normal (hamma bir vaqtda cho'qqiga chiqmaydi);
+xavf belgilari: `free -h` da `available` < 500 MB, swap faol ishlatilsa, `dmesg | grep -i oom`.
+
+Qo'shimcha tejash dastaklari: monitoring o'chiq (standart); `API_REPLICAS` — preset 1 ta qiladi (2 ta: +~300 MB);
+ClamAV eng katta doimiy iste'molchi — o'chirish yuklangan fayllarni virus tekshiruvisiz qoldiradi (tavsiya etilmaydi).
+
+Kuzatish:
+
+```bash
+sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.CPUPerc}}'
+free -h && swapon --show
+sudo docker ps --filter name=zornavo --format '{{.Names}} {{.Status}}' | grep -v healthy   # muammoli konteynerlar
+sudo dmesg -T | grep -i -E 'oom|killed process' | tail
+```
+
+## 9. Muammolar
+
+| Belgi | Sabab / yechim |
+| --- | --- |
+| deploy: `'edge_default' Docker tarmog'i yo'q` | edge Caddy ishlamayapti yoki tarmoq nomi boshqa — 1-qadamdagi `docker inspect`, `EDGE_NETWORK` |
+| deploy: `range of CPUs is from 0.01 to 4.00` | `ZORNAVO_PRESET=small` berilmagan |
+| Zornavo domenlari 502 | Traefik ishlamayapti: `deploy.sh production status`, `docker logs zornavo-traefik-1` |
+| Cloudflare 526 | Caddy'da hali sertifikat yo'q — Caddy logi; 5-qadamdagi ACME eslatmasi |
+| Hamma so'rovlar bitta IP'dan (172.18.x) ko'rinadi | `EDGE_PROXY_CIDRS` Caddy subnet'iga mos emas; `.env` → `up` |
+| `EDGE_CLOUDFLARE_STRICT=true` dan keyin hamma 403 | DNS Proxied emas (kulrang) — Cloudflare'da yoqing yoki strict'ni o'chiring |
+| Yuklash (upload) CORS xatosi | 2-qadamdagi R2 CORS JSON, `ExposeHeaders: ETag` |
+
+**Eski usul** (host'dagi nginx `stream` SNI passthrough, Traefik `TRAEFIK_BIND=127.0.0.1` / `TRAEFIK_HTTP_PORT` /
+`TRAEFIK_HTTPS_PORT` loopback portlarda, PROXY protocol) kodda saqlangan, lekin bu serverda ishlatilmaydi — bu yerda
+80/443 Docker'dagi Caddy'da va TLS'ni u tugatadi.

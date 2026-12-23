@@ -1,0 +1,84 @@
+# Zornavo — umumiy edge Caddy (edge-caddy-1, /opt/edge) uchun sayt fayli.
+# __GENERATED_NOTE__
+# Joyi: /opt/edge/sites/zornavo.caddy, qo'llash: sudo /opt/edge/reload.sh (docs/DEPLOY-SHARED-SERVER.md).
+#
+# Caddy: TLS (Let's Encrypt sertifikatlarini o'zi oladi/yangilaydi), HTTP->HTTPS, www -> apex.
+# So'rovlar oddiy HTTP bilan Zornavo Traefik'iga (__UPSTREAM__, umumiy Docker tarmog'i) uzatiladi;
+# Traefik host'larga qarab api/web/studio/admin'ga yo'naltiradi.
+#
+# Klient IP'si: X-Forwarded-For va X-Real-IP Zornavo'ga bitta qiymat bilan — haqiqiy klient manzili — beriladi.
+# Klient yuborgan X-Real-IP / X-Forwarded-For hech qachon o'tmaydi; CF-Connecting-IP va CF-IPCountry faqat
+# so'rov haqiqatan Cloudflare manzilidan kelganda (EDGE_CLOUDFLARE=true) o'tadi, aks holda o'chiriladi.
+# Rejim: __MODE__
+
+# Snippet nomlari `zornavo_` bilan boshlanadi — boshqa sayt fayllaridagi nomlar bilan to'qnashmasligi uchun.
+(zornavo_client_ip) {
+	# >>> cloudflare
+	# Cloudflare IP oralig'idan kelgan va to'g'ri CF-Connecting-IP'li so'rov: klient IP — CF-Connecting-IP.
+	# Ro'yxat infra/server/cloudflare-ips.sh manbasidan (cloudflare.com/ips) yoki traefik/dynamic/cloudflare.yml'dan.
+	@zornavo_via_cf {
+		remote_ip __CF_RANGES__
+		header_regexp CF-Connecting-IP ^[0-9A-Fa-f:.]{2,45}$
+	}
+	@zornavo_not_via_cf not {
+		remote_ip __CF_RANGES__
+		header_regexp CF-Connecting-IP ^[0-9A-Fa-f:.]{2,45}$
+	}
+	vars @zornavo_via_cf zornavo_client_ip {http.request.header.CF-Connecting-IP}
+	vars @zornavo_not_via_cf zornavo_client_ip {http.request.remote.host}
+	# Cloudflare bo'lmagan manbadan kelgan soxta Cloudflare sarlavhalari o'chiriladi.
+	request_header @zornavo_not_via_cf -CF-Connecting-IP
+	request_header @zornavo_not_via_cf -CF-IPCountry
+	request_header @zornavo_not_via_cf -CF-Ray
+	request_header @zornavo_not_via_cf -True-Client-IP
+	# <<< cloudflare
+	# >>> cloudflare-strict
+	# EDGE_CLOUDFLARE_STRICT=true: origin'ga to'g'ridan-to'g'ri (Cloudflare'ni chetlab) kelgan so'rovlar rad etiladi.
+	# (ACME HTTP-01 challenge'lariga ta'sir qilmaydi — ularni Caddy sayt yo'nalishlaridan oldin o'zi javob beradi.)
+	@zornavo_direct not remote_ip __CF_RANGES__
+	respond @zornavo_direct "Forbidden" 403
+	# <<< cloudflare-strict
+	# >>> direct
+	# Cloudflare'siz (oddiy DNS): klient IP — TCP manzili; Cloudflare sarlavhalariga ishonilmaydi.
+	vars zornavo_client_ip {http.request.remote.host}
+	request_header -CF-Connecting-IP
+	request_header -CF-IPCountry
+	request_header -CF-Ray
+	request_header -True-Client-IP
+	# <<< direct
+}
+
+(zornavo_upstream) {
+	# API so'rov tanasi chegarasi (Traefik api-body-limit bilan bir xil: 10 MB). Audio/video/rasm fayllar
+	# R2'ga presigned URL orqali to'g'ridan-to'g'ri yuklanadi — bu yerdan o'tmaydi.
+	request_body {
+		max_size 10MB
+	}
+	header -Server
+	reverse_proxy __UPSTREAM__ {
+		# Caddy o'zi X-Forwarded-Proto=https va X-Forwarded-Host qo'yadi; X-Forwarded-For — bitta klient IP'si.
+		header_up X-Forwarded-For {http.vars.zornavo_client_ip}
+		header_up X-Real-IP {http.vars.zornavo_client_ip}
+		# Next.js (App Router) HTML'ni oqim bilan yuboradi — buferlashsiz darhol uzatiladi.
+		flush_interval -1
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 120s
+			keepalive 90s
+		}
+		# Zornavo qayta ishga tushayotganda (deploy) qisqa vaqt kutib qayta urinadi.
+		lb_try_duration 10s
+		lb_try_interval 500ms
+	}
+}
+
+__SITES__ {
+	__TLS__
+	import zornavo_client_ip
+	import zornavo_upstream
+}
+
+www.__DOMAIN__ {
+	__TLS__
+	redir https://__DOMAIN__{uri} permanent
+}
