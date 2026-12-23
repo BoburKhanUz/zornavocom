@@ -39,7 +39,7 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 80
     env:
       APP_ENV: preview
       EXPO_PUBLIC_USE_MOCKS: ${{ github.event_name == 'workflow_dispatch' && (inputs.mocks && 'true' || 'false') || 'true' }}
@@ -118,21 +118,28 @@ jobs:
       # Smoke: APK emulyatorda ochiladimi (ilova ochilishda yopilsa — workflow qizil). Avval bu tekshiruv yo'q edi va
       # RN 0.88 da musiqa moduli yuklanmay ilova darhol yopilgani faqat foydalanuvchida aniqlandi.
       - name: Emulyatorda ishga tushirish (smoke)
+        timeout-minutes: 20
         env:
           APK: out/${{ steps.apk.outputs.name }}
           PKG: com.zornavo.app.preview
           IMG: system-images;android-34;google_apis;x86_64
+          ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$SDK/sdkmanager" --licenses > /dev/null
           "$SDK/sdkmanager" --install "$IMG" "emulator" "platform-tools" > /dev/null
-          echo no | "$SDK/avdmanager" create avd -n smoke -k "$IMG" -d pixel_6 --force
+          echo no | "$SDK/avdmanager" create avd -n smoke -k "$IMG" -d pixel_6 --force -p "$ANDROID_AVD_HOME/smoke.avd"
+          test -f "$ANDROID_AVD_HOME/smoke.ini" || { echo "::error::AVD yaratilmadi"; ls -la "$ANDROID_AVD_HOME" ~/.android/avd ~/.config/.android/avd 2>/dev/null; exit 1; }
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
           ADB="$ANDROID_HOME/platform-tools/adb"
-          "$ADB" wait-for-device
-          for _ in $(seq 1 90); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          timeout 300 "$ADB" wait-for-device || { echo "::error::Emulyator ulanmadi"; cat emulator.log; exit 1; }
+          booted=
+          for _ in $(seq 1 120); do [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && booted=1 && break; sleep 5; done
+          [ -n "$booted" ] || { echo "::error::Emulyator yuklanmadi"; tail -50 emulator.log; exit 1; }
           "$ADB" install -r "$APK"
           "$ADB" logcat -c
           "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
