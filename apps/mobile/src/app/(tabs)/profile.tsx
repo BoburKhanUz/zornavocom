@@ -11,7 +11,9 @@ import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
+import { useAccountT } from '@/account/i18n';
 import { billingBundle } from '@/billing/i18n';
+import { Cover } from '@/components/ui/Cover';
 import { LOCALE_LABELS } from '@/i18n';
 import { formatE164ForDisplay } from '@/auth/phone';
 import { usePlayer } from '@/player';
@@ -50,6 +52,7 @@ function SettingRow({ icon, label, value, hint, onPress, right }: { icon: IconNa
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
+  const { t: ta } = useAccountT();
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
   const status = useAuth((s) => s.status);
@@ -92,12 +95,16 @@ export default function ProfileScreen() {
       <ScreenHeader title={t('profile.title')} />
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         {status === 'authed' ? (
-          <View style={styles.card}>
-            <View style={styles.avatar}>
-              <Text variant="title" color={colors.onAccent} maxFontSizeMultiplier={1}>
-                {initials}
-              </Text>
-            </View>
+          <PressableScale style={styles.card} onPress={() => router.push('/account/profile')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${name}. ${ta('profile.edit')}`} testID="profile-card">
+            {user?.avatarUrl ? (
+              <Cover uri={user.avatarUrl} size={64} round label={name} />
+            ) : (
+              <View style={styles.avatar}>
+                <Text variant="title" color={colors.onAccent} maxFontSizeMultiplier={1}>
+                  {initials}
+                </Text>
+              </View>
+            )}
             <View style={styles.cardText}>
               <Text variant="heading" numberOfLines={1}>
                 {name}
@@ -106,7 +113,8 @@ export default function ProfileScreen() {
                 {user?.phone ? formatE164ForDisplay(user.phone) : (user?.email ?? t('profile.listener'))}
               </Text>
             </View>
-          </View>
+            <Icon name="create-outline" size={20} color={colors.textMuted} />
+          </PressableScale>
         ) : (
           <View style={[styles.card, styles.guest]}>
             <Icon name="person-circle" size={56} color={colors.accent} />
@@ -174,6 +182,8 @@ export default function ProfileScreen() {
           <SettingRow icon="shield-checkmark-outline" label={t('legal.privacy')} onPress={() => openLegalPage('privacy')} />
           <SettingRow icon="people-outline" label={t('legal.communityGuidelines')} onPress={() => openLegalPage('community-guidelines')} />
           <SettingRow icon="information-circle-outline" label={t('profile.about')} value={t('profile.version', { version })} />
+          {status === 'authed' ? <SettingRow icon="lock-closed-outline" label={ta('links.privacy')} hint={ta('links.privacyHint')} onPress={() => router.push('/account/privacy')} /> : null}
+          <SettingRow icon="help-buoy-outline" label={ta('links.support')} hint={ta('links.supportHint')} onPress={() => router.push('/support')} />
           {status === 'authed' ? <SettingRow icon="phone-portrait-outline" label={t('account.sessions')} hint={t('account.sessionsHint')} onPress={() => router.push('/sessions')} /> : null}
           {status === 'authed' ? <SettingRow icon="log-out-outline" label={t('profile.logout')} onPress={confirmLogout} /> : null}
         </View>

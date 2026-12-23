@@ -68,6 +68,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-localization',
     ['expo-secure-store', { configureAndroidBackup: true }],
     'expo-image',
+    // Avatar va pleylist muqovasi uchun faqat galereya (kamera/mikrofon so'ralmaydi).
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Zornavo profil rasmi va pleylist muqovasini tanlash uchun galereyangizga kirishni so‘raydi.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
     'expo-apple-authentication',
     'expo-web-browser',
     ['expo-notifications', { color: '#facc15' }],

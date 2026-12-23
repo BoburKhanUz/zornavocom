@@ -8,6 +8,8 @@ import { Cover } from '@/components/ui/Cover';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { Text } from '@/components/ui/Text';
 import { useTrackLike } from '@/components/player/useTrackLike';
+import { reportHref } from '@/account/api';
+import { useAccountT } from '@/account/i18n';
 import { addToQueue, playNext } from '@/features/playback';
 import { joinArtists } from '@/lib/format';
 import { playerStore } from '@/player';
@@ -21,6 +23,7 @@ import { SheetRow } from './SheetRow';
 
 export function TrackActions({ track, queueIndex, onClose }: { track: TrackSummary; queueIndex?: number; onClose: () => void }) {
   const { t } = useTranslation();
+  const { t: ta } = useAccountT();
   const { liked, toggle } = useTrackLike(track);
   const [mode, setMode] = useState<'menu' | 'playlist'>('menu');
   const [name, setName] = useState('');
@@ -135,6 +138,7 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
           void Share.share({ message: `${track.title} — ${joinArtists(track.artists)}\n${url}`, url });
         })}
       />
+      <SheetRow icon="flag-outline" label={ta('report.action')} onPress={() => go(reportHref('track', track.id, track.title))} />
       {queueIndex !== undefined ? (
         <SheetRow icon="remove-circle-outline" destructive label={t('trackMenu.removeFromQueue')} onPress={run(() => void playerStore.getState().removeFromQueue(queueIndex))} />
       ) : null}

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useAccountT } from '@/account/i18n';
 import type { TrackSummary } from '@zornavo/shared';
 import { DetailLayout } from '@/components/DetailLayout';
 import { TrackRow } from '@/components/TrackRow';
@@ -25,6 +26,7 @@ const LIKED_COVER = 'liked';
 export default function PlaylistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
+  const { t: ta } = useAccountT();
   const status = useAuth((s) => s.status);
   const likedIds = useLibrary((s) => s.likedIds);
   const likedTracks = useLibrary((s) => s.likedTracks);
@@ -74,13 +76,14 @@ export default function PlaylistScreen() {
   return (
     <DetailLayout
       title={title}
-      coverUri={tracks[0]?.coverUrl}
+      coverUri={local?.coverUrl ?? tracks[0]?.coverUrl}
       accentColor={accent}
       subtitle={<Text variant="caption">{`${t('library.byYou')} · ${t('library.tracksCount', { count: tracks.length })}`}</Text>}
       actions={
-        tracks.length > 0 ? (
+        tracks.length > 0 || local ? (
           <>
-            <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: title, shuffle: true })} />
+            {tracks.length > 0 ? <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: title, shuffle: true })} /> : null}
+            {local ? <IconButton icon="create-outline" label={ta('playlistEdit.edit')} color={colors.textSecondary} onPress={() => router.push(`/playlist/edit/${local.id}`)} testID="edit-playlist" /> : null}
             {id === 'history' ? (
               <IconButton
                 icon="trash-outline"
@@ -93,7 +96,7 @@ export default function PlaylistScreen() {
               />
             ) : null}
             <View style={styles.flex} />
-            <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title }))} size={56} />
+            {tracks.length > 0 ? <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title }))} size={56} /> : null}
           </>
         ) : undefined
       }

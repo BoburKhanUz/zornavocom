@@ -29,6 +29,10 @@ interface LibraryState {
   createPlaylist(title: string): LocalPlaylist;
   addToPlaylist(playlistId: string, track: TrackSummary): void;
   removeFromPlaylist(playlistId: string, trackId: string): void;
+  /** Server tasdiqlagan tahrir (nom, tavsif, muqova, ko'rinish, maxfiy havola) qurilmaga yoziladi. */
+  applyPlaylistMeta(playlistId: string, patch: Partial<Pick<LocalPlaylist, 'title' | 'description' | 'visibility' | 'coverUrl' | 'shareToken'>>): void;
+  /** Pleylistni qurilmadan olib tashlaydi (serverdagi nusxa chaqiruvchi tomonidan o'chiriladi). */
+  deletePlaylist(playlistId: string): void;
   /** Kirgan foydalanuvchi: pleylistlarni server bilan sinxronlash (ilova ochilganda va o'zgarishdan keyin). */
   syncPlaylists(): Promise<void>;
   reset(): void;
@@ -148,6 +152,14 @@ export const useLibrary = create<LibraryState>()(
           playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: p.trackIds.filter((x) => x !== trackId), dirty: true } : p)),
         }));
         scheduleSync();
+      },
+
+      applyPlaylistMeta(playlistId, patch) {
+        set((s) => ({ playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, ...patch } : p)) }));
+      },
+
+      deletePlaylist(playlistId) {
+        set((s) => ({ playlists: s.playlists.filter((p) => p.id !== playlistId) }));
       },
 
       async syncPlaylists() {

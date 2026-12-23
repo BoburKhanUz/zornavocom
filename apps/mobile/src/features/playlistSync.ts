@@ -8,7 +8,20 @@ export interface SyncPlaylist {
   trackIds: string[];
   createdAt: number;
   dirty?: boolean;
+  /** Server maydonlari (tahrirlash ekrani uchun; sinxronlashda serverdan yangilanadi). */
+  description?: string | null;
+  visibility?: 'public' | 'unlisted' | 'private';
+  coverUrl?: string | null;
+  shareToken?: string | null;
 }
+
+/** Server nusxasidan tahrirlanadigan maydonlar. */
+export const remoteMeta = (d: Pick<ClientPlaylistSummary, 'description' | 'coverUrl' | 'visibility' | 'shareToken'>) => ({
+  description: d.description ?? null,
+  coverUrl: d.coverUrl ?? null,
+  ...(d.visibility ? { visibility: d.visibility } : {}),
+  ...(d.shareToken !== undefined ? { shareToken: d.shareToken } : {}),
+});
 
 export interface PlaylistSyncDeps {
   mine(): Promise<ClientPlaylistSummary[]>;
@@ -67,9 +80,9 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
         if (p.trackIds.length > 1 && p.trackIds.join() !== serverIds.filter((id) => p.trackIds.includes(id)).concat(toAdd).join()) {
           await deps.reorder(p.remoteId, p.trackIds);
         }
-        out.push({ ...p, dirty: false });
+        out.push({ ...p, dirty: false, ...remoteMeta(detail) });
       } else {
-        out.push({ ...p, title: detail.title, trackIds: serverIds });
+        out.push({ ...p, title: detail.title, trackIds: serverIds, ...remoteMeta(detail) });
       }
     } catch {
       errors += 1;
@@ -82,7 +95,7 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
     try {
       const detail = await deps.get(r.id);
       tracks.push(...detail.tracks);
-      out.push({ id: `remote-${r.id}`, remoteId: r.id, title: r.title, trackIds: detail.tracks.map((t) => t.id), createdAt: now() });
+      out.push({ id: `remote-${r.id}`, remoteId: r.id, title: r.title, trackIds: detail.tracks.map((t) => t.id), createdAt: now(), ...remoteMeta(detail) });
     } catch {
       errors += 1;
     }
