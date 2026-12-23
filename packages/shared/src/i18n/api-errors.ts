@@ -263,6 +263,7 @@ const T = {
   STATEMENT_REQUIRED: ['E’tiroz matnini yozing (kamida 10 belgi)', 'Напишите текст возражения (не менее 10 символов)', 'Write your statement (at least 10 characters)'],
   STEP_UP_REQUIRED: ['Bu amal uchun qayta tasdiqlash kerak', 'Для этого действия нужно повторное подтверждение', 'Please confirm it’s you to continue'],
   STEP_UP_REQUIRES_TOTP: ['Tasdiqlash uchun 2FA kodi kerak', 'Для подтверждения нужен код 2FA', 'A 2FA code is required to confirm'],
+  STEP_UP_UNAVAILABLE: ['Qayta tasdiqlash vaqtincha ishlamayapti. Birozdan so‘ng urinib ko‘ring', 'Повторное подтверждение временно недоступно. Попробуйте позже', 'Confirmation is temporarily unavailable. Please try again later'],
   STUDENT_VERIFICATION_REQUIRED: ['Talaba tarifi uchun talabalikni tasdiqlang', 'Для студенческого тарифа подтвердите статус студента', 'Verify your student status for the Student plan'],
   SUPER_ADMIN_REQUIRED: ['Bu amalni faqat super admin tasdiqlaydi', 'Это действие подтверждает только суперадмин', 'Only a super admin can approve this'],
   TAKEDOWN_ALREADY_OPEN: ['Bu kontent bo‘yicha olib tashlash so‘rovi allaqachon ochiq', 'По этому контенту уже открыт запрос на удаление', 'A takedown request is already open for this content'],
