@@ -78,6 +78,16 @@ Billing provayder maydonlari aynan billing o'qiydigan qiymatlarga mos: `payments
 `webhookPassword`, `hmacSecret`; `payments.card` (Octo) = `provider` (`octo`), `shopId`, `secret`, `uniqueKey`, `apiUrl`.
 Admin panel (Integratsiyalar) billing ishlashi uchun kerak bo'lgan barcha kalitlarni sozlay oladi (to'rt ko'z).
 
+**Eski maydon nomlari (ko'chirish).** Avvalgi registrda `payments.uzum` = `terminalId`, `apiKey`, `webhookSecret` va
+`payments.card` = `provider` (stripe/checkout/other), `publishableKey`, `secretKey`, `webhookSecret` edi. Bunday qatorlar
+endi o'qilmaydi. API ishga tushishda (`IntegrationLegacyMigrationService`, `apps/api/src/integrations/legacy-vault-migration.ts`)
+idempotent ko'chirish bajariladi: `terminalId→serviceId`, `webhookSecret→hmacSecret` (uzum), `secretKey→secret`,
+`webhookSecret→uniqueKey` (card) — yangi AAD bilan qayta shifrlanadi, eski qator o'chiriladi, yangi maydon to'ldirilgan
+bo'lsa ustidan yozilmaydi. Mos maydoni yo'q (`apiKey`, `publishableKey`) yoki yaroqsiz qiymat (`provider≠octo`) — logda
+`qayta kiritish kerak` (faqat integratsiya/maydon nomlari, qiymatlar hech qachon). Qo'lda: `pnpm --filter @zornavo/api
+integrations:legacy-migrate [--dry-run] [--purge]` (`--purge` — e'tiborsiz qolgan eski qatorlarni o'chiradi; qayta kiritish
+kerak bo'lsa chiqish kodi 2). Ishga tushishda o'chirish: `INTEGRATIONS_LEGACY_MIGRATION=off`.
+
 Worker `apps/worker/src/common/api-shared.module.ts` da `IntegrationConfigService` ni (`INTEGRATIONS_ENV = process.env`)
 global qilib beradi — API bilan bir xil seyf va bir xil invalidatsiya kanali.
 
