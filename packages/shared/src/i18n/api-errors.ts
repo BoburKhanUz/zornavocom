@@ -211,7 +211,6 @@ const T = {
   PAYOUT_ACCOUNT_REQUIRED: ['Avval to‘lov rekvizitlarini kiriting', 'Сначала укажите платёжные реквизиты', 'Add your payout details first'],
   PAYOUT_REQUEST_NOT_PENDING: ['So‘rov allaqachon ko‘rib chiqilgan', 'Запрос уже рассмотрен', 'This payout request has already been reviewed'],
   PAYOUT_REQUEST_NOT_PROCESSING: ['To‘lov jarayonda emas — holatni yangilang', 'Выплата не в обработке — обновите статус', 'This payout is not in progress — refresh the status'],
-  APPROVAL_BOOTSTRAP_NOT_ALLOWED: ['Yagona admin rejimi tugagan: so‘rovni boshqa admin tasdiqlashi kerak', 'Режим единственного админа завершён: запрос должен подтвердить другой админ', 'Single-admin bootstrap is over: another admin must approve this request'],
   PAYOUT_BELOW_MINIMUM: ['Summa minimal chiqarish summasidan kam', 'Сумма меньше минимальной суммы вывода', 'The amount is below the minimum payout'],
   PDF_NOT_READY: ['PDF hali tayyor emas', 'PDF ещё не готов', 'The PDF is not ready yet'],
   PERIOD_IN_FUTURE: ['Kelajakdagi oy uchun davr ochib bo‘lmaydi', 'Нельзя открыть период для будущего месяца', 'You can’t open a period for a future month'],
