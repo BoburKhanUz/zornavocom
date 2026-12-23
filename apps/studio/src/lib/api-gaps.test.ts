@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Balance, LabelProfile } from '@zornavo/shared';
-import { parseInviteToken, payoutBlock, percentToBps, releaseActions } from './api-gaps';
+import { parseInviteToken, payoutBlock, percentToBps, platformFreeModeOf, releaseActions } from './api-gaps';
 import { releaseToDraft } from './api';
 import { mockGapsApi } from './mock-api-gaps';
 import { mid } from './mock-data';
@@ -20,6 +20,16 @@ describe('parseInviteToken', () => {
     expect(parseInviteToken('short')).toBeNull();
     expect(parseInviteToken('abcdEFGH1234<script>xx')).toBeNull();
     expect(parseInviteToken('a'.repeat(201))).toBeNull();
+  });
+});
+
+describe('platformFreeModeOf', () => {
+  it('"Platforma hozircha bepul" faqat all_free_mode=true bo\'lganda', () => {
+    expect(platformFreeModeOf({ all_free_mode: true, min_play_seconds: 30 })).toBe(true);
+    expect(platformFreeModeOf({ all_free_mode: false })).toBe(false);
+    expect(platformFreeModeOf({})).toBe(false);
+    expect(platformFreeModeOf(null)).toBe(false);
+    expect(platformFreeModeOf({ all_free_mode: 'true' })).toBe(false);
   });
 });
 
