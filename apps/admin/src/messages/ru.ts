@@ -1,6 +1,7 @@
 import { commonRu, type DeepStrings } from '@zornavo/panel-ui';
 import { financeRu } from './ext/finance';
 import { opsRu } from './ext/ops';
+import { reportsRu } from './ext/reports';
 import { securityRu } from './ext/security';
 import { royaltyRu } from './ext/royalty';
 import type { AdminMessages } from './uz';
@@ -21,7 +22,7 @@ export const ru: DeepStrings<AdminMessages> = {
     dashboard: 'Главная', analytics: 'Аналитика', moderation: 'Модерация', catalog: 'Каталог', import: 'Массовый импорт', duplicates: 'Дубликаты', history: 'История правок',
     home: 'Структура главной', playlists: 'Редакционные плейлисты', premieres: 'Премьеры', banners: 'Баннеры', pages: 'Статические страницы', translations: 'Переводы',
     users: 'Пользователи', support: 'Поддержка', privacy: 'Запросы данных', artists: 'Артисты и лейблы', contracts: 'Договоры', fraud: 'Фрод',
-    copyright: 'Авторские права', plans: 'Тарифы', payments: 'Платежи', royalties: 'Роялти', finance: 'Финансы', ads: 'Реклама', notifications: 'Уведомления',
+    copyright: 'Авторские права', reports: 'Жалобы', plans: 'Тарифы', payments: 'Платежи', royalties: 'Роялти', finance: 'Финансы', ads: 'Реклама', notifications: 'Уведомления',
     health: 'Состояние системы', flags: 'Фича-флаги', settings: 'Настройки', admins: 'Администраторы', roles: 'Роли и права', approvals: 'Подтверждения «четыре глаза»',
     logins: 'История входов', ip: 'Белый список IP', audit: 'Журнал аудита', integrations: 'Интеграции',
   },
@@ -214,6 +215,7 @@ export const ru: DeepStrings<AdminMessages> = {
   xFinance: financeRu,
   xOps: opsRu,
   xSecurity: securityRu,
+  xReports: reportsRu,
   xRoyalty: royaltyRu,
   integrations: {
     title: 'Интеграции', subtitle: 'Ключи сторонних сервисов: SMS, платежи, вход, почта, push. Только супер-админ.',

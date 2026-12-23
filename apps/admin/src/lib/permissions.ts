@@ -8,7 +8,7 @@ export type SectionId =
   | 'dashboard' | 'analytics' | 'moderation' | 'catalog' | 'import' | 'duplicates' | 'history'
   | 'home' | 'playlists' | 'premieres' | 'banners' | 'pages' | 'translations'
   | 'users' | 'support' | 'privacy' | 'artists' | 'contracts'
-  | 'fraud' | 'copyright' | 'plans' | 'payments' | 'royalties' | 'finance'
+  | 'fraud' | 'copyright' | 'reports' | 'plans' | 'payments' | 'royalties' | 'finance'
   | 'ads' | 'notifications' | 'health' | 'flags' | 'settings'
   | 'admins' | 'roles' | 'approvals' | 'logins' | 'ip' | 'audit' | 'integrations';
 
@@ -33,6 +33,7 @@ export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   contracts: 'contracts.manage',
   fraud: 'fraud.review',
   copyright: 'copyright.manage',
+  reports: 'moderation.review',
   plans: 'plans.manage',
   payments: 'billing.read',
   royalties: 'royalty.read',
@@ -76,7 +77,7 @@ export const SECTION_PATHS: [string, SectionId][] = (
     ['/catalog/duplicates', 'duplicates'], ['/catalog/history', 'history'], ['/editorial/home', 'home'], ['/editorial/playlists', 'playlists'],
     ['/editorial/premieres', 'premieres'], ['/editorial/banners', 'banners'], ['/editorial/pages', 'pages'], ['/editorial/translations', 'translations'],
     ['/users', 'users'], ['/support', 'support'], ['/privacy', 'privacy'], ['/artists', 'artists'], ['/contracts', 'contracts'], ['/fraud', 'fraud'],
-    ['/copyright', 'copyright'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/finance', 'finance'], ['/ads', 'ads'],
+    ['/copyright', 'copyright'], ['/reports', 'reports'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/finance', 'finance'], ['/ads', 'ads'],
     ['/notifications', 'notifications'], ['/ops/health', 'health'], ['/ops/flags', 'flags'], ['/settings', 'settings'], ['/security/admins', 'admins'],
     ['/security/roles', 'roles'], ['/security/approvals', 'approvals'], ['/security/logins', 'logins'], ['/security/ip', 'ip'], ['/audit', 'audit'],
     ['/integrations', 'integrations'],

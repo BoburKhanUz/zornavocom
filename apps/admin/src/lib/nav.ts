@@ -41,6 +41,7 @@ export const NAV: NavGroupDef[] = [
   { id: 'trust', label: 'nav.groupTrust', items: [
     { id: 'fraud', href: '/fraud', icon: ShieldAlert, label: 'nav.fraud' },
     { id: 'copyright', href: '/copyright', icon: Gavel, label: 'nav.copyright', keywords: 'takedown dmca' },
+    { id: 'reports', href: '/reports', icon: Flag, label: 'nav.reports', keywords: 'flag abuse complaints' },
   ] },
   { id: 'money', label: 'nav.groupMoney', items: [
     { id: 'finance', href: '/finance', icon: Wallet, label: 'nav.finance', keywords: 'mrr revenue' },

@@ -1,6 +1,7 @@
 import { commonUz } from '@zornavo/panel-ui';
 import { financeUz } from './ext/finance';
 import { opsUz } from './ext/ops';
+import { reportsUz } from './ext/reports';
 import { securityUz } from './ext/security';
 import { royaltyUz } from './ext/royalty';
 
@@ -21,7 +22,7 @@ export const uz = {
     dashboard: 'Bosh sahifa', analytics: 'Analitika', moderation: 'Moderatsiya', catalog: 'Katalog', import: 'Ommaviy import', duplicates: 'Dublikatlar', history: 'Tahrirlar tarixi',
     home: 'Bosh sahifa tuzilmasi', playlists: 'Muharrir pleylistlari', premieres: 'Premyeralar', banners: 'Bannerlar', pages: 'Statik sahifalar', translations: 'Tarjimalar',
     users: 'Foydalanuvchilar', support: "Qo'llab-quvvatlash", privacy: "Ma'lumot so'rovlari", artists: "San'atkor va leybllar", contracts: 'Shartnomalar', fraud: 'Firibgarlik',
-    copyright: 'Mualliflik huquqi', plans: 'Tariflar', payments: "To'lovlar", royalties: 'Royalti', finance: 'Moliya paneli', ads: 'Reklama', notifications: 'Bildirishnomalar',
+    copyright: 'Mualliflik huquqi', reports: 'Shikoyatlar', plans: 'Tariflar', payments: "To'lovlar", royalties: 'Royalti', finance: 'Moliya paneli', ads: 'Reklama', notifications: 'Bildirishnomalar',
     health: 'Tizim holati', flags: 'Funksiya bayroqlari', settings: 'Sozlamalar', admins: 'Adminlar', roles: 'Rollar va ruxsatlar', approvals: 'To‘rt ko‘z tasdiqlari',
     logins: 'Kirishlar tarixi', ip: 'IP ruxsat ro‘yxati', audit: 'Audit jurnali', integrations: 'Integratsiyalar',
   },
@@ -214,6 +215,7 @@ export const uz = {
   xFinance: financeUz,
   xOps: opsUz,
   xSecurity: securityUz,
+  xReports: reportsUz,
   xRoyalty: royaltyUz,
   integrations: {
     title: 'Integratsiyalar', subtitle: "Uchinchi tomon xizmatlari kalitlari: SMS, to'lov, kirish, pochta, push. Faqat super admin.",
