@@ -142,7 +142,8 @@ const youtubeUrl = z
 /**
  * Video yaratish: yuklangan fayl (`uploadId`, studio upload kind=video) YOKI YouTube havolasi — bittasi.
  * Muqova (`thumbnailUploadId`, kind=thumbnail) ixtiyoriy: berilmasa worker kadrdan oladi.
- * Egasi: `artistId` (mustaqil) yoki `labelId` (leybl relizi) — bittasi; trek/reliz shu egaga tegishli bo'lishi shart.
+ * Egasi: `labelId` berilsa — leybl (`artistId` — leyblga bog'langan ijrochi, ixtiyoriy), aks holda artist (`artistId`
+ * yoki birinchi a'zolik). Trek/reliz shu egaga tegishli bo'lishi shart.
  */
 export const studioVideoCreateSchema = z
   .object({
@@ -159,8 +160,7 @@ export const studioVideoCreateSchema = z
     thumbnailUploadId: uuid.optional(),
     releaseAt: z.string().datetime({ offset: true }).optional(),
   })
-  .refine((v) => Boolean(v.uploadId) !== Boolean(v.youtubeUrl), { message: 'uploadId yoki youtubeUrl (bittasi)', path: ['uploadId'] })
-  .refine((v) => !(v.artistId && v.labelId), { message: 'artistId yoki labelId (bittasi)', path: ['labelId'] });
+  .refine((v) => Boolean(v.uploadId) !== Boolean(v.youtubeUrl), { message: 'uploadId yoki youtubeUrl (bittasi)', path: ['uploadId'] });
 export type StudioVideoCreate = z.infer<typeof studioVideoCreateSchema>;
 
 /** Faqat qoralama (`draft`/`rejected`) tahrirlanadi. `null` — bog'lanishni olib tashlash. */
@@ -283,6 +283,14 @@ export const studioRingtoneSourceTrackSchema = z.object({
   albumTitle: z.string().nullable(),
 });
 export type StudioRingtoneSourceTrack = z.infer<typeof studioRingtoneSourceTrackSchema>;
+
+/** Studio ro'yxatlari doirasi: artist (standart, `artistId` ixtiyoriy) yoki leybl (`labelId` ixtiyoriy). */
+export const studioMediaScopeQuerySchema = z.object({
+  mode: z.enum(['artist', 'label']).default('artist'),
+  artistId: uuid.optional(),
+  labelId: uuid.optional(),
+});
+export type StudioMediaScopeQuery = z.infer<typeof studioMediaScopeQuerySchema>;
 
 export const STUDIO_MEDIA_EXTRAS_ENDPOINTS = {
   videos: '/studio/videos',

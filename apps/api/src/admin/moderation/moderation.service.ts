@@ -407,6 +407,16 @@ export class ModerationService {
         return status;
       });
       if (d === 'approve') await this.jobs.searchIndex({ op: 'upsert', entityType: 'video', entityIds: [item.targetId], reason: 'moderation' });
+    } else if (item.targetType === 'ringtone') {
+      // Studio ringtoni: tasdiq → e'lon qilinadi, rad → rejected, o'zgartirish so'rovi → qoralama (studio tahrirlaydi).
+      resultStatus = await this.prisma.$transaction(async (tx) => {
+        const r = await tx.ringtone.findFirst({ where: { id: item.targetId, deletedAt: null } });
+        if (!r) throw Errors.notFound('Rington topilmadi');
+        const status: ContentStatus = d === 'approve' ? 'published' : d === 'reject' ? 'rejected' : 'draft';
+        await tx.ringtone.update({ where: { id: r.id }, data: { status } });
+        await this.resolve(tx, item, user.id, d, reasonId, note);
+        return status;
+      });
     } else if (item.targetType === 'comment') {
       resultStatus = await this.prisma.$transaction(async (tx) => {
         const status = d === 'approve' ? 'published' : 'removed';

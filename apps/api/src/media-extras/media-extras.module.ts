@@ -1,0 +1,20 @@
+import { Global, Module } from '@nestjs/common';
+import { MediaModule } from '../media/media.module';
+import { StudioModule } from '../studio/studio.module';
+import { MediaExtrasController } from './media-extras.controller';
+import { StudioMediaExtrasController } from './studio-media-extras.controller';
+import { StudioMediaExtrasService } from './studio-media-extras.service';
+import { VideosReadService } from './videos-read.service';
+
+/**
+ * Klip/videolar va ringtonlar: tinglovchi (`/videos`, `/tracks/:id/videos`, `/ringtones/:id/download` …) va studio
+ * (`/studio/videos`, `/studio/ringtones`). Global — bosh sahifa (`HomeService`, "Kliplar" bo'limi) `VideosReadService` dan oladi.
+ */
+@Global()
+@Module({
+  imports: [MediaModule, StudioModule],
+  controllers: [MediaExtrasController, StudioMediaExtrasController],
+  providers: [VideosReadService, StudioMediaExtrasService],
+  exports: [VideosReadService],
+})
+export class MediaExtrasModule {}

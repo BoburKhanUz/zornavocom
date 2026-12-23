@@ -11,7 +11,7 @@ import { StudioQueueService } from '../common/studio-queue.service';
 import { StudioStorageService } from '../common/studio-storage.service';
 
 const MB = 1024 * 1024;
-/** Multipart qism hajmi (S3: min 5 MB, max 10 000 qism). Shundan katta audio multipart bilan yuklanadi. */
+/** Multipart qism hajmi (S3: min 5 MB, max 10 000 qism). Shundan katta audio/video multipart bilan yuklanadi. */
 export const MULTIPART_PART_SIZE = 8 * MB;
 const MAX_PARTS = 10_000;
 
@@ -34,7 +34,13 @@ export const KIND_POLICY: Record<StudioUploadKind, KindPolicy> = {
   banner: { usage: 'banner', assetKind: 'image_original', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: true },
   document: { usage: 'application_document', assetKind: 'document', bucket: 'S3_BUCKET_PRIVATE_LOCAL', partnerOnly: false, validate: false },
   lyrics: { usage: 'lyrics', assetKind: 'document', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: false },
+  // Klip asl fayli — maxfiy "originals" (worker HLS'ga aylantiradi), muqova kadri — oddiy rasm yuklamasi.
+  video: { usage: 'video', assetKind: 'video_original', bucket: 'S3_BUCKET_ORIGINALS', partnerOnly: true, validate: true },
+  thumbnail: { usage: 'video_thumbnail', assetKind: 'image_original', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: true },
+  ringtone: { usage: 'ringtone', assetKind: 'audio_original', bucket: 'S3_BUCKET_ORIGINALS', partnerOnly: true, validate: true },
 };
+/** Katta fayllar multipart bilan yuklanadi (audio va video). */
+const MULTIPART_KINDS: ReadonlySet<StudioUploadKind> = new Set(['audio', 'video']);
 
 const USAGE_TO_KIND = Object.fromEntries(Object.entries(KIND_POLICY).map(([k, v]) => [v.usage, k])) as Record<MediaUsage, StudioUploadKind | undefined>;
 
@@ -71,7 +77,7 @@ export class StudioUploadsService {
     const bucket = this.config.get(policy.bucket);
     const key = `studio/${body.kind}/${user.id}/${id}/${sanitizeFilename(body.fileName)}`;
     const ttl = this.config.get('UPLOAD_URL_TTL_SEC');
-    const multipart = body.kind === 'audio' && body.size > MULTIPART_PART_SIZE;
+    const multipart = MULTIPART_KINDS.has(body.kind) && body.size > MULTIPART_PART_SIZE;
     const expiresAt = new Date(Date.now() + (multipart ? Math.max(ttl, 3600) : ttl) * 1000);
 
     let metadata: Prisma.InputJsonValue | undefined;

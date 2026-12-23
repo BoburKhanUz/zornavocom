@@ -223,6 +223,8 @@ export const homeSectionConfigJsonSchema = z
     artistIds: z.array(uuid).max(50).optional(),
     albumIds: z.array(uuid).max(50).optional(),
     trackIds: z.array(uuid).max(100).optional(),
+    /** videos: admin tanlagan videolar (bo'sh — eng yangi e'lon qilinganlar). */
+    videoIds: z.array(uuid).max(100).optional(),
     genreIds: z.array(uuid).max(50).optional(),
     moodIds: z.array(uuid).max(50).optional(),
     /** Janr bo'yicha filtr (trending/new_releases). */

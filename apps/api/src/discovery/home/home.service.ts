@@ -20,6 +20,7 @@ import { PopularityService } from '../../recommendations/popularity.service';
 import { RecommendationsService } from '../../recommendations/recommendations.service';
 import { SettingsService } from '../../settings/settings.service';
 import { ArtistExtrasService } from '../artists/artist-extras.service';
+import { VideosReadService } from '../../media-extras/videos-read.service';
 import { CatalogReadService, PLAYLIST_INCLUDE, pickI18n } from '../common/catalog-read.service';
 import { DiscoveryCacheService } from '../common/discovery-cache.service';
 import type { Viewer } from '../common/viewer';
@@ -70,6 +71,7 @@ export class HomeService {
     private readonly charts: ChartsService,
     private readonly genres: GenresService,
     private readonly artists: ArtistExtrasService,
+    private readonly videos: VideosReadService,
   ) {}
 
   private async layout(viewer: Viewer, now: Date): Promise<SectionDef[]> {
@@ -327,8 +329,7 @@ export class HomeService {
       case 'artists':
         return (await this.artists.popularArtists(limit, c.artistIds)).slice(0, limit).map((artist) => ({ kind: 'artist', artist }));
       case 'videos':
-        // Video kontrakti (VideoSummary) hali shared'da yo'q — bo'lim qaytarilmaydi (hisobotda).
-        return [];
+        return (await this.videos.forHome(viewer, limit, c.videoIds)).map((video) => ({ kind: 'video', video }));
       case 'custom': {
         const [tracks, albums, playlists, artists] = await Promise.all([
           this.read.tracksByIds(c.trackIds ?? [], viewer),

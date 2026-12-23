@@ -30,6 +30,7 @@ import { ListenerModule } from './listener.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { LegalModule } from './legal/legal.module';
 import { MediaModule } from './media/media.module';
+import { MediaExtrasModule } from './media-extras/media-extras.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { PartnersModule } from './partners/partners.module';
 import { PolicyModule } from './policy/policy.module';
@@ -104,6 +105,7 @@ function hasPinoPretty(): boolean {
     PartnersModule,
     ListenerModule,
     StudioModule,
+    MediaExtrasModule,
     HealthModule,
     MetricsModule,
   ],
