@@ -410,4 +410,7 @@ export const DISCOVERY_CACHE_TAGS = {
   artist: (artistId: string) => `artist:${artistId}`,
   /** Pleylist elementlari (boshqalar ko'radigan sahifa keshi). */
   playlist: (playlistId: string) => `playlist:${playlistId}`,
+  /** Janr/kayfiyat sahifalari (`/genres/:id`, `/moods/:id`) — ko'rinish o'zgarishida obyekt bo'yicha bekor qilinadi. */
+  genre: (genreId: string) => `genre:${genreId}`,
+  mood: (moodId: string) => `mood:${moodId}`,
 } as const;

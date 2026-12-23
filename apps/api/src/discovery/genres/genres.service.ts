@@ -57,7 +57,7 @@ export class GenresService {
     const g = await this.prisma.genre.findFirst({ where: { ...idOrSlugWhere(idOrSlug), isActive: true }, select: this.genreSelect });
     if (!g) throw Errors.notFound('Janr topilmadi', 'GENRE_NOT_FOUND');
     const key = `genre:${g.id}:${viewer.locale}:${viewer.country}:${viewer.hideExplicit ? 1 : 0}`;
-    const detail = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.genres, DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.collections], 300, async () => {
+    const detail = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.genres, DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.collections, DISCOVERY_CACHE_TAGS.genre(g.id)], 300, async () => {
       const anon = { ...viewer, userId: undefined };
       // Janr va uning bevosita ichki janrlari.
       const childIds = (await this.prisma.genre.findMany({ where: { parentId: g.id, isActive: true }, select: { id: true } })).map((c) => c.id);
@@ -106,7 +106,7 @@ export class GenresService {
     const m = await this.prisma.mood.findFirst({ where: { ...idOrSlugWhere(idOrSlug), isActive: true }, select: this.genreSelect });
     if (!m) throw Errors.notFound('Kayfiyat topilmadi', 'MOOD_NOT_FOUND');
     const key = `mood:${m.id}:${viewer.locale}:${viewer.country}:${viewer.hideExplicit ? 1 : 0}`;
-    const detail = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.genres, DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.collections], 300, async () => {
+    const detail = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.genres, DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.collections, DISCOVERY_CACHE_TAGS.mood(m.id)], 300, async () => {
       const anon = { ...viewer, userId: undefined };
       const [[base], playlists, tracks] = await Promise.all([
         this.withIcons([m], viewer),
