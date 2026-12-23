@@ -1,5 +1,6 @@
 import { maintenanceMessage } from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,13 +57,13 @@ export function ForceUpdateScreen() {
 }
 
 /** Yumshoq yangilash banneri (yopsa — shu versiya uchun qayta chiqmaydi). */
-export function SoftUpdateBanner() {
+export function SoftUpdateBanner({ belowBanner = false }: { belowBanner?: boolean }) {
   const { t } = useTranslation('listener');
   const insets = useSafeAreaInsets();
   const gate = useClientConfig((s) => s.gate);
   const dismiss = useClientConfig((s) => s.dismissUpdate);
   return (
-    <Animated.View entering={FadeInDown} exiting={FadeOutDown} style={[styles.soft, { top: insets.top + 8 }]} accessibilityRole="alert" testID="soft-update">
+    <Animated.View entering={FadeInDown} exiting={FadeOutDown} style={[styles.soft, { marginTop: belowBanner ? 8 : insets.top + 8 }]} accessibilityRole="alert" testID="soft-update">
       <Icon name="sparkles" size={20} color={colors.accent} />
       <View style={styles.softText}>
         <Text variant="label" numberOfLines={1}>
@@ -79,11 +80,11 @@ export function SoftUpdateBanner() {
 }
 
 /** Texnik ishlar banneri (`settings.maintenance_mode`). */
-export function MaintenanceBanner() {
+export function MaintenanceBanner({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation('listener');
+  const { t: tc } = useTranslation();
   const insets = useSafeAreaInsets();
   const settings = usePublicSettings();
-  if (!settings.maintenance_mode.enabled) return null;
   const msg = maintenanceMessage(settings, i18n.language) ?? t('maintenance.fallback');
   return (
     <View style={[styles.maint, { paddingTop: insets.top + 6 }]} accessibilityRole="alert" testID="maintenance-banner">
@@ -91,6 +92,7 @@ export function MaintenanceBanner() {
       <Text variant="caption" color={colors.onAccent} style={styles.maintText} numberOfLines={3}>
         {`${t('maintenance.title')}: ${msg}`}
       </Text>
+      <IconButton icon="close" label={tc('common.close')} size={18} color={colors.onAccent} onPress={onClose} />
     </View>
   );
 }
@@ -98,12 +100,19 @@ export function MaintenanceBanner() {
 /** Ildiz maketida: majburiy → bloklovchi ekran; yumshoq → banner; texnik ishlar → banner. */
 export function AppUpdateGate() {
   const { state, dismissed } = useAppUpdate();
+  const maintenance = usePublicSettings().maintenance_mode.enabled;
+  // Sarlavha ustini doim yopmasligi uchun texnik ishlar bannerini foydalanuvchi yopa oladi (shu seans uchun).
+  const [maintHidden, setMaintHidden] = useState(false);
   if (state === 'force') return <ForceUpdateScreen />;
+  const showMaint = maintenance && !maintHidden;
+  const showSoft = state === 'soft' && !dismissed;
+  if (!showMaint && !showSoft) return null;
+  // Ikkala banner bitta ustunda — bir-birini yopmaydi.
   return (
-    <>
-      <MaintenanceBanner />
-      {state === 'soft' && !dismissed ? <SoftUpdateBanner /> : null}
-    </>
+    <View style={styles.top} pointerEvents="box-none">
+      {showMaint ? <MaintenanceBanner onClose={() => setMaintHidden(true)} /> : null}
+      {showSoft ? <SoftUpdateBanner belowBanner={showMaint} /> : null}
+    </View>
   );
 }
 
@@ -113,10 +122,9 @@ const styles = StyleSheet.create({
   forceBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, maxWidth: 480, alignSelf: 'center' },
   badge: { width: 104, height: 104, borderRadius: 52, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   center: { textAlign: 'center' },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50, elevation: 50 },
   soft: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
+    marginHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -125,10 +133,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    zIndex: 50,
-    elevation: 50,
   },
   softText: { flex: 1, gap: 2 },
-  maint: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: colors.warning, zIndex: 40 },
+  maint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: colors.warning },
   maintText: { flex: 1, fontFamily: 'Inter_600SemiBold' },
 });

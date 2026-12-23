@@ -23,7 +23,7 @@ export function knobsFromEnv(): MockListenerKnobs {
   return {
     appUpdate: upd === 'soft' || upd === 'force' ? upd : '',
     skipLimit: Number.isFinite(limit) && limit >= 0 ? Math.floor(limit) : 6,
-    flagsOff: (process.env.EXPO_PUBLIC_MOCK_FLAGS_OFF ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    flagsOff: (process.env.EXPO_PUBLIC_MOCK_FLAGS_OFF ?? '').split(',').map((s: string) => s.trim()).filter(Boolean),
     maintenance: process.env.EXPO_PUBLIC_MOCK_MAINTENANCE === '1',
   };
 }

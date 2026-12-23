@@ -82,8 +82,10 @@ export const useClientConfig = create<ClientConfigState>()(
       },
 
       async checkVersion(fetchers) {
-        const platform = devicePlatform();
-        if (platform === 'web') return;
+        const device = devicePlatform();
+        // Web'da do'kon versiyasi yo'q; faqat mock rejimda (brauzer prevyu/skrinshot) iOS sifatida tekshiriladi.
+        if (device === 'web' && !env.useMocks) return;
+        const platform = device === 'web' ? 'ios' : device;
         try {
           set({ gate: await fetchers.appVersion(platform, appVersion()) });
         } catch (e) {

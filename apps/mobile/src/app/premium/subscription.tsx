@@ -169,17 +169,19 @@ export default function SubscriptionScreen() {
         <Panel>
           <Text variant="subheading">{t('account.paymentMethods')}</Text>
           {me.data.paymentMethods.map((c) => (
-            <View key={c.id} style={styles.row}>
+            <View key={c.id} style={styles.cardRow}>
               <Icon name="card-outline" size={22} color={colors.textSecondary} />
-              <View style={styles.flex}>
+              <View style={styles.cardBody}>
                 <Text variant="bodyStrong">{`${(c.brand ?? t(`providers.${c.provider === 'click' ? 'click' : 'payme'}`)).toUpperCase()} •••• ${c.last4 ?? '••••'}`}</Text>
                 <Text variant="caption">
                   {t(`providers.${c.provider === 'click' ? 'click' : 'payme'}`)}
                   {c.expMonth && c.expYear ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}` : ''}
                 </Text>
+                <View style={styles.cardActions}>
+                  {c.isDefault ? <Pill label={t('account.cardDefault')} tone="gold" /> : <Button size="sm" kind="ghost" title={t('account.makeDefault')} onPress={() => card.mutate({ id: c.id, kind: 'default' })} />}
+                  <Button size="sm" kind="ghost" title={t('account.removeCard')} onPress={() => confirm(t('account.removeCard'), () => card.mutate({ id: c.id, kind: 'remove' }), t('account.removeCard'), t('common.close'))} />
+                </View>
               </View>
-              {c.isDefault ? <Pill label={t('account.cardDefault')} tone="gold" /> : <Button size="sm" kind="ghost" title={t('account.makeDefault')} onPress={() => card.mutate({ id: c.id, kind: 'default' })} />}
-              <Button size="sm" kind="ghost" title={t('account.removeCard')} onPress={() => confirm(t('account.removeCard'), () => card.mutate({ id: c.id, kind: 'remove' }), t('account.removeCard'), t('common.close'))} />
             </View>
           ))}
         </Panel>
@@ -207,6 +209,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   invite: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.surfaceRaised },
   pending: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 6 },
+  cardBody: { flex: 1, gap: 2 },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
   providers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   provider: { paddingHorizontal: 14, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   providerActive: { borderColor: colors.accent, backgroundColor: colors.surfaceRaised },

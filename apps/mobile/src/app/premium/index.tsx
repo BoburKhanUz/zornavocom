@@ -193,12 +193,13 @@ export default function PremiumScreen() {
           autoCorrect={false}
           editable={!freeMode}
           accessibilityLabel={t('paywall.promoLabel')}
-          style={[styles.input, noOutline, styles.flex]}
+          style={[styles.input, noOutline, styles.promoInput]}
         />
         <Button
           kind="secondary"
           size="sm"
           title={t('paywall.promoApply')}
+          style={styles.promoApply}
           disabled={freeMode || promo.trim().length < 3 || !selected}
           loading={validate.isPending}
           onPress={() => {
@@ -261,4 +262,6 @@ const styles = StyleSheet.create({
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 },
   muted: { color: colors.textMuted },
   promoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  promoInput: { flex: 1, minWidth: 0 },
+  promoApply: { flexShrink: 0 },
 });
