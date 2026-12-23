@@ -155,5 +155,17 @@ export function createMockBillingApi(): BillingApi {
     },
     setDefaultCard: async () => delay(me().paymentMethods),
     removeCard: async () => undefined,
+    // Mock: hosted sahifa o'rniga darhol qaytish sahifasiga (haqiqiy rejimda — Octo sahifasi).
+    startCardBind: async () => {
+      const bindId = 'mockbind_0123456789abcdefghijklm';
+      return delay({ bindId, redirectUrl: `${location.origin}/premium/return?bind=${bindId}`, expiresAt: iso(1 / 24) });
+    },
+    cardBindStatus: (bindId) =>
+      delay({
+        bindId,
+        status: 'succeeded' as const,
+        method: { id: uuid(201), provider: 'card' as const, brand: 'visa', last4: '1234', expMonth: 7, expYear: 2029, isDefault: true, status: 'active' as const },
+        failureCode: null,
+      }),
   };
 }

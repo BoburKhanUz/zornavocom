@@ -1,18 +1,18 @@
 'use client';
 
-import type { BillingMe, CheckoutProvider, SubscriptionMemberView, SubscriptionView } from '@zornavo/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, CreditCard, Crown, Receipt, UserPlus, Users } from 'lucide-react';
-import Link from 'next/link';
+import { CHECKOUT_PROVIDERS, type BillingMe, type CheckoutProvider, type PaymentMethodView, type SubscriptionMemberView, type SubscriptionView } from '@zornavo/shared';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Copy, CreditCard, Crown, Plus, Receipt, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { usePageChrome } from '@/components/layout/page-chrome';
-import { Button, buttonClass } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { useAuth } from '@/stores/auth';
 import { useUi } from '@/stores/ui';
 import { toast } from '@/stores/toast';
 import { billingApi, isSafeRedirect } from './billing-api';
+import { PlanChangeDialog } from './plan-change-dialog';
 import { Card, StatusPill, useDate, useErrorText, useMoney, usePlanName } from './shared';
 
 const ME_KEY = ['billing', 'me'] as const;
@@ -98,7 +98,9 @@ function PlanCard({ sub, allFreeMode }: { sub: SubscriptionView; allFreeMode: bo
   const date = useDate();
   const money = useMoney();
   const [provider, setProvider] = useState<CheckoutProvider>('payme');
+  const [changing, setChanging] = useState(false);
   const owner = sub.role === 'owner';
+  const canChange = owner && !allFreeMode && (sub.status === 'active' || sub.status === 'trialing');
 
   const cancel = useSubMutation(() => billingApi().cancel(), () => toast({ message: t('canceled') }));
   const resume = useSubMutation(() => billingApi().resume());
@@ -179,10 +181,10 @@ function PlanCard({ sub, allFreeMode }: { sub: SubscriptionView; allFreeMode: bo
       )}
 
       <div className="mt-6 flex flex-wrap gap-3 border-t border-white/[0.06] pt-5">
-        {owner && (
-          <Link href="/premium" className={buttonClass({ variant: 'outline', size: 'sm' })}>
+        {canChange && (
+          <Button size="sm" variant="outline" onClick={() => setChanging(true)}>
             {t('changePlan')}
-          </Link>
+          </Button>
         )}
         {owner &&
           (sub.cancelAtPeriodEnd ? (
@@ -202,6 +204,7 @@ function PlanCard({ sub, allFreeMode }: { sub: SubscriptionView; allFreeMode: bo
           </Button>
         )}
       </div>
+      {canChange && <PlanChangeDialog open={changing} onClose={() => setChanging(false)} sub={sub} />}
     </Card>
   );
 }
@@ -326,6 +329,14 @@ function PaymentMethods({ me }: { me: BillingMe }) {
   const tp = useTranslations('billing.providers');
   const qc = useQueryClient();
   const errorText = useErrorText();
+  const providerLabel = (c: PaymentMethodView) => ((CHECKOUT_PROVIDERS as readonly string[]).includes(c.provider) ? tp(c.provider as CheckoutProvider) : c.provider);
+  const add = useMutation({
+    mutationFn: () => billingApi().startCardBind(me.paymentMethods.length === 0),
+    onSuccess: (r) => {
+      if (isSafeRedirect(r.redirectUrl)) window.location.assign(r.redirectUrl);
+    },
+    onError: (e) => toast({ message: errorText(e), tone: 'error' }),
+  });
   const action = useMutation({
     mutationFn: async ({ id, kind }: { id: string; kind: 'default' | 'remove' }): Promise<void> => {
       if (kind === 'default') await billingApi().setDefaultCard(id);
@@ -335,7 +346,15 @@ function PaymentMethods({ me }: { me: BillingMe }) {
     onError: (e) => toast({ message: errorText(e), tone: 'error' }),
   });
   return (
-    <Card title={t('paymentMethods')}>
+    <Card
+      title={t('paymentMethods')}
+      action={
+        <Button size="sm" variant="outline" onClick={() => add.mutate()} loading={add.isPending}>
+          <Plus className="size-4" aria-hidden />
+          {t('addCard')}
+        </Button>
+      }
+    >
       {me.paymentMethods.length === 0 ? (
         <p className="text-sm text-fg-2">{t('noCards')}</p>
       ) : (
@@ -348,10 +367,10 @@ function PaymentMethods({ me }: { me: BillingMe }) {
                 </span>
                 <div>
                   <p className="font-medium">
-                    <span className="uppercase">{c.brand ?? tp(c.provider === 'click' ? 'click' : 'payme')}</span> •••• {c.last4 ?? '••••'}
+                    <span className="uppercase">{c.brand ?? providerLabel(c)}</span> •••• {c.last4 ?? '••••'}
                   </p>
                   <p className="text-xs text-fg-3">
-                    {tp(c.provider === 'click' ? 'click' : 'payme')}
+                    {providerLabel(c)}
                     {c.expMonth && c.expYear ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}` : ''}
                   </p>
                 </div>
@@ -363,7 +382,7 @@ function PaymentMethods({ me }: { me: BillingMe }) {
                     {t('makeDefault')}
                   </Button>
                 )}
-                <Button size="sm" variant="ghost" onClick={() => action.mutate({ id: c.id, kind: 'remove' })}>
+                <Button size="sm" variant="ghost" onClick={() => window.confirm(t('removeCardConfirm')) && action.mutate({ id: c.id, kind: 'remove' })}>
                   {t('removeCard')}
                 </Button>
               </div>
@@ -371,6 +390,10 @@ function PaymentMethods({ me }: { me: BillingMe }) {
           ))}
         </ul>
       )}
+      <p className="mt-4 flex items-start gap-2 text-xs text-fg-3">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {t('addCardNote')}
+      </p>
     </Card>
   );
 }
@@ -381,8 +404,13 @@ function History() {
   const tp = useTranslations('billing.providers');
   const money = useMoney();
   const date = useDate();
-  const q = useQuery({ queryKey: ['billing', 'payments'], queryFn: () => billingApi().payments() });
-  const items = q.data?.items ?? [];
+  const q = useInfiniteQuery({
+    queryKey: ['billing', 'payments'],
+    queryFn: ({ pageParam }) => billingApi().payments(pageParam ?? undefined),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+  });
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <Card title={t('history')}>
       {q.isPending ? (
@@ -413,6 +441,11 @@ function History() {
             </li>
           ))}
         </ul>
+      )}
+      {q.hasNextPage && (
+        <Button size="sm" variant="ghost" className="mt-3" onClick={() => void q.fetchNextPage()} loading={q.isFetchingNextPage}>
+          {t('loadMore')}
+        </Button>
       )}
     </Card>
   );

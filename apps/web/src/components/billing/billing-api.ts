@@ -1,4 +1,6 @@
 import {
+  cardBindStartResponseSchema,
+  cardBindStatusSchema,
   billingMeSchema,
   billingPlansResponseSchema,
   changePlanResponseSchema,
@@ -11,6 +13,8 @@ import {
   promoValidateResponseSchema,
   subscriptionViewSchema,
   type BillingMe,
+  type CardBindStartResponse,
+  type CardBindStatusView,
   type BillingPlansResponse,
   type ChangePlanResponse,
   type CheckoutProvider,
@@ -55,6 +59,9 @@ export interface BillingApi {
   acceptInvite(token: string): Promise<SubscriptionView>;
   setDefaultCard(id: string): Promise<PaymentMethodView[]>;
   removeCard(id: string): Promise<void>;
+  /** Karta qo'shish: provayder (Octo) hosted sahifasiga yo'naltirish — karta raqami bizning sahifada kiritilmaydi. */
+  startCardBind(makeDefault: boolean): Promise<CardBindStartResponse>;
+  cardBindStatus(bindId: string): Promise<CardBindStatusView>;
 }
 
 const currentLocale = () => (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'uz-Latn';
@@ -113,6 +120,8 @@ export function createHttpBillingApi(baseUrl: string): BillingApi {
     acceptInvite: (token) => req('/billing/invites/accept', { method: 'POST', body: { token }, schema: subscriptionViewSchema }),
     setDefaultCard: (cid) => req(`/billing/payment-methods/${id(cid)}/default`, { method: 'POST', body: {}, schema: z.array(paymentMethodViewSchema) }),
     removeCard: (cid) => req(`/billing/payment-methods/${id(cid)}`, { method: 'DELETE' }),
+    startCardBind: (makeDefault) => req('/billing/payment-methods/octo/bind', { method: 'POST', body: { makeDefault, returnTo: 'web' }, schema: cardBindStartResponseSchema }),
+    cardBindStatus: (bindId) => req(`/billing/payment-methods/octo/bind/${id(bindId)}`, { schema: cardBindStatusSchema }),
   };
 }
 
