@@ -170,17 +170,30 @@ jobs:
           "$ADB" shell cmd locale set-app-locales "$PKG" --locales uz-Latn-UZ || true
           shot() { sleep "${2:-7}"; "$ADB" exec-out screencap -p > "shots/$1.png"; echo "✓ $1"; }
           open() { "$ADB" shell am start -W -a android.intent.action.VIEW -d "$2" "$PKG" > /dev/null; shot "$1" "${3:-7}"; }
+          # Element joyini UI daraxtidan topib bosadi (logotip/joylashuv o'zgarsa ham ishlaydi); topilmasa — zaxira koordinata.
+          tap_ui() {
+            local pat="$1" fx="$2" fy="$3" b
+            "$ADB" shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+            b=$("$ADB" exec-out cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n' | grep -E "$pat" | head -1 \
+              | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
+            if [ -n "$b" ]; then
+              read -r x1 y1 x2 y2 <<< "$b"; "$ADB" shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+            else
+              echo "⚠ topilmadi: $pat — koordinata ($fx,$fy)"; "$ADB" shell input tap "$fx" "$fy"
+            fi
+          }
           launch() { "$ADB" shell am force-stop "$PKG"; "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null; }
           launch; shot 00-mehmon-bosh 25
           # Demo hisob bilan kirish (mock: istalgan raqam, kod 123456).
           open 01-kirish "zornavo://login"
-          "$ADB" shell input tap 675 810; sleep 1; "$ADB" shell input text 901234567; sleep 1
+          tap_ui 'class="android.widget.EditText"' 675 810; sleep 1; "$ADB" shell input text 901234567; sleep 1
           "$ADB" shell input keyevent KEYCODE_BACK; sleep 1
-          "$ADB" shell input tap 540 1005; shot 02-kod 6
+          tap_ui '(text|content-desc)="Kod olish"' 540 1005; shot 02-kod 6
           "$ADB" shell input text 123456; shot 03-kod-kiritildi 8
           # Yangi foydalanuvchi: ism so'raladi.
+          tap_ui 'class="android.widget.EditText"' 540 700; sleep 1
           "$ADB" shell input text Demo; sleep 1; "$ADB" shell input keyevent KEYCODE_BACK; sleep 1
-          "$ADB" shell input tap 540 831; shot 04-kirishdan-keyin 6
+          tap_ui '(text|content-desc)="Davom etish"' 540 831; shot 04-kirishdan-keyin 6
           launch; shot 05-bosh 20
           "$ADB" shell input swipe 540 1800 540 500 400; shot 06-bosh-pastroq 3
           "$ADB" shell input swipe 540 1800 540 500 400; shot 07-bosh-yana-pastroq 3
@@ -197,7 +210,7 @@ jobs:
           open 18-pleylist-sevimli "zornavo://playlist/liked"
           # Mening To'lqinim: bosh sahifa yuqorisidagi "Tinglash" → ijro → mini-pleyer → to'liq pleyer.
           launch; sleep 20
-          "$ADB" shell input tap 540 1163; shot 19-tolqin-ijro 10
+          tap_ui '(text|content-desc)="Tinglash"' 540 1163; shot 19-tolqin-ijro 10
           "$ADB" shell input tap 540 2110; shot 20-pleyer 5
           "$ADB" shell input swipe 540 1900 540 700 400; shot 21-pleyer-pastroq 3
           "$ADB" shell input keyevent KEYCODE_POWER; sleep 2; "$ADB" shell input keyevent KEYCODE_WAKEUP; shot 22-qulf-ekrani 3
