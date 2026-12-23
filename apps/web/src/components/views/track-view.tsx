@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { MicVocal } from 'lucide-react';
+import { ListPlus, MicVocal, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
@@ -30,6 +30,10 @@ import { useFlag } from '@/lib/listener-config';
 import { formatCompact, formatDate, formatDuration, yearOf } from '@/lib/utils/format';
 import { getPlayerStore, usePlayer } from '@/stores/player-instance';
 import { NotFoundState } from './not-found-state';
+import { IconButton } from '@/components/ui/icon-button';
+import { useContextMenu } from '@/stores/context-menu';
+import { isAuthed } from '@/stores/auth';
+import { useUi } from '@/stores/ui';
 
 function TrackActions({ track }: { track: TrackDetail }) {
   const t = useTranslations();
@@ -39,6 +43,7 @@ function TrackActions({ track }: { track: TrackDetail }) {
     (s) => s.queue[s.index]?.track.id === track.id && s.isBuffering && s.isPlaying,
   );
   const { liked, toggle } = useLike(track);
+  const showMenu = useContextMenu((s) => s.show);
   return (
     <ActionBar>
       <PlayButton
@@ -54,7 +59,30 @@ function TrackActions({ track }: { track: TrackDetail }) {
       />
       <HeartButton liked={liked} onToggle={toggle} size="lg" />
       <RadioButton seedType="track" seedId={track.id} />
+      <IconButton
+        label={t('menu.addToPlaylist')}
+        size="lg"
+        aria-haspopup="menu"
+        onClick={(e) => {
+          if (!isAuthed()) return useUi.getState().openLogin('generic');
+          const r = e.currentTarget.getBoundingClientRect();
+          showMenu(track, { x: r.left, y: r.bottom + 4 }, { initialView: 'playlists' }, e.currentTarget);
+        }}
+      >
+        <ListPlus className="size-5" aria-hidden />
+      </IconButton>
       <ShareButton target={{ type: 'track', id: track.id, title: track.title }} />
+      <IconButton
+        label={t('menu.moreFor', { title: track.title })}
+        size="lg"
+        aria-haspopup="menu"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          showMenu(track, { x: r.left, y: r.bottom + 4 }, {}, e.currentTarget);
+        }}
+      >
+        <MoreHorizontal className="size-5" aria-hidden />
+      </IconButton>
       <ReportButton targetType="track" targetId={track.id} className="ml-auto" />
     </ActionBar>
   );

@@ -32,7 +32,7 @@ import { dislikeTrack, isOqimPlaying, rejectCurrent } from '@/components/oqim/oq
 import { useOqimAccess } from '@/components/oqim/use-oqim-access';
 import { useFlag } from '@/lib/listener-config';
 import { shareTarget } from '@/components/social/share';
-import { useContextMenu } from '@/stores/context-menu';
+import { useContextMenu, type TrackMenuContext } from '@/stores/context-menu';
 import { getPlayerStore } from '@/stores/player-instance';
 import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
@@ -72,13 +72,18 @@ function MenuItem({
   );
 }
 
+/** I-9: trek sahifasidagi "Pleylistga qo'shish" — menyu pleylistlar ro'yxatida ochiladi (faqat kirgan foydalanuvchiga). */
+export function initialMenuView(ctx: TrackMenuContext, authed: boolean): 'main' | 'playlists' {
+  return ctx.initialView === 'playlists' && authed ? 'playlists' : 'main';
+}
+
 function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) {
   const t = useTranslations('menu');
   const tt = useTranslations('toast');
   const ts = useTranslations('social');
   const router = useRouter();
   const ctx = useContextMenu((s) => s.ctx);
-  const [view, setView] = useState<'main' | 'playlists'>('main');
+  const [view, setView] = useState<'main' | 'playlists'>(() => initialMenuView(ctx, isAuthed()));
   const { liked, toggle } = useLike(track);
   const authed = useIsAuthed();
   const { data: playlists } = useMyPlaylists();
