@@ -94,6 +94,7 @@ describe('Studio API: leybl va shartnomalar', () => {
     expect((await http({ method: 'POST', url: `/studio/artist/invitations/${inv.invitationId}/accept`, headers: bearer(u.artist2.at) })).statusCode).toBe(404);
     // Token boshqa raqamga yuborilgan — boshqa foydalanuvchi token bilan ham qabul qila olmaydi
     expect((await http({ method: 'POST', url: '/studio/invitations/accept-token', headers: bearer(u.artist2.at), payload: { token: tokenFrom(inv.inviteUrl) } })).json().code).toBe('INVITATION_NOT_FOR_YOU');
+    expect((await http({ method: 'POST', url: '/studio/invitations/preview-token', headers: bearer(u.artist2.at), payload: { token: tokenFrom(inv.inviteUrl) } })).json().code).toBe('INVITATION_NOT_FOR_YOU');
 
     const acc = await http({ method: 'POST', url: `/studio/artist/invitations/${inv.invitationId}/accept`, headers: bearer(u.artist.at) });
     expect(acc.statusCode).toBe(200);
@@ -122,8 +123,18 @@ describe('Studio API: leybl va shartnomalar', () => {
     // Boshqa leybl ham artist2ni taklif qiladi — token bilan qabul (artistId biriktirilgan)
     const r2 = (await http({ method: 'POST', url: '/studio/label/artists/invite', headers: bearer(u.stranger.at), payload: { artistId: ids.artist2, permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false } } })).json();
     expect((await http({ method: 'POST', url: '/studio/invitations/accept-token', headers: bearer(u.artist.at), payload: { token: tokenFrom(r2.inviteUrl) } })).json().code).toBe('ARTIST_OWNER_REQUIRED');
+    // I-11: qabul qilishdan oldin ko'rish — leybl nomi va huquqlar; holat o'zgarmaydi; begonaga / buzuq token — xato
+    const pv = await http({ method: 'POST', url: '/studio/invitations/preview-token', headers: bearer(u.artist2.at), payload: { token: tokenFrom(r2.inviteUrl) } });
+    expect(pv.statusCode).toBe(200);
+    expect(pv.json()).toMatchObject({ id: r2.invitationId, type: 'artist', status: 'pending', permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false } });
+    expect(pv.json().labelName).toBe((await prisma.labelInvitation.findUniqueOrThrow({ where: { id: r2.invitationId }, include: { label: true } })).label.name);
+    expect((await prisma.labelInvitation.findUniqueOrThrow({ where: { id: r2.invitationId } })).status).toBe('pending');
+    expect((await http({ method: 'POST', url: '/studio/invitations/preview-token', headers: bearer(u.artist2.at), payload: { token: 'x'.repeat(43) } })).statusCode).toBe(404);
+    expect((await http({ method: 'POST', url: '/studio/invitations/preview-token', headers: bearer(u.artist2.at), payload: { token: 'short' } })).statusCode).toBe(400);
+    expect((await http({ method: 'POST', url: '/studio/invitations/preview-token', payload: { token: tokenFrom(r2.inviteUrl) } })).statusCode).toBe(401);
     const ok = await http({ method: 'POST', url: '/studio/invitations/accept-token', headers: bearer(u.artist2.at), payload: { token: tokenFrom(r2.inviteUrl) } });
     expect(ok.statusCode).toBe(200);
+    expect((await http({ method: 'POST', url: '/studio/invitations/preview-token', headers: bearer(u.artist2.at), payload: { token: tokenFrom(r2.inviteUrl) } })).json().code).toBe('INVITATION_NOT_PENDING');
     expect((await http({ method: 'POST', url: '/studio/invitations/accept-token', headers: bearer(u.artist2.at), payload: { token: 'x'.repeat(43) } })).statusCode).toBe(404);
 
     // Artist1 ikkinchi leyblga ham qo'shiladi (multi-label)

@@ -537,6 +537,8 @@ export const myInvitationSchema = z.object({
 export type MyInvitation = z.infer<typeof myInvitationSchema>;
 export const invitationAcceptSchema = z.object({ artistId: uuid.optional() });
 export const invitationTokenAcceptSchema = z.object({ token: z.string().min(20).max(200), artistId: uuid.optional() });
+/** I-11: havola-taklifni qabul qilishdan oldin ko'rish (leybl nomi, tur, rol/huquqlar). Token URL/logga tushmasligi uchun POST. */
+export const invitationTokenPreviewSchema = z.object({ token: z.string().min(20).max(200) });
 
 // =====================================================================
 // Shartnomalar
@@ -556,7 +558,7 @@ export const contractSignatureSchema = z.object({
   pdfReady: z.boolean(),
 });
 export type ContractSignatureInfo = z.infer<typeof contractSignatureSchema>;
-export const signedUrlSchema = z.object({ url: z.string().url(), expiresAt: z.string() });
+export const signedUrlSchema = z.object({ url: z.string().url(), expiresAt: z.string(), disposition: z.enum(['inline', 'attachment']).optional() });
 
 // =====================================================================
 // Statistika va daromad
@@ -640,6 +642,9 @@ export const payoutRequestInfoSchema = z.object({
   createdAt: z.string(),
   reviewedAt: z.string().nullable(),
   rejectionReason: z.string().nullable(),
+  /** I-1: to'langan vaqt va bank to'lov topshirig'i raqami (admin "To'landi" belgilagach). */
+  paidAt: z.string().nullable().optional(),
+  paymentReference: z.string().nullable().optional(),
 });
 export type PayoutRequestInfo = z.infer<typeof payoutRequestInfoSchema>;
 

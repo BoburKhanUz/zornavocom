@@ -597,6 +597,22 @@
       "title": "Реквизиты отклонены",
       "body": "{holder}: счёт {account} отклонён. Причина: {reason}. Введите реквизиты заново в студии."
     },
+    "payout_request_approved": {
+      "title": "Запрос на вывод одобрен",
+      "body": "{holder}: запрос на вывод {amount} сум одобрен. Деньги переводятся на счёт {account}."
+    },
+    "payout_request_paid": {
+      "title": "Деньги отправлены",
+      "body": "{holder}: {amount} сум отправлены на счёт {account}. Номер платежа: {reference}."
+    },
+    "payout_request_rejected": {
+      "title": "Запрос на вывод отклонён",
+      "body": "{holder}: запрос на вывод {amount} сум отклонён. Причина: {reason}. Сумма возвращена на баланс."
+    },
+    "payout_request_failed": {
+      "title": "Выплата не прошла",
+      "body": "{holder}: банк вернул перевод {amount} сум. Причина: {reason}. Сумма возвращена на баланс — проверьте реквизиты и отправьте запрос снова."
+    },
     "royalty_statement": {
       "title": "Отчёт по роялти готов",
       "body": "Отчёт за {period} доступен в кабинете."

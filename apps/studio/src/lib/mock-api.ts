@@ -85,7 +85,11 @@ export function mockApi(): StudioApi {
     roster: mockRoster(),
     team: mockTeam(),
     bank: INITIAL_BANK as MaskedBankDetails | null,
-    payoutRequests: [] as PayoutRequestInfo[],
+    // I-1 namoyishi: to'langan va rad etilgan so'rovlar (holat, sabab, to'lov raqami ko'rinishi).
+    payoutRequests: [
+      { id: '00000000-0000-4000-8000-00000000d101', amountUzs: 500_000, status: 'paid', accountMasked: '2020 •••• 0300', createdAt: '2026-12-10T09:00:00Z', reviewedAt: '2026-12-11T10:00:00Z', rejectionReason: null, paidAt: '2026-12-12T14:30:00Z', paymentReference: 'PP-2026-1212' },
+      { id: '00000000-0000-4000-8000-00000000d102', amountUzs: 150_000, status: 'rejected', accountMasked: '2020 •••• 0300', createdAt: '2026-11-20T09:00:00Z', reviewedAt: '2026-11-21T10:00:00Z', rejectionReason: 'Rekvizitdagi ism shartnomaga mos emas', paidAt: null, paymentReference: null },
+    ] as PayoutRequestInfo[],
     totp: false,
     recovery: { remaining: 0, total: 0, generatedAt: null as string | null },
     pendingTotp: null as TotpSetupResult | null,

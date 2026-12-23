@@ -1,6 +1,6 @@
 'use client';
 
-import type { BillingPlan, BillingPlanPrice, CheckoutProvider, PromoValidateResponse } from '@zornavo/shared';
+import { qualityKbps, type AudioQuality, type BillingPlan, type BillingPlanPrice, type CheckoutProvider, type PromoValidateResponse } from '@zornavo/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, CreditCard, Crown, Download, Gauge, Infinity as InfinityIcon, Lock, Megaphone, SkipForward, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -13,10 +13,17 @@ import { ErrorState } from '@/components/ui/states';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { useUi } from '@/stores/ui';
+import { usePublicSettings } from '@/lib/listener-config';
 import { billingApi, isSafeRedirect } from './billing-api';
 import { newIdempotencyKey, useErrorText, useMoney, usePlanName } from './shared';
 
 type Period = 'month' | 'year';
+
+/** Premium sifat qatori: `high` → "Yuqori sifat (256 kbit/s)", `lossless` → alohida matn. */
+export function premiumQualityFeature(q: AudioQuality): { key: 'features.quality' | 'features.qualityLossless'; params: { kbps: number } } {
+  const kbps = qualityKbps(q);
+  return kbps === null ? { key: 'features.qualityLossless', params: { kbps: 0 } } : { key: 'features.quality', params: { kbps } };
+}
 
 const FEATURE_ICONS = [
   ['oqim', InfinityIcon],
@@ -33,6 +40,8 @@ export function PaywallView() {
   const tc = useTranslations('billing.common');
   const tp = useTranslations('billing.providers');
   usePageChrome(t('title'));
+  // I-8: sifat qatori sozlamadan (`premium_max_quality`) va yagona kbps jadvalidan — qo'lda yozilgan raqam yo'q.
+  const qualityFeature = premiumQualityFeature(usePublicSettings().premium_max_quality);
   const money = useMoney();
   const planName = usePlanName();
   const errorText = useErrorText();
@@ -187,7 +196,7 @@ export function PaywallView() {
                   <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
                     <Icon className="size-[18px]" aria-hidden />
                   </span>
-                  <span className="text-[15px]">{t(`features.${key}`)}</span>
+                  <span className="text-[15px]">{key === 'quality' ? t(qualityFeature.key, qualityFeature.params) : t(`features.${key}`)}</span>
                 </li>
               ))}
             </ul>

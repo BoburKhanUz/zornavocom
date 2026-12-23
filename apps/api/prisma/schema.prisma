@@ -1401,9 +1401,11 @@ model ApprovalRequest {
   executedAt     DateTime?      @map("executed_at") @db.Timestamptz(3)
   executionError String?        @map("execution_error") @db.Text
   expiresAt      DateTime?      @map("expires_at") @db.Timestamptz(3)
+  /// Yagona super admin bootstrap'i (I-2): so'rovchi o'zi tasdiqlagan (faqat admins.create / roles.grant, step-up).
+  bootstrap      Boolean        @default(false)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  // CHECK (approved_by_id IS NULL OR approved_by_id <> requested_by_id) — SQL migratsiyada.
+  // CHECK (approved_by_id IS NULL OR approved_by_id <> requested_by_id OR bootstrap) — SQL migratsiyada.
 
   @@index([status, createdAt])
   @@index([requestedById])

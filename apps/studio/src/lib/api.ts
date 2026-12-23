@@ -3,6 +3,7 @@
  * Barcha javoblar `@zornavo/shared` sxemalari bo'yicha tiplangan. Tokenlar faqat httpOnly cookie'da
  * (`X-Auth-Transport: cookie`), klient ularni hech qachon o'qimaydi va saqlamaydi.
  */
+import { draftPatchBody, forgetTrackIds, rememberTrackIds, serverTrackId } from './draft-sync';
 import { z } from 'zod';
 import {
   contractDetailSchema,
@@ -244,7 +245,15 @@ function realApi(): StudioApi {
     },
     saveDraft: async (d) => {
       const id = await ensureServerDraft(d.id, { type: d.type, title: d.title, primaryArtistId: d.primaryArtistId, publisherLabelId: d.publisherLabelId });
-      if (id) await api.patch(`/studio/releases/${id}`, { title: d.title?.trim(), ...(isUuid(d.genreId) ? { genreId: d.genreId } : {}) }, { schema: ok });
+      if (!id) return d;
+      // I-5: til, muqova, treklar ham serverga — "Davom ettirish" hech narsani yo'qotmaydi.
+      const { tracks, ...base } = draftPatchBody(d, (l) => serverTrackId(id, l));
+      if (Object.keys(base).length) await api.patch(`/studio/releases/${id}`, base, { schema: ok });
+      if (tracks) {
+        const r = await api.patch(`/studio/releases/${id}`, { tracks }, { schema: releaseDetailSchema });
+        const named = (d.tracks ?? []).filter((t) => t?.title?.trim());
+        rememberTrackIds(id, named.flatMap((t, i) => (t?.id && r.tracks[i] ? [[t.id, r.tracks[i].id] as [string, string]] : [])));
+      }
       return d;
     },
     submitRelease: async (input, draftId) => {
@@ -264,11 +273,11 @@ function realApi(): StudioApi {
           copyrightLine: input.copyrightLine ?? null,
           upc: input.upc || null,
           tracks: input.tracks.map((t) => ({
-            ...(isUuid(t.id) ? { id: t.id } : {}),
+            ...(serverTrackId(id, t.id) ? { id: serverTrackId(id, t.id) } : {}),
             title: t.title,
             version: t.version,
             audioUploadId: t.audioUploadId,
-            durationSec: isUuid(t.id) ? undefined : t.durationSec,
+            durationSec: serverTrackId(id, t.id) ? undefined : t.durationSec,
             explicit: t.explicit,
             isrc: t.isrc || undefined,
             language: t.language,
@@ -283,6 +292,7 @@ function realApi(): StudioApi {
       );
       const r = await api.post(`/studio/releases/${id}/submit`, {}, { schema: releaseSubmitResultSchema });
       rememberServerId(draftId, null);
+      forgetTrackIds(id);
       const d = r.release;
       return {
         id: d.id,

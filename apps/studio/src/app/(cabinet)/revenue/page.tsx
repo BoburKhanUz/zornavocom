@@ -147,7 +147,12 @@ function PayoutCard({ bank, bankLoading, canRequest, multi }: PayoutCardProps) {
   const qc = useQueryClient();
   const stepUp = useStepUp();
   const balance = useQuery({ queryKey: ['payout-balance', mode], queryFn: () => api.payoutBalance() });
-  const requests = useQuery({ queryKey: ['payout-requests', mode], queryFn: () => api.payoutRequests() });
+  // I-1: ochiq so'rov bo'lsa holat (tasdiq → to'lanmoqda → to'landi / rad) har daqiqada yangilanadi.
+  const requests = useQuery({
+    queryKey: ['payout-requests', mode],
+    queryFn: () => api.payoutRequests(),
+    refetchInterval: (q) => (q.state.data?.some((r) => OPEN_STATUSES.has(r.status)) ? 60_000 : false),
+  });
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const value = Number(amount.replace(/\s/g, ''));
@@ -203,12 +208,15 @@ function PayoutCard({ bank, bankLoading, canRequest, multi }: PayoutCardProps) {
           {requests.data?.length ? (
             <ul className="flex flex-col gap-2" data-testid="payout-requests">
               {requests.data.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-2.5 text-sm">
-                  <div>
+                <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-2.5 text-sm" data-status={r.status}>
+                  <div className="min-w-0">
                     <p className="tabular font-medium text-fg">{formatUzs(r.amountUzs, locale)}</p>
                     <p className="text-xs text-fg-subtle">{r.accountMasked} · {formatDateTime(r.createdAt, locale)}</p>
+                    {r.status === 'processing' && <p className="text-xs text-fg-muted">{t('revenue.requestProcessing')}</p>}
+                    {r.status === 'paid' && r.paidAt && <p className="text-xs text-success">{t('revenue.requestPaid', { date: formatDateTime(r.paidAt, locale), ref: r.paymentReference ?? '—' })}</p>}
+                    {(r.status === 'rejected' || r.status === 'failed') && r.rejectionReason && <p className="text-xs text-danger">{t('revenue.requestReason', { reason: r.rejectionReason })}</p>}
                   </div>
-                  <StatusBadge status={r.status} label={r.status === 'canceled' ? t('revenue.canceled') : undefined} />
+                  <StatusBadge status={r.status} label={t(`revenue.requestStatus.${r.status}`)} />
                 </li>
               ))}
             </ul>

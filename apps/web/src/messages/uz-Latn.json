@@ -597,6 +597,22 @@
       "title": "Rekvizitlar rad etildi",
       "body": "{holder}: {account} hisobi rad etildi. Sabab: {reason}. Studioda rekvizitlarni qayta kiriting."
     },
+    "payout_request_approved": {
+      "title": "To'lov so'rovi tasdiqlandi",
+      "body": "{holder}: {amount} so'm chiqarib olish so'rovi tasdiqlandi. Pul {account} hisobiga o'tkazilmoqda."
+    },
+    "payout_request_paid": {
+      "title": "Pul o'tkazildi",
+      "body": "{holder}: {amount} so'm {account} hisobiga o'tkazildi. To'lov raqami: {reference}."
+    },
+    "payout_request_rejected": {
+      "title": "To'lov so'rovi rad etildi",
+      "body": "{holder}: {amount} so'm chiqarib olish so'rovi rad etildi. Sabab: {reason}. Summa balansingizga qaytarildi."
+    },
+    "payout_request_failed": {
+      "title": "To'lov amalga oshmadi",
+      "body": "{holder}: {amount} so'm o'tkazmasi bank tomonidan qaytarildi. Sabab: {reason}. Summa balansingizga qaytarildi — rekvizitlarni tekshirib, qayta so'rov yuboring."
+    },
     "royalty_statement": {
       "title": "Royalti hisoboti tayyor",
       "body": "{period} davri uchun hisobot kabinetda."

@@ -19,7 +19,7 @@ describe('billing tarjimalari', () => {
     });
   }
   it('kirillchada lotin harflari qolmagan (brendlardan tashqari)', () => {
-    const allowed = /\b(Zornavo|Premium|Payme|Click|Uzum|Bank|Visa|Mastercard|Duo|ZORNAVO2027|kbit|s|plural|one|other|count|amount|days|date|plan|owner|max)\b/g;
+    const allowed = /\b(Zornavo|Premium|Payme|Click|Uzum|Bank|Visa|Mastercard|Duo|ZORNAVO2027|kbit|kbps|s|plural|one|other|count|amount|days|date|plan|owner|max)\b/g;
     for (const k of keys(uzCyrl)) expect(get(uzCyrl, k).replace(allowed, ''), k).not.toMatch(/[A-Za-z]/);
   });
 });

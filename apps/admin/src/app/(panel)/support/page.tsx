@@ -1,4 +1,5 @@
 'use client';
+import { openSignedUrl } from '@/lib/open-signed-url';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Inbox, Lock, Paperclip, RotateCcw, Send, UserCheck, UserMinus, X, XCircle } from 'lucide-react';
@@ -86,13 +87,10 @@ export default function SupportPage() {
     if (ok) { setReply(''); setFiles([]); setInternal(false); }
   };
   const openAttachment = async (ticketId: string, assetId: string) => {
-    // Imzolangan havola 60 soniya amal qiladi; oyna avval ochiladi (popup bloklanmasin), opener uziladi.
-    const w = window.open('about:blank', '_blank');
+    // Imzolangan havola 60 soniya amal qiladi; PDF/rasm yangi oynada, qolganlari yuklab olinadi (I-7).
     try {
-      const r = await gapsApi().supportAttachmentUrl(ticketId, assetId);
-      if (w) { w.opener = null; w.location.href = r.url; } else window.open(r.url, '_blank', 'noopener,noreferrer');
+      await openSignedUrl(() => gapsApi().supportAttachmentUrl(ticketId, assetId));
     } catch (e) {
-      w?.close();
       toast.error(errorText(e, t));
     }
   };

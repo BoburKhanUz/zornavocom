@@ -597,6 +597,22 @@
       "title": "Payout details rejected",
       "body": "{holder}: account {account} was rejected. Reason: {reason}. Please re-enter your details in Studio."
     },
+    "payout_request_approved": {
+      "title": "Payout request approved",
+      "body": "{holder}: your request to withdraw {amount} UZS was approved. The money is being sent to {account}."
+    },
+    "payout_request_paid": {
+      "title": "Payout sent",
+      "body": "{holder}: {amount} UZS was sent to {account}. Payment reference: {reference}."
+    },
+    "payout_request_rejected": {
+      "title": "Payout request rejected",
+      "body": "{holder}: your request to withdraw {amount} UZS was rejected. Reason: {reason}. The amount is back in your balance."
+    },
+    "payout_request_failed": {
+      "title": "Payout failed",
+      "body": "{holder}: the bank returned the {amount} UZS transfer. Reason: {reason}. The amount is back in your balance — check your details and request again."
+    },
     "royalty_statement": {
       "title": "Royalty statement ready",
       "body": "Your statement for {period} is available in your dashboard."

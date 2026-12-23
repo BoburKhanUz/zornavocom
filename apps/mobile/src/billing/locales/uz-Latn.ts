@@ -58,7 +58,8 @@ const uzLatn = {
     "featuresTitle": "Premium imkoniyatlari",
     "features": {
       "adFree": "Reklamasiz tinglash",
-      "quality": "Yuqori sifat (320 kbit/s)",
+      "quality": "Yuqori sifat ({{kbps}} kbit/s)",
+      "qualityLossless": "Yo'qotishsiz sifat (siqilmagan)",
       "offline": "Oflayn tinglash uchun yuklab olish",
       "skips": "Cheksiz o'tkazib yuborish",
       "earlyAccess": "Yangi relizlarga erta kirish",

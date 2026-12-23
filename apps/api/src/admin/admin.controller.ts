@@ -86,6 +86,17 @@ export class AdminController {
     return this.approvals.list(q.status, q.limit, user, q.action);
   }
 
+  /**
+   * I-2: yagona super admin bootstrap holati. `active` — chaqiruvchi yagona faol super admin va `admins.create` /
+   * `roles.grant` ni tasdiqlay oladigan boshqa xodim yo'q: o'z so'rovini step-up bilan tasdiqlashi mumkin (audit `approval.bootstrap`).
+   */
+  @Roles('staff')
+  @Get('approval-requests/bootstrap')
+  @Header('Cache-Control', 'no-store')
+  bootstrapStatus(@CurrentUser() user: AuthUser) {
+    return this.approvals.bootstrapStatus(user);
+  }
+
   /** Umumiy to'rt ko'z so'rovi (roles.grant, admins.create, staff.mfa_reset, takedown.restore ...). */
   @Roles('staff')
   @StepUp(600)

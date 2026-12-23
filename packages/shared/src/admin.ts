@@ -32,7 +32,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPe
 };
 
 /** Ikki kishilik tasdiq (four-eyes) talab qilinadigan amallar. */
-export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore', 'admins.deactivate_super'] as const;
+export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'payouts.request', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore', 'admins.deactivate_super'] as const;
 export type FourEyesAction = (typeof FOUR_EYES_ACTIONS)[number];
 
 export const adminRoleSchema = z.object({
@@ -89,7 +89,11 @@ export const moderationItemSchema = z.object({
   title: z.string(),
   subtitle: z.string(),
   submittedBy: z.string(),
+  /** I-10: yuborgan foydalanuvchi (artist nomidan alohida). */
+  submittedByUser: z.string().nullable().optional(),
   submittedAt: z.string(),
+  /** I-10: reliz turi (single/ep/album/compilation). */
+  releaseType: z.enum(['single', 'ep', 'album', 'compilation']).nullable().optional(),
   priority: z.enum(['normal', 'high']),
   coverUrl: z.string().nullable(),
   audioUrl: z.string().nullable(),
@@ -360,6 +364,8 @@ export const approvalRequestSchema = z.object({
   decidedAt: z.string().nullable().optional(),
   decisionNote: z.string().nullable().optional(),
   executedAt: z.string().nullable().optional(),
+  /** I-2: yagona super admin o'zi tasdiqlagan (bootstrap). */
+  bootstrap: z.boolean().optional(),
 });
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>;
 

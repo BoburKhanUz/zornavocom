@@ -4,6 +4,7 @@ import { opsRu } from './ext/ops';
 import { reportsRu } from './ext/reports';
 import { securityRu } from './ext/security';
 import { royaltyRu } from './ext/royalty';
+import { bootstrapRu, payoutRequestsRu } from './ext/payout-requests';
 import { oqimRu } from './ext/oqim';
 import { gapsRu } from './ext/gaps';
 import type { AdminMessages } from './uz';
@@ -74,7 +75,7 @@ export const ru: DeepStrings<AdminMessages> = {
     zeroHint: 'Контента нет в каталоге — сигнал для закупки или добавления', query: 'Запрос', geo: 'По областям', platforms: 'Платформы', usersChart: 'Активные пользователи',
   },
   moderation: {
-    title: 'Модерация', subtitle: 'Проверяйте новый контент. Клавиши: A — одобрить, R — отклонить, J/K — следующий/предыдущий, Space — воспроизведение.', approve: 'Одобрить', reject: 'Отклонить',
+    releaseTypes: { single: 'Сингл', ep: 'EP', album: 'Альбом', compilation: 'Сборник' }, title: 'Модерация', subtitle: 'Проверяйте новый контент. Клавиши: A — одобрить, R — отклонить, J/K — следующий/предыдущий, Space — воспроизведение.', approve: 'Одобрить', reject: 'Отклонить',
     approved: 'Одобрено', rejected: 'Отклонено', reasonTitle: 'Причина отклонения', reasonHint: 'Артист увидит эту причину', note: 'Комментарий', notePlaceholder: 'Напишите артисту, что нужно исправить…',
     reasons: {
       low_audio_quality: 'Низкое качество аудио', cover_low_resolution: 'Низкое разрешение обложки', cover_inappropriate: 'Недопустимая обложка', metadata_incorrect: 'Неверные метаданные', copyright_infringement: 'Нарушение авторских прав', duplicate: 'Дубликат',
@@ -214,7 +215,7 @@ export const ru: DeepStrings<AdminMessages> = {
   },
   approvals: {
     title: 'Подтверждения «четыре глаза»', subtitle: 'Важные действия подтверждаются вторым администратором', approve: 'Подтвердить', reject: 'Отклонить', approvedMsg: 'Запрос подтверждён', rejectedMsg: 'Запрос отклонён',
-    own: 'Ваш', actions: { roles_permissions: 'Расширение прав роли', staff_mfa_reset: 'Сброс 2FA сотрудника', takedown_restore: 'Восстановление после жалобы', roles_grant: 'Выдача роли', royalties_approve: 'Подтверждение роялти', payouts_export: 'Экспорт выплат', settings_update: 'Изменение настроек', admins_create: 'Добавление админа', integrations_update: "Изменение ключей интеграций", ip_allowlist_update: 'Изменение списка IP', admins_deactivate_super: 'Отключение супер-админа' },
+    own: 'Ваш', actions: { payouts_request: 'Подтверждение вывода средств', roles_permissions: 'Расширение прав роли', staff_mfa_reset: 'Сброс 2FA сотрудника', takedown_restore: 'Восстановление после жалобы', roles_grant: 'Выдача роли', royalties_approve: 'Подтверждение роялти', payouts_export: 'Экспорт выплат', settings_update: 'Изменение настроек', admins_create: 'Добавление админа', integrations_update: "Изменение ключей интеграций", ip_allowlist_update: 'Изменение списка IP', admins_deactivate_super: 'Отключение супер-админа' },
   },
   logins: { title: 'История входов', subtitle: 'Попытки входа в аккаунты администраторов', success: 'Успешно', failedLogin: 'Неудачно', location: 'Местоположение' },
   ip: { title: 'Белый список IP', subtitle: 'Вход в админ-панель возможен только с этих адресов (CIDR)', add: 'Добавить адрес', cidr: 'CIDR', cidrHint: 'Например: 213.230.64.0/24', invalid: 'Неверный формат CIDR', label: 'Комментарий', added: 'Запрос создан — нужно подтверждение второго админа', removed: 'Создан запрос на удаление', currentIp: 'Ваш IP: {ip}', enforce: 'Сделать список обязательным' },
@@ -225,6 +226,8 @@ export const ru: DeepStrings<AdminMessages> = {
   xSecurity: securityRu,
   xReports: reportsRu,
   xRoyalty: royaltyRu,
+  xPayouts: payoutRequestsRu,
+  xBootstrap: bootstrapRu,
   xOqim: oqimRu,
   integrations: {
     title: 'Интеграции', subtitle: 'Ключи сторонних сервисов: SMS, платежи, вход, почта, push. Только супер-админ.',

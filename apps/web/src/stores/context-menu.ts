@@ -8,6 +8,8 @@ export interface TrackMenuContext {
   /** Sudrab tartiblashning klaviatura/menyu muqobili (birinchi/oxirgi elementda berilmaydi). */
   onMoveUp?: () => void;
   onMoveDown?: () => void;
+  /** I-9: trek sahifasidagi "Pleylistga qo'shish" tugmasi menyuni to'g'ridan-to'g'ri pleylistlar ro'yxatida ochadi. */
+  initialView?: 'playlists';
 }
 
 interface ContextMenuState {

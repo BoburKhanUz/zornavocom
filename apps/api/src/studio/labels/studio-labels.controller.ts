@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import {
   invitationAcceptSchema,
   invitationTokenAcceptSchema,
+  invitationTokenPreviewSchema,
   LABEL_MEMBER_ROLES,
   labelArtistInviteSchema,
   labelArtistPermissionsSchema,
@@ -154,6 +155,16 @@ export class StudioLabelsController {
   @ApiZodResponse(z.array(myInvitationSchema))
   mine(@CurrentUser() user: AuthUser) {
     return this.labels.myInvitations(user);
+  }
+
+  /** I-11: havola-taklif kartasi leybl nomini ko'rsatishi uchun (o'zgartirmaydi; qabul qilish shartlari bilan bir xil tekshiruv). */
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Post('invitations/preview-token')
+  @HttpCode(200)
+  @ApiZodBody(invitationTokenPreviewSchema)
+  @ApiZodResponse(myInvitationSchema)
+  previewToken(@CurrentUser() user: AuthUser, @ZodBody(invitationTokenPreviewSchema) body: z.infer<typeof invitationTokenPreviewSchema>) {
+    return this.labels.previewToken(user, body.token);
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } })

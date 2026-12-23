@@ -234,7 +234,8 @@ export class RoyaltyLedgerService implements OnModuleInit {
         FROM ledger_entries GROUP BY 1, 2
       ), f AS (
         SELECT holder_type, COALESCE(artist_id, label_id) AS holder_id, COALESCE(sum(amount_minor), 0)::bigint AS inflight
-        FROM payouts WHERE status = 'processing' GROUP BY 1, 2
+        -- I-1: so'rovga bog'langan to'lovlar hold (payout_hold) orqali available dan allaqachon ayirilgan.
+        FROM payouts WHERE status = 'processing' AND payout_request_id IS NULL GROUP BY 1, 2
       )
       SELECT l.holder_type, l.holder_id::text, COALESCE(a.name, lb.name) AS name, l.available, l.held, COALESCE(f.inflight, 0)::bigint AS inflight
       FROM l
@@ -263,6 +264,11 @@ export class RoyaltyLedgerService implements OnModuleInit {
   /**
    * Ijrochi: (mavjud − jarayondagi) ≥ `payout_min_amount_minor` va tasdiqlangan default rekvizitli egalar uchun
    * `payouts` (processing) yaratadi; to'lov ID'lari tasdiq so'rovi payload'iga yoziladi (CSV shu bo'yicha).
+   *
+   * I-1 (docs/PAYOUTS.md): studio chiqarib olish so'rovlari hold'lari (`payout_hold`) `available` dan allaqachon
+   * ayirilgan — paket ularni TO'LAMAYDI (so'rov o'z navbatida, aynan so'ralgan summaga to'lanadi) va so'rovga bog'langan
+   * to'lovlarni "jarayondagi" summaga qo'shmaydi. Studio so'rovi shu qulfni shared rejimda oladi: paket balansni
+   * o'qiyotganda yangi hold paydo bo'lmaydi (ikki marta to'lash yo'q).
    */
   async createPayoutBatch(row: ApprovalRequest, approverId: string) {
     const min = BigInt(await this.settings.get('payout_min_amount_minor'));

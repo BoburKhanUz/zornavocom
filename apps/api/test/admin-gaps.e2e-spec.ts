@@ -58,7 +58,19 @@ describe('Admin UI bo\'shliqlari: maxfiy javoblar va xodim 2FA', () => {
     expect(url.statusCode).toBe(200);
     expect(url.headers['cache-control']).toBe('no-store');
     expect(typeof url.json().url).toBe('string');
+    // I-7: PDF — inline (yangi oynada ko'rinadi, bo'sh oyna qolmaydi), to'g'ri Content-Type bilan
+    expect(url.json().disposition).toBe('inline');
+    const signed = new URL(url.json().url);
+    expect(signed.searchParams.get('response-content-disposition')).toBe('inline; filename="passport.pdf"');
+    expect(signed.searchParams.get('response-content-type')).toBe('application/pdf');
     expect(await fx.prisma.auditLog.count({ where: { action: 'partner.application.document', entityId: id } })).toBe(1);
+    // Ko'rsatib bo'lmaydigan tur (HTML/SVG/docx) — attachment (skript inline bajarilmaydi)
+    const html = await fx.prisma.mediaAsset.create({ data: { kind: 'document', usage: 'other', status: 'uploaded', bucket: 'zornavo-private', storageKey: `partner-docs/${id}/x.html`, mimeType: 'text/html', originalFilename: 'x.html' } });
+    await fx.prisma.partnerApplication.update({ where: { id }, data: { documentAssetIds: { push: html.id } } });
+    const att = (await http({ method: 'GET', url: `/admin/partners/applications/${id}/documents/${html.id}`, headers: bearer(partner.at) })).json();
+    expect(att.disposition).toBe('attachment');
+    expect(new URL(att.url).searchParams.get('response-content-disposition')).toBe('attachment; filename="x.html"');
+    expect(new URL(att.url).searchParams.get('response-content-type')).toBeNull();
 
     // boshqa arizaning (yoki umuman bog'lanmagan) fayli — 404 (IDOR), mavjud bo'lmagan ariza — 404, noto'g'ri ID — 400
     expect((await http({ method: 'GET', url: `/admin/partners/applications/${id}/documents/${foreign.id}`, headers: bearer(partner.at) })).statusCode).toBe(404);

@@ -201,6 +201,8 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "PAYOUT_ACCOUNT_NOT_PENDING": "Реквизитлар текширув кутаётган ҳолатда эмас",
   "PAYOUT_ACCOUNT_NOT_VERIFIED": "Тўлов реквизитлари ҳали тасдиқланмаган. Тасдиқлангач сўров юборишингиз мумкин",
   "PAYOUT_ACCOUNT_REQUIRED": "Аввал тўлов реквизитларини киритинг",
+  "PAYOUT_REQUEST_NOT_PENDING": "Сўров аллақачон кўриб чиқилган",
+  "PAYOUT_REQUEST_NOT_PROCESSING": "Тўлов жараёнда эмас — ҳолатни янгиланг",
   "PAYOUT_BELOW_MINIMUM": "Сумма минимал чиқариш суммасидан кам",
   "PDF_NOT_READY": "PDF ҳали тайёр эмас",
   "PERIOD_IN_FUTURE": "Келажакдаги ой учун давр очиб бўлмайди",

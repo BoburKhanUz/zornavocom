@@ -8,7 +8,7 @@ export type SectionId =
   | 'dashboard' | 'analytics' | 'moderation' | 'catalog' | 'media' | 'import' | 'duplicates' | 'history'
   | 'home' | 'playlists' | 'premieres' | 'banners' | 'pages' | 'translations'
   | 'users' | 'support' | 'privacy' | 'artists' | 'contracts'
-  | 'fraud' | 'copyright' | 'reports' | 'plans' | 'payments' | 'royalties' | 'finance'
+  | 'fraud' | 'copyright' | 'reports' | 'plans' | 'payments' | 'royalties' | 'payoutRequests' | 'finance'
   | 'ads' | 'advertisers' | 'notifications' | 'health' | 'flags' | 'settings'
   | 'admins' | 'roles' | 'approvals' | 'logins' | 'ip' | 'audit' | 'integrations';
 
@@ -38,6 +38,7 @@ export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   plans: 'plans.manage',
   payments: 'billing.read',
   royalties: 'royalty.read',
+  payoutRequests: 'payouts.execute',
   finance: 'billing.read',
   ads: 'ads.manage',
   advertisers: 'ads.manage',
@@ -79,7 +80,7 @@ export const SECTION_PATHS: [string, SectionId][] = (
     ['/catalog/duplicates', 'duplicates'], ['/catalog/history', 'history'], ['/editorial/home', 'home'], ['/editorial/playlists', 'playlists'],
     ['/editorial/premieres', 'premieres'], ['/editorial/banners', 'banners'], ['/editorial/pages', 'pages'], ['/editorial/translations', 'translations'],
     ['/users', 'users'], ['/support', 'support'], ['/privacy', 'privacy'], ['/artists', 'artists'], ['/contracts', 'contracts'], ['/fraud', 'fraud'],
-    ['/copyright', 'copyright'], ['/reports', 'reports'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/finance', 'finance'], ['/ads', 'ads'], ['/ads/advertisers', 'advertisers'],
+    ['/copyright', 'copyright'], ['/reports', 'reports'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/payout-requests', 'payoutRequests'], ['/finance', 'finance'], ['/ads', 'ads'], ['/ads/advertisers', 'advertisers'],
     ['/notifications', 'notifications'], ['/ops/health', 'health'], ['/ops/flags', 'flags'], ['/settings', 'settings'], ['/security/admins', 'admins'],
     ['/security/roles', 'roles'], ['/security/approvals', 'approvals'], ['/security/logins', 'logins'], ['/security/ip', 'ip'], ['/audit', 'audit'],
     ['/integrations', 'integrations'],

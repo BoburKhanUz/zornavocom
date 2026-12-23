@@ -25,6 +25,33 @@ const holderWhere = (h: Holder) => (h.type === 'artist' ? { holderType: 'artist'
 function mask(account: string): string {
   return `${account.slice(0, 4)} •••• ${account.slice(-4)}`;
 }
+
+/**
+ * Yangi to'lov rekviziti (`pending_verification`): raqamlar `payout_account:<id>` kontekstida shifrlanadi.
+ * Studio "Rekvizitlar" va I-4 (ariza tasdiqlanganda arizadagi rekvizitlar) shu bitta funksiyadan foydalanadi.
+ */
+export function payoutAccountCreateData(
+  enc: FieldEncryptionService,
+  holder: Holder,
+  body: { holderName: string; bankName?: string | null; account: string; mfo?: string | null; inn?: string | null },
+  createdByUserId: string | null,
+): Prisma.PayoutAccountUncheckedCreateInput {
+  const type = body.account.length === 16 ? 'card' : 'bank_account';
+  const id = crypto.randomUUID();
+  const details = { accountNumber: type === 'bank_account' ? body.account : undefined, cardNumber: type === 'card' ? body.account : undefined, mfo: body.mfo || undefined, stir: body.inn || undefined, bankName: body.bankName || undefined };
+  return {
+    id,
+    ...holderWhere(holder),
+    type,
+    detailsEnc: enc.encryptJson(details, `payout_account:${id}`),
+    displayMask: mask(body.account),
+    holderName: body.holderName,
+    bankName: body.bankName || null,
+    isDefault: true,
+    status: 'pending_verification',
+    createdByUserId,
+  };
+}
 function csvCell(v: string | number): string {
   const s = String(v);
   // CSV in'ektsiyasi (=, +, -, @ bilan boshlanuvchi) va qo'shtirnoqlardan himoya.
@@ -196,7 +223,11 @@ export class StudioRevenueService {
     const abs = (v: bigint) => (v < 0n ? -v : v);
     const held = abs(sum(['royalty_hold'])) - abs(sum(['royalty_release'])) - abs(sum(['royalty_hold_forfeit']));
     const pending = await tx.payoutRequest.aggregate({ where: { ...holderWhere(holder), status: { in: [...OPEN_PAYOUT] } }, _sum: { amountMinor: true } });
-    return { available: sum(AVAILABLE_TYPES), held: held < 0n ? 0n : held, pending: pending._sum.amountMinor ?? 0n };
+    // I-1: paket eksportidagi (so'rovsiz) hali to'lanmagan to'lovlar ledger'ga to'langanda yoziladi — ungacha ularni
+    // mavjud balansdan ayiramiz (aks holda shu pulni so'rov bilan yana chiqarish mumkin bo'lardi).
+    const inFlight = await tx.payout.aggregate({ where: { ...holderWhere(holder), status: 'processing', payoutRequestId: null }, _sum: { amountMinor: true } });
+    const batch = inFlight._sum.amountMinor ?? 0n;
+    return { available: sum(AVAILABLE_TYPES) - batch, held: held < 0n ? 0n : held, pending: (pending._sum.amountMinor ?? 0n) + batch };
   }
 
   async balance(holder: Holder): Promise<Balance> {
@@ -217,26 +248,11 @@ export class StudioRevenueService {
   }
 
   async saveAccount(user: AuthUser, holder: Holder, body: BankDetails, req: FastifyRequest): Promise<PayoutAccountInfo> {
-    const type = body.account.length === 16 ? 'card' : 'bank_account';
     const created = await this.prisma.$transaction(async (tx) => {
       await tx.payoutAccount.updateMany({ where: { ...holderWhere(holder), isDefault: true, deletedAt: null }, data: { isDefault: false, deletedAt: new Date() } });
-      const id = crypto.randomUUID();
-      const details = { accountNumber: type === 'bank_account' ? body.account : undefined, cardNumber: type === 'card' ? body.account : undefined, mfo: body.mfo || undefined, stir: body.inn || undefined, bankName: body.bankName };
-      return tx.payoutAccount.create({
-        data: {
-          id,
-          ...holderWhere(holder),
-          type,
-          detailsEnc: this.enc.encryptJson(details, `payout_account:${id}`),
-          displayMask: mask(body.account),
-          holderName: body.holderName,
-          bankName: body.bankName,
-          isDefault: true,
-          status: 'pending_verification',
-          createdByUserId: user.id,
-        },
-      });
+      return tx.payoutAccount.create({ data: payoutAccountCreateData(this.enc, holder, body, user.id) });
     });
+    const type = created.type;
     await this.log(user, req, 'studio.payout_account.save', 'payout_account', created.id, { holder, type, mask: created.displayMask });
     return this.toAccount(created);
   }
@@ -244,8 +260,15 @@ export class StudioRevenueService {
   // ---------- Chiqarib olish ----------
 
   async requests(holder: Holder): Promise<PayoutRequestInfo[]> {
-    const rows = await this.prisma.payoutRequest.findMany({ where: holderWhere(holder), include: { payoutAccount: { select: { displayMask: true } } }, orderBy: { createdAt: 'desc' }, take: 100 });
+    const rows = await this.prisma.payoutRequest.findMany({
+      where: holderWhere(holder),
+      include: { payoutAccount: { select: { displayMask: true } }, payouts: { where: { status: 'paid' }, select: { paidAt: true, externalRef: true }, take: 1 } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
     return rows.map((r) => ({
+      paidAt: r.payouts[0]?.paidAt?.toISOString() ?? null,
+      paymentReference: r.payouts[0]?.externalRef ?? null,
       id: r.id,
       amountUzs: toUzs(r.amountMinor),
       status: r.status,
@@ -262,6 +285,8 @@ export class StudioRevenueService {
     if (amountMinor < min) throw Errors.badRequest('PAYOUT_BELOW_MINIMUM', 'Summa minimal chiqarish summasidan kam', { minUzs: toUzs(min) });
     const created = await this.prisma.$transaction(async (tx) => {
       // Bir egasi uchun parallel so'rovlar ketma-ket bajariladi (balans ikki marta sarflanmasin).
+      // To'lov paketi eksporti bilan ham ketma-ket (u exclusive oladi): paket balansni o'qiyotganda hold qo'shilmaydi.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('zornavo:payout-export'))`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout:${holder.type}:${holder.id}`}))`;
       const account = await tx.payoutAccount.findFirst({ where: { ...holderWhere(holder), isDefault: true, deletedAt: null } });
       if (!account || account.status === 'disabled') throw Errors.badRequest('PAYOUT_ACCOUNT_REQUIRED', 'Avval to\'lov rekvizitlarini kiriting');

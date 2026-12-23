@@ -4,6 +4,7 @@ import { opsUz } from './ext/ops';
 import { reportsUz } from './ext/reports';
 import { securityUz } from './ext/security';
 import { royaltyUz } from './ext/royalty';
+import { bootstrapUz, payoutRequestsUz } from './ext/payout-requests';
 import { oqimUz } from './ext/oqim';
 import { gapsUz } from './ext/gaps';
 
@@ -74,7 +75,7 @@ export const uz = {
     zeroHint: "Katalogda yo'q kontent — sotib olish yoki qo'shish uchun signal", query: "So'rov", geo: "Viloyatlar bo'yicha", platforms: 'Platformalar', usersChart: 'Faol foydalanuvchilar',
   },
   moderation: {
-    title: 'Moderatsiya', subtitle: "Yangi kontentni tekshiring. Yorliqlar: A — tasdiqlash, R — rad etish, J/K — keyingi/oldingi, Space — ijro.", approve: 'Tasdiqlash', reject: 'Rad etish',
+    releaseTypes: { single: 'Singl', ep: 'EP', album: 'Albom', compilation: "To'plam" }, title: 'Moderatsiya', subtitle: "Yangi kontentni tekshiring. Yorliqlar: A — tasdiqlash, R — rad etish, J/K — keyingi/oldingi, Space — ijro.", approve: 'Tasdiqlash', reject: 'Rad etish',
     approved: 'Tasdiqlandi', rejected: 'Rad etildi', reasonTitle: 'Rad etish sababi', reasonHint: "San'atkor shu sababni ko'radi", note: "Qo'shimcha izoh", notePlaceholder: "San'atkorga nimani tuzatish kerakligini yozing…",
     reasons: {
       low_audio_quality: 'Audio sifati past', cover_low_resolution: 'Muqova sifati past', cover_inappropriate: 'Muqova nomaqbul', metadata_incorrect: "Ma'lumotlar noto'g'ri", copyright_infringement: 'Mualliflik huquqi buzilgan', duplicate: 'Dublikat',
@@ -215,7 +216,7 @@ export const uz = {
   },
   approvals: {
     title: "To'rt ko'z tasdiqlari", subtitle: "Muhim amallar ikkinchi admin tomonidan tasdiqlanadi", approve: 'Tasdiqlash', reject: 'Rad etish', approvedMsg: "So'rov tasdiqlandi", rejectedMsg: "So'rov rad etildi",
-    own: "O'zingizniki", actions: { roles_permissions: "Rolga ruxsat qo'shish", staff_mfa_reset: 'Xodim 2FA tiklash', takedown_restore: 'Shikoyatdan keyin tiklash', roles_grant: 'Rol berish', royalties_approve: 'Royaltini tasdiqlash', payouts_export: "To'lov eksporti", settings_update: 'Sozlamalarni o‘zgartirish', admins_create: "Admin qo'shish", integrations_update: "Integratsiya kalitlarini o'zgartirish", ip_allowlist_update: "IP ro'yxatini o'zgartirish", admins_deactivate_super: "Super adminni o'chirish" },
+    own: "O'zingizniki", actions: { payouts_request: "Pul yechish so'rovini tasdiqlash", roles_permissions: "Rolga ruxsat qo'shish", staff_mfa_reset: 'Xodim 2FA tiklash', takedown_restore: 'Shikoyatdan keyin tiklash', roles_grant: 'Rol berish', royalties_approve: 'Royaltini tasdiqlash', payouts_export: "To'lov eksporti", settings_update: 'Sozlamalarni o‘zgartirish', admins_create: "Admin qo'shish", integrations_update: "Integratsiya kalitlarini o'zgartirish", ip_allowlist_update: "IP ro'yxatini o'zgartirish", admins_deactivate_super: "Super adminni o'chirish" },
   },
   logins: { title: 'Kirishlar tarixi', subtitle: 'Admin akkauntlariga kirish urinishlari', success: 'Muvaffaqiyatli', failedLogin: 'Muvaffaqiyatsiz', location: 'Joylashuv' },
   ip: { title: 'IP ruxsat ro‘yxati', subtitle: "Admin panelga faqat shu manzillardan kirish mumkin (CIDR)", add: "Manzil qo'shish", cidr: 'CIDR', cidrHint: 'Masalan: 213.230.64.0/24', invalid: "CIDR formati noto'g'ri", label: 'Izoh', added: "So'rov yaratildi — ikkinchi admin tasdiqlashi kerak", removed: "O'chirish so'rovi yaratildi", currentIp: 'Sizning IP: {ip}', enforce: "Ro'yxatni majburiy qilish" },
@@ -226,6 +227,8 @@ export const uz = {
   xSecurity: securityUz,
   xReports: reportsUz,
   xRoyalty: royaltyUz,
+  xPayouts: payoutRequestsUz,
+  xBootstrap: bootstrapUz,
   xOqim: oqimUz,
   integrations: {
     title: 'Integratsiyalar', subtitle: "Uchinchi tomon xizmatlari kalitlari: SMS, to'lov, kirish, pochta, push. Faqat super admin.",

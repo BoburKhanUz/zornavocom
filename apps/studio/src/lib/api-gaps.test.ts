@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Balance, LabelProfile } from '@zornavo/shared';
-import { parseInviteToken, payoutBlock, percentToBps, platformFreeModeOf, releaseActions } from './api-gaps';
+import { parseInviteToken, payoutBlock, tokenInviteText, percentToBps, platformFreeModeOf, releaseActions } from './api-gaps';
 import { releaseToDraft } from './api';
 import { mockGapsApi } from './mock-api-gaps';
 import { mid } from './mock-data';
@@ -143,5 +143,22 @@ describe('server relizini tahrirlash (mock qatlami orqali)', () => {
     const pr = await api.requestPayout(b.minPayoutUzs);
     expect(pr.status).toBe('pending');
     expect((await api.payoutBalance()).availableUzs).toBe(b.availableUzs - b.minPayoutUzs);
+  });
+});
+
+describe('tokenInviteText (I-11)', () => {
+  it("leybl taklifi turiga qarab matn; ism ishlatilmaydi", async () => {
+    expect(tokenInviteText(undefined)).toEqual({ key: 'invitationsX.tokenBody' });
+    expect(tokenInviteText({ type: 'member', role: 'manager' })).toEqual({ key: 'invitationsX.tokenBodyMember', role: 'manager' });
+    expect(tokenInviteText({ type: 'artist', role: null })).toEqual({ key: 'invitationsX.tokenBodyArtist' });
+    const { uz } = await import('@/messages/uz');
+    expect(uz.invitationsX.tokenBody).not.toContain('{name}');
+    expect(uz.invitationsX.tokenTitleLabel).toContain('{label}');
+  });
+  it('mock: havola-taklifni ko\'rish leybl nomini qaytaradi, holat pending', async () => {
+    const api = mockGapsApi(() => 'listener');
+    const inv = await api.previewInvitationToken('a'.repeat(30));
+    expect(inv).toMatchObject({ status: 'pending', type: 'member', role: 'manager' });
+    expect(inv.labelName.length).toBeGreaterThan(0);
   });
 });

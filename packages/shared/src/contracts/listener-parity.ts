@@ -65,6 +65,8 @@ export const clientPublicSettingsSchema = z
     ads_enabled: z.boolean().catch(false).default(false),
     all_free_mode: z.boolean().catch(false).default(false),
     offline_requires_premium: z.boolean().catch(true).default(true),
+    /** Premium maksimal sifati (Premium sahifasidagi "N kbit/s" shu + AUDIO_QUALITY_KBPS dan). */
+    premium_max_quality: z.enum(AUDIO_QUALITIES).catch('high').default('high'),
     maintenance_mode: z
       .object({ enabled: z.boolean(), message: localizedText.optional() })
       .catch({ enabled: false })
