@@ -817,6 +817,9 @@ importers:
       cmdk:
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      hls.js:
+        specifier: ^1.6.5
+        version: 1.7.5
       lucide-react:
         specifier: ^0.460.0
         version: 0.460.0(react@19.3.0)

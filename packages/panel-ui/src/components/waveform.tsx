@@ -2,6 +2,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { computePeaks } from '../lib/audio';
+import { attachAudioSource, isHlsUrl } from '../lib/hls-source';
 import { formatDuration } from '../lib/format';
 import { cn } from '../lib/cn';
 
@@ -27,7 +28,8 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
       setPlaying(false);
       if (!src) return;
       let cancelled = false;
-      computePeaks(src, bars)
+      // HLS'dan peaks hisoblab bo'lmaydi (playlist, shifrlangan segmentlar) — taxminiy shakl.
+      (isHlsUrl(src) ? Promise.reject(new Error('hls')) : computePeaks(src, bars))
         .then((r) => {
           if (!cancelled) {
             setPeaks(r.peaks);
@@ -39,6 +41,23 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
         cancelled = true;
       };
     }, [src, bars]);
+
+    useEffect(() => {
+      const a = audioRef.current;
+      if (!a || !src) return;
+      let cleanup: (() => void) | null = null;
+      let cancelled = false;
+      void attachAudioSource(a, src).then((c) => {
+        if (cancelled) c();
+        else cleanup = c;
+      });
+      return () => {
+        cancelled = true;
+        cleanup?.();
+        a.removeAttribute('src');
+        a.load();
+      };
+    }, [src]);
 
     const seek = (sec: number) => {
       const a = audioRef.current;
@@ -71,7 +90,6 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
       <div className={cn('flex items-center gap-3', className)}>
         <audio
           ref={audioRef}
-          src={src ?? undefined}
           preload="auto"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
