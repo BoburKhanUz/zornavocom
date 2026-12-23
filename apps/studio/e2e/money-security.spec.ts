@@ -106,6 +106,9 @@ test('rekvizitlar (step-up SMS) → chiqarib olish so\'rovi: minimal summa teksh
   await expect(page.getByText('Bank code (MFO) must be 5 digits')).toBeVisible();
   await page.getByLabel('Account or card number').fill('20208000900123456789');
   await page.getByLabel(/MFO/).fill('01158');
+  // onBlur validatsiyasi xato matnlarini olib tashlaydi va tugma siljiydi — avval blur, keyin bosish (mousedown/up bitta joyda).
+  await page.getByLabel(/MFO/).blur();
+  await expect(page.getByText('Bank code (MFO) must be 5 digits')).toHaveCount(0);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Payout details saved')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Under review')).toBeVisible();

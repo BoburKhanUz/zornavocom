@@ -12,3 +12,25 @@ Mock emas: lokal API + Postgres + Redis + S3-mos xotira (MinIO yoki moto) bilan 
 5. `STUDIO_E2E_API_LOG=/tmp/api.log STUDIO_E2E_RESET_CMD="redis-cli -n 14 flushdb" pnpm test:e2e` (skrinshotlar: `STUDIO_E2E_SHOTS=<papka>`).
 
 OTP mock provayder logidan o'qiladi (`[MOCK SMS] … 123456`), shuning uchun testlar ketma-ket (workers: 1).
+
+## Pul va xavfsizlik oqimlari (`money-security.spec.ts`)
+
+S3 kerak emas (faqat API + Postgres + Redis). Urug' (`studio-browser-seed.ts`) quyidagi foydalanuvchilarni yaratadi:
+
+| Telefon | Kim | Oqim |
+| --- | --- | --- |
+| `901110004` | Malika | tarqatish shartnomasi: oxirigacha o'qish → rozilik → SMS kod → imzolandi |
+| `901110005` | Bekzod | 2FA yoqish (kalit bo'yicha TOTP) → zaxira kodlar → qayta kirishda TOTP bosqichi |
+| `901110006` | Dilnoza | rekvizitlar (step-up SMS, tarjima qilingan validatsiya kodlari) → chiqarib olish so'rovi (balans 500 000 so'm, minimal summa `settings`dan) |
+
+Bir testda bir nechta SMS (kirish + step-up) yuboriladi, API esa OTP so'rovini daqiqasiga 1 ta bilan cheklaydi. Shuning uchun
+`STUDIO_E2E_OTP_RESET_CMD` kerak: u faqat `rl:otp:*` kalitlarini o'chiradi, sessiyalarga tegmaydi.
+
+```bash
+STUDIO_E2E_BASE_URL=http://localhost:3001 STUDIO_E2E_API_LOG=/tmp/api.log \
+STUDIO_E2E_RESET_CMD="redis-cli -n 14 flushdb" \
+STUDIO_E2E_OTP_RESET_CMD="redis-cli -n 14 --scan --pattern 'rl:otp:*' | xargs -r redis-cli -n 14 del" \
+pnpm test:e2e e2e/money-security.spec.ts
+```
+
+Har bir yugurishdan oldin urug'ni qayta ishga tushiring: shartnoma imzolangan va 2FA yoqilgan holatda qoladi.

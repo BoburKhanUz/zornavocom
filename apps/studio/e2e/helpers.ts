@@ -63,8 +63,10 @@ export async function confirmStepUpSms(page: Page, trigger: () => Promise<void>)
   if (!(await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false))) return;
   const code = await waitOtp(since);
   await dialog.locator('input[autocomplete="one-time-code"]').fill(code);
-  const confirm = dialog.getByRole('button', { name: 'Confirm and continue' });
-  if (await confirm.isVisible().catch(() => false)) await confirm.click().catch(() => undefined);
+  // 6 raqam kiritilishi bilan oyna o'zi yuboradi (onComplete). Tugmani faqat oyna hali ochiq bo'lsa va qisqa kutish bilan bosamiz:
+  // aks holda yopilib ketgan tugmani bosish test vaqti tugaguncha osilib qoladi.
+  const closed = await dialog.waitFor({ state: 'hidden', timeout: 3_000 }).then(() => true, () => false);
+  if (!closed) await dialog.getByRole('button', { name: 'Confirm and continue' }).click({ timeout: 2_000 }).catch(() => undefined);
   await expect(dialog).toBeHidden({ timeout: 20_000 });
 }
 
