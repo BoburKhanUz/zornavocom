@@ -507,7 +507,7 @@ def stage_export() -> None:
     save(icon, mob / 'icon.png', rgb=True)
     save(mk.place(1024, None, radius=ADAPTIVE_R), mob / 'adaptive-icon.png')
     save(mk.place(1024, None, radius=ADAPTIVE_R, flat=True), mob / 'adaptive-icon-monochrome.png')
-    save(raster_vertical_lockup(model, mk, 1024), mob / 'splash-icon.png')
+    save(raster_vertical_lockup(model, mk, 1024, mark_w=0.46, word_w=0.5, gap=0.06), mob / 'splash-icon.png')
     save(mk.place(96, None, width=NOTIF_W, flat=True), mob / 'notification-icon.png')
     save(rounded(mk.place(48, black, width=ROUNDED_W), ROUNDED_R), mob / 'favicon.png')
     for mult in (1, 2, 3):  # ilova ichidagi belgi (40pt), RN @2x/@3x qoidasi
