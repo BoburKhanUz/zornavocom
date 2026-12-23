@@ -59,6 +59,7 @@ export const ruGaps: DeepStrings<typeof uzGaps> = {
       noPermission: 'Запрос на выплату отправляет только владелец дохода.', noAccount: 'Сначала укажите платёжные реквизиты.', accountPending: 'Реквизиты на проверке. После подтверждения можно отправить запрос.',
       accountRejected: 'Реквизиты отклонены — укажите новые.', belowMinimum: 'Баланс меньше минимальной суммы вывода.',
     },
+    blockCta: { noAccount: 'Указать реквизиты', accountPending: 'Посмотреть реквизиты', accountRejected: 'Обновить реквизиты' }, blockReason: 'Причина: {reason}',
     historyTitle: 'История выплат', historyEmpty: 'Запросов на выплату пока нет', colDate: 'Дата', colAccount: 'Счёт',
     status: { pending: 'Ожидает', approved: 'Одобрено', rejected: 'Отклонено', processing: 'Переводится', paid: 'Выплачено', failed: 'Ошибка', canceled: 'Отменено' },
   },

@@ -53,6 +53,17 @@ export function resetOtpLimits() {
   if (process.env.STUDIO_E2E_OTP_RESET_CMD) execSync(process.env.STUDIO_E2E_OTP_RESET_CMD, { stdio: 'ignore', shell: '/bin/sh' });
 }
 
+/**
+ * Admin moliya tekshiruvi o'rnini bosadi: kiritilgan to'lov rekvizitlarini `verified` qiladi (API faqat tasdiqlangan
+ * rekvizitga to'lov so'rovini qabul qiladi — PAYOUT_ACCOUNT_NOT_VERIFIED). `STUDIO_E2E_VERIFY_PAYOUT_CMD` — masalan
+ * `psql "$DATABASE_URL" -c "update payout_accounts set status='verified', verified_at=now() where status='pending_verification'"`.
+ */
+export function verifyPayoutAccounts() {
+  const cmd = process.env.STUDIO_E2E_VERIFY_PAYOUT_CMD;
+  if (!cmd) throw new Error('STUDIO_E2E_VERIFY_PAYOUT_CMD berilmagan (e2e/README.md)');
+  execSync(cmd, { stdio: 'ignore', shell: '/bin/sh' });
+}
+
 /** Step-up oynasi (SMS): kodni mock provayder logidan o'qib tasdiqlaydi. `trigger` — oynani ochadigan amal. */
 export async function confirmStepUpSms(page: Page, trigger: () => Promise<void>) {
   resetOtpLimits();
