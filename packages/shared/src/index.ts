@@ -38,3 +38,4 @@ export * from './contracts/mfa-recovery';
 export * from './contracts/support-attachments';
 export * from './contracts/observability';
 export * from './contracts/payout-requests';
+export * from './contracts/audio-quality';

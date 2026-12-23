@@ -58,7 +58,8 @@ const en = {
     "featuresTitle": "Premium features",
     "features": {
       "adFree": "Ad-free listening",
-      "quality": "High quality (320 kbps)",
+      "quality": "High quality ({{kbps}} kbps)",
+      "qualityLossless": "Lossless quality",
       "offline": "Downloads for offline listening",
       "skips": "Unlimited skips",
       "earlyAccess": "Early access to new releases",

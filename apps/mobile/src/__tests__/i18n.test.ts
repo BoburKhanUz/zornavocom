@@ -53,3 +53,18 @@ describe('i18n (umumiy tekshiruv: @zornavo/shared compareCatalogs)', () => {
     expect(issues).toEqual([]);
   });
 });
+
+// I-8: Premium sifat qatori sozlamadan (`premium_max_quality`) — matnda qo'lda yozilgan "320" yo'q.
+describe('billing paywall sifat qatori', () => {
+  it('4 tilda {{kbps}} bilan, lossless varianti bor', () => {
+    const { AUDIO_QUALITY_KBPS } = jest.requireActual('@zornavo/shared') as typeof import('@zornavo/shared');
+    expect(AUDIO_QUALITY_KBPS.high).toBe(256);
+    for (const loc of ['uz-Latn', 'uz-Cyrl', 'ru', 'en']) {
+      const mod = jest.requireActual(`../billing/locales/${loc}`) as Record<string, { paywall: { features: Record<string, string> } }>;
+      const dict = Object.values(mod)[0]!;
+      expect(dict.paywall.features.quality).toContain('{{kbps}}');
+      expect(dict.paywall.features.quality).not.toContain('320');
+      expect(dict.paywall.features.qualityLossless).toBeTruthy();
+    }
+  });
+});

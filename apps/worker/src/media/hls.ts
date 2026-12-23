@@ -1,14 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { AUDIO_QUALITY_KBPS } from '@zornavo/shared';
 import { run } from '../common/exec';
 import { safeInput } from './ffmpeg-safety';
 
 /** Audio HLS sifatlari: AudioQuality → AAC bitreyti (kbps). `lossless` hozircha HLS'da berilmaydi. */
 export const AUDIO_RENDITIONS = [
-  { quality: 'low', kbps: 64 },
-  { quality: 'normal', kbps: 128 },
-  { quality: 'high', kbps: 256 },
+  { quality: 'low', kbps: AUDIO_QUALITY_KBPS.low! },
+  { quality: 'normal', kbps: AUDIO_QUALITY_KBPS.normal! },
+  { quality: 'high', kbps: AUDIO_QUALITY_KBPS.high! },
 ] as const;
 export type AudioRendition = (typeof AUDIO_RENDITIONS)[number];
 

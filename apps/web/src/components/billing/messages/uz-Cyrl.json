@@ -56,7 +56,8 @@
     "featuresTitle": "Premium имкониятлари",
     "features": {
       "adFree": "Рекламасиз тинглаш",
-      "quality": "Юқори сифат (320 kbit/s)",
+      "quality": "Юқори сифат ({kbps} kbit/s)",
+      "qualityLossless": "Йўқотишсиз сифат (сиқилмаган)",
       "offline": "Офлайн тинглаш учун юклаб олиш",
       "skips": "Чексиз ўтказиб юбориш",
       "earlyAccess": "Янги релизларга эрта кириш",

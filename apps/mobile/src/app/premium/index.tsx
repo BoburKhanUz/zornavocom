@@ -1,4 +1,4 @@
-import type { CheckoutProvider, PromoValidateResponse } from '@zornavo/shared';
+import { qualityKbps, type CheckoutProvider, type PromoValidateResponse } from '@zornavo/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
+import { usePublicSettings } from '@/features/listener/clientConfig';
 import { useAuth } from '@/stores/auth';
 import { colors, noOutline, radius } from '@/theme';
 
@@ -26,6 +27,9 @@ const FEATURES: [string, IconName][] = [
 
 export default function PremiumScreen() {
   const { t, locale } = useBillingT();
+  // I-8: "Yuqori sifat (N kbit/s)" — `premium_max_quality` sozlamasi va yagona kbps jadvalidan.
+  const premiumKbps = qualityKbps(usePublicSettings().premium_max_quality);
+  const quality = premiumKbps === null ? { key: 'paywall.features.qualityLossless', params: {} } : { key: 'paywall.features.quality', params: { kbps: premiumKbps } };
   const errorText = useBillingError();
   const status = useAuth((s) => s.status);
   const plans = useQuery({ queryKey: ['billing', 'plans'], queryFn: () => billingApi().plans() });
@@ -175,7 +179,7 @@ export default function PremiumScreen() {
         {FEATURES.map(([k, icon]) => (
           <View key={k} style={styles.feature}>
             <Icon name={icon} size={20} color={colors.accent} />
-            <Text variant="body" style={styles.flex}>{t(`paywall.features.${k}`)}</Text>
+            <Text variant="body" style={styles.flex}>{k === 'quality' ? t(quality.key, quality.params) : t(`paywall.features.${k}`)}</Text>
           </View>
         ))}
       </Panel>
