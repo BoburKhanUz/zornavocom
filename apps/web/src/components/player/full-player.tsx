@@ -9,7 +9,7 @@ import { CoverImage } from '@/components/ui/cover-image';
 import { HeartButton } from '@/components/ui/heart-button';
 import { IconButton } from '@/components/ui/icon-button';
 import { useFocusTrap } from '@/components/ui/modal';
-import { Tabs } from '@/components/ui/tabs';
+import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useLike } from '@/hooks/use-library';
 import { api } from '@/lib/api';
@@ -146,6 +146,7 @@ export function FullPlayer() {
             <div className={`min-h-0 flex-col lg:flex ${view === 'cover' ? 'hidden' : 'flex'}`}>
               <div className="mb-4 flex items-center justify-between gap-3">
                 <Tabs
+                  idBase="fp"
                   label={t('nowPlaying')}
                   value={view === 'queue' ? 'queue' : 'lyrics'}
                   onChange={(v) => setFull(true, v)}
@@ -155,7 +156,10 @@ export function FullPlayer() {
                   ]}
                 />
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div
+                {...tabPanelProps('fp', view === 'queue' ? 'queue' : 'lyrics')}
+                className="min-h-0 flex-1 overflow-y-auto outline-none"
+              >
                 {view === 'queue' ? <QueueList /> : <LyricsPane track={track} />}
               </div>
               {/* Mobil: kichik pleyer qatori */}

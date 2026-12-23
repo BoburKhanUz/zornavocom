@@ -45,8 +45,10 @@ const grid = 'grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-
 function LikedTile({ count }: { count: number }) {
   const t = useTranslations();
   return (
+    // role="list" ichida — listitem (axe aria-required-children)
     <Link
       href="/library/liked"
+      role="listitem"
       className="group relative col-span-2 flex min-h-48 flex-col justify-end overflow-hidden rounded-xl bg-gradient-to-br from-accent via-amber-500 to-orange-700 p-5 text-on-accent transition-transform hover:scale-[1.01] m-2 sm:m-3"
     >
       <Heart className="absolute right-5 top-5 size-10 fill-current opacity-90" aria-hidden />
@@ -109,7 +111,7 @@ export function LibraryView() {
                   <PlaylistCard key={p.id} playlist={p} />
                 ))}
                 {playlists.data?.length === 0 && (
-                  <div className="col-span-full">
+                  <div role="listitem" className="col-span-full">
                     <EmptyState
                       icon={ListMusic}
                       title={t('library.emptyPlaylists')}

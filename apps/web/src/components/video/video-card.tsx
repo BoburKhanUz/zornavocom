@@ -48,7 +48,6 @@ export function VideoCard({ video, priority }: { video: VideoSummary; priority?:
       <Link
         href={`/video/${video.slug || video.id}`}
         className="group block rounded-xl p-2 transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.06]"
-        aria-label={t('play', { title: video.title })}
       >
         <div className="relative">
           <VideoThumb url={video.thumbnailUrl} priority={priority} />

@@ -155,7 +155,8 @@ export function VideoPlayer({
           type="button"
           onClick={() => void start()}
           disabled={state.kind === 'loading'}
-          aria-label={t('play', { title: video.title })}
+          // Nom ko'rinadigan matnni ham o'z ichiga oladi (WCAG 2.5.3): mehmon uchun "kirib tomosha qiling".
+          aria-label={authed ? t('play', { title: video.title }) : `${t('play', { title: video.title })}. ${t('loginToWatch')}`}
           className="group absolute inset-0 block"
         >
           <VideoThumb url={video.thumbnailUrl} priority className="size-full rounded-none" />

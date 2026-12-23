@@ -200,7 +200,7 @@ export function Header() {
         <button
           type="button"
           onClick={() => setPalette(true)}
-          aria-label={t('searchShortcut', { shortcut: isMac ? '⌘K' : 'Ctrl+K' })}
+          // Nom — ko'rinadigan matndan (WCAG 2.5.3 "label in name"); tezkor tugma aria-keyshortcuts orqali.
           aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
           className="group flex h-11 w-full max-w-md items-center gap-3 rounded-full border border-white/[0.08] bg-black/35 px-4 text-left text-[15px] text-fg-2 backdrop-blur-md transition hover:border-white/15 hover:bg-black/45"
         >

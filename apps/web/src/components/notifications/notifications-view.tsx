@@ -33,7 +33,7 @@ import { Button, buttonClass } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skel } from '@/components/ui/skeletons';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Tabs } from '@/components/ui/tabs';
+import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { useNotificationActions, useNotificationsList, useUnreadCount } from '@/hooks/use-notifications';
 import { notificationHref } from '@/lib/notification-links';
 import { notificationText, relativeTime } from '@/lib/notifications';
@@ -221,6 +221,7 @@ export function NotificationsView() {
       ) : (
         <>
           <Tabs
+            idBase="notif"
             value={filter}
             onChange={setFilter}
             label={t('title')}
@@ -230,33 +231,35 @@ export function NotificationsView() {
             ]}
             className="mb-4"
           />
-          {list.isLoading ? (
-            <ListSkeleton />
-          ) : list.isError ? (
-            <ErrorState onRetry={() => void list.refetch()} />
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={filter === 'unread' ? CheckCheck : BellOff}
-              title={filter === 'unread' ? t('emptyUnread') : t('empty')}
-              description={filter === 'unread' ? undefined : t('emptyHint')}
-            />
-          ) : (
-            <>
-              <ul className="space-y-1" aria-label={t('title')} data-testid="notification-list">
-                {items.map((n) => (
-                  <Row key={n.id} n={n} />
-                ))}
-              </ul>
-              <div ref={sentinel} />
-              {hasNextPage && (
-                <div className="mt-6 flex justify-center">
-                  <Button variant="secondary" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
-                    {t('loadMore')}
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
+          <div {...tabPanelProps('notif', filter)} className="outline-none">
+            {list.isLoading ? (
+              <ListSkeleton />
+            ) : list.isError ? (
+              <ErrorState onRetry={() => void list.refetch()} />
+            ) : items.length === 0 ? (
+              <EmptyState
+                icon={filter === 'unread' ? CheckCheck : BellOff}
+                title={filter === 'unread' ? t('emptyUnread') : t('empty')}
+                description={filter === 'unread' ? undefined : t('emptyHint')}
+              />
+            ) : (
+              <>
+                <ul className="space-y-1" aria-label={t('title')} data-testid="notification-list">
+                  {items.map((n) => (
+                    <Row key={n.id} n={n} />
+                  ))}
+                </ul>
+                <div ref={sentinel} />
+                {hasNextPage && (
+                  <div className="mt-6 flex justify-center">
+                    <Button variant="secondary" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+                      {t('loadMore')}
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </>
       )}
     </div>

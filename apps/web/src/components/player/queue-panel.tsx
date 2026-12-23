@@ -147,13 +147,14 @@ export function QueueList({ className }: { className?: string }) {
   return (
     <div className={className}>
       <h3 className="mb-2 px-2 text-sm font-bold text-fg-2">{t('nowPlaying')}</h3>
-      <ul>
-        <DndContext sensors={sensors} collisionDetection={closestCenter}>
-          <SortableContext items={[current.key]}>
+      {/* DndContext o'zining yashirin tavsif elementlarini chiqaradi — ular <ul> ichida bo'lmasligi kerak (axe list) */}
+      <DndContext sensors={sensors} collisionDetection={closestCenter}>
+        <SortableContext items={[current.key]}>
+          <ul>
             <QueueRow item={current} index={index} current />
-          </SortableContext>
-        </DndContext>
-      </ul>
+          </ul>
+        </SortableContext>
+      </DndContext>
       {upcoming.length > 0 && (
         <>
           <div className="mb-2 mt-6 flex items-center justify-between px-2">
