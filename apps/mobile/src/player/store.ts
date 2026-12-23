@@ -1,6 +1,7 @@
 import type { PlaySource, TrackSummary } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { joinArtists } from '@/lib/format';
+import type { PreparedUrl } from '@/lib/streamUrls';
 import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, QueueItem, RemoteAction, RemoteControls, RepeatMode } from './types';
 
 export interface PlayerState {
@@ -64,7 +65,16 @@ export function remoteControlsFor(s: Pick<PlayerState, 'queue' | 'index' | 'posi
 }
 
 /** Server skip ruxsati: `GET /tracks/:id/stream?skip=1` (429 `SKIP_LIMIT_REACHED` — rad). */
-export type SkipDecision = { ok: true } | { ok: false; retryAfterSec?: number | null; limit?: number | null };
+export type SkipDecision =
+  | { ok: true; /** Server ruxsat bilan birga yangi imzolangan havolani ham beradi (qayta so'ralmaydi). */ stream?: PreparedUrl }
+  | { ok: false; retryAfterSec?: number | null; limit?: number | null };
+
+/** `prepare`/`recover` natijasi: faqat URL (offline) yoki muddat va loudness bilan (CDN oqimi). */
+export type PrepareResult = string | PreparedUrl | null;
+const asPrepared = (r: PrepareResult): PreparedUrl | null => (r === null ? null : typeof r === 'string' ? { url: r } : r);
+
+/** Ijro xatosidan keyin qayta imzolab urinish: bir trekda bir marta (shuncha soniya eshitilgandan keyin yana mumkin). */
+export const RECOVER_AGAIN_AFTER_SEC = 30;
 
 export interface PlayerActions {
   playQueue(tracks: (TrackSummary & { url: string })[], startIndex?: number, opts?: PlayQueueOptions): Promise<void>;
@@ -85,8 +95,8 @@ export interface PlayerActions {
   setSleepTimer(minutes: number | 'end' | null): void;
   setSkipLimit(limit: number | null): void;
   canSkip(): boolean;
-  /** Navbat elementi URL'ini almashtirish (offline ijro oynasi). */
-  replaceUrl(index: number, url: string): Promise<void>;
+  /** Navbat elementi URL'ini almashtirish (offline ijro oynasi, CDN havolasini yangilash). */
+  replaceUrl(index: number, url: string, meta?: Omit<PreparedUrl, 'url'>): Promise<void>;
   /** Remote buyruqlarni ushlovchi (reklama boshqaruvchisi). null — olib tashlash. */
   setRemoteInterceptor(fn: RemoteInterceptor | null): void;
   reset(): Promise<void>;
@@ -105,7 +115,12 @@ export interface PlayerStoreDeps {
    * Trekka o'tishdan oldin ijro URL'ini tayyorlash (offline: shifrsiz nusxani ochish). null — URL o'zgarmaydi.
    * Xato bo'lsa o'tish baribir bajariladi (dvigatel xato holatini ko'rsatadi).
    */
-  prepare?: (item: QueueItem) => Promise<string | null>;
+  prepare?: (item: QueueItem) => Promise<PrepareResult>;
+  /**
+   * Joriy trek ijrosi xato bilan tugaganda (masalan CDN 401/403 — muddati o'tgan imzo): yangi havola. null — tiklab
+   * bo'lmaydi (xato ko'rsatiladi). Bir trekda bir marta chaqiriladi, so'ng pozitsiyadan davom etadi.
+   */
+  recover?: (item: QueueItem) => Promise<PrepareResult>;
   /** Foydalanuvchi "keyingi"ni bosganda server limitini tekshirish (tarmoq xatosida ruxsat beriladi). */
   authorizeSkip?: (target: QueueItem) => Promise<SkipDecision>;
 }
@@ -167,6 +182,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
   const clearTimer = deps.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
   let sleepHandle: unknown = null;
   let remoteInterceptor: RemoteInterceptor | null = null;
+  /** Oxirgi tiklash urinishi (trek kaliti va pozitsiyasi) — "bir marta" qoidasi uchun. */
+  let lastRecovery: { key: string; position: number } | null = null;
 
   return createStore<PlayerState & PlayerActions>()((set, get) => {
     const recordSkip = () => {
@@ -178,15 +195,46 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
     const ensurePlayable = async (i: number) => {
       const item = get().queue[i];
       if (!deps.prepare || !item) return false;
-      let url: string | null = null;
+      let r: PreparedUrl | null = null;
       try {
-        url = await deps.prepare(item);
+        r = asPrepared(await deps.prepare(item));
       } catch {
         return false;
       }
-      if (!url || url === item.url) return false;
-      await get().replaceUrl(i, url);
+      if (!r || r.url === item.url) return false;
+      // Kutish davomida navbat o'zgargan bo'lsa (element boshqa joyga ko'chgan) — kalit bo'yicha topamiz.
+      const at = get().queue[i]?.key === item.key ? i : get().queue.findIndex((q) => q.key === item.key);
+      if (at < 0) return false;
+      await get().replaceUrl(at, r.url, { expiresAt: r.expiresAt, gainDb: r.gainDb });
       return true;
+    };
+
+    /** Ijro xatosi: CDN havolasi qayta imzolanadi va joriy pozitsiyadan davom etiladi (bir marta). */
+    const tryRecover = async (message: string) => {
+      const { index, queue, position } = get();
+      const item = queue[index];
+      const fail = () => set({ status: 'error', error: message });
+      if (!deps.recover || !item) return fail();
+      if (lastRecovery?.key === item.key && position - lastRecovery.position < RECOVER_AGAIN_AFTER_SEC) return fail();
+      lastRecovery = { key: item.key, position };
+      set({ status: 'loading', error: null });
+      let r: PreparedUrl | null = null;
+      try {
+        r = asPrepared(await deps.recover(item));
+      } catch {
+        r = null;
+      }
+      // Kutish davomida boshqa trek tanlangan bo'lsa — hech narsa qilmaymiz.
+      if (get().queue[get().index]?.key !== item.key) return;
+      if (!r) return fail();
+      const at = get().index;
+      const q = get().queue;
+      const next = { ...q[at]!, url: r.url, urlExpiresAt: r.expiresAt ?? null, ...(r.gainDb !== undefined ? { gainDb: r.gainDb } : {}) };
+      set({ queue: q.map((it, k) => (k === at ? next : it)) });
+      // Joriy element — dvigatel uni qayta yuklaydi; so'ng pozitsiya tiklanadi.
+      await engine.replace(at, toEngineTrack(next));
+      if (position > 0) await engine.seekTo(position);
+      await engine.play();
     };
 
     const clearSleep = () => {
@@ -212,8 +260,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           start = 0;
         }
         if (deps.prepare) {
-          const url = await deps.prepare(items[start]!).catch(() => null);
-          if (url) items = items.map((it, i) => (i === start ? { ...it, url } : it));
+          const r = asPrepared(await deps.prepare(items[start]!).catch(() => null));
+          if (r) items = items.map((it, i) => (i === start ? { ...it, url: r.url, urlExpiresAt: r.expiresAt ?? null, ...(r.gainDb !== undefined ? { gainDb: r.gainDb } : {}) } : it));
         }
         set({ queue: items, index: start, originalOrder, shuffle, status: 'loading', position: 0, duration: items[start]!.durationSec, error: null, source: opts.source ?? null, playSource: opts.playSource ?? null, contextId: opts.contextId ?? null, lastTransition: 'jump' });
         await engine.setQueue(items.map(toEngineTrack), start, true);
@@ -260,7 +308,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
             set({ skipDenied: { at: now(), retryAfterSec: oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null } });
             return false;
           }
-          const decision = deps.authorizeSkip ? await deps.authorizeSkip(queue[target]!) : ({ ok: true } as const);
+          const decision: SkipDecision = deps.authorizeSkip ? await deps.authorizeSkip(queue[target]!) : { ok: true };
           if (!decision.ok) {
             set({ skipDenied: { at: now(), retryAfterSec: decision.retryAfterSec ?? null }, ...(decision.limit ? { skipLimit: decision.limit } : {}) });
             return false;
@@ -268,6 +316,12 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           // Kutish davomida navbat o'zgargan bo'lsa (boshqa trek tanlandi) — eskisiga o'tmaymiz.
           if (get().queue[target]?.key !== queue[target]!.key || get().index !== index) return false;
           recordSkip();
+          // Ruxsat javobidagi yangi imzolangan havola (faqat CDN oqimi uchun; offline nusxa almashtirilmaydi).
+          const fresh = decision.stream;
+          const t = get().queue[target]!;
+          if (fresh && !t.ad && (t.url.startsWith('zornavo-stream:') || /^https?:\/\//.test(t.url))) {
+            await get().replaceUrl(target, fresh.url, { expiresAt: fresh.expiresAt, gainDb: fresh.gainDb });
+          }
         }
         await ensurePlayable(target);
         set({ index: target, position: 0, duration: queue[target]!.durationSec, lastTransition: opts.userInitiated ? 'skip' : 'auto' });
@@ -397,11 +451,16 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         }, ms);
       },
 
-      async replaceUrl(i, url) {
+      async replaceUrl(i, url, meta = {}) {
         const q = get().queue;
         const item = q[i];
         if (!item || item.url === url) return;
-        const next = { ...item, url };
+        const next: QueueItem = {
+          ...item,
+          url,
+          urlExpiresAt: meta.expiresAt ?? null,
+          ...(meta.gainDb !== undefined ? { gainDb: meta.gainDb } : {}),
+        };
         set({ queue: q.map((it, k) => (k === i ? next : it)) });
         await engine.replace(i, toEngineTrack(next));
       },
@@ -416,6 +475,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
 
       async reset() {
         clearSleep();
+        lastRecovery = null;
         set({ ...initialPlayerState, repeat: get().repeat, skipLimit: get().skipLimit });
         await engine.reset();
       },
@@ -444,7 +504,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
             if (get().sleepAtTrackEnd) set({ sleepAtTrackEnd: false });
             return;
           case 'error':
-            set({ status: 'error', error: e.message });
+            void tryRecover(e.message);
             return;
           case 'remote': {
             if (remoteInterceptor?.(e.action, e.position)) return;

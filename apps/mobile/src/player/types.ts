@@ -10,6 +10,8 @@ export interface QueueItem extends TrackSummary {
   gainDb?: number | null;
   /** Navbatdagi noyob kalit (bir trek navbatda ikki marta bo'lishi mumkin). */
   key: string;
+  /** Imzolangan CDN havolasi muddati (epoch ms); null/yo'q — muddatsiz yoki hali olinmagan (`zornavo-stream:` belgisi). */
+  urlExpiresAt?: number | null;
   /** Treklar orasiga qo'yilgan audio reklama (tarixga/ijro statistikasiga yozilmaydi). */
   ad?: ServedAd;
 }

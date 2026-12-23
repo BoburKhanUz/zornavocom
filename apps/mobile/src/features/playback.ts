@@ -1,12 +1,12 @@
 import type { TrackSummary } from '@zornavo/shared';
 import { router } from 'expo-router';
 import { adController } from '@/ads';
-import { api } from '@/api';
 import { i18n } from '@/i18n';
 import { filterExplicit } from '@/lib/explicit';
 import { logger } from '@/lib/logger';
 import { getOfflineStore } from '@/lib/offline';
 import { offlinePlaceholder } from '@/lib/offline/playbackWindow';
+import { pendingStreamUrl } from '@/lib/streamUrls';
 import { playerStore } from '@/player';
 import type { PlayQueueOptions } from '@/player/store';
 import { useAuth } from '@/stores/auth';
@@ -16,20 +16,21 @@ import { toast } from '@/stores/toast';
 type WithUrl = TrackSummary & { url: string; gainDb?: number | null };
 
 /**
- * Yuklab olingan va litsenziyasi amal qilayotgan trek — `zornavo-offline:<id>` belgisi: shifrsiz nusxa faqat trek
- * ijro oynasiga (joriy + keyingi) kirganda ochiladi (`player` prepare + `features/offlinePlayback.ts`); aks holda stream.
- * Stream javobidagi `gainDb` (loudness normallashtirish) navbat elementiga qo'shiladi.
+ * Navbat elementlari uchun ijro belgilari (havola hali olinmaydi):
+ *  - yuklab olingan va litsenziyasi amal qilayotgan trek — `zornavo-offline:<id>`: shifrsiz nusxa faqat ijro oynasiga
+ *    (joriy + keyingi) kirganda ochiladi (`player` prepare + `features/offlinePlayback.ts`);
+ *  - qolganlari — `zornavo-stream:<id>`: imzolangan CDN havolasi (qisqa muddatli) faqat kerak bo'lganda olinadi —
+ *    trekka o'tishdan oldin va oynaga kirganda (`player` prepare + `features/streamRefresh.ts`), `gainDb` bilan.
+ * Shu tufayli uzun navbatda havolalar eskirmaydi va har trek uchun oldindan `stream` so'ralmaydi.
  */
-async function resolveUrl(trackId: string): Promise<{ url: string; gainDb?: number | null }> {
+function placeholderFor(trackId: string): string {
   const store = getOfflineStore();
-  if (store?.has(trackId) && store.isLicenseValid(trackId)) return { url: offlinePlaceholder(trackId) };
-  const s = await api.catalog.stream(trackId);
-  return { url: s.url, gainDb: s.gainDb ?? null };
+  if (store?.has(trackId) && store.isLicenseValid(trackId)) return offlinePlaceholder(trackId);
+  return pendingStreamUrl(trackId);
 }
 
 export async function resolveUrls(tracks: TrackSummary[]): Promise<WithUrl[]> {
-  const res = await Promise.all(tracks.map((t) => resolveUrl(t.id)));
-  return tracks.map((t, i) => ({ ...t, ...res[i]! }));
+  return tracks.map((t) => ({ ...t, url: placeholderFor(t.id) }));
 }
 
 /** Tinglash faqat kirgan foydalanuvchiga: aks holda kirish ekrani ochiladi va keyin davom etadi. */

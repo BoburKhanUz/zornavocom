@@ -24,9 +24,10 @@ import { useDownloads } from '@/lib/offline/downloads';
 import { listenNotificationOpens, syncPushToken } from '@/lib/push';
 import { handlePushOpen } from '@/features/notifications/pushOpen';
 import { bindOfflinePlayback } from '@/features/offlinePlayback';
+import { bindStreamRefresh } from '@/features/streamRefresh';
 import { AppUpdateGate } from '@/features/listener/AppUpdateGate';
 import { useListenerWiring } from '@/features/listener/wiring';
-import { offlineWindow, playerEngine, playerStore } from '@/player';
+import { offlineWindow, playerEngine, playerStore, streamResolver } from '@/player';
 import { onLogout, useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { usePlayerUi } from '@/stores/playerUi';
@@ -81,6 +82,8 @@ function useAppWiring() {
     }
     // Shifrsiz nusxa faqat joriy + keyingi trek uchun; trek almashganda/to'xtaganda/fonda (pauzada) o'chiriladi.
     const unbindOffline = offline && offlineWindow ? bindOfflinePlayback(playerStore, offlineWindow, AppState, (uri) => offline.tempTrackOf(uri)) : () => undefined;
+    // CDN havolalari: joriy + keyingi treklar uchun o'z vaqtida olinadi/yangilanadi (imzo muddati qisqa).
+    const unbindStream = bindStreamRefresh(playerStore, streamResolver);
     // Tinglash tarixi: trek almashganda yoziladi.
     const unsubHistory = playerStore.subscribe((s, prev) => {
       if (s.index !== prev.index && s.index >= 0) {
@@ -99,6 +102,7 @@ function useAppWiring() {
     });
     return () => {
       unbindOffline();
+      unbindStream();
       unsubHistory();
       unsubLogout();
       unsubSession();
