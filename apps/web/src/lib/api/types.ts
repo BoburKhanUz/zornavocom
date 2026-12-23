@@ -1,5 +1,9 @@
 import type {
   AcceptedResult,
+  AudioQuality,
+  CollabInvite,
+  PlayerEntitlements,
+  PlaylistCollaborators,
   AppleLogin,
   EmailVerifyResult,
   IdentityInfo,
@@ -50,6 +54,8 @@ export interface UserPatch {
   displayName?: string;
   locale?: Locale;
   hideExplicit?: boolean;
+  /** Afzal audio sifati (`users.preferences`); server tarif chegarasida qo'llaydi. */
+  audioQuality?: AudioQuality | 'auto';
 }
 
 /**
@@ -100,12 +106,25 @@ export interface ZornavoApi {
   track(id: string): Promise<TrackDetail>;
   artist(id: string): Promise<ArtistDetail>;
   album(id: string): Promise<AlbumDetail>;
-  playlist(id: string): Promise<PlaylistDetail>;
+  /** `token` — ulashish yoki hamkorlik taklif tokeni (private pleylistni ko'rish uchun). */
+  playlist(id: string, opts?: { token?: string }): Promise<PlaylistDetail>;
   genres(): Promise<Genre[]>;
   genre(id: string): Promise<GenreDetail>;
   chart(period: ChartPeriod): Promise<Chart>;
   search(query: string, opts?: { limit?: number }): Promise<SearchResult>;
   stream(trackId: string): Promise<StreamInfo>;
+  /** Ijro huquqlari (maksimal sifat va h.k.) — `GET /player/entitlements`. */
+  entitlements(): Promise<PlayerEntitlements>;
+  /** Hamkorlikdagi pleylistlar (`contracts/playlist-collab.ts`). */
+  collab: {
+    /** Egasi: hamkorlikni yoqish/o'chirish (`PATCH /playlists/:id`). */
+    setCollaborative(playlistId: string, on: boolean): Promise<void>;
+    list(playlistId: string): Promise<PlaylistCollaborators>;
+    join(playlistId: string, token: string): Promise<void>;
+    /** Egasi — hamkorni chiqaradi; hamkor o'z id'si bilan — pleylistdan chiqadi. */
+    remove(playlistId: string, userId: string): Promise<void>;
+    rotateInvite(playlistId: string): Promise<CollabInvite>;
+  };
 
   library: {
     likedTracks(): Promise<TrackSummary[]>;

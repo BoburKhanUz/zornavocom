@@ -34,6 +34,12 @@ export const clientPlaylistSummarySchema = z.object({
   isPublic: z.boolean(),
   /** Tahririyat to'plami (collection) — foydalanuvchi pleylisti emas. */
   editorial: z.boolean(),
+  /** Hamkorlikdagi pleylist (`contracts/playlist-collab.ts`); eski javoblarda bo'lmasligi mumkin. */
+  collaborative: z.boolean().optional(),
+  /** Joriy foydalanuvchi hamkor (egasi emas). */
+  isCollaborator: z.boolean().optional(),
+  /** Joriy foydalanuvchi treklarni tahrirlay oladi (egasi yoki hamkor). */
+  canEdit: z.boolean().optional(),
 });
 export type ClientPlaylistSummary = z.infer<typeof clientPlaylistSummarySchema>;
 
@@ -302,6 +308,11 @@ export const CLIENT_ENDPOINTS = {
   playlist: (id: string) => `/playlists/${e(id)}`,
   playlistTracks: (id: string) => `/playlists/${e(id)}/tracks`,
   playlistTrack: (id: string, trackId: string) => `/playlists/${e(id)}/tracks/${e(trackId)}`,
+  playlistCollaborators: (id: string) => `/playlists/${e(id)}/collaborators`,
+  playlistCollaborator: (id: string, userId: string) => `/playlists/${e(id)}/collaborators/${e(userId)}`,
+  playlistCollabJoin: (id: string) => `/playlists/${e(id)}/collaborators/join`,
+  playlistCollabInvite: (id: string) => `/playlists/${e(id)}/collaborators/invite-token`,
+  playerEntitlements: '/player/entitlements',
   collection: (id: string) => `/collections/${e(id)}`,
   genres: '/genres',
   genre: (id: string) => `/genres/${e(id)}`,

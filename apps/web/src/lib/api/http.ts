@@ -22,6 +22,9 @@ import {
   notificationPreferencesSchema,
   pagedNotificationsSchema,
   unreadCountSchema,
+  collabInviteSchema,
+  playerEntitlementsSchema,
+  playlistCollaboratorsSchema,
 } from '@zornavo/shared';
 import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
@@ -303,9 +306,10 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     album: (albumId) => request(EP.album(albumId), { schema: albumDetailSchema }),
     // Foydalanuvchi pleylistlari `/playlists/:id`, tahririyat to'plamlari `/collections/:id` (discovery).
     // UI bitta `/playlist/:id` sahifasidan foydalanadi: 404 bo'lsa to'plam sifatida so'raladi.
-    playlist: async (playlistId) => {
+    playlist: async (playlistId, opts) => {
       try {
-        return await request(EP.playlist(playlistId), { schema: playlistDetailSchema });
+        const qs = opts?.token ? `?token=${encodeURIComponent(opts.token)}` : '';
+        return await request(`${EP.playlist(playlistId)}${qs}`, { schema: playlistDetailSchema });
       } catch (e) {
         if (e instanceof ApiError && e.statusCode === 404) {
           return request(EP.collection(playlistId), { schema: playlistDetailSchema });
@@ -318,6 +322,21 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     chart: (period) => request(EP.chart(period), { schema: chartSchema }),
     search: (q, o) => request(EP.search(q, o?.limit ?? 20), { schema: searchResultSchema }),
     stream: (trackId) => request(EP.stream(trackId), { schema: streamInfoSchema }),
+    entitlements: () => request(EP.playerEntitlements, { schema: playerEntitlementsSchema }),
+    collab: {
+      setCollaborative: async (p, on) => {
+        await request(EP.playlist(p), { method: 'PATCH', body: { collaborative: on } });
+      },
+      list: (p) => request(EP.playlistCollaborators(p), { schema: playlistCollaboratorsSchema }),
+      join: async (p, token) => {
+        await request(EP.playlistCollabJoin(p), { method: 'POST', body: { token } });
+      },
+      remove: async (p, userId) => {
+        await request(EP.playlistCollaborator(p, userId), { method: 'DELETE' });
+      },
+      rotateInvite: (p) =>
+        request(EP.playlistCollabInvite(p), { method: 'POST', schema: collabInviteSchema }),
+    },
 
     // Ro'yxatlar: API `{ items, nextCursor }` qaytaradi (clientListOf massivga aylantiradi).
     library: {
