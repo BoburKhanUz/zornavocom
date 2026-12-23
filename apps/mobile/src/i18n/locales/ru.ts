@@ -563,6 +563,15 @@ const ru: LocaleResource = {
     clearHistoryText: "История на этом устройстве будет удалена.",
     clearHistoryConfirm: "Очистить",
   },
+  ads: {
+    label: "Реклама",
+    sponsored: "Спонсорский материал",
+    endsIn: "Реклама закончится через {{seconds}} с",
+    skipIn: "Пропустить через {{seconds}} с",
+    skip: "Пропустить",
+    learnMore: "Подробнее",
+    removeAds: "Слушать без рекламы",
+  },
 };
 
 export default ru;

@@ -863,5 +863,17 @@
     "over": "{title} — {position}-oʻrin",
     "dropped": "{title} {position}-oʻringa qoʻyildi",
     "cancelled": "{title} — surish bekor qilindi"
+  },
+  "ads": {
+    "label": "Reklama",
+    "sponsored": "Homiylik",
+    "playingAd": "Reklama ijro etilmoqda",
+    "adEndsIn": "Reklama {seconds} soniyadan keyin tugaydi",
+    "skipIn": "{seconds} soniyadan keyin oʻtkazish",
+    "skip": "Reklamani oʻtkazish",
+    "learnMore": "Batafsil",
+    "removeAds": "Reklamasiz tinglash",
+    "play": "Reklamani davom ettirish",
+    "pause": "Reklamani pauza qilish"
   }
 }

@@ -557,6 +557,15 @@ const uzCyrl: LocaleResource = {
     clearHistoryText: "Бу қурилмадаги тарих ўчирилади.",
     clearHistoryConfirm: "Тозалаш",
   },
+  ads: {
+    label: "Реклама",
+    sponsored: "Ҳомийлик",
+    endsIn: "Реклама {{seconds}} сониядан кейин тугайди",
+    skipIn: "{{seconds}} с дан кейин ўтказиш",
+    skip: "Ўтказиш",
+    learnMore: "Батафсил",
+    removeAds: "Рекламасиз тинглаш",
+  },
 };
 
 export default uzCyrl;

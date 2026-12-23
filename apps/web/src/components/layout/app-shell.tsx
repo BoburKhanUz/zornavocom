@@ -3,6 +3,7 @@
 import { MotionConfig } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { AdPlayerOverlay } from '@/components/ads/ad-player-overlay';
 import { LoginModal } from '@/components/auth/login-modal';
 import { MfaModal } from '@/components/auth/mfa-modal';
 import { FullPlayer } from '@/components/player/full-player';
@@ -62,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <QueuePanel />
       <PlayerBar />
       <MiniPlayer />
+      <AdPlayerOverlay />
       <MobileNav />
       <FullPlayer />
       <LoginModal />

@@ -34,6 +34,8 @@ const ent = await this.billing.getEntitlement(userId);
 | `POST /billing/subscription/members`, `DELETE …/members/:id`, `POST …/leave` | egasi / a'zo | oila/duo |
 | `GET /billing/invites/:token`, `POST /billing/invites/accept` | user | taklif (telefon mos kelishi shart, agar berilgan bo'lsa) |
 | `GET/POST /billing/payment-methods`, `…/:id/default`, `DELETE …/:id`, `…/click/{request,verify}` | user | |
+| `POST /billing/payment-methods/octo/bind`, `GET …/octo/bind/:bindId` | user, throttle | Octo hosted karta biriktirish (PAN bizdan o'tmaydi); qaytish `…/return?bind=<id>` |
+| `POST /billing/webhooks/octo/bind/:bindId` | public + IP + bir martalik 192-bit ID | Octo `bind_notify_url` (token shifrlanib saqlanadi) |
 | `POST /billing/webhooks/payme` | public + Basic + IP | Payme Merchant API (JSON-RPC) |
 | `POST /billing/webhooks/click/{prepare,complete}` | public + MD5 sign + IP | Click SHOP API (form-urlencoded) |
 | `POST /billing/webhooks/uzum/{check,create,confirm,reverse,status}` | public + Basic (+HMAC) + IP | Uzum Bank merchant API |
@@ -58,6 +60,10 @@ const ent = await this.billing.getEntitlement(userId);
   uchun so'mda hisob-kitob, UzCard/Humo + Visa/MC bitta integratsiyada, 3-D Secure hosted sahifa (biz karta
   ma'lumotini ko'rmaymiz — PCI SAQ-A), refund API bor. Stripe/Checkout.com O'zbekiston merchantlarini qo'llamaydi.
   Callback imzosi + **server-server `prepare_payment` holat tekshiruvi** (callback'ga yolg'iz ishonilmaydi).
+  Karta saqlash: `bind_card` (hosted sahifa) → `bind_notify_url` → `card_token` (AES-GCM, AAD=userId); rekurrent —
+  `prepare_payment` + `pay/{uuid}` (`card_token`), natija odatdagi Octo callback'i orqali; o'chirishda `block_card_token`.
+  Javob maydon nomlari (`bind_url`, `masked_pan`, `expire`) Octo sandbox'ida tasdiqlanishi kerak — parser muqobil
+  nomlarni ham qabul qiladi (`parseBindCallback`).
   Boshqa adapter qo'shish: `PaymentProviderAdapter` (`providers/provider.types.ts`) + `ProviderRegistry`.
 
 Barcha webhook'lar: IP allowlist (env, CIDR; prod'da bo'sh = yopiq) → imzo/auth → xom payload `payment_events`

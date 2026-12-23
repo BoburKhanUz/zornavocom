@@ -1,4 +1,4 @@
-import type { CheckoutProvider } from '@zornavo/shared';
+import type { CheckoutProvider, PromoValidateResponse } from '@zornavo/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -34,6 +34,7 @@ export default function PremiumScreen() {
   const [planCode, setPlanCode] = useState('individual');
   const [provider, setProvider] = useState<CheckoutProvider>('payme');
   const [promo, setPromo] = useState('');
+  const [promoResult, setPromoResult] = useState<(PromoValidateResponse & { code: string; priceId: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const idem = useRef<{ sig: string; key: string } | null>(null);
   const pendingPayment = useRef<string | null>(null);
@@ -56,9 +57,25 @@ export default function PremiumScreen() {
     return () => sub.remove();
   }, []);
 
+  const promoCode = promo.trim().toUpperCase();
+  // Natija faqat shu kod va shu narx uchun amal qiladi (tarif o'zgarsa qayta tekshiriladi).
+  const promoApplied = promoResult && promoResult.code === promoCode && promoResult.priceId === selected?.price.id ? promoResult : null;
+  const validatePromo = useMutation({
+    mutationFn: () => billingApi().validatePromo(promoCode, selected!.price.id),
+    onSuccess: (r) => setPromoResult({ ...r, code: promoCode, priceId: selected!.price.id }),
+    onError: (e) => setError(errorText(e)),
+  });
+  const applyPromo = () => {
+    setError(null);
+    if (status !== 'authed') return router.push('/login');
+    if (promoCode && selected) validatePromo.mutate();
+  };
+
   const freeMode = plans.data?.allFreeMode ?? false;
   const hasPremium = me.data?.entitlement.source === 'subscription' || me.data?.entitlement.source === 'family';
   const trialDays = selected && (status !== 'authed' || (me.data?.trialAvailable ?? true)) ? selected.price.trialDays : 0;
+
+  const payAmount = promoApplied?.valid ? promoApplied.finalAmountMinor : (selected?.price.amountMinor ?? 0);
 
   const checkout = useMutation({
     mutationFn: () => {
@@ -171,20 +188,33 @@ export default function PremiumScreen() {
           ))}
         </View>
         <Text variant="label">{t('paywall.promoLabel')}</Text>
-        <TextInput
-          value={promo}
-          onChangeText={(v) => setPromo(v.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40))}
-          placeholder={t('paywall.promoPlaceholder')}
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          editable={!freeMode}
-          accessibilityLabel={t('paywall.promoLabel')}
-          style={[styles.input, noOutline]}
-        />
+        <View style={styles.promoRow}>
+          <TextInput
+            value={promo}
+            onChangeText={(v) => setPromo(v.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40))}
+            placeholder={t('paywall.promoPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            editable={!freeMode}
+            onSubmitEditing={applyPromo}
+            accessibilityLabel={t('paywall.promoLabel')}
+            style={[styles.input, styles.flex, noOutline]}
+          />
+          <Button kind="secondary" size="sm" title={t('paywall.promoApply')} onPress={applyPromo} loading={validatePromo.isPending} disabled={freeMode || !promoCode || !selected} testID="promo-apply" />
+        </View>
+        {promoApplied ? (
+          <Text variant="caption" color={promoApplied.valid ? colors.success : colors.error} accessibilityLiveRegion="polite">
+            {!promoApplied.valid
+              ? t('paywall.promoInvalid')
+              : promoApplied.extraDays > 0
+                ? t('paywall.promoExtraDays', { days: promoApplied.extraDays })
+                : t('paywall.promoValid', { amount: formatMoney(promoApplied.discountMinor, locale) })}
+          </Text>
+        ) : null}
         <View style={styles.total}>
           <Text variant="body">{t('paywall.total')}</Text>
-          <Text variant="heading">{t('common.sum', { amount: trialDays > 0 ? '0' : formatMoney(selected?.price.amountMinor ?? 0, locale) })}</Text>
+          <Text variant="heading">{t('common.sum', { amount: trialDays > 0 ? '0' : formatMoney(payAmount, locale) })}</Text>
         </View>
         {error ? (
           <Text variant="caption" color={colors.error} accessibilityRole="alert">
@@ -194,7 +224,7 @@ export default function PremiumScreen() {
         <Button
           size="lg"
           fullWidth
-          title={trialDays > 0 ? t('paywall.startTrial') : t('paywall.pay', { amount: formatMoney(selected?.price.amountMinor ?? 0, locale) })}
+          title={trialDays > 0 ? t('paywall.startTrial') : t('paywall.pay', { amount: formatMoney(payAmount, locale) })}
           onPress={submit}
           loading={checkout.isPending}
           disabled={freeMode || hasPremium || !selected}
@@ -222,6 +252,7 @@ const styles = StyleSheet.create({
   providers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   provider: { minHeight: 44, flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   providerActive: { borderColor: colors.accent, backgroundColor: '#facc1514' },
+  promoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, color: colors.text, fontSize: 15 },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 },
   muted: { color: colors.textMuted },

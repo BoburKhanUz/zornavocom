@@ -557,6 +557,15 @@ const en: LocaleResource = {
     clearHistoryText: "History on this device will be removed.",
     clearHistoryConfirm: "Clear",
   },
+  ads: {
+    label: "Ad",
+    sponsored: "Sponsored",
+    endsIn: "Ad ends in {{seconds}}s",
+    skipIn: "Skip in {{seconds}}s",
+    skip: "Skip",
+    learnMore: "Learn more",
+    removeAds: "Listen ad-free",
+  },
 };
 
 export default en;

@@ -863,5 +863,17 @@
     "over": "{title} moved to position {position}",
     "dropped": "{title} dropped at position {position}",
     "cancelled": "Moving {title} was cancelled"
+  },
+  "ads": {
+    "label": "Ad",
+    "sponsored": "Sponsored",
+    "playingAd": "Ad playing",
+    "adEndsIn": "Ad ends in {seconds}s",
+    "skipIn": "Skip in {seconds}s",
+    "skip": "Skip ad",
+    "learnMore": "Learn more",
+    "removeAds": "Listen ad-free",
+    "play": "Resume ad",
+    "pause": "Pause ad"
   }
 }

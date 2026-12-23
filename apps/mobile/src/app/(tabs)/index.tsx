@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useHome } from '@/api/hooks';
 import type { Home } from '@/api/types';
+import { AdBanner } from '@/components/AdBanner';
 import { AlbumCard, ArtistCircle, CollectionCard, HorizontalList } from '@/components/Cards';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
 import { TrackRow } from '@/components/TrackRow';
@@ -146,6 +147,7 @@ export default function HomeScreen() {
       </Text>
 
       <LegalBanner />
+      <AdBanner />
 
       {home.isPending ? (
         <HomeSkeleton />

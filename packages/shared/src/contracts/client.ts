@@ -164,6 +164,8 @@ export const clientStreamInfoSchema = z.object({
   expiresAt: z.string().nullable(),
   /** Loudness normallashtirish uchun tavsiya etilgan kuchaytirish (dB); null/yo'q — o'lchanmagan. */
   gainDb: z.number().nullable().optional(),
+  /** Reklama navbati keldi (server `ad_frequency_tracks` bo'yicha hisoblaydi): klient avval audio reklama qo'yadi. */
+  adDue: z.boolean().optional(),
 });
 export type ClientStreamInfo = z.infer<typeof clientStreamInfoSchema>;
 

@@ -94,7 +94,15 @@ const uzLatn = {
     "missing": "To'lov topilmadi",
     "toAccount": "Obunamga o'tish",
     "toHome": "Bosh sahifa",
-    "tryAgain": "Qayta urinish"
+    "tryAgain": "Qayta urinish",
+    "cardChecking": "Karta tekshirilmoqda…",
+    "cardSucceeded": "Karta qo'shildi",
+    "cardSucceededText": "Endi obuna shu karta orqali avtomatik uzaytiriladi.",
+    "cardFailed": "Karta qo'shilmadi",
+    "cardFailedText": "Karta tasdiqlanmadi. Boshqa karta bilan qayta urinib ko'ring.",
+    "cardPending": "Karta hali tasdiqlanmadi",
+    "cardPendingText": "Provayderdan javob kutilmoqda. Birozdan keyin obuna sahifasini yangilang.",
+    "cardMissing": "Karta qo'shish sessiyasi topilmadi yoki muddati o'tgan"
   },
   "account": {
     "title": "Obuna",
@@ -148,7 +156,20 @@ const uzLatn = {
       "canceled": "Bekor qilingan",
       "refunded": "Qaytarilgan",
       "partially_refunded": "Qisman qaytarilgan"
-    }
+    },
+    "addCard": "Karta qo'shish",
+    "addCardNote": "Karta ma'lumotlari to'lov provayderining xavfsiz sahifasida kiritiladi — biz karta raqamini ko'rmaymiz va saqlamaymiz.",
+    "changePlanTitle": "Tarifni o'zgartirish",
+    "changePlanText": "Yuqoriroq tarifga o'tish darhol amalga oshadi (qolgan kunlar hisobga olinadi). Arzonroq tarifga o'tish joriy davr oxirida kuchga kiradi.",
+    "currentPlan": "Joriy tarif",
+    "changePlanSubmit": "Tarifni o'zgartirish",
+    "changeScheduled": "{{date}} dan boshlab yangi tarif kuchga kiradi",
+    "changeApplied": "Tarif o'zgartirildi",
+    "loadMore": "Yana ko'rsatish",
+    "cardAdded": "Karta qo'shildi",
+    "removeCardConfirm": "Kartani o'chirasizmi? Avtomatik uzaytirish shu karta bilan ishlamay qoladi.",
+    "renewWith": "Uzaytirish usuli",
+    "receiptOpen": "Chekni ochish"
   },
   "invite": {
     "title": "Oila obunasiga taklif",

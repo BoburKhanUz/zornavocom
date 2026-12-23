@@ -23,3 +23,4 @@ export * from './contracts/payout-accounts';
 export * from './contracts/legal';
 export * from './contracts/notification-links';
 export * from './i18n';
+export * from './contracts/monetisation';

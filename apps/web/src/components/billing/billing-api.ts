@@ -1,4 +1,6 @@
 import {
+  cardBindStartResponseSchema,
+  cardBindStatusSchema,
   billingMeSchema,
   billingPlansResponseSchema,
   changePlanResponseSchema,
@@ -11,6 +13,8 @@ import {
   promoValidateResponseSchema,
   subscriptionViewSchema,
   type BillingMe,
+  type CardBindStartResponse,
+  type CardBindStatusView,
   type BillingPlansResponse,
   type ChangePlanResponse,
   type CheckoutProvider,
@@ -23,10 +27,8 @@ import {
   type PromoValidateResponse,
   type SubscriptionView,
 } from '@zornavo/shared';
-import { z, type ZodType } from 'zod';
-import { ApiError, ERROR_CODES } from '@/lib/api/errors';
-import { authHeaders } from '@/lib/api/http';
-import { fetchWithRetry } from '@/lib/api/retry';
+import { z } from 'zod';
+import { createJsonRequest } from '@/lib/api/json-request';
 import { getRuntimeConfig } from '@/lib/runtime-config';
 
 export interface CheckoutInput {
@@ -56,44 +58,13 @@ export interface BillingApi {
   acceptInvite(token: string): Promise<SubscriptionView>;
   setDefaultCard(id: string): Promise<PaymentMethodView[]>;
   removeCard(id: string): Promise<void>;
+  /** Karta qo'shish: provayder (Octo) hosted sahifasiga yo'naltirish — karta raqami bizning sahifada kiritilmaydi. */
+  startCardBind(makeDefault: boolean): Promise<CardBindStartResponse>;
+  cardBindStatus(bindId: string): Promise<CardBindStatusView>;
 }
 
-const currentLocale = () => (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'uz-Latn';
-
 export function createHttpBillingApi(baseUrl: string): BillingApi {
-  async function req<T>(path: string, opts: { method?: string; body?: unknown; schema?: ZodType<T>; headers?: Record<string, string> } = {}): Promise<T> {
-    const method = opts.method ?? 'GET';
-    const send = () =>
-      fetchWithRetry(() => fetch(`${baseUrl}${path}`, {
-        method,
-        credentials: 'include',
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/json',
-          'Accept-Language': currentLocale(),
-          ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-          ...opts.headers,
-          ...authHeaders(method),
-        },
-        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-      }), { method, headers: opts.headers });
-    let res: Response;
-    try {
-      res = await send();
-      if (res.status === 401) {
-        // Sessiyani yangilab bir marta qayta urinish (asosiy klient bilan bir xil oqim).
-        const r = await fetch(`${baseUrl}/auth/refresh`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', ...authHeaders('POST') }, body: '{}' });
-        if (r.ok) res = await send();
-      }
-    } catch {
-      throw new ApiError({ statusCode: 0, code: ERROR_CODES.network, message: 'Network error' });
-    }
-    if (!res.ok) throw ApiError.from(await res.json().catch(() => null), res.status);
-    if (!opts.schema || res.status === 204) return undefined as T;
-    const parsed = opts.schema.safeParse(await res.json());
-    if (!parsed.success) throw new ApiError({ statusCode: res.status, code: ERROR_CODES.invalidResponse, message: 'Invalid response' });
-    return parsed.data;
-  }
+  const req = createJsonRequest(baseUrl);
   const id = encodeURIComponent;
   return {
     plans: () => req('/billing/plans', { schema: billingPlansResponseSchema }),
@@ -114,6 +85,8 @@ export function createHttpBillingApi(baseUrl: string): BillingApi {
     acceptInvite: (token) => req('/billing/invites/accept', { method: 'POST', body: { token }, schema: subscriptionViewSchema }),
     setDefaultCard: (cid) => req(`/billing/payment-methods/${id(cid)}/default`, { method: 'POST', body: {}, schema: z.array(paymentMethodViewSchema) }),
     removeCard: (cid) => req(`/billing/payment-methods/${id(cid)}`, { method: 'DELETE' }),
+    startCardBind: (makeDefault) => req('/billing/payment-methods/octo/bind', { method: 'POST', body: { makeDefault, returnTo: 'web' }, schema: cardBindStartResponseSchema }),
+    cardBindStatus: (bindId) => req(`/billing/payment-methods/octo/bind/${id(bindId)}`, { schema: cardBindStatusSchema }),
   };
 }
 

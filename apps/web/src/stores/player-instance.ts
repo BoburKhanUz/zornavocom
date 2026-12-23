@@ -2,6 +2,8 @@
 
 import { useStore } from 'zustand';
 import type { StoreApi } from 'zustand/vanilla';
+import { adsApi } from '@/lib/ads/ads-api';
+import { createAdController, type AdController, type AdState } from '@/lib/ads/audio-ad';
 import { api } from '@/lib/api';
 import { HtmlAudioEngine, type AudioEngineLike, type AudioPrefs } from '@/lib/audio/engine';
 import { isAuthed } from './auth';
@@ -42,6 +44,31 @@ const audioPrefsOf = (s: ReturnType<typeof useSettings.getState>): AudioPrefs =>
 });
 
 let serverStore: StoreApi<PlayerStore> | null = null;
+let adController: AdController | null = null;
+let adEngine: HtmlAudioEngine | null = null;
+
+/** Treklar orasidagi audio reklama boshqaruvchisi (alohida audio element — asosiy pleyerga tegmaydi). */
+export function getAdController(): AdController {
+  if (adController) return adController;
+  adController = createAdController({
+    api: adsApi,
+    engine: () => {
+      if (typeof window === 'undefined') return noopEngine;
+      adEngine ??= new HtmlAudioEngine();
+      return adEngine;
+    },
+    volume: () => {
+      const s = store?.getState();
+      return { volume: s?.volume ?? 0.8, muted: s?.muted ?? false };
+    },
+    onStart: () => useUi.getState().setFullPlayer(false),
+  });
+  return adController;
+}
+
+export function useAdState<T>(selector: (s: AdState) => T): T {
+  return useStore(getAdController().store, selector);
+}
 
 export function getPlayerStore(): StoreApi<PlayerStore> {
   if (store) return store;
@@ -57,6 +84,8 @@ export function getPlayerStore(): StoreApi<PlayerStore> {
     onError: (m) => errorHandler?.(m),
     audioPrefs: () => audioPrefsOf(useSettings.getState()),
     onSleep: () => sleepHandler?.(),
+    playAd: () => getAdController().playAudioAd(),
+    cancelAd: () => adController?.cancel(),
   });
   if (engine) {
     const e = engine;

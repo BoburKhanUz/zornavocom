@@ -94,7 +94,15 @@ const en = {
     "missing": "Payment not found",
     "toAccount": "Go to my subscription",
     "toHome": "Home",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "cardChecking": "Checking your card…",
+    "cardSucceeded": "Card added",
+    "cardSucceededText": "Your subscription will now renew automatically with this card.",
+    "cardFailed": "Card not added",
+    "cardFailedText": "The card was not confirmed. Please try another card.",
+    "cardPending": "Card not confirmed yet",
+    "cardPendingText": "Waiting for the provider. Refresh the subscription page in a moment.",
+    "cardMissing": "The card linking session was not found or has expired"
   },
   "account": {
     "title": "Subscription",
@@ -148,7 +156,20 @@ const en = {
       "canceled": "Canceled",
       "refunded": "Refunded",
       "partially_refunded": "Partially refunded"
-    }
+    },
+    "addCard": "Add card",
+    "addCardNote": "Card details are entered on the payment provider's secure page — we never see or store your card number.",
+    "changePlanTitle": "Change plan",
+    "changePlanText": "Upgrades take effect immediately (unused days are credited). Downgrades take effect at the end of the current period.",
+    "currentPlan": "Current plan",
+    "changePlanSubmit": "Change plan",
+    "changeScheduled": "The new plan starts on {{date}}",
+    "changeApplied": "Plan changed",
+    "loadMore": "Show more",
+    "cardAdded": "Card added",
+    "removeCardConfirm": "Remove this card? Auto-renewal with this card will stop.",
+    "renewWith": "Renewal method",
+    "receiptOpen": "Open receipt"
   },
   "invite": {
     "title": "Family subscription invitation",

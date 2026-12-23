@@ -6,6 +6,10 @@ import {
   addPaymentMethodRequestSchema,
   billingMeSchema,
   billingPlansResponseSchema,
+  cardBindIdSchema,
+  cardBindStartRequestSchema,
+  cardBindStartResponseSchema,
+  cardBindStatusSchema,
   cancelSubscriptionRequestSchema,
   changePlanRequestSchema,
   checkoutRequestSchema,
@@ -23,6 +27,8 @@ import {
   promoValidateRequestSchema,
   promoValidateResponseSchema,
   renewRequestSchema,
+  paymentMethodViewSchema,
+  type CardBindStartRequest,
   type ChangePlanRequest,
   type CheckoutRequest,
 } from '@zornavo/shared';
@@ -191,6 +197,7 @@ export class BillingController {
   }
 
   @Get('payment-methods')
+  @ApiZodResponse(z.array(paymentMethodViewSchema))
   paymentMethods(@CurrentUser() user: AuthUser) {
     return this.methods.list(user.id);
   }
@@ -217,6 +224,23 @@ export class BillingController {
   @ApiZodBody(clickCardVerifyRequestSchema)
   clickVerify(@CurrentUser() user: AuthUser, @ZodBody(clickCardVerifyRequestSchema) body: z.infer<typeof clickCardVerifyRequestSchema>) {
     return this.methods.clickVerify(user.id, body.cardToken, body.smsCode, body.makeDefault);
+  }
+
+  /** Octo hosted sahifasida karta biriktirish (karta raqami bizning serverdan o'tmaydi). */
+  @Post('payment-methods/octo/bind')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiZodBody(cardBindStartRequestSchema)
+  @ApiZodResponse(cardBindStartResponseSchema)
+  octoBind(@CurrentUser() user: AuthUser, @ZodBody(cardBindStartRequestSchema) body: CardBindStartRequest, @Headers('accept-language') lang?: string) {
+    return this.methods.octoBindStart(user.id, body, localeOf(lang));
+  }
+
+  @Get('payment-methods/octo/bind/:bindId')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @ApiZodResponse(cardBindStatusSchema)
+  octoBindStatus(@CurrentUser() user: AuthUser, @Param('bindId', new ZodValidationPipe(cardBindIdSchema)) bindId: string) {
+    return this.methods.octoBindStatus(user.id, bindId);
   }
 
   @Post('payment-methods/:id/default')

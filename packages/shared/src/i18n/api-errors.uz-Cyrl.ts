@@ -43,6 +43,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "CAMPAIGN_NOT_EDITABLE": "Фақат қораламани таҳрирлаш мумкин",
   "CAMPAIGN_NOT_SCHEDULABLE": "Кампания аллақачон юборилган ёки бекор қилинган",
   "CAPTCHA_REQUIRED": "Робот эмаслигингизни тасдиқланг",
+  "CARD_BIND_NOT_FOUND": "Карта бириктириш сессияси топилмади ёки муддати ўтган",
   "CARD_TOKENS_DISABLED": "Картани сақлаш ҳозир мавжуд эмас",
   "CLAIM_EXISTS": "Бу саҳифага даъво аллақачон юборилган",
   "CLAIM_NOT_PENDING": "Даъво аллақачон кўриб чиқилган",

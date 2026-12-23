@@ -51,6 +51,7 @@ const T = {
   CAMPAIGN_NOT_EDITABLE: ['Faqat qoralamani tahrirlash mumkin', 'Редактировать можно только черновик', 'Only drafts can be edited'],
   CAMPAIGN_NOT_SCHEDULABLE: ['Kampaniya allaqachon yuborilgan yoki bekor qilingan', 'Кампания уже отправлена или отменена', 'The campaign has already been sent or cancelled'],
   CAPTCHA_REQUIRED: ['Robot emasligingizni tasdiqlang', 'Подтвердите, что вы не робот', 'Please confirm you are not a robot'],
+  CARD_BIND_NOT_FOUND: ['Karta biriktirish sessiyasi topilmadi yoki muddati o‘tgan', 'Сессия привязки карты не найдена или устарела', 'The card linking session was not found or has expired'],
   CARD_TOKENS_DISABLED: ['Kartani saqlash hozir mavjud emas', 'Сохранение карты сейчас недоступно', 'Saving cards is currently unavailable'],
   CLAIM_EXISTS: ['Bu sahifaga da’vo allaqachon yuborilgan', 'Запрос на эту страницу уже отправлен', 'A claim for this page has already been submitted'],
   CLAIM_NOT_PENDING: ['Da’vo allaqachon ko‘rib chiqilgan', 'Запрос уже рассмотрен', 'The claim has already been reviewed'],

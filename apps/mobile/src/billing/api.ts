@@ -1,22 +1,33 @@
 import {
   billingMeSchema,
   billingPlansResponseSchema,
+  cardBindStartResponseSchema,
+  cardBindStatusSchema,
+  changePlanResponseSchema,
   checkoutResponseSchema,
   inviteMemberResponseSchema,
   invitePreviewSchema,
   paymentListSchema,
+  paymentMethodViewSchema,
   paymentViewSchema,
+  promoValidateResponseSchema,
   subscriptionViewSchema,
   type BillingMe,
   type BillingPlansResponse,
+  type CardBindStartResponse,
+  type CardBindStatusView,
+  type ChangePlanResponse,
   type CheckoutProvider,
   type CheckoutResponse,
   type InviteMemberResponse,
   type InvitePreview,
   type PaymentList,
+  type PaymentMethodView,
   type PaymentView,
+  type PromoValidateResponse,
   type SubscriptionView,
 } from '@zornavo/shared';
+import { z } from 'zod';
 import { client } from '@/api';
 import { env } from '@/lib/env';
 
@@ -26,9 +37,20 @@ export interface MobileBillingApi {
   me(): Promise<BillingMe>;
   checkout(input: { planPriceId: string; provider: CheckoutProvider; promoCode?: string; useTrial: boolean }, idempotencyKey: string): Promise<CheckoutResponse>;
   payment(id: string): Promise<PaymentView>;
-  payments(): Promise<PaymentList>;
+  payments(cursor?: string | null): Promise<PaymentList>;
+  validatePromo(code: string, planPriceId: string): Promise<PromoValidateResponse>;
+  /** Avtomatik uzaytirishni o'chirish (obuna davr oxirigacha amal qiladi). */
   cancel(): Promise<SubscriptionView>;
+  /** Avtomatik uzaytirishni qayta yoqish. */
   resume(): Promise<SubscriptionView>;
+  change(planPriceId: string, provider: CheckoutProvider): Promise<ChangePlanResponse>;
+  cancelPendingChange(): Promise<SubscriptionView>;
+  renew(provider: CheckoutProvider): Promise<CheckoutResponse>;
+  setDefaultCard(id: string): Promise<PaymentMethodView[]>;
+  removeCard(id: string): Promise<void>;
+  /** Karta qo'shish — Octo hosted sahifasi brauzerda (karta raqami ilovada kiritilmaydi). */
+  startCardBind(makeDefault: boolean): Promise<CardBindStartResponse>;
+  cardBindStatus(bindId: string): Promise<CardBindStatusView>;
   invite(phone?: string): Promise<InviteMemberResponse>;
   removeMember(id: string): Promise<SubscriptionView>;
   leave(): Promise<void>;
@@ -45,7 +67,17 @@ function createHttp(): MobileBillingApi {
     checkout: (input, key) =>
       client.post('/billing/checkout', { ...input, returnTo: 'mobile' }, { auth: 'required', schema: checkoutResponseSchema, headers: { 'Idempotency-Key': key } }),
     payment: (id) => client.get(`/billing/payments/${enc(id)}`, { auth: 'required', schema: paymentViewSchema }),
-    payments: () => client.get('/billing/payments?limit=20', { auth: 'required', schema: paymentListSchema }),
+    payments: (cursor) => client.get(`/billing/payments?limit=20${cursor ? `&cursor=${enc(cursor)}` : ''}`, { auth: 'required', schema: paymentListSchema }),
+    validatePromo: (code, planPriceId) => client.post('/billing/promo/validate', { code, planPriceId }, { auth: 'required', schema: promoValidateResponseSchema }),
+    change: (planPriceId, provider) => client.post('/billing/subscription/change', { planPriceId, provider, returnTo: 'mobile' }, { auth: 'required', schema: changePlanResponseSchema }),
+    cancelPendingChange: () => client.del('/billing/subscription/pending-change', { auth: 'required', schema: subscriptionViewSchema }),
+    renew: (provider) => client.post('/billing/subscription/renew', { provider, returnTo: 'mobile' }, { auth: 'required', schema: checkoutResponseSchema }),
+    setDefaultCard: (id) => client.post(`/billing/payment-methods/${enc(id)}/default`, {}, { auth: 'required', schema: z.array(paymentMethodViewSchema) }),
+    removeCard: async (id) => {
+      await client.del(`/billing/payment-methods/${enc(id)}`, { auth: 'required' });
+    },
+    startCardBind: (makeDefault) => client.post('/billing/payment-methods/octo/bind', { makeDefault, returnTo: 'mobile' }, { auth: 'required', schema: cardBindStartResponseSchema }),
+    cardBindStatus: (bindId) => client.get(`/billing/payment-methods/octo/bind/${enc(bindId)}`, { auth: 'required', schema: cardBindStatusSchema }),
     cancel: () => client.post('/billing/subscription/cancel', {}, { auth: 'required', schema: subscriptionViewSchema }),
     resume: () => client.post('/billing/subscription/resume', {}, { auth: 'required', schema: subscriptionViewSchema }),
     invite: (phone) => client.post('/billing/subscription/members', phone ? { phone } : {}, { auth: 'required', schema: inviteMemberResponseSchema }),

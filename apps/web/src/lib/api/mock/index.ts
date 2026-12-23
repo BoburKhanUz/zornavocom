@@ -21,6 +21,7 @@ import {
   type UserMe,
 } from '@zornavo/shared';
 import { env } from '../../env';
+import { mockAdDue } from '../../ads/ads-mock';
 import { rankBy } from '../../search/search';
 import { ApiError, ERROR_CODES } from '../errors';
 import type {
@@ -660,6 +661,8 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           type: 'hls' as const,
           quality: 'normal' as const,
           expiresAt: null,
+          // Reklama navbati (server `ad_frequency_tracks` hisobini taqlid qiladi — lib/ads/ads-mock).
+          adDue: mockAdDue(),
           // demo: har xil balandlikdagi treklar (normallashtirishni sinash uchun)
           gainDb: [-3.5, 1.2, -6, 0][(n - 1) % 4]!,
         };

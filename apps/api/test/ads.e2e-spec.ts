@@ -61,6 +61,18 @@ describe('Reklama berish', () => {
     await setSetting(app, 'all_free_mode', false);
   });
 
+  it('pleyer huquqlari: adFrequencyTracks sozlamadan, premium/o\'chirilgan reklamada null', async () => {
+    const ent = (u: TestUser) => http({ method: 'GET', url: '/player/entitlements', headers: u.headers }).then((r) => r.json());
+    expect(await ent(free)).toMatchObject({ adsEnabled: true, adFrequencyTracks: 2 });
+    expect(await ent(premium)).toMatchObject({ adsEnabled: false, adFrequencyTracks: null });
+    await setSetting(app, 'ad_frequency_tracks', 5);
+    expect((await ent(free)).adFrequencyTracks).toBe(5);
+    await setSetting(app, 'ad_frequency_tracks', 2);
+    await setSetting(app, 'ads_enabled', false);
+    expect(await ent(free)).toMatchObject({ adsEnabled: false, adFrequencyTracks: null });
+    await setSetting(app, 'ads_enabled', true);
+  });
+
   it('auditoriya (til) va validatsiya', async () => {
     const r = (await next(free, 'banner')).json();
     expect(r.ad).toMatchObject({ creativeId: bannerCreative, format: 'banner', placement: 'home_banner', title: 'Salom' });

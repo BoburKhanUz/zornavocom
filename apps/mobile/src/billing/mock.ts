@@ -1,4 +1,4 @@
-import type { BillingMe, BillingPlan, PaymentView, SubscriptionView } from '@zornavo/shared';
+import type { BillingMe, BillingPlan, PaymentMethodView, PaymentView, SubscriptionView } from '@zornavo/shared';
 import { ApiError } from '@/api/errors';
 import type { MobileBillingApi } from './api';
 
@@ -17,6 +17,23 @@ const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 200));
 
 export function createMockBillingApi(): MobileBillingApi {
   let sub: SubscriptionView | null = null;
+  let cards: PaymentMethodView[] = [];
+  const payments: PaymentView[] = [0, 1, 2, 3].map((i) => ({
+    id: uuid(500 + i),
+    status: 'succeeded',
+    provider: i % 2 ? 'click' : 'payme',
+    purpose: 'subscription',
+    kind: i === 3 ? 'new' : 'renewal',
+    amountMinor: 2_500_000,
+    refundedMinor: 0,
+    currency: 'UZS',
+    planCode: 'individual',
+    createdAt: iso(-30 * i),
+    paidAt: iso(-30 * i),
+    failureCode: null,
+    receiptUrl: 'https://ofd.soliq.uz/check?t=EP000000000025&r=1',
+    redirectUrl: null,
+  }));
   const me = (): BillingMe => ({
     entitlement: {
       premium: Boolean(sub),
@@ -33,7 +50,7 @@ export function createMockBillingApi(): MobileBillingApi {
       earlyAccess: Boolean(sub),
     },
     subscription: sub,
-    paymentMethods: [],
+    paymentMethods: cards,
     trialAvailable: !sub,
     allFreeMode: false,
   });
@@ -64,7 +81,50 @@ export function createMockBillingApi(): MobileBillingApi {
       return wait({ kind: 'activated' as const, subscriptionId: sub.id, status: 'trialing' as const, reason: 'trial' as const });
     },
     payment: (id) => wait<PaymentView>({ id, status: 'succeeded', provider: 'payme', purpose: 'subscription', kind: 'new', amountMinor: 2_500_000, refundedMinor: 0, currency: 'UZS', planCode: 'individual', createdAt: iso(0), paidAt: iso(0), failureCode: null, receiptUrl: null, redirectUrl: null }),
-    payments: () => wait({ items: [], nextCursor: null }),
+    payments: (cursor) => {
+      if (!sub) return wait({ items: [], nextCursor: null });
+      const start = cursor ? Number(cursor) : 0;
+      return wait({ items: payments.slice(start, start + 2), nextCursor: start + 2 < payments.length ? String(start + 2) : null });
+    },
+    validatePromo: (code, planPriceId) => {
+      const price = PLANS.flatMap((p) => p.prices).find((p) => p.id === planPriceId)?.amountMinor ?? 0;
+      return wait(
+        code === 'ZORNAVO2027'
+          ? { valid: true, type: 'percent_off' as const, discountMinor: price / 2, finalAmountMinor: price / 2, extraDays: 0, reason: null }
+          : { valid: false, type: null, discountMinor: 0, finalAmountMinor: price, extraDays: 0, reason: 'not_found' },
+      );
+    },
+    change: async (planPriceId) => {
+      const s = await need();
+      const plan = PLANS.find((p) => p.prices.some((x) => x.id === planPriceId))!;
+      const effectiveAt = s.currentPeriodEnd ?? iso(30);
+      sub = { ...s, pendingChange: { planPriceId, planCode: plan.code, effectiveAt } };
+      return wait({ kind: 'scheduled' as const, effectiveAt });
+    },
+    cancelPendingChange: async () => {
+      const s = await need();
+      sub = { ...s, pendingChange: null };
+      return wait(sub);
+    },
+    renew: async () => {
+      throw new ApiError(409, 'NO_SUBSCRIPTION', 'Mock');
+    },
+    setDefaultCard: async (id) => {
+      cards = cards.map((c) => ({ ...c, isDefault: c.id === id }));
+      return wait(cards);
+    },
+    removeCard: async (id) => {
+      cards = cards.filter((c) => c.id !== id);
+    },
+    // Mock: brauzer o'rniga darhol qaytish ekraniga (deep link) — haqiqiy rejimda Octo sahifasi.
+    startCardBind: async () => wait({ bindId: 'mockbind_0123456789abcdefghijklm', redirectUrl: 'zornavo://premium/return?bind=mockbind_0123456789abcdefghijklm', expiresAt: iso(1 / 24) }),
+    cardBindStatus: (bindId) => {
+      if (cards.length === 0) {
+        cards = [{ id: uuid(201), provider: 'card', brand: 'visa', last4: '1234', expMonth: 7, expYear: 2029, isDefault: true, status: 'active' }];
+        if (sub) sub = { ...sub, autoRenew: !sub.cancelAtPeriodEnd, paymentMethod: cards[0]! };
+      }
+      return wait({ bindId, status: 'succeeded' as const, method: cards[0]!, failureCode: null });
+    },
     cancel: async () => {
       const s = await need();
       sub = { ...s, cancelAtPeriodEnd: true, autoRenew: false };

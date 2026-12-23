@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { adController, refreshAdEntitlements } from '@/ads';
 import { api, onMfaRequired, onSessionEnd } from '@/api';
 import { openNotificationTarget } from '@/features/notifications/openNotification';
 import { queryClient } from '@/api/hooks';
@@ -77,7 +78,7 @@ function useAppWiring() {
     const unsubHistory = playerStore.subscribe((s, prev) => {
       if (s.index !== prev.index && s.index >= 0) {
         const tr = s.queue[s.index];
-        if (tr) useLibrary.getState().pushHistory(tr);
+        if (tr && !tr.ad) useLibrary.getState().pushHistory(tr);
       }
     });
     const unsubLogout = onLogout(() => {
@@ -104,8 +105,18 @@ function useAppWiring() {
     void useLibrary.getState().syncPlaylists();
     void useDownloads.getState().hydrateAndValidate();
     syncPushToken();
+    // Reklama: chastota va "reklama yo'q" (premium / ads_enabled=false) serverdan; ilova oldinga chiqqanda yangilanadi.
+    void refreshAdEntitlements();
+    const detachAds = adController.attach(playerStore);
+    const appState = AppState.addEventListener('change', (st) => st === 'active' && void refreshAdEntitlements());
     // Push bosilganda — tegishli ekran (kirgan foydalanuvchi uchun).
-    return listenNotificationOpens((data) => handlePushOpen(data, queryClient, { ...PUSH_OPEN_DEPS }));
+    const unlisten = listenNotificationOpens((data) => handlePushOpen(data, queryClient, { ...PUSH_OPEN_DEPS }));
+    return () => {
+      unlisten();
+      detachAds();
+      appState.remove();
+      adController.applyEntitlements(null);
+    };
   }, [status]);
 
   // Saqlangan til afzalligi (persist qayta tiklangach).
