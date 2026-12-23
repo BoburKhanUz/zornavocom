@@ -42,7 +42,7 @@ export const uz = {
     rejectedRelease: '“{title}” rad etildi', rejectedReleaseCta: "Sababini ko'rish", emptyTitle: 'Hali statistika yo‘q', emptyBody: "Birinchi relizingizni yuklang — tinglashlar boshlanishi bilan grafiklar shu yerda paydo bo'ladi.",
     exportCsv: 'CSV yuklab olish',
   },
-  sources: { search: 'Qidiruv', recommendation: 'Tavsiyalar', playlist: 'Pleylistlar', album: 'Albom sahifasi', artist: "San'atkor sahifasi", radio: 'Radio', chart: 'Chartlar', library: 'Kutubxona', share: 'Ulashilgan havola', oqim: "Mening to'lqinim", other: 'Boshqa' },
+  sources: { search: 'Qidiruv', recommendation: 'Tavsiyalar', playlist: 'Pleylistlar', album: 'Albom sahifasi', artist: "San'atkor sahifasi", radio: 'Radio', chart: 'Chartlar', library: 'Kutubxona', share: 'Ulashilgan havola', oqim: "Mening to‘lqinim", other: 'Boshqa' },
   devices: { android: 'Android', ios: 'iOS', web: 'Web' },
   countries: { UZ: "O'zbekiston", RU: 'Rossiya', KZ: "Qozog'iston", TR: 'Turkiya', KR: 'Janubiy Koreya' },
   releaseTypes: { single: 'Singl', ep: 'EP', album: 'Albom', compilation: "To'plam" },

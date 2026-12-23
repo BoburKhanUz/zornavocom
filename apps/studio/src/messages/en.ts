@@ -42,7 +42,7 @@ export const en: DeepStrings<StudioMessages> = {
     rejectedRelease: '“{title}” was rejected', rejectedReleaseCta: 'See why', emptyTitle: 'No stats yet', emptyBody: 'Upload your first release — charts will appear here as soon as streams start.',
     exportCsv: 'Download CSV',
   },
-  sources: { search: 'Search', recommendation: 'Recommendations', playlist: 'Playlists', album: 'Album page', artist: 'Artist page', radio: 'Radio', chart: 'Charts', library: 'Library', share: 'Shared link', oqim: "Mening To'lqinim", other: 'Other' },
+  sources: { search: 'Search', recommendation: 'Recommendations', playlist: 'Playlists', album: 'Album page', artist: 'Artist page', radio: 'Radio', chart: 'Charts', library: 'Library', share: 'Shared link', oqim: "Mening To‘lqinim", other: 'Other' },
   devices: { android: 'Android', ios: 'iOS', web: 'Web' },
   countries: { UZ: 'Uzbekistan', RU: 'Russia', KZ: 'Kazakhstan', TR: 'Turkey', KR: 'South Korea' },
   releaseTypes: { single: 'Single', ep: 'EP', album: 'Album', compilation: 'Compilation' },

@@ -1,9 +1,9 @@
-/** Oqim ("Mening to'lqinim") tarjimalari — i18next `oqim` nomlar maydoni. Web: apps/web/src/messages → `oqim`. */
+/** Oqim ("Mening to‘lqinim") tarjimalari — i18next `oqim` nomlar maydoni. Web: apps/web/src/messages → `oqim`. */
 const uzLatn = {
-  "title": "Mening to'lqinim",
-  "short": "To'lqinim",
+  "title": "Mening to‘lqinim",
+  "short": "To‘lqinim",
   "subtitle": "Shaxsiy cheksiz oqim — bir bosishda",
-  "play": "Mening to'lqinimni boshlash",
+  "play": "Mening to‘lqinimni boshlash",
   "pause": "Pauza",
   "resume": "Davom ettirish",
   "tune": "Sozlash",

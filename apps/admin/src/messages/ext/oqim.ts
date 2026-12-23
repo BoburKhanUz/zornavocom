@@ -1,9 +1,9 @@
 import type { DeepStrings } from '@zornavo/panel-ui';
 
-/** Oqim ("Mening to'lqinim") admin matnlari: sozlamalar bo'limi va trek teglari. Asosiy lug'atga `xOqim` nomi bilan. */
+/** Oqim ("Mening to‘lqinim") admin matnlari: sozlamalar bo'limi va trek teglari. Asosiy lug'atga `xOqim` nomi bilan. */
 export const oqimUz = {
-  tab: "Mening to'lqinim",
-  title: "Shaxsiy oqim (Mening to'lqinim)",
+  tab: "Mening to‘lqinim",
+  title: "Shaxsiy oqim (Mening to‘lqinim)",
   hint: "Bosh sahifadagi markaziy tugma: kirish huquqi, algoritm og'irliklari va audio tahlil sozlamalari. Saqlash qayta tasdiqlashni talab qiladi.",
   access: 'Kirish rejimi',
   accessHint: "«Hamma bepul» rejimi yoqilsa, amalda hammaga ochiq bo'ladi",
@@ -104,8 +104,8 @@ export const oqimRu: DeepStrings<typeof oqimUz> = {
 };
 
 export const oqimEn: DeepStrings<typeof oqimUz> = {
-  tab: "Mening To'lqinim",
-  title: "Personal stream (Mening To'lqinim)",
+  tab: "Mening To‘lqinim",
+  title: "Personal stream (Mening To‘lqinim)",
   hint: 'The central Home button: access, algorithm weights and audio analysis settings. Saving requires re-authentication.',
   access: 'Access mode',
   accessHint: 'When "everything free" mode is on, the stream is effectively open to everyone',

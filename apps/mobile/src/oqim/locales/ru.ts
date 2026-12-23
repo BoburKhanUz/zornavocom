@@ -1,4 +1,4 @@
-/** Oqim ("Mening to'lqinim") tarjimalari — i18next `oqim` nomlar maydoni. Web: apps/web/src/messages → `oqim`. */
+/** Oqim ("Mening to‘lqinim") tarjimalari — i18next `oqim` nomlar maydoni. Web: apps/web/src/messages → `oqim`. */
 import type { OqimTranslation } from './uz-Latn';
 
 const ru: OqimTranslation = {
