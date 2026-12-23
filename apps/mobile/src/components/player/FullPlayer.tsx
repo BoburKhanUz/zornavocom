@@ -144,7 +144,8 @@ export function FullPlayer() {
       <Animated.View style={[StyleSheet.absoluteFill, tintStyle]} />
       <LinearGradient colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.65)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
 
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + 32 }} showsVerticalScrollIndicator={false} bounces={false}>
+      {/* Scroll maydoni status bar ostidan boshlanadi: aylantirilganda kontent soat/batareya ostiga kirmaydi. */}
+      <ScrollView style={{ marginTop: insets.top }} contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 32 }} showsVerticalScrollIndicator={false} bounces={false}>
         <GestureDetector gesture={pan}>
           <View>
             <View style={styles.header}>
