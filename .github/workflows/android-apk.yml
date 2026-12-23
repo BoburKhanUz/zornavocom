@@ -167,38 +167,39 @@ jobs:
         run: |
           ADB="$ANDROID_HOME/platform-tools/adb"
           mkdir -p shots
-          # Tizim tilini o'zbekchaga (lotin) o'tkazish — ilova telefon tilini oladi.
-          if "$ADB" root > /dev/null 2>&1; then
-            sleep 3; "$ADB" wait-for-device
-            "$ADB" shell "setprop persist.sys.locale uz-Latn-UZ; setprop ctl.restart zygote" || true
-            sleep 10; "$ADB" wait-for-device
-            for _ in $(seq 1 60); do [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
-            sleep 10
-          fi
+          # Ilova tilini o'zbekchaga (Android 13+ per-app locale; tizim qayta yoqilmaydi).
+          "$ADB" shell cmd locale set-app-locales "$PKG" --locales uz-Latn-UZ || true
           shot() { sleep "${2:-7}"; "$ADB" exec-out screencap -p > "shots/$1.png"; echo "✓ $1"; }
           open() { "$ADB" shell am start -W -a android.intent.action.VIEW -d "$2" "$PKG" > /dev/null; shot "$1" "${3:-7}"; }
-          "$ADB" shell am force-stop "$PKG"
-          "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
-          shot 01-bosh 25
-          "$ADB" shell input swipe 540 1800 540 500 400; shot 02-bosh-pastroq 3
-          "$ADB" shell input swipe 540 1800 540 500 400; shot 03-bosh-yana-pastroq 3
-          open 04-qidiruv   "zornavo://search"
-          open 05-kutubxona "zornavo://library"
-          open 06-profil    "zornavo://profile"
-          open 07-albom     "zornavo://album/a2000000-0000-4000-8000-000000000001"
-          open 08-artist    "zornavo://artist/a1000000-0000-4000-8000-000000000001"
-          open 09-trek      "zornavo://track/a3000000-0000-4000-8000-000000000001"
-          open 10-toplam    "zornavo://collection/a4000000-0000-4000-8000-000000000001"
-          open 11-haftalik  "zornavo://discover-weekly"
-          open 12-premium   "zornavo://premium"
-          open 13-bildirishnomalar "zornavo://notifications"
-          open 14-bildirishnoma-sozlama "zornavo://notifications/settings"
-          open 15-kirish    "zornavo://login"
-          # Mening To'lqinim: bosh sahifadagi "Tinglash" tugmasi → pleyer.
-          open 16-bosh-qayta "zornavo://" 6
-          "$ADB" shell input tap 540 1163; shot 17-tolqin-ijro 8
-          "$ADB" shell input tap 540 2080; shot 18-pleyer 5
-          "$ADB" shell input keyevent KEYCODE_POWER; sleep 2; "$ADB" shell input keyevent KEYCODE_WAKEUP; shot 19-qulf-ekrani 3
+          launch() { "$ADB" shell am force-stop "$PKG"; "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null; }
+          launch; shot 00-mehmon-bosh 25
+          # Demo hisob bilan kirish (mock: istalgan raqam, kod 123456).
+          open 01-kirish "zornavo://login"
+          "$ADB" shell input tap 675 810; sleep 1; "$ADB" shell input text 901234567; sleep 1
+          "$ADB" shell input keyevent KEYCODE_BACK; sleep 1
+          "$ADB" shell input tap 540 1005; shot 02-kod 6
+          "$ADB" shell input text 123456; shot 03-kod-kiritildi 8
+          "$ADB" shell input keyevent KEYCODE_ENTER; shot 04-kirishdan-keyin 6
+          launch; shot 05-bosh 20
+          "$ADB" shell input swipe 540 1800 540 500 400; shot 06-bosh-pastroq 3
+          "$ADB" shell input swipe 540 1800 540 500 400; shot 07-bosh-yana-pastroq 3
+          open 08-qidiruv   "zornavo://search"
+          open 09-kutubxona "zornavo://library"
+          open 10-profil    "zornavo://profile"
+          open 11-albom     "zornavo://album/a2000000-0000-4000-8000-000000000001"
+          open 12-artist    "zornavo://artist/a1000000-0000-4000-8000-000000000001"
+          open 13-trek      "zornavo://track/a3000000-0000-4000-8000-000000000001"
+          open 14-toplam    "zornavo://collection/a4000000-0000-4000-8000-000000000001"
+          open 15-haftalik  "zornavo://discover-weekly"
+          open 16-premium   "zornavo://premium"
+          open 17-bildirishnomalar "zornavo://notifications"
+          open 18-pleylist-sevimli "zornavo://playlist/liked"
+          # Mening To'lqinim: bosh sahifa yuqorisidagi "Tinglash" → ijro → mini-pleyer → to'liq pleyer.
+          launch; sleep 20
+          "$ADB" shell input tap 540 1163; shot 19-tolqin-ijro 10
+          "$ADB" shell input tap 540 2110; shot 20-pleyer 5
+          "$ADB" shell input swipe 540 1900 540 700 400; shot 21-pleyer-pastroq 3
+          "$ADB" shell input keyevent KEYCODE_POWER; sleep 2; "$ADB" shell input keyevent KEYCODE_WAKEUP; shot 22-qulf-ekrani 3
           ls -la shots
 
       - name: Smoke natijalari
