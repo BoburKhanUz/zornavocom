@@ -22,3 +22,8 @@ export async function refreshAdEntitlements(): Promise<void> {
     adController.applyEntitlements(null);
   }
 }
+
+// Reklama vaqtida to'liq pleyer ochilmaydi (u trek amallarini — like, ulashish, navbat — ko'rsatadi).
+usePlayerUi.subscribe((s) => {
+  if (s.expanded && adController.store.getState().current) s.setExpanded(false);
+});

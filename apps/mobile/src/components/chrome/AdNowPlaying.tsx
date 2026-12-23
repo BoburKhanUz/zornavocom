@@ -9,6 +9,8 @@ import { Text } from '@/components/ui/Text';
 import { usePlayer } from '@/player';
 import { colors, layout, radius } from '@/theme';
 
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 /** Audio reklama vaqtida mini pleyer o'rnida: "Reklama", qolgan vaqt, o'tkazish (ruxsat bo'lsa), "Batafsil". */
 export function AdNowPlaying() {
   const { t } = useTranslation();
@@ -29,19 +31,19 @@ export function AdNowPlaying() {
           <Icon name="megaphone" size={22} color={colors.accent} />
         </View>
         <View style={styles.meta}>
+          <Text variant="label" numberOfLines={1}>
+            {ad.title ?? t('ads.sponsored')}
+          </Text>
           <View style={styles.subRow}>
             <View style={styles.badge}>
               <Text variant="caption" color={colors.onAccent} style={styles.badgeText}>
                 {t('ads.label')}
               </Text>
             </View>
-            <Text variant="caption" color={colors.accent} numberOfLines={1} accessibilityLiveRegion="polite">
-              {t('ads.endsIn', { seconds: left })}
+            <Text variant="caption" color={colors.accent} numberOfLines={1} accessibilityLabel={t('ads.endsIn', { seconds: left })}>
+              {clock(left)}
             </Text>
           </View>
-          <Text variant="label" numberOfLines={1}>
-            {ad.title ?? t('ads.sponsored')}
-          </Text>
         </View>
         {ad.clickUrl ? (
           <PressableScale accessibilityRole="link" accessibilityLabel={t('ads.learnMore')} onPress={() => void adController.click(ad)} style={styles.action}>
@@ -50,9 +52,13 @@ export function AdNowPlaying() {
         ) : null}
         {skipAt !== null ? (
           skipAt > 0 ? (
-            <Text variant="caption" style={styles.skipIn}>
-              {t('ads.skipIn', { seconds: skipAt })}
-            </Text>
+            <View style={styles.action} accessible accessibilityLabel={t('ads.skipIn', { seconds: skipAt })}>
+              <View style={styles.countdown}>
+                <Text variant="caption" style={styles.countdownText}>
+                  {skipAt}
+                </Text>
+              </View>
+            </View>
           ) : (
             <PressableScale accessibilityRole="button" accessibilityLabel={t('ads.skip')} onPress={() => void adController.skip()} style={styles.action}>
               <Icon name="play-skip-forward" size={20} color={colors.text} />
@@ -94,7 +100,8 @@ const styles = StyleSheet.create({
   badge: { backgroundColor: colors.accent, borderRadius: 4, paddingHorizontal: 5 },
   badgeText: { fontSize: 10, fontWeight: '700' },
   action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  skipIn: { maxWidth: 90 },
+  countdown: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  countdownText: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   track: { position: 'absolute', left: 10, right: 10, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 1 },
   fill: { height: 2, backgroundColor: colors.accent, borderRadius: 1 },
   removeAds: { alignSelf: 'center', minHeight: 24, justifyContent: 'center' },
