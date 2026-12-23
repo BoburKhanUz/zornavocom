@@ -81,7 +81,16 @@ export class PartnersAdminService {
     if (!a) throw Errors.notFound('Ariza topilmadi');
     const payload = this.crypto.open(a.id, a.payloadEnc);
     await this.audit.log({ actorUserId: user.id, action: 'partner.application.decrypt', entityType: 'partner_application', entityId: id, meta: { fields: Object.keys(payload) }, ip: meta.ip, userAgent: meta.userAgent });
-    return { id, kind: a.kind, payload, documents: a.documentAssetIds };
+    // Hujjat fayllari haqida faqat meta (nom, tur, hajm) — fayl o'zi alohida, auditlanadigan imzolangan havola orqali.
+    const assets = a.documentAssetIds.length
+      ? await this.prisma.mediaAsset.findMany({ where: { id: { in: a.documentAssetIds }, deletedAt: null }, select: { id: true, originalFilename: true, mimeType: true, sizeBytes: true } })
+      : [];
+    const byId = new Map(assets.map((x) => [x.id, x]));
+    const files = a.documentAssetIds.flatMap((docId) => {
+      const x = byId.get(docId);
+      return x ? [{ id: x.id, filename: x.originalFilename, mimeType: x.mimeType, sizeBytes: x.sizeBytes === null ? null : Number(x.sizeBytes) }] : [];
+    });
+    return { id, kind: a.kind, payload, documents: a.documentAssetIds, files };
   }
 
   async documentUrl(id: string, assetId: string, user: AuthUser) {

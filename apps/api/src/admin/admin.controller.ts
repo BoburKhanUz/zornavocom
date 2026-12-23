@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { APPROVAL_STATUSES, approvalCreateSchema } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -119,6 +119,7 @@ export class AdminController {
   @Audit('approval.approve', { entityType: 'approval_request', entityIdParam: 'id' })
   @Post('approval-requests/:id/approve')
   @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
   @ApiZodBody(decisionBody)
   approve(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
     return this.approvals.approve(id, user, body.note);
@@ -164,6 +165,7 @@ export class AdminController {
   @StepUp(300)
   @Post('users/:id/mfa-enrolment-token')
   @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
   issueMfaEnrolmentToken(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
     return this.auth.issueMfaEnrolmentToken(user, id, req);
   }

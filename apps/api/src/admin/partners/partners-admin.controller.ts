@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   adminListQuerySchema,
@@ -45,6 +45,7 @@ export class PartnersAdminController {
   @StepUp(600)
   @Post('partners/applications/:id/decrypt')
   @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
   decrypt(@Uuid('id') id: string, @CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
     const m = requestMeta(req);
     return this.partners.decrypt(id, user, { ip: m.ip, userAgent: m.userAgent });
@@ -53,6 +54,7 @@ export class PartnersAdminController {
   @RequirePermission('partners.manage')
   @StepUp(600)
   @Get('partners/applications/:id/documents/:assetId')
+  @Header('Cache-Control', 'no-store')
   document(@Uuid('id') id: string, @Uuid('assetId') assetId: string, @CurrentUser() user: AuthUser) {
     return this.partners.documentUrl(id, assetId, user);
   }

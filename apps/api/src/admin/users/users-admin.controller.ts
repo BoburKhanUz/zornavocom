@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import { Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   ROLES,
@@ -163,6 +163,7 @@ export class UsersAdminController {
 
   @RequirePermission('support.manage')
   @Get('support/tickets/:id/attachments/:assetId')
+  @Header('Cache-Control', 'no-store')
   attachment(@Uuid('id') id: string, @Uuid('assetId') assetId: string, @CurrentUser() user: AuthUser) {
     return this.support.attachmentUrl(id, assetId, user);
   }
