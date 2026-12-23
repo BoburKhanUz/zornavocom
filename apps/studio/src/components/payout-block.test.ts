@@ -1,12 +1,15 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { I18nProvider, type Locale } from '@zornavo/panel-ui';
+import type { Locale } from '@zornavo/shared';
+import { I18nProvider } from '@zornavo/panel-ui';
 import { dictionaries } from '@/lib/dictionaries';
 import { PayoutBlockNotice } from './payout-block';
 
 const render = (props: Parameters<typeof PayoutBlockNotice>[0], locale: Locale = 'en') =>
-  renderToStaticMarkup(createElement(I18nProvider, { initialLocale: locale, dictionaries }, createElement(PayoutBlockNotice, props)));
+  renderToStaticMarkup(
+    createElement(I18nProvider as (p: Omit<Parameters<typeof I18nProvider>[0], 'children'>) => ReturnType<typeof I18nProvider>, { initialLocale: locale, dictionaries }, createElement(PayoutBlockNotice, props)),
+  );
 
 describe('PayoutBlockNotice', () => {
   it('har bir sabab uchun tarjima qilingan matn; rekvizit sabablarida sozlamalarga CTA', () => {
