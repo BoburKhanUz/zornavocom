@@ -26,6 +26,13 @@ export interface EngineTrack {
 
 export type RemoteAction = 'play' | 'pause' | 'next' | 'previous' | 'stop' | 'seek';
 
+/** Lock screen / bildirishnoma / Media Session'da ko'rsatiladigan amallar (reklama vaqtida cheklanadi). */
+export interface RemoteControls {
+  next: boolean;
+  previous: boolean;
+  seek: boolean;
+}
+
 export type EngineEvent =
   | { type: 'state'; state: PlaybackStatus }
   | { type: 'progress'; position: number; duration: number; buffered: number }
@@ -56,6 +63,8 @@ export interface PlayerEngine {
   setRepeat(mode: RepeatMode): Promise<void>;
   /** Ovoz balandligini tenglashtirish yoqilgan/o'chirilgan (joriy trekka darhol qo'llanadi). */
   setNormalize?(enabled: boolean): Promise<void>;
+  /** Tashqi boshqaruv tugmalarini cheklash (reklama vaqtida "keyingi"/surish yashiriladi). */
+  setRemoteControls?(controls: RemoteControls): Promise<void>;
   reset(): Promise<void>;
   subscribe(listener: (e: EngineEvent) => void): () => void;
 }

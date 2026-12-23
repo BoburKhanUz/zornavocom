@@ -5,7 +5,7 @@ import { useSettings } from '@/stores/settings';
 import { listenerApi } from '@/api/listener';
 import { createSkipAuthorizer } from '@/features/listener/skipLimit';
 import { createEngine } from './engine';
-import { createPlayerStore, type PlayerActions, type PlayerState } from './store';
+import { createPlayerStore, remoteControlsFor, type PlayerActions, type PlayerState } from './store';
 
 export const playerEngine = createEngine();
 const offlineStore = getOfflineStore();
@@ -18,6 +18,16 @@ export const playerStore = createPlayerStore({
 });
 
 playerEngine.subscribe((e) => playerStore.getState().handleEngineEvent(e));
+
+// Reklama vaqtida lock screen / bildirishnoma tugmalari: "keyingi" faqat kreativ ruxsat bergach, surish/"oldingi" yo'q.
+let remoteKey = '';
+playerStore.subscribe((s) => {
+  const c = remoteControlsFor(s);
+  const key = `${c.next}${c.previous}${c.seek}`;
+  if (key === remoteKey) return;
+  remoteKey = key;
+  void playerEngine.setRemoteControls?.(c).catch(() => undefined);
+});
 
 // "Ovozni tenglashtirish" sozlamasi dvigatelga (joriy trekka darhol, keyingilarga trek almashganda)
 const applyNormalize = (on: boolean) => void playerEngine.setNormalize?.(on);

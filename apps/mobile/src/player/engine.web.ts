@@ -66,6 +66,12 @@ export function createWebEngine(): PlayerEngine {
         navigator.mediaSession.setActionHandler('previoustrack', () => emit({ type: 'remote', action: 'previous' }));
       }
     },
+    async setRemoteControls(c) {
+      // Reklama vaqtida klaviatura/qulf ekranidagi "keyingi"/"oldingi" tugmalari yashiriladi (null — handler yo'q).
+      if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+      navigator.mediaSession.setActionHandler('nexttrack', c.next ? () => emit({ type: 'remote', action: 'next' }) : null);
+      navigator.mediaSession.setActionHandler('previoustrack', c.previous ? () => emit({ type: 'remote', action: 'previous' }) : null);
+    },
     async setQueue(tracks, startIndex, autoplay) {
       queue = [...tracks];
       load(startIndex, autoplay);

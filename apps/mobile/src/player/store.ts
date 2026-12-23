@@ -1,7 +1,7 @@
 import type { PlaySource, TrackSummary } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { joinArtists } from '@/lib/format';
-import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, QueueItem, RepeatMode } from './types';
+import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, QueueItem, RemoteAction, RemoteControls, RepeatMode } from './types';
 
 export interface PlayerState {
   queue: QueueItem[];
@@ -40,6 +40,29 @@ export interface PlayQueueOptions {
 
 export type TrackTransition = 'skip' | 'auto' | 'previous' | 'jump';
 
+/**
+ * Lock screen / quloqchin / Bluetooth buyrug'ini ushlash (masalan reklama boshqaruvchisi). `true` — buyruq
+ * qayta ishlandi (yoki rad etildi), store o'zi bajarmaydi.
+ */
+export type RemoteInterceptor = (action: RemoteAction, position?: number) => boolean;
+
+/** Reklama o'tkazilishi mumkinmi: kreativ `skippableAfterMs` (server) dan keyin; null — o'tkazib bo'lmaydi. */
+export function adSkippableAt(item: QueueItem | undefined, positionSec: number): boolean {
+  const ad = item?.ad;
+  if (!ad) return true;
+  return ad.skippableAfterMs !== null && positionSec * 1000 >= ad.skippableAfterMs;
+}
+
+/**
+ * Tashqi boshqaruv tugmalari (lock screen, bildirishnoma, Media Session) qaysi amallarga ruxsat beradi.
+ * Reklama vaqtida: oldinga/orqaga surish va "oldingi" yo'q; "keyingi" — faqat reklama o'tkazilishi mumkin bo'lganda.
+ */
+export function remoteControlsFor(s: Pick<PlayerState, 'queue' | 'index' | 'position'>): RemoteControls {
+  const item = s.index >= 0 ? s.queue[s.index] : undefined;
+  if (!item?.ad) return { next: true, previous: true, seek: true };
+  return { next: adSkippableAt(item, s.position), previous: false, seek: false };
+}
+
 /** Server skip ruxsati: `GET /tracks/:id/stream?skip=1` (429 `SKIP_LIMIT_REACHED` — rad). */
 export type SkipDecision = { ok: true } | { ok: false; retryAfterSec?: number | null; limit?: number | null };
 
@@ -64,6 +87,8 @@ export interface PlayerActions {
   canSkip(): boolean;
   /** Navbat elementi URL'ini almashtirish (offline ijro oynasi). */
   replaceUrl(index: number, url: string): Promise<void>;
+  /** Remote buyruqlarni ushlovchi (reklama boshqaruvchisi). null — olib tashlash. */
+  setRemoteInterceptor(fn: RemoteInterceptor | null): void;
   reset(): Promise<void>;
   handleEngineEvent(e: EngineEvent): void;
 }
@@ -141,6 +166,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
   const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
   const clearTimer = deps.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
   let sleepHandle: unknown = null;
+  let remoteInterceptor: RemoteInterceptor | null = null;
 
   return createStore<PlayerState & PlayerActions>()((set, get) => {
     const recordSkip = () => {
@@ -380,6 +406,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         await engine.replace(i, toEngineTrack(next));
       },
 
+      setRemoteInterceptor(fn) {
+        remoteInterceptor = fn;
+      },
+
       setSkipLimit(limit) {
         set({ skipLimit: limit });
       },
@@ -416,7 +446,12 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           case 'error':
             set({ status: 'error', error: e.message });
             return;
-          case 'remote':
+          case 'remote': {
+            if (remoteInterceptor?.(e.action, e.position)) return;
+            // Himoya (ushlovchi ulanmagan bo'lsa ham): reklama vaqtida lock screen/quloqchin "keyingi", "oldingi"
+            // va surish reklamani erta tugatmaydi. O'tkazish — faqat reklama boshqaruvchisi orqali (skippableAfterMs).
+            const cur = get().index >= 0 ? get().queue[get().index] : undefined;
+            if (cur?.ad && (e.action === 'next' || e.action === 'previous' || e.action === 'seek')) return;
             switch (e.action) {
               case 'play':
                 void get().play();
@@ -435,6 +470,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
                 if (typeof e.position === 'number') void get().seek(e.position);
                 return;
             }
+            return;
+          }
         }
       },
     };

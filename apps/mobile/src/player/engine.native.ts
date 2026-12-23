@@ -8,7 +8,7 @@ import TrackPlayer, {
 } from 'react-native-track-player';
 import { logger } from '@/lib/logger';
 import { normalizationVolume } from './loudness';
-import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RepeatMode } from './types';
+import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RemoteControls, RepeatMode } from './types';
 
 const toRntp = (t: EngineTrack): Track => ({
   id: t.id,
@@ -40,6 +40,24 @@ function mapState(state: State | undefined): PlaybackStatus {
   }
 }
 
+/**
+ * Lock screen / bildirishnoma / Bluetooth uchun RNTP sozlamalari. Reklama vaqtida "keyingi" (o'tkazish mumkin
+ * bo'lgunicha), "oldingi" va surish capability'lari olib tashlanadi — tugmalar ko'rinmaydi va hodisa kelmaydi.
+ */
+export function rntpOptionsFor(c: RemoteControls) {
+  const optional = [
+    ...(c.next ? [Capability.SkipToNext] : []),
+    ...(c.previous ? [Capability.SkipToPrevious] : []),
+    ...(c.seek ? [Capability.SeekTo] : []),
+  ];
+  return {
+    android: { appKilledPlaybackBehavior: AppKilledPlaybackBehavior.StopPlaybackAndRemoveNotification },
+    capabilities: [Capability.Play, Capability.Pause, ...optional, Capability.Stop],
+    compactCapabilities: [Capability.Play, Capability.Pause, ...(c.next ? [Capability.SkipToNext] : [])],
+    progressUpdateEventInterval: 1,
+  };
+}
+
 const REPEAT: Record<RepeatMode, RntpRepeat> = {
   off: RntpRepeat.Off,
   all: RntpRepeat.Queue,
@@ -55,6 +73,7 @@ export function createNativeEngine(): PlayerEngine {
   const listeners = new Set<(e: EngineEvent) => void>();
   const emit = (e: EngineEvent) => listeners.forEach((l) => l(e));
   let normalize = true;
+  let controls: RemoteControls = { next: true, previous: true, seek: true };
   /** Har trek almashganda — uning `gainDb` bo'yicha balandlik (faqat pasaytirish, RNTP volume ≤ 1). */
   const applyGain = (track: Track | undefined) =>
     TrackPlayer.setVolume(normalizationVolume(track?.gainDb as number | null | undefined, normalize)).catch((e) =>
@@ -68,12 +87,7 @@ export function createNativeEngine(): PlayerEngine {
       // Fast refresh yoki service qayta ishga tushganda "already initialized" — normal holat.
       logger.debug('setupPlayer', e);
     }
-    await TrackPlayer.updateOptions({
-      android: { appKilledPlaybackBehavior: AppKilledPlaybackBehavior.StopPlaybackAndRemoveNotification },
-      capabilities: [Capability.Play, Capability.Pause, Capability.SkipToNext, Capability.SkipToPrevious, Capability.SeekTo, Capability.Stop],
-      compactCapabilities: [Capability.Play, Capability.Pause, Capability.SkipToNext],
-      progressUpdateEventInterval: 1,
-    });
+    await TrackPlayer.updateOptions(rntpOptionsFor(controls));
     TrackPlayer.addEventListener(Event.PlaybackState, ({ state }) => emit({ type: 'state', state: mapState(state) }));
     TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, ({ index, track }) => {
       void applyGain(track);
@@ -136,6 +150,11 @@ export function createNativeEngine(): PlayerEngine {
     async setRepeat(mode) {
       await ensure();
       await TrackPlayer.setRepeatMode(REPEAT[mode]);
+    },
+    async setRemoteControls(c) {
+      if (c.next === controls.next && c.previous === controls.previous && c.seek === controls.seek) return;
+      controls = c;
+      if (ready) await TrackPlayer.updateOptions(rntpOptionsFor(c));
     },
     async setNormalize(enabled) {
       normalize = enabled;
