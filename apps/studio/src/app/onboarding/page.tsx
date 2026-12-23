@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Clock, FileText, Mic2, Send } from 'lucide-react';
 import { bankDetailsSchema, isApplicationPending } from '@zornavo/shared';
-import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, LocaleSwitcher, Skeleton, UploadRow, cn, formatDateTime, toast } from '@zornavo/panel-ui';
+import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, LocaleSwitcher, Skeleton, UploadRow, cn, formatDateTime, toast, validationText } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
 import { studioUpload } from '@/lib/upload';
@@ -108,11 +108,11 @@ function ArtistForm({ onDone }: { onDone: () => void }) {
         <Field label={t('onboarding.youtube')} optionalLabel={t('common.optional')} error={e.youtube?.message}><Input {...f.register('youtube')} placeholder="https://youtube.com/@…" /></Field>
       </Section>
       <Section n={4} title={t('onboarding.stepBank')}>
-        <Field label={t('onboarding.holderName')} error={e.bank?.holderName && t('validation.min', { min: 3 })}><Input {...f.register('bank.holderName')} /></Field>
-        <Field label={t('onboarding.bankName')} error={e.bank?.bankName && t('validation.required')}><Input {...f.register('bank.bankName')} /></Field>
-        <Field className="sm:col-span-2" label={t('onboarding.account')} hint={t('onboarding.accountHint')} error={e.bank?.account?.message}><Input {...f.register('bank.account', { setValueAs: (v: string) => v.replace(/\s/g, '') })} inputMode="numeric" /></Field>
-        <Field label={t('onboarding.mfo')} optionalLabel={t('common.optional')} error={e.bank?.mfo?.message}><Input {...f.register('bank.mfo')} inputMode="numeric" /></Field>
-        <Field label={t('onboarding.inn')} optionalLabel={t('common.optional')} error={e.bank?.inn?.message}><Input {...f.register('bank.inn')} inputMode="numeric" /></Field>
+        <Field label={t('onboarding.holderName')} error={validationText(t, e.bank?.holderName?.message)}><Input {...f.register('bank.holderName')} /></Field>
+        <Field label={t('onboarding.bankName')} error={validationText(t, e.bank?.bankName?.message)}><Input {...f.register('bank.bankName')} /></Field>
+        <Field className="sm:col-span-2" label={t('onboarding.account')} hint={t('onboarding.accountHint')} error={validationText(t, e.bank?.account?.message)}><Input {...f.register('bank.account', { setValueAs: (v: string) => v.replace(/\s/g, '') })} inputMode="numeric" /></Field>
+        <Field label={t('onboarding.mfo')} optionalLabel={t('common.optional')} error={validationText(t, e.bank?.mfo?.message)}><Input {...f.register('bank.mfo')} inputMode="numeric" /></Field>
+        <Field label={t('onboarding.inn')} optionalLabel={t('common.optional')} error={validationText(t, e.bank?.inn?.message)}><Input {...f.register('bank.inn')} inputMode="numeric" /></Field>
         <p className="text-xs text-fg-subtle sm:col-span-2">{t('onboarding.bankSecure')}</p>
       </Section>
       <Callout tone="info">{t('onboarding.claimHint')}</Callout>

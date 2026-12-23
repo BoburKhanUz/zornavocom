@@ -60,13 +60,25 @@ export const socialLinksSchema = z.object({
 });
 export type SocialLinks = z.infer<typeof socialLinksSchema>;
 
+/**
+ * Bank rekvizitlari validatsiya xato KODLARI (Zod `message` sifatida). Klientlar ularni i18n orqali
+ * tarjima qiladi (`validationCodes.<KOD>`, panel-ui umumiy lug'ati, 4 til); API esa `VALIDATION_ERROR.details[].message`
+ * da shu kodni qaytaradi. Matnni sxemaga yozmang — u faqat bitta tilda bo'lib qoladi.
+ */
+export const BANK_DETAILS_ERROR_CODES = ['HOLDER_NAME_INVALID', 'BANK_NAME_INVALID', 'ACCOUNT_NUMBER_INVALID', 'MFO_INVALID', 'INN_INVALID'] as const;
+export type BankDetailsErrorCode = (typeof BANK_DETAILS_ERROR_CODES)[number];
+export function isBankDetailsErrorCode(v: unknown): v is BankDetailsErrorCode {
+  return typeof v === 'string' && (BANK_DETAILS_ERROR_CODES as readonly string[]).includes(v);
+}
+const bankErr = (code: BankDetailsErrorCode) => ({ message: code });
+
 export const bankDetailsSchema = z.object({
-  holderName: z.string().min(3).max(120),
-  bankName: z.string().min(2).max(120),
+  holderName: z.string().min(3, bankErr('HOLDER_NAME_INVALID')).max(120, bankErr('HOLDER_NAME_INVALID')),
+  bankName: z.string().min(2, bankErr('BANK_NAME_INVALID')).max(120, bankErr('BANK_NAME_INVALID')),
   /** 20 xonali hisob raqami yoki 16 xonali karta raqami */
-  account: z.string().regex(/^(\d{16}|\d{20})$/, "Hisob raqami 20 xonali yoki karta raqami 16 xonali bo'lishi kerak"),
-  mfo: z.string().regex(/^\d{5}$/, "MFO 5 xonali bo'lishi kerak").optional().or(z.literal('')),
-  inn: z.string().regex(/^\d{9}$/, "STIR (INN) 9 xonali bo'lishi kerak").optional().or(z.literal('')),
+  account: z.string().regex(/^(\d{16}|\d{20})$/, bankErr('ACCOUNT_NUMBER_INVALID')),
+  mfo: z.string().regex(/^\d{5}$/, bankErr('MFO_INVALID')).optional().or(z.literal('')),
+  inn: z.string().regex(/^\d{9}$/, bankErr('INN_INVALID')).optional().or(z.literal('')),
 });
 export type BankDetails = z.infer<typeof bankDetailsSchema>;
 
@@ -105,7 +117,7 @@ export type ArtistApplication = z.infer<typeof artistApplicationSchema>;
 
 export const labelApplicationSchema = z.object({
   companyName: z.string().min(2).max(160),
-  inn: z.string().regex(/^\d{9}$/, "STIR (INN) 9 xonali bo'lishi kerak"),
+  inn: z.string().regex(/^\d{9}$/, bankErr('INN_INVALID')),
   legalAddress: z.string().min(5).max(255),
   contactName: z.string().min(3).max(120),
   contactPhone: z.string().regex(/^\+998\d{9}$/),

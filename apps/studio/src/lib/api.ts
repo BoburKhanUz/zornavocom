@@ -50,7 +50,7 @@ import {
   type PublisherScope,
   artistProfileSchema,
 } from '@zornavo/shared';
-import { ApiRequestError, createApiClient, publicEnv } from '@zornavo/panel-ui';
+import { ApiRequestError, apiValidationText, createApiClient, publicEnv } from '@zornavo/panel-ui';
 import { MOCK_OTP, type Persona } from './mock-constants';
 import type { StudioMode } from './mode';
 
@@ -297,6 +297,9 @@ export { MOCK_OTP };
 export function errorMessage(t: (k: never) => string, e: unknown): string {
   const code = errorCode(e);
   const tt = t as unknown as (k: string) => string;
+  // VALIDATION_ERROR: shared sxemaning xato kodi (masalan ACCOUNT_NUMBER_INVALID) — aniq matn.
+  const validation = apiValidationText(t, e);
+  if (validation) return validation;
   if (code) {
     const key = `apiErrors.${code}`;
     const msg = tt(key);

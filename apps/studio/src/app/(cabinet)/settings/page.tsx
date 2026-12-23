@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { Download, KeyRound, Landmark, Lock, LogOut, ShieldCheck, ShieldOff } from 'lucide-react';
 import { bankDetailsSchema, type BankDetails, type TotpSetupResult } from '@zornavo/shared';
-import { Badge, Button, Callout, Card, CardBody, CardHeader, Field, Input, OtpInput, PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, downloadBlob, formatDateTime, toast, useStepUp } from '@zornavo/panel-ui';
+import { Badge, Button, Callout, Card, CardBody, CardHeader, Field, Input, OtpInput, PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, downloadBlob, formatDateTime, toast, useStepUp, validationText } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
@@ -128,19 +128,19 @@ function Payout() {
           <Skeleton className="h-20" />
         ) : editing ? (
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate autoComplete="off">
-            <Field label={t('onboarding.holderName')} error={e.holderName && t('validation.min', { min: 3 })}>
+            <Field label={t('onboarding.holderName')} error={validationText(t, e.holderName?.message)}>
               <Input {...form.register('holderName')} />
             </Field>
-            <Field label={t('onboarding.bankName')} error={e.bankName && t('validation.required')}>
+            <Field label={t('onboarding.bankName')} error={validationText(t, e.bankName?.message)}>
               <Input {...form.register('bankName')} />
             </Field>
-            <Field className="sm:col-span-2" label={t('onboarding.account')} hint={t('onboarding.accountHint')} error={e.account && t('onboarding.accountHint')}>
+            <Field className="sm:col-span-2" label={t('onboarding.account')} hint={t('onboarding.accountHint')} error={validationText(t, e.account?.message)}>
               <Input {...form.register('account', { setValueAs: (v: string) => v.replace(/\s/g, '') })} inputMode="numeric" className="tabular tracking-wider" />
             </Field>
-            <Field label={t('onboarding.mfo')} optionalLabel={t('common.optional')} error={e.mfo && t('validation.invalid')}>
+            <Field label={t('onboarding.mfo')} optionalLabel={t('common.optional')} error={validationText(t, e.mfo?.message)}>
               <Input {...form.register('mfo')} inputMode="numeric" />
             </Field>
-            <Field label={t('onboarding.inn')} optionalLabel={t('common.optional')} error={e.inn && t('validation.invalid')}>
+            <Field label={t('onboarding.inn')} optionalLabel={t('common.optional')} error={validationText(t, e.inn?.message)}>
               <Input {...form.register('inn')} inputMode="numeric" />
             </Field>
             <p className="text-xs text-fg-subtle sm:col-span-2">{t('onboarding.bankSecure')}</p>

@@ -2,6 +2,7 @@ export * from './lib/cn';
 export * from './lib/env';
 export * from './lib/format';
 export * from './lib/api';
+export * from './lib/validation-text';
 export * from './lib/upload';
 export * from './lib/audio';
 export * from './lib/csv';

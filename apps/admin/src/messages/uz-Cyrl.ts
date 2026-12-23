@@ -121,6 +121,13 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "number": "Рақам киритинг",
     "invalid": "Қиймат нотўғри"
   },
+  "validationCodes": {
+    "HOLDER_NAME_INVALID": "Исм-фамилия 3 дан 120 тагача белги бўлсин",
+    "BANK_NAME_INVALID": "Банк номи 2 дан 120 тагача белги бўлсин",
+    "ACCOUNT_NUMBER_INVALID": "Ҳисоб рақами 20 хонали ёки карта рақами 16 хонали бўлиши керак",
+    "MFO_INVALID": "МФО 5 хонали бўлиши керак",
+    "INN_INVALID": "СТИР (ИНН) 9 хонали бўлиши керак"
+  },
   "auth": {
     "title": "Кириш",
     "phone": "Телефон рақам",

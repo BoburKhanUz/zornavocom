@@ -25,6 +25,12 @@ export const commonUz = {
     required: "Bu maydonni to'ldiring", phone: "Telefon raqam +998 XX XXX XX XX ko'rinishida bo'lsin", code6: "Kod 6 ta raqamdan iborat bo'lsin", email: "Email manzil noto'g'ri",
     min: 'Kamida {min} ta belgi kiriting', max: "Ko'pi bilan {max} ta belgi", url: "Havola https:// bilan boshlansin", number: 'Raqam kiriting', invalid: "Qiymat noto'g'ri",
   },
+  /** `@zornavo/shared` validatsiya xato kodlari (masalan BANK_DETAILS_ERROR_CODES) — kod = kalit. */
+  validationCodes: {
+    HOLDER_NAME_INVALID: "Ism-familiya 3 dan 120 tagacha belgi bo'lsin", BANK_NAME_INVALID: "Bank nomi 2 dan 120 tagacha belgi bo'lsin",
+    ACCOUNT_NUMBER_INVALID: "Hisob raqami 20 xonali yoki karta raqami 16 xonali bo'lishi kerak", MFO_INVALID: "MFO 5 xonali bo'lishi kerak",
+    INN_INVALID: "STIR (INN) 9 xonali bo'lishi kerak",
+  },
   auth: {
     title: 'Kirish', phone: 'Telefon raqam', phoneHint: 'SMS orqali tasdiqlash kodi yuboramiz', getCode: 'Kod olish', code: 'Tasdiqlash kodi', codeSentTo: '{phone} raqamiga 6 xonali kod yubordik',
     resend: 'Kodni qayta yuborish', resendIn: 'Qayta yuborish: {sec} s', verify: 'Kirish', email: 'Email', password: 'Parol', signIn: 'Kirish', byPhone: 'Telefon orqali', byEmail: 'Email orqali',
@@ -75,6 +81,11 @@ export const commonRu: DeepStrings<CommonMessages> = {
     required: 'Заполните это поле', phone: 'Номер в формате +998 XX XXX XX XX', code6: 'Код состоит из 6 цифр', email: 'Неверный email', min: 'Минимум {min} символов',
     max: 'Максимум {max} символов', url: 'Ссылка должна начинаться с https://', number: 'Введите число', invalid: 'Неверное значение',
   },
+  validationCodes: {
+    HOLDER_NAME_INVALID: 'Имя и фамилия — от 3 до 120 символов', BANK_NAME_INVALID: 'Название банка — от 2 до 120 символов',
+    ACCOUNT_NUMBER_INVALID: 'Расчётный счёт — 20 цифр или номер карты — 16 цифр', MFO_INVALID: 'МФО состоит из 5 цифр',
+    INN_INVALID: 'ИНН (СТИР) состоит из 9 цифр',
+  },
   auth: {
     title: 'Вход', phone: 'Номер телефона', phoneHint: 'Отправим код подтверждения по SMS', getCode: 'Получить код', code: 'Код подтверждения', codeSentTo: 'Мы отправили 6-значный код на {phone}',
     resend: 'Отправить код повторно', resendIn: 'Повторно через {sec} с', verify: 'Войти', email: 'Email', password: 'Пароль', signIn: 'Войти', byPhone: 'По телефону', byEmail: 'По email',
@@ -119,6 +130,11 @@ export const commonEn: DeepStrings<CommonMessages> = {
   validation: {
     required: 'This field is required', phone: 'Use the format +998 XX XXX XX XX', code6: 'The code has 6 digits', email: 'Invalid email address', min: 'At least {min} characters',
     max: 'At most {max} characters', url: 'Link must start with https://', number: 'Enter a number', invalid: 'Invalid value',
+  },
+  validationCodes: {
+    HOLDER_NAME_INVALID: 'Full name must be 3 to 120 characters', BANK_NAME_INVALID: 'Bank name must be 2 to 120 characters',
+    ACCOUNT_NUMBER_INVALID: 'Enter a 20-digit account number or a 16-digit card number', MFO_INVALID: 'Bank code (MFO) must be 5 digits',
+    INN_INVALID: 'Tax ID (INN) must be 9 digits',
   },
   auth: {
     title: 'Sign in', phone: 'Phone number', phoneHint: "We'll text you a verification code", getCode: 'Get code', code: 'Verification code', codeSentTo: 'We sent a 6-digit code to {phone}',
