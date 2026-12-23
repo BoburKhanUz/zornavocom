@@ -33,7 +33,7 @@ describe('web mock sessiyasi', () => {
     const page1 = boot(storage);
     await page1.post('/auth/phone/request', { phone: '+998901234567' }, { auth: 'none' });
     const res = await page1.post('/auth/phone/verify', { phone: '+998901234567', code: MOCK_OTP_CODE }, { auth: 'none', schema: loginResponseSchema });
-    await page1.setTokens((res as unknown as { tokens: StoredTokens }).tokens);
+    await page1.setTokens(res as never);
     const me1 = await page1.get('/me', { auth: 'required', schema: userMeSchema });
 
     const page2 = boot(storage);
