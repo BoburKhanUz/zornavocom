@@ -8,6 +8,6 @@ module.exports = {
     '/node_modules/@react-native/babel-preset/',
   ],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
-  testMatch: ['<rootDir>/src/**/*.test.ts', '<rootDir>/src/**/*.test.tsx'],
+  testMatch: ['<rootDir>/src/**/*.test.ts', '<rootDir>/src/**/*.test.tsx', '<rootDir>/modules/*/src/**/*.test.ts', '<rootDir>/modules/*/plugin/**/*.test.ts'],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/app/**'],
 };

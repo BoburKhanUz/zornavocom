@@ -46,6 +46,8 @@ interface DownloadsState {
   toggle(trackId: string): Promise<'downloaded' | 'removed'>;
   /** Ilova ochilganda (kirgan foydalanuvchi): manifestni o'qish + onlayn litsenziya tekshiruvi. */
   hydrateAndValidate(): Promise<void>;
+  /** Onlayn qayta tekshiruv vaqti kelganmi (`offline_recheck_days` oralig'ining yarmi o'tgan). */
+  validationDue(): boolean;
 }
 
 export const useDownloads = create<DownloadsState>()((set, get) => ({
@@ -69,6 +71,9 @@ export const useDownloads = create<DownloadsState>()((set, get) => ({
       set((s) => ({ busy: s.busy.filter((x) => x !== trackId) }));
       get().refresh();
     }
+  },
+  validationDue() {
+    return getOfflineStore()?.validationDue() ?? false;
   },
   async hydrateAndValidate() {
     const store = getOfflineStore();
