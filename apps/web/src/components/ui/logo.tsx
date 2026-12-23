@@ -1,5 +1,7 @@
 import { useId } from 'react';
+import { brand } from '@zornavo/brand';
 import { zornavoMark as M, type LogoGradient } from '@zornavo/brand/logo-mark';
+import { zornavoWordmark as W } from '@zornavo/brand/logo-wordmark';
 import { cn } from '@/lib/utils/cn';
 
 function Gradient({ id, g }: { id: string; g: LogoGradient }) {
@@ -44,16 +46,33 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-/** Belgi + "ZoʻrNavo" yozuvi (Inter ExtraBold, ʻ oltin rangda). */
+/**
+ * "ZoʻrNavo" yozuvi — tasdiqlangan maxsus harflar (`@zornavo/brand/logo-wordmark`), harf shakli o'zgartirilmaydi.
+ * Harflar `currentColor` (`text-fg`), ʻ belgisi doim oltin. `height` — px (≈ bosh harf balandligi, kamida 12).
+ */
+export function Wordmark({ height = 16, className }: { height?: number; className?: string }) {
+  const h = Math.max(12, height);
+  return (
+    <svg
+      role="img"
+      aria-label={brand.name}
+      viewBox={W.viewBox}
+      height={h}
+      width={Math.round(((h * W.width) / W.height) * 100) / 100}
+      className={cn('shrink-0 text-fg', className)}
+    >
+      <path fill="currentColor" fillRule="evenodd" d={W.letters} />
+      <path fill={W.barColor} d={W.bar} />
+    </svg>
+  );
+}
+
+/** Belgi + "ZoʻrNavo" yozuvi (tasdiqlangan wordmark, ʻ oltin). */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
+    <span className={cn('inline-flex items-center gap-3', className)}>
       <LogoMark />
-      {!compact && (
-        <span className="text-[22px] font-extrabold tracking-tight text-fg">
-          Zo<span className="text-accent">ʻ</span>rNavo
-        </span>
-      )}
+      {!compact && <Wordmark height={16} />}
     </span>
   );
 }

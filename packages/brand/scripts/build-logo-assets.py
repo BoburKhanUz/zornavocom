@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
 """ZoʻrNavo logotip aktivlarini tasdiqlangan manbadan qayta yaratadi.
 
-Manba: packages/brand/assets/logo/source/zornavo-logo-approved.png (mahsulot egasi tasdiqlagan, 1254×1254,
-qora fonda oq lenta "Z" + oltin "Play"). Belgi shakli O'ZGARTIRILMAYDI — skript faqat uni fondan ajratadi,
-vektorga o'giradi va platformalar uchun o'lchamlarga joylaydi.
+Manbalar (mahsulot egasi tasdiqlagan, ikkalasi qora fonda):
+  - source/zornavo-logo-approved.png     — belgi: oq lenta "Z" + oltin "Play" (1254×1254);
+  - source/zornavo-wordmark-approved.png — yozuv: oq geometrik "ZOʻRNAVO", ʻ manbada qizil (1536×1024).
+Shakllar O'ZGARTIRILMAYDI — skript ularni fondan ajratadi, vektorga o'giradi va platformalar uchun joylaydi.
+Yagona o'zgarish — mahsulot egasi qarori: ʻ belgisi qizil emas, brend oltini `#FACC15`.
 
 Bosqichlar:
-  1. trace  — manbadan `mark.png` (shaffof fon), `mark.svg` (vektor), tekis siluetlar va
-              `packages/brand/src/logo-mark.ts` (React komponentlari uchun SVG ma'lumotlari).
-  2. export — `mark.png` / `mark.svg` / Inter ExtraBold'dan wordmark, lockup va barcha platforma fayllari
-              (mobil ikonkalar, splash, bildirishnoma, favicon, PWA, OpenGraph).
+  1. trace          — manbadan `mark.png` (shaffof fon), `mark.svg` (vektor), tekis siluetlar va
+                      `packages/brand/src/logo-mark.ts` (React komponentlari uchun SVG ma'lumotlari).
+  2. trace-wordmark — yozuv manbasidan `wordmark-model.json` va `packages/brand/src/logo-wordmark.ts`.
+  3. export         — wordmark.svg / wordmark-dark.svg, lockup va barcha platforma fayllari
+                      (mobil ikonkalar, splash, bildirishnoma, favicon, PWA, OpenGraph).
 
 Ishga tushirish (repo ildizidan):
   pip install -r packages/brand/scripts/requirements.txt
-  python3 packages/brand/scripts/build-logo-assets.py          # ikkala bosqich
-  python3 packages/brand/scripts/build-logo-assets.py export   # faqat platforma fayllari
-
-Shrift: `INTER_FONT` muhit o'zgaruvchisi yoki node_modules dagi @expo-google-fonts/inter (Inter 800 ExtraBold).
+  python3 packages/brand/scripts/build-logo-assets.py                  # hamma bosqich
+  python3 packages/brand/scripts/build-logo-assets.py trace-wordmark   # faqat yozuvni qayta vektorlash
+  python3 packages/brand/scripts/build-logo-assets.py export           # faqat platforma fayllari
 """
 from __future__ import annotations
 
-import glob
 import io
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -35,12 +35,13 @@ ROOT = Path(__file__).resolve().parents[3]
 BRAND = ROOT / 'packages/brand'
 LOGO = BRAND / 'assets/logo'
 SOURCE = LOGO / 'source/zornavo-logo-approved.png'
+WORD_SOURCE = LOGO / 'source/zornavo-wordmark-approved.png'
 
 GOLD = '#facc15'
 WHITE = '#ffffff'
 INK = '#09090b'  # brend foni (colors.bg.primary)
 ICON_BG = (0, 0, 0)  # tasdiqlangan ikonka foni — sof qora (manbadagidek)
-WORD = ('Zo', 'ʻ', 'rNavo')  # ʻ = U+02BB (o'zbek lotin yozuvidagi to'g'ri belgi), oltin rangda
+GOLD_BAR = '#FACC15'  # yozuvdagi ʻ belgisi (manbada qizil; mahsulot egasi qarori — brend oltini)
 
 # Belgi kadri: manbadagi belgi chegarasi (bbox) markazida 760×760 kvadrat (manba pikselida).
 FRAME = 760
@@ -306,7 +307,354 @@ def stage_trace() -> None:
 
 
 # ---------------------------------------------------------------------------------------------
-# 2-bosqich: wordmark va platforma fayllari
+# 2-bosqich: wordmark (tasdiqlangan "ZOʻRNAVO" yozuvi) — ajratish va vektorlash
+# ---------------------------------------------------------------------------------------------
+#
+# Harflar geometrik (asosan to'g'ri qirralar, O va R da yumaloq burchaklar). potrace bunday shakllarda
+# to'g'ri qirralarni to'lqinlantiradi va o'tkir burchaklarni yumaloqlaydi, shuning uchun yozuv uchun
+# "chiziq + egri" usuli ishlatiladi: subpiksel kontur (marching squares) → uzun to'g'ri qirralar eng kichik
+# kvadratlar bilan chiziqqa moslanadi (qo'shni chiziqlar kesishmasi = o'tkir burchak), qolgan qismlar
+# qo'shni chiziqlarga urinma kubik Bézier egri bilan (Schneider algoritmi) yaqinlashtiriladi.
+
+WORD_CAP = 100.0  # wordmark koordinatalari: bosh harf balandligi = 100 birlik
+
+
+def _cross2(u, v):
+    v = np.asarray(v)
+    return u[0] * v[..., 1] - u[1] * v[..., 0]
+
+
+def _unit(v):
+    n = float(np.hypot(*v))
+    return v / n if n > 1e-9 else v
+
+
+def _resample(P: np.ndarray, step: float):
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    n = max(8, int(d[-1] / step))
+    t = np.linspace(0, d[-1], n, endpoint=False)
+    return np.c_[np.interp(t, d, P[:, 0]), np.interp(t, d, P[:, 1])], d[-1] / n
+
+
+def _bez(c, t):
+    t = t[:, None]
+    mt = 1 - t
+    return mt ** 3 * c[0] + 3 * mt ** 2 * t * c[1] + 3 * mt * t ** 2 * c[2] + t ** 3 * c[3]
+
+
+def _bez_fit1(P, t, t1, t2):
+    """Berilgan urinma yo'nalishlarida eng kichik kvadratlar bilan kubik egri (Schneider)."""
+    b0, b1, b2, b3 = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t ** 2, t ** 3
+    A1, A2 = b1[:, None] * t1, b2[:, None] * t2
+    C = np.array([[np.sum(A1 * A1), np.sum(A1 * A2)], [np.sum(A1 * A2), np.sum(A2 * A2)]])
+    rhs = P - (b0 + b1)[:, None] * P[0] - (b2 + b3)[:, None] * P[-1]
+    X = np.array([np.sum(A1 * rhs), np.sum(A2 * rhs)])
+    seg = float(np.hypot(*(P[-1] - P[0])))
+    try:
+        a1, a2 = np.linalg.solve(C, X)
+    except np.linalg.LinAlgError:
+        a1 = a2 = seg / 3
+    if not (1e-3 * seg < a1 < 2 * seg and 1e-3 * seg < a2 < 2 * seg):
+        a1 = a2 = seg / 3
+    return np.array([P[0], P[0] + a1 * t1, P[-1] + a2 * t2, P[-1]])
+
+
+def _bez_reparam(c, P, t):
+    for _ in range(3):
+        q = _bez(c, t)
+        tt = t[:, None]
+        mt = 1 - tt
+        d1 = 3 * mt ** 2 * (c[1] - c[0]) + 6 * mt * tt * (c[2] - c[1]) + 3 * tt ** 2 * (c[3] - c[2])
+        d2 = 6 * mt * (c[2] - 2 * c[1] + c[0]) + 6 * tt * (c[3] - 2 * c[2] + c[1])
+        num = np.sum((q - P) * d1, 1)
+        den = np.sum(d1 * d1 + (q - P) * d2, 1)
+        step = np.divide(num, den, out=np.zeros_like(num), where=np.abs(den) > 1e-9)
+        t = np.clip(t - step, 0, 1)
+    return t
+
+
+def _fit_cubic(P, t1, t2, tol, depth=0):
+    if len(P) < 3:
+        s = float(np.hypot(*(P[-1] - P[0]))) / 3
+        return [np.array([P[0], P[0] + s * t1, P[-1] + s * t2, P[-1]])]
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    t = d / d[-1]
+    c = _bez_fit1(P, t, t1, t2)
+    for _ in range(4):
+        if np.hypot(*(_bez(c, t) - P).T).max() <= tol:
+            return [c]
+        t = _bez_reparam(c, P, t)
+        c = _bez_fit1(P, t, t1, t2)
+    err = np.hypot(*(_bez(c, t) - P).T)
+    if err.max() <= tol or depth > 12:
+        return [c]
+    k = int(np.clip(np.argmax(err), 2, len(P) - 3))
+    tc = _unit(P[k - 1] - P[k + 1])
+    return _fit_cubic(P[:k + 1], t1, tc, tol, depth + 1) + _fit_cubic(P[k:], -tc, t2, tol, depth + 1)
+
+
+def _rdp_ring(P, eps):
+    n = len(P)
+    far = int(np.argmax(np.hypot(*(P - P[0]).T)))
+
+    def rdp(i, j):
+        Q = P[np.arange(i, j + 1) % n]
+        ch = Q[-1] - Q[0]
+        L = float(np.hypot(*ch))
+        d = np.abs(_cross2(ch / L, Q - Q[0])) if L > 1e-9 else np.hypot(*(Q - Q[0]).T)
+        k = int(np.argmax(d))
+        if d[k] > eps and 0 < k < len(Q) - 1:
+            return rdp(i, i + k)[:-1] + rdp(i + k, j)
+        return [i, j]
+
+    return [x % n for x in rdp(0, far)[:-1] + rdp(far, n)[:-1]]
+
+
+def _seg_dist(Q, p, q):
+    v = q - p
+    L2 = float(np.dot(v, v))
+    t = np.clip(((Q - p) @ v) / L2, 0, 1) if L2 > 1e-12 else np.zeros(len(Q))
+    return np.hypot(*(Q - (p + t[:, None] * v)).T)
+
+
+def _fit_line(Q):
+    c = Q.mean(0)
+    return c, np.linalg.svd(Q - c)[2][0]
+
+
+def _intersect(c1, d1, c2, d2):
+    A = np.array([d1, -d2]).T
+    if abs(np.linalg.det(A)) < 1e-6:
+        return None
+    return c1 + np.linalg.solve(A, c2 - c1)[0] * d1
+
+
+def trace_geometric(C, *, step=0.25, eps=0.3, lmin=8.0, tol=0.3, trim=0.75, corner_r=0.6, merge_deg=6.0,
+                    sag_max=0.1, sag_len=16.0, dtol=0.35, dtol_end=0.12, lead=1.0):
+    """Yopiq kontur (N×2, manba pikselida) → [('L', p0, p1) | ('C', [p0, c1, c2, p1])]."""
+    if np.allclose(C[0], C[-1]):
+        C = C[:-1]
+    P, ds = _resample(np.vstack([C, C[:1]]), step)
+    n = len(P)
+    V = _rdp_ring(P, eps)
+    m = len(V)
+    L = [((V[(i + 1) % m] - V[i]) % n) * ds for i in range(m)]
+    long_ = [v >= lmin for v in L]
+    # Yoy vatari (egri chiziq ustidagi uzunroq qirra) chiziq deb olinmasin: qirra bo'ylab bukilish o'lchanadi.
+    for i in range(m):
+        if long_[i] and L[i] < sag_len:
+            Q = P[np.arange(V[i], V[i] + int(round(L[i] / ds)) + 1) % n]
+            u = _unit(Q[-1] - Q[0])
+            c2 = np.polyfit((Q - Q[0]) @ u, _cross2(u, Q - Q[0]), 2)[0]
+            if abs(c2) * (L[i] / 2) ** 2 > sag_max:
+                long_[i] = False
+    # Deyarli bir chiziqda yotgan qo'shni uzun qirralar birlashtiriladi.
+    changed = True
+    while changed and m > 2:
+        changed = False
+        for i in range(m):
+            j = (i + 1) % m
+            if long_[i] and long_[j]:
+                u, w = _unit(P[V[j]] - P[V[i]]), _unit(P[V[(j + 1) % m]] - P[V[j]])
+                if np.degrees(np.arccos(np.clip(np.dot(u, w), -1, 1))) < merge_deg:
+                    L[i] += L[j]
+                    del V[j], L[j], long_[j]
+                    m -= 1
+                    changed = True
+                    break
+    if not any(long_):
+        t0 = _unit(P[1] - P[-1])
+        return [('C', c) for c in _fit_cubic(np.vstack([P, P[:1]]), t0, -t0, tol)]
+    r = long_.index(True)
+    V, L, long_ = V[r:] + V[:r], L[r:] + L[:r], long_[r:] + long_[:r]
+    longs = [i for i in range(m) if long_[i]]
+    tk = int(round(trim / ds))
+    lines, mids, rng = {}, {}, {}
+    for i in longs:
+        a, b = V[i], V[i] + int(round(L[i] / ds))
+        idx = np.arange(a + tk, b - tk + 1) % n
+        lines[i] = _fit_line(P[idx] if len(idx) >= 3 else P[np.arange(a, b + 1) % n])
+        mids[i] = (a + b) // 2
+    # Har bir chiziq kontur undan dtol dan uzoqlashmaguncha cho'ziladi, butun qism bo'yicha qayta moslanadi,
+    # so'ng uchlari aniqroq chegaragacha (dtol_end) qisqartiriladi — egri chiziq aynan shu yerdan boshlanadi.
+    for k, i in enumerate(longs):
+        prv = mids[longs[k - 1]] - (n if k == 0 else 0)
+        nxt = mids[longs[(k + 1) % len(longs)]] + (n if k == len(longs) - 1 else 0)
+
+        def dist(q, i=i):
+            return abs(_cross2(lines[i][1], P[q % n] - lines[i][0]))
+
+        a = b = mids[i]
+        while a - 1 > prv and dist(a - 1) <= dtol:
+            a -= 1
+        while b + 1 < nxt and dist(b + 1) <= dtol:
+            b += 1
+        c, d = _fit_line(P[np.arange(a, b + 1) % n])
+        lines[i] = (c, d if np.dot(d, P[b % n] - P[a % n]) >= 0 else -d)
+        while b - a > 4 and dist(b) > dtol_end:
+            b -= 1
+        while b - a > 4 and dist(a) > dtol_end:
+            a += 1
+        rng[i] = (a, b)
+
+    def proj(c, d, p):
+        return c + np.dot(p - c, d) * d
+
+    starts, ends, curves = {}, {}, {}
+    for k, i in enumerate(longs):
+        wrap = n if k == len(longs) - 1 else 0
+        j = longs[(k + 1) % len(longs)]
+        (c1, d1), (c2, d2) = lines[i], lines[j]
+        a, b = rng[i][1], rng[j][0] + wrap
+        Q = P[np.arange(a, max(a, b) + 1) % n]
+        X = _intersect(c1, d1, c2, d2)
+        sharp = False
+        if X is not None:
+            ang = np.degrees(np.arccos(np.clip(np.dot(d1, d2), -1, 1)))
+            pa, pb = proj(c1, d1, P[a % n]), proj(c2, d2, P[b % n])
+            ahead = np.dot(X - pa, d1) >= -0.5 and np.dot(pb - X, d2) >= -0.5
+            if ang > 12 and ahead and (b - a) * ds <= 6.0:
+                sharp = np.minimum(_seg_dist(Q, pa, X), _seg_dist(Q, X, pb)).max() <= corner_r
+        if sharp:
+            ends[i] = starts[j] = X
+            curves[i] = None
+            continue
+        # Egri chiziq chiziqdan biroz oldinroq boshlanadi — silliq (G1) o'tish, "tirsak" qolmasin.
+        lk = int(round(lead / ds))
+        a = min(a, max(mids[i], a - lk))
+        b = max(b, min(b + lk, mids[j] + wrap))
+        Q = P[np.arange(a, b + 1) % n]
+        pa, pb = proj(c1, d1, P[a % n]), proj(c2, d2, P[b % n])
+        ends[i], starts[j] = pa, pb
+        curves[i] = _fit_cubic(np.vstack([pa, Q[1:-1], pb]) if len(Q) > 2 else np.vstack([pa, pb]), d1, -d2, tol)
+    out = []
+    for i in longs:
+        out.append(('L', starts[i], ends[i]))
+        for c in curves[i] or []:
+            # Deyarli tekis egri (boshqaruv nuqtalari vatardan ≤ 0.15 px) — chiziq: bir xil chiziladi, ma'lumot toza.
+            ch = c[3] - c[0]
+            Lc = float(np.hypot(*ch))
+            flat = Lc > 1e-6 and max(abs(_cross2(ch / Lc, c[j] - c[0])) for j in (1, 2)) <= 0.15
+            out.append(('L', c[0], c[3]) if flat else ('C', c))
+    return out
+
+
+def _segs_d(contours, tf) -> str:
+    """Segmentlar → SVG path (tf: manba nuqtasi → chiqish koordinatasi, 2 kasr)."""
+    def f(v: float) -> str:
+        s = f'{v:.2f}'.rstrip('0').rstrip('.')
+        return '0' if s == '-0' else s
+
+    def pt(p):
+        x, y = tf(p)
+        return f'{f(x)} {f(y)}'
+
+    o = []
+    for segs in contours:
+        first = segs[0][1] if segs[0][0] == 'L' else segs[0][1][0]
+        o.append(f'M{pt(first)}')
+        for s in segs:
+            if s[0] == 'L':
+                o.append(f'L{pt(s[2])}')
+            else:
+                o.append('C' + ' '.join(pt(s[1][j]) for j in (1, 2, 3)))
+        o.append('Z')
+    return ''.join(o)
+
+
+def trace_wordmark() -> dict:
+    from skimage.measure import find_contours
+
+    src = np.array(Image.open(WORD_SOURCE).convert('RGB')).astype(float)
+    mx = src.max(-1)
+    # ʻ belgisi — qizg'ish piksellar (manbada qizil; brendda oltin bilan almashtiriladi). Harflar — qolgan yorug' qism.
+    red = ndi.binary_dilation((src[..., 0] - src[..., 1] > 60) & (mx > 120), iterations=4)
+    red = _largest(red)
+    alpha_bar = np.clip(src[..., 0] / np.percentile(src[..., 0][red & (mx > 120)], 50), 0, 1) * red
+    alpha_let = np.clip(mx / 255, 0, 1) * ~red
+    ys, xs = np.nonzero(mx > 60)
+    pad = 4
+    y0, y1, x0, x1 = ys.min() - pad, ys.max() + pad + 1, xs.min() - pad, xs.max() + pad + 1
+
+    def contours(al):
+        c = np.pad(al[y0:y1, x0:x1], 2)
+        # find_contours (qator, ustun) qaytaradi; piksel markazi +0.5 da
+        cs = [cc[:, ::-1] + 0.5 - 2 for cc in find_contours(c, 0.5) if len(cc) > 20]
+        return [trace_geometric(cc) for cc in cs]
+
+    letters, bar = contours(alpha_let), contours(alpha_bar)
+
+    def pts(cs):
+        return np.array([p for segs in cs for s in segs for p in ([s[1], s[2]] if s[0] == 'L' else list(s[1]))])
+
+    lp, bp = pts(letters), pts(bar)
+    cap_top, baseline = float(lp[:, 1].min()), float(lp[:, 1].max())
+    k = WORD_CAP / (baseline - cap_top)
+    allp = np.vstack([lp, bp])
+    ox, oy = float(allp[:, 0].min()), float(allp[:, 1].min())
+
+    def tf(p):
+        return ((p[0] - ox) * k, (p[1] - oy) * k)
+
+    w = (float(allp[:, 0].max()) - ox) * k
+    h = (float(allp[:, 1].max()) - oy) * k
+    model = dict(
+        width=round(w, 2), height=round(h, 2), capTop=round((cap_top - oy) * k, 2), baseline=round((baseline - oy) * k, 2),
+        letters=_segs_d(letters, tf), bar=_segs_d(bar, tf),
+        source=dict(origin=[x0 + ox, y0 + oy], scale=k),  # manba piksel → wordmark birligi (tekshiruv uchun)
+    )
+    nseg = sum(len(s) for s in letters + bar)
+    print(f'  wordmark: {w:.1f}×{h:.1f} (cap {WORD_CAP:g}), {len(letters)}+{len(bar)} kontur, {nseg} segment')
+    return model
+
+
+def wordmark_body(wm: dict, letters: str = 'currentColor') -> str:
+    return (f'<g fill="{letters}" fill-rule="evenodd"><path d="{wm["letters"]}"/></g>'
+            f'<g fill="{GOLD_BAR}"><path d="{wm["bar"]}"/></g>')
+
+
+def wordmark_standalone(wm: dict, letters_color: str) -> str:
+    w, h = wm['width'], wm['height']
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}" width="{w:g}" height="{h:g}" color="{letters_color}">'
+            f'<title>ZoʻrNavo</title>{wordmark_body(wm)}</svg>\n')
+
+
+def write_wordmark_ts(wm: dict) -> None:
+    data = dict(viewBox=f'0 0 {wm["width"]:g} {wm["height"]:g}', width=wm['width'], height=wm['height'],
+                capTop=wm['capTop'], baseline=wm['baseline'], letters=wm['letters'], bar=wm['bar'], barColor=GOLD_BAR)
+    ts = f'''/**
+ * ZoʻrNavo yozuvi ("ZOʻRNAVO", tasdiqlangan maxsus harflar) — SVG ma'lumotlari.
+ * AVTOMATIK YARATILGAN: `python3 packages/brand/scripts/build-logo-assets.py trace-wordmark`. Qo'lda tahrirlamang.
+ * Manba: packages/brand/assets/logo/source/zornavo-wordmark-approved.png (harf shakli o'zgartirilmaydi).
+ *
+ * Koordinatalar: bosh harf balandligi = 100 birlik (capTop..baseline). `letters` — `currentColor` bilan
+ * (oq yoki `#09090b`), `bar` (ʻ) — doim oltin `barColor`. `letters` uchun fill-rule="evenodd".
+ */
+export interface LogoWordmarkData {{
+  viewBox: string;
+  width: number;
+  height: number;
+  capTop: number;
+  baseline: number;
+  letters: string;
+  bar: string;
+  barColor: string;
+}}
+
+export const zornavoWordmark: LogoWordmarkData = {json.dumps(data, ensure_ascii=False, indent=2)};
+'''
+    (BRAND / 'src/logo-wordmark.ts').write_text(ts)
+
+
+def stage_trace_wordmark() -> None:
+    print('trace-wordmark: manbadan yozuvni vektorlash')
+    wm = trace_wordmark()
+    (LOGO / 'wordmark-model.json').write_text(json.dumps(wm))
+    write_wordmark_ts(wm)
+
+
+# ---------------------------------------------------------------------------------------------
+# 3-bosqich: wordmark, lockup va platforma fayllari
 # ---------------------------------------------------------------------------------------------
 
 def svg_png(svg, size: int, height: int | None = None) -> Image.Image:
@@ -317,122 +665,62 @@ def svg_png(svg, size: int, height: int | None = None) -> Image.Image:
     return Image.open(io.BytesIO(png)).convert('RGBA')
 
 
-def find_font() -> str:
-    env = os.environ.get('INTER_FONT')
-    if env:
-        return env
-    hits = glob.glob(str(ROOT / 'node_modules/.pnpm/@expo-google-fonts+inter@*/node_modules/@expo-google-fonts/inter/800ExtraBold/Inter_800ExtraBold.ttf'))
-    if not hits:
-        sys.exit('Inter 800 ExtraBold topilmadi: `pnpm install` qiling yoki INTER_FONT=/yo‘l/Inter-ExtraBold.ttf bering')
-    return sorted(hits)[-1]
+def wordmark_group(wm: dict, cap_px: float, tx: float, cap_top_y: float, letters: str = WHITE) -> tuple[str, float]:
+    """Wordmark guruhi: bosh harf balandligi cap_px, chap cheti tx, bosh harf yuqorisi cap_top_y. (xml, eni)."""
+    s = cap_px / WORD_CAP
+    ty = cap_top_y - wm['capTop'] * s
+    return (f'<g transform="translate({tx:.2f} {ty:.2f}) scale({s:.5f})">{wordmark_body(wm, letters)}</g>',
+            wm['width'] * s)
 
 
-def wordmark_paths(tracking: float = -0.02):
-    """'ZoʻrNavo' — Inter 800 konturlari (harfbuzz bilan kerning). Natija: [(d, is_accent)], width, ascent metrics (em=1000)."""
-    import uharfbuzz as hb
-    from fontTools.pens.svgPathPen import SVGPathPen
-    from fontTools.pens.transformPen import TransformPen
-    from fontTools.ttLib import TTFont
-
-    path = find_font()
-    font = TTFont(path)
-    upem = font['head'].unitsPerEm
-    k = 1000 / upem
-    blob = hb.Blob.from_file_path(path)
-    hbfont = hb.Font(hb.Face(blob))
-    text = ''.join(WORD)
-    buf = hb.Buffer()
-    buf.add_str(text)
-    buf.guess_segment_properties()
-    hb.shape(hbfont, buf, {'kern': True, 'liga': True})
-    gs = font.getGlyphSet()
-    order = font.getGlyphOrder()
-    accent_cluster = len(WORD[0])
-    x = 0.0
-    out = []
-    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
-        name = order[info.codepoint]
-        pen = SVGPathPen(gs, ntos=lambda v: (f'{v:.1f}').rstrip('0').rstrip('.'))
-        tp = TransformPen(pen, (k, 0, 0, -k, (x + pos.x_offset) * k, -pos.y_offset * k))
-        gs[name].draw(tp)
-        out.append((pen.getCommands(), info.cluster == accent_cluster))
-        x += pos.x_advance + tracking * upem
-    x -= tracking * upem
-    os2 = font['OS/2']
-    return out, x * k, os2.sCapHeight * k
-
-
-def wordmark_svg_group(scale: float, tx: float, ty: float, text_color: str = WHITE) -> tuple[str, float, float]:
-    """Wordmark guruhini qaytaradi (bazaviy chiziq ty da). (xml, width, capHeight) — px da."""
-    paths, width, cap = wordmark_paths()
-    parts = [f'<g transform="translate({tx:.2f} {ty:.2f}) scale({scale:.5f})">']
-    for d, accent in paths:
-        if d:
-            parts.append(f'<path fill="{GOLD if accent else text_color}" d="{d}"/>')
-    parts.append('</g>')
-    return ''.join(parts), width * scale, cap * scale
-
-
-def write_wordmarks(model: dict) -> None:
-    # Wordmark: bosh harf balandligi 100 px.
-    _, width, cap = wordmark_paths()
-    sc = 100 / cap
-    pad = 4
-    g, w, c = wordmark_svg_group(sc, pad, 100 + pad)
-    # Pastki qism (descender yo'q, lekin "ʻ" yuqoriga chiqadi) — balandlik zaxirasi bilan.
-    H = 100 + 2 * pad
-    (LOGO / 'wordmark.svg').write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w + 2 * pad:.0f} {H}" width="{w + 2 * pad:.0f}" height="{H}">'
-        f'<title>ZoʻrNavo</title>{g}</svg>\n')
-    # Gorizontal lockup: belgi balandligi 1.0, bosh harf ≈ 0.42 belgi balandligi.
-    s = model['size']
+def write_wordmarks(model: dict, wm: dict) -> None:
+    (LOGO / 'wordmark.svg').write_text(wordmark_standalone(wm, WHITE))
+    (LOGO / 'wordmark-dark.svg').write_text(wordmark_standalone(wm, INK))
+    # Gorizontal lockup: chapda belgi, o'ngda yozuv; bosh harf ≈ 0.47 belgi balandligi, vertikal markazda.
     x0, y0, x1, y1 = model['bbox']
     mh = y1 - y0
-    cap_px = 0.42 * mh
-    sc = cap_px / cap
-    gap = 0.22 * mh
+    cap_px = H_CAP * mh
+    gap = H_GAP * mh
     defs, body = mark_svg_body(model)
     tx = x1 + gap
-    ty = (y0 + y1) / 2 + cap_px / 2
-    g, w, _ = wordmark_svg_group(sc, tx, ty)
+    g, w = wordmark_group(wm, cap_px, tx, (y0 + y1) / 2 - cap_px / 2)
     vw = tx + w + x0
     (LOGO / 'lockup-horizontal.svg').write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {y0 - x0} {vw:.0f} {mh + 2 * x0}" width="{vw:.0f}" height="{mh + 2 * x0}">'
         f'<title>ZoʻrNavo</title><defs>{defs}</defs>{body}{g}</svg>\n')
-    # Vertikal lockup (splash, OG): belgi ustida, ostida wordmark.
-    (LOGO / 'lockup-vertical.svg').write_text(vertical_lockup_svg(model))
+    (LOGO / 'lockup-vertical.svg').write_text(vertical_lockup_svg(model, wm))
 
 
-def vertical_layout(model: dict, C: int, mark_w: float, word_w: float, gap: float) -> dict:
+def vertical_layout(model: dict, wm: dict, C: int, mark_w: float, word_w: float, gap: float) -> dict:
     x0, y0, x1, y1 = model['bbox']
     bw, bh = x1 - x0, y1 - y0
     k = mark_w * C / bw
-    _, ww, cap = wordmark_paths()
-    wsc = word_w * C / ww
-    cap_px = cap * wsc
-    top = (C - (bh * k + gap * C + cap_px)) / 2
+    ww = word_w * C
+    cap_px = ww / wm['width'] * WORD_CAP
+    word_h = wm['height'] / wm['width'] * ww
+    top = (C - (bh * k + gap * C + word_h)) / 2
     return dict(k=k, mx=(C - bw * k) / 2 - x0 * k, my=top - y0 * k, mark_cy=top + bh * k / 2,
-                wsc=wsc, wx=(C - ww * wsc) / 2, wy=top + bh * k + gap * C + cap_px)
+                cap=cap_px, wx=(C - ww) / 2, wy=top + bh * k + gap * C + wm['capTop'] * cap_px / WORD_CAP)
 
 
-def vertical_lockup_svg(model: dict, canvas: int = 1024, mark_w: float = 0.56, word_w: float = 0.62,
+def vertical_lockup_svg(model: dict, wm: dict, canvas: int = 1024, mark_w: float = 0.56, word_w: float = 0.62,
                         gap: float = 0.07, with_mark: bool = True) -> str:
     """Kvadrat kanvas: tepada belgi (eni mark_w), ostida wordmark (eni word_w), hammasi markazda."""
     C = canvas
-    L = vertical_layout(model, C, mark_w, word_w, gap)
+    L = vertical_layout(model, wm, C, mark_w, word_w, gap)
     defs, body = mark_svg_body(model)
-    g, _, _ = wordmark_svg_group(L['wsc'], L['wx'], L['wy'])
+    g, _ = wordmark_group(wm, L['cap'], L['wx'], L['wy'])
     mark = f'<defs>{defs}</defs><g transform="translate({L["mx"]:.2f} {L["my"]:.2f}) scale({L["k"]:.5f})">{body}</g>' if with_mark else ''
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {C} {C}" width="{C}" height="{C}"><title>ZoʻrNavo</title>'
             f'{mark}{g}</svg>\n')
 
 
-def raster_vertical_lockup(model: dict, mk: 'Mark', C: int, mark_w: float = 0.56, word_w: float = 0.62,
+def raster_vertical_lockup(model: dict, wm: dict, mk: 'Mark', C: int, mark_w: float = 0.56, word_w: float = 0.62,
                            gap: float = 0.07) -> Image.Image:
     """Splash/OG uchun: belgi rastrdan (manbaga eng yaqin), wordmark vektordan."""
-    L = vertical_layout(model, C, mark_w, word_w, gap)
+    L = vertical_layout(model, wm, C, mark_w, word_w, gap)
     img = mk.place(C, None, width=mark_w, offset=(0.0, L['mark_cy'] / C - 0.5))
-    img.alpha_composite(svg_png(vertical_lockup_svg(model, C, mark_w, word_w, gap, with_mark=False), C))
+    img.alpha_composite(svg_png(vertical_lockup_svg(model, wm, C, mark_w, word_w, gap, with_mark=False), C))
     return img
 
 
@@ -489,12 +777,19 @@ MASKABLE_R = 0.37    # PWA maskable: xavfsiz zona radiusi 0.40
 ROUNDED_W = 0.70     # favicon / PWA "any" (qora yumaloq kvadrat ichida)
 ROUNDED_R = 0.225
 NOTIF_W = 0.86       # bildirishnoma ikonkasi (oq siluet)
+H_CAP = 0.47         # gorizontal lockup: yozuvning bosh harf balandligi = 0.47 × belgi balandligi
+H_GAP = 0.22         # gorizontal lockup: belgi va yozuv orasidagi masofa = 0.22 × belgi balandligi
+# Vertikal lockup (eni — kanvas ulushi). Splash: kontent burchaklari markazdan ≤ ~400 px (1024 kanvasda),
+# ya'ni Android 12+ splash ikonka niqobi (ichki doira) ichida qoladi.
+SPLASH = dict(mark_w=0.46, word_w=0.5, gap=0.06)
+OG = dict(mark_w=0.5, word_w=0.62, gap=0.075)
 
 
 def stage_export() -> None:
     model = json.loads((LOGO / 'mark-model.json').read_text())
+    wm = json.loads((LOGO / 'wordmark-model.json').read_text())
     print('export: wordmark va lockup')
-    write_wordmarks(model)
+    write_wordmarks(model, wm)
     mk = Mark(model)
     black = ICON_BG + (255,)
 
@@ -507,7 +802,7 @@ def stage_export() -> None:
     save(icon, mob / 'icon.png', rgb=True)
     save(mk.place(1024, None, radius=ADAPTIVE_R), mob / 'adaptive-icon.png')
     save(mk.place(1024, None, radius=ADAPTIVE_R, flat=True), mob / 'adaptive-icon-monochrome.png')
-    save(raster_vertical_lockup(model, mk, 1024, mark_w=0.46, word_w=0.5, gap=0.06), mob / 'splash-icon.png')
+    save(raster_vertical_lockup(model, wm, mk, 1024, **SPLASH), mob / 'splash-icon.png')
     save(mk.place(96, None, width=NOTIF_W, flat=True), mob / 'notification-icon.png')
     save(rounded(mk.place(48, black, width=ROUNDED_W), ROUNDED_R), mob / 'favicon.png')
     for mult in (1, 2, 3):  # ilova ichidagi belgi (40pt), RN @2x/@3x qoidasi
@@ -538,15 +833,19 @@ def stage_export() -> None:
     save(mk.place(512, black, radius=MASKABLE_R), ROOT / 'apps/web/public/icons/maskable-512.png', rgb=True)
     # OpenGraph (Next.js app-dir konvensiyasi: app/opengraph-image.png).
     og = Image.new('RGBA', (1200, 630), (9, 9, 11, 255))
-    lock = raster_vertical_lockup(model, mk, 560, 0.5, 0.62, 0.075)
+    lock = raster_vertical_lockup(model, wm, mk, 560, **OG)
     og.alpha_composite(lock, ((1200 - 560) // 2, (630 - 560) // 2))
     save(og, ROOT / 'apps/web/src/app/opengraph-image.png', rgb=True)
 
 
 def main() -> None:
     stage = sys.argv[1] if len(sys.argv) > 1 else 'all'
+    if stage not in ('all', 'trace', 'trace-wordmark', 'export'):
+        sys.exit(f"noma'lum bosqich: {stage} (all | trace | trace-wordmark | export)")
     if stage in ('all', 'trace'):
         stage_trace()
+    if stage in ('all', 'trace-wordmark'):
+        stage_trace_wordmark()
     if stage in ('all', 'export'):
         stage_export()
 

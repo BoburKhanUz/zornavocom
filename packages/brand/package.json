@@ -7,6 +7,7 @@
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./logo-mark": { "types": "./dist/logo-mark.d.ts", "default": "./dist/logo-mark.js" },
+    "./logo-wordmark": { "types": "./dist/logo-wordmark.d.ts", "default": "./dist/logo-wordmark.js" },
     "./tokens.css": "./tokens.css",
     "./assets/*": "./assets/*",
     "./package.json": "./package.json"
