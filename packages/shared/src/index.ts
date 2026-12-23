@@ -1,5 +1,6 @@
 export * from './enums';
 export * from './http-url';
+export * from './http-retry';
 export * from './auth-contract';
 export * from './domain-enums';
 export * from './schemas';

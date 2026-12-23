@@ -8,6 +8,7 @@
  * o'tgan handler foydalanuvchidan kod so'raydi va POST /auth/step-up chaqiradi, so'ng asl so'rov
  * bir marta qayta yuboriladi. Alohida step-up token/sarlavha yo'q.
  */
+import { runWithRetry, type HttpRetryOptions, type RetryGiveUpInfo } from '@zornavo/shared';
 import { apiErrorSchema, type ZodTypeAnyLike } from './zod-compat';
 import { CSRF_COOKIE, CSRF_HEADER, TRANSPORT_COOKIE, TRANSPORT_HEADER } from '../security';
 
@@ -23,6 +24,25 @@ export function setStepUpHandler(handler: StepUpHandler | null): () => void {
   return () => {
     if (stepUpHandler === handler) stepUpHandler = null;
   };
+}
+
+/**
+ * 503 OVERLOADED / 429 Retry-After: qayta urinishlardan keyin ham band bo'lsa chaqiriladi
+ * (panel `Toaster` uni ro'yxatdan o'tkazadi va `apiErrors.OVERLOADED` matnini ko'rsatadi).
+ */
+type OverloadedHandler = (info: RetryGiveUpInfo) => void;
+let overloadedHandler: OverloadedHandler | null = null;
+export function setOverloadedHandler(handler: OverloadedHandler | null): () => void {
+  overloadedHandler = handler;
+  return () => {
+    if (overloadedHandler === handler) overloadedHandler = null;
+  };
+}
+
+/** Testlar uchun: qayta urinish kutishini almashtirish. */
+let retryOverrides: HttpRetryOptions = {};
+export function setRetryOptionsForTests(o: HttpRetryOptions): void {
+  retryOverrides = o;
 }
 
 /**
@@ -76,6 +96,10 @@ export interface RequestOptions<T> {
   schema?: ZodTypeAnyLike<T>;
   signal?: AbortSignal;
   query?: Record<string, string | number | boolean | undefined | null>;
+  /** Qo'shimcha sarlavhalar (masalan `Idempotency-Key` — bunday POST xavfsiz qayta yuboriladi). */
+  headers?: Record<string, string>;
+  /** POST bo'lsa ham xavfsiz takrorlanadi. */
+  idempotent?: boolean;
 }
 
 export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
@@ -101,15 +125,21 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
   async function request<T = unknown>(method: Method, path: string, opts: RequestOptions<T> = {}, retried = false, steppedUp = false): Promise<T> {
     const url = new URL(path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
     if (opts.query) for (const [k, v] of Object.entries(opts.query)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
-    const headers: Record<string, string> = { Accept: 'application/json', ...authHeaders(method) };
+    const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers, ...authHeaders(method) };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(url, {
-      method,
-      headers,
-      credentials: 'include',
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-      signal: opts.signal,
-    });
+    // 503 OVERLOADED / 429 Retry-After: faqat idempotent so'rovlar takrorlanadi (@zornavo/shared http-retry).
+    const res = await runWithRetry(
+      () =>
+        fetch(url, {
+          method,
+          headers,
+          credentials: 'include',
+          body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+          signal: opts.signal,
+        }),
+      async (r) => ({ status: r.status, code: r.status === 503 ? await r.clone().json().then((j: { code?: string }) => j?.code ?? null, () => null) : null, retryAfter: r.headers.get('retry-after') }),
+      { ...retryOverrides, method, headers, idempotent: opts.idempotent, onGiveUp: (info) => overloadedHandler?.(info) },
+    );
     if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('/auth/')) {
       if (await refresh()) return request(method, path, opts, true, steppedUp);
       onUnauthorized?.();

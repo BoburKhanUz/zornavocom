@@ -18,8 +18,11 @@ export function Providers({ children, runtime }: { children: ReactNode; runtime:
           queries: {
             staleTime: 30_000,
             refetchOnWindowFocus: false,
+            // 4xx va 503 OVERLOADED qayta so'ralmaydi: HTTP qatlami (lib/api/retry.ts) Retry-After bo'yicha
+            // allaqachon takrorlagan — bu yerda yana urinish yukni ko'paytiradi.
             retry: (count, e) =>
-              !(isApiError(e) && e.statusCode >= 400 && e.statusCode < 500) && count < 2,
+              !(isApiError(e) && ((e.statusCode >= 400 && e.statusCode < 500) || e.code === 'OVERLOADED')) &&
+              count < 2,
           },
         },
       }),

@@ -1,4 +1,4 @@
-import { authResultSchema, authTokensSchema, type AuthTokens } from '@zornavo/shared';
+import { authResultSchema, authTokensSchema, errorCodeOf, runWithRetry, type AuthTokens, type HttpRetryOptions, type RetryGiveUpInfo } from '@zornavo/shared';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { shouldSignalMfa } from '../auth/mfa';
 import { ApiError, ERROR_CODES } from './errors';
@@ -14,6 +14,8 @@ export interface TransportRequest {
 export interface TransportResponse {
   status: number;
   body: unknown;
+  /** `Retry-After` sarlavhasi (503 OVERLOADED / 429 da qayta urinish uchun). */
+  retryAfter?: string | null;
 }
 /** Tarmoq qatlami: real (fetch) yoki mock. Klient logikasi ikkalasida bir xil ishlaydi. */
 export type Transport = (req: TransportRequest) => Promise<TransportResponse>;
@@ -43,6 +45,10 @@ export interface ApiClientOptions {
   defaultHeaders?: () => Promise<Record<string, string>>;
   /** SEC2-N01: API `403 MFA_REQUIRED` qaytardi (2FA tasdiqlanmagan sessiya) — ilova 2FA ekraniga o'tadi. */
   onMfaRequired?: () => void;
+  /** Qayta urinishlardan keyin ham 503 OVERLOADED / 429 — UI `apiErrors.OVERLOADED` ni ko'rsatadi. */
+  onOverloaded?: (info: RetryGiveUpInfo) => void;
+  /** Qayta urinish siyosatini sozlash (testlar uchun: sleep/random). */
+  retry?: HttpRetryOptions;
 }
 
 /** `/auth/refresh` javobi: API `AuthResult` (tokenlar `tokens` ichida, bearer transport). */
@@ -61,6 +67,8 @@ export interface RequestOptions<T> {
   /** 'required' — token bo'lmasa so'rov yuborilmaydi; 'optional' — bo'lsa qo'shiladi; 'none' — hech qachon. */
   auth?: 'required' | 'optional' | 'none';
   headers?: Record<string, string>;
+  /** POST bo'lsa ham xavfsiz takrorlanadi (masalan `clientEventId` bilan `/plays`). */
+  idempotent?: boolean;
 }
 
 export function toStoredTokens(tokens: AuthTokens, now: number): StoredTokens {
@@ -123,7 +131,12 @@ export function createApiClient(opts: ApiClientOptions) {
     if (o.body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
     try {
-      return await opts.transport({ method, path, body: o.body, headers });
+      // 503 OVERLOADED / 429 Retry-After: faqat idempotent so'rovlar takrorlanadi (@zornavo/shared http-retry).
+      return await runWithRetry(
+        () => opts.transport({ method, path, body: o.body, headers }),
+        (res) => ({ status: res.status, code: errorCodeOf(res.body), retryAfter: res.retryAfter ?? null }),
+        { ...opts.retry, method, headers, idempotent: o.idempotent, onGiveUp: opts.onOverloaded },
+      );
     } catch (e) {
       if (e instanceof ApiError) throw e;
       throw new ApiError(0, ERROR_CODES.network, 'Network request failed');
@@ -212,7 +225,7 @@ export function createFetchTransport(baseUrl: string, timeoutMs = 15_000): Trans
           json = null;
         }
       }
-      return { status: res.status, body: json };
+      return { status: res.status, body: json, retryAfter: res.headers.get('retry-after') };
     } finally {
       clearTimeout(timer);
     }

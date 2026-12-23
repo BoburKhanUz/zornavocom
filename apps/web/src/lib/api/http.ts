@@ -27,6 +27,7 @@ import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
 import { readCookie } from '../utils/cookies';
 import { ApiError, ERROR_CODES } from './errors';
+import { fetchWithRetry } from './retry';
 import {
   albumDetailSchema,
   artistDetailSchema,
@@ -54,6 +55,8 @@ interface RequestOptions<T> {
   /** 401 bo'lsa refresh qilib qayta urinmaslik (auth endpointlari uchun) */
   noRefresh?: boolean;
   headers?: Record<string, string>;
+  /** POST bo'lsa ham xavfsiz takrorlanadi (masalan `clientEventId` bilan `/plays`). */
+  idempotent?: boolean;
 }
 
 const currentLocale = () =>
@@ -97,6 +100,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     method: Method,
     body: unknown,
     extraHeaders?: Record<string, string>,
+    idempotent?: boolean,
   ) {
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -106,13 +110,18 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     try {
-      return await fetch(`${baseUrl}${path}`, {
-        method,
-        headers,
-        credentials: 'include',
-        cache: 'no-store',
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+      // 503 OVERLOADED / 429 Retry-After: faqat idempotent so'rovlar takrorlanadi (lib/api/retry.ts).
+      return await fetchWithRetry(
+        () =>
+          fetch(`${baseUrl}${path}`, {
+            method,
+            headers,
+            credentials: 'include',
+            cache: 'no-store',
+            body: body === undefined ? undefined : JSON.stringify(body),
+          }),
+        { method, headers, idempotent },
+      );
     } catch {
       throw new ApiError({ statusCode: 0, code: ERROR_CODES.network, message: 'Network error' });
     }
@@ -133,14 +142,14 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
 
   async function request<T = void>(path: string, opts: RequestOptions<T> = {}): Promise<T> {
     const method = opts.method ?? 'GET';
-    let res = await raw(path, method, opts.body, opts.headers);
+    let res = await raw(path, method, opts.body, opts.headers, opts.idempotent);
     if (res.status === 401 && !opts.noRefresh) {
       try {
         await refresh();
       } catch {
         throw ApiError.from(await res.json().catch(() => null), 401);
       }
-      res = await raw(path, method, opts.body, opts.headers);
+      res = await raw(path, method, opts.body, opts.headers, opts.idempotent);
     }
     if (!res.ok) {
       const err = ApiError.from(await res.json().catch(() => null), res.status);
@@ -344,6 +353,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         request(EP.plays, {
           method: 'POST',
           body: { ...event, clientEventId: event.clientEventId ?? crypto.randomUUID() },
+          idempotent: true,
         }),
     },
 

@@ -31,6 +31,7 @@ import {
   type EmailLogin,
   type TelegramLogin,
   type UserMe,
+  type RetryGiveUpInfo,
 } from '@zornavo/shared';
 import { randomUUID } from 'expo-crypto';
 import { z } from 'zod';
@@ -84,6 +85,14 @@ export const onMfaRequired = (l: () => void) => {
   return () => mfaListeners.delete(l);
 };
 
+type OverloadedListener = (info: RetryGiveUpInfo) => void;
+const overloadedListeners = new Set<OverloadedListener>();
+/** Qayta urinishlardan keyin ham 503 OVERLOADED / 429 (UI `apiErrors.OVERLOADED` ni ko'rsatadi). */
+export const onOverloaded = (l: OverloadedListener) => {
+  overloadedListeners.add(l);
+  return () => overloadedListeners.delete(l);
+};
+
 function createDefaultClient(): ApiClient {
   if (!env.useMocks) assertSecureBaseUrl(env.apiUrl, env.isDev);
   const transport = env.useMocks ? createMockServer({ latencyMs: 450 }).transport : createFetchTransport(env.apiUrl);
@@ -99,6 +108,7 @@ function createDefaultClient(): ApiClient {
     },
     onSessionEnd: (reason) => sessionListeners.forEach((l) => l(reason)),
     onMfaRequired: () => mfaListeners.forEach((l) => l()),
+    onOverloaded: (info) => overloadedListeners.forEach((l) => l(info)),
   });
 }
 
@@ -152,7 +162,7 @@ export const api = {
     savedAlbums: () => client.get(EP.savedAlbums, { auth: 'required', schema: clientListOf(albumSummarySchema) }),
     history: () => client.get(EP.history, { auth: 'required', schema: clientListOf(clientHistoryItemSchema) }),
     recordPlay: (event: ClientPlayEvent) =>
-      client.post(EP.plays, { ...event, clientEventId: event.clientEventId ?? randomUUID() }, { auth: 'required' }),
+      client.post(EP.plays, { ...event, clientEventId: event.clientEventId ?? randomUUID() }, { auth: 'required', idempotent: true }),
   },
   playlists: {
     mine: () => client.get(EP.myPlaylists, { auth: 'required', schema: clientListOf(clientPlaylistSummarySchema) }),

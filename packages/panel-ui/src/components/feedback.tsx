@@ -9,13 +9,20 @@ import { Input } from './input';
 import { OtpInput } from './otp-input';
 import { useI18n } from '../i18n/provider';
 import { TooltipProvider } from './menu';
-import { setStepUpHandler } from '../lib/api';
+import { setOverloadedHandler, setStepUpHandler } from '../lib/api';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false } },
+        defaultOptions: {
+          queries: {
+            // 503 OVERLOADED / 429: API klienti Retry-After bo'yicha allaqachon takrorlagan — bu yerda yana urinilmaydi.
+            retry: (count, e) => count < 1 && !(e instanceof Error && 'code' in e && ((e as { code?: string }).code === 'OVERLOADED' || (e as { status?: number }).status === 429)),
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+          },
+        },
       }),
   );
   return (
@@ -26,6 +33,10 @@ export function Providers({ children }: { children: ReactNode }) {
 }
 
 export function Toaster() {
+  const { t } = useI18n();
+  // API qayta urinishlardan keyin ham band — `apiErrors.OVERLOADED` (4 til); bir nechta so'rov bir vaqtda
+  // taslim bo'lsa bitta toast (sonner id bo'yicha almashtiradi).
+  useEffect(() => setOverloadedHandler(() => void toast.error(t('apiErrors.OVERLOADED'), { id: 'api-overloaded' })), [t]);
   return (
     <SonnerToaster
       theme="dark"

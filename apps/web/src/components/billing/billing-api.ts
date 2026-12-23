@@ -26,6 +26,7 @@ import {
 import { z, type ZodType } from 'zod';
 import { ApiError, ERROR_CODES } from '@/lib/api/errors';
 import { authHeaders } from '@/lib/api/http';
+import { fetchWithRetry } from '@/lib/api/retry';
 import { getRuntimeConfig } from '@/lib/runtime-config';
 
 export interface CheckoutInput {
@@ -63,7 +64,7 @@ export function createHttpBillingApi(baseUrl: string): BillingApi {
   async function req<T>(path: string, opts: { method?: string; body?: unknown; schema?: ZodType<T>; headers?: Record<string, string> } = {}): Promise<T> {
     const method = opts.method ?? 'GET';
     const send = () =>
-      fetch(`${baseUrl}${path}`, {
+      fetchWithRetry(() => fetch(`${baseUrl}${path}`, {
         method,
         credentials: 'include',
         cache: 'no-store',
@@ -75,7 +76,7 @@ export function createHttpBillingApi(baseUrl: string): BillingApi {
           ...authHeaders(method),
         },
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-      });
+      }), { method, headers: opts.headers });
     let res: Response;
     try {
       res = await send();

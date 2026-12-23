@@ -22,6 +22,7 @@ import { usePlayer } from '@/stores/player-instance';
 import { Header } from './header';
 import { MobileNav } from './mobile-nav';
 import { Sidebar } from './sidebar';
+import { OverloadedNotice } from './overloaded-notice';
 import { Toaster } from './toaster';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -67,6 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CommandPalette />
       <TrackContextMenuHost />
       <Toaster />
+      <OverloadedNotice />
       <CookieNotice />
       <PlayerController />
     </MotionConfig>
