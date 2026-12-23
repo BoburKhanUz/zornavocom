@@ -60,7 +60,7 @@ export function Attachments({ items, onChange }: { items: Attached[]; onChange(v
           <Button title={t('support.attachPhoto')} icon="image-outline" kind="ghost" size="sm" disabled={full || busy} onPress={() => void add('image')} testID="attach-photo" />
         ) : null}
         {docs.length > 0 ? (
-          <Button title={t('support.attachDocument')} icon="document-attach-outline" kind="ghost" size="sm" disabled={full || busy} onPress={() => void add('document')} testID="attach-document" />
+          <Button title={t('support.attachDocument')} icon="document-text-outline" kind="ghost" size="sm" disabled={full || busy} onPress={() => void add('document')} testID="attach-document" />
         ) : null}
         {items.map((a) => (
           <View key={a.id} style={styles.chip}>

@@ -97,10 +97,8 @@ export function UsernameCard() {
 
   return (
     <Card>
-      <Text variant="label">{t('username.title')}</Text>
-      {!current ? <Text variant="caption">{t('username.notSet')}</Text> : null}
       <Field
-        label={t('username.label')}
+        label={t('username.title')}
         value={value}
         onChangeText={(v) => {
           setError(null);
@@ -115,6 +113,7 @@ export function UsernameCard() {
         error={error}
         testID="username-input"
       />
+      {!current && !hint ? <Text variant="caption">{t('username.notSet')}</Text> : null}
       {hint ? (
         <Text variant="caption" color={hint.color} accessibilityLiveRegion="polite" testID="username-status">
           {hint.text}
@@ -134,9 +133,11 @@ export function UsernameCard() {
           <IconButton icon="share-social-outline" label={st('share')} color={colors.textSecondary} onPress={() => void Share.share({ message: link, url: link })} />
         </View>
       ) : null}
-      <View style={accountStyles.end}>
-        <Button title={t('username.save')} loading={saving} disabled={!canSave} onPress={() => void save()} testID="username-save" />
-      </View>
+      {!locked ? (
+        <View style={accountStyles.end}>
+          <Button title={t('username.save')} loading={saving} disabled={!canSave} onPress={() => void save()} testID="username-save" />
+        </View>
+      ) : null}
     </Card>
   );
 }
