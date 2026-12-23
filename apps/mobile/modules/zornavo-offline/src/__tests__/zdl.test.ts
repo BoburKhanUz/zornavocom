@@ -71,7 +71,8 @@ describe('ZDL2 properties', () => {
       const file = encryptZdl2(key, plain, id, new Uint8Array(randomBytes(8)));
       expect(isZdl2(file)).toBe(true);
       expect(parseHeader(file).plainLength).toBe(size);
-      expect(Buffer.from(file).includes(Buffer.from(plain.subarray(0, Math.min(32, size))))).toBe(false);
+      // Ochiq matn shifrlangan faylda ko'rinmaydi. 1 baytli namuna tasodifan istalgan joyda uchraydi — faqat ≥ 16 bayt.
+      if (size >= 16) expect(Buffer.from(file).includes(Buffer.from(plain.subarray(0, 32)))).toBe(false);
       for (let i = 0; i < 20; i++) {
         const a = Math.floor(Math.random() * size);
         const b = a + Math.floor(Math.random() * (size - a));
