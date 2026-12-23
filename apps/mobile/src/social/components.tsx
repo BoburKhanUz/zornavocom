@@ -9,6 +9,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { CardRowSkeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
+import { useFlag } from '@/features/listener/clientConfig';
 import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { joinArtists } from '@/lib/format';
@@ -119,7 +120,8 @@ export function HomeSocialSections({ cardSize, width }: { cardSize: number; widt
   const { t } = useSocialT();
   const authed = useAuth((s) => s.status === 'authed');
   const rec = useRecommendations();
-  const moods = useMoods();
+  const moodsOn = useFlag('listener.moods');
+  const moods = useMoods(moodsOn);
   return (
     <>
       {authed ? <DiscoverWeeklyCard /> : null}
@@ -142,7 +144,7 @@ export function HomeSocialSections({ cardSize, width }: { cardSize: number; widt
           <HorizontalList data={rec.data.newFromFollowed} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={cardSize} />} />
         </>
       ) : null}
-      {moods.data && moods.data.length > 0 ? (
+      {moodsOn && moods.data && moods.data.length > 0 ? (
         <>
           <SectionHeader title={t('moods')} />
           <HorizontalList data={moods.data} keyOf={(m) => m.id} renderItem={(m) => <MoodTile mood={m} width={Math.min(width * 0.42, 200)} />} />

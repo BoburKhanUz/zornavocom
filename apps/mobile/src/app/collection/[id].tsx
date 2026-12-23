@@ -52,7 +52,7 @@ export default function CollectionScreen() {
       }
       actions={
         <>
-          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: c.title, shuffle: true })} />
+          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: c.title, playSource: 'playlist', contextId: c.id, shuffle: true })} />
           {c.isPublic && c.owner?.id !== me ? (
             <ToggleChip
               on={isFollowed}
@@ -65,12 +65,12 @@ export default function CollectionScreen() {
           ) : null}
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('playlist', c.id, c.title)} />
           <View style={styles.flex} />
-          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: c.title }))} size={56} />
+          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: c.title, playSource: 'playlist', contextId: c.id }))} size={56} />
         </>
       }
     >
       {tracks.map((tr, i) => (
-        <TrackRow key={tr.id} track={tr} onPress={() => void playTracks(tracks, i, { source: c.title })} />
+        <TrackRow key={tr.id} track={tr} onPress={() => void playTracks(tracks, i, { source: c.title, playSource: 'playlist', contextId: c.id })} />
       ))}
       {hidden > 0 ? (
         <Text variant="caption" style={styles.note}>

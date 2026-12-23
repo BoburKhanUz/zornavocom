@@ -32,10 +32,11 @@ export const useDiscoverWeekly = () => {
   const uid = useUid();
   return useQuery({ queryKey: sk.discoverWeekly(uid), queryFn: socialApi.discoverWeekly, enabled: useAuthed() });
 };
-export const useMoods = () => useQuery({ queryKey: sk.moods, queryFn: socialApi.moods, staleTime: 3600_000 });
-export const useMood = (id: string) => {
+/** `enabled` — `listener.moods` bayrog'i (o'chiq bo'lsa so'rov yuborilmaydi). */
+export const useMoods = (enabled = true) => useQuery({ queryKey: sk.moods, queryFn: socialApi.moods, staleTime: 3600_000, enabled });
+export const useMood = (id: string, enabled = true) => {
   const uid = useUid();
-  return useQuery({ queryKey: sk.mood(id, uid), queryFn: () => socialApi.mood(id) });
+  return useQuery({ queryKey: sk.mood(id, uid), queryFn: () => socialApi.mood(id), enabled: Boolean(id) && enabled });
 };
 export const useSavedAlbums = () => {
   const uid = useUid();

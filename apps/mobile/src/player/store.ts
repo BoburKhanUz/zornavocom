@@ -1,4 +1,4 @@
-import type { TrackSummary } from '@zornavo/shared';
+import type { PlaySource, TrackSummary } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { joinArtists } from '@/lib/format';
 import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, QueueItem, RepeatMode } from './types';
@@ -21,10 +21,30 @@ export interface PlayerState {
   skipLog: number[];
   error: string | null;
   source: string | null;
+  /** Statistika manbasi (`POST /plays` `source`) va kontekst (albom/pleylist/artist id). */
+  playSource: PlaySource | null;
+  contextId: string | null;
+  /** Oxirgi trek almashuvi qanday bo'lgan (tinglash hodisasi `skipped` belgisi uchun). */
+  lastTransition: TrackTransition | null;
+  /** Oxirgi rad etilgan skip (limit tugagan): UI xabar ko'rsatadi. */
+  skipDenied: { at: number; retryAfterSec: number | null } | null;
 }
 
+export interface PlayQueueOptions {
+  shuffle?: boolean;
+  /** Ko'rsatiladigan kontekst nomi (albom/pleylist sarlavhasi). */
+  source?: string;
+  playSource?: PlaySource;
+  contextId?: string;
+}
+
+export type TrackTransition = 'skip' | 'auto' | 'previous' | 'jump';
+
+/** Server skip ruxsati: `GET /tracks/:id/stream?skip=1` (429 `SKIP_LIMIT_REACHED` — rad). */
+export type SkipDecision = { ok: true } | { ok: false; retryAfterSec?: number | null; limit?: number | null };
+
 export interface PlayerActions {
-  playQueue(tracks: (TrackSummary & { url: string })[], startIndex?: number, opts?: { shuffle?: boolean; source?: string }): Promise<void>;
+  playQueue(tracks: (TrackSummary & { url: string })[], startIndex?: number, opts?: PlayQueueOptions): Promise<void>;
   togglePlay(): Promise<void>;
   play(): Promise<void>;
   pause(): Promise<void>;
@@ -61,6 +81,8 @@ export interface PlayerStoreDeps {
    * Xato bo'lsa o'tish baribir bajariladi (dvigatel xato holatini ko'rsatadi).
    */
   prepare?: (item: QueueItem) => Promise<string | null>;
+  /** Foydalanuvchi "keyingi"ni bosganda server limitini tekshirish (tarmoq xatosida ruxsat beriladi). */
+  authorizeSkip?: (target: QueueItem) => Promise<SkipDecision>;
 }
 
 export const initialPlayerState: PlayerState = {
@@ -79,6 +101,10 @@ export const initialPlayerState: PlayerState = {
   skipLog: [],
   error: null,
   source: null,
+  playSource: null,
+  contextId: null,
+  lastTransition: null,
+  skipDenied: null,
 };
 
 const HOUR = 3600_000;
@@ -163,7 +189,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           const url = await deps.prepare(items[start]!).catch(() => null);
           if (url) items = items.map((it, i) => (i === start ? { ...it, url } : it));
         }
-        set({ queue: items, index: start, originalOrder, shuffle, status: 'loading', position: 0, duration: items[start]!.durationSec, error: null, source: opts.source ?? null });
+        set({ queue: items, index: start, originalOrder, shuffle, status: 'loading', position: 0, duration: items[start]!.durationSec, error: null, source: opts.source ?? null, playSource: opts.playSource ?? null, contextId: opts.contextId ?? null, lastTransition: 'jump' });
         await engine.setQueue(items.map(toEngineTrack), start, true);
       },
 
@@ -197,17 +223,28 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       async next(opts = {}) {
         const { queue, index, repeat } = get();
         if (index < 0) return false;
-        if (opts.userInitiated) {
-          if (!get().canSkip()) return false;
-          recordSkip();
-        }
         let target = index + 1;
         if (target >= queue.length) {
           if (repeat === 'all') target = 0;
           else return false;
         }
+        if (opts.userInitiated) {
+          if (!get().canSkip()) {
+            const oldest = get().skipLog.filter((x) => now() - x < HOUR)[0];
+            set({ skipDenied: { at: now(), retryAfterSec: oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null } });
+            return false;
+          }
+          const decision = deps.authorizeSkip ? await deps.authorizeSkip(queue[target]!) : ({ ok: true } as const);
+          if (!decision.ok) {
+            set({ skipDenied: { at: now(), retryAfterSec: decision.retryAfterSec ?? null }, ...(decision.limit ? { skipLimit: decision.limit } : {}) });
+            return false;
+          }
+          // Kutish davomida navbat o'zgargan bo'lsa (boshqa trek tanlandi) — eskisiga o'tmaymiz.
+          if (get().queue[target]?.key !== queue[target]!.key || get().index !== index) return false;
+          recordSkip();
+        }
         await ensurePlayable(target);
-        set({ index: target, position: 0, duration: queue[target]!.durationSec });
+        set({ index: target, position: 0, duration: queue[target]!.durationSec, lastTransition: opts.userInitiated ? 'skip' : 'auto' });
         await engine.skipTo(target);
         await engine.play();
         return true;
@@ -223,7 +260,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         }
         const target = index === 0 ? queue.length - 1 : index - 1;
         await ensurePlayable(target);
-        set({ index: target, position: 0, duration: queue[target]!.durationSec });
+        set({ index: target, position: 0, duration: queue[target]!.durationSec, lastTransition: 'previous' });
         await engine.skipTo(target);
         await engine.play();
       },
@@ -238,7 +275,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         const { queue, index } = get();
         if (i < 0 || i >= queue.length || i === index) return false;
         await ensurePlayable(i);
-        set({ index: i, position: 0, duration: queue[i]!.durationSec });
+        set({ index: i, position: 0, duration: queue[i]!.durationSec, lastTransition: 'jump' });
         await engine.skipTo(i);
         await engine.play();
         return true;
@@ -364,7 +401,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           case 'trackChanged': {
             const prev = get().index;
             if (e.index === prev || e.index < 0 || e.index >= get().queue.length) return;
-            set({ index: e.index, position: 0, duration: get().queue[e.index]!.durationSec });
+            set({ index: e.index, position: 0, duration: get().queue[e.index]!.durationSec, lastTransition: 'auto' });
             // "Trek oxirida to'xtatish" uyqu taymeri.
             if (get().sleepAtTrackEnd && prev >= 0) {
               set({ sleepAtTrackEnd: false });

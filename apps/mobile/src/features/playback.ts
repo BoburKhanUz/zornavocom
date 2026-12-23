@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { getOfflineStore } from '@/lib/offline';
 import { offlinePlaceholder } from '@/lib/offline/playbackWindow';
 import { playerStore } from '@/player';
+import type { PlayQueueOptions } from '@/player/store';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
@@ -39,7 +40,7 @@ function requireAuth(action: () => void): boolean {
   return false;
 }
 
-export async function playTracks(tracks: TrackSummary[], startIndex = 0, opts: { source?: string; shuffle?: boolean } = {}) {
+export async function playTracks(tracks: TrackSummary[], startIndex = 0, opts: PlayQueueOptions = {}) {
   const run = () => void playTracks(tracks, startIndex, opts);
   if (!requireAuth(run)) return;
   const hide = useSettings.getState().hideExplicit;
@@ -72,12 +73,12 @@ export async function playNext(track: TrackSummary) {
   toast({ message: i18n.t('toast.playingNext', { title: track.title }), tone: 'success' });
 }
 
+/** Limit tugasa xabarni `useSkipDeniedToast` (store `skipDenied`) ko'rsatadi — pleyer, mini-pleyer va qulf ekrani uchun bitta joy. */
 export async function skipNext() {
   // Reklama vaqtida: faqat kreativ ruxsat bergandan keyin o'tkaziladi (skip limiti sarflanmaydi).
   if (adController.store.getState().current) {
     await adController.skip();
-    return;
+    return false;
   }
-  const ok = await playerStore.getState().next({ userInitiated: true });
-  if (!ok && !playerStore.getState().canSkip()) toast({ message: i18n.t('player.skipLimit') });
+  return playerStore.getState().next({ userInitiated: true });
 }

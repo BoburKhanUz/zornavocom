@@ -6,6 +6,10 @@ import en from './locales/en';
 import ru from './locales/ru';
 import uzCyrl from './locales/uz-Cyrl';
 import uzLatn from './locales/uz-Latn';
+import lEn from './listener/en';
+import lRu from './listener/ru';
+import lUzCyrl from './listener/uz-Cyrl';
+import lUzLatn from './listener/uz-Latn';
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   'uz-Latn': 'Oʻzbekcha',
@@ -38,10 +42,10 @@ const i18next = createInstance();
 void i18next.use(initReactI18next).init({
   resources: {
     // `apiErrors` — API'ning barcha xato kodlari matni (@zornavo/shared, 4 tilda)
-    'uz-Latn': { translation: uzLatn, apiErrors: API_ERROR_MESSAGES['uz-Latn'] },
-    'uz-Cyrl': { translation: uzCyrl, apiErrors: API_ERROR_MESSAGES['uz-Cyrl'] },
-    ru: { translation: ru, apiErrors: API_ERROR_MESSAGES.ru },
-    en: { translation: en, apiErrors: API_ERROR_MESSAGES.en },
+    'uz-Latn': { translation: uzLatn, listener: lUzLatn, apiErrors: API_ERROR_MESSAGES['uz-Latn'] },
+    'uz-Cyrl': { translation: uzCyrl, listener: lUzCyrl, apiErrors: API_ERROR_MESSAGES['uz-Cyrl'] },
+    ru: { translation: ru, listener: lRu, apiErrors: API_ERROR_MESSAGES.ru },
+    en: { translation: en, listener: lEn, apiErrors: API_ERROR_MESSAGES.en },
   },
   lng: deviceLocale(),
   fallbackLng: DEFAULT_LOCALE,

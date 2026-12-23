@@ -44,8 +44,8 @@ export type PagedPublicUsers = z.infer<typeof pagedPublicUsersSchema>;
 
 /** `GET /moods/:id` (API `moodDetailSchema`) — klient janr kartochkasi bilan bir xil shakl + treklar va to'plamlar. */
 export const clientMoodDetailSchema = clientGenreSchema.extend({
-  tracks: z.array(trackSummarySchema),
-  playlists: z.array(clientPlaylistSummarySchema),
+  tracks: z.array(trackSummarySchema).default([]),
+  playlists: z.array(clientPlaylistSummarySchema).default([]),
 });
 export type ClientMoodDetail = z.infer<typeof clientMoodDetailSchema>;
 

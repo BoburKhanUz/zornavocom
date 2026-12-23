@@ -87,14 +87,14 @@ export default function ArtistScreen() {
           <IconButton icon="radio-outline" label={st('startRadio')} color={colors.textSecondary} onPress={() => void startRadioWithToast('artist', a.id)} />
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('artist', a.id, a.name)} />
           <View style={styles.flex} />
-          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.name, shuffle: true })} />
-          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.name }))} size={56} />
+          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.name, playSource: 'artist', contextId: a.id, shuffle: true })} />
+          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.name, playSource: 'artist', contextId: a.id }))} size={56} />
         </>
       }
     >
       <SectionHeader title={t('artist.popular')} />
       {visible.map((tr, i) => (
-        <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(tracks, i, { source: a.name })} />
+        <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(tracks, i, { source: a.name, playSource: 'artist', contextId: a.id })} />
       ))}
       {tracks.length > 5 ? (
         <Button title={showAll ? t('common.close') : t('common.seeAll')} kind="ghost" size="sm" onPress={() => setShowAll((v) => !v)} style={styles.more} />

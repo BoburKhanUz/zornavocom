@@ -2,6 +2,7 @@ import type { TrackSummary } from '@zornavo/shared';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { api, client } from '@/api';
+import { listenerApi } from '@/api/listener';
 import { kvStorage } from '@/lib/kvStorage';
 import { logger } from '@/lib/logger';
 
@@ -18,6 +19,12 @@ interface LibraryState {
   playlists: LocalPlaylist[];
   trackCache: Record<string, TrackSummary>;
   hydrateLikes(): Promise<void>;
+  /** Obunalar serverdan (qayta o'rnatish / boshqa qurilmadan keyin ham to'g'ri holat). */
+  hydrateFollows(): Promise<void>;
+  /** Tinglash tarixi serverdan (`GET /me/history`); hali yuborilmagan mahalliy yozuvlar tepada qoladi. */
+  hydrateHistory(): Promise<void>;
+  /** Server + qurilma tarixini tozalash. @returns server muvaffaqiyatli tozaladimi. */
+  clearServerHistory(): Promise<boolean>;
   isLiked(id: string): boolean;
   /** Optimistik: UI darhol yangilanadi, xato bo'lsa qaytariladi. */
   toggleLike(track: TrackSummary): Promise<boolean>;
@@ -48,6 +55,8 @@ const HISTORY_LIMIT = 50;
 /** O'chirishni bekor qilish oynasi (toast "Bekor qilish" bilan bir xil + zaxira). */
 export const DELETE_GRACE_MS = 6000;
 let syncing = false;
+/** Oxirgi server tarixidan keyin qurilmada tinglangan treklar (server hodisani hali olmagan bo'lishi mumkin). */
+let recentLocal: string[] = [];
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 /** O'zgarishlar ketma-ket bo'lsa bitta sinxronlash (debounce). */
 function scheduleSync(delayMs = 1500) {
@@ -79,6 +88,43 @@ export const useLibrary = create<LibraryState>()(
         } catch (e) {
           logger.warn('likes hydrate failed', e);
         }
+      },
+
+      async hydrateFollows() {
+        try {
+          const items = await listenerApi.followedArtists();
+          set({ followedArtistIds: items.map((a) => a.id) });
+        } catch (e) {
+          logger.warn('follows hydrate failed', e);
+        }
+      },
+
+      async hydrateHistory() {
+        try {
+          const page = await listenerApi.history();
+          const server = page.items.map((i) => i.track);
+          set((s) => {
+            const local = recentLocal.map((id) => s.history.find((t) => t.id === id)).filter((t): t is TrackSummary => Boolean(t));
+            const seen = new Set<string>();
+            const history = [...local, ...server].filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true))).slice(0, HISTORY_LIMIT);
+            return { history, trackCache: { ...s.trackCache, ...Object.fromEntries(server.map((t) => [t.id, t])) } };
+          });
+          recentLocal = [];
+        } catch (e) {
+          logger.warn('history hydrate failed', e);
+        }
+      },
+
+      async clearServerHistory() {
+        try {
+          await listenerApi.clearHistory();
+        } catch (e) {
+          logger.warn('history clear failed', e);
+          return false;
+        }
+        recentLocal = [];
+        set({ history: [] });
+        return true;
       },
 
       isLiked: (id) => get().likedIds.includes(id),
@@ -122,6 +168,7 @@ export const useLibrary = create<LibraryState>()(
       },
 
       pushHistory(track) {
+        recentLocal = [track.id, ...recentLocal.filter((x) => x !== track.id)].slice(0, HISTORY_LIMIT);
         set((s) => ({
           history: [track, ...s.history.filter((t) => t.id !== track.id)].slice(0, HISTORY_LIMIT),
           trackCache: { ...s.trackCache, [track.id]: track },
@@ -247,7 +294,10 @@ export const useLibrary = create<LibraryState>()(
         }
       },
 
-      reset: () => set({ likedIds: [], likedTracks: {}, followedArtistIds: [], history: [], playlists: [], pendingDeletes: [], trackCache: {} }),
+      reset: () => {
+        recentLocal = [];
+        set({ likedIds: [], likedTracks: {}, followedArtistIds: [], history: [], playlists: [], pendingDeletes: [], trackCache: {} });
+      },
     }),
     {
       name: 'zornavo.library.v1',

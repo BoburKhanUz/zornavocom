@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import type { TrackSummary } from '@zornavo/shared';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useLike } from '@/hooks/use-library';
-import { api } from '@/lib/api';
 import { resolveShortcut } from '@/lib/keyboard-shortcuts';
 import { safeUrl } from '@/lib/utils/safe-url';
 import {
@@ -17,8 +16,6 @@ import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 
 const PREFS_KEY = 'zn-player-prefs';
-/** Statistika uchun minimal tinglash vaqti (spec: 30 s). */
-const MIN_LISTEN_SEC = 30;
 
 /** Joriy trek uchun `L` (yoqtirish) yorlig'i: useLike hook'ining toggle funksiyasini ref'ga beradi. */
 function LikeHotkey({
@@ -40,7 +37,7 @@ function LikeHotkey({
 
 /**
  * Ko'rinmas boshqaruvchi: Media Session (qulf ekrani, quloqchin tugmalari), klaviatura yorliqlari,
- * tinglash tarixini yozish, sozlamalarni saqlash va ekran o'quvchilar uchun "hozir ijroda" e'loni.
+ * sozlamalarni saqlash va ekran o'quvchilar uchun "hozir ijroda" e'loni.
  */
 export function PlayerController() {
   const t = useTranslations('player');
@@ -93,11 +90,10 @@ export function PlayerController() {
     });
   }, []);
 
-  // Trek almashganda: Media Session, sarlavha, e'lon; 30 s dan keyin tarixga yozish
+  // Trek almashganda: Media Session, sarlavha, e'lon (tinglash hodisalari — `PlayReporter`)
   useEffect(() => {
     const store = getPlayerStore();
     baseTitle.current = document.title;
-    let recordedKey: string | null = null;
     let lastKey: string | null = null;
 
     const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
@@ -158,12 +154,6 @@ export function PlayerController() {
         track && s.isPlaying
           ? `${track.title} • ${track.artists[0]?.name ?? ''} — Zornavo`
           : baseTitle.current;
-      if (item && s.position >= MIN_LISTEN_SEC && recordedKey !== item.key) {
-        recordedKey = item.key;
-        void api.library
-          .recordPlay({ trackId: track!.id, source: s.source, listenedSec: Math.floor(s.position) })
-          .catch(() => {});
-      }
     });
     return () => unsub();
   }, [t]);

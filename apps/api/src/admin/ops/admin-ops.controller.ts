@@ -286,7 +286,7 @@ export class AdminOpsController {
 
   /**
    * Mijozlar uchun bayroqlar: `{ flags: { key: boolean } }`. Ochiq (kirmagan foydalanuvchi — deviceId bo'yicha rollout),
-   * token bo'lsa foydalanuvchi id, rollari va tarifi hisobga olinadi. Faqat yoqilgan bayroqlar qaytadi (qolgani false).
+   * token bo'lsa foydalanuvchi id, rollari va tarifi hisobga olinadi. Yoqilmagan ochiq bayroqlar `false` bilan qaytadi.
    * SEC2-N13: faqat `public` deb belgilangan bayroqlar (ichki/eksperimental bayroq nomlari oshkor qilinmaydi).
    */
   @Public()
@@ -295,7 +295,9 @@ export class AdminOpsController {
   @ApiZodQuery(flagsEvaluateQuerySchema)
   async evaluate(@ZodQuery(flagsEvaluateQuerySchema) q: z.infer<typeof flagsEvaluateQuerySchema>, @CurrentUser() user?: AuthUser) {
     if (!this.flagsCache || Date.now() - this.flagsCache.at > 30_000) {
-      this.flagsCache = { at: Date.now(), rows: await this.prisma.featureFlag.findMany({ where: { enabled: true, isPublic: true } }) };
+      // O'chirilgan ochiq bayroqlar ham qaytariladi (`false`): aks holda klient standart qiymatni ishlatardi va admin
+      // "Flags" sahifasida o'chirish ta'sir qilmasdi (kill switch).
+      this.flagsCache = { at: Date.now(), rows: await this.prisma.featureFlag.findMany({ where: { isPublic: true } }) };
     }
     let plan: string | undefined;
     if (user && this.flagsCache.rows.some((f) => ((f.targeting as Partial<Targeting> | null)?.plans?.length ?? 0) > 0)) {

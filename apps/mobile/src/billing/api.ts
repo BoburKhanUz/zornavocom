@@ -60,7 +60,7 @@ export interface MobileBillingApi {
 
 const enc = encodeURIComponent;
 
-function createHttp(): MobileBillingApi {
+export function createHttpBillingApi(): MobileBillingApi {
   return {
     plans: () => client.get('/billing/plans', { auth: 'optional', schema: billingPlansResponseSchema }),
     me: () => client.get('/billing/me', { auth: 'required', schema: billingMeSchema }),
@@ -94,7 +94,7 @@ let instance: MobileBillingApi | null = null;
 export function billingApi(): MobileBillingApi {
   if (!instance) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = env.useMocks ? (require('./mock') as typeof import('./mock')).createMockBillingApi() : createHttp();
+    instance = env.useMocks ? (require('./mock') as typeof import('./mock')).createMockBillingApi() : createHttpBillingApi();
   }
   return instance;
 }

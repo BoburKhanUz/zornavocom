@@ -1,7 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { Clock, Heart, Library, ListMusic, Mic2, Plus } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Clock, Heart, Library, ListMusic, Mic2, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
@@ -20,6 +20,7 @@ import { useFollowedArtists, useLikedTracks, useMyPlaylists } from '@/hooks/use-
 import { api } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 import { useAuth } from '@/stores/auth';
+import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 
 function AuthGate({ children }: { children: ReactNode }) {
@@ -256,12 +257,35 @@ export function HistoryView() {
     queryFn: api.library.history,
     enabled: authed,
   });
+  const qc = useQueryClient();
+  // L8: `DELETE /me/history` — server tarixini barcha qurilmalarda tozalaydi.
+  const clear = useMutation({
+    mutationFn: () => api.listener.clearHistory(),
+    onSuccess: () => {
+      qc.setQueryData(qk.history, []);
+      toast({ message: t('listener.history.cleared') });
+    },
+    onError: () => toast({ message: t('listener.history.clearFailed'), tone: 'error' }),
+  });
   usePageChrome(t('library.history'));
   return (
     <div className="px-4 pb-10 pt-2 md:px-6 lg:px-8">
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight md:text-4xl">
-        {t('library.history')}
-      </h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+          {t('library.history')}
+        </h1>
+        {authed && Boolean(data?.length) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={clear.isPending}
+            onClick={() => window.confirm(t('listener.history.clearConfirm')) && clear.mutate()}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            {t('listener.history.clear')}
+          </Button>
+        )}
+      </div>
       <AuthGate>
         {isLoading ? (
           <TrackListSkeleton rows={8} />

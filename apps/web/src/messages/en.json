@@ -959,5 +959,26 @@
     "shortLinkOpening": "Opening link…",
     "shortLinkInvalid": "This link is expired or invalid",
     "goHome": "Go home"
+  },
+  "listener": {
+    "skip": {
+      "limitReached": "You've reached your skip limit. Try again in {minutes} min.",
+      "limitReachedSoon": "You've reached your skip limit. Try again a bit later.",
+      "premium": "Premium"
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "fallback": "We're doing maintenance right now — some features may be temporarily unavailable."
+    },
+    "history": {
+      "clear": "Clear history",
+      "clearConfirm": "Your listening history will be deleted on all devices. Continue?",
+      "cleared": "Listening history cleared",
+      "clearFailed": "Couldn't clear history. Please try again."
+    },
+    "charts": {
+      "unavailable": "Charts are temporarily unavailable",
+      "unavailableHint": "This section is turned off for now. Check back later."
+    }
   }
 }

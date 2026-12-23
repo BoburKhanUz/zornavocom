@@ -44,6 +44,9 @@ export const env = {
   telegramBotId: (process.env.EXPO_PUBLIC_TELEGRAM_BOT_ID ?? '').replace(/\D/g, ''),
   /** Google web client ID (ID token `aud` uchun; API GOOGLE_CLIENT_IDS ga ham qo'shiladi). */
   googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
+  /** Yangilash ekrani do'kon havolalari (ommaviy). */
+  iosStoreUrl: process.env.EXPO_PUBLIC_IOS_STORE_URL ?? '',
+  androidStoreUrl: process.env.EXPO_PUBLIC_ANDROID_STORE_URL ?? '',
   isDev: typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production',
 } as const;
 

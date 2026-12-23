@@ -25,3 +25,5 @@ export * from './contracts/notification-links';
 export * from './contracts/social-graph';
 export * from './i18n';
 export * from './contracts/monetisation';
+export * from './contracts/listener-parity';
+export * from './contracts/play-reporting';

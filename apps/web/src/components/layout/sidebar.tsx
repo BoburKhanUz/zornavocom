@@ -22,6 +22,7 @@ import { usePremiumNavLabel } from '@/components/billing/shared';
 import { CoverImage } from '@/components/ui/cover-image';
 import { Logo, LogoMark } from '@/components/ui/logo';
 import { useIsAuthed, useMyPlaylists } from '@/hooks/use-library';
+import { useFlag } from '@/lib/listener-config';
 import { cn } from '@/lib/utils/cn';
 import { useSettings } from '@/stores/settings';
 import { useUi } from '@/stores/ui';
@@ -81,6 +82,7 @@ export function Sidebar() {
   const userCollapsed = useSettings((s) => s.sidebarCollapsed);
   const toggle = useSettings((s) => s.toggleSidebar);
   const authed = useIsAuthed();
+  const chartsOn = useFlag('listener.charts');
   const { data: playlists } = useMyPlaylists();
   const pathname = usePathname();
   const contextId = usePlayer((s) => (s.isPlaying ? s.contextId : null));
@@ -113,7 +115,9 @@ export function Sidebar() {
         <GroupLabel collapsed={collapsed}>{t('discover')}</GroupLabel>
         <div className="space-y-0.5">
           <NavItem href="/genres" icon={LayoutGrid} label={t('genres')} collapsed={collapsed} />
-          <NavItem href="/charts" icon={BarChart3} label={t('charts')} collapsed={collapsed} />
+          {chartsOn && (
+            <NavItem href="/charts" icon={BarChart3} label={t('charts')} collapsed={collapsed} />
+          )}
           <NavItem href="/premium" icon={Crown} label={premiumLabel} collapsed={collapsed} />
         </div>
         <GroupLabel collapsed={collapsed}>{t('yourLibrary')}</GroupLabel>

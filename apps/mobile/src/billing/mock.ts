@@ -106,8 +106,11 @@ export function createMockBillingApi(): MobileBillingApi {
       sub = { ...s, pendingChange: null };
       return wait(sub);
     },
+    // Qo'lda uzaytirish: mock'da darhol faollashadi (haqiqiy rejimda to'lov sahifasi).
     renew: async () => {
-      throw new ApiError(409, 'NO_SUBSCRIPTION', 'Mock');
+      const s = await need();
+      sub = { ...s, status: 'active', graceUntil: null, currentPeriodEnd: iso(30) };
+      return wait({ kind: 'activated' as const, subscriptionId: s.id, status: 'active' as const, reason: 'free' as const });
     },
     setDefaultCard: async (id) => {
       cards = cards.map((c) => ({ ...c, isDefault: c.id === id }));

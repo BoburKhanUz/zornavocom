@@ -80,7 +80,9 @@ export default function PremiumScreen() {
   const checkout = useMutation({
     mutationFn: () => {
       // Bir xil tanlov uchun qayta urinish — bir xil Idempotency-Key (takroriy to'lov yaratilmaydi).
-      const input = { planPriceId: selected!.price.id, provider, promoCode: promo.trim() ? promo.trim().toUpperCase() : undefined, useTrial: trialDays > 0 };
+      // Tekshirilib yaroqsiz chiqqan kod yuborilmaydi; tekshirilmagan kodni server o'zi tekshiradi.
+      const sentPromo = promoApplied ? (promoApplied.valid ? promoApplied.code : undefined) : promoCode || undefined;
+      const input = { planPriceId: selected!.price.id, provider, promoCode: sentPromo, useTrial: trialDays > 0 };
       const sig = JSON.stringify(input);
       if (idem.current?.sig !== sig) idem.current = { sig, key: newIdempotencyKey() };
       return billingApi().checkout(input, idem.current.key);

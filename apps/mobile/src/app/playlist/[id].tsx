@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TrackSummary } from '@zornavo/shared';
@@ -46,7 +46,8 @@ export default function PlaylistScreen() {
   const history = useLibrary((s) => s.history);
   const playlists = useLibrary((s) => s.playlists);
   const cache = useLibrary((s) => s.trackCache);
-  const clearHistory = useLibrary((s) => s.clearHistory);
+  const clearServerHistory = useLibrary((s) => s.clearServerHistory);
+  const hydrateHistory = useLibrary((s) => s.hydrateHistory);
   // Havola server ID'si bilan kelsa (`/playlist/<uuid>`) — qurilmadagi sinxron nusxasi
   const local = playlists.find((p) => p.id === id) ?? playlists.find((p) => p.remoteId === id);
   const downloadIds = useDownloads((s) => s.ids);
@@ -87,6 +88,11 @@ export default function PlaylistScreen() {
       empty: { title: t('library.emptyPlaylist'), hint: undefined },
     };
   }, [id, likedIds, likedTracks, cache, history, local, downloadIds, t]);
+
+  // Tarix server bilan sinxron (boshqa qurilmadagi tinglashlar ham ko'rinadi).
+  useEffect(() => {
+    if (id === 'history' && status === 'authed') void hydrateHistory();
+  }, [id, status, hydrateHistory]);
 
   const tracks = useVisibleTracks(raw);
   const playingHere = usePlayer((s) => s.source === title && s.status === 'playing');
@@ -155,13 +161,10 @@ export default function PlaylistScreen() {
       t('playlistEdit.clearHistoryConfirm'),
       t('common.cancel'),
       () => {
-        const before = useLibrary.getState().history;
-        clearHistory();
-        toast({
-          message: t('toast.historyCleared'),
-          actionLabel: t('common.undo'),
-          onAction: () => useLibrary.setState({ history: before }),
-        });
+        // Tarix serverda ham o'chiriladi (barcha qurilmalarda) — shu sababli "bekor qilish" yo'q.
+        void clearServerHistory().then((ok) =>
+          toast(ok ? { message: t('toast.historyCleared') } : { message: t('errors.generic'), tone: 'error' }),
+        );
       },
     );
 

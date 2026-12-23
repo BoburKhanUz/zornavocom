@@ -11,6 +11,7 @@ import { useTrackLike } from '@/components/player/useTrackLike';
 import { addToQueue, playNext } from '@/features/playback';
 import { joinArtists } from '@/lib/format';
 import { playerStore } from '@/player';
+import { useFlag } from '@/features/listener/clientConfig';
 import { getOfflineDownloads, useDownloads } from '@/lib/offline/downloads';
 import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
@@ -34,7 +35,9 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
   const authed = useAuth((s) => s.status === 'authed');
   const downloaded = useDownloads((s) => s.ids.includes(track.id));
   const downloading = useDownloads((s) => s.busy.includes(track.id));
-  const offlineAvailable = getOfflineDownloads() !== null;
+  const downloadsOn = useFlag('listener.offline_downloads');
+  // Bayroq o'chirilsa yangi yuklab olish yashiriladi; yuklanganini o'chirish doim mumkin.
+  const offlineAvailable = getOfflineDownloads() !== null && (downloadsOn || downloaded);
 
   const go = (href: string) => {
     onClose();

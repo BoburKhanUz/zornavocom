@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils/cn';
 import { getPlayerStore, usePlayer } from '@/stores/player-instance';
 import { useUi } from '@/stores/ui';
 import type { TrackSummary } from '@zornavo/shared';
+import { useFlag } from '@/lib/listener-config';
 import { PlayerControls } from './controls';
 import { NowPlayingMeta } from './now-playing-meta';
 import { ProgressBar } from './progress-bar';
@@ -58,6 +59,7 @@ export function PlayerBar() {
   const queueOpen = useUi((s) => s.queueOpen);
   const fullOpen = useUi((s) => s.fullPlayerOpen);
   const fullView = useUi((s) => s.fullPlayerView);
+  const lyricsOn = useFlag('listener.lyrics');
   const { toggleQueue, setFullPlayer } = useUi.getState();
 
   return (
@@ -99,16 +101,18 @@ export function PlayerBar() {
 
       <div className="flex items-center justify-end gap-0.5">
         {track && <SleepTimerButton />}
-        <IconButton
-          label={t('lyrics')}
-          size="sm"
-          active={fullOpen && fullView === 'lyrics'}
-          aria-pressed={fullOpen && fullView === 'lyrics'}
-          disabled={!track}
-          onClick={() => setFullPlayer(!(fullOpen && fullView === 'lyrics'), 'lyrics')}
-        >
-          <MicVocal className="size-[18px]" aria-hidden />
-        </IconButton>
+        {lyricsOn && (
+          <IconButton
+            label={t('lyrics')}
+            size="sm"
+            active={fullOpen && fullView === 'lyrics'}
+            aria-pressed={fullOpen && fullView === 'lyrics'}
+            disabled={!track}
+            onClick={() => setFullPlayer(!(fullOpen && fullView === 'lyrics'), 'lyrics')}
+          >
+            <MicVocal className="size-[18px]" aria-hidden />
+          </IconButton>
+        )}
         <IconButton
           label={t('queue')}
           size="sm"

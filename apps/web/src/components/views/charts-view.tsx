@@ -10,6 +10,7 @@ import { TrackListSkeleton } from '@/components/ui/skeletons';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { api } from '@/lib/api';
+import { useFlag } from '@/lib/listener-config';
 import { CHART_PERIODS, type ChartPeriod } from '@/lib/api/schemas';
 import { qk } from '@/lib/query-keys';
 import { formatDate } from '@/lib/utils/format';
@@ -48,13 +49,28 @@ function Movement({ rank, previous }: { rank: number; previous: number | null })
 export function ChartsView() {
   const t = useTranslations('charts');
   const locale = useLocale();
+  const tl = useTranslations('listener.charts');
+  const tn = useTranslations('nav');
+  const chartsOn = useFlag('listener.charts');
   const [period, setPeriod] = useState<ChartPeriod>('daily');
   const { data, isLoading, isError, refetch, isPlaceholderData } = useQuery({
     queryKey: qk.chart(period),
     queryFn: () => api.chart(period),
     placeholderData: keepPreviousData,
+    enabled: chartsOn,
   });
   usePageChrome(t('title'));
+  if (!chartsOn)
+    return (
+      <div className="px-4 pb-10 pt-2 md:px-6 lg:px-8">
+        <EmptyState
+          icon={BarChart3}
+          title={tl('unavailable')}
+          description={tl('unavailableHint')}
+          action={{ label: tn('home'), href: '/' }}
+        />
+      </div>
+    );
   return (
     <div className="px-4 pb-10 pt-2 md:px-6 lg:px-8">
       <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-accent/25 via-amber-700/10 to-transparent p-6 md:p-10">

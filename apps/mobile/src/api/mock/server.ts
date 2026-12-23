@@ -18,6 +18,7 @@ import {
 } from './data';
 import { createMockIdentityRoutes } from './identities';
 import { createSocialMock } from './social';
+import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
 
 /**
  * Xotiradagi mock API. Haqiqiy API kontraktini (status kodlar, xato shakli, token rotatsiyasi)
@@ -35,6 +36,8 @@ export interface MockServerOptions {
   latencyMs?: number;
   now?: () => number;
   accessTtlSec?: number;
+  /** Tinglovchi qo'shimcha marshrutlari sozlamalari (testlar uchun; standart — EXPO_PUBLIC_MOCK_*). */
+  listener?: MockListenerKnobs;
 }
 
 interface RefreshRecord {
@@ -229,6 +232,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
   }
 
   const socialMock = createSocialMock();
+  const listener = createListenerMockRoutes({ now, follows, withLiked, knobs: opts.listener });
 
   async function handle(req: TransportRequest): Promise<TransportResponse> {
     const [pathname, qs = ''] = req.path.split('?');
@@ -372,6 +376,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
       }
       case 'GET /tracks/:id/stream': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        const skipDenied = listener.consumeSkip(userId, query);
+        if (skipDenied) return skipDenied;
         // gainDb — demo: treklar har xil balandlikda (normallashtirishni sinash uchun)
         const gainDb = [-3.5, 1.2, -6, 0][TRACKS.findIndex((t) => t.id === id) % 4] ?? null;
         return json(200, { url: streamUrlFor(id), type: 'progressive', quality: 'normal', expiresAt: new Date(now() + 3600_000).toISOString(), gainDb });
@@ -591,7 +597,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
           followedArtists: (uid) => follows.get(uid) ?? new Set(),
           withLiked,
         });
-        return social ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
+        return social ?? listener.handle(req.method, parts, query, userId, body) ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
       }
     }
   }

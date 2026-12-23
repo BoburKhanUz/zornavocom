@@ -959,5 +959,26 @@
     "shortLinkOpening": "Havola ochilmoqda…",
     "shortLinkInvalid": "Havola eskirgan yoki notoʻgʻri",
     "goHome": "Bosh sahifaga"
+  },
+  "listener": {
+    "skip": {
+      "limitReached": "Oʻtkazib yuborish limiti tugadi. {minutes} daqiqadan keyin yana urinib koʻring.",
+      "limitReachedSoon": "Oʻtkazib yuborish limiti tugadi. Birozdan keyin yana urinib koʻring.",
+      "premium": "Premium"
+    },
+    "maintenance": {
+      "title": "Texnik ishlar",
+      "fallback": "Hozir texnik ishlar olib borilmoqda — baʼzi imkoniyatlar vaqtincha ishlamasligi mumkin."
+    },
+    "history": {
+      "clear": "Tarixni tozalash",
+      "clearConfirm": "Tinglash tarixi barcha qurilmalarda oʻchiriladi. Davom etasizmi?",
+      "cleared": "Tinglash tarixi tozalandi",
+      "clearFailed": "Tarixni tozalab boʻlmadi. Qayta urinib koʻring."
+    },
+    "charts": {
+      "unavailable": "Chartlar vaqtincha mavjud emas",
+      "unavailableHint": "Bu boʻlim hozircha oʻchirilgan. Keyinroq qaytib koʻring."
+    }
   }
 }

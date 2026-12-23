@@ -2,6 +2,8 @@ import { useStore } from 'zustand';
 import { getOfflineStore } from '@/lib/offline';
 import { createOfflinePlaybackWindow } from '@/lib/offline/playbackWindow';
 import { useSettings } from '@/stores/settings';
+import { listenerApi } from '@/api/listener';
+import { createSkipAuthorizer } from '@/features/listener/skipLimit';
 import { createEngine } from './engine';
 import { createPlayerStore, type PlayerActions, type PlayerState } from './store';
 
@@ -9,7 +11,11 @@ export const playerEngine = createEngine();
 const offlineStore = getOfflineStore();
 /** Offline ijro oynasi (faqat native): shifrsiz nusxa faqat joriy + keyingi trek uchun. Web — null. */
 export const offlineWindow = offlineStore ? createOfflinePlaybackWindow(offlineStore) : null;
-export const playerStore = createPlayerStore({ engine: playerEngine, prepare: offlineWindow ? (item) => offlineWindow.prepare(item) : undefined });
+export const playerStore = createPlayerStore({
+  engine: playerEngine,
+  prepare: offlineWindow ? (item) => offlineWindow.prepare(item) : undefined,
+  authorizeSkip: createSkipAuthorizer(listenerApi.stream),
+});
 
 playerEngine.subscribe((e) => playerStore.getState().handleEngineEvent(e));
 

@@ -24,6 +24,7 @@ import { useLike } from '@/hooks/use-library';
 import { api, isApiError } from '@/lib/api';
 import type { TrackDetail } from '@/lib/api/schemas';
 import { qk } from '@/lib/query-keys';
+import { useFlag } from '@/lib/listener-config';
 import { formatCompact, formatDate, formatDuration, yearOf } from '@/lib/utils/format';
 import { getPlayerStore, usePlayer } from '@/stores/player-instance';
 import { NotFoundState } from './not-found-state';
@@ -60,7 +61,10 @@ export function TrackView({ id }: { id: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const tabBase = useId();
-  const [tab, setTab] = useState<'lyrics' | 'credits' | 'comments'>('lyrics');
+  const [selectedTab, setTab] = useState<'lyrics' | 'credits' | 'comments'>('lyrics');
+  const lyricsOn = useFlag('listener.lyrics');
+  // `listener.lyrics` o'chiq bo'lsa matn yorlig'i yashiriladi — mualliflar ko'rsatiladi.
+  const tab = !lyricsOn && selectedTab === 'lyrics' ? 'credits' : selectedTab;
   // `/track/<id>#comments` (bildirishnoma: izohga javob) — izohlar yorlig'i ochiladi.
   useEffect(() => {
     if (location.hash === '#comments') setTab('comments');
@@ -147,9 +151,9 @@ export function TrackView({ id }: { id: string }) {
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'lyrics', label: t('track.lyrics') },
-              { value: 'credits', label: t('track.credits') },
-              { value: 'comments', label: t('social.comments') },
+              ...(lyricsOn ? [{ value: 'lyrics' as const, label: t('track.lyrics') }] : []),
+              { value: 'credits' as const, label: t('track.credits') },
+              { value: 'comments' as const, label: t('social.comments') },
             ]}
           />
           <div {...tabPanelProps(tabBase, tab)} className="mt-6 outline-none">

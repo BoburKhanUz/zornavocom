@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
@@ -6,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useDebounced, useGenres, useSearch } from '@/api/hooks';
 import { AlbumCard, ArtistCircle, HorizontalList } from '@/components/Cards';
+import { BrowseShortcuts } from '@/features/listener/BrowseShortcuts';
+import { GenreTile } from '@/components/GenreTile';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { TrackRow } from '@/components/TrackRow';
@@ -84,17 +85,11 @@ export default function SearchScreen() {
                 </View>
               </>
             ) : null}
-            <SectionHeader title={t('search.browse')} />
+            <BrowseShortcuts width={tileW} />
+            <SectionHeader title={t('search.browse')} actionLabel={t('common.seeAll')} onAction={() => router.push('/genres')} />
             <View style={styles.grid}>
               {(genres.data ?? []).map((g) => (
-                <PressableScale key={g.id} onPress={() => setQ(g.name)} accessibilityLabel={g.name} style={{ width: tileW }}>
-                  <LinearGradient colors={g.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
-                    <Text variant="subheading" numberOfLines={2} style={styles.tileText}>
-                      {g.name}
-                    </Text>
-                    <Icon name="musical-notes" size={44} color="rgba(255,255,255,0.22)" style={styles.tileIcon} />
-                  </LinearGradient>
-                </PressableScale>
+                <GenreTile key={g.id} name={g.name} colors={g.colors} width={tileW} onPress={() => router.push(`/genre/${encodeURIComponent(g.id)}`)} />
               ))}
               {genres.isPending ? [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} width={tileW} height={92} />) : null}
             </View>
@@ -140,7 +135,7 @@ export default function SearchScreen() {
                     track={tr}
                     onPress={() => {
                       remember();
-                      void playTracks(tracks, i, { source: `“${debounced}”` });
+                      void playTracks(tracks, i, { source: `“${debounced}”`, playSource: 'search' });
                     }}
                   />
                 ))}
@@ -172,9 +167,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 40, borderRadius: radius.full, backgroundColor: colors.surfaceRaised, maxWidth: '100%' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, maxWidth: 1000, alignSelf: 'center', width: '100%' },
-  tile: { height: 92, borderRadius: radius.md, padding: 14, overflow: 'hidden' },
-  tileText: { maxWidth: '80%' },
-  tileIcon: { position: 'absolute', right: -6, bottom: -6, transform: [{ rotate: '20deg' }] },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 16, padding: 16, borderRadius: radius.lg, backgroundColor: colors.surface },
   topText: { flex: 1, gap: 4 },
   fetching: { opacity: 0.7 },

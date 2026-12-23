@@ -23,6 +23,8 @@ import { useDownloads } from '@/lib/offline/downloads';
 import { listenNotificationOpens, syncPushToken } from '@/lib/push';
 import { handlePushOpen } from '@/features/notifications/pushOpen';
 import { bindOfflinePlayback } from '@/features/offlinePlayback';
+import { AppUpdateGate } from '@/features/listener/AppUpdateGate';
+import { useListenerWiring } from '@/features/listener/wiring';
 import { offlineWindow, playerEngine, playerStore } from '@/player';
 import { onLogout, useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
@@ -135,6 +137,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_900Black });
   const authStatus = useAuth((s) => s.status);
   useAppWiring();
+  useListenerWiring();
 
   const ready = (fontsLoaded || Boolean(fontError)) && authStatus !== 'loading';
   useEffect(() => {
@@ -166,6 +169,7 @@ export default function RootLayout() {
               <ToastHost />
               <SheetHost />
               <RadioAutoTopUp />
+              <AppUpdateGate />
             </View>
           </ThemeProvider>
         </QueryClientProvider>
