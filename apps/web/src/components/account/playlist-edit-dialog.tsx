@@ -184,14 +184,15 @@ export function PlaylistEditDialog({ open, onClose, playlist, queryKey }: { open
                 )}
               </div>
               <input ref={input} type="file" accept={IMAGE_TYPES.join(',')} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
-              <div className="flex gap-1">
-                <Button size="sm" variant="outline" onClick={() => input.current?.click()} loading={uploading}>
-                  <Camera className="size-4" aria-hidden />
-                  {t('changeCover')}
+              <div className="flex w-full max-w-64 flex-col gap-1 sm:w-40">
+                <Button size="sm" variant="outline" onClick={() => input.current?.click()} loading={uploading} className="h-auto min-h-9 w-full px-3 py-1.5 leading-tight">
+                  <Camera className="size-4 shrink-0" aria-hidden />
+                  <span>{t('changeCover')}</span>
                 </Button>
                 {coverUrl && playlist.coverUrl && (
-                  <Button size="sm" variant="ghost" onClick={() => void removeCover()} aria-label={t('removeCover')} title={t('removeCover')}>
-                    <Trash2 className="size-4" aria-hidden />
+                  <Button size="sm" variant="ghost" onClick={() => void removeCover()} className="h-auto min-h-9 w-full px-3 py-1.5 leading-tight text-fg-2">
+                    <Trash2 className="size-4 shrink-0" aria-hidden />
+                    <span>{t('removeCover')}</span>
                   </Button>
                 )}
               </div>
@@ -234,8 +235,8 @@ export function PlaylistEditDialog({ open, onClose, playlist, queryKey }: { open
                 {t('shareLink')}
               </label>
               <p className="mb-2 text-xs text-fg-3">{t('shareLinkHint')}</p>
+              <input id={ids.link} readOnly value={link} onFocus={(e) => e.target.select()} className={cn(fieldClass, 'mb-2 h-10 text-sm')} />
               <div className="flex flex-wrap gap-2">
-                <input id={ids.link} readOnly value={link} onFocus={(e) => e.target.select()} className={cn(fieldClass, 'h-10 min-w-0 flex-1 text-sm')} />
                 <Button size="sm" variant="outline" onClick={() => void copy()}>
                   <Copy className="size-4" aria-hidden />
                   {t('copyLink')}

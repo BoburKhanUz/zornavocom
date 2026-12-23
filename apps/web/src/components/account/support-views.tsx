@@ -231,8 +231,13 @@ export function SupportListView() {
                       <span className="mt-0.5 block text-sm text-fg-3">
                         {formatTicketNumber(tk.number)} · {t(`categories.${tk.category as UserTicketCategory}`)} · {t('updated', { date: formatDate(tk.updatedAt, locale) })}
                       </span>
+                      <span className="mt-1.5 flex sm:hidden">
+                        <StatusPill status={tk.status} />
+                      </span>
                     </span>
-                    <StatusPill status={tk.status} />
+                    <span className="hidden sm:flex">
+                      <StatusPill status={tk.status} />
+                    </span>
                     <ChevronRight className="size-5 shrink-0 text-fg-3" aria-hidden />
                   </Link>
                 </li>
