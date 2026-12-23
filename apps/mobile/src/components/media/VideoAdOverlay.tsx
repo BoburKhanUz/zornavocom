@@ -35,14 +35,21 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
-  const player = useVideoPlayer(ad.mediaUrl ? { uri: ad.mediaUrl, contentType: /\.m3u8(\?|$)/i.test(ad.mediaUrl) ? 'hls' : 'progressive' } : null, (p) => {
-    p.timeUpdateEventInterval = 0.25;
-    p.play();
-  });
-  const time = useEvent(player, 'timeUpdate');
+  const player = useVideoPlayer(ad.mediaUrl ? { uri: ad.mediaUrl, contentType: /\.m3u8(\?|$)/i.test(ad.mediaUrl) ? 'hls' : 'progressive' } : null, (p) => p.play());
   const status = useEvent(player, 'statusChange');
-  const elapsedMs = (time?.currentTime ?? 0) * 1000;
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [started, setStarted] = useState(false);
+  // Vaqt — o'z taymerimiz bilan (expo-video `timeUpdateEventInterval` webda player bo'shatilgandan keyin ham ishlab qoladi).
+  useEffect(() => {
+    const id = setInterval(() => {
+      try {
+        setElapsedMs(player.currentTime * 1000);
+      } catch {
+        // player bo'shatilgan
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [player]);
 
   useEffect(() => {
     if (!ad.mediaUrl) done.current(session.failed(0));
@@ -57,6 +64,8 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
     return () => sub.remove();
   }, [player, session]);
   useEffect(() => {
+    // Webda `play()` setup paytida (VideoView ulanmasdan) ta'sir qilmaydi — tayyor bo'lganda qayta chaqiramiz.
+    if (status?.status === 'readyToPlay' && !player.playing) player.play();
     if (status?.status === 'error') done.current(session.failed(elapsedMs));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- faqat holat o'zgarganda
   }, [status, session]);

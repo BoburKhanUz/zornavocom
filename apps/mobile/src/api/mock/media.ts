@@ -87,7 +87,7 @@ export const MOCK_RINGTONE_PERIOD_DAYS = 30;
 let adSeq = 0;
 /**
  * Mock pre-roll (server `video_ad_every_n_views` ni taqlid qilmaydi — namoyish uchun har HLS klipda).
- * Media — ochiq Apple namunasi HLS; reklama `durationMs` (15 s) da yakunlanadi (pleyer cheklovi).
+ * Media — ochiq 15 s MP4 namunasi (progressive; haqiqiy API'da imzolangan HLS master).
  */
 export function mockVideoAd(): VideoAd {
   return {
@@ -99,7 +99,7 @@ export function mockVideoAd(): VideoAd {
     title: 'Zornavo Premium',
     body: 'Kliplarni reklamasiz koʻring',
     clickUrl: 'https://zornavo.com/premium',
-    mediaUrl: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8',
+    mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
     durationMs: 15_000,
     skippableAfterMs: 5_000,
   };
