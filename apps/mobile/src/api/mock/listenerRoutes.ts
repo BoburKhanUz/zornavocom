@@ -39,6 +39,18 @@ export const MOCK_MOODS = [
   { id: 'romantik', slug: 'romantik', name: 'Romantik', colors: ['#ec4899', '#6d28d9'] as [string, string], t: [4, 8, 9, 13, 15] },
 ];
 
+/** Mock janr → treklardagi janr nomlari (data.ts `genre`). */
+const GENRE_TRACKS: Record<string, string[]> = {
+  'milliy-pop': ['Pop'],
+  maqom: ['Maqom'],
+  'hip-hop': ['Hip-Hop'],
+  raqsbop: ['Pop', 'Hip-Hop'],
+  retro: ['Retro'],
+  toy: ['Pop', 'Estrada'],
+  sokin: ['Maqom', 'Retro'],
+  estrada: ['Estrada'],
+};
+
 const HOUR = 3600_000;
 /** API: tarixda 5 soniyadan qisqa tinglashlar ko'rinmaydi. */
 const HISTORY_MIN_MS = 5000;
@@ -92,7 +104,8 @@ export function createListenerMockRoutes(deps: {
     if (method === 'GET' && parts[0] === 'genres' && parts.length === 2) {
       const g = GENRES.find((x) => x.id === parts[1] || x.slug === parts[1]);
       if (!g) return error(404, 'NOT_FOUND', 'Genre not found');
-      const tracks = TRACKS.filter((t) => TRACK_GENRE.get(t.id) === g.name);
+      const names = GENRE_TRACKS[g.id] ?? [g.name];
+      const tracks = TRACKS.filter((t) => names.includes(TRACK_GENRE.get(t.id) ?? ''));
       const artistIds = new Set(tracks.flatMap((t) => t.artists.map((a) => a.id)));
       const albumIds = new Set(tracks.map((t) => t.album?.id).filter(Boolean));
       return json(200, {
