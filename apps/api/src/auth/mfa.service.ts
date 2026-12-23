@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { authenticator } from 'otplib';
 import { Errors } from '../common/errors/app-exception';
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
-import { randomToken, safeEqual, sha256Hex } from '../common/security/crypto.util';
+import { randomBytes } from 'node:crypto';
+import { safeEqual, sha256Hex } from '../common/security/crypto.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 
 authenticator.options = { step: 30, window: 1, digits: 6 };
 
@@ -16,6 +18,7 @@ export class MfaService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: FieldEncryptionService,
+    private readonly settings: SettingsService,
   ) {}
 
   async startTotpSetup(userId: string, accountLabel: string) {
@@ -40,6 +43,7 @@ export class MfaService {
     if (!factor?.secretEnc) throw Errors.badRequest('MFA_SETUP_NOT_STARTED', '2FA sozlash boshlanmagan');
     const step = this.matchStep(this.crypto.decrypt(factor.secretEnc, factor.id), code);
     if (step === null) throw Errors.badRequest('MFA_INVALID_CODE', 'Kod noto\'g\'ri');
+    const count = await this.settings.get('mfa_recovery_code_count');
     const codes = await this.prisma.$transaction(async (tx) => {
       if (opts.replaceExisting) {
         await tx.mfaFactor.deleteMany({ where: { userId, verifiedAt: { not: null }, id: { not: factor.id } } });
@@ -48,7 +52,7 @@ export class MfaService {
       }
       await tx.mfaFactor.update({ where: { id: factor.id }, data: { verifiedAt: new Date(), lastUsedAt: new Date(), lastUsedStep: BigInt(step) } });
       await tx.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
-      return this.replaceRecoveryCodes(tx, userId);
+      return this.replaceRecoveryCodes(tx, userId, count);
     });
     return codes;
   }
@@ -82,7 +86,19 @@ export class MfaService {
   }
 
   async regenerateRecoveryCodes(userId: string): Promise<string[]> {
-    return this.prisma.$transaction((tx) => this.replaceRecoveryCodes(tx, userId));
+    const count = await this.settings.get('mfa_recovery_code_count');
+    return this.prisma.$transaction((tx) => this.replaceRecoveryCodes(tx, userId, count));
+  }
+
+  /** Zaxira kodlar holati (kodlarning o'zi hech qachon qaytarilmaydi — faqat xesh saqlanadi). */
+  async recoveryStatus(userId: string): Promise<{ mfaEnabled: boolean; remaining: number; total: number; generatedAt: Date | null }> {
+    const [enabled, total, remaining, first] = await Promise.all([
+      this.hasVerifiedFactor(userId),
+      this.prisma.mfaRecoveryCode.count({ where: { userId } }),
+      this.prisma.mfaRecoveryCode.count({ where: { userId, usedAt: null } }),
+      this.prisma.mfaRecoveryCode.findFirst({ where: { userId }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    ]);
+    return { mfaEnabled: enabled, remaining: enabled ? remaining : 0, total: enabled ? total : 0, generatedAt: enabled ? (first?.createdAt ?? null) : null };
   }
 
   async disable(userId: string): Promise<void> {
@@ -112,13 +128,27 @@ export class MfaService {
   private async replaceRecoveryCodes(
     tx: Pick<PrismaService, 'mfaRecoveryCode'>,
     userId: string,
+    count: number,
   ): Promise<string[]> {
     await tx.mfaRecoveryCode.deleteMany({ where: { userId } });
-    const codes = Array.from({ length: 10 }, () => {
-      const raw = randomToken(8).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toLowerCase().padEnd(8, '0');
-      return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
-    });
-    await tx.mfaRecoveryCode.createMany({ data: codes.map((c) => ({ userId, codeHash: this.hashRecovery(c) })) });
-    return codes;
+    const codes = new Set<string>();
+    while (codes.size < count) codes.add(recoveryCode());
+    const list = [...codes];
+    await tx.mfaRecoveryCode.createMany({ data: list.map((c) => ({ userId, codeHash: this.hashRecovery(c) })) });
+    return list;
   }
+}
+
+/** `abcd-2345`: 8 belgi, chalkash belgilarsiz (0/o, 1/l/i yo'q) alfavitdan, kriptografik tasodifiy (~41 bit). */
+const RECOVERY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+export function recoveryCode(): string {
+  const bytes = randomBytes(16);
+  let out = '';
+  // Rad etish usuli (modulo og'ishsiz): 31 belgi → 248 dan katta baytlar tashlanadi.
+  for (const b of bytes) {
+    if (out.length === 8) break;
+    if (b < 248) out += RECOVERY_ALPHABET[b % 31];
+  }
+  if (out.length < 8) return recoveryCode();
+  return `${out.slice(0, 4)}-${out.slice(4)}`;
 }

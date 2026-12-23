@@ -226,7 +226,7 @@ export const studioArtistProfileUpdateSchema = z
     bannerUploadId: uuid,
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
+  .refine((v) => Object.keys(v).length > 0, { message: 'AT_LEAST_ONE_FIELD' });
 export type StudioArtistProfileUpdate = z.infer<typeof studioArtistProfileUpdateSchema>;
 
 // =====================================================================
@@ -420,7 +420,7 @@ export const albumRevisionCreateSchema = z
     trackOrder: z.array(uuid).min(1).max(100),
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
+  .refine((v) => Object.keys(v).length > 0, { message: 'AT_LEAST_ONE_FIELD' });
 /** E'lon qilingan trekni tahrirlash (track_revisions → moderatsiya). */
 export const trackRevisionCreateSchema = z
   .object({
@@ -433,7 +433,7 @@ export const trackRevisionCreateSchema = z
     coverUploadId: uuid,
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
+  .refine((v) => Object.keys(v).length > 0, { message: 'AT_LEAST_ONE_FIELD' });
 export const revisionSchema = z.object({
   id: uuid,
   entityType: z.enum(['album', 'track']),
@@ -484,7 +484,7 @@ export const labelProfileUpdateSchema = z
     bannerUploadId: uuid,
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
+  .refine((v) => Object.keys(v).length > 0, { message: 'AT_LEAST_ONE_FIELD' });
 
 /** Artistni taklif qilish: telefon, email yoki mavjud artist sahifasi (kamida bittasi) — yoki faqat havola. */
 export const labelArtistInviteSchema = z.object({

@@ -675,7 +675,7 @@ describe('Billing (E2E)', () => {
   // ------------------------------------------------------------------ Admin
   it('admin: ruxsatsiz 403, billing.refund + 2FA + step-up bilan qaytarish (Click reversal)', async () => {
     const u = await login();
-    expect((await http({ method: 'GET', url: '/admin/billing/payments', headers: bearer(u.at) })).statusCode).toBe(403);
+    expect((await http({ method: 'GET', url: '/admin/transactions', headers: bearer(u.at) })).statusCode).toBe(403);
 
     // Admin: staff + ruxsatlar + TOTP
     const adminLogin = await login();
@@ -701,9 +701,13 @@ describe('Billing (E2E)', () => {
     const prep = (await clickCall('prepare', clickParams(ref, '7300', 0))).json();
     await clickCall('complete', clickParams(ref, '7300', 1, { merchant_prepare_id: String(prep.merchant_prepare_id) }));
 
-    const list = await http({ method: 'GET', url: `/admin/billing/payments?userId=${u.id}`, headers: bearer(at) });
+    const list = await http({ method: 'GET', url: `/admin/transactions?q=${encodeURIComponent(ref)}`, headers: bearer(at) });
     expect(list.statusCode).toBe(200);
-    expect(list.json().items[0]).toMatchObject({ id: co.paymentId, status: 'succeeded', orderRef: ref });
+    expect(list.json()[0]).toMatchObject({ id: co.paymentId, rawStatus: 'succeeded', providerTxnId: expect.any(String) });
+    // W35: eski `admin/billing/payments*` marshrutlari olib tashlangan.
+    expect((await http({ method: 'GET', url: '/admin/billing/payments', headers: bearer(at) })).statusCode).toBe(404);
+    expect((await http({ method: 'GET', url: `/admin/billing/payments/${co.paymentId}`, headers: bearer(at) })).statusCode).toBe(404);
+    expect((await http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 1, reason: 'test refund' } })).statusCode).toBe(404);
 
     const original = BillingHttp.fetchImpl;
     let providerCalls = 0;
@@ -716,19 +720,19 @@ describe('Billing (E2E)', () => {
       return new Response(JSON.stringify({ error_code: 0, error_note: 'Success', payment_id: 7300 }), { status: 200 });
     }) as typeof fetch;
     try {
-      const tooMuch = await http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 99_000_000, reason: 'test refund' } });
+      const tooMuch = await http({ method: 'POST', url: `/admin/payments/${co.paymentId}/refund`, headers: bearer(at), payload: { amountMinor: '99000000', reason: 'test refund' } });
       expect(tooMuch.json().code).toBe('REFUND_AMOUNT_INVALID');
       // SEC2-06: ikki parallel to'liq qaytarish — provayderga faqat bittasi yuboriladi (ortiqcha qaytarish yo'q).
       const [a, b] = await Promise.all(
-        [0, 1].map(() => http({ method: 'POST', url: `/admin/billing/payments/${co.paymentId}/refunds`, headers: bearer(at), payload: { amountMinor: 2_500_000, reason: 'customer request' } })),
+        [0, 1].map(() => http({ method: 'POST', url: `/admin/payments/${co.paymentId}/refund`, headers: bearer(at), payload: { amountMinor: '2500000', reason: 'customer request' } })),
       );
-      const ok = [a, b].filter((r) => r.statusCode === 200);
-      const rejected = [a, b].filter((r) => r.statusCode !== 200);
+      const ok = [a, b].filter((r) => r.statusCode < 300);
+      const rejected = [a, b].filter((r) => r.statusCode >= 300);
       expect(ok).toHaveLength(1);
       expect(rejected.map((r) => r.json().code)).toEqual(['REFUND_AMOUNT_INVALID']);
       expect(providerCalls).toBe(1);
       const ref1 = ok[0];
-      expect(ref1.json()).toMatchObject({ status: 'succeeded', amountMinor: 2_500_000 });
+      expect(ref1.json()).toMatchObject({ status: 'succeeded', amountMinor: '2500000' });
     } finally {
       BillingHttp.fetchImpl = original;
     }

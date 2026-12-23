@@ -19,6 +19,8 @@ export const publicUserSummarySchema = z.object({
   id: uuid,
   displayName: z.string(),
   avatarUrl: z.string().url().nullable(),
+  /** Ommaviy `@username` (o'rnatilmagan bo'lsa null; eski klient/mocklar uchun ixtiyoriy). Profil manzili — `/u/<username>`. */
+  username: z.string().nullable().optional(),
 });
 export type PublicUserSummary = z.infer<typeof publicUserSummarySchema>;
 

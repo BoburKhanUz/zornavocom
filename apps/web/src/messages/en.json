@@ -695,6 +695,10 @@
         "title": "Recovery codes regenerated",
         "body": "If this wasn't you, change your password now and contact support."
       },
+      "mfa_recovery_code_used": {
+        "title": "Recovery code used to sign in",
+        "body": "Someone signed in to your account with a 2FA recovery code. Codes left: {remaining}. If this wasn't you, change your password now and contact support."
+      },
       "mfa_enrolment_token_issued": {
         "title": "2FA setup link issued",
         "body": "If this wasn't you, change your password now and contact support."

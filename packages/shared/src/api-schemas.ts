@@ -3,6 +3,7 @@ import { httpUrlSchema } from './http-url';
 import { AUTH_PROVIDERS, LOCALES } from './enums';
 import { DEVICE_PLATFORMS, MEDIA_USAGES, MFA_FACTOR_TYPES } from './domain-enums';
 import { bankDetailsSchema } from './studio';
+import { vmsg } from './contracts/validation-codes';
 import {
   AUDIO_QUALITY_PREFERENCES,
   albumSummarySchema,
@@ -92,16 +93,23 @@ export const totpSetupResultSchema = z.object({
 });
 export type TotpSetupResult = z.infer<typeof totpSetupResultSchema>;
 
-export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "Kod 6 xonali bo'lishi kerak") });
+export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/, vmsg('TOTP_CODE_INVALID')) });
+
+/**
+ * 2FA kodi: 6 xonali TOTP yoki zaxira kod (xxxx-xxxx; registr, bo'shliq va chiziqchalar e'tiborsiz).
+ * Xato `message` — `MFA_CODE_INVALID` (4 tilda tarjima klientda).
+ */
+export const MFA_CODE_RE = /^\s*(\d{3}\s?\d{3}|[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4})\s*$/;
+export const mfaCodeField = z.string().min(6, vmsg('MFA_CODE_INVALID')).max(20, vmsg('MFA_CODE_INVALID')).regex(MFA_CODE_RE, vmsg('MFA_CODE_INVALID'));
 
 /** 2FA tasdiqlash: 6 xonali TOTP yoki zaxira kod (xxxx-xxxx). */
-export const mfaVerifySchema = z.object({ code: z.string().min(6).max(20) });
+export const mfaVerifySchema = z.object({ code: mfaCodeField });
 
 export const recoveryCodesSchema = z.object({ recoveryCodes: z.array(z.string()) });
 
 export const stepUpSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('password'), password: z.string().min(1) }),
-  z.object({ method: z.literal('totp'), code: z.string().min(6).max(20) }),
+  z.object({ method: z.literal('totp'), code: mfaCodeField }),
   z.object({ method: z.literal('sms'), code: otpCodeSchema }),
   /** Faqat ijtimoiy usul bilan kirgan foydalanuvchi: allaqachon BOG'LANGAN provayder orqali qayta kirish. */
   z.object({ method: z.literal('google'), idToken: z.string().min(10).max(8192) }),
@@ -124,7 +132,7 @@ export const updateMeSchema = z
     privateSession: z.boolean(),
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
+  .refine((v) => Object.keys(v).length > 0, vmsg('AT_LEAST_ONE_FIELD'));
 export type UpdateMe = z.infer<typeof updateMeSchema>;
 
 // ---------- Katalog: batafsil ----------

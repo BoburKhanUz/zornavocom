@@ -29,3 +29,7 @@ export * from './contracts/monetisation';
 export * from './contracts/listener-parity';
 export * from './contracts/play-reporting';
 export * from './contracts/account';
+export * from './contracts/validation-codes';
+export * from './contracts/usernames';
+export * from './contracts/mfa-recovery';
+export * from './contracts/support-attachments';

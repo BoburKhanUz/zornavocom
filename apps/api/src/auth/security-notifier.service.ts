@@ -8,6 +8,7 @@ export type SecurityEvent =
   | 'mfa_replaced'
   | 'mfa_disabled'
   | 'mfa_recovery_codes_regenerated'
+  | 'mfa_recovery_code_used'
   | 'mfa_enrolment_token_issued'
   | 'login_method_linked'
   | 'login_method_unlinked'

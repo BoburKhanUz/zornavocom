@@ -168,8 +168,8 @@ export class AdminFinanceController {
 
   /**
    * Qaytarish — W6 `BillingRefundService.refund()` ga delegatsiya (yagona qaytarish yo'li: provayder adapteri,
-   * qisman/to'liq, obuna tugatish, entitlement keshi, audit). `POST /admin/billing/payments/:id/refunds` bilan bir xil
-   * mantiq; bu endpoint admin panel shakli (`refundResultSchema`) uchun. Summa berilmasa — qolgan summa to'liq.
+   * qisman/to'liq, obuna tugatish, entitlement keshi, audit). Yagona admin qaytarish endpointi
+   * (eski `POST /admin/billing/payments/:id/refunds` W35 da olib tashlandi), admin panel shakli (`refundResultSchema`). Summa berilmasa — qolgan summa to'liq.
    * Provayderda API orqali qaytarish yo'q — 400 REFUND_UNSUPPORTED (merchant kabinetidan).
    */
   @RequirePermission('billing.refund')

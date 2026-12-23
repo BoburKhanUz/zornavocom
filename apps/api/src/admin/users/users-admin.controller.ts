@@ -52,7 +52,7 @@ export class UsersAdminController {
     return this.users.detail(id, user);
   }
 
-  /** Ban: `days = 0` va `full` — muddatsiz blok. (Eski `POST users/:id/bans` ham ishlaydi.) */
+  /** Ban: `days = 0` va `full` — muddatsiz blok. */
   @RequirePermission('users.block')
   @StepUp(600)
   @Audit('user.ban', { entityType: 'user', entityIdParam: 'id' })

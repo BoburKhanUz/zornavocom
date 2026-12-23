@@ -695,6 +695,10 @@
         "title": "Zaxira kodlar yangilandi",
         "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
       },
+      "mfa_recovery_code_used": {
+        "title": "Zaxira kod bilan kirildi",
+        "body": "Akkauntingizga 2FA zaxira kodi bilan kirildi. Qolgan kodlar: {remaining}. Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+      },
       "mfa_enrolment_token_issued": {
         "title": "2FA sozlash havolasi berildi",
         "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."

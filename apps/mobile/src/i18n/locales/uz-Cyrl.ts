@@ -455,6 +455,8 @@ const uzCyrl: LocaleResource = {
     security_mfa_disabled_body: "Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.",
     security_mfa_recovery_codes_regenerated_title: "Захира кодлар янгиланди",
     security_mfa_recovery_codes_regenerated_body: "Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.",
+    security_mfa_recovery_code_used_title: "Захира код билан кирилди",
+    security_mfa_recovery_code_used_body: "Аккаунтингизга 2FA захира коди билан кирилди. Қолган кодлар: {{remaining}}. Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.",
     security_mfa_enrolment_token_issued_title: "2FA созлаш ҳаволаси берилди",
     security_mfa_enrolment_token_issued_body: "Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.",
     security_login_method_linked_title: "Кириш усули қўшилди",

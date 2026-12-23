@@ -4,11 +4,12 @@
  */
 import { z } from 'zod';
 import { LOCALES } from '../enums';
+import { vmsg } from './validation-codes';
 
 const emailField = z.string().trim().toLowerCase().email().max(254);
 const passwordField = z.string().min(8).max(128);
 /** Email havolasidagi bir martalik token (base64url, 43 belgi). */
-const emailTokenField = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/, 'Token noto\'g\'ri');
+const emailTokenField = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/, vmsg('EMAIL_TOKEN_INVALID'));
 const captchaField = z.string().max(4096).optional();
 
 /** Enumeration'ga qarshi bir xil javob (email mavjudmi-yo'qmi oshkor qilinmaydi). */

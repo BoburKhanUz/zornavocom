@@ -39,8 +39,8 @@ backup) — `infra/SECURITY.md`.
 - **Bekor qilish** (`RevocationService`), har so'rovda `JwtAuthGuard`:
   - sessiya: `sess:revoked:<sid>` (Redis; Redis ishlamasa — DB `sessions.revoked_at`);
   - foydalanuvchi: JWT'dagi `tv` joriy `users.token_version` ga teng bo'lishi shart (Redis kesh `user:tv:<id>`,
-    5 daq.; kesh bo'lmasa yoki Redis ishlamasa — DB). `tokenVersion` oshiriladi: blok (`POST /admin/users/:id/block`),
-    to'liq ban (`.../bans`, `scope=full`), akkauntni o'chirish/anonimlashtirish (`UsersService.anonymize`).
+    5 daq.; kesh bo'lmasa yoki Redis ishlamasa — DB). `tokenVersion` oshiriladi: blok/ban (`POST /admin/users/:id/ban`),
+    to'liq ban (`scope=full`), akkauntni o'chirish/anonimlashtirish (`UsersService.anonymize`).
   - **Fail closed**: bekor qilish belgisi Redis'ga yozilmasa so'rov `503 REVOCATION_UNAVAILABLE` bilan tugaydi
     (avval Redis, keyin DB — "bekor qilindi" deb yolg'on javob berilmaydi; qayta urinish xavfsiz).
 - **Refresh token**: `<sessionId>.<256-bit tasodifiy>`; bazada `sha256(JWT_REFRESH_SECRET:secret)`.
@@ -207,7 +207,7 @@ backup) — `infra/SECURITY.md`.
 - `audit_logs`, `ledger_entries`, `moderation_decisions`, `royalty_track_totals` — **append-only** (DB trigger
   UPDATE/DELETE'ni rad etadi); `track_rights_splits` — faqat oynani yopish; `contract_signatures` — o'chirilmaydi;
   e'lon qilingan shartnoma versiyasi va matni o'zgarmaydi.
-- Audit jurnalini `audit.read` ruxsati borlar o'qiydi (`GET /admin/audit-logs`).
+- Audit jurnalini `audit.read` ruxsati borlar o'qiydi (`GET /admin/audit`).
 
 ## 10. Bog'liqliklar va tekshiruvlar
 

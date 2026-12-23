@@ -4,6 +4,7 @@ import { AUDIO_QUALITIES, type StreamUrl, type UploadRequest, type UploadTicket 
 import { createHmac, randomUUID } from 'node:crypto';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
+import { declaredMatchesContent, isSniffableMime, SNIFF_BYTES } from '../common/security/file-sniff';
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
 import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
@@ -76,7 +77,16 @@ export class MediaService {
       await this.prisma.mediaAsset.update({ where: { id: asset.id }, data: { status: 'failed', errorMessage: 'size mismatch' } });
       throw Errors.badRequest('UPLOAD_SIZE_MISMATCH', 'Fayl hajmi mos emas');
     }
-    // TODO(worker): magic bytes / ffprobe bilan haqiqiy turini tekshirish, keyin `validatedAt` va transkodlash navbati.
+    // Maxfiy hujjatlar (murojaat ilovalari, ariza hujjatlari): haqiqiy turi shu yerda — magic bytes e'lon qilingan
+    // Content-Type bilan mos bo'lishi shart (PDF/PNG/JPEG/WebP). Media (audio/video/rasm) — worker'da (magic + ffprobe).
+    if (asset.kind === 'document' && isSniffableMime(asset.mimeType)) {
+      const head = await this.storage.readHead(asset.bucket, asset.storageKey, SNIFF_BYTES);
+      if (!head || !declaredMatchesContent(asset.mimeType, head)) {
+        await this.prisma.mediaAsset.update({ where: { id: asset.id }, data: { status: 'failed', errorMessage: 'content type mismatch' } });
+        await this.storage.remove(asset.bucket, asset.storageKey);
+        throw Errors.badRequest('UPLOAD_TYPE_MISMATCH', 'Fayl turi e\'lon qilingan turga mos emas');
+      }
+    }
     await this.prisma.mediaAsset.update({ where: { id: asset.id }, data: { status: 'uploaded' } });
     return { assetId, status: 'uploaded' as const };
   }

@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /** Ommaviy ko'rinadigan foydalanuvchi: faol va o'chirilmagan (bloklangan / o'chirilayotgan — 404, mavjudligi oshkor qilinmaydi). */
 const VISIBLE_USER = { status: 'active', deletedAt: null } as const;
-const USER_SELECT = { id: true, displayName: true, createdAt: true, avatar: { select: { storageKey: true } } } as const;
+const USER_SELECT = { id: true, displayName: true, username: true, createdAt: true, avatar: { select: { storageKey: true } } } as const;
 
 /**
  * Ommaviy profil va foydalanuvchiga obuna (`user_follows`). Faqat ommaviy maydonlar qaytariladi:
@@ -25,8 +25,8 @@ export class SocialGraphService {
     return publicMediaUrl(this.config.get('CDN_PUBLIC_URL'), key);
   }
 
-  private summary(u: { id: string; displayName: string; avatar: { storageKey: string } | null }): PublicUserSummary {
-    return { id: u.id, displayName: u.displayName, avatarUrl: this.avatar(u.avatar?.storageKey) };
+  private summary(u: { id: string; displayName: string; username: string | null; avatar: { storageKey: string } | null }): PublicUserSummary {
+    return { id: u.id, displayName: u.displayName, avatarUrl: this.avatar(u.avatar?.storageKey), username: u.username };
   }
 
   private async visibleUser(id: string) {

@@ -32,6 +32,7 @@ import {
   phoneOtpRequestSchema,
   phoneOtpVerifySchema,
   recoveryCodesSchema,
+  mfaRecoveryStatusSchema,
   refreshRequestSchema,
   sessionSchema,
   stepUpSchema,
@@ -432,6 +433,14 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     return this.auth.verifyMfa(user, body.code, { req, reply });
+  }
+
+  /** Qolgan zaxira kodlar soni (kodlarning o'zi qaytarilmaydi). */
+  @ApiBearerAuth()
+  @Get('mfa/recovery-codes')
+  @ApiZodResponse(mfaRecoveryStatusSchema)
+  recoveryStatus(@CurrentUser() user: AuthUser) {
+    return this.auth.recoveryStatus(user);
   }
 
   @ApiBearerAuth()

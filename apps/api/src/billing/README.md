@@ -40,8 +40,8 @@ const ent = await this.billing.getEntitlement(userId);
 | `POST /billing/webhooks/click/{prepare,complete}` | public + MD5 sign + IP | Click SHOP API (form-urlencoded) |
 | `POST /billing/webhooks/uzum/{check,create,confirm,reverse,status}` | public + Basic (+HMAC) + IP | Uzum Bank merchant API |
 | `POST /billing/webhooks/octo` | public + imzo + IP + server-server tekshiruv | Octo (xalqaro kartalar) |
-| `GET /admin/billing/payments[/:id]` | `billing.read` + 2FA | |
-| `POST /admin/billing/payments/:id/refunds` | `billing.refund` + 2FA + step-up + audit | `BillingRefundService.refund` |
+| `GET /admin/transactions` | `billing.read` + 2FA | admin-finance.controller |
+| `POST /admin/payments/:id/refund` | `billing.refund` + 2FA + step-up + audit | `BillingRefundService.refund` |
 
 ## Provayderlar
 - **Payme** — Merchant API to'liq: `CheckPerformTransaction` (fiskal `detail` bilan), `CreateTransaction`,

@@ -245,11 +245,13 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     await expect(prisma.auditLog.delete({ where: { id: logs[0].id } })).rejects.toThrow();
 
     // audit.read yo'q → 403; ruxsat berilib kesh tozalansa → 200.
-    expect((await http({ method: 'GET', url: '/admin/audit-logs', headers: bearer(at) })).statusCode).toBe(403);
+    expect((await http({ method: 'GET', url: '/admin/audit', headers: bearer(at) })).statusCode).toBe(403);
     const auditPerm = await prisma.permission.create({ data: { code: 'audit.read', group: 'system' } });
     await prisma.rolePermission.create({ data: { adminRoleId: opsRole.id, permissionId: auditPerm.id } });
     await app.get(PermissionService).invalidate(userId);
-    expect((await http({ method: 'GET', url: '/admin/audit-logs', headers: bearer(at) })).statusCode).toBe(200);
+    expect((await http({ method: 'GET', url: '/admin/audit', headers: bearer(at) })).statusCode).toBe(200);
+    // W35: eski `/admin/audit-logs` olib tashlangan.
+    expect((await http({ method: 'GET', url: '/admin/audit-logs', headers: bearer(at) })).statusCode).toBe(404);
     const listener = (await phoneLogin('+998901000007')).json();
     expect((await http({ method: 'GET', url: '/admin/settings', headers: bearer(listener.tokens.accessToken) })).statusCode).toBe(403);
   });

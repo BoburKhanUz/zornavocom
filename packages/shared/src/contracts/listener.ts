@@ -141,7 +141,7 @@ export const updatePlaylistSchema = z
     coverColor: z.string().max(120).nullable(),
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
+  .refine((v) => Object.keys(v).length > 0, { message: 'AT_LEAST_ONE_FIELD' });
 export type UpdatePlaylist = z.infer<typeof updatePlaylistSchema>;
 
 export const addPlaylistTracksSchema = z.object({

@@ -12,30 +12,15 @@ import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { requiresFourEyes } from '../settings/settings.registry';
 import { SettingsService } from '../settings/settings.service';
-import { UsersService } from '../users/users.service';
 import { ApprovalService } from './approval.service';
-import { UsersAdminService } from './users/users-admin.service';
 
 const settingBody = z.object({ value: z.unknown(), reason: z.string().max(500).optional() });
-const auditQuery = z.object({
-  entityType: z.string().max(64).optional(),
-  entityId: z.string().max(128).optional(),
-  actorUserId: z.string().uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
-  before: z.string().datetime().optional(),
-});
 const approvalsQuery = z.object({
   status: z.enum(APPROVAL_STATUSES).optional(),
   action: z.string().max(64).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 const decisionBody = z.object({ note: z.string().max(1000).optional() }).nullish().transform((v) => ({ note: v?.note }));
-const blockBody = z.object({ reason: z.string().min(3).max(1000) });
-const banBody = z.object({
-  scope: z.enum(['full', 'comments', 'uploads', 'payments']).default('full'),
-  reason: z.string().min(3).max(1000),
-  until: z.string().datetime().nullish(),
-});
 
 /**
  * Admin panel uchun boshlang'ich endpointlar. Hammasi: staff + 2FA + admin ruxsati (RolesGuard), o'zgartirishlar — step-up + audit.
@@ -55,9 +40,7 @@ export class AdminController {
     private readonly settings: SettingsService,
     private readonly prisma: PrismaService,
     private readonly approvals: ApprovalService,
-    private readonly users: UsersService,
     private readonly auth: AuthService,
-    private readonly usersAdmin: UsersAdminService,
   ) {}
 
   @RequirePermission('settings.manage')
@@ -135,30 +118,9 @@ export class AdminController {
     return this.approvals.reject(id, user, body.note);
   }
 
-  // ---------- Foydalanuvchilar: blok / ban (tokenlar darhol bekor) ----------
-
-  @RequirePermission('users.block')
-  @StepUp(600)
-  @Audit('user.block', { entityType: 'user', entityIdParam: 'id' })
-  @Post('users/:id/block')
-  @HttpCode(204)
-  @ApiZodBody(blockBody)
-  async blockUser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(blockBody) _body: z.infer<typeof blockBody>, @CurrentUser() user: AuthUser) {
-    if (id === user.id) throw Errors.forbidden('O\'zingizni bloklay olmaysiz', 'FOUR_EYES_SELF');
-    await this.usersAdmin.assertNotPrivileged(id, user);
-    await this.users.block(id);
-  }
-
-  @RequirePermission('users.block')
-  @StepUp(600)
-  @Audit('user.ban', { entityType: 'user', entityIdParam: 'id' })
-  @Post('users/:id/bans')
-  @ApiZodBody(banBody)
-  async banUser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(banBody) body: z.infer<typeof banBody>, @CurrentUser() user: AuthUser) {
-    if (id === user.id) throw Errors.forbidden('O\'zingizni ban qila olmaysiz', 'FOUR_EYES_SELF');
-    await this.usersAdmin.assertNotPrivileged(id, user);
-    return this.users.ban(id, { scope: body.scope, reason: body.reason, until: body.until ? new Date(body.until) : null, createdById: user.id });
-  }
+  // Blok / ban — `POST /admin/users/:id/ban|unban` (users-admin.controller). Eski `users/:id/block`, `users/:id/bans`,
+  // `audit-logs` (→ `GET /admin/audit`) va `admin/billing/payments*` (→ `/admin/transactions`, `/admin/payments/:id/refund`)
+  // marshrutlari W35 da olib tashlandi: hech bir klient ishlatmasdi.
 
   /** Xodimning birinchi 2FA omili uchun bir martalik enrolment tokeni (shaxsan topshiriladi, 24 soat). */
   @RequirePermission('admins.manage')
@@ -168,21 +130,5 @@ export class AdminController {
   @Header('Cache-Control', 'no-store')
   issueMfaEnrolmentToken(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
     return this.auth.issueMfaEnrolmentToken(user, id, req);
-  }
-
-  @RequirePermission('audit.read')
-  @Get('audit-logs')
-  @ApiZodQuery(auditQuery)
-  auditLogs(@ZodQuery(auditQuery) q: z.infer<typeof auditQuery>) {
-    return this.prisma.auditLog.findMany({
-      where: {
-        entityType: q.entityType,
-        entityId: q.entityId,
-        actorUserId: q.actorUserId,
-        ...(q.before ? { createdAt: { lt: new Date(q.before) } } : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      take: q.limit,
-    });
   }
 }
