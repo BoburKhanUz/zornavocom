@@ -5,6 +5,9 @@ export interface TrackMenuContext {
   /** foydalanuvchi pleylisti ichida bo'lsa — "olib tashlash" bandi */
   playlistId?: string;
   onRemove?: () => void;
+  /** Sudrab tartiblashning klaviatura/menyu muqobili (birinchi/oxirgi elementda berilmaydi). */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }
 
 interface ContextMenuState {

@@ -233,7 +233,7 @@ describe('uyqu taymeri, crossfade va gapless', () => {
     authed = true;
   });
 
-  it('N daqiqadan keyin ijroni to\'xtatadi va bekor qilinadi', async () => {
+  it("N daqiqadan keyin ijroni to'xtatadi va bekor qilinadi", async () => {
     vi.useFakeTimers();
     try {
       const onSleep = vi.fn();
@@ -268,14 +268,17 @@ describe('uyqu taymeri, crossfade va gapless', () => {
     expect(store.getState().sleepAtTrackEnd).toBe(false);
   });
 
-  it('gapless: oxiriga yaqin keyingi trek oldindan yuklanadi va qayta so\'ralmaydi', async () => {
+  it("gapless: oxiriga yaqin keyingi trek oldindan yuklanadi va qayta so'ralmaydi", async () => {
     const resolve = vi.fn(async (t: TrackSummary) => ({
       url: `stream:${t.title}`,
       type: 'hls' as const,
       quality: 'normal' as const,
       expiresAt: null,
     }));
-    const store = setup({ resolveStream: resolve, audioPrefs: () => ({ crossfadeSec: 0, gapless: true }) });
+    const store = setup({
+      resolveStream: resolve,
+      audioPrefs: () => ({ crossfadeSec: 0, gapless: true }),
+    });
     await store.getState().playQueue(tracks, 0);
     store.setState({ duration: 200 });
     engine.events.onTime(100);
@@ -313,4 +316,3 @@ describe('uyqu taymeri, crossfade va gapless', () => {
     expect(engine.preloaded).toEqual([]);
   });
 });
-

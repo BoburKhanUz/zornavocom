@@ -8,6 +8,7 @@ import { MfaModal } from '@/components/auth/mfa-modal';
 import { FullPlayer } from '@/components/player/full-player';
 import { MiniPlayer, PlayerBar } from '@/components/player/player-bar';
 import { PlayerController } from '@/components/player/player-controller';
+import { ShortcutsDialog } from '@/components/player/shortcuts';
 import { QueuePanel } from '@/components/player/queue-panel';
 import { CreatePlaylistDialog } from '@/components/playlist/create-playlist-dialog';
 import { CommandPalette } from '@/components/search/command-palette';
@@ -21,6 +22,7 @@ import { useUi } from '@/stores/ui';
 import { usePlayer } from '@/stores/player-instance';
 import { Header } from './header';
 import { MobileNav } from './mobile-nav';
+import { RouteFocus } from './route-focus';
 import { Sidebar } from './sidebar';
 import { Toaster } from './toaster';
 
@@ -68,7 +70,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <TrackContextMenuHost />
       <Toaster />
       <CookieNotice />
+      <ShortcutsDialog />
       <PlayerController />
+      <RouteFocus />
     </MotionConfig>
   );
 }

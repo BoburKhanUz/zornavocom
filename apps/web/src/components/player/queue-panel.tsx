@@ -202,7 +202,7 @@ export function QueuePanel() {
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: '100%', opacity: 0.6 }}
           transition={{ type: 'spring', stiffness: 380, damping: 40 }}
-          className="fixed bottom-[var(--player-h)] right-0 top-0 z-30 hidden w-[360px] flex-col border-l border-white/[0.06] bg-surface/95 backdrop-blur-xl md:flex"
+          className="print:hidden fixed bottom-[var(--player-h)] right-0 top-0 z-30 hidden w-[360px] flex-col border-l border-white/[0.06] bg-surface/95 backdrop-blur-xl md:flex"
         >
           <div className="flex h-[var(--header-h)] shrink-0 items-center justify-between px-5">
             <h2 className="text-lg font-bold">{t('title')}</h2>

@@ -17,7 +17,7 @@ describe('audio DSP', () => {
     expect(dbToGain(6)).toBeCloseTo(1.995, 3);
   });
 
-  it('normallashtirish: o\'chiq/o\'lchanmagan → 1; WebAudio yo\'q — faqat pasaytirish', () => {
+  it("normallashtirish: o'chiq/o'lchanmagan → 1; WebAudio yo'q — faqat pasaytirish", () => {
     expect(normalizationGain(-6, false, true)).toBe(1);
     expect(normalizationGain(null, true, true)).toBe(1);
     expect(normalizationGain(undefined, true, true)).toBe(1);

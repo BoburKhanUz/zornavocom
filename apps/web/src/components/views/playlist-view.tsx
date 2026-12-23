@@ -20,15 +20,17 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { TrackSummary } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GripVertical, ListMusic, Lock, Globe2, Shuffle, Trash2 } from 'lucide-react';
+import { GripVertical, ListMusic, Lock, Globe2, Shuffle, Trash2, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { usePlayContext } from '@/components/cards/use-play-context';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { TrackList } from '@/components/track/track-list';
 import { TrackRow } from '@/components/track/track-row';
+import { CollabDialog, JoinBanner } from '@/components/playlist/collab-panel';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { PlayButton } from '@/components/ui/play-button';
 import { HeroSkeleton, TrackListSkeleton } from '@/components/ui/skeletons';
@@ -50,11 +52,15 @@ function SortableTrack({
   index,
   onPlay,
   onRemove,
+  onMoveUp,
+  onMoveDown,
 }: {
   track: TrackSummary;
   index: number;
   onPlay(i: number): void;
   onRemove(): void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }) {
   const t = useTranslations('queue');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -71,7 +77,7 @@ function SortableTrack({
         index={index}
         onPlay={onPlay}
         tabIndex={index === 0 ? 0 : -1}
-        menuContext={{ onRemove }}
+        menuContext={{ onRemove, onMoveUp, onMoveDown }}
         dragHandle={
           <button
             type="button"
@@ -139,13 +145,49 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
     }, 6000);
   };
 
+  const moveTo = (from: number, to: number) => {
+    if (from < 0 || to < 0 || from === to || to >= playlist.tracks.length) return;
+    const next = arrayMove(playlist.tracks, from, to);
+    setTracks(next);
+    reorder.mutate(next.map((x) => x.id));
+  };
+
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
     const from = playlist.tracks.findIndex((x) => x.id === e.active.id);
     const to = playlist.tracks.findIndex((x) => x.id === e.over!.id);
-    const next = arrayMove(playlist.tracks, from, to);
-    setTracks(next);
-    reorder.mutate(next.map((x) => x.id));
+    moveTo(from, to);
+  };
+
+  const titleOf = (id: string | number) => playlist.tracks.find((x) => x.id === id)?.title ?? '';
+  const posOf = (id: string | number) => playlist.tracks.findIndex((x) => x.id === id) + 1;
+  // dnd-kit ekran o'quvchi e'lonlari (standart inglizcha matnlar o'rniga)
+  const accessibility = {
+    screenReaderInstructions: { draggable: t('dnd.instructions') },
+    announcements: {
+      onDragStart: ({ active }: { active: { id: string | number } }) =>
+        t('dnd.picked', { title: titleOf(active.id), position: posOf(active.id) }),
+      onDragOver: ({
+        active,
+        over,
+      }: {
+        active: { id: string | number };
+        over: { id: string | number } | null;
+      }) =>
+        over ? t('dnd.over', { title: titleOf(active.id), position: posOf(over.id) }) : undefined,
+      onDragEnd: ({
+        active,
+        over,
+      }: {
+        active: { id: string | number };
+        over: { id: string | number } | null;
+      }) =>
+        over
+          ? t('dnd.dropped', { title: titleOf(active.id), position: posOf(over.id) })
+          : t('dnd.cancelled', { title: titleOf(active.id) }),
+      onDragCancel: ({ active }: { active: { id: string | number } }) =>
+        t('dnd.cancelled', { title: titleOf(active.id) }),
+    },
   };
 
   const onPlay = (i: number) =>
@@ -153,7 +195,12 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
   return (
     <>
       <p className="mb-2 px-3 text-xs text-fg-3">{t('playlist.reorderHint')}</p>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+        accessibility={accessibility}
+      >
         <SortableContext items={tracks.map((x) => x.id)} strategy={verticalListSortingStrategy}>
           <div role="list" aria-label={playlist.title} className="space-y-px">
             {tracks.map((track, i) => (
@@ -163,6 +210,8 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
                 index={i}
                 onPlay={onPlay}
                 onRemove={() => remove(track)}
+                onMoveUp={i > 0 ? () => moveTo(i, i - 1) : undefined}
+                onMoveDown={i < tracks.length - 1 ? () => moveTo(i, i + 1) : undefined}
               />
             ))}
           </div>
@@ -172,14 +221,16 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
   );
 }
 
-export function PlaylistView({ id }: { id: string }) {
+export function PlaylistView({ id, collabToken }: { id: string; collabToken?: string }) {
   const t = useTranslations();
   const router = useRouter();
   const qc = useQueryClient();
   const user = useAuth((s) => s.user);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [collabOpen, setCollabOpen] = useState(false);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: qk.playlist(id),
-    queryFn: () => api.playlist(id),
+    queryFn: () => api.playlist(id, collabToken ? { token: collabToken } : undefined),
   });
   const color = useDominantColor(data?.coverUrl);
   usePageChrome(data?.title, data ? color : null);
@@ -193,6 +244,9 @@ export function PlaylistView({ id }: { id: string }) {
     () => Boolean(data && !data.editorial && user && data.owner?.id === user.id),
     [data, user],
   );
+  // Treklarni tahrirlash: egasi yoki hamkor (API `canEdit`; eski javoblarda — egasi)
+  const canEdit = Boolean(data && !data.editorial && (data.canEdit ?? own));
+  const showJoin = Boolean(collabToken && data && !own && !data.isCollaborator);
 
   if (isError)
     return isApiError(error) && error.statusCode === 404 ? (
@@ -219,6 +273,7 @@ export function PlaylistView({ id }: { id: string }) {
       router.push('/library');
     } catch {
       toast({ message: t('toast.error'), tone: 'error' });
+      throw new Error('delete failed');
     }
   };
 
@@ -234,6 +289,15 @@ export function PlaylistView({ id }: { id: string }) {
           <>
             <span className="font-bold text-white">{data.owner?.displayName || 'Zornavo'}</span>
             <Dot />
+            {data.collaborative && (
+              <>
+                <span className="inline-flex items-center gap-1" data-testid="collab-badge">
+                  <Users className="size-3.5" aria-hidden />
+                  {t('collab.badge')}
+                </span>
+                <Dot />
+              </>
+            )}
             {!data.editorial && (
               <>
                 <span className="inline-flex items-center gap-1">
@@ -284,26 +348,50 @@ export function PlaylistView({ id }: { id: string }) {
         >
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
+        {(own || data.isCollaborator) && (
+          <IconButton
+            label={t('collab.title')}
+            size="lg"
+            onClick={() => setCollabOpen(true)}
+            className="ml-auto"
+            active={Boolean(data.collaborative)}
+            data-testid="collab-open"
+          >
+            <Users className="size-5" aria-hidden />
+          </IconButton>
+        )}
         {own && (
           <IconButton
             label={t('playlist.delete')}
             size="lg"
-            onClick={() => void deletePlaylist()}
-            className="ml-auto"
+            onClick={() => setConfirmDelete(true)}
+            data-testid="playlist-delete"
           >
             <Trash2 className="size-5" aria-hidden />
           </IconButton>
         )}
       </ActionBar>
+      {showJoin && collabToken && <JoinBanner playlist={data} token={collabToken} />}
+      {(own || data.isCollaborator) && (
+        <CollabDialog playlist={data} open={collabOpen} onClose={() => setCollabOpen(false)} />
+      )}
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={deletePlaylist}
+        title={t('playlist.deleteTitle', { title: data.title })}
+        description={t('playlist.deleteText')}
+        confirmLabel={t('playlist.deleteConfirm')}
+      />
       <div className="px-2 pb-10 md:px-4 lg:px-6">
         {data.tracks.length === 0 ? (
           <EmptyState
             icon={ListMusic}
             title={t('playlist.empty')}
             description={t('playlist.emptyHint')}
-            action={{ label: t('playlist.emptyAction'), href: '/search' }}
+            action={canEdit ? { label: t('playlist.emptyAction'), href: '/search' } : undefined}
           />
-        ) : own ? (
+        ) : canEdit ? (
           <EditableTracks playlist={data} />
         ) : (
           <TrackList

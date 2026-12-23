@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
+import { Music2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ArtistCard, GenreTile, PlaylistCard, ReleaseCard } from '@/components/cards/catalog-cards';
@@ -12,7 +13,7 @@ import { CoverImage } from '@/components/ui/cover-image';
 import { PlayPauseIcon } from '@/components/ui/play-button';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
 import { HeroSkeleton, ShelfSkeleton, Skel, TrackListSkeleton } from '@/components/ui/skeletons';
-import { ErrorState } from '@/components/ui/states';
+import { EmptyState, ErrorState } from '@/components/ui/states';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useIsAuthed } from '@/hooks/use-library';
 import { api } from '@/lib/api';
@@ -151,56 +152,79 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
           <TrackListSkeleton rows={5} />
           <ShelfSkeleton />
         </>
+      ) : !data.premiere &&
+        !data.trending.length &&
+        !data.newReleases.length &&
+        !data.collections.length &&
+        !data.popularArtists.length ? (
+        <EmptyState
+          icon={Music2}
+          title={t('home.empty')}
+          description={t('home.emptyHint')}
+          action={{ label: t('nav.search'), href: '/search' }}
+        />
       ) : (
         <>
           {data.premiere && <Premiere premiere={data.premiere} />}
           {authed && <QuickPicks feed={data} />}
-          <section aria-labelledby="trending">
-            <SectionHeader title={t('home.trending')} href="/charts" id="trending" />
-            <div className="grid gap-x-8 xl:grid-cols-2">
-              <TrackList
-                tracks={data.trending.slice(0, 5)}
-                source="recommendation"
-                showAlbum={false}
-                contextId="home-trending"
-                label={t('home.trending')}
-              />
-              <TrackList
-                tracks={data.trending.slice(5, 10)}
-                source="recommendation"
-                showAlbum={false}
-                contextId="home-trending-2"
-                label={t('home.trending')}
-                renderIndex={(_t, i) => i + 6}
-                className="max-xl:hidden"
-              />
-            </div>
-          </section>
-          <Shelf title={t('home.newReleases')}>
-            {data.newReleases.map((a, i) => (
-              <ReleaseCard key={a.id} album={a} priority={i < 4} />
-            ))}
-          </Shelf>
-          <Shelf title={t('home.collections')}>
-            {data.collections.map((p) => (
-              <PlaylistCard key={p.id} playlist={p} />
-            ))}
-          </Shelf>
-          <Shelf title={t('home.popularArtists')}>
-            {data.popularArtists.map((a) => (
-              <ArtistCard key={a.id} artist={a} />
-            ))}
-          </Shelf>
-          <section aria-labelledby="genres-home">
-            <SectionHeader title={t('home.browseGenres')} href="/genres" id="genres-home" />
-            <div
-              className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5')}
-            >
-              {data.genres.slice(0, 8).map((g) => (
-                <GenreTile key={g.id} genre={g} />
+          {data.trending.length > 0 && (
+            <section aria-labelledby="trending">
+              <SectionHeader title={t('home.trending')} href="/charts" id="trending" />
+              <div className="grid gap-x-8 xl:grid-cols-2">
+                <TrackList
+                  tracks={data.trending.slice(0, 5)}
+                  source="recommendation"
+                  showAlbum={false}
+                  contextId="home-trending"
+                  label={t('home.trending')}
+                />
+                <TrackList
+                  tracks={data.trending.slice(5, 10)}
+                  source="recommendation"
+                  showAlbum={false}
+                  contextId="home-trending-2"
+                  label={t('home.trending')}
+                  renderIndex={(_t, i) => i + 6}
+                  className="max-xl:hidden"
+                />
+              </div>
+            </section>
+          )}
+          {data.newReleases.length > 0 && (
+            <Shelf title={t('home.newReleases')}>
+              {data.newReleases.map((a, i) => (
+                <ReleaseCard key={a.id} album={a} priority={i < 4} />
               ))}
-            </div>
-          </section>
+            </Shelf>
+          )}
+          {data.collections.length > 0 && (
+            <Shelf title={t('home.collections')}>
+              {data.collections.map((p) => (
+                <PlaylistCard key={p.id} playlist={p} />
+              ))}
+            </Shelf>
+          )}
+          {data.popularArtists.length > 0 && (
+            <Shelf title={t('home.popularArtists')}>
+              {data.popularArtists.map((a) => (
+                <ArtistCard key={a.id} artist={a} />
+              ))}
+            </Shelf>
+          )}
+          {data.genres.length > 0 && (
+            <section aria-labelledby="genres-home">
+              <SectionHeader title={t('home.browseGenres')} href="/genres" id="genres-home" />
+              <div
+                className={cn(
+                  'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5',
+                )}
+              >
+                {data.genres.slice(0, 8).map((g) => (
+                  <GenreTile key={g.id} genre={g} />
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

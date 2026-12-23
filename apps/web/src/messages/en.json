@@ -62,7 +62,9 @@
     "collections": "For every mood",
     "popularArtists": "Popular artists",
     "browseGenres": "Browse by genre",
-    "recentlyPlayed": "Recently played"
+    "recentlyPlayed": "Recently played",
+    "empty": "Nothing here yet",
+    "emptyHint": "The catalog is being filled. Use search to find your favourite artists."
   },
   "player": {
     "play": "Play",
@@ -141,7 +143,9 @@
     "unlike": "Remove from Liked Songs",
     "removeFromPlaylist": "Remove from this playlist",
     "moreFor": "More options for {title}",
-    "noPlaylists": "You don’t have any playlists yet"
+    "noPlaylists": "You don’t have any playlists yet",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "artist": {
     "monthlyListeners": "{count} monthly listeners",
@@ -155,7 +159,8 @@
     "verified": "Verified artist",
     "label": "Artist",
     "showMore": "See more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "noTracks": "This artist hasn’t released any songs yet"
   },
   "album": {
     "type": {
@@ -183,7 +188,10 @@
     "reorderHint": "Drag songs to change their order",
     "name": "Playlist name",
     "namePlaceholder": "e.g. Road trip",
-    "createTitle": "New playlist"
+    "createTitle": "New playlist",
+    "deleteTitle": "Delete “{title}”?",
+    "deleteText": "The playlist will be removed from your library and for its followers. This can’t be undone.",
+    "deleteConfirm": "Delete"
   },
   "library": {
     "title": "Library",
@@ -226,13 +234,16 @@
   },
   "genres": {
     "title": "Genres",
-    "subtitle": "Music for every mood"
+    "subtitle": "Music for every mood",
+    "empty": "No genres yet",
+    "emptyHint": "Genres will appear here soon."
   },
   "genre": {
     "topTracks": "Most played",
     "albums": "Albums",
     "artists": "Artists",
-    "playlists": "Playlists"
+    "playlists": "Playlists",
+    "empty": "No songs in this genre yet"
   },
   "charts": {
     "title": "Charts",
@@ -245,7 +256,9 @@
     "up": "Up {count}",
     "down": "Down {count}",
     "same": "No change",
-    "rank": "Rank"
+    "rank": "Rank",
+    "empty": "The chart isn’t ready yet",
+    "emptyHint": "Once there are enough plays, the most popular songs will appear here."
   },
   "settings": {
     "title": "Settings",
@@ -282,7 +295,10 @@
       "track": "Next / previous song",
       "volume": "Volume up / down",
       "mute": "Mute",
-      "search": "Search"
+      "search": "Focus search",
+      "like": "Like song",
+      "palette": "Quick search",
+      "help": "Show shortcuts"
     },
     "saved": "Saved",
     "security": {
@@ -310,6 +326,28 @@
       "emailChangeSent": "We sent a confirmation link to {email}",
       "needsTotp": "Two-step verification is on: this action needs your authenticator code",
       "justNow": "just now"
+    },
+    "shortcutsHint": "Shortcuts are disabled while typing. Press “?” anywhere to see this list.",
+    "saveFailed": "Couldn’t save. Please try again",
+    "normalize": "Normalize volume",
+    "normalizeHint": "Play all songs at a similar loudness",
+    "gapless": "Gapless playback",
+    "gaplessHint": "The next song is preloaded and starts without a gap",
+    "crossfade": "Crossfade",
+    "crossfadeHint": "Blend the end of a song into the next one",
+    "off": "Off",
+    "seconds": "{count} s",
+    "eq": "Equalizer",
+    "eqHint": "Choose a sound profile (saved on this device)",
+    "eqPresets": {
+      "flat": "Flat",
+      "bass": "Bass boost",
+      "treble": "Treble boost",
+      "vocal": "Vocal",
+      "pop": "Pop",
+      "rock": "Rock",
+      "electronic": "Electronic",
+      "acoustic": "Acoustic"
     }
   },
   "auth": {
@@ -664,7 +702,8 @@
     "trackList": "Song list",
     "playerRegion": "Player",
     "cover": "Cover of {title}",
-    "nowPlayingIndicator": "Now playing"
+    "nowPlayingIndicator": "Now playing",
+    "pageChanged": "{title} page opened"
   },
   "legal": {
     "terms": "Terms of use",
@@ -752,5 +791,61 @@
       "days": "{count, plural, one {# day ago} other {# days ago}}",
       "yesterday": "yesterday"
     }
+  },
+  "sleep": {
+    "title": "Sleep timer",
+    "minutes": "{minutes} minutes",
+    "endOfTrack": "End of song",
+    "off": "Turn off timer",
+    "set": "Playback will stop in {minutes} minutes",
+    "setTrack": "Playback will stop at the end of this song",
+    "cancelled": "Sleep timer turned off",
+    "activeMinutes": "Sleep timer: {minutes} min left",
+    "activeTrack": "Sleep timer: end of song",
+    "stopped": "Sleep timer: playback stopped"
+  },
+  "dnd": {
+    "instructions": "Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel.",
+    "picked": "Picked up {title} at position {position}",
+    "over": "{title} moved to position {position}",
+    "dropped": "{title} dropped at position {position}",
+    "cancelled": "Moving {title} was cancelled"
+  },
+  "collab": {
+    "title": "Collaborators",
+    "badge": "Collaborative",
+    "ownerHint": "Invite friends — they can add, remove and reorder songs.",
+    "collaboratorHint": "You can add and reorder songs in this playlist.",
+    "settings": "Collaboration",
+    "toggle": "Collaborative playlist",
+    "toggleHint": "People with the link can join as collaborators",
+    "copyLink": "Copy invite link",
+    "resetLink": "Reset link",
+    "members": "Members",
+    "owner": "Owner",
+    "joined": "Joined {date}",
+    "remove": "Remove {name}",
+    "emptyShare": "No one has joined yet. Send the link to your friends.",
+    "emptyOff": "Collaboration is off",
+    "leave": "Leave playlist",
+    "removeTitle": "Remove {name} as a collaborator?",
+    "removeText": "They will no longer be able to edit this playlist. Songs they added will stay.",
+    "removeConfirm": "Remove",
+    "leaveTitle": "Leave this playlist?",
+    "leaveText": "You’ll need a new invite from the owner to rejoin.",
+    "leaveConfirm": "Leave",
+    "disableTitle": "Turn off collaboration?",
+    "disableText": "All collaborators will be removed and the invite link will stop working.",
+    "disableConfirm": "Turn off",
+    "enabled": "Collaboration turned on",
+    "disabled": "Collaboration turned off",
+    "linkReset": "New link created — the old one no longer works",
+    "linkCopied": "Invite link copied",
+    "removed": "{name} was removed",
+    "left": "You left the playlist",
+    "inviteTitle": "Collaboration invite",
+    "inviteText": "{name} invited you to build this playlist together.",
+    "join": "Join",
+    "joinedToast": "You’re now a collaborator on this playlist"
   }
 }

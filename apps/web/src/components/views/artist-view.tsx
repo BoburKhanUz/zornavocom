@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
-import { Shuffle } from 'lucide-react';
+import { Music2, Shuffle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AlbumCard, ArtistCard } from '@/components/cards/catalog-cards';
@@ -15,7 +15,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { PlayButton } from '@/components/ui/play-button';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
 import { HeroSkeleton, TrackListSkeleton } from '@/components/ui/skeletons';
-import { ErrorState } from '@/components/ui/states';
+import { EmptyState, ErrorState } from '@/components/ui/states';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useFollow } from '@/hooks/use-library';
 import { api, isApiError } from '@/lib/api';
@@ -136,13 +136,17 @@ export function ArtistView({ id }: { id: string }) {
         <section aria-labelledby="popular">
           <SectionHeader title={t('artist.popular')} id="popular" />
           <div className="-mx-2">
-            <TrackList
-              tracks={top}
-              source="artist"
-              contextId={id}
-              showPlays
-              label={t('artist.popular')}
-            />
+            {top.length === 0 ? (
+              <EmptyState icon={Music2} title={t('artist.noTracks')} className="py-8" />
+            ) : (
+              <TrackList
+                tracks={top}
+                source="artist"
+                contextId={id}
+                showPlays
+                label={t('artist.popular')}
+              />
+            )}
           </div>
           {data.topTracks.length > 5 && (
             <button

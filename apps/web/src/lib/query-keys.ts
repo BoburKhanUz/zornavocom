@@ -17,4 +17,6 @@ export const qk = {
   notificationsAll: ['notifications'] as const,
   unreadCount: ['notifications', 'unread'] as const,
   notificationPrefs: ['notifications', 'prefs'] as const,
+  entitlements: ['player', 'entitlements'] as const,
+  collaborators: (id: string) => ['playlist', id, 'collaborators'] as const,
 };

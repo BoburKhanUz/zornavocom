@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { Music2, Shapes } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { AlbumCard, ArtistCard, GenreTile, PlaylistCard } from '@/components/cards/catalog-cards';
 import { usePlayContext } from '@/components/cards/use-play-context';
@@ -10,7 +11,7 @@ import { TrackList } from '@/components/track/track-list';
 import { PlayButton } from '@/components/ui/play-button';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
 import { Skel, TrackListSkeleton } from '@/components/ui/skeletons';
-import { ErrorState } from '@/components/ui/states';
+import { EmptyState, ErrorState } from '@/components/ui/states';
 import { api, isApiError } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 import { NotFoundState } from './not-found-state';
@@ -28,6 +29,8 @@ export function GenresView() {
       <p className="mt-1.5 text-fg-2">{t('subtitle')}</p>
       {isError ? (
         <ErrorState onRetry={() => void refetch()} />
+      ) : data && data.length === 0 ? (
+        <EmptyState icon={Shapes} title={t('empty')} description={t('emptyHint')} />
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
           {isLoading || !data
@@ -98,6 +101,8 @@ export function GenreView({ id }: { id: string }) {
           <div className="-mx-2">
             {isLoading || !data ? (
               <TrackListSkeleton rows={5} />
+            ) : data.topTracks.length === 0 ? (
+              <EmptyState icon={Music2} title={t('genre.empty')} className="py-8" />
             ) : (
               <TrackList
                 tracks={data.topTracks.slice(0, 10)}

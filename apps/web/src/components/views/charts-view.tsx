@@ -1,13 +1,13 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
+import { ArrowDown, ArrowUp, BarChart3, Minus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { TrackList } from '@/components/track/track-list';
 import { TrackListSkeleton } from '@/components/ui/skeletons';
-import { ErrorState } from '@/components/ui/states';
+import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { api } from '@/lib/api';
 import { CHART_PERIODS, type ChartPeriod } from '@/lib/api/schemas';
@@ -89,6 +89,8 @@ export function ChartsView() {
           <ErrorState onRetry={() => void refetch()} />
         ) : isLoading || !data ? (
           <TrackListSkeleton rows={10} />
+        ) : data.items.length === 0 ? (
+          <EmptyState icon={BarChart3} title={t('empty')} description={t('emptyHint')} />
         ) : (
           <div
             className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}

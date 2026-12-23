@@ -1,10 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import type { TrackSummary } from '@zornavo/shared';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useLike } from '@/hooks/use-library';
 import { api } from '@/lib/api';
+import { resolveShortcut } from '@/lib/keyboard-shortcuts';
 import { safeUrl } from '@/lib/utils/safe-url';
-import { getPlayerStore, setPlayerErrorHandler } from '@/stores/player-instance';
+import {
+  getPlayerStore,
+  setPlayerErrorHandler,
+  setPlayerSleepHandler,
+  usePlayer,
+} from '@/stores/player-instance';
 import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 
@@ -12,15 +20,23 @@ const PREFS_KEY = 'zn-player-prefs';
 /** Statistika uchun minimal tinglash vaqti (spec: 30 s). */
 const MIN_LISTEN_SEC = 30;
 
-const isTypingTarget = (el: EventTarget | null) => {
-  if (!(el instanceof HTMLElement)) return false;
-  if (el.isContentEditable) return true;
-  const tag = el.tagName;
-  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  if (tag === 'INPUT')
-    return !['range', 'checkbox', 'radio', 'button'].includes((el as HTMLInputElement).type);
-  return false;
-};
+/** Joriy trek uchun `L` (yoqtirish) yorlig'i: useLike hook'ining toggle funksiyasini ref'ga beradi. */
+function LikeHotkey({
+  track,
+  target,
+}: {
+  track: TrackSummary;
+  target: MutableRefObject<(() => void) | null>;
+}) {
+  const { toggle } = useLike(track);
+  useEffect(() => {
+    target.current = toggle;
+    return () => {
+      target.current = null;
+    };
+  }, [toggle, target]);
+  return null;
+}
 
 /**
  * Ko'rinmas boshqaruvchi: Media Session (qulf ekrani, quloqchin tugmalari), klaviatura yorliqlari,
@@ -28,13 +44,17 @@ const isTypingTarget = (el: EventTarget | null) => {
  */
 export function PlayerController() {
   const t = useTranslations('player');
+  const ts = useTranslations('sleep');
   const [announce, setAnnounce] = useState('');
   const baseTitle = useRef<string>('');
+  const likeRef = useRef<(() => void) | null>(null);
+  const current = usePlayer((s) => s.queue[s.index]?.track);
 
   // Xatolar → toast
   useEffect(() => {
     setPlayerErrorHandler(() => toast({ message: t('error'), tone: 'error' }));
-  }, [t]);
+    setPlayerSleepHandler(() => toast({ message: ts('stopped') }));
+  }, [t, ts]);
 
   // Sozlamalarni tiklash va saqlash
   useEffect(() => {
@@ -152,77 +172,45 @@ export function PlayerController() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const ui = useUi.getState();
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        ui.setPalette(!ui.paletteOpen);
-        return;
-      }
-      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
-      if (isTypingTarget(e.target)) return;
-      const target = e.target as HTMLElement;
-      // Tugma/havola fokusda bo'lsa Space uning o'zini bosadi
-      if (
-        e.key === ' ' &&
-        target.closest(
-          'button, a, [role="listitem"], [role="tab"], [role="menuitem"], [role="slider"], input',
-        )
-      )
-        return;
-      if (
-        target.closest('[role="menu"], [role="dialog"]:not([data-player-dialog])') &&
-        e.key !== ' '
-      )
-        return;
-      // range inputda strelkalar slayderning o'ziga tegishli
-      if (
-        target instanceof HTMLInputElement &&
-        target.type === 'range' &&
-        e.key.startsWith('Arrow')
-      )
-        return;
-      if (
-        target.closest('[role="list"], [role="tablist"]') &&
-        (e.key === 'ArrowUp' ||
-          e.key === 'ArrowDown' ||
-          e.key === 'ArrowLeft' ||
-          e.key === 'ArrowRight')
-      )
-        return;
       const p = getPlayerStore().getState();
-      switch (e.key) {
-        case ' ':
-        case 'k':
-          e.preventDefault();
-          void p.togglePlay();
-          break;
-        case 'ArrowRight':
-          e.preventDefault();
-          if (e.shiftKey) void p.next();
-          else p.seekBy(5);
-          break;
-        case 'ArrowLeft':
-          e.preventDefault();
-          if (e.shiftKey) void p.prev();
-          else p.seekBy(-5);
-          break;
-        case 'ArrowUp':
-          // oddiy strelka sahifani aylantiradi; ovoz — Shift bilan
-          if (!e.shiftKey) return;
-          e.preventDefault();
-          p.setVolume(p.volume + 0.05);
-          break;
-        case 'ArrowDown':
-          if (!e.shiftKey) return;
-          e.preventDefault();
-          p.setVolume(p.volume - 0.05);
-          break;
-        case 'm':
-          p.toggleMute();
-          break;
-        case '/':
-          e.preventDefault();
-          ui.setPalette(true);
-          break;
+      const action = resolveShortcut({
+        key: e.key,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        defaultPrevented: e.defaultPrevented,
+        target: e.target,
+        hasTrack: p.index >= 0,
+      });
+      if (!action) return;
+      if (action === 'like' && !likeRef.current) return;
+      if (action !== 'mute') e.preventDefault();
+      switch (action) {
+        case 'palette-toggle':
+          return ui.setPalette(!ui.paletteOpen);
+        case 'toggle-play':
+          return void p.togglePlay();
+        case 'seek-forward':
+          return p.seekBy(5);
+        case 'seek-back':
+          return p.seekBy(-5);
+        case 'next':
+          return void p.next();
+        case 'prev':
+          return void p.prev();
+        case 'volume-up':
+          return p.setVolume(p.volume + 0.05);
+        case 'volume-down':
+          return p.setVolume(p.volume - 0.05);
+        case 'mute':
+          return p.toggleMute();
+        case 'like':
+          return likeRef.current?.();
+        case 'search':
+          return ui.setPalette(true);
+        case 'help':
+          return ui.setShortcuts(true);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -230,8 +218,11 @@ export function PlayerController() {
   }, []);
 
   return (
-    <div aria-live="polite" aria-atomic="true" className="sr-only">
-      {announce}
-    </div>
+    <>
+      {current && <LikeHotkey track={current} target={likeRef} />}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {announce}
+      </div>
+    </>
   );
 }

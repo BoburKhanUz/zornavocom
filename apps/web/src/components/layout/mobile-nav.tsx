@@ -18,7 +18,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label={t('main')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.06] bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
       <ul className="grid h-[var(--mobile-nav-h)] grid-cols-4">
         {items.map(({ href, icon: Icon, label, exact }) => {

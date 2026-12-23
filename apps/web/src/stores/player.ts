@@ -165,9 +165,11 @@ export function createPlayerStore(
         preloadedFor = item.key;
         const stream = deps.resolveStream(nextItem.track);
         prefetched = { key: nextItem.key, stream };
-        void stream.then((s) => deps.engine.preload?.(s)).catch(() => {
-          if (prefetched?.key === nextItem.key) prefetched = null;
-        });
+        void stream
+          .then((s) => deps.engine.preload?.(s))
+          .catch(() => {
+            if (prefetched?.key === nextItem.key) prefetched = null;
+          });
       }
       if (crossfadeSec > 0 && remaining <= crossfadeSec && advancedFor !== item.key) {
         advancedFor = item.key;

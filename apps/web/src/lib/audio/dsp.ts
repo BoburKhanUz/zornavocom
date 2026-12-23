@@ -13,7 +13,11 @@ export const MAX_BOOST_DB = 12;
  * Normallashtirish kuchaytirishi (chiziqli). `gainDb` — API tavsiyasi (EBU R128, true peak bilan cheklangan).
  * `canBoost` — WebAudio GainNode bor (1 dan katta qiymat mumkin), aks holda faqat pasaytirish.
  */
-export function normalizationGain(gainDb: number | null | undefined, enabled: boolean, canBoost: boolean): number {
+export function normalizationGain(
+  gainDb: number | null | undefined,
+  enabled: boolean,
+  canBoost: boolean,
+): number {
   if (!enabled || gainDb == null || !Number.isFinite(gainDb)) return 1;
   const db = Math.max(-24, Math.min(MAX_BOOST_DB, gainDb));
   const g = dbToGain(db);
@@ -30,7 +34,12 @@ export function crossfadeGains(t: number): [number, number] {
 }
 
 /** Yakuniy element balandligi: foydalanuvchi ovozi × fade × (WebAudio yo'q bo'lsa) normallashtirish. */
-export function elementVolume(volume: number, fade: number, norm: number, viaWebAudio: boolean): number {
+export function elementVolume(
+  volume: number,
+  fade: number,
+  norm: number,
+  viaWebAudio: boolean,
+): number {
   const v = Math.max(0, Math.min(1, volume)) * Math.max(0, Math.min(1, fade));
   return viaWebAudio ? v : Math.min(1, v * norm);
 }
