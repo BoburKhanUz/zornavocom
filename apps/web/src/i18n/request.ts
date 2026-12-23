@@ -1,6 +1,6 @@
 import { cookies, headers } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
-import { API_ERROR_MESSAGES } from '@zornavo/shared';
+import { API_ERROR_MESSAGES, VALIDATION_MESSAGES } from '@zornavo/shared';
 import { accountMessages } from '../components/account/i18n';
 import { LOCALE_COOKIE, isLocale, negotiateLocale } from './config';
 
@@ -13,8 +13,9 @@ export default getRequestConfig(async () => {
   const messages = (await import(`../messages/${locale}.json`)).default;
   return {
     locale,
-    // `apiErrors.*` — API'ning barcha xato kodlari matni (@zornavo/shared, 4 tilda)
-    messages: { ...messages, account: accountMessages[locale], apiErrors: API_ERROR_MESSAGES[locale] },
+    // `apiErrors.*` — API'ning barcha xato kodlari matni; `validationCodes.*` — umumiy validatsiya kodlari
+    // (Zod `message` / API `VALIDATION_ERROR.details[].message`), ikkalasi ham @zornavo/shared'dan, 4 tilda.
+    messages: { ...messages, account: accountMessages[locale], apiErrors: API_ERROR_MESSAGES[locale], validationCodes: VALIDATION_MESSAGES[locale] },
     timeZone: 'Asia/Tashkent',
   };
 });

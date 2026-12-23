@@ -1,7 +1,7 @@
 'use client';
 
-import type { PublicUserProfile } from '@zornavo/shared';
-import { useQuery } from '@tanstack/react-query';
+import { usernamePath, type PublicUserProfile } from '@zornavo/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Disc3, Link2Off, ListMusic, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -209,6 +209,27 @@ function FollowUserButton({ profile }: { profile: PublicUserProfile }) {
   return <ToggleChip active={following} onClick={toggle} busy={pending} label={t('follow')} activeLabel={t('following')} />;
 }
 
+/**
+ * `/u/<username>`: nom bo'yicha profil. Eski nom (yo'naltirish oynasi ichida) — manzil joriy nomga almashtiriladi.
+ * Profil `sk.user(id)` keshiga yoziladi, shuning uchun {@link UserProfileView} qayta so'ramaydi.
+ */
+export function UsernameProfileView({ username }: { username: string }) {
+  const qc = useQueryClient();
+  const router = useRouter();
+  const profile = useQuery({ queryKey: ['users', 'by-username', username.toLowerCase()], queryFn: () => api.usernames.profile(username), retry: false });
+  const data = profile.data;
+  useEffect(() => {
+    if (!data) return;
+    const { redirected: _redirected, ...rest } = data;
+    qc.setQueryData(sk.user(data.id), rest);
+    if (data.username && (data.redirected || data.username !== username)) router.replace(usernamePath(data.username));
+  }, [data, qc, router, username]);
+  if (profile.isError)
+    return isApiError(profile.error) && profile.error.statusCode === 404 ? <NotFoundState /> : <ErrorState onRetry={() => void profile.refetch()} />;
+  if (!data) return <HeroSkeleton />;
+  return <UserProfileView id={data.id} />;
+}
+
 export function UserProfileView({ id }: { id: string }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -229,6 +250,12 @@ export function UserProfileView({ id }: { id: string }) {
         label={t('social.profileLabel')}
         meta={
           <>
+            {p.username && (
+              <>
+                <span dir="ltr" data-testid="profile-username">@{p.username}</span>
+                <Dot />
+              </>
+            )}
             <span>{t('social.followers', { count: p.followerCount })}</span>
             <Dot />
             <span>{t('social.followingCount', { count: p.followingCount })}</span>

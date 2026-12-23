@@ -19,6 +19,10 @@ describe('universal / app links', () => {
     expect(a.applinks.details[0]!.components.map((c) => c['/'])).toEqual([...APP_LINK_PATHS]);
   });
 
+  it('W35: profil (`/u/<nom>`), klip va ulashilgan pleylist/qisqa havolalar ilovada ochiladi', () => {
+    for (const p of ['/u/*', '/video/*', '/playlist/*', '/s/*']) expect(APP_LINK_PATHS).toContain(p);
+  });
+
   it('assetlinks: paket va barmoq izlari (katta harf)', () => {
     const l = assetLinks({ APP_LINKS_ANDROID_SHA256: FP.toLowerCase() }) as Array<{ target: { package_name: string; sha256_cert_fingerprints: string[] } }>;
     expect(l[0]!.target).toMatchObject({ package_name: 'com.zornavo.app', sha256_cert_fingerprints: [FP] });

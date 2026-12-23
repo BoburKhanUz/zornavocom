@@ -59,6 +59,7 @@ import {
   trackDetailSchema,
 } from './schemas';
 import { createHttpSocialApi } from './social';
+import { createHttpUsernamesApi } from './usernames';
 import type { ZornavoApi } from './types';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -452,6 +453,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         ).items,
     },
     social: createHttpSocialApi(request),
+    usernames: createHttpUsernamesApi(request),
     videos: {
       list: (o) => request(MX.videos(o), { schema: videoListSchema }),
       get: (id) => request(MX.video(id), { schema: videoDetailSchema }),
