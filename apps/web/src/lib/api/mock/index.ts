@@ -346,7 +346,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     isPublic: true,
     editorial: true,
   });
-  const userPlaylistSummary = (p: MockPlaylist, i: number): PlaylistSummary => {
+  const userPlaylistSummary = (p: MockPlaylist): PlaylistSummary => {
     const first = p.trackIds[0];
     return {
       id: p.id,
@@ -378,7 +378,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     artistSummary,
     collectionSummary: (c) => collectionSummary(c),
     myPlaylists: () =>
-      db.playlists.map((p, i) => ({ summary: userPlaylistSummary(p, i), trackNs: p.trackIds.map(nOf) })),
+      db.playlists.map((p) => ({ summary: userPlaylistSummary(p), trackNs: p.trackIds.map(nOf) })),
     liked: () => db.liked,
     following: () => db.following,
     savedAlbums: () => db.savedAlbums,
@@ -725,7 +725,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         if (!p) return fail(404, ERROR_CODES.notFound, 'Playlist not found');
         const ns = p.trackIds.map(nOf);
         return {
-          ...userPlaylistSummary(p, idx),
+          ...userPlaylistSummary(p),
           tracks: ns.map(trackSummary),
           totalDurationSec: durationOf(ns),
         };
@@ -878,7 +878,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             .followedPlaylistIds()
             .flatMap((pid) => COLLECTIONS.filter((c) => ids.playlist(c.n) === pid))
             .map((c) => ({ ...collectionSummary(c), followed: true }));
-          return [...db.playlists.map(userPlaylistSummary), ...followed];
+          return [...db.playlists.map((p) => userPlaylistSummary(p)), ...followed];
         }),
       createPlaylist: ({ title, isPublic = false }) =>
         delay(() => {
@@ -892,7 +892,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           };
           db.playlists.unshift(p);
           save();
-          return userPlaylistSummary(p, 0);
+          return userPlaylistSummary(p);
         }),
       deletePlaylist: (pid) =>
         delay(() => {
@@ -932,7 +932,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             p.isPublic = patch.visibility === 'public';
           }
           save();
-          return userPlaylistSummary(p, db.playlists.indexOf(p));
+          return userPlaylistSummary(p);
         }),
       setPlaylistCover: (pid, assetId) =>
         delay(() => {
@@ -940,7 +940,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           const p = findUserPlaylist(pid);
           p.coverUrl = assetId ? (db.uploads?.[assetId] ?? fail(400, 'INVALID_COVER_ASSET', 'Asset not found')) : null;
           save();
-          return userPlaylistSummary(p, db.playlists.indexOf(p));
+          return userPlaylistSummary(p);
         }),
       followedArtists: () =>
         delay(() => {

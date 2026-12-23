@@ -25,6 +25,8 @@ interface OqimState {
   relaxed: OqimFilterGroup[];
   fetching: boolean;
   starting: boolean;
+  /** "Shu trekdan to'lqin": urug' trek (oddiy start — null). */
+  seed: { id: string; title: string } | null;
   set(p: Partial<Omit<OqimState, 'set'>>): void;
 }
 export const useOqim = create<OqimState>()((set) => ({
@@ -33,6 +35,7 @@ export const useOqim = create<OqimState>()((set) => ({
   relaxed: [],
   fetching: false,
   starting: false,
+  seed: null,
   set: (p) => set(p),
 }));
 
@@ -46,11 +49,37 @@ export async function startOqim(settings: OqimSettings): Promise<{ count: number
   useOqim.getState().set({ starting: true, settings });
   try {
     const batch = await api.oqim.start(settings);
-    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed });
+    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: null });
     if (batch.tracks.length) {
       await getPlayerStore().getState().playQueue(batch.tracks, 0, 'oqim', oqimContextId(batch.sessionId));
     }
     return { count: batch.tracks.length, relaxed: batch.relaxed };
+  } finally {
+    useOqim.getState().set({ starting: false });
+  }
+}
+
+/**
+ * "Shu trekdan to'lqin": oqim urug' trek atrofida (`POST /oqim/start {seedTrackId}`). Urug' hozir ijroda bo'lsa —
+ * to'xtamaydi: undan keyingi navbat oqim treklari bilan almashtiriladi; aks holda urug' + oqim ijro etiladi.
+ */
+export async function startOqimFromTrack(seed: TrackSummary, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+  useOqim.getState().set({ starting: true, settings });
+  try {
+    const batch = await api.oqim.start(settings, seed.id);
+    const tracks = batch.tracks.filter((t) => t.id !== seed.id);
+    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: { id: seed.id, title: seed.title } });
+    const store = getPlayerStore();
+    const p = store.getState();
+    const ctx = oqimContextId(batch.sessionId);
+    if (p.queue[p.index]?.track.id === seed.id) {
+      p.clearUpcoming();
+      for (const t of tracks) store.getState().addToQueue(t);
+      store.setState({ source: 'oqim', contextId: ctx });
+    } else {
+      await p.playQueue([seed, ...tracks], 0, 'oqim', ctx);
+    }
+    return { count: tracks.length, relaxed: batch.relaxed };
   } finally {
     useOqim.getState().set({ starting: false });
   }

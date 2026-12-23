@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { UserMe } from '@zornavo/shared';
 import { createMockOqimApi, mockOqimCapabilities, OQIM_MOCK_KEY } from './oqim';
-import { ids } from './seed';
+import { TRACKS, ids } from './seed';
 
 const user = { id: 'u1', premium: false } as unknown as UserMe;
 const fail = (statusCode: number, code: string): never => {
@@ -53,5 +53,17 @@ describe('mock oqim — kirish rejimlari va holatlar', () => {
     expect((await a.dislikes()).items.map((d) => d.track.id)).toContain(target);
     await a.setDislike(target, false);
     expect((await a.dislikes()).items).toHaveLength(0);
+  });
+
+  it('seedTrackId: urug\' to\'plamda yo\'q, shu artist oldinda; noma\'lum — 404', async () => {
+    const a = api();
+    const seed = TRACKS[0]!;
+    const b = await a.start(DEF, ids.track(seed.n));
+    expect(b.seedTrackId).toBe(ids.track(seed.n));
+    expect(b.tracks.map((t) => t.id)).not.toContain(ids.track(seed.n));
+    const sameArtist = TRACKS.filter((t) => t.n !== seed.n && t.artists[0] === seed.artists[0]).map((t) => ids.track(t.n));
+    if (sameArtist.length) expect(sameArtist).toContain(b.tracks[0]!.id);
+    expect((await a.start(DEF)).seedTrackId).toBeNull();
+    await expect(a.start(DEF, '00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({ code: 'TRACK_NOT_FOUND' });
   });
 });

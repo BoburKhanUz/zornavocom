@@ -20,7 +20,8 @@ const activeSchema = z.object({ active: z.boolean() });
 export interface OqimApi {
   preferences(): Promise<OqimPreferences>;
   savePreferences(settings: OqimSettingsInput): Promise<OqimPreferences>;
-  start(settings: OqimSettingsInput): Promise<OqimBatch>;
+  /** `seedTrackId` — "Shu trekdan to'lqin". */
+  start(settings: OqimSettingsInput, seedTrackId?: string): Promise<OqimBatch>;
   next(sessionId: string): Promise<OqimBatch>;
   feedback(sessionId: string, input: OqimFeedback): Promise<OqimFeedbackResult>;
   dislikes(cursor?: string | null): Promise<DislikesPage>;
@@ -31,7 +32,8 @@ export function createHttpOqimApi(request: HttpRequest): OqimApi {
   return {
     preferences: () => request(EP.preferences, { schema: oqimPreferencesSchema }),
     savePreferences: (settings) => request(EP.preferences, { method: 'PUT', body: settings, schema: oqimPreferencesSchema }),
-    start: (settings) => request(EP.start, { method: 'POST', body: { settings }, schema: oqimBatchSchema }),
+    start: (settings, seedTrackId) =>
+      request(EP.start, { method: 'POST', body: { settings, ...(seedTrackId ? { seedTrackId } : {}) }, schema: oqimBatchSchema }),
     next: (sid) => request(EP.next(sid), { schema: oqimBatchSchema }),
     feedback: (sid, input) => request(EP.feedback(sid), { method: 'POST', body: input, schema: oqimFeedbackResultSchema }),
     dislikes: (cursor) => request(EP.dislikes(cursor), { schema: dislikesPageSchema }),
