@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isApiError } from '@/lib/api';
 import { onMfaRequired } from '@/lib/auth/mfa';
+import { setObservabilityUser } from '@/lib/observability';
 import { setClientRuntimeConfig, type RuntimeConfig } from '@/lib/runtime-config';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
@@ -40,6 +41,9 @@ export function Providers({ children, runtime }: { children: ReactNode; runtime:
   useEffect(() => {
     if (user) useSettings.getState().setHideExplicit(user.hideExplicit);
   }, [user]);
+  // Xatolarni kuzatish: faqat ichki foydalanuvchi id (telefon/email emas).
+  const userId = user?.id;
+  useEffect(() => setObservabilityUser(userId ?? null), [userId]);
 
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

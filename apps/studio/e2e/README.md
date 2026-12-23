@@ -26,8 +26,12 @@ S3 kerak emas (faqat API + Postgres + Redis). Urug' (`studio-browser-seed.ts`) q
 Bir testda bir nechta SMS (kirish + step-up) yuboriladi, API esa OTP so'rovini daqiqasiga 1 ta bilan cheklaydi. Shuning uchun
 `STUDIO_E2E_OTP_RESET_CMD` kerak: u faqat `rl:otp:*` kalitlarini o'chiradi, sessiyalarga tegmaydi.
 
+To'lov so'rovi faqat admin tasdiqlagan rekvizitga yuboriladi (`PAYOUT_ACCOUNT_NOT_VERIFIED`). Test avval "tekshirilmoqda"
+blokini (sabab + CTA) tekshiradi, so'ng admin tasdig'i o'rniga `STUDIO_E2E_VERIFY_PAYOUT_CMD` ni ishga tushiradi.
+
 ```bash
 STUDIO_E2E_BASE_URL=http://localhost:3001 STUDIO_E2E_API_LOG=/tmp/api.log \
+STUDIO_E2E_VERIFY_PAYOUT_CMD="psql \"\$DATABASE_URL\" -c \"update payout_accounts set status='verified', verified_at=now() where status='pending_verification'\"" \
 STUDIO_E2E_RESET_CMD="redis-cli -n 14 flushdb" \
 STUDIO_E2E_OTP_RESET_CMD="redis-cli -n 14 --scan --pattern 'rl:otp:*' | xargs -r redis-cli -n 14 del" \
 pnpm test:e2e e2e/money-security.spec.ts

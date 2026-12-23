@@ -447,8 +447,9 @@ yozadi, keyin hammasini o'chiradi. Qo'lda: `dc exec backup verify-restore.sh sec
   xatolari, SMS budjeti (Alloy `alert` log maydonidan `zornavo_log_alerts_total`), SMS provayder failover. Qoidalar
   unit testlari: `rules/tests/` (`promtool test rules`).
 - **Uptime Kuma** (`status.zornavo.com`): tashqi tekshiruvlar (Cloudflare orqali, foydalanuvchi ko'rgandek).
-- **Sentry:** ilova xatolari — `SENTRY_DSN_API`, `SENTRY_DSN_WEB` (sentry.io yoki self-hosted; shaxsiy ma'lumot
-  yuborilmasligi uchun `sendDefaultPii: false`).
+- **Xatolarni kuzatish (Sentry SDK / GlitchTip):** `SENTRY_DSN_API`, `SENTRY_DSN_WORKER`, `SENTRY_DSN_WEB_SERVER`,
+  brauzer — build arg `NEXT_PUBLIC_SENTRY_DSN`, mobil — `EXPO_PUBLIC_SENTRY_DSN`. Ixtiyoriy o'z serverimizdagi GlitchTip:
+  `OBSERVABILITY_ENABLED=true` (`--profile observability`, `errors.<DOMAIN>`). PII tozalash va sozlash: `docs/OBSERVABILITY.md`.
 
 Telegram chat ID: botni guruhga qo'shing, xabar yozing, `https://api.telegram.org/bot<TOKEN>/getUpdates` dan `chat.id`.
 

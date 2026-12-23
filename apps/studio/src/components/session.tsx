@@ -9,6 +9,7 @@ import { cabinetUrl, type StudioMode } from '@/lib/mode';
 import { can as canDo, decideAccess, type StudioAction, type StudioContext } from '@/lib/permissions';
 import { useMode } from './root-providers';
 import { useT } from '@/lib/i18n';
+import { setObservabilityUser } from '@/lib/observability';
 
 interface Session {
   user: UserMe;
@@ -69,6 +70,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (me.error instanceof ApiRequestError && me.error.status === 401) router.replace('/login');
   }, [me.error, router]);
+  // Xatolarni kuzatish: faqat ichki foydalanuvchi id.
+  const userId = me.data?.id;
+  useEffect(() => setObservabilityUser(userId ?? null), [userId]);
   useEffect(() => {
     if (!decision || (roleless && decision.kind !== 'allow')) return;
     if (decision.kind === 'redirect') window.location.href = cabinetUrl(decision.to, window.location.host, window.location.protocol);

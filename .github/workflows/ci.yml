@@ -131,6 +131,7 @@ jobs:
           ef=.env.prod.example
           docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml config -q
           docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml --profile worker config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml --profile worker --profile observability config -q
           docker compose --env-file $ef -f docker-compose.yml -f compose.monitoring.yml config -q
           DB_PRIVATE_IP=10.0.0.3 docker compose --env-file $ef -f compose.db.yml -f compose.db-host.yml config -q
 

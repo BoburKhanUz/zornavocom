@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { confirmStepUpSms, login, logSize, newPage, resetOtpLimits, totp, waitOtp } from './helpers';
+import { confirmStepUpSms, login, logSize, newPage, resetOtpLimits, totp, verifyPayoutAccounts, waitOtp } from './helpers';
 
 /**
  * W21: haqiqiy API bilan — shartnomani SMS kod bilan imzolash, 2FA (TOTP) yoqish, to'lov rekvizitlarini kiritish
@@ -115,10 +115,21 @@ test('rekvizitlar (step-up SMS) → chiqarib olish so\'rovi: minimal summa teksh
   await expect(page.getByText(/6789/)).toBeVisible();
   await expect(page.getByText('20208000900123456789')).toHaveCount(0);
 
-  // 2) Chiqarib olish: balans (urug' — 500 000) va minimal summa (settings) API'dan.
+  // 2) Rekvizit tekshirilmaguncha so'rov yuborib bo'lmaydi: sabab va rekvizitlar sahifasiga CTA (payoutBlock).
   await page.goto('/revenue');
   const card = page.getByTestId('payout-card');
   await expect(card.getByText(/Available: 500[\s ,.]?000/)).toBeVisible();
+  const block = card.getByTestId('payout-block');
+  await expect(block).toHaveAttribute('data-reason', 'accountPending');
+  await expect(block.getByText('Your payout details are being verified')).toBeVisible();
+  await expect(block.getByRole('link', { name: 'View payout details' })).toHaveAttribute('href', '/settings?tab=payout');
+  await expect(card.getByLabel('Amount')).toHaveCount(0);
+
+  // 3) Admin rekvizitni tasdiqladi → chiqarib olish: balans (urug' — 500 000) va minimal summa (settings) API'dan.
+  verifyPayoutAccounts();
+  await page.reload();
+  await expect(card.getByText(/Available: 500[\s ,.]?000/)).toBeVisible();
+  await expect(card.getByTestId('payout-block')).toHaveCount(0);
   await card.getByLabel('Amount').fill('50000');
   await card.getByRole('button', { name: 'Send request' }).click();
   await expect(card.getByText(/Minimum amount: 100[\s ,.]?000/)).toBeVisible();

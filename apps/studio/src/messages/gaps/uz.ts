@@ -56,6 +56,7 @@ export const uzGaps = {
       noPermission: "To'lov so'rovini faqat daromad egasi yuboradi.", noAccount: "Avval to'lov rekvizitlarini kiriting.", accountPending: "Rekvizitlar tekshirilmoqda. Tasdiqlangach so'rov yuborishingiz mumkin.",
       accountRejected: "Rekvizitlar rad etilgan — yangilarini kiriting.", belowMinimum: "Balans minimal chiqarish summasidan kam.",
     },
+    blockCta: { noAccount: "Rekvizitlarni kiritish", accountPending: "Rekvizitlarni ko'rish", accountRejected: "Rekvizitlarni yangilash" }, blockReason: "Sabab: {reason}",
     historyTitle: "To'lovlar tarixi", historyEmpty: "Hali to'lov so'rovi yo'q", colDate: 'Sana', colAccount: 'Hisob',
     status: { pending: 'Kutilmoqda', approved: 'Tasdiqlangan', rejected: 'Rad etilgan', processing: "O'tkazilmoqda", paid: "To'langan", failed: 'Xato', canceled: 'Bekor qilingan' },
   },

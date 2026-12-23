@@ -17,7 +17,7 @@ const track = (n: number, explicit = false): TrackSummary => ({
 class FakeEngine implements AudioEngineLike {
   events!: EngineEvents;
   loaded: string[] = [];
-  loadOpts: Array<{ autoplay: boolean; crossfadeSec?: number }> = [];
+  loadOpts: Array<{ autoplay: boolean; crossfadeSec?: number; startAt?: number }> = [];
   preloaded: string[] = [];
   playing = false;
   position = 0;
@@ -29,7 +29,7 @@ class FakeEngine implements AudioEngineLike {
   async preload(stream: { url: string }) {
     this.preloaded.push(stream.url);
   }
-  async load(stream: { url: string }, opts: { autoplay: boolean; crossfadeSec?: number }) {
+  async load(stream: { url: string }, opts: { autoplay: boolean; crossfadeSec?: number; startAt?: number }) {
     this.loaded.push(stream.url);
     this.loadOpts.push(opts);
     this.position = 0;
@@ -314,5 +314,104 @@ describe('uyqu taymeri, crossfade va gapless', () => {
     await Promise.resolve();
     expect(engine.loaded).toHaveLength(1);
     expect(engine.preloaded).toEqual([]);
+  });
+});
+
+describe('imzolangan havola muddati (MEDIA_URL_TTL_SEC)', () => {
+  const T0 = Date.parse('2026-12-23T10:00:00Z');
+  function signed(clock: { t: number }) {
+    let n = 0;
+    return vi.fn(async (t: TrackSummary) => ({
+      url: `https://cdn.test/${t.title}?sig=${++n}`,
+      type: 'hls' as const,
+      quality: 'normal' as const,
+      expiresAt: new Date(clock.t + 300_000).toISOString(),
+    }));
+  }
+  const flushAll = async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+
+  it('CDN 401/403 → yangi havola, joriy pozitsiyadan qayta yuklanadi (bir marta)', async () => {
+    const clock = { t: T0 };
+    const resolveStream = signed(clock);
+    const onError = vi.fn();
+    const store = setup({ resolveStream, onError, now: () => clock.t });
+    await store.getState().playQueue(tracks, 0);
+    engine.events.onTime(120);
+    engine.events.onStreamExpired!();
+    await flushAll();
+    expect(resolveStream).toHaveBeenCalledTimes(2);
+    expect(engine.loaded).toEqual(['https://cdn.test/Trek 1?sig=1', 'https://cdn.test/Trek 1?sig=2']);
+    expect(engine.loadOpts[1]).toMatchObject({ autoplay: true, startAt: 120 });
+    expect(store.getState().index).toBe(0);
+    expect(onError).not.toHaveBeenCalled();
+    // Darhol yana 403 — ikkinchi marta takrorlanmaydi, xato ko'rsatiladi.
+    engine.events.onStreamExpired!();
+    await flushAll();
+    expect(resolveStream).toHaveBeenCalledTimes(2);
+    expect(store.getState().error).toBe('HTTP 403');
+    expect(onError).toHaveBeenCalledWith('HTTP 403');
+  });
+
+  it('uzoq pauzadan keyin play — havola eskirgan bo\'lsa yangilanadi va pozitsiyadan davom etadi', async () => {
+    const clock = { t: T0 };
+    const resolveStream = signed(clock);
+    const store = setup({ resolveStream, now: () => clock.t });
+    await store.getState().playQueue(tracks, 0);
+    engine.events.onTime(80);
+    store.getState().pause();
+    // 2 daqiqadan keyin — havola hali amal qiladi: oddiy davom.
+    clock.t += 120_000;
+    await store.getState().play();
+    expect(resolveStream).toHaveBeenCalledTimes(1);
+    store.getState().pause();
+    // 10 daqiqadan keyin — eskirgan: yangi havola + startAt.
+    clock.t += 600_000;
+    await store.getState().play();
+    expect(resolveStream).toHaveBeenCalledTimes(2);
+    expect(engine.loadOpts.at(-1)).toMatchObject({ autoplay: true, startAt: 80 });
+    expect(store.getState().isPlaying).toBe(true);
+  });
+
+  it('media xatosi: havola eskirgan bo\'lsa qayta imzolanadi, aks holda odatdagi xato', async () => {
+    const clock = { t: T0 };
+    const resolveStream = signed(clock);
+    const onError = vi.fn();
+    const store = setup({ resolveStream, onError, now: () => clock.t });
+    await store.getState().playQueue(tracks, 0);
+    engine.events.onError('media error');
+    expect(store.getState().error).toBe('media error');
+    expect(resolveStream).toHaveBeenCalledTimes(1);
+    await store.getState().play(); // xatodan keyin play — trek qayta yuklanadi (avvalgi xatti-harakat)
+    expect(resolveStream).toHaveBeenCalledTimes(2);
+    clock.t += 400_000;
+    engine.events.onTime(30);
+    engine.events.onError('MEDIA_ERR_NETWORK');
+    await flushAll();
+    expect(resolveStream).toHaveBeenCalledTimes(3);
+    expect(engine.loadOpts.at(-1)).toMatchObject({ startAt: 30 });
+  });
+
+  it('qayta imzolash davomida boshqa trek tanlansa — eskisi yuklanmaydi', async () => {
+    const clock = { t: T0 };
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    const store = setup({
+      now: () => clock.t,
+      resolveStream: async (t) => {
+        calls++;
+        if (calls === 2) await gate;
+        return { url: `u:${t.title}:${calls}`, type: 'hls', quality: 'normal', expiresAt: new Date(clock.t + 300_000).toISOString() };
+      },
+    });
+    await store.getState().playQueue(tracks, 0);
+    engine.events.onStreamExpired!();
+    await store.getState().next();
+    release();
+    await flushAll();
+    expect(engine.loaded.at(-1)).toBe('u:Trek 2:3');
+    expect(store.getState().index).toBe(1);
   });
 });

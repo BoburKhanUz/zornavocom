@@ -1181,6 +1181,12 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
       "accountRejected": "Реквизитлар рад этилган — янгиларини киритинг.",
       "belowMinimum": "Баланс минимал чиқариш суммасидан кам."
     },
+    "blockCta": {
+      "noAccount": "Реквизитларни киритиш",
+      "accountPending": "Реквизитларни кўриш",
+      "accountRejected": "Реквизитларни янгилаш"
+    },
+    "blockReason": "Сабаб: {reason}",
     "historyTitle": "Тўловлар тарихи",
     "historyEmpty": "Ҳали тўлов сўрови йўқ",
     "colDate": "Сана",

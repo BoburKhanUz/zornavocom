@@ -119,6 +119,7 @@ export function mockApi(): AdminApi {
       return mockDelay({ applied: [], pending: [req] }, 400);
     },
     totpSetup: async () => mockDelay({ secret: 'MOCKSECRETMOCKSECRET', otpauthUrl: 'otpauth://totp/Zornavo:mock?secret=MOCKSECRETMOCKSECRET&issuer=Zornavo' }, 300),
+    stepUpPassword: async () => mockDelay(undefined, 200),
     totpConfirm: async (code) => (code === M.MOCK_TOTP ? mockDelay({ recoveryCodes: mockRecoveryCodes() }, 300) : mockError(400, 'TOTP_INVALID', 'Invalid code')),
     recoveryStatus: async () => mockDelay({ mfaEnabled: true, remaining: recovery.remaining, total: recovery.total, generatedAt: recovery.generatedAt, lowThreshold: 3 }, 200),
     regenerateRecoveryCodes: async () => {

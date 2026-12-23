@@ -25,6 +25,8 @@ export interface CspOptions {
   apiUrl: string;
   cdnUrl?: string;
   turnstile?: boolean;
+  /** Xatolarni kuzatish (Sentry/GlitchTip) DSN manbasi — brauzer SDK hodisalarni shu manzilga yuboradi. */
+  observabilityOrigin?: string | null;
 }
 
 function origin(url: string | undefined): string | null {
@@ -37,9 +39,10 @@ function origin(url: string | undefined): string | null {
 }
 
 /** Nonce asosidagi qat'iy CSP. `'strict-dynamic'` — faqat nonce'li skriptlar yuklagan skriptlarga ruxsat. */
-export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile }: CspOptions): string {
+export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile, observabilityOrigin }: CspOptions): string {
   const api = origin(apiUrl);
   const cdn = origin(cdnUrl);
+  const sentry = origin(observabilityOrigin ?? undefined);
   const cf = 'https://challenges.cloudflare.com';
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
@@ -50,7 +53,7 @@ export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile }: CspOptions
     'img-src': ["'self'", 'data:', 'blob:', 'https://i.ytimg.com', ...(cdn ? [cdn] : [])],
     'media-src': ["'self'", 'blob:', ...(cdn ? [cdn] : [])],
     'font-src': ["'self'", 'data:'],
-    'connect-src': ["'self'", 'blob:', ...(api ? [api] : []), ...(cdn ? [cdn] : []), ...(turnstile ? [cf] : []), ...(isDev ? ['ws:', 'wss:'] : [])],
+    'connect-src': ["'self'", 'blob:', ...(api ? [api] : []), ...(cdn ? [cdn] : []), ...(turnstile ? [cf] : []), ...(sentry ? [sentry] : []), ...(isDev ? ['ws:', 'wss:'] : [])],
     'frame-src': turnstile ? [cf] : ["'none'"],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],

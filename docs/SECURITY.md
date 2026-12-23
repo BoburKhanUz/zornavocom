@@ -168,6 +168,10 @@ backup) — `infra/SECURITY.md`.
   tozalash (EXIF), audio fingerprint — fayl `uploaded → processing → ready` bo'lgandagina ishlatiladi.
 - Tinglash — **imzolangan CDN havolalari** (HMAC `CDN_SIGNING_SECRET`, `exp`, prefiks; Cloudflare Worker
   tekshiradi), TTL `MEDIA_URL_TTL_SEC` (standart 300 s). Sifat obuna bo'yicha (`EntitlementService`).
+  Klientlar havolani uzoq saqlamaydi: mobil navbatda havola faqat joriy + keyingi 2 trek uchun olinadi va keyingi trek
+  havolasi joriy trek tugashiga 30 s qolganda kerak bo'lsa yangilanadi (`apps/mobile/src/lib/streamUrls.ts`,
+  `features/streamRefresh.ts`); web va mobil CDN 401/403 (muddati o'tgan imzo) yoki uzoq pauzadan keyin havolani qayta
+  imzolab joriy pozitsiyadan bir marta takrorlaydi (TTL'ni uzaytirish shart emas).
 - Lyrics yuklash faqat `text/plain`, `text/x-lrc`, `application/x-lrc` (`application/octet-stream` qabul qilinmaydi).
 - **HLS kalit endpointi** `GET /media/keys/:id` — autentifikatsiya + huquq (premium/offline) tekshiruvi,
   `Cache-Control: no-store`.

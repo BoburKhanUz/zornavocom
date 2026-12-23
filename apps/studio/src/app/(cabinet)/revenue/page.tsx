@@ -10,6 +10,8 @@ import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PublisherBadge, PublisherFilter } from '@/components/publisher';
 import { revenueScopes } from '@/lib/permissions';
+import { payoutBlock } from '@/lib/api-gaps';
+import { PayoutBlockNotice } from '@/components/payout-block';
 
 export default function RevenuePage() {
   const { t, locale } = useT();
@@ -95,7 +97,7 @@ export default function RevenuePage() {
         </div>
         <div className="flex flex-col gap-4">
           {can('payout.request') ? (
-            <PayoutCard hasBank={Boolean(bank.data)} multi={multi} />
+            <PayoutCard bank={bank.data} bankLoading={bank.isLoading} canRequest multi={multi} />
           ) : (
             <Card>
               <CardHeader title={t('revenue.payoutTitle')} />
@@ -131,7 +133,14 @@ export default function RevenuePage() {
 const OPEN_STATUSES = new Set(['pending', 'approved', 'processing']);
 
 /** Chiqarib olish so'rovi: balans va minimal summa API'dan (settings: payout_min_amount_minor), yuborish — step-up bilan. */
-function PayoutCard({ hasBank, multi }: { hasBank: boolean; multi: boolean }) {
+type PayoutCardProps = {
+  bank: { status?: string | null; rejectionReason?: string | null } | null | undefined;
+  bankLoading: boolean;
+  canRequest: boolean;
+  multi: boolean;
+};
+
+function PayoutCard({ bank, bankLoading, canRequest, multi }: PayoutCardProps) {
   const { t, locale } = useT();
   const { mode } = useSession();
   const api = getApi();
@@ -155,6 +164,9 @@ function PayoutCard({ hasBank, multi }: { hasBank: boolean; multi: boolean }) {
     },
     onError: (e) => setError(errorMessage(t, e)),
   });
+  // Nega so'rov yuborib bo'lmasligi (api-gaps). Rekvizit/balans yuklanayotganda blok ko'rsatilmaydi (miltillamasin).
+  const block = bankLoading ? null : payoutBlock({ canRequest, balance: balance.data, accountStatus: bank ? (bank.status ?? 'pending_verification') : null });
+  const shownBlock = block === 'belowMinimum' && !balance.data ? null : block;
   const onSubmit = async () => {
     setError(null);
     if (!Number.isInteger(value) || value <= 0) return setError(t('validation.number'));
@@ -167,9 +179,8 @@ function PayoutCard({ hasBank, multi }: { hasBank: boolean; multi: boolean }) {
       <CardHeader title={t('revenue.payoutTitle')} description={balance.data ? t('revenue.payoutBody', { min: formatUzs(min, locale) }) : undefined} />
       <CardBody className="flex flex-col gap-4">
         <p className="text-sm text-fg-muted">{t('revenue.available', { amount: formatUzs(available, locale) })}</p>
-        {!hasBank ? (
-          <Callout tone="info">{t('apiErrors.PAYOUT_ACCOUNT_REQUIRED')}</Callout>
-        ) : (
+        {shownBlock && <PayoutBlockNotice block={shownBlock} rejectionReason={bank?.rejectionReason} min={formatUzs(min, locale)} />}
+        {bank && (shownBlock === null || shownBlock === 'belowMinimum') && (
           <form
             className="flex flex-col gap-3"
             noValidate
@@ -181,7 +192,7 @@ function PayoutCard({ hasBank, multi }: { hasBank: boolean; multi: boolean }) {
             <Field label={t('revenue.amount')} error={error ?? undefined}>
               <Input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" className="tabular" />
             </Field>
-            <Button type="submit" loading={submit.isPending} disabled={!balance.data || available < min}>
+            <Button type="submit" loading={submit.isPending} disabled={!balance.data || block !== null}>
               {t('revenue.requestPayout')}
             </Button>
           </form>

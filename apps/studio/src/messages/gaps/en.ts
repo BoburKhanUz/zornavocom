@@ -59,6 +59,7 @@ export const enGaps: DeepStrings<typeof uzGaps> = {
       noPermission: 'Only the revenue owner can request a payout.', noAccount: 'Add your payout details first.', accountPending: 'Your payout details are being verified. You can request a payout once they are approved.',
       accountRejected: 'Your payout details were rejected — please add new ones.', belowMinimum: 'Your balance is below the minimum payout.',
     },
+    blockCta: { noAccount: 'Add payout details', accountPending: 'View payout details', accountRejected: 'Update payout details' }, blockReason: 'Reason: {reason}',
     historyTitle: 'Payout history', historyEmpty: 'No payout requests yet', colDate: 'Date', colAccount: 'Account',
     status: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', processing: 'Processing', paid: 'Paid', failed: 'Failed', canceled: 'Canceled' },
   },

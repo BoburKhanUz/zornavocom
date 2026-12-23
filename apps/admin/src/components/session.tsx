@@ -7,6 +7,7 @@ import { Skeleton, ZornavoMark } from '@zornavo/panel-ui';
 import { getApi } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
 import { useT } from '@/lib/i18n';
+import { setObservabilityUser } from '@/lib/observability';
 
 interface Impersonation { id: string; name: string }
 interface SessionValue {
@@ -48,7 +49,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (q.isError) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
   }, [q.isError, router]);
+  // Xatolarni kuzatish: faqat ichki xodim id.
+  const userId = q.data?.id;
+  useEffect(() => setObservabilityUser(userId ?? null), [userId]);
   const logout = useCallback(async () => {
+    setObservabilityUser(null);
     sessionStorage.removeItem(IMP_KEY);
     await api.logout().catch(() => undefined);
     window.location.href = '/login';

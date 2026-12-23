@@ -53,7 +53,11 @@ dc() {
   read -r -a files <<<"$(compose_files)"
   local profiles=()
   if [[ "$(env_get WORKER_ENABLED)" == "true" && "$ROLE" != "db" ]]; then
-    profiles=(--profile worker)
+    profiles+=(--profile worker)
+  fi
+  # Ixtiyoriy o'z serverimizdagi GlitchTip (xatolarni kuzatish), docs/OBSERVABILITY.md.
+  if [[ "$(env_get OBSERVABILITY_ENABLED)" == "true" && "$ROLE" != "db" ]]; then
+    profiles+=(--profile observability)
   fi
   local env_files=(--env-file "$ENV_FILE")
   [[ -f "$TAG_FILE" ]] && env_files+=(--env-file "$TAG_FILE")

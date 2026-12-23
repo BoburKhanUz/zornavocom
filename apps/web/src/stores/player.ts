@@ -96,7 +96,16 @@ export interface PlayerDeps {
   playAd?(): Promise<void>;
   /** Boshqa trek tanlanganda davom etayotgan reklamani to'xtatish. */
   cancelAd?(): void;
+  now?(): number;
 }
+
+/**
+ * Imzolangan CDN havolasi (`expiresAt`, API `MEDIA_URL_TTL_SEC`, standart 300 s) shundan kam qolganda eskirgan
+ * hisoblanadi: pauzadan keyin davom ettirishda havola yangilanib, joriy pozitsiyadan qayta yuklanadi.
+ */
+export const STREAM_EXPIRY_MARGIN_MS = 10_000;
+/** CDN 401/403 dan keyin qayta imzolash: bir trekda bir marta (shuncha soniya eshitilgandan keyin yana mumkin). */
+export const STREAM_RECOVER_AGAIN_AFTER_SEC = 30;
 
 /** `429 SKIP_LIMIT_REACHED` (ApiError shakli: `{ code }`). */
 export const isSkipLimitError = (e: unknown) =>
@@ -151,7 +160,49 @@ export function createPlayerStore(
     let preloadedFor: string | null = null;
     let advancedFor: string | null = null;
     let sleepTimer: ReturnType<typeof setTimeout> | null = null;
+    const now = () => deps.now?.() ?? Date.now();
+    /** Joriy yuklangan oqim havolasining muddati (navbat elementi kaliti bo'yicha). */
+    let active: { key: string; expiresAt: number | null } | null = null;
+    let lastRecovery: { key: string; position: number } | null = null;
+    const expiryOf = (s: StreamInfo) => {
+      const t = s.expiresAt ? Date.parse(s.expiresAt) : NaN;
+      return Number.isFinite(t) ? t : null;
+    };
+    const activeExpired = (key: string | undefined) =>
+      !!active && active.key === key && active.expiresAt !== null && active.expiresAt - now() < STREAM_EXPIRY_MARGIN_MS;
 
+    /**
+     * Joriy trek havolasini qayta olib, `position` dan davom etish (muddati o'tgan imzo). `recovery` — xatodan keyin
+     * (bir marta qoidasi). Qaytaradi: qayta yuklandimi.
+     */
+    async function reloadCurrent(recovery: boolean, autoplay = true): Promise<boolean> {
+      const { index, queue, position } = get();
+      const item = queue[index];
+      if (!item) return false;
+      if (recovery) {
+        if (lastRecovery?.key === item.key && position - lastRecovery.position < STREAM_RECOVER_AGAIN_AFTER_SEC) return false;
+        lastRecovery = { key: item.key, position };
+      }
+      set({ isBuffering: true, error: null });
+      try {
+        const stream = await deps.resolveStream(item.track);
+        if (get().queue[get().index]?.key !== item.key) return true;
+        active = { key: item.key, expiresAt: expiryOf(stream) };
+        // Trek o'rtasida reklama qo'yilmaydi (adDue keyingi trekda yana keladi).
+        await deps.engine.load(stream, { autoplay, startAt: position > 0 ? position : undefined });
+        return true;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'stream error';
+        set({ error: message, isBuffering: false, isPlaying: false });
+        deps.onError?.(message);
+        return true;
+      }
+    }
+
+    const failCurrent = (message: string) => {
+      set({ error: message, isPlaying: false, isBuffering: false });
+      deps.onError?.(message);
+    };
     /** Navbatda keyingi o'rin (repeat/oxirini hisobga olib); yo'q bo'lsa -1. */
     function upcomingIndex(): number {
       const { index, queue, repeat } = get();
@@ -220,6 +271,7 @@ export function createPlayerStore(
         const stream = await streamFor(item, transition === 'skip' ? { skip: true } : undefined);
         // Boshqa trek tanlangan bo'lsa, eskisini yuklamaymiz
         if (get().queue[get().index]?.key !== item.key) return;
+        active = { key: item.key, expiresAt: expiryOf(stream) };
         // Ijrosiz yuklashda (navbat oxiri) reklama qo'yilmaydi — keyingi ijroda server yana `adDue` beradi.
         if (stream.adDue && autoplay && deps.playAd) {
           deps.engine.pause();
@@ -250,8 +302,16 @@ export function createPlayerStore(
       onBuffering: (isBuffering) => set({ isBuffering }),
       onEnded: () => void get().next(true),
       onError: (message) => {
-        set({ error: message, isPlaying: false, isBuffering: false });
-        deps.onError?.(message);
+        // Havola muddati o'tgan bo'lsa (Safari native HLS / progressive — HTTP kodi ko'rinmaydi) — qayta imzolab takrorlash.
+        const key = get().queue[get().index]?.key;
+        if (activeExpired(key)) {
+          void reloadCurrent(true).then((ok) => ok || failCurrent(message));
+          return;
+        }
+        failCurrent(message);
+      },
+      onStreamExpired: () => {
+        void reloadCurrent(true).then((ok) => ok || failCurrent('HTTP 403'));
       },
     });
 
@@ -296,6 +356,12 @@ export function createPlayerStore(
         if (get().index < 0) return;
         if (get().error) {
           await loadIndex(get().index);
+          return;
+        }
+        // Uzoq pauzadan keyin imzo eskirgan: yangi havola bilan joriy pozitsiyadan (aks holda CDN 403).
+        if (activeExpired(get().queue[get().index]?.key)) {
+          set({ isPlaying: true });
+          await reloadCurrent(false);
           return;
         }
         set({ isPlaying: true });

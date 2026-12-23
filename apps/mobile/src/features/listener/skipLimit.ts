@@ -1,6 +1,7 @@
 import { skipLimitDetailsSchema } from '@zornavo/shared';
 import { isApiError } from '@/api/errors';
 import { logger } from '@/lib/logger';
+import { toPrepared, type StreamInfoLike } from '@/lib/streamUrls';
 import type { SkipDecision } from '@/player/store';
 import type { QueueItem } from '@/player/types';
 
@@ -12,10 +13,13 @@ export const SKIP_LIMIT_CODE = 'SKIP_LIMIT_REACHED';
  * `429 SKIP_LIMIT_REACHED` qaytaradi. Tarmoq/boshqa xatoda ruxsat beriladi (mahalliy hisob baribir ishlaydi).
  */
 export function createSkipAuthorizer(stream: (trackId: string, opts: { skip: boolean }) => Promise<unknown>) {
+  const asStream = (r: unknown): StreamInfoLike | null =>
+    typeof r === 'object' && r !== null && typeof (r as { url?: unknown }).url === 'string' ? (r as StreamInfoLike) : null;
   return async (target: QueueItem): Promise<SkipDecision> => {
     try {
-      await stream(target.id, { skip: true });
-      return { ok: true };
+      const r = asStream(await stream(target.id, { skip: true }));
+      // Javobdagi yangi imzolangan havola navbat elementiga qo'yiladi (stream qayta so'ralmaydi).
+      return r ? { ok: true, stream: toPrepared(r) } : { ok: true };
     } catch (e) {
       if (isApiError(e) && e.code === SKIP_LIMIT_CODE) {
         const d = skipLimitDetailsSchema.safeParse(e.details ?? {});

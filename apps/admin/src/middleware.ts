@@ -1,3 +1,4 @@
+import { sentryDsnOrigin } from '@zornavo/shared';
 import { NextResponse, type NextRequest } from 'next/server';
 import { ACCESS_COOKIE, MOCK_SESSION_COOKIE, REFRESH_COOKIE, buildCsp, createNonce, securityHeaders } from '@zornavo/panel-ui/security';
 import { readServerRuntimeConfig } from '@zornavo/panel-ui/env';
@@ -8,7 +9,7 @@ const isDev = process.env.NODE_ENV !== 'production';
 export function middleware(req: NextRequest) {
   const rc = readServerRuntimeConfig();
   const nonce = createNonce();
-  const csp = buildCsp({ nonce, isDev, apiUrl: rc.apiUrl, cdnUrl: rc.cdnUrl, turnstile: !!rc.turnstileSiteKey });
+  const csp = buildCsp({ nonce, isDev, apiUrl: rc.apiUrl, cdnUrl: rc.cdnUrl, turnstile: !!rc.turnstileSiteKey, observabilityOrigin: sentryDsnOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN) });
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('content-security-policy', csp);

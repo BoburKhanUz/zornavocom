@@ -1,6 +1,6 @@
 import { adsAllowed, isSafeAdClickUrl, type PlayerEntitlements, type ServedAd } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { PlayerStore } from '@/player/store';
+import { adSkippableAt, type PlayerStore } from '@/player/store';
 import type { QueueItem } from '@/player/types';
 import type { MobileAdsApi } from './api';
 
@@ -107,22 +107,27 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
     if (tracksSince >= frequency && player) void insertAd(player);
   }
 
+  function canSkip(): boolean {
+    if (!player || !store.getState().current) return false;
+    const s = player.getState();
+    const item = s.index >= 0 ? s.queue[s.index] : undefined;
+    return Boolean(item?.ad) && adSkippableAt(item, s.position);
+  }
+
+  async function skip(): Promise<void> {
+    if (!canSkip() || !player) return;
+    skipped = true;
+    // Skip limiti sarflanmaydi (foydalanuvchi trekni emas, reklamani o'tkazdi).
+    await player.getState().next();
+  }
+
   return {
     store,
     applyEntitlements(e) {
       store.setState({ allowed: adsAllowed(e), frequency: e?.adFrequencyTracks ?? null });
     },
-    canSkip() {
-      const ad = store.getState().current;
-      if (!ad || !player) return false;
-      return ad.skippableAfterMs !== null && player.getState().position * 1000 >= ad.skippableAfterMs;
-    },
-    async skip() {
-      if (!this.canSkip() || !player) return;
-      skipped = true;
-      // Skip limiti sarflanmaydi (foydalanuvchi trekni emas, reklamani o'tkazdi).
-      await player.getState().next();
-    },
+    canSkip,
+    skip,
     async click(ad) {
       const r = await deps
         .api()
@@ -142,8 +147,22 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
     attach(p) {
       player = p;
       const unsub = p.subscribe(onChange);
+      // Lock screen / quloqchin / Bluetooth: reklama vaqtida "keyingi" faqat kreativ ruxsat bergach (skippableAfterMs,
+      // serverdan) reklamani o'tkazadi — skip limiti sarflanmaydi va impression `skipped` bo'ladi; "oldingi" va surish
+      // e'tiborsiz qoldiriladi (reklama erta tugamaydi). Play/pause — odatdagidek.
+      p.getState().setRemoteInterceptor((action) => {
+        const s = p.getState();
+        const cur = s.index >= 0 ? s.queue[s.index] : undefined;
+        if (!cur?.ad) return false;
+        if (action === 'next') {
+          if (canSkip()) void skip();
+          return true;
+        }
+        return action === 'previous' || action === 'seek';
+      });
       return () => {
         unsub();
+        p.getState().setRemoteInterceptor(null);
         player = null;
       };
     },

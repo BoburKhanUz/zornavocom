@@ -143,3 +143,80 @@ describe('mobil reklama boshqaruvchisi', () => {
     expect(opened).toHaveLength(1);
   });
 });
+
+describe('reklama vaqtida lock screen / quloqchin buyruqlari', () => {
+  async function onAd(over: Partial<ServedAd> = {}) {
+    const ctx = setup({ ad: { ...audioAd, ...over }, reason: null });
+    ctx.c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
+    await ctx.store.getState().playQueue(tracks, 0);
+    await flush();
+    await flush();
+    await ctx.store.getState().next();
+    expect(ctx.c.store.getState().current).not.toBeNull();
+    return ctx;
+  }
+  const remote = (store: ReturnType<typeof setup>['store'], action: 'next' | 'previous' | 'seek' | 'pause' | 'play', position?: number) =>
+    store.getState().handleEngineEvent({ type: 'remote', action, position });
+
+  it('"keyingi" skippableAfterMs gacha reklamani o\'tkazmaydi; "oldingi" va surish e\'tiborsiz', async () => {
+    const { store, api } = await onAd();
+    const adIndex = store.getState().index;
+    store.setState({ position: 2 });
+    remote(store, 'next');
+    remote(store, 'previous');
+    remote(store, 'seek', 14);
+    await flush();
+    expect(store.getState().index).toBe(adIndex);
+    expect(store.getState().queue[adIndex]?.ad).toBeTruthy();
+    expect(store.getState().position).toBe(2);
+    expect(api.impression).not.toHaveBeenCalled();
+    expect(store.getState().skipLog).toHaveLength(0);
+  });
+
+  it('skippableAfterMs dan keyin "keyingi" — reklama o\'tkaziladi (skipped impression, skip limiti sarflanmaydi)', async () => {
+    const { store, api } = await onAd();
+    store.setState({ position: 5 });
+    remote(store, 'next');
+    await flush();
+    await flush();
+    expect(store.getState().queue[store.getState().index]?.ad).toBeUndefined();
+    expect(api.impression).toHaveBeenCalledWith(expect.objectContaining({ skipped: true, completed: false }));
+    expect(store.getState().skipLog).toHaveLength(0);
+  });
+
+  it('o\'tkazib bo\'lmaydigan kreativ (skippableAfterMs=null) — "keyingi" hech qachon o\'tkazmaydi', async () => {
+    const { store, api } = await onAd({ skippableAfterMs: null });
+    store.setState({ position: 14 });
+    remote(store, 'next');
+    await flush();
+    expect(store.getState().queue[store.getState().index]?.ad).toBeTruthy();
+    expect(api.impression).not.toHaveBeenCalled();
+  });
+
+  it('play/pause reklama vaqtida ham ishlaydi; reklamadan keyin "keyingi" odatdagidek', async () => {
+    const pause = jest.spyOn(engine, 'pause');
+    const { store, advance } = await onAd();
+    remote(store, 'pause');
+    await flush();
+    expect(pause).toHaveBeenCalled();
+    advance(15_000);
+    await store.getState().next(); // reklama tugadi
+    await flush();
+    const at = store.getState().index;
+    remote(store, 'next');
+    await flush();
+    expect(store.getState().index).toBe(at + 1);
+    pause.mockRestore();
+  });
+
+  it('boshqaruvchi uzilgan bo\'lsa ham store reklamani himoya qiladi', async () => {
+    const store = createPlayerStore({ engine });
+    const adItem = { ...tracks[1]!, ad: audioAd };
+    await store.getState().playQueue([tracks[0]!, adItem, tracks[2]!], 1);
+    store.setState({ position: 10 });
+    for (const a of ['next', 'previous', 'seek'] as const) remote(store, a, 0);
+    await flush();
+    expect(store.getState().index).toBe(1);
+    expect(store.getState().position).toBe(10);
+  });
+});

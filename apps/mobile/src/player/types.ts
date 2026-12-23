@@ -10,6 +10,8 @@ export interface QueueItem extends TrackSummary {
   gainDb?: number | null;
   /** Navbatdagi noyob kalit (bir trek navbatda ikki marta bo'lishi mumkin). */
   key: string;
+  /** Imzolangan CDN havolasi muddati (epoch ms); null/yo'q — muddatsiz yoki hali olinmagan (`zornavo-stream:` belgisi). */
+  urlExpiresAt?: number | null;
   /** Treklar orasiga qo'yilgan audio reklama (tarixga/ijro statistikasiga yozilmaydi). */
   ad?: ServedAd;
 }
@@ -25,6 +27,13 @@ export interface EngineTrack {
 }
 
 export type RemoteAction = 'play' | 'pause' | 'next' | 'previous' | 'stop' | 'seek';
+
+/** Lock screen / bildirishnoma / Media Session'da ko'rsatiladigan amallar (reklama vaqtida cheklanadi). */
+export interface RemoteControls {
+  next: boolean;
+  previous: boolean;
+  seek: boolean;
+}
 
 export type EngineEvent =
   | { type: 'state'; state: PlaybackStatus }
@@ -58,6 +67,8 @@ export interface PlayerEngine {
   setNormalize?(enabled: boolean): Promise<void>;
   /** Crossfade davomiyligi (s, 0 — o'chiq). Faqat native dvigatel (bitta pleyer: fade-out/fade-in). */
   setCrossfade?(sec: number): Promise<void>;
+  /** Tashqi boshqaruv tugmalarini cheklash (reklama vaqtida "keyingi"/surish yashiriladi). */
+  setRemoteControls?(controls: RemoteControls): Promise<void>;
   reset(): Promise<void>;
   subscribe(listener: (e: EngineEvent) => void): () => void;
 }

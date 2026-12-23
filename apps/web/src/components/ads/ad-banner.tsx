@@ -62,7 +62,7 @@ function BannerView({ ad, className }: { ad: ServedAd; className?: string }) {
 
   return (
     <div ref={ref} data-testid="ad-banner" className={cn('relative overflow-hidden rounded-2xl border border-white/[0.06] bg-surface', className)}>
-      <button type="button" onClick={() => void getAdController().click(ad)} className="flex w-full items-center gap-4 p-3 text-left md:p-4" aria-label={`${t('label')}: ${ad.title ?? t('sponsored')}`}>
+      <button type="button" onClick={() => void getAdController().click(ad)} className="flex w-full items-center gap-4 p-3 text-left md:p-4">
         <CoverImage src={ad.mediaUrl} alt="" className="size-16 shrink-0 md:size-20" rounded="lg" />
         <span className="min-w-0 flex-1">
           <span className="mb-1 inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg-2">{t('sponsored')}</span>

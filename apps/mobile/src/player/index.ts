@@ -7,20 +7,36 @@ import { createSkipAuthorizer } from '@/features/listener/skipLimit';
 import { Platform } from 'react-native';
 import { createAudioFx } from '@/features/audioFx';
 import { nativeAudioFx } from '../../modules/zornavo-audio-fx';
+import { createStreamResolver } from '@/lib/streamUrls';
 import { createEngine } from './engine';
-import { createPlayerStore, type PlayerActions, type PlayerState } from './store';
+import { createPlayerStore, remoteControlsFor, type PlayerActions, type PlayerState } from './store';
 
 export const playerEngine = createEngine();
 const offlineStore = getOfflineStore();
 /** Offline ijro oynasi (faqat native): shifrsiz nusxa faqat joriy + keyingi trek uchun. Web — null. */
 export const offlineWindow = offlineStore ? createOfflinePlaybackWindow(offlineStore) : null;
+/** CDN havolalari kechiktirib olinadi va muddati o'tganda yangilanadi (`lib/streamUrls.ts`). */
+export const streamResolver = createStreamResolver({ fetch: (trackId) => listenerApi.stream(trackId) });
 export const playerStore = createPlayerStore({
   engine: playerEngine,
-  prepare: offlineWindow ? (item) => offlineWindow.prepare(item) : undefined,
+  // Avval offline nusxa (belgi bo'lsa ochiladi), aks holda CDN havolasi (belgi yoki eskirgan bo'lsa olinadi).
+  prepare: async (item) => (offlineWindow ? await offlineWindow.prepare(item) : null) ?? streamResolver.resolve(item),
+  // CDN 401/403 (muddati o'tgan imzo) — qayta imzolab bir marta takrorlash.
+  recover: (item) => streamResolver.resolve(item, { force: true }),
   authorizeSkip: createSkipAuthorizer(listenerApi.stream),
 });
 
 playerEngine.subscribe((e) => playerStore.getState().handleEngineEvent(e));
+
+// Reklama vaqtida lock screen / bildirishnoma tugmalari: "keyingi" faqat kreativ ruxsat bergach, surish/"oldingi" yo'q.
+let remoteKey = '';
+playerStore.subscribe((s) => {
+  const c = remoteControlsFor(s);
+  const key = `${c.next}${c.previous}${c.seek}`;
+  if (key === remoteKey) return;
+  remoteKey = key;
+  void playerEngine.setRemoteControls?.(c).catch(() => undefined);
+});
 
 // "Ovozni tenglashtirish" sozlamasi dvigatelga (joriy trekka darhol, keyingilarga trek almashganda)
 const applyNormalize = (on: boolean) => void playerEngine.setNormalize?.(on);

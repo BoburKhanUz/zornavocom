@@ -52,7 +52,13 @@ x-app-env: &app-env
   CDN_PUBLIC_URL: https://cdn.${DOMAIN:-zornavo.com}
   MEILI_URL: http://meilisearch:7700
   MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?}
+  # Xatolarni kuzatish (Sentry yoki o'z serverimizdagi GlitchTip, `--profile observability`). Bo'sh — o'chiq.
+  # Ichki GlitchTip: http://<kalit>@glitchtip-web:8000/<loyiha> (observability tarmog'i). docs/OBSERVABILITY.md.
   SENTRY_DSN: ${SENTRY_DSN_API:-}
+  SENTRY_ENVIRONMENT: ${APP_ENV:-production}
+  SENTRY_RELEASE: ${IMAGE_TAG:-}
+  SENTRY_SAMPLE_RATE: ${SENTRY_SAMPLE_RATE:-1}
+  SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0}
 
 x-next-env: &next-env
   NODE_ENV: production
@@ -63,7 +69,12 @@ x-next-env: &next-env
   # SSR so'rovlari API'ga ichki tarmoq orqali boradi; brauzer esa NEXT_PUBLIC_API_URL dan foydalanadi.
   API_INTERNAL_URL: http://api:4000
   NEXT_PUBLIC_API_URL: https://api.${DOMAIN:-zornavo.com}
-  SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+  # Server tomoni (SSR) xatolari. Next ilovalari faqat `edge`/`observability` tarmog'ida (internetga chiqmaydi):
+  # ichki GlitchTip DSN'i (http://<kalit>@glitchtip-web:8000/<loyiha>). Brauzer DSN'i — build arg NEXT_PUBLIC_SENTRY_DSN.
+  SENTRY_DSN: ${SENTRY_DSN_WEB_SERVER:-${SENTRY_DSN_WEB:-}}
+  SENTRY_ENVIRONMENT: ${APP_ENV:-production}
+  SENTRY_RELEASE: ${IMAGE_TAG:-}
+  SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0}
   # Mock rejim productionda HECH QACHON yoqilmaydi: aniq "false". Ilovalar NODE_ENV=production'da
   # USE_MOCKS=true ni ALLOW_MOCKS_IN_PROD=true bo'lmasa ishga tushishda rad etadi (fail closed).
   USE_MOCKS: "false"
@@ -203,7 +214,7 @@ services:
       LOAD_SHED_MAX_EVENT_LOOP_DELAY_MS: ${LOAD_SHED_MAX_EVENT_LOOP_DELAY_MS:-150}
       LOAD_SHED_MAX_IN_FLIGHT: ${LOAD_SHED_MAX_IN_FLIGHT:-64}
       LOAD_SHED_RETRY_AFTER_SEC: ${LOAD_SHED_RETRY_AFTER_SEC:-2}
-    networks: [edge, backend, egress, monitoring]
+    networks: [edge, backend, egress, monitoring, observability]
     healthcheck:
       <<: *node-health
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -266,6 +277,7 @@ services:
       # Bo'sh — barcha navbatlar. Masalan alohida media serveri: media-processing
       WORKER_QUEUES: ${WORKER_QUEUES:-}
       WORKER_SCHEDULER_ENABLED: ${WORKER_SCHEDULER_ENABLED:-true}
+      SENTRY_DSN: ${SENTRY_DSN_WORKER:-${SENTRY_DSN_API:-}}
       WORK_DIR: /work
       WORKER_METRICS_PORT: "9464"
       API_PUBLIC_URL: https://api.${DOMAIN:-zornavo.com}
@@ -305,7 +317,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - worker-work:/work   # FFmpeg vaqtinchalik fayllari (katta bo'lishi mumkin)
-    networks: [backend, egress, monitoring]
+    networks: [backend, egress, monitoring, observability]
     depends_on:
       clamav:
         condition: service_healthy
@@ -351,7 +363,7 @@ services:
       <<: *next-env
       PORT: "3000"
       NEXT_PUBLIC_SITE_URL: https://${DOMAIN:-zornavo.com}
-    networks: [edge]
+    networks: [edge, observability]
     healthcheck:
       <<: *node-health
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000${WEB_HEALTH_PATH:-/health}',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
@@ -381,7 +393,7 @@ services:
       PORT: "3001"
       STUDIO_ARTIST_HOST: artist.${DOMAIN:-zornavo.com}
       STUDIO_LABEL_HOST: leybl.${DOMAIN:-zornavo.com}
-    networks: [edge]
+    networks: [edge, observability]
     healthcheck:
       <<: *node-health
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001${STUDIO_HEALTH_PATH:-/}',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
@@ -409,7 +421,7 @@ services:
     environment:
       <<: *next-env
       PORT: "3002"
-    networks: [edge]
+    networks: [edge, observability]
     healthcheck:
       <<: *node-health
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002${ADMIN_HEALTH_PATH:-/}',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
@@ -476,6 +488,125 @@ services:
       resources:
         limits: { cpus: "2.0", memory: 3G }
 
+  # ---------------------------------------------------------------- observability (ixtiyoriy)
+  # O'z serverimizdagi GlitchTip (Sentry SDK bilan mos): `--profile observability` bilan yoqiladi, standart o'chiq.
+  # Shaxsga doir ma'lumotlar mamlakat ichida qoladi (sentry.io o'rniga). errors.${DOMAIN}: UI — admin allowlist,
+  # SDK ingest yo'llari (/api/<id>/envelope|store/) — ommaviy (brauzer va mobil ilova yuboradi). docs/OBSERVABILITY.md.
+  glitchtip-postgres:
+    image: postgres:17.6-alpine
+    profiles: [observability]
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-}
+    volumes:
+      - glitchtip-pg:/var/lib/postgresql/data
+    networks: [glitchtip]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+
+  glitchtip-valkey:
+    image: valkey/valkey:8.1.8-alpine
+    profiles: [observability]
+    <<: *hardened
+    read_only: true
+    user: "999:1000"
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    networks: [glitchtip]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 320M }
+
+  glitchtip-migrate:
+    image: &glitchtip-image glitchtip/glitchtip:7.0.3
+    profiles: [observability]
+    <<: *hardened
+    restart: "no"
+    command: ./bin/run-migrate.sh
+    environment: &glitchtip-env
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD:-}@glitchtip-postgres:5432/glitchtip
+      REDIS_URL: redis://glitchtip-valkey:6379/0
+      # Bo'sh SECRET_KEY bilan Django ishga tushmaydi (fail closed): `openssl rand -hex 32`.
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
+      PORT: "8000"
+      GLITCHTIP_DOMAIN: https://errors.${DOMAIN:-zornavo.com}
+      DEFAULT_FROM_EMAIL: ${MAIL_FROM_ADDRESS:-no-reply@zornavo.com}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      # Ro'yxatdan o'tish yopiq: foydalanuvchilarni admin taklif qiladi.
+      ENABLE_USER_REGISTRATION: "false"
+      ENABLE_ORGANIZATION_CREATION: "false"
+      # Ma'lumotlarni minimallashtirish: hodisalar 30 kundan keyin o'chiriladi.
+      GLITCHTIP_MAX_EVENT_LIFE_DAYS: ${GLITCHTIP_MAX_EVENT_LIFE_DAYS:-30}
+      CELERY_WORKER_AUTOSCALE: "1,3"
+    depends_on:
+      glitchtip-postgres:
+        condition: service_healthy
+      glitchtip-valkey:
+        condition: service_healthy
+    networks: [glitchtip]
+
+  glitchtip-web:
+    image: *glitchtip-image
+    profiles: [observability]
+    <<: *hardened
+    environment: *glitchtip-env
+    volumes:
+      - glitchtip-uploads:/code/uploads
+    depends_on:
+      glitchtip-migrate:
+        condition: service_completed_successfully
+    # edge — Traefik; observability — api/worker/web/studio/admin ichki DSN orqali; egress — SMTP.
+    networks: [edge, observability, glitchtip, egress]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/_health/').status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.glitchtip.rule: Host(`errors.${DOMAIN:-zornavo.com}`)
+      traefik.http.routers.glitchtip.entrypoints: websecure
+      traefik.http.routers.glitchtip.middlewares: admin-allowlist@file,noindex@file
+      traefik.http.routers.glitchtip-ingest.rule: Host(`errors.${DOMAIN:-zornavo.com}`) && PathRegexp(`^/api/[0-9]+/(envelope|store)/`)
+      traefik.http.routers.glitchtip-ingest.entrypoints: websecure
+      traefik.http.routers.glitchtip-ingest.priority: "100"
+      traefik.http.routers.glitchtip-ingest.middlewares: api-ratelimit@file,api-body-limit@file
+      traefik.http.routers.glitchtip-ingest.service: glitchtip
+      traefik.http.services.glitchtip.loadbalancer.server.port: "8000"
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+
+  glitchtip-worker:
+    image: *glitchtip-image
+    profiles: [observability]
+    <<: *hardened
+    command: ./bin/run-celery-with-beat.sh
+    environment: *glitchtip-env
+    volumes:
+      - glitchtip-uploads:/code/uploads
+    depends_on:
+      glitchtip-migrate:
+        condition: service_completed_successfully
+    networks: [glitchtip, egress]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+
 networks:
   # Traefik <-> ilovalar. Ichki: tashqi internetga chiqish yo'q.
   edge:
@@ -505,6 +636,14 @@ networks:
   # worker (R2), backup (R2/S3), alertmanager (Telegram), uptime-kuma.
   egress:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_egress
+  # Ilovalar -> ichki GlitchTip (ixtiyoriy `observability` profili). Ichki: internetga chiqish yo'q.
+  observability:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_observability
+    internal: true
+  # GlitchTip <-> uning Postgres/Valkey'i.
+  glitchtip:
+    name: ${COMPOSE_PROJECT_NAME:-zornavo}_glitchtip
+    internal: true
 
 volumes:
   letsencrypt:
@@ -512,3 +651,5 @@ volumes:
   meili-data:
   worker-work:
   clamav-db:
+  glitchtip-pg:
+  glitchtip-uploads:

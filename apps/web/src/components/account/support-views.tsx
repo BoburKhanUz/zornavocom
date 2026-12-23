@@ -42,7 +42,7 @@ function StatusPill({ status }: { status: UserSupportTicket['status'] }) {
     <span
       className={cn(
         'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-        status === 'pending_user' ? 'bg-accent text-on-accent' : status === 'resolved' || status === 'closed' ? 'bg-white/10 text-fg-3' : 'bg-white/10 text-fg-2',
+        status === 'pending_user' ? 'bg-accent text-on-accent' : status === 'resolved' || status === 'closed' ? 'bg-white/[0.06] text-fg-2' : 'bg-white/10 text-fg-2',
       )}
     >
       {t(status)}

@@ -3,6 +3,7 @@ import { ThrottlerException } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ApiError } from '@zornavo/shared';
 import { AppException } from '../errors/app-exception';
+import { reportException } from '../observability/sentry';
 
 const DEFAULT_CODES: Record<number, string> = {
   400: 'BAD_REQUEST',
@@ -69,6 +70,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (body.statusCode >= 500) {
       this.logger.error({ err: exception, path: request.url, requestId: request.id }, 'Kutilmagan xato');
+      // Faqat 5xx/noma'lum xatolar kuzatuv tizimiga (4xx — klient xatosi, shovqin). So'rov tanasi/sarlavhalar yuborilmaydi.
+      reportException(exception, {
+        userId: (request as { user?: { id?: unknown } }).user?.id,
+        tags: { route: request.routeOptions?.url ?? 'unmatched', method: request.method, status: body.statusCode, code: body.code },
+        extra: { requestId: request.id },
+      });
     }
 
     if (headers) void reply.headers(headers);

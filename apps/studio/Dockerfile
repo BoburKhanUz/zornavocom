@@ -28,6 +28,11 @@ COPY apps/studio apps/studio
 # (ishga tushishda ham USE_MOCKS=true + ALLOW_MOCKS_IN_PROD=true kerak; aks holda server rad etadi).
 ARG ALLOW_MOCKS_IN_PROD=false
 ENV ALLOW_MOCKS_IN_PROD=${ALLOW_MOCKS_IN_PROD}
+# Xatolarni kuzatish (brauzer): DSN build vaqtida kodga va CSP connect-src ga yoziladi. Bo'sh — o'chiq.
+ARG NEXT_PUBLIC_SENTRY_DSN=
+ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
+ARG GIT_SHA=dev
+ENV NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN} NEXT_PUBLIC_SENTRY_ENVIRONMENT=${NEXT_PUBLIC_SENTRY_ENVIRONMENT} NEXT_PUBLIC_SENTRY_RELEASE=${GIT_SHA}
 RUN pnpm --filter @zornavo/studio... build
 
 FROM node:${NODE_VERSION} AS runner
