@@ -16,6 +16,11 @@ export interface EngineEvents {
   onBuffering(buffering: boolean): void;
   onEnded(): void;
   onError(message: string): void;
+  /**
+   * CDN imzolangan havola rad etildi (HTTP 401/403 — muddati o'tgan): store yangi havola olib, joriy pozitsiyadan
+   * qayta yuklaydi. Berilmasa — `onError`.
+   */
+  onStreamExpired?(): void;
 }
 
 /** Foydalanuvchi audio sozlamalari (Sozlamalar → Audio). */
@@ -41,6 +46,22 @@ export interface LoadOptions {
   startAt?: number;
   /** >0 — joriy trek ijro etilayotgan bo'lsa shuncha soniyada silliq o'tish (crossfade). */
   crossfadeSec?: number;
+}
+
+/**
+ * hls.js fatal xatosiga javob: CDN 401/403 — imzolangan havola muddati o'tgan (`expired`, qayta urinish foydasiz:
+ * store yangi havola oladi); boshqa tarmoq xatosi — qayta yuklash; media xatosi — tiklash; qolgani — xato.
+ */
+export function hlsFatalAction(
+  data: { type: string; response?: { code?: number } | null },
+  types: { NETWORK_ERROR: string; MEDIA_ERROR: string },
+): 'expired' | 'retry' | 'recoverMedia' | 'error' {
+  if (data.type === types.NETWORK_ERROR) {
+    const code = data.response?.code;
+    return code === 401 || code === 403 ? 'expired' : 'retry';
+  }
+  if (data.type === types.MEDIA_ERROR) return 'recoverMedia';
+  return 'error';
 }
 
 /** Pleyer store ishlatadigan minimal audio interfeysi (testlarda soxta engine bilan almashtiriladi). */
@@ -253,8 +274,15 @@ export class HtmlAudioEngine implements AudioEngineLike {
         d.hls = hls;
         hls.on(HlsCtor.Events.ERROR, (_e, data) => {
           if (!data.fatal) return;
-          if (data.type === HlsCtor.ErrorTypes.NETWORK_ERROR) hls.startLoad();
-          else if (data.type === HlsCtor.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+          const action = hlsFatalAction(data, HlsCtor.ErrorTypes);
+          if (action === 'expired') {
+            // Imzo muddati o'tgan: qayta urinish (startLoad) foydasiz — yangi havola kerak.
+            hls.stopLoad();
+            if (this.cur !== d) return;
+            if (this.events?.onStreamExpired) this.events.onStreamExpired();
+            else this.events?.onError(data.details);
+          } else if (action === 'retry') hls.startLoad();
+          else if (action === 'recoverMedia') hls.recoverMediaError();
           else if (this.cur === d) this.events?.onError(data.details);
         });
         hls.loadSource(stream.url);
