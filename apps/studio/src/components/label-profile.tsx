@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { uzPhoneField } from '@/lib/phone';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -40,7 +41,7 @@ export function LabelProfileCard() {
     description: z.string().max(5000),
     website: url,
     contactEmail: z.string().trim().email(t('validation.email')).or(z.literal('')),
-    contactPhone: z.string().trim().regex(/^\+998\d{9}$/, t('validation.phone')).or(z.literal('')),
+    contactPhone: uzPhoneField(t('validation.phone')).or(z.literal('')),
     socials: z.object({ instagram: url, telegram: url, youtube: url, tiktok: url }),
   });
   type F = z.infer<typeof schema>;
