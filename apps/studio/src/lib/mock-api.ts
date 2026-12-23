@@ -45,6 +45,14 @@ import type { StudioApi } from './api';
 import { mockGapsApi } from './mock-api-gaps';
 
 // ---------- Mock qatlam ----------
+
+/** Namuna zaxira kodlar (API formati `abcd-efgh`). */
+function mockRecoveryCodes(): string[] {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const pick = () => abc[Math.floor(Math.random() * abc.length)]!;
+  return Array.from({ length: 10 }, () => `${Array.from({ length: 4 }, pick).join('')}-${Array.from({ length: 4 }, pick).join('')}`);
+}
+
 function currentPersona(): Persona {
   const v = readCookie(MOCK_SESSION_COOKIE);
   return (PERSONAS as string[]).includes(v ?? '') ? (v as Persona) : 'artist';
@@ -79,6 +87,7 @@ export function mockApi(): StudioApi {
     bank: INITIAL_BANK as MaskedBankDetails | null,
     payoutRequests: [] as PayoutRequestInfo[],
     totp: false,
+    recovery: { remaining: 0, total: 0, generatedAt: null as string | null },
     pendingTotp: null as TotpSetupResult | null,
     signCodeSent: new Set<string>(),
     videos: mockVideos(),
@@ -252,11 +261,21 @@ export function mockApi(): StudioApi {
     totpEnable: async (code) => {
       if (!/^\d{6}$/.test(code)) return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
       db.totp = true;
-      return mockDelay(Array.from({ length: 10 }, () => `${Math.random().toString().slice(2, 6)}-${Math.random().toString().slice(2, 6)}`), 500);
+      const codes = mockRecoveryCodes();
+      db.recovery = { remaining: codes.length, total: codes.length, generatedAt: new Date().toISOString() };
+      return mockDelay(codes, 500);
     },
     totpDisable: async () => {
       db.totp = false;
+      db.recovery = { remaining: 0, total: 0, generatedAt: null };
       return mockDelay(undefined, 400);
+    },
+    recoveryStatus: async () => mockDelay({ mfaEnabled: db.totp, ...db.recovery, lowThreshold: 3 }, 200),
+    regenerateRecoveryCodes: async () => {
+      if (!db.totp) return mockError(400, 'MFA_NOT_ENROLLED', 'No MFA');
+      const codes = mockRecoveryCodes();
+      db.recovery = { remaining: codes.length, total: codes.length, generatedAt: new Date().toISOString() };
+      return mockDelay(codes, 400);
     },
     requestStepUpSms: async () => mockDelay(undefined, 300),
     stepUp: async (code) => mockDelay(/^\d{6}$/.test(code), 500),

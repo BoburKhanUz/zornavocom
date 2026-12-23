@@ -116,9 +116,9 @@ const accountRu: AccountStrings = {
     "messagePlaceholder": "Опишите проблему подробно: когда и на каком устройстве",
     "minChars": "Минимум {{count}} символов",
     "attach": "Прикрепить файл",
-    "attachHint": "Скриншот или фото чека: JPG, PNG или WebP, до {{mb}} МБ, не более {{count}}. PDF можно отправить через сайт",
+    "attachHint": "Скриншот, фото чека или документ: {{types}}, до {{mb}} МБ, не больше {{count}}",
     "attachTooBig": "Файл слишком большой (максимум {{mb}} МБ)",
-    "attachBadType": "Только JPG, PNG, WebP или PDF",
+    "attachBadType": "Такой тип файла не принимается. Разрешено: {{types}}",
     "attachLimit": "Не более {{count}} файлов",
     "removeFile": "Убрать файл {{name}}",
     "send": "Отправить",
@@ -145,7 +145,11 @@ const accountRu: AccountStrings = {
     "updated": "Обновлено: {{date}}",
     "notFound": "Обращение не найдено",
     "cancel": "Отмена",
-    "attachment": "Вложение: {{name}}"
+    "attachment": "Вложение: {{name}}",
+    "attachPhoto": "Фото",
+    "attachDocument": "Документ (PDF)",
+    "attachChoose": "Выберите тип файла",
+    "uploading": "Загрузка {{name}}… {{percent}}%"
   },
   "report": {
     "action": "Пожаловаться",
@@ -217,6 +221,23 @@ const accountRu: AccountStrings = {
     "deleteConfirmHint": "Плейлист и порядок треков будут удалены. Сами треки останутся.",
     "deleteAction": "Да, удалить",
     "sharedLabel": "Плейлист, которым с вами поделились"
+  },
+  "username": {
+    "title": "Имя пользователя",
+    "label": "Имя пользователя",
+    "hint": "Латинские буквы, цифры, точка и подчёркивание; 3–30 символов.",
+    "checking": "Проверяем…",
+    "available": "Имя свободно",
+    "taken": "Это имя занято",
+    "reserved": "Это имя использовать нельзя",
+    "current": "Это ваше текущее имя",
+    "save": "Сохранить имя",
+    "saved": "Имя пользователя сохранено",
+    "notSet": "Ещё не задано — задайте имя, чтобы друзья могли найти вас",
+    "profileLink": "Публичный профиль: {{link}}",
+    "cooldown": "Следующее изменение — после {{date}}",
+    "rules": "Имя можно менять раз в {{days}} дн. Старое имя {{count}} дн. будет вести на ваш новый профиль.",
+    "rulesNoCooldown": "Старое имя {{count}} дн. будет вести на ваш новый профиль."
   }
 };
 

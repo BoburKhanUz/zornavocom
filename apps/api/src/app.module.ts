@@ -42,6 +42,7 @@ import { REDIS, RedisModule } from './redis/redis.module';
 import { SettingsModule } from './settings/settings.module';
 import { StudioModule } from './studio/studio.module';
 import { UsersModule } from './users/users.module';
+import { UsernamesModule } from './usernames/usernames.module';
 
 /** pino-pretty faqat dev bog'liqlik — production image'da bo'lmaydi. */
 function hasPinoPretty(): boolean {
@@ -93,6 +94,7 @@ function hasPinoPretty(): boolean {
     RbacModule,
     PolicyModule,
     UsersModule,
+    UsernamesModule,
     AuthModule,
     CatalogModule,
     DiscoveryModule,

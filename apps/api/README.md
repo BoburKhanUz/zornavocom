@@ -61,9 +61,13 @@ rejimida CLI bo'lmasa migratsiyani o'tkazib yuboradi.
 | GET | `/media/keys/:keyId` | HLS kaliti |
 | GET/PUT | `/admin/settings`, `/admin/settings/:key` | `staff` + 2FA + ruxsat `settings.manage` (PUT — step-up, audit; sezgir kalitlar — `202`, to'rt ko'z) |
 | GET/POST | `/admin/approval-requests`, `/admin/approval-requests/:id/approve`, `.../reject` | To'rt ko'z: ro'yxat, tasdiqlash/rad (boshqa admin, step-up) |
-| POST | `/admin/users/:id/block`, `/admin/users/:id/bans` | `users.block` + step-up; tokenlar darhol bekor |
+| POST | `/admin/users/:id/ban`, `/admin/users/:id/unban` | `users.block` + step-up; `full` ban — tokenlar darhol bekor |
 | POST | `/admin/users/:id/mfa-enrolment-token` | `admins.manage` + step-up: xodimning birinchi 2FA omili uchun bir martalik token |
-| GET | `/admin/audit-logs` | `staff` + 2FA + ruxsat `audit.read` |
+| GET | `/admin/audit` | `staff` + 2FA + ruxsat `audit.read` |
+| GET/PUT | `/me/username`, `/me/username/availability` | Ommaviy `@username`: holat, o'rnatish (cooldown, band nomlar — settings), bandlikni tekshirish (rate limit) |
+| GET | `/users/by-username/:username` | Ochiq: `/u/<nom>` profili (eski nom yo'naltirish oynasida — `redirected: true`) |
+| GET/POST | `/auth/mfa/recovery-codes` | Zaxira kodlar: qolgan soni / qayta yaratish (step-up) |
+| GET | `/support/limits` | Murojaat ilovalari chegaralari (`support_attachment_limits`) |
 
 Web mijozlar `X-Auth-Transport: cookie` yuboradi (httpOnly cookie + `X-CSRF-Token`), mobil — `Authorization: Bearer`.
 Xato formati: `{ statusCode, code, message, details? }`.

@@ -261,6 +261,12 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Резервные коды обновлены', body: 'Если это были не вы, срочно смените пароль и напишите в поддержку.' },
     en: { title: 'Recovery codes regenerated', body: 'If this wasn\'t you, change your password now and contact support.' },
   },
+  'notifications.security.mfa_recovery_code_used': {
+    'uz-Latn': { title: 'Zaxira kod bilan kirildi', body: 'Akkauntingizga 2FA zaxira kodi bilan kirildi. Qolgan kodlar: {remaining}. Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Захира код билан кирилди', body: 'Аккаунтингизга 2FA захира коди билан кирилди. Қолган кодлар: {remaining}. Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Вход по резервному коду', body: 'В ваш аккаунт вошли с резервным кодом 2FA. Осталось кодов: {remaining}. Если это были не вы, срочно смените пароль и напишите в поддержку.' },
+    en: { title: 'Recovery code used to sign in', body: 'Someone signed in to your account with a 2FA recovery code. Codes left: {remaining}. If this wasn\'t you, change your password now and contact support.' },
+  },
   'notifications.security.mfa_enrolment_token_issued': {
     'uz-Latn': { title: '2FA sozlash havolasi berildi', body: 'Agar bu siz bo\'lmasangiz, darhol parolni almashtiring va qo\'llab-quvvatlash xizmatiga yozing.' },
     'uz-Cyrl': { title: '2FA созлаш ҳаволаси берилди', body: 'Агар бу сиз бўлмасангиз, дарҳол паролни алмаштиринг ва қўллаб-қувватлаш хизматига ёзинг.' },

@@ -76,7 +76,7 @@ export default function LoginMethodsScreen() {
       if (e.code === 'OTP_INVALID') return t('auth.otpInvalid');
       if (e.code === 'OTP_EXPIRED') return t('auth.otpExpired');
       if (e.code === 'NETWORK_ERROR') return t('errors.network');
-      return apiErrorText(e.code) ?? t('errors.generic');
+      return apiErrorText(e.code, e.details) ?? t('errors.generic');
     },
     [t],
   );

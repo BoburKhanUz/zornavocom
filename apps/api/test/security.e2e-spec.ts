@@ -311,11 +311,13 @@ describe('Xavfsizlik regression (audit)', () => {
     const u3 = (await phoneLogin('+998902000504')).json();
     for (const u of [u1, u2, u3]) expect((await http({ method: 'GET', url: '/me', headers: bearer(u.tokens.accessToken) })).statusCode).toBe(200);
 
-    expect((await http({ method: 'POST', url: `/admin/users/${u1.user.id}/block`, headers: bearer(admin.at), payload: { reason: 'firibgarlik' } })).statusCode).toBe(204);
+    // Muddatsiz to'liq ban (blok): `days = 0`.
+    expect((await http({ method: 'POST', url: `/admin/users/${u1.user.id}/ban`, headers: bearer(admin.at), payload: { reason: 'firibgarlik', days: 0 } })).statusCode).toBe(201);
     expect((await http({ method: 'GET', url: '/me', headers: bearer(u1.tokens.accessToken) })).statusCode).toBe(401);
     expect((await http({ method: 'POST', url: '/auth/refresh', payload: { refreshToken: u1.tokens.refreshToken } })).statusCode).toBe(401);
 
-    const ban = await http({ method: 'POST', url: `/admin/users/${u2.user.id}/bans`, headers: bearer(admin.at), payload: { scope: 'full', reason: 'spam spam' } });
+    // Muddatli to'liq ban ham tokenlarni darhol bekor qiladi.
+    const ban = await http({ method: 'POST', url: `/admin/users/${u2.user.id}/ban`, headers: bearer(admin.at), payload: { scope: 'full', reason: 'spam spam', days: 7 } });
     expect(ban.statusCode).toBe(201);
     expect((await http({ method: 'GET', url: '/me', headers: bearer(u2.tokens.accessToken) })).statusCode).toBe(401);
 

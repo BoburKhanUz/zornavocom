@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { profileApi, uploadImage } from '@/account/api';
 import { useAccountT } from '@/account/i18n';
+import { UsernameCard } from '@/account/UsernameCard';
 import { IMAGE_MAX_BYTES, pickSquareImage } from '@/account/image';
 import { AccountScreen, Card, Field, accountStyles, useErrorText } from '@/account/ui';
 import { Button } from '@/components/ui/Button';
@@ -97,6 +98,7 @@ export default function ProfileEditScreen() {
           <Button title={t('profile.save')} loading={saving} disabled={!name.trim() || name.trim() === user.displayName} onPress={() => void save()} />
         </View>
       </Card>
+      <UsernameCard />
     </AccountScreen>
   );
 }

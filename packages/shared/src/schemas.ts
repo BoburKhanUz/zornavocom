@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { CONTENT_STATUSES, LOCALES, RELEASE_TYPES, ROLES } from './enums';
+import { vmsg } from './contracts/validation-codes';
 
 /** O'zbekiston telefon raqami: +998XXXXXXXXX */
 export const uzPhoneSchema = z
   .string()
   .transform((v) => v.replace(/[\s()-]/g, ''))
-  .pipe(z.string().regex(/^\+998\d{9}$/, "Telefon raqam +998XXXXXXXXX ko'rinishida bo'lishi kerak"));
+  .pipe(z.string().regex(/^\+998\d{9}$/, vmsg('PHONE_INVALID')));
 
-export const otpCodeSchema = z.string().regex(/^\d{6}$/, "Kod 6 xonali bo'lishi kerak");
+/** Xato `message` — kod (`OTP_CODE_INVALID`), klientlar `validationCodes.*` orqali tarjima qiladi. */
+export const otpCodeSchema = z.string().regex(/^\d{6}$/, vmsg('OTP_CODE_INVALID'));
 
 // ---------- Auth ----------
 export const phoneOtpRequestSchema = z.object({
@@ -74,6 +76,8 @@ export const userMeSchema = z.object({
   id: z.string().uuid(),
   displayName: z.string(),
   avatarUrl: z.string().url().nullable(),
+  /** Ommaviy `@username` (`PUT /me/username`); o'rnatilmagan — null. */
+  username: z.string().nullable().optional(),
   phone: z.string().nullable(),
   email: z.string().email().nullable(),
   locale: z.enum(LOCALES),

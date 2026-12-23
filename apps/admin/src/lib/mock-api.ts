@@ -6,6 +6,14 @@
 import type { ApprovalRequest, PlatformSettings } from '@zornavo/shared';
 import { MOCK_SESSION_COOKIE, mockDelay, mockError, readCookie } from '@zornavo/panel-ui';
 import * as M from './mock-data';
+
+/** Namuna zaxira kodlar (API formati `abcd-efgh`, 10 ta). */
+function mockRecoveryCodes(): string[] {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const pick = () => abc[Math.floor(Math.random() * abc.length)]!;
+  return Array.from({ length: 10 }, () => `${Array.from({ length: 4 }, pick).join('')}-${Array.from({ length: 4 }, pick).join('')}`);
+}
+let recovery = { remaining: 2, total: 10, generatedAt: '2026-10-14T08:12:00.000Z' as string | null };
 import { rowId, type AdminApi, type ResourceKey, type Resources, type Row } from './api';
 
 export const resources = {
@@ -41,7 +49,10 @@ export function mockApi(): AdminApi {
       return mockDelay({ mfaToken: 'mock-mfa', mfaSetupRequired: false }, 500);
     },
     verifyTotp: async (_t, code) => {
-      if (code !== M.MOCK_TOTP) return mockError(400, 'TOTP_INVALID', 'Invalid code');
+      // Namuna: zaxira kod (`abcd-efgh`) ham qabul qilinadi — qolgan soni kamayadi (API: bir martalik, audit + email).
+      const isRecovery = /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(code);
+      if (isRecovery && recovery.remaining > 0) recovery = { ...recovery, remaining: recovery.remaining - 1 };
+      else if (code !== M.MOCK_TOTP) return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
       setMockSession(pendingPersona);
       return mockDelay(M.mockMe(pendingPersona), 400);
     },
@@ -108,7 +119,19 @@ export function mockApi(): AdminApi {
       return mockDelay({ applied: [], pending: [req] }, 400);
     },
     totpSetup: async () => mockDelay({ secret: 'MOCKSECRETMOCKSECRET', otpauthUrl: 'otpauth://totp/Zornavo:mock?secret=MOCKSECRETMOCKSECRET&issuer=Zornavo' }, 300),
-    totpConfirm: async (code) => (code === M.MOCK_TOTP ? mockDelay({ recoveryCodes: ['mock-0001', 'mock-0002'] }, 300) : mockError(400, 'TOTP_INVALID', 'Invalid code')),
+    totpConfirm: async (code) => (code === M.MOCK_TOTP ? mockDelay({ recoveryCodes: mockRecoveryCodes() }, 300) : mockError(400, 'TOTP_INVALID', 'Invalid code')),
+    recoveryStatus: async () => mockDelay({ mfaEnabled: true, remaining: recovery.remaining, total: recovery.total, generatedAt: recovery.generatedAt, lowThreshold: 3 }, 200),
+    regenerateRecoveryCodes: async () => {
+      const codes = mockRecoveryCodes();
+      recovery = { remaining: codes.length, total: codes.length, generatedAt: new Date().toISOString() };
+      audit('auth.mfa.recovery_codes', me().id, { count: codes.length });
+      return mockDelay(codes, 300);
+    },
+    // Namuna: har bir foydalanuvchi uchun barqaror (id'dan) qiymat; tinglovchilarning bir qismida 2FA yo'q.
+    userMfa: async (userId) => {
+      const n = [...userId].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+      return mockDelay(n % 3 === 0 ? { enabled: false, recoveryCodesRemaining: null, recoveryCodesGeneratedAt: null } : { enabled: true, recoveryCodesRemaining: n % 11, recoveryCodesGeneratedAt: '2026-11-02T09:30:00.000Z' }, 200);
+    },
   };
 }
 

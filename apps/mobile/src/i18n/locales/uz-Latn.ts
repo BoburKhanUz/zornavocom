@@ -454,6 +454,8 @@ const uzLatn = {
     security_mfa_disabled_body: "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing.",
     security_mfa_recovery_codes_regenerated_title: "Zaxira kodlar yangilandi",
     security_mfa_recovery_codes_regenerated_body: "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing.",
+    security_mfa_recovery_code_used_title: "Zaxira kod bilan kirildi",
+    security_mfa_recovery_code_used_body: "Akkauntingizga 2FA zaxira kodi bilan kirildi. Qolgan kodlar: {{remaining}}. Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing.",
     security_mfa_enrolment_token_issued_title: "2FA sozlash havolasi berildi",
     security_mfa_enrolment_token_issued_body: "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing.",
     security_login_method_linked_title: "Kirish usuli qo'shildi",

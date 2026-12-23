@@ -129,6 +129,11 @@ export const ru: DeepStrings<AdminMessages> = {
     title: 'Переводы', subtitle: 'Тексты приложения на 4 языках. Пустые поля ждут перевода.', key: 'Ключ', missingOnly: 'Только без перевода', progress: '{locale}: {percent}%', saved: 'Перевод сохранён',
     autoCyrl: 'Заполнить кириллицу из латиницы', filled: 'Заполнено кириллических переводов: {count}',
   },
+  accountSecurity: {
+    title: 'Безопасность аккаунта', subtitle: 'Двухэтапная проверка и резервные коды', menu: 'Безопасность аккаунта', twofa: 'Двухэтапная проверка (2FA)',
+    twofaOn: 'Включена', twofaOff: 'Выключена', userMfa: '2FA и резервные коды', userMfaOff: 'У пользователя 2FA не включена', userCodesLeft: 'Осталось резервных кодов',
+    userCodesGenerated: 'Коды созданы', userCodesNever: 'Ещё не созданы', userCodesHint: 'Сами коды никогда не показываются — только их количество.',
+  },
   users: {
     title: 'Пользователи', subtitle: 'Поиск, блокировка, сеансы и роли', searchPlaceholder: 'Имя, телефон, email или ID…', block: 'Заблокировать', unblock: 'Разблокировать', ban: 'Заблокировать',
     banTitle: 'Заблокировать {name}?', banReason: 'Причина', banDuration: 'Срок', durations: { d1: '1 день', d7: '7 дней', d30: '30 дней', forever: 'Навсегда' }, banned: 'Пользователь заблокирован', unbanned: 'Пользователь разблокирован',

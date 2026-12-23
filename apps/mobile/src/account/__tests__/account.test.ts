@@ -1,4 +1,4 @@
-import { clientPlaylistSummarySchema, uploadTicketSchema, userMeSchema } from '@zornavo/shared';
+import { VALIDATION_MESSAGES, clientPlaylistSummarySchema, supportAttachmentLimitsSchema, uploadTicketSchema, userMeSchema, usernameAvailabilitySchema, usernameProfileSchema, usernameStatusSchema } from '@zornavo/shared';
 import { z } from 'zod';
 import { createApiClient } from '@/api/client';
 import { createMockServer } from '@/api/mock/server';
@@ -8,7 +8,10 @@ import en from '@/i18n/locales/account/en';
 import ru from '@/i18n/locales/account/ru';
 import uzCyrl from '@/i18n/locales/account/uz-Cyrl';
 import uzLatn from '@/i18n/locales/account/uz-Latn';
+import { apiErrorText, setLocale, validationText } from '@/i18n';
 import { reportHref, sharedPlaylistUrl } from '../api';
+import { attachmentIssue, attachmentIssueText, typesLabel } from '../attachmentRules';
+import { localUsernameCheck, usernameUrl } from '../usernames';
 import { validateImage } from '../image';
 import { createMockAccountApi } from '../mock';
 
@@ -110,5 +113,83 @@ describe('akkaunt (mobil): yordamchilar', () => {
     expect(sharedPlaylistUrl('https://zornavo.com/', 'abc_DEF')).toBe('https://zornavo.com/playlist/shared/abc_DEF');
     expect(reportHref('track', UUID, 'A & B')).toBe(`/report?type=track&id=${UUID}&title=A%20%26%20B`);
     expect(remoteMeta({ description: null, coverUrl: null, visibility: undefined, shareToken: undefined })).toEqual({ description: null, coverUrl: null });
+  });
+});
+
+describe('W35: murojaat ilovalari (PDF, chegaralar, jarayon)', () => {
+  it('mock: chegaralar API kontraktiga mos; PDF qabul qilinadi; tur/hajm — API kodlari; jarayon 0..1', async () => {
+    const api = createMockAccountApi(0);
+    const limits = supportAttachmentLimitsSchema.parse(await api.supportLimits());
+    expect(limits.types).toContain('application/pdf');
+    const progress: number[] = [];
+    const id = await api.uploadAttachment({ uri: 'file:///chek.pdf', name: 'chek.pdf', type: 'application/pdf', size: 20_000 }, (f) => progress.push(f));
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(progress).toEqual([0.25, 0.5, 0.75, 1]);
+    await expect(api.uploadAttachment({ uri: 'file:///a.exe', name: 'a.exe', type: 'application/x-msdownload', size: 10 })).rejects.toMatchObject({ code: 'ATTACHMENT_TYPE_NOT_ALLOWED' });
+    await expect(api.uploadAttachment({ uri: 'file:///big.pdf', name: 'big.pdf', type: 'application/pdf', size: limits.maxBytes + 1 })).rejects.toMatchObject({ code: 'ATTACHMENT_TOO_LARGE' });
+  });
+
+  it('tanlangan fayl tekshiruvi: settings chegaralari, kengaytmadan MIME, soni', async () => {
+    const limits = { maxBytes: 1024, maxCount: 2, types: ['image/png', 'application/pdf'] as ('image/png' | 'application/pdf')[] };
+    const file = (name: string, type: string, size = 100) => ({ ok: true as const, file: { uri: `file:///${name}`, name, type, size } });
+    expect(attachmentIssue(file('a.pdf', 'application/pdf'), limits, 0)).toBeNull();
+    expect(attachmentIssue(file('a.pdf', 'application/octet-stream'), limits, 0)).toBeNull();
+    expect(attachmentIssue(file('a.jpg', 'image/jpeg'), limits, 0)).toBe('ATTACHMENT_TYPE_NOT_ALLOWED');
+    expect(attachmentIssue(file('a.pdf', 'application/pdf', 2048), limits, 0)).toBe('ATTACHMENT_TOO_LARGE');
+    expect(attachmentIssue(file('a.pdf', 'application/pdf'), limits, 2)).toBe('ATTACHMENTS_TOO_MANY');
+    expect(attachmentIssue({ ok: false, reason: 'cancelled' }, limits, 0)).toBe('skip');
+    expect(attachmentIssue({ ok: false, reason: 'size' }, limits, 0)).toBe('ATTACHMENT_TOO_LARGE');
+    expect(typesLabel(limits.types)).toBe('PNG, PDF');
+    const t = (k: string, o?: Record<string, unknown>) => `${k}:${JSON.stringify(o)}`;
+    expect(attachmentIssueText(t, 'ATTACHMENT_TYPE_NOT_ALLOWED', limits)).toBe('support.attachBadType:{"types":"PNG, PDF"}');
+    expect(attachmentIssueText(t, 'ATTACHMENT_TOO_LARGE', limits)).toBe('support.attachTooBig:{"mb":0}');
+    expect(attachmentIssueText(t, 'ATTACHMENTS_TOO_MANY', limits)).toBe('support.attachLimit:{"count":2}');
+  });
+});
+
+describe('W35: @username (mock server ↔ @zornavo/shared kontrakti)', () => {
+  it("band/rezerv nomlar, validatsiya kodlari, cooldown, eski nom yo'naltirishi, ommaviy profil", async () => {
+    const server = createMockServer();
+    const client = createApiClient({ transport: server.transport, tokenStore: createMemoryTokenStore() });
+    const login = await client.post<{ tokens: { accessToken: string; refreshToken: string; expiresIn: number } }>('/auth/email/login', { email: 'demo@zornavo.com', password: 'zornavo123' }, { auth: 'none', schema: z.any() });
+    await client.setTokens(login.tokens);
+    const check = (u: string) => client.get(`/me/username/availability?username=${encodeURIComponent(u)}`, { auth: 'required', schema: usernameAvailabilitySchema });
+    const put = (u: string) => client.request('PUT', '/me/username', { body: { username: u }, auth: 'required', schema: usernameStatusSchema });
+    expect(await check('Dilnoza')).toMatchObject({ available: false, reason: 'taken' });
+    expect(await check('support')).toMatchObject({ available: false, reason: 'reserved' });
+    expect(await check('ab')).toMatchObject({ available: false, reason: 'invalid', validationCode: 'USERNAME_TOO_SHORT' });
+    await expect(put('dilnoza')).rejects.toMatchObject({ code: 'USERNAME_TAKEN' });
+    await expect(put('zornavo_fan')).rejects.toMatchObject({ code: 'USERNAME_RESERVED' });
+    await expect(put('a..b')).rejects.toMatchObject({ code: 'VALIDATION_ERROR', details: [{ message: 'USERNAME_CONSECUTIVE_SYMBOLS' }] });
+    const first = await put('@Demo.User');
+    expect(first).toMatchObject({ username: 'demo.user', nextChangeAt: expect.any(String), cooldownDays: 30 });
+    await expect(put('demo.two')).rejects.toMatchObject({ code: 'USERNAME_CHANGE_COOLDOWN' });
+    const me = await client.get('/me', { auth: 'required', schema: userMeSchema });
+    expect(me.username).toBe('demo.user');
+    const own = await client.get('/users/by-username/Demo.User', { auth: 'optional', schema: usernameProfileSchema });
+    expect(own).toMatchObject({ id: me.id, username: 'demo.user', redirected: false, isSelf: true });
+    const demo = await client.get('/users/by-username/dilnoza', { auth: 'optional', schema: usernameProfileSchema });
+    expect(demo).toMatchObject({ displayName: 'Dilnoza', username: 'dilnoza', redirected: false });
+    await expect(client.get('/users/by-username/no.such.user', { auth: 'optional' })).rejects.toMatchObject({ code: 'USER_NOT_FOUND' });
+  });
+
+  it('localUsernameCheck va profil havolasi', async () => {
+    expect(localUsernameCheck('', null)).toEqual({ kind: 'idle' });
+    expect(localUsernameCheck('@Aziza', 'aziza')).toEqual({ kind: 'idle' });
+    expect(localUsernameCheck('12345', null)).toEqual({ kind: 'invalid', code: 'USERNAME_DIGITS_ONLY' });
+    expect(localUsernameCheck('aziza.music', null)).toBeNull();
+    expect(usernameUrl('https://zornavo.com/', 'Aziza.Music')).toBe('https://zornavo.com/u/aziza.music');
+  });
+});
+
+describe('W35: validatsiya kodlari mobil ilovada (4 tilda)', () => {
+  it('apiErrorText: VALIDATION_ERROR details → aniq matn; validationText — kod emas, tarjima', async () => {
+    for (const loc of ['uz-Latn', 'uz-Cyrl', 'ru', 'en'] as const) {
+      setLocale(loc);
+      expect(apiErrorText('VALIDATION_ERROR', [{ path: 'code', message: 'OTP_CODE_INVALID' }])).toBe(VALIDATION_MESSAGES[loc].OTP_CODE_INVALID);
+      expect(validationText('MFA_CODE_INVALID')).toBe(VALIDATION_MESSAGES[loc].MFA_CODE_INVALID);
+    }
+    expect(validationText('Kod noto‘g‘ri')).toBeNull();
+    setLocale('uz-Latn');
   });
 });

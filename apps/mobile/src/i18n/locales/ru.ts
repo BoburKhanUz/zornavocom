@@ -461,6 +461,8 @@ const ru: LocaleResource = {
     security_mfa_disabled_body: "Если это были не вы, срочно смените пароль и напишите в поддержку.",
     security_mfa_recovery_codes_regenerated_title: "Резервные коды обновлены",
     security_mfa_recovery_codes_regenerated_body: "Если это были не вы, срочно смените пароль и напишите в поддержку.",
+    security_mfa_recovery_code_used_title: "Вход по резервному коду",
+    security_mfa_recovery_code_used_body: "В ваш аккаунт вошли с резервным кодом 2FA. Осталось кодов: {{remaining}}. Если это были не вы, срочно смените пароль и напишите в поддержку.",
     security_mfa_enrolment_token_issued_title: "Выдана ссылка настройки 2FA",
     security_mfa_enrolment_token_issued_body: "Если это были не вы, срочно смените пароль и напишите в поддержку.",
     security_login_method_linked_title: "Добавлен способ входа",

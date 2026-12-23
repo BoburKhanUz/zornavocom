@@ -27,7 +27,7 @@ import { useSocialT } from './i18n';
 /** Izohga oid shikoyat sabablari (web bilan bir xil). */
 export const COMMENT_REPORT_REASONS = ['spam', 'abuse', 'hate', 'sexual', 'violence', 'other'] as const satisfies readonly ReportInput['reason'][];
 
-const errorText = (e: unknown, fallback: string) => (isApiError(e) ? apiErrorText(e.code) : null) ?? fallback;
+const errorText = (e: unknown, fallback: string) => (isApiError(e) ? apiErrorText(e.code, e.details) : null) ?? fallback;
 
 function When({ iso }: { iso: string }) {
   const { t, i18n } = useTranslation();

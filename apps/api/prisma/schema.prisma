@@ -912,6 +912,8 @@ model User {
   /// Ommaviy profil manzili (do'stlar lentasi uchun), ixtiyoriy.
   /// Unikal: lower(username) WHERE deleted_at IS NULL (SQL migratsiyada).
   username         String?    @db.VarChar(32)
+  /// Username oxirgi marta o'rnatilgan/o'zgartirilgan vaqt (`username_change_cooldown_days` shundan hisoblanadi).
+  usernameSetAt    DateTime?  @map("username_set_at") @db.Timestamptz(3)
   /// Asosiy telefon (E.164, +998...). Kirish manbai auth_identities'da.
   phone            String?    @db.VarChar(20)
   phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
@@ -955,6 +957,7 @@ model User {
   roles                   UserRole[]
   mfaFactors              MfaFactor[]
   mfaRecoveryCodes        MfaRecoveryCode[]
+  usernameHistory         UsernameHistory[]
   adminRoleAssignments    AdminRoleAssignment[]
   bans                    UserBan[]
   dataRequests            DataRequest[]
@@ -1112,6 +1115,22 @@ model UserRole {
   @@unique([userId, role])
   @@index([role])
   @@map("user_roles")
+}
+
+/// Eski usernamelar: `releasedAt` gacha nom eski egasiga band va `/u/<eski>` yangi profilga yo'naltiriladi
+/// (`username_release_days`). Qidiruv: lower(username) indeksi (SQL migratsiyada).
+model UsernameHistory {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  username   String   @db.VarChar(32)
+  releasedAt DateTime @map("released_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([releasedAt])
+  @@map("username_history")
 }
 
 /// 2FA omillari. TOTP secret shifrlangan (secretEnc).

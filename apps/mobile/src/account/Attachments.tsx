@@ -1,4 +1,4 @@
-import { SUPPORT_LIMITS } from '@zornavo/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
@@ -6,44 +6,62 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
-import { accountApi } from './api';
+import { accountApi, accountKeys, type LocalFile } from './api';
+import { FALLBACK_LIMITS, attachmentIssue, attachmentIssueText, mb, typesLabel } from './attachmentRules';
 import { useAccountT } from './i18n';
-import { pickAttachmentImage } from './image';
+import { pickAttachmentDocument, pickAttachmentImage } from './image';
 import { useErrorText } from './ui';
 
 export interface Attached {
   id: string;
   name: string;
 }
-const MB = SUPPORT_LIMITS.attachmentMaxBytes / 1024 / 1024;
 
-/** Murojaatga rasm ilova qilish (darhol maxfiy bucketga yuklanadi). */
+/**
+ * Murojaatga rasm yoki PDF ilova qilish: chegaralar `GET /support/limits` dan (settings), fayl darhol maxfiy
+ * bucketga yuklanadi (jarayon foizda ko'rsatiladi), server yuklangan faylning haqiqiy turini tekshiradi.
+ */
 export function Attachments({ items, onChange }: { items: Attached[]; onChange(v: Attached[]): void }) {
   const { t } = useAccountT();
   const errorText = useErrorText();
-  const [busy, setBusy] = useState(false);
-  const add = async () => {
-    if (items.length >= SUPPORT_LIMITS.attachmentsMax) return toast({ message: t('support.attachLimit', { count: SUPPORT_LIMITS.attachmentsMax }), tone: 'error' });
-    const r = await pickAttachmentImage();
-    if (!r.ok) {
-      if (r.reason === 'type') toast({ message: t('support.attachBadType'), tone: 'error' });
-      else if (r.reason === 'size') toast({ message: t('support.attachTooBig', { mb: MB }), tone: 'error' });
-      return;
-    }
-    setBusy(true);
+  const limitsQ = useQuery({ queryKey: accountKeys.supportLimits, queryFn: () => accountApi().supportLimits(), staleTime: 10 * 60_000 });
+  const limits = limitsQ.data ?? FALLBACK_LIMITS;
+  const [progress, setProgress] = useState<{ name: string; percent: number } | null>(null);
+  const images = limits.types.filter((x) => x.startsWith('image/'));
+  const docs = limits.types.filter((x) => x === 'application/pdf');
+  const full = items.length >= limits.maxCount;
+
+  const upload = async (file: LocalFile) => {
+    setProgress({ name: file.name, percent: 0 });
     try {
-      const id = await accountApi().uploadAttachment(r.file);
-      onChange([...items, { id, name: r.file.name }]);
+      const id = await accountApi().uploadAttachment(file, (f) => setProgress({ name: file.name, percent: Math.round(f * 100) }));
+      onChange([...items, { id, name: file.name }]);
     } catch (e) {
       toast({ message: errorText(e), tone: 'error' });
     } finally {
-      setBusy(false);
+      setProgress(null);
     }
   };
+
+  const add = async (kind: 'image' | 'document') => {
+    if (full) return toast({ message: attachmentIssueText(t, 'ATTACHMENTS_TOO_MANY', limits), tone: 'error' });
+    const r = kind === 'image' ? await pickAttachmentImage() : await pickAttachmentDocument(docs);
+    const issue = attachmentIssue(r, limits, items.length);
+    if (issue === 'skip') return;
+    if (issue) return toast({ message: attachmentIssueText(t, issue, limits), tone: 'error' });
+    if (r.ok) await upload(r.file);
+  };
+
+  const busy = progress !== null;
   return (
     <View style={styles.root}>
       <View style={styles.row}>
-        <Button title={t('support.attach')} icon="attach" kind="ghost" size="sm" loading={busy} disabled={items.length >= SUPPORT_LIMITS.attachmentsMax} onPress={() => void add()} />
+        {images.length > 0 ? (
+          <Button title={t('support.attachPhoto')} icon="image-outline" kind="ghost" size="sm" disabled={full || busy} onPress={() => void add('image')} testID="attach-photo" />
+        ) : null}
+        {docs.length > 0 ? (
+          <Button title={t('support.attachDocument')} icon="document-text-outline" kind="ghost" size="sm" disabled={full || busy} onPress={() => void add('document')} testID="attach-document" />
+        ) : null}
         {items.map((a) => (
           <View key={a.id} style={styles.chip}>
             <Text variant="caption" numberOfLines={1} style={styles.chipText}>
@@ -53,7 +71,15 @@ export function Attachments({ items, onChange }: { items: Attached[]; onChange(v
           </View>
         ))}
       </View>
-      <Text variant="caption">{t('support.attachHint', { mb: MB, count: SUPPORT_LIMITS.attachmentsMax })}</Text>
+      {progress ? (
+        <View style={styles.progressWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progress.percent }} accessibilityLabel={t('support.uploading', progress)} testID="attach-progress">
+          <View style={styles.track}>
+            <View style={[styles.bar, { width: `${progress.percent}%` }]} />
+          </View>
+          <Text variant="caption">{t('support.uploading', progress)}</Text>
+        </View>
+      ) : null}
+      <Text variant="caption">{t('support.attachHint', { types: typesLabel(limits.types), mb: mb(limits.maxBytes), count: limits.maxCount })}</Text>
     </View>
   );
 }
@@ -63,4 +89,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', maxWidth: 200, borderRadius: 999, paddingLeft: 12, backgroundColor: colors.surfaceRaised },
   chipText: { flexShrink: 1 },
+  progressWrap: { gap: 4, paddingVertical: 4 },
+  track: { height: 4, borderRadius: 2, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
+  bar: { height: 4, borderRadius: 2, backgroundColor: colors.accent },
 });

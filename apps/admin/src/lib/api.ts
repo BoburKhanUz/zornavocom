@@ -5,7 +5,8 @@
  * StepUpProvider TOTP so'raydi (POST /auth/step-up) va so'rov takrorlanadi. Ruxsatlar API'da tekshiriladi.
  * Mock rejim faqat USE_MOCKS=true bilan va faqat dev/demo build'larda (mock-api.ts).
  */
-import { adminMeSchema, type AdminMe, type ApprovalRequest, type FourEyesAction, type PlatformSettings } from '@zornavo/shared';
+import { adminMeSchema, adminUserMfaSchema, mfaRecoveryStatusSchema, recoveryCodesSchema, MFA_RECOVERY_ENDPOINTS, type AdminMe, type AdminUserMfa, type ApprovalRequest, type FourEyesAction, type MfaRecoveryStatus, type PlatformSettings } from '@zornavo/shared';
+import { z } from 'zod';
 import { createApiClient, publicEnv } from '@zornavo/panel-ui';
 import type { resources } from './mock-api';
 import type { Persona } from './mock-constants';
@@ -37,6 +38,12 @@ export interface AdminApi {
   totpSetup(enrolmentToken?: string): Promise<TotpSetup>;
   totpConfirm(code: string, enrolmentToken?: string): Promise<{ recoveryCodes: string[] }>;
   me(): Promise<AdminMe>;
+  /** O'z 2FA zaxira kodlari holati (`GET /auth/mfa/recovery-codes`; kodlarning o'zi qaytmaydi). */
+  recoveryStatus(): Promise<MfaRecoveryStatus>;
+  /** Yangi zaxira kodlar (`POST /auth/mfa/recovery-codes`, step-up — eski kodlar bekor bo'ladi). */
+  regenerateRecoveryCodes(): Promise<string[]>;
+  /** Foydalanuvchi/xodim 2FA holati va qolgan zaxira kodlar soni (`GET /admin/users/:id` → `mfa`). */
+  userMfa(userId: string): Promise<AdminUserMfa>;
   logout(): Promise<void>;
   stepUp(code: string, action: string): Promise<boolean>;
   list<K extends ResourceKey>(k: K): Promise<Resources[K]>;
@@ -92,6 +99,9 @@ function realApi(): AdminApi {
     totpSetup: (enrolmentToken) => c.post('/auth/mfa/totp/setup', enrolmentToken ? { enrolmentToken } : {}),
     totpConfirm: (code, enrolmentToken) => c.post('/auth/mfa/totp/confirm', { code, ...(enrolmentToken ? { enrolmentToken } : {}) }),
     me: () => c.get('/admin/me', { schema: adminMeSchema }),
+    recoveryStatus: () => c.get(MFA_RECOVERY_ENDPOINTS.status, { schema: mfaRecoveryStatusSchema }),
+    regenerateRecoveryCodes: async () => (await c.post(MFA_RECOVERY_ENDPOINTS.regenerate, {}, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
+    userMfa: async (userId) => (await c.get(`/admin/users/${encodeURIComponent(userId)}`, { schema: z.object({ mfa: adminUserMfaSchema }).passthrough() })).mfa,
     logout: () => c.post('/auth/logout'),
     // Sessiyani qayta tasdiqlash; javob { reauthenticatedAt } — token yo'q, hech narsa saqlanmaydi.
     stepUp: async (code) => {

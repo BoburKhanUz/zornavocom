@@ -31,3 +31,7 @@ export * from './contracts/play-reporting';
 export * from './contracts/account';
 export * from './contracts/oqim';
 export * from './contracts/audio-effects';
+export * from './contracts/validation-codes';
+export * from './contracts/usernames';
+export * from './contracts/mfa-recovery';
+export * from './contracts/support-attachments';

@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { BillingAdminController } from './billing-admin.controller';
 import { BillingConfig } from './billing.config';
 import { BillingController } from './billing.controller';
 import { BillingJobsService } from './billing-jobs.service';
@@ -103,7 +102,7 @@ export class BillingCoreModule {}
  */
 @Module({
   imports: [BillingCoreModule],
-  controllers: [BillingController, BillingWebhooksController, BillingAdminController],
+  controllers: [BillingController, BillingWebhooksController],
   // Webhook xom tanasi (Fastify) — faqat HTTP ilovada.
   providers: [BillingBodyParsers],
   exports: [BillingCoreModule],

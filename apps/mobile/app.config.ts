@@ -35,7 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     // Sign in with Apple (API `APPLE_CLIENT_IDS` ga shu bundle ID qo'shilishi kerak).
     usesAppleSignIn: true,
-    associatedDomains: ['applinks:zornavo.com'],
+    associatedDomains: ['applinks:zornavo.com', 'applinks:www.zornavo.com'],
     infoPlist: {
       UIBackgroundModes: ['audio'],
       // Faqat standart shifrlash (HTTPS, kontentni himoyalash) — eksport deklaratsiyasidan ozod.
@@ -55,7 +55,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         action: 'VIEW',
         autoVerify: true,
-        data: [{ scheme: 'https', host: 'zornavo.com', pathPrefix: '/' }],
+        data: [
+          { scheme: 'https', host: 'zornavo.com', pathPrefix: '/' },
+          { scheme: 'https', host: 'www.zornavo.com', pathPrefix: '/' },
+        ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ],

@@ -18,8 +18,9 @@ import {
   streamUrlFor,
 } from './data';
 import { createMockIdentityRoutes } from './identities';
-import { createSocialMock } from './social';
 import { createOqimMock, mockOqimCapabilities } from '@/oqim/mock';
+import { DEMO_USERS, createSocialMock } from './social';
+import { createUsernameRoutes } from './usernameRoutes';
 import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
 import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoDetail } from './media';
 import { demoAudioUrl } from './audio';
@@ -245,6 +246,25 @@ export function createMockServer(opts: MockServerOptions = {}) {
 
   const socialMock = createSocialMock();
   const oqimMock = createOqimMock();
+  const socialCtx = (method: string, route: string, parts: string[], id: string, body: Record<string, unknown>, userId: string | null) => ({
+    method,
+    route,
+    parts,
+    id,
+    body,
+    userId,
+    now,
+    user: (uid: string) => users.get(uid),
+    liked: (uid: string) => likes.get(uid) ?? new Set<string>(),
+    followedArtists: (uid: string) => follows.get(uid) ?? new Set<string>(),
+    withLiked,
+  });
+  const usernameRoutes = createUsernameRoutes({
+    users,
+    now,
+    demo: DEMO_USERS,
+    profile: (id, viewer) => socialMock.handle(socialCtx('GET', 'GET /users/:id', ['users', id], id, {}, viewer)),
+  });
   const listener = createListenerMockRoutes({ now, follows, withLiked, knobs: opts.listener });
 
   async function handle(req: TransportRequest): Promise<TransportResponse> {
@@ -657,19 +677,9 @@ export function createMockServer(opts: MockServerOptions = {}) {
       default: {
         const oq = oqimMock.handle({ method: req.method, parts, body, userId, premium: Boolean(userId && users.get(userId)?.premium), tracks: TRACKS, withLiked: withLiked(userId) });
         if (oq) return oq;
-        const social = socialMock.handle({
-          method: req.method,
-          route,
-          parts,
-          id,
-          body,
-          userId,
-          now,
-          user: (uid) => users.get(uid),
-          liked: (uid) => likes.get(uid) ?? new Set(),
-          followedArtists: (uid) => follows.get(uid) ?? new Set(),
-          withLiked,
-        });
+        const named = usernameRoutes.handle(req.method, parts, query, userId, body);
+        if (named) return named;
+        const social = socialMock.handle(socialCtx(req.method, route, parts, id, body, userId));
         return social ?? accountRoutes.handle(route, id, req, userId, body) ?? listener.handle(req.method, parts, query, userId, body) ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
       }
     }

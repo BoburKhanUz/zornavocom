@@ -212,19 +212,27 @@ export class UsersAdminService implements OnModuleInit {
     const u = await this.prisma.user.findFirst({ where: { id }, select: { ...userSelect, username: true, locale: true, deletedAt: true, identities: { select: { provider: true, createdAt: true, verifiedAt: true } } } });
     if (!u) throw Errors.notFound('Foydalanuvchi topilmadi');
     const pii = await this.permissions.has(viewer, 'users.block');
-    const [sessions, bans, adminRoles, dataRequests, tickets, streams] = await Promise.all([
+    const [sessions, bans, adminRoles, dataRequests, tickets, streams, recovery] = await Promise.all([
       this.prisma.session.findMany({ where: { userId: id, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { lastUsedAt: 'desc' }, take: 50, select: { id: true, platform: true, deviceName: true, city: true, countryCode: true, lastUsedAt: true, createdAt: true, mfaVerifiedAt: true } }),
       this.prisma.userBan.findMany({ where: { userId: id }, orderBy: { createdAt: 'desc' }, take: 50 }),
       this.prisma.adminRoleAssignment.findMany({ where: { userId: id }, select: { adminRole: { select: { id: true, code: true, name: true } } } }),
       this.prisma.dataRequest.findMany({ where: { userId: id }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, type: true, status: true, createdAt: true } }),
       this.prisma.supportTicket.findMany({ where: { userId: id }, orderBy: { createdAt: 'desc' }, take: 20, select: { id: true, number: true, subject: true, status: true, createdAt: true } }),
       this.streams30d([id]),
+      // 2FA zaxira kodlari: faqat soni va yaratilgan vaqti (kodlar xesh, hech qachon ko'rsatilmaydi).
+      this.prisma.mfaRecoveryCode.groupBy({ by: ['userId'], where: { userId: id }, _count: { _all: true }, _min: { createdAt: true } }),
     ]);
+    const remaining = u.mfaEnabled ? await this.prisma.mfaRecoveryCode.count({ where: { userId: id, usedAt: null } }) : null;
     return {
       ...this.toRow(u, streams.get(id) ?? 0, pii),
       username: u.username,
       locale: u.locale,
       mfaEnabled: u.mfaEnabled,
+      mfa: {
+        enabled: u.mfaEnabled,
+        recoveryCodesRemaining: remaining,
+        recoveryCodesGeneratedAt: u.mfaEnabled ? iso(recovery[0]?._min.createdAt ?? null) : null,
+      },
       deleted: Boolean(u.deletedAt),
       identities: u.identities.map((i) => ({ provider: i.provider, linkedAt: i.createdAt.toISOString(), verified: Boolean(i.verifiedAt) })),
       sessions: sessions.map((s) => ({ ...s, lastUsedAt: s.lastUsedAt.toISOString(), createdAt: s.createdAt.toISOString(), mfaVerifiedAt: iso(s.mfaVerifiedAt) })),

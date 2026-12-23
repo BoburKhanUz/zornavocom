@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type {
   CreateSupportTicket,
+  SupportAttachmentLimits,
   SupportAttachmentUpload,
   SupportReply,
   UserSupportTicket,
@@ -150,7 +151,18 @@ export class SupportService {
     return this.detail(userId, id);
   }
 
-  attachmentUpload(userId: string, body: SupportAttachmentUpload) {
+  /** Ilova chegaralari (`settings.support_attachment_limits`) — klientlar fayl tanlashda shu qiymatlarni ishlatadi. */
+  limits(): Promise<SupportAttachmentLimits> {
+    return this.settings.get('support_attachment_limits');
+  }
+
+  /** Tur va hajm sozlamadagi chegaralar bilan tekshiriladi; haqiqiy tur — yuklash tugaganda (magic bytes). */
+  async attachmentUpload(userId: string, body: SupportAttachmentUpload) {
+    const limits = await this.limits();
+    if (limits.maxCount === 0 || !(limits.types as readonly string[]).includes(body.contentType)) {
+      throw Errors.badRequest('ATTACHMENT_TYPE_NOT_ALLOWED', 'Bu turdagi faylni biriktirib bo\'lmaydi', { allowed: limits.types });
+    }
+    if (body.sizeBytes > limits.maxBytes) throw Errors.badRequest('ATTACHMENT_TOO_LARGE', 'Fayl juda katta', { maxBytes: limits.maxBytes });
     return this.files.createUpload(userId, { ...body, usage: 'other' });
   }
 
@@ -168,6 +180,8 @@ export class SupportService {
   /** Ilovalar: shu foydalanuvchi yuklagan, maxfiy bucketda, yuklangan va hali hech narsaga biriktirilmagan. */
   private async assertAttachments(userId: string, ids: string[]) {
     if (!ids.length) return;
+    const { maxCount } = await this.limits();
+    if (new Set(ids).size > maxCount) throw Errors.badRequest('ATTACHMENTS_TOO_MANY', 'Ilovalar soni juda ko\'p', { maxCount });
     const ok = await this.prisma.mediaAsset.count({
       where: { id: { in: ids }, bucket: this.files.bucket, usage: 'other', uploadedById: userId, ownerEntityId: null, status: { in: ['uploaded', 'ready'] }, deletedAt: null },
     });

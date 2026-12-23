@@ -40,3 +40,4 @@ export * from './components/avatar';
 export * from './security';
 export * from './components/brand';
 export * from './components/not-found';
+export * from './components/recovery-codes';

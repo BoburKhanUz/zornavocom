@@ -119,9 +119,10 @@ export function createSocialMock() {
     COLLECTIONS.filter((_, i) => (i + userIdx) % 2 === 0).map((c) => ({ ...collectionSummary(c, null), owner: { id: DEMO_USERS[userIdx]!.id, displayName: DEMO_USERS[userIdx]!.name }, editorial: false }));
   const userSummary = (id: string, ctx: SocialMockCtx) => {
     const d = DEMO_USERS.find((u) => u.id === id);
-    if (d) return { id, displayName: d.name, avatarUrl: null };
+    // W35: demo foydalanuvchi nomi — ismining kichik harfi (mock usernameRoutes bilan mos).
+    if (d) return { id, displayName: d.name, avatarUrl: null, username: d.name.toLowerCase() };
     const u = ctx.user(id);
-    return u ? { id, displayName: u.displayName, avatarUrl: u.avatarUrl } : null;
+    return u ? { id, displayName: u.displayName, avatarUrl: u.avatarUrl, username: u.username ?? null } : null;
   };
 
   function handle(ctx: SocialMockCtx): TransportResponse | null {

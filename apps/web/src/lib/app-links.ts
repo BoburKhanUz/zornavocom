@@ -16,6 +16,8 @@ export const APP_LINK_PATHS = [
   '/playlist/*',
   '/collection/*',
   '/user/*',
+  '/u/*',
+  '/video/*',
   '/mood/*',
   '/s/*',
   '/discover-weekly',

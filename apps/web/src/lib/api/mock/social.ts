@@ -19,6 +19,7 @@ import {
 } from '@zornavo/shared';
 import { ALBUMS, ARTISTS, COLLECTIONS, TRACKS, ids } from './seed';
 import type { SocialApi } from '../social';
+import { mockUsernameOf } from './usernames';
 
 interface MockComment {
   id: string;
@@ -229,9 +230,9 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
   const demoUser = (id: string) => DEMO_USERS.find((u) => ids.user(u.n) === id);
   const summaryOf = (id: string): PublicUserSummary | null => {
     const d = demoUser(id);
-    if (d) return { id, displayName: d.name, avatarUrl: null };
+    if (d) return { id, displayName: d.name, avatarUrl: null, username: mockUsernameOf(id) };
     const me = ctx.user();
-    return me && me.id === id ? { id, displayName: me.displayName, avatarUrl: me.avatarUrl } : null;
+    return me && me.id === id ? { id, displayName: me.displayName, avatarUrl: me.avatarUrl, username: me.username ?? null } : null;
   };
   const demoPlaylists = (userN: number): ClientPlaylistSummary[] =>
     COLLECTIONS.filter((_, i) => (i + userN) % 2 === 0).map((c) => ({

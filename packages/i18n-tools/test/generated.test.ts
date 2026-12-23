@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { apiErrorMessagesUzLatn, renderGeneratedModule, translitMessages } from '@zornavo/shared';
-import { apiErrorCyrlOverrides } from '../src/overrides';
+import { apiErrorMessagesUzLatn, renderGeneratedModule, translitMessages, validationMessagesUzLatn } from '@zornavo/shared';
+import { apiErrorCyrlOverrides, validationCyrlOverrides } from '../src/overrides';
 
 const ROOT = resolve(__dirname, '../../..');
 const UPDATE = process.env.UPDATE_I18N === '1';
@@ -18,6 +18,17 @@ const TARGETS = [
         source: 'packages/shared/src/i18n/api-errors.ts; tuzatishlar: packages/i18n-tools/src/overrides.ts',
         command: 'pnpm --filter @zornavo/i18n-tools i18n:gen',
         value: translitMessages(apiErrorMessagesUzLatn, apiErrorCyrlOverrides),
+      }),
+  },
+  {
+    file: 'packages/shared/src/i18n/validation-messages.uz-Cyrl.ts',
+    render: () =>
+      renderGeneratedModule({
+        exportName: 'validationMessagesUzCyrl',
+        type: 'Record<string, string>',
+        source: 'packages/shared/src/i18n/validation-messages.ts; tuzatishlar: packages/i18n-tools/src/overrides.ts',
+        command: 'pnpm --filter @zornavo/i18n-tools i18n:gen',
+        value: translitMessages(validationMessagesUzLatn, validationCyrlOverrides),
       }),
   },
 ];

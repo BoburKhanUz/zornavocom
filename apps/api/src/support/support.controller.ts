@@ -5,6 +5,7 @@ import {
   createSupportTicketSchema,
   dataExportDownloadSchema,
   supportAttachmentUploadSchema,
+  supportAttachmentLimitsSchema,
   supportReplySchema,
   uploadTicketSchema,
   userSupportTicketDetailSchema,
@@ -68,7 +69,14 @@ export class SupportController {
     return this.support.resolve(user.id, id);
   }
 
-  /** Ilova yuklash: maxfiy bucketga imzolangan PUT, keyin `POST /media/uploads/:id/complete`. */
+  /** Ilova chegaralari (hajm, soni, turlar) — `settings.support_attachment_limits`. */
+  @Get('limits')
+  @ApiZodResponse(supportAttachmentLimitsSchema)
+  limits() {
+    return this.support.limits();
+  }
+
+  /** Ilova yuklash: maxfiy bucketga imzolangan PUT, keyin `POST /media/uploads/:id/complete` (magic bytes tekshiruvi). */
   @Throttle({ default: { limit: 20, ttl: 3600_000 } })
   @Post('attachments')
   @ApiZodBody(supportAttachmentUploadSchema)

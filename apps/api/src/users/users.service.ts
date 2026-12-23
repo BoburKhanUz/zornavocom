@@ -74,12 +74,15 @@ export class UsersService {
       this.prisma.mfaRecoveryCode.deleteMany({ where: { userId } }),
       this.prisma.mfaFactor.deleteMany({ where: { userId } }),
       this.prisma.pushToken.deleteMany({ where: { userId } }),
+      // Eski usernamelar ham darhol bo'shaydi (yo'naltirish o'chirilgan akkauntga olib bormasin).
+      this.prisma.usernameHistory.deleteMany({ where: { userId } }),
       this.prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokeReason: 'user_revoked' } }),
       this.prisma.user.update({
         where: { id: userId },
         data: {
           displayName: 'O\'chirilgan foydalanuvchi',
           username: null,
+          usernameSetAt: null,
           phone: null,
           phoneVerifiedAt: null,
           email: null,
@@ -143,6 +146,7 @@ export class UsersService {
       id: user.id,
       displayName: user.displayName,
       avatarUrl: publicMediaUrl(this.config.get('CDN_PUBLIC_URL'), user.avatar?.storageKey),
+      username: user.username,
       phone: user.phone,
       email: user.email,
       locale,

@@ -5,6 +5,9 @@ import {
   dataRequestListSchema,
   dataRequestSchema,
   reportResultSchema,
+  supportAttachmentLimitsSchema,
+  SUPPORT_ATTACHMENT_ENDPOINTS,
+  type SupportAttachmentLimits,
   uploadTicketSchema,
   userMeSchema,
   userSupportTicketDetailSchema,
@@ -54,7 +57,10 @@ export interface MobileAccountApi {
   createTicket(input: CreateSupportTicket): Promise<UserSupportTicketDetail>;
   replyTicket(id: string, input: SupportReply): Promise<UserSupportTicketDetail>;
   resolveTicket(id: string): Promise<UserSupportTicketDetail>;
-  uploadAttachment(file: LocalFile): Promise<string>;
+  /** Murojaat ilovalari chegaralari (`GET /support/limits`, settings'dan): turlar, hajm, soni. */
+  supportLimits(): Promise<SupportAttachmentLimits>;
+  /** Ilovani yuklaydi (`onProgress` — 0..1, PUT yuklash jarayoni) va `assetId` qaytaradi. */
+  uploadAttachment(file: LocalFile, onProgress?: (fraction: number) => void): Promise<string>;
   attachmentUrl(ticketId: string, assetId: string): Promise<DataExportDownload>;
   report(input: CreateReport): Promise<ReportResult>;
 }
@@ -72,6 +78,34 @@ async function putFile(uploadUrl: string, headers: Record<string, string>, file:
     throw new ApiError(0, ERROR_CODES.network, 'Upload failed');
   }
   if (!res.ok) throw new ApiError(res.status, 'UPLOAD_FAILED', 'Upload failed');
+}
+
+/**
+ * Yuklash jarayoni bilan PUT (XMLHttpRequest `upload.onprogress` — RN va web'da ishlaydi; `fetch` jarayonni bermaydi).
+ * Mock rejimda (`mock://`) yuborilmaydi.
+ */
+export function putFileWithProgress(uploadUrl: string, headers: Record<string, string>, file: LocalFile, onProgress: (fraction: number) => void): Promise<void> {
+  if (uploadUrl.startsWith('mock://')) {
+    onProgress(1);
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress(Math.min(1, e.loaded / e.total));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(1);
+        resolve();
+      } else reject(new ApiError(xhr.status, 'UPLOAD_FAILED', 'Upload failed'));
+    };
+    xhr.onerror = () => reject(new ApiError(0, ERROR_CODES.network, 'Upload failed'));
+    // RN: `{ uri, name, type }` ko'rinishidagi tana fayl sifatida yuboriladi (blob'ga o'qimasdan).
+    xhr.send({ uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  });
 }
 
 /**
@@ -121,9 +155,11 @@ export function createHttpAccountApi(): MobileAccountApi {
     createTicket: (input) => client.post('/support/tickets', input, { ...auth, schema: userSupportTicketDetailSchema }),
     replyTicket: (id, input) => client.post(`/support/tickets/${enc(id)}/messages`, input, { ...auth, schema: userSupportTicketDetailSchema }),
     resolveTicket: (id) => client.post(`/support/tickets/${enc(id)}/resolve`, {}, { ...auth, schema: userSupportTicketDetailSchema }),
-    uploadAttachment: async (file) => {
+    supportLimits: () => client.get(SUPPORT_ATTACHMENT_ENDPOINTS.limits, { ...auth, schema: supportAttachmentLimitsSchema }),
+    uploadAttachment: async (file, onProgress) => {
       const ticket = await client.post('/support/attachments', { filename: file.name, contentType: file.type, sizeBytes: file.size }, { ...auth, schema: uploadTicketSchema });
-      await putFile(ticket.uploadUrl, ticket.headers, file);
+      if (onProgress) await putFileWithProgress(ticket.uploadUrl, ticket.headers, file, onProgress);
+      else await putFile(ticket.uploadUrl, ticket.headers, file);
       await client.post(`/media/uploads/${enc(ticket.assetId)}/complete`, {}, auth);
       return ticket.assetId;
     },
@@ -150,6 +186,7 @@ export const accountKeys = {
   dataRequests: ['account', 'data-requests'] as const,
   deletion: ['account', 'deletion'] as const,
   tickets: ['account', 'tickets'] as const,
+  supportLimits: ['account', 'support-limits'] as const,
   ticket: (id: string) => ['account', 'ticket', id] as const,
 };
 

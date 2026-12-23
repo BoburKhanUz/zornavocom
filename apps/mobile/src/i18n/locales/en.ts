@@ -455,6 +455,8 @@ const en: LocaleResource = {
     security_mfa_disabled_body: "If this wasn't you, change your password now and contact support.",
     security_mfa_recovery_codes_regenerated_title: "Recovery codes regenerated",
     security_mfa_recovery_codes_regenerated_body: "If this wasn't you, change your password now and contact support.",
+    security_mfa_recovery_code_used_title: "Recovery code used to sign in",
+    security_mfa_recovery_code_used_body: "Someone signed in to your account with a 2FA recovery code. Codes left: {{remaining}}. If this wasn't you, change your password now and contact support.",
     security_mfa_enrolment_token_issued_title: "2FA setup link issued",
     security_mfa_enrolment_token_issued_body: "If this wasn't you, change your password now and contact support.",
     security_login_method_linked_title: "Sign-in method added",

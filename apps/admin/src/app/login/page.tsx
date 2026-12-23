@@ -6,8 +6,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react';
-import { BrandLockup, Button, Callout, Card, CardBody, Field, Input, LocaleSwitcher, OtpInput, Turnstile, cn, publicEnv, safeNextPath } from '@zornavo/panel-ui';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { BrandLockup, Button, Callout, Card, CardBody, Field, Input, LocaleSwitcher, MfaCodeEntry, OtpInput, RecoveryCodesList, Turnstile, cn, publicEnv, safeNextPath } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { DEMO_LOGIN, getApi, MOCK_TOTP, PERSONAS, type Persona } from '@/lib/api';
 import { errorCode } from '@/lib/errors';
@@ -156,10 +156,8 @@ function LoginInner() {
                   <p className="mt-1.5 text-sm text-fg-muted">{recovery ? t('login.recoveryBody') : setup ? t('login.totpSetupBody') : t('login.enrolTokenHint')}</p>
                 </div>
                 {recovery ? (
-                  <>
-                    <ul className="grid grid-cols-2 gap-2 font-mono text-sm text-fg">{recovery.map((r) => <li key={r} className="rounded bg-bg-raised px-2 py-1">{r}</li>)}</ul>
-                    <Button size="lg" onClick={finishEnrol}>{t('common.continue')}</Button>
-                  </>
+                  // W35: kodlar faqat shu yerda bir marta ko'rsatiladi — nusxa / .txt yuklab olish, "saqladim" tasdig'idan keyin davom.
+                  <RecoveryCodesList codes={recovery} product="Admin" onDone={finishEnrol} />
                 ) : setup ? (
                   <>
                     {qr && <img src={qr} alt="QR" width={200} height={200} className="self-center rounded-lg" />}
@@ -191,10 +189,8 @@ function LoginInner() {
                   <p className="mt-1.5 text-sm text-fg-muted">{t('login.totpBody')}</p>
                 </div>
                 {info && <Callout tone="success">{info}</Callout>}
-                <OtpInput value={code} onChange={setCode} label={t('auth.code')} autoFocus invalid={!!err} disabled={busy} onComplete={(v) => void verify(v)} />
-                {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
-                <Button size="lg" loading={busy} disabled={code.length !== 6} onClick={() => void verify(code)}>{t('common.confirm')}</Button>
-                <p className="flex items-center gap-1.5 text-xs text-fg-subtle"><KeyRound className="size-3.5" /> {t('login.useBackup')}</p>
+                {/* W35: autentifikator kodi yoki bir martalik zaxira kod (API audit + email xabar yuboradi). */}
+                <MfaCodeEntry label={t('auth.code')} autoFocus busy={busy} error={err} onSubmit={(v) => void verify(v)} />
                 <button type="button" onClick={() => { setStage('enrol'); setErr(null); setInfo(null); setCode(''); }} className="self-start rounded text-sm text-accent hover:underline">{t('login.enrolStart')}</button>
               </>
             )}

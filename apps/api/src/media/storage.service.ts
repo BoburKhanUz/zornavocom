@@ -1,4 +1,4 @@
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable, Logger } from '@nestjs/common';
 import { AppConfig } from '../config/app-config.service';
@@ -52,6 +52,26 @@ export class StorageService {
       return { size: Number(r.ContentLength ?? 0), contentType: r.ContentType };
     } catch {
       return null;
+    }
+  }
+
+  /** Obyektning birinchi `bytes` baytini o'qiydi (magic bytes tekshiruvi uchun, Range so'rovi). Topilmasa — null. */
+  async readHead(bucket: string, key: string, bytes: number): Promise<Uint8Array | null> {
+    try {
+      const r = await this.clientFor(bucket).send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${Math.max(0, bytes - 1)}` }));
+      if (!r.Body) return null;
+      return (await r.Body.transformToByteArray()).slice(0, bytes);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Obyektni o'chirish (rad etilgan yuklash). Xato yutiladi — lifecycle qoidasi baribir tozalaydi. */
+  async remove(bucket: string, key: string): Promise<void> {
+    try {
+      await this.clientFor(bucket).send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    } catch {
+      /* best-effort */
     }
   }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AUDIO_FEATURES_CONFIG_DEFAULT, AUDIO_QUALITIES, audioFeaturesConfigSchema, HOME_SECTION_TYPES, OQIM_ACCESS_MODES, OQIM_CONFIG_DEFAULT, type OqimAccessMode, oqimConfigSchema } from '@zornavo/shared';
+import { AUDIO_FEATURES_CONFIG_DEFAULT, AUDIO_QUALITIES, audioFeaturesConfigSchema, HOME_SECTION_TYPES, OQIM_ACCESS_MODES, OQIM_CONFIG_DEFAULT, type OqimAccessMode, oqimConfigSchema, SUPPORT_LIMITS, supportAttachmentLimitsSchema, type SupportAttachmentLimits } from '@zornavo/shared';
 
 const localized = z.record(z.string(), z.string());
 
@@ -123,6 +123,31 @@ export const SETTINGS = {
   /** Qo'llab-quvvatlash: bitta foydalanuvchining kunlik yangi murojaatlari va bir vaqtdagi ochiq murojaatlari chegarasi. */
   support_tickets_per_day: { schema: z.number().int().min(1).max(100), default: 5, public: false },
   support_open_tickets_max: { schema: z.number().int().min(1).max(100), default: 10, public: false },
+  /** Murojaat ilovalari: hajm, soni va ruxsat etilgan turlar (klientlar `GET /support/limits` orqali oladi). */
+  support_attachment_limits: {
+    schema: supportAttachmentLimitsSchema,
+    default: { maxBytes: SUPPORT_LIMITS.attachmentMaxBytes, maxCount: SUPPORT_LIMITS.attachmentsMax, types: [...SUPPORT_LIMITS.attachmentTypes] } as SupportAttachmentLimits,
+    public: true,
+  },
+
+  // ----- Username (ommaviy @nom) -----
+  /** Username o'zgartirishlar orasidagi minimal muddat (kun). 0 — cheklovsiz. Birinchi o'rnatish cheklanmaydi. */
+  username_change_cooldown_days: { schema: z.number().int().min(0).max(365), default: 30, public: true },
+  /** Eski username shuncha kun eski egasiga band va yangi profilga yo'naltiriladi, keyin bo'shaydi. */
+  username_release_days: { schema: z.number().int().min(0).max(365), default: 14, public: true },
+  /** Qo'shimcha band nomlar (shared `RESERVED_USERNAMES` ga qo'shimcha). */
+  username_reserved_extra: { schema: z.array(z.string().max(64)).max(5000), default: [] as string[], public: false },
+  /** Taqiqlangan bo'laklar (so'kinish va h.k.) — nom ichida uchrasa rad etiladi. */
+  username_blocked_words: { schema: z.array(z.string().max(64)).max(5000), default: [] as string[], public: false },
+  /** Bandlikni tekshirish: bitta foydalanuvchi daqiqasiga shuncha so'rov. */
+  username_availability_per_minute: { schema: z.number().int().min(1).max(600), default: 30, public: false },
+
+  // ----- 2FA zaxira kodlari -----
+  /** 2FA yoqilganda / qayta yaratilganda beriladigan bir martalik zaxira kodlar soni. */
+  mfa_recovery_code_count: { schema: z.number().int().min(5).max(20), default: 10, public: false },
+  /** Qolgan zaxira kodlar shundan kam bo'lsa klient yangilashni taklif qiladi. */
+  mfa_recovery_low_threshold: { schema: z.number().int().min(0).max(20), default: 3, public: false },
+
   /** Shikoyatlar: bitta foydalanuvchining soatlik shikoyatlari chegarasi. */
   reports_per_hour: { schema: z.number().int().min(1).max(500), default: 20, public: false },
 

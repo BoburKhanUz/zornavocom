@@ -571,7 +571,7 @@ export class AuthService {
     await this.throttleMfa(user.id);
     // Klient omil qo'shish (enrolment) ekraniga yo'naltirishi uchun alohida kod.
     if (!(await this.mfa.hasVerifiedFactor(user.id))) throw Errors.forbidden('2FA omili sozlanmagan', 'MFA_NOT_ENROLLED');
-    await this.mfa.verify(user.id, code);
+    await this.verifyMfaCode(user, code, ctx.req, 'login');
     const now = new Date();
     await this.sessions.touch(user.sessionId, { mfaVerifiedAt: now, reauthenticatedAt: now });
     return this.reissue(user, ctx);
@@ -582,6 +582,23 @@ export class AuthService {
     await this.mfa.disable(user.id);
     await this.audit.log({ actorUserId: user.id, action: 'auth.mfa.disable', entityType: 'user', entityId: user.id, ...this.auditMeta(req) });
     await this.notifier.notify(user.id, 'mfa_disabled');
+  }
+
+  /**
+   * TOTP yoki zaxira kod. Zaxira kod ishlatilsa — audit (`auth.mfa.recovery_used`, qolgan soni) va
+   * xavfsizlik xabari (ilova + email/push): egasi bilmagan holda kod ishlatilganini darhol ko'radi.
+   */
+  private async verifyMfaCode(user: AuthUser, code: string, req: FastifyRequest, context: 'login' | 'step_up'): Promise<void> {
+    const method = await this.mfa.verify(user.id, code);
+    if (method !== 'recovery') return;
+    const { remaining } = await this.mfa.recoveryStatus(user.id);
+    await this.audit.log({ actorUserId: user.id, action: 'auth.mfa.recovery_used', entityType: 'user', entityId: user.id, meta: { context, remaining }, ...this.auditMeta(req) });
+    await this.notifier.notify(user.id, 'mfa_recovery_code_used', { remaining });
+  }
+
+  async recoveryStatus(user: AuthUser) {
+    const [s, lowThreshold] = await Promise.all([this.mfa.recoveryStatus(user.id), this.settings.get('mfa_recovery_low_threshold')]);
+    return { ...s, generatedAt: s.generatedAt?.toISOString() ?? null, lowThreshold };
   }
 
   async regenerateRecoveryCodes(user: AuthUser, req: FastifyRequest): Promise<string[]> {
@@ -611,7 +628,7 @@ export class AuthService {
         throw Errors.unauthorized('Parol noto\'g\'ri', 'INVALID_CREDENTIALS');
       }
     } else if (body.method === 'totp') {
-      await this.mfa.verify(user.id, body.code);
+      await this.verifyMfaCode(user, body.code, req, 'step_up');
     } else if (body.method === 'sms') {
       const u = await this.users.findActiveById(user.id);
       if (!u.phone) throw Errors.badRequest('NO_PHONE', 'Akkauntga telefon raqam bog\'lanmagan');

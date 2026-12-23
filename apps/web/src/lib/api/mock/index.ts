@@ -59,6 +59,7 @@ import { mockLegalDocument } from './legal';
 import { MOCK_MFA_EMAIL } from './constants';
 import { createMockSocialApi } from './social';
 import { createMockOqimApi, mockOqimCapabilities } from './oqim';
+import { createMockUsernamesApi } from './usernames';
 import {
   MOCK_RINGTONE_FREE_LIMIT,
   MOCK_RINGTONE_PERIOD_DAYS,
@@ -384,6 +385,17 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       db.savedAlbums = next;
       save();
     },
+  });
+  const usernames = createMockUsernamesApi({
+    delay,
+    fail,
+    user: () => db.user,
+    requireUser,
+    patchUser: (patch) => {
+      db.user = { ...requireUser(), ...patch };
+      save();
+    },
+    profileOf: (userId) => social.api.user(userId),
   });
   const findUserPlaylist = (pid: string) =>
     db.playlists.find((p) => p.id === pid) ?? fail(404, ERROR_CODES.notFound, 'Playlist not found');
@@ -1083,6 +1095,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     },
     social: social.api,
     oqim: createMockOqimApi({ delay, fail, user: () => db.user, requireUser, trackSummary }),
+    usernames,
     videos: {
       list: (o) =>
         delay(() => {
