@@ -75,7 +75,7 @@ export const uz = {
     zeroHint: "Katalogda yo'q kontent — sotib olish yoki qo'shish uchun signal", query: "So'rov", geo: "Viloyatlar bo'yicha", platforms: 'Platformalar', usersChart: 'Faol foydalanuvchilar',
   },
   moderation: {
-    title: 'Moderatsiya', subtitle: "Yangi kontentni tekshiring. Yorliqlar: A — tasdiqlash, R — rad etish, J/K — keyingi/oldingi, Space — ijro.", approve: 'Tasdiqlash', reject: 'Rad etish',
+    releaseTypes: { single: 'Singl', ep: 'EP', album: 'Albom', compilation: "To'plam" }, title: 'Moderatsiya', subtitle: "Yangi kontentni tekshiring. Yorliqlar: A — tasdiqlash, R — rad etish, J/K — keyingi/oldingi, Space — ijro.", approve: 'Tasdiqlash', reject: 'Rad etish',
     approved: 'Tasdiqlandi', rejected: 'Rad etildi', reasonTitle: 'Rad etish sababi', reasonHint: "San'atkor shu sababni ko'radi", note: "Qo'shimcha izoh", notePlaceholder: "San'atkorga nimani tuzatish kerakligini yozing…",
     reasons: {
       low_audio_quality: 'Audio sifati past', cover_low_resolution: 'Muqova sifati past', cover_inappropriate: 'Muqova nomaqbul', metadata_incorrect: "Ma'lumotlar noto'g'ri", copyright_infringement: 'Mualliflik huquqi buzilgan', duplicate: 'Dublikat',

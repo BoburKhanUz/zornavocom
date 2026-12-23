@@ -12,6 +12,7 @@ import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
 import { ItemActivityCard } from './item-activity';
+import { moderationTypeLabel } from '@/lib/moderation-labels';
 
 const TYPE_ICON = { track: Music, album: Disc3, video: Video, comment: MessageSquare, profile: UserCircle2 } as const;
 type Filter = 'all' | ModerationItem['type'];
@@ -180,7 +181,7 @@ export default function ModerationPage() {
                           <span className="truncate text-sm font-medium text-fg">{m.title}</span>
                           {m.explicit && <Badge tone="neutral" className="px-1 py-0 text-[10px]">E</Badge>}
                         </span>
-                        <span className="block truncate text-xs text-fg-subtle">{t(`moderation.types.${m.type}`)} · {m.subtitle} · {formatRelative(m.submittedAt, locale)}</span>
+                        <span className="block truncate text-xs text-fg-subtle">{moderationTypeLabel(m, t)} · {m.subtitle} · {formatRelative(m.submittedAt, locale)}</span>
                       </span>
                       {m.priority === 'high' && <span className="size-2 shrink-0 rounded-full bg-red-400" aria-label={t('status.high')} />}
                       {m.checks.some((c) => c.status === 'fail') && <XCircle className="size-4 shrink-0 text-red-400" aria-hidden />}
@@ -200,13 +201,13 @@ export default function ModerationPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge>{t(`moderation.types.${active.type}`)}</Badge>
+                        <Badge>{moderationTypeLabel(active, t)}</Badge>
                         {active.explicit && <Badge tone="warning">{t('moderation.explicit')}</Badge>}
                         {active.priority === 'high' && <Badge tone="danger" dot>{t('status.high')}</Badge>}
                       </div>
                       <h2 className="mt-2 break-words text-2xl font-bold tracking-tight text-fg">{active.title}</h2>
                       <p className="text-fg-muted">{active.subtitle}{active.durationSec ? ` · ${formatDuration(active.durationSec)}` : ''}</p>
-                      <p className="mt-1 text-xs text-fg-subtle">{t('moderation.submittedBy')}: {active.submittedBy} · {formatRelative(active.submittedAt, locale)}</p>
+                      <p className="mt-1 text-xs text-fg-subtle">{t('moderation.submittedBy')}: {active.submittedBy}{active.submittedByUser && active.submittedByUser !== active.submittedBy ? ` (${active.submittedByUser})` : ''} · {formatRelative(active.submittedAt, locale)}</p>
                       <div className="mt-4 hidden gap-2 lg:flex">
                         <Button onClick={() => void decide([active.id], 'approve')}><Check /> {t('moderation.approve')} <Kbd className="ml-1 border-black/20 bg-black/10 text-accent-fg">A</Kbd></Button>
                         <Button variant="danger" onClick={() => openReject([active.id])}><X /> {t('moderation.reject')} <Kbd className="ml-1">R</Kbd></Button>

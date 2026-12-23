@@ -90,6 +90,13 @@ describe('Admin moderatsiya', () => {
     const artist = await fx.artist('Publish Artist');
     const { item, album, tracks } = await fx.releaseInReview(artist.id, { trackCount: 2, submittedById: owner.userId });
 
+    // I-10: sarlavha — haqiqiy reliz turi (single, "Albom" emas) va artist nomi ("Tinglovchi" emas); PII yo'q.
+    await fx.prisma.user.update({ where: { id: owner.userId }, data: { username: 'publish_owner' } });
+    const view = (await http({ method: 'GET', url: `/admin/moderation/items/${item.id}`, headers: bearer(mod.at) })).json();
+    expect(view).toMatchObject({ type: 'album', releaseType: 'single', submittedBy: 'Publish Artist' });
+    expect(view.submittedByUser).toMatch(/· @publish_owner$/);
+    expect(view.submittedByUser).not.toContain('+998');
+
     // Studiyada qoralama trekka yozilgan matn (draft) reliz bilan birga e'lon qilinishi kerak.
     const lyr = await fx.prisma.lyrics.create({ data: { trackId: tracks[0]!.id, language: 'uz-Latn', plainText: 'Tong otdi', status: 'draft', source: 'studio' } });
 

@@ -89,7 +89,11 @@ export const moderationItemSchema = z.object({
   title: z.string(),
   subtitle: z.string(),
   submittedBy: z.string(),
+  /** I-10: yuborgan foydalanuvchi (artist nomidan alohida). */
+  submittedByUser: z.string().nullable().optional(),
   submittedAt: z.string(),
+  /** I-10: reliz turi (single/ep/album/compilation). */
+  releaseType: z.enum(['single', 'ep', 'album', 'compilation']).nullable().optional(),
   priority: z.enum(['normal', 'high']),
   coverUrl: z.string().nullable(),
   audioUrl: z.string().nullable(),

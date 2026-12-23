@@ -75,7 +75,7 @@ export const ru: DeepStrings<AdminMessages> = {
     zeroHint: 'Контента нет в каталоге — сигнал для закупки или добавления', query: 'Запрос', geo: 'По областям', platforms: 'Платформы', usersChart: 'Активные пользователи',
   },
   moderation: {
-    title: 'Модерация', subtitle: 'Проверяйте новый контент. Клавиши: A — одобрить, R — отклонить, J/K — следующий/предыдущий, Space — воспроизведение.', approve: 'Одобрить', reject: 'Отклонить',
+    releaseTypes: { single: 'Сингл', ep: 'EP', album: 'Альбом', compilation: 'Сборник' }, title: 'Модерация', subtitle: 'Проверяйте новый контент. Клавиши: A — одобрить, R — отклонить, J/K — следующий/предыдущий, Space — воспроизведение.', approve: 'Одобрить', reject: 'Отклонить',
     approved: 'Одобрено', rejected: 'Отклонено', reasonTitle: 'Причина отклонения', reasonHint: 'Артист увидит эту причину', note: 'Комментарий', notePlaceholder: 'Напишите артисту, что нужно исправить…',
     reasons: {
       low_audio_quality: 'Низкое качество аудио', cover_low_resolution: 'Низкое разрешение обложки', cover_inappropriate: 'Недопустимая обложка', metadata_incorrect: 'Неверные метаданные', copyright_infringement: 'Нарушение авторских прав', duplicate: 'Дубликат',

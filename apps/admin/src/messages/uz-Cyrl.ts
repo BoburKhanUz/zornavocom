@@ -526,6 +526,12 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "usersChart": "Фаол фойдаланувчилар"
   },
   "moderation": {
+    "releaseTypes": {
+      "single": "Сингл",
+      "ep": "EP",
+      "album": "Альбом",
+      "compilation": "Тўплам"
+    },
     "title": "Модерация",
     "subtitle": "Янги контентни текширинг. Ёрлиқлар: А — тасдиқлаш, Р — рад этиш, Ж/К — кейинги/олдинги, Space — ижро.",
     "approve": "Тасдиқлаш",

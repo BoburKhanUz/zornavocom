@@ -73,8 +73,13 @@ export const adminModerationItemSchema = z.object({
   status: z.string(),
   title: z.string(),
   subtitle: z.string(),
+  /** I-10: yuborgan artist/leybl nomi (bo'lsa), aks holda foydalanuvchi. */
   submittedBy: z.string(),
+  /** Yuborgan foydalanuvchi (ism · email/telefon) — artist nomi bilan birga ko'rsatiladi. */
+  submittedByUser: z.string().nullable().optional(),
   submittedAt: z.string(),
+  /** I-10: reliz elementlari uchun haqiqiy tur (single/ep/album/compilation) — sarlavhada "Albom" o'rniga. */
+  releaseType: z.enum(['single', 'ep', 'album', 'compilation']).nullable().optional(),
   priority: z.enum(['normal', 'high']),
   coverUrl: z.string().nullable(),
   audioUrl: z.string().nullable(),

@@ -134,6 +134,7 @@ export class ModerationService {
         select: {
           id: true,
           title: true,
+          type: true,
           explicit: true,
           coverAssetId: true,
           ownerArtistId: true,
@@ -149,18 +150,25 @@ export class ModerationService {
       this.prisma.artist.findMany({ where: { id: { in: ids(['artist']) } }, select: { id: true, name: true, bio: true, autoApprove: true } }),
       this.prisma.label.findMany({ where: { id: { in: ids(['label']) } }, select: { id: true, name: true, description: true, autoApprove: true } }),
       this.prisma.trackRevision.findMany({ where: { id: { in: ids(['track_revision']) } }, include: { track: { select: trackSelect } } }),
-      this.prisma.albumRevision.findMany({ where: { id: { in: ids(['album_revision']) } }, include: { album: { select: { id: true, title: true, description: true, explicit: true, genreId: true, language: true, copyrightLine: true, phonographicLine: true, upc: true, coverAssetId: true } } } }),
+      this.prisma.albumRevision.findMany({ where: { id: { in: ids(['album_revision']) } }, include: { album: { select: { id: true, title: true, type: true, description: true, explicit: true, genreId: true, language: true, copyrightLine: true, phonographicLine: true, upc: true, coverAssetId: true } } } }),
       this.prisma.lyrics.findMany({ where: { id: { in: ids(['lyrics']) } }, select: { id: true, language: true, plainText: true, syncedLrc: true, track: { select: { title: true, explicit: true, artists: { select: { artist: { select: { name: true } } }, orderBy: { position: 'asc' } } } } } }),
       this.prisma.ringtone.findMany({ where: { id: { in: ids(['ringtone']) } }, select: { id: true, title: true, durationMs: true, audioAssetId: true, artist: { select: { name: true } } } }),
     ]);
     const owners = await this.prisma.artist.findMany({
       where: { id: { in: [...new Set(rows.map((r) => r.artistId).filter((x): x is string => Boolean(x)))] } },
-      select: { id: true, autoApprove: true },
+      select: { id: true, autoApprove: true, name: true },
     });
     const labelOwners = await this.prisma.label.findMany({
       where: { id: { in: [...new Set(rows.map((r) => r.labelId).filter((x): x is string => Boolean(x)))] } },
-      select: { id: true, autoApprove: true },
+      select: { id: true, autoApprove: true, name: true },
     });
+    const ownerName = new Map([...owners, ...labelOwners].map((o) => [o.id, o.name]));
+    const submitters = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(rows.map((r) => r.submittedById).filter((x): x is string => Boolean(x)))] } },
+      select: { id: true, displayName: true, username: true },
+    });
+    // Moderatorga PII (telefon/email) ko'rsatilmaydi — ism va @username.
+    const submitterLabel = new Map(submitters.map((u) => [u.id, u.username ? `${u.displayName} · @${u.username}` : u.displayName]));
     const auto = new Map([...owners, ...labelOwners].map((o) => [o.id, o.autoApprove]));
     const coverIds = [
       ...albums.map((a) => a.coverAssetId),
@@ -184,7 +192,10 @@ export class ModerationService {
         targetId: r.targetId,
         type: UI_TYPE[r.targetType] ?? 'profile',
         status: r.status,
-        submittedBy: (r.submittedById && names.get(r.submittedById)) || '—',
+        // I-10: "Yuborgan: Tinglovchi" (standart ism) o'rniga artist/leybl nomi; foydalanuvchi alohida (ism · @username).
+        submittedBy: (r.artistId && ownerName.get(r.artistId)) || (r.labelId && ownerName.get(r.labelId)) || (r.submittedById && submitterLabel.get(r.submittedById)) || '—',
+        submittedByUser: (r.submittedById && submitterLabel.get(r.submittedById)) || null,
+        releaseType: null as AdminModerationItem['releaseType'],
         submittedAt: r.updatedAt.toISOString(),
         priority: (r.priority > 0 ? 'high' : 'normal') as 'high' | 'normal',
         revision: r.revision,
@@ -209,6 +220,7 @@ export class ModerationService {
         if (a) {
           const ts = a.releaseTracks.map((rt) => rt.track);
           Object.assign(base, {
+            releaseType: a.type,
             title: a.title,
             subtitle: a.artists.map((x) => x.artist.name).join(', '),
             coverUrl: (a.coverAssetId && urls.get(a.coverAssetId)) || null,
@@ -236,6 +248,7 @@ export class ModerationService {
         const rev = albumRevs.find((x) => x.id === r.targetId);
         if (rev) {
           Object.assign(base, {
+            releaseType: rev.album.type,
             title: rev.album.title,
             subtitle: `rev ${rev.revision}`,
             coverUrl: (rev.coverAssetId && urls.get(rev.coverAssetId)) || (rev.album.coverAssetId && urls.get(rev.album.coverAssetId)) || null,

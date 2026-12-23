@@ -75,7 +75,7 @@ export const en: DeepStrings<AdminMessages> = {
     zeroHint: 'Content missing from the catalog — a signal to license or add it', query: 'Query', geo: 'By region', platforms: 'Platforms', usersChart: 'Active users',
   },
   moderation: {
-    title: 'Moderation', subtitle: 'Review new content. Shortcuts: A — approve, R — reject, J/K — next/previous, Space — play.', approve: 'Approve', reject: 'Reject',
+    releaseTypes: { single: 'Single', ep: 'EP', album: 'Album', compilation: 'Compilation' }, title: 'Moderation', subtitle: 'Review new content. Shortcuts: A — approve, R — reject, J/K — next/previous, Space — play.', approve: 'Approve', reject: 'Reject',
     approved: 'Approved', rejected: 'Rejected', reasonTitle: 'Rejection reason', reasonHint: 'The artist will see this reason', note: 'Additional note', notePlaceholder: 'Tell the artist what to fix…',
     reasons: {
       low_audio_quality: 'Low audio quality', cover_low_resolution: 'Cover resolution too low', cover_inappropriate: 'Inappropriate cover', metadata_incorrect: 'Incorrect metadata', copyright_infringement: 'Copyright infringement', duplicate: 'Duplicate',
