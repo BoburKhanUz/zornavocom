@@ -1,0 +1,67 @@
+/** Oqim ("Mening to'lqinim") tarjimalari — i18next `oqim` nomlar maydoni. Web: apps/web/src/messages → `oqim`. */
+const uzLatn = {
+  "title": "Mening to'lqinim",
+  "short": "To'lqinim",
+  "subtitle": "Shaxsiy cheksiz oqim — bir bosishda",
+  "play": "Mening to'lqinimni boshlash",
+  "pause": "Pauza",
+  "resume": "Davom ettirish",
+  "tune": "Sozlash",
+  "playingNow": "Hozir to'lqinda",
+  "summaryDefault": "Siz uchun aralash",
+  "settingsTitle": "To'lqinni sozlash",
+  "settingsHint": "Har bir guruh ixtiyoriy — tanlov saqlanadi.",
+  "groups": {
+    "activity": "Mashg'ulot",
+    "familiarity": "Tanishlik",
+    "mood": "Kayfiyat",
+    "language": "Til"
+  },
+  "activity": {
+    "wake_up": "Uyg'onish",
+    "commute": "Yo'lda",
+    "focus": "Ish/O'qish",
+    "workout": "Sport",
+    "relax": "Dam olish",
+    "sleep": "Uyqu",
+    "celebration": "Bayram/To'y"
+  },
+  "familiarity": {
+    "familiar": "Tanish",
+    "mixed": "Aralash",
+    "discover": "Kashfiyot",
+    "popular": "Mashhur"
+  },
+  "mood": {
+    "energetic": "Energik",
+    "happy": "Quvnoq",
+    "calm": "Sokin",
+    "sad": "G'amgin",
+    "romantic": "Romantik"
+  },
+  "language": {
+    "uz": "O'zbekcha",
+    "ru": "Ruscha",
+    "foreign": "Xorijiy",
+    "instrumental": "So'zsiz"
+  },
+  "any": "Farqi yo'q",
+  "apply": "Tinglash",
+  "reset": "Tozalash",
+  "relaxed": "Mos trek kam edi — filtrlar yumshatildi: {{groups}}",
+  "noMatch": "Bu sozlamalarga mos trek topilmadi",
+  "noMatchHint": "Filtrlarni kamaytirib ko'ring yoki tozalang.",
+  "locked": "Premium bilan",
+  "lockedHint": "Shaxsiy cheksiz oqim Premium obunada ochiladi.",
+  "lockedTune": "Sozlash, \"Yoqmadi\" va \"Kamroq\" — Premium bilan",
+  "getPremium": "Premium olish",
+  "dislike": "Yoqmadi",
+  "less": "Bu oqimda kamroq",
+  "dislikedToast": "Bu trek endi tavsiya qilinmaydi",
+  "lessToast": "Bunday treklar kamroq bo'ladi",
+  "startError": "To'lqinni boshlab bo'lmadi",
+  "actionsLabel": "To'lqin amallari"
+};
+
+export default uzLatn;
+export type OqimTranslation = typeof uzLatn;

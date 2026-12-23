@@ -29,6 +29,8 @@ import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { colors, radius } from '@/theme';
 import { HomeSocialSections } from '@/social/components';
+import { OqimHero } from '@/oqim/OqimHero';
+import { useFlag } from '@/features/listener/clientConfig';
 
 function greetingKey(h: number) {
   if (h < 5) return 'home.greetingNight' as const;
@@ -112,6 +114,7 @@ function HomeSkeleton() {
 
 export default function HomeScreen() {
   const { t } = useTranslation();
+  const oqimOn = useFlag('listener.oqim');
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
   const { width } = useWindowDimensions();
@@ -149,6 +152,7 @@ export default function HomeScreen() {
       </Text>
 
       <LegalBanner />
+      {oqimOn ? <OqimHero /> : null}
       <AdBanner />
 
       {home.isPending ? (

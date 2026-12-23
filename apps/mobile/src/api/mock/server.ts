@@ -19,6 +19,7 @@ import {
 } from './data';
 import { createMockIdentityRoutes } from './identities';
 import { createSocialMock } from './social';
+import { createOqimMock, mockOqimCapabilities } from '@/oqim/mock';
 import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
 import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoDetail } from './media';
 import { demoAudioUrl } from './audio';
@@ -243,6 +244,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
   }
 
   const socialMock = createSocialMock();
+  const oqimMock = createOqimMock();
   const listener = createListenerMockRoutes({ now, follows, withLiked, knobs: opts.listener });
 
   async function handle(req: TransportRequest): Promise<TransportResponse> {
@@ -404,8 +406,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
           adsEnabled: true,
           offline: { allowed: true, maxDevices: 3, licenseDays: 30 },
           hideExplicit: users.get(userId)?.hideExplicit ?? false,
-          oqimCanPlay: true,
-          oqimCanTune: true,
+          ...mockOqimCapabilities(Boolean(users.get(userId)?.premium)),
         });
       }
       case 'GET /artists/:id': {
@@ -654,6 +655,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
         return json(200, { url: demoAudioUrl(0), format, mimeType, fileName: `${r.title}.${format}`, expiresAt: new Date(now() + 600_000).toISOString(), quota: ringtoneQuota(userId) });
       }
       default: {
+        const oq = oqimMock.handle({ method: req.method, parts, body, userId, premium: Boolean(userId && users.get(userId)?.premium), tracks: TRACKS, withLiked: withLiked(userId) });
+        if (oq) return oq;
         const social = socialMock.handle({
           method: req.method,
           route,

@@ -10,6 +10,7 @@ import { useTrack } from '@/api/hooks';
 import { Cover } from '@/components/ui/Cover';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { HeartButton } from '@/components/ui/HeartButton';
+import { OqimActions } from '@/oqim/OqimActions';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { Marquee } from '@/components/ui/Marquee';
@@ -178,6 +179,7 @@ export function FullPlayer() {
                 </PressableScale>
               </View>
             </View>
+            <OqimActions />
             <HeartButton liked={liked} onToggle={toggle} size={28} />
           </View>
 

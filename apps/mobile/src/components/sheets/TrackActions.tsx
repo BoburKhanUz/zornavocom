@@ -24,6 +24,10 @@ import { useSocialT } from '@/social/i18n';
 import { startRadioWithToast } from '@/social/radioRuntime';
 import { shareTarget } from '@/social/share';
 import { SheetRow } from './SheetRow';
+import { useOqimAccess } from '@/oqim/access';
+import { isOqimState } from '@/oqim/core';
+import { useOqimT } from '@/oqim/i18n';
+import { runOqimReject } from '@/oqim/OqimActions';
 
 export function TrackActions({ track, queueIndex, onClose }: { track: TrackSummary; queueIndex?: number; onClose: () => void }) {
   const { t } = useTranslation();
@@ -41,6 +45,12 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
   const downloadsOn = useFlag('listener.offline_downloads');
   // Bayroq o'chirilsa yangi yuklab olish yashiriladi; yuklanganini o'chirish doim mumkin.
   const offlineAvailable = getOfflineDownloads() !== null && (downloadsOn || downloaded);
+  const ot = useOqimT();
+  const oqimOn = useFlag('listener.oqim');
+  const oqimAccess = useOqimAccess();
+  const ps = playerStore.getState();
+  // "Bu oqimda kamroq" — faqat oqimda hozir ijro etilayotgan trek uchun.
+  const currentInOqim = isOqimState(ps) && ps.queue[ps.index]?.id === track.id;
 
   const go = (href: string) => {
     onClose();
@@ -118,6 +128,8 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
       <SheetRow icon="list-outline" label={t('trackMenu.addToQueue')} onPress={run(() => void addToQueue(track))} />
       <SheetRow icon="add-circle-outline" label={t('trackMenu.addToPlaylist')} onPress={() => setMode('playlist')} />
       <SheetRow icon="radio-outline" label={st('startRadio')} onPress={run(() => void startRadioWithToast('track', track.id))} />
+      {oqimOn && authed ? <SheetRow icon="thumbs-down-outline" label={ot('dislike')} onPress={run(() => runOqimReject('dislike', oqimAccess.canTune, track.id))} /> : null}
+      {oqimOn && currentInOqim ? <SheetRow icon="remove-circle-outline" label={ot('less')} onPress={run(() => runOqimReject('less_like_this', oqimAccess.canTune))} /> : null}
       {offlineAvailable && authed ? (
         <SheetRow
           icon={downloaded ? 'trash-outline' : 'arrow-down-circle-outline'}
