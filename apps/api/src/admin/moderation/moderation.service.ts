@@ -22,6 +22,29 @@ const lockKey = (id: string) => `admin:mod:lock:${id}`;
 const TRACK_REVISION_FIELDS = ['title', 'version', 'explicit', 'language', 'genreId', 'isrc', 'previewStartMs', 'bpm', 'musicalKey'] as const;
 const ALBUM_REVISION_FIELDS = ['title', 'description', 'explicit', 'genreId', 'language', 'copyrightLine', 'phonographicLine', 'upc'] as const;
 
+/**
+ * Artist/leybl profil o'zgarishi taklifi. Studio (studio-profile.service) `{ proposed: { stageName, avatarUploadId,
+ * bannerUploadId }, current: { stageName } }` yozadi; eski elementlar tekis `{ name, bio }` ko'rinishida bo'lishi mumkin.
+ */
+export interface ProfileProposal {
+  name?: string;
+  bio?: string | null;
+  avatarAssetId?: string;
+  bannerAssetId?: string;
+}
+export function profileProposal(snapshot: unknown): ProfileProposal {
+  const snap = (snapshot && typeof snapshot === 'object' ? snapshot : {}) as Record<string, unknown>;
+  const proposed = (snap.proposed && typeof snap.proposed === 'object' ? snap.proposed : {}) as Record<string, unknown>;
+  const out: ProfileProposal = {};
+  const name = typeof proposed.stageName === 'string' ? proposed.stageName : typeof snap.name === 'string' ? snap.name : undefined;
+  if (name !== undefined) out.name = name;
+  const bio = 'bio' in proposed ? proposed.bio : 'bio' in snap ? snap.bio : undefined;
+  if (typeof bio === 'string' || bio === null) out.bio = bio;
+  if (typeof proposed.avatarUploadId === 'string') out.avatarAssetId = proposed.avatarUploadId;
+  if (typeof proposed.bannerUploadId === 'string') out.bannerAssetId = proposed.bannerUploadId;
+  return out;
+}
+
 type UiType = AdminModerationItem['type'];
 const UI_TYPE: Partial<Record<ModerationTargetType, UiType>> = {
   track: 'track',
@@ -105,7 +128,7 @@ export class ModerationService {
 
   private async toViews(rows: ModerationItem[]): Promise<AdminModerationItem[]> {
     const ids = (t: ModerationTargetType[]) => rows.filter((r) => t.includes(r.targetType)).map((r) => r.targetId);
-    const [albums, tracks, videos, comments, artists, labels, trackRevs, albumRevs] = await Promise.all([
+    const [albums, tracks, videos, comments, artists, labels, trackRevs, albumRevs, lyricsRows, ringtones] = await Promise.all([
       this.prisma.album.findMany({
         where: { id: { in: ids(['album']) } },
         select: {
@@ -127,6 +150,8 @@ export class ModerationService {
       this.prisma.label.findMany({ where: { id: { in: ids(['label']) } }, select: { id: true, name: true, description: true, autoApprove: true } }),
       this.prisma.trackRevision.findMany({ where: { id: { in: ids(['track_revision']) } }, include: { track: { select: trackSelect } } }),
       this.prisma.albumRevision.findMany({ where: { id: { in: ids(['album_revision']) } }, include: { album: { select: { id: true, title: true, description: true, explicit: true, genreId: true, language: true, copyrightLine: true, phonographicLine: true, upc: true, coverAssetId: true } } } }),
+      this.prisma.lyrics.findMany({ where: { id: { in: ids(['lyrics']) } }, select: { id: true, language: true, plainText: true, syncedLrc: true, track: { select: { title: true, explicit: true, artists: { select: { artist: { select: { name: true } } }, orderBy: { position: 'asc' } } } } } }),
+      this.prisma.ringtone.findMany({ where: { id: { in: ids(['ringtone']) } }, select: { id: true, title: true, durationMs: true, audioAssetId: true, artist: { select: { name: true } } } }),
     ]);
     const owners = await this.prisma.artist.findMany({
       where: { id: { in: [...new Set(rows.map((r) => r.artistId).filter((x): x is string => Boolean(x)))] } },
@@ -235,17 +260,33 @@ export class ModerationService {
       } else if (r.targetType === 'artist' || r.targetType === 'label') {
         const p = r.targetType === 'artist' ? artists.find((x) => x.id === r.targetId) : labels.find((x) => x.id === r.targetId);
         if (p) {
-          const snap = (r.snapshot ?? {}) as Record<string, unknown>;
+          const prop = profileProposal(r.snapshot);
           const bio = 'bio' in p ? p.bio : p.description;
-          Object.assign(base, {
-            title: p.name,
-            subtitle: r.targetType,
-            body: typeof snap.bio === 'string' ? snap.bio : (bio ?? null),
-            diff: Object.entries(snap)
-              .filter(([, v]) => typeof v === 'string' || v === null)
-              .map(([field, after]) => ({ field, before: field === 'bio' ? (bio ?? null) : field === 'name' ? p.name : null, after: after as string | null })),
-          });
+          const diff: AdminModerationItem['diff'] = [];
+          if (prop.name !== undefined) diff.push({ field: 'name', before: p.name, after: prop.name });
+          if (prop.bio !== undefined) diff.push({ field: 'bio', before: bio ?? null, after: prop.bio });
+          if (prop.avatarAssetId) diff.push({ field: 'avatar', before: null, after: 'yangi fayl' });
+          if (prop.bannerAssetId) diff.push({ field: 'banner', before: null, after: 'yangi fayl' });
+          Object.assign(base, { title: p.name, subtitle: r.targetType, body: prop.bio !== undefined ? prop.bio : (bio ?? null), diff });
         }
+      } else if (r.targetType === 'lyrics') {
+        const l = lyricsRows.find((x) => x.id === r.targetId);
+        if (l)
+          Object.assign(base, {
+            title: l.track.title,
+            subtitle: `${l.track.artists.map((x) => x.artist.name).join(', ')} · ${l.language}`,
+            explicit: l.track.explicit,
+            body: l.plainText ?? l.syncedLrc ?? null,
+          });
+      } else if (r.targetType === 'ringtone') {
+        const rt = ringtones.find((x) => x.id === r.targetId);
+        if (rt)
+          Object.assign(base, {
+            title: rt.title,
+            subtitle: rt.artist?.name ?? '',
+            durationSec: Math.round(rt.durationMs / 1000),
+            audioUrl: await this.previewFor(rt.audioAssetId),
+          });
       }
       base.autoApproveEligible = ownerAuto && !base.checks.some((c) => c.status === 'fail');
       out.push(base as AdminModerationItem);
@@ -407,9 +448,33 @@ export class ModerationService {
         return status;
       });
       if (d === 'approve') await this.jobs.searchIndex({ op: 'upsert', entityType: 'video', entityIds: [item.targetId], reason: 'moderation' });
+    } else if (item.targetType === 'lyrics') {
+      const decided = await this.prisma.$transaction(async (tx) => {
+        const l = await tx.lyrics.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { id: true, trackId: true } });
+        if (!l) throw Errors.notFound('Qo\'shiq matni topilmadi');
+        // Tasdiq — matn tinglovchilarga ko'rinadi; rad — rejected; o'zgartirish so'rash — egasi tahrirlashi uchun draft.
+        const status: ContentStatus = d === 'approve' ? 'published' : d === 'reject' ? 'rejected' : 'draft';
+        await tx.lyrics.update({ where: { id: l.id }, data: { status } });
+        await this.resolve(tx, item, user.id, d, reasonId, note);
+        return { status, trackId: l.trackId };
+      });
+      resultStatus = decided.status;
+      // Trek sahifasi va `lyrics:<trackId>` keshi + qidiruv (matn bo'yicha qidiruv) yangilanadi.
+      await this.jobs.searchIndex({ op: 'upsert', entityType: 'track', entityIds: [decided.trackId], reason: 'moderation' });
+    } else if (item.targetType === 'ringtone') {
+      resultStatus = await this.prisma.$transaction(async (tx) => {
+        const rt = await tx.ringtone.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { id: true } });
+        if (!rt) throw Errors.notFound('Ringtone topilmadi');
+        const status: ContentStatus = d === 'approve' ? 'published' : d === 'reject' ? 'rejected' : 'draft';
+        await tx.ringtone.update({ where: { id: rt.id }, data: { status } });
+        await this.resolve(tx, item, user.id, d, reasonId, note);
+        return status;
+      });
     } else if (item.targetType === 'comment') {
       resultStatus = await this.prisma.$transaction(async (tx) => {
         const status = d === 'approve' ? 'published' : 'removed';
+        const c = await tx.comment.findFirst({ where: { id: item.targetId }, select: { id: true } });
+        if (!c) throw Errors.notFound('Izoh topilmadi');
         await tx.comment.update({ where: { id: item.targetId }, data: { status } });
         await this.resolve(tx, item, user.id, d === 'request_changes' ? 'reject' : d, reasonId, note);
         return status;
@@ -417,12 +482,28 @@ export class ModerationService {
     } else if (item.targetType === 'artist' || item.targetType === 'label') {
       resultStatus = await this.prisma.$transaction(async (tx) => {
         if (d === 'approve') {
-          const snap = (item.snapshot ?? {}) as Record<string, unknown>;
-          const data: Record<string, unknown> = { status: 'active' };
-          if (typeof snap.name === 'string') data.name = snap.name;
-          if (typeof snap.bio === 'string' || snap.bio === null) data[item.targetType === 'artist' ? 'bio' : 'description'] = snap.bio;
-          if (item.targetType === 'artist') await tx.artist.update({ where: { id: item.targetId }, data });
-          else await tx.label.update({ where: { id: item.targetId }, data });
+          const prop = profileProposal(item.snapshot);
+          const isArtist = item.targetType === 'artist';
+          const current = isArtist
+            ? await tx.artist.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { status: true } })
+            : await tx.label.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { status: true } });
+          if (!current) throw Errors.notFound(isArtist ? 'Artist topilmadi' : 'Leybl topilmadi');
+          const data: Record<string, unknown> = {};
+          // Faqat kutilayotgan (yangi) profil faollashadi — to'xtatilgan profilni taklifni tasdiqlash qayta yoqmaydi.
+          if (current.status === 'pending') data.status = 'active';
+          if (prop.name !== undefined) data.name = prop.name;
+          if (prop.bio !== undefined) data[isArtist ? 'bio' : 'description'] = prop.bio;
+          if (isArtist) {
+            // Studio taklifidagi rasm: yuklash id'si = media_assets.id (faqat mavjud bo'lsa ulanadi).
+            const assetIds = [prop.avatarAssetId, prop.bannerAssetId].filter((x): x is string => Boolean(x));
+            const found = assetIds.length ? new Set((await tx.mediaAsset.findMany({ where: { id: { in: assetIds }, deletedAt: null }, select: { id: true } })).map((a) => a.id)) : new Set<string>();
+            if (prop.avatarAssetId && found.has(prop.avatarAssetId)) data.avatarAssetId = prop.avatarAssetId;
+            if (prop.bannerAssetId && found.has(prop.bannerAssetId)) data.bannerAssetId = prop.bannerAssetId;
+          }
+          if (Object.keys(data).length) {
+            if (isArtist) await tx.artist.update({ where: { id: item.targetId }, data });
+            else await tx.label.update({ where: { id: item.targetId }, data });
+          }
         }
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return d === 'approve' ? 'active' : d;

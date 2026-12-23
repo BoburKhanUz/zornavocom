@@ -112,16 +112,16 @@ describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin da
     expect(await chart()).not.toContain(c.extra[0]);
     expect(await editorialPage()).not.toContain(c.t1);
 
-    const deletedTracks = jobs.filter((j) => j.op === 'delete' && j.entity === 'track').flatMap((j) => j.ids);
+    const deletedTracks = jobs.filter((j) => j.op === 'delete' && j.entity === 'track').flatMap((j) => ('ids' in j ? j.ids : []));
     expect(deletedTracks).toEqual(expect.arrayContaining(albumTracks));
-    expect(jobs.some((j) => j.op === 'delete' && j.entity === 'album' && j.ids.includes(c.albumA))).toBe(true);
+    expect(jobs.some((j) => j.op === 'delete' && j.entity === 'album' && 'ids' in j && j.ids.includes(c.albumA))).toBe(true);
 
     // Albom tiklanganda treklari qayta indekslanadi.
     jobs.length = 0;
     const back = await http({ method: 'PATCH', url: `/admin/catalog/albums/${c.albumA}`, headers: bearer(cat.at), payload: { status: 'published' } });
     expect(back.statusCode).toBe(200);
     expect(trackIds((await genre('pop')).newReleases)).toContain(c.albumA);
-    const upserted = jobs.filter((j) => j.op === 'upsert' && j.entity === 'track').flatMap((j) => j.ids);
+    const upserted = jobs.filter((j) => j.op === 'upsert' && j.entity === 'track').flatMap((j) => ('ids' in j ? j.ids : []));
     expect(upserted).toEqual(expect.arrayContaining(albumTracks));
   });
 
