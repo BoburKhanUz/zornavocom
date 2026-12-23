@@ -20,7 +20,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { TrackSummary } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GripVertical, ListMusic, Lock, Globe2, Shuffle, Trash2, Users } from 'lucide-react';
+import { GripVertical, ListMusic, Lock, Globe2, Shuffle, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
@@ -29,7 +29,6 @@ import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { TrackList } from '@/components/track/track-list';
 import { TrackRow } from '@/components/track/track-row';
-import { CollabDialog, JoinBanner } from '@/components/playlist/collab-panel';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { PlayButton } from '@/components/ui/play-button';
@@ -221,16 +220,15 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
   );
 }
 
-export function PlaylistView({ id, collabToken }: { id: string; collabToken?: string }) {
+export function PlaylistView({ id }: { id: string }) {
   const t = useTranslations();
   const router = useRouter();
   const qc = useQueryClient();
   const user = useAuth((s) => s.user);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [collabOpen, setCollabOpen] = useState(false);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: qk.playlist(id),
-    queryFn: () => api.playlist(id, collabToken ? { token: collabToken } : undefined),
+    queryFn: () => api.playlist(id),
   });
   const color = useDominantColor(data?.coverUrl);
   usePageChrome(data?.title, data ? color : null);
@@ -244,9 +242,7 @@ export function PlaylistView({ id, collabToken }: { id: string; collabToken?: st
     () => Boolean(data && !data.editorial && user && data.owner?.id === user.id),
     [data, user],
   );
-  // Treklarni tahrirlash: egasi yoki hamkor (API `canEdit`; eski javoblarda — egasi)
-  const canEdit = Boolean(data && !data.editorial && (data.canEdit ?? own));
-  const showJoin = Boolean(collabToken && data && !own && !data.isCollaborator);
+  const canEdit = own;
 
   if (isError)
     return isApiError(error) && error.statusCode === 404 ? (
@@ -289,15 +285,6 @@ export function PlaylistView({ id, collabToken }: { id: string; collabToken?: st
           <>
             <span className="font-bold text-white">{data.owner?.displayName || 'Zornavo'}</span>
             <Dot />
-            {data.collaborative && (
-              <>
-                <span className="inline-flex items-center gap-1" data-testid="collab-badge">
-                  <Users className="size-3.5" aria-hidden />
-                  {t('collab.badge')}
-                </span>
-                <Dot />
-              </>
-            )}
             {!data.editorial && (
               <>
                 <span className="inline-flex items-center gap-1">
@@ -348,22 +335,11 @@ export function PlaylistView({ id, collabToken }: { id: string; collabToken?: st
         >
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
-        {(own || data.isCollaborator) && (
-          <IconButton
-            label={t('collab.title')}
-            size="lg"
-            onClick={() => setCollabOpen(true)}
-            className="ml-auto"
-            active={Boolean(data.collaborative)}
-            data-testid="collab-open"
-          >
-            <Users className="size-5" aria-hidden />
-          </IconButton>
-        )}
         {own && (
           <IconButton
             label={t('playlist.delete')}
             size="lg"
+            className="ml-auto"
             onClick={() => setConfirmDelete(true)}
             data-testid="playlist-delete"
           >
@@ -371,10 +347,6 @@ export function PlaylistView({ id, collabToken }: { id: string; collabToken?: st
           </IconButton>
         )}
       </ActionBar>
-      {showJoin && collabToken && <JoinBanner playlist={data} token={collabToken} />}
-      {(own || data.isCollaborator) && (
-        <CollabDialog playlist={data} open={collabOpen} onClose={() => setCollabOpen(false)} />
-      )}
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

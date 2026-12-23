@@ -55,9 +55,6 @@ interface MockPlaylist {
   isPublic: boolean;
   trackIds: string[];
   createdAt: string;
-  collaborative?: boolean;
-  collabToken?: string | null;
-  collaborators?: Array<{ id: string; displayName: string; addedAt: string }>;
 }
 interface MockDb {
   user: UserMe | null;
@@ -126,12 +123,6 @@ const emptyDb = (): MockDb => ({
       isPublic: false,
       trackIds: [1, 6, 10, 14, 17].map(ids.track),
       createdAt: '2026-11-01T10:00:00Z',
-      collaborative: true,
-      collabToken: 'demoCollabInviteToken1',
-      collaborators: [
-        { id: ids.user(21), displayName: 'Dilnoza', addedAt: '2026-11-02T10:00:00Z' },
-        { id: ids.user(22), displayName: 'Jasur', addedAt: '2026-11-05T10:00:00Z' },
-      ],
     },
   ],
   following: [ids.artist(3), ids.artist(5)],
@@ -267,9 +258,6 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       trackCount: p.trackIds.length,
       isPublic: p.isPublic,
       editorial: false,
-      collaborative: Boolean(p.collaborative),
-      isCollaborator: false,
-      canEdit: true,
     };
   };
   const findUserPlaylist = (pid: string) =>
@@ -660,57 +648,6 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           hideExplicit: user.hideExplicit,
         };
       }),
-    collab: {
-      setCollaborative: (pid, on) =>
-        delay(() => {
-          requireUser();
-          const p = findUserPlaylist(pid);
-          p.collaborative = on;
-          p.collabToken = on ? (p.collabToken ?? `mock${Math.random().toString(36).slice(2, 20)}`) : null;
-          if (!on) p.collaborators = [];
-          save();
-        }),
-      list: (pid) =>
-        delay(() => {
-          const user = requireUser();
-          const p = findUserPlaylist(pid);
-          return {
-            playlistId: p.id,
-            collaborative: Boolean(p.collaborative),
-            owner: { id: user.id, displayName: user.displayName },
-            items: (p.collaborators ?? []).map((c) => ({
-              user: { id: c.id, displayName: c.displayName },
-              addedAt: c.addedAt,
-            })),
-            inviteToken: p.collaborative ? (p.collabToken ?? null) : null,
-            maxCollaborators: 50,
-          };
-        }),
-      join: (pid, token) =>
-        delay(() => {
-          requireUser();
-          const p = findUserPlaylist(pid);
-          if (!p.collaborative || p.collabToken !== token)
-            fail(404, 'COLLAB_INVITE_INVALID', 'Invite invalid');
-          fail(409, 'COLLAB_OWNER', 'You own this playlist');
-        }),
-      remove: (pid, userId) =>
-        delay(() => {
-          requireUser();
-          const p = findUserPlaylist(pid);
-          p.collaborators = (p.collaborators ?? []).filter((c) => c.id !== userId);
-          save();
-        }),
-      rotateInvite: (pid) =>
-        delay(() => {
-          requireUser();
-          const p = findUserPlaylist(pid);
-          if (!p.collaborative) fail(409, 'COLLAB_DISABLED', 'Collaboration disabled');
-          p.collabToken = `mock${Math.random().toString(36).slice(2, 20)}`;
-          save();
-          return { inviteToken: p.collabToken };
-        }),
-    },
 
     library: {
       likedTracks: () =>

@@ -347,11 +347,6 @@ export function createMockServer(opts: MockServerOptions = {}) {
           hideExplicit: users.get(userId)?.hideExplicit ?? false,
         });
       }
-      case 'POST /playlists/:id/collaborators/join': {
-        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        // Mock'da hamkorlik taklifi yo'q — haqiqiy API kabi xato
-        return error(404, 'COLLAB_INVITE_INVALID', 'Invite invalid');
-      }
       case 'GET /artists/:id': {
         const a = ARTISTS.find((x) => x.id === id);
         const meta = ARTIST_META.get(id);

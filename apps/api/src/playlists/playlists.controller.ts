@@ -4,13 +4,10 @@ import { Throttle } from '@nestjs/throttler';
 import {
   addPlaylistTracksResultSchema,
   addPlaylistTracksSchema,
-  collabInviteSchema,
   createPlaylistSchema,
-  joinPlaylistSchema,
   listQuerySchema,
   movePlaylistItemSchema,
   pagedPlaylistsSchema,
-  playlistCollaboratorsSchema,
   playlistDetailSchema,
   playlistSummarySchema,
   playlistViewQuerySchema,
@@ -20,7 +17,6 @@ import {
   updatePlaylistSchema,
   type AddPlaylistTracks,
   type CreatePlaylist,
-  type JoinPlaylist,
   type ListQuery,
   type MovePlaylistItem,
   type ReorderPlaylist,
@@ -34,7 +30,7 @@ import type { AuthUser } from '../common/security/auth-user';
 import { PlaylistsService } from './playlists.service';
 
 const uuid = new ParseUUIDPipe();
-const mineQuery = listQuerySchema.extend({ filter: z.enum(['all', 'owned', 'followed', 'collaborative']).default('all') });
+const mineQuery = listQuerySchema.extend({ filter: z.enum(['all', 'owned', 'followed']).default('all') });
 type ViewQuery = z.infer<typeof playlistViewQuerySchema>;
 
 @ApiTags('playlists')
@@ -145,37 +141,5 @@ export class PlaylistsController {
   @ApiZodResponse(playlistSummarySchema)
   rotate(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
     return this.playlists.rotateShareToken(user.id, id);
-  }
-
-  // ---------- Hamkorlar ----------
-
-  /** Egasi va hamkorlarga (boshqalarga 404). */
-  @Get('playlists/:id/collaborators')
-  @ApiZodResponse(playlistCollaboratorsSchema)
-  collaborators(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
-    return this.playlists.collaborators(user.id, id);
-  }
-
-  /** Taklif havolasi orqali hamkor bo'lish. Token taxmin qilinishiga qarshi qattiq limit. */
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @Post('playlists/:id/collaborators/join')
-  @ApiZodBody(joinPlaylistSchema)
-  @ApiZodResponse(playlistSummarySchema)
-  join(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(joinPlaylistSchema) body: JoinPlaylist) {
-    return this.playlists.joinCollaboration(user.id, id, body.token);
-  }
-
-  /** Egasi — istalgan hamkorni chiqaradi; hamkor — o'zini (pleylistdan chiqish). */
-  @Delete('playlists/:id/collaborators/:userId')
-  removeCollaborator(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @Param('userId', uuid) userId: string) {
-    return this.playlists.removeCollaborator(user.id, id, userId);
-  }
-
-  /** Taklif havolasini yangilash (faqat egasi). */
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @Post('playlists/:id/collaborators/invite-token')
-  @ApiZodResponse(collabInviteSchema)
-  rotateInvite(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
-    return this.playlists.rotateCollabToken(user.id, id);
   }
 }

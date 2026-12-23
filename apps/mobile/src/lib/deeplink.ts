@@ -24,16 +24,13 @@ const ROUTES: RegExp[] = [
  * Query parametrlari faqat shu marshrutlar uchun va faqat ruxsat etilganlari saqlanadi (qiymat formati tekshiriladi).
  * To'lov qaytishi (`/premium/return?paymentId=`) va oilaviy taklif (`/premium/invite?token=`).
  */
-const QUERY_RULES: [RegExp, Record<string, RegExp>][] = [
-  [
-    /^\/premium(\/(return|invite|subscription))?$/,
-    { paymentId: new RegExp(`^${UUID}$`, 'i'), token: /^[A-Za-z0-9_-]{16,128}$/ },
-  ],
-  // Hamkorlikdagi pleylist taklifi: `/playlist/<id>?collab=<token>` (API formati: 16–32 belgi, base64url)
-  [new RegExp(`^/playlist/${UUID}$`), { collab: /^[A-Za-z0-9_-]{16,32}$/ }],
-];
+const QUERY_ROUTES = /^\/premium(\/(return|invite|subscription))?$/;
+const QUERY_PARAMS: Record<string, RegExp> = {
+  paymentId: new RegExp(`^${UUID}$`, 'i'),
+  token: /^[A-Za-z0-9_-]{16,128}$/,
+};
 
-function safeQuery(search: string, QUERY_PARAMS: Record<string, RegExp>): string {
+function safeQuery(search: string): string {
   let params: URLSearchParams;
   try {
     params = new URLSearchParams(search);
@@ -98,6 +95,5 @@ export function validateDeepLink(input: string): string | null {
   if (path === '') path = '/';
 
   if (!ROUTES.some((r) => r.test(path))) return null;
-  const rule = QUERY_RULES.find(([re]) => re.test(path));
-  return rule ? `${path}${safeQuery(search, rule[1])}` : path;
+  return QUERY_ROUTES.test(path) ? `${path}${safeQuery(search)}` : path;
 }

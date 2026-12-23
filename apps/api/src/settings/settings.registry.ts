@@ -90,8 +90,6 @@ export const SETTINGS = {
   playlist_max_tracks: { schema: z.number().int().min(1).max(100_000), default: 10_000, public: true },
   /** Bitta foydalanuvchi yaratishi mumkin bo'lgan pleylistlar soni. */
   playlist_max_per_user: { schema: z.number().int().min(1).max(100_000), default: 1_000, public: true },
-  /** Hamkorlikdagi bitta pleylistga qo'shilishi mumkin bo'lgan hamkorlar soni (egasidan tashqari). */
-  playlist_max_collaborators: { schema: z.number().int().min(1).max(1_000), default: 50, public: true },
   /** Offline: bitta akkaunt nechta qurilmada yuklab olishi mumkin. */
   offline_max_devices: { schema: z.number().int().min(1).max(20), default: 3, public: true },
   /** Offline litsenziya muddati (kun) — keyin ilova onlayn qayta tekshiradi. */

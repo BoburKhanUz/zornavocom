@@ -4,7 +4,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { api, client } from '@/api';
 import { kvStorage } from '@/lib/kvStorage';
 import { logger } from '@/lib/logger';
-import { useAuth } from '@/stores/auth';
 
 import { moveItem, syncPlaylists, type PendingPlaylistDelete, type SyncPlaylist } from '@/features/playlistSync';
 
@@ -34,7 +33,7 @@ interface LibraryState {
   insertIntoPlaylist(playlistId: string, trackId: string, index: number): void;
   movePlaylistTrack(playlistId: string, from: number, to: number): void;
   /**
-   * Pleylistni o'chiradi (hamkor bo'lsa — tark etadi). Serverga `DELETE_GRACE_MS` dan keyin yuboriladi,
+   * Pleylistni o'chiradi. Serverga `DELETE_GRACE_MS` dan keyin yuboriladi,
    * shu vaqt ichida `restorePlaylist` bilan qaytarish mumkin. Qaytaradi: o'chirilgan pleylist va uning o'rni.
    */
   deletePlaylist(playlistId: string): { playlist: LocalPlaylist; index: number } | null;
@@ -191,7 +190,7 @@ export const useLibrary = create<LibraryState>()(
         set((s) => ({
           playlists: s.playlists.filter((p) => p.id !== playlistId),
           pendingDeletes: playlist.remoteId
-            ? [...s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId), { remoteId: playlist.remoteId, leave: Boolean(playlist.isCollaborator) }]
+            ? [...s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId), { remoteId: playlist.remoteId }]
             : s.pendingDeletes,
         }));
         if (playlist.remoteId) scheduleSync(DELETE_GRACE_MS);
@@ -202,10 +201,9 @@ export const useLibrary = create<LibraryState>()(
         set((s) => {
           if (s.playlists.some((p) => p.id === playlist.id)) return s;
           const stillPending = playlist.remoteId ? s.pendingDeletes.some((d) => d.remoteId === playlist.remoteId) : false;
-          // Serverdan allaqachon o'chirilgan bo'lsa — qayta yaratiladi (egasi) yoki tiklanmaydi (hamkor)
-          if (playlist.remoteId && !stillPending && playlist.isCollaborator) return s;
+          // Serverdan allaqachon o'chirilgan bo'lsa — yangi pleylist sifatida qayta yaratiladi
           const restored: LocalPlaylist =
-            playlist.remoteId && !stillPending ? { ...playlist, remoteId: undefined, dirty: true, collaborative: false } : playlist;
+            playlist.remoteId && !stillPending ? { ...playlist, remoteId: undefined, dirty: true } : playlist;
           const next = [...s.playlists];
           next.splice(Math.max(0, Math.min(next.length, index)), 0, restored);
           return { playlists: next, pendingDeletes: s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId) };
@@ -217,15 +215,10 @@ export const useLibrary = create<LibraryState>()(
         if (syncing || !(await client.hasTokens())) return;
         syncing = true;
         try {
-          // 1) Kutilayotgan o'chirishlar / tark etishlar
+          // 1) Kutilayotgan o'chirishlar
           for (const d of get().pendingDeletes) {
             try {
-              if (d.leave) {
-                const uid = useAuth.getState().user?.id;
-                if (uid) await api.playlists.leave(d.remoteId, uid);
-              } else {
-                await api.playlists.remove(d.remoteId);
-              }
+              await api.playlists.remove(d.remoteId);
               set((s) => ({ pendingDeletes: s.pendingDeletes.filter((x) => x.remoteId !== d.remoteId) }));
             } catch (e) {
               // 404 — serverda allaqachon yo'q: ro'yxatdan olib tashlaymiz; boshqa xato — keyingi safar

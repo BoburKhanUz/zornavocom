@@ -43,7 +43,7 @@ describe('service worker (faqat statik kesh)', () => {
     for (const url of [
       'https://zornavo.com/',
       'https://zornavo.com/library',
-      'https://zornavo.com/playlist/1?collab=abc',
+      'https://zornavo.com/playlist/1?share=abc',
       'https://api.zornavo.com/me',
       'https://api.zornavo.com/media/keys/123',
       'https://cdn.zornavo.com/hls/a/1/normal/index.m3u8',

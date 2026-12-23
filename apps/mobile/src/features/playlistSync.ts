@@ -8,15 +8,11 @@ export interface SyncPlaylist {
   trackIds: string[];
   createdAt: number;
   dirty?: boolean;
-  /** Hamkorlikdagi pleylist (serverdan); `isCollaborator` — foydalanuvchi egasi emas, hamkor. */
-  collaborative?: boolean;
-  isCollaborator?: boolean;
 }
 
-/** O'chirilgan (yoki hamkor sifatida tark etilgan) server pleylisti — keyingi sinxronlashda yuboriladi. */
+/** O'chirilgan server pleylisti — bekor qilish muddatidan keyin, keyingi sinxronlashda yuboriladi. */
 export interface PendingPlaylistDelete {
   remoteId: string;
-  leave: boolean;
 }
 
 /** Mahalliy tartibni o'zgartirish (drag & drop / "yuqoriga-pastga"). */
@@ -80,7 +76,6 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
       const detail = await deps.get(p.remoteId);
       tracks.push(...detail.tracks);
       const serverIds = detail.tracks.map((t) => t.id);
-      const flags = { collaborative: Boolean(server.collaborative), isCollaborator: Boolean(server.isCollaborator) };
       if (p.dirty) {
         const toAdd = p.trackIds.filter((id) => !serverIds.includes(id));
         const toRemove = serverIds.filter((id) => !p.trackIds.includes(id));
@@ -89,9 +84,9 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
         if (p.trackIds.length > 1 && p.trackIds.join() !== serverIds.filter((id) => p.trackIds.includes(id)).concat(toAdd).join()) {
           await deps.reorder(p.remoteId, p.trackIds);
         }
-        out.push({ ...p, ...flags, dirty: false });
+        out.push({ ...p, dirty: false });
       } else {
-        out.push({ ...p, ...flags, title: detail.title, trackIds: serverIds });
+        out.push({ ...p, title: detail.title, trackIds: serverIds });
       }
     } catch {
       errors += 1;
@@ -104,15 +99,7 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
     try {
       const detail = await deps.get(r.id);
       tracks.push(...detail.tracks);
-      out.push({
-        id: `remote-${r.id}`,
-        remoteId: r.id,
-        title: r.title,
-        trackIds: detail.tracks.map((t) => t.id),
-        createdAt: now(),
-        collaborative: Boolean(r.collaborative),
-        isCollaborator: Boolean(r.isCollaborator),
-      });
+      out.push({ id: `remote-${r.id}`, remoteId: r.id, title: r.title, trackIds: detail.tracks.map((t) => t.id), createdAt: now() });
     } catch {
       errors += 1;
     }

@@ -13,12 +13,9 @@ const mockApi = {
     removeTrack: jest.fn(),
     reorder: jest.fn(),
     remove: jest.fn(async () => undefined),
-    leave: jest.fn(async () => undefined),
   },
 };
 jest.mock('@/api', () => ({ api: mockApi, client: { hasTokens: async () => true } }));
-const mockAuth = { user: { id: 'me' } as { id: string } | null };
-jest.mock('@/stores/auth', () => ({ useAuth: { getState: () => mockAuth } }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { useLibrary } = require('@/stores/library') as typeof import('@/stores/library');
@@ -74,18 +71,15 @@ describe('ovoz balandligini tenglashtirish va sifat chegarasi', () => {
   });
 });
 
-describe("sinxronlash: o'chirish kutilayotgan pleylist qayta yuklanmaydi, hamkorlik bayroqlari", () => {
-  it('ignoreRemoteIds va collaborative/isCollaborator', async () => {
+describe("sinxronlash: o'chirish kutilayotgan pleylist qayta yuklanmaydi", () => {
+  it('ignoreRemoteIds', async () => {
     const detail = (id: string): ClientPlaylistDetail => ({
       ...summary(id),
       tracks: [],
       totalDurationSec: 0,
     });
     const deps: PlaylistSyncDeps = {
-      mine: async () => [
-        summary('r1'),
-        summary('r2', { collaborative: true, isCollaborator: true }),
-      ],
+      mine: async () => [summary('r1'), summary('r2')],
       get: async (id) => detail(id),
       create: jest.fn(),
       addTracks: jest.fn(),
@@ -96,17 +90,14 @@ describe("sinxronlash: o'chirish kutilayotgan pleylist qayta yuklanmaydi, hamkor
     };
     const res = await syncPlaylists([], deps);
     expect(res.playlists.map((p) => p.remoteId)).toEqual(['r2']);
-    expect(res.playlists[0]).toMatchObject({ collaborative: true, isCollaborator: true });
   });
 });
 
-describe("kutubxona: o'chirish (bekor qilish bilan), tark etish, tartib", () => {
+describe("kutubxona: o'chirish (bekor qilish bilan), tartib", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     useLibrary.getState().reset();
     mockApi.playlists.remove.mockClear();
-    mockApi.playlists.leave.mockClear();
-    mockAuth.user = { id: 'me' };
   });
   afterEach(() => jest.useRealTimers());
 
@@ -119,7 +110,7 @@ describe("kutubxona: o'chirish (bekor qilish bilan), tark etish, tartib", () => 
     });
     const removed = useLibrary.getState().deletePlaylist('a')!;
     expect(useLibrary.getState().playlists.map((p) => p.id)).toEqual(['b']);
-    expect(useLibrary.getState().pendingDeletes).toEqual([{ remoteId: 'ra', leave: false }]);
+    expect(useLibrary.getState().pendingDeletes).toEqual([{ remoteId: 'ra' }]);
     useLibrary.getState().restorePlaylist(removed.playlist, removed.index);
     expect(useLibrary.getState().playlists.map((p) => p.id)).toEqual(['a', 'b']);
     expect(useLibrary.getState().playlists[0]!.remoteId).toBe('ra');
@@ -128,19 +119,11 @@ describe("kutubxona: o'chirish (bekor qilish bilan), tark etish, tartib", () => 
     expect(mockApi.playlists.remove).not.toHaveBeenCalled();
   });
 
-  it("bekor qilinmasa — grace muddatidan keyin serverdan o'chiriladi; hamkor — tark etadi", async () => {
+  it("bekor qilinmasa — grace muddatidan keyin serverdan o'chiriladi", async () => {
     useLibrary.setState({
       playlists: [
         { id: 'a', remoteId: 'ra', title: 'A', trackIds: [], createdAt: 1 },
-        {
-          id: 'c',
-          remoteId: 'rc',
-          title: 'C',
-          trackIds: [],
-          createdAt: 1,
-          collaborative: true,
-          isCollaborator: true,
-        },
+        { id: 'c', remoteId: 'rc', title: 'C', trackIds: [], createdAt: 1 },
       ],
     });
     useLibrary.getState().deletePlaylist('a');
@@ -149,7 +132,7 @@ describe("kutubxona: o'chirish (bekor qilish bilan), tark etish, tartib", () => 
     expect(mockApi.playlists.remove).not.toHaveBeenCalled();
     await jest.runAllTimersAsync();
     expect(mockApi.playlists.remove).toHaveBeenCalledWith('ra');
-    expect(mockApi.playlists.leave).toHaveBeenCalledWith('rc', 'me');
+    expect(mockApi.playlists.remove).toHaveBeenCalledWith('rc');
     expect(useLibrary.getState().pendingDeletes).toEqual([]);
   });
 
