@@ -140,7 +140,7 @@ export default function AudioEffectsScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  section: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, width: '100%', maxWidth: 720, alignSelf: 'center' },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   value: { color: colors.accent },
   hint: { marginTop: 4, color: colors.textSecondary },

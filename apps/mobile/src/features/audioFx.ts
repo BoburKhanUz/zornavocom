@@ -56,8 +56,8 @@ export function createAudioFx(deps: AudioFxDeps) {
 
   const capabilities = (): AudioFxCapabilities => {
     const crossfade = deps.nativeEngine;
-    if (deps.platform !== 'android') return { eq: false, eqReason: 'platform', crossfade };
-    if (!deps.native) return { eq: false, eqReason: 'no_module', crossfade };
+    if (deps.platform === 'ios') return { eq: false, eqReason: 'platform', crossfade };
+    if (deps.platform !== 'android' || !deps.native) return { eq: false, eqReason: 'no_module', crossfade };
     if (unsupported) return { eq: false, eqReason: 'unsupported', crossfade };
     return session > 0 ? { eq: true, crossfade } : { eq: false, eqReason: 'no_session', crossfade };
   };

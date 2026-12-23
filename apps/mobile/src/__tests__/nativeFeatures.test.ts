@@ -123,7 +123,7 @@ describe('equalizer', () => {
 
   it('capabilities per platform (iOS: no EQ, crossfade yes; web preview: neither)', () => {
     expect(createAudioFx({ platform: 'ios', native: null, nativeEngine: true }).sync()).toEqual({ eq: false, eqReason: 'platform', crossfade: true });
-    expect(createAudioFx({ platform: 'web', native: null, nativeEngine: false }).sync()).toEqual({ eq: false, eqReason: 'platform', crossfade: false });
+    expect(createAudioFx({ platform: 'web', native: null, nativeEngine: false }).sync()).toEqual({ eq: false, eqReason: 'no_module', crossfade: false });
     expect(createAudioFx({ platform: 'android', native: null, nativeEngine: true }).sync()).toMatchObject({ eq: false, eqReason: 'no_module' });
     expect(createAudioFx({ platform: 'android', native: fakeFx(0), nativeEngine: true }).sync()).toMatchObject({ eq: false, eqReason: 'no_session' });
   });
