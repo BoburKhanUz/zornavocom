@@ -64,28 +64,32 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
     }
   };
   return (
-    <PressableScale scaleTo={0.985} onPress={() => router.push(`/album/${premiere.album.id}`)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.tagline} — ${premiere.album.title}`} style={styles.heroWrap}>
+    <View style={styles.heroWrap}>
       <LinearGradient colors={['#141416', darken(base, 0.1), '#7c2d12']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        {/* RN web: "Tinglash" tugmasi havola ichida bo'lmasligi uchun havola — butun kartani qoplovchi qo'shni qatlam. */}
+        <PressableScale scaleTo={0.985} onPress={() => router.push(`/album/${premiere.album.id}`)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.tagline} — ${premiere.album.title}`} style={StyleSheet.absoluteFill} />
         <View style={styles.heroCover} pointerEvents="none">
           <Cover uri={premiere.album.coverUrl} size={132} radius={radius.md} />
         </View>
-        <View style={styles.badge}>
-          <Text variant="overline" color={colors.onAccent} style={styles.badgeText}>
-            {t('home.premiere')}
+        <View style={styles.heroText} pointerEvents="none">
+          <View style={styles.badge}>
+            <Text variant="overline" color={colors.onAccent} style={styles.badgeText}>
+              {t('home.premiere')}
+            </Text>
+          </View>
+          <Text variant="display" style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
+            {premiere.tagline.toUpperCase()}
+          </Text>
+          <Text variant="subheading" color={colors.accent} style={styles.heroAlbum} numberOfLines={1}>
+            “{premiere.album.title}”
+          </Text>
+          <Text variant="body" numberOfLines={2} style={styles.heroDesc}>
+            {premiere.description}
           </Text>
         </View>
-        <Text variant="display" style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
-          {premiere.tagline.toUpperCase()}
-        </Text>
-        <Text variant="subheading" color={colors.accent} style={styles.heroAlbum} numberOfLines={1}>
-          “{premiere.album.title}”
-        </Text>
-        <Text variant="body" numberOfLines={2} style={styles.heroDesc}>
-          {premiere.description}
-        </Text>
         <Button title={t('home.listenNow')} icon="play" onPress={() => void play()} loading={busy} />
       </LinearGradient>
-    </PressableScale>
+    </View>
   );
 }
 
@@ -223,5 +227,6 @@ const styles = StyleSheet.create({
   heroTitle: { fontSize: 40, lineHeight: 46, marginTop: 6, maxWidth: '72%' },
   heroAlbum: { fontStyle: 'italic', maxWidth: '72%' },
   heroDesc: { marginBottom: 10, color: '#cbd5e1' },
+  heroText: { gap: 8 },
   listCard: { marginHorizontal: 0 },
 });
