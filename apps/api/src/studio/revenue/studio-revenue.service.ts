@@ -263,8 +263,10 @@ export class StudioRevenueService {
     const created = await this.prisma.$transaction(async (tx) => {
       // Bir egasi uchun parallel so'rovlar ketma-ket bajariladi (balans ikki marta sarflanmasin).
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout:${holder.type}:${holder.id}`}))`;
-      const account = await tx.payoutAccount.findFirst({ where: { ...holderWhere(holder), isDefault: true, deletedAt: null, status: { in: ['pending_verification', 'verified'] } } });
-      if (!account) throw Errors.badRequest('PAYOUT_ACCOUNT_REQUIRED', 'Avval to\'lov rekvizitlarini kiriting');
+      const account = await tx.payoutAccount.findFirst({ where: { ...holderWhere(holder), isDefault: true, deletedAt: null } });
+      if (!account || account.status === 'disabled') throw Errors.badRequest('PAYOUT_ACCOUNT_REQUIRED', 'Avval to\'lov rekvizitlarini kiriting');
+      // Yangi/o'zgartirilgan rekvizitga moliya bo'limi tasdig'idan oldin pul chiqarilmaydi (akkaunt o'g'irlanganda himoya).
+      if (account.status !== 'verified') throw Errors.badRequest('PAYOUT_ACCOUNT_NOT_VERIFIED', 'To\'lov rekvizitlari hali tasdiqlanmagan', { status: account.status });
       const b = await this.balanceMinor(tx, holder);
       if (b.available < amountMinor) throw Errors.badRequest('INSUFFICIENT_BALANCE', 'Balans yetarli emas', { availableUzs: toUzs(b.available) });
       const pr = await tx.payoutRequest.create({ data: { ...holderWhere(holder), payoutAccountId: account.id, amountMinor, requestedByUserId: user.id } });

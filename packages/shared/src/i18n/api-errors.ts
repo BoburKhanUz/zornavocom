@@ -185,6 +185,7 @@ const T = {
   PAYMENT_METHOD_INVALID: ['Karta yaroqsiz. Boshqa karta bilan urinib ko‘ring', 'Карта недействительна. Попробуйте другую', 'The card is invalid. Please try another card'],
   PAYMENT_NOT_REFUNDABLE: ['Bu to‘lovni qaytarib bo‘lmaydi', 'Этот платёж нельзя вернуть', 'This payment can’t be refunded'],
   PAYOUT_ACCOUNT_NOT_PENDING: ['Rekvizitlar tekshiruv kutayotgan holatda emas', 'Реквизиты не ожидают проверки', 'The payout details are not awaiting review'],
+  PAYOUT_ACCOUNT_NOT_VERIFIED: ['To‘lov rekvizitlari hali tasdiqlanmagan. Tasdiqlangach so‘rov yuborishingiz mumkin', 'Реквизиты ещё не подтверждены. Отправить запрос можно после проверки', 'Your payout details haven’t been verified yet. You can request a payout once they are'],
   PAYOUT_ACCOUNT_REQUIRED: ['Avval to‘lov rekvizitlarini kiriting', 'Сначала укажите платёжные реквизиты', 'Add your payout details first'],
   PAYOUT_BELOW_MINIMUM: ['Summa minimal chiqarish summasidan kam', 'Сумма меньше минимальной суммы вывода', 'The amount is below the minimum payout'],
   PDF_NOT_READY: ['PDF hali tayyor emas', 'PDF ещё не готов', 'The PDF is not ready yet'],
