@@ -43,6 +43,14 @@ metrics:
 entryPoints:
   web:
     address: ":80"
+    # Umumiy server rejimi: host'dagi proxy (nginx stream / HAProxy) PROXY protocol v2 bilan uzatadi — asl manba
+    # (Cloudflare IP) saqlanadi va cloudflare-only tekshiruvi ishlaydi. Sarlavha faqat shlyuzlardan qabul qilinadi;
+    # alohida serverda (to'g'ridan-to'g'ri ulanish) u shunchaki ishlatilmaydi.
+    proxyProtocol:
+      trustedIPs: &proxy_hops
+        - 127.0.0.1/32
+        - 172.30.20.1/32   # egress shlyuzi (EGRESS_SUBNET)
+        - 172.30.10.1/32   # edge shlyuzi (EDGE_SUBNET)
     http:
       redirections:
         entryPoint:
@@ -77,6 +85,8 @@ entryPoints:
         # END CLOUDFLARE IPS
   websecure:
     address: ":443"
+    proxyProtocol:
+      trustedIPs: *proxy_hops
     http:
       tls: {}
       middlewares:

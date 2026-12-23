@@ -127,8 +127,10 @@ services:
       socket-proxy:
         condition: service_started
     ports:
-      - "80:80"
-      - "443:443"
+      # Alohida server: 0.0.0.0:80/443 (standart). Boshqa loyiha bilan umumiy server (docs/DEPLOY-SHARED-SERVER.md):
+      # TRAEFIK_BIND=127.0.0.1, TRAEFIK_HTTP_PORT=8080, TRAEFIK_HTTPS_PORT=8443 — oldidagi proxy SNI bo'yicha uzatadi.
+      - "${TRAEFIK_BIND:-0.0.0.0}:${TRAEFIK_HTTP_PORT:-80}:80"
+      - "${TRAEFIK_BIND:-0.0.0.0}:${TRAEFIK_HTTPS_PORT:-443}:443"
     environment:
       CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:-}
       TZ: Asia/Tashkent
@@ -636,6 +638,10 @@ networks:
   # worker (R2), backup (R2/S3), alertmanager (Telegram), uptime-kuma.
   egress:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_egress
+    # Qat'iy subnet: umumiy serverda oldingi proxy'dan kelgan PROXY protocol faqat shu tarmoq shlyuzidan qabul qilinadi.
+    ipam:
+      config:
+        - subnet: ${EGRESS_SUBNET:-172.30.20.0/24}
   # Ilovalar -> ichki GlitchTip (ixtiyoriy `observability` profili). Ichki: internetga chiqish yo'q.
   observability:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_observability
