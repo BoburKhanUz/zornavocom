@@ -25,7 +25,11 @@ import { useCurrentTrack, usePlayer } from '@/player';
 import { usePlayerUi } from '@/stores/playerUi';
 import { useSheet } from '@/stores/sheet';
 import { colors, radius } from '@/theme';
+import { ArtistAvatar } from './ArtistAvatar';
+import { DownloadButton } from './DownloadButton';
+import { LyricsButton } from './LyricsButton';
 import { LyricsView } from './LyricsView';
+import { WaveFromTrackCard } from './WaveFromTrackCard';
 import { useFlag } from '@/features/listener/clientConfig';
 import { SeekBar } from './SeekBar';
 import { useTrackLike } from './useTrackLike';
@@ -124,6 +128,11 @@ export function FullPlayer() {
     close();
     router.push(`/artist/${a.id}`);
   };
+  // Pleyerdan boshqa ekranga: avval varaq yopiladi.
+  const goTo = (href: string) => {
+    close();
+    router.push(href);
+  };
 
   const cover = (
     <View style={[styles.coverWrap, { height: coverSize + 24 }, landscape ? { width: coverSize + 48 } : null]}>
@@ -169,6 +178,7 @@ export function FullPlayer() {
         {landscape ? cover : null}
         <View style={[styles.body, landscape ? styles.bodyLand : null]}>
           <View style={styles.titleRow}>
+            <ArtistAvatar artists={track.artists} coverUrl={track.coverUrl} onPress={goArtist} />
             <View style={styles.titleCol}>
               <Marquee variant="title">{track.title}</Marquee>
               <View style={styles.artistRow}>
@@ -210,6 +220,8 @@ export function FullPlayer() {
           </View>
 
           <View style={styles.secondary}>
+            <LyricsButton enabled={lyricsOn} hasLyrics={Boolean(lyrics)} color={ON_TINT} onPress={() => goTo(`/track/${track.id}`)} />
+            <DownloadButton track={track} color={ON_TINT} onRequirePremium={() => goTo('/premium')} />
             <IconButton icon={sleepOn ? 'moon' : 'moon-outline'} label={t('player.sleepTimer')} color={sleepOn ? colors.accent : ON_TINT} size={22} onPress={() => openSheet({ kind: 'sleep' })} />
             <IconButton icon="share-outline" label={t('common.share')} color={ON_TINT} size={22} onPress={() => void shareLink(`/track/${track.id}`, `${track.title} — ${joinArtists(track.artists)}`)} />
             <IconButton icon="list" label={t('player.openQueue')} color={ON_TINT} size={24} onPress={() => openSheet({ kind: 'queue' })} />
@@ -249,6 +261,8 @@ export function FullPlayer() {
               </View>
             </PressableScale>
           ) : null}
+
+          <WaveFromTrackCard track={track} onRequireLogin={() => goTo('/login')} onRequirePremium={() => goTo('/premium')} />
         </View>
         </View>
       </ScrollView>

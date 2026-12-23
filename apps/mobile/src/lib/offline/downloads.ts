@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { api, client } from '@/api';
 import { env } from '@/lib/env';
-import { createOfflineDownloads } from '@/features/offlineDownloads';
+import { createOfflineDownloads, type DownloadProgress } from '@/features/offlineDownloads';
 import { logger } from '@/lib/logger';
 import { getOfflineStore } from './index';
 
@@ -39,9 +39,33 @@ export function getOfflineDownloads() {
   return instance;
 }
 
+/** Yuklash bosqichi → 0..1 (pleyerdagi progress halqasi uchun). */
+export function downloadFraction(p: DownloadProgress): number {
+  switch (p.phase) {
+    case 'licensing':
+      return 0.03;
+    case 'playlist':
+      return 0.06;
+    case 'key':
+      return 0.08;
+    case 'segments':
+      return 0.1 + 0.82 * (p.total ? Math.min(1, (p.done ?? 0) / p.total) : 0);
+    case 'packaging':
+      return 0.94;
+    case 'saving':
+      return 0.98;
+    case 'done':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
 interface DownloadsState {
   ids: string[];
   busy: string[];
+  /** Yuklanayotgan treklar: trackId → 0..1. */
+  progress: Record<string, number>;
   refresh(): void;
   toggle(trackId: string): Promise<'downloaded' | 'removed'>;
   /** Ilova ochilganda (kirgan foydalanuvchi): manifestni o'qish + onlayn litsenziya tekshiruvi. */
@@ -53,6 +77,7 @@ interface DownloadsState {
 export const useDownloads = create<DownloadsState>()((set, get) => ({
   ids: [],
   busy: [],
+  progress: {},
   refresh() {
     set({ ids: getOfflineStore()?.list() ?? [] });
   },
@@ -65,10 +90,14 @@ export const useDownloads = create<DownloadsState>()((set, get) => ({
         await dl.remove(trackId);
         return 'removed';
       }
-      await dl.download(trackId);
+      await dl.download(trackId, undefined, (p) => set((s) => ({ progress: { ...s.progress, [trackId]: downloadFraction(p) } })));
       return 'downloaded';
     } finally {
-      set((s) => ({ busy: s.busy.filter((x) => x !== trackId) }));
+      set((s) => {
+        const progress = { ...s.progress };
+        delete progress[trackId];
+        return { busy: s.busy.filter((x) => x !== trackId), progress };
+      });
       get().refresh();
     }
   },

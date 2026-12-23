@@ -157,6 +157,12 @@ const uzLatn = {
     swipeHint: 'Trekni almashtirish uchun suring',
     sleepTimer: 'Uyqu taymeri',
     elapsed: '{{elapsed}} / {{total}}',
+    artistAvatar: 'Sanʼatkor: {{name}}',
+    noLyricsShort: 'Bu trekda qoʻshiq matni yoʻq',
+    download: 'Yuklab olish',
+    downloading: 'Yuklanmoqda: {{percent}}%',
+    downloaded: 'Yuklab olingan — oʻchirish',
+    downloadPremium: 'Offline tinglash — Premium bilan',
   },
   trackMenu: {
     playNext: 'Keyingi boʻlib ijro etish',

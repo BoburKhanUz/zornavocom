@@ -158,6 +158,12 @@ const uzCyrl: LocaleResource = {
     swipeHint: 'Трекни алмаштириш учун суринг',
     sleepTimer: 'Уйқу таймери',
     elapsed: '{{elapsed}} / {{total}}',
+    artistAvatar: 'Санъаткор: {{name}}',
+    noLyricsShort: 'Бу трекда қўшиқ матни йўқ',
+    download: 'Юклаб олиш',
+    downloading: 'Юкланмоқда: {{percent}}%',
+    downloaded: 'Юклаб олинган — ўчириш',
+    downloadPremium: 'Офлайн тинглаш — Premium билан',
   },
   trackMenu: {
     playNext: 'Кейинги бўлиб ижро этиш',
