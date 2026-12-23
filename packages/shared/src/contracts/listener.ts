@@ -535,6 +535,8 @@ export const dataRequestSchema = z.object({
   /** delete: shu vaqtgacha bekor qilish mumkin. export: natija havolasi amal qilish muddati. */
   scheduledFor: iso.nullable(),
   expiresAt: iso.nullable(),
+  /** export: natija fayli tayyor va muddati o'tmagan — `GET /me/data-requests/:id/download`. */
+  downloadReady: z.boolean().optional(),
 });
 export type DataRequestView = z.infer<typeof dataRequestSchema>;
 export const dataRequestListSchema = z.object({ items: z.array(dataRequestSchema) });

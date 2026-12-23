@@ -46,6 +46,8 @@ interface LibraryState {
   deletePlaylist(playlistId: string): { playlist: LocalPlaylist; index: number } | null;
   restorePlaylist(playlist: LocalPlaylist, index: number): void;
   pendingDeletes: PendingPlaylistDelete[];
+  /** Server tasdiqlagan tahrir (nom, tavsif, muqova, ko'rinish, maxfiy havola) qurilmaga yoziladi. */
+  applyPlaylistMeta(playlistId: string, patch: Partial<Pick<LocalPlaylist, 'title' | 'description' | 'visibility' | 'coverUrl' | 'shareToken'>>): void;
   /** Kirgan foydalanuvchi: pleylistlarni server bilan sinxronlash (ilova ochilganda va o'zgarishdan keyin). */
   syncPlaylists(): Promise<void>;
   reset(): void;
@@ -208,6 +210,10 @@ export const useLibrary = create<LibraryState>()(
           playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: p.trackIds.filter((x) => x !== trackId), dirty: true } : p)),
         }));
         scheduleSync();
+      },
+
+      applyPlaylistMeta(playlistId, patch) {
+        set((s) => ({ playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, ...patch } : p)) }));
       },
 
       insertIntoPlaylist(playlistId, trackId, index) {

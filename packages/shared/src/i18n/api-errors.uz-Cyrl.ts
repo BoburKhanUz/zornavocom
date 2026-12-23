@@ -3,6 +3,12 @@
 // Yangilash: pnpm --filter @zornavo/i18n-tools i18n:gen
 
 export const apiErrorMessagesUzCyrl: Record<string, string> = {
+  "EXPORT_EXPIRED": "Экспорт ҳаволаси муддати тугаган — янгисини сўранг",
+  "REPORT_RATE_LIMITED": "Жуда кўп шикоят юборилди. Кейинроқ уриниб кўринг",
+  "REPORT_OWN_CONTENT": "Ўз контентингизга шикоят қилиб бўлмайди",
+  "SUPPORT_RATE_LIMITED": "Бугун жуда кўп мурожаат юборилди. Эртага уриниб кўринг",
+  "SUPPORT_TOO_MANY_OPEN": "Очиқ мурожаатларингиз жуда кўп — аввал мавжудларига жавоб кутинг",
+  "PLAYLIST_HIDDEN_BY_MODERATION": "Плейлист модератор томонидан ёпилган ва уни очиқ қилиб бўлмайди",
   "ACCOUNT_BLOCKED": "Аккаунт блокланган. Қўллаб-қувватлаш хизматига мурожаат қилинг",
   "ACCOUNT_DELETED": "Аккаунт ўчирилган",
   "ACCOUNT_DELETION_PENDING": "Аккаунтни ўчириш сўрови аллақачон юборилган",

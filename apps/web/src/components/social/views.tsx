@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { AlbumCard, GenreTile, PlaylistCard, ReleaseCard } from '@/components/cards/catalog-cards';
 import { usePlayContext } from '@/components/cards/use-play-context';
+import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { TrackList } from '@/components/track/track-list';
@@ -241,6 +242,7 @@ export function UserProfileView({ id }: { id: string }) {
       <ActionBar>
         {!p.isSelf && <FollowUserButton profile={p} />}
         <ShareButton target={{ type: 'user', id: p.id, title: p.displayName }} />
+        {!p.isSelf && <ReportButton targetType="user" targetId={p.id} className="ml-auto" />}
       </ActionBar>
       <div className="px-4 pb-10 md:px-6 lg:px-8">
         <SectionHeader title={t('social.publicPlaylists')} id="user-playlists" />

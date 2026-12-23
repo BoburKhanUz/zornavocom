@@ -20,10 +20,11 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { TrackSummary } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GripVertical, ListMusic, Lock, Globe2, Shuffle, Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { GripVertical, Link2, ListMusic, Lock, Globe2, Pencil, Shuffle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { PlaylistEditDialog } from '@/components/account/playlist-edit-dialog';
+import { ReportButton } from '@/components/account/report-dialog';
 import { usePlayContext } from '@/components/cards/use-play-context';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
@@ -31,10 +32,8 @@ import { ShareButton, ToggleChip } from '@/components/social/action-buttons';
 import { useFollowPlaylist } from '@/hooks/use-social';
 import { sk } from '@/lib/social-keys';
 import Link from 'next/link';
-import { RefreshCw } from 'lucide-react';
 import { TrackList } from '@/components/track/track-list';
 import { TrackRow } from '@/components/track/track-row';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { PlayButton } from '@/components/ui/play-button';
 import { HeroSkeleton, TrackListSkeleton } from '@/components/ui/skeletons';
@@ -231,32 +230,12 @@ function FollowPlaylistButton({ playlist, queryKey }: { playlist: PlaylistDetail
   return <ToggleChip active={followed} onClick={toggle} busy={pending} label={t('follow')} activeLabel={t('following')} />;
 }
 
-/** Egasi uchun: havola tokenini yangilash (eski havola ishlamay qoladi) va yangisini nusxalash. */
-function ResetShareLinkButton({ playlist, queryKey }: { playlist: PlaylistDetail; queryKey: readonly unknown[] }) {
-  const t = useTranslations('social');
-  const qc = useQueryClient();
-  const m = useMutation({
-    mutationFn: () => api.social.rotateShareToken(playlist.id),
-    onSuccess: async (p) => {
-      qc.setQueryData<PlaylistDetail>(queryKey, (old) => (old ? { ...old, shareToken: p.shareToken ?? null } : old));
-      if (p.shareToken) await navigator.clipboard?.writeText(`${location.origin}/playlist/shared/${p.shareToken}`).catch(() => undefined);
-      toast({ message: t('linkReset') });
-    },
-    onError: () => toast({ message: t('actionFailed'), tone: 'error' }),
-  });
-  return (
-    <IconButton label={t('resetLink')} size="lg" disabled={m.isPending} onClick={() => m.mutate()}>
-      <RefreshCw className="size-5" aria-hidden />
-    </IconButton>
-  );
-}
-
+/** `shareToken` berilsa — maxfiy havola orqali (`/playlist/shared/:token`) ochiladi. */
 export function PlaylistView({ id, shareToken }: { id: string; shareToken?: string }) {
   const t = useTranslations();
-  const router = useRouter();
-  const qc = useQueryClient();
+  const ta = useTranslations('account.playlistEdit');
   const user = useAuth((s) => s.user);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const queryKey = shareToken ? sk.sharedPlaylist(shareToken) : qk.playlist(id);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey,
@@ -267,15 +246,18 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
   const { playing, loading, toggle } = usePlayContext(
     id,
     'playlist',
-    async () => data?.tracks ?? (await api.playlist(id)).tracks,
+    async () =>
+      data?.tracks ??
+      (await (shareToken ? api.social.sharedPlaylist(shareToken) : api.playlist(id))).tracks,
     queryKey,
   );
   const own = useMemo(
-    () => Boolean(data && !data.editorial && user && data.owner?.id === user.id),
+    () => Boolean(data && !data.editorial && user && (data.isOwner ?? data.owner?.id === user.id)),
     [data, user],
   );
   const canEdit = own;
   const pid = data?.id ?? id;
+  const visibility = data?.visibility ?? (data?.isPublic ? 'public' : 'private');
 
   if (isError)
     return isApiError(error) && error.statusCode === 404 ? (
@@ -293,18 +275,6 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
         </div>
       </div>
     );
-
-  const deletePlaylist = async () => {
-    try {
-      await api.library.deletePlaylist(id);
-      await qc.invalidateQueries({ queryKey: qk.playlists });
-      toast({ message: t('toast.playlistDeleted') });
-      router.push('/library');
-    } catch {
-      toast({ message: t('toast.error'), tone: 'error' });
-      throw new Error('delete failed');
-    }
-  };
 
   return (
     <div>
@@ -327,12 +297,18 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
             {!data.editorial && (
               <>
                 <span className="inline-flex items-center gap-1">
-                  {data.isPublic ? (
+                  {visibility === 'public' ? (
                     <Globe2 className="size-3.5" aria-hidden />
+                  ) : visibility === 'unlisted' ? (
+                    <Link2 className="size-3.5" aria-hidden />
                   ) : (
                     <Lock className="size-3.5" aria-hidden />
                   )}
-                  {data.isPublic ? t('playlist.public') : t('playlist.private')}
+                  {visibility === 'public'
+                    ? t('playlist.public')
+                    : visibility === 'unlisted'
+                      ? ta('vis.unlisted')
+                      : t('playlist.private')}
                 </span>
                 <Dot />
               </>
@@ -379,27 +355,28 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
           target={{ type: 'playlist', id: pid, title: data.title }}
           shareToken={own && !data.isPublic ? data.shareToken : null}
         />
-        {own && !data.isPublic && data.shareToken && <ResetShareLinkButton playlist={data} queryKey={queryKey} />}
-        {own && (
+        {own ? (
           <IconButton
-            label={t('playlist.delete')}
+            label={ta('edit')}
             size="lg"
+            onClick={() => setEditOpen(true)}
             className="ml-auto"
-            onClick={() => setConfirmDelete(true)}
-            data-testid="playlist-delete"
+            data-testid="edit-playlist"
           >
-            <Trash2 className="size-5" aria-hidden />
+            <Pencil className="size-5" aria-hidden />
           </IconButton>
+        ) : (
+          !data.editorial && <ReportButton targetType="playlist" targetId={data.id} className="ml-auto" />
         )}
       </ActionBar>
-      <ConfirmDialog
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        onConfirm={deletePlaylist}
-        title={t('playlist.deleteTitle', { title: data.title })}
-        description={t('playlist.deleteText')}
-        confirmLabel={t('playlist.deleteConfirm')}
-      />
+      {own && (
+        <PlaylistEditDialog
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          playlist={data}
+          queryKey={queryKey}
+        />
+      )}
       <div className="px-2 pb-10 md:px-4 lg:px-6">
         {data.tracks.length === 0 ? (
           <EmptyState

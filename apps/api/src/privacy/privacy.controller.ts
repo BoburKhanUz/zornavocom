@@ -1,9 +1,9 @@
-import { Controller, Delete, Get, Post, Put, Req } from '@nestjs/common';
+import { Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { accountDeletionSchema, dataRequestListSchema, dataRequestSchema, setAvatarSchema, userMeSchema } from '@zornavo/shared';
+import { accountDeletionSchema, accountDeletionStatusSchema, dataExportDownloadSchema, dataRequestListSchema, dataRequestSchema, setAvatarSchema, userMeSchema } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
-import { CurrentUser, StepUp } from '../common/decorators/auth.decorators';
+import { CurrentUser } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
@@ -35,6 +35,21 @@ export class PrivacyController {
     return this.privacy.list(user.id);
   }
 
+  /** Tayyor eksport faylini yuklab olish (5 daqiqalik imzolangan havola). */
+  @Throttle({ default: { limit: 20, ttl: 3600_000 } })
+  @Get('data-requests/:id/download')
+  @ApiZodResponse(dataExportDownloadSchema)
+  download(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @Req() req: FastifyRequest) {
+    return this.privacy.download(user.id, id, requestMeta(req));
+  }
+
+  /** O'chirish oqimi: imtiyoz muddati, kutilayotgan so'rov va qayta tasdiqlash usullari. */
+  @Get('account-deletion')
+  @ApiZodResponse(accountDeletionStatusSchema)
+  deletionStatus(@CurrentUser() user: AuthUser) {
+    return this.privacy.deletionStatus(user);
+  }
+
   // IP chegarasi; foydalanuvchi bo'yicha — bitta ochiq so'rov + `data_export_cooldown_hours`.
   @Throttle({ default: { limit: 10, ttl: 3600_000 } })
   @Post('data-export')
@@ -43,14 +58,16 @@ export class PrivacyController {
     return this.privacy.requestExport(user.id, requestMeta(req));
   }
 
-  /** Akkauntni o'chirish so'rovi — qayta tasdiqlash (step-up) talab qilinadi. */
-  @StepUp()
+  /**
+   * Akkauntni o'chirish so'rovi — qayta tasdiqlash talab qilinadi (`@StepUp()` bilan bir xil 5 daqiqa; faqat ijtimoiy
+   * kirishli akkauntda — yangi kirish). Aks holda `403 STEP_UP_REQUIRED`, `details.methods` — mumkin bo'lgan usullar.
+   */
   @Throttle({ default: { limit: 5, ttl: 3600_000 } })
   @Post('account-deletion')
   @ApiZodBody(accountDeletionSchema)
   @ApiZodResponse(dataRequestSchema)
   requestDeletion(@CurrentUser() user: AuthUser, @ZodBody(accountDeletionSchema) body: { reason?: string }, @Req() req: FastifyRequest) {
-    return this.privacy.requestDeletion(user.id, body.reason, requestMeta(req));
+    return this.privacy.requestDeletion(user, body.reason, requestMeta(req));
   }
 
   @Delete('account-deletion')

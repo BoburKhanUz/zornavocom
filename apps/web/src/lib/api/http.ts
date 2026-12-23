@@ -15,6 +15,7 @@ import {
   AUTH_HEADERS,
   AUTH_TRANSPORT_COOKIE,
   userMeSchema,
+  uploadTicketSchema,
   trackSummarySchema,
   artistSummarySchema,
   albumSummarySchema,
@@ -345,6 +346,28 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         throw e;
       }
     },
+    uploadImage: async (file, usage, filename) => {
+      const ticket = await request('/media/uploads', {
+        method: 'POST',
+        body: { usage, contentType: file.type, sizeBytes: file.size, filename },
+        schema: uploadTicketSchema,
+      });
+      // Imzolangan PUT to'g'ridan-to'g'ri storage'ga (cookie/CSRF yuborilmaydi — boshqa domen).
+      let put: Response;
+      try {
+        put = await fetch(ticket.uploadUrl, { method: 'PUT', headers: ticket.headers, body: file });
+      } catch {
+        throw new ApiError({ statusCode: 0, code: ERROR_CODES.network, message: 'Upload failed' });
+      }
+      if (!put.ok)
+        throw new ApiError({ statusCode: put.status, code: 'UPLOAD_FAILED', message: 'Upload failed' });
+      await request(`/media/uploads/${encodeURIComponent(ticket.assetId)}/complete`, { method: 'POST', body: {} });
+      return ticket.assetId;
+    },
+    setAvatar: (assetId) =>
+      assetId
+        ? request('/me/avatar', { method: 'PUT', body: { assetId }, schema: userMeSchema })
+        : request('/me/avatar', { method: 'DELETE', schema: userMeSchema }),
     genres: () => request(EP.genres, { schema: clientListOf(genreSchema) }),
     genre: (genreId) => request(EP.genre(genreId), { schema: genreDetailSchema }),
     chart: (period) => request(EP.chart(period), { schema: chartSchema }),
@@ -367,6 +390,12 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       removeFromPlaylist: (p, t) => request(EP.playlistTrack(p, t), { method: 'DELETE' }),
       reorderPlaylist: (p, trackIds) =>
         request(EP.playlistTracks(p), { method: 'PUT', body: { trackIds } }),
+      updatePlaylist: (p, patch) =>
+        request(EP.playlist(p), { method: 'PATCH', body: patch, schema: playlistSummarySchema }),
+      setPlaylistCover: (p, assetId) =>
+        assetId
+          ? request(`${EP.playlist(p)}/cover`, { method: 'PUT', body: { assetId }, schema: playlistSummarySchema })
+          : request(`${EP.playlist(p)}/cover`, { method: 'DELETE', schema: playlistSummarySchema }),
       followedArtists: () =>
         request(EP.followedArtists, { schema: clientListOf(artistSummarySchema) }),
       followArtist: (a) => request(EP.followedArtist(a), { method: 'PUT' }),

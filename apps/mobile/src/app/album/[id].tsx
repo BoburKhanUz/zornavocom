@@ -1,3 +1,5 @@
+import { reportHref } from '@/account/api';
+import { useAccountT } from '@/account/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +26,7 @@ import { useAuth } from '@/stores/auth';
 export default function AlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
+  const { t: ta } = useAccountT();
   const q = useAlbum(id);
   const tracks = useVisibleTracks(q.data?.tracks);
   const source = q.data?.title ?? null;
@@ -70,6 +73,7 @@ export default function AlbumScreen() {
             onPress={() => (authed ? save.mutate(!isSaved) : router.push('/login'))}
           />
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('album', a.id, a.title)} />
+          <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('album', a.id, a.title))} />
           <View style={styles.flex} />
           <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.title, playSource: 'album', contextId: a.id }))} size={56} />
         </>

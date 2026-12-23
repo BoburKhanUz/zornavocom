@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useAccountT } from '@/account/i18n';
 import type { TrackSummary } from '@zornavo/shared';
 import { DetailLayout } from '@/components/DetailLayout';
 import { ReorderableTrackList } from '@/components/ReorderableTrackList';
@@ -40,6 +41,7 @@ function confirm(
 export default function PlaylistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
+  const { t: ta } = useAccountT();
   const status = useAuth((s) => s.status);
   const likedIds = useLibrary((s) => s.likedIds);
   const likedTracks = useLibrary((s) => s.likedTracks);
@@ -173,7 +175,7 @@ export default function PlaylistScreen() {
   return (
     <DetailLayout
       title={title}
-      coverUri={tracks[0]?.coverUrl}
+      coverUri={local?.coverUrl ?? tracks[0]?.coverUrl}
       accentColor={accent}
       subtitle={<Text variant="caption">{subtitle}</Text>}
       actions={
@@ -201,6 +203,15 @@ export default function PlaylistScreen() {
               color={editing ? colors.accent : colors.textSecondary}
               onPress={() => setEditing((v) => !v)}
               testID="playlist-edit"
+            />
+          ) : null}
+          {local && !editing ? (
+            <IconButton
+              icon="options-outline"
+              label={ta('playlistEdit.title')}
+              color={colors.textSecondary}
+              onPress={() => router.push(`/playlist/edit/${local.id}`)}
+              testID="edit-playlist"
             />
           ) : null}
           {local ? (

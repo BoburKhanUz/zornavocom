@@ -61,6 +61,16 @@ export interface CaptchaInput {
   captchaToken?: string;
 }
 
+/** `PATCH /playlists/:id` (faqat egasi). */
+export interface PlaylistPatch {
+  title?: string;
+  description?: string | null;
+  visibility?: 'public' | 'unlisted' | 'private';
+}
+
+/** Rasm yuklash maqsadi (`POST /media/uploads` usage). */
+export type ImageUsage = 'avatar' | 'playlist_cover';
+
 export interface UserPatch {
   displayName?: string;
   locale?: Locale;
@@ -122,6 +132,11 @@ export interface ZornavoApi {
   };
   me(): Promise<UserMe>;
   updateMe(patch: UserPatch): Promise<UserMe>;
+  /** Rasmni yuklaydi (imzolangan PUT + `/complete`) va `assetId` qaytaradi. */
+  uploadImage(file: Blob, usage: ImageUsage, filename: string): Promise<string>;
+  /** `PUT /me/avatar` (assetId) yoki `DELETE /me/avatar` (null). */
+  setAvatar(assetId: string | null): Promise<UserMe>;
+  /** Maxfiy havola orqali pleylist (`GET /playlists/shared/:token`). */
 
   home(): Promise<HomeFeed>;
   track(id: string): Promise<TrackDetail>;
@@ -147,6 +162,9 @@ export interface ZornavoApi {
     addToPlaylist(playlistId: string, trackIds: string[]): Promise<void>;
     removeFromPlaylist(playlistId: string, trackId: string): Promise<void>;
     reorderPlaylist(playlistId: string, trackIds: string[]): Promise<void>;
+    updatePlaylist(playlistId: string, patch: PlaylistPatch): Promise<PlaylistSummary>;
+    setPlaylistCover(playlistId: string, assetId: string | null): Promise<PlaylistSummary>;
+    /** Yangi maxfiy havola (eskisi ishlamay qoladi). */
     followedArtists(): Promise<ArtistSummary[]>;
     followArtist(id: string): Promise<void>;
     unfollowArtist(id: string): Promise<void>;

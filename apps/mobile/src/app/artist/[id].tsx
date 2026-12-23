@@ -1,4 +1,6 @@
 import * as Haptics from 'expo-haptics';
+import { reportHref } from '@/account/api';
+import { useAccountT } from '@/account/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -32,6 +34,7 @@ export default function ArtistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const { t: st } = useSocialT();
+  const { t: ta } = useAccountT();
   const q = useArtist(id);
   const tracks = useVisibleTracks(q.data?.topTracks);
   const [showAll, setShowAll] = useState(false);
@@ -87,6 +90,7 @@ export default function ArtistScreen() {
           <Button title={following ? t('artist.following') : t('artist.follow')} kind="secondary" size="sm" onPress={onFollow} icon={following ? 'checkmark' : undefined} />
           <IconButton icon="radio-outline" label={st('startRadio')} color={colors.textSecondary} onPress={() => void startRadioWithToast('artist', a.id)} />
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('artist', a.id, a.name)} />
+          <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('artist', a.id, a.name))} />
           <View style={styles.flex} />
           <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.name, playSource: 'artist', contextId: a.id, shuffle: true })} />
           <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.name, playSource: 'artist', contextId: a.id }))} size={56} />

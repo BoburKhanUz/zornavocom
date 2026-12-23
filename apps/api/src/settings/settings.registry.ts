@@ -116,6 +116,13 @@ export const SETTINGS = {
   account_deletion_grace_days: { schema: z.number().int().min(0).max(60), default: 14, public: true },
   /** Ma'lumot eksporti so'rovlari orasidagi minimal vaqt (soat). */
   data_export_cooldown_hours: { schema: z.number().int().min(0).max(720), default: 24, public: false },
+  /** Parol ham telefon ham bog'lanmagan (faqat Google/Apple/Telegram) akkaunt: qayta kirgandan keyin shuncha daqiqa ichida o'chirish tasdiqlanadi. */
+  account_deletion_relogin_minutes: { schema: z.number().int().min(1).max(60), default: 10, public: false },
+  /** Qo'llab-quvvatlash: bitta foydalanuvchining kunlik yangi murojaatlari va bir vaqtdagi ochiq murojaatlari chegarasi. */
+  support_tickets_per_day: { schema: z.number().int().min(1).max(100), default: 5, public: false },
+  support_open_tickets_max: { schema: z.number().int().min(1).max(100), default: 10, public: false },
+  /** Shikoyatlar: bitta foydalanuvchining soatlik shikoyatlari chegarasi. */
+  reports_per_hour: { schema: z.number().int().min(1).max(500), default: 20, public: false },
 
   // ----- Kashfiyot (qidiruv, bosh sahifa, chartlar, tavsiyalar) -----
   /** Hudud aniqlanmasa (CF-IPCountry yo'q) ishlatiladigan mamlakat — reliz hudud cheklovlari uchun. */

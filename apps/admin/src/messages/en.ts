@@ -1,6 +1,7 @@
 import { commonEn, type DeepStrings } from '@zornavo/panel-ui';
 import { financeEn } from './ext/finance';
 import { opsEn } from './ext/ops';
+import { reportsEn } from './ext/reports';
 import { securityEn } from './ext/security';
 import { royaltyEn } from './ext/royalty';
 import { gapsEn } from './ext/gaps';
@@ -22,7 +23,7 @@ export const en: DeepStrings<AdminMessages> = {
     dashboard: 'Dashboard', analytics: 'Analytics', moderation: 'Moderation', catalog: 'Catalog', import: 'Bulk import', duplicates: 'Duplicates', history: 'Edit history',
     home: 'Home layout', playlists: 'Editorial playlists', premieres: 'Premieres', banners: 'Banners', pages: 'Static pages', translations: 'Translations',
     users: 'Users', support: 'Support', privacy: 'Data requests', artists: 'Artists & labels', contracts: 'Contracts', fraud: 'Fraud',
-    copyright: 'Copyright', plans: 'Plans', payments: 'Payments', royalties: 'Royalties', finance: 'Finance', ads: 'Ads', notifications: 'Notifications',
+    copyright: 'Copyright', reports: 'Reports', plans: 'Plans', payments: 'Payments', royalties: 'Royalties', finance: 'Finance', ads: 'Ads', notifications: 'Notifications',
     health: 'System health', flags: 'Feature flags', settings: 'Settings', admins: 'Admins', roles: 'Roles & permissions', approvals: 'Four-eyes approvals',
     logins: 'Login history', ip: 'IP allowlist', audit: 'Audit log', integrations: 'Integrations',
   },
@@ -216,6 +217,7 @@ export const en: DeepStrings<AdminMessages> = {
   xOps: opsEn,
   xGaps: gapsEn,
   xSecurity: securityEn,
+  xReports: reportsEn,
   xRoyalty: royaltyEn,
   integrations: {
     title: 'Integrations', subtitle: 'Third-party service keys: SMS, payments, sign-in, email, push. Super admin only.',

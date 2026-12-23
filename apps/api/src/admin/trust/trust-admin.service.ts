@@ -301,9 +301,50 @@ export class TrustAdminService implements OnModuleInit {
       skip: q.offset,
       include: { reporter: { select: { displayName: true } } },
     });
-    const comments = await this.prisma.comment.findMany({ where: { id: { in: rows.filter((r) => r.targetType === 'comment').map((r) => r.targetId) } }, select: { id: true, body: true, status: true, user: { select: { id: true, displayName: true } } } });
+    const idsOf = (t: string) => [...new Set(rows.filter((r) => r.targetType === t).map((r) => r.targetId))];
+    const [comments, tracks, albums, playlists, artists, users, counts] = await Promise.all([
+      this.prisma.comment.findMany({ where: { id: { in: idsOf('comment') } }, select: { id: true, body: true, status: true, deletedAt: true, user: { select: { id: true, displayName: true } }, track: { select: { title: true } } } }),
+      this.prisma.track.findMany({ where: { id: { in: idsOf('track') } }, select: { id: true, title: true, status: true, deletedAt: true, ownerArtist: { select: { name: true } } } }),
+      this.prisma.album.findMany({ where: { id: { in: idsOf('album') } }, select: { id: true, title: true, status: true, deletedAt: true } }),
+      this.prisma.playlist.findMany({ where: { id: { in: idsOf('playlist') } }, select: { id: true, title: true, description: true, visibility: true, deletedAt: true, metadata: true, ownerUserId: true, owner: { select: { displayName: true } } } }),
+      this.prisma.artist.findMany({ where: { id: { in: idsOf('artist') } }, select: { id: true, name: true, status: true, deletedAt: true } }),
+      this.prisma.user.findMany({ where: { id: { in: idsOf('user') } }, select: { id: true, displayName: true, username: true, status: true, deletedAt: true } }),
+      this.prisma.report.groupBy({ by: ['targetType', 'targetId'], where: { targetId: { in: [...new Set(rows.map((r) => r.targetId))] }, status: { in: ['open', 'in_review'] } }, _count: { _all: true } }),
+    ]);
+    const cut = (v: string | null | undefined) => (v ? (v.length > 280 ? `${v.slice(0, 280)}…` : v) : null);
+    const target = (type: string, id: string) => {
+      switch (type) {
+        case 'comment': {
+          const c = comments.find((x) => x.id === id);
+          return c ? { title: c.user.displayName, subtitle: c.track?.title ?? null, visible: c.status === 'published' && !c.deletedAt, excerpt: cut(c.body), ownerUserId: c.user.id } : null;
+        }
+        case 'track': {
+          const t = tracks.find((x) => x.id === id);
+          return t ? { title: t.title, subtitle: t.ownerArtist?.name ?? null, visible: t.status === 'published' && !t.deletedAt, excerpt: null, ownerUserId: null } : null;
+        }
+        case 'album': {
+          const a = albums.find((x) => x.id === id);
+          return a ? { title: a.title, subtitle: null, visible: a.status === 'published' && !a.deletedAt, excerpt: null, ownerUserId: null } : null;
+        }
+        case 'playlist': {
+          const p = playlists.find((x) => x.id === id);
+          const hidden = Boolean((p?.metadata as { moderationHiddenAt?: string } | null)?.moderationHiddenAt);
+          return p ? { title: p.title, subtitle: p.owner?.displayName ?? null, visible: !p.deletedAt && !hidden && p.visibility !== 'private', excerpt: cut(p.description), ownerUserId: p.ownerUserId } : null;
+        }
+        case 'artist': {
+          const a = artists.find((x) => x.id === id);
+          return a ? { title: a.name, subtitle: null, visible: a.status === 'active' && !a.deletedAt, excerpt: null, ownerUserId: null } : null;
+        }
+        case 'user': {
+          const u = users.find((x) => x.id === id);
+          return u ? { title: u.displayName, subtitle: u.username ? `@${u.username}` : null, visible: u.status === 'active' && !u.deletedAt, excerpt: null, ownerUserId: u.id } : null;
+        }
+        default:
+          return null;
+      }
+    };
     return rows.map((r) => {
-      const c = comments.find((x) => x.id === r.targetId);
+      const c = r.targetType === 'comment' ? comments.find((x) => x.id === r.targetId) : undefined;
       return {
         id: r.id,
         targetType: r.targetType,
@@ -313,27 +354,45 @@ export class TrustAdminService implements OnModuleInit {
         reporter: r.reporter?.displayName ?? '—',
         status: r.status,
         createdAt: r.createdAt.toISOString(),
+        handledAt: r.handledAt?.toISOString() ?? null,
+        resolutionNote: r.resolutionNote,
+        openCount: counts.find((x) => x.targetType === r.targetType && x.targetId === r.targetId)?._count._all ?? 0,
         // Matn faqat oddiy matn sifatida ko'rsatiladi (UI'da textContent)
+        target: target(r.targetType, r.targetId),
         comment: c ? { body: c.body, status: c.status, authorId: c.user.id, author: c.user.displayName } : null,
       };
     });
   }
 
+  /**
+   * remove_content: izoh → `removed`; pleylist → yopiladi (private + `metadata.moderationHiddenAt`, egasi qayta ocholmaydi).
+   * Shu nishondagi barcha ochiq shikoyatlar yopiladi. resolve: chora boshqa joyda ko'rildi (izoh majburiy) — shu
+   * nishondagi ochiq shikoyatlar `resolved`. dismiss: faqat shu shikoyat.
+   */
   async decideReport(id: string, body: z.infer<typeof reportDecisionSchema>, user: AuthUser) {
     const r = await this.prisma.report.findUnique({ where: { id } });
     if (!r) throw Errors.notFound('Shikoyat topilmadi');
     if (r.status === 'resolved' || r.status === 'dismissed') throw Errors.conflict('REPORT_CLOSED', 'Shikoyat yopilgan');
-    if (body.decision === 'remove_content' && r.targetType !== 'comment') throw Errors.badRequest('UNSUPPORTED_TARGET', 'Bu yerda faqat izohlar olib tashlanadi — boshqa kontent moderatsiya/takedown orqali');
+    if (body.decision === 'remove_content' && r.targetType !== 'comment' && r.targetType !== 'playlist') {
+      throw Errors.badRequest('UNSUPPORTED_TARGET', 'Bu yerda faqat izoh va pleylistlar yopiladi — boshqa kontent moderatsiya/takedown orqali');
+    }
+    if (body.decision === 'resolve' && !body.note?.trim()) throw Errors.badRequest('REASON_REQUIRED', 'Qanday chora ko\'rilganini yozing');
     const now = new Date();
+    const status = body.decision === 'dismiss' ? 'dismissed' : 'resolved';
     await this.prisma.$transaction(async (tx) => {
-      if (body.decision === 'remove_content') await tx.comment.updateMany({ where: { id: r.targetId }, data: { status: 'removed' } });
-      // Bir xil izohga kelgan boshqa ochiq shikoyatlar ham yopiladi
+      if (body.decision === 'remove_content' && r.targetType === 'comment') await tx.comment.updateMany({ where: { id: r.targetId }, data: { status: 'removed' } });
+      if (body.decision === 'remove_content' && r.targetType === 'playlist') {
+        const p = await tx.playlist.findUnique({ where: { id: r.targetId }, select: { metadata: true } });
+        const meta = { ...((p?.metadata as Record<string, unknown> | null) ?? {}), moderationHiddenAt: now.toISOString(), moderationReportId: id };
+        await tx.playlist.updateMany({ where: { id: r.targetId }, data: { visibility: 'private', metadata: meta } });
+      }
+      // Bir xil nishonga kelgan boshqa ochiq shikoyatlar ham yopiladi
       await tx.report.updateMany({
-        where: body.decision === 'remove_content' ? { targetType: r.targetType, targetId: r.targetId, status: { in: ['open', 'in_review'] } } : { id },
-        data: { status: body.decision === 'remove_content' ? 'resolved' : 'dismissed', handledById: user.id, handledAt: now, resolutionNote: body.note ?? null },
+        where: body.decision === 'dismiss' ? { id } : { targetType: r.targetType, targetId: r.targetId, status: { in: ['open', 'in_review'] } },
+        data: { status, handledById: user.id, handledAt: now, resolutionNote: body.note ?? null },
       });
     });
     await this.audit.log({ actorUserId: user.id, action: `report.${body.decision}`, entityType: 'report', entityId: id, meta: { targetType: r.targetType, targetId: r.targetId } });
-    return { id, status: body.decision === 'remove_content' ? 'resolved' : 'dismissed' };
+    return { id, status };
   }
 }

@@ -5,6 +5,7 @@ import { MicVocal } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
+import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { RadioButton, ShareButton } from '@/components/social/action-buttons';
@@ -54,6 +55,7 @@ function TrackActions({ track }: { track: TrackDetail }) {
       <HeartButton liked={liked} onToggle={toggle} size="lg" />
       <RadioButton seedType="track" seedId={track.id} />
       <ShareButton target={{ type: 'track', id: track.id, title: track.title }} />
+      <ReportButton targetType="track" targetId={track.id} className="ml-auto" />
     </ActionBar>
   );
 }

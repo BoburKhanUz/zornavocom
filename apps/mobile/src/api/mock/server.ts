@@ -2,6 +2,7 @@ import { phoneOtpRequestSchema, phoneOtpVerifySchema, emailLoginSchema, NOTIFICA
 import { searchItems } from '@/lib/search';
 import type { Transport, TransportRequest, TransportResponse } from '../client';
 import type { AlbumDetail, ArtistDetail, Home, Playlist, SearchResult, TrackDetail } from '../types';
+import { createAccountRoutes } from './accountRoutes';
 import {
   ALBUMS,
   ARTISTS,
@@ -173,13 +174,13 @@ export function createMockServer(opts: MockServerOptions = {}) {
   const playlistSummary = (p: { id: string; userId: string; title: string; trackIds: string[] }) => ({
     id: p.id,
     title: p.title,
-    description: null,
     coverUrl: TRACKS.find((t) => t.id === p.trackIds[0])?.coverUrl ?? null,
     owner: { id: p.userId, displayName: users.get(p.userId)?.displayName ?? '' },
     trackCount: p.trackIds.length,
-    isPublic: false,
     editorial: false,
+    ...accountRoutes.summaryExtra(p.id),
   });
+  const accountRoutes = createAccountRoutes({ users, playlists, now, summary: (p) => playlistSummary(p) });
   const license = (id: string, trackId: string, withUrl: boolean) => ({
     id,
     trackId,
@@ -664,7 +665,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
           followedArtists: (uid) => follows.get(uid) ?? new Set(),
           withLiked,
         });
-        return social ?? listener.handle(req.method, parts, query, userId, body) ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
+        return social ?? accountRoutes.handle(route, id, req, userId, body) ?? listener.handle(req.method, parts, query, userId, body) ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
       }
     }
   }

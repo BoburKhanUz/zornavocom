@@ -1,6 +1,8 @@
 import { formatDate, type Locale } from '@zornavo/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { reportHref } from '@/account/api';
+import { useAccountT } from '@/account/i18n';
 import { DetailLayout } from '@/components/DetailLayout';
 import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
 import { IconButton } from '@/components/ui/IconButton';
@@ -18,6 +20,7 @@ import { colors } from '@/theme';
 export default function UserScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useSocialT();
+  const { t: ta } = useAccountT();
   const { width } = useWindowDimensions();
   const authed = useAuth((s) => s.status === 'authed');
   const q = usePublicUser(id);
@@ -59,6 +62,9 @@ export default function UserScreen() {
             />
           ) : null}
           <IconButton icon="share-social-outline" label={t('share')} color={colors.textSecondary} onPress={() => void shareTarget('user', u.id, u.displayName)} />
+          {!u.isSelf ? (
+            <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('user', u.id, u.displayName))} />
+          ) : null}
           <View style={styles.flex} />
         </>
       }
