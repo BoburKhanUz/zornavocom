@@ -22,7 +22,7 @@ ANALYSIS.md dagi barcha ❌/⚠️ bandlar quyidagi 96 qatorda (bir xil sababli 
 | ➖ tegishli emas | 9 |
 | ⏸ qisman yoki to'liq qoldirilgan | 10 |
 
-"Qoldirilgan" qatorlarning 5 tasida web qismi bajarilgan, faqat mobil (native DSP/crossfade) yoki API'si tayyor bo'lib klient UI'si boshqa agent zonasida.
+"Qoldirilgan" qatorlarning 6 tasida web qismi bajarilgan, faqat mobil (native DSP/crossfade) yoki API'si tayyor bo'lib klient UI'si boshqa agent zonasida.
 
 ---|---|
 | ✅ tuzatilgan (oldindan bor edi) | 76 |
