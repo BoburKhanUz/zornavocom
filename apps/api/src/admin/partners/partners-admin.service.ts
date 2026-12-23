@@ -1,3 +1,5 @@
+import { FieldEncryptionService } from '../../common/security/field-encryption.service';
+import { payoutAccountCreateData, type Holder } from '../../studio/revenue/studio-revenue.service';
 import { Injectable } from '@nestjs/common';
 import { Prisma, type ApplicationStatus } from '@prisma/client';
 import {
@@ -44,6 +46,7 @@ export class PartnersAdminService {
     private readonly jobs: JobQueueService,
     private readonly permissions: PermissionService,
     private readonly legal: LegalPublishPolicy,
+    private readonly enc: FieldEncryptionService,
   ) {}
 
   // ------------------------------------------------------------------ arizalar
@@ -111,6 +114,7 @@ export class PartnersAdminService {
     if (body.decision !== 'approve' && !body.note) throw Errors.badRequest('REASON_REQUIRED', 'Sabab kerak');
     const summary = normalizeApplicationSummary(a.summary);
     const now = new Date();
+    let payoutAccount: { id: string; mask: string } | null = null;
     const out = await this.prisma.$transaction(async (tx) => {
       let artistId = a.artistId;
       let labelId = a.labelId;
@@ -137,6 +141,9 @@ export class PartnersAdminService {
           await tx.userRole.upsert({ where: { userId_role: { userId: a.userId, role: 'label_member' } }, create: { userId: a.userId, role: 'label_member' }, update: {} });
         }
       }
+      // I-4: arizadagi bank rekvizitlari — qayta kiritmasdan `pending_verification` to'lov rekvizitiga (studio bilan
+      // bir xil shifrlash). Egasida amaldagi rekvizit bo'lsa tegilmaydi.
+      if (body.decision === 'approve') payoutAccount = await this.accountFromApplication(tx, a.id, a.payloadEnc, a.userId, artistId, labelId, a.kind);
       const status: ApplicationStatus = body.decision === 'approve' ? 'approved' : body.decision === 'reject' ? 'rejected' : 'needs_changes';
       const res = await tx.partnerApplication.updateMany({
         where: { id, status: { in: OPEN_APP } },
@@ -151,10 +158,34 @@ export class PartnersAdminService {
       });
       return { status, artistId, labelId };
     });
-    await this.audit.log({ actorUserId: user.id, action: `partner.application.${body.decision}`, entityType: 'partner_application', entityId: id, meta: { artistId: out.artistId, labelId: out.labelId } });
+    await this.audit.log({ actorUserId: user.id, action: `partner.application.${body.decision}`, entityType: 'partner_application', entityId: id, meta: { artistId: out.artistId, labelId: out.labelId, ...accountMeta(payoutAccount) } });
     await this.jobs.notify({ kind: 'partner.application_decided', applicationId: id, userId: a.userId, approved: body.decision === 'approve' });
     if (body.decision === 'approve' && out.artistId) await this.jobs.searchIndex({ op: 'upsert', entityType: 'artist', entityIds: [out.artistId], reason: 'partner' });
     return { id, ...out };
+  }
+
+  private async accountFromApplication(
+    tx: Prisma.TransactionClient,
+    applicationId: string,
+    payloadEnc: string | null,
+    userId: string | null,
+    artistId: string | null,
+    labelId: string | null,
+    kind: string,
+  ): Promise<{ id: string; mask: string } | null> {
+    if (!payloadEnc) return null;
+    const holder: Holder | null = kind === 'artist' && artistId ? { type: 'artist', id: artistId } : kind === 'label' && labelId ? { type: 'label', id: labelId } : null;
+    if (!holder) return null;
+    const p = this.crypto.open(applicationId, payloadEnc);
+    const bank =
+      p.kind === 'artist'
+        ? p.bank && p.bank.account ? { holderName: p.bank.holderName, bankName: p.bank.bankName, account: p.bank.account, mfo: p.bank.mfo || null, inn: p.bank.inn || null } : null
+        : p.bankAccount ? { holderName: p.legalName, bankName: null, account: p.bankAccount, mfo: p.bankMfo ?? null, inn: p.stir } : null;
+    if (!bank) return null;
+    const where = holder.type === 'artist' ? { holderType: 'artist' as const, artistId: holder.id } : { holderType: 'label' as const, labelId: holder.id };
+    if (await tx.payoutAccount.count({ where: { ...where, isDefault: true, deletedAt: null } })) return null;
+    const row = await tx.payoutAccount.create({ data: payoutAccountCreateData(this.enc, holder, bank, userId) });
+    return { id: row.id, mask: row.displayMask };
   }
 
   // ------------------------------------------------------------------ da'volar
@@ -402,4 +433,9 @@ export class PartnersAdminService {
   has(user: AuthUser, code: 'partners.manage' | 'contracts.manage') {
     return this.permissions.has(user, code);
   }
+}
+
+/** Audit meta: ariza rekvizitlaridan yaratilgan to'lov rekviziti (I-4). */
+function accountMeta(a: { id: string; mask: string } | null): Record<string, string> {
+  return a ? { payoutAccountId: a.id, payoutAccountMask: a.mask } : {};
 }
