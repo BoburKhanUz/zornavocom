@@ -1,5 +1,8 @@
 import PDFDocument from 'pdfkit';
 import { existsSync } from 'node:fs';
+import { brand, colors } from '@zornavo/brand';
+import { zornavoMark } from '@zornavo/brand/logo-mark';
+import { zornavoWordmark } from '@zornavo/brand/logo-wordmark';
 import type { Locale } from '@zornavo/shared';
 
 export interface ContractPdfInput {
@@ -56,6 +59,46 @@ export function markdownBlocks(md: string): { type: 'h' | 'p' | 'li'; text: stri
   return blocks;
 }
 
+/** Gorizontal lockup qoidalari (`build-logo-assets.py`: H_CAP, H_GAP) — bosh harf 0.47 × belgi, oraliq 0.22 × belgi. */
+const LOCKUP_CAP = 0.47;
+const LOCKUP_GAP = 0.22;
+
+/** Belgi siluetining chegarasi (kadr birligida; yo'l faqat absolyut M/L/C/Z koordinatalaridan iborat). */
+const MARK_BBOX = (() => {
+  const v = (zornavoMark.flat.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  const xs = v.filter((_, i) => i % 2 === 0);
+  const ys = v.filter((_, i) => i % 2 === 1);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+})();
+
+/** Lockup o'lchamlari (pt): belgi (ko'rinadigan qismi) balandligi `markH`. */
+export function pdfLockupLayout(markH: number) {
+  const k = markH / (MARK_BBOX.y1 - MARK_BBOX.y0);
+  const cap = LOCKUP_CAP * markH;
+  const s = cap / (zornavoWordmark.baseline - zornavoWordmark.capTop);
+  const gap = LOCKUP_GAP * markH;
+  const markW = (MARK_BBOX.x1 - MARK_BBOX.x0) * k;
+  return { k, s, gap, markW, cap, width: markW + gap + zornavoWordmark.width * s, height: markH };
+}
+
+/**
+ * Sarlavhadagi brend lockupi — vektor (`@zornavo/brand/logo-mark` + `logo-wordmark`), oq qog'oz uchun:
+ * belgi — bir rangli qora siluet (`flat`, oq lenta yorug' fonda ko'rinmaydi), harflar `#09090b`, `ʻ` — doim oltin.
+ * Shakllar o'zgartirilmaydi. (x, y) — chap yuqori burchak; qaytaradi — lockup balandligi.
+ */
+export function drawPdfLockup(doc: PDFKit.PDFDocument, x: number, y: number, markH = 26): number {
+  const L = pdfLockupLayout(markH);
+  const ink = colors.bg.primary; // #09090b
+  doc.save().translate(x - MARK_BBOX.x0 * L.k, y - MARK_BBOX.y0 * L.k).scale(L.k).path(zornavoMark.flat).fill(ink, 'even-odd').restore();
+  const wx = x + L.markW + L.gap;
+  const wy = y + markH / 2 - L.cap / 2 - zornavoWordmark.capTop * L.s;
+  doc.save().translate(wx, wy).scale(L.s);
+  doc.path(zornavoWordmark.letters).fill(ink, 'even-odd');
+  doc.path(zornavoWordmark.bar).fill(zornavoWordmark.barColor);
+  doc.restore();
+  return markH;
+}
+
 /**
  * Imzolangan shartnoma PDF (A4). Shrift — DejaVu Sans (lotin va kirill o'zbek harflari: Oʻ, gʻ, Ў, Қ, Ғ, Ҳ).
  * Oxirgi sahifada imzo ma'lumotlari bloki. Hujjat sanasi = imzo vaqti (qayta yaratilganda bir xil metadata).
@@ -67,7 +110,7 @@ export async function renderContractPdf(input: ContractPdfInput, fonts: { regula
     size: 'A4',
     margins: { top: 64, bottom: 64, left: 64, right: 64 },
     bufferPages: true,
-    info: { Title: `${input.title} — v${input.version}`, Author: 'ZoʻrNavo', Producer: 'ZoʻrNavo', CreationDate: input.signedAt },
+    info: { Title: `${input.title} — v${input.version}`, Author: brand.name, Producer: brand.name, CreationDate: input.signedAt },
     lang: input.locale,
   });
   doc.registerFont('R', fonts.regular);
@@ -79,7 +122,15 @@ export async function renderContractPdf(input: ContractPdfInput, fonts: { regula
     doc.on('error', rej);
   });
 
-  doc.font('B').fontSize(18).text(input.title, { align: 'left' });
+  // Sarlavha: brend lockupi + ingichka chiziq, so'ng hujjat nomi.
+  const left = doc.page.margins.left;
+  const right = doc.page.width - doc.page.margins.right;
+  const headTop = doc.page.margins.top;
+  const lockH = drawPdfLockup(doc, left, headTop);
+  doc.moveTo(left, headTop + lockH + 14).lineTo(right, headTop + lockH + 14).lineWidth(0.6).strokeColor('#dddddd').stroke();
+  doc.x = left;
+  doc.y = headTop + lockH + 30;
+  doc.font('B').fontSize(18).fillColor('#000000').text(input.title, { align: 'left' });
   doc.moveDown(0.3).font('R').fontSize(10).fillColor('#555555').text(`${L.version} ${input.version}`);
   doc.moveDown(1).fillColor('#000000');
   for (const b of markdownBlocks(input.body)) {
@@ -116,7 +167,7 @@ export async function renderContractPdf(input: ContractPdfInput, fonts: { regula
     doc.switchToPage(i);
     const bottom = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
-    doc.font('R').fontSize(8).fillColor('#777777').text(`ZoʻrNavo · ${input.signatureId} · ${L.page} ${i + 1}/${range.count}`, doc.page.margins.left, doc.page.height - 40, { width: w, align: 'center' });
+    doc.font('R').fontSize(8).fillColor('#777777').text(`${brand.name} · ${input.signatureId} · ${L.page} ${i + 1}/${range.count}`, doc.page.margins.left, doc.page.height - 40, { width: w, align: 'center' });
     doc.page.margins.bottom = bottom;
   }
   doc.end();

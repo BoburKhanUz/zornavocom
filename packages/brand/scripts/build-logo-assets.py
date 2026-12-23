@@ -788,6 +788,8 @@ SPLASH_MARK_R = 0.38
 # JS intro (apps/mobile/src/components/brand/AnimatedSplash.tsx): katta yozuv eni ≤ 340 dp.
 INTRO_WORD_DP = 340
 OG = dict(mark_w=0.5, word_w=0.62, gap=0.075)
+AUTH_MARK_PT = 48    # mobil kirish ekranlari lockupi: belgi 48pt (+ wordmark-lg)
+EMAIL_LOCKUP_H = 40  # email sarlavhasidagi lockup balandligi (CSS px); PNG @2x. templates.ts dagi o'lcham bilan bir xil
 
 
 def _subpaths(d: str) -> list[tuple[str, tuple[float, float, float, float]]]:
@@ -967,6 +969,11 @@ def stage_export() -> None:
         suffix = '' if mult == 1 else f'@{mult}x'
         h = 19 * mult
         save(svg_png(LOGO / 'wordmark.svg', round(h * _vb[2] / _vb[3]), h), mob / f'brand/wordmark{suffix}.png')
+    # Kirish ekranlari lockupi: belgi 48pt yonida wordmark, bosh harf balandligi round(48 × H_CAP) = 23pt.
+    for mult in (1, 2, 3):
+        suffix = '' if mult == 1 else f'@{mult}x'
+        h = round(AUTH_MARK_PT * H_CAP) * mult
+        save(svg_png(LOGO / 'wordmark.svg', round(h * _vb[2] / _vb[3]), h), mob / f'brand/wordmark-lg{suffix}.png')
 
     export_splash_intro(model, wm, mk, mob)
 
@@ -997,6 +1004,14 @@ def stage_export() -> None:
     lock = raster_vertical_lockup(model, wm, mk, 560, **OG)
     og.alpha_composite(lock, ((1200 - 560) // 2, (630 - 560) // 2))
     save(og, ROOT / 'apps/web/src/app/opengraph-image.png', rgb=True)
+    # Email sarlavhasi: gorizontal lockup, #09090b fonda (email klientlari SVG ko'rsatmaydi), @2x — balandlik 2×40 px.
+    _lsvg = (LOGO / 'lockup-horizontal.svg').read_text()
+    _lvb = [float(v) for v in _re.search(r'viewBox="([^"]+)"', _lsvg).group(1).split()]
+    eh = EMAIL_LOCKUP_H * 2
+    lock = svg_png(LOGO / 'lockup-horizontal.svg', round(eh * _lvb[2] / _lvb[3]), eh)
+    email = Image.new('RGBA', lock.size, (9, 9, 11, 255))
+    email.alpha_composite(lock)
+    save(email, ROOT / 'apps/web/public/brand/lockup-email@2x.png', rgb=True)
 
 
 def main() -> None:

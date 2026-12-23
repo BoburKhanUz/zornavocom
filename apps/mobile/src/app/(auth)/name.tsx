@@ -30,7 +30,7 @@ export default function NameScreen() {
   };
 
   return (
-    <AuthScaffold title={t('auth.nameTitle')} subtitle={t('auth.nameSubtitle')} back="none">
+    <AuthScaffold brand title={t('auth.nameTitle')} subtitle={t('auth.nameSubtitle')} back="none">
       <TextInput
         value={name}
         onChangeText={setName}

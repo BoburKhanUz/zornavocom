@@ -151,7 +151,7 @@ export class NotificationsProcessor implements QueueProcessor {
         if (!row) return 'sent';
         if (!this.mailer.isConfigured()) return this.finish(row, channel, 'skipped', 'not_configured');
         if (!n.user.email || !n.user.emailVerifiedAt) return this.finish(row, channel, 'skipped', 'no_verified_email');
-        const mail = renderEmail(n.titleKey, n.user.locale, n.params as Record<string, unknown> | null, this.linkFor(n.data));
+        const mail = renderEmail(n.titleKey, n.user.locale, n.params as Record<string, unknown> | null, this.linkFor(n.data), { webUrl: this.config.get('PUBLIC_WEB_URL') });
         try {
           const { messageId } = await this.mailer.send({ to: n.user.email, ...mail });
           return this.finish(row, channel, 'sent', null, messageId);

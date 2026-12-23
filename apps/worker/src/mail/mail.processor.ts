@@ -58,7 +58,7 @@ export class MailProcessor implements QueueProcessor {
       return { status: 'skipped' };
     }
     const params = Object.fromEntries(PARAM_KEYS.filter((k) => d.params[k] !== undefined).map((k) => [k, d.params[k]]));
-    const mail = renderEmail(`mail.${d.template}`, d.locale, params, link, { transactional: true });
+    const mail = renderEmail(`mail.${d.template}`, d.locale, params, link, { transactional: true, webUrl: this.config.get('PUBLIC_WEB_URL') });
     const { messageId } = await this.mailer.send({ to: d.to, ...mail });
     this.metrics.notificationsSent.inc({ channel: 'email', status: 'sent' });
     ctx.log.info({ template: d.template, locale: d.locale }, 'xat yuborildi');
