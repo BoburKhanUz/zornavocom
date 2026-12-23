@@ -119,12 +119,30 @@ dc() {
 # --- ClamAV rejimi (docs/CLAMAV.md) -----------------------------------------------------------------------
 # CLAMAV_MODE=daemon (standart): doimiy `clamav` konteyneri. CLAMAV_MODE=ondemand: clamd worker ichida faqat kerak
 # bo'lganda (compose.clamav-ondemand.yml qo'shiladi). dc() ichidan chaqiriladi va uning `files` massiviga yozadi.
-clamav_compose_files() {
+# small preset'da standart — ondemand (doimiy ~1 GB RAM tejaladi); aniq CLAMAV_MODE=daemon bilan qaytariladi.
+clamav_mode() {
   local mode
   mode="$(env_get CLAMAV_MODE)"
-  case "${mode:-daemon}" in
+  if [[ -z "$mode" ]]; then
+    [[ "$(preset)" == "small" ]] && mode=ondemand || mode=daemon
+  fi
+  printf '%s' "$mode"
+}
+
+clamav_compose_files() {
+  local mode
+  mode="$(clamav_mode)"
+  case "$mode" in
     daemon) ;;
-    ondemand) [[ "$ROLE" != "db" ]] && files+=(-f "${here}/compose.clamav-ondemand.yml") ;;
+    ondemand)
+      [[ "$ROLE" == "db" ]] && return 0
+      files+=(-f "${here}/compose.clamav-ondemand.yml")
+      # Override fayl small preset'dan keyin ulanadi va uning worker limitini bosadi: kichik server uchun
+      # worker (~1.5 GB) + clamd (~1.1 GB). .env'da aniq qiymat bo'lsa, o'shanisi ishlaydi.
+      if [[ "$(preset)" == "small" && -z "$(env_get WORKER_MEMORY_LIMIT_ONDEMAND)" ]]; then
+        export WORKER_MEMORY_LIMIT_ONDEMAND=2560M
+      fi
+      ;;
     *) die "noma'lum CLAMAV_MODE: ${mode} (daemon | ondemand)" ;;
   esac
   return 0
@@ -132,7 +150,7 @@ clamav_compose_files() {
 
 # ondemand'ga o'tilganda avvalgi doimiy `clamav` konteyneri (endi o'chiq profilda) to'xtatiladi — RAM bo'shaydi.
 clamav_cleanup() {
-  [[ "$(env_get CLAMAV_MODE)" == "ondemand" && "$ROLE" != "db" ]] || return 0
+  [[ "$(clamav_mode)" == "ondemand" && "$ROLE" != "db" ]] || return 0
   local ids project
   project="$(env_get COMPOSE_PROJECT_NAME)"
   ids="$(docker ps -aq --filter "label=com.docker.compose.project=${project:-zornavo}" --filter "label=com.docker.compose.service=clamav")"

@@ -29,6 +29,9 @@ brauzer ──HTTPS──> Cloudflare (proxied) ──HTTPS──> edge-caddy-1 
 - `ZORNAVO_PRESET=small`: 8 GB umumiy server uchun xotira/CPU chegaralari (`infra/prod/presets/compose.small.yml`),
   monitoring stack o'chiq. **4 vCPU'da preset shart**: standart compose'da worker/postgres `cpus: 6.0` — Docker bunday
   konteynerni 4 yadroli hostda umuman yaratmaydi.
+- small preset'da antivirus standart **talab bo'yicha** (`CLAMAV_MODE=ondemand`, `docs/CLAMAV.md`): clamd worker
+  ichida faqat fayl kelganda yoqiladi va 5 daqiqa bo'sh tursa o'chadi (doimiy ~1 GB RAM tejaladi). Worker limiti
+  avtomatik 2560M. Doimiy rejimga qaytarish: `CLAMAV_MODE=daemon`.
 
 ### Klient IP'si (rate limit, audit, admin allowlist uchun)
 
@@ -206,6 +209,7 @@ EDGE_NETWORK=edge_default
 EDGE_PROXY_CIDRS=172.18.0.0/16
 EDGE_CLOUDFLARE=true                 # DNS Cloudflare orqali (proxied). Oddiy DNS bo'lsa: false
 EDGE_CLOUDFLARE_STRICT=false         # hammasi ishlagach true (6-qadam)
+# CLAMAV_MODE=                       # bo'sh: small preset'da ondemand (antivirus faqat fayl kelganda)
 # MONITORING_ENABLED=                # bo'sh: small preset'da o'chiq (RAM). Yoqish: true (+~1.5-2.5 GB)
 
 # Edge rejimida ishlatilmaydi (TLS Caddy'da), bo'sh qoldiring:
