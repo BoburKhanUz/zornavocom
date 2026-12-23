@@ -1,10 +1,12 @@
 'use client';
 import { useState } from 'react';
+import { ClaimCard } from '@/components/claim-card';
+import { Docs, useDocs } from '@/components/docs-upload';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { Building2, Check, Clock, FileText, Mic2, Send } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, Building2, Check, Clock, FileText, Mic2, Send } from 'lucide-react';
 import { bankDetailsSchema, isApplicationPending } from '@zornavo/shared';
 import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, LocaleSwitcher, Skeleton, UploadRow, cn, formatDateTime, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
@@ -12,47 +14,6 @@ import { errorMessage, getApi } from '@/lib/api';
 import { studioUpload } from '@/lib/upload';
 import { useSessionQueries } from '@/components/session';
 import { useMode } from '@/components/root-providers';
-
-interface Doc {
-  id: string;
-  file: File;
-  status: 'uploading' | 'done' | 'error';
-  progress: number;
-  uploadId?: string;
-}
-
-function useDocs() {
-  const [docs, setDocs] = useState<Doc[]>([]);
-  const start = async (d: Doc) => {
-    setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, status: 'uploading', progress: 0 } : x)));
-    try {
-      const { uploadId } = await studioUpload({ file: d.file, kind: 'document', onProgress: (p) => setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, progress: p } : x))) });
-      setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, status: 'done', progress: 1, uploadId } : x)));
-    } catch {
-      setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, status: 'error' } : x)));
-    }
-  };
-  const add = (files: File[]) => {
-    const created = files.map((file) => ({ id: Math.random().toString(36).slice(2), file, status: 'uploading' as const, progress: 0 }));
-    setDocs((l) => [...l, ...created]);
-    created.forEach((d) => void start(d));
-  };
-  return { docs, add, retry: start, remove: (id: string) => setDocs((l) => l.filter((d) => d.id !== id)), ids: docs.filter((d) => d.uploadId).map((d) => d.uploadId!) };
-}
-
-function Docs({ hook, label, hint, error }: { hook: ReturnType<typeof useDocs>; label: string; hint: string; error?: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium text-fg">{label}</p>
-      <p className="text-xs text-fg-subtle">{hint}</p>
-      <FileDrop kind="document" multiple compact onFiles={hook.add} />
-      {hook.docs.map((d) => (
-        <UploadRow key={d.id} name={d.file.name} size={d.file.size} status={d.status} progress={d.progress} icon={<FileText className="size-4" />} onRetry={() => hook.retry(d)} onRemove={() => hook.remove(d.id)} />
-      ))}
-      {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
-    </div>
-  );
-}
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
@@ -63,7 +24,7 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-function ArtistForm({ onDone }: { onDone: () => void }) {
+function ArtistForm({ onDone, resubmitId }: { onDone: () => void; resubmitId?: string }) {
   const { t } = useT();
   const api = getApi();
   const docs = useDocs();
@@ -85,7 +46,10 @@ function ArtistForm({ onDone }: { onDone: () => void }) {
   const submit = f.handleSubmit(async (v) => {
     if (!docs.ids.length) return setDocErr(t('validation.required'));
     try {
-      await api.submitArtistApplication({ stageName: v.stageName, realName: v.realName, birthDate: v.birthDate, country: 'UZ', city: v.city, documentUploadIds: docs.ids, socials: { instagram: v.instagram, telegram: v.telegram, youtube: v.youtube }, bank: v.bank });
+      const body = { stageName: v.stageName, realName: v.realName, birthDate: v.birthDate, country: 'UZ', city: v.city, documentUploadIds: docs.ids, socials: { instagram: v.instagram, telegram: v.telegram, youtube: v.youtube }, bank: v.bank };
+      // "Tuzatish kerak" — o'sha arizani qayta yuborish (PUT); aks holda yangi ariza.
+      if (resubmitId) await api.resubmitApplication(resubmitId, body);
+      else await api.submitArtistApplication(body);
       onDone();
     } catch (err) {
       toast.error(errorMessage(t, err));
@@ -115,13 +79,12 @@ function ArtistForm({ onDone }: { onDone: () => void }) {
         <Field label={t('onboarding.inn')} optionalLabel={t('common.optional')} error={e.bank?.inn?.message}><Input {...f.register('bank.inn')} inputMode="numeric" /></Field>
         <p className="text-xs text-fg-subtle sm:col-span-2">{t('onboarding.bankSecure')}</p>
       </Section>
-      <Callout tone="info">{t('onboarding.claimHint')}</Callout>
       <Button type="submit" size="lg" loading={f.formState.isSubmitting} className="self-end"><Send /> {t('onboarding.submit')}</Button>
     </form>
   );
 }
 
-function LabelForm({ onDone }: { onDone: () => void }) {
+function LabelForm({ onDone, resubmitId }: { onDone: () => void; resubmitId?: string }) {
   const { t } = useT();
   const api = getApi();
   const docs = useDocs();
@@ -141,7 +104,8 @@ function LabelForm({ onDone }: { onDone: () => void }) {
   const submit = f.handleSubmit(async (v) => {
     if (!docs.ids.length) return setDocErr(t('validation.required'));
     try {
-      await api.submitLabelApplication({ ...v, documentUploadIds: docs.ids });
+      if (resubmitId) await api.resubmitApplication(resubmitId, { ...v, documentUploadIds: docs.ids });
+      else await api.submitLabelApplication({ ...v, documentUploadIds: docs.ids });
       onDone();
     } catch (err) {
       toast.error(errorMessage(t, err));
@@ -204,6 +168,17 @@ export default function OnboardingPage() {
   const [kind, setKind] = useState<'artist' | 'label'>(mode);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const pending = isApplicationPending(ctx.data?.application?.status) || submittedAt;
+  const status = ctx.data?.application?.status;
+  const needsFix = !submittedAt && (status === 'needs_changes' || status === 'rejected');
+  // Ariza id'si (qayta yuborish uchun) — faqat "tuzatish kerak" holatida kerak.
+  const apps = useQuery({ queryKey: ['applications'], queryFn: () => getApi().applications(), enabled: needsFix });
+  const latest = apps.data?.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const resubmitId = status === 'needs_changes' && latest?.status === 'needs_changes' ? latest.id : undefined;
+  const lockedKind = resubmitId ? latest?.kind : undefined;
+  const done = () => {
+    setSubmittedAt(new Date().toISOString());
+    void qc.invalidateQueries({ queryKey: ['studio-context'] });
+  };
   return (
     <div className="min-h-dvh">
       <header className="flex h-16 items-center justify-between border-b border-line px-4 sm:px-8">
@@ -217,9 +192,14 @@ export default function OnboardingPage() {
           <Pending date={submittedAt ?? ctx.data.application?.submittedAt ?? null} />
         ) : (
           <>
-            <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">{t('onboarding.title')}</h1>
-            <p className="mt-2 text-fg-muted">{t('onboarding.subtitle')}</p>
-            <div className="my-6 grid gap-3 sm:grid-cols-2" role="radiogroup">
+            <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">{needsFix ? t('onboardingX.fixTitle') : t('onboarding.title')}</h1>
+            <p className="mt-2 text-fg-muted">{needsFix ? (status === 'needs_changes' ? t('onboardingX.needsChangesBody') : t('onboardingX.rejectedBody')) : t('onboarding.subtitle')}</p>
+            {needsFix && (
+              <Callout tone={status === 'rejected' ? 'danger' : 'warning'} icon={<AlertTriangle />} title={t('onboardingX.moderatorNote')} className="mt-4">
+                <p className="whitespace-pre-line">{ctx.data.application?.rejectionReason ?? t('onboardingX.noNote')}</p>
+              </Callout>
+            )}
+            <div className={cn('my-6 grid gap-3 sm:grid-cols-2', lockedKind && 'hidden')} role="radiogroup">
               {([['artist', Mic2, t('onboarding.chooseArtist'), t('onboarding.chooseArtistHint')], ['label', Building2, t('onboarding.chooseLabel'), t('onboarding.chooseLabelHint')]] as const).map(([k, Icon, title, hint]) => (
                 <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn('flex items-center gap-4 rounded-xl border p-4 text-left transition-colors', kind === k ? 'border-accent bg-accent/[0.08]' : 'border-line-strong hover:border-white/25')}>
                   <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg', kind === k ? 'bg-accent text-accent-fg' : 'bg-white/5 text-fg-muted')}><Icon className="size-5" /></span>
@@ -227,10 +207,11 @@ export default function OnboardingPage() {
                 </button>
               ))}
             </div>
-            {kind === 'artist' ? (
-              <ArtistForm onDone={() => { setSubmittedAt(new Date().toISOString()); void qc.invalidateQueries({ queryKey: ['studio-context'] }); }} />
-            ) : (
-              <LabelForm onDone={() => setSubmittedAt(new Date().toISOString())} />
+            {(lockedKind ?? kind) === 'artist' ? <ArtistForm key={resubmitId ?? 'new'} onDone={done} resubmitId={resubmitId} /> : <LabelForm key={resubmitId ?? 'new'} onDone={done} resubmitId={resubmitId} />}
+            {(lockedKind ?? kind) === 'artist' && (
+              <div className="mt-8">
+                <ClaimCard />
+              </div>
             )}
           </>
         )}

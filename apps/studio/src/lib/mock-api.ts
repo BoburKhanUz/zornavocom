@@ -36,6 +36,7 @@ import {
   type Persona,
 } from './mock-data';
 import type { StudioApi } from './api';
+import { mockGapsApi } from './mock-api-gaps';
 
 // ---------- Mock qatlam ----------
 function currentPersona(): Persona {
@@ -76,6 +77,7 @@ export function mockApi(): StudioApi {
   };
   const persona = () => currentPersona();
   return {
+    ...mockGapsApi(persona),
     requestOtp: async () => mockDelay(undefined, 600),
     verifyOtp: async (_phone, code, p) => {
       if (code !== MOCK_OTP) return mockError(400, 'OTP_INVALID', 'Invalid code');

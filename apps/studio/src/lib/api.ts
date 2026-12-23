@@ -20,6 +20,7 @@ import {
   recoveryCodesSchema,
   payoutAccountSchema,
   releaseDetailSchema,
+  type ReleaseDetail,
   releaseSubmitResultSchema,
   studioCommentsPageSchema,
   studioApplicationSchema,
@@ -52,6 +53,7 @@ import {
 } from '@zornavo/shared';
 import { ApiRequestError, createApiClient, publicEnv } from '@zornavo/panel-ui';
 import { MOCK_OTP, type Persona } from './mock-constants';
+import { gapsRealApi, type StudioGapsApi } from './api-gaps';
 import type { StudioMode } from './mode';
 
 export interface Genre {
@@ -60,7 +62,7 @@ export interface Genre {
   names: Record<'uz-Latn' | 'ru' | 'en', string> & { 'uz-Cyrl'?: string };
 }
 
-export interface StudioApi {
+export interface StudioApi extends StudioGapsApi {
   requestOtp(phone: string, captchaToken?: string | null): Promise<void>;
   verifyOtp(phone: string, code: string, persona?: Persona): Promise<void>;
   emailLogin(email: string, password: string, persona?: Persona, captchaToken?: string | null): Promise<void>;
@@ -147,6 +149,11 @@ function realApi(): StudioApi {
 
   /** Serverdagi qoralama: tur/artist/nashriyotchi o'zgarsa — eski qoralama o'chirilib, yangisi yaratiladi. */
   async function ensureServerDraft(localId: string, d: { type?: string; title?: string; primaryArtistId?: string; publisherLabelId?: string | null }): Promise<string | null> {
+    // Serverdan ochilgan qoralama/rad etilgan reliz: id — serverdagi reliz id'si; tur va nashriyotchi PATCH bilan o'zgaradi.
+    if (isUuid(localId)) {
+      if (d.type) await api.patch(`/studio/releases/${localId}`, { type: d.type, publisherLabelId: d.publisherLabelId ?? null }, { schema: ok });
+      return localId;
+    }
     if (!d.type || !d.title?.trim() || !isUuid(d.primaryArtistId)) return null;
     const key = `${d.type}|${d.primaryArtistId}|${d.publisherLabelId ?? ''}`;
     const known = serverIds()[localId];
@@ -170,8 +177,13 @@ function realApi(): StudioApi {
     stats: (mode, range, opts) => api.get(`/studio/${mode}/stats`, { query: { range, artistId: opts?.artistId, publisher: opts?.publisher }, schema: statsOverviewSchema }),
     releases: (mode) => api.get(`/studio/${mode}/releases`, { schema: z.array(releaseSummarySchema) }),
     genres: () => api.get('/studio/genres', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), 'uz-Cyrl': z.string().optional(), ru: z.string(), en: z.string() }) })) }),
-    // Qoralama wizard'da lokal saqlanadi (fayllar bilan); serverda — reliz qoralamasi (sarlavha/janr).
-    getDraft: async () => null,
+    ...gapsRealApi(api, () => currentMode),
+    // Qoralama wizard'da lokal saqlanadi (fayllar bilan); serverda — reliz qoralamasi. Server id bilan — serverdagi holat.
+    getDraft: async (id) => {
+      if (!isUuid(id)) return null;
+      const r = await api.get(`/studio/releases/${id}`, { schema: releaseDetailSchema });
+      return releaseToDraft(r);
+    },
     saveDraft: async (d) => {
       const id = await ensureServerDraft(d.id, { type: d.type, title: d.title, primaryArtistId: d.primaryArtistId, publisherLabelId: d.publisherLabelId });
       if (id) await api.patch(`/studio/releases/${id}`, { title: d.title?.trim(), ...(isUuid(d.genreId) ? { genreId: d.genreId } : {}) }, { schema: ok });
@@ -194,10 +206,11 @@ function realApi(): StudioApi {
           copyrightLine: input.copyrightLine ?? null,
           upc: input.upc || null,
           tracks: input.tracks.map((t) => ({
+            ...(isUuid(t.id) ? { id: t.id } : {}),
             title: t.title,
             version: t.version,
             audioUploadId: t.audioUploadId,
-            durationSec: t.durationSec,
+            durationSec: isUuid(t.id) ? undefined : t.durationSec,
             explicit: t.explicit,
             isrc: t.isrc || undefined,
             language: t.language,
@@ -303,4 +316,32 @@ export function errorMessage(t: (k: never) => string, e: unknown): string {
     if (msg && msg !== key) return msg;
   }
   return tt('common.error');
+}
+
+/** Serverdagi reliz → wizard qoralamasi (ReleaseDraft). */
+export function releaseToDraft(r: ReleaseDetail): ReleaseDraft {
+  return {
+    id: r.id,
+    updatedAt: r.updatedAt,
+    type: r.type,
+    title: r.title,
+    primaryArtistId: r.primaryArtist.id,
+    publisherLabelId: r.publisherLabel?.id ?? null,
+    genreId: r.genreId ?? undefined,
+    language: (r.language ?? undefined) as ReleaseDraft['language'],
+    coverUploadId: r.cover?.uploadId,
+    releaseDate: r.releaseDate ?? undefined,
+    copyrightLine: r.copyrightLine ?? undefined,
+    upc: r.upc ?? undefined,
+    tracks: r.tracks.map((t) => ({
+      title: t.title,
+      version: t.version ?? undefined,
+      audioUploadId: t.audio?.uploadId,
+      durationSec: t.durationMs ? Math.round(t.durationMs / 1000) : undefined,
+      explicit: t.explicit,
+      isrc: t.isrc ?? undefined,
+      language: (t.language ?? undefined) as NonNullable<ReleaseDraft['tracks']>[number]['language'],
+      credits: t.credits.map((c) => ({ role: c.role, name: c.name, ...(c.artistId ? { artistId: c.artistId } : {}) })),
+    })),
+  };
 }

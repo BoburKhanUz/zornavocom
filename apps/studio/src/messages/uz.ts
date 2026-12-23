@@ -1,4 +1,5 @@
 import { commonUz } from '@zornavo/panel-ui';
+import { uzGaps } from './gaps/uz';
 
 /** Studio matnlari — o'zbek (lotin). Asosiy lug'at: ru/en shu shaklga mos bo'lishi shart, kirill avtomatik. */
 export const uz = {
@@ -148,6 +149,7 @@ publisher: "Bu leybl nomidan yuklashga ruxsatingiz yo'q",       type: 'Reliz tur
     payoutViaLabel: "Leybl relizlari daromadi leybl orqali to'lanadi",
   },
   apiErrors: { MFA_INVALID_CODE: "Kod noto'g'ri. Ilovadagi yangi kodni kiriting", MFA_ALREADY_ENABLED: "2FA allaqachon yoqilgan", MFA_SETUP_NOT_STARTED: "Sozlash muddati tugadi — qaytadan boshlang", MFA_REQUIRED: "Avval 2FA kodini tasdiqlang", STEP_UP_REQUIRED: "Amalni tasdiqlash uchun SMS kod kerak", RELEASE_INCOMPLETE: "Reliz to'liq emas — barcha maydonlarni to'ldiring", PUBLISHER_NOT_ALLOWED: "Bu leybl nomidan reliz yuklashga ruxsat yo'q", RELEASE_NOT_EDITABLE: "Relizni hozir o'zgartirib bo'lmaydi", UPLOAD_NOT_FOUND: "Yuklangan fayl topilmadi — qayta yuklang", FILE_TOO_LARGE: "Fayl juda katta", UNSUPPORTED_CONTENT_TYPE: "Fayl turi qo'llab-quvvatlanmaydi", PARTNER_REQUIRED: "Bu amal faqat tasdiqlangan hamkorlar uchun", APPLICATION_EXISTS: "Sizda ko'rib chiqilayotgan ariza bor", INVITATION_EXISTS: "Bu raqamga taklif allaqachon yuborilgan", ALREADY_LINKED: "Artist allaqachon leyblda", ALREADY_MEMBER: "Foydalanuvchi allaqachon jamoada", LAST_OWNER: "Leyblda kamida bitta egasi qolishi kerak", CONTRACT_ALREADY_SIGNED: "Shartnoma allaqachon imzolangan", SIGN_NOT_STARTED: "Avval SMS kod so'rang", OTP_INVALID: "Kod noto'g'ri", OTP_EXPIRED: "Kod muddati tugagan — yangisini so'rang", PAYOUT_BELOW_MINIMUM: "Summa minimal chiqarish summasidan kam", INSUFFICIENT_BALANCE: "Balans yetarli emas", PAYOUT_ACCOUNT_REQUIRED: "Avval to'lov rekvizitlarini kiriting" },
+  ...uzGaps,
   user: { mode: 'Rejim', roleArtist: "San'atkor", roleLabel: 'Leybl', signedInAs: 'Kirgan: {name}' },
 };
 

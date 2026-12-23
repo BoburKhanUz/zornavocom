@@ -1,4 +1,5 @@
 import { commonRu, type DeepStrings } from '@zornavo/panel-ui';
+import { ruGaps } from './gaps/ru';
 import type { StudioMessages } from './uz';
 
 export const ru: DeepStrings<StudioMessages> = {
@@ -148,5 +149,6 @@ publisher: 'У вас нет права загружать от имени эт�
     payoutViaLabel: 'Доход от релизов лейбла выплачивается через лейбл',
   },
   apiErrors: { MFA_INVALID_CODE: "Неверный код. Введите новый код из приложения", MFA_ALREADY_ENABLED: "2FA уже включена", MFA_SETUP_NOT_STARTED: "Время настройки истекло — начните заново", MFA_REQUIRED: "Сначала подтвердите код 2FA", STEP_UP_REQUIRED: "Для подтверждения действия нужен SMS-код", RELEASE_INCOMPLETE: "Релиз не заполнен — заполните все поля", PUBLISHER_NOT_ALLOWED: "Нет права загружать релиз от имени этого лейбла", RELEASE_NOT_EDITABLE: "Релиз сейчас нельзя изменить", UPLOAD_NOT_FOUND: "Загруженный файл не найден — загрузите снова", FILE_TOO_LARGE: "Файл слишком большой", UNSUPPORTED_CONTENT_TYPE: "Тип файла не поддерживается", PARTNER_REQUIRED: "Действие доступно только подтверждённым партнёрам", APPLICATION_EXISTS: "У вас уже есть заявка на рассмотрении", INVITATION_EXISTS: "Приглашение на этот номер уже отправлено", ALREADY_LINKED: "Артист уже в лейбле", ALREADY_MEMBER: "Пользователь уже в команде", LAST_OWNER: "В лейбле должен остаться хотя бы один владелец", CONTRACT_ALREADY_SIGNED: "Договор уже подписан", SIGN_NOT_STARTED: "Сначала запросите SMS-код", OTP_INVALID: "Неверный код", OTP_EXPIRED: "Срок кода истёк — запросите новый", PAYOUT_BELOW_MINIMUM: "Сумма меньше минимальной суммы вывода", INSUFFICIENT_BALANCE: "Недостаточно средств", PAYOUT_ACCOUNT_REQUIRED: "Сначала укажите платёжные реквизиты" },
+  ...ruGaps,
   user: { mode: 'Режим', roleArtist: 'Артист', roleLabel: 'Лейбл', signedInAs: 'Вы вошли как {name}' },
 };

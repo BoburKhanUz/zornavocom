@@ -36,7 +36,14 @@ const LABEL_NAMES: Record<string, string> = { [LABEL.id]: LABEL.name, [LABEL_SHA
 export const labelNameOf = (id: string | null) => (id ? LABEL_NAMES[id] ?? id : null);
 
 /** San'atkor bir vaqtda bir nechta leyblda bo'lishi mumkin; ruxsatlar har bir leybl uchun alohida. */
+/** Mock: san'atkor chiqib ketgan leyblar (sahifa yangilanguncha). */
+export const MOCK_LEFT_LABELS = new Set<string>();
+
 export function mockMemberships(persona: Persona): ArtistLabelMembership[] {
+  return baseMemberships(persona).map((m) => (MOCK_LEFT_LABELS.has(m.labelId) ? { ...m, status: 'ended' as const } : m));
+}
+
+function baseMemberships(persona: Persona): ArtistLabelMembership[] {
   const oltin = (p: ArtistLabelMembership['permissions'], joinedAt: string): ArtistLabelMembership => ({ labelId: LABEL.id, labelName: LABEL.name, labelVerified: true, status: 'active', joinedAt, permissions: p });
   if (persona === 'artist')
     return [
@@ -166,22 +173,25 @@ const rel = (id: string, title: string, type: R['type'], status: R['status'], tr
   id, title, type, status, coverUrl: null, trackCount, releaseDate, updatedAt, rejectionReason, streams, artistId, artistName, labelId,
 });
 
+/** Mock reliz id'lari UUID ko'rinishida (haqiqiy API bilan bir xil: wizard server qoralamasini UUID bo'yicha taniydi). */
+export const mid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
 /** Platformadagi relizlar: har birining egasi — mustaqil san'atkor (labelId=null) yoki leybl. */
-const CATALOG: R[] = [
-  rel('rel-1', 'Samarqand tunlari', 'album', 'published', 11, '2026-09-12', '2026-09-12T08:00:00Z', 1284500, N, LABEL.id),
-  rel('rel-2', 'Bahor kuyi', 'single', 'published', 1, '2026-05-03', '2026-05-03T08:00:00Z', 932110, N, null),
-  rel('rel-3', 'Yangi yil kechasi', 'single', 'scheduled', 1, '2026-12-31', '2026-12-18T14:10:00Z', 0, N, LABEL_SHARQ.id),
-  rel('rel-4', 'Shamol', 'ep', 'in_review', 4, '2027-01-15', '2026-12-21T10:42:00Z', 0, N, LABEL.id),
-  rel('rel-5', 'Ona (akustik)', 'single', 'rejected', 1, null, '2026-12-10T16:05:00Z', 0, N, null, "Muqova o'lchami 3000x3000 dan kichik (1600x1600). Iltimos, yuqori sifatli muqova yuklang."),
-  rel('rel-6', 'Ishonch', 'single', 'processing', 1, '2027-01-20', '2026-12-22T09:15:00Z', 0, N, null),
-  rel('rel-7', 'Nomsiz qoralama', 'ep', 'draft', 2, null, '2026-12-20T19:30:00Z', 0, N, null),
-  rel('rel-8', 'Eski qo‘shiqlar', 'compilation', 'taken_down', 9, '2025-11-01', '2026-08-01T12:00:00Z', 210450, N, LABEL_SHARQ.id),
-  rel('rel-9', 'Tumaris', 'single', 'published', 1, '2026-10-20', '2026-10-20T08:00:00Z', 455300, M, LABEL.id),
-  rel('rel-10', 'Yo‘llar', 'album', 'in_review', 8, '2027-02-01', '2026-12-22T07:50:00Z', 0, S, LABEL.id),
-  rel('rel-11', 'Kuz', 'single', 'published', 1, '2026-11-02', '2026-11-02T08:00:00Z', 188200, K, LABEL.id),
-  rel('rel-12', 'Ko‘cha', 'ep', 'published', 5, '2026-07-14', '2026-07-14T08:00:00Z', 301900, S, LABEL.id),
-  rel('rel-13', 'Mustaqil yo‘l', 'single', 'published', 1, '2026-08-08', '2026-08-08T08:00:00Z', 77400, K, null),
-  rel('rel-14', 'Sharq qo‘shig‘i', 'single', 'published', 1, '2026-03-21', '2026-03-21T08:00:00Z', 120300, M, LABEL_SHARQ.id),
+export const CATALOG: R[] = [
+  rel(mid(1), 'Samarqand tunlari', 'album', 'published', 11, '2026-09-12', '2026-09-12T08:00:00Z', 1284500, N, LABEL.id),
+  rel(mid(2), 'Bahor kuyi', 'single', 'published', 1, '2026-05-03', '2026-05-03T08:00:00Z', 932110, N, null),
+  rel(mid(3), 'Yangi yil kechasi', 'single', 'scheduled', 1, '2026-12-31', '2026-12-18T14:10:00Z', 0, N, LABEL_SHARQ.id),
+  rel(mid(4), 'Shamol', 'ep', 'in_review', 4, '2027-01-15', '2026-12-21T10:42:00Z', 0, N, LABEL.id),
+  rel(mid(5), 'Ona (akustik)', 'single', 'rejected', 1, null, '2026-12-10T16:05:00Z', 0, N, null, "Muqova o'lchami 3000x3000 dan kichik (1600x1600). Iltimos, yuqori sifatli muqova yuklang."),
+  rel(mid(6), 'Ishonch', 'single', 'processing', 1, '2027-01-20', '2026-12-22T09:15:00Z', 0, N, null),
+  rel(mid(7), 'Nomsiz qoralama', 'ep', 'draft', 2, null, '2026-12-20T19:30:00Z', 0, N, null),
+  rel(mid(8), 'Eski qo‘shiqlar', 'compilation', 'taken_down', 9, '2025-11-01', '2026-08-01T12:00:00Z', 210450, N, LABEL_SHARQ.id),
+  rel(mid(9), 'Tumaris', 'single', 'published', 1, '2026-10-20', '2026-10-20T08:00:00Z', 455300, M, LABEL.id),
+  rel(mid(10), 'Yo‘llar', 'album', 'in_review', 8, '2027-02-01', '2026-12-22T07:50:00Z', 0, S, LABEL.id),
+  rel(mid(11), 'Kuz', 'single', 'published', 1, '2026-11-02', '2026-11-02T08:00:00Z', 188200, K, LABEL.id),
+  rel(mid(12), 'Ko‘cha', 'ep', 'published', 5, '2026-07-14', '2026-07-14T08:00:00Z', 301900, S, LABEL.id),
+  rel(mid(13), 'Mustaqil yo‘l', 'single', 'published', 1, '2026-08-08', '2026-08-08T08:00:00Z', 77400, K, null),
+  rel(mid(14), 'Sharq qo‘shig‘i', 'single', 'published', 1, '2026-03-21', '2026-03-21T08:00:00Z', 120300, M, LABEL_SHARQ.id),
 ];
 
 export function mockCatalog(): ReleaseSummary[] {

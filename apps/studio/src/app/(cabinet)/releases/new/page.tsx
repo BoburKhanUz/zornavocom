@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { isLocale } from '@zornavo/panel-ui/i18n';
@@ -12,5 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function NewReleasePage() {
-  return <ReleaseWizard />;
+  return (
+    <Suspense>
+      <ReleaseWizard />
+    </Suspense>
+  );
 }
