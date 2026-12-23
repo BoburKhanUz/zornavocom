@@ -360,6 +360,8 @@ export const approvalRequestSchema = z.object({
   decidedAt: z.string().nullable().optional(),
   decisionNote: z.string().nullable().optional(),
   executedAt: z.string().nullable().optional(),
+  /** I-2: yagona super admin o'zi tasdiqlagan (bootstrap). */
+  bootstrap: z.boolean().optional(),
 });
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>;
 

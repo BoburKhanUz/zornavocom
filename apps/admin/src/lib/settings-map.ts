@@ -60,6 +60,7 @@ export function toApprovalRequest(v: Record<string, unknown>): ApprovalRequest {
     requestedAt: String(v.requestedAt ?? ''),
     status: status === 'executed' ? 'approved' : status === 'failed' ? 'rejected' : (status as ApprovalRequest['status']),
     decidedBy: (v.decidedBy as string | null) ?? null,
+    ...(v.bootstrap === true ? { bootstrap: true } : {}),
   };
 }
 

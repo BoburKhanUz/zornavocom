@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Activity, BadgeDollarSign, BarChart3, BellRing, Copy, CreditCard, FileClock, FileSignature, FileText, Flag, Gavel, Globe2, History, Home, KeyRound, Languages, LayoutDashboard,
+  Activity, BadgeDollarSign, Banknote, BarChart3, BellRing, Copy, CreditCard, FileClock, FileSignature, FileText, Flag, Gavel, Globe2, History, Home, KeyRound, Languages, LayoutDashboard,
   Building, Clapperboard, LifeBuoy, ListMusic, Plug, Lock, Megaphone, Mic2, Music, Network, Package, PlayCircle, ScrollText, Settings, ShieldAlert, ShieldCheck, Sparkles, UploadCloud, UserCog, Users, Wallet,
 } from 'lucide-react';
 import type { AdminKey } from './i18n';
@@ -49,6 +49,7 @@ export const NAV: NavGroupDef[] = [
     { id: 'plans', href: '/plans', icon: Package, label: 'nav.plans', keywords: 'promo free' },
     { id: 'payments', href: '/payments', icon: CreditCard, label: 'nav.payments', keywords: 'click payme uzum refund' },
     { id: 'royalties', href: '/royalties', icon: BadgeDollarSign, label: 'nav.royalties', keywords: 'payout' },
+    { id: 'payoutRequests', href: '/payout-requests', icon: Banknote, label: 'xPayouts.nav', keywords: 'payout withdraw request pul yechish' },
   ] },
   { id: 'growth', label: 'nav.groupGrowth', items: [
     { id: 'ads', href: '/ads', icon: Megaphone, label: 'nav.ads' },

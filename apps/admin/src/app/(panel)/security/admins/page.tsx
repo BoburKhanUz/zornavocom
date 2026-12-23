@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { KeyRound, RotateCcw, ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
 import { BUILTIN_ADMIN_ROLES, type BuiltinAdminRole } from '@zornavo/shared';
 import { Badge, Button, Callout, ConfirmDialog, Dialog, DialogContent, Field, Input, PageHeader, Select, StatusBadge, Textarea, formatRelative, toast, useStepUp } from '@zornavo/panel-ui';
@@ -10,6 +12,7 @@ import { gapsApi } from '@/lib/api-ext/gaps';
 import { OneTimeSecretDialog, type OneTimeSecret } from '@/components/one-time-secret';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
+import { payoutRequestsApi } from '@/lib/api-ext/payout-requests';
 import { ResourceTable } from '@/components/resource-table';
 import type { AdminAccountRow } from '@/lib/mock-data';
 
@@ -19,6 +22,8 @@ export default function AdminsPage() {
   const stepUp = useStepUp();
   const invalidate = useInvalidate();
   const roles = useResource('roles');
+  // I-2: yagona super admin — ikkinchi adminni qo'shish so'rovini o'zi (step-up, audit 'bootstrap') tasdiqlay oladi.
+  const boot = useQuery({ queryKey: ['approval-bootstrap'], queryFn: () => payoutRequestsApi().bootstrap(), enabled: can('admins.manage') });
   const [invite, setInvite] = useState(false);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<string>('');
@@ -79,6 +84,11 @@ export default function AdminsPage() {
   return (
     <>
       <PageHeader title={t('admins.title')} description={t('admins.subtitle')} actions={can('admins.manage') && <Button onClick={() => setInvite(true)}><UserPlus /> {t('admins.invite')}</Button>} />
+      {boot.data?.active && (
+        <Callout tone="warning" title={t('xBootstrap.title')} className="mb-4">
+          {t('xBootstrap.body')} <Link href="/security/approvals" className="font-medium underline">{t('nav.approvals')}</Link>
+        </Callout>
+      )}
       <ResourceTable
         resource="admins"
         label={t('admins.title')}
