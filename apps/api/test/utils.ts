@@ -44,7 +44,7 @@ export type Inject = (opts: {
   /** Soket manzili (IP bo'yicha cheklovlarni sinash uchun). */
   remoteAddress?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-}) => Promise<{ statusCode: number; json: () => any; headers: Record<string, unknown>; cookies: { name: string; value: string }[] }>;
+}) => Promise<{ statusCode: number; json: () => any; rawPayload: Buffer; headers: Record<string, unknown>; cookies: { name: string; value: string }[] }>;
 
 export const injector = (app: NestFastifyApplication): Inject => (opts) =>
   app.getHttpAdapter().getInstance().inject(opts as never) as never;
