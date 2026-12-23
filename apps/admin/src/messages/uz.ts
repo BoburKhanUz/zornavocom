@@ -128,6 +128,12 @@ export const uz = {
     title: 'Tarjimalar', subtitle: "Ilova matnlari 4 tilda. Bo'sh maydonlar tarjima kutmoqda.", key: 'Kalit', missingOnly: 'Faqat tarjimasizlar', progress: '{locale}: {percent}%', saved: 'Tarjima saqlandi',
     autoCyrl: "Kirillni lotindan avtomatik to'ldirish", filled: '{count} ta kirill tarjima to‘ldirildi',
   },
+  /** W35: o'z hisobim xavfsizligi (2FA zaxira kodlari) va foydalanuvchi 2FA holati. */
+  accountSecurity: {
+    title: 'Hisob xavfsizligi', subtitle: "Ikki bosqichli tasdiqlash va zaxira kodlar", menu: 'Hisob xavfsizligi', twofa: 'Ikki bosqichli tasdiqlash (2FA)',
+    twofaOn: 'Yoqilgan', twofaOff: "O'chirilgan", userMfa: '2FA va zaxira kodlar', userMfaOff: "Foydalanuvchida 2FA yoqilmagan", userCodesLeft: 'Qolgan zaxira kodlar',
+    userCodesGenerated: 'Kodlar yaratilgan', userCodesNever: 'Hali yaratilmagan', userCodesHint: "Kodlarning o'zi hech qachon ko'rsatilmaydi — faqat soni.",
+  },
   users: {
     title: 'Foydalanuvchilar', subtitle: 'Qidiruv, bloklash, sessiyalar va rollar', searchPlaceholder: 'Ism, telefon, email yoki ID…', block: 'Bloklash', unblock: 'Blokdan chiqarish', ban: 'Bloklash',
     banTitle: '{name} bloklansinmi?', banReason: 'Sabab', banDuration: 'Muddat', durations: { d1: '1 kun', d7: '7 kun', d30: '30 kun', forever: 'Doimiy' }, banned: 'Foydalanuvchi bloklandi', unbanned: 'Blokdan chiqarildi',

@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Eye, LogOut, ShieldOff } from 'lucide-react';
+import { Eye, LogOut, ShieldCheck, ShieldOff } from 'lucide-react';
 import {
   AppShell, Avatar, BrandLockup, Button, Card, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
   EmptyState, IdleTimeout, LocaleSwitcher, MockBanner, StepUpProvider, ZornavoMark, publicEnv, type NavGroup,
@@ -84,6 +84,9 @@ function Shell({ children }: { children: ReactNode }) {
             <DropdownMenuContent className="w-64">
               <DropdownMenuLabel>{me.email}</DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => router.push('/account')}>
+                <ShieldCheck /> {t('accountSecurity.menu')}
+              </DropdownMenuItem>
               <DropdownMenuItem danger onSelect={() => void logout()}>
                 <LogOut /> {t('common.logout')}
               </DropdownMenuItem>

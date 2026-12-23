@@ -2,7 +2,8 @@
 import { use, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Ban, Eye, LogOut, ShieldPlus, Smartphone, Unlock } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Ban, Eye, KeyRound, LogOut, ShieldPlus, Smartphone, Unlock } from 'lucide-react';
 import { Avatar, Badge, Button, Card, CardBody, CardHeader, Checkbox, ConfirmDialog, DefinitionList, Dialog, DialogContent, EmptyState, Field, PageHeader, Select, Skeleton, StatusBadge, Textarea, formatDate, formatDateTime, formatNumber, toast, useStepUp } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
@@ -12,6 +13,40 @@ import { useSession } from '@/components/session';
 const DUR = { d1: 1, d7: 7, d30: 30, forever: null } as const;
 const REASONS = ['spam', 'abuse', 'fraud', 'copyright', 'other'] as const;
 const USER_ROLES = ['listener', 'artist', 'label_owner', 'moderator'] as const;
+
+/** W35: foydalanuvchi 2FA holati va qolgan zaxira kodlar soni (`GET /admin/users/:id` → `mfa`; kodlarning o'zi hech qachon). */
+function UserMfaCard({ userId }: { userId: string }) {
+  const { t, locale } = useT();
+  const api = getApi();
+  const q = useQuery({ queryKey: ['admin-user-mfa', userId], queryFn: () => api.userMfa(userId), retry: false });
+  if (q.isLoading) return <Skeleton className="h-32 rounded-xl" />;
+  if (!q.data) return null;
+  const m = q.data;
+  const low = m.enabled && m.recoveryCodesRemaining === 0;
+  return (
+    <Card data-testid="user-mfa-card">
+      <CardHeader
+        title={<span className="flex items-center gap-2"><KeyRound className="size-4 text-accent" /> {t('accountSecurity.userMfa')}</span>}
+        action={<Badge tone={m.enabled ? 'success' : 'neutral'} dot>{m.enabled ? t('accountSecurity.twofaOn') : t('accountSecurity.twofaOff')}</Badge>}
+      />
+      <CardBody className="flex flex-col gap-3">
+        {m.enabled ? (
+          <>
+            <DefinitionList
+              items={[
+                { label: t('accountSecurity.userCodesLeft'), value: <span className={low ? 'font-semibold text-amber-300' : 'text-fg'}>{m.recoveryCodesRemaining ?? 0}</span> },
+                { label: t('accountSecurity.userCodesGenerated'), value: m.recoveryCodesGeneratedAt ? formatDateTime(m.recoveryCodesGeneratedAt, locale) : t('accountSecurity.userCodesNever') },
+              ]}
+            />
+            <p className="text-xs text-fg-subtle">{t('accountSecurity.userCodesHint')}</p>
+          </>
+        ) : (
+          <p className="text-sm text-fg-muted">{t('accountSecurity.userMfaOff')}</p>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
 
 export default function UserDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -72,6 +107,7 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
           </Card>
         </div>
         <div className="flex flex-col gap-4">
+          <UserMfaCard userId={u.id} />
           {can('users.impersonate') && (
             <Card>
               <CardBody className="flex flex-col gap-3">

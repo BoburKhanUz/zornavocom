@@ -128,6 +128,11 @@ export const en: DeepStrings<AdminMessages> = {
     title: 'Translations', subtitle: 'App strings in 4 languages. Empty fields need translation.', key: 'Key', missingOnly: 'Missing only', progress: '{locale}: {percent}%', saved: 'Translation saved',
     autoCyrl: 'Fill Cyrillic from Latin automatically', filled: '{count} Cyrillic translations filled',
   },
+  accountSecurity: {
+    title: 'Account security', subtitle: 'Two-step verification and recovery codes', menu: 'Account security', twofa: 'Two-step verification (2FA)',
+    twofaOn: 'On', twofaOff: 'Off', userMfa: '2FA and recovery codes', userMfaOff: "This user hasn't turned on 2FA", userCodesLeft: 'Recovery codes left',
+    userCodesGenerated: 'Codes generated', userCodesNever: 'Not generated yet', userCodesHint: 'The codes themselves are never shown — only how many are left.',
+  },
   users: {
     title: 'Users', subtitle: 'Search, block, sessions and roles', searchPlaceholder: 'Name, phone, email or ID…', block: 'Block', unblock: 'Unblock', ban: 'Ban',
     banTitle: 'Ban {name}?', banReason: 'Reason', banDuration: 'Duration', durations: { d1: '1 day', d7: '7 days', d30: '30 days', forever: 'Permanent' }, banned: 'User banned', unbanned: 'User unbanned',

@@ -1,13 +1,13 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
-import { Download, KeyRound, Landmark, Lock, LogOut, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Landmark, Lock, LogOut, ShieldCheck, ShieldOff } from 'lucide-react';
 import { bankDetailsSchema, type BankDetails, type TotpSetupResult } from '@zornavo/shared';
-import { Badge, Button, Callout, Card, CardBody, CardHeader, Field, Input, OtpInput, PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, downloadBlob, formatDateTime, toast, useStepUp, validationText } from '@zornavo/panel-ui';
+import { Badge, Button, Callout, Card, CardBody, CardHeader, Field, Input, OtpInput, PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, formatDateTime, RecoveryCodesCard, RecoveryCodesList, toast, useStepUp, validationText } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
@@ -15,7 +15,7 @@ import { LabelProfileCard } from '@/components/label-profile';
 import { MyLabelsCard } from '@/components/publisher';
 
 function TwoFactor() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { ctx } = useSession();
   const api = getApi();
   const qc = useQueryClient();
@@ -24,6 +24,8 @@ function TwoFactor() {
   const [qr, setQr] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState<string[] | null>(null);
+  const loadRecovery = useCallback(() => api.recoveryStatus(), [api]);
+  const regenerateRecovery = useCallback(async () => ((await stepUp('mfa.recovery_codes')) ? api.regenerateRecoveryCodes() : null), [api, stepUp]);
   useEffect(() => {
     if (setup) void QRCode.toDataURL(setup.otpauthUrl, { margin: 1, width: 200, color: { dark: '#09090b', light: '#ffffff' } }).then(setQr);
   }, [setup]);
@@ -55,17 +57,9 @@ function TwoFactor() {
         action={<Badge tone={ctx.totpEnabled ? 'success' : 'neutral'} dot>{ctx.totpEnabled ? t('settings.twofaOn') : t('settings.twofaOff')}</Badge>}
       />
       <CardBody className="flex flex-col gap-4">
-        {codes && (
-          <Callout tone="warning" icon={<KeyRound />} title={t('settings.backupTitle')}>
-            <p>{t('settings.backupBody')}</p>
-            <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm sm:grid-cols-5">
-              {codes.map((c) => <li key={c}>{c}</li>)}
-            </ul>
-            <Button size="sm" variant="secondary" className="mt-3" onClick={() => downloadBlob('zornavo-backup-codes.txt', new Blob([codes.join('\n')], { type: 'text/plain' }))}>
-              <Download /> {t('settings.downloadCodes')}
-            </Button>
-          </Callout>
-        )}
+        {/* W35: yangi kodlar bir marta — nusxa / .txt yuklab olish, "saqladim" tasdig'i. */}
+        {codes && <RecoveryCodesList codes={codes} product="Studio" onDone={() => setCodes(null)} />}
+        {ctx.totpEnabled && !setup && !codes && <RecoveryCodesCard load={loadRecovery} regenerate={regenerateRecovery} product="Studio" locale={locale} />}
         {setup ? (
           <div className="grid gap-6 sm:grid-cols-[auto_1fr]">
             <div className="flex flex-col items-center gap-2">

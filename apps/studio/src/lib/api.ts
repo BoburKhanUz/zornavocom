@@ -18,6 +18,9 @@ import {
   contractSignatureSchema,
   signedUrlSchema,
   recoveryCodesSchema,
+  mfaRecoveryStatusSchema,
+  MFA_RECOVERY_ENDPOINTS,
+  type MfaRecoveryStatus,
   payoutAccountSchema,
   balanceSchema,
   payoutRequestInfoSchema,
@@ -138,6 +141,10 @@ export interface StudioApi extends StudioGapsApi {
   totpEnable(code: string): Promise<string[]>;
   /** DELETE /auth/mfa (step-up). */
   totpDisable(): Promise<void>;
+  /** GET /auth/mfa/recovery-codes — qolgan zaxira kodlar soni (kodlarning o'zi qaytmaydi). */
+  recoveryStatus(): Promise<MfaRecoveryStatus>;
+  /** POST /auth/mfa/recovery-codes (step-up) — yangi to'plam, eskilari bekor. */
+  regenerateRecoveryCodes(): Promise<string[]>;
   /** Qayta tasdiqlash uchun SMS kod yuborish (POST /auth/step-up/sms). */
   requestStepUpSms(): Promise<void>;
   /** Sessiyani qayta tasdiqlash (POST /auth/step-up). Token qaytmaydi — server sessiyada belgilaydi. */
@@ -322,6 +329,8 @@ function realApi(): StudioApi {
     totpSetup: () => api.post('/auth/mfa/totp/setup', {}, { schema: totpSetupResultSchema }),
     totpEnable: async (code) => (await api.post('/auth/mfa/totp/confirm', { code }, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
     totpDisable: async () => void (await api.delete('/auth/mfa', { schema: ok })),
+    recoveryStatus: () => api.get(MFA_RECOVERY_ENDPOINTS.status, { schema: mfaRecoveryStatusSchema }),
+    regenerateRecoveryCodes: async () => (await api.post(MFA_RECOVERY_ENDPOINTS.regenerate, {}, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
     requestStepUpSms: async () => void (await api.post('/auth/step-up/sms', {}, { schema: ok })),
     stepUp: async (code) => {
       try {

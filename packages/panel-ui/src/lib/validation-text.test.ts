@@ -41,3 +41,24 @@ describe('bank rekvizitlari validatsiya kodlari (W21)', () => {
     expect(apiValidationText(uz as never, new Error('x'))).toBeNull();
   });
 });
+
+describe('W35: umumiy validatsiya kodlari (OTP/TOTP/2FA/telefon) — matn emas, kod', () => {
+  it('isValidationCode: bank va umumiy kodlar; ixtiyoriy matn — yo\'q', async () => {
+    const { isValidationCode } = await import('./validation-text');
+    for (const c of ['INN_INVALID', 'OTP_CODE_INVALID', 'TOTP_CODE_INVALID', 'MFA_CODE_INVALID', 'PHONE_INVALID', 'USERNAME_TOO_SHORT']) expect(isValidationCode(c), c).toBe(true);
+    expect(isValidationCode("Kod 6 ta raqam bo'lishi kerak")).toBe(false);
+    expect(isValidationCode('toString')).toBe(false);
+  });
+
+  it('ilova lug\'atiga qo\'shilgan VALIDATION_MESSAGES 4 tilda chiqadi (API details va forma xatosi)', async () => {
+    const { VALIDATION_MESSAGES } = await import('@zornavo/shared');
+    for (const [locale, common] of [['uz-Latn', commonUz], ['ru', commonRu], ['en', commonEn]] as const) {
+      const t = createTranslator({ ...common, validationCodes: { ...VALIDATION_MESSAGES[locale], ...common.validationCodes } });
+      const err = new ApiRequestError(400, 'VALIDATION_ERROR', 'x', [{ path: 'code', message: 'TOTP_CODE_INVALID' }]);
+      expect(apiValidationText(t as never, err)).toBe(VALIDATION_MESSAGES[locale].TOTP_CODE_INVALID);
+      expect(validationText(t as never, 'MFA_CODE_INVALID')).toBe(VALIDATION_MESSAGES[locale].MFA_CODE_INVALID);
+      expect(validationText(t as never, 'INN_INVALID')).toBe(common.validationCodes.INN_INVALID);
+    }
+    expect(VALIDATION_MESSAGES['uz-Cyrl'].OTP_CODE_INVALID).toMatch(/[А-Яа-яЎўҚқҒғҲҳ]/);
+  });
+});

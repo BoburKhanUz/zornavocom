@@ -1,11 +1,15 @@
-import { isBankDetailsErrorCode } from '@zornavo/shared';
+import { isBankDetailsErrorCode, isValidationCodeValue } from '@zornavo/shared';
 import { ApiRequestError } from './api';
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-/** `@zornavo/shared` sxemalaridagi validatsiya xato kodi (Zod `message`) — `validationCodes.<KOD>` kaliti mavjud. */
+/**
+ * `@zornavo/shared` sxemalaridagi validatsiya xato kodi (Zod `message`) — `validationCodes.<KOD>` kaliti mavjud:
+ * bank rekvizitlari (panel common lug'ati) va umumiy kodlar (OTP/TOTP/2FA/telefon/username — VALIDATION_MESSAGES,
+ * ilovalar `dictionaries.ts` da qo'shadi).
+ */
 export function isValidationCode(message: unknown): message is string {
-  return isBankDetailsErrorCode(message);
+  return isBankDetailsErrorCode(message) || isValidationCodeValue(message);
 }
 
 /**
