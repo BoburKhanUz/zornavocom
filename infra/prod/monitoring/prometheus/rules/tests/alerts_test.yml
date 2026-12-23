@@ -88,6 +88,26 @@ tests:
               description: "Provayder (Payme/Click/Uzum/Octo) qayta yuboradi, lekin obunalar faollashmayapti. Darhol tekshiring."
               runbook: "incident-response.md#tolov-webhooklari"
 
+  # ClamAV (ondemand): baza qurilgan vaqt 60 s (epoch) — 3 kun + 30 daqiqadan keyin ogohlantirish; yangi baza — yo'q.
+  - interval: 1m
+    input_series:
+      - series: 'zornavo_worker_clamav_db_built_timestamp_seconds{job="worker", instance="worker-1"}'
+        values: '60x4500'
+      - series: 'zornavo_worker_clamav_db_built_timestamp_seconds{job="worker", instance="worker-2"}'
+        values: '60+60x4500'
+    alert_rule_test:
+      - eval_time: 72h
+        alertname: WorkerClamavDbStale
+        exp_alerts: []
+      - eval_time: 74h
+        alertname: WorkerClamavDbStale
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: worker-1 }
+            exp_annotations:
+              summary: "ClamAV imzo bazasi 3d 1h 59m 0s eski (worker-1)"
+              description: "freshclam ishlamayapti: worker loglarida 'freshclam muvaffaqiyatsiz' ni, database.clamav.net ga chiqishni va clamav-db volume'ini tekshiring."
+              runbook: "incident-response.md#clamav-imzolari"
+
   # SMTP: sozlanmagan holat 10 daqiqadan ko'p — ogohlantirish; tiklangan (1) instansiya — yo'q.
   - interval: 1m
     input_series:

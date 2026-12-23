@@ -247,6 +247,26 @@ ko'chganda trafik serverlar orasidan o'tadi — TLS **majburiy**:
 - `infra/dev/docker-compose.yml` portlari faqat `127.0.0.1` ga bog'langan.
 - Imzolangan media havolalari `MEDIA_URL_TTL_SEC` standart 300 s.
 
+### 5.6. Yuklangan fayllar antivirusi (ClamAV)
+
+Yuklash: brauzer → Cloudflare R2 (presigned URL); worker asl faylni yuklab oladi va tekshiradi: hajm → magic bytes →
+ffprobe → turi/davomiyligi chegaralari → **ClamAV** → arxiv (originals) → transkod. Zararli fayl rad etiladi va
+yuklama o'chiriladi (`MALWARE_DETECTED`, `MalwareDetected` ogohlantirishi). Batafsil: [docs/CLAMAV.md](../docs/CLAMAV.md).
+
+| | `CLAMAV_MODE=daemon` (standart) | `CLAMAV_MODE=ondemand` (kichik/umumiy server) |
+| --- | --- | --- |
+| clamd qayerda | alohida `clamav` konteyneri, doim ishlaydi | worker konteyneri ichida, faqat skan paytida |
+| Doimiy RAM | ~1.0–1.5 GB | 0 (skan paytida ~1.0 GB, oxirgi skandan 5 daqiqa keyin bo'shaydi) |
+| Birinchi skan kechikishi | yo'q | ~8–10 s (imzo bazasini yuklash), keyingilari issiq clamd'da |
+| Imzo yangilanishi | konteyner ichidagi freshclam | worker taymeri: freshclam har `CLAMAV_UPDATE_HOURS` (6) soatda, ≥ 1 soat |
+
+Xavfsizlik ikkala rejimda bir xil: **har fayl** skanerlanadi (kesh faqat aynan shu imzo bazasi versiyasi bilan toza
+chiqqan aynan shu fayl uchun — SHA-256), **fail closed** (clamd ishga tushmasa, baza yo'q bo'lsa yoki javob kutilmagan
+bo'lsa — vazifa qayta uriniladi, fayl hech qachon tekshiruvsiz o'tmaydi), zararli natija hech qachon "toza" sifatida
+keshlanmaydi. Productionda daemon rejimida `CLAMAV_HOST` majburiy; ondemand rejimida worker ishga tushishda
+`clamd`/`freshclam` va `CLAMAV_DB_DIR` yozilishini tekshiradi (bo'lmasa ishga tushmaydi). Imzo bazasi 3 kundan eski
+bo'lsa — worker `/health` `degraded` va `WorkerClamavDbStale` ogohlantirishi.
+
 ## 6. Hodisaga javob (incident response)
 
 **0. Tayyorgarlik:** aloqa ro'yxati (egasi, DevOps, yurist, afzal.cloud qo'llab-quvvatlash, Cloudflare, SMS/to'lov

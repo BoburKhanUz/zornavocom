@@ -132,6 +132,19 @@ groups:
           description: "Admin → Integratsiyalar → email.smtp (yoki SMTP_* env) ni tekshiring; worker /health status=degraded ko'rsatadi."
           runbook: "incident-response.md#smtp-email"
 
+      - alert: WorkerClamavDbStale
+        # CLAMAV_MODE=ondemand (docs/CLAMAV.md): worker o'zi freshclam'ni har CLAMAV_UPDATE_HOURS soatda ishga tushiradi.
+        # Baza 3 kundan eski — yangilash ishlamayapti (egress/CDN bloki, volume yozilmaydi): skan davom etadi, lekin
+        # yangi imzolarsiz. Worker /health status=degraded. Metrika faqat ondemand rejimida bor (daemon — clamav konteyneri).
+        expr: (time() - max by (instance) (zornavo_worker_clamav_db_built_timestamp_seconds > 0)) > 3 * 86400
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ClamAV imzo bazasi {{ $value | humanizeDuration }} eski ({{ $labels.instance }})"
+          description: "freshclam ishlamayapti: worker loglarida 'freshclam muvaffaqiyatsiz' ni, database.clamav.net ga chiqishni va clamav-db volume'ini tekshiring."
+          runbook: "incident-response.md#clamav-imzolari"
+
       - alert: MalwareDetected
         expr: sum(increase(zornavo_media_malware_detected_total[1h])) > 0
         labels:

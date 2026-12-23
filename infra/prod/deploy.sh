@@ -102,6 +102,7 @@ dc() {
   fi
   local files
   read -r -a files <<<"$(compose_files)"
+  clamav_compose_files
   local profiles=()
   if [[ "$(env_get WORKER_ENABLED)" == "true" && "$ROLE" != "db" ]]; then
     profiles+=(--profile worker)
@@ -114,6 +115,33 @@ dc() {
   [[ -f "$TAG_FILE" ]] && env_files+=(--env-file "$TAG_FILE")
   docker compose --project-directory "$here" "${env_files[@]}" "${files[@]}" "${profiles[@]}" "$@"
 }
+
+# --- ClamAV rejimi (docs/CLAMAV.md) -----------------------------------------------------------------------
+# CLAMAV_MODE=daemon (standart): doimiy `clamav` konteyneri. CLAMAV_MODE=ondemand: clamd worker ichida faqat kerak
+# bo'lganda (compose.clamav-ondemand.yml qo'shiladi). dc() ichidan chaqiriladi va uning `files` massiviga yozadi.
+clamav_compose_files() {
+  local mode
+  mode="$(env_get CLAMAV_MODE)"
+  case "${mode:-daemon}" in
+    daemon) ;;
+    ondemand) [[ "$ROLE" != "db" ]] && files+=(-f "${here}/compose.clamav-ondemand.yml") ;;
+    *) die "noma'lum CLAMAV_MODE: ${mode} (daemon | ondemand)" ;;
+  esac
+  return 0
+}
+
+# ondemand'ga o'tilganda avvalgi doimiy `clamav` konteyneri (endi o'chiq profilda) to'xtatiladi — RAM bo'shaydi.
+clamav_cleanup() {
+  [[ "$(env_get CLAMAV_MODE)" == "ondemand" && "$ROLE" != "db" ]] || return 0
+  local ids project
+  project="$(env_get COMPOSE_PROJECT_NAME)"
+  ids="$(docker ps -aq --filter "label=com.docker.compose.project=${project:-zornavo}" --filter "label=com.docker.compose.service=clamav")"
+  [[ -z "$ids" ]] && return 0
+  log "CLAMAV_MODE=ondemand: doimiy clamav konteyneri to'xtatiladi"
+  # shellcheck disable=SC2086 # bir nechta ID — alohida argumentlar
+  docker rm -f $ids >/dev/null
+}
+# ----------------------------------------------------------------------------------------------------------
 
 env_get() {
   # .env faylidan bitta qiymatni o'qish (source qilinmaydi — xavfsizroq)
@@ -379,6 +407,7 @@ do_up() {
     dc up -d --remove-orphans postgres pgbouncer
   fi
   dc up -d --remove-orphans
+  clamav_cleanup
 }
 
 deploy() {

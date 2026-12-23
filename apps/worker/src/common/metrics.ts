@@ -20,6 +20,13 @@ export class WorkerMetrics {
   readonly notificationsSent: Counter<'channel' | 'status'>;
   readonly searchDocuments: Counter<'index' | 'op'>;
   readonly retentionRows: Counter<'table' | 'action'>;
+  readonly clamdState: Gauge<'state'>;
+  readonly clamdStartSeconds: Histogram<never>;
+  readonly clamdEvents: Counter<'event'>;
+  readonly clamavScans: Counter<'result' | 'source'>;
+  readonly clamavUpdates: Counter<'result'>;
+  readonly clamavDbVersion: Gauge<never>;
+  readonly clamavDbBuilt: Gauge<never>;
 
   constructor(base: MetricsService) {
     this.registry = base.registry;
@@ -79,6 +86,43 @@ export class WorkerMetrics {
       name: 'zornavo_retention_rows_total',
       help: 'Saqlash muddati tugab o\'chirilgan/tozalangan qatorlar',
       labelNames: ['table', 'action'] as const,
+      registers,
+    });
+    // ClamAV (docs/CLAMAV.md). ondemand rejimida clamd holati va imzo bazasi yoshi shu yerda ko'rinadi.
+    this.clamdState = new Gauge({
+      name: 'zornavo_worker_clamd_state',
+      help: 'Worker ichidagi clamd holati (CLAMAV_MODE=ondemand): joriy holat yorlig\'i = 1',
+      labelNames: ['state'] as const,
+      registers,
+    });
+    this.clamdStartSeconds = new Histogram({
+      name: 'zornavo_worker_clamd_start_seconds',
+      help: 'clamd ishga tushirishdan tayyor bo\'lguncha (imzo bazasini yuklash) vaqt, soniya',
+      buckets: [2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180],
+      registers,
+    });
+    this.clamdEvents = new Counter({
+      name: 'zornavo_worker_clamd_events_total',
+      help: 'clamd hodisalari: start | start_failed | crash | idle_stop | db_refresh',
+      labelNames: ['event'] as const,
+      registers,
+    });
+    this.clamavScans = new Counter({
+      name: 'zornavo_worker_clamav_scans_total',
+      help: 'Antivirus tekshiruvlari (natija: clean|infected|skipped; manba: scan|cache)',
+      labelNames: ['result', 'source'] as const,
+      registers,
+    });
+    this.clamavUpdates = new Counter({
+      name: 'zornavo_worker_clamav_updates_total',
+      help: 'freshclam ishga tushirishlari (updated|failed|locked)',
+      labelNames: ['result'] as const,
+      registers,
+    });
+    this.clamavDbVersion = new Gauge({ name: 'zornavo_worker_clamav_db_version', help: 'ClamAV daily imzo bazasi versiyasi (ondemand)', registers });
+    this.clamavDbBuilt = new Gauge({
+      name: 'zornavo_worker_clamav_db_built_timestamp_seconds',
+      help: 'ClamAV daily imzo bazasi qurilgan vaqt (unix soniya, ondemand). Yoshi: time() - qiymat',
       registers,
     });
   }

@@ -80,10 +80,11 @@ describe('/health: SMTP holati (degraded, 503 emas)', () => {
       { ping: async () => 'PONG' } as never,
       {} as never,
       { current: () => ({ state, missing, checkedAt: null }) } as never,
+      { health: () => ({ mode: 'daemon', stale: false }) } as never,
     );
 
   it('SMTP sozlanmagan — ok: true (konteyner qayta ishga tushmaydi), status: degraded, faqat maydon nomlari', async () => {
-    expect(await server('unconfigured', ['password']).health()).toEqual({ ok: true, status: 'degraded', redis: true, db: true, smtp: { state: 'unconfigured', missing: ['password'] } });
+    expect(await server('unconfigured', ['password']).health()).toEqual({ ok: true, status: 'degraded', redis: true, db: true, smtp: { state: 'unconfigured', missing: ['password'] }, clamav: { mode: 'daemon', stale: false } });
   });
   it('SMTP ok yoki talab qilinmaydi — status: ok; DB yo\'q — down', async () => {
     expect((await server('ok').health()).status).toBe('ok');

@@ -153,6 +153,19 @@ yiqilmaydi — `GET :9464/health` → `"status":"degraded"`, `smtp.missing` da y
 2. `unreachable`: provayder holati, parol muddati, egress (587/465 port) va TLS; admin panelda "Tekshirish" tugmasi.
 3. Kutayotgan xatlar `mail` navbatida qayta uriniladi (5 urinish); tugaganlari dead-letter'da — tiklangach qayta yuboring.
 
+## ClamAV imzolari
+
+Ogohlantirish: `WorkerClamavDbStale` (faqat `CLAMAV_MODE=ondemand`, docs/CLAMAV.md) — worker ichidagi imzo bazasi
+3 kundan eski. Skan to'xtamaydi (har fayl tekshiriladi), lekin yangi imzolarsiz; worker `/health` → `"status":"degraded"`,
+`clamav.dbAgeHours`.
+
+1. Loglar: `docker compose logs worker | grep -E "freshclam|ClamAV"` — `freshclam muvaffaqiyatsiz` sababi.
+2. Egress: worker `egress` tarmog'ida bo'lishi va `database.clamav.net` (HTTPS) ochiq bo'lishi kerak. CDN 429 (cool-down)
+   bo'lsa — freshclam o'zi kutadi; qo'lda tez-tez ishga tushirmang (soatiga bir martadan ko'p emas).
+3. Volume: `worker-clamav-db` (`/var/lib/clamav`) yoziladimi (egasi uid 1000). Lock qolib ketgan bo'lsa
+   (`.zornavo-freshclam.lock`, 25 daqiqadan eski) — keyingi urinishda o'zi o'chiriladi.
+4. Vaqtincha: `CLAMAV_MODE=daemon` + `deploy.sh <env> up` (doimiy `clamav` konteyneri, o'z freshclam'i bilan).
+
 ## To'lov webhook'lari
 
 Ogohlantirishlar: `PaymentWebhook5xx` (critical), `PaymentWebhookAuthFailures`.
