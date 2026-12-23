@@ -1,3 +1,4 @@
+import { supportMimeFromName } from '@zornavo/shared';
 import type { LocalFile } from './api';
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -49,7 +50,7 @@ async function fileSize(uri: string): Promise<number> {
   }
 }
 
-/** Murojaatga ilova: galereyadan rasm (kesishsiz). PDF — web orqali. */
+/** Murojaatga ilova: galereyadan rasm (kesishsiz). PDF — `pickAttachmentDocument`. */
 export async function pickAttachmentImage(): Promise<PickResult> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const ImagePicker = require('expo-image-picker') as typeof import('expo-image-picker');
@@ -64,6 +65,28 @@ export async function pickAttachmentImage(): Promise<PickResult> {
     if (bad) return { ok: false, reason: bad };
     const size = a.fileSize || (await fileSize(a.uri)) || 1;
     return { ok: true, file: { uri: a.uri, name: a.fileName ?? `image.${type.split('/')[1] ?? 'jpg'}`, type, size } };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/**
+ * Murojaatga ilova: hujjat (PDF) yoki rasm — tizim fayl tanlagichi (`expo-document-picker`). Tur va hajm
+ * chaqiruvchida API chegaralari (`GET /support/limits`) bilan tekshiriladi; server faylning haqiqiy turini ham
+ * (magic bytes) tekshiradi. MIME noma'lum bo'lsa (`application/octet-stream`) — kengaytmadan aniqlanadi.
+ */
+export async function pickAttachmentDocument(types: readonly string[]): Promise<PickResult> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const DocumentPicker = require('expo-document-picker') as typeof import('expo-document-picker');
+  try {
+    const res = await DocumentPicker.getDocumentAsync({ type: [...types], multiple: false, copyToCacheDirectory: true });
+    if (res.canceled || !res.assets?.[0]) return { ok: false, reason: 'cancelled' };
+    const a = res.assets[0];
+    const name = a.name || 'document.pdf';
+    const declared = a.mimeType && a.mimeType !== 'application/octet-stream' ? a.mimeType.toLowerCase() : null;
+    const type = declared ?? supportMimeFromName(name) ?? 'application/octet-stream';
+    const size = a.size || (await fileSize(a.uri)) || 1;
+    return { ok: true, file: { uri: a.uri, name, type, size } };
   } catch {
     return { ok: false, reason: 'failed' };
   }

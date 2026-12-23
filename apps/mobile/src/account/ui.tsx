@@ -19,7 +19,7 @@ export function useErrorText() {
   return (e: unknown): string => {
     if (isApiError(e)) {
       if (e.code === 'NETWORK_ERROR') return t('errors.network');
-      return apiErrorText(e.code) ?? t('errors.generic');
+      return apiErrorText(e.code, e.details) ?? t('errors.generic');
     }
     return t('errors.generic');
   };

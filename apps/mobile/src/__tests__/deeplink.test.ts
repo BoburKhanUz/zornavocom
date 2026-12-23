@@ -91,6 +91,11 @@ describe('validateDeepLink — ijtimoiy marshrutlar (profil, kayfiyat, ulashish 
     ['https://www.zornavo.com/s/AbC123x?utm=tg', '/s/AbC123x'],
     ['/S/AbC123x', '/s/AbC123x'],
     [`https://zornavo.com/track/${ID}?comments=1`, `/track/${ID}?comments=1`],
+    // W35: `@username` profili (registrsiz) va klip
+    ['https://zornavo.com/u/Aziza.Music', '/u/aziza.music'],
+    ['zornavo://u/bobur_uz/', '/u/bobur_uz'],
+    ['https://www.zornavo.com/u/abc', '/u/abc'],
+    [`https://zornavo.com/video/${ID}`, `/video/${ID}`],
     [`/track/${ID}?comments=yes`, `/track/${ID}`],
   ])('accepts %s → %s', (input, expected) => {
     expect(validateDeepLink(input)).toBe(expected);
@@ -98,6 +103,12 @@ describe('validateDeepLink — ijtimoiy marshrutlar (profil, kayfiyat, ulashish 
 
   it.each([
     '/user/not-a-uuid',
+    '/u/ab',
+    `/u/${'a'.repeat(31)}`,
+    '/u/aziza!',
+    '/u/%D0%B0%D0%B7%D0%B8%D0%B7%D0%B0',
+    '/u/aziza/extra',
+    '/video/not-a-uuid',
     '/playlist/shared/short',
     '/playlist/shared/has%20space-aaaaaaaaaaaa',
     '/playlist/shared/<script>aaaaaaaaaaaa',

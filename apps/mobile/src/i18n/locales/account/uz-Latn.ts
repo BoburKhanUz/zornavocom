@@ -115,9 +115,9 @@ const accountUzLatn = {
     "messagePlaceholder": "Muammoni batafsil yozing: qachon va qaysi qurilmada yuz berdi",
     "minChars": "Kamida {{count}} ta belgi",
     "attach": "Fayl biriktirish",
-    "attachHint": "Skrinshot yoki chek rasmi: JPG, PNG yoki WebP, {{mb}} MB gacha, {{count}} tagacha. PDF faylni sayt orqali yuborishingiz mumkin",
+    "attachHint": "Skrinshot, chek rasmi yoki hujjat: {{types}}, {{mb}} MB gacha, {{count}} tagacha",
     "attachTooBig": "Fayl juda katta (maksimum {{mb}} MB)",
-    "attachBadType": "Faqat JPG, PNG, WebP yoki PDF",
+    "attachBadType": "Bu turdagi fayl qabul qilinmaydi. Ruxsat etilgan: {{types}}",
     "attachLimit": "Koʻpi bilan {{count}} ta fayl",
     "removeFile": "{{name}} faylini olib tashlash",
     "send": "Yuborish",
@@ -144,7 +144,11 @@ const accountUzLatn = {
     "updated": "Yangilangan: {{date}}",
     "notFound": "Murojaat topilmadi",
     "cancel": "Bekor qilish",
-    "attachment": "Ilova: {{name}}"
+    "attachment": "Ilova: {{name}}",
+    "attachPhoto": "Rasm",
+    "attachDocument": "Hujjat (PDF)",
+    "attachChoose": "Fayl turini tanlang",
+    "uploading": "{{name}} yuklanmoqda… {{percent}}%"
   },
   "report": {
     "action": "Shikoyat qilish",
@@ -216,6 +220,23 @@ const accountUzLatn = {
     "deleteConfirmHint": "Pleylist va undagi tartib butunlay oʻchadi. Qoʻshiqlar oʻchmaydi.",
     "deleteAction": "Ha, oʻchirish",
     "sharedLabel": "Siz bilan ulashilgan pleylist"
+  },
+  "username": {
+    "title": "Foydalanuvchi nomi",
+    "label": "Foydalanuvchi nomi",
+    "hint": "Lotin harflari, raqamlar, nuqta va pastki chiziq; 3–30 belgi.",
+    "checking": "Tekshirilmoqda…",
+    "available": "Bu nom boʻsh",
+    "taken": "Bu nom band",
+    "reserved": "Bu nomni ishlatib boʻlmaydi",
+    "current": "Bu sizning joriy nomingiz",
+    "save": "Nomni saqlash",
+    "saved": "Foydalanuvchi nomi saqlandi",
+    "notSet": "Hali oʻrnatilmagan — doʻstlaringiz sizni nom orqali topishi uchun oʻrnating",
+    "profileLink": "Ommaviy profil: {{link}}",
+    "cooldown": "Nomni keyingi marta {{date}} dan keyin oʻzgartirish mumkin",
+    "rules": "Nomni {{days}} kunda bir marta oʻzgartirish mumkin. Eski nom {{count}} kun davomida yangi profilingizga yoʻnaltiriladi.",
+    "rulesNoCooldown": "Eski nom {{count}} kun davomida yangi profilingizga yoʻnaltiriladi."
   }
 };
 

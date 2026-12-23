@@ -74,6 +74,11 @@ describe('deep link: bildirishnoma → mobil harakat', () => {
     [{ type: 'payment', data: null }, { kind: 'route', path: '/premium/subscription' }],
     [{ type: 'system', data: { kind: 'security' } }, { kind: 'route', path: '/sessions' }],
     [{ type: 'marketing', data: { deepLink: 'https://zornavo.com/promo' } }, { kind: 'external', url: 'https://zornavo.com/promo' }],
+    // W35: zornavo.com havolalari (ulashilgan pleylist, qisqa havola, profil) — brauzerda emas, ilova ichida
+    [{ type: 'marketing', data: { deepLink: 'https://zornavo.com/playlist/shared/AbCdEf_GhIjKl-MnOpQr12' } }, { kind: 'route', path: '/playlist/shared/AbCdEf_GhIjKl-MnOpQr12' }],
+    [{ type: 'marketing', data: { deepLink: 'https://www.zornavo.com/s/AbC123x?utm=tg' } }, { kind: 'route', path: '/s/AbC123x' }],
+    [{ type: 'marketing', data: { deepLink: 'https://zornavo.com/u/Aziza.Music' } }, { kind: 'route', path: '/u/aziza.music' }],
+    [{ type: 'marketing', data: { deepLink: 'https://evil.com/playlist/shared/AbCdEf_GhIjKl-MnOpQr12' } }, { kind: 'external', url: 'https://evil.com/playlist/shared/AbCdEf_GhIjKl-MnOpQr12' }],
     [{ type: 'marketing', data: { deepLink: 'javascript:alert(1)' } }, null],
     [{ type: 'new_release', data: { route: '/album/../admin' } }, null],
     [{ type: 'moderation_result', data: { route: `/video/${id}` } }, null],

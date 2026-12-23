@@ -116,9 +116,9 @@ const accountEn: AccountStrings = {
     "messagePlaceholder": "Describe the problem: when it happened and on which device",
     "minChars": "At least {{count}} characters",
     "attach": "Attach file",
-    "attachHint": "Screenshot or receipt photo: JPG, PNG or WebP, up to {{mb}} MB, max {{count}}. PDFs can be sent via the website",
+    "attachHint": "Screenshot, receipt photo or document: {{types}}, up to {{mb}} MB, max {{count}}",
     "attachTooBig": "The file is too large (max {{mb}} MB)",
-    "attachBadType": "Only JPG, PNG, WebP or PDF",
+    "attachBadType": "This file type isn’t accepted. Allowed: {{types}}",
     "attachLimit": "At most {{count}} files",
     "removeFile": "Remove {{name}}",
     "send": "Send",
@@ -145,7 +145,11 @@ const accountEn: AccountStrings = {
     "updated": "Updated {{date}}",
     "notFound": "Request not found",
     "cancel": "Cancel",
-    "attachment": "Attachment: {{name}}"
+    "attachment": "Attachment: {{name}}",
+    "attachPhoto": "Photo",
+    "attachDocument": "Document (PDF)",
+    "attachChoose": "Choose file type",
+    "uploading": "Uploading {{name}}… {{percent}}%"
   },
   "report": {
     "action": "Report",
@@ -217,6 +221,23 @@ const accountEn: AccountStrings = {
     "deleteConfirmHint": "The playlist and its order will be removed. The songs themselves stay.",
     "deleteAction": "Yes, delete",
     "sharedLabel": "Playlist shared with you"
+  },
+  "username": {
+    "title": "Username",
+    "label": "Username",
+    "hint": "Latin letters, digits, dots and underscores; 3–30 characters.",
+    "checking": "Checking…",
+    "available": "This username is available",
+    "taken": "This username is taken",
+    "reserved": "This username can’t be used",
+    "current": "This is your current username",
+    "save": "Save username",
+    "saved": "Username saved",
+    "notSet": "Not set yet — set one so friends can find you",
+    "profileLink": "Public profile: {{link}}",
+    "cooldown": "You can change it again after {{date}}",
+    "rules": "You can change your username once every {{days}} days. Your old username will point to your new profile for {{count}} days.",
+    "rulesNoCooldown": "Your old username will point to your new profile for {{count}} days."
   }
 };
 

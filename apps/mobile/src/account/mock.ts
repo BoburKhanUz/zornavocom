@@ -19,6 +19,9 @@ interface MockState {
   graceDays: number;
 }
 
+/** Mock chegaralar (API standarti — `settings.support_attachment_limits`). */
+export const MOCK_SUPPORT_LIMITS = { maxBytes: SUPPORT_LIMITS.attachmentMaxBytes, maxCount: SUPPORT_LIMITS.attachmentsMax, types: [...SUPPORT_LIMITS.attachmentTypes] };
+
 const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 let seq = 0;
@@ -158,12 +161,17 @@ export function createMockAccountApi(latencyMs = 300): MobileAccountApi {
         save();
         return t;
       }),
-    uploadAttachment: (file) =>
-      delay(() => {
-        if (!(SUPPORT_LIMITS.attachmentTypes as readonly string[]).includes(file.type)) fail(400, 'UNSUPPORTED_CONTENT_TYPE');
-        if (file.size > SUPPORT_LIMITS.attachmentMaxBytes) fail(400, 'FILE_TOO_LARGE');
-        return uid();
-      }),
+    supportLimits: () => delay(() => ({ ...MOCK_SUPPORT_LIMITS, types: [...MOCK_SUPPORT_LIMITS.types] })),
+    // API bilan bir xil kodlar (ATTACHMENT_TYPE_NOT_ALLOWED / ATTACHMENT_TOO_LARGE); yuklash jarayoni bosqichma-bosqich.
+    uploadAttachment: async (file, onProgress) => {
+      if (!(MOCK_SUPPORT_LIMITS.types as readonly string[]).includes(file.type)) return delay(() => fail(400, 'ATTACHMENT_TYPE_NOT_ALLOWED'));
+      if (file.size > MOCK_SUPPORT_LIMITS.maxBytes) return delay(() => fail(400, 'ATTACHMENT_TOO_LARGE'));
+      for (const f of [0.25, 0.5, 0.75, 1]) {
+        await new Promise((r) => setTimeout(r, latencyMs / 4));
+        onProgress?.(f);
+      }
+      return uid();
+    },
     attachmentUrl: () => delay(() => ({ url: 'http://localhost:3654/robots.txt', expiresAt: inDays(0.001) })),
     report: (input) =>
       delay(() => {

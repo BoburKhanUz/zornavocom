@@ -116,9 +116,9 @@ const accountUzCyrl: AccountStrings = {
     "messagePlaceholder": "Муаммони батафсил ёзинг: қачон ва қайси қурилмада юз берди",
     "minChars": "Камида {{count}} та белги",
     "attach": "Файл бириктириш",
-    "attachHint": "Скриншот ёки чек расми: JPG, PNG ёки WebP, {{mb}} MB гача, {{count}} тагача. PDF файлни сайт орқали юборишингиз мумкин",
+    "attachHint": "Скриншот, чек расми ёки ҳужжат: {{types}}, {{mb}} MB гача, {{count}} тагача",
     "attachTooBig": "Файл жуда катта (максимум {{mb}} MB)",
-    "attachBadType": "Фақат JPG, PNG, WebP ёки PDF",
+    "attachBadType": "Бу турдаги файл қабул қилинмайди. Рухсат этилган: {{types}}",
     "attachLimit": "Кўпи билан {{count}} та файл",
     "removeFile": "{{name}} файлини олиб ташлаш",
     "send": "Юбориш",
@@ -145,7 +145,11 @@ const accountUzCyrl: AccountStrings = {
     "updated": "Янгиланган: {{date}}",
     "notFound": "Мурожаат топилмади",
     "cancel": "Бекор қилиш",
-    "attachment": "Илова: {{name}}"
+    "attachment": "Илова: {{name}}",
+    "attachPhoto": "Расм",
+    "attachDocument": "Ҳужжат (PDF)",
+    "attachChoose": "Файл турини танланг",
+    "uploading": "{{name}} юкланмоқда… {{percent}}%"
   },
   "report": {
     "action": "Шикоят қилиш",
@@ -217,6 +221,23 @@ const accountUzCyrl: AccountStrings = {
     "deleteConfirmHint": "Плейлист ва ундаги тартиб бутунлай ўчади. Қўшиқлар ўчмайди.",
     "deleteAction": "Ҳа, ўчириш",
     "sharedLabel": "Сиз билан улашилган плейлист"
+  },
+  "username": {
+    "title": "Фойдаланувчи номи",
+    "label": "Фойдаланувчи номи",
+    "hint": "Лотин ҳарфлари, рақамлар, нуқта ва пастки чизиқ; 3–30 белги.",
+    "checking": "Текширилмоқда…",
+    "available": "Бу ном бўш",
+    "taken": "Бу ном банд",
+    "reserved": "Бу номни ишлатиб бўлмайди",
+    "current": "Бу сизнинг жорий номингиз",
+    "save": "Номни сақлаш",
+    "saved": "Фойдаланувчи номи сақланди",
+    "notSet": "Ҳали ўрнатилмаган — дўстларингиз сизни ном орқали топиши учун ўрнатинг",
+    "profileLink": "Оммавий профил: {{link}}",
+    "cooldown": "Номни кейинги марта {{date}} дан кейин ўзгартириш мумкин",
+    "rules": "Номни {{days}} кунда бир марта ўзгартириш мумкин. Эски ном {{count}} кун давомида янги профилингизга йўналтирилади.",
+    "rulesNoCooldown": "Эски ном {{count}} кун давомида янги профилингизга йўналтирилади."
   }
 };
 

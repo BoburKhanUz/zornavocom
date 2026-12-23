@@ -18,6 +18,10 @@ const ROUTES: RegExp[] = [
   new RegExp(`^/playlist/(${UUID}|liked)$`),
   new RegExp(`^/collection/${UUID}$`),
   new RegExp(`^/(user|mood)/${UUID}$`),
+  // W35: ommaviy profil `@username` (yo'l kichik harfga o'tkaziladi; format @zornavo/shared usernames bilan mos).
+  /^\/u\/[a-z0-9._]{3,30}$/,
+  // W35: klip (qisqa havola / bildirishnoma / web havolasi ilovada ochiladi).
+  new RegExp(`^/video/${UUID}$`),
   /^\/discover-weekly$/,
   /^\/premium(\/(return|invite|subscription))?$/,
 ];

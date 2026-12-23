@@ -1,4 +1,5 @@
 import { notificationTarget, type NotificationTarget } from '@zornavo/shared';
+import { validateDeepLink } from '@/lib/deeplink';
 
 /**
  * Bildirishnoma nishoni → mobil harakat:
@@ -25,8 +26,12 @@ export function mobileAction(t: NotificationTarget | null): MobileAction | null 
       return { kind: 'route', path: '/sessions' };
     case 'privacy':
       return { kind: 'route', path: '/profile' };
-    case 'url':
-      return /^https:\/\//i.test(t.url) ? { kind: 'external', url: t.url } : null;
+    case 'url': {
+      if (!/^https:\/\//i.test(t.url)) return null;
+      // W35: zornavo.com havolasi (ulashilgan pleylist, qisqa havola, profil, ...) — ilova ichida, brauzerda emas.
+      const inApp = validateDeepLink(t.url);
+      return inApp ? { kind: 'route', path: inApp } : { kind: 'external', url: t.url };
+    }
     default:
       return null;
   }
