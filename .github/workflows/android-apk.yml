@@ -86,7 +86,7 @@ jobs:
         env:
           NODE_ENV: production
           GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
-        run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        run: ./gradlew assembleRelease --no-daemon --continue --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - name: Local native modul testlari (JUnit)
         if: always()
