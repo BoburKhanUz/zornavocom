@@ -95,6 +95,9 @@ export class HtmlAudioEngine implements AudioEngineLike {
   private prefs: AudioPrefs = { ...DEFAULT_AUDIO_PREFS };
   private ctx: AudioContext | null = null;
   private filters: BiquadFilterNode[] = [];
+  private analyserNode: AnalyserNode | null = null;
+  /** Vizualizator (oqim osmoni) spektrni so'radi — grafik normallashtirish/EQ o'chiq bo'lsa ham yaratiladi. */
+  private wantViz = false;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
   private fadeOut: Deck | null = null;
 
@@ -162,7 +165,20 @@ export class HtmlAudioEngine implements AudioEngineLike {
   // ---------- WebAudio ----------
 
   private wantsGraph() {
-    return this.prefs.normalize || this.prefs.eq !== 'flat';
+    return this.prefs.normalize || this.prefs.eq !== 'flat' || this.wantViz;
+  }
+
+  /**
+   * Chiqish spektri uchun AnalyserNode (faqat o'qish uchun "tap": EQ'dan keyin parallel ulanadi, ovoz yo'liga,
+   * crossfade va normallashtirishga ta'sir qilmaydi). Grafik hali yo'q bo'lsa, keyingi ijroda (gesture) yaratiladi —
+   * shu sababli `null` qaytishi mumkin; chaqiruvchi har kadrda qayta so'raydi.
+   */
+  requestAnalyser(): AnalyserNode | null {
+    if (!this.wantViz) {
+      this.wantViz = true;
+      if (!this.cur.audio.paused) this.ensureGraph();
+    }
+    return this.analyserNode;
   }
 
   private ensureGraph() {
@@ -188,6 +204,15 @@ export class HtmlAudioEngine implements AudioEngineLike {
         const node = ctx.createGain();
         src.connect(node).connect(filters[0]!);
         d.node = node;
+      }
+      try {
+        const an = ctx.createAnalyser();
+        an.fftSize = 128;
+        an.smoothingTimeConstant = 0.78;
+        filters[filters.length - 1]!.connect(an);
+        this.analyserNode = an;
+      } catch {
+        this.analyserNode = null;
       }
       this.ctx = ctx;
       this.filters = filters;

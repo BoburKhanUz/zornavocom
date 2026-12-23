@@ -62,7 +62,20 @@ const en: OqimTranslation = {
   "dislikedToast": "We won't recommend this track again",
   "lessToast": "You'll hear fewer tracks like this",
   "startError": "Couldn't start the stream",
-  "actionsLabel": "Stream actions"
+  "actionsLabel": "Stream actions",
+  "palette": {
+    "default": "Golden stream",
+    "wake_up": "Sunrise glow",
+    "commute": "City lights",
+    "focus": "Calm teal",
+    "workout": "Fiery gold",
+    "relax": "Garden breeze",
+    "sleep": "Night indigo",
+    "celebration": "Gold & crimson"
+  },
+  "preview": "Resulting mood",
+  "next": "Next track",
+  "quickActivity": "Quick activity pick"
 };
 
 export default en;

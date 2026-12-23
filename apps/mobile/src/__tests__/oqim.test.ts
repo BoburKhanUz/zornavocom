@@ -1,5 +1,6 @@
 import {
   CLIENT_ENDPOINTS,
+  OQIM_ACTIVITIES,
   OQIM_ENDPOINTS as EP,
   dislikesPageSchema,
   oqimBatchSchema,
@@ -8,6 +9,7 @@ import {
   type OqimBatch,
   type TrackSummary,
 } from '@zornavo/shared';
+import { OQIM_SKY_KEYS, blendSkyPalette, hexToRgb, skyKeyOf } from '@zornavo/brand';
 import { z } from 'zod';
 import { createApiClient } from '@/api/client';
 import { createMockServer } from '@/api/mock/server';
@@ -171,5 +173,15 @@ describe('oqim — mobil boshqaruv mantig\'i', () => {
     const t = (k: string, v?: Record<string, unknown>) => (v ? `${k}|${String(v.groups)}` : k);
     expect(oqimSummary({ activity: 'focus', familiarity: 'popular', moods: [], languages: ['instrumental'] }, t)).toEqual(['activity.focus', 'language.instrumental', 'familiarity.popular']);
     expect(relaxedText(['activity'], t)).toBe('relaxed|groups.activity');
+  });
+
+  it('"Kayfiyat osmoni": har bir palitra nomi 4 tilda bor, mashg‘ulot → palitra kaliti', () => {
+    for (const b of Object.values(OQIM_BUNDLES)) for (const k of OQIM_SKY_KEYS) expect(typeof b.palette[k]).toBe('string');
+    for (const a of OQIM_ACTIVITIES) expect(skyKeyOf(a)).toBe(a);
+    expect(skyKeyOf(null)).toBe('default');
+    // muqova rangi aralashtiriladi, glow esa doim oltin tomon tortiladi
+    const plain = blendSkyPalette('focus');
+    const mixed = blendSkyPalette('focus', [hexToRgb('#be185d')]);
+    expect(mixed[1][0]).toBeGreaterThan(plain[1][0]);
   });
 });

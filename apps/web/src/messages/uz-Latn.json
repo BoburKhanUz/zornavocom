@@ -1110,6 +1110,19 @@
     "dislikedToast": "Bu trek endi tavsiya qilinmaydi",
     "lessToast": "Bunday treklar kamroq bo‘ladi",
     "startError": "To‘lqinni boshlab bo‘lmadi",
-    "actionsLabel": "To‘lqin amallari"
+    "actionsLabel": "To‘lqin amallari",
+    "palette": {
+      "default": "Oltin oqim",
+      "wake_up": "Tong shafag‘i",
+      "commute": "Shahar chiroqlari",
+      "focus": "Sokin firuza",
+      "workout": "Olovli oltin",
+      "relax": "Bog‘ salqini",
+      "sleep": "Tungi indigo",
+      "celebration": "Oltin va qirmizi"
+    },
+    "preview": "Natijaviy kayfiyat",
+    "next": "Keyingi trek",
+    "quickActivity": "Mashg‘ulotni tez tanlash"
   }
 }
