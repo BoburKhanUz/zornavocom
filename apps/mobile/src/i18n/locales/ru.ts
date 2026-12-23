@@ -57,6 +57,7 @@ const ru: LocaleResource = {
     albums: 'Альбомы',
     artistLabel: 'Исполнитель',
     topResult: 'Лучший результат',
+    videos: 'Клипы',
   },
   library: {
     title: 'Медиатека',
@@ -571,6 +572,12 @@ const ru: LocaleResource = {
     skip: "Пропустить",
     learnMore: "Подробнее",
     removeAds: "Слушать без рекламы",
+    videoRegion: "Реклама перед клипом",
+    skipNow: "Теперь рекламу можно пропустить",
+    skipAd: "Пропустить рекламу",
+    mute: "Выключить звук рекламы",
+    unmute: "Включить звук рекламы",
+    removeVideoAds: "Смотреть клипы без рекламы",
   },
   /** Kliplar va ringtonlar. */
   media: {

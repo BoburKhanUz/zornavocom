@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { createViewTracker, isAllowedEmbedUrl, viewThresholdSec } from '@/lib/media';
 import { reportView, useVideoPlayback } from './usePlayback';
+import { VideoAdOverlay } from './VideoAdOverlay';
 import { VideoPoster } from './VideoPoster';
 
 /** HLS (imzolangan master): expo-video; fon ijrosi va PiP faqat Premium (`backgroundPlay`). */
@@ -56,11 +57,13 @@ function YoutubePlayer({ video, embedUrl }: { video: VideoSummary; embedUrl: str
 }
 
 export function VideoPlayerView({ video }: { video: VideoSummary }) {
-  const { authed, state, start, fail } = useVideoPlayback(video);
+  const { authed, state, start, fail, adFinished } = useVideoPlayback(video);
   const pb = state.kind === 'ready' ? state.playback : null;
+  const preroll = state.kind === 'ready' && !state.adDone && pb?.kind === 'hls' ? pb.ad : null;
   return (
     <View style={styles.box}>
-      {pb?.kind === 'hls' ? <HlsPlayer video={video} url={pb.url} background={pb.backgroundPlay} onError={fail} /> : null}
+      {preroll ? <VideoAdOverlay ad={preroll} onDone={adFinished} /> : null}
+      {pb?.kind === 'hls' && !preroll ? <HlsPlayer video={video} url={pb.url} background={pb.backgroundPlay} onError={fail} /> : null}
       {pb?.kind === 'youtube' ? <YoutubePlayer video={video} embedUrl={pb.embedUrl} /> : null}
       {!pb ? <VideoPoster video={video} state={state} authed={authed} onStart={() => void start()} /> : null}
     </View>

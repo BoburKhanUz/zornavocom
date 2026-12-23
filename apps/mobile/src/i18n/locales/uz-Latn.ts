@@ -52,6 +52,7 @@ const uzLatn = {
     albums: 'Albomlar',
     artistLabel: 'Sanʼatkor',
     topResult: 'Eng mos natija',
+    videos: 'Kliplar',
   },
   library: {
     title: 'Kutubxona',
@@ -564,6 +565,12 @@ const uzLatn = {
     skip: "Oʻtkazish",
     learnMore: "Batafsil",
     removeAds: "Reklamasiz tinglash",
+    videoRegion: "Klip oldidan reklama",
+    skipNow: "Endi reklamani oʻtkazish mumkin",
+    skipAd: "Reklamani oʻtkazish",
+    mute: "Reklama ovozini oʻchirish",
+    unmute: "Reklama ovozini yoqish",
+    removeVideoAds: "Kliplarni reklamasiz koʻrish",
   },
   /** Kliplar va ringtonlar. */
   media: {

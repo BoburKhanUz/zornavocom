@@ -6,9 +6,16 @@ import { isApiError } from '@/api/errors';
 import { playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
 
-export type PlaybackState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'ready'; playback: VideoPlayback } | { kind: 'error'; code: 'notReady' | 'error' };
+export type PlaybackState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'ready'; playback: VideoPlayback; adDone: boolean }
+  | { kind: 'error'; code: 'notReady' | 'error' };
 
-/** Ijro holati: kirmagan bo'lsa — kirish ekrani; musiqa pleyeri to'xtatiladi; `GET /videos/:id/play`. */
+/** Pre-roll kerakmi: faqat HLS klip va server `ad` bergan bo'lsa (YouTube — hech qachon). */
+export const needsPreroll = (p: VideoPlayback) => p.kind === 'hls' && Boolean(p.ad);
+
+/** Ijro holati: kirmagan bo'lsa — kirish ekrani; musiqa pleyeri to'xtatiladi; `POST /videos/:id/play` (+ pre-roll). */
 export function useVideoPlayback(video: VideoSummary) {
   const authed = useAuth((s) => Boolean(s.user));
   const [state, setState] = useState<PlaybackState>({ kind: 'idle' });
@@ -20,13 +27,15 @@ export function useVideoPlayback(video: VideoSummary) {
     setState({ kind: 'loading' });
     void playerStore.getState().pause();
     try {
-      setState({ kind: 'ready', playback: await api.videos.play(video.id) });
+      const playback = await api.videos.play(video.id);
+      setState({ kind: 'ready', playback, adDone: !needsPreroll(playback) });
     } catch (e) {
       setState({ kind: 'error', code: isApiError(e) && e.code === 'VIDEO_NOT_READY' ? 'notReady' : 'error' });
     }
   };
   const fail = () => setState({ kind: 'error', code: 'error' });
-  return { authed, state, start, fail };
+  const adFinished = () => setState((s) => (s.kind === 'ready' ? { ...s, adDone: true } : s));
+  return { authed, state, start, fail, adFinished };
 }
 
 export const reportView = (id: string, sec: number) => void api.videos.reportView(id, sec).catch(() => undefined);

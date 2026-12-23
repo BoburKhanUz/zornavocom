@@ -59,5 +59,6 @@ export function createMockAdsApi(): MobileAdsApi {
     next: (placement) => wait({ ad: ad(placement), reason: null }),
     impression: () => wait({ recorded: true }),
     click: () => wait({ recorded: true, clickUrl: 'https://zornavo.com/premium' }),
+    event: () => wait({ recorded: true }),
   };
 }

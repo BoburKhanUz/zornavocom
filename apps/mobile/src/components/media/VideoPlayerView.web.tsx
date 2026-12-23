@@ -4,6 +4,7 @@ import { createElement, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { viewThresholdSec } from '@/lib/media';
 import { reportView, useVideoPlayback } from './usePlayback';
+import { VideoAdOverlay } from './VideoAdOverlay';
 import { VideoPoster } from './VideoPoster';
 
 /** Veb (expo web): HLS — expo-video (<video>), YouTube — iframe (react-native-webview vebda yo'q). */
@@ -13,17 +14,19 @@ function HlsPlayer({ url }: { url: string }) {
 }
 
 export function VideoPlayerView({ video }: { video: VideoSummary }) {
-  const { authed, state, start } = useVideoPlayback(video);
+  const { authed, state, start, adFinished } = useVideoPlayback(video);
   const pb = state.kind === 'ready' ? state.playback : null;
+  const preroll = state.kind === 'ready' && !state.adDone && pb?.kind === 'hls' ? pb.ad : null;
   useEffect(() => {
-    if (!pb) return;
+    if (!pb || preroll) return;
     const sec = viewThresholdSec(video.durationSec);
     const timer = setTimeout(() => reportView(video.id, sec), sec * 1000);
     return () => clearTimeout(timer);
-  }, [pb, video.id, video.durationSec]);
+  }, [pb, preroll, video.id, video.durationSec]);
   return (
     <View style={styles.box}>
-      {pb?.kind === 'hls' ? <HlsPlayer url={pb.url} /> : null}
+      {preroll ? <VideoAdOverlay ad={preroll} onDone={adFinished} /> : null}
+      {pb?.kind === 'hls' && !preroll ? <HlsPlayer url={pb.url} /> : null}
       {pb?.kind === 'youtube'
         ? createElement('iframe', {
             src: `${pb.embedUrl}?autoplay=1&rel=0`,

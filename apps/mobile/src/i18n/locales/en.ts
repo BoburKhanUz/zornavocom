@@ -53,6 +53,7 @@ const en: LocaleResource = {
     albums: 'Albums',
     artistLabel: 'Artist',
     topResult: 'Top result',
+    videos: 'Videos',
   },
   library: {
     title: 'Library',
@@ -565,6 +566,12 @@ const en: LocaleResource = {
     skip: "Skip",
     learnMore: "Learn more",
     removeAds: "Listen ad-free",
+    videoRegion: "Ad before the video",
+    skipNow: "You can skip the ad now",
+    skipAd: "Skip ad",
+    mute: "Mute ad",
+    unmute: "Unmute ad",
+    removeVideoAds: "Watch videos without ads",
   },
   /** Kliplar va ringtonlar. */
   media: {
