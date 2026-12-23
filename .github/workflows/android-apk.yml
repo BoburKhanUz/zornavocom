@@ -200,6 +200,9 @@ jobs:
           "$ADB" shell input tap 540 2110; shot 20-pleyer 5
           "$ADB" shell input swipe 540 1900 540 700 400; shot 21-pleyer-pastroq 3
           "$ADB" shell input keyevent KEYCODE_POWER; sleep 2; "$ADB" shell input keyevent KEYCODE_WAKEUP; shot 22-qulf-ekrani 3
+          "$ADB" logcat -d -v time > shots-logcat.txt || true
+          "$ADB" logcat -b crash -d -v time > crash-logcat.txt || true
+          if [ -s crash-logcat.txt ]; then echo "::warning::Suratlar paytida ilova yiqildi"; head -80 crash-logcat.txt; fi
           ls -la shots
 
       - name: Smoke natijalari
@@ -211,6 +214,8 @@ jobs:
             app-logcat.txt
             smoke-screen.png
             shots/*.png
+            shots-logcat.txt
+            crash-logcat.txt
             emulator.log
           retention-days: 7
           if-no-files-found: ignore
