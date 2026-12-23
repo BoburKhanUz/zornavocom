@@ -48,6 +48,7 @@ import {
   ids,
 } from './seed';
 import { mockLegalDocument } from './legal';
+import { MOCK_MFA_EMAIL } from './constants';
 
 interface MockPlaylist {
   id: string;
@@ -67,6 +68,8 @@ interface MockDb {
   /** Tasdiqlanmagan (ro'yxatdan o'tgan) emaillar. */
   pendingEmails?: string[];
   failedLogins: number;
+  /** 2FA hali tasdiqlanmagan sessiya (MOCK_MFA_EMAIL bilan kirilgan). */
+  mfaPending?: boolean;
   notifications?: NotificationView[];
   notificationPrefs?: NotificationPreferenceItem[];
 }
@@ -169,8 +172,13 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         }
       }, ms);
     });
-  const requireUser = (): UserMe =>
-    db.user ?? fail(401, ERROR_CODES.unauthorized, 'Not authenticated');
+  const sessionUser = (): UserMe => db.user ?? fail(401, ERROR_CODES.unauthorized, 'Not authenticated');
+  // API kabi: 2FA tasdiqlanmagan sessiya bilan istalgan himoyalangan so'rov — 403 MFA_REQUIRED (global 2FA oynasi ochiladi).
+  const requireUser = (): UserMe => {
+    const u = sessionUser();
+    if (db.mfaPending) fail(403, 'MFA_REQUIRED', '2FA required');
+    return u;
+  };
 
   // ---------- Mapperlar ----------
   const artistSummary = (n: number): ArtistSummary => {
@@ -278,6 +286,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
   const signIn = (user: UserMe, isNewUser = false) => {
     db.user = user;
     db.failedLogins = 0;
+    db.mfaPending = false;
     save();
     return { user, isNewUser };
   };
@@ -327,12 +336,17 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             save();
             fail(401, ERROR_CODES.invalidCredentials, 'Invalid credentials');
           }
-          return signIn(
-            makeUser({
-              email: input.email,
-              displayName: input.email.split('@')[0] ?? 'Tinglovchi',
-            }),
-          );
+          const user = makeUser({
+            email: input.email,
+            displayName: input.email.split('@')[0] ?? 'Tinglovchi',
+          });
+          if (MOCK_MFA_EMAIL && input.email.toLowerCase() === MOCK_MFA_EMAIL) {
+            signIn(user);
+            db.mfaPending = true;
+            save();
+            return { user, isNewUser: false, mfaRequired: true };
+          }
+          return signIn(user);
         }),
       emailRegister: ({ captchaToken, ...input }) =>
         delay(() => {
@@ -379,8 +393,10 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       // Demo: 2FA kodi MOCK_OTP_CODE yoki tiklash kodi `demo-code`.
       verifyMfa: (code) =>
         delay(() => {
-          const user = requireUser();
+          const user = sessionUser();
           if (code !== MOCK_OTP_CODE && code !== 'demo-code') fail(400, 'MFA_INVALID_CODE', 'Invalid code');
+          db.mfaPending = false;
+          save();
           return { user, mfaRequired: false };
         }),
       google: () =>
@@ -401,6 +417,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       logout: () =>
         delay(() => {
           db.user = null;
+          db.mfaPending = false;
           save();
         }),
       logoutAll: () =>

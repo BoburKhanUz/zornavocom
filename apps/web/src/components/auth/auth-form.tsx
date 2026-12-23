@@ -14,7 +14,7 @@ import { useApiErrorText } from '@/lib/api/error-text';
 import type { AuthSession } from '@/lib/api/schemas';
 import { getRuntimeConfig } from '@/lib/runtime-config';
 import { formatDuration } from '@/lib/utils/format';
-import { MOCK_OTP_CODE } from '@/lib/api/mock/constants';
+import { MOCK_MFA_EMAIL, MOCK_OTP_CODE } from '@/lib/api/mock/constants';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
@@ -554,6 +554,11 @@ function EmailFlow({
           </>
         )}
       </p>
+      {mode === 'login' && getRuntimeConfig().useMocks && MOCK_MFA_EMAIL && (
+        <p className="rounded-lg bg-accent/10 px-3 py-2 text-center text-xs text-accent">
+          {t('mockMfaHint', { email: MOCK_MFA_EMAIL })}
+        </p>
+      )}
     </form>
   );
 }

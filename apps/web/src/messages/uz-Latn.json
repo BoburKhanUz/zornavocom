@@ -346,6 +346,7 @@
     "terms": "Davom etish orqali <terms>Foydalanish shartlari</terms> va <privacy>Maxfiylik siyosati</privacy>ga rozilik bildirasiz.",
     "welcome": "Xush kelibsiz, {name}!",
     "mockHint": "Demo rejim: istalgan raqamni kiriting, SMS kod — {code}",
+    "mockMfaHint": "Demo rejim: ikki bosqichli tasdiqlashni sinash uchun {email} bilan kiring (istalgan 8+ belgili parol)",
     "captcha": "Davom etish uchun siz robot emasligingizni tasdiqlang",
     "captchaFailed": "Tekshiruv yuklanmadi. Sahifani yangilab koʻring.",
     "providerUnavailable": "Bu usul hozircha sozlanmagan",

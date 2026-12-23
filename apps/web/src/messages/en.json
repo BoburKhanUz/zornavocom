@@ -346,6 +346,7 @@
     "terms": "By continuing you agree to the <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.",
     "welcome": "Welcome, {name}!",
     "mockHint": "Demo mode: enter any number, the SMS code is {code}",
+    "mockMfaHint": "Demo mode: sign in as {email} (any password of 8+ characters) to try two-step verification",
     "captcha": "Please confirm you’re not a robot to continue",
     "captchaFailed": "The check didn’t load. Try refreshing the page.",
     "providerUnavailable": "This sign-in method isn’t available yet",
