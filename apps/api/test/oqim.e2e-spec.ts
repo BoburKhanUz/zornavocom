@@ -252,6 +252,33 @@ describe('Oqim', () => {
     expect([bf.statusCode, bf.json().enqueued]).toEqual([200, true]);
   });
 
+  it('shu trekdan to\'lqin: seedTrackId — urug\' artist va o\'xshash treklar oldinda, urug\'ning o\'zi yo\'q', async () => {
+    const seed = artists.D.tracks[2];
+    const r = await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { settings: {}, seedTrackId: seed } });
+    expect(r.statusCode).toBe(200);
+    const b = oqimBatchSchema.parse(r.json());
+    expect(b.seedTrackId).toBe(seed);
+    expect(b.tracks).toHaveLength(5);
+    const ids = b.tracks.map((t) => t.id);
+    expect(ids).not.toContain(seed);
+    // Eng kam mashhur artist (D) + tempo/energiyasi yaqin C — mashhur A/B emas.
+    expect(new Set(ids.map(artistOf))).toEqual(new Set(['C', 'D']));
+    expect(ids.filter((id) => artistOf(id) === 'D').length).toBeGreaterThanOrEqual(2);
+    // Urug' — joriy trek: unga passiv signal qabul qilinadi.
+    expect((await feedback(bob, b.sessionId, seed, 'complete')).statusCode).toBe(200);
+    // Oddiy start — urug' yo'q.
+    expect((await start(bob)).seedTrackId).toBeNull();
+    // Ko'rinmaydigan urug': 18+ filtri yoqilgan foydalanuvchi uchun explicit trek, noma'lum trek — 404; noto'g'ri ID — 400.
+    const hidden = await http({ method: 'POST', url: '/oqim/start', headers: bearer(kid.token), payload: { seedTrackId: explicitTrack } });
+    expect([hidden.statusCode, hidden.json().code]).toEqual([404, 'TRACK_NOT_FOUND']);
+    const missing = await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { seedTrackId: randomUUID() } });
+    expect([missing.statusCode, missing.json().code]).toEqual([404, 'TRACK_NOT_FOUND']);
+    expect((await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { seedTrackId: 'x' } })).statusCode).toBe(400);
+    // Premium kerak (oqim_access=premium): bepul — 403, urug' bilan ham.
+    const denied = await http({ method: 'POST', url: '/oqim/start', headers: bearer(free.token), payload: { seedTrackId: seed } });
+    expect([denied.statusCode, denied.json().code]).toEqual([403, 'PREMIUM_REQUIRED']);
+  });
+
   it('tinglash hodisasi source=oqim qabul qilinadi', async () => {
     const b: OqimBatch = await start(alice);
     const r = await http({ method: 'POST', url: '/plays', headers: bearer(alice.token), payload: { events: [{ clientEventId: randomUUID(), trackId: b.tracks[0].id, occurredAt: new Date(Date.now() - 60_000).toISOString(), durationListenedMs: 60_000, source: 'oqim', skipped: false, isOffline: false }] } });

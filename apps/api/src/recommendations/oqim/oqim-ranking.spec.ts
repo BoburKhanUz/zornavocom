@@ -7,6 +7,7 @@ import {
   feedbackDeltas,
   matchLanguages,
   pickWithRelax,
+  seedDeltas,
   selectBatch,
   tempoInRange,
   type Candidate,
@@ -111,5 +112,19 @@ describe('oqim reyting', () => {
     expect(oqimCapabilities('tuning_premium', false)).toEqual({ oqimCanPlay: true, oqimCanTune: false });
     expect(oqimCapabilities('all', false)).toEqual({ oqimCanPlay: true, oqimCanTune: true });
     expect(oqimCapabilities('premium', true)).toEqual({ oqimCanPlay: true, oqimCanTune: true });
+  });
+
+  it('urug\' trek: artist/janr/kayfiyat/bucket og\'irliklari; o\'xshash nomzod birinchi', () => {
+    const seed = cand({ primaryArtistId: 'S', artistIds: ['S', 'F'], genreId: 'gs', moodIds: ['m1'], features: { tempoBpm: 75, energy: 0.25, instrumentalHint: null } });
+    const w = seedDeltas(seed, cfg);
+    expect(w).toEqual({ 'a:S': cfg.seed.artist, 'a:F': cfg.seed.artist / 2, 'g:gs': cfg.seed.genre, 'm:m1': cfg.seed.mood, 'e:1': cfg.seed.bucket, 't:3': cfg.seed.bucket });
+    // Boshqa artist, lekin o'xshash janr + tempo/energiya — begona trekdan yuqori; urug' artisti eng yuqori.
+    const sameArtist = cand({ primaryArtistId: 'S', genreId: 'gx', sources: { popular: { rank: 9, size: 10 } } });
+    const alike = cand({ primaryArtistId: 'Y', genreId: 'gs', features: { tempoBpm: 70, energy: 0.3, instrumentalHint: null }, sources: { popular: { rank: 5, size: 10 } } });
+    const other = cand({ primaryArtistId: 'Z', genreId: 'gz', features: { tempoBpm: 150, energy: 0.9, instrumentalHint: null }, sources: { popular: { rank: 0, size: 10 } } });
+    const r = pickWithRelax([other, alike, sameArtist], settings(), cfg, w, { limit: 3, lastArtistId: null, random: zero });
+    expect(r.picked.map((p) => p.c.primaryArtistId)).toEqual(['S', 'Y', 'Z']);
+    // Nol og'irlikli sozlama — hech narsa qo'shilmaydi.
+    expect(seedDeltas(seed, { ...cfg, seed: { artist: 0, genre: 0, mood: 0, bucket: 0 } })).toEqual({});
   });
 });

@@ -74,6 +74,12 @@ export const oqimStartSchema = z.object({
   settings: oqimSettingsSchema.default({}),
   /** Birinchi to'plam hajmi; bo'lmasa `oqim_config.startBatchSize`. */
   limit: z.number().int().min(1).max(20).optional(),
+  /**
+   * "Shu trekdan to'lqin": oqim shu trek atrofida boshlanadi — artist/janr/kayfiyat/tempo-energiya og'irliklari
+   * (`oqim_config.seed`) sessiya boshida qo'yiladi, trekning qo'shnilari va o'xshash artistlari nomzodlarga qo'shiladi.
+   * Urug' trek to'plamga kirmaydi (klient uni joriy trek sifatida davom ettiradi).
+   */
+  seedTrackId: uuid.optional(),
 });
 export type OqimStart = z.input<typeof oqimStartSchema>;
 export const oqimNextQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(20).optional() });
@@ -84,6 +90,8 @@ export const oqimBatchSchema = z.object({
   tracks: z.array(trackSummarySchema),
   /** Mos trek yetmagani uchun bo'shatilgan filtr guruhlari (UI "filtrlar yumshatildi" xabarini ko'rsatadi). */
   relaxed: z.array(z.enum(OQIM_FILTER_GROUPS)),
+  /** Sessiya urug' trekdan boshlangan bo'lsa — uning ID'si (eski serverlar yubormaydi). */
+  seedTrackId: uuid.nullable().optional(),
 });
 export type OqimBatch = z.infer<typeof oqimBatchSchema>;
 
@@ -182,6 +190,13 @@ export const oqimConfigSchema = z.object({
     dislike: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
     lessLikeThis: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
   }),
+  /**
+   * "Shu trekdan to'lqin": urug' trekdan sessiya boshidagi og'irliklar (artist/janr/kayfiyat/xususiyat-bucket).
+   * Eski saqlangan sozlamalarda yo'q — standart qiymat bilan to'ldiriladi.
+   */
+  seed: z
+    .object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) })
+    .default({ artist: 2, genre: 0.8, mood: 0.6, bucket: 0.6 }),
   /** Yangi signal qo'shilganda eski og'irliklar shu koeffitsient bilan so'nadi (1 — so'nmaydi). */
   weightDecay: z.number().min(0.5).max(1),
   /** Moslashuv og'irliklarining umumiy ballga ta'siri. */
@@ -238,6 +253,7 @@ export const OQIM_CONFIG_DEFAULT: OqimConfig = {
     dislike: fb(-2.5, -0.6, -0.4, -0.3),
     lessLikeThis: fb(-1.5, -0.8, -0.6, -0.6),
   },
+  seed: fb(2, 0.8, 0.6, 0.6),
   weightDecay: 0.92,
   adaptationStrength: 1,
   unknownPenalty: 0.4,

@@ -4,7 +4,8 @@
  *  2. `scoreCandidate` — manba ulushlari (xarakter) + sessiya moslashuv og'irliklari − noma'lum jarimasi + jitter;
  *  3. `selectBatch` — xilma-xillik: bitta artistdan ko'pi bilan N, bir artist ketma-ket ikki marta emas;
  *  4. `pickWithRelax` — mos nomzod yetmasa filtrlar `relaxOrder` tartibida bo'shatiladi;
- *  5. `feedbackDeltas` — fikr-mulohazadan og'irlik o'zgarishlari (artist/janr/kayfiyat/xususiyat-bucket).
+ *  5. `feedbackDeltas` — fikr-mulohazadan og'irlik o'zgarishlari (artist/janr/kayfiyat/xususiyat-bucket);
+ *  6. `seedDeltas` — "Shu trekdan to'lqin": urug' trekdan sessiya boshidagi og'irliklar.
  * Barcha koeffitsientlar `OqimConfig` (settings `oqim_config`) dan keladi.
  */
 import type { OqimActivity, OqimConfig, OqimFeedbackKind, OqimFilterGroup, OqimMood, OqimProfile, OqimSettings, OqimSource } from '@zornavo/shared';
@@ -249,16 +250,31 @@ export function feedbackDeltas(
             : earlySkip
               ? cfg.feedback.earlySkip
               : cfg.feedback.skip;
+  return deltasFor(c, f);
+}
+
+type DeltaKeys = Pick<Candidate, 'primaryArtistId' | 'genreId' | 'moodIds' | 'features'>;
+
+function deltasFor(c: DeltaKeys, f: { artist: number; genre: number; mood: number; bucket: number }, extraArtistIds: string[] = []): Weights {
   const k = weightKeys(c);
   const out: Weights = {};
   const add = (keys: string[], v: number) => {
     for (const key of keys) out[key] = (out[key] ?? 0) + v;
   };
   add(k.artist, f.artist);
+  add(extraArtistIds.filter((a) => a !== c.primaryArtistId).map((a) => `a:${a}`), f.artist / 2);
   add(k.genre, f.genre);
   add(k.mood, f.mood);
   add(k.bucket, f.bucket);
   return out;
+}
+
+/**
+ * Urug' trek → boshlang'ich og'irliklar (`oqim_config.seed`): asosiy ijrochi to'liq, feat. ijrochilar yarim og'irlik,
+ * janr, kayfiyat teglari va tempo/energiya bucket'lari. Keyingi fikr-mulohaza bularni odatdagidek so'ndiradi.
+ */
+export function seedDeltas(c: DeltaKeys & Pick<Candidate, 'artistIds'>, cfg: OqimConfig): Weights {
+  return applyDeltas({}, deltasFor(c, cfg.seed, c.artistIds), 1);
 }
 
 /** Yangi og'irliklar: eskilari `decay` bilan so'nadi, deltalar qo'shiladi; |w| ≤ 10, ~0 lar tashlanadi. */
