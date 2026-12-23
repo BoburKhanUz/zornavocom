@@ -63,6 +63,10 @@ export const uzGaps = {
     fixTitle: 'Arizani tuzatish', needsChangesBody: "Moderator arizangizga tuzatish kiritishni so'radi. Ma'lumotlarni qayta to'ldirib yuboring.",
     rejectedBody: "Oldingi arizangiz rad etildi. Sababni o'qib, yangi ariza topshirishingiz mumkin.", moderatorNote: 'Moderator izohi', noNote: "Izoh qoldirilmagan.",
   },
+  commentsX: {
+    pin: 'Mahkamlash', unpin: 'Mahkamlashni olish', hide: 'Yashirish', unhide: "Qayta ko'rsatish", pinned: 'Mahkamlangan', hidden: 'Yashirilgan',
+    done: { pin: 'Izoh trek sahifasida birinchi turadi', unpin: 'Mahkamlash olindi', hide: 'Izoh tinglovchilardan yashirildi', unhide: "Izoh yana ko'rinadi" },
+  },
   claims: {
     title: 'Bu mening sahifam', subtitle: "Platformada sahifangiz allaqachon bormi? Toping va hujjatlar bilan egalik so'rovini yuboring — moderator tasdiqlagach sahifa sizga biriktiriladi.",
     mine: "Mening so'rovlarim", search: 'Artist sahifasini qidirish', searchHint: 'Kamida 2 harf', searchPlaceholder: 'Sahna nomi…', noMatches: "Egasi yo'q bunday sahifa topilmadi",

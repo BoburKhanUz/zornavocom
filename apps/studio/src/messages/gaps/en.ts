@@ -66,6 +66,10 @@ export const enGaps: DeepStrings<typeof uzGaps> = {
     fixTitle: 'Fix your application', needsChangesBody: 'A moderator asked you to make changes to your application. Fill in the details again and resubmit.',
     rejectedBody: 'Your previous application was rejected. Read the reason — you can submit a new application.', moderatorNote: 'Moderator’s note', noNote: 'No note was left.',
   },
+  commentsX: {
+    pin: 'Pin', unpin: 'Unpin', hide: 'Hide', unhide: 'Show again', pinned: 'Pinned', hidden: 'Hidden',
+    done: { pin: 'The comment now shows first on the track page', unpin: 'Comment unpinned', hide: 'Comment hidden from listeners', unhide: 'Comment is visible again' },
+  },
   claims: {
     title: 'This is my page', subtitle: 'Already have a page on the platform? Find it and send an ownership request with documents — once a moderator approves it, the page is linked to you.',
     mine: 'My requests', search: 'Search artist pages', searchHint: 'At least 2 letters', searchPlaceholder: 'Stage name…', noMatches: 'No unclaimed page with that name',
