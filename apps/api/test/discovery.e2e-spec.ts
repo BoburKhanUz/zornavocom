@@ -6,12 +6,13 @@
 import { after, before, describe, it } from 'node:test';
 import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { homeFeedSchema, searchResultSchema, chartSchema, collectionDetailSchema, genreDetailSchema, trackLyricsSchema, radioBatchSchema, recommendationsSchema } from '@zornavo/shared';
+import { DISCOVERY_CACHE_TAGS, homeFeedSchema, searchResultSchema, chartSchema, collectionDetailSchema, genreDetailSchema, trackLyricsSchema, radioBatchSchema, recommendationsSchema } from '@zornavo/shared';
 import { isoDate, lastCompletePeriod, previousPeriod, addDays } from '../src/charts/chart-period';
 import { DiscoveryCacheService } from '../src/discovery/common/discovery-cache.service';
 import { DiscoveryJobsService } from '../src/discovery/discovery-jobs.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SettingsService } from '../src/settings/settings.service';
+import { seedVideos } from './video-search-fixtures';
 import { bearer, eventually, grantPermissions, makeUser, seedCatalog, seedDailyStats, seedPlays, type Catalog } from './discovery-fixtures';
 import { bootApp, flushRedis, injector, resetDb, type Inject } from './utils';
 
@@ -289,7 +290,28 @@ describe('Kashfiyot (discovery)', () => {
       expect((await http({ method: 'GET', url: `/search?q=${'a'.repeat(101)}` })).statusCode).toBe(400);
       expect((await http({ method: 'GET', url: `/search?q=a&cursor=${p1.nextCursor}` })).json().code).toBe('INVALID_CURSOR');
       expect((await http({ method: 'GET', url: '/search?q=a&type=track&cursor=bogus' })).json().code).toBe('INVALID_CURSOR');
-      expect((await http({ method: 'GET', url: '/search?q=a&type=video' })).statusCode).toBe(400);
+      expect((await http({ method: 'GET', url: '/search?q=a&type=label' })).statusCode).toBe(400);
+    });
+
+    it('klip/videolar (W34): bo\'lim, lotin/kirill, explicit, hudud, holat va reliz vaqti, janr filtri', async () => {
+      const v = await seedVideos(prisma, c);
+      await app.get(DiscoveryCacheService).invalidate([DISCOVERY_CACHE_TAGS.search]);
+      const ids = (s: { videos: { id: string }[] }) => s.videos.map((x) => x.id);
+      const q = async (qs: string, headers: Record<string, string> = {}) => searchResultSchema.parse((await http({ method: 'GET', url: `/search?${qs}`, headers })).json());
+      const klip = await q('q=klip&type=video');
+      expect(klip.engine).toBe('db');
+      expect(ids(klip)).toEqual(expect.arrayContaining([v.clip, v.explicit]));
+      for (const hidden of [v.kz, v.draft, v.future]) expect(ids(klip)).not.toContain(hidden);
+      expect(klip.tracks).toEqual([]); // aniq type — faqat videolar
+      expect(ids(await q('q=klip&type=video&explicit=false'))).not.toContain(v.explicit);
+      expect(ids(await q('q=klip&type=video', bearer(kid.token)))).not.toContain(v.explicit);
+      // Artist nomi bo'yicha (type=all — videolar bo'limi), kirill so'rov
+      expect(ids(await q('q=shahzoda'))).toEqual(expect.arrayContaining([v.clip, v.live]));
+      expect(ids(await q(`q=${encodeURIComponent('Ўзбегим')}&type=video`))[0]).toBe(v.clip);
+      expect((await q('q=shahzoda&genre=rap')).videos).toEqual([]);
+      const card = klip.videos.find((x) => x.id === v.clip)!;
+      expect(card).toMatchObject({ title: 'Oʻzbegim (klip)', source: 'youtube', trackId: c.t1 });
+      expect(card.artists[0].id).toBe(c.shahzoda);
     });
 
     it('avtoto\'ldirish va so\'nggi qidiruvlar (faqat egasi, cheklangan)', async () => {
@@ -325,7 +347,7 @@ describe('Kashfiyot (discovery)', () => {
       const r = await http({ method: 'POST', url: '/admin/search/reindex', headers: bearer(staff.token), payload: { entity: 'track' } });
       expect(r.statusCode).toBe(503);
       expect(r.json().code).toBe('SEARCH_UNAVAILABLE');
-      expect((await http({ method: 'POST', url: '/admin/search/reindex', headers: bearer(staff.token), payload: { entity: 'video' } })).statusCode).toBe(400);
+      expect((await http({ method: 'POST', url: '/admin/search/reindex', headers: bearer(staff.token), payload: { entity: 'label' } })).statusCode).toBe(400);
     });
   });
 
