@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: 'ZoʻrNavo Studio', template: '%s · ZoʻrNavo Studio' },
     description: t('app.metaDescription'),
     robots: { index: false, follow: false },
-    icons: { icon: '/icon.svg' },
+    icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
   };
 }
 

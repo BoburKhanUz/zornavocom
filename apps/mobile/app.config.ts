@@ -58,7 +58,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: `com.zornavo.app${suffix}`,
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: BG },
+    // Belgi xavfsiz zonada (markazdan ≤0.295·kanvas): doira/tomchi/squircle niqoblari kesmaydi. Monoxrom — Android 13+ mavzuli ikonkalar.
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', monochromeImage: './assets/adaptive-icon-monochrome.png', backgroundColor: BG },
     allowBackup: false,
     predictiveBackGestureEnabled: true,
     intentFilters: [
@@ -94,10 +95,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-web-browser',
     // Kliplar: fon ijrosi va PiP faqat Premium uchun yoqiladi (player.staysActiveInBackground ilovada boshqariladi).
     ['expo-video', { supportsBackgroundPlayback: true, supportsPictureInPicture: true }],
-    ['expo-notifications', { color: '#facc15' }],
+    ['expo-notifications', { icon: './assets/notification-icon.png', color: '#facc15' }],
     [
       'expo-splash-screen',
-      { backgroundColor: BG, image: './assets/splash-icon.png', imageWidth: 160 },
+      // splash-icon.png: belgi + "ZoʻrNavo" yozuvi kvadrat ichidagi doirada (Android 12+ ikonka niqobi kesmasligi uchun).
+      { backgroundColor: BG, image: './assets/splash-icon.png', imageWidth: 200 },
     ],
     'expo-status-bar',
     [

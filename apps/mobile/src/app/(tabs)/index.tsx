@@ -20,6 +20,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { CardRowSkeleton, Skeleton, TrackRowSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
+import { ZornavoMark } from '@/components/ui/ZornavoMark';
 import { playTracks } from '@/features/playback';
 import { LegalBanner } from '@/features/legal/LegalBanner';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
@@ -41,13 +42,7 @@ function greetingKey(h: number) {
 }
 
 function Logo() {
-  return (
-    <LinearGradient colors={['#fde047', '#f59e0b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo} accessible accessibilityLabel="ZoʻrNavo" accessibilityRole="image">
-      <Text variant="heading" color={colors.onAccent} style={styles.logoZ} maxFontSizeMultiplier={1}>
-        Z
-      </Text>
-    </LinearGradient>
-  );
+  return <ZornavoMark size={40} accessibilityLabel="ZoʻrNavo" />;
 }
 
 function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> }) {
@@ -216,8 +211,6 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 16 },
   tablet: { maxWidth: 1000, width: '100%', alignSelf: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, height: 52 },
-  logo: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', shadowColor: colors.accent, shadowOpacity: 0.35, shadowRadius: 12, elevation: 6 },
-  logoZ: { fontFamily: 'Inter_900Black', fontSize: 22, lineHeight: 26 },
   greeting: { paddingHorizontal: 16, marginTop: 12, marginBottom: 20 },
   heroWrap: { marginHorizontal: 16 },
   hero: { borderRadius: radius.xl, padding: 22, paddingTop: 24, gap: 8, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, minHeight: 270 },

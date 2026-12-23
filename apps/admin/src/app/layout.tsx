@@ -10,7 +10,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'ZoʻrNavo Admin', template: '%s · ZoʻrNavo Admin' },
   robots: { index: false, follow: false },
-  icons: { icon: '/icon.svg' },
+  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
 };
 
 export const viewport: Viewport = { themeColor: '#09090b', width: 'device-width', initialScale: 1 };
