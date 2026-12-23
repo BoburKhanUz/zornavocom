@@ -209,14 +209,24 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     const redis = app.get(REDIS);
     await redis.del(`dc:tag:album:${album.id}`, `dc:tag:track:${track.id}`, `dc:tag:artist:${owner.id}`);
 
+    // Navbatga qo'yilgan qidiruv vazifalarini yozib olamiz: parallel integratsiya suite'laridagi search worker ularni
+    // darhol olib ketishi mumkin (removeOnComplete) — navbat holatini tekshirish poyga holatiga sezgir edi.
+    const producer = (mods.dispatcher as any).catalog.search;
+    const enqueued: any[] = [];
+    const origEnqueue = producer.enqueue.bind(producer);
+    producer.enqueue = async (job: any) => {
+      enqueued.push(job);
+      await origEnqueue(job);
+    };
     const out = await mods.dispatcher.run();
+    producer.enqueue = origEnqueue;
     expect(out.goLive).toBeGreaterThanOrEqual(2);
     expect((await prisma.album.findUnique({ where: { id: album.id } })).status).toBe('published');
     expect((await prisma.track.findUnique({ where: { id: track.id } })).status).toBe('published');
     expect((await prisma.album.findUnique({ where: { id: future.id } })).status).toBe('scheduled');
     for (const tag of [`album:${album.id}`, `track:${track.id}`, `artist:${owner.id}`, 'home', 'search']) expect(await redis.get(`dc:tag:${tag}`)).toBeTruthy();
-    const jobs = await mods.queues.queue('search-index').getJobs(['waiting', 'delayed', 'prioritized']);
-    expect(jobs.some((j: any) => j.data?.op === 'upsert' && j.data?.entity === 'album' && j.data.ids.includes(album.id))).toBe(true);
+    expect(enqueued.some((j) => j.op === 'upsert' && j.entity === 'album' && j.ids.includes(album.id))).toBe(true);
+    expect(enqueued.some((j) => j.op === 'upsert' && j.entity === 'track' && j.ids.includes(track.id))).toBe(true);
     expect((await mods.dispatcher.run()).goLive).toBe(0); // idempotent
   });
 
