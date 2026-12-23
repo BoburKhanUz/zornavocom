@@ -88,11 +88,18 @@ export function isIdempotentRequest(method: string, headers?: Record<string, str
   return hasIdempotencyKey(headers);
 }
 
-/** Javob qayta urinishga loyiqmi: `503 OVERLOADED` (yoki Retry-After'li 503) va Retry-After'li `429`. */
+/** Umumiy (throttler) `429` kodi. Boshqa kodli 429 — biznes kvotasi, server bandligi emas. */
+export const GENERIC_RATE_LIMIT_CODE = 'TOO_MANY_REQUESTS';
+
+/**
+ * Javob qayta urinishga loyiqmi: `503 OVERLOADED` (yoki Retry-After'li 503) va Retry-After'li umumiy `429`.
+ * O'z kodi bor 429 (`SKIP_LIMIT_REACHED`, OTP/izoh limitlari ...) — kvota: qayta yuborish foyda bermaydi va
+ * "server band" deb ko'rsatilmaydi (chaqiruvchi o'z xabarini ko'rsatadi).
+ */
 export function isRetryableSignal(s: RetrySignal, nowMs: number = Date.now()): boolean {
   const retryAfter = parseRetryAfterMs(s.retryAfter, nowMs);
   if (s.status === 503) return s.code === OVERLOADED_ERROR_CODE || retryAfter !== null;
-  if (s.status === 429) return retryAfter !== null;
+  if (s.status === 429) return retryAfter !== null && (s.code == null || s.code === GENERIC_RATE_LIMIT_CODE);
   return false;
 }
 

@@ -137,7 +137,7 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
           body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
           signal: opts.signal,
         }),
-      async (r) => ({ status: r.status, code: r.status === 503 ? await r.clone().json().then((j: { code?: string }) => j?.code ?? null, () => null) : null, retryAfter: r.headers.get('retry-after') }),
+      async (r) => ({ status: r.status, code: r.status === 503 || r.status === 429 ? await r.clone().json().then((j: { code?: string }) => j?.code ?? null, () => null) : null, retryAfter: r.headers.get('retry-after') }),
       { ...retryOverrides, method, headers, idempotent: opts.idempotent, onGiveUp: (info) => overloadedHandler?.(info) },
     );
     if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('/auth/')) {
