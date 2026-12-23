@@ -167,10 +167,12 @@ export function contentApi(c: Client) {
       case 'catalog.revert':
         await c.post(`/admin/catalog/history/${target}/revert`, {});
         break;
-      case 'catalog.import':
+      case 'catalog.import': {
         if (typeof p.csv !== 'string') throw new Error('CSV_REQUIRED');
-        await c.post('/admin/catalog/import', { csv: p.csv, dryRun: p.dryRun === true });
-        break;
+        // Javobdagi jobId — import sahifasi holatini kuzatadi (GET /admin/catalog/import/:id).
+        const r = await c.post<{ jobId?: string }>('/admin/catalog/import', { csv: p.csv, dryRun: p.dryRun === true });
+        return { ok: true, ...(r?.jobId ? { jobId: r.jobId } : {}) } as { ok: true };
+      }
       case 'duplicates.dismiss':
         await c.post(`/admin/catalog/duplicates/${target}/dismiss`, {});
         break;

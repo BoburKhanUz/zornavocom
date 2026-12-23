@@ -3,6 +3,7 @@ import { financeRu } from './ext/finance';
 import { opsRu } from './ext/ops';
 import { securityRu } from './ext/security';
 import { royaltyRu } from './ext/royalty';
+import { gapsRu } from './ext/gaps';
 import type { AdminMessages } from './uz';
 
 export const ru: DeepStrings<AdminMessages> = {
@@ -213,6 +214,7 @@ export const ru: DeepStrings<AdminMessages> = {
   audit: { title: 'Журнал аудита', subtitle: 'Все важные действия администраторов и системы', exportCsv: 'Экспорт CSV', details: 'Подробности', since: 'Период' },
   xFinance: financeRu,
   xOps: opsRu,
+  xGaps: gapsRu,
   xSecurity: securityRu,
   xRoyalty: royaltyRu,
   integrations: {

@@ -190,6 +190,7 @@ export class AdminAdsController {
   async createCreative(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(adCreativeUpsertSchema) b: z.infer<typeof adCreativeUpsertSchema>): Promise<AdCreativeView> {
     await this.mustCampaign(id);
     if (b.assetId) await this.mustAsset(b.assetId);
+    if (b.status === 'approved') await this.mustUploadedAsset(b.assetId ?? null);
     const cr = await this.prisma.adCreative.create({ data: { campaignId: id, ...creativeData(b) } });
     return creativeView(cr);
   }
@@ -201,6 +202,9 @@ export class AdminAdsController {
     const cur = await this.prisma.adCreative.findFirst({ where: { id: cid, deletedAt: null } });
     if (!cur) throw Errors.notFound('Kreativ topilmadi');
     if (b.assetId) await this.mustAsset(b.assetId);
+    // Tasdiqlangan kreativ doim yuklangan faylga ega bo'lishi shart (faylsiz reklama tinglovchiga bo'sh chiqardi).
+    const nextStatus = b.status ?? cur.status;
+    if (nextStatus === 'approved' && (b.status === 'approved' || b.assetId !== undefined)) await this.mustUploadedAsset(b.assetId !== undefined ? (b.assetId ?? null) : cur.assetId);
     const cr = await this.prisma.adCreative.update({ where: { id: cid }, data: creativeData(b) });
     return creativeView(cr);
   }
@@ -235,6 +239,12 @@ export class AdminAdsController {
   private async mustAsset(id: string) {
     const a = await this.prisma.mediaAsset.findFirst({ where: { id, usage: 'ad_creative', deletedAt: null }, select: { id: true } });
     if (!a) throw Errors.badRequest('ASSET_INVALID', 'Fayl topilmadi yoki reklama kreativi emas');
+  }
+
+  /** Tasdiqlash uchun: kreativ fayli yuklangan (storage'da tekshirilgan) bo'lishi shart. */
+  private async mustUploadedAsset(id: string | null) {
+    const a = id ? await this.prisma.mediaAsset.findFirst({ where: { id, usage: 'ad_creative', deletedAt: null, status: { in: ['uploaded', 'processing', 'ready'] } }, select: { id: true } }) : null;
+    if (!a) throw Errors.conflict('CREATIVE_ASSET_REQUIRED', 'Tasdiqlash uchun kreativ fayli yuklangan bo\'lishi kerak');
   }
 
   private async resolveAdvertiser(id: string | null, name?: string): Promise<string | null> {

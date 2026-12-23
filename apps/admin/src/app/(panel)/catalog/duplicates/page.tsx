@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Fingerprint, GitMerge, X } from 'lucide-react';
 import { Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, ErrorState, PageHeader, Skeleton, cn, formatCompact, formatDuration, formatPercent, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { ManualMergeCard } from './manual-merge';
 import { getApi } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
 import { useSession } from '@/components/session';
@@ -80,6 +81,7 @@ export default function DuplicatesPage() {
           toast.success(t('duplicates.merged'));
         }}
       />
+      <ManualMergeCard />
     </>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import type { ApprovalRequest } from '@zornavo/shared';
@@ -12,6 +13,7 @@ import { errorText } from '@/lib/api-ext/error-text';
 import { ADMIN_ACCOUNTS } from '@/lib/mock-data';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
+import { OneTimeSecretDialog, type OneTimeSecret } from '@/components/one-time-secret';
 
 export default function ApprovalsPage() {
   const { t, locale } = useT();
@@ -20,13 +22,18 @@ export default function ApprovalsPage() {
   const qc = useQueryClient();
   const stepUp = useStepUp();
   const admins = useResource('admins');
+  // Bir martalik xodim 2FA tokeni (admins.create / staff.mfa_reset tasdig'i) — faqat komponent holatida.
+  const [secret, setSecret] = useState<OneTimeSecret | null>(null);
   const who = (id: string | null) => (id ? admins.data?.find((a) => a.id === id)?.displayName ?? ADMIN_ACCOUNTS.find((a) => a.id === id)?.displayName ?? id.slice(0, 8) : '—');
   const decide = async (r: ApprovalRequest, ok: boolean) => {
     if (!(await stepUp(r.action === 'royalties.approve' ? 'royalties.approve' : 'roles.change'))) return;
     try {
-      const res = await api.decideApproval(r.id, ok);
+      const { enrolment, ...res } = await api.decideApproval(r.id, ok);
+      // Token keshga tushmaydi: ro'yxatga faqat so'rov holati yoziladi.
       qc.setQueryData<ApprovalRequest[]>(['res', 'approvals'], (l) => l?.map((x) => (x.id === res.id ? res : x)));
       toast.success(ok ? t('approvals.approvedMsg') : t('approvals.rejectedMsg'));
+      if (enrolment) setSecret({ subject: r.summary, token: enrolment.token, expiresAt: enrolment.expiresAt });
+      if (ok && (r.action === 'admins.create' || r.action === 'staff.mfa_reset')) void qc.invalidateQueries({ queryKey: ['res', 'admins'] });
     } catch (e) { toast.error(errorCode(e) === 'FOUR_EYES_SELF' ? t('royalties.ownRequest') : errorText(e, t)); }
   };
   return (
@@ -50,6 +57,7 @@ export default function ApprovalsPage() {
           ? <span className="flex gap-1"><Button size="sm" onClick={() => void decide(r, true)}><Check /> {t('approvals.approve')}</Button><Button size="sm" variant="ghost" onClick={() => void decide(r, false)}><X /> {t('approvals.reject')}</Button></span>
           : <Tooltip content={t('royalties.ownRequest')}><span><Button size="sm" variant="ghost" disabled>{t('approvals.approve')}</Button></span></Tooltip>)}
       />
+      <OneTimeSecretDialog secret={secret} onClose={() => setSecret(null)} />
     </>
   );
 }

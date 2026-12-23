@@ -11,6 +11,7 @@ import { errorText } from '@/lib/api-ext/error-text';
 import { ROYALTY_UI_STAGES, royaltyStatusLabel, royaltyUiStage } from '@/lib/royalty';
 import { useSession } from '@/components/session';
 import { PayoutAccountsCard } from './payout-accounts-card';
+import { HoldsCard, MarkFailedDialog, RevenueInputsCard, StatementDialog } from './royalty-extras';
 
 const prevMonth = () => {
   const d = new Date();
@@ -32,6 +33,8 @@ export function RealRoyalties() {
   const [selected, setSelected] = useState<string | null>(null);
   const [month, setMonth] = useState(prevMonth);
   const [busy, setBusy] = useState<string | null>(null);
+  const [statement, setStatement] = useState<string | null>(null);
+  const [failBatch, setFailBatch] = useState<string | null>(null);
   useEffect(() => {
     if (!selected && periods.data?.[0]) setSelected(periods.data[0].id);
   }, [periods.data, selected]);
@@ -142,7 +145,7 @@ export function RealRoyalties() {
                     <tbody className="divide-y divide-line tabular">
                       {runDetail.data.statements.map((s) => (
                         <tr key={s.id}>
-                          <td className="px-5 py-2.5"><span className="font-medium text-fg">{s.holderName}</span> <Badge className="ml-1">{t(`xRoyalty.holderTypes.${s.holderType}`)}</Badge></td>
+                          <td className="px-5 py-2.5"><button type="button" className="font-medium text-fg underline-offset-2 hover:text-accent hover:underline" onClick={() => setStatement(s.id)}>{s.holderName}</button> <Badge className="ml-1">{t(`xRoyalty.holderTypes.${s.holderType}`)}</Badge></td>
                           <td className="px-3 py-2.5 text-right">{formatNumber(s.countedPlays + s.heldPlays, locale)}</td>
                           <td className="hidden px-3 py-2.5 text-right text-fg-muted sm:table-cell">{(s.sharePpm / 10_000).toFixed(2)}%</td>
                           <td className="whitespace-nowrap px-4 py-2.5 text-right sm:px-5">{formatUzs(minorToUzs(s.amountMinor), locale)}{s.heldAmountMinor !== '0' && <span className="block text-xs text-amber-300">{t('xRoyalty.held')}: {formatUzs(minorToUzs(s.heldAmountMinor), locale)}</span>}</td>
@@ -185,6 +188,7 @@ export function RealRoyalties() {
                       <>
                         <Button size="sm" variant="ghost" onClick={() => void act('csv', () => opsApi().downloadPayoutCsv(b.approvalId), t('xRoyalty.downloaded'))}><Download /> CSV</Button>
                         <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => void act('paid', () => opsApi().markPaid(b.approvalId), t('xRoyalty.marked'))}>{t('xRoyalty.markPaid')}</Button>
+                        <Button size="sm" variant="danger-ghost" disabled={busy !== null} onClick={() => setFailBatch(b.approvalId)}>{t('xGaps.royalty.markFailed')}</Button>
                       </>
                     )}
                   </li>
@@ -195,7 +199,11 @@ export function RealRoyalties() {
           )}
         </>
       )}
+      {detail.data && <RevenueInputsCard periodId={detail.data.id} inputs={detail.data.revenueInputs} locked={locked} />}
+      <HoldsCard />
       {can('payouts.execute') && <PayoutAccountsCard />}
+      <StatementDialog statementId={statement} onClose={() => setStatement(null)} />
+      <MarkFailedDialog batchId={failBatch} onClose={() => setFailBatch(null)} onDone={() => void refresh()} />
     </>
   );
 }

@@ -5,11 +5,11 @@ import { DEFAULT_ROLE_PERMISSIONS, FOUR_EYES_ACTIONS, type AdminMe, type AdminPe
  * (har bir endpoint o'z ruxsatini talab qiladi). UI'da yashirilgan amal API'da ham rad etiladi.
  */
 export type SectionId =
-  | 'dashboard' | 'analytics' | 'moderation' | 'catalog' | 'import' | 'duplicates' | 'history'
+  | 'dashboard' | 'analytics' | 'moderation' | 'catalog' | 'media' | 'import' | 'duplicates' | 'history'
   | 'home' | 'playlists' | 'premieres' | 'banners' | 'pages' | 'translations'
   | 'users' | 'support' | 'privacy' | 'artists' | 'contracts'
   | 'fraud' | 'copyright' | 'plans' | 'payments' | 'royalties' | 'finance'
-  | 'ads' | 'notifications' | 'health' | 'flags' | 'settings'
+  | 'ads' | 'advertisers' | 'notifications' | 'health' | 'flags' | 'settings'
   | 'admins' | 'roles' | 'approvals' | 'logins' | 'ip' | 'audit' | 'integrations';
 
 export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
@@ -17,6 +17,7 @@ export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   analytics: 'analytics.view',
   moderation: 'moderation.review',
   catalog: 'catalog.read',
+  media: 'catalog.read',
   import: 'catalog.import',
   duplicates: 'catalog.merge',
   history: 'catalog.read',
@@ -38,6 +39,7 @@ export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   royalties: 'royalty.read',
   finance: 'billing.read',
   ads: 'ads.manage',
+  advertisers: 'ads.manage',
   notifications: 'notifications.send',
   health: 'ops.view',
   flags: 'flags.manage',
@@ -72,11 +74,11 @@ export function canAccessSection(me: MeLike, section: SectionId): boolean {
 /** URL yo'lidan bo'limni aniqlaydi (eng uzun mos prefiks). */
 export const SECTION_PATHS: [string, SectionId][] = (
   [
-    ['/', 'dashboard'], ['/analytics', 'analytics'], ['/moderation', 'moderation'], ['/catalog', 'catalog'], ['/catalog/import', 'import'],
+    ['/', 'dashboard'], ['/analytics', 'analytics'], ['/moderation', 'moderation'], ['/catalog', 'catalog'], ['/catalog/media', 'media'], ['/catalog/import', 'import'],
     ['/catalog/duplicates', 'duplicates'], ['/catalog/history', 'history'], ['/editorial/home', 'home'], ['/editorial/playlists', 'playlists'],
     ['/editorial/premieres', 'premieres'], ['/editorial/banners', 'banners'], ['/editorial/pages', 'pages'], ['/editorial/translations', 'translations'],
     ['/users', 'users'], ['/support', 'support'], ['/privacy', 'privacy'], ['/artists', 'artists'], ['/contracts', 'contracts'], ['/fraud', 'fraud'],
-    ['/copyright', 'copyright'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/finance', 'finance'], ['/ads', 'ads'],
+    ['/copyright', 'copyright'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/finance', 'finance'], ['/ads', 'ads'], ['/ads/advertisers', 'advertisers'],
     ['/notifications', 'notifications'], ['/ops/health', 'health'], ['/ops/flags', 'flags'], ['/settings', 'settings'], ['/security/admins', 'admins'],
     ['/security/roles', 'roles'], ['/security/approvals', 'approvals'], ['/security/logins', 'logins'], ['/security/ip', 'ip'], ['/audit', 'audit'],
     ['/integrations', 'integrations'],

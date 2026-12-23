@@ -3,6 +3,7 @@ import { financeEn } from './ext/finance';
 import { opsEn } from './ext/ops';
 import { securityEn } from './ext/security';
 import { royaltyEn } from './ext/royalty';
+import { gapsEn } from './ext/gaps';
 import type { AdminMessages } from './uz';
 
 export const en: DeepStrings<AdminMessages> = {
@@ -213,6 +214,7 @@ export const en: DeepStrings<AdminMessages> = {
   audit: { title: 'Audit log', subtitle: 'All significant admin and system actions', exportCsv: 'Export CSV', details: 'Details', since: 'Period' },
   xFinance: financeEn,
   xOps: opsEn,
+  xGaps: gapsEn,
   xSecurity: securityEn,
   xRoyalty: royaltyEn,
   integrations: {

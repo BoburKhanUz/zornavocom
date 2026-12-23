@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Activity, BadgeDollarSign, BarChart3, BellRing, Copy, CreditCard, FileClock, FileSignature, FileText, Flag, Gavel, Globe2, History, Home, KeyRound, Languages, LayoutDashboard,
-  LifeBuoy, ListMusic, Plug, Lock, Megaphone, Mic2, Music, Network, Package, PlayCircle, ScrollText, Settings, ShieldAlert, ShieldCheck, Sparkles, UploadCloud, UserCog, Users, Wallet,
+  Building, Clapperboard, LifeBuoy, ListMusic, Plug, Lock, Megaphone, Mic2, Music, Network, Package, PlayCircle, ScrollText, Settings, ShieldAlert, ShieldCheck, Sparkles, UploadCloud, UserCog, Users, Wallet,
 } from 'lucide-react';
 import type { AdminKey } from './i18n';
 import type { SectionId } from './permissions';
@@ -17,6 +17,7 @@ export const NAV: NavGroupDef[] = [
   { id: 'content', label: 'nav.groupContent', items: [
     { id: 'moderation', href: '/moderation', icon: ShieldCheck, label: 'nav.moderation', keywords: 'queue approve reject' },
     { id: 'catalog', href: '/catalog', icon: Music, label: 'nav.catalog', keywords: 'artists albums tracks genres' },
+    { id: 'media', href: '/catalog/media', icon: Clapperboard, label: 'xGaps.nav.media', keywords: 'video clip youtube ringtone' },
     { id: 'import', href: '/catalog/import', icon: UploadCloud, label: 'nav.import', keywords: 'csv zip bulk' },
     { id: 'duplicates', href: '/catalog/duplicates', icon: Copy, label: 'nav.duplicates', keywords: 'merge' },
     { id: 'history', href: '/catalog/history', icon: History, label: 'nav.history', keywords: 'diff revert' },
@@ -50,6 +51,7 @@ export const NAV: NavGroupDef[] = [
   ] },
   { id: 'growth', label: 'nav.groupGrowth', items: [
     { id: 'ads', href: '/ads', icon: Megaphone, label: 'nav.ads' },
+    { id: 'advertisers', href: '/ads/advertisers', icon: Building, label: 'xGaps.nav.advertisers', keywords: 'advertiser brand stir' },
     { id: 'notifications', href: '/notifications', icon: BellRing, label: 'nav.notifications', keywords: 'push' },
   ] },
   { id: 'ops', label: 'nav.groupOps', items: [
