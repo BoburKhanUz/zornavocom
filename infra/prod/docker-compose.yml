@@ -287,6 +287,9 @@ services:
       PLAYMOBILE_ORIGINATOR: ${PLAYMOBILE_ORIGINATOR:-}
       ONLINEGROUP_API_URL: ${ONLINEGROUP_API_URL:-https://sms.onlinegroup.uz}
       ONLINEGROUP_TOKEN: ${ONLINEGROUP_TOKEN:-}
+      # API xatlarni `mail` navbatiga qo'yadi, worker yuboradi. Worker ishga tushishda SMTP sozlamasini tekshiradi
+      # (yiqilmaydi: /health status=degraded + zornavo_worker_smtp_ready gauge, WorkerSmtpNotReady ogohlantirishi).
+      MAIL_TRANSPORT: queue
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

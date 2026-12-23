@@ -6,6 +6,7 @@ import type { Logger } from 'pino';
 import { WORKER_QUEUE_LIST } from '@zornavo/shared';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { WorkerConfig } from '../config/worker-config.service';
+import { SmtpHealthService, type SmtpStatus } from '../mail/smtp-health';
 import { LOGGER } from './logger';
 import { WorkerMetrics } from './metrics';
 import { BULL_CONNECTION, QueueService } from './queues';
@@ -27,6 +28,7 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
     private readonly config: WorkerConfig,
     @Inject(BULL_CONNECTION) private readonly redis: Redis,
     @Inject(LOGGER) private readonly logger: Logger,
+    private readonly smtp: SmtpHealthService,
   ) {}
 
   private authorized(header: string | undefined): boolean {
@@ -44,12 +46,19 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
     }
   }
 
-  async health(): Promise<{ ok: boolean; redis: boolean; db: boolean }> {
+  /**
+   * `ok` (HTTP 200/503) faqat Redis va PostgreSQL'ga bog'liq — SMTP yo'qligi konteynerni qayta ishga tushirmasligi kerak.
+   * SMTP tayyor bo'lmasa `status: 'degraded'` (xatlar navbatda kutadi).
+   */
+  async health(): Promise<{ ok: boolean; status: 'ok' | 'degraded' | 'down'; redis: boolean; db: boolean; smtp: Pick<SmtpStatus, 'state' | 'missing'> }> {
     const [redis, db] = await Promise.all([
       this.redis.ping().then((r) => r === 'PONG').catch(() => false),
       this.prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
     ]);
-    return { ok: redis && db, redis, db };
+    const { state, missing } = this.smtp.current();
+    const ok = redis && db;
+    const smtpOk = state === 'ok' || state === 'not_required';
+    return { ok, status: !ok ? 'down' : smtpOk ? 'ok' : 'degraded', redis, db, smtp: { state, missing } };
   }
 
   async onApplicationBootstrap(): Promise<void> {

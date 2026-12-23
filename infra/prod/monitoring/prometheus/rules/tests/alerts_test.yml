@@ -87,3 +87,23 @@ tests:
               summary: "To'lov webhook'i /billing/webhooks/payme 5xx qaytarmoqda (3 ta / 10 daq)"
               description: "Provayder (Payme/Click/Uzum/Octo) qayta yuboradi, lekin obunalar faollashmayapti. Darhol tekshiring."
               runbook: "incident-response.md#tolov-webhooklari"
+
+  # SMTP: sozlanmagan holat 10 daqiqadan ko'p — ogohlantirish; tiklangan (1) instansiya — yo'q.
+  - interval: 1m
+    input_series:
+      - series: 'zornavo_worker_smtp_ready{job="worker", instance="worker-1", state="unconfigured"}'
+        values: '0x20'
+      - series: 'zornavo_worker_smtp_ready{job="worker", instance="worker-2", state="ok"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: WorkerSmtpNotReady
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: WorkerSmtpNotReady
+        exp_alerts:
+          - exp_labels: { severity: critical, instance: worker-1, state: unconfigured }
+            exp_annotations:
+              summary: "Worker SMTP tayyor emas (unconfigured) — email xatlari yuborilmayapti"
+              description: "Admin → Integratsiyalar → email.smtp (yoki SMTP_* env) ni tekshiring; worker /health status=degraded ko'rsatadi."
+              runbook: "incident-response.md#smtp-email"

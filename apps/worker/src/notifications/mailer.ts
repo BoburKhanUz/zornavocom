@@ -65,6 +65,27 @@ export class Mailer {
     return { t: this.transport.t, from };
   }
 
+  /**
+   * SMTP serveriga ulanish va autentifikatsiyani tekshiradi (xat yubormaydi). Xato matni/qiymatlari qaytarilmaydi.
+   */
+  async verify(timeoutMs = 10_000): Promise<boolean> {
+    try {
+      const { t } = await this.current();
+      const verify = (t as Partial<Transporter>).verify?.bind(t);
+      if (!verify) return true;
+      let timer: NodeJS.Timeout | undefined;
+      const timeout = new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), timeoutMs);
+        timer.unref();
+      });
+      const ok = await Promise.race([verify().then(() => true, () => false), timeout]);
+      if (timer) clearTimeout(timer);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
   async send(msg: MailMessage): Promise<{ messageId: string }> {
     const { t, from } = await this.current();
     const info = await t.sendMail({ from, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html });

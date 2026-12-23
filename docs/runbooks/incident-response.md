@@ -142,6 +142,17 @@ sinaydi; 429/5xx/timeout/401/403 → keyingi provayder. Bitta provayder ishlamas
 6. Webhook rad etilmoqda (`SmsWebhookRejected{reason}`) → `ONLINEGROUP_WEBHOOK_SECRET` / IP ro'yxati mosligi;
    webhook manzili: `https://api.zornavo.com/webhooks/sms/onlinegroup`.
 
+## SMTP (email)
+
+Ogohlantirish: `WorkerSmtpNotReady` (`zornavo_worker_smtp_ready == 0`, `state` yorlig'i: `unconfigured` | `unreachable`).
+Worker productionda `MAIL_TRANSPORT=queue` bo'lsa ishga tushishda va har 5 daqiqada SMTP sozlamasini tekshiradi;
+yiqilmaydi — `GET :9464/health` → `"status":"degraded"`, `smtp.missing` da yetishmayotgan maydon NOMLARI.
+
+1. `unconfigured`: admin → Integratsiyalar → `email.smtp` (host, port, user, password; `from` ixtiyoriy) yoki
+   `SMTP_*` env. Seyfga kiritilgach 5 daqiqa ichida o'zi tiklanadi (worker qayta ishga tushirish shart emas).
+2. `unreachable`: provayder holati, parol muddati, egress (587/465 port) va TLS; admin panelda "Tekshirish" tugmasi.
+3. Kutayotgan xatlar `mail` navbatida qayta uriniladi (5 urinish); tugaganlari dead-letter'da — tiklangach qayta yuboring.
+
 ## To'lov webhook'lari
 
 Ogohlantirishlar: `PaymentWebhook5xx` (critical), `PaymentWebhookAuthFailures`.

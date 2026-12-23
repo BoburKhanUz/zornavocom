@@ -119,6 +119,19 @@ groups:
           summary: "Navbat {{ $labels.queue }}: vazifalarning {{ $value | humanizePercentage }} xato/qayta urinish"
           runbook: "incident-response.md#navbat-tiqilishi"
 
+      - alert: WorkerSmtpNotReady
+        # Worker SMTP tekshiruvi (apps/worker/src/mail/smtp-health.ts): productionda MAIL_TRANSPORT=queue bo'lsa
+        # ishga tushishda va har 5 daqiqada. 0 — sozlanmagan yoki ulanib bo'lmadi: email tasdiqlash, parol tiklash
+        # va email bildirishnomalar navbatda kutadi.
+        expr: max by (instance, state) (zornavo_worker_smtp_ready == 0)
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Worker SMTP tayyor emas ({{ $labels.state }}) — email xatlari yuborilmayapti"
+          description: "Admin → Integratsiyalar → email.smtp (yoki SMTP_* env) ni tekshiring; worker /health status=degraded ko'rsatadi."
+          runbook: "incident-response.md#smtp-email"
+
       - alert: MalwareDetected
         expr: sum(increase(zornavo_media_malware_detected_total[1h])) > 0
         labels:

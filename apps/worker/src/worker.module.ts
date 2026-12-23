@@ -21,6 +21,7 @@ import { WorkerConfig } from './config/worker-config.service';
 import { DiscoveryProcessor } from './discovery/discovery.processor';
 import { DomainEventsProcessor } from './domain-events/domain-events.processor';
 import { MailProcessor } from './mail/mail.processor';
+import { SmtpHealthService } from './mail/smtp-health';
 import { ClamdScanner, DisabledScanner, MALWARE_SCANNER } from './media/clamav';
 import { MediaProcessor } from './media/media.processor';
 import { OutboxDispatcher } from './maintenance/dispatcher';
@@ -78,6 +79,7 @@ const PROCESSORS = [
     StorageService,
     ExpoPushClient,
     Mailer,
+    SmtpHealthService,
     OutboxDispatcher,
     StatsAggregator,
     PartitionMaintenance,
