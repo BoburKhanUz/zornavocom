@@ -1,3 +1,4 @@
+import { DislikesService } from '../../../api/src/recommendations/oqim/dislikes.service';
 import { Global, Module } from '@nestjs/common';
 import { ChartsService } from '../../../api/src/charts/charts.service';
 import { CatalogInvalidationService } from '../../../api/src/discovery/common/catalog-invalidation.service';
@@ -48,6 +49,7 @@ import { BULL_CONNECTION, createBullConnection, QueueService } from './queues';
     ChartsService,
     NeighboursStore,
     PopularityService,
+    DislikesService,
     RecommendationsService,
     DiscoveryJobsService,
   ],

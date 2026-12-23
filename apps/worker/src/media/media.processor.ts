@@ -22,6 +22,8 @@ import { analyzeLoudness, type LoudnessResult } from './loudness';
 import { audioStream, ffprobe, sniffFile, videoStream, type ProbeResult } from './probe';
 import { validateMedia } from './validation';
 import { computeWaveform } from './waveform';
+import { extractAudioFeatures } from './audio-features';
+import { QueueService } from '../common/queues';
 import { safeInput } from './ffmpeg-safety';
 
 /** Qayta ishlanadigan asl fayl turlari. */
@@ -79,6 +81,7 @@ export class MediaProcessor implements QueueProcessor {
     private readonly config: WorkerConfig,
     private readonly metrics: WorkerMetrics,
     @Inject(MALWARE_SCANNER) private readonly scanner: MalwareScanner,
+    private readonly queues: QueueService,
   ) {}
 
   handlers(): JobHandlers {
@@ -89,6 +92,8 @@ export class MediaProcessor implements QueueProcessor {
       [JOBS.transcodeRelease]: (d, ctx) => this.transcodeRelease(d, ctx),
       [JOBS.transcodeTrackRevision]: (d, ctx) => this.transcodeTrackRevision(d, ctx),
       [JOBS.transcodeVideo]: (d, ctx) => this.transcodeVideo(d, ctx),
+      [JOBS.audioFeaturesExtract]: (d, ctx) => this.audioFeaturesExtract(d, ctx),
+      [JOBS.audioFeaturesBackfill]: (d, ctx) => this.audioFeaturesBackfill(d, ctx),
     };
   }
 
@@ -139,7 +144,10 @@ export class MediaProcessor implements QueueProcessor {
     for (const id of d.trackIds) {
       const t = tracks.find((x) => x.id === id);
       const r = await this.ensureAudio(t?.audioAssetId ?? null, ctx);
-      if (r.status === 'ready') ready++;
+      if (r.status === 'ready') {
+        ready++;
+        if (t?.audioAssetId) await this.enqueueFeatures([id], t.audioAssetId, ctx);
+      }
       else failed.push({ trackId: id, code: r.code ?? r.status });
     }
     await this.recordProcessing(d.moderationItemId, { checkedAt: new Date().toISOString(), ready, failed });
@@ -180,6 +188,83 @@ export class MediaProcessor implements QueueProcessor {
       renditions: renditions.map((x) => x.videoQuality),
     });
     return r;
+  }
+
+  // ------------------------------------------------------------------ audio xususiyatlari (oqim)
+
+  /** Yangi audio: trek(lar) uchun xususiyatlar vazifasi (jobId asset bo'yicha — qayta yuklashda yangi hisob). */
+  private async enqueueFeatures(trackIds: string[], assetId: string, ctx: JobContext): Promise<void> {
+    for (const trackId of trackIds) {
+      await this.queues.add(JOBS.audioFeaturesExtract, { trackId }, { jobId: `audio-features-${trackId}-${assetId}` }).catch((err) => {
+        ctx.log.warn({ err: errorMessage(err, 200), trackId }, 'audio xususiyatlari navbatga qo\'yilmadi');
+      });
+    }
+  }
+
+  /**
+   * Trek audio xususiyatlari: asl fayl o'rtasidan bo'lak → ffmpeg PCM → DSP (tempo, energiya, dinamika, nutq/
+   * instrumental belgisi) → `track_audio_features`. Loudness — EBU R128 (asset). BPM `tracks.bpm` bo'sh bo'lsa
+   * va ishonch `audio_features_config.bpmConfidenceMin` dan yuqori bo'lsa yoziladi. Idempotent.
+   */
+  async audioFeaturesExtract(d: ParsedJobPayload<typeof JOBS.audioFeaturesExtract>, ctx: JobContext): Promise<{ status: string; tempoBpm?: number | null; energy?: number }> {
+    const track = await this.prisma.track.findFirst({ where: { id: d.trackId, deletedAt: null }, select: { id: true, audioAssetId: true, bpm: true, durationMs: true, audioFeatures: { select: { assetId: true } } } });
+    if (!track) return { status: 'track_missing' };
+    if (!track.audioAssetId) return { status: 'no_audio' };
+    if (!d.force && track.audioFeatures?.assetId === track.audioAssetId) return { status: 'up_to_date' };
+    const asset = await this.prisma.mediaAsset.findUnique({ where: { id: track.audioAssetId } });
+    if (!asset || asset.deletedAt || asset.kind !== 'audio_original') return { status: 'no_audio' };
+    // Hali qayta ishlanmagan: process-asset tugagach o'zi navbatga qo'yadi.
+    if (asset.status !== 'ready') return { status: 'pending' };
+    const cfg = await this.settings.get('audio_features_config');
+    const input = join(await ctx.workDir(), 'features-input');
+    await this.storage.download(asset.bucket, asset.storageKey, input, MAX_DOWNLOAD_BYTES);
+    const durationSec = (asset.durationMs ?? track.durationMs) / 1000;
+    const f = await extractAudioFeatures(this.ffmpeg, input, durationSec, cfg.analyzeSeconds, this.timeoutMs);
+    const data = {
+      assetId: asset.id,
+      tempoBpm: f.tempoBpm,
+      tempoConfidence: f.tempoConfidence,
+      energy: f.energy,
+      loudnessLufs: asset.loudnessLufs !== null ? Number(asset.loudnessLufs) : f.rmsDb,
+      dynamicRangeDb: f.dynamicRangeDb,
+      speechHint: f.speechHint,
+      instrumentalHint: f.instrumentalHint,
+      onsetRate: f.onsetRate,
+      analyzedSeconds: f.analyzedSeconds,
+      method: 'dsp-v1',
+      computedAt: new Date(),
+    };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.trackAudioFeatures.upsert({ where: { trackId: track.id }, create: { trackId: track.id, ...data }, update: data });
+      if (track.bpm === null && f.tempoBpm !== null && f.tempoConfidence >= cfg.bpmConfidenceMin) {
+        await tx.track.update({ where: { id: track.id }, data: { bpm: Math.round(f.tempoBpm) } });
+      }
+    });
+    ctx.log.info({ trackId: track.id, tempo: f.tempoBpm, energy: f.energy }, 'audio xususiyatlari hisoblandi');
+    return { status: 'ready', tempoBpm: f.tempoBpm, energy: f.energy };
+  }
+
+  /** Xususiyati yo'q (yoki eskirgan) treklarni bo'laklab navbatga qo'yadi; davomi — keyset bilan o'zini qayta qo'yadi. */
+  async audioFeaturesBackfill(d: ParsedJobPayload<typeof JOBS.audioFeaturesBackfill>, ctx: JobContext): Promise<{ enqueued: number; done: boolean }> {
+    const cfg = await this.settings.get('audio_features_config');
+    const take = Math.min(cfg.backfillBatch, d.remaining ?? cfg.backfillBatch);
+    const rows = await this.prisma.$queryRaw<{ id: string; asset_id: string }[]>`
+      SELECT t.id::text AS id, t.audio_asset_id::text AS asset_id
+      FROM tracks t JOIN media_assets a ON a.id = t.audio_asset_id
+      LEFT JOIN track_audio_features f ON f.track_id = t.id
+      WHERE t.deleted_at IS NULL AND a.status = 'ready' AND a.deleted_at IS NULL
+        AND (${Boolean(d.force)} OR f.track_id IS NULL OR f.asset_id IS DISTINCT FROM t.audio_asset_id)
+        AND (${d.afterTrackId ?? null}::uuid IS NULL OR t.id > ${d.afterTrackId ?? null}::uuid)
+      ORDER BY t.id LIMIT ${take}`;
+    await this.queues.addBulk(
+      JOBS.audioFeaturesExtract,
+      rows.map((r) => ({ data: { trackId: r.id, ...(d.force ? { force: true } : {}) }, opts: { jobId: `audio-features-${r.id}-${r.asset_id}${d.force ? `-f${Date.now().toString(36)}` : ''}` } })),
+    );
+    const remaining = d.remaining !== undefined ? d.remaining - rows.length : undefined;
+    const done = rows.length < take || (remaining !== undefined && remaining <= 0);
+    if (!done) await this.queues.add(JOBS.audioFeaturesBackfill, { afterTrackId: rows[rows.length - 1].id, force: d.force, ...(remaining !== undefined ? { remaining } : {}) });
+    ctx.log.info({ enqueued: rows.length, done }, 'audio xususiyatlari backfill');
+    return { enqueued: rows.length, done };
   }
 
   private get timeoutMs(): number {
@@ -419,6 +504,10 @@ export class MediaProcessor implements QueueProcessor {
       await this.attachAutoChecks(tx, asset.id, checks);
     });
     ctx.log.info({ assetId: asset.id, variants: variants.length, duplicates: duplicates.length }, 'audio tayyor');
+    if (asset.usage === 'track_audio') {
+      const linked = await this.prisma.track.findMany({ where: { audioAssetId: asset.id, deletedAt: null }, select: { id: true } });
+      await this.enqueueFeatures(linked.map((t) => t.id), asset.id, ctx);
+    }
   }
 
   private async uploadHls(hls: HlsOutput, prefix: string): Promise<number> {

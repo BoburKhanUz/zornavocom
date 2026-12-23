@@ -40,6 +40,8 @@ describe('navbat kontrakti (producer ↔ consumer)', () => {
       [JOBS.processAsset, { assetId: id }],
       [JOBS.generateRingtone, { ringtoneId: id }],
       [JOBS.transcodeVideo, { videoId: id, moderationItemId: id }],
+      [JOBS.audioFeaturesExtract, { trackId: id }],
+      [JOBS.audioFeaturesBackfill, { afterTrackId: id, force: true }],
       [JOBS.validateUpload, { type: 'validate-upload', assetId: id, kind: 'audio', requestedByUserId: id }],
       [JOBS.transcodeTrackRevision, { type: 'transcode-track-revision', revisionId: id, trackId: id, assetId: id, requestedByUserId: id }],
       [JOBS.searchIndex, { op: 'upsert', entity: 'track', ids: [id] }],

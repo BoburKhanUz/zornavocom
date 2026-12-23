@@ -45,6 +45,8 @@ export const SCHEDULES: ScheduleDef[] = [
   { id: 'recs-neighbours', job: JOBS.recsNeighbours, pattern: '15 2 * * *', data: { type: 'recs.neighbours' } },
   { id: 'artists-monthly-listeners', job: JOBS.artistsMonthlyListeners, pattern: '45 2 * * *', data: { type: 'artists.monthly_listeners' } },
   { id: 'recs-discover-weekly', job: JOBS.recsDiscoverWeekly, pattern: '0 5 * * 1', data: { type: 'recs.discover_weekly' } },
+  // Oqim: xususiyati yo'q treklar (yangi yuklashlar o'tkazib yuborilgan bo'lsa ham) — kechasi bo'laklab.
+  { id: 'audio-features-backfill', job: JOBS.audioFeaturesBackfill, pattern: '30 3 * * *', data: {} },
   { id: 'ensure-partitions', job: JOBS.ensurePartitions, pattern: '5 3 1 * *', data: { monthsAhead: 12 } },
   { id: 'retention', job: JOBS.retention, pattern: '25 4 * * *', data: {} },
   { id: 'expire-downloads', job: JOBS.expireDownloads, pattern: '7 * * * *', data: {} },

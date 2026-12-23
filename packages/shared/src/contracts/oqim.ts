@@ -274,9 +274,9 @@ export const audioFeaturesConfigSchema = z.object({
   /** Tahlil qilinadigan bo'lak (soniya) — trek o'rtasidan. */
   analyzeSeconds: z.number().int().min(20).max(300),
   /** BPM `tracks.bpm` ga yoziladi, agar bo'sh bo'lsa va ishonch shundan yuqori. */
-  bpmConfidenceMin: z.number().min(1).max(10),
+  bpmConfidenceMin: z.number().min(0).max(1),
   /** Backfill vazifasi bir martada nechta trekni navbatga qo'yadi. */
   backfillBatch: z.number().int().min(10).max(2000),
 });
 export type AudioFeaturesConfig = z.infer<typeof audioFeaturesConfigSchema>;
-export const AUDIO_FEATURES_CONFIG_DEFAULT: AudioFeaturesConfig = { analyzeSeconds: 90, bpmConfidenceMin: 1.4, backfillBatch: 200 };
+export const AUDIO_FEATURES_CONFIG_DEFAULT: AudioFeaturesConfig = { analyzeSeconds: 90, bpmConfidenceMin: 0.3, backfillBatch: 200 };
