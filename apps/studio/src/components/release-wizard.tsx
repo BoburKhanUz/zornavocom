@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, Check, CheckCircle2, Cloud, CloudOff, Copy, Disc, Disc3, ImagePlus, Loader2, Plus, Trash2, Upload, UserRound, X } from 'lucide-react';
-import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseDetail, type ReleaseInput, type ReleaseType, OQIM_ACTIVITIES, type OqimActivity } from '@zornavo/shared';
+import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseDetail, type ReleaseDraft, type ReleaseInput, type ReleaseType, OQIM_ACTIVITIES, type OqimActivity } from '@zornavo/shared';
 import {
   Avatar,
   Button,
@@ -131,6 +131,36 @@ export function stateFromRelease(r: ReleaseDetail): WizardState {
   };
 }
 
+/** I-5: avtomatik saqlanadigan qoralama — til, muqova, mualliflik qatori, UPC va treklar bilan (faqat tur/nom emas). */
+export function draftFromState(s: WizardState, publisherLabelId: string | null, updatedAt: string): ReleaseDraft {
+  return {
+    id: s.id,
+    updatedAt,
+    title: s.title,
+    type: s.type ?? undefined,
+    genreId: s.genreId || undefined,
+    primaryArtistId: s.artistId ?? undefined,
+    publisherLabelId,
+    language: s.language || undefined,
+    coverUploadId: s.cover?.uploadId ?? undefined,
+    copyrightLine: s.copyrightLine,
+    upc: s.upc,
+    tracks: s.tracks.map((tr) => ({
+      id: tr.localId,
+      title: tr.title,
+      version: tr.version || undefined,
+      audioUploadId: tr.uploadId ?? undefined,
+      durationSec: tr.durationSec ?? undefined,
+      explicit: tr.explicit,
+      isrc: tr.isrc || undefined,
+      language: tr.language,
+      credits: tr.credits,
+      moodIds: tr.moodIds ?? [],
+      activities: tr.activities ?? [],
+    })),
+  };
+}
+
 function emptyState(artistId: string | null, publisherLabelId: string | null = null): WizardState {
   return { id: `draft_${uid()}`, type: null, artistId, publisherLabelId, title: '', genreId: '', secondaryGenreId: '', language: '', copyrightLine: '', upc: '', cover: null, tracks: [], scheduleMode: 'asap', releaseDate: '', agree: false };
 }
@@ -223,7 +253,7 @@ export function ReleaseWizard() {
       try {
         // Serverdagi relizni tahrirlashda lokal nusxa yozilmaydi (yangi qoralama ustidan yozib yubormaslik uchun).
         if (!isServerDraft(s.id)) localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-        await api.saveDraft({ id: s.id, updatedAt: persisted.savedAt, title: s.title, type: s.type ?? undefined, genreId: s.genreId || undefined, primaryArtistId: s.artistId ?? undefined, publisherLabelId: mode === 'label' ? (ctx.label?.id ?? null) : (s.publisherLabelId ?? null) });
+        await api.saveDraft(draftFromState(s, mode === 'label' ? (ctx.label?.id ?? null) : (s.publisherLabelId ?? null), persisted.savedAt));
         setSave({ status: 'saved', at: new Date().toISOString() });
       } catch {
         setSave({ status: 'error' });
