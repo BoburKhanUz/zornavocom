@@ -10,6 +10,7 @@ import { TrackList } from '@/components/track/track-list';
 import { buttonClass } from '@/components/ui/button';
 import { CoverImage } from '@/components/ui/cover-image';
 import { PlayPauseIcon } from '@/components/ui/play-button';
+import { AdBanner } from '@/components/ads/ad-banner';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
 import { HeroSkeleton, ShelfSkeleton, Skel, TrackListSkeleton } from '@/components/ui/skeletons';
 import { ErrorState } from '@/components/ui/states';
@@ -155,6 +156,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
         <>
           {data.premiere && <Premiere premiere={data.premiere} />}
           {authed && <QuickPicks feed={data} />}
+          <AdBanner />
           <section aria-labelledby="trending">
             <SectionHeader title={t('home.trending')} href="/charts" id="trending" />
             <div className="grid gap-x-8 xl:grid-cols-2">

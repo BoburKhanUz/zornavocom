@@ -69,6 +69,13 @@ export interface PlayerDeps {
   hideExplicit?(): boolean;
   onError?(message: string): void;
   random?(): number;
+  /**
+   * Reklama: server stream javobida `adDue` bersa (chastota `ad_frequency_tracks` sozlamasidan, serverda),
+   * trek yuklanishidan oldin audio reklama qo'yiladi. Promise reklama tugagach/o'tkazilgach hal bo'ladi.
+   */
+  playAd?(): Promise<void>;
+  /** Boshqa trek tanlanganda davom etayotgan reklamani to'xtatish. */
+  cancelAd?(): void;
 }
 
 let keySeq = 0;
@@ -113,11 +120,18 @@ export function createPlayerStore(
     async function loadIndex(index: number, autoplay = true) {
       const item = get().queue[index];
       if (!item) return;
+      deps.cancelAd?.();
       set({ index, position: 0, duration: item.track.durationSec, error: null, isBuffering: true });
       try {
         const stream = await deps.resolveStream(item.track);
         // Boshqa trek tanlangan bo'lsa, eskisini yuklamaymiz
         if (get().queue[get().index]?.key !== item.key) return;
+        // Ijrosiz yuklashda (navbat oxiri) reklama qo'yilmaydi — keyingi ijroda server yana `adDue` beradi.
+        if (stream.adDue && autoplay && deps.playAd) {
+          deps.engine.pause();
+          await deps.playAd().catch(() => undefined);
+          if (get().queue[get().index]?.key !== item.key) return;
+        }
         await deps.engine.load(stream, { autoplay });
       } catch (e) {
         const message = e instanceof Error ? e.message : 'stream error';
