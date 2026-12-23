@@ -2,13 +2,13 @@
 > Namunaviy loyiha, yuridik maslahat emas. `[...]` joylar toʻldiriladi. Reklama beruvchilar kabineti (`adv.zornavo.com`) keyingi bosqichda ishga tushadi; hozircha kampaniyalar admin tomonidan alohida shartnoma asosida joylashtiriladi.
 > Hujjat kodi: `advertising_policy` (auditoriya: `advertiser`) · Versiya: [1.0] · Kuchga kirish sanasi: [KK.OO.YYYY]
 
-# Zornavo — Reklama siyosati
+# ZoʻrNavo — Reklama siyosati
 
 **Rekvizitlar:** [Kompaniya nomi], STIR [...], manzil [...], bank rekvizitlari [...], [ads@zornavo.com], [telefon].
 
 ## 1. Qoʻllanish doirasi
 
-Ushbu siyosat Zornavo veb-sayti va mobil ilovalarida joylashtiriladigan barcha reklamaga qoʻllaniladi: bannerlar, treklar orasidagi audio va video reklama, pleyerda muqova oʻrnidagi reklama, homiylik qilingan pleylistlar va toʻplamlar. Reklama “Reklama toʻgʻrisida”gi Qonunga (ZRU-776, 07.06.2022) mos boʻlishi shart. Reklama joylashtirish alohida shartnoma (yoki kelajakda `adv.zornavo.com` dagi oferta) asosida amalga oshiriladi; ushbu siyosat uning ajralmas qismi.
+Ushbu siyosat ZoʻrNavo veb-sayti va mobil ilovalarida joylashtiriladigan barcha reklamaga qoʻllaniladi: bannerlar, treklar orasidagi audio va video reklama, pleyerda muqova oʻrnidagi reklama, homiylik qilingan pleylistlar va toʻplamlar. Reklama “Reklama toʻgʻrisida”gi Qonunga (ZRU-776, 07.06.2022) mos boʻlishi shart. Reklama joylashtirish alohida shartnoma (yoki kelajakda `adv.zornavo.com` dagi oferta) asosida amalga oshiriladi; ushbu siyosat uning ajralmas qismi.
 
 ## 2. Umumiy talablar
 
@@ -48,7 +48,7 @@ Ushbu siyosat Zornavo veb-sayti va mobil ilovalarida joylashtiriladigan barcha r
 
 ## 6. Moderatsiya
 
-- Har bir material ishga tushirilishidan oldin tekshiriladi ([2] ish kuni). Zornavo sabab koʻrsatib rad etishi yoki oʻzgartirish soʻrashi mumkin.
+- Har bir material ishga tushirilishidan oldin tekshiriladi ([2] ish kuni). ZoʻrNavo sabab koʻrsatib rad etishi yoki oʻzgartirish soʻrashi mumkin.
 - Reklama havolasi olib boradigan sahifa ham tekshiriladi va siyosatga mos boʻlishi kerak.
 - Shikoyat yoki vakolatli organ talabi boʻlsa, kampaniya darhol toʻxtatilishi mumkin.
 
@@ -56,7 +56,7 @@ Ushbu siyosat Zornavo veb-sayti va mobil ilovalarida joylashtiriladigan barcha r
 
 - Reklama mazmuni va undagi daʼvolar uchun reklama beruvchi javob beradi (Qonunning 12-moddasi); u materialdagi musiqa, rasm, shrift va boshqa elementlarga huquqqa ega boʻlishi kerak.
 - Vakolatli organ soʻroviga koʻra hujjatlarni taqdim etish (14-modda) va reklama materiallarini [3] yil saqlash (15-modda) tartibiga rioya qilinadi.
-- Zornavo reklama beruvchining huquqbuzarligi natijasida koʻrgan zarar (jarimalar, daʼvolar) reklama beruvchi tomonidan qoplanadi.
+- ZoʻrNavo reklama beruvchining huquqbuzarligi natijasida koʻrgan zarar (jarimalar, daʼvolar) reklama beruvchi tomonidan qoplanadi.
 
 ## 8. Narxlar, toʻlov va hisobot
 

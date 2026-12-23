@@ -7,7 +7,7 @@
 
 ## Tomonlar
 
-**Platforma:** [Kompaniya nomi], STIR [...], yuridik manzil [...], h/r [...], bank [...], MFO [...], email [legal@zornavo.com], telefon [...], [direktor F.I.Sh.] (keyingi oʻrinlarda — “**Zornavo**”).
+**Platforma:** [Kompaniya nomi], STIR [...], yuridik manzil [...], h/r [...], bank [...], MFO [...], email [legal@zornavo.com], telefon [...], [direktor F.I.Sh.] (keyingi oʻrinlarda — “**ZoʻrNavo**”).
 
 **Leybl:** leybl.zornavo.com kabinetida koʻrsatilgan va tasdiqlangan yuridik shaxs yoki yakka tartibdagi tadbirkor — nomi, STIR, yuridik manzili, bank rekvizitlari, imzolovchi shaxs va uning vakolati asosi (ustav, ishonchnoma) bilan (keyingi oʻrinlarda — “**Leybl**”).
 
@@ -22,7 +22,7 @@ Sanʼatkor shartnomasidagi atamalar (**Kontent**, **Xizmat**, **Hisoblangan ting
 
 2.1. Leybl Zornavoʼga Leybl relizlaridan quyidagi usullarda foydalanish uchun **noeksklyuziv huquq** beradi (“Mualliflik huquqi va turdosh huquqlar toʻgʻrisida”gi Qonunning 38–39-moddalari): hamma uchun ochiq qilish (streaming), texnik takrorlash (saqlash, transkodlash, shifrlash, CDN), Premium foydalanuvchilarga ilova ichida shifrlangan offline nusxa, 30 soniyagacha preview va ringtonlar (yoqilgan boʻlsa), ulashish rasmlari va Kontentni targʻib qiluvchi reklama, sanʼatkor ismi/taxallusi, rasmlari, Leybl nomi va logotipidan Kontentni koʻrsatish va targʻib qilish uchun foydalanish, qoʻshiq matnlarini koʻrsatish va transliteratsiya qilish.
 
-2.2. Zornavo Kontentni sotmaydi (yuklab olish fayli sifatida), texnik provayderlardan boshqa shaxslarga sublitsenziya bermaydi va texnik ishlovdan tashqari oʻzgartirmaydi.
+2.2. ZoʻrNavo Kontentni sotmaydi (yuklab olish fayli sifatida), texnik provayderlardan boshqa shaxslarga sublitsenziya bermaydi va texnik ishlovdan tashqari oʻzgartirmaydi.
 
 2.3. **Hudud:** [butun dunyo / tanlangan mamlakatlar] — har bir reliz uchun kabinetda cheklanishi mumkin.
 
@@ -32,11 +32,11 @@ Sanʼatkor shartnomasidagi atamalar (**Kontent**, **Xizmat**, **Hisoblangan ting
 
 3.1. Leybl har bir Leybl relizi boʻyicha zarur barcha huquqlarga ega: fonogramma tayyorlovchisi huquqlari, ijrochilarning roziligi, soʻz va musiqa mualliflari, muqova, namunalar (sample), remiks va kover ruxsatlari.
 
-3.2. Leybl oʻz sanʼatkorlari bilan amaldagi yozma shartnomalarga ega, ular Zornavoʼda tarqatishga ruxsat beradi va Zornavo talabiga koʻra [10] ish kuni ichida ularning tegishli qismini (yoki huquqni tasdiqlovchi xatni) taqdim etadi.
+3.2. Leybl oʻz sanʼatkorlari bilan amaldagi yozma shartnomalarga ega, ular Zornavoʼda tarqatishga ruxsat beradi va ZoʻrNavo talabiga koʻra [10] ish kuni ichida ularning tegishli qismini (yoki huquqni tasdiqlovchi xatni) taqdim etadi.
 
 3.3. Kabinetda koʻrsatilgan metamaʼlumotlar, mualliflar, ISRC/UPC, reliz sanasi va “E” (18+) belgisi toʻgʻri.
 
-3.4. Leybl oʻz sanʼatkorlariga royaltidagi ularning ulushini oʻzaro shartnoma boʻyicha oʻz vaqtida toʻlaydi; Zornavo Leybl va sanʼatkor oʻrtasidagi hisob-kitob uchun javob bermaydi.
+3.4. Leybl oʻz sanʼatkorlariga royaltidagi ularning ulushini oʻzaro shartnoma boʻyicha oʻz vaqtida toʻlaydi; ZoʻrNavo Leybl va sanʼatkor oʻrtasidagi hisob-kitob uchun javob bermaydi.
 
 3.5. Kafolatlar buzilganda Leybl uchinchi shaxslar (shu jumladan oʻz sanʼatkorlari) daʼvolari bilan bogʻliq Zornavoʼning asoslangan xarajatlarini qoplaydi.
 
@@ -64,7 +64,7 @@ Sanʼatkor shartnomasidagi atamalar (**Kontent**, **Xizmat**, **Hisoblangan ting
 
 6.1. Texnik talablar, moderatsiya, avtomatik tasdiq va taqiqlangan Kontent boʻyicha qoidalar Sanʼatkor shartnomasining 4-boʻlimidagidek.
 
-6.2. Leybl relizni kabinet orqali istalgan vaqtda olib tashlashi mumkin ([5] ish kuni). Zornavo huquq egasining asosli shikoyati, vakolatli organ talabi, qonun yoki shartnoma buzilishi, tinglashlarni sunʼiy oshirish holatlarida Kontentni yashirishi yoki olib tashlashi mumkin ([Mualliflik huquqi siyosati](/copyright)).
+6.2. Leybl relizni kabinet orqali istalgan vaqtda olib tashlashi mumkin ([5] ish kuni). ZoʻrNavo huquq egasining asosli shikoyati, vakolatli organ talabi, qonun yoki shartnoma buzilishi, tinglashlarni sunʼiy oshirish holatlarida Kontentni yashirishi yoki olib tashlashi mumkin ([Mualliflik huquqi siyosati](/copyright)).
 
 ## 7. Royalti va hisob-kitob
 
@@ -82,13 +82,13 @@ Sanʼatkor shartnomasidagi atamalar (**Kontent**, **Xizmat**, **Hisoblangan ting
 
 ## 8. Audit
 
-Leybl yiliga bir martadan koʻp boʻlmagan holda, [30] kun oldin xabar berib, oxirgi [24] oy boʻyicha hisob-kitoblarni mustaqil auditor orqali maxfiylik shartlarida tekshirishi mumkin. Xarajatlar Leybl zimmasida; [5]% dan ortiq kam toʻlov aniqlansa, Zornavo farqni va asoslangan audit xarajatlarini qoplaydi.
+Leybl yiliga bir martadan koʻp boʻlmagan holda, [30] kun oldin xabar berib, oxirgi [24] oy boʻyicha hisob-kitoblarni mustaqil auditor orqali maxfiylik shartlarida tekshirishi mumkin. Xarajatlar Leybl zimmasida; [5]% dan ortiq kam toʻlov aniqlansa, ZoʻrNavo farqni va asoslangan audit xarajatlarini qoplaydi.
 
 ## 9. Muddat, oʻzgartirish va bekor qilish
 
 9.1. Har bir tomon [60] kun oldin xabar berib Shartnomani bekor qilishi mumkin; Leybl relizlari [30] kun ichida olib tashlanadi (agar Leybl sanʼatkorlari bilan boshqacha kelishilmagan boʻlsa), hisoblangan royalti toʻlanadi.
 
-9.2. Qoʻpol buzishda (huquqlarni qasddan buzish, firibgarlik, sanʼatkor profillarini roziligisiz egallash) Zornavo Shartnomani darhol bekor qilishi mumkin.
+9.2. Qoʻpol buzishda (huquqlarni qasddan buzish, firibgarlik, sanʼatkor profillarini roziligisiz egallash) ZoʻrNavo Shartnomani darhol bekor qilishi mumkin.
 
 9.3. Shartlar oʻzgarganda yangi versiya kamida **30 kun oldin** eʼlon qilinadi va qayta imzolash soʻraladi.
 
@@ -112,13 +112,13 @@ Javobgarlik qonunchilikka muvofiq; Zornavoʼning javobgarligi oxirgi [12] oyda L
 
 12.1. Shartnoma elektron shaklda tuziladi: Leybl egasi (yoki vakolatli xodim) matn bilan tanishib, “Roziman” belgisini qoʻyadi va SMS kodni kiritadi. Imzo maʼlumotlari (imzolovchi, vaqt, IP, qurilma, versiya, matn xeshi, SMS tasdiq) oʻzgartirilmaydigan tarzda saqlanadi, imzolangan PDF kabinetda mavjud.
 
-12.2. Tomonlar bu usulni “Elektron tijorat toʻgʻrisida”gi Qonunning 14-moddasiga muvofiq elektron tasdiqlash usuli sifatida tan oladi. Imzolovchi Leybl nomidan imzolash vakolatiga ega ekanini kafolatlaydi. Zornavo yuridik shaxslar uchun E-IMZO (ZRU-793) orqali imzolashni talab qilishi mumkin.
+12.2. Tomonlar bu usulni “Elektron tijorat toʻgʻrisida”gi Qonunning 14-moddasiga muvofiq elektron tasdiqlash usuli sifatida tan oladi. Imzolovchi Leybl nomidan imzolash vakolatiga ega ekanini kafolatlaydi. ZoʻrNavo yuridik shaxslar uchun E-IMZO (ZRU-793) orqali imzolashni talab qilishi mumkin.
 
 > **Yurist uchun eslatma.** Yuridik shaxs bilan tuziladigan litsenziya shartnomasi uchun SMS tasdiq yetarliligini tekshiring (“Elektron hujjat aylanishi toʻgʻrisida”gi Qonun 611-II, 5–7-moddalar; ZRU-793, 4-modda). Tavsiya: leybllar uchun E-IMZOʼni asosiy usul qilish, SMSʼni zaxira sifatida qoldirish.
 
 ## 13. Nizolar va yakuniy qoidalar
 
-Oʻzbekiston Respublikasi qonunchiligi qoʻllaniladi. Nizolar muzokaralar orqali, kelishilmasa — [Zornavo joylashgan joydagi iqtisodiy sud]da hal qilinadi. Shartnoma oʻzbek (lotin) va rus tillarida; farq boʻlsa, [oʻzbek (lotin)] matni ustun.
+Oʻzbekiston Respublikasi qonunchiligi qoʻllaniladi. Nizolar muzokaralar orqali, kelishilmasa — [ZoʻrNavo joylashgan joydagi iqtisodiy sud]da hal qilinadi. Shartnoma oʻzbek (lotin) va rus tillarida; farq boʻlsa, [oʻzbek (lotin)] matni ustun.
 
 ---
 *Huquqiy asoslar roʻyxati: [README](./README.md).*

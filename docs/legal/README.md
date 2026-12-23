@@ -1,4 +1,4 @@
-# Zornavo — huquqiy hujjatlar (NAMUNA)
+# ZoʻrNavo — huquqiy hujjatlar (NAMUNA)
 
 > **NAMUNA — yurist tomonidan koʻrib chiqilishi shart.** Bu papkadagi barcha matnlar namunaviy loyihalar boʻlib, yuridik maslahat emas. Ular Oʻzbekiston qonunchiligi (lex.uz, 2026-yil dekabr holatiga) va mahsulot faktlari (`docs/SPEC.md`, `docs/DB.md`, `docs/SECURITY.md`) asosida original tarzda yozilgan; boshqa platformalar (Spotify, Apple Music, Yandex Music, VK Music, Payme/Uzum/Mover.uz ofertalari) faqat tuzilma namunasi sifatida koʻrib chiqilgan, matn koʻchirilmagan. Ishga tushirishdan oldin litsenziyaga ega yurist tekshirishi va `[...]` joylarni toʻldirishi shart.
 
@@ -98,7 +98,7 @@ Quyidagi maʼlumotlar 2026-12-22 sanasida lex.uz sahifalaridan olingan (rasmiy b
 
 ## 4. English summary
 
-This folder contains **sample** (draft) legal documents for Zornavo, a music-streaming platform for Uzbekistan. Every file is headed “NAMUNA — yurist tomonidan koʻrib chiqilishi shart” (*sample — must be reviewed by a lawyer*) and has placeholders `[...]` for company requisites and business decisions. Primary language is Uzbek (Latin); Russian versions are full translations.
+This folder contains **sample** (draft) legal documents for ZoʻrNavo, a music-streaming platform for Uzbekistan. Every file is headed “NAMUNA — yurist tomonidan koʻrib chiqilishi shart” (*sample — must be reviewed by a lawyer*) and has placeholders `[...]` for company requisites and business decisions. Primary language is Uzbek (Latin); Russian versions are full translations.
 
 - **Terms of Service** — public offer under Civil Code art. 369/370 and e-commerce law art. 14/19: account rules, minimum age placeholder (16, parental consent under 18), personal non-commercial streaming licence, encrypted in-app offline listening, prohibited conduct (incl. stream manipulation), user content licence and moderation, recommendation transparency, Premium (Payme/Click/Uzum/cards, token only, fiscal receipts, auto-renewal with one-tap cancel, 3-day grace, trial reminders, 30-day price-change notice, refund rules as placeholders), ads, termination and appeal, liability cap that preserves statutory consumer rights, Uzbek law and courts (consumer may sue at own residence, art. 29 consumer law), 30-day notice of changes (e-commerce law art. 13²).
 - **Privacy Policy** — data categories, purposes/legal bases, localisation in Uzbekistan, processors (SMS, payments, Cloudflare CDN/R2, push, OAuth), honest disclosure of encrypted backups on Cloudflare R2/S3 with a lawyer note on art. 27¹ (as amended by ZRU-1125 of 26.03.2026 — mandatory localisation now limited to biometric, genetic and telecom-subscriber data), retention matching `docs/DB.md`, in-app rights (access, correction, export, deletion), children, security, DPO and registry placeholders.

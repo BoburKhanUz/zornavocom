@@ -1,9 +1,9 @@
 > **NAMUNA — yurist tomonidan koʻrib chiqilishi shart.**
-> Ushbu matn Zornavo platformasi uchun tayyorlangan namunaviy loyiha boʻlib, yuridik maslahat emas.
+> Ushbu matn ZoʻrNavo platformasi uchun tayyorlangan namunaviy loyiha boʻlib, yuridik maslahat emas.
 > `[...]` joylar egasi va yurist tomonidan toʻldiriladi. Matn haqiqiy maʼlumotlar oqimiga (`docs/SPEC.md`, `docs/DB.md`, `docs/SECURITY.md`) moslab yozilgan — infratuzilma oʻzgarsa, siyosat ham yangilanishi kerak.
 > Hujjat kodi: `privacy_policy` · Versiya: [1.0] · Kuchga kirish sanasi: [KK.OO.YYYY]
 
-# Zornavo — Maxfiylik siyosati
+# ZoʻrNavo — Maxfiylik siyosati
 
 ## Rekvizitlar va maʼlumotlar egasi
 
@@ -15,7 +15,7 @@
 | Shaxsga doir maʼlumotlarni himoya qilish boʻyicha masʼul shaxs | [F.I.Sh. / lavozimi], [privacy@zornavo.com], [telefon] |
 | Shaxsga doir maʼlumotlar bazalari davlat reyestridagi raqam | [Roʻyxatdan oʻtish raqami va sanasi — pd.gov.uz] |
 
-Ushbu siyosat Zornavo veb-sayti (zornavo.com), iOS va Android ilovalari, sanʼatkor va leybl kabinetlari (artist.zornavo.com, leybl.zornavo.com) orqali toʻplanadigan shaxsga doir maʼlumotlarga qoʻllaniladi. U Oʻzbekiston Respublikasining “Shaxsga doir maʼlumotlar toʻgʻrisida”gi Qonuni (ZRU-547, 02.07.2019) asosida tuzilgan.
+Ushbu siyosat ZoʻrNavo veb-sayti (zornavo.com), iOS va Android ilovalari, sanʼatkor va leybl kabinetlari (artist.zornavo.com, leybl.zornavo.com) orqali toʻplanadigan shaxsga doir maʼlumotlarga qoʻllaniladi. U Oʻzbekiston Respublikasining “Shaxsga doir maʼlumotlar toʻgʻrisida”gi Qonuni (ZRU-547, 02.07.2019) asosida tuzilgan.
 
 ## 1. Qisqacha
 
@@ -61,7 +61,7 @@ Rozilik “Shaxsga doir maʼlumotlar toʻgʻrisida”gi Qonunning 21-moddasiga m
 
 4.1. Foydalanuvchi akkauntlari, profillar, tinglash tarixi, toʻlov yozuvlari, shartnomalar va KYC hujjatlari saqlanadigan asosiy maʼlumotlar bazasi va fayl ombori **Oʻzbekiston Respublikasi hududidagi** maʼlumotlar markazida ([afzal.cloud / provayder nomi]) joylashgan va shaxsga doir maʼlumotlar bazalari davlat reyestrida roʻyxatdan oʻtkazilgan ([reyestr raqami]).
 
-4.2. “Shaxsga doir maʼlumotlar toʻgʻrisida”gi Qonunning 27¹-moddasi (26.03.2026 dagi ZRU-1125-son Qonun tahririda) biometrik, genetik maʼlumotlar va telekommunikatsiya operatorlari foydalanuvchilari maʼlumotlarini Oʻzbekistonda saqlashni majburiy qiladi, boshqa maʼlumotlarni esa belgilangan shartlarda chet elda saqlashga ruxsat beradi. Zornavo biometrik va genetik maʼlumotlarni umuman toʻplamaydi, qolgan shaxsga doir maʼlumotlarni ham asosan Oʻzbekistonda saqlaydi.
+4.2. “Shaxsga doir maʼlumotlar toʻgʻrisida”gi Qonunning 27¹-moddasi (26.03.2026 dagi ZRU-1125-son Qonun tahririda) biometrik, genetik maʼlumotlar va telekommunikatsiya operatorlari foydalanuvchilari maʼlumotlarini Oʻzbekistonda saqlashni majburiy qiladi, boshqa maʼlumotlarni esa belgilangan shartlarda chet elda saqlashga ruxsat beradi. ZoʻrNavo biometrik va genetik maʼlumotlarni umuman toʻplamaydi, qolgan shaxsga doir maʼlumotlarni ham asosan Oʻzbekistonda saqlaydi.
 
 ## 5. Uchinchi shaxslar va chegaralararo uzatish
 

@@ -2,13 +2,13 @@
 > Namunaviy loyiha, yuridik maslahat emas. `[...]` joylar toʻldiriladi.
 > Hujjat kodi: `copyright_policy` · Versiya: [1.0] · Kuchga kirish sanasi: [KK.OO.YYYY]
 
-# Zornavo — Mualliflik huquqi siyosati (shikoyat va olib tashlash tartibi)
+# ZoʻrNavo — Mualliflik huquqi siyosati (shikoyat va olib tashlash tartibi)
 
 **Rekvizitlar:** [Kompaniya nomi], STIR [...], manzil [...], bank rekvizitlari [...]. Mualliflik huquqi boʻyicha murojaatlar: [copyright@zornavo.com], [telefon], [pochta manzili].
 
 ## 1. Umumiy qoidalar
 
-1.1. Zornavo mualliflik va turdosh huquqlarni hurmat qiladi va “Mualliflik huquqi va turdosh huquqlar toʻgʻrisida”gi Qonunga (ZRU-42) hamda “Elektron tijorat toʻgʻrisida”gi Qonunning 13²-moddasiga (raqamli striming xizmati operatorining intellektual mulkka rioya qilishni taʼminlash majburiyati) muvofiq ishlaydi.
+1.1. ZoʻrNavo mualliflik va turdosh huquqlarni hurmat qiladi va “Mualliflik huquqi va turdosh huquqlar toʻgʻrisida”gi Qonunga (ZRU-42) hamda “Elektron tijorat toʻgʻrisida”gi Qonunning 13²-moddasiga (raqamli striming xizmati operatorining intellektual mulkka rioya qilishni taʼminlash majburiyati) muvofiq ishlaydi.
 
 1.2. Platformaga yuklangan har bir trek moderatsiyadan oʻtadi; dublikatlar audio barmoq izi (fingerprint) orqali aniqlanadi. Shunga qaramay, huquqingiz buzilgan deb hisoblasangiz, quyidagi tartibda shikoyat qiling.
 
@@ -43,7 +43,7 @@ Toʻliq boʻlmagan shikoyat boʻyicha biz qoʻshimcha maʼlumot soʻraymiz.
 
 4.2. Biz qarshi bildirishnomani shikoyatchiga yuboramiz. Agar shikoyatchi [10] ish kuni ichida sudga murojaat qilganini tasdiqlamasa yoki taqdim etilgan hujjatlar yuklovchining huquqini aniq tasdiqlasa, kontent qayta tiklanishi mumkin.
 
-4.3. Zornavo nizolarning mazmunini hal qiluvchi sud emas; ikkala tomon ham huquqlarini sudda himoya qilishi mumkin (ZRU-42, 65-modda — himoya usullari). Biz sud qarorini bajaramiz.
+4.3. ZoʻrNavo nizolarning mazmunini hal qiluvchi sud emas; ikkala tomon ham huquqlarini sudda himoya qilishi mumkin (ZRU-42, 65-modda — himoya usullari). Biz sud qarorini bajaramiz.
 
 ## 5. Takroriy buzuvchilar
 
@@ -55,7 +55,7 @@ Toʻliq boʻlmagan shikoyat boʻyicha biz qoʻshimcha maʼlumot soʻraymiz.
 
 ## 6. Yolgʻon shikoyatlar
 
-Bila turib yolgʻon maʼlumot bilan shikoyat qilish taqiqlanadi; bunday holatda Zornavo shikoyatchining keyingi murojaatlarini cheklashi va qonunchilikka muvofiq choralar koʻrishi mumkin.
+Bila turib yolgʻon maʼlumot bilan shikoyat qilish taqiqlanadi; bunday holatda ZoʻrNavo shikoyatchining keyingi murojaatlarini cheklashi va qonunchilikka muvofiq choralar koʻrishi mumkin.
 
 ## 7. Tinglovchilar kontenti
 
@@ -63,7 +63,7 @@ Izohlar, pleylist nomlari va avatarlardagi huquqbuzarliklar haqida ham shu tarti
 
 ## 8. Shaffoflik
 
-Zornavo [yiliga bir marta] olingan shikoyatlar va koʻrilgan choralar haqida umumlashtirilgan hisobot eʼlon qilishi mumkin.
+ZoʻrNavo [yiliga bir marta] olingan shikoyatlar va koʻrilgan choralar haqida umumlashtirilgan hisobot eʼlon qilishi mumkin.
 
 ---
 *Huquqiy asoslar: [README](./README.md).*

@@ -1,4 +1,4 @@
-# Zornavo
+# ZoʻrNavo
 
 O'zbekiston uchun musiqa streaming platformasi: web, iOS va Android ilovalari, san'atkor va leybl kabinetlari, admin panel.
 

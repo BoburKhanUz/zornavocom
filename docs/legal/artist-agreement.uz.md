@@ -7,7 +7,7 @@
 
 ## Tomonlar
 
-**Platforma:** [Kompaniya nomi], STIR [...], yuridik manzil [...], h/r [...], bank [...], MFO [...], email [legal@zornavo.com], telefon [...], [direktor F.I.Sh.] (keyingi oʻrinlarda — “**Zornavo**”).
+**Platforma:** [Kompaniya nomi], STIR [...], yuridik manzil [...], h/r [...], bank [...], MFO [...], email [legal@zornavo.com], telefon [...], [direktor F.I.Sh.] (keyingi oʻrinlarda — “**ZoʻrNavo**”).
 
 **Sanʼatkor:** artist.zornavo.com kabinetida koʻrsatilgan va tasdiqlangan shaxs — jismoniy shaxs (F.I.Sh., JShShIR, pasport maʼlumotlari), yakka tartibdagi tadbirkor yoki yuridik shaxs (nomi, STIR) — taxallusi (ijodiy nomi), bank rekvizitlari va aloqa maʼlumotlari bilan (keyingi oʻrinlarda — “**Sanʼatkor**”).
 
@@ -16,7 +16,7 @@ Sanʼatkor maʼlumotlari imzolash paytida kabinetdagi arizadan avtomatik toʻldi
 ## 1. Atamalar
 
 - **Kontent** — Sanʼatkor yuklagan fonogrammalar (treklar), albomlar, EP va singllar, videoklipler, muqovalar, qoʻshiq matnlari (oddiy va sinxron), ringtonlar, fotosuratlar, profil maʼlumotlari va metamaʼlumotlar.
-- **Xizmat** — zornavo.com, Zornavo iOS va Android ilovalari va Zornavoʼning boshqa rasmiy platformalari.
+- **Xizmat** — zornavo.com, ZoʻrNavo iOS va Android ilovalari va Zornavoʼning boshqa rasmiy platformalari.
 - **Hisoblangan tinglash** — kamida [30] soniya davom etgan va botlar/firibgarlik filtridan oʻtgan tinglash (miqdori admin sozlamalarida belgilanadi).
 - **Sof daromad** — hisobot oyida Xizmat orqali olingan obuna va reklama tushumlari, toʻlov tizimlari komissiyalari, qaytarishlar va soliqlar (QQS va boshqalar) ayirilgandan keyin.
 - **Royalti fondi** — Sof daromaddan Platforma ulushi ayirilgandan keyin qolgan summa.
@@ -31,7 +31,7 @@ Sanʼatkor maʼlumotlari imzolash paytida kabinetdagi arizadan avtomatik toʻldi
 - e) taxallus, ism, fotosurat, biografiya va logotiplarni Kontentni koʻrsatish va targʻib qilish uchun ishlatish;
 - f) qoʻshiq matnlarini koʻrsatish va tarjima qilish/transliteratsiya (lotin ↔ kirill).
 
-2.2. Zornavo Kontentni sotish (yuklab olish uchun fayl sifatida), uchinchi shaxslarga sublitsenziya berish (texnik provayderlardan tashqari) yoki tahrirlash huquqiga ega emas (texnik ishlov berish, ovoz balandligini normallashtirish va muqovani oʻlchamlash bundan mustasno).
+2.2. ZoʻrNavo Kontentni sotish (yuklab olish uchun fayl sifatida), uchinchi shaxslarga sublitsenziya berish (texnik provayderlardan tashqari) yoki tahrirlash huquqiga ega emas (texnik ishlov berish, ovoz balandligini normallashtirish va muqovani oʻlchamlash bundan mustasno).
 
 2.3. **Hudud:** [butun dunyo / Oʻzbekiston va Sanʼatkor kabinetda tanlagan mamlakatlar]. Sanʼatkor reliz boʻyicha hududlarni cheklashi mumkin.
 
@@ -59,9 +59,9 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
 
 4.1. Texnik talablar: audio WAV, FLAC yoki 320 kbps MP3; muqova kamida 3000×3000 piksel; toʻliq metamaʼlumotlar.
 
-4.2. Har bir Kontent chop etilishidan oldin moderatsiyadan oʻtadi: audio sifati, muqova, metamaʼlumotlar, dublikatlar va mualliflik huquqi, “E” belgisining toʻgʻriligi tekshiriladi. Zornavo Kontentni sababini koʻrsatib rad etishi mumkin; Sanʼatkor tuzatib qayta yuborishi mumkin.
+4.2. Har bir Kontent chop etilishidan oldin moderatsiyadan oʻtadi: audio sifati, muqova, metamaʼlumotlar, dublikatlar va mualliflik huquqi, “E” belgisining toʻgʻriligi tekshiriladi. ZoʻrNavo Kontentni sababini koʻrsatib rad etishi mumkin; Sanʼatkor tuzatib qayta yuborishi mumkin.
 
-4.3. Zornavo ishonchli Sanʼatkorlarga “avtomatik tasdiq” huquqini berishi mumkin; bunda tekshiruv chop etilgandan keyin oʻtkaziladi va bu huquq istalgan vaqtda qaytarib olinishi mumkin.
+4.3. ZoʻrNavo ishonchli Sanʼatkorlarga “avtomatik tasdiq” huquqini berishi mumkin; bunda tekshiruv chop etilgandan keyin oʻtkaziladi va bu huquq istalgan vaqtda qaytarib olinishi mumkin.
 
 4.4. Taqiqlangan Kontent: noqonuniy, zoʻravonlik, terrorizm yoki ekstremizmga chaqiruvchi, pornografik, birovning huquqini buzuvchi, sunʼiy intellekt yordamida boshqa ijrochining ovozini uning roziligisiz taqlid qiluvchi kontent, hamda tinglashlarni sunʼiy oshirish uchun moʻljallangan kontent (shovqin, takroriy qisqa treklar va h.k.).
 
@@ -69,7 +69,7 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
 
 5.1. **Sanʼatkor tashabbusi bilan:** Sanʼatkor kabinet orqali relizni istalgan vaqtda olib tashlashi mumkin; Kontent Xizmatdan [5] ish kuni ichida olib tashlanadi. Foydalanuvchilar qurilmasidagi offline nusxalar keyingi tekshiruvda ishlamay qoladi.
 
-5.2. **Zornavo tashabbusi bilan:** Zornavo Kontentni quyidagi hollarda vaqtincha yashirishi yoki olib tashlashi mumkin: huquq egasining asosli shikoyati ([Mualliflik huquqi siyosati](/copyright)), vakolatli organ talabi, qonun yoki shartnomani buzish, tinglashlarni sunʼiy oshirish belgilari. Sanʼatkorga sabab koʻrsatilgan holda xabar beriladi va u qarshi bildirishnoma yuborishi mumkin.
+5.2. **ZoʻrNavo tashabbusi bilan:** ZoʻrNavo Kontentni quyidagi hollarda vaqtincha yashirishi yoki olib tashlashi mumkin: huquq egasining asosli shikoyati ([Mualliflik huquqi siyosati](/copyright)), vakolatli organ talabi, qonun yoki shartnomani buzish, tinglashlarni sunʼiy oshirish belgilari. Sanʼatkorga sabab koʻrsatilgan holda xabar beriladi va u qarshi bildirishnoma yuborishi mumkin.
 
 5.3. Bahsli Kontent boʻyicha royalti nizo hal boʻlguncha [ushlab turiladi].
 
@@ -82,13 +82,13 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
    `Sanʼatkor royaltisi = Royalti fondi × (Sanʼatkor Kontentining hisoblangan tinglashlari / Xizmatdagi jami hisoblangan tinglashlar)`;
 4. Leyblga tegishli relizlar boʻyicha royalti leyblga, mustaqil relizlar boʻyicha — Sanʼatkorga yoziladi. Bir trekda bir nechta huquq egasi boʻlsa, kabinetda koʻrsatilgan ulushlar (split) boʻyicha boʻlinadi.
 
-6.2. **Bepul davr.** Xizmat bepul ishlayotgan davrda Sof daromad nolga teng boʻlishi mumkin; bu davrda royalti hisoblanmaydi, lekin statistika yuritiladi. Zornavo bu davr uchun toʻlov majburiyatini olmaydi [yoki egasi qaror qilsa — reklama tushumidan fond].
+6.2. **Bepul davr.** Xizmat bepul ishlayotgan davrda Sof daromad nolga teng boʻlishi mumkin; bu davrda royalti hisoblanmaydi, lekin statistika yuritiladi. ZoʻrNavo bu davr uchun toʻlov majburiyatini olmaydi [yoki egasi qaror qilsa — reklama tushumidan fond].
 
 6.3. **Hisobotlar.** Har oy [10]-sanasigacha kabinetda oldingi oy boʻyicha hisobot eʼlon qilinadi: tinglashlar soni, hududlar, ulush, hisoblangan summa. Hisobotlarni CSV formatida yuklab olish mumkin. Sanʼatkor hisobotga [60] kun ichida eʼtiroz bildirishi mumkin; aks holda hisobot qabul qilingan hisoblanadi.
 
 6.4. **Toʻlovlar.** Hisoblangan summa **[minimal summa, masalan, 100 000] soʻm**dan oshganda Sanʼatkor kabinet orqali chiqarib olish soʻrovini yuboradi; toʻlov [15] ish kuni ichida bank hisob raqamiga yoki kartaga oʻtkaziladi. Minimal summaga yetmagan qoldiq keyingi oylarga oʻtadi.
 
-6.5. **Soliqlar.** Zornavo qonunchilikka muvofiq soliq agenti sifatida jismoniy shaxslarning daromad soligʻini [Soliq kodeksi boʻyicha stavka: [..]%] va boshqa majburiy toʻlovlarni ushlab qoladi va byudjetga oʻtkazadi. Yakka tartibdagi tadbirkor va yuridik shaxslar soliqlarni mustaqil toʻlaydi va kerakli hujjatlarni (hisob-faktura, dalolatnoma) taqdim etadi. Norezident Sanʼatkorlarga toʻlovlarda xalqaro shartnomalar asosida ushlab qolish qoʻllanadi. *(Yurist va buxgalter uchun: stavkalar, hisob-faktura va bajarilgan ishlar dalolatnomasining elektron rasmiylashtirilishi aniqlashtirilsin.)*
+6.5. **Soliqlar.** ZoʻrNavo qonunchilikka muvofiq soliq agenti sifatida jismoniy shaxslarning daromad soligʻini [Soliq kodeksi boʻyicha stavka: [..]%] va boshqa majburiy toʻlovlarni ushlab qoladi va byudjetga oʻtkazadi. Yakka tartibdagi tadbirkor va yuridik shaxslar soliqlarni mustaqil toʻlaydi va kerakli hujjatlarni (hisob-faktura, dalolatnoma) taqdim etadi. Norezident Sanʼatkorlarga toʻlovlarda xalqaro shartnomalar asosida ushlab qolish qoʻllanadi. *(Yurist va buxgalter uchun: stavkalar, hisob-faktura va bajarilgan ishlar dalolatnomasining elektron rasmiylashtirilishi aniqlashtirilsin.)*
 
 6.6. **Firibgarlik.** Sunʼiy tinglashlar hisobdan chiqariladi; aniqlangan firibgarlik uchun oldin toʻlangan summalar keyingi toʻlovlardan ushlab qolinishi mumkin.
 
@@ -96,7 +96,7 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
 
 7.1. Sanʼatkor yiliga bir martadan koʻp boʻlmagan holda, [30] kun oldin yozma xabar berib, oʻz Kontenti boʻyicha oxirgi [24] oydagi hisob-kitoblarni mustaqil auditor orqali tekshirishni soʻrashi mumkin.
 
-7.2. Audit Zornavo ofisida yoki masofadan, maxfiylik shartnomasi asosida, boshqa huquq egalari va foydalanuvchilarning shaxsga doir maʼlumotlarini oshkor qilmagan holda oʻtkaziladi. Audit xarajatlarini Sanʼatkor qoplaydi; agar [5]% dan ortiq kam toʻlov aniqlansa, Zornavo kam toʻlangan summani va asoslangan audit xarajatlarini qoplaydi.
+7.2. Audit ZoʻrNavo ofisida yoki masofadan, maxfiylik shartnomasi asosida, boshqa huquq egalari va foydalanuvchilarning shaxsga doir maʼlumotlarini oshkor qilmagan holda oʻtkaziladi. Audit xarajatlarini Sanʼatkor qoplaydi; agar [5]% dan ortiq kam toʻlov aniqlansa, ZoʻrNavo kam toʻlangan summani va asoslangan audit xarajatlarini qoplaydi.
 
 ## 8. Statistika va maʼlumotlar
 
@@ -108,9 +108,9 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
 
 9.1. Har bir tomon Shartnomani [30] kun oldin xabar berib bekor qilishi mumkin. Bekor qilinganda Kontent [30] kun ichida Xizmatdan olib tashlanadi; bekor qilish sanasigacha hisoblangan royalti umumiy tartibda toʻlanadi.
 
-9.2. Zornavo Sanʼatkor qoʻpol buzish (huquqlarni qasddan buzish, firibgarlik, takroriy shikoyatlar) sodir etganda Shartnomani darhol bekor qilishi mumkin.
+9.2. ZoʻrNavo Sanʼatkor qoʻpol buzish (huquqlarni qasddan buzish, firibgarlik, takroriy shikoyatlar) sodir etganda Shartnomani darhol bekor qilishi mumkin.
 
-9.3. Zornavo Shartnoma shartlarini oʻzgartirishi mumkin; yangi versiya kamida **30 kun oldin** kabinetda va email orqali eʼlon qilinadi va qayta imzolash soʻraladi. Sanʼatkor rozi boʻlmasa, Shartnomani bekor qilishi mumkin. Yangi versiya imzolanguncha yangi relizlarni yuklash cheklanishi mumkin.
+9.3. ZoʻrNavo Shartnoma shartlarini oʻzgartirishi mumkin; yangi versiya kamida **30 kun oldin** kabinetda va email orqali eʼlon qilinadi va qayta imzolash soʻraladi. Sanʼatkor rozi boʻlmasa, Shartnomani bekor qilishi mumkin. Yangi versiya imzolanguncha yangi relizlarni yuklash cheklanishi mumkin.
 
 9.4. Leyblga qoʻshilgan yoki undan chiqqan Sanʼatkorning kabineti va mustaqil relizlari saqlanadi; leybl relizlari boʻyicha huquqlar Leybl shartnomasi bilan tartibga solinadi.
 
@@ -122,7 +122,7 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
 
 ## 11. Shaxsga doir maʼlumotlar va maxfiylik
 
-11.1. Zornavo Sanʼatkorning shaxsga doir maʼlumotlarini (F.I.Sh., JShShIR, pasport, bank rekvizitlari, imzo maʼlumotlari) Shartnomani bajarish, soliq va buxgalteriya majburiyatlari uchun [Maxfiylik siyosati](/privacy) va “Shaxsga doir maʼlumotlar toʻgʻrisida”gi Qonunga muvofiq qayta ishlaydi. Maʼlumotlar Oʻzbekistondagi serverlarda, KYC hujjatlari va imzolangan PDFʼlar yopiq omborda saqlanadi.
+11.1. ZoʻrNavo Sanʼatkorning shaxsga doir maʼlumotlarini (F.I.Sh., JShShIR, pasport, bank rekvizitlari, imzo maʼlumotlari) Shartnomani bajarish, soliq va buxgalteriya majburiyatlari uchun [Maxfiylik siyosati](/privacy) va “Shaxsga doir maʼlumotlar toʻgʻrisida”gi Qonunga muvofiq qayta ishlaydi. Maʼlumotlar Oʻzbekistondagi serverlarda, KYC hujjatlari va imzolangan PDFʼlar yopiq omborda saqlanadi.
 
 11.2. Sanʼatkor ommaviy profil maʼlumotlari (taxallus, rasm, bio, ijtimoiy tarmoqlar) Xizmatda ommaga koʻrsatilishiga rozilik beradi.
 
@@ -134,13 +134,13 @@ Sanʼatkor quyidagilarni kafolatlaydi va tasdiqlaydi:
 
 12.2. Tomonlar SMS kod bilan tasdiqlashni imzolovchini identifikatsiya va autentifikatsiya qiluvchi, rozilikni ifodalovchi elektron tasdiqlash usuli sifatida tan oladi (“Elektron tijorat toʻgʻrisida”gi Qonunning 14-moddasi; Fuqarolik kodeksining 366-moddasi). Har bir imzo uchun quyidagilar oʻzgartirilmaydigan tarzda saqlanadi: imzolovchi, sana va vaqt, IP manzil, qurilma, Shartnoma versiyasi va matnining SHA-256 xeshi, SMS tasdiq yozuvi. Imzolangan PDF Sanʼatkor kabinetida mavjud boʻladi.
 
-12.3. Tomonlar ushbu tartibda tuzilgan Shartnoma qogʻozdagi yozma shartnoma bilan teng kuchga ega ekanini tan oladi va uni shu asosda nizolashmaydi. Keyinchalik Zornavo E-IMZO (elektron raqamli imzo, “Elektron raqamli imzo toʻgʻrisida”gi Qonun ZRU-793) orqali imzolash imkoniyatini qoʻshishi mumkin; yuridik shaxslar uchun E-IMZO talab qilinishi mumkin.
+12.3. Tomonlar ushbu tartibda tuzilgan Shartnoma qogʻozdagi yozma shartnoma bilan teng kuchga ega ekanini tan oladi va uni shu asosda nizolashmaydi. Keyinchalik ZoʻrNavo E-IMZO (elektron raqamli imzo, “Elektron raqamli imzo toʻgʻrisida”gi Qonun ZRU-793) orqali imzolash imkoniyatini qoʻshishi mumkin; yuridik shaxslar uchun E-IMZO talab qilinishi mumkin.
 
 > **Yurist uchun eslatma.** “Elektron hujjat aylanishi toʻgʻrisida”gi Qonun (611-II) 5–7-moddalarida elektron hujjat elektron raqamli imzo bilan tasdiqlanishini nazarda tutadi, ZRU-793 esa faqat ERIʼni tartibga soladi. SMS tasdiqning kuchi “Elektron tijorat toʻgʻrisida”gi Qonunning 14-moddasiga asoslanadi. Sanʼatkor bilan munosabat ushbu qonun doirasiga (elektron tijorat) kirishini va B2B litsenziya shartnomasi uchun yozma shakl talabi (Mualliflik huquqi toʻgʻrisidagi Qonunning 38-moddasi) SMS-imzo bilan bajarilishini tasdiqlang; yuridik shaxslar va yirik summalar uchun E-IMZOʼni majburiy qilish tavsiya etiladi.
 
 ## 13. Nizolar va yakuniy qoidalar
 
-13.1. Shartnomaga Oʻzbekiston Respublikasi qonunchiligi qoʻllaniladi. Nizolar muzokaralar orqali, kelishilmasa — [Zornavo joylashgan joydagi iqtisodiy / fuqarolik ishlari boʻyicha sud]da hal qilinadi.
+13.1. Shartnomaga Oʻzbekiston Respublikasi qonunchiligi qoʻllaniladi. Nizolar muzokaralar orqali, kelishilmasa — [ZoʻrNavo joylashgan joydagi iqtisodiy / fuqarolik ishlari boʻyicha sud]da hal qilinadi.
 
 13.2. Xabarlar kabinet, email yoki SMS orqali yuboriladi va yuborilgan kundan keyingi ish kuni olingan hisoblanadi.
 

@@ -1,9 +1,9 @@
 > **NAMUNA — yurist tomonidan koʻrib chiqilishi shart.**
-> Ushbu matn Zornavo platformasi uchun tayyorlangan namunaviy loyiha boʻlib, yuridik maslahat emas.
+> Ushbu matn ZoʻrNavo platformasi uchun tayyorlangan namunaviy loyiha boʻlib, yuridik maslahat emas.
 > Kvadrat qavs ichidagi `[...]` joylar egasi va yurist tomonidan toʻldirilishi kerak.
 > Hujjat kodi: `terms_of_use` · Versiya: [1.0] · Kuchga kirish sanasi: [KK.OO.YYYY]
 
-# Zornavo — Foydalanish shartlari (ommaviy oferta)
+# ZoʻrNavo — Foydalanish shartlari (ommaviy oferta)
 
 ## Rekvizitlar
 
@@ -18,13 +18,13 @@
 | Email | [support@zornavo.com] |
 | Vebsayt | https://zornavo.com |
 
-Matnda “**Zornavo**”, “**biz**” yoki “**Kompaniya**” deganda yuqoridagi yuridik shaxs, “**Foydalanuvchi**” yoki “**siz**” deganda xizmatdan foydalanayotgan jismoniy shaxs tushuniladi.
+Matnda “**ZoʻrNavo**”, “**biz**” yoki “**Kompaniya**” deganda yuqoridagi yuridik shaxs, “**Foydalanuvchi**” yoki “**siz**” deganda xizmatdan foydalanayotgan jismoniy shaxs tushuniladi.
 
 ## 1. Umumiy qoidalar va ofertani qabul qilish
 
-1.1. Ushbu Foydalanish shartlari (keyingi oʻrinlarda — “Shartlar”) Oʻzbekiston Respublikasi Fuqarolik kodeksining 369-moddasiga muvofiq **ommaviy oferta** hisoblanadi va Zornavo xizmatlaridan foydalanish shartlarini belgilaydi.
+1.1. Ushbu Foydalanish shartlari (keyingi oʻrinlarda — “Shartlar”) Oʻzbekiston Respublikasi Fuqarolik kodeksining 369-moddasiga muvofiq **ommaviy oferta** hisoblanadi va ZoʻrNavo xizmatlaridan foydalanish shartlarini belgilaydi.
 
-1.2. Xizmatlar quyidagilarni oʻz ichiga oladi: zornavo.com veb-sayti, Zornavo iOS va Android mobil ilovalari, ular orqali taqdim etiladigan musiqa, video, qoʻshiq matnlari, pleylistlar, izohlar va boshqa funksiyalar (keyingi oʻrinlarda — “Xizmat”).
+1.2. Xizmatlar quyidagilarni oʻz ichiga oladi: zornavo.com veb-sayti, ZoʻrNavo iOS va Android mobil ilovalari, ular orqali taqdim etiladigan musiqa, video, qoʻshiq matnlari, pleylistlar, izohlar va boshqa funksiyalar (keyingi oʻrinlarda — “Xizmat”).
 
 1.3. Siz roʻyxatdan oʻtish shaklida “Foydalanish shartlari va Maxfiylik siyosatiga roziman” belgisini qoʻyib, akkaunt yaratganingizda yoki Xizmatdan foydalanishni boshlaganingizda ofertani **toʻliq va soʻzsiz qabul qilgan (aksept)** hisoblanasiz (Fuqarolik kodeksining 370-moddasi; “Elektron tijorat toʻgʻrisida”gi Qonunning 14 va 19-moddalari). Shartnoma Kompaniya aksept haqidagi maʼlumotni olgan paytdan tuzilgan hisoblanadi.
 
@@ -66,7 +66,7 @@ Matnda “**Zornavo**”, “**biz**” yoki “**Kompaniya**” deganda yuqorid
 
 ## 5. Offline tinglash
 
-5.1. Offline tinglash (yuklab olish) faqat Zornavo mobil ilovasi ichida va [faqat Premium obunachilar uchun / admin belgilagan foydalanuvchilar uchun] mavjud.
+5.1. Offline tinglash (yuklab olish) faqat ZoʻrNavo mobil ilovasi ichida va [faqat Premium obunachilar uchun / admin belgilagan foydalanuvchilar uchun] mavjud.
 
 5.2. Yuklab olingan fayllar qurilmada **shifrlangan holda** saqlanadi va ilovadan tashqarida ochilmaydi. Ularni ajratib olish, shifrini ochish yoki boshqa qurilmaga koʻchirishga urinish taqiqlanadi.
 
@@ -140,7 +140,7 @@ Siz quyidagilarni qilmaslikka rozilik bildirasiz:
 
 10.2. Reklama “Reklama toʻgʻrisida”gi Qonunga (ZRU-776) muvofiq boshqa kontentdan ajratiladi va belgilanadi. Voyaga yetmaganlarga qonun bilan taqiqlangan reklama koʻrsatilmaydi.
 
-10.3. Reklamani maqsadli koʻrsatish (til, shahar, yosh, qurilma) Maxfiylik siyosatiga muvofiq amalga oshiriladi. Premium obunachilarga reklama koʻrsatilmaydi (sanʼatkorning oʻz relizi haqidagi xabarlar va Zornavo ichki eʼlonlari bundan mustasno).
+10.3. Reklamani maqsadli koʻrsatish (til, shahar, yosh, qurilma) Maxfiylik siyosatiga muvofiq amalga oshiriladi. Premium obunachilarga reklama koʻrsatilmaydi (sanʼatkorning oʻz relizi haqidagi xabarlar va ZoʻrNavo ichki eʼlonlari bundan mustasno).
 
 ## 11. Shartnomani bekor qilish va akkauntni toʻxtatish
 

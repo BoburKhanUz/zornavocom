@@ -2,7 +2,7 @@
 > Namunaviy loyiha, yuridik maslahat emas. `[...]` joylar toʻldiriladi. Cookie roʻyxati kod bazasidagi haqiqiy nomlarga moslab yozilgan (`packages/shared/src/auth-contract.ts`, `apps/web/src/i18n/config.ts`, `apps/studio/src/lib/mode.ts`); yangi cookie qoʻshilsa, jadval yangilanishi kerak.
 > Hujjat kodi: `cookie_policy` · Versiya: [1.0] · Kuchga kirish sanasi: [KK.OO.YYYY]
 
-# Zornavo — Cookie siyosati
+# ZoʻrNavo — Cookie siyosati
 
 **Rekvizitlar:** [Kompaniya nomi], STIR [...], manzil [...], bank rekvizitlari [...], [privacy@zornavo.com], [telefon].
 
@@ -31,7 +31,7 @@ Ularsiz kirish, xavfsizlik va asosiy funksiyalar ishlamaydi.
 
 ### 2.3. Analitika va reklama cookieʼlari (faqat rozilik bilan)
 
-Hozirda Zornavo uchinchi tomon analitika yoki reklama cookieʼlaridan **foydalanmaydi**. Kelajakda ular joriy qilinsa:
+Hozirda ZoʻrNavo uchinchi tomon analitika yoki reklama cookieʼlaridan **foydalanmaydi**. Kelajakda ular joriy qilinsa:
 - birinchi tashrifda cookie banneri orqali **oldindan rozilik** soʻraladi (standart holatda oʻchiq);
 - ushbu jadvalga provayder nomi, maqsad va muddat qoʻshiladi;
 - rozilikni istalgan vaqtda sayt pastidagi “Cookie sozlamalari” havolasi orqali qaytarib olish mumkin.

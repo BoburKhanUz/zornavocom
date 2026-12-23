@@ -1,4 +1,4 @@
-# Zornavo — Texnik topshiriq
+# ZoʻrNavo — Texnik topshiriq
 
 Manba (tahrirlanadigan asl nusxa): https://claude.ai/artifact/VinHXcFCv4UgAG15tX9ZqU — 2026-12-22
 

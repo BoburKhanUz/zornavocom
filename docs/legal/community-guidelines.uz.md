@@ -2,11 +2,11 @@
 > Namunaviy loyiha, yuridik maslahat emas. `[...]` joylar toʻldiriladi.
 > Hujjat kodi: `community_guidelines` · Versiya: [1.0] · Kuchga kirish sanasi: [KK.OO.YYYY]
 
-# Zornavo — Hamjamiyat qoidalari
+# ZoʻrNavo — Hamjamiyat qoidalari
 
 **Rekvizitlar:** [Kompaniya nomi], STIR [...], manzil [...], bank rekvizitlari [...], [support@zornavo.com].
 
-Zornavo — musiqani sevuvchilar, sanʼatkorlar va leybllar uchun joy. Ushbu qoidalar izohlar, profil nomlari, avatarlar, bannerlar, pleylist nomlari va tavsiflari, sanʼatkor biografiyalari va javoblariga qoʻllaniladi. Ular [Foydalanish shartlari](/terms) ning bir qismi hisoblanadi.
+ZoʻrNavo — musiqani sevuvchilar, sanʼatkorlar va leybllar uchun joy. Ushbu qoidalar izohlar, profil nomlari, avatarlar, bannerlar, pleylist nomlari va tavsiflari, sanʼatkor biografiyalari va javoblariga qoʻllaniladi. Ular [Foydalanish shartlari](/terms) ning bir qismi hisoblanadi.
 
 ## 1. Asosiy tamoyil
 
@@ -21,7 +21,7 @@ Hurmat bilan muomala qiling. Musiqani tanqid qilish mumkin, odamlarni haqorat qi
 5. **Soʻkinish** — qoʻpol soʻkinish avtomatik filtr bilan yashiriladi; muntazam soʻkinish cheklovga olib keladi.
 6. **Shaxsiy maʼlumotlarni oshkor qilish** — boshqa odamning telefon raqami, manzili, hujjatlari yoki shaxsiy fotosuratlarini uning roziligisiz joylashtirish.
 7. **Spam va firibgarlik** — reklama, takroriy xabarlar, fishing havolalari, “tinglash sotib olish” takliflari, pul yigʻish firibgarligi.
-8. **Boshqa shaxs nomidan chiqish** — sanʼatkor, leybl, Zornavo xodimi yoki boshqa foydalanuvchi sifatida oʻzini koʻrsatish (parodiya aniq belgilangan boʻlishi kerak).
+8. **Boshqa shaxs nomidan chiqish** — sanʼatkor, leybl, ZoʻrNavo xodimi yoki boshqa foydalanuvchi sifatida oʻzini koʻrsatish (parodiya aniq belgilangan boʻlishi kerak).
 9. **Mualliflik huquqini buzish** — boshqaning rasmi yoki matnini ruxsatsiz avatar, banner yoki tavsif sifatida ishlatish.
 10. **Noqonuniy kontent** — giyohvand moddalar, qurol savdosi, qimor reklamasi va Oʻzbekiston qonunchiligida taqiqlangan boshqa kontent.
 11. **Manipulyatsiya** — botlar orqali layk, obuna yoki izohlarni sunʼiy oshirish.
@@ -30,7 +30,7 @@ Hurmat bilan muomala qiling. Musiqani tanqid qilish mumkin, odamlarni haqorat qi
 
 - Foydalanuvchi nomi va koʻrsatiladigan ism haqoratli, behayo yoki boshqa shaxsga taqlid qiluvchi boʻlmasligi kerak.
 - Avatar va bannerda zoʻravonlik, behayolik, nafrat ramzlari boʻlmasligi kerak.
-- “Tasdiqlangan” belgisi faqat Zornavo tomonidan beriladi; uni rasmda taqlid qilish taqiqlanadi.
+- “Tasdiqlangan” belgisi faqat ZoʻrNavo tomonidan beriladi; uni rasmda taqlid qilish taqiqlanadi.
 
 ## 4. Sanʼatkorlar uchun
 
