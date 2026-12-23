@@ -96,8 +96,8 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     const doc = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()
-        .setTitle('Zornavo API')
-        .setDescription('Zornavo musiqa platformasi API. Xatolar: `{ statusCode, code, message, details? }`.')
+        .setTitle('ZoʻrNavo API')
+        .setDescription('ZoʻrNavo musiqa platformasi API. Xatolar: `{ statusCode, code, message, details? }`.')
         .setVersion('0.1.0')
         .addBearerAuth()
         .build(),

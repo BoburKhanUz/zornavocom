@@ -91,7 +91,7 @@ export default function NotificationsPage() {
                 <div className="flex gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-black"><Bell className="size-4" /></span>
                   <div className="min-w-0">
-                    <p className="flex w-full justify-between gap-2 text-[11px] text-white/60"><span>Zornavo</span><span>{t('notifications.now').toLowerCase()}</span></p>
+                    <p className="flex w-full justify-between gap-2 text-[11px] text-white/60"><span>ZoʻrNavo</span><span>{t('notifications.now').toLowerCase()}</span></p>
                     <p className="truncate text-sm font-semibold text-white">{shownTitle || t('notifications.titleField')}</p>
                     <p className="line-clamp-2 text-xs text-white/80">{shownBody || t('notifications.body')}</p>
                   </div>

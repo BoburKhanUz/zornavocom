@@ -48,7 +48,7 @@ export class PaymeAdapter implements PaymentProviderAdapter {
   async chargeSaved(payment: Payment, token: string): Promise<ChargeResult> {
     try {
       const detail = await this.fiscal.paymeDetail(payment.amountMinor);
-      const receipt = await this.api.createReceipt(payment.amountMinor, { [this.config.env.PAYME_ACCOUNT_FIELD]: payment.orderRef }, detail, 'Zornavo Premium');
+      const receipt = await this.api.createReceipt(payment.amountMinor, { [this.config.env.PAYME_ACCOUNT_FIELD]: payment.orderRef }, detail, 'ZoʻrNavo Premium');
       const paid = await this.api.payReceipt(receipt._id, token);
       return { status: paid.state === 4 ? 'succeeded' : 'pending', meta: { paymeReceiptId: receipt._id } };
     } catch (err) {
@@ -204,10 +204,10 @@ export class OctoAdapter implements PaymentProviderAdapter {
         user_data: { user_id: payment.userId },
         total_sum: sum,
         currency: payment.currency,
-        description: 'Zornavo Premium',
+        description: 'ZoʻrNavo Premium',
         basket: [
           {
-            position_desc: items?.[0]?.title ?? 'Zornavo Premium',
+            position_desc: items?.[0]?.title ?? 'ZoʻrNavo Premium',
             count: 1,
             price: sum,
             ...(items ? { spic: items[0].ikpuCode, package_code: items[0].packageCode, vat_percent: items[0].vatPercent } : {}),

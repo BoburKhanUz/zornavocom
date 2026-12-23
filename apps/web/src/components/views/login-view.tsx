@@ -62,7 +62,7 @@ export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: s
               <ArrowLeft className="size-5" aria-hidden />
               {t('backToApp')}
             </Link>
-            <Link href="/" aria-label="Zornavo" className="lg:hidden">
+            <Link href="/" aria-label="ZoʻrNavo" className="lg:hidden">
               <Logo compact />
             </Link>
           </div>

@@ -4,14 +4,14 @@ import type { StudioMessages } from './uz';
 
 export const en: DeepStrings<StudioMessages> = {
   ...commonEn,
-  app: { name: 'Zornavo Studio', artistCabinet: 'Artist workspace', labelCabinet: 'Label workspace', metaDescription: 'Zornavo workspace for artists and labels' },
+  app: { name: 'ZoʻrNavo Studio', artistCabinet: 'Artist workspace', labelCabinet: 'Label workspace', metaDescription: 'ZoʻrNavo workspace for artists and labels' },
   nav: {
     dashboard: 'Overview', releases: 'Releases', upload: 'New release', lyrics: 'Lyrics', profile: 'Profile', revenue: 'Revenue', contracts: 'Contracts',
     invitations: 'Label invitations', comments: 'Fan comments', roster: 'Artists', team: 'Team', settings: 'Settings', groupContent: 'Content', groupAudience: 'Audience',
     groupBusiness: 'Business', groupLabel: 'Label', switchToLabel: 'Switch to label workspace', switchToArtist: 'Switch to artist workspace', videos: 'Videos', ringtones: 'Ringtones', account: 'Account',
   },
   login: {
-    title: 'Sign in to Zornavo Studio', subtitleArtist: 'Your releases, stats and revenue — all in one place.', subtitleLabel: 'Your artists, releases and label stats in one place.',
+    title: 'Sign in to ZoʻrNavo Studio', subtitleArtist: 'Your releases, stats and revenue — all in one place.', subtitleLabel: 'Your artists, releases and label stats in one place.',
     personaHint: 'Which workspace do you want to try?', noAccount: "No account? Sign in with your phone number — then apply as an artist or a label.",
     personas: {
       artist: 'Independent artist', artist_signed: 'Signed artist (restricted)', label_owner: 'Label owner', label_viewer: 'Label staff (view only)', both: 'Label owner + artist',
@@ -94,7 +94,7 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
   },
   revenue: {
     requestStatus: { pending: 'Under review', approved: 'Approved', processing: 'Being paid', paid: 'Paid', rejected: 'Rejected', failed: 'Payout failed', canceled: 'Canceled' }, requestReason: 'Reason: {reason}', requestPaid: 'Paid: {date} · payment reference {ref}', requestProcessing: 'Approved — the money is being sent to your payout details', available: 'Available: {amount}', minAmount: 'Minimum amount: {min}', requestSent: 'Payout request sent', requestsTitle: 'Requests', noRequests: 'No requests yet', canceled: 'Canceled', requestReview: 'Finance will review the request; once approved, funds are sent to your payout details.',
-    title: 'Revenue', subtitle: 'Monthly statements and payouts', freeTitle: 'The platform is free for now', freeBody: "Zornavo is free for all listeners during launch. So the accrued amount is 0 UZS for now, but your streams are counted every month and will be used for pro-rata distribution once Premium launches.",
+    title: 'Revenue', subtitle: 'Monthly statements and payouts', freeTitle: 'The platform is free for now', freeBody: "ZoʻrNavo is free for all listeners during launch. So the accrued amount is 0 UZS for now, but your streams are counted every month and will be used for pro-rata distribution once Premium launches.",
     balance: 'Current balance', countedStreams: 'Counted streams', share: 'Share', period: 'Period', gross: 'Accrued', net: 'Payable', status: 'Status', statements: 'Monthly statements',
     payoutTitle: 'Payout request', payoutBody: 'You can withdraw once your balance exceeds the minimum ({min}).', amount: 'Amount', method: 'Method', bankAccount: 'Bank account', card: 'Bank card',
     requestPayout: 'Send request', payoutDisabled: 'Not available yet', howItWorks: 'How is it calculated?', formula: 'Amount = monthly pool × (your streams ÷ all counted streams on the platform)',
@@ -137,7 +137,7 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
     backupBody: 'If you lose your phone, sign in with one of these codes. Each works once. Keep them somewhere safe.', downloadCodes: 'Download codes', twofaEnabled: '2FA turned on', twofaDisabled: '2FA turned off',
     bankTitle: 'Payout details', bankBody: 'Revenue is paid to this account. For security, saved details are never shown in full.', noBank: 'No payout details yet', change: 'Change', addBank: 'Add details',
     bankSaved: 'Payout details saved', updatedAt: 'Updated: {date}', stepUpNote: "You'll confirm your identity with an SMS code before changing them.", bankLocked: "Revenue of signed artists goes to the label — the label manages payout details.",
-    bankStatus: { pending_verification: 'Under review', verified: 'Verified', rejected: 'Rejected', disabled: 'Disabled' }, bankRejectionReason: 'Rejection reason', bankStatusHint: { pending_verification: 'Zornavo finance is reviewing these details. Payouts are held until they are verified.', verified: 'Details verified — payouts are sent to this account.', rejected: 'These details were rejected. Check them and enter them again, or contact support.', disabled: 'These details are disabled. Please enter new ones.' },
+    bankStatus: { pending_verification: 'Under review', verified: 'Verified', rejected: 'Rejected', disabled: 'Disabled' }, bankRejectionReason: 'Rejection reason', bankStatusHint: { pending_verification: 'ZoʻrNavo finance is reviewing these details. Payouts are held until they are verified.', verified: 'Details verified — payouts are sent to this account.', rejected: 'These details were rejected. Check them and enter them again, or contact support.', disabled: 'These details are disabled. Please enter new ones.' },
     sessionsTitle: 'Active sessions', sessionsBody: 'If you need to sign out of other devices, end all sessions.', endSessions: 'End other sessions', sessionsEnded: 'Sessions on other devices ended',
   },
   publisher: {

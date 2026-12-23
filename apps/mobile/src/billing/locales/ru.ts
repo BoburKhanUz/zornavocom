@@ -39,10 +39,10 @@ const ru = {
     "card": "Visa / Mastercard"
   },
   "paywall": {
-    "title": "Zornavo Premium",
+    "title": "ZoʻrNavo Premium",
     "subtitle": "Без рекламы, в высоком качестве и офлайн — слушайте узбекскую музыку без ограничений.",
     "freeModeTitle": "Сейчас Premium бесплатен для всех",
-    "freeModeText": "В честь запуска Zornavo все возможности Premium бесплатны. Оплата не требуется.",
+    "freeModeText": "В честь запуска ZoʻrNavo все возможности Premium бесплатны. Оплата не требуется.",
     "freeModeCta": "Начать слушать",
     "alreadyPremium": "У вас активен Premium",
     "manage": "Управление подпиской",
@@ -185,7 +185,7 @@ const ru = {
   },
   "invite": {
     "title": "Приглашение в семейную подписку",
-    "text": "{{owner}} приглашает вас в подписку Zornavo {{plan}}.",
+    "text": "{{owner}} приглашает вас в подписку ZoʻrNavo {{plan}}.",
     "someone": "Кто-то",
     "expires": "Приглашение действует до {{date}}",
     "accept": "Принять приглашение",

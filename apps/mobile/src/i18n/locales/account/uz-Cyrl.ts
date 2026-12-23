@@ -31,7 +31,7 @@ const accountUzCyrl: AccountStrings = {
   },
   "privacy": {
     "title": "Махфийлик ва маълумотлар",
-    "subtitle": "Zornavo сиз ҳақингизда сақлаётган маълумотларни бошқаринг",
+    "subtitle": "ZoʻrNavo сиз ҳақингизда сақлаётган маълумотларни бошқаринг",
     "exportTitle": "Маълумотларимни юклаб олиш",
     "exportHint": "Профил, ёқтирганлар, плейлистлар, тинглаш тарихи ва тўловлар битта ZIP архивда тайёрланади. Тайёр бўлганда билдиришнома оласиз.",
     "exportRequest": "Архивни сўраш",
@@ -127,7 +127,7 @@ const accountUzCyrl: AccountStrings = {
     "replyPlaceholder": "Хабарингиз…",
     "replySent": "Хабар юборилди",
     "you": "Сиз",
-    "team": "Zornavo ёрдам хизмати",
+    "team": "ZoʻrNavo ёрдам хизмати",
     "status": {
       "open": "Янги",
       "pending_user": "Жавобингиз кутилмоқда",

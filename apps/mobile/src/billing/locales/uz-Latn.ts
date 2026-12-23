@@ -39,10 +39,10 @@ const uzLatn = {
     "card": "Visa / Mastercard"
   },
   "paywall": {
-    "title": "Zornavo Premium",
+    "title": "ZoʻrNavo Premium",
     "subtitle": "Reklamasiz, yuqori sifatda va oflayn — o'zbek musiqasini cheklovsiz tinglang.",
     "freeModeTitle": "Hozir Premium hamma uchun bepul",
-    "freeModeText": "Zornavo ishga tushirilishi munosabati bilan barcha Premium imkoniyatlar bepul. To'lov talab qilinmaydi.",
+    "freeModeText": "ZoʻrNavo ishga tushirilishi munosabati bilan barcha Premium imkoniyatlar bepul. To'lov talab qilinmaydi.",
     "freeModeCta": "Tinglashni boshlash",
     "alreadyPremium": "Sizda Premium faol",
     "manage": "Obunani boshqarish",
@@ -174,7 +174,7 @@ const uzLatn = {
   },
   "invite": {
     "title": "Oila obunasiga taklif",
-    "text": "{{owner}} sizni Zornavo {{plan}} obunasiga taklif qilmoqda.",
+    "text": "{{owner}} sizni ZoʻrNavo {{plan}} obunasiga taklif qilmoqda.",
     "someone": "Kimdir",
     "expires": "Taklif {{date}} gacha amal qiladi",
     "accept": "Taklifni qabul qilish",

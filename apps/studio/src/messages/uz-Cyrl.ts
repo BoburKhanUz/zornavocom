@@ -209,7 +209,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "copyAll": "Ҳаммасини нусхалаш",
     "copied": "Кодлар нусхаланди",
     "download": "Юклаб олиш (.тхт)",
-    "fileHeader": "Zornavo {product} — 2FA захира кодлари",
+    "fileHeader": "ZoʻrNavo {product} — 2FA захира кодлари",
     "savedConfirm": "Кодларни хавфсиз жойда сақладим",
     "done": "Тайёр",
     "remaining": "{count} / {total} та код қолди",
@@ -249,10 +249,10 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "logout": "Ҳозир чиқиш"
   },
   "app": {
-    "name": "Zornavo Studio",
+    "name": "ZoʻrNavo Studio",
     "artistCabinet": "Санъаткор кабинети",
     "labelCabinet": "Лейбл кабинети",
-    "metaDescription": "Санъаткор ва лейбллар учун Zornavo кабинети"
+    "metaDescription": "Санъаткор ва лейбллар учун ZoʻrNavo кабинети"
   },
   "nav": {
     "dashboard": "Умумий кўриниш",
@@ -278,7 +278,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "account": "Ҳисоб"
   },
   "login": {
-    "title": "Zornavo Studio'га кириш",
+    "title": "ZoʻrNavo Studio'га кириш",
     "subtitleArtist": "Релизларингиз, статистика ва даромадингиз — ҳаммаси бир жойда.",
     "subtitleLabel": "Санъаткорларингиз, релизлар ва лейбл статистикаси бир жойда.",
     "personaHint": "Қайси кабинетни синаб кўрмоқчисиз?",
@@ -652,7 +652,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "title": "Даромад",
     "subtitle": "Ойлик ҳисоботлар ва тўловлар",
     "freeTitle": "Платформа ҳозирча бепул",
-    "freeBody": "Zornavo ишга тушиш даврида барча тингловчилар учун бепул. Шу сабабли ҳисобланган сумма ҳозирча 0 сўм, лекин тинглашларингиз ҳар ой ҳисобга олинади ва Premium ёқилганда шу маълумот асосида про-рата тақсимланади.",
+    "freeBody": "ZoʻrNavo ишга тушиш даврида барча тингловчилар учун бепул. Шу сабабли ҳисобланган сумма ҳозирча 0 сўм, лекин тинглашларингиз ҳар ой ҳисобга олинади ва Premium ёқилганда шу маълумот асосида про-рата тақсимланади.",
     "balance": "Жорий баланс",
     "countedStreams": "Ҳисобланган тинглашлар",
     "share": "Улуш",
@@ -827,7 +827,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     },
     "bankRejectionReason": "Рад этиш сабаби",
     "bankStatusHint": {
-      "pending_verification": "Реквизитлар Zornavo молия бўлими томонидан текширилмоқда. Тасдиқлангунга қадар тўловлар ўтказилмайди.",
+      "pending_verification": "Реквизитлар ZoʻrNavo молия бўлими томонидан текширилмоқда. Тасдиқлангунга қадар тўловлар ўтказилмайди.",
       "verified": "Реквизитлар тасдиқланган — тўловлар шу ҳисобга ўтказилади.",
       "rejected": "Реквизитлар рад этилди. Маълумотларни текшириб, қайта киритинг ёки қўллаб-қувватлаш хизматига ёзинг.",
       "disabled": "Бу реквизит ўчирилган. Янги реквизит киритинг."

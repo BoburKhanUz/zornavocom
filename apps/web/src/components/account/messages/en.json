@@ -29,7 +29,7 @@
   },
   "privacy": {
     "title": "Privacy & data",
-    "subtitle": "Manage the data Zornavo keeps about you",
+    "subtitle": "Manage the data ZoʻrNavo keeps about you",
     "exportTitle": "Download my data",
     "exportHint": "Your profile, likes, playlists, listening history and payments are packed into one ZIP archive. We’ll notify you when it’s ready.",
     "exportRequest": "Request archive",
@@ -61,7 +61,7 @@
     "deleteStart": "Delete account",
     "confirmTitle": "Confirm account deletion",
     "reason": "Why are you leaving? (optional)",
-    "reasonPlaceholder": "Your feedback helps us improve Zornavo",
+    "reasonPlaceholder": "Your feedback helps us improve ZoʻrNavo",
     "understand": "I understand that after {days} days my account and data will be permanently deleted",
     "reauthTitle": "Confirm it’s you",
     "reauthPassword": "Enter your password",
@@ -125,7 +125,7 @@
     "replyPlaceholder": "Your message…",
     "replySent": "Message sent",
     "you": "You",
-    "team": "Zornavo support",
+    "team": "ZoʻrNavo support",
     "status": {
       "open": "New",
       "pending_user": "Awaiting your reply",

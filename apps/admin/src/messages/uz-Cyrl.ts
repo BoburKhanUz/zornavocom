@@ -231,7 +231,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "copyAll": "Ҳаммасини нусхалаш",
     "copied": "Кодлар нусхаланди",
     "download": "Юклаб олиш (.тхт)",
-    "fileHeader": "Zornavo {product} — 2FA захира кодлари",
+    "fileHeader": "ZoʻrNavo {product} — 2FA захира кодлари",
     "savedConfirm": "Кодларни хавфсиз жойда сақладим",
     "done": "Тайёр",
     "remaining": "{count} / {total} та код қолди",
@@ -271,7 +271,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "logout": "Ҳозир чиқиш"
   },
   "app": {
-    "name": "Zornavo Admin",
+    "name": "ZoʻrNavo Admin",
     "tagline": "Платформани бошқариш панели"
   },
   "roles": {
@@ -345,7 +345,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "errEnrolInvalid": "Энролмент токени нотўғри ёки муддати тугаган.",
     "errAlreadyEnabled": "Бу аккаунтда 2FA аллақачон ёқилган — иловадаги кодни киритинг.",
     "title": "Админ панелга кириш",
-    "subtitle": "Фақат Zornavo ходимлари учун. Барча ҳаракатлар аудит журналига ёзилади.",
+    "subtitle": "Фақат ZoʻrNavo ходимлари учун. Барча ҳаракатлар аудит журналига ёзилади.",
     "totpTitle": "Икки босқичли тасдиқлаш",
     "totpBody": "Аутентификатор иловасидаги 6 хонали кодни киритинг.",
     "totpSetupTitle": "2FA ни созланг",
@@ -1696,7 +1696,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     }
   },
   "xSecurity": {
-    "inviteHint": "Фойдаланувчи аввал Zornavo'да рўйхатдан ўтган бўлиши керак. Иккинчи админ тасдиқлагач рол берилади.",
+    "inviteHint": "Фойдаланувчи аввал ZoʻrNavo'да рўйхатдан ўтган бўлиши керак. Иккинчи админ тасдиқлагач рол берилади.",
     "enforcement": "ИП чеклови (админ панел)",
     "enforced": "Фаол",
     "notEnforced": "Ўчирилган",

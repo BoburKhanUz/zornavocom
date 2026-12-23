@@ -31,7 +31,7 @@ const accountRu: AccountStrings = {
   },
   "privacy": {
     "title": "Конфиденциальность и данные",
-    "subtitle": "Управляйте данными, которые Zornavo хранит о вас",
+    "subtitle": "Управляйте данными, которые ZoʻrNavo хранит о вас",
     "exportTitle": "Скачать мои данные",
     "exportHint": "Профиль, лайки, плейлисты, история прослушиваний и платежи собираются в один ZIP-архив. Мы сообщим, когда он будет готов.",
     "exportRequest": "Запросить архив",
@@ -63,7 +63,7 @@ const accountRu: AccountStrings = {
     "deleteStart": "Удалить аккаунт",
     "confirmTitle": "Подтвердите удаление аккаунта",
     "reason": "Почему вы уходите? (необязательно)",
-    "reasonPlaceholder": "Ваш отзыв поможет улучшить Zornavo",
+    "reasonPlaceholder": "Ваш отзыв поможет улучшить ZoʻrNavo",
     "understand": "Понимаю: через {{days}} дн. мой аккаунт и данные будут удалены навсегда",
     "reauthTitle": "Подтвердите, что это вы",
     "reauthPassword": "Введите пароль",
@@ -127,7 +127,7 @@ const accountRu: AccountStrings = {
     "replyPlaceholder": "Ваше сообщение…",
     "replySent": "Сообщение отправлено",
     "you": "Вы",
-    "team": "Поддержка Zornavo",
+    "team": "Поддержка ZoʻrNavo",
     "status": {
       "open": "Новое",
       "pending_user": "Ждём вашего ответа",

@@ -291,7 +291,7 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
                 {data.owner.displayName}
               </Link>
             ) : (
-              <span className="font-bold text-white">{data.owner?.displayName || 'Zornavo'}</span>
+              <span className="font-bold text-white">{data.owner?.displayName || 'ZoʻrNavo'}</span>
             )}
             <Dot />
             {!data.editorial && (

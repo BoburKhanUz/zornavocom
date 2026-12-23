@@ -30,7 +30,7 @@ const accountUzLatn = {
   },
   "privacy": {
     "title": "Maxfiylik va maʼlumotlar",
-    "subtitle": "Zornavo siz haqingizda saqlayotgan maʼlumotlarni boshqaring",
+    "subtitle": "ZoʻrNavo siz haqingizda saqlayotgan maʼlumotlarni boshqaring",
     "exportTitle": "Maʼlumotlarimni yuklab olish",
     "exportHint": "Profil, yoqtirganlar, pleylistlar, tinglash tarixi va toʻlovlar bitta ZIP arxivda tayyorlanadi. Tayyor boʻlganda bildirishnoma olasiz.",
     "exportRequest": "Arxivni soʻrash",
@@ -126,7 +126,7 @@ const accountUzLatn = {
     "replyPlaceholder": "Xabaringiz…",
     "replySent": "Xabar yuborildi",
     "you": "Siz",
-    "team": "Zornavo yordam xizmati",
+    "team": "ZoʻrNavo yordam xizmati",
     "status": {
       "open": "Yangi",
       "pending_user": "Javobingiz kutilmoqda",

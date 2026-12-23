@@ -87,7 +87,7 @@ const ru: Record<string, unknown> = {
   "publicPlaylistsCount_other": "{{count}} открытого плейлиста",
   "publicPlaylists": "Открытые плейлисты",
   "noPublicPlaylists": "Нет открытых плейлистов",
-  "memberSince": "В Zornavo с {{date}}",
+  "memberSince": "В ZoʻrNavo с {{date}}",
   "share": "Поделиться",
   "linkCopied": "Ссылка скопирована",
   "shareFailed": "Не удалось поделиться",

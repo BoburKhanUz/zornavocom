@@ -2,12 +2,12 @@
 const uzLatn = {
   update: {
     softTitle: 'Yangi versiya chiqdi',
-    softBody: 'Zornavo {{version}} — yangiliklar va tuzatishlar bilan.',
-    softBodyNoVersion: 'Zornavoʻning yangi versiyasi yangiliklar va tuzatishlar bilan.',
+    softBody: 'ZoʻrNavo {{version}} — yangiliklar va tuzatishlar bilan.',
+    softBodyNoVersion: 'ZoʻrNavoʻning yangi versiyasi yangiliklar va tuzatishlar bilan.',
     action: 'Yangilash',
     later: 'Keyinroq',
     forceTitle: 'Ilovani yangilang',
-    forceBody: 'Bu versiya endi qoʻllab-quvvatlanmaydi. Tinglashni davom ettirish uchun Zornavoʻni yangilang.',
+    forceBody: 'Bu versiya endi qoʻllab-quvvatlanmaydi. Tinglashni davom ettirish uchun ZoʻrNavoʻni yangilang.',
     forceStoreIos: 'App Store orqali yangilash',
     forceStoreAndroid: 'Google Play orqali yangilash',
     currentVersion: 'Joriy versiya: {{version}}',

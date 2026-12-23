@@ -24,7 +24,7 @@ describe('shablonlar (4 til)', () => {
     expect(renderText('notifications.subscription_expiring', 'ru', { date: '2026-01-01' }).body).toContain('1 января 2026');
     expect(renderText('notifications.subscription_expiring', 'uz-Latn', { date: '2026-01-01' }).body).toContain('1-yanvar, 2026');
     expect(renderText('notifications.subscription_expiring', 'uz-Cyrl', { date: '2026-12-31T20:00:00Z' }).body).toContain('1-январ, 2027'); // Toshkent vaqti (UTC+5)
-    expect(renderText('notifications.unknown', 'xx', {}).title).toBe('Zornavo');
+    expect(renderText('notifications.unknown', 'xx', {}).title).toBe('ZoʻrNavo');
     expect(normalizeLocale('fr')).toBe('uz-Latn');
     expect(normalizeLocale('uz-Cyrl')).toBe('uz-Cyrl');
   });

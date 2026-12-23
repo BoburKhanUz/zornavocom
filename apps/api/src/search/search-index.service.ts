@@ -219,7 +219,7 @@ export class SearchIndexService {
       title: p.title,
       titleForms: formsOf([p.title, ...i18nValues(p.titleI18n)]),
       description: p.description,
-      owner: p.owner?.displayName ?? 'Zornavo',
+      owner: p.owner?.displayName ?? 'ZoʻrNavo',
       kind: p.kind,
       editorial: p.kind !== 'user',
       genre: p.genre?.slug ?? null,

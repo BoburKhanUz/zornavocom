@@ -100,7 +100,7 @@ export function Sidebar() {
           collapsed ? 'justify-center' : 'px-5',
         )}
       >
-        <Link href="/" aria-label="Zornavo" className="rounded-lg">
+        <Link href="/" aria-label="ZoʻrNavo" className="rounded-lg">
           {collapsed ? <LogoMark /> : <Logo />}
         </Link>
       </div>

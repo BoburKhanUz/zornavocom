@@ -41,7 +41,7 @@ export default function CollectionScreen() {
     <DetailLayout
       title={c.title}
       coverUri={c.coverUrl}
-      overline={c.editorial ? 'Zornavo' : (c.owner?.displayName ?? 'Zornavo')}
+      overline={c.editorial ? 'ZoʻrNavo' : (c.owner?.displayName ?? 'ZoʻrNavo')}
       refreshing={q.isRefetching}
       onRefresh={() => void q.refetch()}
       subtitle={

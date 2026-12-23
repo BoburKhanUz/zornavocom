@@ -98,7 +98,7 @@ export class SharesService {
           type,
           id,
           title: p.title,
-          subtitle: p.owner?.displayName ?? 'Zornavo',
+          subtitle: p.owner?.displayName ?? 'ZoʻrNavo',
           description: clip(p.description),
           imageUrl: this.img(p.cover?.storageKey),
           url: this.web(`/playlist/${id}`),

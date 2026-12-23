@@ -313,7 +313,7 @@ export class CheckoutService {
     let redirectUrl: string;
     try {
       const name = (price.plan.nameI18n as Record<string, string>)[locale] ?? (price.plan.nameI18n as Record<string, string>)['uz-Latn'] ?? price.plan.code;
-      redirectUrl = await adapter.createRedirect({ payment, returnUrl: this.config.returnUrl(meta.returnTo, payment.id), description: `Zornavo Premium — ${name}`, locale, userId });
+      redirectUrl = await adapter.createRedirect({ payment, returnUrl: this.config.returnUrl(meta.returnTo, payment.id), description: `ZoʻrNavo Premium — ${name}`, locale, userId });
     } catch (err) {
       await this.payments.markCanceled(payment.id, 'failed', { code: 'provider_unavailable', message: (err as Error).message });
       throw err;

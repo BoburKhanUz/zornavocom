@@ -55,7 +55,7 @@ export class FiscalService {
     if (!cfg.ikpuCode) return null;
     return [
       {
-        title: (cfg.title[locale] ?? cfg.title['uz-Latn'] ?? Object.values(cfg.title)[0] ?? 'Zornavo Premium').slice(0, 128),
+        title: (cfg.title[locale] ?? cfg.title['uz-Latn'] ?? Object.values(cfg.title)[0] ?? 'ZoʻrNavo Premium').slice(0, 128),
         priceMinor: amountMinor,
         count: 1,
         ikpuCode: cfg.ikpuCode,

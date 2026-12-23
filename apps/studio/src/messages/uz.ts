@@ -4,14 +4,14 @@ import { uzGaps } from './gaps/uz';
 /** Studio matnlari — o'zbek (lotin). Asosiy lug'at: ru/en shu shaklga mos bo'lishi shart, kirill avtomatik. */
 export const uz = {
   ...commonUz,
-  app: { name: 'Zornavo Studio', artistCabinet: "San'atkor kabineti", labelCabinet: 'Leybl kabineti', metaDescription: "San'atkor va leybllar uchun Zornavo kabineti" },
+  app: { name: 'ZoʻrNavo Studio', artistCabinet: "San'atkor kabineti", labelCabinet: 'Leybl kabineti', metaDescription: "San'atkor va leybllar uchun ZoʻrNavo kabineti" },
   nav: {
     dashboard: 'Umumiy ko‘rinish', releases: 'Relizlar', upload: 'Yangi reliz', lyrics: "Qo'shiq matni", profile: 'Profil', revenue: 'Daromad', contracts: 'Shartnomalar',
     invitations: 'Leybl takliflari', comments: 'Muxlislar izohlari', roster: "San'atkorlar", team: 'Jamoa', settings: 'Sozlamalar', groupContent: 'Kontent', groupAudience: 'Auditoriya',
     groupBusiness: 'Biznes', groupLabel: 'Leybl', switchToLabel: "Leybl kabinetiga o'tish", switchToArtist: "San'atkor kabinetiga o'tish", videos: 'Kliplar', ringtones: 'Ringtonlar', account: 'Hisob',
   },
   login: {
-    title: "Zornavo Studio'ga kirish", subtitleArtist: "Relizlaringiz, statistika va daromadingiz — hammasi bir joyda.", subtitleLabel: "San'atkorlaringiz, relizlar va leybl statistikasi bir joyda.",
+    title: "ZoʻrNavo Studio'ga kirish", subtitleArtist: "Relizlaringiz, statistika va daromadingiz — hammasi bir joyda.", subtitleLabel: "San'atkorlaringiz, relizlar va leybl statistikasi bir joyda.",
     personaHint: 'Qaysi kabinetni sinab ko‘rmoqchisiz?', noAccount: "Akkauntingiz yo'qmi? Telefon raqamingiz bilan kiring — keyin san'atkor yoki leybl sifatida ariza topshirasiz.",
     personas: {
       artist: "Mustaqil san'atkor", artist_signed: "Leybldagi san'atkor (cheklangan)", label_owner: 'Leybl egasi', label_viewer: "Leybl xodimi (faqat ko'rish)", both: "Leybl egasi + san'atkor",
@@ -94,7 +94,7 @@ publisher: "Bu leybl nomidan yuklashga ruxsatingiz yo'q",       type: 'Reliz tur
   },
   revenue: {
     requestStatus: { pending: "Ko'rib chiqilmoqda", approved: 'Tasdiqlandi', processing: "To'lanmoqda", paid: "To'landi", rejected: 'Rad etildi', failed: "To'lov amalga oshmadi", canceled: 'Bekor qilingan' }, requestReason: 'Sabab: {reason}', requestPaid: "To'landi: {date} · to'lov raqami {ref}", requestProcessing: "Tasdiqlandi — mablag' rekvizitlarga o'tkazilmoqda", available: 'Mavjud: {amount}', minAmount: 'Minimal summa: {min}', requestSent: "Chiqarib olish so'rovi yuborildi", requestsTitle: "So'rovlar", noRequests: "Hali so'rov yo'q", canceled: 'Bekor qilingan', requestReview: "Moliya bo'limi so'rovni ko'rib chiqadi; tasdiqlangach mablag' rekvizitlarga o'tkaziladi.",
-    title: 'Daromad', subtitle: "Oylik hisobotlar va to'lovlar", freeTitle: 'Platforma hozircha bepul', freeBody: "Zornavo ishga tushish davrida barcha tinglovchilar uchun bepul. Shu sababli hisoblangan summa hozircha 0 so'm, lekin tinglashlaringiz har oy hisobga olinadi va Premium yoqilganda shu ma'lumot asosida pro-rata taqsimlanadi.",
+    title: 'Daromad', subtitle: "Oylik hisobotlar va to'lovlar", freeTitle: 'Platforma hozircha bepul', freeBody: "ZoʻrNavo ishga tushish davrida barcha tinglovchilar uchun bepul. Shu sababli hisoblangan summa hozircha 0 so'm, lekin tinglashlaringiz har oy hisobga olinadi va Premium yoqilganda shu ma'lumot asosida pro-rata taqsimlanadi.",
     balance: 'Joriy balans', countedStreams: 'Hisoblangan tinglashlar', share: 'Ulush', period: 'Davr', gross: 'Hisoblangan', net: "To'lanadigan", status: 'Holati', statements: 'Oylik hisobotlar',
     payoutTitle: "To'lov so'rovi", payoutBody: "Balans minimal summadan ({min}) oshganda pul yechib olishingiz mumkin bo'ladi.", amount: 'Summa', method: 'Usul', bankAccount: 'Bank hisob raqami', card: 'Bank kartasi',
     requestPayout: "So'rov yuborish", payoutDisabled: "Hozircha mavjud emas", howItWorks: 'Qanday hisoblanadi?', formula: "Summa = oylik fond × (sizning tinglashlaringiz ÷ platformadagi jami hisoblangan tinglashlar)",
@@ -137,7 +137,7 @@ publisher: "Bu leybl nomidan yuklashga ruxsatingiz yo'q",       type: 'Reliz tur
     backupBody: "Telefoningizni yo'qotsangiz, shu kodlardan biri bilan kirasiz. Har biri bir marta ishlaydi. Xavfsiz joyda saqlang.", downloadCodes: 'Kodlarni yuklab olish', twofaEnabled: '2FA yoqildi', twofaDisabled: "2FA o'chirildi",
     bankTitle: "To'lov rekvizitlari", bankBody: "Daromad shu hisobga o'tkaziladi. Xavfsizlik uchun saqlangan rekvizitlar to'liq ko'rsatilmaydi.", noBank: "Rekvizitlar kiritilmagan", change: "O'zgartirish", addBank: "Rekvizit qo'shish",
     bankSaved: 'Rekvizitlar saqlandi', updatedAt: 'Yangilangan: {date}', stepUpNote: "O'zgartirishdan oldin shaxsingizni SMS kod bilan tasdiqlaysiz.", bankLocked: "Leyblga tegishli san'atkorlar daromadi leyblga tushadi — rekvizitlarni leybl boshqaradi.",
-    bankStatus: { pending_verification: 'Tekshiruvda', verified: 'Tasdiqlangan', rejected: 'Rad etilgan', disabled: "O'chirilgan" }, bankRejectionReason: 'Rad etish sababi', bankStatusHint: { pending_verification: "Rekvizitlar Zornavo moliya bo'limi tomonidan tekshirilmoqda. Tasdiqlangunga qadar to'lovlar o'tkazilmaydi.", verified: "Rekvizitlar tasdiqlangan — to'lovlar shu hisobga o'tkaziladi.", rejected: "Rekvizitlar rad etildi. Ma'lumotlarni tekshirib, qayta kiriting yoki qo'llab-quvvatlash xizmatiga yozing.", disabled: "Bu rekvizit o'chirilgan. Yangi rekvizit kiriting." },
+    bankStatus: { pending_verification: 'Tekshiruvda', verified: 'Tasdiqlangan', rejected: 'Rad etilgan', disabled: "O'chirilgan" }, bankRejectionReason: 'Rad etish sababi', bankStatusHint: { pending_verification: "Rekvizitlar ZoʻrNavo moliya bo'limi tomonidan tekshirilmoqda. Tasdiqlangunga qadar to'lovlar o'tkazilmaydi.", verified: "Rekvizitlar tasdiqlangan — to'lovlar shu hisobga o'tkaziladi.", rejected: "Rekvizitlar rad etildi. Ma'lumotlarni tekshirib, qayta kiriting yoki qo'llab-quvvatlash xizmatiga yozing.", disabled: "Bu rekvizit o'chirilgan. Yangi rekvizit kiriting." },
     sessionsTitle: 'Faol sessiyalar', sessionsBody: "Boshqa qurilmalardan chiqish kerak bo'lsa, barcha sessiyalarni yakunlang.", endSessions: 'Boshqa sessiyalarni yakunlash', sessionsEnded: 'Boshqa qurilmalardagi sessiyalar yakunlandi',
   },
   publisher: {

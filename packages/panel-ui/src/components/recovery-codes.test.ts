@@ -31,8 +31,8 @@ describe('zaxira kodlar: kiritish va holat', () => {
   });
 
   it('yuklab olinadigan fayl: sarlavha, sana va raqamlangan kodlar', () => {
-    const text = recoveryCodesFileText(['abcd-efgh', 'ijkm-npqr'], 'Zornavo Admin', new Date('2026-12-24T00:00:00Z'));
-    expect(text).toBe('Zornavo Admin\n2026-12-24T00:00:00.000Z\n\n01. abcd-efgh\n02. ijkm-npqr\n');
+    const text = recoveryCodesFileText(['abcd-efgh', 'ijkm-npqr'], 'ZoʻrNavo Admin', new Date('2026-12-24T00:00:00Z'));
+    expect(text).toBe('ZoʻrNavo Admin\n2026-12-24T00:00:00.000Z\n\n01. abcd-efgh\n02. ijkm-npqr\n');
   });
 });
 

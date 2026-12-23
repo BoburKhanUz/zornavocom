@@ -17,7 +17,7 @@ export const uz = {
     disputed: 'E’tiroz bildirilgan', upheld: 'Tasdiqlangan', awaiting_approval: 'Tasdiq kutilmoqda', preview: "Ko'rib chiqish", healthy: 'Sog‘lom', degraded: 'Sekinlashgan', down: 'Ishlamayapti',
     high: 'Yuqori', normal: 'Oddiy', calculated: 'Hisoblangan', calculating: 'Hisoblanmoqda', declined: 'Rad etilgan', accepted: 'Qabul qilingan', superseded: 'Eskirgan', queued: 'Navbatda', sent: 'Yuborilgan', success: 'Muvaffaqiyatli',
   },
-  app: { name: 'Zornavo Admin', tagline: 'Platformani boshqarish paneli' },
+  app: { name: 'ZoʻrNavo Admin', tagline: 'Platformani boshqarish paneli' },
   roles: { super_admin: 'Super admin', admin: 'Administrator', moderator: 'Moderator', catalog_editor: 'Katalog muharriri', finance: 'Moliya', support: "Qo'llab-quvvatlash", marketing: 'Marketing' },
   nav: {
     groupOverview: 'Umumiy', groupContent: 'Kontent', groupEditorial: 'Muharrirlik', groupPeople: 'Foydalanuvchilar', groupArtists: "San'atkorlar", groupTrust: 'Xavfsizlik va huquq',
@@ -33,7 +33,7 @@ export const uz = {
     enrolStart: "Birinchi kirish: 2FA ni sozlash", enrolTokenLabel: 'Enrolment tokeni', enrolTokenHint: "Bosh admin sizga shaxsan bergan bir martalik token (24 soat amal qiladi).", enrolContinue: 'Davom etish',
     secretLabel: "QR skanerlanmasa, kalitni qo'lda kiriting", recoveryTitle: 'Zaxira kodlarni saqlang', recoveryBody: "Bu kodlar faqat hozir ko'rsatiladi. Ularni xavfsiz joyda saqlang.", enrolDone: "2FA yoqildi. Kirish uchun ilovadagi keyingi kodni kiriting.",
     errEnrolRequired: "2FA ni yoqish uchun bosh admin bergan enrolment tokeni kerak.", errEnrolInvalid: "Enrolment tokeni noto'g'ri yoki muddati tugagan.", errAlreadyEnabled: "Bu akkauntda 2FA allaqachon yoqilgan — ilovadagi kodni kiriting.",
-    title: 'Admin panelga kirish', subtitle: 'Faqat Zornavo xodimlari uchun. Barcha harakatlar audit jurnaliga yoziladi.', totpTitle: 'Ikki bosqichli tasdiqlash',
+    title: 'Admin panelga kirish', subtitle: 'Faqat ZoʻrNavo xodimlari uchun. Barcha harakatlar audit jurnaliga yoziladi.', totpTitle: 'Ikki bosqichli tasdiqlash',
     totpBody: 'Autentifikator ilovasidagi 6 xonali kodni kiriting.', totpSetupTitle: '2FA ni sozlang', totpSetupBody: "Admin panelda 2FA majburiy. QR kodni autentifikator ilovasida skanerlang va kodni kiriting.",
     useBackup: 'Zaxira kod bilan kirish', backupCode: 'Zaxira kod', mockHint: 'Namuna rejim: istalgan email/parol, 2FA kodi — {code}', persona: 'Rol (namuna)', back: 'Boshqa akkaunt',
     forbidden: "Bu akkauntda admin huquqi yo'q", locked: "Juda ko'p urinish. 15 daqiqadan keyin qayta urinib ko'ring.",

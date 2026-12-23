@@ -180,7 +180,7 @@ describe('Kashfiyot (discovery)', () => {
       const col = collectionDetailSchema.parse(r.json());
       expect(col.tracks.map((t) => t.id)).toEqual([c.t1, c.t2]);
       expect(col.editorial).toBe(true);
-      expect(col.ownerName).toBe('Zornavo');
+      expect(col.ownerName).toBe('ZoʻrNavo');
       expect(col.totalDurationSec).toBe(360);
       const list = (await http({ method: 'GET', url: '/collections?genre=pop' })).json();
       expect(list.items.map((p: { id: string }) => p.id)).toEqual([c.editorial]);

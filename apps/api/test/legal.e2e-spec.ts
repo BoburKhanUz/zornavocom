@@ -80,7 +80,7 @@ describe('Huquqiy hujjatlar (legal)', () => {
     expect(cy).toMatchObject({ locale: 'uz-Cyrl', requestedLocale: 'uz-Cyrl', fallback: 'transliterated', title: 'Фойдаланиш шартлари' });
     expect(cy.body).toMatch(/[А-Яа-яЎўҚқҒғҲҳ]{5,}/);
     expect(cy.body).toContain('](/privacy)'); // havola manzili o'girilmaydi
-    expect(cy.body).toContain('Zornavo');
+    expect(cy.body).toContain('ZoʻrNavo');
     expect(cy.body).toContain('`terms_of_use`');
 
     const en = (await http({ method: 'GET', url: '/legal/documents/cookies?locale=en' })).json();

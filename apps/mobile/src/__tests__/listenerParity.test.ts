@@ -398,7 +398,7 @@ describe('mock API (listener routes) speaks the real contracts', () => {
 
 describe('listener i18n namespace', () => {
   it('all 4 locales have the same keys and params; Cyrillic has no Latin Uzbek', () => {
-    const issues = compareCatalogs(lUzLatn, { 'uz-Cyrl': lUzCyrl, ru: lRu, en: lEn }, { i18nextPlurals: true, allowLatin: ['Premium', 'Zornavo', 'App Store', 'Google Play', 'App', 'Store', 'Google', 'Play'] });
+    const issues = compareCatalogs(lUzLatn, { 'uz-Cyrl': lUzCyrl, ru: lRu, en: lEn }, { i18nextPlurals: true, allowLatin: ['Premium', 'ZoʻrNavo', 'App Store', 'Google Play', 'App', 'Store', 'Google', 'Play'] });
     expect(issues).toEqual([]);
   });
 });

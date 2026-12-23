@@ -343,7 +343,7 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
           title: DISCOVER_TITLE[ctx.locale()],
           description: DISCOVER_DESC[ctx.locale()],
           coverUrl: '/covers/collection-3.svg',
-          owner: { id: me.id, displayName: 'Zornavo' },
+          owner: { id: me.id, displayName: 'ZoʻrNavo' },
           trackCount: ns.length,
           isPublic: false,
           editorial: true,

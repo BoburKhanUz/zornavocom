@@ -263,10 +263,10 @@ export function mockStatements(scopes: (string | null)[]): RevenueStatement[] {
   );
 }
 
-const CONTRACT_BODY = `ZORNAVO PLATFORMASIDA KONTENT JOYLASHTIRISH BO'YICHA LITSENZIYA SHARTNOMASI (OFERTA)
+const CONTRACT_BODY = `ZOʻRNAVO PLATFORMASIDA KONTENT JOYLASHTIRISH BO'YICHA LITSENZIYA SHARTNOMASI (OFERTA)
 
 1. Umumiy qoidalar
-1.1. Ushbu shartnoma Zornavo platformasi (keyingi o'rinlarda — "Platforma") va kontent egasi (keyingi o'rinlarda — "Litsenziar") o'rtasida tuziladi.
+1.1. Ushbu shartnoma ZoʻrNavo platformasi (keyingi o'rinlarda — "Platforma") va kontent egasi (keyingi o'rinlarda — "Litsenziar") o'rtasida tuziladi.
 1.2. Litsenziar shartnoma matni bilan tanishib, "Roziman" belgisini qo'yib va telefoniga yuborilgan SMS kodni kiritib, uning shartlarini to'liq qabul qiladi.
 
 2. Shartnoma predmeti

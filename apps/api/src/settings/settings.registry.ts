@@ -267,7 +267,7 @@ export const SETTINGS = {
       vatPercent: z.number().int().min(0).max(100),
       title: localized,
     }),
-    default: { ikpuCode: '', packageCode: '', vatPercent: 12, title: { 'uz-Latn': 'Zornavo Premium obunasi', ru: 'Подписка Zornavo Premium' } } as {
+    default: { ikpuCode: '', packageCode: '', vatPercent: 12, title: { 'uz-Latn': 'ZoʻrNavo Premium obunasi', ru: 'Подписка ZoʻrNavo Premium' } } as {
       ikpuCode: string;
       packageCode: string;
       vatPercent: number;

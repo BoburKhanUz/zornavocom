@@ -159,7 +159,7 @@ export function Header() {
       {/* Mobil: logotip yoki orqaga */}
       <div className="flex items-center md:hidden">
         {isHome ? (
-          <Link href="/" aria-label="Zornavo" className="rounded-lg">
+          <Link href="/" aria-label="ZoʻrNavo" className="rounded-lg">
             <LogoMark className="size-8" />
           </Link>
         ) : (

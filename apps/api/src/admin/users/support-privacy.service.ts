@@ -81,7 +81,7 @@ export class SupportPrivacyService {
       messages: t.messages.map((m) => ({
         id: m.id,
         from: m.isStaff ? ('agent' as const) : ('user' as const),
-        author: m.author?.displayName ?? (m.isStaff ? 'Zornavo' : (t.user?.displayName ?? '—')),
+        author: m.author?.displayName ?? (m.isStaff ? 'ZoʻrNavo' : (t.user?.displayName ?? '—')),
         body: m.body,
         internal: m.isInternal,
         attachments: m.attachmentAssetIds,

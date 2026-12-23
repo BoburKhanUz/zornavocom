@@ -39,10 +39,10 @@ const en = {
     "card": "Visa / Mastercard"
   },
   "paywall": {
-    "title": "Zornavo Premium",
+    "title": "ZoʻrNavo Premium",
     "subtitle": "Ad-free, high quality and offline — enjoy Uzbek music without limits.",
     "freeModeTitle": "Premium is free for everyone right now",
-    "freeModeText": "To celebrate the Zornavo launch, every Premium feature is free. No payment needed.",
+    "freeModeText": "To celebrate the ZoʻrNavo launch, every Premium feature is free. No payment needed.",
     "freeModeCta": "Start listening",
     "alreadyPremium": "Your Premium is active",
     "manage": "Manage subscription",
@@ -174,7 +174,7 @@ const en = {
   },
   "invite": {
     "title": "Family subscription invitation",
-    "text": "{{owner}} is inviting you to a Zornavo {{plan}} subscription.",
+    "text": "{{owner}} is inviting you to a ZoʻrNavo {{plan}} subscription.",
     "someone": "Someone",
     "expires": "Invitation valid until {{date}}",
     "accept": "Accept invitation",

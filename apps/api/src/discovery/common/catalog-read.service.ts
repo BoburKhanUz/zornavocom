@@ -220,7 +220,7 @@ export class CatalogReadService {
   }
 
   toCollection(p: PlaylistRow, locale: Locale): CollectionSummary {
-    const ownerName = p.owner?.displayName ?? 'Zornavo';
+    const ownerName = p.owner?.displayName ?? 'ZoʻrNavo';
     return {
       id: p.id,
       title: pickI18n(p.titleI18n, locale, p.title),

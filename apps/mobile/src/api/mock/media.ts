@@ -96,7 +96,7 @@ export function mockVideoAd(): VideoAd {
     campaignId: '00000000-0000-4000-9000-000000000010',
     format: 'video',
     placement: 'video_preroll',
-    title: 'Zornavo Premium',
+    title: 'ZoʻrNavo Premium',
     body: 'Kliplarni reklamasiz koʻring',
     clickUrl: 'https://zornavo.com/premium',
     mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',

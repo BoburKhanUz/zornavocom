@@ -53,7 +53,7 @@ export const commonUz = {
   mfaRecovery: {
     title: 'Zaxira kodlar', body: "Telefoningiz yo'qolsa, autentifikator kodi o'rniga shu kodlardan birini kiriting. Har bir kod faqat bir marta ishlaydi.",
     showOnceTitle: 'Zaxira kodlaringizni saqlang', showOnceBody: "Kodlar faqat hozir ko'rsatiladi. Ularni xavfsiz joyda saqlang — parol menejeri yoki chop etilgan nusxa.",
-    copyAll: 'Hammasini nusxalash', copied: 'Kodlar nusxalandi', download: 'Yuklab olish (.txt)', fileHeader: 'Zornavo {product} — 2FA zaxira kodlari',
+    copyAll: 'Hammasini nusxalash', copied: 'Kodlar nusxalandi', download: 'Yuklab olish (.txt)', fileHeader: 'ZoʻrNavo {product} — 2FA zaxira kodlari',
     savedConfirm: 'Kodlarni xavfsiz joyda saqladim', done: 'Tayyor', remaining: '{count} / {total} ta kod qoldi', none: "Zaxira kodlar hali yaratilmagan",
     low: "Zaxira kodlar kam qoldi ({count} ta). Yangilarini yarating.", empty: "Zaxira kodlar tugagan. Telefon yo'qolsa, hisobga kira olmaysiz — yangi kodlar yarating.",
     generatedAt: 'Yaratilgan: {date}', regenerate: 'Yangi kodlar yaratish', generate: 'Kodlar yaratish', regenerated: 'Yangi zaxira kodlar yaratildi',
@@ -121,7 +121,7 @@ export const commonRu: DeepStrings<CommonMessages> = {
   mfaRecovery: {
     title: 'Резервные коды', body: 'Если потеряете телефон, введите один из этих кодов вместо кода из приложения. Каждый код работает только один раз.',
     showOnceTitle: 'Сохраните резервные коды', showOnceBody: 'Коды показываются только сейчас. Сохраните их в надёжном месте — в менеджере паролей или на бумаге.',
-    copyAll: 'Скопировать все', copied: 'Коды скопированы', download: 'Скачать (.txt)', fileHeader: 'Zornavo {product} — резервные коды 2FA',
+    copyAll: 'Скопировать все', copied: 'Коды скопированы', download: 'Скачать (.txt)', fileHeader: 'ZoʻrNavo {product} — резервные коды 2FA',
     savedConfirm: 'Я сохранил(а) коды в надёжном месте', done: 'Готово', remaining: 'Осталось кодов: {count} из {total}', none: 'Резервные коды ещё не созданы',
     low: 'Осталось мало резервных кодов ({count}). Создайте новые.', empty: 'Резервные коды закончились. Если потеряете телефон, не сможете войти — создайте новые коды.',
     generatedAt: 'Созданы: {date}', regenerate: 'Создать новые коды', generate: 'Создать коды', regenerated: 'Новые резервные коды созданы',
@@ -183,7 +183,7 @@ export const commonEn: DeepStrings<CommonMessages> = {
   mfaRecovery: {
     title: 'Recovery codes', body: 'If you lose your phone, enter one of these codes instead of an authenticator code. Each code works only once.',
     showOnceTitle: 'Save your recovery codes', showOnceBody: 'These codes are shown only now. Keep them somewhere safe — a password manager or a printed copy.',
-    copyAll: 'Copy all', copied: 'Codes copied', download: 'Download (.txt)', fileHeader: 'Zornavo {product} — 2FA recovery codes',
+    copyAll: 'Copy all', copied: 'Codes copied', download: 'Download (.txt)', fileHeader: 'ZoʻrNavo {product} — 2FA recovery codes',
     savedConfirm: "I've saved these codes somewhere safe", done: 'Done', remaining: '{count} of {total} codes left', none: 'No recovery codes yet',
     low: 'Only {count} recovery codes left. Generate new ones.', empty: "You're out of recovery codes. If you lose your phone you won't be able to sign in — generate new codes.",
     generatedAt: 'Generated: {date}', regenerate: 'Generate new codes', generate: 'Generate codes', regenerated: 'New recovery codes generated',

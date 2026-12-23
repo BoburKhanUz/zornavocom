@@ -258,7 +258,7 @@ export function mockApi(): StudioApi {
       const setup: TotpSetupResult = {
         factorId: '00000000-0000-4000-8000-000000000001',
         secret,
-        otpauthUrl: `otpauth://totp/Zornavo%20Studio:${encodeURIComponent(mockUser(persona()).displayName)}?secret=${secret}&issuer=Zornavo`,
+        otpauthUrl: `otpauth://totp/Zo%CA%BBrNavo%20Studio:${encodeURIComponent(mockUser(persona()).displayName)}?secret=${secret}&issuer=Zo%CA%BBrNavo`,
       };
       db.pendingTotp = setup;
       return mockDelay(setup, 400);

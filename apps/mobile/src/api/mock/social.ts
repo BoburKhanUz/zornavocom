@@ -199,7 +199,7 @@ export function createSocialMock() {
           title: 'Haftalik kashfiyot',
           description: 'Har dushanba yangilanadi — siz uchun tanlangan yangi qoʻshiqlar',
           coverUrl: COLLECTIONS[2]?.coverUrl ?? null,
-          owner: { id: userId, displayName: 'Zornavo' },
+          owner: { id: userId, displayName: 'ZoʻrNavo' },
           trackCount: tracks.length,
           isPublic: false,
           editorial: true,

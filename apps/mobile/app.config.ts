@@ -15,7 +15,7 @@ if (IS_PROD && (process.env.EXPO_PUBLIC_USE_MOCKS ?? '').trim().toLowerCase() ==
 }
 
 const suffix = APP_ENV === 'production' ? '' : `.${APP_ENV === 'preview' ? 'preview' : 'dev'}`;
-const name = APP_ENV === 'production' ? 'Zornavo' : APP_ENV === 'preview' ? 'Zornavo (preview)' : 'Zornavo (dev)';
+const name = APP_ENV === 'production' ? 'ZoʻrNavo' : APP_ENV === 'preview' ? 'ZoʻrNavo (preview)' : 'ZoʻrNavo (dev)';
 
 const BG = '#09090b';
 
@@ -85,7 +85,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-image-picker',
       {
-        photosPermission: 'Zornavo profil rasmi va pleylist muqovasini tanlash uchun galereyangizga kirishni so‘raydi.',
+        photosPermission: 'ZoʻrNavo profil rasmi va pleylist muqovasini tanlash uchun galereyangizga kirishni so‘raydi.',
         cameraPermission: false,
         microphonePermission: false,
       },

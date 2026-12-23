@@ -71,7 +71,7 @@ async function main() {
     await prisma.genre.create({ data: { slug, nameI18n: { 'uz-Latn': uz, ru, en } } });
   }
   const tpl = await prisma.contractTemplate.create({ data: { code: 'artist_distribution', audience: 'artist', titleI18n: { 'uz-Latn': 'Tarqatish shartnomasi', ru: 'Договор дистрибуции', en: 'Distribution agreement' } } });
-  const body = "1. Ushbu shartnoma Zornavo platformasi va san'atkor o'rtasida tuziladi.\n2. San'atkor yuklagan asarlarga huquqlarga ega ekanini tasdiqlaydi.\n3. Royalti har oy hisoblanadi.";
+  const body = "1. Ushbu shartnoma ZoʻrNavo platformasi va san'atkor o'rtasida tuziladi.\n2. San'atkor yuklagan asarlarga huquqlarga ega ekanini tasdiqlaydi.\n3. Royalti har oy hisoblanadi.";
   const v = await prisma.contractVersion.create({ data: { templateId: tpl.id, version: 1, texts: { create: [{ locale: 'uz-Latn', body, sha256: createHash('sha256').update(body).digest('hex') }] } } });
   await prisma.contractVersion.update({ where: { id: v.id }, data: { status: 'published', publishedAt: new Date() } });
   await prisma.$disconnect();

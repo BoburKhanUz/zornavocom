@@ -142,7 +142,7 @@ export const COLLECTIONS: (Collection & { trackIds: string[] })[] = [
   description: c.description,
   coverUrl: gradientCover(c.c[0], c.c[1], c.title),
   trackCount: c.t.length,
-  owner: { id: mockId('a9', 0), displayName: 'Zornavo' },
+  owner: { id: mockId('a9', 0), displayName: 'ZoʻrNavo' },
   isPublic: true,
   editorial: true,
   trackIds: c.t.map((n) => mockId('a3', n)),

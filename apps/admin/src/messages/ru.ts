@@ -17,7 +17,7 @@ export const ru: DeepStrings<AdminMessages> = {
     disputed: 'Оспорено', upheld: 'Подтверждено', awaiting_approval: 'Ждёт подтверждения', preview: 'Предпросмотр', healthy: 'Исправно', degraded: 'Замедление', down: 'Не работает',
     high: 'Высокий', normal: 'Обычный', calculated: 'Рассчитано', calculating: 'Идёт расчёт', declined: 'Отклонено', accepted: 'Принято', superseded: 'Устарел', queued: 'В очереди', sent: 'Отправлено', success: 'Успешно',
   },
-  app: { name: 'Zornavo Admin', tagline: 'Панель управления платформой' },
+  app: { name: 'ZoʻrNavo Admin', tagline: 'Панель управления платформой' },
   roles: { super_admin: 'Суперадмин', admin: 'Администратор', moderator: 'Модератор', catalog_editor: 'Редактор каталога', finance: 'Финансы', support: 'Поддержка', marketing: 'Маркетинг' },
   nav: {
     groupOverview: 'Общее', groupContent: 'Контент', groupEditorial: 'Редакция', groupPeople: 'Пользователи', groupArtists: 'Артисты', groupTrust: 'Безопасность и права',
@@ -33,7 +33,7 @@ export const ru: DeepStrings<AdminMessages> = {
     enrolStart: 'Первый вход: настроить 2FA', enrolTokenLabel: 'Токен подключения', enrolTokenHint: 'Одноразовый токен, который лично выдал главный администратор (действует 24 часа).', enrolContinue: 'Продолжить',
     secretLabel: 'Если QR не сканируется, введите ключ вручную', recoveryTitle: 'Сохраните резервные коды', recoveryBody: 'Коды показываются только сейчас. Храните их в надёжном месте.', enrolDone: '2FA включена. Для входа введите следующий код из приложения.',
     errEnrolRequired: 'Чтобы включить 2FA, нужен токен подключения от главного администратора.', errEnrolInvalid: 'Токен подключения неверный или истёк.', errAlreadyEnabled: 'На этом аккаунте 2FA уже включена — введите код из приложения.',
-    title: 'Вход в админ-панель', subtitle: 'Только для сотрудников Zornavo. Все действия записываются в журнал аудита.', totpTitle: 'Двухфакторная проверка',
+    title: 'Вход в админ-панель', subtitle: 'Только для сотрудников ZoʻrNavo. Все действия записываются в журнал аудита.', totpTitle: 'Двухфакторная проверка',
     totpBody: 'Введите 6-значный код из приложения-аутентификатора.', totpSetupTitle: 'Настройте 2FA', totpSetupBody: 'В админ-панели 2FA обязательна. Отсканируйте QR-код в приложении-аутентификаторе и введите код.',
     useBackup: 'Войти с резервным кодом', backupCode: 'Резервный код', mockHint: 'Демо-режим: любой email/пароль, код 2FA — {code}', persona: 'Роль (демо)', back: 'Другой аккаунт',
     forbidden: 'У этого аккаунта нет прав администратора', locked: 'Слишком много попыток. Попробуйте через 15 минут.',

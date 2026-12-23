@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Zornavo — zoʻr navolar shu yerda",
+    "title": "ZoʻrNavo — zoʻr navolar shu yerda",
     "description": "Oʻzbek musiqasini tinglang: yangi relizlar, chartlar, artistlar va qoʻshiq matnlari."
   },
   "common": {
@@ -183,7 +183,7 @@
   },
   "playlist": {
     "label": "Pleylist",
-    "editorial": "Zornavo toʻplami",
+    "editorial": "ZoʻrNavo toʻplami",
     "by": "{name} tomonidan",
     "empty": "Bu pleylist hozircha boʻsh",
     "emptyHint": "Yoqqan qoʻshiqlaringizni qidiring va bu yerga qoʻshing",
@@ -410,7 +410,7 @@
     }
   },
   "auth": {
-    "title": "Zornavoga xush kelibsiz",
+    "title": "ZoʻrNavoga xush kelibsiz",
     "subtitle": "Musiqa tinglash uchun hisobingizga kiring yoki roʻyxatdan oʻting",
     "slogan": "Zoʻr navolar shu yerda.",
     "modalTitle": "Tinglash uchun kiring",
@@ -535,7 +535,7 @@
     "fallback": "Yangi bildirishnoma",
     "new_release": {
       "title": "{artist}: yangi reliz",
-      "body": "«{title}» Zornavo'da chiqdi. Hozir tinglang!"
+      "body": "«{title}» ZoʻrNavo'da chiqdi. Hozir tinglang!"
     },
     "new_follower": {
       "title": "Yangi obunachi",
@@ -627,7 +627,7 @@
     },
     "account_deleted": {
       "title": "Akkaunt o'chirildi",
-      "body": "So'rovingiz bo'yicha Zornavo akkauntingiz o'chirildi."
+      "body": "So'rovingiz bo'yicha ZoʻrNavo akkauntingiz o'chirildi."
     },
     "billing": {
       "activated": {
@@ -742,7 +742,7 @@
       },
       "email_changed": {
         "title": "Parol o'zgartirildi",
-        "body": "Zornavo akkauntingiz paroli o'zgartirildi. Agar bu siz bo'lmasangiz, parolni tiklang va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "ZoʻrNavo akkauntingiz paroli o'zgartirildi. Agar bu siz bo'lmasangiz, parolni tiklang va qo'llab-quvvatlash xizmatiga yozing."
       }
     },
     "campaign": {
@@ -814,7 +814,7 @@
     "cookieNotice": "Biz faqat sayt ishlashi uchun zarur cookie fayllardan foydalanamiz.",
     "cookieNoticeMore": "Cookie siyosati",
     "cookieNoticeOk": "Tushunarli",
-    "footerRights": "© {year} Zornavo. Barcha huquqlar himoyalangan."
+    "footerRights": "© {year} ZoʻrNavo. Barcha huquqlar himoyalangan."
   },
   "inbox": {
     "title": "Bildirishnomalar",
@@ -981,7 +981,7 @@
     "publicPlaylistsCount": "{count, plural, other {# ommaviy pleylist}}",
     "publicPlaylists": "Ommaviy pleylistlar",
     "noPublicPlaylists": "Ommaviy pleylist yoʻq",
-    "memberSince": "{date} dan beri Zornavo’da",
+    "memberSince": "{date} dan beri ZoʻrNavo’da",
     "share": "Ulashish",
     "linkCopied": "Havola nusxalandi",
     "shareFailed": "Ulashib boʻlmadi",
@@ -1072,7 +1072,7 @@
       "step1": "Faylni yuklab oling — u «Download» papkasiga saqlanadi.",
       "step2": "Sozlamalar → Tovush va tebranish → Rington boʻlimini oching.",
       "step3": "«+» yoki «Qurilmadan» tugmasini bosing va yuklab olingan faylni tanlang.",
-      "note": "Zornavo mobil ilovasida faylni «Ulashish» orqali toʻgʻridan-toʻgʻri boshqa ilovaga yuborish ham mumkin."
+      "note": "ZoʻrNavo mobil ilovasida faylni «Ulashish» orqali toʻgʻridan-toʻgʻri boshqa ilovaga yuborish ham mumkin."
     }
   },
   "oqim": {

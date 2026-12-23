@@ -17,7 +17,7 @@ async function getToken() {
   if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
   if (status !== 'granted') return null;
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', { name: 'Zornavo', importance: AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync('default', { name: 'ZoʻrNavo', importance: AndroidImportance.DEFAULT });
   }
   const t = await Notifications.getDevicePushTokenAsync();
   if (typeof t.data !== 'string' || t.data.length < 8) return null;

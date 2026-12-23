@@ -254,7 +254,7 @@ export const ALBUMS: SeedAlbum[] = [
     type: 'album',
     releaseDate: '2026-12-12',
     genre: 'hip-hop',
-    label: 'Zornavo Records',
+    label: 'ZoʻrNavo Records',
   },
   {
     n: 2,

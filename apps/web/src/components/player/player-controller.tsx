@@ -152,7 +152,7 @@ export function PlayerController() {
       }
       document.title =
         track && s.isPlaying
-          ? `${track.title} • ${track.artists[0]?.name ?? ''} — Zornavo`
+          ? `${track.title} • ${track.artists[0]?.name ?? ''} — ZoʻrNavo`
           : baseTitle.current;
     });
     return () => unsub();

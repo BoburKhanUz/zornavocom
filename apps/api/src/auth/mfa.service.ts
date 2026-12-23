@@ -27,7 +27,7 @@ export class MfaService {
     const secret = authenticator.generateSecret(20);
     const factor = await this.prisma.mfaFactor.create({ data: { userId, type: 'totp', label: 'Authenticator' } });
     await this.prisma.mfaFactor.update({ where: { id: factor.id }, data: { secretEnc: this.crypto.encrypt(secret, factor.id) } });
-    return { factorId: factor.id, secret, otpauthUrl: authenticator.keyuri(accountLabel, 'Zornavo', secret) };
+    return { factorId: factor.id, secret, otpauthUrl: authenticator.keyuri(accountLabel, 'ZoʻrNavo', secret) };
   }
 
   /**

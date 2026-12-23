@@ -2,7 +2,7 @@ import type { DeepStrings } from '@zornavo/panel-ui';
 
 /** "security" bo'limi matnlari (uz-Latn asosiy; uz-Cyrl avtomatik transliteratsiya). Asosiy lug'atga `xSecurity` nomi bilan qo'shiladi. */
 export const securityUz = {
-  inviteHint: "Foydalanuvchi avval Zornavo'da ro'yxatdan o'tgan bo'lishi kerak. Ikkinchi admin tasdiqlagach rol beriladi.",
+  inviteHint: "Foydalanuvchi avval ZoʻrNavo'da ro'yxatdan o'tgan bo'lishi kerak. Ikkinchi admin tasdiqlagach rol beriladi.",
   enforcement: "IP cheklovi (admin panel)",
   enforced: 'Faol',
   notEnforced: "O'chirilgan",
@@ -15,7 +15,7 @@ export const securityUz = {
   to: 'Gacha',
 };
 export const securityRu: DeepStrings<typeof securityUz> = {
-  inviteHint: 'Пользователь должен быть зарегистрирован в Zornavo. Роль выдаётся после подтверждения вторым администратором.',
+  inviteHint: 'Пользователь должен быть зарегистрирован в ZoʻrNavo. Роль выдаётся после подтверждения вторым администратором.',
   enforcement: 'Ограничение по IP (админ-панель)',
   enforced: 'Включено',
   notEnforced: 'Выключено',
@@ -28,7 +28,7 @@ export const securityRu: DeepStrings<typeof securityUz> = {
   to: 'По',
 };
 export const securityEn: DeepStrings<typeof securityUz> = {
-  inviteHint: 'The user must already be registered on Zornavo. The role is granted after a second admin approves.',
+  inviteHint: 'The user must already be registered on ZoʻrNavo. The role is granted after a second admin approves.',
   enforcement: 'IP restriction (admin panel)',
   enforced: 'On',
   notEnforced: 'Off',

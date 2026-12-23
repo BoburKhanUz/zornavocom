@@ -67,7 +67,7 @@ export async function renderContractPdf(input: ContractPdfInput, fonts: { regula
     size: 'A4',
     margins: { top: 64, bottom: 64, left: 64, right: 64 },
     bufferPages: true,
-    info: { Title: `${input.title} — v${input.version}`, Author: 'Zornavo', Producer: 'Zornavo', CreationDate: input.signedAt },
+    info: { Title: `${input.title} — v${input.version}`, Author: 'ZoʻrNavo', Producer: 'ZoʻrNavo', CreationDate: input.signedAt },
     lang: input.locale,
   });
   doc.registerFont('R', fonts.regular);
@@ -116,7 +116,7 @@ export async function renderContractPdf(input: ContractPdfInput, fonts: { regula
     doc.switchToPage(i);
     const bottom = doc.page.margins.bottom;
     doc.page.margins.bottom = 0;
-    doc.font('R').fontSize(8).fillColor('#777777').text(`Zornavo · ${input.signatureId} · ${L.page} ${i + 1}/${range.count}`, doc.page.margins.left, doc.page.height - 40, { width: w, align: 'center' });
+    doc.font('R').fontSize(8).fillColor('#777777').text(`ZoʻrNavo · ${input.signatureId} · ${L.page} ${i + 1}/${range.count}`, doc.page.margins.left, doc.page.height - 40, { width: w, align: 'center' });
     doc.page.margins.bottom = bottom;
   }
   doc.end();

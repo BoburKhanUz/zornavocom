@@ -4,12 +4,12 @@ import type { ListenerTranslation } from './uz-Latn';
 const en: DeepStrings<ListenerTranslation> = {
   update: {
     softTitle: 'A new version is out',
-    softBody: 'Zornavo {{version}} brings new features and fixes.',
-    softBodyNoVersion: 'A new version of Zornavo with new features and fixes.',
+    softBody: 'ZoʻrNavo {{version}} brings new features and fixes.',
+    softBodyNoVersion: 'A new version of ZoʻrNavo with new features and fixes.',
     action: 'Update',
     later: 'Later',
     forceTitle: 'Please update the app',
-    forceBody: 'This version is no longer supported. Update Zornavo to keep listening.',
+    forceBody: 'This version is no longer supported. Update ZoʻrNavo to keep listening.',
     forceStoreIos: 'Update on the App Store',
     forceStoreAndroid: 'Update on Google Play',
     currentVersion: 'Current version: {{version}}',

@@ -77,7 +77,7 @@ const en: Record<string, unknown> = {
   "publicPlaylistsCount_other": "{{count}} public playlists",
   "publicPlaylists": "Public playlists",
   "noPublicPlaylists": "No public playlists",
-  "memberSince": "On Zornavo since {{date}}",
+  "memberSince": "On ZoʻrNavo since {{date}}",
   "share": "Share",
   "linkCopied": "Link copied",
   "shareFailed": "Couldn’t share",

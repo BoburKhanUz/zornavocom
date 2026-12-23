@@ -4,12 +4,12 @@ import type { ListenerTranslation } from './uz-Latn';
 const uzCyrl: DeepStrings<ListenerTranslation> = {
   update: {
     softTitle: 'Янги версия чиқди',
-    softBody: 'Zornavo {{version}} — янгиликлар ва тузатишлар билан.',
-    softBodyNoVersion: 'Zornavo’нинг янги версияси янгиликлар ва тузатишлар билан.',
+    softBody: 'ZoʻrNavo {{version}} — янгиликлар ва тузатишлар билан.',
+    softBodyNoVersion: 'ZoʻrNavo’нинг янги версияси янгиликлар ва тузатишлар билан.',
     action: 'Янгилаш',
     later: 'Кейинроқ',
     forceTitle: 'Иловани янгиланг',
-    forceBody: 'Бу версия энди қўллаб-қувватланмайди. Тинглашни давом эттириш учун Zornavo’ни янгиланг.',
+    forceBody: 'Бу версия энди қўллаб-қувватланмайди. Тинглашни давом эттириш учун ZoʻrNavo’ни янгиланг.',
     forceStoreIos: 'App Store орқали янгилаш',
     forceStoreAndroid: 'Google Play орқали янгилаш',
     currentVersion: 'Жорий версия: {{version}}',

@@ -77,7 +77,7 @@ const uzLatn = {
   "publicPlaylistsCount_other": "{{count}} ommaviy pleylist",
   "publicPlaylists": "Ommaviy pleylistlar",
   "noPublicPlaylists": "Ommaviy pleylist yoʻq",
-  "memberSince": "{{date}} dan beri Zornavo’da",
+  "memberSince": "{{date}} dan beri ZoʻrNavo’da",
   "share": "Ulashish",
   "linkCopied": "Havola nusxalandi",
   "shareFailed": "Ulashib boʻlmadi",

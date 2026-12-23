@@ -57,7 +57,7 @@ export const workerEnvSchema = z.object({
    */
   SMTP_SECURE: bool(false),
   /** `email.smtp.from` bo'sh bo'lsa yuboruvchi. */
-  MAIL_FROM: z.string().default('Zornavo <no-reply@zornavo.com>'),
+  MAIL_FROM: z.string().default('ZoʻrNavo <no-reply@zornavo.com>'),
   /** Expo push API. Access token — seyf `push.expo` (zaxira env EXPO_ACCESS_TOKEN; "Enhanced push security" uchun). */
   EXPO_PUSH_URL: z.string().url().default('https://exp.host/--/api/v2/push/send'),
   EXPO_RECEIPTS_URL: z.string().url().default('https://exp.host/--/api/v2/push/getReceipts'),

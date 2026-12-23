@@ -12,13 +12,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta');
   return {
     metadataBase: new URL(readServerRuntimeConfig().siteUrl),
-    title: { default: t('title'), template: '%s — Zornavo' },
+    title: { default: t('title'), template: '%s — ZoʻrNavo' },
     description: t('description'),
-    applicationName: 'Zornavo',
+    applicationName: 'ZoʻrNavo',
     icons: { icon: '/icon.svg', apple: '/icons/apple-touch-icon.png' },
-    appleWebApp: { capable: true, title: 'Zornavo', statusBarStyle: 'black-translucent' },
+    appleWebApp: { capable: true, title: 'ZoʻrNavo', statusBarStyle: 'black-translucent' },
     openGraph: {
-      siteName: 'Zornavo',
+      siteName: 'ZoʻrNavo',
       type: 'website',
       title: t('title'),
       description: t('description'),

@@ -8,7 +8,7 @@ import { RootProviders } from '@/components/root-providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Zornavo Admin', template: '%s · Zornavo Admin' },
+  title: { default: 'ZoʻrNavo Admin', template: '%s · ZoʻrNavo Admin' },
   robots: { index: false, follow: false },
   icons: { icon: '/icon.svg' },
 };

@@ -39,10 +39,10 @@ const uzCyrl = {
     "card": "Visa / Mastercard"
   },
   "paywall": {
-    "title": "Zornavo Premium",
+    "title": "ZoʻrNavo Premium",
     "subtitle": "Рекламасиз, юқори сифатда ва офлайн — ўзбек мусиқасини чекловсиз тингланг.",
     "freeModeTitle": "Ҳозир Premium ҳамма учун бепул",
-    "freeModeText": "Zornavo ишга туширилиши муносабати билан барча Premium имкониятлар бепул. Тўлов талаб қилинмайди.",
+    "freeModeText": "ZoʻrNavo ишга туширилиши муносабати билан барча Premium имкониятлар бепул. Тўлов талаб қилинмайди.",
     "freeModeCta": "Тинглашни бошлаш",
     "alreadyPremium": "Сизда Premium фаол",
     "manage": "Обунани бошқариш",
@@ -174,7 +174,7 @@ const uzCyrl = {
   },
   "invite": {
     "title": "Оила обунасига таклиф",
-    "text": "{{owner}} сизни Zornavo {{plan}} обунасига таклиф қилмоқда.",
+    "text": "{{owner}} сизни ZoʻrNavo {{plan}} обунасига таклиф қилмоқда.",
     "someone": "Кимдир",
     "expires": "Таклиф {{date}} гача амал қилади",
     "accept": "Таклифни қабул қилиш",

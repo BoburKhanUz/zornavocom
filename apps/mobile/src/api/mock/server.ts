@@ -456,7 +456,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
           ...al,
           tracks,
           totalDurationSec: tracks.reduce((s, t) => s + t.durationSec, 0),
-          label: al.artists[0]?.name === 'Konsta' ? 'Zornavo Records' : null,
+          label: al.artists[0]?.name === 'Konsta' ? 'ZoʻrNavo Records' : null,
           genre: null,
           moreByArtist: ALBUMS.filter((x) => x.id !== al.id && x.artists.some((a) => al.artists.some((b) => b.id === a.id))),
         };

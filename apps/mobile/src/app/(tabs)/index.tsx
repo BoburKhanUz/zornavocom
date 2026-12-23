@@ -42,7 +42,7 @@ function greetingKey(h: number) {
 
 function Logo() {
   return (
-    <LinearGradient colors={['#fde047', '#f59e0b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo} accessible accessibilityLabel="Zornavo" accessibilityRole="image">
+    <LinearGradient colors={['#fde047', '#f59e0b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo} accessible accessibilityLabel="ZoʻrNavo" accessibilityRole="image">
       <Text variant="heading" color={colors.onAccent} style={styles.logoZ} maxFontSizeMultiplier={1}>
         Z
       </Text>

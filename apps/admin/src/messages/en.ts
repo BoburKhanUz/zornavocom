@@ -17,7 +17,7 @@ export const en: DeepStrings<AdminMessages> = {
     disputed: 'Disputed', upheld: 'Upheld', awaiting_approval: 'Awaiting approval', preview: 'Preview', healthy: 'Healthy', degraded: 'Degraded', down: 'Down',
     high: 'High', normal: 'Normal', calculated: 'Calculated', calculating: 'Calculating', declined: 'Declined', accepted: 'Accepted', superseded: 'Superseded', queued: 'Queued', sent: 'Sent', success: 'Success',
   },
-  app: { name: 'Zornavo Admin', tagline: 'Platform administration' },
+  app: { name: 'ZoʻrNavo Admin', tagline: 'Platform administration' },
   roles: { super_admin: 'Super admin', admin: 'Administrator', moderator: 'Moderator', catalog_editor: 'Catalog editor', finance: 'Finance', support: 'Support', marketing: 'Marketing' },
   nav: {
     groupOverview: 'Overview', groupContent: 'Content', groupEditorial: 'Editorial', groupPeople: 'Users', groupArtists: 'Artists', groupTrust: 'Trust & rights',
@@ -33,7 +33,7 @@ export const en: DeepStrings<AdminMessages> = {
     enrolStart: 'First sign-in: set up 2FA', enrolTokenLabel: 'Enrolment token', enrolTokenHint: 'One-time token handed to you in person by a super admin (valid for 24 hours).', enrolContinue: 'Continue',
     secretLabel: "If the QR code doesn't scan, enter this key manually", recoveryTitle: 'Save your backup codes', recoveryBody: 'These codes are shown only once. Keep them somewhere safe.', enrolDone: '2FA is on. Enter the next code from your app to sign in.',
     errEnrolRequired: 'You need an enrolment token from a super admin to turn on 2FA.', errEnrolInvalid: 'The enrolment token is invalid or has expired.', errAlreadyEnabled: '2FA is already on for this account — enter the code from your app.',
-    title: 'Sign in to Admin', subtitle: 'Zornavo staff only. Every action is recorded in the audit log.', totpTitle: 'Two-step verification',
+    title: 'Sign in to Admin', subtitle: 'ZoʻrNavo staff only. Every action is recorded in the audit log.', totpTitle: 'Two-step verification',
     totpBody: 'Enter the 6-digit code from your authenticator app.', totpSetupTitle: 'Set up 2FA', totpSetupBody: '2FA is mandatory for the admin panel. Scan the QR code in your authenticator app and enter the code.',
     useBackup: 'Use a backup code', backupCode: 'Backup code', mockHint: 'Demo mode: any email/password, 2FA code — {code}', persona: 'Role (demo)', back: 'Different account',
     forbidden: 'This account has no admin access', locked: 'Too many attempts. Try again in 15 minutes.',

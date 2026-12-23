@@ -77,7 +77,7 @@ const uzCyrl: Record<string, unknown> = {
   "publicPlaylistsCount_other": "{{count}} оммавий плейлист",
   "publicPlaylists": "Оммавий плейлистлар",
   "noPublicPlaylists": "Оммавий плейлист йўқ",
-  "memberSince": "{{date}} дан бери Zornavo’да",
+  "memberSince": "{{date}} дан бери ZoʻrNavo’да",
   "share": "Улашиш",
   "linkCopied": "Ҳавола нусхаланди",
   "shareFailed": "Улашиб бўлмади",

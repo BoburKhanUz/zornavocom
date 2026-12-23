@@ -33,7 +33,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
       <LogoMark />
       {!compact && (
         <span className="text-[22px] font-extrabold tracking-tight text-fg">
-          Zornavo<span className="text-accent">.</span>
+          ZoʻrNavo<span className="text-accent">.</span>
         </span>
       )}
     </span>

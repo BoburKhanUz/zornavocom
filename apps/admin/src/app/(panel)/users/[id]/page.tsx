@@ -100,7 +100,7 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
           <Card>
             <CardHeader title={t('users.sessions')} action={manage && <Button size="sm" variant="secondary" onClick={() => setRevoke(true)}><LogOut /> {t('users.revokeSessions')}</Button>} />
             <ul className="divide-y divide-line">
-              {[['Android 14 · Zornavo 1.0.3', 'Toshkent', 12], ['Chrome · Windows', 'Samarqand', 2900]].map(([d, c, m]) => (
+              {[['Android 14 · ZoʻrNavo 1.0.3', 'Toshkent', 12], ['Chrome · Windows', 'Samarqand', 2900]].map(([d, c, m]) => (
                 <li key={d as string} className="flex items-center gap-3 px-5 py-3 text-sm"><Smartphone className="size-4 text-fg-subtle" /><span className="flex-1 text-fg">{d}</span><span className="text-fg-subtle">{c} · {formatDateTime(new Date(Date.now() - (m as number) * 60_000), locale)}</span></li>
               ))}
             </ul>

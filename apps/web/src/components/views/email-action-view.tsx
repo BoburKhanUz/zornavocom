@@ -20,7 +20,7 @@ type State = { kind: 'working' } | { kind: 'done'; email?: string } | { kind: 'e
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col px-5 py-6 sm:px-10">
-      <Link href="/" aria-label="Zornavo" className="self-start">
+      <Link href="/" aria-label="ZoʻrNavo" className="self-start">
         <Logo compact />
       </Link>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</main>

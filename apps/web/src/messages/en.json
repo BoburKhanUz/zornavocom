@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Zornavo — great music lives here",
+    "title": "ZoʻrNavo — great music lives here",
     "description": "Stream Uzbek music: new releases, charts, artists and lyrics."
   },
   "common": {
@@ -183,7 +183,7 @@
   },
   "playlist": {
     "label": "Playlist",
-    "editorial": "Zornavo playlist",
+    "editorial": "ZoʻrNavo playlist",
     "by": "By {name}",
     "empty": "This playlist is empty",
     "emptyHint": "Find songs you love and add them here",
@@ -410,7 +410,7 @@
     }
   },
   "auth": {
-    "title": "Welcome to Zornavo",
+    "title": "Welcome to ZoʻrNavo",
     "subtitle": "Log in or sign up to start listening",
     "slogan": "Great music lives here.",
     "modalTitle": "Log in to listen",
@@ -535,7 +535,7 @@
     "fallback": "New notification",
     "new_release": {
       "title": "{artist}: new release",
-      "body": "\"{title}\" is out now on Zornavo. Listen now!"
+      "body": "\"{title}\" is out now on ZoʻrNavo. Listen now!"
     },
     "new_follower": {
       "title": "New follower",
@@ -627,7 +627,7 @@
     },
     "account_deleted": {
       "title": "Account deleted",
-      "body": "Your Zornavo account has been deleted as requested."
+      "body": "Your ZoʻrNavo account has been deleted as requested."
     },
     "billing": {
       "activated": {
@@ -742,7 +742,7 @@
       },
       "email_changed": {
         "title": "Password changed",
-        "body": "The password on your Zornavo account was changed. If this wasn't you, reset it and contact support."
+        "body": "The password on your ZoʻrNavo account was changed. If this wasn't you, reset it and contact support."
       }
     },
     "campaign": {
@@ -814,7 +814,7 @@
     "cookieNotice": "We only use cookies that are necessary for the site to work.",
     "cookieNoticeMore": "Cookie policy",
     "cookieNoticeOk": "Got it",
-    "footerRights": "© {year} Zornavo. All rights reserved."
+    "footerRights": "© {year} ZoʻrNavo. All rights reserved."
   },
   "inbox": {
     "title": "Notifications",
@@ -981,7 +981,7 @@
     "publicPlaylistsCount": "{count, plural, one {# public playlist} other {# public playlists}}",
     "publicPlaylists": "Public playlists",
     "noPublicPlaylists": "No public playlists",
-    "memberSince": "On Zornavo since {date}",
+    "memberSince": "On ZoʻrNavo since {date}",
     "share": "Share",
     "linkCopied": "Link copied",
     "shareFailed": "Couldn’t share",
@@ -1072,7 +1072,7 @@
       "step1": "Download the file — it is saved to the Download folder.",
       "step2": "Open Settings → Sound & vibration → Ringtone.",
       "step3": "Tap “+” or “From device” and pick the downloaded file.",
-      "note": "In the Zornavo mobile app you can also send the file straight to another app via Share."
+      "note": "In the ZoʻrNavo mobile app you can also send the file straight to another app via Share."
     }
   },
   "oqim": {

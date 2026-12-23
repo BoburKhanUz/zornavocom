@@ -11,10 +11,10 @@ export type TemplateSet = Record<Locale, Text>;
 
 export const TEMPLATES: Record<string, TemplateSet> = {
   'notifications.new_release': {
-    'uz-Latn': { title: '{artist}: yangi reliz', body: '«{title}» Zornavo\'da chiqdi. Hozir tinglang!' },
-    'uz-Cyrl': { title: '{artist}: янги релиз', body: '«{title}» Zornavo\'да чиқди. Ҳозир тингланг!' },
-    ru: { title: '{artist}: новый релиз', body: '«{title}» уже на Zornavo. Слушайте сейчас!' },
-    en: { title: '{artist}: new release', body: '"{title}" is out now on Zornavo. Listen now!' },
+    'uz-Latn': { title: '{artist}: yangi reliz', body: '«{title}» ZoʻrNavo\'da chiqdi. Hozir tinglang!' },
+    'uz-Cyrl': { title: '{artist}: янги релиз', body: '«{title}» ZoʻrNavo\'да чиқди. Ҳозир тингланг!' },
+    ru: { title: '{artist}: новый релиз', body: '«{title}» уже на ZoʻrNavo. Слушайте сейчас!' },
+    en: { title: '{artist}: new release', body: '"{title}" is out now on ZoʻrNavo. Listen now!' },
   },
   'notifications.new_follower': {
     'uz-Latn': { title: 'Yangi obunachi', body: 'Sizga yangi obunachi qo\'shildi.' },
@@ -158,10 +158,10 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     en: { title: 'Your data is ready', body: 'Your personal data archive is ready. The link is valid for {days} days: {link}' },
   },
   'notifications.account_deleted': {
-    'uz-Latn': { title: 'Akkaunt o\'chirildi', body: 'So\'rovingiz bo\'yicha Zornavo akkauntingiz o\'chirildi.' },
-    'uz-Cyrl': { title: 'Аккаунт ўчирилди', body: 'Сўровингиз бўйича Zornavo аккаунтингиз ўчирилди.' },
-    ru: { title: 'Аккаунт удалён', body: 'По вашему запросу аккаунт Zornavo удалён.' },
-    en: { title: 'Account deleted', body: 'Your Zornavo account has been deleted as requested.' },
+    'uz-Latn': { title: 'Akkaunt o\'chirildi', body: 'So\'rovingiz bo\'yicha ZoʻrNavo akkauntingiz o\'chirildi.' },
+    'uz-Cyrl': { title: 'Аккаунт ўчирилди', body: 'Сўровингиз бўйича ZoʻrNavo аккаунтингиз ўчирилди.' },
+    ru: { title: 'Аккаунт удалён', body: 'По вашему запросу аккаунт ZoʻrNavo удалён.' },
+    en: { title: 'Account deleted', body: 'Your ZoʻrNavo account has been deleted as requested.' },
   },
   // ---------------------------------------------------------------- billing (API SubscriptionLifecycle)
   'notifications.billing.activated': {
@@ -336,10 +336,10 @@ export const TEMPLATES: Record<string, TemplateSet> = {
   },
   // ---------------------------------------------------------------- tranzaksion xatlar (`mail` navbati, API MailerService)
   'mail.email_verify': {
-    'uz-Latn': { title: 'Emailingizni tasdiqlang', body: 'Zornavo akkauntingiz uchun emailni tasdiqlash uchun tugmani bosing. Havola {ttlHours} soat amal qiladi. Agar siz so\'ramagan bo\'lsangiz, bu xatni e\'tiborsiz qoldiring.' },
-    'uz-Cyrl': { title: 'Emailингизни тасдиқланг', body: 'Zornavo аккаунтингиз учун emailни тасдиқлаш учун тугмани босинг. Ҳавола {ttlHours} соат амал қилади. Агар сиз сўрамаган бўлсангиз, бу хатни эътиборсиз қолдиринг.' },
-    ru: { title: 'Подтвердите email', body: 'Нажмите кнопку, чтобы подтвердить email для аккаунта Zornavo. Ссылка действует {ttlHours} ч. Если вы этого не запрашивали, просто проигнорируйте письмо.' },
-    en: { title: 'Confirm your email', body: 'Click the button to confirm the email for your Zornavo account. The link is valid for {ttlHours} hours. If you did not request this, ignore this email.' },
+    'uz-Latn': { title: 'Emailingizni tasdiqlang', body: 'ZoʻrNavo akkauntingiz uchun emailni tasdiqlash uchun tugmani bosing. Havola {ttlHours} soat amal qiladi. Agar siz so\'ramagan bo\'lsangiz, bu xatni e\'tiborsiz qoldiring.' },
+    'uz-Cyrl': { title: 'Emailингизни тасдиқланг', body: 'ZoʻrNavo аккаунтингиз учун emailни тасдиқлаш учун тугмани босинг. Ҳавола {ttlHours} соат амал қилади. Агар сиз сўрамаган бўлсангиз, бу хатни эътиборсиз қолдиринг.' },
+    ru: { title: 'Подтвердите email', body: 'Нажмите кнопку, чтобы подтвердить email для аккаунта ZoʻrNavo. Ссылка действует {ttlHours} ч. Если вы этого не запрашивали, просто проигнорируйте письмо.' },
+    en: { title: 'Confirm your email', body: 'Click the button to confirm the email for your ZoʻrNavo account. The link is valid for {ttlHours} hours. If you did not request this, ignore this email.' },
   },
   'mail.password_reset': {
     'uz-Latn': { title: 'Parolni tiklash', body: 'Yangi parol o\'rnatish uchun tugmani bosing. Havola {ttlMinutes} daqiqa amal qiladi. Agar siz so\'ramagan bo\'lsangiz, parolingiz o\'zgarmaydi.' },
@@ -348,22 +348,22 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     en: { title: 'Reset your password', body: 'Click the button to set a new password. The link is valid for {ttlMinutes} minutes. If you did not request this, your password stays the same.' },
   },
   'mail.email_change_verify': {
-    'uz-Latn': { title: 'Yangi emailni tasdiqlang', body: 'Zornavo akkauntingizga shu manzilni bog\'lash uchun tugmani bosing. Havola {ttlMinutes} daqiqa amal qiladi.' },
-    'uz-Cyrl': { title: 'Янги emailни тасдиқланг', body: 'Zornavo аккаунтингизга шу манзилни боғлаш учун тугмани босинг. Ҳавола {ttlMinutes} дақиқа амал қилади.' },
-    ru: { title: 'Подтвердите новый email', body: 'Нажмите кнопку, чтобы привязать этот адрес к аккаунту Zornavo. Ссылка действует {ttlMinutes} мин.' },
-    en: { title: 'Confirm your new email', body: 'Click the button to link this address to your Zornavo account. The link is valid for {ttlMinutes} minutes.' },
+    'uz-Latn': { title: 'Yangi emailni tasdiqlang', body: 'ZoʻrNavo akkauntingizga shu manzilni bog\'lash uchun tugmani bosing. Havola {ttlMinutes} daqiqa amal qiladi.' },
+    'uz-Cyrl': { title: 'Янги emailни тасдиқланг', body: 'ZoʻrNavo аккаунтингизга шу манзилни боғлаш учун тугмани босинг. Ҳавола {ttlMinutes} дақиқа амал қилади.' },
+    ru: { title: 'Подтвердите новый email', body: 'Нажмите кнопку, чтобы привязать этот адрес к аккаунту ZoʻrNavo. Ссылка действует {ttlMinutes} мин.' },
+    en: { title: 'Confirm your new email', body: 'Click the button to link this address to your ZoʻrNavo account. The link is valid for {ttlMinutes} minutes.' },
   },
   'mail.email_changed_notice': {
-    'uz-Latn': { title: 'Email o\'zgartirildi', body: 'Zornavo akkauntingiz emaili {newEmail} ga o\'zgartirildi. Agar bu siz bo\'lmasangiz, darhol qo\'llab-quvvatlash xizmatiga yozing.' },
-    'uz-Cyrl': { title: 'Email ўзгартирилди', body: 'Zornavo аккаунтингиз emailи {newEmail} га ўзгартирилди. Агар бу сиз бўлмасангиз, дарҳол қўллаб-қувватлаш хизматига ёзинг.' },
-    ru: { title: 'Email изменён', body: 'Email аккаунта Zornavo изменён на {newEmail}. Если это были не вы, срочно напишите в поддержку.' },
-    en: { title: 'Email changed', body: 'The email on your Zornavo account was changed to {newEmail}. If this wasn\'t you, contact support immediately.' },
+    'uz-Latn': { title: 'Email o\'zgartirildi', body: 'ZoʻrNavo akkauntingiz emaili {newEmail} ga o\'zgartirildi. Agar bu siz bo\'lmasangiz, darhol qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Email ўзгартирилди', body: 'ZoʻrNavo аккаунтингиз emailи {newEmail} га ўзгартирилди. Агар бу сиз бўлмасангиз, дарҳол қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Email изменён', body: 'Email аккаунта ZoʻrNavo изменён на {newEmail}. Если это были не вы, срочно напишите в поддержку.' },
+    en: { title: 'Email changed', body: 'The email on your ZoʻrNavo account was changed to {newEmail}. If this wasn\'t you, contact support immediately.' },
   },
   'mail.password_changed_notice': {
-    'uz-Latn': { title: 'Parol o\'zgartirildi', body: 'Zornavo akkauntingiz paroli o\'zgartirildi. Agar bu siz bo\'lmasangiz, parolni tiklang va qo\'llab-quvvatlash xizmatiga yozing.' },
-    'uz-Cyrl': { title: 'Парол ўзгартирилди', body: 'Zornavo аккаунтингиз пароли ўзгартирилди. Агар бу сиз бўлмасангиз, паролни тикланг ва қўллаб-қувватлаш хизматига ёзинг.' },
-    ru: { title: 'Пароль изменён', body: 'Пароль аккаунта Zornavo изменён. Если это были не вы, сбросьте пароль и напишите в поддержку.' },
-    en: { title: 'Password changed', body: 'The password on your Zornavo account was changed. If this wasn\'t you, reset it and contact support.' },
+    'uz-Latn': { title: 'Parol o\'zgartirildi', body: 'ZoʻrNavo akkauntingiz paroli o\'zgartirildi. Agar bu siz bo\'lmasangiz, parolni tiklang va qo\'llab-quvvatlash xizmatiga yozing.' },
+    'uz-Cyrl': { title: 'Парол ўзгартирилди', body: 'ZoʻrNavo аккаунтингиз пароли ўзгартирилди. Агар бу сиз бўлмасангиз, паролни тикланг ва қўллаб-қувватлаш хизматига ёзинг.' },
+    ru: { title: 'Пароль изменён', body: 'Пароль аккаунта ZoʻrNavo изменён. Если это были не вы, сбросьте пароль и напишите в поддержку.' },
+    en: { title: 'Password changed', body: 'The password on your ZoʻrNavo account was changed. If this wasn\'t you, reset it and contact support.' },
   },
   'notifications.campaign': {
     'uz-Latn': { title: '{title}', body: '{body}' },
@@ -372,25 +372,25 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     en: { title: '{title}', body: '{body}' },
   },
   'notifications.system': {
-    'uz-Latn': { title: 'Zornavo', body: 'Sizda yangi xabar bor.' },
-    'uz-Cyrl': { title: 'Zornavo', body: 'Сизда янги хабар бор.' },
-    ru: { title: 'Zornavo', body: 'У вас новое сообщение.' },
-    en: { title: 'Zornavo', body: 'You have a new message.' },
+    'uz-Latn': { title: 'ZoʻrNavo', body: 'Sizda yangi xabar bor.' },
+    'uz-Cyrl': { title: 'ZoʻrNavo', body: 'Сизда янги хабар бор.' },
+    ru: { title: 'ZoʻrNavo', body: 'У вас новое сообщение.' },
+    en: { title: 'ZoʻrNavo', body: 'You have a new message.' },
   },
 };
 
 const EMAIL_FOOTER: Record<Locale, string> = {
-  'uz-Latn': 'Bu xat Zornavo tomonidan avtomatik yuborildi. Bildirishnoma sozlamalarini ilovada o\'zgartirishingiz mumkin.',
-  'uz-Cyrl': 'Бу хат Zornavo томонидан автоматик юборилди. Билдиришнома созламаларини иловада ўзгартиришингиз мумкин.',
-  ru: 'Это письмо отправлено Zornavo автоматически. Настройки уведомлений можно изменить в приложении.',
-  en: 'This email was sent automatically by Zornavo. You can change notification settings in the app.',
+  'uz-Latn': 'Bu xat ZoʻrNavo tomonidan avtomatik yuborildi. Bildirishnoma sozlamalarini ilovada o\'zgartirishingiz mumkin.',
+  'uz-Cyrl': 'Бу хат ZoʻrNavo томонидан автоматик юборилди. Билдиришнома созламаларини иловада ўзгартиришингиз мумкин.',
+  ru: 'Это письмо отправлено ZoʻrNavo автоматически. Настройки уведомлений можно изменить в приложении.',
+  en: 'This email was sent automatically by ZoʻrNavo. You can change notification settings in the app.',
 };
 
 const TRANSACTIONAL_FOOTER: Record<Locale, string> = {
-  'uz-Latn': 'Bu xat Zornavo akkauntingiz xavfsizligi uchun avtomatik yuborildi. Javob yozmang.',
-  'uz-Cyrl': 'Бу хат Zornavo аккаунтингиз хавфсизлиги учун автоматик юборилди. Жавоб ёзманг.',
-  ru: 'Это письмо отправлено автоматически для безопасности вашего аккаунта Zornavo. Не отвечайте на него.',
-  en: 'This email was sent automatically for the security of your Zornavo account. Please do not reply.',
+  'uz-Latn': 'Bu xat ZoʻrNavo akkauntingiz xavfsizligi uchun avtomatik yuborildi. Javob yozmang.',
+  'uz-Cyrl': 'Бу хат ZoʻrNavo аккаунтингиз хавфсизлиги учун автоматик юборилди. Жавоб ёзманг.',
+  ru: 'Это письмо отправлено автоматически для безопасности вашего аккаунта ZoʻrNavo. Не отвечайте на него.',
+  en: 'This email was sent automatically for the security of your ZoʻrNavo account. Please do not reply.',
 };
 
 const OPEN_APP: Record<Locale, string> = { 'uz-Latn': 'Ochish', 'uz-Cyrl': 'Очиш', ru: 'Открыть', en: 'Open' };

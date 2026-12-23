@@ -59,7 +59,7 @@ export async function writeZip(path: string, files: { name: string; content: str
 
 /** Arxivdagi README (4 tilda). */
 export const EXPORT_README = [
-  'Zornavo — shaxsiy ma\'lumotlar eksporti / Шахсий маълумотлар экспорти / Экспорт персональных данных / Personal data export',
+  'ZoʻrNavo — shaxsiy ma\'lumotlar eksporti / Шахсий маълумотлар экспорти / Экспорт персональных данных / Personal data export',
   '',
   'data.json — barcha bo\'limlar (JSON). *.csv — har bir bo\'lim jadval ko\'rinishida.',
   'data.json — барча бўлимлар (JSON). *.csv — ҳар бир бўлим жадвал кўринишида.',

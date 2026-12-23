@@ -6,8 +6,8 @@ import { getTranslations } from 'next-intl/server';
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = await getTranslations('meta');
   return {
-    name: 'Zornavo',
-    short_name: 'Zornavo',
+    name: 'ZoʻrNavo',
+    short_name: 'ZoʻrNavo',
     description: t('description'),
     id: '/',
     start_url: '/?source=pwa',

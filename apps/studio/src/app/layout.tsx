@@ -17,7 +17,7 @@ async function requestLocale() {
 export async function generateMetadata(): Promise<Metadata> {
   const t = serverT(await requestLocale());
   return {
-    title: { default: 'Zornavo Studio', template: '%s · Zornavo Studio' },
+    title: { default: 'ZoʻrNavo Studio', template: '%s · ZoʻrNavo Studio' },
     description: t('app.metaDescription'),
     robots: { index: false, follow: false },
     icons: { icon: '/icon.svg' },

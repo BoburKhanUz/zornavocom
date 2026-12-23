@@ -275,7 +275,7 @@ export default function LoginPage() {
             })}
           </ul>
         </div>
-        <p className="relative text-xs text-fg-subtle">© 2026 Zornavo</p>
+        <p className="relative text-xs text-fg-subtle">© 2026 ZoʻrNavo</p>
       </aside>
       <main className="flex flex-col px-5 py-6 sm:px-10">
         <div className="flex items-center justify-between">

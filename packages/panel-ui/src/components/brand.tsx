@@ -21,7 +21,7 @@ export function BrandLockup({ product, className }: { product: string; className
     <span className={cn('flex items-center gap-2.5', className)}>
       <ZornavoMark size={30} />
       <span className="flex items-baseline gap-1.5">
-        <span className="text-[17px] font-extrabold tracking-tight text-fg">Zornavo</span>
+        <span className="text-[17px] font-extrabold tracking-tight text-fg">ZoʻrNavo</span>
         <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">{product}</span>
       </span>
     </span>

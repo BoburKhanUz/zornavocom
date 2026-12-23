@@ -340,7 +340,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     title: c.title,
     description: c.description,
     coverUrl: `/covers/${c.cover}.svg`,
-    owner: { id: ids.user(0), displayName: 'Zornavo' },
+    owner: { id: ids.user(0), displayName: 'ZoʻrNavo' },
     trackCount: c.tracks.length,
     isPublic: true,
     editorial: true,
