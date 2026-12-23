@@ -537,6 +537,8 @@ export const myInvitationSchema = z.object({
 export type MyInvitation = z.infer<typeof myInvitationSchema>;
 export const invitationAcceptSchema = z.object({ artistId: uuid.optional() });
 export const invitationTokenAcceptSchema = z.object({ token: z.string().min(20).max(200), artistId: uuid.optional() });
+/** I-11: havola-taklifni qabul qilishdan oldin ko'rish (leybl nomi, tur, rol/huquqlar). Token URL/logga tushmasligi uchun POST. */
+export const invitationTokenPreviewSchema = z.object({ token: z.string().min(20).max(200) });
 
 // =====================================================================
 // Shartnomalar

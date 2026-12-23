@@ -118,6 +118,9 @@ function invitationsFor(persona: Persona): MyInvitation[] {
   return [];
 }
 
+/** Havola-taklif (mock): leybl xodimi sifatida. */
+const tokenInvitation = (): MyInvitation => ({ id: 'inv-token', type: 'member', labelId: LABEL.id, labelName: LABEL.name, role: 'manager', permissions: null, message: null, invitedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 14 * 86400_000).toISOString(), status: 'pending' });
+
 export function mockGapsApi(persona: () => Persona): StudioGapsApi {
   const releases = new Map<string, ReleaseDetail>();
   const revisions = new Map<string, Revision[]>();
@@ -219,10 +222,13 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
     myInvitations: async () => mockDelay(myInv().map((i) => ({ ...i }))),
     acceptInvitation: (id) => respond(id, 'accepted'),
     declineInvitation: (id) => respond(id, 'declined'),
+    previewInvitationToken: async (token) => {
+      if (token.startsWith('expired')) return mockError(409, 'INVITATION_EXPIRED', 'Expired');
+      return mockDelay<MyInvitation>({ ...tokenInvitation(), status: 'pending' }, 250);
+    },
     acceptInvitationToken: async (token) => {
       if (token.startsWith('expired')) return mockError(409, 'INVITATION_EXPIRED', 'Expired');
-      const inv: MyInvitation = { id: 'inv-token', type: 'member', labelId: LABEL.id, labelName: LABEL.name, role: 'manager', permissions: null, message: null, invitedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 14 * 86400_000).toISOString(), status: 'accepted' };
-      return mockDelay(inv, 500);
+      return mockDelay<MyInvitation>({ ...tokenInvitation(), status: 'accepted' }, 500);
     },
     sentInvitations: async () => mockDelay(sent.map((s) => ({ ...s }))),
     revokeInvitation: async (id) => {

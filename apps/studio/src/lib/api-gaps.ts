@@ -72,6 +72,8 @@ export interface StudioGapsApi {
   declineInvitation(id: string): Promise<MyInvitation>;
   /** SMS/email havolasidagi token bilan qabul qilish. */
   acceptInvitationToken(token: string, artistId?: string): Promise<MyInvitation>;
+  /** I-11: havola-taklifni qabul qilishdan oldin ko'rish (leybl nomi, tur, rol/huquqlar). */
+  previewInvitationToken(token: string): Promise<MyInvitation>;
   /** Leybl yuborgan takliflar (artist va xodim). */
   sentInvitations(): Promise<SentInvitation[]>;
   revokeInvitation(id: string): Promise<void>;
@@ -114,6 +116,7 @@ export function gapsRealApi(api: Client, mode: () => 'artist' | 'label'): Studio
     myInvitations: () => api.get('/studio/invitations', { schema: z.array(myInvitationSchema) }),
     acceptInvitation: (id, artistId) => api.post(`/studio/invitations/${enc(id)}/accept`, artistId ? { artistId } : {}, { schema: myInvitationSchema }),
     declineInvitation: (id) => api.post(`/studio/invitations/${enc(id)}/decline`, {}, { schema: myInvitationSchema }),
+    previewInvitationToken: (token) => api.post('/studio/invitations/preview-token', { token }, { schema: myInvitationSchema }),
     acceptInvitationToken: (token, artistId) => api.post('/studio/invitations/accept-token', { token, ...(artistId ? { artistId } : {}) }, { schema: myInvitationSchema }),
     sentInvitations: () => api.get('/studio/label/invitations', { schema: z.array(sentInvitationSchema) }),
     revokeInvitation: async (id) => void (await api.delete(`/studio/label/invitations/${enc(id)}`, { schema: ok })),
@@ -182,4 +185,15 @@ export function releaseActions(r: Pick<ReleaseDetail, 'status' | 'editable' | 'p
     lyrics: canEdit && r.status !== 'in_review' && r.status !== 'taken_down',
     splits: canEdit && r.status !== 'taken_down',
   };
+}
+
+/**
+ * I-11: havola-taklif kartasi matni. Leybl nomi sarlavhada; foydalanuvchi standart ismi ("Tinglovchi") bilan
+ * murojaat qilinmaydi. Xodim taklifi — rol bilan, artist taklifi — profilni ulash.
+ */
+export function tokenInviteText(inv: Pick<MyInvitation, 'type' | 'role'> | undefined): { key: 'invitationsX.tokenBody' | 'invitationsX.tokenBodyMember' | 'invitationsX.tokenBodyArtist'; role?: NonNullable<MyInvitation['role']> } {
+  if (!inv) return { key: 'invitationsX.tokenBody' };
+  if (inv.type === 'member' && inv.role) return { key: 'invitationsX.tokenBodyMember', role: inv.role };
+  if (inv.type === 'artist') return { key: 'invitationsX.tokenBodyArtist' };
+  return { key: 'invitationsX.tokenBody' };
 }

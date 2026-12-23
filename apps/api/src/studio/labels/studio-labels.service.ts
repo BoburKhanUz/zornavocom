@@ -438,6 +438,11 @@ export class StudioLabelsService {
     return inv;
   }
 
+  /** I-11: token bo'yicha taklifni ko'rish (holat o'zgarmaydi). Boshqaga yuborilgan / yopilgan / eskirgan — xato. */
+  async previewToken(user: AuthUser, token: string): Promise<MyInvitation> {
+    return this.toMine(await this.loadForResponse(user, null, token));
+  }
+
   async respond(user: AuthUser, ref: { id?: string; token?: string }, accept: boolean, artistIdInput: string | undefined, req: FastifyRequest): Promise<MyInvitation> {
     const inv = await this.loadForResponse(user, ref.id ?? null, ref.token);
     if (!accept) {

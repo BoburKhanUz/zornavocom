@@ -10,7 +10,7 @@ import { MyLabelsCard } from '@/components/publisher';
 import { useSession } from '@/components/session';
 import { useT } from '@/lib/i18n';
 import { errorCode, errorMessage, getApi } from '@/lib/api';
-import { parseInviteToken } from '@/lib/api-gaps';
+import { parseInviteToken, tokenInviteText } from '@/lib/api-gaps';
 import { cabinetUrl } from '@/lib/mode';
 
 const PERM_KEYS = ['canUpload', 'canEditProfile', 'canViewRevenue'] as const;
@@ -66,7 +66,7 @@ function InvitationCard({ inv, onAccept, onDecline, declining }: { inv: MyInvita
 
 function InvitationsInner() {
   const { t } = useT();
-  const { mode, ctx, user, limited } = useSession();
+  const { mode, ctx, limited } = useSession();
   const api = getApi();
   const qc = useQueryClient();
   const router = useRouter();
@@ -76,6 +76,8 @@ function InvitationsInner() {
   const q = useQuery({ queryKey: ['my-invitations'], queryFn: () => api.myInvitations() });
   const [confirm, setConfirm] = useState<MyInvitation | null>(null);
   const [tokenDone, setTokenDone] = useState(false);
+  // I-11: havola-taklif kartasi leybl nomini va taklif turini ko'rsatadi ("Sizga taklif yuborildi" o'rniga).
+  const preview = useQuery({ queryKey: ['invitation-token', token], queryFn: () => api.previewInvitationToken(token!), enabled: !!token && !tokenDone, retry: false });
 
   /** Qabul qilingandan keyin: rollar/kontekst yangilanadi; xodim taklifi — leybl kabinetiga, artist taklifi — artist kabinetiga. */
   const afterAccept = async (inv: MyInvitation) => {
@@ -108,6 +110,10 @@ function InvitationsInner() {
     onError,
   });
   const dismissToken = () => router.replace('/invitations');
+  const tokenBody = (inv: MyInvitation | undefined) => {
+    const m = tokenInviteText(inv);
+    return t(m.key, m.role ? { role: t(`team.roles.${m.role}`) } : undefined);
+  };
 
   const rows = q.data ?? [];
   const artistInvites = rows.filter((i) => i.type === 'artist');
@@ -122,15 +128,26 @@ function InvitationsInner() {
         {token && !tokenDone && (
           <Card className="border-accent/40">
             <CardBody className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <MailOpen className="size-6" />
-              </div>
+              {preview.data ? (
+                <Avatar name={preview.data.labelName} size={48} square />
+              ) : (
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                  <MailOpen className="size-6" />
+                </div>
+              )}
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-fg">{t('invitationsX.tokenTitle')}</p>
-                <p className="mt-1 text-sm text-fg-muted">{t('invitationsX.tokenBody', { name: user.displayName })}</p>
+                {preview.isLoading ? (
+                  <Skeleton className="h-10 w-full max-w-sm" />
+                ) : (
+                  <>
+                    <p className="font-semibold text-fg" data-testid="token-title">{preview.data ? t('invitationsX.tokenTitleLabel', { label: preview.data.labelName }) : t('invitationsX.tokenTitle')}</p>
+                    <p className="mt-1 text-sm text-fg-muted">{tokenBody(preview.data)}</p>
+                    {preview.isError && <p className="mt-2 text-sm text-danger">{errorMessage(t, preview.error)}</p>}
+                  </>
+                )}
               </div>
               <div className="flex gap-2 sm:flex-col">
-                <Button className="flex-1" loading={byToken.isPending} onClick={() => byToken.mutate()}>
+                <Button className="flex-1" disabled={preview.isError} loading={byToken.isPending} onClick={() => byToken.mutate()}>
                   <Check /> {t('invitations.accept')}
                 </Button>
                 <Button className="flex-1" variant="secondary" onClick={dismissToken}>
