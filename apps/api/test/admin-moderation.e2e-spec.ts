@@ -90,6 +90,9 @@ describe('Admin moderatsiya', () => {
     const artist = await fx.artist('Publish Artist');
     const { item, album, tracks } = await fx.releaseInReview(artist.id, { trackCount: 2, submittedById: owner.userId });
 
+    // Studiyada qoralama trekka yozilgan matn (draft) reliz bilan birga e'lon qilinishi kerak.
+    const lyr = await fx.prisma.lyrics.create({ data: { trackId: tracks[0]!.id, language: 'uz-Latn', plainText: 'Tong otdi', status: 'draft', source: 'studio' } });
+
     await fx.expireStepUp(mod.userId);
     const noStep = await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [item.id], decision: 'approve' } });
     expect(noStep.json().code).toBe('STEP_UP_REQUIRED');
@@ -104,6 +107,9 @@ describe('Admin moderatsiya', () => {
     expect((await fx.prisma.album.findUniqueOrThrow({ where: { id: album.id } })).status).toBe('published');
     for (const t of tracks) expect((await fx.prisma.track.findUniqueOrThrow({ where: { id: t.id } })).status).toBe('published');
     expect((await fx.prisma.moderationItem.findUniqueOrThrow({ where: { id: item.id } })).status).toBe('approved');
+    expect((await fx.prisma.lyrics.findUniqueOrThrow({ where: { id: lyr.id } })).status).toBe('published');
+    const pubLyrics = await http({ method: 'GET', url: `/tracks/${tracks[0]!.id}/lyrics` });
+    expect(pubLyrics.statusCode).toBe(200);
 
     const idx = await jobs(QUEUE_NAMES.searchIndex);
     expect(idx.some((j) => j.data.entity === 'album' && j.data.ids.includes(album.id))).toBe(true);
