@@ -29,6 +29,36 @@ export function mockAdDue(): boolean {
   return tracksSince >= (s.frequency ?? 3);
 }
 
+let videoPlaysSince = 0;
+/**
+ * Mock `POST /videos/:id/play` uchun pre-roll (server `video_ad_every_n_views` hisobini taqlid qiladi;
+ * `localStorage['zv-ads-mock'].videoEvery`, standart 1 — namoyish uchun har HLS klipda). Fayl:
+ * `/mock-ads/preroll.mp4` (repo'da yo'q — e2e/skrinshotlarda Playwright `route` bilan beriladi; bo'lmasa reklama o'tkaziladi).
+ */
+export function mockVideoAd(): ServedAd | null {
+  const s = readAdsMock() as MockAdsState & { videoEvery?: number };
+  if (s.premium || s.adsEnabled === false) return null;
+  const every = s.videoEvery ?? 1;
+  if (every <= 0) return null;
+  videoPlaysSince++;
+  if (videoPlaysSince < every) return null;
+  videoPlaysSince = 0;
+  const origin = typeof location !== 'undefined' ? location.origin : 'http://localhost:3000';
+  return {
+    token: token(),
+    creativeId: uuid(4),
+    campaignId: uuid(10),
+    format: 'video',
+    placement: 'video_preroll',
+    title: 'Zornavo Premium',
+    body: 'Kliplarni reklamasiz koʻring',
+    clickUrl: 'https://zornavo.com/premium',
+    mediaUrl: `${origin}/mock-ads/preroll.mp4`,
+    durationMs: 15_000,
+    skippableAfterMs: 5_000,
+  };
+}
+
 const uuid = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
 const delay = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120));
 let seq = 0;
@@ -94,5 +124,6 @@ export function createMockAdsApi(): AdsApi {
     },
     impression: () => delay({ recorded: true }),
     click: () => delay({ recorded: true, clickUrl: 'https://zornavo.com/premium' }),
+    event: () => delay({ recorded: true }),
   };
 }

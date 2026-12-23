@@ -1,29 +1,31 @@
 'use client';
 
 import type { VideoPlayback, VideoSummary } from '@zornavo/shared';
-import type Hls from 'hls.js';
 import { AlertCircle, Loader2, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useIsAuthed } from '@/hooks/use-library';
 import { api, isApiError } from '@/lib/api';
+import { attachVideoSource } from '@/lib/media/hls-attach';
 import { createViewTracker, viewThresholdSec } from '@/lib/media/media';
 import { safeUrl } from '@/lib/utils/safe-url';
 import { getPlayerStore } from '@/stores/player-instance';
 import { useUi } from '@/stores/ui';
+import { VideoAdOverlay } from './video-ad-overlay';
 import { VideoThumb } from './video-card';
 
 type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'ready'; playback: VideoPlayback }
+  | { kind: 'ready'; playback: VideoPlayback; adDone: boolean }
   | { kind: 'error'; code: 'notReady' | 'error' };
 
 /**
- * Klip pleyeri. Bosilmaguncha faqat muqova (tarmoq so'rovi yo'q). Bosilganda `GET /videos/:id/play`:
+ * Klip pleyeri. Bosilmaguncha faqat muqova (tarmoq so'rovi yo'q). Bosilganda `POST /videos/:id/play`:
  * HLS — `<video>` + hls.js (Safari'da native), YouTube — youtube-nocookie iframe (sandbox).
  * Ko'rish `min(30 s, davomiylik/2)` dan keyin bir marta `POST /videos/:id/views` ga yuboriladi.
  * Musiqa pleyeri ijro etayotgan bo'lsa — to'xtatiladi.
+ * Javobda `ad` bo'lsa (bepul foydalanuvchi, chastota serverda) — avval pre-roll (`VideoAdOverlay`), keyin klip.
  */
 export function VideoPlayer({
   video,
@@ -45,7 +47,8 @@ export function VideoPlayer({
     setState({ kind: 'loading' });
     getPlayerStore().getState().pause();
     try {
-      setState({ kind: 'ready', playback: await api.videos.play(video.id) });
+      const playback = await api.videos.play(video.id);
+      setState({ kind: 'ready', playback, adDone: !(playback.kind === 'hls' && playback.ad) });
     } catch (e) {
       setState({
         kind: 'error',
@@ -59,36 +62,15 @@ export function VideoPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- faqat birinchi ochilishda
   }, [autoStart, authed, video.id]);
 
-  // HLS ulash + ko'rish hisobi
+  // HLS ulash + ko'rish hisobi (pre-roll tugagandan keyin)
   const playback = state.kind === 'ready' ? state.playback : null;
+  const adDone = state.kind === 'ready' && state.adDone;
+  const prerollAd = playback?.kind === 'hls' && !adDone ? playback.ad : null;
   useEffect(() => {
     const el = videoRef.current;
-    if (!el || !playback || playback.kind !== 'hls') return;
-    let hls: Hls | null = null;
-    let cancelled = false;
-    const fail = () => !cancelled && setState({ kind: 'error', code: 'error' });
-    void (async () => {
-      if (el.canPlayType('application/vnd.apple.mpegurl')) {
-        el.src = playback.url;
-      } else {
-        const { default: HlsCtor } = await import('hls.js');
-        if (cancelled) return;
-        if (!HlsCtor.isSupported()) return fail();
-        hls = new HlsCtor({
-          enableWorker: true,
-          capLevelToPlayerSize: true,
-          xhrSetup: (x) => void (x.withCredentials = false),
-        });
-        hls.on(HlsCtor.Events.ERROR, (_e, data) => {
-          if (!data.fatal) return;
-          if (data.type === HlsCtor.ErrorTypes.MEDIA_ERROR) hls?.recoverMediaError();
-          else fail();
-        });
-        hls.loadSource(playback.url);
-        hls.attachMedia(el);
-      }
-      el.play().catch(() => undefined);
-    })();
+    if (!el || !playback || playback.kind !== 'hls' || !adDone) return;
+    const fail = () => setState({ kind: 'error', code: 'error' });
+    const detach = attachVideoSource(el, playback.url, { onFatal: fail });
     const tracker = createViewTracker(viewThresholdSec(video.durationSec), (sec) => {
       void api.videos.reportView(video.id, sec).catch(() => undefined);
     });
@@ -104,15 +86,14 @@ export function VideoPlayer({
     el.addEventListener('error', fail);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      cancelled = true;
       el.removeEventListener('timeupdate', onTime);
       el.removeEventListener('pause', onBreak);
       el.removeEventListener('seeking', onBreak);
       el.removeEventListener('error', fail);
       document.removeEventListener('visibilitychange', onVisibility);
-      hls?.destroy();
+      detach();
     };
-  }, [playback, video.id, video.durationSec]);
+  }, [playback, adDone, video.id, video.durationSec]);
 
   // YouTube: iframe ichidagi vaqtni o'qib bo'lmaydi — ochiq turgan vaqt bo'yicha (taxminiy) hisob.
   useEffect(() => {
@@ -137,6 +118,12 @@ export function VideoPlayer({
           poster={safeUrl(video.thumbnailUrl) ?? undefined}
           aria-label={t('playerTitle', { title: video.title })}
           className="size-full bg-black"
+        />
+      )}
+      {prerollAd && (
+        <VideoAdOverlay
+          ad={prerollAd}
+          onDone={() => setState((s) => (s.kind === 'ready' ? { ...s, adDone: true } : s))}
         />
       )}
       {embed && (

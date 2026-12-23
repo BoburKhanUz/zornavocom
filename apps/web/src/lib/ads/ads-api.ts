@@ -1,8 +1,10 @@
 import {
+  adEventResultSchema,
   adNextResultSchema,
   adTrackResultSchema,
   playerEntitlementsSchema,
   type AdClientPlacement,
+  type AdEventInput,
   type AdNextResult,
   type PlayerEntitlements,
 } from '@zornavo/shared';
@@ -22,6 +24,8 @@ export interface AdsApi {
   next(placement: AdClientPlacement): Promise<AdNextResult>;
   impression(input: AdImpressionInput): Promise<{ recorded: boolean }>;
   click(token: string): Promise<{ recorded: boolean; clickUrl?: string | null }>;
+  /** Video reklama yakuni: `complete` | `skip` (impressiondan keyin, `POST /ads/events`). */
+  event(input: AdEventInput): Promise<{ recorded: boolean }>;
 }
 
 export function createHttpAdsApi(baseUrl: string): AdsApi {
@@ -31,6 +35,7 @@ export function createHttpAdsApi(baseUrl: string): AdsApi {
     next: (placement) => req(`/ads/next?placement=${encodeURIComponent(placement)}`, { schema: adNextResultSchema }),
     impression: (input) => req('/ads/impressions', { method: 'POST', body: input, schema: adTrackResultSchema }),
     click: (token) => req('/ads/clicks', { method: 'POST', body: { token }, schema: adTrackResultSchema }),
+    event: (input) => req('/ads/events', { method: 'POST', body: input, schema: adEventResultSchema }),
   };
 }
 

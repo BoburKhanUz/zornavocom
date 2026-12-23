@@ -236,7 +236,8 @@
     "browse": "Browse all",
     "paletteHint": "Use ↑ ↓ to move, Enter to open",
     "openPage": "See all results",
-    "resultsCount": "{count, plural, one {# result} other {# results}}"
+    "resultsCount": "{count, plural, one {# result} other {# results}}",
+    "videos": "Videos"
   },
   "genres": {
     "title": "Genres",
@@ -880,7 +881,12 @@
     "learnMore": "Learn more",
     "removeAds": "Listen ad-free",
     "play": "Resume ad",
-    "pause": "Pause ad"
+    "pause": "Pause ad",
+    "videoRegion": "Ad before the video",
+    "skipNow": "You can skip the ad now",
+    "mute": "Mute ad",
+    "unmute": "Unmute ad",
+    "removeVideoAds": "Watch videos without ads"
   },
   "social": {
     "comments": "Comments",
