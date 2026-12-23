@@ -98,6 +98,8 @@ export const SETTINGS = {
   offline_max_devices: { schema: z.number().int().min(1).max(20), default: 3, public: true },
   /** Offline litsenziya muddati (kun) — keyin ilova onlayn qayta tekshiradi. */
   offline_license_days: { schema: z.number().int().min(1).max(90), default: 30, public: true },
+  /** Offline: mobil ilova shu oraliqda (kun) onlayn qayta tekshirmasa offline ijro to'xtaydi (bekor qilingan obuna/qurilma tezroq aniqlanadi). */
+  offline_recheck_days: { schema: z.number().int().min(1).max(90), default: 7, public: true },
   /** Bitta qurilmadagi maksimal offline treklar. */
   offline_max_tracks_per_device: { schema: z.number().int().min(1).max(100_000), default: 10_000, public: true },
   /** Bitta foydalanuvchi soatiga yozishi mumkin bo'lgan izohlar. */

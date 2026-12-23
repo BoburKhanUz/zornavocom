@@ -71,7 +71,8 @@ src/player/         Zustand store (sof, test qilinadigan), engine.native (RNTP) 
 src/components/     UI primitivlar, TrackRow (swipe/long-press), sheets, FullPlayer, MiniPlayer
 src/lib/            qidiruv (lotin↔kirill), deep link validatsiya, offline shifrlash, logger
 src/i18n/           4 til, tiplangan kalitlar (kalitlar uz-Latn.ts dan)
-plugins/            with-track-player config plugin (background audio, foreground service)
+plugins/            with-track-player (background audio), with-zornavo-native (loopback http, rington ruxsatlari)
+modules/            local Expo modullar: zornavo-offline (iOS+Android), zornavo-ringtone, zornavo-audio-fx (Android)
 ```
 
 ## Xavfsizlik
@@ -105,45 +106,29 @@ qaytaradi. `src/features/offlineDownloads.ts` + `src/lib/offline/hls.ts`:
    oynasiga kirganda ochiladi (quyidagi bo'lim). Muddat o'tgan bo'lsa — `OFFLINE_LICENSE_EXPIRED`, onlayn stream'ga qaytadi.
 7. Ilova ochilganda `POST /downloads/validate`: `valid` — muddat yangilanadi, `revoked`/javobda yo'q — fayl o'chiriladi.
 
-### Offline: vaqtinchalik shifrsiz nusxa (qolgan xavf va native modul rejasi)
+### Offline ijro: native shifr ochish (W37) va JS fallback
 
-react-native-track-player faqat URL (fayl yoki HTTP) qabul qiladi, shuning uchun native modulsiz ijro paytida
-shifrsiz nusxa diskda bo'lishi shart. Uni minimallashtirish (`src/lib/offline/store.ts`, `playbackWindow.ts`,
-`src/features/offlinePlayback.ts`, test: `src/__tests__/offlinePlayback.test.ts`):
+Batafsil (format, loopback server, EAS build, qurilma tekshiruv ro'yxati): **`docs/MOBILE-NATIVE.md`**.
 
-- **Joy:** ilovaning shaxsiy kesh papkasi (`Paths.cache/offline-tmp/`, iOS sandbox / Android `cacheDir` — boshqa
-  ilovalar o'qiy olmaydi, iCloud/Google zaxirasiga kirmaydi).
-- **Nom:** tasodifiy 128-bit hex (`<32 hex>.m4a`) — fayl nomidan trek aniqlanmaydi. Ochilgandan keyin xotiradagi
-  shifrsiz bufer nol bilan tozalanadi.
-- **Oyna:** bir vaqtda faqat joriy + keyingi trek (uzilishsiz o'tish uchun). Navbat qo'yilganda boshqa treklar
-  OCHILMAYDI; trek almashganda oynadan chiqqan nusxa darhol o'chiriladi va navbatda belgiga qaytadi; ixtiyoriy trekka
-  sakrashda nusxa o'tishdan oldin ochiladi (`PlayerStoreDeps.prepare`).
-- **To'xtatish / chiqish:** navbat tozalanganda (`reset`, logout) — barcha nusxalar o'chiriladi.
-- **Fon:** ilova fonga o'tganda ijro to'xtab turgan bo'lsa — barcha nusxalar o'chiriladi; davom ettirilganda joriy
-  trek qayta ochiladi va pozitsiya tiklanadi. Fonda ijro davom etayotgan bo'lsa joriy + keyingi qoladi (aks holda
-  lock screen'dan keyingi trekka o'tish ishlamaydi).
-- **Ishga tushish:** `purgeTemp` oldingi sessiyadan (ilova o'ldirilgan/qulagan) qolgan barcha fayllarni o'chiradi.
-
-**Qolgan xavf:** ijro paytida (va fonda ijro davom etayotganda) 1–2 ta shifrsiz `.m4a` ilova keshida turadi.
-Root/jailbreak qurilmada yoki ilova sandbox'iga kirish imkoni bo'lganda (debuggable build, `adb run-as`) foydalanuvchi
-shu vaqt oralig'ida faylni nusxalab olishi mumkin (kesh zaxiraga kirmaydi). Ilova kutilmaganda yopilsa
-fayl keyingi ishga tushishgacha qoladi.
-
-**Native modul rejasi (keyingi bosqich, hozir qilinmagan):**
-1. iOS: `AVAssetResourceLoaderDelegate` bilan maxsus sxema (`zornavo-offline://<trackId>`) — `.zdl` bloklari
-   so'ralgan bayt oralig'i bo'yicha xotirada AES-GCM bilan ochiladi (seek uchun fayl chunk'li GCM formatiga o'tkaziladi).
-2. Android: ExoPlayer/Media3 `DataSource` (KotlinAudio `DataSource.Factory` almashtiriladi), xuddi shu chunk formati.
-3. Kalit: secure-store'dagi qurilma kaliti native tarafga faqat xotirada uzatiladi. Belgi (`zornavo-offline:`) va
-   `PlayerStoreDeps.prepare` interfeysi saqlanadi — native modul tayyor bo'lganda `prepare` shunchaki sxema URL'ini qaytaradi,
-   `offline-tmp/` umuman ishlatilmaydi. Mavjud `.zdl` fayllar bir martalik migratsiya bilan chunk formatiga o'tkaziladi.
+- Fayl formati **ZDL2** — chunk'li AES-256-GCM (64 KiB chunk, har biri alohida autentifikatsiya, tasodifiy kirish),
+  JS etaloni `modules/zornavo-offline/src/zdl.ts`, umumiy test vektorlari `modules/zornavo-offline/test-vectors/`
+  (JS + Kotlin + Swift bir xil vektorlardan o'tadi). Eski v1 fayllar o'qiladi va birinchi native ijroda ZDL2 ga o'tadi.
+- **Native modul bor** (dev client / EAS build): `ZornavoOffline` (Kotlin + Swift) 127.0.0.1 da tasodifiy portli
+  loopback HTTP server ochadi; pleyer `http://127.0.0.1:<port>/<token>/<handle>` ni o'ynaydi, server so'ralgan
+  `Range` ni xotirada ochadi. **Shifrsiz nusxa diskka yozilmaydi.** Litsenziya muddati native serverda ham (410).
+- **Fallback** (Expo Go / native modul yo'q): W21 dagi vaqtinchalik shifrsiz nusxa — shaxsiy kesh papkasi
+  (`offline-tmp/`), tasodifiy 128-bit nom, faqat joriy + keyingi trek, fonda/to'xtaganda o'chiriladi,
+  ishga tushishda `purgeTemp`. Qolgan xavf (faqat fallback'da): ijro paytida 1–2 shifrsiz `.m4a` ilova keshida.
+- Litsenziya: server muddati (`offline_license_days`) + onlayn qayta tekshiruv oralig'i (`offline_recheck_days`,
+  standart 7 kun, admin sozlamasi) + qurilma soati orqaga surilishini aniqlash. Muddatning yarmida ilova oldinga
+  chiqqanda / tarmoq qaytganda `POST /downloads/validate` fon rejimida chaqiriladi.
 
 **Nega lokal HLS emas, M4A.** react-native-track-player 4.x iOS'da AVAssetResourceLoader hook bermaydi: lokal
 shifrlangan HLS uchun kalitni `file://` orqali berish kerak bo'lardi (kontent kaliti diskda shifrsiz) yoki alohida native
 modul. Android'da ExoPlayer lokal HLS'ni o'ynaydi, lekin ikki platformada ikki xil yo'l bo'lardi. Xom ADTS (`.aac`)
 KotlinAudio standart sozlamasida seek qilinmaydi. MP4 ikkala pleyerda progressiv fayl sifatida seek/davomiylik bilan
 ishlaydi (ffprobe/ffmpeg bilan tekshirilgan). Narxi: yuklab olishda bir martalik JS ishlov (AES-CBC + demux,
-trek uchun bir necha soniya) va ijro paytida keshdagi vaqtinchalik shifrsiz nusxa. Keyingi qadam (to'liq himoya):
-native resource-loader / ExoPlayer `DataSource` — shifrni xotirada ochadi; `rewritePlaylist` shu variant uchun tayyor.
+trek uchun bir necha soniya). Ijroda shifr native loopback serverda xotirada ochiladi (yuqoridagi bo'lim).
 Cheklovlar: faqat AES-128 (SAMPLE-AES va `EXT-X-BYTERANGE` — `UNSUPPORTED_FORMAT`/`PLAYLIST_INVALID`), MPEG-TS
 segmentlar (worker aynan shunday chiqaradi).
 - Turnstile: OTP so'rovi `CAPTCHA_REQUIRED` qaytarsa `(auth)/captcha` ochiladi — WebView faqat
