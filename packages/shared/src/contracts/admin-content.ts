@@ -409,4 +409,4 @@ export const copyrightStatusToUi = (s: (typeof COPYRIGHT_CLAIM_STATUSES)[number]
   s === 'submitted' ? 'received' : s === 'in_review' ? 'content_hidden' : s === 'disputed' ? 'disputed' : s === 'accepted' ? 'upheld' : 'rejected';
 
 export const reportsQuerySchema = adminListQuerySchema.extend({ status: z.enum(REPORT_STATUSES).optional(), targetType: z.enum(MODERATION_TARGET_TYPES).optional() });
-export const reportDecisionSchema = z.object({ decision: z.enum(['remove_content', 'dismiss']), note: z.string().max(1000).optional() });
+export const reportDecisionSchema = z.object({ decision: z.enum(['remove_content', 'resolve', 'dismiss']), note: z.string().max(1000).optional() });

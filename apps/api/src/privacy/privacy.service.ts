@@ -1,9 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { DataRequest } from '@prisma/client';
-import type { DataRequestView } from '@zornavo/shared';
+import type { AccountDeletionStatus, DataExportDownload, DataRequestView, ReauthMethod } from '@zornavo/shared';
+import { PrivateFilesService } from '../admin/common/private-files.service';
 import { AuditService } from '../audit/audit.service';
 import { AppException, Errors } from '../common/errors/app-exception';
 import type { RequestMeta } from '../common/http/request-meta';
+import type { AuthUser } from '../common/security/auth-user';
 import { ListenerQueuesService } from '../notifications/listener-queues.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -25,7 +27,11 @@ export class PrivacyService {
     private readonly queues: ListenerQueuesService,
     private readonly audit: AuditService,
     private readonly users: UsersService,
+    private readonly files: PrivateFilesService,
   ) {}
+
+  /** Step-up oynasi (`@StepUp()` standarti bilan bir xil). */
+  private static readonly REAUTH_WINDOW_MS = 300_000;
 
   toView(r: DataRequest): DataRequestView {
     return {
@@ -36,7 +42,57 @@ export class PrivacyService {
       processedAt: r.processedAt?.toISOString() ?? null,
       scheduledFor: scheduledFor(r)?.toISOString() ?? null,
       expiresAt: r.type === 'export' ? (r.expiresAt?.toISOString() ?? null) : null,
+      downloadReady: r.type === 'export' && r.status === 'completed' && Boolean(r.resultAssetId) && (!r.expiresAt || r.expiresAt.getTime() > Date.now()),
     };
+  }
+
+  /**
+   * Eksport faylini yuklab olish: faqat o'z so'rovi (boshqasiniki — 404), tayyor va muddati o'tmagan;
+   * 5 daqiqalik imzolangan havola (attachment), audit.
+   */
+  async download(userId: string, id: string, meta: RequestMeta): Promise<DataExportDownload> {
+    const r = await this.prisma.dataRequest.findFirst({ where: { id, userId, type: 'export' } });
+    if (!r) throw Errors.notFound('So\'rov topilmadi');
+    if (r.status !== 'completed' || !r.resultAssetId) throw Errors.conflict('EXPORT_NOT_READY', 'Eksport fayli hali tayyor emas');
+    if (r.expiresAt && r.expiresAt.getTime() <= Date.now()) throw new AppException(HttpStatus.GONE, 'EXPORT_EXPIRED', 'Eksport havolasi muddati tugagan — yangisini so\'rang');
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: { id: r.resultAssetId, bucket: this.files.bucket, deletedAt: null, status: { in: ['uploaded', 'ready'] } },
+      select: { storageKey: true },
+    });
+    if (!asset) throw new AppException(HttpStatus.GONE, 'EXPORT_EXPIRED', 'Eksport fayli mavjud emas — yangisini so\'rang');
+    await this.audit.log({ actorUserId: userId, action: 'privacy.export_downloaded', entityType: 'data_request', entityId: id, ip: meta.ip, userAgent: meta.userAgent, requestId: meta.requestId });
+    return this.files.downloadUrl(asset.storageKey, 'zornavo-data.zip', 300);
+  }
+
+  /** Qaysi usullar bilan qayta tasdiqlash mumkin va sessiya hozir "yangi"mi. */
+  private async reauth(user: AuthUser): Promise<{ methods: ReauthMethod[]; fresh: boolean }> {
+    const [u, password, totp, session] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: user.id }, select: { phone: true, mfaEnabled: true } }),
+      this.prisma.authIdentity.findFirst({ where: { userId: user.id, provider: 'email', passwordHash: { not: null } }, select: { id: true } }),
+      this.prisma.mfaFactor.count({ where: { userId: user.id, verifiedAt: { not: null } } }),
+      this.prisma.session.findUnique({ where: { id: user.sessionId }, select: { reauthenticatedAt: true, createdAt: true } }),
+    ]);
+    const now = Date.now();
+    const stepUpFresh = Boolean(session?.reauthenticatedAt && now - session.reauthenticatedAt.getTime() < PrivacyService.REAUTH_WINDOW_MS);
+    // 2FA yoqilgan: faqat TOTP (AuthService.stepUp ham boshqasini rad etadi).
+    if ((u?.mfaEnabled || user.mfaEnabled) && totp > 0) return { methods: ['totp'], fresh: stepUpFresh };
+    const methods: ReauthMethod[] = [];
+    if (password) methods.push('password');
+    if (u?.phone) methods.push('sms');
+    if (methods.length) return { methods, fresh: stepUpFresh };
+    // Faqat ijtimoiy kirish: step-up imkoni yo'q — yangi kirish (sessiya yaratilgan vaqt) qayta tasdiqlash hisoblanadi.
+    const reloginMs = (await this.settings.get('account_deletion_relogin_minutes')) * 60_000;
+    const reloginFresh = Boolean(session && now - session.createdAt.getTime() < reloginMs);
+    return { methods: ['relogin'], fresh: stepUpFresh || reloginFresh };
+  }
+
+  async deletionStatus(user: AuthUser): Promise<AccountDeletionStatus> {
+    const [graceDays, pending, reauth] = await Promise.all([
+      this.settings.get('account_deletion_grace_days'),
+      this.prisma.dataRequest.findFirst({ where: { userId: user.id, type: 'delete', status: { in: ['pending', 'processing'] } }, orderBy: { createdAt: 'desc' } }),
+      this.reauth(user),
+    ]);
+    return { graceDays, pending: pending ? this.toView(pending) : null, reauthMethods: reauth.methods, reauthFresh: reauth.fresh };
   }
 
   async setAvatar(userId: string, assetId: string | null) {
@@ -78,7 +134,12 @@ export class PrivacyService {
     return this.toView(r);
   }
 
-  async requestDeletion(userId: string, reason: string | undefined, meta: RequestMeta): Promise<DataRequestView> {
+  async requestDeletion(user: AuthUser, reason: string | undefined, meta: RequestMeta): Promise<DataRequestView> {
+    const userId = user.id;
+    const reauth = await this.reauth(user);
+    if (!reauth.fresh) {
+      throw new AppException(HttpStatus.FORBIDDEN, 'STEP_UP_REQUIRED', 'Bu amal uchun qayta tasdiqlash kerak', { methods: reauth.methods });
+    }
     const open = await this.prisma.dataRequest.findFirst({ where: { userId, type: 'delete', status: { in: ['pending', 'processing'] } } });
     if (open) throw Errors.conflict('ACCOUNT_DELETION_PENDING', 'O\'chirish so\'rovi allaqachon mavjud');
     const graceDays = await this.settings.get('account_deletion_grace_days');

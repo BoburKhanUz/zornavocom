@@ -11,6 +11,12 @@ import { apiErrorMessagesUzCyrl } from './api-errors.uz-Cyrl';
 
 /** [uz-Latn, ru, en] */
 const T = {
+  EXPORT_EXPIRED: ['Eksport havolasi muddati tugagan — yangisini so‘rang', 'Срок действия архива истёк — запросите новый', 'This export has expired — please request a new one'],
+  REPORT_RATE_LIMITED: ['Juda ko‘p shikoyat yuborildi. Keyinroq urinib ko‘ring', 'Слишком много жалоб. Попробуйте позже', 'Too many reports. Please try again later'],
+  REPORT_OWN_CONTENT: ['O‘z kontentingizga shikoyat qilib bo‘lmaydi', 'Нельзя пожаловаться на собственный контент', 'You can’t report your own content'],
+  SUPPORT_RATE_LIMITED: ['Bugun juda ko‘p murojaat yuborildi. Ertaga urinib ko‘ring', 'Сегодня отправлено слишком много обращений. Попробуйте завтра', 'You’ve sent too many requests today. Please try again tomorrow'],
+  SUPPORT_TOO_MANY_OPEN: ['Ochiq murojaatlaringiz juda ko‘p — avval mavjudlariga javob kuting', 'Слишком много открытых обращений — дождитесь ответа на текущие', 'You have too many open requests — please wait for a reply to the existing ones'],
+  PLAYLIST_HIDDEN_BY_MODERATION: ['Pleylist moderator tomonidan yopilgan va uni ochiq qilib bo‘lmaydi', 'Плейлист скрыт модератором и не может быть открыт', 'This playlist was hidden by a moderator and can’t be made public'],
   ACCOUNT_BLOCKED: ['Akkaunt bloklangan. Qo‘llab-quvvatlash xizmatiga murojaat qiling', 'Аккаунт заблокирован. Обратитесь в поддержку', 'Your account is blocked. Please contact support'],
   ACCOUNT_DELETED: ['Akkaunt o‘chirilgan', 'Аккаунт удалён', 'This account has been deleted'],
   ACCOUNT_DELETION_PENDING: ['Akkauntni o‘chirish so‘rovi allaqachon yuborilgan', 'Запрос на удаление аккаунта уже отправлен', 'An account deletion request is already pending'],

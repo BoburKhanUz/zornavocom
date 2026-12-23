@@ -136,8 +136,11 @@ describe('Bildirishnomalar, profil va maxfiylik', () => {
   });
 
   it('akkauntni o\'chirish: step-up, imtiyoz muddati, kechiktirilgan job, bekor qilish', async () => {
+    // Faqat ijtimoiy kirishli akkaunt (parol/telefon yo'q): yangi kirish 10 daqiqa ichida qayta tasdiqlash hisoblanadi.
+    await prisma.session.updateMany({ where: { userId: b.id }, data: { createdAt: new Date(Date.now() - 3600_000) } });
     const noStep = await http({ method: 'POST', url: '/me/account-deletion', headers: b.headers, payload: {} });
     expect(noStep.statusCode).toBe(403);
+    expect(noStep.json()).toMatchObject({ code: 'STEP_UP_REQUIRED', details: { methods: ['relogin'] } });
     await prisma.session.updateMany({ where: { userId: b.id }, data: { reauthenticatedAt: new Date() } });
     await setSetting(app, 'account_deletion_grace_days', 7);
     const r = await http({ method: 'POST', url: '/me/account-deletion', headers: b.headers, payload: { reason: 'boshqa ilova' } });

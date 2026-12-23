@@ -182,6 +182,12 @@ export class PlaylistsService {
   async update(userId: string, id: string, input: UpdatePlaylist): Promise<PlaylistSummary> {
     await this.load(id, userId, 'edit');
     const visibility = visibilityOf(input);
+    if (visibility && visibility !== 'private') {
+      // Shikoyat bo'yicha moderator yopgan pleylistni egasi qayta ochiq qila olmaydi (admin/trust/reports).
+      const row = await this.prisma.playlist.findUnique({ where: { id }, select: { metadata: true } });
+      const meta = row?.metadata as { moderationHiddenAt?: string } | null;
+      if (meta?.moderationHiddenAt) throw Errors.forbidden('Pleylist moderator tomonidan yopilgan', 'PLAYLIST_HIDDEN_BY_MODERATION');
+    }
     const p = await this.prisma.playlist.update({
       where: { id },
       data: {
