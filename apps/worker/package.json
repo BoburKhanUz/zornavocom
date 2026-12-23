@@ -5,12 +5,12 @@
   "description": "Zornavo background worker (BullMQ): media processing, search index, notifications, royalty, billing, stats/maintenance, privacy",
   "main": "dist/apps/worker/src/main.js",
   "scripts": {
-    "build": "prisma generate --schema ../api/prisma/schema.prisma && tsc -p tsconfig.build.json",
-    "dev": "prisma generate --schema ../api/prisma/schema.prisma && tsc -p tsconfig.build.json && node dist/apps/worker/src/main.js",
+    "build": "node ../../scripts/prisma-generate.mjs ../api/prisma/schema.prisma && tsc -p tsconfig.build.json",
+    "dev": "node ../../scripts/prisma-generate.mjs ../api/prisma/schema.prisma && tsc -p tsconfig.build.json && node dist/apps/worker/src/main.js",
     "start": "node dist/apps/worker/src/main.js",
-    "typecheck": "prisma generate --schema ../api/prisma/schema.prisma && tsc -p tsconfig.json --noEmit",
+    "typecheck": "node ../../scripts/prisma-generate.mjs ../api/prisma/schema.prisma && tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "prisma generate --schema ../api/prisma/schema.prisma && jest --maxWorkers=2",
+    "test": "node ../../scripts/prisma-generate.mjs ../api/prisma/schema.prisma && jest --maxWorkers=2",
     "test:integration": "jest --selectProjects integration"
   },
   "dependencies": {
