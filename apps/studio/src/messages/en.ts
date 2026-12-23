@@ -92,6 +92,7 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
     verified: 'Verified', saved: 'Profile saved', noPermission: "Your label hasn't given you permission to edit the profile. Contact your label manager to make changes.", monthlyListeners: 'monthly listeners',
   },
   revenue: {
+    available: 'Available: {amount}', minAmount: 'Minimum amount: {min}', requestSent: 'Payout request sent', requestsTitle: 'Requests', noRequests: 'No requests yet', canceled: 'Canceled', requestReview: 'Finance will review the request; once approved, funds are sent to your payout details.',
     title: 'Revenue', subtitle: 'Monthly statements and payouts', freeTitle: 'The platform is free for now', freeBody: "Zornavo is free for all listeners during launch. So the accrued amount is 0 UZS for now, but your streams are counted every month and will be used for pro-rata distribution once Premium launches.",
     balance: 'Current balance', countedStreams: 'Counted streams', share: 'Share', period: 'Period', gross: 'Accrued', net: 'Payable', status: 'Status', statements: 'Monthly statements',
     payoutTitle: 'Payout request', payoutBody: 'You can withdraw once your balance exceeds the minimum ({min}).', amount: 'Amount', method: 'Method', bankAccount: 'Bank account', card: 'Bank card',

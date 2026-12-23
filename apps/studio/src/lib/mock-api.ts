@@ -10,6 +10,7 @@ import {
   type ArtistProfile,
   type LabelTeamMember,
   type MaskedBankDetails,
+  type PayoutRequestInfo,
   type ReleaseDraft,
   type ReleaseSummary,
   type TotpSetupResult,
@@ -70,6 +71,7 @@ export function mockApi(): StudioApi {
     roster: mockRoster(),
     team: mockTeam(),
     bank: INITIAL_BANK as MaskedBankDetails | null,
+    payoutRequests: [] as PayoutRequestInfo[],
     totp: false,
     pendingTotp: null as TotpSetupResult | null,
     signCodeSent: new Set<string>(),
@@ -205,6 +207,15 @@ export function mockApi(): StudioApi {
     updateBankDetails: async (d) => {
       db.bank = { holderName: d.holderName.toUpperCase(), bankName: d.bankName, accountMasked: `•••• •••• •••• ${d.account.slice(-4)}`, updatedAt: new Date().toISOString(), status: 'pending_verification' };
       return mockDelay(db.bank, 700);
+    },
+    payoutBalance: async () => {
+      const pending = db.payoutRequests.filter((r) => r.status === 'pending' || r.status === 'approved' || r.status === 'processing').reduce((a, r) => a + r.amountUzs, 0);
+      return mockDelay({ availableUzs: 0, heldUzs: 0, pendingPayoutUzs: pending, minPayoutUzs: 100_000, currency: 'UZS' as const });
+    },
+    payoutRequests: () => mockDelay(db.payoutRequests),
+    requestPayout: async (amountUzs) => {
+      if (amountUzs < 100_000) return mockError(400, 'PAYOUT_BELOW_MINIMUM', 'min');
+      return mockError(400, 'INSUFFICIENT_BALANCE', 'balance');
     },
     totpSetup: async () => {
       const secret = 'JBSWY3DPEHPK3PXP' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z2-7]/g, 'Q');

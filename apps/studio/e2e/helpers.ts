@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { expect, type Browser, type Page } from '@playwright/test';
@@ -42,6 +43,38 @@ export async function login(page: Page, phone: string, mode: 'artist' | 'label')
   await page.locator('input[autocomplete="one-time-code"]').fill(code);
   await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 });
   await page.waitForLoadState('networkidle');
+}
+
+/** Step-up oynasi (SMS): kodni mock provayder logidan o'qib tasdiqlaydi. `trigger` — oynani ochadigan amal. */
+export async function confirmStepUpSms(page: Page, trigger: () => Promise<void>) {
+  const since = logSize();
+  await trigger();
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Confirm it’s you' });
+  // Klient yaqinda tasdiqlangan sessiyani eslab qoladi (4 daq.) — oyna ochilmasa, step-up shart emas.
+  if (!(await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false))) return;
+  const code = await waitOtp(since);
+  await dialog.locator('input[autocomplete="one-time-code"]').fill(code);
+  const confirm = dialog.getByRole('button', { name: 'Confirm and continue' });
+  if (await confirm.isVisible().catch(() => false)) await confirm.click().catch(() => undefined);
+  await expect(dialog).toBeHidden({ timeout: 20_000 });
+}
+
+/** RFC 6238 TOTP (SHA-1, 30 s, 6 raqam) — autentifikator ilovasi o'rniga (base32 kalit sozlash ekranidan). */
+export function totp(secretBase32: string, at = Date.now()): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of secretBase32.replace(/=+$/, '').toUpperCase()) {
+    const v = alphabet.indexOf(ch);
+    if (v < 0) continue;
+    bits += v.toString(2).padStart(5, '0');
+  }
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const h = createHmac('sha1', key).update(counter).digest();
+  const o = h[h.length - 1]! & 0xf;
+  const n = ((h[o]! & 0x7f) << 24) | (h[o + 1]! << 16) | (h[o + 2]! << 8) | h[o + 3]!;
+  return String(n % 1_000_000).padStart(6, '0');
 }
 
 /** Kvadrat PNG (bir rang) — muqova talabi uchun (≥3000×3000). */

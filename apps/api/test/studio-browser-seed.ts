@@ -17,7 +17,14 @@ export const SEED = {
   artistPhone: '+998901110001',
   labelOwnerPhone: '+998901110002',
   newArtistPhone: '+998901110003',
+  /** W21: shartnoma imzolash (SMS), 2FA yoqish, rekvizit + chiqarib olish — har biri alohida foydalanuvchi. */
+  contractArtistPhone: '+998901110004',
+  totpArtistPhone: '+998901110005',
+  payoutArtistPhone: '+998901110006',
 };
+
+/** Chiqarib olish testi uchun boshlang'ich balans (so'm); minimal summa — settings `payout_min_amount_minor` (standart 100 000). */
+export const PAYOUT_SEED_BALANCE_UZS = 500_000;
 
 async function main() {
   const url = process.env.DATABASE_URL ?? '';
@@ -42,6 +49,20 @@ async function main() {
     ],
     skipDuplicates: true,
   });
+  // W21: alohida artistlar (bir test boshqasining holatini — imzo, 2FA, rekvizit — buzmasin).
+  const extra: Record<string, string> = {};
+  for (const [key, phone, name, slug] of [
+    ['contract', SEED.contractArtistPhone, 'Malika', 'malika'],
+    ['totp', SEED.totpArtistPhone, 'Bekzod', 'bekzod'],
+    ['payout', SEED.payoutArtistPhone, 'Dilnoza', 'dilnoza'],
+  ] as const) {
+    const u = await prisma.user.create({ data: { displayName: name, phone, phoneVerifiedAt: new Date(), identities: { create: { provider: 'phone', providerUserId: phone, verifiedAt: new Date() } } } });
+    const a = await prisma.artist.create({ data: { slug, name, verifiedAt: new Date() } });
+    await prisma.artistMember.create({ data: { artistId: a.id, userId: u.id, role: 'owner' } });
+    await prisma.userRole.create({ data: { userId: u.id, role: 'artist' } });
+    extra[key] = a.id;
+  }
+  await prisma.ledgerEntry.create({ data: { holderType: 'artist', artistId: extra.payout!, type: 'royalty', amountMinor: BigInt(PAYOUT_SEED_BALANCE_UZS) * 100n, note: 'e2e urug\'i' } });
   for (const [slug, uz, ru, en] of [
     ['pop', 'Estrada', 'Эстрада', 'Pop'],
     ['folk', 'Xalq', 'Народная', 'Folk'],
@@ -54,7 +75,7 @@ async function main() {
   const v = await prisma.contractVersion.create({ data: { templateId: tpl.id, version: 1, texts: { create: [{ locale: 'uz-Latn', body, sha256: createHash('sha256').update(body).digest('hex') }] } } });
   await prisma.contractVersion.update({ where: { id: v.id }, data: { status: 'published', publishedAt: new Date() } });
   await prisma.$disconnect();
-  process.stdout.write(`${JSON.stringify({ artistId: artist.id, labelId: label.id, artist2Id: artist2.id })}\n`);
+  process.stdout.write(`${JSON.stringify({ artistId: artist.id, labelId: label.id, artist2Id: artist2.id, ...extra })}\n`);
 }
 
 main().catch((e) => {

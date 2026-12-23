@@ -577,6 +577,13 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "monthlyListeners": "ойлик тингловчи"
   },
   "revenue": {
+    "available": "Мавжуд: {amount}",
+    "minAmount": "Минимал сумма: {min}",
+    "requestSent": "Чиқариб олиш сўрови юборилди",
+    "requestsTitle": "Сўровлар",
+    "noRequests": "Ҳали сўров йўқ",
+    "canceled": "Бекор қилинган",
+    "requestReview": "Молия бўлими сўровни кўриб чиқади; тасдиқлангач маблағ реквизитларга ўтказилади.",
     "title": "Даромад",
     "subtitle": "Ойлик ҳисоботлар ва тўловлар",
     "freeTitle": "Платформа ҳозирча бепул",

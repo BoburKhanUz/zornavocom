@@ -19,6 +19,8 @@ import {
   signedUrlSchema,
   recoveryCodesSchema,
   payoutAccountSchema,
+  balanceSchema,
+  payoutRequestInfoSchema,
   releaseDetailSchema,
   releaseSubmitResultSchema,
   studioCommentsPageSchema,
@@ -27,6 +29,8 @@ import {
   type ArtistProfile,
   type ArtistProfileUpdate,
   type BankDetails,
+  type Balance,
+  type PayoutRequestInfo,
   type ContractDetail,
   type FanComment,
   type LabelApplication,
@@ -98,6 +102,12 @@ export interface StudioApi {
   removeMember(userId: string): Promise<void>;
   bankDetails(): Promise<MaskedBankDetails | null>;
   updateBankDetails(data: BankDetails): Promise<MaskedBankDetails>;
+  /** GET /studio/payout/balance — mavjud balans va minimal chiqarish summasi (settings: payout_min_amount_minor). */
+  payoutBalance(): Promise<Balance>;
+  /** GET /studio/payout/requests — chiqarib olish so'rovlari tarixi. */
+  payoutRequests(): Promise<PayoutRequestInfo[]>;
+  /** POST /studio/payout/requests (step-up: `payout.request`). */
+  requestPayout(amountUzs: number): Promise<PayoutRequestInfo>;
   /** POST /auth/mfa/totp/setup (omil bor bo'lsa — step-up kerak, klient avtomatik so'raydi). */
   totpSetup(): Promise<TotpSetupResult>;
   /** POST /auth/mfa/totp/confirm → zaxira kodlar (bir marta ko'rsatiladi). */
@@ -257,6 +267,9 @@ function realApi(): StudioApi {
       return a ? toMasked(a) : null;
     },
     updateBankDetails: async (d) => toMasked(await api.put('/studio/payout/bank', d, { query: { mode: currentMode }, schema: payoutAccountSchema })),
+    payoutBalance: () => api.get('/studio/payout/balance', { query: { mode: currentMode }, schema: balanceSchema }),
+    payoutRequests: () => api.get('/studio/payout/requests', { query: { mode: currentMode }, schema: z.array(payoutRequestInfoSchema) }),
+    requestPayout: (amountUzs) => api.post('/studio/payout/requests', { amountUzs }, { query: { mode: currentMode }, schema: payoutRequestInfoSchema }),
     totpSetup: () => api.post('/auth/mfa/totp/setup', {}, { schema: totpSetupResultSchema }),
     totpEnable: async (code) => (await api.post('/auth/mfa/totp/confirm', { code }, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
     totpDisable: async () => void (await api.delete('/auth/mfa', { schema: ok })),

@@ -1,12 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Info, Landmark, Lock, Sparkles, Wallet } from 'lucide-react';
 import type { RevenueStatement } from '@zornavo/shared';
-import { Button, Callout, Card, CardBody, CardHeader, DataTable, EmptyState, Field, Input, KpiCard, PageHeader, Select, StatusBadge, downloadCsv, formatDate, formatNumber, formatPercent, formatUzs, type Column } from '@zornavo/panel-ui';
+import { Button, Callout, Card, CardBody, CardHeader, DataTable, EmptyState, Field, Input, KpiCard, PageHeader, StatusBadge, downloadCsv, formatDate, formatDateTime, formatNumber, formatPercent, formatUzs, toast, useStepUp, type Column } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PublisherBadge, PublisherFilter } from '@/components/publisher';
 import { revenueScopes } from '@/lib/permissions';
@@ -22,6 +22,7 @@ export default function RevenuePage() {
   // Daromadni ko'rsatishga ruxsat bermagan leyblar — foydalanuvchiga nega ko'rinmasligini tushuntiramiz
   const hiddenLabels = mode === 'artist' ? (ctx.artist?.labels ?? []).filter((m) => !m.permissions.canViewRevenue).map((m) => m.labelName) : [];
   const bank = useQuery({ queryKey: ['bank'], queryFn: () => api.bankDetails(), enabled: allowed && can('bank.edit') });
+  const balance = useQuery({ queryKey: ['payout-balance', mode], queryFn: () => api.payoutBalance(), enabled: allowed && can('payout.request') });
   const periodLabel = (p: string) => formatDate(`${p}-01`, locale, { month: 'long', year: 'numeric' });
 
   if (!allowed) {
@@ -58,7 +59,7 @@ export default function RevenuePage() {
         </Callout>
       )}
       <div className="grid gap-3 sm:grid-cols-3 lg:gap-4">
-        <KpiCard label={t('revenue.balance')} value={0} format={(v) => formatUzs(v, locale)} icon={<Wallet />} hint={t('revenue.payoutDisabled')} loading={q.isLoading} />
+        <KpiCard label={t('revenue.balance')} value={balance.data?.availableUzs ?? 0} format={(v) => formatUzs(v, locale)} icon={<Wallet />} hint={balance.data ? t('revenue.minAmount', { min: formatUzs(balance.data.minPayoutUzs, locale) }) : undefined} loading={q.isLoading || balance.isLoading} />
         <KpiCard label={t('revenue.countedStreams')} value={total} icon={<Info />} hint={`6 ${t('common.month').toLowerCase()}`} loading={q.isLoading} />
         <KpiCard label={t('revenue.net')} value={0} format={(v) => formatUzs(v, locale)} icon={<Landmark />} hint={t('revenue.payoutDisabled')} loading={q.isLoading} />
       </div>
@@ -90,22 +91,16 @@ export default function RevenuePage() {
           </Card>
         </div>
         <div className="flex flex-col gap-4">
-          <Card>
-            <CardHeader title={t('revenue.payoutTitle')} description={t('revenue.payoutBody', { min: formatUzs(100000, locale) })} />
-            <CardBody>
-              <fieldset disabled className="flex flex-col gap-4 opacity-60">
-                <Field label={t('revenue.amount')}>
-                  <Input value="0" readOnly />
-                </Field>
-                <Field label={t('revenue.method')}>
-                  <Select value="bank_account" options={[{ value: 'bank_account', label: t('revenue.bankAccount') }, { value: 'card', label: t('revenue.card') }]} disabled />
-                </Field>
-                <Button disabled>{t('revenue.requestPayout')}</Button>
-              </fieldset>
-              <p className="mt-3 text-xs text-fg-subtle">{t('revenue.payoutDisabled')}</p>
-              {multi && <p className="mt-1 text-xs text-fg-subtle">{t('publisher.payoutViaLabel')}</p>}
-            </CardBody>
-          </Card>
+          {can('payout.request') ? (
+            <PayoutCard hasBank={Boolean(bank.data)} multi={multi} />
+          ) : (
+            <Card>
+              <CardHeader title={t('revenue.payoutTitle')} />
+              <CardBody>
+                <p className="text-sm text-fg-muted">{t('settings.bankLocked')}</p>
+              </CardBody>
+            </Card>
+          )}
           {can('bank.edit') && (
             <Card>
               <CardHeader title={t('revenue.bankOnFile')} />
@@ -127,5 +122,88 @@ export default function RevenuePage() {
         </div>
       </div>
     </>
+  );
+}
+
+const OPEN_STATUSES = new Set(['pending', 'approved', 'processing']);
+
+/** Chiqarib olish so'rovi: balans va minimal summa API'dan (settings: payout_min_amount_minor), yuborish — step-up bilan. */
+function PayoutCard({ hasBank, multi }: { hasBank: boolean; multi: boolean }) {
+  const { t, locale } = useT();
+  const { mode } = useSession();
+  const api = getApi();
+  const qc = useQueryClient();
+  const stepUp = useStepUp();
+  const balance = useQuery({ queryKey: ['payout-balance', mode], queryFn: () => api.payoutBalance() });
+  const requests = useQuery({ queryKey: ['payout-requests', mode], queryFn: () => api.payoutRequests() });
+  const [amount, setAmount] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const value = Number(amount.replace(/\s/g, ''));
+  const min = balance.data?.minPayoutUzs ?? 0;
+  const available = balance.data?.availableUzs ?? 0;
+  const submit = useMutation({
+    mutationFn: (amountUzs: number) => api.requestPayout(amountUzs),
+    onSuccess: () => {
+      setAmount('');
+      setError(null);
+      toast.success(t('revenue.requestSent'));
+      void qc.invalidateQueries({ queryKey: ['payout-balance'] });
+      void qc.invalidateQueries({ queryKey: ['payout-requests'] });
+    },
+    onError: (e) => setError(errorMessage(t, e)),
+  });
+  const onSubmit = async () => {
+    setError(null);
+    if (!Number.isInteger(value) || value <= 0) return setError(t('validation.number'));
+    if (value < min) return setError(t('revenue.minAmount', { min: formatUzs(min, locale) }));
+    if (value > available) return setError(t('apiErrors.INSUFFICIENT_BALANCE'));
+    if (await stepUp('payout.request')) submit.mutate(value);
+  };
+  return (
+    <Card data-testid="payout-card">
+      <CardHeader title={t('revenue.payoutTitle')} description={balance.data ? t('revenue.payoutBody', { min: formatUzs(min, locale) }) : undefined} />
+      <CardBody className="flex flex-col gap-4">
+        <p className="text-sm text-fg-muted">{t('revenue.available', { amount: formatUzs(available, locale) })}</p>
+        {!hasBank ? (
+          <Callout tone="info">{t('apiErrors.PAYOUT_ACCOUNT_REQUIRED')}</Callout>
+        ) : (
+          <form
+            className="flex flex-col gap-3"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void onSubmit();
+            }}
+          >
+            <Field label={t('revenue.amount')} error={error ?? undefined}>
+              <Input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" className="tabular" />
+            </Field>
+            <Button type="submit" loading={submit.isPending} disabled={!balance.data || available < min}>
+              {t('revenue.requestPayout')}
+            </Button>
+          </form>
+        )}
+        {multi && <p className="text-xs text-fg-subtle">{t('publisher.payoutViaLabel')}</p>}
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-fg">{t('revenue.requestsTitle')}</h3>
+          {requests.data?.length ? (
+            <ul className="flex flex-col gap-2" data-testid="payout-requests">
+              {requests.data.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-line p-2.5 text-sm">
+                  <div>
+                    <p className="tabular font-medium text-fg">{formatUzs(r.amountUzs, locale)}</p>
+                    <p className="text-xs text-fg-subtle">{r.accountMasked} · {formatDateTime(r.createdAt, locale)}</p>
+                  </div>
+                  <StatusBadge status={r.status} label={r.status === 'canceled' ? t('revenue.canceled') : undefined} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-fg-subtle">{t('revenue.noRequests')}</p>
+          )}
+          {requests.data?.some((r) => OPEN_STATUSES.has(r.status)) && <p className="mt-2 text-xs text-fg-subtle">{t('revenue.requestReview')}</p>}
+        </div>
+      </CardBody>
+    </Card>
   );
 }
