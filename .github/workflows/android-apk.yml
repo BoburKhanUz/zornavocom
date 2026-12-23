@@ -178,7 +178,9 @@ jobs:
           "$ADB" shell input keyevent KEYCODE_BACK; sleep 1
           "$ADB" shell input tap 540 1005; shot 02-kod 6
           "$ADB" shell input text 123456; shot 03-kod-kiritildi 8
-          "$ADB" shell input keyevent KEYCODE_ENTER; shot 04-kirishdan-keyin 6
+          # Yangi foydalanuvchi: ism so'raladi.
+          "$ADB" shell input text Demo; sleep 1; "$ADB" shell input keyevent KEYCODE_BACK; sleep 1
+          "$ADB" shell input tap 540 831; shot 04-kirishdan-keyin 6
           launch; shot 05-bosh 20
           "$ADB" shell input swipe 540 1800 540 500 400; shot 06-bosh-pastroq 3
           "$ADB" shell input swipe 540 1800 540 500 400; shot 07-bosh-yana-pastroq 3
