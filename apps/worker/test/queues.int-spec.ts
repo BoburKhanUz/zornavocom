@@ -34,7 +34,7 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
   const s3 = new S3Mock();
   const smtp = new SmtpFake();
   const B = { uploads: 'zv-uploads', originals: 'zv-originals', media: 'zv-media', private: 'zv-private' };
-  const searchCalls: unknown[] = [];
+  const searchCalls: Array<{ op?: string; entity?: string; ids?: string[] }> = [];
   let app: INestApplicationContext;
   let prisma: any;
   let tmp: string;
@@ -72,7 +72,7 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
       .overrideProvider(MeiliClient)
       .useValue({ enabled: true })
       .overrideProvider(SearchIndexService)
-      .useValue({ handleJob: async (job: unknown) => void searchCalls.push(job) })
+      .useValue({ handleJob: async (job: { op?: string; entity?: string; ids?: string[] }) => void searchCalls.push(job) })
       .compile();
     app = moduleRef;
     await moduleRef.init(); // onApplicationBootstrap → BullMQ Worker'lar (WORKER_QUEUES)
@@ -213,7 +213,14 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     const ids = [randomUUID(), randomUUID()];
     await api.search.changed('track', ids);
     await api.jobs.searchIndex({ op: 'delete', entityType: 'artist', entityIds: [ids[0]] });
-    await waitFor(async () => searchCalls.length >= 2 || null, 'search calls');
+    // Oldingi testlar ham indeks vazifalarini qo'yadi — aynan shu ikki chaqiruvni kutamiz.
+    await waitFor(
+      async () =>
+        (searchCalls.some((c) => c.op === 'upsert' && c.entity === 'track' && JSON.stringify(c.ids) === JSON.stringify(ids)) &&
+          searchCalls.some((c) => c.op === 'delete' && c.entity === 'artist' && c.ids?.[0] === ids[0])) ||
+        null,
+      'search calls',
+    );
     expect(searchCalls).toEqual(expect.arrayContaining([
       expect.objectContaining({ op: 'upsert', entity: 'track', ids }),
       expect.objectContaining({ op: 'delete', entity: 'artist', ids: [ids[0]] }),

@@ -150,14 +150,22 @@ describe('Oqim', () => {
     const b1 = await start(bob);
     const before = b1.tracks.filter((t) => artistOf(t.id) === 'D').length;
     const b2probe = await next(bob, b1.sessionId);
-    const dTrack = [...b1.tracks, ...b2probe.tracks].find((t) => artistOf(t.id) === 'D') ?? null;
-    // D eng kam mashhur — like qilinadigan trekni sessiyadan topamiz (bo'lmasa C).
-    const target = dTrack ?? [...b1.tracks, ...b2probe.tracks].find((t) => artistOf(t.id) === 'C')!;
+    // Like qilinadigan trek: eng kam mashhur artistdan (D, bo'lmasa C, bo'lmasa B) — jitter sababli
+    // birinchi ikki to'plamda D/C chiqmasligi mumkin.
+    const seen = [...b1.tracks, ...b2probe.tracks];
+    const target = (['D', 'C', 'B'] as const)
+      .map((k) => seen.find((t) => artistOf(t.id) === k))
+      .find((t) => t !== undefined)!;
+    expect(target).toBeDefined();
     const key = artistOf(target.id);
     await feedback(bob, b1.sessionId, target.id, 'like');
     await feedback(bob, b1.sessionId, target.id, 'complete', 200_000);
     const b3 = await next(bob, b1.sessionId);
-    expect(b3.tracks.filter((t) => artistOf(t.id) === key).length).toBeGreaterThanOrEqual(Math.max(2, before));
+    // Sessiyada allaqachon ko'rilgan treklar takrorlanmaydi — artistning qolgan treklari sonidan ko'p kutib bo'lmaydi.
+    const seenIds = new Set([...b1.tracks, ...b2probe.tracks].map((t) => t.id));
+    const remaining = artists[key].tracks.filter((id) => !seenIds.has(id)).length;
+    expect(b3.tracks.filter((t) => artistOf(t.id) === key).length).toBeGreaterThanOrEqual(Math.min(Math.max(2, before), remaining));
+    expect(remaining === 0 || b3.tracks.some((t) => artistOf(t.id) === key)).toBe(true);
   });
 
   it('filtrlar: til (ru), faoliyat (sport — energiya/teg), explicit yashirish', async () => {
