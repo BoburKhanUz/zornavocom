@@ -65,7 +65,7 @@ fayl uzunligi = 32 + plainLength + 16*chunkCount  (qisqartirish aniqlanadi)
 - Shuning uchun ikkala platformada bir xil protokolli **loopback HTTP server** modul ichida:
   - faqat `127.0.0.1` ga bog'lanadi (Android `ServerSocket(127.0.0.1:0)`, iOS BSD `bind(127.0.0.1)` —
     Network.framework `NWListener` da manzilni loopback bilan qat'iy cheklash ishonchli emas);
-  - URL `http://127.0.0.1:<random port>/<sessionToken>/<handle>` — token (128 bit, har server ishga tushishida yangi)
+  - URL `http://127.0.0.1:<random port>/<sessionToken>/<handle>.m4a` — token (128 bit, har server ishga tushishida yangi)
     va handle (128 bit, har trek ochilishida yangi) doimiy vaqtda solishtiriladi → port topilgan taqdirda ham boshqa
     ilova faylni ola olmaydi;
   - `GET`/`HEAD`, bitta `Range: bytes=` (200/206/416), `Content-Type: audio/mp4`, `Cache-Control: no-store`,

@@ -17,7 +17,7 @@ interface NativeOfflineModule {
 
 export interface NativeOfflineDecryptor {
   /**
-   * Shifrlangan `.zdl` (ZDL2) faylni ijro uchun ochadi: `http://127.0.0.1:<port>/<token>/<handle>` URL qaytaradi.
+   * Shifrlangan `.zdl` (ZDL2) faylni ijro uchun ochadi: `http://127.0.0.1:<port>/<token>/<handle>.m4a` URL qaytaradi.
    * Kalit faqat xotirada uzatiladi; `expiresAtMs` dan keyin server 410 qaytaradi (litsenziya muddati native'da ham).
    */
   register(fileUri: string, trackId: string, key: Uint8Array, expiresAtMs: number): Promise<string>;

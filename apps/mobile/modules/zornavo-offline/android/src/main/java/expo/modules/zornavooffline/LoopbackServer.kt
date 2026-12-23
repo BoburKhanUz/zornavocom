@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * Xavfsizlik:
  *  - faqat `127.0.0.1` ga bog'lanadi (tarmoqdan ko'rinmaydi);
- *  - URL: `/<sessionToken>/<handle>` — token (128 bit, har server ishga tushishida yangi) va handle (128 bit, har trek
+ *  - URL: `/<sessionToken>/<handle>.m4a` — token (128 bit, har server ishga tushishida yangi) va handle (128 bit, har trek
  *    ochilishida yangi) doimiy vaqtda solishtiriladi; boshqa ilova portni topsa ham fayl ololmaydi;
  *  - litsenziya muddati serverda ham tekshiriladi (`expiresAtMs`): muddat o'tgach 410 Gone (fonda uzoq ijroda ham);
  *  - faqat GET/HEAD, sarlavhalar 8 KiB gacha, bir vaqtda 8 ta ulanish, `Cache-Control: no-store`.
@@ -94,13 +94,15 @@ class LoopbackServer(
     val p = start()
     val handle = randomHex(16)
     entries[handle] = Entry(file, trackId, key, expiresAtMs)
-    return "http://127.0.0.1:$p/$token/$handle"
+    // `.m4a` — AVPlayer/ExoPlayer konteyner turini URL'dan ham aniqlay olishi uchun (server uni e'tiborsiz qoldiradi).
+    return "http://127.0.0.1:$p/$token/$handle.m4a"
   }
 
   fun unregister(urlOrHandle: String) {
-    val handle = urlOrHandle.substringAfterLast('/')
-    entries.remove(handle)?.key?.fill(0)
+    entries.remove(handleOf(urlOrHandle))?.key?.fill(0)
   }
+
+  private fun handleOf(s: String) = s.substringAfterLast('/').removeSuffix(".m4a")
 
   fun unregisterAll() {
     for (k in entries.keys.toList()) entries.remove(k)?.key?.fill(0)
@@ -153,9 +155,10 @@ class LoopbackServer(
     if (req.method != "GET" && req.method != "HEAD") return respond(out, 405, "Method Not Allowed", extra = "Allow: GET, HEAD\r\n")
     val parts = req.path.substringBefore('?').trim('/').split('/')
     if (parts.size != 2 || !constantTimeEquals(parts[0], token)) return respond(out, 403, "Forbidden")
-    val entry = entries[parts[1]] ?: return respond(out, 404, "Not Found")
+    val handle = handleOf(parts[1])
+    val entry = entries[handle] ?: return respond(out, 404, "Not Found")
     if (clock() >= entry.expiresAtMs) {
-      unregister(parts[1])
+      unregister(handle)
       return respond(out, 410, "Gone")
     }
     val reader = try {

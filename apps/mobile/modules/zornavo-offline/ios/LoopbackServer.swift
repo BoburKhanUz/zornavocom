@@ -102,11 +102,18 @@ public final class LoopbackServer {
     entries[handle] = Entry(url: fileURL, trackId: trackId, key: key, expiresAtMs: expiresAtMs)
     let t = token
     lock.unlock()
-    return "http://127.0.0.1:\(p)/\(t)/\(handle)"
+    // `.m4a` — AVPlayer konteyner turini URL'dan ham aniqlay olishi uchun (server uni e'tiborsiz qoldiradi).
+    return "http://127.0.0.1:\(p)/\(t)/\(handle).m4a"
+  }
+
+  static func handleOf(_ s: String) -> String {
+    var h = s.split(separator: "/").last.map(String.init) ?? s
+    if h.hasSuffix(".m4a") { h.removeLast(4) }
+    return h
   }
 
   public func unregister(_ urlOrHandle: String) {
-    let handle = urlOrHandle.split(separator: "/").last.map(String.init) ?? urlOrHandle
+    let handle = Self.handleOf(urlOrHandle)
     lock.lock(); entries[handle] = nil; lock.unlock()
   }
 
@@ -207,12 +214,13 @@ public final class LoopbackServer {
     let parts = (req.path.split(separator: "?").first.map(String.init) ?? "").split(separator: "/").map(String.init)
     lock.lock()
     let tok = token
-    let entry = parts.count == 2 ? entries[parts[1]] : nil
+    let handle = parts.count == 2 ? Self.handleOf(parts[1]) : ""
+    let entry = parts.count == 2 ? entries[handle] : nil
     lock.unlock()
     guard parts.count == 2, Self.constantTimeEquals(parts[0], tok) else { return respond(fd, 403, "Forbidden") }
     guard let e = entry else { return respond(fd, 404, "Not Found") }
     if clock() >= e.expiresAtMs {
-      unregister(parts[1])
+      unregister(handle)
       return respond(fd, 410, "Gone")
     }
     guard let reader = try? ZdlReader(url: e.url, trackId: e.trackId, key: e.key) else { return respond(fd, 500, "Internal Server Error") }

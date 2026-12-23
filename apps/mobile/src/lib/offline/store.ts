@@ -11,7 +11,7 @@ import { decryptBytes, type KeyProvider, type RandomBytes } from './crypto';
  *
  * Ijro (`openForPlayback`):
  *  - **native modul bor** (dev client / store build): `ZornavoOffline` loopback serveri faylni xotirada, so'ralgan bayt
- *    oralig'i bo'yicha ochadi — `http://127.0.0.1:<port>/<token>/<handle>`. Shifrsiz nusxa diskka umuman yozilmaydi;
+ *    oralig'i bo'yicha ochadi — `http://127.0.0.1:<port>/<token>/<handle>.m4a`. Shifrsiz nusxa diskka umuman yozilmaydi;
  *    litsenziya muddati native serverda ham tekshiriladi.
  *  - **fallback** (Expo Go / native modul yo'q): vaqtinchalik shifrsiz nusxa ilovaning SHAXSIY kesh papkasiga
  *    (`offline-tmp/`) TASODIFIY nom bilan (W21). Bir vaqtda faqat ijro oynasidagi (joriy + keyingi) treklar ochiq:

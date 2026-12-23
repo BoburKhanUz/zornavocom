@@ -114,7 +114,7 @@ Batafsil (format, loopback server, EAS build, qurilma tekshiruv ro'yxati): **`do
   JS etaloni `modules/zornavo-offline/src/zdl.ts`, umumiy test vektorlari `modules/zornavo-offline/test-vectors/`
   (JS + Kotlin + Swift bir xil vektorlardan o'tadi). Eski v1 fayllar o'qiladi va birinchi native ijroda ZDL2 ga o'tadi.
 - **Native modul bor** (dev client / EAS build): `ZornavoOffline` (Kotlin + Swift) 127.0.0.1 da tasodifiy portli
-  loopback HTTP server ochadi; pleyer `http://127.0.0.1:<port>/<token>/<handle>` ni o'ynaydi, server so'ralgan
+  loopback HTTP server ochadi; pleyer `http://127.0.0.1:<port>/<token>/<handle>.m4a` ni o'ynaydi, server so'ralgan
   `Range` ni xotirada ochadi. **Shifrsiz nusxa diskka yozilmaydi.** Litsenziya muddati native serverda ham (410).
 - **Fallback** (Expo Go / native modul yo'q): W21 dagi vaqtinchalik shifrsiz nusxa — shaxsiy kesh papkasi
   (`offline-tmp/`), tasodifiy 128-bit nom, faqat joriy + keyingi trek, fonda/to'xtaganda o'chiriladi,
