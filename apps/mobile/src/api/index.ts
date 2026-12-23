@@ -212,7 +212,8 @@ export const api = {
     get: (id: string) => client.get(MX.video(id), { auth: 'optional', schema: videoDetailSchema }),
     forTrack: (id: string) => client.get(MX.trackVideos(id), { auth: 'optional', schema: z.array(videoSummarySchema) }),
     forArtist: (id: string) => client.get(MX.artistVideos(id), { auth: 'optional', schema: z.array(videoSummarySchema) }),
-    play: (id: string) => client.get(MX.videoPlay(id), { auth: 'required', schema: videoPlaybackSchema }),
+    /** POST: har chaqiruv pre-roll chastotasiga kiradi; javobda `ad` (bepul foydalanuvchi, server qarori) bo'lishi mumkin. */
+    play: (id: string) => client.post(MX.videoPlay(id), {}, { auth: 'required', schema: videoPlaybackSchema }),
     reportView: (id: string, watchedSec: number) =>
       client.post(MX.videoView(id), { watchedSec: Math.max(0, Math.round(watchedSec)) }, { auth: 'required', schema: videoViewResultSchema }),
   },

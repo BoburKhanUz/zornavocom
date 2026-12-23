@@ -17,7 +17,8 @@ import Redis from 'ioredis';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
 import { AppConfig } from '../config/app-config.service';
-import { ARTIST_SELECT, CatalogReadService, UUID_RE } from '../discovery/common/catalog-read.service';
+import { AdsService, type AdClientCtx } from '../ads/ads.service';
+import { activeWindow, ARTIST_SELECT, CatalogReadService, UUID_RE } from '../discovery/common/catalog-read.service';
 import type { Viewer } from '../discovery/common/viewer';
 import { EntitlementService } from '../media/entitlement.service';
 import { MediaService } from '../media/media.service';
@@ -71,16 +72,39 @@ export class VideosReadService {
     private readonly entitlements: EntitlementService,
     private readonly settings: SettingsService,
     private readonly config: AppConfig,
+    private readonly ads: AdsService,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
-  visibleVideoWhere(v: Pick<Viewer, 'hideExplicit'>, now = new Date()): Prisma.VideoWhereInput {
-    return {
+  /**
+   * Ko'rinish: e'lon qilingan, o'chirilmagan, reliz vaqti kelgan, `hideExplicit`. `country` berilsa — hudud ham (W34):
+   * bog'langan trek/albom shu hududda yopiq bo'lsa (release_availability: exclude / include ro'yxatida yo'q) video ham
+   * ko'rinmaydi — huquq trek bilan bir xil.
+   */
+  visibleVideoWhere(v: Pick<Viewer, 'hideExplicit'> & Partial<Pick<Viewer, 'country'>>, now = new Date()): Prisma.VideoWhereInput {
+    const base: Prisma.VideoWhereInput = {
       status: 'published',
       deletedAt: null,
       OR: [{ releaseAt: null }, { releaseAt: { lte: now } }],
       ...(v.hideExplicit ? { explicit: false } : {}),
     };
+    if (!v.country) return base;
+    const open = {
+      availability: { none: { mode: 'exclude' as const, territories: { has: v.country }, ...activeWindow(now) } },
+      OR: [
+        { availability: { none: { mode: 'include' as const, ...activeWindow(now) } } },
+        { availability: { some: { mode: 'include' as const, territories: { has: v.country }, ...activeWindow(now) } } },
+      ],
+    };
+    return { AND: [base, { OR: [{ trackId: null }, { track: open }] }, { OR: [{ albumId: null }, { album: open }] }] };
+  }
+
+  /** Qidiruv natijalari: berilgan tartibda, faqat ko'rinadiganlari (hudud, explicit, reliz vaqti DB'dan qayta tekshiriladi). */
+  async byIds(ids: string[], v: Viewer): Promise<VideoSummary[]> {
+    if (!ids.length) return [];
+    const rows = await this.prisma.video.findMany({ where: { AND: [this.visibleVideoWhere(v), { id: { in: ids } }] }, select: VIDEO_SELECT });
+    const byId = new Map(rows.map((r) => [r.id, this.toSummary(r)]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
   }
 
   /** Muqova: faqat CDN'dagi tayyor rasm; YouTube — rasmiy muqova. */
@@ -162,14 +186,19 @@ export class VideosReadService {
     return this.videos({ OR: [{ artists: { some: { artist: where } } }, { ownerArtist: where }] }, v, 50);
   }
 
-  /** Ijro: kirgan foydalanuvchiga. Yuklangan video — HLS master (imzolangan, qisqa muddatli), YouTube — embed. */
-  async playback(user: AuthUser, idOrSlug: string, v: Viewer): Promise<VideoPlayback> {
+  /**
+   * Ijro: kirgan foydalanuvchiga. Yuklangan video — HLS master (imzolangan, qisqa muddatli), YouTube — embed.
+   * Pre-roll reklama (W34) — faqat o'zimizda joylashgan (HLS) videolarda: YouTube embed o'z monetizatsiyasiga ega va
+   * YouTube API qoidalari pleyer atrofida/oldidan uchinchi tomon reklamasini sotishni taqiqlaydi. Qaror va chastota —
+   * `AdsService.videoPreroll` (premium / `all_free_mode` / `ads_enabled=false` — reklama yo'q).
+   */
+  async playback(user: AuthUser, idOrSlug: string, v: Viewer, ctx?: AdClientCtx): Promise<VideoPlayback> {
     const row = await this.resolveVideo(idOrSlug, v);
     // Pleyer va reklama bilan bir xil manba (`users.premium_until` + "hamma bepul" rejimi).
     const premium = await this.entitlements.isPremium(user.id);
     const flags = { adFree: premium, backgroundPlay: premium };
     if (row.source === 'youtube' && row.youtubeVideoId) {
-      return { kind: 'youtube', youtubeVideoId: row.youtubeVideoId, embedUrl: `https://www.youtube-nocookie.com/embed/${row.youtubeVideoId}`, ...flags };
+      return { kind: 'youtube', youtubeVideoId: row.youtubeVideoId, embedUrl: `https://www.youtube-nocookie.com/embed/${row.youtubeVideoId}`, ...flags, ad: null };
     }
     const asset = row.originalAssetId
       ? await this.prisma.mediaAsset.findFirst({ where: { id: row.originalAssetId, status: 'ready', deletedAt: null }, select: { metadata: true } })
@@ -177,7 +206,8 @@ export class VideosReadService {
     const master = (asset?.metadata as { hlsMaster?: string } | null)?.hlsMaster;
     if (!master) throw Errors.notFound('Video hali tayyor emas', 'VIDEO_NOT_READY');
     const ttl = this.config.get('MEDIA_URL_TTL_SEC');
-    return { kind: 'hls', url: this.media.signCdnUrl(master, ttl), expiresAt: new Date(Date.now() + ttl * 1000).toISOString(), ...flags };
+    const ad = premium ? null : (await this.ads.videoPreroll(user.id, ctx ?? { country: v.country, deviceInstallId: null })).ad;
+    return { kind: 'hls', url: this.media.signCdnUrl(master, ttl), expiresAt: new Date(Date.now() + ttl * 1000).toISOString(), ...flags, ad };
   }
 
   /**

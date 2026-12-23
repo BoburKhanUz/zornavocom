@@ -1084,6 +1084,10 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "skipLimitHint": "0 — чексиз",
     "adFrequency": "Реклама частотаси",
     "adFrequencyHint": "Бепул фойдаланувчиларга ҳар Н трекдан кейин",
+    "videoAdFrequency": "Видео реклама частотаси",
+    "videoAdFrequencyHint": "Бепул фойдаланувчиларга ҳар Н-клип олдидан (0 — ўчиқ; YouTube клипларида реклама йўқ)",
+    "videoAdSkip": "Видео рекламани ўтказиш, с",
+    "videoAdSkipHint": "Шунча сониядан кейин «Ўтказиш» тугмаси фаоллашади",
     "minPlay": "Тинглаш ҳисобланадиган минимал вақт (сония)",
     "minPlayHint": "Роялти ва статистика учун. Стандарт — 30 сония",
     "smsOrder": "СМС провайдерлар тартиби",
@@ -1243,6 +1247,34 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
         "on_skip": "Ўтказишда",
         "player_cover": "Плеер муқоваси",
         "video_preroll": "Видео олдидан"
+      },
+      "completionRate": "Охиригача кўрилган",
+      "skipped": "Ўтказилган",
+      "completed": "Охиригача",
+      "byCreative": "Креативлар бўйича",
+      "format": "Формат",
+      "clickUrl": "Босиш ҳаволаси",
+      "clickUrlHint": "ҳттпс:// билан бошланадиган ҳавола (ихтиёрий)",
+      "clickUrlInvalid": "Ҳавола ҳттпс:// ёки ҳттп:// билан бошланиши керак",
+      "skippableSec": "Ўтказиш, с",
+      "skippableHint": "Бўш — созламадаги қиймат; созламадан катта бўлолмайди",
+      "videoHint": "MP4 юкланг — сервер HLS га айлантиради. Ҳажм ва давомийлик чегараси созламаларда (video_ad_max_upload_mb, video_ad_max_duration_sec).",
+      "reject": "Рад этиш",
+      "rejected": "Креатив рад этилди",
+      "approved": "Креатив тасдиқланди",
+      "videoNotReady": "Видео ҳали тайёр эмас — транскод тугашини кутинг",
+      "asset": {
+        "pending_upload": "Юкланмоқда",
+        "uploaded": "Навбатда",
+        "processing": "Транскод қилинмоқда",
+        "ready": "HLS тайёр",
+        "failed": "Файлни қайта ишлаб бўлмади",
+        "deleted": "Файл ўчирилган"
+      },
+      "assetErrors": {
+        "AD_VIDEO_TOO_LONG": "Видео жуда узун — созламадаги чегарадан ошган",
+        "NO_VIDEO_STREAM": "Файлда видео оқими йўқ",
+        "generic": "Файлни қайта ишлаб бўлмади — бошқа файл юкланг"
       }
     },
     "push": {

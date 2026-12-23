@@ -461,7 +461,8 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       get: (id) => request(MX.video(id), { schema: videoDetailSchema }),
       forTrack: (id) => request(MX.trackVideos(id), { schema: z.array(videoSummarySchema) }),
       forArtist: (id) => request(MX.artistVideos(id), { schema: z.array(videoSummarySchema) }),
-      play: (id) => request(MX.videoPlay(id), { schema: videoPlaybackSchema }),
+      // POST: har chaqiruv pre-roll chastotasi hisobiga kiradi (GET — eski klientlar uchun API'da qoldi).
+      play: (id) => request(MX.videoPlay(id), { method: 'POST', schema: videoPlaybackSchema }),
       reportView: (id, watchedSec) =>
         request(MX.videoView(id), {
           method: 'POST',

@@ -53,6 +53,7 @@ const uzCyrl: LocaleResource = {
     albums: 'Альбомлар',
     artistLabel: 'Санъаткор',
     topResult: 'Энг мос натижа',
+    videos: 'Клиплар',
   },
   library: {
     title: 'Кутубхона',
@@ -567,6 +568,12 @@ const uzCyrl: LocaleResource = {
     skip: "Ўтказиш",
     learnMore: "Батафсил",
     removeAds: "Рекламасиз тинглаш",
+    videoRegion: "Клип олдидан реклама",
+    skipNow: "Энди рекламани ўтказиш мумкин",
+    skipAd: "Рекламани ўтказиш",
+    mute: "Реклама овозини ўчириш",
+    unmute: "Реклама овозини ёқиш",
+    removeVideoAds: "Клипларни рекламасиз кўриш",
   },
   /** Kliplar va ringtonlar. */
   media: {

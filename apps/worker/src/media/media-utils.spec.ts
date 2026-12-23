@@ -80,6 +80,14 @@ describe('parseProbe / validateMedia', () => {
     expect(validateMedia('video_original', 'video', 'mp4', vid('gif', 1920, 1080), LIMITS)).toMatchObject({ ok: false, code: 'UNSUPPORTED_VIDEO_CODEC' });
     expect(validateMedia('video_original', 'video', 'mp4', vid('h264', 7680, 4320), LIMITS)).toMatchObject({ ok: false, code: 'RESOLUTION_TOO_HIGH' });
   });
+  it('video reklama kreativi: davomiylik `video_ad_max_duration_sec` bilan cheklanadi (W34)', () => {
+    const vid = (dur: string) =>
+      parseProbe({ format: { format_name: 'mov,mp4,m4a,3gp,3g2,mj2', duration: dur, bit_rate: '3000000' }, streams: [{ index: 0, codec_type: 'video', codec_name: 'h264', width: 1280, height: 720 }] });
+    expect(validateMedia('video_original', 'ad_creative', 'mp4', vid('200'), LIMITS, { maxAdVideoDurationSec: 60 })).toMatchObject({ ok: false, code: 'AD_VIDEO_TOO_LONG' });
+    expect(validateMedia('video_original', 'ad_creative', 'mp4', vid('15'), LIMITS, { maxAdVideoDurationSec: 60 })).toMatchObject({ ok: true });
+    // Oddiy klipga reklama chegarasi qo'llanmaydi.
+    expect(validateMedia('video_original', 'video', 'mp4', vid('200'), LIMITS, { maxAdVideoDurationSec: 60 })).toMatchObject({ ok: true });
+  });
   it('sniff bo\'lmasa / probe bo\'lmasa', () => {
     expect(validateMedia('audio_original', 'track_audio', null, audioProbe(), LIMITS)).toMatchObject({ ok: false, code: 'UNKNOWN_FILE_TYPE' });
     expect(validateMedia('audio_original', 'track_audio', 'wav', null, LIMITS)).toMatchObject({ ok: false, code: 'MALFORMED_MEDIA' });

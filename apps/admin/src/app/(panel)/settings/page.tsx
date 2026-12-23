@@ -73,6 +73,8 @@ export default function SettingsPage() {
               {([
                 ['skipLimitPerHour', t('settings.skipLimit'), t('settings.skipLimitHint'), 0, 100],
                 ['adFrequencyEveryNTracks', t('settings.adFrequency'), t('settings.adFrequencyHint'), 1, 50],
+                ['videoAdEveryNViews', t('settings.videoAdFrequency'), t('settings.videoAdFrequencyHint'), 0, 100],
+                ['videoAdSkippableAfterSec', t('settings.videoAdSkip'), t('settings.videoAdSkipHint'), 0, 60],
                 ['minPlaySeconds', t('settings.minPlay'), t('settings.minPlayHint'), 5, 120],
               ] as const).map(([name, label, hint, min, max]) => (
                 <li key={name} className="grid gap-3 p-5 sm:grid-cols-[1fr_160px] sm:items-center">

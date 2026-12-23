@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useDebounced, useGenres, useSearch } from '@/api/hooks';
 import { AlbumCard, ArtistCircle, HorizontalList } from '@/components/Cards';
+import { VideoCard } from '@/components/media/VideoCard';
 import { BrowseShortcuts } from '@/features/listener/BrowseShortcuts';
 import { GenreTile } from '@/components/GenreTile';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
@@ -41,7 +42,7 @@ export default function SearchScreen() {
   const remember = () => recent.add(q);
 
   const results = search.data;
-  const empty = results && tracks.length === 0 && results.artists.length === 0 && results.albums.length === 0;
+  const empty = results && tracks.length === 0 && results.artists.length === 0 && results.albums.length === 0 && results.videos.length === 0;
   const topArtist = results?.artists[0];
 
   return (
@@ -151,6 +152,12 @@ export default function SearchScreen() {
               <>
                 <SectionHeader title={t('search.albums')} />
                 <HorizontalList data={results.albums} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={140} />} />
+              </>
+            ) : null}
+            {results.videos.length > 0 ? (
+              <>
+                <SectionHeader title={t('search.videos')} />
+                <HorizontalList data={results.videos} keyOf={(v) => v.id} renderItem={(v) => <VideoCard video={v} width={Math.min(260, width * 0.72)} />} />
               </>
             ) : null}
           </View>

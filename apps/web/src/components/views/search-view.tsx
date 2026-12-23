@@ -29,8 +29,10 @@ import { qk } from '@/lib/query-keys';
 import { getPlayerStore } from '@/stores/player-instance';
 import { useSettings } from '@/stores/settings';
 import { usePlayContext } from '@/components/cards/use-play-context';
+import { VideoCard, VideoRow } from '@/components/video/video-card';
 
-type Tab = 'all' | 'tracks' | 'artists' | 'albums' | 'playlists';
+type Tab = 'all' | 'tracks' | 'artists' | 'albums' | 'playlists' | 'videos';
+const videoGrid = '-mx-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4';
 const grid =
   '-mx-2 grid grid-cols-2 gap-1 sm:-mx-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6';
 
@@ -179,7 +181,8 @@ export function SearchView() {
     !tracks.length &&
     !data.artists.length &&
     !data.albums.length &&
-    !data.playlists.length;
+    !data.playlists.length &&
+    !data.videos.length;
 
   return (
     <div className="px-4 pb-10 pt-2 md:px-6 lg:px-8">
@@ -241,6 +244,7 @@ export function SearchView() {
               { value: 'artists', label: t('search.artists') },
               { value: 'albums', label: t('search.albums') },
               { value: 'playlists', label: t('search.playlists') },
+              { value: 'videos', label: t('search.videos') },
             ]}
           />
         )}
@@ -250,7 +254,11 @@ export function SearchView() {
         {data && debouncedQuery
           ? t('search.resultsCount', {
               count:
-                tracks.length + data.artists.length + data.albums.length + data.playlists.length,
+                tracks.length +
+                data.artists.length +
+                data.albums.length +
+                data.playlists.length +
+                data.videos.length,
             })
           : ''}
       </div>
@@ -316,6 +324,7 @@ export function SearchView() {
                   ))}
                 </Shelf>
               )}
+              <VideoRow title={t('search.videos')} videos={data.videos} id="search-videos" />
             </>
           )}
           {tab === 'tracks' &&
@@ -341,6 +350,16 @@ export function SearchView() {
               <div className={grid} role="list">
                 {data.albums.map((a) => (
                   <AlbumCard key={a.id} album={a} showYear={false} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState icon={SearchX} title={t('search.noResults', { query: debouncedQuery })} />
+            ))}
+          {tab === 'videos' &&
+            (data.videos.length ? (
+              <div className={videoGrid} role="list" aria-label={t('search.videos')}>
+                {data.videos.map((v, i) => (
+                  <VideoCard key={v.id} video={v} priority={i < 3} />
                 ))}
               </div>
             ) : (

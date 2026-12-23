@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Req } from '@nestjs/common';
+import { Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { adClickSchema, adImpressionSchema, adNextQuerySchema, adNextResultSchema, adTrackResultSchema } from '@zornavo/shared';
+import { adClickSchema, adEventResultSchema, adEventSchema, adImpressionSchema, adNextQuerySchema, adNextResultSchema, adTrackResultSchema } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { CurrentUser } from '../common/decorators/auth.decorators';
@@ -22,7 +22,7 @@ export class AdsController {
     private readonly config: AppConfig,
   ) {}
 
-  private ctx(req: FastifyRequest): AdClientCtx {
+  ctx(req: FastifyRequest): AdClientCtx {
     return { country: requestCountry(req, this.config.get('TRUST_PROXY')), deviceInstallId: requestMeta(req).deviceInstallId };
   }
 
@@ -38,6 +38,15 @@ export class AdsController {
   @ApiZodResponse(adTrackResultSchema)
   impression(@CurrentUser() user: AuthUser, @ZodBody(adImpressionSchema) body: z.infer<typeof adImpressionSchema>, @Req() req: FastifyRequest) {
     return this.ads.impression(user.id, body, this.ctx(req));
+  }
+
+  /** Video/audio reklama yakunlandi yoki o'tkazib yuborildi (ko'rsatishdan keyin, token bo'yicha bir marta). */
+  @Post('events')
+  @HttpCode(200)
+  @ApiZodBody(adEventSchema)
+  @ApiZodResponse(adEventResultSchema)
+  event(@CurrentUser() user: AuthUser, @ZodBody(adEventSchema) body: z.infer<typeof adEventSchema>) {
+    return this.ads.event(user.id, body);
   }
 
   @Post('clicks')

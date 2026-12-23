@@ -254,6 +254,10 @@ export const platformSettingsSchema = z.object({
   allFree: z.boolean().describe('"hamma bepul" rejimi'),
   skipLimitPerHour: z.number().int().min(0).max(100).describe('0 = cheksiz'),
   adFrequencyEveryNTracks: z.number().int().min(1).max(50),
+  /** Video pre-roll: har N-HLS klip ko'rishida (0 — o'chiq); `video_ad_every_n_views` (W34). */
+  videoAdEveryNViews: z.number().int().min(0).max(100).default(3),
+  /** Video reklamani necha soniyadan keyin o'tkazish mumkin; `video_ad_skippable_after_sec` (W34). */
+  videoAdSkippableAfterSec: z.number().int().min(0).max(60).default(5),
   minPlaySeconds: z.number().int().min(5).max(120),
   smsProvidersOrder: z.array(z.enum(SMS_PROVIDERS)).min(1),
   supportedLocales: z.array(z.enum(LOCALES)).min(1),

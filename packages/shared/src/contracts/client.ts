@@ -11,6 +11,7 @@ import { AUDIO_QUALITIES, LOCALES, PLAY_SOURCES } from '../enums';
 import { CHART_PERIODS, DOWNLOAD_STATUSES, NOTIFICATION_TYPES, PUSH_PROVIDERS } from '../domain-enums';
 import { albumSummarySchema, artistSummarySchema, paginated, trackSummarySchema } from '../schemas';
 import { authResultSchema } from '../api-schemas';
+import { videoSummarySchema } from './media-extras';
 
 // ---------- Katalog ----------
 
@@ -160,6 +161,8 @@ export const clientSearchResultSchema = z.object({
   artists: z.array(artistSummarySchema),
   albums: z.array(albumSummarySchema),
   playlists: z.array(clientPlaylistSummarySchema).default([]),
+  /** Klip/videolar (W34, `GET /search` → `videos`); eski javoblarda yo'q — bo'sh. */
+  videos: z.array(videoSummarySchema).default([]),
 });
 export type ClientSearchResult = z.infer<typeof clientSearchResultSchema>;
 

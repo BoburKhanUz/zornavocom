@@ -27,7 +27,7 @@ import {
   type VideoSummary,
 } from '@zornavo/shared';
 import { env } from '../../env';
-import { mockAdDue } from '../../ads/ads-mock';
+import { mockAdDue, mockVideoAd } from '../../ads/ads-mock';
 import { rankBy } from '../../search/search';
 import { ApiError, ERROR_CODES } from '../errors';
 import type {
@@ -770,7 +770,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       delay(() => {
         const limit = o?.limit ?? 20;
         const query = q.trim();
-        if (!query) return { tracks: [], artists: [], albums: [], playlists: [] };
+        if (!query) return { tracks: [], artists: [], albums: [], playlists: [], videos: [] };
         const artistName = (n: number) => ARTISTS.find((a) => a.n === n)!.name;
         return {
           tracks: rankBy(
@@ -799,6 +799,13 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           playlists: rankBy(COLLECTIONS, query, (c) => [c.title, c.description])
             .slice(0, limit)
             .map(collectionSummary),
+          videos: rankBy(VIDEOS, query, (v) => [
+            v.title,
+            artistName(artistOfTrack(v.track)),
+            `${artistName(artistOfTrack(v.track))} ${v.title}`,
+          ])
+            .slice(0, limit)
+            .map(videoSummary),
         };
       }),
     stream: (trackId, o) =>
@@ -1139,6 +1146,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
               embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
               adFree: premium,
               backgroundPlay: premium,
+              ad: null, // YouTube: pre-roll yo'q (YouTube o'zi monetizatsiya qiladi)
             };
           // Mock: haqiqiy fayl yo'q — pleyer xato holatini ko'rsatadi (API'da imzolangan HLS master).
           return {
@@ -1147,6 +1155,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
             adFree: premium,
             backgroundPlay: premium,
+            ad: premium ? null : mockVideoAd(),
           };
         }),
       reportView: (id, watchedSec) =>

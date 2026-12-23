@@ -315,7 +315,8 @@ export class MediaProcessor implements QueueProcessor {
     } catch (err) {
       ctx.log.info({ err: errorMessage(err, 300) }, 'ffprobe faylni o\'qiy olmadi');
     }
-    const verdict = validateMedia(asset.kind, asset.usage, sniffed, probe, limits);
+    const adOpts = asset.usage === 'ad_creative' && asset.kind === 'video_original' ? { maxAdVideoDurationSec: await this.settings.get('video_ad_max_duration_sec') } : {};
+    const verdict = validateMedia(asset.kind, asset.usage, sniffed, probe, limits, adOpts);
     if (!verdict.ok) return this.reject(asset, verdict.code, verdict.message, ctx);
 
     const scan = await this.scan(input);
@@ -704,6 +705,8 @@ export class MediaProcessor implements QueueProcessor {
       });
       await tx.video.updateMany({ where: { originalAssetId: asset.id, deletedAt: null }, data: { durationMs } });
       await tx.video.updateMany({ where: { originalAssetId: asset.id, thumbnailAssetId: null, deletedAt: null }, data: { thumbnailAssetId: thumbId } });
+      // Video reklama kreativi (W34): haqiqiy davomiylik (pre-roll taymeri va statistika uchun).
+      if (asset.usage === 'ad_creative') await tx.adCreative.updateMany({ where: { assetId: asset.id, deletedAt: null }, data: { durationMs } });
       await this.attachAutoChecks(tx, asset.id, checks);
     });
     ctx.log.info({ assetId: asset.id, renditions: renditions.length }, 'video tayyor');

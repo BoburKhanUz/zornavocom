@@ -147,6 +147,39 @@ d('video + ringtone (PG + Redis + S3 mock + ffmpeg)', () => {
     await expect(media.transcodeVideo({ videoId: randomUUID(), moderationItemId: item2.id }, ctx())).rejects.toMatchObject({ code: 'VIDEO_NOT_FOUND' });
   });
 
+  it('video reklama kreativi (W34): MP4 → HLS + kreativ davomiyligi; `video_ad_max_duration_sec` dan uzuni rad etiladi', async () => {
+    const { SettingsService } = await import('../../api/src/settings/settings.service');
+    const settings = app.get(SettingsService);
+    const mp4 = join(tmp, 'ad.mp4');
+    execFileSync(FFMPEG, [
+      '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=24:duration=3', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3',
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', mp4,
+    ]);
+    const { user } = await artistWithOwner();
+    const camp = await prisma.adCampaign.create({ data: { name: 'Video ad', status: 'draft' } });
+    await settings.set('video_ad_max_duration_sec', 30);
+    const assetId = await upload(await readFile(mp4), { kind: 'video_original', usage: 'ad_creative', uploadedById: user.id });
+    const creative = await prisma.adCreative.create({ data: { campaignId: camp.id, format: 'video', placements: ['video_preroll'], name: 'Pre-roll', assetId } });
+    await expect(media.processAsset({ assetId }, ctx())).resolves.toEqual({ status: 'ready' });
+    const orig = await prisma.mediaAsset.findUnique({ where: { id: assetId } });
+    expect(orig.metadata.hlsMaster).toMatch(/master\.m3u8$/);
+    expect(s3.get(B.media, orig.metadata.hlsMaster)!.body.toString()).toContain('#EXT-X-STREAM-INF');
+    expect(await prisma.mediaAsset.count({ where: { parentId: assetId, kind: 'video_stream', deletedAt: null } })).toBeGreaterThanOrEqual(1);
+    const cr = await prisma.adCreative.findUnique({ where: { id: creative.id } });
+    expect(cr.durationMs).toBeGreaterThan(2500);
+    expect(cr.durationMs).toBeLessThan(3600);
+
+    await settings.set('video_ad_max_duration_sec', 5);
+    const longMp4 = join(tmp, 'ad-long.mp4');
+    execFileSync(FFMPEG, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=10:duration=7', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', longMp4]);
+    const longId = await upload(await readFile(longMp4), { kind: 'video_original', usage: 'ad_creative', uploadedById: user.id });
+    await expect(media.processAsset({ assetId: longId }, ctx())).resolves.toMatchObject({ status: 'failed', code: 'AD_VIDEO_TOO_LONG' });
+    // Oddiy klipga reklama chegarasi ta'sir qilmaydi
+    const clipId = await upload(await readFile(longMp4), { kind: 'video_original', usage: 'video', uploadedById: user.id });
+    await expect(media.processAsset({ assetId: clipId }, ctx())).resolves.toEqual({ status: 'ready' });
+    await settings.set('video_ad_max_duration_sec', 60);
+  });
+
   it('generate-ringtone: yuklangan audiodan 12 s kesma → mp3 + m4r (iPhone) + ogg; qayta kesishda eski variantlar o\'chadi', async () => {
     const wav = join(tmp, 'rt.wav');
     execFileSync(FFMPEG, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=523:duration=20:sample_rate=44100', '-ac', '2', '-c:a', 'pcm_s16le', wav]);

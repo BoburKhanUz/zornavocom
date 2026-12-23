@@ -22,7 +22,7 @@ import { createOqimMock, mockOqimCapabilities } from '@/oqim/mock';
 import { DEMO_USERS, createSocialMock } from './social';
 import { createUsernameRoutes } from './usernameRoutes';
 import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
-import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoDetail } from './media';
+import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoAd, mockVideoDetail } from './media';
 import { demoAudioUrl } from './audio';
 
 /**
@@ -390,6 +390,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
           artists: searchItems(ARTISTS, q, (a) => [a.name]),
           albums: searchItems(ALBUMS, q, (a) => [a.title, ...a.artists.map((x) => x.name)]),
           playlists: [],
+          videos: searchItems(MOCK_VIDEOS, q, (v) => [v.title, ...v.artists.map((a) => a.name)]),
         };
         return json(200, result);
       }
@@ -628,16 +629,19 @@ export function createMockServer(opts: MockServerOptions = {}) {
         const d = mockVideoDetail(id);
         return d ? json(200, d) : error(404, 'NOT_FOUND', 'Video not found');
       }
+      case 'POST /videos/:id/play':
       case 'GET /videos/:id/play': {
         if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');
         const v = MOCK_VIDEOS.find((x) => x.id === id);
         if (!v) return error(404, 'NOT_FOUND', 'Video not found');
         const premium = Boolean(users.get(userId)?.premium);
         if (v.source === 'youtube') {
-          return json(200, { kind: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', adFree: premium, backgroundPlay: premium });
+          // YouTube: pre-roll yo'q (YouTube o'zi monetizatsiya qiladi).
+          return json(200, { kind: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', adFree: premium, backgroundPlay: premium, ad: null });
         }
-        // Ochiq demo HLS (Apple namunasi) — faqat mock rejim.
-        return json(200, { kind: 'hls', url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8', expiresAt: new Date(now() + 3600_000).toISOString(), adFree: premium, backgroundPlay: premium });
+        // Ochiq demo HLS (Apple namunasi) — faqat mock rejim. Bepul foydalanuvchiga har HLS klipda pre-roll (POST).
+        const ad = premium || req.method !== 'POST' ? null : mockVideoAd();
+        return json(200, { kind: 'hls', url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8', expiresAt: new Date(now() + 3600_000).toISOString(), adFree: premium, backgroundPlay: premium, ad });
       }
       case 'POST /videos/:id/views': {
         if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');

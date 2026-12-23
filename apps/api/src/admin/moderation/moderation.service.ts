@@ -447,7 +447,8 @@ export class ModerationService {
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return status;
       });
-      if (d === 'approve') await this.jobs.searchIndex({ op: 'upsert', entityType: 'video', entityIds: [item.targetId], reason: 'moderation' });
+      // Har qanday qarorda qayta o'qiladi: tasdiq — indeksga, rad/o'zgartirish — (ilgari e'lon qilingan bo'lsa) indeksdan chiqadi.
+      await this.jobs.searchIndex({ op: 'upsert', entityType: 'video', entityIds: [item.targetId], reason: 'moderation' });
     } else if (item.targetType === 'lyrics') {
       const decided = await this.prisma.$transaction(async (tx) => {
         const l = await tx.lyrics.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { id: true, trackId: true } });

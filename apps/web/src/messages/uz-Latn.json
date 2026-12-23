@@ -236,7 +236,8 @@
     "browse": "Janrlarni koʻrib chiqing",
     "paletteHint": "Natijalar orasida ↑ ↓ bilan yuring, Enter — ochish",
     "openPage": "Barcha natijalar",
-    "resultsCount": "{count, plural, other {# ta natija}}"
+    "resultsCount": "{count, plural, other {# ta natija}}",
+    "videos": "Kliplar"
   },
   "genres": {
     "title": "Janrlar",
@@ -884,7 +885,12 @@
     "learnMore": "Batafsil",
     "removeAds": "Reklamasiz tinglash",
     "play": "Reklamani davom ettirish",
-    "pause": "Reklamani pauza qilish"
+    "pause": "Reklamani pauza qilish",
+    "videoRegion": "Klip oldidan reklama",
+    "skipNow": "Endi reklamani oʻtkazish mumkin",
+    "mute": "Reklama ovozini oʻchirish",
+    "unmute": "Reklama ovozini yoqish",
+    "removeVideoAds": "Kliplarni reklamasiz koʻrish"
   },
   "social": {
     "comments": "Izohlar",

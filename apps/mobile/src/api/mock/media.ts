@@ -1,7 +1,7 @@
 /**
  * Mock kliplar va ringtonlar (USE_MOCKS — demo/skrinshot). Treklar va artistlar `data.ts` dan.
  */
-import type { RingtoneSummary, VideoDetail, VideoSummary, VideoType } from '@zornavo/shared';
+import type { RingtoneSummary, VideoAd, VideoDetail, VideoSummary, VideoType } from '@zornavo/shared';
 import { TRACKS, mockId } from './data';
 
 interface RawVideo {
@@ -83,3 +83,24 @@ export const MOCK_RINGTONES: RingtoneSummary[] = RAW_RINGTONES.map((r) => {
 /** Mock limit (haqiqiysi — API `settings.ringtone_free_downloads`). */
 export const MOCK_RINGTONE_LIMIT = 3;
 export const MOCK_RINGTONE_PERIOD_DAYS = 30;
+
+let adSeq = 0;
+/**
+ * Mock pre-roll (server `video_ad_every_n_views` ni taqlid qilmaydi — namoyish uchun har HLS klipda).
+ * Media — ochiq 15 s MP4 namunasi (progressive; haqiqiy API'da imzolangan HLS master).
+ */
+export function mockVideoAd(): VideoAd {
+  return {
+    token: `mock-video-ad-${Date.now().toString(36)}-${++adSeq}`,
+    creativeId: '00000000-0000-4000-9000-000000000004',
+    campaignId: '00000000-0000-4000-9000-000000000010',
+    format: 'video',
+    placement: 'video_preroll',
+    title: 'Zornavo Premium',
+    body: 'Kliplarni reklamasiz koʻring',
+    clickUrl: 'https://zornavo.com/premium',
+    mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    durationMs: 15_000,
+    skippableAfterMs: 5_000,
+  };
+}

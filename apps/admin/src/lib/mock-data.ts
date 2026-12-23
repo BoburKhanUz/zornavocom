@@ -242,7 +242,7 @@ export const flags: FeatureFlag[] = [
   { key: 'checkout.uzum', description: 'Uzum orqali to‘lov', enabled: true, rolloutPercent: 50, targeting: { platforms: [], locales: [], plans: [] }, updatedAt: ago(60 * 5) },
 ];
 export const initialSettings: PlatformSettings = {
-  allFree: true, skipLimitPerHour: 6, adFrequencyEveryNTracks: 4, minPlaySeconds: 30, smsProvidersOrder: ['eskiz', 'playmobile', 'onlinegroup'], supportedLocales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], defaultLocale: 'uz-Latn',
+  allFree: true, skipLimitPerHour: 6, adFrequencyEveryNTracks: 4, videoAdEveryNViews: 3, videoAdSkippableAfterSec: 5, minPlaySeconds: 30, smsProvidersOrder: ['eskiz', 'playmobile', 'onlinegroup'], supportedLocales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], defaultLocale: 'uz-Latn',
   platformSharePercent: 30, minPayoutUzs: 100000, maintenanceMode: false, maintenanceMessage: 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz!', minAppVersion: { ios: '1.0.0', android: '1.0.0' }, forceUpdate: false,
   announcement: { enabled: false, text: { 'uz-Latn': '', 'uz-Cyrl': '', ru: '', en: '' }, tone: 'info' },
 };
