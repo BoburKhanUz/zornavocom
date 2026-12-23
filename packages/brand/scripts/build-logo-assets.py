@@ -808,6 +808,14 @@ def stage_export() -> None:
     for mult in (1, 2, 3):  # ilova ichidagi belgi (40pt), RN @2x/@3x qoidasi
         suffix = '' if mult == 1 else f'@{mult}x'
         save(mk.place(40 * mult, None, width=1.0), mob / f'brand/mark{suffix}.png')
+    # Bosh sahifa sarlavhasi: belgi (40pt) yonida wordmark, bosh harf balandligi ~19pt (H_CAP).
+    import re as _re
+    _svg = (LOGO / 'wordmark.svg').read_text()
+    _vb = [float(v) for v in _re.search(r'viewBox="([^"]+)"', _svg).group(1).split()]
+    for mult in (1, 2, 3):
+        suffix = '' if mult == 1 else f'@{mult}x'
+        h = 19 * mult
+        save(svg_png(LOGO / 'wordmark.svg', round(h * _vb[2] / _vb[3]), h), mob / f'brand/wordmark{suffix}.png')
 
     print('export: web / studio / admin')
     favicon_src = rounded(mk.place(256, black, width=ROUNDED_W), ROUNDED_R)

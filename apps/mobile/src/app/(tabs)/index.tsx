@@ -2,7 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { brand } from '@zornavo/brand';
+import { Image, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useHome } from '@/api/hooks';
@@ -14,7 +15,6 @@ import { useChromeInset } from '@/components/chrome/useChromeInset';
 import { TrackRow } from '@/components/TrackRow';
 import { Button } from '@/components/ui/Button';
 import { Cover } from '@/components/ui/Cover';
-import { IconButton } from '@/components/ui/IconButton';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { CardRowSkeleton, Skeleton, TrackRowSkeleton } from '@/components/ui/Skeleton';
@@ -42,7 +42,13 @@ function greetingKey(h: number) {
 }
 
 function Logo() {
-  return <ZornavoMark size={40} accessibilityLabel="ZoʻrNavo" />;
+  // Belgi + ZOʻRNAVO yozuvi (web yon paneli bilan bir xil). Qidiruv va Profil pastki tab barda bor — sarlavhada takrorlanmaydi.
+  return (
+    <View style={styles.logoRow} accessible accessibilityRole="image" accessibilityLabel={brand.name}>
+      <ZornavoMark size={40} />
+      <Image source={require('../../../assets/brand/wordmark.png')} style={styles.wordmark} resizeMode="contain" />
+    </View>
+  );
 }
 
 function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> }) {
@@ -141,9 +147,7 @@ export default function HomeScreen() {
       <View style={styles.topBar}>
         <Logo />
         <View style={styles.flex} />
-        <IconButton icon="search-outline" label={t('tabs.search')} onPress={() => router.navigate('/search')} />
         <NotificationBell />
-        <IconButton icon="person-circle-outline" label={t('tabs.profile')} size={28} onPress={() => router.navigate('/profile')} />
       </View>
 
       <Text variant="display" accessibilityRole="header" style={styles.greeting} numberOfLines={2}>
@@ -211,6 +215,8 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 16 },
   tablet: { maxWidth: 1000, width: '100%', alignSelf: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, height: 52 },
+  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  wordmark: { width: 124, height: 19 },
   greeting: { paddingHorizontal: 16, marginTop: 12, marginBottom: 20 },
   heroWrap: { marginHorizontal: 16 },
   hero: { borderRadius: radius.xl, padding: 22, paddingTop: 24, gap: 8, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, minHeight: 270 },
