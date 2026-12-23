@@ -1,6 +1,8 @@
 # Qayta ishlatiladigan deploy bosqichi (deploy.yml chaqiradi).
 # Environment secrets: SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS
 # Environment vars:    PUBLIC_API_URL (masalan https://api.zornavo.com), DEPLOY_PATH (standart /opt/zornavo)
+# Serverga butun infra/ (dev/ dan tashqari) yuboriladi: compose.edge.yml, presets/, edge/ (Caddy shabloni),
+# traefik/traefik.edge.yml va traefik/edge/ ham shu bilan boradi.
 name: _deploy
 
 on:
@@ -17,8 +19,9 @@ permissions:
 jobs:
   deploy:
     name: ${{ inputs.environment }}
-    # Ikkinchi himoya: production faqat main branch'idan (chaqiruvchi workflow'dagi shartdan tashqari).
-    if: inputs.environment != 'production' || github.ref == 'refs/heads/main'
+    # Ikkinchi himoya: production'ga avtomatik (push) faqat main'dan. Qo'lda ishga tushirish (workflow_dispatch)
+    # istalgan branch'dan mumkin — ruxsatni Environment "production" -> Deployment branches qoidasi beradi.
+    if: inputs.environment != 'production' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -79,7 +82,7 @@ jobs:
           # shellcheck disable=SC2029 # o'zgaruvchilar ataylab klient tomonda qo'yiladi
           ssh zornavo "${DEPLOY_PATH}/infra/prod/deploy.sh '${ENV_NAME}' deploy '${IMAGE_TAG}'"
 
-      - name: Tashqi health check (Cloudflare orqali)
+      - name: Tashqi health check (Cloudflare / edge Caddy orqali)
         id: external
         env:
           PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}

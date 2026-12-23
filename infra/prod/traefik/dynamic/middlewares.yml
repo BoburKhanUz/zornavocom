@@ -23,25 +23,8 @@ http:
         excludedContentTypes:
           - text/event-stream
 
-    # API: umumiy chastota cheklovi. Haqiqiy klient IP'si CF-Connecting-IP sarlavhasidan olinadi
-    # (origin'ga faqat Cloudflare ulana oladi: firewall + Authenticated Origin Pulls).
-    api-ratelimit:
-      rateLimit:
-        average: 30
-        period: 1s
-        burst: 60
-        sourceCriterion:
-          requestHeaderName: CF-Connecting-IP
-
-    # Auth (SMS kod yuborish, login) uchun qattiqroq cheklov — SMS-bombing'ga qarshi.
-    # Asosiy himoya API ichida (raqam + IP bo'yicha), bu esa qo'shimcha qatlam.
-    auth-ratelimit:
-      rateLimit:
-        average: 10
-        period: 1m
-        burst: 10
-        sourceCriterion:
-          requestHeaderName: CF-Connecting-IP
+    # api-ratelimit / auth-ratelimit — klient IP'si rejimga bog'liq: ratelimit.yml (Cloudflare, CF-Connecting-IP)
+    # yoki ../edge/ratelimit.yml (umumiy edge Caddy, X-Forwarded-For). deploy.sh rejimga qarab bittasini ko'chiradi.
 
     # Yuk tashlash (global zaxira qatlam): api.* host'iga bir vaqtda ko'pi bilan `amount` ta so'rov; ortig'i
     # darhol 429 oladi (navbatga turmaydi). `requestHost` — chegara klient bo'yicha emas, butun host bo'yicha

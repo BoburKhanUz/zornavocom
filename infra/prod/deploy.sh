@@ -6,8 +6,14 @@
 #   deploy.sh <env> render               faqat sirlarni /run/zornavo/<env>/ ga chiqarish (reboot'dan keyin)
 #   deploy.sh <env> up                   joriy versiyani qayta ko'tarish (render + up -d)
 #   deploy.sh <env> status               holat
+#   deploy.sh <env> edge-site [fayl|-]   umumiy edge Caddy uchun sayt fayli (ZORNAVO_EDGE=caddy):
+#                                        standart /run/zornavo/<env>/zornavo.caddy, `-` — stdout
 #
 # <env>: production | staging.  Rol (ZORNAVO_ROLE): all (standart) | app | db
+# Rejimlar (.env yoki muhit o'zgaruvchisi; docs/DEPLOY-SHARED-SERVER.md):
+#   ZORNAVO_EDGE=caddy     80/443 boshqa loyiha bilan umumiy Caddy'da: compose.edge.yml + traefik/traefik.edge.yml
+#   ZORNAVO_PRESET=small   ~8 GB umumiy server uchun xotira chegaralari: presets/compose.small.yml
+#   MONITORING_ENABLED=false  compose.monitoring.yml ulanmaydi (small preset'da standart)
 #
 # Joylashuv: /opt/zornavo/infra/{prod,backup,server} (CI rsync qiladi), holat: /opt/zornavo/state/<env>/
 # Sirlar: infra/prod/secrets/<env>.env.sops -> /run/zornavo/<env>/ (tmpfs, faqat deploy foydalanuvchisi)
@@ -18,7 +24,7 @@ ENV_NAME="${1:-}"
 ACTION="${2:-}"
 TAG_ARG="${3:-}"
 
-case "$ENV_NAME" in production|staging) ;; *) sed -n '2,12p' "$0"; exit 1 ;; esac
+case "$ENV_NAME" in production|staging) ;; *) sed -n '2,19p' "$0"; exit 1 ;; esac
 
 ROLE="${ZORNAVO_ROLE:-all}"
 STATE_DIR="${ZORNAVO_STATE_DIR:-/opt/zornavo/state}/${ENV_NAME}"
@@ -39,16 +45,61 @@ mkdir -p "$STATE_DIR" "$RUNTIME_DIR/traefik/dynamic"
 exec 9>"${STATE_DIR}/deploy.lock"
 flock -n 9 || die "boshqa deploy ishlayapti"
 
-compose_files() {
-  case "$ROLE" in
-    all) printf -- '-f %s ' "${here}/docker-compose.yml" "${here}/compose.db.yml" "${here}/compose.monitoring.yml" ;;
-    app) printf -- '-f %s ' "${here}/docker-compose.yml" "${here}/compose.monitoring.yml" ;;
-    db)  printf -- '-f %s ' "${here}/compose.db.yml" "${here}/compose.db-host.yml" ;;
-    *) die "noma'lum ZORNAVO_ROLE: $ROLE" ;;
+# Rejim qiymatlari: avval muhit o'zgaruvchisi (qo'lda sinash uchun), keyin shifrdan chiqarilgan .env.
+edge_mode() {
+  local v="${ZORNAVO_EDGE:-$(env_get ZORNAVO_EDGE)}"
+  case "$v" in
+    ""|none) printf 'none' ;;
+    caddy) printf 'caddy' ;;
+    *) die "noma'lum ZORNAVO_EDGE: ${v} (bo'sh | none | caddy)" ;;
   esac
 }
 
+preset() {
+  local v="${ZORNAVO_PRESET:-$(env_get ZORNAVO_PRESET)}"
+  case "$v" in
+    ""|default) printf 'default' ;;
+    small) printf 'small' ;;
+    *) die "noma'lum ZORNAVO_PRESET: ${v} (bo'sh | default | small)" ;;
+  esac
+}
+
+# Monitoring (Prometheus, Grafana, Loki, Alloy, cAdvisor, Uptime Kuma ~2-3 GB): standart yoqiq,
+# small preset'da o'chiq (aniq MONITORING_ENABLED=true bilan yoqiladi).
+monitoring_enabled() {
+  local v="${MONITORING_ENABLED:-$(env_get MONITORING_ENABLED)}"
+  if [[ -z "$v" ]]; then
+    [[ "$(preset)" == "small" ]] && v=false || v=true
+  fi
+  [[ "$v" == "true" ]]
+}
+
+compose_files() {
+  local files=()
+  case "$ROLE" in
+    all) files=("${here}/docker-compose.yml" "${here}/compose.db.yml") ;;
+    app) files=("${here}/docker-compose.yml") ;;
+    db)  files=("${here}/compose.db.yml" "${here}/compose.db-host.yml") ;;
+    *) die "noma'lum ZORNAVO_ROLE: $ROLE" ;;
+  esac
+  if [[ "$ROLE" != "db" ]]; then
+    monitoring_enabled && files+=("${here}/compose.monitoring.yml")
+    [[ "$(edge_mode)" == "caddy" ]] && files+=("${here}/compose.edge.yml")
+  fi
+  if [[ "$(preset)" == "small" ]]; then
+    # Preset bitta serverdagi to'liq stack uchun (api/web/... va postgres bir joyda).
+    [[ "$ROLE" == "all" ]] || die "ZORNAVO_PRESET=small faqat ZORNAVO_ROLE=all bilan"
+    files+=("${here}/presets/compose.small.yml")
+  fi
+  printf -- '-f %s ' "${files[@]}"
+}
+
 dc() {
+  # Noto'g'ri ZORNAVO_EDGE/ZORNAVO_PRESET asosiy jarayonda to'xtatsin (pastdagi $(...) subshell'da die faqat subshell'ni tugatadi).
+  edge_mode >/dev/null
+  if [[ "$(preset)" == "small" && "$ROLE" != "all" ]]; then
+    die "ZORNAVO_PRESET=small faqat ZORNAVO_ROLE=all bilan"
+  fi
   local files
   read -r -a files <<<"$(compose_files)"
   local profiles=()
@@ -90,6 +141,8 @@ render() {
   fi
   "${here}/secrets.sh" decrypt "$ENV_NAME" "$ENV_FILE"
   chmod 0600 "$ENV_FILE"
+  edge_mode >/dev/null
+  preset >/dev/null
 
   # Konteynerlarga fayl ko'rinishida beriladigan sirlar (env'da ko'rinmasligi uchun)
   write_secret pg_superuser_password "$(env_get POSTGRES_SUPERUSER_PASSWORD)"
@@ -119,11 +172,16 @@ render() {
 
 render_traefik() {
   local mode dyn="${RUNTIME_DIR}/traefik/dynamic"
+  mkdir -p "$dyn"
+  find "$dyn" -maxdepth 1 -name '*.yml' ! -name 'zz-allowlist.yml' -delete
+  if [[ "$(edge_mode)" == "caddy" ]]; then
+    render_traefik_edge "$dyn"
+    render_allowlist
+    return 0
+  fi
   mode="$(env_get TLS_MODE)"
   mode="${mode:-origin}"
   [[ -f "${here}/traefik/modes/${mode}.yml" ]] || die "noma'lum TLS_MODE: ${mode}"
-  mkdir -p "$dyn"
-  find "$dyn" -maxdepth 1 -name '*.yml' ! -name 'zz-allowlist.yml' -delete
   cp "${here}"/traefik/dynamic/*.yml "$dyn/"
   cp "${here}/traefik/modes/${mode}.yml" "${dyn}/zz-mode.yml"
   # Authenticated Origin Pulls CA (zonaga xos CA tavsiya etiladi — SECURITY.md)
@@ -131,6 +189,64 @@ render_traefik() {
   ca="$(aop_ca_file)"
   sed -i "s|/etc/traefik/certs/origin-pull-ca.pem|/etc/traefik/certs/${ca}|" "${dyn}/tls.yml"
   render_allowlist
+}
+
+# EDGE rejimi (ZORNAVO_EDGE=caddy): TLS Caddy'da. Cloudflare-only, AOP (mTLS), sertifikat rejimi va
+# CF-Connecting-IP bo'yicha chastota cheklovi ishlatilmaydi; o'rniga traefik/edge/*.yml (X-Forwarded-For, depth 1).
+# Statik konfiguratsiya: traefik/traefik.edge.yml, forwardedHeaders.trustedIPs = EDGE_PROXY_CIDRS.
+render_traefik_edge() {
+  local dyn="$1" f name cidrs cidr block=""
+  for f in "${here}"/traefik/dynamic/*.yml; do
+    name="$(basename "$f")"
+    case "$name" in cloudflare.yml|tls.yml|ratelimit.yml) continue ;; esac
+    cp "$f" "$dyn/"
+  done
+  cp "${here}"/traefik/edge/*.yml "$dyn/"
+
+  cidrs="$(edge_proxy_cidrs)"
+  IFS=',' read -r -a list <<<"$cidrs"
+  for cidr in "${list[@]}"; do
+    block+="        - ${cidr}"$'\n'
+  done
+  awk -v block="$block" '
+    /# BEGIN EDGE PROXY CIDRS/ { print; printf "%s", block; skip = 1; next }
+    /# END EDGE PROXY CIDRS/ { skip = 0 }
+    !skip { print }
+  ' "${here}/traefik/traefik.edge.yml" >"${RUNTIME_DIR}/traefik/.traefik.edge.yml.tmp"
+  mv -f "${RUNTIME_DIR}/traefik/.traefik.edge.yml.tmp" "${RUNTIME_DIR}/traefik/traefik.edge.yml"
+}
+
+# Caddy turgan tarmoq(lar): Traefik X-Forwarded-* ga, API esa X-Forwarded-For hop'iga shu yerdan ishonadi.
+edge_proxy_cidrs() {
+  local v cidr out=""
+  v="$(env_get EDGE_PROXY_CIDRS)"
+  v="${v:-172.18.0.0/16}"
+  IFS=',' read -r -a list <<<"$v"
+  for cidr in "${list[@]}"; do
+    cidr="${cidr// /}"
+    [[ -z "$cidr" ]] && continue
+    [[ "$cidr" =~ ^[0-9a-fA-F:.]+/[0-9]{1,3}$ ]] || die "EDGE_PROXY_CIDRS'da noto'g'ri qiymat: ${cidr}"
+    out+="${out:+,}${cidr}"
+  done
+  [[ -n "$out" ]] || die "EDGE_PROXY_CIDRS bo'sh"
+  printf '%s' "$out"
+}
+
+edge_network() {
+  local n
+  n="$(env_get EDGE_NETWORK)"
+  printf '%s' "${n:-edge_default}"
+}
+
+# Umumiy edge tarmog'i boshqa loyihaning compose stack'i (/opt/edge) yaratadi — biz uni yaratmaymiz.
+check_edge_network() {
+  [[ "$ROLE" == "db" || "$(edge_mode)" != "caddy" ]] && return 0
+  local net
+  net="$(edge_network)"
+  docker network inspect "$net" >/dev/null 2>&1 \
+    || die "ZORNAVO_EDGE=caddy, lekin '${net}' Docker tarmog'i yo'q. Edge Caddy ishlayaptimi? Tekshirish:
+    docker inspect edge-caddy-1 --format '{{range \$k,\$v := .NetworkSettings.Networks}}{{\$k}} {{end}}'
+  va EDGE_NETWORK ni shu tarmoq nomiga o'rnating (secrets.sh edit ${ENV_NAME}). Tarmoqni o'zimiz yaratmaymiz."
 }
 
 aop_ca_file() {
@@ -197,6 +313,8 @@ YAML
 
 check_tls_files() {
   [[ "$ROLE" == "db" ]] && return 0
+  # Edge rejimida TLS umumiy Caddy'da (Let's Encrypt) — Origin sertifikati va AOP CA kerak emas.
+  [[ "$(edge_mode)" == "caddy" ]] && return 0
   local certs="${here}/traefik/certs"
   local ca
   ca="$(aop_ca_file)"
@@ -255,6 +373,7 @@ wait_healthy() {
 }
 
 do_up() {
+  check_edge_network
   if [[ "$ROLE" == "all" || "$ROLE" == "db" ]]; then
     # DB qatlami avval (postgres -> pgbouncer), keyin ilovalar
     dc up -d --remove-orphans postgres pgbouncer
@@ -266,8 +385,9 @@ deploy() {
   local new_tag="$1" old_tag
   [[ -n "$new_tag" ]] || die "image tag kerak"
   render
+  check_edge_network
   old_tag="$(current_tag)"
-  log "deploy: ${old_tag:-<none>} -> ${new_tag}"
+  log "deploy: ${old_tag:-<none>} -> ${new_tag} (edge: $(edge_mode), preset: $(preset))"
   set_tag "$new_tag"
 
   if ! dc pull --quiet || { [[ "$ROLE" != "db" ]] && ! dc --profile migrate pull --quiet migrate; }; then
@@ -310,6 +430,43 @@ deploy() {
   exit 1
 }
 
+# Umumiy edge Caddy uchun sayt fayli (infra/prod/edge/zornavo.caddy.tmpl). Egasi uni /opt/edge/sites/ ga
+# ko'chiradi va `sudo /opt/edge/reload.sh` qiladi — biz boshqa loyihaning fayllariga yozmaymiz.
+edge_site() {
+  local out="${1:-${RUN_DIR}/zornavo.caddy}" cf_tmp tmp
+  [[ "$(edge_mode)" == "caddy" ]] || log "OGOHLANTIRISH: ZORNAVO_EDGE=caddy emas — fayl baribir yaratiladi"
+  cf_tmp="$(mktemp)"
+  tmp="$(mktemp)"
+  # Cloudflare ro'yxati: cloudflare.com/ips (cloudflare-ips.sh, kesh state papkasida); bo'lmasa git'dagi ro'yxat.
+  if [[ "$(env_get EDGE_CLOUDFLARE)" == "true" ]]; then
+    if ! CACHE_DIR="${STATE_DIR}/cloudflare" "${here}/../server/cloudflare-ips.sh" show >"$cf_tmp" 2>/dev/null; then
+      log "Cloudflare ro'yxati yuklab olinmadi — traefik/dynamic/cloudflare.yml'dagi ro'yxat ishlatiladi"
+      : >"$cf_tmp"
+    fi
+  fi
+  [[ -s "$cf_tmp" ]] || { rm -f "$cf_tmp"; cf_tmp=""; }
+  if ! DOMAIN="$(env_get DOMAIN)" PUBLIC_DOMAIN="$(env_get PUBLIC_DOMAIN)" \
+    EDGE_CLOUDFLARE="$(env_get EDGE_CLOUDFLARE)" EDGE_CLOUDFLARE_STRICT="$(env_get EDGE_CLOUDFLARE_STRICT)" \
+    EDGE_UPSTREAM_ALIAS="$(env_get EDGE_UPSTREAM_ALIAS)" EDGE_UPSTREAM="" \
+    MONITORING_ENABLED="$(monitoring_enabled && echo true || echo false)" \
+    OBSERVABILITY_ENABLED="$(env_get OBSERVABILITY_ENABLED)" CF_IPS_FILE="${cf_tmp}" EDGE_TLS_INTERNAL=false \
+    "${here}/edge/render-caddy.sh" >"$tmp"; then
+    rm -f "$tmp" "${cf_tmp:-/nonexistent}"
+    die "sayt faylini yaratib bo'lmadi"
+  fi
+  rm -f "${cf_tmp:-/nonexistent}"
+  if [[ "$out" == "-" ]]; then
+    cat "$tmp"
+    rm -f "$tmp"
+    return 0
+  fi
+  chmod 0644 "$tmp"
+  mv -f "$tmp" "$out"
+  log "tayyor: ${out}"
+  log "keyingi qadam (Zornavo konteynerlari healthy bo'lgach, sudo huquqli foydalanuvchi):"
+  log "  sudo install -m 0644 ${out} /opt/edge/sites/zornavo.caddy && sudo /opt/edge/reload.sh"
+}
+
 rollback() {
   local prev
   prev="$(previous_tag)"
@@ -330,6 +487,7 @@ case "$ACTION" in
   rollback) rollback ;;
   render) render ;;
   up) render; do_up; wait_healthy ;;
-  status) dc ps; echo "joriy: $(current_tag)  oldingi: $(previous_tag)" ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  status) dc ps; echo "joriy: $(current_tag)  oldingi: $(previous_tag)  edge: $(edge_mode)  preset: $(preset)" ;;
+  edge-site) render; edge_site "$TAG_ARG" ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
 esac

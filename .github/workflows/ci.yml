@@ -134,6 +134,21 @@ jobs:
           docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml --profile worker --profile observability config -q
           docker compose --env-file $ef -f docker-compose.yml -f compose.monitoring.yml config -q
           DB_PRIVATE_IP=10.0.0.3 docker compose --env-file $ef -f compose.db.yml -f compose.db-host.yml config -q
+          # Umumiy server: edge Caddy rejimi va small preset (docs/DEPLOY-SHARED-SERVER.md)
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml --profile worker config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml -f presets/compose.small.yml --profile worker config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f presets/compose.small.yml --profile worker config -q
+
+      - name: Edge Caddy sayt fayli (render + caddy validate)
+        run: |
+          tmp="$(mktemp -d)" && mkdir -p "$tmp/sites"
+          printf 'import /etc/caddy/sites/*.caddy\n' > "$tmp/Caddyfile"
+          for cf in false true; do
+            DOMAIN=zornavo.com EDGE_CLOUDFLARE=$cf infra/prod/edge/render-caddy.sh > "$tmp/sites/zornavo.caddy"
+            docker run --rm -v "$tmp:/etc/caddy:ro" caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
+          EDGE_CLOUDFLARE=true EDGE_CLOUDFLARE_STRICT=true infra/prod/edge/render-caddy.sh > "$tmp/sites/zornavo.caddy"
+          docker run --rm -v "$tmp:/etc/caddy:ro" caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
       - name: Prometheus qoidalari va konfiguratsiyasi (promtool)
         run: |

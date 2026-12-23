@@ -1,7 +1,9 @@
 # Deploy: Docker image'larni yig'ish (GHCR), Trivy bilan skanerlash, serverga SSH orqali deploy.
 #   - main'ga push: staging (agar vars.STAGING_ENABLED == 'true') -> production (Environment'da
 #     "Required reviewers" — qo'lda tasdiqlash shart).
-#   - Qo'lda (workflow_dispatch): tanlangan muhitga.
+#   - Qo'lda (workflow_dispatch): tanlangan muhitga, istalgan branch'dan. Production uchun qaysi branch'larga
+#     ruxsat — GitHub Environment "production" -> Deployment branches and tags qoidasi hal qiladi (standart: faqat
+#     main; dev branch'dan chiqarish uchun egasi uni shu ro'yxatga qo'shadi). docs/DEPLOY-SHARED-SERVER.md -> 5.
 # Kerakli Environment secrets/vars ro'yxati: infra/README.md -> "GitHub sozlamalari".
 name: Deploy
 
@@ -90,9 +92,10 @@ jobs:
           push: true
           provenance: mode=max
           sbom: true
+          # `:main` faqat main branch'idan (qo'lda boshqa branch'dan yig'ilgan image uni almashtirmaydi).
           tags: |
             ${{ steps.meta.outputs.image }}:${{ github.sha }}
-            ${{ steps.meta.outputs.image }}:main
+            ${{ github.ref == 'refs/heads/main' && format('{0}:main', steps.meta.outputs.image) || '' }}
           build-args: |
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'https://api.zornavo.com' }}
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN || '' }}
@@ -155,12 +158,13 @@ jobs:
   deploy-production:
     name: Deploy production
     needs: [build, deploy-staging]
-    # Production faqat main'dan: Environment "deployment branches" qoidasiga qo'shimcha, aniq tekshiruv
-    # (workflow_dispatch boshqa branch'dan ishga tushirilsa ham production'ga chiqmaydi).
+    # Avtomatik (push) — faqat main'dan. Qo'lda (workflow_dispatch) — istalgan branch'dan, lekin GitHub Environment
+    # "production" ning Deployment branches qoidasi va Required reviewers tasdig'idan o'tishi shart (ruxsat
+    # etilmagan branch'da job Environment tomonidan rad etiladi).
     if: >-
-      always() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+      always() && needs.build.result == 'success' &&
       (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped') &&
-      (github.event_name == 'push' ||
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
        (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production'))
     uses: ./.github/workflows/_deploy.yml
     with:

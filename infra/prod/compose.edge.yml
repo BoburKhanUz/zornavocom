@@ -1,0 +1,35 @@
+# Zornavo — EDGE rejimi: server 80/443 portlari boshqa loyiha bilan umumiy Caddy'da (docs/DEPLOY-SHARED-SERVER.md).
+#
+# deploy.sh `ZORNAVO_EDGE=caddy` bo'lsa shu faylni docker-compose.yml ustidan ulaydi:
+#   - Traefik hostda HECH QANDAY port ochmaydi (`ports: !reset []`);
+#   - Traefik mavjud tashqi Docker tarmog'iga (EDGE_NETWORK, standart `edge_default` — edge-caddy-1 shu yerda)
+#     `zornavo-traefik` nomi (EDGE_UPSTREAM_ALIAS) bilan qo'shiladi; Caddy `reverse_proxy zornavo-traefik:80`;
+#   - Traefik statik konfiguratsiyasi traefik/traefik.edge.yml (TLS yo'q, oddiy HTTP `websecure` entrypoint),
+#     deploy.sh uni EDGE_PROXY_CIDRS bilan runtime papkasiga yig'adi.
+# Boshqa loyihaning stack'i (/opt/edge) o'zgarmaydi — faqat /opt/edge/sites/zornavo.caddy fayli qo'shiladi.
+#
+# Tekshirish (lokal): docker compose --env-file .env.prod.example -f docker-compose.yml -f compose.db.yml \
+#   -f compose.edge.yml config -q   (tashqi tarmoq faqat `up` paytida kerak)
+
+services:
+  traefik:
+    ports: !reset []
+    volumes:
+      # Bir xil maqsad yo'li — docker-compose.yml'dagi traefik.yml ulanishining o'rnini bosadi.
+      - ${ZORNAVO_RUNTIME_DIR:-/opt/zornavo/runtime}/traefik/traefik.edge.yml:/etc/traefik/traefik.yml:ro
+    networks:
+      edge-proxy:
+        aliases:
+          - ${EDGE_UPSTREAM_ALIAS:-zornavo-traefik}
+
+  api:
+    environment:
+      # API so'rovni faqat Traefik'dan (TCP manzil) qabul qiladi; X-Forwarded-For zanjirida Caddy (EDGE_PROXY_CIDRS)
+      # hop'i ham ishonchli — aks holda Fastify klient o'rniga Caddy manzilini olardi. CF-Connecting-IP baribir faqat
+      # Traefik manzilidan kelgan so'rovda o'qiladi (resolveClientIp), Caddy esa uni Cloudflare bo'lmagan manbadan o'chiradi.
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-${TRAEFIK_EDGE_IP:-172.30.10.2}/32,${EDGE_PROXY_CIDRS:-172.18.0.0/16}}
+
+networks:
+  edge-proxy:
+    external: true
+    name: ${EDGE_NETWORK:-edge_default}
