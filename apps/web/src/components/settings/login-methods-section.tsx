@@ -437,7 +437,7 @@ function IdentityRow({
           <span>{name}</span>
           {unverified && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">{t('unverified')}</span>}
         </p>
-        {detail && <p className="truncate text-sm text-fg-2">{detail}</p>}
+        {detail && <p className="break-words text-sm text-fg-2">{detail}</p>}
         <p className="text-xs text-fg-3">{t('linkedOn', { date: formatDate(identity.createdAt, locale) })}</p>
         {unverified && <p className="mt-1 text-xs text-amber-200/80">{t('unverifiedHint')}</p>}
         {!unlinkable && (

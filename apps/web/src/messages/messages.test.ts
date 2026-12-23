@@ -27,7 +27,7 @@ describe('tarjimalar', () => {
   }
   it('kirill tarjimada lotin harflari qolmagan (brend va atamalardan tashqari)', () => {
     const allowed =
-      /\b(Zornavo|Google|Apple|Telegram|Email|email|Premium|Lossless|FLAC|EP|SMS|Enter|E|XX|plural|other|terms|privacy|Family|Push|push|2FA)\b/g;
+      /\b(Zornavo|Google|Apple|Telegram|Email|email|Premium|Lossless|FLAC|EP|SMS|Enter|E|XX|plural|other|terms|privacy|Family|Push|push|2FA|ID)\b/g;
     for (const k of keys(uzCyrl)) {
       let v = get(uzCyrl, k).replace(/<\/?\w+>/g, '');
       // ICU: {count, plural, other {# та …}} — faqat o'zgaruvchi nomlari va kalit so'zlarni olib tashlaymiz
