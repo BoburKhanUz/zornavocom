@@ -5,6 +5,7 @@
  */
 import {
   PUBLISHER_SCOPE_ALL,
+  parseYoutubeId,
   PUBLISHER_SCOPE_INDEPENDENT,
   type ApplicationState,
   type ArtistProfile,
@@ -12,6 +13,8 @@ import {
   type MaskedBankDetails,
   type ReleaseDraft,
   type ReleaseSummary,
+  type StudioRingtone,
+  type StudioVideo,
   type TotpSetupResult,
 } from '@zornavo/shared';
 import { MOCK_SESSION_COOKIE, mockDelay, mockError, readCookie } from '@zornavo/panel-ui';
@@ -35,6 +38,7 @@ import {
   mockUser,
   type Persona,
 } from './mock-data';
+import { mockRingtones, mockSourceTracks, mockVideos } from './mock-media';
 import type { StudioApi } from './api';
 
 // ---------- Mock qatlam ----------
@@ -73,7 +77,14 @@ export function mockApi(): StudioApi {
     totp: false,
     pendingTotp: null as TotpSetupResult | null,
     signCodeSent: new Set<string>(),
+    videos: mockVideos(),
+    ringtones: mockRingtones(),
   };
+  const tracks = mockSourceTracks();
+  const trackOf = (id: string | null | undefined) => tracks.find((t) => t.id === id) ?? null;
+  const findVideo = async (id: string): Promise<StudioVideo> => db.videos.find((v) => v.id === id) ?? mockError(404, 'NOT_FOUND', 'Not found');
+  const findRingtone = async (id: string): Promise<StudioRingtone> => db.ringtones.find((r) => r.id === id) ?? mockError(404, 'NOT_FOUND', 'Not found');
+  const editable = (s: string) => s === 'draft' || s === 'rejected';
   const persona = () => currentPersona();
   return {
     requestOtp: async () => mockDelay(undefined, 600),
@@ -227,6 +238,69 @@ export function mockApi(): StudioApi {
     },
     requestStepUpSms: async () => mockDelay(undefined, 300),
     stepUp: async (code) => mockDelay(/^\d{6}$/.test(code), 500),
+    videos: (mode) => mockDelay(db.videos.filter((v) => (mode === 'label' ? v.labelId === LABEL.id : true))),
+    createVideo: async (input) => {
+      const t = trackOf(input.trackId);
+      const yt = input.youtubeUrl ? parseYoutubeId(input.youtubeUrl) : null;
+      const v: StudioVideo = {
+        id: `vid-${Date.now()}`, title: input.title, description: input.description ?? null, type: input.type ?? 'music_video', source: yt ? 'youtube' : 'upload', status: 'draft',
+        processing: yt ? 'ready' : 'pending', processingError: null, youtubeVideoId: yt, thumbnailUrl: yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null, durationSec: null,
+        explicit: input.explicit ?? false, trackId: t?.id ?? null, trackTitle: t?.title ?? null, albumId: input.albumId ?? t?.albumId ?? null, albumTitle: t?.albumTitle ?? null,
+        artistId: input.labelId ? null : 'art-nurafshon', labelId: input.labelId ?? null, viewCount: 0, releaseAt: input.releaseAt ?? null, publishedAt: null, moderationNote: null, createdAt: new Date().toISOString(),
+      };
+      db.videos.unshift(v);
+      return mockDelay(v, 500);
+    },
+    updateVideo: async (id, patch) => {
+      const v = await findVideo(id);
+      if (!editable(v.status)) return mockError(409, 'VIDEO_NOT_EDITABLE', 'Not editable');
+      const { thumbnailUploadId: _thumb, ...rest } = patch;
+      Object.assign(v, rest);
+      if (patch.trackId !== undefined) v.trackTitle = trackOf(patch.trackId)?.title ?? null;
+      return mockDelay({ ...v }, 400);
+    },
+    submitVideo: async (id) => {
+      const v = await findVideo(id);
+      if (!editable(v.status)) return mockError(409, 'VIDEO_NOT_EDITABLE', 'Not editable');
+      if (v.processing === 'failed') return mockError(409, 'VIDEO_PROCESSING_FAILED', 'Failed');
+      Object.assign(v, { status: 'in_review', moderationNote: null });
+      return mockDelay({ ...v }, 500);
+    },
+    deleteVideo: async (id) => {
+      db.videos = db.videos.filter((v) => v.id !== id);
+      return mockDelay(undefined, 300);
+    },
+    ringtones: () => mockDelay(db.ringtones),
+    ringtoneSourceTracks: () => mockDelay(tracks),
+    createRingtone: async (input) => {
+      const t = trackOf(input.trackId);
+      if (t && (input.startMs ?? 0) + (input.durationMs ?? 30_000) > t.durationMs) return mockError(400, 'RINGTONE_OUT_OF_RANGE', 'Out of range');
+      const r: StudioRingtone = {
+        id: `rt-${Date.now()}`, title: input.title, status: 'draft', source: t ? 'track' : 'upload', trackId: t?.id ?? null, trackTitle: t?.title ?? null, artistId: 'art-nurafshon',
+        startMs: input.startMs ?? 0, durationMs: input.durationMs ?? 30_000, processing: 'processing', formats: [], previewUrl: null, downloadCount: 0, moderationNote: null, createdAt: new Date().toISOString(),
+      };
+      db.ringtones.unshift(r);
+      // Demo: bir necha soniyada "worker" fayllarni tayyorlaydi.
+      setTimeout(() => Object.assign(r, { processing: 'ready', formats: ['m4r', 'mp3', 'ogg'] }), 2500);
+      return mockDelay({ ...r }, 500);
+    },
+    updateRingtone: async (id, patch) => {
+      const r = await findRingtone(id);
+      if (!editable(r.status)) return mockError(409, 'RINGTONE_NOT_EDITABLE', 'Not editable');
+      Object.assign(r, patch);
+      return mockDelay({ ...r }, 400);
+    },
+    submitRingtone: async (id) => {
+      const r = await findRingtone(id);
+      if (!editable(r.status)) return mockError(409, 'RINGTONE_NOT_EDITABLE', 'Not editable');
+      if (r.processing !== 'ready') return mockError(409, 'RINGTONE_NOT_READY', 'Not ready');
+      Object.assign(r, { status: 'in_review', moderationNote: null });
+      return mockDelay({ ...r }, 500);
+    },
+    deleteRingtone: async (id) => {
+      db.ringtones = db.ringtones.filter((r) => r.id !== id);
+      return mockDelay(undefined, 300);
+    },
   };
 }
 
