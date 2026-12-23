@@ -104,5 +104,5 @@ const styles = StyleSheet.create({
   countdownText: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   track: { position: 'absolute', left: 10, right: 10, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 1 },
   fill: { height: 2, backgroundColor: colors.accent, borderRadius: 1 },
-  removeAds: { alignSelf: 'center', minHeight: 24, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: 'rgba(9,9,11,0.85)' },
+  removeAds: { alignSelf: 'center', minHeight: 24, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: colors.bg },
 });
