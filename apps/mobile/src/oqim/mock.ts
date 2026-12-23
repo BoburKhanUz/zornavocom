@@ -10,7 +10,8 @@ export const OQIM_MOCK_KEY = 'zv-oqim-mock';
 interface OqimMockState {
   access?: OqimAccessMode;
   premium?: boolean;
-  empty?: boolean;
+  /** `true` — to'rt filtr birga mos kelmaydi; `'none'` — umuman trek yo'q. */
+  empty?: boolean | 'none';
 }
 let override: OqimMockState | null = null;
 /** Testlar uchun. */
@@ -64,7 +65,7 @@ export function createOqimMock() {
     const empty = readState().empty;
     const ok = (t: TrackSummary) => {
       const n = idx.get(t.id)!;
-      if (empty && groups.size === 4) return false;
+      if (empty === 'none' || (empty && groups.size === 4)) return false;
       if (groups.has('mood') && s.settings.moods.length && !s.settings.moods.includes(MOODS[n % 5]!)) return false;
       if (groups.has('language') && s.settings.languages.length && !s.settings.languages.includes(LANGS[n % 6]!)) return false;
       if (groups.has('activity') && s.settings.activity) {

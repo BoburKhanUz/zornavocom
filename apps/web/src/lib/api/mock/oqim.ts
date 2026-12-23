@@ -23,8 +23,8 @@ export const OQIM_MOCK_KEY = 'zv-oqim-mock';
 interface OqimMockState {
   access?: OqimAccessMode;
   premium?: boolean;
-  /** Hech narsa mos kelmaydi — "filtrlar yumshatildi" holatini ko'rsatish uchun. */
-  empty?: boolean;
+  /** `true` — to'rt filtr birga mos kelmaydi ("filtrlar yumshatildi"); `'none'` — umuman trek yo'q ("mos trek topilmadi"). */
+  empty?: boolean | 'none';
 }
 export function readOqimMock(): OqimMockState {
   try {
@@ -85,7 +85,7 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
     const relaxed: OqimFilterGroup[] = [];
     const empty = readOqimMock().empty;
     const pool = () =>
-      TRACKS.filter((t) => !s.excluded.has(t.n) && !dislikes.has(ids.track(t.n)) && !(empty && groups.size === 4) && matches(t, s.settings, groups));
+      TRACKS.filter((t) => !s.excluded.has(t.n) && !dislikes.has(ids.track(t.n)) && empty !== 'none' && !(empty && groups.size === 4) && matches(t, s.settings, groups));
     let candidates = pool();
     for (const g of order) {
       if (candidates.length >= Math.min(limit, 3)) break;

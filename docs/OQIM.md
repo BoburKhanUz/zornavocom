@@ -191,6 +191,6 @@ ham chiqarib tashlanadi.
 
 ## Mock rejim
 
-Web va expo web mock'i `localStorage['zv-oqim-mock']` kalitini o'qiydi: `{ "access": "premium" | "tuning_premium" | "all", "premium": true, "empty": true }`.
-Standart qiymat — `access: 'all'`, ya'ni namoyishda funksiya ochiq. `empty: true` "mos trek yo'q, filtrlar
-yumshatildi" holatini ko'rsatish uchun.
+Web va expo web mock'i `localStorage['zv-oqim-mock']` kalitini o'qiydi: `{ "access": "premium" | "tuning_premium" | "all", "premium": true, "empty": true | "none" }`.
+Standart qiymat — `access: 'all'`, ya'ni namoyishda funksiya ochiq. `empty: true` "filtrlar yumshatildi" holatini,
+`empty: "none"` esa "mos trek topilmadi" holatini ko'rsatish uchun.

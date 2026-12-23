@@ -92,7 +92,7 @@ export function OqimHero() {
           <Text variant="caption" color={colors.textSecondary} style={styles.center}>
             {t('lockedHint')}
           </Text>
-          <Button title={t('locked')} icon="lock-closed" size="sm" onPress={() => router.push('/premium')} testID="oqim-premium-cta" />
+          <Button title={t('locked')} icon="lock-closed" size="sm" onPress={() => router.push('/premium')} style={styles.selfCenter} testID="oqim-premium-cta" />
         </View>
       ) : (
         <>
@@ -111,6 +111,7 @@ export function OqimHero() {
             kind="secondary"
             size="sm"
             onPress={() => (access.authed ? setSheet(true) : requireLogin())}
+            style={styles.selfCenter}
             testID="oqim-tune"
           />
           {noMatch ? (
@@ -119,7 +120,7 @@ export function OqimHero() {
               <Text variant="caption" color={colors.textSecondary}>
                 {t('noMatchHint')}
               </Text>
-              <Button title={t('reset')} kind="ghost" size="sm" onPress={() => void begin(OQIM_DEFAULT_SETTINGS)} />
+              <Button title={t('reset')} kind="ghost" size="sm" onPress={() => void begin(OQIM_DEFAULT_SETTINGS)} style={styles.selfCenter} />
             </View>
           ) : sessionId && active && relaxed.length > 0 ? (
             <Text variant="caption" color={colors.textMuted} style={styles.center} accessibilityLiveRegion="polite" testID="oqim-relaxed">
@@ -158,6 +159,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   center: { textAlign: 'center' },
+  selfCenter: { alignSelf: 'center' },
   btnWrap: { width: SIZE, height: SIZE, marginVertical: 18 },
   btn: {
     width: SIZE,
@@ -176,5 +178,5 @@ const styles = StyleSheet.create({
   lockedBox: { alignItems: 'center', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   chip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.04)' },
-  noMatch: { alignItems: 'center', gap: 4, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  noMatch: { alignSelf: 'stretch', alignItems: 'center', gap: 4, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
 });
