@@ -222,7 +222,9 @@ jobs:
           "$ADB" logcat -d -v time > shots-logcat.txt || true
           "$ADB" logcat -b crash -d -v time > crash-logcat.txt || true
           ls -la shots
-          if [ -s crash-logcat.txt ]; then echo "::error::Kirish/ijro paytida ilova yiqildi"; head -80 crash-logcat.txt; exit 1; fi
+          # Crash buferida emulyatorning o'z ilovalari (masalan Google qidiruv) ham chiqadi — faqat bizning paket hisobga olinadi.
+          if grep -q "$PKG" crash-logcat.txt; then echo "::error::Kirish/ijro paytida ilova yiqildi"; grep -A 60 "$PKG" crash-logcat.txt | head -80; exit 1; fi
+          if [ -s crash-logcat.txt ]; then echo "::warning::Crash buferida boshqa ilova yozuvi bor (bizniki emas)"; head -5 crash-logcat.txt; fi
 
       - name: Smoke natijalari
         if: always()
