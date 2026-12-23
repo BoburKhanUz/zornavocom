@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, Stack, ThemeProvider, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { adController, refreshAdEntitlements } from '@/ads';
 import { api, onMfaRequired, onSessionEnd } from '@/api';
 import { openNotificationTarget } from '@/features/notifications/openNotification';
 import { queryClient } from '@/api/hooks';
+import { AnimatedSplash, splashIntroPlayed } from '@/components/brand/AnimatedSplash';
 import { BottomChrome } from '@/components/chrome/BottomChrome';
 import { FullPlayer } from '@/components/player/FullPlayer';
 import { SheetHost } from '@/components/sheets/SheetHost';
@@ -159,11 +160,15 @@ export default function RootLayout() {
   useListenerWiring();
 
   const ready = (fontsLoaded || Boolean(fontError)) && authStatus !== 'loading';
+  // Sovuq start: native splash (faqat belgi) → animatsion intro (AnimatedSplash o'zi native splashni yashiradi).
+  // Fondan qaytish / issiq deep link'da intro yo'q — splash odatdagidek tayyor bo'lganda yashiriladi.
+  const [intro, setIntro] = useState(() => !splashIntroPlayed());
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready]);
+    if (ready && !intro) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, intro]);
+  const splash = intro ? <AnimatedSplash ready={ready} onDone={() => setIntro(false)} /> : null;
 
-  if (!fontsLoaded && !fontError) return null;
+  if (!fontsLoaded && !fontError) return <View style={styles.root}>{splash}</View>;
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -190,6 +195,7 @@ export default function RootLayout() {
               <RadioAutoTopUp />
               <OqimAutoTopUp />
               <AppUpdateGate />
+              {splash}
             </View>
           </ThemeProvider>
         </QueryClientProvider>

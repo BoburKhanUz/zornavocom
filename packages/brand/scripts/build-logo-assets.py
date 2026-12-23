@@ -779,10 +779,161 @@ ROUNDED_R = 0.225
 NOTIF_W = 0.86       # bildirishnoma ikonkasi (oq siluet)
 H_CAP = 0.47         # gorizontal lockup: yozuvning bosh harf balandligi = 0.47 × belgi balandligi
 H_GAP = 0.22         # gorizontal lockup: belgi va yozuv orasidagi masofa = 0.22 × belgi balandligi
-# Vertikal lockup (eni — kanvas ulushi). Splash: kontent burchaklari markazdan ≤ ~400 px (1024 kanvasda),
-# ya'ni Android 12+ splash ikonka niqobi (ichki doira) ichida qoladi.
-SPLASH = dict(mark_w=0.46, word_w=0.5, gap=0.06)
+# Native splash: faqat belgi (yozuvsiz — Android 12+ ikonka niqobi hech narsani kesmasin, yozuv esa JS intro'da katta
+# chiqadi). Belgi markazdan ≤ 0.38·kanvas (1024 da ≈ 389 px) radiusda. expo-splash-screen rasmni `imageWidth` dp
+# (SPLASH_DP) kvadratga joylaydi va 288 dp kanvas markaziga qo'yadi; Android 12+ niqobi — 192 dp diametrli doira
+# (radius 96 dp), belgi esa 0.38·200 = 76 dp radiusda.
+SPLASH_DP = 200          # apps/mobile/app.config.ts → expo-splash-screen `imageWidth` bilan bir xil bo'lishi shart
+SPLASH_MARK_R = 0.38
+# JS intro (apps/mobile/src/components/brand/AnimatedSplash.tsx): katta yozuv eni ≤ 340 dp.
+INTRO_WORD_DP = 340
 OG = dict(mark_w=0.5, word_w=0.62, gap=0.075)
+
+
+def _subpaths(d: str) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """SVG path (faqat absolyut M/L/C/Z) → [(subpath, bbox)]; bbox nazorat nuqtalari bo'yicha (taxminiy, yetarli)."""
+    import re
+
+    out = []
+    for sp in re.findall(r'M[^M]*', d):
+        v = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', sp)]
+        xs, ys = v[0::2], v[1::2]
+        out.append((sp, (min(xs), min(ys), max(xs), max(ys))))
+    return out
+
+
+def wordmark_letter_groups(wm: dict) -> list[str]:
+    """`letters` ni harflarga ajratadi (teshiklar o'z harfiga), chapdan o'ngga tartibda: Z O R N A V O."""
+    sps = _subpaths(wm['letters'])
+
+    def inside(a, b):  # a bbox b ichidami
+        return a[0] >= b[0] - 0.5 and a[1] >= b[1] - 0.5 and a[2] <= b[2] + 0.5 and a[3] <= b[3] + 0.5 and a != b
+
+    outers = [(d, bb) for d, bb in sps if not any(inside(bb, o) for _, o in sps)]
+    groups = []
+    for d, bb in sorted(outers, key=lambda t: t[1][0]):
+        holes = [hd for hd, hb in sps if inside(hb, bb)]
+        groups.append(''.join([d, *holes]))
+    return groups
+
+
+def export_splash_intro(model: dict, wm: dict, mk: Mark, mob: Path) -> None:
+    """JS intro aktivlari (assets/brand/splash/*) va ularning geometriyasi (splashGeometry.ts).
+
+    - mark{,@2x,@3x}.png — native splash bilan aynan bir xil kompozitsiya (SPLASH_DP kvadrat, belgi SPLASH_MARK_R),
+      shuning uchun native splashdan JS ga o'tishda belgi bir pikselga ham siljimaydi;
+    - play{,@2x,@3x}.png — Play uchburchagining oq silueti (xuddi shu kanvasda): oltin nur o'tishi uchun;
+    - glow.png — yumshoq oltin radial nur (belgi orqasida);
+    - letter-1..7{,@2x,@3x}.png va tick{,@2x,@3x}.png — katta yozuv: har bir harf va oltin ʻ alohida
+      (harflar ketma-ket chiqadi, ʻ oxirida tushib joyiga o'rnashadi). Kesish to'rtburchaklari 1x pikselda
+      butun son, shuning uchun @2x/@3x ham aynan mos keladi.
+    """
+    print('export: splash intro (apps/mobile/assets/brand/splash)')
+    out = mob / 'brand/splash'
+    for old in out.glob('*.png'):
+        old.unlink()
+    # Belgi va Play silueti (kadr birligi → kanvas pikseli; Mark.place bilan bir xil transformatsiya).
+    s = model['size']
+    gold = model['gold']
+    for mult in (1, 2, 3):
+        sfx = '' if mult == 1 else f'@{mult}x'
+        C = SPLASH_DP * mult
+        save(mk.place(C, None, radius=SPLASH_MARK_R), out / f'mark{sfx}.png')
+        side = max(1, round(mk.img.width * SPLASH_MARK_R * C / mk.rmax))
+        f2c = side / mk.img.width * mk.k
+        off = (C - side) / 2
+        play = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {C} {C}" width="{C}" height="{C}">'
+                f'<defs><clipPath id="c"><rect x="{gold["clipX"]}" y="0" width="{s}" height="{s}"/></clipPath></defs>'
+                f'<g transform="translate({off:.3f} {off:.3f}) scale({f2c:.6f})">'
+                f'<path clip-path="url(#c)" fill="#ffffff" d="{gold["d"]}"/></g></svg>')
+        img = svg_png(play, C)
+        save(img, out / f'play{sfx}.png')
+        if mult == 1:
+            a = np.array(img)[..., 3] > 8
+            ys, xs = np.nonzero(a)
+            play_box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+            m = np.array(mk.place(C, None, radius=SPLASH_MARK_R))[..., 3] > 8
+            ys, xs = np.nonzero(m)
+            mark_box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+
+    # Oltin nur: gauss, alfa ≤ 0.5, chetida 0; 8-bitli bosqichlar ko'rinmasligi uchun yengil dither.
+    G = 512
+    yy, xx = np.mgrid[0:G, 0:G] + 0.5
+    r = np.hypot(xx - G / 2, yy - G / 2) / (G / 2)
+    alpha = 0.5 * np.exp(-(r / 0.42) ** 2) * np.clip(1 - r, 0, 1) ** 0.5
+    rng = np.random.default_rng(7)
+    a8 = np.clip(alpha * 255 + rng.uniform(-0.5, 0.5, alpha.shape), 0, 255).round().astype(np.uint8)
+    gr, gg, gb = (int(GOLD[i:i + 2], 16) for i in (1, 3, 5))
+    glow = np.dstack([np.full_like(a8, gr), np.full_like(a8, gg), np.full_like(a8, gb), a8])
+    save(Image.fromarray(glow, 'RGBA'), out / 'glow.png')
+
+    # Katta yozuv: 1x kanvas INTRO_WORD_DP × H (wordmark birligi → px: k).
+    k1 = INTRO_WORD_DP / wm['width']
+    H1 = int(np.ceil(wm['height'] * k1))
+    groups = wordmark_letter_groups(wm)
+    parts = [(f'letter-{i + 1}', f'<g fill="{WHITE}" fill-rule="evenodd"><path d="{d}"/></g>') for i, d in enumerate(groups)]
+    parts.append(('tick', f'<g fill="{GOLD_BAR}"><path d="{wm["bar"]}"/></g>'))
+    rects = {}
+    for name, body in parts:
+        full1 = svg_png(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {INTRO_WORD_DP} {H1}">'
+                        f'<g transform="scale({k1:.6f})">{body}</g></svg>', INTRO_WORD_DP, H1)
+        ys, xs = np.nonzero(np.array(full1)[..., 3] > 0)
+        x0, y0 = max(0, int(xs.min()) - 1), max(0, int(ys.min()) - 1)
+        x1, y1 = min(INTRO_WORD_DP, int(xs.max()) + 2), min(H1, int(ys.max()) + 2)
+        rects[name] = [x0, y0, x1 - x0, y1 - y0]
+        for mult in (1, 2, 3):
+            sfx = '' if mult == 1 else f'@{mult}x'
+            W, Hh = INTRO_WORD_DP * mult, H1 * mult
+            full = svg_png(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {INTRO_WORD_DP} {H1}">'
+                           f'<g transform="scale({k1:.6f})">{body}</g></svg>', W, Hh)
+            save(full.crop((x0 * mult, y0 * mult, x1 * mult, y1 * mult)), out / f'{name}{sfx}.png')
+    print(f'  harflar: {len(groups)} (+ ʻ)')
+
+    def rect_ts(name):
+        x, y, w, h = rects[name]
+        return f'{{ x: {x}, y: {y}, w: {w}, h: {h}, source: require(\'../../../assets/brand/splash/{name}.png\') }}'
+
+    letters_ts = ',\n    '.join(rect_ts(f'letter-{i + 1}') for i in range(len(groups)))
+    ts = f'''/**
+ * AVTOMATIK YARATILGAN: `python3 packages/brand/scripts/build-logo-assets.py export`. Qo'lda tahrirlamang.
+ * Animatsion splash (AnimatedSplash.tsx) aktivlarining geometriyasi — assets/brand/splash/* bilan birga yaratiladi.
+ */
+import type {{ ImageSourcePropType }} from 'react-native';
+
+export interface SplashPart {{
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  source: ImageSourcePropType;
+}}
+
+/** Native splash rasmi tomoni (dp) — app.config.ts dagi expo-splash-screen `imageWidth` bilan bir xil. */
+export const SPLASH_IMAGE_DP = {SPLASH_DP};
+
+/** Belgi kanvasi (SPLASH_IMAGE_DP kvadrat, dp): belgi va Play uchburchagining chegaralari [x0, y0, x1, y1]. */
+export const splashMark = {{
+  source: require('../../../assets/brand/splash/mark.png') as ImageSourcePropType,
+  play: require('../../../assets/brand/splash/play.png') as ImageSourcePropType,
+  glow: require('../../../assets/brand/splash/glow.png') as ImageSourcePropType,
+  markBox: [{', '.join(map(str, mark_box))}] as const,
+  playBox: [{', '.join(map(str, play_box))}] as const,
+}};
+
+/** Katta yozuv: kanvas {INTRO_WORD_DP}×{H1} (1x px); harflar (chapdan o'ngga) va oltin ʻ — kanvasdagi to'rtburchaklari. */
+export const splashWordmark: {{ width: number; height: number; letters: SplashPart[]; tick: SplashPart }} = {{
+  width: {INTRO_WORD_DP},
+  height: {H1},
+  letters: [
+    {letters_ts},
+  ],
+  tick: {rect_ts('tick')},
+}};
+'''
+    gpath = ROOT / 'apps/mobile/src/components/brand/splashGeometry.ts'
+    gpath.parent.mkdir(parents=True, exist_ok=True)
+    gpath.write_text(ts)
+    print('  ', gpath.relative_to(ROOT))
 
 
 def stage_export() -> None:
@@ -802,7 +953,7 @@ def stage_export() -> None:
     save(icon, mob / 'icon.png', rgb=True)
     save(mk.place(1024, None, radius=ADAPTIVE_R), mob / 'adaptive-icon.png')
     save(mk.place(1024, None, radius=ADAPTIVE_R, flat=True), mob / 'adaptive-icon-monochrome.png')
-    save(raster_vertical_lockup(model, wm, mk, 1024, **SPLASH), mob / 'splash-icon.png')
+    save(mk.place(1024, None, radius=SPLASH_MARK_R), mob / 'splash-icon.png')
     save(mk.place(96, None, width=NOTIF_W, flat=True), mob / 'notification-icon.png')
     save(rounded(mk.place(48, black, width=ROUNDED_W), ROUNDED_R), mob / 'favicon.png')
     for mult in (1, 2, 3):  # ilova ichidagi belgi (40pt), RN @2x/@3x qoidasi
@@ -816,6 +967,8 @@ def stage_export() -> None:
         suffix = '' if mult == 1 else f'@{mult}x'
         h = 19 * mult
         save(svg_png(LOGO / 'wordmark.svg', round(h * _vb[2] / _vb[3]), h), mob / f'brand/wordmark{suffix}.png')
+
+    export_splash_intro(model, wm, mk, mob)
 
     print('export: web / studio / admin')
     favicon_src = rounded(mk.place(256, black, width=ROUNDED_W), ROUNDED_R)

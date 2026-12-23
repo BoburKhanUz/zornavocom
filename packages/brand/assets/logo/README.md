@@ -58,7 +58,8 @@ yaratiladi — qo'lda tahrirlamang, skriptni qayta ishga tushiring.
 | iOS ikonka | `apps/mobile/assets/icon.png` | 1024, alfa kanalsiz, to'liq kvadrat (iOS o'zi yumaloqlaydi), belgi 62% |
 | Android adaptive | `apps/mobile/assets/adaptive-icon.png` + `backgroundColor` `#09090b` | Belgi markazdan ≤ 0.295·kanvas radiusda (xavfsiz zona 66/108 dp = 0.306) — doira, tomchi, squircle, yumaloq kvadrat niqoblari kesmaydi |
 | Android 13 monoxrom | `apps/mobile/assets/adaptive-icon-monochrome.png` | Oq siluet, foreground bilan bir xil joylashuv |
-| Splash | `apps/mobile/assets/splash-icon.png`, `imageWidth: 200` | Belgi + yozuv kvadratning ichki doirasida (Android 12+ splash ikonka niqobi) |
+| Splash (native) | `apps/mobile/assets/splash-icon.png`, `imageWidth: 200` | Faqat belgi, markazdan ≤ 0.38·kanvas (76 dp < Android 12+ niqobi 96 dp) |
+| Splash (intro) | `apps/mobile/assets/brand/splash/*` + `src/components/brand/splashGeometry.ts` | Animatsion intro: belgi (native bilan bir xil kanvas), Play silueti (nur), oltin nur, katta yozuv harflari va `ʻ` alohida (≤ 340 dp) |
 | Bildirishnoma | `apps/mobile/assets/notification-icon.png` (96 px), rang `#facc15` | Oq siluet, shaffof fon |
 | Ilova ichida | `apps/mobile/assets/brand/mark{,@2x,@3x}.png` | `ZornavoMark` komponenti (40 pt) |
 | Web/Studio/Admin | `public/icon.svg`, `public/favicon.ico` (16/32/48), apple-touch-icon 180 | Qora yumaloq kvadrat (favicon), to'liq kvadrat (Apple) |

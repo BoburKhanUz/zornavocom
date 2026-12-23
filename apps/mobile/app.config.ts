@@ -98,7 +98,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#facc15' }],
     [
       'expo-splash-screen',
-      // splash-icon.png: belgi + "ZoʻrNavo" yozuvi kvadrat ichidagi doirada (Android 12+ ikonka niqobi kesmasligi uchun).
+      // splash-icon.png: faqat belgi (radius 76 dp < Android 12+ niqobi 96 dp — hech narsa kesilmaydi). Katta yozuv va
+      // animatsiya — JS intro'da (src/components/brand/AnimatedSplash.tsx), u aynan shu joy/o'lchamdan boshlanadi.
+      // imageWidth = SPLASH_IMAGE_DP (splashGeometry.ts); o'zgartirilsa build-logo-assets.py dagi SPLASH_DP ham.
       { backgroundColor: BG, image: './assets/splash-icon.png', imageWidth: 200 },
     ],
     'expo-status-bar',
