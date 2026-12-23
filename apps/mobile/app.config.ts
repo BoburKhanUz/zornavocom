@@ -95,6 +95,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     './plugins/with-track-player',
+    // Local native modullar (modules/zornavo-*): offline loopback (faqat 127.0.0.1 uchun http), rington ruxsatlari.
+    ['./plugins/with-zornavo-native', { allowCleartextAll: !IS_PROD }],
   ],
   experiments: { typedRoutes: false },
   extra: { appEnv: APP_ENV },

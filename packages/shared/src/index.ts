@@ -30,3 +30,4 @@ export * from './contracts/listener-parity';
 export * from './contracts/play-reporting';
 export * from './contracts/account';
 export * from './contracts/oqim';
+export * from './contracts/audio-effects';

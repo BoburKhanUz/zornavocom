@@ -1,5 +1,7 @@
 import { getRandomBytes } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
+import { nativeOffline } from '../../../modules/zornavo-offline';
+import { offlineRecheckMs } from '@/features/offlineLicense';
 import { secureStorage } from '../secure/secureStorage';
 import { createInstallKeyProvider } from './crypto';
 import { createOfflineStore, type OfflineFs } from './store';
@@ -37,6 +39,9 @@ export function getOfflineStore() {
     fs: nativeFs,
     keys: createInstallKeyProvider(secureStorage, getRandomBytes),
     random: getRandomBytes,
+    // Native loopback shifr ochuvchi (dev client / store build); Expo Go'da null — vaqtinchalik nusxa fallback'i.
+    native: nativeOffline,
+    recheckMs: offlineRecheckMs,
   });
   return store;
 }

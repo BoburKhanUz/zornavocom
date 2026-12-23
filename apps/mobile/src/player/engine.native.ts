@@ -7,6 +7,7 @@ import TrackPlayer, {
   type Track,
 } from 'react-native-track-player';
 import { logger } from '@/lib/logger';
+import { fadeMultiplier, inFadeWindow, wasAutoAdvance } from './crossfade';
 import { normalizationVolume } from './loudness';
 import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RepeatMode } from './types';
 
@@ -55,11 +56,45 @@ export function createNativeEngine(): PlayerEngine {
   const listeners = new Set<(e: EngineEvent) => void>();
   const emit = (e: EngineEvent) => listeners.forEach((l) => l(e));
   let normalize = true;
+  /** Joriy trekning normallashtirish balandligi (crossfade ko'paytuvchisidan oldin). */
+  let baseVolume = 1;
   /** Har trek almashganda — uning `gainDb` bo'yicha balandlik (faqat pasaytirish, RNTP volume ≤ 1). */
-  const applyGain = (track: Track | undefined) =>
-    TrackPlayer.setVolume(normalizationVolume(track?.gainDb as number | null | undefined, normalize)).catch((e) =>
-      logger.debug('setVolume', e),
-    );
+  const applyGain = (track: Track | undefined) => {
+    baseVolume = normalizationVolume(track?.gainDb as number | null | undefined, normalize);
+    return applyVolume();
+  };
+
+  // Crossfade (bitta pleyer): trek oxirida pasaytirish, avtomatik o'tishdan keyin ko'tarish — `crossfade.ts`.
+  let crossfadeSec = 0;
+  let playing = false;
+  let last = { position: 0, duration: 0, at: Date.now() };
+  let autoStartAt: number | null = null;
+  let fadeTimer: ReturnType<typeof setInterval> | null = null;
+  let lastVolume = -1;
+  const fadeInput = () => {
+    const elapsed = playing ? (Date.now() - last.at) / 1000 : 0;
+    return {
+      crossfadeSec,
+      position: Math.min(last.position + elapsed, last.duration || Infinity),
+      duration: last.duration,
+      sinceAutoStart: autoStartAt === null ? null : (Date.now() - autoStartAt) / 1000,
+    };
+  };
+  function applyVolume() {
+    const v = Math.max(0, Math.min(1, baseVolume * fadeMultiplier(fadeInput())));
+    if (Math.abs(v - lastVolume) < 0.005) return Promise.resolve();
+    lastVolume = v;
+    return TrackPlayer.setVolume(v).catch((e) => logger.debug('setVolume', e));
+  }
+  const updateFadeTimer = () => {
+    const active = crossfadeSec > 0 && playing && inFadeWindow(fadeInput());
+    if (active && !fadeTimer) fadeTimer = setInterval(() => void applyVolume(), 100);
+    if (!active && fadeTimer) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+    void applyVolume();
+  };
 
   async function doSetup() {
     try {
@@ -74,14 +109,27 @@ export function createNativeEngine(): PlayerEngine {
       compactCapabilities: [Capability.Play, Capability.Pause, Capability.SkipToNext],
       progressUpdateEventInterval: 1,
     });
-    TrackPlayer.addEventListener(Event.PlaybackState, ({ state }) => emit({ type: 'state', state: mapState(state) }));
+    TrackPlayer.addEventListener(Event.PlaybackState, ({ state }) => {
+      const mapped = mapState(state);
+      if (playing !== (mapped === 'playing')) {
+        last = { ...fadeInput(), at: Date.now() };
+        playing = mapped === 'playing';
+        updateFadeTimer();
+      }
+      emit({ type: 'state', state: mapped });
+    });
     TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, ({ index, track }) => {
+      autoStartAt = crossfadeSec > 0 && wasAutoAdvance(fadeInput().position, last.duration, crossfadeSec) ? Date.now() : null;
+      last = { position: 0, duration: Number(track?.duration) || 0, at: Date.now() };
       void applyGain(track);
+      updateFadeTimer();
       if (typeof index === 'number') emit({ type: 'trackChanged', index });
     });
-    TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, ({ position, duration, buffered }) =>
-      emit({ type: 'progress', position, duration, buffered }),
-    );
+    TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, ({ position, duration, buffered }) => {
+      last = { position, duration, at: Date.now() };
+      if (crossfadeSec > 0) updateFadeTimer();
+      emit({ type: 'progress', position, duration, buffered });
+    });
     TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => emit({ type: 'queueEnded' }));
     TrackPlayer.addEventListener(Event.PlaybackError, ({ message }) => emit({ type: 'error', message }));
   }
@@ -132,7 +180,13 @@ export function createNativeEngine(): PlayerEngine {
     },
     play: () => TrackPlayer.play(),
     pause: () => TrackPlayer.pause(),
-    seekTo: (s) => TrackPlayer.seekTo(s),
+    async seekTo(s) {
+      await TrackPlayer.seekTo(s);
+      last = { ...last, position: s, at: Date.now() };
+      // Qo'lda o'tkazilganda fade-in to'xtaydi (aks holda boshida jim bo'lib qolardi).
+      autoStartAt = null;
+      if (crossfadeSec > 0) updateFadeTimer();
+    },
     async setRepeat(mode) {
       await ensure();
       await TrackPlayer.setRepeatMode(REPEAT[mode]);
@@ -140,6 +194,11 @@ export function createNativeEngine(): PlayerEngine {
     async setNormalize(enabled) {
       normalize = enabled;
       if (ready) await applyGain(await TrackPlayer.getActiveTrack());
+    },
+    async setCrossfade(sec) {
+      crossfadeSec = Math.max(0, sec);
+      if (crossfadeSec === 0) autoStartAt = null;
+      if (ready) updateFadeTimer();
     },
     async reset() {
       if (ready) await TrackPlayer.reset();

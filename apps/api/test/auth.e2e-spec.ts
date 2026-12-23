@@ -223,6 +223,7 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     const pub = (await http({ method: 'GET', url: '/settings/public' })).json();
     expect(pub.min_play_seconds).toBe(31);
     expect(pub.platform_share_bps).toBeUndefined();
+    expect(pub.offline_recheck_days).toBe(7);
 
     expect((await http({ method: 'PUT', url: '/admin/settings/min_play_seconds', headers: bearer(at), payload: { value: -1 } })).statusCode).toBe(400);
 

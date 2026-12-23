@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.zornavooffline'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.zornavooffline"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  // ZDL2 test vektorlari JS/Kotlin/Swift uchun bitta fayl: modules/zornavo-offline/test-vectors/zdl2-vectors.json
+  sourceSets {
+    test.resources.srcDirs += ['../test-vectors']
+  }
+  testOptions {
+    unitTests.returnDefaultValues = false
+  }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  // Android'ning org.json stub'lari JVM unit testlarida ishlamaydi — haqiqiy implementatsiya.
+  testImplementation 'org.json:json:20240303'
+}

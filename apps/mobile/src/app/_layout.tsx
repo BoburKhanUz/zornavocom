@@ -1,3 +1,4 @@
+import NetInfo from '@react-native-community/netinfo';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_900Black, useFonts } from '@expo-google-fonts/inter';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, Stack, ThemeProvider, router, usePathname } from 'expo-router';
@@ -23,6 +24,7 @@ import { useDownloads } from '@/lib/offline/downloads';
 import { listenNotificationOpens, syncPushToken } from '@/lib/push';
 import { handlePushOpen } from '@/features/notifications/pushOpen';
 import { bindOfflinePlayback } from '@/features/offlinePlayback';
+import { scheduleOfflineRecheck } from '@/features/offlineLicense';
 import { AppUpdateGate } from '@/features/listener/AppUpdateGate';
 import { useListenerWiring } from '@/features/listener/wiring';
 import { offlineWindow, playerEngine, playerStore } from '@/player';
@@ -108,6 +110,13 @@ function useAppWiring() {
     void useLibrary.getState().hydrateLikes();
     void useLibrary.getState().syncPlaylists();
     void useDownloads.getState().hydrateAndValidate();
+    // Offline litsenziyalar: `offline_recheck_days` oralig'ida onlayn qayta tekshiruv (oldinga chiqqanda / tarmoq qaytganda).
+    const detachOfflineRecheck = scheduleOfflineRecheck({
+      isDue: () => useDownloads.getState().validationDue(),
+      validate: () => useDownloads.getState().hydrateAndValidate(),
+      appState: AppState,
+      netInfo: NetInfo,
+    });
     syncPushToken();
     // Reklama: chastota va "reklama yo'q" (premium / ads_enabled=false) serverdan; ilova oldinga chiqqanda yangilanadi.
     void refreshAdEntitlements();
@@ -117,6 +126,7 @@ function useAppWiring() {
     const unlisten = listenNotificationOpens((data) => handlePushOpen(data, queryClient, { ...PUSH_OPEN_DEPS }));
     return () => {
       unlisten();
+      detachOfflineRecheck();
       detachAds();
       appState.remove();
       adController.applyEntitlements(null);
