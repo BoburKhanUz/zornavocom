@@ -39,7 +39,7 @@ export class UsernamesController {
     return this.usernames.availability(user.id, q.username);
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Put('me/username')
   @ApiZodBody(setUsernameSchema)
   @ApiZodResponse(usernameStatusSchema)
