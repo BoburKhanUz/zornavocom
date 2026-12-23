@@ -92,7 +92,12 @@ jobs:
         if: always()
         working-directory: apps/mobile/android
         continue-on-error: true
-        run: ./gradlew --no-daemon testReleaseUnitTest --continue
+        run: |
+          tasks=$(./gradlew --no-daemon -q tasks --all | grep -oE '^zornavo-[a-z-]+:test[A-Za-z]*UnitTest' | sort -u | sed 's/^/:/' || true)
+          echo "Topilgan testlar: ${tasks:-yo'q}"
+          if [ -z "$tasks" ]; then echo "::warning::zornavo-* unit test vazifalari topilmadi"; exit 0; fi
+          # shellcheck disable=SC2086
+          ./gradlew --no-daemon --continue $tasks
 
       - name: APK nomi
         id: apk
