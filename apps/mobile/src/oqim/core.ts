@@ -25,14 +25,17 @@ export interface OqimPlayerState {
 }
 export interface OqimPlayer {
   getState(): OqimPlayerState;
-  playQueue(tracks: TrackSummary[], contextId: string): Promise<void>;
+  /** `seedTitle` — "Shu trekdan to'lqin" (manba nomi "To'lqin: {trek}"). */
+  playQueue(tracks: TrackSummary[], contextId: string, seedTitle?: string): Promise<void>;
+  /** Joriy trek to'xtamaydi: undan keyingi navbat oqim treklari bilan almashtiriladi va kontekst oqimga o'tadi. */
+  continueWith(tracks: TrackSummary[], contextId: string, seedTitle: string): Promise<void>;
   append(tracks: TrackSummary[]): Promise<void>;
   /** Foydalanuvchi skipi (skip limiti hisoblanadi); false — limit tugagan. */
   skip(): Promise<boolean>;
   removeAt(index: number): Promise<void>;
 }
 export interface OqimDeps {
-  start(settings: OqimSettings): Promise<OqimBatch>;
+  start(settings: OqimSettings, seedTrackId?: string): Promise<OqimBatch>;
   next(sid: string): Promise<OqimBatch>;
   feedback(sid: string, body: OqimFeedback): Promise<OqimFeedbackResult>;
   setDislike(trackId: string, on: boolean): Promise<unknown>;
@@ -45,6 +48,8 @@ interface OqimState {
   relaxed: OqimFilterGroup[];
   fetching: boolean;
   starting: boolean;
+  /** Joriy sessiya urug' trekdan boshlanganmi ("Shu trekdan to'lqin"). */
+  seedTrackId: string | null;
 }
 export const useOqim = create<OqimState>()(() => ({
   sessionId: null,
@@ -52,6 +57,7 @@ export const useOqim = create<OqimState>()(() => ({
   relaxed: [],
   fetching: false,
   starting: false,
+  seedTrackId: null,
 }));
 
 export function isOqimState(p: Pick<OqimPlayerState, 'playSource' | 'contextId'>): boolean {
@@ -66,9 +72,29 @@ export function createOqim(deps: OqimDeps) {
     useOqim.setState({ starting: true, settings });
     try {
       const batch = await deps.start(settings);
-      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed });
+      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: null });
       if (batch.tracks.length) await deps.player.playQueue(batch.tracks, oqimContextId(batch.sessionId));
       return { count: batch.tracks.length, relaxed: batch.relaxed };
+    } finally {
+      useOqim.setState({ starting: false });
+    }
+  }
+
+  /**
+   * "Shu trekdan to'lqin": oqim urug' trek atrofida. Urug' hozir ijroda bo'lsa — to'xtamaydi, undan keyingi navbat
+   * oqim bilan almashtiriladi; aks holda urug' + oqim treklari ijro etiladi. Server urug'ni to'plamga qo'shmaydi.
+   */
+  async function startFromTrack(seed: TrackSummary, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+    useOqim.setState({ starting: true, settings });
+    try {
+      const batch = await deps.start(settings, seed.id);
+      const tracks = batch.tracks.filter((t) => t.id !== seed.id);
+      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: seed.id });
+      const ctx = oqimContextId(batch.sessionId);
+      const p = deps.player.getState();
+      if (p.queue[p.index]?.id === seed.id) await deps.player.continueWith(tracks, ctx, seed.title);
+      else await deps.player.playQueue([seed, ...tracks], ctx, seed.title);
+      return { count: tracks.length, relaxed: batch.relaxed };
     } finally {
       useOqim.setState({ starting: false });
     }
@@ -149,6 +175,6 @@ export function createOqim(deps: OqimDeps) {
     for (let i = s.queue.length - 1; i > s.index; i--) if (s.queue[i]!.id === trackId) await deps.player.removeAt(i);
   }
 
-  return { start, topUp, observe, rejectCurrent, dislikeTrack };
+  return { start, startFromTrack, topUp, observe, rejectCurrent, dislikeTrack };
 }
 export type OqimController = ReturnType<typeof createOqim>;

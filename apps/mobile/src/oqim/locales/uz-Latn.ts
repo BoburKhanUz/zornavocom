@@ -60,6 +60,11 @@ const uzLatn = {
   "dislikedToast": "Bu trek endi tavsiya qilinmaydi",
   "lessToast": "Bunday treklar kamroq bo‘ladi",
   "startError": "To‘lqinni boshlab bo‘lmadi",
+  "seedSource": "To‘lqin: {{title}}",
+  "fromTrack": "Shu trekdan to‘lqin",
+  "fromTrackHint": "Shunga o‘xshash treklardan cheksiz oqim",
+  "fromTrackActive": "To‘lqin davom etmoqda",
+  "fromTrackStarted": "To‘lqin boshlandi: «{{title}}»",
   "actionsLabel": "To‘lqin amallari",
   "palette": {
     "default": "Oltin oqim",

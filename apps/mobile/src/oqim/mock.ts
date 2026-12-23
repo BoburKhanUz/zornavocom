@@ -51,7 +51,7 @@ export interface OqimMockCtx {
 export function createOqimMock() {
   let seq = 0;
   const prefs = new Map<string, { settings: OqimSettings; updatedAt: string | null }>();
-  const sessions = new Map<string, { userId: string; settings: OqimSettings; seen: Set<string>; excluded: Set<string> }>();
+  const sessions = new Map<string, { userId: string; settings: OqimSettings; seen: Set<string>; excluded: Set<string>; seed: TrackSummary | null }>();
   const dislikes = new Map<string, Map<string, string>>();
   const myDislikes = (u: string) => dislikes.get(u) ?? (dislikes.set(u, new Map()), dislikes.get(u)!);
   const isDefault = (s: OqimSettings) => !s.activity && s.familiarity === 'mixed' && !s.moods.length && !s.languages.length;
@@ -89,13 +89,18 @@ export function createOqimMock() {
       fresh = c;
     }
     const out: TrackSummary[] = [];
-    for (const t of [...fresh].sort(() => Math.random() - 0.5)) {
+    // Urug' trek: shu artist, so'ng shu albom/feat. ijrochilari oldinda (haqiqiy og'irliklar — serverda).
+    const seed = s.seed;
+    const near = (t: TrackSummary) =>
+      !seed ? 0 : (t.artists.some((a) => a.id === seed.artists[0]?.id) ? 2 : 0) + (t.album && t.album.id === seed.album?.id ? 1 : 0) + (t.artists.some((a) => seed.artists.some((b) => b.id === a.id)) ? 0.5 : 0);
+    const shuffled = [...fresh].map((t) => ({ t, k: near(t) + Math.random() * 0.9 })).sort((x, y) => y.k - x.k).map((x) => x.t);
+    for (const t of shuffled) {
       if (out.length >= limit) break;
       if (out.length && out[out.length - 1]!.artists[0]?.id === t.artists[0]?.id) continue;
       out.push(t);
     }
     out.forEach((t) => s.seen.add(t.id));
-    return { sessionId: sid, settings: s.settings, tracks: out.map(mark), relaxed };
+    return { sessionId: sid, settings: s.settings, tracks: out.map(mark), relaxed, seedTrackId: s.seed?.id ?? null };
   }
 
   /** `null` — oqim marshruti emas. */
@@ -143,9 +148,13 @@ export function createOqimMock() {
       const parsed = oqimSettingsSchema.safeParse(ctx.body.settings ?? {});
       if (!parsed.success) return error(400, 'VALIDATION_ERROR', 'Invalid settings');
       if (!isDefault(parsed.data) && !caps.oqimCanTune) return premiumRequired();
+      const seedId = typeof ctx.body.seedTrackId === 'string' ? ctx.body.seedTrackId : null;
+      const seed = seedId ? (ctx.tracks.find((t) => t.id === seedId) ?? null) : null;
+      if (seedId && !seed) return error(404, 'TRACK_NOT_FOUND', 'Track not found');
       prefs.set(uid, { settings: parsed.data, updatedAt: new Date().toISOString() });
       const sid = sessionUuid(++seq);
-      sessions.set(sid, { userId: uid, settings: parsed.data, seen: new Set(), excluded: new Set() });
+      // Urug' — joriy trek: to'plamga kirmaydi, lekin unga signal qabul qilinadi.
+      sessions.set(sid, { userId: uid, settings: parsed.data, seen: new Set(seed ? [seed.id] : []), excluded: new Set(seed ? [seed.id] : []), seed });
       return json(200, batch(sid, 10, ctx.tracks, ctx.withLiked));
     }
     const s = b ? sessions.get(b) : undefined;

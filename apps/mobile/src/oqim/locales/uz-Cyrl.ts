@@ -62,6 +62,11 @@ const uzCyrl: OqimTranslation = {
   "dislikedToast": "Бу трек энди тавсия қилинмайди",
   "lessToast": "Бундай треклар камроқ бўлади",
   "startError": "Тўлқинни бошлаб бўлмади",
+  "seedSource": "Тўлқин: {{title}}",
+  "fromTrack": "Шу трекдан тўлқин",
+  "fromTrackHint": "Шунга ўхшаш треклардан чексиз оқим",
+  "fromTrackActive": "Тўлқин давом этмоқда",
+  "fromTrackStarted": "Тўлқин бошланди: «{{title}}»",
   "actionsLabel": "Тўлқин амаллари",
   "palette": {
     "default": "Олтин оқим",

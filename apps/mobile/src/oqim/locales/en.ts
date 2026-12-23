@@ -62,6 +62,11 @@ const en: OqimTranslation = {
   "dislikedToast": "We won't recommend this track again",
   "lessToast": "You'll hear fewer tracks like this",
   "startError": "Couldn't start the stream",
+  "seedSource": "Wave: {{title}}",
+  "fromTrack": "Wave from this track",
+  "fromTrackHint": "An endless stream of similar tracks",
+  "fromTrackActive": "Your wave is playing",
+  "fromTrackStarted": "Wave started: “{{title}}”",
   "actionsLabel": "Stream actions",
   "palette": {
     "default": "Golden stream",
