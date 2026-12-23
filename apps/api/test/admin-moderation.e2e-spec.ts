@@ -91,6 +91,9 @@ describe('Admin moderatsiya', () => {
     const { item, album, tracks } = await fx.releaseInReview(artist.id, { trackCount: 2, submittedById: owner.userId });
 
     // I-10: sarlavha — haqiqiy reliz turi (single, "Albom" emas) va artist nomi ("Tinglovchi" emas); PII yo'q.
+    await fx.prisma.user.update({ where: { id: owner.userId }, data: { displayName: 'Tinglovchi' } });
+    const plainView = (await http({ method: 'GET', url: `/admin/moderation/items/${item.id}`, headers: bearer(mod.at) })).json();
+    expect(plainView).toMatchObject({ submittedBy: 'Publish Artist', submittedByUser: null });
     await fx.prisma.user.update({ where: { id: owner.userId }, data: { username: 'publish_owner' } });
     const view = (await http({ method: 'GET', url: `/admin/moderation/items/${item.id}`, headers: bearer(mod.at) })).json();
     expect(view).toMatchObject({ type: 'album', releaseType: 'single', submittedBy: 'Publish Artist' });

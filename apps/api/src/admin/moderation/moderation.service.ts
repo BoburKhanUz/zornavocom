@@ -46,6 +46,9 @@ export function profileProposal(snapshot: unknown): ProfileProposal {
 }
 
 type UiType = AdminModerationItem['type'];
+/** auth.service yangi foydalanuvchiga beradigan standart ism. */
+const DEFAULT_DISPLAY_NAME = 'Tinglovchi';
+
 const UI_TYPE: Partial<Record<ModerationTargetType, UiType>> = {
   track: 'track',
   track_revision: 'track',
@@ -168,7 +171,8 @@ export class ModerationService {
       select: { id: true, displayName: true, username: true },
     });
     // Moderatorga PII (telefon/email) ko'rsatilmaydi — ism va @username.
-    const submitterLabel = new Map(submitters.map((u) => [u.id, u.username ? `${u.displayName} · @${u.username}` : u.displayName]));
+    // Standart ism ("Tinglovchi", auth.service) hech narsa demaydi — username bo'lmasa ko'rsatilmaydi.
+    const submitterLabel = new Map(submitters.flatMap((u) => (u.username ? [[u.id, `${u.displayName} · @${u.username}`] as const] : u.displayName !== DEFAULT_DISPLAY_NAME ? [[u.id, u.displayName] as const] : [])));
     const auto = new Map([...owners, ...labelOwners].map((o) => [o.id, o.autoApprove]));
     const coverIds = [
       ...albums.map((a) => a.coverAssetId),

@@ -89,7 +89,7 @@ export const moderationQueue: ModerationItem[] = Array.from({ length: 14 }, (_, 
   const artist = ARTISTS[i % ARTISTS.length]!;
   const title = type === 'profile' ? artist : type === 'comment' ? `Izoh: “${TRACKS[i]}”` : TRACKS[i % TRACKS.length]!;
   return {
-    id: id('mod', i + 1), type, title, subtitle: type === 'comment' ? person() : artist, submittedBy: artist, submittedByUser: type === 'comment' ? null : 'Tinglovchi', releaseType: type === 'album' ? (i % 2 ? 'single' : 'album') : null, submittedAt: ago(int(5, 1800)), priority: i % 5 === 0 ? 'high' : 'normal',
+    id: id('mod', i + 1), type, title, subtitle: type === 'comment' ? person() : artist, submittedBy: artist, submittedByUser: type === 'comment' ? null : `@${artist.toLowerCase().replace(/[^a-z]+/g, '_')}`, releaseType: type === 'album' ? 'single' : null, submittedAt: ago(int(5, 1800)), priority: i % 5 === 0 ? 'high' : 'normal',
     coverUrl: null, audioUrl: type === 'track' || type === 'album' || type === 'video' ? 'demo' : null, durationSec: type === 'track' ? int(150, 260) : null, explicit: i % 6 === 3,
     body: type === 'comment' ? 'Zo‘r qo‘shiq! Har kuni tinglayman 🔥 <b>bu html emas</b>' : type === 'profile' ? 'Yangi biografiya: Toshkentlik qo‘shiqchi, 2018-yildan beri sahnada.' : null,
     diff: type === 'profile' || i % 4 === 1

@@ -174,7 +174,7 @@ export default function PayoutRequestsPage() {
                 {payoutRequestActions(d, me.id).includes('approve') && <p className="text-xs text-fg-subtle">{t('xPayouts.approveHint')}</p>}
                 <div>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">{t('xPayouts.balance')}</h3>
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2">
                     <KpiCard label={t('xPayouts.available')} value={minorToUzs(d.balance.availableMinor)} format={(v) => formatUzs(v, locale)} />
                     <KpiCard label={t('xPayouts.openRequests')} value={minorToUzs(d.balance.openRequestsMinor)} format={(v) => formatUzs(v, locale)} />
                     <KpiCard label={t('xPayouts.inFlight')} value={minorToUzs(d.balance.inFlightMinor)} format={(v) => formatUzs(v, locale)} />

@@ -129,7 +129,13 @@ function mockApi(): PayoutRequestsApi {
       Object.assign(r, { status: 'rejected', rejectionReason: reason, pendingApproval: null, reviewedAt: new Date().toISOString(), reviewedBy: { id: MOCK_ME, displayName: 'Siz' } });
       return wait(detail(id));
     },
-    bootstrap: async () => wait({ active: false, actions: [], eligibleApprovers: { 'admins.create': 2, 'roles.grant': 2 } }),
+    // Mock: `zn_mock_bootstrap=1` cookie — yagona super admin holati (birinchi deploy namoyishi).
+    bootstrap: async () =>
+      wait(
+        typeof document !== 'undefined' && document.cookie.includes('zn_mock_bootstrap=1')
+          ? { active: true, actions: ['admins.create', 'roles.grant'], eligibleApprovers: { 'admins.create': 1, 'roles.grant': 1 } }
+          : { active: false, actions: [], eligibleApprovers: { 'admins.create': 2, 'roles.grant': 2 } },
+      ),
   };
 }
 
