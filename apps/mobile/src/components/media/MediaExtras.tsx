@@ -30,7 +30,7 @@ export function useMediaExtras(kind: 'track' | 'artist', id: string | undefined)
 function RingtoneChip({ r, onPress, full }: { r: RingtoneSummary; onPress: () => void; full?: boolean }) {
   const { t } = useTranslation();
   return (
-    <Pressable onPress={onPress} style={[styles.chip, full && styles.chipFull]} accessibilityRole="button" accessibilityLabel={t('ringtone.downloadNamed', { title: r.title })} testID={`ringtone-${r.id}`}>
+    <Pressable onPress={onPress} style={[styles.chip, full ? styles.chipFull : styles.chipCompact]} accessibilityRole="button" accessibilityLabel={t('ringtone.downloadNamed', { title: r.title })} testID={`ringtone-${r.id}`}>
       <Icon name="notifications-outline" size={18} color={colors.accent} />
       <View style={styles.chipText}>
         <Text variant="label" numberOfLines={1}>
@@ -91,8 +91,9 @@ export function TrackMediaStrip({ trackId }: { trackId: string }) {
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface, maxWidth: 280, alignSelf: 'flex-start' },
-  chipFull: { maxWidth: undefined, alignSelf: 'stretch' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface },
+  chipCompact: { maxWidth: 280, alignSelf: 'flex-start' },
+  chipFull: { alignSelf: 'stretch' },
   chipText: { flexShrink: 1, flex: 1 },
   strip: { paddingHorizontal: 16, alignItems: 'flex-start' },
   stripWrap: { flexGrow: 0, marginBottom: 8 },
