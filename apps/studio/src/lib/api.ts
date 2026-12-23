@@ -64,10 +64,20 @@ export interface Genre {
   names: Record<'uz-Latn' | 'ru' | 'en', string> & { 'uz-Cyrl'?: string };
 }
 
+/** Kirish natijasi: 2FA yoqilgan akkauntda sessiya `mfaRequired` holatida ochiladi (SEC2-N01). */
+export interface LoginOutcome {
+  mfaRequired: boolean;
+}
+const loginOutcomeSchema = z.object({ mfaRequired: z.boolean().optional() }).passthrough();
+const loginOutcome = (r: z.infer<typeof loginOutcomeSchema>): LoginOutcome => ({ mfaRequired: r.mfaRequired === true });
+
 export interface StudioApi {
   requestOtp(phone: string, captchaToken?: string | null): Promise<void>;
-  verifyOtp(phone: string, code: string, persona?: Persona): Promise<void>;
-  emailLogin(email: string, password: string, persona?: Persona, captchaToken?: string | null): Promise<void>;
+  /** `mfaRequired` — sessiya ochildi, lekin 2FA kodi kerak (`mfaVerify`). */
+  verifyOtp(phone: string, code: string, persona?: Persona): Promise<LoginOutcome>;
+  emailLogin(email: string, password: string, persona?: Persona, captchaToken?: string | null): Promise<LoginOutcome>;
+  /** POST /auth/mfa/verify — TOTP yoki zaxira kod (kirishning ikkinchi bosqichi). */
+  mfaVerify(code: string): Promise<void>;
   logout(): Promise<void>;
   me(): Promise<UserMe>;
   context(): Promise<StudioContextResponse>;
@@ -170,8 +180,9 @@ function realApi(): StudioApi {
   return {
     // Captcha JSON body'da `captchaToken` sifatida (phoneOtpRequestSchema).
     requestOtp: async (phone, captchaToken) => void (await api.post('/auth/phone/request', { phone, ...(captchaToken ? { captchaToken } : {}) }, { schema: ok })),
-    verifyOtp: async (phone, code) => void (await api.post('/auth/phone/verify', { phone, code }, { schema: ok })),
-    emailLogin: async (email, password, _p, captchaToken) => void (await api.post('/auth/email/login', { email, password, ...(captchaToken ? { captchaToken } : {}) }, { schema: ok })),
+    verifyOtp: async (phone, code) => loginOutcome(await api.post('/auth/phone/verify', { phone, code }, { schema: loginOutcomeSchema })),
+    emailLogin: async (email, password, _p, captchaToken) => loginOutcome(await api.post('/auth/email/login', { email, password, ...(captchaToken ? { captchaToken } : {}) }, { schema: loginOutcomeSchema })),
+    mfaVerify: async (code) => void (await api.post('/auth/mfa/verify', { code }, { schema: ok })),
     logout: async () => void (await api.post('/auth/logout', {}, { schema: ok })),
     me: () => api.get('/me', { schema: userMeSchema }),
     context: () => api.get('/studio/context', { schema: studioContextSchema }),

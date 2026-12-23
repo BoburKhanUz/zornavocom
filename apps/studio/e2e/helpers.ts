@@ -45,8 +45,17 @@ export async function login(page: Page, phone: string, mode: 'artist' | 'label')
   await page.waitForLoadState('networkidle');
 }
 
+/**
+ * OTP so'rov cheklovini (1/daq.) tozalash — bir testda bir necha SMS (kirish + step-up) uchun. Sessiyalarga tegmaydi:
+ * `STUDIO_E2E_OTP_RESET_CMD` (masalan `redis-cli -n 14 --scan --pattern 'rl:otp:*' | xargs -r redis-cli -n 14 del`).
+ */
+export function resetOtpLimits() {
+  if (process.env.STUDIO_E2E_OTP_RESET_CMD) execSync(process.env.STUDIO_E2E_OTP_RESET_CMD, { stdio: 'ignore', shell: '/bin/sh' });
+}
+
 /** Step-up oynasi (SMS): kodni mock provayder logidan o'qib tasdiqlaydi. `trigger` — oynani ochadigan amal. */
 export async function confirmStepUpSms(page: Page, trigger: () => Promise<void>) {
+  resetOtpLimits();
   const since = logSize();
   await trigger();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Confirm it’s you' });

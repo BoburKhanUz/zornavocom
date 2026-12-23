@@ -82,13 +82,14 @@ export function mockApi(): StudioApi {
     verifyOtp: async (_phone, code, p) => {
       if (code !== MOCK_OTP) return mockError(400, 'OTP_INVALID', 'Invalid code');
       setMockSession(p ?? 'artist');
-      return mockDelay(undefined, 500);
+      return mockDelay({ mfaRequired: false }, 500);
     },
     emailLogin: async (email, password, p) => {
       if (password.length < 6) return mockError(401, 'INVALID_CREDENTIALS', 'Invalid credentials');
       setMockSession(p ?? 'artist');
-      return mockDelay(undefined, 500);
+      return mockDelay({ mfaRequired: false }, 500);
     },
+    mfaVerify: async (code) => (code.length >= 6 ? mockDelay(undefined, 300) : mockError(400, 'MFA_INVALID_CODE', 'Invalid code')),
     logout: async () => {
       setMockSession(null);
       return mockDelay(undefined, 150);

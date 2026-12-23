@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { confirmStepUpSms, login, logSize, newPage, totp, waitOtp } from './helpers';
+import { confirmStepUpSms, login, logSize, newPage, resetOtpLimits, totp, waitOtp } from './helpers';
 
 /**
  * W21: haqiqiy API bilan — shartnomani SMS kod bilan imzolash, 2FA (TOTP) yoqish, to'lov rekvizitlarini kiritish
@@ -12,8 +12,8 @@ test('shartnoma: oxirigacha o\'qish → rozilik belgisi → SMS kod → imzoland
   await login(page, PHONE.contract, 'artist');
   await page.goto('/contracts');
   await expect(page.getByRole('heading', { name: 'Awaiting signature' })).toBeVisible();
-  const card = page.locator('div').filter({ has: page.getByRole('button', { name: 'Send SMS code' }) }).last();
-  await expect(card.getByText('Distribution agreement').or(card.getByText('Tarqatish shartnomasi')).first()).toBeVisible();
+  const pending = page.getByRole('region', { name: 'Awaiting signature' });
+  await expect(pending.getByRole('heading', { name: /Distribution agreement|Tarqatish shartnomasi/ })).toBeVisible();
 
   // Rozilik belgisisiz kod yuborib bo'lmaydi.
   const send = page.getByRole('button', { name: 'Send SMS code' });
@@ -23,6 +23,7 @@ test('shartnoma: oxirigacha o\'qish → rozilik belgisi → SMS kod → imzoland
   await page.getByRole('checkbox').first().check();
   await expect(send).toBeEnabled();
 
+  resetOtpLimits();
   const since = logSize();
   await send.click();
   await expect(page.getByText(/A 6-digit code was sent to/)).toBeVisible();
@@ -68,15 +69,21 @@ test('2FA: yoqish → kalit bo\'yicha TOTP kod → zaxira kodlar; keyingi kirish
   // Keyingi kirish: SMS koddan keyin TOTP talab qilinadi (MFA_REQUIRED).
   const again = await newPage(browser);
   await again.goto('/login?mode=artist');
+  resetOtpLimits();
   const since = logSize();
   await again.getByPlaceholder('90 123 45 67').fill(PHONE.totp);
   await again.getByRole('button', { name: 'Get code' }).click();
   await again.locator('input[autocomplete="one-time-code"]').fill(await waitOtp(since));
-  const totpInput = again.locator('input[autocomplete="one-time-code"]');
-  await expect(again.getByText(/authenticator/i).first()).toBeVisible({ timeout: 20_000 });
-  // Yangi 30 soniyalik oynada (oldingi kod qayta ishlatilmasin).
+  // Ikkinchi bosqich: TOTP (kabinetga 2FA'siz kirilmaydi).
+  const mfa = again.getByTestId('mfa-step');
+  await expect(mfa.getByText('Two-step verification')).toBeVisible({ timeout: 20_000 });
+  await mfa.getByLabel('App code or backup code').fill('000000');
+  await mfa.getByRole('button', { name: 'Verify' }).click();
+  await expect(mfa.getByText('Wrong code. Enter a fresh code from the app')).toBeVisible();
+  // Yangi 30 soniyalik oynada (yoqishda ishlatilgan kod qayta qabul qilinmasligi mumkin).
   await new Promise((r) => setTimeout(r, 1000 * (31 - (Math.floor(Date.now() / 1000) % 30))));
-  await totpInput.fill(totp(secret));
+  await mfa.getByLabel('App code or backup code').fill(totp(secret));
+  await mfa.getByRole('button', { name: 'Verify' }).click();
   await expect(again).not.toHaveURL(/\/login/, { timeout: 20_000 });
   await again.context().close();
 });

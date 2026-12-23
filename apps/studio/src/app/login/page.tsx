@@ -60,6 +60,32 @@ function LoginForm() {
     await qc.invalidateQueries();
     router.replace(next);
   };
+  // 2FA yoqilgan akkaunt: SMS/parol to'g'ri, endi TOTP yoki zaxira kod (aks holda kabinet 403 MFA_REQUIRED da qotadi).
+  const [mfa, setMfa] = useState(false);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaError, setMfaError] = useState<string | null>(null);
+  const afterLogin = async (r: { mfaRequired: boolean }) => {
+    if (r.mfaRequired) {
+      setMfa(true);
+      setBusy(false);
+      return;
+    }
+    await finish();
+  };
+  const submitMfa = async () => {
+    const value = mfaCode.trim();
+    if (value.length < 6) return;
+    setBusy(true);
+    setMfaError(null);
+    try {
+      await api.mfaVerify(value);
+      await finish();
+    } catch {
+      setMfaError(t('auth.mfaInvalid'));
+      setMfaCode('');
+      setBusy(false);
+    }
+  };
 
   const requestCode = async () => {
     if (phone.length !== 9) {
@@ -85,8 +111,7 @@ function LoginForm() {
     setBusy(true);
     setCodeError(null);
     try {
-      await api.verifyOtp(`+998${phone}`, value, persona);
-      await finish();
+      await afterLogin(await api.verifyOtp(`+998${phone}`, value, persona));
     } catch {
       setCodeError(t('auth.invalidCode'));
       setCode('');
@@ -100,8 +125,7 @@ function LoginForm() {
   const onEmail = emailForm.handleSubmit(async (v) => {
     setEmailError(null);
     try {
-      await api.emailLogin(v.email, v.password, persona, captcha);
-      await finish();
+      await afterLogin(await api.emailLogin(v.email, v.password, persona, captcha));
     } catch {
       setEmailError(t('auth.invalidCredentials'));
     }
@@ -110,6 +134,28 @@ function LoginForm() {
   return (
     <div className="flex flex-col gap-5">
       {params.get('expired') && <Callout tone="warning">{t('auth.sessionExpired')}</Callout>}
+      {mfa ? (
+        <form
+          className="flex flex-col gap-4"
+          data-testid="mfa-step"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitMfa();
+          }}
+          noValidate
+        >
+          <div>
+            <h2 className="text-lg font-semibold text-fg">{t('auth.mfaTitle')}</h2>
+            <p className="mt-1 text-sm text-fg-muted">{t('auth.mfaBody')}</p>
+          </div>
+          <Field label={t('auth.mfaCode')} error={mfaError ?? undefined}>
+            <Input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} autoComplete="one-time-code" inputMode="text" maxLength={20} autoFocus className="tabular tracking-widest" />
+          </Field>
+          <Button type="submit" size="lg" loading={busy} disabled={mfaCode.trim().length < 6}>
+            {t('auth.mfaVerify')}
+          </Button>
+        </form>
+      ) : (
       <Tabs defaultValue="phone">
         <TabsList className="grid grid-cols-2">
           <TabsTrigger value="phone" className="justify-center">
@@ -186,6 +232,7 @@ function LoginForm() {
           </form>
         </TabsContent>
       </Tabs>
+      )}
       {publicEnv.useMocks && (
         <>
           <PersonaPicker value={persona} onChange={setPersona} />

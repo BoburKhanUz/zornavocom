@@ -36,6 +36,7 @@ export const commonUz = {
     resend: 'Kodni qayta yuborish', resendIn: 'Qayta yuborish: {sec} s', verify: 'Kirish', email: 'Email', password: 'Parol', signIn: 'Kirish', byPhone: 'Telefon orqali', byEmail: 'Email orqali',
     changePhone: "Raqamni o'zgartirish", mockHint: 'Namuna rejim: istalgan raqam, kod — {code}', invalidCode: "Kod noto'g'ri yoki muddati o'tgan", invalidCredentials: "Email yoki parol noto'g'ri",
     turnstile: "Siz robot emasligingizni tasdiqlang", turnstileFailed: "Tekshiruv o'tmadi, sahifani yangilang", sessionExpired: 'Sessiya tugadi, qaytadan kiring', signedOut: 'Tizimdan chiqdingiz',
+    mfaTitle: 'Ikki bosqichli tasdiqlash', mfaBody: "Autentifikator ilovasidagi 6 xonali kodni yoki zaxira kodlardan birini kiriting.", mfaCode: 'Ilovadagi kod yoki zaxira kod', mfaVerify: 'Tasdiqlash', mfaInvalid: "Kod noto'g'ri. Ilovadagi yangi kodni kiriting",
     persona: 'Namuna foydalanuvchi', secureNote: "Ulanish himoyalangan. Kodni hech kimga aytmang.",
   },
   upload: {
@@ -52,6 +53,7 @@ export const commonUz = {
     title: 'Shaxsingizni tasdiqlang', description: "Bu muhim amal. Davom etish uchun autentifikator ilovasidagi 6 xonali kodni kiriting.", descriptionSms: "Davom etish uchun telefoningizga yuborilgan SMS kodni kiriting.",
     code: 'Tasdiqlash kodi', confirm: 'Tasdiqlash va davom etish', failed: "Kod noto'g'ri, qayta urinib ko'ring", mockHint: 'Namuna rejim: istalgan 6 xonali kod',
   },
+  notFound: { title: 'Sahifa topilmadi', body: "Havola eskirgan yoki sahifa ko'chirilgan bo'lishi mumkin.", home: 'Bosh sahifaga' },
   idle: {
     title: 'Sessiya tez orada tugaydi', body: "Siz bir muddat faol bo'lmadingiz. Xavfsizlik uchun {sec} soniyadan keyin tizimdan chiqasiz.", stay: 'Davom etish', logout: 'Hozir chiqish',
   },
@@ -91,6 +93,7 @@ export const commonRu: DeepStrings<CommonMessages> = {
     resend: 'Отправить код повторно', resendIn: 'Повторно через {sec} с', verify: 'Войти', email: 'Email', password: 'Пароль', signIn: 'Войти', byPhone: 'По телефону', byEmail: 'По email',
     changePhone: 'Изменить номер', mockHint: 'Демо-режим: любой номер, код — {code}', invalidCode: 'Неверный или просроченный код', invalidCredentials: 'Неверный email или пароль',
     turnstile: 'Подтвердите, что вы не робот', turnstileFailed: 'Проверка не пройдена, обновите страницу', sessionExpired: 'Сессия истекла, войдите снова', signedOut: 'Вы вышли из системы',
+    mfaTitle: 'Двухэтапная проверка', mfaBody: 'Введите 6-значный код из приложения-аутентификатора или один из резервных кодов.', mfaCode: 'Код из приложения или резервный код', mfaVerify: 'Подтвердить', mfaInvalid: 'Неверный код. Введите новый код из приложения',
     persona: 'Демо-пользователь', secureNote: 'Соединение защищено. Никому не сообщайте код.',
   },
   upload: {
@@ -107,6 +110,7 @@ export const commonRu: DeepStrings<CommonMessages> = {
     title: 'Подтвердите личность', description: 'Это важное действие. Для продолжения введите 6-значный код из приложения-аутентификатора.', descriptionSms: 'Для продолжения введите код из SMS.',
     code: 'Код подтверждения', confirm: 'Подтвердить и продолжить', failed: 'Неверный код, попробуйте снова', mockHint: 'Демо-режим: любой 6-значный код',
   },
+  notFound: { title: 'Страница не найдена', body: 'Ссылка могла устареть, или страница была перемещена.', home: 'На главную' },
   idle: { title: 'Сессия скоро завершится', body: 'Вы были неактивны. В целях безопасности выход произойдёт через {sec} с.', stay: 'Продолжить', logout: 'Выйти сейчас' },
 };
 
@@ -141,6 +145,7 @@ export const commonEn: DeepStrings<CommonMessages> = {
     resend: 'Resend code', resendIn: 'Resend in {sec}s', verify: 'Sign in', email: 'Email', password: 'Password', signIn: 'Sign in', byPhone: 'Phone', byEmail: 'Email',
     changePhone: 'Change number', mockHint: 'Sample mode: any number, code {code}', invalidCode: 'Invalid or expired code', invalidCredentials: 'Wrong email or password',
     turnstile: "Confirm you're not a robot", turnstileFailed: 'Verification failed, reload the page', sessionExpired: 'Your session expired, please sign in again', signedOut: 'You signed out',
+    mfaTitle: 'Two-step verification', mfaBody: 'Enter the 6-digit code from your authenticator app or one of your backup codes.', mfaCode: 'App code or backup code', mfaVerify: 'Verify', mfaInvalid: 'Wrong code. Enter a fresh code from the app',
     persona: 'Sample user', secureNote: 'Your connection is secure. Never share your code.',
   },
   upload: {
@@ -156,5 +161,6 @@ export const commonEn: DeepStrings<CommonMessages> = {
     title: 'Confirm it’s you', description: 'This is a sensitive action. Enter the 6-digit code from your authenticator app to continue.', descriptionSms: 'Enter the code we texted you to continue.',
     code: 'Verification code', confirm: 'Confirm and continue', failed: 'Wrong code, try again', mockHint: 'Sample mode: any 6-digit code',
   },
+  notFound: { title: 'Page not found', body: 'The link may be outdated or the page has moved.', home: 'Go to home' },
   idle: { title: 'Your session is about to end', body: "You've been inactive for a while. For security you'll be signed out in {sec} seconds.", stay: 'Stay signed in', logout: 'Sign out now' },
 };
