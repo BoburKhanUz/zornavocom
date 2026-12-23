@@ -54,6 +54,18 @@ describe('latnToCyrl', () => {
     expect(latnToCyrl('<b>Diqqat</b> https://zornavo.com/help yoki help@zornavo.com')).toBe('<b>Диққат</b> https://zornavo.com/help ёки help@zornavo.com');
     expect(latnToCyrl("Zornavo Studio'ga kirish")).toBe("Zornavo Studio'га кириш");
     expect(latnToCyrl("Zornavo'da Premium")).toBe("Zornavo'да Premium");
+  });
+
+  it("brendning ko'rinadigan nomi ZoʻrNavo kirillda ham lotincha qoladi (qo'shimchalar o'giriladi)", () => {
+    expect(latnToCyrl('{count} ta trek ISRC ZoʻrNavo')).toBe('{count} та трек ISRC ZoʻrNavo');
+    expect(latnToCyrl("ZoʻrNavo Studio'ga kirish")).toBe("ZoʻrNavo Studio'га кириш");
+    expect(latnToCyrl("ZoʻrNavo'da Premium")).toBe("ZoʻrNavo'да Premium");
+    expect(latnToCyrl('ZoʻrNavo’ga xush kelibsiz')).toBe('ZoʻrNavo’га хуш келибсиз');
+    expect(latnToCyrl('ZoʻrNavoʼga xush kelibsiz')).toBe('ZoʻrNavoʼга хуш келибсиз');
+    expect(latnToCyrl('ZoʻrNavoning yangi versiyasi')).toBe('ZoʻrNavoнинг янги версияси');
+    expect(latnToCyrl('Faqat ZoʻrNavo Admin xodimlari')).toBe('Фақат ZoʻrNavo Admin ходимлари');
+    // oddiy "zoʻr" so'zi brend emas — odatdagidek o'giriladi
+    expect(latnToCyrl('zoʻr navolar')).toBe('зўр наволар');
     expect(latnToCyrl('Telegram orqali {{name}}')).toBe('Telegram орқали {{name}}');
     expect(latnToCyrl('[mm:ss.xx] format')).toBe('[mm:ss.xx] формат');
   });
@@ -117,6 +129,7 @@ describe('lug\'at tekshiruvi', () => {
     );
     expect(issues.map((i) => `${i.locale}:${i.problem}:${i.key}`).sort()).toEqual(['en:empty:b.c', 'en:missing:d', 'uz-Cyrl:extra:x', 'uz-Cyrl:latin:b.c', 'uz-Cyrl:params:a'].sort());
     expect(latinLeftovers('Zornavo Premium · ISRC · {name} · 2FA')).toEqual([]);
+    expect(latinLeftovers('ZoʻrNavo Premium · ZoʻrNavo’га · {name}')).toEqual([]);
   });
   it('API xato matni va zaxira', () => {
     expect(apiErrorMessage('OTP_INVALID', 'ru')).toBe('Неверный код');

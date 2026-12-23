@@ -3,7 +3,7 @@ import { latinToCyrillic } from '../search/transliterate';
 
 /** So'z sifatida o'girilmaydigan nomlar (brend, texnologiya, qonun qisqartmalari). */
 const KEEP_WORDS = new Set([
-  'Zornavo', 'Premium', 'Google', 'Telegram', 'Apple', 'iOS', 'Android', 'App', 'Store', 'Play', 'Sign', 'in', 'with',
+  'ZoʻrNavo', 'Zornavo', 'Premium', 'Google', 'Telegram', 'Apple', 'iOS', 'Android', 'App', 'Store', 'Play', 'Sign', 'in', 'with',
   'SMS', 'OTP', 'Email', 'email', 'E-IMZO', 'IMZO', 'PDF', 'HLS', 'FLAC', 'Lossless', 'Payme', 'Click', 'Uzum', 'Octo',
   'Cloudflare', 'R2', 'S3', 'CDN', 'Sentry', 'Expo', 'Duo', 'IP', 'URL', 'ID', 'API', 'DPO',
   'ISRC', 'UPC', 'DDEX', 'DMCA', 'GDPR', 'cookie', 'cookies', 'Cookie', 'Face-ID', 'Meta', 'TikTok', 'YouTube', 'Instagram',
@@ -29,7 +29,13 @@ export function transliterateMarkdown(md: string): string {
 function translitPlain(s: string): string {
   if (!s) return s;
   // So'zlar bo'yicha: saqlanadigan nomlar o'zgarmaydi; qolgan qism o'zbek imlosi bo'yicha.
-  return s.replace(/[A-Za-z][A-Za-z'ʻʼ‘’-]*/g, (w) => (KEEP_WORDS.has(w) ? w : latinToCyrillic(w)));
+  return s.replace(/[A-Za-z][A-Za-z'ʻʼ‘’-]*/g, (w) => {
+    if (KEEP_WORDS.has(w)) return w;
+    // Brend + qo'shimcha ("ZoʻrNavo'ga", "ZoʻrNavoning"): brend lotincha qoladi, faqat qo'shimcha o'giriladi.
+    const brand = /^(ZoʻrNavo)(['ʼ‘’]?)([a-z]{1,8})$/.exec(w);
+    if (brand) return brand[1] + brand[2] + latinToCyrillic(brand[3]);
+    return latinToCyrillic(w);
+  });
 }
 
 export type LegalFallback = 'none' | 'transliterated' | 'other_locale';

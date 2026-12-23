@@ -10,7 +10,7 @@ describe('scanner', () => {
   it('matn, atribut va satr bolalarini topadi', () => {
     const f = scanSource(
       'x.tsx',
-      `export const A = () => <div aria-label="Yopish" title={t('x')}><p>Salom dunyo</p>{'Qidirish'}<img alt="" />{t('ok')}<span>Zornavo · 2FA</span></div>;`,
+      `export const A = () => <div aria-label="Yopish" title={t('x')}><p>Salom dunyo</p>{'Qidirish'}<img alt="" />{t('ok')}<span>ZoʻrNavo · 2FA</span></div>;`,
     );
     expect(f.map((x) => `${x.kind}:${x.text}`)).toEqual(['attr:Yopish', 'text:Salom dunyo', 'literal:Qidirish']);
   });
@@ -18,6 +18,8 @@ describe('scanner', () => {
     const f = scanSource('x.tsx', `const A = () => (\n  // i18n-ignore\n  <p>Salom</p>\n);`);
     expect(f).toEqual([]);
     expect(hasVisibleLetters('Zornavo Premium')).toBe(false);
+    expect(hasVisibleLetters('ZoʻrNavo Premium')).toBe(false);
+    expect(hasVisibleLetters('ZoʻrNavo Studio')).toBe(false);
     expect(hasVisibleLetters('—')).toBe(false);
     expect(hasVisibleLetters('UZS · 128 kbps')).toBe(false);
     expect(hasVisibleLetters('Pleylist')).toBe(true);

@@ -19,7 +19,7 @@ describe('akkaunt tarjimalari', () => {
     });
   }
   it('kirillchada lotin harflari qolmagan (brendlardan tashqari)', () => {
-    const allowed = /\b(Zornavo|Premium|JPG|PNG|WebP|PDF|ZIP|MB|mb|count|days|date|name|number|title)\b/g;
+    const allowed = /\b(ZoʻrNavo|Zornavo|Premium|JPG|PNG|WebP|PDF|ZIP|MB|mb|count|days|date|name|number|title)\b/g;
     for (const k of keys(uzCyrl)) expect(get(uzCyrl, k).replace(allowed, ''), k).not.toMatch(/[A-Za-z]/);
   });
 });

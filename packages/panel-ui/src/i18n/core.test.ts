@@ -18,7 +18,7 @@ describe('latnToCyrl', () => {
     expect(latnToCyrl("ma'lumot")).toBe('маълумот');
   });
   it("placeholder, qisqartma va brendlar o'zgarmaydi", () => {
-    expect(latnToCyrl('{count} ta trek ISRC Zornavo')).toBe('{count} та трек ISRC Zornavo');
+    expect(latnToCyrl('{count} ta trek ISRC ZoʻrNavo')).toBe('{count} та трек ISRC ZoʻrNavo');
     expect(latnToCyrl('SMS kod')).toBe('СМС код');
   });
 });

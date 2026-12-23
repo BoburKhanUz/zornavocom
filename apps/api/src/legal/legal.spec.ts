@@ -31,9 +31,10 @@ describe('legal versiyalar', () => {
 
 describe('legal matn', () => {
   it('uz-Cyrl transliteratsiya: Markdown tuzilmasi, havola, kod, URL, brend saqlanadi', () => {
-    const md = '# Zornavo — Foydalanish shartlari\n\n[Maxfiylik siyosati](/privacy), `terms_of_use`, https://lex.uz/docs/1, support@zornavo.com, oʻz, MChJ';
+    const md = '# ZoʻrNavo — Foydalanish shartlari\n\n[Maxfiylik siyosati](/privacy), `terms_of_use`, https://lex.uz/docs/1, support@zornavo.com, oʻz, MChJ';
     const out = transliterateMarkdown(md);
-    expect(out).toContain('# Zornavo — Фойдаланиш шартлари');
+    expect(out).toContain('# ZoʻrNavo — Фойдаланиш шартлари');
+    expect(transliterateMarkdown("ZoʻrNavo'ga xush kelibsiz, ZoʻrNavoning")).toBe("ZoʻrNavo'га хуш келибсиз, ZoʻrNavoнинг");
     expect(out).toContain('[Махфийлик сиёсати](/privacy)');
     expect(out).toContain('`terms_of_use`');
     expect(out).toContain('https://lex.uz/docs/1');
@@ -58,8 +59,8 @@ describe('legal matn', () => {
   });
 
   it('SEO tavsifi: iqtibos/sarlavha/jadval o\'tkaziladi, Markdown belgilarisiz, ≤ 160', () => {
-    const d = seoDescription('> **NAMUNA**\n\n# Sarlavha\n\n| a | b |\n\nMatnda “**Zornavo**” deganda [kompaniya](/x) tushuniladi va bu yetarlicha uzun jumla bo\'lishi kerak. '.padEnd(400, 'x'));
-    expect(d).toMatch(/^Matnda “Zornavo” deganda kompaniya/);
+    const d = seoDescription('> **NAMUNA**\n\n# Sarlavha\n\n| a | b |\n\nMatnda “**ZoʻrNavo**” deganda [kompaniya](/x) tushuniladi va bu yetarlicha uzun jumla bo\'lishi kerak. '.padEnd(400, 'x'));
+    expect(d).toMatch(/^Matnda “ZoʻrNavo” deganda kompaniya/);
     expect(d!.length).toBeLessThanOrEqual(160);
   });
 });

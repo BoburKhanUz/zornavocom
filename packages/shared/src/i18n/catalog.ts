@@ -65,7 +65,7 @@ export interface CompareOptions {
 }
 
 const DEFAULT_LATIN_ALLOW = [
-  'Zornavo', 'Studio', 'Admin', 'Premium', 'Wrapped', 'Lossless', 'Family', 'Duo', 'Student', 'Individual',
+  'ZoʻrNavo', 'Zornavo', 'Studio', 'Admin', 'Premium', 'Wrapped', 'Lossless', 'Family', 'Duo', 'Student', 'Individual',
   'Sign', 'in', 'with', 'Play', 'App', 'Store', 'Hi-Fi', 'Hi', 'Fi', 'plural', 'select', 'selectordinal', 'zero', 'one', 'two', 'few', 'many', 'other',
 ];
 

@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { latinToCyrillic } from '../src/lib/search/translit.ts';
 
 const KEEP = [
+  'ZoʻrNavo',
   'Zornavo',
   'Google',
   'Telegram',

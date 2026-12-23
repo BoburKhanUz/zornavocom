@@ -18,7 +18,8 @@ const SINGLE: Record<string, string> = {
 
 /** Transliteratsiya qilinmaydigan so'zlar (brendlar, texnik atamalar) — kichik harfda. */
 export const TRANSLIT_PROTECTED = new Set([
-  'zornavo', 'click', 'payme', 'uzum', 'humo', 'uzcard', 'eskiz', 'playmobile', 'onlinegroup', 'telegram', 'instagram', 'youtube', 'tiktok',
+  // Brend: ko'rinadigan nom "ZoʻrNavo" (lotincha qoladi, kirillga o'girilmaydi), texnik nom "zornavo".
+  'zoʻrnavo', "zo'rnavo", 'zo‘rnavo', 'zo’rnavo', 'zornavo', 'click', 'payme', 'uzum', 'humo', 'uzcard', 'eskiz', 'playmobile', 'onlinegroup', 'telegram', 'instagram', 'youtube', 'tiktok',
   'facebook', 'visa', 'mastercard', 'google', 'apple', 'authenticator', 'turnstile', 'cloudflare', 'ios', 'android', 'web', 'spotify', 'e-imzo',
   'premium', 'duo', 'family', 'student', 'individual', 'wrapped', 'lossless', 'hls', 'aac', 'flac', 'wav', 'mp3', 'lufs', 'totp', 'qr', 'cdn',
   'api', 'url', 'email', 'e-mail', 'webhook', 'expo', 'push', 'endpoint', 'bucket', 'site', 'key', 'secret', 'client', 'markdown',
@@ -121,7 +122,7 @@ const SEGMENTS = new RegExp(
     String.raw`<\/?\w+\s*\/?>`, // <b>, </b>, <br/>
     String.raw`https?:\/\/\S+`,
     String.raw`[\w.+-]+@[\w-]+\.[\w.-]+`,
-    String.raw`Zornavo(?:\s+(?:Studio|Admin|Premium|Wrapped))?`,
+    String.raw`(?:Zo[ʻ'‘’]rNavo|Zornavo)(?:\s+(?:Studio|Admin|Premium|Wrapped))?`,
     String.raw`Sign in with Apple|Google Play|App Store`,
     String.raw`\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?:=\S+)?`, // snake_case / ENV_NAME=qiymat identifikatorlar
     String.raw`\b[a-z]+[A-Z][A-Za-z0-9]*\b`, // camelCase identifikatorlar
@@ -140,7 +141,7 @@ function convertPlain(seg: string): string {
   });
 }
 
-/** Himoyalangan so'z + o'zbekcha qo'shimcha: "emailni", "Telegram'da", "Zornavo'ga" → o'zak o'zgarmaydi. */
+/** Himoyalangan so'z + o'zbekcha qo'shimcha: "emailni", "Telegram'da", "ZoʻrNavo'ga" → o'zak o'zgarmaydi. */
 const PROTECTED_STEMS = [...TRANSLIT_PROTECTED].filter((w) => w.length >= 4 && !w.includes('-')).sort((a, b) => b.length - a.length);
 
 function convertToken(w: string): string {
