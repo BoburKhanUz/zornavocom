@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useIsAuthed } from '@/hooks/use-library';
 import { api, isApiError } from '@/lib/api';
+import { hlsXhrSetup } from '@/lib/audio/hls-xhr';
 import { createViewTracker, viewThresholdSec } from '@/lib/media/media';
 import { safeUrl } from '@/lib/utils/safe-url';
 import { getPlayerStore } from '@/stores/player-instance';
@@ -77,7 +78,7 @@ export function VideoPlayer({
         hls = new HlsCtor({
           enableWorker: true,
           capLevelToPlayerSize: true,
-          xhrSetup: (x) => void (x.withCredentials = false),
+          xhrSetup: hlsXhrSetup(),
         });
         hls.on(HlsCtor.Events.ERROR, (_e, data) => {
           if (!data.fatal) return;
