@@ -78,3 +78,34 @@ describe('validateDeepLink — premium (to\'lov qaytishi, taklif)', () => {
     expect(validateDeepLink(input)).toBeNull();
   });
 });
+
+describe('validateDeepLink — ijtimoiy marshrutlar (profil, kayfiyat, ulashish tokeni, qisqa havola)', () => {
+  const TOKEN = 'AbCdEf_GhIjKl-MnOpQr12';
+  it.each([
+    [`https://zornavo.com/user/${ID}`, `/user/${ID}`],
+    [`zornavo://mood/${ID}`, `/mood/${ID}`],
+    ['https://zornavo.com/discover-weekly', '/discover-weekly'],
+    // token va kod registrga sezgir — kichik harfga o'tkazilmaydi
+    [`https://zornavo.com/playlist/shared/${TOKEN}`, `/playlist/shared/${TOKEN}`],
+    [`zornavo://playlist/shared/${TOKEN}/`, `/playlist/shared/${TOKEN}`],
+    ['https://www.zornavo.com/s/AbC123x?utm=tg', '/s/AbC123x'],
+    ['/S/AbC123x', '/s/AbC123x'],
+    [`https://zornavo.com/track/${ID}?comments=1`, `/track/${ID}?comments=1`],
+    [`/track/${ID}?comments=yes`, `/track/${ID}`],
+  ])('accepts %s → %s', (input, expected) => {
+    expect(validateDeepLink(input)).toBe(expected);
+  });
+
+  it.each([
+    '/user/not-a-uuid',
+    '/playlist/shared/short',
+    '/playlist/shared/has%20space-aaaaaaaaaaaa',
+    '/playlist/shared/<script>aaaaaaaaaaaa',
+    '/s/ab',
+    '/s/abc/extra',
+    'https://evil.com/s/AbC123x',
+    '/s/..%2Fadmin',
+  ])('rejects %s', (input) => {
+    expect(validateDeepLink(input)).toBeNull();
+  });
+});

@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -22,9 +23,15 @@ import { joinArtists } from '@/lib/format';
 import { usePlayer } from '@/player';
 import { colors } from '@/theme';
 import type { TrackDetail } from '@/api/types';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { CommentsPanel } from '@/social/CommentsPanel';
+import { useSocialT } from '@/social/i18n';
+import { startRadioWithToast } from '@/social/radioRuntime';
+import { shareTarget } from '@/social/share';
 
 function Header({ track }: { track: TrackDetail }) {
   const { t } = useTranslation();
+  const { t: st } = useSocialT();
   const { liked, toggle } = useTrackLike(track);
   const isCurrent = usePlayer((s) => s.queue[s.index]?.id === track.id);
   const playing = usePlayer((s) => s.status === 'playing');
@@ -44,15 +51,38 @@ function Header({ track }: { track: TrackDetail }) {
         </View>
       </View>
       <HeartButton liked={liked} onToggle={toggle} />
+      <IconButton icon="radio-outline" label={st('startRadio')} onPress={() => void startRadioWithToast('track', track.id)} />
+      <IconButton icon="share-social-outline" label={st('share')} onPress={() => void shareTarget('track', track.id, track.title)} />
       <PlayPauseButton size={48} playing={isCurrent && playing} onPress={() => (isCurrent ? void togglePlay() : void playTracks([track], 0, { source: track.title }))} />
     </View>
   );
 }
 
-/** Qo'shiq matni ekrani: joriy trek bo'lsa sinxron ajratiladi va satrga bosib o'tish mumkin. */
-export default function TrackScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+function Tabs({ tab, onChange }: { tab: 'lyrics' | 'comments'; onChange: (t: 'lyrics' | 'comments') => void }) {
   const { t } = useTranslation();
+  const { t: st } = useSocialT();
+  const items = [
+    { key: 'lyrics' as const, label: t('player.lyrics') },
+    { key: 'comments' as const, label: st('comments') },
+  ];
+  return (
+    <View style={styles.tabs} accessibilityRole="tablist">
+      {items.map((it) => (
+        <PressableScale key={it.key} onPress={() => onChange(it.key)} style={[styles.tab, tab === it.key ? styles.tabOn : null]} accessibilityRole="tab" accessibilityState={{ selected: tab === it.key }}>
+          <Text variant="label" color={tab === it.key ? colors.onAccent : colors.text}>
+            {it.label}
+          </Text>
+        </PressableScale>
+      ))}
+    </View>
+  );
+}
+
+/** Trek ekrani: qo'shiq matni (joriy trek bo'lsa sinxron) va izohlar (`?comments=1` — bildirishnomadan). */
+export default function TrackScreen() {
+  const { id, comments } = useLocalSearchParams<{ id: string; comments?: string }>();
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<'lyrics' | 'comments'>(comments ? 'comments' : 'lyrics');
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
   const q = useTrack(id);
@@ -67,8 +97,8 @@ export default function TrackScreen() {
     <LinearGradient colors={[darken(base, 0.35), darken(base, 0.75), colors.bg]} locations={[0, 0.5, 1]} style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.top}>
         <IconButton icon="chevron-down" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Text variant="overline" style={styles.topTitle}>
-          {t('player.lyrics')}
+        <Text variant="overline" style={styles.topTitle} numberOfLines={1}>
+          {q.data?.title ?? t('player.lyrics')}
         </Text>
         <View style={styles.spacer} />
       </View>
@@ -82,8 +112,11 @@ export default function TrackScreen() {
       ) : (
         <>
           <Header track={q.data} />
+          <Tabs tab={tab} onChange={setTab} />
           <View style={[styles.flex, { paddingBottom: bottom }]}>
-            {q.data.lyrics ? (
+            {tab === 'comments' ? (
+              <CommentsPanel trackId={q.data.id} />
+            ) : q.data.lyrics ? (
               <LyricsView lyrics={q.data.lyrics} positionSec={position} active={isCurrent} onSeek={isCurrent ? (s) => void seek(s) : undefined} />
             ) : (
               <EmptyState icon="document-text-outline" title={t('player.noLyrics')} />
@@ -106,4 +139,7 @@ const styles = StyleSheet.create({
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pad: { paddingHorizontal: 16, gap: 8 },
   skLine: { marginTop: 14 },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  tab: { minHeight: 36, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  tabOn: { backgroundColor: colors.accent },
 });

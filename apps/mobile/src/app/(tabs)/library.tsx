@@ -17,6 +17,7 @@ import { useDownloads } from '@/lib/offline/downloads';
 import { useLibrary } from '@/stores/library';
 import { useSheet } from '@/stores/sheet';
 import { colors, radius } from '@/theme';
+import { LibrarySocial } from '@/social/LibrarySocial';
 
 function Row({ icon, gradient, title, subtitle, onPress, trailing }: { icon: IconName; gradient: readonly [string, string]; title: string; subtitle: string; onPress?: () => void; trailing?: ReactNode }) {
   return (
@@ -78,6 +79,7 @@ export default function LibraryScreen() {
             <Row key={p.id} icon="musical-notes" gradient={['#8b5cf6', '#4c1d95']} title={p.title} subtitle={`${t('library.byYou')} · ${t('library.tracksCount', { count: p.trackIds.length })}`} onPress={() => router.push(`/playlist/${p.id}`)} />
           ))
         )}
+        <LibrarySocial />
       </ScrollView>
     </View>
   );

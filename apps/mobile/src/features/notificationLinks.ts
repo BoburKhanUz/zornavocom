@@ -32,4 +32,9 @@ export function mobileAction(t: NotificationTarget | null): MobileAction | null 
   }
 }
 
-export const notificationAction = (n: Parameters<typeof notificationTarget>[0]) => mobileAction(notificationTarget(n));
+export const notificationAction = (n: Parameters<typeof notificationTarget>[0]): MobileAction | null => {
+  const t = notificationTarget(n);
+  const a = mobileAction(t);
+  // Izohga javob — trek ekranida izohlar yorlig'i ochiladi.
+  return a?.kind === 'route' && n.type === 'comment_reply' && t?.kind === 'track' ? { ...a, path: `${a.path}?comments=1` } : a;
+};

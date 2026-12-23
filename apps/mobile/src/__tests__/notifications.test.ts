@@ -65,7 +65,7 @@ describe('deep link: bildirishnoma → mobil harakat', () => {
   it.each([
     [{ type: 'new_release', data: { route: `/album/${id}` } }, { kind: 'route', path: `/album/${id}` }],
     [{ type: 'new_release', data: { targetType: 'track', targetId: id } }, { kind: 'route', path: `/track/${id}` }],
-    [{ type: 'comment_reply', data: { trackId: id } }, { kind: 'route', path: `/track/${id}` }],
+    [{ type: 'comment_reply', data: { trackId: id } }, { kind: 'route', path: `/track/${id}?comments=1` }],
     [{ type: 'moderation_result', data: { route: `/artist/${id}` } }, { kind: 'route', path: `/artist/${id}` }],
     [{ type: 'marketing', data: { deepLink: `zornavo://playlist/${id}` } }, { kind: 'route', path: `/playlist/${id}` }],
     [{ type: 'system', data: { route: '/terms', code: 'terms_of_use' } }, { kind: 'legal', slug: 'terms' }],

@@ -26,6 +26,7 @@ import { darken, getCoverColor } from '@/lib/coverColor';
 import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { colors, radius } from '@/theme';
+import { HomeSocialSections } from '@/social/components';
 
 function greetingKey(h: number) {
   if (h < 5) return 'home.greetingNight' as const;
@@ -179,6 +180,8 @@ export default function HomeScreen() {
               <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(trending, i, { source: t('home.trending') })} />
             ))}
           </View>
+
+          <HomeSocialSections cardSize={cardSize} width={width} />
 
           <SectionHeader title={t('home.newReleases')} />
           <HorizontalList data={home.data.newReleases} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={cardSize} />} />

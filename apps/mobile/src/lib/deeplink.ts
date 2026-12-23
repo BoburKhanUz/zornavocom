@@ -17,6 +17,8 @@ const ROUTES: RegExp[] = [
   new RegExp(`^/(track|album|artist)/${UUID}$`),
   new RegExp(`^/playlist/(${UUID}|liked)$`),
   new RegExp(`^/collection/${UUID}$`),
+  new RegExp(`^/(user|mood)/${UUID}$`),
+  /^\/discover-weekly$/,
   /^\/premium(\/(return|invite|subscription))?$/,
 ];
 
@@ -29,8 +31,20 @@ const QUERY_PARAMS: Record<string, RegExp> = {
   paymentId: new RegExp(`^${UUID}$`, 'i'),
   token: /^[A-Za-z0-9_-]{16,128}$/,
 };
+/** Trek: `?comments=1` — izohlar yorlig'i (izohga javob bildirishnomasi). */
+const TRACK_ROUTE = new RegExp(`^/track/${UUID}$`);
+const TRACK_PARAMS: Record<string, RegExp> = { comments: /^1$/ };
 
-function safeQuery(search: string): string {
+/**
+ * Registrga sezgir marshrutlar (ulashish tokeni, qisqa havola kodi): yo'l kichik harfga o'tkazilmaydi,
+ * faqat bo'lim nomi registrsiz solishtiriladi. Token/kod formati `@zornavo/shared` bilan bir xil.
+ */
+const CASE_SENSITIVE: { re: RegExp; build: (m: RegExpExecArray) => string }[] = [
+  { re: /^\/playlist\/shared\/([A-Za-z0-9_-]{16,128})\/?$/i, build: (m) => `/playlist/shared/${m[1]}` },
+  { re: /^\/s\/([A-Za-z0-9_-]{4,32})\/?$/i, build: (m) => `/s/${m[1]}` },
+];
+
+function safeQuery(search: string, allowed: Record<string, RegExp> = QUERY_PARAMS): string {
   let params: URLSearchParams;
   try {
     params = new URLSearchParams(search);
@@ -38,7 +52,7 @@ function safeQuery(search: string): string {
     return '';
   }
   const out = new URLSearchParams();
-  for (const [key, re] of Object.entries(QUERY_PARAMS)) {
+  for (const [key, re] of Object.entries(allowed)) {
     const values = params.getAll(key);
     // Bitta qiymat va to'g'ri format; takrorlangan yoki noto'g'ri — tashlab yuboriladi.
     if (values.length === 1 && re.test(values[0]!)) out.set(key, values[0]!);
@@ -90,10 +104,16 @@ export function validateDeepLink(input: string): string | null {
     return null;
   }
   if (path.includes('..') || /[\u0000-\u001f\u007f-\u009f\\]/.test(path)) return null;
+  for (const { re, build } of CASE_SENSITIVE) {
+    const m = re.exec(path);
+    if (m) return build(m);
+  }
   path = path.toLowerCase().replace(/\/{2,}/g, '/');
   if (path.length > 1) path = path.replace(/\/$/, '');
   if (path === '') path = '/';
 
   if (!ROUTES.some((r) => r.test(path))) return null;
-  return QUERY_ROUTES.test(path) ? `${path}${safeQuery(search)}` : path;
+  if (QUERY_ROUTES.test(path)) return `${path}${safeQuery(search)}`;
+  if (TRACK_ROUTE.test(path)) return `${path}${safeQuery(search, TRACK_PARAMS)}`;
+  return path;
 }

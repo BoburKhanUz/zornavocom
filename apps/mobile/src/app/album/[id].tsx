@@ -15,7 +15,11 @@ import { formatDuration, joinArtists } from '@/lib/format';
 import { usePlayer } from '@/player';
 import { colors } from '@/theme';
 import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
-import { shareLink } from '@/lib/share';
+import { ToggleChip } from '@/social/components';
+import { useSaveAlbum, useSavedAlbums } from '@/social/hooks';
+import { useSocialT } from '@/social/i18n';
+import { shareTarget } from '@/social/share';
+import { useAuth } from '@/stores/auth';
 
 export default function AlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,6 +29,11 @@ export default function AlbumScreen() {
   const source = q.data?.title ?? null;
   const playingHere = usePlayer((s) => s.source === source && s.status === 'playing');
   const togglePlay = usePlayer((s) => s.togglePlay);
+  const { t: st } = useSocialT();
+  const authed = useAuth((s) => s.status === 'authed');
+  const saved = useSavedAlbums();
+  const save = useSaveAlbum(id);
+  const isSaved = save.isPending ? Boolean(save.variables) : (saved.data?.some((x) => x.id === id) ?? false);
 
   if (q.isPending) return <DetailSkeleton />;
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
@@ -52,7 +61,15 @@ export default function AlbumScreen() {
       actions={
         <>
           <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.title, shuffle: true })} />
-          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareLink(`/album/${a.id}`, a.title)} />
+          <ToggleChip
+            on={isSaved}
+            busy={save.isPending}
+            labelOn={st('saved')}
+            labelOff={st('save')}
+            icon={{ on: 'checkmark-circle', off: 'add-circle-outline' }}
+            onPress={() => (authed ? save.mutate(!isSaved) : router.push('/login'))}
+          />
+          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('album', a.id, a.title)} />
           <View style={styles.flex} />
           <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.title }))} size={56} />
         </>

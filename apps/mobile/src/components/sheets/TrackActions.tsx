@@ -1,7 +1,7 @@
 import type { TrackSummary } from '@zornavo/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Cover } from '@/components/ui/Cover';
@@ -17,10 +17,14 @@ import { useLibrary } from '@/stores/library';
 import { usePlayerUi } from '@/stores/playerUi';
 import { toast } from '@/stores/toast';
 import { colors, radius, noOutline } from '@/theme';
+import { useSocialT } from '@/social/i18n';
+import { startRadioWithToast } from '@/social/radioRuntime';
+import { shareTarget } from '@/social/share';
 import { SheetRow } from './SheetRow';
 
 export function TrackActions({ track, queueIndex, onClose }: { track: TrackSummary; queueIndex?: number; onClose: () => void }) {
   const { t } = useTranslation();
+  const { t: st } = useSocialT();
   const { liked, toggle } = useTrackLike(track);
   const [mode, setMode] = useState<'menu' | 'playlist'>('menu');
   const [name, setName] = useState('');
@@ -107,6 +111,7 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
       <SheetRow icon="return-down-forward-outline" label={t('trackMenu.playNext')} onPress={run(() => void playNext(track))} />
       <SheetRow icon="list-outline" label={t('trackMenu.addToQueue')} onPress={run(() => void addToQueue(track))} />
       <SheetRow icon="add-circle-outline" label={t('trackMenu.addToPlaylist')} onPress={() => setMode('playlist')} />
+      <SheetRow icon="radio-outline" label={st('startRadio')} onPress={run(() => void startRadioWithToast('track', track.id))} />
       {offlineAvailable && authed ? (
         <SheetRow
           icon={downloaded ? 'trash-outline' : 'arrow-down-circle-outline'}
@@ -127,13 +132,11 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
       {track.artists[0] ? <SheetRow icon="person-outline" label={t('trackMenu.goToArtist')} onPress={() => go(`/artist/${track.artists[0]!.id}`)} /> : null}
       {track.album ? <SheetRow icon="disc-outline" label={t('trackMenu.goToAlbum')} onPress={() => go(`/album/${track.album!.id}`)} /> : null}
       <SheetRow icon="document-text-outline" label={t('trackMenu.viewLyrics')} onPress={() => go(`/track/${track.id}`)} />
+      <SheetRow icon="chatbubbles-outline" label={st('comments')} onPress={() => go(`/track/${track.id}?comments=1`)} />
       <SheetRow
         icon="share-social-outline"
         label={t('trackMenu.share')}
-        onPress={run(() => {
-          const url = `https://zornavo.com/track/${track.id}`;
-          void Share.share({ message: `${track.title} — ${joinArtists(track.artists)}\n${url}`, url });
-        })}
+        onPress={run(() => void shareTarget('track', track.id, `${track.title} — ${joinArtists(track.artists)}`))}
       />
       {queueIndex !== undefined ? (
         <SheetRow icon="remove-circle-outline" destructive label={t('trackMenu.removeFromQueue')} onPress={run(() => void playerStore.getState().removeFromQueue(queueIndex))} />

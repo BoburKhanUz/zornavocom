@@ -25,7 +25,7 @@ async function resolveUrl(trackId: string): Promise<string> {
   return (await api.catalog.stream(trackId)).url;
 }
 
-async function resolveUrls(tracks: TrackSummary[]): Promise<WithUrl[]> {
+export async function resolveUrls(tracks: TrackSummary[]): Promise<WithUrl[]> {
   const urls = await Promise.all(tracks.map((t) => resolveUrl(t.id)));
   return tracks.map((t, i) => ({ ...t, url: urls[i]! }));
 }
