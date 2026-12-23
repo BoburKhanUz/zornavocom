@@ -177,6 +177,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "PAYMENT_METHOD_INVALID": "Карта яроқсиз. Бошқа карта билан уриниб кўринг",
   "PAYMENT_NOT_REFUNDABLE": "Бу тўловни қайтариб бўлмайди",
   "PAYOUT_ACCOUNT_NOT_PENDING": "Реквизитлар текширув кутаётган ҳолатда эмас",
+  "PAYOUT_ACCOUNT_NOT_VERIFIED": "Тўлов реквизитлари ҳали тасдиқланмаган. Тасдиқлангач сўров юборишингиз мумкин",
   "PAYOUT_ACCOUNT_REQUIRED": "Аввал тўлов реквизитларини киритинг",
   "PAYOUT_BELOW_MINIMUM": "Сумма минимал чиқариш суммасидан кам",
   "PDF_NOT_READY": "PDF ҳали тайёр эмас",

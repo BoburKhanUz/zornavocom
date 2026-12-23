@@ -6,12 +6,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Building2, Check, Clock, FileText, Mic2, Send } from 'lucide-react';
+import { AlertTriangle, Building2, Check, Clock, Mic2, Send } from 'lucide-react';
 import { bankDetailsSchema, isApplicationPending } from '@zornavo/shared';
-import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, FileDrop, Input, LocaleSwitcher, Skeleton, UploadRow, cn, formatDateTime, toast } from '@zornavo/panel-ui';
+import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, Input, LocaleSwitcher, Skeleton, cn, formatDateTime, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
-import { studioUpload } from '@/lib/upload';
 import { useSessionQueries } from '@/components/session';
 import { useMode } from '@/components/root-providers';
 

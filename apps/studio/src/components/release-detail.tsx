@@ -8,7 +8,6 @@ import {
   Badge,
   BarList,
   Button,
-  Callout,
   Card,
   CardBody,
   CardHeader,
@@ -223,6 +222,9 @@ export function SplitsDialog({ release, track, onClose }: { release: ReleaseDeta
 // ---------------- Hududlar ----------------
 
 const TERRITORY_RE = /^[A-Z]{2}$/;
+/** ISO 3166-1 alpha-2 namunasi (tarjima qilinmaydi). */
+const TERRITORY_EXAMPLE = ['UZ', 'KZ', 'TJ'].join(", ");
+
 export function parseTerritories(raw: string): { codes: string[]; invalid: string[] } {
   const parts = raw.split(/[\s,;]+/).map((p) => p.trim().toUpperCase()).filter(Boolean);
   const codes = [...new Set(parts.filter((p) => TERRITORY_RE.test(p)))];
@@ -268,7 +270,7 @@ export function AvailabilityCard({ release, canEdit }: { release: ReleaseDetail;
         </Field>
         {mode !== 'world' && (
           <Field label={t('releaseDetail.territories')} hint={t('releaseDetail.territoriesHint')} error={parsed.invalid.length ? t('releaseDetail.territoriesInvalid', { codes: parsed.invalid.join(', ') }) : undefined}>
-            <Input disabled={!canEdit} value={raw} onChange={(e) => setRaw(e.target.value)} placeholder="UZ, KZ, TJ" />
+            <Input disabled={!canEdit} value={raw} onChange={(e) => setRaw(e.target.value)} placeholder={TERRITORY_EXAMPLE} />
           </Field>
         )}
         {canEdit ? (
