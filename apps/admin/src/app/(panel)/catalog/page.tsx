@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, EyeOff, Pencil, Plus, RotateCcw, Zap } from 'lucide-react';
+import { BadgeCheck, EyeOff, Pencil, Plus, RotateCcw, Tags, Zap } from 'lucide-react';
 import { LOCALES, type Genre } from '@zornavo/shared';
 import { Badge, Button, Dialog, DialogContent, Field, Input, LOCALE_LABELS, PageHeader, StatusBadge, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip, formatCompact, formatDate, formatDuration, toast, type FilterDef } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
@@ -9,6 +9,7 @@ import { getApi } from '@/lib/api';
 import { useUpdateRow } from '@/lib/hooks';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
+import { TrackTagsDialog } from '@/components/oqim/track-tags-dialog';
 import type { CatalogAlbum, CatalogArtist, CatalogTrack } from '@/lib/mock-data';
 
 function GenreDialog({ genre, onClose }: { genre: Genre | 'new' | null; onClose: () => void }) {
@@ -51,6 +52,7 @@ export default function CatalogPage() {
   const updTrack = useUpdateRow('tracks');
   const updGenre = useUpdateRow('genres');
   const [genre, setGenre] = useState<Genre | 'new' | null>(null);
+  const [tagsFor, setTagsFor] = useState<{ id: string; title: string } | null>(null);
   const undo = t('common.undo');
   const statusFilter = <T extends { status: string }>(): FilterDef<T>[] => [{ id: 'status', label: t('cols.status'), options: ['published', 'taken_down', 'scheduled'].map((s) => ({ value: s, label: t(`status.${s as 'published'}`) })), predicate: (r: T, v: string) => r.status === v }];
   return (
@@ -115,9 +117,14 @@ export default function CatalogPage() {
               { id: 'streams', header: t('cols.streams'), align: 'right', sortValue: (a) => a.streams, cell: (a) => formatCompact(a.streams, locale) },
               { id: 'status', header: t('cols.status'), cell: (a) => <StatusBadge status={a.status} /> },
             ]}
-            rowActions={(a) => edit && (a.status === 'published'
-              ? <Button size="sm" variant="ghost" onClick={() => updTrack(a.id, { status: 'taken_down' }, { message: t('catalog.takenDown'), undoLabel: undo, before: { status: 'published' } })}><EyeOff /> {t('catalog.takeDown')}</Button>
-              : <Button size="sm" variant="ghost" onClick={() => updTrack(a.id, { status: 'published' }, { message: t('common.updated') })}><RotateCcw /> {t('catalog.restore')}</Button>)}
+            rowActions={(a) => edit && (
+              <>
+                <Button size="icon-sm" variant="ghost" aria-label={`${t('xOqim.tags')}: ${a.title}`} onClick={() => setTagsFor({ id: a.id, title: a.title })}><Tags /></Button>
+                {a.status === 'published'
+                  ? <Button size="sm" variant="ghost" onClick={() => updTrack(a.id, { status: 'taken_down' }, { message: t('catalog.takenDown'), undoLabel: undo, before: { status: 'published' } })}><EyeOff /> {t('catalog.takeDown')}</Button>
+                  : <Button size="sm" variant="ghost" onClick={() => updTrack(a.id, { status: 'published' }, { message: t('common.updated') })}><RotateCcw /> {t('catalog.restore')}</Button>}
+              </>
+            )}
           />
         </TabsContent>
         <TabsContent value="genres">
@@ -137,6 +144,7 @@ export default function CatalogPage() {
         </TabsContent>
       </Tabs>
       <GenreDialog genre={genre} onClose={() => setGenre(null)} />
+      <TrackTagsDialog track={tagsFor} onClose={() => setTagsFor(null)} />
     </>
   );
 }

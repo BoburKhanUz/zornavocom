@@ -368,6 +368,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "chart": "Чартлар",
     "library": "Кутубхона",
     "share": "Улашилган ҳавола",
+    "oqim": "Менинг тўлқиним",
     "other": "Бошқа"
   },
   "devices": {
@@ -491,6 +492,19 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "versionHint": "Масалан: Ремикс, Акустик",
     "explicit": "“E” — 18+ сўзлар бор",
     "explicitHint": "Сўкиниш ёки катталар учун мавзулар бўлса белгиланг",
+    "moods": "Кайфият",
+    "moodsHint": "Ихтиёрий, 3 тагача — тингловчиларнинг шахсий оқимида мос кайфиятга тушади",
+    "activities": "Машғулот",
+    "activitiesHint": "Ихтиёрий, 3 тагача",
+    "activity": {
+      "wake_up": "Уйғониш",
+      "commute": "Йўлда",
+      "focus": "Иш/Ўқиш",
+      "workout": "Спорт",
+      "relax": "Дам олиш",
+      "sleep": "Уйқу",
+      "celebration": "Байрам/Тўй"
+    },
     "isrc": "ISRC",
     "isrcHint": "Йўқ бўлса бўш қолдиринг — ўзимиз берамиз",
     "noTracks": "Камида битта трек юкланг",

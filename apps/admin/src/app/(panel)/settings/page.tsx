@@ -13,6 +13,8 @@ import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { toSettingChanges } from '@/lib/settings-map';
 import { errorText } from '@/lib/api-ext/error-text';
+import { OqimSettingsPanel } from '@/components/oqim/oqim-settings';
+import { useSession } from '@/components/session';
 
 const SMS_LABELS = { eskiz: 'Eskiz', playmobile: 'Playmobile', onlinegroup: 'OnlineGroup (sms.onlinegroup.uz)' } as const;
 
@@ -21,6 +23,7 @@ export default function SettingsPage() {
   const api = getApi();
   const qc = useQueryClient();
   const stepUp = useStepUp();
+  const { can } = useSession();
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api.settings() });
   const form = useForm<PlatformSettings>({ resolver: zodResolver(platformSettingsSchema), mode: 'onChange' });
   useEffect(() => {
@@ -62,6 +65,7 @@ export default function SettingsPage() {
           <TabsTrigger value="locales">{t('settings.tabLocales')}</TabsTrigger>
           <TabsTrigger value="app">{t('settings.tabApp')}</TabsTrigger>
           <TabsTrigger value="money">{t('settings.tabMoney')}</TabsTrigger>
+          <TabsTrigger value="oqim">{t('xOqim.tab')}</TabsTrigger>
         </TabsList>
         <TabsContent value="playback">
           <Card>
@@ -177,6 +181,9 @@ export default function SettingsPage() {
               <Field label={t('settings.minPayout')} error={errors.minPayoutUzs && t('validation.invalid')}><Input type="number" min={0} step={1000} {...form.register('minPayoutUzs', num)} /></Field>
             </CardBody>
           </Card>
+        </TabsContent>
+        <TabsContent value="oqim">
+          <OqimSettingsPanel canManageOps={can('ops.manage')} />
         </TabsContent>
       </Tabs>
       {isDirty && (

@@ -34,6 +34,8 @@ function toDetail(r: ReleaseSummary): ReleaseDetail {
     audio: { uploadId: `${tid(r.id, i)}-a`, status: 'ready', fileName: `track-${i + 1}.wav` },
     credits: [{ role: 'performer', name: r.artistName, artistId: r.artistId }],
     featuredArtistIds: [],
+    moodIds: [],
+    activities: [],
     lyrics: i === 0 ? [{ language: 'uz-Latn', plainText: LRC.replace(/\[[^\]]+\]/g, ''), syncedLrc: LRC, lineCount: 4, updatedAt: r.updatedAt }] : [],
     splits: r.labelId
       ? [

@@ -203,6 +203,15 @@ export function mockReleases(view: { artistId: string } | { labelId: string }): 
   return mockCatalog().filter((r) => ('artistId' in view ? r.artistId === view.artistId : r.labelId === view.labelId));
 }
 
+/** Oqim kayfiyat teglari (mock; haqiqiy API — `GET /studio/moods`). */
+export const MOODS = [
+  { id: 'f0000000-0000-4000-8000-000000000001', names: { 'uz-Latn': 'Quvnoq', ru: 'Весёлое', en: 'Happy' } },
+  { id: 'f0000000-0000-4000-8000-000000000002', names: { 'uz-Latn': 'Romantik', ru: 'Романтика', en: 'Romantic' } },
+  { id: 'f0000000-0000-4000-8000-000000000003', names: { 'uz-Latn': 'Xotirjam', ru: 'Спокойное', en: 'Chill' } },
+  { id: 'f0000000-0000-4000-8000-000000000004', names: { 'uz-Latn': 'Energiya', ru: 'Энергия', en: 'Energy' } },
+  { id: 'f0000000-0000-4000-8000-000000000005', names: { 'uz-Latn': 'Gʻamgin', ru: 'Грустное', en: 'Sad' } },
+];
+
 export const GENRES = [
   { id: 'estrada', names: { 'uz-Latn': "O'zbek estradasi", ru: 'Узбекская эстрада', en: 'Uzbek pop' } },
   { id: 'pop', names: { 'uz-Latn': 'Pop', ru: 'Поп', en: 'Pop' } },

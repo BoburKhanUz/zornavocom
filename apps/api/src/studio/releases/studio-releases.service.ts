@@ -10,6 +10,7 @@ import type {
   ReleaseUpdate,
   RightsSplitsUpdate,
   StudioTrackInput,
+  OqimActivity,
 } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { randomBytes } from 'node:crypto';
@@ -240,7 +241,7 @@ export class StudioReleasesService {
           credits: t.credits.map((c) => ({ role: c.role, name: c.name, artistId: c.artistId })),
           featuredArtistIds: t.artists.filter((x) => x.role === 'featured').map((x) => x.artistId),
           moodIds: t.moods.map((m) => m.moodId),
-          activities: t.activities.map((x) => x.activity),
+          activities: t.activities.map((x) => x.activity as OqimActivity),
           lyrics: t.lyrics.map((l) => ({
             language: l.language,
             plainText: l.plainText,

@@ -4,6 +4,7 @@ import { opsEn } from './ext/ops';
 import { reportsEn } from './ext/reports';
 import { securityEn } from './ext/security';
 import { royaltyEn } from './ext/royalty';
+import { oqimEn } from './ext/oqim';
 import { gapsEn } from './ext/gaps';
 import type { AdminMessages } from './uz';
 
@@ -219,6 +220,7 @@ export const en: DeepStrings<AdminMessages> = {
   xSecurity: securityEn,
   xReports: reportsEn,
   xRoyalty: royaltyEn,
+  xOqim: oqimEn,
   integrations: {
     title: 'Integrations', subtitle: 'Third-party service keys: SMS, payments, sign-in, email, push. Super admin only.',
     vaultNote: 'Values are stored encrypted and are never shown again. Every change requires re-authentication and is written to the audit log.',

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, Check, CheckCircle2, Cloud, CloudOff, Copy, Disc, Disc3, ImagePlus, Loader2, Plus, Trash2, Upload, UserRound, X } from 'lucide-react';
-import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseDetail, type ReleaseInput, type ReleaseType } from '@zornavo/shared';
+import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseDetail, type ReleaseInput, type ReleaseType, OQIM_ACTIVITIES, type OqimActivity } from '@zornavo/shared';
 import {
   Avatar,
   Button,
@@ -56,6 +56,9 @@ interface TrackState {
   fileName: string;
   size: number;
   durationSec: number | null;
+  /** Ixtiyoriy oqim teglari (≤ 3 tadan). Eski qoralamalarda bo'lmasligi mumkin. */
+  moodIds?: string[];
+  activities?: OqimActivity[];
 }
 
 interface WizardState {
@@ -119,6 +122,8 @@ export function stateFromRelease(r: ReleaseDetail): WizardState {
       fileName: tr.audio?.fileName ?? tr.title,
       size: 0,
       durationSec: tr.durationMs ? Math.round(tr.durationMs / 1000) : null,
+      moodIds: tr.moodIds ?? [],
+      activities: tr.activities ?? [],
     })),
     scheduleMode: future ? 'date' : 'asap',
     releaseDate: future && r.releaseDate ? r.releaseDate : '',
@@ -161,6 +166,7 @@ export function ReleaseWizard() {
   const qc = useQueryClient();
   const needArtist = mode === 'label';
   const genres = useQuery({ queryKey: ['genres'], queryFn: () => api.genres() });
+  const moods = useQuery({ queryKey: ['moods'], queryFn: () => api.moods() });
   const roster = useQuery({ queryKey: ['roster'], queryFn: () => api.roster(), enabled: needArtist });
   const [s, setS] = useState<WizardState>(() => (mode === 'artist' ? emptyState(ctx.artist?.id ?? null) : emptyState(null, ctx.label?.id ?? null)));
   const [step, setStep] = useState(0);
@@ -290,6 +296,8 @@ export function ReleaseWizard() {
         fileName: file.name,
         size: file.size,
         durationSec: duration ? Math.round(duration) : null,
+        moodIds: [],
+        activities: [],
       };
       update((p) => ({ tracks: [...p.tracks, tr] }));
       void startTrackUpload(localId, file);
@@ -349,7 +357,7 @@ export function ReleaseWizard() {
       copyrightLine: s.copyrightLine || undefined,
       upc: s.upc || undefined,
       publisherLabelId: mode === 'label' ? (ctx.label?.id ?? null) : (s.publisherLabelId ?? null),
-      tracks: s.tracks.map((tr) => ({ ...(isServerDraft(tr.localId) ? { id: tr.localId } : {}), title: tr.title.trim(), version: tr.version || undefined, audioUploadId: tr.uploadId!, durationSec: tr.durationSec ?? undefined, explicit: tr.explicit, isrc: tr.isrc || undefined, language: tr.language, credits: tr.credits.filter((c) => c.name.trim()) })),
+      tracks: s.tracks.map((tr) => ({ ...(isServerDraft(tr.localId) ? { id: tr.localId } : {}), title: tr.title.trim(), version: tr.version || undefined, audioUploadId: tr.uploadId!, durationSec: tr.durationSec ?? undefined, explicit: tr.explicit, isrc: tr.isrc || undefined, language: tr.language, credits: tr.credits.filter((c) => c.name.trim()), moodIds: tr.moodIds ?? [], activities: tr.activities ?? [] })),
     };
     // Mock ID'lar UUID emas — klient tomonda faqat bo'sh emasligini tekshiramiz (API to'liq tekshiradi)
     const parsed = releaseInputSchema.extend({ primaryArtistId: z.string().min(1) }).safeParse(input);
@@ -370,6 +378,8 @@ export function ReleaseWizard() {
 
   const allowedArtists = (roster.data ?? []).filter((a) => a.status === 'active');
   const canUpload = mode === 'artist' ? can('release.upload') : can('release.uploadOnBehalf');
+  const localName = (g: { names: Record<'uz-Latn' | 'ru' | 'en', string> & { 'uz-Cyrl'?: string } }) =>
+    locale === 'uz-Cyrl' ? (g.names['uz-Cyrl'] ?? latnToCyrl(g.names['uz-Latn'])) : (g.names[locale] ?? g.names['uz-Latn']);
   const genreName = (id: string) => {
     const g = genres.data?.find((x) => x.id === id);
     return g ? (locale === 'uz-Cyrl' ? (g.names['uz-Cyrl'] ?? latnToCyrl(g.names['uz-Latn'])) : (g.names[locale] ?? g.names['uz-Latn'])) : '—';
@@ -657,6 +667,22 @@ export function ReleaseWizard() {
                             </span>
                             <Switch checked={tr.explicit} onCheckedChange={(v) => updateTrack(tr.localId, { explicit: v })} aria-label={t('wizard.explicit')} />
                           </label>
+                          <TagChips
+                            className="sm:col-span-2 lg:col-span-4"
+                            label={t('wizard.moods')}
+                            hint={t('wizard.moodsHint')}
+                            options={(moods.data ?? []).map((m) => ({ value: m.id, label: localName(m) }))}
+                            selected={tr.moodIds ?? []}
+                            onChange={(v) => updateTrack(tr.localId, { moodIds: v })}
+                          />
+                          <TagChips
+                            className="sm:col-span-2 lg:col-span-4"
+                            label={t('wizard.activities')}
+                            hint={t('wizard.activitiesHint')}
+                            options={OQIM_ACTIVITIES.map((a) => ({ value: a, label: t(`wizard.activity.${a}`) }))}
+                            selected={tr.activities ?? []}
+                            onChange={(v) => updateTrack(tr.localId, { activities: v as OqimActivity[] })}
+                          />
                         </div>
                       </li>
                     );
@@ -896,3 +922,33 @@ export function ReleaseWizard() {
   );
 }
 
+/** Ixtiyoriy teg chiplari (≤ 3): kayfiyat / mashg'ulot — tinglovchilar oqimi uchun. */
+function TagChips({ label, hint, options, selected, onChange, className }: { label: string; hint: string; options: { value: string; label: string }[]; selected: string[]; onChange(v: string[]): void; className?: string }) {
+  const max = 3;
+  return (
+    <fieldset className={className}>
+      <legend className="text-sm font-medium text-fg">{label}</legend>
+      <p className="mb-2 text-xs text-fg-subtle">{hint}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => {
+          const on = selected.includes(o.value);
+          const disabled = !on && selected.length >= max;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              disabled={disabled}
+              onClick={() => onChange(on ? selected.filter((x) => x !== o.value) : [...selected, o.value])}
+              className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-40 ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
+            >
+              {on && <Check className="size-3" aria-hidden />}
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}

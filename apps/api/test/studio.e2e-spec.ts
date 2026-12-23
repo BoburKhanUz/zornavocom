@@ -220,6 +220,11 @@ describe('Studio API: onboarding va relizlar', () => {
     const a1 = await upload(app, http, storage, u.artist.at, 'audio');
     const a2 = await upload(app, http, storage, u.artist.at, 'audio', { fileName: 'two.flac', contentType: 'audio/flac' });
     const releaseAt = new Date(Date.now() + 7 * 86400_000).toISOString();
+    // Oqim teglari: kayfiyatlar ro'yxati studiyada, trekka ixtiyoriy kayfiyat/faoliyat.
+    const mood = await prisma.mood.upsert({ where: { slug: 'studio-e2e-calm' }, create: { slug: 'studio-e2e-calm', nameI18n: { 'uz-Latn': 'Sokin' } }, update: {} });
+    const moodsRes = await http({ method: 'GET', url: '/studio/moods', headers: bearer(u.artist.at) });
+    expect(moodsRes.statusCode).toBe(200);
+    expect(moodsRes.json()).toEqual(expect.arrayContaining([expect.objectContaining({ id: mood.id, names: expect.objectContaining({ 'uz-Latn': 'Sokin' }) })]));
     const up = await http({
       method: 'PATCH',
       url: `/studio/releases/${rel.id}`,
@@ -233,7 +238,7 @@ describe('Studio API: onboarding va relizlar', () => {
         earlyAccessAt: new Date(Date.now() + 5 * 86400_000).toISOString(),
         tracks: [
           { title: 'Birinchi', audioUploadId: a1, explicit: true, isrc: 'UZ-ABC-26-00001', language: 'uz', credits: [{ role: 'composer', name: 'Ali' }], lyricsPlain: 'Salom dunyo' },
-          { title: 'Ikkinchi', audioUploadId: a2, explicit: false, language: 'uz', credits: [{ role: 'performer', name: 'Test Artist' }], durationSec: 180 },
+          { title: 'Ikkinchi', audioUploadId: a2, explicit: false, language: 'uz', credits: [{ role: 'performer', name: 'Test Artist' }], durationSec: 180, moodIds: [mood.id], activities: ['relax', 'sleep'] },
         ],
       },
     });
@@ -243,6 +248,8 @@ describe('Studio API: onboarding va relizlar', () => {
     expect(d.tracks[0]).toMatchObject({ isrc: 'UZABC2600001', explicit: true, credits: [{ role: 'composer', name: 'Ali' }] });
     expect(d.tracks[0].lyrics[0]).toMatchObject({ language: 'uz-Latn', plainText: 'Salom dunyo' });
     expect(d).toMatchObject({ explicit: true, upc: '123456789012', releaseAt, releaseDate: releaseAt.slice(0, 10) });
+    expect(d.tracks[1]).toMatchObject({ moodIds: [mood.id], activities: expect.arrayContaining(['relax', 'sleep']) });
+    expect(d.tracks[0]).toMatchObject({ moodIds: [], activities: [] });
     const [t1, t2] = d.tracks.map((t: { id: string }) => t.id);
     ids.t1 = t1;
 

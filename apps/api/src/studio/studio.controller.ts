@@ -51,6 +51,11 @@ export class StudioController {
     return this.ctx.genres();
   }
 
+  @Get('moods')
+  moods() {
+    return this.ctx.moods();
+  }
+
   // ---------- Arizalar ----------
 
   @Get('applications')

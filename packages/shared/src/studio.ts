@@ -166,6 +166,9 @@ export const releaseTrackInputSchema = z.object({
   credits: z.array(creditSchema).min(1, "Kamida bitta muallif ko'rsating"),
   lyricsPlain: z.string().max(20000).optional(),
   lyricsLrc: z.string().max(40000).optional(),
+  /** Ixtiyoriy oqim teglari (kayfiyat id'lari va faoliyatlar), har biri ≤ 3. */
+  moodIds: z.array(z.string()).max(3).optional(),
+  activities: z.array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'])).max(3).optional(),
 });
 export type ReleaseTrackInput = z.infer<typeof releaseTrackInputSchema>;
 

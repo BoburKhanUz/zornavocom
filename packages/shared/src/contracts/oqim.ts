@@ -134,6 +134,7 @@ export const trackOqimTagsViewSchema = trackOqimTagsSchema.extend({
 export type TrackOqimTagsView = z.infer<typeof trackOqimTagsViewSchema>;
 export const audioFeaturesBackfillSchema = z.object({ force: z.boolean().default(false), limit: z.number().int().min(1).max(5000).optional() });
 export const audioFeaturesBackfillResultSchema = z.object({ enqueued: z.literal(true), jobId: z.string().nullable() });
+export type AudioFeaturesBackfillResult = z.infer<typeof audioFeaturesBackfillResultSchema>;
 
 export const OQIM_ENDPOINTS = {
   start: '/oqim/start',

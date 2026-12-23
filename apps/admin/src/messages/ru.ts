@@ -4,6 +4,7 @@ import { opsRu } from './ext/ops';
 import { reportsRu } from './ext/reports';
 import { securityRu } from './ext/security';
 import { royaltyRu } from './ext/royalty';
+import { oqimRu } from './ext/oqim';
 import { gapsRu } from './ext/gaps';
 import type { AdminMessages } from './uz';
 
@@ -219,6 +220,7 @@ export const ru: DeepStrings<AdminMessages> = {
   xSecurity: securityRu,
   xReports: reportsRu,
   xRoyalty: royaltyRu,
+  xOqim: oqimRu,
   integrations: {
     title: 'Интеграции', subtitle: 'Ключи сторонних сервисов: SMS, платежи, вход, почта, push. Только супер-админ.',
     vaultNote: 'Значения хранятся в зашифрованном виде и больше никогда не показываются. Каждое изменение требует повторного подтверждения и пишется в журнал аудита.',

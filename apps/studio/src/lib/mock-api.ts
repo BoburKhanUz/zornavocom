@@ -21,6 +21,7 @@ import {
 import { MOCK_SESSION_COOKIE, mockDelay, mockError, readCookie } from '@zornavo/panel-ui';
 import {
   GENRES,
+  MOODS,
   INITIAL_BANK,
   LABEL,
   MOCK_OTP,
@@ -122,6 +123,7 @@ export function mockApi(): StudioApi {
       return mockDelay(db.catalog.filter((r) => (mode === 'label' ? r.labelId === LABEL.id : r.artistId === artistId)));
     },
     genres: () => mockDelay(GENRES),
+    moods: () => mockDelay(MOODS),
     getDraft: async (id) => mockDelay(db.drafts.get(id) ?? null, 120),
     saveDraft: async (d) => {
       const saved = { ...d, updatedAt: new Date().toISOString() };

@@ -79,4 +79,14 @@ export class StudioContextService {
       return { id: g.id, slug: g.slug, names: { 'uz-Latn': uz, 'uz-Cyrl': n['uz-Cyrl'] ?? uz, ru: n.ru ?? uz, en: n.en ?? uz } };
     });
   }
+
+  /** Trek kayfiyat teglari uchun ro'yxat (oqim: wizard trek qadamida ixtiyoriy tanlov). */
+  async moods() {
+    const rows = await this.prisma.mood.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }], select: { id: true, slug: true, nameI18n: true } });
+    return rows.map((m) => {
+      const n = (m.nameI18n ?? {}) as Record<string, string>;
+      const uz = n['uz-Latn'] ?? m.slug;
+      return { id: m.id, slug: m.slug, names: { 'uz-Latn': uz, 'uz-Cyrl': n['uz-Cyrl'] ?? uz, ru: n.ru ?? uz, en: n.en ?? uz } };
+    });
+  }
 }

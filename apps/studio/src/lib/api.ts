@@ -101,6 +101,8 @@ export interface StudioApi extends StudioGapsApi {
   stats(mode: StudioMode, range: StatsRange, opts?: { artistId?: string; publisher?: PublisherScope }): Promise<StatsOverview>;
   releases(mode: StudioMode): Promise<ReleaseSummary[]>;
   genres(): Promise<Genre[]>;
+  /** Trek kayfiyat teglari ro'yxati (oqim). */
+  moods(): Promise<Genre[]>;
   getDraft(id: string): Promise<ReleaseDraft | null>;
   saveDraft(draft: ReleaseDraft): Promise<ReleaseDraft>;
   submitRelease(input: ReleaseInput, draftId: string): Promise<ReleaseSummary>;
@@ -223,6 +225,7 @@ function realApi(): StudioApi {
     stats: (mode, range, opts) => api.get(`/studio/${mode}/stats`, { query: { range, artistId: opts?.artistId, publisher: opts?.publisher }, schema: statsOverviewSchema }),
     releases: (mode) => api.get(`/studio/${mode}/releases`, { schema: z.array(releaseSummarySchema) }),
     genres: () => api.get('/studio/genres', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), 'uz-Cyrl': z.string().optional(), ru: z.string(), en: z.string() }) })) }),
+    moods: () => api.get('/studio/moods', { schema: z.array(z.object({ id: z.string(), names: z.object({ 'uz-Latn': z.string(), 'uz-Cyrl': z.string().optional(), ru: z.string(), en: z.string() }) })) }),
     ...gapsRealApi(api, () => currentMode),
     // Qoralama wizard'da lokal saqlanadi (fayllar bilan); serverda — reliz qoralamasi. Server id bilan — serverdagi holat.
     getDraft: async (id) => {
@@ -263,6 +266,8 @@ function realApi(): StudioApi {
             credits: t.credits.map((c) => ({ role: c.role, name: c.name, ...(isUuid(c.artistId) ? { artistId: c.artistId } : {}) })),
             lyricsPlain: t.lyricsPlain,
             lyricsLrc: t.lyricsLrc,
+            ...(t.moodIds ? { moodIds: t.moodIds.filter(isUuid) } : {}),
+            ...(t.activities ? { activities: t.activities } : {}),
           })),
         },
         { schema: ok },
@@ -405,6 +410,8 @@ export function releaseToDraft(r: ReleaseDetail): ReleaseDraft {
       isrc: t.isrc ?? undefined,
       language: (t.language ?? undefined) as NonNullable<ReleaseDraft['tracks']>[number]['language'],
       credits: t.credits.map((c) => ({ role: c.role, name: c.name, ...(c.artistId ? { artistId: c.artistId } : {}) })),
+      moodIds: t.moodIds,
+      activities: t.activities,
     })),
   };
 }
