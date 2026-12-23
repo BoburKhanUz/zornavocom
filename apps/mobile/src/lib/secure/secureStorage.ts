@@ -14,3 +14,8 @@ export const secureStorage = {
   set: (key: string, value: string) => SecureStore.setItemAsync(key, value, OPTIONS),
   remove: (key: string) => SecureStore.deleteItemAsync(key, OPTIONS),
 };
+
+/** Web'dagi mock sessiya saqlash joyi (`secureStorage.web.ts`); native'da kerak emas (Keychain/Keystore). */
+export function mockSessionStorage(): { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void } | null {
+  return null;
+}

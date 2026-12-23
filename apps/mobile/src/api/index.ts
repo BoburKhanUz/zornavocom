@@ -38,6 +38,7 @@ import { z } from 'zod';
 import { getInstallId } from '@/auth/deviceId';
 import { createSecureTokenStore } from '@/auth/tokenStore';
 import { assertSecureBaseUrl, env } from '@/lib/env';
+import { mockSessionStorage } from '@/lib/secure/secureStorage';
 import { createApiClient, createFetchTransport, type ApiClient, type SessionEndReason } from './client';
 import { createMockServer } from './mock/server';
 import {
@@ -95,7 +96,10 @@ export const onOverloaded = (l: OverloadedListener) => {
 
 function createDefaultClient(): ApiClient {
   if (!env.useMocks) assertSecureBaseUrl(env.apiUrl, env.isDev);
-  const transport = env.useMocks ? createMockServer({ latencyMs: 450 }).transport : createFetchTransport(env.apiUrl);
+  // Web + mock: mock server sessiyasi sessionStorage'da (sahifa yangilanganda login saqlanadi; tokenlar soxta).
+  const mockStore = env.useMocks ? mockSessionStorage() : null;
+  const persistence = mockStore ? { load: () => mockStore.getItem('zornavo.mock.server'), save: (v: string) => mockStore.setItem('zornavo.mock.server', v) } : undefined;
+  const transport = env.useMocks ? createMockServer({ latencyMs: 450, persistence }).transport : createFetchTransport(env.apiUrl);
   return createApiClient({
     transport,
     tokenStore: createSecureTokenStore(),

@@ -21,7 +21,15 @@ import {
  * Xotiradagi mock API. Haqiqiy API kontraktini (status kodlar, xato shakli, token rotatsiyasi)
  * imkon qadar aniq takrorlaydi, shunda klient logikasi real backendga o'zgarishsiz o'tadi.
  */
+/** Mock sessiyani saqlash joyi (web'da sessionStorage): sahifa yangilanganda mock login yo'qolmasin. */
+export interface MockSessionPersistence {
+  load(): string | null;
+  save(value: string): void;
+}
+
 export interface MockServerOptions {
+  /** Berilsa — foydalanuvchilar va mock tokenlar shu yerga yoziladi va ishga tushishda tiklanadi. */
+  persistence?: MockSessionPersistence;
   latencyMs?: number;
   now?: () => number;
   accessTtlSec?: number;
@@ -85,6 +93,33 @@ export function createMockServer(opts: MockServerOptions = {}) {
   /** userId → inbox (yangisi birinchi). */
   const inbox = new Map<string, MockNotification[]>();
   const prefs = new Map<string, Map<string, boolean>>();
+  // Saqlangan mock sessiya (faqat foydalanuvchilar va tokenlar; boshqa holat — namuna ma'lumot, qayta tiklanadi).
+  const restore = () => {
+    try {
+      const raw = opts.persistence?.load();
+      if (!raw) return;
+      const snap = JSON.parse(raw) as { users?: [string, UserMe][]; phones?: [string, string][]; access?: [string, { userId: string; exp: number }][]; refresh?: [string, RefreshRecord][] };
+      for (const [k, v] of snap.users ?? []) {
+        users.set(k, v);
+        likes.set(k, new Set([TRACKS[1]!.id, TRACKS[3]!.id, TRACKS[12]!.id]));
+        follows.set(k, new Set([ARTISTS[0]!.id]));
+      }
+      for (const [k, v] of snap.phones ?? []) userByPhone.set(k, v);
+      for (const [k, v] of snap.access ?? []) access.set(k, v);
+      for (const [k, v] of snap.refresh ?? []) refresh.set(k, v);
+    } catch {
+      // Buzilgan yozuv — toza mock holat.
+    }
+  };
+  const persist = () => {
+    if (!opts.persistence) return;
+    try {
+      opts.persistence.save(JSON.stringify({ users: [...users], phones: [...userByPhone], access: [...access], refresh: [...refresh] }));
+    } catch {
+      // Saqlash joyi to'la/yopiq — sessiya faqat xotirada qoladi.
+    }
+  };
+  restore();
   const inboxOf = (userId: string) => {
     let list = inbox.get(userId);
     if (!list) {
@@ -525,7 +560,9 @@ export function createMockServer(opts: MockServerOptions = {}) {
 
   const transport: Transport = async (req) => {
     if (opts.latencyMs) await new Promise((r) => setTimeout(r, opts.latencyMs));
-    return handle(req);
+    const res = await handle(req);
+    persist();
+    return res;
   };
 
   return {
