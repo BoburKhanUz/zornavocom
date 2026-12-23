@@ -64,10 +64,9 @@ export function ReportDialog({ open, onClose, targetType, targetId }: { open: bo
           </div>
         </fieldset>
         {reason === 'copyright' && (
-          <p className="text-xs text-fg-3">
-            {t('copyrightHint')}{' '}
-            <Link href="/copyright" className="text-accent hover:underline">
-              /copyright
+          <p className="text-xs">
+            <Link href="/copyright" className="text-accent underline-offset-4 hover:underline">
+              {t('copyrightHint')}
             </Link>
           </p>
         )}
