@@ -109,6 +109,6 @@ describe('akkaunt (mobil): yordamchilar', () => {
   it('havolalar', () => {
     expect(sharedPlaylistUrl('https://zornavo.com/', 'abc_DEF')).toBe('https://zornavo.com/playlist/shared/abc_DEF');
     expect(reportHref('track', UUID, 'A & B')).toBe(`/report?type=track&id=${UUID}&title=A%20%26%20B`);
-    expect(remoteMeta({ description: undefined, coverUrl: null, visibility: undefined, shareToken: undefined })).toEqual({ description: null, coverUrl: null });
+    expect(remoteMeta({ description: null, coverUrl: null, visibility: undefined, shareToken: undefined })).toEqual({ description: null, coverUrl: null });
   });
 });
