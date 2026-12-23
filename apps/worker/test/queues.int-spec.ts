@@ -252,6 +252,17 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     await waitFor(() => prisma.notificationDelivery.findFirst({ where: { notificationId: n.id, channel: 'email', status: 'sent' } }), 'support email');
     expect(qp(mailsTo(email)[0].data)).toContain(`https://zornavo.test/support/${ticketId}`);
 
+    // support.replied messageId bilan: bir xabar uchun ikki marta qo'yilsa (takror/qayta urinish) — bitta bildirishnoma,
+    // boshqa xabar — yangi bildirishnoma.
+    const messageId = randomUUID();
+    await api.jobs.notify({ kind: 'support.replied', ticketId, userId: user.id, messageId });
+    await api.producer.add('support.replied', { kind: 'support.replied', ticketId, userId: user.id, messageId }, { jobId: `support-replied-retry-${messageId}` });
+    await waitFor(async () => ((await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.support_reply' } })) >= 2 ? true : null), 'support notification #2');
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.support_reply' } })).toBe(2);
+    await api.jobs.notify({ kind: 'support.replied', ticketId, userId: user.id, messageId: randomUUID() });
+    await waitFor(async () => ((await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.support_reply' } })) >= 3 ? true : null), 'support notification #3');
+
     // Deterministik jobId'li hodisa takrorlansa (masalan, admin qayta bosdi) — bitta bildirishnoma.
     const applicationId = randomUUID();
     await api.jobs.notify({ kind: 'partner.application_decided', applicationId, userId: user.id, approved: true });

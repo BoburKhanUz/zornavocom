@@ -106,8 +106,8 @@ export class SupportPrivacyService {
     }
     const now = new Date();
     const status: TicketStatus = body.status ?? (body.internal ? t.status : 'pending_user');
-    await this.prisma.$transaction([
-      this.prisma.ticketMessage.create({ data: { ticketId: id, authorUserId: user.id, isStaff: true, isInternal: body.internal, body: body.body, attachmentAssetIds: body.attachmentAssetIds } }),
+    const [message] = await this.prisma.$transaction([
+      this.prisma.ticketMessage.create({ data: { ticketId: id, authorUserId: user.id, isStaff: true, isInternal: body.internal, body: body.body, attachmentAssetIds: body.attachmentAssetIds }, select: { id: true } }),
       this.prisma.supportTicket.update({
         where: { id },
         data: {
@@ -121,7 +121,8 @@ export class SupportPrivacyService {
       // Ilovalar murojaatga biriktiriladi (egasi — murojaat; kim ko'ra olishi shu orqali tekshiriladi)
       this.prisma.mediaAsset.updateMany({ where: { id: { in: body.attachmentAssetIds } }, data: { ownerEntityType: 'support_ticket', ownerEntityId: id } }),
     ]);
-    if (!body.internal && t.userId) await this.jobs.notify({ kind: 'support.replied', ticketId: id, userId: t.userId });
+    // messageId → deterministik jobId (support-replied-<messageId>) va dedupeKey: takror bildirishnoma yo'q.
+    if (!body.internal && t.userId) await this.jobs.notify({ kind: 'support.replied', ticketId: id, userId: t.userId, messageId: message.id });
     return this.ticket(id);
   }
 

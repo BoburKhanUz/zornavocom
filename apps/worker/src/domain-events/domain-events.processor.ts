@@ -110,7 +110,13 @@ export class DomainEventsProcessor implements QueueProcessor {
   // ------------------------------------------------------------------ qo'llab-quvvatlash / hamkorlik
 
   async supportReplied(d: ParsedJobPayload<typeof JOBS.supportReplied>, ctx: JobContext): Promise<{ notified: number }> {
-    return this.notifyMany([d.userId], { type: 'support', titleKey: 'notifications.support_reply', data: { route: `/support/${d.ticketId}`, ticketId: d.ticketId } }, ctx);
+    const input = { type: 'support' as const, titleKey: 'notifications.support_reply', data: { route: `/support/${d.ticketId}`, ticketId: d.ticketId, ...(d.messageId ? { messageId: d.messageId } : {}) } };
+    if (!d.messageId) return this.notifyMany([d.userId], input, ctx); // eski vazifa: job id bo'yicha kalit
+    // Xabar bo'yicha barqaror kalit: bir xabar uchun ikki marta qo'yilgan hodisa (job id har xil) ham bitta bildirishnoma.
+    const active = await this.prisma.user.findFirst({ where: { id: d.userId, deletedAt: null, status: 'active' }, select: { id: true } });
+    if (!active) return { notified: 0 };
+    await this.notifications.notify(active.id, { ...input, dedupeKey: `support-reply:${d.messageId}:${active.id}` });
+    return { notified: 1 };
   }
 
   async partnerDecided(d: ParsedJobPayload<typeof JOBS.partnerApplicationDecided>, ctx: JobContext): Promise<{ notified: number }> {

@@ -3,6 +3,9 @@ import { after, before, describe, it } from 'node:test';
 import { expect } from 'expect';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { authenticator } from 'otplib';
+import { QUEUE_NAMES } from '@zornavo/shared';
+import { Queue } from 'bullmq';
+import IORedis from 'ioredis';
 import { AdminFixture, bearer, type Staff } from './admin-helpers';
 import { bootApp, flushRedis, injector, lastOtp, resetDb, type Inject } from './utils';
 
@@ -162,6 +165,18 @@ describe('Admin foydalanuvchilar, qo\'llab-quvvatlash, maxfiylik', () => {
     expect(reply.json().status).toBe('pending');
     expect(reply.json().messages).toHaveLength(3);
     expect(reply.json().firstResponseAt).toBeTruthy();
+    // support.replied hodisasi xabar id'si bilan — deterministik jobId (takror bildirishnoma yo'q); ichki izoh hodisa bermaydi.
+    {
+      const staffMsg = await fx.prisma.ticketMessage.findFirstOrThrow({ where: { ticketId: t.id, isStaff: true, isInternal: false }, orderBy: { createdAt: 'desc' } });
+      const conn = new IORedis(process.env.REDIS_URL!, { maxRetriesPerRequest: null });
+      const q = new Queue(QUEUE_NAMES.domainEvents, { connection: conn });
+      const jobs = (await q.getJobs(['waiting', 'delayed', 'prioritized', 'active', 'completed'])).filter((j) => j.data?.kind === 'support.replied' && j.data.ticketId === t.id);
+      await q.close();
+      await conn.quit();
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]!.id).toBe(`support-replied-${staffMsg.id}`);
+      expect(jobs[0]!.data).toMatchObject({ userId: target.userId, messageId: staffMsg.id });
+    }
     // boshqa xodim yuklagan (biriktirilmagan) ilova — 400
     const foreign = await fx.prisma.mediaAsset.create({ data: { kind: 'document', usage: 'other', status: 'uploaded', bucket: 'zornavo-private', storageKey: 'staff/x/y.pdf', mimeType: 'application/pdf', uploadedById: ops2.userId } });
     const att = await http({ method: 'POST', url: `/admin/support/tickets/${t.id}/replies`, headers: bearer(ops.at), payload: { body: 'ilova', attachmentAssetIds: [foreign.id] } });

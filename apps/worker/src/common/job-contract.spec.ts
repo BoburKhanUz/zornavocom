@@ -50,6 +50,7 @@ describe('navbat kontrakti (producer ↔ consumer)', () => {
       [JOBS.contractPdf, { type: 'contract-pdf', signatureId: id }],
       [JOBS.releasePublished, { kind: 'release.published', albumId: id, trackIds: [id], artistIds: [id] }],
       [JOBS.takedownApplied, { kind: 'takedown.applied', targetType: 'track', targetId: id, claimId: id }],
+      [JOBS.supportReplied, { kind: 'support.replied', ticketId: id, userId: id, messageId: id }],
     ];
     for (const [name, data] of samples) {
       const parsed = jobPayloadSchemas[name].parse(data);
@@ -57,5 +58,15 @@ describe('navbat kontrakti (producer ↔ consumer)', () => {
       expect(jobId).toBeTruthy();
       expect(jobId).not.toContain(':');
     }
+  });
+
+  it('support.replied: messageId bo\'yicha deterministik jobId (takror hodisa birlashadi)', () => {
+    const t = '0b4f2f3e-8a51-4c8e-9a39-2f0e7d1c9a10';
+    const m = '1c4f2f3e-8a51-4c8e-9a39-2f0e7d1c9a11';
+    const a = defaultJobId(JOBS.supportReplied, { kind: 'support.replied', ticketId: t, userId: t, messageId: m });
+    const b = defaultJobId(JOBS.supportReplied, { kind: 'support.replied', ticketId: t, userId: t, messageId: m });
+    expect(a).toBe(`support-replied-${m}`);
+    expect(b).toBe(a);
+    expect(defaultJobId(JOBS.supportReplied, { kind: 'support.replied', ticketId: t, userId: t, messageId: t })).not.toBe(a);
   });
 });

@@ -37,7 +37,12 @@ export const moderationDecidedEventSchema = z.object({
 });
 export const takedownAppliedEventSchema = z.object({ kind: z.literal('takedown.applied'), claimId: z.string().uuid(), targetType: z.string(), targetId: z.string().uuid() });
 export const takedownRestoredEventSchema = z.object({ kind: z.literal('takedown.restored'), claimId: z.string().uuid(), targetType: z.string(), targetId: z.string().uuid() });
-export const supportRepliedEventSchema = z.object({ kind: z.literal('support.replied'), ticketId: z.string().uuid(), userId: z.string().uuid() });
+/**
+ * Xodim javobi. `messageId` (ticket_messages.id) — deterministik jobId (`support-replied-<messageId>`) va bildirishnoma
+ * dedupeKey uchun: bir xabar uchun takror qo'yilgan/qayta urinilgan hodisa dublikat bildirishnoma bermaydi.
+ * Ixtiyoriy faqat eski (deploy paytida navbatda qolgan) vazifalar uchun — API har doim yuboradi.
+ */
+export const supportRepliedEventSchema = z.object({ kind: z.literal('support.replied'), ticketId: z.string().uuid(), userId: z.string().uuid(), messageId: z.string().uuid().optional() });
 export const partnerApplicationDecidedEventSchema = z.object({
   kind: z.literal('partner.application_decided'),
   applicationId: z.string().uuid(),

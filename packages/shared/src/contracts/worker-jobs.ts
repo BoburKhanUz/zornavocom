@@ -406,6 +406,8 @@ export function defaultJobId<N extends JobName>(name: N, data: JobPayload<N>): s
       return `takedown-restored-${String(d.claimId)}`;
     case JOBS.partnerApplicationDecided:
       return `partner-decided-${String(d.applicationId)}`;
+    case JOBS.supportReplied:
+      return d.messageId ? `support-replied-${String(d.messageId)}` : undefined;
     default:
       return undefined;
   }
