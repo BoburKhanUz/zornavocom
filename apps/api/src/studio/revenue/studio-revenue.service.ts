@@ -196,7 +196,11 @@ export class StudioRevenueService {
     const abs = (v: bigint) => (v < 0n ? -v : v);
     const held = abs(sum(['royalty_hold'])) - abs(sum(['royalty_release'])) - abs(sum(['royalty_hold_forfeit']));
     const pending = await tx.payoutRequest.aggregate({ where: { ...holderWhere(holder), status: { in: [...OPEN_PAYOUT] } }, _sum: { amountMinor: true } });
-    return { available: sum(AVAILABLE_TYPES), held: held < 0n ? 0n : held, pending: pending._sum.amountMinor ?? 0n };
+    // I-1: paket eksportidagi (so'rovsiz) hali to'lanmagan to'lovlar ledger'ga to'langanda yoziladi — ungacha ularni
+    // mavjud balansdan ayiramiz (aks holda shu pulni so'rov bilan yana chiqarish mumkin bo'lardi).
+    const inFlight = await tx.payout.aggregate({ where: { ...holderWhere(holder), status: 'processing', payoutRequestId: null }, _sum: { amountMinor: true } });
+    const batch = inFlight._sum.amountMinor ?? 0n;
+    return { available: sum(AVAILABLE_TYPES) - batch, held: held < 0n ? 0n : held, pending: (pending._sum.amountMinor ?? 0n) + batch };
   }
 
   async balance(holder: Holder): Promise<Balance> {
@@ -244,8 +248,15 @@ export class StudioRevenueService {
   // ---------- Chiqarib olish ----------
 
   async requests(holder: Holder): Promise<PayoutRequestInfo[]> {
-    const rows = await this.prisma.payoutRequest.findMany({ where: holderWhere(holder), include: { payoutAccount: { select: { displayMask: true } } }, orderBy: { createdAt: 'desc' }, take: 100 });
+    const rows = await this.prisma.payoutRequest.findMany({
+      where: holderWhere(holder),
+      include: { payoutAccount: { select: { displayMask: true } }, payouts: { where: { status: 'paid' }, select: { paidAt: true, externalRef: true }, take: 1 } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
     return rows.map((r) => ({
+      paidAt: r.payouts[0]?.paidAt?.toISOString() ?? null,
+      paymentReference: r.payouts[0]?.externalRef ?? null,
       id: r.id,
       amountUzs: toUzs(r.amountMinor),
       status: r.status,
@@ -262,6 +273,8 @@ export class StudioRevenueService {
     if (amountMinor < min) throw Errors.badRequest('PAYOUT_BELOW_MINIMUM', 'Summa minimal chiqarish summasidan kam', { minUzs: toUzs(min) });
     const created = await this.prisma.$transaction(async (tx) => {
       // Bir egasi uchun parallel so'rovlar ketma-ket bajariladi (balans ikki marta sarflanmasin).
+      // To'lov paketi eksporti bilan ham ketma-ket (u exclusive oladi): paket balansni o'qiyotganda hold qo'shilmaydi.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext('zornavo:payout-export'))`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payout:${holder.type}:${holder.id}`}))`;
       const account = await tx.payoutAccount.findFirst({ where: { ...holderWhere(holder), isDefault: true, deletedAt: null } });
       if (!account || account.status === 'disabled') throw Errors.badRequest('PAYOUT_ACCOUNT_REQUIRED', 'Avval to\'lov rekvizitlarini kiriting');

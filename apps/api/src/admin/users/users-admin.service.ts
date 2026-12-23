@@ -68,7 +68,8 @@ export class UsersAdminService implements OnModuleInit {
         if (body.adminRoleIds?.length) await this.assertAdminRoles(body.adminRoleIds, requester);
         return { entityType: 'user', entityId: body.userId };
       },
-      summary: (r) => `Rollar: ${r.entityId}`,
+      bootstrapSelfApproval: true,
+      summary: (r, ctx) => `Rollar: ${ctx?.entityLabel ?? r.entityId}`,
       execute: async (row, approverId) => this.applyRoles(row.payload as z.infer<typeof roleGrantPayload>, approverId, row.requestedById),
     });
     this.approvals.register('admins.create', {
@@ -82,7 +83,8 @@ export class UsersAdminService implements OnModuleInit {
         await this.assertAdminRoles(body.adminRoleIds, requester);
         return { entityType: 'user', entityId: body.userId };
       },
-      summary: (r) => `Yangi admin: ${r.entityId}`,
+      bootstrapSelfApproval: true,
+      summary: (r, ctx) => `Yangi admin: ${ctx?.entityLabel ?? r.entityId}`,
       execute: async (row, approverId) => {
         const body = row.payload as z.infer<typeof adminInviteSchema>;
         const out = await this.applyRoles({ userId: body.userId, roles: undefined, adminRoleIds: body.adminRoleIds, reason: body.reason, addStaff: true }, approverId, row.requestedById);
@@ -106,7 +108,7 @@ export class UsersAdminService implements OnModuleInit {
         if (!isStaff(await this.users.rolesOf(body.userId))) throw Errors.notFound('Xodim topilmadi');
         return { entityType: 'user', entityId: body.userId };
       },
-      summary: (r) => `Xodim 2FA tiklash: ${r.entityId}`,
+      summary: (r, ctx) => `Xodim 2FA tiklash: ${ctx?.entityLabel ?? r.entityId}`,
       execute: async (row) => {
         const { userId } = row.payload as z.infer<typeof mfaResetPayload>;
         // Avval barcha sessiyalar va tokenlar bekor (yo'qolgan qurilmadagi sessiya ham), keyin omillar o'chiriladi.

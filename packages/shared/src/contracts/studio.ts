@@ -640,6 +640,9 @@ export const payoutRequestInfoSchema = z.object({
   createdAt: z.string(),
   reviewedAt: z.string().nullable(),
   rejectionReason: z.string().nullable(),
+  /** I-1: to'langan vaqt va bank to'lov topshirig'i raqami (admin "To'landi" belgilagach). */
+  paidAt: z.string().nullable().optional(),
+  paymentReference: z.string().nullable().optional(),
 });
 export type PayoutRequestInfo = z.infer<typeof payoutRequestInfoSchema>;
 

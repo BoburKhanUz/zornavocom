@@ -20,6 +20,10 @@ export interface ApprovalView {
   executedAt: string | null;
   executionError: string | null;
   expiresAt: string | null;
+  /** I-2: yagona super admin o'zi tasdiqlagan (bootstrap). */
+  bootstrap: boolean;
+  /** I-6: entity foydalanuvchi bo'lsa uning nomi. */
+  entityLabel?: string | null;
   /** Faqat tasdiqlash javobida (bir marta): amal natijasi. */
   result?: unknown;
 }
@@ -60,5 +64,6 @@ export function approvalView(r: ApprovalRequest): ApprovalView {
     executedAt: r.executedAt?.toISOString() ?? null,
     executionError: r.executionError,
     expiresAt: r.expiresAt?.toISOString() ?? null,
+    bootstrap: r.bootstrap,
   };
 }

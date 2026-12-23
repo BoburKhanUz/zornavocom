@@ -114,6 +114,31 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Реквизиты отклонены', body: '{holder}: счёт {account} отклонён. Причина: {reason}. Введите реквизиты заново в студии.' },
     en: { title: 'Payout details rejected', body: '{holder}: account {account} was rejected. Reason: {reason}. Please re-enter your details in Studio.' },
   },
+  // API admin `payout-requests` (I-1): params = { amount, holder, account, reference?, reason? }.
+  'notifications.payout_request_approved': {
+    'uz-Latn': { title: "To'lov so'rovi tasdiqlandi", body: "{holder}: {amount} so'm chiqarib olish so'rovi tasdiqlandi. Pul {account} hisobiga o'tkazilmoqda." },
+    'uz-Cyrl': { title: "Тўлов сўрови тасдиқланди", body: "{holder}: {amount} сўм чиқариб олиш сўрови тасдиқланди. Пул {account} ҳисобига ўтказилмоқда." },
+    ru: { title: "Запрос на вывод одобрен", body: "{holder}: запрос на вывод {amount} сум одобрен. Деньги переводятся на счёт {account}." },
+    en: { title: "Payout request approved", body: "{holder}: your request to withdraw {amount} UZS was approved. The money is being sent to {account}." },
+  },
+  'notifications.payout_request_paid': {
+    'uz-Latn': { title: "Pul o'tkazildi", body: "{holder}: {amount} so'm {account} hisobiga o'tkazildi. To'lov raqami: {reference}." },
+    'uz-Cyrl': { title: "Пул ўтказилди", body: "{holder}: {amount} сўм {account} ҳисобига ўтказилди. Тўлов рақами: {reference}." },
+    ru: { title: "Деньги отправлены", body: "{holder}: {amount} сум отправлены на счёт {account}. Номер платежа: {reference}." },
+    en: { title: "Payout sent", body: "{holder}: {amount} UZS was sent to {account}. Payment reference: {reference}." },
+  },
+  'notifications.payout_request_rejected': {
+    'uz-Latn': { title: "To'lov so'rovi rad etildi", body: "{holder}: {amount} so'm chiqarib olish so'rovi rad etildi. Sabab: {reason}. Summa balansingizga qaytarildi." },
+    'uz-Cyrl': { title: "Тўлов сўрови рад этилди", body: "{holder}: {amount} сўм чиқариб олиш сўрови рад этилди. Сабаб: {reason}. Сумма балансингизга қайтарилди." },
+    ru: { title: "Запрос на вывод отклонён", body: "{holder}: запрос на вывод {amount} сум отклонён. Причина: {reason}. Сумма возвращена на баланс." },
+    en: { title: "Payout request rejected", body: "{holder}: your request to withdraw {amount} UZS was rejected. Reason: {reason}. The amount is back in your balance." },
+  },
+  'notifications.payout_request_failed': {
+    'uz-Latn': { title: "To'lov amalga oshmadi", body: "{holder}: {amount} so'm o'tkazmasi bank tomonidan qaytarildi. Sabab: {reason}. Summa balansingizga qaytarildi — rekvizitlarni tekshirib, qayta so'rov yuboring." },
+    'uz-Cyrl': { title: "Тўлов амалга ошмади", body: "{holder}: {amount} сўм ўтказмаси банк томонидан қайтарилди. Сабаб: {reason}. Сумма балансингизга қайтарилди — реквизитларни текшириб, қайта сўров юборинг." },
+    ru: { title: "Выплата не прошла", body: "{holder}: банк вернул перевод {amount} сум. Причина: {reason}. Сумма возвращена на баланс — проверьте реквизиты и отправьте запрос снова." },
+    en: { title: "Payout failed", body: "{holder}: the bank returned the {amount} UZS transfer. Reason: {reason}. The amount is back in your balance — check your details and request again." },
+  },
   'notifications.royalty_statement': {
     'uz-Latn': { title: 'Royalti hisoboti tayyor', body: '{period} davri uchun hisobot kabinetda.' },
     'uz-Cyrl': { title: 'Роялти ҳисоботи тайёр', body: '{period} даври учун ҳисобот кабинетда.' },
