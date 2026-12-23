@@ -8,6 +8,9 @@ import { AlbumCard } from '@/components/cards/catalog-cards';
 import { usePlayContext } from '@/components/cards/use-play-context';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
+import { ShareButton, ToggleChip } from '@/components/social/action-buttons';
+import { useSaveAlbum } from '@/hooks/use-social';
+import type { AlbumDetail } from '@/lib/api/schemas';
 import { TrackList } from '@/components/track/track-list';
 import { CoverImage } from '@/components/ui/cover-image';
 import { IconButton } from '@/components/ui/icon-button';
@@ -32,6 +35,12 @@ export function totalDurationLabel(
   return h > 0
     ? t('album.totalDurationLong', { hours: h, minutes: m })
     : t('album.totalDuration', { minutes: m });
+}
+
+function SaveAlbumButton({ album }: { album: AlbumDetail }) {
+  const t = useTranslations('social');
+  const { saved, toggle, pending } = useSaveAlbum(album);
+  return <ToggleChip active={saved} onClick={toggle} busy={pending} label={t('save')} activeLabel={t('saved')} />;
 }
 
 export function AlbumView({ id }: { id: string }) {
@@ -128,6 +137,8 @@ export function AlbumView({ id }: { id: string }) {
         >
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
+        <SaveAlbumButton album={data} />
+        <ShareButton target={{ type: 'album', id: data.id, title: data.title }} />
       </ActionBar>
       <div className="px-2 md:px-4 lg:px-6">
         <TrackList

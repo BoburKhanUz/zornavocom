@@ -12,6 +12,7 @@ import {
   Mic2,
   Music2,
   Plus,
+  Radio,
   Share2,
   Trash2,
 } from 'lucide-react';
@@ -22,6 +23,8 @@ import { createPortal } from 'react-dom';
 import { useAddToPlaylist, useIsAuthed, useLike, useMyPlaylists } from '@/hooks/use-library';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils/cn';
+import { startRadioWithToast } from '@/components/social/action-buttons';
+import { shareTarget } from '@/components/social/share';
 import { useContextMenu } from '@/stores/context-menu';
 import { getPlayerStore } from '@/stores/player-instance';
 import { toast } from '@/stores/toast';
@@ -65,6 +68,7 @@ function MenuItem({
 function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) {
   const t = useTranslations('menu');
   const tt = useTranslations('toast');
+  const ts = useTranslations('social');
   const router = useRouter();
   const ctx = useContextMenu((s) => s.ctx);
   const [view, setView] = useState<'main' | 'playlists'>('main');
@@ -175,6 +179,15 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
           {t('removeFromPlaylist')}
         </MenuItem>
       )}
+      <MenuItem
+        icon={<Radio />}
+        onSelect={() => {
+          onClose();
+          void startRadioWithToast('track', track.id, ts);
+        }}
+      >
+        {ts('startRadio')}
+      </MenuItem>
       <div className="my-1 h-px bg-white/8" role="separator" />
       <MenuItem icon={<Music2 />} onSelect={() => go(`/track/${track.id}`)}>
         {t('goToTrack')}
@@ -191,19 +204,12 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
       )}
       <MenuItem
         icon={<Share2 />}
-        onSelect={async () => {
-          const url = `${location.origin}/track/${track.id}`;
-          try {
-            if (navigator.share && matchMedia('(pointer: coarse)').matches)
-              await navigator.share({ title: track.title, url });
-            else {
-              await navigator.clipboard.writeText(url);
-              toast({ message: tt('linkCopied') });
-            }
-          } catch {
-            /* foydalanuvchi bekor qildi */
-          }
+        onSelect={() => {
           onClose();
+          void shareTarget(
+            { type: 'track', id: track.id, title: track.title },
+            { copied: tt('linkCopied'), failed: ts('shareFailed') },
+          );
         }}
       >
         {t('share')}

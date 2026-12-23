@@ -6,7 +6,8 @@
  *   ulashish (qisqa havola) va havola orqali ulashilgan pleylist. Javob sxemalari `listener.ts` / `discovery.ts` da.
  */
 import { z } from 'zod';
-import { paginated } from '../schemas';
+import { paginated, trackSummarySchema } from '../schemas';
+import { clientGenreSchema, clientPlaylistSummarySchema } from './client';
 
 const uuid = z.string().uuid();
 const e = encodeURIComponent;
@@ -38,6 +39,18 @@ export type PublicUserProfile = z.infer<typeof publicUserProfileSchema>;
 
 export const pagedPublicUsersSchema = paginated(publicUserSummarySchema);
 export type PagedPublicUsers = z.infer<typeof pagedPublicUsersSchema>;
+
+// ---------- Kayfiyatlar (klient ko'rinishi) ----------
+
+/** `GET /moods/:id` (API `moodDetailSchema`) — klient janr kartochkasi bilan bir xil shakl + treklar va to'plamlar. */
+export const clientMoodDetailSchema = clientGenreSchema.extend({
+  tracks: z.array(trackSummarySchema),
+  playlists: z.array(clientPlaylistSummarySchema),
+});
+export type ClientMoodDetail = z.infer<typeof clientMoodDetailSchema>;
+
+/** `GET /s/:code` — qisqa havola nishoni. */
+export type ShortLinkTarget = { targetType: 'track' | 'album' | 'playlist' | 'artist'; targetId: string; path: string; url: string };
 
 // ---------- Klient endpoint yo'llari ----------
 

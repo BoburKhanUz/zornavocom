@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ArtistCard, GenreTile, PlaylistCard, ReleaseCard } from '@/components/cards/catalog-cards';
 import { usePlayContext } from '@/components/cards/use-play-context';
+import { MoodsSection, RecommendationsSections } from '@/components/social/views';
 import { TrackList } from '@/components/track/track-list';
 import { buttonClass } from '@/components/ui/button';
 import { CoverImage } from '@/components/ui/cover-image';
@@ -155,6 +156,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
         <>
           {data.premiere && <Premiere premiere={data.premiere} />}
           {authed && <QuickPicks feed={data} />}
+          <RecommendationsSections />
           <section aria-labelledby="trending">
             <SectionHeader title={t('home.trending')} href="/charts" id="trending" />
             <div className="grid gap-x-8 xl:grid-cols-2">
@@ -201,6 +203,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
               ))}
             </div>
           </section>
+          <MoodsSection />
         </>
       )}
     </div>

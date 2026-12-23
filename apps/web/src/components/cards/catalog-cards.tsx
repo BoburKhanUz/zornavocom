@@ -88,10 +88,19 @@ export function ArtistCard({ artist }: { artist: ArtistSummary }) {
   );
 }
 
-export function GenreTile({ genre, className }: { genre: Genre; className?: string }) {
+export function GenreTile({
+  genre,
+  className,
+  href,
+}: {
+  genre: Genre;
+  className?: string;
+  /** Kayfiyat kartochkasi uchun `/mood/<id>` (standart: `/genre/<id>`). */
+  href?: string;
+}) {
   return (
     <Link
-      href={`/genre/${genre.id}`}
+      href={href ?? `/genre/${genre.id}`}
       className={cn(
         'group relative flex aspect-[16/10] items-start overflow-hidden rounded-xl p-4 outline-none transition-transform duration-200 hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98]',
         className,

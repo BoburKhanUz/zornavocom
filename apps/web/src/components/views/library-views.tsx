@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { PlayButton } from '@/components/ui/play-button';
 import { CardSkeleton, TrackListSkeleton } from '@/components/ui/skeletons';
 import { EmptyState, ErrorState } from '@/components/ui/states';
+import { FollowedUsersPanel, SavedAlbumsPanel } from '@/components/social/views';
 import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { useFollowedArtists, useLikedTracks, useMyPlaylists } from '@/hooks/use-library';
 import { api } from '@/lib/api';
@@ -56,7 +57,7 @@ function LikedTile({ count }: { count: number }) {
 
 export function LibraryView() {
   const t = useTranslations();
-  const [tab, setTab] = useState<'playlists' | 'artists'>('playlists');
+  const [tab, setTab] = useState<'playlists' | 'artists' | 'albums' | 'people'>('playlists');
   const playlists = useMyPlaylists();
   const liked = useLikedTracks();
   const artists = useFollowedArtists();
@@ -82,10 +83,16 @@ export function LibraryView() {
           items={[
             { value: 'playlists', label: t('library.playlists') },
             { value: 'artists', label: t('library.artists') },
+            { value: 'albums', label: t('social.albums') },
+            { value: 'people', label: t('social.people') },
           ]}
         />
         <div {...tabPanelProps('lib', tab)} className="-mx-2 mt-4 outline-none sm:-mx-3">
-          {tab === 'playlists' ? (
+          {tab === 'albums' ? (
+            <SavedAlbumsPanel />
+          ) : tab === 'people' ? (
+            <FollowedUsersPanel />
+          ) : tab === 'playlists' ? (
             playlists.isLoading ? (
               <div className={grid}>
                 {Array.from({ length: 6 }, (_, i) => (

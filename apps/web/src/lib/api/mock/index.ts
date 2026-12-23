@@ -48,6 +48,7 @@ import {
   ids,
 } from './seed';
 import { mockLegalDocument } from './legal';
+import { createMockSocialApi } from './social';
 
 interface MockPlaylist {
   id: string;
@@ -258,8 +259,31 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       trackCount: p.trackIds.length,
       isPublic: p.isPublic,
       editorial: false,
+      isOwner: true,
+      followed: false,
+      shareToken: social.shareTokenOf(p.id),
     };
   };
+  const social = createMockSocialApi({
+    delay,
+    fail,
+    user: () => db.user,
+    requireUser,
+    locale,
+    trackSummary,
+    albumSummary,
+    artistSummary,
+    collectionSummary: (c) => collectionSummary(c),
+    myPlaylists: () =>
+      db.playlists.map((p, i) => ({ summary: userPlaylistSummary(p, i), trackNs: p.trackIds.map(nOf) })),
+    liked: () => db.liked,
+    following: () => db.following,
+    savedAlbums: () => db.savedAlbums,
+    setSavedAlbums: (next) => {
+      db.savedAlbums = next;
+      save();
+    },
+  });
   const findUserPlaylist = (pid: string) =>
     db.playlists.find((p) => p.id === pid) ?? fail(404, ERROR_CODES.notFound, 'Playlist not found');
 
@@ -535,6 +559,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         if (c)
           return {
             ...collectionSummary(c),
+            followed: Boolean(db.user) && social.followedPlaylistIds().includes(id),
             tracks: c.tracks.map(trackSummary),
             totalDurationSec: durationOf(c.tracks),
           };
@@ -654,7 +679,12 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       playlists: () =>
         delay(() => {
           requireUser();
-          return db.playlists.map(userPlaylistSummary);
+          // API `/me/playlists` — o'ziniki + obuna bo'lingan pleylistlar.
+          const followed = social
+            .followedPlaylistIds()
+            .flatMap((pid) => COLLECTIONS.filter((c) => ids.playlist(c.n) === pid))
+            .map((c) => ({ ...collectionSummary(c), followed: true }));
+          return [...db.playlists.map(userPlaylistSummary), ...followed];
         }),
       createPlaylist: ({ title, isPublic = false }) =>
         delay(() => {
@@ -806,6 +836,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           );
         }),
     },
+    social: social.api,
     legal: {
       document: (slug, loc) => delay(() => mockLegalDocument(slug, loc)),
       updates: () => delay(() => []),

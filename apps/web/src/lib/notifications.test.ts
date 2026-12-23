@@ -125,7 +125,7 @@ describe('w18: deep link (notificationTarget → web marshrut)', () => {
   const cases: Array<[string, { type: string; data: Record<string, unknown> | null }, string | null]> = [
     ['reliz (route)', { type: 'new_release', data: { route: `/album/${id}`, targetType: 'album', targetId: id } }, `/album/${id}`],
     ['reliz (target)', { type: 'new_release', data: { targetType: 'track', targetId: id } }, `/track/${id}`],
-    ['izohga javob', { type: 'comment_reply', data: { trackId: id, commentId: 'x' } }, `/track/${id}`],
+    ['izohga javob', { type: 'comment_reply', data: { trackId: id, commentId: 'x' } }, `/track/${id}#comments`],
     ['artist', { type: 'moderation_result', data: { route: `/artist/${id}` } }, `/artist/${id}`],
     ['pleylist', { type: 'marketing', data: { deepLink: `/playlist/${id}` } }, `/playlist/${id}`],
     ['huquqiy hujjat (route)', { type: 'system', data: { route: '/terms', code: 'terms_of_use' } }, '/terms'],
