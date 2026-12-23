@@ -115,7 +115,7 @@ const accountUzLatn = {
     "messagePlaceholder": "Muammoni batafsil yozing: qachon va qaysi qurilmada yuz berdi",
     "minChars": "Kamida {{count}} ta belgi",
     "attach": "Fayl biriktirish",
-    "attachHint": "Skrinshot yoki chek: JPG, PNG, WebP, PDF, {{mb}} MB gacha, {{count}} tagacha",
+    "attachHint": "Skrinshot yoki chek rasmi: JPG, PNG yoki WebP, {{mb}} MB gacha, {{count}} tagacha. PDF faylni sayt orqali yuborishingiz mumkin",
     "attachTooBig": "Fayl juda katta (maksimum {{mb}} MB)",
     "attachBadType": "Faqat JPG, PNG, WebP yoki PDF",
     "attachLimit": "Koʻpi bilan {{count}} ta fayl",

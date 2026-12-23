@@ -116,7 +116,7 @@ const accountRu: AccountStrings = {
     "messagePlaceholder": "Опишите проблему подробно: когда и на каком устройстве",
     "minChars": "Минимум {{count}} символов",
     "attach": "Прикрепить файл",
-    "attachHint": "Скриншот или чек: JPG, PNG, WebP, PDF, до {{mb}} МБ, не более {{count}}",
+    "attachHint": "Скриншот или фото чека: JPG, PNG или WebP, до {{mb}} МБ, не более {{count}}. PDF можно отправить через сайт",
     "attachTooBig": "Файл слишком большой (максимум {{mb}} МБ)",
     "attachBadType": "Только JPG, PNG, WebP или PDF",
     "attachLimit": "Не более {{count}} файлов",

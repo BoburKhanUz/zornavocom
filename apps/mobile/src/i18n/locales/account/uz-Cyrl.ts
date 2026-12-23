@@ -116,7 +116,7 @@ const accountUzCyrl: AccountStrings = {
     "messagePlaceholder": "Муаммони батафсил ёзинг: қачон ва қайси қурилмада юз берди",
     "minChars": "Камида {{count}} та белги",
     "attach": "Файл бириктириш",
-    "attachHint": "Скриншот ёки чек: JPG, PNG, WebP, PDF, {{mb}} MB гача, {{count}} тагача",
+    "attachHint": "Скриншот ёки чек расми: JPG, PNG ёки WebP, {{mb}} MB гача, {{count}} тагача. PDF файлни сайт орқали юборишингиз мумкин",
     "attachTooBig": "Файл жуда катта (максимум {{mb}} MB)",
     "attachBadType": "Фақат JPG, PNG, WebP ёки PDF",
     "attachLimit": "Кўпи билан {{count}} та файл",

@@ -180,7 +180,7 @@ export default function PlaylistEditScreen() {
 }
 
 const styles = StyleSheet.create({
-  coverRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  coverActions: { flex: 1, gap: 8, alignItems: 'flex-start' },
+  coverRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
+  coverActions: { flexGrow: 1, flexBasis: 220, gap: 8, alignItems: 'flex-start' },
   link: { padding: 10, borderRadius: 10, backgroundColor: colors.surfaceRaised },
 });

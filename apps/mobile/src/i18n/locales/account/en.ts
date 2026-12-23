@@ -116,7 +116,7 @@ const accountEn: AccountStrings = {
     "messagePlaceholder": "Describe the problem: when it happened and on which device",
     "minChars": "At least {{count}} characters",
     "attach": "Attach file",
-    "attachHint": "Screenshot or receipt: JPG, PNG, WebP or PDF, up to {{mb}} MB, max {{count}}",
+    "attachHint": "Screenshot or receipt photo: JPG, PNG or WebP, up to {{mb}} MB, max {{count}}. PDFs can be sent via the website",
     "attachTooBig": "The file is too large (max {{mb}} MB)",
     "attachBadType": "Only JPG, PNG, WebP or PDF",
     "attachLimit": "At most {{count}} files",
