@@ -199,6 +199,11 @@ jobs:
           "$ADB" shell input tap 540 2110; shot 20-pleyer 5
           "$ADB" shell input swipe 540 1900 540 700 400; shot 21-pleyer-pastroq 3
           "$ADB" shell input keyevent KEYCODE_POWER; sleep 2; "$ADB" shell input keyevent KEYCODE_WAKEUP; shot 22-qulf-ekrani 3
+          # Albomni ijro etish (katta sariq tugma) → orqa fon → ilovaga qaytish.
+          open 23-albom-ijro "zornavo://album/a2000000-0000-4000-8000-000000000001" 6
+          "$ADB" shell input tap 960 1449; shot 24-albom-ijroda 8
+          "$ADB" shell input keyevent KEYCODE_HOME; sleep 15
+          "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null; shot 25-fondan-qaytish 6
           "$ADB" logcat -d -v time > shots-logcat.txt || true
           "$ADB" logcat -b crash -d -v time > crash-logcat.txt || true
           ls -la shots

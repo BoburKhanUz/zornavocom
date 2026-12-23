@@ -11,6 +11,8 @@ android {
   defaultConfig {
     versionCode 1
     versionName "0.1.0"
+    // Release (R8): RNTP sinf/maydon nomlari refleksiya bilan o'qiladi — ular o'zgarmasligi kerak.
+    consumerProguardFiles "consumer-rules.pro"
   }
 }
 
