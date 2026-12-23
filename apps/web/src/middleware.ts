@@ -72,7 +72,7 @@ export const config = {
   matcher: [
     {
       source:
-        '/((?!_next/static|_next/image|favicon|icon|covers/|audio/|health|robots.txt|manifest.webmanifest).*)',
+        '/((?!_next/static|_next/image|favicon|icon|covers/|audio/|health|robots.txt|manifest.webmanifest|sw.js|icons/).*)',
     },
   ],
 };

@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { AUDIO_QUALITIES, type AudioQuality } from '@zornavo/shared';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { api } from '@/lib/api';
 import { CROSSFADE_MAX_SEC, EQ_PRESET_IDS, type EqPreset } from '@/lib/audio/dsp';
 import { qk } from '@/lib/query-keys';
@@ -46,6 +46,11 @@ export function AudioSection() {
     staleTime: 60_000,
   });
   const maxQuality = ent.data?.maxQuality;
+  // Profilda saqlangan afzal sifat (boshqa qurilmada tanlangan bo'lishi mumkin) — qurilma sozlamasiga
+  const savedQuality = user?.preferences?.audioQuality;
+  useEffect(() => {
+    if (savedQuality && savedQuality !== 'auto') setAudioQuality(savedQuality);
+  }, [savedQuality, setAudioQuality]);
   const crossfadeId = useId();
   const eqId = useId();
 

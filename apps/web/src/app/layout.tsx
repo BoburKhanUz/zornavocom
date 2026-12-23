@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
+import { PwaRegister } from '@/components/pwa-register';
 import { readServerRuntimeConfig } from '@/lib/runtime-config';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t('title'), template: '%s — Zornavo' },
     description: t('description'),
     applicationName: 'Zornavo',
-    icons: { icon: '/icon.svg' },
+    icons: { icon: '/icon.svg', apple: '/icons/apple-touch-icon.png' },
+    appleWebApp: { capable: true, title: 'Zornavo', statusBarStyle: 'black-translucent' },
     openGraph: {
       siteName: 'Zornavo',
       type: 'website',
@@ -41,6 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Tashkent">
           <Providers runtime={readServerRuntimeConfig()}>{children}</Providers>
+          <PwaRegister />
         </NextIntlClientProvider>
       </body>
     </html>
