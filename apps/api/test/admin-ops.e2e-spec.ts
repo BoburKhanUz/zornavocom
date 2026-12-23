@@ -293,7 +293,8 @@ describe('Admin operatsiyalari', () => {
     const anon = await http({ method: 'GET', url: '/flags?platform=android&appVersion=1.5.0' });
     expect(anon.statusCode).toBe(200);
     expect(anon.json().flags).toMatchObject({ new_player: true, ios_only: false, half: false, v2: false });
-    expect(anon.json().flags.off).toBeUndefined();
+    // O'chirilgan ochiq bayroq `false` bilan qaytadi (klient standart qiymatga tushmasin — kill switch).
+    expect(anon.json().flags.off).toBe(false);
     expect(anon.json().flags.internal_exp).toBeUndefined();
     expect((await http({ method: 'GET', url: '/flags', headers: bearer(user.at) })).json().flags.internal_exp).toBeUndefined();
     const ios = await http({ method: 'GET', url: '/flags?platform=ios&appVersion=2.1.0', headers: bearer(user.at) });
@@ -308,6 +309,9 @@ describe('Admin operatsiyalari', () => {
     const pub = await http({ method: 'PATCH', url: '/admin/flags/internal_exp', headers: bearer(ops.at), payload: { public: true } });
     expect(pub.json().public).toBe(true);
     expect((await http({ method: 'GET', url: '/flags' })).json().flags.internal_exp).toBe(true);
+    // Admin bayroqni o'chiradi → GET /flags darhol (kesh tozalanadi) false qaytaradi.
+    expect((await http({ method: 'PATCH', url: '/admin/flags/new_player', headers: bearer(ops.at), payload: { enabled: false } })).statusCode).toBe(200);
+    expect((await http({ method: 'GET', url: '/flags' })).json().flags.new_player).toBe(false);
     expect((await http({ method: 'DELETE', url: '/admin/flags/off', headers: bearer(ops.at) })).statusCode).toBe(204);
     expect((await http({ method: 'GET', url: '/admin/flags', headers: bearer(ops.at) })).json()).toHaveLength(5);
     expect((await http({ method: 'POST', url: '/admin/flags', headers: bearer(viewer.at), payload: { ...base, key: 'zz', enabled: true, rolloutPercent: 1 } })).statusCode).toBe(403);

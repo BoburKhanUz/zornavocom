@@ -44,6 +44,8 @@ export default function LibraryScreen() {
   const status = useAuth((s) => s.status);
   const likedCount = useLibrary((s) => s.likedIds.length);
   const historyCount = useLibrary((s) => s.history.length);
+  const followCount = useLibrary((s) => s.followedArtistIds.length);
+  const { t: tl } = useTranslation('listener');
   const downloadCount = useDownloads((s) => s.ids.length);
   const playlists = useLibrary((s) => s.playlists);
   const openSheet = useSheet((s) => s.open);
@@ -63,6 +65,7 @@ export default function LibraryScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         <Row icon="heart" gradient={['#facc15', '#b45309']} title={t('library.liked')} subtitle={t('library.tracksCount', { count: likedCount })} onPress={() => router.push('/playlist/liked')} />
         <Row icon="time" gradient={['#3b82f6', '#1e3a8a']} title={t('library.history')} subtitle={t('library.tracksCount', { count: historyCount })} onPress={() => router.push('/playlist/history')} />
+        <Row icon="people" gradient={['#10b981', '#065f46']} title={tl('follows.title')} subtitle={tl('follows.subtitle', { count: followCount })} onPress={() => router.push('/following')} />
         <Row
           icon="arrow-down-circle"
           gradient={['#3f3f46', '#18181b']}

@@ -25,6 +25,7 @@ import { usePlayerUi } from '@/stores/playerUi';
 import { useSheet } from '@/stores/sheet';
 import { colors, radius } from '@/theme';
 import { LyricsView } from './LyricsView';
+import { useFlag } from '@/features/listener/clientConfig';
 import { SeekBar } from './SeekBar';
 import { useTrackLike } from './useTrackLike';
 
@@ -106,11 +107,12 @@ export function FullPlayer() {
   }));
   const tintStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
 
+  const lyricsOn = useFlag('listener.lyrics');
   if (!track) return null;
 
   const coverSize = Math.min(width - 48, height * 0.42, 520);
   const repeatIcon = repeat === 'one' ? 'repeat' : 'repeat';
-  const lyrics = detail.data?.lyrics ?? null;
+  const lyrics = lyricsOn ? (detail.data?.lyrics ?? null) : null;
   const upNext = queue[index + 1] ?? (repeat === 'all' ? queue[0] : undefined);
   const close = () => setExpanded(false);
   const goArtist = () => {

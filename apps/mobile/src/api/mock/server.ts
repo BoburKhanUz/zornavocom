@@ -16,6 +16,7 @@ import {
   mockId,
   streamUrlFor,
 } from './data';
+import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
 
 /**
  * Xotiradagi mock API. Haqiqiy API kontraktini (status kodlar, xato shakli, token rotatsiyasi)
@@ -25,6 +26,8 @@ export interface MockServerOptions {
   latencyMs?: number;
   now?: () => number;
   accessTtlSec?: number;
+  /** Tinglovchi qo'shimcha marshrutlari sozlamalari (testlar uchun; standart — EXPO_PUBLIC_MOCK_*). */
+  listener?: MockListenerKnobs;
 }
 
 interface RefreshRecord {
@@ -190,6 +193,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
     };
   }
 
+  const listener = createListenerMockRoutes({ now, follows, withLiked, knobs: opts.listener });
+
   async function handle(req: TransportRequest): Promise<TransportResponse> {
     const [pathname, qs = ''] = req.path.split('?');
     const query = new URLSearchParams(qs);
@@ -328,6 +333,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
       }
       case 'GET /tracks/:id/stream': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        const skipDenied = listener.consumeSkip(userId, query);
+        if (skipDenied) return skipDenied;
         return json(200, { url: streamUrlFor(id), type: 'progressive', quality: 'normal', expiresAt: new Date(now() + 3600_000).toISOString() });
       }
       case 'GET /artists/:id': {
@@ -519,7 +526,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
         downloads.get(userId)?.delete(id);
         return json(204, null);
       default:
-        return error(404, 'NOT_FOUND', `No mock route for ${route}`);
+        return listener.handle(req.method, parts, query, userId, body) ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
     }
   }
 

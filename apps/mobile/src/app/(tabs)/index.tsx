@@ -53,7 +53,7 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
     setBusy(true);
     try {
       const album = await api.catalog.album(premiere.album.id);
-      await playTracks(album.tracks, 0, { source: album.title });
+      await playTracks(album.tracks, 0, { source: album.title, playSource: 'album', contextId: album.id });
     } finally {
       setBusy(false);
     }
@@ -162,7 +162,7 @@ export default function HomeScreen() {
                 data={history}
                 keyOf={(x) => x.id}
                 renderItem={(tr) => (
-                  <PressableScale style={{ width: cardSize * 0.8 }} onPress={() => void playTracks(history, history.indexOf(tr), { source: t('home.recentlyPlayed') })} accessibilityLabel={tr.title}>
+                  <PressableScale style={{ width: cardSize * 0.8 }} onPress={() => void playTracks(history, history.indexOf(tr), { source: t('home.recentlyPlayed'), playSource: 'library' })} accessibilityLabel={tr.title}>
                     <Cover uri={tr.coverUrl} size={cardSize * 0.8} radius={8} />
                     <Text variant="label" numberOfLines={1} style={{ marginTop: 8 }}>
                       {tr.title}
@@ -173,10 +173,10 @@ export default function HomeScreen() {
             </>
           ) : null}
 
-          <SectionHeader title={t('home.trending')} actionLabel={t('common.seeAll')} onAction={() => void playTracks(trending, 0, { source: t('home.trending') })} />
+          <SectionHeader title={t('home.trending')} actionLabel={t('common.seeAll')} onAction={() => void playTracks(trending, 0, { source: t('home.trending'), playSource: 'chart' })} />
           <View style={styles.listCard}>
             {trending.slice(0, 5).map((tr, i) => (
-              <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(trending, i, { source: t('home.trending') })} />
+              <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(trending, i, { source: t('home.trending'), playSource: 'chart' })} />
             ))}
           </View>
 
