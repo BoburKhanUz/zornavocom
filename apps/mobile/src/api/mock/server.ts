@@ -16,6 +16,7 @@ import {
   mockId,
   streamUrlFor,
 } from './data';
+import { createMockIdentityRoutes } from './identities';
 
 /**
  * Xotiradagi mock API. Haqiqiy API kontraktini (status kodlar, xato shakli, token rotatsiyasi)
@@ -85,6 +86,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
   /** userId → inbox (yangisi birinchi). */
   const inbox = new Map<string, MockNotification[]>();
   const prefs = new Map<string, Map<string, boolean>>();
+  const identityRoutes = createMockIdentityRoutes({ now, user: (id) => users.get(id) });
   const inboxOf = (userId: string) => {
     let list = inbox.get(userId);
     if (!list) {
@@ -198,6 +200,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
     const id = parts.find((p, i) => i > 0 && /^[0-9a-f-]{36}$|^liked$/.test(p)) ?? '';
     const userId = authUser(req);
     const body = (req.body ?? {}) as Record<string, unknown>;
+    const identityResponse = identityRoutes(route, id, userId, body);
+    if (identityResponse) return identityResponse;
 
     switch (route) {
       case 'POST /auth/phone/request': {
