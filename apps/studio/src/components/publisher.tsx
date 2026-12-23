@@ -1,8 +1,11 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, Building2, Check, Lock, User } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { BadgeCheck, Building2, Check, Lock, LogOut, User } from 'lucide-react';
 import { PUBLISHER_SCOPE_ALL, PUBLISHER_SCOPE_INDEPENDENT, type ArtistLabelMembership, type LabelArtistPermissions, type PublisherScope } from '@zornavo/shared';
-import { Avatar, Badge, Card, CardBody, CardHeader, Select, cn, formatDate } from '@zornavo/panel-ui';
+import { Avatar, Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Select, cn, formatDate, toast } from '@zornavo/panel-ui';
+import { errorMessage, getApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useSession } from './session';
 
@@ -36,11 +39,11 @@ export function PublisherBadge({ labelName }: { labelName: string | null }) {
 
 const PERM_KEYS: (keyof LabelArtistPermissions)[] = ['canUpload', 'canViewRevenue', 'canEditProfile'];
 
-function MembershipRow({ m }: { m: ArtistLabelMembership }) {
+function MembershipRow({ m, onLeave }: { m: ArtistLabelMembership; onLeave?: () => void }) {
   const { t, locale } = useT();
   return (
-    <li className={cn('flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center', m.status === 'ended' && 'opacity-60')}>
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+    <li className={cn('flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center', m.status === 'ended' && 'opacity-60')}>
+      <div className="flex min-w-[12rem] flex-1 items-center gap-3">
         <Avatar name={m.labelName} size={40} square />
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 truncate font-medium text-fg">
@@ -63,6 +66,11 @@ function MembershipRow({ m }: { m: ArtistLabelMembership }) {
           );
         })}
       </ul>
+      {onLeave && m.status === 'active' && (
+        <Button variant="ghost" size="sm" className="self-start text-fg-muted sm:self-center" onClick={onLeave}>
+          <LogOut /> {t('labelsX.leave')}
+        </Button>
+      )}
     </li>
   );
 }
@@ -70,14 +78,29 @@ function MembershipRow({ m }: { m: ArtistLabelMembership }) {
 /** San'atkorning barcha leyblari va har biridagi ruxsatlar. */
 export function MyLabelsCard() {
   const { t } = useT();
-  const { ctx } = useSession();
+  const { ctx, user } = useSession();
   const labels = ctx.artist?.labels ?? [];
+  const api = getApi();
+  const qc = useQueryClient();
+  const [leaving, setLeaving] = useState<ArtistLabelMembership | null>(null);
+  // Leybldan chiqish — faqat artist profili egasi (API tekshiradi); UI tugmani artist rolida ko'rsatadi.
+  const canLeave = user.roles.includes('artist');
+  const leave = useMutation({
+    mutationFn: (labelId: string) => api.leaveLabel(labelId),
+    onSuccess: () => {
+      toast.success(t('labelsX.left', { label: leaving?.labelName ?? '' }));
+      setLeaving(null);
+      void qc.invalidateQueries({ queryKey: ['studio-context'] });
+      void qc.invalidateQueries({ queryKey: ['releases'] });
+    },
+    onError: (e) => toast.error(errorMessage(t, e)),
+  });
   return (
     <Card>
       <CardHeader title={<span className="flex items-center gap-2"><Building2 className="size-4 text-fg-subtle" /> {t('publisher.labelsTitle')}</span>} description={labels.length ? t('publisher.labelsHint') : undefined} />
       <CardBody>
         {labels.length ? (
-          <ul className="divide-y divide-line">{labels.map((m) => <MembershipRow key={m.labelId} m={m} />)}</ul>
+          <ul className="divide-y divide-line">{labels.map((m) => <MembershipRow key={m.labelId} m={m} onLeave={canLeave ? () => setLeaving(m) : undefined} />)}</ul>
         ) : (
           <p className="text-sm text-fg-muted">
             {t('publisher.labelsEmpty')}{' '}
@@ -85,6 +108,16 @@ export function MyLabelsCard() {
           </p>
         )}
       </CardBody>
+      <ConfirmDialog
+        open={!!leaving}
+        onOpenChange={(o) => !o && setLeaving(null)}
+        title={t('labelsX.leaveTitle', { label: leaving?.labelName ?? '' })}
+        description={t('labelsX.leaveBody')}
+        confirmLabel={t('labelsX.leave')}
+        cancelLabel={t('common.cancel')}
+        loading={leave.isPending}
+        onConfirm={() => leaving && leave.mutate(leaving.labelId)}
+      />
     </Card>
   );
 }

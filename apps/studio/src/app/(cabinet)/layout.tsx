@@ -5,6 +5,7 @@ import { BarChart3, Disc3, FileSignature, Inbox, LayoutDashboard, LogOut, Mic2, 
 import {
   AppShell,
   Avatar,
+  Button,
   BrandLockup,
   DropdownMenu,
   DropdownMenuContent,
@@ -27,17 +28,18 @@ import { cabinetUrl } from '@/lib/mode';
 
 function Shell({ children }: { children: ReactNode }) {
   const { t } = useT();
-  const { user, ctx, mode, can, hasBothCabinets } = useSession();
+  const { user, ctx, mode, can, hasBothCabinets, limited } = useSession();
   const api = getApi();
   // Nishonlar (badge): javobsiz izohlar, imzolanmagan shartnomalar, kutilayotgan takliflar — sahifalar bilan bir xil kesh kalitlari.
-  const comments = useQuery({ queryKey: ['comments'], queryFn: () => api.comments(), enabled: mode === 'artist', staleTime: 60_000 });
-  const contracts = useQuery({ queryKey: ['contracts'], queryFn: () => api.contracts(), staleTime: 60_000 });
-  const invitations = useQuery({ queryKey: ['invitations'], queryFn: () => api.invitations(), enabled: mode === 'artist', staleTime: 60_000 });
+  const comments = useQuery({ queryKey: ['comments'], queryFn: () => api.comments(), enabled: mode === 'artist' && !limited, staleTime: 60_000 });
+  const contracts = useQuery({ queryKey: ['contracts'], queryFn: () => api.contracts(), enabled: !limited, staleTime: 60_000 });
+  // Artist va xodim takliflari (bitta ro'yxat) — nishon har ikki kabinetda.
+  const invitations = useQuery({ queryKey: ['my-invitations'], queryFn: () => api.myInvitations(), staleTime: 60_000 });
   const count = (n: number | undefined) => (n ? n : undefined);
   const badges = {
     comments: count(comments.data?.filter((c) => !c.reply).length),
     contracts: count(contracts.data?.filter((c) => c.status === 'pending').length),
-    invitations: count(invitations.data?.filter((i) => i.status === 'pending').length),
+    invitations: count(invitations.data?.filter((i) => i.status === 'pending' && (mode === 'label' || i.type === 'artist' || !user.roles.includes('label_member'))).length),
   };
   const groups: NavGroup[] =
     mode === 'artist'
@@ -95,6 +97,7 @@ function Shell({ children }: { children: ReactNode }) {
             items: [
               { href: '/revenue', label: t('nav.revenue'), icon: Wallet },
               { href: '/contracts', label: t('nav.contracts'), icon: FileSignature, badge: badges.contracts },
+              { href: '/invitations', label: t('invitationsX.navLabel'), icon: Inbox, badge: badges.invitations },
             ],
           },
         ];
@@ -106,6 +109,25 @@ function Shell({ children }: { children: ReactNode }) {
   };
   const other = mode === 'artist' ? 'label' : 'artist';
   const displayName = mode === 'label' ? (ctx.label?.name ?? user.displayName) : (ctx.artist?.name ?? user.displayName);
+
+  if (limited) {
+    // Rolsiz foydalanuvchi: faqat taklifni qabul qilish sahifasi (menyusiz, oddiy sarlavha bilan).
+    return (
+      <div className="min-h-dvh">
+        {publicEnv.useMocks && <MockBanner />}
+        <header className="flex h-16 items-center justify-between gap-3 border-b border-line px-4 sm:px-8">
+          <BrandLockup product="Studio" />
+          <div className="flex items-center gap-2">
+            <LocaleSwitcher />
+            <Button variant="ghost" size="sm" onClick={logout}>
+              <LogOut /> <span className="hidden sm:inline">{t('common.logout')}</span>
+            </Button>
+          </div>
+        </header>
+        <main className="mx-auto max-w-3xl px-4 py-8 sm:py-10">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <AppShell

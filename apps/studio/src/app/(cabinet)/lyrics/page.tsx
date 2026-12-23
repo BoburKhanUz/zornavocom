@@ -1,7 +1,10 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { CornerDownLeft, Download, FileUp, Hand, Minus, Plus, RotateCcw, Save, Undo2 } from 'lucide-react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CornerDownLeft, Download, FileAudio, FileUp, Hand, Minus, Plus, RotateCcw, Save, Undo2 } from 'lucide-react';
+import { LYRICS_LANGUAGES, type LyricsUpdate } from '@zornavo/shared';
 import {
   AudioPreview,
   Button,
@@ -25,7 +28,7 @@ import {
   type AudioPreviewHandle,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { activeLineIndex, exportLrc, formatLrcTime, parseLrc, type LrcLine } from '@/lib/lrc';
 
@@ -39,15 +42,29 @@ Seni kutaman har kecha, har zamon
 Samarqand tunlari, sokin va oydin
 Qaytib kelgin, bo'lsin dil ravshan`;
 
-export default function LyricsPage() {
+type LyricsLang = LyricsUpdate['language'];
+const toLines = (text: string): LrcLine[] => text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => ({ time: null, text: l }));
+/** Trek tili (reliz tili kodi) → matn tili. */
+const lyricsLangOf = (lang: string | null | undefined): LyricsLang => (lang === 'uz' ? 'uz-Latn' : lang && (LYRICS_LANGUAGES as readonly string[]).includes(lang) ? (lang as LyricsLang) : lang === 'ru' || lang === 'en' ? lang : 'uz-Latn');
+
+function LyricsInner() {
   const { t } = useT();
-  const { mode } = useSession();
+  const { mode, can } = useSession();
   const api = getApi();
-  const stats = useQuery({ queryKey: ['stats', mode, '28d', 'all'], queryFn: () => api.stats(mode, '28d') });
-  const tracks = useMemo(() => stats.data?.topTracks ?? [], [stats.data]);
-  const [trackId, setTrackId] = useState<string>('');
-  const [text, setText] = useState(SAMPLE);
-  const [lines, setLines] = useState<LrcLine[]>(() => SAMPLE.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => ({ time: null, text: l })));
+  const qc = useQueryClient();
+  const params = useSearchParams();
+  const releases = useQuery({ queryKey: ['releases', mode], queryFn: () => api.releases(mode) });
+  // Matn yozish mumkin bo'lgan relizlar: ko'rib chiqilayotgan va olib tashlanganlardan tashqari.
+  const editable = useMemo(() => (releases.data ?? []).filter((r) => r.status !== 'in_review' && r.status !== 'taken_down' && (mode === 'artist' ? can('release.upload', r.labelId ?? undefined) : can('release.uploadOnBehalf'))), [releases.data, mode, can]);
+  const [releaseId, setReleaseId] = useState<string>(params.get('release') ?? '');
+  const release = useQuery({ queryKey: ['release', releaseId], queryFn: () => api.getRelease(releaseId), enabled: !!releaseId });
+  const tracks = useMemo(() => (release.data?.tracks ?? []).map((tr) => ({ id: tr.id, title: tr.title, artistName: release.data!.primaryArtist.name, status: tr.status, language: tr.language, lyrics: tr.lyrics })), [release.data]);
+  const [trackId, setTrackId] = useState<string>(params.get('track') ?? '');
+  const [language, setLanguage] = useState<LyricsLang>('uz-Latn');
+  const [text, setText] = useState(publicEnv.useMocks ? SAMPLE : '');
+  const [lines, setLines] = useState<LrcLine[]>(() => (publicEnv.useMocks ? toLines(SAMPLE) : []));
+  const [localAudio, setLocalAudio] = useState<string | null>(null);
+  const audioInput = useRef<HTMLInputElement>(null);
   const [time, setTime] = useState(0);
   const [src, setSrc] = useState<string | null>(null);
   const player = useRef<AudioPreviewHandle>(null);
@@ -55,17 +72,66 @@ export default function LyricsPage() {
   const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
-    if (!trackId && tracks[0]) setTrackId(tracks[0].id);
+    if (!releaseId && editable[0]) setReleaseId(editable[0].id);
+  }, [editable, releaseId]);
+  useEffect(() => {
+    if (tracks.length && !tracks.some((x) => x.id === trackId)) setTrackId(tracks[0].id);
   }, [tracks, trackId]);
 
-  // Namuna audio (mock rejim). Haqiqiy rejimda API trekning preview havolasini beradi.
+  // Tanlangan trekning saqlangan matni (sinxron bo'lsa — vaqtlari bilan) tahrirlagichga yuklanadi.
+  const loadedKey = useRef<string>('');
   useEffect(() => {
+    const tr = tracks.find((x) => x.id === trackId);
+    if (!tr || loadedKey.current === `${releaseId}:${trackId}`) return;
+    loadedKey.current = `${releaseId}:${trackId}`;
+    const saved = tr.lyrics[0];
+    setLanguage(saved ? lyricsLangOf(saved.language) : lyricsLangOf(tr.language));
+    if (saved?.syncedLrc) {
+      const parsed = parseLrc(saved.syncedLrc);
+      setLines(parsed.lines);
+      setText(saved.plainText ?? parsed.lines.map((l) => l.text).join('\n'));
+    } else if (saved?.plainText) {
+      setText(saved.plainText);
+      setLines(toLines(saved.plainText));
+    } else if (!publicEnv.useMocks) {
+      setText('');
+      setLines([]);
+    }
+  }, [tracks, trackId, releaseId]);
+
+  // Audio: foydalanuvchi kompyuteridagi fayl (master); mock rejimda — sintez qilingan namuna.
+  useEffect(() => {
+    if (localAudio) {
+      setSrc(localAudio);
+      return;
+    }
+    if (!publicEnv.useMocks) return setSrc(null);
     const url = URL.createObjectURL(synthDemoSong(48, trackId.length + 3));
     setSrc(url);
     return () => URL.revokeObjectURL(url);
-  }, [trackId]);
+  }, [trackId, localAudio]);
+  useEffect(() => () => {
+    if (localAudio) URL.revokeObjectURL(localAudio);
+  }, [localAudio]);
+
+  const save = useMutation({
+    mutationFn: () => {
+      const all = lines.length > 0 && lines.every((l) => l.time !== null);
+      const plain = text.trim() || lines.map((l) => l.text).join('\n');
+      return api.saveLyrics(releaseId, trackId, { language, plainText: plain || null, syncedLrc: all ? exportLrc(lines) : null });
+    },
+    onSuccess: (r) => {
+      qc.setQueryData(['release', releaseId], r);
+      const tr = r.tracks.find((x) => x.id === trackId);
+      const live = tr?.status === 'published' || tr?.status === 'scheduled';
+      toast.success(live ? t('lyricsX.sentForReview') : t('lyricsX.savedDraft'));
+    },
+    onError: (e) => toast.error(errorMessage(t, e)),
+  });
 
   const done = lines.filter((l) => l.time !== null).length;
+  const partial = done > 0 && done < lines.length;
+  const canSave = !!releaseId && !!trackId && (text.trim().length > 0 || lines.length > 0) && !partial;
   const active = activeLineIndex(lines, time);
   const nextIdx = lines.findIndex((l) => l.time === null);
   const track = tracks.find((x) => x.id === trackId);
@@ -139,23 +205,45 @@ export default function LyricsPage() {
             <Button variant="secondary" onClick={exportFile} disabled={!done}>
               <Download /> {t('lyrics.exportLrc')}
             </Button>
-            <Button onClick={() => toast.success(t('lyrics.saved'))} disabled={!done}>
+            <input ref={audioInput} type="file" accept="audio/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) setLocalAudio(URL.createObjectURL(f));
+              e.target.value = '';
+            }} />
+            <Button variant="secondary" onClick={() => audioInput.current?.click()}>
+              <FileAudio /> {t('lyricsX.openAudio')}
+            </Button>
+            <Button onClick={() => save.mutate()} disabled={!canSave} loading={save.isPending}>
               <Save /> {t('lyrics.save')}
             </Button>
           </>
         }
       />
       {publicEnv.useMocks && <Callout tone="info" className="mb-4">{t('lyrics.demoNote')}</Callout>}
+      {releases.data && editable.length === 0 && (
+        <Callout tone="info" className="mb-4">
+          {t('lyricsX.noReleases')}{' '}
+          <Link href="/releases" className="font-semibold underline">{t('nav.releases')}</Link>
+        </Callout>
+      )}
+      {partial && <Callout tone="warning" className="mb-4">{t('lyricsX.partialSync', { done, total: lines.length })}</Callout>}
+      {!src && <Callout tone="info" className="mb-4">{t('lyricsX.audioHint')}</Callout>}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <CardBody className="flex flex-col gap-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <Field label={t('lyrics.chooseTrack')} className="sm:w-72">
+                <Field label={t('lyricsX.release')} className="sm:w-56">
+                  <Select value={releaseId || undefined} onValueChange={(v) => { setReleaseId(v); setTrackId(''); }} options={editable.map((r) => ({ value: r.id, label: r.title }))} placeholder={t('common.select')} />
+                </Field>
+                <Field label={t('lyrics.chooseTrack')} className="sm:w-56">
                   <Select value={trackId || undefined} onValueChange={setTrackId} options={tracks.map((x) => ({ value: x.id, label: `${x.title} — ${x.artistName}` }))} placeholder={t('common.select')} />
                 </Field>
-                <div className="flex-1">
+                <Field label={t('lyricsX.language')} className="sm:w-40">
+                  <Select value={language} onValueChange={(v) => setLanguage(v as LyricsLang)} options={LYRICS_LANGUAGES.map((l) => ({ value: l, label: t(`lyricsX.languages.${l}`) }))} />
+                </Field>
+                <div className="min-w-0 flex-1">
                   <div className="mb-1.5 flex justify-between text-xs text-fg-muted">
                     <span>{t('lyrics.progress', { done, total: lines.length })}</span>
                   </div>
@@ -251,5 +339,13 @@ export default function LyricsPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function LyricsPage() {
+  return (
+    <Suspense>
+      <LyricsInner />
+    </Suspense>
   );
 }

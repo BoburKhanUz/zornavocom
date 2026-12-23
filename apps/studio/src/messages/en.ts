@@ -1,4 +1,5 @@
 import { commonEn, type DeepStrings } from '@zornavo/panel-ui';
+import { enGaps } from './gaps/en';
 import type { StudioMessages } from './uz';
 
 export const en: DeepStrings<StudioMessages> = {
@@ -149,5 +150,6 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
     payoutViaLabel: 'Revenue from label releases is paid out through the label',
   },
   apiErrors: { MFA_INVALID_CODE: "Wrong code. Enter a fresh code from the app", MFA_ALREADY_ENABLED: "2FA is already enabled", MFA_SETUP_NOT_STARTED: "Setup expired — start again", MFA_REQUIRED: "Confirm your 2FA code first", STEP_UP_REQUIRED: "An SMS code is required to confirm this action", RELEASE_INCOMPLETE: "The release is incomplete — fill in all fields", PUBLISHER_NOT_ALLOWED: "You may not upload releases on behalf of this label", RELEASE_NOT_EDITABLE: "The release cannot be changed right now", UPLOAD_NOT_FOUND: "Uploaded file not found — upload it again", FILE_TOO_LARGE: "File is too large", UNSUPPORTED_CONTENT_TYPE: "File type is not supported", PARTNER_REQUIRED: "Only approved partners can do this", APPLICATION_EXISTS: "You already have an application under review", INVITATION_EXISTS: "An invitation was already sent to this number", ALREADY_LINKED: "The artist is already on the label", ALREADY_MEMBER: "The user is already on the team", LAST_OWNER: "The label must keep at least one owner", CONTRACT_ALREADY_SIGNED: "The contract is already signed", SIGN_NOT_STARTED: "Request an SMS code first", OTP_INVALID: "Wrong code", OTP_EXPIRED: "The code has expired — request a new one", PAYOUT_BELOW_MINIMUM: "Amount is below the minimum payout", INSUFFICIENT_BALANCE: "Insufficient balance", PAYOUT_ACCOUNT_REQUIRED: "Add your payout details first" },
+  ...enGaps,
   user: { mode: 'Mode', roleArtist: 'Artist', roleLabel: 'Label', signedInAs: 'Signed in as {name}' },
 };

@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ApiRequestError, Skeleton, ZornavoMark } from '@zornavo/panel-ui';
 import { isApplicationPending, type PublisherScope, type StudioContextResponse, type UserMe } from '@zornavo/shared';
@@ -18,6 +18,17 @@ interface Session {
   can: (a: StudioAction, scope?: PublisherScope) => boolean;
   permCtx: StudioContext;
   hasBothCabinets: boolean;
+  /** Joriy kabinet uchun roli yo'q foydalanuvchi (faqat taklifni qabul qilish sahifasi ochiladi). */
+  limited: boolean;
+}
+
+/** Rolsiz ham ochiladigan sahifalar: taklif havolasi (`/invitations?token=`) — yangi xodim yoki boshqa kabinet egasi. */
+export const ROLELESS_PATHS = ['/invitations'];
+export const isRolelessPath = (path: string | null) => !!path && ROLELESS_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+
+/** Ariza holati onboarding sahifasiga yo'naltiradimi: tekshiruvda, tuzatish kerak yoki rad etilgan (qayta topshirish). */
+export function applicationNeedsOnboarding(status: string | null | undefined): boolean {
+  return isApplicationPending(status as never) || status === 'needs_changes' || status === 'rejected';
 }
 
 const SessionCtx = createContext<Session | null>(null);
@@ -48,18 +59,22 @@ function FullPageLoader() {
 export function SessionGate({ children }: { children: ReactNode }) {
   const mode = useMode();
   const router = useRouter();
+  const pathname = usePathname();
+  const roleless = isRolelessPath(pathname);
   const { me, ctx } = useSessionQueries();
-  const decision = me.data && ctx.data ? decideAccess(mode, me.data.roles, isApplicationPending(ctx.data.application?.status)) : null;
+  const decision = me.data && ctx.data ? decideAccess(mode, me.data.roles, applicationNeedsOnboarding(ctx.data.application?.status)) : null;
+  // Taklif sahifasida rolsiz foydalanuvchi ham qoladi (boshqa kabinetga/onboarding'ga yo'naltirilmaydi).
+  const allowed = decision?.kind === 'allow' || (decision !== null && roleless);
 
   useEffect(() => {
     if (me.error instanceof ApiRequestError && me.error.status === 401) router.replace('/login');
   }, [me.error, router]);
   useEffect(() => {
-    if (!decision) return;
+    if (!decision || (roleless && decision.kind !== 'allow')) return;
     if (decision.kind === 'redirect') window.location.href = cabinetUrl(decision.to, window.location.host, window.location.protocol);
     else if (decision.kind === 'onboarding') router.replace('/onboarding');
     else if (decision.kind === 'denied') router.replace('/access-denied');
-  }, [decision, router]);
+  }, [decision, router, roleless]);
 
   const value = useMemo<Session | null>(() => {
     if (!me.data || !ctx.data) return null;
@@ -71,9 +86,10 @@ export function SessionGate({ children }: { children: ReactNode }) {
       can: (a, scope) => canDo(mode, c, a, scope),
       permCtx: c,
       hasBothCabinets: me.data.roles.includes('artist') && me.data.roles.includes('label_member'),
+      limited: decision?.kind !== 'allow',
     };
-  }, [me.data, ctx.data, mode]);
+  }, [me.data, ctx.data, mode, decision?.kind]);
 
-  if (!value || decision?.kind !== 'allow') return <FullPageLoader />;
+  if (!value || !allowed) return <FullPageLoader />;
   return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>;
 }

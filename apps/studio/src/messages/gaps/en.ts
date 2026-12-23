@@ -1,0 +1,80 @@
+import type { DeepStrings } from '@zornavo/panel-ui/i18n';
+import type { uzGaps } from './uz';
+
+/** Studio: release details, invitations, label profile, payouts, page claims — English. */
+export const enGaps: DeepStrings<typeof uzGaps> = {
+  invitationsX: {
+    navLabel: 'Invitations', title: 'Invitations', subtitle: 'Invitations to join a label or a team', expires: 'Valid until {date}',
+    joinedTeam: 'You joined the {label} team', needArtist: 'Only the owner of an artist profile can accept this invitation. Apply as an artist first, or sign in with the account that owns the artist profile.',
+    badToken: 'This invitation link is invalid or broken. Ask the label for a new link.', tokenTitle: 'You have an invitation',
+    tokenBody: '{name}, accept the invitation from this link? Your cabinet opens automatically once you accept.', notNow: 'Not now',
+    artistSection: 'Label invitations', teamSection: 'Team invitations', teamEmptyTitle: 'No team invitations', teamEmptyBody: 'If a label invites you as a team member, it will show up here.',
+    noCabinetTitle: 'You don’t have a cabinet yet', noCabinetBody: 'Apply as an artist or a label, or open an invitation link from a label.',
+    teamConfirmTitle: 'Join the {label} team?', teamConfirmBody: 'You’ll get the “{role}” role. The label owner can change it later.',
+    revoked: 'Invitation revoked', existingArtist: 'Artist on the platform', openLink: 'Open link', revoke: 'Revoke', sentTitle: 'Sent invitations',
+    sentHint: '{count} awaiting a response', revokeTitle: 'Revoke the invitation for {who}?', revokeBody: 'The link stops working immediately. You can send a new invitation if needed.',
+  },
+  labelsX: {
+    leave: 'Leave label', left: 'You left {label}', leaveTitle: 'Leave {label}?',
+    leaveBody: 'Your cabinet and independent releases stay. Releases published by the label remain in its catalog and their revenue goes through the label.',
+    profileTab: 'Label profile', profileTitle: 'Label profile', profileHint: 'Information listeners and artists see', profileSaved: 'Label profile saved',
+    profileReadOnly: 'Only the label owner or a manager can edit the profile.', changeLogo: 'Change logo', description: 'About the label',
+    status: { pending: 'Under review', active: 'Active', suspended: 'Suspended' },
+  },
+  releaseEdit: { title: 'Editing “{title}”', notEditable: 'This release can’t be edited directly', openDetail: 'Open the release page' },
+  releaseDetail: {
+    open: 'Details', notFound: 'Release not found', tabOverview: 'Overview', tabStats: 'Statistics', tabAvailability: 'Territories', tabRevisions: 'Changes',
+    tracksTitle: 'Tracks', lyrics: 'Lyrics', splits: 'Splits', requestChange: 'Request a change', lyricsSynced: 'synced lyrics ({count} lines)', lyricsPlain: 'has lyrics', lyricsNone: 'no lyrics',
+    noReason: 'The moderator didn’t give a reason.', resubmitHint: 'Fix the issues and click “Fix and resubmit” — the release goes back to moderation.',
+    pendingRevision: 'A change sent on {date} is waiting for moderation.', takedownPending: 'Your takedown request is under review.',
+    submittedAt: 'Submitted', publishedAt: 'Published', description: 'Description',
+    splitsTitle: '“{track}” — revenue splits', splitsHint: 'Revenue from this track is shared between rights holders using these percentages. The total must be 100%.',
+    holder: 'Rights holder', share: 'Share, %', addHolder: 'Add rights holder', splitsTotal: 'Total: {total}%', splitsSaved: 'Splits saved',
+    splitsDuplicate: 'A rights holder is listed twice', splitsAppendOnly: 'New splits apply from the moment you save; past months’ calculations don’t change.',
+    availabilityTitle: 'Distribution territories', availabilityHint: 'Countries where the release can be played. For a published release the change applies immediately.',
+    availabilityMode: 'Territory', worldwide: 'Worldwide', onlyIn: 'Only in selected countries', exceptIn: 'Everywhere except selected countries',
+    territories: 'Countries', territoriesHint: 'Two-letter country codes separated by commas (for example: UZ, KZ, TJ)', territoriesInvalid: 'Invalid codes: {codes}',
+    availabilitySaved: 'Territories saved', readOnly: 'Can’t be changed right now.',
+    statsAfterPublish: 'Statistics appear after the release is published.', playlistAdds: 'Playlist adds', noData: 'No data',
+    revisionsTitle: 'Change requests', revisionsHint: 'Changes to a published release apply after moderation.', noRevisions: 'No changes requested yet.',
+    revisionAlbum: 'Release details · #{n}', revisionTrack: 'Track “{title}” · #{n}',
+    revisionStatus: { draft: 'Draft', pending_review: 'Under review', approved: 'Approved', rejected: 'Rejected', applied: 'Applied', superseded: 'Superseded' },
+    albumRevisionTitle: 'Change release details', trackRevisionTitle: 'Change track “{track}”', revisionModeration: 'Listeners see the change once a moderator approves it.',
+    sendForReview: 'Send for review', revisionSent: 'Change request sent',
+    takedown: 'Request takedown', takedownTitle: 'Take “{title}” off the platform', takedownBody: 'Moderators will review the request. Once approved, listeners can no longer play the release; statistics and statements are kept.',
+    takedownReason: 'Reason', takedownNote: 'Note', takedownNoteHint: 'Briefly explain why the release should be taken down (at least 3 characters).', takedownSubmit: 'Send request', takedownSent: 'Takedown request sent',
+    takedownReasons: { copyright: 'Copyright', rights_holder_request: 'Rights holder request', label_request: 'Label request', legal: 'Legal reason', policy_violation: 'Policy violation', quality: 'Quality issue', other: 'Other' },
+  },
+  lyricsX: {
+    release: 'Release', language: 'Lyrics language', openAudio: 'Open audio file', sentForReview: 'Lyrics saved and sent for moderation', savedDraft: 'Lyrics saved. They’ll be reviewed together with the release',
+    noReleases: 'To add lyrics, create a release first or wait until the release under review is approved.',
+    partialSync: '{done} / {total} lines marked. To save synced lyrics, mark every line or reset the timings.',
+    audioHint: 'To sync, open the track file from your computer with “Open audio file”. The file isn’t uploaded anywhere.',
+    languages: { 'uz-Latn': 'Uzbek (Latin)', 'uz-Cyrl': 'Uzbek (Cyrillic)', ru: 'Russian', en: 'English', tg: 'Tajik', kk: 'Kazakh', tr: 'Turkish', other: 'Other' },
+  },
+  payoutX: {
+    available: 'Available to withdraw', held: 'On hold: {amount}', pending: 'Requested amount', pendingHint: 'Payout requests under review', requested: 'Payout request sent',
+    range: 'Minimum {min}, maximum {max}', amountInvalid: 'The amount must be between the minimum and your available balance', toAccount: 'To account: {account}',
+    block: {
+      noPermission: 'Only the revenue owner can request a payout.', noAccount: 'Add your payout details first.', accountPending: 'Your payout details are being verified. You can request a payout once they are approved.',
+      accountRejected: 'Your payout details were rejected — please add new ones.', belowMinimum: 'Your balance is below the minimum payout.',
+    },
+    historyTitle: 'Payout history', historyEmpty: 'No payout requests yet', colDate: 'Date', colAccount: 'Account',
+    status: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', processing: 'Processing', paid: 'Paid', failed: 'Failed', canceled: 'Canceled' },
+  },
+  onboardingX: {
+    fixTitle: 'Fix your application', needsChangesBody: 'A moderator asked you to make changes to your application. Fill in the details again and resubmit.',
+    rejectedBody: 'Your previous application was rejected. Read the reason — you can submit a new application.', moderatorNote: 'Moderator’s note', noNote: 'No note was left.',
+  },
+  commentsX: {
+    pin: 'Pin', unpin: 'Unpin', hide: 'Hide', unhide: 'Show again', pinned: 'Pinned', hidden: 'Hidden',
+    done: { pin: 'The comment now shows first on the track page', unpin: 'Comment unpinned', hide: 'Comment hidden from listeners', unhide: 'Comment is visible again' },
+  },
+  claims: {
+    title: 'This is my page', subtitle: 'Already have a page on the platform? Find it and send an ownership request with documents — once a moderator approves it, the page is linked to you.',
+    mine: 'My requests', search: 'Search artist pages', searchHint: 'At least 2 letters', searchPlaceholder: 'Stage name…', noMatches: 'No unclaimed page with that name',
+    claiming: 'Ownership request for “{name}”', docs: 'Supporting documents', docsHint: 'Contract, passport copy or other proof (PDF, JPG, PNG). Only moderators can see them.',
+    message: 'Note for the moderator', submit: 'Send request', sent: 'Request sent. We’ll let you know by SMS',
+    status: { pending: 'Under review', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled' },
+  },
+};

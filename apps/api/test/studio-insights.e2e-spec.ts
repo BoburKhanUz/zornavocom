@@ -158,6 +158,17 @@ describe('Studio API: statistika, daromad, to\'lovlar, izohlar', () => {
     expect(bal).toEqual({ availableUzs: 3_000_000, heldUzs: 0, pendingPayoutUzs: 0, minPayoutUzs: 100_000, currency: 'UZS' });
 
     expect((await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 50_000 } })).json().code).toBe('PAYOUT_BELOW_MINIMUM');
+    // Rekvizit tekshiruvda — chiqarib bo'lmaydi; rad etilgan ham; moliya tasdiqlagach — mumkin
+    const unverified = await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 2_000_000 } });
+    expect(unverified.statusCode).toBe(400);
+    expect(unverified.json()).toMatchObject({ code: 'PAYOUT_ACCOUNT_NOT_VERIFIED', details: { status: 'pending_verification' } });
+    await prisma.payoutAccount.update({ where: { id: saved.json().id }, data: { status: 'rejected', rejectionReason: 'MFO mos emas' } });
+    expect((await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 2_000_000 } })).json().code).toBe('PAYOUT_ACCOUNT_NOT_VERIFIED');
+    await prisma.payoutAccount.update({ where: { id: saved.json().id }, data: { status: 'disabled' } });
+    expect((await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 2_000_000 } })).json().code).toBe('PAYOUT_ACCOUNT_REQUIRED');
+    await prisma.payoutAccount.update({ where: { id: saved.json().id }, data: { status: 'verified', rejectionReason: null } });
+    expect(await prisma.ledgerEntry.count({ where: { type: 'payout_hold' } })).toBe(0);
+    await flushRedis(); // yuqoridagi rad etilgan urinishlar so'rov limitini (5/soat) sarfladi
     expect((await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 5_000_000 } })).json().code).toBe('INSUFFICIENT_BALANCE');
     const ok = await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 2_000_000 } });
     expect(ok.statusCode).toBe(201);

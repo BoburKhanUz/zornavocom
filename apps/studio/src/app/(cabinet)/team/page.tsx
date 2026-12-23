@@ -5,6 +5,7 @@ import { Crown, Lock, UserMinus, UserPlus } from 'lucide-react';
 import { LABEL_MEMBER_ROLES, type LabelMemberRole, type LabelTeamMember } from '@zornavo/shared';
 import { Avatar, Badge, Button, Callout, ConfirmDialog, DataTable, Dialog, DialogContent, Field, PageHeader, Select, StatusBadge, cn, formatDate, toast, type Column } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { SentInvitationsCard } from '@/components/sent-invitations';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PhoneInput, formatUzPhone } from '@/components/phone-input';
@@ -135,6 +136,7 @@ export default function TeamPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <SentInvitationsCard type="member" canRevoke={manage} />
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}

@@ -1,14 +1,18 @@
 'use client';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Heart, MessageSquare, Reply } from 'lucide-react';
+import { BadgeCheck, Eye, EyeOff, Heart, MessageSquare, Pin, PinOff, Reply } from 'lucide-react';
 import type { FanComment } from '@zornavo/shared';
-import { Avatar, Button, Card, CardBody, EmptyState, PageHeader, Segmented, Skeleton, Textarea, formatDateTime, toast } from '@zornavo/panel-ui';
+import { Avatar, Badge, Button, Card, CardBody, EmptyState, PageHeader, Segmented, Skeleton, Textarea, formatDateTime, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { errorMessage, getApi } from '@/lib/api';
+import type { CommentAction } from '@/lib/api-gaps';
+
+/** API ro'yxati `status`/`isPinned` ni ham qaytaradi (StudioFanComment); mock'da bo'lmasa — oddiy ko'rinadigan izoh. */
+type Moderated = FanComment & { status?: string; isPinned?: boolean };
 import { useSession } from '@/components/session';
 
-function CommentItem({ c }: { c: FanComment }) {
+function CommentItem({ c }: { c: Moderated }) {
   const { t, locale } = useT();
   const { ctx } = useSession();
   const api = getApi();
@@ -33,23 +37,49 @@ function CommentItem({ c }: { c: FanComment }) {
       setBody('');
     },
   });
+  const hidden = c.status === 'hidden';
+  const mod = useMutation({
+    mutationFn: (action: CommentAction) => api.moderateComment(c.id, action),
+    onSuccess: (_r, action) => {
+      qc.setQueryData<Moderated[]>(['comments'], (list) =>
+        list?.map((x) => {
+          if (action === 'pin') return x.id === c.id ? { ...x, isPinned: true } : x.trackId === c.trackId ? { ...x, isPinned: false } : x;
+          if (x.id !== c.id) return x;
+          if (action === 'unpin') return { ...x, isPinned: false };
+          return { ...x, status: action === 'hide' ? 'hidden' : 'published', isPinned: action === 'hide' ? false : x.isPinned };
+        }),
+      );
+      toast.success(t(`commentsX.done.${action}`));
+    },
+    onError: (e) => toast.error(errorMessage(t, e)),
+  });
   return (
-    <Card>
+    <Card className={hidden ? 'opacity-70' : undefined}>
       <CardBody className="flex gap-3">
         <Avatar name={c.authorName} size={40} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span className="font-semibold text-fg">{c.authorName}</span>
+            {c.isPinned && <Badge tone="accent"><Pin className="size-3" /> {t('commentsX.pinned')}</Badge>}
+            {hidden && <Badge tone="neutral"><EyeOff className="size-3" /> {t('commentsX.hidden')}</Badge>}
             <span className="text-xs text-fg-subtle">{t('comments.on', { track: c.trackTitle })} · {formatDateTime(c.createdAt, locale)}</span>
           </div>
           <p className="mt-1 whitespace-pre-line break-words text-sm text-fg-muted">{c.body}</p>
-          <div className="mt-2 flex items-center gap-3 text-xs text-fg-subtle">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-subtle">
             <span className="inline-flex items-center gap-1"><Heart className="size-3.5" /> {c.likes}</span>
             {!c.reply && !open && (
               <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
                 <Reply /> {t('comments.reply')}
               </Button>
             )}
+            {!hidden && (
+              <Button variant="ghost" size="sm" loading={mod.isPending && (mod.variables === 'pin' || mod.variables === 'unpin')} onClick={() => mod.mutate(c.isPinned ? 'unpin' : 'pin')}>
+                {c.isPinned ? <PinOff /> : <Pin />} {t(c.isPinned ? 'commentsX.unpin' : 'commentsX.pin')}
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" loading={mod.isPending && (mod.variables === 'hide' || mod.variables === 'unhide')} onClick={() => mod.mutate(hidden ? 'unhide' : 'hide')}>
+              {hidden ? <Eye /> : <EyeOff />} {t(hidden ? 'commentsX.unhide' : 'commentsX.hide')}
+            </Button>
           </div>
           {c.reply && (
             <div className="mt-3 rounded-lg border-l-2 border-accent bg-white/[0.03] px-3 py-2">

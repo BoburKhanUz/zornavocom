@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, BarChart3, Disc3, Pencil, Plus } from 'lucide-react';
+import { AlertTriangle, BarChart3, Disc3, ExternalLink, Pencil, Plus } from 'lucide-react';
 import { CONTENT_STATUSES, RELEASE_TYPES, type ReleaseSummary } from '@zornavo/shared';
 import { Avatar, Button, Callout, DataTable, DefinitionList, EmptyState, PageHeader, Sheet, StatusBadge, formatCompact, formatDate, formatDateTime, type Column } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
@@ -130,6 +130,11 @@ function ReleasesInner() {
         footer={
           open && (
             <>
+              <Button variant="secondary" asChild>
+                <Link href={`/releases/${open.id}`}>
+                  <ExternalLink /> {t('releaseDetail.open')}
+                </Link>
+              </Button>
               {(open.status === 'draft' || open.status === 'rejected') && canEdit(open) && (
                 <Button asChild>
                   <Link href={`/releases/new?from=${open.id}`}>
@@ -139,7 +144,7 @@ function ReleasesInner() {
               )}
               {open.status === 'published' && (
                 <Button variant="secondary" asChild>
-                  <Link href="/">
+                  <Link href={`/releases/${open.id}`}>
                     <BarChart3 /> {t('releases.viewStats')}
                   </Link>
                 </Button>

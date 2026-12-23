@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, Check, CheckCircle2, Cloud, CloudOff, Copy, Disc, Disc3, ImagePlus, Loader2, Plus, Trash2, Upload, UserRound, X } from 'lucide-react';
-import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseInput, type ReleaseType } from '@zornavo/shared';
+import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseDetail, type ReleaseInput, type ReleaseType } from '@zornavo/shared';
 import {
   Avatar,
   Button,
@@ -38,6 +38,8 @@ import { publisherOptions } from '@/lib/permissions';
 import { errorMessage, getApi } from '@/lib/api';
 import { studioUpload } from '@/lib/upload';
 import { useSession } from './session';
+import { useSearchParams } from 'next/navigation';
+import { AlertTriangle } from 'lucide-react';
 
 type Lang = ReleaseInput['language'];
 const LANGS: Lang[] = ['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other'];
@@ -83,6 +85,46 @@ interface UploadInfo {
 const STORAGE_KEY = 'zn.wizard.draft';
 const uid = () => Math.random().toString(36).slice(2, 10);
 const today = () => new Date().toISOString().slice(0, 10);
+
+const SERVER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Wizard holati serverdagi relizdan ochilganmi (qoralamani davom ettirish yoki rad etilganini tuzatish). */
+export const isServerDraft = (id: string) => SERVER_ID.test(id);
+
+/** Serverdagi reliz (qoralama yoki rad etilgan) → wizard holati. Muqova o'lchami server tomonda tekshirilgan. */
+export function stateFromRelease(r: ReleaseDetail): WizardState {
+  const langs = LANGS as string[];
+  const lang = (v: string | null): Lang | '' => (v && langs.includes(v) ? (v as Lang) : '');
+  const future = r.releaseAt ? new Date(r.releaseAt).getTime() > Date.now() : false;
+  return {
+    id: r.id,
+    type: r.type,
+    artistId: r.primaryArtist.id,
+    publisherLabelId: r.publisherLabel?.id ?? null,
+    title: r.title,
+    genreId: r.genreId ?? '',
+    secondaryGenreId: '',
+    language: lang(r.language),
+    copyrightLine: r.copyrightLine ?? '',
+    upc: r.upc ?? '',
+    cover: r.cover ? { uploadId: r.cover.uploadId, previewUrl: r.cover.url, width: COVER_MIN_SIZE, height: COVER_MIN_SIZE, name: '' } : null,
+    tracks: r.tracks.map((tr) => ({
+      localId: tr.id,
+      title: tr.title,
+      version: tr.version ?? '',
+      explicit: tr.explicit,
+      isrc: tr.isrc ?? '',
+      language: (lang(tr.language) || lang(r.language) || 'uz') as Lang,
+      credits: tr.credits.map((c) => ({ role: c.role, name: c.name, ...(c.artistId ? { artistId: c.artistId } : {}) })),
+      uploadId: tr.audio?.uploadId ?? null,
+      fileName: tr.audio?.fileName ?? tr.title,
+      size: 0,
+      durationSec: tr.durationMs ? Math.round(tr.durationMs / 1000) : null,
+    })),
+    scheduleMode: future ? 'date' : 'asap',
+    releaseDate: future && r.releaseDate ? r.releaseDate : '',
+    agree: false,
+  };
+}
 
 function emptyState(artistId: string | null, publisherLabelId: string | null = null): WizardState {
   return { id: `draft_${uid()}`, type: null, artistId, publisherLabelId, title: '', genreId: '', secondaryGenreId: '', language: '', copyrightLine: '', upc: '', cover: null, tracks: [], scheduleMode: 'asap', releaseDate: '', agree: false };
@@ -130,6 +172,18 @@ export function ReleaseWizard() {
   const [save, setSave] = useState<{ status: 'idle' | 'saving' | 'saved' | 'error'; at?: string }>({ status: 'idle' });
   const [restore, setRestore] = useState<WizardState | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const fromId = useSearchParams().get('from');
+  const editing = isServerDraft(s.id);
+  const source = useQuery({ queryKey: ['release', fromId], queryFn: () => api.getRelease(fromId!), enabled: !!fromId && isServerDraft(fromId), retry: false });
+  const loadedFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!source.data || loadedFrom.current === source.data.id) return;
+    loadedFrom.current = source.data.id;
+    if (!source.data.editable) return;
+    setRestore(null);
+    setS(stateFromRelease(source.data));
+    setVisited(new Set([0, 1, 2, 3, 4, 5, 6]));
+  }, [source.data]);
   const [done, setDone] = useState(false);
   const files = useRef(new Map<string, File>());
   const controllers = useRef(new Map<string, AbortController>());
@@ -144,6 +198,7 @@ export function ReleaseWizard() {
   // Saqlangan qoralamani tiklash taklifi
   useEffect(() => {
     try {
+      if (new URLSearchParams(window.location.search).get('from')) return;
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const d = JSON.parse(raw) as WizardState & { savedAt: string };
@@ -160,7 +215,8 @@ export function ReleaseWizard() {
       setSave({ status: 'saving' });
       const persisted = { ...s, cover: s.cover ? { ...s.cover, previewUrl: null } : null, savedAt: new Date().toISOString() };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+        // Serverdagi relizni tahrirlashda lokal nusxa yozilmaydi (yangi qoralama ustidan yozib yubormaslik uchun).
+        if (!isServerDraft(s.id)) localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
         await api.saveDraft({ id: s.id, updatedAt: persisted.savedAt, title: s.title, type: s.type ?? undefined, genreId: s.genreId || undefined, primaryArtistId: s.artistId ?? undefined, publisherLabelId: mode === 'label' ? (ctx.label?.id ?? null) : (s.publisherLabelId ?? null) });
         setSave({ status: 'saved', at: new Date().toISOString() });
       } catch {
@@ -293,7 +349,7 @@ export function ReleaseWizard() {
       copyrightLine: s.copyrightLine || undefined,
       upc: s.upc || undefined,
       publisherLabelId: mode === 'label' ? (ctx.label?.id ?? null) : (s.publisherLabelId ?? null),
-      tracks: s.tracks.map((tr) => ({ title: tr.title.trim(), version: tr.version || undefined, audioUploadId: tr.uploadId!, durationSec: tr.durationSec ?? undefined, explicit: tr.explicit, isrc: tr.isrc || undefined, language: tr.language, credits: tr.credits.filter((c) => c.name.trim()) })),
+      tracks: s.tracks.map((tr) => ({ ...(isServerDraft(tr.localId) ? { id: tr.localId } : {}), title: tr.title.trim(), version: tr.version || undefined, audioUploadId: tr.uploadId!, durationSec: tr.durationSec ?? undefined, explicit: tr.explicit, isrc: tr.isrc || undefined, language: tr.language, credits: tr.credits.filter((c) => c.name.trim()) })),
     };
     // Mock ID'lar UUID emas — klient tomonda faqat bo'sh emasligini tekshiramiz (API to'liq tekshiradi)
     const parsed = releaseInputSchema.extend({ primaryArtistId: z.string().min(1) }).safeParse(input);
@@ -301,8 +357,9 @@ export function ReleaseWizard() {
     setSubmitting(true);
     try {
       await api.submitRelease(input, s.id);
-      localStorage.removeItem(STORAGE_KEY);
+      if (!isServerDraft(s.id)) localStorage.removeItem(STORAGE_KEY);
       await qc.invalidateQueries({ queryKey: ['releases'] });
+      await qc.invalidateQueries({ queryKey: ['release', s.id] });
       setDone(true);
     } catch (e) {
       toast.error(errorMessage(t, e));
@@ -372,7 +429,17 @@ export function ReleaseWizard() {
 
   return (
     <div className="pb-24 lg:pb-0">
-      <PageHeader title={t('wizard.title')} breadcrumb={<Link href="/releases" className="hover:text-fg">{t('nav.releases')}</Link>} actions={SaveIndicator} />
+      <PageHeader title={editing ? t('releaseEdit.title', { title: s.title || '…' }) : t('wizard.title')} breadcrumb={<Link href={editing ? `/releases/${s.id}` : '/releases'} className="hover:text-fg">{t('nav.releases')}</Link>} actions={SaveIndicator} />
+      {source.data && !source.data.editable && (
+        <Callout tone="warning" className="mb-4" icon={<AlertTriangle />} title={t('releaseEdit.notEditable')}>
+          <Link href={`/releases/${source.data.id}`} className="font-semibold underline">{t('releaseEdit.openDetail')}</Link>
+        </Callout>
+      )}
+      {editing && source.data?.status === 'rejected' && source.data.rejectionReason && (
+        <Callout tone="danger" className="mb-4" title={t('releases.rejectedReason')}>
+          {source.data.rejectionReason}
+        </Callout>
+      )}
       <div className="mb-6 rounded-xl border border-line bg-bg-raised px-2 py-2">
         <Stepper steps={steps} current={step} completed={new Set([...visited].filter((i) => errors[i].length === 0 && i !== step))} onStepClick={go} />
       </div>
@@ -385,7 +452,7 @@ export function ReleaseWizard() {
               <div className="flex flex-col gap-6">
                 {needArtist && (
                   <Field label={t('wizard.chooseArtist')} hint={t('wizard.chooseArtistHint')} error={showErr(0, 'artist')}>
-                    <Select value={s.artistId ?? undefined} onValueChange={(v) => update({ artistId: v })} placeholder={t('common.select')} options={allowedArtists.map((a) => ({ value: a.artistId, label: a.name }))} />
+                    <Select disabled={editing} value={s.artistId ?? undefined} onValueChange={(v) => update({ artistId: v })} placeholder={t('common.select')} options={[...allowedArtists.map((a) => ({ value: a.artistId, label: a.name })), ...(editing && source.data && !allowedArtists.some((a) => a.artistId === s.artistId) ? [{ value: source.data.primaryArtist.id, label: source.data.primaryArtist.name }] : [])]} />
                   </Field>
                 )}
                 {!needArtist && memberships.length > 0 && (

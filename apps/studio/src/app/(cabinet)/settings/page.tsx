@@ -11,6 +11,8 @@ import { Badge, Button, Callout, Card, CardBody, CardHeader, Field, Input, OtpIn
 import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
+import { LabelProfileCard } from '@/components/label-profile';
+import { MyLabelsCard } from '@/components/publisher';
 
 function TwoFactor() {
   const { t } = useT();
@@ -187,17 +189,34 @@ function Payout() {
   );
 }
 
+const TABS = ['security', 'payout', 'label', 'labels'] as const;
+
 function SettingsInner() {
   const { t } = useT();
+  const { mode } = useSession();
   const params = useSearchParams();
+  const tab = params.get('tab');
+  const initial = (TABS as readonly string[]).includes(tab ?? '') && !(tab === 'label' && mode !== 'label') && !(tab === 'labels' && mode !== 'artist') ? tab! : 'security';
   return (
     <>
       <PageHeader title={t('settings.title')} description={t('settings.subtitle')} />
-      <Tabs defaultValue={params.get('tab') === 'payout' ? 'payout' : 'security'} className="max-w-4xl">
+      <Tabs defaultValue={initial} className="max-w-4xl">
         <TabsList>
           <TabsTrigger value="security">{t('settings.tabSecurity')}</TabsTrigger>
           <TabsTrigger value="payout">{t('settings.tabPayout')}</TabsTrigger>
+          {mode === 'label' && <TabsTrigger value="label">{t('labelsX.profileTab')}</TabsTrigger>}
+          {mode === 'artist' && <TabsTrigger value="labels">{t('publisher.labelsTitle')}</TabsTrigger>}
         </TabsList>
+        {mode === 'label' && (
+          <TabsContent value="label">
+            <LabelProfileCard />
+          </TabsContent>
+        )}
+        {mode === 'artist' && (
+          <TabsContent value="labels">
+            <MyLabelsCard />
+          </TabsContent>
+        )}
         <TabsContent value="security" className="flex flex-col gap-4">
           <TwoFactor />
           <Card>

@@ -33,6 +33,7 @@ import {
   type Column,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
+import { SentInvitationsCard } from '@/components/sent-invitations';
 import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PhoneInput } from '@/components/phone-input';
@@ -233,7 +234,7 @@ export default function RosterPage() {
                   <Link href={`/releases/new?artist=${a.artistId}`}><Upload /> {t('roster.uploadFor')}</Link>
                 </DropdownMenuItem>
               )}
-              {manage && (
+              {manage && a.status === 'active' && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem danger onSelect={() => setRemoving(a)}>
@@ -245,6 +246,7 @@ export default function RosterPage() {
           </DropdownMenu>
         )}
       />
+      <SentInvitationsCard type="artist" canRevoke={manage} />
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
       <ConfirmDialog
         open={!!removing}

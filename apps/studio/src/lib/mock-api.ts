@@ -37,6 +37,7 @@ import {
   type Persona,
 } from './mock-data';
 import type { StudioApi } from './api';
+import { mockGapsApi } from './mock-api-gaps';
 
 // ---------- Mock qatlam ----------
 function currentPersona(): Persona {
@@ -78,6 +79,7 @@ export function mockApi(): StudioApi {
   };
   const persona = () => currentPersona();
   return {
+    ...mockGapsApi(persona),
     requestOtp: async () => mockDelay(undefined, 600),
     verifyOtp: async (_phone, code, p) => {
       if (code !== MOCK_OTP) return mockError(400, 'OTP_INVALID', 'Invalid code');
@@ -135,6 +137,12 @@ export function mockApi(): StudioApi {
         labelName: labelNameOf(input.publisherLabelId),
       };
       void scheduled;
+      // Server qoralamasi / rad etilgan reliz qayta yuborilsa — o'sha yozuv yangilanadi (yangi reliz emas)
+      const existing = db.catalog.findIndex((x) => x.id === draftId);
+      if (existing >= 0) {
+        db.catalog[existing] = { ...r, id: draftId, status: 'in_review' };
+        return mockDelay(db.catalog[existing], 1200);
+      }
       db.catalog.unshift(r);
       return mockDelay(r, 1200);
     },
