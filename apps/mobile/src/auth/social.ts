@@ -46,3 +46,27 @@ export function parseTelegramResult(url: string): TelegramLogin | null {
 export function randomNonce(random: (n: number) => Uint8Array, bytes = 16): string {
   return Array.from(random(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+export interface GoogleClientIds {
+  googleIosClientId: string;
+  googleAndroidClientId: string;
+  googleWebClientId: string;
+}
+/** Placeholder: expo-auth-session hook har doim chaqiriladi (hook qoidasi), lekin bo'sh ID bilan web'da yiqiladi. */
+export const GOOGLE_UNSET_CLIENT_ID = 'unset';
+
+/**
+ * Joriy platforma uchun Google client ID (bo'sh — sozlanmagan: tugma yashiriladi). `hookConfig` — hook'ka beriladigan
+ * qiymatlar: bo'sh ID o'rniga placeholder (aks holda web'da "webClientId must be defined" bilan yiqiladi).
+ */
+export function googleSignInConfig(platform: string, ids: GoogleClientIds) {
+  const current = platform === 'ios' ? ids.googleIosClientId : platform === 'android' ? ids.googleAndroidClientId : ids.googleWebClientId;
+  return {
+    configured: Boolean(current.trim()),
+    hookConfig: {
+      iosClientId: ids.googleIosClientId || GOOGLE_UNSET_CLIENT_ID,
+      androidClientId: ids.googleAndroidClientId || GOOGLE_UNSET_CLIENT_ID,
+      webClientId: ids.googleWebClientId || GOOGLE_UNSET_CLIENT_ID,
+    },
+  };
+}

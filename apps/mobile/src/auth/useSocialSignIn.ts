@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { api, type LoginResponse } from '@/api';
 import { env } from '@/lib/env';
-import { parseTelegramResult, randomNonce, TELEGRAM_RETURN_URL, telegramAuthUrl } from './social';
+import { googleSignInConfig, parseTelegramResult, randomNonce, TELEGRAM_RETURN_URL, telegramAuthUrl } from './social';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -24,12 +24,9 @@ export class SocialCancelled extends Error {
  * zornavo.com ko'prigi). Har biri API'ga yuboriladigan kirish javobini qaytaradi; imzo/aud/nonce API'da tekshiriladi.
  */
 export function useSocialSignIn() {
-  const googleConfigured = Boolean(Platform.OS === 'ios' ? env.googleIosClientId : env.googleAndroidClientId);
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    iosClientId: env.googleIosClientId || 'unset',
-    androidClientId: env.googleAndroidClientId || 'unset',
-    webClientId: env.googleWebClientId || undefined,
-  });
+  // Platformaga ID sozlanmagan bo'lsa tugma yashiriladi; hook'ka placeholder (web'da bo'sh ID bilan yiqilmasin).
+  const { configured: googleConfigured, hookConfig } = googleSignInConfig(Platform.OS, env);
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest(hookConfig);
   const pending = useRef<{ resolve: (r: LoginResponse) => void; reject: (e: unknown) => void } | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
@@ -54,11 +51,11 @@ export function useSocialSignIn() {
   const google = useCallback(
     () =>
       new Promise<LoginResponse>((resolve, reject) => {
-        if (!request) return reject(new Error('GOOGLE_NOT_READY'));
+        if (!googleConfigured || !request) return reject(new Error('GOOGLE_NOT_READY'));
         pending.current = { resolve, reject };
         void promptAsync().catch(reject);
       }),
-    [request, promptAsync],
+    [googleConfigured, request, promptAsync],
   );
 
   const apple = useCallback(async (): Promise<LoginResponse> => {

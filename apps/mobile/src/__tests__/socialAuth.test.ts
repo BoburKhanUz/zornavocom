@@ -37,3 +37,23 @@ describe('sessiya nomi', () => {
     expect(sessionIcon(null)).toBe('globe-outline');
   });
 });
+
+describe('googleSignInConfig (web\'da bo\'sh client ID bilan yiqilmaslik)', () => {
+  const { googleSignInConfig, GOOGLE_UNSET_CLIENT_ID } = jest.requireActual('@/auth/social') as typeof import('@/auth/social');
+  const none = { googleIosClientId: '', googleAndroidClientId: '', googleWebClientId: '' };
+  it('ID yo\'q — tugma yashirin, hook\'ka placeholder (undefined emas)', () => {
+    for (const p of ['web', 'ios', 'android']) {
+      const c = googleSignInConfig(p, none);
+      expect(c.configured).toBe(false);
+      expect(c.hookConfig.webClientId).toBe(GOOGLE_UNSET_CLIENT_ID);
+      expect(c.hookConfig.iosClientId).toBe(GOOGLE_UNSET_CLIENT_ID);
+    }
+  });
+  it('faqat joriy platformaning ID\'si hisobga olinadi', () => {
+    const ids = { googleIosClientId: 'ios.apps.googleusercontent.com', googleAndroidClientId: '', googleWebClientId: '' };
+    expect(googleSignInConfig('ios', ids).configured).toBe(true);
+    expect(googleSignInConfig('android', ids).configured).toBe(false);
+    expect(googleSignInConfig('web', ids).configured).toBe(false);
+    expect(googleSignInConfig('web', { ...ids, googleWebClientId: 'w.apps.googleusercontent.com' }).hookConfig.webClientId).toBe('w.apps.googleusercontent.com');
+  });
+});
