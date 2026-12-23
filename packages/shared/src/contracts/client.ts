@@ -162,6 +162,8 @@ export const clientStreamInfoSchema = z.object({
   type: z.enum(['hls', 'progressive']),
   quality: z.enum(AUDIO_QUALITIES),
   expiresAt: z.string().nullable(),
+  /** Reklama navbati keldi (server `ad_frequency_tracks` bo'yicha hisoblaydi): klient avval audio reklama qo'yadi. */
+  adDue: z.boolean().optional(),
 });
 export type ClientStreamInfo = z.infer<typeof clientStreamInfoSchema>;
 

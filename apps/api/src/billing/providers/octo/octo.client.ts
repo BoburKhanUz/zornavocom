@@ -16,6 +16,22 @@ export interface OctoPrepareResponse {
   currency?: string;
 }
 
+export interface OctoBindResponse {
+  error: number;
+  errMessage?: string;
+  data?: { bind_url?: string; octo_bind_url?: string; url?: string; redirect_url?: string; status?: string };
+  bind_url?: string;
+  octo_bind_url?: string;
+  url?: string;
+  redirect_url?: string;
+}
+
+/** `bind_card` javobidan hosted sahifa havolasini ajratish (Octo javob maydonlari versiyaga qarab farq qiladi). */
+export function octoBindUrl(r: OctoBindResponse): string | null {
+  const d = r.data ?? {};
+  return d.bind_url ?? d.octo_bind_url ?? d.redirect_url ?? d.url ?? r.bind_url ?? r.octo_bind_url ?? r.redirect_url ?? r.url ?? null;
+}
+
 /** Octo holatlari: created, wait_user_action, waiting_for_capture, succeeded, canceled, (refunded). */
 export type OctoStatus = 'created' | 'wait_user_action' | 'waiting_for_capture' | 'succeeded' | 'canceled' | 'refunded' | string;
 
@@ -51,6 +67,24 @@ export class OctoClient {
       octo_payment_UUID: octoPaymentUuid,
       amount: amountSum,
     });
+  }
+
+  /**
+   * Karta tokenizatsiyasi (Octo `bind_card`): Octo hosted sahifasini qaytaradi — karta raqami bizning serverdan
+   * o'tmaydi (PCI SAQ-A). Yakuniy natija (token) `bind_notify_url` ga POST qilinadi.
+   */
+  bindCard(body: Record<string, unknown>): Promise<OctoBindResponse> {
+    return this.post('bind_card', { ...body, test: this.config.sandbox });
+  }
+
+  /** Saqlangan token bilan to'lovni tasdiqlash (`prepare_payment` dan keyin `pay/{octo_payment_UUID}`). */
+  payWithToken(octoPaymentUuid: string, cardToken: string): Promise<OctoPrepareResponse> {
+    return this.post(`pay/${encodeURIComponent(octoPaymentUuid)}`, { card_token: cardToken });
+  }
+
+  /** Tokenni bekor qilish (karta o'chirilganda). */
+  blockCardToken(cardToken: string): Promise<{ error: number; errMessage?: string }> {
+    return this.post('block_card_token', { card_token: cardToken });
   }
 
   /** Callback imzosi: sha1(unique_key + octo_payment_UUID + status), katta harf (Octo hujjati). */

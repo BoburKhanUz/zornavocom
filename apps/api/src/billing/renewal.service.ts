@@ -173,7 +173,7 @@ export class RenewalService {
         this.checkout.createPayment(tx, {
           userId: sub.userId,
           sub,
-          provider: sub.paymentMethod!.provider as 'payme' | 'click',
+          provider: sub.paymentMethod!.provider as 'payme' | 'click' | 'card',
           amount: price.amountMinor,
           billingPeriodStart: periodStart,
           paymentMethodId: sub.paymentMethod!.id,

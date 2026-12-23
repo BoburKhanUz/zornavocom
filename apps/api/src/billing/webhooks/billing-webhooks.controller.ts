@@ -6,6 +6,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Public, SkipCsrf } from '../../common/decorators/auth.decorators';
 import { clientIp } from '../../common/http/request-meta';
 import { BillingConfig, type WebhookProvider } from '../billing.config';
+import { PaymentMethodsService } from '../payment-methods.service';
 import { ClickShopService, type ClickParams } from '../providers/click/click-shop.service';
 import { OctoWebhookService } from '../providers/octo/octo-webhook.service';
 import { PaymeMerchantService } from '../providers/payme/payme-merchant.service';
@@ -34,6 +35,7 @@ export class BillingWebhooksController {
     private readonly click: ClickShopService,
     private readonly uzum: UzumMerchantService,
     private readonly octo: OctoWebhookService,
+    private readonly methods: PaymentMethodsService,
   ) {}
 
   private async record(provider: BillingProvider, eventType: string, req: FastifyRequest, signatureValid: boolean) {
@@ -118,6 +120,26 @@ export class BillingWebhooksController {
     }
     const out = await this.octo.handle(body);
     await this.events.finish(ev.id, { paymentId: out.paymentId, error: out.error ?? null });
+    void reply.status(out.status);
+    return out.body;
+  }
+
+  /**
+   * Octo `bind_card` natijasi. Himoya: Octo IP allowlist + manzildagi bir martalik 192-bit `bindId`
+   * (faqat Octo'ga server-server yuborilgan, 1 soat). Xom payload'dan karta/token maydonlari tozalanadi.
+   */
+  @Post('octo/bind/:bindId')
+  async octoBindHook(@Req() req: FastifyRequest, @Param('bindId') bindId: string, @Res({ passthrough: true }) reply: FastifyReply) {
+    const body = req.body === INVALID_JSON ? null : req.body;
+    const ipOk = this.ipOk('card', req);
+    const ev = await this.record('card', `octo.bind.${String((body as { status?: unknown } | null)?.status ?? 'unknown').slice(0, 30)}`, req, ipOk);
+    if (!ipOk) {
+      await this.events.finish(ev.id, { error: 'ip_denied' });
+      void reply.status(403);
+      return { error: 'forbidden' };
+    }
+    const out = await this.methods.octoBindCallback(bindId, body);
+    await this.events.finish(ev.id, { error: out.error ?? null });
     void reply.status(out.status);
     return out.body;
   }

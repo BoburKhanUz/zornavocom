@@ -188,6 +188,48 @@ export class OctoAdapter implements PaymentProviderAdapter {
     return url;
   }
 
+  /**
+   * Rekurrent: `prepare_payment` (auto_capture) → `pay/{uuid}` saqlangan `card_token` bilan. Yakuniy holat
+   * `notify_url` callback'i (server-server tasdiqlanadi) orqali `markSucceeded` ga yetadi — shu sababli `pending`.
+   */
+  async chargeSaved(payment: Payment, token: string): Promise<ChargeResult> {
+    try {
+      const sum = Number(tiyinToSum(payment.amountMinor));
+      const items = await this.fiscal.items(payment.amountMinor, 'uz-Latn');
+      const tashkent = new Date(Date.now() + 5 * 3_600_000).toISOString().replace('T', ' ').slice(0, 19);
+      const prep = await this.api.preparePayment({
+        shop_transaction_id: payment.orderRef,
+        auto_capture: true,
+        init_time: tashkent,
+        user_data: { user_id: payment.userId },
+        total_sum: sum,
+        currency: payment.currency,
+        description: 'Zornavo Premium',
+        basket: [
+          {
+            position_desc: items?.[0]?.title ?? 'Zornavo Premium',
+            count: 1,
+            price: sum,
+            ...(items ? { spic: items[0].ikpuCode, package_code: items[0].packageCode, vat_percent: items[0].vatPercent } : {}),
+          },
+        ],
+        payment_methods: [{ method: 'bank_card' }, { method: 'uzcard' }, { method: 'humo' }],
+        return_url: this.config.env.BILLING_WEB_RETURN_URL,
+        notify_url: `${process.env.API_PUBLIC_URL ?? 'http://localhost:4000'}/billing/webhooks/octo`,
+        language: 'uz',
+        ttl: 15,
+      });
+      const uuid = prep.data?.octo_payment_UUID ?? prep.octo_payment_UUID;
+      if (prep.error !== 0 || !uuid) return { status: 'failed', failureCode: `octo_${prep.error}`, failureMessage: prep.errMessage };
+      const paid = await this.api.payWithToken(uuid, token);
+      if (paid.error !== 0) return { status: 'failed', failureCode: `octo_${paid.error}`, failureMessage: paid.errMessage, meta: { octoPaymentUuid: uuid } };
+      // Muvaffaqiyat faqat callback + server-server tekshiruvdan keyin qayd etiladi (callback'siz ishonmaymiz).
+      return { status: 'pending', meta: { octoPaymentUuid: uuid } };
+    } catch (err) {
+      return { status: 'failed', failureCode: 'octo_unreachable', failureMessage: (err as Error).message };
+    }
+  }
+
   async refund(payment: Payment, amountMinor: bigint): Promise<RefundResult> {
     if (!payment.providerTransactionId) throw Errors.badRequest(BILLING_ERROR_CODES.paymentNotRefundable, 'Octo to\'lov ID topilmadi');
     const refundRef = `${payment.orderRef}-r${Date.now().toString(36)}`;
