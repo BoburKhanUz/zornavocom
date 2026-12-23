@@ -3,6 +3,7 @@ import { financeUz } from './ext/finance';
 import { opsUz } from './ext/ops';
 import { securityUz } from './ext/security';
 import { royaltyUz } from './ext/royalty';
+import { gapsUz } from './ext/gaps';
 
 /** Admin panel matnlari — o'zbek (lotin). Kirill avtomatik transliteratsiya qilinadi. */
 export const uz = {
@@ -213,6 +214,7 @@ export const uz = {
   audit: { title: 'Audit jurnali', subtitle: "Adminlar va tizimning barcha muhim harakatlari", exportCsv: 'CSV eksport', details: 'Tafsilotlar', since: 'Davr' },
   xFinance: financeUz,
   xOps: opsUz,
+  xGaps: gapsUz,
   xSecurity: securityUz,
   xRoyalty: royaltyUz,
   integrations: {

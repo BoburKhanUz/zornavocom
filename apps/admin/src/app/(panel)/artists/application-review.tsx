@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Eye, EyeOff, ExternalLink, FileImage, FileText, Lock, Mic2, PencilLine, X } from 'lucide-react';
 import { Badge, Button, Callout, DefinitionList, Field, Segmented, Sheet, Textarea, cn, formatBytes, formatDateTime, toast, useStepUp } from '@zornavo/panel-ui';
 import { useT, type AdminKey } from '@/lib/i18n';
+import { flattenPayload } from '@/lib/application-payload';
 import { gapsApi, type ApplicationDecision, type ApplicationDetails } from '@/lib/api-ext/gaps';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
@@ -45,18 +46,6 @@ const FIELD_LABELS: Record<string, AdminKey> = {
   'bank.mfo': 'xGaps.review.fields.bankMfo',
   'bank.inn': 'xGaps.review.fields.bankInn',
 };
-
-/** Ichma-ich obyektni `a.b` kalitli tekis ro'yxatga aylantiradi (`kind` ko'rsatilmaydi). */
-export function flattenPayload(o: Record<string, unknown>, prefix = ''): [string, string][] {
-  const out: [string, string][] = [];
-  for (const [k, v] of Object.entries(o)) {
-    if (!prefix && k === 'kind') continue;
-    const key = prefix ? `${prefix}.${k}` : k;
-    if (v && typeof v === 'object' && !Array.isArray(v)) out.push(...flattenPayload(v as Record<string, unknown>, key));
-    else if (v !== undefined && v !== null && v !== '') out.push([key, Array.isArray(v) ? v.join(', ') : String(v)]);
-  }
-  return out;
-}
 
 const NOTE_REQUIRED: ApplicationDecision[] = ['reject', 'needs_changes'];
 

@@ -9,7 +9,7 @@ import { useInvalidate, useUpdateRow } from '@/lib/hooks';
 import { gapsApi } from '@/lib/api-ext/gaps';
 import { errorText } from '@/lib/api-ext/error-text';
 import { ResourceTable } from '@/components/resource-table';
-import { BANNER_TARGET, bannerImageError } from '@/lib/banner-form';
+import { BANNER_TARGET, bannerImageError, bannerTarget } from '@/lib/banner-form';
 
 type BannerRow = HomeBanner & { imageUrl?: string | null; imageAssetId?: string | null };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -95,7 +95,7 @@ function CreateBannerDialog({ open, onClose }: { open: boolean; onClose: () => v
         imageAssetId = await gapsApi().uploadMedia('banner', file, (p) => setProgress(p));
       }
       const title = Object.fromEntries(f.locales.map((l) => [l, f.title[l].trim()])) as HomeBanner['title'];
-      await getApi().create('banners', { id: '', title, imageAssetId, targetUrl: f.targetUrl.trim(), startsAt: new Date(`${f.startsAt}T00:00:00Z`).toISOString(), endsAt: f.endsAt ? new Date(`${f.endsAt}T23:59:59Z`).toISOString() : null, locales: f.locales, active: true } as unknown as HomeBanner);
+      await getApi().create('banners', { id: '', title, imageAssetId, targetUrl: f.targetUrl.trim(), ...(bannerTarget(f.targetUrl) ?? {}), startsAt: new Date(`${f.startsAt}T00:00:00Z`).toISOString(), endsAt: f.endsAt ? new Date(`${f.endsAt}T23:59:59Z`).toISOString() : null, locales: f.locales, active: true } as unknown as HomeBanner);
       toast.success(t('common.created'));
       await invalidate('banners');
       close();

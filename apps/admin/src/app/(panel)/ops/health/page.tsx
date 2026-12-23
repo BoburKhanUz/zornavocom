@@ -9,6 +9,7 @@ import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import type { Resources } from '@/lib/api';
 import { AppVersionsCard } from './app-versions';
+import { MaintenanceCard } from './maintenance';
 
 type FailedJob = Resources['failedJobs'][number];
 
@@ -111,6 +112,7 @@ export default function HealthPage() {
           ))}
         </CardBody>
       </Card>
+      <MaintenanceCard />
       <AppVersionsCard />
     </>
   );

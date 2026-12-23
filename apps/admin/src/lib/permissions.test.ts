@@ -44,10 +44,19 @@ describe('admin permissions', () => {
   it('every section maps to a known permission', () => {
     for (const p of Object.values(SECTION_PERMISSION)) expect(ADMIN_PERMISSIONS).toContain(p);
   });
+  it('gates the new media/advertisers sections by catalog.read / ads.manage', () => {
+    expect(SECTION_PERMISSION.media).toBe('catalog.read');
+    expect(SECTION_PERMISSION.advertisers).toBe('ads.manage');
+    expect(canAccessSection(moderator, 'advertisers')).toBe(hasPermission(moderator, 'ads.manage'));
+    expect(canAccessSection(admin, 'advertisers')).toBe(true);
+  });
   it('resolves sections from paths by longest prefix', () => {
     expect(sectionForPath('/')).toBe('dashboard');
     expect(sectionForPath('/catalog')).toBe('catalog');
     expect(sectionForPath('/catalog/import')).toBe('import');
+    expect(sectionForPath('/catalog/media')).toBe('media');
+    expect(sectionForPath('/ads/advertisers')).toBe('advertisers');
+    expect(sectionForPath('/ads/c1')).toBe('ads');
     expect(sectionForPath('/users/u1')).toBe('users');
     expect(sectionForPath('/usersx')).toBeNull();
     expect(sectionForPath('/unknown')).toBeNull();

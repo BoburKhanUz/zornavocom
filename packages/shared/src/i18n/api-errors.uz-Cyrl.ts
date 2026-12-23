@@ -59,6 +59,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "CONTRACT_TEXT_CHANGED": "Шартнома матни ўзгарган — қайтадан бошланг",
   "CONTRACT_TEXT_INTEGRITY": "Шартнома матнини текшириб бўлмади. Қўллаб-қувватлашга мурожаат қилинг",
   "CONTRACT_VERSION_NOT_CURRENT": "Бу версия ҳозир кучда эмас — амалдаги версияни имзоланг",
+  "CREATIVE_ASSET_REQUIRED": "Тасдиқлаш учун аввал креатив файлини юкланг",
   "CSRF_INVALID": "Сессия эскирган. Саҳифани янгиланг",
   "DATA_EXPORT_COOLDOWN": "Маълумотлар экспортини кейинроқ сўранг",
   "DATA_EXPORT_IN_PROGRESS": "Экспорт сўрови аллақачон жараёнда",
