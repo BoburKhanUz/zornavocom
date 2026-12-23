@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, Lock } from 'lucide-react';
+import { Check, Lock, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { oqimSky, skyKeyOf } from '@zornavo/brand';
 import {
   OQIM_ACTIVITIES,
   OQIM_DEFAULT_SETTINGS,
@@ -15,8 +16,24 @@ import {
 import { buttonClass } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { cn } from '@/lib/utils/cn';
+import { ACTIVITY_ICONS, FAMILIARITY_ICONS, LANGUAGE_ICONS, MOOD_ICONS } from './oqim-icons';
+import { oqimSummary } from './oqim-labels';
+import { OqimSky } from './sky/oqim-sky';
 
-function Chip({ selected, disabled, onClick, children }: { selected: boolean; disabled: boolean; onClick(): void; children: string }) {
+function Card({
+  selected,
+  disabled,
+  onClick,
+  icon,
+  label,
+}: {
+  selected: boolean;
+  disabled: boolean;
+  onClick(): void;
+  icon: LucideIcon | string;
+  label: string;
+}) {
+  const Icon = typeof icon === 'string' ? null : icon;
   return (
     <button
       type="button"
@@ -25,29 +42,33 @@ function Chip({ selected, disabled, onClick, children }: { selected: boolean; di
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
       className={cn(
-        'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
-        selected ? 'border-accent bg-accent/15 text-accent' : 'border-white/12 text-fg-2 hover:border-white/30 hover:text-fg',
-        disabled && 'cursor-not-allowed opacity-50 hover:border-white/12 hover:text-fg-2',
+        'relative flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-2 text-center text-xs font-semibold leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+        selected ? 'border-accent/80 bg-accent/10 text-fg' : 'border-white/8 bg-white/[0.04] text-fg-2 hover:border-white/25 hover:text-fg',
+        disabled && 'cursor-not-allowed opacity-50 hover:border-white/8 hover:text-fg-2',
       )}
     >
-      {selected && <Check className="size-3.5" aria-hidden />}
-      {children}
+      <span className={cn('flex size-8 items-center justify-center rounded-lg', selected ? 'bg-accent text-on-accent' : 'bg-white/[0.06]')}>
+        {Icon ? <Icon className="size-4" aria-hidden /> : <span className="text-[11px] font-extrabold">{icon as string}</span>}
+      </span>
+      {label}
+      {selected && <span aria-hidden className="absolute right-2 top-2 size-1.5 rounded-full bg-accent" />}
     </button>
   );
 }
 
-function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Group({ id, title, value, children, className }: { id: string; title: string; value?: string; children: React.ReactNode; className?: string }) {
   return (
-    <fieldset className="mt-5" aria-labelledby={id}>
-      <legend id={id} className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-fg-3">
+    <fieldset className="mt-5 min-w-0" aria-labelledby={id}>
+      <legend id={id} className="mb-2 flex w-full items-baseline justify-between text-xs font-bold uppercase tracking-[0.12em] text-fg-3">
         {title}
+        {value && <span className="text-xs font-medium normal-case tracking-normal text-fg-2">{value}</span>}
       </legend>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className={className}>{children}</div>
     </fieldset>
   );
 }
 
-/** To'lqin sozlamalari: 4 guruh chiplar (har biri ixtiyoriy). `canTune: false` — chiplar qulflangan + Premium taklifi. */
+/** To'lqin sozlamalari: jonli kayfiyat ko'rinishi, rangli mashg'ulot plitkalari va ikonkali kartalar (har bir guruh ixtiyoriy). `canTune: false` — chiplar qulflangan + Premium taklifi. */
 export function OqimSettingsSheet({
   open,
   onClose,
@@ -67,11 +88,12 @@ export function OqimSettingsSheet({
     if (open) setS(canTune ? initial : OQIM_DEFAULT_SETTINGS);
   }, [open, initial, canTune]);
   const locked = !canTune;
+  const summary = oqimSummary(s, t);
   const toggle = <K extends 'moods' | 'languages'>(k: K, v: OqimSettings[K][number]) =>
     setS((p) => ({ ...p, [k]: (p[k] as string[]).includes(v) ? (p[k] as string[]).filter((x) => x !== v) : [...p[k], v] }));
 
   return (
-    <Modal open={open} onClose={onClose} title={t('settingsTitle')} description={t('settingsHint')} className="sm:max-w-lg">
+    <Modal open={open} onClose={onClose} title={t('settingsTitle')} description={t('settingsHint')} className="border-white/12 bg-[#0e0e11]/90 backdrop-blur-2xl sm:max-w-xl">
       <div data-testid="oqim-sheet">
         {locked && (
           <div className="mt-4 flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-3 text-sm" data-testid="oqim-tune-locked">
@@ -84,32 +106,68 @@ export function OqimSettingsSheet({
             </div>
           </div>
         )}
-        <Group id="oqim-g-activity" title={t('groups.activity')}>
-          {OQIM_ACTIVITIES.map((a) => (
-            <Chip key={a} disabled={locked} selected={s.activity === a} onClick={() => setS((p) => ({ ...p, activity: p.activity === a ? null : a }))}>
-              {t(`activity.${a}`)}
-            </Chip>
-          ))}
+        <div className="relative mt-5 h-20 overflow-hidden rounded-2xl border border-white/12" data-testid="oqim-preview">
+          <OqimSky skyKey={skyKeyOf(s.activity)} playing audio={false} quality={0.6} />
+          <div className="absolute inset-y-0 left-0 flex flex-col justify-center bg-gradient-to-r from-black/55 to-transparent px-4 pr-16 [text-shadow:0_1px_8px_rgb(0_0_0/0.6)]">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/90">{t('preview')}</p>
+            <p className="text-lg font-extrabold text-white" aria-live="polite">
+              {t(`palette.${skyKeyOf(s.activity)}`)}
+            </p>
+            <p className="truncate text-xs text-white/90">{(summary.length ? summary : [t('summaryDefault')]).join(' · ')}</p>
+          </div>
+        </div>
+        <Group
+          id="oqim-g-activity"
+          title={t('groups.activity')}
+          value={s.activity ? t(`activity.${s.activity}`) : t('any')}
+          className="-mx-6 flex gap-2 overflow-x-auto px-6 py-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 [&::-webkit-scrollbar]:hidden"
+        >
+          {OQIM_ACTIVITIES.map((a) => {
+            const Icon = ACTIVITY_ICONS[a];
+            const p = oqimSky[a];
+            const on = s.activity === a;
+            return (
+              <button
+                key={a}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                aria-disabled={locked || undefined}
+                onClick={locked ? undefined : () => setS((x) => ({ ...x, activity: x.activity === a ? null : a }))}
+                className={cn(
+                  'relative flex h-[104px] w-[88px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/12 p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                  on && 'border-accent shadow-[0_0_0_1px_var(--color-accent),0_6px_24px_rgb(250_204_21/0.25)]',
+                  locked && 'cursor-not-allowed opacity-50',
+                )}
+                style={{ background: `radial-gradient(120% 90% at 20% 0, ${p.glow}, transparent 70%), radial-gradient(110% 90% at 100% 100%, ${p.wave}, transparent 70%), ${p.base}` }}
+              >
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent from-30% to-black/60" />
+                <span className="relative flex size-8 items-center justify-center rounded-lg bg-black/35 text-white">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <span className="relative text-[13px] font-bold leading-tight text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.6)]">{t(`activity.${a}`)}</span>
+                {on && (
+                  <span aria-hidden className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-accent text-on-accent">
+                    <Check className="size-3.5" strokeWidth={3} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </Group>
-        <Group id="oqim-g-familiarity" title={t('groups.familiarity')}>
+        <Group id="oqim-g-familiarity" title={t('groups.familiarity')} value={t(`familiarity.${s.familiarity}`)} className="grid grid-cols-4 gap-2">
           {OQIM_FAMILIARITY.map((f) => (
-            <Chip key={f} disabled={locked} selected={s.familiarity === f} onClick={() => setS((p) => ({ ...p, familiarity: f }))}>
-              {t(`familiarity.${f}`)}
-            </Chip>
+            <Card key={f} disabled={locked} selected={s.familiarity === f} onClick={() => setS((p) => ({ ...p, familiarity: f }))} icon={FAMILIARITY_ICONS[f]} label={t(`familiarity.${f}`)} />
           ))}
         </Group>
-        <Group id="oqim-g-mood" title={t('groups.mood')}>
+        <Group id="oqim-g-mood" title={t('groups.mood')} className="grid grid-cols-5 gap-2">
           {OQIM_MOODS.map((m) => (
-            <Chip key={m} disabled={locked} selected={s.moods.includes(m)} onClick={() => toggle('moods', m)}>
-              {t(`mood.${m}`)}
-            </Chip>
+            <Card key={m} disabled={locked} selected={s.moods.includes(m)} onClick={() => toggle('moods', m)} icon={MOOD_ICONS[m]} label={t(`mood.${m}`)} />
           ))}
         </Group>
-        <Group id="oqim-g-language" title={t('groups.language')}>
+        <Group id="oqim-g-language" title={t('groups.language')} className="grid grid-cols-4 gap-2">
           {OQIM_LANGUAGES.map((l) => (
-            <Chip key={l} disabled={locked} selected={s.languages.includes(l)} onClick={() => toggle('languages', l)}>
-              {t(`language.${l}`)}
-            </Chip>
+            <Card key={l} disabled={locked} selected={s.languages.includes(l)} onClick={() => toggle('languages', l)} icon={LANGUAGE_ICONS[l]} label={t(`language.${l}`)} />
           ))}
         </Group>
         <div className="mt-7 flex items-center justify-between gap-3">

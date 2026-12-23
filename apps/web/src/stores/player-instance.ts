@@ -114,6 +114,9 @@ export function getPlayerStore(): StoreApi<PlayerStore> {
 
 export const getAudioElement = () => engine?.audio ?? null;
 
+/** Joriy ijro spektri (vizualizatorlar uchun; WebAudio grafigi bo'lmasa `null`). */
+export const getAudioAnalyser = (): AnalyserNode | null => engine?.requestAnalyser() ?? null;
+
 export function usePlayer<T>(selector: (s: PlayerStore) => T): T {
   return useStore(getPlayerStore(), selector);
 }

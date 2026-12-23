@@ -29,3 +29,4 @@ export const typography = {
 export const layout = { headerHeight: 64, playerHeight: 90, mobileNavHeight: 64, sidebarWidth: 260 } as const;
 
 export const brand = { name: 'Zornavo', domain: 'zornavo.com', tagline: "Zo'r navolar shu yerda" } as const;
+export * from './oqim-sky';

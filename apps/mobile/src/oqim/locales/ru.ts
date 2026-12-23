@@ -62,7 +62,20 @@ const ru: OqimTranslation = {
   "dislikedToast": "Этот трек больше не будет рекомендоваться",
   "lessToast": "Таких треков станет меньше",
   "startError": "Не удалось запустить поток",
-  "actionsLabel": "Действия потока"
+  "actionsLabel": "Действия потока",
+  "palette": {
+    "default": "Золотой поток",
+    "wake_up": "Рассвет",
+    "commute": "Огни города",
+    "focus": "Спокойная бирюза",
+    "workout": "Огненное золото",
+    "relax": "Садовая прохлада",
+    "sleep": "Ночной индиго",
+    "celebration": "Золото и багрянец"
+  },
+  "preview": "Итоговое настроение",
+  "next": "Следующий трек",
+  "quickActivity": "Быстрый выбор занятия"
 };
 
 export default ru;

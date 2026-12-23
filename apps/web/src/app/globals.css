@@ -61,6 +61,23 @@
   }
 }
 
+/* Oqim: oltin "Tinglash" tugmasining tinch nafasi (faqat motion-safe). */
+@keyframes zn-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 8px rgb(250 204 21 / 0.12),
+      0 18px 50px rgb(0 0 0 / 0.4),
+      0 0 50px rgb(250 204 21 / 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 0 12px rgb(250 204 21 / 0.2),
+      0 18px 50px rgb(0 0 0 / 0.4),
+      0 0 80px rgb(250 204 21 / 0.45);
+  }
+}
+
 @layer base {
   html {
     background: var(--color-bg);

@@ -10,14 +10,12 @@ import { toast } from '@/stores/toast';
 import { isOqimPlaying, rejectCurrent } from './oqim-store';
 import { useOqimAccess } from './use-oqim-access';
 
-/** Pleyer: oqim treki ijroda — "Yoqmadi" va "Bu oqimda kamroq" (Premium/sozlash huquqi bilan). */
-export function OqimTrackActions({ size = 'sm' }: { size?: 'sm' | 'md' | 'lg' }) {
+/** "Yoqmadi" / "Bu oqimda kamroq" amali: sozlash huquqi bo'lmasa — Premium taklifi (pleyer va hero kartasi uchun). */
+export function useOqimReject(): (kind: 'dislike' | 'less_like_this') => void {
   const t = useTranslations('oqim');
   const router = useRouter();
-  const active = usePlayer((s) => isOqimPlaying(s) && Boolean(s.queue[s.index]));
   const { canTune } = useOqimAccess();
-  if (!active) return null;
-  const run = (kind: 'dislike' | 'less_like_this') => {
+  return (kind) => {
     if (!canTune) {
       toast({ message: t('lockedTune'), action: { label: t('getPremium'), onClick: () => router.push('/premium') } });
       return;
@@ -28,6 +26,14 @@ export function OqimTrackActions({ size = 'sm' }: { size?: 'sm' | 'md' | 'lg' })
         if (e instanceof ApiError && e.code === 'PREMIUM_REQUIRED') router.push('/premium');
       });
   };
+}
+
+/** Pleyer: oqim treki ijroda — "Yoqmadi" va "Bu oqimda kamroq" (Premium/sozlash huquqi bilan). */
+export function OqimTrackActions({ size = 'sm' }: { size?: 'sm' | 'md' | 'lg' }) {
+  const t = useTranslations('oqim');
+  const active = usePlayer((s) => isOqimPlaying(s) && Boolean(s.queue[s.index]));
+  const run = useOqimReject();
+  if (!active) return null;
   const icon = size === 'sm' ? 'size-[18px]' : 'size-5';
   return (
     <span role="group" aria-label={t('actionsLabel')} className="inline-flex items-center" data-testid="oqim-actions">

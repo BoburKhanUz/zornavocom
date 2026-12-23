@@ -3,8 +3,8 @@
 Bosh sahifadagi markaziy oltin tugma: bir bosishda foydalanuvchiga moslashgan cheksiz trek oqimi boshlanadi.
 Kod identifikatori — `oqim`. Ko'rinadigan nom faqat i18n kalitlarida (`oqim.title`): uz-Latn "Mening to'lqinim"
 (qisqa: "To'lqinim"), uz-Cyrl "Менинг тўлқиним", ru "Менинг тўлқиним", en "Mening To'lqinim". Nom tarjima
-qilinmaydi. Sarlavha ostidagi matn esa har tilga tarjima qilinadi. Vizual uslub o'zimizniki: qora fon, oltin
-tugma va uning atrofida tarqaladigan oltin halqalar. "Harakatni kamaytirish" yoqilgan bo'lsa halqalar statik.
+qilinmaydi. Sarlavha ostidagi matn esa har tilga tarjima qilinadi. Vizual uslub o'zimizniki — "Kayfiyat osmoni"
+(pastdagi bo'lim).
 
 ## Kod joylashuvi
 
@@ -17,6 +17,35 @@ tugma va uning atrofida tarqaladigan oltin halqalar. "Harakatni kamaytirish" yoq
 | Mobil | `apps/mobile/src/oqim/*` (alohida i18n nomlar maydoni `oqim`), mock: `src/oqim/mock.ts` |
 | Admin | Sozlamalar → "Mening to'lqinim" bo'limi (`components/oqim/oqim-settings.tsx`), Katalog → treklar → "Oqim teglari" (`track-tags-dialog.tsx`) |
 | Studio | Reliz wizard trek qadami: ixtiyoriy kayfiyat/mashg'ulot chiplari (har biri ≤ 3), `GET /studio/moods` |
+
+## Vizual: "Kayfiyat osmoni"
+
+Bosh sahifaning to'liq kenglikdagi qahramon bloki — tirik "ipak osmon": mashg'ulot palitrasidagi yumshoq nur va
+to'lqinlar, markazda oltin "Tinglash" tugmasi, pastda bir bosishda tanlanadigan shisha mashg'ulot chiplari va
+"Sozlash" (Premium qulfi `oqimCanTune` ga bo'ysunadi). Ijroda — shisha karta (muqova, trek, yoqmadi / pauza /
+keyingi / kamroq, daraja indikatori); pauzada osmon xiralashadi.
+
+- **Palitralar** — `packages/brand/src/oqim-sky.ts` (`oqimSky`: `default` + 7 mashg'ulot; `glow/wave/accent/base`).
+  Nomlar i18n `oqim.palette.*`. Palitra almashishi ~800 ms (eksponensial yaqinlashish, τ = 0.28 s).
+- **Web** — `components/oqim/sky/`: `sky-renderer.ts` (xom WebGL1 fragment sheyderi, domen-burilgan fbm, don,
+  tonemap), `oqim-sky.tsx` (rAF sikl; WebGL yo'q / kontekst yo'qolsa — CSS radial-gradient; "Harakatni
+  kamaytirish" — bitta statik kadr; IntersectionObserver + `visibilitychange` — ekrandan tashqarida/yashirin
+  tabda chizilmaydi; DPR ≤ 2, ichki o'lcham 0.5×, ≤ 1600×1000).
+- **Audio-reaktivlik (web)** — pleyer dvigateli `requestAnalyser()` orqali `AnalyserNode` (fftSize 128)
+  ni oxirgi EQ filtridan **parallel** ulaydi: u audio yo'lida emas, shuning uchun crossfade, loudness
+  normallashtirish va EQ o'zgarmaydi. Grafik faqat oqim ijro etilganda yaratiladi; spektr bo'lmasa — sintetik.
+- **Muqova rangi (web)** — `sky/cover-palette.ts`: muqova 24×24 kanvasga `crossOrigin="anonymous"` bilan
+  chiziladi, `dominantColors()` (brand) to'yingan ranglarni ajratadi va palitraga 45 % aralashtiriladi (glow
+  doim oltinga tortiladi). Muqovalar bizning CDN'dan — CDN `Access-Control-Allow-Origin` qaytarishi kerak;
+  aks holda kanvas "tainted" bo'ladi va mashg'ulot palitrasi ishlatiladi (xato emas).
+- **Kontrast** — matn ostida radial parda, uning qalinligi palitra yorqinligiga qarab (`scrimAlpha`);
+  barcha 8 palitrada 1440 va 390 kenglikda AA (≥ 4.5:1, katta sarlavha ≥ 3:1) o'lchangan.
+- **Mobil** — `src/oqim/OqimSky.tsx`: Skia/SVG qo'shilmagan; `expo-linear-gradient` qatlamlari reanimated bilan
+  sekin suzadi, ijroda tezlashadi va nur "nafas oladi", pauzada xiralashadi; palitra almashishi — 800 ms
+  cross-fade; "Harakatni kamaytirish" — statik. Mobil pleyer spektr bermaydi, shuning uchun harakat holatga
+  bog'liq; muqova rangi `getCoverColor` dan (piksel tahlili yo'q).
+- **Sozlash paneli** — jonli "Natijaviy kayfiyat" ko'rinishi (o'sha osmon), rangli mashg'ulot plitkalari,
+  ikonkali kartalar.
 
 ## Endpointlar
 
