@@ -125,6 +125,8 @@ const uzLatn = {
     listener: 'Tinglovchi',
     normalize: "Ovoz balandligini tenglashtirish",
     normalizeHint: "Baland qoʻshiqlar boshqalari bilan bir xil yangraydi",
+    haptics: "Vibratsiya",
+    hapticsHint: "Tugmalar bosilganda yengil tebranish",
     qualityLocked: "Premium obunada",
     qualitySaveFailed: "Sifatni saqlab boʻlmadi",
     playbackNote: "Navbatdagi qoʻshiqlar pauzasiz ulanadi. Silliq oʻtish (crossfade) va ekvalayzer hozircha faqat web-versiyada.",

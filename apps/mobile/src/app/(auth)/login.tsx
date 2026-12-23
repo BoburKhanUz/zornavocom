@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
@@ -40,7 +40,7 @@ export default function LoginScreen() {
   const submit = async () => {
     if (validation !== 'ok') {
       setError(validation === 'incomplete' ? t('auth.phoneIncomplete') : t('auth.unknownOperator'));
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      haptics.warning();
       return;
     }
     const phone = toE164(digits);

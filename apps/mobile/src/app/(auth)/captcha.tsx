@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -31,7 +31,7 @@ export default function CaptchaScreen() {
     setState('sending');
     const res = await authFlows.requestOtp(phone, token);
     if (res.kind === 'sent') {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptics.success();
       useAuthFlow.getState().setSent(phone, res.sentAt, res.resendAfterSec);
       router.replace('/otp');
       return;

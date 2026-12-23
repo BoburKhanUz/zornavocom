@@ -132,6 +132,8 @@ const ru: LocaleResource = {
     listener: 'Слушатель',
     normalize: "Выравнивание громкости",
     normalizeHint: "Громкие треки звучат наравне с остальными",
+    haptics: "Вибрация",
+    hapticsHint: "Лёгкая вибрация при нажатии кнопок",
     qualityLocked: "С Premium",
     qualitySaveFailed: "Не удалось сохранить качество",
     playbackNote: "Треки в очереди играют без пауз. Кроссфейд и эквалайзер пока доступны только в веб-версии.",

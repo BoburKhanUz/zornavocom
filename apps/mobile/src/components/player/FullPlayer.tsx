@@ -19,6 +19,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { skipNext } from '@/features/playback';
 import { darken, getCoverColor } from '@/lib/coverColor';
+import { haptics } from '@/lib/haptics';
 import { joinArtists } from '@/lib/format';
 import { shareLink } from '@/lib/share';
 import { useCurrentTrack, usePlayer } from '@/player';
@@ -187,17 +188,32 @@ export function FullPlayer() {
           <SeekBar />
 
           <View style={styles.controls}>
-            <IconButton icon="shuffle" label={shuffle ? t('player.shuffleOn') : t('player.shuffleOff')} selected={shuffle} color={shuffle ? colors.accent : colors.text} onPress={() => void toggleShuffle()} />
-            <IconButton icon="play-skip-back" label={t('player.previous')} size={32} box={56} onPress={() => void previous()} />
-            <PlayPauseButton playing={status === 'playing'} loading={status === 'loading'} onPress={() => void togglePlay()} size={72} />
-            <IconButton icon="play-skip-forward" label={t('player.next')} size={32} box={56} onPress={() => void skipNext()} />
+            <IconButton icon="shuffle" label={shuffle ? t('player.shuffleOn') : t('player.shuffleOff')} selected={shuffle} color={shuffle ? colors.accent : colors.text} onPress={() => {
+              haptics.tap();
+              void toggleShuffle();
+            }} />
+            <IconButton icon="play-skip-back" label={t('player.previous')} size={32} box={56} onPress={() => {
+              haptics.tap();
+              void previous();
+            }} />
+            <PlayPauseButton playing={status === 'playing'} loading={status === 'loading'} onPress={() => {
+              haptics.light();
+              void togglePlay();
+            }} size={72} />
+            <IconButton icon="play-skip-forward" label={t('player.next')} size={32} box={56} onPress={() => {
+              haptics.tap();
+              void skipNext();
+            }} />
             <View>
               <IconButton
                 icon={repeatIcon}
                 label={repeat === 'off' ? t('player.repeatOff') : repeat === 'all' ? t('player.repeatAll') : t('player.repeatOne')}
                 selected={repeat !== 'off'}
                 color={repeat === 'off' ? colors.text : colors.accent}
-                onPress={() => void cycleRepeat()}
+                onPress={() => {
+                  haptics.tap();
+                  void cycleRepeat();
+                }}
               />
               {repeat === 'one' ? (
                 <View style={styles.repeatOne} pointerEvents="none">

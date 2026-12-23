@@ -126,6 +126,8 @@ const en: LocaleResource = {
     listener: 'Listener',
     normalize: "Normalize volume",
     normalizeHint: "Loud songs play at the same level as the rest",
+    haptics: "Vibration",
+    hapticsHint: "Gentle haptic feedback when you tap buttons",
     qualityLocked: "With Premium",
     qualitySaveFailed: "Couldn’t save the quality setting",
     playbackNote: "Queued songs play back to back without gaps. Crossfade and the equalizer are web-only for now.",

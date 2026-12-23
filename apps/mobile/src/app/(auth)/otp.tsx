@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
@@ -57,11 +57,11 @@ export default function OtpScreen() {
     setBusy(false);
     if (res.kind === 'ok' || res.kind === 'mfa_required') {
       verified.current = true;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptics.success();
       completeLogin(res);
       return;
     }
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    haptics.error();
     setError(loginErrorMessage(t, res));
     setCode('');
     if (!reduce) shake.value = withSequence(withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }), withTiming(-6, { duration: 50 }), withTiming(0, { duration: 50 }));

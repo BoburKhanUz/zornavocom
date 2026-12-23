@@ -16,6 +16,7 @@ import { billingBundle } from '@/billing/i18n';
 import { Cover } from '@/components/ui/Cover';
 import { LOCALE_LABELS } from '@/i18n';
 import { formatE164ForDisplay } from '@/auth/phone';
+import { setHapticsEnabled } from '@/lib/haptics';
 import { usePlayer } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
@@ -150,6 +151,22 @@ export default function ProfileScreen() {
                 thumbColor={colors.text}
                 {...({ activeThumbColor: colors.text } as object)}
                 accessibilityLabel={t('profile.hideExplicit')}
+              />
+            }
+          />
+          <SettingRow
+            icon="hand-left-outline"
+            label={t('profile.haptics')}
+            hint={t('profile.hapticsHint')}
+            right={
+              <Switch
+                value={settings.hapticsEnabled}
+                onValueChange={setHapticsEnabled}
+                trackColor={{ true: colors.accent, false: '#3f3f46' }}
+                thumbColor={colors.text}
+                {...({ activeThumbColor: colors.text } as object)}
+                accessibilityLabel={t('profile.haptics')}
+                testID="settings-haptics"
               />
             }
           />

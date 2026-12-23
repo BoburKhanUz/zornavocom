@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
@@ -37,11 +37,11 @@ export default function MfaScreen() {
     const res = await authFlows.verifyMfa(value, mode);
     setBusy(false);
     if (res.kind === 'ok') {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptics.success();
       completeLogin(res);
       return;
     }
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    haptics.error();
     setCode('');
     if (res.kind === 'mfa_required') setError(t('mfa.errorGeneric'));
     else setError(loginErrorMessage(t, res));

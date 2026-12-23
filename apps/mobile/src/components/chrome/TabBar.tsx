@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -50,7 +50,7 @@ export function TabBar() {
             style={styles.tab}
             scaleTo={0.9}
             onPress={() => {
-              void Haptics.selectionAsync();
+              haptics.tap();
               setLastTab(tab.key);
               if (router.canDismiss()) router.dismissAll();
               router.navigate(tab.href);

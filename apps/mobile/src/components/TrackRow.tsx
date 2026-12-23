@@ -1,5 +1,5 @@
 import type { TrackSummary } from '@zornavo/shared';
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { memo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -54,7 +54,7 @@ export const TrackRow = memo(function TrackRow({ track, onPress, number, showCov
   const artists = joinArtists(track.artists);
 
   const openMenu = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    haptics.medium();
     openSheet({ kind: 'track', track });
   };
 
@@ -66,7 +66,7 @@ export const TrackRow = memo(function TrackRow({ track, onPress, number, showCov
       overshootLeft={false}
       renderLeftActions={(progress) => <QueueAction progress={progress} />}
       onSwipeableWillOpen={() => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        haptics.success();
         void addToQueue(track);
         setTimeout(() => swipe.current?.close(), 180);
       }}

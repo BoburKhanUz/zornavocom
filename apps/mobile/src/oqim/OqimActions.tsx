@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { IconButton } from '@/components/ui/IconButton';
+import { haptics } from '@/lib/haptics';
 import { usePlayer } from '@/player';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
@@ -15,6 +16,7 @@ export function runOqimReject(kind: 'dislike' | 'less_like_this', canTune: boole
     toast({ message: oqimT('lockedTune'), actionLabel: oqimT('getPremium'), onAction: () => router.push('/premium') });
     return;
   }
+  haptics.light();
   const job = kind === 'dislike' && trackId ? oqim.dislikeTrack(trackId).then(() => true) : oqim.rejectCurrent(kind);
   void job.then(
     () => toast({ message: oqimT(kind === 'dislike' ? 'dislikedToast' : 'lessToast'), tone: 'success' }),

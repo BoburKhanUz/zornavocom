@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -30,7 +30,8 @@ export function HeartButton({ liked, onToggle, size = 24, color = colors.text }:
       accessibilityState={{ checked: liked }}
       accessibilityRole="togglebutton"
       onPress={() => {
-        void Haptics.impactAsync(liked ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
+        if (liked) haptics.light();
+        else haptics.medium();
         onToggle();
       }}
       scaleTo={0.85}

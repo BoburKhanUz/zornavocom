@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -33,7 +33,7 @@ export function MiniPlayer() {
   const tx = useSharedValue(0);
 
   const change = (dir: 1 | -1) => {
-    void Haptics.selectionAsync();
+    haptics.tap();
     if (dir === 1) void skipNext();
     else void playerStore.getState().previous();
   };

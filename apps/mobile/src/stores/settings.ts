@@ -15,6 +15,8 @@ export interface SettingsState {
   crossfadeSec: number;
   /** Ekvalayzer preseti (web bilan bir xil ro'yxat). */
   eqPreset: EqPresetId;
+  /** Tugmalar bosilganda yengil tebranish (faqat iOS/Android). */
+  hapticsEnabled: boolean;
   setLocale(l: Locale): void;
   setHideExplicit(v: boolean): void;
   setAudioQuality(q: Exclude<AudioQuality, 'lossless'>): void;
@@ -22,6 +24,17 @@ export interface SettingsState {
   setNormalize(v: boolean): void;
   setCrossfade(sec: number): void;
   setEqPreset(p: EqPresetId): void;
+  setHapticsEnabled(v: boolean): void;
+}
+
+export const SETTINGS_STORE_VERSION = 2;
+
+/** Eski saqlangan holatni joriy versiyaga keltiradi (noma'lum/buzilgan qiymatlar — standart). */
+export function migrateSettings(persisted: unknown, version: number): Partial<SettingsState> {
+  const state = (persisted && typeof persisted === 'object' ? persisted : {}) as Partial<SettingsState>;
+  // v1 → v2: `hapticsEnabled` qo'shildi (standart — yoqiq).
+  if (version < 2 || typeof state.hapticsEnabled !== 'boolean') return { ...state, hapticsEnabled: true };
+  return state;
 }
 
 export const useSettings = create<SettingsState>()(
@@ -34,6 +47,7 @@ export const useSettings = create<SettingsState>()(
       normalize: true,
       crossfadeSec: 0,
       eqPreset: 'flat',
+      hapticsEnabled: true,
       setLocale: (locale) => set({ locale }),
       setHideExplicit: (hideExplicit) => set({ hideExplicit }),
       setAudioQuality: (audioQuality) => set({ audioQuality }),
@@ -41,8 +55,14 @@ export const useSettings = create<SettingsState>()(
       setNormalize: (normalize) => set({ normalize }),
       setCrossfade: (sec) => set({ crossfadeSec: clampCrossfadeSec(sec) }),
       setEqPreset: (eqPreset) => set({ eqPreset: isEqPresetId(eqPreset) ? eqPreset : 'flat' }),
+      setHapticsEnabled: (hapticsEnabled) => set({ hapticsEnabled }),
     }),
-    { name: 'zornavo.settings.v1', storage: createJSONStorage(() => kvStorage), version: 1 },
+    {
+      name: 'zornavo.settings.v1',
+      storage: createJSONStorage(() => kvStorage),
+      version: SETTINGS_STORE_VERSION,
+      migrate: (persisted, version) => migrateSettings(persisted, version) as SettingsState,
+    },
   ),
 );
 

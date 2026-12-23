@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
+import { haptics } from '@/lib/haptics';
 import { colors, fonts } from '@/theme';
 import { useOqimT } from './i18n';
 import { ACTIVITY_ICONS, FAMILIARITY_ICONS, LANGUAGE_ICONS, MOOD_ICONS } from './icons';
@@ -19,7 +20,14 @@ function Card({ label, icon, selected, disabled, onPress }: { label: string; ico
   const fg = selected ? colors.onAccent : colors.text;
   return (
     <PressableScale
-      onPress={disabled ? undefined : onPress}
+      onPress={
+        disabled
+          ? undefined
+          : () => {
+              haptics.tap();
+              onPress();
+            }
+      }
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected, disabled }}
       accessibilityLabel={label}
@@ -39,7 +47,14 @@ function Tile({ activity, label, selected, disabled, onPress }: { activity: Oqim
   const p = oqimSky[activity];
   return (
     <PressableScale
-      onPress={disabled ? undefined : onPress}
+      onPress={
+        disabled
+          ? undefined
+          : () => {
+              haptics.tap();
+              onPress();
+            }
+      }
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected, disabled }}
       accessibilityLabel={label}

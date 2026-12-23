@@ -10,6 +10,7 @@ import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { getCoverColor } from '@/lib/coverColor';
+import { haptics } from '@/lib/haptics';
 import { usePlayer, playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
@@ -114,7 +115,15 @@ export function OqimHero() {
               <PressableScale onPress={onMain} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: playing }} style={styles.pp} testID="oqim-play">
                 <Icon name={playing ? 'pause' : 'play'} size={28} color={colors.onAccent} style={!playing ? styles.playNudge : undefined} />
               </PressableScale>
-              <GlassIcon icon="play-skip-forward" label={t('next')} onPress={() => void playerStore.getState().next({ userInitiated: true })} testID="oqim-card-next" />
+              <GlassIcon
+                icon="play-skip-forward"
+                label={t('next')}
+                onPress={() => {
+                  haptics.tap();
+                  void playerStore.getState().next({ userInitiated: true });
+                }}
+                testID="oqim-card-next"
+              />
               <GlassIcon icon="remove-circle-outline" label={t('less')} onPress={() => runOqimReject('less_like_this', access.canTune)} testID="oqim-card-less" />
             </View>
             <OqimMeter playing={playing} />
@@ -186,7 +195,10 @@ export function OqimHero() {
                 return (
                   <PressableScale
                     key={a}
-                    onPress={() => pickActivity(a)}
+                    onPress={() => {
+                      haptics.tap();
+                      pickActivity(a);
+                    }}
                     disabled={starting}
                     accessibilityRole="button"
                     accessibilityLabel={t(`activity.${a}`)}

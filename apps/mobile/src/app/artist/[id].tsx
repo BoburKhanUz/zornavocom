@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { reportHref } from '@/account/api';
 import { useAccountT } from '@/account/i18n';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -64,7 +64,7 @@ export default function ArtistScreen() {
       router.push('/login');
       return;
     }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptics.light();
     toggleFollow(a.id)
       .then((on) => toast({ message: on ? t('toast.followed', { name: a.name }) : t('toast.unfollowed', { name: a.name }), actionLabel: t('common.undo'), onAction: () => void toggleFollow(a.id) }))
       .catch(() => toast({ message: t('errors.generic'), tone: 'error' }));

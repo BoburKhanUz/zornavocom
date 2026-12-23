@@ -1,5 +1,5 @@
 import type { TrackSummary } from '@zornavo/shared';
-import * as Haptics from 'expo-haptics';
+import { haptics } from '@/lib/haptics';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -44,10 +44,10 @@ const Row = memo(function Row({
   onRemove,
 }: RowProps) {
   const { t } = useTranslation();
-  const haptic = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  const haptic = () => haptics.medium();
   const drop = (from: number, to: number) => {
     if (from !== to) {
-      void Haptics.selectionAsync();
+      haptics.tap();
       onMove(from, to);
     }
   };
