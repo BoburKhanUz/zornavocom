@@ -26,7 +26,7 @@ async function resolveUrl(trackId: string): Promise<{ url: string; gainDb?: numb
   return { url: s.url, gainDb: s.gainDb ?? null };
 }
 
-async function resolveUrls(tracks: TrackSummary[]): Promise<WithUrl[]> {
+export async function resolveUrls(tracks: TrackSummary[]): Promise<WithUrl[]> {
   const res = await Promise.all(tracks.map((t) => resolveUrl(t.id)));
   return tracks.map((t, i) => ({ ...t, ...res[i]! }));
 }

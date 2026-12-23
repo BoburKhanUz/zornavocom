@@ -42,6 +42,7 @@ import type {
   StreamInfo,
   TrackDetail,
 } from './schemas';
+import type { SocialApi } from './social';
 
 /** Cloudflare Turnstile tokeni (API so'raganda yuboriladi). */
 export interface CaptchaInput {
@@ -154,6 +155,8 @@ export interface ZornavoApi {
     preferences(): Promise<NotificationPreferenceItem[]>;
     updatePreferences(items: NotificationPreferenceItem[]): Promise<NotificationPreferenceItem[]>;
   };
+  /** Ijtimoiy qatlam va kashfiyot (izohlar, tavsiyalar, radio, profil, obunalar, ulashish). */
+  social: SocialApi;
   /** Huquqiy hujjatlar (versiyalangan manba — API `/legal/*`). */
   legal: {
     document(slug: LegalSlug, locale: Locale): Promise<LegalDocument>;

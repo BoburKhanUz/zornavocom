@@ -18,7 +18,9 @@ import { Text } from '@/components/ui/Text';
 import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { formatCount } from '@/lib/format';
-import { shareLink } from '@/lib/share';
+import { useSocialT } from '@/social/i18n';
+import { startRadioWithToast } from '@/social/radioRuntime';
+import { shareTarget } from '@/social/share';
 import { usePlayer } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
@@ -28,6 +30,7 @@ import { colors, radius } from '@/theme';
 export default function ArtistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
+  const { t: st } = useSocialT();
   const q = useArtist(id);
   const tracks = useVisibleTracks(q.data?.topTracks);
   const [showAll, setShowAll] = useState(false);
@@ -81,7 +84,8 @@ export default function ArtistScreen() {
       actions={
         <>
           <Button title={following ? t('artist.following') : t('artist.follow')} kind="secondary" size="sm" onPress={onFollow} icon={following ? 'checkmark' : undefined} />
-          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareLink(`/artist/${a.id}`, a.name)} />
+          <IconButton icon="radio-outline" label={st('startRadio')} color={colors.textSecondary} onPress={() => void startRadioWithToast('artist', a.id)} />
+          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('artist', a.id, a.name)} />
           <View style={styles.flex} />
           <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.name, shuffle: true })} />
           <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.name }))} size={56} />

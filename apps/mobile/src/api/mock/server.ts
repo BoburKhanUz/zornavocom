@@ -17,6 +17,7 @@ import {
   streamUrlFor,
 } from './data';
 import { createMockIdentityRoutes } from './identities';
+import { createSocialMock } from './social';
 
 /**
  * Xotiradagi mock API. Haqiqiy API kontraktini (status kodlar, xato shakli, token rotatsiyasi)
@@ -226,6 +227,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
       genres: GENRES,
     };
   }
+
+  const socialMock = createSocialMock();
 
   async function handle(req: TransportRequest): Promise<TransportResponse> {
     const [pathname, qs = ''] = req.path.split('?');
@@ -574,8 +577,22 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         downloads.get(userId)?.delete(id);
         return json(204, null);
-      default:
-        return error(404, 'NOT_FOUND', `No mock route for ${route}`);
+      default: {
+        const social = socialMock.handle({
+          method: req.method,
+          route,
+          parts,
+          id,
+          body,
+          userId,
+          now,
+          user: (uid) => users.get(uid),
+          liked: (uid) => likes.get(uid) ?? new Set(),
+          followedArtists: (uid) => follows.get(uid) ?? new Set(),
+          withLiked,
+        });
+        return social ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
+      }
     }
   }
 

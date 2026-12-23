@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { MicVocal } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
+import { RadioButton, ShareButton } from '@/components/social/action-buttons';
+import { CommentsPanel } from '@/components/social/comments-panel';
 import { LyricsView } from '@/components/player/lyrics-view';
 import { TrackList } from '@/components/track/track-list';
 import { ExplicitBadge } from '@/components/ui/badges';
@@ -48,6 +50,8 @@ function TrackActions({ track }: { track: TrackDetail }) {
         }}
       />
       <HeartButton liked={liked} onToggle={toggle} size="lg" />
+      <RadioButton seedType="track" seedId={track.id} />
+      <ShareButton target={{ type: 'track', id: track.id, title: track.title }} />
     </ActionBar>
   );
 }
@@ -56,7 +60,11 @@ export function TrackView({ id }: { id: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const tabBase = useId();
-  const [tab, setTab] = useState<'lyrics' | 'credits'>('lyrics');
+  const [tab, setTab] = useState<'lyrics' | 'credits' | 'comments'>('lyrics');
+  // `/track/<id>#comments` (bildirishnoma: izohga javob) — izohlar yorlig'i ochiladi.
+  useEffect(() => {
+    if (location.hash === '#comments') setTab('comments');
+  }, []);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: qk.track(id),
     queryFn: () => api.track(id),
@@ -141,10 +149,13 @@ export function TrackView({ id }: { id: string }) {
             items={[
               { value: 'lyrics', label: t('track.lyrics') },
               { value: 'credits', label: t('track.credits') },
+              { value: 'comments', label: t('social.comments') },
             ]}
           />
           <div {...tabPanelProps(tabBase, tab)} className="mt-6 outline-none">
-            {tab === 'lyrics' ? (
+            {tab === 'comments' ? (
+              <CommentsPanel trackId={data.id} />
+            ) : tab === 'lyrics' ? (
               data.lyrics ? (
                 <div
                   className="max-w-2xl rounded-2xl p-5 md:p-8"

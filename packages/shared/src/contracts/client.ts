@@ -34,6 +34,10 @@ export const clientPlaylistSummarySchema = z.object({
   isPublic: z.boolean(),
   /** Tahririyat to'plami (collection) — foydalanuvchi pleylisti emas. */
   editorial: z.boolean(),
+  /** API `/playlists/*` qaytaradi (to'plamlarda yo'q): joriy foydalanuvchi egasimi, obuna bo'lganmi, ulashish tokeni (faqat egasiga). */
+  isOwner: z.boolean().optional(),
+  followed: z.boolean().optional(),
+  shareToken: z.string().nullable().optional(),
 });
 export type ClientPlaylistSummary = z.infer<typeof clientPlaylistSummarySchema>;
 

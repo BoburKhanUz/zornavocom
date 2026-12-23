@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCollection } from '@/api/hooks';
@@ -10,7 +10,11 @@ import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
 import { Text } from '@/components/ui/Text';
 import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
-import { shareLink } from '@/lib/share';
+import { ToggleChip } from '@/social/components';
+import { useFollowPlaylist, useFollowedPlaylists } from '@/social/hooks';
+import { useSocialT } from '@/social/i18n';
+import { shareTarget } from '@/social/share';
+import { useAuth } from '@/stores/auth';
 import { usePlayer } from '@/player';
 import { colors } from '@/theme';
 
@@ -21,6 +25,12 @@ export default function CollectionScreen() {
   const tracks = useVisibleTracks(q.data?.tracks);
   const playingHere = usePlayer((s) => s.source === q.data?.title && s.status === 'playing');
   const togglePlay = usePlayer((s) => s.togglePlay);
+  const { t: st } = useSocialT();
+  const me = useAuth((s) => s.user?.id ?? null);
+  const authed = useAuth((s) => s.status === 'authed');
+  const followed = useFollowedPlaylists();
+  const follow = useFollowPlaylist(id);
+  const isFollowed = follow.isPending ? Boolean(follow.variables) : (followed.data?.some((p) => p.id === id) ?? q.data?.followed ?? false);
 
   if (q.isPending) return <DetailSkeleton />;
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
@@ -31,7 +41,7 @@ export default function CollectionScreen() {
     <DetailLayout
       title={c.title}
       coverUri={c.coverUrl}
-      overline="Zornavo"
+      overline={c.editorial ? 'Zornavo' : (c.owner?.displayName ?? 'Zornavo')}
       refreshing={q.isRefetching}
       onRefresh={() => void q.refetch()}
       subtitle={
@@ -43,7 +53,17 @@ export default function CollectionScreen() {
       actions={
         <>
           <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: c.title, shuffle: true })} />
-          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareLink(`/collection/${c.id}`, c.title)} />
+          {c.isPublic && c.owner?.id !== me ? (
+            <ToggleChip
+              on={isFollowed}
+              busy={follow.isPending}
+              labelOn={st('saved')}
+              labelOff={st('save')}
+              icon={{ on: 'checkmark-circle', off: 'add-circle-outline' }}
+              onPress={() => (authed ? follow.mutate(!isFollowed) : router.push('/login'))}
+            />
+          ) : null}
+          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('playlist', c.id, c.title)} />
           <View style={styles.flex} />
           <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: c.title }))} size={56} />
         </>

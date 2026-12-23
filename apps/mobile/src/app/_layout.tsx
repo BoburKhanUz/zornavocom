@@ -30,6 +30,7 @@ import { usePlayerUi } from '@/stores/playerUi';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
+import { RadioAutoTopUp } from '@/social/radioRuntime';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -164,6 +165,7 @@ export default function RootLayout() {
               <OfflineBanner />
               <ToastHost />
               <SheetHost />
+              <RadioAutoTopUp />
             </View>
           </ThemeProvider>
         </QueryClientProvider>

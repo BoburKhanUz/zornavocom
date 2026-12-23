@@ -25,4 +25,9 @@ export function webHref(t: NotificationTarget | null): WebLink | null {
   }
 }
 
-export const notificationHref = (n: Parameters<typeof notificationTarget>[0]) => webHref(notificationTarget(n));
+export const notificationHref = (n: Parameters<typeof notificationTarget>[0]) => {
+  const t = notificationTarget(n);
+  const link = webHref(t);
+  // Izohga javob — trek sahifasida izohlar yorlig'i ochiladi.
+  return link && n.type === 'comment_reply' && t?.kind === 'track' ? { ...link, href: `${link.href}#comments` } : link;
+};

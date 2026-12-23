@@ -27,6 +27,11 @@ import { useMemo, useState } from 'react';
 import { usePlayContext } from '@/components/cards/use-play-context';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
+import { ShareButton, ToggleChip } from '@/components/social/action-buttons';
+import { useFollowPlaylist } from '@/hooks/use-social';
+import { sk } from '@/lib/social-keys';
+import Link from 'next/link';
+import { RefreshCw } from 'lucide-react';
 import { TrackList } from '@/components/track/track-list';
 import { TrackRow } from '@/components/track/track-row';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -220,15 +225,42 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
   );
 }
 
-export function PlaylistView({ id }: { id: string }) {
+function FollowPlaylistButton({ playlist, queryKey }: { playlist: PlaylistDetail; queryKey: readonly unknown[] }) {
+  const t = useTranslations('social');
+  const { followed, toggle, pending } = useFollowPlaylist(playlist, queryKey);
+  return <ToggleChip active={followed} onClick={toggle} busy={pending} label={t('follow')} activeLabel={t('following')} />;
+}
+
+/** Egasi uchun: havola tokenini yangilash (eski havola ishlamay qoladi) va yangisini nusxalash. */
+function ResetShareLinkButton({ playlist, queryKey }: { playlist: PlaylistDetail; queryKey: readonly unknown[] }) {
+  const t = useTranslations('social');
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: () => api.social.rotateShareToken(playlist.id),
+    onSuccess: async (p) => {
+      qc.setQueryData<PlaylistDetail>(queryKey, (old) => (old ? { ...old, shareToken: p.shareToken ?? null } : old));
+      if (p.shareToken) await navigator.clipboard?.writeText(`${location.origin}/playlist/shared/${p.shareToken}`).catch(() => undefined);
+      toast({ message: t('linkReset') });
+    },
+    onError: () => toast({ message: t('actionFailed'), tone: 'error' }),
+  });
+  return (
+    <IconButton label={t('resetLink')} size="lg" disabled={m.isPending} onClick={() => m.mutate()}>
+      <RefreshCw className="size-5" aria-hidden />
+    </IconButton>
+  );
+}
+
+export function PlaylistView({ id, shareToken }: { id: string; shareToken?: string }) {
   const t = useTranslations();
   const router = useRouter();
   const qc = useQueryClient();
   const user = useAuth((s) => s.user);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const queryKey = shareToken ? sk.sharedPlaylist(shareToken) : qk.playlist(id);
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: qk.playlist(id),
-    queryFn: () => api.playlist(id),
+    queryKey,
+    queryFn: () => (shareToken ? api.social.sharedPlaylist(shareToken) : api.playlist(id)),
   });
   const color = useDominantColor(data?.coverUrl);
   usePageChrome(data?.title, data ? color : null);
@@ -236,13 +268,14 @@ export function PlaylistView({ id }: { id: string }) {
     id,
     'playlist',
     async () => data?.tracks ?? (await api.playlist(id)).tracks,
-    qk.playlist(id),
+    queryKey,
   );
   const own = useMemo(
     () => Boolean(data && !data.editorial && user && data.owner?.id === user.id),
     [data, user],
   );
   const canEdit = own;
+  const pid = data?.id ?? id;
 
   if (isError)
     return isApiError(error) && error.statusCode === 404 ? (
@@ -279,11 +312,17 @@ export function PlaylistView({ id }: { id: string }) {
         color={color}
         coverUrl={data.coverUrl}
         title={data.title}
-        label={data.editorial ? t('playlist.editorial') : t('playlist.label')}
+        label={shareToken ? t('social.sharedPlaylist') : data.editorial ? t('playlist.editorial') : t('playlist.label')}
         description={data.description}
         meta={
           <>
-            <span className="font-bold text-white">{data.owner?.displayName || 'Zornavo'}</span>
+            {data.owner && !data.editorial ? (
+              <Link href={`/user/${data.owner.id}`} className="font-bold text-white hover:underline">
+                {data.owner.displayName}
+              </Link>
+            ) : (
+              <span className="font-bold text-white">{data.owner?.displayName || 'Zornavo'}</span>
+            )}
             <Dot />
             {!data.editorial && (
               <>
@@ -335,6 +374,12 @@ export function PlaylistView({ id }: { id: string }) {
         >
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
+        {!own && (data.editorial || data.isPublic) && <FollowPlaylistButton playlist={data} queryKey={queryKey} />}
+        <ShareButton
+          target={{ type: 'playlist', id: pid, title: data.title }}
+          shareToken={own && !data.isPublic ? data.shareToken : null}
+        />
+        {own && !data.isPublic && data.shareToken && <ResetShareLinkButton playlist={data} queryKey={queryKey} />}
         {own && (
           <IconButton
             label={t('playlist.delete')}

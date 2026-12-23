@@ -50,6 +50,7 @@ const T = {
   CAMPAIGN_NOT_CANCELLABLE: ['Yuborilayotgan kampaniyani bekor qilib bo‘lmaydi', 'Отправляемую кампанию нельзя отменить', 'A campaign that is being sent cannot be cancelled'],
   CAMPAIGN_NOT_EDITABLE: ['Faqat qoralamani tahrirlash mumkin', 'Редактировать можно только черновик', 'Only drafts can be edited'],
   CAMPAIGN_NOT_SCHEDULABLE: ['Kampaniya allaqachon yuborilgan yoki bekor qilingan', 'Кампания уже отправлена или отменена', 'The campaign has already been sent or cancelled'],
+  CANNOT_FOLLOW_SELF: ['O‘zingizga obuna bo‘lib bo‘lmaydi', 'Нельзя подписаться на самого себя', 'You cannot follow yourself'],
   CAPTCHA_REQUIRED: ['Robot emasligingizni tasdiqlang', 'Подтвердите, что вы не робот', 'Please confirm you are not a robot'],
   CARD_BIND_NOT_FOUND: ['Karta biriktirish sessiyasi topilmadi yoki muddati o‘tgan', 'Сессия привязки карты не найдена или устарела', 'The card linking session was not found or has expired'],
   CARD_TOKENS_DISABLED: ['Kartani saqlash hozir mavjud emas', 'Сохранение карты сейчас недоступно', 'Saving cards is currently unavailable'],

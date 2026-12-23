@@ -45,6 +45,7 @@ import {
   streamInfoSchema,
   trackDetailSchema,
 } from './schemas';
+import { createHttpSocialApi } from './social';
 import type { ZornavoApi } from './types';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -395,6 +396,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           })
         ).items,
     },
+    social: createHttpSocialApi(request),
     legal: {
       document: (slug, locale) =>
         request(`${LEGAL_ENDPOINTS.document(slug)}?locale=${encodeURIComponent(locale)}`, {
