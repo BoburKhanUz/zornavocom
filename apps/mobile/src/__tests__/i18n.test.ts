@@ -45,7 +45,7 @@ describe('i18n', () => {
 
 describe('i18n (umumiy tekshiruv: @zornavo/shared compareCatalogs)', () => {
   it("kalitlar bir xil, bo'sh qiymat yo'q, {{parametrlar}} mos, kirillda lotin qolmagan", () => {
-    const issues = compareCatalogs(uzLatn, { 'uz-Cyrl': uzCyrl, ru, en }, { i18nextPlurals: true, allowLatin: ['Lossless', 'Wi-Fi', 'Fi', 'Wi', 'Captcha', 'Enter', 'XX'] });
+    const issues = compareCatalogs(uzLatn, { 'uz-Cyrl': uzCyrl, ru, en }, { i18nextPlurals: true, allowLatin: ['Lossless', 'Wi-Fi', 'Fi', 'Wi', 'Captcha', 'Enter', 'XX', 'iPhone', 'Android', 'GarageBand', 'YouTube', 'Download'] });
     expect(issues).toEqual([]);
   });
   it('billing lug\'ati ham to\'liq', () => {

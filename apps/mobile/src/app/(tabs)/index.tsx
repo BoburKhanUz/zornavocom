@@ -6,6 +6,7 @@ import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useHome } from '@/api/hooks';
+import { HomeVideos } from '@/components/media/HomeVideos';
 import type { Home } from '@/api/types';
 import { AlbumCard, ArtistCircle, CollectionCard, HorizontalList } from '@/components/Cards';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
@@ -182,6 +183,8 @@ export default function HomeScreen() {
 
           <SectionHeader title={t('home.newReleases')} />
           <HorizontalList data={home.data.newReleases} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={cardSize} />} />
+
+          <HomeVideos />
 
           <SectionHeader title={t('home.collections')} />
           <HorizontalList data={home.data.collections} keyOf={(c) => c.id} renderItem={(c) => <CollectionCard c={c} size={cardSize} />} />

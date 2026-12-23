@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useArtist } from '@/api/hooks';
 import { AlbumCard, HorizontalList } from '@/components/Cards';
 import { DetailLayout } from '@/components/DetailLayout';
+import { ArtistMediaExtras } from '@/components/media/MediaExtras';
 import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
 import { TrackRow } from '@/components/TrackRow';
 import { Button } from '@/components/ui/Button';
@@ -102,6 +103,8 @@ export default function ArtistScreen() {
           <HorizontalList data={a.albums} keyOf={(al) => al.id} renderItem={(al) => <AlbumCard album={al} />} />
         </>
       ) : null}
+
+      <ArtistMediaExtras artistId={a.id} />
 
       {a.bio ? (
         <>
