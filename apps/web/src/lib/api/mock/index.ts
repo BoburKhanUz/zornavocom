@@ -72,6 +72,9 @@ interface MockDb {
   skips?: number[];
   /** `POST /plays` dublikatlari (clientEventId). */
   playIds?: string[];
+  /** Demo/skrinshot: admin bayroqlari va ommaviy sozlamalarni almashtirish (masalan texnik ishlar banneri). */
+  flagsOverride?: Record<string, boolean>;
+  settingsOverride?: Record<string, unknown>;
   otpRequests: number[];
   /** Tasdiqlanmagan (ro'yxatdan o'tgan) emaillar. */
   pendingEmails?: string[];
@@ -793,8 +796,17 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           db.history = [];
           save();
         }),
-      flags: () => delay(() => Object.fromEntries(LISTENER_FLAG_KEYS.map((k) => [k, true]))),
-      publicSettings: () => delay(() => ({ ...DEFAULT_PUBLIC_SETTINGS, free_skip_limit_per_hour: MOCK_SKIP_LIMIT })),
+      flags: () =>
+        delay(() => ({
+          ...Object.fromEntries(LISTENER_FLAG_KEYS.map((k) => [k, true])),
+          ...db.flagsOverride,
+        })),
+      publicSettings: () =>
+        delay(() => ({
+          ...DEFAULT_PUBLIC_SETTINGS,
+          free_skip_limit_per_hour: MOCK_SKIP_LIMIT,
+          ...db.settingsOverride,
+        })),
     },
     notifications: {
       list: (o = {}) =>
