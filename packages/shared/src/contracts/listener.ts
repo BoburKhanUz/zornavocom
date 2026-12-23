@@ -262,6 +262,12 @@ export const playerEntitlementsSchema = z.object({
   skipLimitPerHour: z.number().int().nullable(),
   skipsRemaining: z.number().int().nullable(),
   adsEnabled: z.boolean(),
+  /**
+   * Audio reklama chastotasi (`ad_frequency_tracks` sozlamasi): necha trekdan keyin. null — reklama yo'q (premium,
+   * bepul rejim yoki `ads_enabled=false`). Navbatni oldindan yuklaydigan klientlar (mobil) shu bilan hisoblaydi;
+   * server baribir `GET /ads/next` da o'z hisobini tekshiradi.
+   */
+  adFrequencyTracks: z.number().int().positive().nullable().optional(),
   offline: z.object({ allowed: z.boolean(), maxDevices: z.number().int(), licenseDays: z.number().int() }),
   hideExplicit: z.boolean(),
 });

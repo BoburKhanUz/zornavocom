@@ -164,7 +164,7 @@ describe('Billing cards: Octo bind (E2E)', () => {
 
   it('rekurrent: saqlangan Octo tokeni bilan prepare_payment → pay (natija callback orqali)', async () => {
     calls.length = 0;
-    const adapter = app.get(ProviderRegistry).get('card');
+    const adapter = app.get(ProviderRegistry).get('card')!;
     const payment = { orderRef: 'ZRN-TEST-REC-1', amountMinor: 2_500_000n, currency: 'UZS', userId: null } as unknown as Payment;
     const r = await adapter.chargeSaved!(payment, 'octo-card-token-xyz');
     expect(r).toMatchObject({ status: 'pending', meta: { octoPaymentUuid: 'octo-rec-1' } });

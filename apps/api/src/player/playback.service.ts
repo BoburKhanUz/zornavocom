@@ -169,6 +169,7 @@ export class PlaybackService {
       skipLimitPerHour: limit,
       skipsRemaining: limit !== null ? Math.max(0, limit - used) : null,
       adsEnabled: adsEnabled && !premium,
+      adFrequencyTracks: adsEnabled && !premium ? await this.settings.get('ad_frequency_tracks') : null,
       offline: { allowed: premium || !offlineRequiresPremium, maxDevices, licenseDays },
       hideExplicit: u.hideExplicit,
     };
