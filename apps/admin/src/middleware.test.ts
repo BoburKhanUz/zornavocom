@@ -76,3 +76,21 @@ describe('middleware — sessiya cookie kelishuvi (@zornavo/shared)', () => {
     }
   });
 });
+
+describe('CSP — xatolarni kuzatish (Sentry/GlitchTip)', () => {
+  it('NEXT_PUBLIC_SENTRY_DSN manbasi connect-src da; bo\'sh bo\'lsa — yo\'q', () => {
+    const prev = process.env.NEXT_PUBLIC_SENTRY_DSN;
+    try {
+      process.env.NEXT_PUBLIC_SENTRY_DSN = 'https://pubkey@sentry.zornavo.uz/5';
+      const withDsn = middleware(new NextRequest(new URL('/login', 'http://localhost:3002'))).headers.get('content-security-policy')!;
+      expect(withDsn.split('; ').find((d) => d.startsWith('connect-src '))).toContain('https://sentry.zornavo.uz');
+      expect(withDsn).not.toContain('pubkey');
+      process.env.NEXT_PUBLIC_SENTRY_DSN = '';
+      const without = middleware(new NextRequest(new URL('/login', 'http://localhost:3002'))).headers.get('content-security-policy')!;
+      expect(without).not.toContain('sentry.zornavo.uz');
+    } finally {
+      if (prev === undefined) delete process.env.NEXT_PUBLIC_SENTRY_DSN;
+      else process.env.NEXT_PUBLIC_SENTRY_DSN = prev;
+    }
+  });
+});

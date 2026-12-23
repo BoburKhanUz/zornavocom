@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { config, middleware } from './middleware';
+import { buildCsp, config, middleware } from './middleware';
 
 describe('middleware — SEC2-N06', () => {
   it('prefetch (RSC) so\'rovlari ham nonce\'li CSP oladi', () => {
@@ -14,5 +14,22 @@ describe('middleware — SEC2-N06', () => {
 
   it('matcher prefetch so\'rovlarini chiqarib tashlamaydi', () => {
     expect(JSON.stringify(config.matcher)).not.toMatch(/prefetch|missing/);
+  });
+});
+
+describe('CSP — xatolarni kuzatish (Sentry/GlitchTip)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('DSN berilsa — uning manbasi connect-src ga qo\'shiladi (kalitsiz)', () => {
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', 'https://pubkey@glitchtip.zornavo.uz/3');
+    const csp = buildCsp('n', false);
+    const connect = csp.split('; ').find((d) => d.startsWith('connect-src '))!;
+    expect(connect).toContain('https://glitchtip.zornavo.uz');
+    expect(csp).not.toContain('pubkey');
+  });
+
+  it('DSN bo\'sh — connect-src o\'zgarmaydi', () => {
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '');
+    expect(buildCsp('n', false)).not.toMatch(/glitchtip|sentry/);
   });
 });

@@ -67,6 +67,25 @@ export function resolveObservabilityConfig(env: ObservabilityEnv, defaults: { en
   };
 }
 
+/**
+ * Sentry SDK v11+ `dataCollection` (v10 dagi `sendDefaultPii: false` o'rnida): SDK o'zi yig'adigan ma'lumot
+ * minimal — foydalanuvchi maydonlari, cookie, so'rov/javob tanasi, query qiymatlari, lokal o'zgaruvchilar,
+ * navbat argumentlari va DB parametrlari yig'ilmaydi; sarlavhalardan faqat xavfsizlari. `scrubEvent` — ikkinchi qatlam.
+ */
+export const SENTRY_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: { allow: ['user-agent', 'accept-language', 'content-type', 'content-length', 'x-request-id'] }, response: false },
+  httpBodies: [] as never[],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+};
+
 // ---------- Matnlarni tozalash ----------
 
 /** Belgilar: jurnal/hodisada nima olib tashlanganini ko'rish uchun. */

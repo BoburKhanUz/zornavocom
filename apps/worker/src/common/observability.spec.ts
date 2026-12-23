@@ -27,13 +27,14 @@ describe('Worker Sentry sozlamasi', () => {
     const env = { NODE_ENV: 'production', SENTRY_DSN: 'https://pub@glitchtip.example.uz/4', SENTRY_RELEASE: 'api@1.2.3', SENTRY_SAMPLE_RATE: '0.5', SENTRY_TRACES_SAMPLE_RATE: '7' };
     expect(initSentry('api', env, init)).toBe(true);
     const o = init.mock.calls[0][0];
-    expect(o).toMatchObject({ dsn: env.SENTRY_DSN, environment: 'production', release: 'api@1.2.3', sampleRate: 0.5, tracesSampleRate: 1, sendDefaultPii: false });
+    expect(o).toMatchObject({ dsn: env.SENTRY_DSN, environment: 'production', release: 'api@1.2.3', sampleRate: 0.5, tracesSampleRate: 1 });
+    expect(o.dataCollection).toMatchObject({ userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false, queues: false, databaseQueryData: false });
     expect(sentryConfigFromEnv({ SENTRY_DSN: env.SENTRY_DSN, SENTRY_ENVIRONMENT: 'staging' })?.environment).toBe('staging');
   });
 
   it('tracing o\'chiq — OpenTelemetry o\'rnatilmaydi, minimal integratsiyalar', () => {
     const o = buildSentryOptions({ dsn: 'https://k@h.uz/1', environment: 'test', release: undefined, sampleRate: 1, tracesSampleRate: 0 }, 'api');
-    expect(o.skipOpenTelemetrySetup).toBe(true);
+    expect(o.enableRuntimeChannelInjection).toBe(false);
     expect(o.defaultIntegrations).toBe(false);
     expect(Array.isArray(o.integrations) && o.integrations.length).toBeGreaterThan(0);
   });
@@ -55,7 +56,7 @@ describe('Worker Sentry sozlamasi', () => {
       extra: { requestId: 'req-1', body: { password: 'p' }, note: 'karta 8600123412341234' },
       breadcrumbs: [{ category: 'http', message: 'GET https://x.uz/?sig=abc', data: { url: 'https://x.uz/?sig=abc', method: 'GET', request_body: 'x' } }],
     };
-    const out = (o.beforeSend as (e: unknown, h: unknown) => typeof event)(event, {});
+    const out = (o.beforeSend as unknown as (e: unknown, h: unknown) => typeof event)(event, {});
     const json = JSON.stringify(out);
     for (const leak of ['998901234567', '+998 90 123 45 67', 'ali@mail.uz', 'eyJhbGci', 'zv_rt', '1.2.3.4', '10.1.2.3', '192.168.0.7', '8600123412341234', 'abc123', '"password":"p"', 'sig=abc']) {
       expect(json).not.toContain(leak);
@@ -85,7 +86,7 @@ describe('JobRunner.onFailed → reportJobFailure', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const Sentry = require('@sentry/node') as typeof import('@sentry/node');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const pino = require('pino') as typeof import('pino').default;
+  const pino = require('pino') as typeof import('pino');
 
   function runner() {
     const counter = () => ({ inc: jest.fn() });

@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/node';
-import { resolveObservabilityConfig, safeUserId, scrubBreadcrumb, scrubEvent, type ObservabilityConfig } from '@zornavo/shared';
+import { SENTRY_DATA_COLLECTION, resolveObservabilityConfig, safeUserId, scrubBreadcrumb, scrubEvent, type ObservabilityConfig } from '@zornavo/shared';
 
 /**
  * API xatolarini kuzatish (Sentry SDK, o'z serverimizdagi GlitchTip bilan ham ishlaydi).
@@ -31,13 +31,13 @@ export function buildSentryOptions(cfg: ObservabilityConfig, serverName: string)
     serverName,
     sampleRate: cfg.sampleRate,
     tracesSampleRate: cfg.tracesSampleRate,
-    sendDefaultPii: false,
+    dataCollection: SENTRY_DATA_COLLECTION,
     maxBreadcrumbs: 50,
-    // Tracing o'chiq bo'lsa — faqat xatolar uchun minimal integratsiyalar (OpenTelemetry o'rnatilmaydi).
+    // Tracing o'chiq bo'lsa — faqat xatolar uchun minimal integratsiyalar (modul instrumentatsiyasi o'rnatilmaydi).
     ...(tracing
       ? {}
       : {
-          skipOpenTelemetrySetup: true,
+          enableRuntimeChannelInjection: false,
           defaultIntegrations: false as const,
           integrations: [
             Sentry.eventFiltersIntegration(),
