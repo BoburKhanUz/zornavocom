@@ -6,12 +6,14 @@ import Animated, {
   Easing,
   cancelAnimation,
   runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { haptics } from '@/lib/haptics';
 import { colors } from '@/theme';
 import { SPLASH_IMAGE_DP, splashMark, splashWordmark, type SplashPart } from './splashGeometry';
 
@@ -23,11 +25,12 @@ import { SPLASH_IMAGE_DP, splashMark, splashWordmark, type SplashPart } from './
  *   0–250 ms     belgi joyida, orqasida yumshoq oltin nur paydo bo'ladi;
  *   250–650 ms   belgi yuqoriga suriladi va 0.85 gacha kichrayadi, Play uchburchagidan oltin nur o'tadi;
  *   450–1050 ms  ostida katta ZOʻRNAVO yozuvi: harflar chapdan o'ngga 40 ms oraliq bilan ko'tarilib chiqadi,
- *                oltin ʻ oxirida tepadan tushib, prujinadek joyiga o'rnashadi;
+ *                oltin ʻ oxirida tepadan tushib, prujinadek joyiga o'rnashadi (tushgan lahzada — bitta yengil tebranish);
  *   1050–1300 ms ushlab turiladi;
  *   1300–1600 ms butun intro so'nadi (1.04 gacha kattalashib), ostidan ilova ko'rinadi.
  * Ilova (shriftlar, sessiya) hali tayyor bo'lmasa — oxirgi kadrda kutadi; ekranga bosish intro'ni o'tkazib yuboradi.
- * "Harakatni kamaytirish" yoqilgan bo'lsa — hech narsa siljimaydi: belgi + yozuv ~600 ms, so'ng so'nish.
+ * "Harakatni kamaytirish" yoqilgan bo'lsa — hech narsa siljimaydi: belgi + yozuv ~600 ms, so'ng so'nish (tebranishsiz).
+ * Tebranish o'tkazib yuborilganda ham bo'lmaydi; Sozlamalar → Vibratsiya o'chiq bo'lsa — `lib/haptics` jim.
  */
 
 /** Intro (so'nishgacha) davomiyligi, ms. */
@@ -42,6 +45,12 @@ const LETTER_START = 450;
 const LETTER_STAGGER = 40;
 const LETTER_DUR = 380;
 const TICK_START = LETTER_START + splashWordmark.letters.length * LETTER_STAGGER + 30;
+/** ʻ prujinasining parametrlari (pastdagi `spring` bilan bir xil). */
+const SPRING_ZETA = 0.5;
+const SPRING_OMEGA = (2 * Math.PI) / 0.3; // ~0.3 s tebranish davri
+const SPRING_WD = SPRING_OMEGA * Math.sqrt(1 - SPRING_ZETA * SPRING_ZETA);
+/** ʻ birinchi marta joyiga yetgan (tushgan) lahza — prujina 1 ni birinchi kesib o'tishi, intro boshidan ms. */
+export const TICK_LAND_MS = TICK_START + ((Math.PI - Math.atan2(SPRING_WD, SPRING_ZETA * SPRING_OMEGA)) / SPRING_WD) * 1000;
 const SWEEP_START = 300;
 const SWEEP_DUR = 340;
 
@@ -81,10 +90,10 @@ function easeInOutSine(p: number): number {
 function spring(ms: number): number {
   'worklet';
   if (ms <= 0) return 0;
-  const zeta = 0.5;
-  const omega = (2 * Math.PI) / 0.3; // ~0.3 s tebranish davri
+  const zeta = SPRING_ZETA;
+  const omega = SPRING_OMEGA;
   const s = ms / 1000;
-  const wd = omega * Math.sqrt(1 - zeta * zeta);
+  const wd = SPRING_WD;
   const env = Math.exp(-zeta * omega * s);
   return 1 - env * (Math.cos(wd * s) + ((zeta * omega) / wd) * Math.sin(wd * s));
 }
@@ -195,6 +204,8 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   const fade = useSharedValue(0);
   // Harakatsiz rejimda yozuv faqat shaffoflik bilan chiqadi (siljishsiz).
   const wordIn = useSharedValue(reduced ? 0 : 1);
+  // Bosib o'tkazib yuborilgan — ʻ tushish tebranishi bo'lmaydi.
+  const skipped = useSharedValue(false);
   const [started, setStarted] = useState(false);
   const startedRef = useRef(false);
   const [introDone, setIntroDone] = useState(false);
@@ -252,14 +263,26 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
     fallback.current = setTimeout(finish, FADE_MS + 150);
   }, [introDone, ready, fade, finish]);
 
+  // ʻ tushgan lahza (soat TICK_LAND_MS ni kesib o'tganda) — bitta yengil tebranish; faqat to'liq harakatli yo'lda.
+  const landTick = useCallback(() => haptics.light(), []);
+  useAnimatedReaction(
+    () => clock.value,
+    (now, prev) => {
+      if (reduced || skipped.value || prev === null || prev >= TICK_LAND_MS || now < TICK_LAND_MS) return;
+      runOnJS(landTick)();
+    },
+    [reduced, landTick],
+  );
+
   // Bosish — o'tkazib yuborish: ilova tayyor bo'lsa darhol so'nish, aks holda oxirgi kadrda kutish.
   const skip = useCallback(() => {
     start();
+    skipped.set(true);
     cancelAnimation(clock);
     clock.set(INTRO_MS);
     wordIn.set(1);
     setIntroDone(true);
-  }, [clock, wordIn, start]);
+  }, [clock, wordIn, start, skipped]);
 
   const L = splashLayout(size.width, size.height, reduced);
   const wordHeight = splashWordmark.height * L.wordScale;
