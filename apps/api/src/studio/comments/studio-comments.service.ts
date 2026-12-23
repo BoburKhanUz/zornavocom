@@ -6,6 +6,7 @@ import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import { requestMeta } from '../../common/http/request-meta';
 import type { AuthUser } from '../../common/security/auth-user';
+import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StudioUploadsService } from '../uploads/studio-uploads.service';
 
@@ -22,6 +23,7 @@ export class StudioCommentsService {
     private readonly prisma: PrismaService,
     private readonly uploads: StudioUploadsService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async assertArtistMember(user: AuthUser, artistId: string) {
@@ -114,6 +116,19 @@ export class StudioCommentsService {
       await tx.comment.update({ where: { id: c.id }, data: { replyCount: { increment: 1 } } });
       return r;
     });
+    // Fanga xuddi tinglovchi ilovasidagi javobdagidek `comment_reply` bildirishnomasi (avval studiya javobi jim edi).
+    if (c.userId !== user.id && c.trackId) {
+      const [artist, track] = await Promise.all([
+        this.prisma.artist.findUnique({ where: { id: artistId }, select: { name: true } }),
+        this.prisma.track.findUnique({ where: { id: c.trackId }, select: { title: true } }),
+      ]);
+      await this.notifications.notify(c.userId, {
+        type: 'comment_reply',
+        titleKey: 'notifications.comment_reply',
+        params: { actorName: artist?.name ?? '', trackTitle: track?.title ?? '' },
+        data: { trackId: c.trackId, commentId: reply.id, parentId: c.id },
+      });
+    }
     const m = requestMeta(req);
     await this.audit.log({ actorUserId: user.id, action: 'studio.comment.reply', entityType: 'comment', entityId: reply.id, meta: { parentId: c.id, artistId }, ip: m.ip, userAgent: m.userAgent, requestId: m.requestId });
     return this.one(artistId, c.id);
