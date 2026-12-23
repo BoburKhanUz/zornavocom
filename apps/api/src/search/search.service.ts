@@ -10,6 +10,7 @@ import type {
   SearchSuggestions,
   SearchTopResult,
   TrackSummary,
+  VideoSummary,
 } from '@zornavo/shared';
 import { DISCOVERY_CACHE_TAGS } from '@zornavo/shared';
 import { AppException, Errors } from '../common/errors/app-exception';
@@ -17,6 +18,7 @@ import { AppConfig } from '../config/app-config.service';
 import { CatalogReadService } from '../discovery/common/catalog-read.service';
 import { DiscoveryCacheService } from '../discovery/common/discovery-cache.service';
 import type { Viewer } from '../discovery/common/viewer';
+import { VideosReadService } from '../media-extras/videos-read.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MeiliClient, type MeiliSearchParams } from './meili.client';
 import { INDEX_NAMES } from './search-index.service';
@@ -25,7 +27,14 @@ import { latinToCyrillic, normalizeApostrophes, normalizeQuery, stripApostrophes
 type Ranked = { id: string; score: number };
 type Hits = Record<SearchEntity, { hits: Ranked[]; total: number }>;
 
-const ENTITY_ORDER: SearchEntity[] = ['artist', 'track', 'album', 'playlist'];
+const ENTITY_ORDER: SearchEntity[] = ['artist', 'track', 'album', 'playlist', 'video'];
+const emptyHits = (): Hits => ({
+  track: { hits: [], total: 0 },
+  album: { hits: [], total: 0 },
+  artist: { hits: [], total: 0 },
+  playlist: { hits: [], total: 0 },
+  video: { hits: [], total: 0 },
+});
 
 /** Qidiruv natijalari (ID + ball) keshi, s. Ko'rinish qoidalari baribir o'qishda DB'dan qo'llanadi. */
 const HITS_TTL_SEC = 60;
@@ -127,6 +136,7 @@ export class SearchService {
     private readonly meili: MeiliClient,
     private readonly read: CatalogReadService,
     private readonly cache: DiscoveryCacheService,
+    private readonly videos: VideosReadService,
     config: AppConfig,
   ) {
     this.dbBulkhead = new Bulkhead(config.get('SEARCH_DB_MAX_CONCURRENCY'));
@@ -134,11 +144,11 @@ export class SearchService {
 
   private limits(query: SearchQuery): Record<SearchEntity, number> {
     if (query.type !== 'all') {
-      const zero = { track: 0, album: 0, artist: 0, playlist: 0 };
+      const zero = { track: 0, album: 0, artist: 0, playlist: 0, video: 0 };
       return { ...zero, [query.type]: query.limit };
     }
     const small = Math.min(query.limit, 10);
-    return { track: query.limit, artist: small, album: small, playlist: small };
+    return { track: query.limit, artist: small, album: small, playlist: small, video: small };
   }
 
   /**
@@ -193,16 +203,19 @@ export class SearchService {
     });
 
     const v: Viewer = { ...viewer, hideExplicit };
-    const [tracks, albums, artists, playlists] = await Promise.all([
+    // Eski keshlangan natijada `video` bo'lmasligi mumkin (deploy paytida) — bo'sh deb olinadi.
+    const videoHits = hits.video?.hits ?? [];
+    const [tracks, albums, artists, playlists, videos] = await Promise.all([
       this.read.tracksByIds(hits.track.hits.map((h) => h.id), v),
       this.read.albumsByIds(hits.album.hits.map((h) => h.id), v),
       this.read.artistsByIds(hits.artist.hits.map((h) => h.id)),
       this.read.collectionsByIds(hits.playlist.hits.map((h) => h.id), viewer.locale),
+      this.videos.byIds(videoHits.map((h) => h.id), v) as Promise<VideoSummary[]>,
     ]);
 
     let nextCursor: string | null = null;
     if (query.type !== 'all') {
-      const h = hits[query.type];
+      const h = hits[query.type] ?? { hits: [], total: 0 };
       if (offset + h.hits.length < h.total && h.hits.length >= query.limit) nextCursor = encodeCursor(offset + query.limit);
     }
 
@@ -213,6 +226,7 @@ export class SearchService {
       artists,
       albums,
       playlists,
+      videos,
       nextCursor,
       engine,
     };
@@ -251,8 +265,10 @@ export class SearchService {
       album: [`releaseAtTs <= ${now}`, ...(hideExplicit ? ['explicit = false'] : []), ...(genre ? [`genre = "${genre}"`] : [])],
       artist: [],
       playlist: [`publishAtTs <= ${now}`, `unpublishAtTs > ${now}`, ...(genre ? [`genre = "${genre}"`] : [])],
+      video: [`releaseAtTs <= ${now}`, ...(hideExplicit ? ['explicit = false'] : [])],
     };
-    const entities = ENTITY_ORDER.filter((e) => limits[e] > 0);
+    // Janr filtri videolarga tegishli emas (videoda janr yo'q) — janr bilan qidirilganda videolar chiqmaydi.
+    const entities = ENTITY_ORDER.filter((e) => limits[e] > 0 && !(genre && e === 'video'));
     const queries = entities.map(
       (e): MeiliSearchParams & { indexUid: string } => ({
         indexUid: this.meili.index(INDEX_NAMES[e]),
@@ -265,7 +281,7 @@ export class SearchService {
       }),
     );
     const results = await this.meili.multiSearch(queries);
-    const out: Hits = { track: { hits: [], total: 0 }, album: { hits: [], total: 0 }, artist: { hits: [], total: 0 }, playlist: { hits: [], total: 0 } };
+    const out: Hits = emptyHits();
     entities.forEach((e, i) => {
       const r = results[i];
       out[e] = { hits: r.hits.map((h) => ({ id: String(h.id), score: h._rankingScore ?? 0 })), total: r.estimatedTotalHits ?? r.hits.length };
@@ -282,7 +298,7 @@ export class SearchService {
   private async dbSearch(q: string, limits: Record<SearchEntity, number>, offset: number, hideExplicit: boolean, genre?: string): Promise<Hits> {
     const variants = queryVariants(q);
     const patterns = variants.map((v) => `%${likeEscape(v)}%`);
-    const out: Hits = { track: { hits: [], total: 0 }, album: { hits: [], total: 0 }, artist: { hits: [], total: 0 }, playlist: { hits: [], total: 0 } };
+    const out: Hits = emptyHits();
     const explicitSql = hideExplicit ? Prisma.sql`AND x.explicit = false` : Prisma.empty;
     const genreSql = genre ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})` : Prisma.empty;
     const take = (e: SearchEntity) => limits[e] + 1;
@@ -375,6 +391,27 @@ export class SearchService {
           ORDER BY score DESC, (x.kind <> 'user') DESC, x.like_count DESC, x.id
           LIMIT ${take('playlist')} OFFSET ${offset}`.then((rows) => {
           out.playlist = this.page(rows, limits.playlist, offset);
+        }),
+      );
+    }
+    if (limits.video > 0 && !genre) {
+      // Klip/videolar: sarlavha yoki ijrochi nomi bo'yicha (hudud va reliz vaqti natijani o'qishda tekshiriladi).
+      jobs.push(() =>
+        this.prisma.$queryRaw<{ id: string; score: number }[]>`
+          WITH am AS (${matchedArtists(0.8, true)}),
+          cand AS (
+            SELECT x.id, 0::float8 AS s FROM videos x WHERE ${matchSql(Prisma.raw('x.title'), variants)}
+            UNION ALL
+            SELECT va.video_id, am.s FROM am JOIN video_artists va ON va.artist_id = am.id
+          ),
+          c AS (SELECT id, MAX(s) AS s FROM cand GROUP BY id)
+          SELECT x.id, GREATEST(${simOf('x.title')}, c.s)::float8 AS score
+          FROM c JOIN videos x ON x.id = c.id
+          WHERE x.status = 'published' AND x.deleted_at IS NULL AND (x.release_at IS NULL OR x.release_at <= now())
+            ${explicitSql}
+          ORDER BY score DESC, x.view_count DESC, x.id
+          LIMIT ${take('video')} OFFSET ${offset}`.then((rows) => {
+          out.video = this.page(rows, limits.video, offset);
         }),
       );
     }

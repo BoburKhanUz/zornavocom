@@ -81,7 +81,7 @@ export const moodDetailSchema = discoveryMoodSchema.extend({
 export type MoodDetail = z.infer<typeof moodDetailSchema>;
 
 // ---------- Qidiruv ----------
-export const SEARCH_TYPES = ['all', 'track', 'album', 'artist', 'playlist'] as const;
+export const SEARCH_TYPES = ['all', 'track', 'album', 'artist', 'playlist', 'video'] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
 export const searchQuerySchema = z.object({
@@ -115,6 +115,8 @@ export const searchResultSchema = z.object({
   artists: z.array(artistSummarySchema),
   albums: z.array(albumSummarySchema),
   playlists: z.array(collectionSummarySchema),
+  /** Klip/videolar (W34). Eski javoblar/keshlar bilan moslik uchun default — bo'sh. */
+  videos: z.array(videoSummarySchema).default([]),
   /** Faqat `type` aniq bo'lsa keyingi sahifa kursori. */
   nextCursor: z.string().nullable(),
   /** Qaysi dvigatel javob berdi: Meilisearch yoki PostgreSQL pg_trgm zaxirasi. */
@@ -358,7 +360,7 @@ export type TrackLyrics = z.infer<typeof trackLyricsSchema>;
  * yoki `SearchIndexService.handleJob()` (bir xil mantiq). Job nomi `index`, jobId — `defaultJobId` (contracts/worker-jobs).
  */
 export const SEARCH_INDEX_QUEUE = 'search-index' as const;
-export const SEARCH_ENTITIES = ['track', 'album', 'artist', 'playlist'] as const;
+export const SEARCH_ENTITIES = ['track', 'album', 'artist', 'playlist', 'video'] as const;
 export type SearchEntity = (typeof SEARCH_ENTITIES)[number];
 
 /** Berilgan yozuvlarni DB'dan qayta o'qib indeksga yozadi (ko'rinmas bo'lib qolganlari o'chiriladi). */

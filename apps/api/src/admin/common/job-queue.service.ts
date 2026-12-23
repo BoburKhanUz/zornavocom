@@ -26,13 +26,13 @@ export class JobQueueService {
   /**
    * Katalog o'zgarishi: qidiruv indeksi (contracts/discovery sxemasi) + tinglovchi keshi (obyekt teglari,
    * `CatalogInvalidationService`). Barcha admin yo'llari (tahrir, moderatsiya, takedown/tiklash, birlashtirish,
-   * qaytarish, tahririy pleylistlar) shu yerdan o'tadi. `video`/`label` hozircha indekslanmaydi va keshlanmaydi.
+   * qaytarish, tahririy pleylistlar) shu yerdan o'tadi. `video` (W34) indekslanadi; `label` — yo'q.
    * Ko'rinish o'zgarishi: `delete` yoki `VISIBILITY_REASONS` — bosh sahifa va chartlar ham yangilanadi.
    */
   async searchIndex(job: { op: 'upsert' | 'delete'; entityType: string; entityIds: string[]; reason?: string }): Promise<void> {
     if (!(SEARCH_ENTITIES as readonly string[]).includes(job.entityType) || !job.entityIds.length) return;
     const entity = job.entityType as SearchEntity;
-    const key = ({ track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' } as const)[entity];
+    const key = ({ track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists', video: 'videos' } as const)[entity];
     const visibility = job.op === 'delete' || VISIBILITY_REASONS.has(job.reason ?? '');
     await this.catalog.changed({ [key]: job.entityIds }, { visibility, index: job.op });
   }

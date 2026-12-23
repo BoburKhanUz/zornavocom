@@ -82,7 +82,7 @@ export function pickI18n(json: unknown, locale: Locale, fallback: string): strin
   return fallback;
 }
 
-const activeWindow = (now: Date): Prisma.ReleaseAvailabilityWhereInput => ({
+export const activeWindow = (now: Date): Prisma.ReleaseAvailabilityWhereInput => ({
   AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
 });
 

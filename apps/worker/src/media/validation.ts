@@ -39,7 +39,12 @@ const VIDEO_CODECS = ['h264', 'hevc', 'prores', 'mpeg4', 'vp9', 'av1', 'dnxhd'];
  * Yuklangan faylni haqiqiy turi bo'yicha tekshirish: magic bytes + ffprobe (tuzilmani dekoder tahlil qiladi),
  * davomiylik/bitreyt/o'lcham chegaralari (`media_processing_limits` sozlamasi).
  */
-export function validateMedia(kind: MediaAssetKind, usage: string, sniffed: SniffedType | null, probe: ProbeResult | null, limits: MediaLimits): ValidationResult {
+/** Qo'shimcha cheklovlar (sozlamalar): reklama kreativi videosi maksimal davomiyligi (`video_ad_max_duration_sec`). */
+export interface ValidationOptions {
+  maxAdVideoDurationSec?: number;
+}
+
+export function validateMedia(kind: MediaAssetKind, usage: string, sniffed: SniffedType | null, probe: ProbeResult | null, limits: MediaLimits, opts: ValidationOptions = {}): ValidationResult {
   if (!sniffed) return fail('UNKNOWN_FILE_TYPE', 'fayl turi aniqlanmadi (magic bytes)');
   if (!probe) return fail('MALFORMED_MEDIA', 'fayl tahlil qilinmadi (ffprobe)');
   if (!FORMAT_MATCH[sniffed](probe.formatName)) return fail('TYPE_MISMATCH', `magic=${sniffed}, ffprobe=${probe.formatName}`);
@@ -71,6 +76,10 @@ export function validateMedia(kind: MediaAssetKind, usage: string, sniffed: Snif
     if (!v || !v.width || !v.height) return fail('NO_VIDEO_STREAM', 'video oqimi yo\'q');
     if (!v.codecName || !VIDEO_CODECS.includes(v.codecName)) return fail('UNSUPPORTED_VIDEO_CODEC', `kodek: ${v.codecName ?? '?'}`);
     if (probe.durationSec <= 0 || probe.durationSec > limits.maxVideoDurationSec) return fail('BAD_DURATION', `davomiylik: ${probe.durationSec.toFixed(0)} s`);
+    // Video reklama (W34): pre-roll qisqa bo'lishi shart.
+    if (usage === 'ad_creative' && opts.maxAdVideoDurationSec !== undefined && probe.durationSec > opts.maxAdVideoDurationSec) {
+      return fail('AD_VIDEO_TOO_LONG', `reklama davomiyligi ${probe.durationSec.toFixed(0)} s > ${opts.maxAdVideoDurationSec} s`);
+    }
     if (Math.min(v.width, v.height) > limits.maxVideoHeight) return fail('RESOLUTION_TOO_HIGH', `${v.width}x${v.height}`);
     const kbps = Math.round((probe.bitRate ?? 0) / 1000);
     if (kbps > limits.maxVideoBitrateKbps) return fail('BITRATE_TOO_HIGH', `${kbps} kbps`);

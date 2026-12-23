@@ -17,6 +17,14 @@ export const SETTINGS = {
   all_free_mode: { schema: z.boolean(), default: true, public: true },
   /** Har nechta trekdan keyin reklama. */
   ad_frequency_tracks: { schema: z.number().int().min(1), default: 3, public: false },
+  /** Video pre-roll (W34): har nechta (o'zimizda joylashgan) klip ijrosidan keyin reklama. 0 — video reklama o'chirilgan. */
+  video_ad_every_n_views: { schema: z.number().int().min(0).max(100), default: 3, public: false },
+  /** Pre-roll'ni necha soniyadan keyin o'tkazib yuborish mumkin (platforma chegarasi; kreativ kamroq bera oladi). */
+  video_ad_skippable_after_sec: { schema: z.number().int().min(0).max(60), default: 5, public: false },
+  /** Video kreativ maksimal davomiyligi (s) — worker uzunroq faylni rad etadi. */
+  video_ad_max_duration_sec: { schema: z.number().int().min(5).max(180), default: 60, public: false },
+  /** Video kreativ fayli maksimal hajmi (MB) — admin yuklash bileti berilmaydi. */
+  video_ad_max_upload_mb: { schema: z.number().int().min(1).max(200), default: 100, public: false },
   platform_share_bps: { schema: z.number().int().min(0).max(10000), default: 3000, public: false },
   payout_min_amount_minor: { schema: z.number().int().min(0), default: 10_000_000, public: false },
   subscription_grace_days: { schema: z.number().int().min(0).max(30), default: 3, public: false },
@@ -313,6 +321,8 @@ export const FOUR_EYES_SETTING_KEYS = [
   'password_max_failed_attempts',
   'free_skip_limit_per_hour',
   'ad_frequency_tracks',
+  'video_ad_every_n_views',
+  'video_ad_skippable_after_sec',
   'ads_enabled',
   'all_free_mode',
   'platform_share_bps',

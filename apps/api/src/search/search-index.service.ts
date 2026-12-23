@@ -9,7 +9,7 @@ import { normalizeApostrophes, searchForms } from './transliterate';
 const BATCH = 1000;
 const LYRICS_SNIPPET = 400;
 
-export const INDEX_NAMES: Record<SearchEntity, string> = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' };
+export const INDEX_NAMES: Record<SearchEntity, string> = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists', video: 'videos' };
 
 const ts = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : 0);
 const uniq = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => Boolean(x && x.trim())))];
@@ -46,6 +46,12 @@ export function indexSettings(entity: SearchEntity, synonyms: Record<string, str
         ...common,
         searchableAttributes: ['title', 'titleForms', 'description', 'owner'],
         filterableAttributes: ['editorial', 'kind', 'genre', 'publishAtTs', 'unpublishAtTs'],
+      };
+    case 'video':
+      return {
+        ...common,
+        searchableAttributes: ['title', 'titleForms', 'artists', 'artistForms', 'track', 'trackForms', 'description'],
+        filterableAttributes: ['explicit', 'type', 'releaseAtTs'],
       };
   }
 }
@@ -224,6 +230,47 @@ export class SearchIndexService {
     }));
   }
 
+  /**
+   * Klip/videolar (W34): faqat `published`, o'chirilmagan. Hudud (bog'langan trek/albom) va reliz vaqti qidiruv
+   * natijasini DB'dan o'qishda (`VideosReadService.byIds`) tekshiriladi; explicit va reliz vaqti — Meili filtri ham.
+   */
+  async videoDocs(where: Prisma.VideoWhereInput, take?: number, cursor?: string) {
+    const rows = await this.prisma.video.findMany({
+      where: { AND: [where, { status: 'published', deletedAt: null }] },
+      orderBy: { id: 'asc' },
+      take,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        type: true,
+        explicit: true,
+        viewCount: true,
+        likeCount: true,
+        releaseAt: true,
+        publishedAt: true,
+        track: { select: { title: true, titleI18n: true } },
+        artists: { orderBy: { position: 'asc' }, select: { artist: { select: { name: true, nameI18n: true, aliases: true } } } },
+      },
+    });
+    return rows.map((v) => ({
+      id: v.id,
+      title: v.title,
+      titleForms: formsOf([v.title]),
+      artists: v.artists.map((a) => a.artist.name),
+      artistForms: formsOf(v.artists.flatMap((a) => [a.artist.name, ...i18nValues(a.artist.nameI18n), ...a.artist.aliases])),
+      track: v.track?.title ?? null,
+      trackForms: formsOf([v.track?.title, ...i18nValues(v.track?.titleI18n)]),
+      description: v.description ? v.description.replace(/\s+/g, ' ').slice(0, LYRICS_SNIPPET) : null,
+      type: v.type,
+      explicit: v.explicit,
+      popularity: Number(v.viewCount) + v.likeCount * 10,
+      releaseAtTs: ts(v.releaseAt),
+      publishedAtTs: ts(v.publishedAt),
+    }));
+  }
+
   private docs(entity: SearchEntity, ids: string[] | null, take?: number, cursor?: string): Promise<{ id: string }[]> {
     const where = ids ? { id: { in: ids } } : {};
     switch (entity) {
@@ -235,6 +282,8 @@ export class SearchIndexService {
         return this.artistDocs(where, take, cursor);
       case 'playlist':
         return this.playlistDocs(where, take, cursor);
+      case 'video':
+        return this.videoDocs(where, take, cursor);
     }
   }
 

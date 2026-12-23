@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { AdsModule } from '../ads/ads.module';
 import { MediaModule } from '../media/media.module';
 import { StudioModule } from '../studio/studio.module';
 import { MediaExtrasController } from './media-extras.controller';
@@ -12,7 +13,7 @@ import { VideosReadService } from './videos-read.service';
  */
 @Global()
 @Module({
-  imports: [MediaModule, StudioModule],
+  imports: [MediaModule, StudioModule, AdsModule],
   controllers: [MediaExtrasController, StudioMediaExtrasController],
   providers: [VideosReadService, StudioMediaExtrasService],
   exports: [VideosReadService],

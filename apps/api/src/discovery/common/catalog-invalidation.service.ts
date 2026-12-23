@@ -10,6 +10,8 @@ export interface CatalogChange {
   artists?: readonly string[];
   /** Muharrir (tahririy) pleylistlar — `/playlists/:id` sahifasi va to'plamlar ro'yxati. */
   playlists?: readonly string[];
+  /** Klip/videolar (W34): qidiruv indeksi; ko'rinish o'zgarsa bosh sahifa ("Kliplar" bo'limi). */
+  videos?: readonly string[];
 }
 
 export interface CatalogChangeOptions {
@@ -87,6 +89,7 @@ export class CatalogInvalidationService {
       ['album', change.albums],
       ['artist', change.artists],
       ['playlist', change.playlists],
+      ['video', change.videos],
     ];
     for (const [entity, ids] of entities) {
       if (!ids?.length) continue;

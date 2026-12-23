@@ -213,7 +213,7 @@ export class TrustAdminService implements OnModuleInit {
       for (const trackId of trackIds) await tx.royaltyHold.create({ data: { trackId, validFrom: now, reason: 'copyright_claim', claimId: c.id, createdById: userId } });
       await tx.copyrightClaim.update({ where: { id: c.id }, data: { status: 'in_review', resolution: note ?? c.resolution } });
     });
-    if (c.targetType !== 'video') await this.jobs.searchIndex({ op: 'delete', entityType: c.targetType as 'track' | 'album', entityIds: [c.targetId], reason: 'takedown' });
+    await this.jobs.searchIndex({ op: 'delete', entityType: c.targetType, entityIds: [c.targetId], reason: 'takedown' });
     await this.jobs.notify({ kind: 'takedown.applied', claimId: c.id, targetType: c.targetType, targetId: c.targetId });
   }
 
@@ -245,7 +245,7 @@ export class TrustAdminService implements OnModuleInit {
       await tx.claimDispute.updateMany({ where: { claimId, status: { in: ['open', 'in_review'] } }, data: { status: 'upheld', decidedById: approverId, decidedAt: now, resolution: note } });
       await tx.copyrightClaim.update({ where: { id: claimId }, data: { status: outcome, decidedById: approverId, decidedAt: now, resolution: note ?? c.resolution } });
     });
-    if (c.targetType !== 'video') await this.jobs.searchIndex({ op: 'upsert', entityType: c.targetType as 'track' | 'album', entityIds: [c.targetId], reason: 'takedown_restore' });
+    await this.jobs.searchIndex({ op: 'upsert', entityType: c.targetType, entityIds: [c.targetId], reason: 'takedown_restore' });
     await this.jobs.notify({ kind: 'takedown.restored', claimId, targetType: c.targetType, targetId: c.targetId });
   }
 

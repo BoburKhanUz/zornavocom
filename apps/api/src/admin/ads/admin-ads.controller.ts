@@ -1,8 +1,9 @@
 import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Prisma, type AdCampaign, type AdCampaignStatus, type AdCreative, type Advertiser } from '@prisma/client';
+import { Prisma, type AdCampaign, type AdCampaignStatus, type AdCreative, type Advertiser, type MediaAsset } from '@prisma/client';
 import {
   adCampaignUpsertSchema,
+  adCreativePlacementsValid,
   adCreativeUploadSchema,
   adCreativeUpsertSchema,
   advertiserUpsertSchema,
@@ -19,6 +20,7 @@ import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { MediaService } from '../../media/media.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SettingsService } from '../../settings/settings.service';
 
 type UiStatus = AdCampaignRow['status'];
 const toDbStatus: Record<UiStatus, AdCampaignStatus> = { draft: 'draft', scheduled: 'scheduled', active: 'active', paused: 'paused', ended: 'completed' };
@@ -48,6 +50,7 @@ export class AdminAdsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
+    private readonly settings: SettingsService,
   ) {}
 
   // ---------------------------------------------------------------- reklama beruvchilar
@@ -144,23 +147,25 @@ export class AdminAdsController {
   @Get('ads/:id/stats')
   @ApiZodQuery(statsQuery)
   async stats(@Param('id', new ParseUUIDPipe()) id: string, @ZodQuery(statsQuery) q: z.infer<typeof statsQuery>): Promise<AdStats> {
-    const c = await this.prisma.adCampaign.findFirst({ where: { id, deletedAt: null }, include: { creatives: { select: { id: true, name: true } } } });
+    const c = await this.prisma.adCampaign.findFirst({ where: { id, deletedAt: null }, include: { creatives: { select: { id: true, name: true, format: true } } } });
     if (!c) throw Errors.notFound('Kampaniya topilmadi');
     const since = new Date(Date.now() - q.days * 86400_000);
-    const [imp] = await this.prisma.$queryRaw<Array<{ n: bigint; completed: bigint; users: bigint }>>`
-      SELECT count(*) AS n, count(*) FILTER (WHERE completed) AS completed, count(DISTINCT user_id) AS users
+    const [imp] = await this.prisma.$queryRaw<Array<{ n: bigint; completed: bigint; skipped: bigint; users: bigint }>>`
+      SELECT count(*) AS n, count(*) FILTER (WHERE completed) AS completed, count(*) FILTER (WHERE skipped) AS skipped, count(DISTINCT user_id) AS users
       FROM ad_impressions WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since}`;
     const [clk] = await this.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*) AS n FROM ad_clicks WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since}`;
     const series = await this.prisma.$queryRaw<Array<{ d: Date; imp: bigint; clk: bigint }>>`
       WITH i AS (SELECT (occurred_at AT TIME ZONE 'Asia/Tashkent')::date AS d, count(*) AS n FROM ad_impressions WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since} GROUP BY 1),
            c AS (SELECT (occurred_at AT TIME ZONE 'Asia/Tashkent')::date AS d, count(*) AS n FROM ad_clicks WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since} GROUP BY 1)
       SELECT COALESCE(i.d, c.d) AS d, COALESCE(i.n, 0) AS imp, COALESCE(c.n, 0) AS clk FROM i FULL JOIN c ON c.d = i.d ORDER BY 1`;
-    const byCreative = await this.prisma.$queryRaw<Array<{ creative_id: string; imp: bigint; clk: bigint }>>`
-      SELECT x.creative_id::text, sum(x.imp)::bigint AS imp, sum(x.clk)::bigint AS clk FROM (
-        SELECT creative_id, count(*) AS imp, 0::bigint AS clk FROM ad_impressions WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since} GROUP BY 1
-        UNION ALL SELECT creative_id, 0, count(*) FROM ad_clicks WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since} GROUP BY 1
+    const byCreative = await this.prisma.$queryRaw<Array<{ creative_id: string; imp: bigint; clk: bigint; completed: bigint; skipped: bigint }>>`
+      SELECT x.creative_id::text, sum(x.imp)::bigint AS imp, sum(x.clk)::bigint AS clk, sum(x.completed)::bigint AS completed, sum(x.skipped)::bigint AS skipped FROM (
+        SELECT creative_id, count(*) AS imp, 0::bigint AS clk, count(*) FILTER (WHERE completed) AS completed, count(*) FILTER (WHERE skipped) AS skipped
+          FROM ad_impressions WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since} GROUP BY 1
+        UNION ALL SELECT creative_id, 0, count(*), 0, 0 FROM ad_clicks WHERE campaign_id = ${id}::uuid AND occurred_at >= ${since} GROUP BY 1
       ) x GROUP BY 1 ORDER BY 2 DESC`;
     const names = new Map(c.creatives.map((cr) => [cr.id, cr.name]));
+    const formats = new Map(c.creatives.map((cr) => [cr.id, cr.format]));
     const impressions = Number(imp?.n ?? 0n);
     const clicks = Number(clk?.n ?? 0n);
     return {
@@ -168,10 +173,20 @@ export class AdminAdsController {
       impressions,
       clicks,
       completed: Number(imp?.completed ?? 0n),
+      skipped: Number(imp?.skipped ?? 0n),
       uniqueUsers: Number(imp?.users ?? 0n),
       ctr: impressions ? clicks / impressions : 0,
+      completionRate: impressions ? Number(imp?.completed ?? 0n) / impressions : 0,
       series: series.map((r) => ({ date: r.d.toISOString().slice(0, 10), impressions: Number(r.imp), clicks: Number(r.clk) })),
-      byCreative: byCreative.map((r) => ({ creativeId: r.creative_id, name: names.get(r.creative_id) ?? r.creative_id, impressions: Number(r.imp), clicks: Number(r.clk) })),
+      byCreative: byCreative.map((r) => ({
+        creativeId: r.creative_id,
+        name: names.get(r.creative_id) ?? r.creative_id,
+        format: formats.get(r.creative_id),
+        impressions: Number(r.imp),
+        clicks: Number(r.clk),
+        completed: Number(r.completed),
+        skipped: Number(r.skipped),
+      })),
     };
   }
 
@@ -180,8 +195,8 @@ export class AdminAdsController {
   @Get('ads/:id/creatives')
   async creatives(@Param('id', new ParseUUIDPipe()) id: string): Promise<AdCreativeView[]> {
     await this.mustCampaign(id);
-    const rows = await this.prisma.adCreative.findMany({ where: { campaignId: id, deletedAt: null }, orderBy: { createdAt: 'asc' } });
-    return rows.map(creativeView);
+    const rows = await this.prisma.adCreative.findMany({ where: { campaignId: id, deletedAt: null }, orderBy: { createdAt: 'asc' }, include: { asset: { select: ASSET_SELECT } } });
+    return rows.map((r) => creativeView(r, r.asset));
   }
 
   @Audit('ad_creative.create', { entityType: 'ad_campaign', entityIdParam: 'id' })
@@ -189,10 +204,11 @@ export class AdminAdsController {
   @ApiZodBody(adCreativeUpsertSchema)
   async createCreative(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(adCreativeUpsertSchema) b: z.infer<typeof adCreativeUpsertSchema>): Promise<AdCreativeView> {
     await this.mustCampaign(id);
-    if (b.assetId) await this.mustAsset(b.assetId);
-    if (b.status === 'approved') await this.mustUploadedAsset(b.assetId ?? null);
-    const cr = await this.prisma.adCreative.create({ data: { campaignId: id, ...creativeData(b) } });
-    return creativeView(cr);
+    assertPlacements(b.format, b.placements);
+    if (b.assetId) await this.mustAsset(b.assetId, b.format);
+    if (b.status === 'approved') await this.mustUploadedAsset(b.assetId ?? null, b.format);
+    const cr = await this.prisma.adCreative.create({ data: { campaignId: id, ...creativeData(b) }, include: { asset: { select: ASSET_SELECT } } });
+    return creativeView(cr, cr.asset);
   }
 
   @Audit('ad_creative.update', { entityType: 'ad_creative', entityIdParam: 'cid' })
@@ -201,12 +217,17 @@ export class AdminAdsController {
   async updateCreative(@Param('cid', new ParseUUIDPipe()) cid: string, @ZodBody(creativePatchSchema) b: z.infer<typeof creativePatchSchema>): Promise<AdCreativeView> {
     const cur = await this.prisma.adCreative.findFirst({ where: { id: cid, deletedAt: null } });
     if (!cur) throw Errors.notFound('Kreativ topilmadi');
-    if (b.assetId) await this.mustAsset(b.assetId);
+    const format = b.format ?? cur.format;
+    if (b.format !== undefined || b.placements !== undefined) assertPlacements(format, b.placements ?? cur.placements);
+    if (b.assetId) await this.mustAsset(b.assetId, format);
     // Tasdiqlangan kreativ doim yuklangan faylga ega bo'lishi shart (faylsiz reklama tinglovchiga bo'sh chiqardi).
     const nextStatus = b.status ?? cur.status;
-    if (nextStatus === 'approved' && (b.status === 'approved' || b.assetId !== undefined)) await this.mustUploadedAsset(b.assetId !== undefined ? (b.assetId ?? null) : cur.assetId);
-    const cr = await this.prisma.adCreative.update({ where: { id: cid }, data: creativeData(b) });
-    return creativeView(cr);
+    if (nextStatus === 'approved' && (b.status === 'approved' || b.assetId !== undefined)) await this.mustUploadedAsset(b.assetId !== undefined ? (b.assetId ?? null) : cur.assetId, format);
+    // Yangi video fayl — HLS qayta tayyorlanadi: tasdiq bekor qilinadi (moderatsiyaga qaytadi).
+    const data = creativeData(b);
+    if (format === 'video' && b.assetId !== undefined && b.assetId !== cur.assetId && b.status === undefined && cur.status === 'approved') data.status = 'in_review';
+    const cr = await this.prisma.adCreative.update({ where: { id: cid }, data, include: { asset: { select: ASSET_SELECT } } });
+    return creativeView(cr, cr.asset);
   }
 
   @Audit('ad_creative.archive', { entityType: 'ad_creative', entityIdParam: 'cid' })
@@ -221,6 +242,11 @@ export class AdminAdsController {
   @Post('ads/creatives/upload')
   @ApiZodBody(adCreativeUploadSchema)
   async upload(@ZodBody(adCreativeUploadSchema) b: z.infer<typeof adCreativeUploadSchema>, @CurrentUser() user: AuthUser) {
+    // Video kreativ (W34): MP4 → worker HLS'ga aylantiradi; hajm chegarasi sozlamadan.
+    if (b.contentType.toLowerCase().startsWith('video/')) {
+      const maxMb = await this.settings.get('video_ad_max_upload_mb');
+      if (b.sizeBytes > maxMb * 1024 * 1024) throw Errors.badRequest('CREATIVE_VIDEO_TOO_LARGE', 'Video fayl hajmi juda katta', { maxBytes: maxMb * 1024 * 1024 });
+    }
     const ticket = await this.media.createUpload(user, { usage: 'ad_creative', filename: b.filename, contentType: b.contentType, sizeBytes: b.sizeBytes } as never);
     const ct = b.contentType.toLowerCase();
     if (ct.startsWith('audio/') || ct.startsWith('video/')) {
@@ -236,15 +262,22 @@ export class AdminAdsController {
     if (!c) throw Errors.notFound('Kampaniya topilmadi');
   }
 
-  private async mustAsset(id: string) {
-    const a = await this.prisma.mediaAsset.findFirst({ where: { id, usage: 'ad_creative', deletedAt: null }, select: { id: true } });
+  private async mustAsset(id: string, format?: AdCreative['format']) {
+    const a = await this.prisma.mediaAsset.findFirst({ where: { id, usage: 'ad_creative', deletedAt: null }, select: { id: true, kind: true } });
     if (!a) throw Errors.badRequest('ASSET_INVALID', 'Fayl topilmadi yoki reklama kreativi emas');
+    if (format === 'video' && a.kind !== 'video_original') throw Errors.badRequest('ASSET_INVALID', 'Video kreativ uchun video fayl (MP4) kerak');
   }
 
-  /** Tasdiqlash uchun: kreativ fayli yuklangan (storage'da tekshirilgan) bo'lishi shart. */
-  private async mustUploadedAsset(id: string | null) {
-    const a = id ? await this.prisma.mediaAsset.findFirst({ where: { id, usage: 'ad_creative', deletedAt: null, status: { in: ['uploaded', 'processing', 'ready'] } }, select: { id: true } }) : null;
+  /**
+   * Tasdiqlash uchun: kreativ fayli yuklangan (storage'da tekshirilgan) bo'lishi shart. Video kreativ — worker HLS'ga
+   * aylantirib bo'lgan (`ready` + `hlsMaster`) bo'lishi shart: aks holda tinglovchiga bo'sh pre-roll chiqardi.
+   */
+  private async mustUploadedAsset(id: string | null, format?: AdCreative['format']) {
+    const a = id ? await this.prisma.mediaAsset.findFirst({ where: { id, usage: 'ad_creative', deletedAt: null, status: { in: ['uploaded', 'processing', 'ready'] } }, select: { id: true, status: true, metadata: true } }) : null;
     if (!a) throw Errors.conflict('CREATIVE_ASSET_REQUIRED', 'Tasdiqlash uchun kreativ fayli yuklangan bo\'lishi kerak');
+    if (format === 'video' && (a.status !== 'ready' || !(a.metadata as { hlsMaster?: string } | null)?.hlsMaster)) {
+      throw Errors.conflict('CREATIVE_VIDEO_NOT_READY', 'Video hali qayta ishlanmoqda — tayyor bo\'lgach tasdiqlang');
+    }
   }
 
   private async resolveAdvertiser(id: string | null, name?: string): Promise<string | null> {
@@ -337,7 +370,15 @@ function creativeData(b: Partial<z.infer<typeof adCreativeUpsertSchema>>) {
   return d as Omit<Prisma.AdCreativeUncheckedCreateInput, 'campaignId'>;
 }
 
-function creativeView(c: AdCreative): AdCreativeView {
+const ASSET_SELECT = { status: true, errorMessage: true } satisfies Prisma.MediaAssetSelect;
+
+function assertPlacements(format: AdCreative['format'], placements: readonly string[]) {
+  if (!adCreativePlacementsValid(format, placements)) {
+    throw Errors.badRequest('VALIDATION_ERROR', 'Video kreativ faqat "video oldidan" joylashuvida bo\'ladi', { path: ['placements'] });
+  }
+}
+
+function creativeView(c: AdCreative, asset?: Pick<MediaAsset, 'status' | 'errorMessage'> | null): AdCreativeView {
   return {
     id: c.id,
     campaignId: c.campaignId,
@@ -353,5 +394,7 @@ function creativeView(c: AdCreative): AdCreativeView {
     skippableAfterMs: c.skippableAfterMs,
     locale: c.locale,
     weight: c.weight,
+    assetStatus: asset?.status ?? null,
+    assetError: asset?.status === 'failed' ? (asset.errorMessage ?? 'FAILED').split(':')[0].slice(0, 64) : null,
   };
 }

@@ -46,7 +46,7 @@ export class SearchProcessor implements QueueProcessor {
   }
 
   private table(entity: SearchEntity): Prisma.Sql {
-    return Prisma.raw({ track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' }[entity]);
+    return Prisma.raw({ track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists', video: 'videos' }[entity]);
   }
 
   /** Kursordan keyin o'zgargan yozuvlar (`updated_at` bo'yicha tartiblangan). */
@@ -58,7 +58,7 @@ export class SearchProcessor implements QueueProcessor {
 
   /** Reliz vaqti (release_at) shu oraliqda kelgan trek/albomlar — `updated_at` o'zgarmagan bo'lsa ham ko'rinadigan bo'ladi. */
   async releasedIds(entity: SearchEntity, after: Date, until: Date): Promise<string[]> {
-    if (entity !== 'track' && entity !== 'album') return [];
+    if (entity !== 'track' && entity !== 'album' && entity !== 'video') return [];
     const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
       SELECT id FROM ${this.table(entity)} WHERE release_at > ${after} AND release_at <= ${until} LIMIT 5000`);
     return rows.map((r) => r.id);

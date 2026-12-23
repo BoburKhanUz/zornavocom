@@ -23,7 +23,10 @@ import { z } from 'zod';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
+import { requestCountry } from '../common/http/country';
+import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
+import { AppConfig } from '../config/app-config.service';
 import { CatalogReadService } from '../discovery/common/catalog-read.service';
 import { VideosReadService } from './videos-read.service';
 
@@ -43,6 +46,7 @@ export class MediaExtrasController {
   constructor(
     private readonly videos: VideosReadService,
     private readonly read: CatalogReadService,
+    private readonly config: AppConfig,
   ) {}
 
   @Public()
@@ -60,12 +64,31 @@ export class MediaExtrasController {
     return this.videos.detail(idParam(id), await this.read.viewer(req, user));
   }
 
+  /**
+   * Ijro + pre-roll reklama qarori (W34: `ad`). POST — asosiy (har chaqiruv video reklama chastotasi hisobiga kiradi);
+   * GET — eski klientlar uchun moslik (bir xil javob).
+   */
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Post('videos/:id/play')
+  @HttpCode(200)
+  @ApiZodResponse(videoPlaybackSchema)
+  async play(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
+    return this.playback(id, req, user);
+  }
+
   @ApiBearerAuth()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('videos/:id/play')
   @ApiZodResponse(videoPlaybackSchema)
-  async play(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
-    return this.videos.playback(user, idParam(id), await this.read.viewer(req, user));
+  async playLegacy(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
+    return this.playback(id, req, user);
+  }
+
+  private async playback(id: string, req: FastifyRequest, user: AuthUser) {
+    const viewer = await this.read.viewer(req, user);
+    const ctx = { country: requestCountry(req, this.config.get('TRUST_PROXY')) ?? viewer.country, deviceInstallId: requestMeta(req).deviceInstallId };
+    return this.videos.playback(user, idParam(id), viewer, ctx);
   }
 
   @ApiBearerAuth()

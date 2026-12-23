@@ -147,8 +147,19 @@ export const adCreativeSchema = z.object({
   skippableAfterMs: z.number().int().nullable(),
   locale: z.string().nullable(),
   weight: z.number().int(),
+  /**
+   * Fayl holati (W34): `pending_upload` | `uploaded` | `processing` | `ready` | `failed`. Video kreativ worker'da
+   * HLS'ga aylantiriladi — tasdiqlash faqat `ready` (HLS tayyor) bo'lganda. `assetError` — rad etilgan fayl kodi.
+   */
+  assetStatus: z.string().nullable().optional(),
+  assetError: z.string().nullable().optional(),
 });
 export type AdCreativeView = z.infer<typeof adCreativeSchema>;
+/** Video kreativ faqat `video_preroll` joylashuvida; `video_preroll` faqat video kreativ uchun (W34). */
+export function adCreativePlacementsValid(format: (typeof AD_CREATIVE_FORMATS)[number], placements: readonly string[]): boolean {
+  const pre = placements.includes('video_preroll');
+  return format === 'video' ? pre && placements.length === 1 : !pre;
+}
 export const adCreativeUpsertSchema = z.object({
   name: z.string().min(2).max(200),
   format: z.enum(AD_CREATIVE_FORMATS),
@@ -174,10 +185,24 @@ export const adStatsSchema = z.object({
   impressions: z.number().int(),
   clicks: z.number().int(),
   completed: z.number().int(),
+  /** O'tkazib yuborilgan video/audio reklamalar (W34). */
+  skipped: z.number().int().default(0),
   uniqueUsers: z.number().int(),
   ctr: z.number(),
+  /** Yakunlanish ulushi (completed / impressions), video reklama uchun asosiy ko'rsatkich (W34). */
+  completionRate: z.number().default(0),
   series: z.array(z.object({ date: z.string(), impressions: z.number().int(), clicks: z.number().int() })),
-  byCreative: z.array(z.object({ creativeId: z.string(), name: z.string(), impressions: z.number().int(), clicks: z.number().int() })),
+  byCreative: z.array(
+    z.object({
+      creativeId: z.string(),
+      name: z.string(),
+      impressions: z.number().int(),
+      clicks: z.number().int(),
+      format: z.enum(AD_CREATIVE_FORMATS).optional(),
+      completed: z.number().int().default(0),
+      skipped: z.number().int().default(0),
+    }),
+  ),
 });
 export type AdStats = z.infer<typeof adStatsSchema>;
 

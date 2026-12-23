@@ -362,6 +362,8 @@ export class CatalogAdminService {
       if (data.status === 'published') data.publishedAt = before.publishedAt ?? new Date();
     }
     await this.applyUpdate('video', id, before as unknown as Record<string, unknown>, data as Record<string, unknown>, user, (tx) => tx.video.update({ where: { id }, data }));
+    // Qidiruv indeksi (W34): takedown — o'chirish, boshqasi — qayta o'qish (ko'rinmas bo'lsa indeksdan chiqadi).
+    await this.jobs.searchIndex({ op: data.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'video', entityIds: [id], reason: body.status !== undefined ? 'admin_status' : 'admin_edit' });
     return { id, ...body };
   }
 

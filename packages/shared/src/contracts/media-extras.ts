@@ -10,6 +10,7 @@ import { CONTENT_STATUSES } from '../enums';
 import { VIDEO_SOURCES, VIDEO_TYPES } from '../domain-enums';
 import { artistSummarySchema, trackSummarySchema } from '../schemas';
 import { parseYoutubeId } from './admin-content';
+import { videoAdSchema } from './video-ads';
 
 const uuid = z.string().uuid();
 const e = encodeURIComponent;
@@ -47,11 +48,13 @@ export type VideoDetail = z.infer<typeof videoDetailSchema>;
 
 /**
  * Ijro: yuklangan video — imzolangan HLS master playlist (360/480/720/1080p), YouTube — embed.
- * `adFree=false` bo'lsa klient reklama ko'rsatishi mumkin (SPEC: bepul — reklama bilan).
+ * `adFree=false` — bepul foydalanuvchi; `ad` berilgan bo'lsa klient avval shu pre-roll reklamani ko'rsatadi.
  */
+/** Pre-roll reklama (W34, `contracts/video-ads.ts`): server qaror qiladi; null/yo'q — reklamasiz darhol ijro. */
+const playbackAd = videoAdSchema.nullable().default(null);
 export const videoPlaybackSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('hls'), url: z.string().url(), expiresAt: z.string(), adFree: z.boolean(), backgroundPlay: z.boolean() }),
-  z.object({ kind: z.literal('youtube'), youtubeVideoId: z.string(), embedUrl: z.string().url(), adFree: z.boolean(), backgroundPlay: z.boolean() }),
+  z.object({ kind: z.literal('hls'), url: z.string().url(), expiresAt: z.string(), adFree: z.boolean(), backgroundPlay: z.boolean(), ad: playbackAd }),
+  z.object({ kind: z.literal('youtube'), youtubeVideoId: z.string(), embedUrl: z.string().url(), adFree: z.boolean(), backgroundPlay: z.boolean(), ad: playbackAd }),
 ]);
 export type VideoPlayback = z.infer<typeof videoPlaybackSchema>;
 
