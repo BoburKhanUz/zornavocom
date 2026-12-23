@@ -166,6 +166,12 @@ const ru: LocaleResource = {
     swipeHint: 'Смахните, чтобы сменить трек',
     sleepTimer: 'Таймер сна',
     elapsed: '{{elapsed}} из {{total}}',
+    artistAvatar: 'Исполнитель: {{name}}',
+    noLyricsShort: 'У этого трека нет текста',
+    download: 'Скачать',
+    downloading: 'Загрузка: {{percent}}%',
+    downloaded: 'Скачано — удалить',
+    downloadPremium: 'Офлайн-прослушивание — с Premium',
   },
   trackMenu: {
     playNext: 'Играть следующим',

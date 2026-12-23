@@ -7,6 +7,9 @@ import { oqimApi } from './api';
 import { createOqim } from './core';
 import { oqimT } from './i18n';
 
+/** Pleyer sarlavhasidagi manba: "Mening To'lqinim" yoki "To'lqin: {trek}". */
+const sourceLabel = (seedTitle?: string) => (seedTitle ? oqimT('seedSource', { title: seedTitle }) : oqimT('title'));
+
 export const oqim = createOqim({
   start: oqimApi.start,
   next: oqimApi.next,
@@ -14,7 +17,14 @@ export const oqim = createOqim({
   setDislike: oqimApi.setDislike,
   player: {
     getState: () => playerStore.getState(),
-    playQueue: (tracks, contextId) => playTracks(tracks, 0, { source: oqimT('title'), playSource: 'oqim', contextId }),
+    playQueue: (tracks, contextId, seedTitle) => playTracks(tracks, 0, { source: sourceLabel(seedTitle), playSource: 'oqim', contextId }),
+    continueWith: async (tracks, contextId, seedTitle) => {
+      const s = playerStore.getState();
+      for (let i = s.queue.length - 1; i > s.index; i--) await playerStore.getState().removeFromQueue(i);
+      const visible = filterExplicit(tracks, useSettings.getState().hideExplicit);
+      for (const item of await resolveUrls(visible)) await playerStore.getState().addToQueue(item);
+      playerStore.setState({ source: sourceLabel(seedTitle), playSource: 'oqim', contextId });
+    },
     append: async (tracks) => {
       const visible = filterExplicit(tracks, useSettings.getState().hideExplicit);
       for (const item of await resolveUrls(visible)) await playerStore.getState().addToQueue(item);

@@ -62,6 +62,11 @@ const ru: OqimTranslation = {
   "dislikedToast": "Этот трек больше не будет рекомендоваться",
   "lessToast": "Таких треков станет меньше",
   "startError": "Не удалось запустить поток",
+  "seedSource": "Волна: {{title}}",
+  "fromTrack": "Волна по этому треку",
+  "fromTrackHint": "Бесконечный поток похожих треков",
+  "fromTrackActive": "Волна продолжается",
+  "fromTrackStarted": "Волна запущена: «{{title}}»",
   "actionsLabel": "Действия потока",
   "palette": {
     "default": "Золотой поток",

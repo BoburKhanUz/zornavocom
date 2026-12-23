@@ -25,6 +25,7 @@ interface S {
   playQueue: ReturnType<typeof vi.fn>;
   addToQueue: ReturnType<typeof vi.fn>;
   removeAt: ReturnType<typeof vi.fn>;
+  clearUpcoming: ReturnType<typeof vi.fn>;
   next: ReturnType<typeof vi.fn>;
 }
 import type { StoreApi } from 'zustand/vanilla';
@@ -41,6 +42,7 @@ const store: StoreApi<S> = createStore<S>(() => ({
   }),
   addToQueue: vi.fn((t: TrackSummary) => store.setState((s: S) => ({ queue: [...s.queue, { key: `x${t.id}`, track: t }] }))),
   removeAt: vi.fn((i: number) => store.setState((s: S) => ({ queue: s.queue.filter((_, j) => j !== i) }))),
+  clearUpcoming: vi.fn(() => store.setState((s: S) => ({ queue: s.queue.slice(0, s.index + 1) }))),
   next: vi.fn(async () => store.setState((s: S) => ({ index: s.index + 1, lastTransition: 'skip', position: 0 }))),
 }));
 
@@ -77,6 +79,27 @@ describe('oqim — klient holati', () => {
     expect(store.getState().playQueue).toHaveBeenCalledWith(expect.any(Array), 0, 'oqim', 'oqim:s1');
     expect(m.useOqim.getState()).toMatchObject({ sessionId: 's1', relaxed: ['mood'] });
     expect(m.isOqimPlaying()).toBe(true);
+  });
+
+  it('shu trekdan to\'lqin: joriy trek to\'xtamaydi, keyingi navbat almashtiriladi; aks holda urug\' + oqim', async () => {
+    oqim.start.mockResolvedValue({ ...batch('s7', [7, 1, 2]), seedTrackId: 't7' });
+    store.setState({ queue: [{ key: 'a', track: track(3) }, { key: 'b', track: track(7) }, { key: 'c', track: track(9) }], index: 1, source: 'album', contextId: 'alb' });
+    const def = { activity: null, familiarity: 'mixed' as const, moods: [], languages: [] };
+    const r = await m.startOqimFromTrack(track(7), def);
+    expect(oqim.start).toHaveBeenLastCalledWith(def, 't7');
+    expect(r.count).toBe(2);
+    expect(store.getState().playQueue).not.toHaveBeenCalled();
+    expect(store.getState().queue.map((q) => q.key)).toEqual(['a', 'b', 'xt1', 'xt2']);
+    expect(store.getState()).toMatchObject({ source: 'oqim', contextId: 'oqim:s7', index: 1 });
+    expect(m.useOqim.getState().seed).toEqual({ id: 't7', title: 'T7' });
+    expect(m.isOqimPlaying()).toBe(true);
+    // Urug' ijroda emas — urug' birinchi bo'lib ijro etiladi; oddiy start urug'ni tozalaydi.
+    store.setState({ queue: [{ key: 'z', track: track(4) }], index: 0 });
+    await m.startOqimFromTrack(track(7), def);
+    expect(store.getState().playQueue).toHaveBeenLastCalledWith([track(7), track(1), track(2)], 0, 'oqim', 'oqim:s7');
+    oqim.start.mockResolvedValue(batch('s8', [5]));
+    await m.startOqim(def);
+    expect(m.useOqim.getState().seed).toBeNull();
   });
 
   it('mos trek yo\'q: navbat o\'zgarmaydi, count 0', async () => {

@@ -160,6 +160,12 @@ const en: LocaleResource = {
     swipeHint: 'Swipe to change track',
     sleepTimer: 'Sleep timer',
     elapsed: '{{elapsed}} of {{total}}',
+    artistAvatar: 'Artist: {{name}}',
+    noLyricsShort: 'No lyrics for this track',
+    download: 'Download',
+    downloading: 'Downloading: {{percent}}%',
+    downloaded: 'Downloaded — remove',
+    downloadPremium: 'Offline listening comes with Premium',
   },
   trackMenu: {
     playNext: 'Play next',

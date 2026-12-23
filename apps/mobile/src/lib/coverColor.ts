@@ -5,8 +5,16 @@
  */
 const PALETTE = ['#1d4ed8', '#7c3aed', '#be185d', '#b45309', '#047857', '#0e7490', '#9f1239', '#4338ca'];
 
+/** Oldindan ma'lum ranglar (faqat mock rejimidagi rasmli muqovalar ro'yxatdan o'tkazadi). */
+const known = new Map<string, string>();
+export function registerCoverColor(url: string, hex: string): void {
+  if (/^#[0-9a-fA-F]{6}$/.test(hex)) known.set(url, hex);
+}
+
 export function getCoverColor(url: string | null | undefined): string {
   if (!url) return '#27272a';
+  const k = known.get(url);
+  if (k) return k;
   const decoded = url.startsWith('data:image/svg') ? safeDecode(url) : '';
   const m = decoded.match(/stop-color='(#[0-9a-fA-F]{6})'/);
   if (m?.[1]) return m[1];

@@ -13,12 +13,14 @@ import { Tabs, tabPanelProps } from '@/components/ui/tabs';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useLike } from '@/hooks/use-library';
 import { OqimTrackActions } from '@/components/oqim/oqim-actions';
+import { WaveFromTrack, WaveSourceLabel } from '@/components/oqim/wave-from-track';
 import { api } from '@/lib/api';
 import { useFlag } from '@/lib/listener-config';
 import { qk } from '@/lib/query-keys';
 import { usePlayer } from '@/stores/player-instance';
 import { useUi } from '@/stores/ui';
 import type { TrackSummary } from '@zornavo/shared';
+import { ArtistAvatar } from './artist-avatar';
 import { PlayerControls } from './controls';
 import { LyricsView } from './lyrics-view';
 import { NowPlayingMeta } from './now-playing-meta';
@@ -102,8 +104,9 @@ export function FullPlayer() {
             <IconButton label={t('collapse')} onClick={close} className="text-white" data-autofocus>
               <ChevronDown className="size-7" aria-hidden />
             </IconButton>
-            <div className="text-center text-xs font-bold uppercase tracking-[0.14em] text-white/80">
-              {t('nowPlaying')}
+            <div className="min-w-0 text-center">
+              <div className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">{t('nowPlaying')}</div>
+              <WaveSourceLabel className="mt-0.5 truncate text-sm font-semibold" />
             </div>
             <SleepTimerButton placement="bottom" className="text-white" />
           </div>
@@ -130,6 +133,7 @@ export function FullPlayer() {
               </div>
               <div className="mx-auto w-full max-w-[460px]">
                 <div className="flex items-center gap-3">
+                  <ArtistAvatar artists={track.artists} coverUrl={track.coverUrl} onNavigate={close} />
                   <div className="min-w-0 flex-1">
                     <NowPlayingMeta track={track} size="lg" onNavigate={close} />
                   </div>
@@ -138,6 +142,9 @@ export function FullPlayer() {
                 </div>
                 <ProgressBar className="mt-5 text-white/70 [--zn-range-fill:#fff]" />
                 <PlayerControls size="lg" className="mt-3" />
+                <div className="mt-5">
+                  <WaveFromTrack track={track} onNavigate={close} />
+                </div>
                 <div className="mt-4 hidden justify-center lg:flex">
                   <VolumeControl />
                 </div>

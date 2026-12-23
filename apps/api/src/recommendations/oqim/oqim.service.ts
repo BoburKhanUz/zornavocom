@@ -23,7 +23,7 @@ import { NeighboursStore } from '../neighbours.store';
 import { PopularityService } from '../popularity.service';
 import { RecommendationsService } from '../recommendations.service';
 import { DislikesService } from './dislikes.service';
-import { applyDeltas, feedbackDeltas, pickWithRelax, type Candidate, type Weights } from './oqim-ranking';
+import { applyDeltas, feedbackDeltas, pickWithRelax, seedDeltas, type Candidate, type Weights } from './oqim-ranking';
 
 type UserViewer = Viewer & { userId: string };
 
@@ -31,6 +31,10 @@ interface OqimSession {
   settings: OqimSettings;
   lastArtistId: string | null;
   createdAt: string;
+  /** "Shu trekdan to'lqin": urug' trek va uning ijrochilari (nomzod manbalari shu tomonga suriladi). */
+  seedTrackId?: string | null;
+  seedArtistIds?: string[];
+  seedGenreId?: string | null;
 }
 
 const MAX_SEEN = 3000;
@@ -106,12 +110,31 @@ export class OqimService {
   }
 
   // ---------------------------------------------------------------- sessiya
-  async start(settings: OqimSettings, limit: number | undefined, viewer: UserViewer): Promise<OqimBatch> {
+  async start(settings: OqimSettings, limit: number | undefined, viewer: UserViewer, seedTrackId?: string): Promise<OqimBatch> {
     const cfg = await this.settings.get('oqim_config');
+    // Urug' trek tinglovchiga ko'rinadigan bo'lishi shart (yashirin/18+ filtri/o'chirilgan — 404).
+    const seed = seedTrackId ? await this.prisma.track.findFirst({ where: { AND: [{ id: seedTrackId }, this.read.visibleTrackWhere(viewer)] }, select: META_SELECT }) : null;
+    if (seedTrackId && !seed) throw Errors.notFound('Trek topilmadi', 'TRACK_NOT_FOUND');
     await this.savePreferences(viewer.userId, settings);
     const sid = randomUUID();
+    const u = viewer.userId;
+    const ttl = cfg.sessionTtlHours * 3600;
     const session: OqimSession = { settings, lastArtistId: null, createdAt: new Date().toISOString() };
-    await this.redis.set(k.session(viewer.userId, sid), JSON.stringify(session), 'EX', cfg.sessionTtlHours * 3600);
+    if (seed) {
+      const c = toCandidate(seed, false);
+      session.seedTrackId = seed.id;
+      session.seedArtistIds = c.artistIds;
+      session.seedGenreId = c.genreId;
+      session.lastArtistId = c.primaryArtistId || null;
+      const w = seedDeltas(c, cfg);
+      // Urug' — joriy trek: to'plamga qayta kirmaydi, lekin unga fikr-mulohaza (complete/like) qabul qilinadi;
+      // ijobiy ro'yxat boshida — co-occurrence qo'shnilari shu trekdan olinadi.
+      const m = this.redis.multi().sadd(k.seen(u, sid), seed.id).expire(k.seen(u, sid), ttl).lpush(k.recent(u, sid), seed.id).expire(k.recent(u, sid), ttl);
+      m.lpush(k.positive(u, sid), seed.id).expire(k.positive(u, sid), ttl);
+      if (Object.keys(w).length) m.hset(k.weights(u, sid), w).expire(k.weights(u, sid), ttl);
+      await m.exec();
+    }
+    await this.redis.set(k.session(u, sid), JSON.stringify(session), 'EX', ttl);
     return this.batch(viewer, sid, session, cfg, limit ?? cfg.startBatchSize);
   }
 
@@ -145,7 +168,7 @@ export class OqimService {
       this.weights(u, sid),
     ]);
     const skip = new Set([...seen, ...excluded, ...disliked]);
-    const candidates = await this.candidates(viewer, sid, session.settings, cfg, skip);
+    const candidates = await this.candidates(viewer, sid, session.settings, cfg, skip, { artistIds: session.seedArtistIds ?? [], genreId: session.seedGenreId ?? null });
     const { picked, relaxed } = pickWithRelax(candidates, session.settings, cfg, weights, { limit, lastArtistId: session.lastArtistId });
     const ids = picked.map((p) => p.c.id);
     const tracks = await this.read.tracksByIds(ids, viewer);
@@ -168,10 +191,10 @@ export class OqimService {
       // Katalog tugadi: eski "ko'rilgan"larni tozalab (oxirgi 50 tasi qoladi) qayta aylanamiz — oqim to'xtamaydi.
       await this.resetSeen(u, sid);
       const more = await this.batch(viewer, sid, session, cfg, limit - tracks.length, true);
-      return { sessionId: sid, settings: session.settings, tracks: [...tracks, ...more.tracks], relaxed: [...new Set([...relaxed, ...more.relaxed])] };
+      return { ...more, tracks: [...tracks, ...more.tracks], relaxed: [...new Set([...relaxed, ...more.relaxed])] };
     }
     if ((await this.redis.scard(k.seen(u, sid))) > MAX_SEEN) await this.resetSeen(u, sid);
-    return { sessionId: sid, settings: session.settings, tracks, relaxed };
+    return { sessionId: sid, settings: session.settings, tracks, relaxed, seedTrackId: session.seedTrackId ?? null };
   }
 
   private async resetSeen(u: string, sid: string) {
@@ -182,7 +205,7 @@ export class OqimService {
   }
 
   // ---------------------------------------------------------------- nomzodlar
-  private async candidates(viewer: UserViewer, sid: string, s: OqimSettings, cfg: OqimConfig, skip: Set<string>): Promise<Candidate[]> {
+  private async candidates(viewer: UserViewer, sid: string, s: OqimSettings, cfg: OqimConfig, skip: Set<string>, seed: { artistIds: string[]; genreId: string | null } = { artistIds: [], genreId: null }): Promise<Candidate[]> {
     const u = viewer.userId;
     const pool = cfg.poolPerSource;
     const famCfg = cfg.familiarity[s.familiarity];
@@ -195,18 +218,20 @@ export class OqimService {
       this.redis.lrange(k.positive(u, sid), 0, 4),
     ]);
     const followedIds = followed.map((a) => a.id);
+    // Urug' trek ijrochilari — "top artistlar" va "o'xshash artistlar" manbalarining boshida.
+    const artistSeeds = [...new Set([...seed.artistIds, ...topArtists])];
     const moodSlugs = [...new Set([...(s.activity ? cfg.activities[s.activity].moodSlugs : []), ...s.moods.flatMap((m) => cfg.moods[m].moodSlugs)])];
     const moodIds = moodSlugs.length ? (await this.prisma.mood.findMany({ where: { slug: { in: moodSlugs }, isActive: true }, select: { id: true } })).map((m) => m.id) : [];
 
     const lists: Partial<Record<OqimSource, Promise<string[]>>> = {
       known: Promise.resolve(interleave(seeds.map((x) => x.trackId), liked.map((l) => l.trackId))),
-      top_artists: topArtists.length || followedIds.length
-        ? this.popularity.popularTrackIds({ days: 90, limit: pool, artistIds: [...new Set([...topArtists, ...followedIds])].slice(0, 20), excludeIds: exclude() })
+      top_artists: artistSeeds.length || followedIds.length
+        ? this.popularity.popularTrackIds({ days: 90, limit: pool, artistIds: [...new Set([...artistSeeds, ...followedIds])].slice(0, 20), excludeIds: exclude() })
         : Promise.resolve([]),
-      similar: this.similarTracks(topArtists.length ? topArtists : followedIds, pool, exclude()),
+      similar: this.similarTracks(artistSeeds.length ? artistSeeds : followedIds, pool, exclude()),
       neighbours: this.neighbourTracks([...positives, ...seeds.slice(0, 5).map((x) => x.trackId)], pool),
       new_releases: this.newReleases([...new Set([...followedIds, ...topArtists])], pool),
-      popular: this.popularTracks(moodIds, pool, exclude()),
+      popular: this.popularTracks(moodIds, pool, exclude(), seed.genreId),
       explore: this.exploreTracks(s, cfg, pool),
     };
     const resolved = await Promise.all(Object.entries(lists).map(async ([src, p]) => [src, ((await p) ?? []).filter((id) => !skip.has(id))] as const));
@@ -264,8 +289,10 @@ export class OqimService {
     return rows.map((r) => r.id);
   }
 
-  private async popularTracks(moodIds: string[], pool: number, exclude: string[]): Promise<string[]> {
+  private async popularTracks(moodIds: string[], pool: number, exclude: string[], seedGenreId: string | null = null): Promise<string[]> {
     const tagged = await Promise.all(moodIds.slice(0, 6).map((moodId) => this.popularity.popularTrackIds({ days: 28, limit: Math.ceil(pool / 2), moodId, excludeIds: exclude })));
+    // Urug' trek janri — kayfiyat teglari bilan bir qatorda.
+    if (seedGenreId) tagged.unshift(await this.popularity.popularTrackIds({ days: 28, limit: Math.ceil(pool / 2), genreId: seedGenreId, excludeIds: exclude }));
     const global = await this.popularity.popularTrackIds({ days: 7, limit: pool, excludeIds: exclude });
     return [...new Set([...interleave(...tagged), ...global])].slice(0, pool * 2);
   }

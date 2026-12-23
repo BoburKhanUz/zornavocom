@@ -137,6 +137,21 @@ tiklanadi.
 7. **Sessiya**: TTL — `sessionTtlHours`. Ko'rilgan treklar 3000 tagacha saqlanadi. Hovuz tugasa, ko'rilganlar
    ro'yxati tozalanadi va oxirgi 50 tasi qoldiriladi (yaqinda eshitilganlar takrorlanmasligi uchun).
 
+### "Shu trekdan to'lqin" (`seedTrackId`)
+
+`POST /oqim/start` ixtiyoriy `seedTrackId` qabul qiladi (pleyerdagi "Shu trekdan to'lqin" kartasi). Huquq —
+oddiy start bilan bir xil (`oqimCanPlay`; urug' sozlash hisoblanmaydi). Urug' trek tinglovchiga ko'rinishi shart
+(yashirin, o'chirilgan yoki 18+ filtri ostidagi — `404 TRACK_NOT_FOUND`). Sessiya boshida:
+
+- og'irliklar `oqim_config.seed` bo'yicha qo'yiladi: asosiy ijrochi (`artist`, feat. — yarmi), `genre`, kayfiyat
+  teglari (`mood`), tempo/energiya bucket'lari (`bucket`); keyingi fikr-mulohaza ularni odatdagidek so'ndiradi;
+- urug' "ko'rilgan" va "ijobiy" ro'yxatga yoziladi: to'plamga qayta kirmaydi, co-occurrence qo'shnilari undan olinadi,
+  unga `complete`/`like` signali qabul qilinadi (klient urug'ni joriy trek sifatida davom ettiradi);
+- nomzod manbalari: urug' ijrochilari "top artistlar" va "o'xshash artistlar" boshida, urug' janrining mashhur
+  treklari "mashhurlar" manbasida. Foydalanuvchi sozlamalari (filtrlar) odatdagidek amal qiladi.
+
+Javobda `seedTrackId` qaytadi; klient manba nomini "To'lqin: {trek}" deb ko'rsatadi.
+
 Doimiy "yoqmadi" ro'yxati radio, "Siz uchun" tavsiyalari, "Chunki siz tingladingiz" va Haftalik kashfiyotdan
 ham chiqarib tashlanadi.
 
@@ -159,7 +174,7 @@ ham chiqarib tashlanadi.
 | Kalit | Mazmuni |
 | --- | --- |
 | `oqim_access` | `premium` (standart) \| `tuning_premium` \| `all` — ommaviy kalit |
-| `oqim_config` | `startBatchSize` 10, `batchSize` 8, `sessionTtlHours` 6, `maxPerArtistPerBatch` 2, `earlySkipSec` 30, `feedback.*` (signal og'irliklari), `weightDecay` .92, `adaptationStrength` 1, `unknownPenalty` .4, `jitter` .15, `familiarity.*` (manba aralashmalari, `excludeHeardDays`), `poolPerSource` 120, `activities.*` / `moods.*` (tempo va energiya oraliqlari, `moodSlugs`), `languages` (til kodlari, `instrumentalHintMin` .7), `relaxOrder`, `minMatches` 3 |
+| `oqim_config` | `startBatchSize` 10, `batchSize` 8, `sessionTtlHours` 6, `maxPerArtistPerBatch` 2, `earlySkipSec` 30, `feedback.*` (signal og'irliklari), `seed` (urug' trek og'irliklari: artist 2, janr .8, kayfiyat .6, bucket .6), `weightDecay` .92, `adaptationStrength` 1, `unknownPenalty` .4, `jitter` .15, `familiarity.*` (manba aralashmalari, `excludeHeardDays`), `poolPerSource` 120, `activities.*` / `moods.*` (tempo va energiya oraliqlari, `moodSlugs`), `languages` (til kodlari, `instrumentalHintMin` .7), `relaxOrder`, `minMatches` 3 |
 | `audio_features_config` | `analyzeSeconds` 90, `bpmConfidenceMin` 0.3, `backfillBatch` 200 |
 | feature flag `listener.oqim` | Web va mobil klientda hero va amallarni yoqadi yoki o'chiradi |
 

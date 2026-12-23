@@ -68,7 +68,7 @@ function matches(t: SeedTrack, s: OqimSettings, groups: Set<OqimFilterGroup>): b
 
 export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
   let prefs: { settings: OqimSettings; updatedAt: string | null } = { settings: OQIM_DEFAULT_SETTINGS, updatedAt: null };
-  const sessions = new Map<string, { settings: OqimSettings; seen: Set<number>; excluded: Set<number> }>();
+  const sessions = new Map<string, { settings: OqimSettings; seen: Set<number>; excluded: Set<number>; seed: SeedTrack | null }>();
   const dislikes = new Map<string, string>();
   let seq = 0;
 
@@ -99,7 +99,10 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
       fresh = candidates;
     }
     // Aralashtirish (deterministik emas — har to'plam boshqacha) + ketma-ket bir artist bo'lmasin.
-    const shuffled = [...fresh].sort(() => Math.random() - 0.5);
+    // Urug' trek: shu artist, so'ng shu albom oldinda (haqiqiy og'irliklar — serverda).
+    const seed = s.seed;
+    const near = (t: SeedTrack) => (!seed ? 0 : (t.artists[0] === seed.artists[0] ? 2 : 0) + (t.album === seed.album ? 1 : 0) + (t.artists.some((a) => seed.artists.includes(a)) ? 0.5 : 0));
+    const shuffled = [...fresh].map((t) => ({ t, k: near(t) + Math.random() * 0.9 })).sort((a, b) => b.k - a.k).map((x) => x.t);
     const out: SeedTrack[] = [];
     for (const t of shuffled) {
       if (out.length >= limit) break;
@@ -107,7 +110,7 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
       out.push(t);
     }
     out.forEach((t) => s.seen.add(t.n));
-    return { sessionId: sid, settings: s.settings, tracks: out.map((t) => ctx.trackSummary(t.n)), relaxed };
+    return { sessionId: sid, settings: s.settings, tracks: out.map((t) => ctx.trackSummary(t.n)), relaxed, seedTrackId: s.seed ? ids.track(s.seed.n) : null };
   };
 
   return {
@@ -120,7 +123,7 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
         prefs = { settings, updatedAt: new Date().toISOString() };
         return prefs;
       }),
-    start: (input) =>
+    start: (input, seedTrackId) =>
       ctx.delay(() => {
         ctx.requireUser();
         requirePlay();
@@ -128,7 +131,9 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
         if (!isDefault(settings)) requireTune();
         prefs = { settings, updatedAt: new Date().toISOString() };
         const sid = `mock-oqim-${Date.now().toString(36)}-${++seq}`;
-        sessions.set(sid, { settings, seen: new Set(), excluded: new Set() });
+        const seed = seedTrackId ? (TRACKS.find((t) => ids.track(t.n) === seedTrackId) ?? ctx.fail(404, 'TRACK_NOT_FOUND', 'Track not found')) : null;
+        // Urug' — joriy trek: to'plamga kirmaydi.
+        sessions.set(sid, { settings, seen: new Set(seed ? [seed.n] : []), excluded: new Set(seed ? [seed.n] : []), seed });
         return batch(sid, 10);
       }),
     next: (sid) => ctx.delay(() => (ctx.requireUser(), requirePlay(), batch(sid, 8))),
