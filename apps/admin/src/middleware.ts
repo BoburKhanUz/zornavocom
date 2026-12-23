@@ -37,5 +37,5 @@ export function middleware(req: NextRequest) {
 // SEC2-N06: prefetch (RSC) so'rovlari ham middleware'dan o'tadi — CSP va xavfsizlik sarlavhalari har javobda.
 // Statik fayllar uchun sarlavhalar next.config `headers()` da.
 export const config = {
-  matcher: [{ source: '/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|health).*)' }],
+  matcher: [{ source: '/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-touch-icon.png|robots.txt|health).*)' }],
 };

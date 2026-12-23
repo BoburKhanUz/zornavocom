@@ -1,18 +1,55 @@
+import { useId } from 'react';
+import { zornavoMark as M, type LogoGradient } from '@zornavo/brand/logo-mark';
 import { cn } from '../lib/cn';
 
-/** Zornavo belgisi: oltin gradientli kvadrat ichida "Z". */
-export function ZornavoMark({ size = 32, className }: { size?: number; className?: string }) {
+function Gradient({ id, g }: { id: string; g: LogoGradient }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={cn('shrink-0', className)} aria-hidden>
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2}>
+      {g.stops.map(([offset, color]) => (
+        <stop key={offset} offset={offset} stopColor={color} />
+      ))}
+    </linearGradient>
+  );
+}
+
+/**
+ * ZoʻrNavo belgisi: oq lenta "Z" + oltin "Play" (tasdiqlangan logotip, `@zornavo/brand/logo-mark`).
+ * Shakl o'zgartirilmaydi va ichiga boshqa element qo'shilmaydi. Qora/to'q fon uchun.
+ */
+export function ZornavoMark({ size = 32, className }: { size?: number; className?: string }) {
+  // Har nusxaga alohida id: bir sahifada bir nechta belgi bo'lsa gradient/clip to'qnashmasin.
+  const p = `zn-${useId().replace(/:/g, '')}`;
+  return (
+    <svg width={size} height={size} viewBox={M.viewBox} className={cn('shrink-0', className)} aria-hidden>
       <defs>
-        <linearGradient id="zn-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#facc15" />
-          <stop offset="1" stopColor="#f59e0b" />
-        </linearGradient>
+        <clipPath id={`${p}-r`}>
+          <path fillRule="evenodd" d={M.ribbon.d} />
+        </clipPath>
+        <clipPath id={`${p}-gc`}>
+          <rect x={M.gold.clipX} y={0} width={M.size} height={M.size} />
+        </clipPath>
+        <Gradient id={`${p}-g`} g={M.gold.gradient} />
+        {M.facets.map((f, i) => (
+          <Gradient key={i} id={`${p}-f${i}`} g={f.gradient} />
+        ))}
       </defs>
-      <rect width="64" height="64" rx="16" fill="url(#zn-mark)" />
-      <path d="M20 20h24v5L27 39h17v5H20v-5l17-14H20z" fill="#09090b" />
+      <path clipPath={`url(#${p}-gc)`} fill={`url(#${p}-g)`} d={M.gold.d} />
+      <path fill={M.ribbon.fill} fillRule="evenodd" d={M.ribbon.d} />
+      <g clipPath={`url(#${p}-r)`}>
+        {M.facets.map((f, i) => (
+          <path key={i} fill={`url(#${p}-f${i})`} d={f.d} />
+        ))}
+      </g>
     </svg>
+  );
+}
+
+/** "ZoʻrNavo" yozuvi: Inter ExtraBold, ʻ (U+02BB) oltin rangda. */
+export function ZornavoWordmark({ className }: { className?: string }) {
+  return (
+    <span className={cn('font-extrabold tracking-tight text-fg', className)}>
+      Zo<span className="text-accent">ʻ</span>rNavo
+    </span>
   );
 }
 
@@ -21,7 +58,7 @@ export function BrandLockup({ product, className }: { product: string; className
     <span className={cn('flex items-center gap-2.5', className)}>
       <ZornavoMark size={30} />
       <span className="flex items-baseline gap-1.5">
-        <span className="text-[17px] font-extrabold tracking-tight text-fg">Zornavo</span>
+        <ZornavoWordmark className="text-[17px]" />
         <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">{product}</span>
       </span>
     </span>
