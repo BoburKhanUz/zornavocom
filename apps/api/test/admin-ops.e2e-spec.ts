@@ -173,8 +173,27 @@ describe('Admin operatsiyalari', () => {
     const act = await http({ method: 'PATCH', url: `/admin/ads/${campaignId}`, headers: bearer(ads.at), payload: { status: 'active' } });
     expect(act.statusCode).toBe(409);
     expect(act.json().code).toBe('NO_APPROVED_CREATIVE');
-    const cr = await http({ method: 'POST', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at), payload: { name: 'Audio 15s', format: 'audio', placements: ['between_tracks'], durationMs: 15000, status: 'approved' } });
+    // Faylsiz kreativni tasdiqlab bo'lmaydi (W26): avval fayl yuklanadi (presigned) va storage'da tasdiqlanadi.
+    const noFile = await http({ method: 'POST', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at), payload: { name: 'Audio 15s', format: 'audio', placements: ['between_tracks'], durationMs: 15000, status: 'approved' } });
+    expect(noFile.statusCode).toBe(409);
+    expect(noFile.json().code).toBe('CREATIVE_ASSET_REQUIRED');
+    const ticket = await http({ method: 'POST', url: '/admin/ads/creatives/upload', headers: bearer(ads.at), payload: { filename: 'spot.mp3', contentType: 'audio/mpeg', sizeBytes: 2048 } });
+    expect(ticket.statusCode).toBe(201);
+    const assetId = ticket.json().assetId as string;
+    const pendingFile = await http({ method: 'POST', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at), payload: { name: 'Audio 15s', format: 'audio', placements: ['between_tracks'], durationMs: 15000, assetId, status: 'approved' } });
+    expect(pendingFile.json().code).toBe('CREATIVE_ASSET_REQUIRED');
+    await prisma.mediaAsset.update({ where: { id: assetId }, data: { status: 'uploaded' } });
+    const cr = await http({ method: 'POST', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at), payload: { name: 'Audio 15s', format: 'audio', placements: ['between_tracks'], durationMs: 15000, assetId, status: 'approved' } });
     expect(cr.statusCode).toBe(201);
+    // Qoralama kreativ faylsiz yaratiladi, lekin faylsiz tasdiqlab bo'lmaydi; o'chirish (arxiv) ishlaydi.
+    const draft = await http({ method: 'POST', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at), payload: { name: 'Banner draft', format: 'banner', placements: ['home_banner'] } });
+    expect(draft.statusCode).toBe(201);
+    const approveDraft = await http({ method: 'PATCH', url: `/admin/ads/creatives/${draft.json().id}`, headers: bearer(ads.at), payload: { status: 'approved' } });
+    expect(approveDraft.json().code).toBe('CREATIVE_ASSET_REQUIRED');
+    expect((await http({ method: 'PATCH', url: `/admin/ads/creatives/${cr.json().id}`, headers: bearer(ads.at), payload: { assetId: null } })).json().code).toBe('CREATIVE_ASSET_REQUIRED');
+    expect((await http({ method: 'DELETE', url: `/admin/ads/creatives/${draft.json().id}`, headers: bearer(ads.at) })).statusCode).toBe(204);
+    expect((await http({ method: 'DELETE', url: `/admin/ads/creatives/${draft.json().id}`, headers: bearer(ads.at) })).statusCode).toBe(404);
+    expect((await http({ method: 'GET', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at) })).json().map((c: { id: string }) => c.id)).toEqual([cr.json().id]);
     expect((await http({ method: 'POST', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at), payload: { name: 'X', format: 'audio', placements: [] } })).statusCode).toBe(400);
     expect((await http({ method: 'POST', url: `/admin/ads/${campaignId}/creatives`, headers: bearer(ads.at), payload: { name: 'X1', format: 'banner', placements: ['home_banner'], assetId: '00000000-0000-7000-8000-000000000000' } })).json().code).toBe('ASSET_INVALID');
     expect((await http({ method: 'PATCH', url: `/admin/ads/${campaignId}`, headers: bearer(ads.at), payload: { status: 'active' } })).json().status).toBe('active');

@@ -1,9 +1,11 @@
 'use client';
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileArchive, FileSpreadsheet, PartyPopper, Play, XCircle } from 'lucide-react';
-import { Badge, Button, Callout, Card, CardBody, CardHeader, FileDrop, PageHeader, Progress, Stepper, cn, downloadBlob, downloadCsv, formatBytes } from '@zornavo/panel-ui';
+import { Badge, Button, Callout, Card, CardBody, CardHeader, FileDrop, PageHeader, Progress, Stepper, cn, downloadBlob, downloadCsv, formatBytes, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { getApi } from '@/lib/api';
+import { getApi, isMockMode } from '@/lib/api';
+import { errorText } from '@/lib/api-ext/error-text';
+import { ImportJobLookup, ImportJobStatus } from './job-status';
 import { parseCsv, SAMPLE_CSV, validateImport, type ImportIssue, type ImportReport } from '@/lib/bulk-import';
 
 export default function ImportPage() {
@@ -15,6 +17,7 @@ export default function ImportPage() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [progress, setProgress] = useState(0);
   const [done, setDone] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
   const issueText = (i: ImportIssue) => {
     const [code, row] = i.message.split(':');
     return t(`import.issues.${code as 'required'}`, { row: row ?? '' });
@@ -32,10 +35,16 @@ export default function ImportPage() {
       setProgress(i / 20);
     }
     // API CSV'ni qayta tekshiradi (ISRC, artist, janr) va qoralama treklar yaratadi
-    await api.action('catalog.import', { target: csv?.name, rows: n, csv: csv?.text, dryRun: false });
-    setDone(true);
+    try {
+      const r = (await api.action('catalog.import', { target: csv?.name, rows: n, csv: csv?.text, dryRun: false })) as { ok: true; jobId?: string };
+      setJobId(r.jobId ?? (isMockMode() ? 'job_mock' : null));
+      setDone(true);
+    } catch (e) {
+      toast.error(errorText(e, t));
+      setStep(1);
+    }
   };
-  const reset = () => { setStep(0); setCsv(null); setZip(null); setReport(null); setProgress(0); setDone(false); };
+  const reset = () => { setJobId(null); setStep(0); setCsv(null); setZip(null); setReport(null); setProgress(0); setDone(false); };
   const steps = [{ id: 'files', label: t('import.step1') }, { id: 'check', label: t('import.step2') }, { id: 'run', label: t('import.step3') }];
   const importable = (report?.ok ?? 0) + (report?.warnings ?? 0);
 
@@ -109,6 +118,10 @@ export default function ImportPage() {
             {done && <Button onClick={reset}>{t('import.again')}</Button>}
           </CardBody>
         </Card>
+      )}
+      {step === 2 && done && jobId && <ImportJobStatus jobId={jobId} />}
+      {step === 0 && (
+        <ImportJobLookup />
       )}
     </>
   );

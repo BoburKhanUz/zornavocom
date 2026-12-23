@@ -10,6 +10,7 @@ import {
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
+import { ItemActivityCard } from './item-activity';
 
 const TYPE_ICON = { track: Music, album: Disc3, video: Video, comment: MessageSquare, profile: UserCircle2 } as const;
 type Filter = 'all' | ModerationItem['type'];
@@ -225,6 +226,7 @@ export default function ModerationPage() {
                   <CardBody><Diff item={active} /></CardBody>
                 </Card>
               </div>
+              <ItemActivityCard itemId={active.id} assignedTo={(active as { assignedTo?: string | null }).assignedTo} lockedUntil={(active as { lockedUntil?: string | null }).lockedUntil} />
             </div>
           )}
         </div>

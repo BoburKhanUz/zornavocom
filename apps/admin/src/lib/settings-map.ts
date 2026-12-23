@@ -61,6 +61,22 @@ export function toApprovalRequest(v: Record<string, unknown>): ApprovalRequest {
   };
 }
 
+/** Tasdiqlangan amalning bir martalik natijasi (xodim 2FA enrolment tokeni — `admins.create`, `staff.mfa_reset`). */
+export interface OneTimeEnrolment {
+  token: string;
+  expiresAt: string;
+}
+
+/**
+ * Approve javobidagi `result.enrolment` ni ajratib oladi. Token faqat bir marta keladi — UI uni bir martalik
+ * dialogda ko'rsatadi va keshga (React Query) yozmaydi.
+ */
+export function approvalEnrolment(v: Record<string, unknown>): OneTimeEnrolment | null {
+  const r = v.result as { enrolment?: { token?: unknown; expiresAt?: unknown } } | undefined;
+  const e = r?.enrolment;
+  return e && typeof e.token === 'string' && typeof e.expiresAt === 'string' ? { token: e.token, expiresAt: e.expiresAt } : null;
+}
+
 /** PUT /admin/settings/:key javobi: 200 — qo'llandi, 202 — tasdiq kutilmoqda. */
 export interface SettingsUpdateResult {
   applied: string[];

@@ -1,14 +1,17 @@
 'use client';
-import { BadgeCheck, Building2, Check, FileText, Mic2, X, Zap } from 'lucide-react';
+import { useState } from 'react';
+import { BadgeCheck, Building2, Check, FileSearch, FileText, Mic2, X, Zap } from 'lucide-react';
 import { Badge, Button, PageHeader, StatusBadge, Switch, Tabs, TabsContent, TabsList, TabsTrigger, formatCompact, formatDate, formatRelative, type FilterDef } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { useUpdateRow } from '@/lib/hooks';
 import { ResourceTable } from '@/components/resource-table';
 import type { ApplicationRow } from '@/lib/mock-data';
+import { ApplicationReviewSheet, type ReviewApplication } from './application-review';
+import { LabelArtistsCard } from './label-artists';
 
 export default function ArtistsPage() {
   const { t, locale } = useT();
-  const updApp = useUpdateRow('applications');
+  const [review, setReview] = useState<ReviewApplication | null>(null);
   const updClaim = useUpdateRow('claims');
   const updArtist = useUpdateRow('catalogArtists');
   const undo = t('common.undo');
@@ -38,13 +41,12 @@ export default function ArtistsPage() {
               { id: 'date', header: t('cols.created'), sortValue: (a) => a.submittedAt, cell: (a) => formatRelative(a.submittedAt, locale) },
               { id: 'status', header: t('cols.status'), cell: (a) => <StatusBadge status={a.status} /> },
             ]}
-            rowActions={(a) => a.status === 'pending' && (
-              <span className="flex gap-1">
-                <Button size="sm" onClick={() => updApp(a.id, { status: 'approved' }, { message: t('artists.approved'), undoLabel: undo, before: { status: 'pending' } })}><Check /> {t('artists.approve')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => updApp(a.id, { status: 'rejected' }, { message: t('artists.rejectedMsg'), undoLabel: undo, before: { status: 'pending' } })}><X /> {t('artists.reject')}</Button>
-              </span>
+            onRowClick={(a) => setReview(a as ReviewApplication)}
+            rowActions={(a) => (
+              <Button size="sm" variant={a.status === 'pending' ? 'primary' : 'ghost'} onClick={() => setReview(a as ReviewApplication)}><FileSearch /> {a.status === 'pending' ? t('xGaps.review.open') : t('xGaps.review.view')}</Button>
             )}
           />
+          <ApplicationReviewSheet app={review} onClose={() => setReview(null)} />
         </TabsContent>
         <TabsContent value="artists">
           <ResourceTable
@@ -75,6 +77,7 @@ export default function ArtistsPage() {
               { id: 'status', header: t('cols.status'), cell: (l) => <StatusBadge status={l.status} /> },
             ]}
           />
+          <LabelArtistsCard />
         </TabsContent>
         <TabsContent value="claims">
           <ResourceTable

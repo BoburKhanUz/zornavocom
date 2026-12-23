@@ -1,12 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { FileCheck2, FileWarning, Plus, Trash2, Upload } from 'lucide-react';
 import { AD_CREATIVE_FORMATS, AD_PLACEMENTS, type AdCampaign } from '@zornavo/shared';
-import { Badge, Button, Dialog, DialogContent, Field, Input, KpiCard, Select, Skeleton, StatusBadge, TimeSeriesChart, formatCompact, formatPercent, toast } from '@zornavo/panel-ui';
+import { Badge, Button, ConfirmDialog, Dialog, DialogContent, Field, Input, KpiCard, Progress, Select, Skeleton, StatusBadge, TimeSeriesChart, Tooltip, formatCompact, formatPercent, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { opsApi } from '@/lib/api-ext/ops';
 import { errorText } from '@/lib/api-ext/error-text';
+import { gapsApi } from '@/lib/api-ext/gaps';
+import { CREATIVE_ACCEPT, creativeFileError } from '@/lib/creative-file';
 
 /** Kampaniya tafsilotlari: statistika (ko'rishlar/bosishlar kunlar bo'yicha) va kreativlar (qo'shish, tasdiqlash). */
 export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClose: () => void }) {
@@ -16,23 +18,70 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
   const stats = useQuery({ queryKey: ['ad-stats', id], queryFn: () => opsApi().adStats(id, 30), enabled: !!ad });
   const creatives = useQuery({ queryKey: ['ad-creatives', id], queryFn: () => opsApi().creatives(id), enabled: !!ad });
   const [form, setForm] = useState({ name: '', format: 'audio' as (typeof AD_CREATIVE_FORMATS)[number], placement: 'between_tracks' as (typeof AD_PLACEMENTS)[number], durationSec: '15' });
-  const add = async () => {
+  // Kreativ fayli: presigned yuklash (POST /admin/ads/creatives/upload) → asset ID kreativga biriktiriladi.
+  const [file, setFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [remove, setRemove] = useState<{ id: string; name: string } | null>(null);
+  const fileErr = file ? creativeFileError(form.format, file) : null;
+  const refresh = () => qc.invalidateQueries({ queryKey: ['ad-creatives', id] });
+  const uploadFile = async (f: File) => {
+    setProgress(0);
     try {
-      await opsApi().createCreative(id, { name: form.name.trim(), format: form.format, placements: [form.placement], durationMs: form.format === 'audio' || form.format === 'video' ? Number(form.durationSec) * 1000 : null, status: 'in_review' });
+      return await gapsApi().uploadCreative(f, (p) => setProgress(p));
+    } finally {
+      setProgress(null);
+    }
+  };
+  const add = async () => {
+    if (fileErr) return;
+    setBusy('add');
+    try {
+      const assetId = file ? await uploadFile(file) : null;
+      await opsApi().createCreative(id, { name: form.name.trim(), format: form.format, placements: [form.placement], durationMs: form.format === 'audio' || form.format === 'video' ? Number(form.durationSec) * 1000 : null, assetId, status: 'in_review' });
       setForm({ ...form, name: '' });
-      await qc.invalidateQueries({ queryKey: ['ad-creatives', id] });
+      setFile(null);
+      await refresh();
       toast.success(t('common.created'));
     } catch (e) {
       toast.error(errorText(e, t));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const replaceFile = async (cid: string, format: (typeof AD_CREATIVE_FORMATS)[number], f: File) => {
+    const err = creativeFileError(format, f);
+    if (err) return toast.error(t(`xGaps.creatives.${err}`));
+    setBusy(cid);
+    try {
+      const assetId = await uploadFile(f);
+      await opsApi().updateCreative(cid, { assetId });
+      await refresh();
+      toast.success(t('xGaps.creatives.fileSaved'));
+    } catch (e) {
+      toast.error(errorText(e, t));
+    } finally {
+      setBusy(null);
     }
   };
   const approve = async (cid: string) => {
     try {
       await opsApi().updateCreative(cid, { status: 'approved' });
-      await qc.invalidateQueries({ queryKey: ['ad-creatives', id] });
+      await refresh();
     } catch (e) {
       toast.error(errorText(e, t));
     }
+  };
+  const archive = async () => {
+    if (!remove) return;
+    try {
+      await gapsApi().deleteCreative(remove.id);
+      await refresh();
+      toast.success(t('xGaps.creatives.deleted'));
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
+    setRemove(null);
   };
   const s = stats.data;
   return (
@@ -58,19 +107,39 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
               <span className="min-w-0 flex-1 truncate text-fg">{c.name}</span>
               <Badge>{t(`ads.types.${c.format}`)}</Badge>
               <span className="text-xs text-fg-subtle">{c.placements.map((p) => t(`xOps.ads.placements.${p}`)).join(', ')}</span>
+              {c.assetId
+                ? <span className="inline-flex items-center gap-1 text-xs text-emerald-300"><FileCheck2 className="size-3.5" /> {t('xGaps.creatives.hasFile')}</span>
+                : <span className="inline-flex items-center gap-1 text-xs text-amber-300"><FileWarning className="size-3.5" /> {t('xGaps.creatives.noFile')}</span>}
               <StatusBadge status={c.status} />
-              {c.status !== 'approved' && <Button size="sm" variant="secondary" onClick={() => void approve(c.id)}>{t('xOps.ads.approve')}</Button>}
+              <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs text-fg-muted hover:bg-bg-hover hover:text-fg" aria-label={`${t('xGaps.creatives.replace')}: ${c.name}`}>
+                <Upload className="size-3.5" /> {busy === c.id ? t('xGaps.common.uploading') : c.assetId ? t('xGaps.creatives.replace') : t('xGaps.creatives.upload')}
+                <input type="file" className="sr-only" accept={CREATIVE_ACCEPT[c.format]} disabled={busy !== null} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void replaceFile(c.id, c.format, f); }} />
+              </label>
+              {c.status !== 'approved' && (c.assetId
+                ? <Button size="sm" variant="secondary" onClick={() => void approve(c.id)}>{t('xOps.ads.approve')}</Button>
+                : <Tooltip content={t('xGaps.creatives.needFile')}><span><Button size="sm" variant="secondary" disabled>{t('xOps.ads.approve')}</Button></span></Tooltip>)}
+              <Button size="sm" variant="danger-ghost" aria-label={`${t('xGaps.creatives.delete')}: ${c.name}`} onClick={() => setRemove({ id: c.id, name: c.name })}><Trash2 /></Button>
             </li>
           ))}
           {creatives.data && !creatives.data.length && <li className="px-4 py-3 text-sm text-fg-subtle">{t('xOps.ads.noCreatives')}</li>}
         </ul>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px_170px_90px_auto] sm:items-end">
+        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px_170px_90px] sm:items-end">
           <Field label={t('cols.name')}><Input value={form.name} maxLength={200} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Field label={t('cols.type')}><Select value={form.format} onValueChange={(v) => setForm({ ...form, format: v as typeof form.format })} options={AD_CREATIVE_FORMATS.map((f) => ({ value: f, label: t(`ads.types.${f}`) }))} /></Field>
           <Field label={t('xOps.ads.placement')}><Select value={form.placement} onValueChange={(v) => setForm({ ...form, placement: v as typeof form.placement })} options={AD_PLACEMENTS.map((p) => ({ value: p, label: t(`xOps.ads.placements.${p}`) }))} /></Field>
           <Field label={t('xOps.ads.seconds')}><Input inputMode="numeric" value={form.durationSec} onChange={(e) => setForm({ ...form, durationSec: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></Field>
-          <Button disabled={form.name.trim().length < 2} onClick={() => void add()}><Plus /> {t('common.create')}</Button>
         </div>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Field className="flex-1" label={t('xGaps.creatives.file')} hint={t(`xGaps.creatives.hint.${form.format}`)} error={fileErr ? t(`xGaps.creatives.${fileErr}`) : undefined}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-fg-muted hover:border-accent/50">
+              <Upload className="size-4" /> <span className="truncate">{file?.name ?? t('xGaps.common.chooseFile')}</span>
+              <input type="file" className="sr-only" accept={CREATIVE_ACCEPT[form.format]} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+          </Field>
+          <Button disabled={form.name.trim().length < 2 || !!fileErr || busy !== null} loading={busy === 'add'} onClick={() => void add()}><Plus /> {t('common.create')}</Button>
+        </div>
+        {progress !== null && <Progress className="mt-3" value={progress} label={t('xGaps.common.uploading')} />}
+        <ConfirmDialog open={!!remove} onOpenChange={(o) => !o && setRemove(null)} title={`${t('xGaps.creatives.delete')}: ${remove?.name ?? ''}`} description={t('xGaps.creatives.deleteHint')} confirmLabel={t('xGaps.creatives.delete')} cancelLabel={t('common.cancel')} onConfirm={() => void archive()} />
       </DialogContent>
     </Dialog>
   );

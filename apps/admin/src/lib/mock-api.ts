@@ -94,7 +94,11 @@ export function mockApi(): AdminApi {
       if (req.requestedBy === me().id) return mockError(403, 'FOUR_EYES', 'Cannot approve own request');
       db.approvals[i] = { ...req, status: approve ? 'approved' : 'rejected', decidedBy: me().id };
       audit(approve ? 'approval.approve' : 'approval.reject', id);
-      return mockDelay(db.approvals[i]!);
+      // Xodim 2FA amallari tasdiqlansa — bir martalik enrolment tokeni (haqiqiy API kabi faqat shu javobda).
+      const enrolment = approve && (req.action === 'admins.create' || req.action === 'staff.mfa_reset')
+        ? { token: `zv-enrol-${Math.random().toString(36).slice(2, 8)}-MOCK-${Math.random().toString(36).slice(2, 8)}`, expiresAt: new Date(Date.now() + 86_400_000).toISOString() }
+        : undefined;
+      return mockDelay({ ...db.approvals[i]!, ...(enrolment ? { enrolment } : {}) });
     },
     settings: async () => mockDelay(structuredClone(settings)),
     updateSettings: async (changes) => {

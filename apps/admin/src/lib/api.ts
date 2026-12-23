@@ -10,13 +10,15 @@ import { createApiClient, publicEnv } from '@zornavo/panel-ui';
 import type { resources } from './mock-api';
 import type { Persona } from './mock-constants';
 import { contentApi, isContentResource, type ViewAsData } from './content-api';
-import { fromApiSettings, toApprovalRequest, type SettingChange, type SettingsUpdateResult } from './settings-map';
+import { approvalEnrolment, fromApiSettings, toApprovalRequest, type OneTimeEnrolment, type SettingChange, type SettingsUpdateResult } from './settings-map';
 
 /** POST /auth/mfa/totp/setup javobi (QR uchun otpauthUrl; secret faqat ekranda ko'rsatiladi). */
 export interface TotpSetup {
   secret: string;
   otpauthUrl: string;
 }
+
+export type ApprovalDecision = ApprovalRequest & { enrolment?: OneTimeEnrolment };
 
 export type Resources = { [K in keyof typeof resources]: (typeof resources)[K] };
 export type ResourceKey = keyof Resources;
@@ -45,7 +47,8 @@ export interface AdminApi {
   action(name: string, payload?: Record<string, unknown>): Promise<{ ok: true }>;
   /** To'rt ko'z: so'rov yaratadi, ikkinchi admin tasdiqlagach kuchga kiradi. */
   requestApproval(action: FourEyesAction, summary: string, payload?: unknown): Promise<ApprovalRequest>;
-  decideApproval(id: string, approve: boolean): Promise<ApprovalRequest>;
+  /** Tasdiqlashda `enrolment` — bir martalik xodim 2FA tokeni (faqat shu javobda keladi, saqlanmaydi). */
+  decideApproval(id: string, approve: boolean): Promise<ApprovalDecision>;
   /** Moderatsiya: tinglash uchun qisqa muddatli imzolangan havola (faqat haqiqiy API; mock'da yo'q). */
   previewUrl?(moderationItemId: string): Promise<string | null>;
   /** Foydalanuvchi ko'zi bilan (faqat o'qish, audit). Faqat haqiqiy API; mock'da sahifa namunani ko'rsatadi. */
@@ -118,8 +121,11 @@ function realApi(): AdminApi {
     },
     previewUrl: (id) => content.previewUrl(id),
     viewAs: (id, reason) => content.viewAs(id, reason),
-    decideApproval: async (id, approve) =>
-      toApprovalRequest(await c.post<Record<string, unknown>>(`/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, {})),
+    decideApproval: async (id, approve) => {
+      const raw = await c.post<Record<string, unknown>>(`/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, {});
+      const enrolment = approvalEnrolment(raw);
+      return { ...toApprovalRequest(raw), ...(enrolment ? { enrolment } : {}) };
+    },
     settings: async () => fromApiSettings(await c.get<Record<string, unknown>>('/admin/settings')),
     updateSettings: async (changes, reason) => {
       const result: SettingsUpdateResult = { applied: [], pending: [] };
@@ -151,4 +157,5 @@ export function getApi(): AdminApi {
   return instance;
 }
 export type { ViewAsData } from './content-api';
+export type { OneTimeEnrolment } from './settings-map';
 export { DEMO_LOGIN, MOCK_TOTP, PERSONAS, type Persona } from './mock-constants';

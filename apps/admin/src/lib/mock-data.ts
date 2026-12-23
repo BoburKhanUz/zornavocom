@@ -278,11 +278,12 @@ export const roles: AdminRole[] = [
   { id: 'custom_auditor', name: 'Auditor', description: 'Moliya va audit jurnalini faqat ko‘rish', builtin: false, permissions: ['dashboard.view', 'billing.read', 'royalty.read', 'audit.read'], memberCount: 1 },
 ];
 export interface AdminAccountRow { id: string; displayName: string; email: string; roleIds: string[]; totp: boolean; lastLoginAt: string; status: 'active' | 'inactive' }
-export const adminAccounts: AdminAccountRow[] = ADMIN_ACCOUNTS.map((a, i) => ({ ...a, totp: true, lastLoginAt: ago(i * 400 + 3), status: i === 4 ? 'inactive' : 'active' }));
+export const adminAccounts: AdminAccountRow[] = ADMIN_ACCOUNTS.map((a, i) => ({ ...a, totp: i !== 3, lastLoginAt: ago(i * 400 + 3), status: i === 4 ? 'inactive' : 'active' }));
 export interface LoginEvent { id: string; admin: string; ip: string; location: string; device: string; result: 'success' | 'failed'; reason: string | null; at: string }
 export const logins: LoginEvent[] = Array.from({ length: 30 }, (_, i) => { const failed = i % 7 === 3; return { id: id('lg', i + 1), admin: ADMIN_ACCOUNTS[i % 5]!.email, ip: failed && i % 2 ? `185.220.${int(100, 200)}.${int(1, 254)}` : `213.230.${int(64, 127)}.${int(1, 254)}`, location: failed && i % 2 ? 'Germaniya (Tor)' : 'Toshkent, UZ', device: pick(['Chrome · macOS', 'Firefox · Windows', 'Safari · macOS', 'Chrome · Linux']), result: failed ? 'failed' : 'success', reason: failed ? pick(['TOTP noto‘g‘ri', 'Parol noto‘g‘ri', 'IP ro‘yxatda yo‘q']) : null, at: ago(i * 130 + 2) }; });
 export const approvals: ApprovalRequest[] = [
   { id: 'apr_1', action: 'royalties.approve', summary: '2026-11 royalti: 4 812 000 tinglash, fond 0 so‘m (bepul rejim)', requestedBy: 'adm_2', requestedAt: ago(90), status: 'pending', decidedBy: null },
+  { id: 'apr_5', action: 'admins.create', summary: 'Yangi admin: Sitora Mirzayeva (Qo‘llab-quvvatlash)', requestedBy: 'adm_2', requestedAt: ago(45), status: 'pending', decidedBy: null },
   { id: 'apr_2', action: 'roles.grant', summary: 'Sitora Mirzayeva → “Moliya bo‘limi” roli', requestedBy: 'adm_1', requestedAt: ago(300), status: 'pending', decidedBy: null },
   { id: 'apr_3', action: 'settings.update', summary: 'Soatlik o‘tkazish limiti: 6 → 8', requestedBy: 'adm_5', requestedAt: ago(60 * 24), status: 'approved', decidedBy: 'adm_1' },
   { id: 'apr_4', action: 'ip_allowlist.update', summary: '+ 84.54.70.0/24 (Samarqand ofisi)', requestedBy: 'adm_2', requestedAt: ago(60 * 24 * 3), status: 'rejected', decidedBy: 'adm_5' },

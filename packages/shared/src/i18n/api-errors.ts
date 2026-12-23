@@ -67,6 +67,7 @@ const T = {
   CONTRACT_TEXT_CHANGED: ['Shartnoma matni o‘zgargan — qaytadan boshlang', 'Текст договора изменился — начните заново', 'The contract text has changed — please start again'],
   CONTRACT_TEXT_INTEGRITY: ['Shartnoma matnini tekshirib bo‘lmadi. Qo‘llab-quvvatlashga murojaat qiling', 'Не удалось проверить текст договора. Обратитесь в поддержку', 'The contract text could not be verified. Please contact support'],
   CONTRACT_VERSION_NOT_CURRENT: ['Bu versiya hozir kuchda emas — amaldagi versiyani imzolang', 'Эта версия больше не действует — подпишите актуальную', 'This version is no longer current — please sign the latest one'],
+  CREATIVE_ASSET_REQUIRED: ['Tasdiqlash uchun avval kreativ faylini yuklang', 'Чтобы одобрить, сначала загрузите файл креатива', 'Upload the creative file before approving it'],
   CSRF_INVALID: ['Sessiya eskirgan. Sahifani yangilang', 'Сессия устарела. Обновите страницу', 'Your session is out of date. Please refresh the page'],
   DATA_EXPORT_COOLDOWN: ['Ma’lumotlar eksportini keyinroq so‘rang', 'Запросите экспорт данных позже', 'Please request a data export later'],
   DATA_EXPORT_IN_PROGRESS: ['Eksport so‘rovi allaqachon jarayonda', 'Запрос на экспорт уже обрабатывается', 'An export request is already in progress'],

@@ -1,11 +1,13 @@
 'use client';
 import { useState } from 'react';
-import { ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
+import { KeyRound, RotateCcw, ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
 import { BUILTIN_ADMIN_ROLES, type BuiltinAdminRole } from '@zornavo/shared';
-import { Badge, Button, ConfirmDialog, Dialog, DialogContent, Field, Input, PageHeader, Select, StatusBadge, formatRelative, toast, useStepUp } from '@zornavo/panel-ui';
+import { Badge, Button, Callout, ConfirmDialog, Dialog, DialogContent, Field, Input, PageHeader, Select, StatusBadge, Textarea, formatRelative, toast, useStepUp } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { useInvalidate, useResource } from '@/lib/hooks';
 import { opsApi } from '@/lib/api-ext/ops';
+import { gapsApi } from '@/lib/api-ext/gaps';
+import { OneTimeSecretDialog, type OneTimeSecret } from '@/components/one-time-secret';
 import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
@@ -21,6 +23,38 @@ export default function AdminsPage() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<string>('');
   const [disable, setDisable] = useState<AdminAccountRow | null>(null);
+  // Xodim 2FA: bir martalik enrolment tokeni (faqat holatda) va yo'qolgan qurilma uchun tiklash so'rovi.
+  const [secret, setSecret] = useState<OneTimeSecret | null>(null);
+  const [reset, setReset] = useState<AdminAccountRow | null>(null);
+  const [resetReason, setResetReason] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const issueToken = async (a: AdminAccountRow) => {
+    if (!(await stepUp('admins.create'))) return;
+    setBusy(a.id);
+    try {
+      const r = await gapsApi().issueEnrolmentToken(a.id);
+      setSecret({ subject: a.displayName, token: r.token, expiresAt: r.expiresAt });
+    } catch (e) {
+      toast.error(errorText(e, t));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const requestReset = async () => {
+    if (!reset || resetReason.trim().length < 10 || !(await stepUp('admins.create'))) return;
+    setBusy(reset.id);
+    try {
+      await gapsApi().requestStaffMfaReset(reset.id, resetReason.trim());
+      toast.success(t('xOps.approvalSent'), { description: t('xGaps.staffMfa.resetSent') });
+      setReset(null);
+      setResetReason('');
+      await invalidate('approvals');
+    } catch (e) {
+      toast.error(errorText(e, t));
+    } finally {
+      setBusy(null);
+    }
+  };
   const isPhone = /^\+998\d{9}$/.test(email);
   const emailOk = isPhone || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   // Real API rol UUID'larini qaytaradi; o'rnatilgan rollar uchun tarjima, boshqalari uchun nom.
@@ -36,7 +70,7 @@ export default function AdminsPage() {
     try {
       await opsApi().createAdmin({ ...(isPhone ? { phone: email } : { email }), roleIds: [selectedRole] });
       setInvite(false); setEmail('');
-      toast.success(t('admins.invited'), { description: t('settings.fourEyes') });
+      toast.success(t('admins.invited'), { description: t('xGaps.staffMfa.inviteHint') });
       await invalidate('approvals');
     } catch (e) {
       toast.error(errorText(e, t));
@@ -56,7 +90,14 @@ export default function AdminsPage() {
           { id: 'login', header: t('cols.lastLogin'), sortValue: (a) => a.lastLoginAt, cell: (a) => (a.lastLoginAt ? formatRelative(a.lastLoginAt, locale) : '—'), hideOnMobile: true },
           { id: 'status', header: t('cols.status'), cell: (a) => <StatusBadge status={a.status} /> },
         ]}
-        rowActions={(a) => can('admins.manage') && a.id !== me.id && a.status === 'active' && <Button size="sm" variant="danger-ghost" onClick={() => setDisable(a)}><UserMinus /> {t('admins.disable')}</Button>}
+        rowActions={(a) => can('admins.manage') && a.id !== me.id && a.status === 'active' && (
+          <span className="flex flex-wrap gap-1">
+            {a.totp
+              ? <Button size="sm" variant="ghost" disabled={busy === a.id} onClick={() => { setReset(a); setResetReason(''); }}><RotateCcw /> {t('xGaps.staffMfa.reset')}</Button>
+              : <Button size="sm" variant="secondary" loading={busy === a.id} onClick={() => void issueToken(a)}><KeyRound /> {t('xGaps.staffMfa.issue')}</Button>}
+            <Button size="sm" variant="danger-ghost" onClick={() => setDisable(a)}><UserMinus /> {t('admins.disable')}</Button>
+          </span>
+        )}
       />
       <Dialog open={invite} onOpenChange={setInvite}>
         <DialogContent title={t('admins.invite')} description={t('settings.fourEyes')} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setInvite(false)}>{t('common.cancel')}</Button><Button disabled={!emailOk || !selectedRole} onClick={() => void sendInvite()}>{t('admins.invite')}</Button></>}>
@@ -66,6 +107,22 @@ export default function AdminsPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <Dialog open={!!reset} onOpenChange={(o) => !o && setReset(null)}>
+        <DialogContent
+          title={`${t('xGaps.staffMfa.resetTitle')}: ${reset?.displayName ?? ''}`}
+          description={t('settings.fourEyes')}
+          closeLabel={t('common.close')}
+          footer={<><Button variant="secondary" onClick={() => setReset(null)}>{t('common.cancel')}</Button><Button variant="danger" disabled={resetReason.trim().length < 10} loading={!!reset && busy === reset.id} onClick={() => void requestReset()}><RotateCcw /> {t('xGaps.staffMfa.resetSubmit')}</Button></>}
+        >
+          <div className="grid gap-4">
+            <Callout tone="warning">{t('xGaps.staffMfa.resetWarning')}</Callout>
+            <Field label={t('xGaps.common.reason')} hint={t('xGaps.staffMfa.reasonHint')} error={resetReason && resetReason.trim().length < 10 ? t('xGaps.common.reasonMin', { n: 10 }) : undefined}>
+              <Textarea rows={3} maxLength={1000} value={resetReason} onChange={(e) => setResetReason(e.target.value)} />
+            </Field>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <OneTimeSecretDialog secret={secret} onClose={() => setSecret(null)} />
       <ConfirmDialog open={!!disable} onOpenChange={(o) => !o && setDisable(null)} title={`${t('admins.disable')}: ${disable?.displayName ?? ''}`} confirmLabel={t('admins.disable')} cancelLabel={t('common.cancel')} onConfirm={async () => { if (!disable || !(await stepUp('roles.change'))) return; try { const r = await opsApi().deactivateAdmin(disable.id); toast.success(r && 'approvalRequired' in r ? t('xOps.approvalSent') : t('admins.disabled')); await invalidate('admins'); } catch (e) { toast.error(errorText(e, t)); } setDisable(null); }} />
     </>
   );

@@ -1,11 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FileSignature, Send } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Field, PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, formatDate, formatDateTime, formatNumber, toast } from '@zornavo/panel-ui';
+import { FileSignature, PenLine, Send, ShieldCheck } from 'lucide-react';
+import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Dialog, DialogContent, Field, PageHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, formatDate, formatDateTime, formatNumber, toast, useStepUp } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
-import { useResource } from '@/lib/hooks';
+import { useInvalidate, useResource } from '@/lib/hooks';
+import { gapsApi } from '@/lib/api-ext/gaps';
+import { errorText } from '@/lib/api-ext/error-text';
+import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
 import type { ContractTemplate } from '@/lib/mock-data';
 
@@ -48,9 +51,35 @@ function TemplateEditor({ tpl }: { tpl: ContractTemplate }) {
   );
 }
 
+type SigExtra = { countersignedAt?: string | null; revoked?: boolean };
+
 export default function ContractsPage() {
   const { t, locale } = useT();
+  const { can } = useSession();
+  const stepUp = useStepUp();
+  const invalidate = useInvalidate();
   const q = useResource('contractTemplates');
+  // Platforma nomidan qarshi imzo (POST /admin/contracts/signatures/:id/countersign): step-up + izoh, bir marta.
+  const [counter, setCounter] = useState<{ id: string; signer: string } | null>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Record<string, string>>({});
+  const countersign = async () => {
+    if (!counter || !(await stepUp('contracts.countersign'))) return;
+    setBusy(true);
+    try {
+      const r = await gapsApi().countersign(counter.id, note.trim() || undefined);
+      setDone((d) => ({ ...d, [counter.id]: r.countersignedAt }));
+      toast.success(t('xGaps.countersign.done'));
+      setCounter(null);
+      setNote('');
+      await invalidate('signatures');
+    } catch (e) {
+      toast.error(errorText(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       <PageHeader title={t('contracts.title')} description={t('contracts.subtitle')} />
@@ -73,8 +102,25 @@ export default function ContractsPage() {
               { id: 'at', header: t('contracts.signedAt'), sortValue: (s) => s.signedAt, cell: (s) => formatDateTime(s.signedAt, locale) },
               { id: 'ip', header: t('cols.ip'), cell: (s) => <span className="font-mono text-xs">{s.ip}</span>, hideOnMobile: true },
               { id: 'hash', header: t('contracts.hash'), cell: (s) => <span className="font-mono text-xs text-fg-subtle">{s.hash}</span>, hideOnMobile: true },
+              { id: 'counter', header: t('xGaps.countersign.column'), cell: (s) => {
+                const at = done[s.id] ?? (s as typeof s & SigExtra).countersignedAt;
+                return at ? <span className="inline-flex items-center gap-1 text-xs text-emerald-300"><ShieldCheck className="size-3.5" /> {formatDate(at, locale)}</span> : <span className="text-xs text-fg-subtle">—</span>;
+              } },
             ]}
+            rowActions={(s) => can('contracts.manage') && !(done[s.id] ?? (s as typeof s & SigExtra).countersignedAt) && !(s as typeof s & SigExtra).revoked && (
+              <Button size="sm" variant="secondary" onClick={() => { setCounter({ id: s.id, signer: s.signer }); setNote(''); }}><PenLine /> {t('xGaps.countersign.action')}</Button>
+            )}
           />
+          <Dialog open={!!counter} onOpenChange={(o) => !o && !busy && setCounter(null)}>
+            <DialogContent
+              title={`${t('xGaps.countersign.title')}: ${counter?.signer ?? ''}`}
+              description={t('xGaps.countersign.hint')}
+              closeLabel={t('common.close')}
+              footer={<><Button variant="secondary" disabled={busy} onClick={() => setCounter(null)}>{t('common.cancel')}</Button><Button loading={busy} onClick={() => void countersign()}><PenLine /> {t('xGaps.countersign.action')}</Button></>}
+            >
+              <Field label={t('xGaps.countersign.note')} optionalLabel={t('common.optional')}><Textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+            </DialogContent>
+          </Dialog>
         </TabsContent>
       </Tabs>
     </>
