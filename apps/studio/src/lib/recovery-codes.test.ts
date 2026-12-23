@@ -17,5 +17,5 @@ describe('studio mock: zaxira kodlar', () => {
     expect(next.some((c) => first.includes(c))).toBe(false);
     await api.totpDisable();
     expect(await api.recoveryStatus()).toMatchObject({ mfaEnabled: false, total: 0 });
-  });
+  }, 30_000);
 });

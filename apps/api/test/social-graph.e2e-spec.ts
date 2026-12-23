@@ -40,7 +40,7 @@ describe('Ommaviy profil va foydalanuvchiga obuna', () => {
     expect(body).toMatchObject({ id: b.id, displayName: 'Vali', followerCount: 0, followingCount: 0, publicPlaylistCount: 1, isFollowing: false, isSelf: false });
     expect(JSON.stringify(body)).not.toContain('998901112233');
     expect(JSON.stringify(body)).not.toContain('vali@example.com');
-    expect(Object.keys(body).sort()).toEqual(['avatarUrl', 'displayName', 'followerCount', 'followingCount', 'id', 'isFollowing', 'isSelf', 'memberSince', 'publicPlaylistCount']);
+    expect(Object.keys(body).sort()).toEqual(['avatarUrl', 'displayName', 'followerCount', 'followingCount', 'id', 'isFollowing', 'isSelf', 'memberSince', 'publicPlaylistCount', 'username']);
     expect((await http({ method: 'GET', url: `/users/${b.id}`, headers: b.headers })).json().isSelf).toBe(true);
   });
 

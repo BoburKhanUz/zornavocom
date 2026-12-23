@@ -19,7 +19,8 @@ describe('admin mock: zaxira kodlar', () => {
     await expect(api.verifyTotp('', 'nope')).rejects.toMatchObject({ code: 'MFA_INVALID_CODE' });
     await api.verifyTotp('', codes[0]!);
     expect((await api.recoveryStatus()).remaining).toBe(9);
-  });
+    // Mock kechikishlari (haqiqiy taymerlar) jami ~4 s — yuklangan mashinada 5 s standart chegaraga yetadi.
+  }, 30_000);
 
   it('foydalanuvchi 2FA holati — faqat soni, kodlar emas', async () => {
     const { mockApi } = await import('./mock-api');
