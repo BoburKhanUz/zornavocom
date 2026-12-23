@@ -7,24 +7,24 @@ const uzLatn = {
   "pause": "Pauza",
   "resume": "Davom ettirish",
   "tune": "Sozlash",
-  "playingNow": "Hozir to'lqinda",
+  "playingNow": "Hozir to‘lqinda",
   "summaryDefault": "Siz uchun aralash",
-  "settingsTitle": "To'lqinni sozlash",
+  "settingsTitle": "To‘lqinni sozlash",
   "settingsHint": "Har bir guruh ixtiyoriy — tanlov saqlanadi.",
   "groups": {
-    "activity": "Mashg'ulot",
+    "activity": "Mashg‘ulot",
     "familiarity": "Tanishlik",
     "mood": "Kayfiyat",
     "language": "Til"
   },
   "activity": {
-    "wake_up": "Uyg'onish",
-    "commute": "Yo'lda",
-    "focus": "Ish/O'qish",
+    "wake_up": "Uyg‘onish",
+    "commute": "Yo‘lda",
+    "focus": "Ish/O‘qish",
     "workout": "Sport",
     "relax": "Dam olish",
     "sleep": "Uyqu",
-    "celebration": "Bayram/To'y"
+    "celebration": "Bayram/To‘y"
   },
   "familiarity": {
     "familiar": "Tanish",
@@ -36,21 +36,21 @@ const uzLatn = {
     "energetic": "Energik",
     "happy": "Quvnoq",
     "calm": "Sokin",
-    "sad": "G'amgin",
+    "sad": "G‘amgin",
     "romantic": "Romantik"
   },
   "language": {
-    "uz": "O'zbekcha",
+    "uz": "O‘zbekcha",
     "ru": "Ruscha",
     "foreign": "Xorijiy",
-    "instrumental": "So'zsiz"
+    "instrumental": "So‘zsiz"
   },
-  "any": "Farqi yo'q",
+  "any": "Farqi yo‘q",
   "apply": "Tinglash",
   "reset": "Tozalash",
   "relaxed": "Mos trek kam edi — filtrlar yumshatildi: {{groups}}",
   "noMatch": "Bu sozlamalarga mos trek topilmadi",
-  "noMatchHint": "Filtrlarni kamaytirib ko'ring yoki tozalang.",
+  "noMatchHint": "Filtrlarni kamaytirib ko‘ring yoki tozalang.",
   "locked": "Premium bilan",
   "lockedHint": "Shaxsiy cheksiz oqim Premium obunada ochiladi.",
   "lockedTune": "Sozlash, \"Yoqmadi\" va \"Kamroq\" — Premium bilan",
@@ -58,9 +58,9 @@ const uzLatn = {
   "dislike": "Yoqmadi",
   "less": "Bu oqimda kamroq",
   "dislikedToast": "Bu trek endi tavsiya qilinmaydi",
-  "lessToast": "Bunday treklar kamroq bo'ladi",
-  "startError": "To'lqinni boshlab bo'lmadi",
-  "actionsLabel": "To'lqin amallari"
+  "lessToast": "Bunday treklar kamroq bo‘ladi",
+  "startError": "To‘lqinni boshlab bo‘lmadi",
+  "actionsLabel": "To‘lqin amallari"
 };
 
 export default uzLatn;
