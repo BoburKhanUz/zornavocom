@@ -161,7 +161,7 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
         <ul className="divide-y divide-line rounded-xl border border-line">
           {(creatives.data ?? []).map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 truncate text-fg">{c.name}</span>
+              <span className="min-w-[10rem] flex-1 truncate text-fg" title={c.name}>{c.name}</span>
               <Badge>{t(`ads.types.${c.format}`)}</Badge>
               <span className="text-xs text-fg-subtle">{c.placements.map((p) => t(`xOps.ads.placements.${p}`)).join(', ')}</span>
               {assetLabel(c)}
@@ -194,9 +194,10 @@ export function AdDetailsDialog({ ad, onClose }: { ad: AdCampaign | null; onClos
           </Field>
           <Field label={t('xOps.ads.placement')}><Select value={form.placement} disabled={isVideo} onValueChange={(v) => setForm({ ...form, placement: v as Placement })} options={placementsFor(form.format).map((p) => ({ value: p, label: t(`xOps.ads.placements.${p}`) }))} /></Field>
           {isVideo
-            ? <Field label={t('xOps.ads.skippableSec')} hint={t('xOps.ads.skippableHint')}><Input inputMode="numeric" value={form.skippableSec} placeholder="5" onChange={(e) => setForm({ ...form, skippableSec: e.target.value.replace(/\D/g, '').slice(0, 2) })} /></Field>
+            ? <Field label={t('xOps.ads.skippableSec')}><Input inputMode="numeric" value={form.skippableSec} placeholder="5" aria-describedby="skippable-hint" onChange={(e) => setForm({ ...form, skippableSec: e.target.value.replace(/\D/g, '').slice(0, 2) })} /></Field>
             : <Field label={t('xOps.ads.seconds')}><Input inputMode="numeric" value={form.durationSec} disabled={form.format !== 'audio'} onChange={(e) => setForm({ ...form, durationSec: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></Field>}
         </div>
+        {isVideo && <p id="skippable-hint" className="mt-1.5 text-xs text-fg-subtle">{t('xOps.ads.skippableSec')}: {t('xOps.ads.skippableHint')}</p>}
         <Field className="mt-3" label={t('xOps.ads.clickUrl')} hint={t('xOps.ads.clickUrlHint')} error={clickErr}>
           <Input type="url" inputMode="url" value={form.clickUrl} maxLength={1000} placeholder="https://" onChange={(e) => setForm({ ...form, clickUrl: e.target.value })} />
         </Field>
