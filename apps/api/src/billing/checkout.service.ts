@@ -282,6 +282,9 @@ export class CheckoutService {
   ): Promise<Payment> {
     const ttl = await this.settings.get('billing_pending_payment_ttl_minutes');
     const expiresAt = addMinutes(new Date(), ttl).toISOString();
+    // Tranzaksiya ichida unikal buzilish butun tx'ni bekor qiladi — shuning uchun oldindan tekshirib, band bo'lsa yangisi.
+    let orderRef = newOrderRef();
+    for (let i = 0; i < 5 && (await tx.payment.findUnique({ where: { orderRef }, select: { id: true } })); i++) orderRef = newOrderRef();
     let payment = await tx.payment.create({
       data: {
         userId: input.userId,
@@ -292,7 +295,7 @@ export class CheckoutService {
         amountMinor: input.amount,
         currency: 'UZS',
         billingPeriodStart: input.billingPeriodStart ?? null,
-        orderRef: newOrderRef(),
+        orderRef,
         paymentMethodId: input.paymentMethodId ?? null,
         metadata: toJson({ ...input.meta, expiresAt }) as Prisma.InputJsonValue,
       },

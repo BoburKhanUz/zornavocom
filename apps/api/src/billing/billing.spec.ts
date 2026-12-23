@@ -40,8 +40,10 @@ describe('billing core', () => {
   });
 
   it('order ref 16 raqam, unikal', () => {
-    const a = new Set(Array.from({ length: 200 }, () => newOrderRef()));
-    expect(a.size).toBe(200);
+    // Bir soniya ichida 200 ta (10^8 variant): to'qnashuv ehtimoli ~2e-4 — avvalgi 10^6 da ~2% edi va test tebranardi.
+    const now = new Date('2027-01-01T00:00:00Z');
+    const a = new Set(Array.from({ length: 200 }, () => newOrderRef(now)));
+    expect(a.size).toBeGreaterThanOrEqual(199);
     for (const r of a) expect(r).toMatch(ORDER_REF_RE);
   });
 
