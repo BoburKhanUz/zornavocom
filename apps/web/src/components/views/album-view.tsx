@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { AlbumCard } from '@/components/cards/catalog-cards';
 import { usePlayContext } from '@/components/cards/use-play-context';
+import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { TrackList } from '@/components/track/track-list';
@@ -128,6 +129,7 @@ export function AlbumView({ id }: { id: string }) {
         >
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
+        <ReportButton targetType="album" targetId={data.id} className="ml-auto" />
       </ActionBar>
       <div className="px-2 md:px-4 lg:px-6">
         <TrackList

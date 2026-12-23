@@ -20,10 +20,11 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import type { TrackSummary } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GripVertical, ListMusic, Lock, Globe2, Shuffle, Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { GripVertical, Link2, ListMusic, Lock, Globe2, Pencil, Shuffle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { PlaylistEditDialog } from '@/components/account/playlist-edit-dialog';
+import { ReportButton } from '@/components/account/report-dialog';
 import { usePlayContext } from '@/components/cards/use-play-context';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
@@ -172,27 +173,31 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
   );
 }
 
-export function PlaylistView({ id }: { id: string }) {
+/** `shareToken` berilsa — maxfiy havola orqali (`/playlist/shared/:token`) ochiladi. */
+export function PlaylistView({ id, shareToken }: { id: string; shareToken?: string }) {
   const t = useTranslations();
-  const router = useRouter();
-  const qc = useQueryClient();
+  const ta = useTranslations('account.playlistEdit');
   const user = useAuth((s) => s.user);
+  const [editOpen, setEditOpen] = useState(false);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: qk.playlist(id),
-    queryFn: () => api.playlist(id),
+    queryFn: () => (shareToken ? api.sharedPlaylist(shareToken) : api.playlist(id)),
   });
   const color = useDominantColor(data?.coverUrl);
   usePageChrome(data?.title, data ? color : null);
   const { playing, loading, toggle } = usePlayContext(
     id,
     'playlist',
-    async () => data?.tracks ?? (await api.playlist(id)).tracks,
+    async () =>
+      data?.tracks ??
+      (await (shareToken ? api.sharedPlaylist(shareToken) : api.playlist(id))).tracks,
     qk.playlist(id),
   );
   const own = useMemo(
-    () => Boolean(data && !data.editorial && user && data.owner?.id === user.id),
+    () => Boolean(data && !data.editorial && user && (data.isOwner ?? data.owner?.id === user.id)),
     [data, user],
   );
+  const visibility = data?.visibility ?? (data?.isPublic ? 'public' : 'private');
 
   if (isError)
     return isApiError(error) && error.statusCode === 404 ? (
@@ -211,17 +216,6 @@ export function PlaylistView({ id }: { id: string }) {
       </div>
     );
 
-  const deletePlaylist = async () => {
-    try {
-      await api.library.deletePlaylist(id);
-      await qc.invalidateQueries({ queryKey: qk.playlists });
-      toast({ message: t('toast.playlistDeleted') });
-      router.push('/library');
-    } catch {
-      toast({ message: t('toast.error'), tone: 'error' });
-    }
-  };
-
   return (
     <div>
       <DetailHero
@@ -237,12 +231,18 @@ export function PlaylistView({ id }: { id: string }) {
             {!data.editorial && (
               <>
                 <span className="inline-flex items-center gap-1">
-                  {data.isPublic ? (
+                  {visibility === 'public' ? (
                     <Globe2 className="size-3.5" aria-hidden />
+                  ) : visibility === 'unlisted' ? (
+                    <Link2 className="size-3.5" aria-hidden />
                   ) : (
                     <Lock className="size-3.5" aria-hidden />
                   )}
-                  {data.isPublic ? t('playlist.public') : t('playlist.private')}
+                  {visibility === 'public'
+                    ? t('playlist.public')
+                    : visibility === 'unlisted'
+                      ? ta('vis.unlisted')
+                      : t('playlist.private')}
                 </span>
                 <Dot />
               </>
@@ -284,17 +284,28 @@ export function PlaylistView({ id }: { id: string }) {
         >
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
-        {own && (
+        {own ? (
           <IconButton
-            label={t('playlist.delete')}
+            label={ta('edit')}
             size="lg"
-            onClick={() => void deletePlaylist()}
+            onClick={() => setEditOpen(true)}
             className="ml-auto"
+            data-testid="edit-playlist"
           >
-            <Trash2 className="size-5" aria-hidden />
+            <Pencil className="size-5" aria-hidden />
           </IconButton>
+        ) : (
+          !data.editorial && <ReportButton targetType="playlist" targetId={data.id} className="ml-auto" />
         )}
       </ActionBar>
+      {own && (
+        <PlaylistEditDialog
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          playlist={data}
+          queryKey={qk.playlist(id)}
+        />
+      )}
       <div className="px-2 pb-10 md:px-4 lg:px-6">
         {data.tracks.length === 0 ? (
           <EmptyState

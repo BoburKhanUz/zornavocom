@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useTransition, type ReactNode } from 'react';
 import { usePageChrome } from '@/components/layout/page-chrome';
+import { AccountLinks } from '@/components/account/account-links';
+import { ProfileSection } from '@/components/account/profile-section';
 import { SecuritySection } from '@/components/settings/security-section';
 import { Button } from '@/components/ui/button';
 import { LOCALE_COOKIE, LOCALE_LABELS, locales } from '@/i18n/config';
@@ -127,6 +129,7 @@ export function SettingsView() {
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8">
       <h1 className="mb-6 text-3xl font-extrabold tracking-tight md:text-4xl">{t('title')}</h1>
       <div className="space-y-4">
+        <ProfileSection />
         <Section title={t('language')}>
           <p className="-mt-2 mb-4 text-sm text-fg-2">{t('languageHint')}</p>
           <div
@@ -254,6 +257,8 @@ export function SettingsView() {
         )}
 
         <SecuritySection />
+
+        <AccountLinks />
 
         <Section title={t('account')}>
           {user ? (

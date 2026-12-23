@@ -53,6 +53,10 @@ interface MockPlaylist {
   id: string;
   title: string;
   isPublic: boolean;
+  description?: string | null;
+  visibility?: 'public' | 'unlisted' | 'private';
+  coverUrl?: string | null;
+  shareToken?: string;
   trackIds: string[];
   createdAt: string;
 }
@@ -69,6 +73,8 @@ interface MockDb {
   failedLogins: number;
   notifications?: NotificationView[];
   notificationPrefs?: NotificationPreferenceItem[];
+  /** Yuklangan rasmlar (mock): assetId → data URL. */
+  uploads?: Record<string, string>;
 }
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -250,14 +256,19 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     return {
       id: p.id,
       title: p.title,
-      description: null,
-      coverUrl: first
-        ? `/covers/album-${TRACKS.find((x) => x.n === nOf(first))?.album ?? 1}.svg`
-        : `/covers/playlist-${(i % 5) + 1}.svg`,
+      description: p.description ?? null,
+      coverUrl:
+        p.coverUrl ??
+        (first
+          ? `/covers/album-${TRACKS.find((x) => x.n === nOf(first))?.album ?? 1}.svg`
+          : `/covers/playlist-${(i % 5) + 1}.svg`),
       owner: { id: db.user?.id ?? ids.user(1), displayName: db.user?.displayName ?? '' },
       trackCount: p.trackIds.length,
       isPublic: p.isPublic,
       editorial: false,
+      visibility: p.visibility ?? (p.isPublic ? 'public' : 'private'),
+      shareToken: (p.shareToken ??= `mock${p.id.replace(/-/g, '').slice(-12)}`),
+      isOwner: true,
     };
   };
   const findUserPlaylist = (pid: string) =>
@@ -433,6 +444,34 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       identities: () => delay(() => (requireUser(), [])),
     },
     me: () => delay(() => requireUser()),
+    uploadImage: (file, _usage, _filename) =>
+      new Promise<string>((resolve, reject) => {
+        requireUser();
+        const reader = new FileReader();
+        reader.onerror = () => reject(new ApiError({ statusCode: 0, code: ERROR_CODES.network, message: 'read failed' }));
+        reader.onload = () => {
+          const id = `00000000-0000-4000-9000-${String(Date.now()).slice(-12).padStart(12, '0')}`;
+          db.uploads = { ...(db.uploads ?? {}), [id]: String(reader.result) };
+          save();
+          resolve(id);
+        };
+        reader.readAsDataURL(file);
+      }),
+    setAvatar: (assetId) =>
+      delay(() => {
+        const url = assetId ? (db.uploads?.[assetId] ?? fail(400, 'INVALID_AVATAR_ASSET', 'Asset not found')) : null;
+        const user = { ...requireUser(), avatarUrl: url };
+        db.user = user;
+        save();
+        return user;
+      }),
+    sharedPlaylist: (token) =>
+      delay((): PlaylistDetail => {
+        const idx = db.playlists.findIndex((p) => p.shareToken === token);
+        const p = db.playlists[idx] ?? fail(404, ERROR_CODES.notFound, 'Playlist not found');
+        const ns = p.trackIds.map(nOf);
+        return { ...userPlaylistSummary(p, idx), tracks: ns.map(trackSummary), totalDurationSec: durationOf(ns) };
+      }),
     updateMe: (patch) =>
       delay(() => {
         const user = { ...requireUser(), ...patch };
@@ -696,6 +735,35 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           const p = findUserPlaylist(pid);
           p.trackIds = trackIds.filter((x) => p.trackIds.includes(x));
           save();
+        }),
+      updatePlaylist: (pid, patch) =>
+        delay(() => {
+          requireUser();
+          const p = findUserPlaylist(pid);
+          if (patch.title !== undefined) p.title = patch.title.trim().slice(0, 200);
+          if (patch.description !== undefined) p.description = patch.description?.trim() || null;
+          if (patch.visibility) {
+            p.visibility = patch.visibility;
+            p.isPublic = patch.visibility === 'public';
+          }
+          save();
+          return userPlaylistSummary(p, db.playlists.indexOf(p));
+        }),
+      setPlaylistCover: (pid, assetId) =>
+        delay(() => {
+          requireUser();
+          const p = findUserPlaylist(pid);
+          p.coverUrl = assetId ? (db.uploads?.[assetId] ?? fail(400, 'INVALID_COVER_ASSET', 'Asset not found')) : null;
+          save();
+          return userPlaylistSummary(p, db.playlists.indexOf(p));
+        }),
+      rotatePlaylistShareLink: (pid) =>
+        delay(() => {
+          requireUser();
+          const p = findUserPlaylist(pid);
+          p.shareToken = `mock${Math.random().toString(36).slice(2, 14)}`;
+          save();
+          return userPlaylistSummary(p, db.playlists.indexOf(p));
         }),
       followedArtists: () =>
         delay(() => {

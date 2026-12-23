@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AlbumCard, ArtistCard } from '@/components/cards/catalog-cards';
 import { usePlayContext } from '@/components/cards/use-play-context';
+import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { TrackList } from '@/components/track/track-list';
@@ -130,6 +131,7 @@ export function ArtistView({ id }: { id: string }) {
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
         <FollowButton artist={data} />
+        <ReportButton targetType="artist" targetId={data.id} className="ml-auto" />
       </ActionBar>
 
       <div className="space-y-10 px-4 pb-10 md:px-6 lg:px-8">

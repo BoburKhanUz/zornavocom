@@ -5,6 +5,7 @@ import { MicVocal } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { LyricsView } from '@/components/player/lyrics-view';
@@ -48,6 +49,7 @@ function TrackActions({ track }: { track: TrackDetail }) {
         }}
       />
       <HeartButton liked={liked} onToggle={toggle} size="lg" />
+      <ReportButton targetType="track" targetId={track.id} className="ml-auto" />
     </ActionBar>
   );
 }
