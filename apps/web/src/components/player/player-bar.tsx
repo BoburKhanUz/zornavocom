@@ -18,6 +18,7 @@ import { NowPlayingMeta } from './now-playing-meta';
 import { ProgressBar } from './progress-bar';
 import { SleepTimerButton } from './sleep-timer';
 import { VolumeControl } from './volume-control';
+import { OqimTrackActions } from '@/components/oqim/oqim-actions';
 
 function LikeCurrent({ track, size = 'sm' }: { track: TrackSummary; size?: 'sm' | 'md' | 'lg' }) {
   const { liked, toggle } = useLike(track);
@@ -82,6 +83,7 @@ export function PlayerBar() {
             {fullOpen && <div className="size-14 shrink-0" />}
             <NowPlayingMeta track={track} />
             <LikeCurrent track={track} />
+            <OqimTrackActions />
           </>
         ) : (
           <div className="flex min-w-0 items-center gap-3 text-sm text-fg-3">

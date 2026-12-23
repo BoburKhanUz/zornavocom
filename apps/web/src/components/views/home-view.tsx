@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { ArtistCard, GenreTile, PlaylistCard, ReleaseCard } from '@/components/cards/catalog-cards';
 import { usePlayContext } from '@/components/cards/use-play-context';
 import { MoodsSection, RecommendationsSections } from '@/components/social/views';
+import { OqimHero } from '@/components/oqim/oqim-hero';
 import { TrackList } from '@/components/track/track-list';
 import { buttonClass } from '@/components/ui/button';
 import { CoverImage } from '@/components/ui/cover-image';
@@ -149,6 +150,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
   const authed = useIsAuthed();
   const chartsOn = useFlag('listener.charts');
   const moodsOn = useFlag('listener.moods');
+  const oqimOn = useFlag('listener.oqim');
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: qk.home, queryFn: api.home });
 
   return (
@@ -156,6 +158,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
       <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
         {t(`greeting.${greeting}`)}
       </h1>
+      {oqimOn && <OqimHero />}
       {isError ? (
         <ErrorState onRetry={() => void refetch()} />
       ) : isLoading || !data ? (

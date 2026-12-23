@@ -83,6 +83,8 @@ export function createMockAdsApi(): AdsApi {
         adsEnabled: s.adsEnabled !== false,
         offline: { allowed: Boolean(s.premium), maxDevices: 3, licenseDays: 30 },
         hideExplicit: false,
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        ...(require('../api/mock/oqim') as typeof import('../api/mock/oqim')).mockOqimCapabilities(null),
       };
       return delay(e);
     },

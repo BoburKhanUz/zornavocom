@@ -404,6 +404,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
           adsEnabled: true,
           offline: { allowed: true, maxDevices: 3, licenseDays: 30 },
           hideExplicit: users.get(userId)?.hideExplicit ?? false,
+          oqimCanPlay: true,
+          oqimCanTune: true,
         });
       }
       case 'GET /artists/:id': {

@@ -2,7 +2,7 @@
 
 import type { BillingPlan, BillingPlanPrice, CheckoutProvider, PromoValidateResponse } from '@zornavo/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, CreditCard, Crown, Download, Gauge, Lock, Megaphone, SkipForward, Sparkles, Users } from 'lucide-react';
+import { Check, CreditCard, Crown, Download, Gauge, Infinity as InfinityIcon, Lock, Megaphone, SkipForward, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -19,6 +19,7 @@ import { newIdempotencyKey, useErrorText, useMoney, usePlanName } from './shared
 type Period = 'month' | 'year';
 
 const FEATURE_ICONS = [
+  ['oqim', InfinityIcon],
   ['adFree', Megaphone],
   ['quality', Gauge],
   ['offline', Download],

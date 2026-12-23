@@ -276,8 +276,8 @@ export const playerEntitlementsSchema = z.object({
   offline: z.object({ allowed: z.boolean(), maxDevices: z.number().int(), licenseDays: z.number().int() }),
   hideExplicit: z.boolean(),
   /** Oqim ("Mening to'lqinim"): boshlash va sozlash/yoqmadi huquqi (`oqim_access` + Premium). */
-  oqimCanPlay: z.boolean().default(true),
-  oqimCanTune: z.boolean().default(true),
+  oqimCanPlay: z.boolean(),
+  oqimCanTune: z.boolean(),
 });
 export type PlayerEntitlements = z.infer<typeof playerEntitlementsSchema>;
 

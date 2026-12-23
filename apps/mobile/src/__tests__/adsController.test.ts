@@ -51,6 +51,8 @@ const ent = (over: Partial<PlayerEntitlements> = {}): PlayerEntitlements => ({
   adFrequencyTracks: 2,
   offline: { allowed: false, maxDevices: 3, licenseDays: 30 },
   hideExplicit: false,
+  oqimCanPlay: true,
+  oqimCanTune: true,
   ...over,
 });
 

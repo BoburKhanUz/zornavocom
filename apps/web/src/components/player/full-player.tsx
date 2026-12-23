@@ -12,6 +12,7 @@ import { useFocusTrap } from '@/components/ui/modal';
 import { Tabs } from '@/components/ui/tabs';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useLike } from '@/hooks/use-library';
+import { OqimTrackActions } from '@/components/oqim/oqim-actions';
 import { api } from '@/lib/api';
 import { useFlag } from '@/lib/listener-config';
 import { qk } from '@/lib/query-keys';
@@ -132,6 +133,7 @@ export function FullPlayer() {
                   <div className="min-w-0 flex-1">
                     <NowPlayingMeta track={track} size="lg" onNavigate={close} />
                   </div>
+                  <OqimTrackActions size="md" />
                   <Like track={track} />
                 </div>
                 <ProgressBar className="mt-5 text-white/70 [--zn-range-fill:#fff]" />

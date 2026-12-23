@@ -55,6 +55,8 @@ export function createMockAdsApi(): MobileAdsApi {
         adFrequencyTracks: 3,
         offline: { allowed: false, maxDevices: 3, licenseDays: 30 },
         hideExplicit: false,
+        oqimCanPlay: true,
+        oqimCanTune: true,
       }),
     next: (placement) => wait({ ad: ad(placement), reason: null }),
     impression: () => wait({ recorded: true }),

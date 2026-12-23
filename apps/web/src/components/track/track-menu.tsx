@@ -16,6 +16,8 @@ import {
   Plus,
   Radio,
   Share2,
+  ThumbsDown,
+  CircleMinus,
   Trash2,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -26,6 +28,9 @@ import { useAddToPlaylist, useIsAuthed, useLike, useMyPlaylists } from '@/hooks/
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils/cn';
 import { startRadioWithToast } from '@/components/social/action-buttons';
+import { dislikeTrack, isOqimPlaying, rejectCurrent } from '@/components/oqim/oqim-store';
+import { useOqimAccess } from '@/components/oqim/use-oqim-access';
+import { useFlag } from '@/lib/listener-config';
 import { shareTarget } from '@/components/social/share';
 import { useContextMenu } from '@/stores/context-menu';
 import { getPlayerStore } from '@/stores/player-instance';
@@ -78,6 +83,22 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
   const authed = useIsAuthed();
   const { data: playlists } = useMyPlaylists();
   const add = useAddToPlaylist();
+  const to = useTranslations('oqim');
+  const oqimOn = useFlag('listener.oqim');
+  const oqimAccess = useOqimAccess();
+  // "Bu oqimda kamroq" — faqat oqimda hozir ijro etilayotgan trek uchun (sessiya signali).
+  const currentInOqim = isOqimPlaying() && getPlayerStore().getState().queue[getPlayerStore().getState().index]?.track.id === track.id;
+  const oqimAction = (kind: 'dislike' | 'less_like_this') =>
+    requireAuth(() => {
+      onClose();
+      if (!oqimAccess.canTune) {
+        toast({ message: to('lockedTune'), action: { label: to('getPremium'), onClick: () => router.push('/premium') } });
+        return;
+      }
+      void (kind === 'dislike' ? dislikeTrack(track) : rejectCurrent('less_like_this'))
+        .then(() => toast({ message: kind === 'dislike' ? to('dislikedToast') : to('lessToast') }))
+        .catch(() => toast({ message: tt('error'), tone: 'error' }));
+    });
 
   const go = (href: string) => {
     onClose();
@@ -212,6 +233,16 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
       >
         {ts('startRadio')}
       </MenuItem>
+      {oqimOn && authed && (
+        <MenuItem icon={<ThumbsDown />} onSelect={oqimAction('dislike')}>
+          {to('dislike')}
+        </MenuItem>
+      )}
+      {oqimOn && currentInOqim && (
+        <MenuItem icon={<CircleMinus />} onSelect={oqimAction('less_like_this')}>
+          {to('less')}
+        </MenuItem>
+      )}
       <div className="my-1 h-px bg-white/8" role="separator" />
       <MenuItem icon={<Music2 />} onSelect={() => go(`/track/${track.id}`)}>
         {t('goToTrack')}

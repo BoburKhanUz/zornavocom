@@ -11,6 +11,7 @@ import { MiniPlayer, PlayerBar } from '@/components/player/player-bar';
 import { PlayerController } from '@/components/player/player-controller';
 import { ShortcutsDialog } from '@/components/player/shortcuts';
 import { RadioController } from '@/components/social/radio';
+import { OqimController } from '@/components/oqim/oqim-controller';
 import { QueuePanel } from '@/components/player/queue-panel';
 import { CreatePlaylistDialog } from '@/components/playlist/create-playlist-dialog';
 import { CommandPalette } from '@/components/search/command-palette';
@@ -82,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PlayerController />
       <RouteFocus />
       <RadioController />
+      <OqimController />
       <PlayReporter />
     </MotionConfig>
   );

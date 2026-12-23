@@ -55,6 +55,7 @@ import type {
   TrackDetail,
 } from './schemas';
 import type { SocialApi } from './social';
+import type { OqimApi } from './oqim';
 
 /** Cloudflare Turnstile tokeni (API so'raganda yuboriladi). */
 export interface CaptchaInput {
@@ -195,6 +196,8 @@ export interface ZornavoApi {
   };
   /** Ijtimoiy qatlam va kashfiyot (izohlar, tavsiyalar, radio, profil, obunalar, ulashish). */
   social: SocialApi;
+  /** Shaxsiy cheksiz oqim (bosh sahifadagi markaziy tugma) va "yoqmadi" ro'yxati. */
+  oqim: OqimApi;
   /** Kliplar (`/videos*`): ro'yxat va sahifa ochiq, ijro va ko'rish hisobi — faqat kirganlar uchun. */
   videos: {
     list(opts?: { limit?: number; offset?: number }): Promise<VideoList>;

@@ -175,6 +175,8 @@ export function createListenerMockRoutes(deps: {
         adsEnabled: false,
         offline: { allowed: true, maxDevices: 3, licenseDays: 30 },
         hideExplicit: false,
+        oqimCanPlay: true,
+        oqimCanTune: true,
       });
     }
 

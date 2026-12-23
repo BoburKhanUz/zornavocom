@@ -58,6 +58,7 @@ import { createMockIdentityApi, type MockIdentityState } from './identities';
 import { mockLegalDocument } from './legal';
 import { MOCK_MFA_EMAIL } from './constants';
 import { createMockSocialApi } from './social';
+import { createMockOqimApi, mockOqimCapabilities } from './oqim';
 import {
   MOCK_RINGTONE_FREE_LIMIT,
   MOCK_RINGTONE_PERIOD_DAYS,
@@ -826,6 +827,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           adsEnabled: !premium,
           offline: { allowed: premium, maxDevices: 3, licenseDays: 30 },
           hideExplicit: user.hideExplicit,
+          ...mockOqimCapabilities(user),
         };
       }),
 
@@ -1080,6 +1082,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         }),
     },
     social: social.api,
+    oqim: createMockOqimApi({ delay, fail, user: () => db.user, requireUser, trackSummary }),
     videos: {
       list: (o) =>
         delay(() => {
