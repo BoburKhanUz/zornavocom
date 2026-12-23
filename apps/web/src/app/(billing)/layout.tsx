@@ -11,11 +11,7 @@ export default async function BillingLayout({ children }: { children: ReactNode 
   const messages = await getMessages();
   const billing = billingMessages[isLocale(locale) ? locale : 'uz-Latn'];
   return (
-    <NextIntlClientProvider
-      locale={locale}
-      messages={{ ...messages, billing }}
-      timeZone="Asia/Tashkent"
-    >
+    <NextIntlClientProvider locale={locale} messages={{ ...messages, billing }} timeZone="Asia/Tashkent">
       <AppShell>{children}</AppShell>
     </NextIntlClientProvider>
   );

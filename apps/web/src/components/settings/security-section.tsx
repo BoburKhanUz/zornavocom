@@ -56,8 +56,7 @@ function relativeTime(iso: string, locale: string): string | null {
   const abs = Math.abs(diffSec);
   if (abs < 60) return null;
   // O'zbekcha — ICU'siz (@zornavo/shared); 7 kundan eski bo'lsa qisqa sana
-  if ((locale === 'uz-Latn' || locale === 'uz-Cyrl') && diffSec < 0)
-    return formatRelative(iso, locale);
+  if ((locale === 'uz-Latn' || locale === 'uz-Cyrl') && diffSec < 0) return formatRelative(iso, locale);
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   if (abs < 3600) return rtf.format(Math.round(diffSec / 60), 'minute');
   if (abs < 86_400) return rtf.format(Math.round(diffSec / 3600), 'hour');
@@ -67,12 +66,7 @@ function relativeTime(iso: string, locale: string): string | null {
 function SessionRow({ s, onRevoke, busy }: { s: SessionInfo; onRevoke(): void; busy: boolean }) {
   const t = useTranslations('settings.security');
   const locale = useLocale();
-  const Icon =
-    s.platform === 'ios' || s.platform === 'android'
-      ? Smartphone
-      : s.platform === 'web'
-        ? Globe
-        : Laptop;
+  const Icon = s.platform === 'ios' || s.platform === 'android' ? Smartphone : s.platform === 'web' ? Globe : Laptop;
   const name = s.deviceName ?? describeUserAgent(s.userAgent) ?? t('unknownDevice');
   const place = [s.city, s.countryCode].filter(Boolean).join(', ');
   return (
@@ -96,13 +90,7 @@ function SessionRow({ s, onRevoke, busy }: { s: SessionInfo; onRevoke(): void; b
         </p>
       </div>
       {!s.current && (
-        <Button
-          variant="ghost"
-          size="sm"
-          loading={busy}
-          onClick={onRevoke}
-          aria-label={t('revokeNamed', { name })}
-        >
+        <Button variant="ghost" size="sm" loading={busy} onClick={onRevoke} aria-label={t('revokeNamed', { name })}>
           {t('revoke')}
         </Button>
       )}
@@ -156,25 +144,11 @@ function PasswordForm() {
       <label htmlFor={ids.c} className="block text-sm font-medium text-fg-2">
         {t('currentPassword')}
       </label>
-      <input
-        id={ids.c}
-        type="password"
-        autoComplete="current-password"
-        value={current}
-        onChange={(e) => setCurrent(e.target.value)}
-        className={inputClass}
-      />
+      <input id={ids.c} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
       <label htmlFor={ids.n} className="block text-sm font-medium text-fg-2">
         {t('newPassword')}
       </label>
-      <input
-        id={ids.n}
-        type="password"
-        autoComplete="new-password"
-        value={next}
-        onChange={(e) => setNext(e.target.value)}
-        className={inputClass}
-      />
+      <input id={ids.n} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -209,9 +183,7 @@ function EmailForm() {
       setEmail('');
       setPassword('');
     } catch (err) {
-      setError(
-        isApiError(err) && err.code === 'STEP_UP_REQUIRES_TOTP' ? t('needsTotp') : toMessage(err),
-      );
+      setError(isApiError(err) && err.code === 'STEP_UP_REQUIRES_TOTP' ? t('needsTotp') : toMessage(err));
     } finally {
       setBusy(false);
     }
@@ -221,25 +193,11 @@ function EmailForm() {
       <label htmlFor={ids.e} className="block text-sm font-medium text-fg-2">
         {t('newEmail')}
       </label>
-      <input
-        id={ids.e}
-        type="email"
-        autoComplete="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value.trim())}
-        className={inputClass}
-      />
+      <input id={ids.e} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} className={inputClass} />
       <label htmlFor={ids.p} className="block text-sm font-medium text-fg-2">
         {t('currentPassword')}
       </label>
-      <input
-        id={ids.p}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        className={inputClass}
-      />
+      <input id={ids.p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -260,11 +218,7 @@ export function SecuritySection() {
   const router = useRouter();
   const qc = useQueryClient();
   const titleId = useId();
-  const sessions = useQuery({
-    queryKey: qk.sessions,
-    queryFn: () => api.auth.sessions(),
-    enabled: Boolean(user),
-  });
+  const sessions = useQuery({ queryKey: qk.sessions, queryFn: () => api.auth.sessions(), enabled: Boolean(user) });
   const revoke = useMutation({
     mutationFn: (id: string) => api.auth.revokeSession(id),
     onSuccess: () => {
@@ -294,10 +248,7 @@ export function SecuritySection() {
   if (!user) return null;
   const list = sessions.data ?? [];
   return (
-    <section
-      aria-labelledby={titleId}
-      className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
-    >
+    <section aria-labelledby={titleId} className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6">
       <h2 id={titleId} className="mb-1 text-lg font-bold">
         {t('title')}
       </h2>
@@ -315,32 +266,15 @@ export function SecuritySection() {
       ) : (
         <ul className="divide-y divide-white/[0.06]" aria-label={t('sessions')}>
           {list.map((s) => (
-            <SessionRow
-              key={s.id}
-              s={s}
-              busy={revoke.isPending && revoke.variables === s.id}
-              onRevoke={() => revoke.mutate(s.id)}
-            />
+            <SessionRow key={s.id} s={s} busy={revoke.isPending && revoke.variables === s.id} onRevoke={() => revoke.mutate(s.id)} />
           ))}
         </ul>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          loading={others.isPending}
-          disabled={list.length < 2}
-          onClick={() => others.mutate()}
-        >
+        <Button variant="outline" size="sm" loading={others.isPending} disabled={list.length < 2} onClick={() => others.mutate()}>
           {t('revokeOthers')}
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn('text-danger hover:text-danger')}
-          loading={everywhere.isPending}
-          onClick={() => everywhere.mutate()}
-        >
+        <Button variant="ghost" size="sm" className={cn('text-danger hover:text-danger')} loading={everywhere.isPending} onClick={() => everywhere.mutate()}>
           {t('logoutAll')}
         </Button>
       </div>
