@@ -44,6 +44,18 @@ describe('Pleyer: stream huquqi, skip limiti, hudud, offline', () => {
     expect((await http({ method: 'GET', url: `/tracks/${cat.trackIds[0]}/stream` })).statusCode).toBe(401);
   });
 
+  it('loudness normallashtirish: gainDb variant LUFS/true peak va loudness_target_lufs sozlamasidan', async () => {
+    const t = cat.trackIds[0];
+    expect((await stream(premium, t)).json().gainDb).toBeNull(); // o'lchanmagan
+    const track = await prisma.track.findUniqueOrThrow({ where: { id: t }, select: { audioAssetId: true } });
+    await prisma.mediaAsset.updateMany({ where: { parentId: track.audioAssetId!, kind: 'audio_stream' }, data: { loudnessLufs: -20, truePeakDb: -10 } });
+    expect((await stream(premium, t)).json().gainDb).toBe(6);
+    await setSetting(app, 'loudness_target_lufs', -16);
+    expect((await stream(premium, t)).json().gainDb).toBe(4);
+    await setSetting(app, 'loudness_target_lufs', -14);
+    await prisma.mediaAsset.updateMany({ where: { parentId: track.audioAssetId!, kind: 'audio_stream' }, data: { loudnessLufs: null, truePeakDb: null } });
+  });
+
   it('afzal sifat (PATCH /me audioQuality) tarif chegarasida', async () => {
     await http({ method: 'PATCH', url: '/me', headers: premium.headers, payload: { audioQuality: 'low' } });
     expect((await stream(premium, cat.trackIds[0])).json().quality).toBe('low');

@@ -963,6 +963,7 @@ model User {
   trackLikes              TrackLike[]
   albumLikes              AlbumLike[]
   playlistLikes           PlaylistLike[]
+  playlistCollaborations  PlaylistCollaborator[]
   videoLikes              VideoLike[]
   playlists               Playlist[]
   artistFollows           ArtistFollow[]
@@ -2603,17 +2604,22 @@ model Playlist {
   trackCount      Int                @default(0) @map("track_count")
   durationSec     Int                @default(0) @map("duration_sec")
   likeCount       Int                @default(0) @map("like_count")
+  /// Hamkorlikdagi pleylist (faqat kind=user): hamkorlar treklarni tahrirlaydi.
+  collaborative   Boolean            @default(false)
+  /// Hamkorlik taklif havolasi tokeni (collaborative=false bo'lsa NULL).
+  collabToken     String?            @unique @map("collab_token") @db.VarChar(32)
   metadata        Json?
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt       DateTime?          @map("deleted_at") @db.Timestamptz(3)
 
-  owner  User?           @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
-  cover  MediaAsset?     @relation(fields: [coverAssetId], references: [id], onDelete: SetNull)
-  mood   Mood?           @relation(fields: [moodId], references: [id], onDelete: SetNull)
-  genre  Genre?          @relation(fields: [genreId], references: [id], onDelete: SetNull)
-  tracks PlaylistTrack[]
-  likes  PlaylistLike[]
+  owner         User?                  @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  cover         MediaAsset?            @relation(fields: [coverAssetId], references: [id], onDelete: SetNull)
+  mood          Mood?                  @relation(fields: [moodId], references: [id], onDelete: SetNull)
+  genre         Genre?                 @relation(fields: [genreId], references: [id], onDelete: SetNull)
+  tracks        PlaylistTrack[]
+  likes         PlaylistLike[]
+  collaborators PlaylistCollaborator[]
   // CHECK (kind <> 'user' OR owner_user_id IS NOT NULL) — SQL.
 
   @@index([ownerUserId, updatedAt(sort: Desc)])
@@ -2641,6 +2647,20 @@ model PlaylistTrack {
   @@unique([playlistId, rank])
   @@index([trackId])
   @@map("playlist_tracks")
+}
+
+/// Hamkorlikdagi pleylist a'zolari (egasidan tashqari).
+model PlaylistCollaborator {
+  playlistId String   @map("playlist_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, userId])
+  @@index([userId, addedAt(sort: Desc)])
+  @@map("playlist_collaborators")
 }
 
 /// Artistga obuna (yangi reliz bildirishnomasi).

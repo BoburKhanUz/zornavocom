@@ -4,8 +4,10 @@ import {
   DISCOVERY_CACHE_TAGS,
   type AddPlaylistTracks,
   type AddPlaylistTracksResult,
+  type CollabInvite,
   type CreatePlaylist,
   type ListQuery,
+  type PlaylistCollaborators,
   type PlaylistDetail,
   type PlaylistSummary,
   type UpdatePlaylist,
@@ -28,7 +30,8 @@ const PLAYLIST_INCLUDE = {
 type PlaylistRow = Prisma.PlaylistGetPayload<{ include: typeof PLAYLIST_INCLUDE }>;
 
 type Tx = Prisma.TransactionClient;
-type Access = 'view' | 'edit';
+/** view — ko'rish; edit — egasi (nomi, ko'rinishi, o'chirish, muqova, hamkorlar); items — treklar (egasi yoki hamkor). */
+type Access = 'view' | 'edit' | 'items';
 
 /** Boshqalar ko'radigan pleylist sahifasi keshi (s): egasining tahriri boshqalarga ko'pi bilan shuncha kechikadi. */
 const PLAYLIST_PAGE_TTL_SEC = 30;
@@ -48,7 +51,8 @@ function visibilityOf(input: { visibility?: PlaylistVisibility; isPublic?: boole
  * `track_count`/`duration_sec` har o'zgarishda bazadan qayta hisoblanadi.
  *
  * Ko'rish: egasi; public — hamma; unlisted/private — egasi yoki `shareToken` bilan; tahririy — e'lon qilingan bo'lsa;
- * tizim pleylisti (haftalik tavsiya va h.k.) — faqat egasiga, faqat o'qish. Tahrir — faqat egasi va faqat `kind=user`.
+ * tizim pleylisti (haftalik tavsiya va h.k.) — faqat egasiga, faqat o'qish. Tahrir — faqat egasi va faqat `kind=user`;
+ * hamkorlikdagi pleylistda treklarni (qo'shish/olib tashlash/tartiblash) hamkorlar ham tahrirlaydi.
  * Ruxsat bo'lmasa 404 (mavjudlik oshkor qilinmaydi).
  */
 @Injectable()
@@ -65,8 +69,10 @@ export class PlaylistsService {
     return publicMediaUrl(this.config.get('CDN_PUBLIC_URL'), key);
   }
 
-  toSummary(p: PlaylistRow, viewerId: string | undefined, followed: boolean): PlaylistSummary {
+  toSummary(p: PlaylistRow, viewerId: string | undefined, followed: boolean, isCollaborator = false): PlaylistSummary {
     const isOwner = Boolean(viewerId && p.ownerUserId === viewerId);
+    const collab = p.kind === 'user' && p.collaborative;
+    const isCollab = !isOwner && collab && isCollaborator;
     return {
       id: p.id,
       title: p.title,
@@ -84,6 +90,9 @@ export class PlaylistsService {
       shareToken: isOwner && p.kind === 'user' ? p.shareToken : null,
       isOwner,
       followed,
+      collaborative: collab,
+      isCollaborator: isCollab,
+      canEdit: (isOwner && p.kind === 'user') || isCollab,
       updatedAt: p.updatedAt.toISOString(),
     };
   }
@@ -92,6 +101,19 @@ export class PlaylistsService {
     if (!viewerId || !ids.length) return new Set();
     const rows = await this.prisma.playlistLike.findMany({ where: { userId: viewerId, playlistId: { in: ids } }, select: { playlistId: true } });
     return new Set(rows.map((r) => r.playlistId));
+  }
+
+  /** Hamkorlar to'plami (faqat hamkorlik yoqilgan pleylistlar uchun ma'noli). */
+  private async collabSet(viewerId: string | undefined, ids: string[]): Promise<Set<string>> {
+    if (!viewerId || !ids.length) return new Set();
+    const rows = await this.prisma.playlistCollaborator.findMany({ where: { userId: viewerId, playlistId: { in: ids } }, select: { playlistId: true } });
+    return new Set(rows.map((r) => r.playlistId));
+  }
+
+  private async isCollaborator(p: { id: string; kind: string; collaborative: boolean }, viewerId: string | undefined): Promise<boolean> {
+    if (!viewerId || p.kind !== 'user' || !p.collaborative) return false;
+    const row = await this.prisma.playlistCollaborator.findUnique({ where: { playlistId_userId: { playlistId: p.id, userId: viewerId } }, select: { userId: true } });
+    return Boolean(row);
   }
 
   /** Ko'rish/tahrir huquqini tekshiradi; yo'q bo'lsa 404. */
@@ -103,6 +125,10 @@ export class PlaylistsService {
       if (!isOwner || p.kind !== 'user') throw Errors.notFound('Pleylist topilmadi');
       return p;
     }
+    if (access === 'items') {
+      if (p.kind === 'user' && (isOwner || (await this.isCollaborator(p, viewerId)))) return p;
+      throw Errors.notFound('Pleylist topilmadi');
+    }
     if (isOwner) return p;
     if (p.kind === 'editorial') {
       const live = p.editorialStatus === 'published' && (!p.publishAt || p.publishAt <= new Date()) && (!p.unpublishAt || p.unpublishAt > new Date());
@@ -112,6 +138,9 @@ export class PlaylistsService {
     if (p.kind === 'system') throw Errors.notFound('Pleylist topilmadi');
     if (p.visibility === 'public') return p;
     if (token && safeEq(token, p.shareToken)) return p;
+    // Hamkorlik taklif havolasi ham ko'rishga ruxsat beradi (qo'shilishdan oldin pleylistni ko'rish uchun).
+    if (token && p.collaborative && p.collabToken && safeEq(token, p.collabToken)) return p;
+    if (await this.isCollaborator(p, viewerId)) return p;
     throw Errors.notFound('Pleylist topilmadi');
   }
 
@@ -175,23 +204,35 @@ export class PlaylistsService {
 
   async summary(id: string, viewerId: string | undefined, token?: string): Promise<PlaylistSummary> {
     const p = await this.load(id, viewerId, 'view', token);
-    const followed = await this.followedSet(viewerId, [p.id]);
-    return this.toSummary(p, viewerId, followed.has(p.id));
+    const [followed, collab] = await Promise.all([this.followedSet(viewerId, [p.id]), this.collabSet(viewerId, [p.id])]);
+    return this.toSummary(p, viewerId, followed.has(p.id), collab.has(p.id));
   }
 
   async update(userId: string, id: string, input: UpdatePlaylist): Promise<PlaylistSummary> {
-    await this.load(id, userId, 'edit');
+    const cur = await this.load(id, userId, 'edit');
     const visibility = visibilityOf(input);
-    const p = await this.prisma.playlist.update({
-      where: { id },
-      data: {
-        ...(input.title !== undefined ? { title: input.title } : {}),
-        ...(input.description !== undefined ? { description: input.description || null } : {}),
-        ...(input.coverColor !== undefined ? { coverColor: input.coverColor } : {}),
-        ...(visibility ? { visibility } : {}),
-      },
-      include: PLAYLIST_INCLUDE,
+    const collab =
+      input.collaborative === undefined || input.collaborative === cur.collaborative
+        ? {}
+        : input.collaborative
+          ? { collaborative: true, collabToken: cur.collabToken ?? newShareToken() }
+          : { collaborative: false, collabToken: null };
+    const p = await this.prisma.$transaction(async (tx) => {
+      // Hamkorlik o'chirilsa — barcha hamkorlar chiqariladi (taklif havolasi ham bekor).
+      if (input.collaborative === false && cur.collaborative) await tx.playlistCollaborator.deleteMany({ where: { playlistId: id } });
+      return tx.playlist.update({
+        where: { id },
+        data: {
+          ...(input.title !== undefined ? { title: input.title } : {}),
+          ...(input.description !== undefined ? { description: input.description || null } : {}),
+          ...(input.coverColor !== undefined ? { coverColor: input.coverColor } : {}),
+          ...(visibility ? { visibility } : {}),
+          ...collab,
+        },
+        include: PLAYLIST_INCLUDE,
+      });
     });
+    if ('collaborative' in collab) await this.cache.invalidate([DISCOVERY_CACHE_TAGS.playlist(id)]);
     return this.toSummary(p, userId, false);
   }
 
@@ -224,8 +265,10 @@ export class PlaylistsService {
   // ---------- Ro'yxatlar ----------
 
   /** Foydalanuvchining pleylistlari: o'zi yaratganlar, tizim pleylistlari va obuna bo'lganlari. */
-  async mine(userId: string, q: ListQuery & { filter?: 'all' | 'owned' | 'followed' }) {
+  async mine(userId: string, q: ListQuery & { filter?: 'all' | 'owned' | 'followed' | 'collaborative' }) {
     const owned: Prisma.PlaylistWhereInput = { ownerUserId: userId, kind: { in: ['user', 'system'] } };
+    const collabIds = q.filter === 'owned' || q.filter === 'followed' ? [] : (await this.prisma.playlistCollaborator.findMany({ where: { userId }, select: { playlistId: true } })).map((c) => c.playlistId);
+    const collaborating: Prisma.PlaylistWhereInput = { id: { in: collabIds }, kind: 'user', collaborative: true };
     // Obunalar avval alohida (playlist_likes PK/indeks bo'yicha) olinadi: `likes: { some }` OR ichida bo'lsa Postgres
     // barcha ommaviy pleylistlarni har biri uchun EXISTS bilan tekshirardi (100k+ qator, ~50 ms; docs/LOAD-TESTING.md).
     const followedIds = q.filter === 'owned' ? [] : (await this.prisma.playlistLike.findMany({ where: { userId }, select: { playlistId: true } })).map((l) => l.playlistId);
@@ -237,7 +280,8 @@ export class PlaylistsService {
         { ownerUserId: userId },
       ],
     };
-    const scope = q.filter === 'owned' ? owned : q.filter === 'followed' ? followed : { OR: [owned, followed] };
+    const scope =
+      q.filter === 'owned' ? owned : q.filter === 'followed' ? followed : q.filter === 'collaborative' ? collaborating : { OR: [owned, followed, collaborating] };
     const c = decodeCursor(q.cursor);
     const rows = await this.prisma.playlist.findMany({
       where: { AND: [scope, { deletedAt: null }, ...(c ? [{ OR: [{ updatedAt: { lt: c.t } }, { updatedAt: c.t, id: { lt: c.id } }] }] : [])] },
@@ -247,7 +291,8 @@ export class PlaylistsService {
     });
     const page = pageOf(rows, q.limit, (r) => ({ t: r.updatedAt, id: r.id }));
     const f = await this.followedSet(userId, page.rows.map((r) => r.id));
-    return { items: page.rows.map((r) => this.toSummary(r, userId, f.has(r.id))), nextCursor: page.nextCursor };
+    const cs = new Set(collabIds);
+    return { items: page.rows.map((r) => this.toSummary(r, userId, f.has(r.id), cs.has(r.id))), nextCursor: page.nextCursor };
   }
 
   /** Boshqa foydalanuvchining ommaviy pleylistlari (profil sahifasi). */
@@ -284,20 +329,21 @@ export class PlaylistsService {
     const offset = q.cursor ? Number.parseInt(q.cursor, 10) : 0;
     if (!Number.isInteger(offset) || offset < 0) throw Errors.badRequest('INVALID_CURSOR', 'Kursor noto\'g\'ri');
     const isOwner = p.ownerUserId === viewerId;
+    const isCollab = !isOwner && (await this.isCollaborator(p, viewerId));
     const hide = await this.catalog.hideExplicitFor(viewerId);
     // Egasi har doim yangi holatni ko'radi; boshqalar uchun sahifa (liked belgisisiz) PLAYLIST_PAGE_TTL_SEC keshlanadi —
     // tahririy pleylistlar eng ko'p ochiladigan sahifalardan (50 trek = 6 ta so'rov + og'ir serializatsiya).
-    const loadPage = () => this.pageItems(p.id, offset, q.limit, hide, isOwner);
+    const loadPage = () => this.pageItems(p.id, offset, q.limit, hide, isOwner || isCollab, p.kind === 'user' && p.collaborative);
     const [page, followed] = await Promise.all([
-      isOwner
+      isOwner || isCollab
         ? loadPage()
-        : this.cache.wrap(`pl:page:${p.id}:${offset}:${q.limit}:${hide ? 1 : 0}`, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.playlist(p.id)], PLAYLIST_PAGE_TTL_SEC, loadPage),
+        : this.cache.wrap(`pl:page:${p.id}:${offset}:${q.limit}:${hide ? 1 : 0}:${p.collaborative ? 1 : 0}`, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.playlist(p.id)], PLAYLIST_PAGE_TTL_SEC, loadPage),
       this.followedSet(viewerId, [p.id]),
     ]);
     const liked = await this.catalog.likedSet(viewerId, page.items.map((x) => x.track.id));
     const items = liked ? page.items.map((x) => ({ ...x, track: { ...x.track, liked: liked.has(x.track.id) } })) : page.items;
     return {
-      ...this.toSummary(p, viewerId, followed.has(p.id)),
+      ...this.toSummary(p, viewerId, followed.has(p.id), isCollab),
       items,
       tracks: items.filter((x) => !x.unavailable).map((x) => x.track),
       totalDurationSec: p.durationSec,
@@ -305,7 +351,7 @@ export class PlaylistsService {
     };
   }
 
-  private async pageItems(playlistId: string, offset: number, limit: number, hide: boolean, isOwner: boolean) {
+  private async pageItems(playlistId: string, offset: number, limit: number, hide: boolean, isOwner: boolean, withAddedBy = false) {
     const rows = await this.prisma.playlistTrack.findMany({
       where: { playlistId },
       orderBy: { rank: 'asc' },
@@ -314,10 +360,23 @@ export class PlaylistsService {
       include: { track: { include: TRACK_INCLUDE } },
     });
     const now = new Date();
+    // Hamkorlikdagi pleylistda kim qo'shgani ko'rsatiladi (faqat ko'rinadigan ism, o'chirilgan akkauntlar — null).
+    const adderIds = withAddedBy ? [...new Set(rows.map((r) => r.addedByUserId).filter((x): x is string => Boolean(x)))] : [];
+    const adders = adderIds.length
+      ? new Map((await this.prisma.user.findMany({ where: { id: { in: adderIds }, deletedAt: null }, select: { id: true, displayName: true } })).map((u) => [u.id, u]))
+      : null;
     const items = rows.slice(0, limit).map((r, i) => {
       const t = r.track;
       const visible = t.status === 'published' && !t.deletedAt && (!t.releaseAt || t.releaseAt <= now) && !(hide && t.explicit);
-      return { itemId: r.id, position: offset + i, addedAt: r.addedAt.toISOString(), track: this.catalog.toTrack(t), unavailable: !visible };
+      const adder = adders && r.addedByUserId ? adders.get(r.addedByUserId) : undefined;
+      return {
+        itemId: r.id,
+        position: offset + i,
+        addedAt: r.addedAt.toISOString(),
+        track: this.catalog.toTrack(t),
+        unavailable: !visible,
+        ...(withAddedBy ? { addedBy: adder ? { id: adder.id, displayName: adder.displayName } : null } : {}),
+      };
     });
     // Egasi bo'lmaganlarga yashirilgan treklar ko'rsatilmaydi.
     return { items: isOwner ? items : items.filter((x) => !x.unavailable), more: rows.length > limit };
@@ -333,7 +392,7 @@ export class PlaylistsService {
   // ---------- Treklar ----------
 
   async addTracks(userId: string, id: string, input: AddPlaylistTracks): Promise<AddPlaylistTracksResult> {
-    await this.load(id, userId, 'edit');
+    await this.load(id, userId, 'items');
     const requested = input.trackIds;
     const tracks = await this.prisma.track.findMany({ where: { id: { in: requested }, ...visibleTrack(false) }, select: { id: true } });
     const found = new Set(tracks.map((t) => t.id));
@@ -378,7 +437,7 @@ export class PlaylistsService {
 
   /** Trekni (barcha nusxalarini) yoki aniq elementlarni olib tashlash. */
   async removeItems(userId: string, id: string, by: { trackId?: string; itemIds?: string[] }): Promise<{ removed: number; trackCount: number }> {
-    await this.load(id, userId, 'edit');
+    await this.load(id, userId, 'items');
     return this.itemsChanged(id, this.prisma.$transaction(async (tx) => {
       await this.lock(tx, id);
       const where: Prisma.PlaylistTrackWhereInput = by.trackId ? { playlistId: id, trackId: by.trackId } : { playlistId: id, id: { in: by.itemIds ?? [] } };
@@ -390,7 +449,7 @@ export class PlaylistsService {
 
   /** Bitta elementni yangi o'ringa ko'chirish — faqat shu qatorning rank'i o'zgaradi. */
   async move(userId: string, id: string, itemId: string, position: number): Promise<{ itemId: string; position: number }> {
-    await this.load(id, userId, 'edit');
+    await this.load(id, userId, 'items');
     return this.itemsChanged(id, this.prisma.$transaction(async (tx) => {
       await this.lock(tx, id);
       const items = await this.orderedItems(tx, id);
@@ -416,7 +475,7 @@ export class PlaylistsService {
    * (`trackIds` — faqat dublikatsiz pleylistda). Aks holda 409 `PLAYLIST_REORDER_MISMATCH` (eskirgan klient holati).
    */
   async reorder(userId: string, id: string, input: { itemIds?: string[]; trackIds?: string[] }): Promise<{ trackCount: number }> {
-    await this.load(id, userId, 'edit');
+    await this.load(id, userId, 'items');
     return this.itemsChanged(id, this.prisma.$transaction(async (tx) => {
       await this.lock(tx, id);
       const items = await this.orderedItems(tx, id);
@@ -439,5 +498,69 @@ export class PlaylistsService {
       await tx.playlist.update({ where: { id }, data: { updatedAt: new Date() } });
       return { trackCount: items.length };
     }));
+  }
+
+  // ---------- Hamkorlar ----------
+
+  /** Egasi va hamkorlarga: hamkorlar ro'yxati; taklif tokeni — faqat egasiga. */
+  async collaborators(viewerId: string, id: string): Promise<PlaylistCollaborators> {
+    const p = await this.load(id, viewerId, 'items');
+    const isOwner = p.ownerUserId === viewerId;
+    const [rows, max] = await Promise.all([
+      this.prisma.playlistCollaborator.findMany({
+        where: { playlistId: id, user: { deletedAt: null } },
+        orderBy: { addedAt: 'asc' },
+        take: 1_000,
+        select: { addedAt: true, user: { select: { id: true, displayName: true } } },
+      }),
+      this.settings.get('playlist_max_collaborators'),
+    ]);
+    return {
+      playlistId: p.id,
+      collaborative: p.collaborative,
+      owner: p.owner ? { id: p.owner.id, displayName: p.owner.displayName } : null,
+      items: rows.map((r) => ({ user: r.user, addedAt: r.addedAt.toISOString() })),
+      inviteToken: isOwner && p.collaborative ? p.collabToken : null,
+      maxCollaborators: max,
+    };
+  }
+
+  /** Taklif havolasi orqali hamkor bo'lish (idempotent). */
+  async joinCollaboration(userId: string, id: string, token: string): Promise<PlaylistSummary> {
+    const p = await this.prisma.playlist.findFirst({ where: { id, deletedAt: null, kind: 'user' }, include: PLAYLIST_INCLUDE });
+    // Mavjudlik oshkor qilinmaydi: pleylist yo'q, hamkorlik o'chiq yoki token noto'g'ri — bir xil javob.
+    if (!p || !p.collaborative || !p.collabToken || !safeEq(token, p.collabToken)) {
+      throw Errors.notFound('Taklif havolasi yaroqsiz', 'COLLAB_INVITE_INVALID');
+    }
+    if (p.ownerUserId === userId) throw Errors.conflict('COLLAB_OWNER', 'Siz bu pleylistning egasisiz');
+    const max = await this.settings.get('playlist_max_collaborators');
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, id);
+      const exists = await tx.playlistCollaborator.findUnique({ where: { playlistId_userId: { playlistId: id, userId } }, select: { userId: true } });
+      if (exists) return;
+      const n = await tx.playlistCollaborator.count({ where: { playlistId: id } });
+      if (n >= max) throw new AppException(HttpStatus.CONFLICT, 'COLLAB_LIMIT', 'Hamkorlar soni chegarasiga yetdi', { max });
+      await tx.playlistCollaborator.create({ data: { playlistId: id, userId } });
+    });
+    const followed = await this.followedSet(userId, [id]);
+    return this.toSummary(p, userId, followed.has(id), true);
+  }
+
+  /** Egasi istalgan hamkorni chiqaradi; hamkor faqat o'zini (pleylistdan chiqish). */
+  async removeCollaborator(viewerId: string, id: string, userId: string): Promise<{ removed: boolean }> {
+    const p = await this.load(id, viewerId, 'items');
+    const isOwner = p.ownerUserId === viewerId;
+    if (!isOwner && userId !== viewerId) throw Errors.notFound('Pleylist topilmadi');
+    const { count } = await this.prisma.playlistCollaborator.deleteMany({ where: { playlistId: id, userId } });
+    if (!count) throw Errors.notFound('Hamkor topilmadi');
+    return { removed: true };
+  }
+
+  /** Taklif havolasini yangilash (eskisi ishlamay qoladi; qo'shilgan hamkorlar qoladi). */
+  async rotateCollabToken(userId: string, id: string): Promise<CollabInvite> {
+    const p = await this.load(id, userId, 'edit');
+    if (!p.collaborative) throw Errors.conflict('COLLAB_DISABLED', 'Hamkorlik yoqilmagan');
+    const u = await this.prisma.playlist.update({ where: { id }, data: { collabToken: newShareToken() }, select: { collabToken: true } });
+    return { inviteToken: u.collabToken! };
   }
 }
