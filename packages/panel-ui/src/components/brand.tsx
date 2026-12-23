@@ -1,5 +1,7 @@
 import { useId } from 'react';
+import { brand } from '@zornavo/brand';
 import { zornavoMark as M, type LogoGradient } from '@zornavo/brand/logo-mark';
+import { zornavoWordmark as W } from '@zornavo/brand/logo-wordmark';
 import { cn } from '../lib/cn';
 
 function Gradient({ id, g }: { id: string; g: LogoGradient }) {
@@ -44,12 +46,25 @@ export function ZornavoMark({ size = 32, className }: { size?: number; className
   );
 }
 
-/** "ZoʻrNavo" yozuvi: Inter ExtraBold, ʻ (U+02BB) oltin rangda. */
-export function ZornavoWordmark({ className }: { className?: string }) {
+/**
+ * "ZoʻrNavo" yozuvi — tasdiqlangan maxsus harflar (`@zornavo/brand/logo-wordmark`), harf shakli o'zgartirilmaydi.
+ * Harflar `currentColor` (odatda `text-fg`: to'q fonda oq, yorug' fonda `#09090b`), ʻ belgisi doim oltin.
+ * `height` — px dagi balandlik (≈ bosh harf balandligi); 12 px dan kichik qilinmaydi.
+ */
+export function ZornavoWordmark({ height = 14, className }: { height?: number; className?: string }) {
+  const h = Math.max(12, height);
   return (
-    <span className={cn('font-extrabold tracking-tight text-fg', className)}>
-      Zo<span className="text-accent">ʻ</span>rNavo
-    </span>
+    <svg
+      role="img"
+      aria-label={brand.name}
+      viewBox={W.viewBox}
+      height={h}
+      width={Math.round(((h * W.width) / W.height) * 100) / 100}
+      className={cn('shrink-0 text-fg', className)}
+    >
+      <path fill="currentColor" fillRule="evenodd" d={W.letters} />
+      <path fill={W.barColor} d={W.bar} />
+    </svg>
   );
 }
 
@@ -57,8 +72,8 @@ export function BrandLockup({ product, className }: { product: string; className
   return (
     <span className={cn('flex items-center gap-2.5', className)}>
       <ZornavoMark size={30} />
-      <span className="flex items-baseline gap-1.5">
-        <ZornavoWordmark className="text-[17px]" />
+      <span className="flex items-center gap-2">
+        <ZornavoWordmark height={13} />
         <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">{product}</span>
       </span>
     </span>
