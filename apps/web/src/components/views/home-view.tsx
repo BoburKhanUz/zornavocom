@@ -148,6 +148,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
   const t = useTranslations();
   const authed = useIsAuthed();
   const chartsOn = useFlag('listener.charts');
+  const moodsOn = useFlag('listener.moods');
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: qk.home, queryFn: api.home });
 
   return (
@@ -250,6 +251,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
               </div>
             </section>
           )}
+          {moodsOn && <MoodsSection />}
         </>
       )}
     </div>
