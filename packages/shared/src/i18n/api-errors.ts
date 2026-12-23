@@ -223,6 +223,8 @@ const T = {
   PROVIDER_UNAVAILABLE: ['To‘lov tizimi vaqtincha ishlamayapti', 'Платёжная система временно недоступна', 'The payment provider is temporarily unavailable'],
   PUBLISHER_NOT_ALLOWED: ['Bu nom ostida reliz yuklashga ruxsat yo‘q', 'Нет прав выпускать релиз от этого имени', 'You’re not allowed to release under this name'],
   QUALITY_NOT_ALLOWED: ['Bu sifat Premium uchun', 'Это качество доступно в Premium', 'This quality requires Premium'],
+  OQIM_NOT_FOUND: ['Oqim sessiyasi tugagan. Qaytadan boshlang', 'Сессия потока завершилась. Запустите заново', 'This stream session has ended. Please start again'],
+  OQIM_TRACK_NOT_IN_SESSION: ['Bu trek joriy oqimda yo‘q', 'Этого трека нет в текущем потоке', 'This track isn’t part of the current stream'],
   RADIO_NOT_FOUND: ['Radio sessiyasi tugagan. Qaytadan boshlang', 'Сессия радио завершилась. Запустите заново', 'The radio session has ended. Please start again'],
   REASON_REQUIRED: ['Sababni ko‘rsating', 'Укажите причину', 'Please give a reason'],
   REFRESH_TOKEN_REUSED: ['Xavfsizlik sababli sessiya tugatildi. Qayta kiring', 'Сессия завершена в целях безопасности. Войдите снова', 'For your security, the session was ended. Please sign in again'],

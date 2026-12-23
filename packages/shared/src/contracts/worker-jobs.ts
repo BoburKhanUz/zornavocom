@@ -84,6 +84,10 @@ export const JOBS = {
   transcodeTrackRevision: 'transcode-track-revision',
   /** Studio video moderatsiyaga yuborilganda: asl fayl HLS'ga tayyorligini ta'minlash + natija moderatsiyaga. */
   transcodeVideo: 'transcode-video',
+  /** Trek audio xususiyatlari (tempo, energiya, dinamika, nutq/instrumental belgisi) — oqim filtrlari uchun. */
+  audioFeaturesExtract: 'audio-features.extract',
+  /** Xususiyati yo'q treklarni bo'laklab `audio-features.extract` ga qo'yish (kechasi + admin). */
+  audioFeaturesBackfill: 'audio-features.backfill',
   // search-index (API SearchIndexService bajaradi)
   searchIndex: 'index',
   searchSyncChanged: 'sync-changed',
@@ -161,6 +165,15 @@ export const generateRingtoneJobSchema = z.object({ ringtoneId: uuid });
  * qayta ishlanadi (HLS 360/480/720/1080p + kadr), natija `moderation_items.auto_checks.processing` ga yoziladi.
  */
 export const transcodeVideoJobSchema = z.object({ videoId: uuid, moderationItemId: uuid, requestedByUserId: uuid.optional() });
+export const audioFeaturesExtractJobSchema = z.object({ trackId: uuid, force: z.boolean().optional() });
+export const audioFeaturesBackfillJobSchema = z.object({
+  /** Keyset: shu trek ID'sidan keyingilar (bo'sh — boshidan). */
+  afterTrackId: uuid.nullable().optional(),
+  /** true — xususiyati borlarini ham qayta hisoblash. */
+  force: z.boolean().optional(),
+  /** Jami ko'pi bilan (bo'sh — hammasi). */
+  remaining: z.number().int().min(1).max(1_000_000).optional(),
+});
 
 // ---------------------------------------------------------------- search-index
 /** Kursor bo'yicha o'zgarganlarni indeksga yozish (API vazifa qo'ymagan holatlar uchun xavfsizlik to'ri). */
@@ -232,6 +245,8 @@ export const jobPayloadSchemas = {
   [JOBS.transcodeRelease]: transcodeReleaseJobSchema,
   [JOBS.transcodeTrackRevision]: transcodeTrackRevisionJobSchema,
   [JOBS.transcodeVideo]: transcodeVideoJobSchema,
+  [JOBS.audioFeaturesExtract]: audioFeaturesExtractJobSchema,
+  [JOBS.audioFeaturesBackfill]: audioFeaturesBackfillJobSchema,
   [JOBS.searchIndex]: searchIndexJobSchema,
   [JOBS.searchSyncChanged]: searchSyncChangedJobSchema,
   [JOBS.deliverNotification]: notificationJobSchema,
@@ -288,6 +303,8 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.transcodeRelease]: QUEUES.mediaProcessing,
   [JOBS.transcodeTrackRevision]: QUEUES.mediaProcessing,
   [JOBS.transcodeVideo]: QUEUES.mediaProcessing,
+  [JOBS.audioFeaturesExtract]: QUEUES.mediaProcessing,
+  [JOBS.audioFeaturesBackfill]: QUEUES.mediaProcessing,
   [JOBS.searchIndex]: QUEUES.searchIndex,
   [JOBS.searchSyncChanged]: QUEUES.searchIndex,
   [JOBS.deliverNotification]: QUEUES.notifications,
@@ -389,6 +406,10 @@ export function defaultJobId<N extends JobName>(name: N, data: JobPayload<N>): s
       return `transcode-revision-${String(d.revisionId)}`;
     case JOBS.transcodeVideo:
       return `transcode-video-${String(d.videoId)}-${String(d.moderationItemId)}`;
+    case JOBS.audioFeaturesExtract:
+      return d.force ? undefined : `audio-features-${String(d.trackId)}`;
+    case JOBS.audioFeaturesBackfill:
+      return d.afterTrackId ? `audio-features-backfill-${String(d.afterTrackId)}${d.force ? '-f' : ''}` : undefined;
     case JOBS.searchIndex: {
       if (d.op === 'reindex') return `search-reindex-${String(d.entity ?? 'all')}`;
       const ids = [...(d.ids as string[])].sort();

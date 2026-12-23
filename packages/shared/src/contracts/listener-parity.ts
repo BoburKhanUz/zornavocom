@@ -30,6 +30,8 @@ export const LISTENER_FLAGS = {
   'listener.lyrics': { default: true },
   /** Mobil: offline yuklab olish. */
   'listener.offline_downloads': { default: true },
+  /** Bosh sahifadagi shaxsiy cheksiz oqim (katta play tugmasi). */
+  'listener.oqim': { default: true },
 } as const satisfies Record<string, { default: boolean }>;
 export type ListenerFlagKey = keyof typeof LISTENER_FLAGS;
 export const LISTENER_FLAG_KEYS = Object.keys(LISTENER_FLAGS) as ListenerFlagKey[];

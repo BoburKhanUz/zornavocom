@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { AudioQuality, Prisma } from '@prisma/client';
-import { AUDIO_QUALITIES, type DownloadLicense, type PlayerEntitlements, type StreamGrant } from '@zornavo/shared';
+import { AUDIO_QUALITIES, type DownloadLicense, type PlayerEntitlements, type StreamGrant, oqimCapabilities } from '@zornavo/shared';
 import type Redis from 'ioredis';
 import { adTracksSinceKey, AD_COUNTER_TTL_SEC } from '../ads/ad-keys';
 import { CatalogService, TRACK_INCLUDE } from '../catalog/catalog.service';
@@ -179,6 +179,7 @@ export class PlaybackService {
       adFrequencyTracks: adsEnabled && !premium ? await this.settings.get('ad_frequency_tracks') : null,
       offline: { allowed: premium || !offlineRequiresPremium, maxDevices, licenseDays },
       hideExplicit: u.hideExplicit,
+      ...oqimCapabilities(await this.settings.get('oqim_access'), premium),
     };
   }
 

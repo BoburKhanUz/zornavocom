@@ -85,6 +85,8 @@ enum PlaySource {
   library
   share
   other
+  /// Shaxsiy cheksiz oqim (bosh sahifa, `apps/api/src/recommendations/oqim`).
+  oqim
 }
 
 enum UserStatus {
@@ -962,6 +964,8 @@ model User {
   artistClaims            ArtistProfileClaim[]
   uploadedAssets          MediaAsset[]             @relation("AssetUploader")
   trackLikes              TrackLike[]
+  trackDislikes           UserTrackDislike[]
+  oqimPreference          UserOqimPreference?
   albumLikes              AlbumLike[]
   playlistLikes           PlaylistLike[]
   videoLikes              VideoLike[]
@@ -1880,6 +1884,9 @@ model Track {
   dailyStats     DailyTrackStats[]
   statementLines RoyaltyStatementLine[]
   chartEntries   ChartEntry[]
+  audioFeatures  TrackAudioFeatures?
+  activities     TrackActivity[]
+  dislikedBy     UserTrackDislike[]
 
   @@index([slug])
   @@index([isrc])
@@ -2061,6 +2068,77 @@ model SlugRedirect {
   @@unique([entityType, oldSlug])
   @@index([entityType, entityId])
   @@map("slug_redirects")
+}
+
+/// Trek faoliyat teglari (oqim): artist (studio) yoki muharrir (admin) belgilaydi. Qiymatlar — @zornavo/shared OQIM_ACTIVITIES.
+model TrackActivity {
+  trackId   String   @map("track_id") @db.Uuid
+  activity  String   @db.VarChar(24)
+  /// artist | editorial
+  source    String   @default("artist") @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([trackId, activity])
+  @@index([activity])
+  @@map("track_activities")
+}
+
+/// Audio xususiyatlari (worker `audio-features.extract`): tempo, energiya, dinamika, nutq/instrumental belgisi.
+/// Usul va cheklovlar — docs/OQIM.md. Kayfiyat (valence) hisoblanmaydi — TrackMood teglaridan olinadi.
+model TrackAudioFeatures {
+  trackId          String   @id @map("track_id") @db.Uuid
+  /// Tahlil qilingan audio (asl fayl) — o'zgarsa qayta hisoblanadi.
+  assetId          String?  @map("asset_id") @db.Uuid
+  tempoBpm         Float?   @map("tempo_bpm") @db.Real
+  tempoConfidence  Float?   @map("tempo_confidence") @db.Real
+  /// 0..1
+  energy           Float?   @db.Real
+  loudnessLufs     Float?   @map("loudness_lufs") @db.Real
+  dynamicRangeDb   Float?   @map("dynamic_range_db") @db.Real
+  /// 0..1 — nutqqa o'xshashlik (pauzalar, ZCR o'zgaruvchanligi).
+  speechHint       Float?   @map("speech_hint") @db.Real
+  /// 0..1 — vokal yo'qligi ehtimoli (zaif evristika).
+  instrumentalHint Float?   @map("instrumental_hint") @db.Real
+  onsetRate        Float?   @map("onset_rate") @db.Real
+  analyzedSeconds  Int      @default(0) @map("analyzed_seconds")
+  method           String   @default("dsp-v1") @db.VarChar(32)
+  computedAt       DateTime @default(now()) @map("computed_at") @db.Timestamptz(3)
+
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([energy])
+  @@index([tempoBpm])
+  @@map("track_audio_features")
+}
+
+/// Doimiy "yoqmadi": oqim, radio va tavsiyalardan chiqariladi (GET/DELETE /me/dislikes).
+model UserTrackDislike {
+  userId    String   @map("user_id") @db.Uuid
+  trackId   String   @map("track_id") @db.Uuid
+  /// oqim | menu
+  source    String   @default("oqim") @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([userId, trackId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([trackId])
+  @@map("user_track_dislikes")
+}
+
+/// Oqim sozlamalarining oxirgi tanlovi (keyingi ishga tushishda tiklanadi). `settings` — oqimSettingsSchema.
+model UserOqimPreference {
+  userId    String   @id @map("user_id") @db.Uuid
+  settings  Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_oqim_preferences")
 }
 
 model TrackMood {

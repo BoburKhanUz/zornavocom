@@ -9,6 +9,7 @@ import type { Viewer } from '../discovery/common/viewer';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { NeighboursStore } from './neighbours.store';
+import { DislikesService } from './oqim/dislikes.service';
 import { PopularityService } from './popularity.service';
 
 /** "Siz uchun" keshi (s). */
@@ -48,6 +49,7 @@ export class RecommendationsService {
     private readonly popularity: PopularityService,
     private readonly settings: SettingsService,
     private readonly cache: DiscoveryCacheService,
+    private readonly dislikes: DislikesService,
   ) {}
 
   /** Foydalanuvchining oxirgi `days` kunda eng ko'p tinglagan treklari (urug'lar). */
@@ -104,12 +106,15 @@ export class RecommendationsService {
       FOR_YOU_TTL_SEC,
       () => this.computeForYou(userId, { ...viewer, userId: undefined }, limit),
     );
-    return this.read.annotateLiked(tracks, userId);
+    // "Yoqmadi" — keshdan keyin ham filtrlanadi (yangi dislike 5 daqiqa kutmasin).
+    const disliked = await this.dislikes.ids(userId);
+    return this.read.annotateLiked(tracks.filter((t) => !disliked.has(t.id)), userId);
   }
 
   private async computeForYou(userId: string, viewer: Viewer, limit: number): Promise<TrackSummary[]> {
     const seeds = await this.seeds(userId, 30, 20);
     const recent = await this.playedSet(userId, 14);
+    for (const id of await this.dislikes.ids(userId)) recent.add(id);
     const ids = await this.scoreCandidates(seeds, recent);
     const out = (await this.read.tracksByIds(ids.slice(0, limit * 2), viewer)).slice(0, limit);
     if (out.length < limit) {
@@ -130,6 +135,7 @@ export class RecommendationsService {
     if (!viewer.userId) return [];
     const seeds = await this.seeds(viewer.userId, 14, seedsCount * 2);
     const recent = await this.playedSet(viewer.userId, 7);
+    for (const id of await this.dislikes.ids(viewer.userId)) recent.add(id);
     const out: Recommendations['becauseYouListened'] = [];
     for (const s of seeds) {
       if (out.length >= seedsCount) break;
@@ -194,7 +200,7 @@ export class RecommendationsService {
     const seeds = await this.seeds(userId, 28, 30);
     const heard = await this.playedSet(userId, cfg.windowDays);
     const liked = await this.prisma.trackLike.findMany({ where: { userId }, select: { trackId: true } });
-    const exclude = new Set([...heard, ...liked.map((l) => l.trackId)]);
+    const exclude = new Set([...heard, ...liked.map((l) => l.trackId), ...(await this.dislikes.ids(userId))]);
     const ids = await this.scoreCandidates(seeds, exclude);
     const tracks = (await this.read.tracksByIds(ids.slice(0, cfg.discoverWeeklySize * 2), viewer)).slice(0, cfg.discoverWeeklySize);
     if (tracks.length < cfg.discoverWeeklySize) {

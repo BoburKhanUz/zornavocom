@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AUDIO_QUALITIES, HOME_SECTION_TYPES } from '@zornavo/shared';
+import { AUDIO_FEATURES_CONFIG_DEFAULT, AUDIO_QUALITIES, audioFeaturesConfigSchema, HOME_SECTION_TYPES, OQIM_ACCESS_MODES, OQIM_CONFIG_DEFAULT, type OqimAccessMode, oqimConfigSchema } from '@zornavo/shared';
 
 const localized = z.record(z.string(), z.string());
 
@@ -182,6 +182,15 @@ export const SETTINGS = {
     default: { windowDays: 90, minCooccurrence: 2, neighbours: 50, maxTracksPerUser: 200, discoverWeeklySize: 30, radioMaxPerArtist: 3 },
     public: false,
   },
+  /**
+   * Oqim (shaxsiy cheksiz oqim, docs/OQIM.md): to'plam hajmi, erta skip chegarasi, fikr-mulohaza og'irliklari,
+   * xarakter → manba ulushlari, faoliyat/kayfiyat → tempo/energiya oraliqlari, til guruhlari, filtr bo'shatish tartibi.
+   */
+  /** Oqim kirish rejimi: premium (standart) | tuning_premium | all. `all_free_mode` ustun (amalda all). */
+  oqim_access: { schema: z.enum(OQIM_ACCESS_MODES), default: 'premium' as OqimAccessMode, public: true },
+  oqim_config: { schema: oqimConfigSchema, default: OQIM_CONFIG_DEFAULT, public: false },
+  /** Audio xususiyatlari tahlili (worker): bo'lak uzunligi, BPM yozish ishonchi, backfill bo'lagi. */
+  audio_features_config: { schema: audioFeaturesConfigSchema, default: AUDIO_FEATURES_CONFIG_DEFAULT, public: false },
   /** Admin kontent (W4): moderator elementni necha daqiqaga qulflaydi (claim). */
   moderation_lock_minutes: { schema: z.number().int().min(1).max(240), default: 15, public: false },
   /** Maxfiylik so'rovlari (eksport/o'chirish) SLA, kunlarda. */

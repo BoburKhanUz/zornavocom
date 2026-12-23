@@ -215,6 +215,8 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "PROVIDER_UNAVAILABLE": "Тўлов тизими вақтинча ишламаяпти",
   "PUBLISHER_NOT_ALLOWED": "Бу ном остида релиз юклашга рухсат йўқ",
   "QUALITY_NOT_ALLOWED": "Бу сифат Premium учун",
+  "OQIM_NOT_FOUND": "Оқим сессияси тугаган. Қайтадан бошланг",
+  "OQIM_TRACK_NOT_IN_SESSION": "Бу трек жорий оқимда йўқ",
   "RADIO_NOT_FOUND": "Радио сессияси тугаган. Қайтадан бошланг",
   "REASON_REQUIRED": "Сабабни кўрсатинг",
   "REFRESH_TOKEN_REUSED": "Хавфсизлик сабабли сессия тугатилди. Қайта киринг",

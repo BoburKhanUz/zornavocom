@@ -9,7 +9,7 @@
  * server rad etganlari (eskirgan, trek yo'q) va 4xx validatsiya — tashlanadi. `clientEventId` + `occurredAt`
  * o'zgarmaydi, shuning uchun qayta yuborish idempotent.
  */
-import type { PlaySource } from '../enums';
+import { PLAY_SOURCES, type PlaySource } from '../enums';
 import type { ClientPlayIngestResult, ClientQueuedPlay } from './listener-parity';
 
 /** Server qabul oynasi: 14 kundan eski hodisa rad etiladi — navbatda saqlab o'tirmaymiz. */
@@ -55,7 +55,7 @@ interface ActiveSession {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SOURCES = new Set<string>(['search', 'recommendation', 'playlist', 'album', 'artist', 'radio', 'chart', 'library', 'share', 'other']);
+const SOURCES = new Set<string>(PLAY_SOURCES);
 
 export function normalizePlaySource(s: string | null | undefined): PlaySource {
   return s && SOURCES.has(s) ? (s as PlaySource) : 'other';

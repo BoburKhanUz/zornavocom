@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
 import { NeighboursStore } from './neighbours.store';
+import { DislikesService } from './oqim/dislikes.service';
 import { PopularityService } from './popularity.service';
 
 const SESSION_TTL_SEC = 6 * 3600;
@@ -55,6 +56,7 @@ export class RadioService {
     private readonly neighbours: NeighboursStore,
     private readonly popularity: PopularityService,
     private readonly settings: SettingsService,
+    private readonly dislikes: DislikesService,
   ) {}
 
   async start(input: StartRadio, viewer: Viewer & { userId: string }): Promise<RadioBatch> {
@@ -135,6 +137,8 @@ export class RadioService {
     if (limit <= 0) return [];
     const { radioMaxPerArtist } = await this.settings.get('recs_config');
     const seen = new Set(await this.redis.smembers(seenKey(viewer.userId, sid)));
+    // Doimiy "yoqmadi" ro'yxati radioga ham kirmaydi (seen to'plamiga yozilmaydi — faqat shu hisobda).
+    for (const id of await this.dislikes.ids(viewer.userId)) seen.add(id);
     const recent = await this.redis.lrange(recentKey(viewer.userId, sid), 0, 9);
     const out: TrackSummary[] = [];
     const perArtist = new Map<string, number>();
