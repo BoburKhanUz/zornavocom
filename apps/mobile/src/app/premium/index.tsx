@@ -1,4 +1,4 @@
-import type { CheckoutProvider } from '@zornavo/shared';
+import type { CheckoutProvider, PromoValidateResponse } from '@zornavo/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -34,6 +34,8 @@ export default function PremiumScreen() {
   const [planCode, setPlanCode] = useState('individual');
   const [provider, setProvider] = useState<CheckoutProvider>('payme');
   const [promo, setPromo] = useState('');
+  /** Server tasdiqlagan promo (kod + natija). Narx yoki kod o'zgarsa bekor. */
+  const [promoResult, setPromoResult] = useState<(PromoValidateResponse & { code: string; priceId: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const idem = useRef<{ sig: string; key: string } | null>(null);
   const pendingPayment = useRef<string | null>(null);
@@ -43,6 +45,13 @@ export default function PremiumScreen() {
     const price = plan?.prices.find((p) => p.period === period) ?? plan?.prices[0];
     return plan && price ? { plan, price } : null;
   }, [plans.data, planCode, period]);
+
+  const validate = useMutation({
+    mutationFn: (code: string) => billingApi().validatePromo(code, selected!.price.id),
+    onSuccess: (r, code) => setPromoResult({ ...r, code, priceId: selected!.price.id }),
+    onError: (e) => setError(errorText(e)),
+  });
+  const promoOk = promoResult?.valid && promoResult.priceId === selected?.price.id && promoResult.code === promo.trim().toUpperCase() ? promoResult : null;
 
   // Brauzerdagi to'lovdan qaytganda holat ekraniga o'tish (deep link'siz ham ishlaydi).
   useEffect(() => {
@@ -63,7 +72,7 @@ export default function PremiumScreen() {
   const checkout = useMutation({
     mutationFn: () => {
       // Bir xil tanlov uchun qayta urinish — bir xil Idempotency-Key (takroriy to'lov yaratilmaydi).
-      const input = { planPriceId: selected!.price.id, provider, promoCode: promo.trim() ? promo.trim().toUpperCase() : undefined, useTrial: trialDays > 0 };
+      const input = { planPriceId: selected!.price.id, provider, promoCode: promoOk ? promoOk.code : undefined, useTrial: trialDays > 0 };
       const sig = JSON.stringify(input);
       if (idem.current?.sig !== sig) idem.current = { sig, key: newIdempotencyKey() };
       return billingApi().checkout(input, idem.current.key);
@@ -171,20 +180,46 @@ export default function PremiumScreen() {
           ))}
         </View>
         <Text variant="label">{t('paywall.promoLabel')}</Text>
+        <View style={styles.promoRow}>
         <TextInput
           value={promo}
-          onChangeText={(v) => setPromo(v.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40))}
+          onChangeText={(v) => {
+            setPromo(v.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40));
+            setPromoResult(null);
+          }}
           placeholder={t('paywall.promoPlaceholder')}
           placeholderTextColor={colors.textMuted}
           autoCapitalize="characters"
           autoCorrect={false}
           editable={!freeMode}
           accessibilityLabel={t('paywall.promoLabel')}
-          style={[styles.input, noOutline]}
+          style={[styles.input, noOutline, styles.flex]}
         />
+        <Button
+          kind="secondary"
+          size="sm"
+          title={t('paywall.promoApply')}
+          disabled={freeMode || promo.trim().length < 3 || !selected}
+          loading={validate.isPending}
+          onPress={() => {
+            setError(null);
+            if (status !== 'authed') return router.push('/login');
+            validate.mutate(promo.trim().toUpperCase());
+          }}
+        />
+        </View>
+        {promoResult && promoResult.code === promo.trim().toUpperCase() ? (
+          <Text variant="caption" color={promoResult.valid ? colors.success : colors.error} accessibilityRole="alert">
+            {promoResult.valid
+              ? promoResult.extraDays > 0 && promoResult.discountMinor === 0
+                ? t('paywall.promoExtraDays', { days: promoResult.extraDays })
+                : t('paywall.promoValid', { amount: formatMoney(promoResult.finalAmountMinor, locale) })
+              : t('paywall.promoInvalid')}
+          </Text>
+        ) : null}
         <View style={styles.total}>
           <Text variant="body">{t('paywall.total')}</Text>
-          <Text variant="heading">{t('common.sum', { amount: trialDays > 0 ? '0' : formatMoney(selected?.price.amountMinor ?? 0, locale) })}</Text>
+          <Text variant="heading">{t('common.sum', { amount: trialDays > 0 ? '0' : formatMoney(promoOk ? promoOk.finalAmountMinor : (selected?.price.amountMinor ?? 0), locale) })}</Text>
         </View>
         {error ? (
           <Text variant="caption" color={colors.error} accessibilityRole="alert">
@@ -194,7 +229,7 @@ export default function PremiumScreen() {
         <Button
           size="lg"
           fullWidth
-          title={trialDays > 0 ? t('paywall.startTrial') : t('paywall.pay', { amount: formatMoney(selected?.price.amountMinor ?? 0, locale) })}
+          title={trialDays > 0 ? t('paywall.startTrial') : t('paywall.pay', { amount: formatMoney(promoOk ? promoOk.finalAmountMinor : (selected?.price.amountMinor ?? 0), locale) })}
           onPress={submit}
           loading={checkout.isPending}
           disabled={freeMode || hasPremium || !selected}
@@ -225,4 +260,5 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, color: colors.text, fontSize: 15 },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 },
   muted: { color: colors.textMuted },
+  promoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

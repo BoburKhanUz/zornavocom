@@ -22,6 +22,7 @@ import { useLike } from '@/hooks/use-library';
 import { api, isApiError } from '@/lib/api';
 import type { TrackDetail } from '@/lib/api/schemas';
 import { qk } from '@/lib/query-keys';
+import { useFlag } from '@/lib/listener-config';
 import { formatCompact, formatDate, formatDuration, yearOf } from '@/lib/utils/format';
 import { getPlayerStore, usePlayer } from '@/stores/player-instance';
 import { NotFoundState } from './not-found-state';
@@ -56,7 +57,9 @@ export function TrackView({ id }: { id: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const tabBase = useId();
-  const [tab, setTab] = useState<'lyrics' | 'credits'>('lyrics');
+  const [selectedTab, setTab] = useState<'lyrics' | 'credits'>('lyrics');
+  const lyricsOn = useFlag('listener.lyrics');
+  const tab = lyricsOn ? selectedTab : 'credits';
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: qk.track(id),
     queryFn: () => api.track(id),
@@ -139,8 +142,8 @@ export function TrackView({ id }: { id: string }) {
             value={tab}
             onChange={setTab}
             items={[
-              { value: 'lyrics', label: t('track.lyrics') },
-              { value: 'credits', label: t('track.credits') },
+              ...(lyricsOn ? [{ value: 'lyrics' as const, label: t('track.lyrics') }] : []),
+              { value: 'credits' as const, label: t('track.credits') },
             ]}
           />
           <div {...tabPanelProps(tabBase, tab)} className="mt-6 outline-none">

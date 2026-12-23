@@ -14,6 +14,8 @@ import { CommandPalette } from '@/components/search/command-palette';
 import { TrackContextMenuHost } from '@/components/track/track-menu';
 import { CookieNotice } from '@/components/legal/cookie-notice';
 import { LegalUpdateBanner } from '@/components/legal/legal-update-banner';
+import { MaintenanceBanner } from '@/components/listener/maintenance-banner';
+import { PlayReporter } from '@/components/listener/play-reporter';
 import { SiteFooter } from '@/components/legal/site-footer';
 import { cn } from '@/lib/utils/cn';
 import { useSettings } from '@/stores/settings';
@@ -50,6 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <Header />
+        <MaintenanceBanner />
         <LegalUpdateBanner />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1680px] outline-none">
           {children}
@@ -69,6 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Toaster />
       <CookieNotice />
       <PlayerController />
+      <PlayReporter />
     </MotionConfig>
   );
 }

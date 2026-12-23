@@ -5,6 +5,8 @@
  */
 import {
   DEFAULT_LOCALE,
+  DEFAULT_PUBLIC_SETTINGS,
+  LISTENER_FLAG_KEYS,
   LOCALES,
   emailLoginSchema,
   emailRegisterSchema,
@@ -56,6 +58,9 @@ interface MockPlaylist {
   trackIds: string[];
   createdAt: string;
 }
+/** Mock: bepul tarif soatlik skip limiti (real qiymat `settings.free_skip_limit_per_hour`dan). */
+const MOCK_SKIP_LIMIT = 6;
+
 interface MockDb {
   user: UserMe | null;
   liked: string[];
@@ -63,6 +68,10 @@ interface MockDb {
   following: string[];
   savedAlbums: string[];
   history: Array<{ trackId: string; playedAt: string }>;
+  /** Bepul tarif skip vaqtlari (soatlik limit, `GET /tracks/:id/stream?skip=1`). */
+  skips?: number[];
+  /** `POST /plays` dublikatlari (clientEventId). */
+  playIds?: string[];
   otpRequests: number[];
   /** Tasdiqlanmagan (ro'yxatdan o'tgan) emaillar. */
   pendingEmails?: string[];
@@ -620,9 +629,19 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
             .map(collectionSummary),
         };
       }),
-    stream: (trackId) =>
+    stream: (trackId, o) =>
       delay(() => {
         requireUser();
+        if (o?.skip && MOCK_SKIP_LIMIT > 0) {
+          const now = Date.now();
+          const used = (db.skips ?? []).filter((t) => now - t < 3600_000);
+          if (used.length >= MOCK_SKIP_LIMIT) {
+            const retryAfterSec = Math.max(1, Math.ceil((used[0]! + 3600_000 - now) / 1000));
+            fail(429, 'SKIP_LIMIT_REACHED', 'Soatlik skip limiti tugadi', { retryAfterSec, limit: MOCK_SKIP_LIMIT });
+          }
+          db.skips = [...used, now];
+          save();
+        }
         const n = trackN(trackId);
         return {
           url: `/audio/demo-${((n - 1) % 4) + 1}/index.m3u8`,
@@ -735,6 +754,47 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           ].slice(0, 100);
           save();
         }),
+    },
+    listener: {
+      recordPlays: (events) =>
+        delay(() => {
+          requireUser();
+          const seen = new Set(db.playIds ?? []);
+          let accepted = 0;
+          let duplicates = 0;
+          let counted = 0;
+          const rejected: { index: number; clientEventId: string | null; code: string }[] = [];
+          events.forEach((e, index) => {
+            if (!TRACKS.some((t) => ids.track(t.n) === e.trackId)) {
+              rejected.push({ index, clientEventId: e.clientEventId, code: 'TRACK_NOT_FOUND' });
+              return;
+            }
+            if (seen.has(e.clientEventId)) {
+              duplicates++;
+              return;
+            }
+            seen.add(e.clientEventId);
+            accepted++;
+            if (e.durationListenedMs >= 30_000) counted++;
+            // API: tarixda 5 soniyadan qisqa tinglashlar ko'rinmaydi.
+            if (e.durationListenedMs >= 5000)
+              db.history = [
+                { trackId: e.trackId, playedAt: e.occurredAt },
+                ...db.history.filter((h) => h.trackId !== e.trackId),
+              ].slice(0, 100);
+          });
+          db.playIds = [...seen].slice(-2000);
+          save();
+          return { accepted, duplicates, counted, rejected };
+        }),
+      clearHistory: () =>
+        delay(() => {
+          requireUser();
+          db.history = [];
+          save();
+        }),
+      flags: () => delay(() => Object.fromEntries(LISTENER_FLAG_KEYS.map((k) => [k, true]))),
+      publicSettings: () => delay(() => ({ ...DEFAULT_PUBLIC_SETTINGS, free_skip_limit_per_hour: MOCK_SKIP_LIMIT })),
     },
     notifications: {
       list: (o = {}) =>

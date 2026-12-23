@@ -1,6 +1,9 @@
 import type {
   AcceptedResult,
   AppleLogin,
+  ClientPlayIngestResult,
+  ClientPublicSettings,
+  ClientQueuedPlay,
   EmailVerifyResult,
   IdentityInfo,
   RevokeSessionsResult,
@@ -105,7 +108,8 @@ export interface ZornavoApi {
   genre(id: string): Promise<GenreDetail>;
   chart(period: ChartPeriod): Promise<Chart>;
   search(query: string, opts?: { limit?: number }): Promise<SearchResult>;
-  stream(trackId: string): Promise<StreamInfo>;
+  /** `skip: true` → `?skip=1` (bepul tarif skip limiti; oshsa `429 SKIP_LIMIT_REACHED`). */
+  stream(trackId: string, opts?: { skip?: boolean }): Promise<StreamInfo>;
 
   library: {
     likedTracks(): Promise<TrackSummary[]>;
@@ -123,6 +127,13 @@ export interface ZornavoApi {
     savedAlbums(): Promise<AlbumSummary[]>;
     history(): Promise<HistoryItem[]>;
     recordPlay(event: PlayEvent): Promise<void>;
+  };
+  /** Tinglovchi: tinglash hodisalari paketi, tarixni tozalash, bayroqlar, ochiq sozlamalar. */
+  listener: {
+    recordPlays(events: ClientQueuedPlay[]): Promise<ClientPlayIngestResult>;
+    clearHistory(): Promise<void>;
+    flags(query: { locale?: string; deviceId?: string }): Promise<Record<string, boolean>>;
+    publicSettings(): Promise<ClientPublicSettings>;
   };
   /** Ilova ichidagi bildirishnomalar (`/me/notifications*`, `/me/notification-preferences`). */
   notifications: {

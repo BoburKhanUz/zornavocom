@@ -13,6 +13,7 @@ import { PlayPauseIcon } from '@/components/ui/play-button';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
 import { HeroSkeleton, ShelfSkeleton, Skel, TrackListSkeleton } from '@/components/ui/skeletons';
 import { ErrorState } from '@/components/ui/states';
+import { useFlag } from '@/lib/listener-config';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useIsAuthed } from '@/hooks/use-library';
 import { api } from '@/lib/api';
@@ -129,6 +130,7 @@ function QuickPicks({ feed }: { feed: HomeFeed }) {
 export function HomeView({ greeting }: { greeting: Greeting }) {
   const t = useTranslations();
   const authed = useIsAuthed();
+  const chartsOn = useFlag('listener.charts');
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: qk.home, queryFn: api.home });
 
   return (
@@ -156,7 +158,11 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
           {data.premiere && <Premiere premiere={data.premiere} />}
           {authed && <QuickPicks feed={data} />}
           <section aria-labelledby="trending">
-            <SectionHeader title={t('home.trending')} href="/charts" id="trending" />
+            <SectionHeader
+              title={t('home.trending')}
+              href={chartsOn ? '/charts' : undefined}
+              id="trending"
+            />
             <div className="grid gap-x-8 xl:grid-cols-2">
               <TrackList
                 tracks={data.trending.slice(0, 5)}

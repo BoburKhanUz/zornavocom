@@ -5,7 +5,9 @@ import {
   inviteMemberResponseSchema,
   invitePreviewSchema,
   paymentListSchema,
+  paymentMethodViewSchema,
   paymentViewSchema,
+  promoValidateResponseSchema,
   subscriptionViewSchema,
   type BillingMe,
   type BillingPlansResponse,
@@ -14,9 +16,12 @@ import {
   type InviteMemberResponse,
   type InvitePreview,
   type PaymentList,
+  type PaymentMethodView,
   type PaymentView,
+  type PromoValidateResponse,
   type SubscriptionView,
 } from '@zornavo/shared';
+import { z } from 'zod';
 import { client } from '@/api';
 import { env } from '@/lib/env';
 
@@ -34,11 +39,19 @@ export interface MobileBillingApi {
   leave(): Promise<void>;
   previewInvite(token: string): Promise<InvitePreview>;
   acceptInvite(token: string): Promise<SubscriptionView>;
+  /** Promo kodni tekshirish (checkout'dan oldin narxni ko'rsatish uchun). */
+  validatePromo(code: string, planPriceId: string): Promise<PromoValidateResponse>;
+  /** Muddati o'tgan / avto-yangilanmaydigan obunani qo'lda uzaytirish (to'lov sahifasi). */
+  renew(provider: CheckoutProvider): Promise<CheckoutResponse>;
+  /** Kutilayotgan tarif o'zgarishini bekor qilish. */
+  cancelPendingChange(): Promise<SubscriptionView>;
+  setDefaultCard(id: string): Promise<PaymentMethodView[]>;
+  removeCard(id: string): Promise<void>;
 }
 
 const enc = encodeURIComponent;
 
-function createHttp(): MobileBillingApi {
+export function createHttpBillingApi(): MobileBillingApi {
   return {
     plans: () => client.get('/billing/plans', { auth: 'optional', schema: billingPlansResponseSchema }),
     me: () => client.get('/billing/me', { auth: 'required', schema: billingMeSchema }),
@@ -55,6 +68,13 @@ function createHttp(): MobileBillingApi {
     },
     previewInvite: (token) => client.get(`/billing/invites/${enc(token)}`, { auth: 'required', schema: invitePreviewSchema }),
     acceptInvite: (token) => client.post('/billing/invites/accept', { token }, { auth: 'required', schema: subscriptionViewSchema }),
+    validatePromo: (code, planPriceId) => client.post('/billing/promo/validate', { code, planPriceId }, { auth: 'required', schema: promoValidateResponseSchema }),
+    renew: (provider) => client.post('/billing/subscription/renew', { provider, returnTo: 'mobile' }, { auth: 'required', schema: checkoutResponseSchema }),
+    cancelPendingChange: () => client.del('/billing/subscription/pending-change', { auth: 'required', schema: subscriptionViewSchema }),
+    setDefaultCard: (id) => client.post(`/billing/payment-methods/${enc(id)}/default`, {}, { auth: 'required', schema: z.array(paymentMethodViewSchema) }),
+    removeCard: async (id) => {
+      await client.del(`/billing/payment-methods/${enc(id)}`, { auth: 'required' });
+    },
   };
 }
 
@@ -62,7 +82,7 @@ let instance: MobileBillingApi | null = null;
 export function billingApi(): MobileBillingApi {
   if (!instance) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = env.useMocks ? (require('./mock') as typeof import('./mock')).createMockBillingApi() : createHttp();
+    instance = env.useMocks ? (require('./mock') as typeof import('./mock')).createMockBillingApi() : createHttpBillingApi();
   }
   return instance;
 }

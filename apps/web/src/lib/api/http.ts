@@ -3,6 +3,9 @@ import {
   clientListOf,
   clientLyricsSchema,
   clientRelatedArtistsSchema,
+  clientFlagsSchema,
+  clientPlayIngestResultSchema,
+  clientPublicSettingsSchema,
   acceptedResultSchema,
   emailVerifyResultSchema,
   identitySchema,
@@ -317,7 +320,8 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     genre: (genreId) => request(EP.genre(genreId), { schema: genreDetailSchema }),
     chart: (period) => request(EP.chart(period), { schema: chartSchema }),
     search: (q, o) => request(EP.search(q, o?.limit ?? 20), { schema: searchResultSchema }),
-    stream: (trackId) => request(EP.stream(trackId), { schema: streamInfoSchema }),
+    stream: (trackId, o) =>
+      request(`${EP.stream(trackId)}${o?.skip ? '?skip=1' : ''}`, { schema: streamInfoSchema }),
 
     // Ro'yxatlar: API `{ items, nextCursor }` qaytaradi (clientListOf massivga aylantiradi).
     library: {
@@ -345,6 +349,19 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
           method: 'POST',
           body: { ...event, clientEventId: event.clientEventId ?? crypto.randomUUID() },
         }),
+    },
+
+    listener: {
+      recordPlays: (events) =>
+        request(EP.plays, { method: 'POST', body: { events }, schema: clientPlayIngestResultSchema }),
+      clearHistory: () => request(EP.history, { method: 'DELETE' }),
+      flags: async (q) => {
+        const p = new URLSearchParams({ platform: 'web' });
+        if (q.locale) p.set('locale', q.locale);
+        if (q.deviceId) p.set('deviceId', q.deviceId);
+        return (await request(`/flags?${p.toString()}`, { schema: clientFlagsSchema, noRefresh: true })).flags;
+      },
+      publicSettings: () => request('/settings/public', { schema: clientPublicSettingsSchema, noRefresh: true }),
     },
 
     notifications: {

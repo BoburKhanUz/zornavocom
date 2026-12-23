@@ -1,13 +1,15 @@
-import type { SubscriptionView } from '@zornavo/shared';
+import { CHECKOUT_PROVIDERS, type CheckoutProvider, type SubscriptionView } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Share, StyleSheet, View } from 'react-native';
-import { billingApi } from '@/billing/api';
+import { Alert, Linking, Platform, Share, StyleSheet, View } from 'react-native';
+import { billingApi, isSafeRedirect } from '@/billing/api';
 import { formatDate, formatMoney } from '@/billing/format';
 import { useBillingT } from '@/billing/i18n';
 import { BillingScreen, Panel, Pill, useBillingError } from '@/billing/ui';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/stores/auth';
@@ -35,6 +37,26 @@ export default function SubscriptionScreen() {
   const resume = useMutation({ mutationFn: () => billingApi().resume(), ...done });
   const leave = useMutation({ mutationFn: () => billingApi().leave(), ...done });
   const remove = useMutation({ mutationFn: (id: string) => billingApi().removeMember(id), ...done });
+  const undoChange = useMutation({ mutationFn: () => billingApi().cancelPendingChange(), ...done });
+  const [provider, setProvider] = useState<CheckoutProvider>('payme');
+  const renew = useMutation({
+    mutationFn: () => billingApi().renew(provider),
+    onSuccess: async (r) => {
+      done.onSuccess();
+      if (r.kind === 'redirect') {
+        if (isSafeRedirect(r.redirectUrl)) await Linking.openURL(r.redirectUrl);
+        else toast({ message: errorText(null), tone: 'error' });
+      }
+    },
+    onError: done.onError,
+  });
+  const card = useMutation({
+    mutationFn: async ({ id, kind }: { id: string; kind: 'default' | 'remove' }) => {
+      if (kind === 'default') await billingApi().setDefaultCard(id);
+      else await billingApi().removeCard(id);
+    },
+    ...done,
+  });
   const invite = useMutation({ mutationFn: () => billingApi().invite(), onSuccess: (r) => { setInviteUrl(r.inviteUrl); done.onSuccess(); }, onError: done.onError });
 
   if (status !== 'authed') {
@@ -84,6 +106,14 @@ export default function SubscriptionScreen() {
               </Text>
             ) : null}
             {owner ? <Text variant="caption">{sub.autoRenew ? t('account.autoRenewOn') : t('account.autoRenewOff')}</Text> : null}
+            {sub.pendingChange ? (
+              <View style={styles.pending}>
+                <Text variant="caption" color={colors.accent} style={styles.flex}>
+                  {t('account.pendingChange', { date: formatDate(sub.pendingChange.effectiveAt), plan: t(`plans.${sub.pendingChange.planCode}`) })}
+                </Text>
+                <Button size="sm" kind="ghost" title={t('account.undoChange')} onPress={() => undoChange.mutate()} loading={undoChange.isPending} />
+              </View>
+            ) : null}
             {owner ? (
               sub.cancelAtPeriodEnd ? (
                 <Button title={t('account.resume')} onPress={() => resume.mutate()} loading={resume.isPending} />
@@ -94,6 +124,20 @@ export default function SubscriptionScreen() {
               <Button kind="danger" title={t('account.leave')} onPress={() => confirm(t('account.leaveConfirm'), () => leave.mutate(), t('account.leave'), t('common.close'))} loading={leave.isPending} />
             )}
           </Panel>
+
+          {owner && !me.data?.allFreeMode && (sub.status === 'past_due' || !sub.autoRenew) && !sub.cancelAtPeriodEnd ? (
+            <Panel>
+              <Text variant="label">{t('paywall.payWith')}</Text>
+              <View style={styles.providers} accessibilityRole="radiogroup" accessibilityLabel={t('paywall.payWith')}>
+                {CHECKOUT_PROVIDERS.map((p) => (
+                  <PressableScale key={p} accessibilityRole="radio" accessibilityState={{ checked: provider === p }} onPress={() => setProvider(p)} style={[styles.provider, provider === p && styles.providerActive]}>
+                    <Text variant="label" numberOfLines={1}>{t(`providers.${p}`)}</Text>
+                  </PressableScale>
+                ))}
+              </View>
+              <Button title={t('account.renewNow')} onPress={() => renew.mutate()} loading={renew.isPending} />
+            </Panel>
+          ) : null}
 
           {owner && sub.plan.maxMembers > 1 ? (
             <Panel>
@@ -121,6 +165,26 @@ export default function SubscriptionScreen() {
         </>
       )}
 
+      {me.data && me.data.paymentMethods.length > 0 ? (
+        <Panel>
+          <Text variant="subheading">{t('account.paymentMethods')}</Text>
+          {me.data.paymentMethods.map((c) => (
+            <View key={c.id} style={styles.row}>
+              <Icon name="card-outline" size={22} color={colors.textSecondary} />
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">{`${(c.brand ?? t(`providers.${c.provider === 'click' ? 'click' : 'payme'}`)).toUpperCase()} •••• ${c.last4 ?? '••••'}`}</Text>
+                <Text variant="caption">
+                  {t(`providers.${c.provider === 'click' ? 'click' : 'payme'}`)}
+                  {c.expMonth && c.expYear ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}` : ''}
+                </Text>
+              </View>
+              {c.isDefault ? <Pill label={t('account.cardDefault')} tone="gold" /> : <Button size="sm" kind="ghost" title={t('account.makeDefault')} onPress={() => card.mutate({ id: c.id, kind: 'default' })} />}
+              <Button size="sm" kind="ghost" title={t('account.removeCard')} onPress={() => confirm(t('account.removeCard'), () => card.mutate({ id: c.id, kind: 'remove' }), t('account.removeCard'), t('common.close'))} />
+            </View>
+          ))}
+        </Panel>
+      ) : null}
+
       <Panel>
         <Text variant="subheading">{t('account.history')}</Text>
         {(payments.data?.items ?? []).length === 0 ? <Text variant="body">{t('account.noPayments')}</Text> : null}
@@ -142,4 +206,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   flex: { flex: 1 },
   invite: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.surfaceRaised },
+  pending: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  providers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  provider: { paddingHorizontal: 14, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  providerActive: { borderColor: colors.accent, backgroundColor: colors.surfaceRaised },
 });

@@ -11,6 +11,9 @@ export interface QueueItem {
   track: TrackSummary;
 }
 
+/** Oxirgi trek almashuvi (tinglash hodisasi `skipped` belgisi uchun). */
+export type TrackTransition = 'skip' | 'auto' | 'previous' | 'jump';
+
 export interface PlayerState {
   queue: QueueItem[];
   /** shuffle o'chirilganda tiklash uchun asl tartib */
@@ -28,6 +31,7 @@ export interface PlayerState {
   shuffle: boolean;
   repeat: RepeatMode;
   error: string | null;
+  lastTransition: TrackTransition | null;
 }
 
 export interface PlayerActions {
@@ -61,7 +65,10 @@ export type PlayerStore = PlayerState & PlayerActions;
 
 export interface PlayerDeps {
   engine: AudioEngineLike;
-  resolveStream(track: TrackSummary): Promise<StreamInfo>;
+  /** `skip: true` — foydalanuvchi oldingi trekni o'tkazib yubordi (server bepul tarif limitini hisoblaydi). */
+  resolveStream(track: TrackSummary, opts?: { skip?: boolean }): Promise<StreamInfo>;
+  /** Server skip limitini rad etdi (`429 SKIP_LIMIT_REACHED`) — oldingi trek davom etadi. */
+  onSkipLimit?(details: unknown): void;
   /** Ijro uchun ruxsat: false bo'lsa kirish oynasi ochiladi va ijro boshlanmaydi. */
   canPlay(): boolean;
   onAuthRequired(): void;
@@ -70,6 +77,10 @@ export interface PlayerDeps {
   onError?(message: string): void;
   random?(): number;
 }
+
+/** `429 SKIP_LIMIT_REACHED` (ApiError shakli: `{ code }`). */
+export const isSkipLimitError = (e: unknown) =>
+  typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'SKIP_LIMIT_REACHED';
 
 let keySeq = 0;
 const toItem = (track: TrackSummary): QueueItem => ({ key: `q${++keySeq}`, track });
@@ -99,6 +110,7 @@ export const initialPlayerState: PlayerState = {
   shuffle: false,
   repeat: 'off',
   error: null,
+  lastTransition: null,
 };
 
 export function createPlayerStore(
@@ -110,16 +122,23 @@ export function createPlayerStore(
   return createStore<PlayerStore>()((set, get) => {
     const current = () => get().queue[get().index]?.track;
 
-    async function loadIndex(index: number, autoplay = true) {
+    async function loadIndex(index: number, autoplay = true, transition: TrackTransition = 'jump') {
       const item = get().queue[index];
       if (!item) return;
-      set({ index, position: 0, duration: item.track.durationSec, error: null, isBuffering: true });
+      const before = { index: get().index, position: get().position, duration: get().duration };
+      set({ index, position: 0, duration: item.track.durationSec, error: null, isBuffering: true, lastTransition: transition });
       try {
-        const stream = await deps.resolveStream(item.track);
+        const stream = await deps.resolveStream(item.track, transition === 'skip' ? { skip: true } : undefined);
         // Boshqa trek tanlangan bo'lsa, eskisini yuklamaymiz
         if (get().queue[get().index]?.key !== item.key) return;
         await deps.engine.load(stream, { autoplay });
       } catch (e) {
+        if (transition === 'skip' && isSkipLimitError(e)) {
+          // Limit tugadi: joriy trek uzilmaydi, navbat holati qaytariladi.
+          if (get().queue[get().index]?.key === item.key) set({ ...before, isBuffering: false, lastTransition: null });
+          deps.onSkipLimit?.((e as { details?: unknown }).details);
+          return;
+        }
         const message = e instanceof Error ? e.message : 'stream error';
         set({ error: message, isBuffering: false, isPlaying: false });
         deps.onError?.(message);
@@ -198,8 +217,9 @@ export function createPlayerStore(
           await deps.engine.play();
           return;
         }
-        if (index + 1 < queue.length) return loadIndex(index + 1);
-        if (repeat === 'all' || (!auto && repeat !== 'off')) return loadIndex(0);
+        const transition: TrackTransition = auto ? 'auto' : 'skip';
+        if (index + 1 < queue.length) return loadIndex(index + 1, true, transition);
+        if (repeat === 'all' || (!auto && repeat !== 'off')) return loadIndex(0, true, transition);
         if (auto) {
           deps.engine.pause();
           deps.engine.seek(0);
@@ -215,12 +235,12 @@ export function createPlayerStore(
         const { index, position, repeat, queue } = get();
         if (position > 3 || index <= 0) {
           if (index <= 0 && repeat === 'all' && position <= 3 && queue.length > 1)
-            return loadIndex(queue.length - 1);
+            return loadIndex(queue.length - 1, true, 'previous');
           deps.engine.seek(0);
           set({ position: 0 });
           return;
         }
-        await loadIndex(index - 1);
+        await loadIndex(index - 1, true, 'previous');
       },
 
       seek(sec) {

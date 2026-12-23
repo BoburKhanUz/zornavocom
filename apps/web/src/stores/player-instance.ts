@@ -22,6 +22,12 @@ const noopEngine: AudioEngineLike = {
 let store: StoreApi<PlayerStore> | null = null;
 let engine: HtmlAudioEngine | null = null;
 let errorHandler: ((m: string) => void) | null = null;
+let skipLimitHandler: ((details: unknown) => void) | null = null;
+
+/** Skip limiti tugaganda xabar (tarjima qilingan toast + Premium havolasi). */
+export const setSkipLimitHandler = (fn: (details: unknown) => void) => {
+  skipLimitHandler = fn;
+};
 
 /** Pleyer xatolarini UI'da ko'rsatish uchun (tarjima qilingan toast). */
 export const setPlayerErrorHandler = (fn: (m: string) => void) => {
@@ -37,7 +43,8 @@ export function getPlayerStore(): StoreApi<PlayerStore> {
   if (isBrowser) engine = new HtmlAudioEngine();
   const s = createPlayerStore({
     engine: engine ?? noopEngine,
-    resolveStream: (track) => api.stream(track.id),
+    resolveStream: (track, opts) => api.stream(track.id, opts),
+    onSkipLimit: (details) => skipLimitHandler?.(details),
     canPlay: isAuthed,
     onAuthRequired: () => useUi.getState().openLogin('play'),
     hideExplicit: () => useSettings.getState().hideExplicit,

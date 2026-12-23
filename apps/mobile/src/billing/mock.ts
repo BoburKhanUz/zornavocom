@@ -1,4 +1,4 @@
-import type { BillingMe, BillingPlan, PaymentView, SubscriptionView } from '@zornavo/shared';
+import type { BillingMe, BillingPlan, PaymentMethodView, PaymentView, SubscriptionView } from '@zornavo/shared';
 import { ApiError } from '@/api/errors';
 import type { MobileBillingApi } from './api';
 
@@ -17,6 +17,10 @@ const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 200));
 
 export function createMockBillingApi(): MobileBillingApi {
   let sub: SubscriptionView | null = null;
+  let cards: PaymentMethodView[] = [
+    { id: uuid(501), provider: 'payme', brand: 'Humo', last4: '4417', expMonth: 9, expYear: 2028, isDefault: true, status: 'active' },
+    { id: uuid(502), provider: 'click', brand: 'Uzcard', last4: '0921', expMonth: 3, expYear: 2027, isDefault: false, status: 'active' },
+  ];
   const me = (): BillingMe => ({
     entitlement: {
       premium: Boolean(sub),
@@ -33,7 +37,7 @@ export function createMockBillingApi(): MobileBillingApi {
       earlyAccess: Boolean(sub),
     },
     subscription: sub,
-    paymentMethods: [],
+    paymentMethods: cards,
     trialAvailable: !sub,
     allFreeMode: false,
   });
@@ -85,5 +89,31 @@ export function createMockBillingApi(): MobileBillingApi {
     },
     previewInvite: (token) => (token.startsWith('mock') ? wait({ planCode: 'family' as const, planName: PLANS[2]!.name, ownerName: 'Aziz', expiresAt: iso(2) }) : Promise.reject(new ApiError(404, 'INVITE_INVALID', 'Invalid'))),
     acceptInvite: async () => wait(sub ?? (await need())),
+    validatePromo: (code, planPriceId) => {
+      const amount = PLANS.flatMap((p) => p.prices).find((p) => p.id === planPriceId)?.amountMinor ?? 0;
+      return wait(
+        code === 'ZORNAVO2027'
+          ? { valid: true, type: 'percent_off' as const, discountMinor: Math.round(amount / 2), finalAmountMinor: amount - Math.round(amount / 2), extraDays: 0, reason: null }
+          : { valid: false, type: null, discountMinor: 0, finalAmountMinor: amount, extraDays: 0, reason: 'PROMO_NOT_FOUND' },
+      );
+    },
+    renew: async () => {
+      const s = await need();
+      sub = { ...s, status: 'active', graceUntil: null, currentPeriodEnd: iso(30) };
+      return wait({ kind: 'activated' as const, subscriptionId: s.id, status: 'active' as const, reason: 'free' as const });
+    },
+    cancelPendingChange: async () => {
+      const s = await need();
+      sub = { ...s, pendingChange: null };
+      return wait(sub);
+    },
+    setDefaultCard: async (id) => {
+      cards = cards.map((c) => ({ ...c, isDefault: c.id === id }));
+      return wait(cards);
+    },
+    removeCard: async (id) => {
+      cards = cards.filter((c) => c.id !== id);
+      await wait(null);
+    },
   };
 }

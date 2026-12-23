@@ -13,6 +13,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { useDominantColor } from '@/hooks/use-dominant-color';
 import { useLike } from '@/hooks/use-library';
 import { api } from '@/lib/api';
+import { useFlag } from '@/lib/listener-config';
 import { qk } from '@/lib/query-keys';
 import { usePlayer } from '@/stores/player-instance';
 import { useUi } from '@/stores/ui';
@@ -60,7 +61,10 @@ export function FullPlayer() {
   const t = useTranslations('player');
   const tq = useTranslations('queue');
   const open = useUi((s) => s.fullPlayerOpen);
-  const view = useUi((s) => s.fullPlayerView);
+  const rawView = useUi((s) => s.fullPlayerView);
+  // Admin "listener.lyrics" bayrog'i o'chiq bo'lsa — matn bo'limi o'rniga navbat.
+  const lyricsOn = useFlag('listener.lyrics');
+  const view = !lyricsOn && rawView === 'lyrics' ? 'queue' : rawView;
   const setFull = useUi((s) => s.setFullPlayer);
   const track = usePlayer((s) => s.queue[s.index]?.track);
   const color = useDominantColor(track?.coverUrl, '#27272a');
@@ -145,8 +149,8 @@ export function FullPlayer() {
                   value={view === 'queue' ? 'queue' : 'lyrics'}
                   onChange={(v) => setFull(true, v)}
                   items={[
-                    { value: 'lyrics', label: t('lyrics') },
-                    { value: 'queue', label: tq('title') },
+                    ...(lyricsOn ? [{ value: 'lyrics' as const, label: t('lyrics') }] : []),
+                    { value: 'queue' as const, label: tq('title') },
                   ]}
                 />
               </div>
@@ -172,15 +176,17 @@ export function FullPlayer() {
             >
               <Disc3 className="size-6" aria-hidden />
             </IconButton>
-            <IconButton
-              label={t('lyrics')}
-              active={view === 'lyrics'}
-              aria-pressed={view === 'lyrics'}
-              onClick={() => setFull(true, 'lyrics')}
-              className="text-white/80"
-            >
-              <MicVocal className="size-6" aria-hidden />
-            </IconButton>
+            {lyricsOn && (
+              <IconButton
+                label={t('lyrics')}
+                active={view === 'lyrics'}
+                aria-pressed={view === 'lyrics'}
+                onClick={() => setFull(true, 'lyrics')}
+                className="text-white/80"
+              >
+                <MicVocal className="size-6" aria-hidden />
+              </IconButton>
+            )}
             <IconButton
               label={t('queue')}
               active={view === 'queue'}
