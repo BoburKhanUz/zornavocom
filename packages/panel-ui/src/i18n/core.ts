@@ -1,6 +1,6 @@
 /**
- * Yengil i18n yadrosi. Asosiy lug'at — o'zbek (lotin). O'zbek (kirill) lug'ati lotin lug'atidan
- * avtomatik transliteratsiya qilinadi (kerak bo'lsa alohida kalitlarni qo'lda ustidan yozish mumkin).
+ * Yengil i18n yadrosi. Asosiy lug'at — o'zbek (lotin). O'zbek (kirill) lug'ati build vaqtida generatsiya qilinadi
+ * (`apps/<ilova>/src/messages/uz-Cyrl.ts`, `pnpm --filter <ilova> i18n:cyrl`) — runtime transliteratsiya yo'q.
  */
 import { latnToCyrl, type Locale } from '@zornavo/shared';
 
@@ -16,12 +16,6 @@ export type Path<T, P extends string = ''> = {
 
 /** O'zbek lotin → kirill transliteratori `@zornavo/shared` da (barcha ilovalar uchun yagona qoidalar). */
 export { latnToCyrl };
-
-export function mapMessages<T extends Messages>(m: T, fn: (s: string) => string): T {
-  const out: Messages = {};
-  for (const [k, v] of Object.entries(m)) out[k] = typeof v === 'string' ? fn(v) : mapMessages(v, fn);
-  return out as T;
-}
 
 export function interpolate(template: string, vars?: Record<string, string | number>): string {
   if (!vars) return template;
@@ -50,21 +44,6 @@ export function createTranslator(messages: Messages, fallback?: Messages) {
     }
     return interpolate(s, vars);
   };
-}
-
-/** Lug'atlar to'plamini yaratish: uz-Cyrl avtomatik. */
-export function buildDictionaries<T extends Messages>(base: T, ru: DeepStrings<T>, en: DeepStrings<T>, cyrlOverrides?: Partial<Record<string, string>>): Record<Locale, T> {
-  let cyrl = mapMessages(base, latnToCyrl);
-  if (cyrlOverrides) {
-    cyrl = structuredClone(cyrl);
-    for (const [path, value] of Object.entries(cyrlOverrides)) {
-      const parts = path.split('.');
-      let node = cyrl as Messages;
-      for (const p of parts.slice(0, -1)) node = node[p] as Messages;
-      node[parts[parts.length - 1]] = value!;
-    }
-  }
-  return { 'uz-Latn': base, 'uz-Cyrl': cyrl, ru: ru as unknown as T, en: en as unknown as T };
 }
 
 export function isLocale(v: unknown): v is Locale {
