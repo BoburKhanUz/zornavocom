@@ -193,6 +193,10 @@ describe('Studio API: statistika, daromad, to\'lovlar, izohlar', () => {
     expect(r.statusCode).toBe(200);
     expect(r.json()).toMatchObject({ id: c1.id, reply: { body: 'Rahmat!' }, replyCount: 1 });
     expect((await prisma.comment.findFirstOrThrow({ where: { parentId: c1.id } })).asArtistId).toBe(ids.artist);
+    // Fan javob haqida bildirishnoma oladi (artist nomi bilan).
+    const note = await prisma.notification.findFirstOrThrow({ where: { userId: u.fan.userId, type: 'comment_reply' } });
+    expect(note.data).toMatchObject({ parentId: c1.id, trackId: ids.indie });
+    expect((note.params as { actorName?: string }).actorName).toBeTruthy();
     const unanswered = (await http({ method: 'GET', url: '/studio/artist/comments?unanswered=true', headers: bearer(u.artist.at) })).json();
     expect(unanswered.items.map((c: { id: string }) => c.id)).toEqual([c2.id]);
     expect((await http({ method: 'POST', url: `/studio/artist/comments/${c1.id}/moderate`, headers: bearer(u.artist.at), payload: { action: 'pin' } })).json().isPinned).toBe(true);

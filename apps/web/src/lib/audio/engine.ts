@@ -1,5 +1,6 @@
 import type Hls from 'hls.js';
 import type { StreamInfo } from '../api/schemas';
+import { hlsXhrSetup } from './hls-xhr';
 import {
   EQ_BANDS,
   EQ_PRESETS,
@@ -271,9 +272,7 @@ export class HtmlAudioEngine implements AudioEngineLike {
         const hls = new HlsCtor({
           enableWorker: true,
           maxBufferLength: 30,
-          xhrSetup: (xhr) => {
-            xhr.withCredentials = false;
-          },
+          xhrSetup: hlsXhrSetup(),
         });
         d.hls = hls;
         hls.on(HlsCtor.Events.ERROR, (_e, data) => {

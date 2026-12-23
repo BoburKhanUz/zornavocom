@@ -135,6 +135,11 @@ export class MediaService {
       select: { audioQuality: true, parentId: true, encryptionKey: { select: { keyEnc: true, id: true } } },
     });
     if (!asset?.encryptionKey || !asset.parentId) throw Errors.notFound();
+    // Moderatsiya: tekshiruvdagi (hali chop etilmagan) trek yoki revizya audiosini moderator tinglay olishi kerak —
+    // admin oldindan tinglash shu shifrlangan HLS'ni ishlatadi. Faqat 2FA tasdiqlangan `moderation.review` xodimi.
+    if (user.mfa && (await this.permissions.has(user, 'moderation.review'))) {
+      return Buffer.from(this.crypto.decrypt(asset.encryptionKey.keyEnc, asset.encryptionKey.id), 'base64');
+    }
     const track = await this.prisma.track.findFirst({
       where: { audioAssetId: asset.parentId, status: 'published', deletedAt: null, OR: [{ releaseAt: null }, { releaseAt: { lte: new Date() } }] },
       select: { id: true },

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computeRetryDelayMs, isIdempotentRequest, parseRetryAfterMs, runWithRetry } from '@zornavo/shared';
+import { computeRetryDelayMs, isIdempotentRequest, isRetryableSignal, parseRetryAfterMs, runWithRetry } from '@zornavo/shared';
 import { createHttpApi } from './http';
 import { onOverloaded, setRetryOptionsForTests } from './retry';
 
@@ -11,6 +11,16 @@ const overloaded = (retryAfter = '1') =>
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 describe('umumiy qayta urinish siyosati (@zornavo/shared http-retry)', () => {
+  it('kodli 429 (kvota, masalan SKIP_LIMIT_REACHED) qayta yuborilmaydi va "server band" deb hisoblanmaydi', async () => {
+    expect(isRetryableSignal({ status: 429, code: 'SKIP_LIMIT_REACHED', retryAfter: '3600' })).toBe(false);
+    expect(isRetryableSignal({ status: 429, code: 'TOO_MANY_REQUESTS', retryAfter: '2' })).toBe(true);
+    expect(isRetryableSignal({ status: 429, code: null, retryAfter: '2' })).toBe(true);
+    const giveUp = vi.fn();
+    let n = 0;
+    await runWithRetry(async () => ++n, () => ({ status: 429, code: 'SKIP_LIMIT_REACHED', retryAfter: '3600' }), { method: 'GET', sleep: async () => undefined, onGiveUp: giveUp });
+    expect(n).toBe(1);
+    expect(giveUp).not.toHaveBeenCalled();
+  });
   it('Retry-After: soniya va HTTP sana', () => {
     expect(parseRetryAfterMs('7')).toBe(7000);
     expect(parseRetryAfterMs(new Date(10_000).toUTCString(), 4_000)).toBe(6000);

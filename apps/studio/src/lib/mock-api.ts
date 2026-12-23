@@ -239,6 +239,7 @@ export function mockApi(): StudioApi {
       db.bank = { holderName: d.holderName.toUpperCase(), bankName: d.bankName, accountMasked: `•••• •••• •••• ${d.account.slice(-4)}`, updatedAt: new Date().toISOString(), status: 'pending_verification' };
       return mockDelay(db.bank, 700);
     },
+    platformFreeMode: () => mockDelay(true),
     payoutBalance: async () => {
       const pending = db.payoutRequests.filter((r) => r.status === 'pending' || r.status === 'approved' || r.status === 'processing').reduce((a, r) => a + r.amountUzs, 0);
       return mockDelay({ availableUzs: 0, heldUzs: 0, pendingPayoutUzs: pending, minPayoutUzs: 100_000, currency: 'UZS' as const });

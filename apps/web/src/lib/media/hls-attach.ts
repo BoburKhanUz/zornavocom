@@ -1,4 +1,5 @@
 import type Hls from 'hls.js';
+import { hlsXhrSetup } from '@/lib/audio/hls-xhr';
 
 /** HLS manzilmi (`.m3u8`, so'rov parametrlari bilan ham). Aks holda progressive (mp4) — `<video src>`. */
 export const isHlsUrl = (url: string) => /\.m3u8(\?|#|$)/i.test(url);
@@ -28,7 +29,8 @@ export function attachVideoSource(
     hls = new HlsCtor({
       enableWorker: true,
       capLevelToPlayerSize: true,
-      xhrSetup: (x) => void (x.withCredentials = false),
+      // CDN so'rovlari cookie'siz, AES kalit so'rovi (API) — sessiya cookie'si bilan.
+      xhrSetup: hlsXhrSetup(),
     });
     hls.on(HlsCtor.Events.ERROR, (_e, data) => {
       if (!data.fatal) return;

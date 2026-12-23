@@ -4,7 +4,9 @@
   "private": true,
   "description": "Studio va admin panellari uchun umumiy UI komponentlar, i18n, API klient va xavfsizlik yordamchilari (manba ko'rinishida, Next transpilePackages orqali)",
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./security": "./src/security.ts",
@@ -39,6 +41,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "hls.js": "^1.6.5",
     "lucide-react": "^0.460.0",
     "recharts": "^2.15.0",
     "sonner": "^2.0.0",

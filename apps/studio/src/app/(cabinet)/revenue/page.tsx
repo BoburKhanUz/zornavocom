@@ -22,6 +22,7 @@ export default function RevenuePage() {
   // Daromadni ko'rsatishga ruxsat bermagan leyblar — foydalanuvchiga nega ko'rinmasligini tushuntiramiz
   const hiddenLabels = mode === 'artist' ? (ctx.artist?.labels ?? []).filter((m) => !m.permissions.canViewRevenue).map((m) => m.labelName) : [];
   const bank = useQuery({ queryKey: ['bank'], queryFn: () => api.bankDetails(), enabled: allowed && can('bank.edit') });
+  const freeMode = useQuery({ queryKey: ['platform-free-mode'], queryFn: () => api.platformFreeMode(), enabled: allowed, staleTime: 5 * 60_000 });
   const balance = useQuery({ queryKey: ['payout-balance', mode], queryFn: () => api.payoutBalance(), enabled: allowed && can('payout.request') });
   const periodLabel = (p: string) => formatDate(`${p}-01`, locale, { month: 'long', year: 'numeric' });
 
@@ -50,9 +51,11 @@ export default function RevenuePage() {
   return (
     <>
       <PageHeader title={t('revenue.title')} description={t('revenue.subtitle')} actions={multi && <PublisherFilter value={publisher} onChange={setPublisher} scopes={revenueScopes(permCtx)} />} />
-      <Callout tone="accent" icon={<Sparkles />} title={t('revenue.freeTitle')} className="mb-6">
-        {t('revenue.freeBody')}
-      </Callout>
+      {freeMode.data === true && (
+        <Callout tone="accent" icon={<Sparkles />} title={t('revenue.freeTitle')} className="mb-6">
+          {t('revenue.freeBody')}
+        </Callout>
+      )}
       {hiddenLabels.length > 0 && (
         <Callout tone="info" icon={<Lock />} className="mb-6">
           {t('publisher.revenueHiddenLabels', { labels: hiddenLabels.join(', ') })}

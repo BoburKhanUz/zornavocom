@@ -8,7 +8,6 @@ import {
   type contractVersionDraftSchema,
   type labelArtistLinkSchema,
   type Locale,
-  type PartnerApplicationSummary,
 } from '@zornavo/shared';
 import { createHash } from 'node:crypto';
 import type { z } from 'zod';
@@ -23,6 +22,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
 import { iso, slugify } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
+import { normalizeApplicationSummary } from './application-summary';
 import { PrivateFilesService } from '../common/private-files.service';
 
 const OPEN_APP: ApplicationStatus[] = ['submitted', 'in_review'];
@@ -57,19 +57,19 @@ export class PartnersAdminService {
       include: { user: { select: { displayName: true, phone: true } } },
     });
     return rows.map((a) => {
-      const s = (a.summary ?? {}) as Partial<PartnerApplicationSummary>;
+      const s = normalizeApplicationSummary(a.summary);
       return {
         id: a.id,
         kind: a.kind,
-        name: s.displayName ?? '—',
+        name: s.name ?? '—',
         applicant: a.user?.displayName ?? '—',
         phone: maskPhone(a.user?.phone),
         documents: a.documentAssetIds.length,
         submittedAt: (a.submittedAt ?? a.createdAt).toISOString(),
         status: OPEN_APP.includes(a.status) ? ('pending' as const) : a.status,
-        genres: s.genres ?? [],
-        links: s.links ?? [],
-        city: s.city ?? null,
+        genres: s.genres,
+        links: s.links,
+        city: s.city,
         decisionNote: a.decisionNote,
       };
     });
@@ -109,17 +109,17 @@ export class PartnersAdminService {
     if (!OPEN_APP.includes(a.status)) throw Errors.conflict('APPLICATION_NOT_OPEN', 'Ariza ko\'rib chiqishda emas');
     if (a.userId === user.id) throw Errors.forbidden('O\'z arizangizni ko\'rib chiqa olmaysiz', 'FOUR_EYES_SELF');
     if (body.decision !== 'approve' && !body.note) throw Errors.badRequest('REASON_REQUIRED', 'Sabab kerak');
-    const summary = (a.summary ?? {}) as Partial<PartnerApplicationSummary>;
+    const summary = normalizeApplicationSummary(a.summary);
     const now = new Date();
     const out = await this.prisma.$transaction(async (tx) => {
       let artistId = a.artistId;
       let labelId = a.labelId;
       if (body.decision === 'approve') {
         if (!a.userId) throw Errors.conflict('APPLICANT_DELETED', 'Ariza egasi o\'chirilgan');
-        const name = summary.displayName ?? 'Yangi hamkor';
+        const name = summary.name ?? 'Yangi hamkor';
         if (a.kind === 'artist') {
           if (!artistId) {
-            const artist = await tx.artist.create({ data: { name, slug: `${slugify(name)}-${now.getTime().toString(36)}`, city: summary.city ?? null, verifiedAt: now, status: 'active' } });
+            const artist = await tx.artist.create({ data: { name, slug: `${slugify(name)}-${now.getTime().toString(36)}`, city: summary.city, verifiedAt: now, status: 'active' } });
             artistId = artist.id;
           } else await tx.artist.update({ where: { id: artistId }, data: { verifiedAt: now, status: 'active', isClaimable: false } });
           await tx.artistMember.upsert({ where: { artistId_userId: { artistId, userId: a.userId } }, create: { artistId, userId: a.userId, role: 'owner' }, update: { role: 'owner' } });
@@ -143,6 +143,12 @@ export class PartnersAdminService {
         data: { status, reviewedById: user.id, reviewedAt: now, decisionNote: body.note ?? null, artistId, labelId },
       });
       if (res.count !== 1) throw Errors.conflict('APPLICATION_NOT_OPEN', 'Ariza ko\'rib chiqishda emas');
+      // Studiya arizasi bilan yaratilgan moderatsiya elementi ham yopiladi (avval abadiy `pending` qolib,
+      // admin "Moderatsiya" hisoblagichini oshirib turardi).
+      await tx.moderationItem.updateMany({
+        where: { targetType: 'partner_application', targetId: id, status: { in: ['pending', 'in_review', 'escalated'] } },
+        data: { status: body.decision === 'approve' ? 'approved' : body.decision === 'reject' ? 'rejected' : 'changes_requested', resolvedAt: body.decision === 'approve' || body.decision === 'reject' ? now : null, assignedToId: user.id },
+      });
       return { status, artistId, labelId };
     });
     await this.audit.log({ actorUserId: user.id, action: `partner.application.${body.decision}`, entityType: 'partner_application', entityId: id, meta: { artistId: out.artistId, labelId: out.labelId } });

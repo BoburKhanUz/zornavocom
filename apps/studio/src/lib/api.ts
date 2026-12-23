@@ -72,7 +72,7 @@ import {
 } from '@zornavo/shared';
 import { ApiRequestError, apiValidationText, createApiClient, publicEnv } from '@zornavo/panel-ui';
 import { MOCK_OTP, type Persona } from './mock-constants';
-import { gapsRealApi, type StudioGapsApi } from './api-gaps';
+import { gapsRealApi, platformFreeModeOf, type StudioGapsApi } from './api-gaps';
 import type { StudioMode } from './mode';
 
 export interface Genre {
@@ -131,6 +131,8 @@ export interface StudioApi extends StudioGapsApi {
   removeMember(userId: string): Promise<void>;
   bankDetails(): Promise<MaskedBankDetails | null>;
   updateBankDetails(data: BankDetails): Promise<MaskedBankDetails>;
+  /** GET /settings/public → `all_free_mode` (ishga tushish davri: hamma uchun bepul). */
+  platformFreeMode(): Promise<boolean>;
   /** GET /studio/payout/balance — mavjud balans va minimal chiqarish summasi (settings: payout_min_amount_minor). */
   payoutBalance(): Promise<Balance>;
   /** GET /studio/payout/requests — chiqarib olish so'rovlari tarixi. */
@@ -328,6 +330,7 @@ function realApi(): StudioApi {
       return a ? toMasked(a) : null;
     },
     updateBankDetails: async (d) => toMasked(await api.put('/studio/payout/bank', d, { query: { mode: currentMode }, schema: payoutAccountSchema })),
+    platformFreeMode: async () => platformFreeModeOf(await api.get('/settings/public').catch(() => null)),
     payoutBalance: () => api.get('/studio/payout/balance', { query: { mode: currentMode }, schema: balanceSchema }),
     payoutRequests: () => api.get('/studio/payout/requests', { query: { mode: currentMode }, schema: z.array(payoutRequestInfoSchema) }),
     requestPayout: (amountUzs) => api.post('/studio/payout/requests', { amountUzs }, { query: { mode: currentMode }, schema: payoutRequestInfoSchema }),

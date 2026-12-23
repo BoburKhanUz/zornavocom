@@ -90,6 +90,9 @@ describe('Admin moderatsiya', () => {
     const artist = await fx.artist('Publish Artist');
     const { item, album, tracks } = await fx.releaseInReview(artist.id, { trackCount: 2, submittedById: owner.userId });
 
+    // Studiyada qoralama trekka yozilgan matn (draft) reliz bilan birga e'lon qilinishi kerak.
+    const lyr = await fx.prisma.lyrics.create({ data: { trackId: tracks[0]!.id, language: 'uz-Latn', plainText: 'Tong otdi', status: 'draft', source: 'studio' } });
+
     await fx.expireStepUp(mod.userId);
     const noStep = await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [item.id], decision: 'approve' } });
     expect(noStep.json().code).toBe('STEP_UP_REQUIRED');
@@ -104,6 +107,9 @@ describe('Admin moderatsiya', () => {
     expect((await fx.prisma.album.findUniqueOrThrow({ where: { id: album.id } })).status).toBe('published');
     for (const t of tracks) expect((await fx.prisma.track.findUniqueOrThrow({ where: { id: t.id } })).status).toBe('published');
     expect((await fx.prisma.moderationItem.findUniqueOrThrow({ where: { id: item.id } })).status).toBe('approved');
+    expect((await fx.prisma.lyrics.findUniqueOrThrow({ where: { id: lyr.id } })).status).toBe('published');
+    const pubLyrics = await http({ method: 'GET', url: `/tracks/${tracks[0]!.id}/lyrics` });
+    expect(pubLyrics.statusCode).toBe(200);
 
     const idx = await jobs(QUEUE_NAMES.searchIndex);
     expect(idx.some((j) => j.data.entity === 'album' && j.data.ids.includes(album.id))).toBe(true);
@@ -123,12 +129,15 @@ describe('Admin moderatsiya', () => {
     const artist = await fx.artist('Reject Artist');
     const a = await fx.releaseInReview(artist.id);
     expect((await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [a.item.id], decision: 'reject' } })).json().code).toBe('REASON_REQUIRED');
+    // Sabab kodi (REJECTION_REASONS) seed'dagi moderation_reasons kodi bilan bog'lanadi — izohga xom "[kod]" tushmaydi.
+    const reason = await fx.prisma.moderationReason.upsert({ where: { code: 'cover_low_resolution' }, create: { code: 'cover_low_resolution', labelI18n: { 'uz-Latn': 'Muqova sifati past' }, targetTypes: ['album'] }, update: {} });
     const r = await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [a.item.id], decision: 'reject', reason: 'cover_low_resolution', note: 'Muqova 500px' } });
     expect(r.json().results[0]).toMatchObject({ ok: true, status: 'rejected' });
     expect((await fx.prisma.album.findUniqueOrThrow({ where: { id: a.album.id } })).status).toBe('rejected');
     expect((await fx.prisma.track.findUniqueOrThrow({ where: { id: a.tracks[0]!.id } })).status).toBe('rejected');
     const dec = await fx.prisma.moderationDecision.findFirstOrThrow({ where: { itemId: a.item.id, action: 'reject' } });
-    expect(dec.note).toContain('Muqova 500px');
+    expect(dec.note).toBe('Muqova 500px');
+    expect(dec.reasonId).toBe(reason.id);
 
     const b = await fx.releaseInReview(artist.id);
     const rc = await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [b.item.id], decision: 'request_changes', note: 'Metama\'lumotni tuzating' } });

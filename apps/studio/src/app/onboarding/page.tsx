@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { uzPhoneField } from '@/lib/phone';
 import { ClaimCard } from '@/components/claim-card';
 import { Docs, useDocs } from '@/components/docs-upload';
 import { useForm } from 'react-hook-form';
@@ -93,7 +94,7 @@ function LabelForm({ onDone, resubmitId }: { onDone: () => void; resubmitId?: st
     inn: z.string().regex(/^\d{9}$/, t('validation.invalid')),
     legalAddress: z.string().trim().min(5, t('validation.min', { min: 5 })),
     contactName: z.string().trim().min(3, t('validation.min', { min: 3 })),
-    contactPhone: z.string().regex(/^\+998\d{9}$/, t('validation.phone')),
+    contactPhone: uzPhoneField(t('validation.phone')),
     contactEmail: z.string().email(t('validation.email')),
     website: z.string().url(t('validation.url')).or(z.literal('')),
   });

@@ -72,6 +72,12 @@ export function slugify(title: string): string {
  * (ReleaseService + `media-processing` navbati) → e'lon qilingandan keyin tahrir faqat revision orqali.
  * Har amal PolicyService orqali (album/track egaligi), ruxsat bo'lmasa 404.
  */
+/** Studio'ga ko'rsatiladigan rad etish matni: sabab nomi (`moderation_reasons.label_i18n`) + moderator izohi. */
+export function rejectionText(d: { note: string | null; reason: { labelI18n: unknown } | null } | undefined): string {
+  const labels = d?.reason?.labelI18n as Record<string, string> | undefined;
+  return [labels?.['uz-Latn'] ?? null, d?.note].filter(Boolean).join(': ') || 'Rad etildi';
+}
+
 @Injectable()
 export class StudioReleasesService {
   constructor(
@@ -144,9 +150,7 @@ export class StudioReleasesService {
     const out = new Map<string, string>();
     for (const it of items) {
       if (out.has(it.targetId)) continue;
-      const d = it.decisions[0];
-      const reasonName = d?.reason ? ((d.reason as unknown as { nameI18n?: Record<string, string> }).nameI18n?.['uz-Latn'] ?? null) : null;
-      out.set(it.targetId, [reasonName, d?.note].filter(Boolean).join(': ') || 'Rad etildi');
+      out.set(it.targetId, rejectionText(it.decisions[0]));
     }
     return out;
   }

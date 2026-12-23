@@ -44,7 +44,8 @@ services:
       /bin/sh -c "
       sleep 3;
       mc alias set local http://minio:9000 zornavo zornavo-dev-secret;
-      for b in zornavo-originals zornavo-media zornavo-uploads zornavo-backups; do mc mb -p local/$$b; done;
+      for b in zornavo-originals zornavo-media zornavo-uploads zornavo-backups zornavo-private; do mc mb -p local/$$b; done;
+      mc anonymous set download local/zornavo-media;
       exit 0;
       "
 

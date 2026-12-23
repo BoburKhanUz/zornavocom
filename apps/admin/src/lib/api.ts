@@ -37,6 +37,8 @@ export interface AdminApi {
    */
   totpSetup(enrolmentToken?: string): Promise<TotpSetup>;
   totpConfirm(code: string, enrolmentToken?: string): Promise<{ recoveryCodes: string[] }>;
+  /** Bootstrap enrolment: birinchi omil (parol) bilan step-up — POST /auth/step-up { method: 'password' }. */
+  stepUpPassword(password: string): Promise<void>;
   me(): Promise<AdminMe>;
   /** O'z 2FA zaxira kodlari holati (`GET /auth/mfa/recovery-codes`; kodlarning o'zi qaytmaydi). */
   recoveryStatus(): Promise<MfaRecoveryStatus>;
@@ -98,6 +100,9 @@ function realApi(): AdminApi {
     },
     totpSetup: (enrolmentToken) => c.post('/auth/mfa/totp/setup', enrolmentToken ? { enrolmentToken } : {}),
     totpConfirm: (code, enrolmentToken) => c.post('/auth/mfa/totp/confirm', { code, ...(enrolmentToken ? { enrolmentToken } : {}) }),
+    stepUpPassword: async (password) => {
+      await c.post('/auth/step-up', { method: 'password', password });
+    },
     me: () => c.get('/admin/me', { schema: adminMeSchema }),
     recoveryStatus: () => c.get(MFA_RECOVERY_ENDPOINTS.status, { schema: mfaRecoveryStatusSchema }),
     regenerateRecoveryCodes: async () => (await c.post(MFA_RECOVERY_ENDPOINTS.regenerate, {}, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,

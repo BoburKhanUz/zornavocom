@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import type { Logger } from 'pino';
 import { AuditModule } from '../../api/src/audit/audit.module';
 import { RevocationModule } from '../../api/src/auth/revocation.service';
-import { BillingCoreModule } from '../../api/src/billing/billing.module';
+import { BillingCoreModule } from '../../api/src/billing/billing-core.module';
 import { SecurityModule } from '../../api/src/common/security/security.module';
 import { PrismaModule } from '../../api/src/prisma/prisma.module';
 import { RedisModule } from '../../api/src/redis/redis.module';
-import { SmsModule } from '../../api/src/sms/sms.module';
+import { SmsCoreModule } from '../../api/src/sms/sms-core.module';
 import { UsersService } from '../../api/src/users/users.service';
 import { BillingProcessor } from './billing/billing.processor';
 import { ApiSharedModule } from './common/api-shared.module';
@@ -60,7 +60,7 @@ const PROCESSORS = [
  * NotificationsService, SearchIndexService, DiscoveryJobsService, BillingJobsService, IntegrationConfigService).
  */
 @Module({
-  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsModule, BillingCoreModule],
+  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsCoreModule, BillingCoreModule],
   providers: [
     { provide: LOGGER, inject: [WorkerConfig], useFactory: (c: WorkerConfig) => createLogger(c.get('LOG_LEVEL')) },
     {

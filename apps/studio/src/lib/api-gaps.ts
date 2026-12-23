@@ -152,6 +152,15 @@ export function percentToBps(percents: number[]): number[] {
 
 /** To'lov so'rovi tugmasi qoidalari: balans ≥ minimal summa va rekvizit tasdiqlangan. */
 export type PayoutBlock = 'noPermission' | 'noAccount' | 'accountPending' | 'accountRejected' | 'belowMinimum' | null;
+/**
+ * `GET /settings/public` javobidan "hamma uchun bepul" rejimi. Daromad sahifasidagi "Platforma hozircha bepul"
+ * xabari faqat shu rejim yoqilganda ko'rsatiladi (avval doim ko'rinib, 0 bo'lmagan balans bilan zid edi).
+ * Javob o'qilmasa — xabar ko'rsatilmaydi.
+ */
+export function platformFreeModeOf(settings: unknown): boolean {
+  return Boolean(settings && typeof settings === 'object' && (settings as { all_free_mode?: unknown }).all_free_mode === true);
+}
+
 export function payoutBlock(opts: { canRequest: boolean; balance: Balance | undefined; accountStatus: string | null | undefined }): PayoutBlock {
   if (!opts.canRequest) return 'noPermission';
   if (!opts.accountStatus || opts.accountStatus === 'disabled') return 'noAccount';

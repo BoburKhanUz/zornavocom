@@ -117,6 +117,12 @@ export class ReleaseService {
           where: { releaseTracks: { some: { albumId } }, status: 'in_review', deletedAt: null },
           data: { status, publishedAt: now },
         });
+        // Qoralama trekka studiyada yozilgan matn reliz bilan birga moderatsiyadan o'tadi (studio `saveLyrics`):
+        // reliz tasdiqlansa — matn ham e'lon qilinadi. Avval matn `draft`da qolib, tinglovchiga 404 qaytardi.
+        await tx.lyrics.updateMany({
+          where: { track: { releaseTracks: { some: { albumId } } }, status: { in: ['draft', 'in_review'] }, deletedAt: null },
+          data: { status: 'published' },
+        });
         await this.resolveItem(tx, albumId, moderatorId, 'approve', 'approved', note);
         return status;
       });

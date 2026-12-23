@@ -26,7 +26,7 @@ export function setRetryOptionsForTests(o: HttpRetryOptions): void {
 }
 
 async function readCode(res: Response): Promise<string | null> {
-  if (res.status !== 503) return null;
+  if (res.status !== 503 && res.status !== 429) return null;
   try {
     const j: unknown = await res.clone().json();
     return j && typeof j === 'object' && typeof (j as { code?: unknown }).code === 'string' ? (j as { code: string }).code : null;
