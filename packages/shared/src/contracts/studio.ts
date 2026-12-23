@@ -301,6 +301,9 @@ export const studioTrackInputSchema = z.object({
   featuredArtistIds: z.array(uuid).max(10).optional(),
   lyricsPlain: z.string().max(20000).optional(),
   lyricsLrc: z.string().max(40000).optional(),
+  /** Ixtiyoriy oqim teglari: kayfiyatlar (`GET /moods` id) va faoliyatlar (OQIM_ACTIVITIES). */
+  moodIds: z.array(uuid).max(3).optional(),
+  activities: z.array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'])).max(3).optional(),
 });
 export type StudioTrackInput = z.infer<typeof studioTrackInputSchema>;
 export const studioTrackUpdateSchema = studioTrackInputSchema.partial();
@@ -364,6 +367,8 @@ export const studioTrackSchema = z.object({
   audio: z.object({ uploadId: z.string(), status: z.string(), fileName: z.string().nullable() }).nullable(),
   credits: z.array(z.object({ role: z.enum(CREDIT_ROLES), name: z.string(), artistId: z.string().nullable() })),
   featuredArtistIds: z.array(z.string()),
+  moodIds: z.array(z.string()).default([]),
+  activities: z.array(z.string()).default([]),
   lyrics: z.array(lyricsSchema),
   splits: z.array(rightsSplitSchema),
 });

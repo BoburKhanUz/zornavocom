@@ -33,6 +33,8 @@ const TRACK_INCLUDE = {
   audio: { select: { id: true, status: true, originalFilename: true } },
   credits: { orderBy: { position: 'asc' } },
   artists: { orderBy: { position: 'asc' } },
+  moods: { select: { moodId: true } },
+  activities: { select: { activity: true } },
   lyrics: { where: { deletedAt: null } },
   rightsSplits: { where: { validTo: null }, include: { artist: { select: { name: true } }, label: { select: { name: true } } } },
 } satisfies Prisma.TrackInclude;
@@ -237,6 +239,8 @@ export class StudioReleasesService {
           audio: t.audio ? { uploadId: t.audio.id, status: t.audio.status, fileName: t.audio.originalFilename } : null,
           credits: t.credits.map((c) => ({ role: c.role, name: c.name, artistId: c.artistId })),
           featuredArtistIds: t.artists.filter((x) => x.role === 'featured').map((x) => x.artistId),
+          moodIds: t.moods.map((m) => m.moodId),
+          activities: t.activities.map((x) => x.activity),
           lyrics: t.lyrics.map((l) => ({
             language: l.language,
             plainText: l.plainText,
@@ -448,6 +452,18 @@ export class StudioReleasesService {
       if (ids.length && (await tx.artist.count({ where: { id: { in: ids }, deletedAt: null } })) !== ids.length) throw Errors.badRequest('ARTIST_NOT_FOUND', 'Featured artist topilmadi');
       await tx.trackArtist.deleteMany({ where: { trackId, role: 'featured' } });
       if (ids.length) await tx.trackArtist.createMany({ data: ids.map((artistId, i) => ({ trackId: trackId!, artistId, role: 'featured' as const, position: i + 1 })) });
+    }
+    if (item.moodIds !== undefined) {
+      const ids = [...new Set(item.moodIds)];
+      if (ids.length && (await tx.mood.count({ where: { id: { in: ids }, isActive: true } })) !== ids.length) throw Errors.badRequest('MOOD_NOT_FOUND', 'Kayfiyat topilmadi');
+      await tx.trackMood.deleteMany({ where: { trackId } });
+      if (ids.length) await tx.trackMood.createMany({ data: ids.map((moodId) => ({ trackId: trackId!, moodId })) });
+    }
+    if (item.activities !== undefined) {
+      // Muharrir teglari saqlanadi; artist faqat o'z (source=artist) teglarini almashtiradi.
+      await tx.trackActivity.deleteMany({ where: { trackId, source: 'artist' } });
+      const acts = [...new Set(item.activities)];
+      if (acts.length) await tx.trackActivity.createMany({ data: acts.map((activity) => ({ trackId: trackId!, activity, source: 'artist' })), skipDuplicates: true });
     }
     if (item.lyricsPlain !== undefined || item.lyricsLrc !== undefined) {
       const lang = lyricsLang(item.language ?? (await tx.track.findUniqueOrThrow({ where: { id: trackId }, select: { language: true } })).language);

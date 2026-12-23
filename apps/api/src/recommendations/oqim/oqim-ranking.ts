@@ -177,7 +177,7 @@ export function scoreCandidate(c: Candidate, s: OqimSettings, cfg: OqimConfig, w
 
 /**
  * Xilma-xil tanlov: ball bo'yicha, bitta artistdan `maxPerArtist` dan ko'p emas, ketma-ket bir artist emas
- * (`lastArtistId` — oldingi to'plamning oxirgi treki). Cheklovni buzmasdan to'ldirib bo'lmasa — kamroq qaytaradi.
+ * (`lastArtistId` — oldingi to'plamning oxirgi treki; boshqa artist qolmasa yumshatiladi). Artist chegarasi qat'iy.
  */
 export function selectBatch(items: Scored[], limit: number, maxPerArtist: number, lastArtistId: string | null): Scored[] {
   const rest = [...items].sort((a, b) => b.score - a.score || (a.c.id < b.c.id ? -1 : 1));
@@ -185,7 +185,10 @@ export function selectBatch(items: Scored[], limit: number, maxPerArtist: number
   const per = new Map<string, number>();
   let prev = lastArtistId;
   while (out.length < limit) {
-    const i = rest.findIndex((x) => x.c.primaryArtistId !== prev && (per.get(x.c.primaryArtistId) ?? 0) < maxPerArtist);
+    const fits = (x: Scored) => (per.get(x.c.primaryArtistId) ?? 0) < maxPerArtist;
+    let i = rest.findIndex((x) => x.c.primaryArtistId !== prev && fits(x));
+    // Filtrga faqat bitta artist mos kelsa — ketma-ketlik qoidasi yumshatiladi (filtr mosligi muhimroq).
+    if (i < 0) i = rest.findIndex(fits);
     if (i < 0) break;
     const [x] = rest.splice(i, 1);
     out.push(x);
