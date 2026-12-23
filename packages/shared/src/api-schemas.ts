@@ -10,6 +10,7 @@ import {
   authTokensSchema,
   emailLoginSchema,
   otpCodeSchema,
+  telegramLoginSchema,
   trackSummarySchema,
   userMeSchema,
   uzPhoneSchema,
@@ -67,11 +68,21 @@ export const identitySchema = z.object({
   label: z.string(),
   createdAt: z.string(),
   lastLoginAt: z.string().nullable(),
+  /**
+   * Usul tasdiqlanganmi (email — havola ochilguncha `false`, u bilan kirib bo'lmaydi). Eski klientlar uchun ixtiyoriy.
+   */
+  verified: z.boolean().optional(),
+  /** Ko'rsatish uchun qiymat (lokalizatsiyasiz): maskalangan telefon/email, Google emaili, Telegram `@username`. */
+  detail: z.string().nullable().optional(),
+  /** Apple: foydalanuvchi "Hide My Email" (private relay) manzilini tanlagan. */
+  privateRelay: z.boolean().optional(),
 });
 export type IdentityInfo = z.infer<typeof identitySchema>;
 
 export const linkPhoneVerifySchema = z.object({ phone: uzPhoneSchema, code: otpCodeSchema });
 export const linkEmailSchema = emailLoginSchema.extend({ password: z.string().min(8).max(128) });
+export type LinkEmail = z.infer<typeof linkEmailSchema>;
+export type LinkPhoneVerify = z.infer<typeof linkPhoneVerifySchema>;
 
 // ---------- 2FA va qayta tasdiqlash ----------
 export const totpSetupResultSchema = z.object({
@@ -92,6 +103,10 @@ export const stepUpSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('password'), password: z.string().min(1) }),
   z.object({ method: z.literal('totp'), code: z.string().min(6).max(20) }),
   z.object({ method: z.literal('sms'), code: otpCodeSchema }),
+  /** Faqat ijtimoiy usul bilan kirgan foydalanuvchi: allaqachon BOG'LANGAN provayder orqali qayta kirish. */
+  z.object({ method: z.literal('google'), idToken: z.string().min(10).max(8192) }),
+  z.object({ method: z.literal('apple'), identityToken: z.string().min(20).max(8192), nonce: z.string().min(8).max(256).optional() }),
+  z.object({ method: z.literal('telegram'), data: telegramLoginSchema }),
 ]);
 export type StepUpRequest = z.infer<typeof stepUpSchema>;
 

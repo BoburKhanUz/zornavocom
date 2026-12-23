@@ -18,6 +18,7 @@ import { AppConfig } from '../config/app-config.service';
 import { AppException, Errors } from '../common/errors/app-exception';
 import { isStaff, type AuthUser } from '../common/security/auth-user';
 import { maskEmail, maskPhone } from '../common/security/mask.util';
+import { sha256Hex } from '../common/security/crypto.util';
 import { requestMeta, type RequestMeta } from '../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { LegalAcceptanceService } from '../legal/legal-acceptance.service';
@@ -375,6 +376,9 @@ export class AuthService {
                 : 'Apple',
       createdAt: i.createdAt.toISOString(),
       lastLoginAt: i.lastLoginAt?.toISOString() ?? null,
+      verified: Boolean(i.verifiedAt),
+      detail: identityDetail(i.provider, i.providerUserId, i.email, i.profile),
+      ...(i.provider === 'apple' ? { privateRelay: Boolean((i.profile as { privateEmail?: boolean } | null)?.privateEmail) } : {}),
     }));
   }
 
@@ -395,10 +399,9 @@ export class AuthService {
   async linkEmail(user: AuthUser, emailRaw: string, password: string, req: FastifyRequest): Promise<IdentityInfo[]> {
     const email = emailRaw.toLowerCase();
     const identity = await this.linkIdentity(user.id, 'email', email, { email, passwordHash: await this.passwords.hash(password) });
-    const taken = await this.prisma.user.findFirst({ where: { email, deletedAt: null }, select: { id: true } });
-    if (!taken) await this.prisma.user.update({ where: { id: user.id }, data: { email } });
     await this.onLinked(user, identity, req);
-    // Bog'langan email tasdiqlanmaguncha u bilan kirib bo'lmaydi.
+    // Bog'langan email tasdiqlanmaguncha u bilan kirib bo'lmaydi va u akkauntning asosiy emaili bo'lmaydi
+    // (havola ochilganda `adoptPrimaryEmail` qabul qiladi) — begona manzilni "egallab" bo'lmaydi.
     if (identity.created) {
       const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { locale: true } });
       await this.emailAuth.sendVerification({ id: identity.id, userId: user.id, providerUserId: email }, pickLocale(req, u.locale));
@@ -408,7 +411,12 @@ export class AuthService {
 
   async linkGoogle(user: AuthUser, idToken: string, req: FastifyRequest): Promise<IdentityInfo[]> {
     const p = await this.google.verify(idToken);
-    const identity = await this.linkIdentity(user.id, 'google', p.sub, { email: p.email, verified: true, profile: { name: p.name, picture: p.picture } });
+    // Email faqat Google tasdiqlagan bo'lsa saqlanadi (login bilan bir xil qoida).
+    const identity = await this.linkIdentity(user.id, 'google', p.sub, {
+      email: p.emailVerified ? p.email : null,
+      verified: true,
+      profile: { name: p.name, picture: p.picture },
+    });
     await this.onLinked(user, identity, req);
     return this.listIdentities(user.id);
   }
@@ -430,12 +438,28 @@ export class AuthService {
     await this.notifier.notify(user.id, 'login_method_linked', { provider: identity.provider });
   }
 
+  /**
+   * Kirish usulini uzish. Qolgan usullar orasida kamida bittasi TASDIQLANGAN bo'lishi shart (tasdiqlanmagan email
+   * bilan kirib bo'lmaydi — akkaunt qulflanib qolmasin). Parallel so'rovlar foydalanuvchi qatori qulfi bilan ketma-ket.
+   * Telefon/email uzilsa, u akkauntning asosiy telefoni/emaili bo'lsa — tozalanadi (SMS step-up eski raqamga ketmasin).
+   */
   async unlinkIdentity(user: AuthUser, identityId: string, meta: RequestMeta): Promise<IdentityInfo[]> {
-    const identities = await this.prisma.authIdentity.findMany({ where: { userId: user.id } });
-    const target = identities.find((i) => i.id === identityId);
-    if (!target) throw Errors.notFound('Kirish usuli topilmadi');
-    if (identities.length <= 1) throw Errors.badRequest('LAST_IDENTITY', 'Oxirgi kirish usulini o\'chirib bo\'lmaydi');
-    await this.prisma.authIdentity.delete({ where: { id: target.id } });
+    const target = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
+      const identities = await tx.authIdentity.findMany({ where: { userId: user.id } });
+      const found = identities.find((i) => i.id === identityId);
+      if (!found) throw Errors.notFound('Kirish usuli topilmadi');
+      if (!identities.some((i) => i.id !== found.id && i.verifiedAt)) {
+        throw Errors.badRequest('LAST_IDENTITY', 'Oxirgi kirish usulini o\'chirib bo\'lmaydi');
+      }
+      await tx.authIdentity.delete({ where: { id: found.id } });
+      if (found.provider === 'phone') {
+        await tx.user.updateMany({ where: { id: user.id, phone: found.providerUserId }, data: { phone: null, phoneVerifiedAt: null } });
+      } else if (found.provider === 'email') {
+        await tx.user.updateMany({ where: { id: user.id, email: found.providerUserId }, data: { email: null, emailVerifiedAt: null } });
+      }
+      return found;
+    });
     await this.audit.log({ actorUserId: user.id, action: 'auth.identity.unlink', entityType: 'auth_identity', entityId: target.id, meta: { provider: target.provider }, ip: meta.ip, userAgent: meta.userAgent, requestId: meta.requestId });
     await this.notifier.notify(user.id, 'login_method_unlinked', { provider: target.provider });
     return this.listIdentities(user.id);
@@ -588,15 +612,48 @@ export class AuthService {
       }
     } else if (body.method === 'totp') {
       await this.mfa.verify(user.id, body.code);
-    } else {
+    } else if (body.method === 'sms') {
       const u = await this.users.findActiveById(user.id);
       if (!u.phone) throw Errors.badRequest('NO_PHONE', 'Akkauntga telefon raqam bog\'lanmagan');
       await this.otp.verify(u.phone, 'step_up', body.code, { userId: user.id });
+    } else if (body.method === 'google') {
+      // Faqat Google/Apple/Telegram bilan kirgan foydalanuvchida parol ham, telefon ham yo'q — u o'zi BOG'LAGAN
+      // provayder orqali qayta kiradi (login bilan bir xil tekshiruv: imzo, aud, iss, muddat) + tokenni qayta ishlatishga qarshi.
+      const p = await this.google.verify(body.idToken);
+      await this.assertOwnIdentity(user.id, 'google', p.sub);
+      await this.assertFreshProviderToken(body.idToken);
+    } else if (body.method === 'apple') {
+      const p = await this.apple.verify(body.identityToken, body.nonce);
+      await this.assertOwnIdentity(user.id, 'apple', p.sub);
+      await this.assertFreshProviderToken(body.identityToken);
+    } else {
+      await this.assertTelegram(body.data);
+      await this.assertOwnIdentity(user.id, 'telegram', String(body.data.id));
     }
     const now = new Date();
     await this.sessions.touch(user.sessionId, body.method === 'totp' ? { reauthenticatedAt: now, mfaVerifiedAt: now } : { reauthenticatedAt: now });
     await this.audit.log({ actorUserId: user.id, action: 'auth.step_up', entityType: 'session', entityId: user.sessionId, meta: { method: body.method }, ...this.auditMeta(req) });
     return { reauthenticatedAt: now.toISOString() };
+  }
+
+  /** Provayder identifikatori aynan shu foydalanuvchiga bog'langan bo'lishi shart (aks holda — oddiy "noto'g'ri" javob). */
+  private async assertOwnIdentity(userId: string, provider: AuthProvider, providerUserId: string) {
+    const identity = await this.prisma.authIdentity.findUnique({
+      where: { provider_providerUserId: { provider, providerUserId } },
+      select: { userId: true, verifiedAt: true },
+    });
+    if (!identity || identity.userId !== userId || !identity.verifiedAt) throw Errors.unauthorized('Qayta tasdiqlab bo\'lmadi', 'INVALID_CREDENTIALS');
+  }
+
+  /** Google/Apple ID tokeni step-up uchun bir marta ishlatiladi (muddati ichida qayta yuborilsa — rad). */
+  private async assertFreshProviderToken(token: string) {
+    let fresh: string | null;
+    try {
+      fresh = await this.redis.set(`stepup:idt:${sha256Hex(token)}`, '1', 'EX', 3600, 'NX');
+    } catch {
+      throw Errors.serviceUnavailable('STEP_UP_UNAVAILABLE', 'Qayta tasdiqlash vaqtincha mavjud emas');
+    }
+    if (fresh !== 'OK') throw Errors.unauthorized('Token allaqachon ishlatilgan', 'INVALID_CREDENTIALS');
   }
 
   private async throttleMfa(userId: string) {
@@ -723,5 +780,23 @@ export class AuthService {
   private auditMeta(req: FastifyRequest) {
     const m = requestMeta(req);
     return { ip: m.ip, userAgent: m.userAgent, requestId: m.requestId };
+  }
+}
+
+/** Kirish usuli uchun ko'rsatiladigan qiymat (maskalangan; tarjima talab qilmaydi). */
+function identityDetail(provider: AuthProvider, providerUserId: string, email: string | null, profile: Prisma.JsonValue | null): string | null {
+  const p = (profile ?? {}) as { username?: string };
+  switch (provider) {
+    case 'phone':
+      return maskPhone(providerUserId);
+    case 'email':
+      return maskEmail(providerUserId);
+    case 'telegram':
+      return p.username ? `@${p.username}` : null;
+    case 'google':
+    case 'apple':
+      return email ? maskEmail(email) : null;
+    default:
+      return null;
   }
 }
