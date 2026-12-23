@@ -177,7 +177,7 @@ export class ApprovalService {
       },
     });
     await this.audit.log({ actorUserId: requestedById, action: 'approval.request', entityType: 'approval_request', entityId: row.id, meta: { action, entityId: input.entityId ?? null } });
-    return this.view(row);
+    return this.labelled(row);
   }
 
   /** Umumiy so'rov yaratish: amal ro'yxatdan o'tgan, so'rovchida ruxsat bor, payload sxemaga mos. */
@@ -206,7 +206,7 @@ export class ApprovalService {
       },
     });
     await this.audit.log({ actorUserId: user.id, action: 'approval.request', entityType: 'approval_request', entityId: row.id, meta: { action, entityId: entity.entityId } });
-    return this.view(row);
+    return this.labelled(row);
   }
 
   /** Ro'yxat: faqat foydalanuvchi tasdiqlay oladigan yoki o'zi yaratgan so'rovlar. */
@@ -307,19 +307,20 @@ export class ApprovalService {
       const out = (await h.execute(row, approverId)) ?? {};
       const done = await this.prisma.approvalRequest.update({ where: { id }, data: { status: 'executed', executedAt: new Date() } });
       await this.audit.log({ actorUserId: approverId, action: 'approval.execute', entityType: row.entityType, entityId: row.entityId, meta: { approvalId: id, approvalRequestId: id, action: row.actionType, requestedBy: row.requestedById, ...(row.bootstrap ? { bootstrap: true } : {}), ...(out.auditMeta ? { detail: out.auditMeta } : {}) } });
-      return out.response === undefined ? this.view(done) : { ...this.view(done), result: out.response };
+      const v = await this.labelled(done);
+      return out.response === undefined ? v : { ...v, result: out.response };
     } catch (err) {
       this.logger.error({ err, id, action: row.actionType }, 'Tasdiqlangan amal bajarilmadi');
       const failed = await this.prisma.approvalRequest.update({
         where: { id },
         data: { status: 'failed', executionError: String((err as Error).message ?? err).slice(0, 2000) },
       });
-      return this.view(failed);
+      return this.labelled(failed);
     }
   }
 
   async reject(id: string, approver: AuthUser | string, note?: string): Promise<ApprovalView> {
-    return this.view(await this.decide(id, approver, 'rejected', note));
+    return this.labelled(await this.decide(id, approver, 'rejected', note));
   }
 
   /** Atomar qaror: faqat pending, muddati o'tmagan, so'rovchidan boshqa va ruxsati bor admin. */
@@ -353,6 +354,10 @@ export class ApprovalService {
       await this.audit.log({ actorUserId: approverId, action: 'approval.bootstrap', entityType: row.entityType, entityId: row.entityId, meta: { approvalId: id, action: row.actionType, reason: 'single_super_admin' } });
     }
     return this.prisma.approvalRequest.findUniqueOrThrow({ where: { id } });
+  }
+
+  private async labelled(r: ApprovalRequest): Promise<ApprovalView> {
+    return this.view(r, await this.entityLabels([r]));
   }
 
   private view(r: ApprovalRequest, labels?: Map<string, string>): ApprovalView {
