@@ -278,10 +278,10 @@ enum MediaUsage {
   genre_icon
   playlist_cover
   cms
-  video_thumbnail
   import
   data_export
   other
+  video_thumbnail
 }
 
 enum MediaAssetStatus {
