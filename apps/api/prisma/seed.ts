@@ -12,6 +12,7 @@ import {
   DEFAULT_ROLE_PERMISSIONS,
   type AdminPermission,
   type BuiltinAdminRole,
+  type RejectionReason,
 } from '@zornavo/shared';
 import { SETTINGS } from '../src/settings/settings.registry';
 import { seedLegal } from './seed-legal';
@@ -169,52 +170,31 @@ const ADMIN_ROLE_NAMES: Record<BuiltinAdminRole, string> = {
   marketing: 'Marketing',
 };
 
-const MODERATION_REASONS: [string, ReturnType<typeof i18n>][] = [
+// Kodlar `REJECTION_REASONS` (packages/shared) bilan bir xil bo'lishi shart: admin panel shu kodlarni yuboradi,
+// API `moderation_reasons.code` bo'yicha bog'laydi (aks holda sabab bog'lanmaydi va izohga `[kod]` tushadi).
+// Eski kodlar (poor_audio, bad_cover, ...) migratsiyada (20261224020000_moderation_reason_codes) qayta nomlangan.
+export const MODERATION_REASONS: [RejectionReason, ReturnType<typeof i18n>][] = [
+  ['low_audio_quality', i18n('Audio sifati past', 'Аудио сифати паст', 'Низкое качество аудио', 'Low audio quality')],
   [
-    'poor_audio',
-    i18n('Audio sifati past', 'Аудио сифати паст', 'Низкое качество аудио', 'Poor audio quality'),
+    'cover_low_resolution',
+    i18n('Muqova sifati past', 'Муқова сифати паст', 'Низкое разрешение обложки', 'Cover resolution too low'),
+  ],
+  ['cover_inappropriate', i18n('Muqova nomaqbul', 'Муқова номақбул', 'Недопустимая обложка', 'Inappropriate cover')],
+  [
+    'metadata_incorrect',
+    i18n('Metamaʼlumotlar notoʻgʻri', 'Метамаълумотлар нотўғри', 'Неверные метаданные', 'Incorrect metadata'),
   ],
   [
-    'bad_cover',
-    i18n(
-      'Muqova talabga javob bermaydi',
-      'Муқова талабга жавоб бермайди',
-      'Обложка не соответствует требованиям',
-      'Cover does not meet requirements',
-    ),
-  ],
-  [
-    'wrong_metadata',
-    i18n(
-      'Metamaʼlumotlar notoʻgʻri',
-      'Метамаълумотлар нотўғри',
-      'Неверные метаданные',
-      'Incorrect metadata',
-    ),
-  ],
-  [
-    'copyright',
-    i18n(
-      'Mualliflik huquqi buzilgan',
-      'Муаллифлик ҳуқуқи бузилган',
-      'Нарушение авторских прав',
-      'Copyright infringement',
-    ),
+    'copyright_infringement',
+    i18n('Mualliflik huquqi buzilgan', 'Муаллифлик ҳуқуқи бузилган', 'Нарушение авторских прав', 'Copyright infringement'),
   ],
   ['duplicate', i18n('Dublikat', 'Дубликат', 'Дубликат', 'Duplicate')],
   [
-    'explicit_unmarked',
-    i18n(
-      '“E” belgisi qoʻyilmagan',
-      '“E” белгиси қўйилмаган',
-      'Не отмечен знак «E»',
-      'Explicit flag missing',
-    ),
+    'explicit_not_marked',
+    i18n('“E” belgisi qoʻyilmagan', '“E” белгиси қўйилмаган', 'Не отмечен знак «E»', 'Explicit flag missing'),
   ],
-  [
-    'prohibited_content',
-    i18n('Taqiqlangan kontent', 'Тақиқланган контент', 'Запрещённый контент', 'Prohibited content'),
-  ],
+  ['offensive_content', i18n('Haqoratli kontent', 'Ҳақоратли контент', 'Оскорбительный контент', 'Offensive content')],
+  ['spam', i18n('Spam', 'Спам', 'Спам', 'Spam')],
   ['other', i18n('Boshqa sabab', 'Бошқа сабаб', 'Другая причина', 'Other')],
 ];
 

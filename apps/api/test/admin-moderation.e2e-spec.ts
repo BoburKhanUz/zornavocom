@@ -123,12 +123,15 @@ describe('Admin moderatsiya', () => {
     const artist = await fx.artist('Reject Artist');
     const a = await fx.releaseInReview(artist.id);
     expect((await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [a.item.id], decision: 'reject' } })).json().code).toBe('REASON_REQUIRED');
+    // Sabab kodi (REJECTION_REASONS) seed'dagi moderation_reasons kodi bilan bog'lanadi — izohga xom "[kod]" tushmaydi.
+    const reason = await fx.prisma.moderationReason.upsert({ where: { code: 'cover_low_resolution' }, create: { code: 'cover_low_resolution', labelI18n: { 'uz-Latn': 'Muqova sifati past' }, targetTypes: ['album'] }, update: {} });
     const r = await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [a.item.id], decision: 'reject', reason: 'cover_low_resolution', note: 'Muqova 500px' } });
     expect(r.json().results[0]).toMatchObject({ ok: true, status: 'rejected' });
     expect((await fx.prisma.album.findUniqueOrThrow({ where: { id: a.album.id } })).status).toBe('rejected');
     expect((await fx.prisma.track.findUniqueOrThrow({ where: { id: a.tracks[0]!.id } })).status).toBe('rejected');
     const dec = await fx.prisma.moderationDecision.findFirstOrThrow({ where: { itemId: a.item.id, action: 'reject' } });
-    expect(dec.note).toContain('Muqova 500px');
+    expect(dec.note).toBe('Muqova 500px');
+    expect(dec.reasonId).toBe(reason.id);
 
     const b = await fx.releaseInReview(artist.id);
     const rc = await http({ method: 'POST', url: '/admin/moderation/decisions', headers: bearer(mod.at), payload: { itemIds: [b.item.id], decision: 'request_changes', note: 'Metama\'lumotni tuzating' } });
