@@ -1,0 +1,111 @@
+# Android APK — Expo akkauntisiz: `expo prebuild` → Gradle (GitHub'ning Linux runner'ida).
+# Natija: o'rnatiladigan APK (artefakt "zornavo-android-<env>"). Release build'i hozircha Expo shablonidagi
+# debug kalit bilan imzolanadi — telefonga o'rnatib sinash uchun; Google Play uchun keyinroq upload keystore
+# (GitHub Secrets) qo'shiladi.
+# Ubuntu 24.04 runner'ida JDK 17 va Android SDK oldindan o'rnatilgan (JAVA_HOME_17_X64, ANDROID_HOME).
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      mocks:
+        description: Demo rejim (ichki mock server, server kerak emas)
+        type: boolean
+        default: true
+      api_url:
+        description: API manzili (mocks=false bo'lsa)
+        type: string
+        default: https://api.staging.zornavo.com
+  push:
+    branches: ['claude/**']
+    paths:
+      - apps/mobile/**
+      - packages/shared/**
+      - packages/brand/**
+      - pnpm-lock.yaml
+      - .github/workflows/android-apk.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APP_ENV: preview
+      EXPO_PUBLIC_USE_MOCKS: ${{ github.event_name == 'workflow_dispatch' && (inputs.mocks && 'true' || 'false') || 'true' }}
+      EXPO_PUBLIC_API_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.api_url || 'https://api.staging.zornavo.com' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: JDK 17 va Android SDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          test -n "$ANDROID_HOME" || { echo "::error::ANDROID_HOME yo'q"; exit 1; }
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Gradle keshi
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**/build.gradle') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Umumiy paketlar
+        run: pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/brand build
+
+      - name: expo prebuild (android)
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Gradle assembleRelease
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
+        run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Local native modul testlari (JUnit)
+        if: always()
+        working-directory: apps/mobile/android
+        continue-on-error: true
+        run: ./gradlew --no-daemon testReleaseUnitTest --continue
+
+      - name: APK nomi
+        id: apk
+        run: |
+          src=$(ls apps/mobile/android/app/build/outputs/apk/release/*.apk | head -1)
+          name="zornavo-${APP_ENV}-$( [ "$EXPO_PUBLIC_USE_MOCKS" = true ] && echo demo || echo api )-${GITHUB_SHA::7}.apk"
+          mkdir -p out && cp "$src" "out/$name"
+          ls -la out
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zornavo-android-${{ env.APP_ENV }}
+          path: out/*.apk
+          retention-days: 14
+          if-no-files-found: error
