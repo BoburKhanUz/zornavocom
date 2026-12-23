@@ -3,8 +3,10 @@
 #
 # Ish vaqtida: root bo'lmagan `node` foydalanuvchi, faqat o'qiladigan root FS (compose: read_only: true),
 # vaqtinchalik fayllar faqat WORK_DIR (/work — volume yoki tmpfs) va /tmp (tmpfs) da.
-# ClamAV: clamd alohida konteynerda (infra/prod/docker-compose.yml → `clamav`, imzolar yangilanadi);
-# worker unga INSTREAM (TCP 3310) orqali ulanadi — CLAMAV_HOST productionda majburiy (fail closed).
+# ClamAV (docs/CLAMAV.md), ikki rejim — ikkalasida ham har fayl tekshiriladi (fail closed):
+#   CLAMAV_MODE=daemon (standart): clamd alohida konteynerda (compose → `clamav`), INSTREAM TCP 3310, CLAMAV_HOST majburiy;
+#   CLAMAV_MODE=ondemand: shu image'dagi clamd/freshclam (Debian clamav 1.4 LTS) worker ichida faqat skan kerak bo'lganda
+#   ishga tushadi va bo'sh turganda to'xtaydi; imzolar CLAMAV_DB_DIR (/var/lib/clamav, volume) ga yangilanadi.
 
 ARG NODE_VERSION=22.12
 
@@ -41,14 +43,19 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 FROM base AS runtime
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-# ffmpeg/ffprobe (AAC, libx264, libwebp, loudnorm, chromaprint muxer), fpcalc (Chromaprint), DejaVu (PDF: o'zbek lotin/kirill)
+# ffmpeg/ffprobe (AAC, libx264, libwebp, loudnorm, chromaprint muxer), fpcalc (Chromaprint), DejaVu (PDF: o'zbek lotin/kirill),
+# clamd + freshclam (CLAMAV_MODE=ondemand). Paketning tizim xizmatlari (cron/logrotate, /etc/clamav sozlamalari) ishlatilmaydi:
+# worker clamd.conf/freshclam.conf ni ish vaqtida /tmp ga yozadi. /var/lib/clamav — `node` ga tegishli (yangi volume shu
+# egalikni oladi), imzo bazasi image'ga kiritilmaydi (birinchi skan oldidan freshclam yuklaydi).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg libchromaprint-tools fonts-dejavu-core \
- && rm -rf /var/lib/apt/lists/* \
+ && apt-get install -y --no-install-recommends ffmpeg libchromaprint-tools fonts-dejavu-core clamav-daemon clamav-freshclam \
+ && rm -rf /var/lib/apt/lists/* /var/lib/clamav/* /var/log/clamav/* \
  && ffmpeg -hide_banner -muxers 2>/dev/null | grep chromaprint >/dev/null \
- && mkdir -p /work && chown node:node /work
+ && clamd --version >/dev/null && freshclam --version >/dev/null \
+ && mkdir -p /work /var/lib/clamav && chown node:node /work /var/lib/clamav
 ENV NODE_ENV=production WORK_DIR=/work WORKER_METRICS_PORT=9464 \
     FFMPEG_PATH=/usr/bin/ffmpeg FFPROBE_PATH=/usr/bin/ffprobe FPCALC_PATH=/usr/bin/fpcalc \
+    CLAMD_PATH=/usr/sbin/clamd FRESHCLAM_PATH=/usr/bin/freshclam CLAMAV_DB_DIR=/var/lib/clamav \
     PDF_FONT_REGULAR=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf PDF_FONT_BOLD=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
     ENSURE_PARTITIONS_SQL=/app/sql/ensure-partitions.sql \
     npm_config_cache=/tmp/.npm npm_config_update_notifier=false
@@ -56,7 +63,7 @@ WORKDIR /app
 # Fayllar root'ga tegishli va faqat o'qish uchun; jarayon `node` (uid 1000).
 COPY --from=build /out /app
 USER node
-VOLUME ["/work"]
+VOLUME ["/work", "/var/lib/clamav"]
 EXPOSE 9464
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.WORKER_METRICS_PORT||9464)+'/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

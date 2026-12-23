@@ -177,7 +177,7 @@ describe('ClamdScanner (clamd test double)', () => {
     reply = 'OK';
     const f = join(dir, 'a.bin');
     await writeFile(f, Buffer.from('hello'));
-    await expect(new ClamdScanner('127.0.0.1', port, 5000).scanFile(f)).resolves.toEqual({ clean: true });
+    await expect(new ClamdScanner({ host: '127.0.0.1', port }, 5000).scanFile(f)).resolves.toEqual({ clean: true });
     expect(received.subarray(0, 10).toString()).toBe('zINSTREAM\0');
     expect(received.readUInt32BE(10)).toBe(5);
     expect(received.subarray(14, 19).toString()).toBe('hello');
@@ -186,12 +186,12 @@ describe('ClamdScanner (clamd test double)', () => {
     reply = 'Eicar-Test-Signature FOUND';
     const f = join(dir, 'eicar.txt');
     await writeFile(f, 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
-    await expect(new ClamdScanner('127.0.0.1', port, 5000).scanFile(f)).resolves.toEqual({ clean: false, signature: 'Eicar-Test-Signature' });
+    await expect(new ClamdScanner({ host: '127.0.0.1', port }, 5000).scanFile(f)).resolves.toEqual({ clean: false, signature: 'Eicar-Test-Signature' });
   });
   it('clamd ishlamasa — xato (fail closed, skip emas)', async () => {
     const f = join(dir, 'b.bin');
     await writeFile(f, 'x');
-    await expect(new ClamdScanner('127.0.0.1', 1, 2000).scanFile(f)).rejects.toThrow(/clamd/);
+    await expect(new ClamdScanner({ host: '127.0.0.1', port: 1 }, 2000).scanFile(f)).rejects.toThrow(/clamd/);
   });
   it('kutilmagan javob — xato', () => {
     expect(() => ClamdScanner.parseReply('INSTREAM size limit exceeded. ERROR')).toThrow();

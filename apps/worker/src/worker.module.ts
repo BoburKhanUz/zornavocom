@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import type { Logger } from 'pino';
 import { AuditModule } from '../../api/src/audit/audit.module';
 import { RevocationModule } from '../../api/src/auth/revocation.service';
 import { BillingCoreModule } from '../../api/src/billing/billing-core.module';
@@ -22,7 +21,8 @@ import { DiscoveryProcessor } from './discovery/discovery.processor';
 import { DomainEventsProcessor } from './domain-events/domain-events.processor';
 import { MailProcessor } from './mail/mail.processor';
 import { SmtpHealthService } from './mail/smtp-health';
-import { ClamdScanner, DisabledScanner, MALWARE_SCANNER } from './media/clamav';
+import { MALWARE_SCANNER } from './media/clamav';
+import { ClamavService } from './media/clamav.service';
 import { MediaProcessor } from './media/media.processor';
 import { OutboxDispatcher } from './maintenance/dispatcher';
 import { MaintenanceProcessor } from './maintenance/maintenance.processor';
@@ -63,17 +63,9 @@ const PROCESSORS = [
   imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsCoreModule, BillingCoreModule],
   providers: [
     { provide: LOGGER, inject: [WorkerConfig], useFactory: (c: WorkerConfig) => createLogger(c.get('LOG_LEVEL')) },
-    {
-      provide: MALWARE_SCANNER,
-      inject: [WorkerConfig, LOGGER],
-      useFactory: (c: WorkerConfig, log: Logger) => {
-        if (!c.get('CLAMAV_HOST')) {
-          log.warn('CLAMAV_HOST berilmagan — antivirus tekshiruvi o\'chiq (faqat dev/test)');
-          return new DisabledScanner();
-        }
-        return new ClamdScanner(c.get('CLAMAV_HOST'), c.get('CLAMAV_PORT'), c.get('CLAMAV_TIMEOUT_MS'));
-      },
-    },
+    // Antivirus: CLAMAV_MODE=daemon|ondemand (docs/CLAMAV.md) — skaner va clamd hayot sikli ClamavService'da.
+    ClamavService,
+    { provide: MALWARE_SCANNER, inject: [ClamavService], useFactory: (c: ClamavService) => c.scanner },
     UsersService,
     WorkerMetrics,
     StorageService,

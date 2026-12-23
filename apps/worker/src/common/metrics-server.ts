@@ -7,6 +7,7 @@ import { WORKER_QUEUE_LIST } from '@zornavo/shared';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { WorkerConfig } from '../config/worker-config.service';
 import { SmtpHealthService, type SmtpStatus } from '../mail/smtp-health';
+import { ClamavService, type ClamavHealth } from '../media/clamav.service';
 import { LOGGER } from './logger';
 import { WorkerMetrics } from './metrics';
 import { BULL_CONNECTION, QueueService } from './queues';
@@ -29,6 +30,7 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
     @Inject(BULL_CONNECTION) private readonly redis: Redis,
     @Inject(LOGGER) private readonly logger: Logger,
     private readonly smtp: SmtpHealthService,
+    private readonly clamav: ClamavService,
   ) {}
 
   private authorized(header: string | undefined): boolean {
@@ -48,17 +50,26 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
 
   /**
    * `ok` (HTTP 200/503) faqat Redis va PostgreSQL'ga bog'liq — SMTP yo'qligi konteynerni qayta ishga tushirmasligi kerak.
-   * SMTP tayyor bo'lmasa `status: 'degraded'` (xatlar navbatda kutadi).
+   * SMTP tayyor bo'lmasa yoki ClamAV imzo bazasi (ondemand) yo'q/3 kundan eski bo'lsa `status: 'degraded'`
+   * (xatlar navbatda kutadi; skan ishlayveradi, lekin yangi imzolarsiz — WorkerClamavDbStale ogohlantirishi).
    */
-  async health(): Promise<{ ok: boolean; status: 'ok' | 'degraded' | 'down'; redis: boolean; db: boolean; smtp: Pick<SmtpStatus, 'state' | 'missing'> }> {
+  async health(): Promise<{
+    ok: boolean;
+    status: 'ok' | 'degraded' | 'down';
+    redis: boolean;
+    db: boolean;
+    smtp: Pick<SmtpStatus, 'state' | 'missing'>;
+    clamav: ClamavHealth;
+  }> {
     const [redis, db] = await Promise.all([
       this.redis.ping().then((r) => r === 'PONG').catch(() => false),
       this.prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
     ]);
     const { state, missing } = this.smtp.current();
+    const clamav = this.clamav.health();
     const ok = redis && db;
     const smtpOk = state === 'ok' || state === 'not_required';
-    return { ok, status: !ok ? 'down' : smtpOk ? 'ok' : 'degraded', redis, db, smtp: { state, missing } };
+    return { ok, status: !ok ? 'down' : smtpOk && !clamav.stale ? 'ok' : 'degraded', redis, db, smtp: { state, missing }, clamav };
   }
 
   async onApplicationBootstrap(): Promise<void> {

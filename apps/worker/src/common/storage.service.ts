@@ -9,9 +9,10 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import type { Readable } from 'node:stream';
+import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { WorkerConfig } from '../config/worker-config.service';
 
@@ -80,11 +81,26 @@ export class StorageService {
 
   /** Obyektni faylga yuklab olish (oqim, xotiraga to'liq o'qilmaydi). `maxBytes` dan katta bo'lsa xato. */
   async download(bucket: string, key: string, path: string, maxBytes?: number): Promise<number> {
+    return (await this.downloadHashed(bucket, key, path, maxBytes, null)).size;
+  }
+
+  /**
+   * Yuklab olish + SHA-256 oqim davomida (faylni qayta o'qimasdan): skan natijasi keshi va arxiv checksum'i uchun.
+   * `algorithm: null` — xeshsiz.
+   */
+  async downloadHashed(bucket: string, key: string, path: string, maxBytes?: number, algorithm: 'sha256' | null = 'sha256'): Promise<{ size: number; sha256: string }> {
     const r = await this.clientFor(bucket).send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     const size = Number(r.ContentLength ?? 0);
     if (maxBytes && size > maxBytes) throw new Error(`obyekt juda katta: ${size} > ${maxBytes}`);
-    await pipeline(r.Body as Readable, createWriteStream(path));
-    return (await stat(path)).size;
+    const hash = algorithm ? createHash(algorithm) : null;
+    const tap = new Transform({
+      transform(chunk: Buffer, _enc, cb) {
+        hash?.update(chunk);
+        cb(null, chunk);
+      },
+    });
+    await pipeline(r.Body as Readable, tap, createWriteStream(path));
+    return { size: (await stat(path)).size, sha256: hash ? hash.digest('hex') : '' };
   }
 
   async getBuffer(bucket: string, key: string): Promise<Buffer> {

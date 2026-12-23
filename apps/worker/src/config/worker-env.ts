@@ -45,10 +45,27 @@ export const workerEnvSchema = z.object({
   FPCALC_PATH: z.string().optional().default(''),
   /** Bitta ffmpeg/ffprobe jarayoni uchun maksimal vaqt (soniya). */
   MEDIA_PROCESS_TIMEOUT_SEC: z.coerce.number().int().min(10).default(3600),
-  /** ClamAV daemon (clamd) TCP manzili. Bo'sh — skaner o'chiq (productionda taqiqlangan). */
+  /**
+   * Antivirus rejimi (docs/CLAMAV.md). `daemon` — doimiy clamd alohida konteynerda (CLAMAV_HOST); `ondemand` — clamd
+   * worker ichida faqat skan kerak bo'lganda ishga tushadi va bo'sh turganda to'xtaydi (RAM tejaladi). Ikkalasida ham
+   * har fayl tekshiriladi, fail closed.
+   */
+  CLAMAV_MODE: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['daemon', 'ondemand']).default('daemon')),
+  /** ClamAV daemon (clamd) TCP manzili (daemon rejimi). Bo'sh — skaner o'chiq (productionda taqiqlangan). */
   CLAMAV_HOST: z.string().optional().default(''),
   CLAMAV_PORT: z.coerce.number().int().default(3310),
   CLAMAV_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
+  /** ondemand: oxirgi skandan keyin clamd shuncha soniya bo'sh tursa to'xtatiladi. */
+  CLAMAV_IDLE_SHUTDOWN_SEC: z.coerce.number().int().min(30).max(86_400).default(300),
+  /** ondemand: freshclam oralig'i (soat). Kamida 1 — ClamAV CDN talabi (soatiga bir martadan ko'p emas). */
+  CLAMAV_UPDATE_HOURS: z.coerce.number().int().min(1).max(168).default(6),
+  /** ondemand: imzo bazasi papkasi (doimiy volume; yozish huquqi kerak). */
+  CLAMAV_DB_DIR: z.string().min(1).default('/var/lib/clamav'),
+  /** ondemand: clamd tayyor bo'lishini kutish (baza yuklash sekin serverda ~30-60 s). */
+  CLAMAV_START_TIMEOUT_SEC: z.coerce.number().int().min(10).max(1800).default(180),
+  /** ondemand: clamd va freshclam dasturlari (image'da /usr/sbin/clamd, /usr/bin/freshclam). */
+  CLAMD_PATH: z.string().min(1).default('clamd'),
+  FRESHCLAM_PATH: z.string().min(1).default('freshclam'),
   /** HLS kalit havolasi bazasi (playlist'dagi `#EXT-X-KEY URI`). Bo'sh — `${API_PUBLIC_URL}/media/keys/`. */
   HLS_KEY_URI_BASE: z.string().optional().default(''),
   /**
@@ -100,7 +117,10 @@ export function validateWorkerEnv(raw: Record<string, unknown>): Env {
   if (unknownQueues.length) throw new Error(`WORKER_QUEUES: noma'lum navbat(lar): ${unknownQueues.join(', ')}`);
   if (api.NODE_ENV === 'production') {
     const problems: string[] = [];
-    if (!w.CLAMAV_HOST) problems.push('CLAMAV_HOST: productionda antivirus skaneri majburiy');
+    // ondemand: dasturlar va CLAMAV_DB_DIR yozilishi ishga tushishda tekshiriladi (ClamavService, assertOndemandReady).
+    if (w.CLAMAV_MODE === 'daemon' && !w.CLAMAV_HOST) {
+      problems.push('CLAMAV_HOST: productionda antivirus skaneri majburiy (yoki CLAMAV_MODE=ondemand)');
+    }
     if (api.METRICS_ENABLED && api.METRICS_TOKEN.length < 32) problems.push('METRICS_TOKEN: productionda kamida 32 belgi');
     if (problems.length) throw new Error(`Worker muhit o'zgaruvchilari noto'g'ri:\n  - ${problems.join('\n  - ')}`);
   }

@@ -1,0 +1,40 @@
+# ClamAV "ondemand" rejimi (docs/CLAMAV.md) — doimiy `clamav` konteyneri o'rniga clamd worker ichida faqat skan
+# kerak bo'lganda ishga tushadi va CLAMAV_IDLE_SHUTDOWN_SEC (standart 300 s) bo'sh turgach to'xtaydi.
+# Kichik/umumiy serverda ~1.0–1.5 GB RAM doimiy band bo'lmaydi; xavfsizlik darajasi o'zgarmaydi (har fayl tekshiriladi,
+# fail closed, imzolar har CLAMAV_UPDATE_HOURS soatda freshclam bilan yangilanadi).
+#
+# Yoqish: sirlar faylida CLAMAV_MODE=ondemand — deploy.sh bu faylni o'zi ulaydi (docker-compose.yml dan KEYIN).
+# Qo'lda:  docker compose ... -f docker-compose.yml [-f compose.db.yml ...] -f compose.clamav-ondemand.yml --profile worker up -d
+# daemon rejimiga qaytish: CLAMAV_MODE=daemon (yoki o'chirish) + deploy.sh <env> up.
+#
+# Docker Compose ≥ 2.24 kerak (`!reset`, `!override`).
+
+services:
+  worker:
+    environment:
+      CLAMAV_MODE: ondemand
+      CLAMAV_HOST: ""
+      CLAMAV_IDLE_SHUTDOWN_SEC: ${CLAMAV_IDLE_SHUTDOWN_SEC:-300}
+      CLAMAV_UPDATE_HOURS: ${CLAMAV_UPDATE_HOURS:-6}
+      CLAMAV_DB_DIR: /var/lib/clamav
+    # Alohida `clamav` konteyneri endi kerak emas.
+    depends_on: !reset {}
+    volumes:
+      # Imzo bazasi (~110 MB) — doimiy: qayta deployda freshclam faqat yangi qismlarni (cdiff) yuklaydi.
+      # Alohida volume (daemon rejimidagi `clamav-db` emas): u clamav konteyneri foydalanuvchisiga tegishli,
+      # worker esa `node` (uid 1000) sifatida yozadi; yangi volume image'dagi /var/lib/clamav egaligini oladi.
+      - worker-clamav-db:/var/lib/clamav
+    deploy:
+      resources:
+        # Chegara (rezerv emas): worker + clamd cho'qqisi. clamd imzo bazasi yuklangach RSS ≈ 1.0 GB (o'lchangan,
+        # docs/CLAMAV.md), freshclam TestDatabases paytida qisqa vaqt yana ~1 GB. clamd to'xtaganda bu xotira hech
+        # kimga band emas — limit faqat cho'qqida OOM bo'lmasligi uchun. Kichik server uchun
+        # WORKER_MEMORY_LIMIT_ONDEMAND bilan kamaytiring (masalan 3G: worker ~1.5 GB + clamd ~1.1 GB).
+        limits: { memory: "${WORKER_MEMORY_LIMIT_ONDEMAND:-7G}" }
+
+  clamav:
+    # Hech qachon yoqilmaydigan profil: `--profile worker` bilan ham ishga tushmaydi (deploy.sh qolgan konteynerni to'xtatadi).
+    profiles: !override [clamav-daemon-disabled]
+
+volumes:
+  worker-clamav-db:

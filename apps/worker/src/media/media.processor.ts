@@ -294,8 +294,10 @@ export class MediaProcessor implements QueueProcessor {
 
     const dir = await ctx.workDir();
     const input = join(dir, 'input');
+    let sha256: string;
     try {
-      await this.storage.download(asset.bucket, asset.storageKey, input, MAX_DOWNLOAD_BYTES);
+      // SHA-256 yuklab olish oqimida hisoblanadi (fayl qayta o'qilmaydi): arxiv checksum'i va skan natijasi keshi.
+      ({ sha256 } = await this.storage.downloadHashed(asset.bucket, asset.storageKey, input, MAX_DOWNLOAD_BYTES));
     } catch (err) {
       const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
       if (status === 404) return this.reject(asset, 'SOURCE_MISSING', 'manba fayl topilmadi', ctx, false);
@@ -305,7 +307,6 @@ export class MediaProcessor implements QueueProcessor {
     if (asset.sizeBytes !== null && asset.bucket === this.storage.buckets.uploads && BigInt(size) !== asset.sizeBytes) {
       return this.reject(asset, 'SIZE_MISMATCH', `hajm ${size} ≠ ${asset.sizeBytes}`, ctx);
     }
-    const sha256 = await sha256File(input);
 
     const limits = await this.settings.get('media_processing_limits');
     const sniffed = await sniffFile(input);
@@ -319,7 +320,10 @@ export class MediaProcessor implements QueueProcessor {
     const verdict = validateMedia(asset.kind, asset.usage, sniffed, probe, limits, adOpts);
     if (!verdict.ok) return this.reject(asset, verdict.code, verdict.message, ctx);
 
-    const scan = await this.scan(input);
+    // Antivirus — arzon tekshiruvlardan (hajm, magic bytes, ffprobe, chegaralar) KEYIN: baribir rad etiladigan fayl
+    // uchun clamd (ondemand rejimida ~1 GB RAM, ~20 s yuklash) uyg'otilmaydi. Bir xil fayl (xesh) shu imzo bazasi
+    // bilan avval tekshirilgan bo'lsa — keshdan (scan-cache.ts).
+    const scan = await this.scan(input, sha256);
     if (!scan.clean) {
       this.metrics.malwareDetected.inc();
       ctx.log.warn({ assetId: asset.id, signature: scan.signature }, 'zararli fayl aniqlandi');
@@ -343,8 +347,8 @@ export class MediaProcessor implements QueueProcessor {
     return { status: 'ready' };
   }
 
-  private async scan(path: string): Promise<ScanResult> {
-    return this.scanner.scanFile(path);
+  private async scan(path: string, sha256: string): Promise<ScanResult> {
+    return this.scanner.scanFile(path, { sha256 });
   }
 
   /** Rad etish: holat `failed`, sabab kodi; yuklangan (tekshirilmagan) fayl o'chiriladi. Vazifa muvaffaqiyatli tugaydi. */
