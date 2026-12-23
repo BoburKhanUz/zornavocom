@@ -34,6 +34,16 @@ import {
   type TelegramLogin,
   type UserMe,
   type RetryGiveUpInfo,
+  MEDIA_EXTRAS_ENDPOINTS as MX,
+  ringtoneDownloadSchema,
+  ringtoneQuotaSchema,
+  ringtoneSummarySchema,
+  videoDetailSchema,
+  videoListSchema,
+  videoPlaybackSchema,
+  videoSummarySchema,
+  videoViewResultSchema,
+  type RingtoneFormat,
 } from '@zornavo/shared';
 import { randomUUID } from 'expo-crypto';
 import { z } from 'zod';
@@ -195,6 +205,23 @@ export const api = {
   player: {
     /** Ijro huquqlari: maksimal sifat (tarif), skip limiti va h.k. */
     entitlements: () => client.get(EP.playerEntitlements, { auth: 'required', schema: playerEntitlementsSchema }),
+  },
+  /** Kliplar: ro'yxat/sahifa ochiq; ijro (imzolangan HLS yoki YouTube) va ko'rish hisobi — faqat kirganlar uchun. */
+  videos: {
+    list: (q?: { limit?: number; offset?: number }) => client.get(MX.videos(q), { auth: 'optional', schema: videoListSchema }),
+    get: (id: string) => client.get(MX.video(id), { auth: 'optional', schema: videoDetailSchema }),
+    forTrack: (id: string) => client.get(MX.trackVideos(id), { auth: 'optional', schema: z.array(videoSummarySchema) }),
+    forArtist: (id: string) => client.get(MX.artistVideos(id), { auth: 'optional', schema: z.array(videoSummarySchema) }),
+    play: (id: string) => client.get(MX.videoPlay(id), { auth: 'required', schema: videoPlaybackSchema }),
+    reportView: (id: string, watchedSec: number) =>
+      client.post(MX.videoView(id), { watchedSec: Math.max(0, Math.round(watchedSec)) }, { auth: 'required', schema: videoViewResultSchema }),
+  },
+  /** Ringtonlar: yuklab olish limiti `settings` dan (Premium — cheksiz); fayl imzolangan qisqa muddatli havola. */
+  ringtones: {
+    forTrack: (id: string) => client.get(MX.trackRingtones(id), { auth: 'optional', schema: z.array(ringtoneSummarySchema) }),
+    forArtist: (id: string) => client.get(MX.artistRingtones(id), { auth: 'optional', schema: z.array(ringtoneSummarySchema) }),
+    quota: () => client.get(MX.ringtoneQuota, { auth: 'required', schema: ringtoneQuotaSchema }),
+    download: (id: string, format: RingtoneFormat) => client.post(MX.ringtoneDownload(id), { format }, { auth: 'required', schema: ringtoneDownloadSchema }),
   },
   /** Huquqiy hujjatlar: kutilayotgan o'zgarishlar (banner) va oferta/maxfiylik qabul qilish (13²-modda). */
   legal: {

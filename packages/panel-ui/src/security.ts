@@ -46,7 +46,8 @@ export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile }: CspOptions
     'script-src': ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
     // Recharts va Radix inline style atributlaridan foydalanadi; style nonce atributlarga ta'sir qilmaydi.
     'style-src': ["'self'", "'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'blob:', ...(cdn ? [cdn] : [])],
+    // i.ytimg.com — YouTube kliplar muqovasi (studio kliplar ro'yxati, admin moderatsiya).
+    'img-src': ["'self'", 'data:', 'blob:', 'https://i.ytimg.com', ...(cdn ? [cdn] : [])],
     'media-src': ["'self'", 'blob:', ...(cdn ? [cdn] : [])],
     'font-src': ["'self'", 'data:'],
     'connect-src': ["'self'", 'blob:', ...(api ? [api] : []), ...(cdn ? [cdn] : []), ...(turnstile ? [cf] : []), ...(isDev ? ['ws:', 'wss:'] : [])],

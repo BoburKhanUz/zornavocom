@@ -14,6 +14,7 @@ import { CoverImage } from '@/components/ui/cover-image';
 import { PlayPauseIcon } from '@/components/ui/play-button';
 import { AdBanner } from '@/components/ads/ad-banner';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
+import { VideoRow } from '@/components/video/video-card';
 import { HeroSkeleton, ShelfSkeleton, Skel, TrackListSkeleton } from '@/components/ui/skeletons';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { useFlag } from '@/lib/listener-config';
@@ -130,6 +131,19 @@ function QuickPicks({ feed }: { feed: HomeFeed }) {
   );
 }
 
+/** "Yangi kliplar" javoni (`GET /videos`); kliplar bo'lmasa yoki xato bo'lsa — ko'rsatilmaydi. */
+function HomeVideos() {
+  const t = useTranslations('home');
+  const { data } = useQuery({
+    queryKey: ['videos', 'home'],
+    queryFn: () => api.videos.list({ limit: 12 }),
+    staleTime: 5 * 60_000,
+  });
+  return data?.items.length ? (
+    <VideoRow title={t('videos')} videos={data.items} id="home-videos" />
+  ) : null;
+}
+
 export function HomeView({ greeting }: { greeting: Greeting }) {
   const t = useTranslations();
   const authed = useIsAuthed();
@@ -207,6 +221,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
               ))}
             </Shelf>
           )}
+          <HomeVideos />
           {data.collections.length > 0 && (
             <Shelf title={t('home.collections')}>
               {data.collections.map((p) => (

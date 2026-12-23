@@ -23,6 +23,7 @@ export * from './contracts/payout-accounts';
 export * from './contracts/legal';
 export * from './contracts/notification-links';
 export * from './contracts/social-graph';
+export * from './contracts/media-extras';
 export * from './i18n';
 export * from './contracts/monetisation';
 export * from './contracts/listener-parity';

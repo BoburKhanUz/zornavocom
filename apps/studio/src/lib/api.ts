@@ -54,6 +54,18 @@ import {
   type ApplicationState,
   type PublisherScope,
   artistProfileSchema,
+  studioVideoSchema,
+  studioVideoSubmitResultSchema,
+  studioRingtoneSchema,
+  studioRingtoneSubmitResultSchema,
+  studioRingtoneSourceTrackSchema,
+  type StudioVideo,
+  type StudioVideoCreate,
+  type StudioVideoUpdate,
+  type StudioRingtone,
+  type StudioRingtoneCreate,
+  type StudioRingtoneUpdate,
+  type StudioRingtoneSourceTrack,
 } from '@zornavo/shared';
 import { ApiRequestError, apiValidationText, createApiClient, publicEnv } from '@zornavo/panel-ui';
 import { MOCK_OTP, type Persona } from './mock-constants';
@@ -130,6 +142,19 @@ export interface StudioApi extends StudioGapsApi {
   requestStepUpSms(): Promise<void>;
   /** Sessiyani qayta tasdiqlash (POST /auth/step-up). Token qaytmaydi — server sessiyada belgilaydi. */
   stepUp(code: string, action: string): Promise<boolean>;
+  // ---------- Kliplar va ringtonlar (`/studio/videos`, `/studio/ringtones`) ----------
+  videos(mode: StudioMode): Promise<StudioVideo[]>;
+  createVideo(input: StudioVideoCreate): Promise<StudioVideo>;
+  updateVideo(id: string, patch: StudioVideoUpdate): Promise<StudioVideo>;
+  submitVideo(id: string): Promise<StudioVideo>;
+  deleteVideo(id: string): Promise<void>;
+  ringtones(mode: StudioMode): Promise<StudioRingtone[]>;
+  /** Rington va klipni bog'lash uchun o'z treklari (reliz nomi bilan). */
+  ringtoneSourceTracks(mode: StudioMode): Promise<StudioRingtoneSourceTrack[]>;
+  createRingtone(input: StudioRingtoneCreate): Promise<StudioRingtone>;
+  updateRingtone(id: string, patch: StudioRingtoneUpdate): Promise<StudioRingtone>;
+  submitRingtone(id: string): Promise<StudioRingtone>;
+  deleteRingtone(id: string): Promise<void>;
 }
 
 // ---------- Haqiqiy API ----------
@@ -306,6 +331,17 @@ function realApi(): StudioApi {
         return false;
       }
     },
+    videos: (mode) => api.get('/studio/videos', { query: { mode }, schema: z.array(studioVideoSchema) }),
+    createVideo: (input) => api.post('/studio/videos', input, { schema: studioVideoSchema }),
+    updateVideo: (id, patch) => api.patch(`/studio/videos/${encodeURIComponent(id)}`, patch, { schema: studioVideoSchema }),
+    submitVideo: async (id) => (await api.post(`/studio/videos/${encodeURIComponent(id)}/submit`, {}, { schema: studioVideoSubmitResultSchema })).video,
+    deleteVideo: async (id) => void (await api.delete(`/studio/videos/${encodeURIComponent(id)}`, { schema: ok })),
+    ringtones: (mode) => api.get('/studio/ringtones', { query: { mode }, schema: z.array(studioRingtoneSchema) }),
+    ringtoneSourceTracks: (mode) => api.get('/studio/ringtones/source-tracks', { query: { mode }, schema: z.array(studioRingtoneSourceTrackSchema) }),
+    createRingtone: (input) => api.post('/studio/ringtones', input, { schema: studioRingtoneSchema }),
+    updateRingtone: (id, patch) => api.patch(`/studio/ringtones/${encodeURIComponent(id)}`, patch, { schema: studioRingtoneSchema }),
+    submitRingtone: async (id) => (await api.post(`/studio/ringtones/${encodeURIComponent(id)}/submit`, {}, { schema: studioRingtoneSubmitResultSchema })).ringtone,
+    deleteRingtone: async (id) => void (await api.delete(`/studio/ringtones/${encodeURIComponent(id)}`, { schema: ok })),
   };
 }
 

@@ -20,6 +20,10 @@ export const SETTINGS = {
   platform_share_bps: { schema: z.number().int().min(0).max(10000), default: 3000, public: false },
   payout_min_amount_minor: { schema: z.number().int().min(0), default: 10_000_000, public: false },
   subscription_grace_days: { schema: z.number().int().min(0).max(30), default: 3, public: false },
+  /** Bepul foydalanuvchi davr ichida yuklab oladigan ringtonlar soni (0 — faqat Premium). Premium — cheksiz. */
+  ringtone_free_downloads: { schema: z.number().int().min(0).max(1000), default: 3, public: true },
+  /** Ringtonlar limiti davri (kun, sirpanuvchi oyna). */
+  ringtone_free_period_days: { schema: z.number().int().min(1).max(365), default: 30, public: true },
   offline_requires_premium: { schema: z.boolean(), default: true, public: true },
   free_max_quality: { schema: z.enum(AUDIO_QUALITIES), default: 'normal' as const, public: true },
   premium_max_quality: { schema: z.enum(AUDIO_QUALITIES), default: 'high' as const, public: true },

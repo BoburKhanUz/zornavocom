@@ -70,6 +70,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-image',
     'expo-apple-authentication',
     'expo-web-browser',
+    // Kliplar: fon ijrosi va PiP faqat Premium uchun yoqiladi (player.staysActiveInBackground ilovada boshqariladi).
+    ['expo-video', { supportsBackgroundPlayback: true, supportsPictureInPicture: true }],
     ['expo-notifications', { color: '#facc15' }],
     [
       'expo-splash-screen',

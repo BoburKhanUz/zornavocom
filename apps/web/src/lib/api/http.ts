@@ -26,6 +26,15 @@ import {
   pagedNotificationsSchema,
   unreadCountSchema,
   playerEntitlementsSchema,
+  MEDIA_EXTRAS_ENDPOINTS as MX,
+  ringtoneDownloadSchema,
+  ringtoneQuotaSchema,
+  ringtoneSummarySchema,
+  videoDetailSchema,
+  videoListSchema,
+  videoPlaybackSchema,
+  videoSummarySchema,
+  videoViewResultSchema,
 } from '@zornavo/shared';
 import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
@@ -414,6 +423,31 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         ).items,
     },
     social: createHttpSocialApi(request),
+    videos: {
+      list: (o) => request(MX.videos(o), { schema: videoListSchema }),
+      get: (id) => request(MX.video(id), { schema: videoDetailSchema }),
+      forTrack: (id) => request(MX.trackVideos(id), { schema: z.array(videoSummarySchema) }),
+      forArtist: (id) => request(MX.artistVideos(id), { schema: z.array(videoSummarySchema) }),
+      play: (id) => request(MX.videoPlay(id), { schema: videoPlaybackSchema }),
+      reportView: (id, watchedSec) =>
+        request(MX.videoView(id), {
+          method: 'POST',
+          body: { watchedSec: Math.max(0, Math.round(watchedSec)) },
+          schema: videoViewResultSchema,
+        }),
+    },
+    ringtones: {
+      forTrack: (id) => request(MX.trackRingtones(id), { schema: z.array(ringtoneSummarySchema) }),
+      forArtist: (id) =>
+        request(MX.artistRingtones(id), { schema: z.array(ringtoneSummarySchema) }),
+      quota: () => request(MX.ringtoneQuota, { schema: ringtoneQuotaSchema }),
+      download: (id, format) =>
+        request(MX.ringtoneDownload(id), {
+          method: 'POST',
+          body: { format },
+          schema: ringtoneDownloadSchema,
+        }),
+    },
     legal: {
       document: (slug, locale) =>
         request(`${LEGAL_ENDPOINTS.document(slug)}?locale=${encodeURIComponent(locale)}`, {

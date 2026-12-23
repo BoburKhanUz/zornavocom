@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma, type AudioQuality, type MediaAsset, type VideoQuality } from '@prisma/client';
-import { JOBS, type ParsedJobPayload } from '@zornavo/shared';
+import { JOBS, RINGTONE_MAX_MS, RINGTONE_MIN_MS, type ParsedJobPayload } from '@zornavo/shared';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
@@ -30,7 +30,21 @@ const PROCESSABLE = new Set(['audio_original', 'image_original', 'video_original
 const OPEN_MODERATION = ['pending', 'in_review', 'escalated', 'changes_requested'] as const;
 const MAX_DOWNLOAD_BYTES = 9 * 1024 * 1024 * 1024;
 /** Studio yuklash turi → asl asset turi (validate-upload tekshiruvi). */
-const STUDIO_KIND_ASSET: Partial<Record<string, string>> = { audio: 'audio_original', cover: 'image_original', avatar: 'image_original', banner: 'image_original', video: 'video_original' };
+const STUDIO_KIND_ASSET: Partial<Record<string, string>> = {
+  audio: 'audio_original',
+  cover: 'image_original',
+  avatar: 'image_original',
+  banner: 'image_original',
+  video: 'video_original',
+  thumbnail: 'image_original',
+  ringtone: 'audio_original',
+};
+/** Rington natija formatlari: MP3 (umumiy/Android), M4R (iPhone, AAC), OGG (Android, Vorbis). */
+export const RINGTONE_OUTPUTS = [
+  { ext: 'mp3', mime: 'audio/mpeg', args: ['-c:a', 'libmp3lame', '-b:a', '192k', '-f', 'mp3'], codec: 'mp3', kbps: 192 },
+  { ext: 'm4r', mime: 'audio/mp4', args: ['-c:a', 'aac', '-b:a', '256k', '-f', 'ipod'], codec: 'aac', kbps: 256 },
+  { ext: 'ogg', mime: 'audio/ogg', args: ['-c:a', 'libvorbis', '-q:a', '6', '-f', 'ogg'], codec: 'vorbis', kbps: 192 },
+] as const;
 
 export interface AutoChecks {
   version: 1;
@@ -74,6 +88,7 @@ export class MediaProcessor implements QueueProcessor {
       [JOBS.validateUpload]: (d, ctx) => this.validateUpload(d, ctx),
       [JOBS.transcodeRelease]: (d, ctx) => this.transcodeRelease(d, ctx),
       [JOBS.transcodeTrackRevision]: (d, ctx) => this.transcodeTrackRevision(d, ctx),
+      [JOBS.transcodeVideo]: (d, ctx) => this.transcodeVideo(d, ctx),
     };
   }
 
@@ -93,9 +108,9 @@ export class MediaProcessor implements QueueProcessor {
     return this.processAsset({ assetId: d.assetId }, ctx);
   }
 
-  /** Bitta audio asset: tayyor bo'lmasa shu yerda qayta ishlanadi (`processAsset`). */
-  private async ensureAudio(assetId: string | null, ctx: JobContext): Promise<{ status: string; code?: string }> {
-    if (!assetId) return { status: 'failed', code: 'NO_AUDIO' };
+  /** Bitta audio/video asset: tayyor bo'lmasa shu yerda qayta ishlanadi (`processAsset`). */
+  private async ensureAudio(assetId: string | null, ctx: JobContext, missingCode = 'NO_AUDIO'): Promise<{ status: string; code?: string }> {
+    if (!assetId) return { status: 'failed', code: missingCode };
     const a = await this.prisma.mediaAsset.findUnique({ where: { id: assetId }, select: { status: true, errorMessage: true } });
     if (!a) return { status: 'failed', code: 'ASSET_NOT_FOUND' };
     if (a.status === 'ready') return { status: 'ready' };
@@ -138,6 +153,32 @@ export class MediaProcessor implements QueueProcessor {
     if (rev?.moderationItemId) {
       await this.recordProcessing(rev.moderationItemId, { checkedAt: new Date().toISOString(), ready: r.status === 'ready' ? 1 : 0, failed: r.status === 'ready' ? [] : [{ trackId: d.trackId, code: r.code ?? r.status }] });
     }
+    return r;
+  }
+
+  /**
+   * Studio `transcode-video` (video moderatsiyaga yuborilganda): YouTube videosi uchun hech narsa qilinmaydi;
+   * yuklangan videoning asl fayli tayyor bo'lmasa shu yerda HLS'ga aylantiriladi (`processAsset` — 360/480/720/1080p,
+   * kadr). Natija (tayyor/xato kodi, renditionlar) moderatsiya elementiga yoziladi — moderator ko'radi.
+   */
+  async transcodeVideo(d: ParsedJobPayload<typeof JOBS.transcodeVideo>, ctx: JobContext): Promise<{ status: string; code?: string }> {
+    const video = await this.prisma.video.findUnique({ where: { id: d.videoId }, select: { id: true, source: true, originalAssetId: true, deletedAt: true } });
+    if (!video || video.deletedAt) throw new PermanentJobError('VIDEO_NOT_FOUND', d.videoId);
+    if (video.source === 'youtube') {
+      await this.recordProcessing(d.moderationItemId, { checkedAt: new Date().toISOString(), source: 'youtube', ready: 1, failed: [] });
+      return { status: 'skipped', code: 'YOUTUBE' };
+    }
+    const r = await this.ensureAudio(video.originalAssetId, ctx, 'NO_VIDEO');
+    const renditions = r.status === 'ready' && video.originalAssetId
+      ? await this.prisma.mediaAsset.findMany({ where: { parentId: video.originalAssetId, kind: 'video_stream', status: 'ready', deletedAt: null }, select: { videoQuality: true }, orderBy: { height: 'asc' } })
+      : [];
+    await this.recordProcessing(d.moderationItemId, {
+      checkedAt: new Date().toISOString(),
+      source: 'upload',
+      ready: r.status === 'ready' ? 1 : 0,
+      failed: r.status === 'ready' ? [] : [{ videoId: video.id, code: r.code ?? r.status }],
+      renditions: renditions.map((x) => x.videoQuality),
+    });
     return r;
   }
 
@@ -582,7 +623,7 @@ export class MediaProcessor implements QueueProcessor {
   // ------------------------------------------------------------------ ringtone
 
   /**
-   * 30 soniyalik (Ringtone.durationMs) kesma: MP3 (Android) + M4R (iPhone, AAC). Manba — rington uchun yuklangan
+   * 30 soniyalik (Ringtone.durationMs) kesma: MP3 (Android) + M4R (iPhone, AAC) + OGG (Android, Vorbis). Manba — rington uchun yuklangan
    * audio (`audioAssetId`, usage=ringtone) yoki trekning asl audiosi. Natija fayllari manba asset'ning
    * variantlari (`kind=audio_ringtone`, metadata.ringtoneId).
    */
@@ -599,22 +640,19 @@ export class MediaProcessor implements QueueProcessor {
     const existing = await this.prisma.mediaAsset.count({
       where: { parentId: source.id, kind: 'audio_ringtone', deletedAt: null, metadata: { path: ['ringtoneId'], equals: ringtone.id } },
     });
-    if (existing >= 2) return { status: 'ready' };
+    if (existing >= RINGTONE_OUTPUTS.length) return { status: 'ready' };
 
     const dir = await ctx.workDir();
     const input = join(dir, 'source');
     await this.storage.download(source.bucket, source.storageKey, input, MAX_DOWNLOAD_BYTES);
     const startMs = Math.max(0, ringtone.startMs ?? ringtone.track?.previewStartMs ?? 0);
-    const durMs = Math.min(Math.max(ringtone.durationMs || 30_000, 5_000), 40_000);
+    const durMs = Math.min(Math.max(ringtone.durationMs || RINGTONE_MAX_MS, RINGTONE_MIN_MS), 40_000); // iOS: ≤ 40 s (studio: ≤ 30 s)
     if (source.durationMs && startMs + 1000 > source.durationMs) throw new PermanentJobError('RINGTONE_RANGE', 'boshlanish nuqtasi fayldan tashqarida');
     const ss = (startMs / 1000).toFixed(3);
     const t = (durMs / 1000).toFixed(3);
     const fade = `afade=t=in:d=0.5,afade=t=out:st=${Math.max(0, durMs / 1000 - 1.5).toFixed(3)}:d=1.5`;
     const ver = newVersion();
-    const outputs = [
-      { ext: 'mp3', mime: 'audio/mpeg', args: ['-c:a', 'libmp3lame', '-b:a', '192k', '-f', 'mp3'], codec: 'mp3', kbps: 192 },
-      { ext: 'm4r', mime: 'audio/mp4', args: ['-c:a', 'aac', '-b:a', '256k', '-f', 'ipod'], codec: 'aac', kbps: 256 },
-    ];
+    const outputs = RINGTONE_OUTPUTS;
     const rows: Prisma.MediaAssetCreateManyInput[] = [];
     for (const o of outputs) {
       const out = join(dir, `ringtone.${o.ext}`);

@@ -64,7 +64,8 @@
     "browseGenres": "Browse by genre",
     "recentlyPlayed": "Recently played",
     "empty": "Nothing here yet",
-    "emptyHint": "The catalog is being filled. Use search to find your favourite artists."
+    "emptyHint": "The catalog is being filled. Use search to find your favourite artists.",
+    "videos": "New music videos"
   },
   "player": {
     "play": "Play",
@@ -128,7 +129,10 @@
       "lyrics": "Lyricist",
       "music": "Composer",
       "producer": "Producer"
-    }
+    },
+    "video": "Music video",
+    "videos": "Videos",
+    "ringtones": "Ringtones"
   },
   "menu": {
     "playNext": "Play next",
@@ -160,7 +164,9 @@
     "label": "Artist",
     "showMore": "See more",
     "showLess": "Show less",
-    "noTracks": "This artist hasn’t released any songs yet"
+    "noTracks": "This artist hasn’t released any songs yet",
+    "videos": "Videos",
+    "ringtones": "Ringtones"
   },
   "album": {
     "type": {
@@ -979,6 +985,68 @@
     "charts": {
       "unavailable": "Charts are temporarily unavailable",
       "unavailableHint": "This section is turned off for now. Check back later."
+    }
+  },
+  "video": {
+    "label": "Music video",
+    "views": "{count} views",
+    "play": "Play “{title}”",
+    "more": "More videos",
+    "openTrack": "Listen to the song",
+    "loginToWatch": "Log in to watch videos",
+    "login": "Log in",
+    "notReady": "The video is still processing. Please try again shortly",
+    "error": "Could not load the video",
+    "retry": "Retry",
+    "playerTitle": "{title} — video player",
+    "description": "Description",
+    "published": "Released",
+    "duration": "Duration",
+    "notFound": "Video not found",
+    "youtube": "Via YouTube",
+    "types": {
+      "music_video": "Official video",
+      "lyric_video": "Lyric video",
+      "live": "Live performance",
+      "behind_the_scenes": "Behind the scenes",
+      "visualizer": "Visualizer",
+      "other": "Video"
+    }
+  },
+  "ringtone": {
+    "title": "Ringtones",
+    "download": "Download",
+    "downloadNamed": "Download ringtone “{title}”",
+    "dialogTitle": "Download ringtone",
+    "format": "Format",
+    "forIphone": "For iPhone",
+    "forAndroid": "For Android",
+    "recommended": "Recommended",
+    "quotaUnlimited": "Premium: unlimited downloads",
+    "quotaLeft": "Free: {remaining} left ({limit} per {days} days)",
+    "quotaEmpty": "Free limit reached. Get unlimited downloads with Premium",
+    "goPremium": "Get Premium",
+    "preparing": "Preparing…",
+    "started": "Download started",
+    "loginRequired": "Log in to download ringtones",
+    "seconds": "{sec} sec",
+    "downloads": "Downloaded {count} times",
+    "howTo": "How to set it on your phone?",
+    "tabIphone": "iPhone",
+    "tabAndroid": "Android",
+    "redownloadFree": "Downloading a ringtone you already have does not use your limit.",
+    "ios": {
+      "step1": "Save the file to the Files app (Downloads folder).",
+      "step2": "Open GarageBand (free on the App Store) and add the file to a new project from Files.",
+      "step3": "In the project list, press and hold the project → Share → Ringtone → Export.",
+      "step4": "Choose the new ringtone in Settings → Sounds & Haptics → Ringtone.",
+      "alt": "With a computer: connect your iPhone to a Mac (Finder) or Windows (Apple Devices / iTunes) and drag the .m4r file onto the device."
+    },
+    "android": {
+      "step1": "Download the file — it is saved to the Download folder.",
+      "step2": "Open Settings → Sound & vibration → Ringtone.",
+      "step3": "Tap “+” or “From device” and pick the downloaded file.",
+      "note": "In the Zornavo mobile app you can also send the file straight to another app via Share."
     }
   }
 }

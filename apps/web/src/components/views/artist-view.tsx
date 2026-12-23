@@ -11,6 +11,7 @@ import { ActionBar, DetailHero } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { RadioButton, ShareButton } from '@/components/social/action-buttons';
 import { TrackList } from '@/components/track/track-list';
+import { MediaExtras } from '@/components/video/media-extras';
 import { VerifiedBadge } from '@/components/ui/badges';
 import { IconButton } from '@/components/ui/icon-button';
 import { PlayButton } from '@/components/ui/play-button';
@@ -169,6 +170,8 @@ export function ArtistView({ id }: { id: string }) {
             ))}
           </Shelf>
         )}
+
+        <MediaExtras kind="artist" id={data.id} />
 
         {data.bio && (
           <section aria-labelledby="about" className="max-w-3xl">

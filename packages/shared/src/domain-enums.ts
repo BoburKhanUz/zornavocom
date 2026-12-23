@@ -139,6 +139,7 @@ export const MEDIA_USAGES = [
   'import',
   'data_export',
   'other',
+  'video_thumbnail',
 ] as const;
 export type MediaUsage = (typeof MEDIA_USAGES)[number];
 

@@ -26,6 +26,15 @@ import type {
   TelegramLogin,
   TrackSummary,
   UserMe,
+  RingtoneDownload,
+  RingtoneFormat,
+  RingtoneQuota,
+  RingtoneSummary,
+  VideoDetail,
+  VideoList,
+  VideoPlayback,
+  VideoSummary,
+  VideoViewResult,
 } from '@zornavo/shared';
 import type {
   AlbumDetail,
@@ -168,6 +177,22 @@ export interface ZornavoApi {
   };
   /** Ijtimoiy qatlam va kashfiyot (izohlar, tavsiyalar, radio, profil, obunalar, ulashish). */
   social: SocialApi;
+  /** Kliplar (`/videos*`): ro'yxat va sahifa ochiq, ijro va ko'rish hisobi — faqat kirganlar uchun. */
+  videos: {
+    list(opts?: { limit?: number; offset?: number }): Promise<VideoList>;
+    get(idOrSlug: string): Promise<VideoDetail>;
+    forTrack(trackId: string): Promise<VideoSummary[]>;
+    forArtist(artistId: string): Promise<VideoSummary[]>;
+    play(id: string): Promise<VideoPlayback>;
+    reportView(id: string, watchedSec: number): Promise<VideoViewResult>;
+  };
+  /** Ringtonlar: ro'yxat ochiq, yuklab olish — kirganlar uchun, bepul limit `settings` dan (Premium — cheksiz). */
+  ringtones: {
+    forTrack(trackId: string): Promise<RingtoneSummary[]>;
+    forArtist(artistId: string): Promise<RingtoneSummary[]>;
+    quota(): Promise<RingtoneQuota>;
+    download(id: string, format: RingtoneFormat): Promise<RingtoneDownload>;
+  };
   /** Huquqiy hujjatlar (versiyalangan manba — API `/legal/*`). */
   legal: {
     document(slug: LegalSlug, locale: Locale): Promise<LegalDocument>;

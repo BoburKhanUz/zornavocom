@@ -82,6 +82,8 @@ export const JOBS = {
   validateUpload: 'validate-upload',
   transcodeRelease: 'transcode-release',
   transcodeTrackRevision: 'transcode-track-revision',
+  /** Studio video moderatsiyaga yuborilganda: asl fayl HLS'ga tayyorligini ta'minlash + natija moderatsiyaga. */
+  transcodeVideo: 'transcode-video',
   // search-index (API SearchIndexService bajaradi)
   searchIndex: 'index',
   searchSyncChanged: 'sync-changed',
@@ -154,6 +156,11 @@ export const processAssetJobSchema = z.object({
   force: z.boolean().optional(),
 });
 export const generateRingtoneJobSchema = z.object({ ringtoneId: uuid });
+/**
+ * Studio videosi moderatsiyaga yuborildi: asl video (`videos.original_asset_id`) tayyor bo'lmasa shu yerda
+ * qayta ishlanadi (HLS 360/480/720/1080p + kadr), natija `moderation_items.auto_checks.processing` ga yoziladi.
+ */
+export const transcodeVideoJobSchema = z.object({ videoId: uuid, moderationItemId: uuid, requestedByUserId: uuid.optional() });
 
 // ---------------------------------------------------------------- search-index
 /** Kursor bo'yicha o'zgarganlarni indeksga yozish (API vazifa qo'ymagan holatlar uchun xavfsizlik to'ri). */
@@ -224,6 +231,7 @@ export const jobPayloadSchemas = {
   [JOBS.validateUpload]: validateUploadJobSchema,
   [JOBS.transcodeRelease]: transcodeReleaseJobSchema,
   [JOBS.transcodeTrackRevision]: transcodeTrackRevisionJobSchema,
+  [JOBS.transcodeVideo]: transcodeVideoJobSchema,
   [JOBS.searchIndex]: searchIndexJobSchema,
   [JOBS.searchSyncChanged]: searchSyncChangedJobSchema,
   [JOBS.deliverNotification]: notificationJobSchema,
@@ -279,6 +287,7 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.validateUpload]: QUEUES.mediaProcessing,
   [JOBS.transcodeRelease]: QUEUES.mediaProcessing,
   [JOBS.transcodeTrackRevision]: QUEUES.mediaProcessing,
+  [JOBS.transcodeVideo]: QUEUES.mediaProcessing,
   [JOBS.searchIndex]: QUEUES.searchIndex,
   [JOBS.searchSyncChanged]: QUEUES.searchIndex,
   [JOBS.deliverNotification]: QUEUES.notifications,
@@ -378,6 +387,8 @@ export function defaultJobId<N extends JobName>(name: N, data: JobPayload<N>): s
       return `validate-${String(d.assetId)}`;
     case JOBS.transcodeTrackRevision:
       return `transcode-revision-${String(d.revisionId)}`;
+    case JOBS.transcodeVideo:
+      return `transcode-video-${String(d.videoId)}-${String(d.moderationItemId)}`;
     case JOBS.searchIndex: {
       if (d.op === 'reindex') return `search-reindex-${String(d.entity ?? 'all')}`;
       const ids = [...(d.ids as string[])].sort();

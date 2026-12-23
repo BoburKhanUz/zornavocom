@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useTrack } from '@/api/hooks';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
 import { DetailError } from '@/components/DetailSkeleton';
+import { TrackMediaStrip } from '@/components/media/MediaExtras';
 import { LyricsView } from '@/components/player/LyricsView';
 import { useTrackLike } from '@/components/player/useTrackLike';
 import { Cover } from '@/components/ui/Cover';
@@ -112,6 +113,7 @@ export default function TrackScreen() {
       ) : (
         <>
           <Header track={q.data} />
+          <TrackMediaStrip trackId={q.data.id} />
           <Tabs tab={tab} onChange={setTab} />
           <View style={[styles.flex, { paddingBottom: bottom }]}>
             {tab === 'comments' ? (

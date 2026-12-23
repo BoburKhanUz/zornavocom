@@ -19,6 +19,8 @@ import {
 import { createMockIdentityRoutes } from './identities';
 import { createSocialMock } from './social';
 import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
+import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoDetail } from './media';
+import { demoAudioUrl } from './audio';
 
 /**
  * Xotiradagi mock API. Haqiqiy API kontraktini (status kodlar, xato shakli, token rotatsiyasi)
@@ -90,6 +92,14 @@ export function createMockServer(opts: MockServerOptions = {}) {
   const follows = new Map<string, Set<string>>();
   const otpRequests = new Map<string, number>();
 
+  const ringtoneDownloads = new Map<string, Set<string>>();
+  const ringtoneQuota = (uid: string) => {
+    const premium = Boolean(users.get(uid)?.premium);
+    const used = ringtoneDownloads.get(uid)?.size ?? 0;
+    return premium
+      ? { unlimited: true, limit: null, used, remaining: null, periodDays: MOCK_RINGTONE_PERIOD_DAYS }
+      : { unlimited: false, limit: MOCK_RINGTONE_LIMIT, used, remaining: Math.max(0, MOCK_RINGTONE_LIMIT - used), periodDays: MOCK_RINGTONE_PERIOD_DAYS };
+  };
   const playlists = new Map<string, { id: string; userId: string; title: string; trackIds: string[] }>();
   const pushTokens = new Map<string, string>();
   /** userId → (licenseId → trackId) */
@@ -583,6 +593,63 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         downloads.get(userId)?.delete(id);
         return json(204, null);
+      // ---------- Kliplar va ringtonlar ----------
+      case 'GET /videos': {
+        const limit = Number(query.get('limit') ?? 20);
+        const offset = Number(query.get('offset') ?? 0);
+        const all = [...MOCK_VIDEOS].sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+        return json(200, { items: all.slice(offset, offset + limit), total: all.length });
+      }
+      case 'GET /videos/:id': {
+        const d = mockVideoDetail(id);
+        return d ? json(200, d) : error(404, 'NOT_FOUND', 'Video not found');
+      }
+      case 'GET /videos/:id/play': {
+        if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');
+        const v = MOCK_VIDEOS.find((x) => x.id === id);
+        if (!v) return error(404, 'NOT_FOUND', 'Video not found');
+        const premium = Boolean(users.get(userId)?.premium);
+        if (v.source === 'youtube') {
+          return json(200, { kind: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', adFree: premium, backgroundPlay: premium });
+        }
+        // Ochiq demo HLS (Apple namunasi) — faqat mock rejim.
+        return json(200, { kind: 'hls', url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8', expiresAt: new Date(now() + 3600_000).toISOString(), adFree: premium, backgroundPlay: premium });
+      }
+      case 'POST /videos/:id/views': {
+        if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');
+        const v = MOCK_VIDEOS.find((x) => x.id === id);
+        if (!v) return error(404, 'NOT_FOUND', 'Video not found');
+        const counted = Number(body.watchedSec ?? 0) >= Math.min(30, (v.durationSec ?? 60) / 2);
+        if (counted) v.viewCount += 1;
+        return json(200, { counted });
+      }
+      case 'GET /tracks/:id/videos':
+        return json(200, MOCK_VIDEOS.filter((v) => v.trackId === id));
+      case 'GET /artists/:id/videos':
+        return json(200, MOCK_VIDEOS.filter((v) => v.artists.some((a) => a.id === id)));
+      case 'GET /tracks/:id/ringtones':
+        return json(200, MOCK_RINGTONES.filter((r) => r.trackId === id));
+      case 'GET /artists/:id/ringtones':
+        return json(200, MOCK_RINGTONES.filter((r) => r.artist?.id === id));
+      case 'GET /me/ringtones/quota':
+        if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');
+        return json(200, ringtoneQuota(userId));
+      case 'POST /ringtones/:id/download': {
+        if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');
+        const r = MOCK_RINGTONES.find((x) => x.id === id);
+        if (!r) return error(404, 'NOT_FOUND', 'Ringtone not found');
+        const format = String(body.format ?? '');
+        if (!['m4r', 'mp3', 'ogg'].includes(format)) return error(400, 'VALIDATION_ERROR', 'Invalid format');
+        const mine = ringtoneDownloads.get(userId) ?? new Set<string>();
+        const q = ringtoneQuota(userId);
+        if (!q.unlimited && !mine.has(id) && (q.remaining ?? 0) <= 0) return error(403, 'RINGTONE_QUOTA_EXCEEDED', 'Ringtone download limit reached', { limit: q.limit });
+        mine.add(id);
+        ringtoneDownloads.set(userId, mine);
+        r.downloadCount += 1;
+        const mimeType = format === 'm4r' ? 'audio/mp4' : format === 'mp3' ? 'audio/mpeg' : 'audio/ogg';
+        // Mock: demo audio fayli (haqiqiy API — imzolangan CDN havola).
+        return json(200, { url: demoAudioUrl(0), format, mimeType, fileName: `${r.title}.${format}`, expiresAt: new Date(now() + 600_000).toISOString(), quota: ringtoneQuota(userId) });
+      }
       default: {
         const social = socialMock.handle({
           method: req.method,

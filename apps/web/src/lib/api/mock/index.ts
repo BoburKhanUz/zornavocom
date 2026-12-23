@@ -21,6 +21,10 @@ import {
   USER_NOTIFICATION_CHANNELS,
   type TrackSummary,
   type UserMe,
+  type RingtoneQuota,
+  type RingtoneSummary,
+  type VideoDetail,
+  type VideoSummary,
 } from '@zornavo/shared';
 import { env } from '../../env';
 import { mockAdDue } from '../../ads/ads-mock';
@@ -54,6 +58,14 @@ import { createMockIdentityApi, type MockIdentityState } from './identities';
 import { mockLegalDocument } from './legal';
 import { MOCK_MFA_EMAIL } from './constants';
 import { createMockSocialApi } from './social';
+import {
+  MOCK_RINGTONE_FREE_LIMIT,
+  MOCK_RINGTONE_PERIOD_DAYS,
+  RINGTONES,
+  VIDEOS,
+  mediaIds,
+  type SeedVideo,
+} from './media';
 
 interface MockPlaylist {
   id: string;
@@ -256,6 +268,64 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         text,
       })),
     };
+  };
+
+  // ---------- Kliplar va ringtonlar ----------
+  const ringtoneDownloads = new Set<string>();
+  const videoSummary = (v: SeedVideo): VideoSummary => {
+    const tr = TRACKS.find((x) => x.n === v.track)!;
+    return {
+      id: mediaIds.video(v.n),
+      slug: `video-${v.n}`,
+      title: v.title,
+      type: v.type,
+      source: v.source,
+      thumbnailUrl: `/covers/album-${tr.album}.svg`,
+      durationSec: v.durationSec,
+      explicit: false,
+      viewCount: v.views,
+      publishedAt: v.publishedAt,
+      artists: tr.artists.map(artistSummary),
+      trackId: ids.track(tr.n),
+      albumId: ids.album(tr.album),
+    };
+  };
+  const videoN = (id: string) => {
+    const v = VIDEOS.find((x) => mediaIds.video(x.n) === id || `video-${x.n}` === id);
+    return v ?? fail(404, ERROR_CODES.notFound, 'Video not found');
+  };
+  const artistOfTrack = (n: number): number => TRACKS.find((x) => x.n === n)!.artists[0] ?? 0;
+  const ringtoneSummary = (r: (typeof RINGTONES)[number]): RingtoneSummary => {
+    const tr = TRACKS.find((x) => x.n === r.track)!;
+    return {
+      id: mediaIds.ringtone(r.n),
+      title: r.title,
+      durationSec: r.durationSec,
+      artist: artistSummary(tr.artists[0] ?? 1),
+      trackId: ids.track(tr.n),
+      coverUrl: `/covers/album-${tr.album}.svg`,
+      downloadCount: r.downloads,
+      formats: ['m4r', 'mp3', 'ogg'],
+    };
+  };
+  const ringtoneQuota = (): RingtoneQuota => {
+    const premium = Boolean(db.user?.premium);
+    const used = ringtoneDownloads.size;
+    return premium
+      ? {
+          unlimited: true,
+          limit: null,
+          used,
+          remaining: null,
+          periodDays: MOCK_RINGTONE_PERIOD_DAYS,
+        }
+      : {
+          unlimited: false,
+          limit: MOCK_RINGTONE_FREE_LIMIT,
+          used,
+          remaining: Math.max(0, MOCK_RINGTONE_FREE_LIMIT - used),
+          periodDays: MOCK_RINGTONE_PERIOD_DAYS,
+        };
   };
 
   const collectionSummary = (c: (typeof COLLECTIONS)[number]): PlaylistSummary => ({
@@ -960,6 +1030,104 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         }),
     },
     social: social.api,
+    videos: {
+      list: (o) =>
+        delay(() => {
+          const all = [...VIDEOS].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+          const off = o?.offset ?? 0;
+          return {
+            items: all.slice(off, off + (o?.limit ?? 20)).map(videoSummary),
+            total: all.length,
+          };
+        }),
+      get: (id) =>
+        delay((): VideoDetail => {
+          const v = videoN(id);
+          const tr = TRACKS.find((x) => x.n === v.track)!;
+          const artist = artistOfTrack(v.track);
+          return {
+            ...videoSummary(v),
+            description: v.description,
+            likeCount: Math.round(v.views / 40),
+            track: trackSummary(tr.n),
+            more: VIDEOS.filter((x) => x.n !== v.n && artistOfTrack(x.track) === artist).map(
+              videoSummary,
+            ),
+          };
+        }),
+      forTrack: (id) =>
+        delay(() => VIDEOS.filter((v) => ids.track(v.track) === id).map(videoSummary)),
+      forArtist: (id) =>
+        delay(() =>
+          VIDEOS.filter((v) => ids.artist(artistOfTrack(v.track)) === id).map(videoSummary),
+        ),
+      play: (id) =>
+        delay(() => {
+          requireUser();
+          const v = videoN(id);
+          const premium = Boolean(db.user?.premium);
+          if (v.source === 'youtube')
+            return {
+              kind: 'youtube' as const,
+              youtubeVideoId: 'dQw4w9WgXcQ',
+              embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+              adFree: premium,
+              backgroundPlay: premium,
+            };
+          // Mock: haqiqiy fayl yo'q — pleyer xato holatini ko'rsatadi (API'da imzolangan HLS master).
+          return {
+            kind: 'hls' as const,
+            url: `${location.origin}/mock-hls/${v.n}/master.m3u8`,
+            expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+            adFree: premium,
+            backgroundPlay: premium,
+          };
+        }),
+      reportView: (id, watchedSec) =>
+        delay(() => {
+          requireUser();
+          const v = videoN(id);
+          const counted = watchedSec >= Math.min(30, (v.durationSec ?? 60) / 2);
+          if (counted) v.views += 1;
+          return { counted };
+        }),
+    },
+    ringtones: {
+      forTrack: (id) =>
+        delay(() => RINGTONES.filter((r) => ids.track(r.track) === id).map(ringtoneSummary)),
+      forArtist: (id) =>
+        delay(() =>
+          RINGTONES.filter((r) => ids.artist(artistOfTrack(r.track)) === id).map(ringtoneSummary),
+        ),
+      quota: () =>
+        delay(() => {
+          requireUser();
+          return ringtoneQuota();
+        }),
+      download: (id, format) =>
+        delay(() => {
+          requireUser();
+          const r =
+            RINGTONES.find((x) => mediaIds.ringtone(x.n) === id) ??
+            fail(404, ERROR_CODES.notFound, 'Not found');
+          const q = ringtoneQuota();
+          if (!q.unlimited && !ringtoneDownloads.has(id) && (q.remaining ?? 0) <= 0)
+            fail(403, 'RINGTONE_QUOTA_EXCEEDED', 'Ringtone download limit reached', {
+              limit: q.limit,
+            });
+          ringtoneDownloads.add(id);
+          r.downloads += 1;
+          const mime = { m4r: 'audio/mp4', mp3: 'audio/mpeg', ogg: 'audio/ogg' }[format];
+          return {
+            url: `${location.origin}/mock-ringtones/${r.n}.${format}`,
+            format,
+            mimeType: mime,
+            fileName: `${r.title}.${format}`,
+            expiresAt: new Date(Date.now() + 600_000).toISOString(),
+            quota: ringtoneQuota(),
+          };
+        }),
+    },
     legal: {
       document: (slug, loc) => delay(() => mockLegalDocument(slug, loc)),
       updates: () => delay(() => []),
