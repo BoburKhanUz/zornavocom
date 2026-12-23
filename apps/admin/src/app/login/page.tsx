@@ -11,7 +11,7 @@ import { BrandLockup, Button, Callout, Card, CardBody, Field, Input, LocaleSwitc
 import { useT } from '@/lib/i18n';
 import { DEMO_LOGIN, getApi, MOCK_TOTP, PERSONAS, type Persona } from '@/lib/api';
 import { errorCode } from '@/lib/errors';
-import { enrolErrorKey } from '@/lib/mfa-errors';
+import { enrolErrorKey, withBootstrapStepUp } from '@/lib/mfa-errors';
 
 function LoginInner() {
   const { t } = useT();
@@ -59,11 +59,13 @@ function LoginInner() {
     if (k === 'login.errAlreadyEnabled') setStage('totp');
     setErr(t(k));
   };
+  // Bootstrap (birinchi super admin): parol bilan step-up — parol hozirgina 1-bosqichda kiritilgan.
+  const bootstrapOpts = () => ({ enrolToken: enrolToken.trim() || undefined, password: form.getValues('password'), stepUpPassword: (p: string) => api.stepUpPassword(p) });
   const startEnrol = async () => {
     setBusy(true);
     setErr(null);
     try {
-      setSetup(await api.totpSetup(enrolToken.trim() || undefined));
+      setSetup(await withBootstrapStepUp(() => api.totpSetup(enrolToken.trim() || undefined), bootstrapOpts()));
     } catch (e) {
       enrolFail(e);
     } finally {
@@ -74,7 +76,7 @@ function LoginInner() {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api.totpConfirm(c, enrolToken.trim() || undefined);
+      const r = await withBootstrapStepUp(() => api.totpConfirm(c, enrolToken.trim() || undefined), bootstrapOpts());
       setRecovery(r.recoveryCodes);
     } catch (e) {
       enrolFail(e);

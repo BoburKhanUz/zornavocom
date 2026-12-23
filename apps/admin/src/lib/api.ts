@@ -36,6 +36,8 @@ export interface AdminApi {
    */
   totpSetup(enrolmentToken?: string): Promise<TotpSetup>;
   totpConfirm(code: string, enrolmentToken?: string): Promise<{ recoveryCodes: string[] }>;
+  /** Bootstrap enrolment: birinchi omil (parol) bilan step-up — POST /auth/step-up { method: 'password' }. */
+  stepUpPassword(password: string): Promise<void>;
   me(): Promise<AdminMe>;
   logout(): Promise<void>;
   stepUp(code: string, action: string): Promise<boolean>;
@@ -91,6 +93,9 @@ function realApi(): AdminApi {
     },
     totpSetup: (enrolmentToken) => c.post('/auth/mfa/totp/setup', enrolmentToken ? { enrolmentToken } : {}),
     totpConfirm: (code, enrolmentToken) => c.post('/auth/mfa/totp/confirm', { code, ...(enrolmentToken ? { enrolmentToken } : {}) }),
+    stepUpPassword: async (password) => {
+      await c.post('/auth/step-up', { method: 'password', password });
+    },
     me: () => c.get('/admin/me', { schema: adminMeSchema }),
     logout: () => c.post('/auth/logout'),
     // Sessiyani qayta tasdiqlash; javob { reauthenticatedAt } — token yo'q, hech narsa saqlanmaydi.
