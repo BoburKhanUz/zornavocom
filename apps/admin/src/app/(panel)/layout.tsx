@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { NAV } from '@/lib/nav';
 import { canAccessSection, sectionForPath } from '@/lib/permissions';
+import { navBadge, useDashboardSummary } from '@/lib/pending-counts';
 
 const IDLE_MS = 15 * 60_000;
 
@@ -35,11 +36,13 @@ function Shell({ children }: { children: ReactNode }) {
   const { me, impersonation, stopImpersonation, logout } = useSession();
   const pathname = usePathname();
   const router = useRouter();
+  // Belgilar dashboard kartasi bilan bir manbadan (avval qattiq yozilgan 14/2 edi).
+  const pending = useDashboardSummary().data?.pending;
   const groups: NavGroup[] = NAV.map((g) => ({
     id: g.id,
     label: g.label ? t(g.label) : undefined,
     collapsible: !!g.label,
-    items: g.items.filter((i) => canAccessSection(me, i.id)).map((i) => ({ href: i.href, label: t(i.label), icon: i.icon, exact: i.href === '/', keywords: i.keywords, badge: i.id === 'moderation' ? 14 : i.id === 'approvals' ? 2 : undefined })),
+    items: g.items.filter((i) => canAccessSection(me, i.id)).map((i) => ({ href: i.href, label: t(i.label), icon: i.icon, exact: i.href === '/', keywords: i.keywords, badge: navBadge(i.id, pending) })),
   })).filter((g) => g.items.length > 0);
   const section = sectionForPath(pathname);
   const allowed = !section || canAccessSection(me, section);

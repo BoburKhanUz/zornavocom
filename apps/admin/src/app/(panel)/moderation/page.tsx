@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { DASHBOARD_SUMMARY_KEY } from '@/lib/pending-counts';
 import { AlertTriangle, Check, CheckCircle2, Disc3, Keyboard, MessageSquare, Music, ShieldCheck, UserCircle2, Video, X, XCircle, Zap } from 'lucide-react';
 import { REJECTION_REASONS, type ModerationItem, type RejectionReason } from '@zornavo/shared';
 import {
@@ -110,7 +111,9 @@ export default function ModerationPage() {
     });
     // Undo oynasi tugagach API'ga yuboriladi
     setTimeout(() => {
-      if (!undone) void api.action('moderation.decide', { itemIds: ids, decision, reason: r, note: n }).catch(() => { qc.setQueryData(['res', 'moderation'], snapshot); toast.error(t('common.error')); });
+      if (!undone) void api.action('moderation.decide', { itemIds: ids, decision, reason: r, note: n })
+        .then(() => qc.invalidateQueries({ queryKey: DASHBOARD_SUMMARY_KEY }))
+        .catch(() => { qc.setQueryData(['res', 'moderation'], snapshot); toast.error(t('common.error')); });
     }, 5000);
   };
   const openReject = (ids: string[]) => {

@@ -174,6 +174,21 @@ function decideMock(id: string, status: 'verified' | 'rejected', note?: string):
   return { ...a };
 }
 
+/** Mock dashboard `pending`: mock navbatlardagi haqiqiy elementlar soni. */
+export async function mockPendingCounts(api: { list: (k: never) => Promise<unknown> }) {
+  const list = async (k: string) => ((await api.list(k as never).catch(() => [])) ?? []) as { status?: string }[];
+  const [moderation, approvals, tickets, fraud] = await Promise.all([list('moderation'), list('approvals'), list('tickets'), list('fraud')]);
+  const open = (rows: { status?: string }[], statuses: string[]) => rows.filter((r) => !r.status || statuses.includes(r.status)).length;
+  return {
+    moderation: moderation.length,
+    approvals: open(approvals, ['pending']),
+    reports: 0,
+    tickets: open(tickets, ['open', 'pending', 'new']),
+    fraud: open(fraud, ['open', 'new', 'pending']),
+    failedJobs: 0,
+  };
+}
+
 /** Mock: demo uchun soddalashtirilgan, deterministik ma'lumotlar. */
 const mock = (): OpsApi => {
   const api = getApi();
@@ -182,7 +197,8 @@ const mock = (): OpsApi => {
   return {
     dashboard: async () => wait({
       kpis: { dau: 58_420, mau: 312_900, playsToday: 1_284_310, newUsersToday: 2_418, activeSubscriptions: 0, revenue30dMinor: '0' },
-      pending: { moderation: 0, approvals: 0, reports: 0, tickets: 0, fraud: 0, failedJobs: 0 },
+      // Mock navbatlardan hisoblanadi (menyu belgisi va karta bir xil son ko'rsatsin).
+      pending: await mockPendingCounts(api),
       playsSeries: series.slice(-14).map((s) => ({ date: s.date, plays: s.dau * 21, activeUsers: s.dau })),
       generatedAt: new Date().toISOString(),
     }),

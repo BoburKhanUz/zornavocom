@@ -7,11 +7,12 @@ import { useT } from '@/lib/i18n';
 import { useResource } from '@/lib/hooks';
 import { useSession } from '@/components/session';
 import { opsApi } from '@/lib/api-ext/ops';
+import { useDashboardSummary } from '@/lib/pending-counts';
 
 export default function DashboardPage() {
   const { t, locale } = useT();
   const { me, can } = useSession();
-  const summary = useQuery({ queryKey: ['dashboard-summary'], queryFn: () => opsApi().dashboard(), refetchInterval: 60_000 });
+  const summary = useDashboardSummary();
   const geo = useQuery({ queryKey: ['analytics', '30'], queryFn: () => opsApi().analytics(30), enabled: can('analytics.view'), staleTime: 60_000 });
   const pending = summary.data?.pending;
   const takedowns = useResource('takedowns');
