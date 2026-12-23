@@ -240,6 +240,19 @@
   transform: translate(-50%, 0);
   transition-delay: 0s;
 }
+/*
+ * Sensorli ekranlarda hover yo'q — yashirin maslahat ham joy egallamasin: `visibility: hidden` element ham
+ * sahifa kengligiga kiradi, ekran chetidagi tugma (masalan sarlavhadagi profil) maslahati 390px da sahifani
+ * ~11px gorizontal suriladigan qilib qo'ygan edi. Klaviatura fokusida ko'rinadi.
+ */
+@media (hover: none) {
+  .zn-tip-label {
+    display: none;
+  }
+  .zn-tip:focus-visible > .zn-tip-label {
+    display: block;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
