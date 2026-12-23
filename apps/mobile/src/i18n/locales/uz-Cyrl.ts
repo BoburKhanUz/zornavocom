@@ -478,6 +478,15 @@ const uzCyrl: LocaleResource = {
     unavailable: "Бу қурилмада офлайн тинглаш мавжуд эмас",
     count: "Треклар сони: {{count}}",
   },
+  ads: {
+    label: "Реклама",
+    sponsored: "Ҳомийлик",
+    endsIn: "Реклама {{seconds}} сониядан кейин тугайди",
+    skipIn: "{{seconds}} с дан кейин ўтказиш",
+    skip: "Ўтказиш",
+    learnMore: "Батафсил",
+    removeAds: "Рекламасиз тинглаш",
+  },
 };
 
 export default uzCyrl;

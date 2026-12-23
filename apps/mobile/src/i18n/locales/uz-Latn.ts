@@ -477,6 +477,15 @@ const uzLatn = {
     unavailable: "Bu qurilmada offline tinglash mavjud emas",
     count: "Treklar soni: {{count}}",
   },
+  ads: {
+    label: "Reklama",
+    sponsored: "Homiylik",
+    endsIn: "Reklama {{seconds}} soniyadan keyin tugaydi",
+    skipIn: "{{seconds}} s dan keyin oʻtkazish",
+    skip: "Oʻtkazish",
+    learnMore: "Batafsil",
+    removeAds: "Reklamasiz tinglash",
+  },
 };
 
 export default uzLatn;

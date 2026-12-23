@@ -1,5 +1,6 @@
 import type { TrackSummary } from '@zornavo/shared';
 import { router } from 'expo-router';
+import { adController } from '@/ads';
 import { api } from '@/api';
 import { i18n } from '@/i18n';
 import { filterExplicit } from '@/lib/explicit';
@@ -72,6 +73,11 @@ export async function playNext(track: TrackSummary) {
 }
 
 export async function skipNext() {
+  // Reklama vaqtida: faqat kreativ ruxsat bergandan keyin o'tkaziladi (skip limiti sarflanmaydi).
+  if (adController.store.getState().current) {
+    await adController.skip();
+    return;
+  }
   const ok = await playerStore.getState().next({ userInitiated: true });
   if (!ok && !playerStore.getState().canSkip()) toast({ message: i18n.t('player.skipLimit') });
 }

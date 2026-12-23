@@ -1,0 +1,63 @@
+import type { AdClientPlacement, PlayerEntitlements, ServedAd } from '@zornavo/shared';
+import { demoAudioUrl } from '@/api/mock/audio';
+import type { MobileAdsApi } from './api';
+
+/**
+ * Faqat mock rejim (EXPO_PUBLIC_USE_MOCKS=true): bepul foydalanuvchi, reklama yoqilgan, chastota 3 trek.
+ * Haqiqiy rejimda chastota serverdan (`ad_frequency_tracks` → `adFrequencyTracks`).
+ */
+const uuid = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
+const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120));
+let seq = 0;
+
+function ad(placement: AdClientPlacement): ServedAd {
+  const token = `mock-ad-token-${Date.now().toString(36)}-${++seq}`;
+  if (placement === 'audio_skip') {
+    return {
+      token,
+      creativeId: uuid(1),
+      campaignId: uuid(10),
+      format: 'audio',
+      placement: 'between_tracks',
+      title: 'Zornavo Premium',
+      body: 'Reklamasiz tinglash — 30 kun bepul',
+      clickUrl: 'https://zornavo.com/premium',
+      mediaUrl: demoAudioUrl(2),
+      durationMs: 15_000,
+      skippableAfterMs: 5_000,
+    };
+  }
+  return {
+    token,
+    creativeId: uuid(2),
+    campaignId: uuid(10),
+    format: 'banner',
+    placement: 'home_banner',
+    title: 'Zornavo Premium',
+    body: 'Reklamasiz, oflayn va yuqori sifatda tinglang',
+    clickUrl: 'https://zornavo.com/premium',
+    mediaUrl: null,
+    durationMs: null,
+    skippableAfterMs: null,
+  };
+}
+
+export function createMockAdsApi(): MobileAdsApi {
+  return {
+    entitlements: () =>
+      wait<PlayerEntitlements>({
+        premium: false,
+        allFreeMode: false,
+        maxQuality: 'normal',
+        skipLimitPerHour: 6,
+        skipsRemaining: 6,
+        adsEnabled: true,
+        adFrequencyTracks: 3,
+        offline: { allowed: false, maxDevices: 3, licenseDays: 30 },
+        hideExplicit: false,
+      }),
+    next: (placement) => wait({ ad: ad(placement), reason: null }),
+    impression: () => wait({ recorded: true }),
+    click: () => wait({ recorded: true, clickUrl: 'https://zornavo.com/premium' }),
+  };
+}

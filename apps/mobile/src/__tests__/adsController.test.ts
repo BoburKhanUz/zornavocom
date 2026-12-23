@@ -1,0 +1,142 @@
+import type { AdNextResult, PlayerEntitlements, ServedAd, TrackSummary } from '@zornavo/shared';
+import { TRACKS } from '@/api/mock/data';
+import type { MobileAdsApi } from '@/ads/api';
+import { createMobileAdController } from '@/ads/controller';
+import { createPlayerStore } from '@/player/store';
+import type { PlayerEngine } from '@/player/types';
+
+const noop = async () => undefined;
+const engine: PlayerEngine = {
+  setup: noop,
+  setQueue: noop,
+  rebuildAround: noop,
+  add: noop,
+  remove: noop,
+  move: noop,
+  skipTo: noop,
+  play: noop,
+  pause: noop,
+  seekTo: noop,
+  setRepeat: noop,
+  reset: noop,
+  subscribe: () => () => undefined,
+};
+
+const withUrl = (t: TrackSummary) => ({ ...t, url: `https://cdn.test/${t.id}.m3u8` });
+const tracks = TRACKS.slice(0, 6).map(withUrl);
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+const audioAd: ServedAd = {
+  token: 'tok-0123456789',
+  creativeId: '00000000-0000-4000-8000-000000000001',
+  campaignId: '00000000-0000-4000-8000-000000000002',
+  format: 'audio',
+  placement: 'between_tracks',
+  title: 'Ad',
+  body: null,
+  clickUrl: 'https://example.com/x',
+  mediaUrl: 'https://cdn.example.com/ad.mp3',
+  durationMs: 15_000,
+  skippableAfterMs: 5_000,
+};
+
+const ent = (over: Partial<PlayerEntitlements> = {}): PlayerEntitlements => ({
+  premium: false,
+  allFreeMode: false,
+  maxQuality: 'normal',
+  skipLimitPerHour: 6,
+  skipsRemaining: 6,
+  adsEnabled: true,
+  adFrequencyTracks: 2,
+  offline: { allowed: false, maxDevices: 3, licenseDays: 30 },
+  hideExplicit: false,
+  ...over,
+});
+
+function setup(next: AdNextResult = { ad: audioAd, reason: null }) {
+  let t = 0;
+  const api = {
+    entitlements: jest.fn(),
+    next: jest.fn(async () => next),
+    impression: jest.fn(async () => ({ recorded: true })),
+    click: jest.fn(async () => ({ recorded: true, clickUrl: 'https://example.com/x' })),
+  };
+  const opened: string[] = [];
+  const onStart = jest.fn();
+  const c = createMobileAdController({ api: () => api as unknown as MobileAdsApi, openUrl: (u) => opened.push(u), onStart, now: () => t });
+  const store = createPlayerStore({ engine });
+  c.attach(store);
+  return { c, store, api, opened, onStart, advance: (ms: number) => (t += ms) };
+}
+
+describe('mobil reklama boshqaruvchisi', () => {
+  it('serverdagi chastota bo\'yicha reklamani navbatga qo\'yadi, tugagach impression va olib tashlaydi', async () => {
+    const { c, store, api, onStart, advance } = setup();
+    c.applyEntitlements(ent());
+    await store.getState().playQueue(tracks, 0);
+    await flush();
+    expect(api.next).not.toHaveBeenCalled();
+    await store.getState().next();
+    await flush();
+    await flush();
+    expect(api.next).toHaveBeenCalledWith('audio_skip');
+    const q = store.getState().queue;
+    expect(q[2]?.ad?.token).toBe('tok-0123456789');
+    expect(q).toHaveLength(7);
+    // Joriy trek tugadi → reklama
+    await store.getState().next();
+    expect(c.store.getState().current?.token).toBe('tok-0123456789');
+    expect(onStart).toHaveBeenCalled();
+    // O'tkazib bo'lmaydi (5 s gacha)
+    store.setState({ position: 2 });
+    expect(c.canSkip()).toBe(false);
+    advance(15_000);
+    await store.getState().next();
+    await flush();
+    expect(api.impression).toHaveBeenCalledWith({ token: 'tok-0123456789', viewedMs: 15_000, completed: true, skipped: false });
+    expect(c.store.getState().current).toBeNull();
+    expect(store.getState().queue.some((i) => i.ad)).toBe(false);
+    expect(store.getState().queue[store.getState().index]?.id).toBe(tracks[2]!.id);
+  });
+
+  it('o\'tkazish skippableAfterMs dan keyin → skipped impression; skip limiti sarflanmaydi', async () => {
+    const { c, store, api } = setup();
+    c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
+    await store.getState().playQueue(tracks, 0);
+    await flush();
+    await flush();
+    await store.getState().next();
+    expect(c.store.getState().current).not.toBeNull();
+    store.setState({ position: 6 });
+    expect(c.canSkip()).toBe(true);
+    await c.skip();
+    await flush();
+    expect(api.impression).toHaveBeenCalledWith(expect.objectContaining({ completed: false, skipped: true }));
+    expect(store.getState().skipLog).toHaveLength(0);
+  });
+
+  it('premium / ads_enabled=false / chastota yo\'q — reklama so\'ralmaydi', async () => {
+    for (const e of [ent({ premium: true }), ent({ adsEnabled: false, adFrequencyTracks: null }), null]) {
+      const { c, store, api } = setup();
+      c.applyEntitlements(e);
+      await store.getState().playQueue(tracks, 0);
+      for (let i = 0; i < 4; i++) await store.getState().next();
+      await flush();
+      expect(api.next).not.toHaveBeenCalled();
+    }
+  });
+
+  it('server reklama bermasa (no_fill) navbat o\'zgarmaydi; bosish faqat xavfsiz havolani ochadi', async () => {
+    const { c, store, api, opened } = setup({ ad: null, reason: 'no_fill' });
+    c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
+    await store.getState().playQueue(tracks, 0);
+    await flush();
+    expect(api.next).toHaveBeenCalled();
+    expect(store.getState().queue).toHaveLength(6);
+    await c.click(audioAd);
+    expect(opened).toEqual(['https://example.com/x']);
+    api.click.mockResolvedValueOnce({ recorded: true, clickUrl: 'javascript:alert(1)' });
+    await c.click({ ...audioAd, clickUrl: null });
+    expect(opened).toHaveLength(1);
+  });
+});

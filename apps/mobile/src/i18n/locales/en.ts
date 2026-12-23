@@ -478,6 +478,15 @@ const en: LocaleResource = {
     unavailable: "Offline listening isn’t available on this device",
     count: "Tracks: {{count}}",
   },
+  ads: {
+    label: "Ad",
+    sponsored: "Sponsored",
+    endsIn: "Ad ends in {{seconds}}s",
+    skipIn: "Skip in {{seconds}}s",
+    skip: "Skip",
+    learnMore: "Learn more",
+    removeAds: "Listen ad-free",
+  },
 };
 
 export default en;

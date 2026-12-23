@@ -484,6 +484,15 @@ const ru: LocaleResource = {
     unavailable: "Офлайн-прослушивание недоступно на этом устройстве",
     count: "Треков: {{count}}",
   },
+  ads: {
+    label: "Реклама",
+    sponsored: "Спонсорский материал",
+    endsIn: "Реклама закончится через {{seconds}} с",
+    skipIn: "Пропустить через {{seconds}} с",
+    skip: "Пропустить",
+    learnMore: "Подробнее",
+    removeAds: "Слушать без рекламы",
+  },
 };
 
 export default ru;
