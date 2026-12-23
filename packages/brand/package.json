@@ -12,6 +12,7 @@
     "./assets/*": "./assets/*",
     "./package.json": "./package.json"
   },
+  "typesVersions": { "*": { "logo-mark": ["dist/logo-mark.d.ts"], "logo-wordmark": ["dist/logo-wordmark.d.ts"] } },
   "files": ["dist", "tokens.css", "assets/logo"],
   "scripts": {
     "build": "tsc -p tsconfig.json",

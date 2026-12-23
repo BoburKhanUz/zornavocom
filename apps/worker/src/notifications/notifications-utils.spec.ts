@@ -1,7 +1,8 @@
 import { compareCatalogs, formatCatalogIssues, LOCALES } from '@zornavo/shared';
 import { ExpoPushClient, isExpoToken } from './expo-push';
 import { channelAllowed, effectiveQuietHours, quietDelayMs, type QuietHours } from './policy';
-import { escapeHtml, normalizeLocale, renderEmail, renderText, TEMPLATES } from './templates';
+import { brand } from '@zornavo/brand';
+import { EMAIL_LOCKUP, emailLogoUrl, escapeHtml, normalizeLocale, renderEmail, renderText, TEMPLATES } from './templates';
 
 describe('shablonlar (4 til)', () => {
   it('har bir kalit barcha tillarda, bo\'sh emas', () => {
@@ -31,13 +32,38 @@ describe('shablonlar (4 til)', () => {
   it('email: foydalanuvchi matni HTML sifatida talqin qilinmaydi, xavfli havola tashlanadi', () => {
     const m = renderEmail('notifications.campaign', 'en', { title: '<script>alert(1)</script>', body: '"><img src=x onerror=1>' }, 'javascript:alert(1)');
     expect(m.html).not.toContain('<script>');
-    expect(m.html).not.toContain('<img');
+    // Yagona <img> — sarlavhadagi brend lockupi; foydalanuvchi kiritgani escape qilingan.
+    expect(m.html.match(/<img/g)).toHaveLength(1);
+    expect(m.html).not.toContain('onerror=1>');
+    expect(m.html).toContain('&lt;img src=x onerror=1&gt;');
     expect(m.html).toContain('&lt;script&gt;');
     expect(m.html).not.toContain('javascript:');
     expect(m.subject).toBe('<script>alert(1)</script>'); // mavzu — oddiy matn sarlavha
     const ok = renderEmail('notifications.system', 'uz-Latn', {}, 'https://zornavo.com/a?b=1&c=2');
     expect(ok.html).toContain('https://zornavo.com/a?b=1&amp;c=2');
     expect(escapeHtml(`'&`)).toBe('&#39;&amp;');
+  });
+  it("email sarlavhasi: lockup PNG (sayt manzilidan), alt = brend nomi, o'lchamlar; matnli qismda nom", () => {
+    const m = renderEmail('notifications.system', 'uz-Latn', {}, null, { webUrl: 'https://staging.zornavo.com/' });
+    const img = /<img [^>]*>/.exec(m.html)?.[0] ?? '';
+    expect(emailLogoUrl('https://staging.zornavo.com/')).toBe('https://staging.zornavo.com/brand/lockup-email@2x.png');
+    expect(img).toContain('src="https://staging.zornavo.com/brand/lockup-email@2x.png"');
+    expect(img).toContain(`alt="${brand.name}"`);
+    expect(img).toContain(`width="${EMAIL_LOCKUP.width}"`);
+    expect(img).toContain(`height="${EMAIL_LOCKUP.height}"`);
+    expect(m.html).toContain('<a href="https://staging.zornavo.com/"');
+    expect(m.text).toContain(brand.name);
+    expect(m.text).not.toContain('<img');
+    // webUrl berilmasa (yoki http(s) emas) — asosiy domen
+    expect(renderEmail('notifications.system', 'en', {}, null).html).toContain('src="https://zornavo.com/brand/lockup-email@2x.png"');
+    expect(renderEmail('notifications.system', 'en', {}, null, { webUrl: 'javascript:x' }).html).not.toContain('javascript:');
+  });
+  it('email lockup PNG fayli mavjud va @2x o‘lchamda', () => {
+    const { readFileSync } = jest.requireActual<typeof import('node:fs')>('node:fs');
+    const { join } = jest.requireActual<typeof import('node:path')>('node:path');
+    const png = readFileSync(join(__dirname, '../../../web/public', EMAIL_LOCKUP.path));
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([EMAIL_LOCKUP.width * 2, EMAIL_LOCKUP.height * 2]);
   });
 });
 

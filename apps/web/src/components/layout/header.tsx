@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { buttonClass } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import { LogoMark } from '@/components/ui/logo';
+import { brand } from '@zornavo/brand';
+import { LogoMark, Wordmark } from '@/components/ui/logo';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
@@ -156,11 +157,12 @@ export function Header() {
           : undefined
       }
     >
-      {/* Mobil: logotip yoki orqaga */}
+      {/* Mobil: logotip (belgi + yozuv; 360px dan tor ekranda faqat belgi) yoki orqaga */}
       <div className="flex items-center md:hidden">
         {isHome ? (
-          <Link href="/" aria-label="ZoʻrNavo" className="rounded-lg">
+          <Link href="/" aria-label={brand.name} className="flex items-center gap-2 rounded-lg" data-testid="header-logo">
             <LogoMark className="size-8" />
+            <Wordmark height={14} decorative className="max-[359px]:hidden" />
           </Link>
         ) : (
           <IconButton

@@ -110,7 +110,7 @@ export default function EmailLoginScreen() {
   const primary = mode === 'register' ? t('auth.register') : mode === 'forgot' ? t('auth.sendLink') : t('auth.login');
 
   return (
-    <AuthScaffold onBack={() => (mode === 'login' ? router.replace('/login') : switchMode('login'))} title={title}>
+    <AuthScaffold brand onBack={() => (mode === 'login' ? router.replace('/login') : switchMode('login'))} title={title}>
       {mode === 'forgot' ? <Text variant="body">{t('auth.forgotHint')}</Text> : null}
       {mode === 'register' ? (
         <View style={styles.field}>

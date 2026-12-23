@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
-import { markdownBlocks, maskPhone, renderContractPdf } from './contract-pdf';
+import { inflateRawSync, inflateSync } from 'node:zlib';
+import { markdownBlocks, maskPhone, pdfLockupLayout, renderContractPdf } from './contract-pdf';
 import { sanitize, toCsv, writeZip } from './export-format';
 
 const FONTS = { regular: '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', bold: '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' };
@@ -99,6 +99,38 @@ describe('shartnoma PDF', () => {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; // pdftotext o'rnatilmagan bo'lsa — faqat tuzilma tekshiriladi
     }
+  });
+  it('PDF lockup o‘lchamlari: bosh harf 0.47 × belgi, oraliq 0.22 × belgi', () => {
+    const L = pdfLockupLayout(26);
+    expect(L.cap).toBeCloseTo(12.22, 2);
+    expect(L.gap).toBeCloseTo(5.72, 2);
+    expect(L.markW).toBeGreaterThan(25);
+    expect(L.markW).toBeLessThan(27);
+    expect(L.width).toBeGreaterThan(110);
+    expect(L.width).toBeLessThan(115);
+  });
+  (existsSync(FONTS.regular) ? it : it.skip)('PDF sarlavhasida vektor lockup: qora belgi + harflar, oltin ʻ (rastr emas)', async () => {
+    const pdf = await renderContractPdf(
+      { locale: 'en', title: 'Distribution agreement', version: 1, body: 'Body', textSha256: 'a'.repeat(64), signatureId: 'sig-1', signerName: 'N', onBehalfOf: null, method: 'checkbox', signedAt: new Date('2026-05-01T10:00:00Z'), ip: '::1', signerPhoneMasked: null },
+      FONTS,
+    );
+    const raw = pdf.toString('latin1');
+    const streams: string[] = [];
+    for (const m of raw.matchAll(/stream\r?\n/g)) {
+      const start = m.index + m[0].length;
+      const end = raw.indexOf('endstream', start);
+      try {
+        streams.push(inflateSync(pdf.subarray(start, end)).toString('latin1'));
+      } catch {
+        /* siqilmagan yoki shrift oqimi */
+      }
+    }
+    const page1 = streams.filter((c) => /\bscn\b/.test(c)).join('\n');
+    // #FACC15 → 0.98 0.8 0.08; #09090b → 0.035 0.035 0.043 (pdfkit: `/DeviceRGB cs … scn`)
+    expect(page1).toMatch(/0\.98\d* 0\.8 0\.08\d* scn/);
+    expect(page1).toMatch(/0\.035\d* 0\.035\d* 0\.043\d* scn/);
+    expect(page1).toMatch(/f\*/); // even-odd to'ldirish (harf teshiklari: O, R, A)
+    expect(raw).not.toMatch(/\/Subtype \/Image/);
   });
   it('shrift topilmasa — xato', async () => {
     await expect(

@@ -62,9 +62,12 @@ yaratiladi — qo'lda tahrirlamang, skriptni qayta ishga tushiring.
 | Splash (intro) | `apps/mobile/assets/brand/splash/*` + `src/components/brand/splashGeometry.ts` | Animatsion intro: belgi (native bilan bir xil kanvas), Play silueti (nur), oltin nur, katta yozuv harflari va `ʻ` alohida (≤ 340 dp) |
 | Bildirishnoma | `apps/mobile/assets/notification-icon.png` (96 px), rang `#facc15` | Oq siluet, shaffof fon |
 | Ilova ichida | `apps/mobile/assets/brand/mark{,@2x,@3x}.png` | `ZornavoMark` komponenti (40 pt) |
+| Kirish ekranlari | `apps/mobile/assets/brand/wordmark-lg{,@2x,@3x}.png` | `BrandLockup` (belgi 48 pt + yozuv, bosh harf 23 pt) |
 | Web/Studio/Admin | `public/icon.svg`, `public/favicon.ico` (16/32/48), apple-touch-icon 180 | Qora yumaloq kvadrat (favicon), to'liq kvadrat (Apple) |
 | PWA | `apps/web/public/icons/icon-{192,512}.png`, `maskable-512.png` | Maskable: belgi radiusi ≤ 0.37 (xavfsiz zona 0.40) |
 | OpenGraph | `apps/web/src/app/opengraph-image.png` | 1200×630, `#09090b` fon, vertikal lockup |
+| Email sarlavhasi | `apps/web/public/brand/lockup-email@2x.png` | Gorizontal lockup, `#09090b` fon, 326×80 (40 px balandlikda ko'rsatiladi); URL = `PUBLIC_WEB_URL` + `/brand/lockup-email@2x.png` |
+| PDF (shartnoma) | `apps/worker/src/privacy/contract-pdf.ts` | Vektor: bir rangli qora belgi (`flat`, `#09090b`) + yozuv (harflar `#09090b`, `ʻ` oltin) — oq qog'oz |
 | Lockup (web/panel) | `Logo` (`apps/web`), `BrandLockup` / `ZornavoWordmark` (`@zornavo/panel-ui`) | Inline SVG, `role="img"`, `aria-label` = `brand.name` |
 
 ## Qayta yaratish

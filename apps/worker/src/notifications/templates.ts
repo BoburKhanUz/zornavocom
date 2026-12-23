@@ -434,12 +434,23 @@ export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => HTML_ESCAP
  * Email (HTML + matn). Barcha qiymatlar escape qilinadi — foydalanuvchi matni HTML sifatida talqin qilinmaydi.
  * Havola faqat https/http (yoki ilova ichidagi yo'l — sayt manziliga qo'shiladi).
  */
+/** Email sarlavhasidagi lockup (`build-logo-assets.py` → `apps/web/public/brand/lockup-email@2x.png`, 326×80, @2x). */
+export const EMAIL_LOCKUP = { path: '/brand/lockup-email@2x.png', width: 163, height: 40 } as const;
+
+/** Lockup rasmining to'liq manzili: sayt manzili (`PUBLIC_WEB_URL`) + statik fayl yo'li. */
+export const emailLogoUrl = (webUrl: string) => `${webUrl.replace(/\/+$/, '')}${EMAIL_LOCKUP.path}`;
+
+/**
+ * Xat (4 tilda). HTML sarlavhasida — brend lockupi (PNG: email klientlari SVG ko'rsatmaydi; rasm o'chiq bo'lsa
+ * `alt` = brend nomi oltin matn bo'lib chiqadi), matnli qismda — oddiy nom. `webUrl` — sayt manzili
+ * (`PUBLIC_WEB_URL`), bo'lmasa `https://zornavo.com`.
+ */
 export function renderEmail(
   titleKey: string,
   locale: string | null | undefined,
   params: Record<string, unknown> | null | undefined,
   link: string | null,
-  opts: { transactional?: boolean } = {},
+  opts: { transactional?: boolean; webUrl?: string } = {},
 ): { subject: string; text: string; html: string } {
   const loc = normalizeLocale(locale);
   const footer = (opts.transactional ? TRANSACTIONAL_FOOTER : EMAIL_FOOTER)[loc];
@@ -449,12 +460,16 @@ export function renderEmail(
   const button = safeLink
     ? `<p style="margin:24px 0"><a href="${escapeHtml(safeLink)}" style="background:${colors.accent.DEFAULT};color:${colors.accent.onAccent};padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:600">${escapeHtml(OPEN_APP[loc])}</a></p>`
     : '';
-  const html = `<!doctype html><html lang="${loc}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title></head>
+  const webUrl = opts.webUrl && /^https?:\/\//i.test(opts.webUrl) ? opts.webUrl : `https://${brand.domain}`;
+  const { width, height } = EMAIL_LOCKUP;
+  const logo = `<img src="${escapeHtml(emailLogoUrl(webUrl))}" width="${width}" height="${height}" alt="${escapeHtml(brand.name)}" style="display:block;width:${width}px;height:${height}px;border:0;outline:none;text-decoration:none;color:${colors.accent.DEFAULT};font-weight:900;font-size:22px;line-height:${height}px">`;
+  const html = `<!doctype html><html lang="${loc}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><title>${escapeHtml(title)}</title></head>
 <body style="margin:0;background:${colors.bg.primary};color:${colors.text.primary};font-family:Inter,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${colors.bg.primary}"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td style="padding:0 0 20px 4px"><a href="${escapeHtml(webUrl)}" style="display:inline-block;text-decoration:none">${logo}</a></td></tr></table>
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:${colors.bg.secondary};border-radius:16px;padding:32px">
-<tr><td><div style="color:${colors.accent.DEFAULT};font-weight:900;font-size:22px;letter-spacing:.5px">${escapeHtml(brand.name)}</div>
-<h1 style="font-size:20px;margin:24px 0 8px">${escapeHtml(title)}</h1>
+<tr><td><h1 style="font-size:20px;margin:0 0 8px">${escapeHtml(title)}</h1>
 <p style="font-size:15px;line-height:1.6;color:${colors.text.secondary};white-space:pre-line">${escapeHtml(body)}</p>${button}
 <p style="font-size:12px;color:${colors.text.muted};margin-top:32px">${escapeHtml(footer)}</p></td></tr></table></td></tr></table></body></html>`;
   return { subject: title, text, html };

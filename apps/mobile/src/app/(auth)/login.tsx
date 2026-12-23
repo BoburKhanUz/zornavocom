@@ -86,6 +86,7 @@ export default function LoginScreen() {
 
   return (
     <AuthScaffold
+      brand
       title={t('auth.welcomeTitle')}
       subtitle={t('auth.welcomeSubtitle')}
       back="close"

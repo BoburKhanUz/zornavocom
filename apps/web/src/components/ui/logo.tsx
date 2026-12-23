@@ -50,12 +50,20 @@ export function LogoMark({ className }: { className?: string }) {
  * "ZoʻrNavo" yozuvi — tasdiqlangan maxsus harflar (`@zornavo/brand/logo-wordmark`), harf shakli o'zgartirilmaydi.
  * Harflar `currentColor` (`text-fg`), ʻ belgisi doim oltin. `height` — px (≈ bosh harf balandligi, kamida 12).
  */
-export function Wordmark({ height = 16, className }: { height?: number; className?: string }) {
+export function Wordmark({
+  height = 16,
+  className,
+  decorative = false,
+}: {
+  height?: number;
+  className?: string;
+  /** Nom yonidagi element (masalan, `aria-label` li havola) bersa — ekran o'quvchidan yashiriladi. */
+  decorative?: boolean;
+}) {
   const h = Math.max(12, height);
   return (
     <svg
-      role="img"
-      aria-label={brand.name}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': brand.name })}
       viewBox={W.viewBox}
       height={h}
       width={Math.round(((h * W.width) / W.height) * 100) / 100}

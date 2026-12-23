@@ -156,7 +156,7 @@ export class PrivacyProcessor implements QueueProcessor {
       if (await this.redis.set(sentKey, '1', 'EX', 30 * 86400, 'NX')) {
         try {
           const link = await this.storage.presignGet(this.storage.buckets.private, key, ttl, 'zornavo-data.zip');
-          const mail = renderEmail('notifications.data_export_ready', user.locale, { days: Math.floor(ttl / 86400), link: '' }, link);
+          const mail = renderEmail('notifications.data_export_ready', user.locale, { days: Math.floor(ttl / 86400), link: '' }, link, { webUrl: this.config.get('PUBLIC_WEB_URL') });
           await this.mailer.send({ to: user.email, ...mail });
           emailed = true;
         } catch (err) {
@@ -200,7 +200,7 @@ export class PrivacyProcessor implements QueueProcessor {
     if (user.status !== 'deleted' && user.email && user.emailVerifiedAt && this.mailer.isConfigured()) {
       if (await this.redis.set(`privacy:delete-mail:${req.id}`, '1', 'EX', 30 * 86400, 'NX')) {
         try {
-          await this.mailer.send({ to: user.email, ...renderEmail('notifications.account_deleted', user.locale, {}, null) });
+          await this.mailer.send({ to: user.email, ...renderEmail('notifications.account_deleted', user.locale, {}, null, { webUrl: this.config.get('PUBLIC_WEB_URL') }) });
         } catch (err) {
           ctx.log.warn({ dataRequestId: req.id, err: errorMessage(err) }, 'o\'chirish xatini yuborib bo\'lmadi');
         }
