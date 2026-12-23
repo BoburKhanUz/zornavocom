@@ -154,6 +154,21 @@ export default function ProfileScreen() {
           <SettingRow icon="pulse-outline" label={t('profile.audioQuality')} value={t(`profile.quality_${settings.audioQuality}`)} onPress={() => openSheet({ kind: 'quality' })} />
           <SettingRow icon="moon-outline" label={t('profile.sleepTimer')} value={sleepValue} onPress={() => openSheet({ kind: 'sleep' })} />
           <SettingRow
+            icon="volume-medium-outline"
+            label={t('profile.normalize')}
+            hint={t('profile.normalizeHint')}
+            right={
+              <Switch
+                value={settings.normalize}
+                onValueChange={settings.setNormalize}
+                trackColor={{ true: colors.accent, false: '#3f3f46' }}
+                thumbColor={colors.text}
+                {...({ activeThumbColor: colors.text } as object)}
+                accessibilityLabel={t('profile.normalize')}
+              />
+            }
+          />
+          <SettingRow
             icon="wifi-outline"
             label={t('profile.wifiOnly')}
             right={
@@ -168,6 +183,9 @@ export default function ProfileScreen() {
             }
           />
         </View>
+        <Text variant="caption" style={styles.note}>
+          {t('profile.playbackNote')}
+        </Text>
 
         <View style={[styles.group, styles.groupGap]}>
           <SettingRow icon="document-text-outline" label={t('legal.terms')} onPress={() => openLegalPage('terms')} />
@@ -193,6 +211,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: 20, marginTop: 28, marginBottom: 8 },
   group: { marginHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   groupGap: { marginTop: 24 },
+  note: { paddingHorizontal: 20, marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   rowIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, gap: 2 },

@@ -42,10 +42,11 @@ export function DetailLayout({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const y = useSharedValue(0);
   const base = accentColor ?? getCoverColor(coverUri);
-  const coverSize = Math.min(width * 0.62, 280);
+  // Landshaftda balandlik bo'yicha ham cheklanadi (ro'yxat ko'rinib tursin)
+  const coverSize = Math.min(width * 0.62, 280, Math.max(140, height * 0.45));
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });

@@ -295,6 +295,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
         const next = { ...u };
         if (typeof body.displayName === 'string') next.displayName = body.displayName.trim().slice(0, 80);
         if (typeof body.hideExplicit === 'boolean') next.hideExplicit = body.hideExplicit;
+        if (typeof body.audioQuality === 'string' && next.preferences)
+          next.preferences = { ...next.preferences, audioQuality: body.audioQuality as typeof next.preferences.audioQuality };
         users.set(userId, next);
         return json(200, next);
       }
@@ -328,7 +330,27 @@ export function createMockServer(opts: MockServerOptions = {}) {
       }
       case 'GET /tracks/:id/stream': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        return json(200, { url: streamUrlFor(id), type: 'progressive', quality: 'normal', expiresAt: new Date(now() + 3600_000).toISOString() });
+        // gainDb — demo: treklar har xil balandlikda (normallashtirishni sinash uchun)
+        const gainDb = [-3.5, 1.2, -6, 0][TRACKS.findIndex((t) => t.id === id) % 4] ?? null;
+        return json(200, { url: streamUrlFor(id), type: 'progressive', quality: 'normal', expiresAt: new Date(now() + 3600_000).toISOString(), gainDb });
+      }
+      case 'GET /player/entitlements': {
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        return json(200, {
+          premium: false,
+          allFreeMode: false,
+          maxQuality: 'normal',
+          skipLimitPerHour: 6,
+          skipsRemaining: 6,
+          adsEnabled: true,
+          offline: { allowed: true, maxDevices: 3, licenseDays: 30 },
+          hideExplicit: users.get(userId)?.hideExplicit ?? false,
+        });
+      }
+      case 'POST /playlists/:id/collaborators/join': {
+        if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        // Mock'da hamkorlik taklifi yo'q — haqiqiy API kabi xato
+        return error(404, 'COLLAB_INVITE_INVALID', 'Invite invalid');
       }
       case 'GET /artists/:id': {
         const a = ARTISTS.find((x) => x.id === id);

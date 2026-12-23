@@ -79,7 +79,7 @@ const HOUR = 3600_000;
 export const PREVIOUS_RESTART_THRESHOLD_SEC = 3;
 
 let keySeq = 0;
-const toItem = (t: TrackSummary & { url: string }): QueueItem => ({ ...t, key: `${t.id}:${++keySeq}` });
+const toItem = (t: TrackSummary & { url: string; gainDb?: number | null }): QueueItem => ({ ...t, key: `${t.id}:${++keySeq}` });
 
 export const toEngineTrack = (t: QueueItem): EngineTrack => ({
   id: t.key,
@@ -88,6 +88,7 @@ export const toEngineTrack = (t: QueueItem): EngineTrack => ({
   artist: joinArtists(t.artists),
   artwork: t.coverUrl && !t.coverUrl.startsWith('data:') ? t.coverUrl : undefined,
   duration: t.durationSec,
+  gainDb: t.gainDb ?? null,
 });
 
 /** Fisher–Yates. */

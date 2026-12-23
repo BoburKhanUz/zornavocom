@@ -18,6 +18,8 @@ jest.mock('react-native-track-player', () => ({
     setRepeatMode: jest.fn(),
     reset: jest.fn(),
     getActiveTrackIndex: jest.fn(async () => 0),
+    getActiveTrack: jest.fn(async () => undefined),
+    setVolume: jest.fn(async () => undefined),
   },
   Capability: {},
   Event: {},

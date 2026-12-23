@@ -108,7 +108,9 @@ export function FullPlayer() {
 
   if (!track) return null;
 
-  const coverSize = Math.min(width - 48, height * 0.42, 520);
+  // Landshaft (telefon yonboshlab): muqova chapda, boshqaruv o'ngda — balandlik kam
+  const landscape = width > height && height < 600;
+  const coverSize = landscape ? Math.max(120, Math.min(height - insets.top - insets.bottom - 96, width * 0.38)) : Math.min(width - 48, height * 0.42, 520);
   const repeatIcon = repeat === 'one' ? 'repeat' : 'repeat';
   const lyrics = detail.data?.lyrics ?? null;
   const upNext = queue[index + 1] ?? (repeat === 'all' ? queue[0] : undefined);
@@ -119,6 +121,14 @@ export function FullPlayer() {
     close();
     router.push(`/artist/${a.id}`);
   };
+
+  const cover = (
+    <View style={[styles.coverWrap, { height: coverSize + 24 }, landscape ? { width: coverSize + 48 } : null]}>
+      <View style={styles.coverShadow}>
+        <Cover uri={track.coverUrl} size={coverSize} radius={radius.md} label={t('a11y.cover', { title: track.title })} />
+      </View>
+    </View>
+  );
 
   return (
     <Animated.View
@@ -147,15 +157,13 @@ export function FullPlayer() {
               <IconButton icon="ellipsis-horizontal" label={t('a11y.moreOptions', { title: track.title })} onPress={() => void shareLink(`/track/${track.id}`, `${track.title} — ${joinArtists(track.artists)}`)} />
             </View>
 
-            <View style={[styles.coverWrap, { height: coverSize + 24 }]}>
-              <View style={styles.coverShadow}>
-                <Cover uri={track.coverUrl} size={coverSize} radius={radius.md} label={t('a11y.cover', { title: track.title })} />
-              </View>
-            </View>
+            {landscape ? null : cover}
           </View>
         </GestureDetector>
 
-        <View style={styles.body}>
+        <View style={landscape ? styles.landRow : undefined}>
+        {landscape ? cover : null}
+        <View style={[styles.body, landscape ? styles.bodyLand : null]}>
           <View style={styles.titleRow}>
             <View style={styles.titleCol}>
               <Marquee variant="title">{track.title}</Marquee>
@@ -237,6 +245,7 @@ export function FullPlayer() {
             </PressableScale>
           ) : null}
         </View>
+        </View>
       </ScrollView>
     </Animated.View>
   );
@@ -249,6 +258,8 @@ const styles = StyleSheet.create({
   coverWrap: { alignItems: 'center', justifyContent: 'center' },
   coverShadow: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 16, borderRadius: radius.md },
   body: { paddingHorizontal: 24, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  landRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 16 },
+  bodyLand: { flex: 1, width: undefined, alignSelf: 'auto' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   titleCol: { flex: 1, gap: 4 },
   artistRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

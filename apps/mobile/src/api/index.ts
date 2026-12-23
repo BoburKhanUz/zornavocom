@@ -15,6 +15,7 @@ import {
   type NotificationPreferenceItem,
   clientPlaylistSummarySchema,
   identitySchema,
+  playerEntitlementsSchema,
   otpRequestResultSchema,
   revokeSessionsResultSchema,
   sessionSchema,
@@ -141,7 +142,7 @@ export const api = {
   },
   me: {
     get: () => client.get<UserMe>(EP.me, { auth: 'required', schema: userMeSchema }),
-    update: (patch: Partial<Pick<UserMe, 'displayName' | 'hideExplicit' | 'locale'>>) =>
+    update: (patch: Partial<Pick<UserMe, 'displayName' | 'hideExplicit' | 'locale'> & { audioQuality: AudioQuality | 'auto' }>) =>
       client.patch<UserMe>(EP.me, patch, { auth: 'required', schema: userMeSchema }),
     likes: () => client.get(EP.likedTracks, { auth: 'required', schema: clientListOf(trackSummarySchema) }),
     like: (trackId: string) => client.request('PUT', EP.likedTrack(trackId), { auth: 'required' }),
@@ -162,6 +163,14 @@ export const api = {
     addTracks: (id: string, trackIds: string[]) => client.post(EP.playlistTracks(id), { trackIds }, { auth: 'required', schema: ok }),
     removeTrack: (id: string, trackId: string) => client.del(EP.playlistTrack(id, trackId), { auth: 'required' }),
     reorder: (id: string, trackIds: string[]) => client.request('PUT', EP.playlistTracks(id), { body: { trackIds }, auth: 'required' }),
+    /** Hamkorlikdagi pleylist: taklif havolasi tokeni bilan qo'shilish (`?collab=`). */
+    join: (id: string, token: string) => client.post(EP.playlistCollabJoin(id), { token }, { auth: 'required' }),
+    /** Hamkor sifatida pleylistdan chiqish (o'z `userId` bilan). */
+    leave: (id: string, userId: string) => client.del(EP.playlistCollaborator(id, userId), { auth: 'required' }),
+  },
+  player: {
+    /** Ijro huquqlari: maksimal sifat (tarif), skip limiti va h.k. */
+    entitlements: () => client.get(EP.playerEntitlements, { auth: 'required', schema: playerEntitlementsSchema }),
   },
   /** Huquqiy hujjatlar: kutilayotgan o'zgarishlar (banner) va oferta/maxfiylik qabul qilish (13²-modda). */
   legal: {

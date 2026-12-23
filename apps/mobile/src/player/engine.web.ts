@@ -1,3 +1,4 @@
+import { normalizationVolume } from './loudness';
 import type { EngineEvent, EngineTrack, PlayerEngine, RepeatMode } from './types';
 
 /**
@@ -11,6 +12,7 @@ export function createWebEngine(): PlayerEngine {
   let index = -1;
   let repeat: RepeatMode = 'off';
   let audio: HTMLAudioElement | null = null;
+  let normalize = true;
 
   function el(): HTMLAudioElement {
     if (audio) return audio;
@@ -46,6 +48,7 @@ export function createWebEngine(): PlayerEngine {
     index = i;
     const a = el();
     a.src = t.url;
+    a.volume = normalizationVolume(t.gainDb, normalize);
     emit({ type: 'trackChanged', index: i });
     emit({ type: 'state', state: 'loading' });
     if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
@@ -104,6 +107,10 @@ export function createWebEngine(): PlayerEngine {
     },
     async setRepeat(mode) {
       repeat = mode;
+    },
+    async setNormalize(enabled) {
+      normalize = enabled;
+      if (audio && queue[index]) audio.volume = normalizationVolume(queue[index]!.gainDb, normalize);
     },
     async reset() {
       queue = [];

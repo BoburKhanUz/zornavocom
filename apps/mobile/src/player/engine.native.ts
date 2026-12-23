@@ -7,6 +7,7 @@ import TrackPlayer, {
   type Track,
 } from 'react-native-track-player';
 import { logger } from '@/lib/logger';
+import { normalizationVolume } from './loudness';
 import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RepeatMode } from './types';
 
 const toRntp = (t: EngineTrack): Track => ({
@@ -16,6 +17,7 @@ const toRntp = (t: EngineTrack): Track => ({
   artist: t.artist,
   artwork: t.artwork,
   duration: t.duration,
+  gainDb: t.gainDb ?? null,
 });
 
 function mapState(state: State | undefined): PlaybackStatus {
@@ -52,6 +54,12 @@ export function createNativeEngine(): PlayerEngine {
   let ready: Promise<void> | null = null;
   const listeners = new Set<(e: EngineEvent) => void>();
   const emit = (e: EngineEvent) => listeners.forEach((l) => l(e));
+  let normalize = true;
+  /** Har trek almashganda — uning `gainDb` bo'yicha balandlik (faqat pasaytirish, RNTP volume ≤ 1). */
+  const applyGain = (track: Track | undefined) =>
+    TrackPlayer.setVolume(normalizationVolume(track?.gainDb as number | null | undefined, normalize)).catch((e) =>
+      logger.debug('setVolume', e),
+    );
 
   async function doSetup() {
     try {
@@ -67,7 +75,8 @@ export function createNativeEngine(): PlayerEngine {
       progressUpdateEventInterval: 1,
     });
     TrackPlayer.addEventListener(Event.PlaybackState, ({ state }) => emit({ type: 'state', state: mapState(state) }));
-    TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, ({ index }) => {
+    TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, ({ index, track }) => {
+      void applyGain(track);
       if (typeof index === 'number') emit({ type: 'trackChanged', index });
     });
     TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, ({ position, duration, buffered }) =>
@@ -114,6 +123,10 @@ export function createNativeEngine(): PlayerEngine {
     async setRepeat(mode) {
       await ensure();
       await TrackPlayer.setRepeatMode(REPEAT[mode]);
+    },
+    async setNormalize(enabled) {
+      normalize = enabled;
+      if (ready) await applyGain(await TrackPlayer.getActiveTrack());
     },
     async reset() {
       if (ready) await TrackPlayer.reset();

@@ -8,6 +8,24 @@ export interface SyncPlaylist {
   trackIds: string[];
   createdAt: number;
   dirty?: boolean;
+  /** Hamkorlikdagi pleylist (serverdan); `isCollaborator` — foydalanuvchi egasi emas, hamkor. */
+  collaborative?: boolean;
+  isCollaborator?: boolean;
+}
+
+/** O'chirilgan (yoki hamkor sifatida tark etilgan) server pleylisti — keyingi sinxronlashda yuboriladi. */
+export interface PendingPlaylistDelete {
+  remoteId: string;
+  leave: boolean;
+}
+
+/** Mahalliy tartibni o'zgartirish (drag & drop / "yuqoriga-pastga"). */
+export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || from >= items.length) return [...items];
+  const a = [...items];
+  const [x] = a.splice(from, 1);
+  a.splice(Math.max(0, Math.min(a.length, to)), 0, x!);
+  return a;
 }
 
 export interface PlaylistSyncDeps {
@@ -18,6 +36,8 @@ export interface PlaylistSyncDeps {
   removeTrack(id: string, trackId: string): Promise<unknown>;
   reorder(id: string, trackIds: string[]): Promise<unknown>;
   now?: () => number;
+  /** Server ro'yxatida bo'lsa ham qurilmaga yuklanmaydi (o'chirish kutilmoqda). */
+  ignoreRemoteIds?: readonly string[];
 }
 
 export interface SyncResult {
@@ -39,7 +59,8 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
   const now = deps.now ?? Date.now;
   const tracks: TrackSummary[] = [];
   let errors = 0;
-  const remote = (await deps.mine()).filter((p) => !p.editorial);
+  const ignore = new Set(deps.ignoreRemoteIds ?? []);
+  const remote = (await deps.mine()).filter((p) => !p.editorial && !ignore.has(p.id));
   const out: SyncPlaylist[] = [];
 
   for (const p of local) {
@@ -59,6 +80,7 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
       const detail = await deps.get(p.remoteId);
       tracks.push(...detail.tracks);
       const serverIds = detail.tracks.map((t) => t.id);
+      const flags = { collaborative: Boolean(server.collaborative), isCollaborator: Boolean(server.isCollaborator) };
       if (p.dirty) {
         const toAdd = p.trackIds.filter((id) => !serverIds.includes(id));
         const toRemove = serverIds.filter((id) => !p.trackIds.includes(id));
@@ -67,9 +89,9 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
         if (p.trackIds.length > 1 && p.trackIds.join() !== serverIds.filter((id) => p.trackIds.includes(id)).concat(toAdd).join()) {
           await deps.reorder(p.remoteId, p.trackIds);
         }
-        out.push({ ...p, dirty: false });
+        out.push({ ...p, ...flags, dirty: false });
       } else {
-        out.push({ ...p, title: detail.title, trackIds: serverIds });
+        out.push({ ...p, ...flags, title: detail.title, trackIds: serverIds });
       }
     } catch {
       errors += 1;
@@ -82,7 +104,15 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
     try {
       const detail = await deps.get(r.id);
       tracks.push(...detail.tracks);
-      out.push({ id: `remote-${r.id}`, remoteId: r.id, title: r.title, trackIds: detail.tracks.map((t) => t.id), createdAt: now() });
+      out.push({
+        id: `remote-${r.id}`,
+        remoteId: r.id,
+        title: r.title,
+        trackIds: detail.tracks.map((t) => t.id),
+        createdAt: now(),
+        collaborative: Boolean(r.collaborative),
+        isCollaborator: Boolean(r.isCollaborator),
+      });
     } catch {
       errors += 1;
     }

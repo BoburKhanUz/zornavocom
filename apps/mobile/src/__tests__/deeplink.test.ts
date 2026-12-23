@@ -78,3 +78,19 @@ describe('validateDeepLink — premium (to\'lov qaytishi, taklif)', () => {
     expect(validateDeepLink(input)).toBeNull();
   });
 });
+
+describe('validateDeepLink — hamkorlikdagi pleylist taklifi', () => {
+  const PL = 'c1000000-0000-4000-8000-000000000002';
+  const COLLAB = 'demoCollabInviteToken1';
+  it.each([
+    [`https://zornavo.com/playlist/${PL}?collab=${COLLAB}`, `/playlist/${PL}?collab=${COLLAB}`],
+    [`zornavo://playlist/${PL}?collab=${COLLAB}&utm=x`, `/playlist/${PL}?collab=${COLLAB}`],
+    [`/playlist/${PL}?collab=short`, `/playlist/${PL}`],
+    [`/playlist/${PL}?collab=${COLLAB}%3Cscript%3E`, `/playlist/${PL}`],
+    [`/playlist/${PL}?token=${COLLAB}`, `/playlist/${PL}`],
+    [`/playlist/liked?collab=${COLLAB}`, '/playlist/liked'],
+    [`/track/${PL}?collab=${COLLAB}`, `/track/${PL}`],
+  ])('accepts %s → %s', (input, expected) => {
+    expect(validateDeepLink(input)).toBe(expected);
+  });
+});
