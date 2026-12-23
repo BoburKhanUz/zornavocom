@@ -70,7 +70,8 @@ export class AdminAnalyticsController {
         SELECT (occurred_at AT TIME ZONE ${TZ})::date AS d, count(*) FILTER (WHERE counted) AS plays, count(DISTINCT user_id) AS users
         FROM play_events WHERE occurred_at >= now() - interval '14 days' GROUP BY 1 ORDER BY 1`,
       this.prisma.$queryRaw<Array<{ moderation: bigint; reports: bigint; tickets: bigint; fraud: bigint }>>`
-        SELECT (SELECT count(*) FROM moderation_items WHERE status IN ('pending','in_review','escalated')) AS moderation,
+        SELECT (SELECT count(*) FROM moderation_items WHERE status IN ('pending','in_review','escalated')
+                  AND target_type NOT IN ('partner_application','ad_creative')) AS moderation,
                (SELECT count(*) FROM reports WHERE status IN ('open','in_review')) AS reports,
                (SELECT count(*) FROM support_tickets WHERE status IN ('open','pending_staff')) AS tickets,
                (SELECT count(*) FROM fraud_flags WHERE status = 'open') AS fraud`,

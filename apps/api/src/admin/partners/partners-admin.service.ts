@@ -143,6 +143,12 @@ export class PartnersAdminService {
         data: { status, reviewedById: user.id, reviewedAt: now, decisionNote: body.note ?? null, artistId, labelId },
       });
       if (res.count !== 1) throw Errors.conflict('APPLICATION_NOT_OPEN', 'Ariza ko\'rib chiqishda emas');
+      // Studiya arizasi bilan yaratilgan moderatsiya elementi ham yopiladi (avval abadiy `pending` qolib,
+      // admin "Moderatsiya" hisoblagichini oshirib turardi).
+      await tx.moderationItem.updateMany({
+        where: { targetType: 'partner_application', targetId: id, status: { in: ['pending', 'in_review', 'escalated'] } },
+        data: { status: body.decision === 'approve' ? 'approved' : body.decision === 'reject' ? 'rejected' : 'changes_requested', resolvedAt: body.decision === 'approve' || body.decision === 'reject' ? now : null, assignedToId: user.id },
+      });
       return { status, artistId, labelId };
     });
     await this.audit.log({ actorUserId: user.id, action: `partner.application.${body.decision}`, entityType: 'partner_application', entityId: id, meta: { artistId: out.artistId, labelId: out.labelId } });

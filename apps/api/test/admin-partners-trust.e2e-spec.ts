@@ -37,6 +37,8 @@ describe('Admin hamkorlar va ishonch', () => {
     const id = randomUUID();
     const payloadEnc = app.get(PartnerApplicationCrypto).seal(id, { kind: 'artist', fullName: 'Ali Valiyev', birthDate: '1995-01-01', phone: '+998903000505', pinfl: '12345678901234' });
     await fx.prisma.partnerApplication.create({ data: { id, userId: applicant.userId, kind: 'artist', status: 'submitted', submittedAt: new Date(), payloadEnc, summary: { displayName: 'Ali V', genres: ['pop'], links: [] } } });
+    // Studiya arizasi bilan birga yaratiladigan moderatsiya elementi (studio-applications.service).
+    const modItem = await fx.prisma.moderationItem.create({ data: { targetType: 'partner_application', targetId: id, submittedById: applicant.userId, snapshot: { kind: 'artist' } } });
 
     expect((await http({ method: 'GET', url: '/admin/partners/applications', headers: bearer(plain.at) })).statusCode).toBe(403);
     const list = await http({ method: 'GET', url: '/admin/partners/applications?status=open', headers: bearer(partner.at) });
@@ -57,6 +59,8 @@ describe('Admin hamkorlar va ishonch', () => {
     expect(ok.statusCode).toBe(200);
     expect(await fx.prisma.artistMember.count({ where: { artistId: ok.json().artistId, userId: applicant.userId, role: 'owner' } })).toBe(1);
     expect(await fx.prisma.userRole.count({ where: { userId: applicant.userId, role: 'artist' } })).toBe(1);
+    // Ariza qarori moderatsiya elementini ham yopadi (admin "Moderatsiya" hisoblagichida qolmaydi).
+    expect((await fx.prisma.moderationItem.findUniqueOrThrow({ where: { id: modItem.id } })).status).toBe('approved');
     expect((await http({ method: 'POST', url: `/admin/partners/applications/${id}/decision`, headers: bearer(partner.at), payload: { decision: 'approve' } })).statusCode).toBe(409);
   });
 
