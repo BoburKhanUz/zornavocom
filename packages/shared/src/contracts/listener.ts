@@ -252,6 +252,11 @@ export const streamGrantSchema = z.object({
   skipsRemaining: z.number().int().nullable(),
   /** Reklama navbati keldi: klient `GET /ads/next?placement=audio_skip` chaqirsin. */
   adDue: z.boolean(),
+  /**
+   * Ovoz balandligini normallashtirish (EBU R128): `loudness_target_lufs` ga yetkazish uchun tavsiya etilgan kuchaytirish (dB),
+   * true peak −1 dBTP dan oshmaydigan qilib cheklangan. null — o'lchanmagan.
+   */
+  gainDb: z.number().nullable().optional(),
 });
 export type StreamGrant = z.infer<typeof streamGrantSchema>;
 

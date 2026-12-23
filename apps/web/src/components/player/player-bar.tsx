@@ -15,6 +15,7 @@ import type { TrackSummary } from '@zornavo/shared';
 import { PlayerControls } from './controls';
 import { NowPlayingMeta } from './now-playing-meta';
 import { ProgressBar } from './progress-bar';
+import { SleepTimerButton } from './sleep-timer';
 import { VolumeControl } from './volume-control';
 
 function LikeCurrent({ track, size = 'sm' }: { track: TrackSummary; size?: 'sm' | 'md' | 'lg' }) {
@@ -63,7 +64,7 @@ export function PlayerBar() {
     <div
       role="region"
       aria-label={t('nowPlaying')}
-      className="fixed inset-x-0 bottom-0 z-40 hidden h-[var(--player-h)] grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-4 border-t border-white/[0.06] bg-bg/95 px-4 backdrop-blur-xl md:grid lg:px-5"
+      className="print:hidden fixed inset-x-0 bottom-0 z-40 hidden h-[var(--player-h)] grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-4 border-t border-white/[0.06] bg-bg/95 px-4 backdrop-blur-xl md:grid lg:px-5"
     >
       <div className="flex min-w-0 items-center gap-3">
         {track ? (
@@ -97,6 +98,7 @@ export function PlayerBar() {
       </div>
 
       <div className="flex items-center justify-end gap-0.5">
+        {track && <SleepTimerButton />}
         <IconButton
           label={t('lyrics')}
           size="sm"
@@ -142,7 +144,7 @@ export function MiniPlayer() {
   if (!track) return null;
   const open = () => useUi.getState().setFullPlayer(true, 'cover');
   return (
-    <div className="fixed inset-x-2 bottom-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+6px)] z-40 md:hidden">
+    <div className="print:hidden fixed inset-x-2 bottom-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+6px)] z-40 md:hidden">
       <div
         role="region"
         aria-label={t('nowPlaying')}

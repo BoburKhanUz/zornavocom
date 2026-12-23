@@ -14,7 +14,7 @@ export function Toaster() {
     <div
       aria-live="polite"
       aria-relevant="additions"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-nav-h)+var(--mini-player-h)+env(safe-area-inset-bottom)+16px)] z-[95] flex flex-col items-center gap-2 px-3 md:bottom-[calc(var(--player-h)+16px)]"
+      className="print:hidden pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-nav-h)+var(--mini-player-h)+env(safe-area-inset-bottom)+16px)] z-[95] flex flex-col items-center gap-2 px-3 md:bottom-[calc(var(--player-h)+16px)]"
     >
       <AnimatePresence initial={false}>
         {toasts.map((toast) => (

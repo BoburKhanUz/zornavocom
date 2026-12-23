@@ -1,11 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { LOCALES } from '@zornavo/shared';
+import { router } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { api } from '@/api';
 import { Text } from '@/components/ui/Text';
 import { LOCALE_LABELS, setLocale } from '@/i18n';
 import { usePlayer } from '@/player';
+import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
+import { qualityAllowed } from '@/features/quality';
 import { SheetRow } from './SheetRow';
 
 export const SLEEP_OPTIONS = [5, 15, 30, 45, 60] as const;
@@ -68,6 +73,26 @@ export function QualitySheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const quality = useSettings((s) => s.audioQuality);
   const setQuality = useSettings((s) => s.setAudioQuality);
+  const authed = useAuth((s) => s.status === 'authed');
+  // Tarif chegarasi: bepul tarifda "Yuqori" qulflangan (server baribir cheklaydi — bu faqat UI'da halollik)
+  const ent = useQuery({ queryKey: ['entitlements'], queryFn: api.player.entitlements, enabled: authed, staleTime: 5 * 60_000 });
+  const max = ent.data?.maxQuality;
+  const choose = (q: 'low' | 'normal' | 'high') => {
+    if (!qualityAllowed(q, max)) {
+      onClose();
+      router.push('/premium');
+      return;
+    }
+    const prev = quality;
+    setQuality(q);
+    onClose();
+    // Sifat profilga yoziladi — stream server tarafida shu bo'yicha tanlanadi (boshqa qurilmalarda ham)
+    if (authed)
+      api.me.update({ audioQuality: q }).catch(() => {
+        setQuality(prev);
+        toast({ message: t('profile.qualitySaveFailed'), tone: 'error' });
+      });
+  };
   return (
     <View>
       <Text variant="heading" style={styles.title} accessibilityRole="header">
@@ -78,11 +103,9 @@ export function QualitySheet({ onClose }: { onClose: () => void }) {
           key={q}
           label={t(`profile.quality_${q}`)}
           hint={t(`profile.qualityHint_${q}`)}
-          selected={quality === q}
-          onPress={() => {
-            setQuality(q);
-            onClose();
-          }}
+          selected={quality === q && qualityAllowed(q, max)}
+          trailing={qualityAllowed(q, max) ? undefined : t('profile.qualityLocked')}
+          onPress={() => choose(q)}
         />
       ))}
     </View>

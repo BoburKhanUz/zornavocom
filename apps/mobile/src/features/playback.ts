@@ -11,21 +11,23 @@ import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 
-type WithUrl = TrackSummary & { url: string };
+type WithUrl = TrackSummary & { url: string; gainDb?: number | null };
 
 /**
  * Yuklab olingan va litsenziyasi amal qilayotgan trek — `zornavo-offline:<id>` belgisi: shifrsiz nusxa faqat trek
  * ijro oynasiga (joriy + keyingi) kirganda ochiladi (`player` prepare + `features/offlinePlayback.ts`); aks holda stream.
+ * Stream javobidagi `gainDb` (loudness normallashtirish) navbat elementiga qo'shiladi.
  */
-async function resolveUrl(trackId: string): Promise<string> {
+async function resolveUrl(trackId: string): Promise<{ url: string; gainDb?: number | null }> {
   const store = getOfflineStore();
-  if (store?.has(trackId) && store.isLicenseValid(trackId)) return offlinePlaceholder(trackId);
-  return (await api.catalog.stream(trackId)).url;
+  if (store?.has(trackId) && store.isLicenseValid(trackId)) return { url: offlinePlaceholder(trackId) };
+  const s = await api.catalog.stream(trackId);
+  return { url: s.url, gainDb: s.gainDb ?? null };
 }
 
 async function resolveUrls(tracks: TrackSummary[]): Promise<WithUrl[]> {
-  const urls = await Promise.all(tracks.map((t) => resolveUrl(t.id)));
-  return tracks.map((t, i) => ({ ...t, url: urls[i]! }));
+  const res = await Promise.all(tracks.map((t) => resolveUrl(t.id)));
+  return tracks.map((t, i) => ({ ...t, ...res[i]! }));
 }
 
 /** Tinglash faqat kirgan foydalanuvchiga: aks holda kirish ekrani ochiladi va keyin davom etadi. */

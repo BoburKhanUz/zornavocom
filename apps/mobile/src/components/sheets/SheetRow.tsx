@@ -4,9 +4,36 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
 
-export function SheetRow({ icon, label, hint, onPress, selected, destructive }: { icon?: IconName; label: string; hint?: string; onPress: () => void; selected?: boolean; destructive?: boolean }) {
+export function SheetRow({
+  icon,
+  label,
+  hint,
+  onPress,
+  selected,
+  destructive,
+  disabled,
+  trailing,
+}: {
+  icon?: IconName;
+  label: string;
+  hint?: string;
+  onPress: () => void;
+  selected?: boolean;
+  destructive?: boolean;
+  disabled?: boolean;
+  /** O'ng tomondagi qo'shimcha belgi (masalan, "Premium bilan" qulfi). */
+  trailing?: string;
+}) {
   return (
-    <PressableScale onPress={onPress} scaleTo={0.98} style={styles.row} accessibilityRole={selected === undefined ? 'button' : 'radio'} accessibilityState={selected === undefined ? undefined : { selected }}>
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled}
+      scaleTo={0.98}
+      style={[styles.row, disabled ? styles.disabled : null]}
+      accessibilityRole={selected === undefined ? 'button' : 'radio'}
+      accessibilityState={selected === undefined ? { disabled } : { selected, disabled }}
+      accessibilityLabel={[label, hint, trailing].filter(Boolean).join(', ')}
+    >
       {icon ? <Icon name={icon} size={22} color={destructive ? colors.error : colors.textSecondary} /> : null}
       <View style={styles.text}>
         <Text variant="bodyStrong" color={destructive ? colors.error : colors.text}>
@@ -14,6 +41,14 @@ export function SheetRow({ icon, label, hint, onPress, selected, destructive }: 
         </Text>
         {hint ? <Text variant="caption">{hint}</Text> : null}
       </View>
+      {trailing ? (
+        <View style={styles.trailing}>
+          <Icon name="lock-closed" size={14} color={colors.accent} />
+          <Text variant="caption" color={colors.accent}>
+            {trailing}
+          </Text>
+        </View>
+      ) : null}
       {selected ? <Icon name="checkmark" size={22} color={colors.accent} /> : null}
     </PressableScale>
   );
@@ -22,4 +57,6 @@ export function SheetRow({ icon, label, hint, onPress, selected, destructive }: 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52, paddingHorizontal: 20, paddingVertical: 8 },
   text: { flex: 1, gap: 2 },
+  disabled: { opacity: 0.55 },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

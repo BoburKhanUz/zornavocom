@@ -15,6 +15,7 @@ import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
 import { isAvailableIn } from './availability';
 import { SkipLimiterService } from './skip-limiter.service';
+import { loudnessGainDb } from './loudness';
 
 export interface ClientContext {
   country: string | null;
@@ -89,7 +90,7 @@ export class PlaybackService {
     if (requested && rankOf(requested) > rankOf(max)) throw Errors.forbidden('Bu sifat Premium uchun', 'QUALITY_NOT_ALLOWED');
     const variants = await this.prisma.mediaAsset.findMany({
       where: { parentId: audioAssetId, kind: 'audio_stream', status: 'ready', deletedAt: null },
-      select: { storageKey: true, audioQuality: true, encryptionKeyId: true },
+      select: { storageKey: true, audioQuality: true, encryptionKeyId: true, loudnessLufs: true, truePeakDb: true },
     });
     const cap = requested ?? max;
     const allowed = variants.filter((v) => v.audioQuality && rankOf(v.audioQuality) <= rankOf(cap)).sort((a, b) => rankOf(b.audioQuality!) - rankOf(a.audioQuality!));
@@ -130,6 +131,11 @@ export class PlaybackService {
     const preferred = q.quality ?? (pref !== 'auto' && rankOf(pref) <= rankOf(max) ? pref : null);
     const variant = await this.pickVariant(track.audioAssetId, max, preferred);
     const ttl = this.config.get('MEDIA_URL_TTL_SEC');
+    const gainDb = loudnessGainDb(
+      variant.loudnessLufs === null ? null : Number(variant.loudnessLufs),
+      variant.truePeakDb === null ? null : Number(variant.truePeakDb),
+      await this.settings.get('loudness_target_lufs'),
+    );
 
     let adDue = false;
     if (!premium && (await this.settings.get('ads_enabled'))) {
@@ -146,6 +152,7 @@ export class PlaybackService {
       trackId: track.id,
       skipsRemaining,
       adDue,
+      gainDb,
     };
   }
 

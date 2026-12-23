@@ -1,4 +1,5 @@
 import type { AudioQuality } from '@zornavo/shared';
+import { clampCrossfade, type EqPreset } from '@/lib/audio/dsp';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -7,7 +8,19 @@ interface SettingsState {
   audioQuality: AudioQuality;
   sidebarCollapsed: boolean;
   recentSearches: string[];
+  /** Treklar orasida silliq o'tish (s), 0 — o'chiq. */
+  crossfadeSec: number;
+  /** Pauzasiz ijro (keyingi trek oldindan yuklanadi). */
+  gapless: boolean;
+  /** Ovoz balandligini normallashtirish. */
+  normalize: boolean;
+  /** Ekvalayzer preseti. */
+  eq: EqPreset;
   setHideExplicit(v: boolean): void;
+  setCrossfade(sec: number): void;
+  setGapless(v: boolean): void;
+  setNormalize(v: boolean): void;
+  setEq(p: EqPreset): void;
   setAudioQuality(q: AudioQuality): void;
   toggleSidebar(): void;
   addRecentSearch(q: string): void;
@@ -23,6 +36,14 @@ export const useSettings = create<SettingsState>()(
       audioQuality: 'normal',
       sidebarCollapsed: false,
       recentSearches: [],
+      crossfadeSec: 0,
+      gapless: true,
+      normalize: true,
+      eq: 'flat',
+      setCrossfade: (sec) => set({ crossfadeSec: clampCrossfade(sec) }),
+      setGapless: (gapless) => set({ gapless }),
+      setNormalize: (normalize) => set({ normalize }),
+      setEq: (eq) => set({ eq }),
       setHideExplicit: (hideExplicit) => set({ hideExplicit }),
       setAudioQuality: (audioQuality) => set({ audioQuality }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),

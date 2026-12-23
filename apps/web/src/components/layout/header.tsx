@@ -143,7 +143,7 @@ export function Header() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-20 flex h-[var(--header-h)] items-center gap-2 px-3 transition-[background-color,box-shadow,backdrop-filter] duration-300 sm:px-4 md:px-6 lg:px-8',
+        'print:hidden sticky top-0 z-20 flex h-[var(--header-h)] items-center gap-2 px-3 transition-[background-color,box-shadow,backdrop-filter] duration-300 sm:px-4 md:px-6 lg:px-8',
         solid ? 'shadow-[0_1px_0_rgb(255_255_255/0.05)] backdrop-blur-xl' : 'bg-transparent',
       )}
       style={
@@ -163,12 +163,18 @@ export function Header() {
             <LogoMark className="size-8" />
           </Link>
         ) : (
-          <IconButton label={t('back')} onClick={() => router.back()} className="-ml-1 bg-black/30">
+          <IconButton
+            tooltip="bottom"
+            label={t('back')}
+            onClick={() => router.back()}
+            className="-ml-1 bg-black/30"
+          >
             <ChevronLeft className="size-6" aria-hidden />
           </IconButton>
         )}
       </div>
       <IconButton
+        tooltip="bottom"
         label={t('back')}
         onClick={() => router.back()}
         size="sm"
@@ -208,6 +214,7 @@ export function Header() {
 
       <div className="ml-auto flex items-center gap-1.5 md:ml-0">
         <IconButton
+          tooltip="bottom"
           label={t('searchShortcut', { shortcut: 'Ctrl+K' })}
           onClick={() => setPalette(true)}
           className={cn('md:hidden', isSearch && 'hidden')}

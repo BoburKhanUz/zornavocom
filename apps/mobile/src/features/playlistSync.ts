@@ -10,6 +10,20 @@ export interface SyncPlaylist {
   dirty?: boolean;
 }
 
+/** O'chirilgan server pleylisti — bekor qilish muddatidan keyin, keyingi sinxronlashda yuboriladi. */
+export interface PendingPlaylistDelete {
+  remoteId: string;
+}
+
+/** Mahalliy tartibni o'zgartirish (drag & drop / "yuqoriga-pastga"). */
+export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || from >= items.length) return [...items];
+  const a = [...items];
+  const [x] = a.splice(from, 1);
+  a.splice(Math.max(0, Math.min(a.length, to)), 0, x!);
+  return a;
+}
+
 export interface PlaylistSyncDeps {
   mine(): Promise<ClientPlaylistSummary[]>;
   get(id: string): Promise<ClientPlaylistDetail>;
@@ -18,6 +32,8 @@ export interface PlaylistSyncDeps {
   removeTrack(id: string, trackId: string): Promise<unknown>;
   reorder(id: string, trackIds: string[]): Promise<unknown>;
   now?: () => number;
+  /** Server ro'yxatida bo'lsa ham qurilmaga yuklanmaydi (o'chirish kutilmoqda). */
+  ignoreRemoteIds?: readonly string[];
 }
 
 export interface SyncResult {
@@ -39,7 +55,8 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
   const now = deps.now ?? Date.now;
   const tracks: TrackSummary[] = [];
   let errors = 0;
-  const remote = (await deps.mine()).filter((p) => !p.editorial);
+  const ignore = new Set(deps.ignoreRemoteIds ?? []);
+  const remote = (await deps.mine()).filter((p) => !p.editorial && !ignore.has(p.id));
   const out: SyncPlaylist[] = [];
 
   for (const p of local) {

@@ -22,6 +22,7 @@ import {
   notificationPreferencesSchema,
   pagedNotificationsSchema,
   unreadCountSchema,
+  playerEntitlementsSchema,
 } from '@zornavo/shared';
 import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
@@ -336,6 +337,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     chart: (period) => request(EP.chart(period), { schema: chartSchema }),
     search: (q, o) => request(EP.search(q, o?.limit ?? 20), { schema: searchResultSchema }),
     stream: (trackId) => request(EP.stream(trackId), { schema: streamInfoSchema }),
+    entitlements: () => request(EP.playerEntitlements, { schema: playerEntitlementsSchema }),
 
     // Ro'yxatlar: API `{ items, nextCursor }` qaytaradi (clientListOf massivga aylantiradi).
     library: {

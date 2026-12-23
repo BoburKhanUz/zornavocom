@@ -5,7 +5,7 @@ import { api, client } from '@/api';
 import { kvStorage } from '@/lib/kvStorage';
 import { logger } from '@/lib/logger';
 
-import { syncPlaylists, type SyncPlaylist } from '@/features/playlistSync';
+import { moveItem, syncPlaylists, type PendingPlaylistDelete, type SyncPlaylist } from '@/features/playlistSync';
 
 /** Qurilmadagi pleylist; kirgan foydalanuvchida server bilan sinxronlanadi (`remoteId`). */
 export type LocalPlaylist = SyncPlaylist;
@@ -29,21 +29,33 @@ interface LibraryState {
   createPlaylist(title: string): LocalPlaylist;
   addToPlaylist(playlistId: string, track: TrackSummary): void;
   removeFromPlaylist(playlistId: string, trackId: string): void;
+  /** Bekor qilish (undo): trekni avvalgi o'rniga qaytaradi. */
+  insertIntoPlaylist(playlistId: string, trackId: string, index: number): void;
+  movePlaylistTrack(playlistId: string, from: number, to: number): void;
+  /**
+   * Pleylistni o'chiradi. Serverga `DELETE_GRACE_MS` dan keyin yuboriladi,
+   * shu vaqt ichida `restorePlaylist` bilan qaytarish mumkin. Qaytaradi: o'chirilgan pleylist va uning o'rni.
+   */
+  deletePlaylist(playlistId: string): { playlist: LocalPlaylist; index: number } | null;
+  restorePlaylist(playlist: LocalPlaylist, index: number): void;
+  pendingDeletes: PendingPlaylistDelete[];
   /** Kirgan foydalanuvchi: pleylistlarni server bilan sinxronlash (ilova ochilganda va o'zgarishdan keyin). */
   syncPlaylists(): Promise<void>;
   reset(): void;
 }
 
 const HISTORY_LIMIT = 50;
+/** O'chirishni bekor qilish oynasi (toast "Bekor qilish" bilan bir xil + zaxira). */
+export const DELETE_GRACE_MS = 6000;
 let syncing = false;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 /** O'zgarishlar ketma-ket bo'lsa bitta sinxronlash (debounce). */
-function scheduleSync() {
+function scheduleSync(delayMs = 1500) {
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     syncTimer = null;
     void useLibrary.getState().syncPlaylists();
-  }, 1500);
+  }, delayMs);
 }
 
 export const useLibrary = create<LibraryState>()(
@@ -54,6 +66,7 @@ export const useLibrary = create<LibraryState>()(
       followedArtistIds: [],
       history: [],
       playlists: [],
+      pendingDeletes: [],
       trackCache: {},
 
       async hydrateLikes() {
@@ -150,12 +163,72 @@ export const useLibrary = create<LibraryState>()(
         scheduleSync();
       },
 
+      insertIntoPlaylist(playlistId, trackId, index) {
+        set((s) => ({
+          playlists: s.playlists.map((p) => {
+            if (p.id !== playlistId || p.trackIds.includes(trackId)) return p;
+            const ids = [...p.trackIds];
+            ids.splice(Math.max(0, Math.min(ids.length, index)), 0, trackId);
+            return { ...p, trackIds: ids, dirty: true };
+          }),
+        }));
+        scheduleSync();
+      },
+
+      movePlaylistTrack(playlistId, from, to) {
+        set((s) => ({
+          playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: moveItem(p.trackIds, from, to), dirty: true } : p)),
+        }));
+        scheduleSync();
+      },
+
+      deletePlaylist(playlistId) {
+        const list = get().playlists;
+        const index = list.findIndex((p) => p.id === playlistId);
+        const playlist = list[index];
+        if (!playlist) return null;
+        set((s) => ({
+          playlists: s.playlists.filter((p) => p.id !== playlistId),
+          pendingDeletes: playlist.remoteId
+            ? [...s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId), { remoteId: playlist.remoteId }]
+            : s.pendingDeletes,
+        }));
+        if (playlist.remoteId) scheduleSync(DELETE_GRACE_MS);
+        return { playlist, index };
+      },
+
+      restorePlaylist(playlist, index) {
+        set((s) => {
+          if (s.playlists.some((p) => p.id === playlist.id)) return s;
+          const stillPending = playlist.remoteId ? s.pendingDeletes.some((d) => d.remoteId === playlist.remoteId) : false;
+          // Serverdan allaqachon o'chirilgan bo'lsa — yangi pleylist sifatida qayta yaratiladi
+          const restored: LocalPlaylist =
+            playlist.remoteId && !stillPending ? { ...playlist, remoteId: undefined, dirty: true } : playlist;
+          const next = [...s.playlists];
+          next.splice(Math.max(0, Math.min(next.length, index)), 0, restored);
+          return { playlists: next, pendingDeletes: s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId) };
+        });
+        scheduleSync();
+      },
+
       async syncPlaylists() {
         if (syncing || !(await client.hasTokens())) return;
         syncing = true;
         try {
+          // 1) Kutilayotgan o'chirishlar
+          for (const d of get().pendingDeletes) {
+            try {
+              await api.playlists.remove(d.remoteId);
+              set((s) => ({ pendingDeletes: s.pendingDeletes.filter((x) => x.remoteId !== d.remoteId) }));
+            } catch (e) {
+              // 404 — serverda allaqachon yo'q: ro'yxatdan olib tashlaymiz; boshqa xato — keyingi safar
+              if ((e as { statusCode?: number }).statusCode === 404)
+                set((s) => ({ pendingDeletes: s.pendingDeletes.filter((x) => x.remoteId !== d.remoteId) }));
+              else logger.warn('playlist delete failed', e);
+            }
+          }
           const before = get().playlists;
-          const res = await syncPlaylists(before, api.playlists);
+          const res = await syncPlaylists(before, { ...api.playlists, ignoreRemoteIds: get().pendingDeletes.map((d) => d.remoteId) });
           set((s) => {
             // Sinxronlash davomida qilingan mahalliy o'zgarishlar yo'qolmasin: ular keyingi safar yuboriladi.
             const changedMeanwhile = s.playlists.filter((p) => !before.includes(p));
@@ -174,12 +247,12 @@ export const useLibrary = create<LibraryState>()(
         }
       },
 
-      reset: () => set({ likedIds: [], likedTracks: {}, followedArtistIds: [], history: [], playlists: [], trackCache: {} }),
+      reset: () => set({ likedIds: [], likedTracks: {}, followedArtistIds: [], history: [], playlists: [], pendingDeletes: [], trackCache: {} }),
     }),
     {
       name: 'zornavo.library.v1',
       storage: createJSONStorage(() => kvStorage),
-      partialize: (s) => ({ history: s.history, playlists: s.playlists, trackCache: s.trackCache }),
+      partialize: (s) => ({ history: s.history, playlists: s.playlists, pendingDeletes: s.pendingDeletes, trackCache: s.trackCache }),
     },
   ),
 );

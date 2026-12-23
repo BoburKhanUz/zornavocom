@@ -1,7 +1,8 @@
 import type { PlaySource, TrackSummary } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { StreamInfo } from '@/lib/api/schemas';
-import type { AudioEngineLike } from '@/lib/audio/engine';
+import type { AudioEngineLike, AudioPrefs } from '@/lib/audio/engine';
+import { PRELOAD_LEAD_SEC } from '@/lib/audio/dsp';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 
@@ -28,7 +29,14 @@ export interface PlayerState {
   shuffle: boolean;
   repeat: RepeatMode;
   error: string | null;
+  /** Uyqu taymeri: shu vaqtda (ms, epoch) ijro to'xtaydi. */
+  sleepEndsAt: number | null;
+  /** Uyqu taymeri: joriy trek tugaganda to'xtash. */
+  sleepAtTrackEnd: boolean;
 }
+
+/** Uyqu taymeri: daqiqalar, `'track'` — trek oxirida, `null` — bekor qilish. */
+export type SleepTimerValue = number | 'track' | null;
 
 export interface PlayerActions {
   playQueue(
@@ -55,6 +63,7 @@ export interface PlayerActions {
   move(from: number, to: number): void;
   jumpTo(index: number): Promise<void>;
   clearUpcoming(): void;
+  setSleepTimer(v: SleepTimerValue): void;
 }
 
 export type PlayerStore = PlayerState & PlayerActions;
@@ -69,6 +78,10 @@ export interface PlayerDeps {
   hideExplicit?(): boolean;
   onError?(message: string): void;
   random?(): number;
+  /** Crossfade/gapless sozlamalari (berilmasa — o'chiq). */
+  audioPrefs?(): Pick<AudioPrefs, 'crossfadeSec' | 'gapless'>;
+  /** Uyqu taymeri ijroni to'xtatganda (UI xabari uchun). */
+  onSleep?(): void;
 }
 
 let keySeq = 0;
@@ -99,6 +112,8 @@ export const initialPlayerState: PlayerState = {
   shuffle: false,
   repeat: 'off',
   error: null,
+  sleepEndsAt: null,
+  sleepAtTrackEnd: false,
 };
 
 export function createPlayerStore(
@@ -109,16 +124,68 @@ export function createPlayerStore(
 
   return createStore<PlayerStore>()((set, get) => {
     const current = () => get().queue[get().index]?.track;
+    const prefs = () => deps.audioPrefs?.() ?? { crossfadeSec: 0, gapless: false };
 
-    async function loadIndex(index: number, autoplay = true) {
+    /** Oldindan olingan oqim (gapless/crossfade): navbat elementi kaliti bo'yicha. */
+    let prefetched: { key: string; stream: Promise<StreamInfo> } | null = null;
+    /** Joriy trek uchun oldindan yuklash / erta o'tish bir marta bajariladi. */
+    let preloadedFor: string | null = null;
+    let advancedFor: string | null = null;
+    let sleepTimer: ReturnType<typeof setTimeout> | null = null;
+
+    /** Navbatda keyingi o'rin (repeat/oxirini hisobga olib); yo'q bo'lsa -1. */
+    function upcomingIndex(): number {
+      const { index, queue, repeat } = get();
+      if (repeat === 'one') return -1;
+      if (index + 1 < queue.length) return index + 1;
+      return repeat === 'all' && queue.length > 1 ? 0 : -1;
+    }
+
+    function streamFor(item: QueueItem): Promise<StreamInfo> {
+      if (prefetched?.key === item.key) {
+        const s = prefetched.stream;
+        prefetched = null;
+        return s;
+      }
+      return deps.resolveStream(item.track);
+    }
+
+    /** Trek oxiriga yaqinlashganda: keyingisini oldindan yuklash va (crossfade yoqilgan bo'lsa) erta o'tish. */
+    function nearEnd(position: number) {
+      const { duration, queue, index, isPlaying, sleepAtTrackEnd } = get();
+      const item = queue[index];
+      if (!item || !isPlaying || duration <= 0) return;
+      const { crossfadeSec, gapless } = prefs();
+      if (!crossfadeSec && !gapless) return;
+      const remaining = duration - position;
+      const ni = upcomingIndex();
+      const nextItem = ni >= 0 ? queue[ni] : undefined;
+      if (!nextItem || sleepAtTrackEnd) return;
+      if (remaining <= crossfadeSec + PRELOAD_LEAD_SEC && preloadedFor !== item.key) {
+        preloadedFor = item.key;
+        const stream = deps.resolveStream(nextItem.track);
+        prefetched = { key: nextItem.key, stream };
+        void stream
+          .then((s) => deps.engine.preload?.(s))
+          .catch(() => {
+            if (prefetched?.key === nextItem.key) prefetched = null;
+          });
+      }
+      if (crossfadeSec > 0 && remaining <= crossfadeSec && advancedFor !== item.key) {
+        advancedFor = item.key;
+        void loadIndex(ni, true, Math.min(crossfadeSec, Math.max(1, remaining)));
+      }
+    }
+
+    async function loadIndex(index: number, autoplay = true, crossfadeSec = 0) {
       const item = get().queue[index];
       if (!item) return;
       set({ index, position: 0, duration: item.track.durationSec, error: null, isBuffering: true });
       try {
-        const stream = await deps.resolveStream(item.track);
+        const stream = await streamFor(item);
         // Boshqa trek tanlangan bo'lsa, eskisini yuklamaymiz
         if (get().queue[get().index]?.key !== item.key) return;
-        await deps.engine.load(stream, { autoplay });
+        await deps.engine.load(stream, { autoplay, crossfadeSec });
       } catch (e) {
         const message = e instanceof Error ? e.message : 'stream error';
         set({ error: message, isBuffering: false, isPlaying: false });
@@ -127,7 +194,10 @@ export function createPlayerStore(
     }
 
     deps.engine.setListeners({
-      onTime: (position) => set({ position }),
+      onTime: (position) => {
+        set({ position });
+        nearEnd(position);
+      },
       onDuration: (duration) => set({ duration }),
       onPlaying: (isPlaying) => set({ isPlaying }),
       onBuffering: (isBuffering) => set({ isBuffering }),
@@ -193,6 +263,13 @@ export function createPlayerStore(
       async next(auto = false) {
         const { index, queue, repeat } = get();
         if (queue.length === 0) return;
+        if (auto && get().sleepAtTrackEnd) {
+          // Uyqu taymeri: trek tugadi — to'xtaymiz
+          deps.engine.pause();
+          set({ isPlaying: false, sleepAtTrackEnd: false });
+          deps.onSleep?.();
+          return;
+        }
         if (auto && repeat === 'one') {
           deps.engine.seek(0);
           await deps.engine.play();
@@ -327,6 +404,23 @@ export function createPlayerStore(
 
       clearUpcoming() {
         set((s) => ({ queue: s.queue.slice(0, s.index + 1), originalQueue: null }));
+      },
+
+      setSleepTimer(v) {
+        if (sleepTimer) clearTimeout(sleepTimer);
+        sleepTimer = null;
+        if (v === null) return set({ sleepEndsAt: null, sleepAtTrackEnd: false });
+        if (v === 'track') return set({ sleepEndsAt: null, sleepAtTrackEnd: true });
+        const ms = Math.max(1, v) * 60_000;
+        set({ sleepEndsAt: Date.now() + ms, sleepAtTrackEnd: false });
+        sleepTimer = setTimeout(() => {
+          sleepTimer = null;
+          set({ sleepEndsAt: null });
+          if (get().isPlaying) {
+            get().pause();
+            deps.onSleep?.();
+          }
+        }, ms);
       },
     };
   });

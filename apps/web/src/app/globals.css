@@ -193,6 +193,54 @@
   }
 }
 
+/* Ikonkali tugmalar uchun maslahat (tooltip): hover va klaviatura fokusida, kichik kechikish bilan. */
+.zn-tip-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 70;
+  transform: translate(-50%, 4px);
+  white-space: nowrap;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0.375rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: #27272a;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  color: #fafafa;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 0s linear 120ms;
+}
+.zn-tip[data-tooltip='bottom'] > .zn-tip-label {
+  bottom: auto;
+  top: calc(100% + 6px);
+  transform: translate(-50%, -4px);
+}
+@media (hover: hover) {
+  .zn-tip:hover:not(:disabled) > .zn-tip-label {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition-delay: 450ms;
+  }
+}
+.zn-tip:focus-visible > .zn-tip-label {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -205,6 +253,20 @@
   .eq-bar {
     animation: none;
     transform: scaleY(0.7);
+  }
+}
+
+/* Umumiy chop etish: ilova qobig'i (menyu, pleyer, bildirishnomalar) yashiriladi, kontent oq fonda. */
+@media print {
+  body:not(:has(.legal-print)) {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body:not(:has(.legal-print)) > div {
+    padding: 0 !important;
+  }
+  .zn-tip-label {
+    display: none !important;
   }
 }
 

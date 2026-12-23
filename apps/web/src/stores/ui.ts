@@ -12,6 +12,8 @@ interface UiState {
   fullPlayerOpen: boolean;
   fullPlayerView: 'cover' | 'lyrics' | 'queue';
   paletteOpen: boolean;
+  /** Klaviatura yorliqlari oynasi (`?`). */
+  shortcutsOpen: boolean;
   createPlaylistOpen: boolean;
   /** Yaratilgandan so'ng qo'shiladigan trek */
   createPlaylistTrackId: string | null;
@@ -21,6 +23,7 @@ interface UiState {
   toggleQueue(open?: boolean): void;
   setFullPlayer(open: boolean, view?: UiState['fullPlayerView']): void;
   setPalette(open: boolean): void;
+  setShortcuts(open: boolean): void;
   openCreatePlaylist(trackId?: string | null): void;
   closeCreatePlaylist(): void;
   setChrome(chrome: Partial<PageChrome>): void;
@@ -33,6 +36,7 @@ export const useUi = create<UiState>()((set) => ({
   fullPlayerOpen: false,
   fullPlayerView: 'cover',
   paletteOpen: false,
+  shortcutsOpen: false,
   createPlaylistOpen: false,
   createPlaylistTrackId: null,
   chrome: { title: null, color: null },
@@ -42,6 +46,7 @@ export const useUi = create<UiState>()((set) => ({
   setFullPlayer: (fullPlayerOpen, view) =>
     set((s) => ({ fullPlayerOpen, fullPlayerView: view ?? s.fullPlayerView })),
   setPalette: (paletteOpen) => set({ paletteOpen }),
+  setShortcuts: (shortcutsOpen) => set({ shortcutsOpen }),
   openCreatePlaylist: (trackId = null) =>
     set({ createPlaylistOpen: true, createPlaylistTrackId: trackId }),
   closeCreatePlaylist: () => set({ createPlaylistOpen: false, createPlaylistTrackId: null }),

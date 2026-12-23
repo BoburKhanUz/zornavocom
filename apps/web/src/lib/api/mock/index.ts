@@ -660,6 +660,23 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           type: 'hls' as const,
           quality: 'normal' as const,
           expiresAt: null,
+          // demo: har xil balandlikdagi treklar (normallashtirishni sinash uchun)
+          gainDb: [-3.5, 1.2, -6, 0][(n - 1) % 4]!,
+        };
+      }),
+    entitlements: () =>
+      delay(() => {
+        const user = requireUser();
+        const premium = Boolean(user.premium);
+        return {
+          premium,
+          allFreeMode: false,
+          maxQuality: premium ? ('high' as const) : ('normal' as const),
+          skipLimitPerHour: premium ? null : 6,
+          skipsRemaining: premium ? null : 6,
+          adsEnabled: !premium,
+          offline: { allowed: premium, maxDevices: 3, licenseDays: 30 },
+          hideExplicit: user.hideExplicit,
         };
       }),
 

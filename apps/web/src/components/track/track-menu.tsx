@@ -2,6 +2,8 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronLeft,
   ChevronRight,
   Disc3,
@@ -163,6 +165,28 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
       >
         {liked && authed ? t('unlike') : t('like')}
       </MenuItem>
+      {ctx.onMoveUp && (
+        <MenuItem
+          icon={<ArrowUp />}
+          onSelect={() => {
+            ctx.onMoveUp?.();
+            onClose();
+          }}
+        >
+          {t('moveUp')}
+        </MenuItem>
+      )}
+      {ctx.onMoveDown && (
+        <MenuItem
+          icon={<ArrowDown />}
+          onSelect={() => {
+            ctx.onMoveDown?.();
+            onClose();
+          }}
+        >
+          {t('moveDown')}
+        </MenuItem>
+      )}
       {ctx.onRemove && (
         <MenuItem
           icon={<Trash2 />}

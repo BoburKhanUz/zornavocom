@@ -6,6 +6,8 @@ export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended'
 /** Navbatdagi element: katalog treki + ijro havolasi. */
 export interface QueueItem extends TrackSummary {
   url: string;
+  /** Loudness normallashtirish tavsiyasi (dB, API'dan); offline nusxada yo'q. */
+  gainDb?: number | null;
   /** Navbatdagi noyob kalit (bir trek navbatda ikki marta bo'lishi mumkin). */
   key: string;
 }
@@ -17,6 +19,7 @@ export interface EngineTrack {
   artist: string;
   artwork?: string;
   duration: number;
+  gainDb?: number | null;
 }
 
 export type RemoteAction = 'play' | 'pause' | 'next' | 'previous' | 'stop' | 'seek';
@@ -49,6 +52,8 @@ export interface PlayerEngine {
   pause(): Promise<void>;
   seekTo(seconds: number): Promise<void>;
   setRepeat(mode: RepeatMode): Promise<void>;
+  /** Ovoz balandligini tenglashtirish yoqilgan/o'chirilgan (joriy trekka darhol qo'llanadi). */
+  setNormalize?(enabled: boolean): Promise<void>;
   reset(): Promise<void>;
   subscribe(listener: (e: EngineEvent) => void): () => void;
 }

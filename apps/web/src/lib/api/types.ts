@@ -1,5 +1,7 @@
 import type {
   AcceptedResult,
+  AudioQuality,
+  PlayerEntitlements,
   AppleLogin,
   EmailVerifyResult,
   IdentityInfo,
@@ -50,6 +52,8 @@ export interface UserPatch {
   displayName?: string;
   locale?: Locale;
   hideExplicit?: boolean;
+  /** Afzal audio sifati (`users.preferences`); server tarif chegarasida qo'llaydi. */
+  audioQuality?: AudioQuality | 'auto';
 }
 
 /**
@@ -116,6 +120,8 @@ export interface ZornavoApi {
   chart(period: ChartPeriod): Promise<Chart>;
   search(query: string, opts?: { limit?: number }): Promise<SearchResult>;
   stream(trackId: string): Promise<StreamInfo>;
+  /** Ijro huquqlari (maksimal sifat va h.k.) — `GET /player/entitlements`. */
+  entitlements(): Promise<PlayerEntitlements>;
 
   library: {
     likedTracks(): Promise<TrackSummary[]>;

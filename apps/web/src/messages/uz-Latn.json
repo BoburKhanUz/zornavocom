@@ -62,7 +62,9 @@
     "collections": "Kayfiyatingizga mos",
     "popularArtists": "Mashhur artistlar",
     "browseGenres": "Janrlar boʻyicha",
-    "recentlyPlayed": "Yaqinda tinglaganlaringiz"
+    "recentlyPlayed": "Yaqinda tinglaganlaringiz",
+    "empty": "Hozircha bu yerda hech narsa yoʻq",
+    "emptyHint": "Katalog toʻldirilmoqda. Qidiruv orqali sevimli ijrochilaringizni toping."
   },
   "player": {
     "play": "Tinglash",
@@ -141,7 +143,9 @@
     "unlike": "Sevimlilardan olib tashlash",
     "removeFromPlaylist": "Pleylistdan olib tashlash",
     "moreFor": "{title}: boshqa amallar",
-    "noPlaylists": "Hali pleylistingiz yoʻq"
+    "noPlaylists": "Hali pleylistingiz yoʻq",
+    "moveUp": "Yuqoriga surish",
+    "moveDown": "Pastga surish"
   },
   "artist": {
     "monthlyListeners": "{count} oylik tinglovchi",
@@ -155,7 +159,8 @@
     "verified": "Tasdiqlangan artist",
     "label": "Artist",
     "showMore": "Yana koʻrsatish",
-    "showLess": "Kamroq koʻrsatish"
+    "showLess": "Kamroq koʻrsatish",
+    "noTracks": "Ijrochining qoʻshiqlari hali chiqmagan"
   },
   "album": {
     "type": {
@@ -183,7 +188,10 @@
     "reorderHint": "Qoʻshiqlar tartibini sudrab oʻzgartiring",
     "name": "Pleylist nomi",
     "namePlaceholder": "Masalan: Yoʻl uchun",
-    "createTitle": "Yangi pleylist"
+    "createTitle": "Yangi pleylist",
+    "deleteTitle": "«{title}» pleylistini oʻchirasizmi?",
+    "deleteText": "Pleylist kutubxonangizdan va unga obuna boʻlganlardan butunlay oʻchiriladi. Buni qaytarib boʻlmaydi.",
+    "deleteConfirm": "Oʻchirish"
   },
   "library": {
     "title": "Kutubxona",
@@ -226,13 +234,16 @@
   },
   "genres": {
     "title": "Janrlar",
-    "subtitle": "Har kayfiyatga oʻz musiqasi"
+    "subtitle": "Har kayfiyatga oʻz musiqasi",
+    "empty": "Janrlar hali qoʻshilmagan",
+    "emptyHint": "Tez orada bu yerda janrlar paydo boʻladi."
   },
   "genre": {
     "topTracks": "Eng koʻp tinglanganlar",
     "albums": "Albomlar",
     "artists": "Artistlar",
-    "playlists": "Toʻplamlar"
+    "playlists": "Toʻplamlar",
+    "empty": "Bu janrda hali qoʻshiqlar yoʻq"
   },
   "charts": {
     "title": "Chartlar",
@@ -245,7 +256,9 @@
     "up": "{count} pogʻona yuqoriladi",
     "down": "{count} pogʻona tushdi",
     "same": "Oʻzgarishsiz",
-    "rank": "Oʻrin"
+    "rank": "Oʻrin",
+    "empty": "Reyting hali tayyor emas",
+    "emptyHint": "Tinglashlar yetarli boʻlgach, bu yerda eng mashhur qoʻshiqlar paydo boʻladi."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -282,7 +295,10 @@
       "track": "Keyingi / oldingi qoʻshiq",
       "volume": "Ovozni oshirish / pasaytirish",
       "mute": "Ovozni oʻchirish",
-      "search": "Qidiruv"
+      "search": "Qidiruv",
+      "like": "Qoʻshiqni yoqtirish",
+      "palette": "Tezkor qidiruv",
+      "help": "Yorliqlar roʻyxati"
     },
     "saved": "Saqlandi",
     "security": {
@@ -362,6 +378,28 @@
         "methods": "Tasdiqlash usuli",
         "noMethods": "Tasdiqlash usuli topilmadi. Hisobdan chiqib, qayta kiring."
       }
+    },
+    "shortcutsHint": "Matn kiritilayotganda yorliqlar ishlamaydi. Istalgan joyda «?» — shu roʻyxat.",
+    "saveFailed": "Saqlab boʻlmadi. Qayta urinib koʻring",
+    "normalize": "Ovoz balandligini tenglashtirish",
+    "normalizeHint": "Barcha qoʻshiqlar bir xil balandlikda yangraydi",
+    "gapless": "Pauzasiz ijro",
+    "gaplessHint": "Keyingi qoʻshiq oldindan yuklanadi va oraliqsiz boshlanadi",
+    "crossfade": "Silliq oʻtish (crossfade)",
+    "crossfadeHint": "Qoʻshiq tugashidan oldin keyingisi asta-sekin qoʻshiladi",
+    "off": "Oʻchiq",
+    "seconds": "{count} s",
+    "eq": "Ekvalayzer",
+    "eqHint": "Ovoz uslubini tanlang (ushbu qurilmada saqlanadi)",
+    "eqPresets": {
+      "flat": "Oddiy",
+      "bass": "Kuchli bass",
+      "treble": "Yuqori chastotalar",
+      "vocal": "Vokal",
+      "pop": "Pop",
+      "rock": "Rok",
+      "electronic": "Elektron",
+      "acoustic": "Akustik"
     }
   },
   "auth": {
@@ -717,7 +755,8 @@
     "trackList": "Qoʻshiqlar roʻyxati",
     "playerRegion": "Pleyer",
     "cover": "{title} muqovasi",
-    "nowPlayingIndicator": "Hozir ijro etilmoqda"
+    "nowPlayingIndicator": "Hozir ijro etilmoqda",
+    "pageChanged": "{title} sahifasi ochildi"
   },
   "legal": {
     "terms": "Foydalanish shartlari",
@@ -805,5 +844,24 @@
       "days": "{count, plural, other {# kun oldin}}",
       "yesterday": "kecha"
     }
+  },
+  "sleep": {
+    "title": "Uyqu taymeri",
+    "minutes": "{minutes} daqiqa",
+    "endOfTrack": "Qoʻshiq oxirida",
+    "off": "Taymerni oʻchirish",
+    "set": "Ijro {minutes} daqiqadan keyin toʻxtaydi",
+    "setTrack": "Ijro shu qoʻshiq oxirida toʻxtaydi",
+    "cancelled": "Uyqu taymeri oʻchirildi",
+    "activeMinutes": "Uyqu taymeri: {minutes} daqiqa qoldi",
+    "activeTrack": "Uyqu taymeri: qoʻshiq oxirida",
+    "stopped": "Uyqu taymeri: ijro toʻxtatildi"
+  },
+  "dnd": {
+    "instructions": "Koʻtarish uchun Probel yoki Enter bosing. Strelkalar bilan suring, yana Probel yoki Enter — qoʻyish, Escape — bekor qilish.",
+    "picked": "{title} koʻtarildi, {position}-oʻrinda",
+    "over": "{title} — {position}-oʻrin",
+    "dropped": "{title} {position}-oʻringa qoʻyildi",
+    "cancelled": "{title} — surish bekor qilindi"
   }
 }

@@ -162,6 +162,8 @@ export const clientStreamInfoSchema = z.object({
   type: z.enum(['hls', 'progressive']),
   quality: z.enum(AUDIO_QUALITIES),
   expiresAt: z.string().nullable(),
+  /** Loudness normallashtirish uchun tavsiya etilgan kuchaytirish (dB); null/yo'q — o'lchanmagan. */
+  gainDb: z.number().nullable().optional(),
 });
 export type ClientStreamInfo = z.infer<typeof clientStreamInfoSchema>;
 
@@ -308,6 +310,7 @@ export const CLIENT_ENDPOINTS = {
   playlist: (id: string) => `/playlists/${e(id)}`,
   playlistTracks: (id: string) => `/playlists/${e(id)}/tracks`,
   playlistTrack: (id: string, trackId: string) => `/playlists/${e(id)}/tracks/${e(trackId)}`,
+  playerEntitlements: '/player/entitlements',
   collection: (id: string) => `/collections/${e(id)}`,
   genres: '/genres',
   genre: (id: string) => `/genres/${e(id)}`,

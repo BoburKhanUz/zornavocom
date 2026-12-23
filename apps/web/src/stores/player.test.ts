@@ -17,6 +17,8 @@ const track = (n: number, explicit = false): TrackSummary => ({
 class FakeEngine implements AudioEngineLike {
   events!: EngineEvents;
   loaded: string[] = [];
+  loadOpts: Array<{ autoplay: boolean; crossfadeSec?: number }> = [];
+  preloaded: string[] = [];
   playing = false;
   position = 0;
   volume = 1;
@@ -24,8 +26,12 @@ class FakeEngine implements AudioEngineLike {
   setListeners(e: EngineEvents) {
     this.events = e;
   }
-  async load(stream: { url: string }, opts: { autoplay: boolean }) {
+  async preload(stream: { url: string }) {
+    this.preloaded.push(stream.url);
+  }
+  async load(stream: { url: string }, opts: { autoplay: boolean; crossfadeSec?: number }) {
     this.loaded.push(stream.url);
+    this.loadOpts.push(opts);
     this.position = 0;
     if (opts.autoplay) await this.play();
   }
@@ -219,5 +225,94 @@ describe('player store', () => {
     const out = shuffleKeepingFirst([1, 2, 3, 4, 5], 3, () => 0.5);
     expect(out[0]).toBe(4);
     expect([...out].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('uyqu taymeri, crossfade va gapless', () => {
+  beforeEach(() => {
+    authed = true;
+  });
+
+  it("N daqiqadan keyin ijroni to'xtatadi va bekor qilinadi", async () => {
+    vi.useFakeTimers();
+    try {
+      const onSleep = vi.fn();
+      const store = setup({ onSleep });
+      await store.getState().playQueue(tracks, 0);
+      store.getState().setSleepTimer(15);
+      expect(store.getState().sleepEndsAt).toBeGreaterThan(Date.now());
+      vi.advanceTimersByTime(14 * 60_000);
+      expect(store.getState().isPlaying).toBe(true);
+      vi.advanceTimersByTime(60_000);
+      expect(store.getState().isPlaying).toBe(false);
+      expect(store.getState().sleepEndsAt).toBeNull();
+      expect(onSleep).toHaveBeenCalledOnce();
+
+      await store.getState().play();
+      store.getState().setSleepTimer(5);
+      store.getState().setSleepTimer(null);
+      vi.advanceTimersByTime(10 * 60_000);
+      expect(store.getState().isPlaying).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('"trek oxirida" — keyingi trekka o\'tmay to\'xtaydi', async () => {
+    const store = setup();
+    await store.getState().playQueue(tracks, 0);
+    store.getState().setSleepTimer('track');
+    await store.getState().next(true);
+    expect(store.getState().index).toBe(0);
+    expect(store.getState().isPlaying).toBe(false);
+    expect(store.getState().sleepAtTrackEnd).toBe(false);
+  });
+
+  it("gapless: oxiriga yaqin keyingi trek oldindan yuklanadi va qayta so'ralmaydi", async () => {
+    const resolve = vi.fn(async (t: TrackSummary) => ({
+      url: `stream:${t.title}`,
+      type: 'hls' as const,
+      quality: 'normal' as const,
+      expiresAt: null,
+    }));
+    const store = setup({
+      resolveStream: resolve,
+      audioPrefs: () => ({ crossfadeSec: 0, gapless: true }),
+    });
+    await store.getState().playQueue(tracks, 0);
+    store.setState({ duration: 200 });
+    engine.events.onTime(100);
+    expect(engine.preloaded).toEqual([]);
+    engine.events.onTime(190);
+    engine.events.onTime(191);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(engine.preloaded).toEqual(['stream:Trek 2']);
+    expect(resolve).toHaveBeenCalledTimes(2);
+    await store.getState().next(true);
+    expect(resolve).toHaveBeenCalledTimes(2); // oldindan olingan oqim ishlatildi
+    expect(engine.loaded.at(-1)).toBe('stream:Trek 2');
+  });
+
+  it('crossfade: oxirgi N soniyada keyingi trek crossfade bilan boshlanadi (bir marta)', async () => {
+    const store = setup({ audioPrefs: () => ({ crossfadeSec: 6, gapless: false }) });
+    await store.getState().playQueue(tracks, 0);
+    store.setState({ duration: 200 });
+    engine.events.onTime(195);
+    await vi.waitFor(() => expect(store.getState().index).toBe(1));
+    await vi.waitFor(() => expect(engine.loaded.at(-1)).toBe('stream:Trek 2'));
+    expect(engine.loadOpts.at(-1)).toMatchObject({ autoplay: true, crossfadeSec: 5 });
+    engine.events.onTime(196);
+    expect(engine.loaded).toHaveLength(2);
+  });
+
+  it('crossfade: repeat one va navbat oxirida ishlamaydi', async () => {
+    const store = setup({ audioPrefs: () => ({ crossfadeSec: 6, gapless: true }) });
+    await store.getState().playQueue(tracks.slice(0, 1), 0);
+    store.setState({ duration: 200 });
+    engine.events.onTime(197);
+    await Promise.resolve();
+    expect(engine.loaded).toHaveLength(1);
+    expect(engine.preloaded).toEqual([]);
   });
 });

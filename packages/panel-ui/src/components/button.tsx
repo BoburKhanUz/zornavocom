@@ -29,10 +29,27 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Va
   loading?: boolean;
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, asChild, loading, disabled, children, ...props }, ref) => {
+/**
+ * Faqat ikonkali tugma (`size="icon" | "icon-sm"`) uchun tooltip: `title` berilmagan bo'lsa `aria-label` dan olinadi —
+ * sichqoncha bilan ishlovchilar ham tugma vazifasini ko'radi (ekran o'quvchi uchun `aria-label` o'zi yetarli).
+ */
+export function iconButtonTitle(size: ButtonProps['size'], ariaLabel: unknown, title: unknown): string | undefined {
+  if (typeof title === 'string') return title;
+  if ((size === 'icon' || size === 'icon-sm') && typeof ariaLabel === 'string') return ariaLabel;
+  return undefined;
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, asChild, loading, disabled, children, title, ...props }, ref) => {
   const Comp = asChild ? Slot : 'button';
   return (
-    <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>
+    <Comp
+      ref={ref}
+      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      title={iconButtonTitle(size, props['aria-label'], title)}
+      {...props}
+    >
       {asChild ? (
         children
       ) : (

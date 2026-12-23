@@ -9,10 +9,13 @@ export interface SettingsState {
   hideExplicit: boolean;
   audioQuality: Exclude<AudioQuality, 'lossless'>;
   wifiOnlyDownloads: boolean;
+  /** Ovoz balandligini tenglashtirish (EBU R128 `gainDb`). */
+  normalize: boolean;
   setLocale(l: Locale): void;
   setHideExplicit(v: boolean): void;
   setAudioQuality(q: Exclude<AudioQuality, 'lossless'>): void;
   setWifiOnlyDownloads(v: boolean): void;
+  setNormalize(v: boolean): void;
 }
 
 export const useSettings = create<SettingsState>()(
@@ -22,10 +25,12 @@ export const useSettings = create<SettingsState>()(
       hideExplicit: false,
       audioQuality: 'normal',
       wifiOnlyDownloads: true,
+      normalize: true,
       setLocale: (locale) => set({ locale }),
       setHideExplicit: (hideExplicit) => set({ hideExplicit }),
       setAudioQuality: (audioQuality) => set({ audioQuality }),
       setWifiOnlyDownloads: (wifiOnlyDownloads) => set({ wifiOnlyDownloads }),
+      setNormalize: (normalize) => set({ normalize }),
     }),
     { name: 'zornavo.settings.v1', storage: createJSONStorage(() => kvStorage), version: 1 },
   ),

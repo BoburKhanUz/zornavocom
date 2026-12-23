@@ -218,13 +218,13 @@ export function Sidebar() {
   return (
     <>
       {/* Planshet: ikonkali panel */}
-      <aside className="fixed bottom-[var(--player-h)] left-0 top-0 z-30 hidden w-[var(--sidebar-w-collapsed)] flex-col border-r border-white/[0.06] bg-bg md:flex lg:hidden">
+      <aside className="print:hidden fixed bottom-[var(--player-h)] left-0 top-0 z-30 hidden w-[var(--sidebar-w-collapsed)] flex-col border-r border-white/[0.06] bg-bg md:flex lg:hidden">
         {content(true)}
       </aside>
       {/* Desktop */}
       <aside
         className={cn(
-          'fixed bottom-[var(--player-h)] left-0 top-0 z-30 hidden flex-col border-r border-white/[0.06] bg-bg transition-[width] duration-300 ease-out lg:flex',
+          'print:hidden fixed bottom-[var(--player-h)] left-0 top-0 z-30 hidden flex-col border-r border-white/[0.06] bg-bg transition-[width] duration-300 ease-out lg:flex',
           collapsedLg ? 'w-[var(--sidebar-w-collapsed)]' : 'w-[var(--sidebar-w)]',
         )}
       >

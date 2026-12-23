@@ -22,6 +22,7 @@ import { LyricsView } from './lyrics-view';
 import { NowPlayingMeta } from './now-playing-meta';
 import { ProgressBar } from './progress-bar';
 import { QueueList } from './queue-panel';
+import { SleepTimerButton } from './sleep-timer';
 import { VolumeControl } from './volume-control';
 
 function Like({ track }: { track: TrackSummary }) {
@@ -99,7 +100,7 @@ export function FullPlayer() {
             <div className="text-center text-xs font-bold uppercase tracking-[0.14em] text-white/80">
               {t('nowPlaying')}
             </div>
-            <div className="size-11" />
+            <SleepTimerButton placement="bottom" className="text-white" />
           </div>
 
           <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 gap-6 px-6 pb-6 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14 lg:py-6">
