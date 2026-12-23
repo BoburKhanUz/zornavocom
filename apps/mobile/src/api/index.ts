@@ -29,6 +29,7 @@ import {
   type ClientPlayEvent,
   type ClientPushTokenRegister,
   type EmailLogin,
+  type StepUpRequest,
   type TelegramLogin,
   type UserMe,
   type RetryGiveUpInfo,
@@ -152,6 +153,19 @@ export const api = {
       return r;
     },
     identities: () => client.get(EP.auth.identities, { auth: 'required', schema: z.array(identitySchema) }),
+    /** Qayta tasdiqlash (step-up): parol, SMS, TOTP yoki bog'langan Google/Apple/Telegram. */
+    stepUp: (body: StepUpRequest) => client.post(EP.auth.stepUp, body, { auth: 'required', schema: z.object({ reauthenticatedAt: z.string() }) }),
+    requestStepUpSms: () => client.post(EP.auth.stepUpSms, {}, { auth: 'required', schema: otpRequestResponseSchema }),
+    /** Kirish usullarini bog'lash/uzish (step-up talab qilinadi) — javob: yangilangan ro'yxat. */
+    linkPhoneRequest: (phone: string) => client.post(EP.auth.linkPhoneRequest, { phone }, { auth: 'required', schema: otpRequestResponseSchema }),
+    linkPhoneVerify: (phone: string, code: string) =>
+      client.post(EP.auth.linkPhoneVerify, { phone, code }, { auth: 'required', schema: z.array(identitySchema) }),
+    linkEmail: (email: string, password: string) =>
+      client.post(EP.auth.linkEmail, { email, password }, { auth: 'required', schema: z.array(identitySchema) }),
+    linkGoogle: (idToken: string) => client.post(EP.auth.linkGoogle, { idToken }, { auth: 'required', schema: z.array(identitySchema) }),
+    linkApple: (body: AppleLogin) => client.post(EP.auth.linkApple, body, { auth: 'required', schema: z.array(identitySchema) }),
+    linkTelegram: (payload: TelegramLogin) => client.post(EP.auth.linkTelegram, payload, { auth: 'required', schema: z.array(identitySchema) }),
+    unlinkIdentity: (id: string) => client.del(EP.auth.identity(id), { auth: 'required', schema: z.array(identitySchema) }),
   },
   me: {
     get: () => client.get<UserMe>(EP.me, { auth: 'required', schema: userMeSchema }),

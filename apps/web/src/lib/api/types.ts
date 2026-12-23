@@ -92,6 +92,16 @@ export interface ZornavoApi {
     revokeSession(id: string): Promise<void>;
     revokeOtherSessions(): Promise<RevokeSessionsResult>;
     identities(): Promise<IdentityInfo[]>;
+    /** Step-up uchun SMS kod (akkauntdagi telefon raqamiga). */
+    requestStepUpSms(): Promise<OtpRequestResult>;
+    /** Kirish usullarini bog'lash/uzish (step-up talab qilinadi; javob — yangilangan ro'yxat). */
+    linkPhoneRequest(phone: string): Promise<OtpRequestResult>;
+    linkPhoneVerify(input: { phone: string; code: string }): Promise<IdentityInfo[]>;
+    linkEmail(input: { email: string; password: string }): Promise<IdentityInfo[]>;
+    linkGoogle(input: { idToken: string }): Promise<IdentityInfo[]>;
+    linkApple(input: AppleLogin): Promise<IdentityInfo[]>;
+    linkTelegram(input: TelegramLogin): Promise<IdentityInfo[]>;
+    unlinkIdentity(id: string): Promise<IdentityInfo[]>;
   };
   me(): Promise<UserMe>;
   updateMe(patch: UserPatch): Promise<UserMe>;

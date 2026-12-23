@@ -89,7 +89,7 @@ export function ProviderButton({
   );
 }
 
-const GoogleIcon = (
+export const GoogleIcon = (
   <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
     <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.3-4.7 3.3-8Z" />
     <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23Z" />
@@ -97,7 +97,7 @@ const GoogleIcon = (
     <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4Z" />
   </svg>
 );
-const TelegramIcon = (
+export const TelegramIcon = (
   <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
     <circle cx="12" cy="12" r="11" fill="#29A9EB" />
     <path
@@ -106,20 +106,35 @@ const TelegramIcon = (
     />
   </svg>
 );
-const AppleIcon = (
+export const AppleIcon = (
   <svg viewBox="0 0 24 24" className="size-5" aria-hidden fill="currentColor">
     <path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8a4.9 4.9 0 0 0-4.1 2.5c-1.8 3.1-.5 7.6 1.3 10.1.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.5a10 10 0 0 0 1.4-2.8 4.3 4.3 0 0 1-2.5-4.3ZM14 5.4A4.3 4.3 0 0 0 15 2.2a4.4 4.4 0 0 0-2.9 1.5 4.1 4.1 0 0 0-1 3.1A3.7 3.7 0 0 0 14 5.4Z" />
   </svg>
 );
 
-function GoogleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
-  const t = useTranslations('auth');
+/**
+ * Provayder tugmalari "credential" darajasida: tugma provayderdan xom ma'lumotni (Google ID token, Apple
+ * identityToken, Telegram imzolangan ma'lumot) oladi va `onCredential`ga beradi. Kirish ham, Sozlamalardagi
+ * bog'lash/qayta tasdiqlash ham shu tugmalardan foydalanadi (bir xil integratsiya).
+ */
+export function GoogleCredentialButton({
+  onCredential,
+  onError,
+  label,
+  busy,
+  text = 'continue_with',
+}: {
+  onCredential(idToken: string): void;
+  onError: Fail;
+  label: string;
+  busy?: boolean;
+  text?: 'continue_with' | 'signin_with' | 'signin';
+}) {
   const locale = useLocale();
   const ref = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
   const clientId = getRuntimeConfig().googleClientId;
-  const callbacks = useRef({ onDone, onError });
-  callbacks.current = { onDone, onError };
+  const callbacks = useRef({ onCredential, onError });
+  callbacks.current = { onCredential, onError };
 
   useEffect(() => {
     if (mockMode() || !clientId) return;
@@ -133,12 +148,7 @@ function GoogleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
           ux_mode: 'popup',
           use_fedcm_for_prompt: true,
           callback: ({ credential }) => {
-            if (!credential) return;
-            setBusy(true);
-            api.auth
-              .google({ idToken: credential })
-              .then((s) => callbacks.current.onDone(s), (e: unknown) => callbacks.current.onError(e))
-              .finally(() => setBusy(false));
+            if (credential) callbacks.current.onCredential(credential);
           },
         });
         g.accounts.id.renderButton(ref.current, {
@@ -146,7 +156,7 @@ function GoogleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
           theme: 'filled_black',
           size: 'large',
           shape: 'pill',
-          text: 'continue_with',
+          text,
           logo_alignment: 'center',
           width: Math.min(400, ref.current.offsetWidth || 400),
           locale: locale.startsWith('uz') ? 'uz' : locale,
@@ -156,22 +166,12 @@ function GoogleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
     return () => {
       cancelled = true;
     };
-  }, [clientId, locale]);
+  }, [clientId, locale, text]);
 
   if (mockMode()) {
     return (
-      <ProviderButton
-        icon={GoogleIcon}
-        busy={busy}
-        onClick={() => {
-          setBusy(true);
-          api.auth
-            .google({ idToken: 'mock-google-id-token' })
-            .then(onDone, onError)
-            .finally(() => setBusy(false));
-        }}
-      >
-        {t('google')}
+      <ProviderButton icon={GoogleIcon} busy={busy} onClick={() => onCredential('mock-google-id-token')}>
+        {label}
       </ProviderButton>
     );
   }
@@ -183,19 +183,28 @@ function GoogleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
   );
 }
 
-function AppleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
-  const t = useTranslations('auth');
-  const [busy, setBusy] = useState(false);
+export function AppleCredentialButton({
+  onCredential,
+  onError,
+  label,
+  busy,
+}: {
+  onCredential(body: AppleLogin): void;
+  onError: Fail;
+  label: string;
+  busy?: boolean;
+}) {
+  const [opening, setOpening] = useState(false);
   const clientId = getRuntimeConfig().appleClientId;
   if (!mockMode() && !clientId) return null;
 
   const start = async () => {
-    setBusy(true);
+    if (mockMode()) {
+      onCredential({ identityToken: 'mock-apple-identity-token-000000' });
+      return;
+    }
+    setOpening(true);
     try {
-      if (mockMode()) {
-        onDone(await api.auth.apple({ identityToken: 'mock-apple-identity-token-000000' }));
-        return;
-      }
       await loadScript('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js');
       const apple = (window as ProviderWindow).AppleID;
       if (!apple) throw new Error('AppleID');
@@ -207,39 +216,39 @@ function AppleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
       const body: AppleLogin = { identityToken: r.authorization.id_token, nonce };
       const name = r.user?.name;
       if (name) body.fullName = { givenName: name.firstName ?? null, familyName: name.lastName ?? null };
-      onDone(await api.auth.apple(body));
+      onCredential(body);
     } catch (e) {
       // Foydalanuvchi oynani yopgan bo'lsa (`popup_closed_by_user`) — xato ko'rsatilmaydi.
       if (!(e && typeof e === 'object' && 'error' in e)) onError(e);
     } finally {
-      setBusy(false);
+      setOpening(false);
     }
   };
   return (
-    <ProviderButton icon={AppleIcon} busy={busy} onClick={() => void start()}>
-      {t('apple')}
+    <ProviderButton icon={AppleIcon} busy={busy || opening} onClick={() => void start()}>
+      {label}
     </ProviderButton>
   );
 }
 
-function TelegramSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
-  const t = useTranslations('auth');
+export function TelegramCredentialButton({
+  onCredential,
+  label,
+  busy,
+}: {
+  onCredential(data: TelegramLogin): void;
+  label: string;
+  busy?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
   const bot = getRuntimeConfig().telegramBotName;
-  const callbacks = useRef({ onDone, onError });
-  callbacks.current = { onDone, onError };
+  const callbacks = useRef({ onCredential });
+  callbacks.current = { onCredential };
 
   useEffect(() => {
     const el = ref.current;
     if (mockMode() || !bot || !el) return;
-    (window as ProviderWindow).__zvTelegramAuth = (user) => {
-      setBusy(true);
-      api.auth
-        .telegram(user)
-        .then((s) => callbacks.current.onDone(s), (e: unknown) => callbacks.current.onError(e))
-        .finally(() => setBusy(false));
-    };
+    (window as ProviderWindow).__zvTelegramAuth = (user) => callbacks.current.onCredential(user);
     const script = document.createElement('script');
     script.src = 'https://telegram.org/js/telegram-widget.js?22';
     script.async = true;
@@ -260,20 +269,53 @@ function TelegramSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
       <ProviderButton
         icon={TelegramIcon}
         busy={busy}
-        onClick={() => {
-          setBusy(true);
-          api.auth
-            .telegram({ id: 1, first_name: 'Telegram', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' })
-            .then(onDone, onError)
-            .finally(() => setBusy(false));
-        }}
+        onClick={() =>
+          onCredential({ id: 1, first_name: 'Telegram', username: 'zornavo_demo', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' })
+        }
       >
-        {t('telegram')}
+        {label}
       </ProviderButton>
     );
   }
   if (!bot) return null;
-  return <div ref={ref} className="flex h-11 w-full items-center justify-center" aria-busy={busy || undefined} aria-label={t('telegram')} />;
+  return <div ref={ref} className="flex h-11 w-full items-center justify-center" aria-busy={busy || undefined} aria-label={label} />;
+}
+
+/** Credential → kirish so'rovi (busy holati bilan). */
+function useSubmit<C>(submit: (c: C) => Promise<AuthSession>, onDone: Done, onError: Fail) {
+  const [busy, setBusy] = useState(false);
+  const run = (c: C) => {
+    setBusy(true);
+    submit(c)
+      .then(onDone, onError)
+      .finally(() => setBusy(false));
+  };
+  return { busy, run };
+}
+
+function GoogleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
+  const t = useTranslations('auth');
+  const { busy, run } = useSubmit((idToken: string) => api.auth.google({ idToken }), onDone, onError);
+  return <GoogleCredentialButton label={t('google')} busy={busy} onCredential={run} onError={onError} />;
+}
+
+function AppleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
+  const t = useTranslations('auth');
+  const { busy, run } = useSubmit((body: AppleLogin) => api.auth.apple(body), onDone, onError);
+  return <AppleCredentialButton label={t('apple')} busy={busy} onCredential={run} onError={onError} />;
+}
+
+function TelegramSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
+  const t = useTranslations('auth');
+  const { busy, run } = useSubmit((data: TelegramLogin) => api.auth.telegram(data), onDone, onError);
+  return <TelegramCredentialButton label={t('telegram')} busy={busy} onCredential={run} />;
+}
+
+/** Qaysi provayderlar ko'rsatiladi (sozlangan yoki demo rejim). */
+export function availableProviders() {
+  const c = getRuntimeConfig();
+  const m = mockMode();
+  return { google: m || Boolean(c.googleClientId), apple: m || Boolean(c.appleClientId), telegram: m || Boolean(c.telegramBotName) };
 }
 
 /** Provayderlar bloki. Hech biri sozlanmagan bo'lsa `null` (ajratgich ham ko'rsatilmaydi). */

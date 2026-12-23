@@ -4,6 +4,7 @@ import { CryptoDigestAlgorithm, digestStringAsync, getRandomBytes } from 'expo-c
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import type { AppleLogin, TelegramLogin } from '@zornavo/shared';
 import { api, type LoginResponse } from '@/api';
 import { env } from '@/lib/env';
 import { googleSignInConfig, parseTelegramResult, randomNonce, TELEGRAM_RETURN_URL, telegramAuthUrl } from './social';
@@ -20,14 +21,31 @@ export class SocialCancelled extends Error {
 }
 
 /**
+ * Provayderdan olingan xom ma'lumot bilan nima qilinadi: standart — kirish (`/auth/google` …); Sozlamalarda —
+ * bog'lash (`/auth/link/*`) yoki qayta tasdiqlash (`/auth/step-up`).
+ */
+export interface SocialHandlers<T> {
+  google(idToken: string): Promise<T>;
+  apple(body: AppleLogin): Promise<T>;
+  telegram(payload: TelegramLogin): Promise<T>;
+}
+const loginHandlers: SocialHandlers<LoginResponse> = {
+  google: (idToken) => api.auth.google(idToken),
+  apple: (body) => api.auth.apple(body),
+  telegram: (payload) => api.auth.telegram(payload),
+};
+
+/**
  * Google (expo-auth-session, ID token), Apple (faqat iOS, expo-apple-authentication) va Telegram (OAuth sahifasi +
  * zornavo.com ko'prigi). Har biri API'ga yuboriladigan kirish javobini qaytaradi; imzo/aud/nonce API'da tekshiriladi.
  */
-export function useSocialSignIn() {
+export function useSocialSignIn<T = LoginResponse>(handlers?: SocialHandlers<T>) {
+  // Ishlovchilar bir marta olinadi (chaqiruvchilar doimiy obyekt beradi).
+  const [h] = useState(() => (handlers ?? loginHandlers) as SocialHandlers<T>);
   // Platformaga ID sozlanmagan bo'lsa tugma yashiriladi; hook'ka placeholder (web'da bo'sh ID bilan yiqilmasin).
   const { configured: googleConfigured, hookConfig } = googleSignInConfig(Platform.OS, env);
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest(hookConfig);
-  const pending = useRef<{ resolve: (r: LoginResponse) => void; reject: (e: unknown) => void } | null>(null);
+  const pending = useRef<{ resolve: (r: T) => void; reject: (e: unknown) => void } | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   useEffect(() => {
@@ -41,16 +59,16 @@ export function useSocialSignIn() {
     pending.current = null;
     if (response.type === 'success') {
       const idToken = response.params.id_token ?? response.authentication?.idToken;
-      if (idToken) api.auth.google(idToken).then(p.resolve, p.reject);
+      if (idToken) h.google(idToken).then(p.resolve, p.reject);
       else p.reject(new Error('GOOGLE_NO_ID_TOKEN'));
     } else {
       p.reject(new SocialCancelled());
     }
-  }, [response]);
+  }, [response, h]);
 
   const google = useCallback(
     () =>
-      new Promise<LoginResponse>((resolve, reject) => {
+      new Promise<T>((resolve, reject) => {
         if (!googleConfigured || !request) return reject(new Error('GOOGLE_NOT_READY'));
         pending.current = { resolve, reject };
         void promptAsync().catch(reject);
@@ -58,7 +76,7 @@ export function useSocialSignIn() {
     [googleConfigured, request, promptAsync],
   );
 
-  const apple = useCallback(async (): Promise<LoginResponse> => {
+  const apple = useCallback(async (): Promise<T> => {
     const nonce = randomNonce(getRandomBytes);
     const hashed = await digestStringAsync(CryptoDigestAlgorithm.SHA256, nonce);
     try {
@@ -71,20 +89,20 @@ export function useSocialSignIn() {
         cred.fullName?.givenName || cred.fullName?.familyName
           ? { givenName: cred.fullName.givenName ?? undefined, familyName: cred.fullName.familyName ?? undefined }
           : undefined;
-      return await api.auth.apple({ identityToken: cred.identityToken, nonce, ...(fullName ? { fullName } : {}) });
+      return await h.apple({ identityToken: cred.identityToken, nonce, ...(fullName ? { fullName } : {}) });
     } catch (e) {
       if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw new SocialCancelled();
       throw e;
     }
-  }, []);
+  }, [h]);
 
-  const telegram = useCallback(async (): Promise<LoginResponse> => {
+  const telegram = useCallback(async (): Promise<T> => {
     const res = await WebBrowser.openAuthSessionAsync(telegramAuthUrl(env.telegramBotId), TELEGRAM_RETURN_URL);
     if (res.type !== 'success') throw new SocialCancelled();
     const payload = parseTelegramResult(res.url);
     if (!payload) throw new Error('TELEGRAM_BAD_RESULT');
-    return api.auth.telegram(payload);
-  }, []);
+    return h.telegram(payload);
+  }, [h]);
 
   return {
     available: {

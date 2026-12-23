@@ -47,6 +47,7 @@ import {
   TRACKS,
   ids,
 } from './seed';
+import { createMockIdentityApi, type MockIdentityState } from './identities';
 import { mockLegalDocument } from './legal';
 import { MOCK_MFA_EMAIL } from './constants';
 
@@ -57,7 +58,7 @@ interface MockPlaylist {
   trackIds: string[];
   createdAt: string;
 }
-interface MockDb {
+interface MockDb extends MockIdentityState {
   user: UserMe | null;
   liked: string[];
   playlists: MockPlaylist[];
@@ -287,12 +288,17 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     db.user = user;
     db.failedLogins = 0;
     db.mfaPending = false;
+    // Yangi "sessiya": kirish usullari foydalanuvchidan qayta yig'iladi; kirish step-up hisoblanmaydi (API kabi).
+    db.identities = undefined;
+    db.stepUpAt = undefined;
     save();
     return { user, isNewUser };
   };
   const captchaGate = (needed: boolean, token?: string) => {
     if (needed && !token) fail(403, ERROR_CODES.captchaRequired, 'Captcha required');
   };
+
+  const ids_ = createMockIdentityApi({ state: db, save, requireUser });
 
   return {
     mode: 'mock',
@@ -389,7 +395,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           if (token !== MOCK_EMAIL_TOKEN) fail(400, 'INVALID_EMAIL_TOKEN', 'Invalid token');
           return { status: 'verified' as const, email: db.user?.email ?? 'demo@zornavo.uz' };
         }),
-      stepUp: () => delay(() => (requireUser(), { reauthenticatedAt: new Date().toISOString() })),
+      stepUp: (body) => delay(() => ids_.stepUp(body)),
       // Demo: 2FA kodi MOCK_OTP_CODE yoki tiklash kodi `demo-code`.
       verifyMfa: (code) =>
         delay(() => {
@@ -447,7 +453,15 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         }),
       revokeSession: () => delay(() => void requireUser()),
       revokeOtherSessions: () => delay(() => (requireUser(), { revoked: 0 })),
-      identities: () => delay(() => (requireUser(), [])),
+      identities: () => delay(() => ids_.identities()),
+      requestStepUpSms: () => delay(() => ids_.requestStepUpSms()),
+      linkPhoneRequest: (phone) => delay(() => ids_.linkPhoneRequest(phone)),
+      linkPhoneVerify: (input) => delay(() => ids_.linkPhoneVerify(input)),
+      linkEmail: (input) => delay(() => ids_.linkEmail(input)),
+      linkGoogle: () => delay(() => ids_.linkGoogle()),
+      linkApple: () => delay(() => ids_.linkApple()),
+      linkTelegram: (input) => delay(() => ids_.linkTelegram(input)),
+      unlinkIdentity: (id) => delay(() => ids_.unlinkIdentity(id)),
     },
     me: () => delay(() => requireUser()),
     updateMe: (patch) =>

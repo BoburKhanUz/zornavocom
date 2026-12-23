@@ -318,14 +318,17 @@ export class AuthController {
   @Post('link/phone/request')
   @HttpCode(200)
   @ApiZodBody(phoneOtpRequestSchema)
+  @ApiZodResponse(otpRequestResultSchema)
   async linkPhoneRequest(@CurrentUser() user: AuthUser, @ZodBody(phoneOtpRequestSchema) body: PhoneOtpRequest, @Req() req: FastifyRequest) {
     return { sent: true as const, ...(await this.auth.requestLinkPhoneOtp(user, body.phone, req)) };
   }
 
   @ApiBearerAuth()
   @StepUp()
+  @Throttle(AUTH_THROTTLE)
   @Post('link/phone/verify')
   @HttpCode(200)
+  @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(linkPhoneVerifySchema)
   linkPhone(@CurrentUser() user: AuthUser, @ZodBody(linkPhoneVerifySchema) body: z.infer<typeof linkPhoneVerifySchema>, @Req() req: FastifyRequest) {
     return this.auth.linkPhone(user, body.phone, body.code, req);
@@ -333,8 +336,10 @@ export class AuthController {
 
   @ApiBearerAuth()
   @StepUp()
+  @Throttle(AUTH_THROTTLE)
   @Post('link/email')
   @HttpCode(200)
+  @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(linkEmailSchema)
   linkEmail(@CurrentUser() user: AuthUser, @ZodBody(linkEmailSchema) body: z.infer<typeof linkEmailSchema>, @Req() req: FastifyRequest) {
     return this.auth.linkEmail(user, body.email, body.password, req);
@@ -342,8 +347,10 @@ export class AuthController {
 
   @ApiBearerAuth()
   @StepUp()
+  @Throttle(AUTH_THROTTLE)
   @Post('link/google')
   @HttpCode(200)
+  @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(googleLoginSchema)
   linkGoogle(@CurrentUser() user: AuthUser, @ZodBody(googleLoginSchema) body: GoogleLogin, @Req() req: FastifyRequest) {
     return this.auth.linkGoogle(user, body.idToken, req);
@@ -351,8 +358,10 @@ export class AuthController {
 
   @ApiBearerAuth()
   @StepUp()
+  @Throttle(AUTH_THROTTLE)
   @Post('link/telegram')
   @HttpCode(200)
+  @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(telegramLoginSchema)
   linkTelegram(@CurrentUser() user: AuthUser, @ZodBody(telegramLoginSchema) body: TelegramLogin, @Req() req: FastifyRequest) {
     return this.auth.linkTelegram(user, body, req);
@@ -360,8 +369,10 @@ export class AuthController {
 
   @ApiBearerAuth()
   @StepUp()
+  @Throttle(AUTH_THROTTLE)
   @Post('link/apple')
   @HttpCode(200)
+  @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(appleLoginSchema)
   linkApple(@CurrentUser() user: AuthUser, @ZodBody(appleLoginSchema) body: AppleLogin, @Req() req: FastifyRequest) {
     return this.auth.linkApple(user, body, req);
@@ -369,7 +380,9 @@ export class AuthController {
 
   @ApiBearerAuth()
   @StepUp()
+  @Throttle(AUTH_THROTTLE)
   @Delete('identities/:id')
+  @ApiZodResponse(z.array(identitySchema))
   unlink(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @Req() req: FastifyRequest) {
     return this.auth.unlinkIdentity(user, id, requestMeta(req));
   }
@@ -449,6 +462,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @Throttle(AUTH_THROTTLE)
   @Post('step-up')
   @HttpCode(200)
   @ApiZodBody(stepUpSchema)

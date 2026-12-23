@@ -255,6 +255,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "STATEMENT_REQUIRED": "Эътироз матнини ёзинг (камида 10 белги)",
   "STEP_UP_REQUIRED": "Бу амал учун қайта тасдиқлаш керак",
   "STEP_UP_REQUIRES_TOTP": "Тасдиқлаш учун 2FA коди керак",
+  "STEP_UP_UNAVAILABLE": "Қайта тасдиқлаш вақтинча ишламаяпти. Бироздан сўнг уриниб кўринг",
   "STUDENT_VERIFICATION_REQUIRED": "Талаба тарифи учун талабаликни тасдиқланг",
   "SUPER_ADMIN_REQUIRED": "Бу амални фақат супер админ тасдиқлайди",
   "TAKEDOWN_ALREADY_OPEN": "Бу контент бўйича олиб ташлаш сўрови аллақачон очиқ",

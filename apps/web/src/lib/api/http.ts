@@ -289,6 +289,15 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       revokeOtherSessions: () =>
         request(EP.auth.sessions, { method: 'DELETE', schema: revokeSessionsResultSchema }),
       identities: () => request(EP.auth.identities, { schema: z.array(identitySchema) }),
+      requestStepUpSms: () => request(EP.auth.stepUpSms, { method: 'POST', body: {}, schema: otpRequestResultSchema }),
+      linkPhoneRequest: (phone) =>
+        request(EP.auth.linkPhoneRequest, { method: 'POST', body: { phone }, schema: otpRequestResultSchema }),
+      linkPhoneVerify: (body) => request(EP.auth.linkPhoneVerify, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkEmail: (body) => request(EP.auth.linkEmail, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkGoogle: (body) => request(EP.auth.linkGoogle, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkApple: (body) => request(EP.auth.linkApple, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkTelegram: (body) => request(EP.auth.linkTelegram, { method: 'POST', body, schema: z.array(identitySchema) }),
+      unlinkIdentity: (id) => request(EP.auth.identity(id), { method: 'DELETE', schema: z.array(identitySchema) }),
     },
     me: () => request(EP.me, { schema: userMeSchema }),
     updateMe: (patch) => request(EP.me, { method: 'PATCH', body: patch, schema: userMeSchema }),
