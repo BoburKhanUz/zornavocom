@@ -13,7 +13,7 @@ overrides:
 
 patchedDependencies:
   react-native-track-player@4.1.2:
-    hash: f61c5216018c035f5ea697849cfe2c52fcc91710847843d28dedb38b021544f7
+    hash: 803081ff8ef62bfc3b94ea786a9b577eee740c6205ccd062b341e2f30241b3a0
     path: patches/react-native-track-player@4.1.2.patch
 
 importers:
@@ -408,7 +408,7 @@ importers:
         version: 4.31.0(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       react-native-track-player:
         specifier: 4.1.2
-        version: 4.1.2(patch_hash=f61c5216018c035f5ea697849cfe2c52fcc91710847843d28dedb38b021544f7)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+        version: 4.1.2(patch_hash=803081ff8ef62bfc3b94ea786a9b577eee740c6205ccd062b341e2f30241b3a0)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       react-native-web:
         specifier: ^0.21.4
         version: 0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -16387,7 +16387,7 @@ snapshots:
       tinyglobby: 0.2.17
       unrs-resolver: 1.13.0
     optionalDependencies:
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.77.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.77.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
@@ -20518,7 +20518,7 @@ snapshots:
       react-native: 0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)
       warn-once: 0.1.1
 
-  react-native-track-player@4.1.2(patch_hash=f61c5216018c035f5ea697849cfe2c52fcc91710847843d28dedb38b021544f7)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+  react-native-track-player@4.1.2(patch_hash=803081ff8ef62bfc3b94ea786a9b577eee740c6205ccd062b341e2f30241b3a0)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)

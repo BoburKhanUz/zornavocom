@@ -159,8 +159,7 @@ jobs:
           echo "Ilova ishlab turibdi ✓"
 
       # Asosiy ekranlarning suratlari (o'zbek tilida): deep link orqali ochiladi + pleyer.
-      - name: Ekran suratlari
-        continue-on-error: true
+      - name: Ekran suratlari (kirish + ijro; yiqilsa — qizil)
         timeout-minutes: 12
         env:
           PKG: com.zornavo.app.preview
@@ -202,8 +201,8 @@ jobs:
           "$ADB" shell input keyevent KEYCODE_POWER; sleep 2; "$ADB" shell input keyevent KEYCODE_WAKEUP; shot 22-qulf-ekrani 3
           "$ADB" logcat -d -v time > shots-logcat.txt || true
           "$ADB" logcat -b crash -d -v time > crash-logcat.txt || true
-          if [ -s crash-logcat.txt ]; then echo "::warning::Suratlar paytida ilova yiqildi"; head -80 crash-logcat.txt; fi
           ls -la shots
+          if [ -s crash-logcat.txt ]; then echo "::error::Kirish/ijro paytida ilova yiqildi"; head -80 crash-logcat.txt; exit 1; fi
 
       - name: Smoke natijalari
         if: always()
