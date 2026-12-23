@@ -163,12 +163,18 @@ export function Header() {
             <LogoMark className="size-8" />
           </Link>
         ) : (
-          <IconButton label={t('back')} onClick={() => router.back()} className="-ml-1 bg-black/30">
+          <IconButton
+            tooltip="bottom"
+            label={t('back')}
+            onClick={() => router.back()}
+            className="-ml-1 bg-black/30"
+          >
             <ChevronLeft className="size-6" aria-hidden />
           </IconButton>
         )}
       </div>
       <IconButton
+        tooltip="bottom"
         label={t('back')}
         onClick={() => router.back()}
         size="sm"
@@ -208,6 +214,7 @@ export function Header() {
 
       <div className="ml-auto flex items-center gap-1.5 md:ml-0">
         <IconButton
+          tooltip="bottom"
           label={t('searchShortcut', { shortcut: 'Ctrl+K' })}
           onClick={() => setPalette(true)}
           className={cn('md:hidden', isSearch && 'hidden')}
