@@ -1,4 +1,5 @@
 'use client';
+import { openSignedUrl } from '@/lib/open-signed-url';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Eye, EyeOff, ExternalLink, FileImage, FileText, Lock, Mic2, PencilLine, X } from 'lucide-react';
@@ -88,16 +89,9 @@ export function ApplicationReviewSheet({ app, onClose }: { app: ReviewApplicatio
   const openDoc = async (assetId: string) => {
     if (!(await stepUp('partners.decrypt'))) return;
     setBusy(`doc:${assetId}`);
-    // Popup bloklanmasligi uchun oyna bosish vaqtida ochiladi, havola kelgach yo'naltiriladi.
-    const w = window.open('about:blank', '_blank');
     try {
-      const { url } = await gapsApi().applicationDocumentUrl(app.id, assetId);
-      if (w) {
-        w.opener = null;
-        w.location.href = url;
-      } else window.open(url, '_blank', 'noopener,noreferrer');
+      await openSignedUrl(() => gapsApi().applicationDocumentUrl(app.id, assetId));
     } catch (e) {
-      w?.close();
       toast.error(errorText(e, t));
     } finally {
       setBusy(null);

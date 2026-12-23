@@ -99,10 +99,10 @@ export class PartnersAdminService {
   async documentUrl(id: string, assetId: string, user: AuthUser) {
     const a = await this.prisma.partnerApplication.findUnique({ where: { id }, select: { documentAssetIds: true } });
     if (!a || !a.documentAssetIds.includes(assetId)) throw Errors.notFound('Hujjat topilmadi');
-    const asset = await this.prisma.mediaAsset.findFirst({ where: { id: assetId, deletedAt: null }, select: { storageKey: true, originalFilename: true } });
+    const asset = await this.prisma.mediaAsset.findFirst({ where: { id: assetId, deletedAt: null }, select: { storageKey: true, originalFilename: true, mimeType: true } });
     if (!asset) throw Errors.notFound('Hujjat topilmadi');
     await this.audit.log({ actorUserId: user.id, action: 'partner.application.document', entityType: 'partner_application', entityId: id, meta: { assetId } });
-    return this.files.downloadUrl(asset.storageKey, asset.originalFilename);
+    return this.files.downloadUrl(asset.storageKey, asset.originalFilename, 60, asset.mimeType);
   }
 
   /** Tasdiq: artist (yoki leybl) yaratiladi/bog'lanadi, ariza egasi owner bo'ladi va tegishli rol oladi. */

@@ -153,10 +153,10 @@ export class SupportPrivacyService {
   /** Ilovani yuklab olish: faqat murojaatga biriktirilgan (yoki shu xodim yuklagan) fayl, 60 soniyalik havola, audit. */
   async attachmentUrl(ticketId: string, assetId: string, user: AuthUser) {
     const msg = await this.prisma.ticketMessage.findFirst({ where: { ticketId, attachmentAssetIds: { has: assetId } }, select: { id: true } });
-    const asset = await this.prisma.mediaAsset.findFirst({ where: { id: assetId, bucket: this.files.bucket, deletedAt: null }, select: { storageKey: true, originalFilename: true, uploadedById: true } });
+    const asset = await this.prisma.mediaAsset.findFirst({ where: { id: assetId, bucket: this.files.bucket, deletedAt: null }, select: { storageKey: true, originalFilename: true, uploadedById: true, mimeType: true } });
     if (!asset || (!msg && asset.uploadedById !== user.id)) throw Errors.notFound('Ilova topilmadi');
     await this.audit.log({ actorUserId: user.id, action: 'support.attachment.download', entityType: 'support_ticket', entityId: ticketId, meta: { assetId } });
-    return this.files.downloadUrl(asset.storageKey, asset.originalFilename);
+    return this.files.downloadUrl(asset.storageKey, asset.originalFilename, 60, asset.mimeType);
   }
 
   // ------------------------------------------------------------------ maxfiylik so'rovlari

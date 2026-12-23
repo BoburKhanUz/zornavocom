@@ -556,7 +556,7 @@ export const contractSignatureSchema = z.object({
   pdfReady: z.boolean(),
 });
 export type ContractSignatureInfo = z.infer<typeof contractSignatureSchema>;
-export const signedUrlSchema = z.object({ url: z.string().url(), expiresAt: z.string() });
+export const signedUrlSchema = z.object({ url: z.string().url(), expiresAt: z.string(), disposition: z.enum(['inline', 'attachment']).optional() });
 
 // =====================================================================
 // Statistika va daromad

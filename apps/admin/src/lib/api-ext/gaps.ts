@@ -29,6 +29,8 @@ export interface EnrolmentToken {
 export interface SignedUrl {
   url: string;
   expiresAt: string;
+  /** I-7: `inline` — brauzer ko'rsatadi (PDF/rasm); `attachment` — yuklab olinadi. */
+  disposition?: 'inline' | 'attachment';
 }
 export interface ApplicationFile {
   id: string;
