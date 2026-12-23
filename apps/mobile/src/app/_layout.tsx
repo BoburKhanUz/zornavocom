@@ -18,6 +18,7 @@ import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { ToastHost } from '@/components/ui/ToastHost';
 import { i18n, setLocale } from '@/i18n';
 import { logger } from '@/lib/logger';
+import { setObservabilityUser } from '@/lib/observability';
 import { getOfflineStore } from '@/lib/offline';
 import { useDownloads } from '@/lib/offline/downloads';
 import { listenNotificationOpens, syncPushToken } from '@/lib/push';
@@ -50,6 +51,9 @@ const PUSH_OPEN_DEPS = {
 /** Bir martalik global obunalar (ilova ishga tushganda). */
 function useAppWiring() {
   const status = useAuth((s) => s.status);
+  // Xatolarni kuzatish: faqat ichki foydalanuvchi id (telefon/email emas).
+  const userId = useAuth((s) => s.user?.id);
+  useEffect(() => setObservabilityUser(userId ?? null), [userId]);
   const mfaPending = useAuth((s) => s.mfaPending);
   const pathname = usePathname();
 

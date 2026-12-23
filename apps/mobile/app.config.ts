@@ -19,6 +19,16 @@ const name = APP_ENV === 'production' ? 'Zornavo' : APP_ENV === 'preview' ? 'Zor
 
 const BG = '#09090b';
 
+/**
+ * Ixtiyoriy: Sentry/GlitchTip uchun source map yuklash (EAS build). SENTRY_ORG va SENTRY_PROJECT berilganda
+ * `@sentry/react-native/expo` plagini qo'shiladi; SENTRY_AUTH_TOKEN (EAS secret) va o'z serverimiz uchun SENTRY_URL
+ * plagin/CLI tomonidan muhitdan o'qiladi. Batafsil: docs/OBSERVABILITY.md.
+ */
+const SENTRY_PLUGIN: [string, Record<string, string | undefined>][] =
+  process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+    ? [['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT, url: process.env.SENTRY_URL || undefined }]]
+    : [];
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name,
@@ -95,6 +105,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     './plugins/with-track-player',
+    ...SENTRY_PLUGIN,
   ],
   experiments: { typedRoutes: false },
   extra: { appEnv: APP_ENV },

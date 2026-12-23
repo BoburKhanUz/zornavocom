@@ -1,8 +1,11 @@
 /* eslint-disable no-console */
 /**
  * Yagona logger. Produksiya build'ida debug/info jim — tokenlar, telefon raqamlar va
- * so'rov tanalari hech qachon loglanmaydi. Xatolar keyinchalik Sentry'ga uzatiladi.
+ * so'rov tanalari hech qachon loglanmaydi. Xatolar kuzatuv tizimiga (Sentry/GlitchTip, `observability.ts`) uzatiladi —
+ * DSN bo'sh bo'lsa hech narsa yuborilmaydi; yuborilganda ham PII tozalanadi.
  */
+import { reportError } from './observability';
+
 const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
 
 const noop = () => {};
@@ -13,7 +16,7 @@ export const logger = {
   warn: isDev ? (...args: unknown[]) => console.warn('[zornavo]', ...args) : noop,
   error: (message: string, error?: unknown) => {
     if (isDev) console.error('[zornavo]', message, error);
-    // TODO: Sentry.captureException(error, { extra: { message } })
+    reportError(message, error);
   },
 };
 
