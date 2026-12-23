@@ -101,9 +101,41 @@ qaytaradi. `src/features/offlineDownloads.ts` + `src/lib/offline/hls.ts`:
 4. Segmentlar (4 parallel) → AES-128-CBC ochish (IV: aniq yoki media-sequence) → MPEG-TS demux → AAC → **M4A** (MP4,
    to'liq sample jadvali, `moov` oldinda) → AES-256-GCM (qurilma kaliti) bilan bitta `offline/<trackId>.zdl` fayl.
 5. Har qanday xatoda hech narsa saqlanmaydi va serverdagi litsenziya bo'shatiladi (qurilma limiti band qolmaydi).
-6. Ijro: litsenziya muddati ichida `openForPlayback` vaqtinchalik shifrsiz `.m4a` ni kesh papkasiga yozadi
-   (`release` / ishga tushishda `purgeTemp`). Muddat o'tgan bo'lsa — `OFFLINE_LICENSE_EXPIRED`, onlayn stream'ga qaytadi.
+6. Ijro: navbatda offline trek `zornavo-offline:<trackId>` belgisi bilan turadi; shifrsiz nusxa faqat trek ijro
+   oynasiga kirganda ochiladi (quyidagi bo'lim). Muddat o'tgan bo'lsa — `OFFLINE_LICENSE_EXPIRED`, onlayn stream'ga qaytadi.
 7. Ilova ochilganda `POST /downloads/validate`: `valid` — muddat yangilanadi, `revoked`/javobda yo'q — fayl o'chiriladi.
+
+### Offline: vaqtinchalik shifrsiz nusxa (qolgan xavf va native modul rejasi)
+
+react-native-track-player faqat URL (fayl yoki HTTP) qabul qiladi, shuning uchun native modulsiz ijro paytida
+shifrsiz nusxa diskda bo'lishi shart. Uni minimallashtirish (`src/lib/offline/store.ts`, `playbackWindow.ts`,
+`src/features/offlinePlayback.ts`, test: `src/__tests__/offlinePlayback.test.ts`):
+
+- **Joy:** ilovaning shaxsiy kesh papkasi (`Paths.cache/offline-tmp/`, iOS sandbox / Android `cacheDir` — boshqa
+  ilovalar o'qiy olmaydi, iCloud/Google zaxirasiga kirmaydi).
+- **Nom:** tasodifiy 128-bit hex (`<32 hex>.m4a`) — fayl nomidan trek aniqlanmaydi. Ochilgandan keyin xotiradagi
+  shifrsiz bufer nol bilan tozalanadi.
+- **Oyna:** bir vaqtda faqat joriy + keyingi trek (uzilishsiz o'tish uchun). Navbat qo'yilganda boshqa treklar
+  OCHILMAYDI; trek almashganda oynadan chiqqan nusxa darhol o'chiriladi va navbatda belgiga qaytadi; ixtiyoriy trekka
+  sakrashda nusxa o'tishdan oldin ochiladi (`PlayerStoreDeps.prepare`).
+- **To'xtatish / chiqish:** navbat tozalanganda (`reset`, logout) — barcha nusxalar o'chiriladi.
+- **Fon:** ilova fonga o'tganda ijro to'xtab turgan bo'lsa — barcha nusxalar o'chiriladi; davom ettirilganda joriy
+  trek qayta ochiladi va pozitsiya tiklanadi. Fonda ijro davom etayotgan bo'lsa joriy + keyingi qoladi (aks holda
+  lock screen'dan keyingi trekka o'tish ishlamaydi).
+- **Ishga tushish:** `purgeTemp` oldingi sessiyadan (ilova o'ldirilgan/qulagan) qolgan barcha fayllarni o'chiradi.
+
+**Qolgan xavf:** ijro paytida (va fonda ijro davom etayotganda) 1–2 ta shifrsiz `.m4a` ilova keshida turadi.
+Root/jailbreak qurilmada yoki ilova sandbox'iga kirish imkoni bo'lganda (debuggable build, `adb run-as`) foydalanuvchi
+shu vaqt oralig'ida faylni nusxalab olishi mumkin (kesh zaxiraga kirmaydi). Ilova kutilmaganda yopilsa
+fayl keyingi ishga tushishgacha qoladi.
+
+**Native modul rejasi (keyingi bosqich, hozir qilinmagan):**
+1. iOS: `AVAssetResourceLoaderDelegate` bilan maxsus sxema (`zornavo-offline://<trackId>`) — `.zdl` bloklari
+   so'ralgan bayt oralig'i bo'yicha xotirada AES-GCM bilan ochiladi (seek uchun fayl chunk'li GCM formatiga o'tkaziladi).
+2. Android: ExoPlayer/Media3 `DataSource` (KotlinAudio `DataSource.Factory` almashtiriladi), xuddi shu chunk formati.
+3. Kalit: secure-store'dagi qurilma kaliti native tarafga faqat xotirada uzatiladi. Belgi (`zornavo-offline:`) va
+   `PlayerStoreDeps.prepare` interfeysi saqlanadi — native modul tayyor bo'lganda `prepare` shunchaki sxema URL'ini qaytaradi,
+   `offline-tmp/` umuman ishlatilmaydi. Mavjud `.zdl` fayllar bir martalik migratsiya bilan chunk formatiga o'tkaziladi.
 
 **Nega lokal HLS emas, M4A.** react-native-track-player 4.x iOS'da AVAssetResourceLoader hook bermaydi: lokal
 shifrlangan HLS uchun kalitni `file://` orqali berish kerak bo'lardi (kontent kaliti diskda shifrsiz) yoki alohida native
@@ -114,8 +146,6 @@ trek uchun bir necha soniya) va ijro paytida keshdagi vaqtinchalik shifrsiz nusx
 native resource-loader / ExoPlayer `DataSource` — shifrni xotirada ochadi; `rewritePlaylist` shu variant uchun tayyor.
 Cheklovlar: faqat AES-128 (SAMPLE-AES va `EXT-X-BYTERANGE` — `UNSUPPORTED_FORMAT`/`PLAYLIST_INVALID`), MPEG-TS
 segmentlar (worker aynan shunday chiqaradi).
-  Ijro uchun vaqtinchalik ochilgan fayl ilova keshida turadi va ishga tushishda tozalanadi
-  (TODO: native decrypting proxy orqali diskka ochiq yozmaslik).
 - Turnstile: OTP so'rovi `CAPTCHA_REQUIRED` qaytarsa `(auth)/captcha` ochiladi — WebView faqat
   `challenges.cloudflare.com` ga ruxsat beradi, CSP bilan; token `X-Captcha-Token` sarlavhasida yuboriladi.
 - Produksiyada `console.log/info/debug` o'chiriladi; telefon raqamlar loglarda maskalanadi.

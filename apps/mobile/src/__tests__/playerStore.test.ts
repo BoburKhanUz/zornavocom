@@ -19,6 +19,7 @@ function fakeEngine() {
     rebuildAround: rec('rebuildAround') as PlayerEngine['rebuildAround'],
     add: rec('add') as PlayerEngine['add'],
     remove: rec('remove') as PlayerEngine['remove'],
+    replace: rec('replace') as PlayerEngine['replace'],
     move: rec('move') as PlayerEngine['move'],
     skipTo: rec('skipTo') as PlayerEngine['skipTo'],
     play: rec('play') as PlayerEngine['play'],

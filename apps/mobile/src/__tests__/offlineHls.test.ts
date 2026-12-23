@@ -290,9 +290,12 @@ describe('offline HLS download state machine', () => {
     const plain = await h.store.read(T1);
     expect(topBoxes(plain).map((b) => b.type)).toEqual(['ftyp', 'moov', 'mdat']);
     const uri = await h.store.openForPlayback(T1);
-    expect(uri).toBe(`file:///cache/offline-tmp/${T1}.m4a`);
+    // Tasodifiy nom (trek ID'si fayl tizimida ko'rinmaydi).
+    expect(uri).toMatch(/^file:\/\/\/cache\/offline-tmp\/[0-9a-f]{32}\.m4a$/);
+    const tmp = uri.replace('file:///cache/', '');
+    expect(h.fs.files.has(tmp)).toBe(true);
     h.store.release(T1);
-    expect(h.fs.files.has(`offline-tmp/${T1}.m4a`)).toBe(false);
+    expect(h.fs.files.has(tmp)).toBe(false);
   });
 
   it('does not request the key when the licence has expired or is not active', async () => {

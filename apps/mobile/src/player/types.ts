@@ -41,6 +41,8 @@ export interface PlayerEngine {
   rebuildAround(before: EngineTrack[], after: EngineTrack[]): Promise<void>;
   add(tracks: EngineTrack[], insertBeforeIndex?: number): Promise<void>;
   remove(index: number): Promise<void>;
+  /** Navbatdagi element manbasini almashtirish (offline nusxa ochilganda/yopilganda). Joriy trek bo'lsa — qayta yuklanadi. */
+  replace(index: number, track: EngineTrack): Promise<void>;
   move(from: number, to: number): Promise<void>;
   skipTo(index: number): Promise<void>;
   play(): Promise<void>;

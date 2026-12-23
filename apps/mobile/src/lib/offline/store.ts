@@ -4,9 +4,11 @@ import { decryptBytes, encryptBytes, type KeyProvider, type RandomBytes } from '
  * Offline yuklab olishlar ombori (server litsenziyasi: features/offlineDownloads). Fayllar faqat shifrlangan holda
  * ilovaning shaxsiy papkasida saqlanadi va faqat ilova ichida ochiladi.
  *
- * Ijro uchun `openForPlayback` vaqtinchalik shifrsiz nusxani ilova kesh papkasiga yozadi va
- * `release` bilan o'chiriladi. TODO(native): to'liq himoya uchun shifrni xotirada ochadigan
- * lokal proksi yoki native AVAssetResourceLoader/ExoPlayer DataSource moduli kerak.
+ * Ijro uchun `openForPlayback` vaqtinchalik shifrsiz nusxani ilovaning SHAXSIY kesh papkasiga (`offline-tmp/`)
+ * TASODIFIY nom bilan yozadi (fayl nomidan trek aniqlanmaydi). Bir vaqtda faqat ijro oynasidagi (joriy + keyingi)
+ * treklar ochiq turadi: qolganlari `releaseAllExcept`/`releaseAll` bilan darhol o'chiriladi (trek almashganda,
+ * to'xtatilganda, ilova fonga o'tganda — `features/offlinePlayback.ts`), ishga tushishda `purgeTemp` hammasini tozalaydi.
+ * Qolgan xavf va native modul rejasi: apps/mobile/README.md → "Offline: vaqtinchalik shifrsiz nusxa".
  */
 export interface OfflineFs {
   write(path: string, bytes: Uint8Array): Promise<void>;
@@ -51,7 +53,17 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
     if (!SAFE_ID.test(id)) throw new Error('INVALID_TRACK_ID');
     return `${DATA_DIR}/${id}.zdl`;
   };
-  const tmpPath = (id: string) => `${TMP_DIR}/${id}.m4a`;
+  /** Tasodifiy 128-bit nom: trek ID'si fayl tizimida ko'rinmaydi va oldingi nusxa nomini taxmin qilib bo'lmaydi. */
+  const randomTmpPath = () => `${TMP_DIR}/${[...deps.random(16)].map((b) => b.toString(16).padStart(2, '0')).join('')}.m4a`;
+  /** Ochiq vaqtinchalik nusxalar: trackId → yo'l. */
+  const open = new Map<string, string>();
+  const dropTmp = (path: string) => {
+    try {
+      if (deps.fs.exists(path)) deps.fs.remove(path);
+    } catch {
+      // Fayl allaqachon o'chirilgan yoki band — ishga tushishdagi purgeTemp tozalaydi.
+    }
+  };
   /** Manifest (litsenziya muddatlari) diskda saqlanadi — ilova qayta ochilganda offline ijro ishlashi uchun. */
   const persist = async () => {
     await deps.fs.write(MANIFEST, new TextEncoder().encode(JSON.stringify([...manifest.values()])));
@@ -104,14 +116,38 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
       const key = await deps.keys.getKey();
       return decryptBytes(key, await deps.fs.read(dataPath(trackId)), trackId);
     },
+    /** Shifrsiz nusxani kesh papkasiga yozadi (shu trek allaqachon ochiq bo'lsa — o'sha fayl). URI qaytaradi. */
     async openForPlayback(trackId: string): Promise<string> {
       if (!this.isLicenseValid(trackId)) throw new Error('OFFLINE_LICENSE_EXPIRED');
+      const existing = open.get(trackId);
+      if (existing && deps.fs.exists(existing)) return deps.fs.uri(existing);
       const plain = await this.read(trackId);
-      await deps.fs.write(tmpPath(trackId), plain);
-      return deps.fs.uri(tmpPath(trackId));
+      const path = randomTmpPath();
+      await deps.fs.write(path, plain);
+      plain.fill(0);
+      open.set(trackId, path);
+      return deps.fs.uri(path);
     },
+    /** URI shu omborning ochiq vaqtinchalik nusxasimi (qaysi trek — trackId), aks holda null. */
+    tempTrackOf(uri: string): string | null {
+      for (const [id, path] of open) if (deps.fs.uri(path) === uri) return id;
+      return null;
+    },
+    isOpen: (trackId: string) => open.has(trackId),
     release(trackId: string) {
-      if (deps.fs.exists(tmpPath(trackId))) deps.fs.remove(tmpPath(trackId));
+      const path = open.get(trackId);
+      if (path) dropTmp(path);
+      open.delete(trackId);
+    },
+    /** Ijro oynasidan tashqaridagi barcha vaqtinchalik nusxalarni o'chiradi. */
+    releaseAllExcept(keep: Iterable<string>) {
+      const k = new Set(keep);
+      for (const id of [...open.keys()]) if (!k.has(id)) this.release(id);
+    },
+    /** Barcha vaqtinchalik nusxalar (shu jumladan ro'yxatda bo'lmagan qoldiqlar) — to'xtatish, chiqish, fon. */
+    releaseAll() {
+      open.clear();
+      this.purgeTemp();
     },
     remove(trackId: string) {
       this.release(trackId);
@@ -122,7 +158,8 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
     list: () => deps.fs.list(DATA_DIR).filter((n) => n.endsWith('.zdl')).map((n) => n.replace(/\.zdl$/, '')),
     /** Ilova ishga tushganda: oldingi sessiyadan qolgan vaqtinchalik shifrsiz fayllarni tozalaydi. */
     purgeTemp() {
-      for (const n of deps.fs.list(TMP_DIR)) deps.fs.remove(`${TMP_DIR}/${n}`);
+      for (const n of deps.fs.list(TMP_DIR)) dropTmp(`${TMP_DIR}/${n}`);
+      open.clear();
     },
   };
 }

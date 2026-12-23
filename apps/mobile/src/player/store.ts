@@ -42,6 +42,8 @@ export interface PlayerActions {
   setSleepTimer(minutes: number | 'end' | null): void;
   setSkipLimit(limit: number | null): void;
   canSkip(): boolean;
+  /** Navbat elementi URL'ini almashtirish (offline ijro oynasi). */
+  replaceUrl(index: number, url: string): Promise<void>;
   reset(): Promise<void>;
   handleEngineEvent(e: EngineEvent): void;
 }
@@ -54,6 +56,11 @@ export interface PlayerStoreDeps {
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
+  /**
+   * Trekka o'tishdan oldin ijro URL'ini tayyorlash (offline: shifrsiz nusxani ochish). null — URL o'zgarmaydi.
+   * Xato bo'lsa o'tish baribir bajariladi (dvigatel xato holatini ko'rsatadi).
+   */
+  prepare?: (item: QueueItem) => Promise<string | null>;
 }
 
 export const initialPlayerState: PlayerState = {
@@ -114,6 +121,21 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       set({ skipLog: [...get().skipLog.filter((x) => t - x < HOUR), t] });
     };
 
+    /** `index` dagi element ijroga tayyormi — kerak bo'lsa `deps.prepare` bilan URL almashtiriladi. */
+    const ensurePlayable = async (i: number) => {
+      const item = get().queue[i];
+      if (!deps.prepare || !item) return false;
+      let url: string | null = null;
+      try {
+        url = await deps.prepare(item);
+      } catch {
+        return false;
+      }
+      if (!url || url === item.url) return false;
+      await get().replaceUrl(i, url);
+      return true;
+    };
+
     const clearSleep = () => {
       if (sleepHandle !== null) clearTimer(sleepHandle);
       sleepHandle = null;
@@ -136,6 +158,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           items = [first, ...shuffled(rest, random)];
           start = 0;
         }
+        if (deps.prepare) {
+          const url = await deps.prepare(items[start]!).catch(() => null);
+          if (url) items = items.map((it, i) => (i === start ? { ...it, url } : it));
+        }
         set({ queue: items, index: start, originalOrder, shuffle, status: 'loading', position: 0, duration: items[start]!.durationSec, error: null, source: opts.source ?? null });
         await engine.setQueue(items.map(toEngineTrack), start, true);
       },
@@ -148,7 +174,11 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       async play() {
         const { index, status } = get();
         if (index < 0) return;
-        if (status === 'ended') await engine.seekTo(0);
+        // Offline nusxa (fonda) o'chirilgan bo'lsa — qayta ochiladi va pozitsiya tiklanadi.
+        const pos = get().position;
+        if (await ensurePlayable(index)) {
+          if (status !== 'ended' && pos > 0) await engine.seekTo(pos);
+        } else if (status === 'ended') await engine.seekTo(0);
         await engine.play();
       },
 
@@ -175,6 +205,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           if (repeat === 'all') target = 0;
           else return false;
         }
+        await ensurePlayable(target);
         set({ index: target, position: 0, duration: queue[target]!.durationSec });
         await engine.skipTo(target);
         await engine.play();
@@ -190,6 +221,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           return;
         }
         const target = index === 0 ? queue.length - 1 : index - 1;
+        await ensurePlayable(target);
         set({ index: target, position: 0, duration: queue[target]!.durationSec });
         await engine.skipTo(target);
         await engine.play();
@@ -204,6 +236,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       async skipTo(i) {
         const { queue, index } = get();
         if (i < 0 || i >= queue.length || i === index) return false;
+        await ensurePlayable(i);
         set({ index: i, position: 0, duration: queue[i]!.durationSec });
         await engine.skipTo(i);
         await engine.play();
@@ -298,6 +331,15 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           set({ sleepTimerEndsAt: null });
           void get().pause();
         }, ms);
+      },
+
+      async replaceUrl(i, url) {
+        const q = get().queue;
+        const item = q[i];
+        if (!item || item.url === url) return;
+        const next = { ...item, url };
+        set({ queue: q.map((it, k) => (k === i ? next : it)) });
+        await engine.replace(i, toEngineTrack(next));
       },
 
       setSkipLimit(limit) {

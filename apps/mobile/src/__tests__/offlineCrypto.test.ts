@@ -72,6 +72,7 @@ describe('offline store', () => {
     expect(Buffer.from(fs.files.get(`offline/${ID}.zdl`)!)).not.toEqual(Buffer.from(plain));
     const uri = await store.openForPlayback(ID);
     expect(uri).toContain('offline-tmp');
+    expect(uri).not.toContain(ID);
     store.release(ID);
     expect([...fs.files.keys()].some((k) => k.startsWith('offline-tmp'))).toBe(false);
     store.remove(ID);
@@ -85,7 +86,7 @@ describe('offline store', () => {
     t = 2000;
     await expect(store.openForPlayback(ID)).rejects.toThrow('OFFLINE_LICENSE_EXPIRED');
     await store.renewLicense(ID);
-    await expect(store.openForPlayback(ID)).resolves.toContain(ID);
+    await expect(store.openForPlayback(ID)).resolves.toContain('offline-tmp/');
   });
 
   it('rejects unsafe track ids (path traversal)', async () => {

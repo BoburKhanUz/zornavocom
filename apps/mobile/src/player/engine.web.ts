@@ -84,6 +84,11 @@ export function createWebEngine(): PlayerEngine {
       queue.splice(i, 1);
       if (i < index) index -= 1;
     },
+    async replace(i, track) {
+      if (i < 0 || i >= queue.length) return;
+      queue[i] = track;
+      if (i === index) load(i, !el().paused);
+    },
     async move(from, to) {
       const current = queue[index];
       const [t] = queue.splice(from, 1);

@@ -4,7 +4,7 @@ import { DarkTheme, Stack, ThemeProvider, router, usePathname } from 'expo-route
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { api, onMfaRequired, onSessionEnd } from '@/api';
@@ -21,7 +21,8 @@ import { getOfflineStore } from '@/lib/offline';
 import { useDownloads } from '@/lib/offline/downloads';
 import { listenNotificationOpens, syncPushToken } from '@/lib/push';
 import { handlePushOpen } from '@/features/notifications/pushOpen';
-import { playerEngine, playerStore } from '@/player';
+import { bindOfflinePlayback } from '@/features/offlinePlayback';
+import { offlineWindow, playerEngine, playerStore } from '@/player';
 import { onLogout, useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { usePlayerUi } from '@/stores/playerUi';
@@ -63,11 +64,15 @@ function useAppWiring() {
 
   useEffect(() => {
     void useAuth.getState().bootstrap();
+    const offline = getOfflineStore();
     try {
-      getOfflineStore()?.purgeTemp();
+      // Oldingi sessiyadan (ilova o'ldirilgan/qulagan) qolgan shifrsiz nusxalar.
+      offline?.purgeTemp();
     } catch (e) {
       logger.warn('offline purge failed', e);
     }
+    // Shifrsiz nusxa faqat joriy + keyingi trek uchun; trek almashganda/to'xtaganda/fonda (pauzada) o'chiriladi.
+    const unbindOffline = offline && offlineWindow ? bindOfflinePlayback(playerStore, offlineWindow, AppState, (uri) => offline.tempTrackOf(uri)) : () => undefined;
     // Tinglash tarixi: trek almashganda yoziladi.
     const unsubHistory = playerStore.subscribe((s, prev) => {
       if (s.index !== prev.index && s.index >= 0) {
@@ -85,6 +90,7 @@ function useAppWiring() {
       if (reason !== 'logout') toast({ message: i18n.t('toast.sessionEnded'), tone: 'error', durationMs: 6000 });
     });
     return () => {
+      unbindOffline();
       unsubHistory();
       unsubLogout();
       unsubSession();

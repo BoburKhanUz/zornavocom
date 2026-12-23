@@ -102,6 +102,19 @@ export function createNativeEngine(): PlayerEngine {
     async remove(index) {
       await TrackPlayer.remove(index);
     },
+    async replace(index, track) {
+      await ensure();
+      const active = await TrackPlayer.getActiveTrackIndex();
+      if (active === index) {
+        await TrackPlayer.load(toRntp(track));
+        return;
+      }
+      const length = (await TrackPlayer.getQueue()).length;
+      if (index < 0 || index >= length) return;
+      await TrackPlayer.remove(index);
+      if (index >= length - 1) await TrackPlayer.add(toRntp(track));
+      else await TrackPlayer.add(toRntp(track), index);
+    },
     async move(from, to) {
       await TrackPlayer.move(from, to);
     },

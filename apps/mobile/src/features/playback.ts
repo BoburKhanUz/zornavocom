@@ -5,6 +5,7 @@ import { i18n } from '@/i18n';
 import { filterExplicit } from '@/lib/explicit';
 import { logger } from '@/lib/logger';
 import { getOfflineStore } from '@/lib/offline';
+import { offlinePlaceholder } from '@/lib/offline/playbackWindow';
 import { playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
@@ -12,16 +13,13 @@ import { toast } from '@/stores/toast';
 
 type WithUrl = TrackSummary & { url: string };
 
-/** Yuklab olingan va litsenziyasi amal qilayotgan trek — qurilmadagi shifrlangan nusxadan; aks holda stream. */
+/**
+ * Yuklab olingan va litsenziyasi amal qilayotgan trek — `zornavo-offline:<id>` belgisi: shifrsiz nusxa faqat trek
+ * ijro oynasiga (joriy + keyingi) kirganda ochiladi (`player` prepare + `features/offlinePlayback.ts`); aks holda stream.
+ */
 async function resolveUrl(trackId: string): Promise<string> {
   const store = getOfflineStore();
-  if (store?.has(trackId) && store.isLicenseValid(trackId)) {
-    try {
-      return await store.openForPlayback(trackId);
-    } catch (e) {
-      logger.warn('offline open failed, falling back to stream', e);
-    }
-  }
+  if (store?.has(trackId) && store.isLicenseValid(trackId)) return offlinePlaceholder(trackId);
   return (await api.catalog.stream(trackId)).url;
 }
 
