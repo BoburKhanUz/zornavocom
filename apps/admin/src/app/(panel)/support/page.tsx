@@ -123,7 +123,7 @@ export default function SupportPage() {
               <h2 className="mr-auto text-lg font-semibold text-fg"><span className="mr-2 tabular text-fg-subtle">{ticketLabel(active)}</span>{active.subject}</h2>
               <Badge>{t(`support.categories.${active.category}`)}</Badge>
               <StatusBadge status={active.status} />
-              <Select size="sm" value={active.priority} disabled={busy} aria-label={t('xGaps.support.priority')} onValueChange={(v) => void setPriority(active, v)} options={(['low', 'normal', 'high', 'urgent'] as const).map((p) => ({ value: p, label: t(`xGaps.support.priorities.${p}`) }))} />
+              <div className="w-36"><Select size="sm" value={active.priority} disabled={busy} aria-label={t('xGaps.support.priority')} onValueChange={(v) => void setPriority(active, v)} options={(['low', 'normal', 'high', 'urgent'] as const).map((p) => ({ value: p, label: t(`xGaps.support.priorities.${p}`) }))} /></div>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-2.5 text-sm text-fg-muted">
               <span className="mr-auto">{t('xGaps.support.assignee')}: <span className="text-fg">{active.assignee ?? t('xGaps.support.nobody')}</span></span>

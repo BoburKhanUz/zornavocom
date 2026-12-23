@@ -74,7 +74,6 @@ export function ItemActivityCard({ itemId, assignedTo, lockedUntil }: { itemId: 
                 <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full border border-line-strong bg-bg-raised" aria-hidden />
                 <span className="flex flex-wrap items-center gap-x-2">
                   <span className="font-medium text-fg">{isAction(h.action) ? t(`xGaps.moderation.actions.${h.action}`) : h.action}</span>
-                  {h.toStatus && <Badge>{h.toStatus}</Badge>}
                   <span className="text-xs text-fg-subtle" title={formatDateTime(h.at, locale)}>{formatRelative(h.at, locale)}</span>
                 </span>
                 <span className="block text-xs text-fg-subtle">{h.moderator ?? t('xGaps.moderation.system')}{h.reason ? ` · ${h.reason}` : ''}</span>
