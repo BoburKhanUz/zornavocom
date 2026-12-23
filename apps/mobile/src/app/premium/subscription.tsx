@@ -2,10 +2,11 @@ import type { SubscriptionView } from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import { billingApi } from '@/billing/api';
 import { formatDate, formatMoney } from '@/billing/format';
 import { useBillingT } from '@/billing/i18n';
+import { confirmAction as confirm, PaymentHistoryPanel, PaymentMethodsPanel, PlanChangePanel, RenewPanel } from '@/billing/panels';
 import { BillingScreen, Panel, Pill, useBillingError } from '@/billing/ui';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/StateViews';
@@ -14,21 +15,12 @@ import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
 
-function confirm(message: string, onYes: () => void, yes: string, no: string) {
-  if (Platform.OS === 'web') return onYes();
-  Alert.alert('', message, [
-    { text: no, style: 'cancel' },
-    { text: yes, style: 'destructive', onPress: onYes },
-  ]);
-}
-
 export default function SubscriptionScreen() {
   const { t, locale } = useBillingT();
   const errorText = useBillingError();
   const qc = useQueryClient();
   const status = useAuth((s) => s.status);
   const me = useQuery({ queryKey: ['billing', 'me'], queryFn: () => billingApi().me(), enabled: status === 'authed' });
-  const payments = useQuery({ queryKey: ['billing', 'payments'], queryFn: () => billingApi().payments(), enabled: status === 'authed' });
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const done = { onSuccess: () => void qc.invalidateQueries({ queryKey: ['billing'] }), onError: (e: unknown) => toast({ message: errorText(e), tone: 'error' }) };
   const cancel = useMutation({ mutationFn: () => billingApi().cancel(), ...done });
@@ -95,6 +87,9 @@ export default function SubscriptionScreen() {
             )}
           </Panel>
 
+          {owner && !me.data?.allFreeMode && (sub.status === 'active' || sub.status === 'trialing') ? <PlanChangePanel sub={sub} /> : null}
+          {owner && !me.data?.allFreeMode && (sub.status === 'past_due' || !sub.autoRenew) && !sub.cancelAtPeriodEnd ? <RenewPanel /> : null}
+
           {owner && sub.plan.maxMembers > 1 ? (
             <Panel>
               <Text variant="subheading">{t('account.membersTitle', { count: members.length, max: sub.plan.maxMembers })}</Text>
@@ -121,19 +116,8 @@ export default function SubscriptionScreen() {
         </>
       )}
 
-      <Panel>
-        <Text variant="subheading">{t('account.history')}</Text>
-        {(payments.data?.items ?? []).length === 0 ? <Text variant="body">{t('account.noPayments')}</Text> : null}
-        {(payments.data?.items ?? []).map((p) => (
-          <View key={p.id} style={styles.row}>
-            <View style={styles.flex}>
-              <Text variant="bodyStrong">{t('common.sum', { amount: formatMoney(p.amountMinor, locale) })}</Text>
-              <Text variant="caption">{formatDate(p.paidAt ?? p.createdAt)}</Text>
-            </View>
-            <Pill label={t(`account.paymentStatus.${p.status}`)} tone={p.status === 'succeeded' ? 'green' : p.status === 'failed' || p.status === 'canceled' ? 'red' : 'muted'} />
-          </View>
-        ))}
-      </Panel>
+      {owner && me.data ? <PaymentMethodsPanel me={me.data} /> : null}
+      <PaymentHistoryPanel enabled={status === 'authed'} />
     </BillingScreen>
   );
 }
