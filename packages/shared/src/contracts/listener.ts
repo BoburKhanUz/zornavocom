@@ -92,6 +92,12 @@ export const playlistSummarySchema = z.object({
   /** Joriy foydalanuvchi: egasimi, kutubxonasiga saqlaganmi. */
   isOwner: z.boolean(),
   followed: z.boolean(),
+  /** Hamkorlikdagi pleylist: egasi taklif qilgan foydalanuvchilar ham trek qo'sha/olib tashlay/tartiblay oladi. */
+  collaborative: z.boolean().default(false),
+  /** Joriy foydalanuvchi shu pleylistning hamkori (egasi emas). */
+  isCollaborator: z.boolean().default(false),
+  /** Joriy foydalanuvchi treklarni tahrirlay oladimi (egasi yoki hamkor). */
+  canEdit: z.boolean().default(false),
   updatedAt: iso,
 });
 export type PlaylistSummary = z.infer<typeof playlistSummarySchema>;
@@ -102,6 +108,8 @@ export const playlistItemSchema = z.object({
   position: z.number().int(),
   addedAt: iso,
   track: trackSummarySchema,
+  /** Kim qo'shgan (hamkorlikdagi pleylistlarda ko'rsatiladi). */
+  addedBy: playlistOwnerSchema.nullable().optional(),
   /** Trek endi mavjud emas yoki foydalanuvchi filtri bilan yashirilgan (ijro etib bo'lmaydi). */
   unavailable: z.boolean(),
 });
@@ -139,6 +147,8 @@ export const updatePlaylistSchema = z
     visibility: z.enum(PLAYLIST_VISIBILITIES),
     isPublic: z.boolean(),
     coverColor: z.string().max(120).nullable(),
+    /** Faqat egasi: hamkorlikni yoqish/o'chirish (o'chirilsa barcha hamkorlar chiqariladi, taklif havolasi bekor bo'ladi). */
+    collaborative: z.boolean(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, { message: 'Kamida bitta maydon kerak' });
@@ -252,6 +262,11 @@ export const streamGrantSchema = z.object({
   skipsRemaining: z.number().int().nullable(),
   /** Reklama navbati keldi: klient `GET /ads/next?placement=audio_skip` chaqirsin. */
   adDue: z.boolean(),
+  /**
+   * Ovoz balandligini normallashtirish (EBU R128): `loudness_target_lufs` ga yetkazish uchun tavsiya etilgan kuchaytirish (dB),
+   * true peak −1 dBTP dan oshmaydigan qilib cheklangan. null — o'lchanmagan.
+   */
+  gainDb: z.number().nullable().optional(),
 });
 export type StreamGrant = z.infer<typeof streamGrantSchema>;
 
