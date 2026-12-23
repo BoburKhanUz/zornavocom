@@ -7,7 +7,8 @@ import { PlaylistsModule } from './playlists/playlists.module';
 import { PlaysModule } from './plays/plays.module';
 import { PrivacyModule } from './privacy/privacy.module';
 import { SocialModule } from './social/social.module';
+import { SocialGraphModule } from './social-graph/social-graph.module';
 
 /** Tinglovchi API: kutubxona, pleylistlar, tinglash, pleyer/offline, reklama, izohlar/ulashish, bildirishnomalar, maxfiylik. */
-@Module({ imports: [NotificationsModule, LibraryModule, PlaylistsModule, PlaysModule, PlayerModule, AdsModule, SocialModule, PrivacyModule] })
+@Module({ imports: [NotificationsModule, LibraryModule, PlaylistsModule, PlaysModule, PlayerModule, AdsModule, SocialModule, SocialGraphModule, PrivacyModule] })
 export class ListenerModule {}
