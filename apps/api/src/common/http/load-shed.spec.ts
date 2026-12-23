@@ -6,6 +6,14 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 describe('LoadShedder', () => {
   let app: FastifyInstance;
   const shed: string[] = [];
+  // /slow handler'lari shu "darvoza" ochilguncha kutadi: yuklangan mashinada ham natija vaqtga bog'liq emas.
+  let gate: { open: () => void; promise: Promise<void> } | null = null;
+  let entered = 0;
+  const makeGate = () => {
+    let open!: () => void;
+    const promise = new Promise<void>((r) => (open = r));
+    return { open, promise };
+  };
 
   async function build(opts: { maxInFlight?: number; maxEventLoopDelayMs?: number; enabled?: boolean }) {
     app = Fastify();
@@ -19,7 +27,9 @@ describe('LoadShedder', () => {
     });
     shedder.register(app);
     app.get('/slow', async () => {
-      await sleep(150);
+      entered++;
+      if (gate) await gate.promise;
+      else await sleep(150);
       return { ok: true };
     });
     app.get('/health/live', async () => ({ status: 'ok' }));
@@ -30,13 +40,22 @@ describe('LoadShedder', () => {
 
   afterEach(async () => {
     shed.length = 0;
+    gate?.open();
+    gate = null;
+    entered = 0;
     await app?.close();
   });
 
   it('in-flight chegarasidan oshganini 503 OVERLOADED + Retry-After bilan darhol rad etadi', async () => {
     const { base, shedder } = await build({ maxInFlight: 2 });
-    const t0 = Date.now();
-    const res = await Promise.all(Array.from({ length: 5 }, () => fetch(`${base}/slow`).then(async (r) => ({ status: r.status, retry: r.headers.get('retry-after'), body: await r.json(), ms: Date.now() - t0 }))));
+    gate = makeGate();
+    const call = () => fetch(`${base}/slow`).then(async (r) => ({ status: r.status, retry: r.headers.get('retry-after'), body: await r.json() }));
+    // Avval 2 ta so'rov handler ichida "osilib" turadi, keyin qolgan 3 tasi yuboriladi — ular darhol rad etilishi kerak.
+    const held = [call(), call()];
+    while (entered < 2) await sleep(5);
+    const rejectedNow = await Promise.all([call(), call(), call()]);
+    gate.open();
+    const res = [...(await Promise.all(held)), ...rejectedNow];
     const ok = res.filter((r) => r.status === 200);
     const rejected = res.filter((r) => r.status === 503);
     expect(ok).toHaveLength(2);
@@ -44,10 +63,11 @@ describe('LoadShedder', () => {
     for (const r of rejected) {
       expect(r.retry).toBe('3');
       expect(r.body).toEqual({ statusCode: 503, code: 'OVERLOADED', message: expect.any(String) });
-      expect(r.ms).toBeLessThan(140); // sekin handler'ni kutmaydi
+      // darvoza ochilmasdan javob qaytgan — demak sekin handler'ni kutmagan
     }
     expect(shed).toEqual(['in_flight', 'in_flight', 'in_flight']);
     expect(shedder.inFlight).toBe(0); // hisoblagich qaytadi
+    gate = null;
     expect((await fetch(`${base}/slow`)).status).toBe(200);
   });
 
