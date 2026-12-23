@@ -168,6 +168,7 @@ describe('Studio API: statistika, daromad, to\'lovlar, izohlar', () => {
     expect((await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 2_000_000 } })).json().code).toBe('PAYOUT_ACCOUNT_REQUIRED');
     await prisma.payoutAccount.update({ where: { id: saved.json().id }, data: { status: 'verified', rejectionReason: null } });
     expect(await prisma.ledgerEntry.count({ where: { type: 'payout_hold' } })).toBe(0);
+    await flushRedis(); // yuqoridagi rad etilgan urinishlar so'rov limitini (5/soat) sarfladi
     expect((await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 5_000_000 } })).json().code).toBe('INSUFFICIENT_BALANCE');
     const ok = await http({ method: 'POST', url: '/studio/payout/requests', headers: bearer(u.artist.at), payload: { amountUzs: 2_000_000 } });
     expect(ok.statusCode).toBe(201);

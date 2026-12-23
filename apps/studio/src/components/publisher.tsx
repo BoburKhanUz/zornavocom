@@ -42,8 +42,8 @@ const PERM_KEYS: (keyof LabelArtistPermissions)[] = ['canUpload', 'canViewRevenu
 function MembershipRow({ m, onLeave }: { m: ArtistLabelMembership; onLeave?: () => void }) {
   const { t, locale } = useT();
   return (
-    <li className={cn('flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center', m.status === 'ended' && 'opacity-60')}>
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+    <li className={cn('flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center', m.status === 'ended' && 'opacity-60')}>
+      <div className="flex min-w-[12rem] flex-1 items-center gap-3">
         <Avatar name={m.labelName} size={40} square />
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 truncate font-medium text-fg">
