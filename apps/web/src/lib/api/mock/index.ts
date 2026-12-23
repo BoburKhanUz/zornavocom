@@ -57,6 +57,7 @@ import {
 import { createMockIdentityApi, type MockIdentityState } from './identities';
 import { mockLegalDocument } from './legal';
 import { MOCK_MFA_EMAIL } from './constants';
+import { mockCover } from './covers';
 import { createMockSocialApi } from './social';
 import { createMockOqimApi, mockOqimCapabilities } from './oqim';
 import { createMockUsernamesApi } from './usernames';
@@ -221,7 +222,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       id: ids.artist(n),
       name: a.name,
       slug: a.slug,
-      avatarUrl: `/covers/artist-${n}.svg`,
+      avatarUrl: mockCover(ids.artist(n)),
       verified: true,
     };
   };
@@ -231,7 +232,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       id: ids.album(n),
       title: a.title,
       type: a.type,
-      coverUrl: `/covers/album-${n}.svg`,
+      coverUrl: mockCover(ids.album(n)),
       releaseDate: a.releaseDate,
       artists: [artistSummary(a.artist)],
     };
@@ -244,7 +245,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       title: tr.title,
       durationSec: tr.durationSec,
       explicit: tr.explicit,
-      coverUrl: `/covers/album-${tr.album}.svg`,
+      coverUrl: mockCover(ids.album(tr.album)),
       artists: tr.artists.map(artistSummary),
       album: { id: ids.album(al.n), title: al.title },
       playCount: tr.plays,
@@ -287,7 +288,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       title: v.title,
       type: v.type,
       source: v.source,
-      thumbnailUrl: `/covers/album-${tr.album}.svg`,
+      thumbnailUrl: mockCover(ids.album(tr.album)),
       durationSec: v.durationSec,
       explicit: false,
       viewCount: v.views,
@@ -310,7 +311,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       durationSec: r.durationSec,
       artist: artistSummary(tr.artists[0] ?? 1),
       trackId: ids.track(tr.n),
-      coverUrl: `/covers/album-${tr.album}.svg`,
+      coverUrl: mockCover(ids.album(tr.album)),
       downloadCount: r.downloads,
       formats: ['m4r', 'mp3', 'ogg'],
     };
@@ -339,7 +340,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     id: ids.playlist(c.n),
     title: c.title,
     description: c.description,
-    coverUrl: `/covers/${c.cover}.svg`,
+    coverUrl: mockCover(ids.playlist(c.n)),
     owner: { id: ids.user(0), displayName: 'ZoʻrNavo' },
     trackCount: c.tracks.length,
     isPublic: true,
@@ -354,8 +355,8 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       coverUrl:
         p.coverUrl ??
         (first
-          ? `/covers/album-${TRACKS.find((x) => x.n === nOf(first))?.album ?? 1}.svg`
-          : `/covers/playlist-${(i % 5) + 1}.svg`),
+          ? mockCover(ids.album(TRACKS.find((x) => x.n === nOf(first))?.album ?? 1))
+          : mockCover(p.id)),
       owner: { id: db.user?.id ?? ids.user(1), displayName: db.user?.displayName ?? '' },
       trackCount: p.trackIds.length,
       isPublic: p.isPublic,

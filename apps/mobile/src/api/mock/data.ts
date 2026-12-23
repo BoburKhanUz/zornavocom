@@ -1,7 +1,7 @@
 import type { AlbumSummary, ArtistSummary, TrackSummary } from '@zornavo/shared';
 import type { Collection, Genre, Lyrics } from '../types';
 import { demoAudioUrl } from './audio';
-import { gradientCover } from './covers';
+import { assignCovers, mockCoverUrl } from './covers';
 
 /** Barqaror UUID'lar: a1… artist, a2… albom, a3… trek, a4… toʻplam, a5… pleylist. */
 export const mockId = (prefix: string, n: number) =>
@@ -31,11 +31,19 @@ const RAW_ARTISTS: RawArtist[] = [
 
 export const ARTIST_META = new Map(RAW_ARTISTS.map((a) => [mockId('a1', a.n), a]));
 
+// Rasmli muqovalar: albomlar, to'plamlar va artistlar uchun ID xeshi bo'yicha (takrorlanmaydi; tartib qat'iy).
+const COVER_OF = assignCovers([
+  ...Array.from({ length: 11 }, (_, i) => mockId('a2', i + 1)),
+  ...Array.from({ length: 6 }, (_, i) => mockId('a4', i + 1)),
+  ...Array.from({ length: 9 }, (_, i) => mockId('a1', i + 1)),
+]);
+export const mockCoverFor = (id: string) => mockCoverUrl(COVER_OF.get(id) ?? 0);
+
 export const ARTISTS: ArtistSummary[] = RAW_ARTISTS.map((a) => ({
   id: mockId('a1', a.n),
   name: a.name,
   slug: a.slug,
-  avatarUrl: gradientCover(a.colors[0], a.colors[1]),
+  avatarUrl: mockCoverFor(mockId('a1', a.n)),
   verified: true,
 }));
 
@@ -68,7 +76,7 @@ export const ALBUMS: AlbumSummary[] = RAW_ALBUMS.map((a) => ({
   id: mockId('a2', a.n),
   title: a.title,
   type: a.type,
-  coverUrl: gradientCover(a.colors[0], a.colors[1]),
+  coverUrl: mockCoverFor(mockId('a2', a.n)),
   releaseDate: `${a.year}-0${(a.n % 9) + 1}-15`,
   artists: [artist(a.artist)],
 }));
@@ -140,7 +148,7 @@ export const COLLECTIONS: (Collection & { trackIds: string[] })[] = [
   id: mockId('a4', c.n),
   title: c.title,
   description: c.description,
-  coverUrl: gradientCover(c.c[0], c.c[1], c.title),
+  coverUrl: mockCoverFor(mockId('a4', c.n)),
   trackCount: c.t.length,
   owner: { id: mockId('a9', 0), displayName: 'ZoʻrNavo' },
   isPublic: true,

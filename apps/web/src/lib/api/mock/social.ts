@@ -20,6 +20,7 @@ import {
 import { ALBUMS, ARTISTS, COLLECTIONS, TRACKS, ids } from './seed';
 import type { SocialApi } from '../social';
 import { mockUsernameOf } from './usernames';
+import { mockCover } from './covers';
 
 interface MockComment {
   id: string;
@@ -342,7 +343,7 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
           id: ids.playlist(900),
           title: DISCOVER_TITLE[ctx.locale()],
           description: DISCOVER_DESC[ctx.locale()],
-          coverUrl: '/covers/collection-3.svg',
+          coverUrl: mockCover(ids.playlist(900)),
           owner: { id: me.id, displayName: 'ZoʻrNavo' },
           trackCount: ns.length,
           isPublic: false,
