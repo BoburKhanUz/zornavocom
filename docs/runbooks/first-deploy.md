@@ -107,9 +107,19 @@ Avval staging'da sinang — migrate image'da `ts-node` va `prisma/seed.ts` borli
 - [ ] **TOTP enrolment**: panel 2FA sozlashni talab qiladi (`MFA_REQUIRED`) → QR kodni autentifikator ilovasida
   skanerlash → kodni tasdiqlash → keyingi kod bilan `verify` → **10 ta zaxira kodni** offline saqlash. (Tizimda hali
   birorta xodimda 2FA yo'qligi uchun birinchi super admin enrolment tokenisiz o'tadi — bootstrap qoidasi.)
-- [ ] Ikkinchi super admin: u ro'yxatdan o'tadi → birinchi admin admin → Adminlar'da `super_admin` rolini beradi va
-  **enrolment token** yaratadi (`POST /admin/users/:id/mfa-enrolment-token`, 24 soat) → ikkinchi admin token bilan TOTP
-  sozlaydi. Shundan keyingina four-eyes amallari (to'lov kalitlari, `sms_daily_budget` ...) ishlaydi.
+- [ ] **Ikkinchi super admin (yagona admin bootstrap'i, I-2)**:
+  1. Ikkinchi odam zornavo.com'da telefon raqami bilan ro'yxatdan o'tadi.
+  2. Birinchi admin: admin → Xavfsizlik → **Adminlar** → "Admin qo'shish" → telefon/email + `super_admin` roli.
+     So'rov to'rt ko'z (`admins.create`) sifatida yaratiladi; sahifada sariq **"Yagona admin rejimi (bootstrap)"** banneri ko'rinadi.
+  3. Xavfsizlik → **To'rt ko'z tasdiqlari** → o'z so'rovingiz qatorida **"O'zim tasdiqlayman (bootstrap)"** → step-up (TOTP)
+     → tasdiq. Javobda bir martalik **enrolment token** chiqadi — uni ikkinchi adminga shaxsan topshiring (24 soat).
+     Bu faqat tizimda `admins.create`/`roles.grant` ni tasdiqlay oladigan boshqa faol (2FA yoqilgan) xodim bo'lmaganda va
+     siz yagona faol super admin bo'lsangiz ishlaydi; audit jurnalida `approval.bootstrap` va `approval.execute
+     {bootstrap: true}` yoziladi, so'rov `approval_requests.bootstrap = true` bilan belgilanadi (DB CHECK boshqa amallarga ruxsat bermaydi).
+  4. Ikkinchi admin token bilan TOTP sozlaydi. Shu zahoti bootstrap avtomatik tugaydi (`GET /admin/approval-requests/bootstrap`
+     → `active: false`) va barcha four-eyes amallari (to'lov kalitlari, `sms_daily_budget`, keyingi adminlar ...) oddiy
+     ikki admin qoidasi bilan ishlaydi.
+  - Zaxira yo'l (UI ishlamasa): seed CLI'ni boshqa `SUPER_ADMIN_EMAIL` bilan qayta ishga tushirish, keyin enrolment token.
 - [ ] Seed'dan keyin `SUPER_ADMIN_*` qiymatlari hech qayerda saqlanmaganini tekshiring (shell tarixi: `history -c`).
 
 ## 8. Integratsiyalar (admin → Integratsiyalar, `docs/INTEGRATIONS.md`)

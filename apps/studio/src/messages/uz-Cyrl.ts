@@ -630,6 +630,18 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "monthlyListeners": "ойлик тингловчи"
   },
   "revenue": {
+    "requestStatus": {
+      "pending": "Кўриб чиқилмоқда",
+      "approved": "Тасдиқланди",
+      "processing": "Тўланмоқда",
+      "paid": "Тўланди",
+      "rejected": "Рад этилди",
+      "failed": "Тўлов амалга ошмади",
+      "canceled": "Бекор қилинган"
+    },
+    "requestReason": "Сабаб: {reason}",
+    "requestPaid": "Тўланди: {date} · тўлов рақами {ref}",
+    "requestProcessing": "Тасдиқланди — маблағ реквизитларга ўтказилмоқда",
     "available": "Мавжуд: {amount}",
     "minAmount": "Минимал сумма: {min}",
     "requestSent": "Чиқариб олиш сўрови юборилди",
