@@ -162,6 +162,12 @@ export default function ProfileScreen() {
           <SettingRow icon="pulse-outline" label={t('profile.audioQuality')} value={t(`profile.quality_${settings.audioQuality}`)} onPress={() => openSheet({ kind: 'quality' })} />
           <SettingRow icon="moon-outline" label={t('profile.sleepTimer')} value={sleepValue} onPress={() => openSheet({ kind: 'sleep' })} />
           <SettingRow
+            icon="options-outline"
+            label={t('audioFx.title')}
+            value={settings.eqPreset !== 'flat' ? t(`audioFx.preset_${settings.eqPreset}`) : settings.crossfadeSec > 0 ? t('audioFx.secondsShort', { count: settings.crossfadeSec }) : undefined}
+            onPress={() => router.push('/audio-effects')}
+          />
+          <SettingRow
             icon="volume-medium-outline"
             label={t('profile.normalize')}
             hint={t('profile.normalizeHint')}

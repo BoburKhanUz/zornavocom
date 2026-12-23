@@ -55,3 +55,13 @@ describe('audio DSP', () => {
     expect(clampCrossfade(Number.NaN)).toBe(0);
   });
 });
+
+describe('EQ presetlari mobil bilan bir xil (packages/shared)', () => {
+  it('EQ_PRESETS === EQ_PRESET_GAINS, EQ_BANDS === EQ_BANDS_HZ', async () => {
+    const shared = await import('@zornavo/shared');
+    const dsp = await import('./dsp');
+    expect(dsp.EQ_PRESETS).toEqual(shared.EQ_PRESET_GAINS);
+    expect([...dsp.EQ_BANDS]).toEqual([...shared.EQ_BANDS_HZ]);
+    expect(dsp.CROSSFADE_MAX_SEC).toBe(shared.CROSSFADE_LIMIT_SEC);
+  });
+});

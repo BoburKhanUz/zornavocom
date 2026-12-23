@@ -4,7 +4,7 @@ import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, AppState, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api';
 import { isApiError } from '@/api/errors';
@@ -15,21 +15,26 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { formatCount } from '@/lib/format';
 import { recommendedRingtoneFormat, ringtoneShareType, safeFileName } from '@/lib/media';
+import { androidSetFormat, createRingtoneSetter, RingtoneSetError, waitForActive } from '@/features/ringtoneSetter';
+import { nativeRingtone, RINGTONE_KINDS, type RingtoneKind } from '../../../modules/zornavo-ringtone';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 import { colors, radius } from '@/theme';
 
 const quotaKey = ['ringtones', 'quota'] as const;
 
-/**
- * Faylni keshga yuklab, tizim ulashish oynasini ochadi: iOS'da «Fayllarga saqlash» / GarageBand,
- * Android'da fayl menejeri. Android'da "rington qilib o'rnatish" (RingtoneManager + WRITE_SETTINGS) native modul
- * talab qiladi — hozircha yo'riqnoma bilan fayl beriladi.
- */
-async function saveAndShare(url: string, fileName: string, format: RingtoneFormat): Promise<'shared' | 'unavailable'> {
+async function downloadToCache(url: string, fileName: string): Promise<string> {
   const target = new File(Paths.cache, safeFileName(fileName));
   if (target.exists) target.delete();
-  const file = await File.downloadFileAsync(url, target);
+  return (await File.downloadFileAsync(url, target)).uri;
+}
+
+/**
+ * Faylni keshga yuklab, tizim ulashish oynasini ochadi: iOS'da «Fayllarga saqlash» / GarageBand,
+ * Android'da fayl menejeri. Android'da "rington qilib o'rnatish" — `ZornavoRingtone` native moduli (pastda).
+ */
+async function saveAndShare(url: string, fileName: string, format: RingtoneFormat): Promise<'shared' | 'unavailable'> {
+  const file = { uri: await downloadToCache(url, fileName) };
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
   const { mimeType, UTI } = ringtoneShareType(format);
   await Sharing.shareAsync(file.uri, { mimeType, UTI, dialogTitle: fileName });
@@ -47,8 +52,69 @@ export function RingtoneSheet({ ringtone, onClose }: { ringtone: RingtoneSummary
   const exhausted = Boolean(q && !q.unlimited && (q.remaining ?? 0) <= 0);
   const formats = ringtone ? RINGTONE_FORMATS.filter((f) => ringtone.formats.includes(f)) : [];
   const recommended = recommendedRingtoneFormat(Platform.OS);
+  const [kind, setKind] = useState<RingtoneKind>('ringtone');
+  const [setting, setSetting] = useState(false);
+  const setter = createRingtoneSetter({
+    platform: Platform.OS,
+    androidApi: Platform.OS === 'android' ? Number(Platform.Version) : 0,
+    native: nativeRingtone,
+    download: downloadToCache,
+    requestStoragePermission: async () =>
+      (await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE)) === PermissionsAndroid.RESULTS.GRANTED,
+    confirmOpenSettings: () =>
+      new Promise<boolean>((resolve) =>
+        Alert.alert(t('ringtone.writeSettingsTitle'), t('ringtone.writeSettingsBody'), [
+          { text: t('ringtone.notNow'), style: 'cancel', onPress: () => resolve(false) },
+          { text: t('ringtone.openSettings'), onPress: () => resolve(true) },
+        ], { cancelable: true, onDismiss: () => resolve(false) }),
+      ),
+    waitForForeground: () => waitForActive(AppState),
+  });
+  const setMode = setter.mode();
 
-  const download = async () => {
+  /** Android: MediaStore + RingtoneManager; iOS: m4r + GarageBand yo'riqnomasi bilan ulashish oynasi. */
+  const setAsRingtone = async () => {
+    if (!ringtone) return;
+    if (!authed) {
+      onClose();
+      router.push('/login');
+      return;
+    }
+    if (setMode === 'ios_instructions') {
+      Alert.alert(t('ringtone.iosSetTitle'), t('ringtone.iosSteps'), [
+        { text: t('ringtone.notNow'), style: 'cancel' },
+        { text: t('ringtone.iosShareM4r'), onPress: () => void runDownload('m4r') },
+      ]);
+      return;
+    }
+    const f = androidSetFormat(format, formats);
+    if (!f) {
+      toast({ message: t('ringtone.setUnsupported'), tone: 'error' });
+      return;
+    }
+    setSetting(true);
+    try {
+      const res = await api.ringtones.download(ringtone.id, f);
+      qc.setQueryData(quotaKey, res.quota);
+      const r = await setter.set({ url: res.url, fileName: res.fileName, title: ringtone.title, format: f, kind });
+      if (r === 'applied') toast({ message: t(`ringtone.applied_${kind}`), tone: 'success' });
+      else if (r === 'saved') toast({ message: t('ringtone.savedToSystem'), tone: 'success', durationMs: 6000 });
+    } catch (e) {
+      if (isApiError(e) && e.code === 'RINGTONE_QUOTA_EXCEEDED') void quota.refetch();
+      const message =
+        isApiError(e) && e.code === 'RINGTONE_QUOTA_EXCEEDED'
+          ? t('ringtone.quotaEmpty')
+          : e instanceof RingtoneSetError && e.code === 'STORAGE_DENIED'
+            ? t('ringtone.storageDenied')
+            : t('ringtone.setFailed');
+      toast({ message, tone: 'error' });
+    } finally {
+      setSetting(false);
+    }
+  };
+
+  const download = () => runDownload(format);
+  const runDownload = async (fmt: RingtoneFormat) => {
     if (!ringtone) return;
     if (!authed) {
       onClose();
@@ -57,9 +123,9 @@ export function RingtoneSheet({ ringtone, onClose }: { ringtone: RingtoneSummary
     }
     setBusy(true);
     try {
-      const res = await api.ringtones.download(ringtone.id, format);
+      const res = await api.ringtones.download(ringtone.id, fmt);
       qc.setQueryData(quotaKey, res.quota);
-      const r = await saveAndShare(res.url, res.fileName, format);
+      const r = await saveAndShare(res.url, res.fileName, fmt);
       toast({ message: r === 'shared' ? t('ringtone.saved') : t('ringtone.shareUnavailable'), tone: r === 'shared' ? 'success' : 'error' });
     } catch (e) {
       if (isApiError(e) && e.code === 'RINGTONE_QUOTA_EXCEEDED') void quota.refetch();
@@ -125,7 +191,37 @@ export function RingtoneSheet({ ringtone, onClose }: { ringtone: RingtoneSummary
               {t('ringtone.redownloadFree')}
             </Text>
           ) : null}
-          <Button title={busy ? t('ringtone.preparing') : t('ringtone.download')} icon="download-outline" loading={busy} disabled={!formats.length} onPress={() => void download()} fullWidth style={styles.btn} testID="ringtone-download" />
+          <Button title={busy ? t('ringtone.preparing') : t('ringtone.download')} icon="download-outline" loading={busy} disabled={!formats.length || setting} onPress={() => void download()} fullWidth style={styles.btn} testID="ringtone-download" />
+          {setMode === 'native' ? (
+            <>
+              <Text variant="label" style={styles.label}>
+                {t('ringtone.setAs')}
+              </Text>
+              <View accessibilityRole="radiogroup" style={styles.kinds}>
+                {RINGTONE_KINDS.map((k) => {
+                  const selected = k === kind;
+                  return (
+                    <Pressable
+                      key={k}
+                      onPress={() => setKind(k)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      style={[styles.kind, selected && styles.formatOn]}
+                      testID={`ringtone-kind-${k}`}
+                    >
+                      <Icon name={k === 'ringtone' ? 'call-outline' : k === 'notification' ? 'notifications-outline' : 'alarm-outline'} size={18} color={selected ? colors.accent : colors.textSecondary} />
+                      <Text variant="caption" style={selected ? styles.kindOn : undefined}>
+                        {t(`ringtone.kind_${k}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Button title={t('ringtone.setButton')} kind="secondary" icon="musical-note-outline" loading={setting} disabled={!formats.length || busy} onPress={() => void setAsRingtone()} fullWidth style={styles.btn} testID="ringtone-set" />
+            </>
+          ) : setMode === 'ios_instructions' ? (
+            <Button title={t('ringtone.iosSetButton')} kind="secondary" icon="musical-note-outline" disabled={!formats.includes('m4r') || busy} onPress={() => void setAsRingtone()} fullWidth style={styles.btn} testID="ringtone-set" />
+          ) : null}
           {exhausted ? (
             <Button
               title={t('ringtone.goPremium')}
@@ -167,4 +263,7 @@ const styles = StyleSheet.create({
   hint: { marginTop: 6, color: colors.textMuted },
   btn: { marginTop: 14 },
   howto: { padding: 14, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
+  kinds: { flexDirection: 'row', gap: 8 },
+  kind: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 56, paddingHorizontal: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  kindOn: { color: colors.accent },
 });

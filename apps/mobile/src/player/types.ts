@@ -56,6 +56,8 @@ export interface PlayerEngine {
   setRepeat(mode: RepeatMode): Promise<void>;
   /** Ovoz balandligini tenglashtirish yoqilgan/o'chirilgan (joriy trekka darhol qo'llanadi). */
   setNormalize?(enabled: boolean): Promise<void>;
+  /** Crossfade davomiyligi (s, 0 — o'chiq). Faqat native dvigatel (bitta pleyer: fade-out/fade-in). */
+  setCrossfade?(sec: number): Promise<void>;
   reset(): Promise<void>;
   subscribe(listener: (e: EngineEvent) => void): () => void;
 }
