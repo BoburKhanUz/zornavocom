@@ -9,6 +9,7 @@ import { JOB_QUEUE, jobPayloadSchemas, JOBS, QUEUES, type JobName, type ParsedJo
 import { WorkerConfig } from '../config/worker-config.service';
 import { errorMessage, PermanentJobError } from './errors';
 import { LOGGER } from './logger';
+import { reportException, reportJobFailure } from './observability';
 import { WorkerMetrics } from './metrics';
 import { BULL_CONNECTION, QueueService } from './queues';
 
@@ -85,7 +86,10 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
         autorun: true,
       });
       worker.on('failed', (job, err) => void this.onFailed(job, err));
-      worker.on('error', (err) => this.logger.error({ queue, err: errorMessage(err) }, 'worker xatosi'));
+      worker.on('error', (err) => {
+        this.logger.error({ queue, err: errorMessage(err) }, 'worker xatosi');
+        reportException(err, { tags: { queue, kind: 'worker_error' } });
+      });
       this.workers.push(worker);
       this.logger.info({ queue, concurrency, jobs: names }, 'navbat tinglanmoqda');
     }
@@ -151,6 +155,8 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
     }
     this.metrics.jobs.inc({ queue, job: name, status: 'failed' });
     this.metrics.deadLetters.inc({ queue, job: name });
+    // Kuzatuv tizimiga faqat yakuniy xato (qayta urinishlar shovqin emas); payload yuborilmaydi.
+    reportJobFailure(job, err);
     try {
       await this.queues.add(
         JOBS.deadLetter,
