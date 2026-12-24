@@ -90,12 +90,13 @@ export class PresaleService {
   // ---------------------------------------------------------------- sozlamalar
   async publicConfig(): Promise<PresalePublicConfig> {
     const g = <K extends Parameters<SettingsService['get']>[0]>(k: K) => this.settings.get(k);
-    const [enabled, min, max, def, preview, windowMax, commission, discount, ios, play, apk] = await Promise.all([
+    const [enabled, min, max, def, preview, windowMin, windowMax, commission, discount, ios, play, apk] = await Promise.all([
       g('presale_enabled'),
       g('presale_price_min'),
       g('presale_price_max'),
       g('presale_price_default'),
       g('presale_preview_seconds'),
+      g('presale_window_min_days'),
       g('presale_window_max_days'),
       g('presale_commission_percent'),
       g('presale_premium_discount_percent'),
@@ -109,6 +110,7 @@ export class PresaleService {
       priceMaxUzs: max,
       priceDefaultUzs: def,
       previewSeconds: preview,
+      windowMinDays: windowMin,
       windowMaxDays: windowMax,
       commissionPercent: commission,
       premiumDiscountPercent: discount,

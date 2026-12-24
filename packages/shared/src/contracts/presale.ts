@@ -91,6 +91,7 @@ export const presalePublicConfigSchema = z.object({
   priceMaxUzs: uzs,
   priceDefaultUzs: uzs,
   previewSeconds: z.number().int().positive(),
+  windowMinDays: z.number().int().nonnegative(),
   windowMaxDays: z.number().int().positive(),
   commissionPercent: z.number().min(0).max(100),
   premiumDiscountPercent: z.number().min(0).max(100),
