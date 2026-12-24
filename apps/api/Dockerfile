@@ -6,12 +6,16 @@
 #     docker build -f apps/api/Dockerfile --target migrate -t zornavo-api-migrate .
 #     docker run --rm -e MIGRATE_DATABASE_URL=... zornavo-api-migrate          (CMD: sh scripts/migrate.sh)
 
-ARG NODE_VERSION=22.12
+# Node 22 LTS joriy minor qatori: bu teg Debian xavfsizlik yangilanishlari bilan qayta yig'ilib turadi (eski 22.12
+# tegi endi yangilanmaydi — Debian 12.8 paketlari Trivy'da CRITICAL beradi).
+ARG NODE_VERSION=22.24
 
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true \
     PRISMA_HIDE_UPDATE_MESSAGE=1 CHECKPOINT_DISABLE=1
+# `upgrade`: bazaviy image qayta yig'ilishini kutmasdan Debian security tuzatishlari (Trivy CRITICAL -> xato).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
