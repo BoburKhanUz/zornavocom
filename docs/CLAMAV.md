@@ -114,7 +114,6 @@ CLAMAV_IT_DB_DIR=/path/to/writable/dir pnpm --filter @zornavo/worker exec jest -
 
 ## Ma'lum cheklovlar
 
-- 2000 MB dan katta fayl (yuklash siyosati videoga 8 GB gacha ruxsat beradi) ClamAV tomonidan skanerlanmaydi:
-  clamd `size limit exceeded` qaytaradi → vazifa qayta uriniladi → dead-letter (fail closed). daemon rejimida
-  `clamav/clamav` image'ining standart `StreamMaxLength` 100M — 100 MB dan katta audio/video ham shu holatga tushadi
-  (ondemand'da chegara 2000M).
+- ClamAV 2000 MB dan katta faylni skanerlay olmaydi, shuning uchun yuklash siyosati videoni 2000 MB bilan
+  cheklaydi (API `upload-policy.ts` va `@zornavo/shared` `studio.ts`). Ikkala rejimda ham clamd chegarasi 2000M:
+  daemon'da `CLAMD_CONF_StreamMaxLength/MaxFileSize/MaxScanSize` (image standarti 100M edi), ondemand'da runtime config.

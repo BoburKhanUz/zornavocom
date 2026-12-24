@@ -32,7 +32,8 @@ export const UPLOAD_RULES: Partial<Record<MediaUsage, UploadRule>> = {
   cover: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 30 * MB, roles: CREATORS },
   banner: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 20 * MB, roles: CREATORS },
   logo: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: CREATORS },
-  video: { kind: 'video_original', contentTypes: ['video/mp4', 'video/quicktime'], maxBytes: 8 * 1024 * MB, roles: CREATORS },
+  // 2000 MB — ClamAV skanerlay oladigan eng katta hajm (StreamMaxLength 2000M); kattasi fail-closed rad etilardi.
+  video: { kind: 'video_original', contentTypes: ['video/mp4', 'video/quicktime'], maxBytes: 2000 * MB, roles: CREATORS },
   // Faqat matn/LRC: application/octet-stream (ixtiyoriy binar) qabul qilinmaydi.
   lyrics: { kind: 'document', contentTypes: ['text/plain', 'text/x-lrc', 'application/x-lrc'], maxBytes: 1 * MB, roles: CREATORS },
   application_document: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },

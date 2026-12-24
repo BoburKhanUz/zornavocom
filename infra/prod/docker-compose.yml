@@ -341,6 +341,11 @@ services:
     environment:
       CLAMAV_NO_MILTERD: "true"
       CLAMD_STARTUP_TIMEOUT: "1800"
+      # Image standarti StreamMaxLength=100M — undan katta audio/video skanerlanmay dead-letter'ga tushardi.
+      # 2000M = yuklash siyosatidagi eng katta fayl (video 2000 MB); ondemand rejim bilan bir xil.
+      CLAMD_CONF_StreamMaxLength: "2000M"
+      CLAMD_CONF_MaxFileSize: "2000M"
+      CLAMD_CONF_MaxScanSize: "2000M"
     volumes:
       - clamav-db:/var/lib/clamav
     networks: [backend, egress]

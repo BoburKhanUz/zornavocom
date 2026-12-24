@@ -23,7 +23,8 @@ export const UPLOAD_RULES: Record<UploadKind, { mime: readonly string[]; ext: re
   banner: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 15 * 1024 * 1024 },
   document: { mime: ['application/pdf', 'image/jpeg', 'image/png'], ext: ['pdf', 'jpg', 'jpeg', 'png'], maxBytes: 20 * 1024 * 1024 },
   lyrics: { mime: ['text/plain', 'application/octet-stream', ''], ext: ['lrc', 'txt'], maxBytes: 256 * 1024 },
-  video: { mime: ['video/mp4', 'video/quicktime'], ext: ['mp4', 'mov'], maxBytes: 4 * 1024 * 1024 * 1024 },
+  /** 2000 MB: antivirus (ClamAV) chegarasi; API `upload-policy` bilan bir xil. */
+  video: { mime: ['video/mp4', 'video/quicktime'], ext: ['mp4', 'mov'], maxBytes: 2000 * 1024 * 1024 },
   /** Video muqova kadri (16:9). */
   thumbnail: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 10 * 1024 * 1024 },
   /** Alohida yuklangan rington (trekdan kesilmagan) — worker 30 s gacha kesadi. */
