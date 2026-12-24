@@ -108,7 +108,9 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "unsavedChanges": "Сақланмаган ўзгаришлар бор",
     "discard": "Бекор қилиш",
     "mainNav": "Асосий меню",
-    "progress": "Босқичлар"
+    "progress": "Босқичлар",
+    "closeToast": "Билдиришномани ёпиш",
+    "notifications": "Билдиришномалар"
   },
   "validation": {
     "required": "Бу майдонни тўлдиринг",

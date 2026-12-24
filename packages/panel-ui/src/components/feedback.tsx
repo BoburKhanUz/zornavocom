@@ -44,7 +44,9 @@ export function Toaster() {
       theme="dark"
       position="bottom-right"
       closeButton
+      containerAriaLabel={t('common.notifications')}
       toastOptions={{
+        closeButtonAriaLabel: t('common.closeToast'),
         classNames: {
           toast: '!bg-bg-overlay !border !border-line-strong !text-fg !rounded-xl !shadow-pop',
           description: '!text-fg-muted',
