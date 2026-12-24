@@ -55,7 +55,7 @@ export const ARTISTS: SeedArtist[] = [
     followers: 2_500_000,
     monthlyListeners: 890_000,
     bio: {
-      uz: t("O'zbekistonning eng mashhur pop san'atkorlaridan biri. Sahnada yigirma yildan ortiq."),
+      uz: t("Oʻzbekistonning eng mashhur pop sanʼatkorlaridan biri. Sahnada yigirma yildan ortiq."),
       ru: 'Один из самых популярных поп-исполнителей Узбекистана. На сцене более двадцати лет.',
       en: "One of Uzbekistan's most popular pop artists, on stage for over twenty years.",
     },
@@ -67,7 +67,7 @@ export const ARTISTS: SeedArtist[] = [
     followers: 3_200_000,
     monthlyListeners: 1_200_000,
     bio: {
-      uz: t("O'zbek estradasining yulduzi, o'nlab albomlar muallifi."),
+      uz: t("Oʻzbek estradasining yulduzi, oʻnlab albomlar muallifi."),
       ru: 'Звезда узбекской эстрады, автор десятков альбомов.',
       en: 'A star of Uzbek estrada with dozens of albums.',
     },
@@ -79,7 +79,7 @@ export const ARTISTS: SeedArtist[] = [
     followers: 890_000,
     monthlyListeners: 450_000,
     bio: {
-      uz: t("O'zbek hip-hopining yetakchisi. Haqiqiy hislar va chuqur ma'no."),
+      uz: t("Oʻzbek hip-hopining yetakchisi. Haqiqiy hislar va chuqur maʼno."),
       ru: 'Лидер узбекского хип-хопа. Настоящие чувства и глубокий смысл.',
       en: 'A leading voice of Uzbek hip-hop. Real feelings, deep meaning.',
     },
@@ -91,7 +91,7 @@ export const ARTISTS: SeedArtist[] = [
     followers: 1_800_000,
     monthlyListeners: 670_000,
     bio: {
-      uz: t("Pop va R&B uslubida ijod qiluvchi san'atkor."),
+      uz: t("Pop va R&B uslubida ijod qiluvchi sanʼatkor."),
       ru: 'Исполнительница в стиле поп и R&B.',
       en: 'Pop and R&B artist.',
     },
@@ -103,7 +103,7 @@ export const ARTISTS: SeedArtist[] = [
     followers: 4_500_000,
     monthlyListeners: 1_500_000,
     bio: {
-      uz: t('Afsonaviy o\'zbek san\'atkori, "Yalla" ansamblining asoschisi.'),
+      uz: t('Afsonaviy oʻzbek sanʼatkori, "Yalla" ansamblining asoschisi.'),
       ru: 'Легендарный узбекский артист, основатель ансамбля «Ялла».',
       en: 'Legendary Uzbek artist, founder of the Yalla ensemble.',
     },
@@ -127,7 +127,7 @@ export const ARTISTS: SeedArtist[] = [
     followers: 2_800_000,
     monthlyListeners: 980_000,
     bio: {
-      uz: t("O'zbek maqom san'atining ustasi."),
+      uz: t("Oʻzbek maqom sanʼatining ustasi."),
       ru: 'Мастер узбекского макома.',
       en: 'A master of Uzbek maqom.',
     },
@@ -139,7 +139,7 @@ export const ARTISTS: SeedArtist[] = [
     followers: 950_000,
     monthlyListeners: 380_000,
     bio: {
-      uz: t("Zamonaviy pop san'atkori."),
+      uz: t("Zamonaviy pop sanʼatkori."),
       ru: 'Современная поп-исполнительница.',
       en: 'Contemporary pop artist.',
     },
@@ -712,7 +712,7 @@ export const PREMIERE = {
   },
   description: {
     'uz-Latn': t(
-      "Haqiqiy hislar, chuqur ma'no va zamonaviy ohanglar. Yangi albomni birinchilardan bo'lib tinglang.",
+      "Haqiqiy hislar, chuqur maʼno va zamonaviy ohanglar. Yangi albomni birinchilardan boʻlib tinglang.",
     ),
     'uz-Cyrl':
       'Ҳақиқий ҳислар, чуқур маъно ва замонавий оҳанглар. Янги албомни биринчилардан бўлиб тингланг.',

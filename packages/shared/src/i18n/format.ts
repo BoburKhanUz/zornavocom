@@ -33,7 +33,7 @@ export const UZ_WEEKDAYS: Record<UzScript, readonly string[]> = {
 };
 
 const UNITS = {
-  'uz-Latn': { k: 'ming', m: 'mln', b: 'mlrd', sum: "so'm" },
+  'uz-Latn': { k: 'ming', m: 'mln', b: 'mlrd', sum: "soʻm" },
   'uz-Cyrl': { k: 'минг', m: 'млн', b: 'млрд', sum: 'сўм' },
   ru: { k: 'тыс.', m: 'млн', b: 'млрд', sum: 'сум' },
   en: { k: 'K', m: 'M', b: 'B', sum: 'UZS' },

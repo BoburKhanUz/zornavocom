@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { confirmStepUp, login, seed, shot } from './helpers';
 
 /** Sezgir sozlama (platforma ulushi) — to'rt ko'z: A so'raydi, qiymat o'zgarmaydi; B tasdiqlaydi, qiymat qo'llanadi. */
-test('sozlama: o\'zgartirish → tasdiq → qo\'llandi', async ({ browser }) => {
+test('sozlama: oʻzgartirish → tasdiq → qoʻllandi', async ({ browser }) => {
   const s = seed();
   const a = await login(browser, s.admins.a);
   await a.goto('/settings');
@@ -26,7 +26,7 @@ test('sozlama: o\'zgartirish → tasdiq → qo\'llandi', async ({ browser }) => 
   await shot(b, 'approvals-pending-1440');
   await row.getByRole('button', { name: 'Tasdiqlash' }).click();
   await confirmStepUp(b, s.admins.b);
-  await expect(b.getByText("So'rov tasdiqlandi")).toBeVisible();
+  await expect(b.getByText("Soʻrov tasdiqlandi")).toBeVisible();
   await b.goto('/settings');
   await b.getByRole('tab', { name: 'Moliya' }).click();
   await expect(b.getByLabel('Platforma ulushi (%)')).toHaveValue('35');

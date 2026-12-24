@@ -28,7 +28,7 @@ const uzLatn = {
   "reminded": "Eslatma yoqilgan",
   "purchased": "Siz #{{number}} qoʻllab-quvvatlovchisiz",
   "listen": "Tinglash",
-  "owner": "Bu sizning relizingiz — sotuvlar Studio'da",
+  "owner": "Bu sizning relizingiz — sotuvlar Studioʼda",
   "loginToBuy": "Sotib olish uchun kiring",
   "notStarted": "Sotuv {{date}} boshlanadi",
   "ended": "Erta tinglash yakunlandi",

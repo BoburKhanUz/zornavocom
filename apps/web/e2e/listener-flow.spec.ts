@@ -21,7 +21,7 @@ async function openEmailTab(page: Page) {
   await page.getByRole('tab', { name: a.emailTab }).click();
 }
 
-test('ro\'yxatdan o\'tish → email tasdiqlash → kirish → bosh sahifa → tinglash → layk → kutubxona', async ({ page }) => {
+test('roʻyxatdan oʻtish → email tasdiqlash → kirish → bosh sahifa → tinglash → layk → kutubxona', async ({ page }) => {
   test.skip(!API_LOG, 'E2E_API_LOG berilmagan (API logi kerak)');
   if (process.env.E2E_DEBUG) {
     page.on('console', (m) => console.log('[console]', m.type(), m.text()));
@@ -30,7 +30,7 @@ test('ro\'yxatdan o\'tish → email tasdiqlash → kirish → bosh sahifa → ti
   const email = `e2e+${Date.now()}@zornavo.test`;
   const password = 'Parol-e2e-12345';
 
-  await test.step('ro\'yxatdan o\'tish (202, avtomatik kirish yo\'q)', async () => {
+  await test.step('roʻyxatdan oʻtish (202, avtomatik kirish yoʻq)', async () => {
     await page.goto('/login?mode=register');
     await openEmailTab(page);
     await page.getByRole('textbox', { name: a.displayName }).fill('E2E Tinglovchi');
@@ -67,7 +67,7 @@ test('ro\'yxatdan o\'tish → email tasdiqlash → kirish → bosh sahifa → ti
   });
 
   let trackHref = '';
-  await test.step('bosh sahifa haqiqiy (seed) ma\'lumot bilan', async () => {
+  await test.step('bosh sahifa haqiqiy (seed) maʼlumot bilan', async () => {
     const home = page.waitForResponse((r) => new URL(r.url()).pathname === '/home');
     await page.goto('/');
     expect((await home).status()).toBe(200);
@@ -100,7 +100,7 @@ test('ro\'yxatdan o\'tish → email tasdiqlash → kirish → bosh sahifa → ti
     expect((await like).ok()).toBe(true);
   });
 
-  await test.step('kutubxonada (Sevimlilar) ko\'rinadi', async () => {
+  await test.step('kutubxonada (Sevimlilar) koʻrinadi', async () => {
     await page.goto('/library/liked');
     await expect(page.getByText(title, { exact: false }).first()).toBeVisible();
   });

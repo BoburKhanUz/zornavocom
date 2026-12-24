@@ -7,7 +7,7 @@ import { confirmStepUpSms, login, logSize, newPage, resetOtpLimits, totp, verify
  */
 const PHONE = { contract: '901110004', totp: '901110005', payout: '901110006' };
 
-test('shartnoma: oxirigacha o\'qish → rozilik belgisi → SMS kod → imzolandi', async ({ browser }) => {
+test('shartnoma: oxirigacha oʻqish → rozilik belgisi → SMS kod → imzolandi', async ({ browser }) => {
   const page = await newPage(browser);
   await login(page, PHONE.contract, 'artist');
   await page.goto('/contracts');
@@ -41,7 +41,7 @@ test('shartnoma: oxirigacha o\'qish → rozilik belgisi → SMS kod → imzoland
   await page.context().close();
 });
 
-test('2FA: yoqish → kalit bo\'yicha TOTP kod → zaxira kodlar; keyingi kirishda TOTP so\'raladi', async ({ browser }) => {
+test('2FA: yoqish → kalit boʻyicha TOTP kod → zaxira kodlar; keyingi kirishda TOTP soʻraladi', async ({ browser }) => {
   const page = await newPage(browser);
   await login(page, PHONE.totp, 'artist');
   await page.goto('/settings');
@@ -88,7 +88,7 @@ test('2FA: yoqish → kalit bo\'yicha TOTP kod → zaxira kodlar; keyingi kirish
   await again.context().close();
 });
 
-test('rekvizitlar (step-up SMS) → chiqarib olish so\'rovi: minimal summa tekshiruvi va muvaffaqiyatli so\'rov', async ({ browser }) => {
+test('rekvizitlar (step-up SMS) → chiqarib olish soʻrovi: minimal summa tekshiruvi va muvaffaqiyatli soʻrov', async ({ browser }) => {
   const page = await newPage(browser);
   await login(page, PHONE.payout, 'artist');
 

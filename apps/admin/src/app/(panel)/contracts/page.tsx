@@ -15,7 +15,7 @@ import type { ContractTemplate } from '@/lib/mock-data';
 type TextLocale = 'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en';
 const TEXT_LOCALES: TextLocale[] = ['uz-Latn', 'uz-Cyrl', 'ru', 'en'];
 /** Til nomlari o'z tilida (endonim) — tarjima qilinmaydi. */
-const LANG_LABEL: Record<TextLocale, string> = { 'uz-Latn': "O'zbek", 'uz-Cyrl': 'Ўзбек', ru: 'Русский', en: 'English' };
+const LANG_LABEL: Record<TextLocale, string> = { 'uz-Latn': "Oʻzbek", 'uz-Cyrl': 'Ўзбек', ru: 'Русский', en: 'English' };
 
 function TemplateEditor({ tpl }: { tpl: ContractTemplate }) {
   const { t, locale } = useT();

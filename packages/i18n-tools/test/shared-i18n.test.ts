@@ -80,11 +80,11 @@ describe('formatlash', () => {
     expect(formatNumber(5, 'uz-Latn', { signed: true })).toBe('+5');
   });
   it("so'm", () => {
-    expect(sp(formatUzs(25000, 'uz-Latn'))).toBe("25 000 so'm");
+    expect(sp(formatUzs(25000, 'uz-Latn'))).toBe('25 000 soʻm');
     expect(sp(formatUzs(25000, 'uz-Cyrl'))).toBe('25 000 сўм');
     expect(sp(formatUzs(25000, 'ru'))).toBe('25 000 сум');
     expect(sp(formatUzs(25000, 'en'))).toBe('25,000 UZS');
-    expect(sp(formatUzsMinor(2_500_050, 'uz-Latn', { fraction: true }))).toBe("25 000,5 so'm");
+    expect(sp(formatUzsMinor(2_500_050, 'uz-Latn', { fraction: true }))).toBe('25 000,5 soʻm');
   });
   it('ixcham va foiz', () => {
     expect(sp(formatCompact(2_450_000, 'uz-Latn'))).toBe('2,5 mln');

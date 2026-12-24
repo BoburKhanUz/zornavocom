@@ -3,11 +3,11 @@ const uzLatn = {
   update: {
     softTitle: 'Yangi versiya chiqdi',
     softBody: 'ZoʻrNavo {{version}} — yangiliklar va tuzatishlar bilan.',
-    softBodyNoVersion: 'ZoʻrNavo’ning yangi versiyasi yangiliklar va tuzatishlar bilan.',
+    softBodyNoVersion: 'ZoʻrNavoʼning yangi versiyasi yangiliklar va tuzatishlar bilan.',
     action: 'Yangilash',
     later: 'Keyinroq',
     forceTitle: 'Ilovani yangilang',
-    forceBody: 'Bu versiya endi qoʻllab-quvvatlanmaydi. Tinglashni davom ettirish uchun ZoʻrNavo’ni yangilang.',
+    forceBody: 'Bu versiya endi qoʻllab-quvvatlanmaydi. Tinglashni davom ettirish uchun ZoʻrNavoʼni yangilang.',
     forceStoreIos: 'App Store orqali yangilash',
     forceStoreAndroid: 'Google Play orqali yangilash',
     currentVersion: 'Joriy versiya: {{version}}',
@@ -75,7 +75,7 @@ const uzLatn = {
     shuffleHintCta: "Premium",
   },
   freeTierUpsell: {
-    cta: "Premium’ga oʻtish",
+    cta: "Premiumʼga oʻtish",
     ctaTrial: "{{days}} kun bepul sinab koʻring",
     later: "Hozir emas",
     benefitsTitle: "Premium bilan",
@@ -109,7 +109,7 @@ const uzLatn = {
   },
   freeTierTrial: {
     banner: "Premium sinov: {{days}} kun qoldi",
-    bannerText: "Sinov tugagach bepul tarifga oʻtasiz. Premium’ni saqlab qolish uchun obuna boʻling.",
+    bannerText: "Sinov tugagach bepul tarifga oʻtasiz. Premiumʼni saqlab qolish uchun obuna boʻling.",
     subscribe: "Obuna boʻlish",
     offer: "{{days}} kun Premium bepul — karta shart emas",
     offerText: "Roʻyxatdan oʻting va Premium imkoniyatlarini sinab koʻring.",

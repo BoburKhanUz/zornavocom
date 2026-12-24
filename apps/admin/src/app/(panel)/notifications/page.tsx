@@ -10,7 +10,7 @@ import { errorText } from '@/lib/api-ext/error-text';
 import { useSession } from '@/components/session';
 import { ResourceTable } from '@/components/resource-table';
 
-const LANG_LABEL: Record<Locale, string> = { 'uz-Latn': "O'zbek", 'uz-Cyrl': 'Ўзбек', ru: 'Русский', en: 'English' };
+const LANG_LABEL: Record<Locale, string> = { 'uz-Latn': "Oʻzbek", 'uz-Cyrl': 'Ўзбек', ru: 'Русский', en: 'English' };
 const empty = () => Object.fromEntries(LOCALES.map((l) => [l, ''])) as Record<Locale, string>;
 
 /** Push kampaniyalar: 4 tilda matn, segment + til/platforma filtri, real auditoriya hajmi, darhol yoki rejalashtirib yuborish. */

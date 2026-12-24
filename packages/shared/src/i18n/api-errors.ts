@@ -394,7 +394,7 @@ export const API_ERROR_MESSAGES: Record<'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en', Rec
 
 /** Noma'lum kod uchun umumiy matn. */
 export const API_ERROR_FALLBACK: Record<'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en', string> = {
-  'uz-Latn': 'Nimadir xato ketdi. Qayta urinib ko‘ring',
+  'uz-Latn': 'Nimadir xato ketdi. Qayta urinib koʻring',
   'uz-Cyrl': 'Нимадир хато кетди. Қайта уриниб кўринг',
   ru: 'Что-то пошло не так. Попробуйте ещё раз',
   en: 'Something went wrong. Please try again',

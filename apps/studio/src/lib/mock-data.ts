@@ -215,7 +215,7 @@ export const MOODS = [
 ];
 
 export const GENRES = [
-  { id: 'estrada', names: { 'uz-Latn': "O'zbek estradasi", ru: 'Узбекская эстрада', en: 'Uzbek pop' } },
+  { id: 'estrada', names: { 'uz-Latn': "Oʻzbek estradasi", ru: 'Узбекская эстрада', en: 'Uzbek pop' } },
   { id: 'pop', names: { 'uz-Latn': 'Pop', ru: 'Поп', en: 'Pop' } },
   { id: 'hiphop', names: { 'uz-Latn': 'Hip-hop / Rep', ru: 'Хип-хоп / Рэп', en: 'Hip-hop / Rap' } },
   { id: 'folk', names: { 'uz-Latn': 'Xalq musiqasi', ru: 'Народная', en: 'Folk' } },

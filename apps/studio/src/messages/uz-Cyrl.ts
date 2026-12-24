@@ -286,7 +286,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "account": "Ҳисоб"
   },
   "login": {
-    "title": "ZoʻrNavo Studio'га кириш",
+    "title": "ZoʻrNavo Studioʼга кириш",
     "subtitleArtist": "Релизларингиз, статистика ва даромадингиз — ҳаммаси бир жойда.",
     "subtitleLabel": "Санъаткорларингиз, релизлар ва лейбл статистикаси бир жойда.",
     "personaHint": "Қайси кабинетни синаб кўрмоқчисиз?",
@@ -315,7 +315,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "redirecting": "Сизни тўғри кабинетга йўналтирмоқдамиз…"
   },
   "onboarding": {
-    "title": "Studio’га уланиш",
+    "title": "Studioʼга уланиш",
     "subtitle": "Ким сифатида уланмоқчисиз? Маълумотларни тўлдиринг — модераторларимиз текшириб, тасдиқлайди.",
     "chooseArtist": "Санъаткор",
     "chooseArtistHint": "Яккахон ижрочи, гуруҳ ёки бастакор",

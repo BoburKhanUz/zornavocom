@@ -2,14 +2,14 @@ import type { DeepStrings } from '@zornavo/panel-ui';
 
 /** "security" bo'limi matnlari (uz-Latn asosiy; uz-Cyrl avtomatik transliteratsiya). Asosiy lug'atga `xSecurity` nomi bilan qo'shiladi. */
 export const securityUz = {
-  inviteHint: "Foydalanuvchi avval ZoʻrNavo'da ro'yxatdan o'tgan bo'lishi kerak. Ikkinchi admin tasdiqlagach rol beriladi.",
+  inviteHint: "Foydalanuvchi avval ZoʻrNavoʼda roʻyxatdan oʻtgan boʻlishi kerak. Ikkinchi admin tasdiqlagach rol beriladi.",
   enforcement: "IP cheklovi (admin panel)",
   enforced: 'Faol',
-  notEnforced: "O'chirilgan",
-  ipAllowed: "IP manzilingiz ro'yxatda",
-  ipNotAllowed: "IP manzilingiz ro'yxatda yo'q",
-  breakGlass: "Ro'yxat bo'sh bo'lsa cheklov ishlamaydi. Favqulodda holatda server muhitida ADMIN_IP_ALLOWLIST_BREAK_GLASS=true qo'ying.",
-  addYourIp: "Cheklovni yoqishdan oldin joriy IP manzilingizni ({ip}) qo'shing — aks holda o'zingizni bloklab qo'yasiz.",
+  notEnforced: "Oʻchirilgan",
+  ipAllowed: "IP manzilingiz roʻyxatda",
+  ipNotAllowed: "IP manzilingiz roʻyxatda yoʻq",
+  breakGlass: "Roʻyxat boʻsh boʻlsa cheklov ishlamaydi. Favqulodda holatda server muhitida ADMIN_IP_ALLOWLIST_BREAK_GLASS=true qoʻying.",
+  addYourIp: "Cheklovni yoqishdan oldin joriy IP manzilingizni ({ip}) qoʻshing — aks holda oʻzingizni bloklab qoʻyasiz.",
   auditSearchHint: 'Amal, obyekt yoki admin',
   from: 'Dan',
   to: 'Gacha',

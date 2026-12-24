@@ -34,7 +34,7 @@ export function useI18n(): I18nCtx {
 }
 
 export const LOCALE_LABELS: Record<Locale, { short: string; name: string }> = {
-  'uz-Latn': { short: "O'z", name: "O'zbekcha" },
+  'uz-Latn': { short: "Oʻz", name: "Oʻzbekcha" },
   'uz-Cyrl': { short: 'Ўз', name: 'Ўзбекча' },
   ru: { short: 'Ру', name: 'Русский' },
   en: { short: 'En', name: 'English' },
