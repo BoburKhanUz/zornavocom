@@ -11,12 +11,13 @@ import { colors } from '@/theme';
 import { useOqimT } from './i18n';
 import { waveLabelKey, type WaveTarget } from './wave';
 import { startWaveWithToast, useCurrentWave, useWaveAccess } from './waveRuntime';
+import { openPremiumUpsell } from '@/stores/freeTier';
 
 const go = (href: '/login' | '/premium') => {
   usePlayerUi.getState().setExpanded(false);
   router.push(href);
 };
-export const waveNav = { login: () => go('/login'), premium: () => go('/premium') };
+export const waveNav = { login: () => go('/login'), premium: () => openPremiumUpsell('oqim') };
 
 /** Sahifa tugmasi (trek / artist / albom): "Shu trekdan / Artistdan / Albomdan to'lqin" — yagona `startWave`. */
 export function WaveButton({ target, color = colors.textSecondary }: { target: WaveTarget; color?: string }) {

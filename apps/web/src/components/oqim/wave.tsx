@@ -2,7 +2,6 @@
 
 import { waveRoute, waveSettings, type TrackSummary, type WaveRoute, type WaveSeed, type WaveSeedType } from '@zornavo/shared';
 import { AudioWaveform, Sparkles } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { isRadioPlaying, startRadio, useRadio } from '@/components/social/radio';
@@ -14,6 +13,7 @@ import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 import { isOqimPlaying, startOqimFromSeed, startOqimFromTrack, useOqim } from './oqim-store';
 import { useOqimAccess } from './use-oqim-access';
+import { openPremiumUpsell } from '@/stores/free-tier';
 
 /**
  * "To'lqin" — bitta funksiya, bir nechta kirish nuqtasi (trek menyusi, trek/artist/albom sahifalari, pleyer kartasi).
@@ -101,7 +101,6 @@ export function useWaveAccess(): WaveAccess & { loading: boolean; enabled: boole
 /** Sahifa tugmasi (trek / artist / albom): "Shu trekdan / Artistdan / Albomdan to'lqin". */
 export function WaveButton({ target, size = 'lg' }: { target: WaveTarget; size?: 'md' | 'lg' }) {
   const t = useTranslations('oqim');
-  const router = useRouter();
   const access = useWaveAccess();
   const [busy, setBusy] = useState(false);
   return (
@@ -113,7 +112,7 @@ export function WaveButton({ target, size = 'lg' }: { target: WaveTarget; size?:
       data-testid={`wave-button-${target.type}`}
       onClick={async () => {
         setBusy(true);
-        await startWaveWithToast(target, access, t, () => router.push('/premium'));
+        await startWaveWithToast(target, access, t, () => openPremiumUpsell('oqim'));
         setBusy(false);
       }}
     >
@@ -125,7 +124,6 @@ export function WaveButton({ target, size = 'lg' }: { target: WaveTarget; size?:
 /** Kichik taklif: bepul dvigatelda ijro etilayotgan to'lqin uchun — "Premium bilan to'lqin sizni o'rganadi". */
 export function WaveUpsellHint({ className, onNavigate }: { className?: string; onNavigate?(): void }) {
   const t = useTranslations('oqim');
-  const router = useRouter();
   const wave = useCurrentWave();
   const enabled = useFlag('listener.oqim');
   if (wave?.engine !== 'radio' || !enabled) return null;
@@ -135,7 +133,7 @@ export function WaveUpsellHint({ className, onNavigate }: { className?: string; 
       data-testid="wave-upsell"
       onClick={() => {
         onNavigate?.();
-        router.push('/premium');
+        openPremiumUpsell('oqim');
       }}
       className={`inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent transition hover:bg-accent/20 ${className ?? ''}`}
     >
