@@ -60,7 +60,7 @@ export function FullPlayer() {
   const position = usePlayer((s) => s.position);
   const sleepOn = usePlayer((s) => s.sleepTimerEndsAt !== null || s.sleepAtTrackEnd);
   const source = usePlayer((s) => s.source);
-  const { togglePlay, previous, toggleShuffle, cycleRepeat, seek } = usePlayer((s) => s);
+  const { togglePlay, previous, toggleShuffle, cycleRepeat } = usePlayer((s) => s);
   const { liked, toggle } = useTrackLike(track);
   const detail = useTrack(expanded ? track?.id : undefined);
   const openSheet = useSheet((s) => s.open);
@@ -257,7 +257,8 @@ export function FullPlayer() {
               <Text variant="overline" color={colors.text} style={styles.lyricsTitle}>
                 {t('player.lyrics')}
               </Text>
-              <LyricsView lyrics={lyrics} positionSec={position} compact active onSeek={(s) => void seek(s)} />
+              {/* Karta — bitta tugma (to'liq matnga o'tish); qatorlar bu yerda surilmaydi (tugma ichida tugma bo'lmasligi uchun). */}
+              <LyricsView lyrics={lyrics} positionSec={position} compact active />
             </PressableScale>
           ) : upNext ? (
             <PressableScale style={styles.lyricsCard} scaleTo={0.99} onPress={() => openSheet({ kind: 'queue' })} accessibilityLabel={`${t('player.nextUp')}: ${upNext.title}, ${joinArtists(upNext.artists)}`}>
