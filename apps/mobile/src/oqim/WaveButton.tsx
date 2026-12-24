@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -28,6 +29,32 @@ export function WaveButton({ target, color = colors.textSecondary }: { target: W
       label={t(waveLabelKey(target.type))}
       color={color}
       disabled={busy || access.loading}
+      testID={`wave-button-${target.type}`}
+      onPress={async () => {
+        setBusy(true);
+        await startWaveWithToast(target, access, waveNav);
+        setBusy(false);
+      }}
+    />
+  );
+}
+
+/**
+ * Yorliqli variant (albom sahifasi): amallar qatori 390pt ekranda yana bitta ikonka sig'dirmaydi — sarlavha ostida
+ * "Albomdan to'lqin" tugmasi (artist sahifasidagi obuna qatori kabi).
+ */
+export function WaveChip({ target }: { target: WaveTarget }) {
+  const t = useOqimT();
+  const access = useWaveAccess();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      title={t(waveLabelKey(target.type))}
+      kind="secondary"
+      size="sm"
+      icon="pulse"
+      loading={busy}
+      disabled={access.loading}
       testID={`wave-button-${target.type}`}
       onPress={async () => {
         setBusy(true);

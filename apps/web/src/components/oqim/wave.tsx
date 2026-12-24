@@ -58,18 +58,19 @@ export async function startWave(target: WaveTarget, access: WaveAccess): Promise
   }
 }
 
-type T = (key: 'startError' | 'waveUpsell' | 'fromTrackStarted', values?: { title: string }) => string;
-/** Boshlash + xabarlar. Radio (bepul) — xabarda Premium taklifi (`/premium`). */
+type T = (key: 'startError' | 'waveUpsell' | 'getPremium' | 'fromTrackStarted', values?: { title: string }) => string;
+/**
+ * Boshlash + xabarlar. Bepul dvigatel (radio) — xabar taklifning o'zi ("Premium bilan to'lqin sizni o'rganadi"),
+ * tugma "Premium olish" (`/premium`); manba nomi "To'lqin: {nom}" pleyerda ko'rinadi. Mobil bilan bir xil.
+ */
 export async function startWaveWithToast(target: WaveTarget, access: WaveAccess, t: T, goPremium: () => void): Promise<void> {
   const seed = waveSeedOf(target);
   try {
     const { route, count } = await startWave(target, access);
     if (route === 'login') return;
     if (!count && target.type !== 'track') return void toast({ message: t('startError'), tone: 'error' });
-    toast({
-      message: t('fromTrackStarted', { title: seed.title }),
-      ...(route === 'radio' && access.upsell !== false ? { action: { label: t('waveUpsell'), onClick: goPremium } } : {}),
-    });
+    if (route === 'radio' && access.upsell !== false) toast({ message: t('waveUpsell'), action: { label: t('getPremium'), onClick: goPremium } });
+    else toast({ message: t('fromTrackStarted', { title: seed.title }) });
   } catch (e) {
     if (e instanceof ApiError && e.code === 'PREMIUM_REQUIRED') goPremium();
     else toast({ message: t('startError'), tone: 'error' });

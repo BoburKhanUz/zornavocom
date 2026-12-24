@@ -31,11 +31,13 @@ export async function startWaveWithToast(target: WaveTarget, access: WaveAccess 
     const { route, started } = await wave.start(target, access);
     if (route === 'login') return nav.login();
     if (!started) return toast({ message: oqimT('startError'), tone: 'error' });
-    toast({
-      message: oqimT('fromTrackStarted', { title: seed.title }),
-      tone: 'success',
-      ...(route === 'radio' && access.enabled !== false ? { actionLabel: oqimT('waveUpsell'), onAction: nav.premium, durationMs: 6000 } : {}),
-    });
+    // Bepul dvigatel: tor ekranda ikki uzun matn sig'maydi — xabar taklifning o'zi, tugma "Premium olish"
+    // (manba nomi "To'lqin: {nom}" pleyerda ko'rinadi).
+    if (route === 'radio' && access.enabled !== false) {
+      toast({ message: oqimT('waveUpsell'), actionLabel: oqimT('getPremium'), onAction: nav.premium, durationMs: 6000 });
+    } else {
+      toast({ message: oqimT('fromTrackStarted', { title: seed.title }), tone: 'success' });
+    }
   } catch (e) {
     logger.warn('wave start failed', e);
     if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') nav.premium();

@@ -19,6 +19,8 @@ const store = createStore(() => ({
 const oqim = { start: vi.fn(), next: vi.fn(), feedback: vi.fn(), setDislike: vi.fn() };
 const social = { startRadio: vi.fn(), radioNext: vi.fn() };
 const openLogin = vi.fn();
+const toast = vi.fn();
+vi.mock('@/stores/toast', () => ({ toast }));
 vi.mock('@/lib/api', () => ({ api: { oqim, social } }));
 vi.mock('@/stores/player-instance', () => ({ getPlayerStore: () => store, usePlayer: () => null }));
 vi.mock('@/stores/ui', () => ({ useUi: { getState: () => ({ openLogin }) } }));
@@ -86,5 +88,20 @@ describe('to\'lqin — yagona marshrut (startWave)', () => {
     expect(w.waveLabelKey('artist')).toBe('fromArtist');
     expect(w.waveLabelKey('album')).toBe('fromAlbum');
     expect(w.waveSeedOf({ type: 'track', track: track(2) })).toEqual({ type: 'track', id: 't2', title: 'T2' });
+  });
+
+  it('xabarlar: bepul dvigatel — taklif + "Premium olish" (/premium); oqim — "To\'lqin boshlandi"', async () => {
+    const t = (k: string, v?: { title: string }) => (v ? `${k}:${v.title}` : k);
+    const goPremium = vi.fn();
+    social.startRadio.mockResolvedValue({ sessionId: 'r3', seed: { type: 'album', id: 'b1', title: 'Albom' }, tracks: [track(1)] });
+    await w.startWaveWithToast({ type: 'album', id: 'b1', title: 'Albom' }, { authed: true, canPlay: false, canTune: false, upsell: true }, t, goPremium);
+    expect(toast).toHaveBeenLastCalledWith({ message: 'waveUpsell', action: { label: 'getPremium', onClick: goPremium } });
+    // listener.oqim o'chiq — bepul dvigatel, taklifsiz.
+    await w.startWaveWithToast({ type: 'album', id: 'b1', title: 'Albom' }, { authed: true, canPlay: false, canTune: false, upsell: false }, t, goPremium);
+    expect(toast).toHaveBeenLastCalledWith({ message: 'fromTrackStarted:Albom' });
+    oqim.start.mockResolvedValue(oqimBatch('o3', { type: 'artist', id: 'a1', title: 'A' }));
+    await w.startWaveWithToast({ type: 'artist', id: 'a1', title: 'A' }, { authed: true, canPlay: true, canTune: true, upsell: true }, t, goPremium);
+    expect(toast).toHaveBeenLastCalledWith({ message: 'fromTrackStarted:A' });
+    expect(goPremium).not.toHaveBeenCalled();
   });
 });

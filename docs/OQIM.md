@@ -104,7 +104,7 @@ nuqtasi bilan; alohida "Radioni boshlash" yozuvlari olib tashlandi.
 | Trek "…" menyusi | `track/track-menu.tsx` | `sheets/TrackActions.tsx` | `fromTrack` "Shu trekdan to'lqin" |
 | Trek sahifasi | `views/track-view.tsx` (`WaveButton`) | `app/track/[id].tsx` | `fromTrack` |
 | Artist sahifasi | `views/artist-view.tsx` | `app/artist/[id].tsx` | `fromArtist` "Artistdan to'lqin" |
-| Albom sahifasi | `views/album-view.tsx` | `app/album/[id].tsx` | `fromAlbum` "Albomdan to'lqin" |
+| Albom sahifasi | `views/album-view.tsx` | `app/album/[id].tsx` (yorliqli `WaveChip` sarlavha ostida: amallar qatori 390pt da sig'maydi) | `fromAlbum` "Albomdan to'lqin" |
 | To'liq pleyer kartasi | `oqim/wave-from-track.tsx` | `player/WaveFromTrackCard.tsx` | `fromTrack` |
 
 ru tilida yorliqlar «Запустить волну по треку / артисту / альбому», manba — «Волна: {nom}» (funksiya nomi
@@ -120,7 +120,8 @@ yadrolari: web `components/oqim/wave.tsx` (`startWave`), mobil `src/oqim/wave.ts
 | `oqimCanPlay`, sozlashsiz (`tuning_premium`, bepul) | oqim | urug' bilan, **standart sozlama** (`waveSettings`); sozlash paneli qulflangan, Premium taklifi |
 | oqim huquqi yo'q (`premium`, bepul) | bepul radio (`POST /radio`) | o'sha urug' va o'sha yorliq ("To'lqin: {nom}"), yonida kichik "Premium bilan to'lqin sizni o'rganadi" taklifi (`oqim.waveUpsell`) → `/premium` |
 
-Taklif ikki joyda: boshlanganda toast tugmasi va pleyer kartasi ostida (bepul dvigatelda to'lqin ijro etilayotganda
+Taklif ikki joyda: boshlanganda toast (xabar — taklifning o'zi, tugma — `oqim.getPremium` "Premium olish"; tor ekranda
+ikki uzun matn sig'masligi uchun manba nomi toastda emas, pleyerda "To'lqin: {nom}") va pleyer kartasi ostida (bepul dvigatelda to'lqin ijro etilayotganda
 yoki bepul foydalanuvchi kartani ko'rganda). Feature flag `listener.oqim` o'chirilsa ham kirish nuqtalari qoladi —
 to'lqin faqat bepul dvigatelda va taklifsiz ishlaydi.
 

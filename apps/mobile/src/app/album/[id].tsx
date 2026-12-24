@@ -21,7 +21,7 @@ import { ToggleChip } from '@/social/components';
 import { useSaveAlbum, useSavedAlbums } from '@/social/hooks';
 import { useSocialT } from '@/social/i18n';
 import { shareTarget } from '@/social/share';
-import { WaveButton } from '@/oqim/WaveButton';
+import { WaveChip } from '@/oqim/WaveButton';
 import { useAuth } from '@/stores/auth';
 
 export default function AlbumScreen() {
@@ -60,6 +60,10 @@ export default function AlbumScreen() {
             </PressableScale>
           ) : null}
           <Text variant="caption">{t('album.summary', { tracks: t('common.tracksCount', { count: a.tracks.length }), duration: formatDuration(a.totalDurationSec) })}</Text>
+          {/* "Albomdan to'lqin" alohida qatorda: amallar qatori 390pt ekranda yana bitta ikonka sig'dirmaydi. */}
+          <View style={styles.waveRow}>
+            <WaveChip target={{ type: 'album', id: a.id, title: a.title }} />
+          </View>
         </>
       }
       actions={
@@ -73,7 +77,6 @@ export default function AlbumScreen() {
             icon={{ on: 'checkmark-circle', off: 'add-circle-outline' }}
             onPress={() => (authed ? save.mutate(!isSaved) : router.push('/login'))}
           />
-          <WaveButton target={{ type: 'album', id: a.id, title: a.title }} />
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('album', a.id, a.title)} />
           <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('album', a.id, a.title))} />
           <View style={styles.flex} />
@@ -98,4 +101,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   artist: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
   label: { paddingHorizontal: 16, marginTop: 16 },
+  waveRow: { flexDirection: 'row', marginTop: 6 },
 });
