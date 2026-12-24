@@ -12,7 +12,7 @@ const CONFIG: PresalePublicConfig = {
   priceMaxUzs: 50_000,
   priceDefaultUzs: 10_000,
   previewSeconds: 30,
-  windowMinDays: 3,
+  windowMinDays: 1,
   windowMaxDays: 30,
   commissionPercent: 15,
   premiumDiscountPercent: 0,

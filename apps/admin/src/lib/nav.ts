@@ -48,6 +48,7 @@ export const NAV: NavGroupDef[] = [
     { id: 'finance', href: '/finance', icon: Wallet, label: 'nav.finance', keywords: 'mrr revenue' },
     { id: 'plans', href: '/plans', icon: Package, label: 'nav.plans', keywords: 'promo free' },
     { id: 'payments', href: '/payments', icon: CreditCard, label: 'nav.payments', keywords: 'click payme uzum refund' },
+    { id: 'presales', href: '/presales', icon: Sparkles, label: 'xPresale.nav', keywords: 'presale early access erta tinglash premyera refund' },
     { id: 'royalties', href: '/royalties', icon: BadgeDollarSign, label: 'nav.royalties', keywords: 'payout' },
     { id: 'payoutRequests', href: '/payout-requests', icon: Banknote, label: 'xPayouts.nav', keywords: 'payout withdraw request pul yechish' },
   ] },

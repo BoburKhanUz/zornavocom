@@ -6,6 +6,7 @@ import { securityUz } from './ext/security';
 import { royaltyUz } from './ext/royalty';
 import { bootstrapUz, payoutRequestsUz } from './ext/payout-requests';
 import { oqimUz } from './ext/oqim';
+import { presaleUz } from './ext/presale';
 import { gapsUz } from './ext/gaps';
 
 /** Admin panel matnlari — o'zbek (lotin). Kirill avtomatik transliteratsiya qilinadi. */
@@ -230,6 +231,7 @@ export const uz = {
   xPayouts: payoutRequestsUz,
   xBootstrap: bootstrapUz,
   xOqim: oqimUz,
+  xPresale: presaleUz,
   integrations: {
     title: 'Integratsiyalar', subtitle: "Uchinchi tomon xizmatlari kalitlari: SMS, to'lov, kirish, pochta, push. Faqat super admin.",
     vaultNote: "Qiymatlar shifrlangan holda saqlanadi va hech qachon qayta ko'rsatilmaydi. Har bir o'zgarish qayta tasdiqlash talab qiladi va audit jurnaliga yoziladi.",
