@@ -92,6 +92,14 @@ export class SessionService {
     return { session: fresh, refreshToken: this.tokens.formatRefresh(session.id, secret) };
   }
 
+  /** Refresh token shu sessiyaning joriy tokenimi (aylantirmaydi, bekor qilmaydi). */
+  async matchesRefresh(refreshToken: string): Promise<boolean> {
+    const parsed = this.tokens.parseRefresh(refreshToken);
+    if (!parsed) return false;
+    const session = await this.prisma.session.findUnique({ where: { id: parsed.sessionId }, select: { refreshTokenHash: true } });
+    return Boolean(session) && safeEqual(this.tokens.hashRefresh(parsed.secret), session!.refreshTokenHash);
+  }
+
   /** Avval Redis belgisi (yozilmasa 503, hech narsa o'zgarmaydi), keyin DB. */
   async revoke(sessionId: string, reason: SessionRevokeReason): Promise<void> {
     await this.revocation.markSessionsRevoked([sessionId]);
