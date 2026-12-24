@@ -79,6 +79,14 @@ x-next-env: &next-env
   # web murojaat ilovalari) va presigned GET bilan ko'radi — S3 API origin'i CSP'da bo'lishi shart.
   # API S3_ENDPOINT bilan bir xil (path-style: https://<account>.r2.cloudflarestorage.com/<bucket>/...).
   STORAGE_ORIGINS: https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com
+  # Brauzerga beriladigan ommaviy kalitlar (ishga tushish vaqtida o'qiladi; bo'sh — funksiya yashirin).
+  # Turnstile: API siri (TURNSTILE_SECRET_KEY yoki admin → Integratsiyalar) yoqilsa, site key ham SHART — aks holda
+  # API captcha talab qiladi, web/panel esa vidjetni ko'rsatmaydi va kirish (OTP) hammaga yopiladi.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+  NEXT_PUBLIC_TELEGRAM_BOT_NAME: ${NEXT_PUBLIC_TELEGRAM_BOT_NAME:-}
+  NEXT_PUBLIC_APPLE_CLIENT_ID: ${NEXT_PUBLIC_APPLE_CLIENT_ID:-}
   # Server tomoni (SSR) xatolari. Next ilovalari faqat `edge`/`observability` tarmog'ida (internetga chiqmaydi):
   # ichki GlitchTip DSN'i (http://<kalit>@glitchtip-web:8000/<loyiha>). Brauzer DSN'i — build arg NEXT_PUBLIC_SENTRY_DSN.
   SENTRY_DSN: ${SENTRY_DSN_WEB_SERVER:-${SENTRY_DSN_WEB:-}}
