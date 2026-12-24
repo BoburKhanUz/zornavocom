@@ -171,6 +171,8 @@ jobs:
           sed 's/__TELEGRAM_CHAT_ID__/-100123/; s/__APP_ENV__/ci/' infra/prod/monitoring/alertmanager/alertmanager.tmpl.yml > "$tmp/alertmanager.yml"
           cp infra/prod/monitoring/alertmanager/telegram.tmpl "$tmp/"
           echo "123:ci" > "$tmp/token"
+          # mktemp -d 0700 yaratadi; alertmanager image'i `nobody` sifatida ishlaydi — o'qishga ruxsat beramiz.
+          chmod 0755 "$tmp" && chmod 0644 "$tmp"/*
           sed -i "s#/etc/alertmanager/telegram.tmpl#/cfg/telegram.tmpl#; s#/run/secrets/telegram_alert_bot_token#/cfg/token#" "$tmp/alertmanager.yml"
           docker run --rm -v "$tmp:/cfg:ro" --entrypoint amtool prom/alertmanager:v0.35.1 check-config /cfg/alertmanager.yml
 

@@ -4,6 +4,15 @@
 # Versiyalar va SHA256 yig'indilari qat'iy belgilangan; yangilashda ikkalasini ham o'zgartiring.
 
 ARG PG_IMAGE=postgres:16.16-bookworm
+ARG GO_IMAGE=golang:1.27.5-bookworm
+
+# gosu: rasmiy postgres image'idagi binar eski Go stdlib bilan yig'ilgan (Trivy CRITICAL, masalan CVE-2025-68121).
+# Uni joriy Go bilan manbadan qayta yig'amiz va o'sha yo'lga (/usr/local/bin/gosu) qo'yamiz — Trivy qatlamlarni
+# birlashtirganda yangi binar eskisini almashtiradi. Versiya qat'iy (Go modul psevdo-versiyasi, sum.golang.org tekshiradi).
+FROM ${GO_IMAGE} AS gosu
+ARG GOSU_VERSION=v0.0.0-20261201073459-ac5dd1d74ca5
+RUN CGO_ENABLED=0 GOBIN=/out go install -trimpath -ldflags="-s -w" "github.com/tianon/gosu@${GOSU_VERSION}" \
+ && /out/gosu --version && /out/gosu nobody true
 
 FROM debian:bookworm-slim AS fetch
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -46,13 +55,12 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl jq \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=fetch /out/wal-g /out/rclone /out/supercronic /out/age /out/age-keygen /usr/local/bin/
-# Bazaviy image'dagi gosu eski Go stdlib bilan yig'ilgan (Trivy CRITICAL) — setpriv asosidagi o'rinbosar bilan
-# almashtiriladi (entrypoint: `exec gosu postgres ...`). Pastdagi `gosu postgres true` uni build vaqtida tekshiradi.
-COPY --chmod=0755 backup/gosu-setpriv.sh /usr/local/bin/gosu
+# Joriy Go bilan qayta yig'ilgan gosu (yuqoridagi `gosu` stage; entrypoint: `exec gosu postgres ...`).
+COPY --from=gosu /out/gosu /usr/local/bin/gosu
 COPY backup/scripts/ /opt/zornavo-backup/scripts/
 COPY backup/sql/ /opt/zornavo-backup/sql/
 COPY backup/crontab /opt/zornavo-backup/crontab
 RUN chmod 0755 /opt/zornavo-backup/scripts/*.sh \
  && wal-g --version && rclone version | sed -n 1p && supercronic -version && age --version \
- && gosu postgres true && gosu nobody:nogroup true
+ && gosu --version && gosu postgres true
 ENV PATH="/opt/zornavo-backup/scripts:${PATH}"
