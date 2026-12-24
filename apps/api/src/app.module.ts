@@ -15,6 +15,7 @@ import { AuthModule } from './auth/auth.module';
 import { BillingModule } from './billing/billing.module';
 import { CsrfGuard } from './auth/guards/csrf.guard';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { GuestAccessGuard } from './auth/guards/guest-access.guard';
 import { MaintenanceGuard } from './auth/guards/maintenance.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { RevocationModule } from './auth/revocation.service';
@@ -124,6 +125,7 @@ function hasPinoPretty(): boolean {
     { provide: APP_GUARD, useExisting: CsrfGuard },
     { provide: APP_GUARD, useExisting: RolesGuard },
     { provide: APP_GUARD, useExisting: MaintenanceGuard },
+    { provide: APP_GUARD, useExisting: GuestAccessGuard },
     { provide: APP_INTERCEPTOR, useExisting: AuditInterceptor },
   ],
 })

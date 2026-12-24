@@ -3,7 +3,7 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { BillingProvider } from '@prisma/client';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { Public, SkipCsrf } from '../../common/decorators/auth.decorators';
+import { GuestAllowed, Public, SkipCsrf } from '../../common/decorators/auth.decorators';
 import { clientIp } from '../../common/http/request-meta';
 import { BillingConfig, type WebhookProvider } from '../billing.config';
 import { PaymentMethodsService } from '../payment-methods.service';
@@ -26,6 +26,7 @@ const UZUM_METHODS: readonly UzumMethod[] = ['check', 'create', 'confirm', 'reve
 @Public()
 @SkipCsrf()
 @SkipThrottle()
+@GuestAllowed()
 @Controller('billing/webhooks')
 export class BillingWebhooksController {
   constructor(

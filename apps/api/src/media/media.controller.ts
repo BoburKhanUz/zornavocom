@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { STREAM_KEY_TOKEN_HEADER, streamKeyTokenSchema, uploadRequestSchema, uploadTicketSchema, type UploadRequest } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
-import { CurrentUser, Public } from '../common/decorators/auth.decorators';
+import { CurrentUser, GuestAllowed, Public } from '../common/decorators/auth.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../common/security/auth-user';
@@ -37,6 +37,7 @@ export class MediaController {
    * (MediaService.hlsKey). Presale treklari uchun `x-zn-key-token` sarlavhasi majburiy.
    */
   @Public()
+  @GuestAllowed()
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @Get('media/keys/:keyId')
   @Header('Cache-Control', 'no-store, private')

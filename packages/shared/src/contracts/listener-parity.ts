@@ -79,6 +79,10 @@ export const clientPublicSettingsSchema = z
       .object({ enabled: z.boolean(), message: localizedText.optional() })
       .catch({ enabled: false })
       .default({ enabled: false }),
+    /** Mehmonlar (kirmaganlar) web saytdan foydalana oladimi. `false` — faqat kirish/ro'yxatdan o'tish va huquqiy sahifalar. */
+    guest_access_web: z.boolean().catch(true).default(true),
+    /** Mehmonlar mobil ilovadan foydalana oladimi. `false` — ilova faqat kirish ekranini ko'rsatadi. */
+    guest_access_mobile: z.boolean().catch(true).default(true),
   })
   .passthrough();
 export type ClientPublicSettings = z.infer<typeof clientPublicSettingsSchema>;
@@ -90,6 +94,34 @@ export function maintenanceMessage(settings: Pick<ClientPublicSettings, 'mainten
   if (!m.enabled) return null;
   const msg = m.message ?? {};
   return msg[locale] ?? msg['uz-Latn'] ?? Object.values(msg)[0] ?? null;
+}
+
+// =====================================================================
+// Mehmonlarga kirish ("faqat akkaunt bilan")
+// =====================================================================
+
+/** "Faqat akkaunt bilan" sozlamasi doirasi: web sayt yoki mobil ilova (iOS + Android). */
+export const GUEST_ACCESS_SCOPES = ['web', 'mobile'] as const;
+export type GuestAccessScope = (typeof GUEST_ACCESS_SCOPES)[number];
+
+/** API mehmon kirishi yopilganda qaytaradigan xato kodi (401). */
+export const LOGIN_REQUIRED_CODE = 'LOGIN_REQUIRED';
+
+/**
+ * `X-Client-Platform` qiymati → doira. `ios` / `android` — mobil; qolgani (yo'q, `web`, noma'lum) — web
+ * (brauzerlar sarlavhani qo'ymasa ham yopiq bo'lib qoladi — xavfsizroq tomon).
+ */
+export function guestAccessScopeOf(platform: string | null | undefined): GuestAccessScope {
+  const v = (platform ?? '').trim().toLowerCase();
+  return v === 'ios' || v === 'android' ? 'mobile' : 'web';
+}
+
+/** Mehmonlar shu doirada ilovadan foydalana oladimi (`guest_access_web` / `guest_access_mobile`). */
+export function guestAccessAllowed(
+  settings: Pick<ClientPublicSettings, 'guest_access_web' | 'guest_access_mobile'>,
+  scope: GuestAccessScope,
+): boolean {
+  return scope === 'mobile' ? settings.guest_access_mobile !== false : settings.guest_access_web !== false;
 }
 
 // =====================================================================

@@ -9,6 +9,7 @@ export const STEP_UP_KEY = 'zv:stepUp';
 export const REQUIRE_MFA_KEY = 'zv:requireMfa';
 export const SKIP_CSRF_KEY = 'zv:skipCsrf';
 export const ALLOW_MFA_PENDING_KEY = 'zv:allowMfaPending';
+export const GUEST_ALLOWED_KEY = 'zv:guestAllowed';
 
 /** Avtorizatsiyasiz ochiq marshrut (token bo'lsa ham o'qiladi — ixtiyoriy foydalanuvchi). */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
@@ -36,6 +37,13 @@ export const StepUp = (maxAgeSec = 300) => SetMetadata(STEP_UP_KEY, maxAgeSec);
  * uchun kerakli marshrutlar: `/auth/mfa/verify`, `/auth/logout`, `GET /me`). Qolgan barcha marshrutlar — `403 MFA_REQUIRED`.
  */
 export const AllowMfaPending = () => SetMetadata(ALLOW_MFA_PENDING_KEY, true);
+
+/**
+ * "Faqat akkaunt bilan" (`guest_access_web` / `guest_access_mobile` = false) rejimida ham mehmonlarga ochiq qoladigan
+ * `@Public()` marshrut: kirish/ro'yxatdan o'tish, huquqiy hujjatlar, health/metrics, to'lov va do'kon webhook'lari,
+ * klientlar o'qiydigan sozlamalar/bayroqlar/ilova versiyasi. Qolgan barcha ochiq marshrutlar mehmonga `401 LOGIN_REQUIRED`.
+ */
+export const GuestAllowed = () => SetMetadata(GUEST_ALLOWED_KEY, true);
 
 /** CSRF tekshiruvini o'tkazib yuborish (faqat tashqi webhook'lar uchun). */
 export const SkipCsrf = () => SetMetadata(SKIP_CSRF_KEY, true);

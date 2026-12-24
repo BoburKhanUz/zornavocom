@@ -192,6 +192,7 @@ const T = {
   MAIL_UNAVAILABLE: ['Xat yuborish vaqtincha ishlamayapti', 'Отправка писем временно недоступна', 'Email sending is temporarily unavailable'],
   MAINTENANCE: ['Texnik ishlar olib borilmoqda. Birozdan keyin qayta urinib ko‘ring', 'Идут технические работы. Попробуйте чуть позже', 'We’re doing maintenance. Please try again shortly'],
   MEMBERS_LIMIT_REACHED: ['Bu tarifda boshqa a’zo qo‘shib bo‘lmaydi', 'В этом тарифе нельзя добавить больше участников', 'You can’t add more members on this plan'],
+  LOGIN_REQUIRED: ['Davom etish uchun akkauntingizga kiring', 'Войдите в аккаунт, чтобы продолжить', 'Sign in to your account to continue'],
   MERGE_SELF: ['Asosiy yozuv birlashtiriladiganlar ichida bo‘lmasin', 'Основная запись не должна быть среди объединяемых', 'The target can’t be one of the merged records'],
   METHOD_NOT_ALLOWED: ['So‘rov noto‘g‘ri', 'Некорректный запрос', 'Invalid request'],
   MFA_ALREADY_ENABLED: ['2FA allaqachon yoqilgan', '2FA уже включена', '2FA is already enabled'],

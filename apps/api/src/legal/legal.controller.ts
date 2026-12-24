@@ -12,7 +12,7 @@ import {
 } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
-import { CurrentUser, Public } from '../common/decorators/auth.decorators';
+import { CurrentUser, GuestAllowed, Public } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import { requestMeta } from '../common/http/request-meta';
@@ -26,6 +26,7 @@ const header = (req: FastifyRequest) => (typeof req.headers['accept-language'] =
 
 /** Ommaviy huquqiy hujjatlar (web /terms, /privacy ...; mobil "Huquqiy"), kutilayotgan o'zgarishlar va qabul qilish. */
 @ApiTags('legal')
+@GuestAllowed()
 @Controller('legal')
 export class LegalController {
   constructor(

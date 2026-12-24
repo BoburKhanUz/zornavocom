@@ -15,6 +15,11 @@ export const AUTH_HEADERS = {
   transport: 'x-auth-transport',
   deviceId: 'x-device-id',
   requestId: 'x-request-id',
+  /**
+   * Klient turi: `web` (zornavo.com), `ios` / `android` (mobil ilova). API "faqat akkaunt bilan" doirasini
+   * (`guest_access_web` / `guest_access_mobile`) shu sarlavhadan aniqlaydi; yo'q yoki noma'lum — `web`.
+   */
+  clientPlatform: 'x-client-platform',
 } as const;
 
 export const AUTH_TRANSPORT_COOKIE = 'cookie';

@@ -50,7 +50,7 @@ import {
 } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { CurrentUser, Public, StepUp, AllowMfaPending } from '../common/decorators/auth.decorators';
+import { AllowMfaPending, CurrentUser, GuestAllowed, Public, StepUp } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
@@ -78,6 +78,7 @@ const transportHeader = ApiHeader({
 });
 
 @ApiTags('auth')
+@GuestAllowed()
 @Controller('auth')
 export class AuthController {
   constructor(

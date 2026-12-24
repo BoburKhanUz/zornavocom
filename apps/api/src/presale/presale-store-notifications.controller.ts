@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { PRESALE_ERROR_CODES } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { Public, SkipCsrf } from '../common/decorators/auth.decorators';
+import { GuestAllowed, Public, SkipCsrf } from '../common/decorators/auth.decorators';
 import { Errors } from '../common/errors/app-exception';
 import { clientIp } from '../common/http/request-meta';
 import { PresaleStoreRefundsService } from './presale-store-refunds.service';
@@ -23,6 +23,7 @@ const STORE_LIMIT = { default: { limit: 120, ttl: 60_000 } };
 @ApiExcludeController()
 @Public()
 @SkipCsrf()
+@GuestAllowed()
 @Controller('presales/store')
 export class PresaleStoreNotificationsController {
   constructor(private readonly refunds: PresaleStoreRefundsService) {}

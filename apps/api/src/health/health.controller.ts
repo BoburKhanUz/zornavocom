@@ -3,7 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import Redis from 'ioredis';
-import { Public } from '../common/decorators/auth.decorators';
+import { GuestAllowed, Public } from '../common/decorators/auth.decorators';
 import { AppConfig } from '../config/app-config.service';
 import { assertInternalAccess } from '../metrics/metrics.controller';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,6 +12,7 @@ import { REDIS } from '../redis/redis.module';
 @ApiTags('health')
 @Public()
 @SkipThrottle()
+@GuestAllowed()
 @Controller('health')
 export class HealthController {
   constructor(

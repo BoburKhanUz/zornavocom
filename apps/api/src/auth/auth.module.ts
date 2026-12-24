@@ -7,6 +7,7 @@ import { EmailAuthService } from './email-auth.service';
 import { EmailTokenService } from './email-token.service';
 import { CsrfGuard } from './guards/csrf.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { GuestAccessGuard } from './guards/guest-access.guard';
 import { MaintenanceGuard } from './guards/maintenance.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { MailerService } from './mail/mailer.service';
@@ -45,7 +46,8 @@ import { TurnstileService } from './turnstile.service';
     CsrfGuard,
     RolesGuard,
     MaintenanceGuard,
+    GuestAccessGuard,
   ],
-  exports: [AuthService, MailerService, SecurityNotifier, TurnstileService, TokenService, SessionService, RateLimiterService, JwtAuthGuard, CsrfGuard, RolesGuard, MaintenanceGuard, OtpService],
+  exports: [AuthService, MailerService, SecurityNotifier, TurnstileService, TokenService, SessionService, RateLimiterService, JwtAuthGuard, CsrfGuard, RolesGuard, MaintenanceGuard, GuestAccessGuard, OtpService],
 })
 export class AuthModule {}

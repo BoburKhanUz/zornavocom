@@ -73,7 +73,7 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     origin: (origin, cb) => cb(null, !origin || origins.has(origin)),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', AUTH_HEADERS.csrf, AUTH_HEADERS.transport, AUTH_HEADERS.deviceId, AUTH_HEADERS.requestId, 'Accept-Language', STREAM_KEY_TOKEN_HEADER],
+    allowedHeaders: ['Content-Type', 'Authorization', AUTH_HEADERS.csrf, AUTH_HEADERS.transport, AUTH_HEADERS.deviceId, AUTH_HEADERS.requestId, AUTH_HEADERS.clientPlatform, 'Accept-Language', STREAM_KEY_TOKEN_HEADER],
     exposedHeaders: ['X-Request-Id', 'Retry-After'],
     maxAge: 600,
   });

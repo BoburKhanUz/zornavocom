@@ -3,7 +3,7 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 import { Errors } from '../common/errors/app-exception';
-import { Public } from '../common/decorators/auth.decorators';
+import { GuestAllowed, Public } from '../common/decorators/auth.decorators';
 import { safeEqual } from '../common/security/crypto.util';
 import { AppConfig } from '../config/app-config.service';
 import { MetricsService } from './metrics.service';
@@ -30,6 +30,7 @@ export function assertInternalAccess(req: FastifyRequest, config: AppConfig): vo
  * METRICS_TOKEN berilgan bo'lsa `Authorization: Bearer <token>` ham talab qilinadi.
  */
 @ApiExcludeController()
+@GuestAllowed()
 @Controller('metrics')
 export class MetricsController {
   constructor(

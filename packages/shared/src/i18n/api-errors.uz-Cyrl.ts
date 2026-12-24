@@ -184,6 +184,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "MAIL_UNAVAILABLE": "Хат юбориш вақтинча ишламаяпти",
   "MAINTENANCE": "Техник ишлар олиб борилмоқда. Бироздан кейин қайта уриниб кўринг",
   "MEMBERS_LIMIT_REACHED": "Бу тарифда бошқа аъзо қўшиб бўлмайди",
+  "LOGIN_REQUIRED": "Давом этиш учун аккаунтингизга киринг",
   "MERGE_SELF": "Асосий ёзув бирлаштириладиганлар ичида бўлмасин",
   "METHOD_NOT_ALLOWED": "Сўров нотўғри",
   "MFA_ALREADY_ENABLED": "2FA аллақачон ёқилган",

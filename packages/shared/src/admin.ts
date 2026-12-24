@@ -267,6 +267,10 @@ export const platformSettingsSchema = z.object({
   minPayoutUzs: z.number().int().min(0),
   maintenanceMode: z.boolean(),
   maintenanceMessage: z.string().max(300),
+  /** Mehmonlar web saytdan foydalana oladimi (`guest_access_web`). `false` — faqat akkaunt bilan. */
+  guestAccessWeb: z.boolean().default(true),
+  /** Mehmonlar mobil ilovadan foydalana oladimi (`guest_access_mobile`). `false` — faqat akkaunt bilan. */
+  guestAccessMobile: z.boolean().default(true),
   minAppVersion: z.object({ ios: z.string(), android: z.string() }),
   forceUpdate: z.boolean(),
   announcement: z.object({ enabled: z.boolean(), text: localizedNameSchema.partial(), tone: z.enum(['info', 'warning']) }),

@@ -16,7 +16,7 @@ import Redis from 'ioredis';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
-import { CurrentUser, Public, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
+import { CurrentUser, GuestAllowed, Public, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
@@ -290,6 +290,7 @@ export class AdminOpsController {
    * SEC2-N13: faqat `public` deb belgilangan bayroqlar (ichki/eksperimental bayroq nomlari oshkor qilinmaydi).
    */
   @Public()
+  @GuestAllowed()
   @SkipThrottle()
   @Get('flags')
   @ApiZodQuery(flagsEvaluateQuerySchema)
@@ -314,6 +315,7 @@ export class AdminOpsController {
 
   /** Mijozlar ishga tushganda: minimal qo'llab-quvvatlanadigan versiya (app_versions jadvali), majburiy yangilash. */
   @Public()
+  @GuestAllowed()
   @SkipThrottle()
   @Get('app-version')
   @ApiZodQuery(versionQuery)

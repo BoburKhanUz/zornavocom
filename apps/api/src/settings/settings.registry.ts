@@ -51,6 +51,14 @@ export const SETTINGS = {
     default: { enabled: false } as { enabled: boolean; message?: Record<string, string> },
     public: true,
   },
+  /**
+   * Mehmonlarga kirish ("faqat akkaunt bilan"), web sayt va mobil ilova uchun alohida. `false` — kirmagan foydalanuvchi
+   * hech narsani ko'ra olmaydi (bosh sahifa, qidiruv, chartlar, artist/albom/pleylist/trek/presale sahifalari, ulashish
+   * havolalari): faqat kirish/ro'yxatdan o'tish va huquqiy sahifalar. API ham `401 LOGIN_REQUIRED` qaytaradi
+   * (GuestAccessGuard, doira `X-Client-Platform` sarlavhasidan; yo'q bo'lsa — web).
+   */
+  guest_access_web: { schema: z.boolean(), default: true, public: true },
+  guest_access_mobile: { schema: z.boolean(), default: true, public: true },
   /** SMS provayderlar tartibi (bo'sh bo'lsa SMS_PROVIDERS env ishlatiladi). */
   sms_providers_order: { schema: z.array(z.string()), default: [] as string[], public: false },
   /** Kunlik SMS soni chegarasi (budjet). Oshsa SMS yuborilmaydi va alert yoziladi. 0 — umuman yuborilmaydi. */
@@ -358,7 +366,7 @@ export type SettingKey = keyof typeof SETTINGS;
 /**
  * To'rt ko'z (four-eyes) talab qilinadigan sozlamalar: `PUT /admin/settings/:key` darhol qo'llamaydi,
  * `approval_requests` yaratadi; boshqa admin tasdiqlagach qo'llanadi (FOUR_EYES_ACTIONS: `settings.update`).
- * Ro'yxat aniq: SMS budjeti va OTP himoyasi, narx/daromad, skip limiti, shuffle cheklovi, sinov muddati, reklama chastotasi, bepul rejim.
+ * Ro'yxat aniq: SMS budjeti va OTP himoyasi, narx/daromad, skip limiti, shuffle cheklovi, sinov muddati, reklama chastotasi, bepul rejim, mehmonlarga kirish.
  */
 export const FOUR_EYES_SETTING_KEYS = [
   'sms_daily_budget',
@@ -376,6 +384,8 @@ export const FOUR_EYES_SETTING_KEYS = [
   'video_ad_skippable_after_sec',
   'ads_enabled',
   'all_free_mode',
+  'guest_access_web',
+  'guest_access_mobile',
   'platform_share_bps',
   'payout_min_amount_minor',
   'subscription_grace_days',

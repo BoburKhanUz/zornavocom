@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import Redis from 'ioredis';
 import { Readable } from 'node:stream';
-import { Public, SkipCsrf } from '../common/decorators/auth.decorators';
+import { GuestAllowed, Public, SkipCsrf } from '../common/decorators/auth.decorators';
 import { AppException, Errors } from '../common/errors/app-exception';
 import { clientIp } from '../common/http/request-meta';
 import { AppConfig } from '../config/app-config.service';
@@ -57,6 +57,7 @@ export function registerSmsWebhookRawBody(fastify: FastifyInstance): void {
  * Javob tez qaytadi (gateway 10 s kutadi, 1/5/25 s da qayta uradi); ishlov idempotent.
  * Noma'lum message_id → 404: yuborish javobi hali saqlanmagan bo'lishi mumkin (poyga), gateway qayta uradi.
  */
+@GuestAllowed()
 @Controller('webhooks/sms')
 export class SmsWebhookController {
   private readonly logger = new Logger(SmsWebhookController.name);
