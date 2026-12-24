@@ -18,7 +18,7 @@ export function PremieresShelf() {
   return (
     <Shelf title={t('premieres.title')}>
       {q.data.map((p) => (
-        <Link key={p.id} href={`/presale/${p.id}`} className="group block w-44 shrink-0 rounded-xl p-2 transition-colors hover:bg-white/[0.04] sm:w-52" data-testid="premiere-card">
+        <Link key={p.id} role="listitem" href={`/presale/${p.id}`} className="group block min-w-0 snap-start rounded-xl p-2 transition-colors hover:bg-white/[0.06] sm:p-3" data-testid="premiere-card">
           <div className="relative">
             <CoverImage src={p.coverUrl} alt="" rounded="lg" className="aspect-square w-full" />
             <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-accent backdrop-blur">
