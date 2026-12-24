@@ -83,6 +83,8 @@ export const clientPublicSettingsSchema = z
     guest_access_web: z.boolean().catch(true).default(true),
     /** Mehmonlar mobil ilovadan foydalana oladimi. `false` — ilova faqat kirish ekranini ko'rsatadi. */
     guest_access_mobile: z.boolean().catch(true).default(true),
+    /** "Erta tinglash" (presale) yoqilganmi — klientlar kirish nuqtalarini (premyeralar, artist/reliz sahifasi) shu bilan ko'rsatadi. */
+    presale_enabled: z.boolean().catch(false).default(false),
   })
   .passthrough();
 export type ClientPublicSettings = z.infer<typeof clientPublicSettingsSchema>;

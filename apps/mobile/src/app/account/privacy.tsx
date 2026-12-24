@@ -209,13 +209,14 @@ function SupporterBadgesCard() {
   const { t } = useAccountT();
   const shown = useAuth((s) => supporterBadgesShown(s.user));
   const setShow = useAuth((s) => s.setShowSupporterBadges);
-  const [busy, setBusy] = useState(false);
+  // Kalit saqlash davomida ham bosiladi: store so'rovlarni ketma-ket yuboradi (faqat oxirgi tanlov), xatoda —
+  // server tasdiqlagan qiymatga qaytaradi. Xabar faqat yakuniy natija uchun (oraliq bosishlar jim).
   const change = (v: boolean) => {
-    setBusy(true);
     setShow(v)
-      .then(() => toast({ message: t('privacy.saved'), tone: 'success' }))
-      .catch(() => toast({ message: t('privacy.saveFailed'), tone: 'error' }))
-      .finally(() => setBusy(false));
+      .then((r) => {
+        if (r === 'saved' || r === 'unchanged') toast({ message: t('privacy.saved'), tone: 'success' });
+      })
+      .catch(() => toast({ message: t('privacy.saveFailed'), tone: 'error' }));
   };
   return (
     <Card>
@@ -228,7 +229,6 @@ function SupporterBadgesCard() {
         <Switch
           value={shown}
           onValueChange={change}
-          disabled={busy}
           trackColor={{ true: colors.accent, false: '#3f3f46' }}
           thumbColor={colors.text}
           {...({ activeThumbColor: colors.text } as object)}

@@ -62,6 +62,64 @@ describe("maxfiylik: qo'llab-quvvatlovchi nishonlari (mobil)", () => {
     expect(supporterBadgesShown(useAuth.getState().user)).toBe(true);
   });
 
+  it('tez bosishlar: bitta so\'rov parvozda, oraliq tanlovlar tashlanadi, oxirgisi yuboriladi (latest-wins)', async () => {
+    useAuth.setState({ status: 'authed', user: user({ showSupporterBadges: true }) });
+    const pending: ((u: UserMe) => void)[] = [];
+    mockUpdate.mockImplementation((patch: { showSupporterBadges: boolean }) => new Promise<UserMe>((r) => pending.push(() => r(user({ showSupporterBadges: patch.showSupporterBadges })))));
+    const s = useAuth.getState();
+    const p1 = s.setShowSupporterBadges(false);
+    expect(mockUpdate).toHaveBeenCalledTimes(1); // birinchisi darhol yuborildi
+    const p2 = s.setShowSupporterBadges(true);
+    const p3 = s.setShowSupporterBadges(false);
+    const p4 = s.setShowSupporterBadges(true);
+    expect(supporterBadgesShown(useAuth.getState().user)).toBe(true); // UI — oxirgi bosish
+    expect(mockUpdate).toHaveBeenCalledTimes(1); // parvozdagi so'rov tugaguncha yangi so'rov yo'q
+    pending.shift()!(user({ showSupporterBadges: false }));
+    await expect(p1).resolves.toBe('superseded');
+    // Server javobi (false) optimistik tanlovni (true) bosib ketmaydi.
+    expect(supporterBadgesShown(useAuth.getState().user)).toBe(true);
+    await expect(p2).resolves.toBe('superseded');
+    await expect(p3).resolves.toBe('superseded');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(mockUpdate).toHaveBeenCalledTimes(2);
+    expect(mockUpdate).toHaveBeenLastCalledWith({ showSupporterBadges: true });
+    pending.shift()!(user({ showSupporterBadges: true }));
+    await expect(p4).resolves.toBe('saved');
+    expect(supporterBadgesShown(useAuth.getState().user)).toBe(true);
+  });
+
+  it("tez bosishlar: oxirgi tanlov server tasdiqlagan qiymatga teng bo'lsa — ikkinchi so'rov yuborilmaydi", async () => {
+    useAuth.setState({ status: 'authed', user: user({ showSupporterBadges: true }) });
+    let release!: () => void;
+    mockUpdate.mockImplementationOnce(() => new Promise<UserMe>((r) => (release = () => r(user({ showSupporterBadges: false })))));
+    const s = useAuth.getState();
+    const a = s.setShowSupporterBadges(false);
+    const b = s.setShowSupporterBadges(true);
+    const c = s.setShowSupporterBadges(false);
+    release();
+    await expect(a).resolves.toBe('superseded');
+    await expect(b).resolves.toBe('superseded');
+    await expect(c).resolves.toBe('unchanged');
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(supporterBadgesShown(useAuth.getState().user)).toBe(false);
+  });
+
+  it('oxirgi so\'rov xato bo\'lsa — oxirgi server tasdiqlagan qiymatga qaytadi (oraliq optimistik qiymatga emas)', async () => {
+    useAuth.setState({ status: 'authed', user: user({ showSupporterBadges: true }) });
+    let release!: () => void;
+    mockUpdate
+      .mockImplementationOnce(() => new Promise<UserMe>((r) => (release = () => r(user({ showSupporterBadges: false })))))
+      .mockImplementationOnce(() => Promise.reject(new Error('offline')));
+    const s = useAuth.getState();
+    const p1 = s.setShowSupporterBadges(false);
+    const p2 = s.setShowSupporterBadges(true);
+    release();
+    await expect(p1).resolves.toBe('superseded');
+    await expect(p2).rejects.toThrow('offline');
+    // Server oxirgi marta `false` ni tasdiqlagan — UI ham shunda (server bilan bir xil).
+    expect(supporterBadgesShown(useAuth.getState().user)).toBe(false);
+  });
+
   it('mehmon: hech narsa yuborilmaydi', async () => {
     useAuth.setState({ status: 'guest', user: null });
     await useAuth.getState().setShowSupporterBadges(false);

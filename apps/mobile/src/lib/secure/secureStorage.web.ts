@@ -3,8 +3,9 @@ import { env } from '@/lib/env';
 /**
  * Web (faqat dizayn ko'rigi uchun): Keychain yo'q. Haqiqiy API rejimida qiymatlar faqat xotirada saqlanadi va sahifa
  * yangilanganda o'chadi — localStorage/sessionStorage ga haqiqiy token yozilmaydi (XSS xavfi).
- * Mock rejimida (`EXPO_PUBLIC_USE_MOCKS`) tokenlar soxta, shuning uchun sessionStorage'da (tab yopilguncha) saqlanadi —
- * sahifa yangilanganda mock login yo'qolmasin (mock server sessiyasi ham shu yerda: `api/index.ts`).
+ * Mock rejimida (`EXPO_PUBLIC_USE_MOCKS`, faqat preview/dev — production build'da mock rad etiladi) tokenlar soxta,
+ * shuning uchun localStorage'da saqlanadi: sahifa yangilanganda, yangi tabda yoki yangi brauzer kontekstida (demo
+ * yozuvi, Playwright `storageState`) mock login yo'qolmasin. Mock server sessiyasi ham shu yerda (`api/index.ts`).
  */
 export interface KeyValueWebStorage {
   getItem(key: string): string | null;
@@ -29,11 +30,11 @@ export function createWebSecureStorage(persistent: KeyValueWebStorage | null) {
   };
 }
 
-/** Faqat mock rejimida va brauzerda sessionStorage mavjud bo'lsa. */
-export function mockSessionStorage(): KeyValueWebStorage | null {
-  if (!env.useMocks) return null;
+/** Faqat mock rejimida va brauzerda localStorage mavjud bo'lsa (haqiqiy API rejimida — doim null, faqat xotira). */
+export function mockSessionStorage(useMocks: boolean = env.useMocks): KeyValueWebStorage | null {
+  if (!useMocks) return null;
   try {
-    return typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : null;
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
   } catch {
     return null;
   }

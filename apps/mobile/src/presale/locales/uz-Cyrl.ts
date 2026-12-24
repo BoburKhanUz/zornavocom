@@ -70,6 +70,10 @@ const uzCyrl: typeof uzLatn = {
     "home": "Бош саҳифа"
   },
   "premieres": "Премьералар",
-  "premieresHint": "Мухлислар учун премьерадан олдин"
+  "premieresHint": "Мухлислар учун премьерадан олдин",
+  "live": "Сотувда",
+  "soon": "Тез орада",
+  "entryCta": "Премьерадан олдин тингланг",
+  "entryOpen": "Очиш"
 };
 export default uzCyrl;

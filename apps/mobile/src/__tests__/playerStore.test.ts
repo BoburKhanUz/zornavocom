@@ -174,6 +174,41 @@ describe('player store', () => {
     expect(store.getState().canSkip()).toBe(true);
   });
 
+  it('Next on the last track (repeat off): stops gracefully and counts as a skip', async () => {
+    const { store, names, calls } = setup();
+    store.getState().setSkipLimit(2);
+    await store.getState().playQueue(tracks, 4);
+    calls.length = 0;
+    expect(await store.getState().next({ userInitiated: true })).toBe(false);
+    const s = store.getState();
+    expect(s.index).toBe(4);
+    expect(s.status).toBe('paused');
+    expect(s.position).toBe(0);
+    expect(names()).toEqual(['pause', 'seekTo']);
+    expect(calls[1]).toEqual(['seekTo', 0]);
+    expect(s.skipLog).toHaveLength(1); // bepul tarif: limit sarflanadi (boshqa skiplar bilan bir xil)
+    // Limit tugagan bo'lsa — skip rad etiladi (skip limiti oynasi), ijroga tegilmaydi.
+    expect(await store.getState().next({ userInitiated: true })).toBe(false);
+    expect(store.getState().skipLog).toHaveLength(2);
+    calls.length = 0;
+    expect(await store.getState().next({ userInitiated: true })).toBe(false);
+    expect(store.getState().skipDenied).not.toBeNull();
+    expect(names()).toEqual([]);
+  });
+
+  it('automatic advance on the last track and wave (oqim) queues are unaffected', async () => {
+    const { store, names, calls } = setup();
+    await store.getState().playQueue(tracks, 4);
+    calls.length = 0;
+    expect(await store.getState().next()).toBe(false);
+    expect(names()).toEqual([]);
+    expect(store.getState().skipLog).toHaveLength(0);
+    await store.getState().playQueue(tracks, 4, { playSource: 'oqim', contextId: 'oqim:s1' });
+    calls.length = 0;
+    expect(await store.getState().next({ userInitiated: true })).toBe(false);
+    expect(names()).toEqual([]); // to'lqin navbati fonda to'ldiriladi — to'xtatilmaydi
+  });
+
   it('syncs index from engine trackChanged events and ignores invalid ones', async () => {
     const { store, emit } = setup();
     await store.getState().playQueue(tracks, 0);

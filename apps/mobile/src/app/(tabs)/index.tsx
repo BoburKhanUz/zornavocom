@@ -32,6 +32,7 @@ import { colors, radius } from '@/theme';
 import { HomeSocialSections } from '@/social/components';
 import { OqimHero } from '@/oqim/OqimHero';
 import { useFlag } from '@/features/listener/clientConfig';
+import { PremieresShelf, presaleHref, usePresaleFor } from '@/presale/entry';
 
 function greetingKey(h: number) {
   if (h < 5) return 'home.greetingNight' as const;
@@ -55,6 +56,9 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const base = getCoverColor(premiere.album.coverUrl);
+  // Premyera albomining faol "Erta tinglash" sotuvi bo'lsa — karta o'sha sahifaga olib boradi (aks holda albomga).
+  const presale = usePresaleFor({ albumId: premiere.album.id });
+  const href = presale ? presaleHref(presale.id) : `/album/${premiere.album.id}`;
   const play = async () => {
     setBusy(true);
     try {
@@ -68,7 +72,7 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
     <View style={styles.heroWrap}>
       <LinearGradient colors={['#141416', darken(base, 0.1), '#7c2d12']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         {/* RN web: "Tinglash" tugmasi havola ichida bo'lmasligi uchun havola — butun kartani qoplovchi qo'shni qatlam. */}
-        <PressableScale scaleTo={0.985} onPress={() => router.push(`/album/${premiere.album.id}`)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.tagline} — ${premiere.album.title}`} style={StyleSheet.absoluteFill} />
+        <PressableScale scaleTo={0.985} onPress={() => router.push(href)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.tagline} — ${premiere.album.title}`} style={StyleSheet.absoluteFill} />
         <View style={styles.heroCover} pointerEvents="none">
           <Cover uri={premiere.album.coverUrl} size={132} radius={radius.md} />
         </View>
@@ -165,6 +169,7 @@ export default function HomeScreen() {
       ) : (
         <View style={isTablet ? styles.tablet : null}>
           {home.data.premiere ? <PremiereHero premiere={home.data.premiere} /> : null}
+          <PremieresShelf cardSize={cardSize} />
 
           {history.length > 0 ? (
             <>

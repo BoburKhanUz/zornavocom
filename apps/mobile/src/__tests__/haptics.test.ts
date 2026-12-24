@@ -101,9 +101,9 @@ describe('settings: hapticsEnabled', () => {
   });
 
   it('migrateSettings: buzilgan qiymatlarga chidamli', () => {
-    expect(migrateSettings(null, 1)).toEqual({ hapticsEnabled: true });
-    expect(migrateSettings({ hapticsEnabled: 'x' }, 2)).toEqual({ hapticsEnabled: true });
-    expect(migrateSettings({ hapticsEnabled: false }, 2)).toEqual({ hapticsEnabled: false });
+    expect(migrateSettings(null, 1)).toEqual({ hapticsEnabled: true, audioQuality: 'auto' });
+    expect(migrateSettings({ hapticsEnabled: 'x' }, 2)).toEqual({ hapticsEnabled: true, audioQuality: 'auto' });
+    expect(migrateSettings({ hapticsEnabled: false, audioQuality: 'low' }, 2)).toEqual({ hapticsEnabled: false, audioQuality: 'low' });
   });
 
   it('Sozlamalar kaliti: o\'chirish — jim, yoqish — bitta light()', () => {

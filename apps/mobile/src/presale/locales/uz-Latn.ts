@@ -57,6 +57,10 @@ const uzLatn = {
     "home": "Bosh sahifa"
   },
   "premieres": "Premyeralar",
-  "premieresHint": "Muxlislar uchun premyeradan oldin"
+  "premieresHint": "Muxlislar uchun premyeradan oldin",
+  "live": "Sotuvda",
+  "soon": "Tez orada",
+  "entryCta": "Premyeradan oldin tinglang",
+  "entryOpen": "Ochish"
 };
 export default uzLatn;

@@ -21,6 +21,7 @@ import { usePlayer } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { useSheet } from '@/stores/sheet';
+import { useEffectiveQuality } from '@/features/useQuality';
 import { colors, radius } from '@/theme';
 import { openLegalPage } from '@/features/legal/LegalBanner';
 import { useUnreadCount } from '@/features/notifications/queries';
@@ -62,6 +63,7 @@ export default function ProfileScreen() {
   const logout = useAuth((s) => s.logout);
   const settings = useSettings();
   const openSheet = useSheet((s) => s.open);
+  const { quality } = useEffectiveQuality();
   const sleepEndsAt = usePlayer((s) => s.sleepTimerEndsAt);
   const sleepAtEnd = usePlayer((s) => s.sleepAtTrackEnd);
   const version = Constants.expoConfig?.version ?? '0.1.0';
@@ -179,7 +181,7 @@ export default function ProfileScreen() {
           {t('profile.playback')}
         </Text>
         <View style={styles.group}>
-          <SettingRow icon="pulse-outline" label={t('profile.audioQuality')} value={t(`profile.quality_${settings.audioQuality}`)} onPress={() => openSheet({ kind: 'quality' })} />
+          <SettingRow icon="pulse-outline" label={t('profile.audioQuality')} value={t(`profile.quality_${quality}`)} onPress={() => openSheet({ kind: 'quality' })} />
           <SettingRow icon="moon-outline" label={t('profile.sleepTimer')} value={sleepValue} onPress={() => openSheet({ kind: 'sleep' })} />
           <SettingRow
             icon="options-outline"

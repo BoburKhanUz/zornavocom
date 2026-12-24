@@ -57,7 +57,7 @@ export function createMockPresaleApi(channel: PresalePurchaseChannel = mockChann
     fiscalReceiptUrl: null,
   });
   const cards = (): PresaleCard[] => [
-    { id: MOCK_PRESALE_ID, albumId: ALBUM_ID, albumSlug: 'yangi-tong', title: 'Yangi tong', artistName: TRACK.artists[0]!.name, coverUrl: TRACK.coverUrl, priceUzs: 15_000, status: 'live', startsAt: iso(-2 * 86_400_000), premiereAt, supportersCount: 1287 },
+    { id: MOCK_PRESALE_ID, albumId: ALBUM_ID, albumSlug: 'yangi-tong', title: 'Yangi tong', artistName: TRACK.artists[0]!.name, artistId: TRACK.artists[0]!.id, coverUrl: TRACK.coverUrl, priceUzs: 15_000, status: 'live', startsAt: iso(-2 * 86_400_000), premiereAt, supportersCount: 1287 },
   ];
   const paid = () => {
     state.purchased = true;

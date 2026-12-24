@@ -24,6 +24,7 @@ import { shareTarget } from '@/social/share';
 import { WaveChip } from '@/oqim/WaveButton';
 import { useAuth } from '@/stores/auth';
 import { ShuffleOnlyHint } from '@/components/premium/FreeTierBanners';
+import { PresaleEntryBanner } from '@/presale/entry';
 
 export default function AlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -85,6 +86,7 @@ export default function AlbumScreen() {
         </>
       }
     >
+      <PresaleEntryBanner albumId={a.id} />
       {q.isRefetching && tracks.length === 0 ? <TrackRowSkeleton /> : null}
       {tracks.length > 0 ? <ShuffleOnlyHint style={styles.shuffleHint} /> : null}
       {tracks.map((tr, i) => (

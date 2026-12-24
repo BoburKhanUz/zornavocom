@@ -272,6 +272,8 @@ export const presaleCardSchema = z.object({
   albumSlug: z.string(),
   title: z.string(),
   artistName: z.string(),
+  /** Asosiy artist (mobil artist sahifasidagi "Erta tinglash" kirish nuqtasi uchun; eski server — yo'q). */
+  artistId: uuid.optional(),
   coverUrl: z.string().nullable(),
   priceUzs: uzs,
   status: z.enum(PRESALE_STATUSES),

@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { LOCALES } from '@zornavo/shared';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +8,8 @@ import { usePlayer } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
-import { qualityAllowed } from '@/features/quality';
+import { qualityAllowed, SELECTABLE_QUALITIES, type SelectableQuality } from '@/features/quality';
+import { useEffectiveQuality } from '@/features/useQuality';
 import { SheetRow } from './SheetRow';
 import { openPremiumUpsell } from '@/stores/freeTier';
 
@@ -71,19 +71,19 @@ export function LanguageSheet({ onClose }: { onClose: () => void }) {
 
 export function QualitySheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const quality = useSettings((s) => s.audioQuality);
+  const pref = useSettings((s) => s.audioQuality);
   const setQuality = useSettings((s) => s.setAudioQuality);
   const authed = useAuth((s) => s.status === 'authed');
-  // Tarif chegarasi: bepul tarifda "Yuqori" qulflangan (server baribir cheklaydi — bu faqat UI'da halollik)
-  const ent = useQuery({ queryKey: ['entitlements'], queryFn: api.player.entitlements, enabled: authed, staleTime: 5 * 60_000 });
-  const max = ent.data?.maxQuality;
-  const choose = (q: 'low' | 'normal' | 'high') => {
+  // Tarif chegarasi: bepul tarifda "Yuqori" qulflangan (server baribir cheklaydi — bu faqat UI'da halollik).
+  // Belgilangan qator — amaldagi sifat (tanlov ∧ chegara; `auto` → eng yuqori ruxsat etilgan).
+  const { quality, max } = useEffectiveQuality();
+  const choose = (q: SelectableQuality) => {
     if (!qualityAllowed(q, max)) {
       onClose();
       openPremiumUpsell('quality');
       return;
     }
-    const prev = quality;
+    const prev = pref;
     setQuality(q);
     onClose();
     // Sifat profilga yoziladi — stream server tarafida shu bo'yicha tanlanadi (boshqa qurilmalarda ham)
@@ -94,20 +94,24 @@ export function QualitySheet({ onClose }: { onClose: () => void }) {
       });
   };
   return (
-    <View>
+    <View testID="quality-sheet">
       <Text variant="heading" style={styles.title} accessibilityRole="header">
         {t('profile.audioQuality')}
       </Text>
-      {(['low', 'normal', 'high'] as const).map((q) => (
-        <SheetRow
-          key={q}
-          label={t(`profile.quality_${q}`)}
-          hint={t(`profile.qualityHint_${q}`)}
-          selected={quality === q && qualityAllowed(q, max)}
-          trailing={qualityAllowed(q, max) ? undefined : t('profile.qualityLocked')}
-          onPress={() => choose(q)}
-        />
-      ))}
+      {SELECTABLE_QUALITIES.map((q) => {
+        const allowed = qualityAllowed(q, max);
+        return (
+          <SheetRow
+            key={q}
+            testID={`quality-${q}`}
+            label={t(`profile.quality_${q}`)}
+            hint={t(`profile.qualityHint_${q}`)}
+            selected={quality === q}
+            trailing={allowed ? undefined : t('profile.qualityLocked')}
+            onPress={() => choose(q)}
+          />
+        );
+      })}
     </View>
   );
 }

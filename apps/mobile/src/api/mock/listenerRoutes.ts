@@ -11,6 +11,7 @@ import { mockPersonaEntitlement } from './persona';
  *  - `EXPO_PUBLIC_MOCK_FLAGS_OFF=listener.charts,...` — o'chirilgan bayroqlar;
  *  - `EXPO_PUBLIC_MOCK_MAINTENANCE=1` — texnik ishlar banneri;
  *  - `EXPO_PUBLIC_MOCK_GUEST_ACCESS=closed` — "faqat akkaunt bilan" (`guest_access_mobile = false`);
+ *  - `EXPO_PUBLIC_MOCK_PRESALE=off` — "Erta tinglash" o'chiq (`presale_enabled = false`);
  *  - `EXPO_PUBLIC_MOCK_PERSONA=free|premium|trial` — tinglovchi tarifi (`persona.ts`; web'da `?persona=`).
  */
 export interface MockListenerKnobs {
@@ -20,6 +21,8 @@ export interface MockListenerKnobs {
   maintenance?: boolean;
   /** `guest_access_mobile = false` — mehmon faqat kirish ekranini ko'radi. */
   guestClosed?: boolean;
+  /** `presale_enabled = false` — "Erta tinglash" kirish nuqtalari yashiriladi. */
+  presaleOff?: boolean;
 }
 
 export function knobsFromEnv(): MockListenerKnobs {
@@ -31,6 +34,7 @@ export function knobsFromEnv(): MockListenerKnobs {
     flagsOff: (process.env.EXPO_PUBLIC_MOCK_FLAGS_OFF ?? '').split(',').map((s: string) => s.trim()).filter(Boolean),
     maintenance: process.env.EXPO_PUBLIC_MOCK_MAINTENANCE === '1',
     guestClosed: process.env.EXPO_PUBLIC_MOCK_GUEST_ACCESS === 'closed',
+    presaleOff: process.env.EXPO_PUBLIC_MOCK_PRESALE === 'off',
   };
 }
 
@@ -211,6 +215,7 @@ export function createListenerMockRoutes(deps: {
             }
           : { enabled: false },
         guest_access_mobile: !knobs.guestClosed,
+        presale_enabled: !knobs.presaleOff,
       });
     }
 

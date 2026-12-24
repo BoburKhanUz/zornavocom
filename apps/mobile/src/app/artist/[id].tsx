@@ -28,6 +28,7 @@ import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { toast } from '@/stores/toast';
 import { colors, radius } from '@/theme';
+import { PresaleEntryBanner } from '@/presale/entry';
 
 export default function ArtistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -100,6 +101,7 @@ export default function ArtistScreen() {
         </>
       }
     >
+      <PresaleEntryBanner artistId={a.id} />
       <SectionHeader title={t('artist.popular')} />
       {visible.map((tr, i) => (
         <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(tracks, i, { source: a.name, playSource: 'artist', contextId: a.id })} />

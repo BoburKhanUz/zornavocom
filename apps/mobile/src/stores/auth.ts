@@ -25,11 +25,27 @@ interface AuthState {
   runPendingAction(): void;
   updateName(name: string): Promise<void>;
   /** Erta tinglash nishonlarini ommaviy profilda ko'rsatish (`PATCH /me`). Optimistik; xato bo'lsa qaytariladi va xato otiladi. */
-  setShowSupporterBadges(show: boolean): Promise<void>;
+  /**
+   * Optimistik + ketma-ket (latest-wins): bir vaqtda bitta PATCH; saqlash davomidagi bosishlar navbatga turadi va
+   * faqat oxirgisi yuboriladi. Xato bo'lsa — oxirgi server tasdiqlagan qiymatga qaytariladi.
+   * `saved` — so'rov yuborildi va qabul qilindi; `unchanged` — oxirgi tanlov server holati bilan bir xil (so'rov shart
+   * emas); `superseded` — keyingi bosish bu tanlovni almashtirdi.
+   */
+  setShowSupporterBadges(show: boolean): Promise<SupporterBadgesSaveResult>;
   logout(): Promise<void>;
 }
 
 /** Nishonlar ommaviy profilda ko'rinadimi: standart — ha (eski API javobida maydon bo'lmasa ham). */
+export type SupporterBadgesSaveResult = 'saved' | 'unchanged' | 'superseded' | 'skipped';
+
+const withSupporterBadges = (user: UserMe, show: boolean): UserMe => ({
+  ...user,
+  preferences: { ...(user.preferences ?? { audioQuality: 'auto', privateSession: false, privateSessionExpiresAt: null, showSupporterBadges: true }), showSupporterBadges: show },
+});
+
+/** Nishon sozlamasini saqlash navbati (modul darajasida — store bitta). */
+const badgeSave = { inFlight: null as Promise<unknown> | null, seq: 0, confirmed: true };
+
 export function supporterBadgesShown(user: Pick<UserMe, 'preferences'> | null | undefined): boolean {
   return user?.preferences?.showSupporterBadges !== false;
 }
@@ -104,17 +120,42 @@ export const useAuth = create<AuthState>()((set, get) => ({
     set({ user });
   },
 
-  async setShowSupporterBadges(show) {
+  setShowSupporterBadges(show) {
     const prev = get().user;
-    if (!prev) return;
-    const prefs = prev.preferences ?? { audioQuality: 'auto', privateSession: false, privateSessionExpiresAt: null, showSupporterBadges: true };
-    set({ user: { ...prev, preferences: { ...prefs, showSupporterBadges: show } } });
-    try {
-      set({ user: await api.me.update({ showSupporterBadges: show }) });
-    } catch (e) {
-      if (get().user?.id === prev.id) set({ user: prev });
-      throw e;
-    }
+    if (!prev) return Promise.resolve('skipped');
+    // Navbat bo'sh — joriy (server bilan sinxron) qiymat tasdiqlangan holat hisoblanadi.
+    if (!badgeSave.inFlight) badgeSave.confirmed = supporterBadgesShown(prev);
+    const seq = ++badgeSave.seq;
+    set({ user: withSupporterBadges(prev, show) });
+    const sameUser = () => get().user?.id === prev.id;
+    const send = async (): Promise<SupporterBadgesSaveResult> => {
+      if (seq !== badgeSave.seq || !sameUser()) return 'superseded';
+      if (show === badgeSave.confirmed) return 'unchanged';
+      try {
+        const user = await api.me.update({ showSupporterBadges: show });
+        badgeSave.confirmed = supporterBadgesShown(user);
+        if (sameUser()) {
+          // Javob kelguncha yangi bosish bo'lgan bo'lsa — server maydonlari olinadi, lekin optimistik tanlov saqlanadi.
+          const current = supporterBadgesShown(get().user);
+          set({ user: seq === badgeSave.seq ? user : withSupporterBadges(user, current) });
+        }
+        return seq === badgeSave.seq ? 'saved' : 'superseded';
+      } catch (e) {
+        // Faqat oxirgi tanlov xatosi foydalanuvchiga: tasdiqlangan qiymatga qaytamiz. Eskisi — keyingisi yuboriladi.
+        if (seq !== badgeSave.seq) return 'superseded';
+        const cur = get().user;
+        if (cur && sameUser()) set({ user: withSupporterBadges(cur, badgeSave.confirmed) });
+        throw e;
+      }
+    };
+    // Bo'sh bo'lsa — darhol; aks holda parvozdagi so'rov tugagach (bir vaqtda faqat bitta PATCH).
+    const prior = badgeSave.inFlight;
+    const run = prior ? prior.then(send) : send();
+    const tracked: Promise<unknown> = run.catch(() => undefined).then(() => {
+      if (badgeSave.inFlight === tracked) badgeSave.inFlight = null;
+    });
+    badgeSave.inFlight = tracked;
+    return run;
   },
 
   async logout() {

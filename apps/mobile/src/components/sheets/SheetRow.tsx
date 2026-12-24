@@ -13,6 +13,7 @@ export function SheetRow({
   destructive,
   disabled,
   trailing,
+  testID,
 }: {
   icon?: IconName;
   label: string;
@@ -23,9 +24,11 @@ export function SheetRow({
   disabled?: boolean;
   /** O'ng tomondagi qo'shimcha belgi (masalan, "Premium bilan" qulfi). */
   trailing?: string;
+  testID?: string;
 }) {
   return (
     <PressableScale
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       scaleTo={0.98}

@@ -58,6 +58,10 @@ const ru: typeof uzLatn = {
     "home": "Главная"
   },
   "premieres": "Премьеры",
-  "premieresHint": "Для фанатов — до премьеры"
+  "premieresHint": "Для фанатов — до премьеры",
+  "live": "В продаже",
+  "soon": "Скоро",
+  "entryCta": "Слушайте до премьеры",
+  "entryOpen": "Открыть"
 };
 export default ru;

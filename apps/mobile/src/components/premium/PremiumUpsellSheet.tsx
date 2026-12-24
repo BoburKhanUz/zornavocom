@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { usePublicSettings } from '@/features/listener/clientConfig';
 import { useFreeTier } from '@/stores/freeTier';
+import { useRetained } from '@/lib/useRetained';
 import { colors, radius } from '@/theme';
 
 /** Teskari sanoq (soniya) — `retryAt` gacha, har soniyada yangilanadi. */
@@ -28,7 +29,10 @@ export function useCountdown(retryAt: number | null | undefined): number {
  */
 export function PremiumUpsellSheet() {
   const { t } = useTranslation('listener');
-  const upsell = useFreeTier((s) => s.upsell);
+  const open = useFreeTier((s) => s.upsell);
+  // Yopilayotganda (`upsell` allaqachon null) oxirgi so'rov ko'rinib turadi: skip limiti oynasi yopilish animatsiyasida
+  // umumiy "ZoʻrNavo Premium" matniga almashib "miltillamasin".
+  const upsell = useRetained(open);
   const close = useFreeTier((s) => s.closeUpsell);
   const settings = usePublicSettings();
   const reason = upsell?.reason ?? 'generic';
@@ -36,7 +40,7 @@ export function PremiumUpsellSheet() {
   const limit = upsell?.limit ?? settings.free_skip_limit_per_hour;
 
   return (
-    <BottomSheet visible={upsell !== null} onClose={close}>
+    <BottomSheet visible={open !== null} onClose={close}>
       <View style={styles.body} testID="premium-upsell">
         <View style={styles.crown}>
           <Icon name="diamond" size={24} color={colors.onAccent} />

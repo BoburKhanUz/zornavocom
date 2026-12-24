@@ -9,6 +9,14 @@ const isPersona = (v: unknown): v is MockPersona => v === 'free' || v === 'premi
 /** Sinov personasida qolgan kunlar. */
 export const MOCK_TRIAL_DAYS_LEFT = 12;
 
+/**
+ * Ilova ochilishida (mock rejim, `api/index.ts`): URL'dagi `?persona=` localStorage'ga yoziladi. Avval persona faqat
+ * entitlement so'rovida o'qilardi — kirishdan keyin URL'da parametr qolmagani uchun `/login?persona=` e'tiborsiz qolardi.
+ */
+export function captureMockPersona(): MockPersona {
+  return mockPersona();
+}
+
 export function mockPersona(): MockPersona {
   const g = globalThis as { location?: { search?: string }; localStorage?: { getItem(k: string): string | null; setItem(k: string, v: string): void } };
   try {

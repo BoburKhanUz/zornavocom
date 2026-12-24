@@ -169,7 +169,7 @@ export function FullPlayer() {
                   {source ?? t('player.nowPlaying')}
                 </Text>
               </View>
-              <IconButton icon="ellipsis-horizontal" label={t('a11y.moreOptions', { title: track.title })} onPress={() => void shareLink(`/track/${track.id}`, `${track.title} — ${joinArtists(track.artists)}`)} />
+              <IconButton icon="ellipsis-horizontal" testID="full-player-more" label={t('a11y.moreOptions', { title: track.title })} onPress={() => openSheet({ kind: 'track', track, fromPlayer: true })} />
             </View>
 
             {landscape ? null : cover}

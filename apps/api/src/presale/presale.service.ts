@@ -582,6 +582,7 @@ export class PresaleService {
       albumSlug: r.album.slug,
       title: r.album.title,
       artistName: r.artist.name,
+      artistId: r.artistId,
       coverUrl: this.coverUrl(r),
       priceUzs: uzsOf(r.priceMinor),
       status: r.status,

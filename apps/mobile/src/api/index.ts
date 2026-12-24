@@ -55,6 +55,7 @@ import { assertSecureBaseUrl, env } from '@/lib/env';
 import { mockSessionStorage } from '@/lib/secure/secureStorage';
 import { createApiClient, createFetchTransport, type ApiClient, type SessionEndReason } from './client';
 import { createMockServer } from './mock/server';
+import { captureMockPersona } from './mock/persona';
 import {
   albumDetailSchema,
   artistDetailSchema,
@@ -131,7 +132,9 @@ export const onOverloaded = (l: OverloadedListener) => {
 
 function createDefaultClient(): ApiClient {
   if (!env.useMocks) assertSecureBaseUrl(env.apiUrl, env.isDev);
-  // Web + mock: mock server sessiyasi sessionStorage'da (sahifa yangilanganda login saqlanadi; tokenlar soxta).
+  // Web + mock: mock server sessiyasi localStorage'da (yangilash / yangi tabda login saqlanadi; tokenlar soxta).
+  // `?persona=` (masalan, /login?persona=premium) ilova ochilishida o'qiladi — kirishdan oldin ham amal qiladi.
+  if (env.useMocks) captureMockPersona();
   const mockStore = env.useMocks ? mockSessionStorage() : null;
   const persistence = mockStore ? { load: () => mockStore.getItem('zornavo.mock.server'), save: (v: string) => mockStore.setItem('zornavo.mock.server', v) } : undefined;
   const transport = env.useMocks ? createMockServer({ latencyMs: 450, persistence }).transport : createFetchTransport(env.apiUrl);

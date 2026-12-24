@@ -58,6 +58,10 @@ const en: typeof uzLatn = {
     "home": "Home"
   },
   "premieres": "Premieres",
-  "premieresHint": "For fans, before the premiere"
+  "premieresHint": "For fans, before the premiere",
+  "live": "On sale",
+  "soon": "Coming soon",
+  "entryCta": "Listen before the premiere",
+  "entryOpen": "Open"
 };
 export default en;

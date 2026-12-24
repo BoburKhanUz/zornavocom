@@ -12,7 +12,9 @@ import { reportHref } from '@/account/api';
 import { useAccountT } from '@/account/i18n';
 import { addToQueue, playNext } from '@/features/playback';
 import { joinArtists } from '@/lib/format';
-import { playerStore } from '@/player';
+import { playerStore, usePlayer } from '@/player';
+import { useSheet } from '@/stores/sheet';
+import { useEffectiveQuality } from '@/features/useQuality';
 import { useFlag } from '@/features/listener/clientConfig';
 import { getOfflineDownloads, useDownloads } from '@/lib/offline/downloads';
 import { useAuth } from '@/stores/auth';
@@ -30,7 +32,11 @@ import { isOqimState } from '@/oqim/core';
 import { useOqimT } from '@/oqim/i18n';
 import { runOqimReject } from '@/oqim/OqimActions';
 
-export function TrackActions({ track, queueIndex, onClose }: { track: TrackSummary; queueIndex?: number; onClose: () => void }) {
+/**
+ * Trek amallari menyusi (ro'yxatdagi "⋯", navbat, to'liq pleyer "⋯"). `fromPlayer` — to'liq pleyerdan ochilganda
+ * ijro sozlamalari (audio sifati, uyqu taymeri) ham shu yerda.
+ */
+export function TrackActions({ track, queueIndex, fromPlayer, onClose }: { track: TrackSummary; queueIndex?: number; fromPlayer?: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { t: st } = useSocialT();
   const { t: ta } = useAccountT();
@@ -51,6 +57,9 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
   const oqimAccess = useOqimAccess();
   const waveAccess = useWaveAccess();
   const ps = playerStore.getState();
+  const openSheet = useSheet((s) => s.open);
+  const { quality } = useEffectiveQuality();
+  const sleepOn = usePlayer((s) => s.sleepTimerEndsAt !== null || s.sleepAtTrackEnd);
   // "Bu oqimda kamroq" — faqat oqimda hozir ijro etilayotgan trek uchun.
   const currentInOqim = isOqimState(ps) && ps.queue[ps.index]?.id === track.id;
 
@@ -159,6 +168,12 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
         label={t('trackMenu.share')}
         onPress={run(() => void shareTarget('track', track.id, `${track.title} — ${joinArtists(track.artists)}`))}
       />
+      {fromPlayer ? (
+        <>
+          <SheetRow testID="track-action-quality" icon="pulse-outline" label={t('profile.audioQuality')} hint={t(`profile.quality_${quality}`)} onPress={() => openSheet({ kind: 'quality' })} />
+          <SheetRow icon={sleepOn ? 'moon' : 'moon-outline'} label={t('profile.sleepTimer')} onPress={() => openSheet({ kind: 'sleep' })} />
+        </>
+      ) : null}
       <SheetRow icon="flag-outline" label={ta('report.action')} onPress={() => go(reportHref('track', track.id, track.title))} />
       {queueIndex !== undefined ? (
         <SheetRow icon="remove-circle-outline" destructive label={t('trackMenu.removeFromQueue')} onPress={run(() => void playerStore.getState().removeFromQueue(queueIndex))} />

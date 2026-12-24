@@ -202,6 +202,28 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       set({ skipLog: [...get().skipLog.filter((x) => t - x < HOUR), t] });
     };
 
+    /**
+     * Navbatning oxirgi trekida (takrorlash o'chiq) foydalanuvchi "Keyingi" ni bosdi. Mahsulot qoidalarida avtoijro /
+     * davomiy oqim yo'q (SPEC, OQIM.md — to'lqin faqat foydalanuvchi tanlovi bilan), shuning uchun ijro muloyim
+     * to'xtatiladi: pauza + trek boshiga. Bu skip hisoblanadi — bepul tarifda limit tekshiriladi va sarflanadi (boshqa
+     * skiplar bilan bir xil; keyingi trek yo'q, shuning uchun faqat mahalliy hisob). Natija — `false` (trek almashmadi).
+     * Batafsil: docs/DECISIONS.md "Navbat oxirida Keyingi".
+     */
+    const stopAtQueueEnd = async (): Promise<false> => {
+      // To'lqin (oqim) navbati fonda to'ldiriladi — oxirgi trekda to'xtatmaymiz, yangi partiya qo'shilgach skip ishlaydi.
+      if (get().playSource === 'oqim') return false;
+      if (!get().canSkip()) {
+        const oldest = get().skipLog.filter((x) => now() - x < HOUR)[0];
+        set({ skipDenied: { at: now(), retryAfterSec: oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null } });
+        return false;
+      }
+      recordSkip();
+      await engine.pause();
+      await engine.seekTo(0);
+      set({ position: 0, status: 'paused' });
+      return false;
+    };
+
     /** `index` dagi element ijroga tayyormi — kerak bo'lsa `deps.prepare` bilan URL almashtiriladi. */
     const ensurePlayable = async (i: number) => {
       const item = get().queue[i];
@@ -328,6 +350,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         let target = index + 1;
         if (target >= queue.length) {
           if (repeat === 'all') target = 0;
+          else if (opts.userInitiated) return stopAtQueueEnd();
           else return false;
         }
         if (opts.userInitiated) {
