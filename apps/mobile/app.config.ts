@@ -20,6 +20,12 @@ const name = APP_ENV === 'production' ? 'ZoʻrNavo' : APP_ENV === 'preview' ? 'Z
 const BG = '#09090b';
 
 /**
+ * Android tarqatish turi: `play` (Google Play, standart) yoki `apk` (to'g'ridan-to'g'ri APK). "Erta tinglash" sotib olish
+ * kanali shunga qarab `presale_channel_android_play` yoki `presale_channel_android_apk` sozlamasidan olinadi.
+ */
+const ANDROID_DISTRIBUTION = process.env.ANDROID_DISTRIBUTION === 'apk' ? 'apk' : 'play';
+
+/**
  * Ixtiyoriy: Sentry/GlitchTip uchun source map yuklash (EAS build). SENTRY_ORG va SENTRY_PROJECT berilganda
  * `@sentry/react-native/expo` plagini qo'shiladi; SENTRY_AUTH_TOKEN (EAS secret) va o'z serverimiz uchun SENTRY_URL
  * plagin/CLI tomonidan muhitdan o'qiladi. Batafsil: docs/OBSERVABILITY.md.
@@ -111,11 +117,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         android: { usesCleartextTraffic: !IS_PROD },
       },
     ],
+    // "Erta tinglash": iOS StoreKit 2 / Android Play Billing (native modul — dev client yoki EAS build; Expo Go'da yo'q).
+    'expo-iap',
     './plugins/with-track-player',
     // Local native modullar (modules/zornavo-*): offline loopback (faqat 127.0.0.1 uchun http), rington ruxsatlari.
     ['./plugins/with-zornavo-native', { allowCleartextAll: !IS_PROD }],
     ...SENTRY_PLUGIN,
   ],
   experiments: { typedRoutes: false },
-  extra: { appEnv: APP_ENV },
+  extra: { appEnv: APP_ENV, androidDistribution: ANDROID_DISTRIBUTION },
 });

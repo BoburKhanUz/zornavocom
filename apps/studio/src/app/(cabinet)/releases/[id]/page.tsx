@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Clock, Disc3, Flag, Pencil, Send } from 'lucide-react';
 import { Avatar, Button, Callout, Card, CardBody, DefinitionList, EmptyState, PageHeader, Skeleton, StatusBadge, Tabs, TabsContent, TabsList, TabsTrigger, formatDateTime } from '@zornavo/panel-ui';
@@ -11,6 +11,7 @@ import { releaseActions } from '@/lib/api-gaps';
 import { canEditSplits } from '@/lib/permissions';
 import { useSession } from '@/components/session';
 import { PublisherBadge } from '@/components/publisher';
+import { PresalePanel } from '@/components/presale-panel';
 import { AvailabilityCard, ReleaseStatsCard, RevisionsCard, TakedownDialog, TracksCard, releaseFacts } from '@/components/release-detail';
 
 export default function ReleaseDetailPage() {
@@ -20,6 +21,7 @@ export default function ReleaseDetailPage() {
   const api = getApi();
   const q = useQuery({ queryKey: ['release', id], queryFn: () => api.getRelease(id), retry: (n, e) => errorCode(e) !== 'NOT_FOUND' && n < 2 });
   const [takedown, setTakedown] = useState(false);
+  const initialTab = useSearchParams().get('tab') === 'presale' ? 'presale' : 'overview';
   const r = q.data;
 
   if (q.isLoading) return <Skeleton className="h-96 rounded-xl" />;
@@ -101,12 +103,13 @@ export default function ReleaseDetailPage() {
         )}
       </div>
 
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue={initialTab}>
         <TabsList aria-label={r.title}>
           <TabsTrigger value="overview">{t('releaseDetail.tabOverview')}</TabsTrigger>
           <TabsTrigger value="stats">{t('releaseDetail.tabStats')}</TabsTrigger>
           <TabsTrigger value="availability">{t('releaseDetail.tabAvailability')}</TabsTrigger>
           {r.status !== 'draft' && <TabsTrigger value="revisions">{t('releaseDetail.tabRevisions')}</TabsTrigger>}
+          <TabsTrigger value="presale">{t('presale.tab')}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -133,6 +136,11 @@ export default function ReleaseDetailPage() {
             </div>
           </TabsContent>
         )}
+        <TabsContent value="presale">
+          <div className="max-w-5xl">
+            <PresalePanel release={r} canEdit={canEdit} />
+          </div>
+        </TabsContent>
       </Tabs>
       {takedown && <TakedownDialog release={r} onClose={() => setTakedown(false)} />}
     </>

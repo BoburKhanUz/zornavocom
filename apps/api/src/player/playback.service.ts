@@ -13,6 +13,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { publicPreferences } from '../privacy/preferences';
 import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
+import { PresaleAccessService } from '../presale/presale-access.service';
+import { StreamProtectionService } from '../presale/stream-protection.service';
 import { isAvailableIn } from './availability';
 import { SkipLimiterService } from './skip-limiter.service';
 import { WelcomeTrialService } from '../billing/welcome-trial.service';
@@ -28,6 +30,10 @@ interface PlayableTrack {
   id: string;
   explicit: boolean;
   audioAssetId: string;
+  /** Premyeradan oldingi presale treki: kalit tokeni, qisqa URL TTL, qurilmalar limiti (docs/PRESALE.md). */
+  protected: boolean;
+  /** Bir vaqtdagi qurilmalar limiti doirasi (presale ID). */
+  presaleId: string | null;
 }
 
 const rankOf = (q: AudioQuality) => AUDIO_QUALITIES.indexOf(q);
@@ -52,6 +58,8 @@ export class PlaybackService {
     private readonly config: AppConfig,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly welcomeTrial: WelcomeTrialService,
+    private readonly presaleAccess: PresaleAccessService,
+    private readonly protection: StreamProtectionService,
   ) {}
 
   private async user(userId: string) {
@@ -61,12 +69,13 @@ export class PlaybackService {
   }
 
   /** Trek ijro etilishi mumkinmi (status, reliz/erta kirish, 18+, hudud). Mumkin bo'lmasa xato. */
-  async assertPlayable(trackId: string, opts: { premium: boolean; hideExplicit: boolean; country: string | null }): Promise<PlayableTrack> {
+  async assertPlayable(trackId: string, opts: { premium: boolean; hideExplicit: boolean; country: string | null; userId?: string | null }): Promise<PlayableTrack> {
     const now = new Date();
     const t = await this.prisma.track.findFirst({
-      where: { id: trackId, status: 'published', deletedAt: null },
+      where: { id: trackId, status: { in: ['published', 'scheduled'] }, deletedAt: null },
       select: {
         id: true,
+        status: true,
         explicit: true,
         audioAssetId: true,
         releaseAt: true,
@@ -76,15 +85,20 @@ export class PlaybackService {
       },
     });
     if (!t) throw Errors.notFound('Trek topilmadi');
-    if (t.releaseAt && t.releaseAt > now) {
-      const early = opts.premium && t.earlyAccessAt && t.earlyAccessAt <= now;
-      if (!early) throw Errors.notFound('Trek topilmadi');
+    let isProtected = false;
+    let presaleId: string | null = null;
+    if (t.status !== 'published' || (t.releaseAt && t.releaseAt > now)) {
+      // Premyeradan oldin: presale xaridori, Premium erta kirish oynasi yoki artist jamoasi (PresaleAccessService).
+      const gate = await this.presaleAccess.gate(t.id, now);
+      if (!gate || !(await this.presaleAccess.access(opts.userId ?? null, gate, opts.premium, now))) throw Errors.notFound('Trek topilmadi');
+      isProtected = this.presaleAccess.isProtected(gate);
+      presaleId = gate.presale?.id ?? null;
     }
     if (opts.hideExplicit && t.explicit) throw Errors.forbidden('18+ kontent sozlamalarda yashirilgan', 'EXPLICIT_CONTENT_HIDDEN');
     const rules = [...t.availability, ...t.releaseTracks.flatMap((rt) => rt.album.availability)];
     if (!isAvailableIn(rules, opts.country, now)) throw Errors.forbidden('Bu trek sizning hududingizda mavjud emas', 'NOT_AVAILABLE_IN_REGION');
     if (!t.audioAssetId) throw Errors.notFound('Audio hali tayyor emas', 'AUDIO_NOT_READY');
-    return { id: t.id, explicit: t.explicit, audioAssetId: t.audioAssetId };
+    return { id: t.id, explicit: t.explicit, audioAssetId: t.audioAssetId, protected: isProtected, presaleId };
   }
 
   /** Ruxsat etilgan eng yaxshi (yoki so'ralgan) HLS varianti. */
@@ -112,7 +126,9 @@ export class PlaybackService {
     const u = await this.user(user.id);
     const premium = await this.entitlements.premiumFrom(u.premiumUntil);
     const country = ctx.country ?? u.countryCode ?? null;
-    const track = await this.assertPlayable(trackId, { premium, hideExplicit: u.hideExplicit, country });
+    const track = await this.assertPlayable(trackId, { premium, hideExplicit: u.hideExplicit, country, userId: user.id });
+    // Presale (premyeradan oldin): bir vaqtdagi qurilmalar limiti — so'rov boshidayoq (skip hisoblanmasdan).
+    if (track.protected) await this.protection.touchDevice(user.id, `presale:${track.presaleId}`, ctx.deviceInstallId ?? user.sessionId);
 
     const limit = await this.skipLimit(premium);
     let skipsRemaining: number | null = null;
@@ -132,7 +148,11 @@ export class PlaybackService {
     const pref = publicPreferences(u.preferences).audioQuality;
     const preferred = q.quality ?? (pref !== 'auto' && rankOf(pref) <= rankOf(max) ? pref : null);
     const variant = await this.pickVariant(track.audioAssetId, max, preferred);
-    const ttl = this.config.get('MEDIA_URL_TTL_SEC');
+    const ttl = track.protected ? Math.min(this.config.get('MEDIA_URL_TTL_SEC'), await this.settings.get('stream_presale_url_ttl_sec')) : this.config.get('MEDIA_URL_TTL_SEC');
+    const keyToken =
+      track.protected || (await this.settings.get('stream_key_token_mode')) === 'all'
+        ? await this.protection.issue({ sub: user.id, sid: user.sessionId, device: ctx.deviceInstallId }, `t:${track.id}`)
+        : undefined;
     const gainDb = loudnessGainDb(
       variant.loudnessLufs === null ? null : Number(variant.loudnessLufs),
       variant.truePeakDb === null ? null : Number(variant.truePeakDb),
@@ -147,7 +167,7 @@ export class PlaybackService {
     }
 
     return {
-      url: this.media.signCdnUrl(variant.storageKey, ttl),
+      url: this.media.signCdnUrl(variant.storageKey, ttl, { noStore: track.protected }),
       type: 'hls',
       quality: variant.audioQuality,
       expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
@@ -155,6 +175,7 @@ export class PlaybackService {
       skipsRemaining,
       adDue,
       gainDb,
+      ...(keyToken ? { keyToken } : {}),
     };
   }
 
@@ -271,7 +292,7 @@ export class PlaybackService {
     });
     const ttl = this.config.get('MEDIA_URL_TTL_SEC');
     return this.toLicense(d, {
-      url: this.media.signCdnUrl(variant.storageKey, ttl),
+      url: this.media.signCdnUrl(variant.storageKey, ttl, { noStore: track.protected }),
       urlExpiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
       keyIds: variant.encryptionKeyId ? [variant.encryptionKeyId] : [],
     });

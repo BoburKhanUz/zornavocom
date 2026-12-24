@@ -374,7 +374,7 @@ export const PAYMENT_STATUSES = [
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const PAYMENT_PURPOSES = ['subscription', 'ad_campaign', 'other'] as const;
+export const PAYMENT_PURPOSES = ['subscription', 'ad_campaign', 'other', 'presale'] as const;
 export type PaymentPurpose = (typeof PAYMENT_PURPOSES)[number];
 
 export const PAYMENT_METHOD_TYPES = ['card', 'wallet'] as const;

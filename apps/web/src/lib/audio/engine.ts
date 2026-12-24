@@ -85,6 +85,8 @@ interface Deck {
   hls: Hls | null;
   url: string | null;
   gainDb: number | null;
+  /** Erta tinglash kalit tokeni (stream grant'dan; faqat API kalit so'roviga qo'shiladi). */
+  keyToken: string | null;
   /** 0..1 — crossfade jarayonidagi ulush. */
   fade: number;
   node: GainNode | null;
@@ -145,7 +147,7 @@ export class HtmlAudioEngine implements AudioEngineLike {
     a.preload = 'auto';
     a.crossOrigin = 'anonymous';
     a.setAttribute('data-zornavo-player', '');
-    const deck: Deck = { audio: a, hls: null, url: null, gainDb: null, fade: 1, node: null };
+    const deck: Deck = { audio: a, hls: null, url: null, gainDb: null, keyToken: null, fade: 1, node: null };
     const live = () => this.cur === deck;
     a.addEventListener('timeupdate', () => live() && this.events?.onTime(a.currentTime));
     a.addEventListener(
@@ -273,6 +275,7 @@ export class HtmlAudioEngine implements AudioEngineLike {
     d.hls = null;
     d.url = null;
     d.gainDb = null;
+    d.keyToken = null;
     d.audio.pause();
     d.audio.removeAttribute('src');
     d.audio.load();
@@ -285,6 +288,7 @@ export class HtmlAudioEngine implements AudioEngineLike {
     d.audio.pause();
     d.url = stream.url;
     d.gainDb = stream.gainDb ?? null;
+    d.keyToken = stream.keyToken?.token ?? null;
     const nativeHls = d.audio.canPlayType('application/vnd.apple.mpegurl') !== '';
     if (stream.type === 'hls') {
       const { default: HlsCtor } = await import('hls.js');
@@ -293,7 +297,7 @@ export class HtmlAudioEngine implements AudioEngineLike {
         const hls = new HlsCtor({
           enableWorker: true,
           maxBufferLength: 30,
-          xhrSetup: hlsXhrSetup(),
+          xhrSetup: hlsXhrSetup(undefined, () => d.keyToken),
         });
         d.hls = hls;
         hls.on(HlsCtor.Events.ERROR, (_e, data) => {

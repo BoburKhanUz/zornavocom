@@ -6,6 +6,7 @@ import { securityRu } from './ext/security';
 import { royaltyRu } from './ext/royalty';
 import { bootstrapRu, payoutRequestsRu } from './ext/payout-requests';
 import { oqimRu } from './ext/oqim';
+import { presaleRu } from './ext/presale';
 import { gapsRu } from './ext/gaps';
 import type { AdminMessages } from './uz';
 
@@ -229,6 +230,7 @@ export const ru: DeepStrings<AdminMessages> = {
   xPayouts: payoutRequestsRu,
   xBootstrap: bootstrapRu,
   xOqim: oqimRu,
+  xPresale: presaleRu,
   integrations: {
     title: 'Интеграции', subtitle: 'Ключи сторонних сервисов: SMS, платежи, вход, почта, push. Только супер-админ.',
     vaultNote: 'Значения хранятся в зашифрованном виде и больше никогда не показываются. Каждое изменение требует повторного подтверждения и пишется в журнал аудита.',

@@ -686,6 +686,7 @@ enum PaymentPurpose {
   subscription
   ad_campaign
   other
+  presale
 }
 
 enum PaymentMethodType {
@@ -994,6 +995,8 @@ model User {
   subscriptions           Subscription[]
   subscriptionMemberships SubscriptionMember[]
   payments                Payment[]
+  presalePurchases        PresalePurchase[]
+  presaleReminders        PresaleReminder[]
   paymentMethods          PaymentMethod[]
   promoRedemptions        PromoRedemption[]
   studentVerifications    StudentVerification[]
@@ -1477,6 +1480,7 @@ model Artist {
   payoutRequests     PayoutRequest[]
   payouts            Payout[]
   dailyStats         DailyArtistStats[]
+  presales           Presale[]
 
   @@index([slug])
   @@index([avatarAssetId])
@@ -1562,6 +1566,7 @@ model Label {
   payoutAccounts     PayoutAccount[]
   payoutRequests     PayoutRequest[]
   payouts            Payout[]
+  presales           Presale[]
 
   @@index([slug])
   @@index([logoAssetId])
@@ -1805,6 +1810,7 @@ model Album {
   revisions     AlbumRevision[]
   availability  ReleaseAvailability[]
   videos        Video[]
+  presale       Presale?
 
   @@index([slug])
   @@index([upc])
@@ -1911,6 +1917,7 @@ model Track {
   audioFeatures  TrackAudioFeatures?
   activities     TrackActivity[]
   dislikedBy     UserTrackDislike[]
+  presales       Presale[]              @relation("PresalePreviewTrack")
 
   @@index([slug])
   @@index([isrc])
@@ -3536,6 +3543,7 @@ model Payment {
   fiscalReceipts       FiscalReceipt[]
   providerTransactions PaymentProviderTransaction[]
   revenueRecognitions  RevenueRecognition[]
+  presalePurchase      PresalePurchase?
 
   @@unique([provider, providerTransactionId])
   @@index([userId, createdAt])
@@ -4630,4 +4638,197 @@ model AuditLog {
   @@index([actorUserId, createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// =====================================================================
+// ERTA TINGLASH (PRESALE) — docs/PRESALE.md. Tushum alohida hisobda (presale_ledger_entries),
+// pro-rata royalti puliga qo'shilmaydi.
+// =====================================================================
+
+enum PresaleStatus {
+  draft
+  pending_review
+  approved
+  rejected
+  live
+  ended
+  cancelled
+}
+
+enum PresalePurchaseStatus {
+  pending
+  paid
+  failed
+  canceled
+  refunded
+}
+
+enum PresaleRefundState {
+  none
+  requested
+  manual_required
+  refunded
+}
+
+enum PresaleLabelApproval {
+  not_required
+  pending
+  approved
+  rejected
+}
+
+enum PresaleLedgerType {
+  sale
+  commission
+  store_fee
+  refund
+  refund_commission
+  refund_store_fee
+  payout
+}
+
+/// Reliz uchun erta tinglash (bitta relizga bitta). premiereAt = albums.release_at (go-live shu vaqtda).
+model Presale {
+  id                       String               @id @default(uuid(7)) @db.Uuid
+  albumId                  String               @unique @map("album_id") @db.Uuid
+  previewTrackId           String?              @map("preview_track_id") @db.Uuid
+  /// Daromad egasi (payout): relizning asosiy artisti.
+  artistId                 String               @map("artist_id") @db.Uuid
+  /// Reliz leybl nomidan bo'lsa yoki artist leyblga bog'langan bo'lsa — leybl tasdig'i kerak.
+  labelId                  String?              @map("label_id") @db.Uuid
+  createdByUserId          String?              @map("created_by_user_id") @db.Uuid
+  /// Narx, tiyin.
+  priceMinor               BigInt               @map("price_minor")
+  allowPayMore             Boolean              @default(true) @map("allow_pay_more")
+  startsAt                 DateTime             @map("starts_at") @db.Timestamptz(3)
+  premiereAt               DateTime             @map("premiere_at") @db.Timestamptz(3)
+  /// Tasdiqlangan paytdagi premyera vaqti: kechikish > presale_auto_refund_delay_days bo'lsa avtomatik qaytarish.
+  originalPremiereAt       DateTime?            @map("original_premiere_at") @db.Timestamptz(3)
+  status                   PresaleStatus        @default(draft)
+  rightsWarrantyAcceptedAt DateTime?            @map("rights_warranty_accepted_at") @db.Timestamptz(3)
+  rightsWarrantyByUserId   String?              @map("rights_warranty_by_user_id") @db.Uuid
+  labelApproval            PresaleLabelApproval @default(not_required) @map("label_approval")
+  labelDecidedById         String?              @map("label_decided_by_id") @db.Uuid
+  labelDecidedAt           DateTime?            @map("label_decided_at") @db.Timestamptz(3)
+  labelNote                String?              @map("label_note") @db.Text
+  rejectionReason          String?              @map("rejection_reason") @db.Text
+  cancelReason             String?              @map("cancel_reason") @db.Text
+  submittedAt              DateTime?            @map("submitted_at") @db.Timestamptz(3)
+  decidedAt                DateTime?            @map("decided_at") @db.Timestamptz(3)
+  decidedById              String?              @map("decided_by_id") @db.Uuid
+  liveAt                   DateTime?            @map("live_at") @db.Timestamptz(3)
+  endedAt                  DateTime?            @map("ended_at") @db.Timestamptz(3)
+  cancelledAt              DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  /// Navbatdagi qo'llab-quvvatlovchi raqami (1-, 2- ...): qatorni qulflab oshiriladi.
+  supporterSeq             Int                  @default(0) @map("supporter_seq")
+  /// Alohida 30 s shifrlangan HLS preview (media_assets.kind = audio_preview, worker `presale.preview`).
+  previewAssetId           String?              @map("preview_asset_id") @db.Uuid
+  reminder24SentAt         DateTime?            @map("reminder24_sent_at") @db.Timestamptz(3)
+  reminder1SentAt          DateTime?            @map("reminder1_sent_at") @db.Timestamptz(3)
+  lastDigestAt             DateTime?            @map("last_digest_at") @db.Timestamptz(3)
+  createdAt                DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  album        Album                @relation(fields: [albumId], references: [id], onDelete: Restrict)
+  previewTrack Track?               @relation("PresalePreviewTrack", fields: [previewTrackId], references: [id], onDelete: SetNull)
+  artist       Artist               @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  label        Label?               @relation(fields: [labelId], references: [id], onDelete: SetNull)
+  purchases    PresalePurchase[]
+  reminders    PresaleReminder[]
+  ledger       PresaleLedgerEntry[]
+  previewViews PresalePreviewView[]
+
+  @@index([status, startsAt])
+  @@index([status, premiereAt])
+  @@index([artistId])
+  @@index([labelId, labelApproval])
+  @@map("presales")
+}
+
+/// Xarid. Bir foydalanuvchi bir presale'ni faqat bir marta: partial unique (presale_id, user_id) WHERE status = 'paid' (SQL).
+model PresalePurchase {
+  id                 String                @id @default(uuid(7)) @db.Uuid
+  presaleId          String                @map("presale_id") @db.Uuid
+  userId             String?               @map("user_id") @db.Uuid
+  status             PresalePurchaseStatus @default(pending)
+  provider           BillingProvider
+  /// Jami (narx + ko'proq to'lash), tiyin.
+  amountMinor        BigInt                @map("amount_minor")
+  basePriceMinor     BigInt                @map("base_price_minor")
+  payMoreMinor       BigInt                @default(0) @map("pay_more_minor")
+  /// Mahalliy provayder to'lovi (payments.purpose = 'presale').
+  paymentId          String?               @unique @map("payment_id") @db.Uuid
+  /// App Store transactionId / Google Play orderId — bitta tranzaksiya bitta xaridni ochadi.
+  storeTransactionId String?               @map("store_transaction_id") @db.VarChar(255)
+  storeProductId     String?               @map("store_product_id") @db.VarChar(150)
+  supporterNumber    Int?                  @map("supporter_number")
+  refundState        PresaleRefundState    @default(none) @map("refund_state")
+  refundReason       String?               @map("refund_reason") @db.VarChar(500)
+  refundedAt         DateTime?             @map("refunded_at") @db.Timestamptz(3)
+  deviceInstallId    String?               @map("device_install_id") @db.VarChar(128)
+  ip                 String?               @db.VarChar(64)
+  paidAt             DateTime?             @map("paid_at") @db.Timestamptz(3)
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  presale Presale              @relation(fields: [presaleId], references: [id], onDelete: Restrict)
+  user    User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  payment Payment?             @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  ledger  PresaleLedgerEntry[]
+
+  @@unique([presaleId, supporterNumber])
+  @@unique([provider, storeTransactionId])
+  @@index([presaleId, status])
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("presale_purchases")
+}
+
+/// "Eslatish" (bepul pre-save): premyeradan 24 soat / 1 soat oldin bildirishnoma.
+model PresaleReminder {
+  presaleId String   @map("presale_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  presale Presale @relation(fields: [presaleId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([presaleId, userId])
+  @@index([userId])
+  @@map("presale_reminders")
+}
+
+/// Presale daromadi hisobi (royalti `ledger_entries` dan alohida). Musbat — artistga, manfiy — ushlab qolish.
+model PresaleLedgerEntry {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  presaleId   String            @map("presale_id") @db.Uuid
+  artistId    String            @map("artist_id") @db.Uuid
+  purchaseId  String?           @map("purchase_id") @db.Uuid
+  type        PresaleLedgerType
+  amountMinor BigInt            @map("amount_minor")
+  /// Payout hold (presale_payout_hold_days) tugash vaqti.
+  availableAt DateTime          @map("available_at") @db.Timestamptz(3)
+  note        String?           @db.VarChar(255)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  presale  Presale          @relation(fields: [presaleId], references: [id], onDelete: Restrict)
+  purchase PresalePurchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+
+  @@unique([purchaseId, type])
+  @@index([artistId, availableAt])
+  @@index([presaleId, type])
+  @@map("presale_ledger_entries")
+}
+
+/// Preview tinglovchilari (konversiya uchun): viewerKey = user:<id> yoki dev:<sha256(installId)>.
+model PresalePreviewView {
+  presaleId String   @map("presale_id") @db.Uuid
+  viewerKey String   @map("viewer_key") @db.VarChar(80)
+  userId    String?  @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  presale Presale @relation(fields: [presaleId], references: [id], onDelete: Cascade)
+
+  @@id([presaleId, viewerKey])
+  @@map("presale_preview_views")
 }

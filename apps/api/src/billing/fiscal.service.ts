@@ -50,8 +50,13 @@ export class FiscalService {
     private readonly click: ClickMerchantClient,
   ) {}
 
-  async items(amountMinor: bigint, locale = 'uz-Latn'): Promise<FiscalItem[] | null> {
-    const cfg = await this.settings.get('billing_fiscal');
+  /** Chek pozitsiyasi. `purpose = presale` — `presale_fiscal` (bo'sh maydonlar `billing_fiscal` dan). */
+  async items(amountMinor: bigint, locale = 'uz-Latn', purpose: Payment['purpose'] = 'subscription'): Promise<FiscalItem[] | null> {
+    const base = await this.settings.get('billing_fiscal');
+    const over = purpose === 'presale' ? await this.settings.get('presale_fiscal') : null;
+    const cfg = over
+      ? { ikpuCode: over.ikpuCode || base.ikpuCode, packageCode: over.ikpuCode ? over.packageCode : base.packageCode, vatPercent: over.vatPercent ?? base.vatPercent, title: over.title }
+      : base;
     if (!cfg.ikpuCode) return null;
     return [
       {
@@ -66,8 +71,8 @@ export class FiscalService {
   }
 
   /** Payme `detail` (receipt_type 0 — sotuv). IKPU sozlanmagan bo'lsa undefined. */
-  async paymeDetail(amountMinor: bigint): Promise<Record<string, unknown> | undefined> {
-    const items = await this.items(amountMinor);
+  async paymeDetail(amountMinor: bigint, purpose: Payment['purpose'] = 'subscription'): Promise<Record<string, unknown> | undefined> {
+    const items = await this.items(amountMinor, 'uz-Latn', purpose);
     if (!items) return undefined;
     return {
       receipt_type: 0,
@@ -126,7 +131,7 @@ export class FiscalService {
     if (!payment || payment.provider !== 'click' || !payment.providerTransactionId) return 'skipped';
     const receipt = await this.prisma.fiscalReceipt.findFirst({ where: { paymentId, type: 'sale' } });
     if (!receipt || receipt.status === 'issued') return 'skipped';
-    const items = await this.items(payment.amountMinor);
+    const items = await this.items(payment.amountMinor, 'uz-Latn', payment.purpose);
     if (!items) return 'pending';
     try {
       const sub = await this.click.submitOfdItems(

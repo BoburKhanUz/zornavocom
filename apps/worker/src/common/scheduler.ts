@@ -58,6 +58,9 @@ export const SCHEDULES: ScheduleDef[] = [
   { id: 'billing-expire-pending', job: JOBS.billingExpirePending, pattern: '35 * * * *', data: {} },
   { id: 'billing-fiscal-retry', job: JOBS.billingFiscalRetry, pattern: '50 * * * *', data: {} },
   { id: 'billing-retention', job: JOBS.billingRetention, pattern: '55 4 * * *', data: {} },
+  // Erta tinglash (API PresaleJobsService): holatlar, premyera eslatmalari, avtomatik qaytarish; kunlik dayjest.
+  { id: 'presale-sweep', job: JOBS.presaleSweep, every: 5 * 60_000, data: {} },
+  { id: 'presale-digest', job: JOBS.presaleDigest, pattern: '5 20 * * *', data: {} },
   // Royalti: har oyning 3-kuni o'tgan oy uchun (davr yopilishi va kechikkan hodisalar uchun 2 kun zaxira).
   { id: 'royalty-monthly', job: JOBS.royaltyCalculate, pattern: '0 5 3 * *', data: {} },
 ];

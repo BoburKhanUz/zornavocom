@@ -1,7 +1,7 @@
 import fastifyCookie from '@fastify/cookie';
 import fastifyHelmet from '@fastify/helmet';
 import { NestFactory } from '@nestjs/core';
-import { AUTH_HEADERS } from '@zornavo/shared';
+import { AUTH_HEADERS, STREAM_KEY_TOKEN_HEADER } from '@zornavo/shared';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
@@ -73,7 +73,7 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     origin: (origin, cb) => cb(null, !origin || origins.has(origin)),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', AUTH_HEADERS.csrf, AUTH_HEADERS.transport, AUTH_HEADERS.deviceId, AUTH_HEADERS.requestId, 'Accept-Language'],
+    allowedHeaders: ['Content-Type', 'Authorization', AUTH_HEADERS.csrf, AUTH_HEADERS.transport, AUTH_HEADERS.deviceId, AUTH_HEADERS.requestId, 'Accept-Language', STREAM_KEY_TOKEN_HEADER],
     exposedHeaders: ['X-Request-Id', 'Retry-After'],
     maxAge: 600,
   });

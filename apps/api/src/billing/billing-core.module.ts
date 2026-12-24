@@ -7,6 +7,7 @@ import { IdempotencyService } from './core/idempotency.service';
 import { BillingEntitlementService } from './entitlement.service';
 import { FiscalService } from './fiscal.service';
 import { PaymentMethodsService } from './payment-methods.service';
+import { PaymentPurposeRegistry } from './payment-purpose.registry';
 import { PaymentsService } from './payments.service';
 import { PromoService } from './promo.service';
 import { ClickAdapter, OctoAdapter, PaymeAdapter, UzumAdapter } from './providers/adapters';
@@ -40,6 +41,7 @@ import { WelcomeTrialModule } from './welcome-trial.service';
     PromoService,
     IdempotencyService,
     FiscalService,
+    PaymentPurposeRegistry,
     PaymentsService,
     PaymentEventStore,
     PaymeSubscribeClient,
@@ -69,6 +71,7 @@ import { WelcomeTrialModule } from './welcome-trial.service';
     PromoService,
     IdempotencyService,
     FiscalService,
+    PaymentPurposeRegistry,
     PaymentsService,
     PaymentEventStore,
     PaymeSubscribeClient,

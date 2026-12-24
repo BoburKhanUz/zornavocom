@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { AUDIO_FEATURES_CONFIG_DEFAULT, AUDIO_QUALITIES, audioFeaturesConfigSchema, HOME_SECTION_TYPES, OQIM_ACCESS_MODES, OQIM_CONFIG_DEFAULT, type OqimAccessMode, oqimConfigSchema, SUPPORT_LIMITS, supportAttachmentLimitsSchema, type SupportAttachmentLimits } from '@zornavo/shared';
 
+import { PRESALE_SETTINGS } from '../presale/presale.settings';
+
 const localized = z.record(z.string(), z.string());
 
 /**
@@ -347,6 +349,8 @@ export const SETTINGS = {
     default: { otpCodesDays: 7, smsLogsDays: 90, paymentRawPayloadDays: 365, notificationsDays: 90, staleUploadHours: 48, dataExportDays: 7 },
     public: false,
   },
+  // ----- Erta tinglash (presale) va oqim himoyasi: src/presale/presale.settings.ts -----
+  ...PRESALE_SETTINGS,
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
@@ -376,6 +380,7 @@ export const FOUR_EYES_SETTING_KEYS = [
   'payout_min_amount_minor',
   'subscription_grace_days',
   'admin_ip_allowlist_enabled',
+  'presale_commission_percent',
 ] as const satisfies readonly SettingKey[];
 
 export const requiresFourEyes = (key: SettingKey): boolean => (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);

@@ -11,7 +11,8 @@ import { PaymentsService } from './payments.service';
 import { ProviderRegistry } from './providers/provider.registry';
 
 export interface RefundActor {
-  userId: string;
+  /** `null` — tizim (masalan, bekor qilingan presale uchun avtomatik qaytarish). */
+  userId: string | null;
   ip?: string | null;
   userAgent?: string | null;
   requestId?: string | null;

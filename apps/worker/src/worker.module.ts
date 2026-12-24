@@ -3,6 +3,7 @@ import { AuditModule } from '../../api/src/audit/audit.module';
 import { RevocationModule } from '../../api/src/auth/revocation.service';
 import { BillingCoreModule } from '../../api/src/billing/billing-core.module';
 import { SecurityModule } from '../../api/src/common/security/security.module';
+import { PresaleCoreModule } from '../../api/src/presale/presale-core.module';
 import { PrismaModule } from '../../api/src/prisma/prisma.module';
 import { RedisModule } from '../../api/src/redis/redis.module';
 import { SmsCoreModule } from '../../api/src/sms/sms-core.module';
@@ -32,6 +33,7 @@ import { StatsAggregator } from './maintenance/stats';
 import { ExpoPushClient } from './notifications/expo-push';
 import { Mailer } from './notifications/mailer';
 import { NotificationsProcessor } from './notifications/notifications.processor';
+import { PresaleProcessor } from './presale/presale.processor';
 import { PrivacyProcessor } from './privacy/privacy.processor';
 import { RoyaltyCalculationService } from '../../api/src/royalty/royalty-calculation.service';
 import { RoyaltyInputsRepository } from '../../api/src/royalty/royalty-inputs.repository';
@@ -51,6 +53,7 @@ const PROCESSORS = [
   DiscoveryProcessor,
   DomainEventsProcessor,
   MailProcessor,
+  PresaleProcessor,
 ];
 
 /**
@@ -60,7 +63,7 @@ const PROCESSORS = [
  * NotificationsService, SearchIndexService, DiscoveryJobsService, BillingJobsService, IntegrationConfigService).
  */
 @Module({
-  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsCoreModule, BillingCoreModule],
+  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsCoreModule, BillingCoreModule, PresaleCoreModule],
   providers: [
     { provide: LOGGER, inject: [WorkerConfig], useFactory: (c: WorkerConfig) => createLogger(c.get('LOG_LEVEL')) },
     // Antivirus: CLAMAV_MODE=daemon|ondemand (docs/CLAMAV.md) — skaner va clamd hayot sikli ClamavService'da.

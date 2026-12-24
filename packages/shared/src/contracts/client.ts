@@ -176,6 +176,11 @@ export const clientStreamInfoSchema = z.object({
   gainDb: z.number().nullable().optional(),
   /** Reklama navbati keldi (server `ad_frequency_tracks` bo'yicha hisoblaydi): klient avval audio reklama qo'yadi. */
   adDue: z.boolean().optional(),
+  /**
+   * Erta tinglash (premyeradan oldin) yoki `stream_key_token_mode = all`: AES kalit so'roviga `x-zn-key-token`
+   * sarlavhasida yuboriladigan qisqa muddatli token (foydalanuvchi + sessiya + qurilma + trek). docs/PRESALE.md.
+   */
+  keyToken: z.object({ token: z.string(), expiresAt: z.string() }).optional(),
 });
 export type ClientStreamInfo = z.infer<typeof clientStreamInfoSchema>;
 

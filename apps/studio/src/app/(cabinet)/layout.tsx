@@ -1,7 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BellRing, Clapperboard, Disc3, FileSignature, Inbox, LayoutDashboard, LogOut, Mic2, MessageSquare, Repeat, Settings, ShieldCheck, Upload, UserCircle2, Users, Wallet } from 'lucide-react';
+import { BarChart3, BellRing, Clapperboard, Disc3, FileSignature, Inbox, LayoutDashboard, LogOut, Mic2, MessageSquare, Repeat, Settings, ShieldCheck, Sparkles, Upload, UserCircle2, Users, Wallet } from 'lucide-react';
 import {
   AppShell,
   Avatar,
@@ -54,6 +54,7 @@ function Shell({ children }: { children: ReactNode }) {
               { href: '/lyrics', label: t('nav.lyrics'), icon: Mic2 },
               { href: '/videos', label: t('nav.videos'), icon: Clapperboard },
               { href: '/ringtones', label: t('nav.ringtones'), icon: BellRing },
+              { href: '/presales', label: t('presale.nav'), icon: Sparkles },
             ],
           },
           {
@@ -85,6 +86,7 @@ function Shell({ children }: { children: ReactNode }) {
               { href: '/lyrics', label: t('nav.lyrics'), icon: Mic2 },
               { href: '/videos', label: t('nav.videos'), icon: Clapperboard },
               { href: '/ringtones', label: t('nav.ringtones'), icon: BellRing },
+              { href: '/presales', label: t('presale.nav'), icon: Sparkles },
             ],
           },
           {

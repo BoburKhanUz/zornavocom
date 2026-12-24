@@ -12,6 +12,7 @@ import {
   searchIndexJobSchema,
 } from './discovery';
 import { legalChangeNotifyJobSchema } from './legal';
+import { PRESALE_JOBS, PRESALE_PREVIEW_JOB, PRESALE_QUEUE, presaleJobPayloadSchemas, presalePreviewJobSchema } from './presale';
 import { LISTENER_QUEUES, NOTIFICATION_JOB_NAME, notificationJobSchema, privacyJobSchema } from './listener';
 import {
   moderationDecidedEventSchema,
@@ -58,6 +59,8 @@ export const QUEUES = {
   notifications: LISTENER_QUEUES.notifications,
   royalty: 'royalty',
   billing: BILLING_QUEUE,
+  /** "Erta tinglash": go-live, premyera eslatmalari, avtomatik qaytarish, artist dayjesti (API PresaleJobsService). */
+  presale: PRESALE_QUEUE,
   maintenance: 'maintenance',
   privacy: LISTENER_QUEUES.privacy,
   /** Hujjatlar (imzolangan shartnoma PDF). */
@@ -88,6 +91,8 @@ export const JOBS = {
   audioFeaturesExtract: 'audio-features.extract',
   /** Xususiyati yo'q treklarni bo'laklab `audio-features.extract` ga qo'yish (kechasi + admin). */
   audioFeaturesBackfill: 'audio-features.backfill',
+  /** Presale preview: 30 s alohida shifrlangan HLS (to'liq oqimdan klientda kesilmaydi). */
+  presalePreview: PRESALE_PREVIEW_JOB,
   // search-index (API SearchIndexService bajaradi)
   searchIndex: 'index',
   searchSyncChanged: 'sync-changed',
@@ -109,6 +114,10 @@ export const JOBS = {
   billingExpirePending: BILLING_JOBS.expirePending,
   billingRetention: BILLING_JOBS.retention,
   billingFiscalRetry: BILLING_JOBS.fiscalRetry,
+  // presale (API PresaleJobsService bajaradi)
+  presaleSweep: PRESALE_JOBS.sweep,
+  presaleDigest: PRESALE_JOBS.digest,
+  presaleRefund: PRESALE_JOBS.refund,
   // maintenance (stats, cron)
   dispatchOutbox: 'dispatch-outbox',
   aggregateDailyStats: 'aggregate-daily-stats',
@@ -262,6 +271,10 @@ export const jobPayloadSchemas = {
   [JOBS.billingExpirePending]: billingJobPayloadSchemas[BILLING_JOBS.expirePending],
   [JOBS.billingRetention]: billingJobPayloadSchemas[BILLING_JOBS.retention],
   [JOBS.billingFiscalRetry]: billingJobPayloadSchemas[BILLING_JOBS.fiscalRetry],
+  [JOBS.presaleSweep]: presaleJobPayloadSchemas[PRESALE_JOBS.sweep],
+  [JOBS.presaleDigest]: presaleJobPayloadSchemas[PRESALE_JOBS.digest],
+  [JOBS.presaleRefund]: presaleJobPayloadSchemas[PRESALE_JOBS.refund],
+  [JOBS.presalePreview]: presalePreviewJobSchema,
   [JOBS.dispatchOutbox]: dispatchOutboxJobSchema,
   [JOBS.aggregateDailyStats]: aggregateDailyStatsJobSchema,
   [JOBS.ensurePartitions]: ensurePartitionsJobSchema,
@@ -320,6 +333,10 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.billingExpirePending]: QUEUES.billing,
   [JOBS.billingRetention]: QUEUES.billing,
   [JOBS.billingFiscalRetry]: QUEUES.billing,
+  [JOBS.presaleSweep]: QUEUES.presale,
+  [JOBS.presaleDigest]: QUEUES.presale,
+  [JOBS.presaleRefund]: QUEUES.presale,
+  [JOBS.presalePreview]: QUEUES.mediaProcessing,
   [JOBS.dispatchOutbox]: QUEUES.maintenance,
   [JOBS.aggregateDailyStats]: QUEUES.maintenance,
   [JOBS.ensurePartitions]: QUEUES.maintenance,
@@ -367,6 +384,7 @@ export const QUEUE_JOB_DEFAULTS: Record<WorkerQueueName, QueueJobDefaults> = {
   [QUEUES.notifications]: { ...KEEP, attempts: 6, backoff: { type: 'exponential', delay: 10_000 } },
   [QUEUES.royalty]: { ...KEEP, attempts: 3, backoff: { type: 'exponential', delay: 120_000 } },
   [QUEUES.billing]: { ...KEEP, attempts: 4, backoff: { type: 'exponential', delay: 60_000 } },
+  [QUEUES.presale]: { ...KEEP, attempts: 4, backoff: { type: 'exponential', delay: 60_000 } },
   [QUEUES.maintenance]: { ...KEEP, attempts: 3, backoff: { type: 'exponential', delay: 60_000 } },
   [QUEUES.privacy]: { ...KEEP, attempts: 5, backoff: { type: 'exponential', delay: 60_000 } },
   [QUEUES.documents]: { ...KEEP, attempts: 5, backoff: { type: 'exponential', delay: 30_000 } },
@@ -400,6 +418,10 @@ export function defaultJobId<N extends JobName>(name: N, data: JobPayload<N>): s
       return d.force ? undefined : `asset-${String(d.assetId)}`;
     case JOBS.generateRingtone:
       return `ringtone-${String(d.ringtoneId)}`;
+    case JOBS.presalePreview:
+      return `presale-preview-${String(d.presaleId)}`;
+    case JOBS.presaleRefund:
+      return `presale-refund-${String(d.purchaseId)}`;
     case JOBS.validateUpload:
       return `validate-${String(d.assetId)}`;
     case JOBS.transcodeTrackRevision:

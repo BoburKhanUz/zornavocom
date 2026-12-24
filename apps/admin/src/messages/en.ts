@@ -6,6 +6,7 @@ import { securityEn } from './ext/security';
 import { royaltyEn } from './ext/royalty';
 import { bootstrapEn, payoutRequestsEn } from './ext/payout-requests';
 import { oqimEn } from './ext/oqim';
+import { presaleEn } from './ext/presale';
 import { gapsEn } from './ext/gaps';
 import type { AdminMessages } from './uz';
 
@@ -229,6 +230,7 @@ export const en: DeepStrings<AdminMessages> = {
   xPayouts: payoutRequestsEn,
   xBootstrap: bootstrapEn,
   xOqim: oqimEn,
+  xPresale: presaleEn,
   integrations: {
     title: 'Integrations', subtitle: 'Third-party service keys: SMS, payments, sign-in, email, push. Super admin only.',
     vaultNote: 'Values are stored encrypted and are never shown again. Every change requires re-authentication and is written to the audit log.',
