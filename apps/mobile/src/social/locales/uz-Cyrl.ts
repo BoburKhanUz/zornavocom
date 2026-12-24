@@ -50,9 +50,6 @@ const uzCyrl: Record<string, unknown> = {
   "moods": "Кайфиятлар",
   "moodLabel": "Кайфият",
   "moodPlaylists": "Плейлистлар",
-  "startRadio": "Радиони бошлаш",
-  "radioStarted": "«{{title}}» радиоси бошланди",
-  "radioFailed": "Радиони бошлаб бўлмади",
   "albums": "Альбомлар",
   "people": "Обуналар",
   "emptyAlbums": "Сақланган альбом йўқ",
@@ -87,7 +84,6 @@ const uzCyrl: Record<string, unknown> = {
   "shortLinkOpening": "Ҳавола очилмоқда…",
   "shortLinkInvalid": "Ҳавола эскирган ёки нотўғри",
   "goHome": "Бош саҳифага",
-  "radioSource": "«{{title}}» радиоси",
   "commentsOpen": "Изоҳлар",
   "playlistsFollowed": "Сақланган плейлистлар",
   "discoverWeeklyShort": "Ҳафталик кашфиёт"

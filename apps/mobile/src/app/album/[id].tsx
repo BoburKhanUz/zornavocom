@@ -21,6 +21,7 @@ import { ToggleChip } from '@/social/components';
 import { useSaveAlbum, useSavedAlbums } from '@/social/hooks';
 import { useSocialT } from '@/social/i18n';
 import { shareTarget } from '@/social/share';
+import { WaveButton } from '@/oqim/WaveButton';
 import { useAuth } from '@/stores/auth';
 
 export default function AlbumScreen() {
@@ -72,6 +73,7 @@ export default function AlbumScreen() {
             icon={{ on: 'checkmark-circle', off: 'add-circle-outline' }}
             onPress={() => (authed ? save.mutate(!isSaved) : router.push('/login'))}
           />
+          <WaveButton target={{ type: 'album', id: a.id, title: a.title }} />
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('album', a.id, a.title)} />
           <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('album', a.id, a.title))} />
           <View style={styles.flex} />

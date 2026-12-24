@@ -86,11 +86,10 @@ describe('to\'liq pleyer qo\'shimchalari', () => {
   });
 
   it('"Shu trekdan to\'lqin" kartasi holatlari', () => {
-    const base = { flagOn: true, locked: false, starting: false, activeForTrack: false };
+    const base = { flagOn: true, starting: false, activeForTrack: false };
     expect(waveCardState(base)).toBe('idle');
     expect(waveCardState({ ...base, starting: true })).toBe('starting');
-    expect(waveCardState({ ...base, locked: true })).toBe('locked');
-    expect(waveCardState({ ...base, activeForTrack: true, locked: true })).toBe('active');
+    expect(waveCardState({ ...base, activeForTrack: true, starting: true })).toBe('active');
     expect(waveCardState({ ...base, flagOn: false })).toBe('hidden');
   });
 

@@ -74,7 +74,7 @@ export function createSocialMock() {
   const savedAlbums = new Map<string, string[]>();
   const followedPlaylists = new Map<string, string[]>();
   const followedUsers = new Map<string, string[]>();
-  const radios = new Map<string, { pool: string[]; pos: number; seed: { type: 'track' | 'artist'; id: string; title: string } }>();
+  const radios = new Map<string, { pool: string[]; pos: number; seed: { type: 'track' | 'artist' | 'album'; id: string; title: string } }>();
   const shortLinks = new Map<string, { type: 'track' | 'album' | 'artist' | 'playlist'; id: string }>();
 
   const visible = (c: MockComment, viewer: string | null) => c.status === 'published' || c.userId === viewer;
@@ -209,15 +209,17 @@ export function createSocialMock() {
       }
       case 'POST /radio': {
         if (!userId) return unauthorized();
-        const seedType = body.seedType === 'artist' ? 'artist' : 'track';
+        const seedType = body.seedType === 'artist' ? 'artist' : body.seedType === 'album' ? 'album' : 'track';
         const seedId = String(body.seedId ?? '');
         const seedTrack = seedType === 'track' ? TRACKS.find((t) => t.id === seedId) : undefined;
         const seedArtist = seedType === 'artist' ? ARTISTS.find((a) => a.id === seedId) : undefined;
-        if (!seedTrack && !seedArtist) return error(404, 'NOT_FOUND', 'Seed not found');
-        const own = seedArtist ? TRACKS.filter((t) => t.artists.some((a) => a.id === seedArtist.id)).map((t) => t.id) : [seedTrack!.id];
+        const seedAlbum = seedType === 'album' ? ALBUMS.find((a) => a.id === seedId) : undefined;
+        if (!seedTrack && !seedArtist && !seedAlbum) return error(404, seedType === 'album' ? 'ALBUM_NOT_FOUND' : 'NOT_FOUND', 'Seed not found');
+        const artistIds = seedArtist ? [seedArtist.id] : seedAlbum ? seedAlbum.artists.map((a) => a.id) : [];
+        const own = seedTrack ? [seedTrack.id] : TRACKS.filter((t) => t.album?.id === seedAlbum?.id || t.artists.some((a) => artistIds.includes(a.id))).map((t) => t.id);
         const pool = [...own, ...shuffle(TRACKS.filter((t) => !own.includes(t.id)).map((t) => t.id), seedId.length + radios.size)];
         const sid = `mock-radio-${radios.size + 1}`;
-        radios.set(sid, { pool, pos: 0, seed: { type: seedType, id: seedId, title: seedTrack?.title ?? seedArtist!.name } });
+        radios.set(sid, { pool, pos: 0, seed: { type: seedType, id: seedId, title: seedTrack?.title ?? seedArtist?.name ?? seedAlbum!.title } });
         return radioBatch(sid, ctx);
       }
       case 'GET /moods':

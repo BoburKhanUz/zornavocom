@@ -1,54 +1,40 @@
-import { OQIM_DEFAULT_SETTINGS, type TrackSummary } from '@zornavo/shared';
+import type { TrackSummary } from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { isApiError } from '@/api/errors';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
-import { useFlag } from '@/features/listener/clientConfig';
 import { withAlpha, getCoverColor } from '@/lib/coverColor';
-import { useOqimAccess } from '@/oqim/access';
-import { isOqimState, useOqim } from '@/oqim/core';
+import { useOqim } from '@/oqim/core';
 import { useOqimT } from '@/oqim/i18n';
-import { oqim } from '@/oqim/runtime';
-import { usePlayer } from '@/player';
-import { useAuth } from '@/stores/auth';
-import { toast } from '@/stores/toast';
+import { WaveUpsellHint } from '@/oqim/WaveButton';
+import { startWaveWithToast, useCurrentWave, useWaveAccess } from '@/oqim/waveRuntime';
 import { colors, radius } from '@/theme';
 import { waveCardState } from './extrasState';
 
 /**
- * "Shu trekdan to'lqin": joriy trekdan "Mening to'lqinim" oqimi (`POST /oqim/start {seedTrackId}`). Joriy trek
- * to'xtamaydi — undan keyingi navbat oqim bilan almashtiriladi. Kirish — oqimning mavjud qoidasi (`oqimCanPlay`);
- * bepul foydalanuvchi `tuning_premium` rejimida standart sozlama bilan boshlaydi.
+ * Pleyer kartasi "Shu trekdan to'lqin" — yagona "To'lqin" funksiyasining kirish nuqtasi (`startWave`). Joriy trek
+ * to'xtamaydi — undan keyingi navbat to'lqin bilan almashtiriladi. Oqim huquqi bo'lmasa — bepul dvigatel (radio)
+ * o'sha nom bilan va "Premium bilan to'lqin sizni o'rganadi" taklifi.
  */
 export function WaveFromTrackCard({ track, onRequireLogin, onRequirePremium }: { track: TrackSummary; onRequireLogin: () => void; onRequirePremium: () => void }) {
   const t = useOqimT();
-  const flagOn = useFlag('listener.oqim');
-  const access = useOqimAccess();
+  const access = useWaveAccess();
   const starting = useOqim((s) => s.starting);
-  const seedId = useOqim((s) => s.seedTrackId);
-  const inOqim = usePlayer((s) => isOqimState(s));
-  const state = waveCardState({ flagOn, locked: access.authed && !access.loading && !access.canPlay, starting, activeForTrack: inOqim && seedId === track.id });
+  const wave = useCurrentWave();
+  const state = waveCardState({ flagOn: access.enabled, starting, activeForTrack: wave?.seed.type === 'track' && wave.seed.id === track.id });
   if (state === 'hidden') return null;
+  const free = access.authed && !access.loading && !access.canPlay;
 
   const tint = getCoverColor(track.coverUrl);
   const start = () => {
-    if (state === 'locked') return onRequirePremium();
-    if (state !== 'idle') return;
-    if (useAuth.getState().status !== 'authed') return onRequireLogin();
-    const settings = access.canTune ? useOqim.getState().settings : OQIM_DEFAULT_SETTINGS;
-    oqim.startFromTrack(track, settings).then(
-      () => toast({ message: t('fromTrackStarted', { title: track.title }), tone: 'success' }),
-      (e: unknown) => {
-        if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') onRequirePremium();
-        else toast({ message: t('startError'), tone: 'error' });
-      },
-    );
+    if (state !== 'idle' || access.loading) return;
+    void startWaveWithToast({ type: 'track', track }, access, { login: onRequireLogin, premium: onRequirePremium });
   };
 
   const active = state === 'active';
   return (
+    <View>
     <PressableScale
       onPress={start}
       disabled={active}
@@ -70,14 +56,14 @@ export function WaveFromTrackCard({ track, onRequireLogin, onRequirePremium }: {
       <LinearGradient colors={['rgba(250,204,21,0.26)', 'rgba(250,204,21,0)']} start={{ x: 1, y: 0 }} end={{ x: 0.45, y: 0.9 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <View style={styles.row}>
         <View style={[styles.badge, active ? styles.badgeActive : null]}>
-          <Icon name={state === 'locked' ? 'lock-closed' : active ? 'pulse' : 'radio-outline'} size={20} color={active ? colors.accent : colors.onAccent} />
+          <Icon name="pulse" size={20} color={active ? colors.accent : colors.onAccent} />
         </View>
         <View style={styles.text}>
           <Text variant="bodyStrong" numberOfLines={1}>
             {active ? t('fromTrackActive') : t('fromTrack')}
           </Text>
           <Text variant="caption" color="rgba(255,255,255,0.74)" numberOfLines={2}>
-            {active ? t('seedSource', { title: track.title }) : state === 'locked' ? t('lockedHint') : t('fromTrackHint')}
+            {active ? t('seedSource', { title: track.title }) : t('fromTrackHint')}
           </Text>
         </View>
         {state === 'starting' ? (
@@ -89,6 +75,8 @@ export function WaveFromTrackCard({ track, onRequireLogin, onRequirePremium }: {
         )}
       </View>
     </PressableScale>
+    {wave?.engine === 'radio' || free ? <WaveUpsellHint force={free} onPress={onRequirePremium} /> : null}
+    </View>
   );
 }
 

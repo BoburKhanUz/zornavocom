@@ -54,9 +54,6 @@ const ru: Record<string, unknown> = {
   "moods": "Настроения",
   "moodLabel": "Настроение",
   "moodPlaylists": "Плейлисты",
-  "startRadio": "Запустить радио",
-  "radioStarted": "Радио «{{title}}» запущено",
-  "radioFailed": "Не удалось запустить радио",
   "albums": "Альбомы",
   "people": "Подписки",
   "emptyAlbums": "Нет сохранённых альбомов",
@@ -97,7 +94,6 @@ const ru: Record<string, unknown> = {
   "shortLinkOpening": "Открываем ссылку…",
   "shortLinkInvalid": "Ссылка устарела или неверна",
   "goHome": "На главную",
-  "radioSource": "Радио «{{title}}»",
   "commentsOpen": "Комментарии",
   "playlistsFollowed": "Сохранённые плейлисты",
   "discoverWeeklyShort": "Открытия недели"
