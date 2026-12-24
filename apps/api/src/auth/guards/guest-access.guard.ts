@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AUTH_HEADERS, guestAccessScopeOf, LOGIN_REQUIRED_CODE, type GuestAccessScope } from '@zornavo/shared';
+import { AUTH_HEADERS, guestAccessScopeOf, type GuestAccessScope } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { GUEST_ALLOWED_KEY, IS_PUBLIC_KEY } from '../../common/decorators/auth.decorators';
 import { Errors } from '../../common/errors/app-exception';
@@ -38,6 +38,6 @@ export class GuestAccessGuard implements CanActivate {
     const scope = guestScopeOfRequest(req);
     const allowed = await this.settings.get(scope === 'mobile' ? 'guest_access_mobile' : 'guest_access_web');
     if (allowed) return true;
-    throw Errors.unauthorized('Davom etish uchun akkauntingizga kiring', LOGIN_REQUIRED_CODE);
+    throw Errors.unauthorized('Davom etish uchun akkauntingizga kiring', 'LOGIN_REQUIRED');
   }
 }
