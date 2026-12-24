@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { brand } from '@zornavo/brand';
 import { authenticator } from 'otplib';
 import { Errors } from '../common/errors/app-exception';
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
@@ -8,6 +9,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 
 authenticator.options = { step: 30, window: 1, digits: 6 };
+
+/**
+ * Yangi TOTP omili uchun `otpauth://` URI. Issuer — brendning ko'rinadigan nomi (`brand.name`, "ZoʻrNavo"):
+ * autentifikator ilovasida shu nom chiqadi. Label (`issuer:akkaunt`) va `issuer` parametri percent-encode qilinadi
+ * (ʻ U+02BB → `%CA%BB`). Issuer sirning bir qismi emas — oldingi yozuvlar (masalan, "Zornavo") ishlashda davom etadi.
+ */
+export function totpKeyUri(accountLabel: string, secret: string): string {
+  return authenticator.keyuri(accountLabel, brand.name, secret);
+}
 
 /**
  * TOTP 2FA. Secret AES-256-GCM bilan shifrlangan (AAD = factor id), zaxira kodlar sha256 xesh, bir martalik.
@@ -27,7 +37,7 @@ export class MfaService {
     const secret = authenticator.generateSecret(20);
     const factor = await this.prisma.mfaFactor.create({ data: { userId, type: 'totp', label: 'Authenticator' } });
     await this.prisma.mfaFactor.update({ where: { id: factor.id }, data: { secretEnc: this.crypto.encrypt(secret, factor.id) } });
-    return { factorId: factor.id, secret, otpauthUrl: authenticator.keyuri(accountLabel, 'ZoʻrNavo', secret) };
+    return { factorId: factor.id, secret, otpauthUrl: totpKeyUri(accountLabel, secret) };
   }
 
   /**

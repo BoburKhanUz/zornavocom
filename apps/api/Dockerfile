@@ -25,7 +25,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --frozen-lock
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@zornavo/api..."
-RUN pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/api build
+RUN pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/brand build && pnpm --filter @zornavo/api build
 # 3) Runtime: faqat production bog'liqliklari. `prisma` CLI devDependency — client'ni build stage'dagi CLI
 #    generatsiya qiladi. CLI @prisma/client'ning ixtiyoriy peer'i sifatida baribir tushib qoladi — uni va faqat
 #    CLI ishlatadigan paketlarni (config/engines yuklovchi, effect, deepmerge-ts, c12) olib tashlaymiz.
