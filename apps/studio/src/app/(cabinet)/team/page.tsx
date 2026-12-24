@@ -5,7 +5,7 @@ import { Crown, Lock, UserMinus, UserPlus } from 'lucide-react';
 import { LABEL_MEMBER_ROLES, type LabelMemberRole, type LabelTeamMember } from '@zornavo/shared';
 import { Avatar, Badge, Button, Callout, ConfirmDialog, DataTable, Dialog, DialogContent, Field, PageHeader, Select, StatusBadge, cn, formatDate, toast, type Column } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { SentInvitationsCard } from '@/components/sent-invitations';
+import { SentInvitationsCard, invalidateLabelInvites } from '@/components/sent-invitations';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PhoneInput, formatUzPhone } from '@/components/phone-input';
@@ -28,7 +28,7 @@ export default function TeamPage() {
       toast.success(t('team.invited'));
       setOpen(false);
       setPhone('');
-      void qc.invalidateQueries({ queryKey: ['team'] });
+      invalidateLabelInvites(qc, 'member');
     },
   });
   const roleMut = useMutation({

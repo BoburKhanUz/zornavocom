@@ -33,7 +33,7 @@ import {
   type Column,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { SentInvitationsCard } from '@/components/sent-invitations';
+import { SentInvitationsCard, invalidateLabelInvites } from '@/components/sent-invitations';
 import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PhoneInput } from '@/components/phone-input';
@@ -51,11 +51,12 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const m = useMutation({
     mutationFn: (p: string | undefined) => api.inviteArtist(p, perms),
     onSuccess: (r, p) => {
+      // Telefon va havola taklifi ham "Yuborilgan takliflar" ro'yxatiga tushadi.
+      invalidateLabelInvites(qc, 'artist');
       if (p) {
         toast.success(t('roster.invited'));
         onOpenChange(false);
         setPhone('');
-        void qc.invalidateQueries({ queryKey: ['roster'] });
       } else setLink(r.inviteUrl);
     },
     onError: (e) => toast.error(errorMessage(t, e)),

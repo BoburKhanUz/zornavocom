@@ -6,7 +6,7 @@ import type { ArtistClaim, Balance, ItemStats, LabelProfile, MyInvitation, Payou
 import { mockDelay, mockError } from '@zornavo/panel-ui';
 import { LABEL, LABEL_SHARQ, MOCK_LEFT_LABELS, mid, mockCatalog, mockContext, type Persona } from './mock-data';
 import { canEditSplits } from './permissions';
-import type { StudioGapsApi } from './api-gaps';
+import type { SentInvitation, StudioGapsApi } from './api-gaps';
 
 /** Mock trek id: reliz id'sidan hosil qilingan UUID ko'rinishidagi qiymat. */
 const tid = (rel: string, i: number) => `00000000-0000-4${rel.slice(-3)}-9${String(i).padStart(3, '0')}-${rel.slice(24)}`;
@@ -122,6 +122,19 @@ function invitationsFor(persona: Persona): MyInvitation[] {
 /** Havola-taklif (mock): leybl xodimi sifatida. */
 const tokenInvitation = (): MyInvitation => ({ id: 'inv-token', type: 'member', labelId: LABEL.id, labelName: LABEL.name, role: 'manager', permissions: null, message: null, invitedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 14 * 86400_000).toISOString(), status: 'pending' });
 
+/** Leybl yuborgan takliflar (mock): roster/jamoa taklifi ham shu ro'yxatga yoziladi — API bilan bir xil. */
+const sent: SentInvitation[] = [
+  { id: 'sent-1', type: 'artist' as const, phone: '+998901112233', email: null, artistId: null, role: null, status: 'pending' as const, createdAt: '2026-12-19T10:00:00Z', expiresAt: '2027-01-02T10:00:00Z' },
+  { id: 'sent-2', type: 'member' as const, phone: '+998909998877', email: null, artistId: null, role: 'manager' as const, status: 'pending' as const, createdAt: '2026-12-20T10:00:00Z', expiresAt: '2027-01-03T10:00:00Z' },
+  { id: 'sent-3', type: 'artist' as const, phone: null, email: 'samo@band.uz', artistId: null, role: null, status: 'accepted' as const, createdAt: '2026-11-01T10:00:00Z', expiresAt: '2026-11-15T10:00:00Z' },
+];
+export function recordMockInvitation(inv: { type: 'artist' | 'member'; phone: string | null; role?: SentInvitation['role'] }): SentInvitation {
+  const now = Date.now();
+  const s: SentInvitation = { id: `sent-${now}-${sent.length}`, type: inv.type, phone: inv.phone, email: null, artistId: null, role: inv.role ?? null, status: 'pending', createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 14 * 86_400_000).toISOString() };
+  sent.unshift(s);
+  return s;
+}
+
 export function mockGapsApi(persona: () => Persona): StudioGapsApi {
   const releases = new Map<string, ReleaseDetail>();
   const revisions = new Map<string, Revision[]>();
@@ -132,11 +145,6 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
     contactEmail: 'info@oltinnota.uz', contactPhone: '+998712000000', countryCode: 'UZ', logoUrl: null, bannerUrl: null, socials: { instagram: 'https://instagram.com/oltinnota', telegram: 'https://t.me/oltinnota' },
     verified: true, status: 'active', role: 'owner',
   };
-  const sent = [
-    { id: 'sent-1', type: 'artist' as const, phone: '+998901112233', email: null, artistId: null, role: null, status: 'pending' as const, createdAt: '2026-12-19T10:00:00Z', expiresAt: '2027-01-02T10:00:00Z' },
-    { id: 'sent-2', type: 'member' as const, phone: '+998909998877', email: null, artistId: null, role: 'manager' as const, status: 'pending' as const, createdAt: '2026-12-20T10:00:00Z', expiresAt: '2027-01-03T10:00:00Z' },
-    { id: 'sent-3', type: 'artist' as const, phone: null, email: 'samo@band.uz', artistId: null, role: null, status: 'accepted' as const, createdAt: '2026-11-01T10:00:00Z', expiresAt: '2026-11-15T10:00:00Z' },
-  ];
   let balance: Balance = { availableUzs: 1_250_000, heldUzs: 80_000, pendingPayoutUzs: 0, minPayoutUzs: 100_000, currency: 'UZS' };
   const payouts: PayoutRequestInfo[] = [
     { id: 'po-1', amountUzs: 400_000, status: 'paid', accountMasked: '•••• •••• •••• 4821', createdAt: '2026-10-05T09:00:00Z', reviewedAt: '2026-10-07T12:00:00Z', rejectionReason: null },

@@ -1,11 +1,22 @@
 'use client';
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { MailX, Send } from 'lucide-react';
 import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, StatusBadge, formatDate, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorCode, errorMessage, getApi } from '@/lib/api';
 import type { SentInvitation } from '@/lib/api-gaps';
+
+/**
+ * Taklif yuborilgach/bekor qilingach yangilanadigan so'rovlar: "Yuborilgan takliflar" va tegishli ro'yxat (roster yoki jamoa).
+ * Roster va jamoa sahifalari bir xil kalitlardan foydalanadi — kutilayotgan takliflar soni darhol yangilanadi.
+ */
+export function labelInviteQueryKeys(type: 'artist' | 'member'): readonly (readonly string[])[] {
+  return [['sent-invitations'], [type === 'artist' ? 'roster' : 'team']];
+}
+export function invalidateLabelInvites(qc: Pick<QueryClient, 'invalidateQueries'>, type: 'artist' | 'member'): void {
+  for (const queryKey of labelInviteQueryKeys(type)) void qc.invalidateQueries({ queryKey: [...queryKey] });
+}
 
 /** Leybl yuborgan takliflar (artist yoki xodim) va bekor qilish. Bekor qilish: artist — menejer, xodim — egasi (API tekshiradi). */
 export function SentInvitationsCard({ type, canRevoke }: { type: 'artist' | 'member'; canRevoke: boolean }) {
@@ -19,8 +30,7 @@ export function SentInvitationsCard({ type, canRevoke }: { type: 'artist' | 'mem
     onSuccess: () => {
       toast.success(t('invitationsX.revoked'));
       setRevoking(null);
-      void qc.invalidateQueries({ queryKey: ['sent-invitations'] });
-      void qc.invalidateQueries({ queryKey: [type === 'artist' ? 'roster' : 'team'] });
+      invalidateLabelInvites(qc, type);
     },
     onError: (e) => {
       toast.error(errorMessage(t, e));

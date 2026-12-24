@@ -42,7 +42,7 @@ import {
 } from './mock-data';
 import { mockRingtones, mockSourceTracks, mockVideos } from './mock-media';
 import type { StudioApi } from './api';
-import { mockGapsApi } from './mock-api-gaps';
+import { mockGapsApi, recordMockInvitation } from './mock-api-gaps';
 
 // ---------- Mock qatlam ----------
 
@@ -214,6 +214,7 @@ export function mockApi(): StudioApi {
     inviteArtist: async (phone, permissions) => {
       if (phone)
         db.roster.push({ artistId: `art-${Date.now()}`, name: phone, avatarUrl: null, verified: false, status: 'invited', joinedAt: null, monthlyListeners: 0, releases: 0, permissions });
+      recordMockInvitation({ type: 'artist', phone: phone ?? null });
       return mockDelay({ inviteUrl: `https://leybl.zornavo.com/join/${Math.random().toString(36).slice(2, 12)}` }, 600);
     },
     updateArtistPermissions: async (id, permissions) => {
@@ -229,6 +230,7 @@ export function mockApi(): StudioApi {
     inviteMember: async (phone, role) => {
       const m: LabelTeamMember = { userId: `u${Date.now()}`, name: phone, phone, email: null, role, status: 'invited', addedAt: new Date().toISOString().slice(0, 10) };
       db.team.push(m);
+      recordMockInvitation({ type: 'member', phone, role });
       return mockDelay(m, 500);
     },
     updateMemberRole: async (id, role) => {
