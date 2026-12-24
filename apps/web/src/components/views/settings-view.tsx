@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 import { usePageChrome } from '@/components/layout/page-chrome';
+import { useScrollAnchor } from '@/hooks/use-scroll-anchor';
 import { LoginMethodsSection } from '@/components/settings/login-methods-section';
 import { ShortcutList } from '@/components/player/shortcuts';
 import { AudioSection } from '@/components/settings/audio-section';
@@ -39,8 +40,12 @@ export function SettingsView() {
   const setUser = useAuth((s) => s.setUser);
   const logout = useAuth((s) => s.logout);
   usePageChrome(t('title'));
+  // Til almashganda sahifa server tomonda qayta render bo'ladi: bosilgan tugma ekranda o'z joyida qoladi
+  // (scroll tepaga sakramaydi, yuqoridagi matnlar uzunligi o'zgarsa ham).
+  const anchorScroll = useScrollAnchor([locale]);
 
-  const changeLocale = (l: Locale) => {
+  const changeLocale = (l: Locale, el?: Element) => {
+    if (el) anchorScroll(el);
     writeCookie(LOCALE_COOKIE, l);
     document.documentElement.lang = l;
     if (user)
@@ -85,7 +90,7 @@ export function SettingsView() {
                   role="radio"
                   aria-checked={active}
                   lang={l}
-                  onClick={() => !active && changeLocale(l)}
+                  onClick={(e) => !active && changeLocale(l, e.currentTarget)}
                   className={cn(
                     'flex h-14 items-center justify-between rounded-xl border px-4 text-left transition-colors',
                     active
