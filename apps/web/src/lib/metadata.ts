@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { presaleApi } from '@/components/presale/presale-api';
 import { api } from './api';
 import { safeUrl } from './utils/safe-url';
 
@@ -49,6 +50,17 @@ export async function entityMetadata(kind: EntityKind, id: string): Promise<Meta
 }
 
 type OgType = 'website' | 'profile' | 'music.album' | 'music.song' | 'music.playlist' | 'video.other';
+
+/** "Erta tinglash" sahifasi (artist muxlislarga ulashadigan havola): reliz nomi, artist va muqova — OG/Telegram preview. */
+export async function presaleMetadata(id: string, label: string): Promise<Metadata> {
+  const path = `/presale/${encodeURIComponent(id)}`;
+  try {
+    const v = await presaleApi().view(id);
+    return og(path, `${v.album.title} — ${v.artist.name} · ${label}`, undefined, v.album.coverUrl, 'music.album');
+  } catch {
+    return { title: label, alternates: { canonical: path } };
+  }
+}
 
 function og(path: string, title: string, description: string | undefined, image: string | null, type: OgType = 'website'): Metadata {
   const img = safeUrl(image);

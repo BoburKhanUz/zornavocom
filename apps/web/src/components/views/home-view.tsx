@@ -20,6 +20,7 @@ import { HeroSkeleton, ShelfSkeleton, Skel, TrackListSkeleton } from '@/componen
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { useFlag } from '@/lib/listener-config';
 import { useDominantColor } from '@/hooks/use-dominant-color';
+import { PremieresShelf } from '@/components/presale/premieres-shelf';
 import { useIsAuthed } from '@/hooks/use-library';
 import { api } from '@/lib/api';
 import type { HomeFeed } from '@/lib/api/schemas';
@@ -189,6 +190,7 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
         <>
           {data.premiere && <Premiere premiere={data.premiere} />}
           {authed && <QuickPicks feed={data} />}
+          <PremieresShelf />
           <AdBanner />
           <RecommendationsSections />
           {data.trending.length > 0 && (

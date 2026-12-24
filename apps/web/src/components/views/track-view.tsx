@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
+import { TrackSupporterBadge } from '@/components/presale/supporter-badge';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { RadioButton, ShareButton } from '@/components/social/action-buttons';
 import { CommentsPanel } from '@/components/social/comments-panel';
@@ -169,6 +170,7 @@ export function TrackView({ id }: { id: string }) {
             <Dot />
             <span>{t('track.playsCount', { count: formatCompact(data.playCount, locale) })}</span>
             {data.explicit && <ExplicitBadge className="ml-1" />}
+            <TrackSupporterBadge trackId={data.id} />
           </>
         }
       />

@@ -1,6 +1,7 @@
 'use client';
 
 import { usernamePath, type PublicUserProfile } from '@zornavo/shared';
+import { ProfileSupporterBadges } from '@/components/presale/supporter-badge';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Disc3, Link2Off, ListMusic, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -273,6 +274,7 @@ export function UserProfileView({ id }: { id: string }) {
         {!p.isSelf && <ReportButton targetType="user" targetId={p.id} className="ml-auto" />}
       </ActionBar>
       <div className="px-4 pb-10 md:px-6 lg:px-8">
+        <ProfileSupporterBadges userId={p.id} />
         <SectionHeader title={t('social.publicPlaylists')} id="user-playlists" />
         <div className="-mx-2 sm:-mx-3">
           {playlists.isLoading ? (
