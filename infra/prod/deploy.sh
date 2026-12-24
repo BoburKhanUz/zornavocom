@@ -176,6 +176,10 @@ write_secret() {
   mv -f "${SECRETS_DIR}/${name}.tmp" "${SECRETS_DIR}/${name}"
 }
 
+write_secret_optional() {
+  if [[ -n "$2" ]]; then write_secret "$1" "$2"; else rm -f "${SECRETS_DIR}/$1"; fi
+}
+
 render() {
   local enc="${here}/secrets/${ENV_NAME}.env.sops"
   [[ -f "$enc" ]] || die "shifrlangan fayl yo'q: ${enc}"
@@ -202,8 +206,15 @@ render() {
   write_secret walg_libsodium_key "$(env_get WALG_LIBSODIUM_KEY)"
   write_secret rclone_crypt_password "$(env_get RCLONE_CRYPT_PASSWORD)"
   write_secret rclone_crypt_salt "$(env_get RCLONE_CRYPT_SALT)"
-  write_secret telegram_alert_bot_token "$(env_get TELEGRAM_ALERT_BOT_TOKEN)"
-  write_secret grafana_admin_password "$(env_get GRAFANA_ADMIN_PASSWORD)"
+  # Faqat monitoring stack'i (alertmanager, grafana) uchun: o'chiq bo'lsa (small preset standarti) majburiy emas —
+  # aks holda Telegram ops-boti va Grafana parolisiz birinchi deploy "sir bo'sh" bilan to'xtardi.
+  if monitoring_enabled; then
+    write_secret telegram_alert_bot_token "$(env_get TELEGRAM_ALERT_BOT_TOKEN)"
+    write_secret grafana_admin_password "$(env_get GRAFANA_ADMIN_PASSWORD)"
+  else
+    write_secret_optional telegram_alert_bot_token "$(env_get TELEGRAM_ALERT_BOT_TOKEN)"
+    write_secret_optional grafana_admin_password "$(env_get GRAFANA_ADMIN_PASSWORD)"
+  fi
   # Prometheus -> API /metrics (Bearer). API'ga esa env orqali (METRICS_TOKEN) beriladi.
   local metrics_token
   metrics_token="$(env_get METRICS_TOKEN)"
@@ -382,6 +393,12 @@ set_tag() {
   mv -f "${TAG_FILE}.tmp" "$TAG_FILE"
 }
 
+# Muvaffaqiyatsiz deploydan keyin teg faylini avvalgi holatga qaytarish (birinchi deployda — o'chirish, aks holda
+# `status` va reboot'dagi `up` hech qachon ishga tushmagan versiyani ko'rsatardi/ko'tarardi).
+restore_tag() {
+  if [[ -n "$1" ]]; then set_tag "$1"; else rm -f "$TAG_FILE"; fi
+}
+
 notify() {
   local token chat
   token="$(env_get TELEGRAM_ALERT_BOT_TOKEN)"
@@ -401,8 +418,9 @@ migrate() {
   url="postgresql://zornavo_migrator:${pw}@${host:-pgbouncer}:6432/zornavo_migrate?schema=public&sslmode=${sslmode:-prefer}"
   log "migratsiya: zornavo-api-migrate image (prisma migrate deploy, zornavo_migrator, PgBouncer session pool)"
   # Runtime api image'ida Prisma CLI yo'q — alohida `migrate` target image (compose `migrate` servisi).
-  dc --profile migrate run --rm --no-deps -T \
-    -e MIGRATE_DATABASE_URL="$url" -e DATABASE_URL="$url" -e npm_config_cache=/tmp/.npm \
+  # URL (parol bilan) `-e KEY` ko'rinishida — qiymat muhitdan olinadi, hostdagi `ps`/audit logida ko'rinmaydi.
+  MIGRATE_DATABASE_URL="$url" DATABASE_URL="$url" dc --profile migrate run --rm --no-deps -T \
+    -e MIGRATE_DATABASE_URL -e DATABASE_URL -e npm_config_cache=/tmp/.npm \
     migrate sh -c "${cmd:-sh scripts/migrate.sh}"
 }
 
@@ -439,16 +457,19 @@ deploy() {
 
   if ! dc pull --quiet || { [[ "$ROLE" != "db" ]] && ! dc --profile migrate pull --quiet migrate; }; then
     log "pull muvaffaqiyatsiz — eski versiya qoladi"
-    [[ -n "$old_tag" ]] && set_tag "$old_tag"
+    restore_tag "$old_tag"
     notify "❌ Deploy ${new_tag}: image pull xato, eski versiya (${old_tag}) qoldi"
     exit 1
   fi
 
   if [[ "$ROLE" != "app" ]]; then
-    dc up -d postgres pgbouncer
+    # --wait: migratsiya postgres (birinchi ishga tushishda initdb + rollar) va pgbouncer haqiqatan tayyor
+    # bo'lgandan keyin boshlanadi.
+    dc up -d --wait --wait-timeout "$HEALTH_TIMEOUT" postgres pgbouncer \
+      || { restore_tag "$old_tag"; notify "❌ Deploy ${new_tag}: postgres/pgbouncer sog'lom emas"; die "postgres/pgbouncer sog'lom emas"; }
   fi
   if ! migrate; then
-    [[ -n "$old_tag" ]] && set_tag "$old_tag"
+    restore_tag "$old_tag"
     notify "❌ Deploy ${new_tag}: migratsiya xato, eski versiya (${old_tag}) qoldi. Baza holatini tekshiring!"
     die "migratsiya xato"
   fi
@@ -582,7 +603,13 @@ case "$ACTION" in
   rollback) rollback ;;
   render) render ;;
   up) render; do_up; wait_healthy ;;
-  status) dc ps; echo "joriy: $(current_tag)  oldingi: $(previous_tag)  edge: $(edge_mode)  preset: $(preset)" ;;
+  status)
+    if [[ ! -f "$ENV_FILE" ]]; then
+      log "sirlar ochilmagan (${ENV_FILE} yo'q — reboot'dan keyin?): '$0 ${ENV_NAME} up' yoki 'render'"
+      docker ps -a --filter "label=com.docker.compose.project=zornavo" --format 'table {{.Names}}\t{{.Status}}'
+      exit 1
+    fi
+    dc ps; echo "joriy: $(current_tag)  oldingi: $(previous_tag)  edge: $(edge_mode)  preset: $(preset)" ;;
   edge-site) render; edge_site "$TAG_ARG" ;;
   *) sed -n '2,19p' "$0"; exit 1 ;;
 esac

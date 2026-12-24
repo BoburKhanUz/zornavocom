@@ -86,7 +86,10 @@ services:
     # egress: WAL arxivini R2'ga yuborish (archive_command) uchun.
     networks: [db, egress]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d zornavo -h /var/run/postgresql"]
+      # TCP orqali (unix socket emas): birinchi ishga tushishda docker-entrypoint initdb skriptlarini vaqtinchalik
+      # serverda (listen_addresses='', faqat socket) bajaradi — socket tekshiruvi o'sha paytda "healthy" deb,
+      # pgbouncer va migratsiyani rollar yaratilmasdan oldin ishga tushirib yuborardi.
+      test: ["CMD-SHELL", "pg_isready -U postgres -d zornavo -h 127.0.0.1 -p 5432"]
       interval: 10s
       timeout: 5s
       retries: 10
