@@ -38,23 +38,28 @@ function Header({ track }: { track: TrackDetail }) {
   const playing = usePlayer((s) => s.status === 'playing');
   const togglePlay = usePlayer((s) => s.togglePlay);
   return (
-    <View style={styles.header}>
-      <Cover uri={track.coverUrl} size={56} radius={6} label={t('a11y.cover', { title: track.title })} />
-      <View style={styles.headerText}>
-        <Text variant="subheading" numberOfLines={2} accessibilityRole="header">
-          {track.title}
-        </Text>
-        <View style={styles.sub}>
-          {track.explicit ? <ExplicitBadge /> : null}
-          <Text variant="caption" numberOfLines={1} style={styles.flex}>
-            {joinArtists(track.artists)}
+    <View style={styles.headerWrap}>
+      <View style={styles.header}>
+        <Cover uri={track.coverUrl} size={56} radius={6} label={t('a11y.cover', { title: track.title })} />
+        <View style={styles.headerText}>
+          <Text variant="subheading" numberOfLines={2} accessibilityRole="header">
+            {track.title}
           </Text>
+          <View style={styles.sub}>
+            {track.explicit ? <ExplicitBadge /> : null}
+            <Text variant="caption" numberOfLines={1} style={styles.flex}>
+              {joinArtists(track.artists)}
+            </Text>
+          </View>
         </View>
+        <PlayPauseButton size={48} playing={isCurrent && playing} onPress={() => (isCurrent ? void togglePlay() : void playTracks([track], 0, { source: track.title }))} />
       </View>
-      <HeartButton liked={liked} onToggle={toggle} />
-      <IconButton icon="radio-outline" label={st('startRadio')} onPress={() => void startRadioWithToast('track', track.id)} />
-      <IconButton icon="share-social-outline" label={st('share')} onPress={() => void shareTarget('track', track.id, track.title)} />
-      <PlayPauseButton size={48} playing={isCurrent && playing} onPress={() => (isCurrent ? void togglePlay() : void playTracks([track], 0, { source: track.title }))} />
+      {/* Amallar alohida qatorda: bitta qatorda nom ustuni 390pt ekranda harfma-harf o'ralib qolardi. */}
+      <View style={styles.headerActions}>
+        <HeartButton liked={liked} onToggle={toggle} />
+        <IconButton icon="radio-outline" label={st('startRadio')} onPress={() => void startRadioWithToast('track', track.id)} />
+        <IconButton icon="share-social-outline" label={st('share')} onPress={() => void shareTarget('track', track.id, track.title)} />
+      </View>
     </View>
   );
 }
@@ -136,12 +141,14 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 52 },
   topTitle: { flex: 1, textAlign: 'center' },
   spacer: { width: 44 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  headerWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginLeft: -10 },
   headerText: { flex: 1, gap: 4 },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pad: { paddingHorizontal: 16, gap: 8 },
   skLine: { marginTop: 14 },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  tab: { minHeight: 36, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  tab: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
   tabOn: { backgroundColor: colors.accent },
 });

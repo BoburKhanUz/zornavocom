@@ -20,7 +20,7 @@ function Movement({ rank, previousRank }: { rank: number; previousRank: number |
   const { t } = useTranslation('listener');
   if (previousRank === null)
     return (
-      <Text variant="overline" color={colors.accent} accessibilityLabel={t('charts.new')}>
+      <Text variant="overline" color={colors.accent} accessibilityLabel={t('charts.new')} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.newBadge}>
         {t('charts.new')}
       </Text>
     );
@@ -61,7 +61,7 @@ export default function ChartsScreen() {
     >
       <View style={styles.tabs} accessibilityRole="tablist">
         {CHART_PERIODS.map((p) => (
-          <PressableScale key={p} style={[styles.tab, p === period && styles.tabActive]} onPress={() => setPeriod(p)} accessibilityRole="tab" accessibilityState={{ selected: p === period }} accessibilityLabel={t(`charts.${p}`)}>
+          <PressableScale key={p} hitSlop={{ top: 4, bottom: 4 }} style={[styles.tab, p === period && styles.tabActive]} onPress={() => setPeriod(p)} accessibilityRole="tab" accessibilityState={{ selected: p === period }} accessibilityLabel={t(`charts.${p}`)}>
             <Text variant="label" color={p === period ? colors.onAccent : colors.text}>
               {t(`charts.${p}`)}
             </Text>
@@ -104,6 +104,7 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: colors.accent },
   updated: { paddingHorizontal: 16, paddingBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center' },
-  rank: { width: 40, alignItems: 'center', marginLeft: 8, gap: 2 },
+  rank: { width: 48, alignItems: 'center', marginLeft: 4, gap: 2 },
+  newBadge: { fontSize: 10, letterSpacing: 0.2 },
   flex: { flex: 1 },
 });

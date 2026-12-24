@@ -15,7 +15,7 @@ export function GenreTile({ name, colors: grad, width, onPress, icon = 'musical-
           {name}
         </Text>
         {hint ? (
-          <Text variant="caption" color="rgba(255,255,255,0.85)" numberOfLines={1} style={styles.text}>
+          <Text variant="caption" color="rgba(255,255,255,0.85)" numberOfLines={2} style={styles.text}>
             {hint}
           </Text>
         ) : null}
