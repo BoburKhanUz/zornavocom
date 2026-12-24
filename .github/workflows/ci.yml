@@ -95,6 +95,8 @@ jobs:
           TEST_REDIS_URL: redis://localhost:6379/15
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core poppler-utils
+          # turbo keshidan tiklangan vazifalar `prisma generate` ni ishga tushirmaydi — klient bu yerda aniq yaratiladi
+          (cd apps/worker && node ../../scripts/prisma-generate.mjs)
           # pipeline testi o'z bazasini (<baza>_worker) yaratadi va migratsiyalarni qo'llaydi
           pnpm --filter @zornavo/worker exec jest --selectProjects integration
 
