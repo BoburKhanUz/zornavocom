@@ -17,6 +17,7 @@ import {
   type PresaleUpdate,
   type PresaleUpsert,
   type SupporterBadge,
+  type TrackSummary,
 } from '@zornavo/shared';
 import { AuditService } from '../audit/audit.service';
 import { ProviderRegistry } from '../billing/providers/provider.registry';
@@ -507,6 +508,59 @@ export class PresaleService {
       this.access.isTeam(userId, [p.artistId], p.labelId ? [p.labelId] : []),
     ]);
     return { purchased: Boolean(purchase), supporterNumber: purchase?.supporterNumber ?? null, reminded: reminded > 0, isOwner };
+  }
+
+  /**
+   * Relizning treklari (tinglash navbati uchun). Premyeradan oldin faqat xaridor, artist/leybl jamoasi yoki Premium
+   * erta kirish oynasidagi foydalanuvchiga; boshqalarga 403. Audio URL qaytarilmaydi — ijro `tracks/:id/stream`
+   * (o'sha kirish qoidasi, shifrlangan HLS + kalit tokeni) orqali.
+   */
+  async tracksFor(id: string, userId: string | null): Promise<TrackSummary[]> {
+    const p = await this.load(id);
+    if (!PUBLIC.includes(p.status) && p.status !== 'pending_review') throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
+    const released = p.premiereAt <= new Date() && p.album.status === 'published';
+    if (!released) {
+      const ok =
+        userId !== null &&
+        ((await this.access.hasPurchase(userId, p.id)) ||
+          (await this.access.isTeam(userId, [p.artistId], p.labelId ? [p.labelId] : [])) ||
+          ((await this.entitlements.isPremium(userId)) && (await this.earlyAccessOpen(p.album.id))));
+      if (!ok) throw new AppException(403, 'FORBIDDEN', 'Premyeragacha faqat xaridorlar tinglaydi');
+    }
+    const rows = await this.prisma.releaseTrack.findMany({
+      where: { albumId: p.album.id, track: { deletedAt: null } },
+      orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+      select: {
+        track: {
+          select: {
+            id: true,
+            title: true,
+            version: true,
+            durationMs: true,
+            explicit: true,
+            playCount: true,
+            cover: { select: { storageKey: true } },
+            artists: { orderBy: { position: 'asc' }, select: { artist: { select: { id: true, name: true, slug: true, verifiedAt: true, avatar: { select: { storageKey: true } } } } } },
+          },
+        },
+      },
+    });
+    const cdn = this.config.get('CDN_PUBLIC_URL');
+    const albumCover = this.coverUrl(p);
+    return rows.map(({ track: t }) => ({
+      id: t.id,
+      title: t.version ? `${t.title} (${t.version})` : t.title,
+      durationSec: Math.round(t.durationMs / 1000),
+      explicit: t.explicit,
+      coverUrl: publicMediaUrl(cdn, t.cover?.storageKey) ?? albumCover,
+      artists: t.artists.map(({ artist: a }) => ({ id: a.id, name: a.name, slug: a.slug ?? a.id, avatarUrl: publicMediaUrl(cdn, a.avatar?.storageKey), verified: Boolean(a.verifiedAt) })),
+      album: { id: p.album.id, title: p.album.title },
+      playCount: Number(t.playCount),
+    }));
+  }
+
+  private async earlyAccessOpen(albumId: string): Promise<boolean> {
+    return (await this.prisma.track.count({ where: { releaseTracks: { some: { albumId } }, earlyAccessAt: { lte: new Date() } } })) > 0;
   }
 
   /** Bosh sahifa "Premyeralar": jonli va tasdiqlangan (yaqinlashayotgan) presale'lar. */

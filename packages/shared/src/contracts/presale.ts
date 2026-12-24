@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { PAYMENT_PROVIDERS } from '../enums';
+import { trackSummarySchema } from '../schemas';
 
 const uuid = z.string().uuid();
 const isoDate = z.string().datetime({ offset: true });
@@ -319,6 +320,13 @@ export const presaleAppleVerifySchema = z.object({ signedTransaction: z.string()
 export const presaleGoogleVerifySchema = z.object({ productId: z.string().min(1).max(150), purchaseToken: z.string().min(10).max(4096) });
 export type PresaleAppleVerify = z.infer<typeof presaleAppleVerifySchema>;
 export type PresaleGoogleVerify = z.infer<typeof presaleGoogleVerifySchema>;
+
+/**
+ * `GET /presales/:id/tracks` — relizning treklari (faqat xaridor, jamoa, Premium erta kirish yoki premyeradan
+ * keyin; aks holda 403). Treklar audio URL'siz: ijro odatdagi `tracks/:id/stream` orqali (shifrlangan HLS).
+ */
+export const presaleTracksSchema = z.object({ items: z.array(trackSummarySchema) });
+export type PresaleTracks = z.infer<typeof presaleTracksSchema>;
 
 export const presaleReminderSchema = z.object({ reminded: z.boolean() });
 

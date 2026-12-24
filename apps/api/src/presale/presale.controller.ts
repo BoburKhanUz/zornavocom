@@ -13,6 +13,7 @@ import {
   presalePublicViewSchema,
   presalePurchaseStatusSchema,
   presaleReminderSchema,
+  presaleTracksSchema,
   supporterBadgesSchema,
   type PresaleAppleVerify,
   type PresaleCheckoutRequest,
@@ -93,6 +94,14 @@ export class PresaleController {
   previewGrant(@CurrentUser() user: AuthUser | undefined, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
     const m = requestMeta(req);
     return this.preview.grant(user, id, { deviceInstallId: m.deviceInstallId, ip: m.ip, userAgent: m.userAgent });
+  }
+
+  /** Relizning treklari: premyeradan oldin faqat xaridor/jamoa/Premium erta kirish (aks holda 403). */
+  @Public()
+  @Get('presales/:id/tracks')
+  @ApiZodResponse(presaleTracksSchema)
+  async tracks(@CurrentUser() user: AuthUser | undefined, @Param('id', uuidPipe()) id: string) {
+    return { items: await this.presales.tracksFor(id, user?.id ?? null) };
   }
 
   @Post('presales/:id/checkout')

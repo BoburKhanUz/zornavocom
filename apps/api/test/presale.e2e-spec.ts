@@ -169,6 +169,9 @@ describe('Erta tinglash (presale)', () => {
     expect((await http({ method: 'GET', url: `/media/keys/${keyId}`, headers: other.headers })).statusCode).toBe(404);
     expect((await http({ method: 'GET', url: `/media/keys/${keyId}` })).statusCode).toBe(401);
     expect((await http({ method: 'GET', url: `/tracks/${trackId}/stream`, headers: premium.headers })).statusCode).toBe(404);
+    // Treklar ro'yxati ham faqat xaridorga.
+    expect((await http({ method: 'GET', url: `/presales/${presaleId}/tracks`, headers: other.headers })).statusCode).toBe(403);
+    expect((await http({ method: 'GET', url: `/presales/${presaleId}/tracks` })).statusCode).toBe(403);
   });
 
   it('checkout: o\'z relizini sotib olish taqiqlangan; ko\'proq to\'lash chegarasi; redirect', async () => {
@@ -237,6 +240,10 @@ describe('Erta tinglash (presale)', () => {
     expect(refreshed.statusCode).toBe(200);
     expect(refreshed.json().token).toBeTruthy();
     expect((await http({ method: 'POST', url: `/media/key-token/${trackId}`, headers: other.headers })).statusCode).toBe(404);
+    // Xaridorga treklar ro'yxati (audio URL'siz).
+    const tracks = await http({ method: 'GET', url: `/presales/${presaleId}/tracks`, headers: buyer.headers });
+    expect(tracks.statusCode).toBe(200);
+    expect(tracks.json().items.map((t: { id: string }) => t.id)).toContain(trackId);
   });
 
   it('kalit tokeni muddati o\'tsa — rad', async () => {
@@ -324,6 +331,7 @@ describe('Erta tinglash (presale)', () => {
       (await http({ method: 'GET', url: '/presales/premieres' })).rawPayload.toString('utf8'),
       (await http({ method: 'POST', url: `/presales/${presaleId}/preview` })).rawPayload.toString('utf8'),
       (await http({ method: 'GET', url: `/tracks/${trackId}/stream`, headers: buyer.headers })).rawPayload.toString('utf8'),
+      (await http({ method: 'GET', url: `/presales/${presaleId}/tracks`, headers: buyer.headers })).rawPayload.toString('utf8'),
     ];
     for (const b of bodies) {
       expect(b).not.toMatch(/https?:\/\/[^"\s]+\.(mp3|wav|flac|m4a|aac|ogg)(\?|"|$)/i);
