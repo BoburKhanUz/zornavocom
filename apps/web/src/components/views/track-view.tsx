@@ -8,7 +8,8 @@ import { useEffect, useId, useState } from 'react';
 import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
-import { RadioButton, ShareButton } from '@/components/social/action-buttons';
+import { ShareButton } from '@/components/social/action-buttons';
+import { WaveButton } from '@/components/oqim/wave';
 import { CommentsPanel } from '@/components/social/comments-panel';
 import { LyricsView } from '@/components/player/lyrics-view';
 import { TrackList } from '@/components/track/track-list';
@@ -58,7 +59,7 @@ function TrackActions({ track }: { track: TrackDetail }) {
         }}
       />
       <HeartButton liked={liked} onToggle={toggle} size="lg" />
-      <RadioButton seedType="track" seedId={track.id} />
+      <WaveButton target={{ type: 'track', track }} />
       <IconButton
         label={t('menu.addToPlaylist')}
         size="lg"

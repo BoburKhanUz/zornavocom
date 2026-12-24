@@ -14,7 +14,7 @@ import {
   Mic2,
   Music2,
   Plus,
-  Radio,
+  AudioWaveform,
   Share2,
   ThumbsDown,
   CircleMinus,
@@ -27,7 +27,7 @@ import { createPortal } from 'react-dom';
 import { useAddToPlaylist, useIsAuthed, useLike, useMyPlaylists } from '@/hooks/use-library';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils/cn';
-import { startRadioWithToast } from '@/components/social/action-buttons';
+import { startWaveWithToast, useWaveAccess } from '@/components/oqim/wave';
 import { dislikeTrack, isOqimPlaying, rejectCurrent } from '@/components/oqim/oqim-store';
 import { useOqimAccess } from '@/components/oqim/use-oqim-access';
 import { useFlag } from '@/lib/listener-config';
@@ -91,6 +91,7 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
   const to = useTranslations('oqim');
   const oqimOn = useFlag('listener.oqim');
   const oqimAccess = useOqimAccess();
+  const waveAccess = useWaveAccess();
   // "Bu oqimda kamroq" — faqat oqimda hozir ijro etilayotgan trek uchun (sessiya signali).
   const currentInOqim = isOqimPlaying() && getPlayerStore().getState().queue[getPlayerStore().getState().index]?.track.id === track.id;
   const oqimAction = (kind: 'dislike' | 'less_like_this') =>
@@ -230,13 +231,13 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
         </MenuItem>
       )}
       <MenuItem
-        icon={<Radio />}
+        icon={<AudioWaveform />}
         onSelect={() => {
           onClose();
-          void startRadioWithToast('track', track.id, ts);
+          void startWaveWithToast({ type: 'track', track }, waveAccess, to, () => router.push('/premium'));
         }}
       >
-        {ts('startRadio')}
+        {to('fromTrack')}
       </MenuItem>
       {oqimOn && authed && (
         <MenuItem icon={<ThumbsDown />} onSelect={oqimAction('dislike')}>

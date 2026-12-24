@@ -27,6 +27,7 @@ const T = {
   CREATIVE_VIDEO_NOT_READY: ['Video hali qayta ishlanmoqda — tayyor bo‘lgach tasdiqlang', 'Видео ещё обрабатывается — одобрите, когда оно будет готово', 'The video is still processing — approve it once it’s ready'],
   CREATIVE_VIDEO_TOO_LARGE: ['Video fayl hajmi ruxsat etilganidan katta', 'Видеофайл превышает допустимый размер', 'The video file is larger than allowed'],
   AD_TOKEN_INVALID: ['Reklama topilmadi yoki muddati o‘tgan', 'Реклама не найдена или устарела', 'Ad not found or expired'],
+  ALBUM_NOT_FOUND: ['Albom topilmadi', 'Альбом не найден', 'Album not found'],
   ALREADY_COUNTERSIGNED: ['Shartnoma allaqachon qarshi imzolangan', 'Договор уже подписан второй стороной', 'The contract has already been countersigned'],
   ALREADY_LINKED: ['San’atkor bu leyblga allaqachon bog‘langan', 'Артист уже привязан к этому лейблу', 'The artist is already linked to this label'],
   ALREADY_MEMBER: ['Foydalanuvchi allaqachon jamoada', 'Пользователь уже в команде', 'This user is already a team member'],

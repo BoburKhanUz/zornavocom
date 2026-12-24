@@ -9,8 +9,9 @@ import {
   type OqimSettings,
   type TrackSummary,
   type UserMe,
+  type WaveSeed,
 } from '@zornavo/shared';
-import { TRACKS, ids, type SeedTrack } from './seed';
+import { ALBUMS, ARTISTS, TRACKS, ids, type SeedTrack } from './seed';
 import type { OqimApi } from '../oqim';
 
 /**
@@ -68,7 +69,7 @@ function matches(t: SeedTrack, s: OqimSettings, groups: Set<OqimFilterGroup>): b
 
 export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
   let prefs: { settings: OqimSettings; updatedAt: string | null } = { settings: OQIM_DEFAULT_SETTINGS, updatedAt: null };
-  const sessions = new Map<string, { settings: OqimSettings; seen: Set<number>; excluded: Set<number>; seed: SeedTrack | null }>();
+  const sessions = new Map<string, { settings: OqimSettings; seen: Set<number>; excluded: Set<number>; seed: SeedTrack | null; near: { artists: number[]; album: number | null } | null; wave: WaveSeed | null }>();
   const dislikes = new Map<string, string>();
   let seq = 0;
 
@@ -100,7 +101,7 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
     }
     // Aralashtirish (deterministik emas — har to'plam boshqacha) + ketma-ket bir artist bo'lmasin.
     // Urug' trek: shu artist, so'ng shu albom oldinda (haqiqiy og'irliklar — serverda).
-    const seed = s.seed;
+    const seed = s.near;
     const near = (t: SeedTrack) => (!seed ? 0 : (t.artists[0] === seed.artists[0] ? 2 : 0) + (t.album === seed.album ? 1 : 0) + (t.artists.some((a) => seed.artists.includes(a)) ? 0.5 : 0));
     const shuffled = [...fresh].map((t) => ({ t, k: near(t) + Math.random() * 0.9 })).sort((a, b) => b.k - a.k).map((x) => x.t);
     const out: SeedTrack[] = [];
@@ -110,7 +111,7 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
       out.push(t);
     }
     out.forEach((t) => s.seen.add(t.n));
-    return { sessionId: sid, settings: s.settings, tracks: out.map((t) => ctx.trackSummary(t.n)), relaxed, seedTrackId: s.seed ? ids.track(s.seed.n) : null };
+    return { sessionId: sid, settings: s.settings, tracks: out.map((t) => ctx.trackSummary(t.n)), relaxed, seedTrackId: s.seed ? ids.track(s.seed.n) : null, seed: s.wave };
   };
 
   return {
@@ -123,7 +124,7 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
         prefs = { settings, updatedAt: new Date().toISOString() };
         return prefs;
       }),
-    start: (input, seedTrackId) =>
+    start: (input, seedInput) =>
       ctx.delay(() => {
         ctx.requireUser();
         requirePlay();
@@ -131,9 +132,24 @@ export function createMockOqimApi(ctx: MockOqimCtx): OqimApi {
         if (!isDefault(settings)) requireTune();
         prefs = { settings, updatedAt: new Date().toISOString() };
         const sid = `mock-oqim-${Date.now().toString(36)}-${++seq}`;
-        const seed = seedTrackId ? (TRACKS.find((t) => ids.track(t.n) === seedTrackId) ?? ctx.fail(404, 'TRACK_NOT_FOUND', 'Track not found')) : null;
-        // Urug' — joriy trek: to'plamga kirmaydi.
-        sessions.set(sid, { settings, seen: new Set(seed ? [seed.n] : []), excluded: new Set(seed ? [seed.n] : []), seed });
+        let seed: SeedTrack | null = null;
+        let near: { artists: number[]; album: number | null } | null = null;
+        let wave: WaveSeed | null = null;
+        if (seedInput?.type === 'track') {
+          seed = TRACKS.find((t) => ids.track(t.n) === seedInput.id) ?? ctx.fail(404, 'TRACK_NOT_FOUND', 'Track not found');
+          near = { artists: seed.artists, album: seed.album };
+          wave = { type: 'track', id: seedInput.id, title: seed.title };
+        } else if (seedInput?.type === 'artist') {
+          const a = ARTISTS.find((x) => ids.artist(x.n) === seedInput.id) ?? ctx.fail(404, 'ARTIST_NOT_FOUND', 'Artist not found');
+          near = { artists: [a.n], album: null };
+          wave = { type: 'artist', id: seedInput.id, title: a.name };
+        } else if (seedInput?.type === 'album') {
+          const al = ALBUMS.find((x) => ids.album(x.n) === seedInput.id) ?? ctx.fail(404, 'ALBUM_NOT_FOUND', 'Album not found');
+          near = { artists: [al.artist], album: al.n };
+          wave = { type: 'album', id: seedInput.id, title: al.title };
+        }
+        // Urug' trek — joriy trek: to'plamga kirmaydi.
+        sessions.set(sid, { settings, seen: new Set(seed ? [seed.n] : []), excluded: new Set(seed ? [seed.n] : []), seed, near, wave });
         return batch(sid, 10);
       }),
     next: (sid) => ctx.delay(() => (ctx.requireUser(), requirePlay(), batch(sid, 8))),

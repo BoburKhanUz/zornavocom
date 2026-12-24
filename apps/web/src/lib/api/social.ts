@@ -23,6 +23,7 @@ import {
   type PublicUserProfile,
   type PublicUserSummary,
   type RadioBatch,
+  type RadioSeedType,
   type Recommendations,
   type ReportInput,
   type ShareChannel,
@@ -53,7 +54,7 @@ export interface SocialApi {
   };
   recommendations(): Promise<Recommendations>;
   discoverWeekly(): Promise<ClientPlaylistDetail>;
-  startRadio(seedType: 'track' | 'artist', seedId: string): Promise<RadioBatch>;
+  startRadio(seedType: RadioSeedType, seedId: string): Promise<RadioBatch>;
   radioNext(sessionId: string): Promise<RadioBatch>;
   moods(): Promise<ClientGenre[]>;
   mood(id: string): Promise<ClientMoodDetail>;

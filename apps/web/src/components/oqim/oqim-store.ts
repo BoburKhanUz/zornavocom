@@ -7,6 +7,7 @@ import {
   type OqimFilterGroup,
   type OqimSettings,
   type TrackSummary,
+  type WaveSeed,
 } from '@zornavo/shared';
 import { api } from '@/lib/api';
 import type { PlayerState } from '@/stores/player';
@@ -25,8 +26,8 @@ interface OqimState {
   relaxed: OqimFilterGroup[];
   fetching: boolean;
   starting: boolean;
-  /** "Shu trekdan to'lqin": urug' trek (oddiy start — null). */
-  seed: { id: string; title: string } | null;
+  /** "To'lqin" urug'i — trek/artist/albom (oddiy start — null). */
+  seed: WaveSeed | null;
   set(p: Partial<Omit<OqimState, 'set'>>): void;
 }
 export const useOqim = create<OqimState>()((set) => ({
@@ -66,9 +67,9 @@ export async function startOqim(settings: OqimSettings): Promise<{ count: number
 export async function startOqimFromTrack(seed: TrackSummary, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
   useOqim.getState().set({ starting: true, settings });
   try {
-    const batch = await api.oqim.start(settings, seed.id);
+    const batch = await api.oqim.start(settings, { type: 'track', id: seed.id });
     const tracks = batch.tracks.filter((t) => t.id !== seed.id);
-    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: { id: seed.id, title: seed.title } });
+    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: { type: 'track', id: seed.id, title: seed.title } });
     const store = getPlayerStore();
     const p = store.getState();
     const ctx = oqimContextId(batch.sessionId);
@@ -80,6 +81,19 @@ export async function startOqimFromTrack(seed: TrackSummary, settings: OqimSetti
       await p.playQueue([seed, ...tracks], 0, 'oqim', ctx);
     }
     return { count: tracks.length, relaxed: batch.relaxed };
+  } finally {
+    useOqim.getState().set({ starting: false });
+  }
+}
+
+/** "Artistdan / Albomdan to'lqin": oqim artist yoki albom atrofida (`seedArtistId` / `seedAlbumId`). */
+export async function startOqimFromSeed(seed: WaveSeed & { type: 'artist' | 'album' }, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+  useOqim.getState().set({ starting: true, settings });
+  try {
+    const batch = await api.oqim.start(settings, { type: seed.type, id: seed.id });
+    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: batch.seed ?? seed });
+    if (batch.tracks.length) await getPlayerStore().getState().playQueue(batch.tracks, 0, 'oqim', oqimContextId(batch.sessionId));
+    return { count: batch.tracks.length, relaxed: batch.relaxed };
   } finally {
     useOqim.getState().set({ starting: false });
   }

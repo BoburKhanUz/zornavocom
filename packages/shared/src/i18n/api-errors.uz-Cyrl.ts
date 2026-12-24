@@ -19,6 +19,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "CREATIVE_VIDEO_NOT_READY": "Видео ҳали қайта ишланмоқда — тайёр бўлгач тасдиқланг",
   "CREATIVE_VIDEO_TOO_LARGE": "Видео файл ҳажми рухсат этилганидан катта",
   "AD_TOKEN_INVALID": "Реклама топилмади ёки муддати ўтган",
+  "ALBUM_NOT_FOUND": "Альбом топилмади",
   "ALREADY_COUNTERSIGNED": "Шартнома аллақачон қарши имзоланган",
   "ALREADY_LINKED": "Санъаткор бу лейблга аллақачон боғланган",
   "ALREADY_MEMBER": "Фойдаланувчи аллақачон жамоада",

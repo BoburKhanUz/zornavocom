@@ -86,12 +86,12 @@ describe('oqim — klient holati', () => {
     store.setState({ queue: [{ key: 'a', track: track(3) }, { key: 'b', track: track(7) }, { key: 'c', track: track(9) }], index: 1, source: 'album', contextId: 'alb' });
     const def = { activity: null, familiarity: 'mixed' as const, moods: [], languages: [] };
     const r = await m.startOqimFromTrack(track(7), def);
-    expect(oqim.start).toHaveBeenLastCalledWith(def, 't7');
+    expect(oqim.start).toHaveBeenLastCalledWith(def, { type: 'track', id: 't7' });
     expect(r.count).toBe(2);
     expect(store.getState().playQueue).not.toHaveBeenCalled();
     expect(store.getState().queue.map((q) => q.key)).toEqual(['a', 'b', 'xt1', 'xt2']);
     expect(store.getState()).toMatchObject({ source: 'oqim', contextId: 'oqim:s7', index: 1 });
-    expect(m.useOqim.getState().seed).toEqual({ id: 't7', title: 'T7' });
+    expect(m.useOqim.getState().seed).toEqual({ type: 'track', id: 't7', title: 'T7' });
     expect(m.isOqimPlaying()).toBe(true);
     // Urug' ijroda emas — urug' birinchi bo'lib ijro etiladi; oddiy start urug'ni tozalaydi.
     store.setState({ queue: [{ key: 'z', track: track(4) }], index: 0 });
@@ -100,6 +100,19 @@ describe('oqim — klient holati', () => {
     oqim.start.mockResolvedValue(batch('s8', [5]));
     await m.startOqim(def);
     expect(m.useOqim.getState().seed).toBeNull();
+  });
+
+  it('artist / albomdan to\'lqin: oqim urug\' bilan, navbat `oqim` konteksti; seed serverdan', async () => {
+    oqim.start.mockResolvedValue({ ...batch('s9', [1, 2, 3]), seed: { type: 'artist', id: 'a1', title: 'Artist' } });
+    const def = { activity: null, familiarity: 'mixed' as const, moods: [], languages: [] };
+    const r = await m.startOqimFromSeed({ type: 'artist', id: 'a1', title: 'A' }, def);
+    expect(oqim.start).toHaveBeenLastCalledWith(def, { type: 'artist', id: 'a1' });
+    expect(r.count).toBe(3);
+    expect(store.getState().playQueue).toHaveBeenLastCalledWith([track(1), track(2), track(3)], 0, 'oqim', 'oqim:s9');
+    expect(m.useOqim.getState().seed).toEqual({ type: 'artist', id: 'a1', title: 'Artist' });
+    oqim.start.mockResolvedValue(batch('s10', [4]));
+    await m.startOqimFromSeed({ type: 'album', id: 'b1', title: 'Albom' }, def);
+    expect(m.useOqim.getState().seed).toEqual({ type: 'album', id: 'b1', title: 'Albom' });
   });
 
   it('mos trek yo\'q: navbat o\'zgarmaydi, count 0', async () => {

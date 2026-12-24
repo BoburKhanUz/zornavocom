@@ -310,6 +310,7 @@ export type Recommendations = z.infer<typeof recommendationsSchema>;
 
 /** Radio urug'i — albom ham (bepul "To'lqin" dvigateli; `WAVE_SEED_TYPES` bilan bir xil). */
 export const RADIO_SEED_TYPES = ['track', 'artist', 'album'] as const;
+export type RadioSeedType = (typeof RADIO_SEED_TYPES)[number];
 export const startRadioSchema = z.object({
   seedType: z.enum(RADIO_SEED_TYPES),
   seedId: uuid,

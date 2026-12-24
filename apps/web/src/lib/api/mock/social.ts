@@ -219,7 +219,7 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
       .sort((a, b) => a.k - b.k)
       .map((p) => p.x);
 
-  const radioSessions = new Map<string, { seedType: 'track' | 'artist'; seedId: string; title: string; pool: number[]; pos: number }>();
+  const radioSessions = new Map<string, { seedType: 'track' | 'artist' | 'album'; seedId: string; title: string; pool: number[]; pos: number }>();
   const radioBatch = (sid: string) => {
     const s = radioSessions.get(sid) ?? notFound('Radio session');
     const take: number[] = [];
@@ -362,6 +362,11 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
           const tr = TRACKS.find((t) => t.n === n) ?? notFound('Track');
           title = tr.title;
           pool = [n, ...shuffle(TRACKS.filter((t) => t.n !== n).map((t) => t.n), n)];
+        } else if (seedType === 'album') {
+          const al = ALBUMS.find((x) => x.n === n) ?? notFound('Album');
+          title = al.title;
+          const own = TRACKS.filter((t) => t.album === n || t.artists.includes(al.artist)).map((t) => t.n);
+          pool = [...own, ...shuffle(TRACKS.filter((t) => !own.includes(t.n)).map((t) => t.n), n)];
         } else {
           const a = ARTISTS.find((x) => x.n === n) ?? notFound('Artist');
           title = a.name;
