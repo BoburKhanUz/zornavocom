@@ -126,6 +126,18 @@ publisher: 'You are not allowed to upload on behalf of this label',       type: 
     permsUpdated: 'Permissions updated', emptyTitle: 'No artists yet', emptyBody: 'Invite your first artist — they will get an invitation by SMS.', viewStats: 'Stats', uploadFor: 'Upload release',
     noManage: 'Only the label owner or a manager can change permissions.',
   },
+  rosterDetail: {
+    back: 'Back to artists', notFound: 'Artist not found', notFoundBody: 'They were removed from the label or the link is wrong.', open: 'Open {name}',
+    joined: 'Joined {date}', notJoined: 'Invitation not accepted yet', listeners: 'Monthly listeners', releases: 'Releases',
+    statsTitle: 'Stats · 28 days', streams: 'Streams', uniqueListeners: 'Listeners', followers: 'Followers', likes: 'Likes', openStats: 'Full stats',
+    releasesTitle: 'Label releases', releasesEmpty: 'No releases through the label yet', permissionsTitle: 'Permissions',
+    revenueTitle: 'Revenue share', revenueHint: 'From approved royalty statements, all periods', revenueEmpty: 'No approved revenue yet', revenueLocked: "You don't have access to revenue",
+    shareOf: '{percent} of gross revenue', openRevenue: 'By period',
+  },
+  revenueByArtist: {
+    title: 'Revenue by artist', hint: 'Approved royalties for label tracks: gross, label share and artist share', period: 'Period', allPeriods: 'All periods',
+    artist: 'Artist', streams: 'Counted streams', gross: 'Gross', labelShare: 'Label share', artistShare: 'Artist share', total: 'Total', empty: 'No approved revenue for this period',
+  },
   team: {
     title: 'Team', subtitle: 'Label staff and their roles', invite: 'Add member', colMember: 'Member', colRole: 'Role', colStatus: 'Status', colAdded: 'Added', phone: 'Phone number',
     role: 'Role', roles: { owner: 'Owner', manager: 'Manager', viewer: 'Viewer' }, roleHints: { owner: 'Everything: team, payouts, contracts', manager: 'Manages artists and releases', viewer: 'Sees stats and reports' },

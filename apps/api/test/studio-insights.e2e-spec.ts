@@ -210,4 +210,41 @@ describe('Studio API: statistika, daromad, to\'lovlar, izohlar', () => {
     await prisma.comment.update({ where: { id: c2.id }, data: { status: 'removed' } });
     expect((await http({ method: 'POST', url: `/studio/artist/comments/${c2.id}/moderate`, headers: bearer(u.artist.at), payload: { action: 'unhide' } })).json().code).toBe('COMMENT_NOT_MODERATABLE');
   });
+  it("leybl daromadi san'atkorlar kesimida: gross = leybl + san'atkor ulushi, davr filtri, izolyatsiya", async () => {
+    // Ikkinchi san'atkor: leybl treki 70/30 (leybl / san'atkor) — o'sha hisob-kitobdagi artist hisobotida san'atkor ulushi.
+    const sh = await prisma.artist.create({ data: { slug: 'shoxrux', name: 'Shoxrux' } });
+    await prisma.labelArtist.create({ data: { labelId: ids.label, artistId: sh.id } });
+    const t2 = await prisma.track.create({ data: { slug: 'sh-track', title: 'sh-track', status: 'published', durationMs: 200_000, rightsHolderType: 'label', ownerLabelId: ids.label, artists: { create: { artistId: sh.id, role: 'primary' } } } });
+    const sl = await prisma.royaltyStatement.findUniqueOrThrow({ where: { id: ids.sl } });
+    await prisma.royaltyStatementLine.create({ data: { statementId: sl.id, trackId: t2.id, countedPlays: 500n, shareBps: 7000, amountMinor: 70_000_000n } });
+    const sa2 = await prisma.royaltyStatement.create({ data: { runId: sl.runId, periodId: sl.periodId, holderType: 'artist', artistId: sh.id, countedPlays: 500n, amountMinor: 30_000_000n, status: 'final' } });
+    await prisma.royaltyStatementLine.create({ data: { statementId: sa2.id, trackId: t2.id, countedPlays: 500n, shareBps: 3000, amountMinor: 30_000_000n } });
+    // Oldingi davr (oktabr): faqat Nilufar treki.
+    const oct = await prisma.royaltyPeriod.create({ data: { periodStart: new Date('2026-10-01'), periodEnd: new Date('2026-10-31'), status: 'calculated' } });
+    const run2 = await prisma.royaltyCalculationRun.create({ data: { periodId: oct.id, runNumber: 1, status: 'approved', configSnapshot: {}, inputsHash: 'y'.repeat(64), totalCountedPlays: 5_000n } });
+    await prisma.royaltyPeriod.update({ where: { id: oct.id }, data: { approvedRunId: run2.id, status: 'approved' } });
+    const slOct = await prisma.royaltyStatement.create({ data: { runId: run2.id, periodId: oct.id, holderType: 'label', labelId: ids.label, countedPlays: 200n, amountMinor: 20_000_000n, status: 'final' } });
+    await prisma.royaltyStatementLine.create({ data: { statementId: slOct.id, trackId: ids.lt, countedPlays: 200n, amountMinor: 20_000_000n } });
+
+    const nov = (await http({ method: 'GET', url: '/studio/label/revenue/artists?period=2026-11', headers: bearer(u.labelViewer.at) })).json();
+    expect(nov.period).toBe('2026-11');
+    expect(nov.periods).toEqual(['2026-11', '2026-10']);
+    expect(nov.rows).toEqual([
+      { artistId: ids.artist, artistName: 'Nilufar', countedStreams: 1000, grossUzs: 9_000_000, labelShareUzs: 9_000_000, artistShareUzs: 0 },
+      { artistId: sh.id, artistName: 'Shoxrux', countedStreams: 500, grossUzs: 1_000_000, labelShareUzs: 700_000, artistShareUzs: 300_000 },
+    ]);
+    expect(nov.totals).toEqual({ countedStreams: 1500, grossUzs: 10_000_000, labelShareUzs: 9_700_000, artistShareUzs: 300_000 });
+
+    const all = (await http({ method: 'GET', url: '/studio/label/revenue/artists', headers: bearer(u.labelOwner.at) })).json();
+    expect(all.period).toBeNull();
+    expect(all.rows.find((r: { artistId: string }) => r.artistId === ids.artist)).toMatchObject({ countedStreams: 1200, labelShareUzs: 9_200_000 });
+    const one = (await http({ method: 'GET', url: `/studio/label/revenue/artists?artistId=${sh.id}`, headers: bearer(u.labelOwner.at) })).json();
+    expect(one.rows.map((r: { artistId: string }) => r.artistId)).toEqual([sh.id]);
+    const none = (await http({ method: 'GET', url: '/studio/label/revenue/artists?period=2025-01', headers: bearer(u.labelOwner.at) })).json();
+    expect(none).toEqual({ period: '2025-01', periods: ['2026-11', '2026-10'], rows: [], totals: { countedStreams: 0, grossUzs: 0, labelShareUzs: 0, artistShareUzs: 0 } });
+
+    expect((await http({ method: 'GET', url: '/studio/label/revenue/artists?period=2026-13', headers: bearer(u.labelOwner.at) })).statusCode).toBe(400);
+    expect((await http({ method: 'GET', url: `/studio/label/revenue/artists?labelId=${ids.label}`, headers: bearer(u.stranger.at) })).statusCode).toBe(404);
+    expect((await http({ method: 'GET', url: '/studio/label/revenue/artists', headers: bearer(u.artist.at) })).statusCode).toBe(404);
+  });
 });

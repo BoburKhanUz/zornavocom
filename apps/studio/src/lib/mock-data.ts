@@ -12,6 +12,7 @@ import type {
   MaskedBankDetails,
   ReleaseSummary,
   RevenueStatement,
+  LabelArtistRevenue,
   StatsOverview,
   StatsRange,
   StudioContextResponse,
@@ -247,6 +248,33 @@ export function mockTeam(): LabelTeamMember[] {
 }
 
 /** Daromad hisobotlari doiralar bo'yicha: mustaqil (labelId=null) va har bir leybl. */
+/**
+ * Leybl daromadi san'atkorlar kesimida (mock): faol roster san'atkorlari, davrlar `mockStatements` bilan bir xil.
+ * Leybl/san'atkor ulushi 70/30 (relizlar splitlari kabi), Kamron — 60/40.
+ */
+export function mockLabelArtistRevenue(q: { period?: string; artistId?: string } = {}): LabelArtistRevenue {
+  const months = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06'];
+  const periods = months.slice(1); // joriy oy (2026-11) hali hisoblanmagan — faqat tasdiqlanganlar
+  const chosen = q.period ? periods.filter((p) => p === q.period) : periods;
+  const artists = mockRoster().filter((a) => a.status === 'active' && (!q.artistId || a.artistId === q.artistId));
+  const rows = artists
+    .map((a, ai) => {
+      const share = a.artistId === 'art-kamron' ? 0.6 : 0.7;
+      let streams = 0;
+      for (const p of chosen) streams += Math.round(a.monthlyListeners * (0.9 + ((ai + months.indexOf(p)) % 4) * 0.07));
+      const gross = Math.round(streams * 12.5);
+      const label = Math.round(gross * share);
+      return { artistId: a.artistId, artistName: a.name, countedStreams: streams, grossUzs: gross, labelShareUzs: label, artistShareUzs: gross - label };
+    })
+    .filter((r) => r.countedStreams > 0)
+    .sort((x, y) => y.grossUzs - x.grossUzs);
+  const totals = rows.reduce(
+    (t, r) => ({ countedStreams: t.countedStreams + r.countedStreams, grossUzs: t.grossUzs + r.grossUzs, labelShareUzs: t.labelShareUzs + r.labelShareUzs, artistShareUzs: t.artistShareUzs + r.artistShareUzs }),
+    { countedStreams: 0, grossUzs: 0, labelShareUzs: 0, artistShareUzs: 0 },
+  );
+  return { period: q.period ?? null, periods, rows, totals };
+}
+
 export function mockStatements(scopes: (string | null)[]): RevenueStatement[] {
   const months = ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06'];
   const weight = (id: string | null) => (id === null ? 1 : id === LABEL.id ? 0.8 : 0.35);

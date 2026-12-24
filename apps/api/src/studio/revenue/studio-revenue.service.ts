@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { LedgerEntryType, Prisma, RoyaltyStatement } from '@prisma/client';
-import type { Balance, BankDetails, PayoutAccountInfo, PayoutRequestInfo, RevenueStatementDetail, StudioRevenueStatement } from '@zornavo/shared';
+import type { Balance, BankDetails, LabelArtistRevenue, PayoutAccountInfo, PayoutRequestInfo, RevenueStatementDetail, StudioRevenueStatement } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
@@ -162,6 +162,65 @@ export class StudioRevenueService {
       labelId,
       labelName,
     };
+  }
+
+  /**
+   * Leybl daromadi san'atkorlar kesimida: leybl hisobotlaridagi satrlar (leybl ulushi) + o'sha davr hisob-kitobidagi
+   * shu treklarning san'atkor egalari satrlari (san'atkor ulushi). Trek asosiy san'atkoriga biriktiriladi.
+   * Summalar hisobotlardagi kabi to'lanadigan qism (escrow'dagi hold'siz).
+   */
+  async labelArtistRevenue(labelId: string, q: { period?: string; artistId?: string }): Promise<LabelArtistRevenue> {
+    const statements = await this.approvedStatements({ holderType: 'label', labelId }, 24);
+    const periods = [...new Set(statements.map((s) => s.period.periodStart.toISOString().slice(0, 7)))];
+    const chosen = q.period ? statements.filter((s) => s.period.periodStart.toISOString().slice(0, 7) === q.period) : statements;
+    const empty = { countedStreams: 0, grossUzs: 0, labelShareUzs: 0, artistShareUzs: 0 };
+    if (!chosen.length) return { period: q.period ?? null, periods, rows: [], totals: empty };
+    const labelLines = await this.prisma.royaltyStatementLine.findMany({
+      where: { statementId: { in: chosen.map((s) => s.id) } },
+      select: { trackId: true, countedPlays: true, amountMinor: true },
+    });
+    const trackIds = [...new Set(labelLines.map((l) => l.trackId))];
+    const primary = await this.prisma.trackArtist.findMany({
+      where: { trackId: { in: trackIds }, role: 'primary' },
+      select: { trackId: true, artistId: true, position: true, artist: { select: { name: true } } },
+      orderBy: { position: 'asc' },
+    });
+    const ownerOf = new Map<string, { id: string; name: string }>();
+    for (const p of primary) if (!ownerOf.has(p.trackId)) ownerOf.set(p.trackId, { id: p.artistId, name: p.artist.name });
+    // San'atkor ulushi: o'sha hisob-kitob(lar)dagi artist hisobotlarining shu treklar satrlari.
+    const artistLines = await this.prisma.royaltyStatementLine.findMany({
+      where: { trackId: { in: trackIds }, statement: { runId: { in: [...new Set(chosen.map((s) => s.runId))] }, holderType: 'artist', status: { not: 'void' } } },
+      select: { trackId: true, amountMinor: true },
+    });
+    const rows = new Map<string, { artistId: string; artistName: string; plays: bigint; label: bigint; artist: bigint }>();
+    const row = (trackId: string) => {
+      const o = ownerOf.get(trackId);
+      if (!o) return null;
+      if (q.artistId && o.id !== q.artistId) return null;
+      let r = rows.get(o.id);
+      if (!r) rows.set(o.id, (r = { artistId: o.id, artistName: o.name, plays: 0n, label: 0n, artist: 0n }));
+      return r;
+    };
+    for (const l of labelLines) {
+      const r = row(l.trackId);
+      if (!r) continue;
+      r.plays += l.countedPlays;
+      r.label += l.amountMinor;
+    }
+    for (const l of artistLines) {
+      const r = row(l.trackId);
+      if (r) r.artist += l.amountMinor;
+    }
+    const out = [...rows.values()]
+      .map((r) => ({ artistId: r.artistId, artistName: r.artistName, countedStreams: Number(r.plays), grossUzs: toUzs(r.label + r.artist), labelShareUzs: toUzs(r.label), artistShareUzs: toUzs(r.artist) }))
+      .sort((a, b) => b.grossUzs - a.grossUzs || a.artistName.localeCompare(b.artistName));
+    const totals = out.reduce(
+      (t, r) => ({ countedStreams: t.countedStreams + r.countedStreams, grossUzs: t.grossUzs + r.grossUzs, labelShareUzs: t.labelShareUzs + r.labelShareUzs, artistShareUzs: t.artistShareUzs + r.artistShareUzs }),
+      empty,
+    );
+    // Kasr xatolari (so'm, 2 xona) — jami summalarni yaxlitlaymiz.
+    const round = (n: number) => Math.round(n * 100) / 100;
+    return { period: q.period ?? null, periods, rows: out, totals: { countedStreams: totals.countedStreams, grossUzs: round(totals.grossUzs), labelShareUzs: round(totals.labelShareUzs), artistShareUzs: round(totals.artistShareUzs) } };
   }
 
   /** Batafsil hisobot. Artist leybl hisobotini ko'rsa — faqat o'z treklari satrlari. */

@@ -126,6 +126,18 @@ publisher: "Bu leybl nomidan yuklashga ruxsatingiz yoʻq",       type: 'Reliz tu
     permsUpdated: 'Ruxsatlar yangilandi', emptyTitle: "Hali sanʼatkor yoʻq", emptyBody: "Birinchi sanʼatkoringizni taklif qiling — u SMS orqali taklifnoma oladi.", viewStats: "Statistika", uploadFor: 'Reliz yuklash',
     noManage: "Ruxsatlarni faqat leybl egasi yoki menejeri oʻzgartira oladi.",
   },
+  rosterDetail: {
+    back: "Sanʼatkorlarga qaytish", notFound: "Sanʼatkor topilmadi", notFoundBody: "U leybldan chiqarilgan yoki havola notoʻgʻri.", open: "{name} sahifasini ochish",
+    joined: "Qoʻshilgan: {date}", notJoined: "Taklif hali qabul qilinmagan", listeners: 'Oylik tinglovchilar', releases: 'Relizlar',
+    statsTitle: 'Statistika · 28 kun', streams: 'Tinglashlar', uniqueListeners: 'Tinglovchilar', followers: 'Obunachilar', likes: 'Layklar', openStats: 'Batafsil statistika',
+    releasesTitle: 'Leybl relizlari', releasesEmpty: "Leybl orqali chiqarilgan reliz hali yoʻq", permissionsTitle: 'Ruxsatlar',
+    revenueTitle: 'Daromad ulushi', revenueHint: "Tasdiqlangan royalti hisobotlari boʻyicha, barcha davrlar", revenueEmpty: "Hali tasdiqlangan daromad yoʻq", revenueLocked: "Daromadni koʻrish huquqingiz yoʻq",
+    shareOf: "Umumiy daromadning {percent}", openRevenue: "Davrlar boʻyicha",
+  },
+  revenueByArtist: {
+    title: "Sanʼatkorlar boʻyicha daromad", hint: "Leybl treklari boʻyicha tasdiqlangan royalti: umumiy summa, leybl va sanʼatkor ulushi", period: 'Davr', allPeriods: 'Barcha davrlar',
+    artist: "Sanʼatkor", streams: 'Hisoblangan tinglashlar', gross: 'Umumiy', labelShare: 'Leybl ulushi', artistShare: "Sanʼatkor ulushi", total: 'Jami', empty: "Bu davr uchun tasdiqlangan daromad yoʻq",
+  },
   team: {
     title: 'Jamoa', subtitle: "Leybl xodimlari va ularning rollari", invite: "Xodim qoʻshish", colMember: 'Xodim', colRole: 'Rol', colStatus: 'Holati', colAdded: "Qoʻshilgan", phone: 'Telefon raqam',
     role: 'Rol', roles: { owner: 'Egasi', manager: 'Menejer', viewer: "Faqat koʻruvchi" }, roleHints: { owner: "Hamma narsa: jamoa, toʻlovlar, shartnomalar", manager: "Sanʼatkorlar va relizlarni boshqaradi", viewer: "Statistika va hisobotlarni koʻradi" },

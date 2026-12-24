@@ -12,6 +12,7 @@ import { PublisherBadge, PublisherFilter } from '@/components/publisher';
 import { revenueScopes } from '@/lib/permissions';
 import { payoutBlock } from '@/lib/api-gaps';
 import { PayoutBlockNotice } from '@/components/payout-block';
+import { LabelArtistRevenueCard } from '@/components/label-artist-revenue';
 
 export default function RevenuePage() {
   const { t, locale } = useT();
@@ -85,6 +86,7 @@ export default function RevenuePage() {
               </Button>
             }
           />
+          {mode === 'label' && <LabelArtistRevenueCard />}
           <Card className="mt-4">
             <CardBody className="flex gap-3 text-sm">
               <Info className="mt-0.5 size-4 shrink-0 text-fg-subtle" />

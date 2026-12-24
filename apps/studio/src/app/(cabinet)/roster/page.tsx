@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, BarChart3, Copy, Link2, MoreHorizontal, Smartphone, Upload, UserMinus, UserPlus, Users } from 'lucide-react';
+import { BadgeCheck, BarChart3, Copy, Link2, MoreHorizontal, Smartphone, Upload, UserMinus, UserPlus, UserRound, Users } from 'lucide-react';
 import type { LabelArtist, LabelArtistPermissions } from '@zornavo/shared';
 import {
   Avatar,
@@ -37,8 +38,9 @@ import { SentInvitationsCard, invalidateLabelInvites } from '@/components/sent-i
 import { errorMessage, getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PhoneInput } from '@/components/phone-input';
+import { ROSTER_PERM_KEYS, rosterArtistHref } from '@/lib/roster';
 
-const PERM_KEYS = ['canUpload', 'canEditProfile', 'canViewRevenue'] as const;
+const PERM_KEYS = ROSTER_PERM_KEYS;
 
 function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useT();
@@ -124,6 +126,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
 export default function RosterPage() {
   const { t, locale } = useT();
   const { can } = useSession();
+  const router = useRouter();
   const api = getApi();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['roster'], queryFn: () => api.roster() });
@@ -162,13 +165,13 @@ export default function RosterPage() {
       primary: true,
       sortValue: (a) => a.name,
       cell: (a) => (
-        <div className="flex min-w-0 items-center gap-3">
+        <Link href={rosterArtistHref(a.artistId)} className="flex min-w-0 items-center gap-3 rounded-md hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40" onClick={(e) => e.stopPropagation()} aria-label={t('rosterDetail.open', { name: a.name })}>
           <Avatar name={a.name} src={a.avatarUrl} size={36} />
           <span className="flex min-w-0 items-center gap-1 font-medium text-fg">
-            <span className="truncate">{a.name}</span>
+            <span className="truncate underline-offset-2 hover:underline">{a.name}</span>
             {a.verified && <BadgeCheck className="size-4 shrink-0 text-accent" aria-label={t('profile.verified')} />}
           </span>
-        </div>
+        </Link>
       ),
     },
     { id: 'listeners', header: t('roster.colListeners'), align: 'right', sortValue: (a) => a.monthlyListeners, cell: (a) => (a.monthlyListeners ? formatCompact(a.monthlyListeners, locale) : '—') },
@@ -214,6 +217,7 @@ export default function RosterPage() {
         onRetry={() => q.refetch()}
         columns={columns}
         getRowId={(a) => a.artistId}
+        onRowClick={(a) => router.push(rosterArtistHref(a.artistId))}
         searchText={(a) => a.name}
         storageKey="studio-roster"
         initialSort={{ id: 'listeners', dir: 'desc' }}
@@ -227,6 +231,9 @@ export default function RosterPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
+              <DropdownMenuItem asChild>
+                <Link href={rosterArtistHref(a.artistId)}><UserRound /> {t('rosterDetail.open', { name: a.name })}</Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href={`/?artist=${a.artistId}`}><BarChart3 /> {t('roster.viewStats')}</Link>
               </DropdownMenuItem>

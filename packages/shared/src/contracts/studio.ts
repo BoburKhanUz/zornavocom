@@ -585,6 +585,36 @@ export const revenueQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(60).default(24),
 });
 
+/**
+ * Leybl daromadi san'atkorlar kesimida (`GET /studio/label/revenue/artists`): leybl treklari bo'yicha tasdiqlangan
+ * royalti — umumiy (gross = leybl ulushi + san'atkor(lar) ulushi), leybl ulushi va san'atkor ulushi. Trek asosiy
+ * (primary) san'atkoriga biriktiriladi. `period` (YYYY-MM) berilmasa — barcha tasdiqlangan davrlar (oxirgi 24).
+ */
+export const labelArtistRevenueQuerySchema = z.object({
+  labelId: uuid.optional(),
+  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
+  artistId: uuid.optional(),
+});
+export type LabelArtistRevenueQuery = z.infer<typeof labelArtistRevenueQuerySchema>;
+export const labelArtistRevenueRowSchema = z.object({
+  artistId: z.string().min(1),
+  artistName: z.string(),
+  countedStreams: z.number().int(),
+  grossUzs: z.number(),
+  labelShareUzs: z.number(),
+  artistShareUzs: z.number(),
+});
+export type LabelArtistRevenueRow = z.infer<typeof labelArtistRevenueRowSchema>;
+export const labelArtistRevenueSchema = z.object({
+  /** Tanlangan davr (null — barcha davrlar). */
+  period: z.string().nullable(),
+  /** Filtr uchun mavjud davrlar (yangi → eski). */
+  periods: z.array(z.string()),
+  rows: z.array(labelArtistRevenueRowSchema),
+  totals: z.object({ countedStreams: z.number().int(), grossUzs: z.number(), labelShareUzs: z.number(), artistShareUzs: z.number() }),
+});
+export type LabelArtistRevenue = z.infer<typeof labelArtistRevenueSchema>;
+
 /** Kunlik agregat `by_city` kaliti: "CC:Shahar" (masalan "UZ:Toshkent"); `by_country` — ISO2; `by_platform` — android|ios|web. */
 export const STATS_CITY_KEY_SEPARATOR = ':';
 

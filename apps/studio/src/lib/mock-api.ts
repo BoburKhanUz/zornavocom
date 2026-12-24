@@ -35,6 +35,7 @@ import {
   mockInvitations,
   mockRoster,
   mockStatements,
+  mockLabelArtistRevenue,
   mockStats,
   mockTeam,
   mockUser,
@@ -211,6 +212,7 @@ export function mockApi(): StudioApi {
       return mockDelay(c);
     },
     roster: () => mockDelay(db.roster),
+    labelArtistRevenue: (q) => mockDelay(mockLabelArtistRevenue(q), 400),
     inviteArtist: async (phone, permissions) => {
       if (phone)
         db.roster.push({ artistId: `art-${Date.now()}`, name: phone, avatarUrl: null, verified: false, status: 'invited', joinedAt: null, monthlyListeners: 0, releases: 0, permissions });

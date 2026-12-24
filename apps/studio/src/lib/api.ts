@@ -10,6 +10,8 @@ import {
   contractDetailSchema,
   fanCommentSchema,
   labelArtistSchema,
+  labelArtistRevenueSchema,
+  type LabelArtistRevenue,
   labelInvitationSchema,
   labelTeamMemberSchema,
   releaseSummarySchema,
@@ -135,6 +137,8 @@ export interface StudioApi extends StudioGapsApi {
   comments(): Promise<FanComment[]>;
   replyComment(id: string, body: string): Promise<FanComment>;
   roster(): Promise<LabelArtist[]>;
+  /** GET /studio/label/revenue/artists — leybl daromadi san'atkorlar kesimida (davr: YYYY-MM, bo'sh — barchasi). */
+  labelArtistRevenue(q?: { period?: string; artistId?: string }): Promise<LabelArtistRevenue>;
   inviteArtist(phone: string | undefined, permissions: LabelArtistPermissions): Promise<{ inviteUrl: string }>;
   updateArtistPermissions(artistId: string, permissions: LabelArtistPermissions): Promise<LabelArtist>;
   removeArtist(artistId: string): Promise<void>;
@@ -344,6 +348,7 @@ function realApi(): StudioApi {
     comments: async () => (await api.get('/studio/artist/comments', { schema: studioCommentsPageSchema })).items,
     replyComment: (id, body) => api.post(`/studio/artist/comments/${encodeURIComponent(id)}/reply`, { body }, { schema: fanCommentSchema }),
     roster: () => api.get('/studio/label/artists', { schema: z.array(labelArtistSchema) }),
+    labelArtistRevenue: (q = {}) => api.get('/studio/label/revenue/artists', { query: { period: q.period, artistId: q.artistId }, schema: labelArtistRevenueSchema }),
     inviteArtist: (phone, permissions) => api.post('/studio/label/artists/invite', { phone, permissions }, { schema: z.object({ inviteUrl: z.string() }) }),
     updateArtistPermissions: (id, permissions) => api.patch(`/studio/label/artists/${encodeURIComponent(id)}`, { permissions }, { schema: labelArtistSchema }),
     removeArtist: async (id) => void (await api.delete(`/studio/label/artists/${encodeURIComponent(id)}`, { schema: ok })),

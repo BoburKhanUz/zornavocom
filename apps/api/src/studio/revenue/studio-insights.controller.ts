@@ -6,6 +6,9 @@ import {
   commentModerationSchema,
   commentReplySchema,
   itemStatsSchema,
+  labelArtistRevenueQuerySchema,
+  labelArtistRevenueSchema,
+  type LabelArtistRevenueQuery,
   payoutAccountSchema,
   payoutAccountUpdateSchema,
   payoutRequestCreateSchema,
@@ -145,6 +148,14 @@ export class StudioInsightsController {
   @ApiZodResponse(z.array(studioRevenueStatementSchema))
   async labelStatements(@CurrentUser() user: AuthUser, @ZodQuery(revenueQuerySchema) q: RevenueQuery) {
     return this.revenue.statements(await this.readHolder(user, 'label', q), undefined, q.limit);
+  }
+
+  /** Leybl daromadi san'atkorlar kesimida (gross, leybl ulushi, san'atkor ulushi; davr filtri). Leybl a'zolari (viewer+). */
+  @Get('label/revenue/artists')
+  @ApiZodResponse(labelArtistRevenueSchema)
+  async labelArtistRevenue(@CurrentUser() user: AuthUser, @ZodQuery(labelArtistRevenueQuerySchema) q: LabelArtistRevenueQuery) {
+    const holder = await this.readHolder(user, 'label', q);
+    return this.revenue.labelArtistRevenue(holder.id, q);
   }
 
   @Get(':mode/revenue/statements/:id')

@@ -126,6 +126,18 @@ publisher: 'У вас нет права загружать от имени эт�
     permsUpdated: 'Права обновлены', emptyTitle: 'Артистов пока нет', emptyBody: 'Пригласите первого артиста — он получит приглашение по SMS.', viewStats: 'Статистика', uploadFor: 'Загрузить релиз',
     noManage: 'Права может менять только владелец или менеджер лейбла.',
   },
+  rosterDetail: {
+    back: 'К артистам', notFound: 'Артист не найден', notFoundBody: 'Он удалён из лейбла или ссылка неверна.', open: 'Открыть страницу: {name}',
+    joined: 'В лейбле с {date}', notJoined: 'Приглашение ещё не принято', listeners: 'Слушатели в месяц', releases: 'Релизы',
+    statsTitle: 'Статистика · 28 дней', streams: 'Прослушивания', uniqueListeners: 'Слушатели', followers: 'Подписчики', likes: 'Лайки', openStats: 'Подробная статистика',
+    releasesTitle: 'Релизы лейбла', releasesEmpty: 'Релизов через лейбл пока нет', permissionsTitle: 'Права',
+    revenueTitle: 'Распределение дохода', revenueHint: 'По утверждённым отчётам о роялти, за все периоды', revenueEmpty: 'Утверждённых доходов пока нет', revenueLocked: 'Нет прав на просмотр доходов',
+    shareOf: '{percent} от общего дохода', openRevenue: 'По периодам',
+  },
+  revenueByArtist: {
+    title: 'Доход по артистам', hint: 'Утверждённые роялти по трекам лейбла: общая сумма, доля лейбла и доля артиста', period: 'Период', allPeriods: 'Все периоды',
+    artist: 'Артист', streams: 'Засчитанные прослушивания', gross: 'Всего', labelShare: 'Доля лейбла', artistShare: 'Доля артиста', total: 'Итого', empty: 'За этот период нет утверждённых доходов',
+  },
   team: {
     title: 'Команда', subtitle: 'Сотрудники лейбла и их роли', invite: 'Добавить сотрудника', colMember: 'Сотрудник', colRole: 'Роль', colStatus: 'Статус', colAdded: 'Добавлен', phone: 'Номер телефона',
     role: 'Роль', roles: { owner: 'Владелец', manager: 'Менеджер', viewer: 'Только просмотр' }, roleHints: { owner: 'Всё: команда, выплаты, договоры', manager: 'Управляет артистами и релизами', viewer: 'Видит статистику и отчёты' },
