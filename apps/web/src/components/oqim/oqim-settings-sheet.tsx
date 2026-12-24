@@ -56,14 +56,19 @@ function Card({
   );
 }
 
-function Group({ id, title, value, children, className }: { id: string; title: string; value?: string; children: React.ReactNode; className?: string }) {
+/** "Bayram/Toʻy" kabi yorliqlar tor plitkada so'z o'rtasida emas, "/" dan keyin bo'linsin. */
+export const breakAfterSlash = (label: string) => label.replace(/\//g, '/\u200B');
+
+function Group({ id, title, value, children, className, 'data-testid': testId }: { id: string; title: string; value?: string; children: React.ReactNode; className?: string; 'data-testid'?: string }) {
   return (
     <fieldset className="mt-5 min-w-0" aria-labelledby={id}>
       <legend id={id} className="mb-2 flex w-full items-baseline justify-between text-xs font-bold uppercase tracking-[0.12em] text-fg-3">
         {title}
         {value && <span className="text-xs font-medium normal-case tracking-normal text-fg-2">{value}</span>}
       </legend>
-      <div className={className}>{children}</div>
+      <div className={className} data-testid={testId}>
+        {children}
+      </div>
     </fieldset>
   );
 }
@@ -120,7 +125,9 @@ export function OqimSettingsSheet({
           id="oqim-g-activity"
           title={t('groups.activity')}
           value={s.activity ? t(`activity.${s.activity}`) : t('any')}
-          className="-mx-6 flex gap-2 overflow-x-auto px-6 py-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 [&::-webkit-scrollbar]:hidden"
+          // 7 ta plitka: gorizontal (yashirin scrollbar) lenta oxirgilarini kesib qo'yardi — endi qatorlarga o'raladi.
+          className="grid grid-cols-4 gap-2 py-1"
+          data-testid="oqim-activities"
         >
           {OQIM_ACTIVITIES.map((a) => {
             const Icon = ACTIVITY_ICONS[a];
@@ -135,7 +142,7 @@ export function OqimSettingsSheet({
                 aria-disabled={locked || undefined}
                 onClick={locked ? undefined : () => setS((x) => ({ ...x, activity: x.activity === a ? null : a }))}
                 className={cn(
-                  'relative flex h-[104px] w-[88px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/12 p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                  'relative flex h-[96px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/12 p-2 sm:p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                   on && 'border-accent shadow-[0_0_0_1px_var(--color-accent),0_6px_24px_rgb(250_204_21/0.25)]',
                   locked && 'cursor-not-allowed opacity-50',
                 )}
@@ -145,7 +152,7 @@ export function OqimSettingsSheet({
                 <span className="relative flex size-8 items-center justify-center rounded-lg bg-black/35 text-white">
                   <Icon className="size-4" aria-hidden />
                 </span>
-                <span className="relative text-[13px] font-bold leading-tight text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.6)]">{t(`activity.${a}`)}</span>
+                <span className="relative break-words text-xs font-bold leading-tight text-white sm:text-[13px] [text-shadow:0_1px_6px_rgb(0_0_0/0.6)]">{breakAfterSlash(t(`activity.${a}`))}</span>
                 {on && (
                   <span aria-hidden className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-accent text-on-accent">
                     <Check className="size-3.5" strokeWidth={3} />
