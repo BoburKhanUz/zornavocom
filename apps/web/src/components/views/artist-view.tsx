@@ -39,7 +39,7 @@ function FollowButton({ artist }: { artist: ArtistDetail }) {
       onClick={toggle}
       aria-pressed={following}
       className={cn(
-        'h-9 rounded-full border px-5 text-sm font-bold transition-colors',
+        'h-9 whitespace-nowrap rounded-full border px-5 text-sm font-bold transition-colors',
         following
           ? 'border-accent/60 text-accent hover:border-accent'
           : 'border-white/30 text-fg hover:border-white hover:scale-[1.02]',
