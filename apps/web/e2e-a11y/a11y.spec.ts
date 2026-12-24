@@ -142,7 +142,7 @@ test('asosiy sahifalar: konsol toza, axe serious/critical yo\'q', async ({ brows
   });
   await check(page, log, 'full-player', links.album ?? null, async () => {
     await page.locator('main [role="listitem"]').first().dblclick();
-    await page.getByRole('button', { name: /To'liq ekran|Pleyerni ochish|Kengaytirish/i }).first().click().catch(() => undefined);
+    await page.getByRole('button', { name: /To['ʻ]liq ekran|Pleyerni ochish|Kengaytirish/i }).first().click().catch(() => undefined);
     await page.waitForTimeout(800);
   });
   await ctx.close();

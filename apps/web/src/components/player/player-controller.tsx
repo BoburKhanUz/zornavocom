@@ -5,6 +5,7 @@ import type { TrackSummary } from '@zornavo/shared';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useLike } from '@/hooks/use-library';
 import { resolveShortcut } from '@/lib/keyboard-shortcuts';
+import { createPlayingTitleSync } from '@/lib/playing-title';
 import { safeUrl } from '@/lib/utils/safe-url';
 import {
   getPlayerStore,
@@ -43,7 +44,6 @@ export function PlayerController() {
   const t = useTranslations('player');
   const ts = useTranslations('sleep');
   const [announce, setAnnounce] = useState('');
-  const baseTitle = useRef<string>('');
   const likeRef = useRef<(() => void) | null>(null);
   const current = usePlayer((s) => s.queue[s.index]?.track);
 
@@ -93,7 +93,7 @@ export function PlayerController() {
   // Trek almashganda: Media Session, sarlavha, e'lon (tinglash hodisalari — `PlayReporter`)
   useEffect(() => {
     const store = getPlayerStore();
-    baseTitle.current = document.title;
+    const syncTitle = createPlayingTitleSync(document);
     let lastKey: string | null = null;
 
     const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
@@ -150,10 +150,7 @@ export function PlayerController() {
           }
         }
       }
-      document.title =
-        track && s.isPlaying
-          ? `${track.title} • ${track.artists[0]?.name ?? ''} — ZoʻrNavo`
-          : baseTitle.current;
+      syncTitle(track && s.isPlaying ? `${track.title} • ${track.artists[0]?.name ?? ''} — ZoʻrNavo` : null);
     });
     return () => unsub();
   }, [t]);

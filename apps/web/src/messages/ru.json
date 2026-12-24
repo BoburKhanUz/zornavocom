@@ -784,7 +784,9 @@
     "playerRegion": "Плеер",
     "cover": "Обложка «{title}»",
     "nowPlayingIndicator": "Сейчас играет",
-    "pageChanged": "Открыта страница «{title}»"
+    "pageChanged": "Открыта страница «{title}»",
+    "shelfPrev": "{title}: назад",
+    "shelfNext": "{title}: вперёд"
   },
   "legal": {
     "terms": "Пользовательское соглашение",

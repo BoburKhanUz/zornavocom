@@ -37,6 +37,20 @@ describe('tarjimalar', () => {
   });
 });
 
+describe("uz-Latn: oʻ/gʻ belgisi bir xil (U+02BB)", () => {
+  it("o' / g' / o‘ o'rniga oʻ / gʻ — ilova bo'ylab bir xil tipografiya", async () => {
+    const billing = (await import('../components/billing/messages/uz-Latn.json')).default;
+    const account = (await import('../components/account/messages/uz-Latn.json')).default;
+    const bad: string[] = [];
+    for (const [name, cat] of Object.entries({ app: uzLatn, billing, account }))
+      for (const k of keys(cat)) {
+        const v = k.split('.').reduce<unknown>((acc, p) => (acc as Record<string, unknown>)[p], cat) as string;
+        if (/[oOgG][‘’'](?=[a-zA-Z])/.test(v.replace(/ZoʻrNavo’/g, ''))) bad.push(`${name}:${k}: ${v}`);
+      }
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('tarjimalar (umumiy tekshiruv: @zornavo/shared compareCatalogs)', () => {
   it("kalitlar bir xil, bo'sh qiymat yo'q, ICU parametrlari mos, kirillda lotin qolmagan", () => {
     const issues = compareCatalogs(

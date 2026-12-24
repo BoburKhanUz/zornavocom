@@ -212,14 +212,17 @@ export function OqimHero() {
               type="button"
               onClick={onMain}
               disabled={starting || access.loading}
-              aria-label={label}
               data-testid="oqim-play"
               className="group mt-8 flex h-[72px] items-center gap-4 rounded-full bg-accent py-2 pl-2 pr-8 text-on-accent shadow-[0_0_0_8px_rgb(250_204_21/0.16),0_18px_50px_rgb(0_0_0/0.4),0_0_60px_rgb(250_204_21/0.35)] transition-transform duration-150 hover:scale-[1.03] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[10px] focus-visible:outline-white disabled:opacity-80 motion-safe:animate-[zn-breathe_3.6s_ease-in-out_infinite] sm:h-20"
             >
               <span className="flex size-14 items-center justify-center rounded-full bg-[#09090b] text-accent sm:size-16">
                 {locked ? <Lock className="size-6" aria-hidden /> : <PlayPauseIcon playing={false} className="ml-0.5 size-6 sm:size-7" />}
               </span>
-              <span className="text-xl font-extrabold tracking-tight sm:text-[22px]">{locked ? t('locked') : t('apply')}</span>
+              {/* Nom ko'rinadigan matndan boshlanadi (WCAG 2.5.3 "Label in Name"): "Tinglash — Mening toʻlqinimni boshlash". */}
+              <span className="text-xl font-extrabold tracking-tight sm:text-[22px]">
+                {locked ? t('locked') : t('apply')}
+                {!locked && <span className="sr-only"> — {label}</span>}
+              </span>
             </button>
             {locked && (
               <Link href="/premium" className="mt-4 text-sm font-semibold text-accent underline-offset-4 hover:underline" data-testid="oqim-premium-cta">

@@ -111,7 +111,7 @@ export function FullPlayer() {
             <SleepTimerButton placement="bottom" className="text-white" />
           </div>
 
-          <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 gap-6 px-6 pb-6 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14 lg:py-6">
+          <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[minmax(0,1fr)] gap-6 px-6 pb-6 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14 lg:py-6">
             {/* Chap: muqova + boshqaruv */}
             <div
               className={`flex min-h-0 flex-col justify-end gap-6 lg:justify-center ${view !== 'cover' ? 'max-lg:hidden' : ''}`}

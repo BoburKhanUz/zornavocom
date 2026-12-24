@@ -531,12 +531,12 @@
   "notifications": {
     "legal_update": {
       "title": "Ҳужжат янгиланмоқда: {document}",
-      "body": "«{document}» нинг янги таҳрири {date} дан кучга киради. Ўзгаришлар билан танишиб чиқинг."
+      "body": "«{document}»нинг янги таҳрири {date}дан кучга киради. Ўзгаришлар билан танишиб чиқинг."
     },
     "fallback": "Янги билдиришнома",
     "new_release": {
       "title": "{artist}: янги релиз",
-      "body": "«{title}» ZoʻrNavo'да чиқди. Ҳозир тингланг!"
+      "body": "«{title}» ZoʻrNavo’да чиқди. Ҳозир тингланг!"
     },
     "new_follower": {
       "title": "Янги обуначи",
@@ -568,7 +568,7 @@
     },
     "subscription_renewed": {
       "title": "Обуна янгиланди",
-      "body": "Premium обунангиз {date} гача узайтирилди."
+      "body": "Premium обунангиз {date}гача узайтирилди."
     },
     "subscription_expiring": {
       "title": "Обуна тугамоқда",
@@ -784,7 +784,9 @@
     "playerRegion": "Плеер",
     "cover": "{title} муқоваси",
     "nowPlayingIndicator": "Ҳозир ижро этилмоқда",
-    "pageChanged": "{title} саҳифаси очилди"
+    "pageChanged": "{title} саҳифаси очилди",
+    "shelfPrev": "{title}: олдинги",
+    "shelfNext": "{title}: кейинги"
   },
   "legal": {
     "terms": "Фойдаланиш шартлари",
@@ -804,8 +806,8 @@
     "languageUzCyrl": "ўзбек (кирилл)",
     "languageRu": "рус",
     "languageEn": "инглиз",
-    "upcoming": "Янги таҳрир ({version}) {date} дан кучга киради. Шу санагача қуйидаги матн амал қилади.",
-    "bannerUpcoming": "«{title}» янгиланмоқда: янги таҳрир {date} дан кучга киради.",
+    "upcoming": "Янги таҳрир ({version}) {date}дан кучга киради. Шу санагача қуйидаги матн амал қилади.",
+    "bannerUpcoming": "«{title}» янгиланмоқда: янги таҳрир {date}дан кучга киради.",
     "bannerMore": "Батафсил",
     "bannerDismiss": "Ёпиш",
     "bannerAcceptRequired": "Фойдаланиш шартлари ёки Махфийлик сиёсати янгиланди. Давом этиш учун танишиб чиқинг ва розилик билдиринг.",
@@ -982,7 +984,7 @@
     "publicPlaylistsCount": "{count, plural, other {# оммавий плейлист}}",
     "publicPlaylists": "Оммавий плейлистлар",
     "noPublicPlaylists": "Оммавий плейлист йўқ",
-    "memberSince": "{date} дан бери ZoʻrNavo’да",
+    "memberSince": "{date}дан бери ZoʻrNavo’да",
     "share": "Улашиш",
     "linkCopied": "Ҳавола нусхаланди",
     "shareFailed": "Улашиб бўлмади",

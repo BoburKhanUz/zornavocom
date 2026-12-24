@@ -117,6 +117,7 @@ export function ChartsView() {
               contextId={`chart-${period}`}
               showHeader
               showPlays
+              indexOnMobile
               label={t(period)}
               renderIndex={(tr) => {
                 const item = data.items.find((x) => x.track.id === tr.id)!;
