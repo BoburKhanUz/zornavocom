@@ -61,6 +61,7 @@ export function Shelf({
   className?: string;
 }) {
   const t = useTranslations('common');
+  const ta = useTranslations('a11y');
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   const id = `shelf-${title.replace(/\W+/g, '-').toLowerCase()}`;
@@ -98,7 +99,7 @@ export function Shelf({
         actions={
           <div className="hidden gap-1 md:flex">
             <IconButton
-              label={`${title}: ←`}
+              label={ta('shelfPrev', { title })}
               size="sm"
               disabled={edges.start}
               onClick={() => scroll(-1)}
@@ -106,7 +107,8 @@ export function Shelf({
               <ChevronLeft className="size-5" aria-hidden />
             </IconButton>
             <IconButton
-              label={`${title}: →`}
+              label={ta('shelfNext', { title })}
+              tooltipAlign="end"
               size="sm"
               disabled={edges.end}
               onClick={() => scroll(1)}

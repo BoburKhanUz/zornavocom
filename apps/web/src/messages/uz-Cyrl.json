@@ -784,7 +784,9 @@
     "playerRegion": "Плеер",
     "cover": "{title} муқоваси",
     "nowPlayingIndicator": "Ҳозир ижро этилмоқда",
-    "pageChanged": "{title} саҳифаси очилди"
+    "pageChanged": "{title} саҳифаси очилди",
+    "shelfPrev": "{title}: олдинги",
+    "shelfNext": "{title}: кейинги"
   },
   "legal": {
     "terms": "Фойдаланиш шартлари",

@@ -233,10 +233,17 @@
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  /*
+   * Yashirin maslahat layoutda joy egallamaydi: ekran chetidagi tugmalar (polka o'q tugmalari) maslahati
+   * desktopda ham sahifani ~20px gorizontal suriladigan qilib qo'yardi. `display` diskret o'tishi bilan
+   * yo'qolish animatsiyasi saqlanadi (qo'llamaydigan brauzerlarda shunchaki animatsiyasiz).
+   */
+  display: none;
   transition:
     opacity 120ms ease,
     transform 120ms ease,
-    visibility 0s linear 120ms;
+    visibility 0s linear 120ms,
+    display 120ms allow-discrete;
 }
 .zn-tip[data-tooltip='bottom'] > .zn-tip-label {
   bottom: auto;
@@ -245,6 +252,7 @@
 }
 @media (hover: hover) {
   .zn-tip:hover:not(:disabled) > .zn-tip-label {
+    display: block;
     opacity: 1;
     visibility: visible;
     transform: translate(-50%, 0);
@@ -252,6 +260,7 @@
   }
 }
 .zn-tip:focus-visible > .zn-tip-label {
+  display: block;
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
@@ -262,6 +271,21 @@
  * sahifa kengligiga kiradi, ekran chetidagi tugma (masalan sarlavhadagi profil) maslahati 390px da sahifani
  * ~11px gorizontal suriladigan qilib qo'ygan edi. Klaviatura fokusida ko'rinadi.
  */
+.zn-tip[data-tooltip-align='end'] > .zn-tip-label {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+.zn-tip[data-tooltip-align='end']:hover > .zn-tip-label,
+.zn-tip[data-tooltip-align='end']:focus-visible > .zn-tip-label {
+  transform: translate(0, 0);
+}
+@starting-style {
+  .zn-tip:hover > .zn-tip-label,
+  .zn-tip:focus-visible > .zn-tip-label {
+    opacity: 0;
+  }
+}
 @media (hover: none) {
   .zn-tip-label {
     display: none;

@@ -784,7 +784,9 @@
     "playerRegion": "Pleyer",
     "cover": "{title} muqovasi",
     "nowPlayingIndicator": "Hozir ijro etilmoqda",
-    "pageChanged": "{title} sahifasi ochildi"
+    "pageChanged": "{title} sahifasi ochildi",
+    "shelfPrev": "{title}: oldingi",
+    "shelfNext": "{title}: keyingi"
   },
   "legal": {
     "terms": "Foydalanish shartlari",

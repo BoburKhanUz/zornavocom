@@ -9,6 +9,8 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean;
   /** Ko'rinadigan maslahat joyi (sichqoncha ustida va klaviatura fokusida). `none` — maslahatsiz. */
   tooltip?: 'top' | 'bottom' | 'none';
+  /** Maslahatni tugmaning o'ng chetiga tekislash (ekran o'ng chetidagi tugmalar uchun — maslahat kesilmasin). */
+  tooltipAlign?: 'center' | 'end';
 }
 
 /**
@@ -16,7 +18,7 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * Maslahat (tooltip) — hover va klaviatura fokusida ko'rinadi (CSS, `aria-hidden`: ekran o'quvchi aria-label'ni o'qiydi).
  */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { label, size = 'md', active, className, children, type = 'button', tooltip = 'top', ...rest },
+  { label, size = 'md', active, className, children, type = 'button', tooltip = 'top', tooltipAlign = 'center', ...rest },
   ref,
 ) {
   return (
@@ -25,6 +27,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       type={type}
       aria-label={label}
       data-tooltip={tooltip === 'none' ? undefined : tooltip}
+      data-tooltip-align={tooltip !== 'none' && tooltipAlign === 'end' ? 'end' : undefined}
       className={cn(
         'zn-tip relative inline-flex shrink-0 items-center justify-center rounded-full text-fg-2 transition-[color,background-color,transform] duration-150 hover:bg-white/8 hover:text-fg active:scale-90 disabled:opacity-40 disabled:hover:bg-transparent',
         size === 'sm' && 'size-9',

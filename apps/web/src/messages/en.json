@@ -784,7 +784,9 @@
     "playerRegion": "Player",
     "cover": "Cover of {title}",
     "nowPlayingIndicator": "Now playing",
-    "pageChanged": "{title} page opened"
+    "pageChanged": "{title} page opened",
+    "shelfPrev": "{title}: previous",
+    "shelfNext": "{title}: next"
   },
   "legal": {
     "terms": "Terms of use",
