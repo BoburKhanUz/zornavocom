@@ -164,8 +164,9 @@ function CollectionHeader({
   subtitle: string;
   gradient: string;
 }) {
+  // `isolate` yo'q: fon (-z-10) hero'dan pastga cho'ziladi va ActionBar'ni yopmasligi kerak (DetailHero kabi).
   return (
-    <div className="relative isolate">
+    <div className="relative">
       <div
         aria-hidden
         className="absolute inset-x-0 -top-[var(--header-h)] -z-10 h-[calc(100%+var(--header-h)+200px)]"
