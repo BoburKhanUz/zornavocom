@@ -33,6 +33,8 @@ export interface TrackRowProps {
   showAlbum?: boolean;
   showPlays?: boolean;
   showIndex?: boolean;
+  /** Raqam ustuni mobil ekranda ham (chartlarda o'rin va harakat — asosiy ma'lumot). */
+  indexOnMobile?: boolean;
   menuContext?: TrackMenuContext;
   onPlay(index: number): void;
   tabIndex?: number;
@@ -50,6 +52,7 @@ export const TrackRow = memo(function TrackRow({
   showAlbum = true,
   showPlays = false,
   showIndex = true,
+  indexOnMobile = false,
   menuContext,
   onPlay,
   tabIndex = -1,
@@ -58,6 +61,7 @@ export const TrackRow = memo(function TrackRow({
 }: TrackRowProps) {
   const t = useTranslations();
   const locale = useLocale();
+  const rankOnMobile = showIndex && indexOnMobile;
   const isCurrent = usePlayer((s) => s.queue[s.index]?.track.id === track.id);
   const isPlaying = usePlayer((s) => s.isPlaying);
   const togglePlay = usePlayer((s) => s.togglePlay);
@@ -126,7 +130,7 @@ export const TrackRow = memo(function TrackRow({
       }}
       className={cn(
         'group relative grid h-14 select-none items-center gap-3 rounded-md px-2 outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-accent/70 sm:px-3',
-        'grid-cols-[minmax(0,1fr)_auto]',
+        rankOnMobile ? 'grid-cols-[2rem_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]',
         showIndex && 'md:grid-cols-[2rem_minmax(0,1fr)_auto]',
         showAlbum &&
           (showIndex
@@ -136,7 +140,7 @@ export const TrackRow = memo(function TrackRow({
       )}
     >
       {showIndex && (
-        <div className="relative hidden h-8 w-8 items-center justify-center md:flex">
+        <div className={cn('relative h-8 w-8 items-center justify-center md:flex', rankOnMobile ? 'flex' : 'hidden')}>
           <span
             className={cn(
               'text-sm tabular-nums text-fg-2 group-hover:invisible group-focus-within:invisible',

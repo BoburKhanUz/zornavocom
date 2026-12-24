@@ -19,6 +19,8 @@ export interface TrackListProps {
   showPlays?: boolean;
   showHeader?: boolean;
   showIndex?: boolean;
+  /** Raqam ustuni mobil ekranda ham ko'rinadi (chartlar). */
+  indexOnMobile?: boolean;
   label?: string;
   menuContext?: (track: TrackSummary, index: number) => TrackMenuContext | undefined;
   renderIndex?: (track: TrackSummary, index: number) => ReactNode;
@@ -38,6 +40,7 @@ export function TrackList({
   showPlays,
   showHeader,
   showIndex = true,
+  indexOnMobile,
   label,
   menuContext,
   renderIndex,
@@ -122,6 +125,7 @@ export function TrackList({
             showCover={showCover}
             showPlays={showPlays}
             showIndex={showIndex}
+            indexOnMobile={indexOnMobile}
             menuContext={menuContext?.(track, i)}
             onPlay={onPlay}
             tabIndex={i === focusIndex ? 0 : -1}
