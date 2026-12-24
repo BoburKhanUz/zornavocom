@@ -226,6 +226,9 @@ EDGE_CLOUDFLARE_STRICT=false         # hammasi ishlagach true (6-qadam)
 CLAMAV_MODE=                         # bo'sh: small preset'da ondemand (antivirus faqat fayl kelganda). daemon QO'YMANG
 WORKER_MEMORY_LIMIT_ONDEMAND=        # bo'sh: small preset'da 2560M (deploy.sh). 7G QO'YMANG
 # MONITORING_ENABLED=                # bo'sh: small preset'da o'chiq (RAM). Yoqish: true (+~1.5-2.5 GB)
+# admin.<domen> (va errors.*) uchun IP allowlist (vergul bilan, CIDR). Bo'sh = hammaga ochiq (faqat ilovadagi
+# parol + TOTP himoyasi) — o'z IP'laringizni yoki Cloudflare Access (Zero Trust) qo'yish tavsiya etiladi:
+ADMIN_ALLOWLIST=
 # TELEGRAM_ALERT_BOT_TOKEN / _CHAT_ID — ixtiyoriy (deploy va backup xabarlari); monitoring o'chiq bo'lsa
 # GRAFANA_ADMIN_PASSWORD ham bo'sh qolishi mumkin
 
