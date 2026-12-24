@@ -18,6 +18,19 @@ export interface GoogleProductPurchase {
   regionCode?: string;
 }
 
+/** `voidedpurchases.list` elementi. */
+export interface GoogleVoidedPurchase {
+  purchaseToken?: string;
+  orderId?: string;
+  voidedTimeMillis?: string;
+  /** 0 — foydalanuvchi, 1 — dasturchi, 2 — Google. */
+  voidedSource?: number;
+  /** 0 other, 1 remorse, 2 not_received, 3 defective, 4 accidental_purchase, 5 fraud, 6 friendly_fraud, 7 chargeback. */
+  voidedReason?: number;
+  /** 1 — to'liq qaytarish, 2 — qisman (miqdor bo'yicha). */
+  refundType?: number;
+}
+
 export class GoogleVerificationError extends Error {
   constructor(readonly reason: string) {
     super(`Google Play xaridi tasdiqlanmadi: ${reason}`);
@@ -101,5 +114,30 @@ export class GooglePlayClient {
       });
     }
     return p as GoogleProductPurchase & { orderId: string };
+  }
+
+  /**
+   * `purchases.voidedpurchases.list` — qaytarilgan/bekor qilingan/chargeback xaridlar (`type=0` — faqat bir martalik
+   * mahsulotlar). Sahifalab hammasini qaytaradi (`maxPages` himoya chegarasi).
+   */
+  async listVoided(startTimeMs: number, endTimeMs: number, maxPages = 20): Promise<GoogleVoidedPurchase[]> {
+    const e = this.config.env;
+    const auth = { Authorization: `Bearer ${await this.accessToken()}` };
+    const out: GoogleVoidedPurchase[] = [];
+    let token: string | undefined;
+    for (let page = 0; page < maxPages; page++) {
+      const q = new URLSearchParams({ startTime: String(startTimeMs), endTime: String(endTimeMs), type: '0', maxResults: '1000' });
+      if (token) q.set('token', token);
+      const url = `${e.GOOGLE_PLAY_API_URL.replace(/\/$/, '')}/androidpublisher/v3/applications/${encodeURIComponent(e.GOOGLE_PLAY_PACKAGE_NAME)}/purchases/voidedpurchases?${q.toString()}`;
+      const res = await BillingHttp.json<{ voidedPurchases?: GoogleVoidedPurchase[]; tokenPagination?: { nextPageToken?: string } }>(url, {
+        method: 'GET',
+        headers: auth,
+        timeoutMs: e.PRESALE_STORE_HTTP_TIMEOUT_MS,
+      });
+      out.push(...(res.voidedPurchases ?? []));
+      token = res.tokenPagination?.nextPageToken;
+      if (!token) break;
+    }
+    return out;
   }
 }

@@ -1,53 +1,17 @@
-import { execFileSync } from 'node:child_process';
-import { createPrivateKey, createSign, generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createSign, generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BillingHttp } from '../../billing/core/http-client';
 import { PresaleConfig } from '../presale.config';
 import { AppleAppStoreClient, AppleVerificationError } from './apple-app-store.client';
 import { googleObfuscatedAccountId, GooglePlayClient, GoogleVerificationError } from './google-play.client';
+import { makePki, signJws, type Pki } from '../../../test/store-signing';
 
 /**
  * Do'kon tekshiruvi: Apple JWS zanjiri (test vaqtida openssl bilan yaratilgan o'z "Apple Root CA" — haqiqiy Apple
  * OID'lari bilan), Google Play (fetch almashtiriladi). Tarmoqqa chiqilmaydi.
  */
-const openssl = (dir: string, args: string[]) => execFileSync('openssl', args, { cwd: dir, stdio: 'pipe' });
-
-interface Pki {
-  rootPem: string;
-  x5c: string[];
-  leafKeyPem: string;
-  otherRootPem: string;
-}
-
-function makePki(dir: string, opts: { leafOid?: boolean } = {}): Pki {
-  const ec = ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes'];
-  openssl(dir, ['req', '-x509', ...ec, '-keyout', 'root.key', '-out', 'root.pem', '-days', '30', '-subj', '/CN=Test Apple Root CA - G3', '-addext', 'basicConstraints=critical,CA:true', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
-  openssl(dir, ['req', '-x509', ...ec, '-keyout', 'other.key', '-out', 'other.pem', '-days', '30', '-subj', '/CN=Not Apple']);
-  writeFileSync(join(dir, 'int.ext'), 'basicConstraints=critical,CA:true,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\n1.2.840.113635.100.6.2.1=ASN1:NULL\n');
-  openssl(dir, ['req', '-new', ...ec, '-keyout', 'int.key', '-out', 'int.csr', '-subj', '/CN=Test Apple Worldwide Developer Relations CA - G6']);
-  openssl(dir, ['x509', '-req', '-in', 'int.csr', '-CA', 'root.pem', '-CAkey', 'root.key', '-CAcreateserial', '-out', 'int.pem', '-days', '30', '-extfile', 'int.ext']);
-  writeFileSync(join(dir, 'leaf.ext'), `basicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\n${opts.leafOid === false ? '' : '1.2.840.113635.100.6.11.1=ASN1:NULL\n'}`);
-  openssl(dir, ['req', '-new', ...ec, '-keyout', 'leaf.key', '-out', 'leaf.csr', '-subj', '/CN=Test Prod ECC Mac App Store and iTunes Store Receipt Signing']);
-  openssl(dir, ['x509', '-req', '-in', 'leaf.csr', '-CA', 'int.pem', '-CAkey', 'int.key', '-CAcreateserial', '-out', 'leaf.pem', '-days', '30', '-extfile', 'leaf.ext']);
-  const der = (f: string) => openssl(dir, ['x509', '-in', f, '-outform', 'DER']).toString('base64');
-  return {
-    rootPem: readFileSync(join(dir, 'root.pem'), 'utf8'),
-    otherRootPem: readFileSync(join(dir, 'other.pem'), 'utf8'),
-    x5c: [der('leaf.pem'), der('int.pem'), der('root.pem')],
-    leafKeyPem: readFileSync(join(dir, 'leaf.key'), 'utf8'),
-  };
-}
-
-function signJws(pki: Pki, payload: Record<string, unknown>, x5c = pki.x5c): string {
-  const enc = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
-  const head = enc({ alg: 'ES256', x5c });
-  const body = enc(payload);
-  const sig = createSign('sha256').update(`${head}.${body}`).sign({ key: createPrivateKey(pki.leafKeyPem), dsaEncoding: 'ieee-p1363' }).toString('base64url');
-  return `${head}.${body}.${sig}`;
-}
-
 function config(env: Record<string, string>): PresaleConfig {
   const saved = { ...process.env };
   Object.assign(process.env, env);

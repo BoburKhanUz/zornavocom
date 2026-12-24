@@ -53,7 +53,7 @@ function setup(over: { sourceStatus?: string; durationMs?: number; noAudio?: boo
   const crypto = { encrypt: jest.fn(() => 'enc') };
   const config = { get: (k: string) => ({ FFMPEG_PATH: 'ffmpeg', HLS_KEY_URI_BASE: 'https://api.test/media/keys/', API_PUBLIC_URL: 'https://api.test' })[k] };
   const metrics = { mediaProcessed: { inc: jest.fn() } };
-  const p = new PresaleProcessor({} as never, prisma as never, settings as never, storage as never, crypto as never, config as never, metrics as never);
+  const p = new PresaleProcessor({} as never, prisma as never, settings as never, storage as never, crypto as never, config as never, metrics as never, {} as never);
   const ctx = { job: {} as never, log: pino({ level: 'silent' }), workDir: async () => mkdtempSync(join(root, 'w-')) };
   return { p, ctx, uploads, created, presaleUpdates, tx, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
@@ -95,12 +95,20 @@ describe('presale preview (worker)', () => {
 
   it('sweep/digest/refund API PresaleJobsService ga uzatiladi', async () => {
     const jobs = { sweep: jest.fn(async () => ({ wentLive: 1 })), digest: jest.fn(async () => 3), refundOne: jest.fn(async () => 'refunded') };
-    const p = new PresaleProcessor(jobs as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
+    const p = new PresaleProcessor(jobs as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
     const h = p.handlers();
     const ctx = { job: {} as never, log: pino({ level: 'silent' }), workDir: async () => '/tmp' };
     await expect(h['presale.sweep']!({} as never, ctx)).resolves.toEqual({ wentLive: 1 });
     await expect(h['presale.digest']!({} as never, ctx)).resolves.toEqual({ sent: 3 });
     await expect(h['presale.refund']!({ purchaseId: PRESALE, reason: 'x' } as never, ctx)).resolves.toEqual({ outcome: 'refunded' });
     expect(jobs.refundOne).toHaveBeenCalledWith(PRESALE, 'x');
+  });
+
+  it('do\'kon zaxirasi: voidedpurchases so\'rovi PresaleStoreRefundsService ga uzatiladi (now bilan)', async () => {
+    const storeRefunds = { pollGoogleVoided: jest.fn(async () => ({ checked: 2, refunded: 1 })) };
+    const p = new PresaleProcessor({} as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, storeRefunds as never);
+    const ctx = { job: {} as never, log: pino({ level: 'silent' }), workDir: async () => '/tmp' };
+    await expect(p.handlers()['presale.store-voided-poll']!({ now: '2026-12-24T10:00:00.000Z' } as never, ctx)).resolves.toEqual({ checked: 2, refunded: 1 });
+    expect(storeRefunds.pollGoogleVoided).toHaveBeenCalledWith(new Date('2026-12-24T10:00:00.000Z'));
   });
 });

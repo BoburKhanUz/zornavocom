@@ -53,6 +53,18 @@ export const presaleEnvSchema = z.object({
   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: str,
   GOOGLE_PLAY_API_URL: z.string().url().default('https://androidpublisher.googleapis.com'),
   GOOGLE_PLAY_TOKEN_URL: z.string().url().default('https://oauth2.googleapis.com/token'),
+  // ----- Google Play RTDN (Pub/Sub push) va voidedpurchases -----
+  /**
+   * Pub/Sub push obunasining "authentication" auditoriyasi (odatda endpoint URL'i:
+   * https://api.zornavo.com/presales/store/google/rtdn). Bo'sh bo'lsa RTDN endpoint'i yopiq (503).
+   */
+  GOOGLE_PLAY_RTDN_AUDIENCE: str,
+  /** Push so'rovini imzolaydigan service account email'i (obuna sozlamasidagi "Service account"). */
+  GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT: str,
+  /** Google OIDC ochiq kalitlari (JWKS). Testda almashtiriladi. */
+  GOOGLE_OIDC_JWKS_URL: z.string().url().default('https://www.googleapis.com/oauth2/v3/certs'),
+  /** voidedpurchases so'rovi qancha orqaga qaraydi (soat; Google maksimal 30 kun). Worker har soat so'raydi. */
+  GOOGLE_PLAY_VOIDED_LOOKBACK_HOURS: z.coerce.number().int().min(1).max(720).default(72),
   PRESALE_STORE_HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
 });
 export type PresaleEnv = z.infer<typeof presaleEnvSchema>;
@@ -74,5 +86,9 @@ export class PresaleConfig {
   }
   get googleConfigured(): boolean {
     return Boolean(this.env.GOOGLE_PLAY_PACKAGE_NAME && this.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
+  }
+  /** RTDN push'ini qabul qilish uchun: paket nomi + push auditoriyasi + service account (JWT tekshiruvi majburiy). */
+  get googleRtdnConfigured(): boolean {
+    return Boolean(this.env.GOOGLE_PLAY_PACKAGE_NAME && this.env.GOOGLE_PLAY_RTDN_AUDIENCE && this.env.GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT);
   }
 }

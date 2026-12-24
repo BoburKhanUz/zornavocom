@@ -6,6 +6,7 @@ import { mkdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { FieldEncryptionService } from '../../../api/src/common/security/field-encryption.service';
 import { PresaleJobsService } from '../../../api/src/presale/presale-jobs.service';
+import { PresaleStoreRefundsService } from '../../../api/src/presale/presale-store-refunds.service';
 import { PrismaService } from '../../../api/src/prisma/prisma.service';
 import { SettingsService } from '../../../api/src/settings/settings.service';
 import { PermanentJobError } from '../common/errors';
@@ -23,7 +24,7 @@ const PREVIEW_RENDITION = { quality: 'normal', kbps: AUDIO_QUALITY_KBPS.normal! 
 
 /**
  * `presale` navbati (API `PresaleJobsService`): sweep (holatlar, eslatmalar, avtomatik qaytarish), kunlik dayjest,
- * bitta xaridni qaytarish. `media-processing` navbatida — `presale.preview`: server tomonda **alohida**
+ * bitta xaridni qaytarish, Google Play `voidedpurchases` zaxira so'rovi (`PresaleStoreRefundsService`). `media-processing` navbatida — `presale.preview`: server tomonda **alohida**
  * 30 soniyalik (`presale_preview_seconds`) shifrlangan HLS preview (to'liq oqim klientga berilmaydi).
  */
 @Injectable()
@@ -36,6 +37,7 @@ export class PresaleProcessor implements QueueProcessor {
     private readonly crypto: FieldEncryptionService,
     private readonly config: WorkerConfig,
     private readonly metrics: WorkerMetrics,
+    private readonly storeRefunds: PresaleStoreRefundsService,
   ) {}
 
   handlers(): JobHandlers {
@@ -43,6 +45,7 @@ export class PresaleProcessor implements QueueProcessor {
       [JOBS.presaleSweep]: (d: ParsedJobPayload<typeof JOBS.presaleSweep>) => this.jobs.sweep(d.now ? new Date(d.now) : new Date(), d.limit),
       [JOBS.presaleDigest]: async (d: ParsedJobPayload<typeof JOBS.presaleDigest>) => ({ sent: await this.jobs.digest(d.now ? new Date(d.now) : new Date()) }),
       [JOBS.presaleRefund]: async (d: ParsedJobPayload<typeof JOBS.presaleRefund>) => ({ outcome: await this.jobs.refundOne(d.purchaseId, d.reason) }),
+      [JOBS.presaleStoreVoidedPoll]: (d: ParsedJobPayload<typeof JOBS.presaleStoreVoidedPoll>) => this.storeRefunds.pollGoogleVoided(d.now ? new Date(d.now) : new Date()),
       [JOBS.presalePreview]: (d: ParsedJobPayload<typeof JOBS.presalePreview>, ctx: JobContext) => this.generatePreview(d, ctx),
     };
   }

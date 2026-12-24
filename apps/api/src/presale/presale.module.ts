@@ -10,8 +10,7 @@ import { PresaleStoreService } from './presale-store.service';
 import { PresaleStudioController } from './presale-studio.controller';
 import { PresaleController } from './presale.controller';
 import { PresaleService } from './presale.service';
-import { AppleAppStoreClient } from './store/apple-app-store.client';
-import { GooglePlayClient } from './store/google-play.client';
+import { PresaleStoreNotificationsController } from './presale-store-notifications.controller';
 
 /**
  * "Erta tinglash" (presale) — docs/PRESALE.md. Kirish qoidalari va oqim himoyasi — global `PresaleAccessModule`
@@ -19,8 +18,8 @@ import { GooglePlayClient } from './store/google-play.client';
  */
 @Module({
   imports: [PresaleCoreModule, BillingCoreModule, MediaModule, StudioModule],
-  controllers: [PresaleController, PresaleStudioController, PresaleAdminController],
-  providers: [PresaleService, PresaleCheckoutService, PresaleStoreService, PresalePreviewService, AppleAppStoreClient, GooglePlayClient],
+  controllers: [PresaleController, PresaleStudioController, PresaleAdminController, PresaleStoreNotificationsController],
+  providers: [PresaleService, PresaleCheckoutService, PresaleStoreService, PresalePreviewService],
   exports: [PresaleService],
 })
 export class PresaleModule {}

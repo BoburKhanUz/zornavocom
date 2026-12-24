@@ -14,8 +14,29 @@ export interface AppleTransaction {
   appAccountToken?: string;
   environment?: 'Sandbox' | 'Production' | string;
   revocationDate?: number;
+  /** 0 — boshqa sabab, 1 — ilovadagi muammo (Apple qaytargan). */
+  revocationReason?: number;
   price?: number;
   currency?: string;
+}
+
+/** ASSN V2 `responseBodyV2DecodedPayload` (kerakli maydonlar). */
+interface AppleNotificationPayload {
+  notificationType?: string;
+  subtype?: string;
+  notificationUUID?: string;
+  signedDate?: number;
+  data?: { bundleId?: string; environment?: string; signedTransactionInfo?: string };
+}
+
+export interface AppleNotification {
+  /** REFUND, REVOKE, REFUND_REVERSED, CONSUMPTION_REQUEST, TEST, ... */
+  notificationType: string;
+  subtype: string | null;
+  notificationUUID: string;
+  environment: string | null;
+  signedDate: number | null;
+  transaction: AppleTransaction | null;
 }
 
 export class AppleVerificationError extends Error {
@@ -51,8 +72,11 @@ export class AppleAppStoreClient {
     return raw.startsWith('-----BEGIN') ? new X509Certificate(raw) : new X509Certificate(Buffer.from(this.config.env.APPLE_IAP_ROOT_CA.trim(), 'base64'));
   }
 
-  /** JWS'ni tekshirib, payload'ni qaytaradi. Xato bo'lsa AppleVerificationError. */
-  verifySignedTransaction(jws: string, now = new Date()): AppleTransaction {
+  /**
+   * Apple imzolagan istalgan JWS (tranzaksiya yoki App Store Server Notification V2): `x5c` zanjiri → sozlangan
+   * Apple Root CA G3, muddatlar, Apple OID'lari, ES256 imzo. Payload'ni (tekshirilmagan maydonlar bilan) qaytaradi.
+   */
+  verifyJws<T>(jws: string, now = new Date()): T {
     const parts = jws.split('.');
     if (parts.length !== 3) throw new AppleVerificationError('malformed');
     let header: { alg?: string; x5c?: string[] };
@@ -82,17 +106,45 @@ export class AppleAppStoreClient {
     if (!leaf.raw.includes(APPLE_LEAF_OID_DER) || !intermediate.raw.includes(APPLE_INTERMEDIATE_OID_DER)) throw new AppleVerificationError('missing_apple_oid');
     const ok = cryptoVerify('sha256', Buffer.from(`${parts[0]}.${parts[1]}`), { key: leaf.publicKey, dsaEncoding: 'ieee-p1363' }, b64url(parts[2]));
     if (!ok) throw new AppleVerificationError('bad_signature');
-    let payload: AppleTransaction;
     try {
-      payload = JSON.parse(b64url(parts[1]).toString('utf8')) as AppleTransaction;
+      return JSON.parse(b64url(parts[1]).toString('utf8')) as T;
     } catch {
       throw new AppleVerificationError('malformed_payload');
     }
+  }
+
+  /**
+   * Tranzaksiya JWS'ini tekshirib, payload'ni qaytaradi. Xato bo'lsa AppleVerificationError.
+   * `allowRevoked` — qaytarish bildirishnomasi uchun (unda `revocationDate` bo'lishi kutiladi).
+   */
+  verifySignedTransaction(jws: string, now = new Date(), opts: { allowRevoked?: boolean } = {}): AppleTransaction {
+    const payload = this.verifyJws<AppleTransaction>(jws, now);
     if (!payload.transactionId || !payload.productId) throw new AppleVerificationError('incomplete_payload');
     if (payload.bundleId !== this.config.env.APPLE_IAP_BUNDLE_ID) throw new AppleVerificationError('bundle_mismatch');
     if (payload.environment === 'Sandbox' && !this.config.env.APPLE_IAP_ALLOW_SANDBOX) throw new AppleVerificationError('sandbox_not_allowed');
-    if (payload.revocationDate) throw new AppleVerificationError('revoked');
+    if (payload.revocationDate && !opts.allowRevoked) throw new AppleVerificationError('revoked');
     return payload;
+  }
+
+  /**
+   * App Store Server Notifications V2 (`{ signedPayload }`): butun bildirishnoma JWS — zanjir va imzo tekshiriladi,
+   * `data.bundleId`, muhit (sandbox ruxsati) va ichki `signedTransactionInfo` (u ham alohida JWS) tekshiriladi.
+   */
+  verifyNotification(signedPayload: string, now = new Date()): AppleNotification {
+    const n = this.verifyJws<AppleNotificationPayload>(signedPayload, now);
+    if (!n.notificationType || !n.notificationUUID) throw new AppleVerificationError('incomplete_notification');
+    const data = n.data ?? {};
+    if (data.bundleId !== this.config.env.APPLE_IAP_BUNDLE_ID) throw new AppleVerificationError('bundle_mismatch');
+    if (data.environment === 'Sandbox' && !this.config.env.APPLE_IAP_ALLOW_SANDBOX) throw new AppleVerificationError('sandbox_not_allowed');
+    const transaction = data.signedTransactionInfo ? this.verifySignedTransaction(data.signedTransactionInfo, now, { allowRevoked: true }) : null;
+    return {
+      notificationType: n.notificationType,
+      subtype: n.subtype ?? null,
+      notificationUUID: n.notificationUUID,
+      environment: data.environment ?? null,
+      signedDate: n.signedDate ?? null,
+      transaction,
+    };
   }
 
   /** App Store Server API JWT (ES256, 5 daqiqa). */

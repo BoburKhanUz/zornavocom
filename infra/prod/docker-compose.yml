@@ -243,6 +243,9 @@ services:
       APPLE_IAP_ALLOW_SANDBOX: ${APPLE_IAP_ALLOW_SANDBOX:-true}
       GOOGLE_PLAY_PACKAGE_NAME: ${GOOGLE_PLAY_PACKAGE_NAME:-}
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}
+      # Do'kon qaytarishlari: Google Play RTDN (Pub/Sub authenticated push) — docs/PRESALE.md §4.
+      GOOGLE_PLAY_RTDN_AUDIENCE: ${GOOGLE_PLAY_RTDN_AUDIENCE:-}
+      GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT: ${GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT:-}
       UPLOAD_URL_TTL_SEC: ${UPLOAD_URL_TTL_SEC:-900}
       # Yuk tashlash (instansiya boshiga): to'yinganda 503 OVERLOADED + Retry-After (docs/runbooks/scaling.md).
       LOAD_SHED_ENABLED: ${LOAD_SHED_ENABLED:-true}
@@ -348,6 +351,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-Zornavo <no-reply@zornavo.com>}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      # Presale do'kon qaytarishlari zaxirasi (har soat Google Play voidedpurchases) — API bilan bir xil kalitlar.
+      GOOGLE_PLAY_PACKAGE_NAME: ${GOOGLE_PLAY_PACKAGE_NAME:-}
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:-}
+      GOOGLE_PLAY_VOIDED_LOOKBACK_HOURS: ${GOOGLE_PLAY_VOIDED_LOOKBACK_HOURS:-72}
       METRICS_ENABLED: "true"
       METRICS_TOKEN: ${METRICS_TOKEN:?}
       # Ixtiyoriy (DDL: ensure-partitions + eski partitsiyalarni arxivlash): zornavo_migrator URL. Bo'sh —

@@ -118,6 +118,7 @@ export const JOBS = {
   presaleSweep: PRESALE_JOBS.sweep,
   presaleDigest: PRESALE_JOBS.digest,
   presaleRefund: PRESALE_JOBS.refund,
+  presaleStoreVoidedPoll: PRESALE_JOBS.storeVoidedPoll,
   // maintenance (stats, cron)
   dispatchOutbox: 'dispatch-outbox',
   aggregateDailyStats: 'aggregate-daily-stats',
@@ -274,6 +275,7 @@ export const jobPayloadSchemas = {
   [JOBS.presaleSweep]: presaleJobPayloadSchemas[PRESALE_JOBS.sweep],
   [JOBS.presaleDigest]: presaleJobPayloadSchemas[PRESALE_JOBS.digest],
   [JOBS.presaleRefund]: presaleJobPayloadSchemas[PRESALE_JOBS.refund],
+  [JOBS.presaleStoreVoidedPoll]: presaleJobPayloadSchemas[PRESALE_JOBS.storeVoidedPoll],
   [JOBS.presalePreview]: presalePreviewJobSchema,
   [JOBS.dispatchOutbox]: dispatchOutboxJobSchema,
   [JOBS.aggregateDailyStats]: aggregateDailyStatsJobSchema,
@@ -336,6 +338,7 @@ export const JOB_QUEUE: Record<JobName, WorkerQueueName> = {
   [JOBS.presaleSweep]: QUEUES.presale,
   [JOBS.presaleDigest]: QUEUES.presale,
   [JOBS.presaleRefund]: QUEUES.presale,
+  [JOBS.presaleStoreVoidedPoll]: QUEUES.presale,
   [JOBS.presalePreview]: QUEUES.mediaProcessing,
   [JOBS.dispatchOutbox]: QUEUES.maintenance,
   [JOBS.aggregateDailyStats]: QUEUES.maintenance,

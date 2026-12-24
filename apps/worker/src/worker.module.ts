@@ -3,6 +3,7 @@ import { AuditModule } from '../../api/src/audit/audit.module';
 import { RevocationModule } from '../../api/src/auth/revocation.service';
 import { BillingCoreModule } from '../../api/src/billing/billing-core.module';
 import { SecurityModule } from '../../api/src/common/security/security.module';
+import { PresaleAccessModule } from '../../api/src/presale/presale-access.module';
 import { PresaleCoreModule } from '../../api/src/presale/presale-core.module';
 import { PrismaModule } from '../../api/src/prisma/prisma.module';
 import { RedisModule } from '../../api/src/redis/redis.module';
@@ -63,7 +64,7 @@ const PROCESSORS = [
  * NotificationsService, SearchIndexService, DiscoveryJobsService, BillingJobsService, IntegrationConfigService).
  */
 @Module({
-  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsCoreModule, BillingCoreModule, PresaleCoreModule],
+  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsCoreModule, BillingCoreModule, PresaleAccessModule, PresaleCoreModule],
   providers: [
     { provide: LOGGER, inject: [WorkerConfig], useFactory: (c: WorkerConfig) => createLogger(c.get('LOG_LEVEL')) },
     // Antivirus: CLAMAV_MODE=daemon|ondemand (docs/CLAMAV.md) — skaner va clamd hayot sikli ClamavService'da.

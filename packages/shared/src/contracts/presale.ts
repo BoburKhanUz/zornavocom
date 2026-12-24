@@ -362,12 +362,15 @@ export const PRESALE_JOBS = {
   digest: 'presale.digest',
   /** Bitta xaridni qaytarish (bekor qilingan/kechikkan presale). */
   refund: 'presale.refund',
+  /** Har soat: Google Play `voidedpurchases` (RTDN kelmay qolgan qaytarish/chargeback'lar uchun zaxira). */
+  storeVoidedPoll: 'presale.store-voided-poll',
 } as const;
 export type PresaleJobName = (typeof PRESALE_JOBS)[keyof typeof PRESALE_JOBS];
 export const presaleJobPayloadSchemas = {
   [PRESALE_JOBS.sweep]: z.object({ now: isoDate.optional(), limit: z.number().int().min(1).max(5000).optional() }),
   [PRESALE_JOBS.digest]: z.object({ now: isoDate.optional() }),
   [PRESALE_JOBS.refund]: z.object({ purchaseId: uuid, reason: z.string().max(200) }),
+  [PRESALE_JOBS.storeVoidedPoll]: z.object({ now: isoDate.optional() }),
 } as const;
 /** media-processing navbatida: presale preview (30 s shifrlangan HLS) tayyorlash. */
 export const PRESALE_PREVIEW_JOB = 'presale.preview';

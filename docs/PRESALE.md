@@ -112,6 +112,25 @@ Bular kodga yozilmagan. Testlarda HTTP va kalitlar mock qilinadi.
 - `web_only` ikkala do'kon uchun ham xavfsiz variant: ilovada narx ham, havola ham yo'q, xarid saytda qilinadi.
 - Do'kon narx pog'onasi presale narxiga teng yoki undan katta eng arzon `presale_store_products` elementi bo'ladi. Pog'onalar App Store Connect / Play Console'da oldindan yaratiladi.
 
+### Do'kon qaytarishlari (avtomatik)
+
+Apple yoki Google xaridni qaytarsa (foydalanuvchi so'rovi, chargeback, firibgarlik), server buni o'zi qayd etadi:
+xarid `refunded` (kirish darhol yopiladi — kirish faqat `status = paid`), to'lov `refunded`, ledger teskari yozuvlari
+(`refund`, `refund_commission`, `refund_store_fee`), foydalanuvchiga bildirishnoma, audit (`presale.store_refund`),
+xom hodisa `payment_events` da. Hamma yo'l idempotent: Apple/Pub/Sub qayta yuborsa yoki RTDN va polling ikkalasi
+ushlasa — bitta qaytarish. Admin avval "qaytarish" bosgan (`manual_required`) xarid shu yo'l bilan yakunlanadi.
+
+| Manba | Endpoint / vazifa | Tekshiruv | Sozlash |
+| --- | --- | --- | --- |
+| App Store Server Notifications V2 (`REFUND`, `REVOKE`) | `POST /presales/store/apple/notifications` (`{ signedPayload }`) | Butun bildirishnoma va ichidagi `signedTransactionInfo` — ES256 JWS, `x5c` zanjiri `APPLE_IAP_ROOT_CA` (Apple Root CA - G3) gacha, Apple OID'lari, `bundleId`, sandbox ruxsati | App Store Connect → App → App Information → App Store Server Notifications: **Version 2**, Production va Sandbox URL — `https://api.zornavo.com/presales/store/apple/notifications`. Qo'shimcha kalit kerak emas |
+| Google Play RTDN (`voidedPurchaseNotification`) | `POST /presales/store/google/rtdn` (Pub/Sub push) | `Authorization: Bearer` — Google OIDC ID token (RS256, Google JWKS), `iss`, `aud = GOOGLE_PLAY_RTDN_AUDIENCE`, `email = GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT` (`email_verified`), `exp`; `packageName` | Play Console → Monetization setup → Real-time developer notifications: Pub/Sub topic. Topic'ga push obuna: endpoint `https://api.zornavo.com/presales/store/google/rtdn`, **Enable authentication**, service account (email'i — `GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT`), audience (`GOOGLE_PLAY_RTDN_AUDIENCE`). Play Console'da "Voided purchases" bildirishnomalarini yoqing |
+| Zaxira: Google Play `voidedpurchases` | worker `presale.store-voided-poll`, har soat (:17) | Play Developer API (`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) | Service account'ga "View financial data" huquqi. Oraliq — `GOOGLE_PLAY_VOIDED_LOOKBACK_HOURS` (standart 72) |
+
+Javoblar: imzo xato — Apple uchun 400 (`PRESALE_STORE_VERIFICATION_FAILED`), Pub/Sub uchun 401; kanal sozlanmagan — 503
+(`PRESALE_STORE_NOT_CONFIGURED`); boshqa hodisa turlari (`TEST`, `CONSUMPTION_REQUEST`, Google `testNotification` va h.k.)
+va bizda topilmagan tranzaksiya — 200 (qayd etiladi, qayta yuborilmaydi). `REFUND_REVERSED` kirishni avtomatik qayta
+ochmaydi — `payment_events` dan ko'rib, kerak bo'lsa admin hal qiladi.
+
 ## 4. Kontent himoyasi
 
 Maqsad: muxlis havola orqali to'lab tinglaydi, lekin mp3 fayl sahifa manbasida, tarmoq yorlig'ida yoki ilovada ochiq ko'rinmaydi.
@@ -158,6 +177,7 @@ Maqsad: muxlis havola orqali to'lab tinglaydi, lekin mp3 fayl sahifa manbasida, 
   - `GET /presales/config`, `/premieres`, `/by-album/:albumId`, `/:id?platform=`;
   - `POST /:id/preview`, `GET /:id/tracks`, `POST /:id/checkout`, `GET /presales/purchases/:id`;
   - `POST /:id/store/apple`, `/store/google`, `POST|DELETE /:id/remind`;
+- **Do'konlar (server-to-server):** `POST /presales/store/apple/notifications`, `POST /presales/store/google/rtdn` (3-bo'lim, "Do'kon qaytarishlari").
   - `GET /me/supporter-badges`, `GET /users/:id/supporter-badges` (foydalanuvchi `showSupporterBadges=false` qilgan bo'lsa — bo'sh).
 - **Media:** `GET /media/keys/:keyId` (sarlavha `x-zn-key-token`), `POST /media/key-token/:trackId`.
 
@@ -172,9 +192,8 @@ Kontraktlar `packages/shared/src/contracts/presale.ts` faylida. Xato kodlari `PR
 - [ ] **Qaytarish siyosati matni** (ommaviy oferta). Bekor qilish yoki premyera > N kun kechiksa qaytarish, raqamli kontentni qaytarishning cheklovlari.
 - [ ] **Huquq kafolati matni** (artist relizni sotishga haqli, leybl roziligi). Hozir u checkbox va vaqt belgisi ko'rinishida.
 - [ ] **Do'kon qoidalari.** iOS `local` va `web_only` kanallari, Google alternativ billing (3-bo'lim).
-- [ ] **Do'kon qaytarishlari.**
-  - App Store Server Notifications V2 (`REFUND`) va Google RTDN (`voidedPurchases`) hali ulanmagan.
-  - Do'kon xaridini qaytarish hozir admin'da `manual_required` → "qaytarildi deb belgilash" orqali bajariladi.
+- [x] **Do'kon qaytarishlari.** App Store Server Notifications V2 (`REFUND`/`REVOKE`), Google RTDN (`voidedPurchaseNotification`) va worker `voidedpurchases` zaxirasi ulangan (3-bo'lim). Ishga tushirishdan oldin: App Store Connect va Play Console/Pub/Sub sozlamalari, env (`GOOGLE_PLAY_RTDN_*`), Apple sandbox va Play test qaytarishi bilan qurilmada sinov (7-bo'lim).
+  - Bizning tomondan boshlangan qaytarish (admin "qaytarish") do'kon xaridida hali ham `manual_required`: pul do'kon kabinetidan qaytariladi, keyin do'kon bildirishnomasi xaridni avtomatik `refunded` qiladi (yoki admin "qaytarildi deb belgilash").
 - [ ] **Karta velocity.** Karta darajasidagi limitlar provayder tomonida (Click, Payme, Uzum, Octo antifrod). Bizda faqat foydalanuvchi va qurilma darajasida.
 - [x] **Profildagi qo'llab-quvvatlovchi belgilari** ommaviy (`/users/:id/supporter-badges`). Foydalanuvchi ularni sozlamalarda yashira oladi: `PATCH /me { showSupporterBadges: false }` (`users.preferences`, standart — ko'rinadi). Web: Sozlamalar → Maxfiylik; mobil: Profil → Maxfiylik va maʼlumotlar. Yashirilganda ommaviy endpoint bo'sh ro'yxat qaytaradi; `/me/supporter-badges` o'zgarmaydi.
 
@@ -192,6 +211,10 @@ Kontraktlar `packages/shared/src/contracts/presale.ts` faylida. Xato kodlari `PR
 2. `GOOGLE_PLAY_*` sozlang. Service account'ga Play Console'da "View financial data, orders" va "Manage orders" huquqlari kerak.
 3. `ANDROID_DISTRIBUTION=play` build bilan 3–5 qadamlarni takrorlang.
 4. Kutilayotgan to'lov (sekin karta): "To'lov do'konda tasdiqlanishini kutmoqda" xabari chiqadi. Tasdiqlangach, ilova qayta ochilganda xarid tiklanadi.
+
+**Do'kon qaytarishlari:**
+- iOS: App Store Connect → App Store Server Notifications → "Request a Test Notification" — `payment_events` da `app_store.TEST` paydo bo'ladi (imzo tekshiruvi ishlayapti). Sandbox xaridni qaytarish: sandbox akkauntda "Report a Problem"/StoreKit Testing refund → `REFUND` keladi, xarid `refunded`, "Tinglash" yopiladi.
+- Android: Play Console → RTDN → "Send test notification" — `google_play.test`. Order management'da test xaridni "Refund" (va "Revoke entitlement") qiling → `google_play.voided`, xarid `refunded`. RTDN o'chiq bo'lsa ham keyingi soatda worker (`presale.store-voided-poll`) uni ushlashi kerak.
 
 **Android APK (`ANDROID_DISTRIBUTION=apk`):** `local` kanali. Ilova ichidagi brauzerda Click yoki Payme sandbox orqali to'lang. Ilova `zornavo://presale/return` ga qaytadi va holat `paid` bo'ladi.
 

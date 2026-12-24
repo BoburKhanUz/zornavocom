@@ -61,6 +61,8 @@ export const SCHEDULES: ScheduleDef[] = [
   // Erta tinglash (API PresaleJobsService): holatlar, premyera eslatmalari, avtomatik qaytarish; kunlik dayjest.
   { id: 'presale-sweep', job: JOBS.presaleSweep, every: 5 * 60_000, data: {} },
   { id: 'presale-digest', job: JOBS.presaleDigest, pattern: '5 20 * * *', data: {} },
+  // Do'kon qaytarishlari zaxirasi: Google Play voidedpurchases (RTDN yo'qolsa ham). Sozlanmagan bo'lsa — darhol o'tadi.
+  { id: 'presale-store-voided-poll', job: JOBS.presaleStoreVoidedPoll, pattern: '17 * * * *', data: {} },
   // Royalti: har oyning 3-kuni o'tgan oy uchun (davr yopilishi va kechikkan hodisalar uchun 2 kun zaxira).
   { id: 'royalty-monthly', job: JOBS.royaltyCalculate, pattern: '0 5 3 * *', data: {} },
 ];
