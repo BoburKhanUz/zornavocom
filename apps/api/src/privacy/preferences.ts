@@ -3,13 +3,15 @@ import { AUDIO_QUALITY_PREFERENCES } from '@zornavo/shared';
 
 /**
  * `users.preferences` JSON tuzilmasi (migratsiyasiz):
- * `{ audioQuality, privateSession: { startedAt, expiresAt } | null, privateIntervals: [{ from, to }] }`.
+ * `{ audioQuality, privateSession: { startedAt, expiresAt } | null, privateIntervals: [{ from, to }], showSupporterBadges }`.
  * Shaxsiy seans oraliqlari (oxirgi 50 tasi) "yaqinda tinglangan"dan chiqarib tashlanadi.
  */
 export interface StoredPreferences {
   audioQuality?: string;
   privateSession?: { startedAt: string; expiresAt: string } | null;
   privateIntervals?: { from: string; to: string }[];
+  /** false — erta tinglash nishonlari ommaviy profilda yashirin (yo'q/true — ko'rinadi). */
+  showSupporterBadges?: boolean;
   [k: string]: unknown;
 }
 
@@ -23,7 +25,12 @@ export function publicPreferences(json: unknown, now = new Date()): UserPreferen
   const p = asStored(json);
   const q = (AUDIO_QUALITY_PREFERENCES as readonly string[]).includes(p.audioQuality ?? '') ? (p.audioQuality as UserPreferences['audioQuality']) : 'auto';
   const active = Boolean(p.privateSession && new Date(p.privateSession.expiresAt) > now);
-  return { audioQuality: q, privateSession: active, privateSessionExpiresAt: active ? p.privateSession!.expiresAt : null };
+  return { audioQuality: q, privateSession: active, privateSessionExpiresAt: active ? p.privateSession!.expiresAt : null, showSupporterBadges: supporterBadgesVisible(p) };
+}
+
+/** Qo'llab-quvvatlovchi nishonlari ommaviy ko'rinadimi (standart — ha; faqat aniq `false` yashiradi). */
+export function supporterBadgesVisible(json: unknown): boolean {
+  return asStored(json).showSupporterBadges !== false;
 }
 
 /** Tarixdan yashiriladigan oraliqlar (faol seans — tugash vaqtigacha: klient soati biroz oldinda bo'lsa ham yashiriladi). */

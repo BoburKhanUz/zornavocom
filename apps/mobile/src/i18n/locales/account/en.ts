@@ -32,6 +32,11 @@ const accountEn: AccountStrings = {
   "privacy": {
     "title": "Privacy & data",
     "subtitle": "Manage the data ZoʻrNavo keeps about you",
+    "profileTitle": "Profile",
+    "supporterBadges": "Show supporter badges on your profile",
+    "supporterBadgesHint": "Badges (#N) for releases you bought in early access appear on your public profile. Turn off to keep them visible only to you.",
+    "saved": "Saved",
+    "saveFailed": "Couldn’t save. Please try again",
     "exportTitle": "Download my data",
     "exportHint": "Your profile, likes, playlists, listening history and payments are packed into one ZIP archive. We’ll notify you when it’s ready.",
     "exportRequest": "Request archive",

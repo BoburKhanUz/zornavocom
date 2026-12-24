@@ -69,6 +69,8 @@ export const userPreferencesSchema = z.object({
   /** Shaxsiy seans: yoqilganda tinglashlar tarixda ko'rinmaydi (royalti uchun hisoblanadi). 6 soatdan keyin o'chadi. */
   privateSession: z.boolean(),
   privateSessionExpiresAt: z.string().nullable(),
+  /** Erta tinglash qo'llab-quvvatlovchi nishonlari ommaviy profilda ko'rinadimi (standart: ha). */
+  showSupporterBadges: z.boolean(),
 });
 export type UserPreferences = z.infer<typeof userPreferencesSchema>;
 

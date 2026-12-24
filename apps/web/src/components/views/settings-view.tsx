@@ -15,6 +15,7 @@ import { AccountLinks } from '@/components/account/account-links';
 import { ProfileSection } from '@/components/account/profile-section';
 import { UsernameSection } from '@/components/account/username-section';
 import { SecuritySection } from '@/components/settings/security-section';
+import { PrivacySection } from '@/components/settings/privacy-section';
 import { Button } from '@/components/ui/button';
 import { LOCALE_COOKIE, LOCALE_LABELS, locales } from '@/i18n/config';
 import { api } from '@/lib/api';
@@ -117,6 +118,8 @@ export function SettingsView() {
             hint={t('explicitHint')}
           />
         </Section>
+
+        <PrivacySection />
 
         <AudioSection />
 

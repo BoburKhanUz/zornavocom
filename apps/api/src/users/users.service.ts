@@ -38,16 +38,17 @@ export class UsersService {
   }
 
   /**
-   * Profil va ijro sozlamalari. `audioQuality` va `privateSession` — `users.preferences` JSON'da
+   * Profil va ijro sozlamalari. `audioQuality`, `privateSession` va `showSupporterBadges` — `users.preferences` JSON'da
    * (shaxsiy seans `private_session_hours` dan keyin o'zi o'chadi, oraliqlari tarixdan yashiriladi).
    */
   async updateMe(id: string, patch: UpdateMe): Promise<UserMe> {
-    const { audioQuality, privateSession, ...profile } = patch;
+    const { audioQuality, privateSession, showSupporterBadges, ...profile } = patch;
     const data: Prisma.UserUpdateInput = { ...profile };
-    if (audioQuality !== undefined || privateSession !== undefined) {
+    if (audioQuality !== undefined || privateSession !== undefined || showSupporterBadges !== undefined) {
       const current = await this.findActiveById(id);
       let prefs = { ...asStored(current.preferences) };
       if (audioQuality !== undefined) prefs.audioQuality = audioQuality;
+      if (showSupporterBadges !== undefined) prefs.showSupporterBadges = showSupporterBadges;
       if (privateSession !== undefined) {
         const active = publicPreferences(prefs).privateSession;
         if (privateSession !== active || privateSession) {

@@ -377,6 +377,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (typeof body.hideExplicit === 'boolean') next.hideExplicit = body.hideExplicit;
         if (typeof body.audioQuality === 'string' && next.preferences)
           next.preferences = { ...next.preferences, audioQuality: body.audioQuality as typeof next.preferences.audioQuality };
+        if (typeof body.showSupporterBadges === 'boolean')
+          next.preferences = { audioQuality: 'auto', privateSession: false, privateSessionExpiresAt: null, ...next.preferences, showSupporterBadges: body.showSupporterBadges };
         users.set(userId, next);
         return json(200, next);
       }

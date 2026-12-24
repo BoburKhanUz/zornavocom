@@ -31,6 +31,11 @@ const accountUzLatn = {
   "privacy": {
     "title": "Maxfiylik va maʼlumotlar",
     "subtitle": "ZoʻrNavo siz haqingizda saqlayotgan maʼlumotlarni boshqaring",
+    "profileTitle": "Profil",
+    "supporterBadges": "Qoʻllab-quvvatlovchi nishonlarini profilda koʻrsatish",
+    "supporterBadgesHint": "Erta tinglashda sotib olgan relizlaringiz nishoni (#N) ommaviy profilingizda koʻrinadi. Oʻchirsangiz, faqat oʻzingiz koʻrasiz.",
+    "saved": "Saqlandi",
+    "saveFailed": "Saqlab boʻlmadi. Qayta urinib koʻring",
     "exportTitle": "Maʼlumotlarimni yuklab olish",
     "exportHint": "Profil, yoqtirganlar, pleylistlar, tinglash tarixi va toʻlovlar bitta ZIP arxivda tayyorlanadi. Tayyor boʻlganda bildirishnoma olasiz.",
     "exportRequest": "Arxivni soʻrash",

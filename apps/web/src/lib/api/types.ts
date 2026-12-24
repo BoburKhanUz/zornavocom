@@ -79,6 +79,8 @@ export interface UserPatch {
   hideExplicit?: boolean;
   /** Afzal audio sifati (`users.preferences`); server tarif chegarasida qo'llaydi. */
   audioQuality?: AudioQuality | 'auto';
+  /** Erta tinglash qo'llab-quvvatlovchi nishonlarini ommaviy profilda ko'rsatish (`users.preferences`). */
+  showSupporterBadges?: boolean;
 }
 
 /**

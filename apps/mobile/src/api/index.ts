@@ -180,7 +180,7 @@ export const api = {
   },
   me: {
     get: () => client.get<UserMe>(EP.me, { auth: 'required', schema: userMeSchema }),
-    update: (patch: Partial<Pick<UserMe, 'displayName' | 'hideExplicit' | 'locale'> & { audioQuality: AudioQuality | 'auto' }>) =>
+    update: (patch: Partial<Pick<UserMe, 'displayName' | 'hideExplicit' | 'locale'> & { audioQuality: AudioQuality | 'auto'; showSupporterBadges: boolean }>) =>
       client.patch<UserMe>(EP.me, patch, { auth: 'required', schema: userMeSchema }),
     likes: () => client.get(EP.likedTracks, { auth: 'required', schema: clientListOf(trackSummarySchema) }),
     like: (trackId: string) => client.request('PUT', EP.likedTrack(trackId), { auth: 'required' }),

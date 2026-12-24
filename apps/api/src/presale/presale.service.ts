@@ -32,6 +32,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { QueueProducer } from '../queues/queue-producer.service';
 import { SettingsService } from '../settings/settings.service';
 import { PresaleAccessService } from './presale-access.service';
+import { supporterBadgesVisible } from '../privacy/preferences';
 import { PresaleLedgerService } from './presale-ledger.service';
 
 const DAY_MS = 86_400_000;
@@ -627,10 +628,14 @@ export class PresaleService {
     }));
   }
 
-  /** Ommaviy profil: foydalanuvchi ID yoki username bo'yicha nishonlar (profil yopiq bo'lsa bo'sh). */
+  /**
+   * Ommaviy profil: foydalanuvchi nishonlari. Foydalanuvchi sozlamalarda yashirgan bo'lsa
+   * (`preferences.showSupporterBadges = false`) — bo'sh ro'yxat (mavjudligi ham oshkor qilinmaydi).
+   */
   async publicBadges(userId: string): Promise<SupporterBadge[]> {
-    const u = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null, status: 'active' }, select: { id: true } });
+    const u = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null, status: 'active' }, select: { id: true, preferences: true } });
     if (!u) throw new AppException(404, 'NOT_FOUND', 'Topilmadi');
+    if (!supporterBadgesVisible(u.preferences)) return [];
     return this.badges(u.id);
   }
 }

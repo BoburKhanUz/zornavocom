@@ -355,6 +355,25 @@ describe('Erta tinglash (presale)', () => {
     expect(view.json().me).toMatchObject({ purchased: true, supporterNumber: 1 });
   });
 
+  it("maxfiylik: nishonlarni ommaviy profilda yashirish (standart — ko'rinadi)", async () => {
+    const me0 = await http({ method: 'GET', url: '/me', headers: buyer.headers });
+    expect(me0.json().preferences.showSupporterBadges).toBe(true);
+    const off = await http({ method: 'PATCH', url: '/me', headers: buyer.headers, payload: { showSupporterBadges: false } });
+    expect(off.statusCode).toBe(200);
+    expect(off.json().preferences).toMatchObject({ showSupporterBadges: false, audioQuality: 'auto' });
+    // Ommaviy profil — bo'sh (mehmon ham, boshqa foydalanuvchi ham); o'zining ro'yxati (/me) saqlanadi
+    expect((await http({ method: 'GET', url: `/users/${buyer.id}/supporter-badges` })).json()).toEqual({ items: [] });
+    expect((await http({ method: 'GET', url: `/users/${buyer.id}/supporter-badges`, headers: other.headers })).json()).toEqual({ items: [] });
+    expect((await http({ method: 'GET', url: '/me/supporter-badges', headers: buyer.headers })).json().items).toHaveLength(1);
+    // Boshqa sozlama o'zgarsa yashirish saqlanadi
+    await http({ method: 'PATCH', url: '/me', headers: buyer.headers, payload: { audioQuality: 'high' } });
+    expect((await http({ method: 'GET', url: `/users/${buyer.id}/supporter-badges` })).json()).toEqual({ items: [] });
+    const on = await http({ method: 'PATCH', url: '/me', headers: buyer.headers, payload: { showSupporterBadges: true } });
+    expect(on.json().preferences.showSupporterBadges).toBe(true);
+    expect((await http({ method: 'GET', url: `/users/${buyer.id}/supporter-badges` })).json().items).toHaveLength(1);
+    expect((await http({ method: 'PATCH', url: '/me', headers: buyer.headers, payload: { showSupporterBadges: 'no' } })).statusCode).toBe(400);
+  });
+
   it('eslatma: −24 soat xaridor va obunachilarga bir marta', async () => {
     expect((await http({ method: 'POST', url: `/presales/${presaleId}/remind`, headers: other.headers })).json()).toEqual({ reminded: true });
     await prisma.presale.update({ where: { id: presaleId }, data: { premiereAt: new Date(Date.now() + 20 * 3600_000) } });

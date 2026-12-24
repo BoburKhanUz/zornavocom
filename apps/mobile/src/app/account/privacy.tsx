@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { openLegalPage } from '@/features/legal/LegalBanner';
-import { useAuth } from '@/stores/auth';
+import { supporterBadgesShown, useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
 
@@ -204,6 +204,42 @@ function DeleteFlow({ status, onCancel }: { status: AccountDeletionStatus; onCan
 }
 
 /** Maxfiylik va maʼlumotlar: eksport so'rovi, tarix va yuklab olish; hisobni o'chirish (imtiyoz muddati, bekor qilish). */
+/** Ommaviy profil: erta tinglash qo'llab-quvvatlovchi nishonlari (standart — ko'rinadi). */
+function SupporterBadgesCard() {
+  const { t } = useAccountT();
+  const shown = useAuth((s) => supporterBadgesShown(s.user));
+  const setShow = useAuth((s) => s.setShowSupporterBadges);
+  const [busy, setBusy] = useState(false);
+  const change = (v: boolean) => {
+    setBusy(true);
+    setShow(v)
+      .then(() => toast({ message: t('privacy.saved'), tone: 'success' }))
+      .catch(() => toast({ message: t('privacy.saveFailed'), tone: 'error' }))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Card>
+      <Text variant="heading">{t('privacy.profileTitle')}</Text>
+      <View style={accountStyles.row}>
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">{t('privacy.supporterBadges')}</Text>
+          <Text variant="caption">{t('privacy.supporterBadgesHint')}</Text>
+        </View>
+        <Switch
+          value={shown}
+          onValueChange={change}
+          disabled={busy}
+          trackColor={{ true: colors.accent, false: '#3f3f46' }}
+          thumbColor={colors.text}
+          {...({ activeThumbColor: colors.text } as object)}
+          accessibilityLabel={t('privacy.supporterBadges')}
+          testID="supporter-badges-switch"
+        />
+      </View>
+    </Card>
+  );
+}
+
 export default function PrivacyScreen() {
   const { t } = useAccountT();
   const date = useDate();
@@ -258,6 +294,8 @@ export default function PrivacyScreen() {
           <Button title={t('privacy.cancelDeletion')} kind="secondary" loading={cancel.isPending} onPress={() => cancel.mutate()} />
         </View>
       ) : null}
+
+      <SupporterBadgesCard />
 
       <Card>
         <Text variant="heading">{t('privacy.exportTitle')}</Text>

@@ -24,7 +24,14 @@ interface AuthState {
   setPendingAction(fn: (() => void) | null): void;
   runPendingAction(): void;
   updateName(name: string): Promise<void>;
+  /** Erta tinglash nishonlarini ommaviy profilda ko'rsatish (`PATCH /me`). Optimistik; xato bo'lsa qaytariladi va xato otiladi. */
+  setShowSupporterBadges(show: boolean): Promise<void>;
   logout(): Promise<void>;
+}
+
+/** Nishonlar ommaviy profilda ko'rinadimi: standart — ha (eski API javobida maydon bo'lmasa ham). */
+export function supporterBadgesShown(user: Pick<UserMe, 'preferences'> | null | undefined): boolean {
+  return user?.preferences?.showSupporterBadges !== false;
 }
 
 export const authFlows = createAuthFlows({
@@ -95,6 +102,19 @@ export const useAuth = create<AuthState>()((set, get) => ({
   async updateName(name) {
     const user = await api.me.update({ displayName: name.trim() });
     set({ user });
+  },
+
+  async setShowSupporterBadges(show) {
+    const prev = get().user;
+    if (!prev) return;
+    const prefs = prev.preferences ?? { audioQuality: 'auto', privateSession: false, privateSessionExpiresAt: null, showSupporterBadges: true };
+    set({ user: { ...prev, preferences: { ...prefs, showSupporterBadges: show } } });
+    try {
+      set({ user: await api.me.update({ showSupporterBadges: show }) });
+    } catch (e) {
+      if (get().user?.id === prev.id) set({ user: prev });
+      throw e;
+    }
   },
 
   async logout() {

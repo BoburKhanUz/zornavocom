@@ -617,7 +617,14 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       }),
     updateMe: (patch) =>
       delay(() => {
-        const user = { ...requireUser(), ...patch };
+        const { showSupporterBadges, audioQuality, ...profile } = patch;
+        const prev = requireUser();
+        const prefs = { audioQuality: 'auto' as const, privateSession: false, privateSessionExpiresAt: null, showSupporterBadges: true, ...prev.preferences };
+        const user: UserMe = {
+          ...prev,
+          ...profile,
+          preferences: { ...prefs, ...(audioQuality !== undefined ? { audioQuality } : {}), ...(showSupporterBadges !== undefined ? { showSupporterBadges } : {}) },
+        };
         db.user = user;
         save();
         return user;

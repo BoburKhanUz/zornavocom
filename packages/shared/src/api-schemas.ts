@@ -137,6 +137,8 @@ export const updateMeSchema = z
     audioQuality: z.enum(AUDIO_QUALITY_PREFERENCES),
     /** Shaxsiy seansni yoqish/o'chirish. */
     privateSession: z.boolean(),
+    /** Qo'llab-quvvatlovchi nishonlarini ommaviy profilda ko'rsatish (false — yashirish). */
+    showSupporterBadges: z.boolean(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, vmsg('AT_LEAST_ONE_FIELD'));

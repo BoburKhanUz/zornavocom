@@ -158,7 +158,7 @@ Maqsad: muxlis havola orqali to'lab tinglaydi, lekin mp3 fayl sahifa manbasida, 
   - `GET /presales/config`, `/premieres`, `/by-album/:albumId`, `/:id?platform=`;
   - `POST /:id/preview`, `GET /:id/tracks`, `POST /:id/checkout`, `GET /presales/purchases/:id`;
   - `POST /:id/store/apple`, `/store/google`, `POST|DELETE /:id/remind`;
-  - `GET /me/supporter-badges`, `GET /users/:id/supporter-badges`.
+  - `GET /me/supporter-badges`, `GET /users/:id/supporter-badges` (foydalanuvchi `showSupporterBadges=false` qilgan bo'lsa — bo'sh).
 - **Media:** `GET /media/keys/:keyId` (sarlavha `x-zn-key-token`), `POST /media/key-token/:trackId`.
 
 Kontraktlar `packages/shared/src/contracts/presale.ts` faylida. Xato kodlari `PRESALE_*` va `STREAM_*` 4 tilda (`api-errors`).
@@ -176,7 +176,7 @@ Kontraktlar `packages/shared/src/contracts/presale.ts` faylida. Xato kodlari `PR
   - App Store Server Notifications V2 (`REFUND`) va Google RTDN (`voidedPurchases`) hali ulanmagan.
   - Do'kon xaridini qaytarish hozir admin'da `manual_required` → "qaytarildi deb belgilash" orqali bajariladi.
 - [ ] **Karta velocity.** Karta darajasidagi limitlar provayder tomonida (Click, Payme, Uzum, Octo antifrod). Bizda faqat foydalanuvchi va qurilma darajasida.
-- [ ] **Profildagi qo'llab-quvvatlovchi belgilari** ommaviy (`/users/:id/supporter-badges`). Maxfiylik sozlamasi (yashirish) hali yo'q.
+- [x] **Profildagi qo'llab-quvvatlovchi belgilari** ommaviy (`/users/:id/supporter-badges`). Foydalanuvchi ularni sozlamalarda yashira oladi: `PATCH /me { showSupporterBadges: false }` (`users.preferences`, standart — ko'rinadi). Web: Sozlamalar → Maxfiylik; mobil: Profil → Maxfiylik va maʼlumotlar. Yashirilganda ommaviy endpoint bo'sh ro'yxat qaytaradi; `/me/supporter-badges` o'zgarmaydi.
 
 ## 7. Qurilmada tekshirish (CI'da qilinmaydi)
 
