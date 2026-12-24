@@ -108,7 +108,9 @@ export function createMockBillingApi(): BillingApi {
       },
       subscription: sub,
       paymentMethods: sub?.paymentMethod ? [sub.paymentMethod] : [],
-      trialAvailable: !sub && !persona,
+      // API bilan bir xil: tarif sinovi "bir marta" — xush kelibsiz sinovdan yoki sinovli obunadan keyin yo'q.
+      // Sinovsiz to'lagan Premium obunachida ham true bo'lishi mumkin — UI uni Premium bo'yicha yashiradi.
+      trialAvailable: persona !== 'trial' && !sub?.trialEndsAt,
       allFreeMode: Boolean(s.freeMode),
     };
   };

@@ -1,6 +1,6 @@
 'use client';
 
-import { qualityKbps, type AudioQuality, type BillingPlan, type BillingPlanPrice, type CheckoutProvider, type PromoValidateResponse } from '@zornavo/shared';
+import { qualityKbps, type AudioQuality, type BillingMe, type BillingPlan, type BillingPlanPrice, type CheckoutProvider, type PromoValidateResponse } from '@zornavo/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, CreditCard, Crown, Download, Gauge, Infinity as InfinityIcon, Lock, Megaphone, SkipForward, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -36,6 +36,17 @@ const FEATURE_ICONS = [
   ['earlyAccess', Sparkles],
   ['family', Users],
 ] as const;
+
+/**
+ * Sinov ("N kun bepul") taklifi ko'rsatiladimi. Mehmon — ha (kirgach server hal qiladi). Kirgan foydalanuvchi —
+ * faqat `/billing/me` aniq `trialAvailable: true` desa va u allaqachon Premium (obuna, oila, sinov, bepul rejim)
+ * bo'lmasa. Ma'lumot yuklanmagan yoki xato bo'lsa — yo'q (Premium foydalanuvchiga taklif miltillamasin).
+ */
+export function trialOfferAvailable(authStatus: string, me: Pick<BillingMe, 'trialAvailable'> & { entitlement: Pick<BillingMe['entitlement'], 'premium'> } | undefined): boolean {
+  if (authStatus !== 'authenticated') return true;
+  if (!me) return false;
+  return me.trialAvailable && !me.entitlement.premium;
+}
 
 export function PaywallView() {
   const t = useTranslations('billing.paywall');
@@ -82,7 +93,7 @@ export function PaywallView() {
     setError(null);
   }, [selected?.price.id, provider]);
 
-  const trialAvailable = authStatus !== 'authenticated' || (me.data?.trialAvailable ?? true);
+  const trialAvailable = trialOfferAvailable(authStatus, me.data);
   const trialDays = selected && trialAvailable ? selected.price.trialDays : 0;
   const freeMode = plans.data?.allFreeMode ?? false;
   const hasPremium = me.data?.entitlement.source === 'subscription' || me.data?.entitlement.source === 'family';
