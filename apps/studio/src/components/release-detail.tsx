@@ -52,7 +52,8 @@ function useReleaseCache(id: string) {
 
 // ---------------- Treklar ----------------
 
-export function TracksCard({ release, canSplits, canLyrics, canRevise }: { release: ReleaseDetail; canSplits: boolean; canLyrics: boolean; canRevise: boolean }) {
+/** `splitsOwnerOnly` — tahrirlash huquqi bor, lekin daromad bo'linishini faqat huquq egasining egasi o'zgartiradi (API `SPLIT_OWNER_REQUIRED`). */
+export function TracksCard({ release, canSplits, splitsOwnerOnly = false, canLyrics, canRevise }: { release: ReleaseDetail; canSplits: boolean; splitsOwnerOnly?: boolean; canLyrics: boolean; canRevise: boolean }) {
   const { t } = useT();
   const [splitsFor, setSplitsFor] = useState<StudioTrack | null>(null);
   const [reviseFor, setReviseFor] = useState<StudioTrack | null>(null);
@@ -60,6 +61,11 @@ export function TracksCard({ release, canSplits, canLyrics, canRevise }: { relea
     <Card>
       <CardHeader title={t('releaseDetail.tracksTitle')} description={t('wizard.tracksCount', { count: release.tracks.length })} />
       <CardBody className="pt-2">
+        {splitsOwnerOnly && release.tracks.length > 0 && (
+          <p className="mb-3 flex items-start gap-2 text-xs text-fg-subtle" data-testid="splits-owner-only">
+            <PieChart className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {t('releaseDetail.splitsOwnerOnly')}
+          </p>
+        )}
         {release.tracks.length === 0 ? (
           <p className="py-6 text-center text-sm text-fg-muted">{t('wizard.noTracks')}</p>
         ) : (

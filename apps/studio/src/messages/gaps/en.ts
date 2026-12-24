@@ -32,7 +32,7 @@ export const enGaps: DeepStrings<typeof uzGaps> = {
     submittedAt: 'Submitted', publishedAt: 'Published', description: 'Description',
     splitsTitle: '“{track}” — revenue splits', splitsHint: 'Revenue from this track is shared between rights holders using these percentages. The total must be 100%.',
     holder: 'Rights holder', share: 'Share, %', addHolder: 'Add rights holder', splitsTotal: 'Total: {total}%', splitsSaved: 'Splits saved',
-    splitsDuplicate: 'A rights holder is listed twice', splitsAppendOnly: 'New splits apply from the moment you save; past months’ calculations don’t change.',
+    splitsDuplicate: 'A rights holder is listed twice', splitsAppendOnly: 'New splits apply from the moment you save; past months’ calculations don’t change.', splitsOwnerOnly: 'Only the rights holder’s owner — the label or artist profile owner — can change revenue splits.',
     availabilityTitle: 'Distribution territories', availabilityHint: 'Countries where the release can be played. For a published release the change applies immediately.',
     availabilityMode: 'Territory', worldwide: 'Worldwide', onlyIn: 'Only in selected countries', exceptIn: 'Everywhere except selected countries',
     territories: 'Countries', territoriesHint: 'Two-letter country codes separated by commas (for example: UZ, KZ, TJ)', territoriesInvalid: 'Invalid codes: {codes}',

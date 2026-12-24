@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { httpUrlSchema } from './http-url';
 import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, LOCALES, PLAY_SOURCES, RELEASE_TYPES } from './enums';
-import { APPLICATION_STATUSES, CREDIT_ROLES, PAYOUT_ACCOUNT_STATUSES, type ApplicationStatus } from './domain-enums';
+import { APPLICATION_STATUSES, ARTIST_MEMBER_ROLES, CREDIT_ROLES, PAYOUT_ACCOUNT_STATUSES, type ApplicationStatus } from './domain-enums';
 
 // ---------- Fayl yuklash (presigned URL) ----------
 export const UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'thumbnail', 'ringtone', 'bulk_csv', 'bulk_zip'] as const;
@@ -403,5 +403,12 @@ export const studioContextSchema = z.object({
   label: z.object({ id: z.string(), name: z.string(), role: z.enum(LABEL_MEMBER_ROLES), verified: z.boolean() }).nullable(),
   application: applicationStateSchema.nullable(),
   totpEnabled: z.boolean(),
+  /**
+   * Foydalanuvchining barcha artist profillari va leybllaridagi roli (API `GET /studio/context` qaytaradi).
+   * UI pul amallarini (masalan daromad bo'linishi — faqat huquq egasining egasi, `SPLIT_OWNER_REQUIRED`) shu bo'yicha
+   * yashiradi; haqiqiy tekshiruv API'da. Eski javoblar bilan moslik uchun ixtiyoriy.
+   */
+  artists: z.array(z.object({ id: z.string(), name: z.string(), role: z.enum(ARTIST_MEMBER_ROLES) })).optional(),
+  labels: z.array(z.object({ id: z.string(), name: z.string(), role: z.enum(LABEL_MEMBER_ROLES) })).optional(),
 });
 export type StudioContextResponse = z.infer<typeof studioContextSchema>;

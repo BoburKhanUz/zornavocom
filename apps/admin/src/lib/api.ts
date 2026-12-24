@@ -5,11 +5,33 @@
  * StepUpProvider TOTP so'raydi (POST /auth/step-up) va so'rov takrorlanadi. Ruxsatlar API'da tekshiriladi.
  * Mock rejim faqat USE_MOCKS=true bilan va faqat dev/demo build'larda (mock-api.ts).
  */
-import { adminMeSchema, adminUserMfaSchema, mfaRecoveryStatusSchema, recoveryCodesSchema, MFA_RECOVERY_ENDPOINTS, type AdminMe, type AdminUserMfa, type ApprovalRequest, type FourEyesAction, type MfaRecoveryStatus, type PlatformSettings } from '@zornavo/shared';
+import { adminMeSchema, adminUserMfaSchema, mfaRecoveryStatusSchema, recoveryCodesSchema, MFA_RECOVERY_ENDPOINTS, type AdminMe, type AdminUserMfa, type ApprovalRequest, type FourEyesAction, type MfaRecoveryStatus, type PlatformSettings, type StepUpRequest } from '@zornavo/shared';
 import { z } from 'zod';
 import { createApiClient, publicEnv } from '@zornavo/panel-ui';
 import type { resources } from './mock-api';
 import type { Persona } from './mock-constants';
+
+/** Foydalanuvchining faol sessiyasi (`GET /admin/users/:id` → `sessions`). */
+export const adminUserSessionSchema = z.object({
+  id: z.string(),
+  platform: z.string().nullable().optional(),
+  deviceName: z.string().nullable().optional(),
+  city: z.string().nullable().optional(),
+  countryCode: z.string().nullable().optional(),
+  lastUsedAt: z.string(),
+});
+export type AdminUserSession = z.infer<typeof adminUserSessionSchema>;
+
+/** Admin step-up omili: xodimda 2FA doim yoqilgan — TOTP yoki zaxira (tiklash) kod. */
+export type AdminStepUpFactor = 'totp' | 'recovery';
+
+/**
+ * POST /auth/step-up tanasi (`stepUpSchema`). Zaxira kod ham `totp` usulida yuboriladi — API `mfaCodeField`
+ * 6 xonali TOTP'ni ham, `abcd-efgh` zaxira kodni ham qabul qiladi (studio `stepUpBody` bilan bir xil).
+ */
+export function adminStepUpBody(code: string): StepUpRequest {
+  return { method: 'totp', code: code.trim() };
+}
 import { contentApi, isContentResource, type ViewAsData } from './content-api';
 import { approvalEnrolment, fromApiSettings, toApprovalRequest, type OneTimeEnrolment, type SettingChange, type SettingsUpdateResult } from './settings-map';
 
@@ -46,8 +68,11 @@ export interface AdminApi {
   regenerateRecoveryCodes(): Promise<string[]>;
   /** Foydalanuvchi/xodim 2FA holati va qolgan zaxira kodlar soni (`GET /admin/users/:id` → `mfa`). */
   userMfa(userId: string): Promise<AdminUserMfa>;
+  /** Foydalanuvchining faol sessiyalari (`GET /admin/users/:id` → `sessions`). */
+  userSessions(userId: string): Promise<AdminUserSession[]>;
   logout(): Promise<void>;
-  stepUp(code: string, action: string): Promise<boolean>;
+  /** Sessiyani qayta tasdiqlash: autentifikator kodi yoki bir martalik 2FA zaxira (tiklash) kodi. */
+  stepUp(code: string, action: string, factor?: AdminStepUpFactor): Promise<boolean>;
   list<K extends ResourceKey>(k: K): Promise<Resources[K]>;
   update<K extends ResourceKey>(k: K, id: string, patch: Partial<Row<K>>): Promise<Row<K>>;
   create<K extends ResourceKey>(k: K, row: Row<K>): Promise<Row<K>>;
@@ -107,11 +132,12 @@ function realApi(): AdminApi {
     recoveryStatus: () => c.get(MFA_RECOVERY_ENDPOINTS.status, { schema: mfaRecoveryStatusSchema }),
     regenerateRecoveryCodes: async () => (await c.post(MFA_RECOVERY_ENDPOINTS.regenerate, {}, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
     userMfa: async (userId) => (await c.get(`/admin/users/${encodeURIComponent(userId)}`, { schema: z.object({ mfa: adminUserMfaSchema }).passthrough() })).mfa,
+    userSessions: async (userId) => (await c.get(`/admin/users/${encodeURIComponent(userId)}`, { schema: z.object({ sessions: z.array(adminUserSessionSchema.passthrough()) }).passthrough() })).sessions,
     logout: () => c.post('/auth/logout'),
     // Sessiyani qayta tasdiqlash; javob { reauthenticatedAt } — token yo'q, hech narsa saqlanmaydi.
     stepUp: async (code) => {
       try {
-        await c.post('/auth/step-up', { method: 'totp', code });
+        await c.post('/auth/step-up', adminStepUpBody(code));
         return true;
       } catch {
         return false;

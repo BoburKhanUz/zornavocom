@@ -8,6 +8,7 @@ import { Avatar, Button, Callout, Card, CardBody, DefinitionList, EmptyState, Pa
 import { useT } from '@/lib/i18n';
 import { errorCode, errorMessage, getApi } from '@/lib/api';
 import { releaseActions } from '@/lib/api-gaps';
+import { canEditSplits } from '@/lib/permissions';
 import { useSession } from '@/components/session';
 import { PublisherBadge } from '@/components/publisher';
 import { AvailabilityCard, ReleaseStatsCard, RevisionsCard, TakedownDialog, TracksCard, releaseFacts } from '@/components/release-detail';
@@ -15,7 +16,7 @@ import { AvailabilityCard, ReleaseStatsCard, RevisionsCard, TakedownDialog, Trac
 export default function ReleaseDetailPage() {
   const { t, locale } = useT();
   const { id } = useParams<{ id: string }>();
-  const { mode, can } = useSession();
+  const { mode, can, ctx } = useSession();
   const api = getApi();
   const q = useQuery({ queryKey: ['release', id], queryFn: () => api.getRelease(id), retry: (n, e) => errorCode(e) !== 'NOT_FOUND' && n < 2 });
   const [takedown, setTakedown] = useState(false);
@@ -109,7 +110,7 @@ export default function ReleaseDetailPage() {
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-4">
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <TracksCard release={r} canSplits={a.splits} canLyrics={a.lyrics} canRevise={a.revise} />
+            <TracksCard release={r} canSplits={a.splits && canEditSplits(ctx, r)} splitsOwnerOnly={a.splits && !canEditSplits(ctx, r)} canLyrics={a.lyrics} canRevise={a.revise} />
             <Card>
               <CardBody>
                 <DefinitionList items={releaseFacts(r, t, locale)} />

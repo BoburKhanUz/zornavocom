@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MailX, Send } from 'lucide-react';
 import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, StatusBadge, formatDate, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
-import { errorMessage, getApi } from '@/lib/api';
+import { errorCode, errorMessage, getApi } from '@/lib/api';
 import type { SentInvitation } from '@/lib/api-gaps';
 
 /** Leybl yuborgan takliflar (artist yoki xodim) va bekor qilish. Bekor qilish: artist — menejer, xodim — egasi (API tekshiradi). */
@@ -22,7 +22,14 @@ export function SentInvitationsCard({ type, canRevoke }: { type: 'artist' | 'mem
       void qc.invalidateQueries({ queryKey: ['sent-invitations'] });
       void qc.invalidateQueries({ queryKey: [type === 'artist' ? 'roster' : 'team'] });
     },
-    onError: (e) => toast.error(errorMessage(t, e)),
+    onError: (e) => {
+      toast.error(errorMessage(t, e));
+      // 409 INVITATION_NOT_PENDING: taklif allaqachon qabul/rad qilingan — ro'yxat yangilanadi.
+      if (errorCode(e) === 'INVITATION_NOT_PENDING') {
+        setRevoking(null);
+        void qc.invalidateQueries({ queryKey: ['sent-invitations'] });
+      }
+    },
   });
   const rows = (q.data ?? []).filter((i) => i.type === type);
   const pending = rows.filter((i) => i.status === 'pending');

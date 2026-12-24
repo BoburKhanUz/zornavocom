@@ -101,6 +101,8 @@ export function mockContext(persona: Persona, totpEnabled: boolean): StudioConte
     label,
     application: persona === 'pending' ? { kind: 'artist', status: 'in_review', submittedAt: '2026-12-19T11:20:00Z', rejectionReason: null } : null,
     totpEnabled,
+    artists: artist ? [{ id: artist.id, name: artist.name, role: 'owner' as const }] : [],
+    labels: label ? [{ id: label.id, name: label.name, role: label.role }] : [],
   };
 }
 

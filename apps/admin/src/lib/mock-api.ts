@@ -13,7 +13,18 @@ function mockRecoveryCodes(): string[] {
   const pick = () => abc[Math.floor(Math.random() * abc.length)]!;
   return Array.from({ length: 10 }, () => `${Array.from({ length: 4 }, pick).join('')}-${Array.from({ length: 4 }, pick).join('')}`);
 }
-let recovery = { remaining: 2, total: 10, generatedAt: '2026-10-14T08:12:00.000Z' as string | null };
+/**
+ * Amaldagi bir martalik zaxira kodlar (API: hash'lari saqlanadi, ishlatilgani o'chadi). Boshlang'ich 2 ta namuna kod
+ * — "qolgan: 2" holatini ko'rsatish va mock rejimida tiklash kodi bilan step-up'ni sinash uchun.
+ */
+let recoveryCodes = new Set<string>(['zv2a-demo', 'zv3b-demo']);
+let recovery = { remaining: recoveryCodes.size, total: 10, generatedAt: '2026-10-14T08:12:00.000Z' as string | null };
+/** Zaxira kodni bir marta ishlatadi (login 2FA va step-up uchun umumiy). */
+function consumeRecoveryCode(code: string): boolean {
+  if (!recoveryCodes.delete(code.trim().toLowerCase())) return false;
+  recovery = { ...recovery, remaining: recoveryCodes.size };
+  return true;
+}
 import { rowId, type AdminApi, type ResourceKey, type Resources, type Row } from './api';
 
 export const resources = {
@@ -50,9 +61,7 @@ export function mockApi(): AdminApi {
     },
     verifyTotp: async (_t, code) => {
       // Namuna: zaxira kod (`abcd-efgh`) ham qabul qilinadi — qolgan soni kamayadi (API: bir martalik, audit + email).
-      const isRecovery = /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(code);
-      if (isRecovery && recovery.remaining > 0) recovery = { ...recovery, remaining: recovery.remaining - 1 };
-      else if (code !== M.MOCK_TOTP) return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
+      if (code !== M.MOCK_TOTP && !consumeRecoveryCode(code)) return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
       setMockSession(pendingPersona);
       return mockDelay(M.mockMe(pendingPersona), 400);
     },
@@ -61,7 +70,13 @@ export function mockApi(): AdminApi {
       setMockSession(null);
       return mockDelay(undefined, 100);
     },
-    stepUp: async (code) => mockDelay(/^\d{6}$/.test(code), 400),
+    stepUp: async (code, _action, factor = 'totp') => {
+      if (factor !== 'recovery') return mockDelay(/^\d{6}$/.test(code), 400);
+      // Zaxira kod: bir martalik (API kabi) — ishlatilgani qayta qabul qilinmaydi.
+      const ok = consumeRecoveryCode(code);
+      if (ok) audit('auth.step_up.recovery', me().id, { remaining: recovery.remaining });
+      return mockDelay(ok, 400);
+    },
     list: async (k) => mockDelay(structuredClone(db[k])),
     update: async (k, id, patch) => {
       const i = find(k, id);
@@ -124,10 +139,15 @@ export function mockApi(): AdminApi {
     recoveryStatus: async () => mockDelay({ mfaEnabled: true, remaining: recovery.remaining, total: recovery.total, generatedAt: recovery.generatedAt, lowThreshold: 3 }, 200),
     regenerateRecoveryCodes: async () => {
       const codes = mockRecoveryCodes();
+      recoveryCodes = new Set(codes);
       recovery = { remaining: codes.length, total: codes.length, generatedAt: new Date().toISOString() };
       audit('auth.mfa.recovery_codes', me().id, { count: codes.length });
       return mockDelay(codes, 300);
     },
+    userSessions: async () => mockDelay([
+      { id: 'ses_1', platform: 'android', deviceName: 'Android 14 · ZoʻrNavo 1.0.3', city: 'Toshkent', countryCode: 'UZ', lastUsedAt: new Date(Date.now() - 12 * 60_000).toISOString() },
+      { id: 'ses_2', platform: 'web', deviceName: 'Chrome · Windows', city: 'Samarqand', countryCode: 'UZ', lastUsedAt: new Date(Date.now() - 2900 * 60_000).toISOString() },
+    ], 200),
     // Namuna: har bir foydalanuvchi uchun barqaror (id'dan) qiymat; tinglovchilarning bir qismida 2FA yo'q.
     userMfa: async (userId) => {
       const n = [...userId].reduce((a, ch) => a + ch.charCodeAt(0), 0);

@@ -9,6 +9,7 @@ import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useResource, useUpdateRow } from '@/lib/hooks';
 import { useSession } from '@/components/session';
+import { errorText } from '@/lib/api-ext/error-text';
 
 const DUR = { d1: 1, d7: 7, d30: 30, forever: null } as const;
 const REASONS = ['spam', 'abuse', 'fraud', 'copyright', 'other'] as const;
@@ -48,6 +49,27 @@ function UserMfaCard({ userId }: { userId: string }) {
   );
 }
 
+/** Faol sessiyalar — API'dan (`GET /admin/users/:id` → `sessions`), avval qattiq yozilgan namuna edi. */
+function UserSessionsList({ userId }: { userId: string }) {
+  const { t, locale } = useT();
+  const api = getApi();
+  const q = useQuery({ queryKey: ['admin-user-sessions', userId], queryFn: () => api.userSessions(userId), retry: false });
+  if (q.isLoading) return <div className="p-5"><Skeleton className="h-16 rounded-lg" /></div>;
+  if (q.isError) return <p className="px-5 py-4 text-sm text-fg-muted">{errorText(q.error, t)}</p>;
+  if (!q.data?.length) return <p className="px-5 py-4 text-sm text-fg-muted">{t('common.noResults')}</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {q.data.map((s) => (
+        <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+          <Smartphone className="size-4 text-fg-subtle" aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-fg">{s.deviceName || s.platform || '—'}</span>
+          <span className="text-fg-subtle">{[s.city, formatDateTime(s.lastUsedAt, locale)].filter(Boolean).join(' · ')}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function UserDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { t, locale } = useT();
@@ -71,9 +93,54 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
   const ban = async () => {
     const days = DUR[dur];
     const until = days ? new Date(Date.now() + days * 86_400_000).toISOString() : '2099-12-31T00:00:00.000Z';
-    await api.action('users.ban', { target: u.id, reason, days, note });
+    try {
+      await api.action('users.ban', { target: u.id, reason, days, note });
+    } catch (e) {
+      toast.error(errorText(e, t));
+      return;
+    }
     upd(u.id, { status: 'blocked', blockedUntil: until }, { message: t('users.banned') });
     setBanOpen(false);
+  };
+  const unban = async () => {
+    try {
+      await api.action('users.unban', { target: u.id });
+    } catch (e) {
+      toast.error(errorText(e, t));
+      return;
+    }
+    upd(u.id, { status: 'active', blockedUntil: null }, { message: t('users.unbanned') });
+  };
+  const viewAs = async () => {
+    if (!(await stepUp('users.impersonate'))) return;
+    try {
+      await api.action('users.impersonate', { target: u.id });
+    } catch (e) {
+      toast.error(errorText(e, t));
+      return;
+    }
+    startImpersonation({ id: u.id, name: u.name });
+    router.push(`/users/${u.id}/view`);
+  };
+  const revokeSessions = async () => {
+    try {
+      await api.action('users.revokeSessions', { target: u.id });
+      toast.success(t('users.sessionsRevoked'));
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
+    setRevoke(false);
+  };
+  // Rollar — to'rt ko'z (approval). API super admin qoidalari (SUPER_ADMIN_REQUIRED / LAST_SUPER_ADMIN) xatosi lokalizatsiya qilinadi.
+  const saveRoles = async () => {
+    if (!(await stepUp('roles.change'))) return;
+    try {
+      await api.requestApproval('roles.grant', `${u.name}: ${roles.join(', ')}`, { userId: u.id, roles });
+      setRolesOpen(false);
+      toast.success(t('rolesPage.saved'));
+    } catch (e) {
+      toast.error(errorText(e, t));
+    }
   };
   return (
     <>
@@ -82,7 +149,7 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
         title={<span className="flex items-center gap-3"><Avatar name={u.name} size={44} /> {u.name}</span>}
         description={`${u.id} · ${t('users.registeredAt', { date: formatDate(u.registeredAt, locale) })}`}
         actions={manage && (u.status === 'blocked'
-          ? <Button variant="secondary" onClick={() => { void api.action('users.unban', { target: u.id }); upd(u.id, { status: 'active', blockedUntil: null }, { message: t('users.unbanned') }); }}><Unlock /> {t('users.unblock')}</Button>
+          ? <Button variant="secondary" onClick={() => void unban()}><Unlock /> {t('users.unblock')}</Button>
           : <Button variant="danger" onClick={() => setBanOpen(true)}><Ban /> {t('users.ban')}</Button>)}
       />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -99,11 +166,7 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
           </Card>
           <Card>
             <CardHeader title={t('users.sessions')} action={manage && <Button size="sm" variant="secondary" onClick={() => setRevoke(true)}><LogOut /> {t('users.revokeSessions')}</Button>} />
-            <ul className="divide-y divide-line">
-              {[['Android 14 · ZoʻrNavo 1.0.3', 'Toshkent', 12], ['Chrome · Windows', 'Samarqand', 2900]].map(([d, c, m]) => (
-                <li key={d as string} className="flex items-center gap-3 px-5 py-3 text-sm"><Smartphone className="size-4 text-fg-subtle" /><span className="flex-1 text-fg">{d}</span><span className="text-fg-subtle">{c} · {formatDateTime(new Date(Date.now() - (m as number) * 60_000), locale)}</span></li>
-              ))}
-            </ul>
+            <UserSessionsList userId={u.id} />
           </Card>
         </div>
         <div className="flex flex-col gap-4">
@@ -112,7 +175,7 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
             <Card>
               <CardBody className="flex flex-col gap-3">
                 <p className="text-sm text-fg-muted">{t('users.readonly')}</p>
-                <Button variant="secondary" onClick={async () => { if (!(await stepUp('users.impersonate'))) return; await api.action('users.impersonate', { target: u.id }); startImpersonation({ id: u.id, name: u.name }); router.push(`/users/${u.id}/view`); }}><Eye /> {t('users.viewAs')}</Button>
+                <Button variant="secondary" onClick={() => void viewAs()}><Eye /> {t('users.viewAs')}</Button>
               </CardBody>
             </Card>
           )}
@@ -134,9 +197,9 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
           </div>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog open={revoke} onOpenChange={setRevoke} title={t('users.revokeSessions')} confirmLabel={t('users.revokeSessions')} cancelLabel={t('common.cancel')} onConfirm={async () => { await api.action('users.revokeSessions', { target: u.id }); setRevoke(false); toast.success(t('users.sessionsRevoked')); }} />
+      <ConfirmDialog open={revoke} onOpenChange={setRevoke} title={t('users.revokeSessions')} confirmLabel={t('users.revokeSessions')} cancelLabel={t('common.cancel')} onConfirm={revokeSessions} />
       <Dialog open={rolesOpen} onOpenChange={setRolesOpen}>
-        <DialogContent title={t('users.assignRoles')} description={t('settings.fourEyes')} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setRolesOpen(false)}>{t('common.cancel')}</Button><Button onClick={async () => { if (!(await stepUp('roles.change'))) return; await api.requestApproval('roles.grant', `${u.name}: ${roles.join(', ')}`, { userId: u.id, roles }); setRolesOpen(false); toast.success(t('rolesPage.saved')); }}>{t('common.save')}</Button></>}>
+        <DialogContent title={t('users.assignRoles')} description={t('settings.fourEyes')} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setRolesOpen(false)}>{t('common.cancel')}</Button><Button onClick={() => void saveRoles()}>{t('common.save')}</Button></>}>
           <div className="flex flex-col gap-1">
             {USER_ROLES.map((r) => (
               <label key={r} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-white/[0.03]"><Checkbox checked={roles.includes(r)} onCheckedChange={(v) => setRoles((s) => (v ? [...s, r] : s.filter((x) => x !== r)))} /> <span className="font-mono text-sm text-fg">{r}</span></label>

@@ -101,13 +101,31 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-export default function PanelLayout({ children }: { children: ReactNode }) {
+/**
+ * Qayta tasdiqlash: xodimda 2FA doim yoqilgan (kirish TOTP'siz ochilmaydi) — autentifikator kodi yoki
+ * "Tiklash kodi bilan tasdiqlash" (bir martalik zaxira kod; API uni `totp` usulida qabul qiladi).
+ */
+function StepUp({ children }: { children: ReactNode }) {
   const api = getApi();
+  const { me } = useSession();
+  return (
+    <StepUpProvider
+      method="totp"
+      mock={publicEnv.useMocks}
+      verify={(code, action) => api.stepUp(code, action, 'totp')}
+      verifyRecovery={me.totpEnabled ? (code, action) => api.stepUp(code, action, 'recovery') : undefined}
+    >
+      {children}
+    </StepUpProvider>
+  );
+}
+
+export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <SessionGate>
-      <StepUpProvider method="totp" mock={publicEnv.useMocks} verify={(code, action) => api.stepUp(code, action)}>
+      <StepUp>
         <Shell>{children}</Shell>
-      </StepUpProvider>
+      </StepUp>
     </SessionGate>
   );
 }
