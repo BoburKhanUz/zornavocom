@@ -19,11 +19,13 @@ const seenKey = (userId: string, sid: string) => `radio:${userId}:${sid}:seen`;
 const recentKey = (userId: string, sid: string) => `radio:${userId}:${sid}:recent`;
 
 interface RadioSession {
-  seedType: 'track' | 'artist';
+  seedType: 'track' | 'artist' | 'album';
   seedId: string;
   title: string;
   genreId: string | null;
   artistIds: string[];
+  /** Albom radiosi: albom treklari — co-occurrence urug'lari. */
+  seedTrackIds?: string[];
 }
 
 /** Bo'lak ichida aralashtirish (har safar bir xil tartib bo'lmasin, lekin relevantlik saqlansin). */
@@ -41,7 +43,7 @@ function shuffleWithin<T>(xs: T[], chunk = 8): T[] {
 }
 
 /**
- * Trek/artist radiosi — cheksiz navbat. Sessiya Redis'da (6 soat, kalitda foydalanuvchi ID'si — boshqa
+ * Trek/artist/albom radiosi — cheksiz navbat (bepul "To'lqin" dvigateli: oqim huquqi bo'lmaganda klient shuni ishlatadi). Sessiya Redis'da (6 soat, kalitda foydalanuvchi ID'si — boshqa
  * foydalanuvchi sessiyasi 404). Nomzodlar: co-occurrence qo'shnilari (urug' + oxirgi ijro etilganlar),
  * o'xshash artistlar, shu artistlar, janr mashhurlari, umumiy mashhurlar. Takrorlanmaydi (seen to'plami),
  * explicit filtri va hudud qoidalari qo'llanadi; bitta paketda bir artistdan `radioMaxPerArtist` dan ko'p emas.
@@ -68,6 +70,20 @@ export class RadioService {
       const row = await this.prisma.track.findUnique({ where: { id: input.seedId }, select: { genreId: true } });
       session = { seedType: 'track', seedId: track.id, title: track.title, genreId: row?.genreId ?? null, artistIds: track.artists.map((a) => a.id) };
       first = [track];
+    } else if (input.seedType === 'album') {
+      // Bepul "Albomdan to'lqin": albom treklarining ijrochilari, eng ko'p janri va qo'shnilari.
+      const album = await this.prisma.album.findFirst({ where: { AND: [{ id: input.seedId }, this.read.visibleAlbumWhere(viewer)] }, select: { id: true, title: true } });
+      if (!album) throw Errors.notFound('Albom topilmadi', 'ALBUM_NOT_FOUND');
+      const rows = await this.prisma.track.findMany({
+        where: { AND: [{ releaseTracks: { some: { albumId: album.id } } }, this.read.visibleTrackWhere(viewer)] },
+        select: { id: true, genreId: true, artists: { select: { artistId: true, role: true } } },
+        take: 50,
+      });
+      const count = new Map<string, number>();
+      for (const r of rows) if (r.genreId) count.set(r.genreId, (count.get(r.genreId) ?? 0) + 1);
+      const genreId = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      const artistIds = [...new Set(rows.flatMap((r) => r.artists.filter((a) => a.role === 'primary').map((a) => a.artistId)))];
+      session = { seedType: 'album', seedId: album.id, title: album.title, genreId, artistIds, seedTrackIds: rows.slice(0, 5).map((r) => r.id) };
     } else {
       const artist = await this.prisma.artist.findFirst({ where: { id: input.seedId, ...this.read.visibleArtistWhere() }, select: { id: true, name: true } });
       if (!artist) throw Errors.notFound('Artist topilmadi');
@@ -122,7 +138,7 @@ export class RadioService {
     };
     const exclude = () => [...seen].slice(-1000);
     return [
-      () => nb(session.seedType === 'track' ? [session.seedId, ...recent.slice(0, 5)] : recent.slice(0, 5)),
+      () => nb(session.seedType === 'track' ? [session.seedId, ...recent.slice(0, 5)] : [...(session.seedTrackIds ?? []), ...recent.slice(0, 5)]),
       async () => shuffleWithin(await this.popularity.popularTrackIds({ days: 90, limit: 60, artistIds: session.artistIds, excludeIds: exclude() })),
       async () => {
         const related = await relatedArtists();

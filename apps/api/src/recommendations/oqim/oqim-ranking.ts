@@ -277,6 +277,18 @@ export function seedDeltas(c: DeltaKeys & Pick<Candidate, 'artistIds'>, cfg: Oqi
   return applyDeltas({}, deltasFor(c, cfg.seed, c.artistIds), 1);
 }
 
+/**
+ * Bir nechta urug' og'irliklarining o'rtachasi ("Albomdan to'lqin": albom treklari). Hamma trekda bor kalit —
+ * to'liq og'irlik, kam uchraydigani — ulushiga mos.
+ */
+export function averageWeights(list: Weights[]): Weights {
+  if (!list.length) return {};
+  const sum: Weights = {};
+  for (const w of list) for (const [k, v] of Object.entries(w)) sum[k] = (sum[k] ?? 0) + v;
+  for (const k of Object.keys(sum)) sum[k] = sum[k] / list.length;
+  return applyDeltas({}, sum, 1);
+}
+
 /** Yangi og'irliklar: eskilari `decay` bilan so'nadi, deltalar qo'shiladi; |w| ≤ 10, ~0 lar tashlanadi. */
 export function applyDeltas(w: Weights, deltas: Weights, decay: number): Weights {
   const out: Weights = {};

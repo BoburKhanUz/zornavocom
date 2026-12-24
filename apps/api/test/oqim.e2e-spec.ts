@@ -258,6 +258,7 @@ describe('Oqim', () => {
     expect(r.statusCode).toBe(200);
     const b = oqimBatchSchema.parse(r.json());
     expect(b.seedTrackId).toBe(seed);
+    expect(b.seed).toMatchObject({ type: 'track', id: seed });
     expect(b.tracks).toHaveLength(5);
     const ids = b.tracks.map((t) => t.id);
     expect(ids).not.toContain(seed);
@@ -277,6 +278,82 @@ describe('Oqim', () => {
     // Premium kerak (oqim_access=premium): bepul — 403, urug' bilan ham.
     const denied = await http({ method: 'POST', url: '/oqim/start', headers: bearer(free.token), payload: { seedTrackId: seed } });
     expect([denied.statusCode, denied.json().code]).toEqual([403, 'PREMIUM_REQUIRED']);
+  });
+
+  it('artistdan to\'lqin: seedArtistId — artist treklari oldinda, seed javobda; ko\'rinmas artist — 404; ikki urug\' — 400', async () => {
+    const r = await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { settings: {}, seedArtistId: artists.D.id } });
+    expect(r.statusCode).toBe(200);
+    const b = oqimBatchSchema.parse(r.json());
+    expect(b.seed).toEqual({ type: 'artist', id: artists.D.id, title: 'Artist D' });
+    expect(b.seedTrackId).toBeNull();
+    expect(b.tracks).toHaveLength(5);
+    const ids = b.tracks.map((t) => t.id);
+    // Eng kam mashhur D baribir ko'pchilik (urug' og'irligi + "top artistlar" boshida).
+    expect(ids.filter((id) => artistOf(id) === 'D').length).toBeGreaterThanOrEqual(3);
+    expect(artistOf(ids[0])).toBe('D');
+    // Keyingi to'plam ham shu sessiyada (urug' saqlanadi).
+    expect((await next(bob, b.sessionId)).seed?.type).toBe('artist');
+    const gone = await prisma.artist.create({ data: { slug: `gone-${Date.now()}`, name: 'Gone', deletedAt: new Date() } });
+    const hidden = await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { seedArtistId: gone.id } });
+    expect([hidden.statusCode, hidden.json().code]).toEqual([404, 'ARTIST_NOT_FOUND']);
+    const two = await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { seedArtistId: artists.D.id, seedTrackId: artists.D.tracks[0] } });
+    expect(two.statusCode).toBe(400);
+    const denied = await http({ method: 'POST', url: '/oqim/start', headers: bearer(free.token), payload: { seedArtistId: artists.D.id } });
+    expect([denied.statusCode, denied.json().code]).toEqual([403, 'PREMIUM_REQUIRED']);
+  });
+
+  it('albomdan to\'lqin: seedAlbumId — albom ijrochilari oldinda; yashirin/noma\'lum albom — 404', async () => {
+    const past = new Date(Date.now() - 5 * 86_400_000);
+    const album = await prisma.album.create({
+      data: {
+        title: 'D albomi',
+        slug: `d-album-${Date.now()}`,
+        type: 'album',
+        status: 'published',
+        publishedAt: past,
+        rightsHolderType: 'artist',
+        ownerArtistId: artists.D.id,
+        releaseTracks: { create: artists.D.tracks.slice(0, 3).map((trackId, i) => ({ trackId, position: i + 1 })) },
+      },
+    });
+    const r = await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { settings: {}, seedAlbumId: album.id } });
+    expect(r.statusCode).toBe(200);
+    const b = oqimBatchSchema.parse(r.json());
+    expect(b.seed).toEqual({ type: 'album', id: album.id, title: 'D albomi' });
+    expect(b.tracks.length).toBeGreaterThan(0);
+    const ids = b.tracks.map((t) => t.id);
+    expect(ids.filter((id) => artistOf(id) === 'D').length).toBeGreaterThanOrEqual(2);
+    expect(new Set(ids.map(artistOf)).has('A')).toBe(false);
+    const draft = await prisma.album.create({ data: { title: 'Qoralama', slug: `draft-${Date.now()}`, type: 'album', status: 'draft', rightsHolderType: 'artist', ownerArtistId: artists.D.id } });
+    for (const id of [draft.id, randomUUID()]) {
+      const x = await http({ method: 'POST', url: '/oqim/start', headers: bearer(bob.token), payload: { seedAlbumId: id } });
+      expect([x.statusCode, x.json().code]).toEqual([404, 'ALBUM_NOT_FOUND']);
+    }
+    // Bepul dvigatel (radio) ham albom urug'ini qabul qiladi — o'sha nom bilan.
+    const radio = await http({ method: 'POST', url: '/radio', headers: bearer(free.token), payload: { seedType: 'album', seedId: album.id, limit: 5 } });
+    expect(radio.statusCode).toBe(200);
+    const rb = radioBatchSchema.parse(radio.json());
+    expect(rb.seed).toEqual({ type: 'album', id: album.id, title: 'D albomi' });
+    expect(rb.tracks.length).toBeGreaterThan(0);
+    const draftRadio = await http({ method: 'POST', url: '/radio', headers: bearer(free.token), payload: { seedType: 'album', seedId: draft.id } });
+    expect([draftRadio.statusCode, draftRadio.json().code]).toEqual([404, 'ALBUM_NOT_FOUND']);
+  });
+
+  it('to\'lqin marshruti: premium rejimida bepul — radio (source=radio); tuning_premium — oqim standart sozlama bilan, sozlash 403', async () => {
+    // premium: bepul foydalanuvchiga oqim yopiq, bepul radio dvigateli o'sha urug' bilan ishlaydi.
+    expect((await http({ method: 'POST', url: '/oqim/start', headers: bearer(free.token), payload: { seedTrackId: artists.C.tracks[0] } })).statusCode).toBe(403);
+    const radio = await http({ method: 'POST', url: '/radio', headers: bearer(free.token), payload: { seedType: 'track', seedId: artists.C.tracks[0], limit: 5 } });
+    expect(radio.statusCode).toBe(200);
+    const rb = radioBatchSchema.parse(radio.json());
+    const r = await http({ method: 'POST', url: '/plays', headers: bearer(free.token), payload: { events: [{ clientEventId: randomUUID(), trackId: rb.tracks[0].id, occurredAt: new Date(Date.now() - 60_000).toISOString(), durationListenedMs: 60_000, source: 'radio', skipped: false, isOffline: false }] } });
+    expect(r.statusCode).toBe(201);
+    expect((await prisma.playEvent.findFirstOrThrow({ where: { userId: free.id, trackId: rb.tracks[0].id } })).source).toBe('radio');
+    // tuning_premium: bepul — urug'li oqim standart sozlama bilan; sozlama bilan — 403.
+    await settings.set('oqim_access', 'tuning_premium');
+    const ok = await http({ method: 'POST', url: '/oqim/start', headers: bearer(free.token), payload: { settings: {}, seedArtistId: artists.C.id } });
+    expect([ok.statusCode, oqimBatchSchema.parse(ok.json()).seed?.type]).toEqual([200, 'artist']);
+    const tuned = await http({ method: 'POST', url: '/oqim/start', headers: bearer(free.token), payload: { settings: { moods: ['calm'] }, seedArtistId: artists.C.id } });
+    expect([tuned.statusCode, tuned.json().code]).toEqual([403, 'PREMIUM_REQUIRED']);
   });
 
   it('tinglash hodisasi source=oqim qabul qilinadi', async () => {
