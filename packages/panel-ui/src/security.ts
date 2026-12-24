@@ -27,6 +27,21 @@ export interface CspOptions {
   turnstile?: boolean;
   /** Xatolarni kuzatish (Sentry/GlitchTip) DSN manbasi — brauzer SDK hodisalarni shu manzilga yuboradi. */
   observabilityOrigin?: string | null;
+  /**
+   * Brauzer to'g'ridan-to'g'ri murojaat qiladigan storage (R2/S3 API) origin'lari: presigned PUT (yuklash,
+   * multipart) va presigned GET (yuklangan rasm/audio ko'rinishi). Odatda `parseOriginList(process.env.STORAGE_ORIGINS)`.
+   */
+  storageOrigins?: string[];
+}
+
+/** Vergul bilan ajratilgan URL ro'yxatidan origin'lar (noto'g'ri qiymatlar tashlab yuboriladi, takrorlar olib tashlanadi). */
+export function parseOriginList(value: string | undefined | null): string[] {
+  const out: string[] = [];
+  for (const raw of (value ?? '').split(',')) {
+    const o = origin(raw.trim());
+    if (o && o !== 'null' && !out.includes(o)) out.push(o);
+  }
+  return out;
 }
 
 function origin(url: string | undefined): string | null {
@@ -39,8 +54,9 @@ function origin(url: string | undefined): string | null {
 }
 
 /** Nonce asosidagi qat'iy CSP. `'strict-dynamic'` — faqat nonce'li skriptlar yuklagan skriptlarga ruxsat. */
-export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile, observabilityOrigin }: CspOptions): string {
+export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile, observabilityOrigin, storageOrigins = [] }: CspOptions): string {
   const api = origin(apiUrl);
+  const storage = storageOrigins.filter(Boolean);
   const cdn = origin(cdnUrl);
   const sentry = origin(observabilityOrigin ?? undefined);
   const cf = 'https://challenges.cloudflare.com';
@@ -50,10 +66,10 @@ export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile, observabilit
     // Recharts va Radix inline style atributlaridan foydalanadi; style nonce atributlarga ta'sir qilmaydi.
     'style-src': ["'self'", "'unsafe-inline'"],
     // i.ytimg.com — YouTube kliplar muqovasi (studio kliplar ro'yxati, admin moderatsiya).
-    'img-src': ["'self'", 'data:', 'blob:', 'https://i.ytimg.com', ...(cdn ? [cdn] : [])],
-    'media-src': ["'self'", 'blob:', ...(cdn ? [cdn] : [])],
+    'img-src': ["'self'", 'data:', 'blob:', 'https://i.ytimg.com', ...(cdn ? [cdn] : []), ...storage],
+    'media-src': ["'self'", 'blob:', ...(cdn ? [cdn] : []), ...storage],
     'font-src': ["'self'", 'data:'],
-    'connect-src': ["'self'", 'blob:', ...(api ? [api] : []), ...(cdn ? [cdn] : []), ...(turnstile ? [cf] : []), ...(sentry ? [sentry] : []), ...(isDev ? ['ws:', 'wss:'] : [])],
+    'connect-src': ["'self'", 'blob:', ...(api ? [api] : []), ...(cdn ? [cdn] : []), ...(turnstile ? [cf] : []), ...(sentry ? [sentry] : []), ...storage, ...(isDev ? ['ws:', 'wss:'] : [])],
     'frame-src': turnstile ? [cf] : ["'none'"],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],

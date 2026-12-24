@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AUTH_COOKIES, AUTH_HEADERS, AUTH_TRANSPORT_COOKIE } from '@zornavo/shared';
-import { ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER, REFRESH_COOKIE, TRANSPORT_COOKIE, TRANSPORT_HEADER, safeNextPath } from './security';
+import { ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER, REFRESH_COOKIE, TRANSPORT_COOKIE, TRANSPORT_HEADER, buildCsp, parseOriginList, safeNextPath } from './security';
 
 describe('auth kelishuvi (@zornavo/shared bilan bir xil)', () => {
   it('cookie va sarlavha nomlari shared konstantalaridan', () => {
@@ -60,5 +60,34 @@ describe('safeNextPath (open redirect)', () => {
   it('haqiqiy origin bilan ham faqat yo\'l qaytaradi', () => {
     expect(safeNextPath('/x?y=1', '/', 'https://leybl.zornavo.com')).toBe('/x?y=1');
     expect(safeNextPath('//leybl.zornavo.com.evil.com/', '/', 'https://leybl.zornavo.com')).toBe('/');
+  });
+});
+
+const directive = (csp: string, name: string) => csp.split('; ').find((d) => d === name || d.startsWith(`${name} `)) ?? '';
+
+describe('parseOriginList', () => {
+  it("vergul bilan ajratilgan URL'lardan origin'lar, noto'g'ri qiymatlar va takrorlar tashlanadi", () => {
+    expect(parseOriginList(' https://a.r2.cloudflarestorage.com/bucket/x , bad, https://a.r2.cloudflarestorage.com,http://localhost:9000')).toEqual([
+      'https://a.r2.cloudflarestorage.com',
+      'http://localhost:9000',
+    ]);
+    expect(parseOriginList(undefined)).toEqual([]);
+    expect(parseOriginList('')).toEqual([]);
+  });
+});
+
+describe('buildCsp — storageOrigins', () => {
+  it("storage origin'i connect-src, img-src va media-src ga qo'shiladi", () => {
+    const csp = buildCsp({ nonce: 'n', isDev: false, apiUrl: 'https://api.zornavo.com', cdnUrl: 'https://cdn.zornavo.com', storageOrigins: ['https://acc.r2.cloudflarestorage.com'] });
+    for (const d of ['connect-src', 'img-src', 'media-src']) {
+      expect(directive(csp, d)).toContain('https://acc.r2.cloudflarestorage.com');
+      expect(directive(csp, d)).toContain('https://cdn.zornavo.com');
+    }
+    expect(directive(csp, 'script-src')).not.toContain('r2.cloudflarestorage.com');
+  });
+
+  it("storageOrigins berilmasa CSP o'zgarmaydi", () => {
+    const csp = buildCsp({ nonce: 'n', isDev: false, apiUrl: 'https://api.zornavo.com' });
+    expect(csp).not.toContain('r2.cloudflarestorage.com');
   });
 });

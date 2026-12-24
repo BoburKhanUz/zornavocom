@@ -28,6 +28,11 @@ export function buildCsp(nonce: string, isDev: boolean): string {
   const youtubeThumbs = 'https://i.ytimg.com';
   // Xatolarni kuzatish: brauzer SDK hodisalarni DSN manbasiga yuboradi (build vaqtidagi NEXT_PUBLIC_SENTRY_DSN).
   const sentry = sentryDsnOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN) ?? '';
+  // Storage (R2/S3 API): avatar/murojaat ilovalari presigned PUT bilan to'g'ridan-to'g'ri yuklanadi. Vergul bilan.
+  const storage = (process.env.STORAGE_ORIGINS ?? '')
+    .split(',')
+    .map((u) => origin(u.trim()))
+    .filter((o) => o && o !== 'null');
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': [
@@ -38,10 +43,10 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     ],
     // Inline style atributlari (animatsiya, dinamik ranglar) uchun; skriptlardan farqli o'laroq XSS xavfi past
     'style-src': ["'self'", "'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'blob:', cdn, api, youtubeThumbs].filter(Boolean),
+    'img-src': ["'self'", 'data:', 'blob:', cdn, api, youtubeThumbs, ...storage].filter(Boolean),
     'font-src': ["'self'", 'data:'],
     'media-src': ["'self'", 'blob:', cdn].filter(Boolean),
-    'connect-src': ["'self'", api, cdn, turnstile, google, sentry, ...(isDev ? ['ws:', 'wss:'] : [])].filter(
+    'connect-src': ["'self'", api, cdn, turnstile, google, sentry, ...storage, ...(isDev ? ['ws:', 'wss:'] : [])].filter(
       Boolean,
     ),
     // Kirish provayderlari: Google Identity Services, Telegram Login Widget, Sign in with Apple JS.

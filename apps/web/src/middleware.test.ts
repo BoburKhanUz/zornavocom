@@ -33,3 +33,24 @@ describe('CSP — xatolarni kuzatish (Sentry/GlitchTip)', () => {
     expect(buildCsp('n', false)).not.toMatch(/glitchtip|sentry/);
   });
 });
+
+describe('CSP — storage (R2) va CDN', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("STORAGE_ORIGINS connect-src va img-src ga qo'shiladi (presigned PUT/GET)", () => {
+    vi.stubEnv('STORAGE_ORIGINS', 'https://acc.r2.cloudflarestorage.com/zornavo-uploads, not a url');
+    const csp = buildCsp('n', false);
+    const dir = (name: string) => csp.split('; ').find((d) => d.startsWith(`${name} `))!;
+    expect(dir('connect-src')).toContain('https://acc.r2.cloudflarestorage.com');
+    expect(dir('img-src')).toContain('https://acc.r2.cloudflarestorage.com');
+    expect(csp).not.toContain('zornavo-uploads');
+    expect(csp).not.toContain('not a url');
+  });
+
+  it('NEXT_PUBLIC_CDN_URL ishga tushish vaqtida media-src va connect-src ga tushadi', () => {
+    vi.stubEnv('NEXT_PUBLIC_CDN_URL', 'https://cdn.zornavo.com');
+    const csp = buildCsp('n', false);
+    expect(csp.split('; ').find((d) => d.startsWith('media-src '))).toContain('https://cdn.zornavo.com');
+    expect(csp.split('; ').find((d) => d.startsWith('connect-src '))).toContain('https://cdn.zornavo.com');
+  });
+});

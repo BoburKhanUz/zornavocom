@@ -1,26 +1,17 @@
 import { sentryDsnOrigin } from '@zornavo/shared';
 import { NextResponse, type NextRequest } from 'next/server';
-import { ACCESS_COOKIE, MOCK_SESSION_COOKIE, REFRESH_COOKIE, buildCsp, createNonce, securityHeaders } from '@zornavo/panel-ui/security';
+import { ACCESS_COOKIE, MOCK_SESSION_COOKIE, REFRESH_COOKIE, buildCsp, createNonce, parseOriginList, securityHeaders } from '@zornavo/panel-ui/security';
 import { readServerRuntimeConfig } from '@zornavo/panel-ui/env';
 import { MODE_COOKIE, canonicalHostRedirect, isLocalHost, modeFromHost, parseMode, resolveMode } from '@/lib/mode';
 
 const PUBLIC_PATHS = ['/login', '/access-denied', '/health'];
 const isDev = process.env.NODE_ENV !== 'production';
 
-/** Fayllar to'g'ridan-to'g'ri storage'ga yuklanadi (presigned PUT): uning origin(lar)i CSP connect-src'ga qo'shiladi. */
-function withUploadOrigins(csp: string): string {
-  const origins = (process.env.STUDIO_UPLOAD_ORIGINS ?? '')
-    .split(',')
-    .map((o) => {
-      try {
-        return new URL(o.trim()).origin;
-      } catch {
-        return null;
-      }
-    })
-    .filter((o): o is string => Boolean(o));
-  return origins.length ? csp.replace(/connect-src ([^;]*)/, (_m, v: string) => `connect-src ${v} ${origins.join(' ')}`) : csp;
-}
+/**
+ * Fayllar to'g'ridan-to'g'ri storage'ga yuklanadi (presigned PUT) va ko'rsatiladi (presigned GET): storage origin(lar)i
+ * CSP connect-src/img-src/media-src'ga qo'shiladi. STORAGE_ORIGINS (barcha panellar uchun umumiy) yoki eski nomi.
+ */
+const storageOrigins = () => parseOriginList(process.env.STORAGE_ORIGINS || process.env.STUDIO_UPLOAD_ORIGINS);
 
 export function middleware(req: NextRequest) {
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
@@ -40,7 +31,7 @@ export function middleware(req: NextRequest) {
   const rc = readServerRuntimeConfig();
   const useMocks = rc.useMocks;
   const nonce = createNonce();
-  const csp = withUploadOrigins(buildCsp({ nonce, isDev, apiUrl: rc.apiUrl, cdnUrl: rc.cdnUrl, turnstile: !!rc.turnstileSiteKey, observabilityOrigin: sentryDsnOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN) }));
+  const csp = buildCsp({ nonce, isDev, apiUrl: rc.apiUrl, cdnUrl: rc.cdnUrl, turnstile: !!rc.turnstileSiteKey, observabilityOrigin: sentryDsnOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN), storageOrigins: storageOrigins() });
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('x-studio-mode', mode);

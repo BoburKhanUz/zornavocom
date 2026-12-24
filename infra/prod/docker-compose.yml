@@ -71,6 +71,14 @@ x-next-env: &next-env
   # SSR so'rovlari API'ga ichki tarmoq orqali boradi; brauzer esa NEXT_PUBLIC_API_URL dan foydalanadi.
   API_INTERNAL_URL: http://api:4000
   NEXT_PUBLIC_API_URL: https://api.${DOMAIN:-zornavo.com}
+  # CSP (img-src/media-src/connect-src) va pleyer: HLS segmentlari va muqovalar CDN'dan (R2 custom domain).
+  # web NEXT_PUBLIC_CDN_URL ni, studio/admin CDN_URL ni o'qiydi. Bo'lmasa CSP CDN'ni bloklaydi.
+  NEXT_PUBLIC_CDN_URL: https://cdn.${DOMAIN:-zornavo.com}
+  CDN_URL: https://cdn.${DOMAIN:-zornavo.com}
+  # Brauzer fayllarni R2'ga presigned PUT bilan to'g'ridan-to'g'ri yuklaydi (studio audio, admin kreativlar,
+  # web murojaat ilovalari) va presigned GET bilan ko'radi — S3 API origin'i CSP'da bo'lishi shart.
+  # API S3_ENDPOINT bilan bir xil (path-style: https://<account>.r2.cloudflarestorage.com/<bucket>/...).
+  STORAGE_ORIGINS: https://${R2_ACCOUNT_ID:?}.r2.cloudflarestorage.com
   # Server tomoni (SSR) xatolari. Next ilovalari faqat `edge`/`observability` tarmog'ida (internetga chiqmaydi):
   # ichki GlitchTip DSN'i (http://<kalit>@glitchtip-web:8000/<loyiha>). Brauzer DSN'i — build arg NEXT_PUBLIC_SENTRY_DSN.
   SENTRY_DSN: ${SENTRY_DSN_WEB_SERVER:-${SENTRY_DSN_WEB:-}}
