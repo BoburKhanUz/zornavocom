@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils/cn';
+import { usePlayer } from '@/stores/player-instance';
 
 const KEY = 'zv-cookie-notice-v1';
 
@@ -13,6 +15,8 @@ const KEY = 'zv-cookie-notice-v1';
 export function CookieNotice() {
   const t = useTranslations('legal');
   const [open, setOpen] = useState(false);
+  // Mobil mini pleyer (navigatsiya ustida) ochiq bo'lsa xabar uning ustida turadi — pleyerni yopmasin.
+  const hasTrack = usePlayer((s) => s.index >= 0);
   useEffect(() => {
     try {
       setOpen(localStorage.getItem(KEY) !== '1');
@@ -33,7 +37,12 @@ export function CookieNotice() {
     <div
       role="region"
       aria-label={t('cookies')}
-      className="fixed inset-x-3 bottom-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+12px)] z-50 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-2xl border border-line bg-elevated/95 p-4 text-sm text-fg-2 shadow-2xl backdrop-blur md:bottom-[calc(var(--player-h)+16px)] print:hidden"
+      className={cn(
+        'fixed inset-x-3 z-50 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-2xl border border-line bg-elevated/95 p-4 text-sm text-fg-2 shadow-2xl backdrop-blur md:bottom-[calc(var(--player-h)+16px)] print:hidden',
+        hasTrack
+          ? 'bottom-[calc(var(--mobile-nav-h)+var(--mini-player-h)+env(safe-area-inset-bottom)+16px)]'
+          : 'bottom-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom)+12px)]',
+      )}
     >
       <p className="min-w-0 flex-1">
         {t('cookieNotice')}{' '}
