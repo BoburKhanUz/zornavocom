@@ -100,7 +100,7 @@ export default function SupportPage() {
   return (
     <>
       <PageHeader title={t('support.title')} description={t('support.subtitle')} actions={<Segmented label={t('cols.status')} value={filter} onChange={(v) => { setFilter(v); setActiveId(null); }} options={(['open', 'pending', 'resolved', 'all'] as const).map((s) => ({ value: s, label: s === 'all' ? t('common.all') : t(`status.${s}`) }))} />} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
         <Card className="self-start overflow-hidden">
           <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto">
             {q.isLoading && <li className="p-4"><Skeleton className="h-40" /></li>}

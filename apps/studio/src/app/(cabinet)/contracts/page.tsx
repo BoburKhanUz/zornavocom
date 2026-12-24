@@ -92,7 +92,7 @@ export default function ContractsPage() {
   return (
     <>
       <PageHeader title={t('contracts.title')} description={t('contracts.subtitle')} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <section aria-labelledby="pending-h">
           <h2 id="pending-h" className="mb-3 text-base font-semibold text-fg">{t('contracts.pending')}</h2>
           {q.isLoading ? (

@@ -29,7 +29,7 @@ export const uzGaps = {
     submittedAt: 'Yuborilgan', publishedAt: "E'lon qilingan", description: 'Tavsif',
     splitsTitle: '«{track}» — daromad ulushlari', splitsHint: "Trekdan tushgan daromad huquq egalari o'rtasida shu foizlarda taqsimlanadi. Jami 100% bo'lishi kerak.",
     holder: 'Huquq egasi', share: 'Ulush, %', addHolder: "Huquq egasi qo'shish", splitsTotal: 'Jami: {total}%', splitsSaved: 'Ulushlar saqlandi',
-    splitsDuplicate: "Bir huquq egasi ikki marta ko'rsatilgan", splitsAppendOnly: "Yangi ulushlar saqlangan paytdan amal qiladi; avvalgi oylar hisob-kitobi o'zgarmaydi.",
+    splitsDuplicate: "Bir huquq egasi ikki marta ko'rsatilgan", splitsAppendOnly: "Yangi ulushlar saqlangan paytdan amal qiladi; avvalgi oylar hisob-kitobi o'zgarmaydi.", splitsOwnerOnly: "Daromad bo'linishini faqat huquq egasi — leybl yoki artist profili egasi — o'zgartira oladi.",
     availabilityTitle: 'Tarqatish hududlari', availabilityHint: "Reliz qaysi davlatlarda tinglanishi mumkin. E'lon qilingan relizda o'zgarish darhol amal qiladi.",
     availabilityMode: 'Hudud', worldwide: 'Butun dunyo', onlyIn: 'Faqat tanlangan davlatlarda', exceptIn: 'Tanlangan davlatlardan tashqari',
     territories: 'Davlatlar', territoriesHint: "Ikki harfli davlat kodlari, vergul bilan ajrating (masalan: UZ, KZ, TJ)", territoriesInvalid: "Noto'g'ri kodlar: {codes}",

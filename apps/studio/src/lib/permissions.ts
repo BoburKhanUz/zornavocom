@@ -1,7 +1,7 @@
 /**
  * Studio ruxsat yordamchilari. UI faqat ko'rinishni boshqaradi — haqiqiy tekshiruv API'da.
  */
-import { PUBLISHER_SCOPE_ALL, PUBLISHER_SCOPE_INDEPENDENT, type ArtistLabelMembership, type LabelMemberRole, type PublisherScope, type ReleaseSummary, type Role } from '@zornavo/shared';
+import { PUBLISHER_SCOPE_ALL, PUBLISHER_SCOPE_INDEPENDENT, type ArtistLabelMembership, type LabelMemberRole, type PublisherScope, type ReleaseDetail, type ReleaseSummary, type Role, type StudioContextResponse } from '@zornavo/shared';
 import type { StudioMode } from './mode';
 
 export type StudioAction =
@@ -65,6 +65,20 @@ export function can(mode: StudioMode, ctx: StudioContext, action: StudioAction, 
   if (action === 'revenue.view') return !!ctx.artistLabels.find((x) => x.labelId === scope)?.permissions.canViewRevenue;
   if (action === 'payout.request' || action === 'bank.edit') return false;
   return true;
+}
+
+/**
+ * Daromad bo'linishini o'zgartirish mumkinmi (API `PolicyService.canControlRevenue` bilan bir xil qoida):
+ * leybl relizi (`publisherLabel`) — faqat shu leybl EGASI; artist relizi — artist profili EGASI (menejer emas)
+ * yoki artist bilan bog'langan leybl egasi. Aks holda API `403 SPLIT_OWNER_REQUIRED` qaytaradi.
+ * Kontekstda rollar ro'yxati bo'lmasa (eski API) — ruxsat beriladi, xato aniq matn bilan ko'rsatiladi.
+ */
+export function canEditSplits(ctx: Pick<StudioContextResponse, 'artist' | 'label' | 'artists' | 'labels'>, release: Pick<ReleaseDetail, 'publisherLabel' | 'primaryArtist'>): boolean {
+  const labels = ctx.labels ?? (ctx.label ? [ctx.label] : []);
+  if (release.publisherLabel) return labels.some((l) => l.id === release.publisherLabel!.id && l.role === 'owner');
+  const artistRole = ctx.artists?.find((a) => a.id === release.primaryArtist.id)?.role ?? (!ctx.artists && ctx.artist?.id === release.primaryArtist.id ? 'owner' : null);
+  if (artistRole) return artistRole === 'owner';
+  return labels.some((l) => l.role === 'owner');
 }
 
 /** Yuklash ustasidagi "Kim nashr qiladi?" variantlari: null — mustaqil, so'ng yuklashga ruxsat bergan faol leybllar. */

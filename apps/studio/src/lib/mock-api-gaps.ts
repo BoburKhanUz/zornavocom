@@ -4,7 +4,8 @@
  */
 import type { ArtistClaim, Balance, ItemStats, LabelProfile, MyInvitation, PayoutRequestInfo, ReleaseDetail, ReleaseSummary, Revision, StudioApplication, StudioTrack } from '@zornavo/shared';
 import { mockDelay, mockError } from '@zornavo/panel-ui';
-import { LABEL, LABEL_SHARQ, MOCK_LEFT_LABELS, mid, mockCatalog, type Persona } from './mock-data';
+import { LABEL, LABEL_SHARQ, MOCK_LEFT_LABELS, mid, mockCatalog, mockContext, type Persona } from './mock-data';
+import { canEditSplits } from './permissions';
 import type { StudioGapsApi } from './api-gaps';
 
 /** Mock trek id: reliz id'sidan hosil qilingan UUID ko'rinishidagi qiymat. */
@@ -177,8 +178,10 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
           t.id === tId ? { ...t, lyrics: [{ language: body.language, plainText: body.plainText ?? null, syncedLrc: body.syncedLrc ?? null, lineCount: body.syncedLrc ? body.syncedLrc.split('\n').filter((l) => /^\[\d/.test(l)).length : 0, updatedAt: new Date().toISOString() }] } : t,
         ),
       })),
-    saveSplits: (rid, tId, splits) =>
-      mutate(rid, (r) => ({
+    saveSplits: async (rid, tId, splits) => {
+      // API kabi: faqat huquq egasining egasi (leybl egasi / artist profili egasi).
+      if (!canEditSplits(mockContext(persona(), false), await load(rid))) return mockError(403, 'SPLIT_OWNER_REQUIRED', 'Only the rights holder owner can change splits');
+      return mutate(rid, (r) => ({
         ...r,
         tracks: r.tracks.map((t) =>
           t.id === tId
@@ -196,7 +199,8 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
               }
             : t,
         ),
-      })),
+      }));
+    },
     setAvailability: (rid, body) => mutate(rid, (r) => ({ ...r, availability: body ? { mode: body.mode, territories: body.territories, startsAt: body.startsAt ?? null, endsAt: body.endsAt ?? null } : null })),
     revisions: async (rid) => mockDelay(revisions.get(rid) ?? []),
     createAlbumRevision: async (rid) => {

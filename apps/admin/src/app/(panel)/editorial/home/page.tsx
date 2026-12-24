@@ -39,7 +39,7 @@ export default function HomeLayoutPage() {
         <Segmented label={t('home.locale')} value={loc} onChange={setLoc} options={LOCALES.map((l) => ({ value: l, label: LOCALE_LABELS[l].short }))} />
         {dirty && <Badge tone="warning" dot>{t('home.unsaved')}</Badge>}
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHeader title={LOCALE_LABELS[loc].name} description={t('home.drag')} />
           <CardBody>

@@ -51,7 +51,7 @@ export default function IpPage() {
         </Card>
       )}
       {st && !st.yourIpAllowed && st.entries > 0 && <Callout tone="warning" className="mb-4">{t('xSecurity.addYourIp', { ip: st.yourIp ?? '—' })}</Callout>}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <ul className="divide-y divide-line">
             {q.isLoading && <li className="p-4"><Skeleton className="h-24" /></li>}

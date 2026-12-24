@@ -176,6 +176,8 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
   "status": {
     "calculated": "Ҳисобланган",
     "declined": "Рад этилди",
+    "accepted": "Қабул қилинган",
+    "revoked": "Бекор қилинган",
     "draft": "Қоралама",
     "processing": "Қайта ишланмоқда",
     "in_review": "Модерацияда",
@@ -1116,6 +1118,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "splitsSaved": "Улушлар сақланди",
     "splitsDuplicate": "Бир ҳуқуқ эгаси икки марта кўрсатилган",
     "splitsAppendOnly": "Янги улушлар сақланган пайтдан амал қилади; аввалги ойлар ҳисоб-китоби ўзгармайди.",
+    "splitsOwnerOnly": "Даромад бўлинишини фақат ҳуқуқ эгаси — лейбл ёки артист профили эгаси — ўзгартира олади.",
     "availabilityTitle": "Тарқатиш ҳудудлари",
     "availabilityHint": "Релиз қайси давлатларда тингланиши мумкин. Эълон қилинган релизда ўзгариш дарҳол амал қилади.",
     "availabilityMode": "Ҳудуд",

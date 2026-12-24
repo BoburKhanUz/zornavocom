@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Download, FolderPlus, Lock, Play, RefreshCw, Send, ShieldCheck, Wallet } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, Field, Input, KpiCard, PageHeader, Select, Skeleton, Stepper, StatusBadge, formatCompact, formatDateTime, formatNumber, formatUzs, toast } from '@zornavo/panel-ui';
+import { Badge, Button, Card, CardBody, CardHeader, Field, Input, KpiCard, PageHeader, Select, Skeleton, Stepper, StatusBadge, formatCompact, formatDateTime, formatNumber, formatUzs, toast, formatPercent } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
@@ -147,7 +147,7 @@ export function RealRoyalties() {
                         <tr key={s.id}>
                           <td className="px-5 py-2.5"><button type="button" className="font-medium text-fg underline-offset-2 hover:text-accent hover:underline" onClick={() => setStatement(s.id)}>{s.holderName}</button> <Badge className="ml-1">{t(`xRoyalty.holderTypes.${s.holderType}`)}</Badge></td>
                           <td className="px-3 py-2.5 text-right">{formatNumber(s.countedPlays + s.heldPlays, locale)}</td>
-                          <td className="hidden px-3 py-2.5 text-right text-fg-muted sm:table-cell">{(s.sharePpm / 10_000).toFixed(2)}%</td>
+                          <td className="hidden px-3 py-2.5 text-right text-fg-muted sm:table-cell">{formatPercent(s.sharePpm / 1_000_000, locale, 2)}</td>
                           <td className="whitespace-nowrap px-4 py-2.5 text-right sm:px-5">{formatUzs(minorToUzs(s.amountMinor), locale)}{s.heldAmountMinor !== '0' && <span className="block text-xs text-amber-300">{t('xRoyalty.held')}: {formatUzs(minorToUzs(s.heldAmountMinor), locale)}</span>}</td>
                         </tr>
                       ))}

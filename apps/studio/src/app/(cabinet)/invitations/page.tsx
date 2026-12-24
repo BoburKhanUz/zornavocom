@@ -90,6 +90,13 @@ function InvitationsInner() {
   const onError = (e: unknown) => {
     const code = errorCode(e);
     toast.error(code === 'ARTIST_OWNER_REQUIRED' || code === 'ARTIST_REQUIRED' ? t('invitationsX.needArtist') : errorMessage(t, e));
+    // 409 INVITATION_NOT_PENDING: taklif boshqa qurilmada qabul/rad qilingan, bekor qilingan yoki muddati o'tgan —
+    // dialog yopiladi va ro'yxat yangilanadi (eskirgan "Qabul qilish" tugmasi qolmaydi).
+    if (code === 'INVITATION_NOT_PENDING') {
+      setConfirm(null);
+      void qc.invalidateQueries({ queryKey: ['my-invitations'] });
+      void qc.invalidateQueries({ queryKey: ['invitation-token'] });
+    }
   };
   const respond = useMutation({
     mutationFn: ({ inv, accept }: { inv: MyInvitation; accept: boolean }) => (accept ? api.acceptInvitation(inv.id, inv.type === 'artist' ? ctx.artist?.id : undefined) : api.declineInvitation(inv.id)),

@@ -484,7 +484,7 @@ export function ReleaseWizard() {
         <Stepper steps={steps} current={step} completed={new Set([...visited].filter((i) => errors[i].length === 0 && i !== step))} onStepClick={go} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
           <CardBody className="sm:p-6">
             {/* 1. Turi */}

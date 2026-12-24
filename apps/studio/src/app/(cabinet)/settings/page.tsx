@@ -61,7 +61,7 @@ function TwoFactor() {
         {codes && <RecoveryCodesList codes={codes} product="Studio" onDone={() => setCodes(null)} />}
         {ctx.totpEnabled && !setup && !codes && <RecoveryCodesCard load={loadRecovery} regenerate={regenerateRecovery} product="Studio" locale={locale} />}
         {setup ? (
-          <div className="grid gap-6 sm:grid-cols-[auto_1fr]">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_minmax(0,1fr)]">
             <div className="flex flex-col items-center gap-2">
               <p className="self-start text-sm font-medium text-fg sm:hidden">{t('settings.scanQr')}</p>
               {qr ? <img src={qr} alt="QR" width={200} height={200} className="rounded-lg" /> : <Skeleton className="size-[200px]" />}

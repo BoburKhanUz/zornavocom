@@ -74,8 +74,9 @@ function Shell({ children }: { children: ReactNode }) {
         <>
           <LocaleSwitcher />
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-11 items-center gap-2 rounded-lg px-1.5 hover:bg-bg-hover sm:pr-3" aria-label={t('common.account')}>
+            <DropdownMenuTrigger className="flex h-11 items-center gap-2 rounded-lg px-1.5 hover:bg-bg-hover sm:pr-3">
               <Avatar name={me.displayName} size={32} />
+              <span className="sr-only sm:hidden">{t('common.account')}</span>
               <span className="hidden min-w-0 text-left sm:block">
                 <span className="block max-w-40 truncate text-sm font-semibold leading-tight text-fg">{me.displayName}</span>
                 <span className="block text-xs leading-tight text-fg-subtle">{roleLabel}</span>
@@ -101,13 +102,31 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-export default function PanelLayout({ children }: { children: ReactNode }) {
+/**
+ * Qayta tasdiqlash: xodimda 2FA doim yoqilgan (kirish TOTP'siz ochilmaydi) — autentifikator kodi yoki
+ * "Tiklash kodi bilan tasdiqlash" (bir martalik zaxira kod; API uni `totp` usulida qabul qiladi).
+ */
+function StepUp({ children }: { children: ReactNode }) {
   const api = getApi();
+  const { me } = useSession();
+  return (
+    <StepUpProvider
+      method="totp"
+      mock={publicEnv.useMocks}
+      verify={(code, action) => api.stepUp(code, action, 'totp')}
+      verifyRecovery={me.totpEnabled ? (code, action) => api.stepUp(code, action, 'recovery') : undefined}
+    >
+      {children}
+    </StepUpProvider>
+  );
+}
+
+export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <SessionGate>
-      <StepUpProvider method="totp" mock={publicEnv.useMocks} verify={(code, action) => api.stepUp(code, action)}>
+      <StepUp>
         <Shell>{children}</Shell>
-      </StepUpProvider>
+      </StepUp>
     </SessionGate>
   );
 }

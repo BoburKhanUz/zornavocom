@@ -68,6 +68,11 @@ export default function AdminsPage() {
     const code = r?.code ?? id;
     return (BUILTIN_ADMIN_ROLES as readonly string[]).includes(code) ? t(`roles.${code as BuiltinAdminRole}`) : (r?.name ?? id);
   };
+  // API qoidasi: super adminni faqat super admin o'chira oladi (SUPER_ADMIN_REQUIRED) — boshqalarga tugma ko'rsatilmaydi.
+  // `me.roleIds` — rol kodlari (GET /admin/me); jadval qatorlarida — rol id'lari (real API'da UUID).
+  const isSuperRole = (id: string) => id === 'super_admin' || (roles.data?.find((x) => x.id === id) as { code?: string } | undefined)?.code === 'super_admin';
+  const meSuper = me.roleIds.includes('super_admin');
+  const canDisable = (a: AdminAccountRow) => meSuper || !a.roleIds.some(isSuperRole);
   const roleOptions = (roles.data ?? []).map((r) => ({ value: r.id, label: roleLabel(r.id) }));
   const selectedRole = role || roleOptions.find((o) => o.label === t('roles.moderator'))?.value || roleOptions[0]?.value || '';
   const sendInvite = async () => {
@@ -105,7 +110,7 @@ export default function AdminsPage() {
             {a.totp
               ? <Button size="sm" variant="ghost" disabled={busy === a.id} onClick={() => { setReset(a); setResetReason(''); }}><RotateCcw /> {t('xGaps.staffMfa.reset')}</Button>
               : <Button size="sm" variant="secondary" loading={busy === a.id} onClick={() => void issueToken(a)}><KeyRound /> {t('xGaps.staffMfa.issue')}</Button>}
-            <Button size="sm" variant="danger-ghost" onClick={() => setDisable(a)}><UserMinus /> {t('admins.disable')}</Button>
+            {canDisable(a) && <Button size="sm" variant="danger-ghost" onClick={() => setDisable(a)}><UserMinus /> {t('admins.disable')}</Button>}
           </span>
         )}
       />

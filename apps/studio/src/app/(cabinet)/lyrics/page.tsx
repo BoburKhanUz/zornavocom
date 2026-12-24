@@ -229,7 +229,7 @@ function LyricsInner() {
       {partial && <Callout tone="warning" className="mb-4">{t('lyricsX.partialSync', { done, total: lines.length })}</Callout>}
       {!src && <Callout tone="info" className="mb-4">{t('lyricsX.audioHint')}</Callout>}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <CardBody className="flex flex-col gap-5">

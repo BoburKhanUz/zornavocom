@@ -11,6 +11,7 @@ import { normalizeRecoveryCode } from './recovery-codes';
 import { useI18n } from '../i18n/provider';
 import { TooltipProvider } from './menu';
 import { setOverloadedHandler, setStepUpHandler } from '../lib/api';
+import { apiErrorText } from '../lib/validation-text';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -60,11 +61,30 @@ export function toastUndo(message: string, undoLabel: string, onUndo: () => void
 }
 export { toast };
 
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel, onConfirm, danger = true, requireText, children, loading }: { open: boolean; onOpenChange: (o: boolean) => void; title: ReactNode; description?: ReactNode; confirmLabel: string; cancelLabel: string; onConfirm: () => void; danger?: boolean; requireText?: string; children?: ReactNode; loading?: boolean }) {
+/**
+ * Tasdiqlash dialogi. `onConfirm` Promise qaytarsa: bajarilguncha tugma "yuklanmoqda" holatida (ikki marta bosish
+ * bo'lmaydi) va rad etilsa (API xatosi) — lokalizatsiya qilingan toast; dialog ochiq qoladi.
+ */
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel, onConfirm, danger = true, requireText, children, loading }: { open: boolean; onOpenChange: (o: boolean) => void; title: ReactNode; description?: ReactNode; confirmLabel: string; cancelLabel: string; onConfirm: () => unknown; danger?: boolean; requireText?: string; children?: ReactNode; loading?: boolean }) {
+  const { t } = useI18n();
   const [typed, setTyped] = useState('');
+  const [pending, setPending] = useState(false);
   useEffect(() => {
     if (!open) setTyped('');
   }, [open]);
+  const confirm = async () => {
+    if (pending) return;
+    const result = onConfirm();
+    if (!result || typeof (result as Promise<unknown>).then !== 'function') return;
+    setPending(true);
+    try {
+      await result;
+    } catch (e) {
+      toast.error(apiErrorText(t as never, e));
+    } finally {
+      setPending(false);
+    }
+  };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -75,7 +95,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               {cancelLabel}
             </Button>
-            <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading} disabled={!!requireText && typed !== requireText}>
+            <Button variant={danger ? 'danger' : 'primary'} onClick={() => void confirm()} loading={loading || pending} disabled={!!requireText && typed !== requireText}>
               {confirmLabel}
             </Button>
           </>

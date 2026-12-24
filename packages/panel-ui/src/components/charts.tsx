@@ -161,15 +161,18 @@ export function DonutChart({ items, title, valueFormat }: { items: { label: stri
   return (
     <div className="flex items-center gap-6">
       <div className="size-32 shrink-0" role="img" aria-label={title}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie data={items} dataKey="value" nameKey="label" innerRadius="62%" outerRadius="100%" paddingAngle={2} stroke="#121214" strokeWidth={2} isAnimationActive={false}>
-              {items.map((_, i) => (
-                <Cell key={i} fill={SERIES_COLORS[i % SERIES_COLORS.length]} />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
+        {/* Recharts sektorlari role="img" bilan chiqadi (axe svg-img-alt) — ma'lumot yonidagi ro'yxatda, grafik AT'dan yashirin. */}
+        <div className="size-full" aria-hidden>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={items} dataKey="value" nameKey="label" rootTabIndex={-1} innerRadius="62%" outerRadius="100%" paddingAngle={2} stroke="#121214" strokeWidth={2} isAnimationActive={false}>
+                {items.map((_, i) => (
+                  <Cell key={i} fill={SERIES_COLORS[i % SERIES_COLORS.length]} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
       </div>
       <ul className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
         {items.map((it, i) => (

@@ -187,11 +187,12 @@ export function AppShell({
             type="button"
             onClick={() => setCmdOpen(true)}
             className="ml-auto flex h-10 items-center gap-2 rounded-lg border border-line bg-bg-raised px-3 text-sm text-fg-subtle hover:border-line-strong hover:text-fg-muted max-sm:size-11 max-sm:justify-center max-sm:px-0 sm:w-72 lg:ml-0"
-            aria-label={t('common.commandHint')}
           >
-            <Search className="size-4 shrink-0" />
+            {/* Nom ko'rinadigan matndan olinadi (WCAG 2.5.3 label-in-name); mobil — faqat ikonka, nom sr-only. */}
+            <Search className="size-4 shrink-0" aria-hidden />
+            <span className="sr-only sm:hidden">{t('common.commandHint')}</span>
             <span className="hidden flex-1 text-left sm:inline">{t('common.commandHint')}…</span>
-            <span className="hidden gap-0.5 sm:flex">
+            <span className="hidden gap-0.5 sm:flex" aria-hidden>
               <Kbd>⌘</Kbd>
               <Kbd>K</Kbd>
             </span>

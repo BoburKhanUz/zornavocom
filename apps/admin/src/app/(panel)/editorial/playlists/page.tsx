@@ -39,7 +39,7 @@ export default function PlaylistsPage() {
   return (
     <>
       <PageHeader title={t('playlists.title')} description={t('playlists.subtitle')} actions={<Button variant="secondary" onClick={() => void create()}><Plus /> {t('playlists.new')}</Button>} />
-      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[280px_minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] 2xl:grid-cols-[280px_minmax(0,1fr)_340px]">
         <Card className="self-start overflow-hidden">
           <ul className="divide-y divide-line">
             {lists.isLoading && <li className="p-4"><Skeleton className="h-24" /></li>}

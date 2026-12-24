@@ -32,3 +32,19 @@ export function apiValidationText(t: (k: never, vars?: never) => string, e: unkn
   }
   return null;
 }
+
+/**
+ * Har qanday API xatosining foydalanuvchi matni (panel umumiy komponentlari uchun): validatsiya kodi →
+ * `apiErrors.<KOD>` (ikkala panel lug'atida @zornavo/shared API_ERROR_MESSAGES) → `common.error`.
+ */
+export function apiErrorText(t: (k: never, vars?: never) => string, e: unknown): string {
+  const tt = t as unknown as Translate;
+  const validation = apiValidationText(t, e);
+  if (validation) return validation;
+  if (e instanceof ApiRequestError && e.code) {
+    const key = `apiErrors.${e.code}`;
+    const msg = tt(key);
+    if (msg && msg !== key) return msg;
+  }
+  return tt('common.error');
+}
