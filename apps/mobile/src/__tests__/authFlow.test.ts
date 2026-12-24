@@ -153,6 +153,56 @@ describe('token refresh', () => {
     expect(await ctx.tokens.get()).toBeNull();
   });
 
+  it('does not replay an already rotated refresh token after a late 401', async () => {
+    const tokens = createMemoryTokenStore();
+    await tokens.set({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 900, expiresAt: Date.now() + 900_000 });
+    const ended: string[] = [];
+    let refreshCalls = 0;
+    let rotated!: () => void;
+    const rotatedP = new Promise<void>((r) => (rotated = r));
+    let staleCalls = 0;
+    const client = createApiClient({
+      tokenStore: tokens,
+      onSessionEnd: (r) => ended.push(r),
+      transport: async (req) => {
+        if (req.path === '/auth/refresh') {
+          refreshCalls += 1;
+          const used = (req.body as { refreshToken: string }).refreshToken;
+          if (used !== 'r1' || refreshCalls > 1) return { status: 401, body: { statusCode: 401, code: 'REFRESH_TOKEN_REUSED', message: 'reused' } };
+          setTimeout(rotated, 0);
+          return { status: 200, body: { accessToken: 'a2', refreshToken: 'r2', expiresIn: 900 } };
+        }
+        if (req.headers.Authorization === 'Bearer a1') {
+          staleCalls += 1;
+          // B so'rovining 401 javobi A tokenni aylantirib bo'lgandan keyin keladi.
+          if (staleCalls === 2) await rotatedP;
+          return { status: 401, body: { statusCode: 401, code: 'UNAUTHORIZED', message: 'expired' } };
+        }
+        return { status: 200, body: { ok: true } };
+      },
+    });
+    await expect(Promise.all([client.get('/a'), client.get('/b')])).resolves.toEqual([{ ok: true }, { ok: true }]);
+    expect(refreshCalls).toBe(1);
+    expect(ended).toEqual([]);
+    expect((await tokens.get())?.refreshToken).toBe('r2');
+  });
+
+  it('keeps the session and maps offline refresh failures to NETWORK_ERROR', async () => {
+    const tokens = createMemoryTokenStore();
+    await tokens.set({ accessToken: 'a', refreshToken: 'r', expiresIn: 900, expiresAt: 0 });
+    const ended: string[] = [];
+    const client = createApiClient({
+      transport: async () => {
+        throw new TypeError('Network request failed');
+      },
+      tokenStore: tokens,
+      onSessionEnd: (r) => ended.push(r),
+    });
+    await expect(client.get('/me', { auth: 'required' })).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(ended).toEqual([]);
+    expect(await tokens.get()).not.toBeNull();
+  });
+
   it('does not send requests that require auth without tokens', async () => {
     const ctx = setup();
     await expect(ctx.client.get('/me', { auth: 'required' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
