@@ -48,7 +48,7 @@ jobs:
           --health-retries 20
     env:
       NODE_ENV: test
-      APP_ENV: ci
+      APP_ENV: test # env.schema: local | test | staging | production
       DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
       DIRECT_DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
       REDIS_URL: redis://localhost:6379

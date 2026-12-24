@@ -14,9 +14,18 @@ export async function ensureWorkerTestDb(baseUrl: string): Promise<string> {
   const admin = new URL(baseUrl);
   admin.pathname = '/postgres';
   const client = new PrismaClient({ datasources: { db: { url: admin.toString() } } });
+  const exists = async () =>
+    Boolean((await client.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM pg_database WHERE datname = $1`, dbName))[0]?.n);
   try {
-    const rows = await client.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM pg_database WHERE datname = $1`, dbName);
-    if (!rows[0]?.n) await client.$executeRawUnsafe(`CREATE DATABASE "${dbName}"`);
+    if (!(await exists())) {
+      try {
+        await client.$executeRawUnsafe(`CREATE DATABASE "${dbName}"`);
+      } catch (err) {
+        // Jest bir nechta int-spec faylini parallel worker'larda ishga tushiradi: tekshiruv va CREATE orasida boshqa
+        // fayl bazani yaratib ulgurishi mumkin (23505 / 42P04). Baza endi bor bo'lsa — xato emas.
+        if (!(await exists())) throw err;
+      }
+    }
   } finally {
     await client.$disconnect();
   }
