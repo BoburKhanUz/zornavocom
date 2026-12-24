@@ -45,7 +45,7 @@ export function PlayerCover({
       className={cn('group relative shrink-0 overflow-hidden rounded-md shadow-lg', className)}
       transition={{ type: 'spring', stiffness: 300, damping: 34 }}
     >
-      <CoverImage src={track.coverUrl} alt="" className="size-full" rounded="md" />
+      <CoverImage src={track.coverUrl} alt="" className="size-full" rounded="md" priority />
       <span className="absolute inset-0 hidden items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 md:flex">
         <ChevronUp className="size-6" aria-hidden />
       </span>

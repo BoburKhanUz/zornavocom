@@ -38,6 +38,7 @@ import {
   videoSummarySchema,
   videoViewResultSchema,
 } from '@zornavo/shared';
+import { withAlbumCover } from '@/lib/utils/track-cover';
 import { z, type ZodType, type ZodTypeDef } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
 import { readCookie } from '../utils/cookies';
@@ -351,7 +352,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       ]);
       return { ...detail, related: detail.related.length ? detail.related : (related?.artists ?? []) };
     },
-    album: (albumId) => request(EP.album(albumId), { schema: albumDetailSchema }),
+    album: async (albumId) => withAlbumCover(await request(EP.album(albumId), { schema: albumDetailSchema })),
     // Foydalanuvchi pleylistlari `/playlists/:id`, tahririyat to'plamlari `/collections/:id` (discovery).
     // UI bitta `/playlist/:id` sahifasidan foydalanadi: 404 bo'lsa to'plam sifatida so'raladi.
     playlist: async (playlistId) => {
