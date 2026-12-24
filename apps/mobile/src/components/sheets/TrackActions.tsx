@@ -136,6 +136,7 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
           label={downloaded ? t('downloads.remove') : t('downloads.download')}
           hint={downloading ? '…' : undefined}
           onPress={run(() => {
+            if (downloading) return;
             useLibrary.getState().pushTrackCache(track);
             useDownloads
               .getState()
