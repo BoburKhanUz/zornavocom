@@ -46,7 +46,7 @@
       "cancelled": "Bekor qilindi"
     },
     "requestedAt": "Soʻralgan: {date}",
-    "availableUntil": "{date} gacha yuklab olish mumkin",
+    "availableUntil": "{date}gacha yuklab olish mumkin",
     "expired": "Muddati tugagan",
     "download": "Yuklab olish",
     "deleteTitle": "Hisobni oʻchirish",
@@ -233,7 +233,7 @@
     "openProfile": "Profilni ochish",
     "copyLink": "Havolani nusxalash",
     "copied": "Havola nusxalandi",
-    "cooldown": "Nomni keyingi marta {date} dan keyin oʻzgartirish mumkin",
+    "cooldown": "Nomni keyingi marta {date}dan keyin oʻzgartirish mumkin",
     "rules": "Nomni {days} kunda bir marta oʻzgartirish mumkin. Eski nom {count} kun davomida yangi profilingizga yoʻnaltiriladi.",
     "rulesNoCooldown": "Eski nom {count} kun davomida yangi profilingizga yoʻnaltiriladi."
   }

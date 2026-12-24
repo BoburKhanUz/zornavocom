@@ -531,7 +531,7 @@
   "notifications": {
     "legal_update": {
       "title": "Hujjat yangilanmoqda: {document}",
-      "body": "«{document}» ning yangi tahriri {date} dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing."
+      "body": "«{document}»ning yangi tahriri {date}dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing."
     },
     "fallback": "Yangi bildirishnoma",
     "new_release": {
@@ -568,7 +568,7 @@
     },
     "subscription_renewed": {
       "title": "Obuna yangilandi",
-      "body": "Premium obunangiz {date} gacha uzaytirildi."
+      "body": "Premium obunangiz {date}gacha uzaytirildi."
     },
     "subscription_expiring": {
       "title": "Obuna tugamoqda",
@@ -806,8 +806,8 @@
     "languageUzCyrl": "oʻzbek (kirill)",
     "languageRu": "rus",
     "languageEn": "ingliz",
-    "upcoming": "Yangi tahrir ({version}) {date} dan kuchga kiradi. Shu sanagacha quyidagi matn amal qiladi.",
-    "bannerUpcoming": "«{title}» yangilanmoqda: yangi tahrir {date} dan kuchga kiradi.",
+    "upcoming": "Yangi tahrir ({version}) {date}dan kuchga kiradi. Shu sanagacha quyidagi matn amal qiladi.",
+    "bannerUpcoming": "«{title}» yangilanmoqda: yangi tahrir {date}dan kuchga kiradi.",
     "bannerMore": "Batafsil",
     "bannerDismiss": "Yopish",
     "bannerAcceptRequired": "Foydalanish shartlari yoki Maxfiylik siyosati yangilandi. Davom etish uchun tanishib chiqing va rozilik bildiring.",
@@ -984,7 +984,7 @@
     "publicPlaylistsCount": "{count, plural, other {# ommaviy pleylist}}",
     "publicPlaylists": "Ommaviy pleylistlar",
     "noPublicPlaylists": "Ommaviy pleylist yoʻq",
-    "memberSince": "{date} dan beri ZoʻrNavo’da",
+    "memberSince": "{date}dan beri ZoʻrNavo’da",
     "share": "Ulashish",
     "linkCopied": "Havola nusxalandi",
     "shareFailed": "Ulashib boʻlmadi",
