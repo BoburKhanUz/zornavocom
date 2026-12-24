@@ -8,7 +8,7 @@ export const oqimUz = {
   access: 'Kirish rejimi',
   accessHint: "«Hamma bepul» rejimi yoqilsa, amalda hammaga ochiq bo'ladi",
   accessModes: {
-    premium: 'Faqat Premium',
+    premium: "Faqat Premium (bepul — oddiy radio-to'lqin)",
     tuning_premium: 'Bepul — standart oqim, sozlash Premium',
     all: 'Hammaga ochiq',
   },
@@ -59,7 +59,7 @@ export const oqimRu: DeepStrings<typeof oqimUz> = {
   access: 'Режим доступа',
   accessHint: 'При включённом режиме «всё бесплатно» поток фактически открыт всем',
   accessModes: {
-    premium: 'Только Premium',
+    premium: 'Только Premium (бесплатно — обычная радиоволна)',
     tuning_premium: 'Бесплатно — стандартный поток, настройка в Premium',
     all: 'Открыт всем',
   },
@@ -110,7 +110,7 @@ export const oqimEn: DeepStrings<typeof oqimUz> = {
   access: 'Access mode',
   accessHint: 'When "everything free" mode is on, the stream is effectively open to everyone',
   accessModes: {
-    premium: 'Premium only',
+    premium: 'Premium only (free users get the basic radio wave)',
     tuning_premium: 'Free default stream, tuning with Premium',
     all: 'Open to everyone',
   },
