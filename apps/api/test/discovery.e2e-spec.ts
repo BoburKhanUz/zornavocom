@@ -477,7 +477,10 @@ describe('Kashfiyot (discovery)', () => {
       expect(kr.tracks.every((t) => !t.explicit)).toBe(true);
       expect((await http({ method: 'POST', url: '/radio', headers: bearer(kid.token), payload: { seedType: 'track', seedId: c.t3 } })).statusCode).toBe(404);
       expect((await http({ method: 'POST', url: '/radio', headers: bearer(alice.token), payload: { seedType: 'track', seedId: c.t5 } })).statusCode).toBe(404);
-      expect((await http({ method: 'POST', url: '/radio', headers: bearer(alice.token), payload: { seedType: 'album', seedId: c.albumA } })).statusCode).toBe(400);
+      // Albom — bepul "To'lqin" dvigateli urug'i (oqim huquqi bo'lmaganda klient shuni ishlatadi); noma'lum tur — 400.
+      const albumRadio = await http({ method: 'POST', url: '/radio', headers: bearer(alice.token), payload: { seedType: 'album', seedId: c.albumA } });
+      expect([albumRadio.statusCode, albumRadio.json().seed?.type]).toEqual([200, 'album']);
+      expect((await http({ method: 'POST', url: '/radio', headers: bearer(alice.token), payload: { seedType: 'playlist', seedId: c.albumA } })).statusCode).toBe(400);
       expect((await http({ method: 'POST', url: '/radio', headers: bearer(alice.token), payload: { seedType: 'track', seedId: c.t1, limit: 500 } })).statusCode).toBe(400);
     });
 
