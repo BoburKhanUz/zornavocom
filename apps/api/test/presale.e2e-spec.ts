@@ -361,8 +361,8 @@ describe('Erta tinglash (presale)', () => {
     const r1 = await jobs.sweep();
     expect(r1.reminded24).toBe(2);
     expect((await jobs.sweep()).reminded24).toBe(0);
-    expect(await prisma.notification.count({ where: { userId: buyer.id, titleKey: 'notifications.presale.premiere24hBuyer' } })).toBe(1);
-    expect(await prisma.notification.count({ where: { userId: other.id, titleKey: 'notifications.presale.premiere24h' } })).toBe(1);
+    expect(await prisma.notification.count({ where: { userId: buyer.id, titleKey: 'notifications.presale.premiere_24h_buyer' } })).toBe(1);
+    expect(await prisma.notification.count({ where: { userId: other.id, titleKey: 'notifications.presale.premiere_24h' } })).toBe(1);
   });
 
   it('premyera 7 kundan ko\'p kechiksa — bekor va avtomatik qaytarish (kirish yopiladi)', async () => {

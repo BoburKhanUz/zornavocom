@@ -396,25 +396,25 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Возврат средств', body: 'Оплата раннего доступа к «{title}» возвращается.' },
     en: { title: 'Refund in progress', body: 'Your early access payment for "{title}" is being refunded.' },
   },
-  'notifications.presale.premiere24h': {
+  'notifications.presale.premiere_24h': {
     'uz-Latn': { title: 'Ertaga premyera', body: '{artist} — «{title}» premyerasiga 24 soat qoldi.' },
     'uz-Cyrl': { title: 'Эртага премьера', body: '{artist} — «{title}» премьерасига 24 соат қолди.' },
     ru: { title: 'Премьера завтра', body: '{artist} — до премьеры «{title}» осталось 24 часа.' },
     en: { title: 'Premiere tomorrow', body: '{artist} — "{title}" premieres in 24 hours.' },
   },
-  'notifications.presale.premiere24hBuyer': {
+  'notifications.presale.premiere_24h_buyer': {
     'uz-Latn': { title: 'Ertaga premyera', body: '«{title}» ertaga hamma uchun chiqadi. Siz uni hozir ham tinglay olasiz — qo\'llab-quvvatlaganingiz uchun rahmat!' },
     'uz-Cyrl': { title: 'Эртага премьера', body: '«{title}» эртага ҳамма учун чиқади. Сиз уни ҳозир ҳам тинглай оласиз — қўллаб-қувватлаганингиз учун раҳмат!' },
     ru: { title: 'Премьера завтра', body: '«{title}» выходит для всех завтра. Вы уже можете слушать — спасибо за поддержку!' },
     en: { title: 'Premiere tomorrow', body: '"{title}" goes public tomorrow. You can already listen — thanks for your support!' },
   },
-  'notifications.presale.premiere1h': {
+  'notifications.presale.premiere_1h': {
     'uz-Latn': { title: '1 soatdan keyin premyera', body: '{artist} — «{title}» bir soatdan keyin chiqadi.' },
     'uz-Cyrl': { title: '1 соатдан кейин премьера', body: '{artist} — «{title}» бир соатдан кейин чиқади.' },
     ru: { title: 'Премьера через час', body: '{artist} — «{title}» выходит через час.' },
     en: { title: 'Premiere in 1 hour', body: '{artist} — "{title}" is out in one hour.' },
   },
-  'notifications.presale.premiere1hBuyer': {
+  'notifications.presale.premiere_1h_buyer': {
     'uz-Latn': { title: '1 soatdan keyin premyera', body: '«{title}» bir soatdan keyin hamma uchun ochiladi. Do\'stlaringizga ulashing!' },
     'uz-Cyrl': { title: '1 соатдан кейин премьера', body: '«{title}» бир соатдан кейин ҳамма учун очилади. Дўстларингизга улашинг!' },
     ru: { title: 'Премьера через час', body: '«{title}» станет доступен всем через час. Поделитесь с друзьями!' },

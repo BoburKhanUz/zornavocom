@@ -749,6 +749,40 @@
     "campaign": {
       "title": "{title}",
       "body": "{body}"
+    },
+    "presale": {
+      "approved": {
+        "title": "Early access approved",
+        "body": "The early access page for \"{title}\" is approved. Sales start at the scheduled time."
+      },
+      "rejected": {
+        "title": "Early access rejected",
+        "body": "\"{title}\": {reason}"
+      },
+      "refund": {
+        "title": "Refund in progress",
+        "body": "Your early access payment for \"{title}\" is being refunded."
+      },
+      "premiere_24h": {
+        "title": "Premiere tomorrow",
+        "body": "{artist} — \"{title}\" premieres in 24 hours."
+      },
+      "premiere_24h_buyer": {
+        "title": "Premiere tomorrow",
+        "body": "\"{title}\" goes public tomorrow. You can already listen — thanks for your support!"
+      },
+      "premiere_1h": {
+        "title": "Premiere in 1 hour",
+        "body": "{artist} — \"{title}\" is out in one hour."
+      },
+      "premiere_1h_buyer": {
+        "title": "Premiere in 1 hour",
+        "body": "\"{title}\" opens to everyone in an hour. Share it with friends!"
+      },
+      "digest": {
+        "title": "Early access: daily sales",
+        "body": "\"{title}\": {count} purchases in the last day ({amount} UZS). Total supporters: {total}."
+      }
     }
   },
   "toast": {

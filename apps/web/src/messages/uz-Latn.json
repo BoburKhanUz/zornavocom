@@ -749,6 +749,40 @@
     "campaign": {
       "title": "{title}",
       "body": "{body}"
+    },
+    "presale": {
+      "approved": {
+        "title": "Erta tinglash tasdiqlandi",
+        "body": "«{title}» erta tinglash sahifasi tasdiqlandi. Sotuv belgilangan vaqtda boshlanadi."
+      },
+      "rejected": {
+        "title": "Erta tinglash rad etildi",
+        "body": "«{title}»: {reason}"
+      },
+      "refund": {
+        "title": "Pul qaytarilmoqda",
+        "body": "«{title}» erta tinglash xaridingiz uchun toʻlov qaytarilmoqda."
+      },
+      "premiere_24h": {
+        "title": "Ertaga premyera",
+        "body": "{artist} — «{title}» premyerasiga 24 soat qoldi."
+      },
+      "premiere_24h_buyer": {
+        "title": "Ertaga premyera",
+        "body": "«{title}» ertaga hamma uchun chiqadi. Siz uni hozir ham tinglay olasiz — qoʻllab-quvvatlaganingiz uchun rahmat!"
+      },
+      "premiere_1h": {
+        "title": "1 soatdan keyin premyera",
+        "body": "{artist} — «{title}» bir soatdan keyin chiqadi."
+      },
+      "premiere_1h_buyer": {
+        "title": "1 soatdan keyin premyera",
+        "body": "«{title}» bir soatdan keyin hamma uchun ochiladi. Doʻstlaringizga ulashing!"
+      },
+      "digest": {
+        "title": "Erta tinglash: kunlik sotuv",
+        "body": "«{title}»: oxirgi sutkada {count} ta xarid ({amount} soʻm). Jami qoʻllab-quvvatlovchilar: {total}."
+      }
     }
   },
   "toast": {

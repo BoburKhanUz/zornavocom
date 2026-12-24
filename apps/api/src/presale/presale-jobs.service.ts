@@ -132,7 +132,7 @@ export class PresaleJobsService {
         await this.notifications
           .notify(userId, {
             type: 'new_release',
-            titleKey: `notifications.presale.premiere${hours === 24 ? '24h' : '1h'}${buyer ? 'Buyer' : ''}`,
+            titleKey: `notifications.presale.premiere_${hours === 24 ? '24h' : '1h'}${buyer ? '_buyer' : ''}`,
             params: { title: p.album.title, artist: p.artist.name },
             data: { link: `/presale/${p.id}`, presaleId: p.id, albumId: p.albumId },
             dedupeKey: `presale-premiere:${p.id}:${hours}:${userId}`,
