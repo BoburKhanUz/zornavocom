@@ -88,6 +88,17 @@ export function validatePresaleForm(
   return errs;
 }
 
+export type PresaleFormError = ReturnType<typeof validatePresaleForm>[number];
+
+/**
+ * Qaysi xato inline ko'rinadi: narx chegaradan tashqarida bo'lsa — darhol (yozish paytida, bo'sh bo'lmasa yoki
+ * maydon tegilgan bo'lsa); qolganlari — birinchi yuborishdan keyin. `blocked` — saqlash/yuborish tugmalari o'chiq.
+ */
+export function presaleFormState(errors: readonly PresaleFormError[], o: { submitted: boolean; priceTouched: boolean; priceText: string }) {
+  const visible = (k: PresaleFormError) => errors.includes(k) && (o.submitted || (k === 'price' && (o.priceTouched || o.priceText.trim() !== '')));
+  return { visible, blocked: errors.includes('price') };
+}
+
 /** Tinglovchi saytining manzili (muxlislar havolasi uchun): `artist.zornavo.com` → `https://zornavo.com`. */
 export function listenerWebOrigin(host: string, protocol = 'https:'): string {
   const h = host.toLowerCase();

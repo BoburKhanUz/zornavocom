@@ -32,7 +32,7 @@ import {
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage } from '@/lib/api';
-import { PRESALE_ELIGIBLE_RELEASE, getPresaleApi, listenerWebOrigin, validatePresaleForm } from '@/lib/presale-api';
+import { PRESALE_ELIGIBLE_RELEASE, getPresaleApi, listenerWebOrigin, presaleFormState, validatePresaleForm } from '@/lib/presale-api';
 
 const TONES: Record<PresaleStatus, 'neutral' | 'warning' | 'success' | 'danger' | 'info' | 'purple'> = {
   draft: 'neutral',
@@ -206,8 +206,7 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
   // Narx chegaradan tashqarida bo'lsa — darhol (yozish paytida) ko'rsatiladi va saqlash/yuborish bloklanadi;
   // qolgan xatolar birinchi yuborishdan keyin.
   const [priceTouched, setPriceTouched] = useState(false);
-  const show = (k: (typeof errors)[number]) => (touched || (k === 'price' && (priceTouched || price.trim() !== ''))) && errors.includes(k);
-  const priceInvalid = errors.includes('price');
+  const { visible: show, blocked: priceInvalid } = presaleFormState(errors, { submitted: touched, priceTouched, priceText: price });
   const body = {
     priceUzs,
     allowPayMore: payMore,

@@ -60,3 +60,23 @@ describe('presale mock', () => {
     expect(r).toMatchObject({ labelApproval: 'rejected', status: 'rejected', editable: true, rejectionReason: 'Shartnoma muddati tugagan' });
   });
 });
+
+describe('presale narxi — inline xato va bloklash', async () => {
+  const { presaleFormState, validatePresaleForm } = await import('./presale-api');
+  const cfg = { priceMinUzs: 5000, priceMaxUzs: 50000, windowMinDays: 1, windowMaxDays: 30 };
+  const now = Date.parse('2026-12-24T10:00:00Z');
+  const form = (priceUzs: number) => ({ priceUzs, startsAt: '2026-12-25T10:00:00Z', premiereAt: '2027-01-05T10:00:00Z', rights: true });
+  it.each([100, 60000])('narx %i — darhol koʻrinadi, saqlash/yuborish bloklanadi', (p) => {
+    const st = presaleFormState(validatePresaleForm(form(p), cfg, now), { submitted: false, priceTouched: false, priceText: String(p) });
+    expect(st.visible('price')).toBe(true);
+    expect(st.blocked).toBe(true);
+  });
+  it('chegarada (5000 va 50000) — xato yoʻq', () => {
+    for (const p of [5000, 50000]) expect(presaleFormState(validatePresaleForm(form(p), cfg, now), { submitted: false, priceTouched: true, priceText: String(p) }).blocked).toBe(false);
+  });
+  it('boshqa xatolar (huquq belgisi) yuborishgacha koʻrinmaydi', () => {
+    const errs = validatePresaleForm({ ...form(10000), rights: false }, cfg, now);
+    expect(presaleFormState(errs, { submitted: false, priceTouched: true, priceText: '10000' }).visible('rights')).toBe(false);
+    expect(presaleFormState(errs, { submitted: true, priceTouched: true, priceText: '10000' }).visible('rights')).toBe(true);
+  });
+});
