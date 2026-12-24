@@ -20,6 +20,9 @@ RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /repo
 # 1) Faqat lockfile bilan paketlarni yuklab olish (kesh qatlami)
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+# Lockfile'dagi patchedDependencies (package.json -> pnpm.patchedDependencies) patch fayllarisiz `pnpm fetch`
+# ERR_PNPM_PATCH_NOT_FOUND bilan to'xtaydi.
+COPY patches ./patches
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --frozen-lockfile
 # 2) Manba va build
 COPY . .
@@ -29,9 +32,11 @@ RUN pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/brand build &&
 # 3) Runtime: faqat production bog'liqliklari. `prisma` CLI devDependency — client'ni build stage'dagi CLI
 #    generatsiya qiladi. CLI @prisma/client'ning ixtiyoriy peer'i sifatida baribir tushib qoladi — uni va faqat
 #    CLI ishlatadigan paketlarni (config/engines yuklovchi, effect, deepmerge-ts, c12) olib tashlaymiz.
+#    allow-unused-patches: ildizdagi patch (react-native-track-player, faqat mobil) bu yerda ishlatilmaydi —
+#    `pnpm deploy` aks holda ERR_PNPM_UNUSED_PATCH bilan to'xtaydi.
 # hadolint ignore=DL3003
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @zornavo/api deploy --legacy --prod /out \
+    pnpm --filter @zornavo/api deploy --legacy --prod --config.allow-unused-patches=true /out \
  && cd /out && /repo/apps/api/node_modules/.bin/prisma generate --schema prisma/schema.prisma \
  && rm -rf node_modules/.pnpm/prisma@* node_modules/.pnpm/@prisma+config@* node_modules/.pnpm/@prisma+engines@* \
            node_modules/.pnpm/@prisma+fetch-engine@* node_modules/.pnpm/effect@* node_modules/.pnpm/deepmerge-ts@* \
@@ -40,7 +45,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # 4) Migratsiya: dev bog'liqliklari bilan (lockfile bo'yicha qat'iy versiyalar) — Prisma CLI + schema engine.
 # hadolint ignore=DL3003
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @zornavo/api deploy --legacy /out-migrate \
+    pnpm --filter @zornavo/api deploy --legacy --config.allow-unused-patches=true /out-migrate \
  && cd /out-migrate && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma \
  && ./node_modules/.bin/prisma --version
 

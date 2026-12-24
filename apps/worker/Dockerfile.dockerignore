@@ -1,0 +1,21 @@
+# BuildKit: apps/worker/Dockerfile uchun (kontekst — repo ildizi). Worker API manbasidan foydalanadi — apps/api qoladi.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.expo
+**/coverage
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+infra
+design
+docs
+apps/web
+apps/studio
+apps/admin
+apps/mobile

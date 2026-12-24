@@ -12,6 +12,8 @@ WORKDIR /app
 
 FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json tsconfig.base.json ./
+# package.json -> pnpm.patchedDependencies: patch fayllarisiz `pnpm install` ENOENT bilan to'xtaydi.
+COPY patches ./patches
 COPY packages/shared/package.json packages/shared/
 COPY packages/brand/package.json packages/brand/
 COPY packages/panel-ui/package.json packages/panel-ui/

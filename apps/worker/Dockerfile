@@ -21,6 +21,9 @@ FROM base AS build
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+# Lockfile'dagi patchedDependencies (package.json -> pnpm.patchedDependencies) patch fayllarisiz `pnpm fetch`
+# ERR_PNPM_PATCH_NOT_FOUND bilan to'xtaydi.
+COPY patches ./patches
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --frozen-lockfile
 COPY . .
 # Worker API manbasidan (Prisma, sozlamalar, SMS, shifrlash, UsersService) foydalanadi: API bog'liqliklari ham
@@ -28,9 +31,10 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@zornavo/worker..." --filter "@zornavo/api"
 RUN pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/brand build && pnpm --filter @zornavo/worker build
+# allow-unused-patches: ildizdagi mobil patch bu yerda ishlatilmaydi (aks holda ERR_PNPM_UNUSED_PATCH).
 # hadolint ignore=DL3003
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @zornavo/worker deploy --legacy --prod /out \
+    pnpm --filter @zornavo/worker deploy --legacy --prod --config.allow-unused-patches=true /out \
  && mkdir -p /out/prisma /out/sql \
  && cp apps/api/prisma/schema.prisma /out/prisma/schema.prisma \
  && cp apps/api/prisma/sql/ensure-partitions.sql /out/sql/ensure-partitions.sql \
