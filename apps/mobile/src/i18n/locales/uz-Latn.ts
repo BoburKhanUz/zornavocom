@@ -213,6 +213,7 @@ const uzLatn = {
     backToLogin: "Kirishga qaytish",
     welcomeTitle: 'ZoʻrNavo’ga xush kelibsiz',
     welcomeSubtitle: 'Tinglash uchun kiring — bor-yoʻgʻi bir daqiqa',
+    loginRequiredNotice: 'ZoʻrNavo’dan foydalanish uchun akkauntingizga kiring yoki roʻyxatdan oʻting.',
     phoneLabel: 'Telefon raqam',
     phonePlaceholder: '90 123 45 67',
     getCode: 'Kod olish',

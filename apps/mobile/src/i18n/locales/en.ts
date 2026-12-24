@@ -214,6 +214,7 @@ const en: LocaleResource = {
     backToLogin: "Back to sign in",
     welcomeTitle: 'Welcome to ZoʻrNavo',
     welcomeSubtitle: 'Log in to start listening — it only takes a minute',
+    loginRequiredNotice: 'Sign in or create an account to use ZoʻrNavo.',
     phoneLabel: 'Phone number',
     phonePlaceholder: '90 123 45 67',
     getCode: 'Get code',

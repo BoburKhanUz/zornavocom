@@ -35,7 +35,8 @@ export function getPlayReporter(): PlayReporter {
   return reporter;
 }
 
-async function refreshConfig(force = false) {
+/** Bayroqlar va ochiq sozlamalarni yangilash (`force` — kesh muddatidan qat'i nazar). */
+export async function refreshClientConfig(force = false) {
   let deviceId: string | undefined;
   try {
     deviceId = await getInstallId();
@@ -87,14 +88,14 @@ export function useListenerWiring() {
     const appSub = AppState.addEventListener('change', (st) => {
       if (st === 'active') {
         void rep.flush();
-        void refreshConfig();
+        void refreshClientConfig();
         void useClientConfig.getState().checkVersion(fetchers);
         if (useAuth.getState().status === 'authed') void syncSkipLimit();
       } else if (st === 'background') {
         void rep.persistCurrent().then(() => rep.flush());
       }
     });
-    void refreshConfig(true);
+    void refreshClientConfig(true);
     void useClientConfig.getState().checkVersion(fetchers);
     const interval = setInterval(() => void rep.flush(), 60_000);
     return () => {
@@ -115,6 +116,6 @@ export function useListenerWiring() {
     }
     void syncSkipLimit();
     void useLibrary.getState().hydrateFollows();
-    void refreshConfig(true);
+    void refreshClientConfig(true);
   }, [status, userId]);
 }

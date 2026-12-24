@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { loginErrorMessage } from '@/features/authErrors';
 import { completeLogin } from '@/features/authNavigation';
+import { useGuestAccessClosed } from '@/features/listener/GuestAccessGate';
 import { env } from '@/lib/env';
 import { SocialCancelled, useSocialSignIn, type SocialProvider } from '@/auth/useSocialSignIn';
 import { authFlows, useAuth } from '@/stores/auth';
@@ -31,6 +32,8 @@ export default function LoginScreen() {
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
   const validation = validateLocalPhone(digits);
+  // "Faqat akkaunt bilan" (`guest_access_mobile = false`): yopib bo'lmaydi — ilovaning qolgan qismi mehmonga yopiq.
+  const loginOnly = useGuestAccessClosed();
 
   const onChange = (v: string) => {
     setError(null);
@@ -89,7 +92,7 @@ export default function LoginScreen() {
       brand
       title={t('auth.welcomeTitle')}
       subtitle={t('auth.welcomeSubtitle')}
-      back="close"
+      back={loginOnly ? 'none' : 'close'}
       onBack={() => {
         useAuth.getState().setPendingAction(null);
         if (router.canGoBack()) router.back();
@@ -101,6 +104,14 @@ export default function LoginScreen() {
         </Text>
       }
     >
+      {loginOnly ? (
+        <View style={styles.notice} accessibilityRole="text" testID="login-required-notice">
+          <Icon name="lock-closed-outline" size={18} color={colors.accent} accessibilityElementsHidden />
+          <Text variant="caption" style={styles.noticeText}>
+            {t('auth.loginRequiredNotice')}
+          </Text>
+        </View>
+      ) : null}
       <View>
         <Text variant="label" style={styles.label} nativeID="phoneLabel">
           {t('auth.phoneLabel')}
@@ -187,4 +198,6 @@ const styles = StyleSheet.create({
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
   divider: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
   terms: { textAlign: 'center', marginTop: 24 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surfaceRaised },
+  noticeText: { flex: 1, color: colors.text },
 });

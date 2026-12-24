@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { i18n } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useAuthFlow } from '@/stores/authFlow';
+import { useGuestReturn } from '@/features/guestAccess';
 import { toast } from '@/stores/toast';
 import type { LoginResult } from '@/auth/flows';
 
@@ -23,10 +24,14 @@ export function completeLogin(res: Extract<LoginResult, { kind: 'ok' | 'mfa_requ
 
 /**
  * Auth ekranlari bir-birini `replace` qiladi, shuning uchun (auth) stekida doim bitta ekran bo'ladi:
- * yopish = bitta orqaga qadam (foydalanuvchi qayerdan kelgan bo'lsa, o'sha yerga qaytadi).
+ * yopish = bitta orqaga qadam (foydalanuvchi qayerdan kelgan bo'lsa, o'sha yerga qaytadi). GuestAccessGate eslab qolgan
+ * manzil bo'lsa — o'sha sahifa ochiladi.
  */
 export function closeAuth() {
-  if (router.canGoBack()) router.back();
+  // "Faqat akkaunt bilan" rejimida mehmon ochmoqchi bo'lgan sahifa (deep link, ulashilgan havola) — kirgandan keyin.
+  const target = useGuestReturn.getState().take();
+  if (target) router.replace(target as never);
+  else if (router.canGoBack()) router.back();
   else router.replace('/');
   setTimeout(() => {
     useAuthFlow.getState().clear();

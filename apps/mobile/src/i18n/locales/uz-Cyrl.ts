@@ -214,6 +214,7 @@ const uzCyrl: LocaleResource = {
     backToLogin: "Киришга қайтиш",
     welcomeTitle: 'ZoʻrNavo’га хуш келибсиз',
     welcomeSubtitle: 'Тинглаш учун киринг — бор-йўғи бир дақиқа',
+    loginRequiredNotice: 'ZoʻrNavo’дан фойдаланиш учун аккаунтингизга киринг ёки рўйхатдан ўтинг.',
     phoneLabel: 'Телефон рақам',
     phonePlaceholder: '90 123 45 67',
     getCode: 'Код олиш',

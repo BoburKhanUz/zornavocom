@@ -1,4 +1,4 @@
-import { authResultSchema, authTokensSchema, errorCodeOf, runWithRetry, type AuthTokens, type HttpRetryOptions, type RetryGiveUpInfo } from '@zornavo/shared';
+import { authResultSchema, authTokensSchema, errorCodeOf, LOGIN_REQUIRED_CODE, runWithRetry, type AuthTokens, type HttpRetryOptions, type RetryGiveUpInfo } from '@zornavo/shared';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { shouldSignalMfa } from '../auth/mfa';
 import { ApiError, ERROR_CODES } from './errors';
@@ -45,6 +45,11 @@ export interface ApiClientOptions {
   defaultHeaders?: () => Promise<Record<string, string>>;
   /** SEC2-N01: API `403 MFA_REQUIRED` qaytardi (2FA tasdiqlanmagan sessiya) — ilova 2FA ekraniga o'tadi. */
   onMfaRequired?: () => void;
+  /**
+   * API `401 LOGIN_REQUIRED` qaytardi (kirmagan foydalanuvchi, `guest_access_mobile = false`): ilova ochiq sozlamalarni
+   * yangilaydi va kirish ekraniga o'tadi.
+   */
+  onLoginRequired?: () => void;
   /** Qayta urinishlardan keyin ham 503 OVERLOADED / 429 — UI `apiErrors.OVERLOADED` ni ko'rsatadi. */
   onOverloaded?: (info: RetryGiveUpInfo) => void;
   /** Qayta urinish siyosatini sozlash (testlar uchun: sleep/random). */
@@ -170,6 +175,7 @@ export function createApiClient(opts: ApiClientOptions) {
     if (res.status < 200 || res.status >= 300) {
       const err = ApiError.from(res.status, res.body);
       if (shouldSignalMfa(path, err.statusCode, err.code)) opts.onMfaRequired?.();
+      if (err.code === LOGIN_REQUIRED_CODE && !tokens) opts.onLoginRequired?.();
       throw err;
     }
     if (res.status === 204 || o.schema === undefined) return res.body as T;

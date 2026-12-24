@@ -1,4 +1,5 @@
 import {
+  AUTH_HEADERS,
   CLIENT_ENDPOINTS as EP,
   acceptedResultSchema,
   albumSummarySchema,
@@ -48,6 +49,7 @@ import {
 import { randomUUID } from 'expo-crypto';
 import { z } from 'zod';
 import { getInstallId } from '@/auth/deviceId';
+import { Platform } from 'react-native';
 import { createSecureTokenStore } from '@/auth/tokenStore';
 import { assertSecureBaseUrl, env } from '@/lib/env';
 import { mockSessionStorage } from '@/lib/secure/secureStorage';
@@ -91,6 +93,27 @@ export const onSessionEnd = (l: SessionListener) => {
   return () => sessionListeners.delete(l);
 };
 
+const loginRequiredListeners = new Set<() => void>();
+/** API `401 LOGIN_REQUIRED` (mehmon kirishi yopilgan, `guest_access_mobile = false`) — sozlamalar yangilanadi. */
+export const onLoginRequired = (l: () => void) => {
+  loginRequiredListeners.add(l);
+  return () => loginRequiredListeners.delete(l);
+};
+
+/**
+ * Har so'rovda: `X-Client-Platform` (API "faqat akkaunt bilan" doirasini shundan aniqlaydi — `ios` / `android` mobil)
+ * va `X-Device-Id` (qurilma o'rnatish identifikatori; olinmasa — yuborilmaydi).
+ */
+export async function defaultRequestHeaders(installId: () => Promise<string> = getInstallId): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { [AUTH_HEADERS.clientPlatform]: Platform.OS === 'ios' ? 'ios' : 'android' };
+  try {
+    headers['X-Device-Id'] = await installId();
+  } catch {
+    /* identifikator yo'q — faqat platforma */
+  }
+  return headers;
+}
+
 const mfaListeners = new Set<() => void>();
 /** SEC2-N01: istalgan so'rov `403 MFA_REQUIRED` qaytarsa chaqiriladi (ilova 2FA ekranini ochadi). */
 export const onMfaRequired = (l: () => void) => {
@@ -115,15 +138,10 @@ function createDefaultClient(): ApiClient {
   return createApiClient({
     transport,
     tokenStore: createSecureTokenStore(),
-    defaultHeaders: async (): Promise<Record<string, string>> => {
-      try {
-        return { 'X-Device-Id': await getInstallId() };
-      } catch {
-        return {};
-      }
-    },
+    defaultHeaders: () => defaultRequestHeaders(),
     onSessionEnd: (reason) => sessionListeners.forEach((l) => l(reason)),
     onMfaRequired: () => mfaListeners.forEach((l) => l()),
+    onLoginRequired: () => loginRequiredListeners.forEach((l) => l()),
     onOverloaded: (info) => overloadedListeners.forEach((l) => l(info)),
   });
 }

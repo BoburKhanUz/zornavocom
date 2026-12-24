@@ -220,6 +220,7 @@ const ru: LocaleResource = {
     backToLogin: "Вернуться ко входу",
     welcomeTitle: 'Добро пожаловать в ZoʻrNavo',
     welcomeSubtitle: 'Войдите, чтобы слушать — это займёт минуту',
+    loginRequiredNotice: 'Чтобы пользоваться ZoʻrNavo, войдите в аккаунт или зарегистрируйтесь.',
     phoneLabel: 'Номер телефона',
     phonePlaceholder: '90 123 45 67',
     getCode: 'Получить код',

@@ -29,6 +29,7 @@ import { bindOfflinePlayback } from '@/features/offlinePlayback';
 import { scheduleOfflineRecheck } from '@/features/offlineLicense';
 import { bindStreamRefresh } from '@/features/streamRefresh';
 import { AppUpdateGate } from '@/features/listener/AppUpdateGate';
+import { GuestAccessGate } from '@/features/listener/GuestAccessGate';
 import { useListenerWiring } from '@/features/listener/wiring';
 import { offlineWindow, playerEngine, playerStore, streamResolver } from '@/player';
 import { onLogout, useAuth } from '@/stores/auth';
@@ -202,6 +203,7 @@ export default function RootLayout() {
               <PremiumUpsellSheet />
               <RadioAutoTopUp />
               <OqimAutoTopUp />
+              <GuestAccessGate />
               <AppUpdateGate />
               {splash}
             </View>
