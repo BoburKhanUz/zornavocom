@@ -235,6 +235,13 @@ describe('Erta tinglash (presale)', () => {
     // Boshqa qurilma (X-Device-Id) — token mos emas.
     const otherDevice = await http({ method: 'GET', url: `/media/keys/${keyId}`, headers: { ...buyer.headers, 'x-device-id': 'dev-stolen-e2e', [STREAM_KEY_TOKEN_HEADER]: grant.keyToken.token } });
     expect(otherDevice.statusCode).toBe(403);
+    // Native pleyer (bearer'siz): qurilmaga bog'langan token autentifikatsiya qiladi, X-Device-Id majburiy.
+    const native = { 'x-device-id': buyer.headers['x-device-id']!, [STREAM_KEY_TOKEN_HEADER]: grant.keyToken.token };
+    const nativeOk = await http({ method: 'GET', url: `/media/keys/${keyId}`, headers: native });
+    expect(nativeOk.statusCode).toBe(200);
+    expect(nativeOk.rawPayload.equals(raw)).toBe(true);
+    expect((await http({ method: 'GET', url: `/media/keys/${keyId}`, headers: { [STREAM_KEY_TOKEN_HEADER]: grant.keyToken.token } })).statusCode).toBe(401);
+    expect((await http({ method: 'GET', url: `/media/keys/${keyId}`, headers: { ...native, 'x-device-id': 'dev-other-e2e' } })).statusCode).toBe(401);
     // Token yangilash.
     const refreshed = await http({ method: 'POST', url: `/media/key-token/${trackId}`, headers: buyer.headers });
     expect(refreshed.statusCode).toBe(200);

@@ -89,6 +89,21 @@ export class StreamProtectionService {
     if (body.d && subject.device && body.d !== subject.device) throw fail();
   }
 
+  /**
+   * Token egasi (imzo tekshirilmagan — faqat qaysi sub'ni tekshirishni aniqlash uchun; keyin albatta `verify`).
+   * Native pleyerlar (AVPlayer/ExoPlayer) kalit so'roviga bearer qo'sha olmaydi — kalit tokeni ularda autentifikatsiya.
+   */
+  peek(token: string | null | undefined): { sub: string; sid: string; device: string | null; resource: string } | null {
+    const enc = token?.split('.')[0];
+    if (!enc || token!.length > 512) return null;
+    try {
+      const b = JSON.parse(Buffer.from(enc, 'base64url').toString('utf8')) as TokenBody;
+      return typeof b.s === 'string' && typeof b.i === 'string' && typeof b.r === 'string' ? { sub: b.s, sid: b.i, device: b.d ?? null, resource: b.r } : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Anonim preview tokeni (sessiya `anon`): imzo, muddat, resurs, qurilma. Egasining `viewerKey` ini qaytaradi. */
   verifyAnonymous(token: string | null | undefined, resource: string, device: string | null, now = Date.now()): string {
     const enc = token?.split('.')[0] ?? '';

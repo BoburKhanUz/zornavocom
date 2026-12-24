@@ -167,8 +167,9 @@ export class MediaService {
       return decrypt();
     }
 
-    if (!user) throw Errors.unauthorized();
     const track = await this.prisma.track.findFirst({ where: { audioAssetId: asset.parentId, deletedAt: null, status: { in: ['published', 'scheduled'] } }, select: { id: true } });
+    if (!user) user = await this.tokenUser(ctx.keyToken, track ? `t:${track.id}` : null, device);
+    if (!user) throw Errors.unauthorized();
     if (!track) throw Errors.notFound();
     const gate = await this.presaleAccess.gate(track.id);
     if (!gate) throw Errors.notFound();
@@ -186,6 +187,20 @@ export class MediaService {
     const max = await this.entitlements.maxQuality(user.id);
     if (asset.audioQuality && !this.entitlements.allows(max, asset.audioQuality)) throw Errors.forbidden('Bu sifat Premium uchun', 'QUALITY_NOT_ALLOWED');
     return decrypt();
+  }
+
+  /**
+   * Native pleyer (mobil): kalit so'roviga bearer qo'shib bo'lmaydi, shuning uchun qurilmaga bog'langan kalit tokeni
+   * autentifikatsiya vazifasini bajaradi — imzo, muddat, resurs (shu trek), qurilma (X-Device-Id majburiy va mos) va
+   * sessiya hali faol ekanligi tekshiriladi. Huquq (xaridor/premium/jamoa) keyin odatdagidek tekshiriladi.
+   */
+  private async tokenUser(token: string | null | undefined, resource: string | null, device: string | null): Promise<AuthUser | undefined> {
+    const peek = this.protection.peek(token);
+    if (!peek || !resource || peek.sid === 'anon' || !peek.device || peek.device !== device) return undefined;
+    this.protection.verify(token, { sub: peek.sub, sid: peek.sid, device }, resource);
+    const session = await this.prisma.session.findFirst({ where: { id: peek.sid, userId: peek.sub, revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true } });
+    if (!session) return undefined;
+    return { id: peek.sub, sessionId: peek.sid, roles: [], mfa: false, mfaEnabled: false, via: 'bearer' };
   }
 
   /** `POST /media/key-token/:trackId`: huquq qayta tekshiriladi, presale'da qurilma heartbeat'i, yangi token. */
