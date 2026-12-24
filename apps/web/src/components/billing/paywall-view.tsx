@@ -148,7 +148,7 @@ export function PaywallView() {
         </div>
       )}
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <div role="radiogroup" aria-label={t('periodLabel')} className="inline-flex rounded-full border border-white/10 bg-surface p-1">
             {(['month', 'year'] as const).map((p) => (
@@ -203,7 +203,7 @@ export function PaywallView() {
           </section>
         </div>
 
-        <aside aria-labelledby="pw-checkout" className="h-fit rounded-2xl border border-white/[0.08] bg-elevated p-5 md:p-6 lg:sticky lg:top-[calc(var(--header-h)+16px)]">
+        <aside aria-labelledby="pw-checkout" className="h-fit rounded-2xl border border-white/[0.08] bg-elevated p-5 md:p-6 xl:sticky xl:top-[calc(var(--header-h)+16px)]">
           <h2 id="pw-checkout" className="text-lg font-bold">
             {selected ? planName(selected.plan.code) : '\u00a0'}
           </h2>
