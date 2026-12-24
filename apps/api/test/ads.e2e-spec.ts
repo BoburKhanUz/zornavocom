@@ -23,6 +23,7 @@ describe('Reklama berish', () => {
     await resetDb(prisma);
     cat = await makeCatalog(app, 2);
     await setSetting(app, 'all_free_mode', false);
+    await setSetting(app, 'welcome_trial_days', 0); // bepul tarif sinovi — xush kelibsiz Premium sinovisiz
     await setSetting(app, 'ads_enabled', true);
     await setSetting(app, 'ad_frequency_tracks', 2);
     free = await makeUser(app, { name: 'Free' });

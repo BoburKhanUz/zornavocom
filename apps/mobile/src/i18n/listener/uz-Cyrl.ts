@@ -146,7 +146,7 @@ const uzCyrl: DeepStrings<ListenerTranslation> = {
     freeForAll_recommendations: "Тавсиялар",
     freeForAll_radio: "Радио",
     freeForAll_sleepTimer: "Уйқу таймери",
-    freeForAll_wrapped: "Wrapped",
+    freeForAll_wrapped: "Йил якунлари",
   },
 };
 

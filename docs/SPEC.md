@@ -218,7 +218,7 @@ Hamma qiymat admin panelda (`settings` jadvali) o’zgartiriladi, kodda yozilmay
 
 Bepul tarif cheklovlari (aralash ijro, skip limiti, sifat, offline, to’lqin sozlamasi, erta kirish) bitta umumiy upsell oynasi (PremiumGate) orqali Premium afzalliklarini ko’rsatadi.
 
-Hamma uchun bepul: qo’shiq matnlari, pleylistlar, tavsiyalar, radio, uyqu taymeri, Wrapped.
+Hamma uchun bepul: qo’shiq matnlari, pleylistlar, tavsiyalar, radio, uyqu taymeri, yil yakunlari.
 
 **Tariflar:** Individual, Duo (2 kishi), Oila (6 kishigacha, bitta to’lovchi va taklif qilingan a’zolar); Talaba keyingi bosqichda. Har bir tarifda oylik va yillik narx, sinov muddati va promo-kodlar. Narxlar admin panelda belgilanadi.
 

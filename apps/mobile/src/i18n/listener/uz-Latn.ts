@@ -144,7 +144,7 @@ const uzLatn = {
     freeForAll_recommendations: "Tavsiyalar",
     freeForAll_radio: "Radio",
     freeForAll_sleepTimer: "Uyqu taymeri",
-    freeForAll_wrapped: "Wrapped",
+    freeForAll_wrapped: "Yil yakunlari",
   },
 };
 

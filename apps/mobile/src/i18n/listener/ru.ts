@@ -148,7 +148,7 @@ const ru: DeepStrings<ListenerTranslation> = {
     freeForAll_recommendations: "Рекомендации",
     freeForAll_radio: "Радио",
     freeForAll_sleepTimer: "Таймер сна",
-    freeForAll_wrapped: "Wrapped",
+    freeForAll_wrapped: "Итоги года",
   },
 };
 

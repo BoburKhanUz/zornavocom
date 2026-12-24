@@ -146,7 +146,7 @@ const en: DeepStrings<ListenerTranslation> = {
     freeForAll_recommendations: "Recommendations",
     freeForAll_radio: "Radio",
     freeForAll_sleepTimer: "Sleep timer",
-    freeForAll_wrapped: "Wrapped",
+    freeForAll_wrapped: "Year in review",
   },
 };
 

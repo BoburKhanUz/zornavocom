@@ -90,6 +90,7 @@ describe('Oqim', () => {
 
   beforeEach(async () => {
     await settings.set('all_free_mode', false);
+    await settings.set('welcome_trial_days', 0); // bepul foydalanuvchi — xush kelibsiz Premium sinovisiz
     await settings.set('oqim_access', 'premium');
     await settings.set('oqim_config', { ...OQIM_CONFIG_DEFAULT, startBatchSize: 5, batchSize: 5, maxPerArtistPerBatch: 5, jitter: 0, minMatches: 2 });
   });

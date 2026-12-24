@@ -21,6 +21,7 @@ describe('Pleyer: stream huquqi, skip limiti, hudud, offline', () => {
     await resetDb(prisma);
     cat = await makeCatalog(app);
     await setSetting(app, 'all_free_mode', false);
+    await setSetting(app, 'welcome_trial_days', 0); // bepul tarif; sinov alohida testda
     free = await makeUser(app, { name: 'Free', country: 'UZ' });
     premium = await makeUser(app, { name: 'Prem', premium: true, country: 'UZ' });
   });
@@ -34,7 +35,7 @@ describe('Pleyer: stream huquqi, skip limiti, hudud, offline', () => {
   it('sifat tarif bo\'yicha: bepul 128 (normal), premium 256 (high)', async () => {
     const f = await stream(free, cat.trackIds[0]);
     expect(f.statusCode).toBe(200);
-    expect(f.json()).toMatchObject({ type: 'hls', quality: 'normal', trackId: cat.trackIds[0], skipsRemaining: null, adDue: false });
+    expect(f.json()).toMatchObject({ type: 'hls', quality: 'normal', trackId: cat.trackIds[0], skipsRemaining: 6, adDue: false }); // free_skip_limit_per_hour standart 6
     expect(f.json().url).toContain(`/hls/${cat.trackIds[0]}/normal/index.m3u8?`);
     expect(f.json().url).toMatch(/sig=/);
     expect((await stream(premium, cat.trackIds[0])).json().quality).toBe('high');
@@ -168,6 +169,55 @@ describe('Pleyer: stream huquqi, skip limiti, hudud, offline', () => {
     const second = (await http({ method: 'GET', url: '/downloads', headers: dev2 })).json().items[0];
     expect((await http({ method: 'DELETE', url: `/downloads/${second.id}`, headers: dev2 })).json()).toEqual({ revoked: true });
     expect((await http({ method: 'POST', url: '/downloads', headers: premium.headers, payload: { trackId: 'x' } })).statusCode).toBe(400);
+  });
+
+  it('xush kelibsiz sinov: bir marta, kartasiz, tugagach bepul tarif (faqat aralash ijro)', async () => {
+    // Bepul foydalanuvchi: faqat aralash ijro (free_shuffle_only standart yoqilgan), sinov yo'q (welcome_trial_days 0)
+    const before = (await http({ method: 'GET', url: '/player/entitlements', headers: free.headers })).json();
+    expect(before).toMatchObject({ premium: false, shuffleOnly: true, trialEndsAt: null });
+    await setSetting(app, 'free_shuffle_only', false);
+    expect((await http({ method: 'GET', url: '/player/entitlements', headers: free.headers })).json().shuffleOnly).toBe(false);
+    await setSetting(app, 'free_shuffle_only', true);
+
+    await setSetting(app, 'welcome_trial_days', 30);
+    const u = await makeUser(app, { name: 'Trial', country: 'UZ' });
+    const ent = (await http({ method: 'GET', url: '/player/entitlements', headers: u.headers })).json();
+    expect(ent).toMatchObject({ premium: true, shuffleOnly: false, maxQuality: 'high', skipLimitPerHour: null });
+    const ends = new Date(ent.trialEndsAt).getTime();
+    expect(Math.round((ends - Date.now()) / 86_400_000)).toBe(30);
+    expect((await stream(u, cat.trackIds[0])).json().quality).toBe('high');
+    const billing = (await http({ method: 'GET', url: '/billing/me', headers: u.headers })).json();
+    expect(billing.entitlement).toMatchObject({ premium: true, source: 'trial', shuffleOnly: false });
+    // Tarif sinovi qayta berilmaydi (billing_trial_once_per_user)
+    expect(billing.trialAvailable).toBe(false);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(row.welcomeTrialStartedAt).not.toBeNull();
+    // Bildirishnoma fonda yoziladi — qisqa kutish
+    let started = 0;
+    for (let i = 0; i < 20 && !started; i++) {
+      started = await prisma.notification.count({ where: { userId: u.id, titleKey: 'notifications.billing.welcome_trial_started' } });
+      if (!started) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(started).toBe(1);
+
+    // Muddat tugadi — bepul tarif; qayta so'rovda sinov yana berilmaydi
+    const past = new Date(Date.now() - 60_000);
+    await prisma.user.update({ where: { id: u.id }, data: { welcomeTrialEndsAt: past, premiumUntil: past } });
+    await flushRedis();
+    const after = (await http({ method: 'GET', url: '/player/entitlements', headers: u.headers })).json();
+    expect(after).toMatchObject({ premium: false, shuffleOnly: true, trialEndsAt: null, maxQuality: 'normal' });
+    expect((await http({ method: 'GET', url: '/me', headers: u.headers })).statusCode).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).premiumUntil!.getTime()).toBe(past.getTime());
+
+    // "Hamma bepul" davrida sinov boshlanmaydi (Premium yoqilganda beriladi)
+    await setSetting(app, 'all_free_mode', true);
+    const later = await makeUser(app, { name: 'Later', country: 'UZ' });
+    await http({ method: 'GET', url: '/me', headers: later.headers });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: later.id } })).welcomeTrialStartedAt).toBeNull();
+    await setSetting(app, 'all_free_mode', false);
+    await http({ method: 'GET', url: '/me', headers: later.headers });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: later.id } })).welcomeTrialStartedAt).not.toBeNull();
+    await setSetting(app, 'welcome_trial_days', 0);
   });
 
   it('"hamma bepul" rejimi — Premium huquqlari hammaga', async () => {
