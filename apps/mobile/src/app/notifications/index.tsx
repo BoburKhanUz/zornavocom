@@ -79,7 +79,7 @@ function Row({ n }: { n: ClientNotification }) {
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <PressableScale onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: active }} style={[styles.chip, active && styles.chipActive]}>
+    <PressableScale onPress={onPress} hitSlop={{ top: 5, bottom: 5 }} accessibilityRole="tab" accessibilityState={{ selected: active }} style={[styles.chip, active && styles.chipActive]}>
       <Text variant="label" color={active ? colors.onAccent : colors.text}>
         {label}
       </Text>

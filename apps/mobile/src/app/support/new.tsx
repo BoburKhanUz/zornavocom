@@ -39,7 +39,7 @@ export default function NewTicketScreen() {
         <Text variant="label">{t('support.category')}</Text>
         <View style={accountStyles.wrap} accessibilityRole="radiogroup">
           {USER_TICKET_CATEGORIES.map((c) => (
-            <PressableScale key={c} onPress={() => setCategory(c)} style={[styles.chip, category === c && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: category === c }} accessibilityLabel={t(`support.categories.${c}`)}>
+            <PressableScale key={c} onPress={() => setCategory(c)} hitSlop={{ top: 4, bottom: 4 }} style={[styles.chip, category === c && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: category === c }} accessibilityLabel={t(`support.categories.${c}`)}>
               <Text variant="caption" color={category === c ? colors.onAccent : colors.text}>
                 {t(`support.categories.${c}`)}
               </Text>
