@@ -3,9 +3,10 @@
  * ALLOW_MOCKS_IN_PROD=true bilan yig'ilgan demo build'larda bundle'ga kiradi: `getApi()` uni build
  * vaqtidagi `process.env.ZORNAVO_MOCKS_COMPILED` sharti ostida yuklaydi.
  */
-import type { ApprovalRequest, PlatformSettings } from '@zornavo/shared';
+import { isFourEyesSettingKey, type ApprovalRequest, type PlatformSettings } from '@zornavo/shared';
 import { MOCK_SESSION_COOKIE, mockDelay, mockError, readCookie } from '@zornavo/panel-ui';
 import * as M from './mock-data';
+import { applyApiSettingChanges, type SettingChange, type SettingsUpdateResult } from './settings-map';
 
 /** Namuna zaxira kodlar (API formati `abcd-efgh`, 10 ta). */
 function mockRecoveryCodes(): string[] {
@@ -47,6 +48,8 @@ function setMockSession(p: M.Persona | null) {
 export function mockApi(): AdminApi {
   const db = structuredClone(resources) as Resources;
   let settings = structuredClone(M.initialSettings);
+  /** Tasdiq kutayotgan sozlama o'zgarishlari (so'rov id → kalitlar), tasdiqlansa qo'llanadi. */
+  const pendingSettings = new Map<string, SettingChange[]>();
   let pendingPersona: M.Persona = 'super_admin';
   const me = () => M.mockMe(currentPersona() ?? 'moderator');
   const audit = (action: string, target: string, details: unknown = {}) => {
@@ -120,6 +123,9 @@ export function mockApi(): AdminApi {
       if (req.requestedBy === me().id) return mockError(403, 'FOUR_EYES', 'Cannot approve own request');
       db.approvals[i] = { ...req, status: approve ? 'approved' : 'rejected', decidedBy: me().id };
       audit(approve ? 'approval.approve' : 'approval.reject', id);
+      const changes = pendingSettings.get(id);
+      pendingSettings.delete(id);
+      if (approve && changes) settings = applyApiSettingChanges(settings, changes);
       // Xodim 2FA amallari tasdiqlansa — bir martalik enrolment tokeni (haqiqiy API kabi faqat shu javobda).
       const enrolment = approve && (req.action === 'admins.create' || req.action === 'staff.mfa_reset')
         ? { token: `zv-enrol-${Math.random().toString(36).slice(2, 8)}-MOCK-${Math.random().toString(36).slice(2, 8)}`, expiresAt: new Date(Date.now() + 86_400_000).toISOString() }
@@ -127,11 +133,25 @@ export function mockApi(): AdminApi {
       return mockDelay({ ...db.approvals[i]!, ...(enrolment ? { enrolment } : {}) });
     },
     settings: async () => mockDelay(structuredClone(settings)),
+    // API bilan bir xil: oddiy kalitlar darhol qo'llanadi (200), to'rt ko'z kalitlari (`FOUR_EYES_SETTING_KEYS`)
+    // har biri alohida `settings.update` tasdiq so'rovi (202) — boshqa admin tasdiqlagach qo'llanadi.
     updateSettings: async (changes) => {
-      const req: ApprovalRequest = { id: `apr_${Date.now()}`, action: 'settings.update', summary: changes.map((c) => c.key).join(', '), requestedBy: me().id, requestedAt: new Date().toISOString(), status: 'pending', decidedBy: null };
-      db.approvals.unshift(req);
-      audit('approval.request', 'settings.update', { summary: req.summary });
-      return mockDelay({ applied: [], pending: [req] }, 400);
+      const result: SettingsUpdateResult = { applied: [], pending: [], pendingKeys: [] };
+      const immediate = changes.filter((c) => !isFourEyesSettingKey(c.key));
+      settings = applyApiSettingChanges(settings, immediate);
+      for (const c of immediate) {
+        result.applied.push(c.key);
+        audit('settings.update', c.key, { value: c.value });
+      }
+      for (const c of changes.filter((x) => isFourEyesSettingKey(x.key))) {
+        const req: ApprovalRequest = { id: `apr_${Date.now()}_${result.pending.length}`, action: 'settings.update', summary: c.key, requestedBy: me().id, requestedAt: new Date().toISOString(), status: 'pending', decidedBy: null };
+        db.approvals.unshift(req);
+        pendingSettings.set(req.id, [c]);
+        audit('approval.request', 'settings.update', { summary: req.summary });
+        result.pending.push(req);
+        result.pendingKeys.push(c.key);
+      }
+      return mockDelay(result, 400);
     },
     totpSetup: async () => mockDelay({ secret: 'MOCKSECRETMOCKSECRET', otpauthUrl: 'otpauth://totp/Zo%CA%BBrNavo:mock?secret=MOCKSECRETMOCKSECRET&issuer=Zo%CA%BBrNavo' }, 300),
     stepUpPassword: async () => mockDelay(undefined, 200),

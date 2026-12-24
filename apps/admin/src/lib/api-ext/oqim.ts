@@ -86,7 +86,7 @@ const mock = (): OqimAdminApi => {
         if (ch.key === 'oqim_config') s = { ...s, config: ch.value as OqimConfig };
         if (ch.key === 'audio_features_config') s = { ...s, audioFeatures: ch.value as AudioFeaturesConfig };
       }
-      return wait({ applied: changes.map((c) => c.key), pending: [] });
+      return wait({ applied: changes.map((c) => c.key), pending: [], pendingKeys: [] });
     },
     moods: () => wait(MOODS),
     trackTags: (id) => wait(view(id)),

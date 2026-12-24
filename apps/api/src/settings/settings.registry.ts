@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AUDIO_FEATURES_CONFIG_DEFAULT, AUDIO_QUALITIES, audioFeaturesConfigSchema, HOME_SECTION_TYPES, OQIM_ACCESS_MODES, OQIM_CONFIG_DEFAULT, type OqimAccessMode, oqimConfigSchema, SUPPORT_LIMITS, supportAttachmentLimitsSchema, type SupportAttachmentLimits } from '@zornavo/shared';
+import { AUDIO_FEATURES_CONFIG_DEFAULT, AUDIO_QUALITIES, audioFeaturesConfigSchema, HOME_SECTION_TYPES, OQIM_ACCESS_MODES, OQIM_CONFIG_DEFAULT, type OqimAccessMode, oqimConfigSchema, SUPPORT_LIMITS, supportAttachmentLimitsSchema, type SupportAttachmentLimits, FOUR_EYES_SETTING_KEYS as SHARED_FOUR_EYES_SETTING_KEYS } from '@zornavo/shared';
 
 import { PRESALE_SETTINGS } from '../presale/presale.settings';
 
@@ -368,30 +368,8 @@ export type SettingKey = keyof typeof SETTINGS;
  * `approval_requests` yaratadi; boshqa admin tasdiqlagach qo'llanadi (FOUR_EYES_ACTIONS: `settings.update`).
  * Ro'yxat aniq: SMS budjeti va OTP himoyasi, narx/daromad, skip limiti, shuffle cheklovi, sinov muddati, reklama chastotasi, bepul rejim, mehmonlarga kirish.
  */
-export const FOUR_EYES_SETTING_KEYS = [
-  'sms_daily_budget',
-  'sms_providers_order',
-  'otp_captcha_mode',
-  'otp_captcha_ip_threshold',
-  'otp_limits',
-  'otp_allowed_phone_prefixes',
-  'password_max_failed_attempts',
-  'free_skip_limit_per_hour',
-  'free_shuffle_only',
-  'welcome_trial_days',
-  'ad_frequency_tracks',
-  'video_ad_every_n_views',
-  'video_ad_skippable_after_sec',
-  'ads_enabled',
-  'all_free_mode',
-  'guest_access_web',
-  'guest_access_mobile',
-  'platform_share_bps',
-  'payout_min_amount_minor',
-  'subscription_grace_days',
-  'admin_ip_allowlist_enabled',
-  'presale_commission_percent',
-] as const satisfies readonly SettingKey[];
+// Ro'yxat `@zornavo/shared` da — admin panel (mock ham) qaysi kalit darhol qo'llanishini shu yerdan biladi.
+export const FOUR_EYES_SETTING_KEYS = SHARED_FOUR_EYES_SETTING_KEYS satisfies readonly SettingKey[];
 
 export const requiresFourEyes = (key: SettingKey): boolean => (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]['schema']>;

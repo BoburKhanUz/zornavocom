@@ -49,3 +49,18 @@ export function createTranslator(messages: Messages, fallback?: Messages) {
 export function isLocale(v: unknown): v is Locale {
   return v === 'uz-Latn' || v === 'uz-Cyrl' || v === 'ru' || v === 'en';
 }
+
+export type PluralForm = 'one' | 'few' | 'many' | 'other';
+/**
+ * Son uchun koʻplik shakli (CLDR): ru — one/few/many, en — one/other, oʻzbekcha — one/other.
+ * Lugʻatda shakllar obyekt sifatida yoziladi: `{ one: '{count} ta …', few: …, many: …, other: … }` (4 tilda bir xil kalitlar).
+ */
+export function pluralForm(locale: Locale, count: number): PluralForm {
+  const cat = new Intl.PluralRules(locale === 'uz-Cyrl' || locale === 'uz-Latn' ? 'uz' : locale).select(count);
+  return cat === 'one' || cat === 'few' || cat === 'many' ? cat : 'other';
+}
+
+/** `t(`${key}.${shakl}`, { count })` — koʻplik shakli bilan tarjima. */
+export function tPlural(t: (key: string, vars?: Record<string, string | number>) => string, locale: Locale, key: string, count: number, vars?: Record<string, string | number>): string {
+  return t(`${key}.${pluralForm(locale, count)}`, { count, ...vars });
+}

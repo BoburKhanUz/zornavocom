@@ -201,7 +201,10 @@ export const en: DeepStrings<AdminMessages> = {
     saved: 'Flag updated', allUsers: 'Everyone', minVersion: 'Minimum app version', forceUpdate: 'Force update', forceUpdateHint: "Users on older versions can't use the app until they update",
   },
   settings: {
-    sentForApproval: 'Sent for approval', sentForApprovalBody: '{count} setting(s) will take effect once another admin approves.', unsupported: 'These fields are not supported by the API yet and were not saved: {fields}',
+    sentForApproval: 'Sent for approval', sentForApprovalBody: 'Changes take effect once another admin approves: {requests} ({settings}).', appliedNow: 'Applied now: {settings}.',
+    requestCount: { one: '{count} request', few: '{count} requests', many: '{count} requests', other: '{count} requests' },
+    settingCount: { one: '{count} setting', few: '{count} settings', many: '{count} settings', other: '{count} settings' },
+    invalidSummary: 'Please fix these fields: {fields}', announcementRequired: 'The banner is on — enter the Uzbek (Latin) text', announcementFallback: 'Empty languages show the Uzbek (Latin) text', unsupported: 'These fields are not supported by the API yet and were not saved: {fields}',
     title: 'Settings', subtitle: 'Platform rules. Changes need a second approval and re-authentication.', tabPlayback: 'Playback & ads', tabSms: 'SMS', tabLocales: 'Languages',
     tabApp: 'App', tabMoney: 'Finance', skipLimit: 'Skips per hour (free tier)', skipLimitHint: '0 — unlimited', welcomeTrial: "Welcome Premium trial, days", welcomeTrialHint: "Free Premium for new users (no card needed). 0 — off", shuffleOnly: "Free tier: shuffle only", shuffleOnlyHint: "Tracks can’t be picked in albums, playlists and Liked songs; “repeat one” is off", adFrequency: 'Ad frequency', adFrequencyHint: 'For free users, after every N tracks', videoAdFrequency: 'Video ad frequency', videoAdFrequencyHint: 'For free users, before every Nth video (0 — off; no ads on YouTube videos)', videoAdSkip: 'Video ad skip, s', videoAdSkipHint: 'Seconds before the “Skip” button becomes available',
     minPlay: 'Minimum counted play (seconds)', minPlayHint: 'Used for royalties and stats. Default — 30 seconds', smsOrder: 'SMS provider order', smsOrderHint: 'If the first one fails, the next one is used',

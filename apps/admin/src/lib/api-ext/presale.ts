@@ -3,6 +3,7 @@
  * (`presale_*` kalitlari — PUT /admin/settings/:key, step-up). Mock rejimda xotiradagi namuna ma'lumotlar.
  */
 import {
+  isFourEyesSettingKey,
   PRESALE_CHANNELS_ANDROID_APK,
   PRESALE_CHANNELS_ANDROID_PLAY,
   PRESALE_CHANNELS_IOS,
@@ -252,11 +253,16 @@ const mock = (): PresaleAdminApi => {
     },
     settings: () => wait({ ...settings }),
     saveSettings: (changes) => {
-      for (const ch of changes) {
+      // API kabi: to'rt ko'z kalitlari (masalan, komissiya) darhol qo'llanmaydi — tasdiq so'roviga tushadi.
+      const immediate = changes.filter((c) => !isFourEyesSettingKey(c.key));
+      const later = changes.filter((c) => isFourEyesSettingKey(c.key));
+      for (const ch of immediate) {
         const field = (Object.entries(PRESALE_SETTING_KEYS) as [PresaleSettingField, string][]).find(([, k]) => k === ch.key)?.[0];
         if (field) settings = { ...settings, [field]: ch.value };
       }
-      return wait({ applied: changes.map((c) => c.key), pending: [] });
+      const now = new Date().toISOString();
+      const pending = later.map((c, i) => ({ id: `apr_presale_${Date.now()}_${i}`, action: 'settings.update' as const, summary: c.key, requestedBy: 'me', requestedAt: now, status: 'pending' as const, decidedBy: null }));
+      return wait({ applied: immediate.map((c) => c.key), pending, pendingKeys: later.map((c) => c.key) });
     },
   };
 };

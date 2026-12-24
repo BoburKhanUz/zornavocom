@@ -1086,7 +1086,23 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
   },
   "settings": {
     "sentForApproval": "Тасдиқлашга юборилди",
-    "sentForApprovalBody": "{count} та созлама бошқа админ тасдиқлагач кучга киради.",
+    "sentForApprovalBody": "{requests} ({settings}) бошқа админ тасдиқлагач кучга киради.",
+    "appliedNow": "{settings} дарҳол қўлланди.",
+    "requestCount": {
+      "one": "{count} та сўров",
+      "few": "{count} та сўров",
+      "many": "{count} та сўров",
+      "other": "{count} та сўров"
+    },
+    "settingCount": {
+      "one": "{count} та созлама",
+      "few": "{count} та созлама",
+      "many": "{count} та созлама",
+      "other": "{count} та созлама"
+    },
+    "invalidSummary": "Нотўғри тўлдирилган майдонлар: {fields}",
+    "announcementRequired": "Баннер ёқилган — ўзбекча (лотин) матнини киритинг",
+    "announcementFallback": "Бўш қолган тилларда ўзбекча (лотин) матн кўрсатилади",
     "unsupported": "Бу майдонлар ҳали APIʼда йўқ ва сақланмади: {fields}",
     "title": "Созламалар",
     "subtitle": "Платформа қоидалари. Ўзгартириш иккинчи тасдиқ ва қайта аутентификация талаб қилади.",

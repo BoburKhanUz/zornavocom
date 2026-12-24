@@ -86,8 +86,36 @@ export function approvalEnrolment(v: Record<string, unknown>): OneTimeEnrolment 
 
 /** PUT /admin/settings/:key javobi: 200 — qo'llandi, 202 — tasdiq kutilmoqda. */
 export interface SettingsUpdateResult {
+  /** Darhol qo'llangan kalitlar. */
   applied: string[];
+  /** Yaratilgan tasdiq so'rovlari (API: to'rt ko'z kaliti boshiga bitta). */
   pending: ApprovalRequest[];
+  /** Tasdiq kutayotgan kalitlar (so'rovlar soni bilan bir xil bo'lmasligi mumkin). */
+  pendingKeys: string[];
+}
+
+/** Forma qiymatlari → API kalitlari (faqat API'da kaliti bor maydonlar). */
+export function toApiSettings(s: PlatformSettings): Record<string, unknown> {
+  const raw: Record<string, unknown> = {};
+  for (const fn of Object.values(MAP)) {
+    const c = fn!(s);
+    raw[c.key] = c.value;
+  }
+  return raw;
+}
+
+/**
+ * API kalit o'zgarishlarini forma qiymatlariga qo'llaydi (mock API: darhol qo'llangan yoki tasdiqlangan kalitlar).
+ * API'da kaliti yo'q maydonlar (tillar, banner, ilova versiyasi) o'zgarmaydi.
+ */
+export function applyApiSettingChanges(s: PlatformSettings, changes: readonly SettingChange[]): PlatformSettings {
+  if (!changes.length) return s;
+  const raw = toApiSettings(s);
+  for (const c of changes) raw[c.key] = c.value;
+  const next = fromApiSettings(raw);
+  const out: PlatformSettings = { ...s };
+  for (const f of Object.keys(MAP) as Field[]) (out as Record<Field, unknown>)[f] = next[f];
+  return out;
 }
 
 /**

@@ -1,17 +1,18 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, MessageSquareText, ShieldCheck } from 'lucide-react';
-import { LOCALES, platformSettingsSchema, type PlatformSettings } from '@zornavo/shared';
+import { ANNOUNCEMENT_TEXT_REQUIRED, LOCALES, platformSettingsSchema, type PlatformSettings } from '@zornavo/shared';
 import {
   Badge, Button, Callout, Card, CardBody, CardHeader, Checkbox, Field, Input, LOCALE_LABELS, PageHeader, Select, Skeleton, SortableList, Switch, Tabs, TabsContent, TabsList,
-  TabsTrigger, Textarea, toast, useStepUp,
+  TabsTrigger, Textarea, toast, tPlural, useStepUp,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { toSettingChanges } from '@/lib/settings-map';
+import { firstErrorPath, SETTINGS_FIELDS, settingsErrorSummary, type SettingsTab } from '@/lib/settings-fields';
 import { errorText } from '@/lib/api-ext/error-text';
 import { OqimSettingsPanel } from '@/components/oqim/oqim-settings';
 import { GuestAccessCard } from '@/components/settings/guest-access-card';
@@ -20,7 +21,8 @@ import { useSession } from '@/components/session';
 const SMS_LABELS = { eskiz: 'Eskiz', playmobile: 'Playmobile', onlinegroup: 'OnlineGroup (sms.onlinegroup.uz)' } as const;
 
 export default function SettingsPage() {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const [tab, setTab] = useState<SettingsTab>('playback');
   const api = getApi();
   const qc = useQueryClient();
   const stepUp = useStepUp();
@@ -33,10 +35,12 @@ export default function SettingsPage() {
   const { errors, isDirty, dirtyFields, isSubmitting } = form.formState;
   const num = { setValueAs: (v: string) => (v === '' ? NaN : Number(v)) };
 
+  const count = (key: 'settings.requestCount' | 'settings.settingCount', n: number) => tPlural(t as (k: string, v?: Record<string, string | number>) => string, locale, key, n);
+
   const save = form.handleSubmit(async (v) => {
     if (!(await stepUp('settings.update'))) return;
     const { changes, unsupported } = toSettingChanges(Object.keys(dirtyFields), v);
-    if (unsupported.length) toast.warning(t('settings.unsupported', { fields: unsupported.join(', ') }));
+    if (unsupported.length) toast.warning(t('settings.unsupported', { fields: unsupported.map((f) => t(SETTINGS_FIELDS[f].label)).join(', ') }));
     if (!changes.length) return;
     // Oddiy kalitlar darhol qo'llanadi (200); sezgirlari (SMS budjeti, OTP chegaralari, ...) — 202, boshqa admin tasdig'iga.
     let r;
@@ -49,9 +53,20 @@ export default function SettingsPage() {
     void qc.invalidateQueries({ queryKey: ['res', 'approvals'] });
     void qc.invalidateQueries({ queryKey: ['settings'] });
     form.reset(v);
-    if (r.pending.length) toast.success(t('settings.sentForApproval'), { description: t('settings.sentForApprovalBody', { count: r.pending.length }) });
-    else toast.success(t('settings.saved'));
-  }, (errs) => toast.error(`${t('validation.invalid')}: ${Object.keys(errs).join(', ')}`));
+    if (r.pending.length) {
+      const body = t('settings.sentForApprovalBody', { requests: count('settings.requestCount', r.pending.length), settings: count('settings.settingCount', r.pendingKeys.length || r.pending.length) });
+      const applied = r.applied.length ? `${t('settings.appliedNow', { settings: count('settings.settingCount', r.applied.length) })} ` : '';
+      toast.success(t('settings.sentForApproval'), { description: applied + body });
+    } else toast.success(t('settings.saved'));
+  }, (errs) => {
+    // Xato maydon boshqa tabda bo'lishi mumkin — o'sha tabga o'tamiz, maydonga fokus, toastda odamga tushunarli nomlar.
+    const { tab: errTab, labels } = settingsErrorSummary(Object.keys(errs));
+    if (errTab) setTab(errTab);
+    const path = firstErrorPath(errs as Record<string, unknown>);
+    if (path) setTimeout(() => form.setFocus(path as never), 0);
+    toast.error(t('settings.invalidSummary', { fields: labels.map((l) => t(l)).join(', ') }));
+  });
+  const announcementError = errors.announcement?.text?.['uz-Latn'];
 
   if (q.isLoading || !q.data) return (<><PageHeader title={t('settings.title')} description={t('settings.subtitle')} /><Skeleton className="h-96 max-w-4xl rounded-xl" /></>);
 
@@ -59,7 +74,7 @@ export default function SettingsPage() {
     <form onSubmit={save} noValidate className="max-w-4xl pb-24">
       <PageHeader title={t('settings.title')} description={t('settings.subtitle')} actions={<Button type="submit" disabled={!isDirty} loading={isSubmitting}><Lock /> {t('settings.saveRequest')}</Button>} />
       <Callout tone="info" icon={<ShieldCheck />} className="mb-5">{t('settings.fourEyes')}</Callout>
-      <Tabs defaultValue="playback">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)}>
         <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="playback">{t('settings.tabPlayback')}</TabsTrigger>
           <TabsTrigger value="sms">{t('settings.tabSms')}</TabsTrigger>
@@ -168,10 +183,16 @@ export default function SettingsPage() {
         </TabsContent>
         <TabsContent value="app" className="flex flex-col gap-4">
           <Card>
-            <CardHeader title={t('settings.announcement')} description={t('settings.announcementHint')} action={<Controller control={form.control} name="announcement.enabled" render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={t('settings.announcement')} />} />} />
+            <CardHeader title={t('settings.announcement')} description={t('settings.announcementHint')} action={<Controller control={form.control} name="announcement.enabled" render={({ field }) => <Switch checked={field.value} onCheckedChange={(on) => { field.onChange(on); void form.trigger('announcement'); }} aria-label={t('settings.announcement')} />} />} />
             <CardBody className="grid gap-4 sm:grid-cols-2">
               {LOCALES.map((l) => (
-                <Field key={l} label={t('settings.announcementText', { locale: LOCALE_LABELS[l].name })}>
+                <Field
+                  key={l}
+                  label={t('settings.announcementText', { locale: LOCALE_LABELS[l].name })}
+                  optionalLabel={l === 'uz-Latn' ? undefined : t('common.optional')}
+                  hint={l === 'uz-Latn' ? undefined : t('settings.announcementFallback')}
+                  error={l === 'uz-Latn' && announcementError ? (announcementError.message === ANNOUNCEMENT_TEXT_REQUIRED ? t('settings.announcementRequired') : t('validation.invalid')) : undefined}
+                >
                   <Input {...form.register(`announcement.text.${l}`)} maxLength={80} />
                 </Field>
               ))}

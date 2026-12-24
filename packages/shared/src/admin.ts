@@ -34,6 +34,35 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPe
 /** Ikki kishilik tasdiq (four-eyes) talab qilinadigan amallar. */
 export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'payouts.request', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore', 'admins.deactivate_super'] as const;
 export type FourEyesAction = (typeof FOUR_EYES_ACTIONS)[number];
+/**
+ * To'rt ko'z talab qilinadigan `settings` kalitlari: `PUT /admin/settings/:key` darhol qo'llamaydi — `settings.update`
+ * tasdiq so'rovi yaratadi (202). Qolgan kalitlar darhol qo'llanadi (200). API va admin panel (mock) shu ro'yxatdan foydalanadi.
+ */
+export const FOUR_EYES_SETTING_KEYS = [
+  'sms_daily_budget',
+  'sms_providers_order',
+  'otp_captcha_mode',
+  'otp_captcha_ip_threshold',
+  'otp_limits',
+  'otp_allowed_phone_prefixes',
+  'password_max_failed_attempts',
+  'free_skip_limit_per_hour',
+  'free_shuffle_only',
+  'welcome_trial_days',
+  'ad_frequency_tracks',
+  'video_ad_every_n_views',
+  'video_ad_skippable_after_sec',
+  'ads_enabled',
+  'all_free_mode',
+  'guest_access_web',
+  'guest_access_mobile',
+  'platform_share_bps',
+  'payout_min_amount_minor',
+  'subscription_grace_days',
+  'admin_ip_allowlist_enabled',
+  'presale_commission_percent',
+] as const;
+export const isFourEyesSettingKey = (key: string): boolean => (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);
 
 export const adminRoleSchema = z.object({
   id: z.string(),
@@ -247,6 +276,27 @@ export const notificationComposeSchema = z.object({
 export type NotificationCompose = z.infer<typeof notificationComposeSchema>;
 
 // ---------- Sozlamalar ----------
+/**
+ * Bosh sahifa eʼlon banneri. Oʻchiq banner matnlari boʻsh boʻlishi mumkin (forma 4 til maydonini doim yuboradi);
+ * yoqilganda kamida uz-Latn matni shart — boshqa tillar boʻsh boʻlsa uz-Latn koʻrsatiladi (`announcementText`).
+ */
+export const ANNOUNCEMENT_TEXT_REQUIRED = 'ANNOUNCEMENT_TEXT_REQUIRED';
+export const announcementSettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    text: z.object(Object.fromEntries(LOCALES.map((l) => [l, z.string().max(80).optional()])) as Record<(typeof LOCALES)[number], z.ZodOptional<z.ZodString>>),
+    tone: z.enum(['info', 'warning']),
+  })
+  .superRefine((a, ctx) => {
+    if (a.enabled && !a.text['uz-Latn']?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['text', 'uz-Latn'], message: ANNOUNCEMENT_TEXT_REQUIRED });
+  });
+export type AnnouncementSettings = z.infer<typeof announcementSettingsSchema>;
+
+/** Banner matni berilgan tilda; boʻsh boʻlsa — uz-Latn (asosiy til). */
+export function announcementText(a: Pick<AnnouncementSettings, 'text'>, locale: (typeof LOCALES)[number]): string {
+  return a.text[locale]?.trim() || a.text['uz-Latn']?.trim() || '';
+}
+
 export const platformSettingsSchema = z.object({
   allFree: z.boolean().describe('"hamma bepul" rejimi'),
   skipLimitPerHour: z.number().int().min(0).max(100).describe('0 = cheksiz'),
@@ -273,7 +323,7 @@ export const platformSettingsSchema = z.object({
   guestAccessMobile: z.boolean().default(true),
   minAppVersion: z.object({ ios: z.string(), android: z.string() }),
   forceUpdate: z.boolean(),
-  announcement: z.object({ enabled: z.boolean(), text: localizedNameSchema.partial(), tone: z.enum(['info', 'warning']) }),
+  announcement: announcementSettingsSchema,
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 

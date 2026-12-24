@@ -169,13 +169,16 @@ function realApi(): AdminApi {
     },
     settings: async () => fromApiSettings(await c.get<Record<string, unknown>>('/admin/settings')),
     updateSettings: async (changes, reason) => {
-      const result: SettingsUpdateResult = { applied: [], pending: [] };
+      const result: SettingsUpdateResult = { applied: [], pending: [], pendingKeys: [] };
       for (const ch of changes) {
         const r = await c.put<{ key: string; approvalRequired?: boolean; approvalRequest?: Record<string, unknown> }>(
           `/admin/settings/${encodeURIComponent(ch.key)}`,
           { value: ch.value, ...(reason ? { reason } : {}) },
         );
-        if (r.approvalRequired && r.approvalRequest) result.pending.push(toApprovalRequest(r.approvalRequest));
+        if (r.approvalRequired && r.approvalRequest) {
+          result.pending.push(toApprovalRequest(r.approvalRequest));
+          result.pendingKeys.push(ch.key);
+        }
         else result.applied.push(ch.key);
       }
       return result;

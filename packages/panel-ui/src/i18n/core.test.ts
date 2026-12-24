@@ -39,3 +39,14 @@ describe('lookup', () => {
     expect(t('a.b')).toBe('ok');
   });
 });
+
+describe('pluralForm / tPlural', () => {
+  it('ru: one/few/many, en va oʻzbekcha: one/other', async () => {
+    const { pluralForm, tPlural } = await import('./core');
+    expect([1, 3, 5, 21].map((n) => pluralForm('ru', n))).toEqual(['one', 'few', 'many', 'one']);
+    expect([1, 2].map((n) => pluralForm('en', n))).toEqual(['one', 'other']);
+    expect(['one', 'other']).toContain(pluralForm('uz-Cyrl', 5));
+    const t = (k: string, v?: Record<string, string | number>) => `${k}:${v?.count}`;
+    expect(tPlural(t, 'ru', 'x.n', 5)).toBe('x.n.many:5');
+  });
+});
