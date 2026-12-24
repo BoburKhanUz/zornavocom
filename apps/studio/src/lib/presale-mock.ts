@@ -151,7 +151,8 @@ export function mockPresaleApi(): StudioPresaleApi {
       const p = find(id);
       return p ? mockDelay(DASHBOARD(p)) : mockError(404, 'PRESALE_NOT_FOUND', 'not found');
     },
-    artistList: () => mockDelay(store().map((p) => ({ ...p }))),
+    // Artist kabineti: faqat o'z relizlari (mock — Nurafshon); leybl navbati — leybl relizlari.
+    artistList: () => mockDelay(store().filter((p) => p.artistName === 'Nurafshon').map((p) => ({ ...p }))),
     labelList: () => mockDelay(store().filter((p) => p.labelName).map((p) => ({ ...p }))),
     labelDecide: (id, body: PresaleLabelDecision) => patch(id, body.decision === 'approve' ? { labelApproval: 'approved' } : { labelApproval: 'rejected', status: 'rejected', editable: true, rejectionReason: body.reason ?? null }),
   };

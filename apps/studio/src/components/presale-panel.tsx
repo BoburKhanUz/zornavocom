@@ -313,7 +313,7 @@ export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
           <KpiCard
             label={t('presale.dashboard.conversion')}
             value={d?.conversion ?? 0}
-            format={(v) => formatPercent(v * 100, locale)}
+            format={(v) => formatPercent(v, locale)}
             loading={q.isLoading}
             hint={d ? `${t('presale.dashboard.previewListeners')}: ${formatNumber(d.previewListeners, locale)}` : undefined}
           />
@@ -338,7 +338,7 @@ export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
                   { label: t('presale.dashboard.commission'), value: uzs(d.commissionUzs) },
                   { label: t('presale.dashboard.storeFee'), value: uzs(d.storeFeeUzs) },
                   { label: t('presale.dashboard.refunds'), value: `${formatNumber(d.refundedCount, locale)} · ${uzs(d.refundedUzs)}` },
-                  { label: t('presale.dashboard.payMoreShare'), value: formatPercent(d.payMoreShare * 100, locale) },
+                  { label: t('presale.dashboard.payMoreShare'), value: formatPercent(d.payMoreShare, locale) },
                   { label: t('presale.dashboard.avgCheck'), value: uzs(d.avgCheckUzs) },
                   { label: t('presale.dashboard.reminders'), value: formatNumber(d.reminderSubscribers, locale) },
                 ]}
