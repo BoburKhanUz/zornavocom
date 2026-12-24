@@ -19,6 +19,7 @@
   --color-line-strong: var(--zn-border-hover);
   --color-success: var(--zn-success);
   --color-danger: var(--zn-error);
+  --color-danger-strong: var(--zn-error-strong);
   --color-like: #f43f5e;
   --radius-sm: var(--zn-radius-sm);
   --radius-md: var(--zn-radius-md);

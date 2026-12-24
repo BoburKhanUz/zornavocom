@@ -162,7 +162,7 @@ export function PlaylistEditDialog({ open, onClose, playlist, queryKey }: { open
           <Button variant="ghost" onClick={() => setConfirmDelete(false)} data-autofocus>
             {t('cancel')}
           </Button>
-          <Button onClick={() => void remove()} loading={saving} className="bg-danger text-white shadow-none hover:bg-danger/90" data-testid="confirm-delete-playlist">
+          <Button onClick={() => void remove()} loading={saving} className="bg-danger-strong text-white shadow-none hover:brightness-95" data-testid="confirm-delete-playlist">
             {t('deleteAction')}
           </Button>
         </div>

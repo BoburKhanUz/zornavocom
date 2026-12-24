@@ -31,7 +31,7 @@ module.exports = {
         line: { DEFAULT: 'rgba(255,255,255,0.08)', strong: 'rgba(255,255,255,0.14)' },
         success: colors.status.success,
         warning: colors.status.warning,
-        danger: colors.status.error,
+        danger: { DEFAULT: colors.status.error, strong: colors.status.errorStrong },
         info: colors.status.info,
       },
       borderRadius: { sm: `${radius.sm - 2}px`, DEFAULT: `${radius.sm}px`, md: `${radius.sm}px`, lg: `${radius.md}px`, xl: `${radius.lg}px`, '2xl': `${radius.xl}px` },

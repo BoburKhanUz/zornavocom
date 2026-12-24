@@ -50,7 +50,7 @@ export function ConfirmDialog({
           onClick={() => void confirm()}
           className={
             destructive
-              ? 'bg-danger text-white shadow-none hover:bg-danger/90 focus-visible:outline-danger'
+              ? 'bg-danger-strong text-white shadow-none hover:brightness-95 focus-visible:outline-danger'
               : undefined
           }
           data-testid="confirm-action"

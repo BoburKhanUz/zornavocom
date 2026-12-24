@@ -592,7 +592,7 @@ export function LoginMethodsSection() {
           <Button variant="ghost" onClick={() => setConfirm(null)} data-autofocus>
             {t('cancel')}
           </Button>
-          <Button className="bg-danger text-white shadow-none hover:bg-danger/90" onClick={() => confirm && unlink(confirm)}>
+          <Button className="bg-danger-strong text-white shadow-none hover:brightness-95" onClick={() => confirm && unlink(confirm)}>
             {t('unlink')}
           </Button>
         </div>

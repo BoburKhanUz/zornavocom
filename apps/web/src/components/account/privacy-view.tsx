@@ -252,7 +252,7 @@ function DeleteDialog({ open, status, onClose }: { open: boolean; status: Accoun
             <Button variant="ghost" onClick={close}>
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={!agree} loading={del.isPending} className="bg-danger text-white shadow-none hover:bg-danger/90">
+            <Button type="submit" disabled={!agree} loading={del.isPending} className="bg-danger-strong text-white shadow-none hover:brightness-95">
               {t('deleteSubmit')}
             </Button>
           </div>
