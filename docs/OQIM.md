@@ -2,8 +2,8 @@
 
 Bosh sahifadagi markaziy oltin tugma: bir bosishda foydalanuvchiga moslashgan cheksiz trek oqimi boshlanadi.
 Kod identifikatori — `oqim`. Ko'rinadigan nom faqat i18n kalitlarida (`oqim.title`): uz-Latn "Mening to'lqinim"
-(qisqa: "To'lqinim"), uz-Cyrl "Менинг тўлқиним", ru "Менинг тўлқиним", en "Mening To'lqinim". Nom tarjima
-qilinmaydi. Sarlavha ostidagi matn esa har tilga tarjima qilinadi. Vizual uslub o'zimizniki — "Kayfiyat osmoni"
+(qisqa: "To'lqinim"), uz-Cyrl "Менинг тўлқиним", ru "Моя волна" (egasi qarori, 2026-12-24), en "Mening To'lqinim".
+Sarlavha ostidagi matn har tilga tarjima qilinadi. Vizual uslub o'zimizniki — "Kayfiyat osmoni"
 (pastdagi bo'lim).
 
 ## Kod joylashuvi

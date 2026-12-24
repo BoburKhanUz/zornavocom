@@ -203,7 +203,7 @@ describe('oqim — mobil boshqaruv mantig\'i', () => {
     const keys = (o: object, p = ''): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
     const base = keys(OQIM_BUNDLES['uz-Latn']).sort();
     for (const b of Object.values(OQIM_BUNDLES)) expect(keys(b).sort()).toEqual(base);
-    expect(OQIM_BUNDLES.ru.title).toBe('Менинг тўлқиним');
+    expect(OQIM_BUNDLES.ru.title).toBe('Моя волна');
     expect(OQIM_BUNDLES.en.title).toBe("Mening To‘lqinim");
     const t = (k: string, v?: Record<string, unknown>) => (v ? `${k}|${String(v.groups)}` : k);
     expect(oqimSummary({ activity: 'focus', familiarity: 'popular', moods: [], languages: ['instrumental'] }, t)).toEqual(['activity.focus', 'language.instrumental', 'familiarity.popular']);

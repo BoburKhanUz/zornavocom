@@ -42,7 +42,7 @@ export const ru: DeepStrings<StudioMessages> = {
     rejectedRelease: '«{title}» отклонён', rejectedReleaseCta: 'Посмотреть причину', emptyTitle: 'Статистики пока нет', emptyBody: 'Загрузите первый релиз — графики появятся здесь, как только начнутся прослушивания.',
     exportCsv: 'Скачать CSV',
   },
-  sources: { search: 'Поиск', recommendation: 'Рекомендации', playlist: 'Плейлисты', album: 'Страница альбома', artist: 'Страница артиста', radio: 'Радио', chart: 'Чарты', library: 'Медиатека', share: 'Ссылка из шеринга', oqim: 'Менинг тўлқиним', other: 'Другое' },
+  sources: { search: 'Поиск', recommendation: 'Рекомендации', playlist: 'Плейлисты', album: 'Страница альбома', artist: 'Страница артиста', radio: 'Радио', chart: 'Чарты', library: 'Медиатека', share: 'Ссылка из шеринга', oqim: 'Моя волна', other: 'Другое' },
   devices: { android: 'Android', ios: 'iOS', web: 'Web' },
   countries: { UZ: 'Узбекистан', RU: 'Россия', KZ: 'Казахстан', TR: 'Турция', KR: 'Южная Корея' },
   releaseTypes: { single: 'Сингл', ep: 'EP', album: 'Альбом', compilation: 'Сборник' },

@@ -2,10 +2,10 @@
 import type { OqimTranslation } from './uz-Latn';
 
 const ru: OqimTranslation = {
-  "title": "Менинг тўлқиним",
+  "title": "Моя волна",
   "short": "Тўлқиним",
   "subtitle": "Ваш личный бесконечный поток",
-  "play": "Запустить «Менинг тўлқиним»",
+  "play": "Запустить «Мою волну»",
   "pause": "Пауза",
   "resume": "Продолжить",
   "tune": "Настроить",
