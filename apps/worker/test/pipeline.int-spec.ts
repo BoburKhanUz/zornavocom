@@ -271,6 +271,19 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     await expect(mods.privacy.dataExport(pj(req), ctx())).resolves.toEqual({ status: 'completed' });
     expect(await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.data_export_ready' } })).toBe(1);
 
+    // Foydalanuvchi vazifa ishlayotgan paytda bekor qilsa (holat tekshiruvidan keyin) — anonimlashtirilmaydi.
+    const raced = await prisma.dataRequest.create({ data: { userId: user.id, type: 'delete' } });
+    const origFind = prisma.user.findUnique;
+    prisma.user.findUnique = async (...a: unknown[]) => {
+      prisma.user.findUnique = origFind;
+      await prisma.dataRequest.update({ where: { id: raced.id }, data: { status: 'cancelled' } });
+      return origFind.apply(prisma.user, a);
+    };
+    await expect(mods.privacy.accountDeletion(pj(raced), ctx())).resolves.toEqual({ status: 'cancelled' });
+    prisma.user.findUnique = origFind;
+    expect((await prisma.dataRequest.findUnique({ where: { id: raced.id } })).status).toBe('cancelled');
+    expect((await prisma.user.findUnique({ where: { id: user.id } })).status).not.toBe('deleted');
+
     const del = await prisma.dataRequest.create({ data: { userId: user.id, type: 'delete' } });
     await expect(mods.privacy.accountDeletion(pj(del), ctx())).resolves.toEqual({ status: 'completed' });
     const anon = await prisma.user.findUnique({ where: { id: user.id } });

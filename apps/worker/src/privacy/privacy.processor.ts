@@ -194,7 +194,9 @@ export class PrivacyProcessor implements QueueProcessor {
     }
     const user = await this.prisma.user.findUnique({ where: { id: req.userId }, select: { id: true, status: true, email: true, emailVerifiedAt: true, locale: true } });
     if (!user) throw new PermanentJobError('USER_NOT_FOUND', req.userId);
-    await this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'processing' } });
+    // Shartli: foydalanuvchi shu orada o'chirishni bekor qilgan bo'lsa (status `cancelled`) — anonimlashtirilmaydi.
+    const claimed = await this.prisma.dataRequest.updateMany({ where: { id: req.id, status: { in: ['pending', 'processing'] } }, data: { status: 'processing' } });
+    if (claimed.count === 0) return { status: 'cancelled' };
 
     // Kontakt ma'lumotlari o'chirilishidan oldin tasdiq xati (bir marta).
     if (user.status !== 'deleted' && user.email && user.emailVerifiedAt && this.mailer.isConfigured()) {

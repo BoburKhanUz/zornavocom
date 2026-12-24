@@ -312,8 +312,11 @@ export class AuthService {
     let sessionId = user?.sessionId;
     if (!sessionId) {
       const token = bodyToken ?? readRefreshCookie(ctx.req, this.config);
-      sessionId = token ? this.tokens.parseRefresh(token)?.sessionId : undefined;
-      if (!bodyToken && token) assertCsrf(ctx.req, this.config, sessionId);
+      const parsedId = token ? this.tokens.parseRefresh(token)?.sessionId : undefined;
+      if (!bodyToken && token) assertCsrf(ctx.req, this.config, parsedId);
+      // Kirmagan holda faqat haqiqiy refresh token egasi sessiyani yopadi: tokendagi sessiya ID'si yetarli emas
+      // (aks holda ID'ni bilgan har kim boshqaning sessiyasini bekor qila olardi).
+      sessionId = token && (await this.sessions.matchesRefresh(token)) ? parsedId : undefined;
     }
     if (sessionId) await this.sessions.revoke(sessionId, 'logout');
     clearAuthCookies(ctx.req, ctx.reply, this.config);

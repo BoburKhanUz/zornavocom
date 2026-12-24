@@ -159,7 +159,10 @@ export class PrivacyService {
     const r = await this.prisma.dataRequest.findFirst({ where: { userId, type: 'delete', status: 'pending' }, orderBy: { createdAt: 'desc' } });
     if (!r) throw new AppException(HttpStatus.NOT_FOUND, 'NO_PENDING_DELETION', 'Bekor qilinadigan so\'rov yo\'q');
     const updated = await this.prisma.$transaction(async (tx) => {
-      const x = await tx.dataRequest.update({ where: { id: r.id }, data: { status: 'cancelled', processedAt: new Date() } });
+      // Shartli: worker shu orada `processing` ga o'tkazgan bo'lsa bekor qilib bo'lmaydi (anonimlashtirish boshlangan).
+      const moved = await tx.dataRequest.updateMany({ where: { id: r.id, status: 'pending' }, data: { status: 'cancelled', processedAt: new Date() } });
+      if (moved.count !== 1) throw new AppException(HttpStatus.NOT_FOUND, 'NO_PENDING_DELETION', 'Bekor qilinadigan so\'rov yo\'q');
+      const x = await tx.dataRequest.findUniqueOrThrow({ where: { id: r.id } });
       await tx.user.updateMany({ where: { id: userId, status: 'pending_deletion' }, data: { status: 'active' } });
       return x;
     });

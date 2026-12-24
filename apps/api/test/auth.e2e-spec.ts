@@ -83,6 +83,12 @@ describe('Auth e2e: telefon → /me → refresh → logout', () => {
     expect(sessions.json()).toHaveLength(1);
     expect(sessions.json()[0].current).toBe(true);
 
+    // Kirmagan holda faqat sessiya ID'si (noto'g'ri sir) bilan boshqaning sessiyasini yopib bo'lmaydi.
+    const sid = String(again.tokens.refreshToken).split('.')[0];
+    const forged = `${sid}.${'A'.repeat(43)}`;
+    expect((await http({ method: 'POST', url: '/auth/logout', payload: { refreshToken: forged } })).statusCode).toBe(204);
+    expect((await http({ method: 'GET', url: '/me', headers: bearer(at) })).statusCode).toBe(200);
+
     const out = await http({ method: 'POST', url: '/auth/logout', headers: bearer(at) });
     expect(out.statusCode).toBe(204);
     expect((await http({ method: 'GET', url: '/me', headers: bearer(at) })).statusCode).toBe(401);

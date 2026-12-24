@@ -146,4 +146,30 @@ describe('PolicyService (IDOR)', () => {
     // grantsAll — hammasi.
     await expect(policy.assertArtist(actor(ids.superUser, ['staff']), ids.artistA, 'view_revenue')).resolves.toBeUndefined();
   });
+
+  it("staff (catalog.write): pul/shartnoma/a'zolik amallari yo'q — faqat super admin", async () => {
+    const editor = actor(ids.admin, ['staff']);
+    // Katalog muharriri artist egasi (rekvizit, chiqarib olish, shartnoma imzosi) yoki leybl egasi (xodim taklifi) bo'la olmaydi.
+    await denied(policy.assertArtist(editor, ids.artistA, 'manage_members'));
+    await denied(policy.assertLabel(editor, ids.label, 'owner'));
+    expect(await policy.canControlRevenue(editor, 'track', ids.trackA)).toBe(false);
+    // Kontent tahriri va leybl menejeri darajasi saqlanadi.
+    await expect(policy.assertLabel(editor, ids.label, 'manager')).resolves.toBeUndefined();
+    await expect(policy.assertArtist(editor, ids.artistA, 'upload')).resolves.toBeUndefined();
+    const sup = actor(ids.superUser, ['staff']);
+    await expect(policy.assertArtist(sup, ids.artistA, 'manage_members')).resolves.toBeUndefined();
+    await expect(policy.assertLabel(sup, ids.label, 'owner')).resolves.toBeUndefined();
+  });
+
+  it("daromad bo'linishi: faqat huquq egasining egasi (tahrir huquqi yetarli emas)", async () => {
+    // Artist relizi: owner — ha; manager (tahrir qila oladi) — yo'q.
+    expect(await policy.canControlRevenue(actor(ids.artistOwner), 'track', ids.trackA)).toBe(true);
+    await expect(policy.assertContent(actor(ids.artistEditor), 'track', ids.trackA, 'edit')).resolves.toBeUndefined();
+    expect(await policy.canControlRevenue(actor(ids.artistEditor), 'track', ids.trackA)).toBe(false);
+    // Leybl relizi: leybl owner — ha; canUpload olgan artist (tahrir qila oladi) — yo'q.
+    expect(await policy.canControlRevenue(actor(ids.labelOwner), 'track', ids.trackL)).toBe(true);
+    expect(await policy.canControlRevenue(actor(ids.artistBOwner), 'track', ids.trackL)).toBe(false);
+    expect(await policy.canControlRevenue(actor(ids.labelViewer), 'track', ids.trackL)).toBe(false);
+    expect(await policy.canControlRevenue(actor(ids.stranger), 'track', ids.trackA)).toBe(false);
+  });
 });
