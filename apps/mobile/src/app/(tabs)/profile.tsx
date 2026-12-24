@@ -24,6 +24,7 @@ import { useSheet } from '@/stores/sheet';
 import { colors, radius } from '@/theme';
 import { openLegalPage } from '@/features/legal/LegalBanner';
 import { useUnreadCount } from '@/features/notifications/queries';
+import { TrialBanner } from '@/components/premium/FreeTierBanners';
 
 function SettingRow({ icon, label, value, hint, onPress, right }: { icon: IconName; label: string; value?: string; hint?: string; onPress?: () => void; right?: ReactNode }) {
   const content = (
@@ -128,6 +129,8 @@ export default function ProfileScreen() {
             <Button title={t('profile.loginCta')} onPress={() => router.push('/login')} style={styles.cta} size="lg" />
           </View>
         )}
+
+        {status === 'authed' ? <TrialBanner style={styles.trial} /> : null}
 
         <Text variant="overline" style={styles.section}>
           {t('profile.settings')}
@@ -235,6 +238,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  trial: { marginHorizontal: 16, marginTop: 16 },
   root: { flex: 1, backgroundColor: colors.bg },
   card: { flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 16, padding: 18, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   guest: { flexDirection: 'column', gap: 10, paddingVertical: 28 },

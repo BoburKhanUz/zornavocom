@@ -24,6 +24,7 @@ import { createUsernameRoutes } from './usernameRoutes';
 import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
 import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoAd, mockVideoDetail } from './media';
 import { demoAudioUrl } from './audio';
+import { mockPersonaEntitlement } from './persona';
 
 /**
  * Xotiradagi mock API. Haqiqiy API kontraktini (status kodlar, xato shakli, token rotatsiyasi)
@@ -418,13 +419,14 @@ export function createMockServer(opts: MockServerOptions = {}) {
       }
       case 'GET /player/entitlements': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
+        const persona = mockPersonaEntitlement(now());
         return json(200, {
-          premium: false,
+          ...persona,
           allFreeMode: false,
-          maxQuality: 'normal',
-          skipLimitPerHour: 6,
-          skipsRemaining: 6,
-          adsEnabled: true,
+          maxQuality: persona.premium ? 'high' : 'normal',
+          skipLimitPerHour: persona.premium ? null : 6,
+          skipsRemaining: persona.premium ? null : 6,
+          adsEnabled: !persona.premium,
           offline: { allowed: true, maxDevices: 3, licenseDays: 30 },
           hideExplicit: users.get(userId)?.hideExplicit ?? false,
           ...mockOqimCapabilities(Boolean(users.get(userId)?.premium)),

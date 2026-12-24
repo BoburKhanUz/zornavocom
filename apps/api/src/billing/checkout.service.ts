@@ -72,6 +72,9 @@ export class CheckoutService {
 
   async trialAvailable(userId: string): Promise<boolean> {
     if (!(await this.settings.get('billing_trial_once_per_user'))) return true;
+    // Xush kelibsiz sinovdan foydalangan — tarif sinovi qayta berilmaydi (bir foydalanuvchiga bitta sinov).
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { welcomeTrialStartedAt: true } });
+    if (u?.welcomeTrialStartedAt) return false;
     return (await this.prisma.subscription.count({ where: { userId, trialEndsAt: { not: null } } })) === 0;
   }
 

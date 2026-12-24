@@ -934,6 +934,9 @@ model User {
   preferences      Json?
   /// Keshlangan: faol Premium tugash vaqti (subscriptions'dan hisoblanadi).
   premiumUntil     DateTime?  @map("premium_until") @db.Timestamptz(3)
+  /// Xush kelibsiz Premium sinovi (`welcome_trial_days`): boshlangan va tugaydigan vaqt. Bir foydalanuvchiga bir marta.
+  welcomeTrialStartedAt DateTime? @map("welcome_trial_started_at") @db.Timestamptz(3)
+  welcomeTrialEndsAt    DateTime? @map("welcome_trial_ends_at") @db.Timestamptz(3)
   /// Har qanday mfa omili tasdiqlangan bo'lsa true (admin/moderator uchun majburiy).
   mfaEnabled       Boolean    @default(false) @map("mfa_enabled")
   /// O'zgarsa barcha access tokenlar bekor bo'ladi (JWT'dagi `tv` bilan solishtiriladi).

@@ -12,6 +12,7 @@ import { CheckoutService } from './checkout.service';
 import { BillingEntitlementService, LIVE_SUBSCRIPTION_STATUSES } from './entitlement.service';
 import { isUniqueViolation, SubscriptionLifecycle } from './subscription-lifecycle.service';
 import { paymentMethodView, subscriptionView } from './views';
+import { restoreWelcomeTrialPremium, WelcomeTrialService } from './welcome-trial.service';
 
 const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 const LIVE = [...LIVE_SUBSCRIPTION_STATUSES];
@@ -26,9 +27,11 @@ export class SubscriptionsService {
     private readonly lifecycle: SubscriptionLifecycle,
     private readonly entitlements: BillingEntitlementService,
     private readonly checkout: CheckoutService,
+    private readonly welcomeTrial: WelcomeTrialService,
   ) {}
 
   async me(userId: string): Promise<BillingMe> {
+    await this.welcomeTrial.ensure(userId);
     const [entitlement, subscription, methods, trialAvailable, allFreeMode] = await Promise.all([
       this.entitlements.getEntitlement(userId),
       this.currentView(userId),
@@ -174,7 +177,10 @@ export class SubscriptionsService {
     if (!m || m.role === 'owner' || (m.status !== 'active' && m.status !== 'invited')) throw Errors.notFound('A\'zo topilmadi');
     await this.prisma.$transaction(async (tx) => {
       await tx.subscriptionMember.update({ where: { id: m.id }, data: { status: 'removed', removedAt: new Date(), inviteTokenHash: null } });
-      if (m.userId) await tx.user.update({ where: { id: m.userId }, data: { premiumUntil: null } });
+      if (m.userId) {
+        await tx.user.update({ where: { id: m.userId }, data: { premiumUntil: null } });
+        await restoreWelcomeTrialPremium(tx, [m.userId]);
+      }
       await this.lifecycle.recordEvent(tx, sub.id, sub.status, sub.status, 'member_removed', { actorUserId: ownerId, data: { memberId } });
     });
     await this.entitlements.invalidate([m.userId]);
@@ -187,6 +193,7 @@ export class SubscriptionsService {
     await this.prisma.$transaction(async (tx) => {
       await tx.subscriptionMember.update({ where: { id: m.id }, data: { status: 'left', removedAt: new Date() } });
       await tx.user.update({ where: { id: userId }, data: { premiumUntil: null } });
+      await restoreWelcomeTrialPremium(tx, [userId]);
       const sub = await tx.subscription.findUniqueOrThrow({ where: { id: m.subscriptionId } });
       await this.lifecycle.recordEvent(tx, sub.id, sub.status, sub.status, 'member_left', { actorUserId: userId });
     });

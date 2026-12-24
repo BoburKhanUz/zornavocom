@@ -17,6 +17,7 @@ import { shareTarget } from '@/social/share';
 import { useAuth } from '@/stores/auth';
 import { usePlayer } from '@/player';
 import { colors } from '@/theme';
+import { ShuffleOnlyHint } from '@/components/premium/FreeTierBanners';
 
 export default function CollectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,6 +70,7 @@ export default function CollectionScreen() {
         </>
       }
     >
+      {tracks.length > 0 ? <ShuffleOnlyHint style={styles.shuffleHint} /> : null}
       {tracks.map((tr, i) => (
         <TrackRow key={tr.id} track={tr} onPress={() => void playTracks(tracks, i, { source: c.title, playSource: 'playlist', contextId: c.id })} />
       ))}
@@ -82,6 +84,7 @@ export default function CollectionScreen() {
 }
 
 const styles = StyleSheet.create({
+  shuffleHint: { marginHorizontal: 16, marginBottom: 8 },
   flex: { flex: 1 },
   note: { paddingHorizontal: 16, marginTop: 12 },
 });

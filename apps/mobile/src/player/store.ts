@@ -1,4 +1,4 @@
-import type { PlaySource, TrackSummary } from '@zornavo/shared';
+import { collectionPlayIntent, nextRepeatMode, shuffleContextOf, type PlaySource, type TrackSummary } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { joinArtists } from '@/lib/format';
 import type { PreparedUrl } from '@/lib/streamUrls';
@@ -123,6 +123,13 @@ export interface PlayerStoreDeps {
   recover?: (item: QueueItem) => Promise<PrepareResult>;
   /** Foydalanuvchi "keyingi"ni bosganda server limitini tekshirish (tarmoq xatosida ruxsat beriladi). */
   authorizeSkip?: (target: QueueItem) => Promise<SkipDecision>;
+  /**
+   * Bepul tarif (`free_shuffle_only`, entitlement `shuffleOnly`): albom/pleylist/"Yoqqanlar" faqat aralash ijro etiladi,
+   * "bittasini takrorlash" yo'q. Berilmasa — cheklov yo'q.
+   */
+  shuffleOnly?: () => boolean;
+  /** Bepul tarif cheklovi ishga tushdi — upsell oynasi. */
+  onPremiumRequired?: (reason: 'shuffle' | 'repeat') => void;
 }
 
 export const initialPlayerState: PlayerState = {
@@ -256,7 +263,19 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         let items = tracks.map(toItem);
         let start = Math.min(Math.max(0, startIndex), items.length - 1);
         let originalOrder: string[] | null = null;
-        const shuffle = opts.shuffle ?? get().shuffle;
+        // Bepul tarif: to'plamda trek tanlanmaydi — aralash rejim, tasodifiy trekdan.
+        const intent = collectionPlayIntent(
+          { shuffleOnly: deps.shuffleOnly?.() ?? false, context: shuffleContextOf(opts.playSource, opts.contextId), index: start, total: items.length },
+          random,
+        );
+        if (intent.restricted) {
+          start = intent.startIndex;
+          if (get().repeat === 'one') {
+            set({ repeat: 'off' });
+            await engine.setRepeat('off');
+          }
+        }
+        const shuffle = intent.restricted || (opts.shuffle ?? get().shuffle);
         if (shuffle) {
           originalOrder = items.map((i) => i.key);
           const first = items[start]!;
@@ -373,6 +392,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
 
       async toggleShuffle() {
         const { queue, index, shuffle, originalOrder } = get();
+        if (shuffle && deps.shuffleOnly?.() && shuffleContextOf(get().playSource, get().contextId)) {
+          deps.onPremiumRequired?.('shuffle');
+          return;
+        }
         if (index < 0) {
           set({ shuffle: !shuffle });
           return;
@@ -399,8 +422,11 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       },
 
       async cycleRepeat() {
-        const order: RepeatMode[] = ['off', 'all', 'one'];
-        const repeat = order[(order.indexOf(get().repeat) + 1) % order.length]!;
+        const shuffleOnly = deps.shuffleOnly?.() ?? false;
+        const cur = get().repeat;
+        const repeat: RepeatMode = nextRepeatMode(cur, shuffleOnly);
+        // Bepul tarifda "bittasini takrorlash" o'tkazib yuboriladi va upsell ko'rsatiladi.
+        if (shuffleOnly && cur === 'all') deps.onPremiumRequired?.('repeat');
         set({ repeat });
         await engine.setRepeat(repeat);
       },

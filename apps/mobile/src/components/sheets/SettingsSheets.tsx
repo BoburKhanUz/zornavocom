@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { LOCALES } from '@zornavo/shared';
-import { router } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api';
@@ -12,6 +11,7 @@ import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 import { qualityAllowed } from '@/features/quality';
 import { SheetRow } from './SheetRow';
+import { openPremiumUpsell } from '@/stores/freeTier';
 
 export const SLEEP_OPTIONS = [5, 15, 30, 45, 60] as const;
 
@@ -80,7 +80,7 @@ export function QualitySheet({ onClose }: { onClose: () => void }) {
   const choose = (q: 'low' | 'normal' | 'high') => {
     if (!qualityAllowed(q, max)) {
       onClose();
-      router.push('/premium');
+      openPremiumUpsell('quality');
       return;
     }
     const prev = quality;

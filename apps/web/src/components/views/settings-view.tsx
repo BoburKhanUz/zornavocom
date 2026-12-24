@@ -24,6 +24,7 @@ import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
+import { TrialBanner } from '@/components/premium/premium-upsell-sheet';
 
 export function SettingsView() {
   const t = useTranslations('settings');
@@ -63,6 +64,7 @@ export function SettingsView() {
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8">
       <h1 className="mb-6 text-3xl font-extrabold tracking-tight md:text-4xl">{t('title')}</h1>
       <div className="space-y-4">
+        <TrialBanner />
         <ProfileSection />
         <UsernameSection />
         <Section title={t('language')}>

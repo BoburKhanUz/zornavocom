@@ -1,5 +1,6 @@
 import type { BillingMe, BillingPlan, PaymentView, SubscriptionView } from '@zornavo/shared';
 import { ApiError } from '@/lib/api/errors';
+import { mockPersona, mockPersonaEntitlement } from '@/lib/api/mock/persona';
 import type { BillingApi } from './billing-api';
 
 /**
@@ -84,26 +85,30 @@ function payments(code: 'individual' | 'family'): PaymentView[] {
 export function createMockBillingApi(): BillingApi {
   const me = (): BillingMe => {
     const s = read();
-    const code = s.sub && s.sub !== 'none' ? s.sub : null;
+    const persona = mockPersona();
+    const code = persona === 'premium' ? 'individual' : persona ? null : s.sub && s.sub !== 'none' ? s.sub : null;
     const sub = code ? subscription(code) : null;
+    const trialEndsAt = persona === 'trial' ? mockPersonaEntitlement(false).trialEndsAt : null;
+    const premiumLike = Boolean(sub || s.freeMode || trialEndsAt);
     return {
       entitlement: {
-        premium: Boolean(sub) || Boolean(s.freeMode),
-        source: sub ? 'subscription' : s.freeMode ? 'all_free' : 'none',
+        premium: premiumLike,
+        source: sub ? 'subscription' : s.freeMode ? 'all_free' : trialEndsAt ? 'trial' : 'none',
         planCode: sub?.plan.code ?? null,
         subscriptionId: sub?.id ?? null,
         status: sub?.status ?? null,
-        expiresAt: sub?.currentPeriodEnd ?? null,
-        maxQuality: sub || s.freeMode ? 'high' : 'normal',
-        adFree: Boolean(sub || s.freeMode),
-        offline: Boolean(sub || s.freeMode),
-        unlimitedSkips: Boolean(sub || s.freeMode),
-        skipLimitPerHour: sub || s.freeMode ? 0 : 6,
-        earlyAccess: Boolean(sub || s.freeMode),
+        expiresAt: sub?.currentPeriodEnd ?? trialEndsAt,
+        maxQuality: premiumLike ? 'high' : 'normal',
+        adFree: premiumLike,
+        offline: premiumLike,
+        unlimitedSkips: premiumLike,
+        skipLimitPerHour: premiumLike ? 0 : 6,
+        earlyAccess: premiumLike,
+        shuffleOnly: !premiumLike,
       },
       subscription: sub,
       paymentMethods: sub?.paymentMethod ? [sub.paymentMethod] : [],
-      trialAvailable: !sub,
+      trialAvailable: !sub && !persona,
       allFreeMode: Boolean(s.freeMode),
     };
   };

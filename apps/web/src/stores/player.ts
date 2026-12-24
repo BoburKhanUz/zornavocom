@@ -1,4 +1,4 @@
-import type { PlaySource, TrackSummary } from '@zornavo/shared';
+import { collectionPlayIntent, nextRepeatMode, shuffleContextOf, type PlaySource, type TrackSummary } from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { StreamInfo } from '@/lib/api/schemas';
 import type { AudioEngineLike, AudioPrefs } from '@/lib/audio/engine';
@@ -97,6 +97,13 @@ export interface PlayerDeps {
   /** Boshqa trek tanlanganda davom etayotgan reklamani to'xtatish. */
   cancelAd?(): void;
   now?(): number;
+  /**
+   * Bepul tarif (`free_shuffle_only`, entitlement `shuffleOnly`): albom/pleylist/"Yoqqanlar" faqat aralash ijro etiladi,
+   * "bittasini takrorlash" yo'q. Berilmasa — cheklov yo'q.
+   */
+  shuffleOnly?(): boolean;
+  /** Bepul tarif cheklovi ishga tushdi — upsell oynasi (sabab: aralashni o'chirish yoki bittasini takrorlash). */
+  onPremiumRequired?(reason: 'shuffle' | 'repeat'): void;
 }
 
 /**
@@ -331,6 +338,15 @@ export function createPlayerStore(
         const list = deps.hideExplicit?.() ? tracks.filter((t) => !t.explicit) : tracks;
         if (list.length === 0) return;
         let idx = start ? Math.max(0, list.indexOf(start)) : 0;
+        // Bepul tarif: to'plamda trek tanlanmaydi — aralash rejim, tasodifiy trekdan.
+        const intent = collectionPlayIntent(
+          { shuffleOnly: deps.shuffleOnly?.() ?? false, context: shuffleContextOf(source, contextId), index: idx, total: list.length },
+          random,
+        );
+        if (intent.restricted) {
+          idx = intent.startIndex;
+          set({ shuffle: true, repeat: get().repeat === 'one' ? 'off' : get().repeat });
+        }
         let items = list.map(toItem);
         let originalQueue: QueueItem[] | null = null;
         if (get().shuffle) {
@@ -441,6 +457,10 @@ export function createPlayerStore(
 
       toggleShuffle() {
         const { shuffle, queue, index, originalQueue } = get();
+        if (shuffle && deps.shuffleOnly?.() && shuffleContextOf(get().source, get().contextId)) {
+          deps.onPremiumRequired?.('shuffle');
+          return;
+        }
         if (!shuffle) {
           set({
             shuffle: true,
@@ -464,8 +484,12 @@ export function createPlayerStore(
       },
 
       cycleRepeat() {
-        const order: RepeatMode[] = ['off', 'all', 'one'];
-        set({ repeat: order[(order.indexOf(get().repeat) + 1) % order.length]! });
+        const shuffleOnly = deps.shuffleOnly?.() ?? false;
+        const cur = get().repeat;
+        const next: RepeatMode = nextRepeatMode(cur, shuffleOnly);
+        // Bepul tarifda "bittasini takrorlash" o'tkazib yuboriladi va upsell ko'rsatiladi.
+        if (shuffleOnly && cur === 'all') deps.onPremiumRequired?.('repeat');
+        set({ repeat: next });
       },
 
       addToQueue(track) {

@@ -1,5 +1,6 @@
 import type { BillingMe, BillingPlan, PaymentMethodView, PaymentView, SubscriptionView } from '@zornavo/shared';
 import { ApiError } from '@/api/errors';
+import { mockPersona, mockPersonaEntitlement } from '@/api/mock/persona';
 import type { MobileBillingApi } from './api';
 
 /** Faqat mock rejim (EXPO_PUBLIC_USE_MOCKS=true): xotiradagi namuna ma'lumotlar. */
@@ -34,26 +35,33 @@ export function createMockBillingApi(): MobileBillingApi {
     receiptUrl: 'https://ofd.soliq.uz/check?t=EP000000000025&r=1',
     redirectUrl: null,
   }));
-  const me = (): BillingMe => ({
-    entitlement: {
-      premium: Boolean(sub),
-      source: sub ? 'subscription' : 'none',
-      planCode: sub?.plan.code ?? null,
-      subscriptionId: sub?.id ?? null,
-      status: sub?.status ?? null,
-      expiresAt: sub?.currentPeriodEnd ?? null,
-      maxQuality: sub ? 'high' : 'normal',
-      adFree: Boolean(sub),
-      offline: Boolean(sub),
-      unlimitedSkips: Boolean(sub),
-      skipLimitPerHour: sub ? 0 : 6,
-      earlyAccess: Boolean(sub),
-    },
-    subscription: sub,
-    paymentMethods: cards,
-    trialAvailable: !sub,
-    allFreeMode: false,
-  });
+  const me = (): BillingMe => {
+    // Persona (EXPO_PUBLIC_MOCK_PERSONA): `trial` — xush kelibsiz sinov, `premium` — obunasiz ham Premium (sinov uchun).
+    const persona = mockPersona();
+    const trialEndsAt = !sub && persona === 'trial' ? mockPersonaEntitlement().trialEndsAt : null;
+    const premium = Boolean(sub) || persona !== 'free';
+    return {
+      entitlement: {
+        premium,
+        source: sub ? 'subscription' : trialEndsAt ? 'trial' : persona === 'premium' ? 'all_free' : 'none',
+        planCode: sub?.plan.code ?? null,
+        subscriptionId: sub?.id ?? null,
+        status: sub?.status ?? null,
+        expiresAt: sub?.currentPeriodEnd ?? trialEndsAt,
+        maxQuality: premium ? 'high' : 'normal',
+        adFree: premium,
+        offline: premium,
+        unlimitedSkips: premium,
+        skipLimitPerHour: premium ? 0 : 6,
+        earlyAccess: premium,
+        shuffleOnly: !premium,
+      },
+      subscription: sub,
+      paymentMethods: cards,
+      trialAvailable: !sub && persona === 'free',
+      allFreeMode: false,
+    };
+  };
   const need = () => sub ?? Promise.reject(new ApiError(404, 'NO_SUBSCRIPTION', 'No subscription'));
   return {
     plans: () => wait({ allFreeMode: false, providers: ['payme', 'click', 'uzum', 'card'], plans: PLANS }),

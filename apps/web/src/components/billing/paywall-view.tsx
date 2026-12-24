@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { useUi } from '@/stores/ui';
 import { usePublicSettings } from '@/lib/listener-config';
+import { PlanComparison } from '@/components/premium/plan-comparison';
+import { TrialBanner } from '@/components/premium/premium-upsell-sheet';
 import { billingApi, isSafeRedirect } from './billing-api';
 import { newIdempotencyKey, useErrorText, useMoney, usePlanName } from './shared';
 
@@ -41,7 +43,9 @@ export function PaywallView() {
   const tp = useTranslations('billing.providers');
   usePageChrome(t('title'));
   // I-8: sifat qatori sozlamadan (`premium_max_quality`) va yagona kbps jadvalidan — qo'lda yozilgan raqam yo'q.
-  const qualityFeature = premiumQualityFeature(usePublicSettings().premium_max_quality);
+  const publicSettings = usePublicSettings();
+  const qualityFeature = premiumQualityFeature(publicSettings.premium_max_quality);
+  const tf = useTranslations('freeTier');
   const money = useMoney();
   const planName = usePlanName();
   const errorText = useErrorText();
@@ -139,6 +143,19 @@ export function PaywallView() {
         </div>
       )}
 
+      {!freeMode && <TrialBanner className="mt-6" />}
+      {!freeMode && authStatus !== 'authenticated' && publicSettings.welcome_trial_days > 0 && (
+        <div role="status" data-testid="trial-offer" className="mt-6 flex flex-col gap-4 rounded-2xl border border-accent/40 bg-accent/10 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+          <div>
+            <h2 className="text-lg font-bold text-accent">{tf('trial.offer', { days: publicSettings.welcome_trial_days })}</h2>
+            <p className="mt-1 text-sm text-fg-2">{tf('trial.offerText')}</p>
+          </div>
+          <Button className="shrink-0" onClick={() => openLogin('generic')}>
+            {tf('upsell.ctaTrial', { days: publicSettings.welcome_trial_days })}
+          </Button>
+        </div>
+      )}
+
       {hasPremium && !freeMode && (
         <div role="status" className="mt-6 flex flex-col gap-4 rounded-2xl border border-success/30 bg-success/10 p-5 md:flex-row md:items-center md:justify-between">
           <p className="font-semibold">{t('alreadyPremium')}</p>
@@ -201,6 +218,8 @@ export function PaywallView() {
               ))}
             </ul>
           </section>
+
+          <PlanComparison className="mt-8" />
         </div>
 
         <aside aria-labelledby="pw-checkout" className="h-fit rounded-2xl border border-white/[0.08] bg-elevated p-5 md:p-6 xl:sticky xl:top-[calc(var(--header-h)+16px)]">

@@ -12,6 +12,7 @@ import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { toast } from '@/stores/toast';
 import { Section, Switch } from './controls';
+import { openPremiumUpsell } from '@/stores/free-tier';
 
 const rank = (q: AudioQuality) => AUDIO_QUALITIES.indexOf(q);
 
@@ -78,7 +79,7 @@ export function AudioSection() {
               aria-checked={active}
               aria-disabled={locked}
               data-testid={`quality-${q}`}
-              onClick={() => !locked && chooseQuality(q)}
+              onClick={() => (locked ? q !== 'lossless' && openPremiumUpsell('quality') : chooseQuality(q))}
               className={cn(
                 'flex min-h-14 w-full items-center gap-4 rounded-xl border px-4 py-2 text-left transition-colors',
                 active ? 'border-accent bg-accent/10' : 'border-white/10',

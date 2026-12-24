@@ -72,6 +72,7 @@ export default function SettingsPage() {
             <ul className="divide-y divide-line">
               {([
                 ['skipLimitPerHour', t('settings.skipLimit'), t('settings.skipLimitHint'), 0, 100],
+                ['welcomeTrialDays', t('settings.welcomeTrial'), t('settings.welcomeTrialHint'), 0, 365],
                 ['adFrequencyEveryNTracks', t('settings.adFrequency'), t('settings.adFrequencyHint'), 1, 50],
                 ['videoAdEveryNViews', t('settings.videoAdFrequency'), t('settings.videoAdFrequencyHint'), 0, 100],
                 ['videoAdSkippableAfterSec', t('settings.videoAdSkip'), t('settings.videoAdSkipHint'), 0, 60],
@@ -88,6 +89,15 @@ export default function SettingsPage() {
                   </div>
                 </li>
               ))}
+              <li className="grid gap-3 p-5 sm:grid-cols-[1fr_160px] sm:items-center">
+                <div>
+                  <label htmlFor="freeShuffleOnly" className="text-sm font-medium text-fg">{t('settings.shuffleOnly')}</label>
+                  <p className="mt-0.5 text-xs text-fg-subtle">{t('settings.shuffleOnlyHint')}</p>
+                </div>
+                <div>
+                  <Controller control={form.control} name="freeShuffleOnly" render={({ field }) => <Switch id="freeShuffleOnly" checked={field.value} onCheckedChange={field.onChange} aria-label={t('settings.shuffleOnly')} />} />
+                </div>
+              </li>
             </ul>
           </Card>
         </TabsContent>

@@ -15,6 +15,7 @@ import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
 import { isAvailableIn } from './availability';
 import { SkipLimiterService } from './skip-limiter.service';
+import { WelcomeTrialService } from '../billing/welcome-trial.service';
 import { loudnessGainDb } from './loudness';
 
 export interface ClientContext {
@@ -50,6 +51,7 @@ export class PlaybackService {
     private readonly catalog: CatalogService,
     private readonly config: AppConfig,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly welcomeTrial: WelcomeTrialService,
   ) {}
 
   private async user(userId: string) {
@@ -157,7 +159,8 @@ export class PlaybackService {
   }
 
   async entitlementsOf(userId: string): Promise<PlayerEntitlements> {
-    const [u, premium, allFree, maxQuality, adsEnabled, offlineRequiresPremium, maxDevices, licenseDays] = await Promise.all([
+    const trialEndsAt = await this.welcomeTrial.ensure(userId);
+    const [u, premium, allFree, maxQuality, adsEnabled, offlineRequiresPremium, maxDevices, licenseDays, freeShuffleOnly] = await Promise.all([
       this.user(userId),
       this.entitlements.isPremium(userId),
       this.settings.get('all_free_mode'),
@@ -166,8 +169,11 @@ export class PlaybackService {
       this.settings.get('offline_requires_premium'),
       this.settings.get('offline_max_devices'),
       this.settings.get('offline_license_days'),
+      this.settings.get('free_shuffle_only'),
     ]);
     const limit = await this.skipLimit(premium);
+    // Sinov: `premium_until` sinov oxiridan keyin bo'lsa — obuna sotib olingan (sinov emas).
+    const onTrial = !allFree && trialEndsAt !== null && (!u.premiumUntil || u.premiumUntil <= trialEndsAt);
     const used = limit !== null ? await this.skips.used(userId) : 0;
     return {
       premium,
@@ -180,6 +186,8 @@ export class PlaybackService {
       offline: { allowed: premium || !offlineRequiresPremium, maxDevices, licenseDays },
       hideExplicit: u.hideExplicit,
       ...oqimCapabilities(await this.settings.get('oqim_access'), premium),
+      shuffleOnly: !premium && freeShuffleOnly,
+      trialEndsAt: onTrial ? trialEndsAt.toISOString() : null,
     };
   }
 

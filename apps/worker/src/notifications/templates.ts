@@ -230,6 +230,25 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Пробный период начался', body: 'Пробный Premium действует до {until}. Приятного прослушивания!' },
     en: { title: 'Trial started', body: 'Your Premium trial runs until {until}. Enjoy!' },
   },
+  // API `WelcomeTrialService`: params = { days, until }.
+  'notifications.billing.welcome_trial_started': {
+    'uz-Latn': { title: 'Premium sinov boshlandi', body: '{days} kunlik bepul Premium sovg\'a! {until} gacha reklamasiz va istalgan trekni tinglang.' },
+    'uz-Cyrl': { title: 'Premium синов бошланди', body: '{days} кунлик бепул Premium совға! {until} гача рекламасиз ва истаган трекни тингланг.' },
+    ru: { title: 'Пробный Premium начался', body: '{days} дней Premium в подарок! До {until} — без рекламы и любой трек на выбор.' },
+    en: { title: 'Your Premium trial started', body: '{days} days of Premium on us! Ad-free, any track you like, until {until}.' },
+  },
+  'notifications.billing.welcome_trial_ending': {
+    'uz-Latn': { title: 'Premium sinov tugayapti', body: 'Sinovga {days} kun qoldi ({until}). Premium\'ni saqlab qolish uchun obunani rasmiylashtiring.' },
+    'uz-Cyrl': { title: 'Premium синов тугаяпти', body: 'Синовга {days} кун қолди ({until}). Premium\'ни сақлаб қолиш учун обунани расмийлаштиринг.' },
+    ru: { title: 'Пробный Premium заканчивается', body: 'До конца пробного периода {days} дн. ({until}). Оформите подписку, чтобы сохранить Premium.' },
+    en: { title: 'Your Premium trial is ending', body: '{days} day(s) left in your trial ({until}). Subscribe to keep Premium.' },
+  },
+  'notifications.billing.welcome_trial_ended': {
+    'uz-Latn': { title: 'Premium sinov tugadi', body: 'Endi bepul tarifdasiz. Premium bilan reklamasiz va istalgan trekni tinglang.' },
+    'uz-Cyrl': { title: 'Premium синов тугади', body: 'Энди бепул тарифдасиз. Premium билан рекламасиз ва истаган трекни тингланг.' },
+    ru: { title: 'Пробный Premium закончился', body: 'Теперь у вас бесплатный тариф. С Premium — без рекламы и любой трек на выбор.' },
+    en: { title: 'Your Premium trial ended', body: 'You are now on the free plan. Get Premium for ad-free listening and any track you like.' },
+  },
   // ---------------------------------------------------------------- domen hodisalari (domain-events)
   'notifications.moderation_changes_requested': {
     'uz-Latn': { title: 'O\'zgartirish so\'raldi', body: '«{title}» bo\'yicha moderator o\'zgartirish so\'radi. Tafsilotlar kabinetda.' },

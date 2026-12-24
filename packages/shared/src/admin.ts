@@ -250,6 +250,10 @@ export type NotificationCompose = z.infer<typeof notificationComposeSchema>;
 export const platformSettingsSchema = z.object({
   allFree: z.boolean().describe('"hamma bepul" rejimi'),
   skipLimitPerHour: z.number().int().min(0).max(100).describe('0 = cheksiz'),
+  /** Bepul tarif: to'plamlarda faqat aralash ijro (`free_shuffle_only`). */
+  freeShuffleOnly: z.boolean().default(true),
+  /** Xush kelibsiz Premium sinovi, kun (`welcome_trial_days`, 0 — o'chiq). */
+  welcomeTrialDays: z.number().int().min(0).max(365).default(30),
   adFrequencyEveryNTracks: z.number().int().min(1).max(50),
   /** Video pre-roll: har N-HLS klip ko'rishida (0 — o'chiq); `video_ad_every_n_views` (W34). */
   videoAdEveryNViews: z.number().int().min(0).max(100).default(3),
