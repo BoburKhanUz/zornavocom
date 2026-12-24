@@ -22,12 +22,11 @@ describe('Toʻlqin sozlamalari — mashgʻulot plitkalari', () => {
     const root = createRoot(host);
     await act(async () =>
       root.render(
-        createElement(NextIntlClientProvider, {
-          locale: 'uz-Latn',
-          messages,
-          timeZone: 'Asia/Tashkent',
-          children: createElement(OqimSettingsSheet, { open: true, onClose: () => undefined, canTune: true, initial: OQIM_DEFAULT_SETTINGS, onApply: () => undefined }),
-        }),
+        createElement(
+          NextIntlClientProvider,
+          { locale: 'uz-Latn', messages, timeZone: 'Asia/Tashkent' } as unknown as Parameters<typeof NextIntlClientProvider>[0],
+          createElement(OqimSettingsSheet, { open: true, onClose: () => undefined, canTune: true, initial: OQIM_DEFAULT_SETTINGS, onApply: () => undefined }),
+        ),
       ),
     );
     const grid = document.querySelector('[data-testid="oqim-activities"]')!;
