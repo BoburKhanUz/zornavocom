@@ -536,7 +536,7 @@
     "fallback": "Янги билдиришнома",
     "new_release": {
       "title": "{artist}: янги релиз",
-      "body": "«{title}» ZoʻrNavo'да чиқди. Ҳозир тингланг!"
+      "body": "«{title}» ZoʻrNavo’да чиқди. Ҳозир тингланг!"
     },
     "new_follower": {
       "title": "Янги обуначи",

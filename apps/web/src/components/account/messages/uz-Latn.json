@@ -222,19 +222,19 @@
     "hint": "Lotin harflari, raqamlar, nuqta va pastki chiziq; 3–30 belgi.",
     "placeholder": "masalan, {name}",
     "checking": "Tekshirilmoqda…",
-    "available": "Bu nom bo‘sh",
+    "available": "Bu nom boʻsh",
     "taken": "Bu nom band",
-    "reserved": "Bu nomni ishlatib bo‘lmaydi",
+    "reserved": "Bu nomni ishlatib boʻlmaydi",
     "current": "Bu sizning joriy nomingiz",
     "save": "Saqlash",
     "saved": "Foydalanuvchi nomi saqlandi",
-    "notSet": "Hali o‘rnatilmagan — do‘stlaringiz sizni nom orqali topishi uchun o‘rnating",
+    "notSet": "Hali oʻrnatilmagan — doʻstlaringiz sizni nom orqali topishi uchun oʻrnating",
     "profileLink": "Ommaviy profil manzili",
     "openProfile": "Profilni ochish",
     "copyLink": "Havolani nusxalash",
     "copied": "Havola nusxalandi",
-    "cooldown": "Nomni keyingi marta {date} dan keyin o‘zgartirish mumkin",
-    "rules": "Nomni {days} kunda bir marta o‘zgartirish mumkin. Eski nom {count} kun davomida yangi profilingizga yo‘naltiriladi.",
-    "rulesNoCooldown": "Eski nom {count} kun davomida yangi profilingizga yo‘naltiriladi."
+    "cooldown": "Nomni keyingi marta {date} dan keyin oʻzgartirish mumkin",
+    "rules": "Nomni {days} kunda bir marta oʻzgartirish mumkin. Eski nom {count} kun davomida yangi profilingizga yoʻnaltiriladi.",
+    "rulesNoCooldown": "Eski nom {count} kun davomida yangi profilingizga yoʻnaltiriladi."
   }
 }

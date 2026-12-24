@@ -510,7 +510,7 @@
     "totpLabel": "Autentifikator ilovasidagi kod",
     "totpHint": "Autentifikator ilovasini (Google Authenticator, 1Password va h.k.) oching va 6 xonali kodni kiriting.",
     "recoveryLabel": "Tiklash kodi",
-    "recoveryHint": "2FA yoqilganda saqlab qo‘ygan bir martalik tiklash kodlaringizdan birini kiriting. Har bir kod faqat bir marta ishlaydi.",
+    "recoveryHint": "2FA yoqilganda saqlab qoʻygan bir martalik tiklash kodlaringizdan birini kiriting. Har bir kod faqat bir marta ishlaydi.",
     "useRecovery": "Tiklash kodidan foydalanish",
     "useTotp": "Ilovadagi koddan foydalanish",
     "verify": "Tasdiqlash",
@@ -519,13 +519,13 @@
     "mockHint": "Demo rejim: kod {code}, tiklash kodi {recovery}",
     "errors": {
       "totpFormat": "Kod 6 ta raqamdan iborat",
-      "recoveryFormat": "Tiklash kodini abcd-efgh ko‘rinishida kiriting",
-      "invalid": "Kod noto‘g‘ri yoki allaqachon ishlatilgan. Qaytadan urinib ko‘ring",
-      "notEnrolled": "Bu akkaunt uchun 2FA sozlanmagan. Qo‘llab-quvvatlash xizmatiga murojaat qiling",
-      "tooMany": "Juda ko‘p urinish. Biroz kutib, qayta urinib ko‘ring",
+      "recoveryFormat": "Tiklash kodini abcd-efgh koʻrinishida kiriting",
+      "invalid": "Kod notoʻgʻri yoki allaqachon ishlatilgan. Qaytadan urinib koʻring",
+      "notEnrolled": "Bu akkaunt uchun 2FA sozlanmagan. Qoʻllab-quvvatlash xizmatiga murojaat qiling",
+      "tooMany": "Juda koʻp urinish. Biroz kutib, qayta urinib koʻring",
       "expired": "Sessiya muddati tugadi. Qaytadan kiring",
       "network": "Internet aloqasini tekshiring",
-      "generic": "Nimadir xato ketdi. Qaytadan urinib ko‘ring"
+      "generic": "Nimadir xato ketdi. Qaytadan urinib koʻring"
     }
   },
   "notifications": {
@@ -536,11 +536,11 @@
     "fallback": "Yangi bildirishnoma",
     "new_release": {
       "title": "{artist}: yangi reliz",
-      "body": "«{title}» ZoʻrNavo'da chiqdi. Hozir tinglang!"
+      "body": "«{title}» ZoʻrNavo’da chiqdi. Hozir tinglang!"
     },
     "new_follower": {
       "title": "Yangi obunachi",
-      "body": "Sizga yangi obunachi qo'shildi."
+      "body": "Sizga yangi obunachi qoʻshildi."
     },
     "comment_reply": {
       "title": "Izohingizga javob",
@@ -551,7 +551,7 @@
       "body": "«{title}» ostidagi izohingiz kimgadir yoqdi."
     },
     "moderation_approved": {
-      "title": "Moderatsiyadan o'tdi",
+      "title": "Moderatsiyadan oʻtdi",
       "body": "«{title}» tasdiqlandi."
     },
     "moderation_rejected": {
@@ -579,47 +579,47 @@
       "body": "Premium obunangiz tugadi. Qayta yoqish uchun ilovaga kiring."
     },
     "payment_succeeded": {
-      "title": "To'lov qabul qilindi",
-      "body": "{amount} so'm to'lov muvaffaqiyatli."
+      "title": "Toʻlov qabul qilindi",
+      "body": "{amount} soʻm toʻlov muvaffaqiyatli."
     },
     "payment_failed": {
-      "title": "To'lov o'tmadi",
-      "body": "Obuna to'lovi amalga oshmadi. Kartangizni tekshiring."
+      "title": "Toʻlov oʻtmadi",
+      "body": "Obuna toʻlovi amalga oshmadi. Kartangizni tekshiring."
     },
     "payout_sent": {
-      "title": "To'lov yuborildi",
-      "body": "{amount} so'm hisobingizga yuborildi."
+      "title": "Toʻlov yuborildi",
+      "body": "{amount} soʻm hisobingizga yuborildi."
     },
     "payout_account_verified": {
       "title": "Rekvizitlar tasdiqlandi",
-      "body": "{holder}: {account} hisobi tasdiqlandi. To'lovlar shu hisobga o'tkaziladi."
+      "body": "{holder}: {account} hisobi tasdiqlandi. Toʻlovlar shu hisobga oʻtkaziladi."
     },
     "payout_account_rejected": {
       "title": "Rekvizitlar rad etildi",
       "body": "{holder}: {account} hisobi rad etildi. Sabab: {reason}. Studioda rekvizitlarni qayta kiriting."
     },
     "payout_request_approved": {
-      "title": "To'lov so'rovi tasdiqlandi",
-      "body": "{holder}: {amount} so'm chiqarib olish so'rovi tasdiqlandi. Pul {account} hisobiga o'tkazilmoqda."
+      "title": "Toʻlov soʻrovi tasdiqlandi",
+      "body": "{holder}: {amount} soʻm chiqarib olish soʻrovi tasdiqlandi. Pul {account} hisobiga oʻtkazilmoqda."
     },
     "payout_request_paid": {
-      "title": "Pul o'tkazildi",
-      "body": "{holder}: {amount} so'm {account} hisobiga o'tkazildi. To'lov raqami: {reference}."
+      "title": "Pul oʻtkazildi",
+      "body": "{holder}: {amount} soʻm {account} hisobiga oʻtkazildi. Toʻlov raqami: {reference}."
     },
     "payout_request_rejected": {
-      "title": "To'lov so'rovi rad etildi",
-      "body": "{holder}: {amount} so'm chiqarib olish so'rovi rad etildi. Sabab: {reason}. Summa balansingizga qaytarildi."
+      "title": "Toʻlov soʻrovi rad etildi",
+      "body": "{holder}: {amount} soʻm chiqarib olish soʻrovi rad etildi. Sabab: {reason}. Summa balansingizga qaytarildi."
     },
     "payout_request_failed": {
-      "title": "To'lov amalga oshmadi",
-      "body": "{holder}: {amount} so'm o'tkazmasi bank tomonidan qaytarildi. Sabab: {reason}. Summa balansingizga qaytarildi — rekvizitlarni tekshirib, qayta so'rov yuboring."
+      "title": "Toʻlov amalga oshmadi",
+      "body": "{holder}: {amount} soʻm oʻtkazmasi bank tomonidan qaytarildi. Sabab: {reason}. Summa balansingizga qaytarildi — rekvizitlarni tekshirib, qayta soʻrov yuboring."
     },
     "royalty_statement": {
       "title": "Royalti hisoboti tayyor",
       "body": "{period} davri uchun hisobot kabinetda."
     },
     "support_reply": {
-      "title": "Qo'llab-quvvatlash javobi",
+      "title": "Qoʻllab-quvvatlash javobi",
       "body": "Murojaatingizga javob berildi."
     },
     "data_export_ready": {
@@ -627,8 +627,8 @@
       "body": "Shaxsiy ma'lumotlaringiz arxivi tayyor. Havola {days} kun amal qiladi: {link}"
     },
     "account_deleted": {
-      "title": "Akkaunt o'chirildi",
-      "body": "So'rovingiz bo'yicha ZoʻrNavo akkauntingiz o'chirildi."
+      "title": "Akkaunt oʻchirildi",
+      "body": "Soʻrovingiz boʻyicha ZoʻrNavo akkauntingiz oʻchirildi."
     },
     "billing": {
       "activated": {
@@ -636,8 +636,8 @@
         "body": "Premium obunangiz {until} gacha faol. Yoqimli tinglash!"
       },
       "activation_conflict": {
-        "title": "To'lov tekshirilmoqda",
-        "body": "To'lovingiz qabul qilindi, lekin obunani faollashtirishda muammo bo'ldi. Qo'llab-quvvatlash xizmati bog'lanadi."
+        "title": "Toʻlov tekshirilmoqda",
+        "body": "Toʻlovingiz qabul qilindi, lekin obunani faollashtirishda muammo boʻldi. Qoʻllab-quvvatlash xizmati bogʻlanadi."
       },
       "ended": {
         "title": "Obuna tugadi",
@@ -652,16 +652,16 @@
         "body": "Sizni Premium Family obunasiga taklif qilishdi."
       },
       "member_joined": {
-        "title": "Oilaga a'zo qo'shildi",
-        "body": "Premium Family obunangizga yangi a'zo qo'shildi."
+        "title": "Oilaga a'zo qoʻshildi",
+        "body": "Premium Family obunangizga yangi a'zo qoʻshildi."
       },
       "past_due": {
-        "title": "To'lov kechikdi",
-        "body": "Obuna to'lovi amalga oshmadi. Premium {until} gacha saqlanadi — kartani yangilang."
+        "title": "Toʻlov kechikdi",
+        "body": "Obuna toʻlovi amalga oshmadi. Premium {until} gacha saqlanadi — kartani yangilang."
       },
       "payment_failed": {
-        "title": "To'lov o'tmadi",
-        "body": "Obuna to'lovi amalga oshmadi. Kartangizni tekshiring."
+        "title": "Toʻlov oʻtmadi",
+        "body": "Obuna toʻlovi amalga oshmadi. Kartangizni tekshiring."
       },
       "renewal_reminder": {
         "title": "Obuna yangilanadi",
@@ -677,12 +677,12 @@
       }
     },
     "moderation_changes_requested": {
-      "title": "O'zgartirish so'raldi",
-      "body": "«{title}» bo'yicha moderator o'zgartirish so'radi. Tafsilotlar kabinetda."
+      "title": "Oʻzgartirish soʻraldi",
+      "body": "«{title}» boʻyicha moderator oʻzgartirish soʻradi. Tafsilotlar kabinetda."
     },
     "takedown_applied": {
       "title": "Kontent olib tashlandi",
-      "body": "Huquq egasining shikoyati bo'yicha «{title}» vaqtincha olib tashlandi."
+      "body": "Huquq egasining shikoyati boʻyicha «{title}» vaqtincha olib tashlandi."
     },
     "takedown_restored": {
       "title": "Kontent tiklandi",
@@ -699,51 +699,51 @@
     "security": {
       "mfa_enabled": {
         "title": "Ikki bosqichli himoya yoqildi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "mfa_replaced": {
         "title": "Ikki bosqichli himoya almashtirildi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "mfa_disabled": {
-        "title": "Ikki bosqichli himoya o'chirildi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "title": "Ikki bosqichli himoya oʻchirildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "mfa_recovery_codes_regenerated": {
         "title": "Zaxira kodlar yangilandi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "mfa_recovery_code_used": {
         "title": "Zaxira kod bilan kirildi",
-        "body": "Akkauntingizga 2FA zaxira kodi bilan kirildi. Qolgan kodlar: {remaining}. Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "Akkauntingizga 2FA zaxira kodi bilan kirildi. Qolgan kodlar: {remaining}. Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "mfa_enrolment_token_issued": {
         "title": "2FA sozlash havolasi berildi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "login_method_linked": {
-        "title": "Kirish usuli qo'shildi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "title": "Kirish usuli qoʻshildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "login_method_unlinked": {
         "title": "Kirish usuli olib tashlandi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "register_attempt_existing_email": {
-        "title": "Ro'yxatdan o'tishga urinish",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "title": "Roʻyxatdan oʻtishga urinish",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "password_reset": {
         "title": "Parol tiklandi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "password_changed": {
-        "title": "Parol o'zgartirildi",
-        "body": "Agar bu siz bo'lmasangiz, darhol parolni almashtiring va qo'llab-quvvatlash xizmatiga yozing."
+        "title": "Parol oʻzgartirildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
       },
       "email_changed": {
-        "title": "Parol o'zgartirildi",
-        "body": "ZoʻrNavo akkauntingiz paroli o'zgartirildi. Agar bu siz bo'lmasangiz, parolni tiklang va qo'llab-quvvatlash xizmatiga yozing."
+        "title": "Parol oʻzgartirildi",
+        "body": "ZoʻrNavo akkauntingiz paroli oʻzgartirildi. Agar bu siz boʻlmasangiz, parolni tiklang va qoʻllab-quvvatlash xizmatiga yozing."
       }
     },
     "campaign": {
@@ -1077,31 +1077,31 @@
     }
   },
   "oqim": {
-    "title": "Mening to‘lqinim",
-    "short": "To‘lqinim",
+    "title": "Mening toʻlqinim",
+    "short": "Toʻlqinim",
     "subtitle": "Shaxsiy cheksiz oqim — bir bosishda",
-    "play": "Mening to‘lqinimni boshlash",
+    "play": "Mening toʻlqinimni boshlash",
     "pause": "Pauza",
     "resume": "Davom ettirish",
     "tune": "Sozlash",
-    "playingNow": "Hozir to‘lqinda",
+    "playingNow": "Hozir toʻlqinda",
     "summaryDefault": "Siz uchun aralash",
-    "settingsTitle": "To‘lqinni sozlash",
+    "settingsTitle": "Toʻlqinni sozlash",
     "settingsHint": "Har bir guruh ixtiyoriy — tanlov saqlanadi.",
     "groups": {
-      "activity": "Mashg‘ulot",
+      "activity": "Mashgʻulot",
       "familiarity": "Tanishlik",
       "mood": "Kayfiyat",
       "language": "Til"
     },
     "activity": {
-      "wake_up": "Uyg‘onish",
-      "commute": "Yo‘lda",
-      "focus": "Ish/O‘qish",
+      "wake_up": "Uygʻonish",
+      "commute": "Yoʻlda",
+      "focus": "Ish/Oʻqish",
       "workout": "Sport",
       "relax": "Dam olish",
       "sleep": "Uyqu",
-      "celebration": "Bayram/To‘y"
+      "celebration": "Bayram/Toʻy"
     },
     "familiarity": {
       "familiar": "Tanish",
@@ -1113,21 +1113,21 @@
       "energetic": "Energik",
       "happy": "Quvnoq",
       "calm": "Sokin",
-      "sad": "G‘amgin",
+      "sad": "Gʻamgin",
       "romantic": "Romantik"
     },
     "language": {
-      "uz": "O‘zbekcha",
+      "uz": "Oʻzbekcha",
       "ru": "Ruscha",
       "foreign": "Xorijiy",
-      "instrumental": "So‘zsiz"
+      "instrumental": "Soʻzsiz"
     },
-    "any": "Farqi yo‘q",
+    "any": "Farqi yoʻq",
     "apply": "Tinglash",
     "reset": "Tozalash",
     "relaxed": "Mos trek kam edi — filtrlar yumshatildi: {groups}",
     "noMatch": "Bu sozlamalarga mos trek topilmadi",
-    "noMatchHint": "Filtrlarni kamaytirib ko‘ring yoki tozalang.",
+    "noMatchHint": "Filtrlarni kamaytirib koʻring yoki tozalang.",
     "locked": "Premium bilan",
     "lockedHint": "Shaxsiy cheksiz oqim Premium obunada ochiladi.",
     "lockedTune": "Sozlash, \"Yoqmadi\" va \"Kamroq\" — Premium bilan",
@@ -1135,17 +1135,17 @@
     "dislike": "Yoqmadi",
     "less": "Bu oqimda kamroq",
     "dislikedToast": "Bu trek endi tavsiya qilinmaydi",
-    "lessToast": "Bunday treklar kamroq bo‘ladi",
-    "startError": "To‘lqinni boshlab bo‘lmadi",
-    "seedSource": "To‘lqin: {title}",
-    "fromTrack": "Shu trekdan to‘lqin",
-    "fromTrackHint": "Shunga o‘xshash treklardan cheksiz oqim",
-    "fromTrackActive": "To‘lqin davom etmoqda",
-    "fromTrackStarted": "To‘lqin boshlandi: «{title}»",
-    "actionsLabel": "To‘lqin amallari",
+    "lessToast": "Bunday treklar kamroq boʻladi",
+    "startError": "Toʻlqinni boshlab boʻlmadi",
+    "seedSource": "Toʻlqin: {title}",
+    "fromTrack": "Shu trekdan toʻlqin",
+    "fromTrackHint": "Shunga oʻxshash treklardan cheksiz oqim",
+    "fromTrackActive": "Toʻlqin davom etmoqda",
+    "fromTrackStarted": "Toʻlqin boshlandi: «{title}»",
+    "actionsLabel": "Toʻlqin amallari",
     "palette": {
       "default": "Oltin oqim",
-      "wake_up": "Tong shafag‘i",
+      "wake_up": "Tong shafagʻi",
       "commute": "Shahar chiroqlari",
       "focus": "Sokin firuza",
       "workout": "Olovli oltin",
@@ -1155,6 +1155,6 @@
     },
     "preview": "Natijaviy kayfiyat",
     "next": "Keyingi trek",
-    "quickActivity": "Mashg‘ulotni tez tanlash"
+    "quickActivity": "Mashgʻulotni tez tanlash"
   }
 }
