@@ -266,4 +266,16 @@ describe('Studio API: leybl va shartnomalar', () => {
     expect((await http({ method: 'POST', url: `/studio/contracts/${v2.id}/sign`, headers: bearer(u.artist.at), payload: { agree: true } })).json().code).toBe('CONTRACT_VERSION_NOT_CURRENT');
     expect((await http({ method: 'POST', url: `/studio/contracts/${v4.id}/sign`, headers: bearer(u.artist.at), payload: { agree: true } })).statusCode).toBe(200);
   });
+  it('ochiq havola taklifi bir martalik: parallel qabul qilishda faqat bitta artist bog\'lanadi', async () => {
+    const label = await prisma.label.create({ data: { slug: 'race-label', name: 'Race', status: 'active' } });
+    const token = 'r'.repeat(43);
+    await prisma.labelInvitation.create({
+      data: { labelId: label.id, type: 'artist', tokenHash: createHash('sha256').update(token).digest('hex'), invitedById: u.owner.userId, expiresAt: new Date(Date.now() + 86400_000) },
+    });
+    const res = await Promise.all(
+      [u.artist, u.artist2].map((x) => http({ method: 'POST', url: '/studio/invitations/accept-token', headers: bearer(x.at), payload: { token } })),
+    );
+    expect(res.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(await prisma.labelArtist.count({ where: { labelId: label.id } })).toBe(1);
+  });
 });

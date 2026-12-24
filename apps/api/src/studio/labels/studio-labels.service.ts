@@ -452,6 +452,9 @@ export class StudioLabelsService {
       return this.toMine(r);
     }
     const updated = await this.prisma.$transaction(async (tx) => {
+      // Bir martalik: parallel qabul qilishda (ochiq havola — ikki xil artist egasi) faqat bittasi o'tadi.
+      const claimed = await tx.labelInvitation.updateMany({ where: { id: inv.id, status: 'pending', expiresAt: { gt: new Date() } }, data: { respondedAt: new Date() } });
+      if (claimed.count !== 1) throw Errors.conflict('INVITATION_NOT_PENDING', 'Taklif allaqachon yopilgan');
       if (inv.type === 'artist') {
         const artistId = inv.artistId ?? artistIdInput ?? (await this.onlyOwnedArtist(tx, user.id));
         const owner = await tx.artistMember.findFirst({ where: { artistId, userId: user.id, role: 'owner' } });
