@@ -15,6 +15,9 @@ import { Text } from '@/components/ui/Text';
 import { usePublicSettings } from '@/features/listener/clientConfig';
 import { useAuth } from '@/stores/auth';
 import { colors, noOutline, radius } from '@/theme';
+import { useTranslation } from 'react-i18next';
+import { TrialBanner } from '@/components/premium/FreeTierBanners';
+import { PlanComparison } from '@/components/premium/PlanComparison';
 
 const FEATURES: [string, IconName][] = [
   ['adFree', 'megaphone-outline'],
@@ -28,7 +31,9 @@ const FEATURES: [string, IconName][] = [
 export default function PremiumScreen() {
   const { t, locale } = useBillingT();
   // I-8: "Yuqori sifat (N kbit/s)" — `premium_max_quality` sozlamasi va yagona kbps jadvalidan.
-  const premiumKbps = qualityKbps(usePublicSettings().premium_max_quality);
+  const publicSettings = usePublicSettings();
+  const { t: lt } = useTranslation('listener');
+  const premiumKbps = qualityKbps(publicSettings.premium_max_quality);
   const quality = premiumKbps === null ? { key: 'paywall.features.qualityLossless', params: {} } : { key: 'paywall.features.quality', params: { kbps: premiumKbps } };
   const errorText = useBillingError();
   const status = useAuth((s) => s.status);
@@ -132,6 +137,15 @@ export default function PremiumScreen() {
         </Panel>
       ) : null}
 
+      {!freeMode ? <TrialBanner /> : null}
+      {!freeMode && status !== 'authed' && publicSettings.welcome_trial_days > 0 ? (
+        <Panel style={styles.freeMode}>
+          <Text variant="subheading" color={colors.accent}>{lt('freeTierTrial.offer', { days: publicSettings.welcome_trial_days })}</Text>
+          <Text variant="body">{lt('freeTierTrial.offerText')}</Text>
+          <Button title={lt('freeTierUpsell.ctaTrial', { days: publicSettings.welcome_trial_days })} onPress={() => router.push('/login')} />
+        </Panel>
+      ) : null}
+
       <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t('paywall.periodLabel')}>
         {(['month', 'year'] as const).map((p) => (
           <PressableScale key={p} accessibilityRole="radio" accessibilityState={{ checked: period === p }} onPress={() => setPeriod(p)} style={[styles.segmentItem, period === p && styles.segmentActive]}>
@@ -183,6 +197,8 @@ export default function PremiumScreen() {
           </View>
         ))}
       </Panel>
+
+      <PlanComparison />
 
       <Panel>
         <Text variant="label">{t('paywall.payWith')}</Text>

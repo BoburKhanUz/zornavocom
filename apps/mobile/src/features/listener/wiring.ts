@@ -1,7 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
-import { skipLimitRetryMinutes } from '@zornavo/shared';
 import { randomUUID } from 'expo-crypto';
-import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { listenerApi } from '@/api/listener';
@@ -12,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
-import { toast } from '@/stores/toast';
+import { useFreeTier } from '@/stores/freeTier';
 import { appVersion, devicePlatform, useClientConfig, type ClientConfigFetchers } from './clientConfig';
 import { createPlayReporter, type PlayReporter } from './playReporting';
 
@@ -47,11 +45,15 @@ async function refreshConfig(force = false) {
   await useClientConfig.getState().refresh(fetchers, { force, locale: i18n.language, deviceId });
 }
 
-/** Bepul tarif skip limiti serverdan (`GET /player/entitlements`): Premium/cheksiz — null. */
-async function syncSkipLimit() {
+/**
+ * Bepul tarif holati serverdan (`GET /player/entitlements`): skip limiti (Premium/cheksiz — null), faqat aralash ijro
+ * (`shuffleOnly`) va xush kelibsiz sinov muddati (`trialEndsAt`).
+ */
+export async function syncSkipLimit() {
   try {
     const e = await listenerApi.entitlements();
     playerStore.getState().setSkipLimit(e.skipLimitPerHour && e.skipLimitPerHour > 0 ? e.skipLimitPerHour : null);
+    useFreeTier.getState().setEntitlements({ shuffleOnly: e.shuffleOnly ?? false, trialEndsAt: e.trialEndsAt ?? null });
   } catch (e) {
     logger.warn('entitlements fetch failed', e);
   }
@@ -73,16 +75,11 @@ export function useListenerWiring() {
       rep.onPlayerState(s, prev);
       prev = s;
     });
-    // Limit tugadi — bitta joyda xabar (pleyer, mini-pleyer, qulf ekrani tugmalari).
+    // Limit tugadi — bitta joyda (pleyer, mini-pleyer, qulf ekrani tugmalari): Premium upsell oynasi, teskari sanoq bilan.
     const unsubSkip = playerStore.subscribe((s, p) => {
       if (!s.skipDenied || s.skipDenied === p.skipDenied) return;
       const sec = s.skipDenied.retryAfterSec;
-      toast({
-        message: sec ? i18n.t('listener:skip.limitReached', { minutes: skipLimitRetryMinutes({ retryAfterSec: sec }) }) : i18n.t('listener:skip.limitReachedSoon'),
-        actionLabel: i18n.t('listener:skip.premium'),
-        onAction: () => router.push('/premium'),
-        durationMs: 6000,
-      });
+      useFreeTier.getState().openUpsell({ reason: 'skip', retryAt: sec ? Date.now() + sec * 1000 : null, limit: s.skipLimit });
     });
     const unsubNet = NetInfo.addEventListener((n) => {
       if (n.isConnected && n.isInternetReachable !== false) void rep.flush();
@@ -112,7 +109,10 @@ export function useListenerWiring() {
 
   useEffect(() => {
     void getPlayReporter().setUser(status === 'authed' ? userId : null);
-    if (status !== 'authed') return;
+    if (status !== 'authed') {
+      useFreeTier.getState().setEntitlements({ shuffleOnly: false, trialEndsAt: null });
+      return;
+    }
     void syncSkipLimit();
     void useLibrary.getState().hydrateFollows();
     void refreshConfig(true);

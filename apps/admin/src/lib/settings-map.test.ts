@@ -21,6 +21,17 @@ describe('toSettingChanges', () => {
     ]);
     expect(r.unsupported).toEqual([]);
   });
+  it('bepul tarif: shuffle cheklovi va xush kelibsiz sinov sozlamalarga yoziladi', () => {
+    const r = toSettingChanges(['freeShuffleOnly', 'welcomeTrialDays'], { ...s, freeShuffleOnly: false, welcomeTrialDays: 14 });
+    expect(r.changes).toEqual([
+      { key: 'free_shuffle_only', value: false },
+      { key: 'welcome_trial_days', value: 14 },
+    ]);
+    const back = fromApiSettings({ free_shuffle_only: false, welcome_trial_days: 0 });
+    expect(back.freeShuffleOnly).toBe(false);
+    expect(back.welcomeTrialDays).toBe(0);
+    expect(fromApiSettings({}).skipLimitPerHour).toBe(6);
+  });
   it("API'da kaliti yo'q maydonlar yuborilmaydi", () => {
     const r = toSettingChanges(['supportedLocales', 'forceUpdate', 'minPlaySeconds'], s);
     expect(r.changes).toEqual([{ key: 'min_play_seconds', value: 30 }]);

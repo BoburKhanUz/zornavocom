@@ -60,6 +60,7 @@ import { MOCK_MFA_EMAIL } from './constants';
 import { mockCover } from './covers';
 import { createMockSocialApi } from './social';
 import { createMockOqimApi, mockOqimCapabilities } from './oqim';
+import { mockPersonaEntitlement } from './persona';
 import { createMockUsernamesApi } from './usernames';
 import {
   MOCK_RINGTONE_FREE_LIMIT,
@@ -811,8 +812,8 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       }),
     stream: (trackId, o) =>
       delay(() => {
-        requireUser();
-        if (o?.skip && MOCK_SKIP_LIMIT > 0) {
+        const u = requireUser();
+        if (o?.skip && MOCK_SKIP_LIMIT > 0 && !mockPersonaEntitlement(Boolean(u.premium)).premium) {
           const now = Date.now();
           const used = (db.skips ?? []).filter((t) => now - t < 3600_000);
           if (used.length >= MOCK_SKIP_LIMIT) {
@@ -837,10 +838,13 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
     entitlements: () =>
       delay(() => {
         const user = requireUser();
-        const premium = Boolean(user.premium);
+        const persona = mockPersonaEntitlement(Boolean(user.premium));
+        const premium = persona.premium;
         return {
           premium,
           allFreeMode: false,
+          shuffleOnly: !premium,
+          trialEndsAt: persona.trialEndsAt,
           maxQuality: premium ? ('high' as const) : ('normal' as const),
           skipLimitPerHour: premium ? null : 6,
           skipsRemaining: premium ? null : 6,
@@ -1028,6 +1032,8 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         delay(() => ({
           ...DEFAULT_PUBLIC_SETTINGS,
           free_skip_limit_per_hour: MOCK_SKIP_LIMIT,
+          ads_enabled: true,
+          welcome_trial_days: 30,
           ...db.settingsOverride,
         })),
     },

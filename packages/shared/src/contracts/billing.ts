@@ -93,7 +93,9 @@ export const billingPlansResponseSchema = z.object({
 export type BillingPlansResponse = z.infer<typeof billingPlansResponseSchema>;
 
 // ---------- Huquqlar (entitlement) ----------
-export const ENTITLEMENT_SOURCES = ['subscription', 'family', 'all_free', 'none'] as const;
+/** `trial` — xush kelibsiz sinov (`welcome_trial_days`, obunasiz, karta talab qilinmaydi). */
+export const ENTITLEMENT_SOURCES = ['subscription', 'family', 'trial', 'all_free', 'none'] as const;
+export type EntitlementSource = (typeof ENTITLEMENT_SOURCES)[number];
 
 /**
  * Foydalanuvchining amaldagi huquqlari. API'da yagona manba — `BillingEntitlementService.getEntitlement(userId)`
@@ -114,6 +116,11 @@ export const entitlementSchema = z.object({
   /** Bepul foydalanuvchi uchun soatlik skip limiti (0 — cheksiz). Premium'da 0. */
   skipLimitPerHour: z.number().int().nonnegative(),
   earlyAccess: z.boolean(),
+  /**
+   * Bepul tarif: albom/pleylist/"Yoqqanlar"da faqat aralash ijro (`free_shuffle_only`), "bittasini takrorlash" yo'q.
+   * Premium, sinov va `all_free_mode` — false. Eski server javobida yo'q bo'lsa — false deb hisoblanadi.
+   */
+  shuffleOnly: z.boolean().optional(),
 });
 export type Entitlement = z.infer<typeof entitlementSchema>;
 

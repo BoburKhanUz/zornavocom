@@ -674,6 +674,18 @@
       "trial_started": {
         "title": "Sinov davri boshlandi",
         "body": "Premium sinov davri {until} gacha. Yoqimli tinglash!"
+      },
+      "welcome_trial_started": {
+        "title": "Premium sinov boshlandi",
+        "body": "{days} kunlik bepul Premium sovgʻa! {until} gacha reklamasiz va istalgan trekni tinglang."
+      },
+      "welcome_trial_ending": {
+        "title": "Premium sinov tugayapti",
+        "body": "Sinovga {days} kun qoldi ({until}). Premium’ni saqlab qolish uchun obunani rasmiylashtiring."
+      },
+      "welcome_trial_ended": {
+        "title": "Premium sinov tugadi",
+        "body": "Endi bepul tarifdasiz. Premium bilan reklamasiz va istalgan trekni tinglang."
       }
     },
     "moderation_changes_requested": {
@@ -1158,5 +1170,105 @@
     "preview": "Natijaviy kayfiyat",
     "next": "Keyingi trek",
     "quickActivity": "Mashgʻulotni tez tanlash"
+  },
+  "freeTier": {
+    "upsell": {
+      "cta": "Premium’ga oʻtish",
+      "ctaTrial": "{days} kun bepul sinab koʻring",
+      "later": "Hozir emas",
+      "benefitsTitle": "Premium bilan",
+      "skipCountdown": "Keyingi oʻtkazish: {time}",
+      "skipReady": "Endi yana oʻtkazishingiz mumkin",
+      "reasons": {
+        "shuffle": {
+          "title": "Istalgan trekni tanlang",
+          "text": "Bepul tarifda albom va pleylistlar aralash tartibda ijro etiladi. Premium bilan istalgan trekni bosib tinglang."
+        },
+        "repeat": {
+          "title": "Sevimli trekni takrorlang",
+          "text": "“Bittasini takrorlash” — Premium imkoniyati."
+        },
+        "skip": {
+          "title": "Oʻtkazib yuborish limiti tugadi",
+          "text": "Bepul tarifda soatiga {count} marta oʻtkazish mumkin. Premium bilan — cheksiz."
+        },
+        "offline": {
+          "title": "Internetsiz tinglang",
+          "text": "Treklarni ilovaga yuklab olish — Premium imkoniyati."
+        },
+        "quality": {
+          "title": "Yuqori sifatda tinglang",
+          "text": "Yuqori audio sifati — Premium imkoniyati."
+        },
+        "oqim": {
+          "title": "Mening toʻlqinimni sozlang",
+          "text": "Toʻlqinni kayfiyat va faoliyatga moslash — Premium imkoniyati."
+        },
+        "earlyAccess": {
+          "title": "Premyeralarni birinchi boʻlib tinglang",
+          "text": "Relizlarga erta kirish — Premium imkoniyati."
+        },
+        "generic": {
+          "title": "ZoʻrNavo Premium",
+          "text": "Reklamasiz, cheklovsiz va yuqori sifatda tinglang."
+        }
+      },
+      "benefits": {
+        "pickTrack": "Istalgan trekni tanlash",
+        "skips": "Cheksiz oʻtkazib yuborish",
+        "adFree": "Reklamasiz tinglash",
+        "quality": "Yuqori sifat",
+        "offline": "Internetsiz tinglash",
+        "oqim": "Toʻlqinni toʻliq sozlash",
+        "earlyAccess": "Premyeralarga erta kirish"
+      }
+    },
+    "shuffleHint": "Bepul tarifda toʻplam aralash ijro etiladi. Premium bilan istalgan trekni tanlang",
+    "shuffleHintCta": "Premium",
+    "trial": {
+      "banner": "Premium sinov: {days} kun qoldi",
+      "bannerText": "Sinov tugagach bepul tarifga oʻtasiz. Premium’ni saqlab qolish uchun obuna boʻling.",
+      "subscribe": "Obuna boʻlish",
+      "offer": "{days} kun Premium bepul — karta shart emas",
+      "offerText": "Roʻyxatdan oʻting va Premium imkoniyatlarini sinab koʻring."
+    },
+    "compare": {
+      "title": "Bepul va Premium farqi",
+      "feature": "Imkoniyat",
+      "free": "Bepul",
+      "premium": "Premium",
+      "allFreeNote": "Hozir barcha imkoniyatlar hamma uchun bepul. Jadval Premium yoqilgandan keyingi farqni koʻrsatadi.",
+      "rows": {
+        "ads": "Reklama",
+        "pickTrack": "Albom va pleylistda trek tanlash",
+        "skips": "Oʻtkazib yuborish (skip)",
+        "quality": "Audio sifati",
+        "offline": "Offline (ilova ichida)",
+        "repeatOne": "Bittasini takrorlash",
+        "oqimTuning": "Mening toʻlqinimni sozlash",
+        "earlyAccess": "Premyeralarga erta kirish"
+      },
+      "cell": {
+        "yes": "Bor",
+        "no": "Yoʻq",
+        "unlimited": "Cheksiz",
+        "perHour": "Soatiga {count} ta",
+        "kbps": "{kbps} kbit/s",
+        "lossless": "Lossless",
+        "shuffleOnly": "Faqat aralash",
+        "basic": "Oddiy",
+        "withAds": "Reklama bilan",
+        "noAds": "Reklamasiz"
+      },
+      "freeForAllTitle": "Hamma uchun bepul",
+      "freeForAll": {
+        "lyrics": "Qoʻshiq matnlari",
+        "playlists": "Pleylistlar",
+        "recommendations": "Tavsiyalar",
+        "radio": "Radio",
+        "sleepTimer": "Uyqu taymeri",
+        "wrapped": "Yil yakunlari"
+      }
+    }
   }
 }

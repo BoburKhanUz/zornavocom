@@ -10,6 +10,7 @@ import { PaymentMethodsService } from './payment-methods.service';
 import { PaymentsService } from './payments.service';
 import { ProviderRegistry } from './providers/provider.registry';
 import { isUniqueViolation, SubscriptionLifecycle } from './subscription-lifecycle.service';
+import { WelcomeTrialService } from './welcome-trial.service';
 
 export interface SweepResult {
   charged: number;
@@ -18,6 +19,8 @@ export interface SweepResult {
   expired: number;
   canceled: number;
   reminders: number;
+  /** Xush kelibsiz sinov eslatmalari va "sinov tugadi" xabarlari. */
+  trialReminders: number;
   skippedFreeMode: number;
 }
 
@@ -41,10 +44,11 @@ export class RenewalService {
     private readonly providers: ProviderRegistry,
     private readonly checkout: CheckoutService,
     private readonly entitlements: BillingEntitlementService,
+    private readonly welcomeTrial: WelcomeTrialService,
   ) {}
 
   async sweep(now = new Date(), limit = 500): Promise<SweepResult> {
-    const res: SweepResult = { charged: 0, chargeFailed: 0, pastDue: 0, expired: 0, canceled: 0, reminders: 0, skippedFreeMode: 0 };
+    const res: SweepResult = { charged: 0, chargeFailed: 0, pastDue: 0, expired: 0, canceled: 0, reminders: 0, trialReminders: 0, skippedFreeMode: 0 };
     if (await this.settings.get('all_free_mode')) {
       res.skippedFreeMode = 1;
       return res;
@@ -140,6 +144,10 @@ export class RenewalService {
         res.reminders++;
       }
     }
+
+    // 5) Xush kelibsiz sinov: tugashidan oldin eslatmalar va "sinov tugadi".
+    const wt = await this.welcomeTrial.sweep(now, limit);
+    res.trialReminders = wt.reminders + wt.ended;
     return res;
   }
 

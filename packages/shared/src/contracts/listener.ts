@@ -278,6 +278,10 @@ export const playerEntitlementsSchema = z.object({
   /** Oqim ("Mening to'lqinim"): boshlash va sozlash/yoqmadi huquqi (`oqim_access` + Premium). */
   oqimCanPlay: z.boolean(),
   oqimCanTune: z.boolean(),
+  /** Bepul tarif: to'plamlarda faqat aralash ijro, "bittasini takrorlash" yo'q (`free_shuffle_only`). */
+  shuffleOnly: z.boolean().optional(),
+  /** Xush kelibsiz Premium sinovi tugash vaqti (faol bo'lsa), aks holda null. */
+  trialEndsAt: iso.nullable().optional(),
 });
 export type PlayerEntitlements = z.infer<typeof playerEntitlementsSchema>;
 

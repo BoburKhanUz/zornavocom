@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RevocationService } from '../auth/revocation.service';
 import { applyPrivateSession, asStored, publicPreferences } from '../privacy/preferences';
 import { SettingsService } from '../settings/settings.service';
+import { WelcomeTrialService } from '../billing/welcome-trial.service';
 
 const ME_INCLUDE = { roles: true, avatar: { select: { storageKey: true } } } satisfies Prisma.UserInclude;
 type UserWithRoles = Prisma.UserGetPayload<{ include: typeof ME_INCLUDE }>;
@@ -19,6 +20,7 @@ export class UsersService {
     private readonly config: AppConfig,
     private readonly revocation: RevocationService,
     private readonly settings: SettingsService,
+    private readonly welcomeTrial: WelcomeTrialService,
   ) {}
 
   async findActiveById(id: string): Promise<UserWithRoles> {
@@ -28,6 +30,8 @@ export class UsersService {
   }
 
   async getMe(id: string): Promise<UserMe> {
+    // Xush kelibsiz Premium sinovi (shartlar bajarilsa — birinchi so'rovda boshlanadi, `premium_until` qo'yiladi).
+    await this.welcomeTrial.ensure(id);
     const user = await this.findActiveById(id);
     const premium = (await this.settings.get('all_free_mode')) || Boolean(user.premiumUntil && user.premiumUntil > new Date());
     return { ...this.toMe(user), premium };

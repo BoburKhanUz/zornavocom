@@ -67,6 +67,14 @@ export const clientPublicSettingsSchema = z
     offline_requires_premium: z.boolean().catch(true).default(true),
     /** Premium maksimal sifati (Premium sahifasidagi "N kbit/s" shu + AUDIO_QUALITY_KBPS dan). */
     premium_max_quality: z.enum(AUDIO_QUALITIES).catch('high').default('high'),
+    /** Bepul tarif maksimal sifati (Premium taqqoslash jadvali). */
+    free_max_quality: z.enum(AUDIO_QUALITIES).catch('normal').default('normal'),
+    /** Bepul tarif: to'plamlarda faqat aralash ijro (taqqoslash jadvali; amaldagi huquq — entitlement `shuffleOnly`). */
+    free_shuffle_only: z.boolean().catch(true).default(true),
+    /** Xush kelibsiz Premium sinovi (kun). 0 — yo'q. */
+    welcome_trial_days: z.number().int().min(0).catch(0).default(0),
+    /** Oqim kirish rejimi (`premium` | `tuning_premium` | `all`). */
+    oqim_access: z.enum(['premium', 'tuning_premium', 'all']).catch('premium').default('premium'),
     maintenance_mode: z
       .object({ enabled: z.boolean(), message: localizedText.optional() })
       .catch({ enabled: false })

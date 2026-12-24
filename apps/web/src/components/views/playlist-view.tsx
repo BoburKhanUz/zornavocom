@@ -33,6 +33,7 @@ import { useFollowPlaylist } from '@/hooks/use-social';
 import { sk } from '@/lib/social-keys';
 import Link from 'next/link';
 import { TrackList } from '@/components/track/track-list';
+import { ShuffleOnlyHint } from '@/components/premium/shuffle-only-hint';
 import { TrackRow } from '@/components/track/track-row';
 import { IconButton } from '@/components/ui/icon-button';
 import { PlayButton } from '@/components/ui/play-button';
@@ -378,6 +379,7 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
         />
       )}
       <div className="px-2 pb-10 md:px-4 lg:px-6">
+        <ShuffleOnlyHint className="mx-1 mb-3" />
         {data.tracks.length === 0 ? (
           <EmptyState
             icon={ListMusic}

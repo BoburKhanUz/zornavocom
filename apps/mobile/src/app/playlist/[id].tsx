@@ -20,6 +20,8 @@ import { useDownloads } from '@/lib/offline/downloads';
 import { useLibrary } from '@/stores/library';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
+import { ShuffleOnlyHint } from '@/components/premium/FreeTierBanners';
+import { shuffleContextOf } from '@zornavo/shared';
 
 const LIKED_COVER = 'liked';
 
@@ -97,6 +99,10 @@ export default function PlaylistScreen() {
   }, [id, status, hydrateHistory]);
 
   const tracks = useVisibleTracks(raw);
+  // Statistika va bepul tarif cheklovi uchun manba: "Yoqqanlar" — library/liked, tarix va yuklanganlar — library,
+  // foydalanuvchi pleylistlari — playlist.
+  const ctx: { playSource: 'library' | 'playlist'; contextId: string } =
+    id === 'liked' || id === 'history' || id === 'downloads' ? { playSource: 'library', contextId: id } : { playSource: 'playlist', contextId: id };
   const playingHere = usePlayer((s) => s.source === title && s.status === 'playing');
   const togglePlay = usePlayer((s) => s.togglePlay);
 
@@ -184,7 +190,7 @@ export default function PlaylistScreen() {
             <IconButton
               icon="shuffle"
               label={t('common.shufflePlay')}
-              onPress={() => void playTracks(tracks, 0, { source: title, shuffle: true })}
+              onPress={() => void playTracks(tracks, 0, { source: title, ...ctx, shuffle: true })}
             />
           ) : null}
           {id === 'history' && tracks.length > 0 ? (
@@ -228,7 +234,7 @@ export default function PlaylistScreen() {
             <PlayPauseButton
               playing={playingHere}
               onPress={() =>
-                playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title })
+                playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title, ...ctx })
               }
               size={56}
             />
@@ -258,13 +264,16 @@ export default function PlaylistScreen() {
           <ReorderableTrackList tracks={tracks} onMove={onMove} onRemove={onRemove} />
         </View>
       ) : (
-        tracks.map((tr, i) => (
-          <TrackRow
-            key={tr.id}
-            track={tr}
-            onPress={() => void playTracks(tracks, i, { source: title })}
-          />
-        ))
+        <>
+          {shuffleContextOf(ctx.playSource, ctx.contextId) ? <ShuffleOnlyHint style={styles.shuffleHint} /> : null}
+          {tracks.map((tr, i) => (
+            <TrackRow
+              key={tr.id}
+              track={tr}
+              onPress={() => void playTracks(tracks, i, { source: title, ...ctx })}
+            />
+          ))}
+        </>
       )}
     </DetailLayout>
   );
@@ -272,6 +281,7 @@ export default function PlaylistScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  shuffleHint: { marginHorizontal: 16, marginBottom: 8 },
   find: { alignSelf: 'center' },
   editHint: { paddingHorizontal: 16, paddingBottom: 8 },
 });

@@ -8,8 +8,17 @@ const localized = z.record(z.string(), z.string());
  * Kod qiymatlarni faqat shu yerdan (SettingsService orqali) o'qiydi; admin panel `settings` jadvalini o'zgartiradi.
  */
 export const SETTINGS = {
-  /** Bepul foydalanuvchi soatiga necha marta keyingisiga o'ta oladi. 0 — cheksiz. */
-  free_skip_limit_per_hour: { schema: z.number().int().min(0), default: 0, public: true },
+  /** Bepul foydalanuvchi soatiga necha marta keyingisiga o'ta oladi. 0 — cheksiz. `all_free_mode` ustun. */
+  free_skip_limit_per_hour: { schema: z.number().int().min(0), default: 6, public: true },
+  /**
+   * Bepul tarif: albom, pleylist va "Yoqqanlar"da trekni tanlab bo'lmaydi — to'plam aralash (shuffle) ijro etiladi,
+   * "bittasini takrorlash" o'chiq. Qidiruv va bitta trek sahifasi tanlangan trekni ijro etadi. `all_free_mode` ustun.
+   */
+  free_shuffle_only: { schema: z.boolean(), default: true, public: true },
+  /** Xush kelibsiz sinov: yangi foydalanuvchiga N kun bepul Premium (karta talab qilinmaydi). 0 — o'chiq. */
+  welcome_trial_days: { schema: z.number().int().min(0).max(365), default: 30, public: true },
+  /** Sinov tugashidan necha kun oldin eslatma (har biri bir marta). */
+  welcome_trial_reminder_days: { schema: z.array(z.number().int().min(1).max(30)).max(5), default: [3, 1] as number[], public: false },
   /** Tinglash necha soniyadan keyin hisoblanadi. */
   min_play_seconds: { schema: z.number().int().min(1).max(600), default: 30, public: true },
   ads_enabled: { schema: z.boolean(), default: false, public: true },
@@ -345,7 +354,7 @@ export type SettingKey = keyof typeof SETTINGS;
 /**
  * To'rt ko'z (four-eyes) talab qilinadigan sozlamalar: `PUT /admin/settings/:key` darhol qo'llamaydi,
  * `approval_requests` yaratadi; boshqa admin tasdiqlagach qo'llanadi (FOUR_EYES_ACTIONS: `settings.update`).
- * Ro'yxat aniq: SMS budjeti va OTP himoyasi, narx/daromad, skip limiti, reklama chastotasi, bepul rejim.
+ * Ro'yxat aniq: SMS budjeti va OTP himoyasi, narx/daromad, skip limiti, shuffle cheklovi, sinov muddati, reklama chastotasi, bepul rejim.
  */
 export const FOUR_EYES_SETTING_KEYS = [
   'sms_daily_budget',
@@ -356,6 +365,8 @@ export const FOUR_EYES_SETTING_KEYS = [
   'otp_allowed_phone_prefixes',
   'password_max_failed_attempts',
   'free_skip_limit_per_hour',
+  'free_shuffle_only',
+  'welcome_trial_days',
   'ad_frequency_tracks',
   'video_ad_every_n_views',
   'video_ad_skippable_after_sec',

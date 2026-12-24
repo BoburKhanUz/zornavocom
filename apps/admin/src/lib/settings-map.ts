@@ -15,6 +15,8 @@ type Field = keyof PlatformSettings;
 const MAP: Partial<Record<Field, (s: PlatformSettings) => SettingChange>> = {
   allFree: (s) => ({ key: 'all_free_mode', value: s.allFree }),
   skipLimitPerHour: (s) => ({ key: 'free_skip_limit_per_hour', value: s.skipLimitPerHour }),
+  freeShuffleOnly: (s) => ({ key: 'free_shuffle_only', value: s.freeShuffleOnly }),
+  welcomeTrialDays: (s) => ({ key: 'welcome_trial_days', value: s.welcomeTrialDays }),
   adFrequencyEveryNTracks: (s) => ({ key: 'ad_frequency_tracks', value: s.adFrequencyEveryNTracks }),
   videoAdEveryNViews: (s) => ({ key: 'video_ad_every_n_views', value: s.videoAdEveryNViews }),
   videoAdSkippableAfterSec: (s) => ({ key: 'video_ad_skippable_after_sec', value: s.videoAdSkippableAfterSec }),
@@ -95,7 +97,9 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
   const num = (k: string, d: number) => (typeof raw[k] === 'number' ? (raw[k] as number) : d);
   return {
     allFree: raw.all_free_mode !== false,
-    skipLimitPerHour: num('free_skip_limit_per_hour', 0),
+    skipLimitPerHour: num('free_skip_limit_per_hour', 6),
+    freeShuffleOnly: raw.free_shuffle_only !== false,
+    welcomeTrialDays: num('welcome_trial_days', 30),
     adFrequencyEveryNTracks: num('ad_frequency_tracks', 3),
     videoAdEveryNViews: num('video_ad_every_n_views', 3),
     videoAdSkippableAfterSec: num('video_ad_skippable_after_sec', 5),

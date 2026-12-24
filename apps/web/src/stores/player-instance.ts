@@ -7,6 +7,7 @@ import { createAdController, type AdController, type AdState } from '@/lib/ads/a
 import { api } from '@/lib/api';
 import { HtmlAudioEngine, type AudioEngineLike, type AudioPrefs } from '@/lib/audio/engine';
 import { isAuthed } from './auth';
+import { useFreeTier } from './free-tier';
 import { createPlayerStore, type PlayerStore } from './player';
 import { useSettings } from './settings';
 import { useUi } from './ui';
@@ -93,6 +94,8 @@ export function getPlayerStore(): StoreApi<PlayerStore> {
     onSleep: () => sleepHandler?.(),
     playAd: () => getAdController().playAudioAd(),
     cancelAd: () => adController?.cancel(),
+    shuffleOnly: () => useFreeTier.getState().shuffleOnly,
+    onPremiumRequired: (reason) => useFreeTier.getState().openUpsell(reason),
   });
   if (engine) {
     const e = engine;

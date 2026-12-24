@@ -9,6 +9,7 @@ import { createAudioFx } from '@/features/audioFx';
 import { nativeAudioFx } from '../../modules/zornavo-audio-fx';
 import { createStreamResolver } from '@/lib/streamUrls';
 import { createEngine } from './engine';
+import { useFreeTier } from '@/stores/freeTier';
 import { createPlayerStore, remoteControlsFor, type PlayerActions, type PlayerState } from './store';
 
 export const playerEngine = createEngine();
@@ -24,6 +25,9 @@ export const playerStore = createPlayerStore({
   // CDN 401/403 (muddati o'tgan imzo) — qayta imzolab bir marta takrorlash.
   recover: (item) => streamResolver.resolve(item, { force: true }),
   authorizeSkip: createSkipAuthorizer(listenerApi.stream),
+  // Bepul tarif: to'plamlarda faqat aralash ijro, "bittasini takrorlash" yo'q (`free_shuffle_only`).
+  shuffleOnly: () => useFreeTier.getState().shuffleOnly,
+  onPremiumRequired: (reason) => useFreeTier.getState().openUpsell(reason),
 });
 
 playerEngine.subscribe((e) => playerStore.getState().handleEngineEvent(e));

@@ -31,6 +31,8 @@ import { RouteFocus } from './route-focus';
 import { Sidebar } from './sidebar';
 import { OverloadedNotice } from './overloaded-notice';
 import { Toaster } from './toaster';
+import { FreeTierSync } from '@/components/premium/free-tier-sync';
+import { PremiumUpsellSheet } from '@/components/premium/premium-upsell-sheet';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations('a11y');
@@ -85,6 +87,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <RadioController />
       <OqimController />
       <PlayReporter />
+      <FreeTierSync />
+      <PremiumUpsellSheet />
     </MotionConfig>
   );
 }

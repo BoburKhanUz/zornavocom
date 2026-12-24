@@ -23,6 +23,7 @@ import { useSocialT } from '@/social/i18n';
 import { shareTarget } from '@/social/share';
 import { WaveChip } from '@/oqim/WaveButton';
 import { useAuth } from '@/stores/auth';
+import { ShuffleOnlyHint } from '@/components/premium/FreeTierBanners';
 
 export default function AlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -85,6 +86,7 @@ export default function AlbumScreen() {
       }
     >
       {q.isRefetching && tracks.length === 0 ? <TrackRowSkeleton /> : null}
+      {tracks.length > 0 ? <ShuffleOnlyHint style={styles.shuffleHint} /> : null}
       {tracks.map((tr, i) => (
         <TrackRow key={tr.id} track={tr} number={i + 1} showCover={false} showDuration onPress={() => void playTracks(tracks, i, { source: a.title, playSource: 'album', contextId: a.id })} />
       ))}
@@ -99,6 +101,7 @@ export default function AlbumScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  shuffleHint: { marginHorizontal: 16, marginBottom: 8 },
   artist: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
   label: { paddingHorizontal: 16, marginTop: 16 },
   waveRow: { flexDirection: 'row', marginTop: 6 },

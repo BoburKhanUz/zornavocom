@@ -1,6 +1,7 @@
 import { DEFAULT_PUBLIC_SETTINGS, LISTENER_FLAG_KEYS, type ClientQueuedPlay, type TrackSummary } from '@zornavo/shared';
 import type { TransportResponse } from '../client';
 import { ALBUMS, ARTISTS, COLLECTIONS, GENRES, TRACKS, TRACK_GENRE } from './data';
+import { mockPersonaEntitlement } from './persona';
 
 /**
  * Mock API: tinglash hodisalari, server tarixi, chartlar, janr/kayfiyat sahifalari, bayroqlar, ochiq sozlamalar,
@@ -8,7 +9,8 @@ import { ALBUMS, ARTISTS, COLLECTIONS, GENRES, TRACKS, TRACK_GENRE } from './dat
  *  - `EXPO_PUBLIC_MOCK_APP_UPDATE=soft|force` — ilova versiyasi javobi;
  *  - `EXPO_PUBLIC_MOCK_SKIP_LIMIT=<n>` — bepul tarif skip limiti (standart 6, 0 — cheksiz);
  *  - `EXPO_PUBLIC_MOCK_FLAGS_OFF=listener.charts,...` — o'chirilgan bayroqlar;
- *  - `EXPO_PUBLIC_MOCK_MAINTENANCE=1` — texnik ishlar banneri.
+ *  - `EXPO_PUBLIC_MOCK_MAINTENANCE=1` — texnik ishlar banneri;
+ *  - `EXPO_PUBLIC_MOCK_PERSONA=free|premium|trial` — tinglovchi tarifi (`persona.ts`; web'da `?persona=`).
  */
 export interface MockListenerKnobs {
   appUpdate?: 'soft' | 'force' | '';
@@ -65,6 +67,7 @@ export function createListenerMockRoutes(deps: {
   /** `GET /tracks/:id/stream?skip=1` — limit oshsa 429 (server bilan bir xil shakl). */
   function consumeSkip(userId: string | null, query: URLSearchParams): TransportResponse | null {
     if (!userId || (query.get('skip') !== '1' && query.get('skip') !== 'true')) return null;
+    if (mockPersonaEntitlement(deps.now()).premium) return null;
     const limit = skipLimit();
     if (limit <= 0) return null;
     const used = usedSkips(userId);
@@ -165,11 +168,12 @@ export function createListenerMockRoutes(deps: {
 
     if (method === 'GET' && path === '/player/entitlements') {
       if (!userId) return needAuth();
-      const limit = skipLimit();
+      const persona = mockPersonaEntitlement(deps.now());
+      const limit = persona.premium ? 0 : skipLimit();
       return json(200, {
-        premium: false,
+        ...persona,
         allFreeMode: false,
-        maxQuality: 'normal',
+        maxQuality: persona.premium ? 'high' : 'normal',
         skipLimitPerHour: limit > 0 ? limit : null,
         skipsRemaining: limit > 0 ? Math.max(0, limit - usedSkips(userId).length) : null,
         adsEnabled: false,
@@ -189,6 +193,8 @@ export function createListenerMockRoutes(deps: {
       return json(200, {
         ...DEFAULT_PUBLIC_SETTINGS,
         free_skip_limit_per_hour: skipLimit(),
+        ads_enabled: true,
+        welcome_trial_days: 30,
         maintenance_mode: knobs.maintenance
           ? {
               enabled: true,

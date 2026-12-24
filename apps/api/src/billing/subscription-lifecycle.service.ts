@@ -6,6 +6,7 @@ import { SettingsService } from '../settings/settings.service';
 import { readPaymentMeta, readSubMeta, toJson } from './core/payment-meta';
 import { addDays, addPeriod, splitByTashkentMonths } from './core/periods';
 import { effectiveExpiry, LIVE_SUBSCRIPTION_STATUSES } from './entitlement.service';
+import { restoreWelcomeTrialPremium } from './welcome-trial.service';
 
 export type Tx = Prisma.TransactionClient;
 type SubWithPlan = Subscription & { plan: Plan; planPrice: PlanPrice | null };
@@ -202,6 +203,7 @@ export class SubscriptionLifecycle {
     await tx.subscriptionMember.updateMany({ where: { subscriptionId: sub.id, status: { in: ['active', 'invited'] } }, data: { status: 'removed', removedAt: now, inviteTokenHash: null } });
     const userIds = members.map((m) => m.userId).filter((x): x is string => Boolean(x));
     if (userIds.length) await tx.user.updateMany({ where: { id: { in: userIds } }, data: { premiumUntil: null } });
+    await restoreWelcomeTrialPremium(tx, userIds);
     await this.recordEvent(tx, sub.id, sub.status, to, reason, { actorUserId });
     await this.notify(tx, sub.userId, 'subscription', to === 'expired' ? 'notifications.billing.expired' : 'notifications.billing.ended', { reason });
     return { affectedUserIds: [...userIds, sub.userId], subscriptionId: sub.id };
@@ -224,6 +226,7 @@ export class SubscriptionLifecycle {
     await tx.subscriptionMember.updateMany({ where: { id: { in: drop.map((d) => d.id) } }, data: { status: 'removed', removedAt: now, inviteTokenHash: null } });
     const ids = drop.map((d) => d.userId).filter((x): x is string => Boolean(x));
     if (ids.length) await tx.user.updateMany({ where: { id: { in: ids } }, data: { premiumUntil: null } });
+    await restoreWelcomeTrialPremium(tx, ids);
     return ids;
   }
 
@@ -235,6 +238,7 @@ export class SubscriptionLifecycle {
     const live = (LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(sub.status);
     const until = live ? effectiveExpiry(sub, await this.settings.get('subscription_grace_days')) : null;
     if (ids.length) await tx.user.updateMany({ where: { id: { in: ids } }, data: { premiumUntil: until } });
+    await restoreWelcomeTrialPremium(tx, ids);
     return ids;
   }
 

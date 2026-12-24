@@ -55,6 +55,7 @@ describe('Video reklama (pre-roll)', () => {
     await prisma.$executeRawUnsafe(`SELECT zv_ensure_monthly_partitions('ad_impressions', 2, 1)`).catch(() => undefined);
     await prisma.$executeRawUnsafe(`SELECT zv_ensure_monthly_partitions('ad_clicks', 2, 1)`).catch(() => undefined);
     await setSetting(app, 'all_free_mode', false);
+    await setSetting(app, 'welcome_trial_days', 0);
     await setSetting(app, 'ads_enabled', true);
     await setSetting(app, 'video_ad_every_n_views', 2);
     await setSetting(app, 'video_ad_skippable_after_sec', 5);

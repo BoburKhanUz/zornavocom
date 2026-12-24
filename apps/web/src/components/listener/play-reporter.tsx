@@ -1,36 +1,19 @@
 'use client';
 
-import { skipLimitRetryMinutes } from '@zornavo/shared';
-import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { api } from '@/lib/api';
 import { createWebPlayReporter } from '@/lib/play-reporting';
 import { useAuth } from '@/stores/auth';
-import { getPlayerStore, setSkipLimitHandler } from '@/stores/player-instance';
-import { toast } from '@/stores/toast';
+import { getPlayerStore } from '@/stores/player-instance';
 
 let reporterRef: ReturnType<typeof createWebPlayReporter> | null = null;
 
 /**
- * Ko'rinmas: pleyer holatidan tinglash hodisalarini yig'adi va `POST /plays` ga yuboradi (oflayn navbat bilan),
- * hamda server skip limiti (`429 SKIP_LIMIT_REACHED`) xabarini ko'rsatadi.
+ * Ko'rinmas: pleyer holatidan tinglash hodisalarini yig'adi va `POST /plays` ga yuboradi (oflayn navbat bilan).
+ * Server skip limiti (`429 SKIP_LIMIT_REACHED`) — `FreeTierSync` (Premium upsell oynasi, teskari sanoq).
  */
 export function PlayReporter() {
-  const t = useTranslations('listener.skip');
-  const router = useRouter();
   const userId = useAuth((s) => s.user?.id ?? null);
-
-  useEffect(() => {
-    setSkipLimitHandler((details) => {
-      const minutes = skipLimitRetryMinutes(details);
-      toast({
-        message: minutes > 0 ? t('limitReached', { minutes }) : t('limitReachedSoon'),
-        tone: 'error',
-        action: { label: t('premium'), onClick: () => router.push('/premium') },
-      });
-    });
-  }, [t, router]);
 
   useEffect(() => {
     const reporter = createWebPlayReporter({

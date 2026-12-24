@@ -34,6 +34,7 @@ import { WaveFromTrackCard } from './WaveFromTrackCard';
 import { useFlag } from '@/features/listener/clientConfig';
 import { SeekBar } from './SeekBar';
 import { useTrackLike } from './useTrackLike';
+import { openPremiumUpsell } from '@/stores/freeTier';
 
 /** Rangli fon ustidagi ikkilamchi matn (WCAG AA: >= 4.5:1). */
 const ON_TINT = 'rgba(255,255,255,0.74)';
@@ -237,7 +238,7 @@ export function FullPlayer() {
 
           <View style={styles.secondary}>
             <LyricsButton enabled={lyricsOn} hasLyrics={Boolean(lyrics)} color={ON_TINT} onPress={() => goTo(`/track/${track.id}`)} />
-            <DownloadButton track={track} color={ON_TINT} onRequirePremium={() => goTo('/premium')} />
+            <DownloadButton track={track} color={ON_TINT} onRequirePremium={() => openPremiumUpsell('offline')} />
             <IconButton icon={sleepOn ? 'moon' : 'moon-outline'} label={t('player.sleepTimer')} color={sleepOn ? colors.accent : ON_TINT} size={22} onPress={() => openSheet({ kind: 'sleep' })} />
             <IconButton icon="share-outline" label={t('common.share')} color={ON_TINT} size={22} onPress={() => void shareLink(`/track/${track.id}`, `${track.title} — ${joinArtists(track.artists)}`)} />
             <IconButton icon="list" label={t('player.openQueue')} color={ON_TINT} size={24} onPress={() => openSheet({ kind: 'queue' })} />

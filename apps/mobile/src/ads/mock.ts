@@ -1,5 +1,6 @@
 import type { AdClientPlacement, PlayerEntitlements, ServedAd } from '@zornavo/shared';
 import { demoAudioUrl } from '@/api/mock/audio';
+import { mockPersonaEntitlement } from '@/api/mock/persona';
 import type { MobileAdsApi } from './api';
 
 /**
@@ -44,20 +45,23 @@ function ad(placement: AdClientPlacement): ServedAd {
 
 export function createMockAdsApi(): MobileAdsApi {
   return {
-    entitlements: () =>
-      wait<PlayerEntitlements>({
-        premium: false,
+    entitlements: () => {
+      // Persona (EXPO_PUBLIC_MOCK_PERSONA): Premium/sinov — reklamasiz.
+      const persona = mockPersonaEntitlement();
+      return wait<PlayerEntitlements>({
+        ...persona,
         allFreeMode: false,
-        maxQuality: 'normal',
-        skipLimitPerHour: 6,
-        skipsRemaining: 6,
-        adsEnabled: true,
+        maxQuality: persona.premium ? 'high' : 'normal',
+        skipLimitPerHour: persona.premium ? null : 6,
+        skipsRemaining: persona.premium ? null : 6,
+        adsEnabled: !persona.premium,
         adFrequencyTracks: 3,
         offline: { allowed: false, maxDevices: 3, licenseDays: 30 },
         hideExplicit: false,
         oqimCanPlay: true,
         oqimCanTune: true,
-      }),
+      });
+    },
     next: (placement) => wait({ ad: ad(placement), reason: null }),
     impression: () => wait({ recorded: true }),
     click: () => wait({ recorded: true, clickUrl: 'https://zornavo.com/premium' }),

@@ -10,6 +10,7 @@ import { usePlayContext } from '@/components/cards/use-play-context';
 import { ActionBar } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { TrackList } from '@/components/track/track-list';
+import { ShuffleOnlyHint } from '@/components/premium/shuffle-only-hint';
 import { Button } from '@/components/ui/button';
 import { PlayButton } from '@/components/ui/play-button';
 import { CardSkeleton, TrackListSkeleton } from '@/components/ui/skeletons';
@@ -238,6 +239,8 @@ export function LikedView() {
               action={{ label: t('library.discover'), href: '/' }}
             />
           ) : (
+            <>
+            <ShuffleOnlyHint className="mx-1 mb-3" />
             <TrackList
               tracks={data}
               source="library"
@@ -245,6 +248,7 @@ export function LikedView() {
               showHeader
               label={t('library.liked')}
             />
+            </>
           )}
         </div>
       </AuthGate>

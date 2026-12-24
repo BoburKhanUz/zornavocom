@@ -14,6 +14,7 @@ import { toast } from '@/stores/toast';
 import { billingApi, isSafeRedirect } from './billing-api';
 import { PlanChangeDialog } from './plan-change-dialog';
 import { Card, StatusPill, useDate, useErrorText, useMoney, usePlanName } from './shared';
+import { TrialBanner } from '@/components/premium/premium-upsell-sheet';
 
 const ME_KEY = ['billing', 'me'] as const;
 
@@ -54,6 +55,7 @@ function Content({ me }: { me: BillingMe }) {
           {t('freeModeNote')}
         </p>
       )}
+      <TrialBanner />
       {sub ? (
         <>
           <PlanCard sub={sub} allFreeMode={me.allFreeMode} />

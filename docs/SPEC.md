@@ -196,12 +196,17 @@ Ishga tushganda platforma to’liq bepul (“hamma bepul” rejimi admin panelda
 
 **Bepul va Premium farqi**
 
+Hamma qiymat admin panelda (`settings` jadvali) o’zgartiriladi, kodda yozilmaydi. “Hamma bepul” rejimi (`all_free_mode`, ishga tushganda yoqilgan) hammasidan ustun — u yoqilganda hamma Premium imkoniyatlaridan foydalanadi. Web `/premium` va mobil Premium ekranidagi taqqoslash jadvali shu sozlamalardan quriladi (`packages/shared` `buildPlanComparison`).
+
 | Imkoniyat | Bepul | Premium |
 | --- | --- | --- |
-| Reklama | Bor | Yo’q |
-| Audio sifati | 128 kbps | 256 kbps, keyinroq lossless |
-| Offline (ilova ichida) | Yo’q | Bor |
-| Skip (keyingisiga o’tish) | Admin belgilagan limit (boshida cheksiz) | Cheksiz |
+| Reklama (`ads_enabled`, `ad_frequency_tracks` — standart har 3 trekdan keyin audio + banner) | Bor | Yo’q |
+| Albom, pleylist va “Yoqqanlar”da trek tanlash (`free_shuffle_only`, standart yoqilgan) | Faqat aralash (shuffle) ijro; qidiruv va bitta trek sahifasi tanlangan trekni ijro etadi | Istalgan trek |
+| Skip (keyingisiga o’tish) (`free_skip_limit_per_hour`, standart 6; 0 — cheksiz) | Soatiga 6 ta, limit tugasa teskari sanoqli oyna | Cheksiz |
+| “Bittasini takrorlash” | Yo’q | Bor |
+| Audio sifati (`free_max_quality` / `premium_max_quality`) | 128 kbps | 256 kbps, keyinroq lossless |
+| Offline (ilova ichida) (`offline_requires_premium`) | Yo’q | Bor |
+| “Mening to’lqinim”ni sozlash (`oqim_access`) | Yo’q (yoki oddiy) | To’liq |
 | Fonda va ekran o’chiq tinglash | Bor | Bor |
 | Klip va videolar | Reklama bilan | Reklamasiz, fonda ham |
 | Premyeralarga erta kirish | Yo’q | Bor |
@@ -209,6 +214,10 @@ Ishga tushganda platforma to’liq bepul (“hamma bepul” rejimi admin panelda
 | Ringtonlarni yuklab olish | Cheklangan | Cheksiz |
 | “To’lqin” (trek/artist/albomdan cheksiz oqim) | Asosiy to’lqin (radio dvigateli) | O’rganadigan to’lqin + chuqur sozlash (kayfiyat, mashg’ulot, til, tanishlik, “Yoqmadi”) |
 | Profilda Premium belgisi | Yo’q | Bor |
+
+**Xush kelibsiz sinov:** yangi foydalanuvchi ro’yxatdan o’tgach `welcome_trial_days` (standart 30, 0 — o’chiq) kun bepul Premium oladi — karta talab qilinmaydi, bir foydalanuvchiga bir marta (`billing_trial_once_per_user` yoqilgan bo’lsa tarif sinovi ham qayta berilmaydi). “Hamma bepul” davrida ro’yxatdan o’tganlar sinovni Premium yoqilgandan keyin oladi. Profil/sozlamalarda “Premium sinov: X kun qoldi”, tugashidan 3 va 1 kun oldin eslatma (`welcome_trial_reminder_days`), keyin bepul tarifga o’tadi.
+
+Bepul tarif cheklovlari (aralash ijro, skip limiti, sifat, offline, to’lqin sozlamasi, erta kirish) bitta umumiy upsell oynasi (PremiumGate) orqali Premium afzalliklarini ko’rsatadi.
 
 Hamma uchun bepul: qo’shiq matnlari, pleylistlar, tavsiyalar, asosiy to’lqin (radio), uyqu taymeri, Wrapped. To’lqinning o’rganadigan dvigateli va chuqur sozlash — Premium (`oqim_access`, batafsil: docs/OQIM.md).
 

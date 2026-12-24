@@ -674,6 +674,18 @@
       "trial_started": {
         "title": "Trial started",
         "body": "Your Premium trial runs until {until}. Enjoy!"
+      },
+      "welcome_trial_started": {
+        "title": "Your Premium trial started",
+        "body": "{days} days of Premium on us! Ad-free, any track you like, until {until}."
+      },
+      "welcome_trial_ending": {
+        "title": "Your Premium trial is ending",
+        "body": "{days} day(s) left in your trial ({until}). Subscribe to keep Premium."
+      },
+      "welcome_trial_ended": {
+        "title": "Your Premium trial ended",
+        "body": "You are now on the free plan. Get Premium for ad-free listening and any track you like."
       }
     },
     "moderation_changes_requested": {
@@ -1158,5 +1170,105 @@
     "preview": "Resulting mood",
     "next": "Next track",
     "quickActivity": "Quick activity pick"
+  },
+  "freeTier": {
+    "upsell": {
+      "cta": "Get Premium",
+      "ctaTrial": "Try free for {days} days",
+      "later": "Not now",
+      "benefitsTitle": "With Premium",
+      "skipCountdown": "Next skip in {time}",
+      "skipReady": "You can skip again",
+      "reasons": {
+        "shuffle": {
+          "title": "Pick any track",
+          "text": "On the free plan, albums and playlists play on shuffle. With Premium, play any track you tap."
+        },
+        "repeat": {
+          "title": "Repeat your favourite track",
+          "text": "“Repeat one” is a Premium feature."
+        },
+        "skip": {
+          "title": "You’re out of skips",
+          "text": "The free plan includes {count} skips per hour. Premium skips are unlimited."
+        },
+        "offline": {
+          "title": "Listen offline",
+          "text": "Downloading tracks to the app is a Premium feature."
+        },
+        "quality": {
+          "title": "Listen in high quality",
+          "text": "High audio quality is a Premium feature."
+        },
+        "oqim": {
+          "title": "Tune your wave",
+          "text": "Tuning your wave to mood and activity is a Premium feature."
+        },
+        "earlyAccess": {
+          "title": "Hear premieres first",
+          "text": "Early access to releases is a Premium feature."
+        },
+        "generic": {
+          "title": "ZoʻrNavo Premium",
+          "text": "Ad-free, unlimited and in high quality."
+        }
+      },
+      "benefits": {
+        "pickTrack": "Play any track",
+        "skips": "Unlimited skips",
+        "adFree": "No ads",
+        "quality": "High quality",
+        "offline": "Offline listening",
+        "oqim": "Full wave tuning",
+        "earlyAccess": "Early access to premieres"
+      }
+    },
+    "shuffleHint": "On the free plan this plays on shuffle. Get Premium to pick any track",
+    "shuffleHintCta": "Premium",
+    "trial": {
+      "banner": "Premium trial: {days} days left",
+      "bannerText": "When the trial ends you’ll move to the free plan. Subscribe to keep Premium.",
+      "subscribe": "Subscribe",
+      "offer": "{days} days of Premium free — no card needed",
+      "offerText": "Sign up and try every Premium feature."
+    },
+    "compare": {
+      "title": "Free vs Premium",
+      "feature": "Feature",
+      "free": "Free",
+      "premium": "Premium",
+      "allFreeNote": "Right now everything is free for everyone. The table shows the differences once Premium launches.",
+      "rows": {
+        "ads": "Ads",
+        "pickTrack": "Pick a track in albums & playlists",
+        "skips": "Skips",
+        "quality": "Audio quality",
+        "offline": "Offline (in the app)",
+        "repeatOne": "Repeat one",
+        "oqimTuning": "Wave tuning",
+        "earlyAccess": "Early access to premieres"
+      },
+      "cell": {
+        "yes": "Yes",
+        "no": "No",
+        "unlimited": "Unlimited",
+        "perHour": "{count} per hour",
+        "kbps": "{kbps} kbps",
+        "lossless": "Lossless",
+        "shuffleOnly": "Shuffle only",
+        "basic": "Basic",
+        "withAds": "With ads",
+        "noAds": "No ads"
+      },
+      "freeForAllTitle": "Free for everyone",
+      "freeForAll": {
+        "lyrics": "Lyrics",
+        "playlists": "Playlists",
+        "recommendations": "Recommendations",
+        "radio": "Radio",
+        "sleepTimer": "Sleep timer",
+        "wrapped": "Year in review"
+      }
+    }
   }
 }

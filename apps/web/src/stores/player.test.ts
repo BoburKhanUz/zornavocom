@@ -415,3 +415,50 @@ describe('imzolangan havola muddati (MEDIA_URL_TTL_SEC)', () => {
     expect(store.getState().index).toBe(1);
   });
 });
+
+describe('bepul tarif: faqat aralash ijro (free_shuffle_only)', () => {
+  it('albomda trek bosilsa — aralash rejim, tasodifiy trekdan; qidiruvda — tanlangan trek', async () => {
+    const onPremiumRequired = vi.fn();
+    const store = setup({ shuffleOnly: () => true, onPremiumRequired, random: () => 0.99 });
+    await store.getState().playQueue(tracks, 1, 'album', 'alb-1');
+    expect(store.getState().shuffle).toBe(true);
+    expect(store.getState().queue[0]!.track.title).toBe('Trek 5');
+    expect(store.getState().originalQueue).toHaveLength(5);
+
+    const s2 = setup({ shuffleOnly: () => true, onPremiumRequired });
+    await s2.getState().playQueue(tracks, 2, 'search');
+    expect(s2.getState().shuffle).toBe(false);
+    expect(engine.loaded.at(-1)).toBe('stream:Trek 3');
+  });
+
+  it('"Yoqqanlar" ham cheklanadi, aralashni o\'chirish — upsell', async () => {
+    const onPremiumRequired = vi.fn();
+    const store = setup({ shuffleOnly: () => true, onPremiumRequired, random: () => 0 });
+    await store.getState().playQueue(tracks, 3, 'library', 'liked');
+    expect(store.getState().shuffle).toBe(true);
+    store.getState().toggleShuffle();
+    expect(onPremiumRequired).toHaveBeenCalledWith('shuffle');
+    expect(store.getState().shuffle).toBe(true);
+  });
+
+  it('"bittasini takrorlash" bepul tarifda yo\'q: all → off + upsell; Premium — all → one', () => {
+    const onPremiumRequired = vi.fn();
+    const store = setup({ shuffleOnly: () => true, onPremiumRequired });
+    store.getState().cycleRepeat();
+    expect(store.getState().repeat).toBe('all');
+    store.getState().cycleRepeat();
+    expect(store.getState().repeat).toBe('off');
+    expect(onPremiumRequired).toHaveBeenCalledWith('repeat');
+    const premium = setup({ shuffleOnly: () => false });
+    premium.getState().cycleRepeat();
+    premium.getState().cycleRepeat();
+    expect(premium.getState().repeat).toBe('one');
+  });
+
+  it('Premium: albomda tanlangan trek ijro etiladi', async () => {
+    const store = setup({ shuffleOnly: () => false });
+    await store.getState().playQueue(tracks, 2, 'album', 'alb-1');
+    expect(store.getState().shuffle).toBe(false);
+    expect(engine.loaded.at(-1)).toBe('stream:Trek 3');
+  });
+});

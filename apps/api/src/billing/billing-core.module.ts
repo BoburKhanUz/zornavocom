@@ -23,6 +23,7 @@ import { RenewalService } from './renewal.service';
 import { SubscriptionLifecycle } from './subscription-lifecycle.service';
 import { SubscriptionsService } from './subscriptions.service';
 import { PaymentEventStore } from './webhooks/payment-event.store';
+import { WelcomeTrialModule } from './welcome-trial.service';
 
 /**
  * Billing servislari (controller'larsiz): API `BillingModule` ham, worker (`billing` navbati — `BillingJobsService`)
@@ -31,6 +32,7 @@ import { PaymentEventStore } from './webhooks/payment-event.store';
  * yuklamasligi kerak — worker prod image'ida ular yo'q (`worker-import-graph.spec.ts`).
  */
 @Module({
+  imports: [WelcomeTrialModule],
   providers: [
     BillingConfig,
     BillingEntitlementService,
@@ -88,6 +90,7 @@ import { PaymentEventStore } from './webhooks/payment-event.store';
     BillingRefundService,
     BillingJobsService,
     BillingQueryService,
+    WelcomeTrialModule,
   ],
 })
 export class BillingCoreModule {}

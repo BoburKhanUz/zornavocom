@@ -38,7 +38,7 @@ export class BillingJobsService implements OnModuleInit, OnModuleDestroy {
       case BILLING_JOBS.sweep: {
         const p = billingJobPayloadSchemas[name].parse(data);
         const r = await this.renewal.sweep(p.now ? new Date(p.now) : new Date(), p.limit);
-        return { processed: r.charged + r.chargeFailed + r.pastDue + r.expired + r.canceled + r.reminders, details: { ...r } };
+        return { processed: r.charged + r.chargeFailed + r.pastDue + r.expired + r.canceled + r.reminders + r.trialReminders, details: { ...r } };
       }
       case BILLING_JOBS.charge: {
         const p = billingJobPayloadSchemas[name].parse(data);

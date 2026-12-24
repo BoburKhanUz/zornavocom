@@ -14,6 +14,7 @@ import { WaveButton } from '@/components/oqim/wave';
 import { useSaveAlbum } from '@/hooks/use-social';
 import type { AlbumDetail } from '@/lib/api/schemas';
 import { TrackList } from '@/components/track/track-list';
+import { ShuffleOnlyHint } from '@/components/premium/shuffle-only-hint';
 import { CoverImage } from '@/components/ui/cover-image';
 import { IconButton } from '@/components/ui/icon-button';
 import { PlayButton } from '@/components/ui/play-button';
@@ -145,6 +146,7 @@ export function AlbumView({ id }: { id: string }) {
         <ReportButton targetType="album" targetId={data.id} className="ml-auto" />
       </ActionBar>
       <div className="px-2 md:px-4 lg:px-6">
+        <ShuffleOnlyHint className="mx-1 mb-3" />
         <TrackList
           tracks={data.tracks}
           source="album"
