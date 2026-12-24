@@ -63,7 +63,7 @@ export function presaleApi(): PresaleApi {
   const config = getRuntimeConfig();
   if (process.env.ZORNAVO_MOCKS_COMPILED === 'true' && config.useMocks) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = (require('./presale-mock') as typeof import('./presale-mock')).createMockPresaleApi();
+    instance = (require('./mock') as typeof import('./mock')).createMockPresaleApi();
   } else {
     instance = createHttpPresaleApi(config.apiUrl);
   }

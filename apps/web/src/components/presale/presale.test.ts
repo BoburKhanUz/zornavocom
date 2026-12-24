@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { API_ERROR_MESSAGES, presalePublicViewSchema, type PresalePublicView } from '@zornavo/shared';
 import { presaleMessages } from './i18n';
 import { countdownParts, payMoreExtra } from './presale-api';
-import { createMockPresaleApi, MOCK_PRESALE_ID } from './presale-mock';
+import { createMockPresaleApi, MOCK_PRESALE_ID } from './mock';
 import { PresaleContent } from './presale-view';
 
 /** To'g'ridan-to'g'ri audio fayl havolasi (mp3/wav/flac/m4a/aac/ogg) yoki asl fayl yo'li. */
