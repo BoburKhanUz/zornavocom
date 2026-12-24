@@ -164,5 +164,21 @@ describe('Bildirishnomalar, profil va maxfiylik', () => {
     expect((await http({ method: 'DELETE', url: '/me/account-deletion', headers: b.headers })).json().code).toBe('NO_PENDING_DELETION');
     expect(await prisma.auditLog.count({ where: { actorUserId: b.id, action: { in: ['privacy.deletion_requested', 'privacy.deletion_cancelled'] } } })).toBe(2);
     expect((await http({ method: 'POST', url: '/me/data-export' })).statusCode).toBe(401);
+
+    // Poyga: worker so'rovni `processing` ga o'tkazgan paytda bekor qilish — rad (anonimlashtirish boshlangan).
+    await prisma.session.updateMany({ where: { userId: b.id }, data: { reauthenticatedAt: new Date() } });
+    const r2 = (await http({ method: 'POST', url: '/me/account-deletion', headers: b.headers, payload: {} })).json();
+    const origFind = prisma.dataRequest.findFirst;
+    (prisma.dataRequest as { findFirst: unknown }).findFirst = async (...a: unknown[]) => {
+      (prisma.dataRequest as { findFirst: unknown }).findFirst = origFind;
+      const row = await (origFind as (...x: unknown[]) => Promise<unknown>).apply(prisma.dataRequest, a);
+      await prisma.dataRequest.update({ where: { id: r2.id }, data: { status: 'processing' } });
+      return row;
+    };
+    const late = await http({ method: 'DELETE', url: '/me/account-deletion', headers: b.headers });
+    (prisma.dataRequest as { findFirst: unknown }).findFirst = origFind;
+    expect(late.json().code).toBe('NO_PENDING_DELETION');
+    expect((await prisma.dataRequest.findUniqueOrThrow({ where: { id: r2.id } })).status).toBe('processing');
+    expect((await prisma.user.findUnique({ where: { id: b.id } }))!.status).toBe('pending_deletion');
   });
 });
