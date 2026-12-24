@@ -12,7 +12,7 @@ function localeFiles(dir: string): string[] {
 
 describe('locale files encoding', () => {
   const root = path.join(__dirname, '..');
-  const files = ['i18n', 'billing', 'oqim', 'social'].flatMap((d) => localeFiles(path.join(root, d)));
+  const files = ['i18n', 'billing', 'oqim', 'social', 'presale'].flatMap((d) => localeFiles(path.join(root, d)));
 
   it('finds the locale files', () => {
     expect(files.length).toBeGreaterThanOrEqual(16);

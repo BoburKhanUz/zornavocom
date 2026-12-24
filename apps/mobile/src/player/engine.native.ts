@@ -7,6 +7,7 @@ import TrackPlayer, {
   type Track,
 } from 'react-native-track-player';
 import { logger } from '@/lib/logger';
+import { keyHeadersFor } from '@/lib/streamKeyTokens';
 import { fadeMultiplier, inFadeWindow, wasAutoAdvance } from './crossfade';
 import { normalizationVolume } from './loudness';
 import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RemoteControls, RepeatMode } from './types';
@@ -14,6 +15,8 @@ import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RemoteCont
 const toRntp = (t: EngineTrack): Track => ({
   id: t.id,
   url: t.url,
+  // Shifrlangan HLS kaliti uchun qurilmaga bog'langan token (faqat https oqimlar; offline loopback'ga kerak emas).
+  ...(/^https?:\/\//.test(t.url) ? { headers: keyHeadersFor(t.id) } : {}),
   title: t.title,
   artist: t.artist,
   artwork: t.artwork,

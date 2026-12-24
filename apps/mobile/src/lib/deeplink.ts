@@ -24,15 +24,18 @@ const ROUTES: RegExp[] = [
   new RegExp(`^/video/${UUID}$`),
   /^\/discover-weekly$/,
   /^\/premium(\/(return|invite|subscription))?$/,
+  // "Erta tinglash": artist ulashgan havola va mahalliy to'lovdan qaytish (`?purchaseId=&paymentId=`).
+  new RegExp(`^/presale/(${UUID}|return)$`),
 ];
 
 /**
  * Query parametrlari faqat shu marshrutlar uchun va faqat ruxsat etilganlari saqlanadi (qiymat formati tekshiriladi).
  * To'lov qaytishi (`/premium/return?paymentId=`) va oilaviy taklif (`/premium/invite?token=`).
  */
-const QUERY_ROUTES = /^\/premium(\/(return|invite|subscription))?$/;
+const QUERY_ROUTES = /^\/(premium(\/(return|invite|subscription))?|presale\/return)$/;
 const QUERY_PARAMS: Record<string, RegExp> = {
   paymentId: new RegExp(`^${UUID}$`, 'i'),
+  purchaseId: new RegExp(`^${UUID}$`, 'i'),
   token: /^[A-Za-z0-9_-]{16,128}$/,
 };
 /** Trek: `?comments=1` — izohlar yorlig'i (izohga javob bildirishnomasi). */

@@ -23,6 +23,7 @@
       "channel": "preview",
       "env": {
         "APP_ENV": "preview",
+        "ANDROID_DISTRIBUTION": "apk",
         "EXPO_PUBLIC_USE_MOCKS": "false",
         "EXPO_PUBLIC_API_URL": "https://api.staging.zornavo.com"
       },

@@ -8,6 +8,8 @@ import { Platform } from 'react-native';
 import { createAudioFx } from '@/features/audioFx';
 import { nativeAudioFx } from '../../modules/zornavo-audio-fx';
 import { createStreamResolver } from '@/lib/streamUrls';
+import { rememberKeyToken } from '@/lib/streamKeyTokens';
+import { getInstallId } from '@/auth/deviceId';
 import { createEngine } from './engine';
 import { createPlayerStore, remoteControlsFor, type PlayerActions, type PlayerState } from './store';
 
@@ -16,14 +18,20 @@ const offlineStore = getOfflineStore();
 /** Offline ijro oynasi (faqat native): shifrsiz nusxa faqat joriy + keyingi trek uchun. Web — null. */
 export const offlineWindow = offlineStore ? createOfflinePlaybackWindow(offlineStore) : null;
 /** CDN havolalari kechiktirib olinadi va muddati o'tganda yangilanadi (`lib/streamUrls.ts`). */
-export const streamResolver = createStreamResolver({ fetch: (trackId) => listenerApi.stream(trackId) });
+/** Oqim + kalit tokeni (faqat xotirada; native pleyer kalit so'roviga sarlavha sifatida qo'shadi — `lib/streamKeyTokens.ts`). */
+const fetchStream = async (trackId: string, opts: { skip?: boolean } = {}) => {
+  const r = await listenerApi.stream(trackId, opts);
+  rememberKeyToken(trackId, r.keyToken, r.keyToken ? await getInstallId().catch(() => null) : null);
+  return r;
+};
+export const streamResolver = createStreamResolver({ fetch: (trackId) => fetchStream(trackId) });
 export const playerStore = createPlayerStore({
   engine: playerEngine,
   // Avval offline nusxa (belgi bo'lsa ochiladi), aks holda CDN havolasi (belgi yoki eskirgan bo'lsa olinadi).
   prepare: async (item) => (offlineWindow ? await offlineWindow.prepare(item) : null) ?? streamResolver.resolve(item),
   // CDN 401/403 (muddati o'tgan imzo) — qayta imzolab bir marta takrorlash.
   recover: (item) => streamResolver.resolve(item, { force: true }),
-  authorizeSkip: createSkipAuthorizer(listenerApi.stream),
+  authorizeSkip: createSkipAuthorizer(fetchStream),
 });
 
 playerEngine.subscribe((e) => playerStore.getState().handleEngineEvent(e));
