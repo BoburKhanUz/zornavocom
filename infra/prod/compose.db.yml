@@ -12,11 +12,13 @@
 #   zornavo_exporter  — postgres-exporter (pg_monitor)
 #   pgbouncer_auth    — PgBouncer auth_query (faqat pgbouncer.get_auth())
 
+# Docker log rotatsiyasi (har konteyner: LOG_MAX_SIZE × LOG_MAX_FILE, standart 50m × 3 = ~150 MB). json-file —
+# Alloy (loki.source.docker) loglarni Docker API orqali o'qiydi; barcha servislar shu anchor'ni hardened orqali oladi.
 x-db-logging: &db-logging
   driver: json-file
   options:
-    max-size: "20m"
-    max-file: "5"
+    max-size: "${LOG_MAX_SIZE:-50m}"
+    max-file: "${LOG_MAX_FILE:-3}"
     tag: "{{.Name}}"
 
 x-db-hardened: &db-hardened

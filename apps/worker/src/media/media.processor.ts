@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { Prisma, type AudioQuality, type MediaAsset, type VideoQuality } from '@prisma/client';
 import { JOBS, RINGTONE_MAX_MS, RINGTONE_MIN_MS, type ParsedJobPayload } from '@zornavo/shared';
 import { createHash, randomUUID } from 'node:crypto';
@@ -11,6 +11,9 @@ import { SettingsService } from '../../../api/src/settings/settings.service';
 import { WorkerConfig } from '../config/worker-config.service';
 import { errorMessage, PermanentJobError } from '../common/errors';
 import { run } from '../common/exec';
+import type { Logger } from 'pino';
+import { LOGGER } from '../common/logger';
+import { configureLowPriority } from '../common/process-priority';
 import type { JobContext, JobHandlers, QueueProcessor } from '../common/job-runner';
 import { WorkerMetrics } from '../common/metrics';
 import { CACHE_IMMUTABLE, CACHE_PLAYLIST, StorageService } from '../common/storage.service';
@@ -72,7 +75,7 @@ const newVersion = () => Date.now().toString(36);
  * Idempotent: `ready` bo'lsa qayta ishlanmaydi (force bo'lmasa); har bosqich qayta bajarilishi xavfsiz.
  */
 @Injectable()
-export class MediaProcessor implements QueueProcessor {
+export class MediaProcessor implements QueueProcessor, OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
@@ -82,7 +85,19 @@ export class MediaProcessor implements QueueProcessor {
     private readonly metrics: WorkerMetrics,
     @Inject(MALWARE_SCANNER) private readonly scanner: MalwareScanner,
     private readonly queues: QueueService,
+    @Inject(LOGGER) private readonly logger: Logger,
   ) {}
+
+  /** ffmpeg/ffprobe past ustuvorlikda (FFMPEG_NICE, FFMPEG_IONICE_IDLE); `nice`/`ionice` bir marta tekshiriladi. */
+  onModuleInit(): void {
+    const p = configureLowPriority({
+      commands: [this.config.get('FFMPEG_PATH'), this.config.get('FFPROBE_PATH')],
+      nice: this.config.get('FFMPEG_NICE'),
+      ioniceIdle: this.config.get('FFMPEG_IONICE_IDLE'),
+    });
+    const missing = [p.nice > 0 && !p.nicePath ? 'nice' : '', p.ioniceIdle && !p.ionicePath ? 'ionice' : ''].filter(Boolean);
+    this.logger.info({ nice: p.nicePath ? p.nice : 0, ioniceIdle: Boolean(p.ionicePath), missing }, 'ffmpeg ustuvorligi');
+  }
 
   handlers(): JobHandlers {
     return {

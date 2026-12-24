@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { applyLowPriority } from './process-priority';
 
 export interface ExecResult {
   stdout: Buffer;
@@ -20,11 +21,13 @@ export class ExecError extends Error {
 /**
  * Tashqi dastur (ffmpeg/ffprobe/fpcalc) — shell'siz (argumentlar massiv, inyeksiya yo'q), vaqt chegarasi bilan,
  * chiqish hajmi cheklangan. stderr oxirgi 64 KB saqlanadi (xato xabari uchun).
+ * ffmpeg/ffprobe — `configureLowPriority` sozlagan bo'lsa `ionice`/`nice` ostida (process-priority.ts).
  */
 export function run(cmd: string, args: string[], opts: { timeoutMs: number; maxStdoutBytes?: number; input?: Buffer } = { timeoutMs: 600_000 }): Promise<ExecResult> {
   const maxOut = opts.maxStdoutBytes ?? 64 * 1024 * 1024;
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' } });
+    const argv = applyLowPriority(cmd, args);
+    const child = spawn(argv.cmd, argv.args, { stdio: ['pipe', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' } });
     const out: Buffer[] = [];
     let outLen = 0;
     let err = '';

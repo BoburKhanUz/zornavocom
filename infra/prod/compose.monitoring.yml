@@ -7,11 +7,13 @@
 # Tashqi kirish (Traefik orqali, Cloudflare Access + IP allowlist bilan himoyalangan):
 #   grafana.zornavo.com, status.zornavo.com (Uptime Kuma). Prometheus/Alertmanager/Loki tashqariga ochilmaydi.
 
+# Docker log rotatsiyasi (har konteyner: LOG_MAX_SIZE × LOG_MAX_FILE, standart 50m × 3 = ~150 MB). json-file —
+# Alloy (loki.source.docker) loglarni Docker API orqali o'qiydi; barcha servislar shu anchor'ni hardened orqali oladi.
 x-mon-logging: &mon-logging
   driver: json-file
   options:
-    max-size: "10m"
-    max-file: "3"
+    max-size: "${LOG_MAX_SIZE:-50m}"
+    max-file: "${LOG_MAX_FILE:-3}"
     tag: "{{.Name}}"
 
 x-mon-hardened: &mon-hardened

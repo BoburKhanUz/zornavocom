@@ -58,8 +58,9 @@ yoziladi, yuklab bo'lmasa git'dagi ro'yxatdan (`traefik/dynamic/cloudflare.yml`)
   qo'yadi — boshqa loyiha saytlarini ham kesadi).
 - `/opt/edge/compose.yml`, `/opt/edge/Caddyfile`, boshqa sayt fayllari (`lookly.caddy` va h.k.) **o'zgartirilmaydi**.
   `edge_default` tarmog'ini o'chirmang/qayta yaratmang — uni `/opt/edge` stack'i boshqaradi.
-- `docker system prune`, `docker volume prune`, `docker network prune` ishlatilmaydi (boshqa loyihaning resurslari).
-  Faqat `docker image prune` (deploy.sh o'zi 14 kundan eski image'larni tozalaydi).
+- `docker system prune`, `docker volume prune`, `docker network prune`, global `docker image prune -a` va
+  `docker builder prune` ishlatilmaydi (boshqa loyihaning resurslari). Eski Zornavo image'larini deploy.sh o'zi
+  tozalaydi — faqat `${IMAGE_REGISTRY}/zornavo-*` (pastda "Disk va CPU himoyasi").
 - Sayt faylini Zornavo konteynerlari **healthy** bo'lmasdan oldin qo'shmang (aks holda Zornavo domenlari 502 beradi;
   boshqa loyihaga ta'sir qilmaydi, lekin keraksiz).
 
@@ -394,6 +395,25 @@ sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPe
 free -h && swapon --show
 sudo docker ps --filter name=zornavo --format '{{.Names}} {{.Status}}' | grep -v healthy   # muammoli konteynerlar
 sudo dmesg -T | grep -i -E 'oom|killed process' | tail
+```
+
+### Disk va CPU himoyasi
+
+- **Docker loglari**: har konteyner `json-file`, `LOG_MAX_SIZE` × `LOG_MAX_FILE` (standart 50m × 3 ≈ 150 MB) bilan
+  aylantiriladi (`x-logging` anchor'lari: docker-compose.yml, compose.db.yml, compose.monitoring.yml). Alloy loglarni
+  Docker API orqali o'qiydi — drayver o'zgartirilmagan. Yangi qiymat konteyner qayta yaratilganda kuchga kiradi.
+- **Eski image'lar**: muvaffaqiyatli deploydan keyin `prune_old_images` — `history.log`dagi oxirgi `IMAGE_KEEP`
+  (standart 3: joriy + 2 oldingi) teg, `previous-tag` va `PG_IMAGE_TAG` saqlanadi, qolgan
+  `${IMAGE_REGISTRY}/zornavo-*` teglari va shu repolarga tegishli tegsiz image'lar o'chiriladi (`-f` siz: ishlatilayotgani
+  tegilmaydi). `IMAGE_KEEP=0` — o'chiq. Boshqa loyihaning image'lari va build keshi ko'rilmaydi.
+- **FFmpeg ustuvorligi**: worker ffmpeg/ffprobe'ni `ionice -c3 -t nice -n 10` ostida ishga tushiradi (`FFMPEG_NICE`,
+  0 — o'chiq; `FFMPEG_IONICE_IDLE`). Transkodlash API va boshqa loyihaning CPU/diskini siqib chiqarmaydi, faqat bo'sh
+  resursdan foydalanadi. `ionice` faqat BFQ disk rejalashtiruvchisida to'liq ta'sir qiladi
+  (`cat /sys/block/*/queue/scheduler`); `nice` har doim ishlaydi. Worker logida: `ffmpeg ustuvorligi`.
+
+```bash
+sudo docker system df                                  # image/konteyner/log hajmi
+sudo du -sh /var/lib/docker/containers/*/*-json.log | sort -h | tail
 ```
 
 ## 9. Muammolar

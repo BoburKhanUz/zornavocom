@@ -41,6 +41,13 @@ export const workerEnvSchema = z.object({
   WORKER_METRICS_PORT: z.coerce.number().int().default(9464),
   FFMPEG_PATH: z.string().default('ffmpeg'),
   FFPROBE_PATH: z.string().default('ffprobe'),
+  /**
+   * ffmpeg/ffprobe CPU ustuvorligi: `nice -n N` (1–19; umumiy serverda API va boshqa loyiha sekinlashmasin).
+   * Standart 10; bo'sh yoki 0 — o'chiq. `nice` topilmasa jimgina o'tkaziladi.
+   */
+  FFMPEG_NICE: z.preprocess((v) => (v === undefined ? 10 : v === '' ? 0 : v), z.coerce.number().int().min(0).max(19)),
+  /** ffmpeg/ffprobe disk ustuvorligi: `ionice -c3` (idle — faqat disk bo'sh paytda). `ionice` topilmasa o'tkaziladi. */
+  FFMPEG_IONICE_IDLE: bool(true),
   /** Chromaprint `fpcalc` (ixtiyoriy). Bo'lmasa ffmpeg'ning chromaprint muxeri ishlatiladi. */
   FPCALC_PATH: z.string().optional().default(''),
   /** Bitta ffmpeg/ffprobe jarayoni uchun maksimal vaqt (soniya). */

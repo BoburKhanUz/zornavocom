@@ -14,11 +14,13 @@
 
 name: ${COMPOSE_PROJECT_NAME:-zornavo}
 
+# Docker log rotatsiyasi (har konteyner: LOG_MAX_SIZE × LOG_MAX_FILE, standart 50m × 3 = ~150 MB). json-file —
+# Alloy (loki.source.docker) loglarni Docker API orqali o'qiydi; barcha servislar shu anchor'ni hardened orqali oladi.
 x-logging: &logging
   driver: json-file
   options:
-    max-size: "20m"
-    max-file: "5"
+    max-size: "${LOG_MAX_SIZE:-50m}"
+    max-file: "${LOG_MAX_FILE:-3}"
     tag: "{{.Name}}"
 
 x-hardened: &hardened
@@ -276,6 +278,9 @@ services:
       <<: *app-env
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
       WORKER_MEDIA_CONCURRENCY: ${WORKER_MEDIA_CONCURRENCY:-2}
+      # ffmpeg/ffprobe: nice -n N (0 — o'chiq) + ionice -c3 (disk idle) — umumiy serverda API/boshqa loyiha sekinlashmasin.
+      FFMPEG_NICE: ${FFMPEG_NICE:-10}
+      FFMPEG_IONICE_IDLE: ${FFMPEG_IONICE_IDLE:-true}
       # Bo'sh — barcha navbatlar. Masalan alohida media serveri: media-processing
       WORKER_QUEUES: ${WORKER_QUEUES:-}
       WORKER_SCHEDULER_ENABLED: ${WORKER_SCHEDULER_ENABLED:-true}

@@ -457,7 +457,7 @@ deploy() {
   if wait_healthy; then
     [[ -n "$old_tag" && "$old_tag" != "$new_tag" ]] && printf '%s\n' "$old_tag" >"${STATE_DIR}/previous-tag"
     printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$new_tag" >>"${STATE_DIR}/history.log"
-    docker image prune -af --filter "until=336h" >/dev/null 2>&1 || true
+    prune_old_images
     log "muvaffaqiyatli: ${new_tag}"
     notify "✅ Deploy muvaffaqiyatli: ${new_tag}"
     return 0
@@ -475,6 +475,54 @@ deploy() {
     notify "❌ Deploy ${new_tag} health check'dan o'tmadi; qaytariladigan oldingi versiya yo'q."
   fi
   exit 1
+}
+
+# --- Eski Zornavo image'larini tozalash (docs/DEPLOY-SHARED-SERVER.md -> "Disk va CPU himoyasi") -------------
+# Server boshqa loyiha bilan umumiy: FAQAT ${IMAGE_REGISTRY}/zornavo-* repolari ko'riladi. `docker system prune`,
+# global `docker image prune -a` va `docker builder prune` ATAYIN ishlatilmaydi (boshqa loyihaning image/kesh'i).
+# Saqlanadi: history.log'dagi oxirgi IMAGE_KEEP ta turli teg (joriy + oldingilar, rollback uchun), previous-tag,
+# PG_IMAGE_TAG. IMAGE_KEEP=0 — tozalash o'chiq. Konteyner ishlatayotgan image `docker image rm` (-f siz) bilan
+# o'chmaydi — xato e'tiborsiz qoldiriladi.
+ZORNAVO_IMAGE_REPOS=(zornavo-api zornavo-api-migrate zornavo-worker zornavo-web zornavo-studio zornavo-admin zornavo-pg)
+
+prune_old_images() {
+  local keep registry tag repo removed=0 id digests
+  keep="${IMAGE_KEEP:-$(env_get IMAGE_KEEP)}"
+  keep="${keep:-3}"
+  [[ "$keep" =~ ^[0-9]+$ ]] || { log "IMAGE_KEEP noto'g'ri (${keep}) — image tozalash o'tkazib yuborildi"; return 0; }
+  (( keep > 0 )) || return 0
+  registry="$(env_get IMAGE_REGISTRY)"
+  registry="${registry%/}"
+  [[ -n "$registry" ]] || { log "IMAGE_REGISTRY bo'sh — image tozalash o'tkazib yuborildi"; return 0; }
+  [[ -s "${STATE_DIR}/history.log" ]] || return 0
+
+  local -A protect=()
+  while read -r tag; do
+    [[ -n "$tag" ]] && protect["$tag"]=1
+  done < <(awk '{print $2}' "${STATE_DIR}/history.log" | tac | awk 'NF && !seen[$0]++' | head -n "$keep")
+  for tag in "$(current_tag)" "$(previous_tag)" "$(env_get PG_IMAGE_TAG)"; do
+    [[ -n "$tag" ]] && protect["$tag"]=1
+  done
+
+  for repo in "${ZORNAVO_IMAGE_REPOS[@]}"; do
+    while read -r tag; do
+      [[ -z "$tag" || "$tag" == "<none>" || -n "${protect[$tag]:-}" ]] && continue
+      docker image rm "${registry}/${repo}:${tag}" >/dev/null 2>&1 && removed=$((removed + 1))
+    done < <(docker image ls --format '{{.Tag}}' "${registry}/${repo}" 2>/dev/null)
+  done
+  # Tegsiz (dangling) qolganlar: faqat RepoDigests'i bizning repoga tegishlilari (boshqa loyihaniki tegilmaydi).
+  while read -r id; do
+    [[ -n "$id" ]] || continue
+    digests="$(docker image inspect --format '{{range .RepoDigests}}{{.}} {{end}}' "$id" 2>/dev/null || true)"
+    for repo in "${ZORNAVO_IMAGE_REPOS[@]}"; do
+      if [[ " ${digests}" == *" ${registry}/${repo}@"* ]]; then
+        docker image rm "$id" >/dev/null 2>&1 && removed=$((removed + 1))
+        break
+      fi
+    done
+  done < <(docker image ls -q --no-trunc --filter dangling=true 2>/dev/null)
+  log "eski image'lar: ${removed} ta o'chirildi (saqlanadi: ${!protect[*]})"
+  return 0
 }
 
 # Umumiy edge Caddy uchun sayt fayli (infra/prod/edge/zornavo.caddy.tmpl). Egasi uni /opt/edge/sites/ ga

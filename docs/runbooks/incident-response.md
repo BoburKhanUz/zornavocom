@@ -68,7 +68,7 @@ Ogohlantirishlar: `PostgresDown`, `DiskUsageHigh/Critical`, `DiskWillFillIn24h`,
    Sababni tuzating (kalit/endpoint) — arxivlash tiklangach WAL o'zi tozalanadi. **`pg_wal` dan fayllarni qo'lda
    o'chirmang!** Favqulodda (disk 98%+, R2 soatlab ishlamaydi): `WALG_ARCHIVE_DISABLED=true` (sirlar) → `deploy.sh up`
    — PITR uzilishini qabul qilasiz; arxivlash tiklangach `false` qiling va darhol `backup-now.sh`.
-3. Docker loglari/image'lar: `docker image prune -af --filter until=168h`, `journalctl --vacuum-size=500M`.
+3. Docker loglari/image'lar: `docker image prune -af --filter until=168h` (umumiy serverda EMAS — faqat Zornavo image'lari, docs/DEPLOY-SHARED-SERVER.md → "Disk va CPU himoyasi"), `journalctl --vacuum-size=500M`.
 4. Jadval o'sishi: `select relname, pg_size_pretty(pg_total_relation_size(oid)) from pg_class order by
    pg_total_relation_size(oid) desc limit 15` — `play_events` eski partitsiyalari (retention vazifasi ishlaganmi?
    `zornavo_retention_rows_total`), `sms_logs`, `audit_logs`.
