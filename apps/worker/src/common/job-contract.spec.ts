@@ -6,6 +6,7 @@ import { MailProcessor } from '../mail/mail.processor';
 import { MaintenanceProcessor } from '../maintenance/maintenance.processor';
 import { MediaProcessor } from '../media/media.processor';
 import { NotificationsProcessor } from '../notifications/notifications.processor';
+import { PresaleProcessor } from '../presale/presale.processor';
 import { PrivacyProcessor } from '../privacy/privacy.processor';
 import { RoyaltyProcessor } from '../royalty/royalty.processor';
 import { SearchProcessor } from '../search/search.processor';
@@ -14,7 +15,7 @@ import type { JobHandlers } from './job-runner';
 /** Handler xaritasi konstruktorsiz (bog'liqliklar faqat handler ichida, chaqirilganda kerak). */
 const handlersOf = (P: { prototype: { handlers(): JobHandlers } }) => (Object.create(P.prototype) as { handlers(): JobHandlers }).handlers();
 
-const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, RoyaltyProcessor, BillingProcessor, MaintenanceProcessor, PrivacyProcessor, DiscoveryProcessor, DomainEventsProcessor, MailProcessor];
+const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, RoyaltyProcessor, BillingProcessor, MaintenanceProcessor, PrivacyProcessor, DiscoveryProcessor, DomainEventsProcessor, MailProcessor, PresaleProcessor];
 
 describe('navbat kontrakti (producer ↔ consumer)', () => {
   const all = PROCESSORS.flatMap((P) => Object.keys(handlersOf(P)));

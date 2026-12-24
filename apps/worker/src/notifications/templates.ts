@@ -377,6 +377,55 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'ZoʻrNavo', body: 'У вас новое сообщение.' },
     en: { title: 'ZoʻrNavo', body: 'You have a new message.' },
   },
+  // Erta tinglash (presale) — API PresaleService / PresaleJobsService / PresaleRefundService.
+  'notifications.presale.approved': {
+    'uz-Latn': { title: 'Erta tinglash tasdiqlandi', body: '«{title}» erta tinglash sahifasi tasdiqlandi. Sotuv belgilangan vaqtda boshlanadi.' },
+    'uz-Cyrl': { title: 'Эрта тинглаш тасдиқланди', body: '«{title}» эрта тинглаш саҳифаси тасдиқланди. Сотув белгиланган вақтда бошланади.' },
+    ru: { title: 'Ранний доступ одобрен', body: 'Страница раннего доступа «{title}» одобрена. Продажи начнутся в назначенное время.' },
+    en: { title: 'Early access approved', body: 'The early access page for "{title}" is approved. Sales start at the scheduled time.' },
+  },
+  'notifications.presale.rejected': {
+    'uz-Latn': { title: 'Erta tinglash rad etildi', body: '«{title}»: {reason}' },
+    'uz-Cyrl': { title: 'Эрта тинглаш рад этилди', body: '«{title}»: {reason}' },
+    ru: { title: 'Ранний доступ отклонён', body: '«{title}»: {reason}' },
+    en: { title: 'Early access rejected', body: '"{title}": {reason}' },
+  },
+  'notifications.presale.refund': {
+    'uz-Latn': { title: 'Pul qaytarilmoqda', body: '«{title}» erta tinglash xaridingiz uchun to\'lov qaytarilmoqda.' },
+    'uz-Cyrl': { title: 'Пул қайтарилмоқда', body: '«{title}» эрта тинглаш харидингиз учун тўлов қайтарилмоқда.' },
+    ru: { title: 'Возврат средств', body: 'Оплата раннего доступа к «{title}» возвращается.' },
+    en: { title: 'Refund in progress', body: 'Your early access payment for "{title}" is being refunded.' },
+  },
+  'notifications.presale.premiere24h': {
+    'uz-Latn': { title: 'Ertaga premyera', body: '{artist} — «{title}» premyerasiga 24 soat qoldi.' },
+    'uz-Cyrl': { title: 'Эртага премьера', body: '{artist} — «{title}» премьерасига 24 соат қолди.' },
+    ru: { title: 'Премьера завтра', body: '{artist} — до премьеры «{title}» осталось 24 часа.' },
+    en: { title: 'Premiere tomorrow', body: '{artist} — "{title}" premieres in 24 hours.' },
+  },
+  'notifications.presale.premiere24hBuyer': {
+    'uz-Latn': { title: 'Ertaga premyera', body: '«{title}» ertaga hamma uchun chiqadi. Siz uni hozir ham tinglay olasiz — qo\'llab-quvvatlaganingiz uchun rahmat!' },
+    'uz-Cyrl': { title: 'Эртага премьера', body: '«{title}» эртага ҳамма учун чиқади. Сиз уни ҳозир ҳам тинглай оласиз — қўллаб-қувватлаганингиз учун раҳмат!' },
+    ru: { title: 'Премьера завтра', body: '«{title}» выходит для всех завтра. Вы уже можете слушать — спасибо за поддержку!' },
+    en: { title: 'Premiere tomorrow', body: '"{title}" goes public tomorrow. You can already listen — thanks for your support!' },
+  },
+  'notifications.presale.premiere1h': {
+    'uz-Latn': { title: '1 soatdan keyin premyera', body: '{artist} — «{title}» bir soatdan keyin chiqadi.' },
+    'uz-Cyrl': { title: '1 соатдан кейин премьера', body: '{artist} — «{title}» бир соатдан кейин чиқади.' },
+    ru: { title: 'Премьера через час', body: '{artist} — «{title}» выходит через час.' },
+    en: { title: 'Premiere in 1 hour', body: '{artist} — "{title}" is out in one hour.' },
+  },
+  'notifications.presale.premiere1hBuyer': {
+    'uz-Latn': { title: '1 soatdan keyin premyera', body: '«{title}» bir soatdan keyin hamma uchun ochiladi. Do\'stlaringizga ulashing!' },
+    'uz-Cyrl': { title: '1 соатдан кейин премьера', body: '«{title}» бир соатдан кейин ҳамма учун очилади. Дўстларингизга улашинг!' },
+    ru: { title: 'Премьера через час', body: '«{title}» станет доступен всем через час. Поделитесь с друзьями!' },
+    en: { title: 'Premiere in 1 hour', body: '"{title}" opens to everyone in an hour. Share it with friends!' },
+  },
+  'notifications.presale.digest': {
+    'uz-Latn': { title: 'Erta tinglash: kunlik sotuv', body: '«{title}»: oxirgi sutkada {count} ta xarid ({amount} so\'m). Jami qo\'llab-quvvatlovchilar: {total}.' },
+    'uz-Cyrl': { title: 'Эрта тинглаш: кунлик сотув', body: '«{title}»: охирги суткада {count} та харид ({amount} сўм). Жами қўллаб-қувватловчилар: {total}.' },
+    ru: { title: 'Ранний доступ: продажи за день', body: '«{title}»: {count} покупок за сутки ({amount} сум). Всего поддержавших: {total}.' },
+    en: { title: 'Early access: daily sales', body: '"{title}": {count} purchases in the last day ({amount} UZS). Total supporters: {total}.' },
+  },
 };
 
 const EMAIL_FOOTER: Record<Locale, string> = {
