@@ -8,6 +8,8 @@
 #   deploy.sh <env> status               holat
 #   deploy.sh <env> edge-site [fayl|-]   umumiy edge Caddy uchun sayt fayli (ZORNAVO_EDGE=caddy):
 #                                        standart /run/zornavo/<env>/zornavo.caddy, `-` — stdout
+#   deploy.sh <env> compose <args...>    docker compose deploy bilan AYNAN bir xil fayllar/profillar/env bilan
+#                                        (exec, logs, run ...). Masalan: deploy.sh production compose logs -f api
 #
 # <env>: production | staging.  Rol (ZORNAVO_ROLE): all (standart) | app | db
 # Rejimlar (.env yoki muhit o'zgaruvchisi; docs/DEPLOY-SHARED-SERVER.md):
@@ -24,7 +26,7 @@ ENV_NAME="${1:-}"
 ACTION="${2:-}"
 TAG_ARG="${3:-}"
 
-case "$ENV_NAME" in production|staging) ;; *) sed -n '2,19p' "$0"; exit 1 ;; esac
+case "$ENV_NAME" in production|staging) ;; *) sed -n '2,21p' "$0"; exit 1 ;; esac
 
 ROLE="${ZORNAVO_ROLE:-all}"
 STATE_DIR="${ZORNAVO_STATE_DIR:-/opt/zornavo/state}/${ENV_NAME}"
@@ -42,8 +44,11 @@ log() { printf '%s [deploy:%s] %s\n' "$(date -u +%H:%M:%S)" "$ENV_NAME" "$*" >&2
 die() { log "XATO: $*"; exit 1; }
 
 mkdir -p "$STATE_DIR" "$RUNTIME_DIR/traefik/dynamic"
-exec 9>"${STATE_DIR}/deploy.lock"
-flock -n 9 || die "boshqa deploy ishlayapti"
+# status/compose faqat o'qiydi yoki foydalanuvchi buyrug'ini bajaradi (masalan `logs -f`) — deploy'ni bloklamasin.
+if [[ "$ACTION" != "status" && "$ACTION" != "compose" ]]; then
+  exec 9>"${STATE_DIR}/deploy.lock"
+  flock -n 9 || die "boshqa deploy ishlayapti"
+fi
 
 # Rejim qiymatlari: avval muhit o'zgaruvchisi (qo'lda sinash uchun), keyin shifrdan chiqarilgan .env.
 edge_mode() {
@@ -611,5 +616,9 @@ case "$ACTION" in
     fi
     dc ps; echo "joriy: $(current_tag)  oldingi: $(previous_tag)  edge: $(edge_mode)  preset: $(preset)" ;;
   edge-site) render; edge_site "$TAG_ARG" ;;
-  *) sed -n '2,19p' "$0"; exit 1 ;;
+  compose)
+    [[ -f "$ENV_FILE" ]] || die "sirlar ochilmagan (${ENV_FILE} yo'q): avval '$0 ${ENV_NAME} render'"
+    (( $# > 2 )) || die "foydalanish: $0 ${ENV_NAME} compose <docker compose argumentlari>"
+    dc "${@:3}" ;;
+  *) sed -n '2,21p' "$0"; exit 1 ;;
 esac
