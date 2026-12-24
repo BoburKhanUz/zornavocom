@@ -613,6 +613,9 @@ export class StudioReleasesService {
     if (new Set(keys).size !== keys.length) throw Errors.badRequest('SPLIT_DUPLICATE_HOLDER', 'Bir huquq egasi ikki marta ko\'rsatilgan');
     await this.prisma.$transaction(async (tx) => {
       await this.assertTrackInAlbum(tx, albumId, trackId);
+      if (!(await this.policy.canControlRevenue(user, 'track', trackId))) {
+        throw Errors.forbidden('Daromad bo\'linishini faqat huquq egasi (leybl yoki san\'atkor profili egasi) o\'zgartira oladi', 'SPLIT_OWNER_REQUIRED');
+      }
       const artistIds = body.splits.filter((s) => s.artistId).map((s) => s.artistId!);
       const labelIds = body.splits.filter((s) => s.labelId).map((s) => s.labelId!);
       const [ac, lc] = await Promise.all([

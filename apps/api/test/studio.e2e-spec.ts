@@ -333,6 +333,16 @@ describe('Studio API: onboarding va relizlar', () => {
     expect(byOwner.statusCode).toBe(201);
     const byViewer = await http({ method: 'POST', url: '/studio/releases', headers: bearer(u.labelViewer.at), payload: { type: 'single', title: 'V', primaryArtistId: ids.artist, publisherLabelId: ids.label } });
     expect(byViewer.json().code).toBe('PUBLISHER_NOT_ALLOWED');
+    // Leybl relizi daromadi: canUpload olgan artist trekni tahrirlay oladi, lekin bo'linishni o'ziga bura olmaydi.
+    const lt = (await http({ method: 'POST', url: `/studio/releases/${viaLabel.json().id}/tracks`, headers: bearer(u.artist.at), payload: { title: 'LT', audioUploadId: await upload(app, http, storage, u.artist.at, 'audio') } })).json();
+    const ltId = lt.tracks[0].id;
+    const splitUrl = `/studio/releases/${viaLabel.json().id}/tracks/${ltId}/splits`;
+    const grab = await http({ method: 'PUT', url: splitUrl, headers: bearer(u.artist.at), payload: { splits: [{ holderType: 'artist', artistId: ids.artist, shareBps: 10000 }] } });
+    expect(grab.statusCode).toBe(403);
+    expect(grab.json().code).toBe('SPLIT_OWNER_REQUIRED');
+    expect(await prisma.trackRightsSplit.count({ where: { trackId: ltId } })).toBe(0);
+    const ownerSplit = await http({ method: 'PUT', url: splitUrl, headers: bearer(u.labelOwner.at), payload: { splits: [{ holderType: 'label', labelId: ids.label, shareBps: 8000 }, { holderType: 'artist', artistId: ids.artist, shareBps: 2000 }] } });
+    expect(ownerSplit.statusCode).toBe(200);
     const labelList = (await http({ method: 'GET', url: '/studio/label/releases', headers: bearer(u.labelViewer.at) })).json();
     expect(labelList.map((r: { title: string }) => r.title).sort()).toEqual(['Label Single', 'Owner Single']);
     expect(labelList.every((r: { labelId: string }) => r.labelId === ids.label)).toBe(true);

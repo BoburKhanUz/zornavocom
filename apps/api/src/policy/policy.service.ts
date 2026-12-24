@@ -49,12 +49,19 @@ export class PolicyService {
     private readonly permissions: PermissionService,
   ) {}
 
-  /** Xodim ruxsati amalni qoplaydimi (xodim bo'lmasa yoki sessiya 2FA'siz bo'lsa — false). */
-  private async staffAllows(user: AuthUser, action: ArtistAction | ContentAction | 'label_view' | 'label_manage'): Promise<boolean> {
+  /**
+   * Xodim ruxsati amalni qoplaydimi (xodim bo'lmasa yoki sessiya 2FA'siz bo'lsa — false).
+   * `manage_members` (artist egasi) va `label_owner` — pul (rekvizit, chiqarib olish, daromad bo'linishi), shartnoma
+   * imzosi va a'zolik amallari: katalog ruxsati (`catalog.write`) ularni bermaydi, faqat super admin (grantsAll).
+   */
+  private async staffAllows(user: AuthUser, action: ArtistAction | ContentAction | 'label_view' | 'label_manage' | 'label_owner'): Promise<boolean> {
     if (!user.mfa) return false;
     const p = await this.permissions.forUser(user);
     if (p.all) return true;
     switch (action) {
+      case 'manage_members':
+      case 'label_owner':
+        return false;
       case 'view':
       case 'view_stats':
       case 'label_view':
@@ -117,7 +124,7 @@ export class PolicyService {
   }
 
   async canLabel(user: AuthUser, labelId: string, minRole: LabelMemberRole): Promise<boolean> {
-    if (await this.staffAllows(user, minRole === 'viewer' ? 'label_view' : 'label_manage')) return true;
+    if (await this.staffAllows(user, minRole === 'viewer' ? 'label_view' : minRole === 'owner' ? 'label_owner' : 'label_manage')) return true;
     const role = await this.labelRole(user, labelId);
     return role !== null && LABEL_RANK[role] >= LABEL_RANK[minRole];
   }
@@ -162,6 +169,20 @@ export class PolicyService {
       };
       return this.canArtist(user, owner.ownerArtistId, map[action]);
     }
+    return false;
+  }
+
+  /**
+   * Kontent daromadini kimga yo'naltirishni (daromad bo'linishi) o'zgartirish: faqat huquq egasining egasi —
+   * leybl kontenti uchun leybl `owner`, artist kontenti uchun artist `owner` (super admin ham). Leybl menejeri yoki
+   * leybldan `canUpload` olgan artist kontentni tahrirlay oladi, lekin daromadni o'ziga burib ololmaydi.
+   */
+  async canControlRevenue(user: AuthUser, kind: 'track' | 'album' | 'video', id: string): Promise<boolean> {
+    if (await this.staffAllows(user, 'manage_members')) return true;
+    const owner = await this.loadOwner(kind, id);
+    if (!owner) return false;
+    if (owner.rightsHolderType === 'label' && owner.ownerLabelId) return this.canLabel(user, owner.ownerLabelId, 'owner');
+    if (owner.ownerArtistId) return this.canArtist(user, owner.ownerArtistId, 'manage_members');
     return false;
   }
 

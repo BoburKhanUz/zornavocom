@@ -291,6 +291,7 @@ const T = {
   SMS_UNAVAILABLE: ['SMS xizmati vaqtincha ishlamayapti', 'SMS-сервис временно недоступен', 'The SMS service is temporarily unavailable'],
   SPLIT_DUPLICATE_HOLDER: ['Bitta huquq egasi ikki marta ko‘rsatilgan', 'Правообладатель указан дважды', 'A rights holder is listed twice'],
   SPLIT_HOLDER_NOT_FOUND: ['Huquq egasi topilmadi', 'Правообладатель не найден', 'Rights holder not found'],
+  SPLIT_OWNER_REQUIRED: ['Daromad bo‘linishini faqat huquq egasi (leybl yoki san’atkor profili egasi) o‘zgartira oladi', 'Изменить распределение доходов может только владелец правообладателя (лейбла или профиля артиста)', 'Only the rights holder’s owner (label or artist profile owner) can change revenue splits'],
   STATEMENT_REQUIRED: ['E’tiroz matnini yozing (kamida 10 belgi)', 'Напишите текст возражения (не менее 10 символов)', 'Write your statement (at least 10 characters)'],
   STEP_UP_REQUIRED: ['Bu amal uchun qayta tasdiqlash kerak', 'Для этого действия нужно повторное подтверждение', 'Please confirm it’s you to continue'],
   STEP_UP_REQUIRES_TOTP: ['Tasdiqlash uchun 2FA kodi kerak', 'Для подтверждения нужен код 2FA', 'A 2FA code is required to confirm'],

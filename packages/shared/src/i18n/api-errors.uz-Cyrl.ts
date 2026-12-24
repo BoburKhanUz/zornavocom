@@ -283,6 +283,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "SMS_UNAVAILABLE": "СМС хизмати вақтинча ишламаяпти",
   "SPLIT_DUPLICATE_HOLDER": "Битта ҳуқуқ эгаси икки марта кўрсатилган",
   "SPLIT_HOLDER_NOT_FOUND": "Ҳуқуқ эгаси топилмади",
+  "SPLIT_OWNER_REQUIRED": "Даромад бўлинишини фақат ҳуқуқ эгаси (лейбл ёки санъаткор профили эгаси) ўзгартира олади",
   "STATEMENT_REQUIRED": "Эътироз матнини ёзинг (камида 10 белги)",
   "STEP_UP_REQUIRED": "Бу амал учун қайта тасдиқлаш керак",
   "STEP_UP_REQUIRES_TOTP": "Тасдиқлаш учун 2FA коди керак",
