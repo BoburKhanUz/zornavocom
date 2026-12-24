@@ -38,7 +38,7 @@ describe('PayoutBlockNotice', () => {
       const html = render({ block: 'accountRejected', rejectionReason: 'x', min: '' }, locale);
       expect(html).not.toContain('payoutX.');
     }
-    expect(render({ block: 'accountPending', min: '' }, 'uz-Latn')).toContain("Rekvizitlarni ko&#x27;rish");
+    expect(render({ block: 'accountPending', min: '' }, 'uz-Latn')).toContain("Rekvizitlarni koʻrish");
     expect(render({ block: 'noAccount', min: '' }, 'ru')).toContain('Указать реквизиты');
   });
 });
