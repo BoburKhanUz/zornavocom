@@ -78,6 +78,11 @@ export interface PlayerDeps {
   resolveStream(track: TrackSummary, opts?: { skip?: boolean }): Promise<StreamInfo>;
   /** Server skip limitini rad etdi (`429 SKIP_LIMIT_REACHED`) — oldingi trek davom etadi. */
   onSkipLimit?(details: unknown): void;
+  /**
+   * Bepul tarifning soatlik skip limiti (entitlements `skipLimitPerHour`, `free_skip_limit_per_hour` sozlamasidan);
+   * null/0 — cheksiz. Faqat navbat oxiridagi "Keyingi" uchun mahalliy hisobda ishlatiladi (u yerda server so'rovi yo'q).
+   */
+  skipLimitPerHour?(): number | null;
   /** Ijro uchun ruxsat: false bo'lsa kirish oynasi ochiladi va ijro boshlanmaydi. */
   canPlay(): boolean;
   onAuthRequired(): void;
@@ -168,6 +173,34 @@ export function createPlayerStore(
     let advancedFor: string | null = null;
     let sleepTimer: ReturnType<typeof setTimeout> | null = null;
     const now = () => deps.now?.() ?? Date.now();
+    /** Mahalliy skip jurnali (oxirgi soat): server hisoblagan skiplar ham shu yerga yoziladi — navbat oxiri uchun. */
+    let skipLog: number[] = [];
+    const HOUR_MS = 3_600_000;
+    const recentSkips = () => (skipLog = skipLog.filter((x) => now() - x < HOUR_MS));
+    const recordSkip = () => {
+      recentSkips();
+      skipLog.push(now());
+    };
+    /**
+     * Navbat oxirida qo'lda "Keyingi" (takrorlash o'chiq) — mobil bilan bir xil (docs/DECISIONS.md "Navbat oxirida
+     * Keyingi"): ijro muloyim to'xtaydi (pauza + trek boshiga), navbat va joriy trek o'zgarmaydi. Bosish skip
+     * hisoblanadi: bepul tarifda soatlik limit tekshiriladi va sarflanadi (keyingi trek yo'q — faqat mahalliy hisob).
+     */
+    function stopAtQueueEnd() {
+      const limit = deps.skipLimitPerHour?.() ?? null;
+      if (limit !== null && limit > 0) {
+        const recent = recentSkips();
+        if (recent.length >= limit) {
+          const oldest = recent[0]!;
+          deps.onSkipLimit?.({ retryAfterSec: Math.max(0, Math.ceil((oldest + HOUR_MS - now()) / 1000)), limit });
+          return;
+        }
+        recordSkip();
+      }
+      deps.engine.pause();
+      deps.engine.seek(0);
+      set({ isPlaying: false, position: 0, lastTransition: 'skip' });
+    }
     /** Joriy yuklangan oqim havolasining muddati (navbat elementi kaliti bo'yicha). */
     let active: { key: string; expiresAt: number | null } | null = null;
     let lastRecovery: { key: string; position: number } | null = null;
@@ -286,6 +319,7 @@ export function createPlayerStore(
           if (get().queue[get().index]?.key !== item.key) return;
         }
         await deps.engine.load(stream, { autoplay, crossfadeSec });
+        if (transition === 'skip') recordSkip();
       } catch (e) {
         if (transition === 'skip' && isSkipLimitError(e)) {
           // Limit tugadi: joriy trek uzilmaydi, navbat holati qaytariladi.
@@ -413,9 +447,8 @@ export function createPlayerStore(
           set({ isPlaying: false, position: 0 });
           return;
         }
-        // qo'lda "keyingi" oxirida: boshidan, lekin ijrosiz
-        await loadIndex(0, false);
-        set({ isPlaying: false });
+        // qo'lda "keyingi" oxirida (takrorlash o'chiq): pauza + joriy trek boshiga
+        stopAtQueueEnd();
       },
 
       async prev() {

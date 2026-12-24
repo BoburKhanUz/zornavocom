@@ -462,3 +462,53 @@ describe('bepul tarif: faqat aralash ijro (free_shuffle_only)', () => {
     expect(engine.loaded.at(-1)).toBe('stream:Trek 3');
   });
 });
+
+describe('navbat oxirida "Keyingi" (takrorlash oʻchiq) — mobil bilan bir xil', () => {
+  const album = [1, 2, 3].map((n) => track(n));
+  it('pauza + joriy trek boshiga; navbat va trek oʻzgarmaydi, qayta yuklanmaydi', async () => {
+    const store = setup();
+    await store.getState().playQueue(album, 2, 'album', 'alb');
+    engine.seek(120);
+    const loads = engine.loaded.length;
+    await store.getState().next();
+    const s = store.getState();
+    expect(s.index).toBe(2);
+    expect(s.queue).toHaveLength(3);
+    expect(s.isPlaying).toBe(false);
+    expect(s.position).toBe(0);
+    expect(engine.position).toBe(0);
+    expect(engine.playing).toBe(false);
+    expect(engine.loaded.length).toBe(loads);
+  });
+
+  it('bepul tarif: bosish mahalliy skip sifatida hisoblanadi, limit tugasa — skip limiti oynasi va ijro davom etadi', async () => {
+    let t = 1_000_000;
+    const onSkipLimit = vi.fn();
+    const store = setup({ skipLimitPerHour: () => 2, onSkipLimit, now: () => t });
+    await store.getState().playQueue(album, 0, 'album', 'alb');
+    await store.getState().next(); // 1-skip (server ham hisoblaydi, mahalliy jurnalga yoziladi)
+    await store.getState().next(); // 2-skip
+    expect(store.getState().index).toBe(2);
+    t += 60_000;
+    await store.getState().play();
+    await store.getState().next(); // navbat oxiri — limit tugagan
+    expect(onSkipLimit).toHaveBeenCalledWith({ retryAfterSec: 3540, limit: 2 });
+    expect(store.getState().isPlaying).toBe(true);
+    t += 3_600_000;
+    await store.getState().next(); // soat oʻtdi — yana mumkin
+    expect(onSkipLimit).toHaveBeenCalledTimes(1);
+    expect(store.getState().isPlaying).toBe(false);
+  });
+
+  it('Premium (limit null): limit tekshirilmaydi', async () => {
+    const onSkipLimit = vi.fn();
+    const store = setup({ skipLimitPerHour: () => null, onSkipLimit });
+    await store.getState().playQueue(album, 2, 'album', 'alb');
+    for (let i = 0; i < 5; i++) {
+      await store.getState().play();
+      await store.getState().next();
+    }
+    expect(onSkipLimit).not.toHaveBeenCalled();
+    expect(store.getState().isPlaying).toBe(false);
+  });
+});

@@ -20,7 +20,7 @@ export function FreeTierSync() {
 
   useEffect(() => {
     if (!authed) setEntitlements({ shuffleOnly: false, trialEndsAt: null });
-    else if (data) setEntitlements({ shuffleOnly: data.shuffleOnly ?? false, trialEndsAt: data.trialEndsAt ?? null });
+    else if (data) setEntitlements({ shuffleOnly: data.shuffleOnly ?? false, trialEndsAt: data.trialEndsAt ?? null, skipLimitPerHour: data.premium ? null : data.skipLimitPerHour });
   }, [authed, data, setEntitlements]);
 
   useEffect(() => {

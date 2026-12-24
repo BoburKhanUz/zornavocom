@@ -86,6 +86,7 @@ export function getPlayerStore(): StoreApi<PlayerStore> {
     engine: engine ?? noopEngine,
     resolveStream: (track, opts) => api.stream(track.id, opts),
     onSkipLimit: (details) => skipLimitHandler?.(details),
+    skipLimitPerHour: () => useFreeTier.getState().skipLimitPerHour,
     canPlay: isAuthed,
     onAuthRequired: () => useUi.getState().openLogin('play'),
     hideExplicit: () => useSettings.getState().hideExplicit,
