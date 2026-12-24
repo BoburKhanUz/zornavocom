@@ -24,6 +24,8 @@ const MAP: Partial<Record<Field, (s: PlatformSettings) => SettingChange>> = {
   smsProvidersOrder: (s) => ({ key: 'sms_providers_order', value: s.smsProvidersOrder }),
   platformSharePercent: (s) => ({ key: 'platform_share_bps', value: Math.round(s.platformSharePercent * 100) }),
   minPayoutUzs: (s) => ({ key: 'payout_min_amount_minor', value: s.minPayoutUzs * 100 }),
+  guestAccessWeb: (s) => ({ key: 'guest_access_web', value: s.guestAccessWeb }),
+  guestAccessMobile: (s) => ({ key: 'guest_access_mobile', value: s.guestAccessMobile }),
   maintenanceMode: maintenance,
   maintenanceMessage: maintenance,
 };
@@ -111,6 +113,8 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
     minPayoutUzs: Math.round(num('payout_min_amount_minor', 10_000_000) / 100),
     maintenanceMode: !!maintenance.enabled,
     maintenanceMessage: maintenance.message?.['uz-Latn'] ?? '',
+    guestAccessWeb: raw.guest_access_web !== false,
+    guestAccessMobile: raw.guest_access_mobile !== false,
     minAppVersion: { ios: '0.0.0', android: '0.0.0' },
     forceUpdate: false,
     announcement: { enabled: false, text: {}, tone: 'info' },

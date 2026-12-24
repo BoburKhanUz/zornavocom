@@ -243,7 +243,7 @@ export const flags: FeatureFlag[] = [
 ];
 export const initialSettings: PlatformSettings = {
   allFree: true, skipLimitPerHour: 6, freeShuffleOnly: true, welcomeTrialDays: 30, adFrequencyEveryNTracks: 4, videoAdEveryNViews: 3, videoAdSkippableAfterSec: 5, minPlaySeconds: 30, smsProvidersOrder: ['eskiz', 'playmobile', 'onlinegroup'], supportedLocales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'], defaultLocale: 'uz-Latn',
-  platformSharePercent: 30, minPayoutUzs: 100000, maintenanceMode: false, maintenanceMessage: 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz!', minAppVersion: { ios: '1.0.0', android: '1.0.0' }, forceUpdate: false,
+  platformSharePercent: 30, minPayoutUzs: 100000, maintenanceMode: false, maintenanceMessage: 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz!', guestAccessWeb: true, guestAccessMobile: true, minAppVersion: { ios: '1.0.0', android: '1.0.0' }, forceUpdate: false,
   announcement: { enabled: false, text: { 'uz-Latn': '', 'uz-Cyrl': '', ru: '', en: '' }, tone: 'info' },
 };
 

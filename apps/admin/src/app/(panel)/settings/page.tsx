@@ -14,6 +14,7 @@ import { getApi } from '@/lib/api';
 import { toSettingChanges } from '@/lib/settings-map';
 import { errorText } from '@/lib/api-ext/error-text';
 import { OqimSettingsPanel } from '@/components/oqim/oqim-settings';
+import { GuestAccessCard } from '@/components/settings/guest-access-card';
 import { useSession } from '@/components/session';
 
 const SMS_LABELS = { eskiz: 'Eskiz', playmobile: 'Playmobile', onlinegroup: 'OnlineGroup (sms.onlinegroup.uz)' } as const;
@@ -63,6 +64,7 @@ export default function SettingsPage() {
           <TabsTrigger value="playback">{t('settings.tabPlayback')}</TabsTrigger>
           <TabsTrigger value="sms">{t('settings.tabSms')}</TabsTrigger>
           <TabsTrigger value="locales">{t('settings.tabLocales')}</TabsTrigger>
+          <TabsTrigger value="access">{t('settings.guestAccess.tab')}</TabsTrigger>
           <TabsTrigger value="app">{t('settings.tabApp')}</TabsTrigger>
           <TabsTrigger value="money">{t('settings.tabMoney')}</TabsTrigger>
           <TabsTrigger value="oqim">{t('xOqim.tab')}</TabsTrigger>
@@ -156,6 +158,13 @@ export default function SettingsPage() {
               )} />
             </CardBody>
           </Card>
+        </TabsContent>
+        <TabsContent value="access">
+          <GuestAccessCard
+            value={{ guestAccessWeb: form.watch('guestAccessWeb') ?? true, guestAccessMobile: form.watch('guestAccessMobile') ?? true }}
+            saved={{ guestAccessWeb: q.data.guestAccessWeb ?? true, guestAccessMobile: q.data.guestAccessMobile ?? true }}
+            onChange={(field, next) => form.setValue(field, next, { shouldDirty: true, shouldValidate: true })}
+          />
         </TabsContent>
         <TabsContent value="app" className="flex flex-col gap-4">
           <Card>

@@ -82,3 +82,21 @@ describe('video reklama sozlamalari (W34)', () => {
     expect(platformSettingsSchema.safeParse({ ...v, videoAdSkippableAfterSec: 61 }).success).toBe(false);
   });
 });
+
+describe('mehmonlarga kirish (guest_access_web / guest_access_mobile)', () => {
+  it('web va mobil alohida kalitlarga yoziladi', () => {
+    expect(toSettingChanges(['guestAccessMobile'], { ...s, guestAccessWeb: true, guestAccessMobile: false }).changes).toEqual([{ key: 'guest_access_mobile', value: false }]);
+    expect(toSettingChanges(['guestAccessWeb', 'guestAccessMobile'], { ...s, guestAccessWeb: false, guestAccessMobile: true }).changes).toEqual([
+      { key: 'guest_access_web', value: false },
+      { key: 'guest_access_mobile', value: true },
+    ]);
+  });
+  it("API'dan o'qish: standart — ochiq; false — yopiq; forma sxemasidan o'tadi", () => {
+    expect(fromApiSettings({})).toMatchObject({ guestAccessWeb: true, guestAccessMobile: true });
+    expect(fromApiSettings({ guest_access_web: false })).toMatchObject({ guestAccessWeb: false, guestAccessMobile: true });
+    expect(fromApiSettings({ guest_access_mobile: false })).toMatchObject({ guestAccessWeb: true, guestAccessMobile: false });
+    expect(platformSettingsSchema.safeParse(fromApiSettings({ guest_access_web: false, guest_access_mobile: false })).success).toBe(true);
+    // Eski forma qiymati (maydonsiz) — standart true
+    expect(platformSettingsSchema.parse({ ...fromApiSettings({}), guestAccessWeb: undefined, guestAccessMobile: undefined })).toMatchObject({ guestAccessWeb: true, guestAccessMobile: true });
+  });
+});
