@@ -4,11 +4,10 @@ import { waveCardState } from './wave-from-track';
 
 describe('pleyer: "Shu trekdan to\'lqin" va artist rasmi', () => {
   it('karta holatlari', () => {
-    const base = { flagOn: true, locked: false, starting: false, activeForTrack: false };
+    const base = { flagOn: true, starting: false, activeForTrack: false };
     expect(waveCardState(base)).toBe('idle');
     expect(waveCardState({ ...base, starting: true })).toBe('starting');
-    expect(waveCardState({ ...base, locked: true })).toBe('locked');
-    expect(waveCardState({ ...base, locked: true, activeForTrack: true })).toBe('active');
+    expect(waveCardState({ ...base, starting: true, activeForTrack: true })).toBe('active');
     expect(waveCardState({ ...base, flagOn: false })).toBe('hidden');
   });
 

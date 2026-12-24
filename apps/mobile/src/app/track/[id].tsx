@@ -27,7 +27,7 @@ import type { TrackDetail } from '@/api/types';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { CommentsPanel } from '@/social/CommentsPanel';
 import { useSocialT } from '@/social/i18n';
-import { startRadioWithToast } from '@/social/radioRuntime';
+import { WaveButton } from '@/oqim/WaveButton';
 import { shareTarget } from '@/social/share';
 
 function Header({ track }: { track: TrackDetail }) {
@@ -57,7 +57,7 @@ function Header({ track }: { track: TrackDetail }) {
       {/* Amallar alohida qatorda: bitta qatorda nom ustuni 390pt ekranda harfma-harf o'ralib qolardi. */}
       <View style={styles.headerActions}>
         <HeartButton liked={liked} onToggle={toggle} />
-        <IconButton icon="radio-outline" label={st('startRadio')} onPress={() => void startRadioWithToast('track', track.id)} />
+        <WaveButton target={{ type: 'track', track }} color={colors.text} />
         <IconButton icon="share-social-outline" label={st('share')} onPress={() => void shareTarget('track', track.id, track.title)} />
       </View>
     </View>

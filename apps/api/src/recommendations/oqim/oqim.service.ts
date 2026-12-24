@@ -10,6 +10,7 @@ import {
   type OqimPreferences,
   type OqimSettings,
   type OqimSource,
+  type WaveSeed,
 } from '@zornavo/shared';
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
@@ -23,7 +24,7 @@ import { NeighboursStore } from '../neighbours.store';
 import { PopularityService } from '../popularity.service';
 import { RecommendationsService } from '../recommendations.service';
 import { DislikesService } from './dislikes.service';
-import { applyDeltas, feedbackDeltas, pickWithRelax, seedDeltas, type Candidate, type Weights } from './oqim-ranking';
+import { applyDeltas, averageWeights, feedbackDeltas, pickWithRelax, seedDeltas, type Candidate, type Weights } from './oqim-ranking';
 
 type UserViewer = Viewer & { userId: string };
 
@@ -35,6 +36,15 @@ interface OqimSession {
   seedTrackId?: string | null;
   seedArtistIds?: string[];
   seedGenreId?: string | null;
+  /** Urug' (trek/artist/albom) va nomi — javobda qaytadi ("To'lqin: {nom}"). */
+  seed?: WaveSeed | null;
+}
+
+/** `POST /oqim/start` urug'i — ko'pi bilan bittasi (kontrakt `refine` bilan tekshiradi). */
+export interface OqimSeedInput {
+  trackId?: string;
+  artistId?: string;
+  albumId?: string;
 }
 
 const MAX_SEEN = 3000;
@@ -110,32 +120,88 @@ export class OqimService {
   }
 
   // ---------------------------------------------------------------- sessiya
-  async start(settings: OqimSettings, limit: number | undefined, viewer: UserViewer, seedTrackId?: string): Promise<OqimBatch> {
+  async start(settings: OqimSettings, limit: number | undefined, viewer: UserViewer, seedInput: OqimSeedInput = {}): Promise<OqimBatch> {
     const cfg = await this.settings.get('oqim_config');
-    // Urug' trek tinglovchiga ko'rinadigan bo'lishi shart (yashirin/18+ filtri/o'chirilgan — 404).
-    const seed = seedTrackId ? await this.prisma.track.findFirst({ where: { AND: [{ id: seedTrackId }, this.read.visibleTrackWhere(viewer)] }, select: META_SELECT }) : null;
-    if (seedTrackId && !seed) throw Errors.notFound('Trek topilmadi', 'TRACK_NOT_FOUND');
+    // Urug' tinglovchiga ko'rinadigan bo'lishi shart (yashirin/18+ filtri/o'chirilgan — 404).
+    const seed = await this.resolveSeed(seedInput, viewer, cfg);
     await this.savePreferences(viewer.userId, settings);
     const sid = randomUUID();
     const u = viewer.userId;
     const ttl = cfg.sessionTtlHours * 3600;
     const session: OqimSession = { settings, lastArtistId: null, createdAt: new Date().toISOString() };
     if (seed) {
-      const c = toCandidate(seed, false);
-      session.seedTrackId = seed.id;
-      session.seedArtistIds = c.artistIds;
-      session.seedGenreId = c.genreId;
-      session.lastArtistId = c.primaryArtistId || null;
-      const w = seedDeltas(c, cfg);
-      // Urug' — joriy trek: to'plamga qayta kirmaydi, lekin unga fikr-mulohaza (complete/like) qabul qilinadi;
-      // ijobiy ro'yxat boshida — co-occurrence qo'shnilari shu trekdan olinadi.
-      const m = this.redis.multi().sadd(k.seen(u, sid), seed.id).expire(k.seen(u, sid), ttl).lpush(k.recent(u, sid), seed.id).expire(k.recent(u, sid), ttl);
-      m.lpush(k.positive(u, sid), seed.id).expire(k.positive(u, sid), ttl);
-      if (Object.keys(w).length) m.hset(k.weights(u, sid), w).expire(k.weights(u, sid), ttl);
+      session.seed = seed.seed;
+      session.seedTrackId = seed.seed.type === 'track' ? seed.seed.id : null;
+      session.seedArtistIds = seed.artistIds;
+      session.seedGenreId = seed.genreId;
+      session.lastArtistId = seed.lastArtistId;
+      // Urug' trek — joriy trek: to'plamga qayta kirmaydi (seen), lekin unga fikr-mulohaza (complete/like) qabul
+      // qilinadi. Ijobiy ro'yxat — co-occurrence qo'shnilari shu treklardan olinadi (albomda — albom treklari).
+      const m = this.redis.multi();
+      if (seed.seen.length) m.sadd(k.seen(u, sid), ...seed.seen).expire(k.seen(u, sid), ttl).lpush(k.recent(u, sid), ...seed.seen).expire(k.recent(u, sid), ttl);
+      if (seed.positives.length) m.rpush(k.positive(u, sid), ...seed.positives).expire(k.positive(u, sid), ttl);
+      if (Object.keys(seed.weights).length) m.hset(k.weights(u, sid), seed.weights).expire(k.weights(u, sid), ttl);
       await m.exec();
     }
     await this.redis.set(k.session(u, sid), JSON.stringify(session), 'EX', ttl);
     return this.batch(viewer, sid, session, cfg, limit ?? cfg.startBatchSize);
+  }
+
+  /**
+   * Urug'ni hal qiladi: trek — o'z og'irliklari; artist — artist (to'liq) + uning asosiy janri; albom — albom
+   * treklari urug' og'irliklarining o'rtachasi (ijrochilar, janr, kayfiyat, bucket). Ko'rinmasa — 404.
+   */
+  private async resolveSeed(
+    input: OqimSeedInput,
+    viewer: UserViewer,
+    cfg: OqimConfig,
+  ): Promise<{ seed: WaveSeed; artistIds: string[]; genreId: string | null; lastArtistId: string | null; weights: Weights; seen: string[]; positives: string[] } | null> {
+    if (input.trackId) {
+      const row = await this.prisma.track.findFirst({ where: { AND: [{ id: input.trackId }, this.read.visibleTrackWhere(viewer)] }, select: { ...META_SELECT, title: true } });
+      if (!row) throw Errors.notFound('Trek topilmadi', 'TRACK_NOT_FOUND');
+      const c = toCandidate(row, false);
+      return { seed: { type: 'track', id: row.id, title: row.title }, artistIds: c.artistIds, genreId: c.genreId, lastArtistId: c.primaryArtistId || null, weights: seedDeltas(c, cfg), seen: [row.id], positives: [row.id] };
+    }
+    if (input.artistId) {
+      const artist = await this.prisma.artist.findFirst({ where: { id: input.artistId, ...this.read.visibleArtistWhere() }, select: { id: true, name: true } });
+      if (!artist) throw Errors.notFound('Artist topilmadi', 'ARTIST_NOT_FOUND');
+      const [g] = await this.prisma.track.groupBy({
+        by: ['genreId'],
+        where: { AND: [{ artists: { some: { artistId: artist.id } }, genreId: { not: null } }, this.read.visibleTrackWhere(viewer)] },
+        _count: true,
+        orderBy: { _count: { genreId: 'desc' } },
+        take: 1,
+      });
+      const genreId = g?.genreId ?? null;
+      const weights = applyDeltas({}, { [`a:${artist.id}`]: cfg.seed.artist, ...(genreId ? { [`g:${genreId}`]: cfg.seed.genre } : {}) }, 1);
+      // Artistning eng mashhur treklari — co-occurrence urug'lari (birga tinglanganlar).
+      const top = await this.popularity.popularTrackIds({ days: 90, limit: 5, artistIds: [artist.id] });
+      return { seed: { type: 'artist', id: artist.id, title: artist.name }, artistIds: [artist.id], genreId, lastArtistId: null, weights, seen: [], positives: top };
+    }
+    if (input.albumId) {
+      const album = await this.prisma.album.findFirst({ where: { AND: [{ id: input.albumId }, this.read.visibleAlbumWhere(viewer)] }, select: { id: true, title: true } });
+      if (!album) throw Errors.notFound('Albom topilmadi', 'ALBUM_NOT_FOUND');
+      const rows = await this.prisma.track.findMany({
+        where: { AND: [{ releaseTracks: { some: { albumId: album.id } } }, this.read.visibleTrackWhere(viewer)] },
+        select: META_SELECT,
+        take: 50,
+      });
+      const cs = rows.map((r) => toCandidate(r, false));
+      const count = new Map<string, number>();
+      for (const c of cs) if (c.genreId) count.set(c.genreId, (count.get(c.genreId) ?? 0) + 1);
+      const genreId = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      const artistIds = [...new Set(cs.map((c) => c.primaryArtistId).filter(Boolean))];
+      return {
+        seed: { type: 'album', id: album.id, title: album.title },
+        artistIds,
+        genreId,
+        lastArtistId: null,
+        weights: averageWeights(cs.map((c) => seedDeltas(c, cfg))),
+        seen: [],
+        positives: cs.slice(0, 5).map((c) => c.id),
+      };
+    }
+    return null;
   }
 
   async next(sid: string, limit: number | undefined, viewer: UserViewer): Promise<OqimBatch> {
@@ -194,7 +260,7 @@ export class OqimService {
       return { ...more, tracks: [...tracks, ...more.tracks], relaxed: [...new Set([...relaxed, ...more.relaxed])] };
     }
     if ((await this.redis.scard(k.seen(u, sid))) > MAX_SEEN) await this.resetSeen(u, sid);
-    return { sessionId: sid, settings: session.settings, tracks, relaxed, seedTrackId: session.seedTrackId ?? null };
+    return { sessionId: sid, settings: session.settings, tracks, relaxed, seedTrackId: session.seedTrackId ?? null, seed: session.seed ?? null };
   }
 
   private async resetSeen(u: string, sid: string) {
@@ -225,9 +291,7 @@ export class OqimService {
 
     const lists: Partial<Record<OqimSource, Promise<string[]>>> = {
       known: Promise.resolve(interleave(seeds.map((x) => x.trackId), liked.map((l) => l.trackId))),
-      top_artists: artistSeeds.length || followedIds.length
-        ? this.popularity.popularTrackIds({ days: 90, limit: pool, artistIds: [...new Set([...artistSeeds, ...followedIds])].slice(0, 20), excludeIds: exclude() })
-        : Promise.resolve([]),
+      top_artists: this.topArtistTracks(seed.artistIds, [...new Set([...artistSeeds, ...followedIds])].slice(0, 20), pool, exclude()),
       similar: this.similarTracks(artistSeeds.length ? artistSeeds : followedIds, pool, exclude()),
       neighbours: this.neighbourTracks([...positives, ...seeds.slice(0, 5).map((x) => x.trackId)], pool),
       new_releases: this.newReleases([...new Set([...followedIds, ...topArtists])], pool),
@@ -248,6 +312,15 @@ export class OqimService {
     const heard = famCfg.excludeHeardDays > 0 ? await this.recs.playedSet(u, famCfg.excludeHeardDays) : new Set<string>();
     const rows = await this.prisma.track.findMany({ where: { AND: [{ id: { in: ids } }, this.read.visibleTrackWhere(viewer)] }, select: META_SELECT });
     return rows.map((r) => ({ ...toCandidate(r, heard.has(r.id)), sources: sources.get(r.id) ?? {} }));
+  }
+
+  /** Urug' ijrochilarining mashhur treklari ro'yxat boshida (artist/albom to'lqini), keyin umumiy top artistlar. */
+  private async topArtistTracks(seedArtistIds: string[], artistIds: string[], pool: number, exclude: string[]): Promise<string[]> {
+    const [own, all] = await Promise.all([
+      seedArtistIds.length ? this.popularity.popularTrackIds({ days: 90, limit: pool, artistIds: seedArtistIds.slice(0, 20), excludeIds: exclude }) : Promise.resolve([]),
+      artistIds.length ? this.popularity.popularTrackIds({ days: 90, limit: pool, artistIds, excludeIds: exclude }) : Promise.resolve([]),
+    ]);
+    return [...new Set([...own, ...all])].slice(0, pool);
   }
 
   private async topArtists(userId: string, limit: number): Promise<string[]> {

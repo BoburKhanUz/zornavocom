@@ -1,40 +1,36 @@
 import { useEffect } from 'react';
 import { filterExplicit } from '@/lib/explicit';
-import { logger } from '@/lib/logger';
 import { playTracks, resolveUrls } from '@/features/playback';
+import { oqimT } from '@/oqim/i18n';
 import { playerStore } from '@/player';
 import { useSettings } from '@/stores/settings';
-import { toast } from '@/stores/toast';
-import { apiErrorText } from '@/i18n';
-import { isApiError } from '@/api/errors';
 import { socialApi } from './api';
-import { socialT } from './i18n';
 import { createRadio } from './radio';
 
+/**
+ * Radio — bepul "To'lqin" dvigateli (oqim huquqi bo'lmaganda `src/oqim/wave.ts` shuni ishlatadi). Manba nomi
+ * oqimdagi kabi "To'lqin: {nom}", tinglash hodisalari `source: 'radio'`.
+ */
 export const radio = createRadio({
   start: socialApi.startRadio,
   next: socialApi.radioNext,
-  label: (title) => socialT('radioSource', { title }),
+  label: (title) => oqimT('seedSource', { title }),
   player: {
     getState: () => playerStore.getState(),
-    playQueue: (tracks, source) => playTracks(tracks, 0, { source }),
+    playQueue: (tracks, source, contextId) => playTracks(tracks, 0, { source, playSource: 'radio', contextId }),
+    continueWith: async (tracks, source, contextId) => {
+      const s = playerStore.getState();
+      for (let i = s.queue.length - 1; i > s.index; i--) await playerStore.getState().removeFromQueue(i);
+      const visible = filterExplicit(tracks, useSettings.getState().hideExplicit);
+      for (const item of await resolveUrls(visible)) await playerStore.getState().addToQueue(item);
+      playerStore.setState({ source, playSource: 'radio', contextId });
+    },
     append: async (tracks) => {
       const visible = filterExplicit(tracks, useSettings.getState().hideExplicit);
       for (const item of await resolveUrls(visible)) await playerStore.getState().addToQueue(item);
     },
   },
 });
-
-/** Menyudan radio boshlash: xabar va xatolar bilan. */
-export async function startRadioWithToast(seedType: 'track' | 'artist', seedId: string) {
-  try {
-    const title = await radio.start(seedType, seedId);
-    toast(title ? { message: socialT('radioStarted', { title }), tone: 'success' } : { message: socialT('radioFailed'), tone: 'error' });
-  } catch (e) {
-    logger.warn('radio start failed', e);
-    toast({ message: (isApiError(e) ? apiErrorText(e.code) : null) ?? socialT('radioFailed'), tone: 'error' });
-  }
-}
 
 /** Ildiz maketida bir marta: pleyer holatini kuzatib radio navbatini to'ldiradi. */
 export function useRadioAutoTopUp() {

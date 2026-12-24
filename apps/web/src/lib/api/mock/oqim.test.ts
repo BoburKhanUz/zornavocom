@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { UserMe } from '@zornavo/shared';
 import { createMockOqimApi, mockOqimCapabilities, OQIM_MOCK_KEY } from './oqim';
-import { TRACKS, ids } from './seed';
+import { ALBUMS, ARTISTS, TRACKS, ids } from './seed';
+import { oqimSeedBody } from '../oqim';
 
 const user = { id: 'u1', premium: false } as unknown as UserMe;
 const fail = (statusCode: number, code: string): never => {
@@ -58,12 +59,35 @@ describe('mock oqim — kirish rejimlari va holatlar', () => {
   it('seedTrackId: urug\' to\'plamda yo\'q, shu artist oldinda; noma\'lum — 404', async () => {
     const a = api();
     const seed = TRACKS[0]!;
-    const b = await a.start(DEF, ids.track(seed.n));
+    const b = await a.start(DEF, { type: 'track', id: ids.track(seed.n) });
     expect(b.seedTrackId).toBe(ids.track(seed.n));
     expect(b.tracks.map((t) => t.id)).not.toContain(ids.track(seed.n));
     const sameArtist = TRACKS.filter((t) => t.n !== seed.n && t.artists[0] === seed.artists[0]).map((t) => ids.track(t.n));
     if (sameArtist.length) expect(sameArtist).toContain(b.tracks[0]!.id);
     expect((await a.start(DEF)).seedTrackId).toBeNull();
-    await expect(a.start(DEF, '00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({ code: 'TRACK_NOT_FOUND' });
+    await expect(a.start(DEF, { type: 'track', id: '00000000-0000-4000-8000-000000000000' })).rejects.toMatchObject({ code: 'TRACK_NOT_FOUND' });
+    expect(b.seed).toMatchObject({ type: 'track', title: seed.title });
+  });
+
+  it('artist / albom urug\'i: seed javobda, shu artist oldinda; noma\'lum — 404', async () => {
+    const a = api();
+    const artist = ARTISTS[0]!;
+    const b = await a.start(DEF, { type: 'artist', id: ids.artist(artist.n) });
+    expect(b.seed).toEqual({ type: 'artist', id: ids.artist(artist.n), title: artist.name });
+    expect(b.seedTrackId).toBeNull();
+    const own = TRACKS.filter((t) => t.artists[0] === artist.n).map((t) => ids.track(t.n));
+    if (own.length) expect(own).toContain(b.tracks[0]!.id);
+    const album = ALBUMS[0]!;
+    expect((await a.start(DEF, { type: 'album', id: ids.album(album.n) })).seed).toEqual({ type: 'album', id: ids.album(album.n), title: album.title });
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    await expect(a.start(DEF, { type: 'artist', id: unknown })).rejects.toMatchObject({ code: 'ARTIST_NOT_FOUND' });
+    await expect(a.start(DEF, { type: 'album', id: unknown })).rejects.toMatchObject({ code: 'ALBUM_NOT_FOUND' });
+  });
+
+  it('oqimSeedBody: urug\' turi → kontrakt maydoni', () => {
+    expect(oqimSeedBody()).toEqual({});
+    expect(oqimSeedBody({ type: 'track', id: 'x' })).toEqual({ seedTrackId: 'x' });
+    expect(oqimSeedBody({ type: 'artist', id: 'x' })).toEqual({ seedArtistId: 'x' });
+    expect(oqimSeedBody({ type: 'album', id: 'x' })).toEqual({ seedAlbumId: 'x' });
   });
 });

@@ -21,7 +21,8 @@ import { usePlayerUi } from '@/stores/playerUi';
 import { toast } from '@/stores/toast';
 import { colors, radius, noOutline } from '@/theme';
 import { useSocialT } from '@/social/i18n';
-import { startRadioWithToast } from '@/social/radioRuntime';
+import { waveNav } from '@/oqim/WaveButton';
+import { startWaveWithToast, useWaveAccess } from '@/oqim/waveRuntime';
 import { shareTarget } from '@/social/share';
 import { SheetRow } from './SheetRow';
 import { useOqimAccess } from '@/oqim/access';
@@ -48,6 +49,7 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
   const ot = useOqimT();
   const oqimOn = useFlag('listener.oqim');
   const oqimAccess = useOqimAccess();
+  const waveAccess = useWaveAccess();
   const ps = playerStore.getState();
   // "Bu oqimda kamroq" — faqat oqimda hozir ijro etilayotgan trek uchun.
   const currentInOqim = isOqimState(ps) && ps.queue[ps.index]?.id === track.id;
@@ -127,7 +129,7 @@ export function TrackActions({ track, queueIndex, onClose }: { track: TrackSumma
       <SheetRow icon="return-down-forward-outline" label={t('trackMenu.playNext')} onPress={run(() => void playNext(track))} />
       <SheetRow icon="list-outline" label={t('trackMenu.addToQueue')} onPress={run(() => void addToQueue(track))} />
       <SheetRow icon="add-circle-outline" label={t('trackMenu.addToPlaylist')} onPress={() => setMode('playlist')} />
-      <SheetRow icon="radio-outline" label={st('startRadio')} onPress={run(() => void startRadioWithToast('track', track.id))} />
+      <SheetRow icon="pulse" label={ot('fromTrack')} onPress={run(() => void startWaveWithToast({ type: 'track', track }, waveAccess, waveNav))} />
       {oqimOn && authed ? <SheetRow icon="thumbs-down-outline" label={ot('dislike')} onPress={run(() => runOqimReject('dislike', oqimAccess.canTune, track.id))} /> : null}
       {oqimOn && currentInOqim ? <SheetRow icon="remove-circle-outline" label={ot('less')} onPress={run(() => runOqimReject('less_like_this', oqimAccess.canTune))} /> : null}
       {offlineAvailable && authed ? (

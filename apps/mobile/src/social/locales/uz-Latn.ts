@@ -50,9 +50,6 @@ const uzLatn = {
   "moods": "Kayfiyatlar",
   "moodLabel": "Kayfiyat",
   "moodPlaylists": "Pleylistlar",
-  "startRadio": "Radioni boshlash",
-  "radioStarted": "«{{title}}» radiosi boshlandi",
-  "radioFailed": "Radioni boshlab boʻlmadi",
   "albums": "Albomlar",
   "people": "Obunalar",
   "emptyAlbums": "Saqlangan albom yoʻq",
@@ -87,7 +84,6 @@ const uzLatn = {
   "shortLinkOpening": "Havola ochilmoqda…",
   "shortLinkInvalid": "Havola eskirgan yoki notoʻgʻri",
   "goHome": "Bosh sahifaga",
-  "radioSource": "«{{title}}» radiosi",
   "commentsOpen": "Izohlar",
   "playlistsFollowed": "Saqlangan pleylistlar",
   "discoverWeeklyShort": "Haftalik kashfiyot"

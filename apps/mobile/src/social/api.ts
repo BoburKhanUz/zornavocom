@@ -18,6 +18,7 @@ import {
   type CreateComment,
   type ReportInput,
   type ShareChannel,
+  type RadioSeedType,
   type ShareableType,
 } from '@zornavo/shared';
 import { z } from 'zod';
@@ -39,7 +40,7 @@ export const socialApi = {
   },
   recommendations: () => client.get(EP.recommendations, { auth: 'required', schema: recommendationsSchema }),
   discoverWeekly: () => client.get(EP.discoverWeekly, { auth: 'required', schema: clientPlaylistDetailSchema }),
-  startRadio: (seedType: 'track' | 'artist', seedId: string) =>
+  startRadio: (seedType: RadioSeedType, seedId: string) =>
     client.post(EP.radio, { seedType, seedId, limit: 20 }, { auth: 'required', schema: radioBatchSchema }),
   radioNext: (sessionId: string) => client.get(EP.radioNext(sessionId), { auth: 'required', schema: radioBatchSchema }),
   moods: () => client.get(EP.moods, { auth: 'optional', schema: clientListOf(clientGenreSchema) }),

@@ -69,18 +69,56 @@ export function isDefaultOqimSettings(s: OqimSettings): boolean {
   return s.activity === null && s.familiarity === 'mixed' && s.moods.length === 0 && s.languages.length === 0;
 }
 
+// ---------------------------------------------------------------- "To'lqin": yagona funksiya, bir nechta kirish nuqtasi
+/**
+ * "To'lqin" urug'i: trek ("Shu trekdan to'lqin"), artist ("Artistdan to'lqin") yoki albom ("Albomdan to'lqin").
+ * Bitta funksiya — huquqqa qarab oqim (`POST /oqim/start`) yoki bepul radio dvigateli (`POST /radio`) ishlaydi
+ * (`waveRoute`). Radio `RADIO_SEED_TYPES` bilan bir xil qiymatlar.
+ */
+export const WAVE_SEED_TYPES = ['track', 'artist', 'album'] as const;
+export type WaveSeedType = (typeof WAVE_SEED_TYPES)[number];
+export const waveSeedSchema = z.object({ type: z.enum(WAVE_SEED_TYPES), id: uuid, title: z.string() });
+export type WaveSeed = z.infer<typeof waveSeedSchema>;
+
+/**
+ * To'lqin qaysi dvigatelda ishlaydi — klientlardagi yagona marshrutlash funksiyasi:
+ * - mehmon → `login`;
+ * - `oqimCanPlay` (Premium, `tuning_premium` yoki `all` rejimi, `all_free_mode`) → `oqim` (urug' bilan);
+ * - aks holda (`premium` rejimi, bepul foydalanuvchi) → `radio`: bepul radio dvigateli, o'sha urug' va nom bilan,
+ *   yonida kichik "Premium bilan to'lqin sizni o'rganadi" taklifi.
+ * Sozlash (`oqimCanTune`) yo'q bo'lsa oqim standart sozlama bilan boshlanadi (`waveSettings`).
+ */
+export type WaveRoute = 'login' | 'oqim' | 'radio';
+export function waveRoute(i: { authed: boolean; canPlay: boolean }): WaveRoute {
+  if (!i.authed) return 'login';
+  return i.canPlay ? 'oqim' : 'radio';
+}
+/** Oqim sozlamasi: sozlash huquqi bo'lsa — foydalanuvchiniki, aks holda standart (sozlash Premium bilan). */
+export function waveSettings(canTune: boolean, settings: OqimSettings): OqimSettings {
+  return canTune ? settings : OQIM_DEFAULT_SETTINGS;
+}
+
 // ---------------------------------------------------------------- endpointlar
-export const oqimStartSchema = z.object({
-  settings: oqimSettingsSchema.default({}),
-  /** Birinchi to'plam hajmi; bo'lmasa `oqim_config.startBatchSize`. */
-  limit: z.number().int().min(1).max(20).optional(),
-  /**
-   * "Shu trekdan to'lqin": oqim shu trek atrofida boshlanadi — artist/janr/kayfiyat/tempo-energiya og'irliklari
-   * (`oqim_config.seed`) sessiya boshida qo'yiladi, trekning qo'shnilari va o'xshash artistlari nomzodlarga qo'shiladi.
-   * Urug' trek to'plamga kirmaydi (klient uni joriy trek sifatida davom ettiradi).
-   */
-  seedTrackId: uuid.optional(),
-});
+export const oqimStartSchema = z
+  .object({
+    settings: oqimSettingsSchema.default({}),
+    /** Birinchi to'plam hajmi; bo'lmasa `oqim_config.startBatchSize`. */
+    limit: z.number().int().min(1).max(20).optional(),
+    /**
+     * "Shu trekdan to'lqin": oqim shu trek atrofida boshlanadi — artist/janr/kayfiyat/tempo-energiya og'irliklari
+     * (`oqim_config.seed`) sessiya boshida qo'yiladi, trekning qo'shnilari va o'xshash artistlari nomzodlarga qo'shiladi.
+     * Urug' trek to'plamga kirmaydi (klient uni joriy trek sifatida davom ettiradi).
+     */
+    seedTrackId: uuid.optional(),
+    /** "Artistdan to'lqin": artistning mashhur treklari + o'xshash artistlar (artist og'irligi `oqim_config.seed.artist`). */
+    seedArtistId: uuid.optional(),
+    /** "Albomdan to'lqin": albom treklarining ijrochilari, janri va kayfiyatlari (o'rtacha urug' og'irliklari). */
+    seedAlbumId: uuid.optional(),
+  })
+  .refine((v) => [v.seedTrackId, v.seedArtistId, v.seedAlbumId].filter(Boolean).length <= 1, {
+    message: 'Faqat bitta urug\' (seedTrackId | seedArtistId | seedAlbumId)',
+    path: ['seedTrackId'],
+  });
 export type OqimStart = z.input<typeof oqimStartSchema>;
 export const oqimNextQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(20).optional() });
 
@@ -92,6 +130,8 @@ export const oqimBatchSchema = z.object({
   relaxed: z.array(z.enum(OQIM_FILTER_GROUPS)),
   /** Sessiya urug' trekdan boshlangan bo'lsa — uning ID'si (eski serverlar yubormaydi). */
   seedTrackId: uuid.nullable().optional(),
+  /** Urug' (trek/artist/albom) va nomi — manba "To'lqin: {nom}" (eski serverlar yubormaydi). */
+  seed: waveSeedSchema.nullable().optional(),
 });
 export type OqimBatch = z.infer<typeof oqimBatchSchema>;
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { RadioSeedType } from '@zornavo/shared';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { api } from '@/lib/api';
@@ -12,21 +13,42 @@ export const radioContextId = (sessionId: string) => `radio:${sessionId}`;
 interface RadioState {
   sessionId: string | null;
   title: string | null;
+  /** Urug' — bepul "To'lqin" (trek/artist/albom) uchun manba nomi. */
+  seed: { type: RadioSeedType; id: string; title: string } | null;
   fetching: boolean;
   set(p: Partial<Omit<RadioState, 'set'>>): void;
 }
 export const useRadio = create<RadioState>()((set) => ({
   sessionId: null,
   title: null,
+  seed: null,
   fetching: false,
   set: (p) => set(p),
 }));
 
-export async function startRadio(seedType: 'track' | 'artist', seedId: string): Promise<void> {
+/** Radio boshlaydi (bepul "To'lqin" dvigateli). @returns to'plamdagi treklar soni. */
+export async function startRadio(seedType: RadioSeedType, seedId: string): Promise<number> {
   const batch = await api.social.startRadio(seedType, seedId);
-  useRadio.getState().set({ sessionId: batch.sessionId, title: batch.seed.title, fetching: false });
-  if (batch.tracks.length === 0) return;
-  await getPlayerStore().getState().playQueue(batch.tracks, 0, 'radio', radioContextId(batch.sessionId));
+  useRadio.getState().set({ sessionId: batch.sessionId, title: batch.seed.title, seed: batch.seed, fetching: false });
+  if (batch.tracks.length === 0) return 0;
+  const store = getPlayerStore();
+  const p = store.getState();
+  const ctx = radioContextId(batch.sessionId);
+  if (seedType === 'track' && p.queue[p.index]?.track.id === seedId) {
+    // Urug' trek hozir ijroda — to'xtamaydi (oqimdagi kabi): keyingi navbat radio treklari bilan almashtiriladi.
+    p.clearUpcoming();
+    for (const t of batch.tracks) if (t.id !== seedId) store.getState().addToQueue(t);
+    store.setState({ source: 'radio', contextId: ctx });
+  } else {
+    await p.playQueue(batch.tracks, 0, 'radio', ctx);
+  }
+  return batch.tracks.length;
+}
+
+/** Pleyer hozir joriy radio sessiyasini ijro etyaptimi. */
+export function isRadioPlaying(p: { source: string; contextId: string | null } = getPlayerStore().getState()): boolean {
+  const sid = useRadio.getState().sessionId;
+  return Boolean(sid) && p.source === 'radio' && p.contextId === radioContextId(sid!);
 }
 
 /** Navbatni kuzatadi; joriy radio sessiyasi ijro etilayotgan bo'lsa va oz qolsa — davomini qo'shadi. */

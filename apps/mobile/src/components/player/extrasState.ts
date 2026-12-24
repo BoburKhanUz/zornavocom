@@ -15,12 +15,14 @@ export function downloadButtonState(i: { supported: boolean; authed: boolean; fl
   return 'idle';
 }
 
-export type WaveCardState = 'hidden' | 'idle' | 'starting' | 'active' | 'locked';
+export type WaveCardState = 'hidden' | 'idle' | 'starting' | 'active';
 
-/** Holat (sof funksiya — testlanadi). Mehmon ham ko'radi (bosilganda kirish), Premium yopiq bo'lsa — qulf. */
-export function waveCardState(i: { flagOn: boolean; locked: boolean; starting: boolean; activeForTrack: boolean }): WaveCardState {
+/**
+ * Holat (sof funksiya — testlanadi). Mehmon ham ko'radi (bosilganda kirish); bepul foydalanuvchi ham — bepul dvigatel
+ * (radio) bilan, qulf yo'q ("To'lqin" yagona funksiya, docs/OQIM.md).
+ */
+export function waveCardState(i: { flagOn: boolean; starting: boolean; activeForTrack: boolean }): WaveCardState {
   if (!i.flagOn) return 'hidden';
   if (i.activeForTrack) return 'active';
-  if (i.locked) return 'locked';
   return i.starting ? 'starting' : 'idle';
 }

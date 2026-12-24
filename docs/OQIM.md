@@ -53,7 +53,8 @@ keyingi / kamroq, daraja indikatori); pauzada osmon xiralashadi.
 | --- | --- | --- | --- |
 | GET | `/oqim/preferences` | kirgan foydalanuvchi | — |
 | PUT | `/oqim/preferences` | standart bo'lmagan sozlama → `oqimCanTune` | 30/daq |
-| POST | `/oqim/start` | `oqimCanPlay`; standart bo'lmagan sozlama → `oqimCanTune` | 20/daq |
+| POST | `/oqim/start` | `oqimCanPlay`; standart bo'lmagan sozlama → `oqimCanTune`; urug' (trek/artist/albom) — ko'pi bilan bittasi | 20/daq |
+| POST | `/radio` | kirgan foydalanuvchi — bepul "To'lqin" dvigateli (`seedType: track \| artist \| album`) | 30/daq |
 | GET | `/oqim/:sid/next` | `oqimCanPlay`, sessiya egasi | 60/daq |
 | POST | `/oqim/:sid/feedback` | like/skip/complete → `oqimCanPlay`; dislike/less_like_this → `oqimCanTune` | 120/daq |
 | GET | `/me/dislikes` | o'zi | — |
@@ -72,7 +73,8 @@ Huquq yetmasa `403 PREMIUM_REQUIRED`. Tinglash hodisalari (`POST /plays`) `sourc
 
 `oqim_access` sozlamasi (admin tahrirlaydi, standart qiymat — `premium`):
 
-- `premium` — boshlash, sozlash va "Yoqmadi"/"Kamroq" faqat Premium foydalanuvchiga.
+- `premium` — oqim (boshlash, sozlash, "Yoqmadi"/"Kamroq") faqat Premium foydalanuvchiga. Bepul foydalanuvchi
+  "To'lqin"ni baribir boshlay oladi — u bepul radio dvigatelida ishlaydi (pastdagi "Kirish nuqtalari va marshrut").
 - `tuning_premium` — bepul foydalanuvchi standart oqimni (reklama va skip limiti bilan) tinglay oladi. Sozlash,
   "Yoqmadi" va "Bu oqimda kamroq" esa Premium.
 - `all` — hammaga ochiq.
@@ -81,11 +83,51 @@ Huquq yetmasa `403 PREMIUM_REQUIRED`. Tinglash hodisalari (`POST /plays`) `sourc
 rejimi ishlaydi. Huquqlar `GET /player/entitlements` javobida keladi (`oqimCanPlay`, `oqimCanTune`;
 `oqimCapabilities()`). Server ularni har bir endpointda o'zi tekshiradi.
 
+**Standart qiymat nega `premium`:** shu hujjat va `settings.registry.ts` standartni `premium` deb belgilaydi, shuning
+uchun u o'zgartirilmadi. Asosiy (bepul) to'lqin baribir hammaga ochiq — radio dvigatelida; oqimning o'rganadigan
+dvigateli va chuqur sozlash — Premium. `tuning_premium` ga o'tish — admin panelda bitta sozlama (kod o'zgarmaydi).
+
 Klientlarda:
-- boshlash huquqi bo'lmasa, qulflangan hero ko'rsatiladi: oltin qulf va "Premium bilan" tugmasi `/premium`
-  sahifasiga olib boradi;
+- bosh sahifa hero'si: boshlash huquqi bo'lmasa, qulflangan hero ko'rsatiladi: oltin qulf va "Premium bilan" tugmasi
+  `/premium` sahifasiga olib boradi;
 - `tuning_premium` rejimida sozlash panelidagi chiplar qulflangan va Premium taklifi ko'rsatiladi;
 - paywall'dagi imkoniyatlar ro'yxatida oqim ham bor.
+
+## Kirish nuqtalari va marshrut (yagona "To'lqin")
+
+Ilgari ikkita alohida funksiya bor edi: "Radioni boshlash" (`POST /radio`) va "Shu trekdan to'lqin"
+(`POST /oqim/start {seedTrackId}`). Egasi qarori bilan endi bu **bitta funksiya — "To'lqin"**, bir nechta kirish
+nuqtasi bilan; alohida "Radioni boshlash" yozuvlari olib tashlandi.
+
+| Kirish nuqtasi | Web | Mobil | Yorliq (`oqim.*`) |
+| --- | --- | --- | --- |
+| Trek "…" menyusi | `track/track-menu.tsx` | `sheets/TrackActions.tsx` | `fromTrack` "Shu trekdan to'lqin" |
+| Trek sahifasi | `views/track-view.tsx` (`WaveButton`) | `app/track/[id].tsx` | `fromTrack` |
+| Artist sahifasi | `views/artist-view.tsx` | `app/artist/[id].tsx` | `fromArtist` "Artistdan to'lqin" |
+| Albom sahifasi | `views/album-view.tsx` | `app/album/[id].tsx` (yorliqli `WaveChip` sarlavha ostida: amallar qatori 390pt da sig'maydi) | `fromAlbum` "Albomdan to'lqin" |
+| To'liq pleyer kartasi | `oqim/wave-from-track.tsx` | `player/WaveFromTrackCard.tsx` | `fromTrack` |
+
+ru tilida yorliqlar «Запустить волну по треку / артисту / альбому», manba — «Волна: {nom}» (funksiya nomi
+«Моя волна» — egasi qarori).
+
+**Marshrut** — bitta sof funksiya `waveRoute({ authed, canPlay })` (`packages/shared/src/contracts/oqim.ts`), klient
+yadrolari: web `components/oqim/wave.tsx` (`startWave`), mobil `src/oqim/wave.ts` (`createWave`) + `waveRuntime.ts`:
+
+| Holat | Dvigatel | Xatti-harakat |
+| --- | --- | --- |
+| Mehmon | — | kirish oynasi / ekrani (avvalgidek) |
+| `oqimCanPlay` + `oqimCanTune` (Premium, `all`, `all_free_mode`) | oqim | urug' bilan; foydalanuvchi sozlamalari (kayfiyat, mashg'ulot, til, tanishlik) amal qiladi, reaksiyalar darhol ta'sir qiladi |
+| `oqimCanPlay`, sozlashsiz (`tuning_premium`, bepul) | oqim | urug' bilan, **standart sozlama** (`waveSettings`); sozlash paneli qulflangan, Premium taklifi |
+| oqim huquqi yo'q (`premium`, bepul) | bepul radio (`POST /radio`) | o'sha urug' va o'sha yorliq ("To'lqin: {nom}"), yonida kichik "Premium bilan to'lqin sizni o'rganadi" taklifi (`oqim.waveUpsell`) → `/premium` |
+
+Taklif ikki joyda: boshlanganda toast (xabar — taklifning o'zi, tugma — `oqim.getPremium` "Premium olish"; tor ekranda
+ikki uzun matn sig'masligi uchun manba nomi toastda emas, pleyerda "To'lqin: {nom}") va pleyer kartasi ostida (bepul dvigatelda to'lqin ijro etilayotganda
+yoki bepul foydalanuvchi kartani ko'rganda). Feature flag `listener.oqim` o'chirilsa ham kirish nuqtalari qoladi —
+to'lqin faqat bepul dvigatelda va taklifsiz ishlaydi.
+
+Urug' trek hozir ijro etilayotgan bo'lsa, ikkala dvigatelda ham u to'xtamaydi — keyingi navbat to'lqin bilan
+almashtiriladi. Tinglash hodisalari: oqim — `source: 'oqim'`, bepul dvigatel — `source: 'radio'` (mobil radio
+ilgari `playSource` bermagani uchun `other` bo'lib ketardi — tuzatildi).
 
 ## Sozlamalar (foydalanuvchi)
 
@@ -137,20 +179,31 @@ tiklanadi.
 7. **Sessiya**: TTL — `sessionTtlHours`. Ko'rilgan treklar 3000 tagacha saqlanadi. Hovuz tugasa, ko'rilganlar
    ro'yxati tozalanadi va oxirgi 50 tasi qoldiriladi (yaqinda eshitilganlar takrorlanmasligi uchun).
 
-### "Shu trekdan to'lqin" (`seedTrackId`)
+### Urug'lar: trek, artist, albom (`seedTrackId` | `seedArtistId` | `seedAlbumId`)
 
-`POST /oqim/start` ixtiyoriy `seedTrackId` qabul qiladi (pleyerdagi "Shu trekdan to'lqin" kartasi). Huquq —
-oddiy start bilan bir xil (`oqimCanPlay`; urug' sozlash hisoblanmaydi). Urug' trek tinglovchiga ko'rinishi shart
-(yashirin, o'chirilgan yoki 18+ filtri ostidagi — `404 TRACK_NOT_FOUND`). Sessiya boshida:
+`POST /oqim/start` ixtiyoriy urug' qabul qiladi — **ko'pi bilan bittasi** (kontraktda Zod `refine`; ikkitasi —
+`400`). Huquq — oddiy start bilan bir xil (`oqimCanPlay`; urug' sozlash hisoblanmaydi). Urug' tinglovchiga
+ko'rinishi shart, aks holda `404` (`TRACK_NOT_FOUND` / `ARTIST_NOT_FOUND` / `ALBUM_NOT_FOUND`): yashirin, o'chirilgan,
+qoralama, 18+ filtri ostidagi yoki hududda yopiq.
 
-- og'irliklar `oqim_config.seed` bo'yicha qo'yiladi: asosiy ijrochi (`artist`, feat. — yarmi), `genre`, kayfiyat
-  teglari (`mood`), tempo/energiya bucket'lari (`bucket`); keyingi fikr-mulohaza ularni odatdagidek so'ndiradi;
-- urug' "ko'rilgan" va "ijobiy" ro'yxatga yoziladi: to'plamga qayta kirmaydi, co-occurrence qo'shnilari undan olinadi,
-  unga `complete`/`like` signali qabul qilinadi (klient urug'ni joriy trek sifatida davom ettiradi);
-- nomzod manbalari: urug' ijrochilari "top artistlar" va "o'xshash artistlar" boshida, urug' janrining mashhur
-  treklari "mashhurlar" manbasida. Foydalanuvchi sozlamalari (filtrlar) odatdagidek amal qiladi.
+- **Trek** ("Shu trekdan to'lqin"): og'irliklar `oqim_config.seed` bo'yicha — asosiy ijrochi (`artist`, feat. —
+  yarmi), `genre`, kayfiyat teglari (`mood`), tempo/energiya bucket'lari (`bucket`). Urug' "ko'rilgan" va "ijobiy"
+  ro'yxatga yoziladi: to'plamga qayta kirmaydi, co-occurrence qo'shnilari undan olinadi, unga `complete`/`like`
+  signali qabul qilinadi (klient urug'ni joriy trek sifatida davom ettiradi).
+- **Artist** ("Artistdan to'lqin"): artist og'irligi `seed.artist`, artistning eng ko'p janri `seed.genre`. Artistning
+  5 ta eng mashhur treki — "ijobiy" (co-occurrence urug'lari); ular to'plamga kirishi mumkin. "Top artistlar"
+  manbasi artistning mashhur treklari bilan boshlanadi, "o'xshash artistlar" — shu artist qo'shnilari.
+- **Albom** ("Albomdan to'lqin"): albom treklari (≤ 50) urug' og'irliklarining **o'rtachasi** (`averageWeights`:
+  hamma trekda bor kalit — to'liq, kam uchraydigani — ulushiga mos), janr — eng ko'p uchraydigani, ijrochilar —
+  asosiy ijrochilar; albomning 5 ta treki — "ijobiy".
 
-Javobda `seedTrackId` qaytadi; klient manba nomini "To'lqin: {trek}" deb ko'rsatadi.
+Hamma urug'da: urug' ijrochilari "top artistlar" va "o'xshash artistlar" boshida, urug' janrining mashhur treklari
+"mashhurlar" manbasida; keyingi fikr-mulohaza og'irliklarni odatdagidek so'ndiradi; foydalanuvchi sozlamalari
+(filtrlar) odatdagidek amal qiladi.
+
+Javobda `seed: { type, id, title }` (va eski klientlar uchun `seedTrackId`) qaytadi; klient manba nomini
+"To'lqin: {nom}" deb ko'rsatadi. Bepul dvigatel (radio) ham `track | artist | album` urug'ini qabul qiladi
+(`RADIO_SEED_TYPES`; albom — albom treklarining qo'shnilari, ijrochilari va janri).
 
 Doimiy "yoqmadi" ro'yxati radio, "Siz uchun" tavsiyalari, "Chunki siz tingladingiz" va Haftalik kashfiyotdan
 ham chiqarib tashlanadi.
@@ -173,10 +226,10 @@ ham chiqarib tashlanadi.
 
 | Kalit | Mazmuni |
 | --- | --- |
-| `oqim_access` | `premium` (standart) \| `tuning_premium` \| `all` — ommaviy kalit |
+| `oqim_access` | `premium` (standart) \| `tuning_premium` \| `all` — ommaviy kalit; to'lqin marshruti shu bo'yicha (`waveRoute`) |
 | `oqim_config` | `startBatchSize` 10, `batchSize` 8, `sessionTtlHours` 6, `maxPerArtistPerBatch` 2, `earlySkipSec` 30, `feedback.*` (signal og'irliklari), `seed` (urug' trek og'irliklari: artist 2, janr .8, kayfiyat .6, bucket .6), `weightDecay` .92, `adaptationStrength` 1, `unknownPenalty` .4, `jitter` .15, `familiarity.*` (manba aralashmalari, `excludeHeardDays`), `poolPerSource` 120, `activities.*` / `moods.*` (tempo va energiya oraliqlari, `moodSlugs`), `languages` (til kodlari, `instrumentalHintMin` .7), `relaxOrder`, `minMatches` 3 |
 | `audio_features_config` | `analyzeSeconds` 90, `bpmConfidenceMin` 0.3, `backfillBatch` 200 |
-| feature flag `listener.oqim` | Web va mobil klientda hero va amallarni yoqadi yoki o'chiradi |
+| feature flag `listener.oqim` | Web va mobil klientda hero va amallarni yoqadi yoki o'chiradi (o'chiq — to'lqin kirish nuqtalari faqat bepul dvigatelda) |
 
 ## Audio xususiyatlari (worker)
 
@@ -223,15 +276,16 @@ ham chiqarib tashlanadi.
 
 ## Testlar
 
-- API e2e: `apps/api/test/oqim.e2e-spec.ts` (13 ta: auth, IDOR, takrorlarsiz to'plamlar, dislike va erta skip
+- API e2e: `apps/api/test/oqim.e2e-spec.ts` (17 ta: auth, IDOR, takrorlarsiz to'plamlar, dislike va erta skip
   moslashuvi, doimiy dislike radio'dan ham chiqarilishi, filtrlar, yumshatish, uchala kirish rejimi va
-  `all_free_mode`, admin teglari va backfill, `source: 'oqim'`). `studio.e2e-spec.ts`: wizard teglari va
+  `all_free_mode`, admin teglari va backfill, `source: 'oqim'`, trek/artist/albom urug'lari va 404 lar, bepul radio
+  fallback (`source: 'radio'`, albom urug'i), `tuning_premium` da urug'li standart oqim). `studio.e2e-spec.ts`: wizard teglari va
   `GET /studio/moods`.
-- API unit: `oqim-ranking.spec.ts`.
+- API unit: `oqim-ranking.spec.ts` (shu jumladan `averageWeights`, `oqimStartSchema` urug' cheklovi, `waveRoute`/`waveSettings`).
 - Worker: `audio-features.spec.ts` (sintetik signallar bilan DSP), `test/audio-features.int-spec.ts` (haqiqiy
   ffmpeg, PG/Redis/S3 mock bilan vazifalar zanjiri), `job-contract.spec.ts`.
-- Web vitest: `components/oqim/oqim-store.test.ts`, `lib/api/mock/oqim.test.ts`. Mobil jest:
-  `src/__tests__/oqim.test.ts`.
+- Web vitest: `components/oqim/oqim-store.test.ts`, `components/oqim/wave.test.ts` (marshrut), `lib/api/mock/oqim.test.ts`.
+  Mobil jest: `src/__tests__/oqim.test.ts` (shu jumladan `createWave`), `social.test.ts` (radio davomi).
 
 ## Mock rejim
 

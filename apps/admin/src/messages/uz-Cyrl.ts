@@ -1917,7 +1917,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "access": "Кириш режими",
     "accessHint": "«Ҳамма бепул» режими ёқилса, амалда ҳаммага очиқ бўлади",
     "accessModes": {
-      "premium": "Фақат Premium",
+      "premium": "Фақат Premium (бепул — оддий радио-тўлқин)",
       "tuning_premium": "Бепул — стандарт оқим, созлаш Premium",
       "all": "Ҳаммага очиқ"
     },

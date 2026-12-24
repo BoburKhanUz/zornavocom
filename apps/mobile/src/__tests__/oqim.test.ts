@@ -6,6 +6,8 @@ import {
   oqimBatchSchema,
   oqimFeedbackResultSchema,
   playerEntitlementsSchema,
+  radioBatchSchema,
+  SOCIAL_ENDPOINTS,
   type OqimBatch,
   type TrackSummary,
 } from '@zornavo/shared';
@@ -18,8 +20,12 @@ import { createOqim, useOqim, type OqimPlayerState } from '@/oqim/core';
 import { OQIM_BUNDLES } from '@/oqim/i18n';
 import { oqimSummary, relaxedText } from '@/oqim/labels';
 import { setOqimMockState } from '@/oqim/mock';
+import { oqimSeedBody } from '@/oqim/api';
+import { createWave, waveLabelKey, waveSeedOf } from '@/oqim/wave';
+import { ALBUMS, ARTISTS } from '@/api/mock/data';
 
 jest.mock('@/api', () => ({ client: {} }));
+const EP_RADIO = SOCIAL_ENDPOINTS.radio;
 jest.mock('@/stores/auth', () => ({ useAuth: { getState: () => ({ status: 'guest' }) } }));
 
 async function setup() {
@@ -79,6 +85,24 @@ describe('oqim mock server ↔ @zornavo/shared kontrakti', () => {
     expect(b.tracks.map((t) => t.id)).not.toContain(seed.id);
     await expect(c.post(EP.feedback(b.sessionId), { trackId: seed.id, kind: 'complete' }, { auth: 'required', schema: oqimFeedbackResultSchema })).resolves.toMatchObject({ accepted: true });
     await expect(c.post(EP.start, { settings: DEF, seedTrackId: '00000000-0000-4000-8000-000000000000' }, { auth: 'required', schema: oqimBatchSchema })).rejects.toMatchObject({ code: 'TRACK_NOT_FOUND' });
+  });
+
+  it('artist / albom urug\'i: seed javobda, noma\'lum — 404, ikki urug\' — 400; bepul radio albom urug\'ini qabul qiladi', async () => {
+    const c = await setup();
+    const artist = ARTISTS[0]!;
+    const b = await c.post(EP.start, { settings: DEF, ...oqimSeedBody({ type: 'artist', id: artist.id }) }, { auth: 'required', schema: oqimBatchSchema });
+    expect(b.seed).toEqual({ type: 'artist', id: artist.id, title: artist.name });
+    expect(b.tracks[0]!.artists.map((a) => a.id)).toContain(artist.id);
+    const album = ALBUMS[0]!;
+    expect((await c.post(EP.start, { settings: DEF, seedAlbumId: album.id }, { auth: 'required', schema: oqimBatchSchema })).seed).toEqual({ type: 'album', id: album.id, title: album.title });
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    await expect(c.post(EP.start, { settings: DEF, seedArtistId: unknown }, { auth: 'required', schema: oqimBatchSchema })).rejects.toMatchObject({ code: 'ARTIST_NOT_FOUND' });
+    await expect(c.post(EP.start, { settings: DEF, seedAlbumId: unknown }, { auth: 'required', schema: oqimBatchSchema })).rejects.toMatchObject({ code: 'ALBUM_NOT_FOUND' });
+    await expect(c.post(EP.start, { settings: DEF, seedAlbumId: album.id, seedArtistId: artist.id }, { auth: 'required', schema: oqimBatchSchema })).rejects.toMatchObject({ statusCode: 400 });
+    const radio = await c.post(EP_RADIO, { seedType: 'album', seedId: album.id, limit: 20 }, { auth: 'required', schema: radioBatchSchema });
+    expect(radio.seed).toEqual({ type: 'album', id: album.id, title: album.title });
+    expect(oqimSeedBody()).toEqual({});
+    expect(oqimSeedBody({ type: 'track', id: 'x' })).toEqual({ seedTrackId: 'x' });
   });
 
   it('mos trek yo\'q — filtrlar yumshatiladi (relaxed)', async () => {
@@ -177,11 +201,11 @@ describe('oqim — mobil boshqaruv mantig\'i', () => {
     // Urug' hozir ijroda (boshqa kontekstda): navbatning qolgani almashtiriladi, joriy trek kaliti o'zgarmaydi.
     player.set({ index: 1, queue: [{ id: 't0', key: 'a' }, { id: 't9', key: 'b' }, { id: 't5', key: 'c' }] });
     const r = await o.startFromTrack(track(9), DEF as never);
-    expect(deps.start).toHaveBeenLastCalledWith(DEF, 't9');
+    expect(deps.start).toHaveBeenLastCalledWith(DEF, { type: 'track', id: 't9' });
     expect(r.count).toBe(2);
     expect(player.continueWith).toHaveBeenCalledWith([expect.objectContaining({ id: 't1' }), expect.objectContaining({ id: 't2' })], 'oqim:s9', 'T9');
     expect(player.getState().queue.map((q) => q.key)).toEqual(['a', 'b', 'wt1', 'wt2']);
-    expect(useOqim.getState()).toMatchObject({ sessionId: 's9', seedTrackId: 't9', starting: false });
+    expect(useOqim.getState()).toMatchObject({ sessionId: 's9', seedTrackId: 't9', starting: false, seed: { type: 'track', id: 't9', title: 'T9' } });
     // Urug' ijroda emas — urug' birinchi bo'lib ijro etiladi.
     player.set({ index: 0, queue: [{ id: 't3', key: 'z' }] });
     await o.startFromTrack(track(9), DEF as never);
@@ -218,5 +242,49 @@ describe('oqim — mobil boshqaruv mantig\'i', () => {
     const plain = blendSkyPalette('focus');
     const mixed = blendSkyPalette('focus', [hexToRgb('#be185d')]);
     expect(mixed[1][0]).toBeGreaterThan(plain[1][0]);
+  });
+});
+
+describe('to\'lqin — yagona marshrut (createWave)', () => {
+  const tr = (n: number) => ({ ...track(n) });
+  function make() {
+    const deps = {
+      oqim: { startFromTrack: jest.fn(async () => ({ count: 2 })), startFromSeed: jest.fn(async () => ({ count: 3 })) },
+      radio: { start: jest.fn(async (): Promise<string | null> => 'Seed') },
+    };
+    return { w: createWave(deps), deps };
+  }
+  const tuned = { ...DEF, moods: ['calm'] };
+  beforeEach(() => useOqim.setState({ settings: tuned as never, starting: false }));
+
+  it('mehmon — login, dvigatel chaqirilmaydi', async () => {
+    const { w, deps } = make();
+    expect(await w.start({ type: 'artist', id: 'a', title: 'A' }, { authed: false, canPlay: true, canTune: true })).toEqual({ route: 'login', started: false });
+    expect(deps.oqim.startFromSeed).not.toHaveBeenCalled();
+    expect(deps.radio.start).not.toHaveBeenCalled();
+  });
+
+  it('Premium — oqim foydalanuvchi sozlamasi bilan; tuning_premium (bepul) — standart sozlama', async () => {
+    const { w, deps } = make();
+    expect(await w.start({ type: 'album', id: 'b', title: 'B' }, { authed: true, canPlay: true, canTune: true })).toEqual({ route: 'oqim', started: true });
+    expect(deps.oqim.startFromSeed).toHaveBeenCalledWith({ type: 'album', id: 'b', title: 'B' }, tuned);
+    await w.start({ type: 'track', track: tr(4) }, { authed: true, canPlay: true, canTune: false });
+    expect(deps.oqim.startFromTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 't4' }), DEF);
+  });
+
+  it('premium rejimi (bepul) — bepul radio o\'sha urug\' bilan', async () => {
+    const { w, deps } = make();
+    expect(await w.start({ type: 'artist', id: 'a', title: 'A' }, { authed: true, canPlay: false, canTune: false })).toEqual({ route: 'radio', started: true });
+    expect(deps.radio.start).toHaveBeenCalledWith('artist', 'a');
+    expect(deps.oqim.startFromSeed).not.toHaveBeenCalled();
+    deps.radio.start.mockResolvedValueOnce(null);
+    expect((await w.start({ type: 'track', track: tr(1) }, { authed: true, canPlay: false, canTune: false })).started).toBe(false);
+    expect(useOqim.getState().starting).toBe(false);
+  });
+
+  it('yorliqlar 4 tilda; urug\'', () => {
+    for (const b of Object.values(OQIM_BUNDLES)) for (const k of ['fromTrack', 'fromArtist', 'fromAlbum', 'waveUpsell']) expect((b as Record<string, unknown>)[k]).toBeTruthy();
+    expect([waveLabelKey('track'), waveLabelKey('artist'), waveLabelKey('album')]).toEqual(['fromTrack', 'fromArtist', 'fromAlbum']);
+    expect(waveSeedOf({ type: 'track', track: tr(2) })).toEqual({ type: 'track', id: 't2', title: 'T2' });
   });
 });

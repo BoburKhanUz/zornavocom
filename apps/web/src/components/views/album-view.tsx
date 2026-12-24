@@ -10,6 +10,7 @@ import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero, Dot } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { ShareButton, ToggleChip } from '@/components/social/action-buttons';
+import { WaveButton } from '@/components/oqim/wave';
 import { useSaveAlbum } from '@/hooks/use-social';
 import type { AlbumDetail } from '@/lib/api/schemas';
 import { TrackList } from '@/components/track/track-list';
@@ -139,6 +140,7 @@ export function AlbumView({ id }: { id: string }) {
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
         <SaveAlbumButton album={data} />
+        <WaveButton target={{ type: 'album', id: data.id, title: data.title }} />
         <ShareButton target={{ type: 'album', id: data.id, title: data.title }} />
         <ReportButton targetType="album" targetId={data.id} className="ml-auto" />
       </ActionBar>

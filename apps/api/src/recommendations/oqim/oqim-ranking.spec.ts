@@ -1,8 +1,9 @@
-import { OQIM_CONFIG_DEFAULT, OQIM_DEFAULT_SETTINGS, oqimCapabilities, type OqimConfig, type OqimSettings } from '@zornavo/shared';
+import { OQIM_CONFIG_DEFAULT, OQIM_DEFAULT_SETTINGS, oqimCapabilities, oqimStartSchema, waveRoute, waveSettings, type OqimConfig, type OqimSettings } from '@zornavo/shared';
 import {
   activeGroups,
   adaptationScore,
   applyDeltas,
+  averageWeights,
   classify,
   feedbackDeltas,
   matchLanguages,
@@ -126,5 +127,34 @@ describe('oqim reyting', () => {
     expect(r.picked.map((p) => p.c.primaryArtistId)).toEqual(['S', 'Y', 'Z']);
     // Nol og'irlikli sozlama — hech narsa qo'shilmaydi.
     expect(seedDeltas(seed, { ...cfg, seed: { artist: 0, genre: 0, mood: 0, bucket: 0 } })).toEqual({});
+  });
+});
+
+describe('to\'lqin: urug\'lar va marshrut', () => {
+  it('averageWeights: albom treklari o\'rtachasi — umumiy kalit to\'liq, kam uchraydigani ulushiga mos', () => {
+    expect(averageWeights([])).toEqual({});
+    expect(averageWeights([{ 'a:X': 2, 'g:P': 0.8 }, { 'a:X': 2, 'g:Q': 0.8 }])).toEqual({ 'a:X': 2, 'g:P': 0.4, 'g:Q': 0.4 });
+  });
+
+  it('oqimStartSchema: ko\'pi bilan bitta urug\' (trek | artist | albom)', () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    expect(oqimStartSchema.safeParse({}).success).toBe(true);
+    expect(oqimStartSchema.safeParse({ seedArtistId: id }).success).toBe(true);
+    expect(oqimStartSchema.safeParse({ seedAlbumId: id }).success).toBe(true);
+    expect(oqimStartSchema.safeParse({ seedTrackId: id, seedAlbumId: id }).success).toBe(false);
+    expect(oqimStartSchema.safeParse({ seedArtistId: 'x' }).success).toBe(false);
+  });
+
+  it('waveRoute: mehmon — login; oqim huquqi — oqim; aks holda bepul radio', () => {
+    expect(waveRoute({ authed: false, canPlay: true })).toBe('login');
+    expect(waveRoute({ authed: true, canPlay: true })).toBe('oqim');
+    expect(waveRoute({ authed: true, canPlay: false })).toBe('radio');
+    // Rejimlar bo'yicha: premium (bepul) → radio; tuning_premium (bepul) → oqim, sozlashsiz; Premium → oqim + sozlash.
+    const free = (mode: 'premium' | 'tuning_premium' | 'all') => oqimCapabilities(mode, false);
+    expect(waveRoute({ authed: true, canPlay: free('premium').oqimCanPlay })).toBe('radio');
+    expect(waveRoute({ authed: true, canPlay: free('tuning_premium').oqimCanPlay })).toBe('oqim');
+    const tuned: OqimSettings = { ...OQIM_DEFAULT_SETTINGS, moods: ['calm'] };
+    expect(waveSettings(free('tuning_premium').oqimCanTune, tuned)).toEqual(OQIM_DEFAULT_SETTINGS);
+    expect(waveSettings(oqimCapabilities('premium', true).oqimCanTune, tuned)).toEqual(tuned);
   });
 });

@@ -73,7 +73,7 @@ export class OqimController {
     const caps = await this.access.requirePlay(user.id);
     if (!caps.oqimCanTune && !isDefaultOqimSettings(body.settings)) await this.access.requireTune(user.id);
     const viewer = await this.read.viewer(req, user);
-    return this.oqim.start(body.settings, body.limit, { ...viewer, userId: user.id }, body.seedTrackId);
+    return this.oqim.start(body.settings, body.limit, { ...viewer, userId: user.id }, { trackId: body.seedTrackId, artistId: body.seedArtistId, albumId: body.seedAlbumId });
   }
 
   @Throttle({ default: { limit: 60, ttl: 60_000 } })

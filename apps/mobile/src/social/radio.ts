@@ -1,4 +1,4 @@
-import type { TrackSummary } from '@zornavo/shared';
+import type { RadioSeedType, TrackSummary } from '@zornavo/shared';
 import { create } from 'zustand';
 
 /** Radio: navbat tugashiga yaqin (≤ LOW_WATER trek qolganda) keyingi to'plam avtomatik olinadi — cheksiz navbat. */
@@ -6,19 +6,21 @@ export const RADIO_LOW_WATER = 3;
 
 export interface RadioBatch {
   sessionId: string;
-  seed: { title: string };
+  seed: { type?: RadioSeedType; id?: string; title: string };
   tracks: TrackSummary[];
 }
 
 /** Pleyerning radio uchun kerakli qismi (testda soxta pleyer beriladi). */
 export interface RadioPlayer {
   getState(): { source: string | null; index: number; queue: { id: string }[] };
-  playQueue(tracks: TrackSummary[], source: string): Promise<void>;
+  playQueue(tracks: TrackSummary[], source: string, contextId: string): Promise<void>;
   append(tracks: TrackSummary[]): Promise<void>;
+  /** Joriy trek to'xtamaydi: keyingi navbat radio treklari bilan almashtiriladi (urug' trek ijroda bo'lsa). */
+  continueWith?(tracks: TrackSummary[], source: string, contextId: string): Promise<void>;
 }
 
 export interface RadioDeps {
-  start(seedType: 'track' | 'artist', seedId: string): Promise<RadioBatch>;
+  start(seedType: RadioSeedType, seedId: string): Promise<RadioBatch>;
   next(sessionId: string): Promise<RadioBatch>;
   player: RadioPlayer;
   label(title: string): string;
@@ -28,17 +30,26 @@ interface RadioState {
   sessionId: string | null;
   source: string | null;
   fetching: boolean;
+  /** Urug' — bepul "To'lqin" (trek/artist/albom). */
+  seed: { type: RadioSeedType; id: string; title: string } | null;
 }
-export const useRadio = create<RadioState>()(() => ({ sessionId: null, source: null, fetching: false }));
+export const useRadio = create<RadioState>()(() => ({ sessionId: null, source: null, fetching: false, seed: null }));
+export const radioContextId = (sid: string) => `radio:${sid}`;
 
 export function createRadio(deps: RadioDeps) {
   /** Radio boshlaydi; muvaffaqiyatda urug' nomini, bo'sh to'plamda `null` qaytaradi. */
-  async function start(seedType: 'track' | 'artist', seedId: string): Promise<string | null> {
+  async function start(seedType: RadioSeedType, seedId: string): Promise<string | null> {
     const batch = await deps.start(seedType, seedId);
     const source = deps.label(batch.seed.title);
-    useRadio.setState({ sessionId: batch.sessionId, source, fetching: false });
+    useRadio.setState({ sessionId: batch.sessionId, source, fetching: false, seed: { type: seedType, id: seedId, title: batch.seed.title } });
     if (batch.tracks.length === 0) return null;
-    await deps.player.playQueue(batch.tracks, source);
+    const ctx = radioContextId(batch.sessionId);
+    const p = deps.player.getState();
+    if (seedType === 'track' && p.queue[p.index]?.id === seedId && deps.player.continueWith) {
+      await deps.player.continueWith(batch.tracks.filter((t) => t.id !== seedId), source, ctx);
+    } else {
+      await deps.player.playQueue(batch.tracks, source, ctx);
+    }
     return batch.seed.title;
   }
 

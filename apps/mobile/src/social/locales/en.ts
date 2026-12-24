@@ -50,9 +50,6 @@ const en: Record<string, unknown> = {
   "moods": "Moods",
   "moodLabel": "Mood",
   "moodPlaylists": "Playlists",
-  "startRadio": "Start radio",
-  "radioStarted": "“{{title}}” radio started",
-  "radioFailed": "Couldn’t start the radio",
   "albums": "Albums",
   "people": "Following",
   "emptyAlbums": "No saved albums",
@@ -87,7 +84,6 @@ const en: Record<string, unknown> = {
   "shortLinkOpening": "Opening link…",
   "shortLinkInvalid": "This link is expired or invalid",
   "goHome": "Go home",
-  "radioSource": "“{{title}}” radio",
   "commentsOpen": "Comments",
   "playlistsFollowed": "Saved playlists",
   "discoverWeeklyShort": "Discover Weekly"

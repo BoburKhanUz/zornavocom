@@ -1,5 +1,6 @@
-import { OQIM_DEFAULT_SETTINGS, oqimCapabilities, oqimSettingsSchema, type OqimAccessMode, type OqimCapabilities, type OqimFilterGroup, type OqimSettings, type TrackSummary } from '@zornavo/shared';
+import { OQIM_DEFAULT_SETTINGS, oqimCapabilities, oqimSettingsSchema, type OqimAccessMode, type OqimCapabilities, type OqimFilterGroup, type OqimSettings, type TrackSummary, type WaveSeed } from '@zornavo/shared';
 import type { TransportResponse } from '@/api/client';
+import { ALBUMS, ARTISTS } from '@/api/mock/data';
 
 /**
  * Mock server uchun oqim marshrutlari (faqat mock rejim). Kirish rejimi web bilan bir xil kalitdan:
@@ -51,7 +52,7 @@ export interface OqimMockCtx {
 export function createOqimMock() {
   let seq = 0;
   const prefs = new Map<string, { settings: OqimSettings; updatedAt: string | null }>();
-  const sessions = new Map<string, { userId: string; settings: OqimSettings; seen: Set<string>; excluded: Set<string>; seed: TrackSummary | null }>();
+  const sessions = new Map<string, { userId: string; settings: OqimSettings; seen: Set<string>; excluded: Set<string>; seed: TrackSummary | null; near: { artistIds: string[]; albumId: string | null } | null; wave: WaveSeed | null }>();
   const dislikes = new Map<string, Map<string, string>>();
   const myDislikes = (u: string) => dislikes.get(u) ?? (dislikes.set(u, new Map()), dislikes.get(u)!);
   const isDefault = (s: OqimSettings) => !s.activity && s.familiarity === 'mixed' && !s.moods.length && !s.languages.length;
@@ -90,9 +91,9 @@ export function createOqimMock() {
     }
     const out: TrackSummary[] = [];
     // Urug' trek: shu artist, so'ng shu albom/feat. ijrochilari oldinda (haqiqiy og'irliklar — serverda).
-    const seed = s.seed;
+    const seed = s.near;
     const near = (t: TrackSummary) =>
-      !seed ? 0 : (t.artists.some((a) => a.id === seed.artists[0]?.id) ? 2 : 0) + (t.album && t.album.id === seed.album?.id ? 1 : 0) + (t.artists.some((a) => seed.artists.some((b) => b.id === a.id)) ? 0.5 : 0);
+      !seed ? 0 : (t.artists.some((a) => a.id === seed.artistIds[0]) ? 2 : 0) + (t.album && t.album.id === seed.albumId ? 1 : 0) + (t.artists.some((a) => seed.artistIds.includes(a.id)) ? 0.5 : 0);
     const shuffled = [...fresh].map((t) => ({ t, k: near(t) + Math.random() * 0.9 })).sort((x, y) => y.k - x.k).map((x) => x.t);
     for (const t of shuffled) {
       if (out.length >= limit) break;
@@ -100,7 +101,7 @@ export function createOqimMock() {
       out.push(t);
     }
     out.forEach((t) => s.seen.add(t.id));
-    return { sessionId: sid, settings: s.settings, tracks: out.map(mark), relaxed, seedTrackId: s.seed?.id ?? null };
+    return { sessionId: sid, settings: s.settings, tracks: out.map(mark), relaxed, seedTrackId: s.seed?.id ?? null, seed: s.wave };
   }
 
   /** `null` — oqim marshruti emas. */
@@ -148,13 +149,31 @@ export function createOqimMock() {
       const parsed = oqimSettingsSchema.safeParse(ctx.body.settings ?? {});
       if (!parsed.success) return error(400, 'VALIDATION_ERROR', 'Invalid settings');
       if (!isDefault(parsed.data) && !caps.oqimCanTune) return premiumRequired();
-      const seedId = typeof ctx.body.seedTrackId === 'string' ? ctx.body.seedTrackId : null;
+      const str = (k: string) => (typeof ctx.body[k] === 'string' ? (ctx.body[k] as string) : null);
+      const seedId = str('seedTrackId');
+      const artistId = str('seedArtistId');
+      const albumId = str('seedAlbumId');
+      if ([seedId, artistId, albumId].filter(Boolean).length > 1) return error(400, 'VALIDATION_ERROR', 'Only one seed');
       const seed = seedId ? (ctx.tracks.find((t) => t.id === seedId) ?? null) : null;
       if (seedId && !seed) return error(404, 'TRACK_NOT_FOUND', 'Track not found');
+      let near: { artistIds: string[]; albumId: string | null } | null = seed ? { artistIds: seed.artists.map((a) => a.id), albumId: seed.album?.id ?? null } : null;
+      let wave: WaveSeed | null = seed ? { type: 'track', id: seed.id, title: seed.title } : null;
+      if (artistId) {
+        const a = ARTISTS.find((x) => x.id === artistId);
+        if (!a) return error(404, 'ARTIST_NOT_FOUND', 'Artist not found');
+        near = { artistIds: [a.id], albumId: null };
+        wave = { type: 'artist', id: a.id, title: a.name };
+      }
+      if (albumId) {
+        const al = ALBUMS.find((x) => x.id === albumId);
+        if (!al) return error(404, 'ALBUM_NOT_FOUND', 'Album not found');
+        near = { artistIds: al.artists.map((a) => a.id), albumId: al.id };
+        wave = { type: 'album', id: al.id, title: al.title };
+      }
       prefs.set(uid, { settings: parsed.data, updatedAt: new Date().toISOString() });
       const sid = sessionUuid(++seq);
       // Urug' — joriy trek: to'plamga kirmaydi, lekin unga signal qabul qilinadi.
-      sessions.set(sid, { userId: uid, settings: parsed.data, seen: new Set(seed ? [seed.id] : []), excluded: new Set(seed ? [seed.id] : []), seed });
+      sessions.set(sid, { userId: uid, settings: parsed.data, seen: new Set(seed ? [seed.id] : []), excluded: new Set(seed ? [seed.id] : []), seed, near, wave });
       return json(200, batch(sid, 10, ctx.tracks, ctx.withLiked));
     }
     const s = b ? sessions.get(b) : undefined;

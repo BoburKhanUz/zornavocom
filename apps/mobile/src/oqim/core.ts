@@ -7,6 +7,8 @@ import {
   type OqimFilterGroup,
   type OqimSettings,
   type TrackSummary,
+  type WaveSeed,
+  type WaveSeedType,
 } from '@zornavo/shared';
 import { create } from 'zustand';
 
@@ -25,7 +27,7 @@ export interface OqimPlayerState {
 }
 export interface OqimPlayer {
   getState(): OqimPlayerState;
-  /** `seedTitle` — "Shu trekdan to'lqin" (manba nomi "To'lqin: {trek}"). */
+  /** `seedTitle` — to'lqin urug'i nomi (manba nomi "To'lqin: {nom}"). */
   playQueue(tracks: TrackSummary[], contextId: string, seedTitle?: string): Promise<void>;
   /** Joriy trek to'xtamaydi: undan keyingi navbat oqim treklari bilan almashtiriladi va kontekst oqimga o'tadi. */
   continueWith(tracks: TrackSummary[], contextId: string, seedTitle: string): Promise<void>;
@@ -35,7 +37,8 @@ export interface OqimPlayer {
   removeAt(index: number): Promise<void>;
 }
 export interface OqimDeps {
-  start(settings: OqimSettings, seedTrackId?: string): Promise<OqimBatch>;
+  /** Urug' — "To'lqin" (trek/artist/albom), ko'pi bilan bittasi. */
+  start(settings: OqimSettings, seed?: { type: WaveSeedType; id: string }): Promise<OqimBatch>;
   next(sid: string): Promise<OqimBatch>;
   feedback(sid: string, body: OqimFeedback): Promise<OqimFeedbackResult>;
   setDislike(trackId: string, on: boolean): Promise<unknown>;
@@ -50,6 +53,8 @@ interface OqimState {
   starting: boolean;
   /** Joriy sessiya urug' trekdan boshlanganmi ("Shu trekdan to'lqin"). */
   seedTrackId: string | null;
+  /** "To'lqin" urug'i — trek/artist/albom (oddiy start — null). */
+  seed: WaveSeed | null;
 }
 export const useOqim = create<OqimState>()(() => ({
   sessionId: null,
@@ -58,6 +63,7 @@ export const useOqim = create<OqimState>()(() => ({
   fetching: false,
   starting: false,
   seedTrackId: null,
+  seed: null,
 }));
 
 export function isOqimState(p: Pick<OqimPlayerState, 'playSource' | 'contextId'>): boolean {
@@ -72,7 +78,7 @@ export function createOqim(deps: OqimDeps) {
     useOqim.setState({ starting: true, settings });
     try {
       const batch = await deps.start(settings);
-      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: null });
+      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: null, seed: null });
       if (batch.tracks.length) await deps.player.playQueue(batch.tracks, oqimContextId(batch.sessionId));
       return { count: batch.tracks.length, relaxed: batch.relaxed };
     } finally {
@@ -87,14 +93,28 @@ export function createOqim(deps: OqimDeps) {
   async function startFromTrack(seed: TrackSummary, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
     useOqim.setState({ starting: true, settings });
     try {
-      const batch = await deps.start(settings, seed.id);
+      const batch = await deps.start(settings, { type: 'track', id: seed.id });
       const tracks = batch.tracks.filter((t) => t.id !== seed.id);
-      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: seed.id });
+      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: seed.id, seed: { type: 'track', id: seed.id, title: seed.title } });
       const ctx = oqimContextId(batch.sessionId);
       const p = deps.player.getState();
       if (p.queue[p.index]?.id === seed.id) await deps.player.continueWith(tracks, ctx, seed.title);
       else await deps.player.playQueue([seed, ...tracks], ctx, seed.title);
       return { count: tracks.length, relaxed: batch.relaxed };
+    } finally {
+      useOqim.setState({ starting: false });
+    }
+  }
+
+  /** "Artistdan / Albomdan to'lqin": oqim artist yoki albom atrofida (`seedArtistId` / `seedAlbumId`). */
+  async function startFromSeed(seed: WaveSeed & { type: 'artist' | 'album' }, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+    useOqim.setState({ starting: true, settings });
+    try {
+      const batch = await deps.start(settings, { type: seed.type, id: seed.id });
+      const s = batch.seed ?? seed;
+      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: null, seed: s });
+      if (batch.tracks.length) await deps.player.playQueue(batch.tracks, oqimContextId(batch.sessionId), s.title);
+      return { count: batch.tracks.length, relaxed: batch.relaxed };
     } finally {
       useOqim.setState({ starting: false });
     }
@@ -175,6 +195,6 @@ export function createOqim(deps: OqimDeps) {
     for (let i = s.queue.length - 1; i > s.index; i--) if (s.queue[i]!.id === trackId) await deps.player.removeAt(i);
   }
 
-  return { start, startFromTrack, topUp, observe, rejectCurrent, dislikeTrack };
+  return { start, startFromTrack, startFromSeed, topUp, observe, rejectCurrent, dislikeTrack };
 }
 export type OqimController = ReturnType<typeof createOqim>;

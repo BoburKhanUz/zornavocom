@@ -10,7 +10,8 @@ import { usePlayContext } from '@/components/cards/use-play-context';
 import { ReportButton } from '@/components/account/report-dialog';
 import { ActionBar, DetailHero } from '@/components/detail/detail-hero';
 import { usePageChrome } from '@/components/layout/page-chrome';
-import { RadioButton, ShareButton } from '@/components/social/action-buttons';
+import { ShareButton } from '@/components/social/action-buttons';
+import { WaveButton } from '@/components/oqim/wave';
 import { TrackList } from '@/components/track/track-list';
 import { MediaExtras } from '@/components/video/media-extras';
 import { VerifiedBadge } from '@/components/ui/badges';
@@ -133,7 +134,7 @@ export function ArtistView({ id }: { id: string }) {
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
         <FollowButton artist={data} />
-        <RadioButton seedType="artist" seedId={data.id} />
+        <WaveButton target={{ type: 'artist', id: data.id, title: data.name }} />
         <ShareButton target={{ type: 'artist', id: data.id, title: data.name }} />
         <ReportButton targetType="artist" targetId={data.id} className="ml-auto" />
       </ActionBar>

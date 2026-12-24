@@ -21,8 +21,7 @@ import { Text } from '@/components/ui/Text';
 import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { formatCount } from '@/lib/format';
-import { useSocialT } from '@/social/i18n';
-import { startRadioWithToast } from '@/social/radioRuntime';
+import { WaveButton } from '@/oqim/WaveButton';
 import { shareTarget } from '@/social/share';
 import { usePlayer } from '@/player';
 import { useAuth } from '@/stores/auth';
@@ -33,7 +32,6 @@ import { colors, radius } from '@/theme';
 export default function ArtistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
-  const { t: st } = useSocialT();
   const { t: ta } = useAccountT();
   const q = useArtist(id);
   const tracks = useVisibleTracks(q.data?.topTracks);
@@ -93,7 +91,7 @@ export default function ArtistScreen() {
       }
       actions={
         <>
-          <IconButton icon="radio-outline" label={st('startRadio')} color={colors.textSecondary} onPress={() => void startRadioWithToast('artist', a.id)} />
+          <WaveButton target={{ type: 'artist', id: a.id, title: a.name }} />
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('artist', a.id, a.name)} />
           <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('artist', a.id, a.name))} />
           <View style={styles.flex} />

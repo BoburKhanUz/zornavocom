@@ -166,7 +166,7 @@ describe('radio: cheksiz navbat', () => {
     return { radio, state, calls: () => calls };
   }
 
-  beforeEach(() => useRadio.setState({ sessionId: null, source: null, fetching: false }));
+  beforeEach(() => useRadio.setState({ sessionId: null, source: null, fetching: false, seed: null }));
 
   it('boshlaydi, oz qolganda davomini takrorlarsiz qo\'shadi', async () => {
     const h = harness();
@@ -180,6 +180,22 @@ describe('radio: cheksiz navbat', () => {
     const ids = h.state.queue.map((q) => q.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toHaveLength(10);
+  });
+
+  it('bepul to\'lqin: urug\' saqlanadi; urug\' trek ijroda bo\'lsa — to\'xtamaydi (continueWith)', async () => {
+    const h = harness();
+    await h.radio.start('album', 'b1');
+    expect(useRadio.getState().seed).toEqual({ type: 'album', id: 'b1', title: 'Seed' });
+    const continueWith = jest.fn(async () => undefined);
+    const state = { source: 'Albom' as string | null, index: 0, queue: [{ id: 't0' }] };
+    const r2 = createRadio({
+      start: async () => ({ sessionId: 's2', seed: { title: 'T0' }, tracks: [track(0), track(1), track(2)] }),
+      next: async () => ({ sessionId: 's2', seed: { title: 'T0' }, tracks: [] }),
+      label: (t) => `wave:${t}`,
+      player: { getState: () => state, playQueue: jest.fn(async () => undefined), append: async () => undefined, continueWith },
+    });
+    await r2.start('track', 't0');
+    expect(continueWith).toHaveBeenCalledWith([expect.objectContaining({ id: 't1' }), expect.objectContaining({ id: 't2' })], 'wave:T0', 'radio:s2');
   });
 
   it('foydalanuvchi boshqa narsa qo\'ysa — radio to\'xtaydi', async () => {

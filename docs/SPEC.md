@@ -207,9 +207,10 @@ Ishga tushganda platforma to’liq bepul (“hamma bepul” rejimi admin panelda
 | Premyeralarga erta kirish | Yo’q | Bor |
 | Crossfade va ekvalayzer | Oddiy | To’liq |
 | Ringtonlarni yuklab olish | Cheklangan | Cheksiz |
+| “To’lqin” (trek/artist/albomdan cheksiz oqim) | Asosiy to’lqin (radio dvigateli) | O’rganadigan to’lqin + chuqur sozlash (kayfiyat, mashg’ulot, til, tanishlik, “Yoqmadi”) |
 | Profilda Premium belgisi | Yo’q | Bor |
 
-Hamma uchun bepul: qo’shiq matnlari, pleylistlar, tavsiyalar, radio, uyqu taymeri, Wrapped.
+Hamma uchun bepul: qo’shiq matnlari, pleylistlar, tavsiyalar, asosiy to’lqin (radio), uyqu taymeri, Wrapped. To’lqinning o’rganadigan dvigateli va chuqur sozlash — Premium (`oqim_access`, batafsil: docs/OQIM.md).
 
 **Tariflar:** Individual, Duo (2 kishi), Oila (6 kishigacha, bitta to’lovchi va taklif qilingan a’zolar); Talaba keyingi bosqichda. Har bir tarifda oylik va yillik narx, sinov muddati va promo-kodlar. Narxlar admin panelda belgilanadi.
 
