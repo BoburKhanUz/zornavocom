@@ -10,6 +10,7 @@ import { PAYMENT_PROVIDERS, PLAN_CODES, AUDIO_QUALITIES } from '../enums';
 import {
   BILLING_PERIODS,
   BILLING_PROVIDERS,
+  PAYMENT_PURPOSES,
   PAYMENT_STATUSES,
   SUBSCRIPTION_MEMBER_ROLES,
   SUBSCRIPTION_MEMBER_STATUSES,
@@ -227,7 +228,7 @@ export const paymentViewSchema = z.object({
   id: uuid,
   status: z.enum(PAYMENT_STATUSES),
   provider: z.enum(BILLING_PROVIDERS),
-  purpose: z.enum(['subscription', 'ad_campaign', 'other']),
+  purpose: z.enum(PAYMENT_PURPOSES),
   kind: z.enum(['new', 'renewal', 'change']).nullable(),
   amountMinor: z.number().int().nonnegative(),
   refundedMinor: z.number().int().nonnegative(),

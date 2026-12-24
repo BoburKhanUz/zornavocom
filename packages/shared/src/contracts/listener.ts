@@ -257,6 +257,11 @@ export const streamGrantSchema = z.object({
    * true peak −1 dBTP dan oshmaydigan qilib cheklangan. null — o'lchanmagan.
    */
   gainDb: z.number().nullable().optional(),
+  /**
+   * Oqim himoyasi (presale): AES-128 kalit so'roviga `x-zn-key-token` sarlavhasida yuboriladigan qisqa muddatli token
+   * (foydalanuvchi + sessiya + trekka bog'langan). Bo'lmasa — kalit faqat sessiya bilan beriladi.
+   */
+  keyToken: z.object({ token: z.string(), expiresAt: iso }).optional(),
 });
 export type StreamGrant = z.infer<typeof streamGrantSchema>;
 
