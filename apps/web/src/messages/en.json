@@ -505,7 +505,9 @@
       "telegramReturning": "Returning to the app…",
       "telegramFailed": "No Telegram response found. Try again in the app.",
       "openApp": "Open the app"
-    }
+    },
+    "loginRequiredNotice": "Sign in or create an account to use ZoʻrNavo.",
+    "loginRequiredRedirecting": "Taking you to sign in…"
   },
   "mfa": {
     "title": "Two-step verification",

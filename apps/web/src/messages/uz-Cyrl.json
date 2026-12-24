@@ -505,7 +505,9 @@
       "telegramReturning": "Иловага қайтилмоқда…",
       "telegramFailed": "Telegram жавоби топилмади. Иловада қайта уриниб кўринг.",
       "openApp": "Иловани очиш"
-    }
+    },
+    "loginRequiredNotice": "ZoʻrNavo’дан фойдаланиш учун аккаунтингизга киринг ёки рўйхатдан ўтинг.",
+    "loginRequiredRedirecting": "Кириш саҳифасига ўтилмоқда…"
   },
   "mfa": {
     "title": "Икки босқичли текширув",

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetGuestAccessCache } from '@/lib/guest-access-server';
 import { PRIVATE_PATHS, SITEMAP_PATHS } from '@/lib/seo';
 import robots from './robots';
 import sitemap from './sitemap';
@@ -13,8 +14,24 @@ describe('robots.txt / sitemap.xml', () => {
     expect(rule.disallow).toEqual(expect.arrayContaining(['/library', '/settings', '/login']));
   });
 
-  it('sitemap: mutlaq URL, shaxsiy sahifa yo\'q, har biri mavjud sahifa', () => {
-    const items = sitemap();
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    resetGuestAccessCache();
+  });
+
+  it('sitemap: "faqat akkaunt bilan" rejimida faqat huquqiy sahifalar', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.zornavo.test');
+    vi.stubEnv('NEXT_PUBLIC_USE_MOCKS', 'false');
+    vi.stubEnv('USE_MOCKS', 'false');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ guest_access_web: false }), { status: 200 })));
+    const urls = (await sitemap()).map((i) => new URL(i.url).pathname);
+    expect(urls).toEqual(expect.arrayContaining(['/terms', '/privacy']));
+    for (const p of ['/', '/charts', '/search', '/genres', '/premium']) expect(urls).not.toContain(p);
+  });
+
+  it('sitemap: mutlaq URL, shaxsiy sahifa yo\'q, har biri mavjud sahifa', async () => {
+    const items = await sitemap();
     expect(items.length).toBe(SITEMAP_PATHS.length);
     for (const it of items) expect(it.url).toMatch(/^https?:\/\//);
     for (const { path } of SITEMAP_PATHS) {

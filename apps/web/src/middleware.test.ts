@@ -3,11 +3,11 @@ import { NextRequest } from 'next/server';
 import { buildCsp, config, middleware } from './middleware';
 
 describe('middleware — SEC2-N06', () => {
-  it('prefetch (RSC) so\'rovlari ham nonce\'li CSP oladi', () => {
+  it('prefetch (RSC) so\'rovlari ham nonce\'li CSP oladi', async () => {
     const req = new NextRequest(new URL('/search', 'https://zornavo.localhost'), {
       headers: { 'next-router-prefetch': '1', rsc: '1', purpose: 'prefetch' },
     });
-    const res = middleware(req);
+    const res = await middleware(req);
     expect(res.headers.get('content-security-policy')).toMatch(/script-src [^;]*'nonce-[^']+'/);
     expect(res.headers.get('content-security-policy')).toMatch(/frame-ancestors 'none'/);
   });

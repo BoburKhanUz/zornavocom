@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { AdPlayerOverlay } from '@/components/ads/ad-player-overlay';
+import { GuestGateScreen, useGuestGate } from '@/components/auth/guest-gate';
 import { LoginModal } from '@/components/auth/login-modal';
 import { MfaModal } from '@/components/auth/mfa-modal';
 import { FullPlayer } from '@/components/player/full-player';
@@ -39,6 +40,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const collapsed = useSettings((s) => s.sidebarCollapsed);
   const queueOpen = useUi((s) => s.queueOpen);
   const hasTrack = usePlayer((s) => s.index >= 0);
+  // "Faqat akkaunt bilan" rejimi: mehmonga hech qanday tinglovchi sahifasi ko'rsatilmaydi (huquqiy sahifalardan tashqari).
+  const gate = useGuestGate();
+  if (gate !== 'open') return <GuestGateScreen />;
 
   return (
     <MotionConfig reducedMotion="user">

@@ -12,6 +12,7 @@ import {
   revokeSessionsResultSchema,
   sessionSchema,
   AUTH_COOKIES,
+  LOGIN_REQUIRED_CODE,
   AUTH_HEADERS,
   AUTH_TRANSPORT_COOKIE,
   userMeSchema,
@@ -87,6 +88,19 @@ const currentLocale = () =>
  */
 let csrfFromResponse: string | null = null;
 
+/**
+ * API `401 LOGIN_REQUIRED` qaytardi: mehmon kirishi yopilgan (`guest_access_web = false`), klient esa hali eski
+ * sozlamani ko'rmoqda. GuestGate obuna bo'lib, ochiq sozlamalarni yangilaydi va kirish sahifasiga yuboradi.
+ */
+const loginRequiredListeners = new Set<() => void>();
+export function onLoginRequired(fn: () => void): () => void {
+  loginRequiredListeners.add(fn);
+  return () => loginRequiredListeners.delete(fn);
+}
+function notifyLoginRequired(): void {
+  for (const l of loginRequiredListeners) l();
+}
+
 /** CSRF tokeni sessiyaga bog'langan (API HMAC(sid)): klient uni yaratmaydi — cookie yoki auth javobidagi `csrfToken`. */
 export function rememberCsrfToken(json: unknown): void {
   if (json && typeof json === 'object' && typeof (json as { csrfToken?: unknown }).csrfToken === 'string')
@@ -94,7 +108,8 @@ export function rememberCsrfToken(json: unknown): void {
 }
 
 export function authHeaders(method: string): Record<string, string> {
-  const headers: Record<string, string> = { [AUTH_HEADERS.transport]: AUTH_TRANSPORT_COOKIE };
+  // `X-Client-Platform: web` — API "faqat akkaunt bilan" doirasini (guest_access_web) shundan aniqlaydi.
+  const headers: Record<string, string> = { [AUTH_HEADERS.transport]: AUTH_TRANSPORT_COOKIE, [AUTH_HEADERS.clientPlatform]: 'web' };
   if (method !== 'GET' && method !== 'HEAD') {
     const csrf = readCookie(AUTH_COOKIES.csrf) ?? csrfFromResponse;
     if (csrf) headers[AUTH_HEADERS.csrf] = csrf;
@@ -172,6 +187,7 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       const err = ApiError.from(await res.json().catch(() => null), res.status);
       // SEC2-N01: 2FA yoqilgan, sessiya hali tasdiqlanmagan — ilova 2FA oynasini ochadi.
       if (shouldSignalMfa(path, err.statusCode, err.code)) notifyMfaRequired();
+      if (err.code === LOGIN_REQUIRED_CODE) notifyLoginRequired();
       throw err;
     }
     if (!opts.schema || res.status === 204) return undefined as T;

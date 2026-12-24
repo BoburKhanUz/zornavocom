@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_COOKIES, AUTH_HEADERS, AUTH_TRANSPORT_COOKIE } from '@zornavo/shared';
-import { authHeaders, createHttpApi } from './http';
+import { authHeaders, createHttpApi, onLoginRequired } from './http';
 
 type Call = { url: string; init: RequestInit };
 
@@ -32,6 +32,27 @@ describe('web HTTP klienti — API auth kelishuvi', () => {
     expect(AUTH_COOKIES.csrf.startsWith('zn_')).toBe(false);
     expect(authHeaders('GET')[AUTH_HEADERS.csrf]).toBeUndefined();
     expect(authHeaders('GET')[AUTH_HEADERS.transport]).toBe(AUTH_TRANSPORT_COOKIE);
+  });
+
+  it('har so\'rovda X-Client-Platform: web (API mehmon doirasi)', async () => {
+    expect(authHeaders('GET')[AUTH_HEADERS.clientPlatform]).toBe('web');
+    expect(authHeaders('POST')[AUTH_HEADERS.clientPlatform]).toBe('web');
+    const api = createHttpApi('https://api.test');
+    await api.auth.requestPhoneOtp({ phone: '+998901234567' }).catch(() => undefined);
+    expect((calls[0]!.init.headers as Record<string, string>)['x-client-platform']).toBe('web');
+  });
+
+  it('401 LOGIN_REQUIRED — onLoginRequired tinglovchilari chaqiriladi', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ statusCode: 401, code: 'LOGIN_REQUIRED', message: 'kiring' }), { status: 401, headers: { 'Content-Type': 'application/json' } })),
+    );
+    const seen = vi.fn();
+    const off = onLoginRequired(seen);
+    const api = createHttpApi('https://api.test');
+    await expect(api.listener.publicSettings()).rejects.toMatchObject({ code: 'LOGIN_REQUIRED' });
+    expect(seen).toHaveBeenCalledTimes(1);
+    off();
   });
 
   it('captcha JSON body\'da captchaToken; X-Turnstile-Token yo\'q; transport doim cookie', async () => {

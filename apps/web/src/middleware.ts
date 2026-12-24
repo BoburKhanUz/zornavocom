@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { sentryDsnOrigin } from '@zornavo/shared';
 import { readServerRuntimeConfig } from '@/lib/runtime-config';
+import { hasSessionHint, isGuestOpenPath, loginPathFor } from '@/lib/guest-access';
+import { fetchGuestAccessWeb } from '@/lib/guest-access-server';
 
 const origin = (url: string | undefined) => {
   if (!url) return '';
@@ -70,9 +72,31 @@ export function buildCsp(nonce: string, isDev: boolean): string {
   return isDev ? csp : `${csp}; upgrade-insecure-requests`;
 }
 
-export function middleware(request: NextRequest) {
+/**
+ * "Faqat akkaunt bilan" (`guest_access_web = false`): mehmon (sessiya cookie'si yo'q) tinglovchi sahifasini ochsa —
+ * `/login?next=...` ga yo'naltiriladi; kirish/huquqiy sahifalar ochiq. Rejim yoqilganda tinglovchi sahifalari
+ * indekslanmaydi (`X-Robots-Tag: noindex`). Mock rejimida server API'ni so'ramaydi — klientdagi GuestGate hal qiladi.
+ */
+async function guestAccessClosed(): Promise<boolean> {
+  const config = readServerRuntimeConfig();
+  if (config.useMocks || !config.apiUrl) return false;
+  return !(await fetchGuestAccessWeb(config.apiUrl));
+}
+
+export async function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce, process.env.NODE_ENV !== 'production');
+  const { pathname, search } = request.nextUrl;
+  const open = isGuestOpenPath(pathname);
+  const closed = open ? false : await guestAccessClosed();
+
+  if (closed && !hasSessionHint(request.cookies)) {
+    const res = NextResponse.redirect(new URL(loginPathFor(pathname, search), request.url), 307);
+    res.headers.set('Content-Security-Policy', csp);
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    res.headers.set('Cache-Control', 'private, no-store');
+    return res;
+  }
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
@@ -80,6 +104,7 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
+  if (closed) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return response;
 }
 
