@@ -383,7 +383,7 @@ const uzCyrl: LocaleResource = {
   notifications: {
     // --- matnlar: apps/worker/src/notifications/templates.ts dan generatsiya (w18) ---
     new_release_title: "{{artist}}: янги релиз",
-    new_release_body: "«{{title}}» ZoʻrNavo'да чиқди. Ҳозир тингланг!",
+    new_release_body: "«{{title}}» ZoʻrNavo’да чиқди. Ҳозир тингланг!",
     new_follower_title: "Янги обуначи",
     new_follower_body: "Сизга янги обуначи қўшилди.",
     comment_reply_title: "Изоҳингизга жавоб",

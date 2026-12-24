@@ -1,4 +1,4 @@
-import { NOTIFICATION_TYPES, USER_NOTIFICATION_CHANNELS, type NotificationType } from '@zornavo/shared';
+import { USER_NOTIFICATION_CHANNELS, type NotificationType } from '@zornavo/shared';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,13 +10,12 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
+import { visibleNotificationTypes } from '@/features/notifications/preferenceTypes';
 import { useNotificationPreferences, useUpdateNotificationPreference } from '@/features/notifications/queries';
 import { useAuth } from '@/stores/auth';
 import { colors, radius } from '@/theme';
 
 type Channel = (typeof USER_NOTIFICATION_CHANNELS)[number];
-/** `system` turi o'chirilmaydi (API `NOTIFICATION_TYPE_LOCKED`) — alohida qulflangan qator. */
-export const EDITABLE_NOTIFICATION_TYPES = NOTIFICATION_TYPES.filter((x): x is Exclude<NotificationType, 'system'> => x !== 'system');
 
 /** Bildirishnoma sozlamalari: har tur uchun push/email (marketing — sukut bo'yicha o'chiq). */
 export default function NotificationSettingsScreen() {
@@ -24,6 +23,7 @@ export default function NotificationSettingsScreen() {
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
   const authed = useAuth((s) => s.status === 'authed');
+  const roles = useAuth((s) => s.user?.roles);
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreference();
   const enabled = (type: NotificationType, channel: Channel) => prefs.data?.find((p) => p.type === type && p.channel === channel)?.enabled ?? type !== 'marketing';
@@ -77,7 +77,7 @@ export default function NotificationSettingsScreen() {
                 </Text>
               ))}
             </View>
-            {EDITABLE_NOTIFICATION_TYPES.map((type) => {
+            {visibleNotificationTypes(roles).map((type) => {
               const label = t(`inbox.types_${type}`);
               return (
                 <View key={type} style={styles.row}>

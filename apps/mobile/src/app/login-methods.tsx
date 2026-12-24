@@ -158,7 +158,7 @@ export default function LoginMethodsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {header}
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text variant="caption" style={styles.hint}>
           {t('loginMethods.hint')}
         </Text>

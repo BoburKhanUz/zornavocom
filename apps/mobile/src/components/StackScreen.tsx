@@ -17,7 +17,7 @@ export function StackScreen({ title, children, right, refreshing, onRefresh, fal
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <IconButton icon="chevron-back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))} />
-        <Text variant="title" accessibilityRole="header" style={styles.title} numberOfLines={1}>
+        <Text variant="title" accessibilityRole="header" style={styles.title} numberOfLines={2}>
           {title}
         </Text>
         {right}

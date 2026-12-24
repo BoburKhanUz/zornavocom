@@ -263,3 +263,36 @@ describe('remoteControlsFor / rntpOptionsFor — reklama vaqtida tashqi tugmalar
     expect(locked.compactCapabilities).toEqual(['play', 'pause']);
   });
 });
+
+describe('player store — sekin prepare poygasi', () => {
+  it('kechikkan playQueue yangi tanlangan navbatni bosib ketmaydi', async () => {
+    const fe = fakeEngine();
+    let releaseSlow!: (v: string) => void;
+    const store = createPlayerStore({
+      engine: fe.engine,
+      prepare: (item) => (item.id === tracks[0]!.id ? new Promise<string>((r) => (releaseSlow = r)) : Promise.resolve(null)),
+    });
+    const slow = store.getState().playQueue([tracks[0]!], 0); // offline: shifr ochilmoqda
+    await store.getState().playQueue([tracks[1]!], 0); // foydalanuvchi boshqa trekni bosdi
+    releaseSlow('file:///tmp/a.m4a');
+    await slow;
+    expect(store.getState().queue.map((q) => q.id)).toEqual([tracks[1]!.id]);
+    expect(fe.names().filter((n) => n === 'setQueue')).toHaveLength(1);
+  });
+
+  it('prepare kutilayotganda navbat almashsa skipTo eski indeksga o‘tmaydi', async () => {
+    const fe = fakeEngine();
+    let release!: (v: string | null) => void;
+    let hold = false;
+    const store = createPlayerStore({ engine: fe.engine, prepare: () => (hold ? new Promise<string | null>((r) => (release = r)) : Promise.resolve(null)) });
+    await store.getState().playQueue(tracks, 0);
+    hold = true;
+    const jump = store.getState().skipTo(3);
+    hold = false;
+    await store.getState().playQueue([tracks[4]!, tracks[2]!], 0);
+    release(null);
+    expect(await jump).toBe(false);
+    expect(store.getState().index).toBe(0);
+    expect(store.getState().queue[0]!.id).toBe(tracks[4]!.id);
+  });
+});

@@ -118,6 +118,7 @@ function CommentRow({
           <PressableScale
             onPress={() => (authed ? like.mutate(!liked) : router.push('/login'))}
             style={styles.action}
+            hitSlop={4}
             accessibilityRole="button"
             accessibilityLabel={liked ? t('unlikeComment') : t('likeComment')}
             accessibilityState={{ selected: liked }}
@@ -127,7 +128,7 @@ function CommentRow({
             {count > 0 ? <Text variant="caption">{count}</Text> : null}
           </PressableScale>
           {!isReply && c.status === 'published' ? (
-            <PressableScale onPress={() => onReply(c)} style={styles.action} accessibilityRole="button">
+            <PressableScale onPress={() => onReply(c)} hitSlop={4} style={styles.action} accessibilityRole="button">
               <Text variant="caption" color={colors.textSecondary}>
                 {t('reply')}
               </Text>
@@ -137,7 +138,7 @@ function CommentRow({
           {authed ? <IconButton icon="ellipsis-horizontal" size={18} box={36} color={colors.textMuted} label={t('commentActions')} onPress={() => onMore(c)} /> : null}
         </View>
         {!isReply && c.replyCount > 0 ? (
-          <PressableScale onPress={() => setShowReplies((v) => !v)} style={styles.toggleReplies} accessibilityRole="button" accessibilityState={{ expanded: showReplies }}>
+          <PressableScale onPress={() => setShowReplies((v) => !v)} hitSlop={6} style={styles.toggleReplies} accessibilityRole="button" accessibilityState={{ expanded: showReplies }}>
             <Text variant="caption" color={colors.accent}>
               {showReplies ? t('hideReplies') : t('showReplies', { count: c.replyCount })}
             </Text>

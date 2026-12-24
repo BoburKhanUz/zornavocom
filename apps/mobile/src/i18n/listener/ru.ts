@@ -39,7 +39,7 @@ const ru: DeepStrings<ListenerTranslation> = {
     updated: 'Обновлено: {{date}}',
     empty: 'Чарт ещё не готов',
     emptyHint: 'Чарт появится здесь, когда накопятся прослушивания.',
-    new: 'Новинка',
+    new: 'Новый',
     up: 'Вверх на {{count}}',
     down: 'Вниз на {{count}}',
     same: 'Без изменений',

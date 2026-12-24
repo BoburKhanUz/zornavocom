@@ -80,14 +80,19 @@ export default function ArtistScreen() {
       refreshing={q.isRefetching}
       onRefresh={() => void q.refetch()}
       subtitle={
-        <View style={styles.subRow}>
-          {a.verified ? <Icon name="checkmark-circle" size={16} color={colors.accent} accessibilityLabel={t('common.verified')} /> : null}
-          <Text variant="caption">{t('artist.monthlyListeners', { value: formatCount(a.monthlyListeners, i18n.language) })}</Text>
-        </View>
+        <>
+          <View style={styles.subRow}>
+            {a.verified ? <Icon name="checkmark-circle" size={16} color={colors.accent} accessibilityLabel={t('common.verified')} /> : null}
+            <Text variant="caption">{t('artist.monthlyListeners', { value: formatCount(a.monthlyListeners, i18n.language) })}</Text>
+          </View>
+          {/* Obuna tugmasi alohida qatorda: amallar qatori 360pt ekranda sig'masdi (ijro tugmasi chetdan chiqib ketardi). */}
+          <View style={styles.followRow}>
+            <Button title={following ? t('artist.following') : t('artist.follow')} kind="secondary" size="sm" onPress={onFollow} icon={following ? 'checkmark' : undefined} />
+          </View>
+        </>
       }
       actions={
         <>
-          <Button title={following ? t('artist.following') : t('artist.follow')} kind="secondary" size="sm" onPress={onFollow} icon={following ? 'checkmark' : undefined} />
           <IconButton icon="radio-outline" label={st('startRadio')} color={colors.textSecondary} onPress={() => void startRadioWithToast('artist', a.id)} />
           <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('artist', a.id, a.name)} />
           <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('artist', a.id, a.name))} />
@@ -132,6 +137,7 @@ export default function ArtistScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  followRow: { flexDirection: 'row', marginTop: 6 },
   more: { alignSelf: 'center', marginTop: 4 },
   bio: { marginHorizontal: 16, padding: 18, borderRadius: radius.lg, backgroundColor: colors.surface, gap: 8 },
 });

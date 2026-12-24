@@ -148,7 +148,13 @@ export function createNativeEngine(): PlayerEngine {
     TrackPlayer.addEventListener(Event.PlaybackError, ({ message }) => emit({ type: 'error', message }));
   }
 
-  const ensure = () => (ready ??= doSetup());
+  // Muvaffaqiyatsiz sozlash (masalan Android 12+ da ilova fonda bo'lganda `setupPlayer` rad etiladi) keshlanmaydi —
+  // keyingi ijro urinishi qayta sozlaydi; aks holda pleyer sessiya oxirigacha ishlamay qolardi.
+  const ensure = () =>
+    (ready ??= doSetup().catch((e: unknown) => {
+      ready = null;
+      throw e;
+    }));
 
   return {
     setup: ensure,

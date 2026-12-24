@@ -84,6 +84,8 @@ export const useDownloads = create<DownloadsState>()((set, get) => ({
   async toggle(trackId) {
     const dl = getOfflineDownloads();
     if (!dl) throw new Error('OFFLINE_UNAVAILABLE');
+    // Ikki marta bosish (menyu + pleyer tugmasi): bir trek uchun parallel ikkinchi yuklash/litsenziya boshlanmaydi.
+    if (get().busy.includes(trackId)) throw new Error('OFFLINE_BUSY');
     set((s) => ({ busy: [...s.busy, trackId] }));
     try {
       if (get().ids.includes(trackId)) {

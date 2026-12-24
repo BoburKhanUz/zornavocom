@@ -31,13 +31,23 @@ export function LegalBanner() {
   const [dismissed, setDismissed] = useState<string[] | null>(null);
 
   useEffect(() => {
-    void Promise.resolve(kvStorage.getItem(DISMISS_KEY)).then((raw) => {
-      try {
-        setDismissed(raw ? (JSON.parse(raw) as string[]) : []);
-      } catch {
-        setDismissed([]);
-      }
-    });
+    let alive = true;
+    void Promise.resolve(kvStorage.getItem(DISMISS_KEY))
+      .then((raw) => {
+        let list: string[] = [];
+        try {
+          const parsed: unknown = raw ? JSON.parse(raw) : [];
+          // Buzilgan / eski formatdagi qiymat `.includes` da yiqitmasin.
+          if (Array.isArray(parsed)) list = parsed.filter((x): x is string => typeof x === 'string');
+        } catch {
+          list = [];
+        }
+        if (alive) setDismissed(list);
+      })
+      .catch(() => alive && setDismissed([]));
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const updates = useQuery({ queryKey: ['legal', 'updates', locale], queryFn: () => api.legal.updates(locale), staleTime: 3600_000, retry: false });

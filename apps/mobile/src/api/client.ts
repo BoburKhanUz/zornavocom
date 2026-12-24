@@ -96,12 +96,23 @@ export function createApiClient(opts: ApiClientOptions) {
     if (refreshing) return refreshing;
     refreshing = (async () => {
       try {
-        const res = await opts.transport({
-          method: 'POST',
-          path: '/auth/refresh',
-          body: { refreshToken: current.refreshToken },
-          headers: { ...(await opts.defaultHeaders?.()), 'Content-Type': 'application/json' },
-        });
+        // Kechikkan 401: boshqa so'rov tokenni allaqachon aylantirgan bo'lsa, eski refresh token qayta yuborilmaydi
+        // (aks holda server `REFRESH_TOKEN_REUSED` deb butun sessiyani bekor qiladi). Chiqib ketilgan bo'lsa — null.
+        const latest = await opts.tokenStore.get();
+        if (!latest) return null;
+        if (latest.refreshToken !== current.refreshToken) return latest;
+        let res: TransportResponse;
+        try {
+          res = await opts.transport({
+            method: 'POST',
+            path: '/auth/refresh',
+            body: { refreshToken: current.refreshToken },
+            headers: { ...(await opts.defaultHeaders?.()), 'Content-Type': 'application/json' },
+          });
+        } catch {
+          // Oflayn / timeout: sessiya saqlanadi, chaqiruvchi oddiy tarmoq xatosini oladi.
+          throw new ApiError(0, ERROR_CODES.network, 'Network request failed');
+        }
         if (res.status >= 200 && res.status < 300) {
           const tokens = toStoredTokens(parseRefreshTokens(res.body), now());
           await opts.tokenStore.set(tokens);
