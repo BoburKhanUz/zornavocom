@@ -7,7 +7,9 @@ ARG NODE_VERSION=22-alpine
 
 FROM node:${NODE_VERSION} AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && apk add --no-cache libc6-compat
+# pnpm — ildizdagi package.json `packageManager` bilan aynan bir xil versiya. corepack ishlatilmaydi: Node
+# image'idagi corepack imzo kalitlari eskirib qolsa `corepack prepare` "Cannot find matching keyid" bilan yiqiladi.
+RUN npm install -g pnpm@10.28.0 && apk add --no-cache libc6-compat
 WORKDIR /app
 
 FROM base AS deps
@@ -38,6 +40,10 @@ ENV NEXT_PUBLIC_SENTRY_DSN=${NEXT_PUBLIC_SENTRY_DSN} NEXT_PUBLIC_SENTRY_ENVIRONM
 RUN pnpm --filter @zornavo/admin... build
 
 FROM node:${NODE_VERSION} AS runner
+# npm/npx/corepack ish vaqtida kerak emas: Node image'iga qo'shilgan npm ichidagi bog'liqliklar (masalan cross-spawn)
+# Trivy'da CRITICAL beradi va hujum yuzasini kengaytiradi — runtime image'dan olib tashlaymiz.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 USE_MOCKS=false PORT=3002 HOSTNAME=0.0.0.0
 WORKDIR /app
 RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs

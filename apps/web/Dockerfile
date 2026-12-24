@@ -18,7 +18,9 @@ ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NEXT_TELEMETRY_DISABLED=1 \
     CI=1
-RUN corepack enable
+# pnpm — ildizdagi package.json `packageManager` bilan aynan bir xil versiya. corepack ishlatilmaydi: Node
+# image'idagi corepack imzo kalitlari eskirib qolsa `corepack prepare` "Cannot find matching keyid" bilan yiqiladi.
+RUN npm install -g pnpm@10.28.0
 WORKDIR /app
 
 # ---------------------------------------------------------------- prune
@@ -69,6 +71,11 @@ ENV NODE_ENV=production \
     GIT_SHA=${GIT_SHA} \
     NEXT_PUBLIC_USE_MOCKS=false
 WORKDIR /app
+
+# npm/npx/corepack ish vaqtida kerak emas: Node image'iga qo'shilgan npm ichidagi bog'liqliklar (masalan cross-spawn)
+# Trivy'da CRITICAL beradi va hujum yuzasini kengaytiradi — runtime image'dan olib tashlaymiz.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # Root bo'lmagan foydalanuvchi (CI shuni tekshiradi)
 RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs

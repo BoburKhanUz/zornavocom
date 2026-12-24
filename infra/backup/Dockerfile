@@ -46,9 +46,13 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl jq \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=fetch /out/wal-g /out/rclone /out/supercronic /out/age /out/age-keygen /usr/local/bin/
+# Bazaviy image'dagi gosu eski Go stdlib bilan yig'ilgan (Trivy CRITICAL) — setpriv asosidagi o'rinbosar bilan
+# almashtiriladi (entrypoint: `exec gosu postgres ...`). Pastdagi `gosu postgres true` uni build vaqtida tekshiradi.
+COPY --chmod=0755 backup/gosu-setpriv.sh /usr/local/bin/gosu
 COPY backup/scripts/ /opt/zornavo-backup/scripts/
 COPY backup/sql/ /opt/zornavo-backup/sql/
 COPY backup/crontab /opt/zornavo-backup/crontab
 RUN chmod 0755 /opt/zornavo-backup/scripts/*.sh \
- && wal-g --version && rclone version | sed -n 1p && supercronic -version && age --version
+ && wal-g --version && rclone version | sed -n 1p && supercronic -version && age --version \
+ && gosu postgres true && gosu nobody:nogroup true
 ENV PATH="/opt/zornavo-backup/scripts:${PATH}"

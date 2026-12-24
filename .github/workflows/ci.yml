@@ -193,8 +193,13 @@ jobs:
           for f in infra/prod/secrets/*.env.sops; do
             grep -q '^sops_version=' "$f" || { echo "::error file=$f::sops bilan shifrlanmagan!"; exit 1; }
           done
-          if git ls-files | grep -E '(^|/)\.env(\.[a-z]+)?$' | grep -vE '\.example$'; then
+          # .env.development — Next.js/Expo faqat dev rejimda o'qiydigan, ataylab commit qilingan maxfiy bo'lmagan
+          # standartlar (masalan USE_MOCKS=true). Ularga ruxsat, lekin ichida sir nomli o'zgaruvchi bo'lmasligi shart.
+          if git ls-files | grep -E '(^|/)\.env(\.[a-z]+)?$' | grep -vE '\.(example|development)$'; then
             echo "::error::Ochiq .env fayl git'da!"; exit 1
+          fi
+          if git ls-files -z '*.env.development' '.env.development' | xargs -0 -r grep -nHiE '^[^#]*(secret|token|password|passwd|private|_key|dsn)[^=]*='; then
+            echo "::error::.env.development faylida maxfiy qiymat bo'lishi mumkin!"; exit 1
           fi
 
       - name: Backup drill skripti (sintaksis)

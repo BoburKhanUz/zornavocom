@@ -16,7 +16,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 FROM base AS build
-RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+# pnpm — ildizdagi package.json `packageManager` bilan aynan bir xil versiya. corepack ishlatilmaydi: Node
+# image'idagi corepack imzo kalitlari eskirib qolsa `corepack prepare` "Cannot find matching keyid" bilan yiqiladi.
+RUN npm install -g pnpm@10.28.0 && pnpm --version
 WORKDIR /repo
 # 1) Faqat lockfile bilan paketlarni yuklab olish (kesh qatlami)
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -49,7 +51,14 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
  && cd /out-migrate && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma \
  && ./node_modules/.bin/prisma --version
 
-FROM base AS migrate
+# Ish vaqti uchun umumiy asos (migrate va runtime).
+FROM base AS node-runtime
+# npm/npx/corepack ish vaqtida kerak emas: Node image'iga qo'shilgan npm ichidagi bog'liqliklar (masalan cross-spawn)
+# Trivy'da CRITICAL beradi va hujum yuzasini kengaytiradi — runtime image'dan olib tashlaymiz.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
+FROM node-runtime AS migrate
 ENV NODE_ENV=production npm_config_cache=/tmp/.npm npm_config_update_notifier=false
 WORKDIR /app
 COPY --from=build /out-migrate /app
@@ -63,7 +72,7 @@ USER node
 ENTRYPOINT []
 CMD ["sh", "scripts/migrate.sh"]
 
-FROM base AS runtime
+FROM node-runtime AS runtime
 ENV NODE_ENV=production API_PORT=4000 npm_config_cache=/tmp/.npm npm_config_update_notifier=false
 WORKDIR /app
 # Fayllar root'ga tegishli va faqat o'qish uchun; jarayon root bo'lmagan `node` (uid 1000) foydalanuvchida.

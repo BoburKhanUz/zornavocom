@@ -30,7 +30,11 @@ case "${1:-start}" in
       pin=""
       [ -n "$cpu" ] && pin="taskset -c $cpu"
       (
-        set -a; . "$ENV_FILE"; set +a
+        # ENV_FILE ish vaqtida beriladi (.env yo'li) — shellcheck uni statik kuzata olmaydi.
+        set -a
+        # shellcheck source=/dev/null
+        . "$ENV_FILE"
+        set +a
         export API_PORT="$port"
         cd "$ROOT/apps/api"
         # shellcheck disable=SC2086

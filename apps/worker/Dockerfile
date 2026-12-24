@@ -18,7 +18,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 FROM base AS build
-RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+# pnpm — ildizdagi package.json `packageManager` bilan aynan bir xil versiya. corepack ishlatilmaydi: Node
+# image'idagi corepack imzo kalitlari eskirib qolsa `corepack prepare` "Cannot find matching keyid" bilan yiqiladi.
+RUN npm install -g pnpm@10.28.0 && pnpm --version
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 # Lockfile'dagi patchedDependencies (package.json -> pnpm.patchedDependencies) patch fayllarisiz `pnpm fetch`
@@ -46,6 +48,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
  && node -e "require('/out/node_modules/@prisma/client')"
 
 FROM base AS runtime
+# npm/npx/corepack ish vaqtida kerak emas: Node image'iga qo'shilgan npm ichidagi bog'liqliklar (masalan cross-spawn)
+# Trivy'da CRITICAL beradi va hujum yuzasini kengaytiradi — runtime image'dan olib tashlaymiz.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # ffmpeg/ffprobe (AAC, libx264, libwebp, loudnorm, chromaprint muxer), fpcalc (Chromaprint), DejaVu (PDF: o'zbek lotin/kirill),
 # clamd + freshclam (CLAMAV_MODE=ondemand). Paketning tizim xizmatlari (cron/logrotate, /etc/clamav sozlamalari) ishlatilmaydi:
