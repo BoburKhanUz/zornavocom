@@ -204,6 +204,9 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
       WEB_PUBLIC_URL: https://${DOMAIN:-zornavo.com}
+      # Leybl takliflari SMS'idagi havola (studio-labels inviteUrl). Berilmasa http://localhost:3001 ketardi.
+      STUDIO_ARTIST_URL: https://artist.${DOMAIN:-zornavo.com}
+      STUDIO_LABEL_URL: https://leybl.${DOMAIN:-zornavo.com}
       MAIL_TRANSPORT: queue
       # API productionda bularsiz ishga tushmaydi (apps/api/src/config).
       OTP_SECRET: ${OTP_SECRET:?}
@@ -297,6 +300,7 @@ services:
       WORKER_METRICS_PORT: "9464"
       API_PUBLIC_URL: https://api.${DOMAIN:-zornavo.com}
       PUBLIC_WEB_URL: https://${DOMAIN:-zornavo.com}
+      WEB_PUBLIC_URL: https://${DOMAIN:-zornavo.com}
       # HLS kalit URI: API /media/keys/:id (imzolangan sessiya bilan beriladi)
       HLS_KEY_URI_BASE: https://api.${DOMAIN:-zornavo.com}/media/keys/
       # Media kalitlari va SMS: API bilan bir xil shifrlash kalitlari (media_encryption_keys.key_enc)
