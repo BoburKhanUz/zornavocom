@@ -2,13 +2,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Search } from 'lucide-react';
-import { Badge, Button, Card, CardBody, DataTable, Field, Input, PageHeader, formatDateTime, toast, useDebounced, useStepUp } from '@zornavo/panel-ui';
+import { Badge, Button, Card, CardBody, DataTable, DateInput, Field, Input, PageHeader, formatDateTime, toast, useDebounced, useStepUp, zonedDayEndIso, zonedDayStartIso } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { opsApi, type AuditQuery } from '@/lib/api-ext/ops';
 import { errorText } from '@/lib/api-ext/error-text';
 
 const tone = (a: string) => (a.includes('ban') || a.includes('reject') ? 'danger' : a.includes('impersonate') || a.includes('payout') || a.includes('settings') ? 'warning' : 'neutral');
-const toIso = (d: string, end = false) => (d ? new Date(`${d}T${end ? '23:59:59' : '00:00:00'}Z`).toISOString() : undefined);
 
 /** Audit jurnali: serverda qidiruv (matn, amal prefiksi, sana oralig'i) va CSV eksport (step-up talab qilinadi). */
 export default function AuditPage() {
@@ -20,7 +19,7 @@ export default function AuditPage() {
   const [to, setTo] = useState('');
   const dq = useDebounced(text.trim(), 300);
   const da = useDebounced(action.trim(), 300);
-  const query: AuditQuery = { q: dq || undefined, action: da || undefined, from: toIso(from), to: toIso(to, true), limit: 500 };
+  const query: AuditQuery = { q: dq || undefined, action: da || undefined, from: zonedDayStartIso(from), to: zonedDayEndIso(to), limit: 500 };
   const q = useQuery({ queryKey: ['audit', query], queryFn: () => opsApi().audit(query) });
   const exportCsv = async () => {
     if (!(await stepUp('audit.export'))) return;
@@ -37,8 +36,8 @@ export default function AuditPage() {
         <CardBody className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label={t('common.search')}><Input value={text} maxLength={100} placeholder={t('xSecurity.auditSearchHint')} onChange={(e) => setText(e.target.value)} /></Field>
           <Field label={t('cols.action')}><Input className="font-mono" value={action} maxLength={100} placeholder="royalty." onChange={(e) => setAction(e.target.value)} /></Field>
-          <Field label={t('xSecurity.from')}><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field label={t('xSecurity.to')}><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field label={t('xSecurity.from')}><DateInput value={from} max={to || undefined} onChange={setFrom} /></Field>
+          <Field label={t('xSecurity.to')}><DateInput value={to} min={from || undefined} onChange={setTo} /></Field>
         </CardBody>
       </Card>
       <DataTable

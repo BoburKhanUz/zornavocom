@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BarChart3, Image as ImageIcon, Music, Pause, Play, Plus, Video } from 'lucide-react';
 import { LOCALES, type AdCampaign } from '@zornavo/shared';
-import { Badge, Button, Dialog, DialogContent, Field, Input, KpiCard, PageHeader, Select, StatusBadge, formatCompact, formatDate, formatPercent, toast } from '@zornavo/panel-ui';
+import { Badge, Button, Dialog, DialogContent, DateInput, Field, Input, KpiCard, PageHeader, Select, StatusBadge, formatCompact, formatDate, formatPercent, toast } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useResource, useUpdateRow } from '@/lib/hooks';
@@ -72,8 +72,8 @@ export default function AdsPage() {
             <Field label={t('cols.type')}><Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as AdCampaign['type'] })} options={(['video', 'audio', 'banner', 'player_cover'] as const).map((x) => ({ value: x, label: t(`ads.types.${x}`) }))} /></Field>
             <Field label={t('ads.frequency')} hint={t('ads.frequencyHint', { n: form.every || 'N' })}><Input inputMode="numeric" value={form.every} onChange={(e) => setForm({ ...form, every: e.target.value.replace(/\D/g, '') })} /></Field>
             <Field className="sm:col-span-2" label="URL" error={form.url.length > 8 && !urlOk ? t('validation.url') : undefined}><Input type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></Field>
-            <Field label={t('ads.start')}><Input type="date" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></Field>
-            <Field label={t('ads.end')} error={form.end && form.start && form.end <= form.start ? t('validation.invalid') : undefined}><Input type="date" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} /></Field>
+            <Field label={t('ads.start')}><DateInput value={form.start} onChange={(v) => setForm({ ...form, start: v })} /></Field>
+            <Field label={t('ads.end')} error={form.end && form.start && form.end <= form.start ? t('validation.invalid') : undefined}><DateInput value={form.end} min={form.start || undefined} onChange={(v) => setForm({ ...form, end: v })} /></Field>
           </div>
         </DialogContent>
       </Dialog>

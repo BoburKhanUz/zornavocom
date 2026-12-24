@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { presaleSalesDashboardSchema, presaleStudioViewSchema } from '@zornavo/shared';
-import { fromLocalInput, listenerWebOrigin, toLocalInput, validatePresaleForm } from './presale-api';
+import { zonedParts, zonedToIso } from '@zornavo/panel-ui';
+import { listenerWebOrigin, validatePresaleForm } from './presale-api';
 import { mockPresaleApi } from './presale-mock';
 
 const cfg = { priceMinUzs: 5_000, priceMaxUzs: 50_000, windowMinDays: 3, windowMaxDays: 30 };
@@ -22,11 +23,12 @@ describe('validatePresaleForm', () => {
   });
 });
 
-describe('datetime-local', () => {
-  it('ISO ↔ mahalliy qiymat (daqiqa aniqligida)', () => {
-    const v = '2026-12-31T20:30:00.000Z';
-    expect(fromLocalInput(toLocalInput(v))).toBe(v);
-    expect(fromLocalInput('xato')).toBe('');
+describe('presale sanalari — platforma vaqti (Asia/Tashkent), brauzer mintaqasidan qatʼi nazar', () => {
+  it('kiritilgan 19:00 saqlangach ham 19:00 koʻrinadi (00:00 emas)', () => {
+    const v = zonedToIso('2026-12-31', '19:00');
+    expect(v).toBe('2026-12-31T14:00:00.000Z');
+    expect(zonedParts(v)).toEqual({ date: '2026-12-31', time: '19:00' });
+    expect(zonedToIso('xato', '19:00')).toBe('');
   });
 });
 

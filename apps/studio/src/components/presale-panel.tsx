@@ -28,10 +28,11 @@ import {
   formatPercent,
   formatUzs,
   toast,
+  DateTimeInput,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage } from '@/lib/api';
-import { PRESALE_ELIGIBLE_RELEASE, fromLocalInput, getPresaleApi, listenerWebOrigin, toLocalInput, validatePresaleForm } from '@/lib/presale-api';
+import { PRESALE_ELIGIBLE_RELEASE, getPresaleApi, listenerWebOrigin, validatePresaleForm } from '@/lib/presale-api';
 
 const TONES: Record<PresaleStatus, 'neutral' | 'warning' | 'success' | 'danger' | 'info' | 'purple'> = {
   draft: 'neutral',
@@ -191,8 +192,8 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
   }, [c.windowMinDays]);
   const [price, setPrice] = useState(String(presale?.priceUzs ?? c.priceDefaultUzs));
   const [payMore, setPayMore] = useState(presale?.allowPayMore ?? true);
-  const [startsAt, setStartsAt] = useState(toLocalInput(presale?.startsAt ?? defaults.startsAt));
-  const [premiereAt, setPremiereAt] = useState(toLocalInput(presale?.premiereAt ?? defaults.premiereAt));
+  const [startsAt, setStartsAt] = useState(presale?.startsAt ?? defaults.startsAt);
+  const [premiereAt, setPremiereAt] = useState(presale?.premiereAt ?? defaults.premiereAt);
   const [previewTrackId, setPreviewTrackId] = useState<string>(presale?.previewTrackId ?? '');
   const [rights, setRights] = useState(presale?.rightsWarrantyAccepted ?? false);
   const [touched, setTouched] = useState(false);
@@ -201,13 +202,17 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
   }, [presale]);
 
   const priceUzs = Number(price.replace(/\D/g, ''));
-  const errors = validatePresaleForm({ priceUzs, startsAt: fromLocalInput(startsAt), premiereAt: fromLocalInput(premiereAt), rights }, c);
-  const show = (k: (typeof errors)[number]) => touched && errors.includes(k);
+  const errors = validatePresaleForm({ priceUzs, startsAt, premiereAt, rights }, c);
+  // Narx chegaradan tashqarida bo'lsa — darhol (yozish paytida) ko'rsatiladi va saqlash/yuborish bloklanadi;
+  // qolgan xatolar birinchi yuborishdan keyin.
+  const [priceTouched, setPriceTouched] = useState(false);
+  const show = (k: (typeof errors)[number]) => (touched || (k === 'price' && (priceTouched || price.trim() !== ''))) && errors.includes(k);
+  const priceInvalid = errors.includes('price');
   const body = {
     priceUzs,
     allowPayMore: payMore,
-    startsAt: fromLocalInput(startsAt),
-    premiereAt: fromLocalInput(premiereAt),
+    startsAt,
+    premiereAt,
     previewTrackId: previewTrackId || null,
     rightsWarrantyAccepted: rights,
   };
@@ -247,7 +252,15 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
       <CardHeader title={t('presale.title')} description={t('presale.introBody', { percent: c.commissionPercent })} />
       <CardBody className="grid gap-5 md:grid-cols-2">
         <Field label={t('presale.price')} hint={t('presale.priceHint', range)} error={show('price') ? t('presale.priceError', range) : undefined}>
-          <Input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d\s]/g, '').slice(0, 9))} />
+          <Input
+            inputMode="numeric"
+            value={price}
+            onChange={(e) => {
+              setPrice(e.target.value.replace(/[^\d\s]/g, '').slice(0, 9));
+              setPriceTouched(true);
+            }}
+            onBlur={() => setPriceTouched(true)}
+          />
         </Field>
         <label className="flex items-start justify-between gap-3 rounded-lg border border-line p-3 text-sm">
           <span>
@@ -257,14 +270,14 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
           <Switch checked={payMore} onCheckedChange={setPayMore} aria-label={t('presale.payMore')} />
         </label>
         <Field label={t('presale.startsAt')} error={show('startsAt') ? t('presale.startsError') : undefined}>
-          <Input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+          <DateTimeInput value={startsAt} onChange={setStartsAt} />
         </Field>
         <Field
           label={t('presale.premiereAt')}
           hint={t('presale.windowHint', windowVars)}
           error={show('premiereAt') || show('window') ? t('presale.windowError', windowVars) : undefined}
         >
-          <Input type="datetime-local" value={premiereAt} onChange={(e) => setPremiereAt(e.target.value)} />
+          <DateTimeInput value={premiereAt} onChange={setPremiereAt} />
         </Field>
         <Field label={t('presale.previewTrack')} hint={t('presale.previewHint', { seconds: c.previewSeconds })}>
           <Select
@@ -284,10 +297,18 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
           {labelName && <Callout tone="info">{t('presale.labelNote', { label: labelName })}</Callout>}
           <p className="text-xs text-fg-subtle">{t('presale.submitHint')}</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" loading={save.isPending} disabled={submit.isPending} onClick={() => save.mutate()}>
+            <Button
+              variant="secondary"
+              loading={save.isPending}
+              disabled={submit.isPending || priceInvalid}
+              onClick={() => {
+                setPriceTouched(true);
+                if (!priceInvalid) save.mutate();
+              }}
+            >
               {t('presale.saveDraft')}
             </Button>
-            <Button loading={submit.isPending} disabled={save.isPending} onClick={trySubmit}>
+            <Button loading={submit.isPending} disabled={save.isPending || priceInvalid} onClick={trySubmit}>
               <Send /> {t('presale.submit')}
             </Button>
           </div>

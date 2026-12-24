@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, Check, CheckCircle2, Cloud, CloudOff, Copy, Disc, Disc3, ImagePlus, Loader2, Plus, Trash2, Upload, UserRound, X } from 'lucide-react';
-import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseDetail, type ReleaseDraft, type ReleaseInput, type ReleaseType, OQIM_ACTIVITIES, type OqimActivity } from '@zornavo/shared';
+import { COVER_MIN_SIZE, CREDIT_ROLES, RELEASE_TYPES, isrcSchema, latnToCyrl, releaseInputSchema, type Credit, type CreditRole, type ReleaseDetail, type ReleaseDraft, type ReleaseInput, type ReleaseType, OQIM_ACTIVITIES, type OqimActivity, formatTime } from '@zornavo/shared';
 import {
   Avatar,
   Button,
@@ -32,6 +32,8 @@ import {
   readImageSize,
   type Step,
   toast,
+  DateInput,
+  todayIn,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { publisherOptions } from '@/lib/permissions';
@@ -87,7 +89,8 @@ interface UploadInfo {
 
 const STORAGE_KEY = 'zn.wizard.draft';
 const uid = () => Math.random().toString(36).slice(2, 10);
-const today = () => new Date().toISOString().slice(0, 10);
+/** Bugungi sana platforma vaqti (Asia/Tashkent) bo'yicha — UTC yoki brauzer mintaqasi emas. */
+const today = () => todayIn();
 
 const SERVER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Wizard holati serverdagi relizdan ochilganmi (qoralamani davom ettirish yoki rad etilganini tuzatish). */
@@ -456,7 +459,7 @@ export function ReleaseWizard() {
       )}
       {save.status === 'saved' && (
         <>
-          <Cloud className="size-3.5 text-emerald-400" /> {t('common.savedAt', { time: new Date(save.at!).toTimeString().slice(0, 5) })}
+          <Cloud className="size-3.5 text-emerald-400" /> {t('common.savedAt', { time: formatTime(save.at!) })}
         </>
       )}
       {save.status === 'error' && (
@@ -785,7 +788,7 @@ export function ReleaseWizard() {
                       <span className="block text-sm text-fg-muted">{m === 'asap' ? t('wizard.asapHint') : t('wizard.onDateHint')}</span>
                       {m === 'date' && s.scheduleMode === 'date' && (
                         <Field className="mt-3 max-w-xs" label={t('wizard.releaseDate')} error={showErr(5, 'date') ?? showErr(5, 'datePast')}>
-                          <Input type="date" min={today()} value={s.releaseDate} onChange={(e) => update({ releaseDate: e.target.value })} />
+                          <DateInput min={today()} value={s.releaseDate} onChange={(v) => update({ releaseDate: v })} />
                         </Field>
                       )}
                     </span>

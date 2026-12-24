@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CalendarClock, Send, XCircle } from 'lucide-react';
 import { LOCALES, PUSH_SEGMENTS, type Locale } from '@zornavo/shared';
-import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Segmented, Select, StatusBadge, Textarea, formatCompact, formatDateTime, formatPercent, toast } from '@zornavo/panel-ui';
+import { Badge, Button, Card, CardBody, CardHeader, DateTimeInput, Field, Input, PageHeader, Segmented, Select, StatusBadge, Textarea, formatCompact, formatDateTime, formatPercent, toast, todayIn } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { opsApi, type PushAudience } from '@/lib/api-ext/ops';
 import { errorText } from '@/lib/api-ext/error-text';
@@ -36,7 +36,7 @@ export default function NotificationsPage() {
     try {
       const api = opsApi();
       const c = await api.createPush({ name: name.trim() || title['uz-Latn'].trim().slice(0, 60), title, body, deepLink: deepLink || null, audience });
-      await api.schedulePush(c.id, mode === 'now' ? null : new Date(at).toISOString());
+      await api.schedulePush(c.id, mode === 'now' ? null : at);
       await qc.invalidateQueries({ queryKey: ['res', 'pushCampaigns'] });
       setTitle(empty()); setBody(empty()); setAt(''); setName(''); setDeepLink('');
       toast.success(mode === 'now' ? t('xOps.push.queued') : t('notifications.scheduled'));
@@ -76,7 +76,7 @@ export default function NotificationsPage() {
               <Field label={t('notifications.sendAt')}>
                 <div className="flex flex-col gap-2">
                   <Segmented label={t('notifications.sendAt')} value={mode} onChange={setMode} options={[{ value: 'now', label: t('notifications.now') }, { value: 'later', label: t('notifications.later') }]} />
-                  {mode === 'later' && <Input type="datetime-local" aria-label={t('notifications.sendAt')} value={at} onChange={(e) => setAt(e.target.value)} />}
+                  {mode === 'later' && <DateTimeInput aria-label={t('notifications.sendAt')} value={at} onChange={setAt} minDate={todayIn()} />}
                 </div>
               </Field>
             </div>

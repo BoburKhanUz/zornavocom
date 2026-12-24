@@ -110,7 +110,16 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
     "mainNav": "Асосий меню",
     "progress": "Босқичлар",
     "closeToast": "Билдиришномани ёпиш",
-    "notifications": "Билдиришномалар"
+    "notifications": "Билдиришномалар",
+    "datePlaceholder": "кк.оо.йййй",
+    "timePlaceholder": "сс:дд",
+    "time": "Вақт",
+    "calendar": "Календар",
+    "openCalendar": "Календарни очиш",
+    "prevMonth": "Олдинги ой",
+    "nextMonth": "Кейинги ой",
+    "weekdaysShort": "Ду,Се,Чо,Па,Жу,Ша,Як",
+    "platformTimeZone": "Тошкент вақти"
   },
   "validation": {
     "required": "Бу майдонни тўлдиринг",

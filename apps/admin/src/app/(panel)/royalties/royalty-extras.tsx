@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CircleDollarSign, PauseCircle, Plus, Unlock, XCircle } from 'lucide-react';
 import { REVENUE_SOURCES, type RoyaltyRevenueInputView } from '@zornavo/shared';
-import { Badge, Button, Card, CardHeader, ConfirmDialog, Dialog, DialogContent, EmptyState, Field, Input, Segmented, Select, Skeleton, StatusBadge, Textarea, formatDate, formatDateTime, formatNumber, formatUzs, toast, useStepUp, formatPercent } from '@zornavo/panel-ui';
+import { Badge, Button, Card, CardHeader, ConfirmDialog, Dialog, DialogContent, DateInput, EmptyState, Field, Input, Segmented, Select, Skeleton, StatusBadge, Textarea, formatDate, formatDateTime, formatNumber, formatUzs, toast, useStepUp, formatPercent, todayIn } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { gapsApi, type PickOption } from '@/lib/api-ext/gaps';
 import { minorToUzs } from '@/lib/api-ext/ops';
@@ -97,7 +97,7 @@ export function HoldsCard() {
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('open');
   const q = useQuery({ queryKey: ['royalty-holds', status], queryFn: () => gapsApi().holds(status) });
   const [open, setOpen] = useState(false);
-  const empty = { track: null as PickOption | null, validFrom: new Date().toISOString().slice(0, 10), validTo: '', reason: '' };
+  const empty = { track: null as PickOption | null, validFrom: todayIn(), validTo: '', reason: '' };
   const [f, setF] = useState(empty);
   const [resolve, setResolve] = useState<{ id: string; title: string; resolution: 'released' | 'forfeited' } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -173,8 +173,8 @@ export function HoldsCard() {
           <div className="grid gap-4">
             <Field label={t('xGaps.media.track')}><EntityPicker kind="track" value={f.track} onChange={(track) => setF({ ...f, track })} search={(s) => gapsApi().searchTracks(s)} placeholder={t('xGaps.common.searchTrack')} /></Field>
             <div className="grid grid-cols-2 gap-4">
-              <Field label={t('xGaps.royalty.validFrom')}><Input type="date" value={f.validFrom} onChange={(e) => setF({ ...f, validFrom: e.target.value })} /></Field>
-              <Field label={t('xGaps.royalty.validTo')} optionalLabel={t('common.optional')} error={!datesOk ? t('xGaps.banners.datesInvalid') : undefined}><Input type="date" value={f.validTo} min={f.validFrom} onChange={(e) => setF({ ...f, validTo: e.target.value })} /></Field>
+              <Field label={t('xGaps.royalty.validFrom')}><DateInput value={f.validFrom} onChange={(v) => setF({ ...f, validFrom: v })} /></Field>
+              <Field label={t('xGaps.royalty.validTo')} optionalLabel={t('common.optional')} error={!datesOk ? t('xGaps.banners.datesInvalid') : undefined}><DateInput value={f.validTo} min={f.validFrom || undefined} onChange={(v) => setF({ ...f, validTo: v })} /></Field>
             </div>
             <Field label={t('xGaps.common.reason')} error={f.reason && f.reason.trim().length < 3 ? t('xGaps.common.reasonMin', { n: 3 }) : undefined}><Textarea rows={2} maxLength={255} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
           </div>

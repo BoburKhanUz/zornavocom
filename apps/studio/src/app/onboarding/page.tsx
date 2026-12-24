@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { uzPhoneField } from '@/lib/phone';
 import { ClaimCard } from '@/components/claim-card';
 import { Docs, useDocs } from '@/components/docs-upload';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Building2, Check, Clock, Mic2, Send } from 'lucide-react';
 import { bankDetailsSchema, isApplicationPending } from '@zornavo/shared';
-import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, Field, Input, LocaleSwitcher, Skeleton, cn, formatDateTime, toast, validationText } from '@zornavo/panel-ui';
+import { BrandLockup, Button, Callout, Card, CardBody, CardHeader, DateInput, Field, Input, LocaleSwitcher, Skeleton, cn, formatDateTime, toast, todayIn, validationText } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage, getApi } from '@/lib/api';
 import { useSessionQueries } from '@/components/session';
@@ -60,7 +60,7 @@ function ArtistForm({ onDone, resubmitId }: { onDone: () => void; resubmitId?: s
       <Section n={1} title={t('onboarding.stepIdentity')}>
         <Field label={t('onboarding.stageName')} hint={t('onboarding.stageNameHint')} error={e.stageName?.message}><Input {...f.register('stageName')} autoFocus /></Field>
         <Field label={t('onboarding.realName')} error={e.realName?.message}><Input {...f.register('realName')} autoComplete="name" /></Field>
-        <Field label={t('onboarding.birthDate')} error={e.birthDate?.message}><Input type="date" {...f.register('birthDate')} autoComplete="bday" max={new Date().toISOString().slice(0, 10)} /></Field>
+        <Field label={t('onboarding.birthDate')} error={e.birthDate?.message}><Controller control={f.control} name="birthDate" render={({ field }) => <DateInput value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} name={field.name} max={todayIn()} />} /></Field>
         <Field label={t('onboarding.city')} optionalLabel={t('common.optional')}><Input {...f.register('city')} /></Field>
       </Section>
       <Section n={2} title={t('onboarding.stepDocs')}>

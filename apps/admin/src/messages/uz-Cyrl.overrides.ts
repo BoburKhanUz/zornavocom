@@ -3,6 +3,8 @@
  * Kalit — lug'at yo'li ('a.b.c'), qiymat — to'g'ri kirill matni. Qo'shgandan keyin: `pnpm --filter @zornavo/admin i18n:cyrl`.
  */
 export const cyrlOverrides: Record<string, string> = {
+  // Kalendar hafta kunlari — ikki harfli qisqartma (transliteratsiya "Ch" → "Ч" qiladi)
+  'common.weekdaysShort': 'Ду,Се,Чо,Па,Жу,Ша,Як',
   // CSV ustun nomlari va qiymatlari — lotincha qoladi
   'import.csvHint': 'Устунлар: release_title, artist, track_title, isrc, genre, language, explicit, release_date, audio_file, cover_file',
   // Mehmonlarga kirish: domen, API kodi, SEO atamalari va do'kon nomlari lotincha qoladi

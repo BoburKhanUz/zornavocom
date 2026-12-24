@@ -72,7 +72,7 @@ import {
   type StudioRingtoneUpdate,
   type StudioRingtoneSourceTrack,
 } from '@zornavo/shared';
-import { ApiRequestError, apiValidationText, createApiClient, publicEnv } from '@zornavo/panel-ui';
+import { ApiRequestError, apiValidationText, createApiClient, publicEnv, todayIn } from '@zornavo/panel-ui';
 import { MOCK_OTP, type Persona } from './mock-constants';
 import { gapsRealApi, platformFreeModeOf, type StudioGapsApi } from './api-gaps';
 import type { StudioMode } from './mode';
@@ -275,7 +275,7 @@ function realApi(): StudioApi {
     submitRelease: async (input, draftId) => {
       const id = await ensureServerDraft(draftId, input);
       if (!id) throw new ApiRequestError(400, 'VALIDATION_FAILED', 'primaryArtistId');
-      const futureDate = input.releaseDate > new Date().toISOString().slice(0, 10);
+      const futureDate = input.releaseDate > todayIn();
       await api.patch(
         `/studio/releases/${id}`,
         {

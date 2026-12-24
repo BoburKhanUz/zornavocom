@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, ListMusic, Plus, Search, Send, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, PageHeader, Skeleton, SortableList, StatusBadge, Textarea, cn, formatCompact, formatDateTime, formatDuration, toast } from '@zornavo/panel-ui';
+import { Badge, Button, Card, CardBody, CardHeader, DateTimeInput, EmptyState, Field, Input, PageHeader, Skeleton, SortableList, StatusBadge, Textarea, cn, formatCompact, formatDateTime, formatDuration, toast, todayIn } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
@@ -19,12 +19,12 @@ export default function PlaylistsPage() {
   const [search, setSearch] = useState('');
   const [when, setWhen] = useState('');
   const active = lists.data?.find((p) => p.id === activeId) ?? lists.data?.[0];
-  useEffect(() => { if (active) { setDraft(active); setWhen(active.publishAt?.slice(0, 16) ?? ''); } }, [active]);
+  useEffect(() => { if (active) { setDraft(active); setWhen(active.publishAt ?? ''); } }, [active]);
   const byId = useMemo(() => new Map((tracks.data ?? []).map((x) => [x.id, x])), [tracks.data]);
   const results = (tracks.data ?? []).filter((x) => !draft?.trackIds.includes(x.id) && `${x.title} ${x.artist}`.toLowerCase().includes(search.toLowerCase())).slice(0, 8);
   const save = async (status?: EditorialPlaylist['status']) => {
     if (!draft) return;
-    const next = { ...draft, status: status ?? draft.status, publishAt: status === 'published' ? new Date().toISOString() : status === 'scheduled' ? new Date(when).toISOString() : draft.publishAt };
+    const next = { ...draft, status: status ?? draft.status, publishAt: status === 'published' ? new Date().toISOString() : status === 'scheduled' ? when : draft.publishAt };
     await api.update('playlists', draft.id, next);
     qc.setQueryData<EditorialPlaylist[]>(['res', 'playlists'], (l) => l?.map((p) => (p.id === next.id ? next : p)));
     toast.success(status === 'scheduled' ? t('playlists.scheduled', { date: formatDateTime(next.publishAt!, locale) }) : t('playlists.saved'));
@@ -81,7 +81,7 @@ export default function PlaylistsPage() {
                 />
               ) : <EmptyState icon={<ListMusic />} title={t('playlists.emptyTracks')} />}
               <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-end">
-                <Field label={t('playlists.publishAt')} className="sm:w-60"><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
+                <Field label={t('playlists.publishAt')} className="sm:w-80"><DateTimeInput value={when} onChange={setWhen} minDate={todayIn()} /></Field>
                 <div className="flex flex-wrap gap-2 sm:ml-auto">
                   <Button variant="ghost" onClick={() => void save()}>{t('common.save')}</Button>
                   <Button variant="secondary" disabled={!when || Date.parse(when) < Date.now()} onClick={() => void save('scheduled')}><CalendarClock /> {t('playlists.schedule')}</Button>

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ExternalLink, ImagePlus, Plus } from 'lucide-react';
 import { LOCALES, type HomeBanner, type Locale } from '@zornavo/shared';
-import { Badge, Button, Checkbox, Dialog, DialogContent, Field, Input, LOCALE_LABELS, PageHeader, Progress, Switch, formatDate, toast } from '@zornavo/panel-ui';
+import { Badge, Button, Checkbox, Dialog, DialogContent, DateInput, Field, Input, LOCALE_LABELS, PageHeader, Progress, Switch, formatDate, toast, todayIn } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useInvalidate, useUpdateRow } from '@/lib/hooks';
@@ -12,7 +12,7 @@ import { ResourceTable } from '@/components/resource-table';
 import { BANNER_TARGET, bannerImageError, bannerTarget } from '@/lib/banner-form';
 
 type BannerRow = HomeBanner & { imageUrl?: string | null; imageAssetId?: string | null };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIn();
 
 export default function BannersPage() {
   const { t, locale } = useT();
@@ -132,8 +132,8 @@ function CreateBannerDialog({ open, onClose }: { open: boolean; onClose: () => v
             <Input value={f.targetUrl} placeholder="zornavo://playlist/…" onChange={(e) => setF({ ...f, targetUrl: e.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-4">
-            <Field label={t('xGaps.banners.startsAt')}><Input type="date" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} /></Field>
-            <Field label={t('xGaps.banners.endsAt')} optionalLabel={t('common.optional')} error={!datesOk ? t('xGaps.banners.datesInvalid') : undefined}><Input type="date" value={f.endsAt} min={f.startsAt} onChange={(e) => setF({ ...f, endsAt: e.target.value })} /></Field>
+            <Field label={t('xGaps.banners.startsAt')}><DateInput value={f.startsAt} onChange={(v) => setF({ ...f, startsAt: v })} /></Field>
+            <Field label={t('xGaps.banners.endsAt')} optionalLabel={t('common.optional')} error={!datesOk ? t('xGaps.banners.datesInvalid') : undefined}><DateInput value={f.endsAt} min={f.startsAt || undefined} onChange={(v) => setF({ ...f, endsAt: v })} /></Field>
           </div>
           <Field label={t('xGaps.banners.image')} hint={t('xGaps.banners.imageHint')} error={imgErr ? t(`xGaps.banners.${imgErr}`) : undefined}>
             <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-fg-muted hover:border-accent/50">

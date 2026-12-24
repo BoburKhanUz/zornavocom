@@ -20,6 +20,7 @@ export const commonUz = {
     changedFrom: 'oldingi davrga nisbatan', vsPrevious: 'oldingi davrga nisbatan', perPage: '{count} ta', page: 'Sahifa {page} / {total}', notAvailable: 'Mavjud emas',
     showTable: "Jadval koʻrinishi", showChart: "Grafik koʻrinishi", account: 'Hisob', profile: 'Profil', help: 'Yordam', comingSoon: 'Tez orada', keyboardShortcuts: 'Klaviatura yorliqlari',
     dismiss: 'Yopish', deleted: "Oʻchirildi", updated: 'Yangilandi', created: 'Yaratildi', unsavedChanges: "Saqlanmagan oʻzgarishlar bor", discard: 'Bekor qilish', mainNav: 'Asosiy menyu', progress: 'Bosqichlar', closeToast: 'Bildirishnomani yopish', notifications: 'Bildirishnomalar',
+    datePlaceholder: 'kk.oo.yyyy', timePlaceholder: 'ss:dd', time: 'Vaqt', calendar: 'Kalendar', openCalendar: 'Kalendarni ochish', prevMonth: 'Oldingi oy', nextMonth: 'Keyingi oy', weekdaysShort: 'Du,Se,Ch,Pa,Ju,Sh,Ya', platformTimeZone: 'Toshkent vaqti',
   },
   validation: {
     required: "Bu maydonni toʻldiring", phone: "Telefon raqam +998 XX XXX XX XX koʻrinishida boʻlsin", code6: "Kod 6 ta raqamdan iborat boʻlsin", email: "Email manzil notoʻgʻri",
@@ -93,6 +94,7 @@ export const commonRu: DeepStrings<CommonMessages> = {
     mockBanner: 'Режим демо-данных — API не подключён', changedFrom: 'к предыдущему периоду', vsPrevious: 'к предыдущему периоду', perPage: '{count}', page: 'Страница {page} из {total}',
     notAvailable: 'Недоступно', showTable: 'Таблица', showChart: 'График', account: 'Аккаунт', profile: 'Профиль', help: 'Помощь', comingSoon: 'Скоро', keyboardShortcuts: 'Горячие клавиши',
     dismiss: 'Закрыть', deleted: 'Удалено', updated: 'Обновлено', created: 'Создано', unsavedChanges: 'Есть несохранённые изменения', discard: 'Отменить', mainNav: 'Основное меню', progress: 'Этапы', closeToast: 'Закрыть уведомление', notifications: 'Уведомления',
+    datePlaceholder: 'дд.мм.гггг', timePlaceholder: 'чч:мм', time: 'Время', calendar: 'Календарь', openCalendar: 'Открыть календарь', prevMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц', weekdaysShort: 'Пн,Вт,Ср,Чт,Пт,Сб,Вс', platformTimeZone: 'Время Ташкента',
   },
   validation: {
     required: 'Заполните это поле', phone: 'Номер в формате +998 XX XXX XX XX', code6: 'Код состоит из 6 цифр', email: 'Неверный email', min: 'Минимум {min} символов',
@@ -159,6 +161,7 @@ export const commonEn: DeepStrings<CommonMessages> = {
     mockBanner: 'Sample data mode — API not connected', changedFrom: 'vs previous period', vsPrevious: 'vs previous period', perPage: '{count}', page: 'Page {page} of {total}',
     notAvailable: 'Not available', showTable: 'Table view', showChart: 'Chart view', account: 'Account', profile: 'Profile', help: 'Help', comingSoon: 'Coming soon',
     keyboardShortcuts: 'Keyboard shortcuts', dismiss: 'Dismiss', deleted: 'Deleted', updated: 'Updated', created: 'Created', unsavedChanges: 'You have unsaved changes', discard: 'Discard', mainNav: 'Main navigation', progress: 'Steps', closeToast: 'Close notification', notifications: 'Notifications',
+    datePlaceholder: 'dd.mm.yyyy', timePlaceholder: 'hh:mm', time: 'Time', calendar: 'Calendar', openCalendar: 'Open calendar', prevMonth: 'Previous month', nextMonth: 'Next month', weekdaysShort: 'Mo,Tu,We,Th,Fr,Sa,Su', platformTimeZone: 'Tashkent time',
   },
   validation: {
     required: 'This field is required', phone: 'Use the format +998 XX XXX XX XX', code6: 'The code has 6 digits', email: 'Invalid email address', min: 'At least {min} characters',
