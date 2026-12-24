@@ -41,3 +41,4 @@ export * from './security';
 export * from './components/brand';
 export * from './components/not-found';
 export * from './components/recovery-codes';
+export * from './components/step-up-form';

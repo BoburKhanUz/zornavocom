@@ -9,7 +9,7 @@ import { Button } from './button';
 import { Callout } from './states';
 import { Checkbox } from './checkbox';
 import { OtpInput } from './otp-input';
-import { toast } from './feedback';
+import { toast } from 'sonner';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 

@@ -184,13 +184,33 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-export default function CabinetLayout({ children }: { children: ReactNode }) {
+/**
+ * Qayta tasdiqlash: 2FA o'chiq akkaunt — SMS kod; 2FA yoqilgan — autentifikator kodi (API bunday akkauntda SMS'ni
+ * `STEP_UP_REQUIRES_TOTP` bilan rad etadi) yoki "Tiklash kodi bilan tasdiqlash" — bir martalik zaxira kod.
+ */
+function StepUp({ children }: { children: ReactNode }) {
   const api = getApi();
+  const { ctx } = useSession();
+  const totp = ctx.totpEnabled;
+  return (
+    <StepUpProvider
+      method={totp ? 'totp' : 'sms'}
+      mock={publicEnv.useMocks}
+      onRequest={totp ? undefined : () => void api.requestStepUpSms().catch(() => undefined)}
+      verify={(code, action) => api.stepUp(code, action, totp ? 'totp' : 'sms')}
+      verifyRecovery={totp ? (code, action) => api.stepUp(code, action, 'recovery') : undefined}
+    >
+      {children}
+    </StepUpProvider>
+  );
+}
+
+export default function CabinetLayout({ children }: { children: ReactNode }) {
   return (
     <SessionGate>
-      <StepUpProvider method="sms" mock={publicEnv.useMocks} onRequest={() => void api.requestStepUpSms().catch(() => undefined)} verify={(code, action) => api.stepUp(code, action)}>
+      <StepUp>
         <Shell>{children}</Shell>
-      </StepUpProvider>
+      </StepUp>
     </SessionGate>
   );
 }

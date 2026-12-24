@@ -64,6 +64,9 @@ export const commonUz = {
   stepUp: {
     title: 'Shaxsingizni tasdiqlang', description: "Bu muhim amal. Davom etish uchun autentifikator ilovasidagi 6 xonali kodni kiriting.", descriptionSms: "Davom etish uchun telefoningizga yuborilgan SMS kodni kiriting.",
     code: 'Tasdiqlash kodi', confirm: 'Tasdiqlash va davom etish', failed: "Kod noto'g'ri, qayta urinib ko'ring", mockHint: 'Namuna rejim: istalgan 6 xonali kod',
+    useRecovery: 'Tiklash kodi bilan tasdiqlash', useTotp: 'Autentifikator kodi bilan tasdiqlash', useSms: 'SMS kod bilan tasdiqlash',
+    descriptionRecovery: "Autentifikator qo'lingizda bo'lmasa, 2FA yoqilganda saqlab qo'ygan zaxira (tiklash) kodlaringizdan birini kiriting. Har bir kod faqat bir marta ishlaydi.",
+    recoveryFailed: "Kod noto'g'ri yoki allaqachon ishlatilgan", mockHintRecovery: "Namuna rejim: Sozlamalarda berilgan zaxira kodlardan birini kiriting",
   },
   notFound: { title: 'Sahifa topilmadi', body: "Havola eskirgan yoki sahifa ko'chirilgan bo'lishi mumkin.", home: 'Bosh sahifaga' },
   idle: {
@@ -132,6 +135,9 @@ export const commonRu: DeepStrings<CommonMessages> = {
   stepUp: {
     title: 'Подтвердите личность', description: 'Это важное действие. Для продолжения введите 6-значный код из приложения-аутентификатора.', descriptionSms: 'Для продолжения введите код из SMS.',
     code: 'Код подтверждения', confirm: 'Подтвердить и продолжить', failed: 'Неверный код, попробуйте снова', mockHint: 'Демо-режим: любой 6-значный код',
+    useRecovery: 'Подтвердить кодом восстановления', useTotp: 'Подтвердить кодом из приложения', useSms: 'Подтвердить SMS-кодом',
+    descriptionRecovery: 'Если приложения-аутентификатора нет под рукой, введите один из резервных кодов (кодов восстановления), сохранённых при включении 2FA. Каждый код работает только один раз.',
+    recoveryFailed: 'Неверный или уже использованный код', mockHintRecovery: 'Демо-режим: введите один из резервных кодов, выданных в настройках',
   },
   notFound: { title: 'Страница не найдена', body: 'Ссылка могла устареть, или страница была перемещена.', home: 'На главную' },
   idle: { title: 'Сессия скоро завершится', body: 'Вы были неактивны. В целях безопасности выход произойдёт через {sec} с.', stay: 'Продолжить', logout: 'Выйти сейчас' },
@@ -194,6 +200,9 @@ export const commonEn: DeepStrings<CommonMessages> = {
   stepUp: {
     title: 'Confirm it’s you', description: 'This is a sensitive action. Enter the 6-digit code from your authenticator app to continue.', descriptionSms: 'Enter the code we texted you to continue.',
     code: 'Verification code', confirm: 'Confirm and continue', failed: 'Wrong code, try again', mockHint: 'Sample mode: any 6-digit code',
+    useRecovery: 'Confirm with a recovery code', useTotp: 'Confirm with an authenticator code', useSms: 'Confirm with an SMS code',
+    descriptionRecovery: "If you don't have your authenticator app, enter one of the backup (recovery) codes you saved when turning on 2FA. Each code works only once.",
+    recoveryFailed: 'Wrong or already used code', mockHintRecovery: 'Sample mode: enter one of the backup codes issued in Settings',
   },
   notFound: { title: 'Page not found', body: 'The link may be outdated or the page has moved.', home: 'Go to home' },
   idle: { title: 'Your session is about to end', body: "You've been inactive for a while. For security you'll be signed out in {sec} seconds.", stay: 'Stay signed in', logout: 'Sign out now' },

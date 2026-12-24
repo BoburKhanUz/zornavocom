@@ -6,6 +6,7 @@
 import { draftPatchBody, forgetTrackIds, rememberTrackIds, serverTrackId } from './draft-sync';
 import { z } from 'zod';
 import {
+  type StepUpRequest,
   contractDetailSchema,
   fanCommentSchema,
   labelArtistSchema,
@@ -89,6 +90,17 @@ export interface LoginOutcome {
 const loginOutcomeSchema = z.object({ mfaRequired: z.boolean().optional() }).passthrough();
 const loginOutcome = (r: z.infer<typeof loginOutcomeSchema>): LoginOutcome => ({ mfaRequired: r.mfaRequired === true });
 
+/** Step-up omili: SMS kod, autentifikator kodi yoki 2FA zaxira (tiklash) kodi. */
+export type StepUpFactor = 'sms' | 'totp' | 'recovery';
+
+/**
+ * POST /auth/step-up tanasi (`stepUpSchema`). Zaxira kod `totp` usulida yuboriladi — API `mfaCodeField`
+ * 6 xonali TOTP'ni ham, `abcd-efgh` zaxira kodni ham qabul qiladi (login 2FA bilan bir xil mantiq).
+ */
+export function stepUpBody(code: string, factor: StepUpFactor): StepUpRequest {
+  return factor === 'sms' ? { method: 'sms', code } : { method: 'totp', code };
+}
+
 export interface StudioApi extends StudioGapsApi {
   requestOtp(phone: string, captchaToken?: string | null): Promise<void>;
   /** `mfaRequired` — sessiya ochildi, lekin 2FA kodi kerak (`mfaVerify`). */
@@ -152,8 +164,12 @@ export interface StudioApi extends StudioGapsApi {
   regenerateRecoveryCodes(): Promise<string[]>;
   /** Qayta tasdiqlash uchun SMS kod yuborish (POST /auth/step-up/sms). */
   requestStepUpSms(): Promise<void>;
-  /** Sessiyani qayta tasdiqlash (POST /auth/step-up). Token qaytmaydi — server sessiyada belgilaydi. */
-  stepUp(code: string, action: string): Promise<boolean>;
+  /**
+   * Sessiyani qayta tasdiqlash (POST /auth/step-up). Token qaytmaydi — server sessiyada belgilaydi.
+   * `factor`: `sms` (2FA o'chiq akkaunt), `totp` (2FA yoqilgan — API SMS'ni rad etadi) yoki `recovery` —
+   * bir martalik zaxira kod (API `totp` usulida qabul qiladi: bir marta ishlatadi, audit + xabar, login bilan bir xil limit).
+   */
+  stepUp(code: string, action: string, factor?: StepUpFactor): Promise<boolean>;
   // ---------- Kliplar va ringtonlar (`/studio/videos`, `/studio/ringtones`) ----------
   videos(mode: StudioMode): Promise<StudioVideo[]>;
   createVideo(input: StudioVideoCreate): Promise<StudioVideo>;
@@ -350,9 +366,9 @@ function realApi(): StudioApi {
     recoveryStatus: () => api.get(MFA_RECOVERY_ENDPOINTS.status, { schema: mfaRecoveryStatusSchema }),
     regenerateRecoveryCodes: async () => (await api.post(MFA_RECOVERY_ENDPOINTS.regenerate, {}, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
     requestStepUpSms: async () => void (await api.post('/auth/step-up/sms', {}, { schema: ok })),
-    stepUp: async (code) => {
+    stepUp: async (code, _action, factor = 'sms') => {
       try {
-        await api.post('/auth/step-up', { method: 'sms', code }, { schema: ok });
+        await api.post('/auth/step-up', stepUpBody(code, factor), { schema: ok });
         return true;
       } catch {
         return false;

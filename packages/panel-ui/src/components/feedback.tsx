@@ -6,7 +6,8 @@ import { ShieldCheck, FlaskConical } from 'lucide-react';
 import { Dialog, DialogContent } from './dialog';
 import { Button } from './button';
 import { Input } from './input';
-import { OtpInput } from './otp-input';
+import { StepUpForm, type StepUpEntryMode } from './step-up-form';
+import { normalizeRecoveryCode } from './recovery-codes';
 import { useI18n } from '../i18n/provider';
 import { TooltipProvider } from './menu';
 import { setOverloadedHandler, setStepUpHandler } from '../lib/api';
@@ -96,15 +97,35 @@ const StepUpCtx = createContext<StepUpFn | null>(null);
  * Qayta tasdiqlash (step-up) dialogi. `verify` API'da sessiyani qayta tasdiqlaydi (POST /auth/step-up);
  * token qaytmaydi va saqlanmaydi. Provider API klientiga handler sifatida ham ulanadi: server
  * `403 STEP_UP_REQUIRED` qaytarsa dialog ochiladi va asl so'rov tasdiqdan keyin takrorlanadi.
+ *
+ * `verifyRecovery` berilsa (2FA yoqilgan akkaunt) — "Tiklash kodi bilan tasdiqlash" havolasi: autentifikator/SMS
+ * o'rniga bir martalik zaxira kod (`abcd-efgh`, normallashtirilgan holda yuboriladi). API kodni bir marta
+ * ishlatadi, audit va xavfsizlik xabarini yozadi (login 2FA bilan bir xil).
  */
-export function StepUpProvider({ verify, method = 'totp', mock, onRequest, children }: { verify: (code: string, action: string) => Promise<boolean>; method?: 'totp' | 'sms'; mock?: boolean; onRequest?: (action: string) => void; children: ReactNode }) {
+export function StepUpProvider({
+  verify,
+  verifyRecovery,
+  method = 'totp',
+  mock,
+  onRequest,
+  children,
+}: {
+  verify: (code: string, action: string) => Promise<boolean>;
+  verifyRecovery?: (code: string, action: string) => Promise<boolean>;
+  method?: 'totp' | 'sms';
+  mock?: boolean;
+  onRequest?: (action: string) => void;
+  children: ReactNode;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<StepUpEntryMode>('code');
   const [code, setCode] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef<{ action: string; resolve: (ok: boolean) => void } | null>(null);
   const validUntil = useRef(0);
+  const recovery = mode === 'recovery' && !!verifyRecovery;
 
   const require: StepUpFn = useCallback((action, force = false) => {
     if (!force && Date.now() < validUntil.current) return Promise.resolve(true);
@@ -115,30 +136,45 @@ export function StepUpProvider({ verify, method = 'totp', mock, onRequest, child
       pending.current = { action, resolve };
       onRequest?.(action);
       setCode('');
-      setError(false);
+      setError(null);
+      setMode('code');
       setOpen(true);
     });
   }, [onRequest]);
 
+  const switchMode = (next: StepUpEntryMode) => {
+    setMode(next);
+    setCode('');
+    setError(null);
+  };
+
   const submit = async (value = code) => {
-    if (value.length !== 6 || !pending.current) return;
+    if (!pending.current || busy) return;
+    let toSend = value;
+    if (recovery) {
+      const normalized = normalizeRecoveryCode(value);
+      if (!normalized) return setError(t('mfaRecovery.invalidFormat'));
+      toSend = normalized;
+    } else if (value.length !== 6) return;
     setBusy(true);
-    const ok = await verify(value, pending.current.action).catch(() => false);
+    const check = recovery ? verifyRecovery : verify;
+    const ok = await check(toSend, pending.current.action).catch(() => false);
     setBusy(false);
     if (!ok) {
-      setError(true);
+      setError(recovery ? t('stepUp.recoveryFailed') : t('stepUp.failed'));
       setCode('');
       return;
     }
     // API step-up oynasi (StepUp() standart 300 s) bilan mos; server baribir o'zi tekshiradi.
     validUntil.current = Date.now() + 4 * 60_000;
-    pending.current.resolve(true);
+    pending.current?.resolve(true);
     pending.current = null;
     setOpen(false);
   };
 
   useEffect(() => setStepUpHandler(() => require('session', true)), [require]);
 
+  const description = recovery ? t('stepUp.descriptionRecovery') : method === 'sms' ? t('stepUp.descriptionSms') : t('stepUp.description');
   return (
     <StepUpCtx.Provider value={require}>
       {children}
@@ -158,22 +194,28 @@ export function StepUpProvider({ verify, method = 'totp', mock, onRequest, child
               <ShieldCheck className="size-5 text-accent" /> {t('stepUp.title')}
             </span>
           }
-          description={method === 'sms' ? t('stepUp.descriptionSms') : t('stepUp.description')}
+          description={description}
           footer={
-            <Button onClick={() => submit()} loading={busy} disabled={code.length !== 6}>
+            <Button onClick={() => submit()} loading={busy} disabled={recovery ? !code.trim() : code.length !== 6}>
               {t('stepUp.confirm')}
             </Button>
           }
         >
-          <div className="flex flex-col items-center gap-3 py-2">
-            <OtpInput value={code} onChange={setCode} label={t('stepUp.code')} autoFocus invalid={error} onComplete={(v) => void submit(v)} />
-            {error && (
-              <p role="alert" className="text-sm text-red-400">
-                {t('stepUp.failed')}
-              </p>
-            )}
-            {mock && <p className="text-xs text-fg-subtle">{t('stepUp.mockHint')}</p>}
-          </div>
+          <StepUpForm
+            method={method}
+            mode={mode}
+            onModeChange={switchMode}
+            code={code}
+            onCodeChange={(v) => {
+              setCode(v);
+              if (recovery) setError(null);
+            }}
+            onSubmit={(v) => void submit(v)}
+            error={error}
+            busy={busy}
+            mock={mock}
+            canUseRecovery={!!verifyRecovery}
+          />
         </DialogContent>
       </Dialog>
     </StepUpCtx.Provider>

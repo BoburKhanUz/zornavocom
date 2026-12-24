@@ -92,6 +92,8 @@ export function mockApi(): StudioApi {
     ] as PayoutRequestInfo[],
     totp: false,
     recovery: { remaining: 0, total: 0, generatedAt: null as string | null },
+    /** Hali ishlatilmagan zaxira kodlar (step-up `recovery` — bir martalik, API kabi). */
+    recoveryCodes: new Set<string>(),
     pendingTotp: null as TotpSetupResult | null,
     signCodeSent: new Set<string>(),
     videos: mockVideos(),
@@ -267,11 +269,13 @@ export function mockApi(): StudioApi {
       if (!/^\d{6}$/.test(code)) return mockError(400, 'MFA_INVALID_CODE', 'Invalid code');
       db.totp = true;
       const codes = mockRecoveryCodes();
+      db.recoveryCodes = new Set(codes);
       db.recovery = { remaining: codes.length, total: codes.length, generatedAt: new Date().toISOString() };
       return mockDelay(codes, 500);
     },
     totpDisable: async () => {
       db.totp = false;
+      db.recoveryCodes = new Set();
       db.recovery = { remaining: 0, total: 0, generatedAt: null };
       return mockDelay(undefined, 400);
     },
@@ -279,11 +283,18 @@ export function mockApi(): StudioApi {
     regenerateRecoveryCodes: async () => {
       if (!db.totp) return mockError(400, 'MFA_NOT_ENROLLED', 'No MFA');
       const codes = mockRecoveryCodes();
+      db.recoveryCodes = new Set(codes);
       db.recovery = { remaining: codes.length, total: codes.length, generatedAt: new Date().toISOString() };
       return mockDelay(codes, 400);
     },
     requestStepUpSms: async () => mockDelay(undefined, 300),
-    stepUp: async (code) => mockDelay(/^\d{6}$/.test(code), 500),
+    stepUp: async (code, _action, factor = 'sms') => {
+      if (factor !== 'recovery') return mockDelay(/^\d{6}$/.test(code), 500);
+      // Zaxira kod: faqat 2FA yoqilgan bo'lsa va bir marta (API kabi).
+      const ok = db.totp && db.recoveryCodes.delete(code);
+      if (ok) db.recovery = { ...db.recovery, remaining: db.recoveryCodes.size };
+      return mockDelay(ok, 500);
+    },
     videos: (mode) => mockDelay(db.videos.filter((v) => (mode === 'label' ? v.labelId === LABEL.id : true))),
     createVideo: async (input) => {
       const t = trackOf(input.trackId);
