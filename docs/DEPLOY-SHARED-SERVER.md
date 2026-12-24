@@ -307,6 +307,88 @@ Caddy manba sifatida `172.18.0.1` ni ko'radi: klient IP'si yo'qoladi (rate limit
 **Cloudflare'siz (oddiy DNS) variant:** yozuvlar to'g'ridan-to'g'ri server IP'siga, `.env` da `EDGE_CLOUDFLARE=false`
 (va `EDGE_CLOUDFLARE_STRICT=false`). Caddy sertifikatni HTTP-01 yoki TLS-ALPN-01 bilan oladi; klient IP — TCP manzil.
 
+## 5a. Cloudflare: oqim keshi
+
+Erta tinglash (presale) va preview oqimlari hamda AES kalitlari CDN keshiga **tushmasligi** kerak
+([PRESALE.md](PRESALE.md) §4): aks holda muddati o'tgan yoki boshqa foydalanuvchiga berilgan imzoli playlist keshdan
+qaytadi. Qaysi so'rovlar:
+
+| So'rov | Ko'rinishi | Kim beradi |
+| --- | --- | --- |
+| Presale treki (premyeradan oldin) va 30 s preview playlist'i | `https://cdn.zornavo.com/<hls-yo'li>/index.m3u8?exp=…&p=…&np=1&sig=…` (preview: `…/hls/p/<presaleId>/<ver>/…`) | API imzolaydi (`GET /tracks/:id/stream`, `POST /presales/:id/preview`); `np=1` imzoga kiradi |
+| AES-128 kaliti | `https://api.zornavo.com/media/keys/<keyId>` (playlist'dagi `#EXT-X-KEY URI`) | API, `Cache-Control: no-store, private`, sarlavha `x-zn-key-token` |
+| Kalit tokeni | `POST https://api.zornavo.com/media/key-token/<trackId>` | API |
+
+Segmentlar (`.ts`/`.aac`, query'siz) AES-128 bilan shifrlangan, kalitsiz foydasiz — ular odatdagi HLS qoidasi bo'yicha
+keshlanaveradi ([infra/README.md](../infra/README.md) §3, "cdn.zornavo.com — kesh qoidalari").
+
+**1. Cache Rule — bypass** (Cloudflare → `zornavo.com` → **Caching → Cache Rules → Create rule**):
+
+1. Rule name: `zornavo-stream-bypass`.
+2. **Custom filter expression → Edit expression** va quyidagini qo'ying:
+
+   ```
+   (http.host eq "cdn.zornavo.com" and any(http.request.uri.args["np"][*] eq "1"))
+   or (http.host eq "api.zornavo.com" and starts_with(http.request.uri.path, "/media/keys/"))
+   or (http.host eq "api.zornavo.com" and starts_with(http.request.uri.path, "/media/key-token/"))
+   ```
+
+   (`http.request.uri.args` tahrirchida bo'lmasa, birinchi qatorni
+   `(http.host eq "cdn.zornavo.com" and http.request.uri.query contains "&np=1&")` bilan almashtiring — API query'ni
+   doim `exp, p, np, sig` tartibida yozadi.)
+3. **Cache eligibility → Bypass cache.** Browser TTL — *Respect origin* (o'zgartirmang).
+4. **Deploy.** So'ng qoidalar ro'yxatida bu qoidani **eng pastga** suring: Cache Rules ketma-ket qo'llanadi, bir nechtasi
+   mos kelsa **keyingisi ustun** — HLS uchun "Eligible for cache / query string'ni e'tiborsiz qoldirish" qoidasi
+   undan keyin tursa, `np=1` playlist yana keshlanadi.
+
+**2. Transform Rule — `Cache-Control: no-store`** (R2 obyektlari o'zi sarlavha bermaydi; brauzer va oraliq proksilar
+ham saqlamasligi uchun). **Rules → Transform Rules → Modify Response Header → Create rule**:
+
+1. Rule name: `zornavo-presale-no-store`.
+2. Expression: `(http.host eq "cdn.zornavo.com" and any(http.request.uri.args["np"][*] eq "1"))`.
+3. **Set static**: header `Cache-Control`, value `no-store, private`. **Deploy.**
+
+(API kalit javoblari bu sarlavhani o'zi qo'yadi — Transform kerak emas.)
+
+**3. Tekshirish.** `cf-cache-status` presale/preview playlist va kalitlar uchun **`BYPASS`** (qoida ishladi) yoki
+**`DYNAMIC`** (Cloudflare umuman keshlashga urinmadi) bo'lishi kerak; hech qachon `HIT`, `MISS`, `EXPIRED` emas.
+Har birini **ikki marta** so'rang — ikkinchisida ham `HIT` chiqmasin.
+
+```bash
+API=https://api.zornavo.com
+TOKEN=...            # presale xaridori (yoki artist jamoasi) akkauntining access token'i
+TRACK=...            # premyerasi hali kelmagan presale treki ID'si
+PRESALE=...          # live holatdagi presale ID'si
+
+# a) Presale treki playlist'i (np=1)
+URL=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/tracks/$TRACK/stream" | jq -r .url)
+echo "$URL" | grep -q 'np=1' && echo "np=1 bor"
+for i in 1 2; do curl -s -o /dev/null -D - "$URL" | grep -iE '^(cf-cache-status|cache-control):'; done
+# kutiladi (ikkala safar): cf-cache-status: BYPASS   cache-control: no-store, private
+
+# b) 30 s preview playlist'i (mehmon ham oladi)
+PURL=$(curl -s -X POST "$API/presales/$PRESALE/preview" | jq -r .url)
+for i in 1 2; do curl -s -o /dev/null -D - "$PURL" | grep -iE '^(cf-cache-status|cache-control):'; done
+# kutiladi: cf-cache-status: BYPASS   cache-control: no-store, private
+
+# c) AES kaliti: playlist'dagi #EXT-X-KEY URI
+KEY_URI=$(curl -s "$URL" | grep -o 'URI="[^"]*"' | head -1 | cut -d'"' -f2)
+echo "$KEY_URI"      # https://api.zornavo.com/media/keys/<keyId>
+for i in 1 2; do curl -s -o /dev/null -D - "$KEY_URI" | grep -iE '^(HTTP|cf-cache-status|cache-control)'; done
+# kutiladi: HTTP/2 404 (tokensiz — kalit berilmaydi), cf-cache-status: BYPASS (yoki DYNAMIC), cache-control: no-store, private
+
+# d) Nazorat: oddiy (presale bo'lmagan) trek segmenti keshlanishi kerak — qoida ortiqcha ushlamayapti
+NURL=$(curl -s -H "Authorization: Bearer $TOKEN" "$API/tracks/<oddiy-trek-id>/stream" | jq -r .url)
+SEG=$(curl -s "$NURL" | grep -v '^#' | head -1)
+BASE=${NURL%/*}
+for i in 1 2; do curl -s -o /dev/null -D - "$BASE/$SEG" | grep -i '^cf-cache-status:'; done
+# kutiladi: birinchisi MISS (yoki HIT), ikkinchisi HIT
+```
+
+`HIT` chiqsa: qoida tartibini (bypass eng pastda), ifodadagi host nomini va Cloudflare → **Caching → Configuration →
+Purge Cache → Custom purge** (`https://cdn.zornavo.com/hls/` prefiksi) bilan eski nusxalar tozalanganini tekshiring.
+Bir xil natijani **Rules → Trace** (URL kiriting) ham ko'rsatadi: qaysi Cache Rule mos kelgani yoziladi.
+
 ## 6. Birinchi deploy
 
 1. Kodni `main` ga birlashtiring (yoki 4-qadamdagi qo'lda yo'l) → Actions → **Deploy** → build (7 ta image, Trivy) →

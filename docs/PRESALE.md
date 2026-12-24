@@ -132,7 +132,7 @@ Maqsad: muxlis havola orqali to'lab tinglaydi, lekin mp3 fayl sahifa manbasida, 
    - Anomaliyalar (qurilma/IP ko'pligi, so'rovlar portlashi) `fraud_flags` ga yoziladi va admin ogohlantiriladi.
    - Bir vaqtdagi qurilmalar soni cheklangan (`stream_presale_max_devices`).
    - Native pleyer (AVPlayer/ExoPlayer) kalit so'roviga bearer qo'sha olmaydi. Shuning uchun API qurilmaga bog'langan tokenni autentifikatsiya sifatida qabul qiladi, bunda `X-Device-Id` majburiy va mos bo'lishi kerak, sessiya esa faol bo'lishi shart.
-4. **Imzolangan, qisqa muddatli, keshlanmaydigan playlist/segment URL'lari.** Presale uchun `np=1` belgisi imzoga kiradi. CDN qoidasi: `np=1` bo'lgan so'rovlar `Cache-Control: no-store` bilan beriladi va query e'tiborsiz qoldiriladigan keshga tushmaydi. Buni Cloudflare Worker yoki qoidasida sozlash kerak (`infra/README.md` §3).
+4. **Imzolangan, qisqa muddatli, keshlanmaydigan playlist/segment URL'lari.** Presale uchun `np=1` belgisi imzoga kiradi. CDN qoidasi: `np=1` bo'lgan so'rovlar `Cache-Control: no-store` bilan beriladi va query e'tiborsiz qoldiriladigan keshga tushmaydi. Buni Cloudflare Worker yoki qoidasida sozlash kerak (`infra/README.md` §3; aniq qadamlar va `curl` bilan tekshirish — [DEPLOY-SHARED-SERVER.md](DEPLOY-SHARED-SERVER.md) §5a "Cloudflare: oqim keshi").
 5. **Preview — alohida rendition.** Worker birinchi `presale_preview_seconds` soniyadan alohida kalit bilan shifrlangan HLS tayyorlaydi: `hls/p/{presaleId}/{ver}/`. Sotib olmaganlar to'liq oqimga umuman kira olmaydi.
 6. **Mobil:**
    - kalit tokenlari faqat xotirada saqlanadi (`apps/mobile/src/lib/streamKeyTokens.ts`);
