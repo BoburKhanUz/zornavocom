@@ -5,24 +5,7 @@ import { Radio, Search, SearchX, Smartphone, Users } from 'lucide-react';
 import { BarList, Card, CardBody, CardHeader, ChartSkeleton, DonutChart, EmptyState, ErrorState, KpiCard, PageHeader, Segmented, Skeleton, TimeSeriesChart, cn, formatCompact, formatDate, formatDateTime, formatNumber, formatPercent } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { opsApi } from '@/lib/api-ext/ops';
-
-/** Kogorta katagi: bitta rang (oltin), yorqinlik qiymatga mos. */
-/** Nisbiy yorqinlik (WCAG) — sRGB 0–255. */
-function luminance([r, g, b]: number[]): number {
-  const c = (x: number) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * c(r!) + 0.7152 * c(g!) + 0.0722 * c(b!);
-}
-const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-const DARK = luminance([9, 9, 11]);
-const LIGHT = luminance([228, 228, 231]);
-
-/** Retensiya katagi: oltin fon (shaffoflik qiymatga mos); matn rangi fon bilan kontrasti yuqori bo'lgani (axe color-contrast). */
-function cellStyle(v: number) {
-  const alpha = 0.08 + v * 0.75;
-  const bg = [250, 204, 21].map((ch, i) => ch * alpha + [9, 9, 11][i]! * (1 - alpha));
-  const l = luminance(bg);
-  return { backgroundColor: `rgba(250, 204, 21, ${alpha})`, color: contrast(l, DARK) >= contrast(l, LIGHT) ? '#09090b' : '#e4e4e7' };
-}
+import { heatCell } from '@/lib/heatmap';
 
 export default function AnalyticsPage() {
   const { t, locale } = useT();
@@ -79,7 +62,7 @@ export default function AnalyticsPage() {
                     <td className="px-2 py-1 text-right tabular text-fg-muted">{formatNumber(c.size, locale)}</td>
                     {Array.from({ length: 8 }, (_, w) => {
                       const v = c.weeks[w];
-                      return <td key={w} className={cn('h-8 min-w-12 rounded text-center tabular', v === undefined && 'bg-white/[0.02]')} style={v === undefined ? undefined : cellStyle(v)}>{v === undefined ? '' : `${Math.round(v * 100)}%`}</td>;
+                      return <td key={w} className={cn('h-8 min-w-12 rounded text-center tabular', v === undefined && 'bg-white/[0.02]')} style={v === undefined ? undefined : heatCell(v)}>{v === undefined ? '' : `${Math.round(v * 100)}%`}</td>;
                     })}
                   </tr>
                 ))}
