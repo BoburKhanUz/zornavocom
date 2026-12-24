@@ -42,7 +42,7 @@ function guard(values: { guest_access_web: boolean; guest_access_mobile: boolean
   return { g: new GuestAccessGuard(new Reflector(), settings), settings };
 }
 
-async function code(p: Promise<boolean>): Promise<string | true> {
+async function code(p: Promise<boolean>): Promise<string | boolean> {
   try {
     return await p;
   } catch (e) {

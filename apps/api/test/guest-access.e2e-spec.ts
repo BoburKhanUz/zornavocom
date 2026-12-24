@@ -132,7 +132,7 @@ describe('Mehmonlarga kirish (guest_access_web / guest_access_mobile)', () => {
   });
 
   it('CORS: X-Client-Platform sarlavhasiga ruxsat', async () => {
-    const r = await http({
+    const r = await app.inject({
       method: 'OPTIONS',
       url: '/home',
       headers: { origin: 'http://localhost:3000', 'access-control-request-method': 'GET', 'access-control-request-headers': 'x-client-platform' },
