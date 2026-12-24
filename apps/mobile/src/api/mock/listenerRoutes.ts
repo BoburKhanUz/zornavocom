@@ -9,7 +9,8 @@ import { mockPersonaEntitlement } from './persona';
  *  - `EXPO_PUBLIC_MOCK_APP_UPDATE=soft|force` — ilova versiyasi javobi;
  *  - `EXPO_PUBLIC_MOCK_SKIP_LIMIT=<n>` — bepul tarif skip limiti (standart 6, 0 — cheksiz);
  *  - `EXPO_PUBLIC_MOCK_FLAGS_OFF=listener.charts,...` — o'chirilgan bayroqlar;
- *  - `EXPO_PUBLIC_MOCK_MAINTENANCE=1` — texnik ishlar banneri.
+ *  - `EXPO_PUBLIC_MOCK_MAINTENANCE=1` — texnik ishlar banneri;
+ *  - `EXPO_PUBLIC_MOCK_PERSONA=free|premium|trial` — tinglovchi tarifi (`persona.ts`; web'da `?persona=`).
  */
 export interface MockListenerKnobs {
   appUpdate?: 'soft' | 'force' | '';

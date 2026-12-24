@@ -21,7 +21,7 @@ import { createMockIdentityRoutes } from './identities';
 import { createOqimMock, mockOqimCapabilities } from '@/oqim/mock';
 import { DEMO_USERS, createSocialMock } from './social';
 import { createUsernameRoutes } from './usernameRoutes';
-import { createListenerMockRoutes, type MockListenerKnobs } from './listenerRoutes';
+import { createListenerMockRoutes, knobsFromEnv, type MockListenerKnobs } from './listenerRoutes';
 import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoAd, mockVideoDetail } from './media';
 import { demoAudioUrl } from './audio';
 import { mockPersonaEntitlement } from './persona';
@@ -420,12 +420,14 @@ export function createMockServer(opts: MockServerOptions = {}) {
       case 'GET /player/entitlements': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const persona = mockPersonaEntitlement(now());
+        const skipLimit = (opts.listener?.skipLimit ?? knobsFromEnv().skipLimit) || 0;
         return json(200, {
           ...persona,
           allFreeMode: false,
           maxQuality: persona.premium ? 'high' : 'normal',
-          skipLimitPerHour: persona.premium ? null : 6,
-          skipsRemaining: persona.premium ? null : 6,
+          // EXPO_PUBLIC_MOCK_SKIP_LIMIT bilan bir xil (stream `?skip=1` shu limitni tekshiradi)
+          skipLimitPerHour: persona.premium || !skipLimit ? null : skipLimit,
+          skipsRemaining: persona.premium || !skipLimit ? null : skipLimit,
           adsEnabled: !persona.premium,
           offline: { allowed: true, maxDevices: 3, licenseDays: 30 },
           hideExplicit: users.get(userId)?.hideExplicit ?? false,
