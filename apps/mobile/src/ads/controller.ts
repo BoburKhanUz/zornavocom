@@ -47,6 +47,10 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
   let inserting = false;
   let startedAt = 0;
   let skipped = false;
+  /** Chastota yetdi, lekin joriy trekdan keyin trek yo'q — reklama keyingi trek qo'shilganda qo'yiladi. */
+  let pending = false;
+  /** Navbat reklama bilan tugadi → oldingi trekka (ijrosiz) qaytilmoqda: bu o'tish trek sifatida sanalmaydi. */
+  let parking = false;
 
   const send = (p: Promise<unknown>) => void p.catch(() => undefined);
 
@@ -79,10 +83,31 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
     }
   }
 
+  /** Joriy trekdan keyin ijro davom etadimi (reklama "treklar orasida" — navbat oxirida qo'yilmaydi). */
+  const hasNext = (s: ReturnType<PlayerStore['getState']>) => s.index >= 0 && (s.index + 1 < s.queue.length || (s.repeat === 'all' && s.queue.length > 1));
+
   function onChange(s: ReturnType<PlayerStore['getState']>, prev: ReturnType<PlayerStore['getState']>) {
+    const cur = s.index >= 0 ? s.queue[s.index] : undefined;
+    // Navbat reklama bilan tugadi (masalan, reklama qo'yilgach keyingi treklar navbatdan olib tashlandi): reklama
+    // tugagan hisoblanadi, pleyer oldingi trekka ijrosiz qaytadi — aks holda "Reklama" paneli abadiy qolib ketardi.
+    if (s.status === 'ended' && prev.status !== 'ended' && cur?.ad && player) {
+      const idx = s.index;
+      if (idx > 0) {
+        parking = true;
+        send(player.getState().cue(idx - 1).finally(() => (parking = false)));
+      } else {
+        // Navbatda faqat reklama qolgan: navbat tozalanadi (impression — quyidagi "reklama tugadi" tarmog'ida).
+        send(player.getState().reset());
+      }
+      return;
+    }
+    // Kechiktirilgan reklama: navbatga trek qo'shildi va endi joriy trekdan keyin ijro davom etadi.
+    if (pending && s.queue !== prev.queue && cur && !cur.ad && hasNext(s) && player) {
+      pending = false;
+      void insertAd(player);
+    }
     if (s.index === prev.index && s.queue === prev.queue) return;
     const before = prev.index >= 0 ? prev.queue[prev.index] : undefined;
-    const cur = s.index >= 0 ? s.queue[s.index] : undefined;
     if (before?.key === cur?.key) return;
     // Reklama tugadi yoki o'tkazildi → impression va navbatdan olib tashlash.
     if (before?.ad) {
@@ -101,10 +126,14 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
       deps.onStart?.();
       return;
     }
+    if (parking) return;
     const { allowed, frequency } = store.getState();
     if (!allowed || !frequency) return;
     tracksSince++;
-    if (tracksSince >= frequency && player) void insertAd(player);
+    if (tracksSince < frequency || !player) return;
+    // Navbatdagi oxirgi trek: reklama shu yerda qo'yilsa navbat reklama bilan tugaydi — keyingi trek kutiladi.
+    if (hasNext(s)) void insertAd(player);
+    else pending = true;
   }
 
   function canSkip(): boolean {
@@ -125,6 +154,7 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
     store,
     applyEntitlements(e) {
       store.setState({ allowed: adsAllowed(e), frequency: e?.adFrequencyTracks ?? null });
+      if (!adsAllowed(e)) pending = false;
     },
     canSkip,
     skip,

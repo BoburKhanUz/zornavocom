@@ -24,7 +24,8 @@ function ad(placement: AdClientPlacement): ServedAd {
       body: 'Reklamasiz tinglash — 30 kun bepul',
       clickUrl: 'https://zornavo.com/premium',
       mediaUrl: demoAudioUrl(2),
-      durationMs: 15_000,
+      // assets/audio/demo-3.mp3 uzunligi (~19,5 s): teskari sanoq metadata yuklanganda sakramasin.
+      durationMs: 19_500,
       skippableAfterMs: 5_000,
     };
   }

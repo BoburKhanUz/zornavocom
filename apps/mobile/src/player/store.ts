@@ -86,6 +86,8 @@ export interface PlayerActions {
   previous(): Promise<void>;
   seek(seconds: number): Promise<void>;
   skipTo(index: number): Promise<boolean>;
+  /** Navbat elementiga ijroni boshlamasdan o'tish (to'xtatilgan, 0-soniya). Masalan, navbat reklama bilan tugaganda. */
+  cue(index: number): Promise<boolean>;
   toggleShuffle(): Promise<void>;
   cycleRepeat(): Promise<void>;
   addToQueue(track: TrackSummary & { url: string }): Promise<void>;
@@ -334,7 +336,12 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
             set({ skipDenied: { at: now(), retryAfterSec: oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null } });
             return false;
           }
-          const decision: SkipDecision = deps.authorizeSkip ? await deps.authorizeSkip(queue[target]!) : { ok: true };
+          // Server ruxsati trek uchun so'raladi: keyingi element reklama bo'lsa — undan keyingi birinchi trek (reklamaning
+          // `/tracks/:id/stream` manzili yo'q). Trek topilmasa faqat mahalliy limit tekshiruvi.
+          let authIndex = target;
+          while (authIndex < queue.length && queue[authIndex]!.ad) authIndex++;
+          const authItem = queue[authIndex];
+          const decision: SkipDecision = deps.authorizeSkip && authItem ? await deps.authorizeSkip(authItem) : { ok: true };
           if (!decision.ok) {
             set({ skipDenied: { at: now(), retryAfterSec: decision.retryAfterSec ?? null }, ...(decision.limit ? { skipLimit: decision.limit } : {}) });
             return false;
@@ -344,9 +351,9 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           recordSkip();
           // Ruxsat javobidagi yangi imzolangan havola (faqat CDN oqimi uchun; offline nusxa almashtirilmaydi).
           const fresh = decision.stream;
-          const t = get().queue[target]!;
-          if (fresh && !t.ad && (t.url.startsWith('zornavo-stream:') || /^https?:\/\//.test(t.url))) {
-            await get().replaceUrl(target, fresh.url, { expiresAt: fresh.expiresAt, gainDb: fresh.gainDb });
+          const t = authItem && get().queue[authIndex]?.key === authItem.key ? get().queue[authIndex]! : undefined;
+          if (fresh && t && !t.ad && (t.url.startsWith('zornavo-stream:') || /^https?:\/\//.test(t.url))) {
+            await get().replaceUrl(authIndex, fresh.url, { expiresAt: fresh.expiresAt, gainDb: fresh.gainDb });
           }
         }
         await ensurePlayable(target);
@@ -387,6 +394,16 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         set({ index: i, position: 0, duration: queue[i]!.durationSec, lastTransition: 'jump' });
         await engine.skipTo(i);
         await engine.play();
+        return true;
+      },
+
+      async cue(i) {
+        const { queue, index } = get();
+        if (i < 0 || i >= queue.length || i === index) return false;
+        set({ index: i, position: 0, duration: queue[i]!.durationSec, lastTransition: 'jump' });
+        await engine.skipTo(i);
+        await engine.pause();
+        set({ status: 'paused' });
         return true;
       },
 

@@ -142,6 +142,94 @@ describe('mobil reklama boshqaruvchisi', () => {
     await c.click({ ...audioAd, clickUrl: null });
     expect(opened).toHaveLength(1);
   });
+
+  it("navbatdagi oxirgi trekdan keyin reklama qo'yilmaydi — trek qo'shilganda qo'yiladi (navbat reklama bilan tugamaydi)", async () => {
+    const { c, store, api } = setup();
+    c.applyEntitlements(ent({ adFrequencyTracks: 3 }));
+    const three = tracks.slice(0, 3);
+    await store.getState().playQueue(three, 0);
+    await store.getState().next();
+    await store.getState().next();
+    await flush();
+    await flush();
+    // 3-trek — oxirgisi: reklama so'ralmaydi, navbat o'zgarmaydi
+    expect(api.next).not.toHaveBeenCalled();
+    expect(store.getState().queue).toHaveLength(3);
+    // Navbatga trek qo'shildi → reklama joriy trekdan keyin
+    await store.getState().addToQueue(tracks[3]!);
+    await flush();
+    await flush();
+    expect(api.next).toHaveBeenCalledTimes(1);
+    const q = store.getState().queue;
+    expect(q.map((i) => (i.ad ? 'ad' : i.id))).toEqual([three[0]!.id, three[1]!.id, three[2]!.id, 'ad', tracks[3]!.id]);
+  });
+
+  it("navbat reklama bilan tugasa: impression, \"Reklama\" paneli yopiladi, oldingi trekka ijrosiz qaytadi", async () => {
+    const { c, store, api, advance } = setup();
+    c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
+    await store.getState().playQueue(tracks.slice(0, 2), 0);
+    await flush();
+    await flush();
+    expect(store.getState().queue[1]?.ad).toBeDefined();
+    // Reklamadan keyingi trek navbatdan olib tashlandi → reklama oxirgi bo'lib qoldi
+    await store.getState().removeFromQueue(2);
+    await store.getState().next();
+    expect(c.store.getState().current).not.toBeNull();
+    advance(15_000);
+    store.getState().handleEngineEvent({ type: 'queueEnded' });
+    await flush();
+    await flush();
+    expect(api.impression).toHaveBeenCalledWith({ token: 'tok-0123456789', viewedMs: 15_000, completed: true, skipped: false });
+    expect(c.store.getState().current).toBeNull();
+    const s = store.getState();
+    expect(s.queue.some((i) => i.ad)).toBe(false);
+    expect(s.queue[s.index]?.id).toBe(tracks[0]!.id);
+    expect(s.status).toBe('paused');
+    expect(s.position).toBe(0);
+    // Qaytish trek sifatida sanalmaydi — yangi reklama so'ralmaydi
+    expect(api.next).toHaveBeenCalledTimes(1);
+  });
+
+  it("foydalanuvchi reklamaga o'tkazsa server ruxsati reklamadan keyingi trek uchun so'raladi (reklamaning oqimi yo'q)", async () => {
+    const api = { next: jest.fn(async () => ({ ad: audioAd, reason: null })), impression: jest.fn(async () => ({ recorded: true })), click: jest.fn() };
+    const c = createMobileAdController({ api: () => api as unknown as MobileAdsApi, openUrl: () => undefined });
+    const authorizeSkip = jest.fn(async (_item: { id: string }) => ({ ok: true as const, stream: { url: 'https://cdn.test/fresh.m3u8', expiresAt: null, gainDb: null } }));
+    const store = createPlayerStore({ engine, authorizeSkip });
+    c.attach(store);
+    c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
+    await store.getState().playQueue(tracks.slice(0, 3), 0);
+    await flush();
+    await flush();
+    expect(store.getState().queue[1]?.ad).toBeDefined();
+    expect(await store.getState().next({ userInitiated: true })).toBe(true);
+    expect(authorizeSkip).toHaveBeenCalledTimes(1);
+    expect(authorizeSkip.mock.calls[0]![0].id).toBe(tracks[1]!.id);
+    expect(c.store.getState().current).not.toBeNull();
+    // Yangi imzolangan havola reklamaga emas, keyingi trekka
+    const q = store.getState().queue;
+    expect(q[1]?.url).toBe('https://cdn.example.com/ad.mp3');
+    expect(q[2]?.url).toBe('https://cdn.test/fresh.m3u8');
+    expect(store.getState().skipLog).toHaveLength(1);
+  });
+
+  it("navbatda faqat reklama qolgan bo'lsa tugagach navbat tozalanadi (bitta impression)", async () => {
+    const { c, store, api } = setup();
+    c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
+    await store.getState().playQueue(tracks.slice(0, 2), 0);
+    await flush();
+    await flush();
+    await store.getState().next();
+    // Reklama joriy; atrofidagi treklar olib tashlanadi
+    await store.getState().removeFromQueue(2);
+    await store.getState().removeFromQueue(0);
+    expect(store.getState().queue).toHaveLength(1);
+    store.getState().handleEngineEvent({ type: 'queueEnded' });
+    await flush();
+    await flush();
+    expect(c.store.getState().current).toBeNull();
+    expect(store.getState().queue).toHaveLength(0);
+    expect(api.impression).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('reklama vaqtida lock screen / quloqchin buyruqlari', () => {
