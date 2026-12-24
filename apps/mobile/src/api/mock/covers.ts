@@ -1,6 +1,7 @@
 import { Asset } from 'expo-asset';
 import { registerCoverColor } from '@/lib/coverColor';
 import { MOCK_COVER_COLORS } from './coverPalette';
+import { COVER_MODULES } from './coverAssets';
 
 /**
  * Mock muqovalar: SADO shablonidagi gradientlardan yasalgan SVG data-URI'lar.
@@ -27,53 +28,8 @@ function escapeXml(s: string): string {
   return s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
 }
 
-/**
- * Mock rejimi uchun abstrakt rasmli muqovalar (assets/source/gen-mock-covers.py — protsedurali, mualliflik huquqi
- * muammosi yo'q). Faqat mock server ishlatadi; real API muqovalari bunga tegmaydi.
- */
-const COVER_MODULES: number[] = [
-  require('../../../assets/mock-covers/c01.jpg'),
-  require('../../../assets/mock-covers/c02.jpg'),
-  require('../../../assets/mock-covers/c03.jpg'),
-  require('../../../assets/mock-covers/c04.jpg'),
-  require('../../../assets/mock-covers/c05.jpg'),
-  require('../../../assets/mock-covers/c06.jpg'),
-  require('../../../assets/mock-covers/c07.jpg'),
-  require('../../../assets/mock-covers/c08.jpg'),
-  require('../../../assets/mock-covers/c09.jpg'),
-  require('../../../assets/mock-covers/c10.jpg'),
-  require('../../../assets/mock-covers/c11.jpg'),
-  require('../../../assets/mock-covers/c12.jpg'),
-  require('../../../assets/mock-covers/c13.jpg'),
-  require('../../../assets/mock-covers/c14.jpg'),
-  require('../../../assets/mock-covers/c15.jpg'),
-  require('../../../assets/mock-covers/c16.jpg'),
-  require('../../../assets/mock-covers/c17.jpg'),
-  require('../../../assets/mock-covers/c18.jpg'),
-  require('../../../assets/mock-covers/c19.jpg'),
-  require('../../../assets/mock-covers/c20.jpg'),
-  require('../../../assets/mock-covers/c21.jpg'),
-  require('../../../assets/mock-covers/c22.jpg'),
-  require('../../../assets/mock-covers/c23.jpg'),
-  require('../../../assets/mock-covers/c24.jpg'),
-  require('../../../assets/mock-covers/c25.jpg'),
-  require('../../../assets/mock-covers/c26.jpg'),
-  require('../../../assets/mock-covers/c27.jpg'),
-  require('../../../assets/mock-covers/c28.jpg'),
-  require('../../../assets/mock-covers/c29.jpg'),
-  require('../../../assets/mock-covers/c30.jpg'),
-  require('../../../assets/mock-covers/c31.jpg'),
-  require('../../../assets/mock-covers/c32.jpg'),
-  require('../../../assets/mock-covers/c33.jpg'),
-  require('../../../assets/mock-covers/c34.jpg'),
-  require('../../../assets/mock-covers/c35.jpg'),
-  require('../../../assets/mock-covers/c36.jpg'),
-  require('../../../assets/mock-covers/c37.jpg'),
-  require('../../../assets/mock-covers/c38.jpg'),
-  require('../../../assets/mock-covers/c39.jpg'),
-  require('../../../assets/mock-covers/c40.jpg'),
-];
-export const MOCK_COVER_COUNT = COVER_MODULES.length;
+/** Mock muqovalar soni (assets/mock-covers/c01..c40.jpg; rasmlar `coverAssets.ts` da — faqat mock bundle'da). */
+export const MOCK_COVER_COUNT = 40;
 
 /** FNV-1a — ID'dan barqaror indeks. */
 export function coverHash(key: string): number {
@@ -109,7 +65,9 @@ export function mockCoverUrl(index: number): string {
   if (cached) return cached;
   let uri: string;
   try {
-    uri = Asset.fromModule(COVER_MODULES[i]!).uri;
+    const mod = COVER_MODULES[i];
+    if (mod === undefined) throw new Error('mock covers not bundled'); // mock'siz build (coverAssets.stub.ts)
+    uri = Asset.fromModule(mod).uri;
     if (uri.startsWith('/') && typeof location !== 'undefined') uri = new URL(uri, location.origin).toString();
     if (!/^[a-z][a-z0-9+.-]*:/i.test(uri)) throw new Error('not absolute'); // testdagi asset stub va h.k.
   } catch {

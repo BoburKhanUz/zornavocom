@@ -30,6 +30,9 @@ U `packages/shared` Zod sxemalariga mos javob qaytaradi va haqiqiy API kabi xato
 - Email: `demo@zornavo.com` / `zornavo123`
 - Bir raqamga 60 soniyada bir martadan ko'p kod so'ralsa — `429 TOO_MANY_REQUESTS`
 - Demo audio `assets/audio/*.mp3` — `assets/source/gen-demo-audio.py` bilan sintez qilingan (litsenziya muammosi yo'q)
+- Mock muqovalar (`assets/mock-covers/`, ~2 MB) va demo audio faqat `EXPO_PUBLIC_USE_MOCKS=true` bilan yig'ilgan bundle'ga
+  kiradi: aks holda `metro-mock-assets.js` `src/api/mock/{coverAssets,audioAssets}.ts` ni bo'sh `*.stub.ts` ga almashtiradi
+  (production va API'ga ulangan preview APK/IPA'da yo'q). Muhitni o'zgartirgach: `expo start --clear`.
 
 Haqiqiy API: `EXPO_PUBLIC_USE_MOCKS=false EXPO_PUBLIC_API_URL=https://api.zornavo.com`.
 
