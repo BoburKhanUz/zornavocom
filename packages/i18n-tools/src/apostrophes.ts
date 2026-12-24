@@ -35,8 +35,21 @@ function wordBefore(text: string, idx: number): string {
   return text.slice(s, idx + 1);
 }
 
-/** ASCII/tipografik apostroflarni ʻ/ʼ ga almashtiradi (faqat soʻz ichida). */
+/**
+ * Brend qoʻshimchasi — loyiha kelishuvi boʻyicha ’ (U+2019): "ZoʻrNavo’ning", "ZoʻrNavo’da"
+ * (mobil `localeEncoding.test.ts`, web `messages.test.ts` ham shuni talab qiladi).
+ */
+export const BRAND_SUFFIX_MARK = '’';
+const BRAND_SUFFIX_ANY = /ZoʻrNavo['`‘’ʼ](?=\p{L})/gu;
+const BRAND_SUFFIX_WRONG = /ZoʻrNavo['`‘ʼ](?=\p{L})/u;
+const BRAND_PLACEHOLDER = '\u0000';
+
+/** ASCII/tipografik apostroflarni ʻ/ʼ ga almashtiradi (faqat soʻz ichida); brend qoʻshimchasi — ’. */
 export function normalizeUzApostrophes(text: string): string {
+  return normalizeWords(text.replace(BRAND_SUFFIX_ANY, `ZoʻrNavo${BRAND_PLACEHOLDER}`)).replaceAll(BRAND_PLACEHOLDER, BRAND_SUFFIX_MARK);
+}
+
+function normalizeWords(text: string): string {
   return text.replace(WRONG_IN_WORD, (...args: unknown[]) => {
     const letter = (args[1] ?? args[3]) as string;
     const offset = args[5] as number;
@@ -54,8 +67,9 @@ export function normalizeUzApostrophes(text: string): string {
 }
 
 export function hasWrongUzApostrophe(text: string): boolean {
+  if (BRAND_SUFFIX_WRONG.test(text)) return true;
   WRONG_IN_WORD.lastIndex = 0;
-  const r = WRONG_IN_WORD.test(text);
+  const r = WRONG_IN_WORD.test(text.replace(BRAND_SUFFIX_ANY, 'ZoʻrNavo'));
   WRONG_IN_WORD.lastIndex = 0;
   return r;
 }
@@ -145,7 +159,7 @@ export function scanApostrophes(root: string, dirs: string[]): ApostropheFinding
   for (const d of dirs) {
     for (const f of listSourceFiles(join(root, d))) {
       const src = readFileSync(f, 'utf8');
-      if (!/['`‘’]/.test(src)) continue;
+      if (!/['`‘’ʼ]/.test(src)) continue;
       for (const x of scanSource(relative(root, f), src)) out.push(x);
     }
   }

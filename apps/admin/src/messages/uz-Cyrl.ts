@@ -1755,7 +1755,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     }
   },
   "xSecurity": {
-    "inviteHint": "Фойдаланувчи аввал ZoʻrNavoʼда рўйхатдан ўтган бўлиши керак. Иккинчи админ тасдиқлагач рол берилади.",
+    "inviteHint": "Фойдаланувчи аввал ZoʻrNavo’да рўйхатдан ўтган бўлиши керак. Иккинчи админ тасдиқлагач рол берилади.",
     "enforcement": "ИП чеклови (админ панел)",
     "enforced": "Фаол",
     "notEnforced": "Ўчирилган",

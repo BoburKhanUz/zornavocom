@@ -2,7 +2,7 @@ import type { DeepStrings } from '@zornavo/panel-ui';
 
 /** "security" bo'limi matnlari (uz-Latn asosiy; uz-Cyrl avtomatik transliteratsiya). Asosiy lug'atga `xSecurity` nomi bilan qo'shiladi. */
 export const securityUz = {
-  inviteHint: "Foydalanuvchi avval ZoʻrNavoʼda roʻyxatdan oʻtgan boʻlishi kerak. Ikkinchi admin tasdiqlagach rol beriladi.",
+  inviteHint: "Foydalanuvchi avval ZoʻrNavo’da roʻyxatdan oʻtgan boʻlishi kerak. Ikkinchi admin tasdiqlagach rol beriladi.",
   enforcement: "IP cheklovi (admin panel)",
   enforced: 'Faol',
   notEnforced: "Oʻchirilgan",

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixSource, normalizeUzApostrophes, scanApostrophes, scanSource } from '../src/apostrophes';
+import { fixSource, hasWrongUzApostrophe, normalizeUzApostrophes, scanApostrophes, scanSource } from '../src/apostrophes';
 
 const ROOT = resolve(__dirname, '../../..');
 /** uz-Latn lugʻatlari (va ichida `uz`/`uz-Latn` boʻlimi bor modullar) shu kataloglarda. */
@@ -11,7 +11,10 @@ describe('oʻzbek apostroflari (ʻ U+02BB / ʼ U+02BC)', () => {
     expect(normalizeUzApostrophes("so'm to'lash, qo'llab-quvvatladi")).toBe('soʻm toʻlash, qoʻllab-quvvatladi');
     expect(normalizeUzApostrophes("Oila a'zolari, san'atkor, ma'lumot")).toBe('Oila aʼzolari, sanʼatkor, maʼlumot');
     expect(normalizeUzApostrophes("O'z, G'alaba, tog'")).toBe('Oʻz, Gʻalaba, togʻ');
-    expect(normalizeUzApostrophes("Studio'ga, ZoʻrNavo’da, Premium’ni, API'da")).toBe('Studioʼga, ZoʻrNavoʼda, Premiumʼni, APIʼda');
+    expect(normalizeUzApostrophes("Studio'ga, ZoʻrNavo’da, Premium’ni, API'da")).toBe('Studioʼga, ZoʻrNavo’da, Premiumʼni, APIʼda');
+    expect(normalizeUzApostrophes("ZoʻrNavo'ga, ZoʻrNavoʼning")).toBe('ZoʻrNavo’ga, ZoʻrNavo’ning');
+    expect(hasWrongUzApostrophe('ZoʻrNavo’ning')).toBe(false);
+    expect(hasWrongUzApostrophe('ZoʻrNavoʼning')).toBe(true);
     expect(normalizeUzApostrophes('so‘m, san‘at')).toBe('soʻm, sanʼat');
   });
 

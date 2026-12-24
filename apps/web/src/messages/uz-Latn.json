@@ -506,7 +506,7 @@
       "telegramFailed": "Telegram javobi topilmadi. Ilovada qayta urinib koʻring.",
       "openApp": "Ilovani ochish"
     },
-    "loginRequiredNotice": "ZoʻrNavoʼdan foydalanish uchun akkauntingizga kiring yoki roʻyxatdan oʻting.",
+    "loginRequiredNotice": "ZoʻrNavo’dan foydalanish uchun akkauntingizga kiring yoki roʻyxatdan oʻting.",
     "loginRequiredRedirecting": "Kirish sahifasiga oʻtilmoqda…"
   },
   "mfa": {
@@ -541,7 +541,7 @@
     "fallback": "Yangi bildirishnoma",
     "new_release": {
       "title": "{artist}: yangi reliz",
-      "body": "«{title}» ZoʻrNavoʼda chiqdi. Hozir tinglang!"
+      "body": "«{title}» ZoʻrNavo’da chiqdi. Hozir tinglang!"
     },
     "new_follower": {
       "title": "Yangi obunachi",
@@ -1032,7 +1032,7 @@
     "publicPlaylistsCount": "{count, plural, other {# ommaviy pleylist}}",
     "publicPlaylists": "Ommaviy pleylistlar",
     "noPublicPlaylists": "Ommaviy pleylist yoʻq",
-    "memberSince": "{date}dan beri ZoʻrNavoʼda",
+    "memberSince": "{date}dan beri ZoʻrNavo’da",
     "share": "Ulashish",
     "linkCopied": "Havola nusxalandi",
     "shareFailed": "Ulashib boʻlmadi",
