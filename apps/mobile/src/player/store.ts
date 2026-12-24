@@ -184,6 +184,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
   let remoteInterceptor: RemoteInterceptor | null = null;
   /** Oxirgi tiklash urinishi (trek kaliti va pozitsiyasi) — "bir marta" qoidasi uchun. */
   let lastRecovery: { key: string; position: number } | null = null;
+  /** `playQueue` avlodi: sekin `prepare` (offline shifr ochish) tugaguncha yangi navbat tanlangan bo'lsa, eskisi bekor. */
+  let playGen = 0;
 
   return createStore<PlayerState & PlayerActions>()((set, get) => {
     const recordSkip = () => {
@@ -237,6 +239,9 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       await engine.play();
     };
 
+    /** `prepare` kutilayotganda navbat yoki joriy trek o'zgargan bo'lsa (yangi albom, boshqa tugma) — eski o'tish bekor. */
+    const moved = (queue: QueueItem[], index: number, target: number) => get().index !== index || get().queue[target]?.key !== queue[target]?.key;
+
     const clearSleep = () => {
       if (sleepHandle !== null) clearTimer(sleepHandle);
       sleepHandle = null;
@@ -259,8 +264,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           items = [first, ...shuffled(rest, random)];
           start = 0;
         }
+        const gen = ++playGen;
         if (deps.prepare) {
           const r = asPrepared(await deps.prepare(items[start]!).catch(() => null));
+          if (gen !== playGen) return;
           if (r) items = items.map((it, i) => (i === start ? { ...it, url: r.url, urlExpiresAt: r.expiresAt ?? null, ...(r.gainDb !== undefined ? { gainDb: r.gainDb } : {}) } : it));
         }
         set({ queue: items, index: start, originalOrder, shuffle, status: 'loading', position: 0, duration: items[start]!.durationSec, error: null, source: opts.source ?? null, playSource: opts.playSource ?? null, contextId: opts.contextId ?? null, lastTransition: 'jump' });
@@ -324,6 +331,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           }
         }
         await ensurePlayable(target);
+        if (moved(queue, index, target)) return false;
         set({ index: target, position: 0, duration: queue[target]!.durationSec, lastTransition: opts.userInitiated ? 'skip' : 'auto' });
         await engine.skipTo(target);
         await engine.play();
@@ -340,6 +348,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         }
         const target = index === 0 ? queue.length - 1 : index - 1;
         await ensurePlayable(target);
+        if (moved(queue, index, target)) return;
         set({ index: target, position: 0, duration: queue[target]!.durationSec, lastTransition: 'previous' });
         await engine.skipTo(target);
         await engine.play();
@@ -355,6 +364,7 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         const { queue, index } = get();
         if (i < 0 || i >= queue.length || i === index) return false;
         await ensurePlayable(i);
+        if (moved(queue, index, i)) return false;
         set({ index: i, position: 0, duration: queue[i]!.durationSec, lastTransition: 'jump' });
         await engine.skipTo(i);
         await engine.play();

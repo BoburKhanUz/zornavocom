@@ -69,6 +69,12 @@ function useAppWiring() {
       off();
     };
   }, []);
+  // To'liq pleyer barcha ekranlar ustida turadi: marshrut o'zgarsa (push bildirishnoma, deep link, mehmon "like" →
+  // /login) yangi ekran uning ortida yashirinib qolmasligi uchun varaq yopiladi.
+  useEffect(() => {
+    if (usePlayerUi.getState().expanded) usePlayerUi.getState().setExpanded(false);
+  }, [pathname]);
+
   useEffect(() => {
     if (!mfaPending || pathname === '/mfa') return;
     const id = setTimeout(() => router.push('/mfa'), 0);
