@@ -30,7 +30,7 @@ export default function PagesCms() {
   return (
     <>
       <PageHeader title={t('pages.title')} description={t('pages.subtitle')} />
-      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="self-start overflow-hidden">
           <ul className="divide-y divide-line">
             {q.isLoading && <li className="p-4"><Skeleton className="h-24" /></li>}

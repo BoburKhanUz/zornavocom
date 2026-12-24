@@ -165,7 +165,7 @@ export function DonutChart({ items, title, valueFormat }: { items: { label: stri
         <div className="size-full" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie data={items} dataKey="value" nameKey="label" innerRadius="62%" outerRadius="100%" paddingAngle={2} stroke="#121214" strokeWidth={2} isAnimationActive={false}>
+              <Pie data={items} dataKey="value" nameKey="label" rootTabIndex={-1} innerRadius="62%" outerRadius="100%" paddingAngle={2} stroke="#121214" strokeWidth={2} isAnimationActive={false}>
                 {items.map((_, i) => (
                   <Cell key={i} fill={SERIES_COLORS[i % SERIES_COLORS.length]} />
                 ))}

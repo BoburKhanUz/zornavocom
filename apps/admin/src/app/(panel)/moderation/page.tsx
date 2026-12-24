@@ -195,8 +195,9 @@ export default function ModerationPage() {
             <div className="flex min-w-0 flex-col gap-4 pb-20 lg:pb-0">
               <Card>
                 <CardBody className="flex flex-col gap-5">
-                  <div className="flex flex-col gap-4 sm:flex-row">
-                    <div className="flex aspect-square w-full shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500/30 via-orange-700/20 to-bg-overlay sm:w-40" aria-label={t('moderation.noCover')}>
+                  {/* lg–xl oralig'ida (1024–1279px) ustun tor — muqova va tugmalar ustma-ust, toshib ketmaydi. */}
+                  <div className="flex flex-col gap-4 sm:flex-row lg:flex-col xl:flex-row">
+                    <div className="flex aspect-square w-full shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500/30 via-orange-700/20 to-bg-overlay sm:w-40" role="img" aria-label={t('moderation.noCover')}>
                       {(() => { const Icon = TYPE_ICON[active.type]; return <Icon className="size-10 text-white/40" />; })()}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -208,7 +209,7 @@ export default function ModerationPage() {
                       <h2 className="mt-2 break-words text-2xl font-bold tracking-tight text-fg">{active.title}</h2>
                       <p className="text-fg-muted">{active.subtitle}{active.durationSec ? ` · ${formatDuration(active.durationSec)}` : ''}</p>
                       <p className="mt-1 text-xs text-fg-subtle">{t('moderation.submittedBy')}: {active.submittedBy}{active.submittedByUser && active.submittedByUser !== active.submittedBy ? ` (${active.submittedByUser})` : ''} · {formatRelative(active.submittedAt, locale)}</p>
-                      <div className="mt-4 hidden gap-2 lg:flex">
+                      <div className="mt-4 hidden flex-wrap gap-2 lg:flex">
                         <Button onClick={() => void decide([active.id], 'approve')}><Check /> {t('moderation.approve')} <Kbd className="ml-1 border-black/20 bg-black/10 text-accent-fg">A</Kbd></Button>
                         <Button variant="danger" onClick={() => openReject([active.id])}><X /> {t('moderation.reject')} <Kbd className="ml-1">R</Kbd></Button>
                       </div>

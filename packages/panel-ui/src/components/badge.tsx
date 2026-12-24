@@ -32,7 +32,7 @@ export const STATUS_TONES: Record<string, Tone> = {
   draft: 'neutral', processing: 'info', in_review: 'warning', rejected: 'danger', scheduled: 'purple', published: 'success', taken_down: 'neutral',
   pending: 'warning', approved: 'success', active: 'success', inactive: 'neutral', invited: 'info', blocked: 'danger', signed: 'success', superseded: 'neutral',
   open: 'info', paid: 'success', calculated: 'info', failed: 'danger', succeeded: 'success', refunded: 'purple', paused: 'warning', ended: 'neutral',
-  resolved: 'success', closed: 'neutral', expired: 'neutral', declined: 'neutral', accepted: 'success', new: 'info', in_progress: 'warning', completed: 'success',
+  resolved: 'success', closed: 'neutral', expired: 'neutral', declined: 'neutral', accepted: 'success', revoked: 'neutral', new: 'info', in_progress: 'warning', completed: 'success',
   excluded: 'danger', dismissed: 'neutral', received: 'info', content_hidden: 'warning', disputed: 'purple', upheld: 'danger', awaiting_approval: 'warning',
   preview: 'info', healthy: 'success', degraded: 'warning', down: 'danger', left: 'neutral', high: 'danger', normal: 'neutral', low: 'neutral',
 };

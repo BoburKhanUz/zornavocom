@@ -176,6 +176,8 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
   "status": {
     "calculated": "Ҳисобланган",
     "declined": "Рад этилди",
+    "accepted": "Қабул қилинган",
+    "revoked": "Бекор қилинган",
     "draft": "Қоралама",
     "processing": "Қайта ишланмоқда",
     "in_review": "Модерацияда",

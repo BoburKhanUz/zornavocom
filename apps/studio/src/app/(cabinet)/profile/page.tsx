@@ -81,7 +81,7 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4">
           <Card>
-            <CardBody className="grid gap-5 sm:grid-cols-[auto_1fr]">
+            <CardBody className="grid grid-cols-1 gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
               <div className="flex flex-col items-center gap-2">
                 <div className="relative">
                   {avatar ? <img src={avatar} alt="" className="size-28 rounded-full object-cover" /> : <Avatar name={stageName || '?'} size={112} />}

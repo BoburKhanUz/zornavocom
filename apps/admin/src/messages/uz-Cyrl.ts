@@ -176,6 +176,8 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
   "status": {
     "calculated": "Ҳисобланган",
     "declined": "Рад этилган",
+    "accepted": "Қабул қилинган",
+    "revoked": "Бекор қилинган",
     "draft": "Қоралама",
     "processing": "Қайта ишланмоқда",
     "in_review": "Модерацияда",
@@ -217,7 +219,6 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "high": "Юқори",
     "normal": "Оддий",
     "calculating": "Ҳисобланмоқда",
-    "accepted": "Қабул қилинган",
     "superseded": "Эскирган",
     "queued": "Навбатда",
     "sent": "Юборилган",
