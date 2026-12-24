@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
 import { PublisherBadge } from '@/components/publisher';
 import { inScope, labelOwnsRelease } from '@/lib/permissions';
+import { isListSettling } from '@/lib/query-state';
 
 function ReleasesInner() {
   const { t, locale } = useT();
@@ -18,12 +19,14 @@ function ReleasesInner() {
   const api = getApi();
   const router = useRouter();
   const params = useSearchParams();
-  const q = useQuery({
-    queryKey: ['releases', mode],
-    queryFn: () => api.releases(mode),
-    // Leybl kabineti faqat o'z relizlarini ko'rsatadi (API ham cheklaydi — bu qo'shimcha himoya)
-    select: (rows) => (mode === 'label' && ctx.label ? rows.filter((r) => labelOwnsRelease(ctx.label!.id, r)) : rows),
-  });
+  const labelId = ctx.label?.id;
+  // Leybl kabineti faqat o'z relizlarini ko'rsatadi (API ham cheklaydi — bu qo'shimcha himoya). Barqaror funksiya:
+  // har renderda qayta filtrlanib yangi massiv bo'lmasin.
+  const select = useCallback((rows: ReleaseSummary[]) => (mode === 'label' && labelId ? rows.filter((r) => labelOwnsRelease(labelId, r)) : rows), [mode, labelId]);
+  const q = useQuery({ queryKey: ['releases', mode], queryFn: () => api.releases(mode), select });
+  // Keshdagi (eskirgan) ro'yxat ko'rsatilib, qayta yuklangach tartib o'zgarib qatorlar kursor ostida siljimasin:
+  // sahifa ochilgandagi birinchi yangilash tugaguncha skeleton.
+  const settling = isListSettling(q);
   const labels = mode === 'artist' ? (ctx.artist?.labels ?? []) : [];
   const canEdit = (r: ReleaseSummary) => (mode === 'artist' ? can('release.upload', r.labelId ?? undefined) : can('release.uploadOnBehalf'));
   const [open, setOpen] = useState<ReleaseSummary | null>(null);
@@ -81,8 +84,8 @@ function ReleasesInner() {
       )}
       <DataTable
         label={t('releases.title')}
-        rows={q.data}
-        loading={q.isLoading}
+        rows={settling ? undefined : q.data}
+        loading={settling}
         error={q.error}
         onRetry={() => q.refetch()}
         columns={columns}

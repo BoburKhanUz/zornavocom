@@ -100,7 +100,8 @@ export class StudioReleasesService {
   async list(where: Prisma.AlbumWhereInput): Promise<ReleaseSummary[]> {
     const rows = await this.prisma.album.findMany({
       where: { deletedAt: null, ...where },
-      orderBy: { updatedAt: 'desc' },
+      // Barqaror tartib: bir xil updatedAt bo'lsa ham har so'rovda bir xil ketma-ketlik (UI qatorlari siljimaydi).
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       take: 200,
       include: {
         cover: { select: { bucket: true, storageKey: true, status: true } },

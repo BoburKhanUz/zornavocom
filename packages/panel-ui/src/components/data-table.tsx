@@ -117,10 +117,16 @@ export function DataTable<T>({
       const col = columns.find((c) => c.id === sort.id);
       if (col?.sortValue) {
         const sv = col.sortValue;
+        // Teng qiymatlar qator id'si bo'yicha — natija kirish tartibiga bog'liq emas (qayta yuklashda qatorlar siljimaydi).
+        const tie = (a: T, b: T) => {
+          const x = getRowId(a);
+          const y = getRowId(b);
+          return x < y ? -1 : x > y ? 1 : 0;
+        };
         list = [...list].sort((a, b) => {
           const av = sv(a);
           const bv = sv(b);
-          if (av === bv) return 0;
+          if (av === bv) return tie(a, b);
           if (av === null) return 1;
           if (bv === null) return -1;
           const r = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
@@ -129,7 +135,7 @@ export function DataTable<T>({
       }
     }
     return list;
-  }, [rows, q, searchText, filters, filterValues, sort, columns]);
+  }, [rows, q, searchText, filters, filterValues, sort, columns, getRowId]);
 
   useEffect(() => setPage(0), [q, filterValues, pageSize]);
   const pageCount = Math.max(1, Math.ceil(processed.length / pageSize));
