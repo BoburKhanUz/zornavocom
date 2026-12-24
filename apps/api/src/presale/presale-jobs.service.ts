@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Presale } from '@prisma/client';
-import { JOBS, PRESALE_ERROR_CODES as E } from '@zornavo/shared';
+import { JOBS, PRESALE_ERROR_CODES } from '@zornavo/shared';
 import { AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
@@ -183,9 +183,9 @@ export class PresaleJobsService {
   /** Admin (yoki artist — hali sotuv boshlanmagan bo'lsa): presale'ni bekor qilish, xaridlar qaytariladi. */
   async cancel(actor: AuthUser, id: string, reason: string, opts: { asArtist?: boolean } = {}): Promise<Presale> {
     const p = await this.prisma.presale.findUnique({ where: { id } });
-    if (!p) throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
-    if (p.status === 'cancelled' || p.status === 'ended') throw Errors.conflict(E.notEditable, 'Erta tinglashni bekor qilib bo\'lmaydi');
-    if (opts.asArtist && p.status === 'live') throw Errors.conflict(E.notEditable, 'Sotuv boshlangan — bekor qilish uchun qo\'llab-quvvatlash xizmatiga yozing');
+    if (!p) throw Errors.notFound('Erta tinglash topilmadi', PRESALE_ERROR_CODES.notFound);
+    if (p.status === 'cancelled' || p.status === 'ended') throw Errors.conflict(PRESALE_ERROR_CODES.notEditable, 'Erta tinglashni bekor qilib bo\'lmaydi');
+    if (opts.asArtist && p.status === 'live') throw Errors.conflict(PRESALE_ERROR_CODES.notEditable, 'Sotuv boshlangan — bekor qilish uchun qo\'llab-quvvatlash xizmatiga yozing');
     return this.cancelInternal(id, reason, actor.id);
   }
 

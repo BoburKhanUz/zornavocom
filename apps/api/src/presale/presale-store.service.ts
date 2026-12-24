@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { BillingProvider, Prisma } from '@prisma/client';
-import { PRESALE_ERROR_CODES as E, type PresalePurchaseStatusView } from '@zornavo/shared';
+import { PRESALE_ERROR_CODES, type PresalePurchaseStatusView } from '@zornavo/shared';
 import { toJson } from '../billing/core/payment-meta';
 import { newOrderRef } from '../billing/core/order-ref';
 import { BillingEntitlementService } from '../billing/entitlement.service';
@@ -47,15 +47,15 @@ export class PresaleStoreService {
   private async channelProducts(presaleId: string, channel: 'apple_iap' | 'google_play', userId: string, ctx: CheckoutCtx) {
     const platform = channel === 'apple_iap' ? 'ios' : 'android_play';
     const cfg = await this.presales.publicConfig();
-    if (this.presales.channelFor(platform, cfg) !== channel) throw Errors.forbidden('Bu to\'lov usuli hozir mavjud emas', E.channelDisabled);
+    if (this.presales.channelFor(platform, cfg) !== channel) throw Errors.forbidden('Bu to\'lov usuli hozir mavjud emas', PRESALE_ERROR_CODES.channelDisabled);
     const { presale, priceMinor } = await this.checkout.assertCanBuy(userId, presaleId, ctx);
     const product = await this.presales.storeProductFor(channel, Number(priceMinor / 100n));
-    if (!product) throw Errors.serviceUnavailable(E.storeNotConfigured, 'Do\'kon mahsuloti sozlanmagan');
+    if (!product) throw Errors.serviceUnavailable(PRESALE_ERROR_CODES.storeNotConfigured, 'Do\'kon mahsuloti sozlanmagan');
     return { presale, priceMinor, product };
   }
 
   async verifyApple(userId: string, presaleId: string, signedTransaction: string, ctx: CheckoutCtx): Promise<PresalePurchaseStatusView> {
-    if (!this.config.appleConfigured) throw Errors.serviceUnavailable(E.storeNotConfigured, 'App Store sozlanmagan');
+    if (!this.config.appleConfigured) throw Errors.serviceUnavailable(PRESALE_ERROR_CODES.storeNotConfigured, 'App Store sozlanmagan');
     const replay = await this.replay(userId, 'app_store', signedTransaction, () => this.peekAppleTransactionId(signedTransaction));
     if (replay) return replay;
     const { presale, product } = await this.channelProducts(presaleId, 'apple_iap', userId, ctx);
@@ -63,24 +63,24 @@ export class PresaleStoreService {
     try {
       tx = await this.apple.verify(signedTransaction);
     } catch (err) {
-      if (err instanceof AppleVerificationError) throw Errors.badRequest(E.storeVerificationFailed, 'Do\'kon xaridi tasdiqlanmadi', { reason: err.reason });
+      if (err instanceof AppleVerificationError) throw Errors.badRequest(PRESALE_ERROR_CODES.storeVerificationFailed, 'Do\'kon xaridi tasdiqlanmadi', { reason: err.reason });
       throw err;
     }
     // Xarid shu foydalanuvchiga bog'langan bo'lishi shart (ilova `appAccountToken = userId` bilan sotib oladi).
-    if (tx.appAccountToken?.toLowerCase() !== userId.toLowerCase()) throw Errors.badRequest(E.storeVerificationFailed, 'Do\'kon xaridi boshqa hisobga tegishli', { reason: 'account_mismatch' });
-    if (tx.productId !== product.productId) throw Errors.badRequest(E.storeProductMismatch, 'Do\'kon mahsuloti narxga mos emas', { expected: product.productId });
+    if (tx.appAccountToken?.toLowerCase() !== userId.toLowerCase()) throw Errors.badRequest(PRESALE_ERROR_CODES.storeVerificationFailed, 'Do\'kon xaridi boshqa hisobga tegishli', { reason: 'account_mismatch' });
+    if (tx.productId !== product.productId) throw Errors.badRequest(PRESALE_ERROR_CODES.storeProductMismatch, 'Do\'kon mahsuloti narxga mos emas', { expected: product.productId });
     return this.record(userId, presale.id, product.priceUzs, { provider: 'app_store', transactionId: tx.transactionId, productId: tx.productId, sandbox: tx.environment === 'Sandbox', raw: { ...tx } }, ctx);
   }
 
   async verifyGoogle(userId: string, presaleId: string, productId: string, purchaseToken: string, ctx: CheckoutCtx): Promise<PresalePurchaseStatusView> {
-    if (!this.config.googleConfigured) throw Errors.serviceUnavailable(E.storeNotConfigured, 'Google Play sozlanmagan');
+    if (!this.config.googleConfigured) throw Errors.serviceUnavailable(PRESALE_ERROR_CODES.storeNotConfigured, 'Google Play sozlanmagan');
     const { presale, product } = await this.channelProducts(presaleId, 'google_play', userId, ctx);
-    if (productId !== product.productId) throw Errors.badRequest(E.storeProductMismatch, 'Do\'kon mahsuloti narxga mos emas', { expected: product.productId });
+    if (productId !== product.productId) throw Errors.badRequest(PRESALE_ERROR_CODES.storeProductMismatch, 'Do\'kon mahsuloti narxga mos emas', { expected: product.productId });
     let p;
     try {
       p = await this.google.verifyAndAcknowledge(productId, purchaseToken, userId);
     } catch (err) {
-      if (err instanceof GoogleVerificationError) throw Errors.badRequest(E.storeVerificationFailed, 'Do\'kon xaridi tasdiqlanmadi', { reason: err.reason });
+      if (err instanceof GoogleVerificationError) throw Errors.badRequest(PRESALE_ERROR_CODES.storeVerificationFailed, 'Do\'kon xaridi tasdiqlanmadi', { reason: err.reason });
       throw err;
     }
     const replay = await this.replay(userId, 'google_play', p.orderId);
@@ -107,7 +107,7 @@ export class PresaleStoreService {
     if (!transactionId) return null;
     const existing = await this.prisma.presalePurchase.findFirst({ where: { provider, storeTransactionId: transactionId }, select: { id: true, userId: true } });
     if (!existing) return null;
-    if (existing.userId !== userId) throw Errors.conflict(E.transactionUsed, 'Bu tranzaksiya allaqachon ishlatilgan');
+    if (existing.userId !== userId) throw Errors.conflict(PRESALE_ERROR_CODES.transactionUsed, 'Bu tranzaksiya allaqachon ishlatilgan');
     return this.checkout.purchaseStatus(userId, existing.id);
   }
 
@@ -158,7 +158,7 @@ export class PresaleStoreService {
       if (isUniqueViolation(err)) {
         const again = await this.replay(userId, v.provider, v.transactionId);
         if (again) return again;
-        throw Errors.conflict(E.alreadyPurchased, 'Siz bu relizni allaqachon sotib olgansiz');
+        throw Errors.conflict(PRESALE_ERROR_CODES.alreadyPurchased, 'Siz bu relizni allaqachon sotib olgansiz');
       }
       this.logger.error({ err, provider: v.provider }, 'Do\'kon xaridini yozib bo\'lmadi');
       throw err;

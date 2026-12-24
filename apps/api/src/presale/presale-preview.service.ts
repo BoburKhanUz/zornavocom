@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PRESALE_ERROR_CODES as E, type PresalePreviewGrant } from '@zornavo/shared';
+import { PRESALE_ERROR_CODES, type PresalePreviewGrant } from '@zornavo/shared';
 import { createHash } from 'node:crypto';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
@@ -31,15 +31,15 @@ export class PresalePreviewService {
 
   async grant(user: AuthUser | undefined, presaleId: string, ctx: { deviceInstallId: string | null; ip: string | null; userAgent: string | null }): Promise<PresalePreviewGrant> {
     const p = await this.prisma.presale.findUnique({ where: { id: presaleId }, select: { id: true, status: true, previewAssetId: true, previewTrackId: true } });
-    if (!p || !['approved', 'live', 'ended'].includes(p.status)) throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
+    if (!p || !['approved', 'live', 'ended'].includes(p.status)) throw Errors.notFound('Erta tinglash topilmadi', PRESALE_ERROR_CODES.notFound);
     const asset = p.previewAssetId
       ? await this.prisma.mediaAsset.findFirst({ where: { id: p.previewAssetId, kind: 'audio_preview', status: 'ready', deletedAt: null }, select: { id: true, storageKey: true, durationMs: true, parentId: true } })
       : null;
-    if (!asset?.storageKey) throw Errors.conflict(E.previewNotReady, 'Preview hali tayyor emas');
+    if (!asset?.storageKey) throw Errors.conflict(PRESALE_ERROR_CODES.previewNotReady, 'Preview hali tayyor emas');
     const track = p.previewTrackId
       ? { id: p.previewTrackId }
       : await this.prisma.track.findFirst({ where: { audioAssetId: asset.parentId ?? undefined }, select: { id: true } });
-    if (!track) throw Errors.conflict(E.previewNotReady, 'Preview hali tayyor emas');
+    if (!track) throw Errors.conflict(PRESALE_ERROR_CODES.previewNotReady, 'Preview hali tayyor emas');
     const viewerKey = PresalePreviewService.viewerKey(user, ctx);
     const subject = user ? { sub: user.id, sid: user.sessionId, device: ctx.deviceInstallId } : { sub: viewerKey, sid: 'anon', device: ctx.deviceInstallId };
     const [ttl, seconds] = await Promise.all([this.settings.get('stream_presale_url_ttl_sec'), this.settings.get('presale_preview_seconds')]);

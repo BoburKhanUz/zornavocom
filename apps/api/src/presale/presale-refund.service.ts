@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PRESALE_ERROR_CODES as E } from '@zornavo/shared';
+import { PRESALE_ERROR_CODES } from '@zornavo/shared';
 import { BillingEntitlementService } from '../billing/entitlement.service';
 import { BillingRefundService, type RefundActor } from '../billing/refund.service';
 import { AppException, Errors } from '../common/errors/app-exception';
@@ -30,10 +30,10 @@ export class PresaleRefundService {
 
   async refund(purchaseId: string, reason: string, actor: RefundActor): Promise<PresaleRefundOutcome> {
     const p = await this.prisma.presalePurchase.findUnique({ where: { id: purchaseId }, include: { payment: true, presale: { select: { album: { select: { title: true } } } } } });
-    if (!p) throw Errors.notFound('Xarid topilmadi', E.notFound);
+    if (!p) throw Errors.notFound('Xarid topilmadi', PRESALE_ERROR_CODES.notFound);
     if (p.refundState === 'refunded' || p.status === 'refunded') return 'skipped';
     const charged = p.status === 'paid' || (p.status === 'canceled' && p.paidAt);
-    if (!charged || !p.payment) throw Errors.conflict(E.notRefundable, 'Bu xaridni qaytarib bo\'lmaydi');
+    if (!charged || !p.payment) throw Errors.conflict(PRESALE_ERROR_CODES.notRefundable, 'Bu xaridni qaytarib bo\'lmaydi');
     if (await this.prisma.refund.count({ where: { paymentId: p.payment.id, status: 'pending' } })) return 'pending';
     const remaining = p.payment.amountMinor - p.payment.refundedMinor;
     const isStore = p.provider === 'app_store' || p.provider === 'google_play';
@@ -76,7 +76,7 @@ export class PresaleRefundService {
   /** Admin: do'kon/merchant kabinetidan qaytarilganini belgilash. */
   async markManualRefunded(purchaseId: string): Promise<void> {
     const p = await this.prisma.presalePurchase.findUnique({ where: { id: purchaseId } });
-    if (!p || p.refundState !== 'manual_required') throw Errors.conflict(E.notRefundable, 'Bu xarid qo\'lda qaytarishni kutmayapti');
+    if (!p || p.refundState !== 'manual_required') throw Errors.conflict(PRESALE_ERROR_CODES.notRefundable, 'Bu xarid qo\'lda qaytarishni kutmayapti');
     await this.prisma.presalePurchase.update({ where: { id: p.id }, data: { status: 'refunded', refundState: 'refunded', refundedAt: new Date() } });
   }
 }

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { Presale, PresaleStatus, Prisma } from '@prisma/client';
 import {
   JOBS,
-  PRESALE_ERROR_CODES as E,
+  PRESALE_ERROR_CODES,
   PRESALE_PAY_MORE_MULTIPLIERS,
   type PresaleAdminItem,
   type PresaleCard,
@@ -119,7 +119,7 @@ export class PresaleService {
   }
 
   private async assertEnabled(): Promise<void> {
-    if (!(await this.settings.get('presale_enabled'))) throw Errors.forbidden('Erta tinglash yoqilmagan', E.disabled);
+    if (!(await this.settings.get('presale_enabled'))) throw Errors.forbidden('Erta tinglash yoqilmagan', PRESALE_ERROR_CODES.disabled);
   }
 
   private coverUrl(p: PresaleFull): string | null {
@@ -128,7 +128,7 @@ export class PresaleService {
 
   private async load(id: string): Promise<PresaleFull> {
     const p = await this.prisma.presale.findUnique({ where: { id }, include: PRESALE_INCLUDE });
-    if (!p) throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
+    if (!p) throw Errors.notFound('Erta tinglash topilmadi', PRESALE_ERROR_CODES.notFound);
     return p;
   }
 
@@ -167,7 +167,7 @@ export class PresaleService {
       this.settings.get('presale_window_min_days'),
       this.settings.get('presale_window_max_days'),
     ]);
-    if (priceUzs < min || priceUzs > max) throw Errors.badRequest(E.priceOutOfRange, 'Narx ruxsat etilgan oraliqdan tashqarida', { minUzs: min, maxUzs: max });
+    if (priceUzs < min || priceUzs > max) throw Errors.badRequest(PRESALE_ERROR_CODES.priceOutOfRange, 'Narx ruxsat etilgan oraliqdan tashqarida', { minUzs: min, maxUzs: max });
     const now = Date.now();
     const window = premiereAt.getTime() - startsAt.getTime();
     if (
@@ -176,7 +176,7 @@ export class PresaleService {
       window < Math.max(minDays * DAY_MS, 3_600_000) ||
       window > maxDays * DAY_MS
     ) {
-      throw Errors.badRequest(E.windowInvalid, 'Sotuv va premyera sanalari noto\'g\'ri', { minDays, maxDays });
+      throw Errors.badRequest(PRESALE_ERROR_CODES.windowInvalid, 'Sotuv va premyera sanalari noto\'g\'ri', { minDays, maxDays });
     }
   }
 
@@ -187,7 +187,7 @@ export class PresaleService {
       const primary = await this.prisma.albumArtist.findFirst({ where: { albumId: album.id, role: 'primary' }, orderBy: { position: 'asc' }, select: { artistId: true } });
       artistId = primary?.artistId ?? null;
     }
-    if (!artistId) throw Errors.badRequest(E.releaseNotEligible, 'Relizning asosiy artisti yo\'q');
+    if (!artistId) throw Errors.badRequest(PRESALE_ERROR_CODES.releaseNotEligible, 'Relizning asosiy artisti yo\'q');
     let labelId = album.ownerLabelId;
     if (!labelId) {
       const link = await this.prisma.labelArtist.findFirst({ where: { artistId, status: 'active' }, orderBy: { startedAt: 'desc' }, select: { labelId: true } });
@@ -217,8 +217,8 @@ export class PresaleService {
     await this.assertEnabled();
     await this.policy.assertContent(user, 'album', body.albumId, 'edit');
     const album = await this.prisma.album.findFirst({ where: { id: body.albumId, deletedAt: null }, select: { id: true, status: true, ownerArtistId: true, ownerLabelId: true, releaseAt: true } });
-    if (!album || !ALBUM_OK.includes(album.status)) throw Errors.badRequest(E.releaseNotEligible, 'Bu reliz erta tinglash uchun mos emas');
-    if (await this.prisma.presale.count({ where: { albumId: album.id } })) throw Errors.conflict(E.exists, 'Bu reliz uchun erta tinglash allaqachon bor');
+    if (!album || !ALBUM_OK.includes(album.status)) throw Errors.badRequest(PRESALE_ERROR_CODES.releaseNotEligible, 'Bu reliz erta tinglash uchun mos emas');
+    if (await this.prisma.presale.count({ where: { albumId: album.id } })) throw Errors.conflict(PRESALE_ERROR_CODES.exists, 'Bu reliz uchun erta tinglash allaqachon bor');
     const startsAt = new Date(body.startsAt);
     const premiereAt = new Date(body.premiereAt);
     await this.validateTerms(body.priceUzs, startsAt, premiereAt);
@@ -251,14 +251,14 @@ export class PresaleService {
   private async syncReleaseAt(tx: Prisma.TransactionClient, album: { id: string; status: string; releaseAt: Date | null }, premiereAt: Date) {
     if (album.status === 'draft' || album.status === 'rejected') await tx.album.update({ where: { id: album.id }, data: { releaseAt: premiereAt } });
     else if (!album.releaseAt || Math.abs(album.releaseAt.getTime() - premiereAt.getTime()) > 60_000) {
-      throw Errors.badRequest(E.releaseNotEligible, 'Premyera vaqti reliz vaqtiga teng bo\'lishi kerak', { releaseAt: iso(album.releaseAt) });
+      throw Errors.badRequest(PRESALE_ERROR_CODES.releaseNotEligible, 'Premyera vaqti reliz vaqtiga teng bo\'lishi kerak', { releaseAt: iso(album.releaseAt) });
     }
   }
 
   private async assertPreviewTrack(albumId: string, trackId: string | null) {
     if (!trackId) return;
     const ok = await this.prisma.releaseTrack.count({ where: { albumId, trackId } });
-    if (!ok) throw Errors.badRequest(E.releaseNotEligible, 'Preview treki shu relizda emas');
+    if (!ok) throw Errors.badRequest(PRESALE_ERROR_CODES.releaseNotEligible, 'Preview treki shu relizda emas');
   }
 
   async update(user: AuthUser, id: string, body: PresaleUpdate): Promise<PresaleStudioView> {
@@ -268,9 +268,9 @@ export class PresaleService {
     // `presale_auto_refund_delay_days` dan oshsa — sweep xaridlarni avtomatik qaytaradi.
     if (p.status === 'approved' || p.status === 'live') {
       const keys = Object.keys(body).filter((k) => (body as Record<string, unknown>)[k] !== undefined);
-      if (keys.some((k) => k !== 'premiereAt') || !body.premiereAt) throw Errors.conflict(E.notEditable, 'Tasdiqlangan erta tinglashda faqat premyerani kechiktirish mumkin');
+      if (keys.some((k) => k !== 'premiereAt') || !body.premiereAt) throw Errors.conflict(PRESALE_ERROR_CODES.notEditable, 'Tasdiqlangan erta tinglashda faqat premyerani kechiktirish mumkin');
       const next = new Date(body.premiereAt);
-      if (next <= p.premiereAt) throw Errors.badRequest(E.windowInvalid, 'Premyerani faqat kechiktirish mumkin');
+      if (next <= p.premiereAt) throw Errors.badRequest(PRESALE_ERROR_CODES.windowInvalid, 'Premyerani faqat kechiktirish mumkin');
       await this.prisma.$transaction(async (tx) => {
         await tx.presale.update({ where: { id }, data: { premiereAt: next, reminder24SentAt: null, reminder1SentAt: null } });
         await tx.album.update({ where: { id: p.albumId }, data: { releaseAt: next } });
@@ -278,7 +278,7 @@ export class PresaleService {
       await this.audit.log({ actorUserId: user.id, action: 'presale.delay', entityType: 'presale', entityId: id, meta: { from: p.premiereAt.toISOString(), to: next.toISOString() } });
       return this.toStudioView(await this.load(id));
     }
-    if (!EDITABLE.includes(p.status)) throw Errors.conflict(E.notEditable, 'Erta tinglashni hozir o\'zgartirib bo\'lmaydi');
+    if (!EDITABLE.includes(p.status)) throw Errors.conflict(PRESALE_ERROR_CODES.notEditable, 'Erta tinglashni hozir o\'zgartirib bo\'lmaydi');
     const priceUzs = body.priceUzs ?? uzsOf(p.priceMinor);
     const startsAt = body.startsAt ? new Date(body.startsAt) : p.startsAt;
     const premiereAt = body.premiereAt ? new Date(body.premiereAt) : p.premiereAt;
@@ -307,10 +307,10 @@ export class PresaleService {
     await this.assertEnabled();
     const p = await this.load(id);
     await this.policy.assertContent(user, 'album', p.albumId, 'edit');
-    if (!EDITABLE.includes(p.status)) throw Errors.conflict(E.notEditable, 'Erta tinglashni hozir yuborib bo\'lmaydi');
-    if (!p.rightsWarrantyAcceptedAt) throw Errors.badRequest(E.rightsRequired, 'Huquqlar kafolatini tasdiqlang');
+    if (!EDITABLE.includes(p.status)) throw Errors.conflict(PRESALE_ERROR_CODES.notEditable, 'Erta tinglashni hozir yuborib bo\'lmaydi');
+    if (!p.rightsWarrantyAcceptedAt) throw Errors.badRequest(PRESALE_ERROR_CODES.rightsRequired, 'Huquqlar kafolatini tasdiqlang');
     await this.validateTerms(uzsOf(p.priceMinor), p.startsAt, p.premiereAt);
-    if (!p.album.releaseTracks.some((rt) => rt.track.audioAssetId)) throw Errors.badRequest(E.releaseNotEligible, 'Relizda audio yuklangan trek yo\'q');
+    if (!p.album.releaseTracks.some((rt) => rt.track.audioAssetId)) throw Errors.badRequest(PRESALE_ERROR_CODES.releaseNotEligible, 'Relizda audio yuklangan trek yo\'q');
     await this.prisma.presale.update({
       where: { id },
       data: { status: 'pending_review', submittedAt: new Date(), rejectionReason: null, ...(p.labelId && p.labelApproval !== 'approved' ? { labelApproval: 'pending' } : {}) },
@@ -382,8 +382,8 @@ export class PresaleService {
   async labelDecide(user: AuthUser, labelId: string, id: string, body: PresaleLabelDecision): Promise<PresaleStudioView> {
     await this.policy.assertLabel(user, labelId, 'manager');
     const p = await this.load(id);
-    if (p.labelId !== labelId) throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
-    if (!['draft', 'pending_review', 'rejected'].includes(p.status)) throw Errors.conflict(E.notEditable, 'Erta tinglash allaqachon hal qilingan');
+    if (p.labelId !== labelId) throw Errors.notFound('Erta tinglash topilmadi', PRESALE_ERROR_CODES.notFound);
+    if (!['draft', 'pending_review', 'rejected'].includes(p.status)) throw Errors.conflict(PRESALE_ERROR_CODES.notEditable, 'Erta tinglash allaqachon hal qilingan');
     const approve = body.decision === 'approve';
     await this.prisma.presale.update({
       where: { id },
@@ -427,8 +427,8 @@ export class PresaleService {
 
   async moderate(actor: AuthUser, id: string, body: PresaleModerationDecision): Promise<PresaleStudioView> {
     const p = await this.load(id);
-    if (p.status !== 'pending_review') throw Errors.conflict(E.notEditable, 'Erta tinglash ko\'rib chiqish holatida emas');
-    if (body.decision === 'approve' && p.labelId && p.labelApproval !== 'approved') throw Errors.conflict(E.labelApprovalRequired, 'Leybl tasdig\'i kutilmoqda');
+    if (p.status !== 'pending_review') throw Errors.conflict(PRESALE_ERROR_CODES.notEditable, 'Erta tinglash ko\'rib chiqish holatida emas');
+    if (body.decision === 'approve' && p.labelId && p.labelApproval !== 'approved') throw Errors.conflict(PRESALE_ERROR_CODES.labelApprovalRequired, 'Leybl tasdig\'i kutilmoqda');
     const approve = body.decision === 'approve';
     await this.prisma.presale.update({
       where: { id },
@@ -477,7 +477,7 @@ export class PresaleService {
 
   async publicView(id: string, userId: string | null, platform: PresaleClientPlatform): Promise<PresalePublicView> {
     const p = await this.load(id);
-    if (!PUBLIC.includes(p.status)) throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
+    if (!PUBLIC.includes(p.status)) throw Errors.notFound('Erta tinglash topilmadi', PRESALE_ERROR_CODES.notFound);
     const [cfg, providers, me, multiplier] = await Promise.all([this.publicConfig(), this.providers.enabled(), userId ? this.meOf(p, userId) : null, this.settings.get('presale_pay_more_max_multiplier')]);
     const price = await this.effectivePriceMinor(p, userId);
     const channel = this.channelFor(platform, cfg);
@@ -519,7 +519,7 @@ export class PresaleService {
    */
   async tracksFor(id: string, userId: string | null): Promise<TrackSummary[]> {
     const p = await this.load(id);
-    if (!PUBLIC.includes(p.status) && p.status !== 'pending_review') throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
+    if (!PUBLIC.includes(p.status) && p.status !== 'pending_review') throw Errors.notFound('Erta tinglash topilmadi', PRESALE_ERROR_CODES.notFound);
     const released = p.premiereAt <= new Date() && p.album.status === 'published';
     if (!released) {
       const ok =
@@ -598,7 +598,7 @@ export class PresaleService {
 
   async remind(userId: string, id: string, on: boolean): Promise<{ reminded: boolean }> {
     const p = await this.prisma.presale.findUnique({ where: { id }, select: { id: true, status: true } });
-    if (!p || !PUBLIC.includes(p.status)) throw Errors.notFound('Erta tinglash topilmadi', E.notFound);
+    if (!p || !PUBLIC.includes(p.status)) throw Errors.notFound('Erta tinglash topilmadi', PRESALE_ERROR_CODES.notFound);
     if (on) await this.prisma.presaleReminder.upsert({ where: { presaleId_userId: { presaleId: id, userId } }, create: { presaleId: id, userId }, update: {} });
     else await this.prisma.presaleReminder.deleteMany({ where: { presaleId: id, userId } });
     return { reminded: on };
