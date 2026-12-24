@@ -24,6 +24,12 @@ jobs:
     if: inputs.environment != 'production' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Bitta muhitga bir vaqtda bitta deploy: deploy.yml'ning concurrency guruhi push ('main') va qo'lda
+    # (muhit nomi) uchun farq qiladi — ikkalasi bir serverga parallel tushsa deploy.sh flock'i ikkinchisini
+    # "boshqa deploy ishlayapti" bilan yiqitardi. Navbatga qo'yiladi, bekor qilinmaydi.
+    concurrency:
+      group: deploy-env-${{ inputs.environment }}
+      cancel-in-progress: false
     environment:
       name: ${{ inputs.environment }}
       url: ${{ vars.PUBLIC_API_URL }}

@@ -138,6 +138,9 @@ jobs:
           docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml --profile worker config -q
           docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml -f presets/compose.small.yml --profile worker config -q
           docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f presets/compose.small.yml --profile worker config -q
+          # Aynan umumiy server kombinatsiyasi (deploy.sh tartibi): edge + small + ClamAV ondemand (+ migrate profili)
+          WORKER_MEMORY_LIMIT_ONDEMAND=2560M docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml \
+            -f presets/compose.small.yml -f compose.clamav-ondemand.yml --profile worker --profile migrate config -q
 
       - name: Edge Caddy sayt fayli (render + caddy validate)
         run: |

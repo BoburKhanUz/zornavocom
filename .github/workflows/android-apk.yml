@@ -94,7 +94,9 @@ jobs:
         continue-on-error: true
         run: |
           tasks=$(./gradlew --no-daemon -q tasks --all | grep -oE '^zornavo-[a-z-]+:test[A-Za-z]*UnitTest' | sort -u | sed 's/^/:/' || true)
-          echo "Topilgan testlar: ${tasks:-yo'q}"
+          # Eslatma: "${tasks:-yo'q}" — qo'shtirnoq ichidagi ${...} da apostrof bash sintaksis xatosi beradi
+          # (qadam continue-on-error bo'lgani uchun testlar jimgina hech qachon ishlamas edi).
+          echo "Topilgan testlar: ${tasks:-none}"
           if [ -z "$tasks" ]; then echo "::warning::zornavo-* unit test vazifalari topilmadi"; exit 0; fi
           # shellcheck disable=SC2086
           ./gradlew --no-daemon --continue $tasks
@@ -102,7 +104,7 @@ jobs:
       - name: APK nomi
         id: apk
         run: |
-          src=$(ls apps/mobile/android/app/build/outputs/apk/release/*.apk | head -1)
+          src=$(find apps/mobile/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)
           name="zornavo-${APP_ENV}-$( [ "$EXPO_PUBLIC_USE_MOCKS" = true ] && echo demo || echo api )-${GITHUB_SHA::7}.apk"
           mkdir -p out && cp "$src" "out/$name"
           ls -la out
