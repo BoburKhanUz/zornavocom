@@ -56,13 +56,6 @@ export const adminMeSchema = z.object({
 });
 export type AdminMe = z.infer<typeof adminMeSchema>;
 
-export const adminLoginResponseSchema = z.object({
-  mfaRequired: z.literal(true),
-  mfaToken: z.string().describe('faqat 2FA bosqichi uchun, qisqa muddatli'),
-  mfaSetupRequired: z.boolean(),
-});
-export const adminTotpVerifySchema = z.object({ mfaToken: z.string(), code: z.string().regex(/^\d{6}$/) });
-
 // ---------- Moderatsiya ----------
 export const MODERATION_ITEM_TYPES = ['track', 'album', 'video', 'comment', 'profile'] as const;
 export type ModerationItemType = (typeof MODERATION_ITEM_TYPES)[number];

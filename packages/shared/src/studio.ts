@@ -390,23 +390,8 @@ export type FanComment = z.infer<typeof fanCommentSchema>;
 
 export const commentReplySchema = z.object({ body: z.string().trim().min(1).max(1000) });
 
-// ---------- Ikki bosqichli himoya (2FA) ----------
-export const totpSetupResponseSchema = z.object({
-  secret: z.string(),
-  otpauthUrl: z.string(),
-  backupCodes: z.array(z.string()).length(10),
-});
-export type TotpSetupResponse = z.infer<typeof totpSetupResponseSchema>;
-
-// 6 xonali TOTP kodi — `totpCodeSchema` (api-schemas).
-
-/** Muhim amallar oldidan qayta tasdiqlash (step-up). */
-export const stepUpRequestSchema = z.object({
-  method: z.enum(['totp', 'sms', 'password']),
-  code: z.string().min(4).max(128),
-  action: z.string().describe('masalan bank.update, payout.request, roles.assign'),
-});
-export const stepUpResponseSchema = z.object({ stepUpToken: z.string(), expiresAt: z.string() });
+// 2FA (TOTP sozlash, zaxira kodlar) va qayta tasdiqlash (step-up) kelishuvi umumiy — `api-schemas.ts`
+// (`totpSetupResultSchema`, `stepUpSchema`) va `contracts/mfa-recovery.ts`. Step-up tokeni yo'q: server sessiyada belgilaydi.
 
 export const localeSchema = z.enum(LOCALES);
 

@@ -21,7 +21,7 @@ export type DataExportDownload = z.infer<typeof dataExportDownloadSchema>;
 /**
  * Qayta tasdiqlash usullari (akkauntni o'chirishdan oldin):
  * - `password` — email + parol bog'langan; `sms` — telefon bog'langan (`POST /auth/step-up/sms` + kod);
- * - `totp` — 2FA yoqilgan (faqat shu usul qabul qilinadi);
+ * - `totp` — 2FA yoqilgan (faqat shu usul: autentifikator kodi yoki bir martalik zaxira kod);
  * - `relogin` — parol ham telefon ham yo'q (faqat Google/Apple/Telegram): chiqib qayta kirgandan keyin
  *   `account_deletion_relogin_minutes` ichida tasdiqlanadi.
  */

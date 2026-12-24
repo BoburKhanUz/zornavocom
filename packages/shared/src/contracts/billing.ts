@@ -22,7 +22,6 @@ export type CheckoutProvider = (typeof CHECKOUT_PROVIDERS)[number];
 
 /** Checkout tugagach qaytish manzili turi: server ruxsat etilgan URL'ni o'zi quradi (open redirect yo'q). */
 export const CHECKOUT_RETURN_TARGETS = ['web', 'mobile'] as const;
-export type CheckoutReturnTarget = (typeof CHECKOUT_RETURN_TARGETS)[number];
 
 /** Mashina o'qiydigan billing xato kodlari (`apiErrorSchema.code`). */
 export const BILLING_ERROR_CODES = {
@@ -95,7 +94,6 @@ export type BillingPlansResponse = z.infer<typeof billingPlansResponseSchema>;
 
 // ---------- Huquqlar (entitlement) ----------
 export const ENTITLEMENT_SOURCES = ['subscription', 'family', 'all_free', 'none'] as const;
-export type EntitlementSource = (typeof ENTITLEMENT_SOURCES)[number];
 
 /**
  * Foydalanuvchining amaldagi huquqlari. API'da yagona manba — `BillingEntitlementService.getEntitlement(userId)`
@@ -306,7 +304,6 @@ export const clickCardRequestSchema = z.object({
   cardNumber: z.string().regex(/^\d{16,19}$/),
   expireDate: z.string().regex(/^(0[1-9]|1[0-2])\d{2}$/, 'MMYY'),
 });
-export const clickCardRequestResponseSchema = z.object({ cardToken: z.string(), phoneMasked: z.string().nullable() });
 export const clickCardVerifyRequestSchema = z.object({
   cardToken: z.string().min(8).max(255),
   smsCode: z.string().regex(/^\d{4,8}$/),
@@ -314,11 +311,6 @@ export const clickCardVerifyRequestSchema = z.object({
 });
 
 // ---------- Admin ----------
-export const adminRefundRequestSchema = z.object({
-  amountMinor: z.number().int().positive(),
-  reason: z.string().trim().min(3).max(500),
-});
-export type AdminRefundRequest = z.infer<typeof adminRefundRequestSchema>;
 export const refundViewSchema = z.object({
   id: uuid,
   paymentId: uuid,
@@ -330,19 +322,6 @@ export const refundViewSchema = z.object({
   processedAt: isoDate.nullable(),
 });
 export type RefundView = z.infer<typeof refundViewSchema>;
-export const adminPaymentListQuerySchema = z.object({
-  status: z.enum(PAYMENT_STATUSES).optional(),
-  provider: z.enum(BILLING_PROVIDERS).optional(),
-  userId: uuid.optional(),
-  cursor: uuid.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
-export const adminPaymentViewSchema = paymentViewSchema.extend({
-  userId: uuid.nullable(),
-  orderRef: z.string(),
-  providerTransactionId: z.string().nullable(),
-});
-export const adminPaymentListSchema = z.object({ items: z.array(adminPaymentViewSchema), nextCursor: z.string().nullable() });
 
 // ---------- Worker navbati (`billing`) ----------
 /**

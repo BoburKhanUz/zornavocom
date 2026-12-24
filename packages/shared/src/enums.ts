@@ -99,7 +99,6 @@ export const PLAN_CODES = ['free', 'individual', 'duo', 'family', 'student'] as 
 export type PlanCode = (typeof PLAN_CODES)[number];
 
 export const PAYMENT_PROVIDERS = ['click', 'payme', 'uzum', 'card'] as const;
-export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
 
 export const SMS_PROVIDERS = ['eskiz', 'playmobile', 'onlinegroup'] as const;
 export type SmsProvider = (typeof SMS_PROVIDERS)[number];

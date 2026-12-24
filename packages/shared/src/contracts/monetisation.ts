@@ -27,7 +27,6 @@ export const cardBindStartResponseSchema = z.object({
 export type CardBindStartResponse = z.infer<typeof cardBindStartResponseSchema>;
 
 export const CARD_BIND_STATUSES = ['pending', 'succeeded', 'failed'] as const;
-export type CardBindStatus = (typeof CARD_BIND_STATUSES)[number];
 
 export const cardBindStatusSchema = z.object({
   bindId: cardBindIdSchema,

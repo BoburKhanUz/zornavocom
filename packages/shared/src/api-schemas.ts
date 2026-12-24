@@ -24,7 +24,8 @@ import {
  * - `transport: 'bearer'` (mobil): tokenlar javob tanasida.
  * - `transport: 'cookie'` (web, `X-Auth-Transport: cookie` sarlavhasi bilan): tokenlar httpOnly cookie'da,
  *   `tokens` = null, `csrfToken` — keyingi POST/PATCH/DELETE so'rovlarda `X-CSRF-Token` sarlavhasiga qo'yiladi.
- * - `mfaRequired: true` — imtiyozli (xodim) amallar uchun `/auth/mfa/verify` orqali 2FA tasdiqlash kerak.
+ * - `mfaRequired: true` — 2FA yoqilgan akkaunt (xodimlarda majburiy) — `/auth/mfa/verify` orqali TOTP yoki zaxira kod bilan
+ *   tasdiqlash kerak; ungacha himoyalangan amallar `403 MFA_REQUIRED`.
  */
 export const authResultSchema = z.object({
   user: userMeSchema,
@@ -107,6 +108,12 @@ export const mfaVerifySchema = z.object({ code: mfaCodeField });
 
 export const recoveryCodesSchema = z.object({ recoveryCodes: z.array(z.string()) });
 
+/**
+ * `POST /auth/step-up` — sessiyani qayta tasdiqlash (token qaytmaydi, server sessiyada `reauthenticatedAt` belgilaydi).
+ * 2FA yoqilgan akkauntda faqat `totp` (aks holda `403 STEP_UP_REQUIRES_TOTP`); `code` — 6 xonali TOTP yoki
+ * bir martalik zaxira kod (login 2FA bilan bir xil: audit, xabar, umumiy urinishlar limiti).
+ * `sms` — `POST /auth/step-up/sms` yuborgan 6 xonali kod (`step_up` maqsadli OTP).
+ */
 export const stepUpSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('password'), password: z.string().min(1) }),
   z.object({ method: z.literal('totp'), code: mfaCodeField }),

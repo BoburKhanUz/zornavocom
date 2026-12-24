@@ -45,7 +45,6 @@ export const refundRequestSchema = z.object({
   amountMinor: z.string().regex(/^\d{1,18}$/).optional(),
   reason: z.string().min(3).max(1000),
 });
-export type RefundRequest = z.infer<typeof refundRequestSchema>;
 export const refundResultSchema = z.object({
   refundId: z.string(),
   status: z.enum(['pending', 'succeeded', 'failed']),

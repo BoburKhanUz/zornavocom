@@ -5,6 +5,7 @@
  *   bir marta ko'rsatiladi (nusxa olish / yuklab olish).
  * - Qayta yaratish: `POST /auth/mfa/recovery-codes` (step-up talab qilinadi) — eski kodlar bekor bo'ladi.
  * - Kirishda TOTP o'rniga: `POST /auth/mfa/verify` (`code: "xxxx-xxxx"`). Ishlatilganda audit + email/push xabar.
+ * - Qayta tasdiqlashda (step-up) ham: `POST /auth/step-up` `{ method: 'totp', code: "xxxx-xxxx" }` (audit konteksti `step_up`).
  * - Holat: `GET /auth/mfa/recovery-codes` — qolgan kodlar soni (kodlarning o'zi hech qachon qaytarilmaydi).
  */
 import { z } from 'zod';
