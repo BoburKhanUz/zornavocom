@@ -31,3 +31,11 @@ export const LOG_REDACT_PATHS = [
   '*.secret',
   '*.hash',
 ];
+
+/**
+ * Log uchun so'rov yo'li: query olib tashlanadi va yo'ldagi maxfiy havola tokenlari (oila taklifi
+ * `/billing/invites/:token`, yopiq pleylist havolasi `/playlists/shared/:token`) yashiriladi — ular egasiga kirish beradi.
+ */
+export function logSafePath(url: string | undefined): string | undefined {
+  return url?.split('?')[0].replace(/\/(billing\/invites|playlists\/shared)\/[^/]+/, '/$1/[REDACTED]');
+}

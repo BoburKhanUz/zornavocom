@@ -21,7 +21,7 @@ import { RevocationModule } from './auth/revocation.service';
 import { CatalogModule } from './catalog/catalog.module';
 import { DiscoveryModule } from './discovery/discovery.module';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
-import { LOG_REDACT_PATHS } from './common/security/mask.util';
+import { LOG_REDACT_PATHS, logSafePath } from './common/security/mask.util';
 import { SecurityModule } from './common/security/security.module';
 import { AppConfig } from './config/app-config.service';
 import { AppConfigModule } from './config/config.module';
@@ -70,7 +70,7 @@ function hasPinoPretty(): boolean {
           autoLogging: { ignore: (req) => (req.url ?? '').startsWith('/health') },
           // So'rov tanasi logga yozilmaydi; faqat metod, yo'l, status, vaqt.
           serializers: {
-            req: (req: { id: string; method: string; url: string }) => ({ id: req.id, method: req.method, url: req.url?.split('?')[0] }),
+            req: (req: { id: string; method: string; url: string }) => ({ id: req.id, method: req.method, url: logSafePath(req.url) }),
           },
           transport: config.isProduction || config.isTest || !hasPinoPretty() ? undefined : { target: 'pino-pretty', options: { singleLine: true } },
         },
