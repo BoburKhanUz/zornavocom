@@ -31,6 +31,8 @@ import { AccountExtrasModule } from './support/account-extras.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { LegalModule } from './legal/legal.module';
 import { MediaModule } from './media/media.module';
+import { PresaleAccessModule } from './presale/presale-access.module';
+import { PresaleModule } from './presale/presale.module';
 import { MediaExtrasModule } from './media-extras/media-extras.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { PartnersModule } from './partners/partners.module';
@@ -93,6 +95,7 @@ function hasPinoPretty(): boolean {
     AuditModule,
     RbacModule,
     PolicyModule,
+    PresaleAccessModule,
     UsersModule,
     UsernamesModule,
     AuthModule,
@@ -110,6 +113,7 @@ function hasPinoPretty(): boolean {
     AccountExtrasModule,
     StudioModule,
     MediaExtrasModule,
+    PresaleModule,
     HealthModule,
     MetricsModule,
   ],

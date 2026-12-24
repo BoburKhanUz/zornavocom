@@ -154,7 +154,7 @@ export class OctoAdapter implements PaymentProviderAdapter {
 
   async createRedirect(ctx: RedirectContext) {
     const sum = Number(tiyinToSum(ctx.payment.amountMinor));
-    const items = await this.fiscal.items(ctx.payment.amountMinor, ctx.locale);
+    const items = await this.fiscal.items(ctx.payment.amountMinor, ctx.locale, ctx.payment.purpose);
     const tashkent = new Date(Date.now() + 5 * 3_600_000).toISOString().replace('T', ' ').slice(0, 19);
     const meta = readPaymentMeta(ctx.payment.metadata);
     const ttlMin = meta?.expiresAt ? Math.max(15, Math.min(1440, Math.floor((Date.parse(meta.expiresAt) - Date.now()) / 60_000))) : 60;

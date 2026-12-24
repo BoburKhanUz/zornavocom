@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AudioQuality } from '@prisma/client';
-import { AUDIO_QUALITIES, type StreamUrl, type UploadRequest, type UploadTicket } from '@zornavo/shared';
+import { AUDIO_QUALITIES, type StreamKeyToken, type StreamUrl, type UploadRequest, type UploadTicket } from '@zornavo/shared';
 import { createHmac, randomUUID } from 'node:crypto';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
@@ -8,7 +8,10 @@ import { declaredMatchesContent, isSniffableMime, SNIFF_BYTES } from '../common/
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
 import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { PresaleAccessService } from '../presale/presale-access.service';
+import { StreamProtectionService } from '../presale/stream-protection.service';
 import { PermissionService } from '../rbac/permission.service';
+import { SettingsService } from '../settings/settings.service';
 import { EntitlementService } from './entitlement.service';
 import { StorageService } from './storage.service';
 import { sanitizeFilename, UPLOAD_RULES } from './upload-policy';
@@ -22,6 +25,9 @@ export class MediaService {
     private readonly crypto: FieldEncryptionService,
     private readonly config: AppConfig,
     private readonly permissions: PermissionService,
+    private readonly presaleAccess: PresaleAccessService,
+    private readonly protection: StreamProtectionService,
+    private readonly settings: SettingsService,
   ) {}
 
   async createUpload(user: AuthUser, body: UploadRequest): Promise<UploadTicket> {
@@ -117,36 +123,77 @@ export class MediaService {
 
   /**
    * CDN imzosi: HMAC-SHA256(CDN_SIGNING_SECRET, "<prefix>|<exp>"). Prefix — HLS papkasi (playlist + segmentlar),
-   * Cloudflare Worker shu imzoni tekshiradi.
+   * Cloudflare Worker shu imzoni tekshiradi. `noStore` (presale, premyeradan oldin) — `np=1` belgisi imzoga
+   * kiradi; CDN kesh qoidasi shu belgili playlist'larni keshlamaydi (infra/README.md, docs/PRESALE.md).
    */
-  signCdnUrl(storageKey: string, ttlSec: number): string {
+  signCdnUrl(storageKey: string, ttlSec: number, opts: { noStore?: boolean } = {}): string {
     const exp = Math.floor(Date.now() / 1000) + ttlSec;
     const prefix = `/${storageKey.replace(/^\//, '').split('/').slice(0, -1).join('/')}/`;
-    const sig = createHmac('sha256', this.config.get('CDN_SIGNING_SECRET')).update(`${prefix}|${exp}`).digest('base64url');
+    const signed = opts.noStore ? `${prefix}|${exp}|np` : `${prefix}|${exp}`;
+    const sig = createHmac('sha256', this.config.get('CDN_SIGNING_SECRET')).update(signed).digest('base64url');
     const base = this.config.get('CDN_PUBLIC_URL').replace(/\/$/, '');
-    const qs = new URLSearchParams({ exp: String(exp), p: prefix, sig });
+    const qs = new URLSearchParams({ exp: String(exp), p: prefix, ...(opts.noStore ? { np: '1' } : {}), sig });
     return `${base}/${storageKey.replace(/^\//, '')}?${qs.toString()}`;
   }
 
-  /** HLS AES-128 kaliti: faqat kirgan foydalanuvchiga, kalit tegishli trek ochiq va sifat huquqi bo'lsa. */
-  async hlsKey(user: AuthUser, keyId: string): Promise<Buffer> {
+  /**
+   * HLS AES-128 kaliti (16 bayt). Qoidalar pleyer bilan bir xil (`PresaleAccessService`):
+   * - **preview** (`audio_preview`, presale sahifasi): har kim, lekin faqat preview grant'dagi kalit tokeni bilan;
+   * - **to'liq oqim**: kirgan foydalanuvchi; reliz chiqqan bo'lsa — hamma; premyeradan oldin — presale xaridori,
+   *   Premium erta kirish oynasi yoki artist jamoasi (aks holda 404 — trek "yo'q");
+   * - presale treki (premyeradan oldin) yoki `stream_key_token_mode = all`: `x-zn-key-token` (foydalanuvchi + sessiya +
+   *   qurilma + trek, qisqa muddatli), daqiqalik rate limit, anomaliya kuzatuvi;
+   * - sifat huquqi (bepul — 128 kbps).
+   * Moderator (2FA, `moderation.review`) tekshiruvdagi kontentni tinglay oladi.
+   */
+  async hlsKey(user: AuthUser | undefined, keyId: string, ctx: { keyToken?: string | null; deviceInstallId?: string | null; ip?: string | null } = {}): Promise<Buffer> {
     const asset = await this.prisma.mediaAsset.findFirst({
-      where: { encryptionKeyId: keyId, kind: 'audio_stream', status: 'ready', deletedAt: null },
-      select: { audioQuality: true, parentId: true, encryptionKey: { select: { keyEnc: true, id: true } } },
+      where: { encryptionKeyId: keyId, kind: { in: ['audio_stream', 'audio_preview'] }, status: 'ready', deletedAt: null },
+      select: { id: true, kind: true, audioQuality: true, parentId: true, encryptionKey: { select: { keyEnc: true, id: true } } },
     });
     if (!asset?.encryptionKey || !asset.parentId) throw Errors.notFound();
+    const decrypt = () => Buffer.from(this.crypto.decrypt(asset.encryptionKey!.keyEnc, asset.encryptionKey!.id), 'base64');
     // Moderatsiya: tekshiruvdagi (hali chop etilmagan) trek yoki revizya audiosini moderator tinglay olishi kerak —
     // admin oldindan tinglash shu shifrlangan HLS'ni ishlatadi. Faqat 2FA tasdiqlangan `moderation.review` xodimi.
-    if (user.mfa && (await this.permissions.has(user, 'moderation.review'))) {
-      return Buffer.from(this.crypto.decrypt(asset.encryptionKey.keyEnc, asset.encryptionKey.id), 'base64');
+    if (user?.mfa && (await this.permissions.has(user, 'moderation.review'))) return decrypt();
+
+    const device = ctx.deviceInstallId ?? null;
+    if (asset.kind === 'audio_preview') {
+      const presale = await this.prisma.presale.findFirst({ where: { previewAssetId: asset.id, status: { in: ['approved', 'live', 'ended'] } }, select: { id: true } });
+      if (!presale) throw Errors.notFound();
+      const resource = `p:${asset.id}`;
+      const sub = user ? (this.protection.verify(ctx.keyToken, { sub: user.id, sid: user.sessionId, device }, resource), user.id) : this.protection.verifyAnonymous(ctx.keyToken, resource, device);
+      await this.protection.rateLimit(sub, resource, ctx.ip ?? null);
+      return decrypt();
     }
-    const track = await this.prisma.track.findFirst({
-      where: { audioAssetId: asset.parentId, status: 'published', deletedAt: null, OR: [{ releaseAt: null }, { releaseAt: { lte: new Date() } }] },
-      select: { id: true },
-    });
+
+    if (!user) throw Errors.unauthorized();
+    const track = await this.prisma.track.findFirst({ where: { audioAssetId: asset.parentId, deletedAt: null, status: { in: ['published', 'scheduled'] } }, select: { id: true } });
     if (!track) throw Errors.notFound();
+    const gate = await this.presaleAccess.gate(track.id);
+    if (!gate) throw Errors.notFound();
+    if (!gate.released) {
+      const premium = await this.entitlements.isPremium(user.id);
+      if (!(await this.presaleAccess.access(user.id, gate, premium))) throw Errors.notFound();
+    }
+    const tokenRequired = this.presaleAccess.isProtected(gate) || (await this.settings.get('stream_key_token_mode')) === 'all';
+    if (tokenRequired) {
+      const resource = `t:${track.id}`;
+      this.protection.verify(ctx.keyToken, { sub: user.id, sid: user.sessionId, device }, resource);
+      await this.protection.rateLimit(user.id, resource, ctx.ip ?? null);
+      if (this.presaleAccess.isProtected(gate)) await this.protection.observe(user.id, device, ctx.ip ?? null);
+    }
     const max = await this.entitlements.maxQuality(user.id);
     if (asset.audioQuality && !this.entitlements.allows(max, asset.audioQuality)) throw Errors.forbidden('Bu sifat Premium uchun', 'QUALITY_NOT_ALLOWED');
-    return Buffer.from(this.crypto.decrypt(asset.encryptionKey.keyEnc, asset.encryptionKey.id), 'base64');
+    return decrypt();
+  }
+
+  /** `POST /media/key-token/:trackId`: huquq qayta tekshiriladi, presale'da qurilma heartbeat'i, yangi token. */
+  async refreshKeyToken(user: AuthUser, trackId: string, ctx: { deviceInstallId: string | null }): Promise<StreamKeyToken> {
+    const gate = await this.presaleAccess.gate(trackId);
+    if (!gate) throw Errors.notFound('Trek topilmadi');
+    if (!gate.released && !(await this.presaleAccess.access(user.id, gate, await this.entitlements.isPremium(user.id)))) throw Errors.notFound('Trek topilmadi');
+    if (this.presaleAccess.isProtected(gate)) await this.protection.touchDevice(user.id, `presale:${gate.presale!.id}`, ctx.deviceInstallId ?? user.sessionId);
+    return this.protection.issue({ sub: user.id, sid: user.sessionId, device: ctx.deviceInstallId }, `t:${trackId}`);
   }
 }

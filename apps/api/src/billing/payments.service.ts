@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { readPaymentMeta, toJson } from './core/payment-meta';
 import { BillingEntitlementService, LIVE_SUBSCRIPTION_STATUSES } from './entitlement.service';
 import { FiscalService } from './fiscal.service';
+import { PaymentPurposeRegistry } from './payment-purpose.registry';
 import { PromoService } from './promo.service';
 import { SubscriptionLifecycle, type Tx } from './subscription-lifecycle.service';
 
@@ -23,6 +24,7 @@ export class PaymentsService {
     private readonly promo: PromoService,
     private readonly fiscal: FiscalService,
     private readonly entitlements: BillingEntitlementService,
+    private readonly purposes: PaymentPurposeRegistry,
   ) {}
 
   findByOrderRef(orderRef: string) {
@@ -34,6 +36,11 @@ export class PaymentsService {
     if (!payment) return 'not_found';
     if (payment.status === 'succeeded') return 'already_paid';
     if (payment.status !== 'pending' && payment.status !== 'processing') return 'not_pending';
+    // Obunadan boshqa maqsad (presale ...) — o'z handler'i tekshiradi.
+    if (payment.purpose !== 'subscription') {
+      const handler = this.purposes.get(payment.purpose);
+      return handler ? handler.notPayableReason(payment, now, db as Tx) : 'not_found';
+    }
     const meta = readPaymentMeta(payment.metadata);
     if (!meta || !payment.subscriptionId || !payment.userId) return 'not_found';
     if (meta.expiresAt && Date.parse(meta.expiresAt) < now.getTime()) return 'expired';
@@ -71,7 +78,8 @@ export class PaymentsService {
           ...(info.raw !== undefined ? { rawPayload: toJson(info.raw) as Prisma.InputJsonValue } : {}),
         },
       });
-      const res = await this.lifecycle.applySucceededPayment(tx, updated);
+      const handler = this.purposes.get(updated.purpose);
+      const res: { affectedUserIds: string[]; conflict?: boolean } = handler ? await handler.onSucceeded(tx, updated) : await this.lifecycle.applySucceededPayment(tx, updated);
       await this.fiscal.createSaleReceipt(tx, updated);
       return { changed: true, conflict: Boolean(res.conflict), affectedUserIds: res.affectedUserIds };
     };
@@ -97,6 +105,7 @@ export class PaymentsService {
         data: { status, canceledAt: new Date(), failureCode: failure?.code?.slice(0, 64) ?? null, failureMessage: failure?.message ?? null },
       });
       if (p.promoRedemptionId) await this.promo.release(tx, p.promoRedemptionId);
+      await this.purposes.get(p.purpose)?.onCanceled(tx, p);
       if (p.subscriptionId) {
         // Hech qachon faollashmagan (pending) obuna — yopiladi.
         const sub = await tx.subscription.findUnique({ where: { id: p.subscriptionId } });
@@ -158,6 +167,8 @@ export class PaymentsService {
     await this.fiscal.createRefundReceipt(tx, refund);
 
     let affected: string[] = [];
+    const purposeHandler = this.purposes.get(p.purpose);
+    if (purposeHandler) affected = (await purposeHandler.onRefunded(tx, p, { amountMinor: input.amountMinor, full, reason: input.reason })).affectedUserIds;
     if (full && p.subscriptionId) {
       const sub = await tx.subscription.findUnique({ where: { id: p.subscriptionId } });
       const latest = await tx.payment.findFirst({ where: { subscriptionId: p.subscriptionId, status: { in: ['succeeded', 'refunded'] } }, orderBy: { paidAt: 'desc' } });

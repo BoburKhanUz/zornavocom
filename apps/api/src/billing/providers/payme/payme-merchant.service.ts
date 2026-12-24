@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { PaymentProviderTransaction } from '@prisma/client';
+import type { Payment, PaymentProviderTransaction } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -106,7 +106,7 @@ export class PaymeMerchantService {
   }
 
   /** account + amount tekshiruvi (CheckPerform va Create uchun umumiy). */
-  private async validateOrder(params: Record<string, unknown>, db: Tx | PrismaService): Promise<{ error: RpcResult } | { paymentId: string; amount: bigint }> {
+  private async validateOrder(params: Record<string, unknown>, db: Tx | PrismaService): Promise<{ error: RpcResult } | { paymentId: string; amount: bigint; purpose: Payment['purpose'] }> {
     const amount = amountSchema.safeParse(params.amount);
     if (!amount.success) return { error: fail(PAYME_ERRORS.INVALID_AMOUNT) };
     const account = params.account as Record<string, unknown> | undefined;
@@ -117,13 +117,13 @@ export class PaymeMerchantService {
     if (BigInt(amount.data) !== payment.amountMinor) return { error: fail(PAYME_ERRORS.INVALID_AMOUNT) };
     const reason = await this.payments.notPayableReason(payment, new Date(), db);
     if (reason) return { error: this.reasonToError(reason) };
-    return { paymentId: payment.id, amount: payment.amountMinor };
+    return { paymentId: payment.id, amount: payment.amountMinor, purpose: payment.purpose };
   }
 
   private async checkPerform(params: Record<string, unknown>): Promise<RpcResult> {
     const v = await this.validateOrder(params, this.prisma);
     if ('error' in v) return v.error;
-    const detail = await this.fiscal.paymeDetail(v.amount);
+    const detail = await this.fiscal.paymeDetail(v.amount, v.purpose);
     return ok({ allow: true, ...(detail ? { detail } : {}) });
   }
 
