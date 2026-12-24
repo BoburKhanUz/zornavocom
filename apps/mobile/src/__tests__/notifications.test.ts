@@ -122,6 +122,8 @@ describe('push bosilganda', () => {
     expect(opened).toEqual([{ kind: 'route', path: `/album/${id}` }]);
     expect(inbox).toBe(1);
     expect(qc.getQueryData(NOTIF_KEYS.unread)).toBe(4);
+    // Kesh GC taymerlari (5 daqiqa) jest jarayonini ushlab qolmasin (--runInBand / turbo ostida).
+    qc.clear();
   });
 });
 
