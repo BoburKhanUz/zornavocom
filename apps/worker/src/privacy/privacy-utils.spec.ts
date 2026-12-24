@@ -5,7 +5,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync, inflateSync } from 'node:zlib';
-import { markdownBlocks, maskPhone, pdfLockupLayout, renderContractPdf } from './contract-pdf';
+import PDFDocument from 'pdfkit';
+import { markdownBlocks, maskPhone, pdfLockupLayout, renderContractPdf, SIG_BOX, signatureBoxLayout, splitHash } from './contract-pdf';
 import { sanitize, toCsv, writeZip } from './export-format';
 
 const FONTS = { regular: '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', bold: '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' };
@@ -131,6 +132,48 @@ describe('shartnoma PDF', () => {
     expect(page1).toMatch(/0\.035\d* 0\.035\d* 0\.043\d* scn/);
     expect(page1).toMatch(/f\*/); // even-odd to'ldirish (harf teshiklari: O, R, A)
     expect(raw).not.toMatch(/\/Subtype \/Image/);
+  });
+  it('xesh 32 belgilik ikki qatorga bo\'linadi', () => {
+    const h = 'ab'.repeat(32);
+    expect(splitHash(h)).toBe(`${h.slice(0, 32)}\n${h.slice(32)}`);
+    expect(splitHash('short')).toBe('short');
+  });
+  const assertNoOverlap = (box: ReturnType<typeof signatureBoxLayout>) => {
+    for (let i = 1; i < box.rows.length; i++) expect(box.rows[i].y).toBeGreaterThanOrEqual(box.rows[i - 1].y + box.rows[i - 1].height);
+    const last = box.rows[box.rows.length - 1];
+    expect(box.height).toBeGreaterThanOrEqual(last.y + last.height + SIG_BOX.padY);
+  };
+  it('imzo bloki: ko\'p qatorli qiymat keyingi qatorni pastga suradi, blok o\'sadi', () => {
+    // Soxta o'lchagich: har qator 11 pt, matndagi `\n` soni bo'yicha.
+    const measure = (t: string) => t.split('\n').length * 11;
+    const one = signatureBoxLayout([['Signer', 'N'], ['Signature ID', 'sig']], 467, measure);
+    const two = signatureBoxLayout([['Signer', 'N'], ['Text hash (SHA-256)', splitHash('a'.repeat(64))], ['Signature ID', 'sig']], 467, measure);
+    assertNoOverlap(one);
+    assertNoOverlap(two);
+    expect(two.rows[1].height).toBe(22);
+    expect(two.rows[2].y).toBe(two.rows[1].y + 22 + SIG_BOX.rowGap);
+    expect(two.height - one.height).toBe(22 + SIG_BOX.rowGap);
+  });
+  (existsSync(FONTS.regular) ? it : it.skip)('imzo bloki: haqiqiy shrift bilan 64 belgilik xesh "Imzo ID" qatoriga tushmaydi (barcha tillar)', () => {
+    const doc = new PDFDocument({ size: 'A4', margins: { top: 64, bottom: 64, left: 64, right: 64 } });
+    doc.registerFont('R', FONTS.regular);
+    doc.registerFont('B', FONTS.bold);
+    const measure = (t: string, bold: boolean, width: number) => doc.font(bold ? 'B' : 'R').fontSize(SIG_BOX.fontSize).heightOfString(t, { width });
+    const w = doc.page.width - 128;
+    const hex = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'; // sha256('test')
+    for (const hash of [splitHash(hex), hex]) {
+      const box = signatureBoxLayout(
+        [
+          ['Подтверждённый телефон', '+99890***4567'],
+          ['Хеш текста (SHA-256)', hash],
+          ['Идентификатор подписи', '0190f0f0-0000-7000-8000-000000000001'],
+        ],
+        w,
+        measure,
+      );
+      assertNoOverlap(box);
+      if (hash.includes('\n')) expect(box.rows[1].height).toBeGreaterThan(SIG_BOX.fontSize * 1.5); // ikki qator
+    }
   });
   it('shrift topilmasa — xato', async () => {
     await expect(

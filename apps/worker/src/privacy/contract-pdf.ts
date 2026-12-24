@@ -99,6 +99,42 @@ export function drawPdfLockup(doc: PDFKit.PDFDocument, x: number, y: number, mar
   return markH;
 }
 
+/** Imzo bloki o'lchamlari (pt). */
+export const SIG_BOX = { fontSize: 9, padX: 10, padY: 8, labelWidth: 150, gapX: 5, rowGap: 6, minRowHeight: 12 } as const;
+
+/** Uzun xesh (SHA-256 = 64 belgi) — 32 belgilik qatorlarga bo'linadi: o'rash pdfkit'ning tasodifiy joyida emas, doim bir xil. */
+export function splitHash(hash: string, chunk = 32): string {
+  return hash.length <= chunk ? hash : (hash.match(new RegExp(`.{1,${chunk}}`, 'g')) ?? [hash]).join('\n');
+}
+
+export interface SignatureBoxLayout {
+  /** Blok ichidagi qatorlar: `y` — blok yuqorisidan masofa, `height` — o'lchangan balandlik. */
+  rows: { label: string; value: string; y: number; height: number }[];
+  height: number;
+  labelWidth: number;
+  valueX: number;
+  valueWidth: number;
+}
+
+/**
+ * Imzo bloki joylashuvi (sof funksiya). Har qator balandligi = max(yorliq, qiymat) o'lchangan balandligi, keyingi qator
+ * shundan keyin boshlanadi — uzun qiymat o'ralsa qatorlar ustma-ust tushmaydi, blok balandligi tarkibga qarab o'sadi.
+ * `measure(text, bold, width)` — pdfkit `heightOfString` (testda soxta o'lchagich).
+ */
+export function signatureBoxLayout(rows: [string, string][], boxWidth: number, measure: (text: string, bold: boolean, width: number) => number): SignatureBoxLayout {
+  const labelWidth = SIG_BOX.labelWidth;
+  const valueX = SIG_BOX.padX + labelWidth + SIG_BOX.gapX;
+  const valueWidth = boxWidth - valueX - SIG_BOX.padX;
+  let y = SIG_BOX.padY;
+  const out: SignatureBoxLayout['rows'] = [];
+  rows.forEach(([label, value], i) => {
+    const height = Math.max(SIG_BOX.minRowHeight, measure(label, true, labelWidth), measure(value, false, valueWidth));
+    out.push({ label, value, y, height });
+    y += height + (i < rows.length - 1 ? SIG_BOX.rowGap : 0);
+  });
+  return { rows: out, height: y + SIG_BOX.padY, labelWidth, valueX, valueWidth };
+}
+
 /**
  * Imzolangan shartnoma PDF (A4). Shrift — DejaVu Sans (lotin va kirill o'zbek harflari: Oʻ, gʻ, Ў, Қ, Ғ, Ҳ).
  * Oxirgi sahifada imzo ma'lumotlari bloki. Hujjat sanasi = imzo vaqti (qayta yaratilganda bir xil metadata).
@@ -140,7 +176,6 @@ export async function renderContractPdf(input: ContractPdfInput, fonts: { regula
   }
 
   doc.moveDown(1.5);
-  if (doc.y > doc.page.height - 260) doc.addPage();
   const rows: [string, string][] = [
     [L.signer, input.signerName],
     ...(input.onBehalfOf ? [[L.onBehalf, input.onBehalfOf] as [string, string]] : []),
@@ -148,19 +183,23 @@ export async function renderContractPdf(input: ContractPdfInput, fonts: { regula
     [L.signedAt, `${input.signedAt.toISOString().replace('T', ' ').slice(0, 19)} UTC`],
     [L.ip, input.ip],
     ...(input.signerPhoneMasked ? [[L.phone, input.signerPhoneMasked] as [string, string]] : []),
-    [L.hash, input.textSha256],
+    [L.hash, splitHash(input.textSha256)],
     [L.id, input.signatureId],
   ];
   const x = doc.page.margins.left;
   const w = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  // Har qator balandligi o'lchanadi (uzun qiymat — xesh, uzun ism — o'ralsa keyingi qator pastga suriladi).
+  const measure = (text: string, bold: boolean, width: number) => doc.font(bold ? 'B' : 'R').fontSize(SIG_BOX.fontSize).heightOfString(text, { width });
+  const box = signatureBoxLayout(rows, w, measure);
+  if (doc.y + box.height > doc.page.height - doc.page.margins.bottom) doc.addPage();
   const top = doc.y;
-  doc.rect(x, top, w, rows.length * 18 + 16).lineWidth(0.8).strokeColor('#999999').stroke();
-  let y = top + 8;
-  for (const [k, v] of rows) {
-    doc.font('B').fontSize(9).fillColor('#333333').text(k, x + 10, y, { width: 150 });
-    doc.font('R').fontSize(9).fillColor('#000000').text(v, x + 165, y, { width: w - 175 });
-    y += 18;
+  doc.rect(x, top, w, box.height).lineWidth(0.8).strokeColor('#999999').stroke();
+  for (const r of box.rows) {
+    doc.font('B').fontSize(SIG_BOX.fontSize).fillColor('#333333').text(r.label, x + SIG_BOX.padX, top + r.y, { width: box.labelWidth });
+    doc.font('R').fontSize(SIG_BOX.fontSize).fillColor('#000000').text(r.value, x + box.valueX, top + r.y, { width: box.valueWidth });
   }
+  doc.x = x;
+  doc.y = top + box.height;
 
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
