@@ -66,11 +66,16 @@ export class UsersAdminService implements OnModuleInit {
         if (body.userId === requester.id) throw Errors.forbidden('O\'z rollaringizni o\'zgartira olmaysiz', 'FOUR_EYES_SELF');
         await this.assertUser(body.userId);
         if (body.adminRoleIds?.length) await this.assertAdminRoles(body.adminRoleIds, requester);
+        await this.assertSuperTargetChange(body.userId, requester.id, body);
         return { entityType: 'user', entityId: body.userId };
       },
       bootstrapSelfApproval: true,
       summary: (r, ctx) => `Rollar: ${ctx?.entityLabel ?? r.entityId}`,
-      execute: async (row, approverId) => this.applyRoles(row.payload as z.infer<typeof roleGrantPayload>, approverId, row.requestedById),
+      execute: async (row, approverId) => {
+        const body = row.payload as z.infer<typeof roleGrantPayload>;
+        await this.assertSuperTargetChange(body.userId, approverId, body);
+        return this.applyRoles(body, approverId, row.requestedById);
+      },
     });
     this.approvals.register('admins.create', {
       requestPermission: 'admins.manage',
@@ -81,12 +86,14 @@ export class UsersAdminService implements OnModuleInit {
         if (body.userId === requester.id) throw Errors.forbidden('O\'zingizni admin qila olmaysiz', 'FOUR_EYES_SELF');
         await this.assertUser(body.userId);
         await this.assertAdminRoles(body.adminRoleIds, requester);
+        await this.assertSuperTargetChange(body.userId, requester.id, { adminRoleIds: body.adminRoleIds, addStaff: true });
         return { entityType: 'user', entityId: body.userId };
       },
       bootstrapSelfApproval: true,
       summary: (r, ctx) => `Yangi admin: ${ctx?.entityLabel ?? r.entityId}`,
       execute: async (row, approverId) => {
         const body = row.payload as z.infer<typeof adminInviteSchema>;
+        await this.assertSuperTargetChange(body.userId, approverId, { adminRoleIds: body.adminRoleIds, addStaff: true });
         const out = await this.applyRoles({ userId: body.userId, roles: undefined, adminRoleIds: body.adminRoleIds, reason: body.reason, addStaff: true }, approverId, row.requestedById);
         const factor = await this.prisma.mfaFactor.count({ where: { userId: body.userId, verifiedAt: { not: null } } });
         // Birinchi 2FA omili uchun enrolment tokeni — faqat tasdiqlovchiga bir marta qaytadi (shaxsan topshiriladi).
@@ -129,6 +136,31 @@ export class UsersAdminService implements OnModuleInit {
   private async assertUser(id: string) {
     const u = await this.prisma.user.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
     if (!u) throw Errors.notFound('Foydalanuvchi topilmadi');
+  }
+
+  /**
+   * Super admin rollarini o'zgartirish (SEC2-N12 bilan bir xil qoida): so'rovchi ham, tasdiqlovchi ham super admin
+   * bo'lishi shart; super admin vakolatini olib tashlaydigan o'zgarish oxirgi faol super adminni qoldirmaydi.
+   * Aks holda `users.roles` / `admins.manage` egasi bo'lgan ikki oddiy xodim super admin rolini olib qo'yishi mumkin edi.
+   */
+  private async assertSuperTargetChange(targetId: string, actorId: string, change: { roles?: Role[]; adminRoleIds?: string[]; addStaff?: boolean }) {
+    const targetSuper = (await this.prisma.adminRoleAssignment.count({ where: { userId: targetId, adminRole: { grantsAll: true } } })) > 0;
+    if (!targetSuper) return;
+    if (!(await this.permissions.load(actorId)).all) throw Errors.forbidden('Super admin rollarini faqat super admin o\'zgartira oladi', 'SUPER_ADMIN_REQUIRED');
+    const keepsGrantsAll = change.adminRoleIds === undefined || (await this.prisma.adminRole.count({ where: { id: { in: change.adminRoleIds }, grantsAll: true } })) > 0;
+    const keepsStaff = change.roles === undefined || change.addStaff === true || change.roles.includes('staff');
+    if (keepsGrantsAll && keepsStaff) return;
+    const others = await this.prisma.user.count({
+      where: {
+        id: { not: targetId },
+        deletedAt: null,
+        status: 'active',
+        mfaEnabled: true,
+        roles: { some: { role: 'staff' } },
+        adminRoleAssignments: { some: { adminRole: { grantsAll: true } } },
+      },
+    });
+    if (others === 0) throw Errors.conflict('LAST_SUPER_ADMIN', 'Oxirgi super adminni o\'chirib bo\'lmaydi');
   }
 
   /** Admin rollari mavjud; grantsAll (super_admin) rolini faqat grantsAll egasi so'ray oladi. */

@@ -216,4 +216,21 @@ describe('Admin foydalanuvchilar, qo\'llab-quvvatlash, maxfiylik', () => {
     expect(u.phone).toBeNull();
     expect((await http({ method: 'POST', url: `/admin/privacy/requests/${del.id}/decision`, headers: bearer(ops.at), payload: { decision: 'complete' } })).statusCode).toBe(409);
   });
+
+  it('super admin rollari: oddiy xodimlar (users.roles / admins.manage) olib qo\'ya olmaydi', async () => {
+    const sup = await fx.staff('+998903000409', 'users.read');
+    const superRole = await fx.prisma.adminRole.upsert({ where: { code: 'super_admin' }, create: { code: 'super_admin', name: 'Super', grantsAll: true }, update: {} });
+    await fx.prisma.adminRoleAssignment.create({ data: { userId: sup.userId, adminRoleId: superRole.id } });
+    const other = await fx.prisma.adminRole.create({ data: { code: `plain-${Date.now()}`, name: 'Plain' } });
+    // roles.grant (users.roles): super adminning rollarini o'zgartirish — rad
+    const strip = await http({ method: 'POST', url: `/admin/users/${sup.userId}/roles`, headers: bearer(ops.at), payload: { roles: ['listener'], adminRoleIds: [], reason: 'olib tashlash' } });
+    expect(strip.statusCode).toBe(403);
+    expect(strip.json().code).toBe('SUPER_ADMIN_REQUIRED');
+    // admins.create (admins.manage): mavjud super adminga oddiy rol berib grantsAll'ni almashtirish — rad
+    await fx.prisma.session.updateMany({ where: { userId: ops.userId }, data: { reauthenticatedAt: new Date() } });
+    const recreate = await http({ method: 'POST', url: '/admin/admins', headers: bearer(ops.at), payload: { userId: sup.userId, roleIds: [other.id], reason: 'almashtirish' } });
+    expect(recreate.statusCode).toBe(403);
+    expect(await fx.prisma.approvalRequest.count({ where: { entityId: sup.userId, status: 'pending' } })).toBe(0);
+    expect(await fx.prisma.adminRoleAssignment.count({ where: { userId: sup.userId, adminRoleId: superRole.id } })).toBe(1);
+  });
 });
