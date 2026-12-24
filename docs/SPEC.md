@@ -227,6 +227,17 @@ Hamma uchun bepul: qo’shiq matnlari, pleylistlar, tavsiyalar, radio, uyqu taym
 - Statistika: ko’rishlar, bosishlar, to’liq ko’rilgan videolar.
 - `adv.zornavo.com` keyingi bosqichda: reklama beruvchi o’zi kampaniya ochadi va to’laydi.
 
+**Erta tinglash (presale)**
+
+San’atkor relizni ommaviy premyeradan oldin belgilangan narxda (so’m) sotuvga qo’yadi. Muxlis artist ulashgan havola orqali sotib oladi va premyeragacha tinglaydi. Muxlisga qo’llab-quvvatlovchi raqami (#N) beriladi va profilda belgi ko’rinadi.
+- Jarayon: moderatsiya, leybl tasdig’i, huquq kafolati.
+- To’lov: web’da mahalliy provayderlar. Mobil ilovada kanal platformaga qarab sozlanadi: App Store / Google Play ichki xaridi, mahalliy provayder yoki “faqat web”.
+- Pul alohida daftarda hisoblanadi: komissiya va hold muddati sozlamalarda. Bu pul pro-rata royalti fondiga kirmaydi.
+- Bekor qilinsa yoki premyera kechiksa, pul avtomatik qaytariladi.
+- Oqim shifrlangan HLS: kalit tokeni, qurilma limiti; preview alohida 30 soniyalik rendition.
+
+Batafsil: `docs/PRESALE.md`.
+
 **Royalti: pro-rata hisob-kitob**
 
 Har oy oxirida:
