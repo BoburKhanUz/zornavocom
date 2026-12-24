@@ -149,6 +149,19 @@ only**). Har birini alohida yarating — Access Key ID / Secret faqat bir marta 
 
 `R2_ACCOUNT_ID` — R2 bosh sahifasidagi Account ID.
 
+**Ikkinchi backup provayderi (majburiy).** `backup` konteyneri har soat WAL-G arxivini va har kecha asl media/shartnoma
+fayllarini Cloudflare'dan tashqaridagi S3-mos omborga nusxalaydi (`infra/backup/crontab`, ransomware/akkaunt yo'qolishiga
+qarshi). `SECONDARY_*` qiymatlari compose'da majburiy (`:?`) — bo'sh qolsa deploy to'xtaydi, namuna (`change-me`) qolsa
+har soat sinxronlash xatosi. Masalan Backblaze B2: bucket `zornavo-backup-secondary` (Object Lock tavsiya etiladi) va
+ikkita Application Key — **faqat yozish** (`listBuckets, listFiles, writeFiles`; delete/read YO'Q) →
+`SECONDARY_WO_*`, **faqat o'qish** (`listFiles, readFiles`) → `SECONDARY_RO_*`; `SECONDARY_S3_ENDPOINT` /
+`SECONDARY_S3_REGION` — bucket sahifasidagi Endpoint (`.env.prod.example` → "ikkinchi provayder").
+
+**Backup shifrlash kalitlari** (`production.env` da, OFFLINE nusxasi shart — ularsiz backup'ni tiklab bo'lmaydi):
+`WALG_LIBSODIUM_KEY` (`openssl rand -hex 32`), `RCLONE_CRYPT_PASSWORD`, `RCLONE_CRYPT_SALT` (`openssl rand -hex 32`),
+`BACKUP_AGE_RECIPIENTS` — haftalik mantiqiy dump uchun egasining age **public** kaliti (3-qadamdagi
+`age-keygen -y ~/zornavo-owner.age` natijasi; yopiq kalit serverga qo'yilmaydi).
+
 **CORS** — brauzer fayllarni to'g'ridan-to'g'ri R2'ga yuklaydi: web (`zornavo.com` — avatar), studio (`artist.`,
 `leybl.`), admin (reklama kreativlari, hujjatlar). Kod faqat imzolangan **PUT** ishlatadi (`Content-Type` va
 `Content-Length` imzoga kiradi; `Content-Length`ni brauzer o'zi qo'yadi). Katta audio multipart: har qism uchun PUT,
@@ -210,14 +223,22 @@ EDGE_NETWORK=edge_default
 EDGE_PROXY_CIDRS=172.18.0.0/16
 EDGE_CLOUDFLARE=true                 # DNS Cloudflare orqali (proxied). Oddiy DNS bo'lsa: false
 EDGE_CLOUDFLARE_STRICT=false         # hammasi ishlagach true (6-qadam)
-# CLAMAV_MODE=                       # bo'sh: small preset'da ondemand (antivirus faqat fayl kelganda)
+CLAMAV_MODE=                         # bo'sh: small preset'da ondemand (antivirus faqat fayl kelganda). daemon QO'YMANG
+WORKER_MEMORY_LIMIT_ONDEMAND=        # bo'sh: small preset'da 2560M (deploy.sh). 7G QO'YMANG
 # MONITORING_ENABLED=                # bo'sh: small preset'da o'chiq (RAM). Yoqish: true (+~1.5-2.5 GB)
+# TELEGRAM_ALERT_BOT_TOKEN / _CHAT_ID — ixtiyoriy (deploy va backup xabarlari); monitoring o'chiq bo'lsa
+# GRAFANA_ADMIN_PASSWORD ham bo'sh qolishi mumkin
 
 # Edge rejimida ishlatilmaydi (TLS Caddy'da), bo'sh qoldiring:
 TRAEFIK_BIND=
 TLS_MODE=origin
 CF_DNS_API_TOKEN=
 ```
+
+   `.env.prod.example` dagi boshqa `change-me` qiymatlari ham to'ldiriladi: barcha `PG_*`/`REDIS_PASSWORD`/
+   `MEILI_MASTER_KEY`/`JWT_*`/`OTP_SECRET`/`CDN_SIGNING_SECRET`/`METRICS_TOKEN` (≥ 32 belgi) — `openssl rand -hex 32`
+   (faqat hex: parollar URL ichiga qo'yiladi), `FIELD_ENCRYPTION_KEYS=1:$(openssl rand -base64 32)`, R2 kalitlari
+   (2-qadam), `SECONDARY_*` va backup kalitlari (2-qadam oxiri). `SMTP_*` — email kerak bo'lsa.
 
    Tarmoqlar: Zornavo `172.30.10.0/24` (`EDGE_SUBNET`) va `172.30.20.0/24` (`EGRESS_SUBNET`) ishlatadi; serverdagi
    `172.17-20.x` bilan to'qnashmaydi. Ichki tarmoqlar (`backend`, `db`, ...) Docker'ning bo'sh pool'idan oladi.
@@ -263,8 +284,11 @@ papkasini (`dev/` dan tashqari) `rsync` bilan `/opt/zornavo/infra` ga yuboradi �
 
 ## 5. DNS (Cloudflare, `zornavo.com` zonasi)
 
-`@`, `www`, `api`, `artist`, `leybl`, `label`, `admin` → `A` server IP (IPv6 bo'lsa `AAAA` ham), **Proxied** (to'q
-sariq bulut). `grafana`/`status` faqat `MONITORING_ENABLED=true` bo'lsa, `errors` — `OBSERVABILITY_ENABLED=true` bo'lsa.
+`@`, `www`, `api`, `artist`, `leybl`, `label`, `admin` → `A` server IP, **Proxied** (to'q sariq bulut). **`AAAA`
+qo'shmang**: Cloudflare mijozlarga IPv6'ni o'zi beradi, origin'ga esa IPv4 orqali ulanadi. Origin'da `AAAA` bo'lsa
+Cloudflare IPv6 bilan ulanadi va Docker (IPv6'siz `edge_default`) bunday ulanishni userland-proxy orqali o'tkazadi —
+Caddy manba sifatida `172.18.0.1` ni ko'radi: klient IP'si yo'qoladi (rate limit hammani bitta IP deb sanaydi),
+`EDGE_CLOUDFLARE_STRICT=true` da esa IPv6 orqali kelgan hamma so'rov 403. `grafana`/`status` faqat `MONITORING_ENABLED=true` bo'lsa, `errors` — `OBSERVABILITY_ENABLED=true` bo'lsa.
 `cdn` — R2 custom domain (2-qadam, Cloudflare o'zi qo'shadi).
 
 - **SSL/TLS → Overview → Full (strict).** Edge Caddy har bir domen uchun haqiqiy Let's Encrypt sertifikatini oladi,
@@ -285,7 +309,9 @@ sariq bulut). `grafana`/`status` faqat `MONITORING_ENABLED=true` bo'lsa, `errors
 1. Kodni `main` ga birlashtiring (yoki 4-qadamdagi qo'lda yo'l) → Actions → **Deploy** → build (7 ta image, Trivy) →
    production'da **Approve**. Server tomonda `deploy.sh production deploy <sha>`: sirlarni ochish → `edge_default`
    tarmog'ini tekshirish → pull → migratsiya → `up` → health → xato bo'lsa avtomatik rollback.
-   Birinchi ishga tushishda ClamAV imzo bazasini yuklaydi (5-15 daqiqa), worker uni kutadi.
+   Birinchi ishga tushishda PostgreSQL bazani yaratadi (initdb + rollar, ~1 daqiqa) — migratsiya u tayyor bo'lgach
+   boshlanadi. ClamAV (ondemand) deployni kutdirmaydi: imzo bazasini (~110 MB) worker birinchi fayl skanidan oldin
+   yuklaydi — birinchi yuklangan trek bir necha daqiqa "tekshirilmoqda" holatida turishi normal.
    Bu bosqichda **"Tashqi health check" qadami xato beradi** — Caddy hali Zornavo domenlarini bilmaydi (keyingi qadam).
    Shu sababli workflow rollback qilmoqchi bo'ladi; birinchi deployda qaytariladigan versiya yo'q — konteynerlar
    ishlab qoladi. Tekshirish:
@@ -330,15 +356,26 @@ sudo docker logs --since 2m zornavo-traefik-1 2>&1 | grep -o '"ClientHost":"[^"]
    `diff /opt/edge/sites/zornavo.caddy /run/zornavo/production/zornavo.caddy`). Tekshirish:
    `curl -sk --resolve api.zornavo.com:443:<server IP> https://api.zornavo.com/health -o /dev/null -w '%{http_code}\n'` → `403`.
 
-**Birinchi super admin:** `docs/runbooks/first-deploy.md` → 7-bo'lim. U yerdagi `dc` — quyidagi yordamchi:
+**Birinchi super admin:** `docs/runbooks/first-deploy.md` → 7-bo'lim. U yerdagi `dc` — quyidagi yordamchi (deploy.sh
+bilan aynan bir xil compose fayllari/profillari: edge, small preset, ClamAV ondemand; fayllar ro'yxatini qo'lda
+yozmang — `compose.clamav-ondemand.yml` unutilsa `up` doimiy clamav'ni qayta yoqadi):
 
 ```bash
 sudo -iu deploy
-cd /opt/zornavo/infra/prod
-dc() { docker compose --project-directory . --env-file /run/zornavo/production/production.env \
-  --env-file /opt/zornavo/state/production/image-tag.env -f docker-compose.yml -f compose.db.yml \
-  -f compose.edge.yml -f presets/compose.small.yml --profile worker "$@"; }
+dc() { /opt/zornavo/infra/prod/deploy.sh production compose "$@"; }
+dc ps
 ```
+
+**Birinchi deploydan keyin (bir marta):**
+
+- PostgreSQL image tegini qotiring — aks holda `postgres` har deployda qayta yaratiladi (qisqa uzilish):
+  `cat /opt/zornavo/state/production/image-tag.env` → `infra/prod/secrets.sh edit production` → `PG_IMAGE_TAG=<o'sha sha>`
+  → commit → deploy. Keyin faqat `infra/backup` o'zgarganda yangilanadi (`docs/runbooks/deploy-rollback.md`).
+- Backup va tiklashni tekshiring (R2 kalitlari noto'g'ri bo'lsa WAL arxivlanmaydi va `pg_wal` diskni to'ldiradi):
+  `dc exec backup backup-now.sh` → `dc exec backup verify-restore.sh primary` → `dc exec backup logical-dump.sh` →
+  `dc exec backup sync-secondary.sh wal` (`docs/runbooks/first-deploy.md` → 6-bo'lim); `dc logs --tail 50 postgres | grep -i archive`
+  da xato bo'lmasin. Monitoring o'chiq bo'lgani uchun backup xatolari faqat Telegram'ga (`TELEGRAM_ALERT_*`) va
+  `dc logs backup` ga yoziladi — Telegram'ni sozlash tavsiya etiladi.
 
 ## 7. Kundalik ishlar
 
@@ -348,6 +385,7 @@ sudo -u deploy $D production status            # holat + joriy/oldingi versiya, 
 sudo -u deploy $D production rollback          # oldingi muvaffaqiyatli versiyaga (migratsiyalar qaytmaydi)
 sudo -u deploy $D production up                # joriy versiyani qayta ko'tarish (sirlarni qayta ochadi)
 sudo -u deploy $D production edge-site -       # Caddy sayt faylini ekranga chiqarish
+sudo -u deploy $D production compose logs --tail 100 api   # istalgan docker compose buyrug'i (to'g'ri fayllar bilan)
 ```
 
 **Reboot'dan keyin**: `/run/zornavo` (sirlar) tozalanadi, `bootstrap.sh` siz serverda systemd xizmati yo'q. Bir marta
@@ -372,21 +410,22 @@ Chegara (limit) — konteyner undan oshsa OOM; odatiy RSS — bo'sh/o'rtacha yuk
 | redis | 256 MB | 20-60 MB | maxmemory 160MB, `noeviction` (BullMQ) |
 | meilisearch | 512 MB | 100-250 MB | MEILI_MAX_INDEXING_MEMORY 256Mb, 1 thread |
 | api ×1 | 768 MB | 250-350 MB | Node heap 512MB |
-| worker | 1.5 GB | ~200 MB (FFmpeg paytida 0.6-1.0 GB) | media concurrency 1, boshqa navbatlar 2 |
-| clamav | 1.5 GB | 1.0-1.3 GB | doimiy (imzo bazasi xotirada), ConcurrentDatabaseReload no |
+| worker (+ clamd ondemand) | 2.5 GB | ~200 MB bo'sh; skan paytida +1.0-1.3 GB (clamd, 5 daqiqa bo'sh tursa to'xtaydi); FFmpeg paytida +0.4-0.8 GB | media concurrency 1, boshqa navbatlar 2; `CLAMAV_MODE=ondemand` |
+| clamav | — | — | ondemand'da alohida konteyner yo'q (`CLAMAV_MODE=daemon` bo'lsa: 1.5 GB limit, doimiy 1.0-1.3 GB) |
 | web | 512 MB | 150-250 MB | Next.js kesh tmpfs 128MB |
 | studio | 512 MB | 120-200 MB | |
 | admin | 384 MB | 100-150 MB | |
 | traefik | 256 MB | 50-80 MB | |
 | socket-proxy | 64 MB | ~10 MB | |
-| **Jami Zornavo** | (9.3 GB limitlar yig'indisi) | **~3.0-3.5 GB** odatiy, **~4.5-5 GB** cho'qqi | |
+| **Jami Zornavo** | (8.6 GB limitlar yig'indisi) | **~2.0-2.5 GB** odatiy, **~4.5 GB** cho'qqi (skan + transkod) | |
 
 Server: 7.8 GB − boshqa loyiha ~1 GB − OS/Docker/sahifa keshi ~0.7 GB ≈ **6 GB** Zornavo uchun + 4 GB swap. Odatiy
-yuklamada ~2.5 GB zaxira qoladi. Limitlar yig'indisi RAM'dan katta — bu normal (hamma bir vaqtda cho'qqiga chiqmaydi);
+yuklamada ~3.5 GB zaxira qoladi. Limitlar yig'indisi RAM'dan katta — bu normal (hamma bir vaqtda cho'qqiga chiqmaydi);
 xavf belgilari: `free -h` da `available` < 500 MB, swap faol ishlatilsa, `dmesg | grep -i oom`.
 
 Qo'shimcha tejash dastaklari: monitoring o'chiq (standart); `API_REPLICAS` — preset 1 ta qiladi (2 ta: +~300 MB);
-ClamAV eng katta doimiy iste'molchi — o'chirish yuklangan fayllarni virus tekshiruvisiz qoldiradi (tavsiya etilmaydi).
+ClamAV ondemand rejimida faqat skan paytida xotira oladi; uni butunlay o'chirish yuklangan fayllarni virus
+tekshiruvisiz qoldiradi (tavsiya etilmaydi).
 
 Kuzatish:
 

@@ -91,13 +91,16 @@ kayfiyatlar, `settings`, ruxsatlar, admin rollari, tariflar) va super admin — 
 katalog yaratilmaydi: `NODE_ENV=production`):
 
 ```bash
-cd /opt/zornavo/infra/prod
+# dc: deploy.sh bilan bir xil compose fayllari — `dc() { /opt/zornavo/infra/prod/deploy.sh production compose "$@"; }`
 PW="$(sed -n 's/^PG_MIGRATOR_PASSWORD=//p' /run/zornavo/production/production.env)"
+export DATABASE_URL="postgresql://zornavo_migrator:${PW}@pgbouncer:6432/zornavo_migrate?schema=public"
+export SUPER_ADMIN_PASSWORD="$(openssl rand -base64 18)"
+echo "Super admin paroli: ${SUPER_ADMIN_PASSWORD}"      # DARHOL parol menejeriga yozing
+# `-e KEY` (qiymatsiz) — qiymat muhitdan olinadi, parol `ps`/shell tarixida ko'rinmaydi
 dc --profile migrate run --rm --no-deps -T \
-  -e DATABASE_URL="postgresql://zornavo_migrator:${PW}@pgbouncer:6432/zornavo_migrate?schema=public" \
-  -e SUPER_ADMIN_EMAIL=owner@zornavo.com -e SUPER_ADMIN_PASSWORD="$(openssl rand -base64 18)" \
+  -e DATABASE_URL -e SUPER_ADMIN_PASSWORD -e SUPER_ADMIN_EMAIL=owner@zornavo.com \
   migrate sh -c 'node_modules/.bin/ts-node --transpile-only prisma/seed.ts'
-unset PW
+unset PW DATABASE_URL SUPER_ADMIN_PASSWORD
 ```
 
 (Parolni o'sha zahoti parol menejeriga yozing; `SUPER_ADMIN_PHONE=+998...` bilan SMS orqali kirish ham mumkin.
