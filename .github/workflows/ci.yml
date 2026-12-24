@@ -84,7 +84,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Build, typecheck, lint, test
-        run: pnpm turbo run build typecheck lint test --cache-dir=.turbo/cache --continue
+        # Runner (4 vCPU / 16 GB): standart 10 parallel vazifa (Next build + jest + vitest) xotirani tugatib, runner
+        # agentini o'ldirardi ("received a shutdown signal"). 4 ta parallel — barqaror.
+        run: pnpm turbo run build typecheck lint test --cache-dir=.turbo/cache --continue --concurrency=4
 
       # Worker integratsiya testlari: haqiqiy ffmpeg (AES-128 HLS shifrlash/ochish, loudness, rasm variantlari)
       # va to'liq pipeline (PostgreSQL + Redis + in-process S3). Turbo strict env rejimida TEST_* uzatilmaydi —
