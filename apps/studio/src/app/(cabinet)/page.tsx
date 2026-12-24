@@ -236,7 +236,7 @@ export default function DashboardPage() {
                 {!data ? (
                   <Skeleton className="h-64" />
                 ) : (
-                  <div className="-mx-4 max-h-[360px] overflow-auto sm:-mx-5">
+                  <div className="-mx-4 max-h-[360px] overflow-auto rounded-md focus-visible:outline-2 focus-visible:outline-accent sm:-mx-5" tabIndex={0} role="region" aria-label={t('dashboard.geography')}>
                     <table className="w-full text-sm">
                       <thead className="sticky top-0 bg-bg-raised">
                         <tr className="text-left text-xs uppercase tracking-wide text-fg-subtle">

@@ -164,7 +164,7 @@ export default function ModerationPage() {
       ) : !items.length ? (
         <Card><EmptyState icon={<ShieldCheck />} title={t('moderation.queueEmpty')} description={t('moderation.queueEmptyBody')} /></Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
           <Card className="overflow-hidden lg:sticky lg:top-24 lg:self-start">
             <ul ref={listRef} className="max-h-[40vh] divide-y divide-line overflow-y-auto lg:max-h-[calc(100dvh-260px)]" aria-label={t('moderation.listLabel')}>
               {items.map((m) => {

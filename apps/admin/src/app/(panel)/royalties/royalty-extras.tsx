@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CircleDollarSign, PauseCircle, Plus, Unlock, XCircle } from 'lucide-react';
 import { REVENUE_SOURCES, type RoyaltyRevenueInputView } from '@zornavo/shared';
-import { Badge, Button, Card, CardHeader, ConfirmDialog, Dialog, DialogContent, EmptyState, Field, Input, Segmented, Select, Skeleton, StatusBadge, Textarea, formatDate, formatDateTime, formatNumber, formatUzs, toast, useStepUp } from '@zornavo/panel-ui';
+import { Badge, Button, Card, CardHeader, ConfirmDialog, Dialog, DialogContent, EmptyState, Field, Input, Segmented, Select, Skeleton, StatusBadge, Textarea, formatDate, formatDateTime, formatNumber, formatUzs, toast, useStepUp, formatPercent } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { gapsApi, type PickOption } from '@/lib/api-ext/gaps';
 import { minorToUzs } from '@/lib/api-ext/ops';
@@ -207,7 +207,7 @@ export function StatementDialog({ statementId, onClose }: { statementId: string 
             <div className="mb-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div><p className="text-xs text-fg-subtle">{t('xRoyalty.plays')}</p><p className="tabular text-fg">{formatNumber(s.countedPlays, locale)}</p></div>
               <div><p className="text-xs text-fg-subtle">{t('xRoyalty.held')}</p><p className="tabular text-amber-300">{formatNumber(s.heldPlays, locale)}</p></div>
-              <div><p className="text-xs text-fg-subtle">{t('xRoyalty.share')}</p><p className="tabular text-fg">{(s.sharePpm / 10_000).toFixed(2)}%</p></div>
+              <div><p className="text-xs text-fg-subtle">{t('xRoyalty.share')}</p><p className="tabular text-fg">{formatPercent(s.sharePpm / 1_000_000, locale, 2)}</p></div>
               <div><p className="text-xs text-fg-subtle">{t('xRoyalty.amount')}</p><p className="tabular font-semibold text-fg">{formatUzs(minorToUzs(s.amountMinor), locale)}</p></div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-line">
@@ -217,7 +217,7 @@ export function StatementDialog({ statementId, onClose }: { statementId: string 
                   {s.lines.map((l) => (
                     <tr key={`${l.trackId}-${l.splitId ?? ''}`}>
                       <td className="px-4 py-2.5 text-fg">{l.trackTitle}</td>
-                      <td className="px-3 py-2.5 text-right text-fg-muted">{(l.shareBps / 100).toFixed(2)}%</td>
+                      <td className="px-3 py-2.5 text-right text-fg-muted">{formatPercent(l.shareBps / 10_000, locale, 2)}</td>
                       <td className="px-3 py-2.5 text-right">{formatNumber(l.countedPlays, locale)}{l.heldPlays ? <span className="block text-xs text-amber-300">{t('xRoyalty.held')}: {formatNumber(l.heldPlays, locale)}</span> : null}</td>
                       <td className="hidden px-3 py-2.5 text-right text-fg-muted sm:table-cell">{formatNumber(l.premiumPlays, locale)}</td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right">{formatUzs(minorToUzs(l.amountMinor), locale)}</td>

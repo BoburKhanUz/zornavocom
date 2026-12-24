@@ -27,6 +27,7 @@ import {
   formatDate,
   formatDateTime,
   formatNumber,
+  formatPercent,
   toast,
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
@@ -54,7 +55,7 @@ function useReleaseCache(id: string) {
 
 /** `splitsOwnerOnly` — tahrirlash huquqi bor, lekin daromad bo'linishini faqat huquq egasining egasi o'zgartiradi (API `SPLIT_OWNER_REQUIRED`). */
 export function TracksCard({ release, canSplits, splitsOwnerOnly = false, canLyrics, canRevise }: { release: ReleaseDetail; canSplits: boolean; splitsOwnerOnly?: boolean; canLyrics: boolean; canRevise: boolean }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [splitsFor, setSplitsFor] = useState<StudioTrack | null>(null);
   const [reviseFor, setReviseFor] = useState<StudioTrack | null>(null);
   return (
@@ -88,7 +89,7 @@ export function TracksCard({ release, canSplits, splitsOwnerOnly = false, canLyr
                         {tr.isrc && ` · ${tr.isrc}`}
                         {' · '}
                         {lyrics ? (lyrics.lineCount ? t('releaseDetail.lyricsSynced', { count: lyrics.lineCount }) : t('releaseDetail.lyricsPlain')) : t('releaseDetail.lyricsNone')}
-                        {tr.splits.length > 0 && ` · ${tr.splits.map((s) => `${s.holderName} ${s.shareBps / 100}%`).join(', ')}`}
+                        {tr.splits.length > 0 && ` · ${tr.splits.map((s) => `${s.holderName} ${formatPercent(s.shareBps / 10_000, locale, 2)}`).join(', ')}`}
                       </p>
                     </div>
                   </div>

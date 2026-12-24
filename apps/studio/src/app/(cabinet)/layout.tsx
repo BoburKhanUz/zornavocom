@@ -151,8 +151,9 @@ function Shell({ children }: { children: ReactNode }) {
         <>
           <LocaleSwitcher />
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-11 items-center gap-2 rounded-lg px-1.5 hover:bg-bg-hover sm:pr-3" aria-label={t('common.account')}>
+            <DropdownMenuTrigger className="flex h-11 items-center gap-2 rounded-lg px-1.5 hover:bg-bg-hover sm:pr-3">
               <Avatar name={displayName} size={32} />
+              <span className="sr-only sm:hidden">{t('common.account')}</span>
               <span className="hidden min-w-0 text-left sm:block">
                 <span className="block max-w-40 truncate text-sm font-semibold leading-tight text-fg">{displayName}</span>
                 <span className="block text-xs leading-tight text-fg-subtle">{mode === 'artist' ? t('app.artistCabinet') : t('app.labelCabinet')}</span>

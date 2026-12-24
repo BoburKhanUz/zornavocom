@@ -109,7 +109,7 @@ export default function ReleaseDetailPage() {
           {r.status !== 'draft' && <TabsTrigger value="revisions">{t('releaseDetail.tabRevisions')}</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-4">
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <TracksCard release={r} canSplits={a.splits && canEditSplits(ctx, r)} splitsOwnerOnly={a.splits && !canEditSplits(ctx, r)} canLyrics={a.lyrics} canRevise={a.revise} />
             <Card>
               <CardBody>

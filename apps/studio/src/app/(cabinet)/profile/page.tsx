@@ -78,7 +78,7 @@ export default function ProfilePage() {
           {t('profile.noPermission')}
         </Callout>
       )}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4">
           <Card>
             <CardBody className="grid gap-5 sm:grid-cols-[auto_1fr]">

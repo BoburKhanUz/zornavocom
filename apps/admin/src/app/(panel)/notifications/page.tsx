@@ -58,7 +58,7 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader title={t('notifications.title')} description={t('notifications.subtitle')} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
           <CardHeader title={t('notifications.compose')} />
           <CardBody className="flex flex-col gap-4">
