@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { colors } from '@/theme';
+import { colors, contentColumn } from '@/theme';
 import { useChromeInset } from './chrome/useChromeInset';
 import { IconButton } from './ui/IconButton';
 import { Text } from './ui/Text';
@@ -64,7 +64,7 @@ export function GradientHero({
         </View>
         {actions ? <View style={styles.actions}>{actions}</View> : null}
       </LinearGradient>
-      {children}
+      <View style={contentColumn}>{children}</View>
     </ScrollView>
   );
 }

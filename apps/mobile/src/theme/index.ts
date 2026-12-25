@@ -1,5 +1,5 @@
 import { colors as brandColors, radius, spacing, typography, gradients } from '@zornavo/brand';
-import { Platform, type TextStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
  * Mobil mavzu: qiymatlar @zornavo/brand dan. `textMuted` brenddagi #64748b o'rniga
@@ -47,9 +47,21 @@ export const HIT = 44;
 export const layout = {
   miniPlayerHeight: 64,
   tabBarHeight: 56,
+  /** Tab yorlig'i tizim shriftidan kamroq kattalashadi: 56 dp tab bar ichida ikonka bilan sig'ishi shart. */
+  tabLabelMaxFontScale: 1.15,
   screenPadding: 16,
   maxContentWidth: 720,
 } as const;
+
+/**
+ * Planshetda (iPad, Android sw600dp+) matn/ro'yxat ustuni markazda va `maxContentWidth` dan cho'zilmaydi; telefonda
+ * (kenglik < 720) hech narsa o'zgarmaydi. ScrollView `contentContainerStyle` yoki ekran ustuniga qo'shiladi.
+ */
+export const contentColumn: ViewStyle = {
+  width: '100%',
+  maxWidth: layout.maxContentWidth,
+  alignSelf: 'center',
+};
 
 /** Veb: TextInput'ning brauzer fokus halqasini o'chiradi (o'rniga o'zimizning fokus chegarasi bor). */
 export const noOutline = (Platform.OS === 'web'

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { colors } from '@/theme';
+import { colors, contentColumn } from '@/theme';
 import { useChromeInset } from './chrome/useChromeInset';
 import { IconButton } from './ui/IconButton';
 import { Text } from './ui/Text';
@@ -29,7 +29,7 @@ export function StackScreen({
   const bottom = useChromeInset();
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <View style={[styles.header, contentColumn]}>
         <IconButton
           icon="chevron-back"
           label={t('common.back')}
@@ -41,7 +41,7 @@ export function StackScreen({
         {right}
       </View>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+        contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}
         refreshControl={
           onRefresh ? (
             <RefreshControl

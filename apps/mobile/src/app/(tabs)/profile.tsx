@@ -22,7 +22,7 @@ import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { useSheet } from '@/stores/sheet';
 import { useEffectiveQuality } from '@/features/useQuality';
-import { colors, radius } from '@/theme';
+import { colors, radius, contentColumn } from '@/theme';
 import { openLegalPage } from '@/features/legal/LegalBanner';
 import { useUnreadCount } from '@/features/notifications/queries';
 import { TrialBanner } from '@/components/premium/FreeTierBanners';
@@ -119,7 +119,7 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <ScreenHeader title={t('profile.title')} />
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+      <ScrollView contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}>
         {status === 'authed' ? (
           <PressableScale
             style={styles.card}

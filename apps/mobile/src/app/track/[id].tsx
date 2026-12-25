@@ -22,7 +22,7 @@ import { playTracks } from '@/features/playback';
 import { darken, getCoverColor } from '@/lib/coverColor';
 import { joinArtists } from '@/lib/format';
 import { usePlayer } from '@/player';
-import { colors } from '@/theme';
+import { colors, contentColumn } from '@/theme';
 import type { TrackDetail } from '@/api/types';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { CommentsPanel } from '@/social/CommentsPanel';
@@ -143,34 +143,36 @@ export default function TrackScreen() {
         </Text>
         <View style={styles.spacer} />
       </View>
-      {q.isPending ? (
-        <View style={styles.pad}>
-          <Skeleton width="100%" height={56} />
-          {[80, 60, 90, 70, 50].map((w, i) => (
-            <Skeleton key={i} width={`${w}%`} height={26} style={styles.skLine} />
-          ))}
-        </View>
-      ) : (
-        <>
-          <Header track={q.data} />
-          <TrackMediaStrip trackId={q.data.id} />
-          <Tabs tab={tab} onChange={setTab} />
-          <View style={[styles.flex, { paddingBottom: bottom }]}>
-            {tab === 'comments' ? (
-              <CommentsPanel trackId={q.data.id} />
-            ) : q.data.lyrics ? (
-              <LyricsView
-                lyrics={q.data.lyrics}
-                positionSec={position}
-                active={isCurrent}
-                onSeek={isCurrent ? (s) => void seek(s) : undefined}
-              />
-            ) : (
-              <EmptyState icon="document-text-outline" title={t('player.noLyrics')} />
-            )}
+      <View style={[styles.flex, contentColumn]}>
+        {q.isPending ? (
+          <View style={styles.pad}>
+            <Skeleton width="100%" height={56} />
+            {[80, 60, 90, 70, 50].map((w, i) => (
+              <Skeleton key={i} width={`${w}%`} height={26} style={styles.skLine} />
+            ))}
           </View>
-        </>
-      )}
+        ) : (
+          <>
+            <Header track={q.data} />
+            <TrackMediaStrip trackId={q.data.id} />
+            <Tabs tab={tab} onChange={setTab} />
+            <View style={[styles.flex, { paddingBottom: bottom }]}>
+              {tab === 'comments' ? (
+                <CommentsPanel trackId={q.data.id} />
+              ) : q.data.lyrics ? (
+                <LyricsView
+                  lyrics={q.data.lyrics}
+                  positionSec={position}
+                  active={isCurrent}
+                  onSeek={isCurrent ? (s) => void seek(s) : undefined}
+                />
+              ) : (
+                <EmptyState icon="document-text-outline" title={t('player.noLyrics')} />
+              )}
+            </View>
+          </>
+        )}
+      </View>
     </LinearGradient>
   );
 }

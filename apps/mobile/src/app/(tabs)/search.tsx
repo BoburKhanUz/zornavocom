@@ -31,6 +31,7 @@ import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { useRecentSearches } from '@/stores/recentSearches';
 import { colors, radius, noOutline } from '@/theme';
+import { GRID_MAX_WIDTH, gridTileWidth } from '@/lib/responsive';
 
 export default function SearchScreen() {
   const { t } = useTranslation();
@@ -44,8 +45,7 @@ export default function SearchScreen() {
   const genres = useGenres();
   const recent = useRecentSearches();
   const tracks = useVisibleTracks(search.data?.tracks);
-  const columns = width >= 768 ? 4 : 2;
-  const tileW = (Math.min(width, 1000) - 32 - (columns - 1) * 12) / columns;
+  const tileW = gridTileWidth(width);
   const active = q.trim().length > 0;
   const remember = () => recent.add(q);
 
@@ -60,39 +60,41 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <ScreenHeader title={t('search.title')} />
-      <View style={styles.inputWrap}>
-        <Icon name="search" size={20} color={colors.bg} />
-        <TextInput
-          ref={input}
-          value={q}
-          onChangeText={setQ}
-          placeholder={t('search.placeholder')}
-          placeholderTextColor="#52525b"
-          style={styles.input}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-          onSubmitEditing={remember}
-          accessibilityLabel={t('search.placeholder')}
-          maxFontSizeMultiplier={1.4}
-          clearButtonMode="never"
-        />
-        {q ? (
-          <IconButton
-            icon="close-circle"
-            label={t('a11y.clearSearch')}
-            color="#3f3f46"
-            size={20}
-            onPress={() => setQ('')}
+      <ScreenHeader title={t('search.title')} maxWidth={GRID_MAX_WIDTH} />
+      <View style={styles.column}>
+        <View style={styles.inputWrap}>
+          <Icon name="search" size={20} color={colors.bg} />
+          <TextInput
+            ref={input}
+            value={q}
+            onChangeText={setQ}
+            placeholder={t('search.placeholder')}
+            placeholderTextColor="#52525b"
+            style={styles.input}
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+            onSubmitEditing={remember}
+            accessibilityLabel={t('search.placeholder')}
+            maxFontSizeMultiplier={1.4}
+            clearButtonMode="never"
           />
-        ) : null}
+          {q ? (
+            <IconButton
+              icon="close-circle"
+              label={t('a11y.clearSearch')}
+              color="#3f3f46"
+              size={20}
+              onPress={() => setQ('')}
+            />
+          ) : null}
+        </View>
       </View>
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+        contentContainerStyle={[styles.column, { paddingBottom: bottom + 24 }]}
       >
         {!active ? (
           <>
@@ -265,12 +267,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     maxWidth: '100%',
   },
+  // Planshetda qidiruv maydoni, sarlavhalar va panjara bitta markaziy ustunda (kataklar `gridTileWidth` bilan mos).
+  column: { width: '100%', maxWidth: GRID_MAX_WIDTH, alignSelf: 'center' },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
     paddingHorizontal: 16,
-    maxWidth: 1000,
+    maxWidth: GRID_MAX_WIDTH,
     alignSelf: 'center',
     width: '100%',
   },

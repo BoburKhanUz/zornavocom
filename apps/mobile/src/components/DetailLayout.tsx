@@ -12,7 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { darken, getCoverColor } from '@/lib/coverColor';
-import { colors } from '@/theme';
+import { colors, contentColumn } from '@/theme';
 import { useChromeInset } from './chrome/useChromeInset';
 import { Cover } from './ui/Cover';
 import { IconButton } from './ui/IconButton';
@@ -102,15 +102,18 @@ export function DetailLayout({
             />
           </Animated.View>
         </LinearGradient>
-        <View style={styles.info}>
-          {overline ? <Text variant="overline">{overline}</Text> : null}
-          <Text variant="title" accessibilityRole="header" numberOfLines={3}>
-            {title}
-          </Text>
-          {subtitle}
-          {actions ? <View style={styles.actions}>{actions}</View> : null}
+        {/* Planshetda ma'lumot va ro'yxat markaziy ustunda (gradient fon to'liq kenglikda qoladi). */}
+        <View style={contentColumn}>
+          <View style={styles.info}>
+            {overline ? <Text variant="overline">{overline}</Text> : null}
+            <Text variant="title" accessibilityRole="header" numberOfLines={3}>
+              {title}
+            </Text>
+            {subtitle}
+            {actions ? <View style={styles.actions}>{actions}</View> : null}
+          </View>
+          {children}
         </View>
-        {children}
       </Animated.ScrollView>
 
       <Animated.View

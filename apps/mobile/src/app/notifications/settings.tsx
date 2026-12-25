@@ -16,7 +16,7 @@ import {
   useUpdateNotificationPreference,
 } from '@/features/notifications/queries';
 import { useAuth } from '@/stores/auth';
-import { colors, radius } from '@/theme';
+import { colors, radius, contentColumn } from '@/theme';
 
 type Channel = (typeof USER_NOTIFICATION_CHANNELS)[number];
 
@@ -83,7 +83,7 @@ export default function NotificationSettingsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {header}
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+      <ScrollView contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}>
         <Text variant="caption" style={styles.hint}>
           {t('inbox.prefs_hint')}
         </Text>

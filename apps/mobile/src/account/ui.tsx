@@ -19,7 +19,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { apiErrorText } from '@/i18n';
-import { colors, noOutline, radius } from '@/theme';
+import { colors, noOutline, radius, contentColumn } from '@/theme';
 
 /** API xatosi → foydalanuvchi matni (API'ning umumiy xato matnlari; tarmoq; umumiy). */
 export function useErrorText() {
@@ -56,7 +56,7 @@ export function AccountScreen({
   return (
     <KeyboardAvoidingView
       style={[styles.root, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
     >
       <ScreenHeader
         title={title}
@@ -69,7 +69,7 @@ export function AccountScreen({
       />
       {scroll ? (
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: bottom + 32 }]}
+          contentContainerStyle={[styles.content, contentColumn, { paddingBottom: bottom + 32 }]}
           keyboardShouldPersistTaps="handled"
         >
           {children}

@@ -16,7 +16,7 @@ import { useAuth } from '@/stores/auth';
 import { useDownloads } from '@/lib/offline/downloads';
 import { useLibrary } from '@/stores/library';
 import { useSheet } from '@/stores/sheet';
-import { colors, radius } from '@/theme';
+import { colors, radius, contentColumn } from '@/theme';
 import { LibrarySocial } from '@/social/LibrarySocial';
 
 function Row({
@@ -106,7 +106,7 @@ export default function LibraryScreen() {
           />
         }
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+      <ScrollView contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}>
         <Row
           icon="heart"
           gradient={['#facc15', '#b45309']}

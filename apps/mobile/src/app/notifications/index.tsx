@@ -20,7 +20,7 @@ import {
   useUnreadCount,
 } from '@/features/notifications/queries';
 import { useAuth } from '@/stores/auth';
-import { colors, radius } from '@/theme';
+import { colors, radius, contentColumn } from '@/theme';
 
 const TYPE_ICON: Record<NotificationType, IconName> = {
   new_release: 'disc-outline',
@@ -231,6 +231,7 @@ export default function NotificationsScreen() {
           renderItem={({ item }) => <Row n={item} />}
           contentContainerStyle={[
             styles.listContent,
+            contentColumn,
             { paddingBottom: bottom + 24 },
             items.length === 0 && styles.flexGrow,
           ]}

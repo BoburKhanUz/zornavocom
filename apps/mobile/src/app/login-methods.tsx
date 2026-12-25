@@ -44,7 +44,7 @@ import { apiErrorText } from '@/i18n';
 import { env } from '@/lib/env';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
-import { colors, noOutline, radius } from '@/theme';
+import { colors, noOutline, radius, contentColumn } from '@/theme';
 
 const KEY = ['auth', 'identities'] as const;
 const ICONS: Record<AuthProvider, IconName> = {
@@ -222,7 +222,7 @@ export default function LoginMethodsScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {header}
       <ScrollView
-        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+        contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >

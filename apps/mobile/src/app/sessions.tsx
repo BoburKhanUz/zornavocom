@@ -17,7 +17,7 @@ import { Text } from '@/components/ui/Text';
 import { describeSession, sessionIcon } from '@/features/sessionLabel';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
-import { colors, radius } from '@/theme';
+import { colors, radius, contentColumn } from '@/theme';
 
 const KEY = ['auth', 'sessions'] as const;
 
@@ -106,7 +106,7 @@ export default function SessionsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {header}
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+      <ScrollView contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}>
         <Text variant="caption" style={styles.hint}>
           {t('account.sessionsHint')}
         </Text>
