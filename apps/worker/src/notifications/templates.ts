@@ -415,6 +415,12 @@ export const TEMPLATES: Record<string, TemplateSet> = {
     ru: { title: 'Возврат средств', body: 'Оплата раннего доступа к «{title}» возвращается.' },
     en: { title: 'Refund in progress', body: 'Your early access payment for "{title}" is being refunded.' },
   },
+  'notifications.presale.restored': {
+    'uz-Latn': { title: 'Erta tinglash tiklandi', body: '«{title}» xaridingiz boʻyicha qaytarish bekor qilindi — tinglash yana ochiq.' },
+    'uz-Cyrl': { title: 'Эрта тинглаш тикланди', body: '«{title}» харидингиз бўйича қайтариш бекор қилинди — тинглаш яна очиқ.' },
+    ru: { title: 'Ранний доступ восстановлен', body: 'Возврат по покупке «{title}» отменён — прослушивание снова доступно.' },
+    en: { title: 'Early access restored', body: 'The refund for your "{title}" purchase was reversed — listening is available again.' },
+  },
   'notifications.presale.premiere_24h': {
     'uz-Latn': { title: 'Ertaga premyera', body: '{artist} — «{title}» premyerasiga 24 soat qoldi.' },
     'uz-Cyrl': { title: 'Эртага премьера', body: '{artist} — «{title}» премьерасига 24 соат қолди.' },

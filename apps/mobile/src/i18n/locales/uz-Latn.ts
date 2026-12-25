@@ -456,6 +456,8 @@ const uzLatn = {
     presale_rejected_body: "«{{title}}»: {{reason}}",
     presale_refund_title: "Pul qaytarilmoqda",
     presale_refund_body: "«{{title}}» erta tinglash xaridingiz uchun toʻlov qaytarilmoqda.",
+    presale_restored_title: "Erta tinglash tiklandi",
+    presale_restored_body: "«{{title}}» xaridingiz boʻyicha qaytarish bekor qilindi — tinglash yana ochiq.",
     presale_premiere_24h_title: "Ertaga premyera",
     presale_premiere_24h_body: "{{artist}} — «{{title}}» premyerasiga 24 soat qoldi.",
     presale_premiere_24h_buyer_title: "Ertaga premyera",

@@ -24,7 +24,18 @@ export type PresaleRefundState = (typeof PRESALE_REFUND_STATES)[number];
 export const PRESALE_LABEL_APPROVALS = ['not_required', 'pending', 'approved', 'rejected'] as const;
 export type PresaleLabelApproval = (typeof PRESALE_LABEL_APPROVALS)[number];
 /** Alohida presale hisobi (pro-rata royalti puliga kirmaydi). */
-export const PRESALE_LEDGER_TYPES = ['sale', 'commission', 'store_fee', 'refund', 'refund_commission', 'refund_store_fee', 'payout'] as const;
+export const PRESALE_LEDGER_TYPES = [
+  'sale',
+  'commission',
+  'store_fee',
+  'refund',
+  'refund_commission',
+  'refund_store_fee',
+  'refund_reversal',
+  'refund_commission_reversal',
+  'refund_store_fee_reversal',
+  'payout',
+] as const;
 export type PresaleLedgerType = (typeof PRESALE_LEDGER_TYPES)[number];
 
 /** Xarid qaysi to'lov kanali orqali: mahalliy provayderlar yoki ilova do'konlari. */
@@ -63,6 +74,7 @@ export const PRESALE_ERROR_CODES = {
   releaseNotEligible: 'PRESALE_RELEASE_NOT_ELIGIBLE',
   labelApprovalRequired: 'PRESALE_LABEL_APPROVAL_REQUIRED',
   notRefundable: 'PRESALE_NOT_REFUNDABLE',
+  notRestorable: 'PRESALE_NOT_RESTORABLE',
   storeNotConfigured: 'PRESALE_STORE_NOT_CONFIGURED',
   storeVerificationFailed: 'PRESALE_STORE_VERIFICATION_FAILED',
   storeProductMismatch: 'PRESALE_STORE_PRODUCT_MISMATCH',
@@ -200,6 +212,16 @@ export const presaleModerationDecisionSchema = z
 export type PresaleModerationDecision = z.infer<typeof presaleModerationDecisionSchema>;
 export const presaleCancelSchema = z.object({ reason: z.string().trim().min(3).max(1000) });
 export const presaleRefundRequestSchema = z.object({ reason: z.string().trim().min(3).max(500) });
+
+/**
+ * Qaytarilgan xaridni tiklash (kirish qayta ochiladi, ledger `refund*` yozuvlari teskari yoziladi).
+ * Avtomatik: Apple `REFUND_REVERSED`. Qo'lda: admin — to'rt ko'z (`presale.restore`), chunki artist balansiga pul qaytadi.
+ */
+export const PRESALE_RESTORE_APPROVAL_ACTION = 'presale.restore';
+export const PRESALE_RESTORE_OUTCOMES = ['restored', 'already_active', 'stale', 'not_restorable', 'conflict'] as const;
+export type PresaleRestoreOutcome = (typeof PRESALE_RESTORE_OUTCOMES)[number];
+export const presaleRestoreRequestSchema = z.object({ reason: z.string().trim().min(3).max(500) });
+export type PresaleRestoreRequest = z.infer<typeof presaleRestoreRequestSchema>;
 
 export const presalePurchaseAdminItemSchema = z.object({
   id: uuid,

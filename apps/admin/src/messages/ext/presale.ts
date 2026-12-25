@@ -39,6 +39,10 @@ export const presaleUz = {
   refundResult: { refunded: 'Qaytarildi', pending: "Qaytarish provayderda — natija keyinroq", manual_required: "Avtomatik qaytarib boʻlmadi — qoʻlda qaytaring", skipped: "Qaytarish kerak emas" },
   markRefunded: "Qoʻlda qaytarildi deb belgilash",
   markedRefunded: 'Belgilandi',
+  restore: 'Tiklash',
+  restoreTitle: 'Xaridni tiklash: {amount}',
+  restoreBody: "Doʻkon qaytarishni bekor qilgan boʻlsa (Google Play buni xabar qilmaydi): tinglash qayta ochiladi, pul artist hisobiga qaytadi (toʻlovgacha ushlab turish muddati bilan). Boshqa admin tasdiqlashi kerak.",
+  restoreRequested: 'Soʻrov yuborildi — boshqa admin tasdiqlashi kerak',
   store: "Doʻkon (App Store / Google Play) xaridini pulini doʻkon qaytaradi: bu yerda tinglash huquqi yopiladi va xarid qoʻlda qaytarish navbatiga tushadi.",
   settings: {
     title: 'Erta tinglash sozlamalari',
@@ -99,6 +103,10 @@ export const presaleRu: DeepStrings<typeof presaleUz> = {
   refundResult: { refunded: 'Возвращено', pending: 'Возврат у провайдера — результат позже', manual_required: 'Автоматический возврат не удался — верните вручную', skipped: 'Возврат не требуется' },
   markRefunded: 'Отметить как возвращено вручную',
   markedRefunded: 'Отмечено',
+  restore: 'Восстановить',
+  restoreTitle: 'Восстановление покупки: {amount}',
+  restoreBody: 'Если возврат отменён (например, в Google Play — магазин об этом не сообщает): доступ откроется снова, деньги вернутся на баланс артиста (с удержанием до выплаты). Нужно подтверждение другого админа.',
+  restoreRequested: 'Запрос отправлен — нужно подтверждение другого админа',
   store: 'Деньги за покупку в магазине (App Store / Google Play) возвращает магазин: здесь закрывается доступ, а покупка попадает в очередь ручных возвратов.',
   settings: {
     title: 'Настройки раннего доступа',
@@ -159,6 +167,10 @@ export const presaleEn: DeepStrings<typeof presaleUz> = {
   refundResult: { refunded: 'Refunded', pending: 'Refund is with the provider — result later', manual_required: 'Automatic refund failed — refund manually', skipped: 'No refund needed' },
   markRefunded: 'Mark as refunded manually',
   markedRefunded: 'Marked',
+  restore: 'Restore',
+  restoreTitle: 'Restore purchase: {amount}',
+  restoreBody: 'If the refund was reversed (e.g. on Google Play — the store does not report it): access reopens and the money returns to the artist balance (subject to the payout hold). Another admin must approve.',
+  restoreRequested: 'Request sent — another admin must approve',
   store: 'Store purchases (App Store / Google Play) are refunded by the store: here access is revoked and the purchase goes to the manual refund queue.',
   settings: {
     title: 'Early access settings',

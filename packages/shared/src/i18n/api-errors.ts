@@ -28,6 +28,7 @@ const T = {
   PRESALE_RELEASE_NOT_ELIGIBLE: ['Bu reliz erta tinglash uchun mos emas', 'Этот релиз не подходит для раннего доступа', 'This release isn’t eligible for early listening'],
   PRESALE_LABEL_APPROVAL_REQUIRED: ['Leybl tasdig‘i kutilmoqda', 'Ожидается подтверждение лейбла', 'Waiting for label approval'],
   PRESALE_NOT_REFUNDABLE: ['Bu xaridni qaytarib bo‘lmaydi', 'Эту покупку нельзя вернуть', 'This purchase can’t be refunded'],
+  PRESALE_NOT_RESTORABLE: ['Bu xaridni tiklab bo‘lmaydi', 'Эту покупку нельзя восстановить', 'This purchase can’t be restored'],
   PRESALE_STORE_NOT_CONFIGURED: ['Ilova do‘koni orqali to‘lov sozlanmagan', 'Оплата через магазин приложений не настроена', 'App store payments are not configured'],
   PRESALE_STORE_VERIFICATION_FAILED: ['Xaridni tasdiqlab bo‘lmadi', 'Не удалось подтвердить покупку', 'We couldn’t verify the purchase'],
   PRESALE_STORE_PRODUCT_MISMATCH: ['Xarid boshqa mahsulotga tegishli', 'Покупка относится к другому товару', 'The purchase is for a different product'],

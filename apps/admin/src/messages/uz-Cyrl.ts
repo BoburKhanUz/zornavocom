@@ -1215,7 +1215,8 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
       "admins_create": "Админ қўшиш",
       "integrations_update": "Интеграция калитларини ўзгартириш",
       "ip_allowlist_update": "ИП рўйхатини ўзгартириш",
-      "admins_deactivate_super": "Супер админни ўчириш"
+      "admins_deactivate_super": "Супер админни ўчириш",
+      "presale_restore": "Эрта тинглаш харидини тиклаш"
     }
   },
   "logins": {
@@ -2109,6 +2110,10 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     },
     "markRefunded": "Қўлда қайтарилди деб белгилаш",
     "markedRefunded": "Белгиланди",
+    "restore": "Тиклаш",
+    "restoreTitle": "Харидни тиклаш: {amount}",
+    "restoreBody": "Дўкон қайтаришни бекор қилган бўлса (Google Play буни хабар қилмайди): тинглаш қайта очилади, пул артист ҳисобига қайтади (тўловгача ушлаб туриш муддати билан). Бошқа админ тасдиқлаши керак.",
+    "restoreRequested": "Сўров юборилди — бошқа админ тасдиқлаши керак",
     "store": "Дўкон (App Store / Google Play) харидини пулини дўкон қайтаради: бу ерда тинглаш ҳуқуқи ёпилади ва харид қўлда қайтариш навбатига тушади.",
     "settings": {
       "title": "Эрта тинглаш созламалари",

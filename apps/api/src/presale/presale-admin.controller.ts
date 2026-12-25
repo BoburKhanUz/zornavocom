@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Prisma } from '@prisma/client';
 import {
@@ -10,12 +10,14 @@ import {
   presalePurchaseAdminItemSchema,
   presalePurchaseListQuerySchema,
   presaleRefundRequestSchema,
+  presaleRestoreRequestSchema,
+  approvalRequestSchema,
   presaleSalesDashboardSchema,
   presaleStudioViewSchema,
   type PresaleModerationDecision,
   type PresalePurchaseAdminItem,
 } from '@zornavo/shared';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../common/decorators/auth.decorators';
@@ -25,6 +27,7 @@ import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { PresaleJobsService } from './presale-jobs.service';
 import { PresaleRefundService } from './presale-refund.service';
+import { PresaleRestoreApprovalService } from './presale-restore-approval.service';
 import { PresaleService } from './presale.service';
 
 const uuidPipe = () => new ParseUUIDPipe();
@@ -39,6 +42,7 @@ export class PresaleAdminController {
     private readonly presales: PresaleService,
     private readonly jobs: PresaleJobsService,
     private readonly refunds: PresaleRefundService,
+    private readonly restores: PresaleRestoreApprovalService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -145,5 +149,25 @@ export class PresaleAdminController {
   async markRefunded(@Param('purchaseId', uuidPipe()) purchaseId: string) {
     await this.refunds.markManualRefunded(purchaseId);
     return { ok: true as const };
+  }
+
+  /**
+   * Qaytarilgan xaridni tiklash — to'rt ko'z (`presale.restore`): 202 + so'rov; boshqa admin
+   * `POST /admin/approval-requests/:id/approve` qilganda `PresaleRefundService.restore()` (Apple REFUND_REVERSED bilan bir xil).
+   */
+  @RequirePermission('billing.refund')
+  @StepUp(300)
+  @Post('purchases/:purchaseId/restore')
+  @Audit('presale.restore.request', { entityType: 'presale_purchase', entityIdParam: 'purchaseId' })
+  @ApiZodBody(presaleRestoreRequestSchema)
+  @ApiZodResponse(z.object({ approvalRequired: z.literal(true), approvalRequest: approvalRequestSchema }))
+  async restore(
+    @CurrentUser() user: AuthUser,
+    @Param('purchaseId', uuidPipe()) purchaseId: string,
+    @ZodBody(presaleRestoreRequestSchema) body: z.infer<typeof presaleRestoreRequestSchema>,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    void reply.status(202);
+    return { approvalRequired: true as const, approvalRequest: await this.restores.request(purchaseId, body.reason, user) };
   }
 }

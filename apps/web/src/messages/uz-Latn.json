@@ -780,6 +780,10 @@
         "title": "Pul qaytarilmoqda",
         "body": "«{title}» erta tinglash xaridingiz uchun toʻlov qaytarilmoqda."
       },
+      "restored": {
+        "title": "Erta tinglash tiklandi",
+        "body": "«{title}» xaridingiz boʻyicha qaytarish bekor qilindi — tinglash yana ochiq."
+      },
       "premiere_24h": {
         "title": "Ertaga premyera",
         "body": "{artist} — «{title}» premyerasiga 24 soat qoldi."

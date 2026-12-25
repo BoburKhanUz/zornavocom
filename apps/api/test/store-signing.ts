@@ -49,14 +49,14 @@ export function signJws(pki: Pki, payload: Record<string, unknown>, x5c = pki.x5
 /** ASSN V2 `signedPayload` (ichida imzolangan `signedTransactionInfo`). */
 export function signAppleNotification(
   pki: Pki,
-  n: { notificationType: string; subtype?: string; notificationUUID?: string; bundleId?: string; environment?: string; transaction?: Record<string, unknown> | null },
+  n: { notificationType: string; subtype?: string; notificationUUID?: string; bundleId?: string; environment?: string; signedDate?: number; transaction?: Record<string, unknown> | null },
 ): string {
   return signJws(pki, {
     notificationType: n.notificationType,
     ...(n.subtype ? { subtype: n.subtype } : {}),
     notificationUUID: n.notificationUUID ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     version: '2.0',
-    signedDate: Date.now(),
+    signedDate: n.signedDate ?? Date.now(),
     data: {
       bundleId: n.bundleId ?? 'uz.zornavo.app',
       environment: n.environment ?? 'Production',

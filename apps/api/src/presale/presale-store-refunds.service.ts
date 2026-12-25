@@ -8,18 +8,22 @@ import { Errors } from '../common/errors/app-exception';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PresaleLedgerService } from './presale-ledger.service';
+import { PresaleRefundService, refundNotificationKey, type PresaleRestoreOutcome } from './presale-refund.service';
 import { PresaleConfig } from './presale.config';
 import { AppleAppStoreClient, AppleVerificationError } from './store/apple-app-store.client';
 import { GooglePlayClient } from './store/google-play.client';
 import { GooglePushAuthError, GooglePushAuthVerifier, parseDeveloperNotification } from './store/google-rtdn';
 
 type StoreProvider = Extract<BillingProvider, 'app_store' | 'google_play'>;
-export type StoreRefundOutcome = 'refunded' | 'skipped' | 'not_found';
-export type StoreNotificationResult = { status: 'processed' | 'ignored' | 'duplicate'; outcome?: StoreRefundOutcome };
+/** `stale` — xaridga undan keyingi hodisa (masalan REFUND_REVERSED yoki admin tiklashi) allaqachon qo'llangan. */
+export type StoreRefundOutcome = 'refunded' | 'skipped' | 'not_found' | 'stale';
+export type StoreNotificationResult = { status: 'processed' | 'ignored' | 'duplicate'; outcome?: StoreRefundOutcome | PresaleRestoreOutcome | 'not_found' };
 
 const HOUR = 3_600_000;
-/** Apple bildirishnomalari: kirishni yopadiganlari. REFUND_REVERSED — avtomatik qayta ochilmaydi (admin ko'radi). */
+/** Apple bildirishnomalari: kirishni yopadiganlari. */
 const APPLE_REVOKING = new Set(['REFUND', 'REVOKE']);
+/** Apple qaytarishni bekor qildi — kirish avtomatik qayta ochiladi (`PresaleRefundService.restore`). */
+const APPLE_RESTORING = new Set(['REFUND_REVERSED']);
 
 /**
  * Do'kon tomonidan qaytarilgan presale xaridlari (App Store / Google Play) — avtomatik qayta ishlash:
@@ -29,6 +33,10 @@ const APPLE_REVOKING = new Set(['REFUND', 'REVOKE']);
  * Natija: xarid `refunded` (kirish darhol yopiladi — kirish faqat `status = paid`), to'lov `refunded`, ledger teskari
  * yozuvlari (`refund`, `refund_commission`, `refund_store_fee`; idempotent), foydalanuvchiga bildirishnoma, audit.
  * Hamma bosqich idempotent: bir xil hodisa qayta kelsa yoki RTDN va polling ikkalasi ushlasa — bitta qaytarish.
+ * Apple `REFUND_REVERSED` — xarid avtomatik tiklanadi (ledger teskari yozuvi, bildirishnoma). Navbatsiz kelgan hodisalar:
+ * har hodisaning do'kon vaqti (Apple `signedDate`, Google `eventTimeMillis`/`voidedTimeMillis`) xaridning
+ * `storeEventAt` bilan solishtiriladi — eskisi e'tiborsiz (`stale`). Google qaytarishni bekor qilishni signal qilmaydi
+ * (docs/PRESALE.md) — u yerda faqat admin tiklashi (to'rt ko'z).
  */
 @Injectable()
 export class PresaleStoreRefundsService {
@@ -37,6 +45,7 @@ export class PresaleStoreRefundsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ledger: PresaleLedgerService,
+    private readonly refunds: PresaleRefundService,
     private readonly entitlements: BillingEntitlementService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
@@ -47,8 +56,11 @@ export class PresaleStoreRefundsService {
     private readonly pushAuth: GooglePushAuthVerifier,
   ) {}
 
-  /** Do'kon tranzaksiyasi (Apple `transactionId` / Google `orderId`) bo'yicha xaridni qaytarilgan deb belgilaydi. */
-  async applyStoreRefund(input: { provider: StoreProvider; transactionId: string; source: string; reason: string; at?: Date }): Promise<StoreRefundOutcome> {
+  /**
+   * Do'kon tranzaksiyasi (Apple `transactionId` / Google `orderId`) bo'yicha xaridni qaytarilgan deb belgilaydi.
+   * `at` — qaytarish vaqti (`refundedAt`); `eventAt` — do'kon hodisasi vaqti (tartib himoyasi uchun; standart `at`).
+   */
+  async applyStoreRefund(input: { provider: StoreProvider; transactionId: string; source: string; reason: string; at?: Date; eventAt?: Date }): Promise<StoreRefundOutcome> {
     const p = await this.prisma.presalePurchase.findFirst({
       where: { provider: input.provider, storeTransactionId: input.transactionId },
       include: { presale: { select: { album: { select: { title: true } } } } },
@@ -56,21 +68,30 @@ export class PresaleStoreRefundsService {
     if (!p) return 'not_found';
     if (p.status === 'refunded' || p.refundState === 'refunded') return 'skipped';
     const at = input.at ?? new Date();
+    const eventAt = input.eventAt ?? at;
     const reason = input.reason.slice(0, 500);
-    const changed = await this.prisma.$transaction(async (tx) => {
-      const n = await tx.presalePurchase.updateMany({
-        where: { id: p.id, status: { not: 'refunded' } },
-        data: { status: 'refunded', refundState: 'refunded', refundedAt: at, refundReason: p.refundReason ?? reason },
+    const changed = await this.prisma.$transaction(async (tx): Promise<'refunded' | 'skipped' | 'stale'> => {
+      // Qulf: bir vaqtda kelgan REFUND va REFUND_REVERSED (yoki admin tiklashi) ketma-ket qo'llanadi.
+      await tx.$queryRaw`SELECT id FROM presale_purchases WHERE id = ${p.id}::uuid FOR UPDATE`;
+      const cur = await tx.presalePurchase.findUniqueOrThrow({ where: { id: p.id } });
+      if (cur.status === 'refunded' || cur.refundState === 'refunded') return 'skipped';
+      if (cur.storeEventAt && eventAt <= cur.storeEventAt) return 'stale';
+      await tx.presalePurchase.update({
+        where: { id: p.id },
+        data: { status: 'refunded', refundState: 'refunded', refundedAt: at, refundReason: cur.refundReason ?? reason, storeEventAt: eventAt },
       });
-      if (!n.count) return false;
       if (p.paymentId) {
         const pay = await tx.payment.findUnique({ where: { id: p.paymentId }, select: { amountMinor: true } });
         if (pay) await tx.payment.update({ where: { id: p.paymentId }, data: { status: 'refunded', refundedMinor: pay.amountMinor } });
       }
       // Admin avval "qaytarish" bosgan bo'lsa (manual_required) ledger allaqachon teskari — skipDuplicates.
       await this.ledger.recordRefund(tx, p.id);
-      return true;
+      return 'refunded';
     });
+    if (changed === 'stale') {
+      this.logger.warn({ purchaseId: p.id, provider: input.provider, source: input.source, eventAt }, 'Eski qaytarish hodisasi — xarid keyinroq tiklangan, e\'tiborsiz');
+      return 'stale';
+    }
     if (!changed) return 'skipped';
     await this.audit.log({ action: 'presale.store_refund', entityType: 'presale_purchase', entityId: p.id, meta: { provider: input.provider, transactionId: input.transactionId, source: input.source, reason } });
     if (p.userId) {
@@ -81,7 +102,7 @@ export class PresaleStoreRefundsService {
           titleKey: 'notifications.presale.refund',
           params: { title: p.presale.album.title },
           data: { link: '/premium/history', purchaseId: p.id },
-          dedupeKey: `presale-refund:${p.id}`,
+          dedupeKey: refundNotificationKey(p),
         })
         .catch(() => undefined);
     }
@@ -111,20 +132,46 @@ export class PresaleStoreRefundsService {
       signatureValid: true,
     });
     if (ev.duplicate) return { status: 'duplicate' };
-    if (!APPLE_REVOKING.has(n.notificationType) || !n.transaction) {
+    const restoring = APPLE_RESTORING.has(n.notificationType);
+    if ((!APPLE_REVOKING.has(n.notificationType) && !restoring) || !n.transaction) {
       await this.events.finish(ev.id, {});
       return { status: 'ignored' };
     }
-    const outcome = await this.applyStoreRefund({
-      provider: 'app_store',
-      transactionId: n.transaction.transactionId,
-      source: 'app_store_notification',
-      reason: `app_store:${n.notificationType.toLowerCase()}${n.transaction.revocationReason !== undefined ? `:${n.transaction.revocationReason}` : ''}`,
-      at: n.transaction.revocationDate ? new Date(n.transaction.revocationDate) : undefined,
-    });
-    const pay = await this.paymentIdOf('app_store', n.transaction.transactionId);
-    await this.events.finish(ev.id, { paymentId: pay, error: outcome === 'not_found' ? 'purchase_not_found' : null });
+    // Tartib: Apple imzolagan `signedDate` (bildirishnoma yaratilgan vaqt) — qayta yuborishda ham o'zgarmaydi.
+    const eventAt = new Date(n.signedDate ?? n.transaction.revocationDate ?? Date.now());
+    const transactionId = (await this.appleTransactionIdOf(n.transaction)) ?? n.transaction.transactionId;
+    let outcome: StoreNotificationResult['outcome'];
+    if (restoring) {
+      const p = await this.prisma.presalePurchase.findFirst({ where: { provider: 'app_store', storeTransactionId: transactionId }, select: { id: true } });
+      outcome = p
+        ? await this.refunds.restore(p.id, {
+            source: 'app_store_notification',
+            reason: 'app_store:refund_reversed',
+            eventAt,
+            meta: { transactionId, notificationUUID: n.notificationUUID },
+          })
+        : 'not_found';
+    } else {
+      outcome = await this.applyStoreRefund({
+        provider: 'app_store',
+        transactionId,
+        source: 'app_store_notification',
+        reason: `app_store:${n.notificationType.toLowerCase()}${n.transaction.revocationReason !== undefined ? `:${n.transaction.revocationReason}` : ''}`,
+        at: n.transaction.revocationDate ? new Date(n.transaction.revocationDate) : undefined,
+        eventAt,
+      });
+    }
+    const pay = await this.paymentIdOf('app_store', transactionId);
+    const error = outcome === 'not_found' ? 'purchase_not_found' : outcome === 'stale' ? 'stale_event' : outcome === 'conflict' ? 'restore_conflict' : outcome === 'not_restorable' ? 'not_restorable' : null;
+    await this.events.finish(ev.id, { paymentId: pay, error });
     return { status: 'processed', outcome };
+  }
+
+  /** Apple: xarid `transactionId` bo'yicha saqlangan; topilmasa `originalTransactionId` bilan (consumable'da odatda teng). */
+  private async appleTransactionIdOf(t: { transactionId: string; originalTransactionId?: string }): Promise<string | null> {
+    const ids = [t.transactionId, ...(t.originalTransactionId && t.originalTransactionId !== t.transactionId ? [t.originalTransactionId] : [])];
+    const rows = await this.prisma.presalePurchase.findMany({ where: { provider: 'app_store', storeTransactionId: { in: ids } }, select: { storeTransactionId: true } });
+    return ids.find((id) => rows.some((r) => r.storeTransactionId === id)) ?? null;
   }
 
   /** POST /presales/store/google/rtdn — Pub/Sub push (`Authorization: Bearer <OIDC>`). */
@@ -173,7 +220,7 @@ export class PresaleStoreRefundsService {
       at: n.eventTimeMillis ? new Date(Number(n.eventTimeMillis)) : undefined,
     });
     const pay = await this.paymentIdOf('google_play', v.orderId);
-    await this.events.finish(ev.id, { paymentId: pay, error: outcome === 'not_found' ? 'purchase_not_found' : null });
+    await this.events.finish(ev.id, { paymentId: pay, error: outcome === 'not_found' ? 'purchase_not_found' : outcome === 'stale' ? 'stale_event' : null });
     return { status: 'processed', outcome };
   }
 
@@ -193,6 +240,8 @@ export class PresaleStoreRefundsService {
         source: 'google_play_voided_poll',
         reason: `google_play:voided${v.voidedReason !== undefined ? `:reason_${v.voidedReason}` : ''}`,
         at: v.voidedTimeMillis ? new Date(Number(v.voidedTimeMillis)) : undefined,
+        // Vaqtsiz element (API'da kutilmaydi) — oraliq boshi: admin tiklagan xaridni qayta yopib qo'ymaslik uchun.
+        eventAt: new Date(v.voidedTimeMillis ? Number(v.voidedTimeMillis) : start),
       });
       if (outcome === 'refunded') refunded++;
     }
