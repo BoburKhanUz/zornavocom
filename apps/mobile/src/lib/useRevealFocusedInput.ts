@@ -45,15 +45,17 @@ export function useRevealFocusedInput() {
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
+    let frame: number | null = null;
     const show = Keyboard.addListener('keyboardDidShow', () => {
       keyboardOpen.current = true;
       // KeyboardAvoidingView padding'i qo'llanib, ScrollView qisqargandan keyin (onLayout ham chaqiradi).
-      requestAnimationFrame(reveal);
+      frame = requestAnimationFrame(reveal);
     });
     const hide = Keyboard.addListener('keyboardDidHide', () => {
       keyboardOpen.current = false;
     });
     return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
       show.remove();
       hide.remove();
     };

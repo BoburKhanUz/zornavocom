@@ -171,19 +171,17 @@ describe('useRevealFocusedInput: kichik telefonda klaviatura fokusdagi maydonni 
 
   it('klaviatura ochilib ScrollView qisqarganda maydon ko`rinadigan joyga suriladi', async () => {
     const handlers: Record<string, () => void> = {};
-    const add = jest
-      .spyOn(Keyboard, 'addListener')
-      .mockImplementation((...args: unknown[]) => {
-        handlers[args[0] as string] = args[1] as () => void;
-        return { remove: jest.fn() } as never;
-      });
+    const add = jest.spyOn(Keyboard, 'addListener').mockImplementation((...args: unknown[]) => {
+      handlers[args[0] as string] = args[1] as () => void;
+      return { remove: jest.fn() } as never;
+    });
     // 320x568: telefon maydoni kontentda 330..382 dp
     const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({
       measureLayout: (_inner: unknown, ok: (x: number, y: number, w: number, h: number) => void) =>
         ok(24, 330, 272, 52),
     } as never);
     const scrollTo = jest.fn();
-    const { result } = await renderHook(() => useRevealFocusedInput());
+    const { result, unmount } = await renderHook(() => useRevealFocusedInput());
     result.current.scrollRef.current = { getInnerViewRef: () => ({}), scrollTo };
     const layout = (height: number) => ({ nativeEvent: { layout: { height } } }) as never;
     await act(async () => result.current.onLayout(layout(520)));
@@ -193,6 +191,7 @@ describe('useRevealFocusedInput: kichik telefonda klaviatura fokusdagi maydonni 
       result.current.onLayout(layout(295)); // KeyboardAvoidingView padding'i qo'llandi
     });
     expect(scrollTo).toHaveBeenCalledWith({ y: 382 + 24 - 295, animated: true });
+    await act(async () => unmount());
     add.mockRestore();
     focused.mockRestore();
   });
