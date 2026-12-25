@@ -270,6 +270,8 @@ describe('config plugin (with-zornavo-native)', () => {
     expect(m.application[0]!.$['android:networkSecurityConfig']).toBe(
       '@xml/zornavo_network_security_config',
     );
+    // Android 14+ x86_64: GWP-ASan Hermes stekida ilovani ochilishda yiqitardi.
+    expect(m.application[0]!.$['android:gwpAsanMode']).toBe('never');
     const perms = m['uses-permission'].map((p) => p.$);
     expect(perms).toContainEqual({ 'android:name': 'android.permission.WRITE_SETTINGS' });
     expect(perms).toContainEqual({

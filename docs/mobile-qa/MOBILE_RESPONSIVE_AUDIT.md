@@ -9,7 +9,7 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 | Barcha ekranlar, 8 o'lcham, shrift/til/holat variantlari (1020 surat) | Brauzer simulyatsiyasi | PASS — oxirgi yurishda 1 xato (captcha, 150% shrift) chiqdi, tuzatilib o'sha ekran qayta tekshirildi |
 | Typecheck, ESLint, komponent va mantiq testlari (610) | Node | PASS |
 | Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS |
-| Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 2-yurish (6cd1cfd): 5 profilda 21 oqim, 0 xato; suratlar ko'rib chiqildi (pastda) |
+| Android: Maestro oqimlari | GitHub Actions emulyatori | 2- va 3-yurish PASS (21/21), 4-yurish (009b9af) FAIL (20/21): ilova bir marta ochilishda yiqildi, chora ko'rildi (pastda) |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
 | Haqiqiy Android / iPhone | — | NOT TESTED |
 | Yorug' mavzu | — | NOT TESTED: ilovada yorug' mavzu yo'q (dizayn qarori) |
@@ -61,9 +61,12 @@ ochiqligida raqam, mavzu va xabar maydonlari ko'rinadi; raqam 320 dp da ham to'l
 
 - 150% shriftda detal ekranning yuqori sarlavhasida bosh harf kesilardi (`DetailLayout`). 3-yurishda (1a939ab, 21/21 PASS) birinchi
   tuzatish yordam bermagani ko'rindi. Sabab: Android qisqargan markaziy matnni surib chizadi. `DetailLayout`, `Cards`, `track/[id]` da
-  markazlash konteynerga o'tkazildi, `mobile:qa:check` ga qoida qo'shildi. Natija 4-yurishda ko'riladi.
+  markazlash konteynerga o'tkazildi, `mobile:qa:check` ga qoida qo'shildi. 4-yurishda (009b9af) harf to'liq — PASS.
 - Ba'zi `home-guest` / `profile-guest` suratlari ekran almashib ulgurmasidan olingan edi — oqimga kutish qo'shildi.
 
+- 4-yurishda ilova 26 ochilishdan birida yiqildi (SIGSEGV; 4 yurish jami: 93 dan 1). Iz Hermes'ning ochiq xatosiga mos
+  (https://github.com/facebook/hermes/issues/2225): Android 14+ GWP-ASan, x86_64. ARM telefonlarda xabar qilinmagan. Chora:
+  `android:gwpAsanMode="never"`. Yiqilish tasodifiy (~1%), shuning uchun bitta toza yurish uni to'liq isbotlamaydi.
 - Ba'zi suratlarda logo ortidagi kulrang to'rtburchak — taxminan Android'ning klaviatura/adb fokus belgisi (barmoq bilan ishlatganda
   chiqmaydi); haqiqiy telefonda ko'rib tasdiqlash kerak.
 - Oqimlar ingliz tilida yuradi (toza o'rnatish emulyator tilini oladi).

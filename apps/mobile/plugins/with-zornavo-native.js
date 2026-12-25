@@ -10,6 +10,9 @@
  * 2. Rington (`modules/zornavo-ringtone`, faqat Android): `WRITE_SETTINGS` (foydalanuvchi tizim sozlamasida
  *    ruxsat beradi — `Settings.ACTION_MANAGE_WRITE_SETTINGS`) va Android 9 va pastida `WRITE_EXTERNAL_STORAGE`
  *    (`maxSdkVersion=28`; Android 10+ MediaStore ruxsatsiz).
+ * 3. `android:gwpAsanMode="never"`: Android 14+ ilova ochilishlarining ~1% ida GWP-ASan (xotira diagnostikasi) yoqadi va
+ *    x86_64 da u Hermes stekini o'qiyotib ilovani yiqitadi (https://github.com/facebook/hermes/issues/2225; bizda CI
+ *    emulyatorida ko'rilgan). Hermes tuzatilgan versiyasi kelgach bu qatorni olib tashlash kerak.
  */
 const {
   withAndroidManifest,
@@ -40,6 +43,7 @@ function buildNetworkSecurityXml({ allowCleartextAll }) {
 function applyAndroidManifest(manifest) {
   const app = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
   app.$['android:networkSecurityConfig'] = `@xml/${NSC_NAME}`;
+  app.$['android:gwpAsanMode'] = 'never';
   AndroidConfig.Permissions.ensurePermissions(manifest, ['android.permission.WRITE_SETTINGS']);
   const perms = (manifest.manifest['uses-permission'] = manifest.manifest['uses-permission'] ?? []);
   const name = 'android.permission.WRITE_EXTERNAL_STORAGE';
