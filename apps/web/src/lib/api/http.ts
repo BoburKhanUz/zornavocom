@@ -39,7 +39,7 @@ import {
   videoViewResultSchema,
 } from '@zornavo/shared';
 import { withAlbumCover } from '@/lib/utils/track-cover';
-import { z, type ZodType, type ZodTypeDef } from 'zod';
+import { z, type ZodType } from 'zod';
 import { notifyMfaRequired, shouldSignalMfa } from '../auth/mfa';
 import { readCookie } from '../utils/cookies';
 import { ApiError, ERROR_CODES } from './errors';
@@ -70,7 +70,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 interface RequestOptions<T> {
   method?: Method;
   body?: unknown;
-  schema?: ZodType<T, ZodTypeDef, unknown>;
+  schema?: ZodType<T>;
   /** 401 bo'lsa refresh qilib qayta urinmaslik (auth endpointlari uchun) */
   noRefresh?: boolean;
   headers?: Record<string, string>;

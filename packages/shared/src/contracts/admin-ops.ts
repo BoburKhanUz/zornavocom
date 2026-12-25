@@ -4,6 +4,7 @@
  * Ro'yxat endpointlari admin UI resurslari (`/admin/<resource>`) shakliga mos (`admin.ts` dagi sxemalar).
  */
 import { z } from 'zod';
+import { partialPatch } from '../zod-compat';
 import { ADMIN_PERMISSIONS, LOCALES, PLAN_CODES } from '../enums';
 import { AD_TYPES, DEVICE_TYPES, localizedNameSchema } from '../admin';
 import { AD_PLACEMENTS } from '../domain-enums';
@@ -110,8 +111,8 @@ export const adTargetingSchema = z.object({
   plans: z.array(z.enum(PLAN_CODES)).max(5).default(['free']),
 });
 
-export const adCampaignUpsertSchema = z
-  .object({
+/** Kampaniya maydonlari (tekshiruvlarsiz) — PATCH sxemasi uchun (Zod 4 da refine'li obyektdan `.partial()` olinmaydi). */
+export const adCampaignFieldsSchema = z.object({
     name: z.string().min(2).max(120),
     advertiserId: z.string().uuid().nullish(),
     advertiser: z.string().min(2).max(120).optional(),
@@ -126,7 +127,8 @@ export const adCampaignUpsertSchema = z
     clickUrl: z.string().url().max(1000).refine((u) => /^https?:\/\//i.test(u), 'http(s) havola'),
     budgetUzs: z.number().int().min(0).nullish(),
     priority: z.number().int().min(0).max(100).default(0),
-  })
+  });
+export const adCampaignUpsertSchema = adCampaignFieldsSchema
   .refine((v) => new Date(v.endsAt) > new Date(v.startsAt), { message: 'endsAt > startsAt', path: ['endsAt'] })
   .refine((v) => v.targeting.ageMax >= v.targeting.ageMin, { message: 'ageMax >= ageMin', path: ['targeting', 'ageMax'] });
 export type AdCampaignUpsert = z.infer<typeof adCampaignUpsertSchema>;
@@ -249,8 +251,8 @@ export type PushCampaignUpsert = z.infer<typeof pushCampaignUpsertSchema>;
 export const pushCampaignDetailSchema = z.object({
   id: z.string(),
   name: z.string(),
-  title: z.record(z.string()),
-  body: z.record(z.string()),
+  title: z.record(z.string(), z.string()),
+  body: z.record(z.string(), z.string()),
   deepLink: z.string().nullable(),
   audience: pushAudienceSchema,
   status: z.string(),
@@ -259,7 +261,7 @@ export const pushCampaignDetailSchema = z.object({
   stats: z.object({ targeted: z.number().int(), sent: z.number().int(), delivered: z.number().int(), opened: z.number().int(), failed: z.number().int() }),
 });
 export type PushCampaignDetail = z.infer<typeof pushCampaignDetailSchema>;
-export const pushPreviewSchema = z.object({ audienceSize: z.number().int(), tokens: z.number().int(), byLocale: z.record(z.number().int()), byPlatform: z.record(z.number().int()) });
+export const pushPreviewSchema = z.object({ audienceSize: z.number().int(), tokens: z.number().int(), byLocale: z.record(z.string(), z.number().int()), byPlatform: z.record(z.string(), z.number().int()) });
 
 // ---------------------------------------------------------------- tizim
 
@@ -285,7 +287,7 @@ export const featureFlagUpsertSchema = z.object({
     minAppVersion: z.string().regex(/^\d+\.\d+\.\d+$/).nullish(),
   }),
 });
-export const featureFlagPatchSchema = featureFlagUpsertSchema.partial().omit({ key: true });
+export const featureFlagPatchSchema = partialPatch(featureFlagUpsertSchema).omit({ key: true });
 
 /** Mijozlar uchun: `GET /flags?platform=ios&appVersion=1.2.0` → `{ flags: { key: boolean } }` (ochiq, foydalanuvchi bo'lsa shaxsiy). */
 export const flagsEvaluateQuerySchema = z.object({
@@ -294,7 +296,7 @@ export const flagsEvaluateQuerySchema = z.object({
   locale: z.enum(LOCALES).optional(),
   deviceId: z.string().uuid().optional(),
 });
-export const flagsEvaluateResponseSchema = z.object({ flags: z.record(z.boolean()) });
+export const flagsEvaluateResponseSchema = z.object({ flags: z.record(z.string(), z.boolean()) });
 
 export const appVersionGateSchema = z.object({
   platform: z.enum(['ios', 'android', 'web', 'desktop']),

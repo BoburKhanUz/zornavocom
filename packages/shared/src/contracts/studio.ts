@@ -4,6 +4,7 @@
  * API (`apps/api/src/studio`) ham, klient (`apps/studio`) ham shu sxemalardan foydalanadi.
  */
 import { z } from 'zod';
+import { partialPatch } from '../zod-compat';
 import { httpUrlSchema } from '../http-url';
 import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, RELEASE_TYPES } from '../enums';
 import {
@@ -306,7 +307,7 @@ export const studioTrackInputSchema = z.object({
   activities: z.array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'])).max(3).optional(),
 });
 export type StudioTrackInput = z.infer<typeof studioTrackInputSchema>;
-export const studioTrackUpdateSchema = studioTrackInputSchema.partial();
+export const studioTrackUpdateSchema = partialPatch(studioTrackInputSchema);
 
 export const releaseCreateSchema = z.object({
   type: z.enum(RELEASE_TYPES),

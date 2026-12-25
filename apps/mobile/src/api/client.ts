@@ -1,5 +1,5 @@
 import { authResultSchema, authTokensSchema, errorCodeOf, LOGIN_REQUIRED_CODE, runWithRetry, type AuthTokens, type HttpRetryOptions, type RetryGiveUpInfo } from '@zornavo/shared';
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 import { shouldSignalMfa } from '../auth/mfa';
 import { ApiError, ERROR_CODES } from './errors';
 
@@ -68,7 +68,7 @@ export function parseRefreshTokens(body: unknown): AuthTokens {
 
 export interface RequestOptions<T> {
   body?: unknown;
-  schema?: ZodType<T, ZodTypeDef, unknown>;
+  schema?: ZodType<T>;
   /** 'required' — token bo'lmasa so'rov yuborilmaydi; 'optional' — bo'lsa qo'shiladi; 'none' — hech qachon. */
   auth?: 'required' | 'optional' | 'none';
   headers?: Record<string, string>;

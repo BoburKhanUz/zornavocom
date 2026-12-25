@@ -3,6 +3,7 @@
  * Interfeys haqiqiy klient bilan bir xil (ZornavoApi). Holat (layklar, pleylistlar, "sessiya")
  * localStorage'da saqlanadi — bu faqat demo ma'lumot, token emas.
  */
+import { z } from 'zod';
 import {
   DEFAULT_LOCALE,
   DEFAULT_PUBLIC_SETTINGS,
@@ -488,7 +489,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         delay(() => {
           captchaGate(false, captchaToken);
           const p = emailRegisterSchema.safeParse(input);
-          if (!p.success) fail(400, 'VALIDATION_ERROR', 'Invalid input', p.error.flatten());
+          if (!p.success) fail(400, 'VALIDATION_ERROR', 'Invalid input', z.flattenError(p.error));
           db.pendingEmails = [...(db.pendingEmails ?? []), input.email.toLowerCase()];
           save();
           if (process.env.NODE_ENV !== 'production')

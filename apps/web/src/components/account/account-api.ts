@@ -17,7 +17,7 @@ import {
   type UserSupportTicket,
   type UserSupportTicketDetail,
 } from '@zornavo/shared';
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 import { ApiError, ERROR_CODES } from '@/lib/api/errors';
 import { authHeaders } from '@/lib/api/http';
 import { getRuntimeConfig } from '@/lib/runtime-config';
@@ -49,7 +49,7 @@ export interface AccountApi {
 const currentLocale = () => (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'uz-Latn';
 
 export function createHttpAccountApi(baseUrl: string): AccountApi {
-  async function req<T>(path: string, opts: { method?: string; body?: unknown; schema?: ZodType<T, ZodTypeDef, unknown> } = {}): Promise<T> {
+  async function req<T>(path: string, opts: { method?: string; body?: unknown; schema?: ZodType<T> } = {}): Promise<T> {
     const method = opts.method ?? 'GET';
     const send = () =>
       fetch(`${baseUrl}${path}`, {

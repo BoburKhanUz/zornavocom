@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { partnerApplicationPayloadSchema, type PartnerApplicationPayload } from '@zornavo/shared';
+import { z } from 'zod';
 import { Errors } from '../common/errors/app-exception';
 import { FieldEncryptionService } from '../common/security/field-encryption.service';
 
@@ -18,7 +19,7 @@ export class PartnerApplicationCrypto {
 
   seal(applicationId: string, input: unknown): string {
     const parsed = partnerApplicationPayloadSchema.safeParse(input);
-    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'Ariza ma\'lumotlari noto\'g\'ri', parsed.error.flatten());
+    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'Ariza ma\'lumotlari noto\'g\'ri', z.flattenError(parsed.error));
     return this.enc.encryptJson(parsed.data, this.aad(applicationId));
   }
 

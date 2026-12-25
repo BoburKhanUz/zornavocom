@@ -13,6 +13,7 @@ import { api, ERROR_CODES, isApiError } from '@/lib/api';
 import { useApiErrorText } from '@/lib/api/error-text';
 import type { AuthSession } from '@/lib/api/schemas';
 import { getRuntimeConfig } from '@/lib/runtime-config';
+import { z } from 'zod';
 import { formatDuration } from '@/lib/utils/format';
 import { MOCK_MFA_EMAIL, MOCK_OTP_CODE } from '@/lib/api/mock/constants';
 import { cn } from '@/lib/utils/cn';
@@ -370,7 +371,7 @@ function EmailFlow({
     if (mode === 'register') {
       const p = emailRegisterSchema.safeParse({ email, password, displayName: name.trim() });
       if (!p.success) {
-        const f = p.error.flatten().fieldErrors;
+        const f = z.flattenError(p.error).fieldErrors;
         if (f.email) next.email = te('email');
         if (f.password) next.password = te('password');
         if (f.displayName) next.name = te('name');

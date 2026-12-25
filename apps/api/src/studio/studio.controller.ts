@@ -26,7 +26,7 @@ import { StudioContextService } from './studio-context.service';
 const APPLY_THROTTLE = { default: { limit: 5, ttl: 3_600_000 } };
 const parseOr400 = <S extends z.ZodTypeAny>(schema: S) => (v: unknown): z.output<S> => {
   const r = schema.safeParse(v);
-  if (!r.success) throw Errors.badRequest('VALIDATION_ERROR', 'Ma\'lumotlar noto\'g\'ri', r.error.flatten());
+  if (!r.success) throw Errors.badRequest('VALIDATION_ERROR', 'Ma\'lumotlar noto\'g\'ri', z.flattenError(r.error));
   return r.data;
 };
 

@@ -32,7 +32,7 @@ import {
   type ShortLinkTarget,
   type ToggleResult,
 } from '@zornavo/shared';
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 
 export interface CommentPage {
   items: CommentView[];
@@ -74,7 +74,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** `createHttpApi` ichidagi `request` (refresh, CSRF, xato shakli, Zod tekshiruvi). */
 export type HttpRequest = <T = void>(
   path: string,
-  opts?: { method?: Method; body?: unknown; schema?: ZodType<T, ZodTypeDef, unknown>; noRefresh?: boolean },
+  opts?: { method?: Method; body?: unknown; schema?: ZodType<T>; noRefresh?: boolean },
 ) => Promise<T>;
 
 export function createHttpSocialApi(request: HttpRequest): SocialApi {

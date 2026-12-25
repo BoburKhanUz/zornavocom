@@ -4,6 +4,7 @@
  * Ro'yxat endpointlari massiv qaytaradi (admin jadvallari klientda filtrlaydi), `limit` ≤ 200, `offset` bilan.
  */
 import { z } from 'zod';
+import { partialPatch } from '../zod-compat';
 import { LOCALES, ROLES } from '../enums';
 import {
   COPYRIGHT_CLAIM_STATUSES,
@@ -162,7 +163,7 @@ export const genreUpsertSchema = z.object({
   names: z.object(Object.fromEntries(LOCALES.map((l) => [l, z.string().trim().min(1).max(80)])) as Record<(typeof LOCALES)[number], z.ZodString>),
   active: z.boolean().default(true),
 });
-export const genrePatchSchema = genreUpsertSchema.partial();
+export const genrePatchSchema = partialPatch(genreUpsertSchema);
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 /** YouTube havolasidan (yoki to'g'ridan-to'g'ri ID) video ID'ni ajratadi. Noto'g'ri bo'lsa null. */
@@ -263,7 +264,7 @@ export const homeSectionUpsertSchema = z.object({
   endsAt: isoDate.nullable().default(null),
   config: z.record(z.string(), z.unknown()).optional(),
 });
-export const homeSectionPatchSchema = homeSectionUpsertSchema.partial();
+export const homeSectionPatchSchema = partialPatch(homeSectionUpsertSchema);
 export const homePublishSchema = z.object({ locale: z.enum(LOCALES), order: z.array(z.string().uuid()).min(1).max(100) });
 
 export const bannerUpsertSchema = z.object({
@@ -278,7 +279,7 @@ export const bannerUpsertSchema = z.object({
   locales: z.array(z.enum(LOCALES)).min(1),
   active: z.boolean().default(true),
 });
-export const bannerPatchSchema = bannerUpsertSchema.partial();
+export const bannerPatchSchema = partialPatch(bannerUpsertSchema);
 
 export const editorialPlaylistUpsertSchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -287,7 +288,7 @@ export const editorialPlaylistUpsertSchema = z.object({
   status: z.enum(['draft', 'scheduled', 'published']).default('draft'),
   publishAt: isoDate.nullable().default(null),
 });
-export const editorialPlaylistPatchSchema = editorialPlaylistUpsertSchema.partial();
+export const editorialPlaylistPatchSchema = partialPatch(editorialPlaylistUpsertSchema);
 
 export const premiereUpsertSchema = z.object({
   kind: z.enum(['premiere', 'featured']),
@@ -298,7 +299,7 @@ export const premiereUpsertSchema = z.object({
   slot: z.number().int().min(1).max(20).default(1),
   locale: z.enum(LOCALES).nullable().default(null),
 });
-export const premierePatchSchema = premiereUpsertSchema.partial();
+export const premierePatchSchema = partialPatch(premiereUpsertSchema);
 
 export const cmsPageUpsertSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{2,120}$/),
@@ -307,7 +308,7 @@ export const cmsPageUpsertSchema = z.object({
   body: localizedLong,
   status: z.enum(['published', 'draft']).default('draft'),
 });
-export const cmsPagePatchSchema = cmsPageUpsertSchema.partial();
+export const cmsPagePatchSchema = partialPatch(cmsPageUpsertSchema);
 
 export const translationPatchSchema = z.object(Object.fromEntries(LOCALES.map((l) => [l, z.string().max(5000)])) as Record<(typeof LOCALES)[number], z.ZodString>).partial();
 

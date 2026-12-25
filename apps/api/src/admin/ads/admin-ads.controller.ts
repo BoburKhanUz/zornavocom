@@ -2,6 +2,7 @@ import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } 
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma, type AdCampaign, type AdCampaignStatus, type AdCreative, type Advertiser, type MediaAsset } from '@prisma/client';
 import {
+  adCampaignFieldsSchema,
   adCampaignUpsertSchema,
   adCreativePlacementsValid,
   adCreativeUploadSchema,
@@ -11,6 +12,7 @@ import {
   type AdCreativeView,
   type AdStats,
   type AdvertiserView,
+  partialPatch,
 } from '@zornavo/shared';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
@@ -25,8 +27,10 @@ import { SettingsService } from '../../settings/settings.service';
 type UiStatus = AdCampaignRow['status'];
 const toDbStatus: Record<UiStatus, AdCampaignStatus> = { draft: 'draft', scheduled: 'scheduled', active: 'active', paused: 'paused', ended: 'completed' };
 const statsQuery = z.object({ days: z.coerce.number().int().min(1).max(180).default(30) });
-const campaignPatchSchema = adCampaignUpsertSchema.innerType().innerType().partial();
-const creativePatchSchema = adCreativeUpsertSchema.partial();
+// PATCH: yuborilmagan maydonlar default bilan to'ldirilmaydi (partialPatch — Zod 3 `.partial()` semantikasi).
+const campaignPatchSchema = partialPatch(adCampaignFieldsSchema);
+const creativePatchSchema = partialPatch(adCreativeUpsertSchema);
+const advertiserPatchSchema = partialPatch(advertiserUpsertSchema);
 
 interface CampaignMeta {
   type?: AdCampaignRow['type'];
@@ -71,8 +75,8 @@ export class AdminAdsController {
 
   @Audit('advertiser.update', { entityType: 'advertiser', entityIdParam: 'id' })
   @Patch('advertisers/:id')
-  @ApiZodBody(advertiserUpsertSchema.partial())
-  async updateAdvertiser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(advertiserUpsertSchema.partial()) b: Partial<z.infer<typeof advertiserUpsertSchema>>): Promise<AdvertiserView> {
+  @ApiZodBody(advertiserPatchSchema)
+  async updateAdvertiser(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(advertiserPatchSchema) b: Partial<z.infer<typeof advertiserUpsertSchema>>): Promise<AdvertiserView> {
     const exists = await this.prisma.advertiser.findFirst({ where: { id, deletedAt: null } });
     if (!exists) throw Errors.notFound('Reklama beruvchi topilmadi');
     const a = await this.prisma.advertiser.update({ where: { id }, data: b, include: { _count: { select: { campaigns: true } } } });
