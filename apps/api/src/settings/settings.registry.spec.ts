@@ -17,4 +17,12 @@ describe('settings registry', () => {
     expect(s.safeParse({ ...SETTINGS.otp_limits.default, perPhonePerMinute: 0 }).success).toBe(false);
     expect(SETTINGS.sms_daily_budget.schema.safeParse(10_000_000).success).toBe(false);
   });
+
+  // Zod 4 ga o'tish: har bir sozlamaning default qiymati o'z sxemasidan o'zgarmay o'tadi (prefault/default
+  // semantikasi o'zgargani defaultlarni jimgina boshqa qiymatga aylantirmasin). JSON orqali (DB/Redis'dagidek) ham.
+  it.each(Object.keys(SETTINGS) as Array<keyof typeof SETTINGS>)('%s: schema.parse(default) === default', (key) => {
+    const { schema, default: def } = SETTINGS[key] as { schema: { parse(v: unknown): unknown }; default: unknown };
+    expect(schema.parse(def)).toStrictEqual(def);
+    expect(schema.parse(JSON.parse(JSON.stringify(def)))).toStrictEqual(def);
+  });
 });
