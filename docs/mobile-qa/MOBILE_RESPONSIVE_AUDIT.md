@@ -1,0 +1,61 @@
+# Mobil moslashuvchanlik auditi
+
+Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOCKED** — muhit yo'q, **NOT TESTED**.
+
+## Natija
+
+| Tekshiruv | Qayerda | Holat |
+|---|---|---|
+| Barcha ekranlar, 8 o'lcham, shrift/til/holat variantlari (1020 surat) | Brauzer simulyatsiyasi | PASS — oxirgi yurishda 1 xato (captcha, 150% shrift) chiqdi, tuzatilib o'sha ekran qayta tekshirildi |
+| Typecheck, ESLint, komponent va mantiq testlari (598) | Node | PASS |
+| Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS |
+| Android: Maestro oqimlari | GitHub Actions emulyatori | NOT TESTED: birinchi yurish davom etyapti |
+| iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
+| Haqiqiy Android / iPhone | — | NOT TESTED |
+| Yorug' mavzu | — | NOT TESTED: ilovada yorug' mavzu yo'q (dizayn qarori) |
+| Telefonda landshaft | — | NOT TESTED: telefon portretda qulflangan. Planshet landshafti (1024x768) — PASS (simulyatsiya) |
+
+**Relizga tayyorlik:** maket bo'yicha brauzer simulyatsiyasida ma'lum xato qolmadi. iOS build va kamida bitta haqiqiy iPhone hamda Android
+telefonda tekshirilmaguncha "to'liq tasdiqlangan" deb bo'lmaydi.
+
+## Tekshirilgan o'lchamlar
+
+Android 320x640, 360x800, 412x915, 768x1024; iPhone 375x667, 393x852, 430x932; planshet landshafti 1024x768.
+320x640 da qo'shimcha: shrift 120% va 150%, ru, uz-Cyrl, en. 393x852 da shrift 150%. Ikkalasida yuklanish, bo'sh va xato holatlari
+(shu holati bor ekranlarda). Klaviatura ochiq holati — matn maydonli ekranlarda. Ekranlar ro'yxati: `MOBILE_SCREEN_INVENTORY.md` (46 marshrut,
+58 holat).
+
+## Topilgan va tuzatilgan xatolar
+
+| Muammo | Qayerda | Yechim |
+|---|---|---|
+| 320 dp da oltin ijro tugmasi ekrandan chiqib ketardi | albom va boshqa detal ekranlar | `DetailLayout`, `ActionsEnd`: oraliq kichraydi, kerak bo'lsa qatorga o'tadi |
+| Android'da klaviatura matn maydonini yopardi | hisob, to'lov, murojaat, kirish usullari | yangi `FormScrollView` (fokusdagi maydonga aylantiradi) |
+| Katta shriftda matn kesilardi (qat'iy balandlik) | `GenreTile`, `Button` | `minHeight`, 2 qatorli tugma |
+| Sarlavha amal tugmalari bilan to'qnashardi yoki so'z o'rtasidan bo'linardi | bildirishnomalar, kirish usullari | `ScreenHeader` 360 dp dan tor ekranda kichrayadi |
+| Tugmalar nom va tafsilotni siqardi | sessiyalar, kirish usullari, bildirishnomalar | tafsilot pastki qatorga |
+| "Ежемесячно" so'z o'rtasidan bo'linardi | Premium davr tanlovi | faqat uzun variant o'raladi |
+| Sovuq havolada ism maydoni bo'sh ochilardi | profilni tahrirlash | forma ma'lumot kelgach ochiladi |
+| Yo'q pleylistni tahrirlash — bo'm-bo'sh ekran | `playlist/edit/[id]` | "Topilmadi" holati |
+| Janrlar yuklanmasa jim qolardi | qidiruv | xato + "Qayta urinish" |
+| Yuklanish paytida orqaga tugmasi yo'q edi | detal ekranlar | `DetailSkeleton` ga qo'shildi |
+| 44 dp dan kichik bosish joylari; mini-pleyer ortida ko'rinib turgan matn | ko'p ekran | `hitSlop`; pastki panel foni |
+| Planshetda sarlavha kontent bilan bir chiziqda emas edi | to'lov ekranlari | `contentColumn` |
+
+Brend, logo, ranglar va navigatsiya o'zgarmadi.
+
+## Cheklovlar va qolgan ishlar
+
+- Brauzer simulyatsiyasi haqiqiy klaviaturani, native Switch, tizim Dynamic Type va GPU effektlarini ko'rsatmaydi. Katta shrift QA kaliti bilan
+  taqlid qilinadi.
+- Faol obunali "Obuna" ekrani qamralmagan: demo server har doim "obuna yo'q" qaytaradi.
+- Baseline'ga kirmagan (vaqtga bog'liq): `otp`, `presale`, `presale-return`. Ular auditda tekshiriladi, surat solishtirishda emas.
+- Uzun nomlar uch nuqta bilan qisqaradi (info darajasidagi topilma) — ataylab.
+
+## Suratlar va natijalar qayerda
+
+- `apps/mobile/screenshots/baseline/` — tasdiqlangan suratlar va `approvals.json` (sababi bilan).
+- `apps/mobile/screenshots/current/`, `diff/`, `apps/mobile/.mobile-qa/report.md` — har yurishda yaratiladi, git'ga kirmaydi.
+- Emulyator: "Android APK" ishidagi `maestro-android-*` artefakti.
+
+Vositalar va skill'lar: `MOBILE_QA_SKILLS.md`. Loyiha tahlili: `MOBILE_QA_PROJECT_ANALYSIS.md`.
