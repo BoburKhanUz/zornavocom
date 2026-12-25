@@ -9,7 +9,7 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 | Barcha ekranlar, 8 o'lcham, shrift/til/holat variantlari (1020 surat) | Brauzer simulyatsiyasi | PASS — oxirgi yurishda 1 xato (captcha, 150% shrift) chiqdi, tuzatilib o'sha ekran qayta tekshirildi |
 | Typecheck, ESLint, komponent va mantiq testlari (610) | Node | PASS |
 | Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS |
-| Android: Maestro oqimlari | GitHub Actions emulyatori | 2- va 3-yurish PASS (21/21), 4-yurish (009b9af) FAIL (20/21): ilova bir marta ochilishda yiqildi, chora ko'rildi (pastda) |
+| Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 5-yurish (95df000): 5 profilda 21/21, yiqilish yo'q. Oldingi yurishlar tarixi pastda |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
 | Haqiqiy Android / iPhone | — | NOT TESTED |
 | Yorug' mavzu | — | NOT TESTED: ilovada yorug' mavzu yo'q (dizayn qarori) |
