@@ -3,6 +3,7 @@
  * (`presale_*` kalitlari — PUT /admin/settings/:key, step-up). Mock rejimda xotiradagi namuna ma'lumotlar.
  */
 import {
+  type ApprovalRequest,
   isFourEyesSettingKey,
   PRESALE_CHANNELS_ANDROID_APK,
   PRESALE_CHANNELS_ANDROID_PLAY,
@@ -136,6 +137,8 @@ export interface PresaleAdminApi {
   purchases(q: { presaleId?: string }): Promise<Paged<PresalePurchaseAdminItem>>;
   refund(purchaseId: string, reason: string): Promise<{ outcome: RefundOutcome }>;
   markRefunded(purchaseId: string): Promise<{ ok: true }>;
+  /** Qaytarilgan xaridni tiklash — to'rt ko'z so'rovi (202); boshqa admin tasdiqlagach bajariladi. */
+  restore(purchaseId: string, reason: string): Promise<{ approvalRequired: true; approvalRequest: ApprovalRequest }>;
   settings(): Promise<PresaleSettings>;
   saveSettings(changes: { key: string; value: unknown }[]): Promise<SettingsUpdateResult>;
 }
@@ -151,6 +154,7 @@ const real = (): PresaleAdminApi => {
     purchases: (q) => c.get<Paged<PresalePurchaseAdminItem>>('/admin/presales/purchases', { query: { presaleId: q.presaleId, limit: 100 } }),
     refund: (pur, reason) => c.post(`/admin/presales/purchases/${id(pur)}/refund`, { reason }),
     markRefunded: (pur) => c.post(`/admin/presales/purchases/${id(pur)}/mark-refunded`, {}),
+    restore: (pur, reason) => c.post(`/admin/presales/purchases/${id(pur)}/restore`, { reason }),
     settings: async () => presaleSettingsFrom(await c.get<Record<string, unknown>>('/admin/settings')),
     saveSettings: (changes) => getApi().updateSettings(changes),
   };
@@ -251,6 +255,11 @@ const mock = (): PresaleAdminApi => {
       Object.assign(purchases.find((p) => p.id === pur)!, { status: 'refunded', refundState: 'refunded' });
       return wait({ ok: true as const });
     },
+    restore: (pur, reason) =>
+      wait({
+        approvalRequired: true as const,
+        approvalRequest: { id: `apr-${pur}`, action: 'presale.restore', summary: `Erta tinglash xaridini tiklash: ${pur}`, entityType: 'presale_purchase', entityId: pur, requestedBy: 'mock-admin', requestedAt: new Date().toISOString(), requestReason: reason, status: 'pending' as const, decidedBy: null },
+      }),
     settings: () => wait({ ...settings }),
     saveSettings: (changes) => {
       // API kabi: to'rt ko'z kalitlari (masalan, komissiya) darhol qo'llanmaydi — tasdiq so'roviga tushadi.

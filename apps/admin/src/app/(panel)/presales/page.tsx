@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Check, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Ban, Check, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
 import type { PresaleAdminItem, PresalePurchaseAdminItem, PresaleStatus } from '@zornavo/shared';
 import {
   Badge,
@@ -212,7 +212,25 @@ function PurchasesTable() {
   const [refund, setRefund] = useState<PresalePurchaseAdminItem | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [restoreOf, setRestoreOf] = useState<PresalePurchaseAdminItem | null>(null);
   const store = refund?.provider === 'app_store' || refund?.provider === 'google_play';
+  const isStore = (x: PresalePurchaseAdminItem) => x.provider === 'app_store' || x.provider === 'google_play';
+  // API bilan bir xil qoida (isRestorable): doʻkon xaridi `refunded` yoki istalgan `manual_required` (pul hali qaytmagan).
+  const restorable = (x: PresalePurchaseAdminItem) => (isStore(x) && x.status === 'refunded' && x.refundState === 'refunded') || x.refundState === 'manual_required';
+  const doRestore = async () => {
+    if (!restoreOf) return;
+    setBusy(true);
+    try {
+      await presaleAdminApi().restore(restoreOf.id, reason.trim());
+      toast.success(t('xPresale.restoreRequested'));
+      setRestoreOf(null);
+      setReason('');
+    } catch (e) {
+      toast.error(errorText(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
   const manual = refund?.refundState === 'manual_required';
   const doRefund = async () => {
     if (!refund) return;
@@ -259,12 +277,18 @@ function PurchasesTable() {
         storageKey="admin-presale-purchases"
         initialSort={{ id: 'paidAt', dir: 'desc' }}
         rowActions={(x) =>
-          can('billing.refund') &&
-          (x.refundState === 'manual_required' ? (
-            <Button size="sm" variant="ghost" onClick={() => setRefund(x)}><Check /> {t('xPresale.markRefunded')}</Button>
-          ) : x.status === 'paid' && x.refundState === 'none' ? (
-            <Button size="sm" variant="ghost" onClick={() => setRefund(x)}><RotateCcw /> {t('xPresale.refund')}</Button>
-          ) : null)
+          can('billing.refund') && (
+            <>
+              {x.refundState === 'manual_required' ? (
+                <Button size="sm" variant="ghost" onClick={() => setRefund(x)}><Check /> {t('xPresale.markRefunded')}</Button>
+              ) : x.status === 'paid' && x.refundState === 'none' ? (
+                <Button size="sm" variant="ghost" onClick={() => setRefund(x)}><RotateCcw /> {t('xPresale.refund')}</Button>
+              ) : null}
+              {restorable(x) && (
+                <Button size="sm" variant="ghost" onClick={() => setRestoreOf(x)}><Undo2 /> {t('xPresale.restore')}</Button>
+              )}
+            </>
+          )
         }
         empty={<EmptyState icon={<Sparkles />} title={t('xPresale.purchasesEmpty')} />}
       />
@@ -287,6 +311,25 @@ function PurchasesTable() {
               <Textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
             </Field>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!restoreOf} onOpenChange={(o) => !o && setRestoreOf(null)}>
+        <DialogContent
+          title={t('xPresale.restoreTitle', { amount: restoreOf ? formatUzs(restoreOf.amountUzs, locale) : '' })}
+          description={t('xPresale.restoreBody')}
+          closeLabel={t('common.close')}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setRestoreOf(null)}>{t('common.cancel')}</Button>
+              <Button disabled={busy || reason.trim().length < 3} onClick={() => void doRestore()}>
+                <Undo2 /> {t('xPresale.restore')}
+              </Button>
+            </>
+          }
+        >
+          <Field label={t('xPresale.refundReason')}>
+            <Textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
         </DialogContent>
       </Dialog>
     </>
