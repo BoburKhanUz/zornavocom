@@ -457,6 +457,8 @@ const en: LocaleResource = {
     presale_rejected_body: "\"{{title}}\": {{reason}}",
     presale_refund_title: "Refund in progress",
     presale_refund_body: "Your early access payment for \"{{title}}\" is being refunded.",
+    presale_restored_title: "Early access restored",
+    presale_restored_body: "The refund for your \"{{title}}\" purchase was reversed — listening is available again.",
     presale_premiere_24h_title: "Premiere tomorrow",
     presale_premiere_24h_body: "{{artist}} — \"{{title}}\" premieres in 24 hours.",
     presale_premiere_24h_buyer_title: "Premiere tomorrow",

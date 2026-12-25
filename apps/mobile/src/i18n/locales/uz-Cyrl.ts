@@ -457,6 +457,8 @@ const uzCyrl: LocaleResource = {
     presale_rejected_body: "«{{title}}»: {{reason}}",
     presale_refund_title: "Пул қайтарилмоқда",
     presale_refund_body: "«{{title}}» эрта тинглаш харидингиз учун тўлов қайтарилмоқда.",
+    presale_restored_title: "Эрта тинглаш тикланди",
+    presale_restored_body: "«{{title}}» харидингиз бўйича қайтариш бекор қилинди — тинглаш яна очиқ.",
     presale_premiere_24h_title: "Эртага премьера",
     presale_premiere_24h_body: "{{artist}} — «{{title}}» премьерасига 24 соат қолди.",
     presale_premiere_24h_buyer_title: "Эртага премьера",

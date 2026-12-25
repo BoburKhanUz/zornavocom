@@ -780,6 +780,10 @@
         "title": "Refund in progress",
         "body": "Your early access payment for \"{title}\" is being refunded."
       },
+      "restored": {
+        "title": "Early access restored",
+        "body": "The refund for your \"{title}\" purchase was reversed — listening is available again."
+      },
       "premiere_24h": {
         "title": "Premiere tomorrow",
         "body": "{artist} — \"{title}\" premieres in 24 hours."

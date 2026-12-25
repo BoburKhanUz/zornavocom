@@ -53,6 +53,18 @@ describe('App Store Server Notifications V2', () => {
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
+  it('REFUND_REVERSED: imzo tekshiriladi, signedDate (tartib himoyasi uchun) va tranzaksiya qaytariladi', () => {
+    const signedDate = Date.UTC(2026, 11, 1, 10);
+    const n = client.verifyNotification(signAppleNotification(pki, { notificationType: 'REFUND_REVERSED', notificationUUID: 'uuid-rev', signedDate, transaction: refundedTx({ revocationDate: undefined, originalTransactionId: '2000000999' }) }));
+    expect(n).toMatchObject({ notificationType: 'REFUND_REVERSED', signedDate, transaction: { transactionId: '2000000999', originalTransactionId: '2000000999' } });
+    const otherDir = mkdtempSync(join(tmpdir(), 'zn-assn-rev-'));
+    try {
+      expect(reason(() => client.verifyNotification(signAppleNotification(makePki(otherDir), { notificationType: 'REFUND_REVERSED', transaction: refundedTx() })))).toBe('untrusted_root');
+    } finally {
+      rmSync(otherDir, { recursive: true, force: true });
+    }
+  });
+
   it('REFUND: bildirishnoma va ichki tranzaksiya tekshiriladi (qaytarilgan tranzaksiya bu yerda ruxsat)', () => {
     const n = client.verifyNotification(signAppleNotification(pki, { notificationType: 'REFUND', notificationUUID: 'uuid-1', transaction: refundedTx() }));
     expect(n).toMatchObject({ notificationType: 'REFUND', notificationUUID: 'uuid-1', environment: 'Production', transaction: { transactionId: '2000000999', revocationReason: 0 } });

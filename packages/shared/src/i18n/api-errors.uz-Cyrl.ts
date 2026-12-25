@@ -20,6 +20,7 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "PRESALE_RELEASE_NOT_ELIGIBLE": "Бу релиз эрта тинглаш учун мос эмас",
   "PRESALE_LABEL_APPROVAL_REQUIRED": "Лейбл тасдиғи кутилмоқда",
   "PRESALE_NOT_REFUNDABLE": "Бу харидни қайтариб бўлмайди",
+  "PRESALE_NOT_RESTORABLE": "Бу харидни тиклаб бўлмайди",
   "PRESALE_STORE_NOT_CONFIGURED": "Илова дўкони орқали тўлов созланмаган",
   "PRESALE_STORE_VERIFICATION_FAILED": "Харидни тасдиқлаб бўлмади",
   "PRESALE_STORE_PRODUCT_MISMATCH": "Харид бошқа маҳсулотга тегишли",

@@ -4684,6 +4684,10 @@ enum PresaleLedgerType {
   refund
   refund_commission
   refund_store_fee
+  /// Do'kon qaytarishni bekor qildi (Apple REFUND_REVERSED) yoki admin tikladi — `refund*` yozuvlarining aynan teskarisi.
+  refund_reversal
+  refund_commission_reversal
+  refund_store_fee_reversal
   payout
 }
 
@@ -4765,6 +4769,11 @@ model PresalePurchase {
   refundState        PresaleRefundState    @default(none) @map("refund_state")
   refundReason       String?               @map("refund_reason") @db.VarChar(500)
   refundedAt         DateTime?             @map("refunded_at") @db.Timestamptz(3)
+  /// Oxirgi qo'llangan do'kon hodisasi vaqti (Apple `signedDate`, Google `eventTimeMillis`/`voidedTimeMillis`) yoki admin
+  /// tiklash vaqti. Undan eski (navbatsiz kelgan) qaytarish/tiklash hodisalari e'tiborsiz qoldiriladi.
+  storeEventAt       DateTime?             @map("store_event_at") @db.Timestamptz(3)
+  /// Qaytarilgan xarid oxirgi marta tiklangan vaqt (REFUND_REVERSED yoki admin).
+  restoredAt         DateTime?             @map("restored_at") @db.Timestamptz(3)
   deviceInstallId    String?               @map("device_install_id") @db.VarChar(128)
   ip                 String?               @db.VarChar(64)
   paidAt             DateTime?             @map("paid_at") @db.Timestamptz(3)
@@ -4809,12 +4818,14 @@ model PresaleLedgerEntry {
   /// Payout hold (presale_payout_hold_days) tugash vaqti.
   availableAt DateTime          @map("available_at") @db.Timestamptz(3)
   note        String?           @db.VarChar(255)
+  /// Qaytarish/tiklash sikli: n-qaytarish va uning bekor qilinishi `cycle = n` (sotuv — 0). Takroriy qaytarish yangi sikl.
+  cycle       Int               @default(0)
   createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
 
   presale  Presale          @relation(fields: [presaleId], references: [id], onDelete: Restrict)
   purchase PresalePurchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
 
-  @@unique([purchaseId, type])
+  @@unique([purchaseId, type, cycle])
   @@index([artistId, availableAt])
   @@index([presaleId, type])
   @@map("presale_ledger_entries")

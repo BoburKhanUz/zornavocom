@@ -463,6 +463,8 @@ const ru: LocaleResource = {
     presale_rejected_body: "«{{title}}»: {{reason}}",
     presale_refund_title: "Возврат средств",
     presale_refund_body: "Оплата раннего доступа к «{{title}}» возвращается.",
+    presale_restored_title: "Ранний доступ восстановлен",
+    presale_restored_body: "Возврат по покупке «{{title}}» отменён — прослушивание снова доступно.",
     presale_premiere_24h_title: "Премьера завтра",
     presale_premiere_24h_body: "{{artist}} — до премьеры «{{title}}» осталось 24 часа.",
     presale_premiere_24h_buyer_title: "Премьера завтра",
