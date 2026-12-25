@@ -29,7 +29,7 @@ Bekor qilish (artist/admin) yoki premyera > `presale_auto_refund_delay_days` kec
 | --- | --- |
 | `presales` | Har bir reliz uchun bittasi: narx (so'm), ko'proq to'lashga ruxsat, `startsAt`, `premiereAt`, holat, huquq kafolati (vaqt + kim), leybl tasdig'i, preview asset. |
 | `presale_purchases` | Foydalanuvchi bilan presale juftligi uchun bitta to'langan xarid (qisman unique indeks). Unda `supporter_number` (ketma-ket, faqat `paid` holatda), provayder, do'kon tranzaksiya ID'si, qaytarish holati bo'ladi. |
-| `presale_ledger` | Alohida daftar: `sale`, `commission`, `store_fee`, `refund*`, `payout`. Bu pul **pro-rata royalti fondiga kirmaydi**. Artistga to'lov hold muddatidan keyin (`presale_payout_hold_days`) amalga oshadi. |
+| `presale_ledger` | Alohida daftar: `sale`, `commission`, `store_fee`, `refund*`, `payout`. Bu pul **pro-rata royalti fondiga kirmaydi**. Artistga to'lov kanal hold'i tugagach amalga oshadi (`available_at`; quyida "Payout hold: kanal bo'yicha"). |
 | `presale_reminders` | "Eslatish" obunalari (−24 soat va −1 soat bildirishnomalari). |
 
 **Anti-fraud:**
@@ -57,13 +57,40 @@ Bekor qilish (artist/admin) yoki premyera > `presale_auto_refund_delay_days` kec
 
 ## 2. Sozlamalar (`settings` jadvali, admin → Erta tinglash → Sozlamalar)
 
+### Payout hold: kanal bo'yicha
+
+**Qoida: artistga faqat platforma pulni haqiqatan olgandan keyin to'lanadi.** Har ledger yozuvining `available_at` i
+(`PresaleLedgerService.recordSale`) = `paid_at + kanal hold'i`, kanal xaridning provayderidan aniqlanadi:
+
+| Kanal | Provayder | Sozlama (standart) | Nega |
+| --- | --- | --- | --- |
+| `local` | Click, Payme, Uzum, Octo, karta | `presale_payout_hold_days` (14) | Pul platformaga darhol keladi; hold — chargeback/qaytarish oynasi |
+| `apple` | `app_store` | `presale_payout_hold_days_apple` (76) | Apple sotuvni Apple fiskal oyi tugagach ~45 kun ichida to'laydi; oy boshidagi sotuv uchun eng yomon holat ~76 kun |
+| `google` | `google_play` | `presale_payout_hold_days_google` (46) | Google sotuv oyidan keyingi oyning ~15-sanasida to'laydi; eng yomon holat ~46 kun |
+
+- Qaytarish bekor qilinsa (Apple `REFUND_REVERSED` yoki admin tiklashi) qayta kredit
+  `max(sotuvning available_at, hozir + xarid kanalining hold'i)` gacha ushlanadi: do'kon tiklangan pulni keyingi
+  to'lovlaridan birida qayta qo'shadi.
+- Ikkala do'kon sozlamasi pul bilan bog'liq — `FOUR_EYES_SETTING_KEYS` (o'zgartirish boshqa admin tasdig'idan keyin).
+  Sozlama o'zgarishi faqat yangi yozuvlarga ta'sir qiladi; mavjud `available_at` qayta hisoblanmaydi.
+- Studio sotuvlar panelida "Keyingi ochilish" sanasi shu `available_at` dan olinadi (`PresaleLedgerService.totals`),
+  dashboard `payout.holdDays` / `holdDaysApple` / `holdDaysGoogle` ni qaytaradi va panel do'kon sotuvlari kechroq
+  ochilishini izohlaydi. Presale payout (artistga to'lash) ulanganda u ham faqat `available_at <= hozir` yozuvlarni to'laydi.
+- Mavjud ma'lumotlar: ishga tushirishdan oldin prod'da do'kon sotuvlari yo'q, shuning uchun migratsiya kerak emas
+  (14 kunlik `available_at` bilan yozilgan do'kon yozuvlari bo'lsa, ularni qayta hisoblash kerak bo'lardi).
+- **Keyingi yaxshilash:** Apple (Sales and Trends / Payments and Financial Reports) va Google Play (Earnings report)
+  moliyaviy hisobotlari bilan solishtirish (reconciliation) — har sotuvni do'kon pulni haqiqatan o'tkazgan kuni ochish;
+  shunda belgilangan "eng yomon holat" hold'i o'rniga aniq sana ishlatiladi.
+
 | Kalit | Standart | Izoh |
 | --- | --- | --- |
 | `presale_enabled` | `false` | Butun funksiya |
 | `presale_price_min` / `_max` / `_default` | 5000 / 50000 / 10000 | So'm |
 | `presale_commission_percent` | 15 | Platforma komissiyasi (to'lov tizimi haqi alohida) |
 | `presale_window_min_days` / `_max_days` | 1 / 30 | Sotuv oynasi (`startsAt` → `premiereAt`) |
-| `presale_payout_hold_days` | 14 | Chargeback/qaytarish oynasi |
+| `presale_payout_hold_days` | 14 | Mahalliy provayderlar (Click/Payme/Uzum/Octo): chargeback/qaytarish oynasi |
+| `presale_payout_hold_days_apple` | 76 | App Store sotuvlari: Apple platformaga to'lagunicha (0–180, to'rt ko'z) |
+| `presale_payout_hold_days_google` | 46 | Google Play sotuvlari: Google platformaga to'lagunicha (0–180, to'rt ko'z) |
 | `presale_preview_seconds` | 30 | Worker shu uzunlikda alohida shifrlangan preview yaratadi |
 | `presale_premium_discount_percent` | 0 | Premium chegirmasi |
 | `presale_pay_more_max_multiplier` | 10 | "Ko'proq to'lash" yuqori chegarasi (narx × N) |
@@ -140,8 +167,9 @@ foydalanuvchiga `notifications.presale.restored` (4 til).
 
 - **Ledger va payout hold.** `(purchase_id, type, cycle)` unikal: n-qaytarish va uning bekor qilinishi `cycle = n`, tiklangan
   xarid yana qaytarilsa — yangi sikl, hech narsa ikki marta hisoblanmaydi. Qayta kreditlangan pul
-  `max(sotuvning available_at, hozir + presale_payout_hold_days)` gacha ushlanadi (qaytarish ↔ tiklash tebranishi —
-  chargeback xavfi belgisi, artistga darhol chiqarilmaydi).
+  `max(sotuvning available_at, hozir + xarid kanalining hold'i)` gacha ushlanadi (mahalliy 14 / Apple 76 / Google 46 kun;
+  qaytarish ↔ tiklash tebranishi — chargeback xavfi belgisi, artistga darhol chiqarilmaydi; do'kon tiklangan pulni
+  keyingi to'lovida qayta qo'shadi).
 - **Navbatsiz hodisalar.** Har do'kon hodisasining vaqti — Apple `signedDate`, Google RTDN `eventTimeMillis`, `voidedpurchases`
   `voidedTimeMillis`, admin tiklashida tasdiq vaqti — xaridning `store_event_at` bilan solishtiriladi; eskisi (yoki tengi)
   e'tiborsiz (`payment_events.error = stale_event`). Xarid qatori `FOR UPDATE` bilan qulflanadi, shuning uchun parallel

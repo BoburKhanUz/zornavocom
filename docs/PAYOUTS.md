@@ -53,6 +53,24 @@ Bu yerda **"hold qilingan mablag'ni paket o'tkazib yuboradi"** modeli tanlangan:
 
 Bu oqim `apps/api/test/payout-requests.e2e-spec.ts` da tekshiriladi.
 
+## Erta tinglash (presale) daromadi va do'kon kanallari
+
+Presale tushumi royalti ledger'idan alohida (`presale_ledger_entries`, `docs/PRESALE.md`). Asosiy qoida: **artistga
+faqat platforma pulni haqiqatan olgandan keyin to'lanadi.** Shuning uchun har yozuvning `available_at` i kanalga bog'liq:
+
+| Kanal | Hold (sozlama, standart) | Pul platformaga qachon keladi |
+|---|---|---|
+| Click / Payme / Uzum / Octo | `presale_payout_hold_days` (14) | Darhol; hold — chargeback/qaytarish oynasi |
+| App Store | `presale_payout_hold_days_apple` (76) | Apple fiskal oyi tugagach ~45 kun ichida (eng yomon holat sotuvdan ~76 kun) |
+| Google Play | `presale_payout_hold_days_google` (46) | Sotuv oyidan keyingi oyning ~15-sanasi (eng yomon holat ~46 kun) |
+
+- Tiklangan qaytarish (Apple `REFUND_REVERSED`, admin tiklashi): `max(sotuvning available_at, hozir + kanal hold'i)`.
+- Do'kon hold sozlamalari to'rt ko'z talab qiladi (`FOUR_EYES_SETTING_KEYS`).
+- Presale payout ulanganda (yurist bilan kelishilgach) u faqat `available_at <= hozir` bo'lgan yozuvlarni to'laydi;
+  studio "Keyingi ochilish" va admin dashboard'i shu sanani ko'rsatadi.
+- Keyingi yaxshilash: Apple va Google moliyaviy hisobotlari bilan kelishtirish (reconciliation) — pul aynan kelgan kuni
+  ochish, "eng yomon holat" hold'i o'rniga.
+
 ## Xavfsizlik
 
 - Ruxsat: `payouts.execute`. Har bir qaror step-up talab qiladi va audit'ga yoziladi:
