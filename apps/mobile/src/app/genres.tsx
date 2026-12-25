@@ -6,14 +6,14 @@ import { GenreTile } from '@/components/GenreTile';
 import { StackScreen } from '@/components/StackScreen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
+import { gridTileWidth } from '@/lib/responsive';
 
 /** Barcha janrlar (`GET /genres`) → janr sahifasi. */
 export default function GenresScreen() {
   const { t } = useTranslation('listener');
   const { width } = useWindowDimensions();
   const q = useGenres();
-  const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
-  const tileW = (Math.min(width, 1000) - 32 - (columns - 1) * 12) / columns;
+  const tileW = gridTileWidth(width);
   return (
     <StackScreen
       title={t('genre.title')}

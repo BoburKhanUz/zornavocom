@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { createViewTracker, isAllowedEmbedUrl, viewThresholdSec } from '@/lib/media';
+import { orientationPolicy } from '@/lib/orientation';
 import { reportView, useVideoPlayback } from './usePlayback';
 import { VideoAdOverlay } from './VideoAdOverlay';
 import { VideoPoster } from './VideoPoster';
@@ -38,6 +39,8 @@ function HlsPlayer({
   useEffect(() => {
     if (status?.status === 'error') onError();
   }, [status, onError]);
+  // To'liq ekranda turib sahifadan chiqilsa (orqaga, deep link) telefon portret qulfiga qaytadi.
+  useEffect(() => () => orientationPolicy.setMediaFullscreen(false), []);
   return (
     <VideoView
       player={player}
@@ -45,6 +48,10 @@ function HlsPlayer({
       nativeControls
       allowsPictureInPicture={background}
       contentFit="contain"
+      // Telefon portretga qulflangan; klipni to'liq ekranda yonboshlab ko'rish mumkin (docs/DECISIONS.md).
+      fullscreenOptions={{ enable: true, orientation: 'default' }}
+      onFullscreenEnter={() => orientationPolicy.setMediaFullscreen(true)}
+      onFullscreenExit={() => orientationPolicy.setMediaFullscreen(false)}
     />
   );
 }

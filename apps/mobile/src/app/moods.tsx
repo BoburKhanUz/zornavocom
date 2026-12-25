@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
 import { useFlag } from '@/features/listener/clientConfig';
 import { useMoods } from '@/social/hooks';
+import { gridTileWidth } from '@/lib/responsive';
 
 /** Kayfiyatlar (`GET /moods`). `listener.moods` bayrog'i bilan boshqariladi. */
 export default function MoodsScreen() {
@@ -14,8 +15,7 @@ export default function MoodsScreen() {
   const enabled = useFlag('listener.moods');
   const { width } = useWindowDimensions();
   const q = useMoods(enabled);
-  const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
-  const tileW = (Math.min(width, 1000) - 32 - (columns - 1) * 12) / columns;
+  const tileW = gridTileWidth(width);
   if (!enabled)
     return (
       <StackScreen title={t('mood.title')}>

@@ -48,6 +48,7 @@ import { colors } from '@/theme';
 import { RadioAutoTopUp } from '@/social/radioRuntime';
 import { OqimAutoTopUp } from '@/oqim/runtime';
 import { PremiumUpsellSheet } from '@/components/premium/PremiumUpsellSheet';
+import { orientationPolicy } from '@/lib/orientation';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -77,6 +78,9 @@ function useAppWiring() {
   useEffect(() => setObservabilityUser(userId ?? null), [userId]);
   const mfaPending = useAuth((s) => s.mfaPending);
   const pathname = usePathname();
+
+  // Telefon — portret, planshet — erkin aylanadi.
+  useEffect(() => orientationPolicy.start(), []);
 
   // SEC2-N01: istalgan so'rov `403 MFA_REQUIRED` qaytarsa yoki ilova 2FA tasdiqlanmagan sessiya bilan ochilsa — 2FA ekrani.
   useEffect(() => {
