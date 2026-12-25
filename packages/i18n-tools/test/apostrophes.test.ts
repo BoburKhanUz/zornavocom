@@ -4,7 +4,7 @@ import { fixSource, hasWrongUzApostrophe, normalizeUzApostrophes, scanApostrophe
 
 const ROOT = resolve(__dirname, '../../..');
 /** uz-Latn lugʻatlari (va ichida `uz`/`uz-Latn` boʻlimi bor modullar) shu kataloglarda. */
-const DIRS = ['apps/web/src', 'apps/studio/src', 'apps/admin/src', 'apps/mobile/src', 'packages/shared/src', 'packages/panel-ui/src'];
+const DIRS = ['apps/web/src', 'apps/studio/src', 'apps/admin/src', 'apps/mobile/src', 'packages/shared/src', 'packages/panel-ui/src', 'apps/api/src', 'apps/worker/src'];
 
 describe('oʻzbek apostroflari (ʻ U+02BB / ʼ U+02BC)', () => {
   it('oʻ/gʻ → ʻ, tutuq → ʼ, chet soʻz + qoʻshimcha → ʼ', () => {

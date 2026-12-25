@@ -24,7 +24,7 @@ const DW_TITLE: Record<Locale, string> = {
   en: 'Discover Weekly',
 };
 const DW_DESCRIPTION: Record<Locale, string> = {
-  'uz-Latn': "Siz uchun har dushanba yangilanadigan tanlov: yangi qo'shiqlar va artistlar.",
+  'uz-Latn': "Siz uchun har dushanba yangilanadigan tanlov: yangi qoʻshiqlar va artistlar.",
   'uz-Cyrl': 'Сиз учун ҳар душанба янгиланадиган танлов: янги қўшиқлар ва артистлар.',
   ru: 'Подборка для вас, обновляется каждый понедельник: новые песни и артисты.',
   en: 'Your personal mix of new music, refreshed every Monday.',

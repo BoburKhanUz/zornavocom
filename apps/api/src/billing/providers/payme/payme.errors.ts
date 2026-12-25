@@ -17,19 +17,19 @@ export const PAYME_ERRORS = {
 } as const;
 
 const MESSAGES: Record<number, { uz: string; ru: string; en: string }> = {
-  [PAYME_ERRORS.TRANSPORT]: { uz: 'Faqat POST so\'rov', ru: 'Метод запроса должен быть POST', en: 'Request method must be POST' },
+  [PAYME_ERRORS.TRANSPORT]: { uz: 'Faqat POST soʻrov', ru: 'Метод запроса должен быть POST', en: 'Request method must be POST' },
   [PAYME_ERRORS.PARSE]: { uz: 'JSON xato', ru: 'Ошибка парсинга JSON', en: 'Parse error' },
-  [PAYME_ERRORS.INVALID_REQUEST]: { uz: 'So\'rov noto\'g\'ri', ru: 'Неверный запрос', en: 'Invalid request' },
+  [PAYME_ERRORS.INVALID_REQUEST]: { uz: 'Soʻrov notoʻgʻri', ru: 'Неверный запрос', en: 'Invalid request' },
   [PAYME_ERRORS.METHOD_NOT_FOUND]: { uz: 'Metod topilmadi', ru: 'Метод не найден', en: 'Method not found' },
-  [PAYME_ERRORS.INSUFFICIENT_PRIVILEGE]: { uz: 'Ruxsat yo\'q', ru: 'Недостаточно привилегий', en: 'Insufficient privilege' },
+  [PAYME_ERRORS.INSUFFICIENT_PRIVILEGE]: { uz: 'Ruxsat yoʻq', ru: 'Недостаточно привилегий', en: 'Insufficient privilege' },
   [PAYME_ERRORS.SYSTEM]: { uz: 'Tizim xatosi', ru: 'Системная ошибка', en: 'System error' },
-  [PAYME_ERRORS.INVALID_AMOUNT]: { uz: 'Summa noto\'g\'ri', ru: 'Неверная сумма', en: 'Invalid amount' },
+  [PAYME_ERRORS.INVALID_AMOUNT]: { uz: 'Summa notoʻgʻri', ru: 'Неверная сумма', en: 'Invalid amount' },
   [PAYME_ERRORS.TRANSACTION_NOT_FOUND]: { uz: 'Tranzaksiya topilmadi', ru: 'Транзакция не найдена', en: 'Transaction not found' },
-  [PAYME_ERRORS.CANT_CANCEL]: { uz: 'Bekor qilib bo\'lmaydi', ru: 'Невозможно отменить транзакцию', en: 'Unable to cancel transaction' },
-  [PAYME_ERRORS.CANT_PERFORM]: { uz: 'Amalni bajarib bo\'lmaydi', ru: 'Невозможно выполнить операцию', en: 'Unable to perform operation' },
+  [PAYME_ERRORS.CANT_CANCEL]: { uz: 'Bekor qilib boʻlmaydi', ru: 'Невозможно отменить транзакцию', en: 'Unable to cancel transaction' },
+  [PAYME_ERRORS.CANT_PERFORM]: { uz: 'Amalni bajarib boʻlmaydi', ru: 'Невозможно выполнить операцию', en: 'Unable to perform operation' },
   [PAYME_ERRORS.ORDER_NOT_FOUND]: { uz: 'Buyurtma topilmadi', ru: 'Заказ не найден', en: 'Order not found' },
-  [PAYME_ERRORS.ORDER_NOT_PAYABLE]: { uz: 'Buyurtmani to\'lab bo\'lmaydi', ru: 'Заказ не может быть оплачен', en: 'Order cannot be paid' },
-  [PAYME_ERRORS.ORDER_BUSY]: { uz: 'Buyurtma to\'lov kutmoqda', ru: 'Заказ ожидает оплаты', en: 'Order is awaiting payment' },
+  [PAYME_ERRORS.ORDER_NOT_PAYABLE]: { uz: 'Buyurtmani toʻlab boʻlmaydi', ru: 'Заказ не может быть оплачен', en: 'Order cannot be paid' },
+  [PAYME_ERRORS.ORDER_BUSY]: { uz: 'Buyurtma toʻlov kutmoqda', ru: 'Заказ ожидает оплаты', en: 'Order is awaiting payment' },
 };
 
 export class PaymeError {

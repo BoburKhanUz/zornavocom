@@ -33,7 +33,7 @@ const DEFAULT_TITLES: Record<HomeSectionType, Record<Locale, string>> = {
   trending: { 'uz-Latn': 'Trendlar', 'uz-Cyrl': 'Трендлар', ru: 'В тренде', en: 'Trending' },
   new_releases: { 'uz-Latn': 'Yangi relizlar', 'uz-Cyrl': 'Янги релизлар', ru: 'Новые релизы', en: 'New releases' },
   recommendations: { 'uz-Latn': 'Siz uchun', 'uz-Cyrl': 'Сиз учун', ru: 'Для вас', en: 'Made for you' },
-  editorial_playlists: { 'uz-Latn': "To'plamlar", 'uz-Cyrl': 'Тўпламлар', ru: 'Подборки', en: 'Playlists' },
+  editorial_playlists: { 'uz-Latn': "Toʻplamlar", 'uz-Cyrl': 'Тўпламлар', ru: 'Подборки', en: 'Playlists' },
   charts: { 'uz-Latn': 'Chartlar', 'uz-Cyrl': 'Чартлар', ru: 'Чарты', en: 'Charts' },
   genres: { 'uz-Latn': 'Janrlar', 'uz-Cyrl': 'Жанрлар', ru: 'Жанры', en: 'Genres' },
   moods: { 'uz-Latn': 'Kayfiyatlar', 'uz-Cyrl': 'Кайфиятлар', ru: 'Настроения', en: 'Moods' },
