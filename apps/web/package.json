@@ -11,7 +11,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:smoke": "playwright test -c playwright.smoke.config.ts",
-    "e2e:a11y": "playwright test -c playwright.a11y.config.ts"
+    "e2e:a11y": "playwright test -c playwright.a11y.config.ts",
+    "e2e:seo": "playwright test -c playwright.seo.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
