@@ -122,14 +122,46 @@ ushlasa — bitta qaytarish. Admin avval "qaytarish" bosgan (`manual_required`) 
 
 | Manba | Endpoint / vazifa | Tekshiruv | Sozlash |
 | --- | --- | --- | --- |
-| App Store Server Notifications V2 (`REFUND`, `REVOKE`) | `POST /presales/store/apple/notifications` (`{ signedPayload }`) | Butun bildirishnoma va ichidagi `signedTransactionInfo` — ES256 JWS, `x5c` zanjiri `APPLE_IAP_ROOT_CA` (Apple Root CA - G3) gacha, Apple OID'lari, `bundleId`, sandbox ruxsati | App Store Connect → App → App Information → App Store Server Notifications: **Version 2**, Production va Sandbox URL — `https://api.zornavo.com/presales/store/apple/notifications`. Qo'shimcha kalit kerak emas |
+| App Store Server Notifications V2 (`REFUND`, `REVOKE`, `REFUND_REVERSED`) | `POST /presales/store/apple/notifications` (`{ signedPayload }`) | Butun bildirishnoma va ichidagi `signedTransactionInfo` — ES256 JWS, `x5c` zanjiri `APPLE_IAP_ROOT_CA` (Apple Root CA - G3) gacha, Apple OID'lari, `bundleId`, sandbox ruxsati | App Store Connect → App → App Information → App Store Server Notifications: **Version 2**, Production va Sandbox URL — `https://api.zornavo.com/presales/store/apple/notifications`. Qo'shimcha kalit kerak emas |
 | Google Play RTDN (`voidedPurchaseNotification`) | `POST /presales/store/google/rtdn` (Pub/Sub push) | `Authorization: Bearer` — Google OIDC ID token (RS256, Google JWKS), `iss`, `aud = GOOGLE_PLAY_RTDN_AUDIENCE`, `email = GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT` (`email_verified`), `exp`; `packageName` | Play Console → Monetization setup → Real-time developer notifications: Pub/Sub topic. Topic'ga push obuna: endpoint `https://api.zornavo.com/presales/store/google/rtdn`, **Enable authentication**, service account (email'i — `GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT`), audience (`GOOGLE_PLAY_RTDN_AUDIENCE`). Play Console'da "Voided purchases" bildirishnomalarini yoqing |
 | Zaxira: Google Play `voidedpurchases` | worker `presale.store-voided-poll`, har soat (:17) | Play Developer API (`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) | Service account'ga "View financial data" huquqi. Oraliq — `GOOGLE_PLAY_VOIDED_LOOKBACK_HOURS` (standart 72) |
 
 Javoblar: imzo xato — Apple uchun 400 (`PRESALE_STORE_VERIFICATION_FAILED`), Pub/Sub uchun 401; kanal sozlanmagan — 503
 (`PRESALE_STORE_NOT_CONFIGURED`); boshqa hodisa turlari (`TEST`, `CONSUMPTION_REQUEST`, Google `testNotification` va h.k.)
-va bizda topilmagan tranzaksiya — 200 (qayd etiladi, qayta yuborilmaydi). `REFUND_REVERSED` kirishni avtomatik qayta
-ochmaydi — `payment_events` dan ko'rib, kerak bo'lsa admin hal qiladi.
+va bizda topilmagan tranzaksiya — 200 (qayd etiladi, qayta yuborilmaydi).
+
+### Qaytarishni bekor qilish — kirishni tiklash
+
+Bitta xizmat metodi: `PresaleRefundService.restore()` — Apple bildirishnomasi ham, admin tiklashi ham shu yerdan o'tadi.
+Natija: xarid `paid` (`refund_state = none`, `restored_at`), to'lov `succeeded` (`refunded_minor = 0`), qo'llab-quvvatlovchi
+raqami o'zgarmaydi, ledger'da joriy sikldagi `refund*` yozuvlarining aynan teskarisi (`refund_reversal` +,
+`refund_commission_reversal` −, `refund_store_fee_reversal` −; qisman qaytarish ham aniq), audit `presale.refund_reversed`,
+foydalanuvchiga `notifications.presale.restored` (4 til).
+
+- **Ledger va payout hold.** `(purchase_id, type, cycle)` unikal: n-qaytarish va uning bekor qilinishi `cycle = n`, tiklangan
+  xarid yana qaytarilsa — yangi sikl, hech narsa ikki marta hisoblanmaydi. Qayta kreditlangan pul
+  `max(sotuvning available_at, hozir + presale_payout_hold_days)` gacha ushlanadi (qaytarish ↔ tiklash tebranishi —
+  chargeback xavfi belgisi, artistga darhol chiqarilmaydi).
+- **Navbatsiz hodisalar.** Har do'kon hodisasining vaqti — Apple `signedDate`, Google RTDN `eventTimeMillis`, `voidedpurchases`
+  `voidedTimeMillis`, admin tiklashida tasdiq vaqti — xaridning `store_event_at` bilan solishtiriladi; eskisi (yoki tengi)
+  e'tiborsiz (`payment_events.error = stale_event`). Xarid qatori `FOR UPDATE` bilan qulflanadi, shuning uchun parallel
+  kelgan `REFUND` va `REFUND_REVERSED` ham to'g'ri tartibda qo'llanadi. `REFUND_REVERSED` `REFUND` dan oldin kelsa: xarid
+  faol qoladi, `store_event_at` yangilanadi va keyin kelgan eski `REFUND` e'tiborsiz qoladi.
+- **Tiklanmaydigan holatlar.** Presale bekor qilingan yoki foydalanuvchi shu presale uchun qayta sotib olgan bo'lsa —
+  `conflict` (xarid `refunded` qoladi, audit `presale.refund_reversal_conflict`, `payment_events.error = restore_conflict`;
+  admin qaror qiladi). Mahalliy provayderda pul qaytarilgan xarid tiklanmaydi (`PRESALE_NOT_RESTORABLE`).
+
+| Manba | Avtomatikmi | Izoh |
+| --- | --- | --- |
+| Apple `REFUND_REVERSED` | **Ha** | Imzo tekshiruvi `REFUND` bilan bir xil; xarid `transactionId`, topilmasa `originalTransactionId` bo'yicha |
+| Google Play | **Yo'q — admin** | Play qaytarishni bekor qilishni signal qilmaydi: RTDN'da faqat `voidedPurchaseNotification` (qaytarish) bor, `OneTimeProductNotification` faqat `PURCHASED`/`CANCELED`; `voidedpurchases` faqat bekor qilinganlarni ro'yxatlaydi ("bekor qilish bekor qilindi" elementi yo'q); voided xaridning `purchases.products.get` da qayta `PURCHASED` holatiga o'tishi hujjatlanmagan. Hujjatlangan signal yo'q — taxmin (polling) bilan kirish ochilmaydi |
+| Click / Payme / Uzum / Octo | Yo'q (kerak emas) | Qaytarish provayderda yakuniy: Payme `CancelTransaction` (holat −2), Uzum `reverse` (−2), Click/Octo reversal — protokollarda "qaytarishni bekor qilish" yo'q |
+| Admin "Tiklash" | Qo'lda, **to'rt ko'z** (`presale.restore`) | Do'kon xaridi `refunded` (masalan Google chargeback'ni artist foydasiga yutgan) yoki istalgan `manual_required` (pul hali qaytmagan, admin so'rovini bekor qilish) |
+
+Admin tiklashi: `POST /admin/presales/purchases/:id/restore { reason }` (`billing.refund`, step-up) → 202 + to'rt ko'z so'rovi;
+boshqa `billing.refund` egasi `POST /admin/approval-requests/:id/approve` qilganda bajariladi (so'rovchi o'zini tasdiqlay
+olmaydi). Natija `restored` bo'lmasa so'rov `failed` (sababi bilan). Tiklashdan keyin worker `voidedpurchases` dagi eski
+bekor qilish xaridni qayta yopmaydi (vaqti `store_event_at` dan eski). Admin panel: Erta tinglash → Xaridlar → "Tiklash".
 
 ## 4. Kontent himoyasi
 
@@ -172,7 +204,7 @@ Maqsad: muxlis havola orqali to'lab tinglaydi, lekin mp3 fayl sahifa manbasida, 
   - `GET /studio/artist/presales`, `GET /studio/releases/:albumId/presale`, `POST /studio/presales`, `GET|PATCH /studio/presales/:id`;
   - `POST /studio/presales/:id/submit`, `/cancel`, `GET /studio/presales/:id/dashboard`;
   - leybl uchun: `GET /studio/label/presales`, `POST /studio/label/presales/:id/decision`.
-- **Admin:** `GET /admin/presales`, `GET /admin/presales/:id`, `POST /admin/presales/:id/decision`, `/cancel`, `GET /admin/presales/purchases`, `POST /admin/presales/purchases/:id/refund`, `/mark-refunded`.
+- **Admin:** `GET /admin/presales`, `GET /admin/presales/:id`, `POST /admin/presales/:id/decision`, `/cancel`, `GET /admin/presales/purchases`, `POST /admin/presales/purchases/:id/refund`, `/mark-refunded`, `/restore` (to'rt ko'z `presale.restore`).
 - **Tinglovchi:**
   - `GET /presales/config`, `/premieres`, `/by-album/:albumId`, `/:id?platform=`;
   - `POST /:id/preview`, `GET /:id/tracks`, `POST /:id/checkout`, `GET /presales/purchases/:id`;
@@ -192,7 +224,7 @@ Kontraktlar `packages/shared/src/contracts/presale.ts` faylida. Xato kodlari `PR
 - [ ] **Qaytarish siyosati matni** (ommaviy oferta). Bekor qilish yoki premyera > N kun kechiksa qaytarish, raqamli kontentni qaytarishning cheklovlari.
 - [ ] **Huquq kafolati matni** (artist relizni sotishga haqli, leybl roziligi). Hozir u checkbox va vaqt belgisi ko'rinishida.
 - [ ] **Do'kon qoidalari.** iOS `local` va `web_only` kanallari, Google alternativ billing (3-bo'lim).
-- [x] **Do'kon qaytarishlari.** App Store Server Notifications V2 (`REFUND`/`REVOKE`), Google RTDN (`voidedPurchaseNotification`) va worker `voidedpurchases` zaxirasi ulangan (3-bo'lim). Ishga tushirishdan oldin: App Store Connect va Play Console/Pub/Sub sozlamalari, env (`GOOGLE_PLAY_RTDN_*`), Apple sandbox va Play test qaytarishi bilan qurilmada sinov (7-bo'lim).
+- [x] **Do'kon qaytarishlari.** App Store Server Notifications V2 (`REFUND`/`REVOKE`; `REFUND_REVERSED` — avtomatik tiklash), Google RTDN (`voidedPurchaseNotification`) va worker `voidedpurchases` zaxirasi ulangan (3-bo'lim). Ishga tushirishdan oldin: App Store Connect va Play Console/Pub/Sub sozlamalari, env (`GOOGLE_PLAY_RTDN_*`), Apple sandbox va Play test qaytarishi bilan qurilmada sinov (7-bo'lim).
   - Bizning tomondan boshlangan qaytarish (admin "qaytarish") do'kon xaridida hali ham `manual_required`: pul do'kon kabinetidan qaytariladi, keyin do'kon bildirishnomasi xaridni avtomatik `refunded` qiladi (yoki admin "qaytarildi deb belgilash").
 - [ ] **Karta velocity.** Karta darajasidagi limitlar provayder tomonida (Click, Payme, Uzum, Octo antifrod). Bizda faqat foydalanuvchi va qurilma darajasida.
 - [x] **Profildagi qo'llab-quvvatlovchi belgilari** ommaviy (`/users/:id/supporter-badges`). Foydalanuvchi ularni sozlamalarda yashira oladi: `PATCH /me { showSupporterBadges: false }` (`users.preferences`, standart — ko'rinadi). Web: Sozlamalar → Maxfiylik; mobil: Profil → Maxfiylik va maʼlumotlar. Yashirilganda ommaviy endpoint bo'sh ro'yxat qaytaradi; `/me/supporter-badges` o'zgarmaydi.
@@ -214,6 +246,7 @@ Kontraktlar `packages/shared/src/contracts/presale.ts` faylida. Xato kodlari `PR
 
 **Do'kon qaytarishlari:**
 - iOS: App Store Connect → App Store Server Notifications → "Request a Test Notification" — `payment_events` da `app_store.TEST` paydo bo'ladi (imzo tekshiruvi ishlayapti). Sandbox xaridni qaytarish: sandbox akkauntda "Report a Problem"/StoreKit Testing refund → `REFUND` keladi, xarid `refunded`, "Tinglash" yopiladi.
+- iOS `REFUND_REVERSED`: sandbox'da uni qo'lda chaqirib bo'lmaydi — mantiq e2e'da (`presale-refund-reversal.e2e-spec.ts`) haqiqiy JWS bilan tekshirilgan; prodda birinchi hodisani `payment_events` (`app_store.REFUND_REVERSED`) va audit (`presale.refund_reversed`) orqali kuzating.
 - Android: Play Console → RTDN → "Send test notification" — `google_play.test`. Order management'da test xaridni "Refund" (va "Revoke entitlement") qiling → `google_play.voided`, xarid `refunded`. RTDN o'chiq bo'lsa ham keyingi soatda worker (`presale.store-voided-poll`) uni ushlashi kerak.
 
 **Android APK (`ANDROID_DISTRIBUTION=apk`):** `local` kanali. Ilova ichidagi brauzerda Click yoki Payme sandbox orqali to'lang. Ilova `zornavo://presale/return` ga qaytadi va holat `paid` bo'ladi.
