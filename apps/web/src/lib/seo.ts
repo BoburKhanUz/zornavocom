@@ -17,7 +17,8 @@ export const PRIVATE_PATHS = [
 ];
 
 /**
- * Ommaviy statik sahifalar. Til URL'da emas (cookie), shuning uchun har sahifa bitta manzil.
+ * Ommaviy statik sahifalar. Til cookie'da; sitemap har sahifani parametrsiz (x-default) va `?lang=` til
+ * manzillari bilan hreflang to'plami ko'rinishida beradi (`lib/hreflang.ts`).
  * Katalog sahifalari (albom/artist/trek) ichki havolalar orqali topiladi.
  */
 export const SITEMAP_PATHS: Array<{ path: string; priority: number; changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly' }> = [
