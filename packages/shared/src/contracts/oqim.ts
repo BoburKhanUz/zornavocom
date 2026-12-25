@@ -101,7 +101,8 @@ export function waveSettings(canTune: boolean, settings: OqimSettings): OqimSett
 // ---------------------------------------------------------------- endpointlar
 export const oqimStartSchema = z
   .object({
-    settings: oqimSettingsSchema.default({}),
+    // Zod 4: `.default()` qiymati sxemadan o'tmaydi — ichki defaultlar to'ldirilishi uchun `.prefault()`.
+    settings: oqimSettingsSchema.prefault({}),
     /** Birinchi to'plam hajmi; bo'lmasa `oqim_config.startBatchSize`. */
     limit: z.number().int().min(1).max(20).optional(),
     /**

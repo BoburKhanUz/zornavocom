@@ -6,6 +6,7 @@
  * **tiyin** (`amountMinor`). Narx chegaralari, komissiya, oyna va kanallar — `settings` jadvalida (kodda emas).
  */
 import { z } from 'zod';
+import { partialPatch } from '../zod-compat';
 import { PAYMENT_PROVIDERS } from '../enums';
 import { trackSummarySchema } from '../schemas';
 
@@ -117,7 +118,7 @@ export const presaleUpsertSchema = z.object({
   rightsWarrantyAccepted: z.boolean().default(false),
 });
 export type PresaleUpsert = z.infer<typeof presaleUpsertSchema>;
-export const presaleUpdateSchema = presaleUpsertSchema.omit({ albumId: true }).partial();
+export const presaleUpdateSchema = partialPatch(presaleUpsertSchema.omit({ albumId: true }));
 export type PresaleUpdate = z.infer<typeof presaleUpdateSchema>;
 
 export const presaleStudioViewSchema = z.object({

@@ -5,6 +5,7 @@ import {
   ADMIN_PERMISSIONS,
   adminCreateSchema,
   adminRoleUpsertSchema,
+  partialPatch,
   auditSearchQuerySchema,
   ipAllowlistChangeSchema,
   type AdminPermission,
@@ -29,6 +30,8 @@ import { ApprovalService } from '../approval.service';
 import { buildBlockList, ipAllowed, IpAllowlistGuard } from './ip-allowlist.guard';
 
 const adminRolesSchema = z.object({ roleIds: z.array(z.string().uuid()).max(10), reason: z.string().max(500).optional() });
+/** Rol PATCH: yuborilmagan maydonlar default bilan to'ldirilmaydi (Zod 3 `.partial()` semantikasi). */
+const adminRolePatchSchema = partialPatch(adminRoleUpsertSchema);
 const adminPatchSchema = z.object({ status: z.literal('inactive'), reason: z.string().max(500).optional() });
 const enforcementSchema = z.object({ enabled: z.boolean(), reason: z.string().max(500).optional() });
 const rolePermissionsPayload = z.object({ permissions: z.array(z.enum(ADMIN_PERMISSIONS)).max(ADMIN_PERMISSIONS.length), label: z.string().max(200).optional(), added: z.array(z.string()).optional() });
@@ -312,10 +315,10 @@ export class AdminSecurityController implements OnModuleInit {
   @StepUp(600)
   @Audit('roles.update', { entityType: 'admin_role', entityIdParam: 'id' })
   @Patch('roles/:id')
-  @ApiZodBody(adminRoleUpsertSchema.partial())
+  @ApiZodBody(adminRolePatchSchema)
   async updateRole(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @ZodBody(adminRoleUpsertSchema.partial()) b: Partial<z.infer<typeof adminRoleUpsertSchema>>,
+    @ZodBody(adminRolePatchSchema) b: Partial<z.infer<typeof adminRoleUpsertSchema>>,
     @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {

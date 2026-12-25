@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { ANNOUNCEMENT_TEXT_REQUIRED, LOCALES, platformSettingsSchema, type PlatformSettings } from '@zornavo/shared';
@@ -28,7 +29,8 @@ export default function SettingsPage() {
   const stepUp = useStepUp();
   const { can } = useSession();
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api.settings() });
-  const form = useForm<PlatformSettings>({ resolver: zodResolver(platformSettingsSchema), mode: 'onChange' });
+  // Zod 4 + resolvers v5: forma qiymati — sxemaning kirish turi (default'li maydonlar ixtiyoriy), submit — chiqish turi.
+  const form = useForm<z.input<typeof platformSettingsSchema>, unknown, PlatformSettings>({ resolver: zodResolver(platformSettingsSchema), mode: 'onChange' });
   useEffect(() => {
     if (q.data) form.reset(q.data);
   }, [q.data, form]);

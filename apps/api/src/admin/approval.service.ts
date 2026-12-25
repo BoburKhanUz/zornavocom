@@ -157,7 +157,7 @@ export class ApprovalService {
     const h = this.handlers.get(action);
     if (!h) throw Errors.badRequest('APPROVAL_ACTION_UNSUPPORTED', 'Bu turdagi so\'rov qo\'llab-quvvatlanmaydi');
     const parsed = h.payload.safeParse(input.payload ?? {});
-    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'So\'rov ma\'lumotlari noto\'g\'ri', parsed.error.flatten());
+    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'So\'rov ma\'lumotlari noto\'g\'ri', z.flattenError(parsed.error));
     if (input.uniquePending !== false && input.entityId) {
       const open = await this.prisma.approvalRequest.findFirst({
         where: { actionType: action, entityId: input.entityId, status: 'pending', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
@@ -186,7 +186,7 @@ export class ApprovalService {
     if (!h || h.internalOnly || action === 'settings.update') throw Errors.badRequest('APPROVAL_ACTION_UNSUPPORTED', 'Bu turdagi so\'rov qo\'llab-quvvatlanmaydi');
     if (!(await this.permissions.has(user, h.requestPermission))) throw Errors.forbidden();
     const parsed = h.payload.safeParse(payload);
-    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'So\'rov ma\'lumotlari noto\'g\'ri', parsed.error.flatten());
+    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'So\'rov ma\'lumotlari noto\'g\'ri', z.flattenError(parsed.error));
     const entity = (await h.precheck?.(parsed.data, user)) ?? {};
     // Bir xil ochiq so'rovni takrorlamaslik
     const dup = await this.prisma.approvalRequest.findFirst({

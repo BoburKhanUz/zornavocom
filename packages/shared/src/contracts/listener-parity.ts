@@ -37,7 +37,7 @@ export type ListenerFlagKey = keyof typeof LISTENER_FLAGS;
 export const LISTENER_FLAG_KEYS = Object.keys(LISTENER_FLAGS) as ListenerFlagKey[];
 
 /** `GET /flags` javobi: `{ flags: { key: boolean } }`. */
-export const clientFlagsSchema = z.object({ flags: z.record(z.boolean()).default({}) });
+export const clientFlagsSchema = z.object({ flags: z.record(z.string(), z.boolean()).default({}) });
 export type ClientFlags = z.infer<typeof clientFlagsSchema>;
 
 /** Bayroq qiymati: serverdan kelgan bo'lsa — o'sha, aks holda ro'yxatdagi standart. */

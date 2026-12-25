@@ -48,7 +48,7 @@ export const presignUploadResponseSchema = z.object({
   uploadId: z.string(),
   url: z.string().url(),
   method: z.enum(['PUT', 'POST']),
-  headers: z.record(z.string()).default({}),
+  headers: z.record(z.string(), z.string()).default({}),
   expiresAt: z.string(),
 });
 export type PresignUploadResponse = z.infer<typeof presignUploadResponseSchema>;
@@ -191,7 +191,14 @@ export const releaseInputSchema = z.object({
 export type ReleaseInput = z.infer<typeof releaseInputSchema>;
 
 /** Qoralama: hamma maydonlar ixtiyoriy, avtomatik saqlanadi. */
-export const releaseDraftSchema = releaseInputSchema.deepPartial().extend({ id: z.string(), updatedAt: z.string() });
+// Zod 4 da `.deepPartial()` yo'q — Zod 3 dagi natija qo'lda: obyektlar (reliz → treklar → mualliflar) ixtiyoriy maydonli.
+const releaseTrackDraftSchema = releaseTrackInputSchema
+  .extend({ credits: z.array(creditSchema.partial()).min(1, "Kamida bitta muallif ko'rsating") })
+  .partial();
+export const releaseDraftSchema = releaseInputSchema
+  .extend({ tracks: z.array(releaseTrackDraftSchema).min(1) })
+  .partial()
+  .extend({ id: z.string(), updatedAt: z.string() });
 export type ReleaseDraft = z.infer<typeof releaseDraftSchema>;
 
 export const releaseSummarySchema = z.object({
