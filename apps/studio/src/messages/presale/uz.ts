@@ -99,6 +99,8 @@ export const presaleUz = {
     nextRelease: 'Keyingi ochilish: {date}',
     payoutNote:
       'Erta tinglash tushumi oqim royaltisidan alohida hisoblanadi va qaytarishlar oynasi tugagach toʻlanadi.',
+    payoutStoreHint:
+      'App Store va Google Play orqali sotuvlar doʻkon platformaga pulni oʻtkazgandan keyin ochiladi: App Store — {apple} kungacha, Google Play — {google} kungacha.',
     supporter: '#{number} · {name}',
     empty: 'Hali xarid yoʻq — havolani ulashing.',
   },

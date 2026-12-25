@@ -102,6 +102,8 @@ export const presaleEn: DeepStrings<typeof presaleUz> = {
     nextRelease: 'Next release: {date}',
     payoutNote:
       'Early access revenue is tracked separately from streaming royalties and is paid out after the refund window closes.',
+    payoutStoreHint:
+      'App Store and Google Play sales are released after the store pays the platform: App Store — up to {apple} days, Google Play — up to {google} days.',
     supporter: '#{number} · {name}',
     empty: 'No purchases yet — share your link.',
   },

@@ -118,7 +118,9 @@ export const presaleUz = {
       previewSeconds: 'Parcha (soniya)',
       commission: 'Platforma komissiyasi (%)',
       storeFee: 'Doʻkon komissiyasi (%)',
-      payoutHold: 'Toʻlov hold (kun)',
+      payoutHold: 'Toʻlov hold: mahalliy toʻlovlar (kun)',
+      payoutHoldApple: 'Toʻlov hold: App Store (kun)',
+      payoutHoldGoogle: 'Toʻlov hold: Google Play (kun)',
       premiumDiscount: 'Premium chegirma (%)',
       payMoreMax: 'Koʻproq toʻlash: narxdan koʻpi bilan (×)',
       autoRefundDelay: 'Premyera kechiksa avtomatik qaytarish (kun)',
@@ -135,6 +137,8 @@ export const presaleUz = {
       local: 'Mahalliy toʻlov (Click, Payme, Uzum)',
       web_only: 'Faqat hisobda ochiladi (ilovada sotilmaydi)',
     },
+    holdHint:
+      'Artistga pul platforma uni haqiqatan olgandan keyin toʻlanadi. Mahalliy toʻlovlar (Click, Payme, Uzum, Octo) — qaytarishlar oynasi. App Store fiskal oy tugagach ~45 kunda toʻlaydi (eng koʻpi ~76 kun), Google Play — keyingi oyning ~15-sanasida (eng koʻpi ~46 kun).',
     channelsHint:
       'Doʻkon qoidalari: ilova ichida raqamli kontent sotishda doʻkon toʻlovi talab qilinishi mumkin. Mahalliy toʻlovni yoqishdan oldin doʻkon siyosatini tekshiring. Web har doim mahalliy toʻlov.',
     invalid: 'Qiymatlarni tekshiring: minimal ≤ standart ≤ maksimal, oyna kamida < koʻpi bilan.',
@@ -257,7 +261,9 @@ export const presaleRu: DeepStrings<typeof presaleUz> = {
       previewSeconds: 'Фрагмент (сек)',
       commission: 'Комиссия платформы (%)',
       storeFee: 'Комиссия магазинов (%)',
-      payoutHold: 'Удержание выплаты (дней)',
+      payoutHold: 'Удержание выплаты: местные платежи (дней)',
+      payoutHoldApple: 'Удержание выплаты: App Store (дней)',
+      payoutHoldGoogle: 'Удержание выплаты: Google Play (дней)',
       premiumDiscount: 'Скидка Premium (%)',
       payMoreMax: 'Заплатить больше: не более (× цены)',
       autoRefundDelay: 'Автовозврат при переносе премьеры (дней)',
@@ -274,6 +280,8 @@ export const presaleRu: DeepStrings<typeof presaleUz> = {
       local: 'Локальная оплата (Click, Payme, Uzum)',
       web_only: 'Только открывается в аккаунте (без продажи в приложении)',
     },
+    holdHint:
+      'Артисту выплачиваются только деньги, которые платформа уже фактически получила. Местные платежи (Click, Payme, Uzum, Octo) — окно возвратов. App Store платит в течение ~45 дней после окончания своего финансового месяца (до ~76 дней), Google Play — около 15-го числа следующего месяца (до ~46 дней).',
     channelsHint:
       'Правила магазинов: для продажи цифрового контента в приложении может требоваться оплата через магазин. Перед включением локальной оплаты проверьте политику магазина. Веб всегда использует локальную оплату.',
     invalid: 'Проверьте значения: минимум ≤ по умолчанию ≤ максимум, окно минимум < максимум.',
@@ -396,7 +404,9 @@ export const presaleEn: DeepStrings<typeof presaleUz> = {
       previewSeconds: 'Preview (seconds)',
       commission: 'Platform commission (%)',
       storeFee: 'Store fee (%)',
-      payoutHold: 'Payout hold (days)',
+      payoutHold: 'Payout hold: local payments (days)',
+      payoutHoldApple: 'Payout hold: App Store (days)',
+      payoutHoldGoogle: 'Payout hold: Google Play (days)',
       premiumDiscount: 'Premium discount (%)',
       payMoreMax: 'Pay more: at most (× price)',
       autoRefundDelay: 'Auto refund when premiere is delayed (days)',
@@ -413,6 +423,8 @@ export const presaleEn: DeepStrings<typeof presaleUz> = {
       local: 'Local payment (Click, Payme, Uzum)',
       web_only: 'Unlocks in account only (not sold in app)',
     },
+    holdHint:
+      'Artists are paid only after the platform has actually received the money. Local payments (Click, Payme, Uzum, Octo) use the refund window. The App Store pays within ~45 days after the end of its fiscal month (up to ~76 days), Google Play around the 15th of the following month (up to ~46 days).',
     channelsHint:
       'Store rules: selling digital content in an app may require the store’s payment system. Check the store policy before enabling local payment. Web always uses local payment.',
     invalid: 'Check the values: minimum ≤ default ≤ maximum, window minimum < maximum.',

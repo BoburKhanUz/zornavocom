@@ -46,6 +46,8 @@ const GROUPS: { id: 'price' | 'money' | 'fraud'; fields: NumField[] }[] = [
       'commission',
       'storeFee',
       'payoutHold',
+      'payoutHoldApple',
+      'payoutHoldGoogle',
       'premiumDiscount',
       'payMoreMax',
       'autoRefundDelay',
@@ -138,6 +140,9 @@ export function PresaleSettingsPanel() {
             <h3 className="mb-3 text-sm font-semibold text-fg">
               {t(`xPresale.settings.groups.${g.id}`)}
             </h3>
+            {g.id === 'money' && (
+              <p className="mb-3 text-xs text-fg-subtle">{t('xPresale.settings.holdHint')}</p>
+            )}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {g.fields.map((f) => (
                 <Field key={f} label={t(`xPresale.settings.fields.${f}`)}>

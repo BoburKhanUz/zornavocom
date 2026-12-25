@@ -1412,6 +1412,7 @@ export const uzCyrl: DeepStrings<StudioMessages> = {
       "paid": "Тўланган",
       "nextRelease": "Кейинги очилиш: {date}",
       "payoutNote": "Эрта тинглаш тушуми оқим роялтисидан алоҳида ҳисобланади ва қайтаришлар ойнаси тугагач тўланади.",
+      "payoutStoreHint": "App Store ва Google Play орқали сотувлар дўкон платформага пулни ўтказгандан кейин очилади: App Store — {apple} кунгача, Google Play — {google} кунгача.",
       "supporter": "#{number} · {name}",
       "empty": "Ҳали харид йўқ — ҳаволани улашинг."
     },

@@ -35,6 +35,8 @@ export const PRESALE_SETTING_KEYS = {
   commission: 'presale_commission_percent',
   storeFee: 'presale_store_fee_percent',
   payoutHold: 'presale_payout_hold_days',
+  payoutHoldApple: 'presale_payout_hold_days_apple',
+  payoutHoldGoogle: 'presale_payout_hold_days_google',
   premiumDiscount: 'presale_premium_discount_percent',
   payMoreMax: 'presale_pay_more_max_multiplier',
   autoRefundDelay: 'presale_auto_refund_delay_days',
@@ -58,6 +60,8 @@ export interface PresaleSettings {
   commission: number;
   storeFee: number;
   payoutHold: number;
+  payoutHoldApple: number;
+  payoutHoldGoogle: number;
   premiumDiscount: number;
   payMoreMax: number;
   autoRefundDelay: number;
@@ -81,6 +85,8 @@ export const PRESALE_SETTINGS_DEFAULT: PresaleSettings = {
   commission: 15,
   storeFee: 30,
   payoutHold: 14,
+  payoutHoldApple: 76,
+  payoutHoldGoogle: 46,
   premiumDiscount: 0,
   payMoreMax: 10,
   autoRefundDelay: 7,
@@ -131,6 +137,8 @@ export function presaleSettingsValid(s: PresaleSettings): boolean {
     s.windowMax,
     s.previewSeconds,
     s.payoutHold,
+    s.payoutHoldApple,
+    s.payoutHoldGoogle,
     s.payMoreMax,
     s.autoRefundDelay,
     s.velocity,
@@ -148,7 +156,10 @@ export function presaleSettingsValid(s: PresaleSettings): boolean {
     s.storeFee >= 0 &&
     s.storeFee <= 50 &&
     s.premiumDiscount >= 0 &&
-    s.premiumDiscount <= 90
+    s.premiumDiscount <= 90 &&
+    s.payoutHold <= 120 &&
+    s.payoutHoldApple <= 180 &&
+    s.payoutHoldGoogle <= 180
   );
 }
 
@@ -315,6 +326,8 @@ const mock = (): PresaleAdminApi => {
             availableUzs: 0,
             paidUzs: 0,
             holdDays: 14,
+            holdDaysApple: 76,
+            holdDaysGoogle: 46,
             nextReleaseAt: null,
           },
           byProvider: [],

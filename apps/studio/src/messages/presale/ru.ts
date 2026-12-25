@@ -101,6 +101,8 @@ export const presaleRu: DeepStrings<typeof presaleUz> = {
     nextRelease: 'Следующее освобождение: {date}',
     payoutNote:
       'Выручка раннего доступа считается отдельно от роялти за прослушивания и выплачивается после окончания окна возвратов.',
+    payoutStoreHint:
+      'Продажи через App Store и Google Play становятся доступны после того, как магазин перечислит деньги платформе: App Store — до {apple} дн., Google Play — до {google} дн.',
     supporter: '#{number} · {name}',
     empty: 'Покупок пока нет — поделитесь ссылкой.',
   },

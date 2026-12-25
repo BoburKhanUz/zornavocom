@@ -544,6 +544,12 @@ export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
                   </p>
                 )}
                 <p className="text-xs text-fg-subtle">{t('presale.dashboard.payoutNote')}</p>
+                <p className="text-xs text-fg-subtle">
+                  {t('presale.dashboard.payoutStoreHint', {
+                    apple: d.payout.holdDaysApple,
+                    google: d.payout.holdDaysGoogle,
+                  })}
+                </p>
                 {d.topSupporters.length > 0 && (
                   <>
                     <h3 className="mt-2 text-sm font-semibold">{t('presale.dashboard.top')}</h3>

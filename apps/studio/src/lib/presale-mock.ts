@@ -110,6 +110,8 @@ const DASHBOARD = (p: PresaleStudioView): PresaleSalesDashboard => {
       availableUzs: 0,
       paidUzs: 0,
       holdDays: 14,
+      holdDaysApple: 76,
+      holdDaysGoogle: 46,
       nextReleaseAt: sales ? at(21 * day) : null,
     },
     byProvider: sales
