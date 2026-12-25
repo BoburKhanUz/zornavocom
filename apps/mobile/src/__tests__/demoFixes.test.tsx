@@ -293,6 +293,23 @@ describe('6. "Erta tinglash" kirish nuqtalari', () => {
     qc.clear();
   });
 
+  it.each([
+    ['uz-Latn', 'Premyera: 28-dekabr'],
+    ['uz-Cyrl', 'Премьера: 28-декабр'],
+    ['ru', 'Премьера: 28 декабря'],
+    ['en', 'Premiere: 28 December'],
+  ])('banner sanasi %s: oy nomi bilan va Toshkent kuni', async (lng, expected) => {
+    await i18n.changeLanguage(lng);
+    mockSettings = { ...DEFAULT_PUBLIC_SETTINGS, presale_enabled: true };
+    mockCards = [card({ premiereAt: '2026-12-27T20:00:00.000Z' })]; // Toshkentda 28-dekabr 01:00
+    const { qc, unmount } = await renderWithQuery(
+      <PresaleEntryBanner albumId={mockCards[0]!.albumId} />,
+    );
+    expect(await screen.findByText(expected)).toBeTruthy();
+    await unmount();
+    qc.clear();
+  });
+
   it("presale_enabled o'chiq: hech narsa ko'rinmaydi va so'rov yuborilmaydi", async () => {
     mockSettings = { ...DEFAULT_PUBLIC_SETTINGS, presale_enabled: false };
     mockCards = [card({})];

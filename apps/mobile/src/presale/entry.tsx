@@ -1,4 +1,4 @@
-import type { PresaleCard } from '@zornavo/shared';
+import { formatDate, type PresaleCard } from '@zornavo/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -100,10 +100,8 @@ export function PresaleEntryBanner({ albumId, artistId }: { albumId?: string; ar
   const { t, locale } = usePresaleT();
   const card = usePresaleFor({ albumId, artistId });
   if (!card) return null;
-  const date = new Date(card.premiereAt).toLocaleDateString(locale, {
-    day: 'numeric',
-    month: 'long',
-  });
+  // Umumiy formatlagich (Toshkent vaqti): ICU'da `uz` oy nomlari bo'lmagan muhitda "M12 28" chiqardi.
+  const date = formatDate(card.premiereAt, locale, { year: false });
   return (
     <PressableScale
       style={styles.banner}
