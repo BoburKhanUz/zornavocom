@@ -69,7 +69,9 @@ export default function CaptchaScreen() {
             <Text variant="bodyStrong" style={styles.flex}>
               {t('auth.captchaCheckbox')}
             </Text>
-            <Text variant="caption">Turnstile</Text>
+            <Text variant="caption" maxFontSizeMultiplier={1}>
+              Turnstile
+            </Text>
           </PressableScale>
         ) : (
           <TurnstileChallenge
