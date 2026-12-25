@@ -1,0 +1,27 @@
+# Avtomatik yaratiladigan / tashqi fayllar — formatlanmaydi
+pnpm-lock.yaml
+**/node_modules
+**/.next
+**/dist
+**/build
+**/coverage
+**/.expo
+**/.turbo
+**/android
+**/ios
+**/playwright-report
+**/test-results
+apps/api/prisma/migrations
+design/sado-template
+
+# Generatorlar aniq matnni tekshiradi (i18n-tools generated.test.ts va boshqalar)
+**/*uz-Cyrl*
+packages/shared/src/i18n/catalog.ts
+
+# Hujjatlar va CI konfiguratsiyasi qo'lda formatlanadi
+*.md
+**/*.md
+*.yml
+**/*.yml
+*.yaml
+**/*.yaml
