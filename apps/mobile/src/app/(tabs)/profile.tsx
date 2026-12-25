@@ -161,6 +161,7 @@ export default function ProfileScreen() {
               {t('profile.guestHint')}
             </Text>
             <Button
+              testID="profile-login"
               title={t('profile.loginCta')}
               onPress={() => router.push('/login')}
               style={styles.cta}

@@ -8,15 +8,28 @@ tags: [layout, smoke]
     visible:
       id: tab-home
     timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: animated-splash
+    timeout: 20000
+- assertVisible:
+    id: oqim-play
 - takeScreenshot: ${PROFILE}__home-guest
 - tapOn:
     id: tab-search
+- waitForAnimationToEnd
 - takeScreenshot: ${PROFILE}__search
 - tapOn:
     id: tab-library
+- waitForAnimationToEnd
 - takeScreenshot: ${PROFILE}__library-guest
 - tapOn:
     id: tab-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-login
+    timeout: 10000
+- waitForAnimationToEnd
 - takeScreenshot: ${PROFILE}__profile-guest
 - tapOn:
     id: tab-home

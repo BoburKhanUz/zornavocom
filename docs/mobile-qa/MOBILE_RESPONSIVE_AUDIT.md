@@ -9,7 +9,7 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 | Barcha ekranlar, 8 o'lcham, shrift/til/holat variantlari (1020 surat) | Brauzer simulyatsiyasi | PASS — oxirgi yurishda 1 xato (captcha, 150% shrift) chiqdi, tuzatilib o'sha ekran qayta tekshirildi |
 | Typecheck, ESLint, komponent va mantiq testlari (610) | Node | PASS |
 | Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS |
-| Android: Maestro oqimlari | GitHub Actions emulyatori | FAIL — 1-yurish (06796d5): 13 oqimdan 9 tasi o'tdi. Tuzatildi, qayta yurish kutilmoqda (pastda) |
+| Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 2-yurish (6cd1cfd): 5 profilda 21 oqim, 0 xato; suratlar ko'rib chiqildi (pastda) |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
 | Haqiqiy Android / iPhone | — | NOT TESTED |
 | Yorug' mavzu | — | NOT TESTED: ilovada yorug' mavzu yo'q (dizayn qarori) |
@@ -55,6 +55,13 @@ Brend, logo, ranglar va navigatsiya o'zgarmadi.
 - 768x1024 va 150% shrift yurmadi: o'lcham almashganda emulyator uzildi. Piksel zichligi kamaytirildi, planshet oxiriga o'tkazildi.
 - Emulyator topgan haqiqiy xato: 320 dp telefonda kirish ekranidagi raqam boshi ("90") kesilgan edi. `phoneFieldFit` bilan tuzatildi,
   brauzer auditiga `input-cut` tekshiruvi qo'shildi (eski maketda xatoni ushlashi sinab ko'rilgan).
+
+2-yurish (6cd1cfd): 320x640, 360x800, 360x800 + 150% shrift, 412x915, 768x1024 — 21 oqimning hammasi o'tdi. Suratlarda ko'rildi: klaviatura
+ochiqligida raqam, mavzu va xabar maydonlari ko'rinadi; raqam 320 dp da ham to'liq. Suratlardan topilgan va keyin tuzatilgan:
+
+- 150% shriftda detal ekranning yuqori sarlavhasida bosh harf kesilardi (`DetailLayout`). Tuzatish 3-yurishda tekshiriladi.
+- Ba'zi `home-guest` / `profile-guest` suratlari ekran almashib ulgurmasidan olingan edi — oqimga kutish qo'shildi.
+
 - Oqimlar ingliz tilida yuradi (toza o'rnatish emulyator tilini oladi).
 
 ## Cheklovlar va qolgan ishlar

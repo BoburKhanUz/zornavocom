@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     justifyContent: 'center',
-    alignItems: 'center',
+    // Matn butun kenglikni egallaydi: `alignItems: 'center'` da Android qisqargan nomning bosh harfini kesardi (150% shrift).
     paddingHorizontal: 64,
   },
   barTitle: { textAlign: 'center' },
