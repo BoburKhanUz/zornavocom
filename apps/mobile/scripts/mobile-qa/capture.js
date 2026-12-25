@@ -176,6 +176,9 @@ async function run(browser, base, sessions, job) {
     if (kb) {
       const field = page.locator('input:visible,textarea:visible').last();
       await field.focus();
+      // Eng uzun kutiladigan qiymat maydonga sig'ishi ham tekshiriladi (input-cut).
+      if ((await field.getAttribute('data-testid')) === 'phone-input')
+        await field.fill('901234567');
       // Native'da pastki panel klaviatura ortida qoladi (u ekran pastiga mahkamlangan) — brauzerda yashiriladi.
       await page.addStyleTag({ content: '[data-testid="bottom-chrome"]{display:none!important}' });
       await page.setViewportSize({ width: p.width, height: p.height - kbH });

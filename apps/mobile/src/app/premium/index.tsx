@@ -147,7 +147,7 @@ export default function PremiumScreen() {
 
   return (
     <BillingScreen title={t('paywall.title')}>
-      <View style={styles.hero}>
+      <View testID="screen-premium" style={styles.hero}>
         <View style={styles.crown}>
           <Icon name="diamond" size={28} color={colors.onAccent} />
         </View>

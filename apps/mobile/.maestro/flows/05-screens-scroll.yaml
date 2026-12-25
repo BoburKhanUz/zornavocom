@@ -1,36 +1,51 @@
-# Asosiy ekranlar: ochiladi, aylantiriladi, surat.
+# Asosiy ekranlar menyu orqali ochiladi. Har surat oldidan aynan shu ekran ochilgani tekshiriladi.
 appId: ${APP_ID}
 tags: [screens]
 ---
-- runFlow: ../common/login.yaml
-- openLink: zornavo://charts
-- waitForAnimationToEnd
-- takeScreenshot: ${PROFILE}__charts
+- runFlow: ../common/ensure-login.yaml
+- takeScreenshot: ${PROFILE}__profile
+- tapOn:
+    id: profile-card
+- extendedWaitUntil:
+    visible:
+      id: display-name
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__account-profile
+- openLink: zornavo://profile
+- scrollUntilVisible:
+    element:
+      id: row-login-methods
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: row-login-methods
+- extendedWaitUntil:
+    visible:
+      id: screen-login-methods
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__login-methods
+- openLink: zornavo://profile
+- scrollUntilVisible:
+    element:
+      id: row-sessions
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: row-sessions
+- extendedWaitUntil:
+    visible:
+      id: screen-sessions
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__sessions
 - openLink: zornavo://notifications
 - extendedWaitUntil:
     visible:
       id: notification-item
     timeout: 20000
 - takeScreenshot: ${PROFILE}__notifications
-- openLink: zornavo://login-methods
-- waitForAnimationToEnd
-- takeScreenshot: ${PROFILE}__login-methods
-- openLink: zornavo://sessions
-- waitForAnimationToEnd
-- takeScreenshot: ${PROFILE}__sessions
-- openLink: zornavo://account/profile
+- openLink: zornavo://premium
 - extendedWaitUntil:
     visible:
-      id: display-name
+      id: screen-premium
     timeout: 20000
-- takeScreenshot: ${PROFILE}__account-profile
-- openLink: zornavo://premium
-- waitForAnimationToEnd
 - takeScreenshot: ${PROFILE}__premium
-- tapOn:
-    id: tab-profile
-- scrollUntilVisible:
-    element:
-      id: settings-haptics
-    direction: DOWN
-- takeScreenshot: ${PROFILE}__profile

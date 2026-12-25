@@ -34,6 +34,7 @@ function SettingRow({
   hint,
   onPress,
   right,
+  testID,
 }: {
   icon: IconName;
   label: string;
@@ -41,6 +42,7 @@ function SettingRow({
   hint?: string;
   onPress?: () => void;
   right?: ReactNode;
+  testID?: string;
 }) {
   const content = (
     <>
@@ -61,6 +63,7 @@ function SettingRow({
   if (!onPress) return <View style={styles.row}>{content}</View>;
   return (
     <PressableScale
+      testID={testID}
       style={styles.row}
       onPress={onPress}
       scaleTo={0.98}
@@ -318,6 +321,7 @@ export default function ProfileScreen() {
             <SettingRow
               icon="key-outline"
               label={t('loginMethods.title')}
+              testID="row-login-methods"
               onPress={() => router.push('/login-methods')}
             />
           ) : null}
@@ -333,6 +337,7 @@ export default function ProfileScreen() {
             icon="help-buoy-outline"
             label={ta('links.support')}
             hint={ta('links.supportHint')}
+            testID="row-support"
             onPress={() => router.push('/support')}
           />
           {status === 'authed' ? (
@@ -340,6 +345,7 @@ export default function ProfileScreen() {
               icon="phone-portrait-outline"
               label={t('account.sessions')}
               hint={t('account.sessionsHint')}
+              testID="row-sessions"
               onPress={() => router.push('/sessions')}
             />
           ) : null}

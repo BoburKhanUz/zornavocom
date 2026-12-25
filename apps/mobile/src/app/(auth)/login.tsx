@@ -1,7 +1,13 @@
 import { haptics } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  useWindowDimensions,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api';
 import { MOCK_CAPTCHA_PHONE, MOCK_OTP_CODE } from '@/api/mock/data';
@@ -16,6 +22,7 @@ import { useGuestAccessClosed } from '@/features/listener/GuestAccessGate';
 import { env } from '@/lib/env';
 import { SocialCancelled, useSocialSignIn, type SocialProvider } from '@/auth/useSocialSignIn';
 import { authFlows, useAuth } from '@/stores/auth';
+import { phoneFieldFit } from '@/lib/responsive';
 import { useAuthFlow } from '@/stores/authFlow';
 import { toast } from '@/stores/toast';
 import { colors, radius, noOutline } from '@/theme';
@@ -31,6 +38,8 @@ export default function LoginScreen() {
   const social = useSocialSignIn();
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
+  const { width, fontScale } = useWindowDimensions();
+  const fit = phoneFieldFit(width, fontScale);
   const validation = validateLocalPhone(digits);
   // "Faqat akkaunt bilan" (`guest_access_mobile = false`): yopib bo'lmaydi — ilovaning qolgan qismi mehmonga yopiq.
   const loginOnly = useGuestAccessClosed();
@@ -133,16 +142,23 @@ export default function LoginScreen() {
             error ? styles.phoneError : null,
           ]}
         >
-          <View style={styles.prefix}>
+          <View style={[styles.prefix, fit.tight && styles.prefixTight]}>
+            {fit.showFlag ? (
+              <Text
+                variant="bodyStrong"
+                style={styles.flag}
+                maxFontSizeMultiplier={fit.maxScale}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              >
+                🇺🇿
+              </Text>
+            ) : null}
             <Text
               variant="bodyStrong"
-              style={styles.flag}
-              accessibilityElementsHidden
-              importantForAccessibility="no"
+              style={styles.prefixText}
+              maxFontSizeMultiplier={fit.maxScale}
             >
-              🇺🇿
-            </Text>
-            <Text variant="bodyStrong" style={styles.prefixText}>
               +998
             </Text>
           </View>
@@ -161,10 +177,10 @@ export default function LoginScreen() {
             onBlur={() => setFocused(false)}
             onSubmitEditing={() => void submit()}
             returnKeyType="done"
-            style={styles.phoneInput}
+            style={[styles.phoneInput, fit.tight && styles.phoneInputTight]}
             accessibilityLabel={`${t('auth.phoneLabel')}, +998`}
             accessibilityLabelledBy="phoneLabel"
-            maxFontSizeMultiplier={1.4}
+            maxFontSizeMultiplier={fit.maxScale}
             testID="phone-input"
           />
           {validation === 'ok' ? (
@@ -172,7 +188,7 @@ export default function LoginScreen() {
               name="checkmark-circle"
               size={22}
               color={colors.success}
-              style={styles.ok}
+              style={[styles.ok, fit.tight && styles.okTight]}
               accessibilityElementsHidden
             />
           ) : null}
@@ -288,6 +304,9 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: colors.border,
   },
+  prefixTight: { paddingHorizontal: 8, gap: 4 },
+  phoneInputTight: { fontSize: 18, letterSpacing: 0, paddingHorizontal: 8 },
+  okTight: { marginRight: 8 },
   flag: { fontSize: 18 },
   prefixText: { fontSize: 18, fontVariant: ['tabular-nums'] },
   phoneInput: {

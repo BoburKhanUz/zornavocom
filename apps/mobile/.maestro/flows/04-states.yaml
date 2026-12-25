@@ -1,4 +1,4 @@
-# Mavjud bo'lmagan manzillar: bo'sh ekran emas, tushunarli holat ko'rinadi.
+# Mavjud bo'lmagan qisqa havola: bo'sh ekran emas, tushunarli holat ko'rinadi.
 appId: ${APP_ID}
 tags: [layout, states]
 ---
@@ -14,9 +14,3 @@ tags: [layout, states]
       id: empty-state
     timeout: 20000
 - takeScreenshot: ${PROFILE}__short-link-404
-- openLink: zornavo://playlist/edit/yoq
-- extendedWaitUntil:
-    visible:
-      id: empty-state
-    timeout: 20000
-- takeScreenshot: ${PROFILE}__playlist-edit-404

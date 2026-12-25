@@ -30,6 +30,33 @@ const TABLETS = [
   [673, 841], // ochilgan foldable (Galaxy Z Fold ichki ekran)
 ] as const;
 
+describe('telefon maydoni', () => {
+  const { phoneFieldFit } =
+    jest.requireActual<typeof import('@/lib/responsive')>('@/lib/responsive');
+  // Kontent kengligi (24 dp chekka, 1.5 dp hoshiya) va o'lchangan matn kengliklari: raqam ~121, "+998" ~46, bayroq + oraliq ~26 dp.
+  it.each([
+    [320, 1],
+    [320, 1.15],
+    [320, 1.5],
+    [320, 2],
+    [360, 1],
+    [360, 1.15],
+    [360, 1.5],
+    [375, 1.2],
+    [393, 1],
+    [393, 1.5],
+    [412, 1.3],
+    [430, 2],
+  ])('%i dp, shrift x%f: raqam to`liq sig`adi', (width, fontScale) => {
+    const f = phoneFieldFit(width, fontScale);
+    const k = Math.min(fontScale, f.maxScale);
+    const digits = f.tight ? 121 : 138;
+    const text = (digits + 46 + (f.showFlag ? 26 : 0)) * k;
+    const chrome = f.tight ? 62 : 92;
+    expect(text + chrome).toBeLessThanOrEqual(width - 51);
+  });
+});
+
 describe('responsive: telefon / planshet', () => {
   it.each(PHONES)('%ix%i telefon — portretga qulflanadi (landshaftda ham)', (w, h) => {
     expect(isTabletScreen({ width: w, height: h })).toBe(false);

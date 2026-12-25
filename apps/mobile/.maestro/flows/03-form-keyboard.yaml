@@ -2,8 +2,21 @@
 appId: ${APP_ID}
 tags: [layout, forms]
 ---
-- runFlow: ../common/login.yaml
-- openLink: zornavo://support/new
+- runFlow: ../common/ensure-login.yaml
+# Ichki ekranlar tashqi havoladan ochilmaydi (src/lib/deeplink.ts) — menyu orqali.
+- scrollUntilVisible:
+    element:
+      id: row-support
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: row-support
+- extendedWaitUntil:
+    visible:
+      id: new-ticket
+    timeout: 20000
+- tapOn:
+    id: new-ticket
 - scrollUntilVisible:
     element:
       id: ticket-subject

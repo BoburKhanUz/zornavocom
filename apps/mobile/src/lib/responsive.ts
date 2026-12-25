@@ -73,3 +73,13 @@ export function scrollToReveal({
       : fieldBottom + margin - visibleHeight;
   return Math.max(0, Math.round(target));
 }
+
+/**
+ * Kirish ekranidagi telefon maydoni ("+998 | 90 123 45 67 ✓") bitta qatorga sig'ishi uchun: 320 dp telefonda yoki katta
+ * shriftda chekka joylar qisqaradi, juda tor bo'lsa bayroq olinadi. Aks holda TextInput raqam boshini ("90") kesib qo'yadi.
+ */
+export function phoneFieldFit(width: number, fontScale: number) {
+  const maxScale = width < 360 ? 1.2 : 1.4;
+  const effective = width / Math.min(Math.max(fontScale, 1), maxScale);
+  return { tight: effective < 375, showFlag: effective >= 310, maxScale };
+}

@@ -43,6 +43,28 @@ function precheck() {
   } else if (sh('xcrun', ['simctl', 'get_app_container', 'booted', APP_ID]).status !== 0)
     blocked(`Yoqilgan simulyatorda ${APP_ID} yo'q.`);
 }
+// Bosh sahifadagi uzluksiz animatsiya Maestro'ning "ekran tinchidi" kutishini 1-2 daqiqaga cho'zardi: tizim animatsiyasi
+// o'chiriladi (ilova buni "Reduce motion" deb qabul qiladi).
+const SCALES = ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'];
+const animations = (v) =>
+  SCALES.forEach((k) => sh(ADB, ['shell', 'settings', 'put', 'global', k, v]));
+/** O'lchamni qo'yadi va emulyator tirikligini tekshiradi. */
+function setProfile(p, fontScale = '1.0') {
+  sh(ADB, ['shell', 'wm', 'size', p.avd.size]);
+  sh(ADB, ['shell', 'wm', 'density', String(p.avd.density)]);
+  sh(ADB, ['shell', 'settings', 'put', 'system', 'font_scale', fontScale]);
+  sh('sleep', ['4']);
+  if (sh(ADB, ['get-state']).stdout.trim() === 'device') return true;
+  console.log(`Emulyator uzildi: ${p.id}`);
+  return false;
+}
+const lost = (name) => ({
+  profile: name,
+  status: 'FAIL',
+  tests: 0,
+  failures: 0,
+  reason: 'emulyator uzildi',
+});
 const reset = () => {
   for (const c of [
     ['wm', 'size', 'reset'],
@@ -93,21 +115,18 @@ else {
   const want = list(args.profiles);
   const android = matrix.profiles.filter((p) => p.avd && (want ? want.includes(p.id) : true));
   try {
-    for (const p of android) {
-      sh(ADB, ['shell', 'wm', 'size', p.avd.size]);
-      sh(ADB, ['shell', 'wm', 'density', String(p.avd.density)]);
-      sh('sleep', ['3']);
-      results.push(run(p.id, p.id === 'android-412x915' ? null : 'layout'));
-    }
-    if (!want || want.includes('font150')) {
-      const p = matrix.profiles.find((x) => x.id === 'android-360x800');
-      sh(ADB, ['shell', 'wm', 'size', p.avd.size]);
-      sh(ADB, ['shell', 'wm', 'density', String(p.avd.density)]);
-      sh(ADB, ['shell', 'settings', 'put', 'system', 'font_scale', '1.5']);
-      sh('sleep', ['3']);
-      results.push(run('android-360x800-font150', 'layout'));
+    animations('0');
+    // Planshet oxirida: katta ekran bufferi emulyatorni yiqitsa, telefon natijalari yo'qolmasin.
+    for (const p of [...android].sort((a, b) => Number(!!a.tablet) - Number(!!b.tablet))) {
+      const tags = p.id === 'android-412x915' ? null : 'layout';
+      results.push(setProfile(p) ? run(p.id, tags) : lost(p.id));
+      if (p.id === 'android-360x800' && (!want || want.includes('font150'))) {
+        const name = `${p.id}-font150`;
+        results.push(setProfile(p, '1.5') ? run(name, tags) : lost(name));
+      }
     }
   } finally {
+    animations('1');
     reset();
   }
 }

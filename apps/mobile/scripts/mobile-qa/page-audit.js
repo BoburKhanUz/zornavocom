@@ -290,6 +290,12 @@ function pageAudit(opts) {
       }
     }
   }
+  // 8b) telefon/kod maydonidagi raqam (erkin matn surilishi normal) sig'maydi (boshi yoki oxiri ko'rinmaydi)
+  for (const el of document.querySelectorAll(
+    'input[type=tel],input[inputmode=tel],input[inputmode=numeric]',
+  ))
+    if (vis(el) && el.value && el.scrollWidth > el.clientWidth + 1)
+      issues.push({ t: 'input-cut', d: `${name(el)} ${el.scrollWidth - el.clientWidth}px` });
   // 9) kontrast (WCAG AA: 4.5, yirik matn 3): faqat fon bir xil rangli bo'lganda ishonchli hisoblanadi
   const rgb = (c) => {
     const m = c.match(/[\d.]+/g);

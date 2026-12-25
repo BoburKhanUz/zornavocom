@@ -2,7 +2,7 @@
 appId: ${APP_ID}
 tags: [layout, main]
 ---
-- runFlow: ../common/login.yaml
+- runFlow: ../common/ensure-login.yaml
 - openLink: zornavo://album/a2000000-0000-4000-8000-000000000001
 - scrollUntilVisible:
     element:

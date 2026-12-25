@@ -104,7 +104,7 @@ export default function SessionsScreen() {
   const others = sessions.filter((s) => !s.current).length;
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View testID="screen-sessions" style={[styles.root, { paddingTop: insets.top }]}>
       {header}
       <ScrollView contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}>
         <Text variant="caption" style={styles.hint}>

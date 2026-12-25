@@ -220,7 +220,7 @@ export default function LoginMethodsScreen() {
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
+    <View testID="screen-login-methods" style={[styles.root, { paddingTop: insets.top }]}>
       {header}
       <FormScrollView contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}>
         <Text variant="caption" style={styles.hint}>

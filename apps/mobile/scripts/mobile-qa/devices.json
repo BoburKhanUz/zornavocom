@@ -31,7 +31,7 @@
       "insets": { "top": 32, "bottom": 24 },
       "keyboard": 300,
       "core": true,
-      "avd": { "size": "1080x2400", "density": 420 }
+      "avd": { "size": "824x1830", "density": 320 }
     },
     {
       "id": "android-768x1024",
@@ -43,7 +43,7 @@
       "keyboard": 340,
       "core": true,
       "tablet": true,
-      "avd": { "size": "1536x2048", "density": 320 }
+      "avd": { "size": "768x1024", "density": 160 }
     },
     {
       "id": "ios-375x667",

@@ -7,9 +7,9 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 | Tekshiruv | Qayerda | Holat |
 |---|---|---|
 | Barcha ekranlar, 8 o'lcham, shrift/til/holat variantlari (1020 surat) | Brauzer simulyatsiyasi | PASS — oxirgi yurishda 1 xato (captcha, 150% shrift) chiqdi, tuzatilib o'sha ekran qayta tekshirildi |
-| Typecheck, ESLint, komponent va mantiq testlari (598) | Node | PASS |
+| Typecheck, ESLint, komponent va mantiq testlari (610) | Node | PASS |
 | Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS |
-| Android: Maestro oqimlari | GitHub Actions emulyatori | NOT TESTED: birinchi yurish davom etyapti |
+| Android: Maestro oqimlari | GitHub Actions emulyatori | FAIL — 1-yurish (06796d5): 13 oqimdan 9 tasi o'tdi. Tuzatildi, qayta yurish kutilmoqda (pastda) |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
 | Haqiqiy Android / iPhone | — | NOT TESTED |
 | Yorug' mavzu | — | NOT TESTED: ilovada yorug' mavzu yo'q (dizayn qarori) |
@@ -44,7 +44,22 @@ Android 320x640, 360x800, 412x915, 768x1024; iPhone 375x667, 393x852, 430x932; p
 
 Brend, logo, ranglar va navigatsiya o'zgarmadi.
 
+## Emulyator yurishlari
+
+1-yurish (06796d5), Pixel 6 AVD, Android 14:
+
+- Yiqilgan 4 oqim — sinov ssenariysi xatosi: ilova xavfsizlik uchun ichki ekranlarni (murojaat, hisob, sessiyalar) tashqi havoladan
+  ochmaydi. Himoya o'zgartirilmadi, oqimlar menyu orqali yuradigan qilindi.
+- `playlist-edit-404`, `charts`, `login-methods`, `sessions` suratlari noto'g'ri ekranniki edi (oqim ekranni tekshirmagan). Endi har surat
+  oldidan ekran tekshiriladi.
+- 768x1024 va 150% shrift yurmadi: o'lcham almashganda emulyator uzildi. Piksel zichligi kamaytirildi, planshet oxiriga o'tkazildi.
+- Emulyator topgan haqiqiy xato: 320 dp telefonda kirish ekranidagi raqam boshi ("90") kesilgan edi. `phoneFieldFit` bilan tuzatildi,
+  brauzer auditiga `input-cut` tekshiruvi qo'shildi (eski maketda xatoni ushlashi sinab ko'rilgan).
+- Oqimlar ingliz tilida yuradi (toza o'rnatish emulyator tilini oladi).
+
 ## Cheklovlar va qolgan ishlar
+
+- `android-320x640__login` baseline'i eskirgan: raqam maydoni tuzatilgani uchun 0,45% farq bor. Yangilash uchun tasdiq kerak.
 
 - Brauzer simulyatsiyasi haqiqiy klaviaturani, native Switch, tizim Dynamic Type va GPU effektlarini ko'rsatmaydi. Katta shrift QA kaliti bilan
   taqlid qilinadi.
