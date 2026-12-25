@@ -61,7 +61,7 @@ export function ArtistCircle({ artist, size = 112 }: { artist: ArtistSummary; si
     >
       <Cover uri={artist.avatarUrl} size={size} round />
       <View style={styles.artistName}>
-        <Text variant="label" numberOfLines={1} style={styles.center}>
+        <Text variant="label" numberOfLines={1} style={styles.name}>
           {artist.name}
         </Text>
         {artist.verified ? (
@@ -103,6 +103,7 @@ const styles = StyleSheet.create({
   title: { marginTop: 8, marginBottom: 2 },
   artist: { alignItems: 'center', gap: 8 },
   artistName: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
-  center: { textAlign: 'center', flexShrink: 1 },
+  // `textAlign: 'center'` emas: Android qisqargan nomning bosh harfini kesadi; markazlashni `artist` konteyneri qiladi.
+  name: { flexShrink: 1 },
   hList: { paddingHorizontal: 16 },
 });

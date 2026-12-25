@@ -59,9 +59,13 @@ Brend, logo, ranglar va navigatsiya o'zgarmadi.
 2-yurish (6cd1cfd): 320x640, 360x800, 360x800 + 150% shrift, 412x915, 768x1024 — 21 oqimning hammasi o'tdi. Suratlarda ko'rildi: klaviatura
 ochiqligida raqam, mavzu va xabar maydonlari ko'rinadi; raqam 320 dp da ham to'liq. Suratlardan topilgan va keyin tuzatilgan:
 
-- 150% shriftda detal ekranning yuqori sarlavhasida bosh harf kesilardi (`DetailLayout`). Tuzatish 3-yurishda tekshiriladi.
+- 150% shriftda detal ekranning yuqori sarlavhasida bosh harf kesilardi (`DetailLayout`). 3-yurishda (1a939ab, 21/21 PASS) birinchi
+  tuzatish yordam bermagani ko'rindi. Sabab: Android qisqargan markaziy matnni surib chizadi. `DetailLayout`, `Cards`, `track/[id]` da
+  markazlash konteynerga o'tkazildi, `mobile:qa:check` ga qoida qo'shildi. Natija 4-yurishda ko'riladi.
 - Ba'zi `home-guest` / `profile-guest` suratlari ekran almashib ulgurmasidan olingan edi — oqimga kutish qo'shildi.
 
+- Ba'zi suratlarda logo ortidagi kulrang to'rtburchak — taxminan Android'ning klaviatura/adb fokus belgisi (barmoq bilan ishlatganda
+  chiqmaydi); haqiqiy telefonda ko'rib tasdiqlash kerak.
 - Oqimlar ingliz tilida yuradi (toza o'rnatish emulyator tilini oladi).
 
 ## Cheklovlar va qolgan ishlar

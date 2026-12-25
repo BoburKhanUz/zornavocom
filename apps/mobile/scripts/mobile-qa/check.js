@@ -29,6 +29,21 @@ const src = walk(path.join(ROOT, 'src'))
   .filter((f) => f.endsWith('.tsx') && !f.includes('__tests__'))
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n');
+// Android bir qatorda qisqargan (…) `textAlign: 'center'` matnning bosh harfini kesadi — brauzer buni ko'rsatmaydi.
+for (const f of walk(path.join(ROOT, 'src')).filter((x) => x.endsWith('.tsx'))) {
+  const code = fs.readFileSync(f, 'utf8');
+  const centered = [...code.matchAll(/(\w+): \{[^{}]*textAlign: 'center'[^{}]*\}/g)].map(
+    (m) => m[1],
+  );
+  for (const [tag] of code.matchAll(/<(?:Animated\.)?Text\b[^>]*?numberOfLines=\{1\}[^>]*?>/g))
+    if (
+      tag.includes("textAlign: 'center'") ||
+      centered.some((c) => new RegExp(`styles\\.${c}\\b`).test(tag))
+    )
+      errors.push(
+        `${path.relative(ROOT, f)}: numberOfLines={1} + textAlign: 'center' — markazlashni konteynerga bering`,
+      );
+}
 const flows = walk(path.join(ROOT, '.maestro')).filter((f) => f.endsWith('.yaml'));
 for (const f of flows) {
   const y = fs.readFileSync(f, 'utf8');

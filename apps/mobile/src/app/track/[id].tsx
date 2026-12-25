@@ -138,9 +138,11 @@ export default function TrackScreen() {
           label={t('common.back')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
-        <Text variant="overline" style={styles.topTitle} numberOfLines={1}>
-          {q.data?.title ?? t('player.lyrics')}
-        </Text>
+        <View style={styles.topTitle}>
+          <Text variant="overline" numberOfLines={1}>
+            {q.data?.title ?? t('player.lyrics')}
+          </Text>
+        </View>
         <View style={styles.spacer} />
       </View>
       <View style={[styles.flex, contentColumn]}>
@@ -181,7 +183,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 52 },
-  topTitle: { flex: 1, textAlign: 'center' },
+  topTitle: { flex: 1, alignItems: 'center' },
   spacer: { width: 44 },
   headerWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -133,11 +133,7 @@ export function DetailLayout({
           barStyle,
         ]}
       >
-        <Text
-          variant="subheading"
-          numberOfLines={1}
-          style={[styles.barTitle, { marginTop: insets.top }]}
-        >
+        <Text variant="subheading" numberOfLines={1} style={{ marginTop: insets.top }}>
           {title}
         </Text>
       </Animated.View>
@@ -196,10 +192,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     justifyContent: 'center',
-    // Matn butun kenglikni egallaydi: `alignItems: 'center'` da Android qisqargan nomning bosh harfini kesardi (150% shrift).
+    // Konteyner markazlaydi, matnda `textAlign: 'center'` yo'q: Android bir qatorda qisqargan (…) markaziy matnni surib,
+    // bosh harfini kesadi (emulyatorda 150% shriftda ko'rilgan).
+    alignItems: 'center',
     paddingHorizontal: 64,
   },
-  barTitle: { textAlign: 'center' },
   back: { position: 'absolute', left: 8 },
   backBtn: { backgroundColor: 'rgba(0,0,0,0.35)' },
 });
