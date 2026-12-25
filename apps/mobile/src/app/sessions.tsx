@@ -72,19 +72,35 @@ export default function SessionsScreen() {
   };
 
   const header = (
-    <ScreenHeader title={t('account.sessions')} right={<IconButton icon="close" label={t('common.close')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />} />
+    <ScreenHeader
+      title={t('account.sessions')}
+      right={
+        <IconButton
+          icon="close"
+          label={t('common.close')}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
+        />
+      }
+    />
   );
 
   if (!authed) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         {header}
-        <EmptyState icon="lock-closed-outline" title={t('errors.loginRequired')} actionLabel={t('profile.loginCta')} onAction={() => router.push('/login')} />
+        <EmptyState
+          icon="lock-closed-outline"
+          title={t('errors.loginRequired')}
+          actionLabel={t('profile.loginCta')}
+          onAction={() => router.push('/login')}
+        />
       </View>
     );
   }
 
-  const sessions = [...(q.data ?? [])].sort((a, b) => Number(b.current) - Number(a.current) || b.lastUsedAt.localeCompare(a.lastUsedAt));
+  const sessions = [...(q.data ?? [])].sort(
+    (a, b) => Number(b.current) - Number(a.current) || b.lastUsedAt.localeCompare(a.lastUsedAt),
+  );
   const others = sessions.filter((s) => !s.current).length;
 
   return (
@@ -113,21 +129,42 @@ export default function SessionsScreen() {
             {sessions.map((s) => {
               const place = [s.city, s.countryCode].filter(Boolean).join(', ');
               return (
-                <View key={s.id} style={styles.row} accessible accessibilityLabel={describeSession(s) ?? t('account.unknownDevice')}>
+                <View
+                  key={s.id}
+                  style={styles.row}
+                  accessible
+                  accessibilityLabel={describeSession(s) ?? t('account.unknownDevice')}
+                >
                   <View style={styles.rowIcon}>
-                    <Icon name={sessionIcon(s.platform)} size={18} color={s.current ? colors.accent : colors.text} />
+                    <Icon
+                      name={sessionIcon(s.platform)}
+                      size={18}
+                      color={s.current ? colors.accent : colors.text}
+                    />
                   </View>
                   <View style={styles.rowText}>
                     <Text variant="bodyStrong" numberOfLines={1}>
                       {describeSession(s) ?? t('account.unknownDevice')}
                     </Text>
-                    <Text variant="caption" numberOfLines={1} color={s.current ? colors.accent : undefined}>
-                      {s.current ? t('account.thisDevice') : t('account.lastActive', { time: fmt(s.lastUsedAt) })}
+                    <Text
+                      variant="caption"
+                      numberOfLines={1}
+                      color={s.current ? colors.accent : undefined}
+                    >
+                      {s.current
+                        ? t('account.thisDevice')
+                        : t('account.lastActive', { time: fmt(s.lastUsedAt) })}
                       {place ? ` · ${place}` : ''}
                     </Text>
                   </View>
                   {!s.current ? (
-                    <Button title={t('account.revoke')} size="sm" kind="secondary" loading={revoke.isPending && revoke.variables === s.id} onPress={() => revoke.mutate(s.id)} />
+                    <Button
+                      title={t('account.revoke')}
+                      size="sm"
+                      kind="secondary"
+                      loading={revoke.isPending && revoke.variables === s.id}
+                      onPress={() => revoke.mutate(s.id)}
+                    />
                   ) : null}
                 </View>
               );
@@ -137,14 +174,28 @@ export default function SessionsScreen() {
 
         <View style={styles.actions}>
           {others > 0 ? (
-            <Button title={t('account.revokeOthers')} kind="secondary" fullWidth loading={revokeOthers.isPending} onPress={() => revokeOthers.mutate()} />
+            <Button
+              title={t('account.revokeOthers')}
+              kind="secondary"
+              fullWidth
+              loading={revokeOthers.isPending}
+              onPress={() => revokeOthers.mutate()}
+            />
           ) : null}
           <Button
             title={t('account.logoutAll')}
             kind="ghost"
             fullWidth
             loading={logoutAll.isPending}
-            onPress={() => confirm(t('account.logoutAllTitle'), t('account.logoutAllMessage'), t('account.logoutAll'), () => logoutAll.mutate(), t('common.cancel'))}
+            onPress={() =>
+              confirm(
+                t('account.logoutAllTitle'),
+                t('account.logoutAllMessage'),
+                t('account.logoutAll'),
+                () => logoutAll.mutate(),
+                t('common.cancel'),
+              )
+            }
           />
         </View>
       </ScrollView>
@@ -155,9 +206,32 @@ export default function SessionsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   hint: { paddingHorizontal: 20, marginBottom: 12 },
-  group: { marginHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  rowIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  group: {
+    marginHorizontal: 16,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 64,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  rowIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowText: { flex: 1, gap: 2, minWidth: 0 },
   actions: { marginHorizontal: 16, marginTop: 20, gap: 8 },
 });

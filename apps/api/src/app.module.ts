@@ -73,9 +73,16 @@ function hasPinoPretty(): boolean {
           autoLogging: { ignore: (req) => (req.url ?? '').startsWith('/health') },
           // So'rov tanasi logga yozilmaydi; faqat metod, yo'l, status, vaqt.
           serializers: {
-            req: (req: { id: string; method: string; url: string }) => ({ id: req.id, method: req.method, url: logSafePath(req.url) }),
+            req: (req: { id: string; method: string; url: string }) => ({
+              id: req.id,
+              method: req.method,
+              url: logSafePath(req.url),
+            }),
           },
-          transport: config.isProduction || config.isTest || !hasPinoPretty() ? undefined : { target: 'pino-pretty', options: { singleLine: true } },
+          transport:
+            config.isProduction || config.isTest || !hasPinoPretty()
+              ? undefined
+              : { target: 'pino-pretty', options: { singleLine: true } },
         },
       }),
     }),

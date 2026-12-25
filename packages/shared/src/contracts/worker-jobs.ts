@@ -12,8 +12,19 @@ import {
   searchIndexJobSchema,
 } from './discovery';
 import { legalChangeNotifyJobSchema } from './legal';
-import { PRESALE_JOBS, PRESALE_PREVIEW_JOB, PRESALE_QUEUE, presaleJobPayloadSchemas, presalePreviewJobSchema } from './presale';
-import { LISTENER_QUEUES, NOTIFICATION_JOB_NAME, notificationJobSchema, privacyJobSchema } from './listener';
+import {
+  PRESALE_JOBS,
+  PRESALE_PREVIEW_JOB,
+  PRESALE_QUEUE,
+  presaleJobPayloadSchemas,
+  presalePreviewJobSchema,
+} from './presale';
+import {
+  LISTENER_QUEUES,
+  NOTIFICATION_JOB_NAME,
+  notificationJobSchema,
+  privacyJobSchema,
+} from './listener';
 import {
   moderationDecidedEventSchema,
   partnerApplicationDecidedEventSchema,
@@ -174,8 +185,15 @@ export const generateRingtoneJobSchema = z.object({ ringtoneId: uuid });
  * Studio videosi moderatsiyaga yuborildi: asl video (`videos.original_asset_id`) tayyor bo'lmasa shu yerda
  * qayta ishlanadi (HLS 360/480/720/1080p + kadr), natija `moderation_items.auto_checks.processing` ga yoziladi.
  */
-export const transcodeVideoJobSchema = z.object({ videoId: uuid, moderationItemId: uuid, requestedByUserId: uuid.optional() });
-export const audioFeaturesExtractJobSchema = z.object({ trackId: uuid, force: z.boolean().optional() });
+export const transcodeVideoJobSchema = z.object({
+  videoId: uuid,
+  moderationItemId: uuid,
+  requestedByUserId: uuid.optional(),
+});
+export const audioFeaturesExtractJobSchema = z.object({
+  trackId: uuid,
+  force: z.boolean().optional(),
+});
 export const audioFeaturesBackfillJobSchema = z.object({
   /** Keyset: shu trek ID'sidan keyingilar (bo'sh — boshidan). */
   afterTrackId: uuid.nullable().optional(),
@@ -202,7 +220,10 @@ export const releaseFanoutChunkJobSchema = releaseFanoutJobSchema.extend({
   chunkSize: z.number().int().min(1).max(5000),
 });
 export const pushReceiptsJobSchema = z.object({ deliveryIds: z.array(uuid).min(1).max(1000) });
-export const sendCampaignJobSchema = z.object({ campaignId: uuid, afterUserId: uuid.nullable().optional() });
+export const sendCampaignJobSchema = z.object({
+  campaignId: uuid,
+  afterUserId: uuid.nullable().optional(),
+});
 
 // ---------------------------------------------------------------- royalty
 export const royaltyCalculateJobSchema = z.object({
@@ -222,19 +243,30 @@ export const aggregateDailyStatsJobSchema = z.object({
   /** Qaysi kun (UTC). Bo'sh — kecha. */
   date: isoDate.optional(),
 });
-export const ensurePartitionsJobSchema = z.object({ monthsAhead: z.number().int().min(1).max(36).default(12) });
+export const ensurePartitionsJobSchema = z.object({
+  monthsAhead: z.number().int().min(1).max(36).default(12),
+});
 export const retentionJobSchema = z.object({ dryRun: z.boolean().optional() });
 export const expireDownloadsJobSchema = z.object({}).strict();
 export const staleUploadsGcJobSchema = z.object({ dryRun: z.boolean().optional() });
 /** OnlineGroup yetkazish hisobotlarini (DLR) webhook kelmagan xabarlar uchun so'rab solishtirish. */
-export const smsReconcileJobSchema = z.object({ limit: z.number().int().min(1).max(500).optional() });
+export const smsReconcileJobSchema = z.object({
+  limit: z.number().int().min(1).max(500).optional(),
+});
 
 // ---------------------------------------------------------------- privacy
-export const privacyExportJobSchema = privacyJobSchema.refine((d) => d.type === 'export', { message: 'type=export', path: ['type'] });
-export const privacyDeleteJobSchema = privacyJobSchema.refine((d) => d.type === 'delete', { message: 'type=delete', path: ['type'] });
+export const privacyExportJobSchema = privacyJobSchema.refine((d) => d.type === 'export', {
+  message: 'type=export',
+  path: ['type'],
+});
+export const privacyDeleteJobSchema = privacyJobSchema.refine((d) => d.type === 'delete', {
+  message: 'type=delete',
+  path: ['type'],
+});
 
 // ---------------------------------------------------------------- mail
-const mailJobFor = <T extends MailTemplate>(t: T) => mailJobSchema.refine((d) => d.template === t, { message: `template=${t}`, path: ['template'] });
+const mailJobFor = <T extends MailTemplate>(t: T) =>
+  mailJobSchema.refine((d) => d.template === t, { message: `template=${t}`, path: ['template'] });
 
 // ---------------------------------------------------------------- dead-letter
 export const deadLetterJobSchema = z.object({
@@ -376,14 +408,26 @@ export interface QueueJobDefaults {
   removeOnComplete?: boolean | { age: number; count?: number };
   removeOnFail?: boolean | { age: number; count?: number };
 }
-const KEEP = { removeOnComplete: { age: 24 * 3600, count: 5000 }, removeOnFail: { age: 14 * 24 * 3600, count: 20000 } } as const;
+const KEEP = {
+  removeOnComplete: { age: 24 * 3600, count: 5000 },
+  removeOnFail: { age: 14 * 24 * 3600, count: 20000 },
+} as const;
 /**
  * `removeOnComplete: true` — kontent bo'yicha dedup qilinadigan vazifalar (qidiruv indeksi, hodisalar): tugagan
  * vazifa saqlanib qolsa, xuddi shu jobId bilan keyingi (yangi) o'zgarish e'tiborsiz qolardi.
  */
 export const QUEUE_JOB_DEFAULTS: Record<WorkerQueueName, QueueJobDefaults> = {
-  [QUEUES.mediaProcessing]: { ...KEEP, attempts: 4, backoff: { type: 'exponential', delay: 30_000 } },
-  [QUEUES.searchIndex]: { ...KEEP, removeOnComplete: true, attempts: 6, backoff: { type: 'exponential', delay: 5_000 } },
+  [QUEUES.mediaProcessing]: {
+    ...KEEP,
+    attempts: 4,
+    backoff: { type: 'exponential', delay: 30_000 },
+  },
+  [QUEUES.searchIndex]: {
+    ...KEEP,
+    removeOnComplete: true,
+    attempts: 6,
+    backoff: { type: 'exponential', delay: 5_000 },
+  },
   [QUEUES.notifications]: { ...KEEP, attempts: 6, backoff: { type: 'exponential', delay: 10_000 } },
   [QUEUES.royalty]: { ...KEEP, attempts: 3, backoff: { type: 'exponential', delay: 120_000 } },
   [QUEUES.billing]: { ...KEEP, attempts: 4, backoff: { type: 'exponential', delay: 60_000 } },
@@ -391,10 +435,25 @@ export const QUEUE_JOB_DEFAULTS: Record<WorkerQueueName, QueueJobDefaults> = {
   [QUEUES.maintenance]: { ...KEEP, attempts: 3, backoff: { type: 'exponential', delay: 60_000 } },
   [QUEUES.privacy]: { ...KEEP, attempts: 5, backoff: { type: 'exponential', delay: 60_000 } },
   [QUEUES.documents]: { ...KEEP, attempts: 5, backoff: { type: 'exponential', delay: 30_000 } },
-  [QUEUES.discovery]: { ...KEEP, removeOnComplete: true, attempts: 3, backoff: { type: 'exponential', delay: 60_000 } },
-  [QUEUES.domainEvents]: { ...KEEP, removeOnComplete: true, attempts: 6, backoff: { type: 'exponential', delay: 10_000 } },
+  [QUEUES.discovery]: {
+    ...KEEP,
+    removeOnComplete: true,
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 60_000 },
+  },
+  [QUEUES.domainEvents]: {
+    ...KEEP,
+    removeOnComplete: true,
+    attempts: 6,
+    backoff: { type: 'exponential', delay: 10_000 },
+  },
   // Havolali xatlar Redis'da qolib ketmasin.
-  [QUEUES.mail]: { attempts: 5, backoff: { type: 'exponential', delay: 10_000 }, removeOnComplete: true, removeOnFail: { age: 24 * 3600 } },
+  [QUEUES.mail]: {
+    attempts: 5,
+    backoff: { type: 'exponential', delay: 10_000 },
+    removeOnComplete: true,
+    removeOnFail: { age: 24 * 3600 },
+  },
   [QUEUES.deadLetter]: { attempts: 1, removeOnComplete: false, removeOnFail: false },
 };
 
@@ -434,11 +493,15 @@ export function defaultJobId<N extends JobName>(name: N, data: JobPayload<N>): s
     case JOBS.audioFeaturesExtract:
       return d.force ? undefined : `audio-features-${String(d.trackId)}`;
     case JOBS.audioFeaturesBackfill:
-      return d.afterTrackId ? `audio-features-backfill-${String(d.afterTrackId)}${d.force ? '-f' : ''}` : undefined;
+      return d.afterTrackId
+        ? `audio-features-backfill-${String(d.afterTrackId)}${d.force ? '-f' : ''}`
+        : undefined;
     case JOBS.searchIndex: {
       if (d.op === 'reindex') return `search-reindex-${String(d.entity ?? 'all')}`;
       const ids = [...(d.ids as string[])].sort();
-      return ids.length === 1 ? `search-${String(d.entity)}-${String(d.op)}-${ids[0]}` : `search-${String(d.entity)}-${String(d.op)}-${ids.length}-${stableJobHash(ids.join(','))}`;
+      return ids.length === 1
+        ? `search-${String(d.entity)}-${String(d.op)}-${ids[0]}`
+        : `search-${String(d.entity)}-${String(d.op)}-${ids.length}-${stableJobHash(ids.join(','))}`;
     }
     case JOBS.deliverNotification:
       return `notif-${String(d.notificationId)}`;

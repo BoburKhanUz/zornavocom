@@ -47,7 +47,12 @@ export default function EmailLoginScreen() {
       if (isApiError(e) && e.code === 'TOO_MANY_REQUESTS') {
         const d = e.details as { retryAfterSec?: number } | undefined;
         setError(t('auth.rateLimited', { sec: d?.retryAfterSec ?? 60 }));
-      } else setError(isApiError(e) && e.code === 'NETWORK_ERROR' ? t('errors.network') : ((isApiError(e) && apiErrorText(e.code, e.details)) || t('errors.generic')));
+      } else
+        setError(
+          isApiError(e) && e.code === 'NETWORK_ERROR'
+            ? t('errors.network')
+            : (isApiError(e) && apiErrorText(e.code, e.details)) || t('errors.generic'),
+        );
     } finally {
       setBusy(false);
     }
@@ -60,10 +65,20 @@ export default function EmailLoginScreen() {
       return runAccepted(() => api.auth.forgotPassword(parsed.data.email), 'resetSent');
     }
     if (mode === 'register') {
-      const parsed = emailRegisterSchema.safeParse({ email: email.trim(), password, displayName: name.trim() });
+      const parsed = emailRegisterSchema.safeParse({
+        email: email.trim(),
+        password,
+        displayName: name.trim(),
+      });
       if (!parsed.success) {
         const field = parsed.error.issues[0]?.path[0];
-        return setError(field === 'password' ? t('auth.passwordHint') : field === 'displayName' ? t('auth.nameLabel') : t('auth.invalidEmail'));
+        return setError(
+          field === 'password'
+            ? t('auth.passwordHint')
+            : field === 'displayName'
+              ? t('auth.nameLabel')
+              : t('auth.invalidEmail'),
+        );
       }
       return runAccepted(() => api.auth.emailRegister(parsed.data), 'verifySent');
     }
@@ -84,7 +99,10 @@ export default function EmailLoginScreen() {
   if (mode === 'verifySent' || mode === 'resetSent') {
     const resend = () =>
       void runAccepted(
-        () => (mode === 'verifySent' ? api.auth.resendVerification(email.trim()) : api.auth.forgotPassword(email.trim())),
+        () =>
+          mode === 'verifySent'
+            ? api.auth.resendVerification(email.trim())
+            : api.auth.forgotPassword(email.trim()),
         mode,
       ).then(() => toast({ message: t('auth.linkResent') }));
     return (
@@ -92,25 +110,58 @@ export default function EmailLoginScreen() {
         <View style={styles.sent}>
           <Icon name="mail-unread-outline" size={56} color={colors.accent} />
           <Text variant="body" style={styles.center}>
-            {mode === 'verifySent' ? t('auth.checkEmailVerify', { email: email.trim() }) : t('auth.checkEmailReset', { email: email.trim() })}
+            {mode === 'verifySent'
+              ? t('auth.checkEmailVerify', { email: email.trim() })
+              : t('auth.checkEmailReset', { email: email.trim() })}
           </Text>
         </View>
         {error ? (
-          <Text variant="caption" color={colors.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Text
+            variant="caption"
+            color={colors.error}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             {error}
           </Text>
         ) : null}
-        <Button title={t('auth.backToLogin')} size="lg" fullWidth onPress={() => switchMode('login')} />
-        <Button title={t('auth.resendLink')} kind="ghost" size="lg" fullWidth loading={busy} onPress={resend} />
+        <Button
+          title={t('auth.backToLogin')}
+          size="lg"
+          fullWidth
+          onPress={() => switchMode('login')}
+        />
+        <Button
+          title={t('auth.resendLink')}
+          kind="ghost"
+          size="lg"
+          fullWidth
+          loading={busy}
+          onPress={resend}
+        />
       </AuthScaffold>
     );
   }
 
-  const title = mode === 'register' ? t('auth.registerTitle') : mode === 'forgot' ? t('auth.forgotTitle') : t('auth.emailTitle');
-  const primary = mode === 'register' ? t('auth.register') : mode === 'forgot' ? t('auth.sendLink') : t('auth.login');
+  const title =
+    mode === 'register'
+      ? t('auth.registerTitle')
+      : mode === 'forgot'
+        ? t('auth.forgotTitle')
+        : t('auth.emailTitle');
+  const primary =
+    mode === 'register'
+      ? t('auth.register')
+      : mode === 'forgot'
+        ? t('auth.sendLink')
+        : t('auth.login');
 
   return (
-    <AuthScaffold brand onBack={() => (mode === 'login' ? router.replace('/login') : switchMode('login'))} title={title}>
+    <AuthScaffold
+      brand
+      onBack={() => (mode === 'login' ? router.replace('/login') : switchMode('login'))}
+      title={title}
+    >
       {mode === 'forgot' ? <Text variant="body">{t('auth.forgotHint')}</Text> : null}
       {mode === 'register' ? (
         <View style={styles.field}>
@@ -159,41 +210,73 @@ export default function EmailLoginScreen() {
         />
       </View>
       {mode !== 'forgot' ? (
-      <View style={styles.field}>
-        <Text variant="label" style={styles.label}>
-          {t('auth.passwordLabel')}
-        </Text>
-        <View style={styles.pwRow}>
-          <TextInput
-            ref={pwRef}
-            value={password}
-            onChangeText={(v) => {
-              setPassword(v);
-              setError(null);
-            }}
-            secureTextEntry={!show}
-            textContentType={mode === 'register' ? 'newPassword' : 'password'}
-            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-            autoCapitalize="none"
-            returnKeyType="go"
-            onSubmitEditing={() => void submit()}
-            style={[styles.input, styles.flex]}
-            accessibilityLabel={t('auth.passwordLabel')}
-          />
-          <IconButton icon={show ? 'eye-off-outline' : 'eye-outline'} label={show ? t('auth.hidePassword') : t('auth.showPassword')} color={colors.textSecondary} onPress={() => setShow((v) => !v)} style={styles.eye} />
+        <View style={styles.field}>
+          <Text variant="label" style={styles.label}>
+            {t('auth.passwordLabel')}
+          </Text>
+          <View style={styles.pwRow}>
+            <TextInput
+              ref={pwRef}
+              value={password}
+              onChangeText={(v) => {
+                setPassword(v);
+                setError(null);
+              }}
+              secureTextEntry={!show}
+              textContentType={mode === 'register' ? 'newPassword' : 'password'}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              autoCapitalize="none"
+              returnKeyType="go"
+              onSubmitEditing={() => void submit()}
+              style={[styles.input, styles.flex]}
+              accessibilityLabel={t('auth.passwordLabel')}
+            />
+            <IconButton
+              icon={show ? 'eye-off-outline' : 'eye-outline'}
+              label={show ? t('auth.hidePassword') : t('auth.showPassword')}
+              color={colors.textSecondary}
+              onPress={() => setShow((v) => !v)}
+              style={styles.eye}
+            />
+          </View>
+          {mode === 'register' ? <Text variant="caption">{t('auth.passwordHint')}</Text> : null}
         </View>
-        {mode === 'register' ? <Text variant="caption">{t('auth.passwordHint')}</Text> : null}
-      </View>
       ) : null}
       {error ? (
-        <Text variant="caption" color={colors.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <Text
+          variant="caption"
+          color={colors.error}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       ) : null}
-      <Button title={primary} size="lg" fullWidth loading={busy} disabled={!email || (mode !== 'forgot' && !password) || (mode === 'register' && !name.trim())} onPress={() => void submit()} />
-      {mode === 'login' ? <Button title={t('auth.forgotPassword')} kind="ghost" fullWidth onPress={() => switchMode('forgot')} /> : null}
+      <Button
+        title={primary}
+        size="lg"
+        fullWidth
+        loading={busy}
+        disabled={
+          !email || (mode !== 'forgot' && !password) || (mode === 'register' && !name.trim())
+        }
+        onPress={() => void submit()}
+      />
+      {mode === 'login' ? (
+        <Button
+          title={t('auth.forgotPassword')}
+          kind="ghost"
+          fullWidth
+          onPress={() => switchMode('forgot')}
+        />
+      ) : null}
       {mode !== 'forgot' ? (
-        <Button title={mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')} kind="ghost" fullWidth onPress={() => switchMode(mode === 'login' ? 'register' : 'login')} />
+        <Button
+          title={mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')}
+          kind="ghost"
+          fullWidth
+          onPress={() => switchMode(mode === 'login' ? 'register' : 'login')}
+        />
       ) : null}
       {env.useMocks && mode === 'login' ? (
         <Text variant="caption" color={colors.accent} style={styles.center}>
@@ -207,7 +290,19 @@ export default function EmailLoginScreen() {
 const styles = StyleSheet.create({
   field: { gap: 8 },
   label: { color: colors.textSecondary },
-  input: { minWidth: 0, ...noOutline, minHeight: 56, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border, color: colors.text, paddingHorizontal: 16, fontSize: 17, fontFamily: 'Inter_500Medium' },
+  input: {
+    minWidth: 0,
+    ...noOutline,
+    minHeight: 56,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    color: colors.text,
+    paddingHorizontal: 16,
+    fontSize: 17,
+    fontFamily: 'Inter_500Medium',
+  },
   pwRow: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1, paddingRight: 52 },
   eye: { position: 'absolute', right: 6 },

@@ -20,7 +20,13 @@ const go = (href: '/login' | '/premium') => {
 export const waveNav = { login: () => go('/login'), premium: () => openPremiumUpsell('oqim') };
 
 /** Sahifa tugmasi (trek / artist / albom): "Shu trekdan / Artistdan / Albomdan to'lqin" — yagona `startWave`. */
-export function WaveButton({ target, color = colors.textSecondary }: { target: WaveTarget; color?: string }) {
+export function WaveButton({
+  target,
+  color = colors.textSecondary,
+}: {
+  target: WaveTarget;
+  color?: string;
+}) {
   const t = useOqimT();
   const access = useWaveAccess();
   const [busy, setBusy] = useState(false);
@@ -67,13 +73,24 @@ export function WaveChip({ target }: { target: WaveTarget }) {
 }
 
 /** Kichik taklif: bepul dvigatelda ijro etilayotgan to'lqin — "Premium bilan to'lqin sizni o'rganadi" (`/premium`). */
-export function WaveUpsellHint({ force = false, onPress }: { force?: boolean; onPress?: () => void }) {
+export function WaveUpsellHint({
+  force = false,
+  onPress,
+}: {
+  force?: boolean;
+  onPress?: () => void;
+}) {
   const t = useOqimT();
   const w = useCurrentWave();
   const access = useWaveAccess();
   if (!access.enabled || (!force && w?.engine !== 'radio')) return null;
   return (
-    <PressableScale onPress={onPress ?? waveNav.premium} accessibilityRole="link" style={styles.hint} testID="wave-upsell">
+    <PressableScale
+      onPress={onPress ?? waveNav.premium}
+      accessibilityRole="link"
+      style={styles.hint}
+      testID="wave-upsell"
+    >
       <Icon name="sparkles" size={14} color={colors.accent} />
       <Text variant="caption" color={colors.accent} style={styles.hintText}>
         {t('waveUpsell')}
@@ -83,6 +100,18 @@ export function WaveUpsellHint({ force = false, onPress }: { force?: boolean; on
 }
 
 const styles = StyleSheet.create({
-  hint: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(250,204,21,0.45)', backgroundColor: 'rgba(250,204,21,0.10)' },
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginTop: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(250,204,21,0.45)',
+    backgroundColor: 'rgba(250,204,21,0.10)',
+  },
   hintText: { fontWeight: '600' },
 });

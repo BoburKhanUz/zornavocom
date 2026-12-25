@@ -15,7 +15,12 @@ export interface FadeInput {
 }
 
 /** 0..1 ko'paytuvchi. Juda qisqa treklarda (davomiylik < 2×sec) fade qo'llanmaydi. */
-export function fadeMultiplier({ crossfadeSec: sec, position, duration, sinceAutoStart }: FadeInput): number {
+export function fadeMultiplier({
+  crossfadeSec: sec,
+  position,
+  duration,
+  sinceAutoStart,
+}: FadeInput): number {
   if (!(sec > 0) || !(duration > sec * 2)) return 1;
   const out = curve((duration - position) / sec);
   const inn = sinceAutoStart === null ? 1 : curve(sinceAutoStart / sec);
@@ -25,10 +30,17 @@ export function fadeMultiplier({ crossfadeSec: sec, position, duration, sinceAut
 /** Fade oynasidami (taymer faqat shunda ishlaydi). */
 export function inFadeWindow(i: FadeInput): boolean {
   if (!(i.crossfadeSec > 0) || !(i.duration > i.crossfadeSec * 2)) return false;
-  return i.duration - i.position <= i.crossfadeSec + 0.25 || (i.sinceAutoStart !== null && i.sinceAutoStart < i.crossfadeSec);
+  return (
+    i.duration - i.position <= i.crossfadeSec + 0.25 ||
+    (i.sinceAutoStart !== null && i.sinceAutoStart < i.crossfadeSec)
+  );
 }
 
 /** Trek almashuvi avtomatikmi: oldingi trek oxiriga yaqin edi (progress hodisalari ~1 s oraliqda). */
-export function wasAutoAdvance(lastPosition: number, lastDuration: number, crossfadeSec: number): boolean {
+export function wasAutoAdvance(
+  lastPosition: number,
+  lastDuration: number,
+  crossfadeSec: number,
+): boolean {
   return lastDuration > 0 && lastDuration - lastPosition <= Math.max(crossfadeSec, 0) + 1.5;
 }

@@ -12,13 +12,38 @@ import remarkGfm from 'remark-gfm';
  * - Sahifada bitta `<h1>` (sarlavha) bo'lishi uchun Markdown sarlavhalari bir pog'ona pastga suriladi.
  */
 const ALLOWED = [
-  'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 'del', 'a', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre',
-  'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'br',
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'strong',
+  'em',
+  'del',
+  'a',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'code',
+  'pre',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'hr',
+  'br',
 ];
 
 const SAFE_EXTERNAL = /^(https:\/\/|mailto:|tel:)/i;
 
-export function safeHref(href: string | undefined): { kind: 'internal' | 'external' | 'anchor'; href: string } | null {
+export function safeHref(
+  href: string | undefined,
+): { kind: 'internal' | 'external' | 'anchor'; href: string } | null {
   if (!href) return null;
   const h = href.trim();
   if (h.startsWith('#')) return { kind: 'anchor', href: h };
@@ -63,15 +88,26 @@ const components: Components = {
   h5: heading('h6', 'mt-4 font-semibold text-fg'),
   h6: heading('h6', 'mt-4 font-semibold text-fg'),
   p: ({ node: _n, ...p }) => <p className="mt-4 leading-relaxed text-fg-2" {...p} />,
-  ul: ({ node: _n, ...p }) => <ul className="mt-4 list-disc space-y-1.5 pl-6 text-fg-2 marker:text-fg-3" {...p} />,
-  ol: ({ node: _n, ...p }) => <ol className="mt-4 list-decimal space-y-1.5 pl-6 text-fg-2 marker:text-fg-3" {...p} />,
+  ul: ({ node: _n, ...p }) => (
+    <ul className="mt-4 list-disc space-y-1.5 pl-6 text-fg-2 marker:text-fg-3" {...p} />
+  ),
+  ol: ({ node: _n, ...p }) => (
+    <ol className="mt-4 list-decimal space-y-1.5 pl-6 text-fg-2 marker:text-fg-3" {...p} />
+  ),
   li: ({ node: _n, ...p }) => <li className="leading-relaxed" {...p} />,
   strong: ({ node: _n, ...p }) => <strong className="font-semibold text-fg" {...p} />,
   blockquote: ({ node: _n, ...p }) => (
-    <blockquote className="legal-note mt-5 rounded-xl border-l-4 border-accent bg-surface px-4 py-1 text-sm text-fg-2 [&>p]:mt-2 [&>p:last-child]:mb-2" {...p} />
+    <blockquote
+      className="legal-note mt-5 rounded-xl border-l-4 border-accent bg-surface px-4 py-1 text-sm text-fg-2 [&>p]:mt-2 [&>p:last-child]:mb-2"
+      {...p}
+    />
   ),
-  code: ({ node: _n, ...p }) => <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[0.85em] text-fg" {...p} />,
-  pre: ({ node: _n, ...p }) => <pre className="mt-4 overflow-x-auto rounded-xl bg-surface p-4 text-sm" {...p} />,
+  code: ({ node: _n, ...p }) => (
+    <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[0.85em] text-fg" {...p} />
+  ),
+  pre: ({ node: _n, ...p }) => (
+    <pre className="mt-4 overflow-x-auto rounded-xl bg-surface p-4 text-sm" {...p} />
+  ),
   hr: () => <hr className="my-8 border-line" />,
   table: ({ node: _n, ...p }) => (
     <div className="mt-5 overflow-x-auto rounded-xl border border-line">
@@ -79,9 +115,17 @@ const components: Components = {
     </div>
   ),
   // Bo'sh sarlavha qatori (`| | |` — rekvizitlar jadvali) ko'rsatilmaydi.
-  thead: ({ node: _n, children, ...p }) => (textOf(children).trim() ? <thead {...p}>{children}</thead> : null),
-  th: ({ node: _n, ...p }) => <th className="border-b border-line bg-surface px-3 py-2 font-semibold text-fg" {...p} />,
-  td: ({ node: _n, ...p }) => <td className="border-b border-line px-3 py-2 align-top text-fg-2 [tr:last-child>&]:border-b-0" {...p} />,
+  thead: ({ node: _n, children, ...p }) =>
+    textOf(children).trim() ? <thead {...p}>{children}</thead> : null,
+  th: ({ node: _n, ...p }) => (
+    <th className="border-b border-line bg-surface px-3 py-2 font-semibold text-fg" {...p} />
+  ),
+  td: ({ node: _n, ...p }) => (
+    <td
+      className="border-b border-line px-3 py-2 align-top text-fg-2 [tr:last-child>&]:border-b-0"
+      {...p}
+    />
+  ),
   a: ({ href, children }) => {
     const safe = safeHref(href);
     const cls = 'font-medium text-accent underline underline-offset-2 hover:text-accent-hover';

@@ -20,7 +20,14 @@ import { AdminOpsController } from './admin-ops.controller';
  */
 @Module({
   imports: [AdminModule, AuditModule, BillingModule, MediaModule, RbacModule],
-  controllers: [AdminFinanceController, AdminAdsController, AdminCampaignsController, AdminOpsController, AdminAnalyticsController, AdminSecurityController],
+  controllers: [
+    AdminFinanceController,
+    AdminAdsController,
+    AdminCampaignsController,
+    AdminOpsController,
+    AdminAnalyticsController,
+    AdminSecurityController,
+  ],
   providers: [IpAllowlistGuard, { provide: APP_GUARD, useExisting: IpAllowlistGuard }],
 })
 export class AdminOpsModule {}

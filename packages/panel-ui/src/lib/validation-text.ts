@@ -16,7 +16,11 @@ export function isValidationCode(message: unknown): message is string {
  * Forma xatosi matni: Zod `message` shared xato kodi bo'lsa — tarjimasi (`validationCodes.*`), aks holda `fallback`
  * (Zod'ning inglizcha standart matni foydalanuvchiga chiqmasin). Xato bo'lmasa — undefined.
  */
-export function validationText(t: (k: never, vars?: never) => string, message: string | undefined, fallback?: string): string | undefined {
+export function validationText(
+  t: (k: never, vars?: never) => string,
+  message: string | undefined,
+  fallback?: string,
+): string | undefined {
   if (message === undefined) return undefined;
   const tt = t as unknown as Translate;
   if (isValidationCode(message)) return tt(`validationCodes.${message}`);
@@ -24,8 +28,12 @@ export function validationText(t: (k: never, vars?: never) => string, message: s
 }
 
 /** API `VALIDATION_ERROR` javobidagi birinchi tanish xato kodi tarjimasi (`details[].message`), yo'q bo'lsa — null. */
-export function apiValidationText(t: (k: never, vars?: never) => string, e: unknown): string | null {
-  if (!(e instanceof ApiRequestError) || e.code !== 'VALIDATION_ERROR' || !Array.isArray(e.details)) return null;
+export function apiValidationText(
+  t: (k: never, vars?: never) => string,
+  e: unknown,
+): string | null {
+  if (!(e instanceof ApiRequestError) || e.code !== 'VALIDATION_ERROR' || !Array.isArray(e.details))
+    return null;
   for (const d of e.details as unknown[]) {
     const msg = d && typeof d === 'object' ? (d as { message?: unknown }).message : undefined;
     if (isValidationCode(msg)) return (t as unknown as Translate)(`validationCodes.${msg}`);

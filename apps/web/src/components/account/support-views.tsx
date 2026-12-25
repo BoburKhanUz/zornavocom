@@ -28,7 +28,8 @@ import { accountApi, isSafeDownloadUrl } from './account-api';
 import { accountKeys } from './privacy-view';
 
 const MB = SUPPORT_LIMITS.attachmentMaxBytes / 1024 / 1024;
-const fieldClass = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-fg-3 focus:border-accent';
+const fieldClass =
+  'w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none placeholder:text-fg-3 focus:border-accent';
 
 export function validateAttachment(file: { type: string; size: number }): 'type' | 'size' | null {
   if (!(SUPPORT_LIMITS.attachmentTypes as readonly string[]).includes(file.type)) return 'type';
@@ -42,7 +43,11 @@ function StatusPill({ status }: { status: UserSupportTicket['status'] }) {
     <span
       className={cn(
         'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-        status === 'pending_user' ? 'bg-accent text-on-accent' : status === 'resolved' || status === 'closed' ? 'bg-white/[0.06] text-fg-2' : 'bg-white/10 text-fg-2',
+        status === 'pending_user'
+          ? 'bg-accent text-on-accent'
+          : status === 'resolved' || status === 'closed'
+            ? 'bg-white/[0.06] text-fg-2'
+            : 'bg-white/10 text-fg-2',
       )}
     >
       {t(status)}
@@ -51,7 +56,15 @@ function StatusPill({ status }: { status: UserSupportTicket['status'] }) {
 }
 
 /** Ilovalar tanlash (yuklash darhol, maxfiy bucketga) — murojaat va javob formalarida. */
-function Attachments({ ids, setIds, disabled }: { ids: { id: string; name: string }[]; setIds(v: { id: string; name: string }[]): void; disabled?: boolean }) {
+function Attachments({
+  ids,
+  setIds,
+  disabled,
+}: {
+  ids: { id: string; name: string }[];
+  setIds(v: { id: string; name: string }[]): void;
+  disabled?: boolean;
+}) {
   const t = useTranslations('account.support');
   const toMessage = useErrorMessage();
   const input = useRef<HTMLInputElement>(null);
@@ -59,15 +72,24 @@ function Attachments({ ids, setIds, disabled }: { ids: { id: string; name: strin
   const pick = async (files: FileList | null) => {
     if (!files?.length) return;
     const list = [...files];
-    if (ids.length + list.length > SUPPORT_LIMITS.attachmentsMax) return toast({ message: t('attachLimit', { count: SUPPORT_LIMITS.attachmentsMax }), tone: 'error' });
+    if (ids.length + list.length > SUPPORT_LIMITS.attachmentsMax)
+      return toast({
+        message: t('attachLimit', { count: SUPPORT_LIMITS.attachmentsMax }),
+        tone: 'error',
+      });
     for (const f of list) {
       const bad = validateAttachment(f);
-      if (bad) return toast({ message: bad === 'type' ? t('attachBadType') : t('attachTooBig', { mb: MB }), tone: 'error' });
+      if (bad)
+        return toast({
+          message: bad === 'type' ? t('attachBadType') : t('attachTooBig', { mb: MB }),
+          tone: 'error',
+        });
     }
     setBusy(true);
     try {
       const added: { id: string; name: string }[] = [];
-      for (const f of list) added.push({ id: await accountApi().uploadAttachment(f), name: f.name });
+      for (const f of list)
+        added.push({ id: await accountApi().uploadAttachment(f), name: f.name });
       setIds([...ids, ...added]);
     } catch (e) {
       toast({ message: toMessage(e), tone: 'error' });
@@ -77,22 +99,50 @@ function Attachments({ ids, setIds, disabled }: { ids: { id: string; name: strin
   };
   return (
     <div>
-      <input ref={input} type="file" multiple accept={SUPPORT_LIMITS.attachmentTypes.join(',')} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { void pick(e.target.files); e.target.value = ''; }} />
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={SUPPORT_LIMITS.attachmentTypes.join(',')}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => {
+          void pick(e.target.files);
+          e.target.value = '';
+        }}
+      />
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="ghost" onClick={() => input.current?.click()} loading={busy} disabled={disabled || ids.length >= SUPPORT_LIMITS.attachmentsMax}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => input.current?.click()}
+          loading={busy}
+          disabled={disabled || ids.length >= SUPPORT_LIMITS.attachmentsMax}
+        >
           <Paperclip className="size-4" aria-hidden />
           {t('attach')}
         </Button>
         {ids.map((a) => (
-          <span key={a.id} className="inline-flex max-w-[14rem] items-center gap-1 rounded-full bg-white/10 py-1 pl-3 pr-1 text-xs">
+          <span
+            key={a.id}
+            className="inline-flex max-w-[14rem] items-center gap-1 rounded-full bg-white/10 py-1 pl-3 pr-1 text-xs"
+          >
             <span className="truncate">{a.name}</span>
-            <button type="button" aria-label={t('removeFile', { name: a.name })} onClick={() => setIds(ids.filter((x) => x.id !== a.id))} className="flex size-5 items-center justify-center rounded-full hover:bg-white/15">
+            <button
+              type="button"
+              aria-label={t('removeFile', { name: a.name })}
+              onClick={() => setIds(ids.filter((x) => x.id !== a.id))}
+              className="flex size-5 items-center justify-center rounded-full hover:bg-white/15"
+            >
               <X className="size-3" aria-hidden />
             </button>
           </span>
         ))}
       </div>
-      <p className="mt-1 text-xs text-fg-3">{t('attachHint', { mb: MB, count: SUPPORT_LIMITS.attachmentsMax })}</p>
+      <p className="mt-1 text-xs text-fg-3">
+        {t('attachHint', { mb: MB, count: SUPPORT_LIMITS.attachmentsMax })}
+      </p>
     </div>
   );
 }
@@ -109,7 +159,13 @@ function NewTicketForm({ onCancel }: { onCancel(): void }) {
   const [error, setError] = useState<string | null>(null);
   const ids = { s: useId(), c: useId(), b: useId(), bh: useId() };
   const create = useMutation({
-    mutationFn: () => accountApi().createTicket({ subject: subject.trim(), category, body: body.trim(), attachmentAssetIds: files.map((f) => f.id) }),
+    mutationFn: () =>
+      accountApi().createTicket({
+        subject: subject.trim(),
+        category,
+        body: body.trim(),
+        attachmentAssetIds: files.map((f) => f.id),
+      }),
     onSuccess: (tk) => {
       toast({ message: t('sent') });
       void qc.invalidateQueries({ queryKey: accountKeys.tickets });
@@ -125,13 +181,23 @@ function NewTicketForm({ onCancel }: { onCancel(): void }) {
     create.mutate();
   };
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6" noValidate data-testid="new-ticket-form">
+    <form
+      onSubmit={submit}
+      className="space-y-4 rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
+      noValidate
+      data-testid="new-ticket-form"
+    >
       <h2 className="text-lg font-bold">{t('newTicket')}</h2>
       <div>
         <label htmlFor={ids.c} className="mb-1.5 block text-sm font-medium text-fg-2">
           {t('category')}
         </label>
-        <select id={ids.c} value={category} onChange={(e) => setCategory(e.target.value as UserTicketCategory)} className={cn(fieldClass, 'h-12')}>
+        <select
+          id={ids.c}
+          value={category}
+          onChange={(e) => setCategory(e.target.value as UserTicketCategory)}
+          className={cn(fieldClass, 'h-12')}
+        >
           {USER_TICKET_CATEGORIES.map((c) => (
             <option key={c} value={c} className="bg-surface">
               {t(`categories.${c}`)}
@@ -143,13 +209,30 @@ function NewTicketForm({ onCancel }: { onCancel(): void }) {
         <label htmlFor={ids.s} className="mb-1.5 block text-sm font-medium text-fg-2">
           {t('subject')}
         </label>
-        <input id={ids.s} data-autofocus value={subject} maxLength={SUPPORT_LIMITS.subjectMax} placeholder={t('subjectPlaceholder')} onChange={(e) => setSubject(e.target.value)} className={cn(fieldClass, 'h-12')} />
+        <input
+          id={ids.s}
+          data-autofocus
+          value={subject}
+          maxLength={SUPPORT_LIMITS.subjectMax}
+          placeholder={t('subjectPlaceholder')}
+          onChange={(e) => setSubject(e.target.value)}
+          className={cn(fieldClass, 'h-12')}
+        />
       </div>
       <div>
         <label htmlFor={ids.b} className="mb-1.5 block text-sm font-medium text-fg-2">
           {t('message')}
         </label>
-        <textarea id={ids.b} rows={6} value={body} maxLength={SUPPORT_LIMITS.bodyMax} aria-describedby={ids.bh} placeholder={t('messagePlaceholder')} onChange={(e) => setBody(e.target.value)} className={cn(fieldClass, 'py-3')} />
+        <textarea
+          id={ids.b}
+          rows={6}
+          value={body}
+          maxLength={SUPPORT_LIMITS.bodyMax}
+          aria-describedby={ids.bh}
+          placeholder={t('messagePlaceholder')}
+          onChange={(e) => setBody(e.target.value)}
+          className={cn(fieldClass, 'py-3')}
+        />
         <p id={ids.bh} className="mt-1 text-xs text-fg-3">
           {t('minChars', { count: SUPPORT_LIMITS.bodyMin })}
         </p>
@@ -193,7 +276,11 @@ export function SupportListView() {
   const status = useAuth((s) => s.status);
   const [composing, setComposing] = useState(false);
   usePageChrome(t('title'));
-  const q = useQuery({ queryKey: accountKeys.tickets, queryFn: () => accountApi().tickets(), enabled: Boolean(user) });
+  const q = useQuery({
+    queryKey: accountKeys.tickets,
+    queryFn: () => accountApi().tickets(),
+    enabled: Boolean(user),
+  });
   if (status !== 'unknown' && !user) return <SignInPrompt title={t('title')} />;
   return (
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8" data-testid="support-list">
@@ -216,20 +303,35 @@ export function SupportListView() {
         ) : q.isLoading ? (
           <div className="skeleton h-40 rounded-2xl" />
         ) : !q.data?.length ? (
-          !composing && <EmptyState icon={LifeBuoy} title={t('empty')} description={t('emptyHint')} />
+          !composing && (
+            <EmptyState icon={LifeBuoy} title={t('empty')} description={t('emptyHint')} />
+          )
         ) : (
-          <section aria-label={t('myTickets')} className="rounded-2xl border border-white/[0.06] bg-surface p-2">
+          <section
+            aria-label={t('myTickets')}
+            className="rounded-2xl border border-white/[0.06] bg-surface p-2"
+          >
             <ul className="divide-y divide-white/[0.06]">
               {q.data.map((tk) => (
                 <li key={tk.id}>
-                  <Link href={`/support/${tk.id}`} className="flex items-center gap-3 rounded-xl px-3 py-3.5 transition-colors hover:bg-white/[0.04]">
+                  <Link
+                    href={`/support/${tk.id}`}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3.5 transition-colors hover:bg-white/[0.04]"
+                  >
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        {tk.awaitingYou && <span className="size-2 shrink-0 rounded-full bg-accent" aria-label={t('newReply')} />}
+                        {tk.awaitingYou && (
+                          <span
+                            className="size-2 shrink-0 rounded-full bg-accent"
+                            aria-label={t('newReply')}
+                          />
+                        )}
                         <span className="truncate font-medium">{tk.subject}</span>
                       </span>
                       <span className="mt-0.5 block text-sm text-fg-3">
-                        {formatTicketNumber(tk.number)} · {t(`categories.${tk.category as UserTicketCategory}`)} · {t('updated', { date: formatDate(tk.updatedAt, locale) })}
+                        {formatTicketNumber(tk.number)} ·{' '}
+                        {t(`categories.${tk.category as UserTicketCategory}`)} ·{' '}
+                        {t('updated', { date: formatDate(tk.updatedAt, locale) })}
                       </span>
                       <span className="mt-1.5 flex sm:hidden">
                         <StatusPill status={tk.status} />
@@ -264,9 +366,15 @@ function MessageBubble({ m, ticketId }: { m: SupportMessage; ticketId: string })
   };
   return (
     <li className={cn('flex', m.fromStaff ? 'justify-start' : 'justify-end')}>
-      <div className={cn('max-w-[85%] rounded-2xl px-4 py-3', m.fromStaff ? 'rounded-tl-sm bg-white/[0.06]' : 'rounded-tr-sm bg-accent/15')}>
+      <div
+        className={cn(
+          'max-w-[85%] rounded-2xl px-4 py-3',
+          m.fromStaff ? 'rounded-tl-sm bg-white/[0.06]' : 'rounded-tr-sm bg-accent/15',
+        )}
+      >
         <p className="mb-1 text-xs font-semibold text-fg-3">
-          {m.fromStaff ? t('team') : t('you')} · {formatDate(m.createdAt, locale, { day: 'numeric', month: 'short', hour: '2-digit' })}
+          {m.fromStaff ? t('team') : t('you')} ·{' '}
+          {formatDate(m.createdAt, locale, { day: 'numeric', month: 'short', hour: '2-digit' })}
         </p>
         {/* Matn faqat oddiy matn sifatida (React escape qiladi) */}
         <p className="whitespace-pre-wrap break-words text-[15px]">{m.body}</p>
@@ -274,7 +382,12 @@ function MessageBubble({ m, ticketId }: { m: SupportMessage; ticketId: string })
           <ul className="mt-2 flex flex-wrap gap-2">
             {m.attachments.map((a) => (
               <li key={a.id}>
-                <button type="button" onClick={() => void open(a.id)} className="inline-flex items-center gap-1 rounded-full bg-black/30 px-3 py-1 text-xs hover:bg-black/50" aria-label={t('attachment', { name: a.filename })}>
+                <button
+                  type="button"
+                  onClick={() => void open(a.id)}
+                  className="inline-flex items-center gap-1 rounded-full bg-black/30 px-3 py-1 text-xs hover:bg-black/50"
+                  aria-label={t('attachment', { name: a.filename })}
+                >
                   <Paperclip className="size-3" aria-hidden />
                   {a.filename}
                 </button>
@@ -297,14 +410,22 @@ export function SupportTicketView({ id }: { id: string }) {
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<{ id: string; name: string }[]>([]);
   const replyId = useId();
-  const q = useQuery({ queryKey: accountKeys.ticket(id), queryFn: () => accountApi().ticket(id), enabled: Boolean(user) });
+  const q = useQuery({
+    queryKey: accountKeys.ticket(id),
+    queryFn: () => accountApi().ticket(id),
+    enabled: Boolean(user),
+  });
   usePageChrome(q.data?.subject ?? t('title'));
   const onSaved = (data: Awaited<ReturnType<ReturnType<typeof accountApi>['ticket']>>) => {
     qc.setQueryData(accountKeys.ticket(id), data);
     void qc.invalidateQueries({ queryKey: accountKeys.tickets });
   };
   const reply = useMutation({
-    mutationFn: () => accountApi().replyTicket(id, { body: body.trim(), attachmentAssetIds: files.map((f) => f.id) }),
+    mutationFn: () =>
+      accountApi().replyTicket(id, {
+        body: body.trim(),
+        attachmentAssetIds: files.map((f) => f.id),
+      }),
     onSuccess: (d) => {
       onSaved(d);
       setBody('');
@@ -323,7 +444,10 @@ export function SupportTicketView({ id }: { id: string }) {
   });
   if (status !== 'unknown' && !user) return <SignInPrompt title={t('title')} />;
   const back = (
-    <Link href="/support" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-2 hover:text-fg">
+    <Link
+      href="/support"
+      className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-2 hover:text-fg"
+    >
       <ArrowLeft className="size-4" aria-hidden />
       {t('back')}
     </Link>
@@ -332,7 +456,11 @@ export function SupportTicketView({ id }: { id: string }) {
     return (
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8">
         {back}
-        {isApiError(q.error) && q.error.statusCode === 404 ? <EmptyState icon={LifeBuoy} title={t('notFound')} /> : <ErrorState onRetry={() => void q.refetch()} />}
+        {isApiError(q.error) && q.error.statusCode === 404 ? (
+          <EmptyState icon={LifeBuoy} title={t('notFound')} />
+        ) : (
+          <ErrorState onRetry={() => void q.refetch()} />
+        )}
       </div>
     );
   const tk = q.data;
@@ -347,7 +475,9 @@ export function SupportTicketView({ id }: { id: string }) {
         <>
           <div className="mb-5 flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-fg-3">{t('number', { number: formatTicketNumber(tk.number) })}</p>
+              <p className="text-sm text-fg-3">
+                {t('number', { number: formatTicketNumber(tk.number) })}
+              </p>
               <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{tk.subject}</h1>
             </div>
             <StatusPill status={tk.status} />
@@ -358,7 +488,9 @@ export function SupportTicketView({ id }: { id: string }) {
             ))}
           </ol>
           {closed ? (
-            <p className="mt-6 rounded-xl bg-white/[0.04] p-4 text-sm text-fg-2">{t('closedHint')}</p>
+            <p className="mt-6 rounded-xl bg-white/[0.04] p-4 text-sm text-fg-2">
+              {t('closedHint')}
+            </p>
           ) : (
             <form
               className="mt-6 space-y-3 rounded-2xl border border-white/[0.06] bg-surface p-4"
@@ -371,11 +503,23 @@ export function SupportTicketView({ id }: { id: string }) {
               <label htmlFor={replyId} className="sr-only">
                 {t('reply')}
               </label>
-              <textarea id={replyId} rows={3} value={body} maxLength={SUPPORT_LIMITS.bodyMax} placeholder={t('replyPlaceholder')} onChange={(e) => setBody(e.target.value)} className={cn(fieldClass, 'py-3')} />
+              <textarea
+                id={replyId}
+                rows={3}
+                value={body}
+                maxLength={SUPPORT_LIMITS.bodyMax}
+                placeholder={t('replyPlaceholder')}
+                onChange={(e) => setBody(e.target.value)}
+                className={cn(fieldClass, 'py-3')}
+              />
               <Attachments ids={files} setIds={setFiles} />
               <div className="flex flex-wrap justify-end gap-2">
                 {tk.status !== 'resolved' && (
-                  <Button variant="ghost" onClick={() => resolve.mutate()} loading={resolve.isPending}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => resolve.mutate()}
+                    loading={resolve.isPending}
+                  >
                     <CheckCircle2 className="size-4" aria-hidden />
                     {t('markResolved')}
                   </Button>

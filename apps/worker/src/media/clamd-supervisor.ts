@@ -77,10 +77,16 @@ export interface ClamdSupervisorOptions {
  * skanerlay olmaydi — shuning uchun 2000M (undan katta oqim clamd tomonidan rad etiladi → vazifa qayta uriniladi,
  * fail closed).
  */
-export function renderClamdConf(o: { dbDir: string; socketPath: string; tempDir: string; maxThreads: number; streamMaxMb: number }): string {
+export function renderClamdConf(o: {
+  dbDir: string;
+  socketPath: string;
+  tempDir: string;
+  maxThreads: number;
+  streamMaxMb: number;
+}): string {
   const size = `${o.streamMaxMb}M`;
   return [
-    '# Zornavo worker (CLAMAV_MODE=ondemand) — ish vaqtida yoziladi, qo\'lda tahrirlamang.',
+    "# Zornavo worker (CLAMAV_MODE=ondemand) — ish vaqtida yoziladi, qo'lda tahrirlamang.",
     `LocalSocket ${o.socketPath}`,
     'LocalSocketMode 600',
     'FixStaleSocket yes',
@@ -108,7 +114,10 @@ export function renderClamdConf(o: { dbDir: string; socketPath: string; tempDir:
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const defaultLauncher: Launcher = (cmd, args) =>
-  spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' } });
+  spawn(cmd, args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' },
+  });
 
 /**
  * Lazy clamd (CLAMAV_MODE=ondemand): skan kerak bo'lganda worker konteyneri ichida clamd ishga tushiriladi (unix socket),
@@ -192,9 +201,20 @@ export class ClamdSupervisor {
       await mkdir(this.o.runDir, { recursive: true, mode: 0o700 });
       await mkdir(this.o.tempDir, { recursive: true, mode: 0o700 });
       await rm(socketPath, { force: true });
-      await writeFile(conf, renderClamdConf({ dbDir: this.o.dbDir, socketPath, tempDir: this.o.tempDir, maxThreads: this.o.maxThreads, streamMaxMb: this.o.streamMaxMb }), { mode: 0o600 });
+      await writeFile(
+        conf,
+        renderClamdConf({
+          dbDir: this.o.dbDir,
+          socketPath,
+          tempDir: this.o.tempDir,
+          maxThreads: this.o.maxThreads,
+          streamMaxMb: this.o.streamMaxMb,
+        }),
+        { mode: 0o600 },
+      );
 
-      let exit: { code: number | null; signal: NodeJS.Signals | null; error?: string } | null = null;
+      let exit: { code: number | null; signal: NodeJS.Signals | null; error?: string } | null =
+        null;
       const child = this.launcher(this.o.clamdPath, ['--foreground', `--config-file=${conf}`]);
       this.child = child;
       child.once('error', (err) => {
@@ -211,22 +231,33 @@ export class ClamdSupervisor {
       for (;;) {
         if (exit) {
           const e = exit as { code: number | null; signal: NodeJS.Signals | null; error?: string };
-          throw new ClamdUnavailableError(`clamd ishga tushmadi: ${e.error ?? `exit=${e.code ?? '-'} signal=${e.signal ?? '-'}`}`);
+          throw new ClamdUnavailableError(
+            `clamd ishga tushmadi: ${e.error ?? `exit=${e.code ?? '-'} signal=${e.signal ?? '-'}`}`,
+          );
         }
         const pong = await clamdCommand({ socketPath }, 'PING', 2000).catch(() => '');
         if (pong === 'PONG' && !exit) break;
-        if (Date.now() > deadline) throw new ClamdUnavailableError(`clamd ${Math.round(this.o.startTimeoutMs / 1000)} s ichida tayyor bo'lmadi`);
+        if (Date.now() > deadline)
+          throw new ClamdUnavailableError(
+            `clamd ${Math.round(this.o.startTimeoutMs / 1000)} s ichida tayyor bo'lmadi`,
+          );
         await sleep(this.o.pingIntervalMs ?? 250);
       }
       const seconds = (Date.now() - t0) / 1000;
       this.setState('ready');
       this.o.hooks?.onReady?.(seconds);
-      this.o.log.info({ seconds: Number(seconds.toFixed(2)), pid: child.pid }, 'clamd tayyor (ondemand)');
+      this.o.log.info(
+        { seconds: Number(seconds.toFixed(2)), pid: child.pid },
+        'clamd tayyor (ondemand)',
+      );
     } catch (err) {
       await this.killChild();
       this.setState('stopped');
       this.o.hooks?.onStartFailed?.();
-      const e = err instanceof ClamdUnavailableError ? err : new ClamdUnavailableError(`clamd: ${(err as Error).message}`);
+      const e =
+        err instanceof ClamdUnavailableError
+          ? err
+          : new ClamdUnavailableError(`clamd: ${(err as Error).message}`);
       this.o.log.error({ err: e.message }, 'clamd ishga tushmadi');
       throw e;
     }
@@ -244,7 +275,8 @@ export class ClamdSupervisor {
           buf = buf.slice(i + 1);
           if (!line) continue;
           // clamd ishga tushishda ~40 qator sozlama chiqaradi — debug; xato/ogohlantirishlar — warn.
-          if (/ERROR|WARNING|LibClamAV Error/i.test(line)) this.o.log.warn({ clamd: line.slice(0, 500) }, 'clamd');
+          if (/ERROR|WARNING|LibClamAV Error/i.test(line))
+            this.o.log.warn({ clamd: line.slice(0, 500) }, 'clamd');
           else this.o.log.debug?.({ clamd: line.slice(0, 500) }, 'clamd');
         }
         if (buf.length > 4096) buf = '';
@@ -259,7 +291,7 @@ export class ClamdSupervisor {
     this.child = undefined;
     const prev = this.stateValue;
     if (prev === 'ready') {
-      this.o.log.error({ code, signal }, 'clamd kutilmaganda to\'xtadi');
+      this.o.log.error({ code, signal }, "clamd kutilmaganda to'xtadi");
       this.o.hooks?.onCrash?.();
     }
     if (prev !== 'starting') this.setState('stopped');
@@ -281,7 +313,10 @@ export class ClamdSupervisor {
     if (this.active > 0 || this.stateValue !== 'ready') return;
     const left = this.lastUsed + this.o.idleShutdownMs - Date.now();
     if (left > 0) return this.scheduleIdle(left);
-    this.o.log.info({ idleSec: Math.round(this.o.idleShutdownMs / 1000) }, 'clamd bo\'sh — to\'xtatiladi (xotira bo\'shatiladi)');
+    this.o.log.info(
+      { idleSec: Math.round(this.o.idleShutdownMs / 1000) },
+      "clamd bo'sh — to'xtatiladi (xotira bo'shatiladi)",
+    );
     this.o.hooks?.onIdleStop?.();
     await this.stop();
   }
@@ -334,7 +369,10 @@ export class ClamdSupervisor {
       this.restartWhenIdle = true;
       return 'deferred';
     }
-    this.o.log.info({}, 'yangi ClamAV imzolari — clamd to\'xtatiladi, keyingi skan yangi bazani yuklaydi');
+    this.o.log.info(
+      {},
+      "yangi ClamAV imzolari — clamd to'xtatiladi, keyingi skan yangi bazani yuklaydi",
+    );
     await this.stop();
     return 'restarting';
   }

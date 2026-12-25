@@ -1,6 +1,16 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, ChevronLeft, ChevronRight, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { cn } from '../lib/cn';
 import { useI18n } from '../i18n/provider';
 import { useLocalStorage } from '../hooks/use-local-storage';
@@ -99,7 +109,10 @@ export function DataTable<T>({
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [saved, setSaved] = useLocalStorage<SavedFilter[]>(`zn.filters.${storageKey ?? 'none'}`, []);
+  const [saved, setSaved] = useLocalStorage<SavedFilter[]>(
+    `zn.filters.${storageKey ?? 'none'}`,
+    [],
+  );
   const [saveName, setSaveName] = useState('');
   const rowRefs = useRef<(HTMLElement | null)[]>([]);
 
@@ -129,7 +142,10 @@ export function DataTable<T>({
           if (av === bv) return tie(a, b);
           if (av === null) return 1;
           if (bv === null) return -1;
-          const r = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
+          const r =
+            typeof av === 'number' && typeof bv === 'number'
+              ? av - bv
+              : String(av).localeCompare(String(bv));
           return sort.dir === 'asc' ? r : -r;
         });
       }
@@ -180,7 +196,9 @@ export function DataTable<T>({
   };
 
   const sortToggle = (id: string) =>
-    setSort((s) => (s?.id !== id ? { id, dir: 'desc' } : s.dir === 'desc' ? { id, dir: 'asc' } : null));
+    setSort((s) =>
+      s?.id !== id ? { id, dir: 'desc' } : s.dir === 'desc' ? { id, dir: 'asc' } : null,
+    );
 
   const colCount = columns.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0);
   const primaryCol = columns.find((c) => c.primary) ?? columns[0];
@@ -191,8 +209,18 @@ export function DataTable<T>({
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
         {searchText && (
           <div className="relative lg:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={searchPlaceholder ?? t('common.searchPlaceholder')} aria-label={t('common.search')} className="pl-9" type="search" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle"
+              aria-hidden
+            />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={searchPlaceholder ?? t('common.searchPlaceholder')}
+              aria-label={t('common.search')}
+              className="pl-9"
+              type="search"
+            />
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
@@ -202,7 +230,10 @@ export function DataTable<T>({
                 aria-label={f.label}
                 value={filterValues[f.id] ?? '__all'}
                 onValueChange={(v) => setFilterValues((s) => ({ ...s, [f.id]: v }))}
-                options={[{ value: '__all', label: `${f.label}: ${t('common.all')}` }, ...f.options]}
+                options={[
+                  { value: '__all', label: `${f.label}: ${t('common.all')}` },
+                  ...f.options,
+                ]}
               />
             </div>
           ))}
@@ -223,12 +254,20 @@ export function DataTable<T>({
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="sm" aria-label={t('common.savedFilters')}>
                   <Bookmark /> <span className="hidden sm:inline">{t('common.savedFilters')}</span>
-                  {saved.length > 0 && <span className="rounded-full bg-white/10 px-1.5 text-[11px]">{saved.length}</span>}
+                  {saved.length > 0 && (
+                    <span className="rounded-full bg-white/10 px-1.5 text-[11px]">
+                      {saved.length}
+                    </span>
+                  )}
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="start">
-                <p className="mb-2 text-xs font-medium text-fg-subtle">{t('common.savedFilters')}</p>
-                {saved.length === 0 && <p className="mb-2 text-sm text-fg-muted">{t('common.noSavedFilters')}</p>}
+                <p className="mb-2 text-xs font-medium text-fg-subtle">
+                  {t('common.savedFilters')}
+                </p>
+                {saved.length === 0 && (
+                  <p className="mb-2 text-sm text-fg-muted">{t('common.noSavedFilters')}</p>
+                )}
                 <ul className="mb-3 flex flex-col gap-0.5">
                   {saved.map((s) => (
                     <li key={s.name} className="flex items-center gap-1">
@@ -242,7 +281,12 @@ export function DataTable<T>({
                       >
                         {s.name}
                       </button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`${t('common.delete')}: ${s.name}`} onClick={() => setSaved((all) => all.filter((x) => x.name !== s.name))}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`${t('common.delete')}: ${s.name}`}
+                        onClick={() => setSaved((all) => all.filter((x) => x.name !== s.name))}
+                      >
                         <Trash2 />
                       </Button>
                     </li>
@@ -253,12 +297,26 @@ export function DataTable<T>({
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (!saveName.trim()) return;
-                    setSaved((all) => [...all.filter((x) => x.name !== saveName.trim()), { name: saveName.trim(), search, filters: filterValues }]);
+                    setSaved((all) => [
+                      ...all.filter((x) => x.name !== saveName.trim()),
+                      { name: saveName.trim(), search, filters: filterValues },
+                    ]);
                     setSaveName('');
                   }}
                 >
-                  <Input value={saveName} onChange={(e) => setSaveName(e.target.value)} placeholder={t('common.filterName')} aria-label={t('common.filterName')} className="h-9" />
-                  <Button size="sm" type="submit" disabled={!saveName.trim() || !hasActiveFilters} className="h-9">
+                  <Input
+                    value={saveName}
+                    onChange={(e) => setSaveName(e.target.value)}
+                    placeholder={t('common.filterName')}
+                    aria-label={t('common.filterName')}
+                    className="h-9"
+                  />
+                  <Button
+                    size="sm"
+                    type="submit"
+                    disabled={!saveName.trim() || !hasActiveFilters}
+                    className="h-9"
+                  >
                     {t('common.save')}
                   </Button>
                 </form>
@@ -271,8 +329,14 @@ export function DataTable<T>({
 
       {/* Ommaviy amallar */}
       {selectable && selected.size > 0 && (
-        <div className="sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-accent/30 bg-bg-overlay px-3 py-2 shadow-pop" role="region" aria-label={t('common.actions')}>
-          <span className="text-sm font-medium text-fg">{t('common.selected', { count: selected.size })}</span>
+        <div
+          className="sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-accent/30 bg-bg-overlay px-3 py-2 shadow-pop"
+          role="region"
+          aria-label={t('common.actions')}
+        >
+          <span className="text-sm font-medium text-fg">
+            {t('common.selected', { count: selected.size })}
+          </span>
           <Button variant="ghost" size="sm" onClick={clear}>
             {t('common.clearSelection')}
           </Button>
@@ -283,12 +347,23 @@ export function DataTable<T>({
       {/* Desktop jadval */}
       <div className="hidden overflow-hidden rounded-xl border border-line bg-bg-raised md:block">
         <div className="max-h-[min(70vh,760px)] overflow-auto">
-          <table className="w-full border-separate border-spacing-0 text-sm" aria-label={label} aria-busy={loading || undefined}>
+          <table
+            className="w-full border-separate border-spacing-0 text-sm"
+            aria-label={label}
+            aria-busy={loading || undefined}
+          >
             <thead>
               <tr>
                 {selectable && (
-                  <th scope="col" className="sticky top-0 z-10 w-10 border-b border-line bg-bg-raised/95 px-4 py-3 backdrop-blur">
-                    <Checkbox checked={allOnPage ? true : someOnPage ? 'indeterminate' : false} onCheckedChange={togglePage} aria-label={t('common.selectAll')} />
+                  <th
+                    scope="col"
+                    className="sticky top-0 z-10 w-10 border-b border-line bg-bg-raised/95 px-4 py-3 backdrop-blur"
+                  >
+                    <Checkbox
+                      checked={allOnPage ? true : someOnPage ? 'indeterminate' : false}
+                      onCheckedChange={togglePage}
+                      aria-label={t('common.selectAll')}
+                    />
                   </th>
                 )}
                 {columns.map((c) => {
@@ -298,21 +373,43 @@ export function DataTable<T>({
                       key={c.id}
                       scope="col"
                       style={c.width ? { width: c.width } : undefined}
-                      aria-sort={active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                      aria-sort={
+                        active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined
+                      }
                       className={cn(
                         'sticky top-0 z-10 whitespace-nowrap border-b border-line bg-bg-raised/95 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-fg-subtle backdrop-blur',
-                        c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left',
+                        c.align === 'right'
+                          ? 'text-right'
+                          : c.align === 'center'
+                            ? 'text-center'
+                            : 'text-left',
                       )}
                     >
                       {c.sortValue ? (
                         <button
                           type="button"
                           onClick={() => sortToggle(c.id)}
-                          className={cn('-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase hover:text-fg', active && 'text-fg', c.align === 'right' && 'flex-row-reverse')}
-                          aria-label={typeof c.header === 'string' ? t('common.sortBy', { column: c.header }) : undefined}
+                          className={cn(
+                            '-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase hover:text-fg',
+                            active && 'text-fg',
+                            c.align === 'right' && 'flex-row-reverse',
+                          )}
+                          aria-label={
+                            typeof c.header === 'string'
+                              ? t('common.sortBy', { column: c.header })
+                              : undefined
+                          }
                         >
                           {c.header}
-                          {active ? sort!.dir === 'asc' ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" /> : <ArrowUpDown className="size-3.5 opacity-40" />}
+                          {active ? (
+                            sort!.dir === 'asc' ? (
+                              <ArrowUp className="size-3.5" />
+                            ) : (
+                              <ArrowDown className="size-3.5" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="size-3.5 opacity-40" />
+                          )}
                         </button>
                       ) : (
                         c.header
@@ -321,7 +418,10 @@ export function DataTable<T>({
                   );
                 })}
                 {rowActions && (
-                  <th scope="col" className="sticky top-0 z-10 w-12 border-b border-line bg-bg-raised/95 px-4 py-3 backdrop-blur">
+                  <th
+                    scope="col"
+                    className="sticky top-0 z-10 w-12 border-b border-line bg-bg-raised/95 px-4 py-3 backdrop-blur"
+                  >
                     <span className="sr-only">{t('common.actions')}</span>
                   </th>
                 )}
@@ -333,7 +433,9 @@ export function DataTable<T>({
                   <tr key={i}>
                     {Array.from({ length: colCount }).map((__, j) => (
                       <td key={j} className="border-b border-line px-4 py-3.5">
-                        <Skeleton className={cn('h-4', j === (selectable ? 1 : 0) ? 'w-40' : 'w-16')} />
+                        <Skeleton
+                          className={cn('h-4', j === (selectable ? 1 : 0) ? 'w-40' : 'w-16')}
+                        />
                       </td>
                     ))}
                   </tr>
@@ -352,34 +454,74 @@ export function DataTable<T>({
                       tabIndex={0}
                       onKeyDown={(e) => onRowKey(e, i, row)}
                       onClick={(e) => {
-                        if ((e.target as HTMLElement).closest('button,a,input,[role="checkbox"],[role="switch"],[role="menuitem"]')) return;
+                        if (
+                          (e.target as HTMLElement).closest(
+                            'button,a,input,[role="checkbox"],[role="switch"],[role="menuitem"]',
+                          )
+                        )
+                          return;
                         onRowClick?.(row);
                       }}
                       aria-selected={selectable ? isSel : undefined}
                       className={cn(
                         'group outline-none transition-colors focus-visible:bg-white/[0.06] focus-visible:shadow-[inset_2px_0_0_#facc15]',
                         onRowClick && 'cursor-pointer',
-                        isSel ? 'bg-accent/[0.06]' : activeRowId === id ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]',
+                        isSel
+                          ? 'bg-accent/[0.06]'
+                          : activeRowId === id
+                            ? 'bg-white/[0.06]'
+                            : 'hover:bg-white/[0.03]',
                       )}
                     >
                       {selectable && (
                         <td className="border-b border-line px-4 py-2.5">
-                          <Checkbox checked={isSel} onCheckedChange={() => toggle(id)} aria-label={t('common.selectRow')} />
+                          <Checkbox
+                            checked={isSel}
+                            onCheckedChange={() => toggle(id)}
+                            aria-label={t('common.selectRow')}
+                          />
                         </td>
                       )}
                       {columns.map((c) => (
-                        <td key={c.id} className={cn('border-b border-line px-4 text-fg-muted', dense ? 'py-2' : 'py-3', c.align === 'right' ? 'text-right tabular' : c.align === 'center' ? 'text-center' : 'text-left', c.className)}>
+                        <td
+                          key={c.id}
+                          className={cn(
+                            'border-b border-line px-4 text-fg-muted',
+                            dense ? 'py-2' : 'py-3',
+                            c.align === 'right'
+                              ? 'text-right tabular'
+                              : c.align === 'center'
+                                ? 'text-center'
+                                : 'text-left',
+                            c.className,
+                          )}
+                        >
                           {c.cell(row)}
                         </td>
                       ))}
-                      {rowActions && <td className="border-b border-line px-2 py-1.5 text-right">{rowActions(row)}</td>}
+                      {rowActions && (
+                        <td className="border-b border-line px-2 py-1.5 text-right">
+                          {rowActions(row)}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
             </tbody>
           </table>
           {!loading && !!error && <ErrorState onRetry={onRetry} />}
-          {!loading && !error && processed.length === 0 && (hasActiveFilters ? <EmptyState icon={<Search />} title={t('common.noResults')} description={t('common.noResultsHint')} /> : empty ?? <EmptyState title={t('common.noResults')} />)}
+          {!loading &&
+            !error &&
+            processed.length === 0 &&
+            (hasActiveFilters ? (
+              <EmptyState
+                icon={<Search />}
+                title={t('common.noResults')}
+                description={t('common.noResultsHint')}
+              />
+            ) : (
+              (empty ?? <EmptyState title={t('common.noResults')} />)
+            ))}
         </div>
       </div>
 
@@ -393,7 +535,18 @@ export function DataTable<T>({
             </div>
           ))}
         {!loading && !!error && <ErrorState onRetry={onRetry} />}
-        {!loading && !error && processed.length === 0 && (hasActiveFilters ? <EmptyState icon={<Search />} title={t('common.noResults')} description={t('common.noResultsHint')} /> : empty ?? <EmptyState title={t('common.noResults')} />)}
+        {!loading &&
+          !error &&
+          processed.length === 0 &&
+          (hasActiveFilters ? (
+            <EmptyState
+              icon={<Search />}
+              title={t('common.noResults')}
+              description={t('common.noResultsHint')}
+            />
+          ) : (
+            (empty ?? <EmptyState title={t('common.noResults')} />)
+          ))}
         {!loading &&
           !error &&
           pageRows.map((row) => {
@@ -403,14 +556,29 @@ export function DataTable<T>({
               <div
                 key={id}
                 role="listitem"
-                className={cn('rounded-xl border bg-bg-raised p-4', isSel ? 'border-accent/40' : 'border-line')}
+                className={cn(
+                  'rounded-xl border bg-bg-raised p-4',
+                  isSel ? 'border-accent/40' : 'border-line',
+                )}
                 onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('button,a,input,[role="checkbox"],[role="switch"],[role="menuitem"]')) return;
+                  if (
+                    (e.target as HTMLElement).closest(
+                      'button,a,input,[role="checkbox"],[role="switch"],[role="menuitem"]',
+                    )
+                  )
+                    return;
                   onRowClick?.(row);
                 }}
               >
                 <div className="flex items-start gap-3">
-                  {selectable && <Checkbox className="mt-0.5" checked={isSel} onCheckedChange={() => toggle(id)} aria-label={t('common.selectRow')} />}
+                  {selectable && (
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={isSel}
+                      onCheckedChange={() => toggle(id)}
+                      aria-label={t('common.selectRow')}
+                    />
+                  )}
                   <div className="min-w-0 flex-1">{primaryCol.cell(row)}</div>
                   {rowActions && <div className="-mr-2 -mt-2">{rowActions(row)}</div>}
                 </div>
@@ -419,7 +587,9 @@ export function DataTable<T>({
                     .filter((c) => c !== primaryCol && !c.hideOnMobile)
                     .map((c) => (
                       <div key={c.id} className="min-w-0">
-                        <dt className="text-[11px] uppercase tracking-wide text-fg-subtle">{c.mobileLabel ?? (typeof c.header === 'string' ? c.header : '')}</dt>
+                        <dt className="text-[11px] uppercase tracking-wide text-fg-subtle">
+                          {c.mobileLabel ?? (typeof c.header === 'string' ? c.header : '')}
+                        </dt>
                         <dd className="mt-0.5 truncate text-sm text-fg-muted">{c.cell(row)}</dd>
                       </div>
                     ))}
@@ -433,20 +603,42 @@ export function DataTable<T>({
       {!loading && !error && processed.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-fg-muted">
           <span className="tabular">
-            {t('common.range', { from: safePage * pageSize + 1, to: Math.min(processed.length, (safePage + 1) * pageSize), total: processed.length })}
+            {t('common.range', {
+              from: safePage * pageSize + 1,
+              to: Math.min(processed.length, (safePage + 1) * pageSize),
+              total: processed.length,
+            })}
           </span>
           <div className="flex items-center gap-2">
             <span className="hidden sm:inline">{t('common.rowsPerPage')}</span>
             <div className="w-20">
-              <Select size="sm" aria-label={t('common.rowsPerPage')} value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))} options={[10, 25, 50, 100].map((n) => ({ value: String(n), label: String(n) }))} />
+              <Select
+                size="sm"
+                aria-label={t('common.rowsPerPage')}
+                value={String(pageSize)}
+                onValueChange={(v) => setPageSize(Number(v))}
+                options={[10, 25, 50, 100].map((n) => ({ value: String(n), label: String(n) }))}
+              />
             </div>
-            <Button variant="secondary" size="icon-sm" onClick={() => setPage(safePage - 1)} disabled={safePage === 0} aria-label={t('common.prevPage')}>
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              onClick={() => setPage(safePage - 1)}
+              disabled={safePage === 0}
+              aria-label={t('common.prevPage')}
+            >
               <ChevronLeft />
             </Button>
             <span className="tabular min-w-12 text-center">
               {safePage + 1} / {pageCount}
             </span>
-            <Button variant="secondary" size="icon-sm" onClick={() => setPage(safePage + 1)} disabled={safePage >= pageCount - 1} aria-label={t('common.nextPage')}>
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              onClick={() => setPage(safePage + 1)}
+              disabled={safePage >= pageCount - 1}
+              aria-label={t('common.nextPage')}
+            >
               <ChevronRight />
             </Button>
           </div>

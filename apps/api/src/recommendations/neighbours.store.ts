@@ -77,11 +77,14 @@ export class NeighboursStore {
       SELECT aa::text AS a, ab::text AS b, score::float8 AS score FROM scored WHERE rn <= ${cfg.neighbours}::int`;
     const tracks = await this.write(trackRows, trackKey);
     const artists = await this.write(artistRows, artistKey);
-    this.logger.log({ tracks, artists, days }, 'Tavsiya qo\'shnilari hisoblandi');
+    this.logger.log({ tracks, artists, days }, "Tavsiya qo'shnilari hisoblandi");
     return { tracks, artists };
   }
 
-  private async write(rows: { a: string; b: string; score: number }[], key: (id: string) => string): Promise<number> {
+  private async write(
+    rows: { a: string; b: string; score: number }[],
+    key: (id: string) => string,
+  ): Promise<number> {
     const grouped = new Map<string, (string | number)[]>();
     for (const r of rows) {
       const arr = grouped.get(r.a) ?? [];
@@ -91,7 +94,10 @@ export class NeighboursStore {
     let pipe = this.redis.pipeline();
     let n = 0;
     for (const [id, members] of grouped) {
-      pipe.del(key(id)).zadd(key(id), ...members).expire(key(id), TTL_SEC);
+      pipe
+        .del(key(id))
+        .zadd(key(id), ...members)
+        .expire(key(id), TTL_SEC);
       if (++n % 500 === 0) {
         await pipe.exec();
         pipe = this.redis.pipeline();
@@ -113,7 +119,8 @@ export class NeighboursStore {
     try {
       const flat = await this.redis.zrevrange(key, 0, k - 1, 'WITHSCORES');
       const out: Neighbour[] = [];
-      for (let i = 0; i < flat.length; i += 2) out.push({ id: flat[i], score: Number(flat[i + 1]) });
+      for (let i = 0; i < flat.length; i += 2)
+        out.push({ id: flat[i], score: Number(flat[i + 1]) });
       return out;
     } catch {
       return [];

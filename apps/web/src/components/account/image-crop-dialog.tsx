@@ -68,14 +68,24 @@ export function ImageCropDialog({
   };
   const onKey = (e: React.KeyboardEvent) => {
     const step = 12;
-    const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+    const d = {
+      ArrowLeft: [step, 0],
+      ArrowRight: [-step, 0],
+      ArrowUp: [0, step],
+      ArrowDown: [0, -step],
+    }[e.key];
     if (!d || !img) return;
     e.preventDefault();
     setCrop((c) => panBy(c, d[0]!, d[1]!, VIEWPORT, w, h));
   };
 
   return (
-    <Modal open={Boolean(file)} onClose={onCancel} title={t('cropTitle')} description={t('cropHint')}>
+    <Modal
+      open={Boolean(file)}
+      onClose={onCancel}
+      title={t('cropTitle')}
+      description={t('cropHint')}
+    >
       <div className="mt-5 flex flex-col items-center gap-5">
         <div
           role="img"

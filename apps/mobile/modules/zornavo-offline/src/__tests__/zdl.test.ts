@@ -2,7 +2,16 @@ import { randomBytes } from 'crypto';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { buildVectors, type ZdlVectors } from '../../test-vectors/build';
-import { decryptRange, decryptZdl2, encryptZdl2, encryptedLength, isZdl2, parseHeader, parseRange, ZdlError } from '../zdl';
+import {
+  decryptRange,
+  decryptZdl2,
+  encryptZdl2,
+  encryptedLength,
+  isZdl2,
+  parseHeader,
+  parseRange,
+  ZdlError,
+} from '../zdl';
 
 const VECTORS = join(__dirname, '../../test-vectors/zdl2-vectors.json');
 const fromHex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
@@ -20,7 +29,8 @@ describe('ZDL2 test vectors (shared with Kotlin/Swift)', () => {
   const built = buildVectors();
 
   it('committed zdl2-vectors.json matches the generator', () => {
-    if (process.env.ZDL_WRITE_VECTORS === '1' || !existsSync(VECTORS)) writeFileSync(VECTORS, `${JSON.stringify(built, null, 2)}\n`);
+    if (process.env.ZDL_WRITE_VECTORS === '1' || !existsSync(VECTORS))
+      writeFileSync(VECTORS, `${JSON.stringify(built, null, 2)}\n`);
     const committed = JSON.parse(readFileSync(VECTORS, 'utf8')) as ZdlVectors;
     expect(committed).toEqual(JSON.parse(JSON.stringify(built)));
   });
@@ -28,15 +38,18 @@ describe('ZDL2 test vectors (shared with Kotlin/Swift)', () => {
   const v: ZdlVectors = JSON.parse(JSON.stringify(built));
   const key = fromHex(v.keyHex);
 
-  it.each(v.vectors.map((x) => [x.name, x] as const))('%s: full decrypt + every range', (_n, vec) => {
-    const file = fromHex(vec.fileHex);
-    expect(file.length).toBe(encryptedLength(vec.plaintextHex.length / 2, vec.chunkSize));
-    expect(hex(decryptZdl2(key, file, vec.trackId))).toBe(vec.plaintextHex);
-    for (const r of vec.ranges) {
-      if (r.status === 416 || (r.status === 200 && vec.plaintextHex.length === 0)) continue;
-      expect(hex(decryptRange(key, file, vec.trackId, r.start!, r.end!))).toBe(r.bodyHex);
-    }
-  });
+  it.each(v.vectors.map((x) => [x.name, x] as const))(
+    '%s: full decrypt + every range',
+    (_n, vec) => {
+      const file = fromHex(vec.fileHex);
+      expect(file.length).toBe(encryptedLength(vec.plaintextHex.length / 2, vec.chunkSize));
+      expect(hex(decryptZdl2(key, file, vec.trackId))).toBe(vec.plaintextHex);
+      for (const r of vec.ranges) {
+        if (r.status === 416 || (r.status === 200 && vec.plaintextHex.length === 0)) continue;
+        expect(hex(decryptRange(key, file, vec.trackId, r.start!, r.end!))).toBe(r.bodyHex);
+      }
+    },
+  );
 
   it.each(v.negative.map((x) => [x.name, x] as const))('negative: %s', (_n, neg) => {
     const base = v.vectors.find((x) => x.name === neg.base)!;
@@ -49,8 +62,13 @@ describe('ZDL2 test vectors (shared with Kotlin/Swift)', () => {
     if (neg.mutation === 'wrongKey') k = Uint8Array.from(key, (b, i) => (i === 0 ? b ^ 0xff : b));
     if (neg.mutation === 'badMagic') file[0] = 0x01;
     const plain = fromHex(base.plaintextHex);
-    if (neg.okRange) expect(hex(decryptRange(k, file, trackId, neg.okRange[0], neg.okRange[1]))).toBe(hex(plain.subarray(neg.okRange[0], neg.okRange[1] + 1)));
-    expect(code(() => decryptRange(k, file, trackId, neg.failRange[0], neg.failRange[1]))).toBe(neg.error);
+    if (neg.okRange)
+      expect(hex(decryptRange(k, file, trackId, neg.okRange[0], neg.okRange[1]))).toBe(
+        hex(plain.subarray(neg.okRange[0], neg.okRange[1] + 1)),
+      );
+    expect(code(() => decryptRange(k, file, trackId, neg.failRange[0], neg.failRange[1]))).toBe(
+      neg.error,
+    );
   });
 
   it('range header parsing', () => {
@@ -72,11 +90,14 @@ describe('ZDL2 properties', () => {
       expect(isZdl2(file)).toBe(true);
       expect(parseHeader(file).plainLength).toBe(size);
       // Ochiq matn shifrlangan faylda ko'rinmaydi. 1 baytli namuna tasodifan istalgan joyda uchraydi — faqat ≥ 16 bayt.
-      if (size >= 16) expect(Buffer.from(file).includes(Buffer.from(plain.subarray(0, 32)))).toBe(false);
+      if (size >= 16)
+        expect(Buffer.from(file).includes(Buffer.from(plain.subarray(0, 32)))).toBe(false);
       for (let i = 0; i < 20; i++) {
         const a = Math.floor(Math.random() * size);
         const b = a + Math.floor(Math.random() * (size - a));
-        expect(Buffer.from(decryptRange(key, file, id, a, b))).toEqual(Buffer.from(plain.subarray(a, b + 1)));
+        expect(Buffer.from(decryptRange(key, file, id, a, b))).toEqual(
+          Buffer.from(plain.subarray(a, b + 1)),
+        );
       }
     }
   });
@@ -93,7 +114,11 @@ describe('ZDL2 properties', () => {
   it('rejects out-of-range reads and invalid chunk sizes', () => {
     const file = encryptZdl2(key, new Uint8Array(10), id, new Uint8Array(8), 16);
     expect(code(() => decryptRange(key, file, id, 5, 10))).toBe('ZDL_RANGE');
-    expect(code(() => encryptZdl2(key, new Uint8Array(1), id, new Uint8Array(8), 8))).toBe('ZDL_FORMAT');
-    expect(code(() => encryptZdl2(key.subarray(0, 16), new Uint8Array(1), id, new Uint8Array(8)))).toBe('ZDL_FORMAT');
+    expect(code(() => encryptZdl2(key, new Uint8Array(1), id, new Uint8Array(8), 8))).toBe(
+      'ZDL_FORMAT',
+    );
+    expect(
+      code(() => encryptZdl2(key.subarray(0, 16), new Uint8Array(1), id, new Uint8Array(8))),
+    ).toBe('ZDL_FORMAT');
   });
 });

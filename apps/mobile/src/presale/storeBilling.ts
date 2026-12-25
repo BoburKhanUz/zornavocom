@@ -54,7 +54,11 @@ const toStorePurchase = (p: Purchase, platform: 'ios' | 'android'): StorePurchas
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const loadExpoIap = (): ExpoIap => require('expo-iap') as ExpoIap;
 
-export function createExpoIapBilling(platform: 'ios' | 'android', load: () => ExpoIap = loadExpoIap, timeoutMs = 10 * 60_000): StoreBilling {
+export function createExpoIapBilling(
+  platform: 'ios' | 'android',
+  load: () => ExpoIap = loadExpoIap,
+  timeoutMs = 10 * 60_000,
+): StoreBilling {
   let connected: Promise<unknown> | null = null;
   const iap = () => load();
   const connect = () => {
@@ -92,17 +96,22 @@ export function createExpoIapBilling(platform: 'ios' | 'android', load: () => Ex
           bad.remove();
           fn();
         };
-        const timer = setTimeout(() => finish(() => reject(new StoreBillingError('failed', 'timeout'))), timeoutMs);
+        const timer = setTimeout(
+          () => finish(() => reject(new StoreBillingError('failed', 'timeout'))),
+          timeoutMs,
+        );
         const ok = iap().purchaseUpdatedListener((p) => {
           if (p.productId !== productId) return;
-          if (p.purchaseState === 'pending') return finish(() => reject(new StoreBillingError('pending')));
+          if (p.purchaseState === 'pending')
+            return finish(() => reject(new StoreBillingError('pending')));
           const sp = toStorePurchase(p, platform);
           finish(() => (sp ? resolve(sp) : reject(new StoreBillingError('failed', 'no token'))));
         });
         const bad = iap().purchaseErrorListener((e) => {
           if (e.productId && e.productId !== productId) return;
           const code = String(e.code ?? '');
-          const reason = code === 'user-cancelled' ? 'cancelled' : code === 'pending' ? 'pending' : 'failed';
+          const reason =
+            code === 'user-cancelled' ? 'cancelled' : code === 'pending' ? 'pending' : 'failed';
           finish(() => reject(new StoreBillingError(reason, e.message)));
         });
         iap()
@@ -113,7 +122,15 @@ export function createExpoIapBilling(platform: 'ios' | 'android', load: () => Ex
               google: { skus: [productId], obfuscatedAccountId: account.obfuscatedAccountId },
             },
           })
-          .catch((e: unknown) => finish(() => reject(e instanceof StoreBillingError ? e : new StoreBillingError('failed', e instanceof Error ? e.message : String(e)))));
+          .catch((e: unknown) =>
+            finish(() =>
+              reject(
+                e instanceof StoreBillingError
+                  ? e
+                  : new StoreBillingError('failed', e instanceof Error ? e.message : String(e)),
+              ),
+            ),
+          );
       });
     },
 
@@ -124,13 +141,18 @@ export function createExpoIapBilling(platform: 'ios' | 'android', load: () => Ex
     async unfinished() {
       await connect();
       const list = await iap().getAvailablePurchases();
-      return list.map((p) => toStorePurchase(p, platform)).filter((p): p is StorePurchase => p !== null);
+      return list
+        .map((p) => toStorePurchase(p, platform))
+        .filter((p): p is StorePurchase => p !== null);
     },
   };
 }
 
 /** Mock (testlar, mock rejim, web): darhol muvaffaqiyatli xarid; `fail` — xato sababi. */
-export function createMockStoreBilling(platform: 'ios' | 'android', opts: { fail?: StoreBillingError['reason']; products?: string[] } = {}) {
+export function createMockStoreBilling(
+  platform: 'ios' | 'android',
+  opts: { fail?: StoreBillingError['reason']; products?: string[] } = {},
+) {
   const finished: string[] = [];
   const pending: StorePurchase[] = [];
   const billing: StoreBilling & { finished: string[] } = {
@@ -138,7 +160,11 @@ export function createMockStoreBilling(platform: 'ios' | 'android', opts: { fail
     available: async (productId) => !opts.products || opts.products.includes(productId),
     async buy(productId) {
       if (opts.fail) throw new StoreBillingError(opts.fail);
-      const p: StorePurchase = { platform, productId, token: `mock-${platform}-${productId}-${'x'.repeat(48)}` };
+      const p: StorePurchase = {
+        platform,
+        productId,
+        token: `mock-${platform}-${productId}-${'x'.repeat(48)}`,
+      };
       pending.push(p);
       return p;
     },

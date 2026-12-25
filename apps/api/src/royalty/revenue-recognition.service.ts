@@ -44,22 +44,41 @@ export class RevenueRecognitionService {
         const raw = (p.metadata as { fxRate?: string | number } | null)?.fxRate;
         if (!raw || !(Number(raw) > 0)) {
           skipped++;
-          this.logger.warn({ paymentId: p.id, currency: p.currency }, 'Kurs yo\'q — daromad tan olinmadi');
+          this.logger.warn(
+            { paymentId: p.id, currency: p.currency },
+            "Kurs yo'q — daromad tan olinmadi",
+          );
           continue;
         }
         fx = new Prisma.Decimal(raw);
       }
-      const toUzs = (minor: bigint) => BigInt(new Prisma.Decimal(minor.toString()).mul(fx).toFixed(0, Prisma.Decimal.ROUND_DOWN));
+      const toUzs = (minor: bigint) =>
+        BigInt(new Prisma.Decimal(minor.toString()).mul(fx).toFixed(0, Prisma.Decimal.ROUND_DOWN));
       const net = p.amountMinor - p.refundedMinor;
       if (net <= 0n) {
         skipped++;
         continue;
       }
-      const months = p.purpose === 'subscription' && p.subscription?.planPrice ? billingMonths(p.subscription.planPrice.period, p.subscription.planPrice.intervalCount) : 1;
+      const months =
+        p.purpose === 'subscription' && p.subscription?.planPrice
+          ? billingMonths(p.subscription.planPrice.period, p.subscription.planPrice.intervalCount)
+          : 1;
       const start = tashkentMonth(p.billingPeriodStart ?? p.paidAt ?? p.createdAt);
       const source: RevenueSource = p.purpose === 'ad_campaign' ? 'ads' : 'subscriptions';
-      const slices = sliceRevenue({ startMonth: start, months, grossMinor: toUzs(net), feesMinor: toUzs(p.feeMinor), taxesMinor: toUzs(p.taxMinor) });
-      const orig = sliceRevenue({ startMonth: start, months, grossMinor: net, feesMinor: 0n, taxesMinor: 0n });
+      const slices = sliceRevenue({
+        startMonth: start,
+        months,
+        grossMinor: toUzs(net),
+        feesMinor: toUzs(p.feeMinor),
+        taxesMinor: toUzs(p.taxMinor),
+      });
+      const orig = sliceRevenue({
+        startMonth: start,
+        months,
+        grossMinor: net,
+        feesMinor: 0n,
+        taxesMinor: 0n,
+      });
       const r = await this.prisma.revenueRecognition.createMany({
         data: slices.map((s, i) => ({
           paymentId: p.id,
@@ -80,10 +99,14 @@ export class RevenueRecognitionService {
   }
 
   /** Davr oyi uchun tan olingan (bog'lanmagan) bo'laklarni kirimga aylantiradi. */
-  async syncPeriod(periodId: string, actorId: string | null): Promise<{ recognized: number; inputs: number }> {
+  async syncPeriod(
+    periodId: string,
+    actorId: string | null,
+  ): Promise<{ recognized: number; inputs: number }> {
     const period = await this.prisma.royaltyPeriod.findUnique({ where: { id: periodId } });
     if (!period) throw Errors.notFound('Davr topilmadi');
-    if (!['open', 'calculated'].includes(period.status)) throw Errors.conflict('PERIOD_LOCKED', 'Davr tasdiqlangan yoki yopilgan');
+    if (!['open', 'calculated'].includes(period.status))
+      throw Errors.conflict('PERIOD_LOCKED', 'Davr tasdiqlangan yoki yopilgan');
     const month = monthOf(period);
     const { created } = await this.recognizePayments(month);
     let inputs = 0;
@@ -106,7 +129,10 @@ export class RevenueRecognitionService {
             createdById: actorId,
           },
         });
-        await tx.revenueRecognition.updateMany({ where: { periodMonth: period.periodStart, royaltyInputId: null, source: g.source }, data: { royaltyInputId: input.id } });
+        await tx.revenueRecognition.updateMany({
+          where: { periodMonth: period.periodStart, royaltyInputId: null, source: g.source },
+          data: { royaltyInputId: input.id },
+        });
         inputs++;
       }
     });
@@ -115,12 +141,24 @@ export class RevenueRecognitionService {
 
   async addManualInput(
     periodId: string,
-    input: { source: RevenueSource; description: string; grossMinor: bigint; feesMinor: bigint; taxesMinor: bigint; originalCurrency: string; originalAmountMinor: bigint | null; fxRate: string },
+    input: {
+      source: RevenueSource;
+      description: string;
+      grossMinor: bigint;
+      feesMinor: bigint;
+      taxesMinor: bigint;
+      originalCurrency: string;
+      originalAmountMinor: bigint | null;
+      fxRate: string;
+    },
     actorId: string,
   ) {
     const period = await this.prisma.royaltyPeriod.findUnique({ where: { id: periodId } });
     if (!period) throw Errors.notFound('Davr topilmadi');
-    if (!['open', 'calculated'].includes(period.status)) throw Errors.conflict('PERIOD_LOCKED', 'Davr tasdiqlangan yoki yopilgan');
-    return this.prisma.royaltyRevenueInput.create({ data: { periodId, ...input, fxRate: new Prisma.Decimal(input.fxRate), createdById: actorId } });
+    if (!['open', 'calculated'].includes(period.status))
+      throw Errors.conflict('PERIOD_LOCKED', 'Davr tasdiqlangan yoki yopilgan');
+    return this.prisma.royaltyRevenueInput.create({
+      data: { periodId, ...input, fxRate: new Prisma.Decimal(input.fxRate), createdById: actorId },
+    });
   }
 }

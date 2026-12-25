@@ -2,17 +2,50 @@
  * `StudioGapsApi` mock qatlami (faqat dev/demo build). Reliz tafsilotlari mock katalogdan yasaladi;
  * o'zgarishlar xotirada saqlanadi va sahifa yangilanganda tiklanadi.
  */
-import type { ArtistClaim, Balance, ItemStats, LabelProfile, MyInvitation, PayoutRequestInfo, ReleaseDetail, ReleaseSummary, Revision, StudioApplication, StudioTrack } from '@zornavo/shared';
+import type {
+  ArtistClaim,
+  Balance,
+  ItemStats,
+  LabelProfile,
+  MyInvitation,
+  PayoutRequestInfo,
+  ReleaseDetail,
+  ReleaseSummary,
+  Revision,
+  StudioApplication,
+  StudioTrack,
+} from '@zornavo/shared';
 import { mockDelay, mockError } from '@zornavo/panel-ui';
-import { LABEL, LABEL_SHARQ, MOCK_LEFT_LABELS, mid, mockCatalog, mockContext, type Persona } from './mock-data';
+import {
+  LABEL,
+  LABEL_SHARQ,
+  MOCK_LEFT_LABELS,
+  mid,
+  mockCatalog,
+  mockContext,
+  type Persona,
+} from './mock-data';
 import { canEditSplits } from './permissions';
 import type { SentInvitation, StudioGapsApi } from './api-gaps';
 
 /** Mock trek id: reliz id'sidan hosil qilingan UUID ko'rinishidagi qiymat. */
-const tid = (rel: string, i: number) => `00000000-0000-4${rel.slice(-3)}-9${String(i).padStart(3, '0')}-${rel.slice(24)}`;
+const tid = (rel: string, i: number) =>
+  `00000000-0000-4${rel.slice(-3)}-9${String(i).padStart(3, '0')}-${rel.slice(24)}`;
 const iso = (d: string) => new Date(d).toISOString();
 
-const TRACK_TITLES = ['Samarqand tunlari', 'Yulduzlar', 'Sog‘inch', 'Bahor kuyi', 'Ona', 'Yo‘l', 'Kuz', 'Oydin kecha', 'Tong', 'Shamol', 'Navo'];
+const TRACK_TITLES = [
+  'Samarqand tunlari',
+  'Yulduzlar',
+  'Sog‘inch',
+  'Bahor kuyi',
+  'Ona',
+  'Yo‘l',
+  'Kuz',
+  'Oydin kecha',
+  'Tong',
+  'Shamol',
+  'Navo',
+];
 const LRC = `[00:12.40]Tong otganda shahrim uyg'onadi
 [00:17.85]Ko'chalarda bahor hidi kezadi
 [00:23.10]Sening ovozing yodimga tushadi
@@ -37,11 +70,38 @@ function toDetail(r: ReleaseSummary): ReleaseDetail {
     featuredArtistIds: [],
     moodIds: [],
     activities: [],
-    lyrics: i === 0 ? [{ language: 'uz-Latn', plainText: LRC.replace(/\[[^\]]+\]/g, ''), syncedLrc: LRC, lineCount: 4, updatedAt: r.updatedAt }] : [],
+    lyrics:
+      i === 0
+        ? [
+            {
+              language: 'uz-Latn',
+              plainText: LRC.replace(/\[[^\]]+\]/g, ''),
+              syncedLrc: LRC,
+              lineCount: 4,
+              updatedAt: r.updatedAt,
+            },
+          ]
+        : [],
     splits: r.labelId
       ? [
-          { id: `${tid(r.id, i)}-s1`, holderType: 'label', artistId: null, labelId: r.labelId, holderName: r.labelName ?? '', shareBps: 7000, validFrom: iso(r.updatedAt) },
-          { id: `${tid(r.id, i)}-s2`, holderType: 'artist', artistId: r.artistId, labelId: null, holderName: r.artistName, shareBps: 3000, validFrom: iso(r.updatedAt) },
+          {
+            id: `${tid(r.id, i)}-s1`,
+            holderType: 'label',
+            artistId: null,
+            labelId: r.labelId,
+            holderName: r.labelName ?? '',
+            shareBps: 7000,
+            validFrom: iso(r.updatedAt),
+          },
+          {
+            id: `${tid(r.id, i)}-s2`,
+            holderType: 'artist',
+            artistId: r.artistId,
+            labelId: null,
+            holderName: r.artistName,
+            shareBps: 3000,
+            validFrom: iso(r.updatedAt),
+          },
         ]
       : [],
   }));
@@ -64,7 +124,10 @@ function toDetail(r: ReleaseSummary): ReleaseDetail {
     description: null,
     explicit: false,
     tracks,
-    availability: r.id === mid(1) ? { mode: 'exclude', territories: ['RU'], startsAt: null, endsAt: null } : null,
+    availability:
+      r.id === mid(1)
+        ? { mode: 'exclude', territories: ['RU'], startsAt: null, endsAt: null }
+        : null,
     rejectionReason: r.rejectionReason,
     pendingRevision: null,
     takedownRequested: false,
@@ -79,7 +142,9 @@ function stats(id: string, title: string, range: string): ItemStats {
   const days = range === '7d' ? 7 : range === '90d' ? 90 : range === '365d' ? 365 : 28;
   const seed = id.charCodeAt(id.length - 1);
   const series = Array.from({ length: days }, (_, i) => {
-    const d = new Date(Date.UTC(2026, 11, 22) - (days - 1 - i) * 86400_000).toISOString().slice(0, 10);
+    const d = new Date(Date.UTC(2026, 11, 22) - (days - 1 - i) * 86400_000)
+      .toISOString()
+      .slice(0, 10);
     const streams = Math.round(900 + 400 * Math.sin((i + seed) / 3) + i * 12);
     return { date: d, streams, listeners: Math.round(streams * 0.62) };
   });
@@ -87,7 +152,12 @@ function stats(id: string, title: string, range: string): ItemStats {
   return {
     id,
     title,
-    totals: { streams: total, listeners: Math.round(total * 0.41), likes: Math.round(total * 0.06), playlistAdds: Math.round(total * 0.03) },
+    totals: {
+      streams: total,
+      listeners: Math.round(total * 0.41),
+      likes: Math.round(total * 0.06),
+      playlistAdds: Math.round(total * 0.03),
+    },
     series,
     sources: [
       { source: 'playlist', streams: Math.round(total * 0.38) },
@@ -106,31 +176,123 @@ function stats(id: string, title: string, range: string): ItemStats {
 }
 
 function invitationsFor(persona: Persona): MyInvitation[] {
-  const member = (id: string, labelName: string, role: MyInvitation['role'], status: MyInvitation['status'] = 'pending'): MyInvitation => ({
-    id, type: 'member', labelId: 'lbl-navo', labelName, role, permissions: null, message: null, invitedAt: '2026-12-21T09:30:00Z', expiresAt: '2027-01-04T09:30:00Z', status,
+  const member = (
+    id: string,
+    labelName: string,
+    role: MyInvitation['role'],
+    status: MyInvitation['status'] = 'pending',
+  ): MyInvitation => ({
+    id,
+    type: 'member',
+    labelId: 'lbl-navo',
+    labelName,
+    role,
+    permissions: null,
+    message: null,
+    invitedAt: '2026-12-21T09:30:00Z',
+    expiresAt: '2027-01-04T09:30:00Z',
+    status,
   });
   if (persona === 'artist' || persona === 'artist_signed' || persona === 'both')
     return [
-      { id: 'inv-1', type: 'artist', labelId: 'lbl-navo', labelName: 'Navo Music', role: null, permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false }, message: "Salom! Yangi albomingizni birga chiqarishni taklif qilamiz.", invitedAt: '2026-12-20T15:00:00Z', expiresAt: '2027-01-03T15:00:00Z', status: 'pending' },
-      { id: 'inv-2', type: 'artist', labelId: LABEL_SHARQ.id, labelName: LABEL_SHARQ.name, role: null, permissions: { canUpload: false, canEditProfile: false, canViewRevenue: false }, message: null, invitedAt: '2026-10-02T09:00:00Z', expiresAt: '2026-10-16T09:00:00Z', status: 'declined' },
+      {
+        id: 'inv-1',
+        type: 'artist',
+        labelId: 'lbl-navo',
+        labelName: 'Navo Music',
+        role: null,
+        permissions: { canUpload: true, canEditProfile: true, canViewRevenue: false },
+        message: 'Salom! Yangi albomingizni birga chiqarishni taklif qilamiz.',
+        invitedAt: '2026-12-20T15:00:00Z',
+        expiresAt: '2027-01-03T15:00:00Z',
+        status: 'pending',
+      },
+      {
+        id: 'inv-2',
+        type: 'artist',
+        labelId: LABEL_SHARQ.id,
+        labelName: LABEL_SHARQ.name,
+        role: null,
+        permissions: { canUpload: false, canEditProfile: false, canViewRevenue: false },
+        message: null,
+        invitedAt: '2026-10-02T09:00:00Z',
+        expiresAt: '2026-10-16T09:00:00Z',
+        status: 'declined',
+      },
     ];
-  if (persona === 'label_owner' || persona === 'label_viewer') return [member('inv-3', LABEL_SHARQ.name, 'manager')];
+  if (persona === 'label_owner' || persona === 'label_viewer')
+    return [member('inv-3', LABEL_SHARQ.name, 'manager')];
   if (persona === 'listener') return [member('inv-4', LABEL.name, 'viewer')];
   return [];
 }
 
 /** Havola-taklif (mock): leybl xodimi sifatida. */
-const tokenInvitation = (): MyInvitation => ({ id: 'inv-token', type: 'member', labelId: LABEL.id, labelName: LABEL.name, role: 'manager', permissions: null, message: null, invitedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 14 * 86400_000).toISOString(), status: 'pending' });
+const tokenInvitation = (): MyInvitation => ({
+  id: 'inv-token',
+  type: 'member',
+  labelId: LABEL.id,
+  labelName: LABEL.name,
+  role: 'manager',
+  permissions: null,
+  message: null,
+  invitedAt: new Date().toISOString(),
+  expiresAt: new Date(Date.now() + 14 * 86400_000).toISOString(),
+  status: 'pending',
+});
 
 /** Leybl yuborgan takliflar (mock): roster/jamoa taklifi ham shu ro'yxatga yoziladi — API bilan bir xil. */
 const sent: SentInvitation[] = [
-  { id: 'sent-1', type: 'artist' as const, phone: '+998901112233', email: null, artistId: null, role: null, status: 'pending' as const, createdAt: '2026-12-19T10:00:00Z', expiresAt: '2027-01-02T10:00:00Z' },
-  { id: 'sent-2', type: 'member' as const, phone: '+998909998877', email: null, artistId: null, role: 'manager' as const, status: 'pending' as const, createdAt: '2026-12-20T10:00:00Z', expiresAt: '2027-01-03T10:00:00Z' },
-  { id: 'sent-3', type: 'artist' as const, phone: null, email: 'samo@band.uz', artistId: null, role: null, status: 'accepted' as const, createdAt: '2026-11-01T10:00:00Z', expiresAt: '2026-11-15T10:00:00Z' },
+  {
+    id: 'sent-1',
+    type: 'artist' as const,
+    phone: '+998901112233',
+    email: null,
+    artistId: null,
+    role: null,
+    status: 'pending' as const,
+    createdAt: '2026-12-19T10:00:00Z',
+    expiresAt: '2027-01-02T10:00:00Z',
+  },
+  {
+    id: 'sent-2',
+    type: 'member' as const,
+    phone: '+998909998877',
+    email: null,
+    artistId: null,
+    role: 'manager' as const,
+    status: 'pending' as const,
+    createdAt: '2026-12-20T10:00:00Z',
+    expiresAt: '2027-01-03T10:00:00Z',
+  },
+  {
+    id: 'sent-3',
+    type: 'artist' as const,
+    phone: null,
+    email: 'samo@band.uz',
+    artistId: null,
+    role: null,
+    status: 'accepted' as const,
+    createdAt: '2026-11-01T10:00:00Z',
+    expiresAt: '2026-11-15T10:00:00Z',
+  },
 ];
-export function recordMockInvitation(inv: { type: 'artist' | 'member'; phone: string | null; role?: SentInvitation['role'] }): SentInvitation {
+export function recordMockInvitation(inv: {
+  type: 'artist' | 'member';
+  phone: string | null;
+  role?: SentInvitation['role'];
+}): SentInvitation {
   const now = Date.now();
-  const s: SentInvitation = { id: `sent-${now}-${sent.length}`, type: inv.type, phone: inv.phone, email: null, artistId: null, role: inv.role ?? null, status: 'pending', createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 14 * 86_400_000).toISOString() };
+  const s: SentInvitation = {
+    id: `sent-${now}-${sent.length}`,
+    type: inv.type,
+    phone: inv.phone,
+    email: null,
+    artistId: null,
+    role: inv.role ?? null,
+    status: 'pending',
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 14 * 86_400_000).toISOString(),
+  };
   sent.unshift(s);
   return s;
 }
@@ -141,14 +303,48 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
   const invitations = new Map<Persona, MyInvitation[]>();
   const claims: ArtistClaim[] = [];
   let label: LabelProfile = {
-    id: LABEL.id, name: LABEL.name, legalName: '"Oltin Nota" MChJ', description: "2014-yildan beri o'zbek estradasi va zamonaviy pop san'atkorlari bilan ishlaymiz.", website: 'https://oltinnota.uz',
-    contactEmail: 'info@oltinnota.uz', contactPhone: '+998712000000', countryCode: 'UZ', logoUrl: null, bannerUrl: null, socials: { instagram: 'https://instagram.com/oltinnota', telegram: 'https://t.me/oltinnota' },
-    verified: true, status: 'active', role: 'owner',
+    id: LABEL.id,
+    name: LABEL.name,
+    legalName: '"Oltin Nota" MChJ',
+    description:
+      "2014-yildan beri o'zbek estradasi va zamonaviy pop san'atkorlari bilan ishlaymiz.",
+    website: 'https://oltinnota.uz',
+    contactEmail: 'info@oltinnota.uz',
+    contactPhone: '+998712000000',
+    countryCode: 'UZ',
+    logoUrl: null,
+    bannerUrl: null,
+    socials: { instagram: 'https://instagram.com/oltinnota', telegram: 'https://t.me/oltinnota' },
+    verified: true,
+    status: 'active',
+    role: 'owner',
   };
-  let balance: Balance = { availableUzs: 1_250_000, heldUzs: 80_000, pendingPayoutUzs: 0, minPayoutUzs: 100_000, currency: 'UZS' };
+  let balance: Balance = {
+    availableUzs: 1_250_000,
+    heldUzs: 80_000,
+    pendingPayoutUzs: 0,
+    minPayoutUzs: 100_000,
+    currency: 'UZS',
+  };
   const payouts: PayoutRequestInfo[] = [
-    { id: 'po-1', amountUzs: 400_000, status: 'paid', accountMasked: '•••• •••• •••• 4821', createdAt: '2026-10-05T09:00:00Z', reviewedAt: '2026-10-07T12:00:00Z', rejectionReason: null },
-    { id: 'po-2', amountUzs: 150_000, status: 'rejected', accountMasked: '•••• •••• •••• 4821', createdAt: '2026-08-02T09:00:00Z', reviewedAt: '2026-08-03T12:00:00Z', rejectionReason: 'Rekvizitlar mos kelmadi' },
+    {
+      id: 'po-1',
+      amountUzs: 400_000,
+      status: 'paid',
+      accountMasked: '•••• •••• •••• 4821',
+      createdAt: '2026-10-05T09:00:00Z',
+      reviewedAt: '2026-10-07T12:00:00Z',
+      rejectionReason: null,
+    },
+    {
+      id: 'po-2',
+      amountUzs: 150_000,
+      status: 'rejected',
+      accountMasked: '•••• •••• •••• 4821',
+      createdAt: '2026-08-02T09:00:00Z',
+      reviewedAt: '2026-08-03T12:00:00Z',
+      rejectionReason: 'Rekvizitlar mos kelmadi',
+    },
   ];
 
   const load = async (id: string): Promise<ReleaseDetail> => {
@@ -183,12 +379,32 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
       mutate(rid, (r) => ({
         ...r,
         tracks: r.tracks.map((t) =>
-          t.id === tId ? { ...t, lyrics: [{ language: body.language, plainText: body.plainText ?? null, syncedLrc: body.syncedLrc ?? null, lineCount: body.syncedLrc ? body.syncedLrc.split('\n').filter((l) => /^\[\d/.test(l)).length : 0, updatedAt: new Date().toISOString() }] } : t,
+          t.id === tId
+            ? {
+                ...t,
+                lyrics: [
+                  {
+                    language: body.language,
+                    plainText: body.plainText ?? null,
+                    syncedLrc: body.syncedLrc ?? null,
+                    lineCount: body.syncedLrc
+                      ? body.syncedLrc.split('\n').filter((l) => /^\[\d/.test(l)).length
+                      : 0,
+                    updatedAt: new Date().toISOString(),
+                  },
+                ],
+              }
+            : t,
         ),
       })),
     saveSplits: async (rid, tId, splits) => {
       // API kabi: faqat huquq egasining egasi (leybl egasi / artist profili egasi).
-      if (!canEditSplits(mockContext(persona(), false), await load(rid))) return mockError(403, 'SPLIT_OWNER_REQUIRED', 'Only the rights holder owner can change splits');
+      if (!canEditSplits(mockContext(persona(), false), await load(rid)))
+        return mockError(
+          403,
+          'SPLIT_OWNER_REQUIRED',
+          'Only the rights holder owner can change splits',
+        );
       return mutate(rid, (r) => ({
         ...r,
         tracks: r.tracks.map((t) =>
@@ -200,7 +416,15 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
                   holderType: s.holderType,
                   artistId: s.artistId ?? null,
                   labelId: s.labelId ?? null,
-                  holderName: s.holderType === 'label' ? (s.labelId === LABEL.id ? LABEL.name : s.labelId === LABEL_SHARQ.id ? LABEL_SHARQ.name : (r.publisherLabel?.name ?? '')) : (t.credits.find((c) => c.artistId === s.artistId)?.name ?? r.primaryArtist.name),
+                  holderName:
+                    s.holderType === 'label'
+                      ? s.labelId === LABEL.id
+                        ? LABEL.name
+                        : s.labelId === LABEL_SHARQ.id
+                          ? LABEL_SHARQ.name
+                          : (r.publisherLabel?.name ?? '')
+                      : (t.credits.find((c) => c.artistId === s.artistId)?.name ??
+                        r.primaryArtist.name),
                   shareBps: s.shareBps,
                   validFrom: new Date().toISOString(),
                 })),
@@ -209,19 +433,49 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
         ),
       }));
     },
-    setAvailability: (rid, body) => mutate(rid, (r) => ({ ...r, availability: body ? { mode: body.mode, territories: body.territories, startsAt: body.startsAt ?? null, endsAt: body.endsAt ?? null } : null })),
+    setAvailability: (rid, body) =>
+      mutate(rid, (r) => ({
+        ...r,
+        availability: body
+          ? {
+              mode: body.mode,
+              territories: body.territories,
+              startsAt: body.startsAt ?? null,
+              endsAt: body.endsAt ?? null,
+            }
+          : null,
+      })),
     revisions: async (rid) => mockDelay(revisions.get(rid) ?? []),
     createAlbumRevision: async (rid) => {
       const list = revisions.get(rid) ?? [];
-      const rev: Revision = { id: `${rid.slice(0, 30)}r${list.length}`, entityType: 'album', entityId: rid, revision: list.length + 1, status: 'pending_review', moderationItemId: null, createdAt: new Date().toISOString() };
+      const rev: Revision = {
+        id: `${rid.slice(0, 30)}r${list.length}`,
+        entityType: 'album',
+        entityId: rid,
+        revision: list.length + 1,
+        status: 'pending_review',
+        moderationItemId: null,
+        createdAt: new Date().toISOString(),
+      };
       revisions.set(rid, [rev, ...list]);
-      await mutate(rid, (r) => ({ ...r, pendingRevision: { id: rev.id, status: rev.status, createdAt: rev.createdAt } }));
+      await mutate(rid, (r) => ({
+        ...r,
+        pendingRevision: { id: rev.id, status: rev.status, createdAt: rev.createdAt },
+      }));
       return mockDelay(rev, 300);
     },
     createTrackRevision: async (tId) => {
       const rid = [...releases.values()].find((r) => r.tracks.some((t) => t.id === tId))?.id ?? '';
       const list = revisions.get(rid) ?? [];
-      const rev: Revision = { id: `${tId.slice(0, 30)}t${list.length}`, entityType: 'track', entityId: tId, revision: list.length + 1, status: 'pending_review', moderationItemId: null, createdAt: new Date().toISOString() };
+      const rev: Revision = {
+        id: `${tId.slice(0, 30)}t${list.length}`,
+        entityType: 'track',
+        entityId: tId,
+        revision: list.length + 1,
+        status: 'pending_review',
+        moderationItemId: null,
+        createdAt: new Date().toISOString(),
+      };
       revisions.set(rid, [rev, ...list]);
       return mockDelay(rev, 300);
     },
@@ -245,11 +499,13 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
     sentInvitations: async () => mockDelay(sent.map((s) => ({ ...s }))),
     revokeInvitation: async (id) => {
       const s = sent.find((x) => x.id === id);
-      if (!s || s.status !== 'pending') return mockError(409, 'INVITATION_NOT_PENDING', 'Not pending');
+      if (!s || s.status !== 'pending')
+        return mockError(409, 'INVITATION_NOT_PENDING', 'Not pending');
       (s as { status: string }).status = 'revoked';
       return mockDelay(undefined, 300);
     },
-    labelProfile: async () => mockDelay({ ...label, role: persona() === 'label_viewer' ? 'viewer' : 'owner' }),
+    labelProfile: async () =>
+      mockDelay({ ...label, role: persona() === 'label_viewer' ? 'viewer' : 'owner' }),
     updateLabelProfile: async (body) => {
       label = {
         ...label,
@@ -268,39 +524,116 @@ export function mockGapsApi(persona: () => Persona): StudioGapsApi {
 
     applications: async () => {
       const apps: StudioApplication[] =
-        persona() === 'pending' ? [{ id: mid(900), kind: 'artist', status: 'in_review', submittedAt: '2026-12-19T11:20:00Z', rejectionReason: null, summary: {}, documentCount: 1, artistId: null, labelId: null, createdAt: '2026-12-19T11:20:00Z' }] : [];
+        persona() === 'pending'
+          ? [
+              {
+                id: mid(900),
+                kind: 'artist',
+                status: 'in_review',
+                submittedAt: '2026-12-19T11:20:00Z',
+                rejectionReason: null,
+                summary: {},
+                documentCount: 1,
+                artistId: null,
+                labelId: null,
+                createdAt: '2026-12-19T11:20:00Z',
+              },
+            ]
+          : [];
       return mockDelay(apps);
     },
     resubmitApplication: async (id) =>
-      mockDelay<StudioApplication>({ id, kind: 'artist', status: 'submitted', submittedAt: new Date().toISOString(), rejectionReason: null, summary: {}, documentCount: 1, artistId: null, labelId: null, createdAt: new Date().toISOString() }, 700),
+      mockDelay<StudioApplication>(
+        {
+          id,
+          kind: 'artist',
+          status: 'submitted',
+          submittedAt: new Date().toISOString(),
+          rejectionReason: null,
+          summary: {},
+          documentCount: 1,
+          artistId: null,
+          labelId: null,
+          createdAt: new Date().toISOString(),
+        },
+        700,
+      ),
     claimableArtists: async (q) => {
       const all = [
         { id: mid(801), name: 'Yulduz Usmonova (arxiv)', avatarUrl: null, trackCount: 34 },
         { id: mid(802), name: 'Shahzoda Band', avatarUrl: null, trackCount: 12 },
         { id: mid(803), name: 'Javlon Tursunov', avatarUrl: null, trackCount: 3 },
       ];
-      return mockDelay(all.filter((a) => a.name.toLowerCase().includes(q.toLowerCase())), 300);
+      return mockDelay(
+        all.filter((a) => a.name.toLowerCase().includes(q.toLowerCase())),
+        300,
+      );
     },
     claims: async () => mockDelay([...claims]),
     createClaim: async (body) => {
-      if (claims.some((c) => c.artistId === body.artistId && c.status === 'pending')) return mockError(409, 'CLAIM_EXISTS', 'Exists');
-      const c: ArtistClaim = { id: mid(700 + claims.length), artistId: body.artistId, artistName: body.artistId === mid(803) ? 'Javlon Tursunov' : body.artistId === mid(802) ? 'Shahzoda Band' : 'Yulduz Usmonova (arxiv)', status: 'pending', createdAt: new Date().toISOString(), decisionNote: null };
+      if (claims.some((c) => c.artistId === body.artistId && c.status === 'pending'))
+        return mockError(409, 'CLAIM_EXISTS', 'Exists');
+      const c: ArtistClaim = {
+        id: mid(700 + claims.length),
+        artistId: body.artistId,
+        artistName:
+          body.artistId === mid(803)
+            ? 'Javlon Tursunov'
+            : body.artistId === mid(802)
+              ? 'Shahzoda Band'
+              : 'Yulduz Usmonova (arxiv)',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        decisionNote: null,
+      };
       claims.unshift(c);
       return mockDelay(c, 600);
     },
 
-    payoutBalance: async () => mockDelay(persona() === 'artist' || persona() === 'label_owner' ? { ...balance } : { ...balance, availableUzs: 0, heldUzs: 0 }),
+    payoutBalance: async () =>
+      mockDelay(
+        persona() === 'artist' || persona() === 'label_owner'
+          ? { ...balance }
+          : { ...balance, availableUzs: 0, heldUzs: 0 },
+      ),
     payoutRequests: async () => mockDelay([...payouts]),
     requestPayout: async (amountUzs) => {
-      if (amountUzs < balance.minPayoutUzs) return mockError(400, 'PAYOUT_BELOW_MINIMUM', 'Below minimum');
-      if (amountUzs > balance.availableUzs) return mockError(400, 'INSUFFICIENT_BALANCE', 'Insufficient');
-      balance = { ...balance, availableUzs: balance.availableUzs - amountUzs, pendingPayoutUzs: balance.pendingPayoutUzs + amountUzs };
-      const pr: PayoutRequestInfo = { id: `po-${Date.now()}`, amountUzs, status: 'pending', accountMasked: '•••• •••• •••• 4821', createdAt: new Date().toISOString(), reviewedAt: null, rejectionReason: null };
+      if (amountUzs < balance.minPayoutUzs)
+        return mockError(400, 'PAYOUT_BELOW_MINIMUM', 'Below minimum');
+      if (amountUzs > balance.availableUzs)
+        return mockError(400, 'INSUFFICIENT_BALANCE', 'Insufficient');
+      balance = {
+        ...balance,
+        availableUzs: balance.availableUzs - amountUzs,
+        pendingPayoutUzs: balance.pendingPayoutUzs + amountUzs,
+      };
+      const pr: PayoutRequestInfo = {
+        id: `po-${Date.now()}`,
+        amountUzs,
+        status: 'pending',
+        accountMasked: '•••• •••• •••• 4821',
+        createdAt: new Date().toISOString(),
+        reviewedAt: null,
+        rejectionReason: null,
+      };
       payouts.unshift(pr);
       return mockDelay(pr, 600);
     },
 
     moderateComment: async (id, action) =>
-      mockDelay({ id, trackId: '', trackTitle: '', authorName: '', authorAvatarUrl: null, body: '', createdAt: new Date().toISOString(), likes: 0, reply: null, status: action === 'hide' ? 'hidden' : 'visible', isPinned: action === 'pin', replyCount: 0 } as never),
+      mockDelay({
+        id,
+        trackId: '',
+        trackTitle: '',
+        authorName: '',
+        authorAvatarUrl: null,
+        body: '',
+        createdAt: new Date().toISOString(),
+        likes: 0,
+        reply: null,
+        status: action === 'hide' ? 'hidden' : 'visible',
+        isPinned: action === 'pin',
+        replyCount: 0,
+      } as never),
   };
 }

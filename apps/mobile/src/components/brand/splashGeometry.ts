@@ -25,7 +25,12 @@ export const splashMark = {
 };
 
 /** Katta yozuv: kanvas 340×53 (1x px); harflar (chapdan o'ngga) va oltin ʻ — kanvasdagi to'rtburchaklari. */
-export const splashWordmark: { width: number; height: number; letters: SplashPart[]; tick: SplashPart } = {
+export const splashWordmark: {
+  width: number;
+  height: number;
+  letters: SplashPart[];
+  tick: SplashPart;
+} = {
   width: 340,
   height: 53,
   letters: [

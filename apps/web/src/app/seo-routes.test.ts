@@ -25,10 +25,14 @@ describe('robots.txt / sitemap.xml', () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.zornavo.test');
     vi.stubEnv('NEXT_PUBLIC_USE_MOCKS', 'false');
     vi.stubEnv('USE_MOCKS', 'false');
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ guest_access_web: false }), { status: 200 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ guest_access_web: false }), { status: 200 })),
+    );
     const urls = (await sitemap()).map((i) => new URL(i.url).pathname);
     expect(urls).toEqual(expect.arrayContaining(['/terms', '/privacy']));
-    for (const p of ['/', '/charts', '/search', '/genres', '/premium']) expect(urls).not.toContain(p);
+    for (const p of ['/', '/charts', '/search', '/genres', '/premium'])
+      expect(urls).not.toContain(p);
   });
 
   it('sitemap: har sahifa x-default + 4 til manzili, har birida 5 ta hreflang (xhtml:link)', async () => {
@@ -57,12 +61,16 @@ describe('robots.txt / sitemap.xml', () => {
     const xml = resolveSitemap(await sitemap());
     expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
     const site = new URL((await sitemap())[0]!.url).origin;
-    expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="uz-Cyrl" href="${site}/terms?lang=uz-Cyrl" />`);
-    expect(xml).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${site}/terms" />`);
+    expect(xml).toContain(
+      `<xhtml:link rel="alternate" hreflang="uz-Cyrl" href="${site}/terms?lang=uz-Cyrl" />`,
+    );
+    expect(xml).toContain(
+      `<xhtml:link rel="alternate" hreflang="x-default" href="${site}/terms" />`,
+    );
     expect(xml).toContain(`<loc>${site}/terms?lang=en</loc>`);
   });
 
-  it('sitemap: mutlaq URL, shaxsiy sahifa yo\'q, har biri mavjud sahifa', async () => {
+  it("sitemap: mutlaq URL, shaxsiy sahifa yo'q, har biri mavjud sahifa", async () => {
     const items = await sitemap();
     expect(items.length).toBe(SITEMAP_PATHS.length * 5);
     for (const it of items) expect(it.url).toMatch(/^https?:\/\//);
@@ -70,7 +78,9 @@ describe('robots.txt / sitemap.xml', () => {
       expect(PRIVATE_PATHS.some((p) => path.startsWith(p))).toBe(false);
       const dir = join(__dirname, '(main)', path === '/' ? '' : path);
       const billing = join(__dirname, '(billing)', path);
-      expect(existsSync(join(dir, 'page.tsx')) || existsSync(join(billing, 'page.tsx')), path).toBe(true);
+      expect(existsSync(join(dir, 'page.tsx')) || existsSync(join(billing, 'page.tsx')), path).toBe(
+        true,
+      );
     }
   });
 });

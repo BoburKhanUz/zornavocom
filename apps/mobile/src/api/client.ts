@@ -1,4 +1,13 @@
-import { authResultSchema, authTokensSchema, errorCodeOf, LOGIN_REQUIRED_CODE, runWithRetry, type AuthTokens, type HttpRetryOptions, type RetryGiveUpInfo } from '@zornavo/shared';
+import {
+  authResultSchema,
+  authTokensSchema,
+  errorCodeOf,
+  LOGIN_REQUIRED_CODE,
+  runWithRetry,
+  type AuthTokens,
+  type HttpRetryOptions,
+  type RetryGiveUpInfo,
+} from '@zornavo/shared';
 import type { ZodType } from 'zod';
 import { shouldSignalMfa } from '../auth/mfa';
 import { ApiError, ERROR_CODES } from './errors';
@@ -126,7 +135,9 @@ export function createApiClient(opts: ApiClientOptions) {
         const err = ApiError.from(res.status, res.body);
         // Tarmoq/server xatosida sessiyani o'chirmaymiz — keyinroq qayta urinish mumkin.
         if (res.status >= 500) throw err;
-        await endSession(err.code === ERROR_CODES.refreshReused ? 'refresh_reused' : 'refresh_failed');
+        await endSession(
+          err.code === ERROR_CODES.refreshReused ? 'refresh_reused' : 'refresh_failed',
+        );
         return null;
       } finally {
         refreshing = null;
@@ -142,15 +153,28 @@ export function createApiClient(opts: ApiClientOptions) {
     return tokens;
   }
 
-  async function send(method: HttpMethod, path: string, o: RequestOptions<unknown>, token: string | null) {
-    const headers: Record<string, string> = { Accept: 'application/json', ...(await opts.defaultHeaders?.()), ...o.headers };
+  async function send(
+    method: HttpMethod,
+    path: string,
+    o: RequestOptions<unknown>,
+    token: string | null,
+  ) {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      ...(await opts.defaultHeaders?.()),
+      ...o.headers,
+    };
     if (o.body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
     try {
       // 503 OVERLOADED / 429 Retry-After: faqat idempotent so'rovlar takrorlanadi (@zornavo/shared http-retry).
       return await runWithRetry(
         () => opts.transport({ method, path, body: o.body, headers }),
-        (res) => ({ status: res.status, code: errorCodeOf(res.body), retryAfter: res.retryAfter ?? null }),
+        (res) => ({
+          status: res.status,
+          code: errorCodeOf(res.body),
+          retryAfter: res.retryAfter ?? null,
+        }),
         { ...opts.retry, method, headers, idempotent: o.idempotent, onGiveUp: opts.onOverloaded },
       );
     } catch (e) {
@@ -159,10 +183,15 @@ export function createApiClient(opts: ApiClientOptions) {
     }
   }
 
-  async function request<T = unknown>(method: HttpMethod, path: string, o: RequestOptions<T> = {}): Promise<T> {
+  async function request<T = unknown>(
+    method: HttpMethod,
+    path: string,
+    o: RequestOptions<T> = {},
+  ): Promise<T> {
     const mode = o.auth ?? 'optional';
     let tokens = mode === 'none' ? null : await validTokens();
-    if (mode === 'required' && !tokens) throw new ApiError(401, ERROR_CODES.unauthorized, 'Login required');
+    if (mode === 'required' && !tokens)
+      throw new ApiError(401, ERROR_CODES.unauthorized, 'Login required');
 
     let res = await send(method, path, o, tokens?.accessToken ?? null);
 
@@ -185,8 +214,10 @@ export function createApiClient(opts: ApiClientOptions) {
   return {
     request,
     get: <T>(path: string, o?: RequestOptions<T>) => request<T>('GET', path, o),
-    post: <T>(path: string, body?: unknown, o?: RequestOptions<T>) => request<T>('POST', path, { ...o, body }),
-    patch: <T>(path: string, body?: unknown, o?: RequestOptions<T>) => request<T>('PATCH', path, { ...o, body }),
+    post: <T>(path: string, body?: unknown, o?: RequestOptions<T>) =>
+      request<T>('POST', path, { ...o, body }),
+    patch: <T>(path: string, body?: unknown, o?: RequestOptions<T>) =>
+      request<T>('PATCH', path, { ...o, body }),
     del: <T>(path: string, o?: RequestOptions<T>) => request<T>('DELETE', path, o),
     /**
      * JSON bo'lmagan so'rovlar uchun (masalan HLS AES kaliti `GET /media/keys/:id` — binar): yangilangan bearer
@@ -204,7 +235,12 @@ export function createApiClient(opts: ApiClientOptions) {
     async logout() {
       const tokens = await opts.tokenStore.get();
       if (tokens) {
-        await send('POST', '/auth/logout', { body: { refreshToken: tokens.refreshToken } }, tokens.accessToken).catch(() => undefined);
+        await send(
+          'POST',
+          '/auth/logout',
+          { body: { refreshToken: tokens.refreshToken } },
+          tokens.accessToken,
+        ).catch(() => undefined);
       }
       await endSession('logout');
     },

@@ -1,4 +1,11 @@
-import { createViewTracker, isAllowedEmbedUrl, recommendedRingtoneFormat, ringtoneShareType, safeFileName, viewThresholdSec } from '@/lib/media';
+import {
+  createViewTracker,
+  isAllowedEmbedUrl,
+  recommendedRingtoneFormat,
+  ringtoneShareType,
+  safeFileName,
+  viewThresholdSec,
+} from '@/lib/media';
 
 describe('kliplar va ringtonlar yordamchilari', () => {
   it('iOS — m4r, Android — mp3', () => {
@@ -31,7 +38,9 @@ describe('kliplar va ringtonlar yordamchilari', () => {
     expect(tr.watchedSec).toBe(13);
   });
   it('faqat youtube-nocookie embed', () => {
-    expect(isAllowedEmbedUrl('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1')).toBe(true);
+    expect(isAllowedEmbedUrl('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1')).toBe(
+      true,
+    );
     expect(isAllowedEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(false);
     expect(isAllowedEmbedUrl('https://evil.example/embed/')).toBe(false);
   });

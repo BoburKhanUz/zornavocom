@@ -14,7 +14,8 @@ import { MetricsService } from './metrics.service';
  * bo'lsa (productionda majburiy) `Authorization: Bearer <token>` talab qilinadi — aks holda 404.
  */
 export function assertInternalAccess(req: FastifyRequest, config: AppConfig): void {
-  if (req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'] || req.headers['x-real-ip']) throw Errors.notFound();
+  if (req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'] || req.headers['x-real-ip'])
+    throw Errors.notFound();
   const token = config.get('METRICS_TOKEN');
   if (token) {
     const auth = req.headers.authorization ?? '';

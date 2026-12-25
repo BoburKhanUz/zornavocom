@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { confirmStepUpSms, login, logSize, newPage, resetOtpLimits, totp, verifyPayoutAccounts, waitOtp } from './helpers';
+import {
+  confirmStepUpSms,
+  login,
+  logSize,
+  newPage,
+  resetOtpLimits,
+  totp,
+  verifyPayoutAccounts,
+  waitOtp,
+} from './helpers';
 
 /**
  * W21: haqiqiy API bilan — shartnomani SMS kod bilan imzolash, 2FA (TOTP) yoqish, to'lov rekvizitlarini kiritish
@@ -7,19 +16,26 @@ import { confirmStepUpSms, login, logSize, newPage, resetOtpLimits, totp, verify
  */
 const PHONE = { contract: '901110004', totp: '901110005', payout: '901110006' };
 
-test('shartnoma: oxirigacha oʻqish → rozilik belgisi → SMS kod → imzolandi', async ({ browser }) => {
+test('shartnoma: oxirigacha oʻqish → rozilik belgisi → SMS kod → imzolandi', async ({
+  browser,
+}) => {
   const page = await newPage(browser);
   await login(page, PHONE.contract, 'artist');
   await page.goto('/contracts');
   await expect(page.getByRole('heading', { name: 'Awaiting signature' })).toBeVisible();
   const pending = page.getByRole('region', { name: 'Awaiting signature' });
-  await expect(pending.getByRole('heading', { name: /Distribution agreement|Tarqatish shartnomasi/ })).toBeVisible();
+  await expect(
+    pending.getByRole('heading', { name: /Distribution agreement|Tarqatish shartnomasi/ }),
+  ).toBeVisible();
 
   // Rozilik belgisisiz kod yuborib bo'lmaydi.
   const send = page.getByRole('button', { name: 'Send SMS code' });
   await expect(send).toBeDisabled();
   // Matnni oxirigacha aylantirish (qisqa matn — darhol "o'qilgan").
-  await page.getByLabel(/Distribution agreement|Tarqatish shartnomasi/).first().evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page
+    .getByLabel(/Distribution agreement|Tarqatish shartnomasi/)
+    .first()
+    .evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await page.getByRole('checkbox').first().check();
   await expect(send).toBeEnabled();
 
@@ -31,7 +47,9 @@ test('shartnoma: oxirigacha oʻqish → rozilik belgisi → SMS kod → imzoland
   // Avval noto'g'ri kod — xato ko'rsatiladi, imzo yo'q.
   const wrong = code === '000000' ? '111111' : '000000';
   await page.locator('input[autocomplete="one-time-code"]').fill(wrong);
-  await expect(page.getByRole('alert').filter({ hasText: /Invalid or expired code/ })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: /Invalid or expired code/ }),
+  ).toBeVisible();
   await page.locator('input[autocomplete="one-time-code"]').fill(code);
   await expect(page.getByText('Contract signed')).toBeVisible({ timeout: 20_000 });
 
@@ -41,7 +59,9 @@ test('shartnoma: oxirigacha oʻqish → rozilik belgisi → SMS kod → imzoland
   await page.context().close();
 });
 
-test('2FA: yoqish → kalit boʻyicha TOTP kod → zaxira kodlar; keyingi kirishda TOTP soʻraladi', async ({ browser }) => {
+test('2FA: yoqish → kalit boʻyicha TOTP kod → zaxira kodlar; keyingi kirishda TOTP soʻraladi', async ({
+  browser,
+}) => {
   const page = await newPage(browser);
   await login(page, PHONE.totp, 'artist');
   await page.goto('/settings');
@@ -49,7 +69,13 @@ test('2FA: yoqish → kalit boʻyicha TOTP kod → zaxira kodlar; keyingi kirish
   await expect(page.getByText('Off').first()).toBeVisible();
   await page.getByRole('button', { name: 'Turn on' }).first().click();
 
-  const secret = (await page.locator('code').filter({ hasText: /^[A-Z2-7]{16,}$/ }).first().innerText()).trim();
+  const secret = (
+    await page
+      .locator('code')
+      .filter({ hasText: /^[A-Z2-7]{16,}$/ })
+      .first()
+      .innerText()
+  ).trim();
   expect(secret).toMatch(/^[A-Z2-7]+$/);
   await expect(page.getByAltText('QR')).toBeVisible();
   // Noto'g'ri kod — rad etiladi.
@@ -88,21 +114,33 @@ test('2FA: yoqish → kalit boʻyicha TOTP kod → zaxira kodlar; keyingi kirish
   await again.context().close();
 });
 
-test('rekvizitlar (step-up SMS) → chiqarib olish soʻrovi: minimal summa tekshiruvi va muvaffaqiyatli soʻrov', async ({ browser }) => {
+test('rekvizitlar (step-up SMS) → chiqarib olish soʻrovi: minimal summa tekshiruvi va muvaffaqiyatli soʻrov', async ({
+  browser,
+}) => {
   const page = await newPage(browser);
   await login(page, PHONE.payout, 'artist');
 
   // 1) Rekvizitlar: noto'g'ri qiymatlar — tarjima qilingan xato kodlari; keyin to'g'ri — "Under review".
   await page.goto('/settings?tab=payout');
-  await page.getByRole('tab', { name: 'Payout details' }).click().catch(() => undefined);
+  await page
+    .getByRole('tab', { name: 'Payout details' })
+    .click()
+    .catch(() => undefined);
   await expect(page.getByText('No payout details yet')).toBeVisible();
-  await confirmStepUpSms(page, () => page.getByRole('button', { name: /Add details|Change/ }).first().click());
+  await confirmStepUpSms(page, () =>
+    page
+      .getByRole('button', { name: /Add details|Change/ })
+      .first()
+      .click(),
+  );
   await page.getByLabel('Account holder').fill('Dilnoza Karimova');
   await page.getByLabel('Bank name').fill('Kapitalbank');
   await page.getByLabel('Account or card number').fill('1234');
   await page.getByLabel(/MFO/).fill('12');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Enter a 20-digit account number or a 16-digit card number')).toBeVisible();
+  await expect(
+    page.getByText('Enter a 20-digit account number or a 16-digit card number'),
+  ).toBeVisible();
   await expect(page.getByText('Bank code (MFO) must be 5 digits')).toBeVisible();
   await page.getByLabel('Account or card number').fill('20208000900123456789');
   await page.getByLabel(/MFO/).fill('01158');
@@ -122,7 +160,10 @@ test('rekvizitlar (step-up SMS) → chiqarib olish soʻrovi: minimal summa teksh
   const block = card.getByTestId('payout-block');
   await expect(block).toHaveAttribute('data-reason', 'accountPending');
   await expect(block.getByText('Your payout details are being verified')).toBeVisible();
-  await expect(block.getByRole('link', { name: 'View payout details' })).toHaveAttribute('href', '/settings?tab=payout');
+  await expect(block.getByRole('link', { name: 'View payout details' })).toHaveAttribute(
+    'href',
+    '/settings?tab=payout',
+  );
   await expect(card.getByLabel('Amount')).toHaveCount(0);
 
   // 3) Admin rekvizitni tasdiqladi → chiqarib olish: balans (urug' — 500 000) va minimal summa (settings) API'dan.

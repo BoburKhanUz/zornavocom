@@ -3,14 +3,24 @@ import { StyleSheet, View } from 'react-native';
 
 // react-dom — RN web'ning o'z bog'liqligi (tur paketi o'rnatilmagan): faqat kerakli funksiya turi.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { createPortal } = require('react-dom') as { createPortal(children: ReactNode, container: Element): ReactNode };
+const { createPortal } = require('react-dom') as {
+  createPortal(children: ReactNode, container: Element): ReactNode;
+};
 
 /**
  * Pastki panel qatlami (web): `document.body` ga portal. RN web `Modal`ining tashqi konteyneri bosishlarni doim ushlaydi,
  * shuning uchun yopilish animatsiyasi davomida (~200 ms) ostidagi tugmalar ishlamasdi (masalan, panelni yopib darhol
  * profil → "Audio sifati" bosilsa hech narsa ochilmasdi). Bu yerda `interactive=false` bo'lsa qatlam `pointer-events: none`.
  */
-export function SheetPortal({ interactive, onRequestClose, children }: { interactive: boolean; onRequestClose: () => void; children: ReactNode }) {
+export function SheetPortal({
+  interactive,
+  onRequestClose,
+  children,
+}: {
+  interactive: boolean;
+  onRequestClose: () => void;
+  children: ReactNode;
+}) {
   useEffect(() => {
     if (!interactive) return;
     const onKey = (e: KeyboardEvent) => {
@@ -24,7 +34,12 @@ export function SheetPortal({ interactive, onRequestClose, children }: { interac
   }, [interactive, onRequestClose]);
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <View style={styles.layer} pointerEvents={interactive ? 'auto' : 'none'} aria-modal={interactive} role={interactive ? 'dialog' : undefined}>
+    <View
+      style={styles.layer}
+      pointerEvents={interactive ? 'auto' : 'none'}
+      aria-modal={interactive}
+      role={interactive ? 'dialog' : undefined}
+    >
       {children}
     </View>,
     document.body,

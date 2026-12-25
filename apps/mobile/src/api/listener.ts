@@ -19,7 +19,10 @@ import { z } from 'zod';
 import { client } from './index';
 
 /** Tarix sahifasi (keyset): `{ items, nextCursor }`. */
-const historyPageSchema = z.object({ items: z.array(clientHistoryItemSchema), nextCursor: z.string().nullable().default(null) });
+const historyPageSchema = z.object({
+  items: z.array(clientHistoryItemSchema),
+  nextCursor: z.string().nullable().default(null),
+});
 
 export interface FlagsQuery {
   platform?: 'ios' | 'android' | 'web';
@@ -42,18 +45,33 @@ const qs = (o: Record<string, string | undefined>) => {
 export const listenerApi = {
   /** `?skip=1` — foydalanuvchi oldingi trekni o'tkazib yubordi: server bepul tarif limitini hisoblaydi (429 `SKIP_LIMIT_REACHED`). */
   stream: (trackId: string, opts: { skip?: boolean } = {}) =>
-    client.get(`${EP.stream(trackId)}${opts.skip ? '?skip=1' : ''}`, { auth: 'required', schema: clientStreamInfoSchema }),
-  entitlements: () => client.get('/player/entitlements', { auth: 'required', schema: playerEntitlementsSchema }),
+    client.get(`${EP.stream(trackId)}${opts.skip ? '?skip=1' : ''}`, {
+      auth: 'required',
+      schema: clientStreamInfoSchema,
+    }),
+  entitlements: () =>
+    client.get('/player/entitlements', { auth: 'required', schema: playerEntitlementsSchema }),
   /** Offline navbatdagi tinglashlar paketi (≤ 200), `clientEventId` bilan idempotent. */
-  recordPlays: (events: ClientQueuedPlay[]) => client.post(EP.plays, { events }, { auth: 'required', schema: clientPlayIngestResultSchema }),
+  recordPlays: (events: ClientQueuedPlay[]) =>
+    client.post(EP.plays, { events }, { auth: 'required', schema: clientPlayIngestResultSchema }),
   history: (cursor?: string | null) =>
-    client.get(`${EP.history}${qs({ cursor: cursor ?? undefined, limit: '50' })}`, { auth: 'required', schema: historyPageSchema }),
-  clearHistory: () => client.del(EP.history, { auth: 'required', schema: clearHistoryResultSchema }),
-  followedArtists: () => client.get(EP.followedArtists, { auth: 'required', schema: clientListOf(artistSummarySchema) }),
+    client.get(`${EP.history}${qs({ cursor: cursor ?? undefined, limit: '50' })}`, {
+      auth: 'required',
+      schema: historyPageSchema,
+    }),
+  clearHistory: () =>
+    client.del(EP.history, { auth: 'required', schema: clearHistoryResultSchema }),
+  followedArtists: () =>
+    client.get(EP.followedArtists, { auth: 'required', schema: clientListOf(artistSummarySchema) }),
   chart: (period: ClientChartPeriod) => client.get(EP.chart(period), { schema: clientChartSchema }),
   genre: (id: string) => client.get(EP.genre(id), { schema: clientGenreDetailSchema }),
-  flags: (q: FlagsQuery) => client.get(`/flags${qs({ ...q })}`, { auth: 'optional', schema: clientFlagsSchema }),
-  publicSettings: () => client.get('/settings/public', { auth: 'none', schema: clientPublicSettingsSchema }),
+  flags: (q: FlagsQuery) =>
+    client.get(`/flags${qs({ ...q })}`, { auth: 'optional', schema: clientFlagsSchema }),
+  publicSettings: () =>
+    client.get('/settings/public', { auth: 'none', schema: clientPublicSettingsSchema }),
   appVersion: (platform: 'ios' | 'android', version: string) =>
-    client.get(`/app-version${qs({ platform, version })}`, { auth: 'none', schema: clientAppVersionGateSchema }),
+    client.get(`/app-version${qs({ platform, version })}`, {
+      auth: 'none',
+      schema: clientAppVersionGateSchema,
+    }),
 };

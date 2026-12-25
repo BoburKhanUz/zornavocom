@@ -1,7 +1,12 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AdminPermission, Role } from '@zornavo/shared';
-import { PERMISSIONS_KEY, REQUIRE_MFA_KEY, ROLES_KEY, STEP_UP_KEY } from '../../common/decorators/auth.decorators';
+import {
+  PERMISSIONS_KEY,
+  REQUIRE_MFA_KEY,
+  ROLES_KEY,
+  STEP_UP_KEY,
+} from '../../common/decorators/auth.decorators';
 import { Errors } from '../../common/errors/app-exception';
 import { isStaff, STAFF_ROLE, type AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -28,8 +33,14 @@ export class RolesGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const targets = [context.getHandler(), context.getClass()];
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES_KEY, targets);
-    const perms = this.reflector.getAllAndOverride<AdminPermission[] | undefined>(PERMISSIONS_KEY, targets);
-    const requireMfa = this.reflector.getAllAndOverride<boolean | undefined>(REQUIRE_MFA_KEY, targets);
+    const perms = this.reflector.getAllAndOverride<AdminPermission[] | undefined>(
+      PERMISSIONS_KEY,
+      targets,
+    );
+    const requireMfa = this.reflector.getAllAndOverride<boolean | undefined>(
+      REQUIRE_MFA_KEY,
+      targets,
+    );
     const stepUp = this.reflector.getAllAndOverride<number | undefined>(STEP_UP_KEY, targets);
     if (!roles?.length && !perms?.length && !requireMfa && stepUp === undefined) return true;
 
@@ -50,11 +61,17 @@ export class RolesGuard implements CanActivate {
     if (stepUp !== undefined) {
       const session = await this.prisma.session.findUnique({
         where: { id: user.sessionId },
-        select: { reauthenticatedAt: true, mfaVerifiedAt: true, user: { select: { mfaEnabled: true } } },
+        select: {
+          reauthenticatedAt: true,
+          mfaVerifiedAt: true,
+          user: { select: { mfaEnabled: true } },
+        },
       });
       // 2FA yoqilgan foydalanuvchi uchun step-up marshrutlari 2FA tasdiqlangan sessiyani ham talab qiladi
       // (holat DB'dan: JWT'dagi belgi step-up'dan keyin yangilanmagan bo'lishi mumkin).
-      const mfaFresh = Boolean(session?.mfaVerifiedAt && Date.now() - session.mfaVerifiedAt.getTime() < MFA_VALIDITY_MS);
+      const mfaFresh = Boolean(
+        session?.mfaVerifiedAt && Date.now() - session.mfaVerifiedAt.getTime() < MFA_VALIDITY_MS,
+      );
       if ((session?.user.mfaEnabled || user.mfaEnabled) && !mfaFresh && !user.mfa) {
         throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
       }

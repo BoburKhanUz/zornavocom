@@ -1,7 +1,13 @@
 /**
  * Mock kliplar va ringtonlar (USE_MOCKS — demo/skrinshot). Treklar va artistlar `data.ts` dan.
  */
-import type { RingtoneSummary, VideoAd, VideoDetail, VideoSummary, VideoType } from '@zornavo/shared';
+import type {
+  RingtoneSummary,
+  VideoAd,
+  VideoDetail,
+  VideoSummary,
+  VideoType,
+} from '@zornavo/shared';
 import { TRACKS, mockId } from './data';
 
 interface RawVideo {
@@ -17,11 +23,61 @@ interface RawVideo {
 }
 
 const RAW_VIDEOS: RawVideo[] = [
-  { n: 1, title: "Yomgʻir (Official Video)", track: 2, type: 'music_video', source: 'upload', sec: 201, views: 1_284_000, date: '2026-11-20', description: 'Rasmiy klip. Toshkent, 2026.' },
-  { n: 2, title: 'Ona (Lyric Video)', track: 1, type: 'lyric_video', source: 'upload', sec: 222, views: 642_500, date: '2026-12-14', description: null },
-  { n: 3, title: 'Malikam — jonli ijro', track: 3, type: 'live', source: 'youtube', sec: null, views: 318_900, date: '2026-10-02', description: 'Konsert zalidagi jonli ijro.' },
-  { n: 4, title: "Qizaloq — sahna ortidan", track: 11, type: 'behind_the_scenes', source: 'upload', sec: 284, views: 96_300, date: '2026-11-28', description: null },
-  { n: 5, title: 'Sevgi (Visualizer)', track: 13, type: 'visualizer', source: 'upload', sec: 189, views: 44_100, date: '2026-12-01', description: null },
+  {
+    n: 1,
+    title: 'Yomgʻir (Official Video)',
+    track: 2,
+    type: 'music_video',
+    source: 'upload',
+    sec: 201,
+    views: 1_284_000,
+    date: '2026-11-20',
+    description: 'Rasmiy klip. Toshkent, 2026.',
+  },
+  {
+    n: 2,
+    title: 'Ona (Lyric Video)',
+    track: 1,
+    type: 'lyric_video',
+    source: 'upload',
+    sec: 222,
+    views: 642_500,
+    date: '2026-12-14',
+    description: null,
+  },
+  {
+    n: 3,
+    title: 'Malikam — jonli ijro',
+    track: 3,
+    type: 'live',
+    source: 'youtube',
+    sec: null,
+    views: 318_900,
+    date: '2026-10-02',
+    description: 'Konsert zalidagi jonli ijro.',
+  },
+  {
+    n: 4,
+    title: 'Qizaloq — sahna ortidan',
+    track: 11,
+    type: 'behind_the_scenes',
+    source: 'upload',
+    sec: 284,
+    views: 96_300,
+    date: '2026-11-28',
+    description: null,
+  },
+  {
+    n: 5,
+    title: 'Sevgi (Visualizer)',
+    track: 13,
+    type: 'visualizer',
+    source: 'upload',
+    sec: 189,
+    views: 44_100,
+    date: '2026-12-01',
+    description: null,
+  },
 ];
 
 const trackOf = (n: number) => TRACKS[n - 1]!;
@@ -60,8 +116,8 @@ export function mockVideoDetail(id: string): VideoDetail | null {
 }
 
 const RAW_RINGTONES = [
-  { n: 1, title: "Yomgʻir — naqarot", track: 2, sec: 30, downloads: 12_400 },
-  { n: 2, title: "Yomgʻir (intro)", track: 2, sec: 20, downloads: 3_150 },
+  { n: 1, title: 'Yomgʻir — naqarot', track: 2, sec: 30, downloads: 12_400 },
+  { n: 2, title: 'Yomgʻir (intro)', track: 2, sec: 20, downloads: 3_150 },
   { n: 3, title: 'Ona — naqarot', track: 1, sec: 28, downloads: 8_720 },
   { n: 4, title: 'Malikam', track: 3, sec: 30, downloads: 5_030 },
 ];
@@ -99,7 +155,8 @@ export function mockVideoAd(): VideoAd {
     title: 'ZoʻrNavo Premium',
     body: 'Kliplarni reklamasiz koʻring',
     clickUrl: 'https://zornavo.com/premium',
-    mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    mediaUrl:
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
     durationMs: 15_000,
     skippableAfterMs: 5_000,
   };

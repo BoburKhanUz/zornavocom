@@ -4,7 +4,11 @@ import { VideoView } from '@/components/views/video-view';
 
 type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
   return entityMetadata('video', (await params).id);
 }
 

@@ -1,4 +1,10 @@
-import { clampCrossfadeSec, DEFAULT_LOCALE, isEqPresetId, type EqPresetId, type Locale } from '@zornavo/shared';
+import {
+  clampCrossfadeSec,
+  DEFAULT_LOCALE,
+  isEqPresetId,
+  type EqPresetId,
+  type Locale,
+} from '@zornavo/shared';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { kvStorage } from '@/lib/kvStorage';
@@ -33,14 +39,21 @@ export const SETTINGS_STORE_VERSION = 3;
 
 /** Eski saqlangan holatni joriy versiyaga keltiradi (noma'lum/buzilgan qiymatlar — standart). */
 export function migrateSettings(persisted: unknown, version: number): Partial<SettingsState> {
-  const state = (persisted && typeof persisted === 'object' ? persisted : {}) as Partial<SettingsState>;
+  const state = (
+    persisted && typeof persisted === 'object' ? persisted : {}
+  ) as Partial<SettingsState>;
   let next: Partial<SettingsState> = state;
   // v1 → v2: `hapticsEnabled` qo'shildi (standart — yoqiq).
-  if (version < 2 || typeof next.hapticsEnabled !== 'boolean') next = { ...next, hapticsEnabled: true };
+  if (version < 2 || typeof next.hapticsEnabled !== 'boolean')
+    next = { ...next, hapticsEnabled: true };
   // v2 → v3: `auto` sifat. Avval standart qiymat qat'iy `normal` edi — uni tanlov deb bo'lmaydi, `auto` ga o'tadi
   // (Premium'da endi `high`). Noma'lum qiymat ham `auto`.
   const q = next.audioQuality as unknown;
-  if ((version < 3 && q === 'normal') || !(q === 'auto' || q === 'low' || q === 'normal' || q === 'high')) next = { ...next, audioQuality: 'auto' };
+  if (
+    (version < 3 && q === 'normal') ||
+    !(q === 'auto' || q === 'low' || q === 'normal' || q === 'high')
+  )
+    next = { ...next, audioQuality: 'auto' };
   return next;
 }
 

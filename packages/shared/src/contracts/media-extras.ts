@@ -53,13 +53,33 @@ export type VideoDetail = z.infer<typeof videoDetailSchema>;
 /** Pre-roll reklama (W34, `contracts/video-ads.ts`): server qaror qiladi; null/yo'q — reklamasiz darhol ijro. */
 const playbackAd = videoAdSchema.nullable().default(null);
 export const videoPlaybackSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('hls'), url: z.string().url(), expiresAt: z.string(), adFree: z.boolean(), backgroundPlay: z.boolean(), ad: playbackAd }),
-  z.object({ kind: z.literal('youtube'), youtubeVideoId: z.string(), embedUrl: z.string().url(), adFree: z.boolean(), backgroundPlay: z.boolean(), ad: playbackAd }),
+  z.object({
+    kind: z.literal('hls'),
+    url: z.string().url(),
+    expiresAt: z.string(),
+    adFree: z.boolean(),
+    backgroundPlay: z.boolean(),
+    ad: playbackAd,
+  }),
+  z.object({
+    kind: z.literal('youtube'),
+    youtubeVideoId: z.string(),
+    embedUrl: z.string().url(),
+    adFree: z.boolean(),
+    backgroundPlay: z.boolean(),
+    ad: playbackAd,
+  }),
 ]);
 export type VideoPlayback = z.infer<typeof videoPlaybackSchema>;
 
 /** Ko'rish: `min_play_seconds` (sozlama) dan ko'p ko'rilgan bo'lsa `viewCount` oshadi (soatiga bir marta). */
-export const videoViewSchema = z.object({ watchedSec: z.number().int().min(0).max(24 * 3600) });
+export const videoViewSchema = z.object({
+  watchedSec: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 3600),
+});
 export type VideoViewInput = z.infer<typeof videoViewSchema>;
 export const videoViewResultSchema = z.object({ counted: z.boolean() });
 export type VideoViewResult = z.infer<typeof videoViewResultSchema>;
@@ -70,7 +90,10 @@ export const videoListQuerySchema = z.object({
   type: z.enum(VIDEO_TYPES).optional(),
 });
 export type VideoListQuery = z.infer<typeof videoListQuerySchema>;
-export const videoListSchema = z.object({ items: z.array(videoSummarySchema), total: z.number().int().nonnegative() });
+export const videoListSchema = z.object({
+  items: z.array(videoSummarySchema),
+  total: z.number().int().nonnegative(),
+});
 export type VideoList = z.infer<typeof videoListSchema>;
 
 // =====================================================================
@@ -119,7 +142,8 @@ export type RingtoneDownload = z.infer<typeof ringtoneDownloadSchema>;
 
 /** Tinglovchi endpointlari (web va mobil bir xil yo'llardan foydalanadi). */
 export const MEDIA_EXTRAS_ENDPOINTS = {
-  videos: (q?: { limit?: number; offset?: number }) => `/videos?limit=${q?.limit ?? 20}&offset=${q?.offset ?? 0}`,
+  videos: (q?: { limit?: number; offset?: number }) =>
+    `/videos?limit=${q?.limit ?? 20}&offset=${q?.offset ?? 0}`,
   video: (id: string) => `/videos/${e(id)}`,
   videoPlay: (id: string) => `/videos/${e(id)}/play`,
   videoView: (id: string) => `/videos/${e(id)}/views`,
@@ -140,7 +164,7 @@ const youtubeUrl = z
   .string()
   .trim()
   .max(300)
-  .refine((v) => parseYoutubeId(v) !== null, { message: 'YouTube havolasi noto\'g\'ri' });
+  .refine((v) => parseYoutubeId(v) !== null, { message: "YouTube havolasi noto'g'ri" });
 
 /**
  * Video yaratish: yuklangan fayl (`uploadId`, studio upload kind=video) YOKI YouTube havolasi — bittasi.
@@ -163,7 +187,10 @@ export const studioVideoCreateSchema = z
     thumbnailUploadId: uuid.optional(),
     releaseAt: z.string().datetime({ offset: true }).optional(),
   })
-  .refine((v) => Boolean(v.uploadId) !== Boolean(v.youtubeUrl), { message: 'uploadId yoki youtubeUrl (bittasi)', path: ['uploadId'] });
+  .refine((v) => Boolean(v.uploadId) !== Boolean(v.youtubeUrl), {
+    message: 'uploadId yoki youtubeUrl (bittasi)',
+    path: ['uploadId'],
+  });
 export type StudioVideoCreate = z.infer<typeof studioVideoCreateSchema>;
 
 /** Faqat qoralama (`draft`/`rejected`) tahrirlanadi. `null` — bog'lanishni olib tashlash. */
@@ -183,7 +210,13 @@ export const studioVideoUpdateSchema = z
 export type StudioVideoUpdate = z.infer<typeof studioVideoUpdateSchema>;
 
 /** Fayl qayta ishlash holati: `pending` — kutilmoqda, `processing` — HLS tayyorlanmoqda, `ready`, `failed`. */
-export const MEDIA_PROCESSING_STATES = ['none', 'pending', 'processing', 'ready', 'failed'] as const;
+export const MEDIA_PROCESSING_STATES = [
+  'none',
+  'pending',
+  'processing',
+  'ready',
+  'failed',
+] as const;
 export type MediaProcessingState = (typeof MEDIA_PROCESSING_STATES)[number];
 
 export const studioVideoSchema = z.object({
@@ -215,7 +248,11 @@ export const studioVideoSchema = z.object({
 });
 export type StudioVideo = z.infer<typeof studioVideoSchema>;
 
-export const studioVideoSubmitResultSchema = z.object({ video: studioVideoSchema, moderationItemId: uuid, jobId: z.string().nullable() });
+export const studioVideoSubmitResultSchema = z.object({
+  video: studioVideoSchema,
+  moderationItemId: uuid,
+  jobId: z.string().nullable(),
+});
 export type StudioVideoSubmitResult = z.infer<typeof studioVideoSubmitResultSchema>;
 
 // =====================================================================
@@ -239,7 +276,10 @@ export const studioRingtoneCreateSchema = z
     startMs: z.number().int().min(0).max(3_600_000).default(0),
     durationMs: z.number().int().min(RINGTONE_MIN_MS).max(RINGTONE_MAX_MS).default(RINGTONE_MAX_MS),
   })
-  .refine((v) => Boolean(v.trackId) !== Boolean(v.uploadId), { message: 'trackId yoki uploadId (bittasi)', path: ['trackId'] });
+  .refine((v) => Boolean(v.trackId) !== Boolean(v.uploadId), {
+    message: 'trackId yoki uploadId (bittasi)',
+    path: ['trackId'],
+  });
 export type StudioRingtoneCreate = z.infer<typeof studioRingtoneCreateSchema>;
 
 export const studioRingtoneUpdateSchema = z
@@ -272,7 +312,10 @@ export const studioRingtoneSchema = z.object({
 });
 export type StudioRingtone = z.infer<typeof studioRingtoneSchema>;
 
-export const studioRingtoneSubmitResultSchema = z.object({ ringtone: studioRingtoneSchema, moderationItemId: uuid });
+export const studioRingtoneSubmitResultSchema = z.object({
+  ringtone: studioRingtoneSchema,
+  moderationItemId: uuid,
+});
 export type StudioRingtoneSubmitResult = z.infer<typeof studioRingtoneSubmitResultSchema>;
 
 /** Rington uchun tanlanadigan o'z treklari (studio formasi). */

@@ -1,6 +1,14 @@
 import { ageOf, matchesTargeting, pickWeighted } from './ad-targeting';
 
-const base = { locale: 'uz-Latn', city: 'Toshkent', region: 'TK', country: 'UZ', platform: 'android', gender: 'male', birthDate: new Date('2000-06-15') };
+const base = {
+  locale: 'uz-Latn',
+  city: 'Toshkent',
+  region: 'TK',
+  country: 'UZ',
+  platform: 'android',
+  gender: 'male',
+  birthDate: new Date('2000-06-15'),
+};
 
 describe('ad targeting', () => {
   it('cheklovsiz kampaniya hammaga', () => {
@@ -19,7 +27,7 @@ describe('ad targeting', () => {
     expect(matchesTargeting({ ageMin: 30 }, base, new Date('2026-12-22'))).toBe(false);
     expect(ageOf(new Date('2000-12-23'), new Date('2026-12-22'))).toBe(25);
   });
-  it('ustuvorlik va og\'irlik', () => {
+  it("ustuvorlik va og'irlik", () => {
     const items = [
       { id: 'a', priority: 1, weight: 1 },
       { id: 'b', priority: 5, weight: 1 },

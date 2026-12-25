@@ -28,7 +28,9 @@ describe('redactAuditPayload', () => {
       amountMinor: '1000',
       nested: { contactPhone: '+99891***2233', items: [{ email: 'a***@b.uz' }] },
     });
-    expect(JSON.stringify(out)).not.toMatch(/hunter2|8600123412341234|12345678901234|Ali Valiyev|1234567/);
+    expect(JSON.stringify(out)).not.toMatch(
+      /hunter2|8600123412341234|12345678901234|Ali Valiyev|1234567/,
+    );
   });
 
   it('entity_changes diff formatida ham ishlaydi', () => {
@@ -38,7 +40,10 @@ describe('redactAuditPayload', () => {
       passwordHash: { from: 'x', to: 'y' },
       payoutDetailsEnc: { from: 'x', to: 'y' },
     });
-    expect(out).toEqual({ title: { from: 'A', to: 'B' }, email: { from: 'o***@example.com', to: 'n***@example.com' } });
+    expect(out).toEqual({
+      title: { from: 'A', to: 'B' },
+      email: { from: 'o***@example.com', to: 'n***@example.com' },
+    });
   });
 
   it("null/primitivlar va sanalar o'zgarmaydi", () => {

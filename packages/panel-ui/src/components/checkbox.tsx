@@ -5,7 +5,10 @@ import { Check, Minus } from 'lucide-react';
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
 import { cn } from '../lib/cn';
 
-export const Checkbox = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>>(({ className, ...props }, ref) => (
+export const Checkbox = forwardRef<
+  HTMLButtonElement,
+  ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
+>(({ className, ...props }, ref) => (
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
@@ -15,13 +18,20 @@ export const Checkbox = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<t
     {...props}
   >
     <CheckboxPrimitive.Indicator className="text-accent-fg">
-      {props.checked === 'indeterminate' ? <Minus className="size-3.5" strokeWidth={3} /> : <Check className="size-3.5" strokeWidth={3} />}
+      {props.checked === 'indeterminate' ? (
+        <Minus className="size-3.5" strokeWidth={3} />
+      ) : (
+        <Check className="size-3.5" strokeWidth={3} />
+      )}
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ));
 Checkbox.displayName = 'Checkbox';
 
-export const Switch = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<typeof SwitchPrimitive.Root>>(({ className, ...props }, ref) => (
+export const Switch = forwardRef<
+  HTMLButtonElement,
+  ComponentPropsWithoutRef<typeof SwitchPrimitive.Root>
+>(({ className, ...props }, ref) => (
   <SwitchPrimitive.Root
     ref={ref}
     className={cn(

@@ -35,10 +35,19 @@ export async function LegalPage({ slug }: { slug: LegalSlug }) {
 
   return (
     <div className="mx-auto flex max-w-6xl gap-10 px-4 pb-16 pt-6 md:px-6 lg:pt-10">
-      <article className="legal-print min-w-0 max-w-3xl flex-1" aria-labelledby="legal-title" lang={doc?.locale ?? locale}>
+      <article
+        className="legal-print min-w-0 max-w-3xl flex-1"
+        aria-labelledby="legal-title"
+        lang={doc?.locale ?? locale}
+      >
         <header className="border-b border-line pb-6">
-          <p className="text-sm font-semibold uppercase tracking-wider text-accent">{t('documents')}</p>
-          <h1 id="legal-title" className="mt-2 text-3xl font-extrabold tracking-tight text-fg md:text-4xl">
+          <p className="text-sm font-semibold uppercase tracking-wider text-accent">
+            {t('documents')}
+          </p>
+          <h1
+            id="legal-title"
+            className="mt-2 text-3xl font-extrabold tracking-tight text-fg md:text-4xl"
+          >
             {title}
           </h1>
           {doc && doc.source === 'contract' && (
@@ -47,7 +56,9 @@ export async function LegalPage({ slug }: { slug: LegalSlug }) {
               {doc.effectiveAt && (
                 <>
                   <span aria-hidden>·</span>
-                  <span>{t('effectiveFrom', { date: formatLegalDate(doc.effectiveAt, locale) })}</span>
+                  <span>
+                    {t('effectiveFrom', { date: formatLegalDate(doc.effectiveAt, locale) })}
+                  </span>
                 </>
               )}
             </p>
@@ -58,13 +69,24 @@ export async function LegalPage({ slug }: { slug: LegalSlug }) {
         </header>
 
         {doc?.upcoming && (
-          <aside role="note" className="mt-6 flex gap-3 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-fg">
+          <aside
+            role="note"
+            className="mt-6 flex gap-3 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-fg"
+          >
             <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-            <p>{t('upcoming', { version: doc.upcoming.version, date: formatLegalDate(doc.upcoming.effectiveAt, locale) })}</p>
+            <p>
+              {t('upcoming', {
+                version: doc.upcoming.version,
+                date: formatLegalDate(doc.upcoming.effectiveAt, locale),
+              })}
+            </p>
           </aside>
         )}
         {doc && doc.fallback !== 'none' && (
-          <aside role="note" className="mt-6 flex gap-3 rounded-xl border border-line bg-surface p-4 text-sm text-fg-2">
+          <aside
+            role="note"
+            className="mt-6 flex gap-3 rounded-xl border border-line bg-surface p-4 text-sm text-fg-2"
+          >
             <Info className="mt-0.5 size-4 shrink-0 text-fg-3" aria-hidden />
             <p>
               {doc.fallback === 'transliterated'
@@ -75,11 +97,18 @@ export async function LegalPage({ slug }: { slug: LegalSlug }) {
         )}
 
         <div className="mt-6">
-          {doc ? <LegalMarkdown source={doc.body} /> : <p className="leading-relaxed text-fg-2">{t('placeholder')}</p>}
+          {doc ? (
+            <LegalMarkdown source={doc.body} />
+          ) : (
+            <p className="leading-relaxed text-fg-2">{t('placeholder')}</p>
+          )}
         </div>
       </article>
 
-      <nav aria-label={t('documents')} className="sticky top-24 hidden h-fit w-60 shrink-0 lg:block print:hidden">
+      <nav
+        aria-label={t('documents')}
+        className="sticky top-24 hidden h-fit w-60 shrink-0 lg:block print:hidden"
+      >
         <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">{t('documents')}</p>
         <ul className="mt-3 space-y-1">
           {LEGAL_LINKS.map((l) => (

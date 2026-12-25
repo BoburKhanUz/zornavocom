@@ -1,6 +1,14 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useDebounced, useGenres, useSearch } from '@/api/hooks';
@@ -42,7 +50,12 @@ export default function SearchScreen() {
   const remember = () => recent.add(q);
 
   const results = search.data;
-  const empty = results && tracks.length === 0 && results.artists.length === 0 && results.albums.length === 0 && results.videos.length === 0;
+  const empty =
+    results &&
+    tracks.length === 0 &&
+    results.artists.length === 0 &&
+    results.albums.length === 0 &&
+    results.videos.length === 0;
   const topArtist = results?.artists[0];
 
   return (
@@ -65,18 +78,39 @@ export default function SearchScreen() {
           maxFontSizeMultiplier={1.4}
           clearButtonMode="never"
         />
-        {q ? <IconButton icon="close-circle" label={t('a11y.clearSearch')} color="#3f3f46" size={20} onPress={() => setQ('')} /> : null}
+        {q ? (
+          <IconButton
+            icon="close-circle"
+            label={t('a11y.clearSearch')}
+            color="#3f3f46"
+            size={20}
+            onPress={() => setQ('')}
+          />
+        ) : null}
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+      >
         {!active ? (
           <>
             {recent.items.length > 0 ? (
               <>
-                <SectionHeader title={t('search.recent')} actionLabel={t('search.clearRecent')} onAction={recent.clear} />
+                <SectionHeader
+                  title={t('search.recent')}
+                  actionLabel={t('search.clearRecent')}
+                  onAction={recent.clear}
+                />
                 <View style={styles.chips}>
                   {recent.items.map((r) => (
-                    <PressableScale key={r} style={styles.chip} onPress={() => setQ(r)} accessibilityLabel={r}>
+                    <PressableScale
+                      key={r}
+                      style={styles.chip}
+                      onPress={() => setQ(r)}
+                      accessibilityLabel={r}
+                    >
                       <Icon name="time-outline" size={16} color={colors.textSecondary} />
                       <Text variant="label" numberOfLines={1}>
                         {r}
@@ -87,12 +121,24 @@ export default function SearchScreen() {
               </>
             ) : null}
             <BrowseShortcuts width={tileW} />
-            <SectionHeader title={t('search.browse')} actionLabel={t('common.seeAll')} onAction={() => router.push('/genres')} />
+            <SectionHeader
+              title={t('search.browse')}
+              actionLabel={t('common.seeAll')}
+              onAction={() => router.push('/genres')}
+            />
             <View style={styles.grid}>
               {(genres.data ?? []).map((g) => (
-                <GenreTile key={g.id} name={g.name} colors={g.colors} width={tileW} onPress={() => router.push(`/genre/${encodeURIComponent(g.id)}`)} />
+                <GenreTile
+                  key={g.id}
+                  name={g.name}
+                  colors={g.colors}
+                  width={tileW}
+                  onPress={() => router.push(`/genre/${encodeURIComponent(g.id)}`)}
+                />
               ))}
-              {genres.isPending ? [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} width={tileW} height={92} />) : null}
+              {genres.isPending
+                ? [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} width={tileW} height={92} />)
+                : null}
             </View>
           </>
         ) : search.isError ? (
@@ -100,7 +146,11 @@ export default function SearchScreen() {
         ) : !results || (search.isFetching && debounced !== q.trim() && !results) ? (
           [0, 1, 2, 3, 4, 5].map((i) => <TrackRowSkeleton key={i} />)
         ) : empty ? (
-          <EmptyState icon="search-outline" title={t('search.noResults', { query: debounced })} hint={t('search.noResultsHint')} />
+          <EmptyState
+            icon="search-outline"
+            title={t('search.noResults', { query: debounced })}
+            hint={t('search.noResultsHint')}
+          />
         ) : (
           <View style={search.isFetching ? styles.fetching : null}>
             {topArtist ? (
@@ -136,7 +186,10 @@ export default function SearchScreen() {
                     track={tr}
                     onPress={() => {
                       remember();
-                      void playTracks(tracks, i, { source: `“${debounced}”`, playSource: 'search' });
+                      void playTracks(tracks, i, {
+                        source: `“${debounced}”`,
+                        playSource: 'search',
+                      });
                     }}
                   />
                 ))}
@@ -145,19 +198,31 @@ export default function SearchScreen() {
             {results.artists.length > 1 ? (
               <>
                 <SectionHeader title={t('search.artists')} />
-                <HorizontalList data={results.artists} keyOf={(a) => a.id} renderItem={(a) => <ArtistCircle artist={a} size={104} />} />
+                <HorizontalList
+                  data={results.artists}
+                  keyOf={(a) => a.id}
+                  renderItem={(a) => <ArtistCircle artist={a} size={104} />}
+                />
               </>
             ) : null}
             {results.albums.length > 0 ? (
               <>
                 <SectionHeader title={t('search.albums')} />
-                <HorizontalList data={results.albums} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={140} />} />
+                <HorizontalList
+                  data={results.albums}
+                  keyOf={(a) => a.id}
+                  renderItem={(a) => <AlbumCard album={a} size={140} />}
+                />
               </>
             ) : null}
             {results.videos.length > 0 ? (
               <>
                 <SectionHeader title={t('search.videos')} />
-                <HorizontalList data={results.videos} keyOf={(v) => v.id} renderItem={(v) => <VideoCard video={v} width={Math.min(260, width * 0.72)} />} />
+                <HorizontalList
+                  data={results.videos}
+                  keyOf={(v) => v.id}
+                  renderItem={(v) => <VideoCard video={v} width={Math.min(260, width * 0.72)} />}
+                />
               </>
             ) : null}
           </View>
@@ -169,12 +234,55 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, paddingLeft: 14, paddingRight: 2, backgroundColor: '#f4f4f5', borderRadius: radius.md, minHeight: 48 },
-  input: { flex: 1, minWidth: 0, ...noOutline, color: colors.bg, fontFamily: 'Inter_500Medium', fontSize: 16, paddingVertical: 12 },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    paddingLeft: 14,
+    paddingRight: 2,
+    backgroundColor: '#f4f4f5',
+    borderRadius: radius.md,
+    minHeight: 48,
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    ...noOutline,
+    color: colors.bg,
+    fontFamily: 'Inter_500Medium',
+    fontSize: 16,
+    paddingVertical: 12,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 40, borderRadius: radius.full, backgroundColor: colors.surfaceRaised, maxWidth: '100%' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, maxWidth: 1000, alignSelf: 'center', width: '100%' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 16, padding: 16, borderRadius: radius.lg, backgroundColor: colors.surface },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    minHeight: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceRaised,
+    maxWidth: '100%',
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingHorizontal: 16,
+    maxWidth: 1000,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginHorizontal: 16,
+    padding: 16,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
   topText: { flex: 1, gap: 4 },
   fetching: { opacity: 0.7 },
 });

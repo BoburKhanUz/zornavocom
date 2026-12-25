@@ -28,11 +28,19 @@ describe('entityMetadata', () => {
   });
 
   it('trek: sarlavha, canonical, OG turi va rasm', async () => {
-    fns.track.mockResolvedValue({ title: 'Yomgʻir', artists: [{ name: 'Rayhon' }], coverUrl: 'https://cdn.test/c.jpg' });
+    fns.track.mockResolvedValue({
+      title: 'Yomgʻir',
+      artists: [{ name: 'Rayhon' }],
+      coverUrl: 'https://cdn.test/c.jpg',
+    });
     const m = await entityMetadata('track', 't1');
     expect(m.title).toBe('Yomgʻir — Rayhon');
     expect(m.alternates?.canonical).toBe('/track/t1');
-    expect(m.openGraph).toMatchObject({ type: 'music.song', url: '/track/t1', images: ['https://cdn.test/c.jpg'] });
+    expect(m.openGraph).toMatchObject({
+      type: 'music.song',
+      url: '/track/t1',
+      images: ['https://cdn.test/c.jpg'],
+    });
   });
 
   it('janr va kayfiyat: nomi sarlavhada', async () => {
@@ -42,8 +50,14 @@ describe('entityMetadata', () => {
     expect((await entityMetadata('mood', 'm1')).alternates?.canonical).toBe('/mood/m1');
   });
 
-  it('video: canonical slug bo\'yicha', async () => {
-    fns.videos.get.mockResolvedValue({ slug: 'ona', title: 'Ona', artists: [{ name: 'Konsta' }], description: null, thumbnailUrl: null });
+  it("video: canonical slug bo'yicha", async () => {
+    fns.videos.get.mockResolvedValue({
+      slug: 'ona',
+      title: 'Ona',
+      artists: [{ name: 'Konsta' }],
+      description: null,
+      thumbnailUrl: null,
+    });
     const m = await entityMetadata('video', 'uuid-1');
     expect(m.alternates?.canonical).toBe('/video/ona');
   });
@@ -53,7 +67,10 @@ describe('entityMetadata', () => {
     const m = await entityMetadata('album', 'a b');
     expect(Object.keys(m)).toEqual(['alternates']);
     expect(m.alternates?.canonical).toBe('/album/a%20b');
-    expect(m.alternates?.languages).toMatchObject({ ru: '/album/a%20b?lang=ru', 'x-default': '/album/a%20b' });
+    expect(m.alternates?.languages).toMatchObject({
+      ru: '/album/a%20b?lang=ru',
+      'x-default': '/album/a%20b',
+    });
   });
 
   it('dinamik sahifa (trek): 4 til + x-default hreflang, parametrsiz canonical', async () => {
@@ -71,7 +88,7 @@ describe('entityMetadata', () => {
     });
   });
 
-  it('?lang= bilan ochilgan sahifa: canonical o\'sha til manzili (OG url ham)', async () => {
+  it("?lang= bilan ochilgan sahifa: canonical o'sha til manzili (OG url ham)", async () => {
     requestHeaders.value = new Headers({ 'x-zornavo-lang': 'uz-Cyrl' });
     fns.artist.mockResolvedValue({ name: 'Rayhon', bio: null, avatarUrl: null });
     const m = await entityMetadata('artist', 'r1');
@@ -80,11 +97,14 @@ describe('entityMetadata', () => {
     expect(Object.keys(m.alternates?.languages ?? {})).toHaveLength(5);
   });
 
-  it('"faqat akkaunt bilan" rejimi: login\'ga yo\'naltiriladigan sahifada hreflang yo\'q', async () => {
+  it("\"faqat akkaunt bilan\" rejimi: login'ga yo'naltiriladigan sahifada hreflang yo'q", async () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.zornavo.test');
     vi.stubEnv('NEXT_PUBLIC_USE_MOCKS', 'false');
     vi.stubEnv('USE_MOCKS', 'false');
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ guest_access_web: false }), { status: 200 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ guest_access_web: false }), { status: 200 })),
+    );
     fns.playlist.mockResolvedValue({ title: 'Top', description: null, coverUrl: null });
     const m = await entityMetadata('playlist', 'p1');
     expect(m.alternates).toEqual({ canonical: '/playlist/p1' });

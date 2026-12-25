@@ -9,5 +9,8 @@ import { StreamProtectionService } from './stream-protection.service';
  * (billing, do'konlar) bog'lanmaydi.
  */
 @Global()
-@Module({ providers: [PresaleConfig, PresaleAccessService, StreamProtectionService], exports: [PresaleConfig, PresaleAccessService, StreamProtectionService] })
+@Module({
+  providers: [PresaleConfig, PresaleAccessService, StreamProtectionService],
+  exports: [PresaleConfig, PresaleAccessService, StreamProtectionService],
+})
 export class PresaleAccessModule {}

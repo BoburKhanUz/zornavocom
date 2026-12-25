@@ -36,7 +36,9 @@ export class AdminAnalyticsController {
   @RequirePermission('dashboard.view')
   @Get('dashboard/summary')
   async dashboard(@CurrentUser() user: AuthUser): Promise<DashboardSummary> {
-    const base = await cachedSwr(this.redis, 'analytics:dashboard', 60, 600, () => this.computeDashboard());
+    const base = await cachedSwr(this.redis, 'analytics:dashboard', 60, 600, () =>
+      this.computeDashboard(),
+    );
     // Tasdiqlashlar — foydalanuvchining vakolatiga qarab (keshlanmaydi).
     const approvals = (await this.approvals.list('pending', 200, user)).length;
     return { ...base, pending: { ...base.pending, approvals } };
@@ -46,14 +48,18 @@ export class AdminAnalyticsController {
   @Get('analytics/overview')
   @ApiZodQuery(overviewQuery)
   overview(@ZodQuery(overviewQuery) q: z.infer<typeof overviewQuery>): Promise<AnalyticsOverview> {
-    return cachedSwr(this.redis, `analytics:overview:${q.days}`, 600, 3600, () => this.computeOverview(q.days));
+    return cachedSwr(this.redis, `analytics:overview:${q.days}`, 600, 3600, () =>
+      this.computeOverview(q.days),
+    );
   }
 
   private async computeDashboard(): Promise<DashboardSummary> {
     const since30 = new Date(Date.now() - 30 * 86400_000);
     const [[kpi], [rev], series, [pending], subs] = await Promise.all([
       // Foydalanuvchi bo'yicha bitta hash-agregat (count(DISTINCT) ikki marta saralardi): ~2.5× tezroq.
-      this.prisma.$queryRaw<Array<{ dau: bigint; mau: bigint; plays_today: bigint; new_users: bigint }>>`
+      this.prisma.$queryRaw<
+        Array<{ dau: bigint; mau: bigint; plays_today: bigint; new_users: bigint }>
+      >`
         WITH b AS (SELECT date_trunc('day', now() AT TIME ZONE ${TZ}) AT TIME ZONE ${TZ} AS t0)
         SELECT count(*) FILTER (WHERE x.today) AS dau,
                count(*) AS mau,
@@ -69,19 +75,28 @@ export class AdminAnalyticsController {
       this.prisma.$queryRaw<Array<{ d: Date; plays: bigint; users: bigint }>>`
         SELECT (occurred_at AT TIME ZONE ${TZ})::date AS d, count(*) FILTER (WHERE counted) AS plays, count(DISTINCT user_id) AS users
         FROM play_events WHERE occurred_at >= now() - interval '14 days' GROUP BY 1 ORDER BY 1`,
-      this.prisma.$queryRaw<Array<{ moderation: bigint; reports: bigint; tickets: bigint; fraud: bigint }>>`
+      this.prisma.$queryRaw<
+        Array<{ moderation: bigint; reports: bigint; tickets: bigint; fraud: bigint }>
+      >`
         SELECT (SELECT count(*) FROM moderation_items WHERE status IN ('pending','in_review','escalated')
                   AND target_type NOT IN ('partner_application','ad_creative')) AS moderation,
                (SELECT count(*) FROM reports WHERE status IN ('open','in_review')) AS reports,
                (SELECT count(*) FROM support_tickets WHERE status IN ('open','pending_staff')) AS tickets,
                (SELECT count(*) FROM fraud_flags WHERE status = 'open') AS fraud`,
-      this.prisma.subscription.count({ where: { status: { in: ['active', 'trialing', 'past_due'] } } }),
+      this.prisma.subscription.count({
+        where: { status: { in: ['active', 'trialing', 'past_due'] } },
+      }),
     ]);
     let failedJobs = 0;
     await Promise.all(
       KNOWN_QUEUES.map(async (q) => {
         try {
-          const c = await Promise.race([this.queues.get(q).getJobCounts('failed'), new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000).unref())]);
+          const c = await Promise.race([
+            this.queues.get(q).getJobCounts('failed'),
+            new Promise<never>((_, rej) =>
+              setTimeout(() => rej(new Error('timeout')), 2000).unref(),
+            ),
+          ]);
           failedJobs += c.failed ?? 0;
         } catch {
           // Redis yo'q — 0
@@ -89,16 +104,36 @@ export class AdminAnalyticsController {
       }),
     );
     return {
-      kpis: { dau: n(kpi?.dau), mau: n(kpi?.mau), playsToday: n(kpi?.plays_today), newUsersToday: n(kpi?.new_users), activeSubscriptions: subs, revenue30dMinor: (rev?.revenue ?? 0n).toString() },
-      pending: { moderation: n(pending?.moderation), approvals: 0, reports: n(pending?.reports), tickets: n(pending?.tickets), fraud: n(pending?.fraud), failedJobs },
-      playsSeries: series.map((r) => ({ date: r.d.toISOString().slice(0, 10), plays: n(r.plays), activeUsers: n(r.users) })),
+      kpis: {
+        dau: n(kpi?.dau),
+        mau: n(kpi?.mau),
+        playsToday: n(kpi?.plays_today),
+        newUsersToday: n(kpi?.new_users),
+        activeSubscriptions: subs,
+        revenue30dMinor: (rev?.revenue ?? 0n).toString(),
+      },
+      pending: {
+        moderation: n(pending?.moderation),
+        approvals: 0,
+        reports: n(pending?.reports),
+        tickets: n(pending?.tickets),
+        fraud: n(pending?.fraud),
+        failedJobs,
+      },
+      playsSeries: series.map((r) => ({
+        date: r.d.toISOString().slice(0, 10),
+        plays: n(r.plays),
+        activeUsers: n(r.users),
+      })),
       generatedAt: new Date().toISOString(),
     };
   }
 
   private async computeOverview(days: number): Promise<AnalyticsOverview> {
     const [[rt], dau, cohorts, [funnel], top, zero, regions, platforms] = await Promise.all([
-      this.prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(DISTINCT user_id) AS n FROM play_events WHERE occurred_at >= now() - interval '5 minutes'`,
+      this.prisma.$queryRaw<
+        Array<{ n: bigint }>
+      >`SELECT count(DISTINCT user_id) AS n FROM play_events WHERE occurred_at >= now() - interval '5 minutes'`,
       // Har kun uchun DAU, 7 va 30 kunlik sirpanuvchi oynada noyob foydalanuvchilar (WAU/MAU). Avval har kun × har
       // faol kun JOIN (days × 30 fanout) edi; endi har foydalanuvchining faol kuni o'z oynasini [max(d, oldingi+N), d+N-1]
       // qoplaydi (oraliqlar kesishmaydi) → +1/−1 deltalar va kumulyativ yig'indi. Natija bir xil, ~2× tezroq.
@@ -165,16 +200,27 @@ export class AdminAnalyticsController {
     for (const r of cohorts) {
       const key = r.cohort.toISOString().slice(0, 10);
       const cur = byCohort.get(key) ?? { size: n(r.size), weeks: [] };
-      if (r.wk >= 0 && r.wk < 8 && cur.size) cur.weeks[r.wk] = Math.round((n(r.active) / cur.size) * 1000) / 1000;
+      if (r.wk >= 0 && r.wk < 8 && cur.size)
+        cur.weeks[r.wk] = Math.round((n(r.active) / cur.size) * 1000) / 1000;
       byCohort.set(key, cur);
     }
     const totalPlatform = platforms.reduce((a, r) => a + n(r.users), 0);
     return {
       realtime: n(rt?.n),
-      dau: dau.map((r) => ({ date: r.d.toISOString().slice(0, 10), dau: n(r.dau), wau: n(r.wau), mau: n(r.mau) })),
+      dau: dau.map((r) => ({
+        date: r.d.toISOString().slice(0, 10),
+        dau: n(r.dau),
+        wau: n(r.wau),
+        mau: n(r.mau),
+      })),
       cohorts: [...byCohort.entries()].map(([cohort, v]) => {
-        const maxWeeks = Math.floor((Date.now() - new Date(cohort).getTime()) / (7 * 86400_000)) + 1;
-        return { cohort, size: v.size, weeks: Array.from({ length: Math.min(8, maxWeeks) }, (_, i) => v.weeks[i] ?? 0) };
+        const maxWeeks =
+          Math.floor((Date.now() - new Date(cohort).getTime()) / (7 * 86400_000)) + 1;
+        return {
+          cohort,
+          size: v.size,
+          weeks: Array.from({ length: Math.min(8, maxWeeks) }, (_, i) => v.weeks[i] ?? 0),
+        };
       }),
       funnel: [
         { step: 'signup', value: n(funnel?.signups) },
@@ -184,7 +230,10 @@ export class AdminAnalyticsController {
       topSearches: top.map((r) => ({ query: r.q, count: n(r.c) })),
       zeroSearches: zero.map((r) => ({ query: r.q, count: n(r.c) })),
       regions: regions.map((r) => ({ name: r.name ?? '—', users: n(r.users) })),
-      platforms: platforms.map((r) => ({ label: r.platform ?? 'other', value: totalPlatform ? Math.round((n(r.users) / totalPlatform) * 1000) / 10 : 0 })),
+      platforms: platforms.map((r) => ({
+        label: r.platform ?? 'other',
+        value: totalPlatform ? Math.round((n(r.users) / totalPlatform) * 1000) / 10 : 0,
+      })),
       generatedAt: new Date().toISOString(),
     };
   }

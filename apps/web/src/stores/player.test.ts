@@ -29,7 +29,10 @@ class FakeEngine implements AudioEngineLike {
   async preload(stream: { url: string }) {
     this.preloaded.push(stream.url);
   }
-  async load(stream: { url: string }, opts: { autoplay: boolean; crossfadeSec?: number; startAt?: number }) {
+  async load(
+    stream: { url: string },
+    opts: { autoplay: boolean; crossfadeSec?: number; startAt?: number },
+  ) {
     this.loaded.push(stream.url);
     this.loadOpts.push(opts);
     this.position = 0;
@@ -342,7 +345,10 @@ describe('imzolangan havola muddati (MEDIA_URL_TTL_SEC)', () => {
     engine.events.onStreamExpired!();
     await flushAll();
     expect(resolveStream).toHaveBeenCalledTimes(2);
-    expect(engine.loaded).toEqual(['https://cdn.test/Trek 1?sig=1', 'https://cdn.test/Trek 1?sig=2']);
+    expect(engine.loaded).toEqual([
+      'https://cdn.test/Trek 1?sig=1',
+      'https://cdn.test/Trek 1?sig=2',
+    ]);
     expect(engine.loadOpts[1]).toMatchObject({ autoplay: true, startAt: 120 });
     expect(store.getState().index).toBe(0);
     expect(onError).not.toHaveBeenCalled();
@@ -354,7 +360,7 @@ describe('imzolangan havola muddati (MEDIA_URL_TTL_SEC)', () => {
     expect(onError).toHaveBeenCalledWith('HTTP 403');
   });
 
-  it('uzoq pauzadan keyin play — havola eskirgan bo\'lsa yangilanadi va pozitsiyadan davom etadi', async () => {
+  it("uzoq pauzadan keyin play — havola eskirgan bo'lsa yangilanadi va pozitsiyadan davom etadi", async () => {
     const clock = { t: T0 };
     const resolveStream = signed(clock);
     const store = setup({ resolveStream, now: () => clock.t });
@@ -374,7 +380,7 @@ describe('imzolangan havola muddati (MEDIA_URL_TTL_SEC)', () => {
     expect(store.getState().isPlaying).toBe(true);
   });
 
-  it('media xatosi: havola eskirgan bo\'lsa qayta imzolanadi, aks holda odatdagi xato', async () => {
+  it("media xatosi: havola eskirgan bo'lsa qayta imzolanadi, aks holda odatdagi xato", async () => {
     const clock = { t: T0 };
     const resolveStream = signed(clock);
     const onError = vi.fn();
@@ -403,7 +409,12 @@ describe('imzolangan havola muddati (MEDIA_URL_TTL_SEC)', () => {
       resolveStream: async (t) => {
         calls++;
         if (calls === 2) await gate;
-        return { url: `u:${t.title}:${calls}`, type: 'hls', quality: 'normal', expiresAt: new Date(clock.t + 300_000).toISOString() };
+        return {
+          url: `u:${t.title}:${calls}`,
+          type: 'hls',
+          quality: 'normal',
+          expiresAt: new Date(clock.t + 300_000).toISOString(),
+        };
       },
     });
     await store.getState().playQueue(tracks, 0);

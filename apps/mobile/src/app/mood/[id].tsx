@@ -41,7 +41,12 @@ export default function MoodScreen() {
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
   const m = q.data;
   const play = (i: number, shuffle = false) =>
-    void playTracks(tracks, i, { source: m.name, playSource: 'recommendation', contextId: `mood:${id}`, shuffle });
+    void playTracks(tracks, i, {
+      source: m.name,
+      playSource: 'recommendation',
+      contextId: `mood:${id}`,
+      shuffle,
+    });
 
   return (
     <DetailLayout
@@ -55,22 +60,38 @@ export default function MoodScreen() {
       actions={
         tracks.length > 0 ? (
           <>
-            <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => play(0, true)} />
+            <IconButton
+              icon="shuffle"
+              label={t('common.shufflePlay')}
+              onPress={() => play(0, true)}
+            />
             <View style={styles.flex} />
-            <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : play(0))} size={56} />
+            <PlayPauseButton
+              playing={playingHere}
+              onPress={() => (playingHere ? void togglePlay() : play(0))}
+              size={56}
+            />
           </>
         ) : undefined
       }
     >
-      {tracks.length === 0 && m.playlists.length === 0 ? <EmptyState icon="happy-outline" title={lt('mood.empty')} /> : null}
+      {tracks.length === 0 && m.playlists.length === 0 ? (
+        <EmptyState icon="happy-outline" title={lt('mood.empty')} />
+      ) : null}
       {m.playlists.length > 0 ? (
         <>
           <SectionHeader title={st('moodPlaylists')} />
-          <HorizontalList data={m.playlists} keyOf={(p) => p.id} renderItem={(p) => <PlaylistTile p={p} size={140} />} />
+          <HorizontalList
+            data={m.playlists}
+            keyOf={(p) => p.id}
+            renderItem={(p) => <PlaylistTile p={p} size={140} />}
+          />
           <View style={styles.gap} />
         </>
       ) : null}
-      {tracks.length > 0 && m.playlists.length > 0 ? <SectionHeader title={lt('mood.tracks')} /> : null}
+      {tracks.length > 0 && m.playlists.length > 0 ? (
+        <SectionHeader title={lt('mood.tracks')} />
+      ) : null}
       {tracks.map((tr, i) => (
         <TrackRow key={tr.id} track={tr} onPress={() => play(i)} />
       ))}

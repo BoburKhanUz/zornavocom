@@ -16,7 +16,6 @@ import { safeNextPath } from '@/lib/utils/safe-url';
 
 const COVERS = [1, 2, 5, 3, 8, 10, 6, 11, 9];
 
-
 export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: string }) {
   const t = useTranslations('auth');
   const router = useRouter();
@@ -81,7 +80,11 @@ export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: s
             </h1>
             <p className="mt-2 text-fg-2">{t('subtitle')}</p>
             {loginOnly && (
-              <p role="note" className="mt-4 rounded-xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-fg" data-testid="login-required-notice">
+              <p
+                role="note"
+                className="mt-4 rounded-xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-fg"
+                data-testid="login-required-notice"
+              >
                 {t('loginRequiredNotice')}
               </p>
             )}
@@ -89,10 +92,19 @@ export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: s
               <AuthForm initialMode={mode} onSuccess={() => router.replace(target)} />
             </div>
             {loginOnly && (
-              <nav aria-label={tl('documents')} className="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-fg-3">
-                <Link href="/terms" className="hover:text-fg">{tl('terms')}</Link>
-                <Link href="/privacy" className="hover:text-fg">{tl('privacy')}</Link>
-                <Link href="/cookies" className="hover:text-fg">{tl('cookies')}</Link>
+              <nav
+                aria-label={tl('documents')}
+                className="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-fg-3"
+              >
+                <Link href="/terms" className="hover:text-fg">
+                  {tl('terms')}
+                </Link>
+                <Link href="/privacy" className="hover:text-fg">
+                  {tl('privacy')}
+                </Link>
+                <Link href="/cookies" className="hover:text-fg">
+                  {tl('cookies')}
+                </Link>
               </nav>
             )}
           </div>

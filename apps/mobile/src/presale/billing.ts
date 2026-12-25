@@ -2,7 +2,12 @@ import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { Platform } from 'react-native';
 import { env } from '@/lib/env';
 import { storeAccountFor } from './flow';
-import { createExpoIapBilling, createMockStoreBilling, type StoreAccount, type StoreBilling } from './storeBilling';
+import {
+  createExpoIapBilling,
+  createMockStoreBilling,
+  type StoreAccount,
+  type StoreBilling,
+} from './storeBilling';
 
 let instance: StoreBilling | null = null;
 
@@ -10,7 +15,10 @@ let instance: StoreBilling | null = null;
 export function storeBilling(): StoreBilling {
   if (!instance) {
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';
-    instance = env.useMocks || Platform.OS === 'web' ? createMockStoreBilling(platform) : createExpoIapBilling(platform);
+    instance =
+      env.useMocks || Platform.OS === 'web'
+        ? createMockStoreBilling(platform)
+        : createExpoIapBilling(platform);
   }
   return instance;
 }

@@ -69,7 +69,10 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
       const parsed = def.schema.safeParse(raw);
       if (parsed.success) value = parsed.data as SettingValue<K>;
       else {
-        this.logger.error({ key, issues: parsed.error.issues }, 'Sozlama qiymati noto\'g\'ri — default ishlatiladi');
+        this.logger.error(
+          { key, issues: parsed.error.issues },
+          "Sozlama qiymati noto'g'ri — default ishlatiladi",
+        );
         value = def.default as SettingValue<K>;
       }
     }
@@ -81,12 +84,20 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
   validate<K extends SettingKey>(key: K, value: unknown): SettingValue<K> {
     const parsed = SETTINGS[key].schema.safeParse(value);
     if (!parsed.success) {
-      throw Errors.badRequest('INVALID_SETTING_VALUE', 'Sozlama qiymati noto\'g\'ri', parsed.error.issues);
+      throw Errors.badRequest(
+        'INVALID_SETTING_VALUE',
+        "Sozlama qiymati noto'g'ri",
+        parsed.error.issues,
+      );
     }
     return parsed.data as SettingValue<K>;
   }
 
-  async set<K extends SettingKey>(key: K, value: unknown, actorUserId?: string): Promise<SettingValue<K>> {
+  async set<K extends SettingKey>(
+    key: K,
+    value: unknown,
+    actorUserId?: string,
+  ): Promise<SettingValue<K>> {
     const data = this.validate(key, value);
     const json = data as Prisma.InputJsonValue;
     await this.prisma.setting.upsert({

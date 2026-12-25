@@ -55,7 +55,12 @@ export interface SkyRenderer {
 export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null {
   let gl: WebGLRenderingContext | null = null;
   try {
-    gl = canvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+    gl = canvas.getContext('webgl', {
+      antialias: false,
+      alpha: false,
+      premultipliedAlpha: false,
+      powerPreference: 'low-power',
+    });
   } catch {
     gl = null;
   }
@@ -84,7 +89,17 @@ export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null
   g.enableVertexAttribArray(loc);
   g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
   const u = (n: string) => g.getUniformLocation(prog, n);
-  const U = { res: u('uRes'), time: u('uTime'), mix: u('uMix'), lv: u('uLv'), bass: u('uBass'), dim: u('uDim'), c0: u('uC0'), c1: u('uC1'), c2: u('uC2') };
+  const U = {
+    res: u('uRes'),
+    time: u('uTime'),
+    mix: u('uMix'),
+    lv: u('uLv'),
+    bass: u('uBass'),
+    dim: u('uDim'),
+    c0: u('uC0'),
+    c1: u('uC1'),
+    c2: u('uC2'),
+  };
   return {
     resize(w, h) {
       if (canvas.width !== w || canvas.height !== h) {

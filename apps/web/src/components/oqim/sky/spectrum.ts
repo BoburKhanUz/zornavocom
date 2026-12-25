@@ -11,7 +11,8 @@ export function syntheticSpectrum(t: number, out: Float32Array): Float32Array {
   for (let i = 0; i < n; i++) {
     const x = i / n;
     const base = Math.exp(-x * 2.6) * (0.55 + 0.45 * beat);
-    const mid = 0.32 * Math.exp(-Math.pow((x - 0.35) / 0.18, 2)) * (0.6 + 0.4 * Math.sin(t * 3.3 + i * 0.7));
+    const mid =
+      0.32 * Math.exp(-Math.pow((x - 0.35) / 0.18, 2)) * (0.6 + 0.4 * Math.sin(t * 3.3 + i * 0.7));
     const hi = 0.18 * (0.5 + 0.5 * Math.sin(t * 7.1 + i * 1.9)) * (1 - x * 0.6);
     out[i] = Math.max(0.02, Math.min(1, base + mid + hi));
   }
@@ -35,7 +36,8 @@ export const levelOf = (s: ArrayLike<number>): number => {
   for (let i = 0; i < s.length; i++) a += s[i]!;
   return s.length ? a / s.length : 0;
 };
-export const bassOf = (s: ArrayLike<number>): number => ((s[0] ?? 0) + (s[1] ?? 0) + (s[2] ?? 0) + (s[3] ?? 0)) / 4;
+export const bassOf = (s: ArrayLike<number>): number =>
+  ((s[0] ?? 0) + (s[1] ?? 0) + (s[2] ?? 0) + (s[3] ?? 0)) / 4;
 
 /** Eksponensial yaqinlashish: `tau` ≈ 0.28 s → ~800 ms ichida maqsadga yetadi. */
 export const approach = (cur: number, target: number, dt: number, tau = 0.28): number =>

@@ -38,7 +38,8 @@ export function LegalBanner() {
         try {
           const parsed: unknown = raw ? JSON.parse(raw) : [];
           // Buzilgan / eski formatdagi qiymat `.includes` da yiqitmasin.
-          if (Array.isArray(parsed)) list = parsed.filter((x): x is string => typeof x === 'string');
+          if (Array.isArray(parsed))
+            list = parsed.filter((x): x is string => typeof x === 'string');
         } catch {
           list = [];
         }
@@ -50,8 +51,18 @@ export function LegalBanner() {
     };
   }, []);
 
-  const updates = useQuery({ queryKey: ['legal', 'updates', locale], queryFn: () => api.legal.updates(locale), staleTime: 3600_000, retry: false });
-  const acceptance = useQuery({ queryKey: ['legal', 'acceptance'], queryFn: api.legal.acceptance, enabled: authed, retry: false });
+  const updates = useQuery({
+    queryKey: ['legal', 'updates', locale],
+    queryFn: () => api.legal.updates(locale),
+    staleTime: 3600_000,
+    retry: false,
+  });
+  const acceptance = useQuery({
+    queryKey: ['legal', 'acceptance'],
+    queryFn: api.legal.acceptance,
+    enabled: authed,
+    retry: false,
+  });
   const accept = useMutation({
     mutationFn: api.legal.accept,
     onSuccess: (data) => qc.setQueryData(['legal', 'acceptance'], data),
@@ -66,18 +77,32 @@ export function LegalBanner() {
             {t('legal.acceptRequired')}
           </Text>
           <View style={styles.actions}>
-            <PressableScale onPress={() => openLegalPage('terms')} accessibilityRole="link" accessibilityLabel={t('legal.terms')}>
+            <PressableScale
+              onPress={() => openLegalPage('terms')}
+              accessibilityRole="link"
+              accessibilityLabel={t('legal.terms')}
+            >
               <Text variant="caption" color={colors.accent} style={styles.link}>
                 {t('legal.terms')}
               </Text>
             </PressableScale>
-            <PressableScale onPress={() => openLegalPage('privacy')} accessibilityRole="link" accessibilityLabel={t('legal.privacy')}>
+            <PressableScale
+              onPress={() => openLegalPage('privacy')}
+              accessibilityRole="link"
+              accessibilityLabel={t('legal.privacy')}
+            >
               <Text variant="caption" color={colors.accent} style={styles.link}>
                 {t('legal.privacy')}
               </Text>
             </PressableScale>
             <View style={styles.flex} />
-            <PressableScale style={styles.cta} onPress={() => accept.mutate()} disabled={accept.isPending} accessibilityRole="button" accessibilityLabel={t('legal.accept')}>
+            <PressableScale
+              style={styles.cta}
+              onPress={() => accept.mutate()}
+              disabled={accept.isPending}
+              accessibilityRole="button"
+              accessibilityLabel={t('legal.accept')}
+            >
               <Text variant="label" color={colors.onAccent}>
                 {t('legal.accept')}
               </Text>
@@ -89,7 +114,9 @@ export function LegalBanner() {
   }
 
   if (!dismissed) return null;
-  const item = (updates.data?.items ?? []).find((u) => !dismissed.includes(`${u.code}:${u.version}`));
+  const item = (updates.data?.items ?? []).find(
+    (u) => !dismissed.includes(`${u.code}:${u.version}`),
+  );
   if (!item) return null;
 
   const dismiss = () => {
@@ -103,15 +130,27 @@ export function LegalBanner() {
       <Icon name="document-text-outline" size={20} color={colors.accent} />
       <View style={styles.body}>
         <Text variant="caption" color={colors.text}>
-          {t('legal.upcoming', { title: item.title, date: formatLegalDate(item.effectiveAt, locale) })}
+          {t('legal.upcoming', {
+            title: item.title,
+            date: formatLegalDate(item.effectiveAt, locale),
+          })}
         </Text>
-        <PressableScale onPress={() => openLegalPage(item.slug)} accessibilityRole="link" accessibilityLabel={`${t('legal.more')}: ${item.title}`}>
+        <PressableScale
+          onPress={() => openLegalPage(item.slug)}
+          accessibilityRole="link"
+          accessibilityLabel={`${t('legal.more')}: ${item.title}`}
+        >
           <Text variant="caption" color={colors.accent} style={styles.link}>
             {t('legal.more')}
           </Text>
         </PressableScale>
       </View>
-      <PressableScale onPress={dismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('legal.dismiss')}>
+      <PressableScale
+        onPress={dismiss}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t('legal.dismiss')}
+      >
         <Icon name="close" size={18} color={colors.textSecondary} />
       </PressableScale>
     </View>
@@ -135,5 +174,10 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
   link: { textDecorationLine: 'underline' },
   flex: { flex: 1 },
-  cta: { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
+  cta: {
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
 });

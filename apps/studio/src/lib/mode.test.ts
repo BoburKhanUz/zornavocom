@@ -13,7 +13,7 @@ describe('host -> rejim', () => {
     expect(modeFromHost('leybl.localhost:3001')).toBe('label');
     expect(resolveMode('localhost:3001')).toBe('artist');
   });
-  it('?mode override faqat lokal yoki noma\'lum hostda', () => {
+  it("?mode override faqat lokal yoki noma'lum hostda", () => {
     expect(resolveMode('localhost:3001', 'label')).toBe('label');
     expect(resolveMode('artist.localhost:3001', 'label')).toBe('label');
     expect(resolveMode('artist.zornavo.com', 'label')).toBe('artist');
@@ -26,7 +26,9 @@ describe('host -> rejim', () => {
   });
   it('boshqa kabinet manzili', () => {
     expect(cabinetUrl('label', 'artist.zornavo.com')).toBe('https://leybl.zornavo.com/');
-    expect(cabinetUrl('artist', 'leybl.localhost:3001', 'http:')).toBe('http://artist.localhost:3001/');
+    expect(cabinetUrl('artist', 'leybl.localhost:3001', 'http:')).toBe(
+      'http://artist.localhost:3001/',
+    );
     expect(cabinetUrl('label', 'localhost:3001', 'http:')).toBe('/?mode=label');
   });
 });

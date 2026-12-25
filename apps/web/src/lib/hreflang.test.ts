@@ -8,10 +8,11 @@ describe('hreflang manzillari', () => {
     expect(parseLangParam('UZ-CYRL')).toBe('uz-Cyrl');
     expect(parseLangParam('ru')).toBe('ru');
     expect(parseLangParam('en')).toBe('en');
-    for (const bad of [null, undefined, '', 'de', 'uz-Arab', 'ru-RU']) expect(parseLangParam(bad)).toBeNull();
+    for (const bad of [null, undefined, '', 'de', 'uz-Arab', 'ru-RU'])
+      expect(parseLangParam(bad)).toBeNull();
   });
 
-  it('localizedPath: lang qo\'shiladi/almashtiriladi, boshqa parametrlar saqlanadi', () => {
+  it("localizedPath: lang qo'shiladi/almashtiriladi, boshqa parametrlar saqlanadi", () => {
     expect(localizedPath('/track/t1', 'ru')).toBe('/track/t1?lang=ru');
     expect(localizedPath('/', 'uz-Latn')).toBe('/?lang=uz');
     expect(localizedPath('/search?q=a&lang=en', 'uz-Cyrl')).toBe('/search?q=a&lang=uz-Cyrl');
@@ -32,7 +33,8 @@ describe('hreflang manzillari', () => {
     expect(Object.keys(abs)).toHaveLength(5);
   });
 
-  it('har hreflang kodi parseLangParam orqali o\'z tiliga qaytadi', () => {
-    for (const [locale, code] of Object.entries(HREFLANG)) expect(parseLangParam(code)).toBe(locale);
+  it("har hreflang kodi parseLangParam orqali o'z tiliga qaytadi", () => {
+    for (const [locale, code] of Object.entries(HREFLANG))
+      expect(parseLangParam(code)).toBe(locale);
   });
 });

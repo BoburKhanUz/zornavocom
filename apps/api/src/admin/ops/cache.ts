@@ -1,7 +1,12 @@
 import type Redis from 'ioredis';
 
 /** Qisqa muddatli Redis keshi (admin panel/analitika). Redis ishlamasa — to'g'ridan-to'g'ri hisoblaydi. */
-export async function cached<T>(redis: Redis, key: string, ttlSec: number, fn: () => Promise<T>): Promise<T> {
+export async function cached<T>(
+  redis: Redis,
+  key: string,
+  ttlSec: number,
+  fn: () => Promise<T>,
+): Promise<T> {
   const k = `zv:admin-cache:${key}`;
   try {
     const hit = await redis.get(k);
@@ -11,7 +16,12 @@ export async function cached<T>(redis: Redis, key: string, ttlSec: number, fn: (
   }
   const value = await fn();
   try {
-    await redis.set(k, JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)), 'EX', ttlSec);
+    await redis.set(
+      k,
+      JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)),
+      'EX',
+      ttlSec,
+    );
   } catch {
     // kesh ixtiyoriy
   }
@@ -44,10 +54,18 @@ function singleFlight<T>(key: string, fn: () => Promise<T>): Promise<T> {
  * instansiya hisoblaydi); kesh umuman bo'lmasa — hisoblab kutadi (jarayon ichida single-flight). Shunday qilib
  * admin paneli sovuq hisoblashni (katta bazada o'nlab soniya) faqat birinchi marta kutadi.
  */
-export async function cachedSwr<T>(redis: Redis, key: string, freshSec: number, maxStaleSec: number, fn: () => Promise<T>): Promise<T> {
+export async function cachedSwr<T>(
+  redis: Redis,
+  key: string,
+  freshSec: number,
+  maxStaleSec: number,
+  fn: () => Promise<T>,
+): Promise<T> {
   const k = `zv:admin-cache:swr:${key}`;
   const store = async (value: T) => {
-    const body = JSON.stringify({ at: Date.now(), v: value }, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
+    const body = JSON.stringify({ at: Date.now(), v: value }, (_k, v) =>
+      typeof v === 'bigint' ? v.toString() : v,
+    );
     await redis.set(k, body, 'EX', maxStaleSec).catch(() => undefined);
   };
   let hit: { at: number; v: T } | null = null;

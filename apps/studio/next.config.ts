@@ -7,7 +7,8 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
  * `next dev` — ha; production build — faqat ALLOW_MOCKS_IN_PROD=true bilan (demo stend). Aks holda
  * mock modullari (soxta OTP/TOTP, persona sessiyasi) bundle'dan butunlay tushib qoladi.
  */
-const mocksCompiled = (phase: string) => phase === PHASE_DEVELOPMENT_SERVER || process.env.ALLOW_MOCKS_IN_PROD === 'true';
+const mocksCompiled = (phase: string) =>
+  phase === PHASE_DEVELOPMENT_SERVER || process.env.ALLOW_MOCKS_IN_PROD === 'true';
 
 /**
  * SEC2-N06: CSP'siz statik xavfsizlik sarlavhalari BARCHA javoblarga (statik fayllar, prefetch, health ham).
@@ -18,9 +19,16 @@ export const staticSecurityHeaders = (isDev: boolean) => [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
-  ...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]),
+  ...(isDev
+    ? []
+    : [
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+      ]),
 ];
 
 const createConfig = (phase: string): NextConfig => ({
@@ -35,7 +43,9 @@ const createConfig = (phase: string): NextConfig => ({
   images: { unoptimized: true },
   env: { ZORNAVO_MOCKS_COMPILED: String(mocksCompiled(phase)) },
   async headers() {
-    return [{ source: '/:path*', headers: staticSecurityHeaders(process.env.NODE_ENV !== 'production') }];
+    return [
+      { source: '/:path*', headers: staticSecurityHeaders(process.env.NODE_ENV !== 'production') },
+    ];
   },
 });
 

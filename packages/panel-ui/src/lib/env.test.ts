@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { MockModeRefusedError, publicEnv, readServerRuntimeConfig, resolveUseMocks, setRuntimeConfig } from './env';
+import {
+  MockModeRefusedError,
+  publicEnv,
+  readServerRuntimeConfig,
+  resolveUseMocks,
+  setRuntimeConfig,
+} from './env';
 
 describe('resolveUseMocks (mock faqat aniq yoqilganda, productionda fail closed)', () => {
-  it('standart — o\'chiq (qiymat yo\'q, bo\'sh, noto\'g\'ri)', () => {
+  it("standart — o'chiq (qiymat yo'q, bo'sh, noto'g'ri)", () => {
     expect(resolveUseMocks({ NODE_ENV: 'development' }, true)).toBe(false);
     expect(resolveUseMocks({ NODE_ENV: 'production' }, false)).toBe(false);
     expect(resolveUseMocks({ USE_MOCKS: '', NODE_ENV: 'development' }, true)).toBe(false);
@@ -11,7 +17,12 @@ describe('resolveUseMocks (mock faqat aniq yoqilganda, productionda fail closed)
   });
 
   it('USE_MOCKS=false NEXT_PUBLIC_USE_MOCKS dan ustun', () => {
-    expect(resolveUseMocks({ USE_MOCKS: 'false', NEXT_PUBLIC_USE_MOCKS: 'true', NODE_ENV: 'development' }, true)).toBe(false);
+    expect(
+      resolveUseMocks(
+        { USE_MOCKS: 'false', NEXT_PUBLIC_USE_MOCKS: 'true', NODE_ENV: 'development' },
+        true,
+      ),
+    ).toBe(false);
   });
 
   it('devda aniq true bilan yoqiladi', () => {
@@ -20,16 +31,33 @@ describe('resolveUseMocks (mock faqat aniq yoqilganda, productionda fail closed)
   });
 
   it('productionda ALLOW_MOCKS_IN_PROD siz rad etiladi', () => {
-    expect(() => resolveUseMocks({ USE_MOCKS: 'true', NODE_ENV: 'production' }, true)).toThrow(MockModeRefusedError);
-    expect(() => resolveUseMocks({ USE_MOCKS: 'true', NODE_ENV: 'production', ALLOW_MOCKS_IN_PROD: '1' }, true)).toThrow(MockModeRefusedError);
+    expect(() => resolveUseMocks({ USE_MOCKS: 'true', NODE_ENV: 'production' }, true)).toThrow(
+      MockModeRefusedError,
+    );
+    expect(() =>
+      resolveUseMocks(
+        { USE_MOCKS: 'true', NODE_ENV: 'production', ALLOW_MOCKS_IN_PROD: '1' },
+        true,
+      ),
+    ).toThrow(MockModeRefusedError);
   });
 
-  it('mock kodi build\'da bo\'lmasa rad etiladi (ruxsat bo\'lsa ham)', () => {
-    expect(() => resolveUseMocks({ USE_MOCKS: 'true', NODE_ENV: 'production', ALLOW_MOCKS_IN_PROD: 'true' }, false)).toThrow(/build/);
+  it("mock kodi build'da bo'lmasa rad etiladi (ruxsat bo'lsa ham)", () => {
+    expect(() =>
+      resolveUseMocks(
+        { USE_MOCKS: 'true', NODE_ENV: 'production', ALLOW_MOCKS_IN_PROD: 'true' },
+        false,
+      ),
+    ).toThrow(/build/);
   });
 
   it('demo stend: ALLOW_MOCKS_IN_PROD=true va mock build', () => {
-    expect(resolveUseMocks({ USE_MOCKS: 'true', NODE_ENV: 'production', ALLOW_MOCKS_IN_PROD: 'true' }, true)).toBe(true);
+    expect(
+      resolveUseMocks(
+        { USE_MOCKS: 'true', NODE_ENV: 'production', ALLOW_MOCKS_IN_PROD: 'true' },
+        true,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -51,9 +79,14 @@ describe('readServerRuntimeConfig / publicEnv', () => {
     expect(() => readServerRuntimeConfig()).toThrow(MockModeRefusedError);
   });
 
-  it('brauzer: mock kodi build\'da bo\'lmasa server useMocks=true desa ham false', () => {
+  it("brauzer: mock kodi build'da bo'lmasa server useMocks=true desa ham false", () => {
     process.env = { ...saved, ZORNAVO_MOCKS_COMPILED: 'false' };
-    setRuntimeConfig({ apiUrl: 'https://api.example', cdnUrl: '', turnstileSiteKey: '', useMocks: true });
+    setRuntimeConfig({
+      apiUrl: 'https://api.example',
+      cdnUrl: '',
+      turnstileSiteKey: '',
+      useMocks: true,
+    });
     expect(publicEnv.useMocks).toBe(false);
   });
 });

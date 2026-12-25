@@ -16,7 +16,8 @@ export function parseRecheckDays(settings: Record<string, unknown> | null | unde
   return Math.min(90, Math.max(1, Math.round(v)));
 }
 
-export const offlineRecheckMs = (): number => parseRecheckDays(useClientConfig.getState().settings as Record<string, unknown>) * DAY_MS;
+export const offlineRecheckMs = (): number =>
+  parseRecheckDays(useClientConfig.getState().settings as Record<string, unknown>) * DAY_MS;
 
 export interface RecheckSchedulerDeps {
   isDue(): boolean;

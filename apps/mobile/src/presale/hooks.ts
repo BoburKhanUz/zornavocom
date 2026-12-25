@@ -20,7 +20,11 @@ export const PRESALE_RETURN_URL = 'zornavo://presale/return';
 
 export function usePresaleView(id: string) {
   const authed = useAuth((s) => s.status === 'authed');
-  return useQuery({ queryKey: [...presaleKeys.view(id), authed], queryFn: () => presaleApi().view(id, presalePlatform()), enabled: Boolean(id) });
+  return useQuery({
+    queryKey: [...presaleKeys.view(id), authed],
+    queryFn: () => presaleApi().view(id, presalePlatform()),
+    enabled: Boolean(id),
+  });
 }
 
 /** 30 soniyalik shifrlangan preview: asosiy pleyerda bitta element (kalit tokeni faqat xotirada). */
@@ -34,7 +38,15 @@ export async function playPreview(v: PresalePublicView): Promise<void> {
     durationSec: grant.durationSec,
     explicit: false,
     coverUrl: v.album.coverUrl,
-    artists: [{ id: v.artist.id, name: v.artist.name, slug: v.artist.slug ?? '', avatarUrl: null, verified: false }],
+    artists: [
+      {
+        id: v.artist.id,
+        name: v.artist.name,
+        slug: v.artist.slug ?? '',
+        avatarUrl: null,
+        verified: false,
+      },
+    ],
     album: { id: v.album.id, title: v.album.title },
     playCount: 0,
     url: grant.url,
@@ -58,8 +70,12 @@ export function useLocalCheckout(id: string) {
       if (idem.current?.sig !== sig) idem.current = { sig, key: newIdempotencyKey() };
       const r = await presaleApi().checkout(id, body, idem.current.key);
       if (!isSafeCheckoutUrl(r.redirectUrl)) throw new Error('unsafe redirect');
-      if (!(env.useMocks && Platform.OS === 'web')) await WebBrowser.openAuthSessionAsync(r.redirectUrl, PRESALE_RETURN_URL);
-      router.push({ pathname: '/presale/return', params: { purchaseId: r.purchaseId, presaleId: id } });
+      if (!(env.useMocks && Platform.OS === 'web'))
+        await WebBrowser.openAuthSessionAsync(r.redirectUrl, PRESALE_RETURN_URL);
+      router.push({
+        pathname: '/presale/return',
+        params: { purchaseId: r.purchaseId, presaleId: id },
+      });
       return r;
     },
   });
@@ -72,7 +88,10 @@ export function useStorePurchase(id: string) {
   return useMutation({
     mutationFn: async (productId: string) => {
       if (!userId) throw new Error('auth');
-      return runStorePurchase({ api: presaleApi(), billing: storeBilling() }, { presaleId: id, productId, account: await storeAccount(userId) });
+      return runStorePurchase(
+        { api: presaleApi(), billing: storeBilling() },
+        { presaleId: id, productId, account: await storeAccount(userId) },
+      );
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: presaleKeys.view(id) }),
   });

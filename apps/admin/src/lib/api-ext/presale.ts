@@ -96,10 +96,15 @@ export const PRESALE_SETTINGS_DEFAULT: PresaleSettings = {
 export function presaleSettingsFrom(raw: Record<string, unknown>): PresaleSettings {
   const val = (k: string) => {
     const v = raw[k];
-    return v && typeof v === 'object' && 'value' in (v as object) ? (v as { value: unknown }).value : v;
+    return v && typeof v === 'object' && 'value' in (v as object)
+      ? (v as { value: unknown }).value
+      : v;
   };
   const out = { ...PRESALE_SETTINGS_DEFAULT } as Record<PresaleSettingField, unknown>;
-  for (const [field, key] of Object.entries(PRESALE_SETTING_KEYS) as [PresaleSettingField, string][]) {
+  for (const [field, key] of Object.entries(PRESALE_SETTING_KEYS) as [
+    PresaleSettingField,
+    string,
+  ][]) {
     const v = val(key);
     if (v !== undefined && typeof v === typeof PRESALE_SETTINGS_DEFAULT[field]) out[field] = v;
   }
@@ -107,13 +112,31 @@ export function presaleSettingsFrom(raw: Record<string, unknown>): PresaleSettin
 }
 
 /** Faqat o'zgargan maydonlar → `PUT /admin/settings/:key` so'rovlari. */
-export function presaleSettingChanges(before: PresaleSettings, after: PresaleSettings): { key: string; value: unknown }[] {
-  return (Object.keys(PRESALE_SETTING_KEYS) as PresaleSettingField[]).filter((f) => before[f] !== after[f]).map((f) => ({ key: PRESALE_SETTING_KEYS[f], value: after[f] }));
+export function presaleSettingChanges(
+  before: PresaleSettings,
+  after: PresaleSettings,
+): { key: string; value: unknown }[] {
+  return (Object.keys(PRESALE_SETTING_KEYS) as PresaleSettingField[])
+    .filter((f) => before[f] !== after[f])
+    .map((f) => ({ key: PRESALE_SETTING_KEYS[f], value: after[f] }));
 }
 
 /** Formadagi bog'liq qiymatlar (API ham tekshiradi). */
 export function presaleSettingsValid(s: PresaleSettings): boolean {
-  const ints = [s.priceMin, s.priceMax, s.priceDefault, s.windowMin, s.windowMax, s.previewSeconds, s.payoutHold, s.payMoreMax, s.autoRefundDelay, s.velocity, s.velocityDevice, s.maxDevices];
+  const ints = [
+    s.priceMin,
+    s.priceMax,
+    s.priceDefault,
+    s.windowMin,
+    s.windowMax,
+    s.previewSeconds,
+    s.payoutHold,
+    s.payMoreMax,
+    s.autoRefundDelay,
+    s.velocity,
+    s.velocityDevice,
+    s.maxDevices,
+  ];
   return (
     ints.every((n) => Number.isInteger(n) && n >= 0) &&
     s.priceMin >= 100 &&
@@ -132,13 +155,19 @@ export function presaleSettingsValid(s: PresaleSettings): boolean {
 export interface PresaleAdminApi {
   list(q: { status?: PresaleStatus }): Promise<Paged<PresaleAdminItem>>;
   detail(id: string): Promise<PresaleAdminItem & { dashboard: PresaleSalesDashboard }>;
-  decide(id: string, body: { decision: 'approve' | 'reject'; reason?: string }): Promise<PresaleStudioView>;
+  decide(
+    id: string,
+    body: { decision: 'approve' | 'reject'; reason?: string },
+  ): Promise<PresaleStudioView>;
   cancel(id: string, reason: string): Promise<PresaleStudioView>;
   purchases(q: { presaleId?: string }): Promise<Paged<PresalePurchaseAdminItem>>;
   refund(purchaseId: string, reason: string): Promise<{ outcome: RefundOutcome }>;
   markRefunded(purchaseId: string): Promise<{ ok: true }>;
   /** Qaytarilgan xaridni tiklash — to'rt ko'z so'rovi (202); boshqa admin tasdiqlagach bajariladi. */
-  restore(purchaseId: string, reason: string): Promise<{ approvalRequired: true; approvalRequest: ApprovalRequest }>;
+  restore(
+    purchaseId: string,
+    reason: string,
+  ): Promise<{ approvalRequired: true; approvalRequest: ApprovalRequest }>;
   settings(): Promise<PresaleSettings>;
   saveSettings(changes: { key: string; value: unknown }[]): Promise<SettingsUpdateResult>;
 }
@@ -147,21 +176,28 @@ const real = (): PresaleAdminApi => {
   const c = adminHttp();
   const id = encodeURIComponent;
   return {
-    list: (q) => c.get<Paged<PresaleAdminItem>>('/admin/presales', { query: { status: q.status, limit: 100 } }),
+    list: (q) =>
+      c.get<Paged<PresaleAdminItem>>('/admin/presales', {
+        query: { status: q.status, limit: 100 },
+      }),
     detail: (pid) => c.get(`/admin/presales/${id(pid)}`),
     decide: (pid, body) => c.post(`/admin/presales/${id(pid)}/decision`, body),
     cancel: (pid, reason) => c.post(`/admin/presales/${id(pid)}/cancel`, { reason }),
-    purchases: (q) => c.get<Paged<PresalePurchaseAdminItem>>('/admin/presales/purchases', { query: { presaleId: q.presaleId, limit: 100 } }),
+    purchases: (q) =>
+      c.get<Paged<PresalePurchaseAdminItem>>('/admin/presales/purchases', {
+        query: { presaleId: q.presaleId, limit: 100 },
+      }),
     refund: (pur, reason) => c.post(`/admin/presales/purchases/${id(pur)}/refund`, { reason }),
     markRefunded: (pur) => c.post(`/admin/presales/purchases/${id(pur)}/mark-refunded`, {}),
     restore: (pur, reason) => c.post(`/admin/presales/purchases/${id(pur)}/restore`, { reason }),
-    settings: async () => presaleSettingsFrom(await c.get<Record<string, unknown>>('/admin/settings')),
+    settings: async () =>
+      presaleSettingsFrom(await c.get<Record<string, unknown>>('/admin/settings')),
     saveSettings: (changes) => getApi().updateSettings(changes),
   };
 };
 
 const mock = (): PresaleAdminApi => {
-  const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
+  const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
   const day = 86_400_000;
   const at = (ms: number) => new Date(Date.now() + ms).toISOString();
   const uid = (p: string, n: number) => `00000000-0000-4000-${p}-${String(n).padStart(12, '0')}`;
@@ -194,10 +230,41 @@ const mock = (): PresaleAdminApi => {
     ...patch,
   });
   const items: PresaleAdminItem[] = [
-    base(1, { albumTitle: 'Yangi tong', artistName: 'Shahzoda', priceUzs: 15_000, submittedAt: at(-2 * 3_600_000) }),
-    base(2, { albumTitle: 'Shamol', artistName: 'Nurafshon', priceUzs: 12_000, labelName: 'Oltin Nota Records', labelApproval: 'pending', previewReady: false, submittedAt: at(-5 * 3_600_000) }),
-    base(3, { albumTitle: 'Samarqand kechalari', artistName: 'Ozodbek Nazarbekov', status: 'live', priceUzs: 20_000, startsAt: at(-day), premiereAt: at(6 * day), salesCount: 642, grossUzs: 642 * 20_000, albumStatus: 'scheduled', decidedAt: at(-2 * day) }),
-    base(4, { albumTitle: 'Ishonch', artistName: 'Nurafshon', status: 'rejected', rejectionReason: 'Huquqlar bo‘yicha hujjat yetarli emas', albumStatus: 'processing', decidedAt: at(-day) }),
+    base(1, {
+      albumTitle: 'Yangi tong',
+      artistName: 'Shahzoda',
+      priceUzs: 15_000,
+      submittedAt: at(-2 * 3_600_000),
+    }),
+    base(2, {
+      albumTitle: 'Shamol',
+      artistName: 'Nurafshon',
+      priceUzs: 12_000,
+      labelName: 'Oltin Nota Records',
+      labelApproval: 'pending',
+      previewReady: false,
+      submittedAt: at(-5 * 3_600_000),
+    }),
+    base(3, {
+      albumTitle: 'Samarqand kechalari',
+      artistName: 'Ozodbek Nazarbekov',
+      status: 'live',
+      priceUzs: 20_000,
+      startsAt: at(-day),
+      premiereAt: at(6 * day),
+      salesCount: 642,
+      grossUzs: 642 * 20_000,
+      albumStatus: 'scheduled',
+      decidedAt: at(-2 * day),
+    }),
+    base(4, {
+      albumTitle: 'Ishonch',
+      artistName: 'Nurafshon',
+      status: 'rejected',
+      rejectionReason: 'Huquqlar bo‘yicha hujjat yetarli emas',
+      albumStatus: 'processing',
+      decidedAt: at(-day),
+    }),
   ];
   const purchases: PresalePurchaseAdminItem[] = Array.from({ length: 6 }, (_, i) => ({
     id: uid('9400', i + 1),
@@ -219,21 +286,56 @@ const mock = (): PresaleAdminApi => {
   let settings: PresaleSettings = { ...PRESALE_SETTINGS_DEFAULT, enabled: true };
   const find = (pid: string) => items.find((x) => x.id === pid)!;
   return {
-    list: (q) => wait({ items: items.filter((x) => !q.status || x.status === q.status).map((x) => ({ ...x })), nextCursor: null }),
+    list: (q) =>
+      wait({
+        items: items.filter((x) => !q.status || x.status === q.status).map((x) => ({ ...x })),
+        nextCursor: null,
+      }),
     detail: (pid) => {
       const p = find(pid);
       return wait({
         ...p,
         dashboard: {
-          presaleId: p.id, salesCount: p.salesCount, grossUzs: p.grossUzs, commissionUzs: Math.round(p.grossUzs * 0.15), storeFeeUzs: 0, netUzs: Math.round(p.grossUzs * 0.85),
-          refundedCount: 0, refundedUzs: 0, payMoreCount: 0, payMoreShare: 0, avgCheckUzs: p.salesCount ? Math.round(p.grossUzs / p.salesCount) : 0, previewListeners: 0, conversion: null,
-          reminderSubscribers: 0, payout: { heldUzs: Math.round(p.grossUzs * 0.85), availableUzs: 0, paidUzs: 0, holdDays: 14, nextReleaseAt: null }, byProvider: [], topSupporters: [], daily: [],
+          presaleId: p.id,
+          salesCount: p.salesCount,
+          grossUzs: p.grossUzs,
+          commissionUzs: Math.round(p.grossUzs * 0.15),
+          storeFeeUzs: 0,
+          netUzs: Math.round(p.grossUzs * 0.85),
+          refundedCount: 0,
+          refundedUzs: 0,
+          payMoreCount: 0,
+          payMoreShare: 0,
+          avgCheckUzs: p.salesCount ? Math.round(p.grossUzs / p.salesCount) : 0,
+          previewListeners: 0,
+          conversion: null,
+          reminderSubscribers: 0,
+          payout: {
+            heldUzs: Math.round(p.grossUzs * 0.85),
+            availableUzs: 0,
+            paidUzs: 0,
+            holdDays: 14,
+            nextReleaseAt: null,
+          },
+          byProvider: [],
+          topSupporters: [],
+          daily: [],
         },
       });
     },
     decide: (pid, body) => {
       const p = find(pid);
-      Object.assign(p, body.decision === 'approve' ? { status: 'approved', decidedAt: at(0) } : { status: 'rejected', rejectionReason: body.reason ?? null, decidedAt: at(0), editable: true });
+      Object.assign(
+        p,
+        body.decision === 'approve'
+          ? { status: 'approved', decidedAt: at(0) }
+          : {
+              status: 'rejected',
+              rejectionReason: body.reason ?? null,
+              decidedAt: at(0),
+              editable: true,
+            },
+      );
       return wait({ ...p });
     },
     cancel: (pid, reason) => {
@@ -241,7 +343,13 @@ const mock = (): PresaleAdminApi => {
       Object.assign(p, { status: 'cancelled', cancelReason: reason });
       return wait({ ...p });
     },
-    purchases: (q) => wait({ items: purchases.filter((x) => !q.presaleId || x.presaleId === q.presaleId).map((x) => ({ ...x })), nextCursor: null }),
+    purchases: (q) =>
+      wait({
+        items: purchases
+          .filter((x) => !q.presaleId || x.presaleId === q.presaleId)
+          .map((x) => ({ ...x })),
+        nextCursor: null,
+      }),
     refund: (pur) => {
       const x = purchases.find((p) => p.id === pur)!;
       if (x.provider === 'app_store' || x.provider === 'google_play') {
@@ -252,13 +360,27 @@ const mock = (): PresaleAdminApi => {
       return wait({ outcome: 'refunded' as const });
     },
     markRefunded: (pur) => {
-      Object.assign(purchases.find((p) => p.id === pur)!, { status: 'refunded', refundState: 'refunded' });
+      Object.assign(
+        purchases.find((p) => p.id === pur)!,
+        { status: 'refunded', refundState: 'refunded' },
+      );
       return wait({ ok: true as const });
     },
     restore: (pur, reason) =>
       wait({
         approvalRequired: true as const,
-        approvalRequest: { id: `apr-${pur}`, action: 'presale.restore', summary: `Erta tinglash xaridini tiklash: ${pur}`, entityType: 'presale_purchase', entityId: pur, requestedBy: 'mock-admin', requestedAt: new Date().toISOString(), requestReason: reason, status: 'pending' as const, decidedBy: null },
+        approvalRequest: {
+          id: `apr-${pur}`,
+          action: 'presale.restore',
+          summary: `Erta tinglash xaridini tiklash: ${pur}`,
+          entityType: 'presale_purchase',
+          entityId: pur,
+          requestedBy: 'mock-admin',
+          requestedAt: new Date().toISOString(),
+          requestReason: reason,
+          status: 'pending' as const,
+          decidedBy: null,
+        },
       }),
     settings: () => wait({ ...settings }),
     saveSettings: (changes) => {
@@ -266,12 +388,26 @@ const mock = (): PresaleAdminApi => {
       const immediate = changes.filter((c) => !isFourEyesSettingKey(c.key));
       const later = changes.filter((c) => isFourEyesSettingKey(c.key));
       for (const ch of immediate) {
-        const field = (Object.entries(PRESALE_SETTING_KEYS) as [PresaleSettingField, string][]).find(([, k]) => k === ch.key)?.[0];
+        const field = (
+          Object.entries(PRESALE_SETTING_KEYS) as [PresaleSettingField, string][]
+        ).find(([, k]) => k === ch.key)?.[0];
         if (field) settings = { ...settings, [field]: ch.value };
       }
       const now = new Date().toISOString();
-      const pending = later.map((c, i) => ({ id: `apr_presale_${Date.now()}_${i}`, action: 'settings.update' as const, summary: c.key, requestedBy: 'me', requestedAt: now, status: 'pending' as const, decidedBy: null }));
-      return wait({ applied: immediate.map((c) => c.key), pending, pendingKeys: later.map((c) => c.key) });
+      const pending = later.map((c, i) => ({
+        id: `apr_presale_${Date.now()}_${i}`,
+        action: 'settings.update' as const,
+        summary: c.key,
+        requestedBy: 'me',
+        requestedAt: now,
+        status: 'pending' as const,
+        decidedBy: null,
+      }));
+      return wait({
+        applied: immediate.map((c) => c.key),
+        pending,
+        pendingKeys: later.map((c) => c.key),
+      });
     },
   };
 };

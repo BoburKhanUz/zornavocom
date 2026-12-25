@@ -10,7 +10,10 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { validateEnv } from '../config/env.schema';
-import { IntegrationLegacyMigrationService, type LegacyMigrationReport } from '../integrations/legacy-vault-migration';
+import {
+  IntegrationLegacyMigrationService,
+  type LegacyMigrationReport,
+} from '../integrations/legacy-vault-migration';
 
 const USAGE = 'Foydalanish: integrations-cli legacy-migrate [--dry-run] [--purge]';
 
@@ -22,9 +25,13 @@ export async function runIntegrationsCli(argv: string[]): Promise<LegacyMigratio
   validateEnv(process.env);
   // Kontekst ishga tushganda boot-ko'chirish bajarilmasin (dry-run ma'nosiz bo'lardi) — faqat quyidagi chaqiruv.
   process.env.INTEGRATIONS_LEGACY_MIGRATION = 'off';
-  const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn', 'log'] });
+  const app = await NestFactory.createApplicationContext(AppModule, {
+    logger: ['error', 'warn', 'log'],
+  });
   try {
-    return await app.get(IntegrationLegacyMigrationService).run({ dryRun: flags.includes('--dry-run'), purge: flags.includes('--purge') });
+    return await app
+      .get(IntegrationLegacyMigrationService)
+      .run({ dryRun: flags.includes('--dry-run'), purge: flags.includes('--purge') });
   } finally {
     await app.close();
   }

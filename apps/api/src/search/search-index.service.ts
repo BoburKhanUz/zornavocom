@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { SEARCH_ENTITIES, searchIndexJobSchema, type SearchEntity, type SearchIndexJob } from '@zornavo/shared';
+import {
+  SEARCH_ENTITIES,
+  searchIndexJobSchema,
+  type SearchEntity,
+  type SearchIndexJob,
+} from '@zornavo/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { MeiliClient, type MeiliIndexSettings } from './meili.client';
@@ -9,16 +14,32 @@ import { normalizeApostrophes, searchForms } from './transliterate';
 const BATCH = 1000;
 const LYRICS_SNIPPET = 400;
 
-export const INDEX_NAMES: Record<SearchEntity, string> = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists', video: 'videos' };
+export const INDEX_NAMES: Record<SearchEntity, string> = {
+  track: 'tracks',
+  album: 'albums',
+  artist: 'artists',
+  playlist: 'playlists',
+  video: 'videos',
+};
 
 const ts = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : 0);
-const uniq = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => Boolean(x && x.trim())))];
+const uniq = (xs: (string | null | undefined)[]) => [
+  ...new Set(xs.filter((x): x is string => Boolean(x && x.trim()))),
+];
 const i18nValues = (json: unknown): string[] =>
-  json && typeof json === 'object' ? Object.values(json as Record<string, unknown>).filter((v): v is string => typeof v === 'string') : [];
-const formsOf = (values: (string | null | undefined)[]) => uniq(values.flatMap((v) => [v ? normalizeApostrophes(v) : v, ...searchForms(v)]));
+  json && typeof json === 'object'
+    ? Object.values(json as Record<string, unknown>).filter(
+        (v): v is string => typeof v === 'string',
+      )
+    : [];
+const formsOf = (values: (string | null | undefined)[]) =>
+  uniq(values.flatMap((v) => [v ? normalizeApostrophes(v) : v, ...searchForms(v)]));
 
 /** Indeks sozlamalari: qidiriladigan maydonlar tartibi (attribute qoidasi), filtrlar, mashhurlik bo'yicha saralash. */
-export function indexSettings(entity: SearchEntity, synonyms: Record<string, string[]>): MeiliIndexSettings {
+export function indexSettings(
+  entity: SearchEntity,
+  synonyms: Record<string, string[]>,
+): MeiliIndexSettings {
   const common: MeiliIndexSettings = {
     rankingRules: ['words', 'typo', 'proximity', 'attribute', 'exactness', 'popularity:desc'],
     synonyms,
@@ -30,7 +51,15 @@ export function indexSettings(entity: SearchEntity, synonyms: Record<string, str
     case 'track':
       return {
         ...common,
-        searchableAttributes: ['title', 'titleForms', 'artists', 'artistForms', 'album', 'albumForms', 'lyrics'],
+        searchableAttributes: [
+          'title',
+          'titleForms',
+          'artists',
+          'artistForms',
+          'album',
+          'albumForms',
+          'lyrics',
+        ],
         filterableAttributes: ['explicit', 'genre', 'releaseAtTs', 'language'],
       };
     case 'album':
@@ -40,7 +69,11 @@ export function indexSettings(entity: SearchEntity, synonyms: Record<string, str
         filterableAttributes: ['explicit', 'genre', 'type', 'releaseAtTs'],
       };
     case 'artist':
-      return { ...common, searchableAttributes: ['name', 'nameForms'], filterableAttributes: ['verified'] };
+      return {
+        ...common,
+        searchableAttributes: ['name', 'nameForms'],
+        filterableAttributes: ['verified'],
+      };
     case 'playlist':
       return {
         ...common,
@@ -50,7 +83,15 @@ export function indexSettings(entity: SearchEntity, synonyms: Record<string, str
     case 'video':
       return {
         ...common,
-        searchableAttributes: ['title', 'titleForms', 'artists', 'artistForms', 'track', 'trackForms', 'description'],
+        searchableAttributes: [
+          'title',
+          'titleForms',
+          'artists',
+          'artistForms',
+          'track',
+          'trackForms',
+          'description',
+        ],
         filterableAttributes: ['explicit', 'type', 'releaseAtTs'],
       };
   }
@@ -97,14 +138,21 @@ export class SearchIndexService {
         releaseAt: true,
         publishedAt: true,
         genre: { select: { slug: true } },
-        artists: { orderBy: { position: 'asc' }, select: { artist: { select: { name: true, nameI18n: true, aliases: true } } } },
+        artists: {
+          orderBy: { position: 'asc' },
+          select: { artist: { select: { name: true, nameI18n: true, aliases: true } } },
+        },
         releaseTracks: {
           where: { album: { status: 'published', deletedAt: null } },
           take: 1,
           orderBy: [{ album: { releaseDate: 'asc' } }, { albumId: 'asc' }],
           select: { album: { select: { title: true } } },
         },
-        lyrics: { where: { status: 'published', deletedAt: null }, select: { language: true, plainText: true }, take: 3 },
+        lyrics: {
+          where: { status: 'published', deletedAt: null },
+          select: { language: true, plainText: true },
+          take: 3,
+        },
       },
     });
     return rows.map((t) => {
@@ -117,10 +165,18 @@ export class SearchIndexService {
         title,
         titleForms: formsOf([title, ...i18nValues(t.titleI18n)]),
         artists: artistNames,
-        artistForms: formsOf(t.artists.flatMap((a) => [a.artist.name, ...i18nValues(a.artist.nameI18n), ...a.artist.aliases])),
+        artistForms: formsOf(
+          t.artists.flatMap((a) => [
+            a.artist.name,
+            ...i18nValues(a.artist.nameI18n),
+            ...a.artist.aliases,
+          ]),
+        ),
         album,
         albumForms: formsOf([album]),
-        lyrics: lyric?.plainText ? lyric.plainText.replace(/\s+/g, ' ').slice(0, LYRICS_SNIPPET) : null,
+        lyrics: lyric?.plainText
+          ? lyric.plainText.replace(/\s+/g, ' ').slice(0, LYRICS_SNIPPET)
+          : null,
         genre: t.genre?.slug ?? null,
         explicit: t.explicit,
         language: t.language,
@@ -146,7 +202,10 @@ export class SearchIndexService {
         likeCount: true,
         releaseAt: true,
         genre: { select: { slug: true } },
-        artists: { orderBy: { position: 'asc' }, select: { artist: { select: { name: true, nameI18n: true, aliases: true } } } },
+        artists: {
+          orderBy: { position: 'asc' },
+          select: { artist: { select: { name: true, nameI18n: true, aliases: true } } },
+        },
       },
     });
     // Albom mashhurligi: treklari tinglashlari yig'indisi + layklar.
@@ -162,7 +221,13 @@ export class SearchIndexService {
       title: a.title,
       titleForms: formsOf([a.title, ...i18nValues(a.titleI18n)]),
       artists: a.artists.map((x) => x.artist.name),
-      artistForms: formsOf(a.artists.flatMap((x) => [x.artist.name, ...i18nValues(x.artist.nameI18n), ...x.artist.aliases])),
+      artistForms: formsOf(
+        a.artists.flatMap((x) => [
+          x.artist.name,
+          ...i18nValues(x.artist.nameI18n),
+          ...x.artist.aliases,
+        ]),
+      ),
       type: a.type,
       genre: a.genre?.slug ?? null,
       explicit: a.explicit,
@@ -177,7 +242,16 @@ export class SearchIndexService {
       orderBy: { id: 'asc' },
       take,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      select: { id: true, name: true, nameI18n: true, aliases: true, verifiedAt: true, followerCount: true, monthlyListeners: true, playCount: true },
+      select: {
+        id: true,
+        name: true,
+        nameI18n: true,
+        aliases: true,
+        verifiedAt: true,
+        followerCount: true,
+        monthlyListeners: true,
+        playCount: true,
+      },
     });
     return rows.map((a) => ({
       id: a.id,
@@ -194,7 +268,13 @@ export class SearchIndexService {
         AND: [
           where,
           { deletedAt: null, visibility: 'public' },
-          { OR: [{ kind: 'user' }, { kind: 'system', ownerUserId: null }, { kind: 'editorial', editorialStatus: { in: ['published', 'scheduled'] } }] },
+          {
+            OR: [
+              { kind: 'user' },
+              { kind: 'system', ownerUserId: null },
+              { kind: 'editorial', editorialStatus: { in: ['published', 'scheduled'] } },
+            ],
+          },
         ],
       },
       orderBy: { id: 'asc' },
@@ -251,7 +331,10 @@ export class SearchIndexService {
         releaseAt: true,
         publishedAt: true,
         track: { select: { title: true, titleI18n: true } },
-        artists: { orderBy: { position: 'asc' }, select: { artist: { select: { name: true, nameI18n: true, aliases: true } } } },
+        artists: {
+          orderBy: { position: 'asc' },
+          select: { artist: { select: { name: true, nameI18n: true, aliases: true } } },
+        },
       },
     });
     return rows.map((v) => ({
@@ -259,10 +342,18 @@ export class SearchIndexService {
       title: v.title,
       titleForms: formsOf([v.title]),
       artists: v.artists.map((a) => a.artist.name),
-      artistForms: formsOf(v.artists.flatMap((a) => [a.artist.name, ...i18nValues(a.artist.nameI18n), ...a.artist.aliases])),
+      artistForms: formsOf(
+        v.artists.flatMap((a) => [
+          a.artist.name,
+          ...i18nValues(a.artist.nameI18n),
+          ...a.artist.aliases,
+        ]),
+      ),
       track: v.track?.title ?? null,
       trackForms: formsOf([v.track?.title, ...i18nValues(v.track?.titleI18n)]),
-      description: v.description ? v.description.replace(/\s+/g, ' ').slice(0, LYRICS_SNIPPET) : null,
+      description: v.description
+        ? v.description.replace(/\s+/g, ' ').slice(0, LYRICS_SNIPPET)
+        : null,
       type: v.type,
       explicit: v.explicit,
       popularity: Number(v.viewCount) + v.likeCount * 10,
@@ -271,7 +362,12 @@ export class SearchIndexService {
     }));
   }
 
-  private docs(entity: SearchEntity, ids: string[] | null, take?: number, cursor?: string): Promise<{ id: string }[]> {
+  private docs(
+    entity: SearchEntity,
+    ids: string[] | null,
+    take?: number,
+    cursor?: string,
+  ): Promise<{ id: string }[]> {
     const where = ids ? { id: { in: ids } } : {};
     switch (entity) {
       case 'track':
@@ -296,7 +392,11 @@ export class SearchIndexService {
   }
 
   /** Yozuvlarni qayta o'qib indeksga yozadi; ko'rinmaydiganlari (o'chirilgan, takedown) indeksdan o'chadi. */
-  async upsert(entity: SearchEntity, ids: string[], wait = false): Promise<{ indexed: number; removed: number }> {
+  async upsert(
+    entity: SearchEntity,
+    ids: string[],
+    wait = false,
+  ): Promise<{ indexed: number; removed: number }> {
     const unique = [...new Set(ids)];
     const docs = await this.docs(entity, unique);
     const found = new Set(docs.map((d) => d.id));
@@ -322,9 +422,11 @@ export class SearchIndexService {
     const prev = this.reindexChain.get(entity) ?? Promise.resolve();
     const run = prev.catch(() => undefined).then(() => this.reindexNow(entity));
     this.reindexChain.set(entity, run);
-    void run.finally(() => {
-      if (this.reindexChain.get(entity) === run) this.reindexChain.delete(entity);
-    }).catch(() => undefined);
+    void run
+      .finally(() => {
+        if (this.reindexChain.get(entity) === run) this.reindexChain.delete(entity);
+      })
+      .catch(() => undefined);
     return run;
   }
 

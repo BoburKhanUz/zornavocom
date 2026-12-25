@@ -20,7 +20,10 @@ export function intlLocale(locale: Locale): string {
 }
 
 export function formatNumber(value: number, locale: Locale, opts?: Intl.NumberFormatOptions) {
-  return sharedNumber(value, locale, { maxFraction: opts?.maximumFractionDigits ?? 0, minFraction: opts?.minimumFractionDigits ?? 0 });
+  return sharedNumber(value, locale, {
+    maxFraction: opts?.maximumFractionDigits ?? 0,
+    minFraction: opts?.minimumFractionDigits ?? 0,
+  });
 }
 
 export function formatCompact(value: number, locale: Locale) {
@@ -38,14 +41,25 @@ export function formatPercent(value: number, locale: Locale, digits = 1) {
 function toDateOptions(o: Intl.DateTimeFormatOptions): DateOptions {
   return {
     day: !!o.day,
-    month: o.month === 'long' ? 'long' : o.month === 'numeric' || o.month === '2-digit' ? 'numeric' : o.month ? 'short' : false,
+    month:
+      o.month === 'long'
+        ? 'long'
+        : o.month === 'numeric' || o.month === '2-digit'
+          ? 'numeric'
+          : o.month
+            ? 'short'
+            : false,
     year: !!o.year,
     time: !!o.hour,
     weekday: !!o.weekday,
   };
 }
 
-export function formatDate(iso: string | Date | null | undefined, locale: Locale, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) {
+export function formatDate(
+  iso: string | Date | null | undefined,
+  locale: Locale,
+  opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
+) {
   return sharedDate(iso, locale, toDateOptions(opts));
 }
 

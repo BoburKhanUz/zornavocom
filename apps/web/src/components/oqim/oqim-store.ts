@@ -41,18 +41,31 @@ export const useOqim = create<OqimState>()((set) => ({
 }));
 
 /** Pleyer hozir shu oqim sessiyasini ijro etyaptimi. */
-export function isOqimPlaying(p: Pick<PlayerState, 'source' | 'contextId'> = getPlayerStore().getState()): boolean {
+export function isOqimPlaying(
+  p: Pick<PlayerState, 'source' | 'contextId'> = getPlayerStore().getState(),
+): boolean {
   const sid = useOqim.getState().sessionId;
   return Boolean(sid) && p.source === 'oqim' && p.contextId === oqimContextId(sid!);
 }
 
-export async function startOqim(settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+export async function startOqim(
+  settings: OqimSettings,
+): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
   useOqim.getState().set({ starting: true, settings });
   try {
     const batch = await api.oqim.start(settings);
-    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: null });
+    useOqim
+      .getState()
+      .set({
+        sessionId: batch.sessionId,
+        settings: batch.settings,
+        relaxed: batch.relaxed,
+        seed: null,
+      });
     if (batch.tracks.length) {
-      await getPlayerStore().getState().playQueue(batch.tracks, 0, 'oqim', oqimContextId(batch.sessionId));
+      await getPlayerStore()
+        .getState()
+        .playQueue(batch.tracks, 0, 'oqim', oqimContextId(batch.sessionId));
     }
     return { count: batch.tracks.length, relaxed: batch.relaxed };
   } finally {
@@ -64,12 +77,22 @@ export async function startOqim(settings: OqimSettings): Promise<{ count: number
  * "Shu trekdan to'lqin": oqim urug' trek atrofida (`POST /oqim/start {seedTrackId}`). Urug' hozir ijroda bo'lsa —
  * to'xtamaydi: undan keyingi navbat oqim treklari bilan almashtiriladi; aks holda urug' + oqim ijro etiladi.
  */
-export async function startOqimFromTrack(seed: TrackSummary, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+export async function startOqimFromTrack(
+  seed: TrackSummary,
+  settings: OqimSettings,
+): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
   useOqim.getState().set({ starting: true, settings });
   try {
     const batch = await api.oqim.start(settings, { type: 'track', id: seed.id });
     const tracks = batch.tracks.filter((t) => t.id !== seed.id);
-    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: { type: 'track', id: seed.id, title: seed.title } });
+    useOqim
+      .getState()
+      .set({
+        sessionId: batch.sessionId,
+        settings: batch.settings,
+        relaxed: batch.relaxed,
+        seed: { type: 'track', id: seed.id, title: seed.title },
+      });
     const store = getPlayerStore();
     const p = store.getState();
     const ctx = oqimContextId(batch.sessionId);
@@ -87,12 +110,25 @@ export async function startOqimFromTrack(seed: TrackSummary, settings: OqimSetti
 }
 
 /** "Artistdan / Albomdan to'lqin": oqim artist yoki albom atrofida (`seedArtistId` / `seedAlbumId`). */
-export async function startOqimFromSeed(seed: WaveSeed & { type: 'artist' | 'album' }, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+export async function startOqimFromSeed(
+  seed: WaveSeed & { type: 'artist' | 'album' },
+  settings: OqimSettings,
+): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
   useOqim.getState().set({ starting: true, settings });
   try {
     const batch = await api.oqim.start(settings, { type: seed.type, id: seed.id });
-    useOqim.getState().set({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seed: batch.seed ?? seed });
-    if (batch.tracks.length) await getPlayerStore().getState().playQueue(batch.tracks, 0, 'oqim', oqimContextId(batch.sessionId));
+    useOqim
+      .getState()
+      .set({
+        sessionId: batch.sessionId,
+        settings: batch.settings,
+        relaxed: batch.relaxed,
+        seed: batch.seed ?? seed,
+      });
+    if (batch.tracks.length)
+      await getPlayerStore()
+        .getState()
+        .playQueue(batch.tracks, 0, 'oqim', oqimContextId(batch.sessionId));
     return { count: batch.tracks.length, relaxed: batch.relaxed };
   } finally {
     useOqim.getState().set({ starting: false });
@@ -153,7 +189,8 @@ export async function dislikeTrack(track: TrackSummary): Promise<void> {
   await api.oqim.setDislike(track.id, true);
   // Navbatdagi nusxalarni olib tashlaymiz (oqim sessiyasida — server ham chiqaradi).
   const s = getPlayerStore().getState();
-  for (let i = s.queue.length - 1; i > s.index; i--) if (s.queue[i]!.track.id === track.id) s.removeAt(i);
+  for (let i = s.queue.length - 1; i > s.index; i--)
+    if (s.queue[i]!.track.id === track.id) s.removeAt(i);
 }
 
 // Faol signal yuborilgan trek uchun keyingi o'tishda passiv "skip" qayta yuborilmaydi.
@@ -163,7 +200,13 @@ const markHandled = (id: string) => {
 };
 
 // Passiv signal yangi trek yuklangach yuboriladi: skip limiti rad etsa (pleyer oldingi trekka qaytadi) — yuborilmaydi.
-let pending: { trackId: string; kind: OqimFeedbackKind; positionMs: number; key: string; fromKey: string } | null = null;
+let pending: {
+  trackId: string;
+  kind: OqimFeedbackKind;
+  positionMs: number;
+  key: string;
+  fromKey: string;
+} | null = null;
 
 /**
  * Pleyer o'tishlarini kuzatadi: oqim treki tugasa — `complete`, qo'lda o'tkazilsa — `skip` (pozitsiya bilan,
@@ -181,7 +224,14 @@ export function observeTransition(state: PlayerState, prev: PlayerState): void {
     }
   }
   const prevItem = prev.queue[prev.index];
-  if (!prevItem || !cur || prevItem.key === cur.key || prev.source !== 'oqim' || !isOqimPlaying(prev)) return;
+  if (
+    !prevItem ||
+    !cur ||
+    prevItem.key === cur.key ||
+    prev.source !== 'oqim' ||
+    !isOqimPlaying(prev)
+  )
+    return;
   if (handled === prevItem.track.id) {
     handled = null;
     return;
@@ -189,7 +239,13 @@ export function observeTransition(state: PlayerState, prev: PlayerState): void {
   const kind: OqimFeedbackKind | null =
     state.lastTransition === 'auto' ? 'complete' : state.lastTransition === 'skip' ? 'skip' : null;
   if (!kind) return;
-  pending = { trackId: prevItem.track.id, kind, positionMs: prev.position * 1000, key: cur.key, fromKey: prevItem.key };
+  pending = {
+    trackId: prevItem.track.id,
+    kind,
+    positionMs: prev.position * 1000,
+    key: cur.key,
+    fromKey: prevItem.key,
+  };
   if (!state.isBuffering) observeTransition(state, state);
 }
 

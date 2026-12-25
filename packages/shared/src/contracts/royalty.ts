@@ -93,7 +93,9 @@ export const royaltyStatementLineSchema = z.object({
   amountMinor: minorAmountSchema,
   heldAmountMinor: minorAmountSchema,
 });
-export const royaltyStatementDetailSchema = royaltyStatementSchema.extend({ lines: z.array(royaltyStatementLineSchema) });
+export const royaltyStatementDetailSchema = royaltyStatementSchema.extend({
+  lines: z.array(royaltyStatementLineSchema),
+});
 export type RoyaltyStatementDetail = z.infer<typeof royaltyStatementDetailSchema>;
 
 export const royaltyTrackTotalSchema = z.object({
@@ -125,14 +127,31 @@ export const royaltyRevenueInputCreateSchema = z.object({
   source: z.enum(REVENUE_SOURCES),
   description: z.string().min(2).max(255),
   grossMinor: z.string().regex(/^\d{1,18}$/),
-  feesMinor: z.string().regex(/^\d{1,18}$/).default('0'),
-  taxesMinor: z.string().regex(/^\d{1,18}$/).default('0'),
-  originalCurrency: z.string().regex(/^[A-Z]{3}$/).default('UZS'),
-  originalAmountMinor: z.string().regex(/^\d{1,18}$/).nullish(),
-  fxRate: z.string().regex(/^\d{1,10}(\.\d{1,8})?$/).default('1'),
+  feesMinor: z
+    .string()
+    .regex(/^\d{1,18}$/)
+    .default('0'),
+  taxesMinor: z
+    .string()
+    .regex(/^\d{1,18}$/)
+    .default('0'),
+  originalCurrency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .default('UZS'),
+  originalAmountMinor: z
+    .string()
+    .regex(/^\d{1,18}$/)
+    .nullish(),
+  fxRate: z
+    .string()
+    .regex(/^\d{1,10}(\.\d{1,8})?$/)
+    .default('1'),
 });
 export type RoyaltyRevenueInputCreate = z.infer<typeof royaltyRevenueInputCreateSchema>;
-export const approvalReasonSchema = z.object({ reason: z.string().max(500).optional() }).default({});
+export const approvalReasonSchema = z
+  .object({ reason: z.string().max(500).optional() })
+  .default({});
 
 export const royaltyHoldSchema = z.object({
   id: z.string(),
@@ -187,5 +206,11 @@ export const payoutBatchSchema = z.object({
   skipped: z.array(z.object({ holderType: z.string(), holderId: z.string(), reason: z.string() })),
 });
 export type PayoutBatchView = z.infer<typeof payoutBatchSchema>;
-export const payoutMarkPaidSchema = z.object({ payoutIds: z.array(z.string().uuid()).max(5000).optional(), externalRef: z.string().max(255).optional() });
-export const payoutMarkFailedSchema = z.object({ payoutIds: z.array(z.string().uuid()).min(1).max(5000), reason: z.string().min(3).max(1000) });
+export const payoutMarkPaidSchema = z.object({
+  payoutIds: z.array(z.string().uuid()).max(5000).optional(),
+  externalRef: z.string().max(255).optional(),
+});
+export const payoutMarkFailedSchema = z.object({
+  payoutIds: z.array(z.string().uuid()).min(1).max(5000),
+  reason: z.string().min(3).max(1000),
+});

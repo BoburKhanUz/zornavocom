@@ -26,7 +26,11 @@ export function useTrackLike(track: TrackSummary | null) {
           message: nowLiked ? t('toast.liked') : t('toast.unliked'),
           tone: 'success',
           actionLabel: t('common.undo'),
-          onAction: () => void useLibrary.getState().toggleLike(track).catch(() => undefined),
+          onAction: () =>
+            void useLibrary
+              .getState()
+              .toggleLike(track)
+              .catch(() => undefined),
         }),
       )
       .catch(() => toast({ message: t('errors.generic'), tone: 'error' }));

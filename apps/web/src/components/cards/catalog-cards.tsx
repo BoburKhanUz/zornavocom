@@ -61,7 +61,9 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
     <MediaCard
       href={`/playlist/${playlist.id}`}
       title={playlist.title}
-      subtitle={playlist.description ?? t('by', { name: playlist.owner?.displayName || 'ZoʻrNavo' })}
+      subtitle={
+        playlist.description ?? t('by', { name: playlist.owner?.displayName || 'ZoʻrNavo' })
+      }
       coverUrl={playlist.coverUrl}
       contextId={playlist.id}
       source="playlist"

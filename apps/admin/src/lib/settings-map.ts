@@ -17,12 +17,21 @@ const MAP: Partial<Record<Field, (s: PlatformSettings) => SettingChange>> = {
   skipLimitPerHour: (s) => ({ key: 'free_skip_limit_per_hour', value: s.skipLimitPerHour }),
   freeShuffleOnly: (s) => ({ key: 'free_shuffle_only', value: s.freeShuffleOnly }),
   welcomeTrialDays: (s) => ({ key: 'welcome_trial_days', value: s.welcomeTrialDays }),
-  adFrequencyEveryNTracks: (s) => ({ key: 'ad_frequency_tracks', value: s.adFrequencyEveryNTracks }),
+  adFrequencyEveryNTracks: (s) => ({
+    key: 'ad_frequency_tracks',
+    value: s.adFrequencyEveryNTracks,
+  }),
   videoAdEveryNViews: (s) => ({ key: 'video_ad_every_n_views', value: s.videoAdEveryNViews }),
-  videoAdSkippableAfterSec: (s) => ({ key: 'video_ad_skippable_after_sec', value: s.videoAdSkippableAfterSec }),
+  videoAdSkippableAfterSec: (s) => ({
+    key: 'video_ad_skippable_after_sec',
+    value: s.videoAdSkippableAfterSec,
+  }),
   minPlaySeconds: (s) => ({ key: 'min_play_seconds', value: s.minPlaySeconds }),
   smsProvidersOrder: (s) => ({ key: 'sms_providers_order', value: s.smsProvidersOrder }),
-  platformSharePercent: (s) => ({ key: 'platform_share_bps', value: Math.round(s.platformSharePercent * 100) }),
+  platformSharePercent: (s) => ({
+    key: 'platform_share_bps',
+    value: Math.round(s.platformSharePercent * 100),
+  }),
   minPayoutUzs: (s) => ({ key: 'payout_min_amount_minor', value: s.minPayoutUzs * 100 }),
   guestAccessWeb: (s) => ({ key: 'guest_access_web', value: s.guestAccessWeb }),
   guestAccessMobile: (s) => ({ key: 'guest_access_mobile', value: s.guestAccessMobile }),
@@ -33,12 +42,18 @@ const MAP: Partial<Record<Field, (s: PlatformSettings) => SettingChange>> = {
 function maintenance(s: PlatformSettings): SettingChange {
   return {
     key: 'maintenance_mode',
-    value: { enabled: s.maintenanceMode, ...(s.maintenanceMessage ? { message: { 'uz-Latn': s.maintenanceMessage } } : {}) },
+    value: {
+      enabled: s.maintenanceMode,
+      ...(s.maintenanceMessage ? { message: { 'uz-Latn': s.maintenanceMessage } } : {}),
+    },
   };
 }
 
 /** O'zgargan maydonlardan API so'rovlari ro'yxati (bir kalit bir marta). */
-export function toSettingChanges(changed: readonly string[], values: PlatformSettings): { changes: SettingChange[]; unsupported: Field[] } {
+export function toSettingChanges(
+  changed: readonly string[],
+  values: PlatformSettings,
+): { changes: SettingChange[]; unsupported: Field[] } {
   const byKey = new Map<string, SettingChange>();
   const unsupported: Field[] = [];
   for (const f of changed as Field[]) {
@@ -62,7 +77,12 @@ export function toApprovalRequest(v: Record<string, unknown>): ApprovalRequest {
     summary: String(v.summary ?? ''),
     requestedBy: String(v.requestedBy ?? ''),
     requestedAt: String(v.requestedAt ?? ''),
-    status: status === 'executed' ? 'approved' : status === 'failed' ? 'rejected' : (status as ApprovalRequest['status']),
+    status:
+      status === 'executed'
+        ? 'approved'
+        : status === 'failed'
+          ? 'rejected'
+          : (status as ApprovalRequest['status']),
     decidedBy: (v.decidedBy as string | null) ?? null,
     ...(v.bootstrap === true ? { bootstrap: true } : {}),
   };
@@ -81,7 +101,9 @@ export interface OneTimeEnrolment {
 export function approvalEnrolment(v: Record<string, unknown>): OneTimeEnrolment | null {
   const r = v.result as { enrolment?: { token?: unknown; expiresAt?: unknown } } | undefined;
   const e = r?.enrolment;
-  return e && typeof e.token === 'string' && typeof e.expiresAt === 'string' ? { token: e.token, expiresAt: e.expiresAt } : null;
+  return e && typeof e.token === 'string' && typeof e.expiresAt === 'string'
+    ? { token: e.token, expiresAt: e.expiresAt }
+    : null;
 }
 
 /** PUT /admin/settings/:key javobi: 200 — qo'llandi, 202 — tasdiq kutilmoqda. */
@@ -108,7 +130,10 @@ export function toApiSettings(s: PlatformSettings): Record<string, unknown> {
  * API kalit o'zgarishlarini forma qiymatlariga qo'llaydi (mock API: darhol qo'llangan yoki tasdiqlangan kalitlar).
  * API'da kaliti yo'q maydonlar (tillar, banner, ilova versiyasi) o'zgarmaydi.
  */
-export function applyApiSettingChanges(s: PlatformSettings, changes: readonly SettingChange[]): PlatformSettings {
+export function applyApiSettingChanges(
+  s: PlatformSettings,
+  changes: readonly SettingChange[],
+): PlatformSettings {
   if (!changes.length) return s;
   const raw = toApiSettings(s);
   for (const c of changes) raw[c.key] = c.value;
@@ -123,7 +148,9 @@ export function applyApiSettingChanges(s: PlatformSettings, changes: readonly Se
  * (supportedLocales, announcement, minAppVersion — ilova versiyasi "Tizim" sahifasida) standart qiymat bilan to'ldiriladi.
  */
 export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings {
-  const maintenance = (raw.maintenance_mode as { enabled?: boolean; message?: Record<string, string> } | undefined) ?? {};
+  const maintenance =
+    (raw.maintenance_mode as { enabled?: boolean; message?: Record<string, string> } | undefined) ??
+    {};
   const num = (k: string, d: number) => (typeof raw[k] === 'number' ? (raw[k] as number) : d);
   return {
     allFree: raw.all_free_mode !== false,
@@ -134,7 +161,9 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
     videoAdEveryNViews: num('video_ad_every_n_views', 3),
     videoAdSkippableAfterSec: num('video_ad_skippable_after_sec', 5),
     minPlaySeconds: num('min_play_seconds', 30),
-    smsProvidersOrder: (Array.isArray(raw.sms_providers_order) && raw.sms_providers_order.length ? raw.sms_providers_order : ['eskiz']) as PlatformSettings['smsProvidersOrder'],
+    smsProvidersOrder: (Array.isArray(raw.sms_providers_order) && raw.sms_providers_order.length
+      ? raw.sms_providers_order
+      : ['eskiz']) as PlatformSettings['smsProvidersOrder'],
     supportedLocales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'],
     defaultLocale: 'uz-Latn',
     platformSharePercent: num('platform_share_bps', 3000) / 100,

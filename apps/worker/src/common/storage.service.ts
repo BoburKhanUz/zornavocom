@@ -45,7 +45,10 @@ export class StorageService {
       endpoint: config.get('S3_ENDPOINT'),
       region: config.get('S3_REGION'),
       forcePathStyle: config.get('S3_FORCE_PATH_STYLE'),
-      credentials: { accessKeyId: config.get('S3_ACCESS_KEY_ID'), secretAccessKey: config.get('S3_SECRET_ACCESS_KEY') },
+      credentials: {
+        accessKeyId: config.get('S3_ACCESS_KEY_ID'),
+        secretAccessKey: config.get('S3_SECRET_ACCESS_KEY'),
+      },
     });
     this.privateClient = new S3Client({
       endpoint: config.get('S3_PRIVATE_ENDPOINT') || config.get('S3_ENDPOINT'),
@@ -53,7 +56,8 @@ export class StorageService {
       forcePathStyle: config.get('S3_PRIVATE_FORCE_PATH_STYLE'),
       credentials: {
         accessKeyId: config.get('S3_PRIVATE_ACCESS_KEY_ID') || config.get('S3_ACCESS_KEY_ID'),
-        secretAccessKey: config.get('S3_PRIVATE_SECRET_ACCESS_KEY') || config.get('S3_SECRET_ACCESS_KEY'),
+        secretAccessKey:
+          config.get('S3_PRIVATE_SECRET_ACCESS_KEY') || config.get('S3_SECRET_ACCESS_KEY'),
       },
     });
     this.buckets = {
@@ -70,11 +74,18 @@ export class StorageService {
 
   async head(bucket: string, key: string): Promise<{ size: number; contentType?: string } | null> {
     try {
-      const r = await this.clientFor(bucket).send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+      const r = await this.clientFor(bucket).send(
+        new HeadObjectCommand({ Bucket: bucket, Key: key }),
+      );
       return { size: Number(r.ContentLength ?? 0), contentType: r.ContentType };
     } catch (err) {
       const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
-      if (status === 404 || (err as Error).name === 'NotFound' || (err as Error).name === 'NoSuchKey') return null;
+      if (
+        status === 404 ||
+        (err as Error).name === 'NotFound' ||
+        (err as Error).name === 'NoSuchKey'
+      )
+        return null;
       throw err;
     }
   }
@@ -88,7 +99,13 @@ export class StorageService {
    * Yuklab olish + SHA-256 oqim davomida (faylni qayta o'qimasdan): skan natijasi keshi va arxiv checksum'i uchun.
    * `algorithm: null` — xeshsiz.
    */
-  async downloadHashed(bucket: string, key: string, path: string, maxBytes?: number, algorithm: 'sha256' | null = 'sha256'): Promise<{ size: number; sha256: string }> {
+  async downloadHashed(
+    bucket: string,
+    key: string,
+    path: string,
+    maxBytes?: number,
+    algorithm: 'sha256' | null = 'sha256',
+  ): Promise<{ size: number; sha256: string }> {
     const r = await this.clientFor(bucket).send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     const size = Number(r.ContentLength ?? 0);
     if (maxBytes && size > maxBytes) throw new Error(`obyekt juda katta: ${size} > ${maxBytes}`);
@@ -105,7 +122,9 @@ export class StorageService {
 
   async getBuffer(bucket: string, key: string): Promise<Buffer> {
     const r = await this.clientFor(bucket).send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    return Buffer.from(await (r.Body as { transformToByteArray(): Promise<Uint8Array> }).transformToByteArray());
+    return Buffer.from(
+      await (r.Body as { transformToByteArray(): Promise<Uint8Array> }).transformToByteArray(),
+    );
   }
 
   async uploadFile(bucket: string, key: string, path: string, opts: PutOptions): Promise<void> {
@@ -124,7 +143,12 @@ export class StorageService {
     );
   }
 
-  async putBuffer(bucket: string, key: string, body: Buffer | string, opts: PutOptions): Promise<void> {
+  async putBuffer(
+    bucket: string,
+    key: string,
+    body: Buffer | string,
+    opts: PutOptions,
+  ): Promise<void> {
     await this.clientFor(bucket).send(
       new PutObjectCommand({
         Bucket: bucket,
@@ -143,22 +167,38 @@ export class StorageService {
   }
 
   /** Prefiks ostidagi barcha obyektlar (sahifalab). */
-  async *list(bucket: string, prefix: string): AsyncGenerator<{ key: string; size: number; lastModified?: Date }> {
+  async *list(
+    bucket: string,
+    prefix: string,
+  ): AsyncGenerator<{ key: string; size: number; lastModified?: Date }> {
     let token: string | undefined;
     do {
-      const r = await this.clientFor(bucket).send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token, MaxKeys: 1000 }));
-      for (const o of r.Contents ?? []) if (o.Key) yield { key: o.Key, size: Number(o.Size ?? 0), lastModified: o.LastModified };
+      const r = await this.clientFor(bucket).send(
+        new ListObjectsV2Command({
+          Bucket: bucket,
+          Prefix: prefix,
+          ContinuationToken: token,
+          MaxKeys: 1000,
+        }),
+      );
+      for (const o of r.Contents ?? [])
+        if (o.Key) yield { key: o.Key, size: Number(o.Size ?? 0), lastModified: o.LastModified };
       token = r.IsTruncated ? r.NextContinuationToken : undefined;
     } while (token);
   }
 
   async deletePrefix(bucket: string, prefix: string): Promise<number> {
-    if (!prefix || prefix === '/') throw new Error('bo\'sh prefiksni o\'chirish taqiqlangan');
+    if (!prefix || prefix === '/') throw new Error("bo'sh prefiksni o'chirish taqiqlangan");
     let batch: string[] = [];
     let total = 0;
     const flush = async () => {
       if (!batch.length) return;
-      await this.clientFor(bucket).send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true } }));
+      await this.clientFor(bucket).send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
       total += batch.length;
       batch = [];
     };
@@ -171,12 +211,23 @@ export class StorageService {
   }
 
   /** Qisqa muddatli imzolangan GET havola (maxfiy bucket'dagi eksport arxivi). */
-  async presignGet(bucket: string, key: string, ttlSec: number, downloadName?: string): Promise<string> {
+  async presignGet(
+    bucket: string,
+    key: string,
+    ttlSec: number,
+    downloadName?: string,
+  ): Promise<string> {
     const cmd = new GetObjectCommand({
       Bucket: bucket,
       Key: key,
-      ...(downloadName ? { ResponseContentDisposition: `attachment; filename="${downloadName.replace(/[^\w.-]/g, '_')}"` } : {}),
+      ...(downloadName
+        ? {
+            ResponseContentDisposition: `attachment; filename="${downloadName.replace(/[^\w.-]/g, '_')}"`,
+          }
+        : {}),
     });
-    return getSignedUrl(this.clientFor(bucket), cmd, { expiresIn: Math.min(ttlSec, 7 * 24 * 3600) });
+    return getSignedUrl(this.clientFor(bucket), cmd, {
+      expiresIn: Math.min(ttlSec, 7 * 24 * 3600),
+    });
   }
 }

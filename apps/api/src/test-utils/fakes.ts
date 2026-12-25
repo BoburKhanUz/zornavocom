@@ -61,9 +61,20 @@ export class FakeRedis {
   pipeline() {
     const ops: (() => Promise<unknown>)[] = [];
     const chain = {
-      set: (k: string, v: string, m?: string, s?: number) => (ops.push(() => this.set(k, v, m, s)), chain),
+      set: (k: string, v: string, m?: string, s?: number) => (
+        ops.push(() => this.set(k, v, m, s)),
+        chain
+      ),
       // ioredis kabi: [[err, natija], ...]
-      exec: async () => Promise.all(ops.map((o) => o().then((r) => [null, r] as [Error | null, unknown], (e: Error) => [e, null] as [Error | null, unknown]))),
+      exec: async () =>
+        Promise.all(
+          ops.map((o) =>
+            o().then(
+              (r) => [null, r] as [Error | null, unknown],
+              (e: Error) => [e, null] as [Error | null, unknown],
+            ),
+          ),
+        ),
     };
     return chain;
   }

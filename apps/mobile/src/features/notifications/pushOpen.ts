@@ -1,4 +1,8 @@
-import { NOTIFICATION_TYPES, type ClientNotification, type NotificationType } from '@zornavo/shared';
+import {
+  NOTIFICATION_TYPES,
+  type ClientNotification,
+  type NotificationType,
+} from '@zornavo/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
 import { NOTIF_KEYS } from './queries';
@@ -13,8 +17,13 @@ export interface PushOpenDeps {
 }
 
 export function handlePushOpen(data: Record<string, unknown>, qc: QueryClient, deps: PushOpenDeps) {
-  const id = typeof data.notificationId === 'string' && UUID.test(data.notificationId) ? data.notificationId : null;
-  const type = (NOTIFICATION_TYPES as readonly string[]).includes(String(data.type)) ? (data.type as NotificationType) : 'system';
+  const id =
+    typeof data.notificationId === 'string' && UUID.test(data.notificationId)
+      ? data.notificationId
+      : null;
+  const type = (NOTIFICATION_TYPES as readonly string[]).includes(String(data.type))
+    ? (data.type as NotificationType)
+    : 'system';
   if (id) {
     void deps
       .markRead([id])

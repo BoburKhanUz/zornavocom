@@ -22,7 +22,11 @@ export const secureStorage = {
  * Faqat `EXPO_PUBLIC_USE_MOCKS=true` (preview) da; tokenlar soxta, shuning uchun oddiy faylda.
  * Mock server holatni sinxron o'qiydi, shuning uchun expo-file-system'ning sinxron API'si.
  */
-export function mockSessionStorage(): { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void } | null {
+export function mockSessionStorage(): {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+} | null {
   if (!env.useMocks) return null;
   const dir = () => new Directory(Paths.document, 'mock');
   const file = (key: string) => new File(dir(), `${key.replace(/[^a-z0-9._-]/gi, '_')}.json`);

@@ -18,7 +18,12 @@ export interface WindowItem {
 }
 
 /** Oyna indekslari: joriy + keyingi (`repeat: all` da oxiridan keyin boshiga). `ahead=0` — faqat joriy. */
-export function windowIndices(length: number, index: number, repeat: 'off' | 'all' | 'one', ahead = 1): number[] {
+export function windowIndices(
+  length: number,
+  index: number,
+  repeat: 'off' | 'all' | 'one',
+  ahead = 1,
+): number[] {
   if (index < 0 || index >= length) return [];
   const out = [index];
   for (let k = 1; k <= ahead; k++) {
@@ -32,7 +37,10 @@ export function windowIndices(length: number, index: number, repeat: 'off' | 'al
   return out;
 }
 
-type Store = Pick<OfflineStore, 'openForPlayback' | 'releaseAllExcept' | 'releaseAll' | 'tempTrackOf'>;
+type Store = Pick<
+  OfflineStore,
+  'openForPlayback' | 'releaseAllExcept' | 'releaseAll' | 'tempTrackOf'
+>;
 
 export function createOfflinePlaybackWindow(store: Store) {
   /** Element uchun ijro URI'si: belgi bo'lsa — shifrsiz nusxa ochiladi; aks holda null (o'zgartirish shart emas). */
@@ -45,7 +53,12 @@ export function createOfflinePlaybackWindow(store: Store) {
    * Oynani yangilaydi: oynadan tashqaridagi nusxalar o'chiriladi va ularning URL'i belgiga qaytariladi,
    * oynadagi belgilar ochiladi. Qaytaradi: navbatga qo'llanadigan almashtirishlar.
    */
-  async function sync(queue: readonly WindowItem[], index: number, repeat: 'off' | 'all' | 'one', opts: { ahead?: number } = {}): Promise<{ index: number; url: string }[]> {
+  async function sync(
+    queue: readonly WindowItem[],
+    index: number,
+    repeat: 'off' | 'all' | 'one',
+    opts: { ahead?: number } = {},
+  ): Promise<{ index: number; url: string }[]> {
     const win = windowIndices(queue.length, index, repeat, opts.ahead ?? 1);
     const keep = new Set<string>();
     for (const i of win) {

@@ -27,7 +27,14 @@ class MemStore implements KeyValueStore {
 const state = (over: Partial<PlayerState>): PlayerState => ({ ...initialPlayerState, ...over });
 const item = (n: number, key = `k${n}`) => ({ key, track: track(n) });
 
-function harness(send = vi.fn(async (events: ClientQueuedPlay[]) => ({ accepted: events.length, duplicates: 0, counted: 0, rejected: [] }))) {
+function harness(
+  send = vi.fn(async (events: ClientQueuedPlay[]) => ({
+    accepted: events.length,
+    duplicates: 0,
+    counted: 0,
+    rejected: [],
+  })),
+) {
   let t = Date.parse('2026-12-20T10:00:00Z');
   let seq = 0;
   const storage = new MemStore();
@@ -60,25 +67,77 @@ describe('web tinglash hodisalari', () => {
       h.reporter.onPlayerState(s, prev);
       prev = s;
     };
-    push(state({ queue, index: 0, isPlaying: true, duration: 200, source: 'album', contextId: id(77) }));
+    push(
+      state({
+        queue,
+        index: 0,
+        isPlaying: true,
+        duration: 200,
+        source: 'album',
+        contextId: id(77),
+      }),
+    );
     h.advance(40_000);
-    push(state({ queue, index: 0, isPlaying: false, duration: 200, position: 40, source: 'album', contextId: id(77) }));
+    push(
+      state({
+        queue,
+        index: 0,
+        isPlaying: false,
+        duration: 200,
+        position: 40,
+        source: 'album',
+        contextId: id(77),
+      }),
+    );
     h.advance(60_000); // pauza hisoblanmaydi
-    push(state({ queue, index: 0, isPlaying: true, duration: 200, position: 40, source: 'album', contextId: id(77) }));
+    push(
+      state({
+        queue,
+        index: 0,
+        isPlaying: true,
+        duration: 200,
+        position: 40,
+        source: 'album',
+        contextId: id(77),
+      }),
+    );
     h.advance(5_000);
-    push(state({ queue, index: 1, isPlaying: true, duration: 200, lastTransition: 'skip', source: 'album', contextId: id(77) }));
+    push(
+      state({
+        queue,
+        index: 1,
+        isPlaying: true,
+        duration: 200,
+        lastTransition: 'skip',
+        source: 'album',
+        contextId: id(77),
+      }),
+    );
     await vi.waitFor(() => expect(h.timers.length).toBeGreaterThan(0));
     await h.reporter.flush();
     expect(h.send).toHaveBeenCalledOnce();
     const [ev] = h.send.mock.calls[0]![0];
-    expect(ev).toMatchObject({ trackId: id(1), durationListenedMs: 45_000, skipped: true, platform: 'web', contextType: 'album', contextId: id(77), source: 'album' });
+    expect(ev).toMatchObject({
+      trackId: id(1),
+      durationListenedMs: 45_000,
+      skipped: true,
+      platform: 'web',
+      contextType: 'album',
+      contextId: id(77),
+      source: 'album',
+    });
   });
 
   it('tarmoq xatosida navbatda qoladi va keyin bir xil clientEventId bilan yuboriladi', async () => {
     const send = vi
       .fn()
       .mockRejectedValueOnce(new ApiError({ statusCode: 0, code: 'NETWORK_ERROR', message: 'x' }))
-      .mockImplementation(async (events: ClientQueuedPlay[]) => ({ accepted: events.length, duplicates: 0, counted: 1, rejected: [] }));
+      .mockImplementation(async (events: ClientQueuedPlay[]) => ({
+        accepted: events.length,
+        duplicates: 0,
+        counted: 1,
+        rejected: [],
+      }));
     const h = harness(send);
     await h.reporter.setUser('u1');
     const queue = [item(1)];
@@ -98,22 +157,43 @@ describe('web tinglash hodisalari', () => {
   it('sahifa yopilganda joriy seans saqlanadi va keyingi ochilishda yuboriladi', async () => {
     const h = harness();
     await h.reporter.setUser('u1');
-    h.reporter.onPlayerState(state({ queue: [item(3)], index: 0, isPlaying: true, duration: 200 }), null);
+    h.reporter.onPlayerState(
+      state({ queue: [item(3)], index: 0, isPlaying: true, duration: 200 }),
+      null,
+    );
     h.advance(50_000);
     h.reporter.persistCurrent();
     expect(h.storage.getItem('zn-plays-current-v1:u1')).toContain(id(3));
 
-    const send = vi.fn(async (events: ClientQueuedPlay[]) => ({ accepted: events.length, duplicates: 0, counted: 1, rejected: [] }));
-    const fresh = createWebPlayReporter({ storage: h.storage, send, uuid: () => id(1), setTimer: () => 0, clearTimer: () => undefined });
+    const send = vi.fn(async (events: ClientQueuedPlay[]) => ({
+      accepted: events.length,
+      duplicates: 0,
+      counted: 1,
+      rejected: [],
+    }));
+    const fresh = createWebPlayReporter({
+      storage: h.storage,
+      send,
+      uuid: () => id(1),
+      setTimer: () => 0,
+      clearTimer: () => undefined,
+    });
     await fresh.setUser('u1');
     expect(send).toHaveBeenCalledOnce();
-    expect(send.mock.calls[0]![0][0]).toMatchObject({ trackId: id(3), durationListenedMs: 50_000, skipped: false });
+    expect(send.mock.calls[0]![0][0]).toMatchObject({
+      trackId: id(3),
+      durationListenedMs: 50_000,
+      skipped: false,
+    });
     expect(h.storage.getItem('zn-plays-current-v1:u1')).toBeNull();
   });
 
   it('kirmagan foydalanuvchi hodisasi yozilmaydi', async () => {
     const h = harness();
-    h.reporter.onPlayerState(state({ queue: [item(1)], index: 0, isPlaying: true, duration: 200 }), null);
+    h.reporter.onPlayerState(
+      state({ queue: [item(1)], index: 0, isPlaying: true, duration: 200 }),
+      null,
+    );
     h.advance(40_000);
     h.reporter.onPlayerState(state({ queue: [], index: -1 }), null);
     await h.reporter.flush();
@@ -145,7 +225,12 @@ describe('skip limiti (web pleyer)', () => {
       resolveStream: async (t, o) => {
         calls.push({ n: t.title, skip: Boolean(o?.skip) });
         if (o?.skip && limit-- <= 0)
-          throw new ApiError({ statusCode: 429, code: 'SKIP_LIMIT_REACHED', message: 'x', details: { retryAfterSec: 600, limit: 6 } });
+          throw new ApiError({
+            statusCode: 429,
+            code: 'SKIP_LIMIT_REACHED',
+            message: 'x',
+            details: { retryAfterSec: 600, limit: 6 },
+          });
         return { url: `s:${t.title}`, type: 'hls', quality: 'normal', expiresAt: null };
       },
     });

@@ -28,7 +28,12 @@ describe('admin mock: zaxira kodlar', () => {
     for (const id of ['u1', 'u2', 'u3', 'u4']) {
       const m = adminUserMfaSchema.parse(await api.userMfa(id));
       if (m.enabled) expect(typeof m.recoveryCodesRemaining).toBe('number');
-      else expect(m).toEqual({ enabled: false, recoveryCodesRemaining: null, recoveryCodesGeneratedAt: null });
+      else
+        expect(m).toEqual({
+          enabled: false,
+          recoveryCodesRemaining: null,
+          recoveryCodesGeneratedAt: null,
+        });
       expect(JSON.stringify(m)).not.toMatch(/[a-z0-9]{4}-[a-z0-9]{4}/);
     }
   });

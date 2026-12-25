@@ -12,12 +12,39 @@ export function BrowseShortcuts({ width }: { width: number }) {
   if (!charts && !moods) return null;
   return (
     <View style={styles.row}>
-      {charts ? <GenreTile name={t('browse.charts')} hint={t('browse.chartsHint')} colors={['#facc15', '#b45309']} icon="stats-chart" width={width} onPress={() => router.push('/charts')} /> : null}
-      {moods ? <GenreTile name={t('browse.moods')} hint={t('browse.moodsHint')} colors={['#8b5cf6', '#be185d']} icon="happy-outline" width={width} onPress={() => router.push('/moods')} /> : null}
+      {charts ? (
+        <GenreTile
+          name={t('browse.charts')}
+          hint={t('browse.chartsHint')}
+          colors={['#facc15', '#b45309']}
+          icon="stats-chart"
+          width={width}
+          onPress={() => router.push('/charts')}
+        />
+      ) : null}
+      {moods ? (
+        <GenreTile
+          name={t('browse.moods')}
+          hint={t('browse.moodsHint')}
+          colors={['#8b5cf6', '#be185d']}
+          icon="happy-outline"
+          width={width}
+          onPress={() => router.push('/moods')}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, paddingTop: 8, maxWidth: 1000, alignSelf: 'center', width: '100%' },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    maxWidth: 1000,
+    alignSelf: 'center',
+    width: '100%',
+  },
 });

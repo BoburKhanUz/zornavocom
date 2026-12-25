@@ -30,7 +30,8 @@ export function isoDateToDisplay(v: string | null | undefined): string {
 export function displayToIsoDate(v: string): string | null {
   const s = v.trim();
   if (!s) return '';
-  const m = /^(\d{1,2})[.\/\-\s](\d{1,2})[.\/\-\s](\d{4})$/.exec(s) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(s);
+  const m =
+    /^(\d{1,2})[.\/\-\s](\d{1,2})[.\/\-\s](\d{4})$/.exec(s) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(s);
   if (!m) return null;
   const iso = `${m[3]}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`;
   return isValidIsoDate(iso) ? iso : null;
@@ -62,22 +63,48 @@ export function maskTimeTyping(v: string): string {
 
 /** Vaqt mintaqasining berilgan paytdagi UTC'dan farqi, ms. */
 function tzOffsetMs(utcMs: number, timeZone: string): number {
-  const f = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const f = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
   const p = Object.fromEntries(f.formatToParts(new Date(utcMs)).map((x) => [x.type, x.value]));
-  const asUtc = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second));
+  const asUtc = Date.UTC(
+    Number(p.year),
+    Number(p.month) - 1,
+    Number(p.day),
+    Number(p.hour) % 24,
+    Number(p.minute),
+    Number(p.second),
+  );
   return asUtc - Math.floor(utcMs / 1000) * 1000;
 }
 
 /** ISO payt → mintaqadagi sana va vaqt: { date: "2026-12-31", time: "19:00" }. */
-export function zonedParts(iso: string | null | undefined, timeZone: string = PLATFORM_TIMEZONE): { date: string; time: string } {
+export function zonedParts(
+  iso: string | null | undefined,
+  timeZone: string = PLATFORM_TIMEZONE,
+): { date: string; time: string } {
   const ms = iso ? Date.parse(iso) : NaN;
   if (!Number.isFinite(ms)) return { date: '', time: '' };
   const t = new Date(ms + tzOffsetMs(ms, timeZone));
-  return { date: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`, time: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}` };
+  return {
+    date: `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`,
+    time: `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`,
+  };
 }
 
 /** Mintaqadagi sana + vaqt → ISO (UTC). Noto'g'ri qiymat — "". */
-export function zonedToIso(date: string, time: string, timeZone: string = PLATFORM_TIMEZONE): string {
+export function zonedToIso(
+  date: string,
+  time: string,
+  timeZone: string = PLATFORM_TIMEZONE,
+): string {
   if (!isValidIsoDate(date)) return '';
   const tm = normalizeTime(time || '00:00');
   if (!tm) return '';
@@ -108,7 +135,10 @@ export function monthGrid(year: number, month: number): (string | null)[][] {
   const first = new Date(Date.UTC(year, month - 1, 1));
   const lead = (first.getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${year}-${pad(month)}-${pad(i + 1)}`)];
+  const cells: (string | null)[] = [
+    ...Array(lead).fill(null),
+    ...Array.from({ length: days }, (_, i) => `${year}-${pad(month)}-${pad(i + 1)}`),
+  ];
   while (cells.length % 7) cells.push(null);
   const weeks: (string | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
@@ -116,12 +146,18 @@ export function monthGrid(year: number, month: number): (string | null)[][] {
 }
 
 /** Kalendar kunining mintaqadagi boshlanishi (ISO). Filtrlar uchun: "2026-12-24" → 2026-12-23T19:00:00.000Z. */
-export function zonedDayStartIso(date: string, timeZone: string = PLATFORM_TIMEZONE): string | undefined {
+export function zonedDayStartIso(
+  date: string,
+  timeZone: string = PLATFORM_TIMEZONE,
+): string | undefined {
   return isValidIsoDate(date) ? zonedToIso(date, '00:00', timeZone) : undefined;
 }
 
 /** Kalendar kunining mintaqadagi oxiri (23:59:59.999, ISO). */
-export function zonedDayEndIso(date: string, timeZone: string = PLATFORM_TIMEZONE): string | undefined {
+export function zonedDayEndIso(
+  date: string,
+  timeZone: string = PLATFORM_TIMEZONE,
+): string | undefined {
   if (!isValidIsoDate(date)) return undefined;
   return new Date(Date.parse(zonedToIso(addDaysIso(date, 1), '00:00', timeZone)) - 1).toISOString();
 }

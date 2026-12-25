@@ -43,7 +43,15 @@ export function totalDurationLabel(
 function SaveAlbumButton({ album }: { album: AlbumDetail }) {
   const t = useTranslations('social');
   const { saved, toggle, pending } = useSaveAlbum(album);
-  return <ToggleChip active={saved} onClick={toggle} busy={pending} label={t('save')} activeLabel={t('saved')} />;
+  return (
+    <ToggleChip
+      active={saved}
+      onClick={toggle}
+      busy={pending}
+      label={t('save')}
+      activeLabel={t('saved')}
+    />
+  );
 }
 
 export function AlbumView({ id }: { id: string }) {

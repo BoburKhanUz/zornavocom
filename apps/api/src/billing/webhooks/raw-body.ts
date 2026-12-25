@@ -39,14 +39,19 @@ export class BillingBodyParsers implements OnModuleInit {
     // NestJS FastifyAdapter `application/x-www-form-urlencoded` ni allaqachon tahlil qiladi (Click shu orqali);
     // parser bo'lmagan muhit uchun zaxira.
     if (!fastify.hasContentTypeParser('application/x-www-form-urlencoded')) {
-      fastify.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (req, body, done) => {
-        if ((req.url ?? '').startsWith(WEBHOOK_PREFIX)) (req as unknown as Record<symbol, string>)[RAW] = body as string;
-        try {
-          done(null, { ...parseQs(body as string) });
-        } catch (e) {
-          done(e as Error, undefined);
-        }
-      });
+      fastify.addContentTypeParser(
+        'application/x-www-form-urlencoded',
+        { parseAs: 'string' },
+        (req, body, done) => {
+          if ((req.url ?? '').startsWith(WEBHOOK_PREFIX))
+            (req as unknown as Record<symbol, string>)[RAW] = body as string;
+          try {
+            done(null, { ...parseQs(body as string) });
+          } catch (e) {
+            done(e as Error, undefined);
+          }
+        },
+      );
     }
   }
 }

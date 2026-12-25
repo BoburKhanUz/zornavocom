@@ -17,7 +17,8 @@ describe('hero foni ActionBar ni yopmaydi', () => {
     const bad: string[] = [];
     for (const f of walk(join(__dirname, '..'))) {
       const src = readFileSync(f, 'utf8');
-      const re = /className="[^"]*\bisolate\b[^"]*">\s*<div\s+aria-hidden\s+className="[^"]*-z-10[^"]*h-\[calc\(100%\+/g;
+      const re =
+        /className="[^"]*\bisolate\b[^"]*">\s*<div\s+aria-hidden\s+className="[^"]*-z-10[^"]*h-\[calc\(100%\+/g;
       if (re.test(src)) bad.push(f);
     }
     expect(bad).toEqual([]);

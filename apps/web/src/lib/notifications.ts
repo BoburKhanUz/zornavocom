@@ -17,7 +17,8 @@ type Translate = {
 };
 
 const KEY_RE = /^notifications\.([a-z0-9_]+(?:\.[a-z0-9_]+)?)$/;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const ISO_DATE_RE =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 const PLACEHOLDER_RE = /\{(\w+)\}/g;
 
 export function formatParam(v: unknown, locale?: string): string | number | null {
@@ -30,7 +31,11 @@ export function formatParam(v: unknown, locale?: string): string | number | null
   return v.slice(0, 300);
 }
 
-function fill(t: Translate, key: string, values: Record<string, string | number>): Record<string, string | number> {
+function fill(
+  t: Translate,
+  key: string,
+  values: Record<string, string | number>,
+): Record<string, string | number> {
   const raw = t.raw?.(key);
   if (typeof raw !== 'string') return values;
   const out = { ...values };

@@ -22,7 +22,7 @@ const comment = {
   editedAt: null,
 };
 
-describe('social HTTP klienti — yo\'llar va metodlar (SOCIAL_ENDPOINTS)', () => {
+describe("social HTTP klienti — yo'llar va metodlar (SOCIAL_ENDPOINTS)", () => {
   let calls: Call[];
   let reply: unknown;
   beforeEach(() => {
@@ -31,14 +31,21 @@ describe('social HTTP klienti — yo\'llar va metodlar (SOCIAL_ENDPOINTS)', () =
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
-        calls.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(String(init.body)) : undefined });
-        return new Response(JSON.stringify(reply), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        calls.push({
+          url,
+          method: init.method ?? 'GET',
+          body: init.body ? JSON.parse(String(init.body)) : undefined,
+        });
+        return new Response(JSON.stringify(reply), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }),
     );
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('izohlar: ro\'yxat (kursor), yozish, layk, shikoyat, o\'chirish', async () => {
+  it("izohlar: ro'yxat (kursor), yozish, layk, shikoyat, o'chirish", async () => {
     const s = createHttpApi('https://api.test').social;
     reply = { items: [comment], nextCursor: 'c2' };
     expect((await s.comments.list('t1', 'abc')).nextCursor).toBe('c2');
@@ -94,7 +101,7 @@ describe('mock social qatlami — API xatti-harakati', () => {
     return api;
   };
 
-  it('pending izoh faqat muallifga; o\'zinikini o\'chirish; boshqanikini — 404', async () => {
+  it("pending izoh faqat muallifga; o'zinikini o'chirish; boshqanikini — 404", async () => {
     const api = await signedIn();
     const trackId = 'c0000000-0000-4000-8000-000000000001';
     const before = (await api.social.comments.list(trackId)).items.length;
@@ -104,30 +111,38 @@ describe('mock social qatlami — API xatti-harakati', () => {
     expect(pending.status).toBe('pending');
     expect((await api.social.comments.list(trackId)).items).toHaveLength(before + 2);
     await api.auth.logout();
-    expect((await api.social.comments.list(trackId)).items.map((c) => c.id)).not.toContain(pending.id);
+    expect((await api.social.comments.list(trackId)).items.map((c) => c.id)).not.toContain(
+      pending.id,
+    );
     const again = await signedIn();
     const someone = (await again.social.comments.list(trackId)).items.find((c) => !c.isOwn)!;
-    await expect(again.social.comments.remove(someone.id)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(again.social.comments.remove(someone.id)).rejects.toMatchObject({
+      statusCode: 404,
+    });
   });
 
   it('soatlik izoh limiti — COMMENT_RATE_LIMIT', async () => {
     const api = await signedIn();
     const trackId = 'c0000000-0000-4000-8000-000000000002';
     for (let i = 0; i < 20; i++) await api.social.comments.create(trackId, { body: `#${i}` });
-    await expect(api.social.comments.create(trackId, { body: 'yana' })).rejects.toMatchObject({ code: 'COMMENT_RATE_LIMIT' });
+    await expect(api.social.comments.create(trackId, { body: 'yana' })).rejects.toMatchObject({
+      code: 'COMMENT_RATE_LIMIT',
+    });
   });
 
-  it('o\'ziga obuna — CANNOT_FOLLOW_SELF; demo foydalanuvchiga obuna va ro\'yxat', async () => {
+  it("o'ziga obuna — CANNOT_FOLLOW_SELF; demo foydalanuvchiga obuna va ro'yxat", async () => {
     const api = await signedIn();
     const me = await api.me();
-    await expect(api.social.followUser(me.id, true)).rejects.toMatchObject({ code: 'CANNOT_FOLLOW_SELF' });
+    await expect(api.social.followUser(me.id, true)).rejects.toMatchObject({
+      code: 'CANNOT_FOLLOW_SELF',
+    });
     const demo = 'e0000000-0000-4000-8000-000000000203';
     expect((await api.social.followUser(demo, true)).active).toBe(true);
     expect((await api.social.followedUsers()).map((u) => u.id)).toContain(demo);
     expect((await api.social.user(demo)).isFollowing).toBe(true);
   });
 
-  it('albom saqlash kutubxonada ko\'rinadi; obuna bo\'lingan pleylist /me/playlists da', async () => {
+  it("albom saqlash kutubxonada ko'rinadi; obuna bo'lingan pleylist /me/playlists da", async () => {
     const api = await signedIn();
     const albumId = 'b0000000-0000-4000-8000-000000000001';
     await api.social.saveAlbum(albumId, true);
@@ -138,7 +153,7 @@ describe('mock social qatlami — API xatti-harakati', () => {
     expect((await api.playlist(collection)).followed).toBe(true);
   });
 
-  it('radio: cheksiz to\'plamlar, havola orqali ulashilgan pleylist', async () => {
+  it("radio: cheksiz to'plamlar, havola orqali ulashilgan pleylist", async () => {
     const api = await signedIn();
     const first = await api.social.startRadio('artist', 'a0000000-0000-4000-8000-000000000001');
     expect(first.tracks.length).toBeGreaterThan(0);
@@ -148,7 +163,9 @@ describe('mock social qatlami — API xatti-harakati', () => {
     const shared = await api.social.sharedPlaylist(mine.shareToken!);
     expect(shared.id).toBe(mine.id);
     const rotated = await api.social.rotateShareToken(mine.id);
-    await expect(api.social.sharedPlaylist(mine.shareToken!)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(api.social.sharedPlaylist(mine.shareToken!)).rejects.toMatchObject({
+      statusCode: 404,
+    });
     expect((await api.social.sharedPlaylist(rotated.shareToken!)).id).toBe(mine.id);
   });
 });

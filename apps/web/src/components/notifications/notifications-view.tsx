@@ -34,7 +34,11 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Skel } from '@/components/ui/skeletons';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Tabs, tabPanelProps } from '@/components/ui/tabs';
-import { useNotificationActions, useNotificationsList, useUnreadCount } from '@/hooks/use-notifications';
+import {
+  useNotificationActions,
+  useNotificationsList,
+  useUnreadCount,
+} from '@/hooks/use-notifications';
 import { notificationHref } from '@/lib/notification-links';
 import { notificationText, relativeTime } from '@/lib/notifications';
 import { cn } from '@/lib/utils/cn';
@@ -104,24 +108,39 @@ function Row({ n }: { n: NotificationView }) {
         <span
           className={cn(
             'mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full ring-1',
-            n.read ? 'bg-white/[0.05] text-fg-2 ring-white/10' : 'bg-accent/15 text-accent ring-accent/30',
+            n.read
+              ? 'bg-white/[0.05] text-fg-2 ring-white/10'
+              : 'bg-accent/15 text-accent ring-accent/30',
           )}
         >
           <Icon className="size-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className={cn('line-clamp-2 text-[15px] leading-snug', n.read ? 'font-medium text-fg' : 'font-bold text-fg')}>
+            <span
+              className={cn(
+                'line-clamp-2 text-[15px] leading-snug',
+                n.read ? 'font-medium text-fg' : 'font-bold text-fg',
+              )}
+            >
               {title}
             </span>
           </span>
-          {body && <span className="mt-1 line-clamp-3 block text-sm leading-relaxed text-fg-2">{body}</span>}
+          {body && (
+            <span className="mt-1 line-clamp-3 block text-sm leading-relaxed text-fg-2">
+              {body}
+            </span>
+          )}
           <time dateTime={n.createdAt} className="mt-1.5 block text-xs text-fg-3">
             {when}
           </time>
         </span>
         {!n.read && (
-          <span className="mt-2 size-2.5 shrink-0 rounded-full bg-accent" role="img" aria-label={t('unreadDot')} />
+          <span
+            className="mt-2 size-2.5 shrink-0 rounded-full bg-accent"
+            role="img"
+            aria-label={t('unreadDot')}
+          />
         )}
       </button>
       <div className="flex shrink-0 items-center gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
@@ -130,7 +149,12 @@ function Row({ n }: { n: NotificationView }) {
             <CheckCheck className="size-[18px]" aria-hidden />
           </IconButton>
         )}
-        <IconButton size="sm" label={t('delete')} onClick={() => remove.mutate(n)} data-testid="notification-delete">
+        <IconButton
+          size="sm"
+          label={t('delete')}
+          onClick={() => remove.mutate(n)}
+          data-testid="notification-delete"
+        >
           <Trash2 className="size-[18px]" aria-hidden />
         </IconButton>
       </div>
@@ -171,9 +195,12 @@ export function NotificationsView() {
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !hasNextPage || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver((e) => {
-      if (e[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
-    }, { rootMargin: '400px' });
+    const io = new IntersectionObserver(
+      (e) => {
+        if (e[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
+      },
+      { rootMargin: '400px' },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
@@ -227,7 +254,11 @@ export function NotificationsView() {
             label={t('title')}
             items={[
               { value: 'all', label: t('all') },
-              { value: 'unread', label: unread > 0 ? `${t('unread')} · ${unread > 99 ? '99+' : unread}` : t('unread') },
+              {
+                value: 'unread',
+                label:
+                  unread > 0 ? `${t('unread')} · ${unread > 99 ? '99+' : unread}` : t('unread'),
+              },
             ]}
             className="mb-4"
           />
@@ -252,7 +283,11 @@ export function NotificationsView() {
                 <div ref={sentinel} />
                 {hasNextPage && (
                   <div className="mt-6 flex justify-center">
-                    <Button variant="secondary" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+                    <Button
+                      variant="secondary"
+                      onClick={() => void fetchNextPage()}
+                      disabled={isFetchingNextPage}
+                    >
                       {t('loadMore')}
                     </Button>
                   </div>

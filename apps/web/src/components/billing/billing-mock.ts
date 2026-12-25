@@ -10,13 +10,50 @@ import type { BillingApi } from './billing-api';
 const KEY = 'zv-billing-mock';
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const name = (uz: string, ru: string, en: string) => ({ 'uz-Latn': uz, 'uz-Cyrl': uz, ru, en });
-const features = { adFree: true, offline: true, maxQuality: 'high' as const, unlimitedSkips: true, earlyAccess: true };
-const price = (id: number, period: 'month' | 'year', amount: number, trialDays: number) => ({ id: uuid(id), period, intervalCount: 1, currency: 'UZS', amountMinor: amount, trialDays });
+const features = {
+  adFree: true,
+  offline: true,
+  maxQuality: 'high' as const,
+  unlimitedSkips: true,
+  earlyAccess: true,
+};
+const price = (id: number, period: 'month' | 'year', amount: number, trialDays: number) => ({
+  id: uuid(id),
+  period,
+  intervalCount: 1,
+  currency: 'UZS',
+  amountMinor: amount,
+  trialDays,
+});
 
 const PLANS: BillingPlan[] = [
-  { id: uuid(1), code: 'individual', name: name('Individual', 'Индивидуальный', 'Individual'), description: null, maxMembers: 1, features, prices: [price(11, 'month', 2_500_000, 30), price(12, 'year', 25_000_000, 30)] },
-  { id: uuid(2), code: 'duo', name: name('Duo', 'Duo', 'Duo'), description: null, maxMembers: 2, features, prices: [price(21, 'month', 3_500_000, 30), price(22, 'year', 35_000_000, 30)] },
-  { id: uuid(3), code: 'family', name: name('Oila', 'Семейный', 'Family'), description: null, maxMembers: 6, features, prices: [price(31, 'month', 4_500_000, 30), price(32, 'year', 45_000_000, 30)] },
+  {
+    id: uuid(1),
+    code: 'individual',
+    name: name('Individual', 'Индивидуальный', 'Individual'),
+    description: null,
+    maxMembers: 1,
+    features,
+    prices: [price(11, 'month', 2_500_000, 30), price(12, 'year', 25_000_000, 30)],
+  },
+  {
+    id: uuid(2),
+    code: 'duo',
+    name: name('Duo', 'Duo', 'Duo'),
+    description: null,
+    maxMembers: 2,
+    features,
+    prices: [price(21, 'month', 3_500_000, 30), price(22, 'year', 35_000_000, 30)],
+  },
+  {
+    id: uuid(3),
+    code: 'family',
+    name: name('Oila', 'Семейный', 'Family'),
+    description: null,
+    maxMembers: 6,
+    features,
+    prices: [price(31, 'month', 4_500_000, 30), price(32, 'year', 45_000_000, 30)],
+  },
 ];
 
 interface MockState {
@@ -49,13 +86,49 @@ function subscription(code: 'individual' | 'family'): SubscriptionView {
     graceUntil: null,
     autoRenew: true,
     cancelAtPeriodEnd: false,
-    paymentMethod: { id: uuid(200), provider: 'payme', brand: 'uzcard', last4: '4417', expMonth: 9, expYear: 2029, isDefault: true, status: 'active' },
+    paymentMethod: {
+      id: uuid(200),
+      provider: 'payme',
+      brand: 'uzcard',
+      last4: '4417',
+      expMonth: 9,
+      expYear: 2029,
+      isDefault: true,
+      status: 'active',
+    },
     members:
       code === 'family'
         ? [
-            { id: uuid(301), userId: uuid(401), displayName: 'Aziz', role: 'owner', status: 'active', invitePhoneMasked: null, inviteExpiresAt: null, joinedAt: iso(-40) },
-            { id: uuid(302), userId: uuid(402), displayName: 'Madina', role: 'member', status: 'active', invitePhoneMasked: null, inviteExpiresAt: null, joinedAt: iso(-30) },
-            { id: uuid(303), userId: null, displayName: null, role: 'member', status: 'invited', invitePhoneMasked: '+998 90 *** ** 12', inviteExpiresAt: iso(2), joinedAt: null },
+            {
+              id: uuid(301),
+              userId: uuid(401),
+              displayName: 'Aziz',
+              role: 'owner',
+              status: 'active',
+              invitePhoneMasked: null,
+              inviteExpiresAt: null,
+              joinedAt: iso(-40),
+            },
+            {
+              id: uuid(302),
+              userId: uuid(402),
+              displayName: 'Madina',
+              role: 'member',
+              status: 'active',
+              invitePhoneMasked: null,
+              inviteExpiresAt: null,
+              joinedAt: iso(-30),
+            },
+            {
+              id: uuid(303),
+              userId: null,
+              displayName: null,
+              role: 'member',
+              status: 'invited',
+              invitePhoneMasked: '+998 90 *** ** 12',
+              inviteExpiresAt: iso(2),
+              joinedAt: null,
+            },
           ]
         : [],
     pendingChange: null,
@@ -86,7 +159,14 @@ export function createMockBillingApi(): BillingApi {
   const me = (): BillingMe => {
     const s = read();
     const persona = mockPersona();
-    const code = persona === 'premium' ? 'individual' : persona ? null : s.sub && s.sub !== 'none' ? s.sub : null;
+    const code =
+      persona === 'premium'
+        ? 'individual'
+        : persona
+          ? null
+          : s.sub && s.sub !== 'none'
+            ? s.sub
+            : null;
     const sub = code ? subscription(code) : null;
     const trialEndsAt = persona === 'trial' ? mockPersonaEntitlement(false).trialEndsAt : null;
     const premiumLike = Boolean(sub || s.freeMode || trialEndsAt);
@@ -116,24 +196,51 @@ export function createMockBillingApi(): BillingApi {
   };
   const requireSub = () => {
     const sub = me().subscription;
-    if (!sub) throw new ApiError({ statusCode: 404, code: 'NO_SUBSCRIPTION', message: 'No subscription' });
+    if (!sub)
+      throw new ApiError({ statusCode: 404, code: 'NO_SUBSCRIPTION', message: 'No subscription' });
     return sub;
   };
   return {
-    plans: () => delay({ allFreeMode: Boolean(read().freeMode), providers: ['payme', 'click', 'uzum', 'card'], plans: PLANS }),
+    plans: () =>
+      delay({
+        allFreeMode: Boolean(read().freeMode),
+        providers: ['payme', 'click', 'uzum', 'card'],
+        plans: PLANS,
+      }),
     me: () => delay(me()),
     async checkout(input) {
-      if (read().freeMode) throw new ApiError({ statusCode: 409, code: 'BILLING_FREE_MODE', message: 'Free mode' });
+      if (read().freeMode)
+        throw new ApiError({ statusCode: 409, code: 'BILLING_FREE_MODE', message: 'Free mode' });
       const plan = PLANS.find((p) => p.prices.some((x) => x.id === input.planPriceId));
-      if (!plan) throw new ApiError({ statusCode: 404, code: 'PLAN_NOT_FOUND', message: 'Plan not found' });
+      if (!plan)
+        throw new ApiError({ statusCode: 404, code: 'PLAN_NOT_FOUND', message: 'Plan not found' });
       write({ sub: plan.code === 'family' ? 'family' : 'individual' });
-      return delay({ kind: 'activated' as const, subscriptionId: uuid(100), status: 'trialing' as const, reason: 'trial' as const });
+      return delay({
+        kind: 'activated' as const,
+        subscriptionId: uuid(100),
+        status: 'trialing' as const,
+        reason: 'trial' as const,
+      });
     },
     validatePromo: (code) =>
       delay(
         code === 'ZORNAVO2027'
-          ? { valid: true, type: 'percent_off' as const, discountMinor: 1_250_000, finalAmountMinor: 1_250_000, extraDays: 0, reason: null }
-          : { valid: false, type: null, discountMinor: 0, finalAmountMinor: 0, extraDays: 0, reason: 'not_found' },
+          ? {
+              valid: true,
+              type: 'percent_off' as const,
+              discountMinor: 1_250_000,
+              finalAmountMinor: 1_250_000,
+              extraDays: 0,
+              reason: null,
+            }
+          : {
+              valid: false,
+              type: null,
+              discountMinor: 0,
+              finalAmountMinor: 0,
+              extraDays: 0,
+              reason: 'not_found',
+            },
       ),
     payment: (id) => {
       const p = payments('individual')[0]!;
@@ -150,28 +257,62 @@ export function createMockBillingApi(): BillingApi {
     renew: async () => {
       throw new ApiError({ statusCode: 409, code: 'NO_SUBSCRIPTION', message: 'Mock' });
     },
-    invite: async () => delay({ memberId: uuid(304), inviteToken: 'mock-invite-token-0123456789abcdef0123', inviteUrl: `${location.origin}/premium/invite?token=mock-invite-token-0123456789abcdef0123`, expiresAt: iso(3) }),
+    invite: async () =>
+      delay({
+        memberId: uuid(304),
+        inviteToken: 'mock-invite-token-0123456789abcdef0123',
+        inviteUrl: `${location.origin}/premium/invite?token=mock-invite-token-0123456789abcdef0123`,
+        expiresAt: iso(3),
+      }),
     removeMember: async () => delay(requireSub()),
     leave: async () => {
       write({ sub: 'none' });
     },
-    previewInvite: (token) => (token.startsWith('mock') ? delay({ planCode: 'family' as const, planName: PLANS[2]!.name, ownerName: 'Aziz', expiresAt: iso(2) }) : Promise.reject(new ApiError({ statusCode: 404, code: 'INVITE_INVALID', message: 'Invalid' }))),
+    previewInvite: (token) =>
+      token.startsWith('mock')
+        ? delay({
+            planCode: 'family' as const,
+            planName: PLANS[2]!.name,
+            ownerName: 'Aziz',
+            expiresAt: iso(2),
+          })
+        : Promise.reject(
+            new ApiError({ statusCode: 404, code: 'INVITE_INVALID', message: 'Invalid' }),
+          ),
     acceptInvite: async () => {
       write({ sub: 'family' });
-      return delay({ ...subscription('family'), role: 'member' as const, members: [], paymentMethod: null });
+      return delay({
+        ...subscription('family'),
+        role: 'member' as const,
+        members: [],
+        paymentMethod: null,
+      });
     },
     setDefaultCard: async () => delay(me().paymentMethods),
     removeCard: async () => undefined,
     // Mock: hosted sahifa o'rniga darhol qaytish sahifasiga (haqiqiy rejimda — Octo sahifasi).
     startCardBind: async () => {
       const bindId = 'mockbind_0123456789abcdefghijklm';
-      return delay({ bindId, redirectUrl: `${location.origin}/premium/return?bind=${bindId}`, expiresAt: iso(1 / 24) });
+      return delay({
+        bindId,
+        redirectUrl: `${location.origin}/premium/return?bind=${bindId}`,
+        expiresAt: iso(1 / 24),
+      });
     },
     cardBindStatus: (bindId) =>
       delay({
         bindId,
         status: 'succeeded' as const,
-        method: { id: uuid(201), provider: 'card' as const, brand: 'visa', last4: '1234', expMonth: 7, expYear: 2029, isDefault: true, status: 'active' as const },
+        method: {
+          id: uuid(201),
+          provider: 'card' as const,
+          brand: 'visa',
+          last4: '1234',
+          expMonth: 7,
+          expYear: 2029,
+          isDefault: true,
+          status: 'active' as const,
+        },
         failureCode: null,
       }),
   };

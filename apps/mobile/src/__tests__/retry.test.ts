@@ -26,7 +26,7 @@ function setup(responses: TransportResponse[]) {
 }
 
 describe('mobil API klienti — 503 OVERLOADED / 429 qayta urinish', () => {
-  it('GET: Retry-After bo\'yicha kutib qayta so\'raydi', async () => {
+  it("GET: Retry-After bo'yicha kutib qayta so'raydi", async () => {
     const { client, calls, sleeps } = setup([overloaded('2'), { status: 200, body: { ok: true } }]);
     await expect(client.get('/home')).resolves.toEqual({ ok: true });
     expect(calls).toHaveLength(2);
@@ -35,24 +35,39 @@ describe('mobil API klienti — 503 OVERLOADED / 429 qayta urinish', () => {
 
   it('GET: 3 urinishdan keyin OVERLOADED xatosi va onOverloaded', async () => {
     const { client, calls, onOverloaded } = setup([overloaded('1')]);
-    await expect(client.get('/home')).rejects.toMatchObject({ statusCode: 503, code: 'OVERLOADED' });
+    await expect(client.get('/home')).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'OVERLOADED',
+    });
     expect(calls).toHaveLength(3);
-    expect(onOverloaded).toHaveBeenCalledWith(expect.objectContaining({ attempts: 3, nonIdempotent: false }));
+    expect(onOverloaded).toHaveBeenCalledWith(
+      expect.objectContaining({ attempts: 3, nonIdempotent: false }),
+    );
   });
 
-  it('429 Retry-After\'siz qayta urinilmaydi; Retry-After 30 s — byudjetdan oshadi, darhol taslim', async () => {
-    const a = setup([{ status: 429, body: { statusCode: 429, code: 'TOO_MANY_REQUESTS', message: 'x' } }]);
+  it("429 Retry-After'siz qayta urinilmaydi; Retry-After 30 s — byudjetdan oshadi, darhol taslim", async () => {
+    const a = setup([
+      { status: 429, body: { statusCode: 429, code: 'TOO_MANY_REQUESTS', message: 'x' } },
+    ]);
     await expect(a.client.get('/search')).rejects.toMatchObject({ statusCode: 429 });
     expect(a.calls).toHaveLength(1);
-    const b = setup([{ status: 429, body: { statusCode: 429, code: 'TOO_MANY_REQUESTS', message: 'x' }, retryAfter: '30' }]);
+    const b = setup([
+      {
+        status: 429,
+        body: { statusCode: 429, code: 'TOO_MANY_REQUESTS', message: 'x' },
+        retryAfter: '30',
+      },
+    ]);
     await expect(b.client.get('/search')).rejects.toMatchObject({ statusCode: 429 });
     expect(b.calls).toHaveLength(1);
     expect(b.sleeps).toEqual([]);
   });
 
-  it('idempotent bo\'lmagan POST hech qachon takrorlanmaydi', async () => {
+  it("idempotent bo'lmagan POST hech qachon takrorlanmaydi", async () => {
     const { client, calls, onOverloaded } = setup([overloaded('1')]);
-    await expect(client.post('/playlists', { title: 'x' })).rejects.toMatchObject({ code: 'OVERLOADED' });
+    await expect(client.post('/playlists', { title: 'x' })).rejects.toMatchObject({
+      code: 'OVERLOADED',
+    });
     expect(calls).toHaveLength(1);
     expect(onOverloaded).toHaveBeenCalledWith(expect.objectContaining({ nonIdempotent: true }));
   });
@@ -67,7 +82,7 @@ describe('mobil API klienti — 503 OVERLOADED / 429 qayta urinish', () => {
     expect(b.calls[1]!.body).toEqual({ clientEventId: 'e1' });
   });
 
-  it('OVERLOADED matni i18n lug\'atida bor', () => {
+  it("OVERLOADED matni i18n lug'atida bor", () => {
     expect(apiErrorText('OVERLOADED')).toBeTruthy();
   });
 });

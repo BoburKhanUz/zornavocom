@@ -18,7 +18,13 @@ import { OtpInput } from './otp-input';
  * SEC2-N01: 2FA tasdiqlash (kirishdan keyin yoki API `403 MFA_REQUIRED` qaytarganda).
  * Autentifikator ilovasidagi 6 raqamli kod yoki bir martalik tiklash kodi → `POST /auth/mfa/verify`.
  */
-export function MfaChallenge({ onDone, onCancel }: { onDone?(s: AuthSession): void; onCancel?(): void }) {
+export function MfaChallenge({
+  onDone,
+  onCancel,
+}: {
+  onDone?(s: AuthSession): void;
+  onCancel?(): void;
+}) {
   const t = useTranslations('mfa');
   const qc = useQueryClient();
   const completeMfa = useAuth((s) => s.completeMfa);
@@ -73,7 +79,11 @@ export function MfaChallenge({ onDone, onCancel }: { onDone?(s: AuthSession): vo
     >
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
-          {mode === 'totp' ? <ShieldCheck className="size-5" aria-hidden /> : <KeyRound className="size-5" aria-hidden />}
+          {mode === 'totp' ? (
+            <ShieldCheck className="size-5" aria-hidden />
+          ) : (
+            <KeyRound className="size-5" aria-hidden />
+          )}
         </span>
         <p className="text-sm text-fg-2">{t(mode === 'totp' ? 'totpHint' : 'recoveryHint')}</p>
       </div>
@@ -115,14 +125,23 @@ export function MfaChallenge({ onDone, onCancel }: { onDone?(s: AuthSession): vo
           />
         </div>
       )}
-      <p id={errorId} role="alert" aria-live="assertive" className={cn('text-sm text-danger', !error && 'sr-only')}>
+      <p
+        id={errorId}
+        role="alert"
+        aria-live="assertive"
+        className={cn('text-sm text-danger', !error && 'sr-only')}
+      >
         {error ?? ''}
       </p>
       <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!code}>
         {t('verify')}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <button type="button" onClick={switchMode} className="font-semibold text-accent hover:underline">
+        <button
+          type="button"
+          onClick={switchMode}
+          className="font-semibold text-accent hover:underline"
+        >
           {t(mode === 'totp' ? 'useRecovery' : 'useTotp')}
         </button>
         <button

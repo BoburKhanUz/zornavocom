@@ -34,21 +34,42 @@ function realPresaleApi(): StudioPresaleApi {
   const api = createApiClient({
     baseUrl: publicEnv.apiUrl,
     onUnauthorized: () => {
-      if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = `/login?next=${encodeURIComponent(location.pathname)}&expired=1`;
+      if (typeof window !== 'undefined' && !location.pathname.startsWith('/login'))
+        location.href = `/login?next=${encodeURIComponent(location.pathname)}&expired=1`;
     },
   });
   const id = encodeURIComponent;
   return {
     config: () => api.get('/presales/config', { schema: presalePublicConfigSchema }),
-    byAlbum: async (albumId) => (await api.get(`/studio/releases/${id(albumId)}/presale`, { schema: z.object({ presale: presaleStudioViewSchema.nullable() }) })).presale,
+    byAlbum: async (albumId) =>
+      (
+        await api.get(`/studio/releases/${id(albumId)}/presale`, {
+          schema: z.object({ presale: presaleStudioViewSchema.nullable() }),
+        })
+      ).presale,
     create: (body) => api.post('/studio/presales', body, { schema: presaleStudioViewSchema }),
-    update: (pid, body) => api.patch(`/studio/presales/${id(pid)}`, body, { schema: presaleStudioViewSchema }),
-    submit: (pid) => api.post(`/studio/presales/${id(pid)}/submit`, {}, { schema: presaleStudioViewSchema }),
-    cancel: (pid, reason) => api.post(`/studio/presales/${id(pid)}/cancel`, { reason }, { schema: presaleStudioViewSchema }),
-    dashboard: (pid) => api.get(`/studio/presales/${id(pid)}/dashboard`, { schema: presaleSalesDashboardSchema }),
-    artistList: () => api.get('/studio/artist/presales', { schema: z.array(presaleStudioViewSchema) }),
-    labelList: () => api.get('/studio/label/presales', { schema: z.array(presaleStudioViewSchema) }),
-    labelDecide: (pid, body) => api.post(`/studio/label/presales/${id(pid)}/decision`, presaleLabelDecisionSchema.parse(body), { schema: presaleStudioViewSchema }),
+    update: (pid, body) =>
+      api.patch(`/studio/presales/${id(pid)}`, body, { schema: presaleStudioViewSchema }),
+    submit: (pid) =>
+      api.post(`/studio/presales/${id(pid)}/submit`, {}, { schema: presaleStudioViewSchema }),
+    cancel: (pid, reason) =>
+      api.post(
+        `/studio/presales/${id(pid)}/cancel`,
+        { reason },
+        { schema: presaleStudioViewSchema },
+      ),
+    dashboard: (pid) =>
+      api.get(`/studio/presales/${id(pid)}/dashboard`, { schema: presaleSalesDashboardSchema }),
+    artistList: () =>
+      api.get('/studio/artist/presales', { schema: z.array(presaleStudioViewSchema) }),
+    labelList: () =>
+      api.get('/studio/label/presales', { schema: z.array(presaleStudioViewSchema) }),
+    labelDecide: (pid, body) =>
+      api.post(
+        `/studio/label/presales/${id(pid)}/decision`,
+        presaleLabelDecisionSchema.parse(body),
+        { schema: presaleStudioViewSchema },
+      ),
   };
 }
 
@@ -66,7 +87,13 @@ export function getPresaleApi(): StudioPresaleApi {
 }
 
 /** Albom holatlari: presale faqat hali chiqmagan relizga (API bilan bir xil qoida). */
-export const PRESALE_ELIGIBLE_RELEASE = ['draft', 'rejected', 'in_review', 'processing', 'scheduled'] as const;
+export const PRESALE_ELIGIBLE_RELEASE = [
+  'draft',
+  'rejected',
+  'in_review',
+  'processing',
+  'scheduled',
+] as const;
 
 /** Studio muharriri tekshiruvi (API ham tekshiradi; bu — tezkor ogohlantirish uchun). */
 export function validatePresaleForm(
@@ -75,7 +102,8 @@ export function validatePresaleForm(
   now = Date.now(),
 ): ('price' | 'startsAt' | 'premiereAt' | 'window' | 'rights')[] {
   const errs: ('price' | 'startsAt' | 'premiereAt' | 'window' | 'rights')[] = [];
-  if (!Number.isInteger(f.priceUzs) || f.priceUzs < cfg.priceMinUzs || f.priceUzs > cfg.priceMaxUzs) errs.push('price');
+  if (!Number.isInteger(f.priceUzs) || f.priceUzs < cfg.priceMinUzs || f.priceUzs > cfg.priceMaxUzs)
+    errs.push('price');
   const s = Date.parse(f.startsAt);
   const p = Date.parse(f.premiereAt);
   if (!Number.isFinite(s) || s < now - 60_000) errs.push('startsAt');
@@ -94,8 +122,13 @@ export type PresaleFormError = ReturnType<typeof validatePresaleForm>[number];
  * Qaysi xato inline ko'rinadi: narx chegaradan tashqarida bo'lsa — darhol (yozish paytida, bo'sh bo'lmasa yoki
  * maydon tegilgan bo'lsa); qolganlari — birinchi yuborishdan keyin. `blocked` — saqlash/yuborish tugmalari o'chiq.
  */
-export function presaleFormState(errors: readonly PresaleFormError[], o: { submitted: boolean; priceTouched: boolean; priceText: string }) {
-  const visible = (k: PresaleFormError) => errors.includes(k) && (o.submitted || (k === 'price' && (o.priceTouched || o.priceText.trim() !== '')));
+export function presaleFormState(
+  errors: readonly PresaleFormError[],
+  o: { submitted: boolean; priceTouched: boolean; priceText: string },
+) {
+  const visible = (k: PresaleFormError) =>
+    errors.includes(k) &&
+    (o.submitted || (k === 'price' && (o.priceTouched || o.priceText.trim() !== '')));
   return { visible, blocked: errors.includes('price') };
 }
 

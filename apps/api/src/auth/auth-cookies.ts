@@ -51,7 +51,13 @@ export function cookieScope(req: FastifyRequest | undefined, config: AppConfig):
     };
   }
   const domain = config.get('COOKIE_DOMAIN') || undefined;
-  return { access: AUTH_COOKIES.access, refresh: AUTH_COOKIES.refresh, csrf: AUTH_COOKIES.csrf, domain, admin: false };
+  return {
+    access: AUTH_COOKIES.access,
+    refresh: AUTH_COOKIES.refresh,
+    csrf: AUTH_COOKIES.csrf,
+    domain,
+    admin: false,
+  };
 }
 
 function baseOptions(scope: CookieScope, config: AppConfig) {
@@ -68,7 +74,9 @@ function baseOptions(scope: CookieScope, config: AppConfig) {
  * uni esa server kalitisiz hisoblab bo'lmaydi.
  */
 export function csrfTokenFor(sessionId: string, config: AppConfig): string {
-  const key = createHmac('sha256', config.get('JWT_ACCESS_SECRET')).update('zv-csrf-key:v1').digest();
+  const key = createHmac('sha256', config.get('JWT_ACCESS_SECRET'))
+    .update('zv-csrf-key:v1')
+    .digest();
   return createHmac('sha256', key).update(`zv-csrf:v1:${sessionId}`).digest('base64url');
 }
 
@@ -77,19 +85,44 @@ export function setAuthCookies(
   req: FastifyRequest,
   reply: FastifyReply,
   config: AppConfig,
-  tokens: { sessionId: string; accessToken: string; refreshToken: string; accessTtl: number; refreshTtl: number },
+  tokens: {
+    sessionId: string;
+    accessToken: string;
+    refreshToken: string;
+    accessTtl: number;
+    refreshTtl: number;
+  },
 ): string {
   const scope = cookieScope(req, config);
   const base = baseOptions(scope, config);
   const csrf = csrfTokenFor(tokens.sessionId, config);
-  void reply.setCookie(scope.access, tokens.accessToken, { ...base, httpOnly: true, path: '/', maxAge: tokens.accessTtl });
+  void reply.setCookie(scope.access, tokens.accessToken, {
+    ...base,
+    httpOnly: true,
+    path: '/',
+    maxAge: tokens.accessTtl,
+  });
   // Refresh token faqat /auth yo'llariga yuboriladi.
-  void reply.setCookie(scope.refresh, tokens.refreshToken, { ...base, httpOnly: true, path: '/auth', maxAge: tokens.refreshTtl });
-  void reply.setCookie(scope.csrf, csrf, { ...base, httpOnly: false, path: '/', maxAge: tokens.refreshTtl });
+  void reply.setCookie(scope.refresh, tokens.refreshToken, {
+    ...base,
+    httpOnly: true,
+    path: '/auth',
+    maxAge: tokens.refreshTtl,
+  });
+  void reply.setCookie(scope.csrf, csrf, {
+    ...base,
+    httpOnly: false,
+    path: '/',
+    maxAge: tokens.refreshTtl,
+  });
   return csrf;
 }
 
-export function clearAuthCookies(req: FastifyRequest, reply: FastifyReply, config: AppConfig): void {
+export function clearAuthCookies(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  config: AppConfig,
+): void {
   const scope = cookieScope(req, config);
   const base = baseOptions(scope, config);
   void reply.clearCookie(scope.access, { ...base, path: '/' });
@@ -109,11 +142,21 @@ export function readRefreshCookie(req: FastifyRequest, config: AppConfig): strin
  * CSRF: `X-CSRF-Token` sarlavhasi ham, CSRF cookie ham joriy sessiyaning HMAC tokeniga teng bo'lishi shart.
  * `sessionId` — access token (`sid`) yoki refresh cookie'dagi sessiya ID.
  */
-export function assertCsrf(req: FastifyRequest, config: AppConfig, sessionId: string | undefined): void {
+export function assertCsrf(
+  req: FastifyRequest,
+  config: AppConfig,
+  sessionId: string | undefined,
+): void {
   const header = req.headers[CSRF_HEADER];
   const cookie = req.cookies?.[cookieScope(req, config).csrf];
   const expected = sessionId ? csrfTokenFor(sessionId, config) : '';
-  if (!expected || typeof header !== 'string' || !cookie || !safeEqual(header, expected) || !safeEqual(cookie, expected)) {
-    throw Errors.forbidden('CSRF tokeni noto\'g\'ri yoki yo\'q', 'CSRF_INVALID');
+  if (
+    !expected ||
+    typeof header !== 'string' ||
+    !cookie ||
+    !safeEqual(header, expected) ||
+    !safeEqual(cookie, expected)
+  ) {
+    throw Errors.forbidden("CSRF tokeni noto'g'ri yoki yo'q", 'CSRF_INVALID');
   }
 }

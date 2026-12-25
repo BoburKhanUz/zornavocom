@@ -10,7 +10,14 @@ import { REDIS } from '../redis/redis.module';
 import { SettingsService } from '../settings/settings.service';
 import { SmsMetrics } from './sms-metrics';
 import { countSegments, otpSmsText, prepareSmsText } from './sms-text';
-import { SMS_PROVIDER_ADAPTERS, type SmsKind, type SmsProviderAdapter, type SmsProviderHealth, SmsProviderError, type SmsSendContext } from './sms.types';
+import {
+  SMS_PROVIDER_ADAPTERS,
+  type SmsKind,
+  type SmsProviderAdapter,
+  type SmsProviderHealth,
+  SmsProviderError,
+  type SmsSendContext,
+} from './sms.types';
 
 /** OTP SMS'i provayder navbatida uzoq turmasin: kech kelgan kod foydasiz (OnlineGroup OTP navbati ham 60–120 s). */
 export const OTP_SMS_MAX_TTL_SEC = 120;
@@ -62,29 +69,48 @@ export class SmsService {
     let names = fromSettings.length ? fromSettings : this.config.get('SMS_PROVIDERS');
     if (!names.length) names = this.config.isProduction ? [] : ['mock'];
     if (this.config.isProduction) names = names.filter((n) => n !== 'mock');
-    return names.map((n) => this.byName.get(n)).filter((a): a is SmsProviderAdapter => Boolean(a && a.isConfigured()));
+    return names
+      .map((n) => this.byName.get(n))
+      .filter((a): a is SmsProviderAdapter => Boolean(a && a.isConfigured()));
   }
 
   private async checkBudget(): Promise<void> {
     const budget = await this.settings.get('sms_daily_budget');
     // 0 — "hech narsa yubormaslik" (favqulodda to'xtatish), cheksiz EMAS.
     if (budget <= 0) {
-      this.logger.error({ alert: 'sms_budget_zero', budget }, 'ALERT: sms_daily_budget = 0 — SMS yuborish to\'xtatilgan');
-      throw Errors.serviceUnavailable('SMS_BUDGET_EXCEEDED', 'SMS xizmati vaqtincha mavjud emas. Keyinroq urinib ko\'ring');
+      this.logger.error(
+        { alert: 'sms_budget_zero', budget },
+        "ALERT: sms_daily_budget = 0 — SMS yuborish to'xtatilgan",
+      );
+      throw Errors.serviceUnavailable(
+        'SMS_BUDGET_EXCEEDED',
+        "SMS xizmati vaqtincha mavjud emas. Keyinroq urinib ko'ring",
+      );
     }
     const key = `sms:count:${new Date().toISOString().slice(0, 10)}`;
     const count = await this.redis.incr(key);
     if (count === 1) await this.redis.expire(key, 2 * 86400);
     if (count === Math.ceil(budget * 0.8)) {
-      this.logger.warn({ alert: 'sms_budget_80', count, budget }, 'ALERT: kunlik SMS budjetining 80% ishlatildi');
+      this.logger.warn(
+        { alert: 'sms_budget_80', count, budget },
+        'ALERT: kunlik SMS budjetining 80% ishlatildi',
+      );
     }
     if (count > budget) {
-      this.logger.error({ alert: 'sms_budget_exceeded', count, budget }, 'ALERT: kunlik SMS budjeti tugadi');
-      throw Errors.serviceUnavailable('SMS_BUDGET_EXCEEDED', 'SMS xizmati vaqtincha mavjud emas. Keyinroq urinib ko\'ring');
+      this.logger.error(
+        { alert: 'sms_budget_exceeded', count, budget },
+        'ALERT: kunlik SMS budjeti tugadi',
+      );
+      throw Errors.serviceUnavailable(
+        'SMS_BUDGET_EXCEEDED',
+        "SMS xizmati vaqtincha mavjud emas. Keyinroq urinib ko'ring",
+      );
     }
   }
 
-  private async buildContext(opts: SendSmsOptions): Promise<Omit<SmsSendContext, 'idempotencyKey'> & { baseKey?: string }> {
+  private async buildContext(
+    opts: SendSmsOptions,
+  ): Promise<Omit<SmsSendContext, 'idempotencyKey'> & { baseKey?: string }> {
     const isOtp = Boolean(opts.otpCodeId);
     let ttlSeconds = opts.ttlSeconds;
     if (ttlSeconds === undefined && isOtp) {
@@ -100,7 +126,11 @@ export class SmsService {
     };
   }
 
-  async send(phone: string, rawText: string, opts: SendSmsOptions): Promise<{ provider: string; providerMessageId?: string; segments: number }> {
+  async send(
+    phone: string,
+    rawText: string,
+    opts: SendSmsOptions,
+  ): Promise<{ provider: string; providerMessageId?: string; segments: number }> {
     await this.checkBudget();
     const providers = await this.providerOrder();
     if (!providers.length) {
@@ -128,7 +158,10 @@ export class SmsService {
           messagePreview: logText.slice(0, 500),
         },
       });
-      const ctx: SmsSendContext = { ...ctxBase, idempotencyKey: baseKey ? `${baseKey}-${provider.name}` : undefined };
+      const ctx: SmsSendContext = {
+        ...ctxBase,
+        idempotencyKey: baseKey ? `${baseKey}-${provider.name}` : undefined,
+      };
       try {
         const result = await provider.send(phone, text, ctx);
         const segments = result.segments ?? seg.segments;
@@ -148,7 +181,10 @@ export class SmsService {
           },
         });
         this.metrics?.smsSent.inc({ provider: provider.name, status: 'sent' });
-        this.smsMetrics?.segments?.inc({ provider: provider.name, encoding: seg.encoding }, segments);
+        this.smsMetrics?.segments?.inc(
+          { provider: provider.name, encoding: seg.encoding },
+          segments,
+        );
         return { provider: provider.name, providerMessageId: result.providerMessageId, segments };
       } catch (err) {
         this.metrics?.smsSent.inc({ provider: provider.name, status: 'failed' });
@@ -164,24 +200,41 @@ export class SmsService {
           },
         });
         if (errorClass === 'invalid_recipient') {
-          this.logger.warn({ provider: provider.name, phone: maskPhone(phone) }, 'SMS: raqam provayder tomonidan rad etildi — failover to\'xtatildi');
-          throw Errors.badRequest('SMS_INVALID_PHONE', 'Bu raqamga SMS yuborib bo\'lmaydi');
+          this.logger.warn(
+            { provider: provider.name, phone: maskPhone(phone) },
+            "SMS: raqam provayder tomonidan rad etildi — failover to'xtatildi",
+          );
+          throw Errors.badRequest('SMS_INVALID_PHONE', "Bu raqamga SMS yuborib bo'lmaydi");
         }
-        this.logger.warn({ provider: provider.name, phone: maskPhone(phone), errorClass, err: e.message }, 'SMS provayder xatosi, keyingisiga o\'tilmoqda');
+        this.logger.warn(
+          { provider: provider.name, phone: maskPhone(phone), errorClass, err: e.message },
+          "SMS provayder xatosi, keyingisiga o'tilmoqda",
+        );
       }
     }
     this.logger.error({ phone: maskPhone(phone) }, 'ALERT: barcha SMS provayderlar ishlamadi');
-    throw Errors.serviceUnavailable('SMS_SEND_FAILED', 'SMS yuborib bo\'lmadi. Keyinroq urinib ko\'ring');
+    throw Errors.serviceUnavailable(
+      'SMS_SEND_FAILED',
+      "SMS yuborib bo'lmadi. Keyinroq urinib ko'ring",
+    );
   }
 
   /**
    * OTP SMS: lokalga mos qisqa ASCII shablon (`sms_text_policy.forceLatinOtp`), logda kod yashiriladi,
    * idempotency kaliti `otp-<otpCodeId>-<provayder>`, navbat umri min(OTP TTL, 120 s).
    */
-  async sendOtp(phone: string, code: string, opts: { otpCodeId: string; purpose: string; locale?: string | null }) {
+  async sendOtp(
+    phone: string,
+    code: string,
+    opts: { otpCodeId: string; purpose: string; locale?: string | null },
+  ) {
     const policy = await this.settings.get('sms_text_policy');
     const text = otpSmsText(code, opts.locale, policy);
-    return this.send(phone, text, { purpose: opts.purpose, otpCodeId: opts.otpCodeId, logText: text.replace(code, '******') });
+    return this.send(phone, text, {
+      purpose: opts.purpose,
+      otpCodeId: opts.otpCodeId,
+      logText: text.replace(code, '******'),
+    });
   }
 
   /** Admin ops health uchun: har provayder sozlanganmi va tirikmi (OnlineGroup — kalitsiz `GET /health`). */
@@ -191,11 +244,18 @@ export class SmsService {
     const results = await Promise.all(
       list.map(async (a): Promise<SmsProviderHealth & { active: boolean }> => {
         const active = order.includes(a.name);
-        if (!a.health) return { provider: a.name, configured: a.isConfigured(), ok: a.isConfigured(), active };
+        if (!a.health)
+          return { provider: a.name, configured: a.isConfigured(), ok: a.isConfigured(), active };
         try {
           return { ...(await a.health()), active };
         } catch (err) {
-          return { provider: a.name, configured: a.isConfigured(), ok: false, detail: (err as Error).name, active };
+          return {
+            provider: a.name,
+            configured: a.isConfigured(),
+            ok: false,
+            detail: (err as Error).name,
+            active,
+          };
         }
       }),
     );

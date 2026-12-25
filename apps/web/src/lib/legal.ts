@@ -11,7 +11,11 @@ export const LEGAL_TITLE_KEYS: Record<LegalSlug, string> = {
 };
 
 /** Futer/navigatsiya tartibi. */
-export const LEGAL_LINKS = LEGAL_DOCUMENTS.map((d) => ({ slug: d.slug, href: `/${d.slug}`, key: LEGAL_TITLE_KEYS[d.slug] }));
+export const LEGAL_LINKS = LEGAL_DOCUMENTS.map((d) => ({
+  slug: d.slug,
+  href: `/${d.slug}`,
+  key: LEGAL_TITLE_KEYS[d.slug],
+}));
 
 export const LOCALE_NAME_KEYS: Record<Locale, string> = {
   'uz-Latn': 'languageUzLatn',
@@ -29,7 +33,10 @@ export function formatLegalDate(iso: string, locale: Locale): string {
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
   // O'zbekcha oy nomlari va Toshkent vaqti — @zornavo/shared (ICU ma'lumotiga bog'liq emas)
   if (locale === 'uz-Latn' || locale === 'uz-Cyrl') return formatDate(d, locale);
-  const out = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Asia/Tashkent' }).format(d);
+  const out = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'long',
+    timeZone: 'Asia/Tashkent',
+  }).format(d);
   // ru: "23 января 2027 г." — matnlar nuqta bilan tugaydi, "г.." bo'lmasligi uchun qisqartma olib tashlanadi.
   return locale === 'ru' ? out.replace(/\s*г\.$/, '') : out;
 }

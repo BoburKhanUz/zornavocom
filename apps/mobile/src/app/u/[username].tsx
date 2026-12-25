@@ -15,7 +15,11 @@ export default function UsernameScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const qc = useQueryClient();
   const uid = useAuth((s) => s.user?.id ?? 'guest');
-  const q = useQuery({ queryKey: usernameKeys.profile(username), queryFn: () => usernamesApi.profile(username), retry: false });
+  const q = useQuery({
+    queryKey: usernameKeys.profile(username),
+    queryFn: () => usernamesApi.profile(username),
+    retry: false,
+  });
   const data = q.data;
   useEffect(() => {
     if (!data) return;

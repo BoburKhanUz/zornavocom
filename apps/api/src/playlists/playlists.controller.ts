@@ -25,12 +25,20 @@ import {
 } from '@zornavo/shared';
 import { z } from 'zod';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../common/security/auth-user';
 import { PlaylistsService } from './playlists.service';
 
 const uuid = new ParseUUIDPipe();
-const mineQuery = listQuerySchema.extend({ filter: z.enum(['all', 'owned', 'followed']).default('all') });
+const mineQuery = listQuerySchema.extend({
+  filter: z.enum(['all', 'owned', 'followed']).default('all'),
+});
 type ViewQuery = z.infer<typeof playlistViewQuerySchema>;
 
 @ApiTags('playlists')
@@ -59,7 +67,11 @@ export class PlaylistsController {
   @Get('playlists/:id')
   @ApiZodQuery(playlistViewQuerySchema)
   @ApiZodResponse(playlistDetailSchema)
-  detail(@Param('id', uuid) id: string, @ZodQuery(playlistViewQuerySchema) q: ViewQuery, @CurrentUser() user?: AuthUser) {
+  detail(
+    @Param('id', uuid) id: string,
+    @ZodQuery(playlistViewQuerySchema) q: ViewQuery,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.playlists.detail(id, user?.id, q);
   }
 
@@ -67,21 +79,33 @@ export class PlaylistsController {
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('playlists/shared/:token')
   @ApiZodResponse(playlistDetailSchema)
-  shared(@Param('token') token: string, @ZodQuery(playlistViewQuerySchema) q: ViewQuery, @CurrentUser() user?: AuthUser) {
+  shared(
+    @Param('token') token: string,
+    @ZodQuery(playlistViewQuerySchema) q: ViewQuery,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.playlists.byShareToken(token, user?.id, q);
   }
 
   @Public()
   @Get('users/:id/playlists')
   @ApiZodResponse(pagedPlaylistsSchema)
-  ofUser(@Param('id', uuid) id: string, @ZodQuery(listQuerySchema) q: ListQuery, @CurrentUser() user?: AuthUser) {
+  ofUser(
+    @Param('id', uuid) id: string,
+    @ZodQuery(listQuerySchema) q: ListQuery,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.playlists.publicOf(id, user?.id, q);
   }
 
   @Patch('playlists/:id')
   @ApiZodBody(updatePlaylistSchema)
   @ApiZodResponse(playlistSummarySchema)
-  update(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(updatePlaylistSchema) body: UpdatePlaylist) {
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(updatePlaylistSchema) body: UpdatePlaylist,
+  ) {
     return this.playlists.update(user.id, id, body);
   }
 
@@ -95,38 +119,62 @@ export class PlaylistsController {
   @Post('playlists/:id/tracks')
   @ApiZodBody(addPlaylistTracksSchema)
   @ApiZodResponse(addPlaylistTracksResultSchema)
-  addTracks(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(addPlaylistTracksSchema) body: AddPlaylistTracks) {
+  addTracks(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(addPlaylistTracksSchema) body: AddPlaylistTracks,
+  ) {
     return this.playlists.addTracks(user.id, id, body);
   }
 
   /** To'liq qayta tartiblash (web klient: `{ trackIds }`). */
   @Put('playlists/:id/tracks')
   @ApiZodBody(reorderPlaylistSchema)
-  reorder(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(reorderPlaylistSchema) body: ReorderPlaylist) {
+  reorder(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(reorderPlaylistSchema) body: ReorderPlaylist,
+  ) {
     return this.playlists.reorder(user.id, id, body);
   }
 
   @Delete('playlists/:id/tracks/:trackId')
-  removeTrack(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @Param('trackId', uuid) trackId: string) {
+  removeTrack(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @Param('trackId', uuid) trackId: string,
+  ) {
     return this.playlists.removeItems(user.id, id, { trackId });
   }
 
   @Post('playlists/:id/items/remove')
   @ApiZodBody(removePlaylistItemsSchema)
-  removeItems(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(removePlaylistItemsSchema) body: { itemIds: string[] }) {
+  removeItems(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(removePlaylistItemsSchema) body: { itemIds: string[] },
+  ) {
     return this.playlists.removeItems(user.id, id, { itemIds: body.itemIds });
   }
 
   @Post('playlists/:id/items/move')
   @ApiZodBody(movePlaylistItemSchema)
-  move(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(movePlaylistItemSchema) body: MovePlaylistItem) {
+  move(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(movePlaylistItemSchema) body: MovePlaylistItem,
+  ) {
     return this.playlists.move(user.id, id, body.itemId, body.position);
   }
 
   @Put('playlists/:id/cover')
   @ApiZodBody(setCoverSchema)
   @ApiZodResponse(playlistSummarySchema)
-  setCover(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(setCoverSchema) body: SetCover) {
+  setCover(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(setCoverSchema) body: SetCover,
+  ) {
     return this.playlists.setCover(user.id, id, body.assetId);
   }
 

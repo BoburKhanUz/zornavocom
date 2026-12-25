@@ -16,7 +16,9 @@ export const useRecentSearches = create<RecentState>()(
       add: (q) => {
         const v = q.trim();
         if (v.length < 2) return;
-        set((s) => ({ items: [v, ...s.items.filter((x) => x.toLowerCase() !== v.toLowerCase())].slice(0, 8) }));
+        set((s) => ({
+          items: [v, ...s.items.filter((x) => x.toLowerCase() !== v.toLowerCase())].slice(0, 8),
+        }));
       },
       remove: (q) => set((s) => ({ items: s.items.filter((x) => x !== q) })),
       clear: () => set({ items: [] }),

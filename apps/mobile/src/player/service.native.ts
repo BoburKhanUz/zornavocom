@@ -7,8 +7,10 @@ import TrackPlayer, { Event } from 'react-native-track-player';
 export function registerPlaybackService() {
   TrackPlayer.registerPlaybackService(() => async () => {
     const { playerStore } = await import('./index');
-    const dispatch = (action: 'play' | 'pause' | 'next' | 'previous' | 'stop' | 'seek', position?: number) =>
-      playerStore.getState().handleEngineEvent({ type: 'remote', action, position });
+    const dispatch = (
+      action: 'play' | 'pause' | 'next' | 'previous' | 'stop' | 'seek',
+      position?: number,
+    ) => playerStore.getState().handleEngineEvent({ type: 'remote', action, position });
 
     TrackPlayer.addEventListener(Event.RemotePlay, () => dispatch('play'));
     TrackPlayer.addEventListener(Event.RemotePause, () => dispatch('pause'));

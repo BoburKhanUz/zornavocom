@@ -14,7 +14,14 @@ export interface AdvertiserForm {
 /** Forma → API tanasi: bo'sh ixtiyoriy maydonlar `null` (PATCH'da tozalash uchun). */
 export function toAdvertiserInput(f: AdvertiserForm): AdvertiserInput {
   const opt = (v: string) => (v.trim() ? v.trim() : null);
-  return { name: f.name.trim(), legalName: opt(f.legalName), taxId: opt(f.taxId), contactEmail: opt(f.contactEmail), contactPhone: opt(f.contactPhone), status: f.status };
+  return {
+    name: f.name.trim(),
+    legalName: opt(f.legalName),
+    taxId: opt(f.taxId),
+    contactEmail: opt(f.contactEmail),
+    contactPhone: opt(f.contactPhone),
+    status: f.status,
+  };
 }
 
 /** Xatolar xaritasi (maydon → true) — umumiy Zod sxemasi (`advertiserUpsertSchema`) bilan tekshiriladi. */

@@ -27,7 +27,11 @@ export class BillingHttp {
     try {
       const res = await BillingHttp.fetchImpl(url, {
         method: init.method ?? 'POST',
-        headers: { Accept: 'application/json', ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+        headers: {
+          Accept: 'application/json',
+          ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...init.headers,
+        },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
         signal: ctrl.signal,
       });
@@ -42,8 +46,16 @@ export class BillingHttp {
       return json as T;
     } catch (err) {
       if (err instanceof ProviderHttpError) throw err;
-      BillingHttp.logger.warn({ host: safeHost(url), err: (err as Error).message }, 'Provayder so\'rovi muvaffaqiyatsiz');
-      throw new ProviderHttpError((err as Error).name === 'AbortError' ? 'Provayder javob bermadi (timeout)' : 'Provayderga ulanib bo\'lmadi', null);
+      BillingHttp.logger.warn(
+        { host: safeHost(url), err: (err as Error).message },
+        "Provayder so'rovi muvaffaqiyatsiz",
+      );
+      throw new ProviderHttpError(
+        (err as Error).name === 'AbortError'
+          ? 'Provayder javob bermadi (timeout)'
+          : "Provayderga ulanib bo'lmadi",
+        null,
+      );
     } finally {
       clearTimeout(timer);
     }

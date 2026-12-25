@@ -12,7 +12,7 @@ const identity = {
   detail: 'de***@gmail.com',
 };
 
-describe('web HTTP klienti — kirish usullarini bog\'lash endpointlari', () => {
+describe("web HTTP klienti — kirish usullarini bog'lash endpointlari", () => {
   let calls: Call[];
   beforeEach(() => {
     calls = [];
@@ -20,14 +20,20 @@ describe('web HTTP klienti — kirish usullarini bog\'lash endpointlari', () => 
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
         calls.push({ url, init });
-        const body = url.endsWith('/request') || url.endsWith('/step-up/sms') ? { sent: true, retryAfterSec: 60, expiresInSec: 300 } : [identity];
-        return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        const body =
+          url.endsWith('/request') || url.endsWith('/step-up/sms')
+            ? { sent: true, retryAfterSec: 60, expiresInSec: 300 }
+            : [identity];
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }),
     );
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('yo\'llar, metodlar va body API kontraktiga mos', async () => {
+  it("yo'llar, metodlar va body API kontraktiga mos", async () => {
     const api = createHttpApi('https://api.test');
     await api.auth.requestStepUpSms();
     await api.auth.linkPhoneRequest('+998901234567');
@@ -38,7 +44,9 @@ describe('web HTTP klienti — kirish usullarini bog\'lash endpointlari', () => 
     await api.auth.linkTelegram({ id: 1, auth_date: 1, hash: 'h' });
     const list = await api.auth.unlinkIdentity(identity.id);
     expect(list[0]).toMatchObject({ provider: 'google', verified: true });
-    expect(calls.map((c) => `${c.init.method ?? 'GET'} ${c.url.replace('https://api.test', '')}`)).toEqual([
+    expect(
+      calls.map((c) => `${c.init.method ?? 'GET'} ${c.url.replace('https://api.test', '')}`),
+    ).toEqual([
       'POST /auth/step-up/sms',
       'POST /auth/link/phone/request',
       'POST /auth/link/phone/verify',
@@ -48,6 +56,9 @@ describe('web HTTP klienti — kirish usullarini bog\'lash endpointlari', () => 
       'POST /auth/link/telegram',
       `DELETE /auth/identities/${identity.id}`,
     ]);
-    expect(JSON.parse(String(calls[2]!.init.body))).toEqual({ phone: '+998901234567', code: '123456' });
+    expect(JSON.parse(String(calls[2]!.init.body))).toEqual({
+      phone: '+998901234567',
+      code: '123456',
+    });
   });
 });

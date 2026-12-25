@@ -19,9 +19,14 @@ const isoDateSchema = z
   .refine((s) => {
     const d = new Date(`${s}T00:00:00.000Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
-  }, 'Sana noto\'g\'ri');
+  }, "Sana noto'g'ri");
 /** Slug yoki UUID (`/genres/:id`, `/collections/:id`). */
-export const idOrSlugParamSchema = z.string().trim().min(1).max(160).regex(/^[A-Za-z0-9-]+$/);
+export const idOrSlugParamSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .regex(/^[A-Za-z0-9-]+$/);
 
 // ---------- Janr va kayfiyat ----------
 export const discoveryGenreSchema = z.object({
@@ -91,7 +96,11 @@ export const searchQuerySchema = z.object({
   /** Faqat `type` aniq bo'lganda (bitta ro'yxat sahifalanadi). Opak satr. */
   cursor: z.string().max(200).optional(),
   /** Janr slug'i bo'yicha filtr (treklar/albomlar). */
-  genre: z.string().max(80).regex(/^[a-z0-9-]+$/).optional(),
+  genre: z
+    .string()
+    .max(80)
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
   /** `false` — explicit kontentni chiqarmaslik (foydalanuvchi `hideExplicit` sozlamasi doim qo'llanadi). */
   explicit: z
     .enum(['true', 'false'])
@@ -134,7 +143,10 @@ export const searchSuggestionSchema = z.object({
   id: uuid.nullable(),
   imageUrl: z.string().url().nullable(),
 });
-export const searchSuggestionsSchema = z.object({ query: z.string(), suggestions: z.array(searchSuggestionSchema) });
+export const searchSuggestionsSchema = z.object({
+  query: z.string(),
+  suggestions: z.array(searchSuggestionSchema),
+});
 export type SearchSuggestions = z.infer<typeof searchSuggestionsSchema>;
 
 export const recentSearchItemSchema = z.object({
@@ -151,7 +163,9 @@ export const recordRecentSearchSchema = z.object({
   clickedId: uuid.optional(),
 });
 export type RecordRecentSearch = z.infer<typeof recordRecentSearchSchema>;
-export const deleteRecentSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(100).optional() });
+export const deleteRecentSearchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(100).optional(),
+});
 
 // ---------- Chartlar ----------
 export const CHART_TYPES = ['tracks', 'albums', 'artists'] as const;
@@ -159,7 +173,11 @@ export type ChartType = (typeof CHART_TYPES)[number];
 
 export const chartQuerySchema = z.object({
   type: z.enum(CHART_TYPES).default('tracks'),
-  genre: z.string().max(80).regex(/^[a-z0-9-]+$/).optional(),
+  genre: z
+    .string()
+    .max(80)
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
   /** ISO 3166-1 alpha-2 (UZ, KZ ...). */
   country: z
     .string()
@@ -244,7 +262,9 @@ export const homeBannerItemSchema = z.object({
   title: z.string(),
   subtitle: z.string().nullable(),
   imageUrl: z.string().url().nullable(),
-  target: z.object({ type: z.enum(['track', 'album', 'video', 'playlist', 'artist']), id: uuid }).nullable(),
+  target: z
+    .object({ type: z.enum(['track', 'album', 'video', 'playlist', 'artist']), id: uuid })
+    .nullable(),
   link: z.string().nullable(),
 });
 export type HomeBannerItem = z.infer<typeof homeBannerItemSchema>;
@@ -260,7 +280,11 @@ export const homeItemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('video'), video: videoSummarySchema }),
   z.object({
     kind: z.literal('chart'),
-    chart: z.object({ period: z.enum(CHART_PERIODS), title: z.string(), top: z.array(trackSummarySchema) }),
+    chart: z.object({
+      period: z.enum(CHART_PERIODS),
+      title: z.string(),
+      top: z.array(trackSummarySchema),
+    }),
   }),
 ]);
 export type HomeItem = z.infer<typeof homeItemSchema>;
@@ -303,7 +327,9 @@ export type HomeFeed = z.infer<typeof homeFeedSchema>;
 // ---------- Tavsiyalar va radio ----------
 export const recommendationsSchema = z.object({
   forYou: z.array(trackSummarySchema),
-  becauseYouListened: z.array(z.object({ seed: trackSummarySchema, tracks: z.array(trackSummarySchema) })),
+  becauseYouListened: z.array(
+    z.object({ seed: trackSummarySchema, tracks: z.array(trackSummarySchema) }),
+  ),
   newFromFollowed: z.array(albumSummarySchema),
 });
 export type Recommendations = z.infer<typeof recommendationsSchema>;
@@ -317,7 +343,9 @@ export const startRadioSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
 export type StartRadio = z.infer<typeof startRadioSchema>;
-export const radioNextQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) });
+export const radioNextQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
 export const radioBatchSchema = z.object({
   sessionId: z.string(),
   seed: z.object({ type: z.enum(RADIO_SEED_TYPES), id: uuid, title: z.string() }),
@@ -336,12 +364,23 @@ export const artistDiscographySchema = z.object({
 });
 export type ArtistDiscography = z.infer<typeof artistDiscographySchema>;
 
-export const artistTopTracksSchema = z.object({ monthlyListeners: z.number().int(), tracks: z.array(trackSummarySchema) });
+export const artistTopTracksSchema = z.object({
+  monthlyListeners: z.number().int(),
+  tracks: z.array(trackSummarySchema),
+});
 export const relatedArtistsSchema = z.object({ artists: z.array(artistSummarySchema) });
 
 // ---------- Qo'shiq matni ----------
-export const lyricsQuerySchema = z.object({ lang: z.string().regex(/^[A-Za-z]{2,3}(-[A-Za-z]{4})?$/).optional() });
-export const lyricsLineSchema = z.object({ timeMs: z.number().int().nonnegative().nullable(), text: z.string() });
+export const lyricsQuerySchema = z.object({
+  lang: z
+    .string()
+    .regex(/^[A-Za-z]{2,3}(-[A-Za-z]{4})?$/)
+    .optional(),
+});
+export const lyricsLineSchema = z.object({
+  timeMs: z.number().int().nonnegative().nullable(),
+  text: z.string(),
+});
 export const trackLyricsSchema = z.object({
   trackId: uuid,
   language: z.string(),
@@ -366,11 +405,26 @@ export const SEARCH_ENTITIES = ['track', 'album', 'artist', 'playlist', 'video']
 export type SearchEntity = (typeof SEARCH_ENTITIES)[number];
 
 /** Berilgan yozuvlarni DB'dan qayta o'qib indeksga yozadi (ko'rinmas bo'lib qolganlari o'chiriladi). */
-export const searchIndexUpsertJobSchema = z.object({ op: z.literal('upsert'), entity: z.enum(SEARCH_ENTITIES), ids: z.array(uuid).min(1).max(500) });
-export const searchIndexDeleteJobSchema = z.object({ op: z.literal('delete'), entity: z.enum(SEARCH_ENTITIES), ids: z.array(uuid).min(1).max(500) });
+export const searchIndexUpsertJobSchema = z.object({
+  op: z.literal('upsert'),
+  entity: z.enum(SEARCH_ENTITIES),
+  ids: z.array(uuid).min(1).max(500),
+});
+export const searchIndexDeleteJobSchema = z.object({
+  op: z.literal('delete'),
+  entity: z.enum(SEARCH_ENTITIES),
+  ids: z.array(uuid).min(1).max(500),
+});
 /** To'liq qayta indekslash (bitta yoki barcha ob'ektlar). */
-export const searchIndexReindexJobSchema = z.object({ op: z.literal('reindex'), entity: z.enum(SEARCH_ENTITIES).optional() });
-export const searchIndexJobSchema = z.discriminatedUnion('op', [searchIndexUpsertJobSchema, searchIndexDeleteJobSchema, searchIndexReindexJobSchema]);
+export const searchIndexReindexJobSchema = z.object({
+  op: z.literal('reindex'),
+  entity: z.enum(SEARCH_ENTITIES).optional(),
+});
+export const searchIndexJobSchema = z.discriminatedUnion('op', [
+  searchIndexUpsertJobSchema,
+  searchIndexDeleteJobSchema,
+  searchIndexReindexJobSchema,
+]);
 export type SearchIndexJob = z.infer<typeof searchIndexJobSchema>;
 
 /**
@@ -389,10 +443,21 @@ export const chartsBuildJobSchema = z.object({
   /** Davr ichidagi sana (YYYY-MM-DD, UTC). Bo'lmasa — oxirgi to'liq davr. */
   date: isoDateSchema.optional(),
 });
-export const recsNeighboursJobSchema = z.object({ type: z.literal('recs.neighbours'), days: z.number().int().min(1).max(180).optional() });
-export const recsDiscoverWeeklyJobSchema = z.object({ type: z.literal('recs.discover_weekly'), userIds: z.array(uuid).max(1000).optional() });
-export const artistsMonthlyListenersJobSchema = z.object({ type: z.literal('artists.monthly_listeners') });
-export const cacheInvalidateJobSchema = z.object({ type: z.literal('cache.invalidate'), tags: z.array(z.string().max(120)).min(1).max(100) });
+export const recsNeighboursJobSchema = z.object({
+  type: z.literal('recs.neighbours'),
+  days: z.number().int().min(1).max(180).optional(),
+});
+export const recsDiscoverWeeklyJobSchema = z.object({
+  type: z.literal('recs.discover_weekly'),
+  userIds: z.array(uuid).max(1000).optional(),
+});
+export const artistsMonthlyListenersJobSchema = z.object({
+  type: z.literal('artists.monthly_listeners'),
+});
+export const cacheInvalidateJobSchema = z.object({
+  type: z.literal('cache.invalidate'),
+  tags: z.array(z.string().max(120)).min(1).max(100),
+});
 export const discoveryJobSchema = z.discriminatedUnion('type', [
   chartsBuildJobSchema,
   recsNeighboursJobSchema,

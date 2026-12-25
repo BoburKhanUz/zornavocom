@@ -49,7 +49,9 @@ export default function ArtistScreen() {
   useEffect(() => {
     if (serverFollowing === undefined) return;
     useLibrary.setState((s) => ({
-      followedArtistIds: serverFollowing ? Array.from(new Set([...s.followedArtistIds, id])) : s.followedArtistIds.filter((x) => x !== id),
+      followedArtistIds: serverFollowing
+        ? Array.from(new Set([...s.followedArtistIds, id]))
+        : s.followedArtistIds.filter((x) => x !== id),
     }));
   }, [serverFollowing, id]);
 
@@ -65,7 +67,15 @@ export default function ArtistScreen() {
     }
     haptics.light();
     toggleFollow(a.id)
-      .then((on) => toast({ message: on ? t('toast.followed', { name: a.name }) : t('toast.unfollowed', { name: a.name }), actionLabel: t('common.undo'), onAction: () => void toggleFollow(a.id) }))
+      .then((on) =>
+        toast({
+          message: on
+            ? t('toast.followed', { name: a.name })
+            : t('toast.unfollowed', { name: a.name }),
+          actionLabel: t('common.undo'),
+          onAction: () => void toggleFollow(a.id),
+        }),
+      )
       .catch(() => toast({ message: t('errors.generic'), tone: 'error' }));
   };
 
@@ -81,39 +91,106 @@ export default function ArtistScreen() {
       subtitle={
         <>
           <View style={styles.subRow}>
-            {a.verified ? <Icon name="checkmark-circle" size={16} color={colors.accent} accessibilityLabel={t('common.verified')} /> : null}
-            <Text variant="caption">{t('artist.monthlyListeners', { value: formatCount(a.monthlyListeners, i18n.language) })}</Text>
+            {a.verified ? (
+              <Icon
+                name="checkmark-circle"
+                size={16}
+                color={colors.accent}
+                accessibilityLabel={t('common.verified')}
+              />
+            ) : null}
+            <Text variant="caption">
+              {t('artist.monthlyListeners', {
+                value: formatCount(a.monthlyListeners, i18n.language),
+              })}
+            </Text>
           </View>
           {/* Obuna tugmasi alohida qatorda: amallar qatori 360pt ekranda sig'masdi (ijro tugmasi chetdan chiqib ketardi). */}
           <View style={styles.followRow}>
-            <Button title={following ? t('artist.following') : t('artist.follow')} kind="secondary" size="sm" onPress={onFollow} icon={following ? 'checkmark' : undefined} />
+            <Button
+              title={following ? t('artist.following') : t('artist.follow')}
+              kind="secondary"
+              size="sm"
+              onPress={onFollow}
+              icon={following ? 'checkmark' : undefined}
+            />
           </View>
         </>
       }
       actions={
         <>
           <WaveButton target={{ type: 'artist', id: a.id, title: a.name }} />
-          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('artist', a.id, a.name)} />
-          <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('artist', a.id, a.name))} />
+          <IconButton
+            icon="share-outline"
+            label={t('common.share')}
+            color={colors.textSecondary}
+            onPress={() => void shareTarget('artist', a.id, a.name)}
+          />
+          <IconButton
+            icon="flag-outline"
+            label={ta('report.action')}
+            color={colors.textSecondary}
+            onPress={() => router.push(reportHref('artist', a.id, a.name))}
+          />
           <View style={styles.flex} />
-          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.name, playSource: 'artist', contextId: a.id, shuffle: true })} />
-          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.name, playSource: 'artist', contextId: a.id }))} size={56} />
+          <IconButton
+            icon="shuffle"
+            label={t('common.shufflePlay')}
+            onPress={() =>
+              void playTracks(tracks, 0, {
+                source: a.name,
+                playSource: 'artist',
+                contextId: a.id,
+                shuffle: true,
+              })
+            }
+          />
+          <PlayPauseButton
+            playing={playingHere}
+            onPress={() =>
+              playingHere
+                ? void togglePlay()
+                : void playTracks(tracks, 0, {
+                    source: a.name,
+                    playSource: 'artist',
+                    contextId: a.id,
+                  })
+            }
+            size={56}
+          />
         </>
       }
     >
       <PresaleEntryBanner artistId={a.id} />
       <SectionHeader title={t('artist.popular')} />
       {visible.map((tr, i) => (
-        <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(tracks, i, { source: a.name, playSource: 'artist', contextId: a.id })} />
+        <TrackRow
+          key={tr.id}
+          track={tr}
+          number={i + 1}
+          onPress={() =>
+            void playTracks(tracks, i, { source: a.name, playSource: 'artist', contextId: a.id })
+          }
+        />
       ))}
       {tracks.length > 5 ? (
-        <Button title={showAll ? t('common.close') : t('common.seeAll')} kind="ghost" size="sm" onPress={() => setShowAll((v) => !v)} style={styles.more} />
+        <Button
+          title={showAll ? t('common.close') : t('common.seeAll')}
+          kind="ghost"
+          size="sm"
+          onPress={() => setShowAll((v) => !v)}
+          style={styles.more}
+        />
       ) : null}
 
       {a.albums.length > 0 ? (
         <>
           <SectionHeader title={t('artist.discography')} />
-          <HorizontalList data={a.albums} keyOf={(al) => al.id} renderItem={(al) => <AlbumCard album={al} />} />
+          <HorizontalList
+            data={a.albums}
+            keyOf={(al) => al.id}
+            renderItem={(al) => <AlbumCard album={al} />}
+          />
         </>
       ) : null}
 
@@ -122,8 +199,16 @@ export default function ArtistScreen() {
       {a.bio ? (
         <>
           <SectionHeader title={t('artist.about')} />
-          <PressableScale style={styles.bio} onPress={() => setExpandedBio((v) => !v)} scaleTo={0.99} accessibilityRole="button" accessibilityState={{ expanded: expandedBio }}>
-            <Text variant="bodyStrong">{t('artist.followers', { value: formatCount(a.followers, i18n.language) })}</Text>
+          <PressableScale
+            style={styles.bio}
+            onPress={() => setExpandedBio((v) => !v)}
+            scaleTo={0.99}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: expandedBio }}
+          >
+            <Text variant="bodyStrong">
+              {t('artist.followers', { value: formatCount(a.followers, i18n.language) })}
+            </Text>
             <Text variant="body" numberOfLines={expandedBio ? undefined : 3}>
               {a.bio}
             </Text>
@@ -139,5 +224,11 @@ const styles = StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   followRow: { flexDirection: 'row', marginTop: 6 },
   more: { alignSelf: 'center', marginTop: 4 },
-  bio: { marginHorizontal: 16, padding: 18, borderRadius: radius.lg, backgroundColor: colors.surface, gap: 8 },
+  bio: {
+    marginHorizontal: 16,
+    padding: 18,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    gap: 8,
+  },
 });

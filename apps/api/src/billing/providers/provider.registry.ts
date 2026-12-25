@@ -42,7 +42,11 @@ export class ProviderRegistry {
 
   async requireEnabled(provider: CheckoutProvider): Promise<PaymentProviderAdapter> {
     const a = this.map.get(provider);
-    if (!a || !(await this.enabled()).includes(provider)) throw Errors.badRequest(BILLING_ERROR_CODES.providerDisabled, 'Bu to\'lov usuli hozir mavjud emas');
+    if (!a || !(await this.enabled()).includes(provider))
+      throw Errors.badRequest(
+        BILLING_ERROR_CODES.providerDisabled,
+        "Bu to'lov usuli hozir mavjud emas",
+      );
     return a;
   }
 }

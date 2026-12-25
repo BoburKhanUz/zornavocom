@@ -5,7 +5,12 @@
  */
 import type { AudioQuality } from '../enums';
 
-export const AUDIO_QUALITY_KBPS: Readonly<Record<AudioQuality, number | null>> = { low: 64, normal: 128, high: 256, lossless: null };
+export const AUDIO_QUALITY_KBPS: Readonly<Record<AudioQuality, number | null>> = {
+  low: 64,
+  normal: 128,
+  high: 256,
+  lossless: null,
+};
 
 /** Premium sahifasidagi sifat qatori uchun: `premium_max_quality` sozlamasi → kbps (lossless → null). */
 export function qualityKbps(q: AudioQuality): number | null {

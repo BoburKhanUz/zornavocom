@@ -46,12 +46,30 @@ export default function NameScreen() {
         style={styles.input}
         accessibilityLabel={t('auth.namePlaceholder')}
       />
-      <Button title={t('common.continue')} size="lg" fullWidth disabled={!name.trim()} loading={busy} onPress={() => void save()} />
+      <Button
+        title={t('common.continue')}
+        size="lg"
+        fullWidth
+        disabled={!name.trim()}
+        loading={busy}
+        onPress={() => void save()}
+      />
       <Button title={t('auth.skip')} kind="ghost" fullWidth onPress={closeAuth} />
     </AuthScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  input: { ...noOutline, minHeight: 60, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border, color: colors.text, paddingHorizontal: 16, fontSize: 20, fontFamily: 'Inter_600SemiBold' },
+  input: {
+    ...noOutline,
+    minHeight: 60,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    color: colors.text,
+    paddingHorizontal: 16,
+    fontSize: 20,
+    fontFamily: 'Inter_600SemiBold',
+  },
 });

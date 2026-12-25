@@ -25,16 +25,27 @@ export class GoogleVerifier {
   /** Ruxsat etilgan `aud`: seyf (`auth.google` web/iOS/Android client ID; seyfda bo'lmasa env) ∪ GOOGLE_CLIENT_IDS. */
   async audiences(): Promise<string[]> {
     const c = this.integrations ? await this.integrations.get('auth.google') : {};
-    return [...new Set([...this.config.get('GOOGLE_CLIENT_IDS'), c.webClientId, c.iosClientId, c.androidClientId].filter((x): x is string => Boolean(x)))];
+    return [
+      ...new Set(
+        [
+          ...this.config.get('GOOGLE_CLIENT_IDS'),
+          c.webClientId,
+          c.iosClientId,
+          c.androidClientId,
+        ].filter((x): x is string => Boolean(x)),
+      ),
+    ];
   }
 
   async verify(idToken: string): Promise<GoogleProfile> {
     const audiences = await this.audiences();
-    if (!audiences.length) throw Errors.serviceUnavailable('GOOGLE_NOT_CONFIGURED', 'Google orqali kirish sozlanmagan');
+    if (!audiences.length)
+      throw Errors.serviceUnavailable('GOOGLE_NOT_CONFIGURED', 'Google orqali kirish sozlanmagan');
     try {
       const ticket = await this.client.verifyIdToken({ idToken, audience: audiences });
       const p = ticket.getPayload();
-      if (!p?.sub || !['accounts.google.com', 'https://accounts.google.com'].includes(p.iss)) throw new Error('payload');
+      if (!p?.sub || !['accounts.google.com', 'https://accounts.google.com'].includes(p.iss))
+        throw new Error('payload');
       return {
         sub: p.sub,
         email: p.email?.toLowerCase() ?? null,
@@ -43,7 +54,7 @@ export class GoogleVerifier {
         picture: p.picture ?? null,
       };
     } catch {
-      throw Errors.unauthorized('Google tokeni noto\'g\'ri', 'INVALID_GOOGLE_TOKEN');
+      throw Errors.unauthorized("Google tokeni noto'g'ri", 'INVALID_GOOGLE_TOKEN');
     }
   }
 }

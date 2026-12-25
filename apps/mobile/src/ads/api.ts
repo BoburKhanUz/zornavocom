@@ -30,11 +30,19 @@ export interface MobileAdsApi {
 
 function createHttp(): MobileAdsApi {
   return {
-    entitlements: () => client.get('/player/entitlements', { auth: 'required', schema: playerEntitlementsSchema }),
-    next: (placement) => client.get(`/ads/next?placement=${encodeURIComponent(placement)}`, { auth: 'required', schema: adNextResultSchema }),
-    impression: (input) => client.post('/ads/impressions', input, { auth: 'required', schema: adTrackResultSchema }),
-    click: (token) => client.post('/ads/clicks', { token }, { auth: 'required', schema: adTrackResultSchema }),
-    event: (input) => client.post('/ads/events', input, { auth: 'required', schema: adEventResultSchema }),
+    entitlements: () =>
+      client.get('/player/entitlements', { auth: 'required', schema: playerEntitlementsSchema }),
+    next: (placement) =>
+      client.get(`/ads/next?placement=${encodeURIComponent(placement)}`, {
+        auth: 'required',
+        schema: adNextResultSchema,
+      }),
+    impression: (input) =>
+      client.post('/ads/impressions', input, { auth: 'required', schema: adTrackResultSchema }),
+    click: (token) =>
+      client.post('/ads/clicks', { token }, { auth: 'required', schema: adTrackResultSchema }),
+    event: (input) =>
+      client.post('/ads/events', input, { auth: 'required', schema: adEventResultSchema }),
   };
 }
 
@@ -42,7 +50,9 @@ let instance: MobileAdsApi | null = null;
 export function adsApi(): MobileAdsApi {
   if (!instance) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = env.useMocks ? (require('./mock') as typeof import('./mock')).createMockAdsApi() : createHttp();
+    instance = env.useMocks
+      ? (require('./mock') as typeof import('./mock')).createMockAdsApi()
+      : createHttp();
   }
   return instance;
 }

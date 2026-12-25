@@ -15,6 +15,13 @@ export function ScreenHeader({ title, right }: { title: string; right?: ReactNod
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, minHeight: 56 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+    minHeight: 56,
+  },
   title: { flex: 1 },
 });

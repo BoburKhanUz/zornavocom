@@ -15,7 +15,14 @@ export async function ensureWorkerTestDb(baseUrl: string): Promise<string> {
   admin.pathname = '/postgres';
   const client = new PrismaClient({ datasources: { db: { url: admin.toString() } } });
   const exists = async () =>
-    Boolean((await client.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM pg_database WHERE datname = $1`, dbName))[0]?.n);
+    Boolean(
+      (
+        await client.$queryRawUnsafe<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM pg_database WHERE datname = $1`,
+          dbName,
+        )
+      )[0]?.n,
+    );
   try {
     if (!(await exists())) {
       try {
@@ -30,9 +37,18 @@ export async function ensureWorkerTestDb(baseUrl: string): Promise<string> {
     await client.$disconnect();
   }
   const prismaBin = join(__dirname, '..', '..', 'node_modules', '.bin', 'prisma');
-  execFileSync(prismaBin, ['migrate', 'deploy', '--schema', join(__dirname, '..', '..', '..', 'api', 'prisma', 'schema.prisma')], {
-    env: { ...process.env, DATABASE_URL: url.toString() },
-    stdio: 'pipe',
-  });
+  execFileSync(
+    prismaBin,
+    [
+      'migrate',
+      'deploy',
+      '--schema',
+      join(__dirname, '..', '..', '..', 'api', 'prisma', 'schema.prisma'),
+    ],
+    {
+      env: { ...process.env, DATABASE_URL: url.toString() },
+      stdio: 'pipe',
+    },
+  );
   return url.toString();
 }

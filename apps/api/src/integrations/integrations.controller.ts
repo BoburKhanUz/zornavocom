@@ -5,7 +5,12 @@ import { integrationUpdateSchema } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser, RequirePermission, StepUp } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { IntegrationVaultService, type ActorContext } from './integration-vault.service';
@@ -41,7 +46,11 @@ export class IntegrationsController {
 
   @Get(':id/history')
   @ApiZodQuery(historyQuery)
-  async history(@Param('id') rawId: string, @ZodQuery(historyQuery) q: z.infer<typeof historyQuery>, @Req() req: FastifyRequest) {
+  async history(
+    @Param('id') rawId: string,
+    @ZodQuery(historyQuery) q: z.infer<typeof historyQuery>,
+    @Req() req: FastifyRequest,
+  ) {
     const id = this.vault.parseId(rawId);
     await this.vault.assertIpAllowed(requestMeta(req).ip);
     return this.vault.history(id, q.limit);
@@ -70,7 +79,11 @@ export class IntegrationsController {
   @HttpCode(200)
   @StepUp(900)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  async test(@Param('id') rawId: string, @CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
+  async test(
+    @Param('id') rawId: string,
+    @CurrentUser() user: AuthUser,
+    @Req() req: FastifyRequest,
+  ) {
     const id = this.vault.parseId(rawId);
     await this.vault.assertIpAllowed(requestMeta(req).ip);
     return this.vault.runTest(id, actor(user, req));

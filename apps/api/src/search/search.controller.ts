@@ -17,7 +17,13 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentUser, Public, RequirePermission } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
 import { CatalogReadService } from '../discovery/common/catalog-read.service';
@@ -27,7 +33,10 @@ import { RecentSearchesService } from './recent-searches.service';
 import { SearchIndexService } from './search-index.service';
 import { SearchService } from './search.service';
 
-const reindexBody = z.object({ entity: z.enum(SEARCH_ENTITIES).optional() }).nullish().transform((v) => ({ entity: v?.entity }));
+const reindexBody = z
+  .object({ entity: z.enum(SEARCH_ENTITIES).optional() })
+  .nullish()
+  .transform((v) => ({ entity: v?.entity }));
 
 @ApiTags('search')
 @Controller()
@@ -48,10 +57,20 @@ export class SearchController {
   @Get('search')
   @ApiZodQuery(searchQuerySchema)
   @ApiZodResponse(searchResultSchema)
-  async query(@ZodQuery(searchQuerySchema) q: SearchQuery, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async query(
+    @ZodQuery(searchQuerySchema) q: SearchQuery,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
     const result = await this.search.search(q, viewer);
-    return sendCached(req, reply, result, { maxAge: 30, sMaxAge: 120, staleWhileRevalidate: 300, personalised: Boolean(user) });
+    return sendCached(req, reply, result, {
+      maxAge: 30,
+      sMaxAge: 120,
+      staleWhileRevalidate: 300,
+      personalised: Boolean(user),
+    });
   }
 
   @Public()
@@ -68,7 +87,11 @@ export class SearchController {
     const viewer = await this.read.viewer(req, user);
     const recent = user ? await this.recent.queries(user.id) : [];
     const result = await this.search.suggest(q.q, q.limit, viewer, recent);
-    return sendCached(req, reply, result, { maxAge: 30, sMaxAge: 120, personalised: Boolean(user) });
+    return sendCached(req, reply, result, {
+      maxAge: 30,
+      sMaxAge: 120,
+      personalised: Boolean(user),
+    });
   }
 
   // ---------- So'nggi qidiruvlar (faqat egasi) ----------
@@ -85,7 +108,10 @@ export class SearchController {
   @HttpCode(200)
   @ApiZodBody(recordRecentSearchSchema)
   @ApiZodResponse(recentSearchesSchema)
-  recentRecord(@CurrentUser() user: AuthUser, @ZodBody(recordRecentSearchSchema) body: RecordRecentSearch) {
+  recentRecord(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(recordRecentSearchSchema) body: RecordRecentSearch,
+  ) {
     return this.recent.record(user.id, body);
   }
 
@@ -93,7 +119,10 @@ export class SearchController {
   @Delete('me/search/recent')
   @HttpCode(204)
   @ApiZodQuery(deleteRecentSearchQuerySchema)
-  async recentDelete(@CurrentUser() user: AuthUser, @ZodQuery(deleteRecentSearchQuerySchema) q: z.infer<typeof deleteRecentSearchQuerySchema>) {
+  async recentDelete(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(deleteRecentSearchQuerySchema) q: z.infer<typeof deleteRecentSearchQuerySchema>,
+  ) {
     await this.recent.remove(user.id, q.q);
   }
 
@@ -102,7 +131,11 @@ export class SearchController {
   @RequirePermission('catalog.read')
   @Get('admin/search/status')
   async status() {
-    return { enabled: this.meili.enabled, healthy: await this.meili.health(), prefix: this.meili.prefix };
+    return {
+      enabled: this.meili.enabled,
+      healthy: await this.meili.health(),
+      prefix: this.meili.prefix,
+    };
   }
 
   @ApiBearerAuth()
@@ -112,9 +145,12 @@ export class SearchController {
   @Post('admin/search/reindex')
   @HttpCode(202)
   async reindex(@ZodBody(reindexBody) body: { entity?: (typeof SEARCH_ENTITIES)[number] }) {
-    if (!this.meili.enabled || !(await this.meili.health())) throw Errors.serviceUnavailable('SEARCH_UNAVAILABLE', 'Meilisearch mavjud emas');
+    if (!this.meili.enabled || !(await this.meili.health()))
+      throw Errors.serviceUnavailable('SEARCH_UNAVAILABLE', 'Meilisearch mavjud emas');
     // Uzoq davom etadi — fonda; natija logda. Indeks almashtirish atomik, shuning uchun qidiruv uzilmaydi.
-    void this.index.reindexAll(body.entity).catch((err) => this.logger.error({ err }, 'Qayta indekslash muvaffaqiyatsiz'));
+    void this.index
+      .reindexAll(body.entity)
+      .catch((err) => this.logger.error({ err }, 'Qayta indekslash muvaffaqiyatsiz'));
     return { started: true, entity: body.entity ?? 'all' };
   }
 }

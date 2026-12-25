@@ -64,12 +64,32 @@ const PROCESSORS = [
  * NotificationsService, SearchIndexService, DiscoveryJobsService, BillingJobsService, IntegrationConfigService).
  */
 @Module({
-  imports: [WorkerConfigModule, PrismaModule, RedisModule, SecurityModule, AuditModule, ApiSharedModule, RevocationModule, SmsCoreModule, BillingCoreModule, PresaleAccessModule, PresaleCoreModule],
+  imports: [
+    WorkerConfigModule,
+    PrismaModule,
+    RedisModule,
+    SecurityModule,
+    AuditModule,
+    ApiSharedModule,
+    RevocationModule,
+    SmsCoreModule,
+    BillingCoreModule,
+    PresaleAccessModule,
+    PresaleCoreModule,
+  ],
   providers: [
-    { provide: LOGGER, inject: [WorkerConfig], useFactory: (c: WorkerConfig) => createLogger(c.get('LOG_LEVEL')) },
+    {
+      provide: LOGGER,
+      inject: [WorkerConfig],
+      useFactory: (c: WorkerConfig) => createLogger(c.get('LOG_LEVEL')),
+    },
     // Antivirus: CLAMAV_MODE=daemon|ondemand (docs/CLAMAV.md) — skaner va clamd hayot sikli ClamavService'da.
     ClamavService,
-    { provide: MALWARE_SCANNER, inject: [ClamavService], useFactory: (c: ClamavService) => c.scanner },
+    {
+      provide: MALWARE_SCANNER,
+      inject: [ClamavService],
+      useFactory: (c: ClamavService) => c.scanner,
+    },
     UsersService,
     WorkerMetrics,
     StorageService,

@@ -3,7 +3,16 @@
  * havolalar uchun URL xeshidan barqaror rang tanlanadi. Real API `dominantColor` maydonini
  * qaytarganda (worker muqovani qayta ishlaganda hisoblaydi) shu funksiya o'rniga o'sha ishlatiladi.
  */
-const PALETTE = ['#1d4ed8', '#7c3aed', '#be185d', '#b45309', '#047857', '#0e7490', '#9f1239', '#4338ca'];
+const PALETTE = [
+  '#1d4ed8',
+  '#7c3aed',
+  '#be185d',
+  '#b45309',
+  '#047857',
+  '#0e7490',
+  '#9f1239',
+  '#4338ca',
+];
 
 /** Oldindan ma'lum ranglar (faqat mock rejimidagi rasmli muqovalar ro'yxatdan o'tkazadi). */
 const known = new Map<string, string>();
@@ -40,7 +49,10 @@ function hexToRgb(hex: string): [number, number, number] {
 export function darken(hex: string, amount: number): string {
   const [r, g, b] = hexToRgb(hex);
   const k = 1 - amount;
-  const to = (v: number) => Math.round(v * k).toString(16).padStart(2, '0');
+  const to = (v: number) =>
+    Math.round(v * k)
+      .toString(16)
+      .padStart(2, '0');
   return `#${to(r)}${to(g)}${to(b)}`;
 }
 

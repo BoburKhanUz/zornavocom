@@ -1,4 +1,13 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -12,7 +21,12 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodResponse, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StudioMfaGuard } from '../common/studio-mfa.guard';
@@ -44,11 +58,22 @@ export class StudioContractsController {
 
   private async party(user: AuthUser, q: PartyQuery, sign: boolean): Promise<ContractParty> {
     let mode = q.mode ?? (q.labelId ? 'label' : q.artistId ? 'artist' : undefined);
-    if (!mode) mode = (await this.prisma.artistMember.count({ where: { userId: user.id } })) ? 'artist' : 'label';
+    if (!mode)
+      mode = (await this.prisma.artistMember.count({ where: { userId: user.id } }))
+        ? 'artist'
+        : 'label';
     if (mode === 'artist') {
-      return { audience: 'artist', artistId: await this.scope.artistId(user, q.artistId, sign ? 'manage_members' : 'view'), labelId: null };
+      return {
+        audience: 'artist',
+        artistId: await this.scope.artistId(user, q.artistId, sign ? 'manage_members' : 'view'),
+        labelId: null,
+      };
     }
-    return { audience: 'label', artistId: null, labelId: await this.scope.labelId(user, q.labelId, sign ? 'owner' : 'viewer') };
+    return {
+      audience: 'label',
+      artistId: null,
+      labelId: await this.scope.labelId(user, q.labelId, sign ? 'owner' : 'viewer'),
+    };
   }
 
   @Get()
@@ -65,13 +90,21 @@ export class StudioContractsController {
 
   @Get('signatures/:id/pdf')
   @ApiZodResponse(signedUrlSchema)
-  async pdf(@CurrentUser() user: AuthUser, @ZodQuery(partyQuery) q: PartyQuery, @Param('id', uuidPipe()) id: string) {
+  async pdf(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(partyQuery) q: PartyQuery,
+    @Param('id', uuidPipe()) id: string,
+  ) {
     return this.contracts.pdfUrl(await this.party(user, q, false), id);
   }
 
   @Get(':id')
   @ApiZodResponse(contractDetailSchema)
-  async get(@CurrentUser() user: AuthUser, @ZodQuery(partyQuery) q: PartyQuery, @Param('id', uuidPipe()) id: string) {
+  async get(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(partyQuery) q: PartyQuery,
+    @Param('id', uuidPipe()) id: string,
+  ) {
     return this.contracts.get(user, id, await this.party(user, q, false));
   }
 
@@ -88,7 +121,13 @@ export class StudioContractsController {
     @ZodBody(contractSignRequestSchema) body: z.infer<typeof contractSignRequestSchema>,
     @Req() req: FastifyRequest,
   ) {
-    return this.contracts.startSign(user, id, await this.party(user, q, true), body.locale ?? q.locale, req);
+    return this.contracts.startSign(
+      user,
+      id,
+      await this.party(user, q, true),
+      body.locale ?? q.locale,
+      req,
+    );
   }
 
   /** 2-qadam: SMS kod → imzo yozuvi + PDF vazifasi. */

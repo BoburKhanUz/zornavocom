@@ -4,9 +4,13 @@ import { brand } from '@zornavo/brand';
 import { AuthScaffold } from '@/components/AuthScaffold';
 import { BrandLockup } from '@/components/brand/BrandLockup';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn(), replace: jest.fn(), canGoBack: () => false } }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
+}));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 jest.mock('@/components/ui/IconButton', () => ({ IconButton: () => null }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 

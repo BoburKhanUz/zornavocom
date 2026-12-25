@@ -160,7 +160,12 @@ export function Header() {
       {/* Mobil: logotip (belgi + yozuv; 360px dan tor ekranda faqat belgi) yoki orqaga */}
       <div className="flex items-center md:hidden">
         {isHome ? (
-          <Link href="/" aria-label={brand.name} className="flex items-center gap-2 rounded-lg" data-testid="header-logo">
+          <Link
+            href="/"
+            aria-label={brand.name}
+            className="flex items-center gap-2 rounded-lg"
+            data-testid="header-logo"
+          >
             <LogoMark className="size-8" />
             <Wordmark height={14} decorative className="max-[359px]:hidden" />
           </Link>

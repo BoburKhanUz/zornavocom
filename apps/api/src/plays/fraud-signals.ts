@@ -13,9 +13,11 @@
  */
 export const FRAUD_RULES_VERSION = 1;
 
-export type FraudRule = 'bot_ua' | 'device_blocked' | 'duration_exceeds_track' | 'rapid_repeat' | 'overlap';
+export type FraudRule =
+  'bot_ua' | 'device_blocked' | 'duration_exceeds_track' | 'rapid_repeat' | 'overlap';
 
-const BOT_UA = /(bot|crawler|spider|curl\/|wget|python-requests|python-urllib|httpclient|okhttp\/[0-2]\.|headless|phantomjs|selenium|puppeteer|playwright)/i;
+const BOT_UA =
+  /(bot|crawler|spider|curl\/|wget|python-requests|python-urllib|httpclient|okhttp\/[0-2]\.|headless|phantomjs|selenium|puppeteer|playwright)/i;
 
 export function isBotUserAgent(ua: string | null | undefined): boolean {
   return Boolean(ua && BOT_UA.test(ua));

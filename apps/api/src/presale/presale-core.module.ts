@@ -17,11 +17,28 @@ import { GooglePushAuthVerifier } from './store/google-rtdn';
  * zaxirasi) ham shu yerda — API ham, worker ham bir xil nusxadan foydalanadi.
  * Global bog'liqliklar: Prisma, Settings, Audit, Notifications, QueueProducer, PresaleConfig (`PresaleAccessModule`).
  */
-const STORE = [AppleAppStoreClient, GooglePlayClient, GooglePushAuthVerifier, PresaleStoreRefundsService];
+const STORE = [
+  AppleAppStoreClient,
+  GooglePlayClient,
+  GooglePushAuthVerifier,
+  PresaleStoreRefundsService,
+];
 
 @Module({
   imports: [BillingCoreModule],
-  providers: [PresaleLedgerService, PresalePaymentsHandler, PresaleRefundService, PresaleJobsService, ...STORE],
-  exports: [PresaleLedgerService, PresalePaymentsHandler, PresaleRefundService, PresaleJobsService, ...STORE],
+  providers: [
+    PresaleLedgerService,
+    PresalePaymentsHandler,
+    PresaleRefundService,
+    PresaleJobsService,
+    ...STORE,
+  ],
+  exports: [
+    PresaleLedgerService,
+    PresalePaymentsHandler,
+    PresaleRefundService,
+    PresaleJobsService,
+    ...STORE,
+  ],
 })
 export class PresaleCoreModule {}

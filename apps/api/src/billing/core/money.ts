@@ -5,7 +5,8 @@
 
 /** So'm satri/soni ("1000", "1000.5", "1000.50", 1000) → tiyin. Kasr 2 xonadan ko'p bo'lsa yoki noto'g'ri bo'lsa null. */
 export function sumToTiyin(value: string | number): bigint | null {
-  const s = typeof value === 'number' ? (Number.isFinite(value) ? value.toFixed(2) : '') : value.trim();
+  const s =
+    typeof value === 'number' ? (Number.isFinite(value) ? value.toFixed(2) : '') : value.trim();
   const m = /^(\d{1,15})(?:\.(\d{1,2}))?$/.exec(s);
   if (!m) return null;
   return BigInt(m[1]) * 100n + BigInt((m[2] ?? '').padEnd(2, '0'));
@@ -20,7 +21,8 @@ export function tiyinToSum(minor: bigint): string {
 
 /** Tiyin → JSON uchun number (xavfsiz chegarani tekshiradi). */
 export function minorToNumber(minor: bigint): number {
-  if (minor > BigInt(Number.MAX_SAFE_INTEGER) || minor < -BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Summa juda katta');
+  if (minor > BigInt(Number.MAX_SAFE_INTEGER) || minor < -BigInt(Number.MAX_SAFE_INTEGER))
+    throw new Error('Summa juda katta');
   return Number(minor);
 }
 

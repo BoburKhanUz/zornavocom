@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { AUTH_COOKIES, AUTH_HEADERS, AUTH_TRANSPORT_COOKIE } from '@zornavo/shared';
-import { ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER, REFRESH_COOKIE, TRANSPORT_COOKIE, TRANSPORT_HEADER, buildCsp, parseOriginList, safeNextPath } from './security';
+import {
+  ACCESS_COOKIE,
+  CSRF_COOKIE,
+  CSRF_HEADER,
+  REFRESH_COOKIE,
+  TRANSPORT_COOKIE,
+  TRANSPORT_HEADER,
+  buildCsp,
+  parseOriginList,
+  safeNextPath,
+} from './security';
 
 describe('auth kelishuvi (@zornavo/shared bilan bir xil)', () => {
   it('cookie va sarlavha nomlari shared konstantalaridan', () => {
@@ -13,7 +23,8 @@ describe('auth kelishuvi (@zornavo/shared bilan bir xil)', () => {
   });
 
   it('eski zn_* nomlari ishlatilmaydi', () => {
-    for (const v of [ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE]) expect(v.startsWith('zn_')).toBe(false);
+    for (const v of [ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE])
+      expect(v.startsWith('zn_')).toBe(false);
   });
 });
 
@@ -23,7 +34,7 @@ describe('safeNextPath (open redirect)', () => {
     ['/releases?tab=draft#top', '/releases?tab=draft#top'],
     ['/a/../b', '/b'],
     ['/search?q=%D0%B0', '/search?q=%D0%B0'],
-  ])('ichki yo\'l %s -> %s', (input, expected) => {
+  ])("ichki yo'l %s -> %s", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });
 
@@ -57,20 +68,24 @@ describe('safeNextPath (open redirect)', () => {
     expect(safeNextPath(input as string | null | undefined, '/fallback')).toBe('/fallback');
   });
 
-  it('haqiqiy origin bilan ham faqat yo\'l qaytaradi', () => {
+  it("haqiqiy origin bilan ham faqat yo'l qaytaradi", () => {
     expect(safeNextPath('/x?y=1', '/', 'https://leybl.zornavo.com')).toBe('/x?y=1');
-    expect(safeNextPath('//leybl.zornavo.com.evil.com/', '/', 'https://leybl.zornavo.com')).toBe('/');
+    expect(safeNextPath('//leybl.zornavo.com.evil.com/', '/', 'https://leybl.zornavo.com')).toBe(
+      '/',
+    );
   });
 });
 
-const directive = (csp: string, name: string) => csp.split('; ').find((d) => d === name || d.startsWith(`${name} `)) ?? '';
+const directive = (csp: string, name: string) =>
+  csp.split('; ').find((d) => d === name || d.startsWith(`${name} `)) ?? '';
 
 describe('parseOriginList', () => {
   it("vergul bilan ajratilgan URL'lardan origin'lar, noto'g'ri qiymatlar va takrorlar tashlanadi", () => {
-    expect(parseOriginList(' https://a.r2.cloudflarestorage.com/bucket/x , bad, https://a.r2.cloudflarestorage.com,http://localhost:9000')).toEqual([
-      'https://a.r2.cloudflarestorage.com',
-      'http://localhost:9000',
-    ]);
+    expect(
+      parseOriginList(
+        ' https://a.r2.cloudflarestorage.com/bucket/x , bad, https://a.r2.cloudflarestorage.com,http://localhost:9000',
+      ),
+    ).toEqual(['https://a.r2.cloudflarestorage.com', 'http://localhost:9000']);
     expect(parseOriginList(undefined)).toEqual([]);
     expect(parseOriginList('')).toEqual([]);
   });
@@ -78,7 +93,13 @@ describe('parseOriginList', () => {
 
 describe('buildCsp — storageOrigins', () => {
   it("storage origin'i connect-src, img-src va media-src ga qo'shiladi", () => {
-    const csp = buildCsp({ nonce: 'n', isDev: false, apiUrl: 'https://api.zornavo.com', cdnUrl: 'https://cdn.zornavo.com', storageOrigins: ['https://acc.r2.cloudflarestorage.com'] });
+    const csp = buildCsp({
+      nonce: 'n',
+      isDev: false,
+      apiUrl: 'https://api.zornavo.com',
+      cdnUrl: 'https://cdn.zornavo.com',
+      storageOrigins: ['https://acc.r2.cloudflarestorage.com'],
+    });
     for (const d of ['connect-src', 'img-src', 'media-src']) {
       expect(directive(csp, d)).toContain('https://acc.r2.cloudflarestorage.com');
       expect(directive(csp, d)).toContain('https://cdn.zornavo.com');

@@ -18,7 +18,8 @@ callback:function(t){post({type:'token',token:t});},
 </script></head><body><div id="ts"></div></body></html>`;
 }
 
-export type TurnstileMessage = { type: 'token'; token: string } | { type: 'error' } | { type: 'expired' };
+export type TurnstileMessage =
+  { type: 'token'; token: string } | { type: 'error' } | { type: 'expired' };
 
 /** WebView'dan kelgan xabarni qat'iy tekshirish. */
 export function parseTurnstileMessage(raw: string): TurnstileMessage | null {
@@ -28,7 +29,9 @@ export function parseTurnstileMessage(raw: string): TurnstileMessage | null {
     const type = (m as { type?: unknown }).type;
     if (type === 'token') {
       const token = (m as { token?: unknown }).token;
-      return typeof token === 'string' && token.length > 0 && token.length < 4096 ? { type, token } : null;
+      return typeof token === 'string' && token.length > 0 && token.length < 4096
+        ? { type, token }
+        : null;
     }
     if (type === 'error' || type === 'expired') return { type };
     return null;

@@ -19,6 +19,9 @@ export function isPlayTimestampAccepted(occurredAt: Date, now: Date = new Date()
 
 export function assertPlayTimestamp(occurredAt: Date, now: Date = new Date()): void {
   if (!isPlayTimestampAccepted(occurredAt, now)) {
-    throw Errors.badRequest('PLAY_TIMESTAMP_OUT_OF_RANGE', "Tinglash vaqti qabul oynasidan tashqarida (−14 kun … +5 daqiqa)");
+    throw Errors.badRequest(
+      'PLAY_TIMESTAMP_OUT_OF_RANGE',
+      'Tinglash vaqti qabul oynasidan tashqarida (−14 kun … +5 daqiqa)',
+    );
   }
 }

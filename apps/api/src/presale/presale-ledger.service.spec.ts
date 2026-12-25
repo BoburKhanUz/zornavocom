@@ -14,13 +14,30 @@ function fakeTx() {
   const rows: PresaleLedgerEntry[] = [];
   const tx = {
     presaleLedgerEntry: {
-      findMany: async ({ where }: { where: { purchaseId: string } }) => rows.filter((r) => r.purchaseId === where.purchaseId),
+      findMany: async ({ where }: { where: { purchaseId: string } }) =>
+        rows.filter((r) => r.purchaseId === where.purchaseId),
       createMany: async ({ data }: { data: Partial<PresaleLedgerEntry>[] }) => {
         let count = 0;
         for (const d of data) {
           const cycle = d.cycle ?? 0;
-          if (rows.some((r) => r.purchaseId === d.purchaseId && r.type === d.type && r.cycle === cycle)) continue;
-          rows.push({ id: String(rows.length), presaleId: d.presaleId!, artistId: d.artistId!, purchaseId: d.purchaseId ?? null, type: d.type!, amountMinor: d.amountMinor!, availableAt: d.availableAt!, note: d.note ?? null, cycle, createdAt: new Date() });
+          if (
+            rows.some(
+              (r) => r.purchaseId === d.purchaseId && r.type === d.type && r.cycle === cycle,
+            )
+          )
+            continue;
+          rows.push({
+            id: String(rows.length),
+            presaleId: d.presaleId!,
+            artistId: d.artistId!,
+            purchaseId: d.purchaseId ?? null,
+            type: d.type!,
+            amountMinor: d.amountMinor!,
+            availableAt: d.availableAt!,
+            note: d.note ?? null,
+            cycle,
+            createdAt: new Date(),
+          });
           count++;
         }
         return { count };
@@ -30,7 +47,14 @@ function fakeTx() {
   return { rows, tx: tx as never };
 }
 
-const settings = { get: async (k: string) => ({ presale_commission_percent: 15, presale_store_fee_percent: 30, presale_payout_hold_days: 14 })[k] } as unknown as SettingsService;
+const settings = {
+  get: async (k: string) =>
+    ({
+      presale_commission_percent: 15,
+      presale_store_fee_percent: 30,
+      presale_payout_hold_days: 14,
+    })[k],
+} as unknown as SettingsService;
 const ledger = new PresaleLedgerService({} as PrismaService, settings);
 const purchase = { id: 'pur-1', amountMinor: 1_000_000n } as never;
 const presale = { id: 'ps-1', artistId: 'ar-1' };
@@ -38,7 +62,7 @@ const sum = (rows: PresaleLedgerEntry[]) => rows.reduce((a, r) => a + r.amountMi
 const of = (rows: PresaleLedgerEntry[], t: PresaleLedgerType) => rows.filter((r) => r.type === t);
 
 describe('PresaleLedgerService — qaytarishni bekor qilish', () => {
-  it('to\'liq qaytarish → tiklash: artist balansi aynan sotuvdagidek, takror chaqiruv ikki marta yozmaydi', async () => {
+  it("to'liq qaytarish → tiklash: artist balansi aynan sotuvdagidek, takror chaqiruv ikki marta yozmaydi", async () => {
     const { rows, tx } = fakeTx();
     const paidAt = new Date(Date.now() - 20 * DAY);
     await ledger.recordSale(tx, purchase, presale, { paidAt, viaStore: true });
@@ -53,7 +77,8 @@ describe('PresaleLedgerService — qaytarishni bekor qilish', () => {
     expect(of(rows, 'refund_commission_reversal')[0]!.amountMinor).toBe(-150_000n);
     expect(of(rows, 'refund_store_fee_reversal')[0]!.amountMinor).toBe(-300_000n);
     // Hold o'tgan sotuv: qayta kredit yangi hold bilan ushlanadi (hozir + 14 kun).
-    for (const r of rows.filter((x) => x.type.endsWith('_reversal'))) expect(r.availableAt.getTime()).toBe(now.getTime() + 14 * DAY);
+    for (const r of rows.filter((x) => x.type.endsWith('_reversal')))
+      expect(r.availableAt.getTime()).toBe(now.getTime() + 14 * DAY);
     // Takror (qayta yuborilgan hodisa): sikl 1 da bekor qilinadigan qaytarish yo'q — hech narsa yozilmaydi.
     expect(await ledger.recordRefundReversal(tx, 'pur-1', now)).toBeNull();
     expect(rows).toHaveLength(9);
@@ -70,7 +95,7 @@ describe('PresaleLedgerService — qaytarishni bekor qilish', () => {
     expect(of(rows, 'refund_store_fee_reversal')).toHaveLength(0);
   });
 
-  it('qaytarish → tiklash → yana qaytarish → yana tiklash: har sikl alohida, yig\'indi to\'g\'ri', async () => {
+  it("qaytarish → tiklash → yana qaytarish → yana tiklash: har sikl alohida, yig'indi to'g'ri", async () => {
     const { rows, tx } = fakeTx();
     await ledger.recordSale(tx, purchase, presale, { paidAt: new Date(), viaStore: true });
     const net = sum(rows);
@@ -86,7 +111,7 @@ describe('PresaleLedgerService — qaytarishni bekor qilish', () => {
     expect(of(rows, 'refund').map((r) => r.cycle)).toEqual([0, 1]);
   });
 
-  it('qisman qaytarish aynan o\'sha miqdorda teskari yoziladi', async () => {
+  it("qisman qaytarish aynan o'sha miqdorda teskari yoziladi", async () => {
     const { rows, tx } = fakeTx();
     await ledger.recordSale(tx, purchase, presale, { paidAt: new Date(), viaStore: false });
     const net = sum(rows);
@@ -107,14 +132,43 @@ describe('PresaleLedgerService — qaytarishni bekor qilish', () => {
 
 describe('isRestorable / refundNotificationKey', () => {
   const paidAt = new Date();
-  it('do\'kon `refunded` va istalgan `manual_required` — ha; mahalliy `refunded`, faol, `requested` — yo\'q', () => {
-    expect(isRestorable({ provider: 'app_store', status: 'refunded', refundState: 'refunded', paidAt })).toBe(true);
-    expect(isRestorable({ provider: 'google_play', status: 'refunded', refundState: 'refunded', paidAt })).toBe(true);
-    expect(isRestorable({ provider: 'click', status: 'canceled', refundState: 'manual_required', paidAt })).toBe(true);
-    expect(isRestorable({ provider: 'payme', status: 'refunded', refundState: 'refunded', paidAt })).toBe(false);
-    expect(isRestorable({ provider: 'app_store', status: 'paid', refundState: 'none', paidAt })).toBe(false);
-    expect(isRestorable({ provider: 'octo', status: 'canceled', refundState: 'requested', paidAt })).toBe(false);
-    expect(isRestorable({ provider: 'click', status: 'canceled', refundState: 'manual_required', paidAt: null })).toBe(false);
+  it("do'kon `refunded` va istalgan `manual_required` — ha; mahalliy `refunded`, faol, `requested` — yo'q", () => {
+    expect(
+      isRestorable({ provider: 'app_store', status: 'refunded', refundState: 'refunded', paidAt }),
+    ).toBe(true);
+    expect(
+      isRestorable({
+        provider: 'google_play',
+        status: 'refunded',
+        refundState: 'refunded',
+        paidAt,
+      }),
+    ).toBe(true);
+    expect(
+      isRestorable({
+        provider: 'click',
+        status: 'canceled',
+        refundState: 'manual_required',
+        paidAt,
+      }),
+    ).toBe(true);
+    expect(
+      isRestorable({ provider: 'payme', status: 'refunded', refundState: 'refunded', paidAt }),
+    ).toBe(false);
+    expect(
+      isRestorable({ provider: 'app_store', status: 'paid', refundState: 'none', paidAt }),
+    ).toBe(false);
+    expect(
+      isRestorable({ provider: 'octo', status: 'canceled', refundState: 'requested', paidAt }),
+    ).toBe(false);
+    expect(
+      isRestorable({
+        provider: 'click',
+        status: 'canceled',
+        refundState: 'manual_required',
+        paidAt: null,
+      }),
+    ).toBe(false);
   });
   it('tiklangan xarid yana qaytarilsa — yangi bildirishnoma kaliti', () => {
     expect(refundNotificationKey({ id: 'p', restoredAt: null })).toBe('presale-refund:p');

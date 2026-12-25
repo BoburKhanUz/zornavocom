@@ -40,7 +40,7 @@ describe('lib/haptics', () => {
     expect(h.notificationAsync.mock.calls).toEqual([['success'], ['warning'], ['error']]);
   });
 
-  it('Sozlamalarda o\'chirilgan bo\'lsa — hech narsa chaqirilmaydi', () => {
+  it("Sozlamalarda o'chirilgan bo'lsa — hech narsa chaqirilmaydi", () => {
     useSettings.getState().setHapticsEnabled(false);
     haptics.tap();
     haptics.light();
@@ -53,7 +53,7 @@ describe('lib/haptics', () => {
     expect(h.notificationAsync).not.toHaveBeenCalled();
   });
 
-  it('web\'da jim', () => {
+  it("web'da jim", () => {
     const prev = Platform.OS;
     Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
     try {
@@ -90,8 +90,14 @@ describe('settings: hapticsEnabled', () => {
     expect(JSON.parse(mockKv.get('zornavo.settings.v1')!).state.hapticsEnabled).toBe(true);
   });
 
-  it('v1 saqlangan holat: boshqa sozlamalar saqlanadi, vibratsiya yoqiq bo\'ladi', async () => {
-    mockKv.set('zornavo.settings.v1', JSON.stringify({ version: 1, state: { audioQuality: 'high', normalize: false, crossfadeSec: 4 } }));
+  it("v1 saqlangan holat: boshqa sozlamalar saqlanadi, vibratsiya yoqiq bo'ladi", async () => {
+    mockKv.set(
+      'zornavo.settings.v1',
+      JSON.stringify({
+        version: 1,
+        state: { audioQuality: 'high', normalize: false, crossfadeSec: 4 },
+      }),
+    );
     await useSettings.persist.rehydrate();
     const s = useSettings.getState();
     expect(s.audioQuality).toBe('high');
@@ -102,11 +108,17 @@ describe('settings: hapticsEnabled', () => {
 
   it('migrateSettings: buzilgan qiymatlarga chidamli', () => {
     expect(migrateSettings(null, 1)).toEqual({ hapticsEnabled: true, audioQuality: 'auto' });
-    expect(migrateSettings({ hapticsEnabled: 'x' }, 2)).toEqual({ hapticsEnabled: true, audioQuality: 'auto' });
-    expect(migrateSettings({ hapticsEnabled: false, audioQuality: 'low' }, 2)).toEqual({ hapticsEnabled: false, audioQuality: 'low' });
+    expect(migrateSettings({ hapticsEnabled: 'x' }, 2)).toEqual({
+      hapticsEnabled: true,
+      audioQuality: 'auto',
+    });
+    expect(migrateSettings({ hapticsEnabled: false, audioQuality: 'low' }, 2)).toEqual({
+      hapticsEnabled: false,
+      audioQuality: 'low',
+    });
   });
 
-  it('Sozlamalar kaliti: o\'chirish — jim, yoqish — bitta light()', () => {
+  it("Sozlamalar kaliti: o'chirish — jim, yoqish — bitta light()", () => {
     setHapticsEnabled(false);
     expect(useSettings.getState().hapticsEnabled).toBe(false);
     expect(h.impactAsync).not.toHaveBeenCalled();

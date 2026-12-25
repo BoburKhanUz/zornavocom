@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { MediaAsset, MediaAssetKind, MediaUsage, Prisma } from '@prisma/client';
-import { UPLOAD_RULES, type StudioUploadComplete, type StudioUploadCreate, type StudioUploadKind, type StudioUploadTicket } from '@zornavo/shared';
+import {
+  UPLOAD_RULES,
+  type StudioUploadComplete,
+  type StudioUploadCreate,
+  type StudioUploadKind,
+  type StudioUploadTicket,
+} from '@zornavo/shared';
 import { randomUUID } from 'node:crypto';
 import { AppConfig } from '../../config/app-config.service';
 import { Errors } from '../../common/errors/app-exception';
@@ -28,21 +34,77 @@ interface KindPolicy {
 
 /** Studio yuklash turi → media_assets qatori. Audio asl nusxasi — maxfiy "originals" bucket (CDN'ga chiqmaydi). */
 export const KIND_POLICY: Record<StudioUploadKind, KindPolicy> = {
-  audio: { usage: 'track_audio', assetKind: 'audio_original', bucket: 'S3_BUCKET_ORIGINALS', partnerOnly: true, validate: true },
-  cover: { usage: 'cover', assetKind: 'image_original', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: true },
-  avatar: { usage: 'avatar', assetKind: 'image_original', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: true },
-  banner: { usage: 'banner', assetKind: 'image_original', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: true },
-  document: { usage: 'application_document', assetKind: 'document', bucket: 'S3_BUCKET_PRIVATE_LOCAL', partnerOnly: false, validate: false },
-  lyrics: { usage: 'lyrics', assetKind: 'document', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: false },
+  audio: {
+    usage: 'track_audio',
+    assetKind: 'audio_original',
+    bucket: 'S3_BUCKET_ORIGINALS',
+    partnerOnly: true,
+    validate: true,
+  },
+  cover: {
+    usage: 'cover',
+    assetKind: 'image_original',
+    bucket: 'S3_BUCKET_UPLOADS',
+    partnerOnly: true,
+    validate: true,
+  },
+  avatar: {
+    usage: 'avatar',
+    assetKind: 'image_original',
+    bucket: 'S3_BUCKET_UPLOADS',
+    partnerOnly: true,
+    validate: true,
+  },
+  banner: {
+    usage: 'banner',
+    assetKind: 'image_original',
+    bucket: 'S3_BUCKET_UPLOADS',
+    partnerOnly: true,
+    validate: true,
+  },
+  document: {
+    usage: 'application_document',
+    assetKind: 'document',
+    bucket: 'S3_BUCKET_PRIVATE_LOCAL',
+    partnerOnly: false,
+    validate: false,
+  },
+  lyrics: {
+    usage: 'lyrics',
+    assetKind: 'document',
+    bucket: 'S3_BUCKET_UPLOADS',
+    partnerOnly: true,
+    validate: false,
+  },
   // Klip asl fayli — maxfiy "originals" (worker HLS'ga aylantiradi), muqova kadri — oddiy rasm yuklamasi.
-  video: { usage: 'video', assetKind: 'video_original', bucket: 'S3_BUCKET_ORIGINALS', partnerOnly: true, validate: true },
-  thumbnail: { usage: 'video_thumbnail', assetKind: 'image_original', bucket: 'S3_BUCKET_UPLOADS', partnerOnly: true, validate: true },
-  ringtone: { usage: 'ringtone', assetKind: 'audio_original', bucket: 'S3_BUCKET_ORIGINALS', partnerOnly: true, validate: true },
+  video: {
+    usage: 'video',
+    assetKind: 'video_original',
+    bucket: 'S3_BUCKET_ORIGINALS',
+    partnerOnly: true,
+    validate: true,
+  },
+  thumbnail: {
+    usage: 'video_thumbnail',
+    assetKind: 'image_original',
+    bucket: 'S3_BUCKET_UPLOADS',
+    partnerOnly: true,
+    validate: true,
+  },
+  ringtone: {
+    usage: 'ringtone',
+    assetKind: 'audio_original',
+    bucket: 'S3_BUCKET_ORIGINALS',
+    partnerOnly: true,
+    validate: true,
+  },
 };
 /** Katta fayllar multipart bilan yuklanadi (audio va video). */
 const MULTIPART_KINDS: ReadonlySet<StudioUploadKind> = new Set(['audio', 'video']);
 
-const USAGE_TO_KIND = Object.fromEntries(Object.entries(KIND_POLICY).map(([k, v]) => [v.usage, k])) as Record<MediaUsage, StudioUploadKind | undefined>;
+const USAGE_TO_KIND = Object.fromEntries(
+  Object.entries(KIND_POLICY).map(([k, v]) => [v.usage, k]),
+) as Record<MediaUsage, StudioUploadKind | undefined>;
 
 @Injectable()
 export class StudioUploadsService {
@@ -64,13 +126,19 @@ export class StudioUploadsService {
   async create(user: AuthUser, body: StudioUploadCreate): Promise<StudioUploadTicket> {
     const policy = KIND_POLICY[body.kind];
     const rule = UPLOAD_RULES[body.kind];
-    if (policy.partnerOnly && !(await this.isPartner(user.id))) throw Errors.forbidden('Faqat artist yoki leybl a\'zolari yuklay oladi', 'PARTNER_REQUIRED');
+    if (policy.partnerOnly && !(await this.isPartner(user.id)))
+      throw Errors.forbidden("Faqat artist yoki leybl a'zolari yuklay oladi", 'PARTNER_REQUIRED');
     const contentType = body.contentType.toLowerCase().split(';')[0].trim();
     const ext = body.fileName.includes('.') ? body.fileName.split('.').pop()!.toLowerCase() : '';
     if (!rule.ext.includes(ext) || (contentType !== '' && !rule.mime.includes(contentType))) {
-      throw Errors.badRequest('UNSUPPORTED_CONTENT_TYPE', 'Fayl turi qo\'llab-quvvatlanmaydi', { allowed: rule.ext });
+      throw Errors.badRequest('UNSUPPORTED_CONTENT_TYPE', "Fayl turi qo'llab-quvvatlanmaydi", {
+        allowed: rule.ext,
+      });
     }
-    if (body.size > rule.maxBytes) throw Errors.badRequest('FILE_TOO_LARGE', 'Fayl hajmi juda katta', { maxBytes: rule.maxBytes });
+    if (body.size > rule.maxBytes)
+      throw Errors.badRequest('FILE_TOO_LARGE', 'Fayl hajmi juda katta', {
+        maxBytes: rule.maxBytes,
+      });
     const effectiveType = contentType || rule.mime.find(Boolean) || 'application/octet-stream';
 
     const id = randomUUID();
@@ -91,7 +159,17 @@ export class StudioUploadsService {
       parts = await Promise.all(
         Array.from({ length: partCount }, async (_, i) => {
           const len = i === partCount - 1 ? body.size - partSize! * (partCount - 1) : partSize!;
-          return { partNumber: i + 1, url: await this.storage.presignPart(bucket, key, multipartUploadId, i + 1, len, partTtl) };
+          return {
+            partNumber: i + 1,
+            url: await this.storage.presignPart(
+              bucket,
+              key,
+              multipartUploadId,
+              i + 1,
+              len,
+              partTtl,
+            ),
+          };
         }),
       );
       metadata = { multipartUploadId, partSize, partCount };
@@ -114,7 +192,16 @@ export class StudioUploadsService {
       },
     });
 
-    if (multipart) return { uploadId: id, mode: 'multipart', method: 'PUT', headers: {}, partSize, parts, expiresAt: expiresAt.toISOString() };
+    if (multipart)
+      return {
+        uploadId: id,
+        mode: 'multipart',
+        method: 'PUT',
+        headers: {},
+        partSize,
+        parts,
+        expiresAt: expiresAt.toISOString(),
+      };
     const url = await this.storage.presignPut(bucket, key, effectiveType, body.size, ttl);
     return {
       uploadId: id,
@@ -127,7 +214,9 @@ export class StudioUploadsService {
   }
 
   private async own(user: AuthUser, id: string): Promise<MediaAsset> {
-    const asset = await this.prisma.mediaAsset.findFirst({ where: { id, uploadedById: user.id, deletedAt: null } });
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: { id, uploadedById: user.id, deletedAt: null },
+    });
     if (!asset || !USAGE_TO_KIND[asset.usage]) throw Errors.notFound('Fayl topilmadi');
     return asset;
   }
@@ -135,29 +224,46 @@ export class StudioUploadsService {
   async complete(user: AuthUser, id: string, body: StudioUploadComplete) {
     const asset = await this.own(user, id);
     if (asset.status !== 'pending_upload') return { uploadId: id, status: asset.status };
-    if (asset.uploadExpiresAt && asset.uploadExpiresAt < new Date()) throw Errors.badRequest('UPLOAD_EXPIRED', 'Yuklash muddati tugagan. Qaytadan yuklang');
+    if (asset.uploadExpiresAt && asset.uploadExpiresAt < new Date())
+      throw Errors.badRequest('UPLOAD_EXPIRED', 'Yuklash muddati tugagan. Qaytadan yuklang');
     const meta = (asset.metadata ?? {}) as { multipartUploadId?: string; partCount?: number };
     if (meta.multipartUploadId) {
       const parts = [...(body.parts ?? [])].sort((a, b) => a.partNumber - b.partNumber);
       if (parts.length !== meta.partCount || parts.some((p, i) => p.partNumber !== i + 1)) {
-        throw Errors.badRequest('UPLOAD_PARTS_INVALID', 'Barcha qismlar yuklanmagan', { expected: meta.partCount });
+        throw Errors.badRequest('UPLOAD_PARTS_INVALID', 'Barcha qismlar yuklanmagan', {
+          expected: meta.partCount,
+        });
       }
       try {
-        await this.storage.completeMultipart(asset.bucket, asset.storageKey, meta.multipartUploadId, parts);
+        await this.storage.completeMultipart(
+          asset.bucket,
+          asset.storageKey,
+          meta.multipartUploadId,
+          parts,
+        );
       } catch {
-        throw Errors.badRequest('UPLOAD_PARTS_INVALID', 'Qismlarni birlashtirib bo\'lmadi');
+        throw Errors.badRequest('UPLOAD_PARTS_INVALID', "Qismlarni birlashtirib bo'lmadi");
       }
     }
     const head = await this.storage.head(asset.bucket, asset.storageKey);
     if (!head) throw Errors.badRequest('UPLOAD_NOT_FOUND', 'Fayl hali yuklanmagan');
     if (asset.sizeBytes !== null && BigInt(head.size) !== asset.sizeBytes) {
-      await this.prisma.mediaAsset.update({ where: { id }, data: { status: 'failed', errorMessage: 'size mismatch' } });
+      await this.prisma.mediaAsset.update({
+        where: { id },
+        data: { status: 'failed', errorMessage: 'size mismatch' },
+      });
       throw Errors.badRequest('UPLOAD_SIZE_MISMATCH', 'Fayl hajmi mos emas');
     }
-    await this.prisma.mediaAsset.update({ where: { id }, data: { status: 'uploaded', uploadExpiresAt: null } });
+    await this.prisma.mediaAsset.update({
+      where: { id },
+      data: { status: 'uploaded', uploadExpiresAt: null },
+    });
     const kind = USAGE_TO_KIND[asset.usage]!;
     if (KIND_POLICY[kind].validate) {
-      await this.queue.media({ type: 'validate-upload', assetId: id, kind, requestedByUserId: user.id }, `validate-${id}`);
+      await this.queue.media(
+        { type: 'validate-upload', assetId: id, kind, requestedByUserId: user.id },
+        `validate-${id}`,
+      );
     }
     return { uploadId: id, status: 'uploaded' as const };
   }
@@ -174,7 +280,10 @@ export class StudioUploadsService {
     if (asset.status === 'pending_upload' && meta.multipartUploadId) {
       await this.storage.abortMultipart(asset.bucket, asset.storageKey, meta.multipartUploadId);
     }
-    await this.prisma.mediaAsset.update({ where: { id }, data: { status: 'deleted', deletedAt: new Date() } });
+    await this.prisma.mediaAsset.update({
+      where: { id },
+      data: { status: 'deleted', deletedAt: new Date() },
+    });
   }
 
   /**
@@ -188,26 +297,53 @@ export class StudioUploadsService {
     kind: StudioUploadKind,
     allowOwnedBy?: { type: string; id: string },
   ): Promise<MediaAsset> {
-    const asset = await tx.mediaAsset.findFirst({ where: { id, deletedAt: null, usage: KIND_POLICY[kind].usage } });
-    const ownedHere = asset && allowOwnedBy && asset.ownerEntityType === allowOwnedBy.type && asset.ownerEntityId === allowOwnedBy.id;
-    if (!asset || (asset.uploadedById !== userId && !ownedHere)) throw Errors.badRequest('UPLOAD_NOT_FOUND', 'Yuklangan fayl topilmadi', { uploadId: id, kind });
+    const asset = await tx.mediaAsset.findFirst({
+      where: { id, deletedAt: null, usage: KIND_POLICY[kind].usage },
+    });
+    const ownedHere =
+      asset &&
+      allowOwnedBy &&
+      asset.ownerEntityType === allowOwnedBy.type &&
+      asset.ownerEntityId === allowOwnedBy.id;
+    if (!asset || (asset.uploadedById !== userId && !ownedHere))
+      throw Errors.badRequest('UPLOAD_NOT_FOUND', 'Yuklangan fayl topilmadi', {
+        uploadId: id,
+        kind,
+      });
     if (!['uploaded', 'processing', 'ready'].includes(asset.status)) {
-      throw Errors.badRequest('UPLOAD_NOT_COMPLETE', 'Fayl yuklanishi yakunlanmagan', { uploadId: id });
+      throw Errors.badRequest('UPLOAD_NOT_COMPLETE', 'Fayl yuklanishi yakunlanmagan', {
+        uploadId: id,
+      });
     }
-    if (asset.ownerEntityId && !ownedHere) throw Errors.conflict('UPLOAD_IN_USE', 'Fayl boshqa joyda ishlatilgan');
+    if (asset.ownerEntityId && !ownedHere)
+      throw Errors.conflict('UPLOAD_IN_USE', 'Fayl boshqa joyda ishlatilgan');
     return asset;
   }
 
-  async attach(tx: Prisma.TransactionClient, assetIds: string[], owner: { type: string; id: string }): Promise<void> {
+  async attach(
+    tx: Prisma.TransactionClient,
+    assetIds: string[],
+    owner: { type: string; id: string },
+  ): Promise<void> {
     if (!assetIds.length) return;
-    await tx.mediaAsset.updateMany({ where: { id: { in: assetIds } }, data: { ownerEntityType: owner.type, ownerEntityId: owner.id } });
+    await tx.mediaAsset.updateMany({
+      where: { id: { in: assetIds } },
+      data: { ownerEntityType: owner.type, ownerEntityId: owner.id },
+    });
   }
 
   /** Egasi/ruxsati bor foydalanuvchi uchun rasm havolasi: tayyor bo'lsa CDN, aks holda qisqa muddatli imzolangan GET. */
-  async previewUrl(asset: { bucket: string; storageKey: string; status: string } | null | undefined): Promise<string | null> {
+  async previewUrl(
+    asset: { bucket: string; storageKey: string; status: string } | null | undefined,
+  ): Promise<string | null> {
     if (!asset) return null;
-    if (asset.bucket === this.config.get('S3_BUCKET_MEDIA')) return `${this.config.get('CDN_PUBLIC_URL').replace(/\/$/, '')}/${asset.storageKey}`;
+    if (asset.bucket === this.config.get('S3_BUCKET_MEDIA'))
+      return `${this.config.get('CDN_PUBLIC_URL').replace(/\/$/, '')}/${asset.storageKey}`;
     if (asset.bucket === this.config.get('S3_BUCKET_PRIVATE_LOCAL')) return null;
-    return this.storage.presignGet(asset.bucket, asset.storageKey, this.config.get('MEDIA_URL_TTL_SEC'));
+    return this.storage.presignGet(
+      asset.bucket,
+      asset.storageKey,
+      this.config.get('MEDIA_URL_TTL_SEC'),
+    );
   }
 }

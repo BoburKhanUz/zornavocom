@@ -14,16 +14,21 @@ import { dirname, join, resolve } from 'node:path';
 import * as ts from 'typescript';
 
 const readDeps = (pkg: string): Record<string, string> =>
-  (JSON.parse(readFileSync(join(__dirname, '..', '..', pkg, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> })
-    .dependencies ?? {};
+  (
+    JSON.parse(readFileSync(join(__dirname, '..', '..', pkg, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+    }
+  ).dependencies ?? {};
 
 function resolveLocal(from: string, spec: string): string | null {
   const base = resolve(dirname(from), spec);
-  for (const c of [`${base}.ts`, join(base, 'index.ts'), base]) if (existsSync(c) && c.endsWith('.ts')) return c;
+  for (const c of [`${base}.ts`, join(base, 'index.ts'), base])
+    if (existsSync(c) && c.endsWith('.ts')) return c;
   return null;
 }
 
-const pkgName = (spec: string) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]!);
+const pkgName = (spec: string) =>
+  spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]!;
 
 /** Runtime (type-only bo'lmagan) importlar: fayl → tashqi paketlar va yo'llar. */
 function runtimeGraph(entry: string): Map<string, string[]> {
@@ -41,7 +46,12 @@ function runtimeGraph(entry: string): Map<string, string[]> {
         const clause = st.importClause;
         if (clause?.isTypeOnly) continue;
         // `import { type A, type B } from 'x'` — hammasi type bo'lsa ham o'chadi.
-        if (clause && !clause.name && clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        if (
+          clause &&
+          !clause.name &&
+          clause.namedBindings &&
+          ts.isNamedImports(clause.namedBindings)
+        ) {
           const els = clause.namedBindings.elements;
           if (els.length > 0 && els.every((e) => e.isTypeOnly)) continue;
         }
@@ -72,7 +82,13 @@ describe('worker modul grafi', () => {
     expect(graph.size).toBeGreaterThan(5);
     const leaks = apiOnly
       .filter((d) => graph.has(d))
-      .map((d) => `${d} ← ${graph.get(d)!.map((f) => f.replace(resolve(__dirname, '..', '..'), '')).join(', ')}`);
+      .map(
+        (d) =>
+          `${d} ← ${graph
+            .get(d)!
+            .map((f) => f.replace(resolve(__dirname, '..', '..'), ''))
+            .join(', ')}`,
+      );
     expect(leaks).toEqual([]);
   });
 });

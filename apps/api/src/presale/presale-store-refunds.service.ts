@@ -8,16 +8,27 @@ import { Errors } from '../common/errors/app-exception';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PresaleLedgerService } from './presale-ledger.service';
-import { PresaleRefundService, refundNotificationKey, type PresaleRestoreOutcome } from './presale-refund.service';
+import {
+  PresaleRefundService,
+  refundNotificationKey,
+  type PresaleRestoreOutcome,
+} from './presale-refund.service';
 import { PresaleConfig } from './presale.config';
 import { AppleAppStoreClient, AppleVerificationError } from './store/apple-app-store.client';
 import { GooglePlayClient } from './store/google-play.client';
-import { GooglePushAuthError, GooglePushAuthVerifier, parseDeveloperNotification } from './store/google-rtdn';
+import {
+  GooglePushAuthError,
+  GooglePushAuthVerifier,
+  parseDeveloperNotification,
+} from './store/google-rtdn';
 
 type StoreProvider = Extract<BillingProvider, 'app_store' | 'google_play'>;
 /** `stale` — xaridga undan keyingi hodisa (masalan REFUND_REVERSED yoki admin tiklashi) allaqachon qo'llangan. */
 export type StoreRefundOutcome = 'refunded' | 'skipped' | 'not_found' | 'stale';
-export type StoreNotificationResult = { status: 'processed' | 'ignored' | 'duplicate'; outcome?: StoreRefundOutcome | PresaleRestoreOutcome | 'not_found' };
+export type StoreNotificationResult = {
+  status: 'processed' | 'ignored' | 'duplicate';
+  outcome?: StoreRefundOutcome | PresaleRestoreOutcome | 'not_found';
+};
 
 const HOUR = 3_600_000;
 /** Apple bildirishnomalari: kirishni yopadiganlari. */
@@ -60,7 +71,14 @@ export class PresaleStoreRefundsService {
    * Do'kon tranzaksiyasi (Apple `transactionId` / Google `orderId`) bo'yicha xaridni qaytarilgan deb belgilaydi.
    * `at` — qaytarish vaqti (`refundedAt`); `eventAt` — do'kon hodisasi vaqti (tartib himoyasi uchun; standart `at`).
    */
-  async applyStoreRefund(input: { provider: StoreProvider; transactionId: string; source: string; reason: string; at?: Date; eventAt?: Date }): Promise<StoreRefundOutcome> {
+  async applyStoreRefund(input: {
+    provider: StoreProvider;
+    transactionId: string;
+    source: string;
+    reason: string;
+    at?: Date;
+    eventAt?: Date;
+  }): Promise<StoreRefundOutcome> {
     const p = await this.prisma.presalePurchase.findFirst({
       where: { provider: input.provider, storeTransactionId: input.transactionId },
       include: { presale: { select: { album: { select: { title: true } } } } },
@@ -70,30 +88,58 @@ export class PresaleStoreRefundsService {
     const at = input.at ?? new Date();
     const eventAt = input.eventAt ?? at;
     const reason = input.reason.slice(0, 500);
-    const changed = await this.prisma.$transaction(async (tx): Promise<'refunded' | 'skipped' | 'stale'> => {
-      // Qulf: bir vaqtda kelgan REFUND va REFUND_REVERSED (yoki admin tiklashi) ketma-ket qo'llanadi.
-      await tx.$queryRaw`SELECT id FROM presale_purchases WHERE id = ${p.id}::uuid FOR UPDATE`;
-      const cur = await tx.presalePurchase.findUniqueOrThrow({ where: { id: p.id } });
-      if (cur.status === 'refunded' || cur.refundState === 'refunded') return 'skipped';
-      if (cur.storeEventAt && eventAt <= cur.storeEventAt) return 'stale';
-      await tx.presalePurchase.update({
-        where: { id: p.id },
-        data: { status: 'refunded', refundState: 'refunded', refundedAt: at, refundReason: cur.refundReason ?? reason, storeEventAt: eventAt },
-      });
-      if (p.paymentId) {
-        const pay = await tx.payment.findUnique({ where: { id: p.paymentId }, select: { amountMinor: true } });
-        if (pay) await tx.payment.update({ where: { id: p.paymentId }, data: { status: 'refunded', refundedMinor: pay.amountMinor } });
-      }
-      // Admin avval "qaytarish" bosgan bo'lsa (manual_required) ledger allaqachon teskari — skipDuplicates.
-      await this.ledger.recordRefund(tx, p.id);
-      return 'refunded';
-    });
+    const changed = await this.prisma.$transaction(
+      async (tx): Promise<'refunded' | 'skipped' | 'stale'> => {
+        // Qulf: bir vaqtda kelgan REFUND va REFUND_REVERSED (yoki admin tiklashi) ketma-ket qo'llanadi.
+        await tx.$queryRaw`SELECT id FROM presale_purchases WHERE id = ${p.id}::uuid FOR UPDATE`;
+        const cur = await tx.presalePurchase.findUniqueOrThrow({ where: { id: p.id } });
+        if (cur.status === 'refunded' || cur.refundState === 'refunded') return 'skipped';
+        if (cur.storeEventAt && eventAt <= cur.storeEventAt) return 'stale';
+        await tx.presalePurchase.update({
+          where: { id: p.id },
+          data: {
+            status: 'refunded',
+            refundState: 'refunded',
+            refundedAt: at,
+            refundReason: cur.refundReason ?? reason,
+            storeEventAt: eventAt,
+          },
+        });
+        if (p.paymentId) {
+          const pay = await tx.payment.findUnique({
+            where: { id: p.paymentId },
+            select: { amountMinor: true },
+          });
+          if (pay)
+            await tx.payment.update({
+              where: { id: p.paymentId },
+              data: { status: 'refunded', refundedMinor: pay.amountMinor },
+            });
+        }
+        // Admin avval "qaytarish" bosgan bo'lsa (manual_required) ledger allaqachon teskari — skipDuplicates.
+        await this.ledger.recordRefund(tx, p.id);
+        return 'refunded';
+      },
+    );
     if (changed === 'stale') {
-      this.logger.warn({ purchaseId: p.id, provider: input.provider, source: input.source, eventAt }, 'Eski qaytarish hodisasi — xarid keyinroq tiklangan, e\'tiborsiz');
+      this.logger.warn(
+        { purchaseId: p.id, provider: input.provider, source: input.source, eventAt },
+        "Eski qaytarish hodisasi — xarid keyinroq tiklangan, e'tiborsiz",
+      );
       return 'stale';
     }
     if (!changed) return 'skipped';
-    await this.audit.log({ action: 'presale.store_refund', entityType: 'presale_purchase', entityId: p.id, meta: { provider: input.provider, transactionId: input.transactionId, source: input.source, reason } });
+    await this.audit.log({
+      action: 'presale.store_refund',
+      entityType: 'presale_purchase',
+      entityId: p.id,
+      meta: {
+        provider: input.provider,
+        transactionId: input.transactionId,
+        source: input.source,
+        reason,
+      },
+    });
     if (p.userId) {
       await this.entitlements.invalidate([p.userId]).catch(() => undefined);
       await this.notifications
@@ -106,20 +152,43 @@ export class PresaleStoreRefundsService {
         })
         .catch(() => undefined);
     }
-    this.logger.log({ purchaseId: p.id, provider: input.provider, source: input.source }, 'Do\'kon qaytarishi qayd etildi');
+    this.logger.log(
+      { purchaseId: p.id, provider: input.provider, source: input.source },
+      "Do'kon qaytarishi qayd etildi",
+    );
     return 'refunded';
   }
 
   /** POST /presales/store/apple/notifications — `{ signedPayload }`. */
-  async handleAppleNotification(signedPayload: string, ip: string | null): Promise<StoreNotificationResult> {
-    if (!this.config.appleConfigured) throw Errors.serviceUnavailable(PRESALE_ERROR_CODES.storeNotConfigured, 'App Store sozlanmagan');
+  async handleAppleNotification(
+    signedPayload: string,
+    ip: string | null,
+  ): Promise<StoreNotificationResult> {
+    if (!this.config.appleConfigured)
+      throw Errors.serviceUnavailable(
+        PRESALE_ERROR_CODES.storeNotConfigured,
+        'App Store sozlanmagan',
+      );
     let n;
     try {
       n = this.apple.verifyNotification(signedPayload);
     } catch (err) {
       if (err instanceof AppleVerificationError) {
-        await this.events.record({ provider: 'app_store', eventType: 'app_store.invalid', raw: signedPayload, payload: { reason: err.reason }, ip, signatureValid: false }).catch(() => undefined);
-        throw Errors.badRequest(PRESALE_ERROR_CODES.storeVerificationFailed, 'App Store bildirishnomasi tasdiqlanmadi', { reason: err.reason });
+        await this.events
+          .record({
+            provider: 'app_store',
+            eventType: 'app_store.invalid',
+            raw: signedPayload,
+            payload: { reason: err.reason },
+            ip,
+            signatureValid: false,
+          })
+          .catch(() => undefined);
+        throw Errors.badRequest(
+          PRESALE_ERROR_CODES.storeVerificationFailed,
+          'App Store bildirishnomasi tasdiqlanmadi',
+          { reason: err.reason },
+        );
       }
       throw err;
     }
@@ -139,10 +208,14 @@ export class PresaleStoreRefundsService {
     }
     // Tartib: Apple imzolagan `signedDate` (bildirishnoma yaratilgan vaqt) — qayta yuborishda ham o'zgarmaydi.
     const eventAt = new Date(n.signedDate ?? n.transaction.revocationDate ?? Date.now());
-    const transactionId = (await this.appleTransactionIdOf(n.transaction)) ?? n.transaction.transactionId;
+    const transactionId =
+      (await this.appleTransactionIdOf(n.transaction)) ?? n.transaction.transactionId;
     let outcome: StoreNotificationResult['outcome'];
     if (restoring) {
-      const p = await this.prisma.presalePurchase.findFirst({ where: { provider: 'app_store', storeTransactionId: transactionId }, select: { id: true } });
+      const p = await this.prisma.presalePurchase.findFirst({
+        where: { provider: 'app_store', storeTransactionId: transactionId },
+        select: { id: true },
+      });
       outcome = p
         ? await this.refunds.restore(p.id, {
             source: 'app_store_notification',
@@ -162,38 +235,86 @@ export class PresaleStoreRefundsService {
       });
     }
     const pay = await this.paymentIdOf('app_store', transactionId);
-    const error = outcome === 'not_found' ? 'purchase_not_found' : outcome === 'stale' ? 'stale_event' : outcome === 'conflict' ? 'restore_conflict' : outcome === 'not_restorable' ? 'not_restorable' : null;
+    const error =
+      outcome === 'not_found'
+        ? 'purchase_not_found'
+        : outcome === 'stale'
+          ? 'stale_event'
+          : outcome === 'conflict'
+            ? 'restore_conflict'
+            : outcome === 'not_restorable'
+              ? 'not_restorable'
+              : null;
     await this.events.finish(ev.id, { paymentId: pay, error });
     return { status: 'processed', outcome };
   }
 
   /** Apple: xarid `transactionId` bo'yicha saqlangan; topilmasa `originalTransactionId` bilan (consumable'da odatda teng). */
-  private async appleTransactionIdOf(t: { transactionId: string; originalTransactionId?: string }): Promise<string | null> {
-    const ids = [t.transactionId, ...(t.originalTransactionId && t.originalTransactionId !== t.transactionId ? [t.originalTransactionId] : [])];
-    const rows = await this.prisma.presalePurchase.findMany({ where: { provider: 'app_store', storeTransactionId: { in: ids } }, select: { storeTransactionId: true } });
+  private async appleTransactionIdOf(t: {
+    transactionId: string;
+    originalTransactionId?: string;
+  }): Promise<string | null> {
+    const ids = [
+      t.transactionId,
+      ...(t.originalTransactionId && t.originalTransactionId !== t.transactionId
+        ? [t.originalTransactionId]
+        : []),
+    ];
+    const rows = await this.prisma.presalePurchase.findMany({
+      where: { provider: 'app_store', storeTransactionId: { in: ids } },
+      select: { storeTransactionId: true },
+    });
     return ids.find((id) => rows.some((r) => r.storeTransactionId === id)) ?? null;
   }
 
   /** POST /presales/store/google/rtdn — Pub/Sub push (`Authorization: Bearer <OIDC>`). */
-  async handleGoogleRtdn(authorization: string | undefined, body: unknown, ip: string | null): Promise<StoreNotificationResult> {
-    if (!this.config.googleRtdnConfigured) throw Errors.serviceUnavailable(PRESALE_ERROR_CODES.storeNotConfigured, 'Google Play RTDN sozlanmagan');
+  async handleGoogleRtdn(
+    authorization: string | undefined,
+    body: unknown,
+    ip: string | null,
+  ): Promise<StoreNotificationResult> {
+    if (!this.config.googleRtdnConfigured)
+      throw Errors.serviceUnavailable(
+        PRESALE_ERROR_CODES.storeNotConfigured,
+        'Google Play RTDN sozlanmagan',
+      );
     try {
       await this.pushAuth.verify(authorization);
     } catch (err) {
       if (err instanceof GooglePushAuthError) {
         this.logger.warn({ reason: err.reason, ip }, 'RTDN push rad etildi');
-        throw Errors.unauthorized('Pub/Sub push tasdiqlanmadi', PRESALE_ERROR_CODES.storeVerificationFailed);
+        throw Errors.unauthorized(
+          'Pub/Sub push tasdiqlanmadi',
+          PRESALE_ERROR_CODES.storeVerificationFailed,
+        );
       }
       throw err;
     }
     const parsed = parseDeveloperNotification(body);
     // Yaroqsiz xabar — 200 (Pub/Sub uni qayta-qayta yubormasin), lekin qayd etiladi.
     if (!parsed) {
-      await this.events.record({ provider: 'google_play', eventType: 'google_play.invalid', raw: JSON.stringify(body ?? null), payload: body ?? {}, ip, signatureValid: true }).catch(() => undefined);
+      await this.events
+        .record({
+          provider: 'google_play',
+          eventType: 'google_play.invalid',
+          raw: JSON.stringify(body ?? null),
+          payload: body ?? {},
+          ip,
+          signatureValid: true,
+        })
+        .catch(() => undefined);
       return { status: 'ignored' };
     }
     const n = parsed.notification;
-    const kind = n.voidedPurchaseNotification ? 'voided' : n.oneTimeProductNotification ? 'one_time' : n.subscriptionNotification ? 'subscription' : n.testNotification ? 'test' : 'other';
+    const kind = n.voidedPurchaseNotification
+      ? 'voided'
+      : n.oneTimeProductNotification
+        ? 'one_time'
+        : n.subscriptionNotification
+          ? 'subscription'
+          : n.testNotification
+            ? 'test'
+            : 'other';
     const ev = await this.events.record({
       provider: 'google_play',
       eventType: `google_play.${kind}`,
@@ -220,14 +341,20 @@ export class PresaleStoreRefundsService {
       at: n.eventTimeMillis ? new Date(Number(n.eventTimeMillis)) : undefined,
     });
     const pay = await this.paymentIdOf('google_play', v.orderId);
-    await this.events.finish(ev.id, { paymentId: pay, error: outcome === 'not_found' ? 'purchase_not_found' : outcome === 'stale' ? 'stale_event' : null });
+    await this.events.finish(ev.id, {
+      paymentId: pay,
+      error:
+        outcome === 'not_found' ? 'purchase_not_found' : outcome === 'stale' ? 'stale_event' : null,
+    });
     return { status: 'processed', outcome };
   }
 
   /**
    * Worker zaxirasi: `voidedpurchases` (oxirgi `GOOGLE_PLAY_VOIDED_LOOKBACK_HOURS` soat). Google sozlanmagan bo'lsa — o'tkaziladi.
    */
-  async pollGoogleVoided(now = new Date()): Promise<{ skipped?: true; checked: number; refunded: number }> {
+  async pollGoogleVoided(
+    now = new Date(),
+  ): Promise<{ skipped?: true; checked: number; refunded: number }> {
     if (!this.config.googleConfigured) return { skipped: true, checked: 0, refunded: 0 };
     const start = now.getTime() - this.config.env.GOOGLE_PLAY_VOIDED_LOOKBACK_HOURS * HOUR;
     const items = await this.google.listVoided(start, now.getTime());
@@ -248,8 +375,14 @@ export class PresaleStoreRefundsService {
     return { checked: items.length, refunded };
   }
 
-  private async paymentIdOf(provider: StoreProvider, transactionId: string): Promise<string | null> {
-    const p = await this.prisma.presalePurchase.findFirst({ where: { provider, storeTransactionId: transactionId }, select: { paymentId: true } });
+  private async paymentIdOf(
+    provider: StoreProvider,
+    transactionId: string,
+  ): Promise<string | null> {
+    const p = await this.prisma.presalePurchase.findFirst({
+      where: { provider, storeTransactionId: transactionId },
+      select: { paymentId: true },
+    });
     return p?.paymentId ?? null;
   }
 }

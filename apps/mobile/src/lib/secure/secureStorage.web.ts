@@ -18,7 +18,8 @@ export const MOCK_STORAGE_PREFIX = 'zornavo.mock.';
 export function createWebSecureStorage(persistent: KeyValueWebStorage | null) {
   const memory = new Map<string, string>();
   return {
-    get: async (key: string) => (persistent ? persistent.getItem(MOCK_STORAGE_PREFIX + key) : memory.get(key)) ?? null,
+    get: async (key: string) =>
+      (persistent ? persistent.getItem(MOCK_STORAGE_PREFIX + key) : memory.get(key)) ?? null,
     set: async (key: string, value: string) => {
       if (persistent) persistent.setItem(MOCK_STORAGE_PREFIX + key, value);
       else memory.set(key, value);

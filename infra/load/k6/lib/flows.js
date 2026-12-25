@@ -19,7 +19,10 @@ import {
 } from './data.js';
 
 /** Bir yoki bir nechta API instansiyasi (vergul bilan) — so'rovlar tasodifiy taqsimlanadi (LB o'rniga). */
-export const BASES = (__ENV.BASE_URL || 'http://127.0.0.1:57461').split(',').map((s) => s.trim()).filter(Boolean);
+export const BASES = (__ENV.BASE_URL || 'http://127.0.0.1:57461')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 const base = () => BASES[Math.floor(Math.random() * BASES.length)];
 /** Qidiruv ulushi koeffitsienti (0 — qidiruvsiz, masalan Meilisearch o'chiq holatni alohida o'lchash uchun). */
 const SEARCH_WEIGHT = Number(__ENV.SEARCH_WEIGHT ?? 1);
@@ -42,10 +45,15 @@ function get(path, name, group, headers) {
 
 function send(method, path, body, name, group, headers) {
   // Tanasiz so'rovda Content-Type yuborilmaydi (Fastify bo'sh JSON tanani rad etadi — haqiqiy klientlar ham yubormaydi).
-  const res = http.request(method, `${base()}${path}`, body === null ? null : JSON.stringify(body), {
-    headers: body === null ? headers : { ...headers, 'Content-Type': 'application/json' },
-    tags: { name, group },
-  });
+  const res = http.request(
+    method,
+    `${base()}${path}`,
+    body === null ? null : JSON.stringify(body),
+    {
+      headers: body === null ? headers : { ...headers, 'Content-Type': 'application/json' },
+      tags: { name, group },
+    },
+  );
   check(res, { [`${name} 2xx`]: (r) => r.status >= 200 && r.status < 300 });
   return res;
 }
@@ -62,18 +70,35 @@ const anonRoutes = [
   [3, (h) => get(`/artists/${artistId()}/top-tracks`, 'GET /artists/:id/top-tracks', 'hot', h)],
   [3, (h) => get('/genres', 'GET /genres', 'hot', h)],
   [3, (h) => get('/collections?limit=20', 'GET /collections', 'hot', h)],
-  [8 * SEARCH_WEIGHT, (h) => get(`/search?q=${encodeURIComponent(searchQuery())}`, 'GET /search', 'search', h)],
-  [8 * SEARCH_WEIGHT, (h) => get(`/search/suggest?q=${encodeURIComponent(suggestQuery())}`, 'GET /search/suggest', 'search', h)],
+  [
+    8 * SEARCH_WEIGHT,
+    (h) => get(`/search?q=${encodeURIComponent(searchQuery())}`, 'GET /search', 'search', h),
+  ],
+  [
+    8 * SEARCH_WEIGHT,
+    (h) =>
+      get(
+        `/search/suggest?q=${encodeURIComponent(suggestQuery())}`,
+        'GET /search/suggest',
+        'search',
+        h,
+      ),
+  ],
 ];
 
 export function anonymous() {
-  const headers = { 'CF-Connecting-IP': randomIp(), 'Accept-Language': LANGS[Math.floor(Math.random() * LANGS.length)], 'User-Agent': 'zornavo-k6/1.0' };
+  const headers = {
+    'CF-Connecting-IP': randomIp(),
+    'Accept-Language': LANGS[Math.floor(Math.random() * LANGS.length)],
+    'User-Agent': 'zornavo-k6/1.0',
+  };
   pick(anonRoutes)(headers);
 }
 
 // ---------------------------------------------------------------- tinglovchi
 function listenerHeaders() {
-  if (!TOKENS.length) throw new Error('tokens.json topilmadi — infra/load/seed/tokens.cjs ni ishga tushiring');
+  if (!TOKENS.length)
+    throw new Error('tokens.json topilmadi — infra/load/seed/tokens.cjs ni ishga tushiring');
   const t = TOKENS[Math.floor(Math.random() * TOKENS.length)];
   return {
     user: t,
@@ -112,7 +137,10 @@ const listenerRoutes = [
   [10, (c) => get(`/tracks/${trackId()}`, 'GET /tracks/:id (auth)', 'hot', c.headers)],
   [8, (c) => get(`/albums/${albumId()}`, 'GET /albums/:id (auth)', 'hot', c.headers)],
   [8, (c) => get(`/artists/${artistId()}`, 'GET /artists/:id (auth)', 'hot', c.headers)],
-  [16, (c) => get(`/tracks/${cleanTrackId()}/stream`, 'GET /tracks/:id/stream', 'stream', c.headers)],
+  [
+    16,
+    (c) => get(`/tracks/${cleanTrackId()}/stream`, 'GET /tracks/:id/stream', 'stream', c.headers),
+  ],
   [12, (c) => send('POST', '/plays', playEvents(), 'POST /plays', 'write', c.headers)],
   [5, (c) => get('/me', 'GET /me', 'hot', c.headers)],
   [5, (c) => get('/me/likes/tracks?limit=50', 'GET /me/likes/tracks', 'hot', c.headers)],
@@ -120,13 +148,47 @@ const listenerRoutes = [
   [3, (c) => get('/me/history?limit=50', 'GET /me/history', 'hot', c.headers)],
   [3, (c) => get('/player/entitlements', 'GET /player/entitlements', 'hot', c.headers)],
   [4, (c) => get(`/playlists/${userPlaylistId()}`, 'GET /playlists/:id (auth)', 'hot', c.headers)],
-  [4, (c) => {
-    const id = trackId();
-    send('PUT', `/me/likes/tracks/${id}`, null, 'PUT /me/likes/tracks/:id', 'write', c.headers);
-  }],
-  [2, (c) => send('DELETE', `/me/likes/tracks/${trackId()}`, null, 'DELETE /me/likes/tracks/:id', 'write', c.headers)],
-  [2, (c) => send('POST', `/playlists/${uid('pl', c.user.n)}/tracks`, { trackIds: [trackId()] }, 'POST /playlists/:id/tracks', 'write', c.headers)],
-  [3 * SEARCH_WEIGHT, (c) => get(`/search?q=${encodeURIComponent(searchQuery())}`, 'GET /search (auth)', 'search', c.headers)],
+  [
+    4,
+    (c) => {
+      const id = trackId();
+      send('PUT', `/me/likes/tracks/${id}`, null, 'PUT /me/likes/tracks/:id', 'write', c.headers);
+    },
+  ],
+  [
+    2,
+    (c) =>
+      send(
+        'DELETE',
+        `/me/likes/tracks/${trackId()}`,
+        null,
+        'DELETE /me/likes/tracks/:id',
+        'write',
+        c.headers,
+      ),
+  ],
+  [
+    2,
+    (c) =>
+      send(
+        'POST',
+        `/playlists/${uid('pl', c.user.n)}/tracks`,
+        { trackIds: [trackId()] },
+        'POST /playlists/:id/tracks',
+        'write',
+        c.headers,
+      ),
+  ],
+  [
+    3 * SEARCH_WEIGHT,
+    (c) =>
+      get(
+        `/search?q=${encodeURIComponent(searchQuery())}`,
+        'GET /search (auth)',
+        'search',
+        c.headers,
+      ),
+  ],
 ];
 
 export function listener() {
@@ -134,4 +196,33 @@ export function listener() {
 }
 
 /** Har bir marshrut uchun alohida metrika (handleSummary jadvali). */
-export const ROUTE_NAMES = ["DELETE /me/likes/tracks/:id", "GET /albums/:id", "GET /albums/:id (auth)", "GET /artists/:id", "GET /artists/:id (auth)", "GET /artists/:id/top-tracks", "GET /charts", "GET /charts/:period", "GET /collections", "GET /genres", "GET /home", "GET /home (auth)", "GET /me", "GET /me/history", "GET /me/likes/tracks", "GET /me/playlists", "GET /player/entitlements", "GET /playlists/:id", "GET /playlists/:id (auth)", "GET /search", "GET /search (auth)", "GET /search/suggest", "GET /tracks/:id", "GET /tracks/:id (auth)", "GET /tracks/:id/stream", "POST /playlists/:id/tracks", "POST /plays", "PUT /me/likes/tracks/:id"];
+export const ROUTE_NAMES = [
+  'DELETE /me/likes/tracks/:id',
+  'GET /albums/:id',
+  'GET /albums/:id (auth)',
+  'GET /artists/:id',
+  'GET /artists/:id (auth)',
+  'GET /artists/:id/top-tracks',
+  'GET /charts',
+  'GET /charts/:period',
+  'GET /collections',
+  'GET /genres',
+  'GET /home',
+  'GET /home (auth)',
+  'GET /me',
+  'GET /me/history',
+  'GET /me/likes/tracks',
+  'GET /me/playlists',
+  'GET /player/entitlements',
+  'GET /playlists/:id',
+  'GET /playlists/:id (auth)',
+  'GET /search',
+  'GET /search (auth)',
+  'GET /search/suggest',
+  'GET /tracks/:id',
+  'GET /tracks/:id (auth)',
+  'GET /tracks/:id/stream',
+  'POST /playlists/:id/tracks',
+  'POST /plays',
+  'PUT /me/likes/tracks/:id',
+];

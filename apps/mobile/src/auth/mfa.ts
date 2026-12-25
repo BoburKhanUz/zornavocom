@@ -8,7 +8,10 @@ export const MFA_REQUIRED = 'MFA_REQUIRED';
 
 export function normalizeMfaCode(input: string, mode: MfaMode): string {
   if (mode === 'totp') return input.replace(/\D/g, '').slice(0, 6);
-  const raw = input.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+  const raw = input
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 16);
   return raw.length === 8 ? `${raw.slice(0, 4)}-${raw.slice(4)}` : raw;
 }
 
@@ -23,7 +26,10 @@ export const shouldSignalMfa = (path: string, status: number, code: string | und
 
 function base64UrlDecode(s: string): string | null {
   try {
-    const b64 = s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=');
+    const b64 = s
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+      .padEnd(Math.ceil(s.length / 4) * 4, '=');
     if (typeof globalThis.atob !== 'function') return null;
     return globalThis.atob(b64);
   } catch {

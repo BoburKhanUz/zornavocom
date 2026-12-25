@@ -59,11 +59,15 @@ export type ToggleResult = z.infer<typeof toggleResultSchema>;
 export const containsQuerySchema = z.object({
   ids: z
     .string()
-    .transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean))
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
     .pipe(z.array(uuid).min(1).max(100)),
 });
 export const containsResultSchema = z.record(z.string(), z.boolean());
-
 
 // =====================================================================
 // Pleylistlar
@@ -165,8 +169,13 @@ export type AddPlaylistTracksResult = z.infer<typeof addPlaylistTracksResultSche
 
 /** To'liq qayta tartiblash: pleylistdagi barcha `itemIds` (yoki `trackIds`, dublikatsiz pleylist uchun) yangi tartibda. */
 export const reorderPlaylistSchema = z
-  .object({ itemIds: z.array(uuid).max(10_000).optional(), trackIds: z.array(uuid).max(10_000).optional() })
-  .refine((v) => Boolean(v.itemIds) !== Boolean(v.trackIds), { message: 'itemIds yoki trackIds (faqat bittasi) kerak' });
+  .object({
+    itemIds: z.array(uuid).max(10_000).optional(),
+    trackIds: z.array(uuid).max(10_000).optional(),
+  })
+  .refine((v) => Boolean(v.itemIds) !== Boolean(v.trackIds), {
+    message: 'itemIds yoki trackIds (faqat bittasi) kerak',
+  });
 export type ReorderPlaylist = z.infer<typeof reorderPlaylistSchema>;
 
 /** Bitta elementni ko'chirish (lexorank: faqat bitta qator yangilanadi). */
@@ -196,11 +205,23 @@ export const playEventInputSchema = z
     trackId: uuid,
     /** Tinglash boshlangan vaqt. Berilmasa — server vaqti. Oyna: −14 kun … +5 daqiqa. */
     occurredAt: z.string().datetime({ offset: true }).optional(),
-    durationListenedMs: z.number().int().min(0).max(24 * 3600_000).optional(),
+    durationListenedMs: z
+      .number()
+      .int()
+      .min(0)
+      .max(24 * 3600_000)
+      .optional(),
     /** Web klient mosligi: soniyada (durationListenedMs berilmasa). */
-    listenedSec: z.number().int().min(0).max(24 * 3600).optional(),
+    listenedSec: z
+      .number()
+      .int()
+      .min(0)
+      .max(24 * 3600)
+      .optional(),
     source: z.enum(PLAY_SOURCES).default('other'),
-    contextType: z.enum(['album', 'playlist', 'artist', 'radio', 'chart', 'search', 'queue', 'other']).optional(),
+    contextType: z
+      .enum(['album', 'playlist', 'artist', 'radio', 'chart', 'search', 'queue', 'other'])
+      .optional(),
     contextId: uuid.optional(),
     skipped: z.boolean().default(false),
     quality: z.enum(AUDIO_QUALITIES).optional(),
@@ -214,14 +235,19 @@ export const playEventInputSchema = z
 export type PlayEventInput = z.infer<typeof playEventInputSchema>;
 
 /** `POST /plays`: bitta hodisa yoki `{ events: [...] }` (offline sinxronlash, ≤ 200). */
-export const playBatchSchema = z.union([z.object({ events: z.array(playEventInputSchema).min(1).max(200) }), playEventInputSchema]);
+export const playBatchSchema = z.union([
+  z.object({ events: z.array(playEventInputSchema).min(1).max(200) }),
+  playEventInputSchema,
+]);
 export type PlayBatch = z.infer<typeof playBatchSchema>;
 
 export const playIngestResultSchema = z.object({
   accepted: z.number().int(),
   duplicates: z.number().int(),
   counted: z.number().int(),
-  rejected: z.array(z.object({ index: z.number().int(), clientEventId: z.string().nullable(), code: z.string() })),
+  rejected: z.array(
+    z.object({ index: z.number().int(), clientEventId: z.string().nullable(), code: z.string() }),
+  ),
 });
 export type PlayIngestResult = z.infer<typeof playIngestResultSchema>;
 
@@ -278,7 +304,11 @@ export const playerEntitlementsSchema = z.object({
    * server baribir `GET /ads/next` da o'z hisobini tekshiradi.
    */
   adFrequencyTracks: z.number().int().positive().nullable().optional(),
-  offline: z.object({ allowed: z.boolean(), maxDevices: z.number().int(), licenseDays: z.number().int() }),
+  offline: z.object({
+    allowed: z.boolean(),
+    maxDevices: z.number().int(),
+    licenseDays: z.number().int(),
+  }),
   hideExplicit: z.boolean(),
   /** Oqim ("Mening to'lqinim"): boshlash va sozlash/yoqmadi huquqi (`oqim_access` + Premium). */
   oqimCanPlay: z.boolean(),
@@ -291,7 +321,10 @@ export const playerEntitlementsSchema = z.object({
 export type PlayerEntitlements = z.infer<typeof playerEntitlementsSchema>;
 
 /** `POST /downloads` — `X-Device-Id` sarlavhasi majburiy (litsenziya shu qurilmaga bog'lanadi). */
-export const createDownloadSchema = z.object({ trackId: uuid, quality: z.enum(AUDIO_QUALITIES).optional() });
+export const createDownloadSchema = z.object({
+  trackId: uuid,
+  quality: z.enum(AUDIO_QUALITIES).optional(),
+});
 export type CreateDownload = z.infer<typeof createDownloadSchema>;
 
 export const downloadLicenseSchema = z.object({
@@ -358,7 +391,10 @@ export const adImpressionSchema = z.object({
   skipped: z.boolean().default(false),
 });
 export const adClickSchema = z.object({ token: z.string().min(10).max(100) });
-export const adTrackResultSchema = z.object({ recorded: z.boolean(), clickUrl: z.string().nullable().optional() });
+export const adTrackResultSchema = z.object({
+  recorded: z.boolean(),
+  clickUrl: z.string().nullable().optional(),
+});
 
 // =====================================================================
 // Izohlar
@@ -390,20 +426,33 @@ export const pagedCommentsSchema = paginated(commentSchema);
 export const createCommentSchema = z.object({
   body: z.string().trim().min(1).max(2000),
   parentId: uuid.optional(),
-  timestampMs: z.number().int().min(0).max(24 * 3600_000).optional(),
+  timestampMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 3600_000)
+    .optional(),
   /** Artist nomidan yozish (foydalanuvchi shu artist kabineti a'zosi va artist trekda ishtirok etgan bo'lishi kerak). */
   asArtistId: uuid.optional(),
 });
 export type CreateComment = z.infer<typeof createCommentSchema>;
 
-export const reportSchema = z.object({ reason: z.enum(REPORT_REASONS), details: z.string().trim().max(2000).optional() });
+export const reportSchema = z.object({
+  reason: z.enum(REPORT_REASONS),
+  details: z.string().trim().max(2000).optional(),
+});
 export type ReportInput = z.infer<typeof reportSchema>;
 
 // =====================================================================
 // Ulashish
 // =====================================================================
 
-export const SHAREABLE_TYPES = ['track', 'album', 'playlist', 'artist'] as const satisfies readonly (typeof SHARE_TARGET_TYPES)[number][];
+export const SHAREABLE_TYPES = [
+  'track',
+  'album',
+  'playlist',
+  'artist',
+] as const satisfies readonly (typeof SHARE_TARGET_TYPES)[number][];
 export type ShareableType = (typeof SHAREABLE_TYPES)[number];
 
 /** Web (`zornavo.com`) OG teglar uchun ommaviy metama'lumot. */
@@ -431,10 +480,19 @@ export const createShareSchema = z.object({
 });
 export type CreateShare = z.infer<typeof createShareSchema>;
 
-export const shareLinkSchema = z.object({ shortCode: z.string(), url: z.string().url(), meta: shareMetaSchema });
+export const shareLinkSchema = z.object({
+  shortCode: z.string(),
+  url: z.string().url(),
+  meta: shareMetaSchema,
+});
 export type ShareLink = z.infer<typeof shareLinkSchema>;
 
-export const shortLinkResolveSchema = z.object({ targetType: z.enum(SHAREABLE_TYPES), targetId: uuid, path: z.string(), url: z.string().url() });
+export const shortLinkResolveSchema = z.object({
+  targetType: z.enum(SHAREABLE_TYPES),
+  targetId: uuid,
+  path: z.string(),
+  url: z.string().url(),
+});
 
 // =====================================================================
 // Bildirishnomalar
@@ -461,18 +519,27 @@ export const notificationListQuerySchema = listQuerySchema.extend({
     .transform((v) => v === '1' || v === 'true'),
 });
 export const unreadCountSchema = z.object({ unread: z.number().int() });
-export const markReadSchema = z.object({ ids: z.array(uuid).min(1).max(200) }).or(z.object({ all: z.literal(true) }));
+export const markReadSchema = z
+  .object({ ids: z.array(uuid).min(1).max(200) })
+  .or(z.object({ all: z.literal(true) }));
 export type MarkRead = z.infer<typeof markReadSchema>;
 
 /** Foydalanuvchi o'zgartira oladigan kanallar (ilova ichidagi inbox doim yoziladi). `system` turi o'chirilmaydi. */
-export const USER_NOTIFICATION_CHANNELS = ['push', 'email'] as const satisfies readonly (typeof NOTIFICATION_CHANNELS)[number][];
+export const USER_NOTIFICATION_CHANNELS = [
+  'push',
+  'email',
+] as const satisfies readonly (typeof NOTIFICATION_CHANNELS)[number][];
 export const notificationPreferenceSchema = z.object({
   type: z.enum(NOTIFICATION_TYPES),
   channel: z.enum(USER_NOTIFICATION_CHANNELS),
   enabled: z.boolean(),
 });
-export const notificationPreferencesSchema = z.object({ items: z.array(notificationPreferenceSchema) });
-export const updateNotificationPreferencesSchema = z.object({ items: z.array(notificationPreferenceSchema).min(1).max(100) });
+export const notificationPreferencesSchema = z.object({
+  items: z.array(notificationPreferenceSchema),
+});
+export const updateNotificationPreferencesSchema = z.object({
+  items: z.array(notificationPreferenceSchema).min(1).max(100),
+});
 export type NotificationPreferenceItem = z.infer<typeof notificationPreferenceSchema>;
 
 export const registerPushTokenSchema = z.object({
@@ -535,7 +602,6 @@ export type PrivacyJob = z.infer<typeof privacyJobSchema>;
 // Profil va maxfiylik
 // =====================================================================
 
-
 export const setAvatarSchema = z.object({ assetId: uuid });
 
 export const dataRequestSchema = z.object({
@@ -552,7 +618,9 @@ export const dataRequestSchema = z.object({
 });
 export type DataRequestView = z.infer<typeof dataRequestSchema>;
 export const dataRequestListSchema = z.object({ items: z.array(dataRequestSchema) });
-export const accountDeletionSchema = z.object({ reason: z.string().trim().max(1000).optional() }).default({});
+export const accountDeletionSchema = z
+  .object({ reason: z.string().trim().max(1000).optional() })
+  .default({});
 
 // =====================================================================
 // Kutubxona umumiy ko'rinishi

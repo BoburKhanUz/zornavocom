@@ -42,7 +42,11 @@ export function abPattern(secret: string, userId: string, segments: number): ('A
 }
 
 /** Sizib chiqqan yozuvdan olingan ketma-ketlikni nomzodlar bilan solishtirish (Hamming masofasi eng kichik). */
-export function matchPattern(secret: string, observed: ('A' | 'B' | null)[], candidates: string[]): { userId: string; mismatches: number } | null {
+export function matchPattern(
+  secret: string,
+  observed: ('A' | 'B' | null)[],
+  candidates: string[],
+): { userId: string; mismatches: number } | null {
   let best: { userId: string; mismatches: number } | null = null;
   for (const userId of candidates) {
     const p = abPattern(secret, userId, observed.length);

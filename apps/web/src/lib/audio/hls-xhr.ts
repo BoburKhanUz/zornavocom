@@ -10,7 +10,10 @@ export function isHlsKeyUrl(url: string, apiUrl: string): boolean {
   try {
     const u = new URL(url);
     const api = new URL(apiUrl);
-    return u.origin === api.origin && u.pathname.startsWith(`${api.pathname.replace(/\/$/, '')}/media/keys/`);
+    return (
+      u.origin === api.origin &&
+      u.pathname.startsWith(`${api.pathname.replace(/\/$/, '')}/media/keys/`)
+    );
   } catch {
     return false;
   }
@@ -21,7 +24,10 @@ export function isHlsKeyUrl(url: string, apiUrl: string): boolean {
  * Faqat API kalit so'roviga `x-zn-key-token` sarlavhasi qo'shiladi (CDN'ga hech qachon). Sarlavha qo'yish uchun
  * so'rov shu yerda ochiladi (hls.js `readyState === 0` bo'lsa o'zi ochmaydi).
  */
-export function hlsXhrSetup(apiUrl: string = getRuntimeConfig().apiUrl, keyToken?: () => string | null | undefined): (xhr: XMLHttpRequest, url: string) => void {
+export function hlsXhrSetup(
+  apiUrl: string = getRuntimeConfig().apiUrl,
+  keyToken?: () => string | null | undefined,
+): (xhr: XMLHttpRequest, url: string) => void {
   return (xhr, url) => {
     const isKey = isHlsKeyUrl(url, apiUrl);
     const token = isKey ? keyToken?.() : null;

@@ -50,7 +50,8 @@ const SPRING_ZETA = 0.5;
 const SPRING_OMEGA = (2 * Math.PI) / 0.3; // ~0.3 s tebranish davri
 const SPRING_WD = SPRING_OMEGA * Math.sqrt(1 - SPRING_ZETA * SPRING_ZETA);
 /** ʻ birinchi marta joyiga yetgan (tushgan) lahza — prujina 1 ni birinchi kesib o'tishi, intro boshidan ms. */
-export const TICK_LAND_MS = TICK_START + ((Math.PI - Math.atan2(SPRING_WD, SPRING_ZETA * SPRING_OMEGA)) / SPRING_WD) * 1000;
+export const TICK_LAND_MS =
+  TICK_START + ((Math.PI - Math.atan2(SPRING_WD, SPRING_ZETA * SPRING_OMEGA)) / SPRING_WD) * 1000;
 const SWEEP_START = 300;
 const SWEEP_DUR = 340;
 
@@ -138,17 +139,25 @@ export function splashLayout(width: number, height: number, reduced = false): Sp
 }
 
 // --- Qismlar -------------------------------------------------------------------------------------------------------
-function Letter({ part, index, clock, scale, rise }: { part: SplashPart; index: number; clock: SharedValue<number>; scale: number; rise: number }) {
+function Letter({
+  part,
+  index,
+  clock,
+  scale,
+  rise,
+}: {
+  part: SplashPart;
+  index: number;
+  clock: SharedValue<number>;
+  scale: number;
+  rise: number;
+}) {
   const style = useAnimatedStyle(() => {
     const p = easeOutCubic(seg(clock.value, LETTER_START + index * LETTER_STAGGER, LETTER_DUR));
     return { opacity: clamp01(p * 1.6), transform: [{ translateY: (1 - p) * rise }] };
   });
   return (
-    <Animated.Image
-      source={part.source}
-      style={[partStyle(part, scale), style]}
-      fadeDuration={0}
-    />
+    <Animated.Image source={part.source} style={[partStyle(part, scale), style]} fadeDuration={0} />
   );
 }
 
@@ -159,11 +168,7 @@ function Tick({ clock, scale, drop }: { clock: SharedValue<number>; scale: numbe
     return { opacity: clamp01(ms / 120), transform: [{ translateY: -drop * (1 - spring(ms)) }] };
   });
   return (
-    <Animated.Image
-      source={part.source}
-      style={[partStyle(part, scale), style]}
-      fadeDuration={0}
-    />
+    <Animated.Image source={part.source} style={[partStyle(part, scale), style]} fadeDuration={0} />
   );
 }
 
@@ -177,7 +182,15 @@ const SWEEP_LAYERS = [1, 0.9, 0.8, 0.7, 0.61, 0.52, 0.43, 0.35, 0.27, 0.2, 0.13,
  * Play uchburchagidan o'tadigan nur: vertikal "deraza" (overflow: hidden) ichida Play'ning oq silueti; deraza
  * chapdan o'ngga suriladi, siluet esa teskari suriladi (joyida qoladi). Bir nechta ichma-ich deraza — yumshoq chet.
  */
-function SweepBand({ clock, width, alpha }: { clock: SharedValue<number>; width: number; alpha: number }) {
+function SweepBand({
+  clock,
+  width,
+  alpha,
+}: {
+  clock: SharedValue<number>;
+  width: number;
+  alpha: number;
+}) {
   const outer = useAnimatedStyle(() => {
     const p = easeInOutSine(seg(clock.value, SWEEP_START, SWEEP_DUR));
     const left = PLAY_X0 - BAND_W / 2 + (PLAY_X1 - PLAY_X0 + BAND_W) * p - width / 2;
@@ -190,7 +203,11 @@ function SweepBand({ clock, width, alpha }: { clock: SharedValue<number>; width:
   });
   return (
     <Animated.View style={[styles.band, { width }, outer]}>
-      <Animated.Image source={splashMark.play} style={[styles.canvas, { opacity: alpha }, inner]} fadeDuration={0} />
+      <Animated.Image
+        source={splashMark.play}
+        style={[styles.canvas, { opacity: alpha }, inner]}
+        fadeDuration={0}
+      />
     </Animated.View>
   );
 }
@@ -268,7 +285,8 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   useAnimatedReaction(
     () => clock.value,
     (now, prev) => {
-      if (reduced || skipped.value || prev === null || prev >= TICK_LAND_MS || now < TICK_LAND_MS) return;
+      if (reduced || skipped.value || prev === null || prev >= TICK_LAND_MS || now < TICK_LAND_MS)
+        return;
       runOnJS(landTick)();
     },
     [reduced, landTick],
@@ -293,14 +311,19 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
   }));
   const markStyle = useAnimatedStyle(() => {
     const p = easeInOutCubic(seg(clock.value, 250, 400));
-    return { transform: [{ translateY: -L.markShift * p }, { scale: 1 - (1 - MARK_END_SCALE) * p }] };
+    return {
+      transform: [{ translateY: -L.markShift * p }, { scale: 1 - (1 - MARK_END_SCALE) * p }],
+    };
   });
-  const glowStyle = useAnimatedStyle(() => ({ opacity: reduced ? 0.8 * wordIn.value : 0.8 * easeOutCubic(seg(clock.value, 0, 250)) }));
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: reduced ? 0.8 * wordIn.value : 0.8 * easeOutCubic(seg(clock.value, 0, 250)),
+  }));
   const wordStyle = useAnimatedStyle(() => ({ opacity: wordIn.value }));
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
-    if (width > 0 && height > 0 && (width !== size.width || height !== size.height)) setSize({ width, height });
+    if (width > 0 && height > 0 && (width !== size.width || height !== size.height))
+      setSize({ width, height });
   };
 
   const C = SPLASH_IMAGE_DP;
@@ -321,10 +344,25 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
         <Animated.View style={[styles.canvas, { left: L.markLeft, top: L.markTop }, markStyle]}>
           <Animated.Image
             source={splashMark.glow}
-            style={[{ position: 'absolute', width: glow, height: glow, left: (C - glow) / 2, top: (C - glow) / 2 }, glowStyle]}
+            style={[
+              {
+                position: 'absolute',
+                width: glow,
+                height: glow,
+                left: (C - glow) / 2,
+                top: (C - glow) / 2,
+              },
+              glowStyle,
+            ]}
             fadeDuration={0}
           />
-          <Image testID="animated-splash-mark" source={splashMark.source} style={styles.canvas} onLoad={start} fadeDuration={0} />
+          <Image
+            testID="animated-splash-mark"
+            source={splashMark.source}
+            style={styles.canvas}
+            onLoad={start}
+            fadeDuration={0}
+          />
           {reduced ? null : (
             <>
               {SWEEP_LAYERS.map((k) => (
@@ -335,17 +373,42 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
         </Animated.View>
         <Animated.View
           testID="animated-splash-wordmark"
-          style={[{ position: 'absolute', left: L.wordLeft, top: L.wordTop, width: L.wordWidth, height: wordHeight }, wordStyle]}
+          style={[
+            {
+              position: 'absolute',
+              left: L.wordLeft,
+              top: L.wordTop,
+              width: L.wordWidth,
+              height: wordHeight,
+            },
+            wordStyle,
+          ]}
         >
           {splashWordmark.letters.map((part, i) =>
             reduced ? (
-              <Image key={i} source={part.source} style={partStyle(part, L.wordScale)} fadeDuration={0} />
+              <Image
+                key={i}
+                source={part.source}
+                style={partStyle(part, L.wordScale)}
+                fadeDuration={0}
+              />
             ) : (
-              <Letter key={i} part={part} index={i} clock={clock} scale={L.wordScale} rise={wordHeight * 0.35} />
+              <Letter
+                key={i}
+                part={part}
+                index={i}
+                clock={clock}
+                scale={L.wordScale}
+                rise={wordHeight * 0.35}
+              />
             ),
           )}
           {reduced ? (
-            <Image source={splashWordmark.tick.source} style={partStyle(splashWordmark.tick, L.wordScale)} fadeDuration={0} />
+            <Image
+              source={splashWordmark.tick.source}
+              style={partStyle(splashWordmark.tick, L.wordScale)}
+              fadeDuration={0}
+            />
           ) : (
             <Tick clock={clock} scale={L.wordScale} drop={wordHeight * 0.45} />
           )}
@@ -356,11 +419,23 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
 }
 
 function partStyle(part: SplashPart, scale: number) {
-  return { position: 'absolute' as const, left: part.x * scale, top: part.y * scale, width: part.w * scale, height: part.h * scale };
+  return {
+    position: 'absolute' as const,
+    left: part.x * scale,
+    top: part.y * scale,
+    width: part.w * scale,
+    height: part.h * scale,
+  };
 }
 
 const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
-  canvas: { position: 'absolute', left: 0, top: 0, width: SPLASH_IMAGE_DP, height: SPLASH_IMAGE_DP },
+  canvas: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: SPLASH_IMAGE_DP,
+    height: SPLASH_IMAGE_DP,
+  },
   band: { position: 'absolute', left: 0, top: 0, height: SPLASH_IMAGE_DP, overflow: 'hidden' },
 });

@@ -17,9 +17,16 @@ export function MfaModal() {
   const cancelMfa = useAuth((s) => s.cancelMfa);
   const loginOpen = useUi((s) => s.loginOpen);
   return (
-    <Modal open={pending && !loginOpen} onClose={() => void cancelMfa()} title={t('title')} description={t('subtitle')}>
+    <Modal
+      open={pending && !loginOpen}
+      onClose={() => void cancelMfa()}
+      title={t('title')}
+      description={t('subtitle')}
+    >
       <div className="mt-6">
-        <MfaChallenge onDone={(s) => toast({ message: t('success', { name: s.user.displayName }) })} />
+        <MfaChallenge
+          onDone={(s) => toast({ message: t('success', { name: s.user.displayName }) })}
+        />
       </div>
     </Modal>
   );

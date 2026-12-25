@@ -44,13 +44,23 @@ function memoryStorage(): StateStorage & { data: Map<string, string> } {
 let uuidSeq = 0;
 const uuid = () => `00000000-0000-4000-8000-${(++uuidSeq).toString(16).padStart(12, '0')}`;
 
-const item = (t: typeof T1, key: string, url = 'https://cdn.test/a.m3u8'): QueueItem => ({ ...t, key, url });
+const item = (t: typeof T1, key: string, url = 'https://cdn.test/a.m3u8'): QueueItem => ({
+  ...t,
+  key,
+  url,
+});
 
 describe('play tracker (shared)', () => {
   it('counts only time actually played, caps at track duration and sends occurredAt of the first play', () => {
     let now = 1_000_000;
     const events: ClientQueuedPlay[] = [];
-    const tr = createPlayTracker({ now: () => now, uuid, platform: 'ios', appVersion: '1.2.3', onEvent: (e) => events.push(e) });
+    const tr = createPlayTracker({
+      now: () => now,
+      uuid,
+      platform: 'ios',
+      appVersion: '1.2.3',
+      onEvent: (e) => events.push(e),
+    });
     tr.begin({ key: 'k1', trackId: T1.id, durationSec: 100, source: 'album' });
     now += 5000; // pauzada — hisoblanmaydi
     tr.setPlaying(true);
@@ -64,7 +74,15 @@ describe('play tracker (shared)', () => {
     expect(events).toHaveLength(1);
     const e = events[0]!;
     expect(clientQueuedPlaySchema.parse(e)).toBeTruthy();
-    expect(e).toMatchObject({ trackId: T1.id, durationListenedMs: 35_000, skipped: true, source: 'album', platform: 'ios', appVersion: '1.2.3', isOffline: false });
+    expect(e).toMatchObject({
+      trackId: T1.id,
+      durationListenedMs: 35_000,
+      skipped: true,
+      source: 'album',
+      platform: 'ios',
+      appVersion: '1.2.3',
+      isOffline: false,
+    });
     expect(e.occurredAt).toBe(new Date(startedAt).toISOString());
   });
 
@@ -79,7 +97,12 @@ describe('play tracker (shared)', () => {
     now += 400;
     tr.end('skipped');
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ trackId: T1.id, skipped: false, source: 'other', durationListenedMs: 58_000 });
+    expect(events[0]).toMatchObject({
+      trackId: T1.id,
+      skipped: false,
+      source: 'other',
+      durationListenedMs: 58_000,
+    });
   });
 
   it('repeat-one loop starts a new session (no over-long event that the server would flag)', () => {
@@ -124,7 +147,11 @@ describe('play outbox (shared)', () => {
   });
   const mem = () => {
     let list: ClientQueuedPlay[] = [];
-    return { load: async () => list, save: async (l: ClientQueuedPlay[]) => void (list = l), get: () => list };
+    return {
+      load: async () => list,
+      save: async (l: ClientQueuedPlay[]) => void (list = l),
+      get: () => list,
+    };
   };
 
   it('keeps events on network error and sends them idempotently once online', async () => {
@@ -138,7 +165,14 @@ describe('play outbox (shared)', () => {
         sent.push(events.map((e) => e.clientEventId));
         return { accepted: events.length, duplicates: 0, counted: events.length, rejected: [] };
       },
-      classifyError: (e) => (e instanceof ApiError && e.statusCode >= 400 && e.statusCode < 500 && e.statusCode !== 429 && e.statusCode !== 401 ? 'drop' : 'retry'),
+      classifyError: (e) =>
+        e instanceof ApiError &&
+        e.statusCode >= 400 &&
+        e.statusCode < 500 &&
+        e.statusCode !== 429 &&
+        e.statusCode !== 401
+          ? 'drop'
+          : 'retry',
     });
     await box.enqueue(ev(uuid()));
     await box.enqueue(ev(uuid()));
@@ -164,7 +198,15 @@ describe('play outbox (shared)', () => {
       send: async (events) => {
         batches.push(events.length);
         if (mode === 'bad') throw new ApiError(400, 'VALIDATION_ERROR', 'bad');
-        return { accepted: events.length - 1, duplicates: 0, counted: 0, rejected: mode === 'reject' ? [{ index: 0, clientEventId: events[0]!.clientEventId, code: 'TRACK_NOT_FOUND' }] : [] };
+        return {
+          accepted: events.length - 1,
+          duplicates: 0,
+          counted: 0,
+          rejected:
+            mode === 'reject'
+              ? [{ index: 0, clientEventId: events[0]!.clientEventId, code: 'TRACK_NOT_FOUND' }]
+              : [],
+        };
       },
       classifyError: (e) => (e instanceof ApiError && e.statusCode === 400 ? 'drop' : 'retry'),
     });
@@ -229,11 +271,24 @@ describe('mobile play reporter', () => {
       rep.onPlayerState(s, prev);
       prev = s;
     };
-    push(state({ queue: q, index: 0, status: 'playing', playSource: 'album', source: 'Albom', lastTransition: 'jump' }));
+    push(
+      state({
+        queue: q,
+        index: 0,
+        status: 'playing',
+        playSource: 'album',
+        source: 'Albom',
+        lastTransition: 'jump',
+      }),
+    );
     now += 12_000;
-    push(state({ queue: q, index: 1, status: 'playing', playSource: 'album', lastTransition: 'skip' }));
+    push(
+      state({ queue: q, index: 1, status: 'playing', playSource: 'album', lastTransition: 'skip' }),
+    );
     now += T2.durationSec * 1000;
-    push(state({ queue: q, index: 1, status: 'ended', playSource: 'album', lastTransition: 'skip' }));
+    push(
+      state({ queue: q, index: 1, status: 'ended', playSource: 'album', lastTransition: 'skip' }),
+    );
     await new Promise((r) => setTimeout(r, 0));
     await rep.flush();
     expect(await rep.pending()).toBe(2);
@@ -241,7 +296,13 @@ describe('mobile play reporter', () => {
     await rep.flush();
     const all = sent.flat();
     expect(all).toHaveLength(2);
-    expect(all[0]).toMatchObject({ trackId: T1.id, skipped: true, durationListenedMs: 12_000, platform: 'android', isOffline: false });
+    expect(all[0]).toMatchObject({
+      trackId: T1.id,
+      skipped: true,
+      durationListenedMs: 12_000,
+      platform: 'android',
+      isOffline: false,
+    });
     expect(all[1]).toMatchObject({ trackId: T2.id, skipped: false, isOffline: true });
     expect(await rep.pending()).toBe(0);
     // Boshqa foydalanuvchining navbati alohida.
@@ -289,7 +350,22 @@ describe('mobile play reporter', () => {
 describe('skip limit', () => {
   const engine = (): PlayerEngine => {
     const noop = async () => undefined;
-    return { setup: noop, setQueue: noop, rebuildAround: noop, add: noop, remove: noop, move: noop, replace: noop, skipTo: noop, play: noop, pause: noop, seekTo: noop, setRepeat: noop, reset: noop, subscribe: () => () => undefined };
+    return {
+      setup: noop,
+      setQueue: noop,
+      rebuildAround: noop,
+      add: noop,
+      remove: noop,
+      move: noop,
+      replace: noop,
+      skipTo: noop,
+      play: noop,
+      pause: noop,
+      seekTo: noop,
+      setRepeat: noop,
+      reset: noop,
+      subscribe: () => () => undefined,
+    };
   };
   const tracks = TRACKS.slice(0, 4).map((t) => ({ ...t, url: `https://cdn.test/${t.id}` }));
 
@@ -298,7 +374,8 @@ describe('skip limit', () => {
     let deny = false;
     const authorize = createSkipAuthorizer(async (id, o) => {
       asked.push(`${id}:${o.skip}`);
-      if (deny) throw new ApiError(429, 'SKIP_LIMIT_REACHED', 'limit', { retryAfterSec: 600, limit: 6 });
+      if (deny)
+        throw new ApiError(429, 'SKIP_LIMIT_REACHED', 'limit', { retryAfterSec: 600, limit: 6 });
     });
     const store = createPlayerStore({ engine: engine(), authorizeSkip: authorize });
     await store.getState().playQueue(tracks, 0);
@@ -326,7 +403,11 @@ describe('skip limit', () => {
   it('local limit blocks before asking the server', async () => {
     let asked = 0;
     let now = 0;
-    const store = createPlayerStore({ engine: engine(), now: () => now, authorizeSkip: async () => (asked++, { ok: true }) });
+    const store = createPlayerStore({
+      engine: engine(),
+      now: () => now,
+      authorizeSkip: async () => (asked++, { ok: true }),
+    });
     store.getState().setSkipLimit(1);
     await store.getState().playQueue(tracks, 0);
     expect(await store.getState().next({ userInitiated: true })).toBe(true);
@@ -345,7 +426,11 @@ describe('client config contracts', () => {
     expect(resolveListenerFlag(null, 'listener.lyrics')).toBe(true);
   });
   it('public settings tolerate missing / malformed keys', () => {
-    const s = clientPublicSettingsSchema.parse({ free_skip_limit_per_hour: 'x', maintenance_mode: { enabled: true, message: { ru: 'Работы' } }, extra: 1 });
+    const s = clientPublicSettingsSchema.parse({
+      free_skip_limit_per_hour: 'x',
+      maintenance_mode: { enabled: true, message: { ru: 'Работы' } },
+      extra: 1,
+    });
     expect(s.free_skip_limit_per_hour).toBe(0);
     expect(s.min_play_seconds).toBe(30);
     expect(maintenanceMessage(s, 'ru')).toBe('Работы');
@@ -354,43 +439,85 @@ describe('client config contracts', () => {
   });
   it('app update decision', () => {
     expect(appUpdateState(null)).toBe('none');
-    expect(appUpdateState({ updateRequired: true, updateAvailable: true, forceUpdate: false })).toBe('force');
-    expect(appUpdateState({ updateRequired: false, updateAvailable: true, forceUpdate: true })).toBe('force');
-    expect(appUpdateState({ updateRequired: false, updateAvailable: true, forceUpdate: false })).toBe('soft');
-    expect(appUpdateState({ updateRequired: false, updateAvailable: false, forceUpdate: true })).toBe('none');
+    expect(
+      appUpdateState({ updateRequired: true, updateAvailable: true, forceUpdate: false }),
+    ).toBe('force');
+    expect(
+      appUpdateState({ updateRequired: false, updateAvailable: true, forceUpdate: true }),
+    ).toBe('force');
+    expect(
+      appUpdateState({ updateRequired: false, updateAvailable: true, forceUpdate: false }),
+    ).toBe('soft');
+    expect(
+      appUpdateState({ updateRequired: false, updateAvailable: false, forceUpdate: true }),
+    ).toBe('none');
   });
 });
 
 describe('mock API (listener routes) speaks the real contracts', () => {
   const tokens = (): TokenStore => {
     let v: StoredTokens | null = null;
-    return { get: async () => v, set: async (t) => void (v = t), clear: async () => void (v = null) };
+    return {
+      get: async () => v,
+      set: async (t) => void (v = t),
+      clear: async () => void (v = null),
+    };
   };
 
   it('charts, genre, moods, flags, settings, app-version, plays → history, skip limit', async () => {
-    const srv = createMockServer({ listener: { skipLimit: 2, appUpdate: 'force', flagsOff: ['listener.moods'] } });
+    const srv = createMockServer({
+      listener: { skipLimit: 2, appUpdate: 'force', flagsOff: ['listener.moods'] },
+    });
     const c = createApiClient({ transport: srv.transport, tokenStore: tokens() });
-    const login = (await c.post('/auth/phone/verify', { phone: '+998901234567', code: '123456' })) as { tokens: { accessToken: string; refreshToken: string; expiresIn: number } };
+    const login = (await c.post('/auth/phone/verify', {
+      phone: '+998901234567',
+      code: '123456',
+    })) as { tokens: { accessToken: string; refreshToken: string; expiresIn: number } };
     await c.setTokens(login.tokens);
 
     expect(clientChartSchema.parse(await c.get('/charts/weekly')).items.length).toBeGreaterThan(5);
-    expect(clientGenreDetailSchema.parse(await c.get('/genres/milliy-pop')).topTracks.length).toBeGreaterThan(0);
+    expect(
+      clientGenreDetailSchema.parse(await c.get('/genres/milliy-pop')).topTracks.length,
+    ).toBeGreaterThan(0);
     const moods = (await c.get('/moods')) as { id: string }[];
-    expect(clientMoodDetailSchema.parse(await c.get(`/moods/${moods[0]!.id}`)).tracks.length).toBeGreaterThan(0);
+    expect(
+      clientMoodDetailSchema.parse(await c.get(`/moods/${moods[0]!.id}`)).tracks.length,
+    ).toBeGreaterThan(0);
     expect(clientFlagsSchema.parse(await c.get('/flags')).flags['listener.moods']).toBe(false);
-    expect(clientPublicSettingsSchema.parse(await c.get('/settings/public')).free_skip_limit_per_hour).toBe(2);
-    expect(appUpdateState((await c.get('/app-version?platform=ios&version=0.1.0')) as never)).toBe('force');
+    expect(
+      clientPublicSettingsSchema.parse(await c.get('/settings/public')).free_skip_limit_per_hour,
+    ).toBe(2);
+    expect(appUpdateState((await c.get('/app-version?platform=ios&version=0.1.0')) as never)).toBe(
+      'force',
+    );
 
-    const e = { clientEventId: uuid(), trackId: T1.id, occurredAt: new Date().toISOString(), durationListenedMs: 40_000, source: 'other', skipped: false, isOffline: false };
-    expect(await c.post('/plays', { events: [e, e] }, { auth: 'required' })).toMatchObject({ accepted: 1, duplicates: 1 });
-    const hist = (await c.get('/me/history', { auth: 'required' })) as { items: { track: { id: string } }[] };
+    const e = {
+      clientEventId: uuid(),
+      trackId: T1.id,
+      occurredAt: new Date().toISOString(),
+      durationListenedMs: 40_000,
+      source: 'other',
+      skipped: false,
+      isOffline: false,
+    };
+    expect(await c.post('/plays', { events: [e, e] }, { auth: 'required' })).toMatchObject({
+      accepted: 1,
+      duplicates: 1,
+    });
+    const hist = (await c.get('/me/history', { auth: 'required' })) as {
+      items: { track: { id: string } }[];
+    };
     expect(hist.items[0]!.track.id).toBe(T1.id);
     await c.del('/me/history', { auth: 'required' });
-    expect(((await c.get('/me/history', { auth: 'required' })) as { items: unknown[] }).items).toEqual([]);
+    expect(
+      ((await c.get('/me/history', { auth: 'required' })) as { items: unknown[] }).items,
+    ).toEqual([]);
 
     await c.get(`/tracks/${T1.id}/stream?skip=1`, { auth: 'required' });
     await c.get(`/tracks/${T1.id}/stream?skip=1`, { auth: 'required' });
-    await expect(c.get(`/tracks/${T1.id}/stream?skip=1`, { auth: 'required' })).rejects.toMatchObject({ code: 'SKIP_LIMIT_REACHED', statusCode: 429 });
+    await expect(
+      c.get(`/tracks/${T1.id}/stream?skip=1`, { auth: 'required' }),
+    ).rejects.toMatchObject({ code: 'SKIP_LIMIT_REACHED', statusCode: 429 });
     // Oddiy (skip emas) so'rov limitga bog'liq emas.
     await expect(c.get(`/tracks/${T1.id}/stream`, { auth: 'required' })).resolves.toBeTruthy();
   });
@@ -398,7 +525,23 @@ describe('mock API (listener routes) speaks the real contracts', () => {
 
 describe('listener i18n namespace', () => {
   it('all 4 locales have the same keys and params; Cyrillic has no Latin Uzbek', () => {
-    const issues = compareCatalogs(lUzLatn, { 'uz-Cyrl': lUzCyrl, ru: lRu, en: lEn }, { i18nextPlurals: true, allowLatin: ['Premium', 'ZoʻrNavo', 'App Store', 'Google Play', 'App', 'Store', 'Google', 'Play'] });
+    const issues = compareCatalogs(
+      lUzLatn,
+      { 'uz-Cyrl': lUzCyrl, ru: lRu, en: lEn },
+      {
+        i18nextPlurals: true,
+        allowLatin: [
+          'Premium',
+          'ZoʻrNavo',
+          'App Store',
+          'Google Play',
+          'App',
+          'Store',
+          'Google',
+          'Play',
+        ],
+      },
+    );
     expect(issues).toEqual([]);
   });
 });

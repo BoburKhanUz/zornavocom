@@ -7,7 +7,12 @@ import { I18nProvider } from '../i18n/provider';
 import type { Messages } from '../i18n/core';
 import { StepUpForm } from './step-up-form';
 
-const dictionaries = { 'uz-Latn': commonUz, 'uz-Cyrl': translitMessages(commonUz), ru: commonRu, en: commonEn } as unknown as Record<Locale, Messages>;
+const dictionaries = {
+  'uz-Latn': commonUz,
+  'uz-Cyrl': translitMessages(commonUz),
+  ru: commonRu,
+  en: commonEn,
+} as unknown as Record<Locale, Messages>;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;');
 const render = (locale: Locale, props: Partial<Parameters<typeof StepUpForm>[0]> = {}) =>
   renderToStaticMarkup(
@@ -35,7 +40,11 @@ describe('StepUpForm: tiklash kodi bilan tasdiqlash (4 tilda)', () => {
       expect(code).toContain(esc(d.stepUp.useRecovery));
       expect(code).not.toContain('data-testid="step-up-recovery"');
 
-      const recovery = render(locale, { canUseRecovery: true, mode: 'recovery', error: d.stepUp.recoveryFailed });
+      const recovery = render(locale, {
+        canUseRecovery: true,
+        mode: 'recovery',
+        error: d.stepUp.recoveryFailed,
+      });
       expect(recovery).toContain('data-testid="step-up-recovery"');
       expect(recovery).toContain('placeholder="abcd-efgh"');
       expect(recovery).toContain(esc(d.mfaRecovery.recoveryLabel));
@@ -46,7 +55,9 @@ describe('StepUpForm: tiklash kodi bilan tasdiqlash (4 tilda)', () => {
   }
 
   it('SMS usuli: qaytish havolasi SMS kod haqida', () => {
-    expect(render('uz-Latn', { method: 'sms', canUseRecovery: true, mode: 'recovery' })).toContain(esc(commonUz.stepUp.useSms));
+    expect(render('uz-Latn', { method: 'sms', canUseRecovery: true, mode: 'recovery' })).toContain(
+      esc(commonUz.stepUp.useSms),
+    );
   });
 
   it("2FA yo'q (verifyRecovery berilmagan) — havola ham, zaxira maydoni ham yo'q (recovery rejimi e'tiborsiz)", () => {
@@ -57,6 +68,8 @@ describe('StepUpForm: tiklash kodi bilan tasdiqlash (4 tilda)', () => {
 
   it('namuna rejim: rejimga mos maslahat', () => {
     expect(render('en', { mock: true })).toContain(esc(commonEn.stepUp.mockHint));
-    expect(render('en', { mock: true, canUseRecovery: true, mode: 'recovery' })).toContain(esc(commonEn.stepUp.mockHintRecovery));
+    expect(render('en', { mock: true, canUseRecovery: true, mode: 'recovery' })).toContain(
+      esc(commonEn.stepUp.mockHintRecovery),
+    );
   });
 });

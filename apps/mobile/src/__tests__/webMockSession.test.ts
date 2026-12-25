@@ -3,21 +3,38 @@ import { loginResponseSchema } from '@/api';
 import { createApiClient, type StoredTokens } from '@/api/client';
 import { MOCK_OTP_CODE } from '@/api/mock/data';
 import { createMockServer } from '@/api/mock/server';
-import { createWebSecureStorage, MOCK_STORAGE_PREFIX, type KeyValueWebStorage } from '@/lib/secure/secureStorage.web';
+import {
+  createWebSecureStorage,
+  MOCK_STORAGE_PREFIX,
+  type KeyValueWebStorage,
+} from '@/lib/secure/secureStorage.web';
 
 /** W21: web'da mock login sahifa yangilanganda (yangi JS konteksti) saqlanishi. */
 function fakeSessionStorage(): KeyValueWebStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
 }
 
 /** "Sahifa": yangi mock server + yangi klient, faqat sessionStorage umumiy. */
 function boot(storage: KeyValueWebStorage) {
-  const server = createMockServer({ persistence: { load: () => storage.getItem('zornavo.mock.server'), save: (v) => storage.setItem('zornavo.mock.server', v) } });
+  const server = createMockServer({
+    persistence: {
+      load: () => storage.getItem('zornavo.mock.server'),
+      save: (v) => storage.setItem('zornavo.mock.server', v),
+    },
+  });
   const secure = createWebSecureStorage(storage);
   let cache: StoredTokens | null | undefined;
   const tokenStore = {
-    get: async () => (cache !== undefined ? cache : (cache = JSON.parse((await secure.get('tokens')) ?? 'null') as StoredTokens | null)),
+    get: async () =>
+      cache !== undefined
+        ? cache
+        : (cache = JSON.parse((await secure.get('tokens')) ?? 'null') as StoredTokens | null),
     set: async (t: StoredTokens | null) => {
       cache = t;
       if (t) await secure.set('tokens', JSON.stringify(t));
@@ -32,7 +49,11 @@ describe('web mock sessiyasi', () => {
     const storage = fakeSessionStorage();
     const page1 = boot(storage);
     await page1.post('/auth/phone/request', { phone: '+998901234567' }, { auth: 'none' });
-    const res = await page1.post('/auth/phone/verify', { phone: '+998901234567', code: MOCK_OTP_CODE }, { auth: 'none', schema: loginResponseSchema });
+    const res = await page1.post(
+      '/auth/phone/verify',
+      { phone: '+998901234567', code: MOCK_OTP_CODE },
+      { auth: 'none', schema: loginResponseSchema },
+    );
     await page1.setTokens(res as never);
     const me1 = await page1.get('/me', { auth: 'required', schema: userMeSchema });
 
@@ -42,7 +63,7 @@ describe('web mock sessiyasi', () => {
     expect(me2.phone).toBe(me1.phone);
   });
 
-  it('haqiqiy rejimda (persistent yo\'q) faqat xotirada — hech narsa saqlanmaydi', async () => {
+  it("haqiqiy rejimda (persistent yo'q) faqat xotirada — hech narsa saqlanmaydi", async () => {
     const storage = fakeSessionStorage();
     const mem = createWebSecureStorage(null);
     await mem.set('tokens', 'x');

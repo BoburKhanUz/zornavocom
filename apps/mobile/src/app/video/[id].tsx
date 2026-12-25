@@ -29,12 +29,34 @@ function Info({ v }: { v: VideoDetail }) {
       <View style={styles.row}>
         {v.explicit ? <ExplicitBadge /> : null}
         <Text variant="caption" numberOfLines={1} style={styles.flex}>
-          {[joinArtists(v.artists), t('media.views', { count: formatCount(v.viewCount, i18n.language) }), v.publishedAt?.slice(0, 4)].filter(Boolean).join(' · ')}
+          {[
+            joinArtists(v.artists),
+            t('media.views', { count: formatCount(v.viewCount, i18n.language) }),
+            v.publishedAt?.slice(0, 4),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
       </View>
       <View style={styles.actions}>
-        {v.track ? <Button title={t('media.openTrack')} icon="musical-notes-outline" kind="secondary" size="sm" onPress={() => router.push(`/track/${v.track!.id}`)} /> : null}
-        {v.artists[0] ? <Button title={v.artists[0].name} icon="person-outline" kind="ghost" size="sm" onPress={() => router.push(`/artist/${v.artists[0]!.id}`)} /> : null}
+        {v.track ? (
+          <Button
+            title={t('media.openTrack')}
+            icon="musical-notes-outline"
+            kind="secondary"
+            size="sm"
+            onPress={() => router.push(`/track/${v.track!.id}`)}
+          />
+        ) : null}
+        {v.artists[0] ? (
+          <Button
+            title={v.artists[0].name}
+            icon="person-outline"
+            kind="ghost"
+            size="sm"
+            onPress={() => router.push(`/artist/${v.artists[0]!.id}`)}
+          />
+        ) : null}
       </View>
       {v.description ? (
         <>
@@ -63,16 +85,28 @@ export default function VideoScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
-  const q = useQuery({ queryKey: ['video', id], queryFn: () => api.videos.get(id), enabled: Boolean(id) });
+  const q = useQuery({
+    queryKey: ['video', id],
+    queryFn: () => api.videos.get(id),
+    enabled: Boolean(id),
+  });
   const artistId = q.data?.artists[0]?.id;
-  const more = useQuery({ queryKey: ['artist', artistId, 'videos'], queryFn: () => api.videos.forArtist(artistId!), enabled: Boolean(artistId) });
+  const more = useQuery({
+    queryKey: ['artist', artistId, 'videos'],
+    queryFn: () => api.videos.forArtist(artistId!),
+    enabled: Boolean(artistId),
+  });
   const others = (more.data ?? []).filter((v) => v.id !== q.data?.id);
 
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.top}>
-        <IconButton icon="chevron-back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconButton
+          icon="chevron-back"
+          label={t('common.back')}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
         <Text variant="overline" style={styles.topTitle}>
           {t('media.video')}
         </Text>

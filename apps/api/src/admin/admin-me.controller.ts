@@ -22,7 +22,13 @@ export class AdminMeController {
   async me(@CurrentUser() user: AuthUser): Promise<AdminMe> {
     const u = await this.prisma.user.findFirst({
       where: { id: user.id, deletedAt: null },
-      select: { id: true, displayName: true, email: true, mfaEnabled: true, adminRoleAssignments: { select: { adminRole: { select: { code: true } } } } },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        mfaEnabled: true,
+        adminRoleAssignments: { select: { adminRole: { select: { code: true } } } },
+      },
     });
     if (!u) throw Errors.unauthorized();
     const set = await this.permissions.load(user.id);

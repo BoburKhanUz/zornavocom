@@ -15,7 +15,11 @@ type RpcResult = { result: unknown } | { error: PaymeError };
 const ok = (result: unknown): RpcResult => ({ result });
 const fail = (code: number, data?: string): RpcResult => ({ error: new PaymeError(code, data) });
 
-const rpcSchema = z.object({ method: z.string().min(1).max(64), params: z.record(z.string(), z.unknown()).default({}), id: z.union([z.number(), z.string()]).nullable().optional() });
+const rpcSchema = z.object({
+  method: z.string().min(1).max(64),
+  params: z.record(z.string(), z.unknown()).default({}),
+  id: z.union([z.number(), z.string()]).nullable().optional(),
+});
 const amountSchema = z.number().int().positive();
 const txIdSchema = z.string().min(1).max(255);
 const timeSchema = z.number().int().nonnegative();
@@ -59,17 +63,24 @@ export class PaymeMerchantService {
   }
 
   /** Butun JSON-RPC so'rovini qayta ishlash. `parsed` — null bo'lsa JSON xato. */
-  async handle(parsed: unknown, authorized: boolean): Promise<{ id: unknown; result?: unknown; error?: ReturnType<PaymeError['toJSON']> }> {
+  async handle(
+    parsed: unknown,
+    authorized: boolean,
+  ): Promise<{ id: unknown; result?: unknown; error?: ReturnType<PaymeError['toJSON']> }> {
     const req = rpcSchema.safeParse(parsed);
-    const id = parsed && typeof parsed === 'object' && 'id' in parsed ? (parsed as { id: unknown }).id : null;
-    if (!authorized) return { id, error: new PaymeError(PAYME_ERRORS.INSUFFICIENT_PRIVILEGE).toJSON() };
+    const id =
+      parsed && typeof parsed === 'object' && 'id' in parsed
+        ? (parsed as { id: unknown }).id
+        : null;
+    if (!authorized)
+      return { id, error: new PaymeError(PAYME_ERRORS.INSUFFICIENT_PRIVILEGE).toJSON() };
     if (parsed === null) return { id: null, error: new PaymeError(PAYME_ERRORS.PARSE).toJSON() };
     if (!req.success) return { id, error: new PaymeError(PAYME_ERRORS.INVALID_REQUEST).toJSON() };
     let out: RpcResult;
     try {
       out = await this.dispatch(req.data.method, req.data.params);
     } catch (err) {
-      this.logger.error({ err, method: req.data.method }, 'Payme so\'rovi xatosi');
+      this.logger.error({ err, method: req.data.method }, "Payme so'rovi xatosi");
       out = fail(PAYME_ERRORS.SYSTEM);
     }
     return 'error' in out ? { id, error: out.error.toJSON() } : { id, result: out.result };
@@ -102,19 +113,34 @@ export class PaymeMerchantService {
   }
 
   private reasonToError(reason: NotPayableReason): RpcResult {
-    return reason === 'not_found' ? fail(PAYME_ERRORS.ORDER_NOT_FOUND, this.field) : fail(PAYME_ERRORS.ORDER_NOT_PAYABLE, this.field);
+    return reason === 'not_found'
+      ? fail(PAYME_ERRORS.ORDER_NOT_FOUND, this.field)
+      : fail(PAYME_ERRORS.ORDER_NOT_PAYABLE, this.field);
   }
 
   /** account + amount tekshiruvi (CheckPerform va Create uchun umumiy). */
-  private async validateOrder(params: Record<string, unknown>, db: Tx | PrismaService): Promise<{ error: RpcResult } | { paymentId: string; amount: bigint; purpose: Payment['purpose'] }> {
+  private async validateOrder(
+    params: Record<string, unknown>,
+    db: Tx | PrismaService,
+  ): Promise<
+    { error: RpcResult } | { paymentId: string; amount: bigint; purpose: Payment['purpose'] }
+  > {
     const amount = amountSchema.safeParse(params.amount);
     if (!amount.success) return { error: fail(PAYME_ERRORS.INVALID_AMOUNT) };
     const account = params.account as Record<string, unknown> | undefined;
-    const orderRef = account && typeof account[this.field] === 'string' ? (account[this.field] as string) : typeof account?.[this.field] === 'number' ? String(account[this.field]) : null;
-    if (!orderRef || !ORDER_REF_RE.test(orderRef)) return { error: fail(PAYME_ERRORS.ORDER_NOT_FOUND, this.field) };
+    const orderRef =
+      account && typeof account[this.field] === 'string'
+        ? (account[this.field] as string)
+        : typeof account?.[this.field] === 'number'
+          ? String(account[this.field])
+          : null;
+    if (!orderRef || !ORDER_REF_RE.test(orderRef))
+      return { error: fail(PAYME_ERRORS.ORDER_NOT_FOUND, this.field) };
     const payment = await db.payment.findUnique({ where: { orderRef } });
-    if (!payment || payment.provider !== 'payme') return { error: fail(PAYME_ERRORS.ORDER_NOT_FOUND, this.field) };
-    if (BigInt(amount.data) !== payment.amountMinor) return { error: fail(PAYME_ERRORS.INVALID_AMOUNT) };
+    if (!payment || payment.provider !== 'payme')
+      return { error: fail(PAYME_ERRORS.ORDER_NOT_FOUND, this.field) };
+    if (BigInt(amount.data) !== payment.amountMinor)
+      return { error: fail(PAYME_ERRORS.INVALID_AMOUNT) };
     const reason = await this.payments.notPayableReason(payment, new Date(), db);
     if (reason) return { error: this.reasonToError(reason) };
     return { paymentId: payment.id, amount: payment.amountMinor, purpose: payment.purpose };
@@ -128,7 +154,9 @@ export class PaymeMerchantService {
   }
 
   private async findTx(id: string, db: Tx | PrismaService) {
-    return db.paymentProviderTransaction.findUnique({ where: { provider_providerTransactionId: { provider: 'payme', providerTransactionId: id } } });
+    return db.paymentProviderTransaction.findUnique({
+      where: { provider_providerTransactionId: { provider: 'payme', providerTransactionId: id } },
+    });
   }
 
   private async lockTx(tx: Tx, id: string): Promise<PaymentProviderTransaction | null> {
@@ -144,7 +172,10 @@ export class PaymeMerchantService {
 
   /** Muddati o'tgan state=1 tranzaksiyani bekor qilish (sabab 4) — commit qilinadi, keyin -31008. */
   private async cancelTimedOut(tx: Tx, t: PaymentProviderTransaction): Promise<void> {
-    await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: -1, reason: PAYME_CANCEL_REASON.TIMEOUT, cancelTime: new Date() } });
+    await tx.paymentProviderTransaction.update({
+      where: { id: t.id },
+      data: { state: -1, reason: PAYME_CANCEL_REASON.TIMEOUT, cancelTime: new Date() },
+    });
     await this.payments.markCanceled(t.paymentId, 'canceled', { code: 'payme_timeout' }, tx);
   }
 
@@ -161,17 +192,31 @@ export class PaymeMerchantService {
           await this.cancelTimedOut(tx, existing);
           return fail(PAYME_ERRORS.CANT_PERFORM);
         }
-        return ok({ create_time: ms(existing.createTime), transaction: existing.id, state: existing.state });
+        return ok({
+          create_time: ms(existing.createTime),
+          transaction: existing.id,
+          state: existing.state,
+        });
       }
       if (now - time.data > PAYME_TX_TIMEOUT_MS) return fail(PAYME_ERRORS.CANT_PERFORM);
       const v = await this.validateOrder(params, tx);
       if ('error' in v) return v.error;
       await tx.$queryRaw`SELECT id FROM payments WHERE id = ${v.paymentId}::uuid FOR UPDATE`;
       // Bir buyurtma — bitta faol (state=1) Payme tranzaksiyasi.
-      const busy = await tx.paymentProviderTransaction.findFirst({ where: { paymentId: v.paymentId, provider: 'payme', state: 1 } });
+      const busy = await tx.paymentProviderTransaction.findFirst({
+        where: { paymentId: v.paymentId, provider: 'payme', state: 1 },
+      });
       if (busy) return fail(PAYME_ERRORS.ORDER_BUSY, this.field);
       const created = await tx.paymentProviderTransaction.create({
-        data: { paymentId: v.paymentId, provider: 'payme', providerTransactionId: id.data, state: 1, providerTime: BigInt(time.data), createTime: new Date(now), amountMinor: v.amount },
+        data: {
+          paymentId: v.paymentId,
+          provider: 'payme',
+          providerTransactionId: id.data,
+          state: 1,
+          providerTime: BigInt(time.data),
+          createTime: new Date(now),
+          amountMinor: v.amount,
+        },
       });
       await tx.payment.update({ where: { id: v.paymentId }, data: { status: 'processing' } });
       return ok({ create_time: ms(created.createTime), transaction: created.id, state: 1 });
@@ -186,19 +231,35 @@ export class PaymeMerchantService {
     const res = await this.prisma.$transaction(async (tx) => {
       const t = await this.lockTx(tx, id.data);
       if (!t) return fail(PAYME_ERRORS.TRANSACTION_NOT_FOUND);
-      if (t.state === 2) return ok({ transaction: t.id, perform_time: ms(t.performTime), state: 2 });
+      if (t.state === 2)
+        return ok({ transaction: t.id, perform_time: ms(t.performTime), state: 2 });
       if (t.state !== 1) return fail(PAYME_ERRORS.CANT_PERFORM);
       if (this.expired(t, now)) {
         await this.cancelTimedOut(tx, t);
         return fail(PAYME_ERRORS.CANT_PERFORM);
       }
       const performTime = new Date(now);
-      await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: 2, performTime } });
-      const r = await this.payments.markSucceeded(t.paymentId, { providerTransactionId: id.data, paidAt: performTime, raw: { method: 'PerformTransaction', id: id.data } }, tx);
+      await tx.paymentProviderTransaction.update({
+        where: { id: t.id },
+        data: { state: 2, performTime },
+      });
+      const r = await this.payments.markSucceeded(
+        t.paymentId,
+        {
+          providerTransactionId: id.data,
+          paidAt: performTime,
+          raw: { method: 'PerformTransaction', id: id.data },
+        },
+        tx,
+      );
       if (r.changed) after = { paymentId: t.paymentId, users: r.affectedUserIds };
       return ok({ transaction: t.id, perform_time: performTime.getTime(), state: 2 });
     });
-    if (after) await this.payments.afterSucceeded((after as { paymentId: string }).paymentId, (after as { users: string[] }).users);
+    if (after)
+      await this.payments.afterSucceeded(
+        (after as { paymentId: string }).paymentId,
+        (after as { users: string[] }).users,
+      );
     return res;
   }
 
@@ -210,17 +271,34 @@ export class PaymeMerchantService {
     const res = await this.prisma.$transaction(async (tx) => {
       const t = await this.lockTx(tx, id.data);
       if (!t) return fail(PAYME_ERRORS.TRANSACTION_NOT_FOUND);
-      if (t.state === -1 || t.state === -2) return ok({ transaction: t.id, cancel_time: ms(t.cancelTime), state: t.state });
+      if (t.state === -1 || t.state === -2)
+        return ok({ transaction: t.id, cancel_time: ms(t.cancelTime), state: t.state });
       const cancelTime = new Date();
       const r = reason.success ? reason.data : null;
       if (t.state === 1) {
-        await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: -1, reason: r, cancelTime } });
-        await this.payments.markCanceled(t.paymentId, 'canceled', { code: `payme_cancel_${r ?? 'x'}` }, tx);
+        await tx.paymentProviderTransaction.update({
+          where: { id: t.id },
+          data: { state: -1, reason: r, cancelTime },
+        });
+        await this.payments.markCanceled(
+          t.paymentId,
+          'canceled',
+          { code: `payme_cancel_${r ?? 'x'}` },
+          tx,
+        );
         return ok({ transaction: t.id, cancel_time: cancelTime.getTime(), state: -1 });
       }
       // state 2 → -2: pul foydalanuvchiga qaytariladi; obuna darhol tugaydi (raqamli xizmat — qaytarish mumkin).
-      await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: -2, reason: r, cancelTime } });
-      const out = await this.payments.applyRefund(tx, t.paymentId, { amountMinor: t.amountMinor, provider: 'payme', providerRefundId: t.providerTransactionId, reason: `payme_cancel_${r ?? 'x'}` });
+      await tx.paymentProviderTransaction.update({
+        where: { id: t.id },
+        data: { state: -2, reason: r, cancelTime },
+      });
+      const out = await this.payments.applyRefund(tx, t.paymentId, {
+        amountMinor: t.amountMinor,
+        provider: 'payme',
+        providerRefundId: t.providerTransactionId,
+        reason: `payme_cancel_${r ?? 'x'}`,
+      });
       users = out.affectedUserIds;
       return ok({ transaction: t.id, cancel_time: cancelTime.getTime(), state: -2 });
     });
@@ -233,7 +311,14 @@ export class PaymeMerchantService {
     if (!id.success) return fail(PAYME_ERRORS.INVALID_REQUEST);
     const t = await this.findTx(id.data, this.prisma);
     if (!t) return fail(PAYME_ERRORS.TRANSACTION_NOT_FOUND);
-    return ok({ create_time: ms(t.createTime), perform_time: ms(t.performTime), cancel_time: ms(t.cancelTime), transaction: t.id, state: t.state, reason: t.reason ?? null });
+    return ok({
+      create_time: ms(t.createTime),
+      perform_time: ms(t.performTime),
+      cancel_time: ms(t.cancelTime),
+      transaction: t.id,
+      state: t.state,
+      reason: t.reason ?? null,
+    });
   }
 
   private async statement(params: Record<string, unknown>): Promise<RpcResult> {

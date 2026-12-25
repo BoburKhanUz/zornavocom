@@ -34,7 +34,9 @@ const clampRate = (v: string | number | null | undefined, fallback: number): num
 };
 
 /** DSN shakli: `https://<kalit>@<host>[:port]/<yo'l>/<loyiha>` (Sentry va GlitchTip bir xil). */
-export function parseSentryDsn(dsn: string | null | undefined): { origin: string; host: string } | null {
+export function parseSentryDsn(
+  dsn: string | null | undefined,
+): { origin: string; host: string } | null {
   if (!dsn) return null;
   const raw = dsn.trim();
   if (!raw) return null;
@@ -50,12 +52,16 @@ export function parseSentryDsn(dsn: string | null | undefined): { origin: string
 }
 
 /** CSP `connect-src` uchun DSN manbasi (DSN bo'sh yoki noto'g'ri bo'lsa — null). */
-export const sentryDsnOrigin = (dsn: string | null | undefined): string | null => parseSentryDsn(dsn)?.origin ?? null;
+export const sentryDsnOrigin = (dsn: string | null | undefined): string | null =>
+  parseSentryDsn(dsn)?.origin ?? null;
 
 /**
  * Muhitdan sozlama. DSN bo'sh yoki noto'g'ri — null: SDK umuman ishga tushirilmaydi (tarmoq so'rovi ham yo'q).
  */
-export function resolveObservabilityConfig(env: ObservabilityEnv, defaults: { environment?: string } = {}): ObservabilityConfig | null {
+export function resolveObservabilityConfig(
+  env: ObservabilityEnv,
+  defaults: { environment?: string } = {},
+): ObservabilityConfig | null {
   const dsn = env.dsn?.trim();
   if (!dsn || !parseSentryDsn(dsn)) return null;
   return {
@@ -75,7 +81,12 @@ export function resolveObservabilityConfig(env: ObservabilityEnv, defaults: { en
 export const SENTRY_DATA_COLLECTION = {
   userInfo: false,
   cookies: false,
-  httpHeaders: { request: { allow: ['user-agent', 'accept-language', 'content-type', 'content-length', 'x-request-id'] }, response: false },
+  httpHeaders: {
+    request: {
+      allow: ['user-agent', 'accept-language', 'content-type', 'content-length', 'x-request-id'],
+    },
+    response: false,
+  },
   httpBodies: [] as never[],
   urlQueryParams: false,
   graphQL: { document: false, variables: false },
@@ -103,7 +114,8 @@ const INTL_PHONE = /\+\d[\d\s().-]{7,18}\d/g;
 const LOCAL_PHONE = /(^|[^\w])\(?\d{2}\)?[\s-]\d{3}[\s-]\d{2}[\s-]\d{2}(?!\d)/g;
 /** Uzun raqamlar ketma-ketligi: telefon (998901234567), karta (16), hisob raqami (20). */
 const LONG_DIGITS = /(^|[^\w.-])\d{9,20}(?![\w-])/g;
-const IPV4 = /(^|[^\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\w.])/g;
+const IPV4 =
+  /(^|[^\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\w.])/g;
 const IPV6 =
   /(^|[^\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6}))(?![\w:])/gi;
 
@@ -149,7 +161,25 @@ const SENSITIVE_KEY_PARTS = [
   'birth',
   'passport',
 ];
-const SENSITIVE_KEYS_EXACT = new Set(['pan', 'ip', 'inn', 'stir', 'pinfl', 'mfo', 'sig', 'auth', 'pin', 'card', 'account', 'accountnumber', 'body', 'data', 'cookies', 'headers', 'password']);
+const SENSITIVE_KEYS_EXACT = new Set([
+  'pan',
+  'ip',
+  'inn',
+  'stir',
+  'pinfl',
+  'mfo',
+  'sig',
+  'auth',
+  'pin',
+  'card',
+  'account',
+  'accountnumber',
+  'body',
+  'data',
+  'cookies',
+  'headers',
+  'password',
+]);
 
 /** Kalit nomi maxfiy ma'lumotni bildiradimi (registr va `_`/`-` farqi hisobga olinmaydi). */
 export function isSensitiveKey(key: string): boolean {
@@ -175,7 +205,13 @@ export function scrubValue(value: unknown, depth = 0): unknown {
 }
 
 /** Yuboriladigan so'rov sarlavhalari: faqat shular (qolganlari, ayniqsa Authorization/Cookie, tashlanadi). */
-const SAFE_HEADERS = new Set(['user-agent', 'accept-language', 'content-type', 'content-length', 'x-request-id']);
+const SAFE_HEADERS = new Set([
+  'user-agent',
+  'accept-language',
+  'content-type',
+  'content-length',
+  'x-request-id',
+]);
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -212,11 +248,14 @@ export function scrubBreadcrumb<T>(crumb: T): T {
   if (isObj(out.data)) {
     const data: Obj = {};
     for (const [k, v] of Object.entries(out.data)) {
-      if (k === 'url' || k === 'to' || k === 'from') data[k] = typeof v === 'string' ? scrubText(v) : v;
-      else if (k === 'method' || k === 'status_code' || k === 'reason' || k === 'level') data[k] = v;
+      if (k === 'url' || k === 'to' || k === 'from')
+        data[k] = typeof v === 'string' ? scrubText(v) : v;
+      else if (k === 'method' || k === 'status_code' || k === 'reason' || k === 'level')
+        data[k] = v;
       else data[k] = isSensitiveKey(k) ? REDACTED : scrubValue(v, 1);
     }
-    for (const k of ['request_body', 'response_body', 'body', 'headers', 'arguments']) delete data[k];
+    for (const k of ['request_body', 'response_body', 'body', 'headers', 'arguments'])
+      delete data[k];
     out.data = data;
   }
   return out as T;
@@ -264,11 +303,17 @@ export function scrubEvent<T>(event: T): T {
     e.logentry = le;
   }
   if (isObj(e.exception) && Array.isArray(e.exception.values)) {
-    e.exception = { ...e.exception, values: e.exception.values.map((v) => (isObj(v) ? scrubException(v) : v)) };
+    e.exception = {
+      ...e.exception,
+      values: e.exception.values.map((v) => (isObj(v) ? scrubException(v) : v)),
+    };
   }
   if (Array.isArray(e.breadcrumbs)) e.breadcrumbs = e.breadcrumbs.map((b) => scrubBreadcrumb(b));
   else if (isObj(e.breadcrumbs) && Array.isArray(e.breadcrumbs.values)) {
-    e.breadcrumbs = { ...e.breadcrumbs, values: e.breadcrumbs.values.map((b) => scrubBreadcrumb(b)) };
+    e.breadcrumbs = {
+      ...e.breadcrumbs,
+      values: e.breadcrumbs.values.map((b) => scrubBreadcrumb(b)),
+    };
   }
   if (isObj(e.extra)) e.extra = scrubValue(e.extra);
   if (isObj(e.contexts)) {
@@ -279,7 +324,10 @@ export function scrubEvent<T>(event: T): T {
   }
   if (isObj(e.tags)) {
     e.tags = Object.fromEntries(
-      Object.entries(e.tags).map(([k, v]) => [k, isSensitiveKey(k) ? REDACTED : typeof v === 'string' ? scrubText(v) : v]),
+      Object.entries(e.tags).map(([k, v]) => [
+        k,
+        isSensitiveKey(k) ? REDACTED : typeof v === 'string' ? scrubText(v) : v,
+      ]),
     );
   }
   if (typeof e.transaction === 'string') e.transaction = scrubText(e.transaction);
@@ -301,5 +349,7 @@ export function scrubEvent<T>(event: T): T {
  */
 export function safeUserId(id: unknown): string | undefined {
   if (typeof id !== 'string') return undefined;
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : undefined;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ? id
+    : undefined;
 }

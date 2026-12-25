@@ -8,7 +8,15 @@ const CITY_SEP = STATS_CITY_KEY_SEPARATOR;
 
 /** YYYY-MM-DD (UTC) → [kun boshi, keyingi kun boshi). Bo'sh — kecha (UTC). */
 export function utcDay(date?: string): { day: string; start: Date; end: Date } {
-  const base = date ? new Date(`${date}T00:00:00.000Z`) : new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - 1));
+  const base = date
+    ? new Date(`${date}T00:00:00.000Z`)
+    : new Date(
+        Date.UTC(
+          new Date().getUTCFullYear(),
+          new Date().getUTCMonth(),
+          new Date().getUTCDate() - 1,
+        ),
+      );
   if (Number.isNaN(base.getTime())) throw new Error(`noto'g'ri sana: ${date}`);
   const start = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate()));
   const end = new Date(start.getTime() + 86400_000);

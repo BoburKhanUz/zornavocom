@@ -58,7 +58,12 @@ export function createAdController(deps: AdControllerDeps): AdController {
     viewed.add(ad.token);
     await deps
       .api()
-      .impression({ token: ad.token, viewedMs: Math.max(0, Math.round(viewedMs)), completed: true, skipped: false })
+      .impression({
+        token: ad.token,
+        viewedMs: Math.max(0, Math.round(viewedMs)),
+        completed: true,
+        skipped: false,
+      })
       .catch(() => undefined);
   }
 
@@ -74,11 +79,18 @@ export function createAdController(deps: AdControllerDeps): AdController {
     const engine = deps.engine();
     const served = ad;
     deps.onStart?.();
-    store.setState({ ad: served, companion: null, position: 0, duration: (served.durationMs ?? 0) / 1000, playing: false });
+    store.setState({
+      ad: served,
+      companion: null,
+      position: 0,
+      duration: (served.durationMs ?? 0) / 1000,
+      playing: false,
+    });
     // Hamroh banner (ixtiyoriy) — reklama ijrosini kutmaydi.
     send(async () => {
       const c = (await deps.api().next('player_cover')).ad;
-      if (c && c.mediaUrl && store.getState().ad?.token === served.token) store.setState({ companion: c });
+      if (c && c.mediaUrl && store.getState().ad?.token === served.token)
+        store.setState({ companion: c });
     });
 
     const result = await new Promise<{ completed: boolean; skipped: boolean }>((resolve) => {
@@ -95,14 +107,28 @@ export function createAdController(deps: AdControllerDeps): AdController {
       if (v) engine.setVolume(v.volume, v.muted);
       startedAt = now();
       const type = /\.m3u8(\?|$)/i.test(served.mediaUrl!) ? 'hls' : 'progressive';
-      engine.load({ url: served.mediaUrl!, type, quality: 'normal', expiresAt: null }, { autoplay: true }).catch(() => resolve({ completed: false, skipped: true }));
+      engine
+        .load(
+          { url: served.mediaUrl!, type, quality: 'normal', expiresAt: null },
+          { autoplay: true },
+        )
+        .catch(() => resolve({ completed: false, skipped: true }));
     });
     finish = null;
     engine.stop();
     const viewedMs = Math.min(now() - startedAt, 3_600_000);
     const companion = store.getState().companion;
     store.setState({ ...initial });
-    send(() => deps.api().impression({ token: served.token, viewedMs, completed: result.completed, skipped: result.skipped }));
+    send(() =>
+      deps
+        .api()
+        .impression({
+          token: served.token,
+          viewedMs,
+          completed: result.completed,
+          skipped: result.skipped,
+        }),
+    );
     if (companion) send(() => trackView(companion, viewedMs));
   }
 
@@ -135,7 +161,8 @@ export function createAdController(deps: AdControllerDeps): AdController {
         .click(ad.token)
         .catch(() => null);
       const url = r?.clickUrl ?? ad.clickUrl;
-      if (isSafeAdClickUrl(url)) (deps.openUrl ?? ((u) => window.open(u, '_blank', 'noopener,noreferrer')))(url);
+      if (isSafeAdClickUrl(url))
+        (deps.openUrl ?? ((u) => window.open(u, '_blank', 'noopener,noreferrer')))(url);
     },
     trackView,
   };

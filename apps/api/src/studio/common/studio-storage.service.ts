@@ -27,7 +27,10 @@ export class StudioStorageService {
       endpoint: config.get('S3_ENDPOINT'),
       region: config.get('S3_REGION'),
       forcePathStyle: config.get('S3_FORCE_PATH_STYLE'),
-      credentials: { accessKeyId: config.get('S3_ACCESS_KEY_ID'), secretAccessKey: config.get('S3_SECRET_ACCESS_KEY') },
+      credentials: {
+        accessKeyId: config.get('S3_ACCESS_KEY_ID'),
+        secretAccessKey: config.get('S3_SECRET_ACCESS_KEY'),
+      },
     });
     this.privateBucket = config.get('S3_BUCKET_PRIVATE_LOCAL');
     this.privateClient = new S3Client({
@@ -36,7 +39,8 @@ export class StudioStorageService {
       forcePathStyle: config.get('S3_PRIVATE_FORCE_PATH_STYLE'),
       credentials: {
         accessKeyId: config.get('S3_PRIVATE_ACCESS_KEY_ID') || config.get('S3_ACCESS_KEY_ID'),
-        secretAccessKey: config.get('S3_PRIVATE_SECRET_ACCESS_KEY') || config.get('S3_SECRET_ACCESS_KEY'),
+        secretAccessKey:
+          config.get('S3_PRIVATE_SECRET_ACCESS_KEY') || config.get('S3_SECRET_ACCESS_KEY'),
       },
     });
   }
@@ -45,23 +49,60 @@ export class StudioStorageService {
     return bucket === this.privateBucket ? this.privateClient : this.client;
   }
 
-  presignPut(bucket: string, key: string, contentType: string, contentLength: number, ttlSec: number): Promise<string> {
-    const cmd = new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: contentLength });
-    return getSignedUrl(this.clientFor(bucket), cmd, { expiresIn: ttlSec, signableHeaders: new Set(['content-type', 'content-length']) });
+  presignPut(
+    bucket: string,
+    key: string,
+    contentType: string,
+    contentLength: number,
+    ttlSec: number,
+  ): Promise<string> {
+    const cmd = new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      ContentType: contentType,
+      ContentLength: contentLength,
+    });
+    return getSignedUrl(this.clientFor(bucket), cmd, {
+      expiresIn: ttlSec,
+      signableHeaders: new Set(['content-type', 'content-length']),
+    });
   }
 
   async createMultipart(bucket: string, key: string, contentType: string): Promise<string> {
-    const r = await this.clientFor(bucket).send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: contentType }));
+    const r = await this.clientFor(bucket).send(
+      new CreateMultipartUploadCommand({ Bucket: bucket, Key: key, ContentType: contentType }),
+    );
     if (!r.UploadId) throw new Error('multipart: UploadId qaytmadi');
     return r.UploadId;
   }
 
-  presignPart(bucket: string, key: string, uploadId: string, partNumber: number, contentLength: number, ttlSec: number): Promise<string> {
-    const cmd = new UploadPartCommand({ Bucket: bucket, Key: key, UploadId: uploadId, PartNumber: partNumber, ContentLength: contentLength });
-    return getSignedUrl(this.clientFor(bucket), cmd, { expiresIn: ttlSec, signableHeaders: new Set(['content-length']) });
+  presignPart(
+    bucket: string,
+    key: string,
+    uploadId: string,
+    partNumber: number,
+    contentLength: number,
+    ttlSec: number,
+  ): Promise<string> {
+    const cmd = new UploadPartCommand({
+      Bucket: bucket,
+      Key: key,
+      UploadId: uploadId,
+      PartNumber: partNumber,
+      ContentLength: contentLength,
+    });
+    return getSignedUrl(this.clientFor(bucket), cmd, {
+      expiresIn: ttlSec,
+      signableHeaders: new Set(['content-length']),
+    });
   }
 
-  async completeMultipart(bucket: string, key: string, uploadId: string, parts: { partNumber: number; etag: string }[]): Promise<void> {
+  async completeMultipart(
+    bucket: string,
+    key: string,
+    uploadId: string,
+    parts: { partNumber: number; etag: string }[],
+  ): Promise<void> {
     await this.clientFor(bucket).send(
       new CompleteMultipartUploadCommand({
         Bucket: bucket,
@@ -73,12 +114,16 @@ export class StudioStorageService {
   }
 
   async abortMultipart(bucket: string, key: string, uploadId: string): Promise<void> {
-    await this.clientFor(bucket).send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId })).catch(() => undefined);
+    await this.clientFor(bucket)
+      .send(new AbortMultipartUploadCommand({ Bucket: bucket, Key: key, UploadId: uploadId }))
+      .catch(() => undefined);
   }
 
   async head(bucket: string, key: string): Promise<{ size: number; contentType?: string } | null> {
     try {
-      const r = await this.clientFor(bucket).send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+      const r = await this.clientFor(bucket).send(
+        new HeadObjectCommand({ Bucket: bucket, Key: key }),
+      );
       return { size: Number(r.ContentLength ?? 0), contentType: r.ContentType };
     } catch {
       return null;
@@ -90,7 +135,11 @@ export class StudioStorageService {
     const cmd = new GetObjectCommand({
       Bucket: bucket,
       Key: key,
-      ...(downloadName ? { ResponseContentDisposition: `attachment; filename="${downloadName.replace(/[^\w.-]+/g, '_')}"` } : {}),
+      ...(downloadName
+        ? {
+            ResponseContentDisposition: `attachment; filename="${downloadName.replace(/[^\w.-]+/g, '_')}"`,
+          }
+        : {}),
     });
     return getSignedUrl(this.clientFor(bucket), cmd, { expiresIn: ttlSec });
   }

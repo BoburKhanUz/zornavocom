@@ -11,13 +11,25 @@ import { VideoAdOverlay } from './VideoAdOverlay';
 import { VideoPoster } from './VideoPoster';
 
 /** HLS (imzolangan master): expo-video; fon ijrosi va PiP faqat Premium (`backgroundPlay`). */
-function HlsPlayer({ video, url, background, onError }: { video: VideoSummary; url: string; background: boolean; onError: () => void }) {
+function HlsPlayer({
+  video,
+  url,
+  background,
+  onError,
+}: {
+  video: VideoSummary;
+  url: string;
+  background: boolean;
+  onError: () => void;
+}) {
   const player = useVideoPlayer({ uri: url, contentType: 'hls' }, (p) => {
     p.timeUpdateEventInterval = 1;
     p.staysActiveInBackground = background;
     p.play();
   });
-  const tracker = useRef(createViewTracker(viewThresholdSec(video.durationSec), (s) => reportView(video.id, s)));
+  const tracker = useRef(
+    createViewTracker(viewThresholdSec(video.durationSec), (s) => reportView(video.id, s)),
+  );
   const time = useEvent(player, 'timeUpdate');
   const status = useEvent(player, 'statusChange');
   useEffect(() => {
@@ -26,7 +38,15 @@ function HlsPlayer({ video, url, background, onError }: { video: VideoSummary; u
   useEffect(() => {
     if (status?.status === 'error') onError();
   }, [status, onError]);
-  return <VideoView player={player} style={StyleSheet.absoluteFill} nativeControls allowsPictureInPicture={background} contentFit="contain" />;
+  return (
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      nativeControls
+      allowsPictureInPicture={background}
+      contentFit="contain"
+    />
+  );
 }
 
 /** YouTube: youtube-nocookie embed WebView ichida; boshqa manzillar tizim brauzerida ochiladi. */
@@ -63,9 +83,13 @@ export function VideoPlayerView({ video }: { video: VideoSummary }) {
   return (
     <View style={styles.box}>
       {preroll ? <VideoAdOverlay ad={preroll} onDone={adFinished} /> : null}
-      {pb?.kind === 'hls' && !preroll ? <HlsPlayer video={video} url={pb.url} background={pb.backgroundPlay} onError={fail} /> : null}
+      {pb?.kind === 'hls' && !preroll ? (
+        <HlsPlayer video={video} url={pb.url} background={pb.backgroundPlay} onError={fail} />
+      ) : null}
       {pb?.kind === 'youtube' ? <YoutubePlayer video={video} embedUrl={pb.embedUrl} /> : null}
-      {!pb ? <VideoPoster video={video} state={state} authed={authed} onStart={() => void start()} /> : null}
+      {!pb ? (
+        <VideoPoster video={video} state={state} authed={authed} onStart={() => void start()} />
+      ) : null}
     </View>
   );
 }

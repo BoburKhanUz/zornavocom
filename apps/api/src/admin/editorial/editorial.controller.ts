@@ -1,4 +1,13 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   LOCALES,
@@ -18,7 +27,12 @@ import {
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { EditorialService } from './editorial.service';
 
@@ -45,7 +59,10 @@ export class EditorialController {
   @Audit('editorial.home_section.create', { entityType: 'home_section' })
   @Post('home-sections')
   @ApiZodBody(homeSectionUpsertSchema)
-  createSection(@ZodBody(homeSectionUpsertSchema) body: B<typeof homeSectionUpsertSchema>, @CurrentUser() user: AuthUser) {
+  createSection(
+    @ZodBody(homeSectionUpsertSchema) body: B<typeof homeSectionUpsertSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.createSection(body, user);
   }
 
@@ -53,7 +70,11 @@ export class EditorialController {
   @Audit('editorial.home_section.update', { entityType: 'home_section', entityIdParam: 'id' })
   @Patch('home-sections/:id')
   @ApiZodBody(homeSectionPatchSchema)
-  patchSection(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(homeSectionPatchSchema) body: B<typeof homeSectionPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchSection(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(homeSectionPatchSchema) body: B<typeof homeSectionPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.patchSection(id, body, user);
   }
 
@@ -71,7 +92,10 @@ export class EditorialController {
   @Post('home/publish')
   @HttpCode(200)
   @ApiZodBody(homePublishSchema)
-  publishHome(@ZodBody(homePublishSchema) body: B<typeof homePublishSchema>, @CurrentUser() user: AuthUser) {
+  publishHome(
+    @ZodBody(homePublishSchema) body: B<typeof homePublishSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.publishHome(body, user);
   }
 
@@ -86,7 +110,10 @@ export class EditorialController {
   @Audit('editorial.banner.create', { entityType: 'banner' })
   @Post('banners')
   @ApiZodBody(bannerUpsertSchema)
-  createBanner(@ZodBody(bannerUpsertSchema) body: B<typeof bannerUpsertSchema>, @CurrentUser() user: AuthUser) {
+  createBanner(
+    @ZodBody(bannerUpsertSchema) body: B<typeof bannerUpsertSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.createBanner(body, user);
   }
 
@@ -94,7 +121,11 @@ export class EditorialController {
   @Audit('editorial.banner.update', { entityType: 'banner', entityIdParam: 'id' })
   @Patch('banners/:id')
   @ApiZodBody(bannerPatchSchema)
-  patchBanner(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(bannerPatchSchema) body: B<typeof bannerPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchBanner(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(bannerPatchSchema) body: B<typeof bannerPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.patchBanner(id, body, user);
   }
 
@@ -117,7 +148,10 @@ export class EditorialController {
   @Audit('editorial.premiere.create', { entityType: 'featured_item' })
   @Post('premieres')
   @ApiZodBody(premiereUpsertSchema)
-  createPremiere(@ZodBody(premiereUpsertSchema) body: B<typeof premiereUpsertSchema>, @CurrentUser() user: AuthUser) {
+  createPremiere(
+    @ZodBody(premiereUpsertSchema) body: B<typeof premiereUpsertSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.createPremiere(body, user);
   }
 
@@ -125,7 +159,10 @@ export class EditorialController {
   @Audit('editorial.premiere.update', { entityType: 'featured_item', entityIdParam: 'id' })
   @Patch('premieres/:id')
   @ApiZodBody(premierePatchSchema)
-  patchPremiere(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(premierePatchSchema) body: B<typeof premierePatchSchema>) {
+  patchPremiere(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(premierePatchSchema) body: B<typeof premierePatchSchema>,
+  ) {
     return this.editorial.patchPremiere(id, body);
   }
 
@@ -148,7 +185,10 @@ export class EditorialController {
   @Audit('editorial.playlist.create', { entityType: 'playlist' })
   @Post('playlists')
   @ApiZodBody(editorialPlaylistUpsertSchema)
-  createPlaylist(@ZodBody(editorialPlaylistUpsertSchema) body: B<typeof editorialPlaylistUpsertSchema>, @CurrentUser() user: AuthUser) {
+  createPlaylist(
+    @ZodBody(editorialPlaylistUpsertSchema) body: B<typeof editorialPlaylistUpsertSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.createPlaylist(body, user);
   }
 
@@ -156,7 +196,11 @@ export class EditorialController {
   @Audit('editorial.playlist.update', { entityType: 'playlist', entityIdParam: 'id' })
   @Patch('playlists/:id')
   @ApiZodBody(editorialPlaylistPatchSchema)
-  patchPlaylist(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(editorialPlaylistPatchSchema) body: B<typeof editorialPlaylistPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchPlaylist(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(editorialPlaylistPatchSchema) body: B<typeof editorialPlaylistPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.patchPlaylist(id, body, user);
   }
 
@@ -171,7 +215,10 @@ export class EditorialController {
   @Audit('cms.page.create', { entityType: 'cms_page' })
   @Post('pages')
   @ApiZodBody(cmsPageUpsertSchema)
-  createPage(@ZodBody(cmsPageUpsertSchema) body: B<typeof cmsPageUpsertSchema>, @CurrentUser() user: AuthUser) {
+  createPage(
+    @ZodBody(cmsPageUpsertSchema) body: B<typeof cmsPageUpsertSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.createPage(body, user);
   }
 
@@ -179,7 +226,11 @@ export class EditorialController {
   @Audit('cms.page.update', { entityType: 'cms_page', entityIdParam: 'id' })
   @Patch('pages/:id')
   @ApiZodBody(cmsPagePatchSchema)
-  patchPage(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(cmsPagePatchSchema) body: B<typeof cmsPagePatchSchema>, @CurrentUser() user: AuthUser) {
+  patchPage(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(cmsPagePatchSchema) body: B<typeof cmsPagePatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.patchPage(id, body, user);
   }
 
@@ -195,7 +246,11 @@ export class EditorialController {
   @Audit('cms.translation.update', { entityType: 'translation', entityIdParam: 'key' })
   @Patch('translations/:key')
   @ApiZodBody(translationPatchSchema)
-  patchTranslation(@Param('key') key: string, @ZodBody(translationPatchSchema) body: B<typeof translationPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchTranslation(
+    @Param('key') key: string,
+    @ZodBody(translationPatchSchema) body: B<typeof translationPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.editorial.patchTranslation(key, body, user);
   }
 }

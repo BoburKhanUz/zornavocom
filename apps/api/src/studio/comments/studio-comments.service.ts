@@ -27,14 +27,25 @@ export class StudioCommentsService {
   ) {}
 
   async assertArtistMember(user: AuthUser, artistId: string) {
-    if (!(await this.prisma.artistMember.count({ where: { artistId, userId: user.id } }))) throw Errors.notFound('Artist topilmadi');
+    if (!(await this.prisma.artistMember.count({ where: { artistId, userId: user.id } })))
+      throw Errors.notFound('Artist topilmadi');
   }
 
   private trackFilter(artistId: string): Prisma.TrackWhereInput {
     return { deletedAt: null, artists: { some: { artistId, role: 'primary' } } };
   }
 
-  async list(user: AuthUser, artistId: string, q: { status?: StudioFanComment['status']; trackId?: string; unanswered?: boolean; cursor?: string; limit: number }) {
+  async list(
+    user: AuthUser,
+    artistId: string,
+    q: {
+      status?: StudioFanComment['status'];
+      trackId?: string;
+      unanswered?: boolean;
+      cursor?: string;
+      limit: number;
+    },
+  ) {
     await this.assertArtistMember(user, artistId);
     const where: Prisma.CommentWhereInput = {
       parentId: null,
@@ -48,8 +59,18 @@ export class StudioCommentsService {
       where,
       include: {
         track: { select: { title: true } },
-        user: { select: { displayName: true, avatar: { select: { bucket: true, storageKey: true, status: true } } } },
-        replies: { where: { asArtistId: artistId, deletedAt: null }, orderBy: { createdAt: 'desc' }, take: 1, select: { body: true, createdAt: true } },
+        user: {
+          select: {
+            displayName: true,
+            avatar: { select: { bucket: true, storageKey: true, status: true } },
+          },
+        },
+        replies: {
+          where: { asArtistId: artistId, deletedAt: null },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { body: true, createdAt: true },
+        },
       },
       orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       take: q.limit + 1,
@@ -67,7 +88,9 @@ export class StudioCommentsService {
         body: c.body,
         createdAt: c.createdAt.toISOString(),
         likes: c.likeCount,
-        reply: c.replies[0] ? { body: c.replies[0].body, createdAt: c.replies[0].createdAt.toISOString() } : null,
+        reply: c.replies[0]
+          ? { body: c.replies[0].body, createdAt: c.replies[0].createdAt.toISOString() }
+          : null,
         status: c.status,
         isPinned: c.isPinned,
         replyCount: c.replyCount,
@@ -77,7 +100,9 @@ export class StudioCommentsService {
   }
 
   private async loadOwn(artistId: string, id: string) {
-    const c = await this.prisma.comment.findFirst({ where: { id, deletedAt: null, parentId: null, track: this.trackFilter(artistId) } });
+    const c = await this.prisma.comment.findFirst({
+      where: { id, deletedAt: null, parentId: null, track: this.trackFilter(artistId) },
+    });
     if (!c) throw Errors.notFound('Izoh topilmadi');
     return c;
   }
@@ -87,8 +112,18 @@ export class StudioCommentsService {
       where: { id },
       include: {
         track: { select: { title: true } },
-        user: { select: { displayName: true, avatar: { select: { bucket: true, storageKey: true, status: true } } } },
-        replies: { where: { asArtistId: artistId, deletedAt: null }, orderBy: { createdAt: 'desc' }, take: 1, select: { body: true, createdAt: true } },
+        user: {
+          select: {
+            displayName: true,
+            avatar: { select: { bucket: true, storageKey: true, status: true } },
+          },
+        },
+        replies: {
+          where: { asArtistId: artistId, deletedAt: null },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { body: true, createdAt: true },
+        },
       },
     });
     return {
@@ -100,19 +135,37 @@ export class StudioCommentsService {
       body: full.body,
       createdAt: full.createdAt.toISOString(),
       likes: full.likeCount,
-      reply: full.replies[0] ? { body: full.replies[0].body, createdAt: full.replies[0].createdAt.toISOString() } : null,
+      reply: full.replies[0]
+        ? { body: full.replies[0].body, createdAt: full.replies[0].createdAt.toISOString() }
+        : null,
       status: full.status,
       isPinned: full.isPinned,
       replyCount: full.replyCount,
     };
   }
 
-  async reply(user: AuthUser, artistId: string, id: string, body: string, req: FastifyRequest): Promise<StudioFanComment> {
+  async reply(
+    user: AuthUser,
+    artistId: string,
+    id: string,
+    body: string,
+    req: FastifyRequest,
+  ): Promise<StudioFanComment> {
     await this.assertArtistMember(user, artistId);
     const c = await this.loadOwn(artistId, id);
-    if (c.status === 'removed') throw Errors.conflict('COMMENT_REMOVED', 'Izoh moderator tomonidan o\'chirilgan');
+    if (c.status === 'removed')
+      throw Errors.conflict('COMMENT_REMOVED', "Izoh moderator tomonidan o'chirilgan");
     const reply = await this.prisma.$transaction(async (tx) => {
-      const r = await tx.comment.create({ data: { userId: user.id, trackId: c.trackId, parentId: c.id, rootId: c.rootId ?? c.id, asArtistId: artistId, body } });
+      const r = await tx.comment.create({
+        data: {
+          userId: user.id,
+          trackId: c.trackId,
+          parentId: c.id,
+          rootId: c.rootId ?? c.id,
+          asArtistId: artistId,
+          body,
+        },
+      });
       await tx.comment.update({ where: { id: c.id }, data: { replyCount: { increment: 1 } } });
       return r;
     });
@@ -130,27 +183,61 @@ export class StudioCommentsService {
       });
     }
     const m = requestMeta(req);
-    await this.audit.log({ actorUserId: user.id, action: 'studio.comment.reply', entityType: 'comment', entityId: reply.id, meta: { parentId: c.id, artistId }, ip: m.ip, userAgent: m.userAgent, requestId: m.requestId });
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'studio.comment.reply',
+      entityType: 'comment',
+      entityId: reply.id,
+      meta: { parentId: c.id, artistId },
+      ip: m.ip,
+      userAgent: m.userAgent,
+      requestId: m.requestId,
+    });
     return this.one(artistId, c.id);
   }
 
-  async moderate(user: AuthUser, artistId: string, id: string, action: Action, req: FastifyRequest): Promise<StudioFanComment> {
+  async moderate(
+    user: AuthUser,
+    artistId: string,
+    id: string,
+    action: Action,
+    req: FastifyRequest,
+  ): Promise<StudioFanComment> {
     await this.assertArtistMember(user, artistId);
     const c = await this.loadOwn(artistId, id);
-    if (c.status === 'removed' || c.status === 'pending') throw Errors.conflict('COMMENT_NOT_MODERATABLE', 'Bu izoh holatini o\'zgartirib bo\'lmaydi');
+    if (c.status === 'removed' || c.status === 'pending')
+      throw Errors.conflict('COMMENT_NOT_MODERATABLE', "Bu izoh holatini o'zgartirib bo'lmaydi");
     await this.prisma.$transaction(async (tx) => {
-      if (action === 'hide') await tx.comment.update({ where: { id }, data: { status: 'hidden', isPinned: false } });
-      if (action === 'unhide') await tx.comment.update({ where: { id }, data: { status: 'published' } });
+      if (action === 'hide')
+        await tx.comment.update({ where: { id }, data: { status: 'hidden', isPinned: false } });
+      if (action === 'unhide')
+        await tx.comment.update({ where: { id }, data: { status: 'published' } });
       if (action === 'pin') {
-        if (c.status !== 'published') throw Errors.conflict('COMMENT_NOT_MODERATABLE', 'Yashirilgan izohni mahkamlab bo\'lmaydi');
+        if (c.status !== 'published')
+          throw Errors.conflict(
+            'COMMENT_NOT_MODERATABLE',
+            "Yashirilgan izohni mahkamlab bo'lmaydi",
+          );
         // Trekda bitta mahkamlangan izoh.
-        await tx.comment.updateMany({ where: { trackId: c.trackId, isPinned: true, id: { not: id } }, data: { isPinned: false } });
+        await tx.comment.updateMany({
+          where: { trackId: c.trackId, isPinned: true, id: { not: id } },
+          data: { isPinned: false },
+        });
         await tx.comment.update({ where: { id }, data: { isPinned: true } });
       }
       if (action === 'unpin') await tx.comment.update({ where: { id }, data: { isPinned: false } });
     });
     const m = requestMeta(req);
-    await this.audit.log({ actorUserId: user.id, action: `studio.comment.${action}`, entityType: 'comment', entityId: id, meta: { artistId, trackId: c.trackId }, ip: m.ip, userAgent: m.userAgent, requestId: m.requestId });
+    await this.audit.log({
+      actorUserId: user.id,
+      action: `studio.comment.${action}`,
+      entityType: 'comment',
+      entityId: id,
+      meta: { artistId, trackId: c.trackId },
+      ip: m.ip,
+      userAgent: m.userAgent,
+      requestId: m.requestId,
+    });
     return this.one(artistId, id);
   }
 }

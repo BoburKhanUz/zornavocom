@@ -106,7 +106,10 @@ export interface ZornavoApi {
     resendVerification(input: { email: string } & CaptchaInput): Promise<AcceptedResult>;
     forgotPassword(input: { email: string } & CaptchaInput): Promise<AcceptedResult>;
     resetPassword(input: { token: string; password: string }): Promise<void>;
-    changePassword(input: { currentPassword: string; newPassword: string }): Promise<RevokeSessionsResult>;
+    changePassword(input: {
+      currentPassword: string;
+      newPassword: string;
+    }): Promise<RevokeSessionsResult>;
     requestEmailChange(newEmail: string): Promise<AcceptedResult>;
     confirmEmailChange(token: string): Promise<EmailVerifyResult>;
     stepUp(input: StepUpRequest): Promise<{ reauthenticatedAt: string }>;

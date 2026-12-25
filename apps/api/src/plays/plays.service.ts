@@ -10,7 +10,12 @@ import { EntitlementService } from '../media/entitlement.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { privateIntervals } from '../privacy/preferences';
 import { SettingsService } from '../settings/settings.service';
-import { exceedsTrackDuration, isBotUserAgent, overlapsTooMuch, type FraudRule } from './fraud-signals';
+import {
+  exceedsTrackDuration,
+  isBotUserAgent,
+  overlapsTooMuch,
+  type FraudRule,
+} from './fraud-signals';
 import { isPlayTimestampAccepted, PLAY_MAX_AGE_MS } from './play-window';
 import { uuidv7 } from './uuidv7';
 
@@ -58,19 +63,34 @@ export class PlaysService {
     const normalized: Normalized[] = [];
     inputs.forEach((input, index) => {
       const listenedMs = input.durationListenedMs ?? (input.listenedSec ?? 0) * 1000;
-      const occurredAt = input.occurredAt ? new Date(input.occurredAt) : new Date(now.getTime() - listenedMs);
+      const occurredAt = input.occurredAt
+        ? new Date(input.occurredAt)
+        : new Date(now.getTime() - listenedMs);
       if (!isPlayTimestampAccepted(occurredAt, now)) {
-        rejected.push({ index, clientEventId: input.clientEventId ?? null, code: 'PLAY_TIMESTAMP_OUT_OF_RANGE' });
+        rejected.push({
+          index,
+          clientEventId: input.clientEventId ?? null,
+          code: 'PLAY_TIMESTAMP_OUT_OF_RANGE',
+        });
         return;
       }
-      normalized.push({ index, input, clientEventId: input.clientEventId ?? randomUUID(), occurredAt, listenedMs });
+      normalized.push({
+        index,
+        input,
+        clientEventId: input.clientEventId ?? randomUUID(),
+        occurredAt,
+        listenedMs,
+      });
     });
 
     // Paket ichidagi va bazadagi dublikatlar.
     const ids = [...new Set(normalized.map((n) => n.clientEventId))];
     const existing = ids.length
       ? await this.prisma.playEvent.findMany({
-          where: { clientEventId: { in: ids }, occurredAt: { gte: new Date(now.getTime() - PLAY_MAX_AGE_MS - 3600_000) } },
+          where: {
+            clientEventId: { in: ids },
+            occurredAt: { gte: new Date(now.getTime() - PLAY_MAX_AGE_MS - 3600_000) },
+          },
           select: { clientEventId: true, occurredAt: true },
         })
       : [];
@@ -91,7 +111,11 @@ export class PlaysService {
     const trackIds = [...new Set(fresh.map((n) => n.input.trackId))];
     const tracks = trackIds.length
       ? await this.prisma.track.findMany({
-          where: { id: { in: trackIds }, deletedAt: null, status: { in: ['published', 'taken_down'] } },
+          where: {
+            id: { in: trackIds },
+            deletedAt: null,
+            status: { in: ['published', 'taken_down'] },
+          },
           select: {
             id: true,
             durationMs: true,
@@ -115,7 +139,10 @@ export class PlaysService {
       this.settings.get('play_fraud_max_repeats_per_hour'),
       this.entitlements.isPremium(user.id),
       ctx.deviceInstallId
-        ? this.prisma.device.findUnique({ where: { userId_installId: { userId: user.id, installId: ctx.deviceInstallId } }, select: { id: true, platform: true, blockedAt: true } })
+        ? this.prisma.device.findUnique({
+            where: { userId_installId: { userId: user.id, installId: ctx.deviceInstallId } },
+            select: { id: true, platform: true, blockedAt: true },
+          })
         : null,
     ]);
     const bot = isBotUserAgent(ctx.userAgent);
@@ -124,7 +151,14 @@ export class PlaysService {
     const earliest = fresh.reduce((m, n) => Math.min(m, n.occurredAt.getTime()), now.getTime());
     const recent = fresh.length
       ? await this.prisma.playEvent.findMany({
-          where: { userId: user.id, counted: true, occurredAt: { gte: new Date(earliest - 3600_000), lte: new Date(now.getTime() + 3600_000) } },
+          where: {
+            userId: user.id,
+            counted: true,
+            occurredAt: {
+              gte: new Date(earliest - 3600_000),
+              lte: new Date(now.getTime() + 3600_000),
+            },
+          },
           select: { trackId: true, occurredAt: true, durationListenedMs: true },
         })
       : [];
@@ -140,7 +174,11 @@ export class PlaysService {
     for (const n of fresh.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime())) {
       const t = byId.get(n.input.trackId);
       if (!t) {
-        rejected.push({ index: n.index, clientEventId: n.input.clientEventId ?? null, code: 'TRACK_NOT_FOUND' });
+        rejected.push({
+          index: n.index,
+          clientEventId: n.input.clientEventId ?? null,
+          code: 'TRACK_NOT_FOUND',
+        });
         continue;
       }
       const listened = t.durationMs > 0 ? Math.min(n.listenedMs, t.durationMs * 2) : n.listenedMs;
@@ -152,9 +190,17 @@ export class PlaysService {
       else if (exceedsTrackDuration(n.listenedMs, t.durationMs)) rule = 'duration_exceeds_track';
       else if (isCounted) {
         const at = n.occurredAt.getTime();
-        const repeats = counted.filter((c) => c.trackId === t.id && c.at > at - 3600_000 && c.at <= at).length;
+        const repeats = counted.filter(
+          (c) => c.trackId === t.id && c.at > at - 3600_000 && c.at <= at,
+        ).length;
         if (repeats >= maxRepeats) rule = 'rapid_repeat';
-        else if (overlapsTooMuch({ start: at, end: at + listened }, counted.map((c) => ({ start: c.at, end: c.end })))) rule = 'overlap';
+        else if (
+          overlapsTooMuch(
+            { start: at, end: at + listened },
+            counted.map((c) => ({ start: c.at, end: c.end })),
+          )
+        )
+          rule = 'overlap';
       }
       if (rule) {
         isCounted = false;
@@ -162,7 +208,11 @@ export class PlaysService {
       }
       const id = uuidv7(n.occurredAt.getTime());
       if (isCounted) {
-        counted.push({ trackId: t.id, at: n.occurredAt.getTime(), end: n.occurredAt.getTime() + listened });
+        counted.push({
+          trackId: t.id,
+          at: n.occurredAt.getTime(),
+          end: n.occurredAt.getTime() + listened,
+        });
         countedNow++;
       }
       if (rule) flags.push({ id, occurredAt: n.occurredAt, rule, trackId: t.id });
@@ -173,7 +223,10 @@ export class PlaysService {
         receivedAt: now,
         userId: user.id,
         trackId: t.id,
-        albumId: n.input.contextType === 'album' && n.input.contextId ? n.input.contextId : (t.releaseTracks[0]?.albumId ?? null),
+        albumId:
+          n.input.contextType === 'album' && n.input.contextId
+            ? n.input.contextId
+            : (t.releaseTracks[0]?.albumId ?? null),
         artistId: t.artists[0]?.artistId ?? null,
         rightsHolderType: t.rightsHolderType,
         rightsHolderId: (t.rightsHolderType === 'label' ? t.ownerLabelId : t.ownerArtistId)!,
@@ -203,12 +256,16 @@ export class PlaysService {
       duplicates += rows.length - res.count;
       // Faqat haqiqatan yozilgan hisoblangan hodisalar treklar hisoblagichiga qo'shiladi.
       const inserted = await this.prisma.playEvent.findMany({
-        where: { id: { in: rows.map((r) => r.id!) }, occurredAt: { gte: new Date(earliest), lte: new Date(now.getTime() + 3600_000) } },
+        where: {
+          id: { in: rows.map((r) => r.id!) },
+          occurredAt: { gte: new Date(earliest), lte: new Date(now.getTime() + 3600_000) },
+        },
         select: { id: true, trackId: true, counted: true },
       });
       const mine = inserted;
       const perTrack = new Map<string, number>();
-      for (const r of mine) if (r.counted) perTrack.set(r.trackId, (perTrack.get(r.trackId) ?? 0) + 1);
+      for (const r of mine)
+        if (r.counted) perTrack.set(r.trackId, (perTrack.get(r.trackId) ?? 0) + 1);
       if (perTrack.size) {
         // Bitta so'rov (avval har trek uchun alohida UPDATE + updated_at). Tartib (id) — parallel paketlar orasida
         // qulf tartibi bir xil bo'lsin (deadlock yo'q). updated_at o'zgartirilmaydi: tinglash kontent tahriri emas.
@@ -233,19 +290,44 @@ export class PlaysService {
             excludeFromRoyalty: true,
           })),
         });
-        this.logger.warn({ userId: user.id, rules: [...new Set(realFlags.map((f) => f.rule))], n: realFlags.length }, 'play fraud signals');
+        this.logger.warn(
+          {
+            userId: user.id,
+            rules: [...new Set(realFlags.map((f) => f.rule))],
+            n: realFlags.length,
+          },
+          'play fraud signals',
+        );
       }
       countedNow = mine.filter((r) => r.counted).length;
-      return { accepted: mine.length, duplicates, counted: countedNow, rejected: rejected.sort((a, b) => a.index - b.index) };
+      return {
+        accepted: mine.length,
+        duplicates,
+        counted: countedNow,
+        rejected: rejected.sort((a, b) => a.index - b.index),
+      };
     }
-    return { accepted: 0, duplicates, counted: 0, rejected: rejected.sort((a, b) => a.index - b.index) };
+    return {
+      accepted: 0,
+      duplicates,
+      counted: 0,
+      rejected: rejected.sort((a, b) => a.index - b.index),
+    };
   }
 
   /** "Yaqinda tinglangan": `historyClearedAt` dan keyingi, shaxsiy seans oraliqlaridan tashqari hodisalar. */
-  async history(userId: string, q: { cursor?: string; limit: number }): Promise<{ items: HistoryItem[]; nextCursor: string | null }> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { historyClearedAt: true, preferences: true, hideExplicit: true } });
+  async history(
+    userId: string,
+    q: { cursor?: string; limit: number },
+  ): Promise<{ items: HistoryItem[]; nextCursor: string | null }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { historyClearedAt: true, preferences: true, hideExplicit: true },
+    });
     const now = new Date();
-    const floor = new Date(Math.max(now.getTime() - HISTORY_WINDOW_MS, user?.historyClearedAt?.getTime() ?? 0));
+    const floor = new Date(
+      Math.max(now.getTime() - HISTORY_WINDOW_MS, user?.historyClearedAt?.getTime() ?? 0),
+    );
     const c = decodeCursor(q.cursor);
     const hidden = privateIntervals(user?.preferences);
     const where: Prisma.PlayEventWhereInput = {
@@ -254,7 +336,9 @@ export class PlaysService {
       durationListenedMs: { gte: HISTORY_MIN_MS },
       AND: [
         ...hidden.map((i) => ({ NOT: { occurredAt: { gte: i.from, lte: i.to } } })),
-        ...(c ? [{ OR: [{ occurredAt: { lt: c.t } }, { occurredAt: c.t, id: { lt: c.id } }] }] : []),
+        ...(c
+          ? [{ OR: [{ occurredAt: { lt: c.t } }, { occurredAt: c.t, id: { lt: c.id } }] }]
+          : []),
       ],
     };
     const events = await this.prisma.playEvent.findMany({
@@ -265,17 +349,28 @@ export class PlaysService {
     });
     const page = events.slice(0, q.limit);
     const tracks = await this.prisma.track.findMany({
-      where: { id: { in: [...new Set(page.map((e) => e.trackId))] }, ...visibleTrack(user?.hideExplicit ?? false) },
+      where: {
+        id: { in: [...new Set(page.map((e) => e.trackId))] },
+        ...visibleTrack(user?.hideExplicit ?? false),
+      },
       include: TRACK_INCLUDE,
     });
     const byId = new Map(tracks.map((t) => [t.id, t]));
-    const liked = await this.catalog.likedSet(userId, tracks.map((t) => t.id));
+    const liked = await this.catalog.likedSet(
+      userId,
+      tracks.map((t) => t.id),
+    );
     const items = page.flatMap((e) => {
       const t = byId.get(e.trackId);
-      return t ? [{ playedAt: e.occurredAt.toISOString(), track: this.catalog.toTrack(t, liked) }] : [];
+      return t
+        ? [{ playedAt: e.occurredAt.toISOString(), track: this.catalog.toTrack(t, liked) }]
+        : [];
     });
     const last = page[page.length - 1];
-    return { items, nextCursor: events.length > q.limit && last ? encodeCursor(last.occurredAt, last.id) : null };
+    return {
+      items,
+      nextCursor: events.length > q.limit && last ? encodeCursor(last.occurredAt, last.id) : null,
+    };
   }
 
   async clearHistory(userId: string): Promise<{ clearedAt: string }> {

@@ -9,7 +9,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AdminFixture, bearer, type Staff } from './admin-helpers';
 import { bootApp, flushRedis, injector, resetDb, type Inject } from './utils';
 
-describe('Katalog keshi: tahrir/takedown darhol ko\'rinadi', () => {
+describe("Katalog keshi: tahrir/takedown darhol ko'rinadi", () => {
   let app: NestFastifyApplication;
   let http: Inject;
   let fx: AdminFixture;
@@ -46,28 +46,49 @@ describe('Katalog keshi: tahrir/takedown darhol ko\'rinadi', () => {
     expect(ids(s1)).toContain(t.id);
     // Kesh haqiqatan ishlayapti: DB'ni chetlab o'zgartirsak, eski qiymat qaytadi.
     await fx.prisma.track.update({ where: { id: t.id }, data: { version: 'bypass' } });
-    expect((await http({ method: 'GET', url: `/tracks/${t.id}` })).json().title).toBe('Zumrad Tonggi');
+    expect((await http({ method: 'GET', url: `/tracks/${t.id}` })).json().title).toBe(
+      'Zumrad Tonggi',
+    );
     await fx.prisma.track.update({ where: { id: t.id }, data: { version: null } });
 
     // Metama'lumot tahriri → darhol yangi nom (trek, artist sahifasi).
-    const edit = await http({ method: 'PATCH', url: `/admin/catalog/tracks/${t.id}`, headers: bearer(cat.at), payload: { title: 'Zumrad Kechasi' } });
+    const edit = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/tracks/${t.id}`,
+      headers: bearer(cat.at),
+      payload: { title: 'Zumrad Kechasi' },
+    });
     expect(edit.statusCode).toBe(200);
-    expect((await http({ method: 'GET', url: `/tracks/${t.id}` })).json().title).toBe('Zumrad Kechasi');
+    expect((await http({ method: 'GET', url: `/tracks/${t.id}` })).json().title).toBe(
+      'Zumrad Kechasi',
+    );
     const a2 = await http({ method: 'GET', url: `/artists/${artist.id}` });
     expect(a2.json().topTracks.map((x: { title: string }) => x.title)).toEqual(['Zumrad Kechasi']);
 
     // Takedown → tafsilot (ID va slug), artist sahifasi va qidiruvdan darhol yo'qoladi.
-    const down = await http({ method: 'PATCH', url: `/admin/catalog/tracks/${t.id}`, headers: bearer(cat.at), payload: { status: 'taken_down', takedownReason: 'policy_violation' } });
+    const down = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/tracks/${t.id}`,
+      headers: bearer(cat.at),
+      payload: { status: 'taken_down', takedownReason: 'policy_violation' },
+    });
     expect(down.statusCode).toBe(200);
     expect((await http({ method: 'GET', url: `/tracks/${t.id}` })).statusCode).toBe(404);
     expect((await http({ method: 'GET', url: `/tracks/${t.slug}` })).statusCode).toBe(404);
-    expect((await http({ method: 'GET', url: `/artists/${artist.id}` })).json().topTracks).toEqual([]);
+    expect((await http({ method: 'GET', url: `/artists/${artist.id}` })).json().topTracks).toEqual(
+      [],
+    );
     const s2 = await http({ method: 'GET', url: '/search?q=zumrad&type=track' });
     expect(s2.statusCode).toBe(200);
     expect(ids(s2)).not.toContain(t.id);
 
     // Tiklash → darhol qaytadi.
-    const back = await http({ method: 'PATCH', url: `/admin/catalog/tracks/${t.id}`, headers: bearer(cat.at), payload: { status: 'published' } });
+    const back = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/tracks/${t.id}`,
+      headers: bearer(cat.at),
+      payload: { status: 'published' },
+    });
     expect(back.statusCode).toBe(200);
     expect((await http({ method: 'GET', url: `/tracks/${t.id}` })).statusCode).toBe(200);
     expect(ids(await http({ method: 'GET', url: '/search?q=zumrad&type=track' }))).toContain(t.id);
@@ -81,7 +102,12 @@ describe('Katalog keshi: tahrir/takedown darhol ko\'rinadi', () => {
     expect((await http({ method: 'GET', url: `/artists/${b.id}` })).statusCode).toBe(200);
     // b uchun DB'ni chetlab o'zgartiramiz: obyekt tegi tufayli b keshi saqlanib qolishi kerak (butun katalog tozalanmaydi).
     await fx.prisma.artist.update({ where: { id: b.id }, data: { bio: 'bypass' } });
-    const r = await http({ method: 'PATCH', url: `/admin/catalog/artists/${a.id}`, headers: bearer(cat.at), payload: { status: 'taken_down' } });
+    const r = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/artists/${a.id}`,
+      headers: bearer(cat.at),
+      payload: { status: 'taken_down' },
+    });
     expect(r.statusCode).toBe(200);
     expect((await http({ method: 'GET', url: `/artists/${a.id}` })).statusCode).toBe(404);
     expect((await http({ method: 'GET', url: `/artists/${b.id}` })).json().bio).toBeNull();

@@ -24,7 +24,12 @@ const publicMessages = {
   select: { id: true, isStaff: true, body: true, attachmentAssetIds: true, createdAt: true },
 } satisfies Prisma.SupportTicket$messagesArgs;
 
-const lastMessage = { where: { isInternal: false }, orderBy: { createdAt: 'desc' }, take: 1, select: { isStaff: true, createdAt: true } } satisfies Prisma.SupportTicket$messagesArgs;
+const lastMessage = {
+  where: { isInternal: false },
+  orderBy: { createdAt: 'desc' },
+  take: 1,
+  select: { isStaff: true, createdAt: true },
+} satisfies Prisma.SupportTicket$messagesArgs;
 
 type TicketRow = Prisma.SupportTicketGetPayload<{ include: { messages: typeof lastMessage } }>;
 
@@ -53,7 +58,9 @@ export class SupportService {
       createdAt: t.createdAt.toISOString(),
       updatedAt: t.updatedAt.toISOString(),
       lastMessageAt: last?.createdAt.toISOString() ?? null,
-      awaitingYou: t.status === 'pending_user' || (Boolean(last?.isStaff) && t.status !== 'resolved' && t.status !== 'closed'),
+      awaitingYou:
+        t.status === 'pending_user' ||
+        (Boolean(last?.isStaff) && t.status !== 'resolved' && t.status !== 'closed'),
     };
   }
 
@@ -69,40 +76,80 @@ export class SupportService {
   }
 
   async detail(userId: string, id: string): Promise<UserSupportTicketDetail> {
-    const t = await this.prisma.supportTicket.findFirst({ where: { id, userId }, include: { messages: publicMessages } });
+    const t = await this.prisma.supportTicket.findFirst({
+      where: { id, userId },
+      include: { messages: publicMessages },
+    });
     if (!t) throw Errors.notFound('Murojaat topilmadi');
     const assetIds = [...new Set(t.messages.flatMap((m) => m.attachmentAssetIds))];
     const assets = assetIds.length
-      ? await this.prisma.mediaAsset.findMany({ where: { id: { in: assetIds }, deletedAt: null }, select: { id: true, originalFilename: true, mimeType: true } })
+      ? await this.prisma.mediaAsset.findMany({
+          where: { id: { in: assetIds }, deletedAt: null },
+          select: { id: true, originalFilename: true, mimeType: true },
+        })
       : [];
     const byId = new Map(assets.map((a) => [a.id, a]));
     const last = t.messages[t.messages.length - 1];
     return {
-      ...this.summary({ ...t, messages: last ? [{ isStaff: last.isStaff, createdAt: last.createdAt }] : [] }),
+      ...this.summary({
+        ...t,
+        messages: last ? [{ isStaff: last.isStaff, createdAt: last.createdAt }] : [],
+      }),
       messages: t.messages.map((m) => ({
         id: m.id,
         fromStaff: m.isStaff,
         body: m.body,
         attachments: m.attachmentAssetIds.flatMap((aid) => {
           const a = byId.get(aid);
-          return a ? [{ id: a.id, filename: a.originalFilename ?? 'file', contentType: a.mimeType ?? null }] : [];
+          return a
+            ? [
+                {
+                  id: a.id,
+                  filename: a.originalFilename ?? 'file',
+                  contentType: a.mimeType ?? null,
+                },
+              ]
+            : [];
         }),
         createdAt: m.createdAt.toISOString(),
       })),
     };
   }
 
-  async create(userId: string, input: CreateSupportTicket, meta: RequestMeta): Promise<UserSupportTicketDetail> {
-    const [perDay, openMax] = await Promise.all([this.settings.get('support_tickets_per_day'), this.settings.get('support_open_tickets_max')]);
-    const [today, open] = await Promise.all([
-      this.prisma.supportTicket.count({ where: { userId, createdAt: { gt: new Date(Date.now() - 86_400_000) } } }),
-      this.prisma.supportTicket.count({ where: { userId, status: { in: ['open', 'pending_user', 'pending_staff'] } } }),
+  async create(
+    userId: string,
+    input: CreateSupportTicket,
+    meta: RequestMeta,
+  ): Promise<UserSupportTicketDetail> {
+    const [perDay, openMax] = await Promise.all([
+      this.settings.get('support_tickets_per_day'),
+      this.settings.get('support_open_tickets_max'),
     ]);
-    if (today >= perDay) throw Errors.tooManyRequests(3600, 'SUPPORT_RATE_LIMITED', 'Bugun juda ko\'p murojaat yuborildi. Keyinroq urinib ko\'ring');
-    if (open >= openMax) throw Errors.conflict('SUPPORT_TOO_MANY_OPEN', 'Ochiq murojaatlaringiz juda ko\'p — avval mavjudlariga javob kuting');
+    const [today, open] = await Promise.all([
+      this.prisma.supportTicket.count({
+        where: { userId, createdAt: { gt: new Date(Date.now() - 86_400_000) } },
+      }),
+      this.prisma.supportTicket.count({
+        where: { userId, status: { in: ['open', 'pending_user', 'pending_staff'] } },
+      }),
+    ]);
+    if (today >= perDay)
+      throw Errors.tooManyRequests(
+        3600,
+        'SUPPORT_RATE_LIMITED',
+        "Bugun juda ko'p murojaat yuborildi. Keyinroq urinib ko'ring",
+      );
+    if (open >= openMax)
+      throw Errors.conflict(
+        'SUPPORT_TOO_MANY_OPEN',
+        "Ochiq murojaatlaringiz juda ko'p — avval mavjudlariga javob kuting",
+      );
     const attachments = input.attachmentAssetIds ?? [];
     await this.assertAttachments(userId, attachments);
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, phone: true, locale: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, phone: true, locale: true },
+    });
     const t = await this.prisma.$transaction(async (tx) => {
       const ticket = await tx.supportTicket.create({
         data: {
@@ -115,38 +162,75 @@ export class SupportService {
           // Kontakt — xodim javobi bildirishnoma bilan ham boradi; bu yerda faqat murojaat vaqtidagi qiymat.
           contactEmail: user?.email ?? null,
           contactPhone: user?.phone ?? null,
-          messages: { create: { authorUserId: userId, body: input.body, attachmentAssetIds: attachments } },
+          messages: {
+            create: { authorUserId: userId, body: input.body, attachmentAssetIds: attachments },
+          },
         },
       });
-      if (attachments.length) await tx.mediaAsset.updateMany({ where: { id: { in: attachments } }, data: { ownerEntityType: 'support_ticket', ownerEntityId: ticket.id } });
+      if (attachments.length)
+        await tx.mediaAsset.updateMany({
+          where: { id: { in: attachments } },
+          data: { ownerEntityType: 'support_ticket', ownerEntityId: ticket.id },
+        });
       return ticket;
     });
     // Mavzu/matn auditga yozilmaydi (PII bo'lishi mumkin).
-    await this.audit.log({ actorUserId: userId, action: 'support.ticket_created', entityType: 'support_ticket', entityId: t.id, meta: { category: input.category }, ip: meta.ip, userAgent: meta.userAgent, requestId: meta.requestId });
+    await this.audit.log({
+      actorUserId: userId,
+      action: 'support.ticket_created',
+      entityType: 'support_ticket',
+      entityId: t.id,
+      meta: { category: input.category },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+      requestId: meta.requestId,
+    });
     return this.detail(userId, t.id);
   }
 
   async reply(userId: string, id: string, input: SupportReply): Promise<UserSupportTicketDetail> {
-    const t = await this.prisma.supportTicket.findFirst({ where: { id, userId }, select: { id: true, status: true } });
+    const t = await this.prisma.supportTicket.findFirst({
+      where: { id, userId },
+      select: { id: true, status: true },
+    });
     if (!t) throw Errors.notFound('Murojaat topilmadi');
     if (t.status === 'closed') throw Errors.conflict('TICKET_CLOSED', 'Murojaat yopilgan');
     const attachments = input.attachmentAssetIds ?? [];
     await this.assertAttachments(userId, attachments);
     await this.prisma.$transaction([
-      this.prisma.ticketMessage.create({ data: { ticketId: id, authorUserId: userId, body: input.body, attachmentAssetIds: attachments } }),
+      this.prisma.ticketMessage.create({
+        data: {
+          ticketId: id,
+          authorUserId: userId,
+          body: input.body,
+          attachmentAssetIds: attachments,
+        },
+      }),
       // Foydalanuvchi javobi — navbat xodimga o'tadi (hal qilingan murojaat qayta ochiladi).
-      this.prisma.supportTicket.update({ where: { id }, data: { status: 'pending_staff', resolvedAt: null } }),
-      this.prisma.mediaAsset.updateMany({ where: { id: { in: attachments } }, data: { ownerEntityType: 'support_ticket', ownerEntityId: id } }),
+      this.prisma.supportTicket.update({
+        where: { id },
+        data: { status: 'pending_staff', resolvedAt: null },
+      }),
+      this.prisma.mediaAsset.updateMany({
+        where: { id: { in: attachments } },
+        data: { ownerEntityType: 'support_ticket', ownerEntityId: id },
+      }),
     ]);
     return this.detail(userId, id);
   }
 
   /** Foydalanuvchi muammo hal bo'lganini belgilaydi (keyin yozsa — qayta ochiladi). */
   async resolve(userId: string, id: string): Promise<UserSupportTicketDetail> {
-    const t = await this.prisma.supportTicket.findFirst({ where: { id, userId }, select: { id: true, status: true } });
+    const t = await this.prisma.supportTicket.findFirst({
+      where: { id, userId },
+      select: { id: true, status: true },
+    });
     if (!t) throw Errors.notFound('Murojaat topilmadi');
     if (t.status !== 'resolved' && t.status !== 'closed') {
-      await this.prisma.supportTicket.update({ where: { id }, data: { status: 'resolved', resolvedAt: new Date() } });
+      await this.prisma.supportTicket.update({
+        where: { id },
+        data: { status: 'resolved', resolvedAt: new Date() },
+      });
     }
     return this.detail(userId, id);
   }
@@ -160,19 +244,36 @@ export class SupportService {
   async attachmentUpload(userId: string, body: SupportAttachmentUpload) {
     const limits = await this.limits();
     if (limits.maxCount === 0 || !(limits.types as readonly string[]).includes(body.contentType)) {
-      throw Errors.badRequest('ATTACHMENT_TYPE_NOT_ALLOWED', 'Bu turdagi faylni biriktirib bo\'lmaydi', { allowed: limits.types });
+      throw Errors.badRequest(
+        'ATTACHMENT_TYPE_NOT_ALLOWED',
+        "Bu turdagi faylni biriktirib bo'lmaydi",
+        { allowed: limits.types },
+      );
     }
-    if (body.sizeBytes > limits.maxBytes) throw Errors.badRequest('ATTACHMENT_TOO_LARGE', 'Fayl juda katta', { maxBytes: limits.maxBytes });
+    if (body.sizeBytes > limits.maxBytes)
+      throw Errors.badRequest('ATTACHMENT_TOO_LARGE', 'Fayl juda katta', {
+        maxBytes: limits.maxBytes,
+      });
     return this.files.createUpload(userId, { ...body, usage: 'other' });
   }
 
   /** Faqat o'z murojaatining ochiq (ichki bo'lmagan) xabaridagi ilova. */
   async attachmentUrl(userId: string, ticketId: string, assetId: string) {
     const msg = await this.prisma.ticketMessage.findFirst({
-      where: { ticketId, isInternal: false, attachmentAssetIds: { has: assetId }, ticket: { userId } },
+      where: {
+        ticketId,
+        isInternal: false,
+        attachmentAssetIds: { has: assetId },
+        ticket: { userId },
+      },
       select: { id: true },
     });
-    const asset = msg ? await this.prisma.mediaAsset.findFirst({ where: { id: assetId, bucket: this.files.bucket, deletedAt: null }, select: { storageKey: true, originalFilename: true } }) : null;
+    const asset = msg
+      ? await this.prisma.mediaAsset.findFirst({
+          where: { id: assetId, bucket: this.files.bucket, deletedAt: null },
+          select: { storageKey: true, originalFilename: true },
+        })
+      : null;
     if (!asset) throw Errors.notFound('Ilova topilmadi');
     return this.files.downloadUrl(asset.storageKey, asset.originalFilename);
   }
@@ -181,10 +282,20 @@ export class SupportService {
   private async assertAttachments(userId: string, ids: string[]) {
     if (!ids.length) return;
     const { maxCount } = await this.limits();
-    if (new Set(ids).size > maxCount) throw Errors.badRequest('ATTACHMENTS_TOO_MANY', 'Ilovalar soni juda ko\'p', { maxCount });
+    if (new Set(ids).size > maxCount)
+      throw Errors.badRequest('ATTACHMENTS_TOO_MANY', "Ilovalar soni juda ko'p", { maxCount });
     const ok = await this.prisma.mediaAsset.count({
-      where: { id: { in: ids }, bucket: this.files.bucket, usage: 'other', uploadedById: userId, ownerEntityId: null, status: { in: ['uploaded', 'ready'] }, deletedAt: null },
+      where: {
+        id: { in: ids },
+        bucket: this.files.bucket,
+        usage: 'other',
+        uploadedById: userId,
+        ownerEntityId: null,
+        status: { in: ['uploaded', 'ready'] },
+        deletedAt: null,
+      },
     });
-    if (ok !== new Set(ids).size) throw Errors.badRequest('ATTACHMENT_INVALID', 'Ilova topilmadi yoki yuklanmagan');
+    if (ok !== new Set(ids).size)
+      throw Errors.badRequest('ATTACHMENT_INVALID', 'Ilova topilmadi yoki yuklanmagan');
   }
 }

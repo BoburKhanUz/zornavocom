@@ -7,7 +7,8 @@ export const SNIFF_BYTES = 16;
 
 export type SniffedDocumentMime = 'application/pdf' | 'image/png' | 'image/jpeg' | 'image/webp';
 
-const startsWith = (buf: Uint8Array, sig: readonly number[], offset = 0) => sig.every((b, i) => buf[offset + i] === b);
+const startsWith = (buf: Uint8Array, sig: readonly number[], offset = 0) =>
+  sig.every((b, i) => buf[offset + i] === b);
 
 export function sniffDocumentMime(head: Uint8Array): SniffedDocumentMime | null {
   // %PDF-
@@ -17,16 +18,21 @@ export function sniffDocumentMime(head: Uint8Array): SniffedDocumentMime | null 
   // JPEG SOI + marker
   if (startsWith(head, [0xff, 0xd8, 0xff])) return 'image/jpeg';
   // RIFF....WEBP
-  if (startsWith(head, [0x52, 0x49, 0x46, 0x46]) && startsWith(head, [0x57, 0x45, 0x42, 0x50], 8)) return 'image/webp';
+  if (startsWith(head, [0x52, 0x49, 0x46, 0x46]) && startsWith(head, [0x57, 0x45, 0x42, 0x50], 8))
+    return 'image/webp';
   return null;
 }
 
 /** E'lon qilingan tur haqiqiy tarkibga mosmi (aniqlanmagan tarkib — mos emas). */
-export function declaredMatchesContent(declared: string | null | undefined, head: Uint8Array): boolean {
+export function declaredMatchesContent(
+  declared: string | null | undefined,
+  head: Uint8Array,
+): boolean {
   const sniffed = sniffDocumentMime(head);
   return Boolean(sniffed && declared && declared.toLowerCase() === sniffed);
 }
 
 const SNIFFABLE = new Set<string>(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
 /** Shu turlar uchun magic bytes tekshiruvi majburiy (matnli hujjatlar — masalan lyrics — tekshirilmaydi). */
-export const isSniffableMime = (m: string | null | undefined): boolean => Boolean(m && SNIFFABLE.has(m.toLowerCase()));
+export const isSniffableMime = (m: string | null | undefined): boolean =>
+  Boolean(m && SNIFFABLE.has(m.toLowerCase()));

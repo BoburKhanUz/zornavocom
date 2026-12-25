@@ -14,7 +14,12 @@ import { useIsAuthed } from './use-library';
 
 export function useSavedAlbums() {
   const authed = useIsAuthed();
-  return useQuery({ queryKey: sk.savedAlbums, queryFn: api.library.savedAlbums, enabled: authed, staleTime: 60_000 });
+  return useQuery({
+    queryKey: sk.savedAlbums,
+    queryFn: api.library.savedAlbums,
+    enabled: authed,
+    staleTime: 60_000,
+  });
 }
 
 /** Albomni kutubxonaga saqlash (optimistik; xatoda qaytariladi). */
@@ -30,7 +35,9 @@ export function useSaveAlbum(album: AlbumSummary) {
       await qc.cancelQueries({ queryKey: sk.savedAlbums });
       const prev = qc.getQueryData<AlbumSummary[]>(sk.savedAlbums);
       qc.setQueryData<AlbumSummary[]>(sk.savedAlbums, (old = []) =>
-        on ? [album, ...old.filter((a) => a.id !== album.id)] : old.filter((a) => a.id !== album.id),
+        on
+          ? [album, ...old.filter((a) => a.id !== album.id)]
+          : old.filter((a) => a.id !== album.id),
       );
       return { prev };
     },
@@ -49,7 +56,10 @@ export function useSaveAlbum(album: AlbumSummary) {
 }
 
 /** Pleylistga obuna (kutubxonaga qo'shish). */
-export function useFollowPlaylist(playlist: PlaylistDetail, queryKey: readonly unknown[] = qk.playlist(playlist.id)) {
+export function useFollowPlaylist(
+  playlist: PlaylistDetail,
+  queryKey: readonly unknown[] = qk.playlist(playlist.id),
+) {
   const t = useTranslations('social');
   const qc = useQueryClient();
   const authed = useIsAuthed();
@@ -84,11 +94,20 @@ export function useFollowUser(profile: PublicUserProfile) {
     onMutate: (on) => {
       const prev = qc.getQueryData<PublicUserProfile>(key);
       qc.setQueryData<PublicUserProfile>(key, (old) =>
-        old ? { ...old, isFollowing: on, followerCount: Math.max(0, old.followerCount + (on ? 1 : -1)) } : old,
+        old
+          ? {
+              ...old,
+              isFollowing: on,
+              followerCount: Math.max(0, old.followerCount + (on ? 1 : -1)),
+            }
+          : old,
       );
       return { prev };
     },
-    onSuccess: (r) => qc.setQueryData<PublicUserProfile>(key, (old) => (old ? { ...old, isFollowing: r.active, followerCount: r.count } : old)),
+    onSuccess: (r) =>
+      qc.setQueryData<PublicUserProfile>(key, (old) =>
+        old ? { ...old, isFollowing: r.active, followerCount: r.count } : old,
+      ),
     onError: (_e, _v, ctx) => {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
       toast({ message: t('actionFailed'), tone: 'error' });

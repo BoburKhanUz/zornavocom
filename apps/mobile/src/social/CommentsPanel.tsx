@@ -2,7 +2,15 @@ import type { CommentView, ReportInput } from '@zornavo/shared';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api/errors';
 import { queryClient } from '@/api/hooks';
@@ -25,14 +33,29 @@ import { sk } from './hooks';
 import { useSocialT } from './i18n';
 
 /** Izohga oid shikoyat sabablari (web bilan bir xil). */
-export const COMMENT_REPORT_REASONS = ['spam', 'abuse', 'hate', 'sexual', 'violence', 'other'] as const satisfies readonly ReportInput['reason'][];
+export const COMMENT_REPORT_REASONS = [
+  'spam',
+  'abuse',
+  'hate',
+  'sexual',
+  'violence',
+  'other',
+] as const satisfies readonly ReportInput['reason'][];
 
-const errorText = (e: unknown, fallback: string) => (isApiError(e) ? apiErrorText(e.code, e.details) : null) ?? fallback;
+const errorText = (e: unknown, fallback: string) =>
+  (isApiError(e) ? apiErrorText(e.code, e.details) : null) ?? fallback;
 
 function When({ iso }: { iso: string }) {
   const { t, i18n } = useTranslation();
   const rel = relativeTime(iso, i18n.language);
-  const text = rel.kind === 'justNow' ? t('inbox.justNow') : rel.kind === 'yesterday' ? t('inbox.ago_yesterday') : rel.kind === 'date' ? rel.text : t(`inbox.ago_${rel.kind}`, { count: rel.count });
+  const text =
+    rel.kind === 'justNow'
+      ? t('inbox.justNow')
+      : rel.kind === 'yesterday'
+        ? t('inbox.ago_yesterday')
+        : rel.kind === 'date'
+          ? rel.text
+          : t(`inbox.ago_${rel.kind}`, { count: rel.count });
   return <Text variant="caption">{text}</Text>;
 }
 
@@ -77,7 +100,8 @@ function CommentRow({
       toast({ message: t('actionFailed'), tone: 'error' });
     },
   });
-  const name = c.isArtistReply && c.artist ? c.artist.name : c.isOwn ? t('you') : c.user.displayName;
+  const name =
+    c.isArtistReply && c.artist ? c.artist.name : c.isOwn ? t('you') : c.user.displayName;
   return (
     <View style={[styles.comment, isReply ? styles.reply : null]}>
       <Avatar name={name} artist={c.isArtistReply} />
@@ -88,7 +112,11 @@ function CommentRow({
               {name}
             </Text>
           ) : (
-            <PressableScale onPress={() => router.push(`/user/${c.user.id}`)} accessibilityRole="link" style={styles.shrink}>
+            <PressableScale
+              onPress={() => router.push(`/user/${c.user.id}`)}
+              accessibilityRole="link"
+              style={styles.shrink}
+            >
               <Text variant="label" numberOfLines={1}>
                 {name}
               </Text>
@@ -124,21 +152,45 @@ function CommentRow({
             accessibilityState={{ selected: liked }}
             disabled={c.status === 'pending'}
           >
-            <Icon name={liked ? 'heart' : 'heart-outline'} size={16} color={liked ? colors.accent : colors.textSecondary} />
+            <Icon
+              name={liked ? 'heart' : 'heart-outline'}
+              size={16}
+              color={liked ? colors.accent : colors.textSecondary}
+            />
             {count > 0 ? <Text variant="caption">{count}</Text> : null}
           </PressableScale>
           {!isReply && c.status === 'published' ? (
-            <PressableScale onPress={() => onReply(c)} hitSlop={4} style={styles.action} accessibilityRole="button">
+            <PressableScale
+              onPress={() => onReply(c)}
+              hitSlop={4}
+              style={styles.action}
+              accessibilityRole="button"
+            >
               <Text variant="caption" color={colors.textSecondary}>
                 {t('reply')}
               </Text>
             </PressableScale>
           ) : null}
           <View style={styles.flex} />
-          {authed ? <IconButton icon="ellipsis-horizontal" size={18} box={36} color={colors.textMuted} label={t('commentActions')} onPress={() => onMore(c)} /> : null}
+          {authed ? (
+            <IconButton
+              icon="ellipsis-horizontal"
+              size={18}
+              box={36}
+              color={colors.textMuted}
+              label={t('commentActions')}
+              onPress={() => onMore(c)}
+            />
+          ) : null}
         </View>
         {!isReply && c.replyCount > 0 ? (
-          <PressableScale onPress={() => setShowReplies((v) => !v)} hitSlop={6} style={styles.toggleReplies} accessibilityRole="button" accessibilityState={{ expanded: showReplies }}>
+          <PressableScale
+            onPress={() => setShowReplies((v) => !v)}
+            hitSlop={6}
+            style={styles.toggleReplies}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showReplies }}
+          >
             <Text variant="caption" color={colors.accent}>
               {showReplies ? t('hideReplies') : t('showReplies', { count: c.replyCount })}
             </Text>
@@ -150,14 +202,32 @@ function CommentRow({
   );
 }
 
-function Replies({ rootId, trackId, onMore }: { rootId: string; trackId: string; onMore: (c: CommentView) => void }) {
-  const q = useQuery({ queryKey: sk.replies(rootId), queryFn: () => socialApi.comments.replies(rootId) });
+function Replies({
+  rootId,
+  trackId,
+  onMore,
+}: {
+  rootId: string;
+  trackId: string;
+  onMore: (c: CommentView) => void;
+}) {
+  const q = useQuery({
+    queryKey: sk.replies(rootId),
+    queryFn: () => socialApi.comments.replies(rootId),
+  });
   if (q.isPending) return <Skeleton width="70%" height={40} />;
   if (q.isError) return null;
   return (
     <View>
       {q.data.items.map((r) => (
-        <CommentRow key={r.id} c={r} trackId={trackId} isReply onReply={() => undefined} onMore={onMore} />
+        <CommentRow
+          key={r.id}
+          c={r}
+          trackId={trackId}
+          isReply
+          onReply={() => undefined}
+          onMore={onMore}
+        />
       ))}
     </View>
   );
@@ -168,7 +238,11 @@ function ReportSheet({ comment, onClose }: { comment: CommentView | null; onClos
   const [reason, setReason] = useState<ReportInput['reason']>('spam');
   const [details, setDetails] = useState('');
   const report = useMutation({
-    mutationFn: () => socialApi.comments.report(comment!.id, { reason, ...(details.trim() ? { details: details.trim() } : {}) }),
+    mutationFn: () =>
+      socialApi.comments.report(comment!.id, {
+        reason,
+        ...(details.trim() ? { details: details.trim() } : {}),
+      }),
     onSuccess: () => {
       toast({ message: t('reported'), tone: 'success' });
       setDetails('');
@@ -186,7 +260,12 @@ function ReportSheet({ comment, onClose }: { comment: CommentView | null; onClos
           {t('reportHint')}
         </Text>
         {COMMENT_REPORT_REASONS.map((r) => (
-          <SheetRow key={r} label={t(`reason.${r}`)} selected={reason === r} onPress={() => setReason(r)} />
+          <SheetRow
+            key={r}
+            label={t(`reason.${r}`)}
+            selected={reason === r}
+            onPress={() => setReason(r)}
+          />
         ))}
         <TextInput
           value={details}
@@ -199,7 +278,12 @@ function ReportSheet({ comment, onClose }: { comment: CommentView | null; onClos
           style={[styles.input, styles.details]}
         />
         <View style={styles.sheetActions}>
-          <Button title={t('reportSubmit')} loading={report.isPending} onPress={() => report.mutate()} fullWidth />
+          <Button
+            title={t('reportSubmit')}
+            loading={report.isPending}
+            onPress={() => report.mutate()}
+            fullWidth
+          />
         </View>
       </ScrollView>
     </BottomSheet>
@@ -226,11 +310,18 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
     if (rootId) void queryClient.invalidateQueries({ queryKey: sk.replies(rootId) });
   };
   const post = useMutation({
-    mutationFn: () => socialApi.comments.create(trackId, { body: text.trim(), ...(replyTo ? { parentId: replyTo.id } : {}) }),
+    mutationFn: () =>
+      socialApi.comments.create(trackId, {
+        body: text.trim(),
+        ...(replyTo ? { parentId: replyTo.id } : {}),
+      }),
     onSuccess: (c) => {
       setText('');
       setReplyTo(null);
-      toast({ message: t(c.status === 'pending' ? 'commentPending' : 'commentPosted'), tone: 'success' });
+      toast({
+        message: t(c.status === 'pending' ? 'commentPending' : 'commentPosted'),
+        tone: 'success',
+      });
       refresh(c.rootId);
     },
     onError: (e) => toast({ message: errorText(e, t('actionFailed')), tone: 'error' }),
@@ -256,27 +347,65 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+      >
         {q.isPending ? (
           [0, 1, 2].map((i) => <Skeleton key={i} width="100%" height={64} style={styles.sk} />)
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : items.length === 0 ? (
-          <EmptyState icon="chatbubbles-outline" title={t('emptyComments')} hint={t('emptyCommentsHint')} />
+          <EmptyState
+            icon="chatbubbles-outline"
+            title={t('emptyComments')}
+            hint={t('emptyCommentsHint')}
+          />
         ) : (
-          items.map((c) => <CommentRow key={c.id} c={c} trackId={trackId} onReply={setReplyTo} onMore={setMenuFor} />)
+          items.map((c) => (
+            <CommentRow
+              key={c.id}
+              c={c}
+              trackId={trackId}
+              onReply={setReplyTo}
+              onMore={setMenuFor}
+            />
+          ))
         )}
-        {q.hasNextPage ? <Button title={t('loadMore')} kind="ghost" size="sm" loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} /> : null}
+        {q.hasNextPage ? (
+          <Button
+            title={t('loadMore')}
+            kind="ghost"
+            size="sm"
+            loading={q.isFetchingNextPage}
+            onPress={() => void q.fetchNextPage()}
+          />
+        ) : null}
       </ScrollView>
       {authed ? (
         <View style={styles.composer}>
           {replyTo ? (
             <View style={styles.replyingRow}>
               <Text variant="caption" numberOfLines={1} style={styles.flex}>
-                {t('replyingTo', { name: replyTo.isArtistReply && replyTo.artist ? replyTo.artist.name : replyTo.user.displayName })}
+                {t('replyingTo', {
+                  name:
+                    replyTo.isArtistReply && replyTo.artist
+                      ? replyTo.artist.name
+                      : replyTo.user.displayName,
+                })}
               </Text>
-              <IconButton icon="close" size={16} box={32} label={tc('common.cancel')} onPress={() => setReplyTo(null)} />
+              <IconButton
+                icon="close"
+                size={16}
+                box={32}
+                label={tc('common.cancel')}
+                onPress={() => setReplyTo(null)}
+              />
             </View>
           ) : null}
           <View style={styles.composerRow}>
@@ -290,12 +419,23 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
               multiline
               style={[styles.input, styles.flex]}
             />
-            <IconButton icon="send" color={text.trim() ? colors.accent : colors.textMuted} label={t('post')} disabled={!text.trim() || post.isPending} onPress={() => post.mutate()} />
+            <IconButton
+              icon="send"
+              color={text.trim() ? colors.accent : colors.textMuted}
+              label={t('post')}
+              disabled={!text.trim() || post.isPending}
+              onPress={() => post.mutate()}
+            />
           </View>
         </View>
       ) : (
         <View style={styles.composer}>
-          <Button title={t('loginToComment')} kind="secondary" onPress={() => router.push('/login')} fullWidth />
+          <Button
+            title={t('loginToComment')}
+            kind="secondary"
+            onPress={() => router.push('/login')}
+            fullWidth
+          />
         </View>
       )}
       <BottomSheet visible={menuFor !== null} onClose={() => setMenuFor(null)}>
@@ -334,19 +474,54 @@ const styles = StyleSheet.create({
   sk: { marginTop: 12, borderRadius: radius.md },
   comment: { flexDirection: 'row', gap: 10, paddingVertical: 10 },
   reply: { paddingVertical: 6 },
-  avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  avatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarArtist: { backgroundColor: colors.accent },
   commentBody: { flex: 1, gap: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  badge: { backgroundColor: colors.accent, borderRadius: radius.full, paddingHorizontal: 6, paddingVertical: 1 },
+  badge: {
+    backgroundColor: colors.accent,
+    borderRadius: radius.full,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
   pending: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, minWidth: 36, paddingRight: 8 },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 36,
+    minWidth: 36,
+    paddingRight: 8,
+  },
   toggleReplies: { minHeight: 32, justifyContent: 'center' },
-  composer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.bg },
+  composer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: colors.bg,
+  },
   replyingRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 4 },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  input: { ...noOutline, minHeight: 44, maxHeight: 120, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, color: colors.text, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 },
+  input: {
+    ...noOutline,
+    minHeight: 44,
+    maxHeight: 120,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    color: colors.text,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 15,
+  },
   details: { marginHorizontal: 20, marginTop: 8, minHeight: 72 },
   sheetTitle: { paddingHorizontal: 20 },
   sheetHint: { paddingHorizontal: 20, paddingBottom: 8 },

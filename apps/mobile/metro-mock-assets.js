@@ -24,11 +24,17 @@ function withMockAssetStubs(upstream, enabled) {
   return (context, moduleName, platform) => {
     if (!enabled && moduleName.startsWith('.')) {
       const name = path.basename(moduleName);
-      if (MOCK_ASSET_MODULES.has(name) && path.resolve(path.dirname(context.originModulePath), moduleName) === path.join(MOCK_DIR, name)) {
+      if (
+        MOCK_ASSET_MODULES.has(name) &&
+        path.resolve(path.dirname(context.originModulePath), moduleName) ===
+          path.join(MOCK_DIR, name)
+      ) {
         return { type: 'sourceFile', filePath: path.join(MOCK_DIR, `${name}.stub.ts`) };
       }
     }
-    return upstream ? upstream(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
+    return upstream
+      ? upstream(context, moduleName, platform)
+      : context.resolveRequest(context, moduleName, platform);
   };
 }
 

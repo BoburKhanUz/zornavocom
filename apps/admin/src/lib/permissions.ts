@@ -1,16 +1,57 @@
-import { DEFAULT_ROLE_PERMISSIONS, FOUR_EYES_ACTIONS, type AdminMe, type AdminPermission, type FourEyesAction } from '@zornavo/shared';
+import {
+  DEFAULT_ROLE_PERMISSIONS,
+  FOUR_EYES_ACTIONS,
+  type AdminMe,
+  type AdminPermission,
+  type FourEyesAction,
+} from '@zornavo/shared';
 
 /**
  * UI darajasidagi ruxsatlar. Muhim: bu faqat ko'rinishni boshqaradi — haqiqiy tekshiruv API'da
  * (har bir endpoint o'z ruxsatini talab qiladi). UI'da yashirilgan amal API'da ham rad etiladi.
  */
 export type SectionId =
-  | 'dashboard' | 'analytics' | 'moderation' | 'catalog' | 'media' | 'import' | 'duplicates' | 'history'
-  | 'home' | 'playlists' | 'premieres' | 'banners' | 'pages' | 'translations'
-  | 'users' | 'support' | 'privacy' | 'artists' | 'contracts'
-  | 'fraud' | 'copyright' | 'reports' | 'presales' | 'plans' | 'payments' | 'royalties' | 'payoutRequests' | 'finance'
-  | 'ads' | 'advertisers' | 'notifications' | 'health' | 'flags' | 'settings'
-  | 'admins' | 'roles' | 'approvals' | 'logins' | 'ip' | 'audit' | 'integrations';
+  | 'dashboard'
+  | 'analytics'
+  | 'moderation'
+  | 'catalog'
+  | 'media'
+  | 'import'
+  | 'duplicates'
+  | 'history'
+  | 'home'
+  | 'playlists'
+  | 'premieres'
+  | 'banners'
+  | 'pages'
+  | 'translations'
+  | 'users'
+  | 'support'
+  | 'privacy'
+  | 'artists'
+  | 'contracts'
+  | 'fraud'
+  | 'copyright'
+  | 'reports'
+  | 'presales'
+  | 'plans'
+  | 'payments'
+  | 'royalties'
+  | 'payoutRequests'
+  | 'finance'
+  | 'ads'
+  | 'advertisers'
+  | 'notifications'
+  | 'health'
+  | 'flags'
+  | 'settings'
+  | 'admins'
+  | 'roles'
+  | 'approvals'
+  | 'logins'
+  | 'ip'
+  | 'audit'
+  | 'integrations';
 
 export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
   dashboard: 'dashboard.view',
@@ -57,7 +98,17 @@ export const SECTION_PERMISSION: Record<SectionId, AdminPermission> = {
 };
 
 /** Qadam-baqadam qayta autentifikatsiya talab qilinadigan amallar. */
-export const STEP_UP_ACTIONS = ['roles.change', 'payouts.export', 'royalties.approve', 'settings.update', 'bank.update', 'admins.create', 'ip_allowlist.update', 'users.impersonate', 'flags.update'] as const;
+export const STEP_UP_ACTIONS = [
+  'roles.change',
+  'payouts.export',
+  'royalties.approve',
+  'settings.update',
+  'bank.update',
+  'admins.create',
+  'ip_allowlist.update',
+  'users.impersonate',
+  'flags.update',
+] as const;
 export type StepUpAction = (typeof STEP_UP_ACTIONS)[number];
 
 type MeLike = Pick<AdminMe, 'permissions'> | null | undefined;
@@ -77,13 +128,46 @@ export function canAccessSection(me: MeLike, section: SectionId): boolean {
 /** URL yo'lidan bo'limni aniqlaydi (eng uzun mos prefiks). */
 export const SECTION_PATHS: [string, SectionId][] = (
   [
-    ['/', 'dashboard'], ['/analytics', 'analytics'], ['/moderation', 'moderation'], ['/catalog', 'catalog'], ['/catalog/media', 'media'], ['/catalog/import', 'import'],
-    ['/catalog/duplicates', 'duplicates'], ['/catalog/history', 'history'], ['/editorial/home', 'home'], ['/editorial/playlists', 'playlists'],
-    ['/editorial/premieres', 'premieres'], ['/editorial/banners', 'banners'], ['/editorial/pages', 'pages'], ['/editorial/translations', 'translations'],
-    ['/users', 'users'], ['/support', 'support'], ['/privacy', 'privacy'], ['/artists', 'artists'], ['/contracts', 'contracts'], ['/fraud', 'fraud'],
-    ['/copyright', 'copyright'], ['/reports', 'reports'], ['/presales', 'presales'], ['/plans', 'plans'], ['/payments', 'payments'], ['/royalties', 'royalties'], ['/payout-requests', 'payoutRequests'], ['/finance', 'finance'], ['/ads', 'ads'], ['/ads/advertisers', 'advertisers'],
-    ['/notifications', 'notifications'], ['/ops/health', 'health'], ['/ops/flags', 'flags'], ['/settings', 'settings'], ['/security/admins', 'admins'],
-    ['/security/roles', 'roles'], ['/security/approvals', 'approvals'], ['/security/logins', 'logins'], ['/security/ip', 'ip'], ['/audit', 'audit'],
+    ['/', 'dashboard'],
+    ['/analytics', 'analytics'],
+    ['/moderation', 'moderation'],
+    ['/catalog', 'catalog'],
+    ['/catalog/media', 'media'],
+    ['/catalog/import', 'import'],
+    ['/catalog/duplicates', 'duplicates'],
+    ['/catalog/history', 'history'],
+    ['/editorial/home', 'home'],
+    ['/editorial/playlists', 'playlists'],
+    ['/editorial/premieres', 'premieres'],
+    ['/editorial/banners', 'banners'],
+    ['/editorial/pages', 'pages'],
+    ['/editorial/translations', 'translations'],
+    ['/users', 'users'],
+    ['/support', 'support'],
+    ['/privacy', 'privacy'],
+    ['/artists', 'artists'],
+    ['/contracts', 'contracts'],
+    ['/fraud', 'fraud'],
+    ['/copyright', 'copyright'],
+    ['/reports', 'reports'],
+    ['/presales', 'presales'],
+    ['/plans', 'plans'],
+    ['/payments', 'payments'],
+    ['/royalties', 'royalties'],
+    ['/payout-requests', 'payoutRequests'],
+    ['/finance', 'finance'],
+    ['/ads', 'ads'],
+    ['/ads/advertisers', 'advertisers'],
+    ['/notifications', 'notifications'],
+    ['/ops/health', 'health'],
+    ['/ops/flags', 'flags'],
+    ['/settings', 'settings'],
+    ['/security/admins', 'admins'],
+    ['/security/roles', 'roles'],
+    ['/security/approvals', 'approvals'],
+    ['/security/logins', 'logins'],
+    ['/security/ip', 'ip'],
+    ['/audit', 'audit'],
     ['/integrations', 'integrations'],
   ] as [string, SectionId][]
 ).sort((a, b) => b[0].length - a[0].length);
@@ -100,15 +184,29 @@ export function requiresFourEyes(action: string): action is FourEyesAction {
   return (FOUR_EYES_ACTIONS as readonly string[]).includes(action);
 }
 
-export function canApproveRequest(me: (Pick<AdminMe, 'permissions' | 'id'>) | null | undefined, req: { requestedBy: string; status: string }): boolean {
-  return !!me && req.status === 'pending' && req.requestedBy !== me.id && hasPermission(me, 'security.manage');
+export function canApproveRequest(
+  me: Pick<AdminMe, 'permissions' | 'id'> | null | undefined,
+  req: { requestedBy: string; status: string },
+): boolean {
+  return (
+    !!me &&
+    req.status === 'pending' &&
+    req.requestedBy !== me.id &&
+    hasPermission(me, 'security.manage')
+  );
 }
 
 /** Rollar to'plamidan ruxsatlar birlashmasi (maxsus rollar ham qo'shiladi). */
-export function permissionsForRoles(roleIds: string[], custom: Record<string, readonly AdminPermission[]> = {}): AdminPermission[] {
+export function permissionsForRoles(
+  roleIds: string[],
+  custom: Record<string, readonly AdminPermission[]> = {},
+): AdminPermission[] {
   const set = new Set<AdminPermission>();
   for (const r of roleIds) {
-    const perms = (DEFAULT_ROLE_PERMISSIONS as Record<string, readonly AdminPermission[]>)[r] ?? custom[r] ?? [];
+    const perms =
+      (DEFAULT_ROLE_PERMISSIONS as Record<string, readonly AdminPermission[]>)[r] ??
+      custom[r] ??
+      [];
     perms.forEach((p) => set.add(p));
   }
   return [...set];

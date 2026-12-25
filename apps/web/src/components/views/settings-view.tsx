@@ -58,7 +58,9 @@ export function SettingsView() {
     const url = new URL(window.location.href);
     if (url.searchParams.has(LANG_PARAM)) {
       url.searchParams.delete(LANG_PARAM);
-      startTransition(() => router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false }));
+      startTransition(() =>
+        router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false }),
+      );
     } else startTransition(() => router.refresh());
   };
 

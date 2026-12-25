@@ -40,7 +40,12 @@
     "redirectNote": "You will be taken to the payment page. After paying you come back here and start listening.",
     "noProviders": "No payment methods available right now"
   },
-  "providers": { "click": "Click", "payme": "Payme", "uzum": "Uzum Bank", "card": "Visa / Mastercard" },
+  "providers": {
+    "click": "Click",
+    "payme": "Payme",
+    "uzum": "Uzum Bank",
+    "card": "Visa / Mastercard"
+  },
   "return": {
     "title": "Early access",
     "checking": "Checking your payment…",
@@ -56,6 +61,14 @@
     "listen": "Listen",
     "back": "Back to early access"
   },
-  "premieres": { "title": "Premieres", "live": "On sale", "soon": "Coming soon", "from": "{amount} UZS" },
-  "errors": { "default": "Something went wrong. Please try again.", "loginRequired": "Sign in to continue" }
+  "premieres": {
+    "title": "Premieres",
+    "live": "On sale",
+    "soon": "Coming soon",
+    "from": "{amount} UZS"
+  },
+  "errors": {
+    "default": "Something went wrong. Please try again.",
+    "loginRequired": "Sign in to continue"
+  }
 }

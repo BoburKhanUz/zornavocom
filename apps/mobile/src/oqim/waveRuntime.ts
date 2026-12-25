@@ -21,11 +21,21 @@ export const wave = createWave({ oqim, radio });
 export function useWaveAccess(): WaveAccess & { loading: boolean; enabled: boolean } {
   const enabled = useFlag('listener.oqim');
   const a = useOqimAccess();
-  return { enabled, authed: a.authed, loading: a.loading, canPlay: enabled && a.canPlay, canTune: enabled && a.canTune };
+  return {
+    enabled,
+    authed: a.authed,
+    loading: a.loading,
+    canPlay: enabled && a.canPlay,
+    canTune: enabled && a.canTune,
+  };
 }
 
 /** Boshlash + xabarlar. Bepul dvigatelda xabarda "Premium bilan to'lqin sizni o'rganadi" (`/premium`). */
-export async function startWaveWithToast(target: WaveTarget, access: WaveAccess & { enabled?: boolean }, nav: { login(): void; premium(): void }) {
+export async function startWaveWithToast(
+  target: WaveTarget,
+  access: WaveAccess & { enabled?: boolean },
+  nav: { login(): void; premium(): void },
+) {
   const seed = waveSeedOf(target);
   try {
     const { route, started } = await wave.start(target, access);
@@ -34,7 +44,12 @@ export async function startWaveWithToast(target: WaveTarget, access: WaveAccess 
     // Bepul dvigatel: tor ekranda ikki uzun matn sig'maydi — xabar taklifning o'zi, tugma "Premium olish"
     // (manba nomi "To'lqin: {nom}" pleyerda ko'rinadi).
     if (route === 'radio' && access.enabled !== false) {
-      toast({ message: oqimT('waveUpsell'), actionLabel: oqimT('getPremium'), onAction: nav.premium, durationMs: 6000 });
+      toast({
+        message: oqimT('waveUpsell'),
+        actionLabel: oqimT('getPremium'),
+        onAction: nav.premium,
+        durationMs: 6000,
+      });
     } else {
       toast({ message: oqimT('fromTrackStarted', { title: seed.title }), tone: 'success' });
     }
@@ -51,7 +66,10 @@ export function useCurrentWave(): { engine: 'oqim' | 'radio'; seed: WaveSeed } |
   const radioSeed = useRadio((s) => s.seed);
   const radioSid = useRadio((s) => s.sessionId);
   const inOqim = usePlayer((s) => isOqimState(s));
-  const inRadio = usePlayer((s) => Boolean(radioSid) && s.playSource === 'radio' && s.contextId === radioContextId(radioSid!));
+  const inRadio = usePlayer(
+    (s) =>
+      Boolean(radioSid) && s.playSource === 'radio' && s.contextId === radioContextId(radioSid!),
+  );
   if (inOqim && oqimSeed) return { engine: 'oqim', seed: oqimSeed };
   if (inRadio && radioSeed) return { engine: 'radio', seed: radioSeed };
   return null;

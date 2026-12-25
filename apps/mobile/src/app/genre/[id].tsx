@@ -27,8 +27,18 @@ export default function GenreScreen() {
   if (q.isPending) return <DetailSkeleton />;
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
   const g = q.data;
-  const play = (i: number, shuffle = false) => void playTracks(tracks, i, { source: g.name, playSource: 'other', contextId: `genre:${id}`, shuffle });
-  const empty = tracks.length === 0 && g.albums.length === 0 && g.artists.length === 0 && g.playlists.length === 0;
+  const play = (i: number, shuffle = false) =>
+    void playTracks(tracks, i, {
+      source: g.name,
+      playSource: 'other',
+      contextId: `genre:${id}`,
+      shuffle,
+    });
+  const empty =
+    tracks.length === 0 &&
+    g.albums.length === 0 &&
+    g.artists.length === 0 &&
+    g.playlists.length === 0;
 
   return (
     <GradientHero
@@ -40,9 +50,17 @@ export default function GenreScreen() {
       actions={
         tracks.length > 0 ? (
           <>
-            <IconButton icon="shuffle" label={tc('common.shufflePlay')} onPress={() => play(0, true)} />
+            <IconButton
+              icon="shuffle"
+              label={tc('common.shufflePlay')}
+              onPress={() => play(0, true)}
+            />
             <View style={styles.flex} />
-            <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : play(0))} size={56} />
+            <PlayPauseButton
+              playing={playingHere}
+              onPress={() => (playingHere ? void togglePlay() : play(0))}
+              size={56}
+            />
           </>
         ) : undefined
       }
@@ -55,19 +73,31 @@ export default function GenreScreen() {
       {g.albums.length > 0 ? (
         <>
           <SectionHeader title={t('genre.albums')} />
-          <HorizontalList data={g.albums} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} />} />
+          <HorizontalList
+            data={g.albums}
+            keyOf={(a) => a.id}
+            renderItem={(a) => <AlbumCard album={a} />}
+          />
         </>
       ) : null}
       {g.artists.length > 0 ? (
         <>
           <SectionHeader title={t('genre.artists')} />
-          <HorizontalList data={g.artists} keyOf={(a) => a.id} renderItem={(a) => <ArtistCircle artist={a} />} />
+          <HorizontalList
+            data={g.artists}
+            keyOf={(a) => a.id}
+            renderItem={(a) => <ArtistCircle artist={a} />}
+          />
         </>
       ) : null}
       {g.playlists.length > 0 ? (
         <>
           <SectionHeader title={t('genre.playlists')} />
-          <HorizontalList data={g.playlists} keyOf={(p) => p.id} renderItem={(p) => <CollectionCard c={p} />} />
+          <HorizontalList
+            data={g.playlists}
+            keyOf={(p) => p.id}
+            renderItem={(p) => <CollectionCard c={p} />}
+          />
         </>
       ) : null}
     </GradientHero>

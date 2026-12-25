@@ -41,7 +41,11 @@ function requireAuth(action: () => void): boolean {
   return false;
 }
 
-export async function playTracks(tracks: TrackSummary[], startIndex = 0, opts: PlayQueueOptions = {}) {
+export async function playTracks(
+  tracks: TrackSummary[],
+  startIndex = 0,
+  opts: PlayQueueOptions = {},
+) {
   const run = () => void playTracks(tracks, startIndex, opts);
   if (!requireAuth(run)) return;
   const hide = useSettings.getState().hideExplicit;
@@ -51,7 +55,12 @@ export async function playTracks(tracks: TrackSummary[], startIndex = 0, opts: P
     toast({ message: i18n.t('player.explicitHidden') });
     return;
   }
-  const idx = start ? Math.max(0, visible.findIndex((t) => t.id === start.id)) : 0;
+  const idx = start
+    ? Math.max(
+        0,
+        visible.findIndex((t) => t.id === start.id),
+      )
+    : 0;
   try {
     await playerStore.getState().playQueue(await resolveUrls(visible), idx, opts);
   } catch (e) {

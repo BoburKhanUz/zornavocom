@@ -37,7 +37,9 @@ export function SheetRow({
       accessibilityState={selected === undefined ? { disabled } : { selected, disabled }}
       accessibilityLabel={[label, hint, trailing].filter(Boolean).join(', ')}
     >
-      {icon ? <Icon name={icon} size={22} color={destructive ? colors.error : colors.textSecondary} /> : null}
+      {icon ? (
+        <Icon name={icon} size={22} color={destructive ? colors.error : colors.textSecondary} />
+      ) : null}
       <View style={styles.text}>
         <Text variant="bodyStrong" color={destructive ? colors.error : colors.text}>
           {label}
@@ -58,7 +60,14 @@ export function SheetRow({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52, paddingHorizontal: 20, paddingVertical: 8 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    minHeight: 52,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
   text: { flex: 1, gap: 2 },
   disabled: { opacity: 0.55 },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 4 },

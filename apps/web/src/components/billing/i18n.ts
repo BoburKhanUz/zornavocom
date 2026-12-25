@@ -5,4 +5,9 @@ import uzCyrl from './messages/uz-Cyrl.json';
 import uzLatn from './messages/uz-Latn.json';
 
 /** Billing tarjimalari (`billing.*` nomlar maydoni) — ilovaning umumiy xabarlariga route group layout'ida qo'shiladi. */
-export const billingMessages: Record<Locale, typeof uzLatn> = { 'uz-Latn': uzLatn, 'uz-Cyrl': uzCyrl, ru, en };
+export const billingMessages: Record<Locale, typeof uzLatn> = {
+  'uz-Latn': uzLatn,
+  'uz-Cyrl': uzCyrl,
+  ru,
+  en,
+};

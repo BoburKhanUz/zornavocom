@@ -34,7 +34,13 @@ import {
 } from '@zornavo/shared';
 import { z } from 'zod';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import type { AuthUser } from '../common/security/auth-user';
@@ -100,7 +106,9 @@ export class BillingController {
     @Headers('idempotency-key') key?: string,
     @Headers('accept-language') lang?: string,
   ) {
-    return this.idempotency.run(`user:${user.id}:checkout`, key, body, () => this.checkoutSvc.checkout(user.id, body, localeOf(lang)));
+    return this.idempotency.run(`user:${user.id}:checkout`, key, body, () =>
+      this.checkoutSvc.checkout(user.id, body, localeOf(lang)),
+    );
   }
 
   @Post('promo/validate')
@@ -108,14 +116,20 @@ export class BillingController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiZodBody(promoValidateRequestSchema)
   @ApiZodResponse(promoValidateResponseSchema)
-  validatePromo(@CurrentUser() user: AuthUser, @ZodBody(promoValidateRequestSchema) body: z.infer<typeof promoValidateRequestSchema>) {
+  validatePromo(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(promoValidateRequestSchema) body: z.infer<typeof promoValidateRequestSchema>,
+  ) {
     return this.checkoutSvc.validatePromo(user.id, body.code, body.planPriceId);
   }
 
   @Get('payments')
   @ApiZodQuery(paymentListQuerySchema)
   @ApiZodResponse(paymentListSchema)
-  payments(@CurrentUser() user: AuthUser, @ZodQuery(paymentListQuerySchema) q: z.infer<typeof paymentListQuerySchema>) {
+  payments(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(paymentListQuerySchema) q: z.infer<typeof paymentListQuerySchema>,
+  ) {
     return this.query.listPayments(user.id, q.limit, q.cursor);
   }
 
@@ -129,7 +143,10 @@ export class BillingController {
   @Post('subscription/cancel')
   @HttpCode(200)
   @ApiZodBody(cancelSubscriptionRequestSchema)
-  cancel(@CurrentUser() user: AuthUser, @ZodBody(cancelSubscriptionRequestSchema) body: z.infer<typeof cancelSubscriptionRequestSchema>) {
+  cancel(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(cancelSubscriptionRequestSchema) body: z.infer<typeof cancelSubscriptionRequestSchema>,
+  ) {
     return this.subs.cancel(user.id, body.reason);
   }
 
@@ -143,7 +160,11 @@ export class BillingController {
   @HttpCode(200)
   @Throttle(STRICT)
   @ApiZodBody(changePlanRequestSchema)
-  change(@CurrentUser() user: AuthUser, @ZodBody(changePlanRequestSchema) body: ChangePlanRequest, @Headers('accept-language') lang?: string) {
+  change(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(changePlanRequestSchema) body: ChangePlanRequest,
+    @Headers('accept-language') lang?: string,
+  ) {
     return this.checkoutSvc.changePlan(user.id, body, localeOf(lang));
   }
 
@@ -157,7 +178,11 @@ export class BillingController {
   @Throttle(STRICT)
   @ApiZodBody(renewRequestSchema)
   @ApiZodResponse(checkoutResponseSchema)
-  renew(@CurrentUser() user: AuthUser, @ZodBody(renewRequestSchema) body: z.infer<typeof renewRequestSchema>, @Headers('accept-language') lang?: string) {
+  renew(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(renewRequestSchema) body: z.infer<typeof renewRequestSchema>,
+    @Headers('accept-language') lang?: string,
+  ) {
     return this.checkoutSvc.renew(user.id, body, localeOf(lang));
   }
 
@@ -166,7 +191,10 @@ export class BillingController {
   @Throttle(STRICT)
   @ApiZodBody(inviteMemberRequestSchema)
   @ApiZodResponse(inviteMemberResponseSchema)
-  invite(@CurrentUser() user: AuthUser, @ZodBody(inviteMemberRequestSchema) body: z.infer<typeof inviteMemberRequestSchema>) {
+  invite(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(inviteMemberRequestSchema) body: z.infer<typeof inviteMemberRequestSchema>,
+  ) {
     return this.subs.invite(user.id, body.phone);
   }
 
@@ -192,7 +220,10 @@ export class BillingController {
   @HttpCode(200)
   @Throttle(STRICT)
   @ApiZodBody(acceptInviteRequestSchema)
-  acceptInvite(@CurrentUser() user: AuthUser, @ZodBody(acceptInviteRequestSchema) body: z.infer<typeof acceptInviteRequestSchema>) {
+  acceptInvite(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(acceptInviteRequestSchema) body: z.infer<typeof acceptInviteRequestSchema>,
+  ) {
     return this.subs.acceptInvite(user.id, body.token);
   }
 
@@ -206,7 +237,10 @@ export class BillingController {
   @HttpCode(200)
   @Throttle(STRICT)
   @ApiZodBody(addPaymentMethodRequestSchema)
-  addPaymentMethod(@CurrentUser() user: AuthUser, @ZodBody(addPaymentMethodRequestSchema) body: z.infer<typeof addPaymentMethodRequestSchema>) {
+  addPaymentMethod(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(addPaymentMethodRequestSchema) body: z.infer<typeof addPaymentMethodRequestSchema>,
+  ) {
     return this.methods.addPayme(user.id, body.token, body.makeDefault);
   }
 
@@ -222,7 +256,10 @@ export class BillingController {
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiZodBody(clickCardVerifyRequestSchema)
-  clickVerify(@CurrentUser() user: AuthUser, @ZodBody(clickCardVerifyRequestSchema) body: z.infer<typeof clickCardVerifyRequestSchema>) {
+  clickVerify(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(clickCardVerifyRequestSchema) body: z.infer<typeof clickCardVerifyRequestSchema>,
+  ) {
     return this.methods.clickVerify(user.id, body.cardToken, body.smsCode, body.makeDefault);
   }
 
@@ -232,14 +269,21 @@ export class BillingController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiZodBody(cardBindStartRequestSchema)
   @ApiZodResponse(cardBindStartResponseSchema)
-  octoBind(@CurrentUser() user: AuthUser, @ZodBody(cardBindStartRequestSchema) body: CardBindStartRequest, @Headers('accept-language') lang?: string) {
+  octoBind(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(cardBindStartRequestSchema) body: CardBindStartRequest,
+    @Headers('accept-language') lang?: string,
+  ) {
     return this.methods.octoBindStart(user.id, body, localeOf(lang));
   }
 
   @Get('payment-methods/octo/bind/:bindId')
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @ApiZodResponse(cardBindStatusSchema)
-  octoBindStatus(@CurrentUser() user: AuthUser, @Param('bindId', new ZodValidationPipe(cardBindIdSchema)) bindId: string) {
+  octoBindStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('bindId', new ZodValidationPipe(cardBindIdSchema)) bindId: string,
+  ) {
     return this.methods.octoBindStatus(user.id, bindId);
   }
 

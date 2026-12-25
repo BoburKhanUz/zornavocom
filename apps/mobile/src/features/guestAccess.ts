@@ -8,12 +8,17 @@ import type { AuthStatus } from '@/stores/auth';
  */
 export const GUEST_OPEN_ROUTES = ['/login', '/otp', '/captcha', '/email', '/mfa', '/name'] as const;
 
-export const isGuestOpenRoute = (pathname: string) => (GUEST_OPEN_ROUTES as readonly string[]).includes(pathname);
+export const isGuestOpenRoute = (pathname: string) =>
+  (GUEST_OPEN_ROUTES as readonly string[]).includes(pathname);
 
 export type GuestGateDecision = 'allow' | 'wait' | 'redirect';
 
 /** Sof qaror (testlanadi). `loading` — sessiya hali tiklanmoqda: kontent ko'rsatilmaydi, yo'naltirilmaydi. */
-export function guestGateDecision(o: { closed: boolean; status: AuthStatus; pathname: string }): GuestGateDecision {
+export function guestGateDecision(o: {
+  closed: boolean;
+  status: AuthStatus;
+  pathname: string;
+}): GuestGateDecision {
   if (!o.closed || o.status === 'authed' || isGuestOpenRoute(o.pathname)) return 'allow';
   return o.status === 'loading' ? 'wait' : 'redirect';
 }
@@ -22,8 +27,16 @@ export function guestGateDecision(o: { closed: boolean; status: AuthStatus; path
  * Qaytish manzili: yo'l + so'rov parametrlari (dinamik segment qiymatlari yo'lning o'zida — takrorlanmaydi).
  * Deep link tekshiruvidan o'tmagani — bosh sahifa.
  */
-export function returnTargetOf(pathname: string, params: Record<string, string | string[] | undefined> = {}): string {
-  const segments = new Set(pathname.split('/').filter(Boolean).map((s) => decodeURIComponent(s)));
+export function returnTargetOf(
+  pathname: string,
+  params: Record<string, string | string[] | undefined> = {},
+): string {
+  const segments = new Set(
+    pathname
+      .split('/')
+      .filter(Boolean)
+      .map((s) => decodeURIComponent(s)),
+  );
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     const value = Array.isArray(v) ? v[0] : v;

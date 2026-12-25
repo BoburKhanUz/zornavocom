@@ -52,4 +52,6 @@ export const layout = {
 } as const;
 
 /** Veb: TextInput'ning brauzer fokus halqasini o'chiradi (o'rniga o'zimizning fokus chegarasi bor). */
-export const noOutline = (Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}) as unknown as TextStyle;
+export const noOutline = (Platform.OS === 'web'
+  ? { outlineStyle: 'none', outlineWidth: 0 }
+  : {}) as unknown as TextStyle;

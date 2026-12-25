@@ -13,7 +13,13 @@ import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentUser, RequirePermission } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../common/security/auth-user';
 import { CatalogReadService } from '../discovery/common/catalog-read.service';
 import { NeighboursStore } from './neighbours.store';
@@ -55,7 +61,11 @@ export class RecommendationsController {
   @HttpCode(200)
   @ApiZodBody(startRadioSchema)
   @ApiZodResponse(radioBatchSchema)
-  async startRadio(@ZodBody(startRadioSchema) body: StartRadio, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
+  async startRadio(
+    @ZodBody(startRadioSchema) body: StartRadio,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
     return this.radio.start(body, { ...viewer, userId: user.id });
   }

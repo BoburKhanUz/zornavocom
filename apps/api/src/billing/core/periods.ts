@@ -51,4 +51,5 @@ export function splitByTashkentMonths(start: Date, end: Date): { month: Date; ms
   return out;
 }
 
-export const addMinutes = (from: Date, minutes: number) => new Date(from.getTime() + minutes * 60_000);
+export const addMinutes = (from: Date, minutes: number) =>
+  new Date(from.getTime() + minutes * 60_000);

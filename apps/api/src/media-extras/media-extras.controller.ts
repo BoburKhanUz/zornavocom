@@ -21,7 +21,13 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import { requestCountry } from '../common/http/country';
 import { requestMeta } from '../common/http/request-meta';
@@ -53,14 +59,22 @@ export class MediaExtrasController {
   @Get('videos')
   @ApiZodQuery(videoListQuerySchema)
   @ApiZodResponse(videoListSchema)
-  async list(@ZodQuery(videoListQuerySchema) q: VideoListQuery, @Req() req: FastifyRequest, @CurrentUser() user?: AuthUser) {
+  async list(
+    @ZodQuery(videoListQuerySchema) q: VideoListQuery,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.videos.list(q, await this.read.viewer(req, user));
   }
 
   @Public()
   @Get('videos/:id')
   @ApiZodResponse(videoDetailSchema)
-  async detail(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user?: AuthUser) {
+  async detail(
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.videos.detail(idParam(id), await this.read.viewer(req, user));
   }
 
@@ -81,13 +95,20 @@ export class MediaExtrasController {
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get('videos/:id/play')
   @ApiZodResponse(videoPlaybackSchema)
-  async playLegacy(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
+  async playLegacy(
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.playback(id, req, user);
   }
 
   private async playback(id: string, req: FastifyRequest, user: AuthUser) {
     const viewer = await this.read.viewer(req, user);
-    const ctx = { country: requestCountry(req, this.config.get('TRUST_PROXY')) ?? viewer.country, deviceInstallId: requestMeta(req).deviceInstallId };
+    const ctx = {
+      country: requestCountry(req, this.config.get('TRUST_PROXY')) ?? viewer.country,
+      deviceInstallId: requestMeta(req).deviceInstallId,
+    };
     return this.videos.playback(user, idParam(id), viewer, ctx);
   }
 
@@ -97,28 +118,50 @@ export class MediaExtrasController {
   @HttpCode(200)
   @ApiZodBody(videoViewSchema)
   @ApiZodResponse(videoViewResultSchema)
-  async view(@Param('id') id: string, @ZodBody(videoViewSchema) body: VideoViewInput, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
-    return this.videos.recordView(user, idParam(id), body.watchedSec, await this.read.viewer(req, user));
+  async view(
+    @Param('id') id: string,
+    @ZodBody(videoViewSchema) body: VideoViewInput,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.videos.recordView(
+      user,
+      idParam(id),
+      body.watchedSec,
+      await this.read.viewer(req, user),
+    );
   }
 
   @Public()
   @Get('tracks/:id/videos')
   @ApiZodResponse(z.array(videoSummarySchema))
-  async trackVideos(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user?: AuthUser) {
+  async trackVideos(
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.videos.forTrack(idParam(id), await this.read.viewer(req, user));
   }
 
   @Public()
   @Get('artists/:id/videos')
   @ApiZodResponse(z.array(videoSummarySchema))
-  async artistVideos(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user?: AuthUser) {
+  async artistVideos(
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.videos.forArtist(idParam(id), await this.read.viewer(req, user));
   }
 
   @Public()
   @Get('tracks/:id/ringtones')
   @ApiZodResponse(z.array(ringtoneSummarySchema))
-  async trackRingtones(@Param('id') id: string, @Req() req: FastifyRequest, @CurrentUser() user?: AuthUser) {
+  async trackRingtones(
+    @Param('id') id: string,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.videos.ringtonesForTrack(idParam(id), await this.read.viewer(req, user));
   }
 
@@ -142,7 +185,11 @@ export class MediaExtrasController {
   @HttpCode(200)
   @ApiZodBody(ringtoneDownloadRequestSchema)
   @ApiZodResponse(ringtoneDownloadSchema)
-  download(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(ringtoneDownloadRequestSchema) body: RingtoneDownloadRequest, @CurrentUser() user: AuthUser) {
+  download(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(ringtoneDownloadRequestSchema) body: RingtoneDownloadRequest,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.videos.download(user, id, body.format);
   }
 }

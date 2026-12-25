@@ -15,7 +15,24 @@ import { RecommendationsService } from './recommendations.service';
 @Module({
   imports: [MediaModule],
   controllers: [RecommendationsController, OqimController],
-  providers: [NeighboursStore, PopularityService, RecommendationsService, RadioService, DislikesService, OqimService, OqimTagsService, OqimAccessService],
-  exports: [NeighboursStore, PopularityService, RecommendationsService, RadioService, DislikesService, OqimTagsService, OqimAccessService],
+  providers: [
+    NeighboursStore,
+    PopularityService,
+    RecommendationsService,
+    RadioService,
+    DislikesService,
+    OqimService,
+    OqimTagsService,
+    OqimAccessService,
+  ],
+  exports: [
+    NeighboursStore,
+    PopularityService,
+    RecommendationsService,
+    RadioService,
+    DislikesService,
+    OqimTagsService,
+    OqimAccessService,
+  ],
 })
 export class RecommendationsModule {}

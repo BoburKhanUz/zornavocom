@@ -3,26 +3,53 @@ import { platformSettingsSchema, type PlatformSettings } from '@zornavo/shared';
 import { fromApiSettings, toApprovalRequest, toSettingChanges } from './settings-map';
 
 const s = {
-  allFree: false, skipLimitPerHour: 6, adFrequencyEveryNTracks: 4, minPlaySeconds: 30, smsProvidersOrder: ['eskiz'],
-  supportedLocales: ['uz-Latn'], defaultLocale: 'uz-Latn', platformSharePercent: 30.5, minPayoutUzs: 100000,
-  maintenanceMode: true, maintenanceMessage: 'Texnik ishlar', minAppVersion: { ios: '1.0.0', android: '1.0.0' }, forceUpdate: false,
+  allFree: false,
+  skipLimitPerHour: 6,
+  adFrequencyEveryNTracks: 4,
+  minPlaySeconds: 30,
+  smsProvidersOrder: ['eskiz'],
+  supportedLocales: ['uz-Latn'],
+  defaultLocale: 'uz-Latn',
+  platformSharePercent: 30.5,
+  minPayoutUzs: 100000,
+  maintenanceMode: true,
+  maintenanceMessage: 'Texnik ishlar',
+  minAppVersion: { ios: '1.0.0', android: '1.0.0' },
+  forceUpdate: false,
   announcement: { enabled: false, text: {}, tone: 'info' },
 } as PlatformSettings;
 
 describe('toSettingChanges', () => {
   it("API kalitlariga o'giradi (bps, tiyin), maintenance bir marta", () => {
-    const r = toSettingChanges(['skipLimitPerHour', 'platformSharePercent', 'minPayoutUzs', 'maintenanceMode', 'maintenanceMessage', 'smsProvidersOrder'], s);
+    const r = toSettingChanges(
+      [
+        'skipLimitPerHour',
+        'platformSharePercent',
+        'minPayoutUzs',
+        'maintenanceMode',
+        'maintenanceMessage',
+        'smsProvidersOrder',
+      ],
+      s,
+    );
     expect(r.changes).toEqual([
       { key: 'free_skip_limit_per_hour', value: 6 },
       { key: 'platform_share_bps', value: 3050 },
       { key: 'payout_min_amount_minor', value: 10000000 },
-      { key: 'maintenance_mode', value: { enabled: true, message: { 'uz-Latn': 'Texnik ishlar' } } },
+      {
+        key: 'maintenance_mode',
+        value: { enabled: true, message: { 'uz-Latn': 'Texnik ishlar' } },
+      },
       { key: 'sms_providers_order', value: ['eskiz'] },
     ]);
     expect(r.unsupported).toEqual([]);
   });
   it('bepul tarif: shuffle cheklovi va xush kelibsiz sinov sozlamalarga yoziladi', () => {
-    const r = toSettingChanges(['freeShuffleOnly', 'welcomeTrialDays'], { ...s, freeShuffleOnly: false, welcomeTrialDays: 14 });
+    const r = toSettingChanges(['freeShuffleOnly', 'welcomeTrialDays'], {
+      ...s,
+      freeShuffleOnly: false,
+      welcomeTrialDays: 14,
+    });
     expect(r.changes).toEqual([
       { key: 'free_shuffle_only', value: false },
       { key: 'welcome_trial_days', value: 14 },
@@ -41,16 +68,32 @@ describe('toSettingChanges', () => {
 
 describe('toApprovalRequest', () => {
   it('executed → approved, failed → rejected', () => {
-    const base = { id: 'a', action: 'settings.update', summary: 'x', requestedBy: 'u1', requestedAt: 't', decidedBy: 'u2' };
+    const base = {
+      id: 'a',
+      action: 'settings.update',
+      summary: 'x',
+      requestedBy: 'u1',
+      requestedAt: 't',
+      decidedBy: 'u2',
+    };
     expect(toApprovalRequest({ ...base, status: 'executed' }).status).toBe('approved');
     expect(toApprovalRequest({ ...base, status: 'failed' }).status).toBe('rejected');
-    expect(toApprovalRequest({ ...base, status: 'pending', decidedBy: null })).toMatchObject({ status: 'pending', decidedBy: null });
+    expect(toApprovalRequest({ ...base, status: 'pending', decidedBy: null })).toMatchObject({
+      status: 'pending',
+      decidedBy: null,
+    });
   });
 });
 
 describe('fromApiSettings', () => {
-  it('API kalitlarini forma maydonlariga aylantiradi (minor → so\'m, bps → %)', () => {
-    const s = fromApiSettings({ all_free_mode: false, free_skip_limit_per_hour: 6, platform_share_bps: 2500, payout_min_amount_minor: 5_000_000, maintenance_mode: { enabled: true, message: { 'uz-Latn': 'Texnik ishlar' } } });
+  it("API kalitlarini forma maydonlariga aylantiradi (minor → so'm, bps → %)", () => {
+    const s = fromApiSettings({
+      all_free_mode: false,
+      free_skip_limit_per_hour: 6,
+      platform_share_bps: 2500,
+      payout_min_amount_minor: 5_000_000,
+      maintenance_mode: { enabled: true, message: { 'uz-Latn': 'Texnik ishlar' } },
+    });
     expect(s.allFree).toBe(false);
     expect(s.skipLimitPerHour).toBe(6);
     expect(s.platformSharePercent).toBe(25);
@@ -73,30 +116,67 @@ describe('fromApiSettings', () => {
 describe('video reklama sozlamalari (W34)', () => {
   it('video_ad_every_n_views va video_ad_skippable_after_sec — ikki tomonga', () => {
     const v = { ...s, videoAdEveryNViews: 0, videoAdSkippableAfterSec: 7 };
-    expect(toSettingChanges(['videoAdEveryNViews', 'videoAdSkippableAfterSec'], v).changes).toEqual([
-      { key: 'video_ad_every_n_views', value: 0 },
-      { key: 'video_ad_skippable_after_sec', value: 7 },
-    ]);
-    expect(fromApiSettings({ video_ad_every_n_views: 4, video_ad_skippable_after_sec: 10 })).toMatchObject({ videoAdEveryNViews: 4, videoAdSkippableAfterSec: 10 });
-    expect(fromApiSettings({})).toMatchObject({ videoAdEveryNViews: 3, videoAdSkippableAfterSec: 5 });
-    expect(platformSettingsSchema.safeParse({ ...v, videoAdSkippableAfterSec: 61 }).success).toBe(false);
+    expect(toSettingChanges(['videoAdEveryNViews', 'videoAdSkippableAfterSec'], v).changes).toEqual(
+      [
+        { key: 'video_ad_every_n_views', value: 0 },
+        { key: 'video_ad_skippable_after_sec', value: 7 },
+      ],
+    );
+    expect(
+      fromApiSettings({ video_ad_every_n_views: 4, video_ad_skippable_after_sec: 10 }),
+    ).toMatchObject({ videoAdEveryNViews: 4, videoAdSkippableAfterSec: 10 });
+    expect(fromApiSettings({})).toMatchObject({
+      videoAdEveryNViews: 3,
+      videoAdSkippableAfterSec: 5,
+    });
+    expect(platformSettingsSchema.safeParse({ ...v, videoAdSkippableAfterSec: 61 }).success).toBe(
+      false,
+    );
   });
 });
 
 describe('mehmonlarga kirish (guest_access_web / guest_access_mobile)', () => {
   it('web va mobil alohida kalitlarga yoziladi', () => {
-    expect(toSettingChanges(['guestAccessMobile'], { ...s, guestAccessWeb: true, guestAccessMobile: false }).changes).toEqual([{ key: 'guest_access_mobile', value: false }]);
-    expect(toSettingChanges(['guestAccessWeb', 'guestAccessMobile'], { ...s, guestAccessWeb: false, guestAccessMobile: true }).changes).toEqual([
+    expect(
+      toSettingChanges(['guestAccessMobile'], {
+        ...s,
+        guestAccessWeb: true,
+        guestAccessMobile: false,
+      }).changes,
+    ).toEqual([{ key: 'guest_access_mobile', value: false }]);
+    expect(
+      toSettingChanges(['guestAccessWeb', 'guestAccessMobile'], {
+        ...s,
+        guestAccessWeb: false,
+        guestAccessMobile: true,
+      }).changes,
+    ).toEqual([
       { key: 'guest_access_web', value: false },
       { key: 'guest_access_mobile', value: true },
     ]);
   });
   it("API'dan o'qish: standart — ochiq; false — yopiq; forma sxemasidan o'tadi", () => {
     expect(fromApiSettings({})).toMatchObject({ guestAccessWeb: true, guestAccessMobile: true });
-    expect(fromApiSettings({ guest_access_web: false })).toMatchObject({ guestAccessWeb: false, guestAccessMobile: true });
-    expect(fromApiSettings({ guest_access_mobile: false })).toMatchObject({ guestAccessWeb: true, guestAccessMobile: false });
-    expect(platformSettingsSchema.safeParse(fromApiSettings({ guest_access_web: false, guest_access_mobile: false })).success).toBe(true);
+    expect(fromApiSettings({ guest_access_web: false })).toMatchObject({
+      guestAccessWeb: false,
+      guestAccessMobile: true,
+    });
+    expect(fromApiSettings({ guest_access_mobile: false })).toMatchObject({
+      guestAccessWeb: true,
+      guestAccessMobile: false,
+    });
+    expect(
+      platformSettingsSchema.safeParse(
+        fromApiSettings({ guest_access_web: false, guest_access_mobile: false }),
+      ).success,
+    ).toBe(true);
     // Eski forma qiymati (maydonsiz) — standart true
-    expect(platformSettingsSchema.parse({ ...fromApiSettings({}), guestAccessWeb: undefined, guestAccessMobile: undefined })).toMatchObject({ guestAccessWeb: true, guestAccessMobile: true });
+    expect(
+      platformSettingsSchema.parse({
+        ...fromApiSettings({}),
+        guestAccessWeb: undefined,
+        guestAccessMobile: undefined,
+      }),
+    ).toMatchObject({ guestAccessWeb: true, guestAccessMobile: true });
   });
 });

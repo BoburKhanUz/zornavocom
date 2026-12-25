@@ -66,14 +66,19 @@ function setup(next: AdNextResult = { ad: audioAd, reason: null }) {
   };
   const opened: string[] = [];
   const onStart = jest.fn();
-  const c = createMobileAdController({ api: () => api as unknown as MobileAdsApi, openUrl: (u) => opened.push(u), onStart, now: () => t });
+  const c = createMobileAdController({
+    api: () => api as unknown as MobileAdsApi,
+    openUrl: (u) => opened.push(u),
+    onStart,
+    now: () => t,
+  });
   const store = createPlayerStore({ engine });
   c.attach(store);
   return { c, store, api, opened, onStart, advance: (ms: number) => (t += ms) };
 }
 
 describe('mobil reklama boshqaruvchisi', () => {
-  it('serverdagi chastota bo\'yicha reklamani navbatga qo\'yadi, tugagach impression va olib tashlaydi', async () => {
+  it("serverdagi chastota bo'yicha reklamani navbatga qo'yadi, tugagach impression va olib tashlaydi", async () => {
     const { c, store, api, onStart, advance } = setup();
     c.applyEntitlements(ent());
     await store.getState().playQueue(tracks, 0);
@@ -96,13 +101,18 @@ describe('mobil reklama boshqaruvchisi', () => {
     advance(15_000);
     await store.getState().next();
     await flush();
-    expect(api.impression).toHaveBeenCalledWith({ token: 'tok-0123456789', viewedMs: 15_000, completed: true, skipped: false });
+    expect(api.impression).toHaveBeenCalledWith({
+      token: 'tok-0123456789',
+      viewedMs: 15_000,
+      completed: true,
+      skipped: false,
+    });
     expect(c.store.getState().current).toBeNull();
     expect(store.getState().queue.some((i) => i.ad)).toBe(false);
     expect(store.getState().queue[store.getState().index]?.id).toBe(tracks[2]!.id);
   });
 
-  it('o\'tkazish skippableAfterMs dan keyin → skipped impression; skip limiti sarflanmaydi', async () => {
+  it("o'tkazish skippableAfterMs dan keyin → skipped impression; skip limiti sarflanmaydi", async () => {
     const { c, store, api } = setup();
     c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
     await store.getState().playQueue(tracks, 0);
@@ -114,12 +124,18 @@ describe('mobil reklama boshqaruvchisi', () => {
     expect(c.canSkip()).toBe(true);
     await c.skip();
     await flush();
-    expect(api.impression).toHaveBeenCalledWith(expect.objectContaining({ completed: false, skipped: true }));
+    expect(api.impression).toHaveBeenCalledWith(
+      expect.objectContaining({ completed: false, skipped: true }),
+    );
     expect(store.getState().skipLog).toHaveLength(0);
   });
 
-  it('premium / ads_enabled=false / chastota yo\'q — reklama so\'ralmaydi', async () => {
-    for (const e of [ent({ premium: true }), ent({ adsEnabled: false, adFrequencyTracks: null }), null]) {
+  it("premium / ads_enabled=false / chastota yo'q — reklama so'ralmaydi", async () => {
+    for (const e of [
+      ent({ premium: true }),
+      ent({ adsEnabled: false, adFrequencyTracks: null }),
+      null,
+    ]) {
       const { c, store, api } = setup();
       c.applyEntitlements(e);
       await store.getState().playQueue(tracks, 0);
@@ -129,7 +145,7 @@ describe('mobil reklama boshqaruvchisi', () => {
     }
   });
 
-  it('server reklama bermasa (no_fill) navbat o\'zgarmaydi; bosish faqat xavfsiz havolani ochadi', async () => {
+  it("server reklama bermasa (no_fill) navbat o'zgarmaydi; bosish faqat xavfsiz havolani ochadi", async () => {
     const { c, store, api, opened } = setup({ ad: null, reason: 'no_fill' });
     c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
     await store.getState().playQueue(tracks, 0);
@@ -161,10 +177,16 @@ describe('mobil reklama boshqaruvchisi', () => {
     await flush();
     expect(api.next).toHaveBeenCalledTimes(1);
     const q = store.getState().queue;
-    expect(q.map((i) => (i.ad ? 'ad' : i.id))).toEqual([three[0]!.id, three[1]!.id, three[2]!.id, 'ad', tracks[3]!.id]);
+    expect(q.map((i) => (i.ad ? 'ad' : i.id))).toEqual([
+      three[0]!.id,
+      three[1]!.id,
+      three[2]!.id,
+      'ad',
+      tracks[3]!.id,
+    ]);
   });
 
-  it("navbat reklama bilan tugasa: impression, \"Reklama\" paneli yopiladi, oldingi trekka ijrosiz qaytadi", async () => {
+  it('navbat reklama bilan tugasa: impression, "Reklama" paneli yopiladi, oldingi trekka ijrosiz qaytadi', async () => {
     const { c, store, api, advance } = setup();
     c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
     await store.getState().playQueue(tracks.slice(0, 2), 0);
@@ -179,7 +201,12 @@ describe('mobil reklama boshqaruvchisi', () => {
     store.getState().handleEngineEvent({ type: 'queueEnded' });
     await flush();
     await flush();
-    expect(api.impression).toHaveBeenCalledWith({ token: 'tok-0123456789', viewedMs: 15_000, completed: true, skipped: false });
+    expect(api.impression).toHaveBeenCalledWith({
+      token: 'tok-0123456789',
+      viewedMs: 15_000,
+      completed: true,
+      skipped: false,
+    });
     expect(c.store.getState().current).toBeNull();
     const s = store.getState();
     expect(s.queue.some((i) => i.ad)).toBe(false);
@@ -191,9 +218,19 @@ describe('mobil reklama boshqaruvchisi', () => {
   });
 
   it("foydalanuvchi reklamaga o'tkazsa server ruxsati reklamadan keyingi trek uchun so'raladi (reklamaning oqimi yo'q)", async () => {
-    const api = { next: jest.fn(async () => ({ ad: audioAd, reason: null })), impression: jest.fn(async () => ({ recorded: true })), click: jest.fn() };
-    const c = createMobileAdController({ api: () => api as unknown as MobileAdsApi, openUrl: () => undefined });
-    const authorizeSkip = jest.fn(async (_item: { id: string }) => ({ ok: true as const, stream: { url: 'https://cdn.test/fresh.m3u8', expiresAt: null, gainDb: null } }));
+    const api = {
+      next: jest.fn(async () => ({ ad: audioAd, reason: null })),
+      impression: jest.fn(async () => ({ recorded: true })),
+      click: jest.fn(),
+    };
+    const c = createMobileAdController({
+      api: () => api as unknown as MobileAdsApi,
+      openUrl: () => undefined,
+    });
+    const authorizeSkip = jest.fn(async (_item: { id: string }) => ({
+      ok: true as const,
+      stream: { url: 'https://cdn.test/fresh.m3u8', expiresAt: null, gainDb: null },
+    }));
     const store = createPlayerStore({ engine, authorizeSkip });
     c.attach(store);
     c.applyEntitlements(ent({ adFrequencyTracks: 1 }));
@@ -243,8 +280,11 @@ describe('reklama vaqtida lock screen / quloqchin buyruqlari', () => {
     expect(ctx.c.store.getState().current).not.toBeNull();
     return ctx;
   }
-  const remote = (store: ReturnType<typeof setup>['store'], action: 'next' | 'previous' | 'seek' | 'pause' | 'play', position?: number) =>
-    store.getState().handleEngineEvent({ type: 'remote', action, position });
+  const remote = (
+    store: ReturnType<typeof setup>['store'],
+    action: 'next' | 'previous' | 'seek' | 'pause' | 'play',
+    position?: number,
+  ) => store.getState().handleEngineEvent({ type: 'remote', action, position });
 
   it('"keyingi" skippableAfterMs gacha reklamani o\'tkazmaydi; "oldingi" va surish e\'tiborsiz', async () => {
     const { store, api } = await onAd();
@@ -268,11 +308,13 @@ describe('reklama vaqtida lock screen / quloqchin buyruqlari', () => {
     await flush();
     await flush();
     expect(store.getState().queue[store.getState().index]?.ad).toBeUndefined();
-    expect(api.impression).toHaveBeenCalledWith(expect.objectContaining({ skipped: true, completed: false }));
+    expect(api.impression).toHaveBeenCalledWith(
+      expect.objectContaining({ skipped: true, completed: false }),
+    );
     expect(store.getState().skipLog).toHaveLength(0);
   });
 
-  it('o\'tkazib bo\'lmaydigan kreativ (skippableAfterMs=null) — "keyingi" hech qachon o\'tkazmaydi', async () => {
+  it("o'tkazib bo'lmaydigan kreativ (skippableAfterMs=null) — \"keyingi\" hech qachon o'tkazmaydi", async () => {
     const { store, api } = await onAd({ skippableAfterMs: null });
     store.setState({ position: 14 });
     remote(store, 'next');
@@ -297,7 +339,7 @@ describe('reklama vaqtida lock screen / quloqchin buyruqlari', () => {
     pause.mockRestore();
   });
 
-  it('boshqaruvchi uzilgan bo\'lsa ham store reklamani himoya qiladi', async () => {
+  it("boshqaruvchi uzilgan bo'lsa ham store reklamani himoya qiladi", async () => {
     const store = createPlayerStore({ engine });
     const adItem = { ...tracks[1]!, ad: audioAd };
     await store.getState().playQueue([tracks[0]!, adItem, tracks[2]!], 1);

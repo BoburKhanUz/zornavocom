@@ -3,13 +3,17 @@ import { attachAudioSource, isHlsUrl, isKeyRequest, type HlsModule } from './hls
 
 describe('hls-source', () => {
   it('m3u8 manbani aniqlaydi (imzoli query bilan ham)', () => {
-    expect(isHlsUrl('http://cdn.test/zornavo-media/hls/a/x/normal/index.m3u8?X-Amz-Signature=abc')).toBe(true);
+    expect(
+      isHlsUrl('http://cdn.test/zornavo-media/hls/a/x/normal/index.m3u8?X-Amz-Signature=abc'),
+    ).toBe(true);
     expect(isHlsUrl('blob:http://localhost/123')).toBe(false);
     expect(isHlsUrl('https://cdn.test/a.mp3')).toBe(false);
   });
 
   it("faqat kalit so'rovlari cookie bilan", () => {
-    expect(isKeyRequest('http://localhost:57671/media/keys/cad696eb-c6ca-4f50-a1eb-37b6fa0636d6')).toBe(true);
+    expect(
+      isKeyRequest('http://localhost:57671/media/keys/cad696eb-c6ca-4f50-a1eb-37b6fa0636d6'),
+    ).toBe(true);
     expect(isKeyRequest('https://api.zornavo.com/v1/media/keys/abc')).toBe(true);
     expect(isKeyRequest('http://cdn.test/zornavo-media/hls/a/x/normal/seg_00000.ts')).toBe(false);
   });
@@ -18,15 +22,29 @@ describe('hls-source', () => {
     const calls: string[] = [];
     let setup: ((xhr: XMLHttpRequest, url: string) => void) | undefined;
     class FakeHls {
-      static isSupported() { return true; }
-      constructor(cfg: { xhrSetup?: (xhr: XMLHttpRequest, url: string) => void }) { setup = cfg.xhrSetup; }
-      loadSource(s: string) { calls.push('load ' + s); }
-      attachMedia() { calls.push('attach'); }
-      destroy() { calls.push('destroy'); }
+      static isSupported() {
+        return true;
+      }
+      constructor(cfg: { xhrSetup?: (xhr: XMLHttpRequest, url: string) => void }) {
+        setup = cfg.xhrSetup;
+      }
+      loadSource(s: string) {
+        calls.push('load ' + s);
+      }
+      attachMedia() {
+        calls.push('attach');
+      }
+      destroy() {
+        calls.push('destroy');
+      }
     }
     const audio = { src: '' } as HTMLMediaElement;
     const m3u8 = 'http://cdn.test/hls/a/normal/index.m3u8';
-    const cleanup = await attachAudioSource(audio, m3u8, async () => FakeHls as unknown as HlsModule);
+    const cleanup = await attachAudioSource(
+      audio,
+      m3u8,
+      async () => FakeHls as unknown as HlsModule,
+    );
     expect(calls).toEqual(['load ' + m3u8, 'attach']);
     expect(audio.src).toBe('');
     const xhr = { withCredentials: false } as XMLHttpRequest;

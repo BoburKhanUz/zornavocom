@@ -23,7 +23,12 @@ export interface LoadShedOptions {
   onShed?: (reason: 'event_loop' | 'in_flight') => void;
 }
 
-const EXEMPT = [/^\/health(\/|$|\?)/, /^\/metrics(\/|$|\?)/, /^\/billing\/webhooks\//, /^\/webhooks\//];
+const EXEMPT = [
+  /^\/health(\/|$|\?)/,
+  /^\/metrics(\/|$|\?)/,
+  /^\/billing\/webhooks\//,
+  /^\/webhooks\//,
+];
 
 export const isShedExempt = (url: string): boolean => EXEMPT.some((re) => re.test(url));
 
@@ -69,7 +74,8 @@ export class LoadShedder {
   check(): 'event_loop' | 'in_flight' | null {
     if (!this.opts.enabled) return null;
     if (this.opts.maxInFlight > 0 && this.inFlight >= this.opts.maxInFlight) return 'in_flight';
-    if (this.opts.maxEventLoopDelayMs > 0 && this.eventLoopDelayMs > this.opts.maxEventLoopDelayMs) return 'event_loop';
+    if (this.opts.maxEventLoopDelayMs > 0 && this.eventLoopDelayMs > this.opts.maxEventLoopDelayMs)
+      return 'event_loop';
     return null;
   }
 
@@ -89,7 +95,11 @@ export class LoadShedder {
           .header('retry-after', String(this.opts.retryAfterSec))
           .header('cache-control', 'no-store')
           .header('connection', 'close')
-          .send({ statusCode: 503, code: 'OVERLOADED', message: 'Server band. Birozdan keyin qayta urinib ko\'ring' });
+          .send({
+            statusCode: 503,
+            code: 'OVERLOADED',
+            message: "Server band. Birozdan keyin qayta urinib ko'ring",
+          });
         return;
       }
       req[counted] = true;

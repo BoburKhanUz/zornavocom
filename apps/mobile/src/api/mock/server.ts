@@ -1,7 +1,22 @@
-import { phoneOtpRequestSchema, phoneOtpVerifySchema, emailLoginSchema, NOTIFICATION_TYPES, USER_NOTIFICATION_CHANNELS, type ClientNotification, type UserMe } from '@zornavo/shared';
+import {
+  phoneOtpRequestSchema,
+  phoneOtpVerifySchema,
+  emailLoginSchema,
+  NOTIFICATION_TYPES,
+  USER_NOTIFICATION_CHANNELS,
+  type ClientNotification,
+  type UserMe,
+} from '@zornavo/shared';
 import { searchItems } from '@/lib/search';
 import type { Transport, TransportRequest, TransportResponse } from '../client';
-import type { AlbumDetail, ArtistDetail, Home, Playlist, SearchResult, TrackDetail } from '../types';
+import type {
+  AlbumDetail,
+  ArtistDetail,
+  Home,
+  Playlist,
+  SearchResult,
+  TrackDetail,
+} from '../types';
 import { createAccountRoutes } from './accountRoutes';
 import {
   ALBUMS,
@@ -22,7 +37,14 @@ import { createOqimMock, mockOqimCapabilities } from '@/oqim/mock';
 import { DEMO_USERS, createSocialMock } from './social';
 import { createUsernameRoutes } from './usernameRoutes';
 import { createListenerMockRoutes, knobsFromEnv, type MockListenerKnobs } from './listenerRoutes';
-import { MOCK_RINGTONES, MOCK_RINGTONE_LIMIT, MOCK_RINGTONE_PERIOD_DAYS, MOCK_VIDEOS, mockVideoAd, mockVideoDetail } from './media';
+import {
+  MOCK_RINGTONES,
+  MOCK_RINGTONE_LIMIT,
+  MOCK_RINGTONE_PERIOD_DAYS,
+  MOCK_VIDEOS,
+  mockVideoAd,
+  mockVideoDetail,
+} from './media';
 import { demoAudioUrl } from './audio';
 import { mockPersonaEntitlement } from './persona';
 
@@ -61,7 +83,15 @@ type MockNotification = ClientNotification & { read: boolean };
 /** Demo inbox: turli turlar (matn klientda i18n orqali). */
 function seedInbox(nowMs: number, albumId: string, trackId: string): MockNotification[] {
   const ago = (h: number) => new Date(nowMs - h * 3600_000).toISOString();
-  const n = (i: number, type: ClientNotification['type'], titleKey: string, params: Record<string, unknown> | null, data: Record<string, unknown> | null, h: number, read = false): MockNotification => ({
+  const n = (
+    i: number,
+    type: ClientNotification['type'],
+    titleKey: string,
+    params: Record<string, unknown> | null,
+    data: Record<string, unknown> | null,
+    h: number,
+    read = false,
+  ): MockNotification => ({
     id: `00000000-0000-4000-8000-0000000f${String(i).padStart(4, '0')}`,
     type,
     titleKey,
@@ -73,17 +103,63 @@ function seedInbox(nowMs: number, albumId: string, trackId: string): MockNotific
     createdAt: ago(h),
   });
   return [
-    n(1, 'new_release', 'notifications.new_release', { artist: 'Konsta', title: 'Odamlar nima deydi?' }, { route: `/album/${albumId}`, targetType: 'album', targetId: albumId }, 0.3),
-    n(2, 'comment_reply', 'notifications.comment_reply', { actorName: 'Dilnoza', trackTitle: 'Toshkent oqshomi' }, { trackId }, 2),
-    n(3, 'system', 'notifications.legal_update', { document: 'Foydalanish shartlari', date: '2027-01-25' }, { route: '/terms', code: 'terms_of_use' }, 20),
-    n(4, 'subscription', 'notifications.billing.renewed', { until: '2027-01-22T00:00:00Z' }, { link: '/account/subscription' }, 30, true),
-    n(5, 'system', 'notifications.security.password_changed', {}, { kind: 'security', event: 'password_changed' }, 50, true),
-    n(6, 'payment', 'notifications.billing.payment_failed', {}, { link: '/account/subscription' }, 72, true),
+    n(
+      1,
+      'new_release',
+      'notifications.new_release',
+      { artist: 'Konsta', title: 'Odamlar nima deydi?' },
+      { route: `/album/${albumId}`, targetType: 'album', targetId: albumId },
+      0.3,
+    ),
+    n(
+      2,
+      'comment_reply',
+      'notifications.comment_reply',
+      { actorName: 'Dilnoza', trackTitle: 'Toshkent oqshomi' },
+      { trackId },
+      2,
+    ),
+    n(
+      3,
+      'system',
+      'notifications.legal_update',
+      { document: 'Foydalanish shartlari', date: '2027-01-25' },
+      { route: '/terms', code: 'terms_of_use' },
+      20,
+    ),
+    n(
+      4,
+      'subscription',
+      'notifications.billing.renewed',
+      { until: '2027-01-22T00:00:00Z' },
+      { link: '/account/subscription' },
+      30,
+      true,
+    ),
+    n(
+      5,
+      'system',
+      'notifications.security.password_changed',
+      {},
+      { kind: 'security', event: 'password_changed' },
+      50,
+      true,
+    ),
+    n(
+      6,
+      'payment',
+      'notifications.billing.payment_failed',
+      {},
+      { link: '/account/subscription' },
+      72,
+      true,
+    ),
   ];
 }
 
 let seq = 0;
-const token = (kind: string) => `${kind}.${Date.now().toString(36)}.${(++seq).toString(36)}.${Math.random().toString(36).slice(2, 10)}`;
+const token = (kind: string) =>
+  `${kind}.${Date.now().toString(36)}.${(++seq).toString(36)}.${Math.random().toString(36).slice(2, 10)}`;
 
 export function createMockServer(opts: MockServerOptions = {}) {
   const now = opts.now ?? Date.now;
@@ -101,10 +177,25 @@ export function createMockServer(opts: MockServerOptions = {}) {
     const premium = Boolean(users.get(uid)?.premium);
     const used = ringtoneDownloads.get(uid)?.size ?? 0;
     return premium
-      ? { unlimited: true, limit: null, used, remaining: null, periodDays: MOCK_RINGTONE_PERIOD_DAYS }
-      : { unlimited: false, limit: MOCK_RINGTONE_LIMIT, used, remaining: Math.max(0, MOCK_RINGTONE_LIMIT - used), periodDays: MOCK_RINGTONE_PERIOD_DAYS };
+      ? {
+          unlimited: true,
+          limit: null,
+          used,
+          remaining: null,
+          periodDays: MOCK_RINGTONE_PERIOD_DAYS,
+        }
+      : {
+          unlimited: false,
+          limit: MOCK_RINGTONE_LIMIT,
+          used,
+          remaining: Math.max(0, MOCK_RINGTONE_LIMIT - used),
+          periodDays: MOCK_RINGTONE_PERIOD_DAYS,
+        };
   };
-  const playlists = new Map<string, { id: string; userId: string; title: string; trackIds: string[] }>();
+  const playlists = new Map<
+    string,
+    { id: string; userId: string; title: string; trackIds: string[] }
+  >();
   const pushTokens = new Map<string, string>();
   /** userId → (licenseId → trackId) */
   const downloads = new Map<string, Map<string, string>>();
@@ -117,7 +208,12 @@ export function createMockServer(opts: MockServerOptions = {}) {
     try {
       const raw = opts.persistence?.load();
       if (!raw) return;
-      const snap = JSON.parse(raw) as { users?: [string, UserMe][]; phones?: [string, string][]; access?: [string, { userId: string; exp: number }][]; refresh?: [string, RefreshRecord][] };
+      const snap = JSON.parse(raw) as {
+        users?: [string, UserMe][];
+        phones?: [string, string][];
+        access?: [string, { userId: string; exp: number }][];
+        refresh?: [string, RefreshRecord][];
+      };
       for (const [k, v] of snap.users ?? []) {
         users.set(k, v);
         likes.set(k, new Set([TRACKS[1]!.id, TRACKS[3]!.id, TRACKS[12]!.id]));
@@ -133,7 +229,14 @@ export function createMockServer(opts: MockServerOptions = {}) {
   const persist = () => {
     if (!opts.persistence) return;
     try {
-      opts.persistence.save(JSON.stringify({ users: [...users], phones: [...userByPhone], access: [...access], refresh: [...refresh] }));
+      opts.persistence.save(
+        JSON.stringify({
+          users: [...users],
+          phones: [...userByPhone],
+          access: [...access],
+          refresh: [...refresh],
+        }),
+      );
     } catch {
       // Saqlash joyi to'la/yopiq — sessiya faqat xotirada qoladi.
     }
@@ -151,7 +254,11 @@ export function createMockServer(opts: MockServerOptions = {}) {
   const prefItems = (userId: string) => {
     const m = prefs.get(userId) ?? new Map<string, boolean>();
     return NOTIFICATION_TYPES.filter((x) => x !== 'system').flatMap((type) =>
-      USER_NOTIFICATION_CHANNELS.map((channel) => ({ type, channel, enabled: m.get(`${type}:${channel}`) ?? type !== 'marketing' })),
+      USER_NOTIFICATION_CHANNELS.map((channel) => ({
+        type,
+        channel,
+        enabled: m.get(`${type}:${channel}`) ?? type !== 'marketing',
+      })),
     );
   };
 
@@ -174,7 +281,12 @@ export function createMockServer(opts: MockServerOptions = {}) {
     };
   }
 
-  const playlistSummary = (p: { id: string; userId: string; title: string; trackIds: string[] }) => ({
+  const playlistSummary = (p: {
+    id: string;
+    userId: string;
+    title: string;
+    trackIds: string[];
+  }) => ({
     id: p.id,
     title: p.title,
     coverUrl: TRACKS.find((t) => t.id === p.trackIds[0])?.coverUrl ?? null,
@@ -183,7 +295,12 @@ export function createMockServer(opts: MockServerOptions = {}) {
     editorial: false,
     ...accountRoutes.summaryExtra(p.id),
   });
-  const accountRoutes = createAccountRoutes({ users, playlists, now, summary: (p) => playlistSummary(p) });
+  const accountRoutes = createAccountRoutes({
+    users,
+    playlists,
+    now,
+    summary: (p) => playlistSummary(p),
+  });
   const license = (id: string, trackId: string, withUrl: boolean) => ({
     id,
     trackId,
@@ -235,10 +352,16 @@ export function createMockServer(opts: MockServerOptions = {}) {
       premiere: {
         album: ALBUMS[0]!,
         tagline: 'Konsta',
-        description: "Haqiqiy hislar, chuqur maʼno va zamonaviy ohanglar uygʻunligi. Yangi albomni birinchilardan boʻlib tinglang.",
+        description:
+          'Haqiqiy hislar, chuqur maʼno va zamonaviy ohanglar uygʻunligi. Yangi albomni birinchilardan boʻlib tinglang.',
       },
-      trending: [...TRACKS].sort((a, b) => b.playCount - a.playCount).slice(0, 10).map(mark),
-      newReleases: [...ALBUMS].sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '')),
+      trending: [...TRACKS]
+        .sort((a, b) => b.playCount - a.playCount)
+        .slice(0, 10)
+        .map(mark),
+      newReleases: [...ALBUMS].sort((a, b) =>
+        (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''),
+      ),
       collections: COLLECTIONS.map(({ trackIds: _t, ...c }) => c),
       popularArtists: ARTISTS,
       genres: GENRES,
@@ -247,7 +370,14 @@ export function createMockServer(opts: MockServerOptions = {}) {
 
   const socialMock = createSocialMock();
   const oqimMock = createOqimMock();
-  const socialCtx = (method: string, route: string, parts: string[], id: string, body: Record<string, unknown>, userId: string | null) => ({
+  const socialCtx = (
+    method: string,
+    route: string,
+    parts: string[],
+    id: string,
+    body: Record<string, unknown>,
+    userId: string | null,
+  ) => ({
     method,
     route,
     parts,
@@ -264,7 +394,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
     users,
     now,
     demo: DEMO_USERS,
-    profile: (id, viewer) => socialMock.handle(socialCtx('GET', 'GET /users/:id', ['users', id], id, {}, viewer)),
+    profile: (id, viewer) =>
+      socialMock.handle(socialCtx('GET', 'GET /users/:id', ['users', id], id, {}, viewer)),
   });
   const listener = createListenerMockRoutes({ now, follows, withLiked, knobs: opts.listener });
 
@@ -289,7 +420,9 @@ export function createMockServer(opts: MockServerOptions = {}) {
         }
         const last = otpRequests.get(phone);
         if (last && now() - last < 60_000) {
-          return error(429, 'TOO_MANY_REQUESTS', 'Too many requests', { retryAfterSec: Math.ceil((60_000 - (now() - last)) / 1000) });
+          return error(429, 'TOO_MANY_REQUESTS', 'Too many requests', {
+            retryAfterSec: Math.ceil((60_000 - (now() - last)) / 1000),
+          });
         }
         otpRequests.set(phone, now());
         return json(200, { sent: true, retryAfterSec: 60, expiresInSec: 300 });
@@ -301,7 +434,10 @@ export function createMockServer(opts: MockServerOptions = {}) {
         let uid = userByPhone.get(parsed.data.phone);
         const isNewUser = !uid;
         if (!uid) {
-          uid = createUser({ phone: parsed.data.phone, displayName: parsed.data.displayName ?? '' }).id;
+          uid = createUser({
+            phone: parsed.data.phone,
+            displayName: parsed.data.displayName ?? '',
+          }).id;
           userByPhone.set(parsed.data.phone, uid);
         }
         return json(200, authResult(uid, isNewUser));
@@ -309,8 +445,12 @@ export function createMockServer(opts: MockServerOptions = {}) {
       case 'POST /auth/email/login': {
         const parsed = emailLoginSchema.safeParse(body);
         if (!parsed.success) return error(400, 'VALIDATION_ERROR', 'Invalid payload');
-        if (pendingEmails.has(parsed.data.email.toLowerCase())) return error(403, 'EMAIL_NOT_VERIFIED', 'Email not verified');
-        if (parsed.data.email.toLowerCase() !== 'demo@zornavo.com' || parsed.data.password !== 'zornavo123') {
+        if (pendingEmails.has(parsed.data.email.toLowerCase()))
+          return error(403, 'EMAIL_NOT_VERIFIED', 'Email not verified');
+        if (
+          parsed.data.email.toLowerCase() !== 'demo@zornavo.com' ||
+          parsed.data.password !== 'zornavo123'
+        ) {
           return error(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
         }
         const existing = [...users.values()].find((u) => u.email === 'demo@zornavo.com');
@@ -319,7 +459,8 @@ export function createMockServer(opts: MockServerOptions = {}) {
       }
       case 'POST /auth/email/register': {
         const email = String(body.email ?? '').toLowerCase();
-        if (!email.includes('@') || String(body.password ?? '').length < 8) return error(400, 'VALIDATION_ERROR', 'Invalid payload');
+        if (!email.includes('@') || String(body.password ?? '').length < 8)
+          return error(400, 'VALIDATION_ERROR', 'Invalid payload');
         pendingEmails.add(email);
         return json(202, { status: 'accepted' });
       }
@@ -329,7 +470,11 @@ export function createMockServer(opts: MockServerOptions = {}) {
       case 'POST /auth/google':
       case 'POST /auth/apple':
       case 'POST /auth/telegram': {
-        const name = route.endsWith('google') ? 'Google foydalanuvchi' : route.endsWith('apple') ? 'Apple foydalanuvchi' : 'Telegram foydalanuvchi';
+        const name = route.endsWith('google')
+          ? 'Google foydalanuvchi'
+          : route.endsWith('apple')
+            ? 'Apple foydalanuvchi'
+            : 'Telegram foydalanuvchi';
         const user = createUser({ displayName: name });
         return json(200, authResult(user.id, false));
       }
@@ -337,8 +482,30 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const at = new Date(now()).toISOString();
         return json(200, [
-          { id: mockId('c9', 1), deviceName: 'Shu qurilma', platform: 'ios', ip: '127.0.0.1', city: 'Toshkent', countryCode: 'UZ', userAgent: null, createdAt: at, lastUsedAt: at, current: true },
-          { id: mockId('c9', 2), deviceName: null, platform: 'web', ip: '10.0.0.2', city: 'Samarqand', countryCode: 'UZ', userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0', createdAt: at, lastUsedAt: new Date(now() - 3 * 3600_000).toISOString(), current: false },
+          {
+            id: mockId('c9', 1),
+            deviceName: 'Shu qurilma',
+            platform: 'ios',
+            ip: '127.0.0.1',
+            city: 'Toshkent',
+            countryCode: 'UZ',
+            userAgent: null,
+            createdAt: at,
+            lastUsedAt: at,
+            current: true,
+          },
+          {
+            id: mockId('c9', 2),
+            deviceName: null,
+            platform: 'web',
+            ip: '10.0.0.2',
+            city: 'Samarqand',
+            countryCode: 'UZ',
+            userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0',
+            createdAt: at,
+            lastUsedAt: new Date(now() - 3 * 3600_000).toISOString(),
+            current: false,
+          },
         ]);
       }
       case 'DELETE /auth/sessions/:id':
@@ -373,12 +540,22 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const u = users.get(userId)!;
         const next = { ...u };
-        if (typeof body.displayName === 'string') next.displayName = body.displayName.trim().slice(0, 80);
+        if (typeof body.displayName === 'string')
+          next.displayName = body.displayName.trim().slice(0, 80);
         if (typeof body.hideExplicit === 'boolean') next.hideExplicit = body.hideExplicit;
         if (typeof body.audioQuality === 'string' && next.preferences)
-          next.preferences = { ...next.preferences, audioQuality: body.audioQuality as typeof next.preferences.audioQuality };
+          next.preferences = {
+            ...next.preferences,
+            audioQuality: body.audioQuality as typeof next.preferences.audioQuality,
+          };
         if (typeof body.showSupporterBadges === 'boolean')
-          next.preferences = { audioQuality: 'auto', privateSession: false, privateSessionExpiresAt: null, ...next.preferences, showSupporterBadges: body.showSupporterBadges };
+          next.preferences = {
+            audioQuality: 'auto',
+            privateSession: false,
+            privateSessionExpiresAt: null,
+            ...next.preferences,
+            showSupporterBadges: body.showSupporterBadges,
+          };
         users.set(userId, next);
         return json(200, next);
       }
@@ -389,7 +566,11 @@ export function createMockServer(opts: MockServerOptions = {}) {
       case 'GET /search': {
         const q = query.get('q') ?? '';
         const result: SearchResult = {
-          tracks: searchItems(TRACKS, q, (t) => [t.title, ...t.artists.map((a) => a.name), TRACK_GENRE.get(t.id) ?? '']).map(withLiked(userId)),
+          tracks: searchItems(TRACKS, q, (t) => [
+            t.title,
+            ...t.artists.map((a) => a.name),
+            TRACK_GENRE.get(t.id) ?? '',
+          ]).map(withLiked(userId)),
           artists: searchItems(ARTISTS, q, (a) => [a.name]),
           albums: searchItems(ALBUMS, q, (a) => [a.title, ...a.artists.map((x) => x.name)]),
           playlists: [],
@@ -407,7 +588,11 @@ export function createMockServer(opts: MockServerOptions = {}) {
           releaseDate: ALBUMS.find((a) => a.id === t.album?.id)?.releaseDate ?? null,
           likeCount: t.playCount > 0 ? Math.round(t.playCount / 20) : 0,
           credits: t.artists.map((a) => ({ role: 'performer' as const, name: a.name })),
-          moreByArtist: TRACKS.filter((x) => x.id !== t.id && x.artists.some((a) => t.artists.some((b) => b.id === a.id))).slice(0, 5).map(withLiked(userId)),
+          moreByArtist: TRACKS.filter(
+            (x) => x.id !== t.id && x.artists.some((a) => t.artists.some((b) => b.id === a.id)),
+          )
+            .slice(0, 5)
+            .map(withLiked(userId)),
         };
         return json(200, detail);
       }
@@ -417,7 +602,13 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (skipDenied) return skipDenied;
         // gainDb — demo: treklar har xil balandlikda (normallashtirishni sinash uchun)
         const gainDb = [-3.5, 1.2, -6, 0][TRACKS.findIndex((t) => t.id === id) % 4] ?? null;
-        return json(200, { url: streamUrlFor(id), type: 'progressive', quality: 'normal', expiresAt: new Date(now() + 3600_000).toISOString(), gainDb });
+        return json(200, {
+          url: streamUrlFor(id),
+          type: 'progressive',
+          quality: 'normal',
+          expiresAt: new Date(now() + 3600_000).toISOString(),
+          gainDb,
+        });
       }
       case 'GET /player/entitlements': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
@@ -464,7 +655,9 @@ export function createMockServer(opts: MockServerOptions = {}) {
           totalDurationSec: tracks.reduce((s, t) => s + t.durationSec, 0),
           label: al.artists[0]?.name === 'Konsta' ? 'ZoʻrNavo Records' : null,
           genre: null,
-          moreByArtist: ALBUMS.filter((x) => x.id !== al.id && x.artists.some((a) => al.artists.some((b) => b.id === a.id))),
+          moreByArtist: ALBUMS.filter(
+            (x) => x.id !== al.id && x.artists.some((a) => al.artists.some((b) => b.id === a.id)),
+          ),
         };
         return json(200, detail);
       }
@@ -481,7 +674,10 @@ export function createMockServer(opts: MockServerOptions = {}) {
           editorial: true,
           trackCount: c.trackCount,
           tracks: c.trackIds.map((tid) => TRACKS.find((t) => t.id === tid)!).map(withLiked(userId)),
-          totalDurationSec: c.trackIds.reduce((sum, tid) => sum + (TRACKS.find((t) => t.id === tid)?.durationSec ?? 0), 0),
+          totalDurationSec: c.trackIds.reduce(
+            (sum, tid) => sum + (TRACKS.find((t) => t.id === tid)?.durationSec ?? 0),
+            0,
+          ),
         };
         return json(200, pl);
       }
@@ -489,7 +685,10 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const set = likes.get(userId) ?? new Set();
         // API kabi sahifalangan javob.
-        return json(200, { items: TRACKS.filter((t) => set.has(t.id)).map(withLiked(userId)), nextCursor: null });
+        return json(200, {
+          items: TRACKS.filter((t) => set.has(t.id)).map(withLiked(userId)),
+          nextCursor: null,
+        });
       }
       case 'PUT /me/likes/tracks/:id':
       case 'DELETE /me/likes/tracks/:id': {
@@ -512,12 +711,20 @@ export function createMockServer(opts: MockServerOptions = {}) {
       }
       case 'GET /me/playlists':
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        return json(200, [...playlists.values()].filter((p) => p.userId === userId).map(playlistSummary));
+        return json(
+          200,
+          [...playlists.values()].filter((p) => p.userId === userId).map(playlistSummary),
+        );
       case 'POST /me/playlists': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const title = String(body.title ?? '').trim();
         if (!title) return error(400, 'VALIDATION_ERROR', 'Title required');
-        const p = { id: mockId('c1', playlists.size + 1), userId, title: title.slice(0, 100), trackIds: [] as string[] };
+        const p = {
+          id: mockId('c1', playlists.size + 1),
+          userId,
+          title: title.slice(0, 100),
+          trackIds: [] as string[],
+        };
         playlists.set(p.id, p);
         return json(201, playlistSummary(p));
       }
@@ -530,12 +737,21 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (!p || p.userId !== userId) return error(404, 'NOT_FOUND', 'Playlist not found');
         const ids = Array.isArray(body.trackIds) ? (body.trackIds as string[]) : [];
         if (route === 'GET /playlists/:id') {
-          const tracks = p.trackIds.map((tid) => TRACKS.find((t) => t.id === tid)!).filter(Boolean).map(withLiked(userId));
-          return json(200, { ...playlistSummary(p), tracks, totalDurationSec: tracks.reduce((sum, t) => sum + t.durationSec, 0) });
+          const tracks = p.trackIds
+            .map((tid) => TRACKS.find((t) => t.id === tid)!)
+            .filter(Boolean)
+            .map(withLiked(userId));
+          return json(200, {
+            ...playlistSummary(p),
+            tracks,
+            totalDurationSec: tracks.reduce((sum, t) => sum + t.durationSec, 0),
+          });
         }
         if (route === 'DELETE /playlists/:id') playlists.delete(id);
-        else if (route === 'POST /playlists/:id/tracks') p.trackIds.push(...ids.filter((t) => !p.trackIds.includes(t)));
-        else if (route === 'PUT /playlists/:id/tracks') p.trackIds = ids.filter((t) => p.trackIds.includes(t));
+        else if (route === 'POST /playlists/:id/tracks')
+          p.trackIds.push(...ids.filter((t) => !p.trackIds.includes(t)));
+        else if (route === 'PUT /playlists/:id/tracks')
+          p.trackIds = ids.filter((t) => p.trackIds.includes(t));
         else p.trackIds = p.trackIds.filter((t) => t !== parts[parts.length - 1]);
         return json(204, null);
       }
@@ -546,7 +762,10 @@ export function createMockServer(opts: MockServerOptions = {}) {
         const cursor = query.get('cursor');
         const start = cursor ? all.findIndex((n) => n.id === cursor) + 1 : 0;
         const items = all.slice(start, start + limit);
-        return json(200, { items, nextCursor: start + limit < all.length ? (items[items.length - 1]?.id ?? null) : null });
+        return json(200, {
+          items,
+          nextCursor: start + limit < all.length ? (items[items.length - 1]?.id ?? null) : null,
+        });
       }
       case 'GET /me/notifications/unread-count':
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
@@ -578,9 +797,12 @@ export function createMockServer(opts: MockServerOptions = {}) {
         return json(200, { items: prefItems(userId) });
       case 'PUT /me/notification-preferences': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        const items = Array.isArray(body.items) ? (body.items as { type: string; channel: string; enabled: boolean }[]) : [];
+        const items = Array.isArray(body.items)
+          ? (body.items as { type: string; channel: string; enabled: boolean }[])
+          : [];
         if (!items.length) return error(400, 'VALIDATION_ERROR', 'items required');
-        if (items.some((i) => i.type === 'system')) return error(400, 'NOTIFICATION_TYPE_LOCKED', 'System notifications cannot be disabled');
+        if (items.some((i) => i.type === 'system'))
+          return error(400, 'NOTIFICATION_TYPE_LOCKED', 'System notifications cannot be disabled');
         const m = prefs.get(userId) ?? new Map<string, boolean>();
         for (const i of items) m.set(`${i.type}:${i.channel}`, Boolean(i.enabled));
         prefs.set(userId, m);
@@ -592,14 +814,16 @@ export function createMockServer(opts: MockServerOptions = {}) {
         return json(204, null);
       case 'POST /me/push-tokens': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        if (typeof body.token !== 'string' || body.token.length < 10) return error(400, 'VALIDATION_ERROR', 'Invalid token');
+        if (typeof body.token !== 'string' || body.token.length < 10)
+          return error(400, 'VALIDATION_ERROR', 'Invalid token');
         pushTokens.set(body.token, userId);
         return json(204, null);
       }
       case 'POST /downloads': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const trackId = String(body.trackId ?? '');
-        if (!TRACKS.some((t) => t.id === trackId)) return error(404, 'NOT_FOUND', 'Track not found');
+        if (!TRACKS.some((t) => t.id === trackId))
+          return error(404, 'NOT_FOUND', 'Track not found');
         const mine = downloads.get(userId) ?? new Map<string, string>();
         const existing = [...mine].find(([, t]) => t === trackId)?.[0];
         const licenseId = existing ?? mockId('d1', mine.size + 1 + downloads.size * 1000);
@@ -609,7 +833,10 @@ export function createMockServer(opts: MockServerOptions = {}) {
       }
       case 'GET /downloads':
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
-        return json(200, { items: [...(downloads.get(userId) ?? [])].map(([l, t]) => license(l, t, false)), nextCursor: null });
+        return json(200, {
+          items: [...(downloads.get(userId) ?? [])].map(([l, t]) => license(l, t, false)),
+          nextCursor: null,
+        });
       case 'POST /downloads/validate': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const mine = downloads.get(userId) ?? new Map<string, string>();
@@ -628,7 +855,9 @@ export function createMockServer(opts: MockServerOptions = {}) {
       case 'GET /videos': {
         const limit = Number(query.get('limit') ?? 20);
         const offset = Number(query.get('offset') ?? 0);
-        const all = [...MOCK_VIDEOS].sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+        const all = [...MOCK_VIDEOS].sort((a, b) =>
+          (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''),
+        );
         return json(200, { items: all.slice(offset, offset + limit), total: all.length });
       }
       case 'GET /videos/:id': {
@@ -643,11 +872,25 @@ export function createMockServer(opts: MockServerOptions = {}) {
         const premium = Boolean(users.get(userId)?.premium);
         if (v.source === 'youtube') {
           // YouTube: pre-roll yo'q (YouTube o'zi monetizatsiya qiladi).
-          return json(200, { kind: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', adFree: premium, backgroundPlay: premium, ad: null });
+          return json(200, {
+            kind: 'youtube',
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+            adFree: premium,
+            backgroundPlay: premium,
+            ad: null,
+          });
         }
         // Ochiq demo HLS (Apple namunasi) — faqat mock rejim. Bepul foydalanuvchiga har HLS klipda pre-roll (POST).
         const ad = premium || req.method !== 'POST' ? null : mockVideoAd();
-        return json(200, { kind: 'hls', url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8', expiresAt: new Date(now() + 3600_000).toISOString(), adFree: premium, backgroundPlay: premium, ad });
+        return json(200, {
+          kind: 'hls',
+          url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8',
+          expiresAt: new Date(now() + 3600_000).toISOString(),
+          adFree: premium,
+          backgroundPlay: premium,
+          ad,
+        });
       }
       case 'POST /videos/:id/views': {
         if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');
@@ -658,13 +901,25 @@ export function createMockServer(opts: MockServerOptions = {}) {
         return json(200, { counted });
       }
       case 'GET /tracks/:id/videos':
-        return json(200, MOCK_VIDEOS.filter((v) => v.trackId === id));
+        return json(
+          200,
+          MOCK_VIDEOS.filter((v) => v.trackId === id),
+        );
       case 'GET /artists/:id/videos':
-        return json(200, MOCK_VIDEOS.filter((v) => v.artists.some((a) => a.id === id)));
+        return json(
+          200,
+          MOCK_VIDEOS.filter((v) => v.artists.some((a) => a.id === id)),
+        );
       case 'GET /tracks/:id/ringtones':
-        return json(200, MOCK_RINGTONES.filter((r) => r.trackId === id));
+        return json(
+          200,
+          MOCK_RINGTONES.filter((r) => r.trackId === id),
+        );
       case 'GET /artists/:id/ringtones':
-        return json(200, MOCK_RINGTONES.filter((r) => r.artist?.id === id));
+        return json(
+          200,
+          MOCK_RINGTONES.filter((r) => r.artist?.id === id),
+        );
       case 'GET /me/ringtones/quota':
         if (!userId) return error(401, 'UNAUTHORIZED', 'Login required');
         return json(200, ringtoneQuota(userId));
@@ -673,24 +928,49 @@ export function createMockServer(opts: MockServerOptions = {}) {
         const r = MOCK_RINGTONES.find((x) => x.id === id);
         if (!r) return error(404, 'NOT_FOUND', 'Ringtone not found');
         const format = String(body.format ?? '');
-        if (!['m4r', 'mp3', 'ogg'].includes(format)) return error(400, 'VALIDATION_ERROR', 'Invalid format');
+        if (!['m4r', 'mp3', 'ogg'].includes(format))
+          return error(400, 'VALIDATION_ERROR', 'Invalid format');
         const mine = ringtoneDownloads.get(userId) ?? new Set<string>();
         const q = ringtoneQuota(userId);
-        if (!q.unlimited && !mine.has(id) && (q.remaining ?? 0) <= 0) return error(403, 'RINGTONE_QUOTA_EXCEEDED', 'Ringtone download limit reached', { limit: q.limit });
+        if (!q.unlimited && !mine.has(id) && (q.remaining ?? 0) <= 0)
+          return error(403, 'RINGTONE_QUOTA_EXCEEDED', 'Ringtone download limit reached', {
+            limit: q.limit,
+          });
         mine.add(id);
         ringtoneDownloads.set(userId, mine);
         r.downloadCount += 1;
-        const mimeType = format === 'm4r' ? 'audio/mp4' : format === 'mp3' ? 'audio/mpeg' : 'audio/ogg';
+        const mimeType =
+          format === 'm4r' ? 'audio/mp4' : format === 'mp3' ? 'audio/mpeg' : 'audio/ogg';
         // Mock: demo audio fayli (haqiqiy API — imzolangan CDN havola).
-        return json(200, { url: demoAudioUrl(0), format, mimeType, fileName: `${r.title}.${format}`, expiresAt: new Date(now() + 600_000).toISOString(), quota: ringtoneQuota(userId) });
+        return json(200, {
+          url: demoAudioUrl(0),
+          format,
+          mimeType,
+          fileName: `${r.title}.${format}`,
+          expiresAt: new Date(now() + 600_000).toISOString(),
+          quota: ringtoneQuota(userId),
+        });
       }
       default: {
-        const oq = oqimMock.handle({ method: req.method, parts, body, userId, premium: Boolean(userId && users.get(userId)?.premium), tracks: TRACKS, withLiked: withLiked(userId) });
+        const oq = oqimMock.handle({
+          method: req.method,
+          parts,
+          body,
+          userId,
+          premium: Boolean(userId && users.get(userId)?.premium),
+          tracks: TRACKS,
+          withLiked: withLiked(userId),
+        });
         if (oq) return oq;
         const named = usernameRoutes.handle(req.method, parts, query, userId, body);
         if (named) return named;
         const social = socialMock.handle(socialCtx(req.method, route, parts, id, body, userId));
-        return social ?? accountRoutes.handle(route, id, req, userId, body) ?? listener.handle(req.method, parts, query, userId, body) ?? error(404, 'NOT_FOUND', `No mock route for ${route}`);
+        return (
+          social ??
+          accountRoutes.handle(route, id, req, userId, body) ??
+          listener.handle(req.method, parts, query, userId, body) ??
+          error(404, 'NOT_FOUND', `No mock route for ${route}`)
+        );
       }
     }
   }

@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { GestureDetector, usePanGesture, useTapGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import {
+  GestureDetector,
+  usePanGesture,
+  useTapGesture,
+  useSimultaneousGestures,
+} from 'react-native-gesture-handler';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
 import { formatDuration } from '@/lib/format';
@@ -62,9 +72,19 @@ export function SeekBar() {
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={t('player.seek')}
-          accessibilityValue={{ min: 0, max: Math.round(duration), now: Math.round(position), text: t('player.elapsed', { elapsed: formatDuration(position), total: formatDuration(duration) }) }}
+          accessibilityValue={{
+            min: 0,
+            max: Math.round(duration),
+            now: Math.round(position),
+            text: t('player.elapsed', {
+              elapsed: formatDuration(position),
+              total: formatDuration(duration),
+            }),
+          }}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-          onAccessibilityAction={(e) => void seek(position + (e.nativeEvent.actionName === 'increment' ? 10 : -10))}
+          onAccessibilityAction={(e) =>
+            void seek(position + (e.nativeEvent.actionName === 'increment' ? 10 : -10))
+          }
         >
           <Animated.View style={[styles.track, trackStyle]}>
             <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
@@ -86,9 +106,21 @@ export function SeekBar() {
 
 const styles = StyleSheet.create({
   hit: { height: 32, justifyContent: 'center' },
-  track: { height: 4, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
+  track: {
+    height: 4,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    overflow: 'hidden',
+  },
   fill: { height: '100%', backgroundColor: colors.text, borderRadius: 3 },
-  thumb: { position: 'absolute', width: 14, height: 14, borderRadius: 7, backgroundColor: colors.text, top: 9 },
+  thumb: {
+    position: 'absolute',
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.text,
+    top: 9,
+  },
   times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -2 },
   time: { fontVariant: ['tabular-nums'], color: 'rgba(255,255,255,0.74)' },
 });

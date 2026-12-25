@@ -12,7 +12,11 @@ export interface AvailabilityRule {
  * include — mamlakat ro'yxatda; exclude — ro'yxatda emas. Mamlakat noma'lum bo'lsa include qoidasi rad etadi
  * (litsenziya faqat aniq hududlarga), exclude — o'tkazadi.
  */
-export function isAvailableIn(rules: AvailabilityRule[], country: string | null, now = new Date()): boolean {
+export function isAvailableIn(
+  rules: AvailabilityRule[],
+  country: string | null,
+  now = new Date(),
+): boolean {
   for (const r of rules) {
     if (r.startsAt && r.startsAt > now) continue;
     if (r.endsAt && r.endsAt <= now) continue;

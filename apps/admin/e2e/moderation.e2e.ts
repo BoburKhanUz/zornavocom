@@ -16,7 +16,8 @@ interface State {
   enrolmentToken: string;
 }
 const state = (): State => JSON.parse(readFileSync(STATE_FILE, 'utf8'));
-const totpAt = (secret: string, offsetSec: number) => authenticator.clone({ epoch: Date.now() + offsetSec * 1000 }).generate(secret);
+const totpAt = (secret: string, offsetSec: number) =>
+  authenticator.clone({ epoch: Date.now() + offsetSec * 1000 }).generate(secret);
 const SHOTS = process.env.PW_SHOTS_DIR;
 
 async function typeOtp(page: Page, code: string) {
@@ -50,29 +51,51 @@ test('xodim: enrolment tokeni bilan 2FA → moderatsiyada tasdiqlash', async ({ 
   // Moderatsiya navbati
   await page.goto('/moderation');
   await expect(page.getByText(s.albumTitle).first()).toBeVisible();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/moderation-${page.viewportSize()!.width}.png`, fullPage: true });
+  if (SHOTS)
+    await page.screenshot({
+      path: `${SHOTS}/moderation-${page.viewportSize()!.width}.png`,
+      fullPage: true,
+    });
   await page.getByText(s.albumTitle).first().click();
-  await page.getByRole('button', { name: /^Tasdiqlash/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Tasdiqlash/ })
+    .first()
+    .click();
   await expect(page.getByText('Tasdiqlandi').first()).toBeVisible();
 
   // Undo oynasi (5 s) tugagach API reliz holatini o'zgartiradi
   await expect
     .poll(
       async () => {
-        const r = await page.request.get(`${API_URL}/admin/moderation/items/${s.itemId}`, { headers: { 'X-Auth-Transport': 'cookie' } });
+        const r = await page.request.get(`${API_URL}/admin/moderation/items/${s.itemId}`, {
+          headers: { 'X-Auth-Transport': 'cookie' },
+        });
         return r.ok() ? ((await r.json()) as { status: string }).status : `http-${r.status()}`;
       },
       { timeout: 20_000, intervals: [1000] },
     )
     .toBe('approved');
-  const album = await page.request.get(`${API_URL}/admin/catalog/albums?q=${encodeURIComponent(s.albumTitle)}`, { headers: { 'X-Auth-Transport': 'cookie' } });
+  const album = await page.request.get(
+    `${API_URL}/admin/catalog/albums?q=${encodeURIComponent(s.albumTitle)}`,
+    { headers: { 'X-Auth-Transport': 'cookie' } },
+  );
   expect(((await album.json()) as { status: string }[])[0]?.status).toMatch(/published|scheduled/);
 
   // Vizual tekshiruv uchun skrinshotlar (moderator ruxsat bergan bo'limlar)
   if (SHOTS) {
-    for (const [w, h] of [[1440, 900], [390, 844]] as const) {
+    for (const [w, h] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
       await page.setViewportSize({ width: w, height: h });
-      for (const route of ['/moderation', '/catalog', '/users', '/support', '/fraud', '/copyright']) {
+      for (const route of [
+        '/moderation',
+        '/catalog',
+        '/users',
+        '/support',
+        '/fraud',
+        '/copyright',
+      ]) {
         await page.goto(route);
         await page.waitForLoadState('networkidle');
         await page.screenshot({ path: `${SHOTS}/${route.slice(1)}-${w}.png`, fullPage: w > 400 });

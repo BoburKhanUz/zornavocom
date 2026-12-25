@@ -40,7 +40,12 @@
     "redirectNote": "Вы перейдёте на страницу платёжной системы. После оплаты вернётесь сюда и начнёте слушать.",
     "noProviders": "Способы оплаты сейчас недоступны"
   },
-  "providers": { "click": "Click", "payme": "Payme", "uzum": "Uzum Bank", "card": "Visa / Mastercard" },
+  "providers": {
+    "click": "Click",
+    "payme": "Payme",
+    "uzum": "Uzum Bank",
+    "card": "Visa / Mastercard"
+  },
   "return": {
     "title": "Ранний доступ",
     "checking": "Проверяем оплату…",
@@ -56,6 +61,14 @@
     "listen": "Слушать",
     "back": "К странице раннего доступа"
   },
-  "premieres": { "title": "Премьеры", "live": "В продаже", "soon": "Скоро", "from": "{amount} сум" },
-  "errors": { "default": "Что-то пошло не так. Попробуйте ещё раз.", "loginRequired": "Войдите в аккаунт, чтобы продолжить" }
+  "premieres": {
+    "title": "Премьеры",
+    "live": "В продаже",
+    "soon": "Скоро",
+    "from": "{amount} сум"
+  },
+  "errors": {
+    "default": "Что-то пошло не так. Попробуйте ещё раз.",
+    "loginRequired": "Войдите в аккаунт, чтобы продолжить"
+  }
 }

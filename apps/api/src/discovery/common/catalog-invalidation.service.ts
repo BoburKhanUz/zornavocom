@@ -80,7 +80,7 @@ export class CatalogInvalidationService {
       if (tags.length) await this.cache.invalidate(tags);
     } catch (err) {
       // Kesh TTL bilan baribir eskiradi (30-60 s) — asosiy amal to'xtamasin.
-      this.logger.error({ err }, 'Katalog keshini bekor qilib bo\'lmadi');
+      this.logger.error({ err }, "Katalog keshini bekor qilib bo'lmadi");
       await this.cache.invalidate([DISCOVERY_CACHE_TAGS.catalog]).catch(() => undefined);
     }
     if (op === 'none') return;
@@ -96,36 +96,52 @@ export class CatalogInvalidationService {
       if (op === 'delete') await this.search.removed(entity, [...ids]);
       else await this.search.changed(entity, [...ids]);
     }
-    if (change.albums?.length && (op === 'delete' || visibility)) await this.syncAlbumTracks(change, expanded, op);
+    if (change.albums?.length && (op === 'delete' || visibility))
+      await this.syncAlbumTracks(change, expanded, op);
   }
 
   /**
    * Albom darajasidagi ko'rinish o'zgarishi: treklar qidiruv indeksida albom bilan bir xil holatda bo'lishi kerak
    * (avval albom takedown'idan keyin uning treklari Meilisearch'da qolib ketardi).
    */
-  private async syncAlbumTracks(change: CatalogChange, expanded: Expanded | null, op: 'upsert' | 'delete'): Promise<void> {
+  private async syncAlbumTracks(
+    change: CatalogChange,
+    expanded: Expanded | null,
+    op: 'upsert' | 'delete',
+  ): Promise<void> {
     try {
       const explicit = new Set(change.tracks ?? []);
-      const ids = [...(expanded?.albumTracks ?? (await this.albumTrackIds([...(change.albums ?? [])])))].filter((id) => !explicit.has(id));
+      const ids = [
+        ...(expanded?.albumTracks ?? (await this.albumTrackIds([...(change.albums ?? [])]))),
+      ].filter((id) => !explicit.has(id));
       if (!ids.length) return;
       if (op === 'upsert') {
         await this.search.changed('track', ids);
         return;
       }
       // Trek boshqa jonli albomda ham bo'lsa (kompilyatsiya) — o'chirilmaydi, faqat yangilanadi.
-      const live = await this.prisma.track.findMany({ where: { id: { in: ids }, status: 'published', deletedAt: null }, select: { id: true } });
+      const live = await this.prisma.track.findMany({
+        where: { id: { in: ids }, status: 'published', deletedAt: null },
+        select: { id: true },
+      });
       const liveIds = new Set(live.map((t) => t.id));
       const hidden = ids.filter((id) => !liveIds.has(id));
       if (hidden.length) await this.search.removed('track', hidden);
       if (liveIds.size) await this.search.changed('track', [...liveIds]);
     } catch (err) {
-      this.logger.error({ err, albums: change.albums?.slice(0, 10) }, 'Albom treklarini qidiruv indeksida yangilab bo\'lmadi');
+      this.logger.error(
+        { err, albums: change.albums?.slice(0, 10) },
+        "Albom treklarini qidiruv indeksida yangilab bo'lmadi",
+      );
     }
   }
 
   private async albumTrackIds(albumIds: string[]): Promise<Set<string>> {
     if (!albumIds.length) return new Set();
-    const rows = await this.prisma.releaseTrack.findMany({ where: { albumId: { in: albumIds } }, select: { trackId: true } });
+    const rows = await this.prisma.releaseTrack.findMany({
+      where: { albumId: { in: albumIds } },
+      select: { trackId: true },
+    });
     return new Set(rows.map((r) => r.trackId));
   }
 
@@ -144,10 +160,30 @@ export class CatalogInvalidationService {
     const extraArtists = new Set<string>();
     let overflow = false;
     const [trackLinks, trackArtists, albumLinks, albumArtists] = await Promise.all([
-      tracks.size ? this.prisma.releaseTrack.findMany({ where: { trackId: { in: [...tracks] } }, select: { albumId: true } }) : [],
-      tracks.size ? this.prisma.trackArtist.findMany({ where: { trackId: { in: [...tracks] } }, select: { artistId: true } }) : [],
-      albums.size ? this.prisma.releaseTrack.findMany({ where: { albumId: { in: [...albums] } }, select: { trackId: true } }) : [],
-      albums.size ? this.prisma.albumArtist.findMany({ where: { albumId: { in: [...albums] } }, select: { artistId: true } }) : [],
+      tracks.size
+        ? this.prisma.releaseTrack.findMany({
+            where: { trackId: { in: [...tracks] } },
+            select: { albumId: true },
+          })
+        : [],
+      tracks.size
+        ? this.prisma.trackArtist.findMany({
+            where: { trackId: { in: [...tracks] } },
+            select: { artistId: true },
+          })
+        : [],
+      albums.size
+        ? this.prisma.releaseTrack.findMany({
+            where: { albumId: { in: [...albums] } },
+            select: { trackId: true },
+          })
+        : [],
+      albums.size
+        ? this.prisma.albumArtist.findMany({
+            where: { albumId: { in: [...albums] } },
+            select: { artistId: true },
+          })
+        : [],
     ]);
     for (const r of trackLinks) extraAlbums.add(r.albumId);
     for (const r of trackArtists) extraArtists.add(r.artistId);
@@ -155,13 +191,24 @@ export class CatalogInvalidationService {
     for (const r of albumArtists) extraArtists.add(r.artistId);
     const albumTracks = new Set(albumLinks.map((r) => r.trackId));
     if (albumLinks.length) {
-      const feat = await this.prisma.trackArtist.findMany({ where: { trackId: { in: albumLinks.map((r) => r.trackId) } }, select: { artistId: true } });
+      const feat = await this.prisma.trackArtist.findMany({
+        where: { trackId: { in: albumLinks.map((r) => r.trackId) } },
+        select: { artistId: true },
+      });
       for (const r of feat) extraArtists.add(r.artistId);
     }
     if (artists.size) {
       const [ta, aa] = await Promise.all([
-        this.prisma.trackArtist.findMany({ where: { artistId: { in: [...artists] } }, select: { trackId: true }, take: MAX_EXPANDED + 1 }),
-        this.prisma.albumArtist.findMany({ where: { artistId: { in: [...artists] } }, select: { albumId: true }, take: MAX_EXPANDED + 1 }),
+        this.prisma.trackArtist.findMany({
+          where: { artistId: { in: [...artists] } },
+          select: { trackId: true },
+          take: MAX_EXPANDED + 1,
+        }),
+        this.prisma.albumArtist.findMany({
+          where: { artistId: { in: [...artists] } },
+          select: { albumId: true },
+          take: MAX_EXPANDED + 1,
+        }),
       ]);
       if (ta.length > MAX_EXPANDED || aa.length > MAX_EXPANDED) {
         overflow = true;
@@ -170,10 +217,23 @@ export class CatalogInvalidationService {
         for (const r of aa) extraAlbums.add(r.albumId);
       }
     }
-    return { tracks, extraTracks, albums, extraAlbums, artists, extraArtists, albumTracks, overflow };
+    return {
+      tracks,
+      extraTracks,
+      albums,
+      extraAlbums,
+      artists,
+      extraArtists,
+      albumTracks,
+      overflow,
+    };
   }
 
-  private async tagsFromExpanded(change: CatalogChange, x: Expanded, opts: CatalogChangeOptions & { visibility: boolean }): Promise<string[]> {
+  private async tagsFromExpanded(
+    change: CatalogChange,
+    x: Expanded,
+    opts: CatalogChangeOptions & { visibility: boolean },
+  ): Promise<string[]> {
     const T = DISCOVERY_CACHE_TAGS;
     const tags = new Set<string>([T.search]);
     if (opts.visibility) {
@@ -191,7 +251,9 @@ export class CatalogInvalidationService {
     for (const id of allAlbums) tags.add(T.album(id));
     for (const id of new Set([...x.artists, ...x.extraArtists])) tags.add(T.artist(id));
 
-    if (opts.visibility) for (const t of await this.listingTags(allTracks, allAlbums, change.playlists ?? [])) tags.add(t);
+    if (opts.visibility)
+      for (const t of await this.listingTags(allTracks, allAlbums, change.playlists ?? []))
+        tags.add(t);
     return [...tags];
   }
 
@@ -199,30 +261,59 @@ export class CatalogInvalidationService {
    * Ko'rinish o'zgarishida ro'yxat sahifalari: janr/kayfiyat sahifalari va tahririy to'plamlar (obyekt bo'yicha).
    * Juda ko'p bo'lsa — keng teglar (`genres`, `collections`).
    */
-  private async listingTags(tracks: Set<string>, albums: Set<string>, playlists: readonly string[]): Promise<string[]> {
+  private async listingTags(
+    tracks: Set<string>,
+    albums: Set<string>,
+    playlists: readonly string[],
+  ): Promise<string[]> {
     const T = DISCOVERY_CACHE_TAGS;
     const out = new Set<string>();
     if (tracks.size > MAX_EXPANDED || albums.size > MAX_EXPANDED) return [T.genres, T.collections];
     const trackIds = [...tracks];
     const [trackRows, albumRows, moodRows, inCollections, playlistRows] = await Promise.all([
-      trackIds.length ? this.prisma.track.findMany({ where: { id: { in: trackIds } }, select: { genreId: true } }) : [],
-      albums.size ? this.prisma.album.findMany({ where: { id: { in: [...albums] } }, select: { genreId: true } }) : [],
-      trackIds.length ? this.prisma.trackMood.findMany({ where: { trackId: { in: trackIds } }, select: { moodId: true }, distinct: ['moodId'] }) : [],
+      trackIds.length
+        ? this.prisma.track.findMany({ where: { id: { in: trackIds } }, select: { genreId: true } })
+        : [],
+      albums.size
+        ? this.prisma.album.findMany({
+            where: { id: { in: [...albums] } },
+            select: { genreId: true },
+          })
+        : [],
+      trackIds.length
+        ? this.prisma.trackMood.findMany({
+            where: { trackId: { in: trackIds } },
+            select: { moodId: true },
+            distinct: ['moodId'],
+          })
+        : [],
       trackIds.length
         ? this.prisma.playlistTrack.findMany({
-            where: { trackId: { in: trackIds }, playlist: { kind: { in: ['editorial', 'system'] }, ownerUserId: null } },
+            where: {
+              trackId: { in: trackIds },
+              playlist: { kind: { in: ['editorial', 'system'] }, ownerUserId: null },
+            },
             select: { playlistId: true },
             distinct: ['playlistId'],
             take: MAX_EXPANDED + 1,
           })
         : [],
-      playlists.length ? this.prisma.playlist.findMany({ where: { id: { in: [...playlists] } }, select: { genreId: true, moodId: true } }) : [],
+      playlists.length
+        ? this.prisma.playlist.findMany({
+            where: { id: { in: [...playlists] } },
+            select: { genreId: true, moodId: true },
+          })
+        : [],
     ]);
     const genreIds = new Set<string>();
-    for (const r of [...trackRows, ...albumRows, ...playlistRows]) if (r.genreId) genreIds.add(r.genreId);
+    for (const r of [...trackRows, ...albumRows, ...playlistRows])
+      if (r.genreId) genreIds.add(r.genreId);
     if (genreIds.size) {
       // Janr sahifasi ichki janrlar kontentini ham ko'rsatadi — ota janr ham bekor qilinadi.
-      const parents = await this.prisma.genre.findMany({ where: { id: { in: [...genreIds] }, parentId: { not: null } }, select: { parentId: true } });
+      const parents = await this.prisma.genre.findMany({
+        where: { id: { in: [...genreIds] }, parentId: { not: null } },
+        select: { parentId: true },
+      });
       for (const p of parents) if (p.parentId) genreIds.add(p.parentId);
     }
     for (const id of genreIds) out.add(T.genre(id));

@@ -31,7 +31,8 @@ export class MockSmsProvider implements SmsProviderAdapter {
   }
 
   lastTo(phone: string): string | undefined {
-    for (let i = this.outbox.length - 1; i >= 0; i--) if (this.outbox[i].phone === phone) return this.outbox[i].text;
+    for (let i = this.outbox.length - 1; i >= 0; i--)
+      if (this.outbox[i].phone === phone) return this.outbox[i].text;
     return undefined;
   }
 }

@@ -15,7 +15,10 @@ export interface SeedState {
 
 export function seed(): SeedState {
   const file = process.env.UI_E2E_STATE;
-  if (!file) throw new Error('UI_E2E_STATE muhit o\'zgaruvchisi kerak (apps/api/test/ui-e2e-server.ts natijasi)');
+  if (!file)
+    throw new Error(
+      "UI_E2E_STATE muhit o'zgaruvchisi kerak (apps/api/test/ui-e2e-server.ts natijasi)",
+    );
   return JSON.parse(readFileSync(file, 'utf8')) as SeedState;
 }
 
@@ -23,7 +26,8 @@ export function seed(): SeedState {
 export function totp(secretB32: string, at = Date.now()): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
-  for (const ch of secretB32.replace(/=+$/, '').toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
+  for (const ch of secretB32.replace(/=+$/, '').toUpperCase())
+    bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
   const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
@@ -39,7 +43,8 @@ export function totp(secretB32: string, at = Date.now()): string {
  */
 export async function freshTotp(secret: string): Promise<string> {
   const file = `${process.env.UI_E2E_STATE ?? '/tmp/ui-e2e'}.totp.json`;
-  const read = (): Record<string, number> => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>) : {});
+  const read = (): Record<string, number> =>
+    existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>) : {};
   let step = Math.floor(Date.now() / 30_000);
   while ((read()[secret] ?? -1) >= step) {
     await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 250));
@@ -50,7 +55,11 @@ export async function freshTotp(secret: string): Promise<string> {
 }
 
 /** Yangi kontekstda kirish: email + parol → TOTP. */
-export async function login(browser: Browser, admin: SeedAdmin, viewport = { width: 1440, height: 900 }): Promise<Page> {
+export async function login(
+  browser: Browser,
+  admin: SeedAdmin,
+  viewport = { width: 1440, height: 900 },
+): Promise<Page> {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: 'uz-UZ' });
   const page = await ctx.newPage();
   await page.goto('/login');

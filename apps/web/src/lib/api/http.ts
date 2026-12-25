@@ -104,13 +104,20 @@ function notifyLoginRequired(): void {
 
 /** CSRF tokeni sessiyaga bog'langan (API HMAC(sid)): klient uni yaratmaydi — cookie yoki auth javobidagi `csrfToken`. */
 export function rememberCsrfToken(json: unknown): void {
-  if (json && typeof json === 'object' && typeof (json as { csrfToken?: unknown }).csrfToken === 'string')
+  if (
+    json &&
+    typeof json === 'object' &&
+    typeof (json as { csrfToken?: unknown }).csrfToken === 'string'
+  )
     csrfFromResponse = (json as { csrfToken: string }).csrfToken;
 }
 
 export function authHeaders(method: string): Record<string, string> {
   // `X-Client-Platform: web` — API "faqat akkaunt bilan" doirasini (guest_access_web) shundan aniqlaydi.
-  const headers: Record<string, string> = { [AUTH_HEADERS.transport]: AUTH_TRANSPORT_COOKIE, [AUTH_HEADERS.clientPlatform]: 'web' };
+  const headers: Record<string, string> = {
+    [AUTH_HEADERS.transport]: AUTH_TRANSPORT_COOKIE,
+    [AUTH_HEADERS.clientPlatform]: 'web',
+  };
   if (method !== 'GET' && method !== 'HEAD') {
     const csrf = readCookie(AUTH_COOKIES.csrf) ?? csrfFromResponse;
     if (csrf) headers[AUTH_HEADERS.csrf] = csrf;
@@ -317,21 +324,36 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
       refresh,
       logout: () => request(EP.auth.logout, { method: 'POST', body: {}, noRefresh: true }),
       logoutAll: () =>
-        request(EP.auth.logoutAll, { method: 'POST', body: {}, schema: revokeSessionsResultSchema }),
+        request(EP.auth.logoutAll, {
+          method: 'POST',
+          body: {},
+          schema: revokeSessionsResultSchema,
+        }),
       sessions: () => request(EP.auth.sessions, { schema: z.array(sessionSchema) }),
       revokeSession: (sid) => request(EP.auth.session(sid), { method: 'DELETE' }),
       revokeOtherSessions: () =>
         request(EP.auth.sessions, { method: 'DELETE', schema: revokeSessionsResultSchema }),
       identities: () => request(EP.auth.identities, { schema: z.array(identitySchema) }),
-      requestStepUpSms: () => request(EP.auth.stepUpSms, { method: 'POST', body: {}, schema: otpRequestResultSchema }),
+      requestStepUpSms: () =>
+        request(EP.auth.stepUpSms, { method: 'POST', body: {}, schema: otpRequestResultSchema }),
       linkPhoneRequest: (phone) =>
-        request(EP.auth.linkPhoneRequest, { method: 'POST', body: { phone }, schema: otpRequestResultSchema }),
-      linkPhoneVerify: (body) => request(EP.auth.linkPhoneVerify, { method: 'POST', body, schema: z.array(identitySchema) }),
-      linkEmail: (body) => request(EP.auth.linkEmail, { method: 'POST', body, schema: z.array(identitySchema) }),
-      linkGoogle: (body) => request(EP.auth.linkGoogle, { method: 'POST', body, schema: z.array(identitySchema) }),
-      linkApple: (body) => request(EP.auth.linkApple, { method: 'POST', body, schema: z.array(identitySchema) }),
-      linkTelegram: (body) => request(EP.auth.linkTelegram, { method: 'POST', body, schema: z.array(identitySchema) }),
-      unlinkIdentity: (id) => request(EP.auth.identity(id), { method: 'DELETE', schema: z.array(identitySchema) }),
+        request(EP.auth.linkPhoneRequest, {
+          method: 'POST',
+          body: { phone },
+          schema: otpRequestResultSchema,
+        }),
+      linkPhoneVerify: (body) =>
+        request(EP.auth.linkPhoneVerify, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkEmail: (body) =>
+        request(EP.auth.linkEmail, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkGoogle: (body) =>
+        request(EP.auth.linkGoogle, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkApple: (body) =>
+        request(EP.auth.linkApple, { method: 'POST', body, schema: z.array(identitySchema) }),
+      linkTelegram: (body) =>
+        request(EP.auth.linkTelegram, { method: 'POST', body, schema: z.array(identitySchema) }),
+      unlinkIdentity: (id) =>
+        request(EP.auth.identity(id), { method: 'DELETE', schema: z.array(identitySchema) }),
     },
     me: () => request(EP.me, { schema: userMeSchema }),
     updateMe: (patch) => request(EP.me, { method: 'PATCH', body: patch, schema: userMeSchema }),
@@ -348,11 +370,17 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
     artist: async (artistId) => {
       const [detail, related] = await Promise.all([
         request(EP.artist(artistId), { schema: artistDetailSchema }),
-        request(EP.artistRelated(artistId), { schema: clientRelatedArtistsSchema }).catch(() => null),
+        request(EP.artistRelated(artistId), { schema: clientRelatedArtistsSchema }).catch(
+          () => null,
+        ),
       ]);
-      return { ...detail, related: detail.related.length ? detail.related : (related?.artists ?? []) };
+      return {
+        ...detail,
+        related: detail.related.length ? detail.related : (related?.artists ?? []),
+      };
     },
-    album: async (albumId) => withAlbumCover(await request(EP.album(albumId), { schema: albumDetailSchema })),
+    album: async (albumId) =>
+      withAlbumCover(await request(EP.album(albumId), { schema: albumDetailSchema })),
     // Foydalanuvchi pleylistlari `/playlists/:id`, tahririyat to'plamlari `/collections/:id` (discovery).
     // UI bitta `/playlist/:id` sahifasidan foydalanadi: 404 bo'lsa to'plam sifatida so'raladi.
     playlist: async (playlistId) => {
@@ -379,8 +407,15 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         throw new ApiError({ statusCode: 0, code: ERROR_CODES.network, message: 'Upload failed' });
       }
       if (!put.ok)
-        throw new ApiError({ statusCode: put.status, code: 'UPLOAD_FAILED', message: 'Upload failed' });
-      await request(`/media/uploads/${encodeURIComponent(ticket.assetId)}/complete`, { method: 'POST', body: {} });
+        throw new ApiError({
+          statusCode: put.status,
+          code: 'UPLOAD_FAILED',
+          message: 'Upload failed',
+        });
+      await request(`/media/uploads/${encodeURIComponent(ticket.assetId)}/complete`, {
+        method: 'POST',
+        body: {},
+      });
       return ticket.assetId;
     },
     setAvatar: (assetId) =>
@@ -413,7 +448,11 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         request(EP.playlist(p), { method: 'PATCH', body: patch, schema: playlistSummarySchema }),
       setPlaylistCover: (p, assetId) =>
         assetId
-          ? request(`${EP.playlist(p)}/cover`, { method: 'PUT', body: { assetId }, schema: playlistSummarySchema })
+          ? request(`${EP.playlist(p)}/cover`, {
+              method: 'PUT',
+              body: { assetId },
+              schema: playlistSummarySchema,
+            })
           : request(`${EP.playlist(p)}/cover`, { method: 'DELETE', schema: playlistSummarySchema }),
       followedArtists: () =>
         request(EP.followedArtists, { schema: clientListOf(artistSummarySchema) }),
@@ -432,15 +471,22 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
 
     listener: {
       recordPlays: (events) =>
-        request(EP.plays, { method: 'POST', body: { events }, schema: clientPlayIngestResultSchema }),
+        request(EP.plays, {
+          method: 'POST',
+          body: { events },
+          schema: clientPlayIngestResultSchema,
+        }),
       clearHistory: () => request(EP.history, { method: 'DELETE' }),
       flags: async (q) => {
         const p = new URLSearchParams({ platform: 'web' });
         if (q.locale) p.set('locale', q.locale);
         if (q.deviceId) p.set('deviceId', q.deviceId);
-        return (await request(`/flags?${p.toString()}`, { schema: clientFlagsSchema, noRefresh: true })).flags;
+        return (
+          await request(`/flags?${p.toString()}`, { schema: clientFlagsSchema, noRefresh: true })
+        ).flags;
       },
-      publicSettings: () => request('/settings/public', { schema: clientPublicSettingsSchema, noRefresh: true }),
+      publicSettings: () =>
+        request('/settings/public', { schema: clientPublicSettingsSchema, noRefresh: true }),
     },
 
     notifications: {
@@ -450,17 +496,29 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
         if (o.limit) q.set('limit', String(o.limit));
         if (o.unreadOnly) q.set('unreadOnly', '1');
         const qs = q.toString();
-        return request(`${EP.notifications}${qs ? `?${qs}` : ''}`, { schema: pagedNotificationsSchema });
+        return request(`${EP.notifications}${qs ? `?${qs}` : ''}`, {
+          schema: pagedNotificationsSchema,
+        });
       },
       unreadCount: async () =>
         (await request(`${EP.notifications}/unread-count`, { schema: unreadCountSchema })).unread,
       markRead: (ids) =>
-        request(EP.notificationsRead, { method: 'POST', body: { ids }, schema: unreadCountSchema.passthrough() }),
+        request(EP.notificationsRead, {
+          method: 'POST',
+          body: { ids },
+          schema: unreadCountSchema.passthrough(),
+        }),
       markAllRead: () =>
-        request(EP.notificationsRead, { method: 'POST', body: { all: true }, schema: unreadCountSchema.passthrough() }),
-      remove: (id) => request(`${EP.notifications}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+        request(EP.notificationsRead, {
+          method: 'POST',
+          body: { all: true },
+          schema: unreadCountSchema.passthrough(),
+        }),
+      remove: (id) =>
+        request(`${EP.notifications}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
       preferences: async () =>
-        (await request('/me/notification-preferences', { schema: notificationPreferencesSchema })).items,
+        (await request('/me/notification-preferences', { schema: notificationPreferencesSchema }))
+          .items,
       updatePreferences: async (items) =>
         (
           await request('/me/notification-preferences', {
@@ -512,7 +570,8 @@ export function createHttpApi(baseUrl: string): ZornavoApi {
             noRefresh: true,
           })
         ).items,
-      acceptance: () => request(LEGAL_ENDPOINTS.acceptance, { schema: legalAcceptanceStatusSchema }),
+      acceptance: () =>
+        request(LEGAL_ENDPOINTS.acceptance, { schema: legalAcceptanceStatusSchema }),
       accept: (codes) =>
         request(LEGAL_ENDPOINTS.acceptance, {
           method: 'POST',

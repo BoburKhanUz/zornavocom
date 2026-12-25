@@ -1,7 +1,15 @@
 import { Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { accountDeletionSchema, accountDeletionStatusSchema, dataExportDownloadSchema, dataRequestListSchema, dataRequestSchema, setAvatarSchema, userMeSchema } from '@zornavo/shared';
+import {
+  accountDeletionSchema,
+  accountDeletionStatusSchema,
+  dataExportDownloadSchema,
+  dataRequestListSchema,
+  dataRequestSchema,
+  setAvatarSchema,
+  userMeSchema,
+} from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { CurrentUser } from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-api.decorators';
@@ -39,7 +47,11 @@ export class PrivacyController {
   @Throttle({ default: { limit: 20, ttl: 3600_000 } })
   @Get('data-requests/:id/download')
   @ApiZodResponse(dataExportDownloadSchema)
-  download(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @Req() req: FastifyRequest) {
+  download(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.privacy.download(user.id, id, requestMeta(req));
   }
 
@@ -66,7 +78,11 @@ export class PrivacyController {
   @Post('account-deletion')
   @ApiZodBody(accountDeletionSchema)
   @ApiZodResponse(dataRequestSchema)
-  requestDeletion(@CurrentUser() user: AuthUser, @ZodBody(accountDeletionSchema) body: { reason?: string }, @Req() req: FastifyRequest) {
+  requestDeletion(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(accountDeletionSchema) body: { reason?: string },
+    @Req() req: FastifyRequest,
+  ) {
     return this.privacy.requestDeletion(user, body.reason, requestMeta(req));
   }
 

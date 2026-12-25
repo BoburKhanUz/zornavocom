@@ -93,12 +93,17 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
   const oqimAccess = useOqimAccess();
   const waveAccess = useWaveAccess();
   // "Bu oqimda kamroq" — faqat oqimda hozir ijro etilayotgan trek uchun (sessiya signali).
-  const currentInOqim = isOqimPlaying() && getPlayerStore().getState().queue[getPlayerStore().getState().index]?.track.id === track.id;
+  const currentInOqim =
+    isOqimPlaying() &&
+    getPlayerStore().getState().queue[getPlayerStore().getState().index]?.track.id === track.id;
   const oqimAction = (kind: 'dislike' | 'less_like_this') =>
     requireAuth(() => {
       onClose();
       if (!oqimAccess.canTune) {
-        toast({ message: to('lockedTune'), action: { label: to('getPremium'), onClick: () => router.push('/premium') } });
+        toast({
+          message: to('lockedTune'),
+          action: { label: to('getPremium'), onClick: () => router.push('/premium') },
+        });
         return;
       }
       void (kind === 'dislike' ? dislikeTrack(track) : rejectCurrent('less_like_this'))
@@ -234,7 +239,9 @@ function MenuBody({ track, onClose }: { track: TrackSummary; onClose(): void }) 
         icon={<AudioWaveform />}
         onSelect={() => {
           onClose();
-          void startWaveWithToast({ type: 'track', track }, waveAccess, to, () => router.push('/premium'));
+          void startWaveWithToast({ type: 'track', track }, waveAccess, to, () =>
+            router.push('/premium'),
+          );
         }}
       >
         {to('fromTrack')}

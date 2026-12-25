@@ -1,8 +1,10 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
-export const sha256Hex = (input: string | Buffer) => createHash('sha256').update(input).digest('hex');
+export const sha256Hex = (input: string | Buffer) =>
+  createHash('sha256').update(input).digest('hex');
 
-export const hmacSha256Hex = (key: string | Buffer, input: string) => createHmac('sha256', key).update(input).digest('hex');
+export const hmacSha256Hex = (key: string | Buffer, input: string) =>
+  createHmac('sha256', key).update(input).digest('hex');
 
 export const randomToken = (bytes = 32) => randomBytes(bytes).toString('base64url');
 

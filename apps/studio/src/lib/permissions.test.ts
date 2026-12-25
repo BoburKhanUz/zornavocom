@@ -1,20 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import type { ArtistLabelMembership } from '@zornavo/shared';
-import { can, decideAccess, inScope, labelOwnsRelease, publisherOptions, revenueScopes, statsScopes, type StudioContext } from './permissions';
+import {
+  can,
+  decideAccess,
+  inScope,
+  labelOwnsRelease,
+  publisherOptions,
+  revenueScopes,
+  statsScopes,
+  type StudioContext,
+} from './permissions';
 
-const m = (labelId: string, p: Partial<ArtistLabelMembership['permissions']>, status: ArtistLabelMembership['status'] = 'active'): ArtistLabelMembership => ({
-  labelId, labelName: labelId, labelVerified: true, status, joinedAt: '2025-01-01',
+const m = (
+  labelId: string,
+  p: Partial<ArtistLabelMembership['permissions']>,
+  status: ArtistLabelMembership['status'] = 'active',
+): ArtistLabelMembership => ({
+  labelId,
+  labelName: labelId,
+  labelVerified: true,
+  status,
+  joinedAt: '2025-01-01',
   permissions: { canUpload: false, canEditProfile: false, canViewRevenue: false, ...p },
 });
 
 const indie: StudioContext = { roles: ['listener', 'artist'], artistLabels: [], labelRole: null };
 const multi: StudioContext = {
   roles: ['listener', 'artist'],
-  artistLabels: [m('lbl-a', { canUpload: true, canViewRevenue: true }), m('lbl-b', { canUpload: false }), m('lbl-old', { canUpload: true, canViewRevenue: true }, 'ended')],
+  artistLabels: [
+    m('lbl-a', { canUpload: true, canViewRevenue: true }),
+    m('lbl-b', { canUpload: false }),
+    m('lbl-old', { canUpload: true, canViewRevenue: true }, 'ended'),
+  ],
   labelRole: null,
 };
-const viewer: StudioContext = { roles: ['listener', 'label_member'], artistLabels: [], labelRole: 'viewer' };
-const owner: StudioContext = { roles: ['listener', 'label_member', 'artist'], artistLabels: [], labelRole: 'owner' };
+const viewer: StudioContext = {
+  roles: ['listener', 'label_member'],
+  artistLabels: [],
+  labelRole: 'viewer',
+};
+const owner: StudioContext = {
+  roles: ['listener', 'label_member', 'artist'],
+  artistLabels: [],
+  labelRole: 'owner',
+};
 
 describe('kabinetga kirish', () => {
   it("to'g'ri rol — ruxsat", () => {

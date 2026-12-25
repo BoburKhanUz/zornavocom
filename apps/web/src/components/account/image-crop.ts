@@ -8,7 +8,10 @@ export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const IMAGE_OUTPUT_PX = 512;
 
-export function validateImage(file: { type: string; size: number }, maxBytes = IMAGE_MAX_BYTES): 'type' | 'size' | null {
+export function validateImage(
+  file: { type: string; size: number },
+  maxBytes = IMAGE_MAX_BYTES,
+): 'type' | 'size' | null {
   if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) return 'type';
   if (file.size > maxBytes) return 'size';
   return null;
@@ -25,7 +28,11 @@ export interface CropState {
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** Manba rasmdagi kvadrat kesim (piksel): zoom va siljish chegaralangan. */
-export function cropRect(width: number, height: number, s: CropState): { sx: number; sy: number; size: number } {
+export function cropRect(
+  width: number,
+  height: number,
+  s: CropState,
+): { sx: number; sy: number; size: number } {
   const zoom = clamp(s.zoom, 1, 3);
   const size = Math.min(width, height) / zoom;
   const freeX = width - size;
@@ -36,7 +43,14 @@ export function cropRect(width: number, height: number, s: CropState): { sx: num
 }
 
 /** Sichqoncha/barmoq siljishini (ekran pikseli) siljish ulushiga aylantiradi. */
-export function panBy(s: CropState, dxPx: number, dyPx: number, viewportPx: number, width: number, height: number): CropState {
+export function panBy(
+  s: CropState,
+  dxPx: number,
+  dyPx: number,
+  viewportPx: number,
+  width: number,
+  height: number,
+): CropState {
   const { size } = cropRect(width, height, s);
   const scale = size / viewportPx; // ekran pikseli → manba pikseli
   const freeX = width - size;
@@ -48,7 +62,11 @@ export function panBy(s: CropState, dxPx: number, dyPx: number, viewportPx: numb
 }
 
 /** Kesilgan kvadratni `IMAGE_OUTPUT_PX` o'lchamli JPEG qilib qaytaradi. */
-export async function renderCrop(img: HTMLImageElement, s: CropState, out = IMAGE_OUTPUT_PX): Promise<Blob> {
+export async function renderCrop(
+  img: HTMLImageElement,
+  s: CropState,
+  out = IMAGE_OUTPUT_PX,
+): Promise<Blob> {
   const { sx, sy, size } = cropRect(img.naturalWidth, img.naturalHeight, s);
   const target = Math.min(out, size);
   const canvas = document.createElement('canvas');
@@ -58,14 +76,19 @@ export async function renderCrop(img: HTMLImageElement, s: CropState, out = IMAG
   if (!ctx) throw new Error('canvas');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, sx, sy, size, size, 0, 0, target, target);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.9));
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.9),
+  );
 }
 
 /**
  * Rasm manzili: http(s)/nisbiy yo'l (`safeUrl`) yoki faqat mock rejimdagi `data:image/(jpeg|png|webp)` (lokal yuklangan rasm).
  * `<img src>` uchun; `javascript:` va boshqa sxemalar rad etiladi.
  */
-export function imageSrc(url: string | null | undefined, safe: (v: string | null | undefined) => string | null): string | null {
+export function imageSrc(
+  url: string | null | undefined,
+  safe: (v: string | null | undefined) => string | null,
+): string | null {
   if (!url) return null;
   if (/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(url)) return url;
   return safe(url);

@@ -1,4 +1,16 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -24,11 +36,14 @@ import { StudioMfaGuard } from './common/studio-mfa.guard';
 import { StudioContextService } from './studio-context.service';
 
 const APPLY_THROTTLE = { default: { limit: 5, ttl: 3_600_000 } };
-const parseOr400 = <S extends z.ZodTypeAny>(schema: S) => (v: unknown): z.output<S> => {
-  const r = schema.safeParse(v);
-  if (!r.success) throw Errors.badRequest('VALIDATION_ERROR', 'Ma\'lumotlar noto\'g\'ri', z.flattenError(r.error));
-  return r.data;
-};
+const parseOr400 =
+  <S extends z.ZodTypeAny>(schema: S) =>
+  (v: unknown): z.output<S> => {
+    const r = schema.safeParse(v);
+    if (!r.success)
+      throw Errors.badRequest('VALIDATION_ERROR', "Ma'lumotlar noto'g'ri", z.flattenError(r.error));
+    return r.data;
+  };
 
 @ApiTags('studio')
 @ApiBearerAuth()
@@ -69,7 +84,11 @@ export class StudioController {
   @HttpCode(201)
   @ApiZodBody(studioArtistApplicationSchema)
   @ApiZodResponse(studioApplicationSchema)
-  applyArtist(@CurrentUser() user: AuthUser, @ZodBody(studioArtistApplicationSchema) body: StudioArtistApplication, @Req() req: FastifyRequest) {
+  applyArtist(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(studioArtistApplicationSchema) body: StudioArtistApplication,
+    @Req() req: FastifyRequest,
+  ) {
     return this.applications.submitArtist(user, body, req);
   }
 
@@ -78,7 +97,11 @@ export class StudioController {
   @HttpCode(201)
   @ApiZodBody(studioLabelApplicationSchema)
   @ApiZodResponse(studioApplicationSchema)
-  applyLabel(@CurrentUser() user: AuthUser, @ZodBody(studioLabelApplicationSchema) body: StudioLabelApplication, @Req() req: FastifyRequest) {
+  applyLabel(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(studioLabelApplicationSchema) body: StudioLabelApplication,
+    @Req() req: FastifyRequest,
+  ) {
     return this.applications.submitLabel(user, body, req);
   }
 
@@ -86,8 +109,22 @@ export class StudioController {
   @Throttle(APPLY_THROTTLE)
   @Put('applications/:id')
   @ApiZodResponse(studioApplicationSchema)
-  resubmit(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: unknown, @Req() req: FastifyRequest) {
-    return this.applications.resubmit(user, id, body, { artist: parseOr400(studioArtistApplicationSchema), label: parseOr400(studioLabelApplicationSchema) }, req);
+  resubmit(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+  ) {
+    return this.applications.resubmit(
+      user,
+      id,
+      body,
+      {
+        artist: parseOr400(studioArtistApplicationSchema),
+        label: parseOr400(studioLabelApplicationSchema),
+      },
+      req,
+    );
   }
 
   // ---------- Mavjud artist sahifasiga da'vo ----------
@@ -110,7 +147,11 @@ export class StudioController {
   @HttpCode(201)
   @ApiZodBody(artistClaimCreateSchema)
   @ApiZodResponse(artistClaimSchema)
-  createClaim(@CurrentUser() user: AuthUser, @ZodBody(artistClaimCreateSchema) body: z.infer<typeof artistClaimCreateSchema>, @Req() req: FastifyRequest) {
+  createClaim(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(artistClaimCreateSchema) body: z.infer<typeof artistClaimCreateSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.applications.createClaim(user, body, req);
   }
 }

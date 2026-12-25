@@ -13,7 +13,8 @@ import { cn } from '@/lib/utils/cn';
 import { isSafeRedirect } from '@/components/billing/billing-api';
 import { payMoreExtra, presaleApi } from './presale-api';
 
-type Choice = { kind: 'base' } | { kind: 'multiplier'; n: number } | { kind: 'custom'; totalUzs: number };
+type Choice =
+  { kind: 'base' } | { kind: 'multiplier'; n: number } | { kind: 'custom'; totalUzs: number };
 
 export function useUzs() {
   const locale = useLocale();
@@ -24,7 +25,15 @@ export function useUzs() {
  * Sotib olish oynasi (web — doim mahalliy provayderlar): "ko'proq qo'llab-quvvatlash" (×2, ×3, o'z summasi),
  * to'lov usuli va jami. To'lov provayder sahifasida; qaytgach `/presale/return` holatni tekshiradi.
  */
-export function PurchaseSheet({ open, onClose, view }: { open: boolean; onClose(): void; view: PresalePublicView }) {
+export function PurchaseSheet({
+  open,
+  onClose,
+  view,
+}: {
+  open: boolean;
+  onClose(): void;
+  view: PresalePublicView;
+}) {
   const t = useTranslations('presale');
   const uzs = useUzs();
   const apiText = useApiErrorText();
@@ -51,24 +60,46 @@ export function PurchaseSheet({ open, onClose, view }: { open: boolean; onClose(
       if (isSafeRedirect(r.redirectUrl)) window.location.assign(r.redirectUrl);
       else setError(t('errors.default'));
     },
-    onError: (e) => setError(isApiError(e) && e.statusCode === 401 ? t('errors.loginRequired') : (apiText(e) ?? t('errors.default'))),
+    onError: (e) =>
+      setError(
+        isApiError(e) && e.statusCode === 401
+          ? t('errors.loginRequired')
+          : (apiText(e) ?? t('errors.default')),
+      ),
   });
 
   const chip = (active: boolean) =>
     cn(
       'h-11 rounded-xl border px-3 text-sm font-semibold transition-colors',
-      active ? 'border-accent bg-accent/10 text-fg' : 'border-white/10 text-fg-2 hover:border-white/25 hover:text-fg',
+      active
+        ? 'border-accent bg-accent/10 text-fg'
+        : 'border-white/10 text-fg-2 hover:border-white/25 hover:text-fg',
     );
 
   return (
-    <Modal open={open} onClose={onClose} title={t('sheet.title')} description={t('sheet.subtitle', { title: view.album.title, artist: view.artist.name })}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t('sheet.title')}
+      description={t('sheet.subtitle', { title: view.album.title, artist: view.artist.name })}
+    >
       <div className="mt-5 space-y-5">
         {view.allowPayMore && view.payMoreMaxUzs > 0 && (
           <fieldset>
             <legend className="mb-1 text-sm font-semibold">{t('sheet.supportMore')}</legend>
             <p className="mb-3 text-xs text-fg-3">{t('sheet.supportMoreHint')}</p>
-            <div role="radiogroup" aria-label={t('sheet.supportMore')} className="grid grid-cols-4 gap-2">
-              <button type="button" role="radio" aria-checked={choice.kind === 'base'} className={chip(choice.kind === 'base')} onClick={() => setChoice({ kind: 'base' })}>
+            <div
+              role="radiogroup"
+              aria-label={t('sheet.supportMore')}
+              className="grid grid-cols-4 gap-2"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={choice.kind === 'base'}
+                className={chip(choice.kind === 'base')}
+                onClick={() => setChoice({ kind: 'base' })}
+              >
                 {t('sheet.base')}
               </button>
               {view.payMoreMultipliers
@@ -76,7 +107,14 @@ export function PurchaseSheet({ open, onClose, view }: { open: boolean; onClose(
                 .map((n) => {
                   const active = choice.kind === 'multiplier' && choice.n === n;
                   return (
-                    <button key={n} type="button" role="radio" aria-checked={active} className={chip(active)} onClick={() => setChoice({ kind: 'multiplier', n })}>
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={chip(active)}
+                      onClick={() => setChoice({ kind: 'multiplier', n })}
+                    >
                       {t('sheet.times', { n })}
                     </button>
                   );
@@ -108,9 +146,14 @@ export function PurchaseSheet({ open, onClose, view }: { open: boolean; onClose(
                     setCustom(v);
                     setChoice({ kind: 'custom', totalUzs: Number(v.replace(/\D/g, '')) });
                   }}
-                  className={cn('h-11 w-full rounded-xl border bg-white/[0.04] px-3 text-base outline-none focus:border-accent', customInvalid ? 'border-danger' : 'border-white/10')}
+                  className={cn(
+                    'h-11 w-full rounded-xl border bg-white/[0.04] px-3 text-base outline-none focus:border-accent',
+                    customInvalid ? 'border-danger' : 'border-white/10',
+                  )}
                 />
-                <p className={cn('mt-1 text-xs', customInvalid ? 'text-danger' : 'text-fg-3')}>{t('sheet.customHint', { min: uzs(price), max: uzs(maxTotal) })}</p>
+                <p className={cn('mt-1 text-xs', customInvalid ? 'text-danger' : 'text-fg-3')}>
+                  {t('sheet.customHint', { min: uzs(price), max: uzs(maxTotal) })}
+                </p>
               </div>
             )}
           </fieldset>
@@ -119,9 +162,23 @@ export function PurchaseSheet({ open, onClose, view }: { open: boolean; onClose(
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">{t('sheet.payWith')}</legend>
           {providers.length ? (
-            <div role="radiogroup" aria-label={t('sheet.payWith')} className="grid grid-cols-2 gap-2">
+            <div
+              role="radiogroup"
+              aria-label={t('sheet.payWith')}
+              className="grid grid-cols-2 gap-2"
+            >
               {providers.map((p) => (
-                <button key={p} type="button" role="radio" aria-checked={provider === p} onClick={() => setProvider(p)} className={cn(chip(provider === p), 'flex items-center justify-center gap-1.5 text-[13px]')}>
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={provider === p}
+                  onClick={() => setProvider(p)}
+                  className={cn(
+                    chip(provider === p),
+                    'flex items-center justify-center gap-1.5 text-[13px]',
+                  )}
+                >
                   {p === 'card' && <CreditCard className="size-4" aria-hidden />}
                   {t(`providers.${p}`)}
                 </button>
@@ -143,7 +200,13 @@ export function PurchaseSheet({ open, onClose, view }: { open: boolean; onClose(
             {error}
           </p>
         )}
-        <Button size="lg" className="w-full" disabled={!provider || customInvalid} loading={checkout.isPending} onClick={() => checkout.mutate()}>
+        <Button
+          size="lg"
+          className="w-full"
+          disabled={!provider || customInvalid}
+          loading={checkout.isPending}
+          onClick={() => checkout.mutate()}
+        >
           {t('sheet.pay', { amount: uzs(total) })}
         </Button>
         <p className="text-center text-xs text-fg-3">{t('sheet.redirectNote')}</p>

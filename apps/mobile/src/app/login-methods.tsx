@@ -4,10 +4,24 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { formatDate, linkEmailSchema, type AppleLogin, type AuthProvider, type IdentityInfo, type StepUpRequest, type TelegramLogin } from '@zornavo/shared';
+import {
+  formatDate,
+  linkEmailSchema,
+  type AppleLogin,
+  type AuthProvider,
+  type IdentityInfo,
+  type StepUpRequest,
+  type TelegramLogin,
+} from '@zornavo/shared';
 import { api } from '@/api';
 import { isApiError } from '@/api/errors';
-import { extractLocalDigits, formatLocalPhone, sanitizeOtp, toE164, validateLocalPhone } from '@/auth/phone';
+import {
+  extractLocalDigits,
+  formatLocalPhone,
+  sanitizeOtp,
+  toE164,
+  validateLocalPhone,
+} from '@/auth/phone';
 import { SocialCancelled, useSocialSignIn, type SocialHandlers } from '@/auth/useSocialSignIn';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -18,7 +32,14 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
-import { PROVIDER_ORDER, canUnlink, missingProviders, stepUpMethods, type SocialProvider, type StepUpMethod } from '@/features/loginMethods';
+import {
+  PROVIDER_ORDER,
+  canUnlink,
+  missingProviders,
+  stepUpMethods,
+  type SocialProvider,
+  type StepUpMethod,
+} from '@/features/loginMethods';
 import { apiErrorText } from '@/i18n';
 import { env } from '@/lib/env';
 import { useAuth } from '@/stores/auth';
@@ -35,7 +56,10 @@ const ICONS: Record<AuthProvider, IconName> = {
 };
 
 /** Provayderdan olingan xom ma'lumot (kirish emas): bog'lash yoki step-up uchun. */
-type Credential = { kind: 'google'; idToken: string } | { kind: 'apple'; body: AppleLogin } | { kind: 'telegram'; data: TelegramLogin };
+type Credential =
+  | { kind: 'google'; idToken: string }
+  | { kind: 'apple'; body: AppleLogin }
+  | { kind: 'telegram'; data: TelegramLogin };
 const credentialHandlers: SocialHandlers<Credential> = {
   google: async (idToken) => ({ kind: 'google', idToken }),
   apple: async (body) => ({ kind: 'apple', body }),
@@ -47,11 +71,21 @@ const mockCredential = (kind: SocialProvider): Credential =>
     ? { kind, idToken: 'mock-google-id-token' }
     : kind === 'apple'
       ? { kind, body: { identityToken: 'mock.apple.identity.token.000' } }
-      : { kind, data: { id: 1, first_name: 'Demo', username: 'zornavo_demo', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' } };
+      : {
+          kind,
+          data: {
+            id: 1,
+            first_name: 'Demo',
+            username: 'zornavo_demo',
+            auth_date: Math.floor(Date.now() / 1000),
+            hash: 'mock',
+          },
+        };
 
 class StepUpCancelled extends Error {}
 
-type Sheet = { kind: 'phone' } | { kind: 'email' } | { kind: 'confirm'; identity: IdentityInfo } | null;
+type Sheet =
+  { kind: 'phone' } | { kind: 'email' } | { kind: 'confirm'; identity: IdentityInfo } | null;
 
 /** Profil → Sozlamalar → Kirish usullari: bog'langan usullar, yangi usul bog'lash, uzish (step-up bilan). */
 export default function LoginMethodsScreen() {
@@ -63,7 +97,11 @@ export default function LoginMethodsScreen() {
   const q = useQuery({ queryKey: KEY, queryFn: api.auth.identities, enabled: authed });
   const list = q.data ?? [];
   const social = useSocialSignIn(credentialHandlers);
-  const available = { google: env.useMocks || social.available.google, apple: env.useMocks || social.available.apple, telegram: env.useMocks || social.available.telegram };
+  const available = {
+    google: env.useMocks || social.available.google,
+    apple: env.useMocks || social.available.apple,
+    telegram: env.useMocks || social.available.telegram,
+  };
 
   const [sheet, setSheet] = useState<Sheet>(null);
   const [stepUp, setStepUp] = useState(false);
@@ -104,16 +142,22 @@ export default function LoginMethodsScreen() {
     else p?.reject(new StepUpCancelled());
   };
   const fail = (e: unknown) => {
-    if (!(e instanceof StepUpCancelled) && !(e instanceof SocialCancelled)) toast({ message: errText(e), tone: 'error' });
+    if (!(e instanceof StepUpCancelled) && !(e instanceof SocialCancelled))
+      toast({ message: errText(e), tone: 'error' });
   };
 
-  const acquire = (kind: SocialProvider): Promise<Credential> => (env.useMocks ? Promise.resolve(mockCredential(kind)) : social[kind]());
+  const acquire = (kind: SocialProvider): Promise<Credential> =>
+    env.useMocks ? Promise.resolve(mockCredential(kind)) : social[kind]();
   const linkSocial = (kind: SocialProvider) => {
     setBusy(kind);
     acquire(kind)
       .then((c) =>
         guard(() =>
-          c.kind === 'google' ? api.auth.linkGoogle(c.idToken) : c.kind === 'apple' ? api.auth.linkApple(c.body) : api.auth.linkTelegram(c.data),
+          c.kind === 'google'
+            ? api.auth.linkGoogle(c.idToken)
+            : c.kind === 'apple'
+              ? api.auth.linkApple(c.body)
+              : api.auth.linkTelegram(c.data),
         ),
       )
       .then((next) => {
@@ -128,24 +172,43 @@ export default function LoginMethodsScreen() {
     guard(() => api.auth.unlinkIdentity(identity.id))
       .then((next) => {
         apply(next);
-        toast({ message: t('loginMethods.unlinked', { name: name(identity.provider) }), tone: 'success' });
+        toast({
+          message: t('loginMethods.unlinked', { name: name(identity.provider) }),
+          tone: 'success',
+        });
       }, fail)
       .finally(() => setBusy(null));
   };
 
   const header = (
-    <ScreenHeader title={t('loginMethods.title')} right={<IconButton icon="close" label={t('common.close')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />} />
+    <ScreenHeader
+      title={t('loginMethods.title')}
+      right={
+        <IconButton
+          icon="close"
+          label={t('common.close')}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
+        />
+      }
+    />
   );
   if (!authed) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         {header}
-        <EmptyState icon="lock-closed-outline" title={t('errors.loginRequired')} actionLabel={t('profile.loginCta')} onAction={() => router.push('/login')} />
+        <EmptyState
+          icon="lock-closed-outline"
+          title={t('errors.loginRequired')}
+          actionLabel={t('profile.loginCta')}
+          onAction={() => router.push('/login')}
+        />
       </View>
     );
   }
 
-  const sorted = [...list].sort((a, b) => PROVIDER_ORDER.indexOf(a.provider) - PROVIDER_ORDER.indexOf(b.provider));
+  const sorted = [...list].sort(
+    (a, b) => PROVIDER_ORDER.indexOf(a.provider) - PROVIDER_ORDER.indexOf(b.provider),
+  );
   const missing = missingProviders(list, available);
   const fmt = (iso: string) => {
     try {
@@ -158,7 +221,11 @@ export default function LoginMethodsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {header}
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: bottom + 24 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Text variant="caption" style={styles.hint}>
           {t('loginMethods.hint')}
         </Text>
@@ -184,7 +251,11 @@ export default function LoginMethodsScreen() {
                 const unverified = i.verified === false;
                 const detail = i.privateRelay ? t('loginMethods.privateRelay') : i.detail;
                 return (
-                  <View key={i.id} style={[styles.row, idx === sorted.length - 1 && styles.rowLast]} testID={`identity-${i.provider}`}>
+                  <View
+                    key={i.id}
+                    style={[styles.row, idx === sorted.length - 1 && styles.rowLast]}
+                    testID={`identity-${i.provider}`}
+                  >
                     <View style={styles.rowIcon}>
                       <Icon name={ICONS[i.provider]} size={18} color={colors.text} />
                     </View>
@@ -243,17 +314,29 @@ export default function LoginMethodsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={t('loginMethods.linkNamed', { name: name(p) })}
                     disabled={busy === p}
-                    onPress={() => (p === 'phone' || p === 'email' ? setSheet({ kind: p }) : linkSocial(p))}
-                    style={({ pressed }) => [styles.row, idx === missing.length - 1 && styles.rowLast, pressed && styles.pressed]}
+                    onPress={() =>
+                      p === 'phone' || p === 'email' ? setSheet({ kind: p }) : linkSocial(p)
+                    }
+                    style={({ pressed }) => [
+                      styles.row,
+                      idx === missing.length - 1 && styles.rowLast,
+                      pressed && styles.pressed,
+                    ]}
                     testID={`link-${p}`}
                   >
                     <View style={styles.rowIcon}>
                       <Icon name={ICONS[p]} size={18} color={colors.accent} />
                     </View>
                     <View style={styles.rowText}>
-                      <Text variant="bodyStrong">{t('loginMethods.linkNamed', { name: name(p) })}</Text>
+                      <Text variant="bodyStrong">
+                        {t('loginMethods.linkNamed', { name: name(p) })}
+                      </Text>
                     </View>
-                    <Icon name={busy === p ? 'hourglass-outline' : 'add-circle-outline'} size={22} color={colors.textMuted} />
+                    <Icon
+                      name={busy === p ? 'hourglass-outline' : 'add-circle-outline'}
+                      size={22}
+                      color={colors.textMuted}
+                    />
                   </Pressable>
                 ))}
               </View>
@@ -262,9 +345,18 @@ export default function LoginMethodsScreen() {
         )}
       </ScrollView>
 
-      <BottomSheet visible={stepUp || sheet !== null} onClose={() => (stepUp ? finishStepUp(false) : setSheet(null))}>
+      <BottomSheet
+        visible={stepUp || sheet !== null}
+        onClose={() => (stepUp ? finishStepUp(false) : setSheet(null))}
+      >
         {stepUp ? (
-          <StepUpPanel identities={list} available={available} acquire={acquire} errText={errText} onDone={() => finishStepUp(true)} />
+          <StepUpPanel
+            identities={list}
+            available={available}
+            acquire={acquire}
+            errText={errText}
+            onDone={() => finishStepUp(true)}
+          />
         ) : sheet?.kind === 'phone' ? (
           <LinkPhonePanel
             guard={guard}
@@ -272,7 +364,10 @@ export default function LoginMethodsScreen() {
             onLinked={(next) => {
               setSheet(null);
               apply(next);
-              toast({ message: t('loginMethods.linked', { name: name('phone') }), tone: 'success' });
+              toast({
+                message: t('loginMethods.linked', { name: name('phone') }),
+                tone: 'success',
+              });
             }}
           />
         ) : sheet?.kind === 'email' ? (
@@ -287,10 +382,23 @@ export default function LoginMethodsScreen() {
           />
         ) : sheet?.kind === 'confirm' ? (
           <View style={styles.sheet}>
-            <Text variant="heading">{t('loginMethods.confirmUnlinkTitle', { name: name(sheet.identity.provider) })}</Text>
+            <Text variant="heading">
+              {t('loginMethods.confirmUnlinkTitle', { name: name(sheet.identity.provider) })}
+            </Text>
             <Text variant="caption">{t('loginMethods.confirmUnlinkBody')}</Text>
-            <Button title={t('loginMethods.unlink')} kind="danger" fullWidth onPress={() => unlink(sheet.identity)} testID="confirm-unlink" />
-            <Button title={t('loginMethods.cancel')} kind="ghost" fullWidth onPress={() => setSheet(null)} />
+            <Button
+              title={t('loginMethods.unlink')}
+              kind="danger"
+              fullWidth
+              onPress={() => unlink(sheet.identity)}
+              testID="confirm-unlink"
+            />
+            <Button
+              title={t('loginMethods.cancel')}
+              kind="ghost"
+              fullWidth
+              onPress={() => setSheet(null)}
+            />
           </View>
         ) : null}
       </BottomSheet>
@@ -300,7 +408,15 @@ export default function LoginMethodsScreen() {
 
 type Guard = <T>(fn: () => Promise<T>) => Promise<T>;
 
-function CodeInput({ value, onChange, onComplete }: { value: string; onChange(v: string): void; onComplete(v: string): void }) {
+function CodeInput({
+  value,
+  onChange,
+  onComplete,
+}: {
+  value: string;
+  onChange(v: string): void;
+  onComplete(v: string): void;
+}) {
   const { t } = useTranslation();
   return (
     <TextInput
@@ -324,7 +440,15 @@ function CodeInput({ value, onChange, onComplete }: { value: string; onChange(v:
   );
 }
 
-function LinkPhonePanel({ guard, errText, onLinked }: { guard: Guard; errText(e: unknown): string; onLinked(list: IdentityInfo[]): void }) {
+function LinkPhonePanel({
+  guard,
+  errText,
+  onLinked,
+}: {
+  guard: Guard;
+  errText(e: unknown): string;
+  onLinked(list: IdentityInfo[]): void;
+}) {
   const { t } = useTranslation();
   const [digits, setDigits] = useState('');
   const [step, setStep] = useState<'phone' | 'code'>('phone');
@@ -345,8 +469,14 @@ function LinkPhonePanel({ guard, errText, onLinked }: { guard: Guard; errText(e:
   };
   return (
     <View style={styles.sheet}>
-      <Text variant="heading">{t('loginMethods.linkNamed', { name: t('loginProviders.phone') })}</Text>
-      <Text variant="caption">{step === 'phone' ? t('loginMethods.phoneHint') : t('loginMethods.codeSentTo', { phone: `+998 ${formatLocalPhone(digits)}` })}</Text>
+      <Text variant="heading">
+        {t('loginMethods.linkNamed', { name: t('loginProviders.phone') })}
+      </Text>
+      <Text variant="caption">
+        {step === 'phone'
+          ? t('loginMethods.phoneHint')
+          : t('loginMethods.codeSentTo', { phone: `+998 ${formatLocalPhone(digits)}` })}
+      </Text>
       {step === 'phone' ? (
         <>
           <View style={styles.phoneRow}>
@@ -366,7 +496,11 @@ function LinkPhonePanel({ guard, errText, onLinked }: { guard: Guard; errText(e:
               testID="phone-input"
             />
           </View>
-          {error ? <Text variant="caption" color={colors.error} accessibilityRole="alert">{error}</Text> : null}
+          {error ? (
+            <Text variant="caption" color={colors.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
           <Button
             title={t('loginMethods.sendCode')}
             fullWidth
@@ -382,17 +516,50 @@ function LinkPhonePanel({ guard, errText, onLinked }: { guard: Guard; errText(e:
         </>
       ) : (
         <>
-          <CodeInput value={code} onChange={setCode} onComplete={(c) => void run(async () => onLinked(await guard(() => api.auth.linkPhoneVerify(phone, c))))} />
-          {error ? <Text variant="caption" color={colors.error} accessibilityRole="alert">{error}</Text> : null}
-          <Button title={t('loginMethods.verify')} fullWidth loading={busy} disabled={code.length < 6} onPress={() => void run(async () => onLinked(await guard(() => api.auth.linkPhoneVerify(phone, code))))} />
-          <Button title={t('loginMethods.changeNumber')} kind="ghost" fullWidth onPress={() => setStep('phone')} />
+          <CodeInput
+            value={code}
+            onChange={setCode}
+            onComplete={(c) =>
+              void run(async () => onLinked(await guard(() => api.auth.linkPhoneVerify(phone, c))))
+            }
+          />
+          {error ? (
+            <Text variant="caption" color={colors.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+          <Button
+            title={t('loginMethods.verify')}
+            fullWidth
+            loading={busy}
+            disabled={code.length < 6}
+            onPress={() =>
+              void run(async () =>
+                onLinked(await guard(() => api.auth.linkPhoneVerify(phone, code))),
+              )
+            }
+          />
+          <Button
+            title={t('loginMethods.changeNumber')}
+            kind="ghost"
+            fullWidth
+            onPress={() => setStep('phone')}
+          />
         </>
       )}
     </View>
   );
 }
 
-function LinkEmailPanel({ guard, errText, onLinked }: { guard: Guard; errText(e: unknown): string; onLinked(list: IdentityInfo[], email: string): void }) {
+function LinkEmailPanel({
+  guard,
+  errText,
+  onLinked,
+}: {
+  guard: Guard;
+  errText(e: unknown): string;
+  onLinked(list: IdentityInfo[], email: string): void;
+}) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -404,7 +571,10 @@ function LinkEmailPanel({ guard, errText, onLinked }: { guard: Guard; errText(e:
     setBusy(true);
     setError(null);
     try {
-      onLinked(await guard(() => api.auth.linkEmail(parsed.data.email, parsed.data.password)), parsed.data.email);
+      onLinked(
+        await guard(() => api.auth.linkEmail(parsed.data.email, parsed.data.password)),
+        parsed.data.email,
+      );
     } catch (e) {
       if (!(e instanceof StepUpCancelled)) setError(errText(e));
     } finally {
@@ -413,7 +583,9 @@ function LinkEmailPanel({ guard, errText, onLinked }: { guard: Guard; errText(e:
   };
   return (
     <View style={styles.sheet}>
-      <Text variant="heading">{t('loginMethods.linkNamed', { name: t('loginProviders.email') })}</Text>
+      <Text variant="heading">
+        {t('loginMethods.linkNamed', { name: t('loginProviders.email') })}
+      </Text>
       <Text variant="caption">{t('loginMethods.emailHint')}</Text>
       <TextInput
         value={email}
@@ -439,8 +611,18 @@ function LinkEmailPanel({ guard, errText, onLinked }: { guard: Guard; errText(e:
         style={styles.input}
         testID="password-input"
       />
-      {error ? <Text variant="caption" color={colors.error} accessibilityRole="alert">{error}</Text> : null}
-      <Button title={t('loginMethods.link')} fullWidth loading={busy} onPress={() => void submit()} testID="link-email-submit" />
+      {error ? (
+        <Text variant="caption" color={colors.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      <Button
+        title={t('loginMethods.link')}
+        fullWidth
+        loading={busy}
+        onPress={() => void submit()}
+        testID="link-email-submit"
+      />
     </View>
   );
 }
@@ -498,7 +680,11 @@ function StepUpPanel({
         c.kind === 'google'
           ? { method: 'google', idToken: c.idToken }
           : c.kind === 'apple'
-            ? { method: 'apple', identityToken: c.body.identityToken, ...(c.body.nonce ? { nonce: c.body.nonce } : {}) }
+            ? {
+                method: 'apple',
+                identityToken: c.body.identityToken,
+                ...(c.body.nonce ? { nonce: c.body.nonce } : {}),
+              }
             : { method: 'telegram', data: c.data },
       );
       onDone();
@@ -517,7 +703,11 @@ function StepUpPanel({
       <Text variant="heading">{t('loginStepUp.title')}</Text>
       <Text variant="caption">{t('loginStepUp.hint')}</Text>
       {methods.length > 1 ? (
-        <View style={styles.chips} accessibilityRole="tablist" accessibilityLabel={t('loginStepUp.methods')}>
+        <View
+          style={styles.chips}
+          accessibilityRole="tablist"
+          accessibilityLabel={t('loginStepUp.methods')}
+        >
           {methods.map((m) => (
             <Pressable
               key={m}
@@ -543,8 +733,18 @@ function StepUpPanel({
         smsSent ? (
           <>
             <Text variant="caption">{t('loginStepUp.smsSent', { phone })}</Text>
-            <CodeInput value={code} onChange={setCode} onComplete={(c) => void submit({ method: 'sms', code: c })} />
-              <Button title={t('loginStepUp.confirm')} fullWidth loading={busy} disabled={code.length < 6} onPress={() => void submit({ method: 'sms', code })} />
+            <CodeInput
+              value={code}
+              onChange={setCode}
+              onComplete={(c) => void submit({ method: 'sms', code: c })}
+            />
+            <Button
+              title={t('loginStepUp.confirm')}
+              fullWidth
+              loading={busy}
+              disabled={code.length < 6}
+              onPress={() => void submit({ method: 'sms', code })}
+            />
           </>
         ) : (
           <Button
@@ -573,18 +773,42 @@ function StepUpPanel({
             accessibilityLabel={t('loginStepUp.password')}
             style={styles.input}
           />
-          <Button title={t('loginStepUp.confirm')} fullWidth loading={busy} disabled={!password} onPress={() => void submit({ method: 'password', password })} />
+          <Button
+            title={t('loginStepUp.confirm')}
+            fullWidth
+            loading={busy}
+            disabled={!password}
+            onPress={() => void submit({ method: 'password', password })}
+          />
         </>
       ) : method === 'totp' ? (
         <>
           <Text variant="caption">{t('loginStepUp.totpHint')}</Text>
-          <CodeInput value={code} onChange={setCode} onComplete={(c) => void submit({ method: 'totp', code: c })} />
-          <Button title={t('loginStepUp.confirm')} fullWidth loading={busy} disabled={code.length < 6} onPress={() => void submit({ method: 'totp', code })} />
+          <CodeInput
+            value={code}
+            onChange={setCode}
+            onComplete={(c) => void submit({ method: 'totp', code: c })}
+          />
+          <Button
+            title={t('loginStepUp.confirm')}
+            fullWidth
+            loading={busy}
+            disabled={code.length < 6}
+            onPress={() => void submit({ method: 'totp', code })}
+          />
         </>
       ) : (
         <>
-          <Text variant="caption">{t('loginStepUp.socialHint', { name: t(`loginProviders.${method}`) })}</Text>
-          <Button title={t('loginStepUp.social', { name: t(`loginProviders.${method}`) })} kind="secondary" fullWidth loading={busy} onPress={() => void social(method)} />
+          <Text variant="caption">
+            {t('loginStepUp.socialHint', { name: t(`loginProviders.${method}`) })}
+          </Text>
+          <Button
+            title={t('loginStepUp.social', { name: t(`loginProviders.${method}`) })}
+            kind="secondary"
+            fullWidth
+            loading={busy}
+            onPress={() => void social(method)}
+          />
         </>
       )}
       {error ? (
@@ -600,21 +824,66 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   hint: { paddingHorizontal: 20, marginBottom: 12 },
   sectionTitle: { paddingHorizontal: 20, marginTop: 24, marginBottom: 8 },
-  group: { marginHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  group: {
+    marginHorizontal: 16,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minHeight: 64,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   rowLast: { borderBottomWidth: 0 },
   pressed: { backgroundColor: colors.surfaceRaised },
-  rowIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowText: { flex: 1, gap: 2, minWidth: 0 },
   titleLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: 'rgba(250,204,21,0.15)' },
+  badge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+    backgroundColor: 'rgba(250,204,21,0.15)',
+  },
   badgeText: { fontSize: 11, fontFamily: 'Inter_700Bold' },
   sheet: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 12 },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1 },
-  input: { minWidth: 0, ...noOutline, minHeight: 52, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border, color: colors.text, paddingHorizontal: 16, fontSize: 17, fontFamily: 'Inter_500Medium' },
+  input: {
+    minWidth: 0,
+    ...noOutline,
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    color: colors.text,
+    paddingHorizontal: 16,
+    fontSize: 17,
+    fontFamily: 'Inter_500Medium',
+  },
   code: { textAlign: 'center', letterSpacing: 8, fontSize: 22 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surfaceRaised },
+  chip: {
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surfaceRaised,
+  },
   chipActive: { backgroundColor: colors.accent },
 });

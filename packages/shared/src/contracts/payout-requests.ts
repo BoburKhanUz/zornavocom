@@ -68,7 +68,14 @@ export const adminPayoutRequestSchema = z.object({
   rejectionReason: z.string().nullable(),
   payout: adminPayoutRequestPayoutSchema.nullable(),
   /** Ochiq to'rt ko'z so'rovi (`payouts.request`) — boshqa admin tasdiqlashi kutilmoqda. */
-  pendingApproval: z.object({ id: z.string(), requestedBy: z.string().uuid(), requestedByName: z.string(), requestedAt: z.string() }).nullable(),
+  pendingApproval: z
+    .object({
+      id: z.string(),
+      requestedBy: z.string().uuid(),
+      requestedByName: z.string(),
+      requestedAt: z.string(),
+    })
+    .nullable(),
 });
 export type AdminPayoutRequest = z.infer<typeof adminPayoutRequestSchema>;
 
@@ -96,9 +103,15 @@ export const adminPayoutRequestDetailSchema = adminPayoutRequestSchema.extend({
 });
 export type AdminPayoutRequestDetail = z.infer<typeof adminPayoutRequestDetailSchema>;
 
-export const adminPayoutRequestApproveSchema = z.object({ note: z.string().trim().max(500).optional() });
-export const adminPayoutRequestMarkPaidSchema = z.object({ externalRef: z.string().trim().min(1).max(255) });
-export const adminPayoutRequestReasonSchema = z.object({ reason: z.string().trim().min(3).max(500) });
+export const adminPayoutRequestApproveSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+export const adminPayoutRequestMarkPaidSchema = z.object({
+  externalRef: z.string().trim().min(1).max(255),
+});
+export const adminPayoutRequestReasonSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
 
 export const PAYOUT_REQUEST_ERROR_CODES = {
   notPending: 'PAYOUT_REQUEST_NOT_PENDING',

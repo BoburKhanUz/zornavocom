@@ -17,16 +17,27 @@ const tokens = new Map<string, Entry>();
 const MAX = 64;
 
 /** `GET /tracks/:id/stream` javobidagi `keyToken` ni eslab qoladi (yo'q bo'lsa eskisini o'chiradi). */
-export function rememberKeyToken(trackId: string, keyToken: { token: string; expiresAt: string } | null | undefined, deviceId: string | null): void {
+export function rememberKeyToken(
+  trackId: string,
+  keyToken: { token: string; expiresAt: string } | null | undefined,
+  deviceId: string | null,
+): void {
   tokens.delete(trackId);
   if (!keyToken) return;
   const exp = Date.parse(keyToken.expiresAt);
-  tokens.set(trackId, { token: keyToken.token, expiresAt: Number.isFinite(exp) ? exp : 0, deviceId });
+  tokens.set(trackId, {
+    token: keyToken.token,
+    expiresAt: Number.isFinite(exp) ? exp : 0,
+    deviceId,
+  });
   while (tokens.size > MAX) tokens.delete(tokens.keys().next().value!);
 }
 
 /** Navbat kaliti (`<trackId>:<seq>`) yoki trek ID'si bo'yicha native pleyer sarlavhalari; token yo'q/eskirgan — undefined. */
-export function keyHeadersFor(idOrQueueKey: string, now = Date.now()): Record<string, string> | undefined {
+export function keyHeadersFor(
+  idOrQueueKey: string,
+  now = Date.now(),
+): Record<string, string> | undefined {
   const trackId = idOrQueueKey.split(':')[0] ?? idOrQueueKey;
   const e = tokens.get(trackId);
   if (!e) return undefined;
@@ -34,7 +45,10 @@ export function keyHeadersFor(idOrQueueKey: string, now = Date.now()): Record<st
     tokens.delete(trackId);
     return undefined;
   }
-  return { [STREAM_KEY_TOKEN_HEADER]: e.token, ...(e.deviceId ? { 'X-Device-Id': e.deviceId } : {}) };
+  return {
+    [STREAM_KEY_TOKEN_HEADER]: e.token,
+    ...(e.deviceId ? { 'X-Device-Id': e.deviceId } : {}),
+  };
 }
 
 export function clearKeyTokens(): void {

@@ -33,7 +33,8 @@ function realApi(): IntegrationsApi {
   const c = createApiClient({
     baseUrl: publicEnv.apiUrl,
     onUnauthorized: () => {
-      if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
+      if (typeof window !== 'undefined' && !location.pathname.startsWith('/login'))
+        location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
     },
   });
   const path = (id: string) => `/admin/integrations/${encodeURIComponent(id)}`;

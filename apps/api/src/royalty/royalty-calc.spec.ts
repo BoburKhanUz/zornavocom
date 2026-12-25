@@ -23,15 +23,32 @@ const cfg: RoyaltyConfigSnapshot = {
   rounding: 'largest_remainder',
   cutoffAt: '2027-01-02T00:00:00.000Z',
 };
-const rev = (id: string, gross: bigint, fees = 0n, taxes = 0n) => ({ id, source: 'subscriptions', grossMinor: gross, feesMinor: fees, taxesMinor: taxes });
-const T = (trackId: string, counted: number, held = 0, excluded = 0, premium = 0): TrackPlayTotals => ({
+const rev = (id: string, gross: bigint, fees = 0n, taxes = 0n) => ({
+  id,
+  source: 'subscriptions',
+  grossMinor: gross,
+  feesMinor: fees,
+  taxesMinor: taxes,
+});
+const T = (
+  trackId: string,
+  counted: number,
+  held = 0,
+  excluded = 0,
+  premium = 0,
+): TrackPlayTotals => ({
   trackId,
   counted: BigInt(counted),
   held: BigInt(held),
   excluded: BigInt(excluded),
   premium: BigInt(premium),
 });
-const S = (trackId: string, holder: string, plays: number, opts: Partial<PlaySegment> = {}): PlaySegment => ({
+const S = (
+  trackId: string,
+  holder: string,
+  plays: number,
+  opts: Partial<PlaySegment> = {},
+): PlaySegment => ({
   trackId,
   splitId: null,
   holderType: holder.startsWith('L') ? 'label' : 'artist',
@@ -42,10 +59,11 @@ const S = (trackId: string, holder: string, plays: number, opts: Partial<PlaySeg
   premium: 0n,
   ...opts,
 });
-const sumAll = (r: ReturnType<typeof calculateRoyalties>) => r.statements.reduce((a, s) => a + s.amountMinor + s.heldAmountMinor, 0n);
+const sumAll = (r: ReturnType<typeof calculateRoyalties>) =>
+  r.statements.reduce((a, s) => a + s.amountMinor + s.heldAmountMinor, 0n);
 
 describe('largestRemainder', () => {
-  it('yig\'indi aniq total, qoldiq eng katta qoldiqqa, teng bo\'lsa kalit bo\'yicha', () => {
+  it("yig'indi aniq total, qoldiq eng katta qoldiqqa, teng bo'lsa kalit bo'yicha", () => {
     const r = largestRemainder(100n, [
       { key: 'b', weight: 1n },
       { key: 'a', weight: 1n },
@@ -57,15 +75,18 @@ describe('largestRemainder', () => {
     expect(r.get('c')).toBe(33n);
   });
 
-  it('kirish tartibi natijaga ta\'sir qilmaydi', () => {
-    const w = Array.from({ length: 50 }, (_, i) => ({ key: `k${i}`, weight: BigInt((i * 7919) % 101) }));
+  it("kirish tartibi natijaga ta'sir qilmaydi", () => {
+    const w = Array.from({ length: 50 }, (_, i) => ({
+      key: `k${i}`,
+      weight: BigInt((i * 7919) % 101),
+    }));
     const a = largestRemainder(1_000_003n, w);
     const b = largestRemainder(1_000_003n, [...w].reverse());
     expect(canonicalJson(a)).toBe(canonicalJson(b));
     expect([...a.values()].reduce((x, y) => x + y, 0n)).toBe(1_000_003n);
   });
 
-  it('og\'irliklar 0 — hammasi 0; manfiy — xato', () => {
+  it("og'irliklar 0 — hammasi 0; manfiy — xato", () => {
     expect([...largestRemainder(10n, [{ key: 'a', weight: 0n }]).values()]).toEqual([0n]);
     expect(() => largestRemainder(10n, [{ key: 'a', weight: -1n }])).toThrow();
     expect(() => largestRemainder(-1n, [])).toThrow();
@@ -77,14 +98,14 @@ describe('poolFromNet', () => {
     expect(poolFromNet(1_000_001n, 3000)).toEqual({ platformShare: 300_000n, pool: 700_001n });
     expect(poolFromNet(0n, 3000)).toEqual({ platformShare: 0n, pool: 0n });
   });
-  it('manfiy sof daromad va noto\'g\'ri bps — xato', () => {
+  it("manfiy sof daromad va noto'g'ri bps — xato", () => {
     expect(() => poolFromNet(-1n, 3000)).toThrow(RoyaltyCalcError);
     expect(() => poolFromNet(1n, 10_001)).toThrow(RoyaltyCalcError);
   });
 });
 
 describe('calculateRoyalties', () => {
-  it('oddiy pro-rata: sof daromad (komissiya va soliqsiz), hovuz to\'liq taqsimlanadi', () => {
+  it("oddiy pro-rata: sof daromad (komissiya va soliqsiz), hovuz to'liq taqsimlanadi", () => {
     const r = calculateRoyalties({
       config: cfg,
       revenue: [rev('r1', 1_100_000n, 50_000n, 50_000n)],
@@ -100,7 +121,7 @@ describe('calculateRoyalties', () => {
     expect(r.statements.find((s) => s.holderId === 'A1')!.sharePpm).toBe(666_667);
   });
 
-  it('ko\'p leybl split: trek ulushlari bo\'yicha, yaxlitlash bilan ham yig\'indi = trek summasi', () => {
+  it("ko'p leybl split: trek ulushlari bo'yicha, yaxlitlash bilan ham yig'indi = trek summasi", () => {
     const r = calculateRoyalties({
       config: { platformShareBps: 0 },
       revenue: [rev('r', 1001n)],
@@ -115,10 +136,14 @@ describe('calculateRoyalties', () => {
     // 1001×3334/10000 = 333.73 (eng katta qoldiq +1), 333.63 × 2 (teng qoldiq — kalit tartibi: s1 < s2)
     expect(by).toEqual({ A1: 334n, L1: 334n, L2: 333n });
     expect(sumAll(r)).toBe(1001n);
-    expect(r.statements.find((s) => s.holderId === 'L1')!.lines[0]).toMatchObject({ splitId: 's1', shareBps: 3333, countedPlays: 3n });
+    expect(r.statements.find((s) => s.holderId === 'L1')!.lines[0]).toMatchObject({
+      splitId: 's1',
+      shareBps: 3333,
+      countedPlays: 3n,
+    });
   });
 
-  it('split oynasi o\'zgaradi: davr ichida leybl almashsa, har oyna o\'z tinglashlari bilan; snapshot egasi — split yo\'q joyda', () => {
+  it("split oynasi o'zgaradi: davr ichida leybl almashsa, har oyna o'z tinglashlari bilan; snapshot egasi — split yo'q joyda", () => {
     // t1: 4 tinglash L1 split oynasida (100%), 6 tasi yangi oynada L1 50% + L2 50%. t2: split yo'q → snapshot A9.
     const r = calculateRoyalties({
       config: { platformShareBps: 0 },
@@ -141,12 +166,17 @@ describe('calculateRoyalties', () => {
     expect(r.statements.find((s) => s.holderId === 'A9')!.lines[0].splitId).toBeNull();
   });
 
-  it('hold: maxrajda bor, summasi escrow (heldAmount), hold bo\'yicha taqsimlanadi', () => {
+  it("hold: maxrajda bor, summasi escrow (heldAmount), hold bo'yicha taqsimlanadi", () => {
     const r = calculateRoyalties({
       config: { platformShareBps: 0 },
       revenue: [rev('r', 1000n)],
       tracks: [T('t1', 6, 4), T('t2', 10)],
-      segments: [S('t1', 'A1', 6), S('t1', 'A1', 3, { holdId: 'h1' }), S('t1', 'A1', 1, { holdId: 'h2' }), S('t2', 'A2', 10)],
+      segments: [
+        S('t1', 'A1', 6),
+        S('t1', 'A1', 3, { holdId: 'h1' }),
+        S('t1', 'A1', 1, { holdId: 'h2' }),
+        S('t2', 'A2', 10),
+      ],
     });
     expect(r.totalCountedPlays).toBe(16n);
     expect(r.totalHeldPlays).toBe(4n);
@@ -154,38 +184,71 @@ describe('calculateRoyalties', () => {
     expect(a1.amountMinor).toBe(300n);
     expect(a1.heldAmountMinor).toBe(200n);
     expect(Object.fromEntries(a1.holdAmounts)).toEqual({ h1: 150n, h2: 50n });
-    expect(a1.lines[0]).toMatchObject({ countedPlays: 6n, heldPlays: 4n, amountMinor: 300n, heldAmountMinor: 200n });
+    expect(a1.lines[0]).toMatchObject({
+      countedPlays: 6n,
+      heldPlays: 4n,
+      amountMinor: 300n,
+      heldAmountMinor: 200n,
+    });
     expect(sumAll(r)).toBe(1000n);
   });
 
   it('fraud/qisqa (excluded) tinglashlar maxrajga kirmaydi', () => {
     const base = { config: { platformShareBps: 0 }, revenue: [rev('r', 900n)] };
-    const withExcluded = calculateRoyalties({ ...base, tracks: [T('t1', 1, 0, 1000), T('t2', 2)], segments: [S('t1', 'A1', 1), S('t2', 'A2', 2)] });
+    const withExcluded = calculateRoyalties({
+      ...base,
+      tracks: [T('t1', 1, 0, 1000), T('t2', 2)],
+      segments: [S('t1', 'A1', 1), S('t2', 'A2', 2)],
+    });
     expect(withExcluded.tracks.map((t) => t.amountMinor)).toEqual([300n, 600n]);
     expect(withExcluded.tracks[0].excluded).toBe(1000n);
   });
 
   it('T = 0: hech kimga taqsimlanmaydi, butun hovuz qoldiqda', () => {
-    const r = calculateRoyalties({ config: cfg, revenue: [rev('r', 1000n)], tracks: [T('t1', 0, 0, 5)], segments: [] });
+    const r = calculateRoyalties({
+      config: cfg,
+      revenue: [rev('r', 1000n)],
+      tracks: [T('t1', 0, 0, 5)],
+      segments: [],
+    });
     expect(r.roundingRemainderMinor).toBe(700n);
     expect(r.statements).toEqual([]);
   });
 
   it('bepul rejim (daromad 0): summalar 0, tinglashlar hisoblanadi', () => {
-    const r = calculateRoyalties({ config: cfg, revenue: [], tracks: [T('t1', 5)], segments: [S('t1', 'A1', 5)] });
+    const r = calculateRoyalties({
+      config: cfg,
+      revenue: [],
+      tracks: [T('t1', 5)],
+      segments: [S('t1', 'A1', 5)],
+    });
     expect(r.poolMinor).toBe(0n);
     expect(r.statements[0]).toMatchObject({ countedPlays: 5n, amountMinor: 0n, sharePpm: 0 });
   });
 
-  it('split qoplamasi to\'liq emas (yig\'indi ≠ 10000) — SPLIT_COVERAGE', () => {
+  it("split qoplamasi to'liq emas (yig'indi ≠ 10000) — SPLIT_COVERAGE", () => {
     expect(() =>
-      calculateRoyalties({ config: cfg, revenue: [rev('r', 10n)], tracks: [T('t1', 2)], segments: [S('t1', 'L1', 2, { splitId: 's', shareBps: 6000 })] }),
+      calculateRoyalties({
+        config: cfg,
+        revenue: [rev('r', 10n)],
+        tracks: [T('t1', 2)],
+        segments: [S('t1', 'L1', 2, { splitId: 's', shareBps: 6000 })],
+      }),
     ).toThrow(expect.objectContaining({ code: 'SPLIT_COVERAGE', details: { trackIds: ['t1'] } }));
-    expect(() => calculateRoyalties({ config: cfg, revenue: [], tracks: [], segments: [S('t9', 'A', 1)] })).toThrow(expect.objectContaining({ code: 'SPLIT_COVERAGE' }));
-    expect(() => calculateRoyalties({ config: cfg, revenue: [], tracks: [T('t', 1)], segments: [S('t', 'A', 1, { shareBps: 0 })] })).toThrow(expect.objectContaining({ code: 'INVALID_SHARE' }));
+    expect(() =>
+      calculateRoyalties({ config: cfg, revenue: [], tracks: [], segments: [S('t9', 'A', 1)] }),
+    ).toThrow(expect.objectContaining({ code: 'SPLIT_COVERAGE' }));
+    expect(() =>
+      calculateRoyalties({
+        config: cfg,
+        revenue: [],
+        tracks: [T('t', 1)],
+        segments: [S('t', 'A', 1, { shareBps: 0 })],
+      }),
+    ).toThrow(expect.objectContaining({ code: 'INVALID_SHARE' }));
   });
 
-  it('katta fixture: yig\'indi hovuzga aniq teng, determinizm (aralashtirilgan kirish → bir xil natija)', () => {
+  it("katta fixture: yig'indi hovuzga aniq teng, determinizm (aralashtirilgan kirish → bir xil natija)", () => {
     const tracks: TrackPlayTotals[] = [];
     const segments: PlaySegment[] = [];
     for (let i = 0; i < 300; i++) {
@@ -194,19 +257,47 @@ describe('calculateRoyalties', () => {
       tracks.push(T(`t${String(i).padStart(3, '0')}`, counted, held, i % 5, counted >> 1));
       if (i % 3 === 0) {
         // 3 ta leybl/artist split'i
-        for (const [h, bps] of [['L1', 5000], ['L2', 3000], [`A${i}`, 2000]] as const) {
-          segments.push(S(`t${String(i).padStart(3, '0')}`, h, counted, { splitId: `s${i}${h}`, shareBps: bps }));
-          if (held) segments.push(S(`t${String(i).padStart(3, '0')}`, h, held, { splitId: `s${i}${h}`, shareBps: bps, holdId: `h${i}` }));
+        for (const [h, bps] of [
+          ['L1', 5000],
+          ['L2', 3000],
+          [`A${i}`, 2000],
+        ] as const) {
+          segments.push(
+            S(`t${String(i).padStart(3, '0')}`, h, counted, {
+              splitId: `s${i}${h}`,
+              shareBps: bps,
+            }),
+          );
+          if (held)
+            segments.push(
+              S(`t${String(i).padStart(3, '0')}`, h, held, {
+                splitId: `s${i}${h}`,
+                shareBps: bps,
+                holdId: `h${i}`,
+              }),
+            );
         }
       } else {
         segments.push(S(`t${String(i).padStart(3, '0')}`, `A${i % 40}`, counted));
-        if (held) segments.push(S(`t${String(i).padStart(3, '0')}`, `A${i % 40}`, held, { holdId: `h${i}` }));
+        if (held)
+          segments.push(
+            S(`t${String(i).padStart(3, '0')}`, `A${i % 40}`, held, { holdId: `h${i}` }),
+          );
       }
     }
     const revenue = [rev('a', 987_654_321n, 12_345n, 678n), rev('b', 1_234_567n), rev('c', 3n)];
     const r1 = calculateRoyalties({ config: cfg, revenue, tracks, segments });
-    const shuffled = <X>(a: X[]) => a.map((x, i) => ({ x, k: (i * 2654435761) % 4294967296 })).sort((p, q) => p.k - q.k).map((p) => p.x);
-    const r2 = calculateRoyalties({ config: cfg, revenue: shuffled(revenue), tracks: shuffled(tracks), segments: shuffled(segments) });
+    const shuffled = <X>(a: X[]) =>
+      a
+        .map((x, i) => ({ x, k: (i * 2654435761) % 4294967296 }))
+        .sort((p, q) => p.k - q.k)
+        .map((p) => p.x);
+    const r2 = calculateRoyalties({
+      config: cfg,
+      revenue: shuffled(revenue),
+      tracks: shuffled(tracks),
+      segments: shuffled(segments),
+    });
     expect(resultFingerprint(r1)).toBe(resultFingerprint(r2));
     expect(sumAll(r1)).toBe(r1.poolMinor);
     expect(r1.roundingRemainderMinor).toBe(0n);
@@ -230,19 +321,33 @@ describe('computeInputsHash', () => {
     tracks: [T('t', 1)],
     segments: [S('t', 'A', 1)],
   };
-  it('tartibga bog\'liq emas, cutoff xeshga kirmaydi, kirim o\'zgarsa xesh o\'zgaradi', () => {
+  it("tartibga bog'liq emas, cutoff xeshga kirmaydi, kirim o'zgarsa xesh o'zgaradi", () => {
     const h = computeInputsHash(base);
     expect(h).toMatch(/^[0-9a-f]{64}$/);
-    expect(computeInputsHash({ ...base, revenue: [...base.revenue].reverse(), config: { ...cfg, cutoffAt: 'x' } })).toBe(h);
+    expect(
+      computeInputsHash({
+        ...base,
+        revenue: [...base.revenue].reverse(),
+        config: { ...cfg, cutoffAt: 'x' },
+      }),
+    ).toBe(h);
     expect(computeInputsHash({ ...base, revenue: [rev('r1', 11n), rev('r2', 20n)] })).not.toBe(h);
-    expect(computeInputsHash({ ...base, maxReceivedAt: new Date('2026-12-31T10:00:01Z') })).not.toBe(h);
+    expect(
+      computeInputsHash({ ...base, maxReceivedAt: new Date('2026-12-31T10:00:01Z') }),
+    ).not.toBe(h);
     expect(computeInputsHash({ ...base, config: { ...cfg, minPlaySeconds: 31 } })).not.toBe(h);
   });
 });
 
 describe('daromadni tan olish', () => {
-  it('yillik tarif 12 oyga, yig\'indi aniq, qoldiq birinchi oylarga; yil o\'tishi', () => {
-    const s = sliceRevenue({ startMonth: '2026-11-01', months: 12, grossMinor: 34_900_00n + 7n, feesMinor: 13n, taxesMinor: 0n });
+  it("yillik tarif 12 oyga, yig'indi aniq, qoldiq birinchi oylarga; yil o'tishi", () => {
+    const s = sliceRevenue({
+      startMonth: '2026-11-01',
+      months: 12,
+      grossMinor: 34_900_00n + 7n,
+      feesMinor: 13n,
+      taxesMinor: 0n,
+    });
     expect(s).toHaveLength(12);
     expect(s[0].periodMonth).toBe('2026-11-01');
     expect(s[2].periodMonth).toBe('2027-01-01');
@@ -262,7 +367,7 @@ describe('daromadni tan olish', () => {
 });
 
 describe('playWindowsFor (kechikkan hodisalar)', () => {
-  it('o\'z oyi + oldingi yopilgan oydan kechikib kelganlar', () => {
+  it("o'z oyi + oldingi yopilgan oydan kechikib kelganlar", () => {
     const periods = [
       { month: '2026-10-01', closedAt: new Date('2026-11-05T00:00:00Z') },
       { month: '2026-11-01', closedAt: new Date('2026-12-05T00:00:00Z') },
@@ -280,7 +385,7 @@ describe('playWindowsFor (kechikkan hodisalar)', () => {
     expect(nov[1]).toMatchObject({ month: '2026-10-01', late: true });
     expect(nov[1].receivedAfter?.toISOString()).toBe('2026-11-05T00:00:00.000Z');
   });
-  it('oraliq oy yopilmagan bo\'lsa eski oy hodisalari shu oraliq oyga tushadi', () => {
+  it("oraliq oy yopilmagan bo'lsa eski oy hodisalari shu oraliq oyga tushadi", () => {
     const periods = [{ month: '2026-10-01', closedAt: new Date('2026-11-05T00:00:00Z') }];
     expect(playWindowsFor('2026-12-01', periods).map((x) => x.month)).toEqual(['2026-12-01']);
   });

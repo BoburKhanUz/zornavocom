@@ -2,7 +2,12 @@ import type { TFunction } from 'i18next';
 import type { LoginResult, OtpRequestResult } from '@/auth/flows';
 import { apiErrorText } from '@/i18n';
 
-export function loginErrorMessage(t: TFunction, r: Exclude<LoginResult, { kind: 'ok' | 'mfa_required' }> | Extract<OtpRequestResult, { kind: 'rate_limited' | 'error' }>): string {
+export function loginErrorMessage(
+  t: TFunction,
+  r:
+    | Exclude<LoginResult, { kind: 'ok' | 'mfa_required' }>
+    | Extract<OtpRequestResult, { kind: 'rate_limited' | 'error' }>,
+): string {
   switch (r.kind) {
     case 'invalid_code':
       return t('auth.otpInvalid');

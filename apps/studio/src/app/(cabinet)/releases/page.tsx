@@ -5,7 +5,21 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, BarChart3, Disc3, ExternalLink, Pencil, Plus } from 'lucide-react';
 import { CONTENT_STATUSES, RELEASE_TYPES, type ReleaseSummary } from '@zornavo/shared';
-import { Avatar, Button, Callout, DataTable, DefinitionList, EmptyState, PageHeader, Sheet, StatusBadge, formatCompact, formatDate, formatDateTime, type Column } from '@zornavo/panel-ui';
+import {
+  Avatar,
+  Button,
+  Callout,
+  DataTable,
+  DefinitionList,
+  EmptyState,
+  PageHeader,
+  Sheet,
+  StatusBadge,
+  formatCompact,
+  formatDate,
+  formatDateTime,
+  type Column,
+} from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
@@ -22,13 +36,20 @@ function ReleasesInner() {
   const labelId = ctx.label?.id;
   // Leybl kabineti faqat o'z relizlarini ko'rsatadi (API ham cheklaydi — bu qo'shimcha himoya). Barqaror funksiya:
   // har renderda qayta filtrlanib yangi massiv bo'lmasin.
-  const select = useCallback((rows: ReleaseSummary[]) => (mode === 'label' && labelId ? rows.filter((r) => labelOwnsRelease(labelId, r)) : rows), [mode, labelId]);
+  const select = useCallback(
+    (rows: ReleaseSummary[]) =>
+      mode === 'label' && labelId ? rows.filter((r) => labelOwnsRelease(labelId, r)) : rows,
+    [mode, labelId],
+  );
   const q = useQuery({ queryKey: ['releases', mode], queryFn: () => api.releases(mode), select });
   // Keshdagi (eskirgan) ro'yxat ko'rsatilib, qayta yuklangach tartib o'zgarib qatorlar kursor ostida siljimasin:
   // sahifa ochilgandagi birinchi yangilash tugaguncha skeleton.
   const settling = isListSettling(q);
   const labels = mode === 'artist' ? (ctx.artist?.labels ?? []) : [];
-  const canEdit = (r: ReleaseSummary) => (mode === 'artist' ? can('release.upload', r.labelId ?? undefined) : can('release.uploadOnBehalf'));
+  const canEdit = (r: ReleaseSummary) =>
+    mode === 'artist'
+      ? can('release.upload', r.labelId ?? undefined)
+      : can('release.uploadOnBehalf');
   const [open, setOpen] = useState<ReleaseSummary | null>(null);
   const canUpload = mode === 'artist' ? can('release.upload') : can('release.uploadOnBehalf');
 
@@ -48,18 +69,67 @@ function ReleasesInner() {
           <Avatar name={r.title} square size={40} />
           <div className="min-w-0">
             <p className="truncate font-medium text-fg">{r.title}</p>
-            <p className="truncate text-xs text-fg-subtle">{mode === 'label' ? r.artistName : t(`releaseTypes.${r.type}`)}</p>
+            <p className="truncate text-xs text-fg-subtle">
+              {mode === 'label' ? r.artistName : t(`releaseTypes.${r.type}`)}
+            </p>
           </div>
         </div>
       ),
     },
-    ...(mode === 'label' ? [{ id: 'type', header: t('releases.colType'), cell: (r: ReleaseSummary) => t(`releaseTypes.${r.type}`), sortValue: (r: ReleaseSummary) => r.type }] : []),
-    ...(labels.length ? [{ id: 'publisher', header: t('publisher.column'), cell: (r: ReleaseSummary) => <PublisherBadge labelName={r.labelName} />, sortValue: (r: ReleaseSummary) => r.labelName ?? '' }] : []),
-    { id: 'status', header: t('releases.colStatus'), cell: (r) => <StatusBadge status={r.status} />, sortValue: (r) => r.status },
-    { id: 'date', header: t('releases.colDate'), cell: (r) => formatDate(r.releaseDate, locale), sortValue: (r) => r.releaseDate },
-    { id: 'tracks', header: t('releases.colTracks'), align: 'right', cell: (r) => r.trackCount, sortValue: (r) => r.trackCount, hideOnMobile: true },
-    { id: 'streams', header: t('releases.colStreams'), align: 'right', cell: (r) => (r.streams ? formatCompact(r.streams, locale) : '—'), sortValue: (r) => r.streams },
-    { id: 'updated', header: t('releases.colUpdated'), cell: (r) => formatDate(r.updatedAt, locale), sortValue: (r) => r.updatedAt, hideOnMobile: true },
+    ...(mode === 'label'
+      ? [
+          {
+            id: 'type',
+            header: t('releases.colType'),
+            cell: (r: ReleaseSummary) => t(`releaseTypes.${r.type}`),
+            sortValue: (r: ReleaseSummary) => r.type,
+          },
+        ]
+      : []),
+    ...(labels.length
+      ? [
+          {
+            id: 'publisher',
+            header: t('publisher.column'),
+            cell: (r: ReleaseSummary) => <PublisherBadge labelName={r.labelName} />,
+            sortValue: (r: ReleaseSummary) => r.labelName ?? '',
+          },
+        ]
+      : []),
+    {
+      id: 'status',
+      header: t('releases.colStatus'),
+      cell: (r) => <StatusBadge status={r.status} />,
+      sortValue: (r) => r.status,
+    },
+    {
+      id: 'date',
+      header: t('releases.colDate'),
+      cell: (r) => formatDate(r.releaseDate, locale),
+      sortValue: (r) => r.releaseDate,
+    },
+    {
+      id: 'tracks',
+      header: t('releases.colTracks'),
+      align: 'right',
+      cell: (r) => r.trackCount,
+      sortValue: (r) => r.trackCount,
+      hideOnMobile: true,
+    },
+    {
+      id: 'streams',
+      header: t('releases.colStreams'),
+      align: 'right',
+      cell: (r) => (r.streams ? formatCompact(r.streams, locale) : '—'),
+      sortValue: (r) => r.streams,
+    },
+    {
+      id: 'updated',
+      header: t('releases.colUpdated'),
+      cell: (r) => formatDate(r.updatedAt, locale),
+      sortValue: (r) => r.updatedAt,
+      hideOnMobile: true,
+    },
   ];
 
   return (
@@ -95,10 +165,30 @@ function ReleasesInner() {
         storageKey="studio-releases"
         initialSort={{ id: 'updated', dir: 'desc' }}
         filters={[
-          { id: 'status', label: t('releases.colStatus'), options: CONTENT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })), predicate: (r, v) => r.status === v },
-          { id: 'type', label: t('releases.colType'), options: RELEASE_TYPES.map((s) => ({ value: s, label: t(`releaseTypes.${s}`) })), predicate: (r, v) => r.type === v },
+          {
+            id: 'status',
+            label: t('releases.colStatus'),
+            options: CONTENT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
+            predicate: (r, v) => r.status === v,
+          },
+          {
+            id: 'type',
+            label: t('releases.colType'),
+            options: RELEASE_TYPES.map((s) => ({ value: s, label: t(`releaseTypes.${s}`) })),
+            predicate: (r, v) => r.type === v,
+          },
           ...(labels.length
-            ? [{ id: 'publisher', label: t('publisher.filter'), options: [{ value: 'independent', label: t('publisher.independent') }, ...labels.map((m) => ({ value: m.labelId, label: m.labelName }))], predicate: (r: ReleaseSummary, v: string) => inScope(r, v) }]
+            ? [
+                {
+                  id: 'publisher',
+                  label: t('publisher.filter'),
+                  options: [
+                    { value: 'independent', label: t('publisher.independent') },
+                    ...labels.map((m) => ({ value: m.labelId, label: m.labelName })),
+                  ],
+                  predicate: (r: ReleaseSummary, v: string) => inScope(r, v),
+                },
+              ]
             : []),
         ]}
         onRowClick={setOpen}
@@ -141,7 +231,10 @@ function ReleasesInner() {
               {(open.status === 'draft' || open.status === 'rejected') && canEdit(open) && (
                 <Button asChild>
                   <Link href={`/releases/new?from=${open.id}`}>
-                    <Pencil /> {open.status === 'draft' ? t('releases.continueDraft') : t('releases.fixAndResubmit')}
+                    <Pencil />{' '}
+                    {open.status === 'draft'
+                      ? t('releases.continueDraft')
+                      : t('releases.fixAndResubmit')}
                   </Link>
                 </Button>
               )}
@@ -175,10 +268,16 @@ function ReleasesInner() {
                 { label: t('releases.colType'), value: t(`releaseTypes.${open.type}`) },
                 { label: t('releases.colTracks'), value: open.trackCount },
                 { label: t('releases.colDate'), value: formatDate(open.releaseDate, locale) },
-                { label: t('releases.colStreams'), value: open.streams ? formatCompact(open.streams, locale) : '—' },
+                {
+                  label: t('releases.colStreams'),
+                  value: open.streams ? formatCompact(open.streams, locale) : '—',
+                },
                 { label: t('releases.colUpdated'), value: formatDateTime(open.updatedAt, locale) },
                 { label: t('releases.colArtist'), value: open.artistName },
-                { label: t('publisher.column'), value: <PublisherBadge labelName={open.labelName} /> },
+                {
+                  label: t('publisher.column'),
+                  value: <PublisherBadge labelName={open.labelName} />,
+                },
               ]}
             />
           </div>

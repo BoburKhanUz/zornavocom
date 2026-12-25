@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { DISCOVERY_QUEUE, discoveryJobSchema, SEARCH_INDEX_QUEUE, type DiscoveryJob } from '@zornavo/shared';
+import {
+  DISCOVERY_QUEUE,
+  discoveryJobSchema,
+  SEARCH_INDEX_QUEUE,
+  type DiscoveryJob,
+} from '@zornavo/shared';
 import { ChartsService } from '../charts/charts.service';
 import { NeighboursStore } from '../recommendations/neighbours.store';
 import { RecommendationsService } from '../recommendations/recommendations.service';

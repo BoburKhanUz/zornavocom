@@ -86,15 +86,21 @@ export function createPlayTracker(opts: PlayTrackerOptions): PlayTracker {
   const now = opts.now ?? Date.now;
   let s: ActiveSession | null = null;
 
-  const listened = () => (s ? s.accumulatedMs + (s.playingSince !== null ? Math.max(0, now() - s.playingSince) : 0) : 0);
+  const listened = () =>
+    s ? s.accumulatedMs + (s.playingSince !== null ? Math.max(0, now() - s.playingSince) : 0) : 0;
 
-  function toEvent(session: ActiveSession, reason: PlayEndReason, ms: number): ClientQueuedPlay | null {
+  function toEvent(
+    session: ActiveSession,
+    reason: PlayEndReason,
+    ms: number,
+  ): ClientQueuedPlay | null {
     const st = session.start;
     if (!UUID.test(st.trackId)) return null;
     const durMs = Math.max(0, Math.round(st.durationSec * 1000));
     // Eshitilgan vaqt trek uzunligidan oshmaydi (orqaga o'tkazishlar; server 1.5× dan ortig'ini firibgarlik deb belgilaydi).
     const capped = durMs > 0 ? Math.min(ms, durMs) : ms;
-    const skipped = reason === 'skipped' && !(durMs > 0 && capped >= durMs - PLAY_COMPLETE_SLACK_MS);
+    const skipped =
+      reason === 'skipped' && !(durMs > 0 && capped >= durMs - PLAY_COMPLETE_SLACK_MS);
     return {
       clientEventId: session.clientEventId,
       trackId: st.trackId,
@@ -122,7 +128,14 @@ export function createPlayTracker(opts: PlayTrackerOptions): PlayTracker {
   }
 
   function open(start: PlaySessionStart, playing: boolean) {
-    s = { start, clientEventId: opts.uuid(), startedAt: now(), accumulatedMs: 0, playingSince: playing ? now() : null, lastPositionSec: 0 };
+    s = {
+      start,
+      clientEventId: opts.uuid(),
+      startedAt: now(),
+      accumulatedMs: 0,
+      playingSince: playing ? now() : null,
+      lastPositionSec: 0,
+    };
   }
 
   return {
@@ -137,8 +150,7 @@ export function createPlayTracker(opts: PlayTrackerOptions): PlayTracker {
         s.playingSince = now();
         // Seans pauzada ochilgan bo'lsa — boshlanish vaqti haqiqiy ijro boshlangan payt.
         if (s.accumulatedMs === 0) s.startedAt = s.playingSince;
-      }
-      else if (!playing && s.playingSince !== null) {
+      } else if (!playing && s.playingSince !== null) {
         s.accumulatedMs += Math.max(0, now() - s.playingSince);
         s.playingSince = null;
       }

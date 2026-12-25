@@ -3,5 +3,10 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { PlaylistsController } from './playlists.controller';
 import { PlaylistsService } from './playlists.service';
 
-@Module({ imports: [CatalogModule], controllers: [PlaylistsController], providers: [PlaylistsService], exports: [PlaylistsService] })
+@Module({
+  imports: [CatalogModule],
+  controllers: [PlaylistsController],
+  providers: [PlaylistsService],
+  exports: [PlaylistsService],
+})
 export class PlaylistsModule {}

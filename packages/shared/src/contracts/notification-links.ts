@@ -27,28 +27,36 @@ const ENTITY_KINDS = ['track', 'album', 'artist', 'playlist', 'video'] as const;
 type EntityKind = (typeof ENTITY_KINDS)[number];
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 && v.length <= 2048 ? v : null);
-const isEntityKind = (k: string): k is EntityKind => (ENTITY_KINDS as readonly string[]).includes(k);
+const str = (v: unknown): string | null =>
+  typeof v === 'string' && v.length > 0 && v.length <= 2048 ? v : null;
+const isEntityKind = (k: string): k is EntityKind =>
+  (ENTITY_KINDS as readonly string[]).includes(k);
 
 /** Ichki yo'lni (`/album/<id>` kabi) nishonga aylantirish; noma'lum yo'l — null. */
 export function targetFromPath(path: string): NotificationTarget | null {
   if (!path.startsWith('/') || path.startsWith('//')) return null;
   const clean = path.split(/[?#]/)[0].replace(/\/+$/, '');
   const parts = clean.split('/').filter(Boolean);
-  if (parts.length === 2 && isEntityKind(parts[0]) && SAFE_ID.test(parts[1])) return { kind: parts[0], id: parts[1] };
+  if (parts.length === 2 && isEntityKind(parts[0]) && SAFE_ID.test(parts[1]))
+    return { kind: parts[0], id: parts[1] };
   if (parts.length === 1) {
     const doc = legalDocBySlug(parts[0]);
     if (doc) return { kind: 'legal', slug: doc.slug };
     if (parts[0] === 'premium') return { kind: 'subscription' };
   }
-  if (clean === '/account/subscription' || clean === '/settings/subscription') return { kind: 'subscription' };
+  if (clean === '/account/subscription' || clean === '/settings/subscription')
+    return { kind: 'subscription' };
   if (clean === '/settings/privacy') return { kind: 'privacy' };
   if (clean === '/settings/security') return { kind: 'security' };
-  if (parts[0] === 'support') return { kind: 'support', ticketId: parts[1] && SAFE_ID.test(parts[1]) ? parts[1] : null };
+  if (parts[0] === 'support')
+    return { kind: 'support', ticketId: parts[1] && SAFE_ID.test(parts[1]) ? parts[1] : null };
   return null;
 }
 
-export function notificationTarget(n: { type: NotificationType | string; data: Record<string, unknown> | null | undefined }): NotificationTarget | null {
+export function notificationTarget(n: {
+  type: NotificationType | string;
+  data: Record<string, unknown> | null | undefined;
+}): NotificationTarget | null {
   const d = n.data ?? {};
   for (const key of ['route', 'link', 'deepLink'] as const) {
     const v = str(d[key]);
@@ -68,7 +76,8 @@ export function notificationTarget(n: { type: NotificationType | string; data: R
   }
   const targetType = str(d.targetType);
   const targetId = str(d.targetId);
-  if (targetType && targetId && isEntityKind(targetType) && SAFE_ID.test(targetId)) return { kind: targetType, id: targetId };
+  if (targetType && targetId && isEntityKind(targetType) && SAFE_ID.test(targetId))
+    return { kind: targetType, id: targetId };
   for (const k of ENTITY_KINDS) {
     const id = str(d[`${k}Id`]);
     if (id && SAFE_ID.test(id)) return { kind: k, id };

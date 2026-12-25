@@ -5,7 +5,20 @@
  * StepUpProvider TOTP so'raydi (POST /auth/step-up) va so'rov takrorlanadi. Ruxsatlar API'da tekshiriladi.
  * Mock rejim faqat USE_MOCKS=true bilan va faqat dev/demo build'larda (mock-api.ts).
  */
-import { adminMeSchema, adminUserMfaSchema, mfaRecoveryStatusSchema, recoveryCodesSchema, MFA_RECOVERY_ENDPOINTS, type AdminMe, type AdminUserMfa, type ApprovalRequest, type FourEyesAction, type MfaRecoveryStatus, type PlatformSettings, type StepUpRequest } from '@zornavo/shared';
+import {
+  adminMeSchema,
+  adminUserMfaSchema,
+  mfaRecoveryStatusSchema,
+  recoveryCodesSchema,
+  MFA_RECOVERY_ENDPOINTS,
+  type AdminMe,
+  type AdminUserMfa,
+  type ApprovalRequest,
+  type FourEyesAction,
+  type MfaRecoveryStatus,
+  type PlatformSettings,
+  type StepUpRequest,
+} from '@zornavo/shared';
 import { z } from 'zod';
 import { createApiClient, publicEnv } from '@zornavo/panel-ui';
 import type { resources } from './mock-api';
@@ -33,7 +46,14 @@ export function adminStepUpBody(code: string): StepUpRequest {
   return { method: 'totp', code: code.trim() };
 }
 import { contentApi, isContentResource, type ViewAsData } from './content-api';
-import { approvalEnrolment, fromApiSettings, toApprovalRequest, type OneTimeEnrolment, type SettingChange, type SettingsUpdateResult } from './settings-map';
+import {
+  approvalEnrolment,
+  fromApiSettings,
+  toApprovalRequest,
+  type OneTimeEnrolment,
+  type SettingChange,
+  type SettingsUpdateResult,
+} from './settings-map';
 
 /** POST /auth/mfa/totp/setup javobi (QR uchun otpauthUrl; secret faqat ekranda ko'rsatiladi). */
 export interface TotpSetup {
@@ -47,11 +67,27 @@ export type Resources = { [K in keyof typeof resources]: (typeof resources)[K] }
 export type ResourceKey = keyof Resources;
 export type Row<K extends ResourceKey> = Resources[K][number];
 
-const ID_KEYS: Partial<Record<ResourceKey, string>> = { plans: 'code', promoCodes: 'code', flags: 'key', translations: 'key', ipAllowlist: 'cidr', services: 'name', queues: 'name', sms: 'provider', payees: 'name' };
-export const rowId = <K extends ResourceKey>(k: K, row: Row<K>): string => String((row as Record<string, unknown>)[ID_KEYS[k] ?? 'id']);
+const ID_KEYS: Partial<Record<ResourceKey, string>> = {
+  plans: 'code',
+  promoCodes: 'code',
+  flags: 'key',
+  translations: 'key',
+  ipAllowlist: 'cidr',
+  services: 'name',
+  queues: 'name',
+  sms: 'provider',
+  payees: 'name',
+};
+export const rowId = <K extends ResourceKey>(k: K, row: Row<K>): string =>
+  String((row as Record<string, unknown>)[ID_KEYS[k] ?? 'id']);
 
 export interface AdminApi {
-  login(email: string, password: string, persona?: Persona, captchaToken?: string): Promise<{ mfaToken: string; mfaSetupRequired: boolean }>;
+  login(
+    email: string,
+    password: string,
+    persona?: Persona,
+    captchaToken?: string,
+  ): Promise<{ mfaToken: string; mfaSetupRequired: boolean }>;
   verifyTotp(mfaToken: string, code: string): Promise<AdminMe>;
   /**
    * Xodimning birinchi 2FA omili: admin bergan bir martalik enrolment tokeni bilan. Tasdiqlash sessiyani
@@ -80,7 +116,11 @@ export interface AdminApi {
   /** Domen amali (masalan, 'moderation.decide', 'users.ban'). API: POST /admin/actions/:name */
   action(name: string, payload?: Record<string, unknown>): Promise<{ ok: true }>;
   /** To'rt ko'z: so'rov yaratadi, ikkinchi admin tasdiqlagach kuchga kiradi. */
-  requestApproval(action: FourEyesAction, summary: string, payload?: unknown): Promise<ApprovalRequest>;
+  requestApproval(
+    action: FourEyesAction,
+    summary: string,
+    payload?: unknown,
+  ): Promise<ApprovalRequest>;
   /** Tasdiqlashda `enrolment` — bir martalik xodim 2FA tokeni (faqat shu javobda keladi, saqlanmaydi). */
   decideApproval(id: string, approve: boolean): Promise<ApprovalDecision>;
   /** Moderatsiya: tinglash uchun qisqa muddatli imzolangan havola (faqat haqiqiy API; mock'da yo'q). */
@@ -100,14 +140,16 @@ export function adminHttp(): ReturnType<typeof createApiClient> {
   httpInstance ??= createApiClient({
     baseUrl: publicEnv.apiUrl,
     onUnauthorized: () => {
-      if (typeof window !== 'undefined' && !location.pathname.startsWith('/login')) location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
+      if (typeof window !== 'undefined' && !location.pathname.startsWith('/login'))
+        location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
     },
   });
   return httpInstance;
 }
 
 /** Mock rejimi (faqat dev/demo build'da `USE_MOCKS=true`). Bo'lim modullari bu holatda o'z namuna ma'lumotini qaytaradi. */
-export const isMockMode = (): boolean => process.env.ZORNAVO_MOCKS_COMPILED === 'true' && publicEnv.useMocks;
+export const isMockMode = (): boolean =>
+  process.env.ZORNAVO_MOCKS_COMPILED === 'true' && publicEnv.useMocks;
 
 function realApi(): AdminApi {
   const c = adminHttp();
@@ -116,23 +158,48 @@ function realApi(): AdminApi {
     // Xodim: email + parol (captcha JSON body'da `captchaToken`), so'ng majburiy 2FA (POST /auth/mfa/verify).
     // Sessiya cookie'larda; mfaToken klientda yo'q (API sessiyaga bog'laydi).
     login: async (email, password, _p, captchaToken) => {
-      await c.post('/auth/email/login', { email, password, ...(captchaToken ? { captchaToken } : {}) });
+      await c.post('/auth/email/login', {
+        email,
+        password,
+        ...(captchaToken ? { captchaToken } : {}),
+      });
       return { mfaToken: '', mfaSetupRequired: false };
     },
     verifyTotp: async (_mfaToken, code) => {
       await c.post('/auth/mfa/verify', { code });
       return c.get('/admin/me', { schema: adminMeSchema });
     },
-    totpSetup: (enrolmentToken) => c.post('/auth/mfa/totp/setup', enrolmentToken ? { enrolmentToken } : {}),
-    totpConfirm: (code, enrolmentToken) => c.post('/auth/mfa/totp/confirm', { code, ...(enrolmentToken ? { enrolmentToken } : {}) }),
+    totpSetup: (enrolmentToken) =>
+      c.post('/auth/mfa/totp/setup', enrolmentToken ? { enrolmentToken } : {}),
+    totpConfirm: (code, enrolmentToken) =>
+      c.post('/auth/mfa/totp/confirm', { code, ...(enrolmentToken ? { enrolmentToken } : {}) }),
     stepUpPassword: async (password) => {
       await c.post('/auth/step-up', { method: 'password', password });
     },
     me: () => c.get('/admin/me', { schema: adminMeSchema }),
     recoveryStatus: () => c.get(MFA_RECOVERY_ENDPOINTS.status, { schema: mfaRecoveryStatusSchema }),
-    regenerateRecoveryCodes: async () => (await c.post(MFA_RECOVERY_ENDPOINTS.regenerate, {}, { schema: recoveryCodesSchema.passthrough() })).recoveryCodes,
-    userMfa: async (userId) => (await c.get(`/admin/users/${encodeURIComponent(userId)}`, { schema: z.object({ mfa: adminUserMfaSchema }).passthrough() })).mfa,
-    userSessions: async (userId) => (await c.get(`/admin/users/${encodeURIComponent(userId)}`, { schema: z.object({ sessions: z.array(adminUserSessionSchema.passthrough()) }).passthrough() })).sessions,
+    regenerateRecoveryCodes: async () =>
+      (
+        await c.post(
+          MFA_RECOVERY_ENDPOINTS.regenerate,
+          {},
+          { schema: recoveryCodesSchema.passthrough() },
+        )
+      ).recoveryCodes,
+    userMfa: async (userId) =>
+      (
+        await c.get(`/admin/users/${encodeURIComponent(userId)}`, {
+          schema: z.object({ mfa: adminUserMfaSchema }).passthrough(),
+        })
+      ).mfa,
+    userSessions: async (userId) =>
+      (
+        await c.get(`/admin/users/${encodeURIComponent(userId)}`, {
+          schema: z
+            .object({ sessions: z.array(adminUserSessionSchema.passthrough()) })
+            .passthrough(),
+        })
+      ).sessions,
     logout: () => c.post('/auth/logout'),
     // Sessiyani qayta tasdiqlash; javob { reauthenticatedAt } — token yo'q, hech narsa saqlanmaydi.
     stepUp: async (code) => {
@@ -151,19 +218,43 @@ function realApi(): AdminApi {
       if (isContentResource(k)) return content.list(k) as never;
       return c.get(`/admin/${k}`);
     },
-    update: (k, id, patch) => (isContentResource(k) ? (content.update(k, id, patch as Record<string, unknown>) as never) : c.patch(`/admin/${k}/${encodeURIComponent(id)}`, patch)),
-    create: (k, row) => (isContentResource(k) ? (content.create(k, row as Record<string, unknown>) as never) : c.post(`/admin/${k}`, row)),
-    remove: (k, id) => (isContentResource(k) ? (content.remove(k, id) as never) : c.delete(`/admin/${k}/${encodeURIComponent(id)}`)),
-    action: async (name, payload) => (await content.action(name, payload ?? {})) ?? c.post(`/admin/actions/${name}`, payload ?? {}),
+    update: (k, id, patch) =>
+      isContentResource(k)
+        ? (content.update(k, id, patch as Record<string, unknown>) as never)
+        : c.patch(`/admin/${k}/${encodeURIComponent(id)}`, patch),
+    create: (k, row) =>
+      isContentResource(k)
+        ? (content.create(k, row as Record<string, unknown>) as never)
+        : c.post(`/admin/${k}`, row),
+    remove: (k, id) =>
+      isContentResource(k)
+        ? (content.remove(k, id) as never)
+        : c.delete(`/admin/${k}/${encodeURIComponent(id)}`),
+    action: async (name, payload) =>
+      (await content.action(name, payload ?? {})) ??
+      c.post(`/admin/actions/${name}`, payload ?? {}),
     // To'rt ko'z: POST /admin/approval-requests (202); ikkinchi admin tasdiqlagach API amalni bajaradi.
     requestApproval: async (action, summary, payload) => {
-      const body = { ...((content.approvalPayload(action, payload) as Record<string, unknown> | undefined) ?? {}), reason: summary };
-      return toApprovalRequest(await c.post<Record<string, unknown>>('/admin/approval-requests', { action, payload: body, reason: summary }));
+      const body = {
+        ...((content.approvalPayload(action, payload) as Record<string, unknown> | undefined) ??
+          {}),
+        reason: summary,
+      };
+      return toApprovalRequest(
+        await c.post<Record<string, unknown>>('/admin/approval-requests', {
+          action,
+          payload: body,
+          reason: summary,
+        }),
+      );
     },
     previewUrl: (id) => content.previewUrl(id),
     viewAs: (id, reason) => content.viewAs(id, reason),
     decideApproval: async (id, approve) => {
-      const raw = await c.post<Record<string, unknown>>(`/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, {});
+      const raw = await c.post<Record<string, unknown>>(
+        `/admin/approval-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`,
+        {},
+      );
       const enrolment = approvalEnrolment(raw);
       return { ...toApprovalRequest(raw), ...(enrolment ? { enrolment } : {}) };
     },
@@ -171,15 +262,18 @@ function realApi(): AdminApi {
     updateSettings: async (changes, reason) => {
       const result: SettingsUpdateResult = { applied: [], pending: [], pendingKeys: [] };
       for (const ch of changes) {
-        const r = await c.put<{ key: string; approvalRequired?: boolean; approvalRequest?: Record<string, unknown> }>(
-          `/admin/settings/${encodeURIComponent(ch.key)}`,
-          { value: ch.value, ...(reason ? { reason } : {}) },
-        );
+        const r = await c.put<{
+          key: string;
+          approvalRequired?: boolean;
+          approvalRequest?: Record<string, unknown>;
+        }>(`/admin/settings/${encodeURIComponent(ch.key)}`, {
+          value: ch.value,
+          ...(reason ? { reason } : {}),
+        });
         if (r.approvalRequired && r.approvalRequest) {
           result.pending.push(toApprovalRequest(r.approvalRequest));
           result.pendingKeys.push(ch.key);
-        }
-        else result.applied.push(ch.key);
+        } else result.applied.push(ch.key);
       }
       return result;
     },

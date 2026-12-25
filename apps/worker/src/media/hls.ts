@@ -50,7 +50,8 @@ async function writeKeyInfo(dir: string, key: Buffer, keyUri: string): Promise<s
 async function collect(dir: string, playlist: string): Promise<HlsOutput> {
   const files = (await readdir(dir)).filter((f) => f.endsWith('.ts')).sort();
   const text = await readFile(join(dir, playlist), 'utf8');
-  if (!text.startsWith('#EXTM3U') || !files.length) throw new Error('HLS: playlist yoki segmentlar yaratilmadi');
+  if (!text.startsWith('#EXTM3U') || !files.length)
+    throw new Error('HLS: playlist yoki segmentlar yaratilmadi');
   return { dir, playlist, segments: files };
 }
 
@@ -67,12 +68,39 @@ export async function transcodeAudioHls(
   await run(
     ffmpeg,
     [
-      '-hide_banner', '-nostdin', '-y', ...safeInput(input),
-      '-map', '0:a:0', '-vn', '-sn', '-dn', '-map_metadata', '-1',
-      '-c:a', 'aac', '-b:a', `${r.kbps}k`, '-ar', '44100', '-ac', '2',
-      '-f', 'hls', '-hls_time', String(HLS_SEGMENT_SEC), '-hls_playlist_type', 'vod', '-hls_segment_type', 'mpegts',
-      '-hls_flags', 'independent_segments', '-hls_key_info_file', keyInfo,
-      '-hls_segment_filename', join(outDir, 'seg_%05d.ts'),
+      '-hide_banner',
+      '-nostdin',
+      '-y',
+      ...safeInput(input),
+      '-map',
+      '0:a:0',
+      '-vn',
+      '-sn',
+      '-dn',
+      '-map_metadata',
+      '-1',
+      '-c:a',
+      'aac',
+      '-b:a',
+      `${r.kbps}k`,
+      '-ar',
+      '44100',
+      '-ac',
+      '2',
+      '-f',
+      'hls',
+      '-hls_time',
+      String(HLS_SEGMENT_SEC),
+      '-hls_playlist_type',
+      'vod',
+      '-hls_segment_type',
+      'mpegts',
+      '-hls_flags',
+      'independent_segments',
+      '-hls_key_info_file',
+      keyInfo,
+      '-hls_segment_filename',
+      join(outDir, 'seg_%05d.ts'),
       join(outDir, 'index.m3u8'),
     ],
     { timeoutMs, maxStdoutBytes: 1024 * 1024 },
@@ -81,21 +109,66 @@ export async function transcodeAudioHls(
 }
 
 /** Video → HLS (H.264 main + AAC), qat'iy GOP (segment chegaralari bir xil). Shifrlanmaydi. */
-export async function transcodeVideoHls(ffmpeg: string, input: string, outDir: string, r: VideoRendition, hasAudio: boolean, timeoutMs: number): Promise<HlsOutput> {
+export async function transcodeVideoHls(
+  ffmpeg: string,
+  input: string,
+  outDir: string,
+  r: VideoRendition,
+  hasAudio: boolean,
+  timeoutMs: number,
+): Promise<HlsOutput> {
   const gop = String(HLS_SEGMENT_SEC * 24);
   await run(
     ffmpeg,
     [
-      '-hide_banner', '-nostdin', '-y', ...safeInput(input),
-      '-map', '0:v:0', ...(hasAudio ? ['-map', '0:a:0'] : []), '-sn', '-dn', '-map_metadata', '-1',
-      '-vf', `scale=-2:${r.height}:flags=lanczos,format=yuv420p`,
-      '-c:v', 'libx264', '-preset', 'veryfast', '-profile:v', 'main', '-level', '4.0',
-      '-b:v', `${r.videoKbps}k`, '-maxrate', `${Math.round(r.videoKbps * 1.07)}k`, '-bufsize', `${r.videoKbps * 2}k`,
-      '-g', gop, '-keyint_min', gop, '-sc_threshold', '0', '-r', '24',
+      '-hide_banner',
+      '-nostdin',
+      '-y',
+      ...safeInput(input),
+      '-map',
+      '0:v:0',
+      ...(hasAudio ? ['-map', '0:a:0'] : []),
+      '-sn',
+      '-dn',
+      '-map_metadata',
+      '-1',
+      '-vf',
+      `scale=-2:${r.height}:flags=lanczos,format=yuv420p`,
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-profile:v',
+      'main',
+      '-level',
+      '4.0',
+      '-b:v',
+      `${r.videoKbps}k`,
+      '-maxrate',
+      `${Math.round(r.videoKbps * 1.07)}k`,
+      '-bufsize',
+      `${r.videoKbps * 2}k`,
+      '-g',
+      gop,
+      '-keyint_min',
+      gop,
+      '-sc_threshold',
+      '0',
+      '-r',
+      '24',
       ...(hasAudio ? ['-c:a', 'aac', '-b:a', `${r.audioKbps}k`, '-ar', '44100', '-ac', '2'] : []),
-      '-f', 'hls', '-hls_time', String(HLS_SEGMENT_SEC), '-hls_playlist_type', 'vod', '-hls_segment_type', 'mpegts',
-      '-hls_flags', 'independent_segments',
-      '-hls_segment_filename', join(outDir, 'seg_%05d.ts'),
+      '-f',
+      'hls',
+      '-hls_time',
+      String(HLS_SEGMENT_SEC),
+      '-hls_playlist_type',
+      'vod',
+      '-hls_segment_type',
+      'mpegts',
+      '-hls_flags',
+      'independent_segments',
+      '-hls_segment_filename',
+      join(outDir, 'seg_%05d.ts'),
       join(outDir, 'index.m3u8'),
     ],
     { timeoutMs, maxStdoutBytes: 1024 * 1024 },
@@ -104,10 +177,14 @@ export async function transcodeVideoHls(ffmpeg: string, input: string, outDir: s
 }
 
 /** Video master playlist (renditionlar nisbiy yo'l bilan). */
-export function videoMasterPlaylist(items: { quality: string; height: number; width: number; bandwidth: number }[]): string {
+export function videoMasterPlaylist(
+  items: { quality: string; height: number; width: number; bandwidth: number }[],
+): string {
   const lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-INDEPENDENT-SEGMENTS'];
   for (const it of items) {
-    lines.push(`#EXT-X-STREAM-INF:BANDWIDTH=${it.bandwidth},RESOLUTION=${it.width}x${it.height},CODECS="avc1.4d4028,mp4a.40.2"`);
+    lines.push(
+      `#EXT-X-STREAM-INF:BANDWIDTH=${it.bandwidth},RESOLUTION=${it.width}x${it.height},CODECS="avc1.4d4028,mp4a.40.2"`,
+    );
     lines.push(`${it.quality}/index.m3u8`);
   }
   return `${lines.join('\n')}\n`;

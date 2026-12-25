@@ -18,14 +18,21 @@ export class TurnstileService implements OnModuleInit {
 
   /** Maxfiy kalit: seyf (`security.turnstile`) > env (TURNSTILE_SECRET_KEY). */
   private secret(): string {
-    return (this.integrations ? this.integrations.peek('security.turnstile').secretKey : this.config.get('TURNSTILE_SECRET_KEY')) ?? '';
+    return (
+      (this.integrations
+        ? this.integrations.peek('security.turnstile').secretKey
+        : this.config.get('TURNSTILE_SECRET_KEY')) ?? ''
+    );
   }
 
   /** Productionda captcha o'chiq bo'lsa — ishga tushishda ogohlantirish va `zornavo_turnstile_enabled 0` metrikasi. */
   onModuleInit(): void {
     this.metrics?.turnstileEnabled.set(this.enabled ? 1 : 0);
     if (!this.enabled && this.config.isProduction) {
-      this.logger.warn({ alert: 'turnstile_disabled' }, 'ALERT: TURNSTILE_SECRET_KEY berilmagan — productionda captcha o\'chiq (OTP/kirish suiiste\'moliga ochiq)');
+      this.logger.warn(
+        { alert: 'turnstile_disabled' },
+        "ALERT: TURNSTILE_SECRET_KEY berilmagan — productionda captcha o'chiq (OTP/kirish suiiste'moliga ochiq)",
+      );
     }
   }
 
@@ -34,7 +41,9 @@ export class TurnstileService implements OnModuleInit {
   }
 
   async verify(token: string | undefined, ip: string | null): Promise<boolean> {
-    const secret = this.integrations ? ((await this.integrations.get('security.turnstile')).secretKey ?? '') : this.secret();
+    const secret = this.integrations
+      ? ((await this.integrations.get('security.turnstile')).secretKey ?? '')
+      : this.secret();
     if (!secret) return true;
     if (!token) return false;
     try {

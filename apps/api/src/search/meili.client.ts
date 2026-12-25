@@ -30,7 +30,10 @@ export interface MeiliIndexSettings {
   rankingRules?: string[];
   displayedAttributes?: string[];
   synonyms?: Record<string, string[]>;
-  typoTolerance?: { enabled?: boolean; minWordSizeForTypos?: { oneTypo?: number; twoTypos?: number } };
+  typoTolerance?: {
+    enabled?: boolean;
+    minWordSizeForTypos?: { oneTypo?: number; twoTypos?: number };
+  };
   pagination?: { maxTotalHits?: number };
 }
 
@@ -70,7 +73,12 @@ export class MeiliClient {
     return `${this.prefix}${name}`;
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeoutMs): Promise<T> {
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    timeoutMs = this.timeoutMs,
+  ): Promise<T> {
     if (!this.enabled) throw new MeiliError('Meilisearch sozlanmagan');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -85,7 +93,11 @@ export class MeiliClient {
         signal: ctrl.signal,
       });
       const text = await res.text();
-      if (!res.ok) throw new MeiliError(`Meilisearch ${method} ${path}: ${res.status} ${text.slice(0, 300)}`, res.status);
+      if (!res.ok)
+        throw new MeiliError(
+          `Meilisearch ${method} ${path}: ${res.status} ${text.slice(0, 300)}`,
+          res.status,
+        );
       return (text ? JSON.parse(text) : {}) as T;
     } catch (err) {
       if (err instanceof MeiliError) throw err;
@@ -98,7 +110,12 @@ export class MeiliClient {
   async health(): Promise<boolean> {
     if (!this.enabled) return false;
     try {
-      const r = await this.request<{ status: string }>('GET', '/health', undefined, Math.min(this.timeoutMs, 1000));
+      const r = await this.request<{ status: string }>(
+        'GET',
+        '/health',
+        undefined,
+        Math.min(this.timeoutMs, 1000),
+      );
       return r.status === 'available';
     } catch {
       return false;
@@ -109,9 +126,17 @@ export class MeiliClient {
   async waitForTask(taskUid: number, timeoutMs = 60_000): Promise<void> {
     const until = Date.now() + timeoutMs;
     for (;;) {
-      const t = await this.request<{ status: string; error?: { message?: string } }>('GET', `/tasks/${taskUid}`, undefined, 10_000);
+      const t = await this.request<{ status: string; error?: { message?: string } }>(
+        'GET',
+        `/tasks/${taskUid}`,
+        undefined,
+        10_000,
+      );
       if (t.status === 'succeeded') return;
-      if (t.status === 'failed' || t.status === 'canceled') throw new MeiliError(`Meilisearch vazifa ${taskUid}: ${t.status} ${t.error?.message ?? ''}`);
+      if (t.status === 'failed' || t.status === 'canceled')
+        throw new MeiliError(
+          `Meilisearch vazifa ${taskUid}: ${t.status} ${t.error?.message ?? ''}`,
+        );
       if (Date.now() > until) throw new MeiliError(`Meilisearch vazifa ${taskUid}: vaqt tugadi`);
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -122,7 +147,12 @@ export class MeiliClient {
       await this.request('GET', `/indexes/${uid}`, undefined, 10_000);
     } catch (err) {
       if (err instanceof MeiliError && err.status === 404) {
-        const t = await this.request<{ taskUid: number }>('POST', '/indexes', { uid, primaryKey: 'id' }, 10_000);
+        const t = await this.request<{ taskUid: number }>(
+          'POST',
+          '/indexes',
+          { uid, primaryKey: 'id' },
+          10_000,
+        );
         await this.waitForTask(t.taskUid);
         return;
       }
@@ -131,28 +161,53 @@ export class MeiliClient {
   }
 
   async updateSettings(uid: string, settings: MeiliIndexSettings): Promise<number> {
-    const t = await this.request<{ taskUid: number }>('PATCH', `/indexes/${uid}/settings`, settings, 10_000);
+    const t = await this.request<{ taskUid: number }>(
+      'PATCH',
+      `/indexes/${uid}/settings`,
+      settings,
+      10_000,
+    );
     return t.taskUid;
   }
 
   async addDocuments(uid: string, docs: object[]): Promise<number> {
-    const t = await this.request<{ taskUid: number }>('POST', `/indexes/${uid}/documents?primaryKey=id`, docs, 30_000);
+    const t = await this.request<{ taskUid: number }>(
+      'POST',
+      `/indexes/${uid}/documents?primaryKey=id`,
+      docs,
+      30_000,
+    );
     return t.taskUid;
   }
 
   async deleteDocuments(uid: string, ids: string[]): Promise<number> {
-    const t = await this.request<{ taskUid: number }>('POST', `/indexes/${uid}/documents/delete-batch`, ids, 10_000);
+    const t = await this.request<{ taskUid: number }>(
+      'POST',
+      `/indexes/${uid}/documents/delete-batch`,
+      ids,
+      10_000,
+    );
     return t.taskUid;
   }
 
   async deleteAllDocuments(uid: string): Promise<number> {
-    const t = await this.request<{ taskUid: number }>('DELETE', `/indexes/${uid}/documents`, undefined, 10_000);
+    const t = await this.request<{ taskUid: number }>(
+      'DELETE',
+      `/indexes/${uid}/documents`,
+      undefined,
+      10_000,
+    );
     return t.taskUid;
   }
 
   /** Indeks almashtirish (to'liq reindeks: vaqtinchalik indeksga yozib, atomik almashtirish). */
   async swapIndexes(a: string, b: string): Promise<number> {
-    const t = await this.request<{ taskUid: number }>('POST', '/swap-indexes', [{ indexes: [a, b] }], 10_000);
+    const t = await this.request<{ taskUid: number }>(
+      'POST',
+      '/swap-indexes',
+      [{ indexes: [a, b] }],
+      10_000,
+    );
     return t.taskUid;
   }
 
@@ -160,7 +215,9 @@ export class MeiliClient {
   async deleteIndex(uid: string): Promise<void> {
     let task: number;
     try {
-      task = (await this.request<{ taskUid: number }>('DELETE', `/indexes/${uid}`, undefined, 10_000)).taskUid;
+      task = (
+        await this.request<{ taskUid: number }>('DELETE', `/indexes/${uid}`, undefined, 10_000)
+      ).taskUid;
     } catch (err) {
       if (err instanceof MeiliError && err.status === 404) return;
       throw err;
@@ -172,12 +229,19 @@ export class MeiliClient {
     }
   }
 
-  async multiSearch(queries: (MeiliSearchParams & { indexUid: string })[]): Promise<MeiliSearchResponse[]> {
-    const r = await this.request<{ results: MeiliSearchResponse[] }>('POST', '/multi-search', { queries });
+  async multiSearch(
+    queries: (MeiliSearchParams & { indexUid: string })[],
+  ): Promise<MeiliSearchResponse[]> {
+    const r = await this.request<{ results: MeiliSearchResponse[] }>('POST', '/multi-search', {
+      queries,
+    });
     return r.results;
   }
 
   logFailure(err: unknown, what: string): void {
-    this.logger.warn({ err: (err as Error).message }, `Meilisearch xatosi (${what}) — pg_trgm zaxirasi ishlatiladi`);
+    this.logger.warn(
+      { err: (err as Error).message },
+      `Meilisearch xatosi (${what}) — pg_trgm zaxirasi ishlatiladi`,
+    );
   }
 }

@@ -32,7 +32,10 @@ async function nestedInteractive(page: Page): Promise<string[]> {
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll(sel))) {
       const parent = el.parentElement?.closest('button, a[href], [role="button"]');
-      if (parent) out.push(`${parent.tagName.toLowerCase()}>${el.tagName.toLowerCase()}: ${parent.outerHTML.replace(/\s+/g, ' ').slice(0, 160)}`);
+      if (parent)
+        out.push(
+          `${parent.tagName.toLowerCase()}>${el.tagName.toLowerCase()}: ${parent.outerHTML.replace(/\s+/g, ' ').slice(0, 160)}`,
+        );
     }
     return [...new Set(out)].slice(0, 5);
   });
@@ -41,34 +44,52 @@ async function nestedInteractive(page: Page): Promise<string[]> {
 async function audit(page: Page, name: string): Promise<string[]> {
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
   const nested = (await nestedInteractive(page)).map((n) => `${name}: [nested-interactive] ${n}`);
-  const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const res = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
   const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  if (process.env.A11Y_SHOTS) await page.screenshot({ path: `${process.env.A11Y_SHOTS}/web-a11y-${name}.png` });
-  return nested.concat(bad.map(
-    (v) =>
-      `${name}: [${v.impact}] ${v.id} (${v.nodes.length}) — ${v.nodes
-        .slice(0, 4)
-        .map((n) => `${n.target.join(' ')} ${n.html.replace(/\s+/g, ' ').slice(0, 160)}`)
-        .join(' | ')}`,
-  ));
+  if (process.env.A11Y_SHOTS)
+    await page.screenshot({ path: `${process.env.A11Y_SHOTS}/web-a11y-${name}.png` });
+  return nested.concat(
+    bad.map(
+      (v) =>
+        `${name}: [${v.impact}] ${v.id} (${v.nodes.length}) — ${v.nodes
+          .slice(0, 4)
+          .map((n) => `${n.target.join(' ')} ${n.html.replace(/\s+/g, ' ').slice(0, 160)}`)
+          .join(' | ')}`,
+    ),
+  );
 }
 
 async function login(page: Page) {
   await page.goto('/login');
   await page.getByPlaceholder(/90 123 45 67/).fill('901234567');
-  await page.getByRole('button', { name: /kod|Kod/ }).first().click();
+  await page
+    .getByRole('button', { name: /kod|Kod/ })
+    .first()
+    .click();
   await page.locator('input[autocomplete="one-time-code"]').first().fill('123456');
   await expect(page).not.toHaveURL(/\/login/, { timeout: 60_000 });
 }
 
 /** Bosh sahifadan birinchi havola (mock id'larni qattiq yozmaslik uchun). */
 async function firstHref(page: Page, prefix: string): Promise<string | null> {
-  const href = await page.locator(`a[href^="${prefix}"]`).first().getAttribute('href').catch(() => null);
+  const href = await page
+    .locator(`a[href^="${prefix}"]`)
+    .first()
+    .getAttribute('href')
+    .catch(() => null);
   return href;
 }
 
 /** Sahifani ochib tekshiradi (soft: bitta sahifadagi xato qolganlarini to'xtatmaydi). */
-async function check(page: Page, log: string[], name: string, path: string | null, before?: () => Promise<void>) {
+async function check(
+  page: Page,
+  log: string[],
+  name: string,
+  path: string | null,
+  before?: () => Promise<void>,
+) {
   if (!path) {
     console.log(`--- ${name}: havola topilmadi, o'tkazildi`);
     return;
@@ -86,9 +107,13 @@ async function check(page: Page, log: string[], name: string, path: string | nul
   });
 }
 
-test('asosiy sahifalar: konsol toza, axe serious/critical yo\'q', async ({ browser }) => {
+test("asosiy sahifalar: konsol toza, axe serious/critical yo'q", async ({ browser }) => {
   test.setTimeout(900_000);
-  const ctx = await browser.newContext({ locale: 'uz-UZ', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({
+    locale: 'uz-UZ',
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+  });
   const page = await ctx.newPage();
   const log: string[] = [];
   watchConsole(page, log);
@@ -119,9 +144,14 @@ test('asosiy sahifalar: konsol toza, axe serious/critical yo\'q', async ({ brows
   ] as const) {
     await check(page, log, name, path);
   }
-  for (const name of ['album', 'artist', 'playlist', 'track', 'video'] as const) await check(page, log, name, links[name] ?? null);
+  for (const name of ['album', 'artist', 'playlist', 'track', 'video'] as const)
+    await check(page, log, name, links[name] ?? null);
   await check(page, log, 'album-playing', links.album ?? null, async () => {
-    await page.locator('main [role="listitem"]').first().dblclick().catch(() => undefined);
+    await page
+      .locator('main [role="listitem"]')
+      .first()
+      .dblclick()
+      .catch(() => undefined);
     await page.waitForTimeout(1500);
   });
   // Ochiladigan qatlamlar: trek konteks menyusi, qidiruv palitrasi, navbat paneli, to'liq ekran pleyer.
@@ -137,18 +167,31 @@ test('asosiy sahifalar: konsol toza, axe serious/critical yo\'q', async ({ brows
   });
   await check(page, log, 'queue', links.album ?? null, async () => {
     await page.locator('main [role="listitem"]').first().dblclick();
-    await page.getByRole('button', { name: /Navbat/i }).first().click();
+    await page
+      .getByRole('button', { name: /Navbat/i })
+      .first()
+      .click();
     await page.waitForTimeout(800);
   });
   await check(page, log, 'full-player', links.album ?? null, async () => {
     await page.locator('main [role="listitem"]').first().dblclick();
-    await page.getByRole('button', { name: /To['ʻ]liq ekran|Pleyerni ochish|Kengaytirish/i }).first().click().catch(() => undefined);
+    await page
+      .getByRole('button', { name: /To['ʻ]liq ekran|Pleyerni ochish|Kengaytirish/i })
+      .first()
+      .click()
+      .catch(() => undefined);
     await page.waitForTimeout(800);
   });
   await ctx.close();
 
   // Mobil kenglik (390): boshqa joylashuv (pastki navigatsiya, mini pleyer).
-  const m = await browser.newContext({ locale: 'uz-UZ', viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const m = await browser.newContext({
+    locale: 'uz-UZ',
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    hasTouch: true,
+    isMobile: true,
+  });
   const mp = await m.newPage();
   const mlog: string[] = [];
   watchConsole(mp, mlog);

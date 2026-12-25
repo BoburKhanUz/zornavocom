@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -24,7 +36,12 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodResponse, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import type { AuthUser } from '../../common/security/auth-user';
 import { StudioMfaGuard } from '../common/studio-mfa.guard';
@@ -58,8 +75,18 @@ export class StudioLabelsController {
   @Patch('label')
   @ApiZodBody(labelProfileUpdateSchema)
   @ApiZodResponse(labelProfileSchema)
-  async updateProfile(@CurrentUser() user: AuthUser, @ZodQuery(studioScopeQuerySchema) q: Scope, @ZodBody(labelProfileUpdateSchema) body: z.infer<typeof labelProfileUpdateSchema>, @Req() req: FastifyRequest) {
-    return this.labels.updateProfile(user, await this.scope.labelId(user, q.labelId, 'viewer'), body, req);
+  async updateProfile(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @ZodBody(labelProfileUpdateSchema) body: z.infer<typeof labelProfileUpdateSchema>,
+    @Req() req: FastifyRequest,
+  ) {
+    return this.labels.updateProfile(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      body,
+      req,
+    );
   }
 
   // ---------- Roster ----------
@@ -75,8 +102,18 @@ export class StudioLabelsController {
   @HttpCode(201)
   @ApiZodBody(labelArtistInviteSchema)
   @ApiZodResponse(labelInviteResultSchema)
-  async inviteArtist(@CurrentUser() user: AuthUser, @ZodQuery(studioScopeQuerySchema) q: Scope, @ZodBody(labelArtistInviteSchema) body: LabelArtistInvite, @Req() req: FastifyRequest) {
-    return this.labels.inviteArtist(user, await this.scope.labelId(user, q.labelId, 'viewer'), body, req);
+  async inviteArtist(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @ZodBody(labelArtistInviteSchema) body: LabelArtistInvite,
+    @Req() req: FastifyRequest,
+  ) {
+    return this.labels.inviteArtist(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      body,
+      req,
+    );
   }
 
   @Patch('label/artists/:artistId')
@@ -89,13 +126,29 @@ export class StudioLabelsController {
     @ZodBody(permissionsBody) body: z.infer<typeof permissionsBody>,
     @Req() req: FastifyRequest,
   ) {
-    return this.labels.updateArtistPermissions(user, await this.scope.labelId(user, q.labelId, 'viewer'), artistId, body.permissions, req);
+    return this.labels.updateArtistPermissions(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      artistId,
+      body.permissions,
+      req,
+    );
   }
 
   @Delete('label/artists/:artistId')
   @HttpCode(204)
-  async removeArtist(@CurrentUser() user: AuthUser, @ZodQuery(studioScopeQuerySchema) q: Scope, @Param('artistId', uuidPipe()) artistId: string, @Req() req: FastifyRequest) {
-    await this.labels.removeArtist(user, await this.scope.labelId(user, q.labelId, 'viewer'), artistId, req);
+  async removeArtist(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @Param('artistId', uuidPipe()) artistId: string,
+    @Req() req: FastifyRequest,
+  ) {
+    await this.labels.removeArtist(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      artistId,
+      req,
+    );
   }
 
   @Get('label/invitations')
@@ -106,8 +159,18 @@ export class StudioLabelsController {
 
   @Delete('label/invitations/:id')
   @HttpCode(204)
-  async revoke(@CurrentUser() user: AuthUser, @ZodQuery(studioScopeQuerySchema) q: Scope, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
-    await this.labels.revokeInvitation(user, await this.scope.labelId(user, q.labelId, 'viewer'), id, req);
+  async revoke(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
+    await this.labels.revokeInvitation(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      id,
+      req,
+    );
   }
 
   // ---------- Xodimlar ----------
@@ -123,8 +186,18 @@ export class StudioLabelsController {
   @HttpCode(201)
   @ApiZodBody(labelMemberInviteSchema)
   @ApiZodResponse(labelTeamMemberSchema)
-  async inviteMember(@CurrentUser() user: AuthUser, @ZodQuery(studioScopeQuerySchema) q: Scope, @ZodBody(labelMemberInviteSchema) body: LabelMemberInvite, @Req() req: FastifyRequest) {
-    return this.labels.inviteMember(user, await this.scope.labelId(user, q.labelId, 'viewer'), body, req);
+  async inviteMember(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @ZodBody(labelMemberInviteSchema) body: LabelMemberInvite,
+    @Req() req: FastifyRequest,
+  ) {
+    return this.labels.inviteMember(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      body,
+      req,
+    );
   }
 
   /** Rolni o'zgartirish — qayta tasdiqlash (step-up) talab qilinadi. */
@@ -139,14 +212,30 @@ export class StudioLabelsController {
     @ZodBody(roleBody) body: z.infer<typeof roleBody>,
     @Req() req: FastifyRequest,
   ) {
-    return this.labels.updateMemberRole(user, await this.scope.labelId(user, q.labelId, 'viewer'), userId, body.role, req);
+    return this.labels.updateMemberRole(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      userId,
+      body.role,
+      req,
+    );
   }
 
   @StepUp()
   @Delete('label/team/:userId')
   @HttpCode(204)
-  async removeMember(@CurrentUser() user: AuthUser, @ZodQuery(studioScopeQuerySchema) q: Scope, @Param('userId', uuidPipe()) userId: string, @Req() req: FastifyRequest) {
-    await this.labels.removeMember(user, await this.scope.labelId(user, q.labelId, 'viewer'), userId, req);
+  async removeMember(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @Param('userId', uuidPipe()) userId: string,
+    @Req() req: FastifyRequest,
+  ) {
+    await this.labels.removeMember(
+      user,
+      await this.scope.labelId(user, q.labelId, 'viewer'),
+      userId,
+      req,
+    );
   }
 
   // ---------- Menga kelgan takliflar ----------
@@ -163,7 +252,10 @@ export class StudioLabelsController {
   @HttpCode(200)
   @ApiZodBody(invitationTokenPreviewSchema)
   @ApiZodResponse(myInvitationSchema)
-  previewToken(@CurrentUser() user: AuthUser, @ZodBody(invitationTokenPreviewSchema) body: z.infer<typeof invitationTokenPreviewSchema>) {
+  previewToken(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(invitationTokenPreviewSchema) body: z.infer<typeof invitationTokenPreviewSchema>,
+  ) {
     return this.labels.previewToken(user, body.token);
   }
 
@@ -172,7 +264,11 @@ export class StudioLabelsController {
   @HttpCode(200)
   @ApiZodBody(invitationTokenAcceptSchema)
   @ApiZodResponse(myInvitationSchema)
-  acceptToken(@CurrentUser() user: AuthUser, @ZodBody(invitationTokenAcceptSchema) body: z.infer<typeof invitationTokenAcceptSchema>, @Req() req: FastifyRequest) {
+  acceptToken(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(invitationTokenAcceptSchema) body: z.infer<typeof invitationTokenAcceptSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.labels.respond(user, { token: body.token }, true, body.artistId, req);
   }
 
@@ -180,14 +276,24 @@ export class StudioLabelsController {
   @HttpCode(200)
   @ApiZodBody(invitationAcceptSchema)
   @ApiZodResponse(myInvitationSchema)
-  accept(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Body(new ZodValidationPipe(invitationAcceptSchema.default({}))) body: z.infer<typeof invitationAcceptSchema>, @Req() req: FastifyRequest) {
+  accept(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Body(new ZodValidationPipe(invitationAcceptSchema.default({})))
+    body: z.infer<typeof invitationAcceptSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.labels.respond(user, { id }, true, body.artistId, req);
   }
 
   @Post('invitations/:id/decline')
   @HttpCode(200)
   @ApiZodResponse(myInvitationSchema)
-  decline(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  decline(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.labels.respond(user, { id }, false, undefined, req);
   }
 
@@ -201,21 +307,39 @@ export class StudioLabelsController {
   @Post('artist/invitations/:id/accept')
   @HttpCode(200)
   @ApiZodResponse(labelInvitationSchema)
-  async artistAccept(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  async artistAccept(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.labels.toArtistDto(await this.labels.respond(user, { id }, true, undefined, req));
   }
 
   @Post('artist/invitations/:id/decline')
   @HttpCode(200)
   @ApiZodResponse(labelInvitationSchema)
-  async artistDecline(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  async artistDecline(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.labels.toArtistDto(await this.labels.respond(user, { id }, false, undefined, req));
   }
 
   /** Artist leybldan chiqadi. */
   @Delete('artist/labels/:labelId')
   @HttpCode(204)
-  async leave(@CurrentUser() user: AuthUser, @ZodQuery(studioScopeQuerySchema) q: Scope, @Param('labelId', uuidPipe()) labelId: string, @Req() req: FastifyRequest) {
-    await this.labels.leaveLabel(user, await this.scope.artistId(user, q.artistId, 'manage_members'), labelId, req);
+  async leave(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @Param('labelId', uuidPipe()) labelId: string,
+    @Req() req: FastifyRequest,
+  ) {
+    await this.labels.leaveLabel(
+      user,
+      await this.scope.artistId(user, q.artistId, 'manage_members'),
+      labelId,
+      req,
+    );
   }
 }

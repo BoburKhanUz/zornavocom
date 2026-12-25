@@ -35,7 +35,12 @@ export class DiscoveryCacheService {
 
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
-  async wrap<T>(name: string, tags: readonly string[], ttlSec: number, compute: () => Promise<T>): Promise<T> {
+  async wrap<T>(
+    name: string,
+    tags: readonly string[],
+    ttlSec: number,
+    compute: () => Promise<T>,
+  ): Promise<T> {
     let key: string | null = null;
     try {
       const versions = tags.length ? await this.redis.mget(...tags.map((t) => TAG_PREFIX + t)) : [];
@@ -47,7 +52,7 @@ export class DiscoveryCacheService {
       const hit = await this.redis.get(key);
       if (hit !== null) return JSON.parse(hit) as T;
     } catch (err) {
-      this.logger.debug({ err }, 'Kesh o\'qilmadi');
+      this.logger.debug({ err }, "Kesh o'qilmadi");
       key = null;
     }
     const flightKey = key ?? `nokey:${name}`;
@@ -55,7 +60,8 @@ export class DiscoveryCacheService {
     if (pending) return pending as Promise<T>;
     const run = (async () => {
       const value = await compute();
-      if (key) await this.redis.set(key, JSON.stringify(value), 'EX', ttlSec).catch(() => undefined);
+      if (key)
+        await this.redis.set(key, JSON.stringify(value), 'EX', ttlSec).catch(() => undefined);
       return value;
     })();
     this.inflight.set(flightKey, run);
@@ -72,6 +78,10 @@ export class DiscoveryCacheService {
     const version = `${Date.now().toString(36)}.${randomBytes(4).toString('hex')}`;
     const pipe = this.redis.pipeline();
     for (const t of new Set(tags)) pipe.set(TAG_PREFIX + t, version, 'EX', TAG_TTL_SEC);
-    await pipe.exec().catch((err) => this.logger.warn({ err, tags: tags.slice(0, 20) }, 'Kesh invalidatsiyasi bajarilmadi'));
+    await pipe
+      .exec()
+      .catch((err) =>
+        this.logger.warn({ err, tags: tags.slice(0, 20) }, 'Kesh invalidatsiyasi bajarilmadi'),
+      );
   }
 }

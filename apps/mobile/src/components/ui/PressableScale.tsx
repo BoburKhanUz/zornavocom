@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -12,7 +18,14 @@ export interface PressableScaleProps extends Omit<PressableProps, 'style' | 'chi
 }
 
 /** Bosilganda yengil kichrayadigan tugma (reduce motion yoqilsa faqat shaffoflik o'zgaradi). */
-export function PressableScale({ style, children, scaleTo = 0.96, onPressIn, onPressOut, ...rest }: PressableScaleProps) {
+export function PressableScale({
+  style,
+  children,
+  scaleTo = 0.96,
+  onPressIn,
+  onPressOut,
+  ...rest
+}: PressableScaleProps) {
   const reduce = useReducedMotion();
   const pressed = useSharedValue(0);
   const animated = useAnimatedStyle(() => ({

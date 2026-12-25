@@ -147,7 +147,15 @@ export class HtmlAudioEngine implements AudioEngineLike {
     a.preload = 'auto';
     a.crossOrigin = 'anonymous';
     a.setAttribute('data-zornavo-player', '');
-    const deck: Deck = { audio: a, hls: null, url: null, gainDb: null, keyToken: null, fade: 1, node: null };
+    const deck: Deck = {
+      audio: a,
+      hls: null,
+      url: null,
+      gainDb: null,
+      keyToken: null,
+      fade: 1,
+      node: null,
+    };
     const live = () => this.cur === deck;
     a.addEventListener('timeupdate', () => live() && this.events?.onTime(a.currentTime));
     a.addEventListener(

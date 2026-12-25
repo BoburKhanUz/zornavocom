@@ -33,7 +33,12 @@ export class PresaleStoreNotificationsController {
   @Throttle(STORE_LIMIT)
   async apple(@Req() req: FastifyRequest) {
     const body = appleBody.safeParse(req.body);
-    if (!body.success) throw Errors.badRequest(PRESALE_ERROR_CODES.storeVerificationFailed, 'signedPayload kutilgan', { reason: 'malformed' });
+    if (!body.success)
+      throw Errors.badRequest(
+        PRESALE_ERROR_CODES.storeVerificationFailed,
+        'signedPayload kutilgan',
+        { reason: 'malformed' },
+      );
     const r = await this.refunds.handleAppleNotification(body.data.signedPayload, clientIp(req));
     return { ok: true, status: r.status };
   }

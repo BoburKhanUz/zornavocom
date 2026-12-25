@@ -13,7 +13,8 @@ const ISRC = /^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/;
 const UPC = /^\d{12,13}$/;
 const LANGS = ['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other'] as const;
 type Lang = (typeof LANGS)[number];
-const isLang = (v: unknown): v is Lang => typeof v === 'string' && (LANGS as readonly string[]).includes(v);
+const isLang = (v: unknown): v is Lang =>
+  typeof v === 'string' && (LANGS as readonly string[]).includes(v);
 
 const TRACKS_KEY = 'zn.wizard.tracks';
 type TrackMap = Record<string, Record<string, string>>;
@@ -35,7 +36,10 @@ export function serverTrackId(releaseId: string, localId: string | undefined): s
 
 export function rememberTrackIds(releaseId: string, pairs: [localId: string, serverId: string][]) {
   const m = readMap();
-  m[releaseId] = { ...(m[releaseId] ?? {}), ...Object.fromEntries(pairs.filter(([l]) => !isUuidLike(l))) };
+  m[releaseId] = {
+    ...(m[releaseId] ?? {}),
+    ...Object.fromEntries(pairs.filter(([l]) => !isUuidLike(l))),
+  };
   localStorage.setItem(TRACKS_KEY, JSON.stringify(m));
 }
 
@@ -50,15 +54,21 @@ export function forgetTrackIds(releaseId: string) {
  * chala ISRC/UPC, yuklanmagan muqova va nomsiz trek o'tkazib yuboriladi — avtomatik saqlash 400 bilan yiqilmasin.
  * `tracks` faqat bitta ham nomli trek bo'lsa yuboriladi (ro'yxat serverda to'liq almashtiriladi).
  */
-export function draftPatchBody(d: ReleaseDraft, idOf: (localId: string | undefined) => string | undefined) {
+export function draftPatchBody(
+  d: ReleaseDraft,
+  idOf: (localId: string | undefined) => string | undefined,
+) {
   const body: Record<string, unknown> = {};
   if (d.title?.trim()) body.title = d.title.trim();
   if (isUuidLike(d.genreId)) body.genreId = d.genreId;
   if (isLang(d.language)) body.language = d.language;
   if (isUuidLike(d.coverUploadId)) body.coverUploadId = d.coverUploadId;
-  if (d.copyrightLine !== undefined) body.copyrightLine = d.copyrightLine.trim() ? d.copyrightLine.trim().slice(0, 200) : null;
+  if (d.copyrightLine !== undefined)
+    body.copyrightLine = d.copyrightLine.trim() ? d.copyrightLine.trim().slice(0, 200) : null;
   if (d.upc !== undefined && (d.upc === '' || UPC.test(d.upc))) body.upc = d.upc || null;
-  const tracks = (d.tracks ?? []).filter((t): t is NonNullable<typeof t> => Boolean(t?.title?.trim()));
+  const tracks = (d.tracks ?? []).filter((t): t is NonNullable<typeof t> =>
+    Boolean(t?.title?.trim()),
+  );
   if (tracks.length) {
     body.tracks = tracks.map((t) => {
       const id = idOf(t.id);
@@ -67,13 +77,19 @@ export function draftPatchBody(d: ReleaseDraft, idOf: (localId: string | undefin
         title: t.title!.trim().slice(0, 200),
         ...(t.version?.trim() ? { version: t.version.trim().slice(0, 80) } : {}),
         ...(isUuidLike(t.audioUploadId) ? { audioUploadId: t.audioUploadId } : {}),
-        ...(!id && t.durationSec && t.durationSec > 0 ? { durationSec: Math.round(t.durationSec) } : {}),
+        ...(!id && t.durationSec && t.durationSec > 0
+          ? { durationSec: Math.round(t.durationSec) }
+          : {}),
         explicit: t.explicit ?? false,
         ...(t.isrc && ISRC.test(t.isrc) ? { isrc: t.isrc } : {}),
         ...(isLang(t.language) ? { language: t.language } : {}),
         credits: (t.credits ?? [])
           .filter((c): c is NonNullable<typeof c> => Boolean(c?.role && c.name?.trim()))
-          .map((c) => ({ role: c.role, name: c.name!.trim(), ...(isUuidLike(c.artistId) ? { artistId: c.artistId } : {}) })),
+          .map((c) => ({
+            role: c.role,
+            name: c.name!.trim(),
+            ...(isUuidLike(c.artistId) ? { artistId: c.artistId } : {}),
+          })),
         ...(t.moodIds ? { moodIds: t.moodIds.filter(isUuidLike) } : {}),
         ...(t.activities ? { activities: t.activities } : {}),
       };

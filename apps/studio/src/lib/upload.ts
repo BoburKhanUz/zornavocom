@@ -20,13 +20,22 @@ function api(): ApiClient | null {
   return client;
 }
 
-function put(url: string, headers: Record<string, string>, body: Blob, onProgress?: (loaded: number) => void, signal?: AbortSignal): Promise<string | null> {
+function put(
+  url: string,
+  headers: Record<string, string>,
+  body: Blob,
+  onProgress?: (loaded: number) => void,
+  signal?: AbortSignal,
+): Promise<string | null> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve(xhr.getResponseHeader('ETag')) : reject(new Error(`upload ${xhr.status}`)));
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve(xhr.getResponseHeader('ETag'))
+        : reject(new Error(`upload ${xhr.status}`));
     xhr.onerror = () => reject(new Error('network'));
     xhr.onabort = () => reject(new DOMException('aborted', 'AbortError'));
     signal?.addEventListener('abort', () => xhr.abort());
@@ -34,11 +43,20 @@ function put(url: string, headers: Record<string, string>, body: Blob, onProgres
   });
 }
 
-export async function studioUpload({ file, kind, onProgress, signal }: StudioUploadParams): Promise<{ uploadId: string }> {
+export async function studioUpload({
+  file,
+  kind,
+  onProgress,
+  signal,
+}: StudioUploadParams): Promise<{ uploadId: string }> {
   const c = api();
   if (!c) return uploadFile({ file, kind, api: null, onProgress, signal });
   const contentType = file.type || 'application/octet-stream';
-  const ticket = await c.post('/studio/uploads', { kind, fileName: file.name, contentType, size: file.size }, { schema: studioUploadTicketSchema, signal });
+  const ticket = await c.post(
+    '/studio/uploads',
+    { kind, fileName: file.name, contentType, size: file.size },
+    { schema: studioUploadTicketSchema, signal },
+  );
   try {
     if (ticket.mode === 'single') {
       await put(ticket.url!, ticket.headers, file, (l) => onProgress?.(l / file.size), signal);
@@ -50,7 +68,13 @@ export async function studioUpload({ file, kind, onProgress, signal }: StudioUpl
       for (const p of ticket.parts ?? []) {
         const start = (p.partNumber - 1) * partSize;
         const blob = file.slice(start, Math.min(file.size, start + partSize));
-        const etag = await put(p.url, {}, blob, (l) => onProgress?.((done + l) / file.size), signal);
+        const etag = await put(
+          p.url,
+          {},
+          blob,
+          (l) => onProgress?.((done + l) / file.size),
+          signal,
+        );
         if (!etag) throw new Error('etag');
         parts.push({ partNumber: p.partNumber, etag });
         done += blob.size;

@@ -1,7 +1,12 @@
 'use client';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Copy, Download, KeyRound, RefreshCw, ShieldAlert } from 'lucide-react';
-import { RECOVERY_CODE_RE, recoveryCodesFileText, type Locale, type MfaRecoveryStatus } from '@zornavo/shared';
+import {
+  RECOVERY_CODE_RE,
+  recoveryCodesFileText,
+  type Locale,
+  type MfaRecoveryStatus,
+} from '@zornavo/shared';
 import { useI18n } from '../i18n/provider';
 import { downloadBlob } from '../lib/csv';
 import { formatDateTime } from '../lib/format';
@@ -22,7 +27,9 @@ export function normalizeRecoveryCode(input: string): string | null {
 }
 
 /** Qolgan kodlar holati: `empty` (0), `low` (chegaradan kam), `ok`; 2FA yoki to'plam yo'q bo'lsa — `none`. */
-export function recoveryLevel(s: Pick<MfaRecoveryStatus, 'mfaEnabled' | 'remaining' | 'total' | 'lowThreshold'>): 'none' | 'empty' | 'low' | 'ok' {
+export function recoveryLevel(
+  s: Pick<MfaRecoveryStatus, 'mfaEnabled' | 'remaining' | 'total' | 'lowThreshold'>,
+): 'none' | 'empty' | 'low' | 'ok' {
   if (!s.mfaEnabled || s.total === 0) return 'none';
   if (s.remaining === 0) return 'empty';
   return s.remaining < s.lowThreshold ? 'low' : 'ok';
@@ -32,7 +39,15 @@ export function recoveryLevel(s: Pick<MfaRecoveryStatus, 'mfaEnabled' | 'remaini
  * Yangi zaxira kodlar — FAQAT bir marta ko'rsatiladi: nusxalash, `.txt` yuklab olish va "saqladim" tasdig'i
  * (tasdiqlanmaguncha "Tayyor" o'chiq). Fayl formati `@zornavo/shared` `recoveryCodesFileText`.
  */
-export function RecoveryCodesList({ codes, product, onDone }: { codes: readonly string[]; product: string; onDone?: () => void }) {
+export function RecoveryCodesList({
+  codes,
+  product,
+  onDone,
+}: {
+  codes: readonly string[];
+  product: string;
+  onDone?: () => void;
+}) {
   const { t } = useI18n() as unknown as { t: T };
   const [saved, setSaved] = useState(false);
   const checkId = useId();
@@ -40,7 +55,10 @@ export function RecoveryCodesList({ codes, product, onDone }: { codes: readonly 
   return (
     <Callout tone="warning" icon={<KeyRound />} title={t('mfaRecovery.showOnceTitle')}>
       <p>{t('mfaRecovery.showOnceBody')}</p>
-      <ol className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-sm text-fg sm:grid-cols-2" data-testid="recovery-codes">
+      <ol
+        className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-sm text-fg sm:grid-cols-2"
+        data-testid="recovery-codes"
+      >
         {codes.map((c) => (
           <li key={c} className="rounded bg-white/5 px-2 py-1 tracking-wider">
             {c}
@@ -60,7 +78,16 @@ export function RecoveryCodesList({ codes, product, onDone }: { codes: readonly 
         >
           <Copy /> {t('mfaRecovery.copyAll')}
         </Button>
-        <Button size="sm" variant="secondary" onClick={() => downloadBlob(`zornavo-${product.toLowerCase()}-recovery-codes.txt`, new Blob([text()], { type: 'text/plain;charset=utf-8' }))}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            downloadBlob(
+              `zornavo-${product.toLowerCase()}-recovery-codes.txt`,
+              new Blob([text()], { type: 'text/plain;charset=utf-8' }),
+            )
+          }
+        >
           <Download /> {t('mfaRecovery.download')}
         </Button>
       </div>
@@ -119,17 +146,32 @@ export function RecoveryCodesCard({
   if (!status) return null;
   const level = recoveryLevel(status);
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line p-4" data-testid="recovery-codes-card">
+    <div
+      className="flex flex-col gap-3 rounded-lg border border-line p-4"
+      data-testid="recovery-codes-card"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-medium text-fg">
             <KeyRound className="size-4 text-accent" aria-hidden /> {t('mfaRecovery.title')}
           </p>
-          <p className="mt-1 text-sm text-fg-muted">{status.mfaEnabled ? t('mfaRecovery.body') : t('mfaRecovery.mfaOff')}</p>
+          <p className="mt-1 text-sm text-fg-muted">
+            {status.mfaEnabled ? t('mfaRecovery.body') : t('mfaRecovery.mfaOff')}
+          </p>
           {status.mfaEnabled && (
             <p className="mt-1 text-sm text-fg" data-testid="recovery-remaining">
-              {status.total ? t('mfaRecovery.remaining', { count: status.remaining, total: status.total }) : t('mfaRecovery.none')}
-              {status.generatedAt && <span className="text-fg-subtle"> · {t('mfaRecovery.generatedAt', { date: formatDateTime(status.generatedAt, locale) })}</span>}
+              {status.total
+                ? t('mfaRecovery.remaining', { count: status.remaining, total: status.total })
+                : t('mfaRecovery.none')}
+              {status.generatedAt && (
+                <span className="text-fg-subtle">
+                  {' '}
+                  ·{' '}
+                  {t('mfaRecovery.generatedAt', {
+                    date: formatDateTime(status.generatedAt, locale),
+                  })}
+                </span>
+              )}
             </p>
           )}
         </div>
@@ -141,10 +183,14 @@ export function RecoveryCodesCard({
       </div>
       {(level === 'low' || level === 'empty') && (
         <Callout tone={level === 'empty' ? 'danger' : 'warning'} icon={<ShieldAlert />}>
-          {level === 'empty' ? t('mfaRecovery.empty') : t('mfaRecovery.low', { count: status.remaining })}
+          {level === 'empty'
+            ? t('mfaRecovery.empty')
+            : t('mfaRecovery.low', { count: status.remaining })}
         </Callout>
       )}
-      {status.mfaEnabled && status.total > 0 && <p className="text-xs text-fg-subtle">{t('mfaRecovery.regenerateHint')}</p>}
+      {status.mfaEnabled && status.total > 0 && (
+        <p className="text-xs text-fg-subtle">{t('mfaRecovery.regenerateHint')}</p>
+      )}
       {codes && <RecoveryCodesList codes={codes} product={product} onDone={() => setCodes(null)} />}
     </div>
   );
@@ -185,7 +231,15 @@ export function MfaCodeEntry({
   return (
     <div className="flex flex-col gap-4">
       {mode === 'totp' ? (
-        <OtpInput value={code} onChange={setCode} label={label} autoFocus={autoFocus} invalid={!!error} disabled={busy} onComplete={(v) => onSubmit(v)} />
+        <OtpInput
+          value={code}
+          onChange={setCode}
+          label={label}
+          autoFocus={autoFocus}
+          invalid={!!error}
+          disabled={busy}
+          onComplete={(v) => onSubmit(v)}
+        />
       ) : (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={inputId} className="text-sm font-medium text-fg">
@@ -208,7 +262,9 @@ export function MfaCodeEntry({
             }}
             className="h-11 rounded-lg border border-line-strong bg-bg-raised px-3 font-mono tracking-wider text-fg outline-none focus:border-accent"
           />
-          <p className="text-xs text-fg-subtle">{t('mfaRecovery.recoveryHint', { example: 'abcd-efgh' })}</p>
+          <p className="text-xs text-fg-subtle">
+            {t('mfaRecovery.recoveryHint', { example: 'abcd-efgh' })}
+          </p>
         </div>
       )}
       {shown && (
@@ -216,7 +272,12 @@ export function MfaCodeEntry({
           {shown}
         </p>
       )}
-      <Button size="lg" loading={busy} disabled={mode === 'totp' ? code.length !== 6 : !code.trim()} onClick={() => (mode === 'totp' ? onSubmit(code) : submitRecovery())}>
+      <Button
+        size="lg"
+        loading={busy}
+        disabled={mode === 'totp' ? code.length !== 6 : !code.trim()}
+        onClick={() => (mode === 'totp' ? onSubmit(code) : submitRecovery())}
+      >
         {t('common.confirm')}
       </Button>
       <button
@@ -228,7 +289,8 @@ export function MfaCodeEntry({
         }}
         className="flex items-center gap-1.5 self-start rounded text-sm text-accent hover:underline"
       >
-        <KeyRound className="size-3.5" aria-hidden /> {mode === 'totp' ? t('mfaRecovery.useRecovery') : t('mfaRecovery.useTotp')}
+        <KeyRound className="size-3.5" aria-hidden />{' '}
+        {mode === 'totp' ? t('mfaRecovery.useRecovery') : t('mfaRecovery.useTotp')}
       </button>
     </div>
   );

@@ -19,7 +19,11 @@ export function LibrarySocial() {
     <>
       <SectionHeader title={t('albums')} />
       {albums.data && albums.data.length > 0 ? (
-        <HorizontalList data={albums.data} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={128} />} />
+        <HorizontalList
+          data={albums.data}
+          keyOf={(a) => a.id}
+          renderItem={(a) => <AlbumCard album={a} size={128} />}
+        />
       ) : (
         <Text variant="caption" style={styles.hint}>
           {albums.isPending ? '' : `${t('emptyAlbums')}. ${t('emptyAlbumsHint')}`}
@@ -28,7 +32,11 @@ export function LibrarySocial() {
       {playlists.data && playlists.data.length > 0 ? (
         <>
           <SectionHeader title={t('playlistsFollowed')} />
-          <HorizontalList data={playlists.data} keyOf={(p) => p.id} renderItem={(p) => <PlaylistTile p={p} size={128} />} />
+          <HorizontalList
+            data={playlists.data}
+            keyOf={(p) => p.id}
+            renderItem={(p) => <PlaylistTile p={p} size={128} />}
+          />
         </>
       ) : null}
       <SectionHeader title={t('people')} />
@@ -37,7 +45,12 @@ export function LibrarySocial() {
           data={people.data}
           keyOf={(u) => u.id}
           renderItem={(u) => (
-            <PressableScale style={styles.person} onPress={() => router.push(`/user/${u.id}`)} accessibilityRole="link" accessibilityLabel={u.displayName}>
+            <PressableScale
+              style={styles.person}
+              onPress={() => router.push(`/user/${u.id}`)}
+              accessibilityRole="link"
+              accessibilityLabel={u.displayName}
+            >
               <Cover uri={u.avatarUrl} size={88} round />
               <View style={styles.personName}>
                 <Text variant="label" numberOfLines={1}>

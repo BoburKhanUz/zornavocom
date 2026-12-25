@@ -46,6 +46,16 @@ export const MFA_RECOVERY_ENDPOINTS = {
 } as const;
 
 /** Yuklab olinadigan matn fayli (klientlar bir xil formatda yaratadi). Sarlavha — chaqiruvchi tarjimasi. */
-export function recoveryCodesFileText(codes: readonly string[], header: string, generatedAt: Date = new Date()): string {
-  return [header, generatedAt.toISOString(), '', ...codes.map((c, i) => `${String(i + 1).padStart(2, '0')}. ${c}`), ''].join('\n');
+export function recoveryCodesFileText(
+  codes: readonly string[],
+  header: string,
+  generatedAt: Date = new Date(),
+): string {
+  return [
+    header,
+    generatedAt.toISOString(),
+    '',
+    ...codes.map((c, i) => `${String(i + 1).padStart(2, '0')}. ${c}`),
+    '',
+  ].join('\n');
 }

@@ -6,16 +6,27 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  */
 const ENVS = ['development', 'preview', 'production'] as const;
 // Ildiz .env dagi APP_ENV=local kabi boshqa qiymatlar development deb hisoblanadi.
-const APP_ENV: (typeof ENVS)[number] = (ENVS as readonly string[]).includes(process.env.APP_ENV ?? '') ? (process.env.APP_ENV as (typeof ENVS)[number]) : 'development';
+const APP_ENV: (typeof ENVS)[number] = (ENVS as readonly string[]).includes(
+  process.env.APP_ENV ?? '',
+)
+  ? (process.env.APP_ENV as (typeof ENVS)[number])
+  : 'development';
 const IS_PROD = APP_ENV === 'production';
 
 // Production profili mock rejim bilan yig'ilmaydi (soxta OTP/sessiya do'konga chiqib ketmasligi uchun).
 if (IS_PROD && (process.env.EXPO_PUBLIC_USE_MOCKS ?? '').trim().toLowerCase() === 'true') {
-  throw new Error('APP_ENV=production bilan EXPO_PUBLIC_USE_MOCKS=true taqiqlangan (eas.json production profilini tekshiring)');
+  throw new Error(
+    'APP_ENV=production bilan EXPO_PUBLIC_USE_MOCKS=true taqiqlangan (eas.json production profilini tekshiring)',
+  );
 }
 
 const suffix = APP_ENV === 'production' ? '' : `.${APP_ENV === 'preview' ? 'preview' : 'dev'}`;
-const name = APP_ENV === 'production' ? 'ZoʻrNavo' : APP_ENV === 'preview' ? 'ZoʻrNavo (preview)' : 'ZoʻrNavo (dev)';
+const name =
+  APP_ENV === 'production'
+    ? 'ZoʻrNavo'
+    : APP_ENV === 'preview'
+      ? 'ZoʻrNavo (preview)'
+      : 'ZoʻrNavo (dev)';
 
 const BG = '#09090b';
 
@@ -32,7 +43,16 @@ const ANDROID_DISTRIBUTION = process.env.ANDROID_DISTRIBUTION === 'apk' ? 'apk' 
  */
 const SENTRY_PLUGIN: [string, Record<string, string | undefined>][] =
   process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
-    ? [['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT, url: process.env.SENTRY_URL || undefined }]]
+    ? [
+        [
+          '@sentry/react-native/expo',
+          {
+            organization: process.env.SENTRY_ORG,
+            project: process.env.SENTRY_PROJECT,
+            url: process.env.SENTRY_URL || undefined,
+          },
+        ],
+      ]
     : [];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -65,7 +85,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: `com.zornavo.app${suffix}`,
     // Belgi xavfsiz zonada (markazdan ≤0.295·kanvas): doira/tomchi/squircle niqoblari kesmaydi. Monoxrom — Android 13+ mavzuli ikonkalar.
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', monochromeImage: './assets/adaptive-icon-monochrome.png', backgroundColor: BG },
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      monochromeImage: './assets/adaptive-icon-monochrome.png',
+      backgroundColor: BG,
+    },
     allowBackup: false,
     predictiveBackGestureEnabled: true,
     intentFilters: [
@@ -92,7 +116,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-image-picker',
       {
-        photosPermission: 'ZoʻrNavo profil rasmi va pleylist muqovasini tanlash uchun galereyangizga kirishni so‘raydi.',
+        photosPermission:
+          'ZoʻrNavo profil rasmi va pleylist muqovasini tanlash uchun galereyangizga kirishni so‘raydi.',
         cameraPermission: false,
         microphonePermission: false,
       },

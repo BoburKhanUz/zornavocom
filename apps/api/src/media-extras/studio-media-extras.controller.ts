@@ -1,4 +1,15 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -21,7 +32,13 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../common/security/auth-user';
 import { StudioMfaGuard } from '../studio/common/studio-mfa.guard';
 import { StudioMediaExtrasService } from './studio-media-extras.service';
@@ -41,7 +58,10 @@ export class StudioMediaExtrasController {
   @Get('videos')
   @ApiZodQuery(studioMediaScopeQuerySchema)
   @ApiZodResponse(z.array(studioVideoSchema))
-  videos(@CurrentUser() user: AuthUser, @ZodQuery(studioMediaScopeQuerySchema) q: StudioMediaScopeQuery) {
+  videos(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioMediaScopeQuerySchema) q: StudioMediaScopeQuery,
+  ) {
     return this.svc.listVideos(user, q);
   }
 
@@ -50,7 +70,11 @@ export class StudioMediaExtrasController {
   @HttpCode(201)
   @ApiZodBody(studioVideoCreateSchema)
   @ApiZodResponse(studioVideoSchema)
-  createVideo(@CurrentUser() user: AuthUser, @ZodBody(studioVideoCreateSchema) body: StudioVideoCreate, @Req() req: FastifyRequest) {
+  createVideo(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(studioVideoCreateSchema) body: StudioVideoCreate,
+    @Req() req: FastifyRequest,
+  ) {
     return this.svc.createVideo(user, body, req);
   }
 
@@ -64,7 +88,12 @@ export class StudioMediaExtrasController {
   @Patch('videos/:id')
   @ApiZodBody(studioVideoUpdateSchema)
   @ApiZodResponse(studioVideoSchema)
-  updateVideo(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(studioVideoUpdateSchema) body: StudioVideoUpdate, @Req() req: FastifyRequest) {
+  updateVideo(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(studioVideoUpdateSchema) body: StudioVideoUpdate,
+    @Req() req: FastifyRequest,
+  ) {
     return this.svc.updateVideo(user, id, body, req);
   }
 
@@ -72,14 +101,22 @@ export class StudioMediaExtrasController {
   @Post('videos/:id/submit')
   @HttpCode(200)
   @ApiZodResponse(studioVideoSubmitResultSchema)
-  submitVideo(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  submitVideo(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.svc.submitVideo(user, id, req);
   }
 
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Delete('videos/:id')
   @HttpCode(204)
-  async removeVideo(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  async removeVideo(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     await this.svc.removeVideo(user, id, req);
   }
 
@@ -88,14 +125,20 @@ export class StudioMediaExtrasController {
   @Get('ringtones')
   @ApiZodQuery(studioMediaScopeQuerySchema)
   @ApiZodResponse(z.array(studioRingtoneSchema))
-  ringtones(@CurrentUser() user: AuthUser, @ZodQuery(studioMediaScopeQuerySchema) q: StudioMediaScopeQuery) {
+  ringtones(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioMediaScopeQuerySchema) q: StudioMediaScopeQuery,
+  ) {
     return this.svc.listRingtones(user, q);
   }
 
   @Get('ringtones/source-tracks')
   @ApiZodQuery(studioMediaScopeQuerySchema)
   @ApiZodResponse(z.array(studioRingtoneSourceTrackSchema))
-  sourceTracks(@CurrentUser() user: AuthUser, @ZodQuery(studioMediaScopeQuerySchema) q: StudioMediaScopeQuery) {
+  sourceTracks(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(studioMediaScopeQuerySchema) q: StudioMediaScopeQuery,
+  ) {
     return this.svc.sourceTracks(user, q);
   }
 
@@ -104,7 +147,11 @@ export class StudioMediaExtrasController {
   @HttpCode(201)
   @ApiZodBody(studioRingtoneCreateSchema)
   @ApiZodResponse(studioRingtoneSchema)
-  createRingtone(@CurrentUser() user: AuthUser, @ZodBody(studioRingtoneCreateSchema) body: StudioRingtoneCreate, @Req() req: FastifyRequest) {
+  createRingtone(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(studioRingtoneCreateSchema) body: StudioRingtoneCreate,
+    @Req() req: FastifyRequest,
+  ) {
     return this.svc.createRingtone(user, body, req);
   }
 
@@ -118,7 +165,12 @@ export class StudioMediaExtrasController {
   @Patch('ringtones/:id')
   @ApiZodBody(studioRingtoneUpdateSchema)
   @ApiZodResponse(studioRingtoneSchema)
-  updateRingtone(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(studioRingtoneUpdateSchema) body: StudioRingtoneUpdate, @Req() req: FastifyRequest) {
+  updateRingtone(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(studioRingtoneUpdateSchema) body: StudioRingtoneUpdate,
+    @Req() req: FastifyRequest,
+  ) {
     return this.svc.updateRingtone(user, id, body, req);
   }
 
@@ -126,14 +178,22 @@ export class StudioMediaExtrasController {
   @Post('ringtones/:id/submit')
   @HttpCode(200)
   @ApiZodResponse(studioRingtoneSubmitResultSchema)
-  submitRingtone(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  submitRingtone(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.svc.submitRingtone(user, id, req);
   }
 
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Delete('ringtones/:id')
   @HttpCode(204)
-  async removeRingtone(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  async removeRingtone(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     await this.svc.removeRingtone(user, id, req);
   }
 }

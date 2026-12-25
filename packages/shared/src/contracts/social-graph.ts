@@ -52,14 +52,21 @@ export const clientMoodDetailSchema = clientGenreSchema.extend({
 export type ClientMoodDetail = z.infer<typeof clientMoodDetailSchema>;
 
 /** `GET /s/:code` — qisqa havola nishoni. */
-export type ShortLinkTarget = { targetType: 'track' | 'album' | 'playlist' | 'artist'; targetId: string; path: string; url: string };
+export type ShortLinkTarget = {
+  targetType: 'track' | 'album' | 'playlist' | 'artist';
+  targetId: string;
+  path: string;
+  url: string;
+};
 
 // ---------- Klient endpoint yo'llari ----------
 
 export const SOCIAL_ENDPOINTS = {
   // Izohlar
-  trackComments: (trackId: string, cursor?: string | null) => `/tracks/${e(trackId)}/comments${cursor ? `?cursor=${e(cursor)}` : ''}`,
-  commentReplies: (commentId: string, cursor?: string | null) => `/comments/${e(commentId)}/replies${cursor ? `?cursor=${e(cursor)}` : ''}`,
+  trackComments: (trackId: string, cursor?: string | null) =>
+    `/tracks/${e(trackId)}/comments${cursor ? `?cursor=${e(cursor)}` : ''}`,
+  commentReplies: (commentId: string, cursor?: string | null) =>
+    `/comments/${e(commentId)}/replies${cursor ? `?cursor=${e(cursor)}` : ''}`,
   comment: (commentId: string) => `/comments/${e(commentId)}`,
   commentLike: (commentId: string) => `/comments/${e(commentId)}/like`,
   commentReport: (commentId: string) => `/comments/${e(commentId)}/report`,

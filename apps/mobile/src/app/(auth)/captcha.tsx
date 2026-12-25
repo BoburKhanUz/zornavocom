@@ -46,13 +46,23 @@ export default function CaptchaScreen() {
   };
 
   return (
-    <AuthScaffold onBack={() => router.replace('/login')} title={t('auth.captchaTitle')} subtitle={t('auth.captchaSubtitle')}>
+    <AuthScaffold
+      onBack={() => router.replace('/login')}
+      title={t('auth.captchaTitle')}
+      subtitle={t('auth.captchaSubtitle')}
+    >
       <View style={styles.card}>
         {state === 'sending' ? (
           <ActivityIndicator color={colors.accent} accessibilityLabel={t('auth.verifying')} />
         ) : useStub ? (
           // Sinov rejimi: haqiqiy Turnstile o'rniga belgilash katakchasi.
-          <PressableScale style={styles.stub} onPress={() => void onToken('mock-turnstile-token')} accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={t('auth.captchaCheckbox')}>
+          <PressableScale
+            style={styles.stub}
+            onPress={() => void onToken('mock-turnstile-token')}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: false }}
+            accessibilityLabel={t('auth.captchaCheckbox')}
+          >
             <View style={styles.box}>
               <Icon name="shield-checkmark-outline" size={18} color={colors.accent} />
             </View>
@@ -62,7 +72,12 @@ export default function CaptchaScreen() {
             <Text variant="caption">Turnstile</Text>
           </PressableScale>
         ) : (
-          <TurnstileChallenge siteKey={env.turnstileSiteKey} lang={i18n.language.slice(0, 2)} onToken={(tk) => void onToken(tk)} onError={onError} />
+          <TurnstileChallenge
+            siteKey={env.turnstileSiteKey}
+            lang={i18n.language.slice(0, 2)}
+            onToken={(tk) => void onToken(tk)}
+            onError={onError}
+          />
         )}
       </View>
       {message ? (
@@ -86,8 +101,30 @@ export default function CaptchaScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: 90, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', padding: 12 },
-  stub: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 8 },
-  box: { width: 32, height: 32, borderRadius: 6, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  card: {
+    minHeight: 90,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    padding: 12,
+  },
+  stub: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 56,
+    paddingHorizontal: 8,
+  },
+  box: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: { flex: 1 },
 });

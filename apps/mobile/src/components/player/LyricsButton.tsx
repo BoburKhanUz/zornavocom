@@ -5,7 +5,17 @@ import { IconButton } from '@/components/ui/IconButton';
  * Ikkilamchi qatordagi "Qo'shiq matni" tugmasi. Trek ma'lumoti yuklanguncha yoki matn yo'q bo'lsa — o'chiq
  * (ekran o'quvchiga "matn yo'q" deyiladi). Bayroq (`listener.lyrics`) o'chiq bo'lsa umuman ko'rsatilmaydi.
  */
-export function LyricsButton({ enabled, hasLyrics, color, onPress }: { enabled: boolean; hasLyrics: boolean; color: string; onPress: () => void }) {
+export function LyricsButton({
+  enabled,
+  hasLyrics,
+  color,
+  onPress,
+}: {
+  enabled: boolean;
+  hasLyrics: boolean;
+  color: string;
+  onPress: () => void;
+}) {
   const { t } = useTranslation();
   if (!enabled) return null;
   return (

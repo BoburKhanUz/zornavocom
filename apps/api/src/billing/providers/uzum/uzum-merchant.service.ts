@@ -39,7 +39,12 @@ const baseSchema = z.object({
 });
 
 /** state: 1 CREATED, 2 CONFIRMED, -1 FAILED (tasdiqlanmagan/bekor), -2 REVERSED (tasdiqlangandan keyin). */
-const STATE_NAME: Record<number, string> = { 1: 'CREATED', 2: 'CONFIRMED', [-1]: 'FAILED', [-2]: 'REVERSED' };
+const STATE_NAME: Record<number, string> = {
+  1: 'CREATED',
+  2: 'CONFIRMED',
+  [-1]: 'FAILED',
+  [-2]: 'REVERSED',
+};
 
 /**
  * Uzum Bank Merchant API: Uzum bizning 5 ta webhook'imizni chaqiradi — `check`, `create`, `confirm`, `reverse`,
@@ -78,20 +83,38 @@ export class UzumMerchantService {
 
   authError(body: unknown): Reply {
     const b = (body ?? {}) as Record<string, unknown>;
-    return { status: 401, body: { serviceId: b.serviceId ?? null, timestamp: b.timestamp ?? null, status: 'FAILED', errorCode: UZUM_ERRORS.AUTH_FAILED } };
+    return {
+      status: 401,
+      body: {
+        serviceId: b.serviceId ?? null,
+        timestamp: b.timestamp ?? null,
+        status: 'FAILED',
+        errorCode: UZUM_ERRORS.AUTH_FAILED,
+      },
+    };
   }
 
   async handle(method: UzumMethod, body: unknown): Promise<Reply> {
-    if (body === null) return { status: 400, body: { status: 'FAILED', errorCode: UZUM_ERRORS.PARSE_JSON } };
+    if (body === null)
+      return { status: 400, body: { status: 'FAILED', errorCode: UZUM_ERRORS.PARSE_JSON } };
     const parsed = baseSchema.safeParse(body);
     const b = (body ?? {}) as Record<string, unknown>;
     const err = (code: number, extra: Record<string, unknown> = {}): Reply => ({
       status: 400,
-      body: { serviceId: b.serviceId ?? null, ...(method === 'check' ? { timestamp: b.timestamp ?? null } : { transId: b.transId ?? null }), status: 'FAILED', errorCode: code, ...extra },
+      body: {
+        serviceId: b.serviceId ?? null,
+        ...(method === 'check'
+          ? { timestamp: b.timestamp ?? null }
+          : { transId: b.transId ?? null }),
+        status: 'FAILED',
+        errorCode: code,
+        ...extra,
+      },
     });
     if (!parsed.success) return err(UZUM_ERRORS.REQUIRED_PARAMS_MISSING);
     const req = parsed.data;
-    if (req.serviceId !== this.config.env.UZUM_SERVICE_ID) return err(UZUM_ERRORS.INCORRECT_SERVICE_ID);
+    if (req.serviceId !== this.config.env.UZUM_SERVICE_ID)
+      return err(UZUM_ERRORS.INCORRECT_SERVICE_ID);
     try {
       switch (method) {
         case 'check':
@@ -106,7 +129,7 @@ export class UzumMerchantService {
           return await this.status(req, err);
       }
     } catch (e) {
-      this.logger.error({ err: e, method }, 'Uzum so\'rovi xatosi');
+      this.logger.error({ err: e, method }, "Uzum so'rovi xatosi");
       return err(UZUM_ERRORS.OTHER);
     }
   }
@@ -123,87 +146,195 @@ export class UzumMerchantService {
     const payment = await this.prisma.payment.findUnique({ where: { orderRef: ref } });
     if (!payment || payment.provider !== 'uzum') return err(UZUM_ERRORS.PAYABLE_NOT_FOUND);
     const reason = await this.payments.notPayableReason(payment);
-    if (reason === 'already_paid' || reason === 'already_premium') return err(UZUM_ERRORS.ALREADY_PAID);
+    if (reason === 'already_paid' || reason === 'already_premium')
+      return err(UZUM_ERRORS.ALREADY_PAID);
     if (reason) return err(UZUM_ERRORS.CANCELLED);
-    return { status: 200, body: { serviceId: Number(req.serviceId) || req.serviceId, timestamp: req.timestamp ?? Date.now(), status: 'OK', data: { orderId: { value: ref }, amount: { value: Number(payment.amountMinor) } } } };
+    return {
+      status: 200,
+      body: {
+        serviceId: Number(req.serviceId) || req.serviceId,
+        timestamp: req.timestamp ?? Date.now(),
+        status: 'OK',
+        data: { orderId: { value: ref }, amount: { value: Number(payment.amountMinor) } },
+      },
+    };
   }
 
-  private async create(req: z.infer<typeof baseSchema>, err: (c: number, e?: Record<string, unknown>) => Reply): Promise<Reply> {
+  private async create(
+    req: z.infer<typeof baseSchema>,
+    err: (c: number, e?: Record<string, unknown>) => Reply,
+  ): Promise<Reply> {
     const ref = this.orderRef(req.params);
     if (!ref || !req.transId || !req.amount) return err(UZUM_ERRORS.REQUIRED_PARAMS_MISSING);
     const transId = req.transId;
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.paymentProviderTransaction.findUnique({ where: { provider_providerTransactionId: { provider: 'uzum', providerTransactionId: transId } } });
-      if (existing) return err(UZUM_ERRORS.TRANSACTION_ALREADY_CREATED, { transTime: existing.createTime?.getTime() ?? null });
+      const existing = await tx.paymentProviderTransaction.findUnique({
+        where: {
+          provider_providerTransactionId: { provider: 'uzum', providerTransactionId: transId },
+        },
+      });
+      if (existing)
+        return err(UZUM_ERRORS.TRANSACTION_ALREADY_CREATED, {
+          transTime: existing.createTime?.getTime() ?? null,
+        });
       const payment = await tx.payment.findUnique({ where: { orderRef: ref } });
       if (!payment || payment.provider !== 'uzum') return err(UZUM_ERRORS.PAYABLE_NOT_FOUND);
       await tx.$queryRaw`SELECT id FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`;
       const fresh = await tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
       const reason = await this.payments.notPayableReason(fresh, new Date(), tx);
-      if (reason === 'already_paid' || reason === 'already_premium') return err(UZUM_ERRORS.ALREADY_PAID);
+      if (reason === 'already_paid' || reason === 'already_premium')
+        return err(UZUM_ERRORS.ALREADY_PAID);
       if (reason) return err(UZUM_ERRORS.CANCELLED);
       if (BigInt(req.amount!) !== fresh.amountMinor) return err(UZUM_ERRORS.INCORRECT_AMOUNT);
-      const busy = await tx.paymentProviderTransaction.findFirst({ where: { paymentId: fresh.id, provider: 'uzum', state: 1 } });
+      const busy = await tx.paymentProviderTransaction.findFirst({
+        where: { paymentId: fresh.id, provider: 'uzum', state: 1 },
+      });
       if (busy) return err(UZUM_ERRORS.ALREADY_PAID);
       const now = new Date();
       await tx.paymentProviderTransaction.create({
-        data: { paymentId: fresh.id, provider: 'uzum', providerTransactionId: transId, state: 1, createTime: now, providerTime: req.timestamp ? BigInt(req.timestamp) : null, amountMinor: fresh.amountMinor },
+        data: {
+          paymentId: fresh.id,
+          provider: 'uzum',
+          providerTransactionId: transId,
+          state: 1,
+          createTime: now,
+          providerTime: req.timestamp ? BigInt(req.timestamp) : null,
+          amountMinor: fresh.amountMinor,
+        },
       });
       await tx.payment.update({ where: { id: fresh.id }, data: { status: 'processing' } });
-      return { status: 200, body: { serviceId: Number(req.serviceId) || req.serviceId, transId, status: 'CREATED', transTime: now.getTime(), data: { orderId: { value: ref } }, amount: Number(fresh.amountMinor) } };
+      return {
+        status: 200,
+        body: {
+          serviceId: Number(req.serviceId) || req.serviceId,
+          transId,
+          status: 'CREATED',
+          transTime: now.getTime(),
+          data: { orderId: { value: ref } },
+          amount: Number(fresh.amountMinor),
+        },
+      };
     });
   }
 
-  private async confirm(req: z.infer<typeof baseSchema>, err: (c: number, e?: Record<string, unknown>) => Reply): Promise<Reply> {
+  private async confirm(
+    req: z.infer<typeof baseSchema>,
+    err: (c: number, e?: Record<string, unknown>) => Reply,
+  ): Promise<Reply> {
     if (!req.transId) return err(UZUM_ERRORS.REQUIRED_PARAMS_MISSING);
     const transId = req.transId;
     let after: { paymentId: string; users: string[] } | null = null;
     const out = await this.prisma.$transaction(async (tx) => {
-      const t = await tx.paymentProviderTransaction.findUnique({ where: { provider_providerTransactionId: { provider: 'uzum', providerTransactionId: transId } } });
+      const t = await tx.paymentProviderTransaction.findUnique({
+        where: {
+          provider_providerTransactionId: { provider: 'uzum', providerTransactionId: transId },
+        },
+      });
       if (!t) return err(UZUM_ERRORS.TRANSACTION_NOT_FOUND);
       await tx.$queryRaw`SELECT id FROM payments WHERE id = ${t.paymentId}::uuid FOR UPDATE`;
       const cur = await tx.paymentProviderTransaction.findUniqueOrThrow({ where: { id: t.id } });
-      if (cur.state === 2) return err(UZUM_ERRORS.TRANSACTION_ALREADY_CONFIRMED, { confirmTime: cur.performTime?.getTime() ?? null });
+      if (cur.state === 2)
+        return err(UZUM_ERRORS.TRANSACTION_ALREADY_CONFIRMED, {
+          confirmTime: cur.performTime?.getTime() ?? null,
+        });
       if (cur.state < 0) return err(UZUM_ERRORS.TRANSACTION_CANCELLED);
       const now = new Date();
-      const timedOut = cur.createTime && now.getTime() - cur.createTime.getTime() >= this.config.env.UZUM_CONFIRM_TIMEOUT_MIN * 60_000;
+      const timedOut =
+        cur.createTime &&
+        now.getTime() - cur.createTime.getTime() >=
+          this.config.env.UZUM_CONFIRM_TIMEOUT_MIN * 60_000;
       const payment = await tx.payment.findUniqueOrThrow({ where: { id: cur.paymentId } });
       const reason = timedOut ? 'expired' : await this.payments.notPayableReason(payment, now, tx);
       if (reason) {
-        await tx.paymentProviderTransaction.update({ where: { id: cur.id }, data: { state: -1, cancelTime: now, reason: UZUM_ERRORS.TRANSACTION_CANCELLED } });
+        await tx.paymentProviderTransaction.update({
+          where: { id: cur.id },
+          data: { state: -1, cancelTime: now, reason: UZUM_ERRORS.TRANSACTION_CANCELLED },
+        });
         await this.payments.markCanceled(payment.id, 'canceled', { code: `uzum_${reason}` }, tx);
         return err(UZUM_ERRORS.TRANSACTION_CANCELLED);
       }
-      await tx.paymentProviderTransaction.update({ where: { id: cur.id }, data: { state: 2, performTime: now } });
-      const r = await this.payments.markSucceeded(payment.id, { providerTransactionId: transId, paidAt: now, raw: { method: 'confirm', transId } }, tx);
+      await tx.paymentProviderTransaction.update({
+        where: { id: cur.id },
+        data: { state: 2, performTime: now },
+      });
+      const r = await this.payments.markSucceeded(
+        payment.id,
+        { providerTransactionId: transId, paidAt: now, raw: { method: 'confirm', transId } },
+        tx,
+      );
       if (r.changed) after = { paymentId: payment.id, users: r.affectedUserIds };
-      return { status: 200, body: { serviceId: Number(req.serviceId) || req.serviceId, transId, status: 'CONFIRMED', confirmTime: now.getTime(), data: { orderId: { value: payment.orderRef } }, amount: Number(payment.amountMinor) } };
+      return {
+        status: 200,
+        body: {
+          serviceId: Number(req.serviceId) || req.serviceId,
+          transId,
+          status: 'CONFIRMED',
+          confirmTime: now.getTime(),
+          data: { orderId: { value: payment.orderRef } },
+          amount: Number(payment.amountMinor),
+        },
+      };
     });
-    if (after) await this.payments.afterSucceeded((after as { paymentId: string }).paymentId, (after as { users: string[] }).users);
+    if (after)
+      await this.payments.afterSucceeded(
+        (after as { paymentId: string }).paymentId,
+        (after as { users: string[] }).users,
+      );
     return out;
   }
 
-  private async reverse(req: z.infer<typeof baseSchema>, err: (c: number, e?: Record<string, unknown>) => Reply): Promise<Reply> {
+  private async reverse(
+    req: z.infer<typeof baseSchema>,
+    err: (c: number, e?: Record<string, unknown>) => Reply,
+  ): Promise<Reply> {
     if (!req.transId) return err(UZUM_ERRORS.REQUIRED_PARAMS_MISSING);
     const transId = req.transId;
     let users: string[] = [];
     const out = await this.prisma.$transaction(async (tx) => {
-      const t = await tx.paymentProviderTransaction.findUnique({ where: { provider_providerTransactionId: { provider: 'uzum', providerTransactionId: transId } } });
+      const t = await tx.paymentProviderTransaction.findUnique({
+        where: {
+          provider_providerTransactionId: { provider: 'uzum', providerTransactionId: transId },
+        },
+      });
       if (!t) return err(UZUM_ERRORS.TRANSACTION_NOT_FOUND);
       await tx.$queryRaw`SELECT id FROM payments WHERE id = ${t.paymentId}::uuid FOR UPDATE`;
       const cur = await tx.paymentProviderTransaction.findUniqueOrThrow({ where: { id: t.id } });
-      if (cur.state === -2 || cur.state === -1) return err(UZUM_ERRORS.TRANSACTION_ALREADY_REVERSED, { reverseTime: cur.cancelTime?.getTime() ?? null });
+      if (cur.state === -2 || cur.state === -1)
+        return err(UZUM_ERRORS.TRANSACTION_ALREADY_REVERSED, {
+          reverseTime: cur.cancelTime?.getTime() ?? null,
+        });
       const now = new Date();
       const payment = await tx.payment.findUniqueOrThrow({ where: { id: cur.paymentId } });
       if (cur.state === 1) {
-        await tx.paymentProviderTransaction.update({ where: { id: cur.id }, data: { state: -1, cancelTime: now } });
+        await tx.paymentProviderTransaction.update({
+          where: { id: cur.id },
+          data: { state: -1, cancelTime: now },
+        });
         await this.payments.markCanceled(payment.id, 'canceled', { code: 'uzum_reversed' }, tx);
       } else {
-        await tx.paymentProviderTransaction.update({ where: { id: cur.id }, data: { state: -2, cancelTime: now } });
-        const r = await this.payments.applyRefund(tx, payment.id, { amountMinor: cur.amountMinor, provider: 'uzum', providerRefundId: transId, reason: 'uzum_reverse' });
+        await tx.paymentProviderTransaction.update({
+          where: { id: cur.id },
+          data: { state: -2, cancelTime: now },
+        });
+        const r = await this.payments.applyRefund(tx, payment.id, {
+          amountMinor: cur.amountMinor,
+          provider: 'uzum',
+          providerRefundId: transId,
+          reason: 'uzum_reverse',
+        });
         users = r.affectedUserIds;
       }
-      return { status: 200, body: { serviceId: Number(req.serviceId) || req.serviceId, transId, status: 'REVERSED', reverseTime: now.getTime(), data: { orderId: { value: payment.orderRef } }, amount: Number(cur.amountMinor) } };
+      return {
+        status: 200,
+        body: {
+          serviceId: Number(req.serviceId) || req.serviceId,
+          transId,
+          status: 'REVERSED',
+          reverseTime: now.getTime(),
+          data: { orderId: { value: payment.orderRef } },
+          amount: Number(cur.amountMinor),
+        },
+      };
     });
     await this.entitlements.invalidate(users);
     return out;
@@ -212,7 +343,9 @@ export class UzumMerchantService {
   private async status(req: z.infer<typeof baseSchema>, err: (c: number) => Reply): Promise<Reply> {
     if (!req.transId) return err(UZUM_ERRORS.REQUIRED_PARAMS_MISSING);
     const t = await this.prisma.paymentProviderTransaction.findUnique({
-      where: { provider_providerTransactionId: { provider: 'uzum', providerTransactionId: req.transId } },
+      where: {
+        provider_providerTransactionId: { provider: 'uzum', providerTransactionId: req.transId },
+      },
       include: { payment: { select: { orderRef: true } } },
     });
     if (!t) return err(UZUM_ERRORS.TRANSACTION_NOT_FOUND);

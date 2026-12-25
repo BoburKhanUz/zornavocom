@@ -24,7 +24,8 @@ export function sniffBuffer(b: Buffer): SniffedType | null {
   if (b.length >= 4 && ascii(0, 4) === 'fLaC') return 'flac';
   if (b.length >= 4 && ascii(0, 4) === 'OggS') return 'ogg';
   if (b.length >= 4 && ascii(0, 4) === '%PDF') return 'pdf';
-  if (b.length >= 8 && b[0] === 0x89 && ascii(1, 4) === 'PNG' && b[4] === 0x0d && b[5] === 0x0a) return 'png';
+  if (b.length >= 8 && b[0] === 0x89 && ascii(1, 4) === 'PNG' && b[4] === 0x0d && b[5] === 0x0a)
+    return 'png';
   if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
   if (b.length >= 12 && ascii(4, 8) === 'ftyp') return 'mp4';
   if (b.length >= 3 && ascii(0, 3) === 'ID3') return 'mp3';
@@ -81,7 +82,7 @@ function parseRate(r: unknown): number | undefined {
 /** ffprobe JSON chiqishini tahlil qilish (ffprobe -show_format -show_streams). */
 export function parseProbe(json: unknown): ProbeResult {
   const j = json as { format?: Record<string, unknown>; streams?: Record<string, unknown>[] };
-  if (!j?.format || !Array.isArray(j.streams)) throw new Error('ffprobe: format/streams yo\'q');
+  if (!j?.format || !Array.isArray(j.streams)) throw new Error("ffprobe: format/streams yo'q");
   const streams: ProbeStream[] = j.streams.map((s) => ({
     index: Number(s.index ?? 0),
     codecType: String(s.codec_type ?? ''),
@@ -96,17 +97,43 @@ export function parseProbe(json: unknown): ProbeResult {
     attachedPic: Boolean((s.disposition as Record<string, number> | undefined)?.attached_pic),
     durationSec: num(s.duration),
   }));
-  const durationSec = num(j.format.duration) ?? Math.max(0, ...streams.map((s) => s.durationSec ?? 0));
-  return { formatName: String(j.format.format_name ?? ''), durationSec, bitRate: num(j.format.bit_rate), sizeBytes: num(j.format.size), streams };
+  const durationSec =
+    num(j.format.duration) ?? Math.max(0, ...streams.map((s) => s.durationSec ?? 0));
+  return {
+    formatName: String(j.format.format_name ?? ''),
+    durationSec,
+    bitRate: num(j.format.bit_rate),
+    sizeBytes: num(j.format.size),
+    streams,
+  };
 }
 
-export async function ffprobe(ffprobePath: string, file: string, timeoutMs: number): Promise<ProbeResult> {
-  const { stdout } = await run(ffprobePath, ['-v', 'error', ...SAFE_INPUT_ARGS, '-print_format', 'json', '-show_format', '-show_streams', '--', file], {
-    timeoutMs,
-    maxStdoutBytes: 4 * 1024 * 1024,
-  });
+export async function ffprobe(
+  ffprobePath: string,
+  file: string,
+  timeoutMs: number,
+): Promise<ProbeResult> {
+  const { stdout } = await run(
+    ffprobePath,
+    [
+      '-v',
+      'error',
+      ...SAFE_INPUT_ARGS,
+      '-print_format',
+      'json',
+      '-show_format',
+      '-show_streams',
+      '--',
+      file,
+    ],
+    {
+      timeoutMs,
+      maxStdoutBytes: 4 * 1024 * 1024,
+    },
+  );
   return parseProbe(JSON.parse(stdout.toString('utf8')));
 }
 
 export const audioStream = (p: ProbeResult) => p.streams.find((s) => s.codecType === 'audio');
-export const videoStream = (p: ProbeResult) => p.streams.find((s) => s.codecType === 'video' && !s.attachedPic);
+export const videoStream = (p: ProbeResult) =>
+  p.streams.find((s) => s.codecType === 'video' && !s.attachedPic);

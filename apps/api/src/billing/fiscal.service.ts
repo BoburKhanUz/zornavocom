@@ -51,16 +51,30 @@ export class FiscalService {
   ) {}
 
   /** Chek pozitsiyasi. `purpose = presale` — `presale_fiscal` (bo'sh maydonlar `billing_fiscal` dan). */
-  async items(amountMinor: bigint, locale = 'uz-Latn', purpose: Payment['purpose'] = 'subscription'): Promise<FiscalItem[] | null> {
+  async items(
+    amountMinor: bigint,
+    locale = 'uz-Latn',
+    purpose: Payment['purpose'] = 'subscription',
+  ): Promise<FiscalItem[] | null> {
     const base = await this.settings.get('billing_fiscal');
     const over = purpose === 'presale' ? await this.settings.get('presale_fiscal') : null;
     const cfg = over
-      ? { ikpuCode: over.ikpuCode || base.ikpuCode, packageCode: over.ikpuCode ? over.packageCode : base.packageCode, vatPercent: over.vatPercent ?? base.vatPercent, title: over.title }
+      ? {
+          ikpuCode: over.ikpuCode || base.ikpuCode,
+          packageCode: over.ikpuCode ? over.packageCode : base.packageCode,
+          vatPercent: over.vatPercent ?? base.vatPercent,
+          title: over.title,
+        }
       : base;
     if (!cfg.ikpuCode) return null;
     return [
       {
-        title: (cfg.title[locale] ?? cfg.title['uz-Latn'] ?? Object.values(cfg.title)[0] ?? 'ZoʻrNavo Premium').slice(0, 128),
+        title: (
+          cfg.title[locale] ??
+          cfg.title['uz-Latn'] ??
+          Object.values(cfg.title)[0] ??
+          'ZoʻrNavo Premium'
+        ).slice(0, 128),
         priceMinor: amountMinor,
         count: 1,
         ikpuCode: cfg.ikpuCode,
@@ -71,7 +85,10 @@ export class FiscalService {
   }
 
   /** Payme `detail` (receipt_type 0 — sotuv). IKPU sozlanmagan bo'lsa undefined. */
-  async paymeDetail(amountMinor: bigint, purpose: Payment['purpose'] = 'subscription'): Promise<Record<string, unknown> | undefined> {
+  async paymeDetail(
+    amountMinor: bigint,
+    purpose: Payment['purpose'] = 'subscription',
+  ): Promise<Record<string, unknown> | undefined> {
     const items = await this.items(amountMinor, 'uz-Latn', purpose);
     if (!items) return undefined;
     return {
@@ -95,19 +112,47 @@ export class FiscalService {
 
   async createSaleReceipt(tx: Tx, payment: Payment): Promise<FiscalReceipt | null> {
     if (payment.amountMinor <= 0n) return null;
-    const existing = await tx.fiscalReceipt.findFirst({ where: { paymentId: payment.id, type: 'sale' } });
+    const existing = await tx.fiscalReceipt.findFirst({
+      where: { paymentId: payment.id, type: 'sale' },
+    });
     if (existing) return existing;
-    return tx.fiscalReceipt.create({ data: { paymentId: payment.id, type: 'sale', status: 'pending', provider: payment.provider, amountMinor: payment.amountMinor, currency: payment.currency } });
+    return tx.fiscalReceipt.create({
+      data: {
+        paymentId: payment.id,
+        type: 'sale',
+        status: 'pending',
+        provider: payment.provider,
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+      },
+    });
   }
 
   async createRefundReceipt(tx: Tx, refund: Refund): Promise<FiscalReceipt> {
-    return tx.fiscalReceipt.create({ data: { paymentId: refund.paymentId, refundId: refund.id, type: 'refund', status: 'pending', provider: refund.provider, amountMinor: refund.amountMinor, currency: refund.currency } });
+    return tx.fiscalReceipt.create({
+      data: {
+        paymentId: refund.paymentId,
+        refundId: refund.id,
+        type: 'refund',
+        status: 'pending',
+        provider: refund.provider,
+        amountMinor: refund.amountMinor,
+        currency: refund.currency,
+      },
+    });
   }
 
   /** Payme `SetFiscalData` (PERFORM — sotuv, CANCEL — qaytarish). */
-  async applyPaymeFiscalData(paymentId: string, type: 'PERFORM' | 'CANCEL', data: PaymeFiscalData): Promise<void> {
+  async applyPaymeFiscalData(
+    paymentId: string,
+    type: 'PERFORM' | 'CANCEL',
+    data: PaymeFiscalData,
+  ): Promise<void> {
     const kind = type === 'PERFORM' ? 'sale' : 'refund';
-    const receipt = await this.prisma.fiscalReceipt.findFirst({ where: { paymentId, type: kind }, orderBy: { createdAt: 'desc' } });
+    const receipt = await this.prisma.fiscalReceipt.findFirst({
+      where: { paymentId, type: kind },
+      orderBy: { createdAt: 'desc' },
+    });
     const ok = data.status_code === undefined || data.status_code === 0;
     const fields = {
       status: ok ? ('issued' as const) : ('failed' as const),
@@ -118,18 +163,31 @@ export class FiscalService {
       issuedAt: ok ? (data.date ? parseFiscalDate(data.date) : new Date()) : null,
       rawPayload: toJson(data) as Prisma.InputJsonValue,
     };
-    if (receipt) await this.prisma.fiscalReceipt.update({ where: { id: receipt.id }, data: fields });
+    if (receipt)
+      await this.prisma.fiscalReceipt.update({ where: { id: receipt.id }, data: fields });
     else {
       const p = await this.prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
-      await this.prisma.fiscalReceipt.create({ data: { paymentId, type: kind, provider: 'payme', amountMinor: p.amountMinor, currency: p.currency, ...fields } });
+      await this.prisma.fiscalReceipt.create({
+        data: {
+          paymentId,
+          type: kind,
+          provider: 'payme',
+          amountMinor: p.amountMinor,
+          currency: p.currency,
+          ...fields,
+        },
+      });
     }
   }
 
   /** Click OFD: sotuv chekini yuborish va QR olish. Xato bo'lsa chek `pending` qoladi (fiscal_retry job). */
   async submitClickSale(paymentId: string): Promise<'issued' | 'pending' | 'skipped'> {
     const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } });
-    if (!payment || payment.provider !== 'click' || !payment.providerTransactionId) return 'skipped';
-    const receipt = await this.prisma.fiscalReceipt.findFirst({ where: { paymentId, type: 'sale' } });
+    if (!payment || payment.provider !== 'click' || !payment.providerTransactionId)
+      return 'skipped';
+    const receipt = await this.prisma.fiscalReceipt.findFirst({
+      where: { paymentId, type: 'sale' },
+    });
     if (!receipt || receipt.status === 'issued') return 'skipped';
     const items = await this.items(payment.amountMinor, 'uz-Latn', payment.purpose);
     if (!items) return 'pending';
@@ -162,7 +220,10 @@ export class FiscalService {
       });
       return qr.qrCodeURL ? 'issued' : 'pending';
     } catch (err) {
-      this.logger.warn({ err: (err as Error).message, paymentId }, 'Click OFD cheki yuborilmadi — keyin qayta urinadi');
+      this.logger.warn(
+        { err: (err as Error).message, paymentId },
+        'Click OFD cheki yuborilmadi — keyin qayta urinadi',
+      );
       return 'pending';
     }
   }
@@ -170,12 +231,18 @@ export class FiscalService {
   /** fiscal_retry job: kutilayotgan Click cheklari. */
   async retryPending(limit: number): Promise<number> {
     const rows = await this.prisma.fiscalReceipt.findMany({
-      where: { status: 'pending', type: 'sale', provider: 'click', createdAt: { lt: new Date(Date.now() - 60_000) } },
+      where: {
+        status: 'pending',
+        type: 'sale',
+        provider: 'click',
+        createdAt: { lt: new Date(Date.now() - 60_000) },
+      },
       take: limit,
       orderBy: { createdAt: 'asc' },
     });
     let issued = 0;
-    for (const r of rows) if (r.paymentId && (await this.submitClickSale(r.paymentId)) === 'issued') issued++;
+    for (const r of rows)
+      if (r.paymentId && (await this.submitClickSale(r.paymentId)) === 'issued') issued++;
     return issued;
   }
 }

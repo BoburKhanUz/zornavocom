@@ -1,10 +1,20 @@
 import { Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { studioArtistProfileSchema, studioArtistProfileUpdateSchema, studioScopeQuerySchema, type StudioArtistProfileUpdate } from '@zornavo/shared';
+import {
+  studioArtistProfileSchema,
+  studioArtistProfileUpdateSchema,
+  studioScopeQuerySchema,
+  type StudioArtistProfileUpdate,
+} from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodResponse, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { StudioMfaGuard } from '../common/studio-mfa.guard';
 import { StudioScopeService } from '../common/studio-scope.service';
@@ -37,6 +47,11 @@ export class StudioProfileController {
     @ZodBody(studioArtistProfileUpdateSchema) body: StudioArtistProfileUpdate,
     @Req() req: FastifyRequest,
   ) {
-    return this.profile.update(user, await this.scope.artistId(user, q.artistId, 'view'), body, req);
+    return this.profile.update(
+      user,
+      await this.scope.artistId(user, q.artistId, 'view'),
+      body,
+      req,
+    );
   }
 }

@@ -36,7 +36,9 @@ export class GuestAccessGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<FastifyRequest & { user?: AuthUser }>();
     if (req.user) return true;
     const scope = guestScopeOfRequest(req);
-    const allowed = await this.settings.get(scope === 'mobile' ? 'guest_access_mobile' : 'guest_access_web');
+    const allowed = await this.settings.get(
+      scope === 'mobile' ? 'guest_access_mobile' : 'guest_access_web',
+    );
     if (allowed) return true;
     throw Errors.unauthorized('Davom etish uchun akkauntingizga kiring', 'LOGIN_REQUIRED');
   }

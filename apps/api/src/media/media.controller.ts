@@ -1,7 +1,23 @@
-import { Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Req, StreamableFile } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { STREAM_KEY_TOKEN_HEADER, streamKeyTokenSchema, uploadRequestSchema, uploadTicketSchema, type UploadRequest } from '@zornavo/shared';
+import {
+  STREAM_KEY_TOKEN_HEADER,
+  streamKeyTokenSchema,
+  uploadRequestSchema,
+  uploadTicketSchema,
+  type UploadRequest,
+} from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { CurrentUser, GuestAllowed, Public } from '../common/decorators/auth.decorators';
 import { requestMeta } from '../common/http/request-meta';
@@ -43,10 +59,20 @@ export class MediaController {
   @Header('Cache-Control', 'no-store, private')
   @Header('Pragma', 'no-cache')
   @Header('Content-Type', 'application/octet-stream')
-  async key(@CurrentUser() user: AuthUser | undefined, @Param('keyId', new ParseUUIDPipe()) keyId: string, @Req() req: FastifyRequest) {
+  async key(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('keyId', new ParseUUIDPipe()) keyId: string,
+    @Req() req: FastifyRequest,
+  ) {
     const raw = req.headers[STREAM_KEY_TOKEN_HEADER];
     const meta = requestMeta(req);
-    return new StreamableFile(await this.media.hlsKey(user, keyId, { keyToken: typeof raw === 'string' ? raw : null, deviceInstallId: meta.deviceInstallId, ip: meta.ip }));
+    return new StreamableFile(
+      await this.media.hlsKey(user, keyId, {
+        keyToken: typeof raw === 'string' ? raw : null,
+        deviceInstallId: meta.deviceInstallId,
+        ip: meta.ip,
+      }),
+    );
   }
 
   /**
@@ -58,7 +84,11 @@ export class MediaController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store, private')
   @ApiZodResponse(streamKeyTokenSchema)
-  keyToken(@CurrentUser() user: AuthUser, @Param('trackId', new ParseUUIDPipe()) trackId: string, @Req() req: FastifyRequest) {
+  keyToken(
+    @CurrentUser() user: AuthUser,
+    @Param('trackId', new ParseUUIDPipe()) trackId: string,
+    @Req() req: FastifyRequest,
+  ) {
     const meta = requestMeta(req);
     return this.media.refreshKeyToken(user, trackId, { deviceInstallId: meta.deviceInstallId });
   }

@@ -17,7 +17,13 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { CurrentUser } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { requestCountry } from '../common/http/country';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
@@ -37,7 +43,11 @@ export class PlayerController {
 
   private ctx(req: FastifyRequest): ClientContext {
     const meta = requestMeta(req);
-    return { country: requestCountry(req, this.config.get('TRUST_PROXY')), deviceInstallId: meta.deviceInstallId, ip: meta.ip };
+    return {
+      country: requestCountry(req, this.config.get('TRUST_PROXY')),
+      deviceInstallId: meta.deviceInstallId,
+      ip: meta.ip,
+    };
   }
 
   /**
@@ -48,7 +58,12 @@ export class PlayerController {
   @Get('tracks/:id/stream')
   @ApiZodQuery(streamQuerySchema)
   @ApiZodResponse(streamGrantSchema)
-  stream(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodQuery(streamQuerySchema) q: z.infer<typeof streamQuerySchema>, @Req() req: FastifyRequest) {
+  stream(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodQuery(streamQuerySchema) q: z.infer<typeof streamQuerySchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.playback.stream(user, id, q, this.ctx(req));
   }
 
@@ -63,7 +78,11 @@ export class PlayerController {
   @Post('downloads')
   @ApiZodBody(createDownloadSchema)
   @ApiZodResponse(downloadLicenseSchema)
-  create(@CurrentUser() user: AuthUser, @ZodBody(createDownloadSchema) body: CreateDownload, @Req() req: FastifyRequest) {
+  create(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(createDownloadSchema) body: CreateDownload,
+    @Req() req: FastifyRequest,
+  ) {
     return this.playback.createDownload(user, body.trackId, body.quality, this.ctx(req));
   }
 
@@ -71,14 +90,22 @@ export class PlayerController {
   @Get('downloads')
   @ApiZodQuery(listQuerySchema)
   @ApiZodResponse(pagedDownloadsSchema)
-  list(@CurrentUser() user: AuthUser, @ZodQuery(listQuerySchema) q: ListQuery, @Req() req: FastifyRequest) {
+  list(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(listQuerySchema) q: ListQuery,
+    @Req() req: FastifyRequest,
+  ) {
     return this.playback.list(user, q, this.ctx(req));
   }
 
   @Post('downloads/validate')
   @ApiZodBody(validateDownloadsSchema)
   @ApiZodResponse(validateDownloadsResultSchema)
-  validate(@CurrentUser() user: AuthUser, @ZodBody(validateDownloadsSchema) body: { ids: string[] }, @Req() req: FastifyRequest) {
+  validate(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(validateDownloadsSchema) body: { ids: string[] },
+    @Req() req: FastifyRequest,
+  ) {
     return this.playback.validate(user, body.ids, this.ctx(req));
   }
 

@@ -9,9 +9,11 @@ describe('forensik suv belgisi (seam)', () => {
     expect(abPattern('other', 'user-a', 64)).not.toEqual(a);
   });
 
-  it('shovqinli (qisman yo\'qolgan) yozuvdan foydalanuvchini topadi', () => {
+  it("shovqinli (qisman yo'qolgan) yozuvdan foydalanuvchini topadi", () => {
     const users = Array.from({ length: 200 }, (_, i) => `user-${i}`);
-    const observed: ('A' | 'B' | null)[] = abPattern('s3cret', 'user-137', 48).map((v, i) => (i % 7 === 0 ? null : v));
+    const observed: ('A' | 'B' | null)[] = abPattern('s3cret', 'user-137', 48).map((v, i) =>
+      i % 7 === 0 ? null : v,
+    );
     observed[3] = observed[3] === 'A' ? 'B' : 'A'; // bitta xato
     expect(matchPattern('s3cret', observed, users)).toEqual({ userId: 'user-137', mismatches: 1 });
   });

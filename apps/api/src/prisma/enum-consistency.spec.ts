@@ -126,7 +126,7 @@ describe('Prisma ↔ @zornavo/shared enumlari', () => {
     expect(Object.keys($Enums).filter((n) => !checked.has(n as keyof typeof $Enums))).toEqual([]);
   });
 
-  it("PAYMENT_PROVIDERS BILLING_PROVIDERS ichida", () => {
+  it('PAYMENT_PROVIDERS BILLING_PROVIDERS ichida', () => {
     for (const p of shared.PAYMENT_PROVIDERS) expect(shared.BILLING_PROVIDERS).toContain(p);
   });
 });

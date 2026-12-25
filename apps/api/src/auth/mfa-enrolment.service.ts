@@ -22,10 +22,18 @@ export class MfaEnrolmentService {
   async issue(userId: string): Promise<{ token: string; expiresAt: string }> {
     const token = randomToken(32);
     try {
-      await this.redis.set(key(userId), sha256Hex(`zv-mfa-enrol:${token}`), 'EX', MFA_ENROLMENT_TTL_SEC);
+      await this.redis.set(
+        key(userId),
+        sha256Hex(`zv-mfa-enrol:${token}`),
+        'EX',
+        MFA_ENROLMENT_TTL_SEC,
+      );
     } catch (err) {
       this.logger.error({ err }, 'Redis: enrolment token yozilmadi');
-      throw Errors.serviceUnavailable('MFA_ENROLMENT_UNAVAILABLE', 'Hozir token berib bo\'lmadi. Keyinroq urinib ko\'ring');
+      throw Errors.serviceUnavailable(
+        'MFA_ENROLMENT_UNAVAILABLE',
+        "Hozir token berib bo'lmadi. Keyinroq urinib ko'ring",
+      );
     }
     return { token, expiresAt: new Date(Date.now() + MFA_ENROLMENT_TTL_SEC * 1000).toISOString() };
   }
@@ -38,6 +46,8 @@ export class MfaEnrolmentService {
 
   /** Muvaffaqiyatli tasdiqlangandan keyin token yo'q qilinadi. */
   async consume(userId: string): Promise<void> {
-    await this.redis.del(key(userId)).catch((err) => this.logger.error({ err }, 'Redis: enrolment token o\'chirilmadi'));
+    await this.redis
+      .del(key(userId))
+      .catch((err) => this.logger.error({ err }, "Redis: enrolment token o'chirilmadi"));
   }
 }

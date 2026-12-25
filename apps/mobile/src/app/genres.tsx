@@ -15,7 +15,11 @@ export default function GenresScreen() {
   const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
   const tileW = (Math.min(width, 1000) - 32 - (columns - 1) * 12) / columns;
   return (
-    <StackScreen title={t('genre.title')} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <StackScreen
+      title={t('genre.title')}
+      refreshing={q.isRefetching}
+      onRefresh={() => void q.refetch()}
+    >
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data && q.data.length === 0 ? (
@@ -23,9 +27,17 @@ export default function GenresScreen() {
       ) : (
         <View style={styles.grid}>
           {(q.data ?? []).map((g) => (
-            <GenreTile key={g.id} name={g.name} colors={g.colors} width={tileW} onPress={() => router.push(`/genre/${encodeURIComponent(g.id)}`)} />
+            <GenreTile
+              key={g.id}
+              name={g.name}
+              colors={g.colors}
+              width={tileW}
+              onPress={() => router.push(`/genre/${encodeURIComponent(g.id)}`)}
+            />
           ))}
-          {q.isPending ? [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} width={tileW} height={92} />) : null}
+          {q.isPending
+            ? [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} width={tileW} height={92} />)
+            : null}
         </View>
       )}
     </StackScreen>
@@ -33,5 +45,13 @@ export default function GenresScreen() {
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, maxWidth: 1000, alignSelf: 'center', width: '100%' },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingHorizontal: 16,
+    maxWidth: 1000,
+    alignSelf: 'center',
+    width: '100%',
+  },
 });

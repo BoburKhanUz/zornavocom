@@ -1,5 +1,12 @@
 import NetInfo from '@react-native-community/netinfo';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_900Black, useFonts } from '@expo-google-fonts/inter';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_900Black,
+  useFonts,
+} from '@expo-google-fonts/inter';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, Stack, ThemeProvider, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -46,7 +53,14 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const theme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text, border: colors.border },
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.bg,
+    card: colors.bg,
+    primary: colors.accent,
+    text: colors.text,
+    border: colors.border,
+  },
 };
 
 const PUSH_OPEN_DEPS = {
@@ -93,7 +107,12 @@ function useAppWiring() {
       logger.warn('offline purge failed', e);
     }
     // Shifrsiz nusxa faqat joriy + keyingi trek uchun; trek almashganda/to'xtaganda/fonda (pauzada) o'chiriladi.
-    const unbindOffline = offline && offlineWindow ? bindOfflinePlayback(playerStore, offlineWindow, AppState, (uri) => offline.tempTrackOf(uri)) : () => undefined;
+    const unbindOffline =
+      offline && offlineWindow
+        ? bindOfflinePlayback(playerStore, offlineWindow, AppState, (uri) =>
+            offline.tempTrackOf(uri),
+          )
+        : () => undefined;
     // CDN havolalari: joriy + keyingi treklar uchun o'z vaqtida olinadi/yangilanadi (imzo muddati qisqa).
     const unbindStream = bindStreamRefresh(playerStore, streamResolver);
     // Tinglash tarixi: trek almashganda yoziladi.
@@ -110,7 +129,8 @@ function useAppWiring() {
       queryClient.clear();
     });
     const unsubSession = onSessionEnd((reason) => {
-      if (reason !== 'logout') toast({ message: i18n.t('toast.sessionEnded'), tone: 'error', durationMs: 6000 });
+      if (reason !== 'logout')
+        toast({ message: i18n.t('toast.sessionEnded'), tone: 'error', durationMs: 6000 });
     });
     return () => {
       unbindOffline();
@@ -138,9 +158,14 @@ function useAppWiring() {
     // Reklama: chastota va "reklama yo'q" (premium / ads_enabled=false) serverdan; ilova oldinga chiqqanda yangilanadi.
     void refreshAdEntitlements();
     const detachAds = adController.attach(playerStore);
-    const appState = AppState.addEventListener('change', (st) => st === 'active' && void refreshAdEntitlements());
+    const appState = AppState.addEventListener(
+      'change',
+      (st) => st === 'active' && void refreshAdEntitlements(),
+    );
     // Push bosilganda — tegishli ekran (kirgan foydalanuvchi uchun).
-    const unlisten = listenNotificationOpens((data) => handlePushOpen(data, queryClient, { ...PUSH_OPEN_DEPS }));
+    const unlisten = listenNotificationOpens((data) =>
+      handlePushOpen(data, queryClient, { ...PUSH_OPEN_DEPS }),
+    );
     return () => {
       unlisten();
       detachOfflineRecheck();
@@ -162,7 +187,13 @@ function useAppWiring() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_900Black });
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_900Black,
+  });
   const authStatus = useAuth((s) => s.status);
   useAppWiring();
   useListenerWiring();
@@ -193,7 +224,13 @@ export default function RootLayout() {
                 }}
               >
                 <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="(auth)" options={{ presentation: Platform.OS === 'ios' ? 'modal' : 'card', animation: 'slide_from_bottom' }} />
+                <Stack.Screen
+                  name="(auth)"
+                  options={{
+                    presentation: Platform.OS === 'ios' ? 'modal' : 'card',
+                    animation: 'slide_from_bottom',
+                  }}
+                />
               </Stack>
               <BottomChrome />
               <FullPlayer />

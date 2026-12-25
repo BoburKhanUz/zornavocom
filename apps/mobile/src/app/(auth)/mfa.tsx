@@ -72,7 +72,12 @@ export default function MfaScreen() {
   };
 
   return (
-    <AuthScaffold back="close" onBack={() => void cancel()} title={t('mfa.title')} subtitle={t(mode === 'totp' ? 'mfa.totpHint' : 'mfa.recoveryHint')}>
+    <AuthScaffold
+      back="close"
+      onBack={() => void cancel()}
+      title={t('mfa.title')}
+      subtitle={t(mode === 'totp' ? 'mfa.totpHint' : 'mfa.recoveryHint')}
+    >
       <View style={styles.field}>
         <Text variant="label" style={styles.label}>
           {t(mode === 'totp' ? 'mfa.totpLabel' : 'mfa.recoveryLabel')}
@@ -86,7 +91,9 @@ export default function MfaScreen() {
           editable={!busy}
           keyboardType={mode === 'totp' ? 'number-pad' : 'default'}
           textContentType={mode === 'totp' ? 'oneTimeCode' : 'none'}
-          autoComplete={mode === 'totp' ? (Platform.OS === 'android' ? 'sms-otp' : 'one-time-code') : 'off'}
+          autoComplete={
+            mode === 'totp' ? (Platform.OS === 'android' ? 'sms-otp' : 'one-time-code') : 'off'
+          }
           autoCapitalize="none"
           autoCorrect={false}
           maxLength={mode === 'totp' ? 6 : 24}
@@ -94,14 +101,24 @@ export default function MfaScreen() {
           placeholderTextColor={colors.textMuted}
           returnKeyType="done"
           onSubmitEditing={() => void submit()}
-          style={[styles.input, mode === 'totp' ? styles.totp : null, error ? styles.inputError : null]}
+          style={[
+            styles.input,
+            mode === 'totp' ? styles.totp : null,
+            error ? styles.inputError : null,
+          ]}
           accessibilityLabel={t(mode === 'totp' ? 'mfa.totpLabel' : 'mfa.recoveryLabel')}
           accessibilityHint={t(mode === 'totp' ? 'mfa.totpHint' : 'mfa.recoveryHint')}
           testID="mfa-input"
         />
       </View>
       {error ? (
-        <Text variant="caption" color={colors.error} style={styles.center} accessibilityLiveRegion="assertive" accessibilityRole="alert">
+        <Text
+          variant="caption"
+          color={colors.error}
+          style={styles.center}
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
+        >
           {error}
         </Text>
       ) : null}
@@ -111,8 +128,19 @@ export default function MfaScreen() {
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <Button title={t('mfa.verify')} onPress={() => void submit()} loading={busy} disabled={!code} fullWidth />
-        <Button title={t(mode === 'totp' ? 'mfa.useRecovery' : 'mfa.useTotp')} kind="secondary" onPress={switchMode} fullWidth />
+        <Button
+          title={t('mfa.verify')}
+          onPress={() => void submit()}
+          loading={busy}
+          disabled={!code}
+          fullWidth
+        />
+        <Button
+          title={t(mode === 'totp' ? 'mfa.useRecovery' : 'mfa.useTotp')}
+          kind="secondary"
+          onPress={switchMode}
+          fullWidth
+        />
         <Button title={t('mfa.cancel')} kind="ghost" onPress={() => void cancel()} fullWidth />
       </View>
     </AuthScaffold>
@@ -122,7 +150,19 @@ export default function MfaScreen() {
 const styles = StyleSheet.create({
   field: { gap: 8 },
   label: { color: colors.textSecondary },
-  input: { minWidth: 0, ...noOutline, minHeight: 56, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border, color: colors.text, paddingHorizontal: 16, fontSize: 17, fontFamily: 'Inter_500Medium' },
+  input: {
+    minWidth: 0,
+    ...noOutline,
+    minHeight: 56,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    color: colors.text,
+    paddingHorizontal: 16,
+    fontSize: 17,
+    fontFamily: 'Inter_500Medium',
+  },
   totp: { fontSize: 24, letterSpacing: 8, textAlign: 'center', fontVariant: ['tabular-nums'] },
   inputError: { borderColor: colors.error },
   center: { textAlign: 'center' },

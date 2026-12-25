@@ -1,6 +1,12 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { AudioQuality, Prisma } from '@prisma/client';
-import { AUDIO_QUALITIES, type DownloadLicense, type PlayerEntitlements, type StreamGrant, oqimCapabilities } from '@zornavo/shared';
+import {
+  AUDIO_QUALITIES,
+  type DownloadLicense,
+  type PlayerEntitlements,
+  type StreamGrant,
+  oqimCapabilities,
+} from '@zornavo/shared';
 import type Redis from 'ioredis';
 import { adTracksSinceKey, AD_COUNTER_TTL_SEC } from '../ads/ad-keys';
 import { CatalogService, TRACK_INCLUDE } from '../catalog/catalog.service';
@@ -63,13 +69,24 @@ export class PlaybackService {
   ) {}
 
   private async user(userId: string) {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { hideExplicit: true, preferences: true, countryCode: true, premiumUntil: true } });
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { hideExplicit: true, preferences: true, countryCode: true, premiumUntil: true },
+    });
     if (!u) throw Errors.unauthorized();
     return u;
   }
 
   /** Trek ijro etilishi mumkinmi (status, reliz/erta kirish, 18+, hudud). Mumkin bo'lmasa xato. */
-  async assertPlayable(trackId: string, opts: { premium: boolean; hideExplicit: boolean; country: string | null; userId?: string | null }): Promise<PlayableTrack> {
+  async assertPlayable(
+    trackId: string,
+    opts: {
+      premium: boolean;
+      hideExplicit: boolean;
+      country: string | null;
+      userId?: string | null;
+    },
+  ): Promise<PlayableTrack> {
     const now = new Date();
     const t = await this.prisma.track.findFirst({
       where: { id: trackId, status: { in: ['published', 'scheduled'] }, deletedAt: null },
@@ -81,7 +98,17 @@ export class PlaybackService {
         releaseAt: true,
         earlyAccessAt: true,
         availability: { select: { mode: true, territories: true, startsAt: true, endsAt: true } },
-        releaseTracks: { select: { album: { select: { availability: { select: { mode: true, territories: true, startsAt: true, endsAt: true } } } } } },
+        releaseTracks: {
+          select: {
+            album: {
+              select: {
+                availability: {
+                  select: { mode: true, territories: true, startsAt: true, endsAt: true },
+                },
+              },
+            },
+          },
+        },
       },
     });
     if (!t) throw Errors.notFound('Trek topilmadi');
@@ -90,26 +117,48 @@ export class PlaybackService {
     if (t.status !== 'published' || (t.releaseAt && t.releaseAt > now)) {
       // Premyeradan oldin: presale xaridori, Premium erta kirish oynasi yoki artist jamoasi (PresaleAccessService).
       const gate = await this.presaleAccess.gate(t.id, now);
-      if (!gate || !(await this.presaleAccess.access(opts.userId ?? null, gate, opts.premium, now))) throw Errors.notFound('Trek topilmadi');
+      if (!gate || !(await this.presaleAccess.access(opts.userId ?? null, gate, opts.premium, now)))
+        throw Errors.notFound('Trek topilmadi');
       isProtected = this.presaleAccess.isProtected(gate);
       presaleId = gate.presale?.id ?? null;
     }
-    if (opts.hideExplicit && t.explicit) throw Errors.forbidden('18+ kontent sozlamalarda yashirilgan', 'EXPLICIT_CONTENT_HIDDEN');
+    if (opts.hideExplicit && t.explicit)
+      throw Errors.forbidden('18+ kontent sozlamalarda yashirilgan', 'EXPLICIT_CONTENT_HIDDEN');
     const rules = [...t.availability, ...t.releaseTracks.flatMap((rt) => rt.album.availability)];
-    if (!isAvailableIn(rules, opts.country, now)) throw Errors.forbidden('Bu trek sizning hududingizda mavjud emas', 'NOT_AVAILABLE_IN_REGION');
+    if (!isAvailableIn(rules, opts.country, now))
+      throw Errors.forbidden('Bu trek sizning hududingizda mavjud emas', 'NOT_AVAILABLE_IN_REGION');
     if (!t.audioAssetId) throw Errors.notFound('Audio hali tayyor emas', 'AUDIO_NOT_READY');
-    return { id: t.id, explicit: t.explicit, audioAssetId: t.audioAssetId, protected: isProtected, presaleId };
+    return {
+      id: t.id,
+      explicit: t.explicit,
+      audioAssetId: t.audioAssetId,
+      protected: isProtected,
+      presaleId,
+    };
   }
 
   /** Ruxsat etilgan eng yaxshi (yoki so'ralgan) HLS varianti. */
-  private async pickVariant(audioAssetId: string, max: AudioQuality, requested?: AudioQuality | null) {
-    if (requested && rankOf(requested) > rankOf(max)) throw Errors.forbidden('Bu sifat Premium uchun', 'QUALITY_NOT_ALLOWED');
+  private async pickVariant(
+    audioAssetId: string,
+    max: AudioQuality,
+    requested?: AudioQuality | null,
+  ) {
+    if (requested && rankOf(requested) > rankOf(max))
+      throw Errors.forbidden('Bu sifat Premium uchun', 'QUALITY_NOT_ALLOWED');
     const variants = await this.prisma.mediaAsset.findMany({
       where: { parentId: audioAssetId, kind: 'audio_stream', status: 'ready', deletedAt: null },
-      select: { storageKey: true, audioQuality: true, encryptionKeyId: true, loudnessLufs: true, truePeakDb: true },
+      select: {
+        storageKey: true,
+        audioQuality: true,
+        encryptionKeyId: true,
+        loudnessLufs: true,
+        truePeakDb: true,
+      },
     });
     const cap = requested ?? max;
-    const allowed = variants.filter((v) => v.audioQuality && rankOf(v.audioQuality) <= rankOf(cap)).sort((a, b) => rankOf(b.audioQuality!) - rankOf(a.audioQuality!));
+    const allowed = variants
+      .filter((v) => v.audioQuality && rankOf(v.audioQuality) <= rankOf(cap))
+      .sort((a, b) => rankOf(b.audioQuality!) - rankOf(a.audioQuality!));
     const chosen = allowed[0];
     if (!chosen) throw Errors.notFound('Audio hali tayyor emas', 'AUDIO_NOT_READY');
     return chosen as typeof chosen & { audioQuality: AudioQuality };
@@ -121,14 +170,29 @@ export class PlaybackService {
     return limit > 0 ? limit : null;
   }
 
-  async stream(user: AuthUser, trackId: string, q: { quality?: AudioQuality; skip: boolean }, ctx: ClientContext): Promise<StreamGrant> {
+  async stream(
+    user: AuthUser,
+    trackId: string,
+    q: { quality?: AudioQuality; skip: boolean },
+    ctx: ClientContext,
+  ): Promise<StreamGrant> {
     // Foydalanuvchi qatori bir marta o'qiladi (avval 3 marta: user + isPremium + maxQuality).
     const u = await this.user(user.id);
     const premium = await this.entitlements.premiumFrom(u.premiumUntil);
     const country = ctx.country ?? u.countryCode ?? null;
-    const track = await this.assertPlayable(trackId, { premium, hideExplicit: u.hideExplicit, country, userId: user.id });
+    const track = await this.assertPlayable(trackId, {
+      premium,
+      hideExplicit: u.hideExplicit,
+      country,
+      userId: user.id,
+    });
     // Presale (premyeradan oldin): bir vaqtdagi qurilmalar limiti — so'rov boshidayoq (skip hisoblanmasdan).
-    if (track.protected) await this.protection.touchDevice(user.id, `presale:${track.presaleId}`, ctx.deviceInstallId ?? user.sessionId);
+    if (track.protected)
+      await this.protection.touchDevice(
+        user.id,
+        `presale:${track.presaleId}`,
+        ctx.deviceInstallId ?? user.sessionId,
+      );
 
     const limit = await this.skipLimit(premium);
     let skipsRemaining: number | null = null;
@@ -136,7 +200,13 @@ export class PlaybackService {
       if (q.skip) {
         const r = await this.skips.consume(user.id, limit);
         if (!r.allowed) {
-          throw new AppException(HttpStatus.TOO_MANY_REQUESTS, 'SKIP_LIMIT_REACHED', 'Soatlik skip limiti tugadi', { retryAfterSec: r.retryAfterSec, limit }, { 'Retry-After': String(r.retryAfterSec) });
+          throw new AppException(
+            HttpStatus.TOO_MANY_REQUESTS,
+            'SKIP_LIMIT_REACHED',
+            'Soatlik skip limiti tugadi',
+            { retryAfterSec: r.retryAfterSec, limit },
+            { 'Retry-After': String(r.retryAfterSec) },
+          );
         }
         skipsRemaining = Math.max(0, limit - r.used);
       } else {
@@ -148,10 +218,18 @@ export class PlaybackService {
     const pref = publicPreferences(u.preferences).audioQuality;
     const preferred = q.quality ?? (pref !== 'auto' && rankOf(pref) <= rankOf(max) ? pref : null);
     const variant = await this.pickVariant(track.audioAssetId, max, preferred);
-    const ttl = track.protected ? Math.min(this.config.get('MEDIA_URL_TTL_SEC'), await this.settings.get('stream_presale_url_ttl_sec')) : this.config.get('MEDIA_URL_TTL_SEC');
+    const ttl = track.protected
+      ? Math.min(
+          this.config.get('MEDIA_URL_TTL_SEC'),
+          await this.settings.get('stream_presale_url_ttl_sec'),
+        )
+      : this.config.get('MEDIA_URL_TTL_SEC');
     const keyToken =
       track.protected || (await this.settings.get('stream_key_token_mode')) === 'all'
-        ? await this.protection.issue({ sub: user.id, sid: user.sessionId, device: ctx.deviceInstallId }, `t:${track.id}`)
+        ? await this.protection.issue(
+            { sub: user.id, sid: user.sessionId, device: ctx.deviceInstallId },
+            `t:${track.id}`,
+          )
         : undefined;
     const gainDb = loudnessGainDb(
       variant.loudnessLufs === null ? null : Number(variant.loudnessLufs),
@@ -162,7 +240,11 @@ export class PlaybackService {
     let adDue = false;
     if (!premium && (await this.settings.get('ads_enabled'))) {
       const key = adTracksSinceKey(user.id);
-      const [[, n]] = (await this.redis.multi().incr(key).expire(key, AD_COUNTER_TTL_SEC).exec()) as [[unknown, number], unknown];
+      const [[, n]] = (await this.redis
+        .multi()
+        .incr(key)
+        .expire(key, AD_COUNTER_TTL_SEC)
+        .exec()) as [[unknown, number], unknown];
       adDue = n >= (await this.settings.get('ad_frequency_tracks'));
     }
 
@@ -181,7 +263,17 @@ export class PlaybackService {
 
   async entitlementsOf(userId: string): Promise<PlayerEntitlements> {
     const trialEndsAt = await this.welcomeTrial.ensure(userId);
-    const [u, premium, allFree, maxQuality, adsEnabled, offlineRequiresPremium, maxDevices, licenseDays, freeShuffleOnly] = await Promise.all([
+    const [
+      u,
+      premium,
+      allFree,
+      maxQuality,
+      adsEnabled,
+      offlineRequiresPremium,
+      maxDevices,
+      licenseDays,
+      freeShuffleOnly,
+    ] = await Promise.all([
       this.user(userId),
       this.entitlements.isPremium(userId),
       this.settings.get('all_free_mode'),
@@ -194,7 +286,8 @@ export class PlaybackService {
     ]);
     const limit = await this.skipLimit(premium);
     // Sinov: `premium_until` sinov oxiridan keyin bo'lsa — obuna sotib olingan (sinov emas).
-    const onTrial = !allFree && trialEndsAt !== null && (!u.premiumUntil || u.premiumUntil <= trialEndsAt);
+    const onTrial =
+      !allFree && trialEndsAt !== null && (!u.premiumUntil || u.premiumUntil <= trialEndsAt);
     const used = limit !== null ? await this.skips.used(userId) : 0;
     return {
       premium,
@@ -203,7 +296,8 @@ export class PlaybackService {
       skipLimitPerHour: limit,
       skipsRemaining: limit !== null ? Math.max(0, limit - used) : null,
       adsEnabled: adsEnabled && !premium,
-      adFrequencyTracks: adsEnabled && !premium ? await this.settings.get('ad_frequency_tracks') : null,
+      adFrequencyTracks:
+        adsEnabled && !premium ? await this.settings.get('ad_frequency_tracks') : null,
       offline: { allowed: premium || !offlineRequiresPremium, maxDevices, licenseDays },
       hideExplicit: u.hideExplicit,
       ...oqimCapabilities(await this.settings.get('oqim_access'), premium),
@@ -217,7 +311,8 @@ export class PlaybackService {
   // =====================================================================
 
   private async device(userId: string, installId: string | null) {
-    if (!installId) throw Errors.badRequest('DEVICE_ID_REQUIRED', 'X-Device-Id sarlavhasi talab qilinadi');
+    if (!installId)
+      throw Errors.badRequest('DEVICE_ID_REQUIRED', 'X-Device-Id sarlavhasi talab qilinadi');
     const d = await this.prisma.device.upsert({
       where: { userId_installId: { userId, installId } },
       create: { userId, installId, platform: 'other' },
@@ -257,11 +352,20 @@ export class PlaybackService {
   }
 
   /** Litsenziya berish yoki yangilash (shu qurilma + trek uchun bitta yozuv). */
-  async createDownload(user: AuthUser, trackId: string, quality: AudioQuality | undefined, ctx: ClientContext): Promise<DownloadLicense> {
+  async createDownload(
+    user: AuthUser,
+    trackId: string,
+    quality: AudioQuality | undefined,
+    ctx: ClientContext,
+  ): Promise<DownloadLicense> {
     const premium = await this.assertOfflineAllowed(user.id);
     const device = await this.device(user.id, ctx.deviceInstallId);
     const u = await this.user(user.id);
-    const track = await this.assertPlayable(trackId, { premium, hideExplicit: u.hideExplicit, country: ctx.country ?? u.countryCode ?? null });
+    const track = await this.assertPlayable(trackId, {
+      premium,
+      hideExplicit: u.hideExplicit,
+      country: ctx.country ?? u.countryCode ?? null,
+    });
     const now = new Date();
     const [maxDevices, maxTracks, days] = await Promise.all([
       this.settings.get('offline_max_devices'),
@@ -269,25 +373,61 @@ export class PlaybackService {
       this.settings.get('offline_license_days'),
     ]);
     const activeDevices = await this.prisma.download.findMany({
-      where: { userId: user.id, status: 'active', licenseExpiresAt: { gt: now }, deviceId: { not: device.id } },
+      where: {
+        userId: user.id,
+        status: 'active',
+        licenseExpiresAt: { gt: now },
+        deviceId: { not: device.id },
+      },
       distinct: ['deviceId'],
       select: { deviceId: true },
     });
     if (activeDevices.length >= maxDevices) {
-      throw new AppException(HttpStatus.CONFLICT, 'OFFLINE_DEVICE_LIMIT', 'Offline qurilmalar soni chegarasiga yetildi', { maxDevices });
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'OFFLINE_DEVICE_LIMIT',
+        'Offline qurilmalar soni chegarasiga yetildi',
+        { maxDevices },
+      );
     }
-    const existing = await this.prisma.download.findUnique({ where: { deviceId_trackId: { deviceId: device.id, trackId } }, select: { id: true, status: true } });
+    const existing = await this.prisma.download.findUnique({
+      where: { deviceId_trackId: { deviceId: device.id, trackId } },
+      select: { id: true, status: true },
+    });
     if (!existing || existing.status !== 'active') {
-      const onDevice = await this.prisma.download.count({ where: { deviceId: device.id, status: 'active' } });
-      if (onDevice >= maxTracks) throw new AppException(HttpStatus.CONFLICT, 'OFFLINE_TRACK_LIMIT', 'Qurilmadagi offline treklar chegarasi', { maxTracks });
+      const onDevice = await this.prisma.download.count({
+        where: { deviceId: device.id, status: 'active' },
+      });
+      if (onDevice >= maxTracks)
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'OFFLINE_TRACK_LIMIT',
+          'Qurilmadagi offline treklar chegarasi',
+          { maxTracks },
+        );
     }
     const max = await this.entitlements.maxQuality(user.id);
     const variant = await this.pickVariant(track.audioAssetId, max, quality);
     const licenseExpiresAt = new Date(now.getTime() + days * 86_400_000);
     const d = await this.prisma.download.upsert({
       where: { deviceId_trackId: { deviceId: device.id, trackId } },
-      create: { userId: user.id, deviceId: device.id, trackId, quality: variant.audioQuality, status: 'active', licenseExpiresAt, lastValidatedAt: now },
-      update: { userId: user.id, quality: variant.audioQuality, status: 'active', licenseExpiresAt, lastValidatedAt: now, revokedAt: null },
+      create: {
+        userId: user.id,
+        deviceId: device.id,
+        trackId,
+        quality: variant.audioQuality,
+        status: 'active',
+        licenseExpiresAt,
+        lastValidatedAt: now,
+      },
+      update: {
+        userId: user.id,
+        quality: variant.audioQuality,
+        status: 'active',
+        licenseExpiresAt,
+        lastValidatedAt: now,
+        revokedAt: null,
+      },
       include: { track: { include: TRACK_INCLUDE } },
     });
     const ttl = this.config.get('MEDIA_URL_TTL_SEC');
@@ -301,27 +441,40 @@ export class PlaybackService {
   /** Shu qurilmaga tegishli litsenziya (boshqa qurilma/foydalanuvchi — 404). */
   private async ownDownload(userId: string, id: string, installId: string | null) {
     const device = await this.device(userId, installId);
-    const d = await this.prisma.download.findFirst({ where: { id, userId, deviceId: device.id }, include: { track: { include: TRACK_INCLUDE } } });
+    const d = await this.prisma.download.findFirst({
+      where: { id, userId, deviceId: device.id },
+      include: { track: { include: TRACK_INCLUDE } },
+    });
     if (!d) throw Errors.notFound('Yuklab olish topilmadi');
     return d;
   }
 
   async renew(user: AuthUser, id: string, ctx: ClientContext): Promise<DownloadLicense> {
     const d = await this.ownDownload(user.id, id, ctx.deviceInstallId);
-    if (d.status === 'revoked') throw Errors.conflict('DOWNLOAD_REVOKED', 'Litsenziya bekor qilingan — qayta yuklab oling');
+    if (d.status === 'revoked')
+      throw Errors.conflict('DOWNLOAD_REVOKED', 'Litsenziya bekor qilingan — qayta yuklab oling');
     return this.createDownload(user, d.trackId, d.quality, ctx);
   }
 
   async revoke(user: AuthUser, id: string, ctx: ClientContext): Promise<{ revoked: true }> {
     const d = await this.ownDownload(user.id, id, ctx.deviceInstallId);
-    await this.prisma.download.update({ where: { id: d.id }, data: { status: 'revoked', revokedAt: new Date() } });
+    await this.prisma.download.update({
+      where: { id: d.id },
+      data: { status: 'revoked', revokedAt: new Date() },
+    });
     return { revoked: true };
   }
 
   async list(user: AuthUser, q: { cursor?: string; limit: number }, ctx: ClientContext) {
-    const where: Prisma.DownloadWhereInput = { userId: user.id, status: { in: ['active', 'expired'] } };
+    const where: Prisma.DownloadWhereInput = {
+      userId: user.id,
+      status: { in: ['active', 'expired'] },
+    };
     if (ctx.deviceInstallId) {
-      const d = await this.prisma.device.findUnique({ where: { userId_installId: { userId: user.id, installId: ctx.deviceInstallId } }, select: { id: true } });
+      const d = await this.prisma.device.findUnique({
+        where: { userId_installId: { userId: user.id, installId: ctx.deviceInstallId } },
+        select: { id: true },
+      });
       where.deviceId = d?.id ?? '00000000-0000-0000-0000-000000000000';
     }
     const rows = await this.prisma.download.findMany({
@@ -331,7 +484,10 @@ export class PlaybackService {
       include: { track: { include: TRACK_INCLUDE } },
     });
     const page = rows.slice(0, q.limit);
-    return { items: await Promise.all(page.map((d) => this.toLicense(d))), nextCursor: rows.length > q.limit ? page[page.length - 1].id : null };
+    return {
+      items: await Promise.all(page.map((d) => this.toLicense(d))),
+      nextCursor: rows.length > q.limit ? page[page.length - 1].id : null,
+    };
   }
 
   /**
@@ -349,7 +505,10 @@ export class PlaybackService {
       premiumOk = false;
     }
     const u = await this.user(user.id);
-    const rows = await this.prisma.download.findMany({ where: { id: { in: ids }, userId: user.id }, select: { id: true, deviceId: true, status: true, trackId: true, licenseExpiresAt: true } });
+    const rows = await this.prisma.download.findMany({
+      where: { id: { in: ids }, userId: user.id },
+      select: { id: true, deviceId: true, status: true, trackId: true, licenseExpiresAt: true },
+    });
     const byId = new Map(rows.map((r) => [r.id, r]));
     const valid: { id: string; licenseExpiresAt: string }[] = [];
     const revoked: { id: string; reason: string }[] = [];
@@ -370,9 +529,17 @@ export class PlaybackService {
         continue;
       }
       try {
-        await this.assertPlayable(r.trackId, { premium: true, hideExplicit: u.hideExplicit, country: ctx.country ?? u.countryCode ?? null });
+        await this.assertPlayable(r.trackId, {
+          premium: true,
+          hideExplicit: u.hideExplicit,
+          country: ctx.country ?? u.countryCode ?? null,
+        });
       } catch (e) {
-        revoked.push({ id, reason: (e as AppException).code === 'NOT_AVAILABLE_IN_REGION' ? 'region' : 'track_unavailable' });
+        revoked.push({
+          id,
+          reason:
+            (e as AppException).code === 'NOT_AVAILABLE_IN_REGION' ? 'region' : 'track_unavailable',
+        });
         toRevoke.push(id);
         continue;
       }
@@ -383,8 +550,16 @@ export class PlaybackService {
       }
       valid.push({ id, licenseExpiresAt: r.licenseExpiresAt.toISOString() });
     }
-    if (toRevoke.length) await this.prisma.download.updateMany({ where: { id: { in: toRevoke } }, data: { status: 'revoked', revokedAt: now } });
-    if (valid.length) await this.prisma.download.updateMany({ where: { id: { in: valid.map((v) => v.id) } }, data: { lastValidatedAt: now } });
+    if (toRevoke.length)
+      await this.prisma.download.updateMany({
+        where: { id: { in: toRevoke } },
+        data: { status: 'revoked', revokedAt: now },
+      });
+    if (valid.length)
+      await this.prisma.download.updateMany({
+        where: { id: { in: valid.map((v) => v.id) } },
+        data: { lastValidatedAt: now },
+      });
     return { valid, revoked };
   }
 }

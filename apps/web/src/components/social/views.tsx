@@ -48,9 +48,13 @@ function DiscoverWeeklyCard() {
         <Sparkles className="size-9" aria-hidden />
       </span>
       <span className="min-w-0">
-        <span className="block text-xl font-extrabold tracking-tight sm:text-2xl">{t('discoverWeekly')}</span>
+        <span className="block text-xl font-extrabold tracking-tight sm:text-2xl">
+          {t('discoverWeekly')}
+        </span>
         <span className="mt-1 block text-sm text-fg-2">{t('discoverWeeklyHint')}</span>
-        <span className={buttonClass({ variant: 'secondary', size: 'sm', className: 'mt-3' })}>{t('discoverWeeklyOpen')}</span>
+        <span className={buttonClass({ variant: 'secondary', size: 'sm', className: 'mt-3' })}>
+          {t('discoverWeeklyOpen')}
+        </span>
       </span>
     </Link>
   );
@@ -98,7 +102,13 @@ export function RecommendationsSections() {
         <section aria-labelledby="made-for-you">
           <SectionHeader title={t('madeForYou')} id="made-for-you" />
           <div className="grid gap-x-8 xl:grid-cols-2">
-            <TrackList tracks={data.forYou.slice(0, 5)} source="recommendation" showAlbum={false} contextId="home-for-you" label={t('madeForYou')} />
+            <TrackList
+              tracks={data.forYou.slice(0, 5)}
+              source="recommendation"
+              showAlbum={false}
+              contextId="home-for-you"
+              label={t('madeForYou')}
+            />
             <TrackList
               tracks={data.forYou.slice(5, 10)}
               source="recommendation"
@@ -114,8 +124,17 @@ export function RecommendationsSections() {
       <DiscoverWeeklyCard />
       {because && (
         <section aria-labelledby="because">
-          <SectionHeader title={t('becauseYouListened', { title: because.seed.title })} id="because" />
-          <TrackList tracks={because.tracks.slice(0, 5)} source="recommendation" showAlbum={false} contextId={`because-${because.seed.id}`} label={because.seed.title} />
+          <SectionHeader
+            title={t('becauseYouListened', { title: because.seed.title })}
+            id="because"
+          />
+          <TrackList
+            tracks={because.tracks.slice(0, 5)}
+            source="recommendation"
+            showAlbum={false}
+            contextId={`because-${because.seed.id}`}
+            label={because.seed.title}
+          />
         </section>
       )}
       {data.newFromFollowed.length > 0 && (
@@ -134,7 +153,11 @@ export function RecommendationsSections() {
 export function DiscoverWeeklyView() {
   const t = useTranslations();
   const authed = useIsAuthed();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: sk.discoverWeekly, queryFn: api.social.discoverWeekly, enabled: authed });
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: sk.discoverWeekly,
+    queryFn: api.social.discoverWeekly,
+    enabled: authed,
+  });
   usePageChrome(t('social.discoverWeekly'), '#1e1b4b');
   const { playing, loading, toggle } = usePlayContext(
     'discover-weekly',
@@ -142,17 +165,44 @@ export function DiscoverWeeklyView() {
     async () => data?.tracks ?? (await api.social.discoverWeekly()).tracks,
     sk.discoverWeekly,
   );
-  if (!authed) return <EmptyState icon={Sparkles} title={t('social.discoverWeekly')} description={t('social.discoverWeeklyHint')} className="py-24" />;
+  if (!authed)
+    return (
+      <EmptyState
+        icon={Sparkles}
+        title={t('social.discoverWeekly')}
+        description={t('social.discoverWeeklyHint')}
+        className="py-24"
+      />
+    );
   if (isError) return <ErrorState onRetry={() => void refetch()} />;
   if (isLoading || !data) return <HeroSkeleton />;
   return (
     <div>
-      <DetailHero color="#1e1b4b" coverUrl={data.coverUrl} title={data.title} label={t('social.madeForYou')} description={data.description} meta={<span>{t('common.tracks', { count: data.tracks.length })}</span>} />
+      <DetailHero
+        color="#1e1b4b"
+        coverUrl={data.coverUrl}
+        title={data.title}
+        label={t('social.madeForYou')}
+        description={data.description}
+        meta={<span>{t('common.tracks', { count: data.tracks.length })}</span>}
+      />
       <ActionBar>
-        <PlayButton playing={playing} loading={loading} size="lg" onClick={() => void toggle()} label={playing ? t('player.pause') : t('a11y.playCollection', { title: data.title })} />
+        <PlayButton
+          playing={playing}
+          loading={loading}
+          size="lg"
+          onClick={() => void toggle()}
+          label={playing ? t('player.pause') : t('a11y.playCollection', { title: data.title })}
+        />
       </ActionBar>
       <div className="px-2 pb-10 md:px-4 lg:px-6">
-        <TrackList tracks={data.tracks} source="recommendation" contextId="discover-weekly" showHeader label={data.title} />
+        <TrackList
+          tracks={data.tracks}
+          source="recommendation"
+          contextId="discover-weekly"
+          showHeader
+          label={data.title}
+        />
       </div>
     </div>
   );
@@ -162,10 +212,23 @@ export function DiscoverWeeklyView() {
 
 export function MoodView({ id }: { id: string }) {
   const t = useTranslations();
-  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: sk.mood(id), queryFn: () => api.social.mood(id) });
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: sk.mood(id),
+    queryFn: () => api.social.mood(id),
+  });
   usePageChrome(data?.name, data?.colors[1]);
-  const { playing, loading, toggle } = usePlayContext(`mood-${id}`, 'other', async () => data?.tracks ?? (await api.social.mood(id)).tracks, sk.mood(id));
-  if (isError) return isApiError(error) && error.statusCode === 404 ? <NotFoundState /> : <ErrorState onRetry={() => void refetch()} />;
+  const { playing, loading, toggle } = usePlayContext(
+    `mood-${id}`,
+    'other',
+    async () => data?.tracks ?? (await api.social.mood(id)).tracks,
+    sk.mood(id),
+  );
+  if (isError)
+    return isApiError(error) && error.statusCode === 404 ? (
+      <NotFoundState />
+    ) : (
+      <ErrorState onRetry={() => void refetch()} />
+    );
   return (
     <div>
       {/* `isolate` yo'q: fon (-z-10) hero'dan pastga cho'ziladi va ActionBar'ni yopmasligi kerak (DetailHero kabi). */}
@@ -180,16 +243,40 @@ export function MoodView({ id }: { id: string }) {
           }}
         />
         <div className="px-4 pb-4 pt-10 md:px-6 md:pt-16 lg:px-8">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">{t('social.moodLabel')}</p>
-          {data ? <h1 className="mt-2 text-5xl font-black tracking-tight text-white md:text-7xl">{data.name}</h1> : <Skel className="mt-2 h-14 w-64" />}
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">
+            {t('social.moodLabel')}
+          </p>
+          {data ? (
+            <h1 className="mt-2 text-5xl font-black tracking-tight text-white md:text-7xl">
+              {data.name}
+            </h1>
+          ) : (
+            <Skel className="mt-2 h-14 w-64" />
+          )}
         </div>
       </div>
       <ActionBar>
-        <PlayButton playing={playing} loading={loading} size="lg" onClick={() => void toggle()} label={t('a11y.playCollection', { title: data?.name ?? '' })} />
+        <PlayButton
+          playing={playing}
+          loading={loading}
+          size="lg"
+          onClick={() => void toggle()}
+          label={t('a11y.playCollection', { title: data?.name ?? '' })}
+        />
       </ActionBar>
       <div className="space-y-10 px-4 pb-10 md:px-6 lg:px-8">
         <div className="-mx-2">
-          {isLoading || !data ? <TrackListSkeleton rows={6} /> : <TrackList tracks={data.tracks} source="other" contextId={`mood-${id}`} showPlays label={data.name} />}
+          {isLoading || !data ? (
+            <TrackListSkeleton rows={6} />
+          ) : (
+            <TrackList
+              tracks={data.tracks}
+              source="other"
+              contextId={`mood-${id}`}
+              showPlays
+              label={data.name}
+            />
+          )}
         </div>
         {data && data.playlists.length > 0 && (
           <Shelf title={t('social.moodPlaylists')}>
@@ -208,7 +295,15 @@ export function MoodView({ id }: { id: string }) {
 function FollowUserButton({ profile }: { profile: PublicUserProfile }) {
   const t = useTranslations('social');
   const { following, toggle, pending } = useFollowUser(profile);
-  return <ToggleChip active={following} onClick={toggle} busy={pending} label={t('follow')} activeLabel={t('following')} />;
+  return (
+    <ToggleChip
+      active={following}
+      onClick={toggle}
+      busy={pending}
+      label={t('follow')}
+      activeLabel={t('following')}
+    />
+  );
 }
 
 /**
@@ -218,16 +313,25 @@ function FollowUserButton({ profile }: { profile: PublicUserProfile }) {
 export function UsernameProfileView({ username }: { username: string }) {
   const qc = useQueryClient();
   const router = useRouter();
-  const profile = useQuery({ queryKey: ['users', 'by-username', username.toLowerCase()], queryFn: () => api.usernames.profile(username), retry: false });
+  const profile = useQuery({
+    queryKey: ['users', 'by-username', username.toLowerCase()],
+    queryFn: () => api.usernames.profile(username),
+    retry: false,
+  });
   const data = profile.data;
   useEffect(() => {
     if (!data) return;
     const { redirected: _redirected, ...rest } = data;
     qc.setQueryData(sk.user(data.id), rest);
-    if (data.username && (data.redirected || data.username !== username)) router.replace(usernamePath(data.username));
+    if (data.username && (data.redirected || data.username !== username))
+      router.replace(usernamePath(data.username));
   }, [data, qc, router, username]);
   if (profile.isError)
-    return isApiError(profile.error) && profile.error.statusCode === 404 ? <NotFoundState /> : <ErrorState onRetry={() => void profile.refetch()} />;
+    return isApiError(profile.error) && profile.error.statusCode === 404 ? (
+      <NotFoundState />
+    ) : (
+      <ErrorState onRetry={() => void profile.refetch()} />
+    );
   if (!data) return <HeroSkeleton />;
   return <UserProfileView id={data.id} />;
 }
@@ -236,10 +340,18 @@ export function UserProfileView({ id }: { id: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const profile = useQuery({ queryKey: sk.user(id), queryFn: () => api.social.user(id) });
-  const playlists = useQuery({ queryKey: sk.userPlaylists(id), queryFn: () => api.social.userPlaylists(id), enabled: profile.isSuccess });
+  const playlists = useQuery({
+    queryKey: sk.userPlaylists(id),
+    queryFn: () => api.social.userPlaylists(id),
+    enabled: profile.isSuccess,
+  });
   usePageChrome(profile.data?.displayName, '#3f3f46');
   if (profile.isError)
-    return isApiError(profile.error) && profile.error.statusCode === 404 ? <NotFoundState /> : <ErrorState onRetry={() => void profile.refetch()} />;
+    return isApiError(profile.error) && profile.error.statusCode === 404 ? (
+      <NotFoundState />
+    ) : (
+      <ErrorState onRetry={() => void profile.refetch()} />
+    );
   if (profile.isLoading || !profile.data) return <HeroSkeleton />;
   const p = profile.data;
   return (
@@ -254,7 +366,9 @@ export function UserProfileView({ id }: { id: string }) {
           <>
             {p.username && (
               <>
-                <span dir="ltr" data-testid="profile-username">@{p.username}</span>
+                <span dir="ltr" data-testid="profile-username">
+                  @{p.username}
+                </span>
                 <Dot />
               </>
             )}
@@ -264,7 +378,11 @@ export function UserProfileView({ id }: { id: string }) {
             <Dot />
             <span>{t('social.publicPlaylistsCount', { count: p.publicPlaylistCount })}</span>
             <Dot />
-            <span>{t('social.memberSince', { date: formatDate(`${p.memberSince}-01`, locale, { month: 'long', year: 'numeric' }) })}</span>
+            <span>
+              {t('social.memberSince', {
+                date: formatDate(`${p.memberSince}-01`, locale, { month: 'long', year: 'numeric' }),
+              })}
+            </span>
           </>
         }
       />
@@ -312,7 +430,8 @@ export function SavedAlbumsPanel() {
       </div>
     );
   if (isError) return <ErrorState onRetry={() => void refetch()} />;
-  if (!data?.length) return <EmptyState icon={Disc3} title={t('emptyAlbums')} description={t('emptyAlbumsHint')} />;
+  if (!data?.length)
+    return <EmptyState icon={Disc3} title={t('emptyAlbums')} description={t('emptyAlbumsHint')} />;
   return (
     <div className={grid} role="list">
       {data.map((a) => (
@@ -325,7 +444,11 @@ export function SavedAlbumsPanel() {
 export function FollowedUsersPanel() {
   const t = useTranslations('social');
   const authed = useIsAuthed();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: sk.followedUsers, queryFn: api.social.followedUsers, enabled: authed });
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: sk.followedUsers,
+    queryFn: api.social.followedUsers,
+    enabled: authed,
+  });
   if (isLoading)
     return (
       <div className={grid}>
@@ -335,12 +458,16 @@ export function FollowedUsersPanel() {
       </div>
     );
   if (isError) return <ErrorState onRetry={() => void refetch()} />;
-  if (!data?.length) return <EmptyState icon={Users} title={t('emptyPeople')} description={t('emptyPeopleHint')} />;
+  if (!data?.length)
+    return <EmptyState icon={Users} title={t('emptyPeople')} description={t('emptyPeopleHint')} />;
   return (
     <ul className={grid}>
       {data.map((u) => (
         <li key={u.id}>
-          <Link href={`/user/${u.id}`} className="group block rounded-xl p-2 transition-colors hover:bg-white/[0.06] sm:p-3">
+          <Link
+            href={`/user/${u.id}`}
+            className="group block rounded-xl p-2 transition-colors hover:bg-white/[0.06] sm:p-3"
+          >
             <CoverImage src={u.avatarUrl} alt="" rounded="full" kind="artist" className="w-full" />
             <span className="mt-3 block truncate text-[15px] font-semibold">{u.displayName}</span>
             <span className="block text-sm text-fg-2">{t('profileLabel')}</span>
@@ -356,13 +483,25 @@ export function FollowedUsersPanel() {
 export function ShortLinkView({ code }: { code: string }) {
   const t = useTranslations('social');
   const router = useRouter();
-  const { data, isError } = useQuery({ queryKey: ['social', 'short', code], queryFn: () => api.social.resolveShortLink(code), retry: false });
+  const { data, isError } = useQuery({
+    queryKey: ['social', 'short', code],
+    queryFn: () => api.social.resolveShortLink(code),
+    retry: false,
+  });
   useEffect(() => {
     // Faqat ichki yo'l (`/track/<id>` …) — tashqi manzilga yo'naltirilmaydi.
-    if (data && /^\/(track|album|artist|playlist)\/[A-Za-z0-9-]{1,64}$/.test(data.path)) router.replace(data.path);
+    if (data && /^\/(track|album|artist|playlist)\/[A-Za-z0-9-]{1,64}$/.test(data.path))
+      router.replace(data.path);
   }, [data, router]);
   if (isError)
-    return <EmptyState icon={Link2Off} title={t('shortLinkInvalid')} action={{ label: t('goHome'), href: '/' }} className="py-24" />;
+    return (
+      <EmptyState
+        icon={Link2Off}
+        title={t('shortLinkInvalid')}
+        action={{ label: t('goHome'), href: '/' }}
+        className="py-24"
+      />
+    );
   return (
     <div className={cn('flex flex-col items-center gap-4 py-24 text-fg-2')} aria-busy>
       <Skel className="size-16 rounded-full" />

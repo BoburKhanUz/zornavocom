@@ -14,15 +14,29 @@ export interface CoverProps {
 
 /** Muqova: yuklanguncha muqova rangidagi fon, yumshoq o'tish (cross-fade). */
 export function Cover({ uri, size, radius = r.sm, round, style, label }: CoverProps) {
-  const dim = size === '100%' ? { width: '100%' as const, aspectRatio: 1 } : { width: size, height: size };
+  const dim =
+    size === '100%' ? { width: '100%' as const, aspectRatio: 1 } : { width: size, height: size };
   return (
     <View
       accessible={Boolean(label)}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
-      style={[dim, { borderRadius: round ? 9999 : radius, backgroundColor: getCoverColor(uri) }, styles.clip, style]}
+      style={[
+        dim,
+        { borderRadius: round ? 9999 : radius, backgroundColor: getCoverColor(uri) },
+        styles.clip,
+        style,
+      ]}
     >
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} cachePolicy="memory-disk" /> : null}
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={180}
+          cachePolicy="memory-disk"
+        />
+      ) : null}
     </View>
   );
 }

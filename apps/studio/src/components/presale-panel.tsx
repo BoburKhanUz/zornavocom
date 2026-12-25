@@ -2,7 +2,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Copy, Send, Sparkles, XCircle } from 'lucide-react';
-import type { PresaleSalesDashboard, PresaleStatus, PresaleStudioView, ReleaseDetail } from '@zornavo/shared';
+import type {
+  PresaleSalesDashboard,
+  PresaleStatus,
+  PresaleStudioView,
+  ReleaseDetail,
+} from '@zornavo/shared';
 import {
   Badge,
   BarList,
@@ -32,9 +37,18 @@ import {
 } from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage } from '@/lib/api';
-import { PRESALE_ELIGIBLE_RELEASE, getPresaleApi, listenerWebOrigin, presaleFormState, validatePresaleForm } from '@/lib/presale-api';
+import {
+  PRESALE_ELIGIBLE_RELEASE,
+  getPresaleApi,
+  listenerWebOrigin,
+  presaleFormState,
+  validatePresaleForm,
+} from '@/lib/presale-api';
 
-const TONES: Record<PresaleStatus, 'neutral' | 'warning' | 'success' | 'danger' | 'info' | 'purple'> = {
+const TONES: Record<
+  PresaleStatus,
+  'neutral' | 'warning' | 'success' | 'danger' | 'info' | 'purple'
+> = {
   draft: 'neutral',
   pending_review: 'warning',
   approved: 'info',
@@ -57,8 +71,15 @@ export function PresaleStatusBadge({ status }: { status: PresaleStatus }) {
 export function PresalePanel({ release, canEdit }: { release: ReleaseDetail; canEdit: boolean }) {
   const { t } = useT();
   const api = getPresaleApi();
-  const cfg = useQuery({ queryKey: ['presale', 'config'], queryFn: () => api.config(), staleTime: 5 * 60_000 });
-  const q = useQuery({ queryKey: ['presale', 'album', release.id], queryFn: () => api.byAlbum(release.id) });
+  const cfg = useQuery({
+    queryKey: ['presale', 'config'],
+    queryFn: () => api.config(),
+    staleTime: 5 * 60_000,
+  });
+  const q = useQuery({
+    queryKey: ['presale', 'album', release.id],
+    queryFn: () => api.byAlbum(release.id),
+  });
   const [creating, setCreating] = useState(false);
 
   if (cfg.isLoading || q.isLoading) return <Skeleton className="h-72 rounded-xl" />;
@@ -75,7 +96,9 @@ export function PresalePanel({ release, canEdit }: { release: ReleaseDetail; can
             <Sparkles className="size-5" aria-hidden />
           </span>
           <h2 className="text-lg font-semibold">{t('presale.introTitle')}</h2>
-          <p className="max-w-2xl text-sm text-fg-muted">{t('presale.introBody', { percent: c.commissionPercent })}</p>
+          <p className="max-w-2xl text-sm text-fg-muted">
+            {t('presale.introBody', { percent: c.commissionPercent })}
+          </p>
           {!c.enabled ? (
             <Callout tone="info">{t('presale.disabled')}</Callout>
           ) : !eligible ? (
@@ -92,17 +115,33 @@ export function PresalePanel({ release, canEdit }: { release: ReleaseDetail; can
     <div className="flex flex-col gap-4">
       {p && <PresaleStatusCard presale={p} canEdit={canEdit} />}
       {(!p || p.editable) && canEdit && <PresaleEditor release={release} presale={p} />}
-      {p && (p.status === 'live' || p.status === 'ended' || p.status === 'approved' || p.status === 'cancelled') && <PresaleDashboard presale={p} />}
+      {p &&
+        (p.status === 'live' ||
+          p.status === 'ended' ||
+          p.status === 'approved' ||
+          p.status === 'cancelled') && <PresaleDashboard presale={p} />}
     </div>
   );
 }
 
-function PresaleStatusCard({ presale: p, canEdit }: { presale: PresaleStudioView; canEdit: boolean }) {
+function PresaleStatusCard({
+  presale: p,
+  canEdit,
+}: {
+  presale: PresaleStudioView;
+  canEdit: boolean;
+}) {
   const { t, locale } = useT();
   const qc = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
-  const link = useMemo(() => (typeof window === 'undefined' ? '' : `${listenerWebOrigin(location.host, location.protocol)}/presale/${p.id}`), [p.id]);
+  const link = useMemo(
+    () =>
+      typeof window === 'undefined'
+        ? ''
+        : `${listenerWebOrigin(location.host, location.protocol)}/presale/${p.id}`,
+    [p.id],
+  );
   const cancel = useMutation({
     mutationFn: () => getPresaleApi().cancel(p.id, reason.trim()),
     onSuccess: (v) => {
@@ -134,8 +173,18 @@ function PresaleStatusCard({ presale: p, canEdit }: { presale: PresaleStudioView
             { label: t('presale.colPrice'), value: formatUzs(p.priceUzs, locale) },
             { label: t('presale.startsAt'), value: formatDateTime(p.startsAt, locale) },
             { label: t('presale.premiereAt'), value: formatDateTime(p.premiereAt, locale) },
-            ...(p.labelName ? [{ label: t('presale.colLabel'), value: `${p.labelName} · ${t(`presale.labelApproval.${p.labelApproval}`)}` }] : []),
-            { label: t('presale.previewTrack'), value: p.previewReady ? t('presale.previewReady') : t('presale.previewPending') },
+            ...(p.labelName
+              ? [
+                  {
+                    label: t('presale.colLabel'),
+                    value: `${p.labelName} · ${t(`presale.labelApproval.${p.labelApproval}`)}`,
+                  },
+                ]
+              : []),
+            {
+              label: t('presale.previewTrack'),
+              value: p.previewReady ? t('presale.previewReady') : t('presale.previewPending'),
+            },
           ]}
         />
         {shareable && link && (
@@ -144,7 +193,11 @@ function PresaleStatusCard({ presale: p, canEdit }: { presale: PresaleStudioView
               <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
               <Button
                 variant="secondary"
-                onClick={() => void navigator.clipboard?.writeText(link).then(() => toast.success(t('presale.copied')))}
+                onClick={() =>
+                  void navigator.clipboard
+                    ?.writeText(link)
+                    .then(() => toast.success(t('presale.copied')))
+                }
                 aria-label={t('presale.copy')}
               >
                 <Copy /> {t('presale.copy')}
@@ -152,13 +205,14 @@ function PresaleStatusCard({ presale: p, canEdit }: { presale: PresaleStudioView
             </div>
           </Field>
         )}
-        {canEdit && (p.status === 'live' || p.status === 'approved' || p.status === 'pending_review') && (
-          <div>
-            <Button variant="ghost" onClick={() => setCancelOpen(true)}>
-              <XCircle /> {t('presale.cancel')}
-            </Button>
-          </div>
-        )}
+        {canEdit &&
+          (p.status === 'live' || p.status === 'approved' || p.status === 'pending_review') && (
+            <div>
+              <Button variant="ghost" onClick={() => setCancelOpen(true)}>
+                <XCircle /> {t('presale.cancel')}
+              </Button>
+            </div>
+          )}
       </CardBody>
       <ConfirmDialog
         open={cancelOpen}
@@ -171,18 +225,33 @@ function PresaleStatusCard({ presale: p, canEdit }: { presale: PresaleStudioView
         onConfirm={() => (reason.trim().length >= 3 ? cancel.mutateAsync() : undefined)}
       >
         <Field label={t('presale.cancelReason')}>
-          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} rows={3} />
+          <Textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={1000}
+            rows={3}
+          />
         </Field>
       </ConfirmDialog>
     </Card>
   );
 }
 
-function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: PresaleStudioView | null }) {
+function PresaleEditor({
+  release,
+  presale,
+}: {
+  release: ReleaseDetail;
+  presale: PresaleStudioView | null;
+}) {
   const { t, locale } = useT();
   const qc = useQueryClient();
   const api = getPresaleApi();
-  const cfg = useQuery({ queryKey: ['presale', 'config'], queryFn: () => api.config(), staleTime: 5 * 60_000 });
+  const cfg = useQuery({
+    queryKey: ['presale', 'config'],
+    queryFn: () => api.config(),
+    staleTime: 5 * 60_000,
+  });
   const c = cfg.data!;
   const defaults = useMemo(() => {
     const now = Date.now();
@@ -206,7 +275,11 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
   // Narx chegaradan tashqarida bo'lsa — darhol (yozish paytida) ko'rsatiladi va saqlash/yuborish bloklanadi;
   // qolgan xatolar birinchi yuborishdan keyin.
   const [priceTouched, setPriceTouched] = useState(false);
-  const { visible: show, blocked: priceInvalid } = presaleFormState(errors, { submitted: touched, priceTouched, priceText: price });
+  const { visible: show, blocked: priceInvalid } = presaleFormState(errors, {
+    submitted: touched,
+    priceTouched,
+    priceText: price,
+  });
   const body = {
     priceUzs,
     allowPayMore: payMore,
@@ -220,7 +293,8 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
     void qc.invalidateQueries({ queryKey: ['presale', 'list'] });
   };
   const save = useMutation({
-    mutationFn: () => (presale ? api.update(presale.id, body) : api.create({ albumId: release.id, ...body })),
+    mutationFn: () =>
+      presale ? api.update(presale.id, body) : api.create({ albumId: release.id, ...body }),
     onSuccess: (v) => {
       onSaved(v);
       toast.success(t('presale.saved'));
@@ -229,7 +303,9 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
   });
   const submit = useMutation({
     mutationFn: async () => {
-      const saved = presale ? await api.update(presale.id, body) : await api.create({ albumId: release.id, ...body });
+      const saved = presale
+        ? await api.update(presale.id, body)
+        : await api.create({ albumId: release.id, ...body });
       return api.submit(saved.id);
     },
     onSuccess: (v) => {
@@ -242,15 +318,25 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
     setTouched(true);
     if (!errors.length) submit.mutate();
   };
-  const range = { min: formatNumber(c.priceMinUzs, locale), max: formatNumber(c.priceMaxUzs, locale) };
+  const range = {
+    min: formatNumber(c.priceMinUzs, locale),
+    max: formatNumber(c.priceMaxUzs, locale),
+  };
   const windowVars = { min: c.windowMinDays, max: c.windowMaxDays };
   const labelName = release.publisherLabel?.name;
 
   return (
     <Card>
-      <CardHeader title={t('presale.title')} description={t('presale.introBody', { percent: c.commissionPercent })} />
+      <CardHeader
+        title={t('presale.title')}
+        description={t('presale.introBody', { percent: c.commissionPercent })}
+      />
       <CardBody className="grid gap-5 md:grid-cols-2">
-        <Field label={t('presale.price')} hint={t('presale.priceHint', range)} error={show('price') ? t('presale.priceError', range) : undefined}>
+        <Field
+          label={t('presale.price')}
+          hint={t('presale.priceHint', range)}
+          error={show('price') ? t('presale.priceError', range) : undefined}
+        >
           <Input
             inputMode="numeric"
             value={price}
@@ -266,34 +352,60 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
             {t('presale.payMore')}
             <span className="block text-xs text-fg-subtle">{t('presale.payMoreHint')}</span>
           </span>
-          <Switch checked={payMore} onCheckedChange={setPayMore} aria-label={t('presale.payMore')} />
+          <Switch
+            checked={payMore}
+            onCheckedChange={setPayMore}
+            aria-label={t('presale.payMore')}
+          />
         </label>
-        <Field label={t('presale.startsAt')} error={show('startsAt') ? t('presale.startsError') : undefined}>
+        <Field
+          label={t('presale.startsAt')}
+          error={show('startsAt') ? t('presale.startsError') : undefined}
+        >
           <DateTimeInput value={startsAt} onChange={setStartsAt} />
         </Field>
         <Field
           label={t('presale.premiereAt')}
           hint={t('presale.windowHint', windowVars)}
-          error={show('premiereAt') || show('window') ? t('presale.windowError', windowVars) : undefined}
+          error={
+            show('premiereAt') || show('window') ? t('presale.windowError', windowVars) : undefined
+          }
         >
           <DateTimeInput value={premiereAt} onChange={setPremiereAt} />
         </Field>
-        <Field label={t('presale.previewTrack')} hint={t('presale.previewHint', { seconds: c.previewSeconds })}>
+        <Field
+          label={t('presale.previewTrack')}
+          hint={t('presale.previewHint', { seconds: c.previewSeconds })}
+        >
           <Select
             value={previewTrackId || 'auto'}
             onValueChange={(v) => setPreviewTrackId(v === 'auto' ? '' : v)}
-            options={[{ value: 'auto', label: t('presale.previewTrackAuto') }, ...release.tracks.filter((tr) => tr.id).map((tr) => ({ value: tr.id, label: tr.title }))]}
+            options={[
+              { value: 'auto', label: t('presale.previewTrackAuto') },
+              ...release.tracks
+                .filter((tr) => tr.id)
+                .map((tr) => ({ value: tr.id, label: tr.title })),
+            ]}
           />
         </Field>
         <div className="md:col-span-2 flex flex-col gap-3">
           <label className="flex items-start gap-3 text-sm">
-            <Checkbox checked={rights} onCheckedChange={(v) => setRights(v === true)} className="mt-0.5" aria-invalid={show('rights') || undefined} />
+            <Checkbox
+              checked={rights}
+              onCheckedChange={(v) => setRights(v === true)}
+              className="mt-0.5"
+              aria-invalid={show('rights') || undefined}
+            />
             <span>
               {t('presale.rights')}
-              {show('rights') && <span className="block text-xs text-danger">{t('presale.rightsError')}</span>}
+              {show('rights') && (
+                <span className="block text-xs text-danger">{t('presale.rightsError')}</span>
+              )}
             </span>
           </label>
-          {labelName && <Callout tone="info">{t('presale.labelNote', { label: labelName })}</Callout>}
+          {labelName && (
+            <Callout tone="info">{t('presale.labelNote', { label: labelName })}</Callout>
+          )}
           <p className="text-xs text-fg-subtle">{t('presale.submitHint')}</p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -307,7 +419,11 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
             >
               {t('presale.saveDraft')}
             </Button>
-            <Button loading={submit.isPending} disabled={save.isPending || priceInvalid} onClick={trySubmit}>
+            <Button
+              loading={submit.isPending}
+              disabled={save.isPending || priceInvalid}
+              onClick={trySubmit}
+            >
               <Send /> {t('presale.submit')}
             </Button>
           </div>
@@ -319,7 +435,11 @@ function PresaleEditor({ release, presale }: { release: ReleaseDetail; presale: 
 
 export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
   const { t, locale } = useT();
-  const q = useQuery({ queryKey: ['presale', 'dashboard', presale.id], queryFn: () => getPresaleApi().dashboard(presale.id), refetchInterval: presale.status === 'live' ? 60_000 : false });
+  const q = useQuery({
+    queryKey: ['presale', 'dashboard', presale.id],
+    queryFn: () => getPresaleApi().dashboard(presale.id),
+    refetchInterval: presale.status === 'live' ? 60_000 : false,
+  });
   const d: PresaleSalesDashboard | undefined = q.data;
   const uzs = (v: number) => formatUzs(v, locale);
   return (
@@ -327,15 +447,33 @@ export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
       <CardHeader title={t('presale.dashboard.title')} />
       <CardBody className="flex flex-col gap-5">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <KpiCard label={t('presale.dashboard.sales')} value={d?.salesCount ?? 0} loading={q.isLoading} />
-          <KpiCard label={t('presale.dashboard.gross')} value={d?.grossUzs ?? 0} format={uzs} loading={q.isLoading} />
-          <KpiCard label={t('presale.dashboard.net')} value={d?.netUzs ?? 0} format={uzs} loading={q.isLoading} />
+          <KpiCard
+            label={t('presale.dashboard.sales')}
+            value={d?.salesCount ?? 0}
+            loading={q.isLoading}
+          />
+          <KpiCard
+            label={t('presale.dashboard.gross')}
+            value={d?.grossUzs ?? 0}
+            format={uzs}
+            loading={q.isLoading}
+          />
+          <KpiCard
+            label={t('presale.dashboard.net')}
+            value={d?.netUzs ?? 0}
+            format={uzs}
+            loading={q.isLoading}
+          />
           <KpiCard
             label={t('presale.dashboard.conversion')}
             value={d?.conversion ?? 0}
             format={(v) => formatPercent(v, locale)}
             loading={q.isLoading}
-            hint={d ? `${t('presale.dashboard.previewListeners')}: ${formatNumber(d.previewListeners, locale)}` : undefined}
+            hint={
+              d
+                ? `${t('presale.dashboard.previewListeners')}: ${formatNumber(d.previewListeners, locale)}`
+                : undefined
+            }
           />
         </div>
         {d && d.salesCount === 0 ? (
@@ -345,11 +483,25 @@ export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div>
                 <h3 className="mb-2 text-sm font-semibold">{t('presale.dashboard.daily')}</h3>
-                <SimpleBarChart data={d.daily.map((x) => ({ date: formatDate(x.date, locale, { day: 'numeric', month: 'short' }), count: x.count }))} xKey="date" yKey="count" label={t('presale.dashboard.daily')} height={220} />
+                <SimpleBarChart
+                  data={d.daily.map((x) => ({
+                    date: formatDate(x.date, locale, { day: 'numeric', month: 'short' }),
+                    count: x.count,
+                  }))}
+                  xKey="date"
+                  yKey="count"
+                  label={t('presale.dashboard.daily')}
+                  height={220}
+                />
               </div>
               <div>
                 <h3 className="mb-2 text-sm font-semibold">{t('presale.dashboard.byProvider')}</h3>
-                <BarList items={d.byProvider.map((x) => ({ label: t(`presale.providers.${x.provider}`), value: x.count }))} />
+                <BarList
+                  items={d.byProvider.map((x) => ({
+                    label: t(`presale.providers.${x.provider}`),
+                    value: x.count,
+                  }))}
+                />
               </div>
             </div>
             <div className="grid gap-5 md:grid-cols-2">
@@ -357,22 +509,40 @@ export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
                 items={[
                   { label: t('presale.dashboard.commission'), value: uzs(d.commissionUzs) },
                   { label: t('presale.dashboard.storeFee'), value: uzs(d.storeFeeUzs) },
-                  { label: t('presale.dashboard.refunds'), value: `${formatNumber(d.refundedCount, locale)} · ${uzs(d.refundedUzs)}` },
-                  { label: t('presale.dashboard.payMoreShare'), value: formatPercent(d.payMoreShare, locale) },
+                  {
+                    label: t('presale.dashboard.refunds'),
+                    value: `${formatNumber(d.refundedCount, locale)} · ${uzs(d.refundedUzs)}`,
+                  },
+                  {
+                    label: t('presale.dashboard.payMoreShare'),
+                    value: formatPercent(d.payMoreShare, locale),
+                  },
                   { label: t('presale.dashboard.avgCheck'), value: uzs(d.avgCheckUzs) },
-                  { label: t('presale.dashboard.reminders'), value: formatNumber(d.reminderSubscribers, locale) },
+                  {
+                    label: t('presale.dashboard.reminders'),
+                    value: formatNumber(d.reminderSubscribers, locale),
+                  },
                 ]}
               />
               <div className="flex flex-col gap-3">
                 <h3 className="text-sm font-semibold">{t('presale.dashboard.payoutTitle')}</h3>
                 <DefinitionList
                   items={[
-                    { label: t('presale.dashboard.held', { days: d.payout.holdDays }), value: uzs(d.payout.heldUzs) },
+                    {
+                      label: t('presale.dashboard.held', { days: d.payout.holdDays }),
+                      value: uzs(d.payout.heldUzs),
+                    },
                     { label: t('presale.dashboard.available'), value: uzs(d.payout.availableUzs) },
                     { label: t('presale.dashboard.paid'), value: uzs(d.payout.paidUzs) },
                   ]}
                 />
-                {d.payout.nextReleaseAt && <p className="text-xs text-fg-subtle">{t('presale.dashboard.nextRelease', { date: formatDate(d.payout.nextReleaseAt, locale) })}</p>}
+                {d.payout.nextReleaseAt && (
+                  <p className="text-xs text-fg-subtle">
+                    {t('presale.dashboard.nextRelease', {
+                      date: formatDate(d.payout.nextReleaseAt, locale),
+                    })}
+                  </p>
+                )}
                 <p className="text-xs text-fg-subtle">{t('presale.dashboard.payoutNote')}</p>
                 {d.topSupporters.length > 0 && (
                   <>
@@ -380,7 +550,12 @@ export function PresaleDashboard({ presale }: { presale: PresaleStudioView }) {
                     <ul className="flex flex-col gap-1 text-sm">
                       {d.topSupporters.map((s) => (
                         <li key={s.supporterNumber} className="flex justify-between">
-                          <span>{t('presale.dashboard.supporter', { number: s.supporterNumber, name: s.displayName })}</span>
+                          <span>
+                            {t('presale.dashboard.supporter', {
+                              number: s.supporterNumber,
+                              name: s.displayName,
+                            })}
+                          </span>
                           <span className="tabular-nums text-fg-muted">{uzs(s.amountUzs)}</span>
                         </li>
                       ))}

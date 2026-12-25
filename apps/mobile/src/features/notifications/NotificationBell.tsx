@@ -16,10 +16,25 @@ export function NotificationBell() {
   const label = unread > 0 ? t('inbox.bellUnread', { count: unread }) : t('inbox.bell');
   return (
     <View>
-      <IconButton testID="notification-bell" icon={unread > 0 ? 'notifications' : 'notifications-outline'} label={label} onPress={() => router.push('/notifications')} />
+      <IconButton
+        testID="notification-bell"
+        icon={unread > 0 ? 'notifications' : 'notifications-outline'}
+        label={label}
+        onPress={() => router.push('/notifications')}
+      />
       {unread > 0 ? (
-        <View style={styles.badge} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Text variant="overline" color={colors.onAccent} style={styles.badgeText} maxFontSizeMultiplier={1}>
+        <View
+          style={styles.badge}
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
+          <Text
+            variant="overline"
+            color={colors.onAccent}
+            style={styles.badgeText}
+            maxFontSizeMultiplier={1}
+          >
             {unread > 99 ? '99+' : String(unread)}
           </Text>
         </View>
@@ -29,6 +44,19 @@ export function NotificationBell() {
 }
 
 const styles = StyleSheet.create({
-  badge: { position: 'absolute', top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
+  badge: {
+    position: 'absolute',
+    top: 6,
+    right: 4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.bg,
+  },
   badgeText: { fontSize: 10, lineHeight: 12, letterSpacing: 0, textTransform: 'none' },
 });

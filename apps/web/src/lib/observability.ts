@@ -30,7 +30,9 @@ export function clientSentryConfig(): ObservabilityConfig | null {
 }
 
 /** Server sozlamasi: `SENTRY_DSN` (runtime) ustun, bo'lmasa brauzer DSN'i. null — o'chiq. */
-export function serverSentryConfig(env: Record<string, string | undefined> = process.env): ObservabilityConfig | null {
+export function serverSentryConfig(
+  env: Record<string, string | undefined> = process.env,
+): ObservabilityConfig | null {
   return resolveObservabilityConfig(
     {
       dsn: env.SENTRY_DSN || env.NEXT_PUBLIC_SENTRY_DSN,
@@ -44,7 +46,8 @@ export function serverSentryConfig(env: Record<string, string | undefined> = pro
 }
 
 /** CSP `connect-src` uchun DSN manbasi (brauzer SDK hodisalarni shu manzilga yuboradi). */
-export const sentryConnectSrc = (): string | null => sentryDsnOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN);
+export const sentryConnectSrc = (): string | null =>
+  sentryDsnOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
 /** Barcha runtime'lar uchun umumiy `init` parametrlari: PII yuborilmaydi, har hodisa tozalanadi. */
 export function sentryBaseOptions(cfg: ObservabilityConfig) {
@@ -70,7 +73,9 @@ let pendingUser: string | null | undefined;
  * Brauzerda bir marta (instrumentation-client.ts). DSN bo'sh — hech narsa yuklanmaydi.
  * `load` — testlar uchun (SDK modulini almashtirish).
  */
-export function initClientObservability(load: () => Promise<SentryBrowser> = () => import('@sentry/nextjs')): Promise<SentryBrowser | null> {
+export function initClientObservability(
+  load: () => Promise<SentryBrowser> = () => import('@sentry/nextjs'),
+): Promise<SentryBrowser | null> {
   if (client) return client;
   const cfg = clientSentryConfig();
   if (!cfg) return (client = Promise.resolve(null));

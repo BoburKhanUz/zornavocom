@@ -46,7 +46,10 @@ export function CookieNotice() {
     >
       <p className="min-w-0 flex-1">
         {t('cookieNotice')}{' '}
-        <Link href="/cookies" className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover">
+        <Link
+          href="/cookies"
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover"
+        >
           {t('cookieNoticeMore')}
         </Link>
       </p>

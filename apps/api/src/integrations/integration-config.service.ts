@@ -38,7 +38,11 @@ export class IntegrationConfigService implements OnModuleInit, OnModuleDestroy {
           select: { integration: true, field: true, valueEnc: true },
         }),
       decrypt: (payload, aad) => this.crypto.decrypt(payload, aad),
-      onError: (err, ctx) => this.logger.error({ err: (err as Error)?.name, ...ctx }, 'Integratsiya qiymati deshifrlanmadi — env zaxirasi ishlatiladi'),
+      onError: (err, ctx) =>
+        this.logger.error(
+          { err: (err as Error)?.name, ...ctx },
+          'Integratsiya qiymati deshifrlanmadi — env zaxirasi ishlatiladi',
+        ),
     });
   }
 
@@ -53,7 +57,9 @@ export class IntegrationConfigService implements OnModuleInit, OnModuleDestroy {
     } catch (err) {
       this.logger.warn({ err }, 'Integratsiyalar pub/sub ulanmadi — faqat TTL bilan ishlaydi');
     }
-    await this.resolver.warmUp().catch((err) => this.logger.warn({ err }, 'Integratsiyalar oldindan yuklanmadi'));
+    await this.resolver
+      .warmUp()
+      .catch((err) => this.logger.warn({ err }, 'Integratsiyalar oldindan yuklanmadi'));
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -78,12 +84,12 @@ export class IntegrationConfigService implements OnModuleInit, OnModuleDestroy {
 }
 
 /** Majburiy maydonlarni olish: biror maydon bo'lmasa xato (qiymatsiz xabar). */
-export function requireIntegrationFields<I extends IntegrationId, K extends keyof IntegrationConfig<I>>(
-  id: I,
-  cfg: IntegrationConfig<I>,
-  ...keys: K[]
-): { [P in K]-?: string } {
+export function requireIntegrationFields<
+  I extends IntegrationId,
+  K extends keyof IntegrationConfig<I>,
+>(id: I, cfg: IntegrationConfig<I>, ...keys: K[]): { [P in K]-?: string } {
   const missing = keys.filter((k) => !cfg[k]);
-  if (missing.length) throw new Error(`Integratsiya sozlanmagan: ${id} (${missing.map(String).join(', ')})`);
+  if (missing.length)
+    throw new Error(`Integratsiya sozlanmagan: ${id} (${missing.map(String).join(', ')})`);
   return Object.fromEntries(keys.map((k) => [k, cfg[k] as string])) as { [P in K]-?: string };
 }

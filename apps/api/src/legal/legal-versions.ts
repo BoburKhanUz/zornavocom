@@ -14,7 +14,10 @@ export interface VersionLike {
 
 export const effectiveOf = (v: VersionLike): Date | null => v.effectiveAt ?? v.publishedAt;
 
-export function pickVersions<T extends VersionLike>(versions: readonly T[], now = new Date()): { current: T | null; upcoming: T | null } {
+export function pickVersions<T extends VersionLike>(
+  versions: readonly T[],
+  now = new Date(),
+): { current: T | null; upcoming: T | null } {
   let current: T | null = null;
   let upcoming: T | null = null;
   for (const v of versions) {
@@ -23,7 +26,8 @@ export function pickVersions<T extends VersionLike>(versions: readonly T[], now 
     if (eff.getTime() <= now.getTime()) {
       // retired versiya ham tarixda kuchda bo'lgan; lekin undan kattaroq kuchdagi versiya bo'lsa o'sha ustun.
       if (v.status === 'published' && (!current || v.version > current.version)) current = v;
-    } else if (v.status === 'published' && (!upcoming || v.version > upcoming.version)) upcoming = v;
+    } else if (v.status === 'published' && (!upcoming || v.version > upcoming.version))
+      upcoming = v;
   }
   return { current, upcoming };
 }
@@ -33,7 +37,12 @@ export function pickVersions<T extends VersionLike>(versions: readonly T[], now 
  * qolgan barchasi; kelajakda kirsa — hozir kuchda bo'lgani qoladi (yangisi kuchga kirgunicha), kutilayotgan
  * boshqa versiyalar (almashtirildi) retired.
  */
-export function versionsToRetire<T extends VersionLike>(versions: readonly T[], newVersionId: string, newEffectiveAt: Date, now = new Date()): string[] {
+export function versionsToRetire<T extends VersionLike>(
+  versions: readonly T[],
+  newVersionId: string,
+  newEffectiveAt: Date,
+  now = new Date(),
+): string[] {
   const others = versions.filter((v) => v.id !== newVersionId && v.status === 'published');
   if (newEffectiveAt.getTime() <= now.getTime()) return others.map((v) => v.id);
   const { current } = pickVersions(others, now);

@@ -17,7 +17,16 @@ const me = (prefs?: Record<string, unknown>) => ({
   roles: ['listener'],
   hideExplicit: false,
   createdAt: new Date().toISOString(),
-  ...(prefs ? { preferences: { audioQuality: 'auto', privateSession: false, privateSessionExpiresAt: null, ...prefs } } : {}),
+  ...(prefs
+    ? {
+        preferences: {
+          audioQuality: 'auto',
+          privateSession: false,
+          privateSessionExpiresAt: null,
+          ...prefs,
+        },
+      }
+    : {}),
 });
 
 describe("maxfiylik: qo'llab-quvvatlovchi nishonlari", () => {
@@ -25,7 +34,9 @@ describe("maxfiylik: qo'llab-quvvatlovchi nishonlari", () => {
     expect(supporterBadgesShown(null)).toBe(true);
     expect(supporterBadgesShown({})).toBe(true);
     expect(supporterBadgesShown(userMeSchema.parse(me({ showSupporterBadges: true })))).toBe(true);
-    expect(supporterBadgesShown(userMeSchema.parse(me({ showSupporterBadges: false })))).toBe(false);
+    expect(supporterBadgesShown(userMeSchema.parse(me({ showSupporterBadges: false })))).toBe(
+      false,
+    );
   });
 
   it('kontrakt: PATCH /me showSupporterBadges qabul qiladi (boolean)', () => {
@@ -50,7 +61,10 @@ describe('PATCH /me showSupporterBadges — HTTP klient', () => {
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
         calls.push({ url, init });
-        return new Response(JSON.stringify(me({ showSupporterBadges: false })), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify(me({ showSupporterBadges: false })), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }),
     );
   });
@@ -78,7 +92,11 @@ describe('mock API', () => {
     const { MOCK_OTP_CODE } = await import('@/lib/api/mock/constants');
     const api = createMockApi({ latencyMs: 0 });
     await api.auth.requestPhoneOtp({ phone: '+998901234567' });
-    await api.auth.verifyPhoneOtp({ phone: '+998901234567', code: MOCK_OTP_CODE, displayName: 'Demo' });
+    await api.auth.verifyPhoneOtp({
+      phone: '+998901234567',
+      code: MOCK_OTP_CODE,
+      displayName: 'Demo',
+    });
     expect(supporterBadgesShown(await api.me())).toBe(true);
     const u = await api.updateMe({ showSupporterBadges: false });
     expect(u.preferences).toMatchObject({ showSupporterBadges: false });

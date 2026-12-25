@@ -19,7 +19,11 @@ export class OqimTagsService {
   async view(trackId: string): Promise<TrackOqimTagsView> {
     const t = await this.prisma.track.findFirst({
       where: { id: trackId, deletedAt: null },
-      select: { moods: { select: { moodId: true } }, activities: { select: { activity: true } }, audioFeatures: true },
+      select: {
+        moods: { select: { moodId: true } },
+        activities: { select: { activity: true } },
+        audioFeatures: true,
+      },
     });
     if (!t) throw Errors.notFound('Trek topilmadi', 'TRACK_NOT_FOUND');
     const f = t.audioFeatures;
@@ -41,21 +45,35 @@ export class OqimTagsService {
   }
 
   /** Teglarni to'liq almashtiradi (tranzaksiya ichida ham chaqirish mumkin). */
-  async set(trackId: string, tags: Partial<TrackOqimTags>, source: 'artist' | 'editorial', tx: Prisma.TransactionClient = this.prisma): Promise<void> {
-    if (!(await tx.track.count({ where: { id: trackId, deletedAt: null } }))) throw Errors.notFound('Trek topilmadi', 'TRACK_NOT_FOUND');
+  async set(
+    trackId: string,
+    tags: Partial<TrackOqimTags>,
+    source: 'artist' | 'editorial',
+    tx: Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    if (!(await tx.track.count({ where: { id: trackId, deletedAt: null } })))
+      throw Errors.notFound('Trek topilmadi', 'TRACK_NOT_FOUND');
     if (tags.moodIds !== undefined) {
       const ids = [...new Set(tags.moodIds)];
-      if (ids.length && (await tx.mood.count({ where: { id: { in: ids }, isActive: true } })) !== ids.length) {
+      if (
+        ids.length &&
+        (await tx.mood.count({ where: { id: { in: ids }, isActive: true } })) !== ids.length
+      ) {
         throw Errors.badRequest('MOOD_NOT_FOUND', 'Kayfiyat topilmadi');
       }
       await tx.trackMood.deleteMany({ where: { trackId } });
-      if (ids.length) await tx.trackMood.createMany({ data: ids.map((moodId) => ({ trackId, moodId })) });
+      if (ids.length)
+        await tx.trackMood.createMany({ data: ids.map((moodId) => ({ trackId, moodId })) });
     }
     if (tags.activities !== undefined) {
       await tx.trackActivity.deleteMany({ where: { trackId } });
       const acts = [...new Set(tags.activities)];
-      if (acts.length) await tx.trackActivity.createMany({ data: acts.map((activity) => ({ trackId, activity, source })) });
+      if (acts.length)
+        await tx.trackActivity.createMany({
+          data: acts.map((activity) => ({ trackId, activity, source })),
+        });
     }
-    if (tx === this.prisma) await this.cache.invalidate([DISCOVERY_CACHE_TAGS.catalog]).catch(() => undefined);
+    if (tx === this.prisma)
+      await this.cache.invalidate([DISCOVERY_CACHE_TAGS.catalog]).catch(() => undefined);
   }
 }

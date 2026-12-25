@@ -36,6 +36,8 @@ export async function seedVideos(prisma: PrismaService, c: Catalog): Promise<Vid
     explicit: await video('Koʻcha klip', c.rapper, { explicit: true, trackId: c.t3 }),
     kz: await video('Faqat klip', c.yulduz, { trackId: c.t7 }),
     draft: await video('Qoralama klip', c.shahzoda, { status: 'draft', publishedAt: null }),
-    future: await video('Ertangi klip', c.shahzoda, { releaseAt: new Date(Date.now() + 5 * 86_400_000) }),
+    future: await video('Ertangi klip', c.shahzoda, {
+      releaseAt: new Date(Date.now() + 5 * 86_400_000),
+    }),
   };
 }

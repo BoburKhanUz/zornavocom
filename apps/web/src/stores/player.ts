@@ -1,4 +1,10 @@
-import { collectionPlayIntent, nextRepeatMode, shuffleContextOf, type PlaySource, type TrackSummary } from '@zornavo/shared';
+import {
+  collectionPlayIntent,
+  nextRepeatMode,
+  shuffleContextOf,
+  type PlaySource,
+  type TrackSummary,
+} from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { StreamInfo } from '@/lib/api/schemas';
 import type { AudioEngineLike, AudioPrefs } from '@/lib/audio/engine';
@@ -192,7 +198,10 @@ export function createPlayerStore(
         const recent = recentSkips();
         if (recent.length >= limit) {
           const oldest = recent[0]!;
-          deps.onSkipLimit?.({ retryAfterSec: Math.max(0, Math.ceil((oldest + HOUR_MS - now()) / 1000)), limit });
+          deps.onSkipLimit?.({
+            retryAfterSec: Math.max(0, Math.ceil((oldest + HOUR_MS - now()) / 1000)),
+            limit,
+          });
           return;
         }
         recordSkip();
@@ -209,7 +218,10 @@ export function createPlayerStore(
       return Number.isFinite(t) ? t : null;
     };
     const activeExpired = (key: string | undefined) =>
-      !!active && active.key === key && active.expiresAt !== null && active.expiresAt - now() < STREAM_EXPIRY_MARGIN_MS;
+      !!active &&
+      active.key === key &&
+      active.expiresAt !== null &&
+      active.expiresAt - now() < STREAM_EXPIRY_MARGIN_MS;
 
     /**
      * Joriy trek havolasini qayta olib, `position` dan davom etish (muddati o'tgan imzo). `recovery` — xatodan keyin
@@ -220,7 +232,11 @@ export function createPlayerStore(
       const item = queue[index];
       if (!item) return false;
       if (recovery) {
-        if (lastRecovery?.key === item.key && position - lastRecovery.position < STREAM_RECOVER_AGAIN_AFTER_SEC) return false;
+        if (
+          lastRecovery?.key === item.key &&
+          position - lastRecovery.position < STREAM_RECOVER_AGAIN_AFTER_SEC
+        )
+          return false;
         lastRecovery = { key: item.key, position };
       }
       set({ isBuffering: true, error: null });
@@ -323,7 +339,8 @@ export function createPlayerStore(
       } catch (e) {
         if (transition === 'skip' && isSkipLimitError(e)) {
           // Limit tugadi: joriy trek uzilmaydi, navbat holati qaytariladi.
-          if (get().queue[get().index]?.key === item.key) set({ ...before, isBuffering: false, lastTransition: null });
+          if (get().queue[get().index]?.key === item.key)
+            set({ ...before, isBuffering: false, lastTransition: null });
           deps.onSkipLimit?.((e as { details?: unknown }).details);
           return;
         }
@@ -374,7 +391,12 @@ export function createPlayerStore(
         let idx = start ? Math.max(0, list.indexOf(start)) : 0;
         // Bepul tarif: to'plamda trek tanlanmaydi — aralash rejim, tasodifiy trekdan.
         const intent = collectionPlayIntent(
-          { shuffleOnly: deps.shuffleOnly?.() ?? false, context: shuffleContextOf(source, contextId), index: idx, total: list.length },
+          {
+            shuffleOnly: deps.shuffleOnly?.() ?? false,
+            context: shuffleContextOf(source, contextId),
+            index: idx,
+            total: list.length,
+          },
           random,
         );
         if (intent.restricted) {

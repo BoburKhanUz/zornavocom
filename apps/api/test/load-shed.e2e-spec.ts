@@ -28,23 +28,33 @@ describe('Yuk tashlash (503 OVERLOADED)', () => {
     await app?.close();
   });
 
-  it('chegaradan ortiq parallel so\'rovlar 503 + Retry-After, apiErrorSchema ko\'rinishida', async () => {
-    const res = await Promise.all(Array.from({ length: 4 }, () => http({ method: 'GET', url: '/genres' })));
+  it("chegaradan ortiq parallel so'rovlar 503 + Retry-After, apiErrorSchema ko'rinishida", async () => {
+    const res = await Promise.all(
+      Array.from({ length: 4 }, () => http({ method: 'GET', url: '/genres' })),
+    );
     const codes = res.map((r) => r.statusCode).sort();
     expect(codes).toEqual([200, 503, 503, 503]);
     const shed = res.find((r) => r.statusCode === 503)!;
     expect(shed.headers['retry-after']).toBe('7');
-    expect(shed.json()).toEqual({ statusCode: 503, code: 'OVERLOADED', message: expect.any(String) });
+    expect(shed.json()).toEqual({
+      statusCode: 503,
+      code: 'OVERLOADED',
+      message: expect.any(String),
+    });
     // Hisoblagich qaytadi: keyingi yakka so'rov qabul qilinadi.
     expect((await http({ method: 'GET', url: '/genres' })).statusCode).toBe(200);
   });
 
-  it('healthcheck va webhook\'lar band paytda ham qabul qilinadi; metrika yoziladi', async () => {
+  it("healthcheck va webhook'lar band paytda ham qabul qilinadi; metrika yoziladi", async () => {
     const [busy, live, ready, hook] = await Promise.all([
       http({ method: 'GET', url: '/genres' }),
       http({ method: 'GET', url: '/health/live' }),
       http({ method: 'GET', url: '/health' }),
-      http({ method: 'POST', url: '/billing/webhooks/payme', payload: { id: 1, method: 'CheckPerformTransaction', params: {} } }),
+      http({
+        method: 'POST',
+        url: '/billing/webhooks/payme',
+        payload: { id: 1, method: 'CheckPerformTransaction', params: {} },
+      }),
     ]);
     expect(busy.statusCode).toBe(200);
     expect(live.statusCode).toBe(200);

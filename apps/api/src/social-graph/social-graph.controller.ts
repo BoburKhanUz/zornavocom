@@ -1,7 +1,13 @@
 import { Controller, Delete, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { listQuerySchema, pagedPublicUsersSchema, publicUserProfileSchema, toggleResultSchema, type ListQuery } from '@zornavo/shared';
+import {
+  listQuerySchema,
+  pagedPublicUsersSchema,
+  publicUserProfileSchema,
+  toggleResultSchema,
+  type ListQuery,
+} from '@zornavo/shared';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
 import { ApiZodQuery, ApiZodResponse, ZodQuery } from '../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../common/security/auth-user';

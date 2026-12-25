@@ -6,11 +6,25 @@ import { I18nProvider } from '../i18n/provider';
 import { translitMessages } from '@zornavo/shared';
 import { NotFoundView } from './not-found';
 
-vi.mock('next/link', () => ({ default: ({ href, children, ...p }: { href: string; children: unknown }) => createElement('a', { href, ...p }, children as never) }));
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...p }: { href: string; children: unknown }) =>
+    createElement('a', { href, ...p }, children as never),
+}));
 
-const dicts = { 'uz-Latn': commonUz, 'uz-Cyrl': translitMessages(commonUz), ru: commonRu, en: commonEn } as never;
+const dicts = {
+  'uz-Latn': commonUz,
+  'uz-Cyrl': translitMessages(commonUz),
+  ru: commonRu,
+  en: commonEn,
+} as never;
 const render = (locale: 'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en') =>
-  renderToStaticMarkup(createElement(I18nProvider, { initialLocale: locale, dictionaries: dicts, children: createElement(NotFoundView, { product: 'Admin' }) }));
+  renderToStaticMarkup(
+    createElement(I18nProvider, {
+      initialLocale: locale,
+      dictionaries: dicts,
+      children: createElement(NotFoundView, { product: 'Admin' }),
+    }),
+  );
 
 describe('NotFoundView (brendlangan 404)', () => {
   it('4 tilda matn, 404 va bosh sahifa havolasi', () => {

@@ -15,7 +15,9 @@ export function NotFoundView({ product, homeHref = '/' }: { product: string; hom
         <LocaleSwitcher />
       </div>
       <main className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center text-center">
-        <p className="text-8xl font-black tracking-tighter text-accent" aria-hidden="true">404</p>
+        <p className="text-8xl font-black tracking-tighter text-accent" aria-hidden="true">
+          404
+        </p>
         <h1 className="mt-4 text-2xl font-bold text-fg text-balance">{t('notFound.title')}</h1>
         <p className="mt-2 text-fg-muted text-balance">{t('notFound.body')}</p>
         <Button asChild size="lg" className="mt-8">

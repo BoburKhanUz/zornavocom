@@ -11,7 +11,12 @@ export interface SmtpProbeInput {
   requireTls?: boolean;
 }
 
-export type SmtpProbeResult = { code: 'OK' } | { code: 'AUTH_FAILED' | 'UPSTREAM_ERROR' | 'INVALID_CONFIG' | 'TIMEOUT' | 'NETWORK_ERROR'; detail?: string };
+export type SmtpProbeResult =
+  | { code: 'OK' }
+  | {
+      code: 'AUTH_FAILED' | 'UPSTREAM_ERROR' | 'INVALID_CONFIG' | 'TIMEOUT' | 'NETWORK_ERROR';
+      detail?: string;
+    };
 
 export type SmtpProbe = (input: SmtpProbeInput) => Promise<SmtpProbeResult>;
 
@@ -46,15 +51,19 @@ export const smtpProbe: SmtpProbe = async (input) => {
       secure = true;
     }
     if (!secure && requireTls) return { code: 'INVALID_CONFIG', detail: 'STARTTLS unsupported' };
-    const token = Buffer.from(`\u0000${input.user}\u0000${input.password}`, 'utf8').toString('base64');
+    const token = Buffer.from(`\u0000${input.user}\u0000${input.password}`, 'utf8').toString(
+      'base64',
+    );
     const auth = await reader.command(`AUTH PLAIN ${token}`);
     await reader.command('QUIT').catch(() => undefined);
     if (auth.code === 235) return { code: 'OK' };
-    if (auth.code === 535 || auth.code === 534 || auth.code === 530) return { code: 'AUTH_FAILED', detail: `SMTP ${auth.code}` };
+    if (auth.code === 535 || auth.code === 534 || auth.code === 530)
+      return { code: 'AUTH_FAILED', detail: `SMTP ${auth.code}` };
     return { code: 'UPSTREAM_ERROR', detail: `SMTP ${auth.code}` };
   } catch (err) {
     if (err instanceof ProbeTimeout) return { code: 'TIMEOUT' };
-    if (err instanceof UnexpectedReply) return { code: 'UPSTREAM_ERROR', detail: `SMTP ${err.replyCode}` };
+    if (err instanceof UnexpectedReply)
+      return { code: 'UPSTREAM_ERROR', detail: `SMTP ${err.replyCode}` };
     return { code: 'NETWORK_ERROR' };
   } finally {
     clearTimeout(timer);
@@ -127,7 +136,8 @@ class LineReader {
       while (this.lines.length) {
         const l = this.lines.shift()!;
         collected.push(l);
-        if (/^\d{3} /.test(l) || /^\d{3}$/.test(l)) return { code: Number(l.slice(0, 3)), text: collected.join('\n') };
+        if (/^\d{3} /.test(l) || /^\d{3}$/.test(l))
+          return { code: Number(l.slice(0, 3)), text: collected.join('\n') };
       }
       if (this.error) throw this.error;
       await new Promise<void>((r) => this.waiters.push(r));

@@ -75,5 +75,7 @@ export class AuditService {
 
 function toJson(v: unknown): Prisma.InputJsonValue | undefined {
   if (v === undefined || v === null) return undefined;
-  return JSON.parse(JSON.stringify(v, (_k, val) => (typeof val === 'bigint' ? val.toString() : val))) as Prisma.InputJsonValue;
+  return JSON.parse(
+    JSON.stringify(v, (_k, val) => (typeof val === 'bigint' ? val.toString() : val)),
+  ) as Prisma.InputJsonValue;
 }

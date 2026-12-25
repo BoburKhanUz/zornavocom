@@ -20,16 +20,26 @@ function formatHz(hz: number) {
 function PresetBars({ preset }: { preset: EqPresetId }) {
   const gains = EQ_PRESET_GAINS[preset];
   return (
-    <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View
+      style={styles.bars}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       {EQ_BANDS_HZ.map((hz, i) => {
         const g = gains[i]!;
         const h = Math.abs(g) / MAX_DB;
         return (
           <View key={hz} style={styles.barCol}>
             <View style={styles.barTrack}>
-              <View style={[styles.barHalf, styles.barTop]}>{g > 0 ? <View style={[styles.barFill, { height: `${h * 100}%` }]} /> : null}</View>
+              <View style={[styles.barHalf, styles.barTop]}>
+                {g > 0 ? <View style={[styles.barFill, { height: `${h * 100}%` }]} /> : null}
+              </View>
               <View style={styles.barZero} />
-              <View style={styles.barHalf}>{g < 0 ? <View style={[styles.barFill, styles.barNeg, { height: `${h * 100}%` }]} /> : null}</View>
+              <View style={styles.barHalf}>
+                {g < 0 ? (
+                  <View style={[styles.barFill, styles.barNeg, { height: `${h * 100}%` }]} />
+                ) : null}
+              </View>
             </View>
             <Text variant="caption" style={styles.barLabel}>
               {formatHz(hz)}
@@ -56,7 +66,11 @@ export default function AudioEffectsScreen() {
   usePlayer((s) => s.status);
   const caps: AudioFxCapabilities = audioFx.capabilities();
 
-  const eqNote = caps.eq ? null : caps.eqReason === 'no_session' ? t('audioFx.eqStartPlayback') : t(`audioFx.eqUnavailable_${caps.eqReason ?? 'platform'}`);
+  const eqNote = caps.eq
+    ? null
+    : caps.eqReason === 'no_session'
+      ? t('audioFx.eqStartPlayback')
+      : t(`audioFx.eqUnavailable_${caps.eqReason ?? 'platform'}`);
   const eqSelectable = caps.eq || caps.eqReason === 'no_session';
 
   return (
@@ -71,7 +85,11 @@ export default function AudioEffectsScreen() {
         <Text variant="caption" style={styles.hint}>
           {caps.crossfade ? t('audioFx.crossfadeHint') : t('audioFx.crossfadeUnavailable')}
         </Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel={t('audioFx.crossfade')} style={styles.chips}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('audioFx.crossfade')}
+          style={styles.chips}
+        >
           {CROSSFADE_STEPS.map((sec) => {
             const selected = sec === crossfadeSec;
             return (
@@ -81,7 +99,9 @@ export default function AudioEffectsScreen() {
                 onPress={() => setCrossfade(sec)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected, disabled: !caps.crossfade }}
-                accessibilityLabel={sec === 0 ? t('audioFx.off') : t('audioFx.seconds', { count: sec })}
+                accessibilityLabel={
+                  sec === 0 ? t('audioFx.off') : t('audioFx.seconds', { count: sec })
+                }
                 style={[styles.chip, selected && styles.chipOn, !caps.crossfade && styles.disabled]}
                 testID={`crossfade-${sec}`}
               >
@@ -114,7 +134,11 @@ export default function AudioEffectsScreen() {
           </Text>
         )}
         <PresetBars preset={eqPreset} />
-        <View accessibilityRole="radiogroup" accessibilityLabel={t('audioFx.eq')} style={styles.grid}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('audioFx.eq')}
+          style={styles.grid}
+        >
           {EQ_PRESET_LIST.map((p) => {
             const selected = p === eqPreset;
             return (
@@ -140,22 +164,66 @@ export default function AudioEffectsScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  section: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   value: { color: colors.accent },
   hint: { marginTop: 4, color: colors.textSecondary },
   flex: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  chip: { minWidth: 48, minHeight: 40, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
+  chip: {
+    minWidth: 48,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   chipOn: { borderColor: colors.accent, backgroundColor: 'rgba(250,204,21,0.10)' },
   chipTextOn: { color: colors.accent },
   disabled: { opacity: 0.45 },
-  note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 8, padding: 12, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
+  note: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    marginTop: 8,
+    padding: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  preset: { width: '48%', flexGrow: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
-  bars: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, paddingHorizontal: 8 },
+  preset: {
+    width: '48%',
+    flexGrow: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  bars: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 16,
+    paddingHorizontal: 8,
+  },
   barCol: { alignItems: 'center', flex: 1 },
-  barTrack: { height: 96, width: 10, borderRadius: 5, backgroundColor: colors.surfaceRaised, overflow: 'hidden' },
+  barTrack: {
+    height: 96,
+    width: 10,
+    borderRadius: 5,
+    backgroundColor: colors.surfaceRaised,
+    overflow: 'hidden',
+  },
   barHalf: { flex: 1, justifyContent: 'flex-start' },
   barTop: { justifyContent: 'flex-end' },
   barZero: { height: 1, backgroundColor: colors.textMuted },

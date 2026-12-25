@@ -14,12 +14,22 @@ export function SheetHost() {
   const content = useRetained(open);
   return (
     <BottomSheet visible={open !== null} onClose={close}>
-      {content?.kind === 'track' ? <TrackActions key={openId} track={content.track} queueIndex={content.queueIndex} fromPlayer={content.fromPlayer} onClose={close} /> : null}
+      {content?.kind === 'track' ? (
+        <TrackActions
+          key={openId}
+          track={content.track}
+          queueIndex={content.queueIndex}
+          fromPlayer={content.fromPlayer}
+          onClose={close}
+        />
+      ) : null}
       {content?.kind === 'queue' ? <QueueSheet key={openId} /> : null}
       {content?.kind === 'sleep' ? <SleepTimerSheet key={openId} onClose={close} /> : null}
       {content?.kind === 'language' ? <LanguageSheet key={openId} onClose={close} /> : null}
       {content?.kind === 'quality' ? <QualitySheet key={openId} onClose={close} /> : null}
-      {content?.kind === 'createPlaylist' ? <CreatePlaylistSheet key={openId} onClose={close} /> : null}
+      {content?.kind === 'createPlaylist' ? (
+        <CreatePlaylistSheet key={openId} onClose={close} />
+      ) : null}
     </BottomSheet>
   );
 }

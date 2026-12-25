@@ -13,7 +13,13 @@ function req(path: string, cookies: Record<string, string> = {}) {
 }
 
 function stubSettings(body: unknown, ok = true) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status: ok ? 200 : 500, headers: { 'content-type': 'application/json' } }));
+  const fetchMock = vi.fn(
+    async () =>
+      new Response(JSON.stringify(body), {
+        status: ok ? 200 : 500,
+        headers: { 'content-type': 'application/json' },
+      }),
+  );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -30,7 +36,7 @@ describe('middleware — mehmonlarga kirish (guest_access_web)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('ochiq rejim — mehmon sahifani ko\'radi, noindex yo\'q', async () => {
+  it("ochiq rejim — mehmon sahifani ko'radi, noindex yo'q", async () => {
     stubSettings({ guest_access_web: true });
     const res = await middleware(req('/artist/abc'));
     expect(res.status).toBe(200);
@@ -59,9 +65,22 @@ describe('middleware — mehmonlarga kirish (guest_access_web)', () => {
     expect(new URL(res.headers.get('location')!).href).toBe('https://zornavo.test/login');
   });
 
-  it('yopiq rejim — kirish, tiklash va huquqiy sahifalar ochiq (API so\'ralmaydi)', async () => {
+  it("yopiq rejim — kirish, tiklash va huquqiy sahifalar ochiq (API so'ralmaydi)", async () => {
     const f = stubSettings({ guest_access_web: false });
-    for (const p of ['/login', '/login?next=/x', '/auth/telegram', '/reset-password', '/verify-email', '/confirm-email', '/terms', '/privacy', '/cookies', '/copyright', '/community-guidelines', '/advertising-policy']) {
+    for (const p of [
+      '/login',
+      '/login?next=/x',
+      '/auth/telegram',
+      '/reset-password',
+      '/verify-email',
+      '/confirm-email',
+      '/terms',
+      '/privacy',
+      '/cookies',
+      '/copyright',
+      '/community-guidelines',
+      '/advertising-policy',
+    ]) {
       const res = await middleware(req(p));
       expect({ p, loc: res.headers.get('location') }).toEqual({ p, loc: null });
       expect(res.headers.get('x-robots-tag')).toBeNull();
@@ -69,7 +88,7 @@ describe('middleware — mehmonlarga kirish (guest_access_web)', () => {
     expect(f).not.toHaveBeenCalled();
   });
 
-  it('yopiq rejim — sessiya cookie\'si bor foydalanuvchi o\'tadi (noindex bilan)', async () => {
+  it("yopiq rejim — sessiya cookie'si bor foydalanuvchi o'tadi (noindex bilan)", async () => {
     stubSettings({ guest_access_web: false });
     for (const c of [{ zv_at: 'x' }, { zv_csrf: 'y' }] as Record<string, string>[]) {
       const res = await middleware(req('/library', c));
@@ -89,7 +108,7 @@ describe('middleware — mehmonlarga kirish (guest_access_web)', () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
-  it('mock rejimida server API\'ni so\'ramaydi', async () => {
+  it("mock rejimida server API'ni so'ramaydi", async () => {
     vi.stubEnv('NEXT_PUBLIC_USE_MOCKS', 'true');
     const f = stubSettings({ guest_access_web: false });
     const res = await middleware(req('/artist/abc'));
@@ -107,7 +126,7 @@ describe('guest-access yordamchilari', () => {
     expect(isGuestOpenPath('/presale/1')).toBe(false);
   });
 
-  it('loginPathFor: tashqi manzilga yo\'naltirmaydi', () => {
+  it("loginPathFor: tashqi manzilga yo'naltirmaydi", () => {
     expect(loginPathFor('/album/1', '?x=1')).toBe('/login?next=%2Falbum%2F1%3Fx%3D1');
     expect(loginPathFor('//evil.com')).toBe('/login');
     expect(loginPathFor('/')).toBe('/login');

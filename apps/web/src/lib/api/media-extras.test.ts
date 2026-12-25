@@ -55,7 +55,17 @@ describe('kliplar va ringtonlar — HTTP kelishuvi', () => {
       durationMs: 15000,
       skippableAfterMs: 5000,
     };
-    stubFetch({ kind: 'hls', url: 'https://cdn.test/v/master.m3u8', expiresAt: '2026-12-24T00:00:00Z', adFree: false, backgroundPlay: false, ad }, calls);
+    stubFetch(
+      {
+        kind: 'hls',
+        url: 'https://cdn.test/v/master.m3u8',
+        expiresAt: '2026-12-24T00:00:00Z',
+        adFree: false,
+        backgroundPlay: false,
+        ad,
+      },
+      calls,
+    );
     const p = await createHttpApi('https://api.test').videos.play(id);
     expect(p.kind === 'hls' && p.ad).toEqual(ad);
   });
@@ -124,7 +134,11 @@ describe('kliplar — mock rejim: pre-roll va qidiruv (W34)', () => {
     const yt = list.find((v) => v.source === 'youtube')!;
     const p = await api.videos.play(hls.id);
     expect(p.kind).toBe('hls');
-    expect(p.ad).toMatchObject({ format: 'video', placement: 'video_preroll', skippableAfterMs: 5000 });
+    expect(p.ad).toMatchObject({
+      format: 'video',
+      placement: 'video_preroll',
+      skippableAfterMs: 5000,
+    });
     expect((await api.videos.play(yt.id)).ad).toBeNull();
     localStorage.setItem('zv-ads-mock', JSON.stringify({ adsEnabled: false }));
     expect((await api.videos.play(hls.id)).ad).toBeNull();

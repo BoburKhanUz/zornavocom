@@ -54,7 +54,15 @@ function origin(url: string | undefined): string | null {
 }
 
 /** Nonce asosidagi qat'iy CSP. `'strict-dynamic'` — faqat nonce'li skriptlar yuklagan skriptlarga ruxsat. */
-export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile, observabilityOrigin, storageOrigins = [] }: CspOptions): string {
+export function buildCsp({
+  nonce,
+  isDev,
+  apiUrl,
+  cdnUrl,
+  turnstile,
+  observabilityOrigin,
+  storageOrigins = [],
+}: CspOptions): string {
   const api = origin(apiUrl);
   const storage = storageOrigins.filter(Boolean);
   const cdn = origin(cdnUrl);
@@ -62,14 +70,35 @@ export function buildCsp({ nonce, isDev, apiUrl, cdnUrl, turnstile, observabilit
   const cf = 'https://challenges.cloudflare.com';
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
+    'script-src': [
+      "'self'",
+      `'nonce-${nonce}'`,
+      "'strict-dynamic'",
+      ...(isDev ? ["'unsafe-eval'"] : []),
+    ],
     // Recharts va Radix inline style atributlaridan foydalanadi; style nonce atributlarga ta'sir qilmaydi.
     'style-src': ["'self'", "'unsafe-inline'"],
     // i.ytimg.com — YouTube kliplar muqovasi (studio kliplar ro'yxati, admin moderatsiya).
-    'img-src': ["'self'", 'data:', 'blob:', 'https://i.ytimg.com', ...(cdn ? [cdn] : []), ...storage],
+    'img-src': [
+      "'self'",
+      'data:',
+      'blob:',
+      'https://i.ytimg.com',
+      ...(cdn ? [cdn] : []),
+      ...storage,
+    ],
     'media-src': ["'self'", 'blob:', ...(cdn ? [cdn] : []), ...storage],
     'font-src': ["'self'", 'data:'],
-    'connect-src': ["'self'", 'blob:', ...(api ? [api] : []), ...(cdn ? [cdn] : []), ...(turnstile ? [cf] : []), ...(sentry ? [sentry] : []), ...storage, ...(isDev ? ['ws:', 'wss:'] : [])],
+    'connect-src': [
+      "'self'",
+      'blob:',
+      ...(api ? [api] : []),
+      ...(cdn ? [cdn] : []),
+      ...(turnstile ? [cf] : []),
+      ...(sentry ? [sentry] : []),
+      ...storage,
+      ...(isDev ? ['ws:', 'wss:'] : []),
+    ],
     'frame-src': turnstile ? [cf] : ["'none'"],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
@@ -90,7 +119,9 @@ export function securityHeaders(isDev: boolean): Record<string, string> {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
-    ...(isDev ? {} : { 'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload' }),
+    ...(isDev
+      ? {}
+      : { 'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload' }),
   };
 }
 
@@ -113,7 +144,11 @@ const UNSAFE_NEXT = /[\u0000-\u001f\u007f-\u009f\\]/;
  *  - `new URL(next, origin)` bilan hal qilinadi va origin aynan bir xil bo'lishi shart;
  *  - natija faqat `pathname + search + hash` (sxema/host hech qachon qaytmaydi).
  */
-export function safeNextPath(next: string | null | undefined, fallback = '/', origin = 'https://panel.invalid'): string {
+export function safeNextPath(
+  next: string | null | undefined,
+  fallback = '/',
+  origin = 'https://panel.invalid',
+): string {
   if (!next || next.length > 2048 || !next.startsWith('/')) return fallback;
   let decoded = next;
   try {

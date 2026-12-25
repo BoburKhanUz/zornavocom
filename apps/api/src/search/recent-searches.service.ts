@@ -32,7 +32,14 @@ export class RecentSearchesService {
       if (!m) return [];
       try {
         const v = JSON.parse(m) as RecentSearches['items'][number];
-        return [{ query: v.query, clickedType: v.clickedType ?? null, clickedId: v.clickedId ?? null, at: v.at }];
+        return [
+          {
+            query: v.query,
+            clickedType: v.clickedType ?? null,
+            clickedId: v.clickedId ?? null,
+            at: v.at,
+          },
+        ];
       } catch {
         return [];
       }
@@ -44,7 +51,12 @@ export class RecentSearchesService {
     const { recentLimit } = await this.settings.get('search_config');
     const member = normalizeQuery(input.query);
     const now = Date.now();
-    const meta = JSON.stringify({ query: input.query, clickedType: input.clickedType ?? null, clickedId: input.clickedId ?? null, at: new Date(now).toISOString() });
+    const meta = JSON.stringify({
+      query: input.query,
+      clickedType: input.clickedType ?? null,
+      clickedId: input.clickedId ?? null,
+      at: new Date(now).toISOString(),
+    });
     const removed = await this.redis
       .multi()
       .zadd(zkey(userId), now, member)
@@ -57,7 +69,12 @@ export class RecentSearchesService {
     const overflow = (removed?.[2]?.[1] as string[] | undefined) ?? [];
     if (overflow.length) await this.redis.hdel(hkey(userId), ...overflow);
     await this.prisma.searchHistory.create({
-      data: { userId, query: input.query, clickedType: input.clickedType ?? null, clickedId: input.clickedId ?? null },
+      data: {
+        userId,
+        query: input.query,
+        clickedType: input.clickedType ?? null,
+        clickedId: input.clickedId ?? null,
+      },
     });
     return this.list(userId);
   }
@@ -70,7 +87,9 @@ export class RecentSearchesService {
     }
     const member = normalizeQuery(query);
     await this.redis.multi().zrem(zkey(userId), member).hdel(hkey(userId), member).exec();
-    await this.prisma.searchHistory.deleteMany({ where: { userId, query: { equals: query, mode: 'insensitive' } } });
+    await this.prisma.searchHistory.deleteMany({
+      where: { userId, query: { equals: query, mode: 'insensitive' } },
+    });
   }
 
   async queries(userId: string): Promise<string[]> {

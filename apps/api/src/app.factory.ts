@@ -16,17 +16,26 @@ import { MetricsService } from './metrics/metrics.service';
 /** Ilovani yaratadi va sozlaydi (main.ts va e2e testlar uchun umumiy). */
 export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
   const env = validateEnv(process.env);
-  const trustedProxies = env.TRUSTED_PROXY_CIDRS.length ? parseCidrs(env.TRUSTED_PROXY_CIDRS) : undefined;
+  const trustedProxies = env.TRUSTED_PROXY_CIDRS.length
+    ? parseCidrs(env.TRUSTED_PROXY_CIDRS)
+    : undefined;
   const adapter = new FastifyAdapter({
     // CIDR ro'yxati berilsa X-Forwarded-For faqat shu proksilardan kelgan hop'lar uchun hisobga olinadi.
-    trustProxy: env.TRUST_PROXY ? (env.TRUSTED_PROXY_CIDRS.length ? env.TRUSTED_PROXY_CIDRS : true) : false,
+    trustProxy: env.TRUST_PROXY
+      ? env.TRUSTED_PROXY_CIDRS.length
+        ? env.TRUSTED_PROXY_CIDRS
+        : true
+      : false,
     bodyLimit: env.BODY_LIMIT_BYTES,
     genReqId: (req: { headers: Record<string, string | string[] | undefined> }) => {
       const h = req.headers['x-request-id'];
       return typeof h === 'string' && /^[\w-]{8,64}$/.test(h) ? h : randomUUID();
     },
   });
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { bufferLogs: true, abortOnError: false });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
+    bufferLogs: true,
+    abortOnError: false,
+  });
   if (opts.logger !== false) app.useLogger(app.get(Logger));
 
   const fastify = app.getHttpAdapter().getInstance();
@@ -65,7 +74,10 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
       },
     },
     crossOriginResourcePolicy: { policy: 'same-site' },
-    hsts: env.NODE_ENV === 'production' ? { maxAge: 31_536_000, includeSubDomains: true, preload: true } : false,
+    hsts:
+      env.NODE_ENV === 'production'
+        ? { maxAge: 31_536_000, includeSubDomains: true, preload: true }
+        : false,
   });
 
   const origins = new Set(env.CORS_ORIGINS);
@@ -73,7 +85,17 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     origin: (origin, cb) => cb(null, !origin || origins.has(origin)),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', AUTH_HEADERS.csrf, AUTH_HEADERS.transport, AUTH_HEADERS.deviceId, AUTH_HEADERS.requestId, AUTH_HEADERS.clientPlatform, 'Accept-Language', STREAM_KEY_TOKEN_HEADER],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      AUTH_HEADERS.csrf,
+      AUTH_HEADERS.transport,
+      AUTH_HEADERS.deviceId,
+      AUTH_HEADERS.requestId,
+      AUTH_HEADERS.clientPlatform,
+      'Accept-Language',
+      STREAM_KEY_TOKEN_HEADER,
+    ],
     exposedHeaders: ['X-Request-Id', 'Retry-After'],
     maxAge: 600,
   });
@@ -82,7 +104,8 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
   app.enableShutdownHooks();
 
   // Productionda Swagger faqat aniq ruxsat bilan (env sxemasi ham tekshiradi).
-  const swaggerOn = env.SWAGGER_ENABLED && (env.NODE_ENV !== 'production' || env.SWAGGER_ALLOW_IN_PROD);
+  const swaggerOn =
+    env.SWAGGER_ENABLED && (env.NODE_ENV !== 'production' || env.SWAGGER_ALLOW_IN_PROD);
   if (swaggerOn) {
     fastify.addHook('onSend', async (req, reply, payload) => {
       if (req.url === '/docs' || req.url.startsWith('/docs/')) {
@@ -97,7 +120,9 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
       app,
       new DocumentBuilder()
         .setTitle('ZoʻrNavo API')
-        .setDescription('ZoʻrNavo musiqa platformasi API. Xatolar: `{ statusCode, code, message, details? }`.')
+        .setDescription(
+          'ZoʻrNavo musiqa platformasi API. Xatolar: `{ statusCode, code, message, details? }`.',
+        )
         .setVersion('0.1.0')
         .addBearerAuth()
         .build(),

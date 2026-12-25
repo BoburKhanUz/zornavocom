@@ -5,7 +5,8 @@ import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { PermissionService } from '../rbac/permission.service';
 
-export type ArtistAction = 'view' | 'edit_profile' | 'upload' | 'view_stats' | 'view_revenue' | 'manage_members';
+export type ArtistAction =
+  'view' | 'edit_profile' | 'upload' | 'view_stats' | 'view_revenue' | 'manage_members';
 export type ContentAction = 'view' | 'edit' | 'delete' | 'view_stats' | 'view_revenue';
 
 const LABEL_RANK: Record<LabelMemberRole, number> = { viewer: 1, manager: 2, owner: 3 };
@@ -54,7 +55,10 @@ export class PolicyService {
    * `manage_members` (artist egasi) va `label_owner` — pul (rekvizit, chiqarib olish, daromad bo'linishi), shartnoma
    * imzosi va a'zolik amallari: katalog ruxsati (`catalog.write`) ularni bermaydi, faqat super admin (grantsAll).
    */
-  private async staffAllows(user: AuthUser, action: ArtistAction | ContentAction | 'label_view' | 'label_manage' | 'label_owner'): Promise<boolean> {
+  private async staffAllows(
+    user: AuthUser,
+    action: ArtistAction | ContentAction | 'label_view' | 'label_manage' | 'label_owner',
+  ): Promise<boolean> {
     if (!user.mfa) return false;
     const p = await this.permissions.forUser(user);
     if (p.all) return true;
@@ -67,7 +71,11 @@ export class PolicyService {
       case 'label_view':
         return p.codes.has('catalog.read');
       case 'view_revenue':
-        return p.codes.has('billing.read') || p.codes.has('royalty.read') || p.codes.has('royalty.calculate');
+        return (
+          p.codes.has('billing.read') ||
+          p.codes.has('royalty.read') ||
+          p.codes.has('royalty.calculate')
+        );
       default:
         return p.codes.has('catalog.write');
     }
@@ -76,12 +84,16 @@ export class PolicyService {
   async canArtist(user: AuthUser, artistId: string, action: ArtistAction): Promise<boolean> {
     if (await this.staffAllows(user, action)) return true;
 
-    const member = await this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId, userId: user.id } } });
+    const member = await this.prisma.artistMember.findUnique({
+      where: { artistId_userId: { artistId, userId: user.id } },
+    });
     if (member) {
       if (action === 'manage_members') return member.role === 'owner';
       if (action === 'edit_profile') {
         // Profil bitta — har qaysi faol leybl shartnomasi profilni tahrirlashni cheklashi mumkin.
-        const restricted = await this.prisma.labelArtist.count({ where: { artistId, status: 'active', canEditProfile: false } });
+        const restricted = await this.prisma.labelArtist.count({
+          where: { artistId, status: 'active', canEditProfile: false },
+        });
         return restricted === 0;
       }
       // Artist nomidagi (artist egalik qiladigan) relizlar va daromad — leybl bog'lanishlari cheklamaydi.
@@ -107,10 +119,15 @@ export class PolicyService {
    */
   async canActForLabel(user: AuthUser, artistId: string, labelId: string): Promise<boolean> {
     if (await this.staffAllows(user, 'upload')) return true;
-    const link = await this.prisma.labelArtist.findFirst({ where: { labelId, artistId, status: 'active' }, select: { canUpload: true } });
+    const link = await this.prisma.labelArtist.findFirst({
+      where: { labelId, artistId, status: 'active' },
+      select: { canUpload: true },
+    });
     if (!link) return false;
     if (await this.canLabel(user, labelId, 'manager')) return true;
-    const member = await this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId, userId: user.id } } });
+    const member = await this.prisma.artistMember.findUnique({
+      where: { artistId_userId: { artistId, userId: user.id } },
+    });
     return Boolean(member) && link.canUpload;
   }
 
@@ -119,12 +136,21 @@ export class PolicyService {
   }
 
   async labelRole(user: AuthUser, labelId: string): Promise<LabelMemberRole | null> {
-    const m = await this.prisma.labelMember.findUnique({ where: { labelId_userId: { labelId, userId: user.id } }, select: { role: true } });
+    const m = await this.prisma.labelMember.findUnique({
+      where: { labelId_userId: { labelId, userId: user.id } },
+      select: { role: true },
+    });
     return m?.role ?? null;
   }
 
   async canLabel(user: AuthUser, labelId: string, minRole: LabelMemberRole): Promise<boolean> {
-    if (await this.staffAllows(user, minRole === 'viewer' ? 'label_view' : minRole === 'owner' ? 'label_owner' : 'label_manage')) return true;
+    if (
+      await this.staffAllows(
+        user,
+        minRole === 'viewer' ? 'label_view' : minRole === 'owner' ? 'label_owner' : 'label_manage',
+      )
+    )
+      return true;
     const role = await this.labelRole(user, labelId);
     return role !== null && LABEL_RANK[role] >= LABEL_RANK[minRole];
   }
@@ -134,20 +160,30 @@ export class PolicyService {
   }
 
   /** Trek/albom/video bo'yicha amal: huquq egasi (leybl yoki artist) va trekdagi asosiy artistlar orqali. */
-  async canContent(user: AuthUser, kind: 'track' | 'album' | 'video', id: string, action: ContentAction): Promise<boolean> {
+  async canContent(
+    user: AuthUser,
+    kind: 'track' | 'album' | 'video',
+    id: string,
+    action: ContentAction,
+  ): Promise<boolean> {
     if (await this.staffAllows(user, action)) return true;
 
     const owner = await this.loadOwner(kind, id);
     if (!owner) return false;
 
     if (owner.rightsHolderType === 'label' && owner.ownerLabelId) {
-      if (await this.canLabel(user, owner.ownerLabelId, LABEL_ROLE_FOR_CONTENT_ACTION[action])) return true;
+      if (await this.canLabel(user, owner.ownerLabelId, LABEL_ROLE_FOR_CONTENT_ACTION[action]))
+        return true;
       // Leybl kontentida artist faqat ko'radi/statistika; tahrir — leybl bergan canUpload bayrog'i bilan; daromad — canViewRevenue.
       for (const artistId of owner.primaryArtistIds) {
-        const member = await this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId, userId: user.id } } });
+        const member = await this.prisma.artistMember.findUnique({
+          where: { artistId_userId: { artistId, userId: user.id } },
+        });
         if (!member) continue;
         if (action === 'view' || action === 'view_stats') return true;
-        const link = await this.prisma.labelArtist.findFirst({ where: { artistId, labelId: owner.ownerLabelId, status: 'active' } });
+        const link = await this.prisma.labelArtist.findFirst({
+          where: { artistId, labelId: owner.ownerLabelId, status: 'active' },
+        });
         if (!link) continue;
         if ((action === 'edit' || action === 'delete') && link.canUpload) return true;
         if (action === 'view_revenue' && link.canViewRevenue) return true;
@@ -158,7 +194,9 @@ export class PolicyService {
     if (owner.ownerArtistId) {
       // Artist nomidagi (mustaqil) kontent — faqat artist a'zolari (va yuqoridagi xodimlar). Leybl a'zolari
       // artist bilan bog'langan bo'lsa ham mustaqil relizlarni ko'rmaydi/tahrirlamaydi: leybl faqat o'z relizlarini ko'radi.
-      const member = await this.prisma.artistMember.findUnique({ where: { artistId_userId: { artistId: owner.ownerArtistId, userId: user.id } } });
+      const member = await this.prisma.artistMember.findUnique({
+        where: { artistId_userId: { artistId: owner.ownerArtistId, userId: user.id } },
+      });
       if (!member) return false;
       const map: Record<ContentAction, ArtistAction> = {
         view: 'view',
@@ -177,16 +215,26 @@ export class PolicyService {
    * leybl kontenti uchun leybl `owner`, artist kontenti uchun artist `owner` (super admin ham). Leybl menejeri yoki
    * leybldan `canUpload` olgan artist kontentni tahrirlay oladi, lekin daromadni o'ziga burib ololmaydi.
    */
-  async canControlRevenue(user: AuthUser, kind: 'track' | 'album' | 'video', id: string): Promise<boolean> {
+  async canControlRevenue(
+    user: AuthUser,
+    kind: 'track' | 'album' | 'video',
+    id: string,
+  ): Promise<boolean> {
     if (await this.staffAllows(user, 'manage_members')) return true;
     const owner = await this.loadOwner(kind, id);
     if (!owner) return false;
-    if (owner.rightsHolderType === 'label' && owner.ownerLabelId) return this.canLabel(user, owner.ownerLabelId, 'owner');
+    if (owner.rightsHolderType === 'label' && owner.ownerLabelId)
+      return this.canLabel(user, owner.ownerLabelId, 'owner');
     if (owner.ownerArtistId) return this.canArtist(user, owner.ownerArtistId, 'manage_members');
     return false;
   }
 
-  async assertContent(user: AuthUser, kind: 'track' | 'album' | 'video', id: string, action: ContentAction): Promise<void> {
+  async assertContent(
+    user: AuthUser,
+    kind: 'track' | 'album' | 'video',
+    id: string,
+    action: ContentAction,
+  ): Promise<void> {
     if (!(await this.canContent(user, kind, id, action))) throw Errors.notFound();
   }
 

@@ -35,20 +35,29 @@ describe('scripts/migrate.sh — transaction pool himoyasi', () => {
   }
 
   it('prod session pool (zornavo_migrate) orqali ruxsat beradi', () => {
-    const url = 'postgresql://zornavo_migrator:pw@pgbouncer:6432/zornavo_migrate?schema=public&sslmode=prefer';
+    const url =
+      'postgresql://zornavo_migrator:pw@pgbouncer:6432/zornavo_migrate?schema=public&sslmode=prefer';
     const r = run({ NODE_ENV: 'production', MIGRATE_DATABASE_URL: url });
     expect(r.code).toBe(0);
     expect(r.out).toContain(`prisma migrate ${url}`);
   });
 
-  it('to\'g\'ridan-to\'g\'ri PostgreSQL (5432) ga ruxsat beradi', () => {
-    expect(run({ MIGRATE_DATABASE_URL: 'postgresql://m:pw@10.0.0.5:5432/zornavo?schema=public' }).code).toBe(0);
+  it("to'g'ridan-to'g'ri PostgreSQL (5432) ga ruxsat beradi", () => {
+    expect(
+      run({ MIGRATE_DATABASE_URL: 'postgresql://m:pw@10.0.0.5:5432/zornavo?schema=public' }).code,
+    ).toBe(0);
     expect(run({ DATABASE_URL: 'postgresql://zornavo:zornavo@localhost/zornavo' }).code).toBe(0);
   });
 
   it.each([
-    ['ilova transaction pool (pgbouncer=true siz)', 'postgresql://zornavo_app:pw@pgbouncer:6432/zornavo?schema=public&connection_limit=10'],
-    ['PgBouncer porti boshqa host bilan', 'postgresql://zornavo_app:pw@10.0.0.7:6432/zornavo?schema=public'],
+    [
+      'ilova transaction pool (pgbouncer=true siz)',
+      'postgresql://zornavo_app:pw@pgbouncer:6432/zornavo?schema=public&connection_limit=10',
+    ],
+    [
+      'PgBouncer porti boshqa host bilan',
+      'postgresql://zornavo_app:pw@10.0.0.7:6432/zornavo?schema=public',
+    ],
     ['pgbouncer host nomi, boshqa port', 'postgresql://zornavo_app:pw@PgBouncer:7000/zornavo'],
     ['eski pgbouncer=true', 'postgresql://zornavo_app:pw@db:5432/zornavo?pgbouncer=true'],
   ])('rad etadi: %s', (_name, url) => {
@@ -58,13 +67,25 @@ describe('scripts/migrate.sh — transaction pool himoyasi', () => {
   });
 
   it('PGBOUNCER_HOST (split DB server IP) ni ham PgBouncer deb taniydi', () => {
-    const r = run({ PGBOUNCER_HOST: '10.1.2.3', PGBOUNCER_PORT: '6000', MIGRATE_DATABASE_URL: 'postgresql://a:b@10.1.2.3:5432/zornavo' });
+    const r = run({
+      PGBOUNCER_HOST: '10.1.2.3',
+      PGBOUNCER_PORT: '6000',
+      MIGRATE_DATABASE_URL: 'postgresql://a:b@10.1.2.3:5432/zornavo',
+    });
     expect(r.code).toBe(1);
-    expect(run({ PGBOUNCER_HOST: '10.1.2.3', MIGRATE_DATABASE_URL: 'postgresql://a:b@10.1.2.3:6432/zornavo_migrate' }).code).toBe(0);
+    expect(
+      run({
+        PGBOUNCER_HOST: '10.1.2.3',
+        MIGRATE_DATABASE_URL: 'postgresql://a:b@10.1.2.3:6432/zornavo_migrate',
+      }).code,
+    ).toBe(0);
   });
 
-  it('production\'da DATABASE_URL ga qaytmaydi (MIGRATE_DATABASE_URL majburiy)', () => {
-    const r = run({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://a:b@postgres:5432/zornavo' });
+  it("production'da DATABASE_URL ga qaytmaydi (MIGRATE_DATABASE_URL majburiy)", () => {
+    const r = run({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://a:b@postgres:5432/zornavo',
+    });
     expect(r.code).toBe(1);
     expect(r.out).toContain('MIGRATE_DATABASE_URL majburiy');
   });

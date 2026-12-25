@@ -1,18 +1,52 @@
 import { Text as RNText, type TextProps, StyleSheet } from 'react-native';
 import { colors, fonts } from '@/theme';
 
-type Variant = 'display' | 'title' | 'heading' | 'subheading' | 'body' | 'bodyStrong' | 'caption' | 'label' | 'overline';
+type Variant =
+  | 'display'
+  | 'title'
+  | 'heading'
+  | 'subheading'
+  | 'body'
+  | 'bodyStrong'
+  | 'caption'
+  | 'label'
+  | 'overline';
 
 const variants = StyleSheet.create({
-  display: { fontFamily: fonts.black, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, color: colors.text },
-  title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, letterSpacing: -0.4, color: colors.text },
-  heading: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: colors.text },
+  display: {
+    fontFamily: fonts.black,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.6,
+    color: colors.text,
+  },
+  title: {
+    fontFamily: fonts.bold,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.4,
+    color: colors.text,
+  },
+  heading: {
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.2,
+    color: colors.text,
+  },
   subheading: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text },
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.textSecondary },
   bodyStrong: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.text },
   caption: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
   label: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.text },
-  overline: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.textSecondary },
+  overline: {
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+  },
 });
 
 /** Dinamik shrift o'lchami qo'llab-quvvatlanadi, lekin zich joylarda maket buzilmasligi uchun chegaralanadi. */
@@ -33,7 +67,13 @@ export interface AppTextProps extends TextProps {
   color?: string;
 }
 
-export function Text({ variant = 'body', color, style, maxFontSizeMultiplier, ...rest }: AppTextProps) {
+export function Text({
+  variant = 'body',
+  color,
+  style,
+  maxFontSizeMultiplier,
+  ...rest
+}: AppTextProps) {
   return (
     <RNText
       {...rest}

@@ -28,8 +28,31 @@ import { ModerationService } from './moderation/moderation.service';
 
 @Module({
   imports: [AuthModule, CatalogModule, MediaModule, PartnersModule, SearchModule],
-  controllers: [AdminController, AdminMeController, ModerationController, CatalogAdminController, EditorialController, UsersAdminController, PartnersAdminController, TrustAdminController],
-  providers: [ApprovalService, AdminViewHelper, JobQueueService, ModerationService, CatalogAdminService, CatalogOpsService, EditorialService, UsersAdminService, SupportPrivacyService, PrivateFilesService, MfaEnrolmentService, PartnersAdminService, TrustAdminService],
+  controllers: [
+    AdminController,
+    AdminMeController,
+    ModerationController,
+    CatalogAdminController,
+    EditorialController,
+    UsersAdminController,
+    PartnersAdminController,
+    TrustAdminController,
+  ],
+  providers: [
+    ApprovalService,
+    AdminViewHelper,
+    JobQueueService,
+    ModerationService,
+    CatalogAdminService,
+    CatalogOpsService,
+    EditorialService,
+    UsersAdminService,
+    SupportPrivacyService,
+    PrivateFilesService,
+    MfaEnrolmentService,
+    PartnersAdminService,
+    TrustAdminService,
+  ],
   exports: [ApprovalService, JobQueueService],
 })
 export class AdminModule {}

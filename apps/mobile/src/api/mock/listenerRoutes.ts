@@ -1,4 +1,9 @@
-import { DEFAULT_PUBLIC_SETTINGS, LISTENER_FLAG_KEYS, type ClientQueuedPlay, type TrackSummary } from '@zornavo/shared';
+import {
+  DEFAULT_PUBLIC_SETTINGS,
+  LISTENER_FLAG_KEYS,
+  type ClientQueuedPlay,
+  type TrackSummary,
+} from '@zornavo/shared';
 import type { TransportResponse } from '../client';
 import { ALBUMS, ARTISTS, COLLECTIONS, GENRES, TRACKS, TRACK_GENRE } from './data';
 import { mockPersonaEntitlement } from './persona';
@@ -31,7 +36,10 @@ export function knobsFromEnv(): MockListenerKnobs {
   return {
     appUpdate: upd === 'soft' || upd === 'force' ? upd : '',
     skipLimit: Number.isFinite(limit) && limit >= 0 ? Math.floor(limit) : 6,
-    flagsOff: (process.env.EXPO_PUBLIC_MOCK_FLAGS_OFF ?? '').split(',').map((s: string) => s.trim()).filter(Boolean),
+    flagsOff: (process.env.EXPO_PUBLIC_MOCK_FLAGS_OFF ?? '')
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter(Boolean),
     maintenance: process.env.EXPO_PUBLIC_MOCK_MAINTENANCE === '1',
     guestClosed: process.env.EXPO_PUBLIC_MOCK_GUEST_ACCESS === 'closed',
     presaleOff: process.env.EXPO_PUBLIC_MOCK_PRESALE === 'off',
@@ -70,7 +78,8 @@ export function createListenerMockRoutes(deps: {
   const skips = new Map<string, number[]>();
 
   const skipLimit = () => knobs.skipLimit ?? 0;
-  const usedSkips = (userId: string) => (skips.get(userId) ?? []).filter((t) => deps.now() - t < HOUR);
+  const usedSkips = (userId: string) =>
+    (skips.get(userId) ?? []).filter((t) => deps.now() - t < HOUR);
 
   /** `GET /tracks/:id/stream?skip=1` — limit oshsa 429 (server bilan bir xil shakl). */
   function consumeSkip(userId: string | null, query: URLSearchParams): TransportResponse | null {
@@ -81,27 +90,44 @@ export function createListenerMockRoutes(deps: {
     const used = usedSkips(userId);
     if (used.length >= limit) {
       const retryAfterSec = Math.max(1, Math.ceil((used[0]! + HOUR - deps.now()) / 1000));
-      return error(429, 'SKIP_LIMIT_REACHED', 'Soatlik skip limiti tugadi', { retryAfterSec, limit });
+      return error(429, 'SKIP_LIMIT_REACHED', 'Soatlik skip limiti tugadi', {
+        retryAfterSec,
+        limit,
+      });
     }
     skips.set(userId, [...used, deps.now()]);
     return null;
   }
 
-  function handle(method: string, parts: string[], query: URLSearchParams, userId: string | null, body: Record<string, unknown>): TransportResponse | null {
+  function handle(
+    method: string,
+    parts: string[],
+    query: URLSearchParams,
+    userId: string | null,
+    body: Record<string, unknown>,
+  ): TransportResponse | null {
     const path = `/${parts.join('/')}`;
     const mark = deps.withLiked(userId);
     const needAuth = () => error(401, 'TOKEN_EXPIRED', 'Unauthorized');
 
     if (method === 'GET' && parts[0] === 'charts' && parts.length === 2) {
       const period = parts[1]!;
-      if (!['daily', 'weekly', 'monthly'].includes(period)) return error(400, 'VALIDATION_ERROR', 'Bad period');
+      if (!['daily', 'weekly', 'monthly'].includes(period))
+        return error(400, 'VALIDATION_ERROR', 'Bad period');
       const offset = period === 'daily' ? 0 : period === 'weekly' ? 3 : 7;
       const sorted = [...TRACKS].sort((a, b) => b.playCount - a.playCount);
-      const rotated = [...sorted.slice(offset % sorted.length), ...sorted.slice(0, offset % sorted.length)];
+      const rotated = [
+        ...sorted.slice(offset % sorted.length),
+        ...sorted.slice(0, offset % sorted.length),
+      ];
       return json(200, {
         period,
         updatedAt: new Date(deps.now() - 2 * HOUR).toISOString(),
-        items: rotated.map((t, i) => ({ rank: i + 1, previousRank: i % 4 === 0 ? null : i % 3 === 0 ? i + 3 : Math.max(1, i - 1), track: mark(t) })),
+        items: rotated.map((t, i) => ({
+          rank: i + 1,
+          previousRank: i % 4 === 0 ? null : i % 3 === 0 ? i + 3 : Math.max(1, i - 1),
+          track: mark(t),
+        })),
       });
     }
 
@@ -117,7 +143,9 @@ export function createListenerMockRoutes(deps: {
         topTracks: tracks.sort((a, b) => b.playCount - a.playCount).map(mark),
         albums: ALBUMS.filter((a) => albumIds.has(a.id)),
         artists: ARTISTS.filter((a) => artistIds.has(a.id)),
-        playlists: COLLECTIONS.filter((c) => c.trackIds.some((id) => tracks.some((t) => t.id === id))).map(({ trackIds: _t, ...c }) => c),
+        playlists: COLLECTIONS.filter((c) =>
+          c.trackIds.some((id) => tracks.some((t) => t.id === id)),
+        ).map(({ trackIds: _t, ...c }) => c),
       });
     }
 
@@ -132,7 +160,8 @@ export function createListenerMockRoutes(deps: {
     if (method === 'POST' && path === '/plays') {
       if (!userId) return needAuth();
       const events = (Array.isArray(body.events) ? body.events : [body]) as ClientQueuedPlay[];
-      if (events.length === 0 || events.length > 200) return error(400, 'VALIDATION_ERROR', 'events: 1..200');
+      if (events.length === 0 || events.length > 200)
+        return error(400, 'VALIDATION_ERROR', 'events: 1..200');
       const mine = plays.get(userId) ?? new Map<string, ClientQueuedPlay>();
       let accepted = 0;
       let duplicates = 0;
@@ -194,7 +223,9 @@ export function createListenerMockRoutes(deps: {
 
     if (method === 'GET' && path === '/flags') {
       const off = new Set(knobs.flagsOff ?? []);
-      return json(200, { flags: Object.fromEntries(LISTENER_FLAG_KEYS.map((k) => [k, !off.has(k)])) });
+      return json(200, {
+        flags: Object.fromEntries(LISTENER_FLAG_KEYS.map((k) => [k, !off.has(k)])),
+      });
     }
 
     if (method === 'GET' && path === '/settings/public') {

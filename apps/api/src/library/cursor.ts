@@ -18,15 +18,20 @@ export function decodeCursor(raw: string | undefined): { t: Date; id: string } |
   try {
     const v = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Partial<Cursor>;
     const t = new Date(String(v.t));
-    if (!Number.isFinite(t.getTime()) || typeof v.id !== 'string' || v.id.length > 64) throw new Error('bad');
+    if (!Number.isFinite(t.getTime()) || typeof v.id !== 'string' || v.id.length > 64)
+      throw new Error('bad');
     return { t, id: v.id };
   } catch {
-    throw Errors.badRequest('INVALID_CURSOR', 'Kursor noto\'g\'ri');
+    throw Errors.badRequest('INVALID_CURSOR', "Kursor noto'g'ri");
   }
 }
 
 /** `take: limit + 1` natijasidan sahifa va keyingi kursor. */
-export function pageOf<T>(rows: T[], limit: number, key: (row: T) => { t: Date; id: string }): { rows: T[]; nextCursor: string | null } {
+export function pageOf<T>(
+  rows: T[],
+  limit: number,
+  key: (row: T) => { t: Date; id: string },
+): { rows: T[]; nextCursor: string | null } {
   const has = rows.length > limit;
   const page = has ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];

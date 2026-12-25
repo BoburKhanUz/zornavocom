@@ -16,7 +16,9 @@ const bool = (def: boolean) =>
   z
     .string()
     .optional()
-    .transform((v) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())));
+    .transform((v) =>
+      v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase()),
+    );
 
 /**
  * `.env.example`, `infra/dev` va test sozlamalaridagi ma'lum (ommaviy) qiymatlar — productionda taqiqlangan.
@@ -51,7 +53,8 @@ export function parseCidrs(list: readonly string[]): BlockList {
       bl.addAddress(addr, type);
     } else {
       const bits = Number(bitsRaw);
-      if (!Number.isInteger(bits) || bits < 0 || bits > (family === 6 ? 128 : 32)) throw new Error(`TRUSTED_PROXY_CIDRS: noto'g'ri prefiks ${raw}`);
+      if (!Number.isInteger(bits) || bits < 0 || bits > (family === 6 ? 128 : 32))
+        throw new Error(`TRUSTED_PROXY_CIDRS: noto'g'ri prefiks ${raw}`);
       bl.addSubnet(addr, bits, type);
     }
   }
@@ -73,7 +76,9 @@ export const envSchema = z
     /** Studio (artist/leybl kabinetlari) ochiq manzillari — taklif havolalari uchun. */
     STUDIO_ARTIST_URL: z.string().url().default('http://localhost:3001'),
     STUDIO_LABEL_URL: z.string().url().default('http://localhost:3001'),
-    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
     /**
      * Faqat ishonchli proksi (Cloudflare → Traefik) ortida true. Klient IP `CF-Connecting-IP` (bo'lmasa
      * X-Forwarded-For) dan FAQAT so'rov `TRUSTED_PROXY_CIDRS` dagi manzildan kelganda olinadi; aks holda soket manzili.
@@ -179,7 +184,10 @@ export const envSchema = z
     /** Favqulodda: admin IP ro'yxati cheklovini o'chiradi (super admin bloklanib qolganda). Odatda false. */
     ADMIN_IP_ALLOWLIST_BREAK_GLASS: bool(false),
     /** Indeks nomlari prefiksi (bitta Meili'da bir nechta muhit: `zv_`, `zv_staging_`). */
-    MEILI_INDEX_PREFIX: z.string().regex(/^[a-z0-9_]*$/).default('zv_'),
+    MEILI_INDEX_PREFIX: z
+      .string()
+      .regex(/^[a-z0-9_]*$/)
+      .default('zv_'),
     /** Qidiruv so'rovi uchun vaqt chegarasi (ms); oshsa pg_trgm zaxirasiga o'tiladi. */
     MEILI_TIMEOUT_MS: z.coerce.number().int().positive().default(1500),
     /**
@@ -202,12 +210,23 @@ export const envSchema = z
     try {
       parseCidrs(env.TRUSTED_PROXY_CIDRS);
     } catch (e) {
-      ctx.addIssue({ code: 'custom', path: ['TRUSTED_PROXY_CIDRS'], message: (e as Error).message });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUSTED_PROXY_CIDRS'],
+        message: (e as Error).message,
+      });
     }
     if (env.NODE_ENV === 'production') {
-      const issue = (key: string, message: string) => ctx.addIssue({ code: 'custom', path: [key], message });
-      for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'OTP_SECRET', 'CDN_SIGNING_SECRET'] as const) {
-        if (env[key].length < 32 || env[key].startsWith('change-me')) issue(key, 'productionda kamida 32 belgili tasodifiy qiymat kerak');
+      const issue = (key: string, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [key], message });
+      for (const key of [
+        'JWT_ACCESS_SECRET',
+        'JWT_REFRESH_SECRET',
+        'OTP_SECRET',
+        'CDN_SIGNING_SECRET',
+      ] as const) {
+        if (env[key].length < 32 || env[key].startsWith('change-me'))
+          issue(key, 'productionda kamida 32 belgili tasodifiy qiymat kerak');
       }
       // Ma'lum dev/namuna qiymatlari (repoda ochiq) — productionda taqiqlangan.
       const secretKeys = [
@@ -231,30 +250,62 @@ export const envSchema = z
         const value = env[key];
         if (!value) continue;
         if (KNOWN_DEV_VALUES.some((d) => value.includes(d)) || PLACEHOLDER_RE.test(value)) {
-          issue(key, 'productionda dev/namuna qiymati (.env.example) ishlatilgan — yangi maxfiy qiymat yarating');
+          issue(
+            key,
+            'productionda dev/namuna qiymati (.env.example) ishlatilgan — yangi maxfiy qiymat yarating',
+          );
         }
       }
-      if (new Set([env.JWT_ACCESS_SECRET, env.JWT_REFRESH_SECRET, env.OTP_SECRET, env.CDN_SIGNING_SECRET]).size < 4) {
-        issue('JWT_ACCESS_SECRET', 'JWT/OTP/CDN sirlari har xil bo\'lishi kerak');
+      if (
+        new Set([
+          env.JWT_ACCESS_SECRET,
+          env.JWT_REFRESH_SECRET,
+          env.OTP_SECRET,
+          env.CDN_SIGNING_SECRET,
+        ]).size < 4
+      ) {
+        issue('JWT_ACCESS_SECRET', "JWT/OTP/CDN sirlari har xil bo'lishi kerak");
       }
-      if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', 'productionda true bo\'lishi shart');
-      if (env.MAIL_TRANSPORT !== 'queue') issue('MAIL_TRANSPORT', 'productionda faqat queue (console mailer havolalarni logga yozadi)');
-      if (env.SMS_PROVIDERS.includes('mock')) issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
+      if (!env.COOKIE_SECURE) issue('COOKIE_SECURE', "productionda true bo'lishi shart");
+      if (env.MAIL_TRANSPORT !== 'queue')
+        issue(
+          'MAIL_TRANSPORT',
+          'productionda faqat queue (console mailer havolalarni logga yozadi)',
+        );
+      if (env.SMS_PROVIDERS.includes('mock'))
+        issue('SMS_PROVIDERS', 'productionda mock provayder taqiqlangan');
       // OnlineGroup kalitlari deploydan keyin admin paneldagi Integratsiyalar sahifasidan ham kiritilishi mumkin
       // (docs/DECISIONS.md). Shuning uchun bo'sh qiymat xato emas — provayder "sozlanmagan" deb o'tkazib yuboriladi.
       // Berilgan bo'lsa esa formati tekshiriladi.
-      if (env.ONLINEGROUP_API_KEY && (!env.ONLINEGROUP_API_KEY.startsWith('sk_') || PLACEHOLDER_RE.test(env.ONLINEGROUP_API_KEY))) {
+      if (
+        env.ONLINEGROUP_API_KEY &&
+        (!env.ONLINEGROUP_API_KEY.startsWith('sk_') || PLACEHOLDER_RE.test(env.ONLINEGROUP_API_KEY))
+      ) {
         issue('ONLINEGROUP_API_KEY', 'OnlineGroup kaliti sk_ bilan boshlanishi kerak');
       }
-      if (env.ONLINEGROUP_WEBHOOK_SECRET && (env.ONLINEGROUP_WEBHOOK_SECRET.length < 16 || PLACEHOLDER_RE.test(env.ONLINEGROUP_WEBHOOK_SECRET))) {
-        issue('ONLINEGROUP_WEBHOOK_SECRET', 'OnlineGroup webhook siri kamida 16 belgi bo\'lishi kerak');
+      if (
+        env.ONLINEGROUP_WEBHOOK_SECRET &&
+        (env.ONLINEGROUP_WEBHOOK_SECRET.length < 16 ||
+          PLACEHOLDER_RE.test(env.ONLINEGROUP_WEBHOOK_SECRET))
+      ) {
+        issue(
+          'ONLINEGROUP_WEBHOOK_SECRET',
+          "OnlineGroup webhook siri kamida 16 belgi bo'lishi kerak",
+        );
       }
       if (env.SWAGGER_ENABLED && !env.SWAGGER_ALLOW_IN_PROD) {
-        issue('SWAGGER_ENABLED', 'productionda Swagger o\'chiq bo\'lishi kerak (zarur bo\'lsa SWAGGER_ALLOW_IN_PROD=true)');
+        issue(
+          'SWAGGER_ENABLED',
+          "productionda Swagger o'chiq bo'lishi kerak (zarur bo'lsa SWAGGER_ALLOW_IN_PROD=true)",
+        );
       }
-      if (env.METRICS_ENABLED && env.METRICS_TOKEN.length < 32) issue('METRICS_TOKEN', 'productionda kamida 32 belgili token majburiy');
+      if (env.METRICS_ENABLED && env.METRICS_TOKEN.length < 32)
+        issue('METRICS_TOKEN', 'productionda kamida 32 belgili token majburiy');
       if (env.TRUST_PROXY && env.TRUSTED_PROXY_CIDRS.length === 0) {
-        issue('TRUSTED_PROXY_CIDRS', 'TRUST_PROXY=true bo\'lsa ishonchli proksi CIDR\'lari majburiy (masalan Traefik tarmog\'i)');
+        issue(
+          'TRUSTED_PROXY_CIDRS',
+          "TRUST_PROXY=true bo'lsa ishonchli proksi CIDR'lari majburiy (masalan Traefik tarmog'i)",
+        );
       }
     }
   });
@@ -264,7 +315,9 @@ export type Env = z.infer<typeof envSchema>;
 export function validateEnv(raw: Record<string, unknown>): Env {
   const parsed = envSchema.safeParse(raw);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
     throw new Error(`Muhit o'zgaruvchilari noto'g'ri:\n${issues}`);
   }
   return parsed.data;

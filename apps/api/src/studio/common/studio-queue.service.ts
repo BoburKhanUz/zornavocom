@@ -15,7 +15,7 @@ export class StudioQueueService {
 
   async media(job: MediaProcessingJob, jobId: string): Promise<string> {
     const id = await this.producer.add(job.type, job as never, { jobId });
-    this.logger.log({ type: job.type, jobId }, 'Vazifa navbatga qo\'shildi');
+    this.logger.log({ type: job.type, jobId }, "Vazifa navbatga qo'shildi");
     return id ?? jobId;
   }
 

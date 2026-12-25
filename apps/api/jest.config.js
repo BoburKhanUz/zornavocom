@@ -8,7 +8,9 @@
 const common = {
   testEnvironment: 'node',
   setupFiles: ['<rootDir>/test/setup-env.ts'],
-  transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json', diagnostics: false }] },
+  transform: {
+    '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json', diagnostics: false }],
+  },
 };
 
 module.exports = {

@@ -6,7 +6,9 @@ const bool = (def: boolean) =>
   z
     .string()
     .optional()
-    .transform((v) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())));
+    .transform((v) =>
+      v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase()),
+    );
 
 /** Ko'p qatorli PEM/JSON kalitlar env'da base64 yoki `\n` bilan berilishi mumkin. */
 export function decodeSecret(v: string): string {
@@ -45,7 +47,10 @@ export const presaleEnvSchema = z.object({
   /** Sandbox tranzaksiyalarini qabul qilish (App Review va TestFlight sandbox'da ishlaydi). Sandbox xaridlar tushum hisoblanmaydi. */
   APPLE_IAP_ALLOW_SANDBOX: bool(true),
   APPLE_IAP_API_URL: z.string().url().default('https://api.storekit.itunes.apple.com'),
-  APPLE_IAP_SANDBOX_API_URL: z.string().url().default('https://api.storekit-sandbox.itunes.apple.com'),
+  APPLE_IAP_SANDBOX_API_URL: z
+    .string()
+    .url()
+    .default('https://api.storekit-sandbox.itunes.apple.com'),
 
   // ----- Google Play Developer API -----
   GOOGLE_PLAY_PACKAGE_NAME: str,
@@ -74,7 +79,8 @@ export class PresaleConfig {
   readonly env: PresaleEnv = presaleEnvSchema.parse(process.env);
 
   returnUrl(target: 'web' | 'mobile', purchaseId: string, paymentId: string): string {
-    const base = target === 'mobile' ? this.env.PRESALE_MOBILE_RETURN_URL : this.env.PRESALE_WEB_RETURN_URL;
+    const base =
+      target === 'mobile' ? this.env.PRESALE_MOBILE_RETURN_URL : this.env.PRESALE_WEB_RETURN_URL;
     return `${base}${base.includes('?') ? '&' : '?'}purchaseId=${encodeURIComponent(purchaseId)}&paymentId=${encodeURIComponent(paymentId)}`;
   }
 
@@ -82,13 +88,22 @@ export class PresaleConfig {
     return Boolean(this.env.APPLE_IAP_BUNDLE_ID && this.env.APPLE_IAP_ROOT_CA);
   }
   get appleApiConfigured(): boolean {
-    return Boolean(this.appleConfigured && this.env.APPLE_IAP_ISSUER_ID && this.env.APPLE_IAP_KEY_ID && this.env.APPLE_IAP_PRIVATE_KEY);
+    return Boolean(
+      this.appleConfigured &&
+      this.env.APPLE_IAP_ISSUER_ID &&
+      this.env.APPLE_IAP_KEY_ID &&
+      this.env.APPLE_IAP_PRIVATE_KEY,
+    );
   }
   get googleConfigured(): boolean {
     return Boolean(this.env.GOOGLE_PLAY_PACKAGE_NAME && this.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
   }
   /** RTDN push'ini qabul qilish uchun: paket nomi + push auditoriyasi + service account (JWT tekshiruvi majburiy). */
   get googleRtdnConfigured(): boolean {
-    return Boolean(this.env.GOOGLE_PLAY_PACKAGE_NAME && this.env.GOOGLE_PLAY_RTDN_AUDIENCE && this.env.GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT);
+    return Boolean(
+      this.env.GOOGLE_PLAY_PACKAGE_NAME &&
+      this.env.GOOGLE_PLAY_RTDN_AUDIENCE &&
+      this.env.GOOGLE_PLAY_RTDN_PUSH_SERVICE_ACCOUNT,
+    );
   }
 }

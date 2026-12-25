@@ -12,9 +12,13 @@ export const SKIP_LIMIT_CODE = 'SKIP_LIMIT_REACHED';
  * Server bepul tarifda soatlik limitni hisoblaydi (`free_skip_limit_per_hour`, 0 — cheksiz) va oshsa
  * `429 SKIP_LIMIT_REACHED` qaytaradi. Tarmoq/boshqa xatoda ruxsat beriladi (mahalliy hisob baribir ishlaydi).
  */
-export function createSkipAuthorizer(stream: (trackId: string, opts: { skip: boolean }) => Promise<unknown>) {
+export function createSkipAuthorizer(
+  stream: (trackId: string, opts: { skip: boolean }) => Promise<unknown>,
+) {
   const asStream = (r: unknown): StreamInfoLike | null =>
-    typeof r === 'object' && r !== null && typeof (r as { url?: unknown }).url === 'string' ? (r as StreamInfoLike) : null;
+    typeof r === 'object' && r !== null && typeof (r as { url?: unknown }).url === 'string'
+      ? (r as StreamInfoLike)
+      : null;
   return async (target: QueueItem): Promise<SkipDecision> => {
     try {
       const r = asStream(await stream(target.id, { skip: true }));
@@ -23,7 +27,11 @@ export function createSkipAuthorizer(stream: (trackId: string, opts: { skip: boo
     } catch (e) {
       if (isApiError(e) && e.code === SKIP_LIMIT_CODE) {
         const d = skipLimitDetailsSchema.safeParse(e.details ?? {});
-        return { ok: false, retryAfterSec: d.success ? d.data.retryAfterSec : null, limit: d.success ? (d.data.limit ?? null) : null };
+        return {
+          ok: false,
+          retryAfterSec: d.success ? d.data.retryAfterSec : null,
+          limit: d.success ? (d.data.limit ?? null) : null,
+        };
       }
       logger.warn('skip authorize failed, allowing', e);
       return { ok: true };

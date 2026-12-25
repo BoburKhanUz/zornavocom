@@ -149,20 +149,27 @@ export interface QueueCounters {
   delayed?: number;
   completed?: number;
 }
-export type AdvertiserInput = Pick<AdvertiserView, 'name' | 'status'> & Partial<Pick<AdvertiserView, 'legalName' | 'taxId' | 'contactEmail' | 'contactPhone'>>;
+export type AdvertiserInput = Pick<AdvertiserView, 'name' | 'status'> &
+  Partial<Pick<AdvertiserView, 'legalName' | 'taxId' | 'contactEmail' | 'contactPhone'>>;
 export type MergeEntity = 'artist' | 'album' | 'track';
 export type UploadUsage = 'banner' | 'video' | 'cover' | 'ringtone';
 
 /** Brauzer o'zi qo'yadigan (taqiqlangan) sarlavhalar — XHR'da o'rnatilmaydi. */
 const FORBIDDEN_HEADERS = new Set(['content-length', 'host', 'connection']);
 
-function putFile(ticket: UploadTicket, file: File, onProgress?: (f: number) => void): Promise<void> {
+function putFile(
+  ticket: UploadTicket,
+  file: File,
+  onProgress?: (f: number) => void,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(ticket.method, ticket.uploadUrl);
-    for (const [k, v] of Object.entries(ticket.headers)) if (!FORBIDDEN_HEADERS.has(k.toLowerCase())) xhr.setRequestHeader(k, v);
+    for (const [k, v] of Object.entries(ticket.headers))
+      if (!FORBIDDEN_HEADERS.has(k.toLowerCase())) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload ${xhr.status}`)));
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload ${xhr.status}`));
     xhr.onerror = () => reject(new Error('network'));
     xhr.send(file);
   });
@@ -173,72 +180,163 @@ const enc = encodeURIComponent;
 const real = () => {
   const c = adminHttp();
   /** Imzolangan PUT → storage, so'ng `POST /media/uploads/:id/complete` (hajm tekshiruvi). Qaytadi: asset ID. */
-  const upload = async (ticket: () => Promise<UploadTicket>, file: File, onProgress?: (f: number) => void): Promise<string> => {
+  const upload = async (
+    ticket: () => Promise<UploadTicket>,
+    file: File,
+    onProgress?: (f: number) => void,
+  ): Promise<string> => {
     const tk = await ticket();
     await putFile(tk, file, onProgress);
     await c.post(`/media/uploads/${enc(tk.assetId)}/complete`, {});
     return tk.assetId;
   };
-  const meta = (file: File) => ({ filename: file.name.slice(0, 255), contentType: file.type || 'application/octet-stream', sizeBytes: file.size });
+  const meta = (file: File) => ({
+    filename: file.name.slice(0, 255),
+    contentType: file.type || 'application/octet-stream',
+    sizeBytes: file.size,
+  });
   return {
     // ---- xodim 2FA
-    issueEnrolmentToken: (userId: string) => c.post<EnrolmentToken>(`/admin/users/${enc(userId)}/mfa-enrolment-token`, {}),
-    requestStaffMfaReset: (userId: string, reason: string) => c.post<ApprovalAck>(`/admin/users/${enc(userId)}/staff-mfa-reset`, { reason }),
+    issueEnrolmentToken: (userId: string) =>
+      c.post<EnrolmentToken>(`/admin/users/${enc(userId)}/mfa-enrolment-token`, {}),
+    requestStaffMfaReset: (userId: string, reason: string) =>
+      c.post<ApprovalAck>(`/admin/users/${enc(userId)}/staff-mfa-reset`, { reason }),
     // ---- arizalar
-    decryptApplication: (id: string) => c.post<ApplicationDetails>(`/admin/partners/applications/${enc(id)}/decrypt`, {}),
-    applicationDocumentUrl: (id: string, assetId: string) => c.get<SignedUrl>(`/admin/partners/applications/${enc(id)}/documents/${enc(assetId)}`),
-    decideApplication: (id: string, decision: ApplicationDecision, note?: string) => c.post(`/admin/partners/applications/${enc(id)}/decision`, { decision, ...(note ? { note } : {}) }),
+    decryptApplication: (id: string) =>
+      c.post<ApplicationDetails>(`/admin/partners/applications/${enc(id)}/decrypt`, {}),
+    applicationDocumentUrl: (id: string, assetId: string) =>
+      c.get<SignedUrl>(`/admin/partners/applications/${enc(id)}/documents/${enc(assetId)}`),
+    decideApplication: (id: string, decision: ApplicationDecision, note?: string) =>
+      c.post(`/admin/partners/applications/${enc(id)}/decision`, {
+        decision,
+        ...(note ? { note } : {}),
+      }),
     // ---- video / ringtonlar
-    videos: (q?: string) => c.get<AdminVideo[]>('/admin/catalog/videos', { query: { q, limit: 100 } }),
+    videos: (q?: string) =>
+      c.get<AdminVideo[]>('/admin/catalog/videos', { query: { q, limit: 100 } }),
     createVideo: (b: VideoCreate) => c.post<AdminVideo>('/admin/catalog/videos', b),
-    patchVideo: (id: string, b: Partial<Pick<AdminVideo, 'title' | 'explicit' | 'status' | 'trackId'>>) => c.patch(`/admin/catalog/videos/${enc(id)}`, b),
-    ringtones: (q?: string) => c.get<AdminRingtone[]>('/admin/catalog/ringtones', { query: { q, limit: 100 } }),
+    patchVideo: (
+      id: string,
+      b: Partial<Pick<AdminVideo, 'title' | 'explicit' | 'status' | 'trackId'>>,
+    ) => c.patch(`/admin/catalog/videos/${enc(id)}`, b),
+    ringtones: (q?: string) =>
+      c.get<AdminRingtone[]>('/admin/catalog/ringtones', { query: { q, limit: 100 } }),
     createRingtone: (b: RingtoneCreate) => c.post<AdminRingtone>('/admin/catalog/ringtones', b),
-    patchRingtone: (id: string, b: Partial<Pick<AdminRingtone, 'title' | 'status'>>) => c.patch(`/admin/catalog/ringtones/${enc(id)}`, b),
-    searchArtists: async (q: string): Promise<PickOption[]> => (await c.get<Array<{ id: string; name: string }>>('/admin/catalog/artists', { query: { q, limit: 20 } })).map((a) => ({ id: a.id, name: a.name })),
+    patchRingtone: (id: string, b: Partial<Pick<AdminRingtone, 'title' | 'status'>>) =>
+      c.patch(`/admin/catalog/ringtones/${enc(id)}`, b),
+    searchArtists: async (q: string): Promise<PickOption[]> =>
+      (
+        await c.get<Array<{ id: string; name: string }>>('/admin/catalog/artists', {
+          query: { q, limit: 20 },
+        })
+      ).map((a) => ({ id: a.id, name: a.name })),
     searchTracks: async (q: string): Promise<PickOption[]> =>
-      (await c.get<Array<{ id: string; title: string; artist?: string; durationSec?: number }>>('/admin/catalog/tracks', { query: { q, limit: 20 } })).map((x) => ({ id: x.id, name: x.title, hint: x.artist })),
+      (
+        await c.get<Array<{ id: string; title: string; artist?: string; durationSec?: number }>>(
+          '/admin/catalog/tracks',
+          { query: { q, limit: 20 } },
+        )
+      ).map((x) => ({ id: x.id, name: x.title, hint: x.artist })),
     searchAlbums: async (q: string): Promise<PickOption[]> =>
-      (await c.get<Array<{ id: string; title: string; artist?: string }>>('/admin/catalog/albums', { query: { q, limit: 20 } })).map((x) => ({ id: x.id, name: x.title, hint: x.artist })),
+      (
+        await c.get<Array<{ id: string; title: string; artist?: string }>>(
+          '/admin/catalog/albums',
+          { query: { q, limit: 20 } },
+        )
+      ).map((x) => ({ id: x.id, name: x.title, hint: x.artist })),
     searchLabels: async (q: string): Promise<PickOption[]> =>
-      (await c.get<Array<{ id: string; name: string }>>('/admin/partners/labels', { query: { q, limit: 50 } })).filter((l) => !q || l.name.toLowerCase().includes(q.toLowerCase())).map((l) => ({ id: l.id, name: l.name })),
-    uploadMedia: (usage: UploadUsage, file: File, onProgress?: (f: number) => void) => upload(() => c.post<UploadTicket>('/media/uploads', { usage, ...meta(file) }), file, onProgress),
+      (
+        await c.get<Array<{ id: string; name: string }>>('/admin/partners/labels', {
+          query: { q, limit: 50 },
+        })
+      )
+        .filter((l) => !q || l.name.toLowerCase().includes(q.toLowerCase()))
+        .map((l) => ({ id: l.id, name: l.name })),
+    uploadMedia: (usage: UploadUsage, file: File, onProgress?: (f: number) => void) =>
+      upload(
+        () => c.post<UploadTicket>('/media/uploads', { usage, ...meta(file) }),
+        file,
+        onProgress,
+      ),
     // ---- reklama
     advertisers: () => c.get<AdvertiserView[]>('/admin/advertisers'),
     createAdvertiser: (b: AdvertiserInput) => c.post<AdvertiserView>('/admin/advertisers', b),
-    updateAdvertiser: (id: string, b: Partial<AdvertiserInput>) => c.patch<AdvertiserView>(`/admin/advertisers/${enc(id)}`, b),
-    uploadCreative: (file: File, onProgress?: (f: number) => void) => upload(() => c.post<UploadTicket>('/admin/ads/creatives/upload', meta(file)), file, onProgress),
+    updateAdvertiser: (id: string, b: Partial<AdvertiserInput>) =>
+      c.patch<AdvertiserView>(`/admin/advertisers/${enc(id)}`, b),
+    uploadCreative: (file: File, onProgress?: (f: number) => void) =>
+      upload(
+        () => c.post<UploadTicket>('/admin/ads/creatives/upload', meta(file)),
+        file,
+        onProgress,
+      ),
     deleteCreative: (cid: string) => c.delete(`/admin/ads/creatives/${enc(cid)}`),
     // ---- leybl ↔ artist
-    labelArtists: (labelId?: string) => c.get<LabelArtistLink[]>('/admin/partners/label-artists', { query: { labelId } }),
+    labelArtists: (labelId?: string) =>
+      c.get<LabelArtistLink[]>('/admin/partners/label-artists', { query: { labelId } }),
     linkLabelArtist: (b: LabelArtistCreate) => c.post('/admin/partners/label-artists', b),
-    unlinkLabelArtist: (id: string, reason: string) => c.delete(`/admin/partners/label-artists/${enc(id)}`, { body: { reason } }),
+    unlinkLabelArtist: (id: string, reason: string) =>
+      c.delete(`/admin/partners/label-artists/${enc(id)}`, { body: { reason } }),
     // ---- shartnomalar
-    countersign: (signatureId: string, note?: string) => c.post<{ id: string; countersignedAt: string }>(`/admin/contracts/signatures/${enc(signatureId)}/countersign`, note ? { note } : {}),
+    countersign: (signatureId: string, note?: string) =>
+      c.post<{ id: string; countersignedAt: string }>(
+        `/admin/contracts/signatures/${enc(signatureId)}/countersign`,
+        note ? { note } : {},
+      ),
     // ---- royalti
-    addRevenueInput: (periodId: string, b: RevenueInputCreate) => c.post<RoyaltyRevenueInputView>(`/admin/royalties/periods/${enc(periodId)}/revenue-inputs`, b),
-    statement: (id: string) => c.get<RoyaltyStatementDetail>(`/admin/royalties/statements/${enc(id)}`),
-    holds: (status: 'open' | 'resolved' | 'all' = 'all') => c.get<RoyaltyHoldView[]>('/admin/royalties/holds', { query: { status } }),
+    addRevenueInput: (periodId: string, b: RevenueInputCreate) =>
+      c.post<RoyaltyRevenueInputView>(
+        `/admin/royalties/periods/${enc(periodId)}/revenue-inputs`,
+        b,
+      ),
+    statement: (id: string) =>
+      c.get<RoyaltyStatementDetail>(`/admin/royalties/statements/${enc(id)}`),
+    holds: (status: 'open' | 'resolved' | 'all' = 'all') =>
+      c.get<RoyaltyHoldView[]>('/admin/royalties/holds', { query: { status } }),
     createHold: (b: HoldCreate) => c.post<{ id: string }>('/admin/royalties/holds', b),
-    resolveHold: (id: string, resolution: 'released' | 'forfeited') => c.post(`/admin/royalties/holds/${enc(id)}/resolve`, { resolution }),
-    payoutBatchIds: async (batchId: string): Promise<string[]> => (await c.get<PayoutBatchView>(`/admin/royalties/payout-batches/${enc(batchId)}`)).payouts.filter((p) => p.status === 'processing').map((p) => p.id),
-    markPayoutsFailed: (batchId: string, payoutIds: string[], reason: string) => c.post(`/admin/royalties/payout-batches/${enc(batchId)}/mark-failed`, { payoutIds, reason }),
+    resolveHold: (id: string, resolution: 'released' | 'forfeited') =>
+      c.post(`/admin/royalties/holds/${enc(id)}/resolve`, { resolution }),
+    payoutBatchIds: async (batchId: string): Promise<string[]> =>
+      (await c.get<PayoutBatchView>(`/admin/royalties/payout-batches/${enc(batchId)}`)).payouts
+        .filter((p) => p.status === 'processing')
+        .map((p) => p.id),
+    markPayoutsFailed: (batchId: string, payoutIds: string[], reason: string) =>
+      c.post(`/admin/royalties/payout-batches/${enc(batchId)}/mark-failed`, { payoutIds, reason }),
     // ---- moderatsiya
-    moderationHistory: (itemId: string) => c.get<ModerationHistoryEntry[]>(`/admin/moderation/items/${enc(itemId)}/history`),
+    moderationHistory: (itemId: string) =>
+      c.get<ModerationHistoryEntry[]>(`/admin/moderation/items/${enc(itemId)}/history`),
     claimModeration: (itemId: string) => c.post(`/admin/moderation/items/${enc(itemId)}/claim`, {}),
-    releaseModeration: (itemId: string) => c.post(`/admin/moderation/items/${enc(itemId)}/release`, {}),
+    releaseModeration: (itemId: string) =>
+      c.post(`/admin/moderation/items/${enc(itemId)}/release`, {}),
     // ---- katalog
-    merge: (entityType: MergeEntity, targetId: string, sourceIds: string[]) => c.post('/admin/catalog/merge', { entityType, targetId, sourceIds }),
+    merge: (entityType: MergeEntity, targetId: string, sourceIds: string[]) =>
+      c.post('/admin/catalog/merge', { entityType, targetId, sourceIds }),
     importJob: (id: string) => c.get<BulkImportReport>(`/admin/catalog/import/${enc(id)}`),
     // ---- qo'llab-quvvatlash
-    uploadSupportAttachment: (file: File, onProgress?: (f: number) => void) => upload(() => c.post<UploadTicket>('/admin/support/attachments', meta(file)), file, onProgress),
-    supportAttachmentUrl: (ticketId: string, assetId: string) => c.get<SignedUrl>(`/admin/support/tickets/${enc(ticketId)}/attachments/${enc(assetId)}`),
-    replyTicket: (ticketId: string, b: { body: string; internal: boolean; attachmentAssetIds: string[]; status?: string }) => c.post(`/admin/support/tickets/${enc(ticketId)}/replies`, b),
-    patchTicket: (ticketId: string, b: { status?: string; priority?: string; assigneeId?: string | null }) => c.patch(`/admin/support/tickets/${enc(ticketId)}`, b),
+    uploadSupportAttachment: (file: File, onProgress?: (f: number) => void) =>
+      upload(
+        () => c.post<UploadTicket>('/admin/support/attachments', meta(file)),
+        file,
+        onProgress,
+      ),
+    supportAttachmentUrl: (ticketId: string, assetId: string) =>
+      c.get<SignedUrl>(`/admin/support/tickets/${enc(ticketId)}/attachments/${enc(assetId)}`),
+    replyTicket: (
+      ticketId: string,
+      b: { body: string; internal: boolean; attachmentAssetIds: string[]; status?: string },
+    ) => c.post(`/admin/support/tickets/${enc(ticketId)}/replies`, b),
+    patchTicket: (
+      ticketId: string,
+      b: { status?: string; priority?: string; assigneeId?: string | null },
+    ) => c.patch(`/admin/support/tickets/${enc(ticketId)}`, b),
     // ---- tizim
     searchStatus: () => c.get<SearchStatus>('/admin/search/status'),
-    reindexSearch: (entity?: string) => c.post<{ started: boolean; entity: string }>('/admin/search/reindex', entity ? { entity } : {}),
-    rebuildCharts: (period: 'daily' | 'weekly' | 'monthly') => c.post('/admin/charts/rebuild', { period }),
+    reindexSearch: (entity?: string) =>
+      c.post<{ started: boolean; entity: string }>(
+        '/admin/search/reindex',
+        entity ? { entity } : {},
+      ),
+    rebuildCharts: (period: 'daily' | 'weekly' | 'monthly') =>
+      c.post('/admin/charts/rebuild', { period }),
     recomputeRecommendations: () => c.post('/admin/recommendations/recompute', {}),
     queue: (name: string) => c.get<QueueCounters>('/admin/queues/one', { query: { queue: name } }),
   };

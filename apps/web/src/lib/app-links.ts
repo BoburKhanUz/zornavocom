@@ -54,7 +54,10 @@ export function assetLinks(env: Env = process.env): object[] | null {
   if (!fingerprints.length || !fingerprints.every((f) => SHA256.test(f))) return null;
   return [
     {
-      relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
+      relation: [
+        'delegate_permission/common.handle_all_urls',
+        'delegate_permission/common.get_login_creds',
+      ],
       target: {
         namespace: 'android_app',
         package_name: env.APP_LINKS_ANDROID_PACKAGE?.trim() || 'com.zornavo.app',
@@ -65,6 +68,7 @@ export function assetLinks(env: Env = process.env): object[] | null {
 }
 
 export function jsonOr404(body: unknown): Response {
-  if (!body) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  if (!body)
+    return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   return Response.json(body, { headers: { 'Cache-Control': 'public, max-age=3600' } });
 }

@@ -5,7 +5,8 @@
 import { encryptZdl2, parseRange, type RangeResult } from '../src/zdl';
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-const seq = (n: number, f: (i: number) => number) => Uint8Array.from({ length: n }, (_, i) => f(i) & 0xff);
+const seq = (n: number, f: (i: number) => number) =>
+  Uint8Array.from({ length: n }, (_, i) => f(i) & 0xff);
 
 export interface ZdlVector {
   name: string;
@@ -14,37 +15,117 @@ export interface ZdlVector {
   noncePrefixHex: string;
   plaintextHex: string;
   fileHex: string;
-  ranges: { header: string | null; status: 200 | 206 | 416; start?: number; end?: number; bodyHex?: string }[];
+  ranges: {
+    header: string | null;
+    status: 200 | 206 | 416;
+    start?: number;
+    end?: number;
+    bodyHex?: string;
+  }[];
 }
 
 export interface ZdlVectors {
   description: string;
   keyHex: string;
   vectors: ZdlVector[];
-  negative: { name: string; base: string; mutation: 'flipByte' | 'truncate' | 'wrongTrackId' | 'wrongKey' | 'badMagic'; offset?: number; okRange?: [number, number]; failRange: [number, number]; error: 'ZDL_AUTH' | 'ZDL_FORMAT' }[];
+  negative: {
+    name: string;
+    base: string;
+    mutation: 'flipByte' | 'truncate' | 'wrongTrackId' | 'wrongKey' | 'badMagic';
+    offset?: number;
+    okRange?: [number, number];
+    failRange: [number, number];
+    error: 'ZDL_AUTH' | 'ZDL_FORMAT';
+  }[];
   rangeParse: { header: string | null; total: number; expect: RangeResult }[];
 }
 
-const RANGE_HEADERS = [null, 'bytes=0-', 'bytes=0-0', 'bytes=3-20', 'bytes=-7', 'bytes=15-16', 'bytes=10-999999', 'bytes=999999-'];
+const RANGE_HEADERS = [
+  null,
+  'bytes=0-',
+  'bytes=0-0',
+  'bytes=3-20',
+  'bytes=-7',
+  'bytes=15-16',
+  'bytes=10-999999',
+  'bytes=999999-',
+];
 
 export function buildVectors(): ZdlVectors {
   const key = seq(32, (i) => i);
-  const defs: { name: string; trackId: string; chunkSize: number; nonce: Uint8Array; plain: Uint8Array }[] = [
-    { name: 'empty', trackId: 'a3000000-0000-4000-8000-000000000001', chunkSize: 16, nonce: seq(8, (i) => 0xa0 + i), plain: new Uint8Array(0) },
-    { name: 'hello', trackId: 'a3000000-0000-4000-8000-000000000002', chunkSize: 16, nonce: seq(8, (i) => 0xb0 + i), plain: new TextEncoder().encode('hello') },
-    { name: 'exact-multiple', trackId: 'a3000000-0000-4000-8000-000000000003', chunkSize: 16, nonce: seq(8, (i) => 0xc0 + i), plain: seq(64, (i) => i * 3) },
-    { name: 'partial-last-chunk', trackId: 'a3000000-0000-4000-8000-000000000004', chunkSize: 16, nonce: seq(8, (i) => 0xd0 + i), plain: seq(100, (i) => i * 7 + 3) },
-    { name: 'kb-chunks', trackId: 'a3000000-0000-4000-8000-000000000005', chunkSize: 1024, nonce: seq(8, (i) => 0xe0 + i), plain: seq(3000, (i) => (i * 31) ^ (i >> 3)) },
+  const defs: {
+    name: string;
+    trackId: string;
+    chunkSize: number;
+    nonce: Uint8Array;
+    plain: Uint8Array;
+  }[] = [
+    {
+      name: 'empty',
+      trackId: 'a3000000-0000-4000-8000-000000000001',
+      chunkSize: 16,
+      nonce: seq(8, (i) => 0xa0 + i),
+      plain: new Uint8Array(0),
+    },
+    {
+      name: 'hello',
+      trackId: 'a3000000-0000-4000-8000-000000000002',
+      chunkSize: 16,
+      nonce: seq(8, (i) => 0xb0 + i),
+      plain: new TextEncoder().encode('hello'),
+    },
+    {
+      name: 'exact-multiple',
+      trackId: 'a3000000-0000-4000-8000-000000000003',
+      chunkSize: 16,
+      nonce: seq(8, (i) => 0xc0 + i),
+      plain: seq(64, (i) => i * 3),
+    },
+    {
+      name: 'partial-last-chunk',
+      trackId: 'a3000000-0000-4000-8000-000000000004',
+      chunkSize: 16,
+      nonce: seq(8, (i) => 0xd0 + i),
+      plain: seq(100, (i) => i * 7 + 3),
+    },
+    {
+      name: 'kb-chunks',
+      trackId: 'a3000000-0000-4000-8000-000000000005',
+      chunkSize: 1024,
+      nonce: seq(8, (i) => 0xe0 + i),
+      plain: seq(3000, (i) => (i * 31) ^ (i >> 3)),
+    },
   ];
   const vectors: ZdlVector[] = defs.map((d) => {
     const file = encryptZdl2(key, d.plain, d.trackId, d.nonce, d.chunkSize);
     const ranges = RANGE_HEADERS.map((header) => {
       const r = parseRange(header, d.plain.length);
-      if (r.kind === 'full') return { header, status: 200 as const, start: 0, end: d.plain.length - 1, bodyHex: hex(d.plain) };
+      if (r.kind === 'full')
+        return {
+          header,
+          status: 200 as const,
+          start: 0,
+          end: d.plain.length - 1,
+          bodyHex: hex(d.plain),
+        };
       if (r.kind === 'unsatisfiable') return { header, status: 416 as const };
-      return { header, status: 206 as const, start: r.start, end: r.end, bodyHex: hex(d.plain.subarray(r.start, r.end + 1)) };
+      return {
+        header,
+        status: 206 as const,
+        start: r.start,
+        end: r.end,
+        bodyHex: hex(d.plain.subarray(r.start, r.end + 1)),
+      };
     });
-    return { name: d.name, trackId: d.trackId, chunkSize: d.chunkSize, noncePrefixHex: hex(d.nonce), plaintextHex: hex(d.plain), fileHex: hex(file), ranges };
+    return {
+      name: d.name,
+      trackId: d.trackId,
+      chunkSize: d.chunkSize,
+      noncePrefixHex: hex(d.nonce),
+      plaintextHex: hex(d.plain),
+      fileHex: hex(file),
+      ranges,
+    };
   });
   const rangeParse = [
     [null, 100],
@@ -66,19 +147,79 @@ export function buildVectors(): ZdlVectors {
     ['bytes=-5', 0],
   ] as const;
   return {
-    description: 'ZDL2 chunked AES-256-GCM test vectors. Generated by test-vectors/build.ts (do not edit by hand).',
+    description:
+      'ZDL2 chunked AES-256-GCM test vectors. Generated by test-vectors/build.ts (do not edit by hand).',
     keyHex: hex(key),
     vectors,
     negative: [
-      { name: 'flipped byte in chunk 1', base: 'partial-last-chunk', mutation: 'flipByte', offset: 32 + 32 + 5, okRange: [0, 15], failRange: [16, 31], error: 'ZDL_AUTH' },
-      { name: 'flipped tag byte in last chunk', base: 'partial-last-chunk', mutation: 'flipByte', offset: 32 + 100 + 16 * 7 - 1, okRange: [0, 95], failRange: [96, 99], error: 'ZDL_AUTH' },
-      { name: 'header tamper (plain length) breaks every chunk', base: 'kb-chunks', mutation: 'flipByte', offset: 19, failRange: [0, 0], error: 'ZDL_FORMAT' },
-      { name: 'nonce prefix tamper', base: 'kb-chunks', mutation: 'flipByte', offset: 20, failRange: [0, 0], error: 'ZDL_AUTH' },
-      { name: 'truncated file', base: 'kb-chunks', mutation: 'truncate', offset: 1000, failRange: [0, 0], error: 'ZDL_FORMAT' },
-      { name: 'other track id (file swap)', base: 'hello', mutation: 'wrongTrackId', failRange: [0, 4], error: 'ZDL_AUTH' },
-      { name: 'other key (other device)', base: 'hello', mutation: 'wrongKey', failRange: [0, 4], error: 'ZDL_AUTH' },
-      { name: 'v1 / foreign file', base: 'hello', mutation: 'badMagic', failRange: [0, 0], error: 'ZDL_FORMAT' },
+      {
+        name: 'flipped byte in chunk 1',
+        base: 'partial-last-chunk',
+        mutation: 'flipByte',
+        offset: 32 + 32 + 5,
+        okRange: [0, 15],
+        failRange: [16, 31],
+        error: 'ZDL_AUTH',
+      },
+      {
+        name: 'flipped tag byte in last chunk',
+        base: 'partial-last-chunk',
+        mutation: 'flipByte',
+        offset: 32 + 100 + 16 * 7 - 1,
+        okRange: [0, 95],
+        failRange: [96, 99],
+        error: 'ZDL_AUTH',
+      },
+      {
+        name: 'header tamper (plain length) breaks every chunk',
+        base: 'kb-chunks',
+        mutation: 'flipByte',
+        offset: 19,
+        failRange: [0, 0],
+        error: 'ZDL_FORMAT',
+      },
+      {
+        name: 'nonce prefix tamper',
+        base: 'kb-chunks',
+        mutation: 'flipByte',
+        offset: 20,
+        failRange: [0, 0],
+        error: 'ZDL_AUTH',
+      },
+      {
+        name: 'truncated file',
+        base: 'kb-chunks',
+        mutation: 'truncate',
+        offset: 1000,
+        failRange: [0, 0],
+        error: 'ZDL_FORMAT',
+      },
+      {
+        name: 'other track id (file swap)',
+        base: 'hello',
+        mutation: 'wrongTrackId',
+        failRange: [0, 4],
+        error: 'ZDL_AUTH',
+      },
+      {
+        name: 'other key (other device)',
+        base: 'hello',
+        mutation: 'wrongKey',
+        failRange: [0, 4],
+        error: 'ZDL_AUTH',
+      },
+      {
+        name: 'v1 / foreign file',
+        base: 'hello',
+        mutation: 'badMagic',
+        failRange: [0, 0],
+        error: 'ZDL_FORMAT',
+      },
     ],
-    rangeParse: rangeParse.map(([header, total]) => ({ header, total, expect: parseRange(header, total) })),
+    rangeParse: rangeParse.map(([header, total]) => ({
+      header,
+      total,
+      expect: parseRange(header, total),
+    })),
   };
 }

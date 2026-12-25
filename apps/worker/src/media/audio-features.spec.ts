@@ -5,11 +5,15 @@ const SR = FEATURE_SAMPLE_RATE;
 function clicks(bpm: number, seconds: number, amp = 0.8): Float32Array {
   const out = new Float32Array(SR * seconds);
   const period = Math.round((60 / bpm) * SR);
-  for (let i = 0; i < out.length; i++) if (i % period < 0.03 * SR) out[i] = amp * Math.sin((2 * Math.PI * 1000 * i) / SR);
+  for (let i = 0; i < out.length; i++)
+    if (i % period < 0.03 * SR) out[i] = amp * Math.sin((2 * Math.PI * 1000 * i) / SR);
   return out;
 }
 function tone(seconds: number, amp: number): Float32Array {
-  return Float32Array.from({ length: SR * seconds }, (_, i) => amp * Math.sin((2 * Math.PI * 220 * i) / SR));
+  return Float32Array.from(
+    { length: SR * seconds },
+    (_, i) => amp * Math.sin((2 * Math.PI * 220 * i) / SR),
+  );
 }
 
 describe('audio xususiyatlari (DSP)', () => {
@@ -21,7 +25,7 @@ describe('audio xususiyatlari (DSP)', () => {
     expect(f.tempoConfidence).toBeGreaterThan(0.3);
   });
 
-  it('doimiy sokin ton: tempo yo\'q, energiya past, dinamika ~0', () => {
+  it("doimiy sokin ton: tempo yo'q, energiya past, dinamika ~0", () => {
     const f = analyzePcm(tone(20, 0.02));
     expect(f.tempoBpm).toBeNull();
     expect(f.energy).toBeLessThan(0.15);
@@ -29,7 +33,9 @@ describe('audio xususiyatlari (DSP)', () => {
   });
 
   it('baland ritmik signal sokin tondan energiyaliroq', () => {
-    expect(analyzePcm(clicks(128, 20, 0.95)).energy).toBeGreaterThan(analyzePcm(tone(20, 0.05)).energy);
+    expect(analyzePcm(clicks(128, 20, 0.95)).energy).toBeGreaterThan(
+      analyzePcm(tone(20, 0.05)).energy,
+    );
   });
 
   it('juda qisqa audio — xavfsiz standart qiymatlar', () => {

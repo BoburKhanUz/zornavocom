@@ -36,12 +36,27 @@ export function CreatePlaylistSheet({ onClose }: { onClose: () => void }) {
         onSubmitEditing={submit}
         accessibilityLabel={t('library.playlistName')}
       />
-      <Button title={t('common.save')} onPress={submit} disabled={!name.trim()} fullWidth size="lg" />
+      <Button
+        title={t('common.save')}
+        onPress={submit}
+        disabled={!name.trim()}
+        fullWidth
+        size="lg"
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 20, gap: 16, paddingBottom: 8 },
-  input: { ...noOutline, minHeight: 52, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, color: colors.text, paddingHorizontal: 16, fontSize: 17, fontFamily: 'Inter_500Medium' },
+  input: {
+    ...noOutline,
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    color: colors.text,
+    paddingHorizontal: 16,
+    fontSize: 17,
+    fontFamily: 'Inter_500Medium',
+  },
 });

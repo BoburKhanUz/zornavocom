@@ -12,18 +12,137 @@ const APOS_CHARS = "'‘’ʻʼ`";
 const APOS = /['‘’ʻʼ`]/;
 const VOWELS = new Set(['a', 'e', 'i', 'o', 'u', 'ў']);
 const SINGLE: Record<string, string> = {
-  a: 'а', b: 'б', c: 'ц', d: 'д', f: 'ф', g: 'г', h: 'ҳ', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н',
-  o: 'о', p: 'п', q: 'қ', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', w: 'в', x: 'х', y: 'й', z: 'з',
+  a: 'а',
+  b: 'б',
+  c: 'ц',
+  d: 'д',
+  f: 'ф',
+  g: 'г',
+  h: 'ҳ',
+  i: 'и',
+  j: 'ж',
+  k: 'к',
+  l: 'л',
+  m: 'м',
+  n: 'н',
+  o: 'о',
+  p: 'п',
+  q: 'қ',
+  r: 'р',
+  s: 'с',
+  t: 'т',
+  u: 'у',
+  v: 'в',
+  w: 'в',
+  x: 'х',
+  y: 'й',
+  z: 'з',
 };
 
 /** Transliteratsiya qilinmaydigan so'zlar (brendlar, texnik atamalar) — kichik harfda. */
 export const TRANSLIT_PROTECTED = new Set([
   // Brend: ko'rinadigan nom "ZoʻrNavo" (lotincha qoladi, kirillga o'girilmaydi), texnik nom "zornavo".
-  'zoʻrnavo', "zo'rnavo", 'zo‘rnavo', 'zo’rnavo', 'zornavo', 'click', 'payme', 'uzum', 'humo', 'uzcard', 'eskiz', 'playmobile', 'onlinegroup', 'telegram', 'instagram', 'youtube', 'tiktok',
-  'facebook', 'visa', 'mastercard', 'google', 'apple', 'authenticator', 'turnstile', 'cloudflare', 'ios', 'android', 'web', 'spotify', 'e-imzo',
-  'premium', 'duo', 'family', 'student', 'individual', 'wrapped', 'lossless', 'hls', 'aac', 'flac', 'wav', 'mp3', 'lufs', 'totp', 'qr', 'cdn',
-  'api', 'url', 'email', 'e-mail', 'webhook', 'expo', 'push', 'endpoint', 'bucket', 'site', 'key', 'secret', 'client', 'markdown',
-  'id', 'kbps', 'kb', 'mb', 'gb', 'tb', 'hz', 'khz', 'db', 'px', 'ms', 'studio', 'enter', 'esc', 'space', 'ctrl', 'shift', 'tab', 'alt', 'backspace', 'delete', 'home', 'end', 'cmd', 'feat', 'ft', 'remix', 'octo', 'service', 'access', 'callback', 'unique', 'true', 'false', 'null', 'wi-fi', 'wifi', 'churn', 'captcha', '1password', 'password',
+  'zoʻrnavo',
+  "zo'rnavo",
+  'zo‘rnavo',
+  'zo’rnavo',
+  'zornavo',
+  'click',
+  'payme',
+  'uzum',
+  'humo',
+  'uzcard',
+  'eskiz',
+  'playmobile',
+  'onlinegroup',
+  'telegram',
+  'instagram',
+  'youtube',
+  'tiktok',
+  'facebook',
+  'visa',
+  'mastercard',
+  'google',
+  'apple',
+  'authenticator',
+  'turnstile',
+  'cloudflare',
+  'ios',
+  'android',
+  'web',
+  'spotify',
+  'e-imzo',
+  'premium',
+  'duo',
+  'family',
+  'student',
+  'individual',
+  'wrapped',
+  'lossless',
+  'hls',
+  'aac',
+  'flac',
+  'wav',
+  'mp3',
+  'lufs',
+  'totp',
+  'qr',
+  'cdn',
+  'api',
+  'url',
+  'email',
+  'e-mail',
+  'webhook',
+  'expo',
+  'push',
+  'endpoint',
+  'bucket',
+  'site',
+  'key',
+  'secret',
+  'client',
+  'markdown',
+  'id',
+  'kbps',
+  'kb',
+  'mb',
+  'gb',
+  'tb',
+  'hz',
+  'khz',
+  'db',
+  'px',
+  'ms',
+  'studio',
+  'enter',
+  'esc',
+  'space',
+  'ctrl',
+  'shift',
+  'tab',
+  'alt',
+  'backspace',
+  'delete',
+  'home',
+  'end',
+  'cmd',
+  'feat',
+  'ft',
+  'remix',
+  'octo',
+  'service',
+  'access',
+  'callback',
+  'unique',
+  'true',
+  'false',
+  'null',
+  'wi-fi',
+  'wifi',
+  'churn',
+  'captcha',
+  '1password',
+  'password',
 ]);
 /** Katta harfli qisqartmalardan transliteratsiya qilinadiganlari. */
 const CAPS_TRANSLIT = new Set(['STIR', 'SMS', 'MFO', 'INN', 'IP', 'JSHSHIR', 'PINFL', 'ID']);
@@ -32,17 +151,61 @@ const CAPS_TRANSLIT = new Set(['STIR', 'SMS', 'MFO', 'INN', 'IP', 'JSHSHIR', 'PI
  * Ruscha o'zlashmalar: lotin yozuvidan to'g'ri kirill shaklini chiqarib bo'lmaydi (ц, ь, ъ, я).
  * So'z boshidagi o'zak almashtiriladi, qolgani odatdagi qoida bilan. Kichik harfda, uzunroq o'zak birinchi.
  */
-const STEMS: [string, string][] = ([
-  ['sentabr', 'сентябр'], ['oktabr', 'октябр'],
-  ['premyer', 'премьер'], ['kompyuter', 'компьютер'], ['obyekt', 'объект'], ['subyekt', 'субъект'], ['podyezd', 'подъезд'],
-  ['konsert', 'концерт'], ['litsenz', 'лиценз'], ['litsey', 'лицей'], ['sertifikat', 'сертификат'], ['kvitansiya', 'квитанция'],
-  ['distansiya', 'дистанция'], ['instansiya', 'инстанция'], ['stansiya', 'станция'], ['tendensiya', 'тенденция'], ['konferensiya', 'конференция'],
-  ['respublika', 'республика'], ['sensor', 'сенсор'], ['senariy', 'сценарий'], ['sena', 'сцена'], ['protsent', 'процент'], ['protsess', 'процесс'],
-  ['protsedura', 'процедура'], ['dotsent', 'доцент'], ['kalsiy', 'кальций'], ['albom', 'альбом'], ['film', 'фильм'], ['fayl', 'файл'],
-  ['signal', 'сигнал'], ['cookie', 'куки'], ['inbox', 'инбокс'], ['offline', 'офлайн'], ['online', 'онлайн'], ['oktyabr', 'октябр'], ['sentyabr', 'сентябр'], ['yanvar', 'январ'], ['fevral', 'феврал'], ['aprel', 'апрел'],
-  ['iyun', 'июн'], ['iyul', 'июл'], ['noyabr', 'ноябр'], ['dekabr', 'декабр'], ['avgust', 'август'],
-  ['moderator', 'модератор'], ['shtamp', 'штамп'], ['shtat', 'штат'], ['shtraf', 'штраф'], ['tsikl', 'цикл'], ['tsent', 'цент'], ['tsifr', 'цифр'],
-] as [string, string][]).sort((a, b) => b[0].length - a[0].length);
+const STEMS: [string, string][] = (
+  [
+    ['sentabr', 'сентябр'],
+    ['oktabr', 'октябр'],
+    ['premyer', 'премьер'],
+    ['kompyuter', 'компьютер'],
+    ['obyekt', 'объект'],
+    ['subyekt', 'субъект'],
+    ['podyezd', 'подъезд'],
+    ['konsert', 'концерт'],
+    ['litsenz', 'лиценз'],
+    ['litsey', 'лицей'],
+    ['sertifikat', 'сертификат'],
+    ['kvitansiya', 'квитанция'],
+    ['distansiya', 'дистанция'],
+    ['instansiya', 'инстанция'],
+    ['stansiya', 'станция'],
+    ['tendensiya', 'тенденция'],
+    ['konferensiya', 'конференция'],
+    ['respublika', 'республика'],
+    ['sensor', 'сенсор'],
+    ['senariy', 'сценарий'],
+    ['sena', 'сцена'],
+    ['protsent', 'процент'],
+    ['protsess', 'процесс'],
+    ['protsedura', 'процедура'],
+    ['dotsent', 'доцент'],
+    ['kalsiy', 'кальций'],
+    ['albom', 'альбом'],
+    ['film', 'фильм'],
+    ['fayl', 'файл'],
+    ['signal', 'сигнал'],
+    ['cookie', 'куки'],
+    ['inbox', 'инбокс'],
+    ['offline', 'офлайн'],
+    ['online', 'онлайн'],
+    ['oktyabr', 'октябр'],
+    ['sentyabr', 'сентябр'],
+    ['yanvar', 'январ'],
+    ['fevral', 'феврал'],
+    ['aprel', 'апрел'],
+    ['iyun', 'июн'],
+    ['iyul', 'июл'],
+    ['noyabr', 'ноябр'],
+    ['dekabr', 'декабр'],
+    ['avgust', 'август'],
+    ['moderator', 'модератор'],
+    ['shtamp', 'штамп'],
+    ['shtat', 'штат'],
+    ['shtraf', 'штраф'],
+    ['tsikl', 'цикл'],
+    ['tsent', 'цент'],
+    ['tsifr', 'цифр'],
+  ] as [string, string][]
+).sort((a, b) => b[0].length - a[0].length);
 
 function isUpper(ch: string) {
   return ch !== ch.toLowerCase() && ch === ch.toUpperCase();
@@ -60,7 +223,11 @@ function convertWord(word: string): string {
   let prev = '';
   for (const [lat, cyr] of STEMS) {
     if (lower.startsWith(lat)) {
-      out = allCaps ? cyr.toUpperCase() : isUpper(word[0]) ? cyr[0].toUpperCase() + cyr.slice(1) : cyr;
+      out = allCaps
+        ? cyr.toUpperCase()
+        : isUpper(word[0])
+          ? cyr[0].toUpperCase() + cyr.slice(1)
+          : cyr;
       i = lat.length;
       prev = lat[lat.length - 1];
       break;
@@ -105,7 +272,10 @@ function convertWord(word: string): string {
     }
     const upper = allCaps || isUpper(word[i]);
     // Digraf so'z boshida bosh harf bilan ("Sh", "Ch"): faqat birinchi harf katta
-    out += piece.length > 1 && !allCaps ? applyCase(piece[0], upper) + piece.slice(1) : applyCase(piece, upper);
+    out +=
+      piece.length > 1 && !allCaps
+        ? applyCase(piece[0], upper) + piece.slice(1)
+        : applyCase(piece, upper);
     prev = piece === 'ў' ? 'ў' : step > 1 ? lower[i + step - 1] : c;
     i += step;
   }
@@ -131,18 +301,27 @@ const SEGMENTS = new RegExp(
   'g',
 );
 
-const WORD = new RegExp(`[A-Za-z]+(?:[${APOS_CHARS}][A-Za-z]+)*(?:-[A-Za-z]+)*[${APOS_CHARS}]?`, 'g');
+const WORD = new RegExp(
+  `[A-Za-z]+(?:[${APOS_CHARS}][A-Za-z]+)*(?:-[A-Za-z]+)*[${APOS_CHARS}]?`,
+  'g',
+);
 
 function convertPlain(seg: string): string {
   return seg.replace(WORD, (w) => {
     // Chiziqcha bilan yozilgan so'zlar (masalan, "e-imzo", "ism-sharif") — qismlarga bo'lib
-    if (w.includes('-') && !TRANSLIT_PROTECTED.has(w.toLowerCase())) return w.split('-').map((p) => convertToken(p)).join('-');
+    if (w.includes('-') && !TRANSLIT_PROTECTED.has(w.toLowerCase()))
+      return w
+        .split('-')
+        .map((p) => convertToken(p))
+        .join('-');
     return convertToken(w);
   });
 }
 
 /** Himoyalangan so'z + o'zbekcha qo'shimcha: "emailni", "Telegram'da", "ZoʻrNavo'ga" → o'zak o'zgarmaydi. */
-const PROTECTED_STEMS = [...TRANSLIT_PROTECTED].filter((w) => w.length >= 4 && !w.includes('-')).sort((a, b) => b.length - a.length);
+const PROTECTED_STEMS = [...TRANSLIT_PROTECTED]
+  .filter((w) => w.length >= 4 && !w.includes('-'))
+  .sort((a, b) => b.length - a.length);
 
 function convertToken(w: string): string {
   const bare = w.replace(/['‘’ʻʼ`]$/, '');
@@ -150,9 +329,17 @@ function convertToken(w: string): string {
   if (TRANSLIT_PROTECTED.has(bare.toLowerCase())) return w;
   // Qisqartma + qo'shimcha: "API'da", "ISRC'ni", "SMS'ga" — qisqartma (yoki uning kirill shakli) + apostrof + qo'shimcha
   const abbr = /^([A-Z0-9]{2,})(['‘’ʻʼ`])([a-z]{1,8})$/.exec(bare);
-  if (abbr) return (CAPS_TRANSLIT.has(abbr[1]) ? convertWord(abbr[1]) : abbr[1]) + abbr[2] + convertWord(abbr[3]) + w.slice(bare.length);
+  if (abbr)
+    return (
+      (CAPS_TRANSLIT.has(abbr[1]) ? convertWord(abbr[1]) : abbr[1]) +
+      abbr[2] +
+      convertWord(abbr[3]) +
+      w.slice(bare.length)
+    );
   const lower = bare.toLowerCase();
-  const stem = PROTECTED_STEMS.find((p) => lower.startsWith(p) && /^['‘’ʻʼ`]?[a-z]{1,8}$/.test(lower.slice(p.length)));
+  const stem = PROTECTED_STEMS.find(
+    (p) => lower.startsWith(p) && /^['‘’ʻʼ`]?[a-z]{1,8}$/.test(lower.slice(p.length)),
+  );
   if (stem) {
     const rest = w.slice(stem.length);
     const apos = APOS.test(rest[0] ?? '') ? rest[0] : '';
@@ -176,10 +363,14 @@ export function latnToCyrl(text: string): string {
 /** Ichma-ich lug'atni transliteratsiya qiladi (satr qiymatlari). */
 export function translitMessages<T>(m: T, overrides: Record<string, string> = {}, prefix = ''): T {
   if (typeof m === 'string') return (overrides[prefix] ?? latnToCyrl(m)) as T;
-  if (Array.isArray(m)) return m.map((v, i) => translitMessages(v, overrides, prefix ? `${prefix}.${i}` : String(i))) as T;
+  if (Array.isArray(m))
+    return m.map((v, i) =>
+      translitMessages(v, overrides, prefix ? `${prefix}.${i}` : String(i)),
+    ) as T;
   if (m && typeof m === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(m)) out[k] = translitMessages(v, overrides, prefix ? `${prefix}.${k}` : k);
+    for (const [k, v] of Object.entries(m))
+      out[k] = translitMessages(v, overrides, prefix ? `${prefix}.${k}` : k);
     return out as T;
   }
   return m;

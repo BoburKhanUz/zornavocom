@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
-import { isMfaRequiredError, isValidMfaCode, mfaErrorKey, normalizeMfaCode, notifyMfaRequired, onMfaRequired, shouldSignalMfa } from './mfa';
+import {
+  isMfaRequiredError,
+  isValidMfaCode,
+  mfaErrorKey,
+  normalizeMfaCode,
+  notifyMfaRequired,
+  onMfaRequired,
+  shouldSignalMfa,
+} from './mfa';
 
 const err = (statusCode: number, code: string) => new ApiError({ statusCode, code, message: 'x' });
 
@@ -11,7 +19,7 @@ describe('2FA mantiqi (SEC2-N01)', () => {
     expect(isValidMfaCode('12345', 'totp')).toBe(false);
     expect(isValidMfaCode('12345a', 'totp')).toBe(false);
   });
-  it('tiklash kodi: abcd-efgh ko\'rinishiga keltiriladi', () => {
+  it("tiklash kodi: abcd-efgh ko'rinishiga keltiriladi", () => {
     expect(normalizeMfaCode('ABCD EFGH', 'recovery')).toBe('abcd-efgh');
     expect(normalizeMfaCode('abcd-efgh', 'recovery')).toBe('abcd-efgh');
     expect(isValidMfaCode('abcd-efgh', 'recovery')).toBe(true);
@@ -25,7 +33,7 @@ describe('2FA mantiqi (SEC2-N01)', () => {
     expect(mfaErrorKey(err(0, 'NETWORK_ERROR'))).toBe('network');
     expect(mfaErrorKey(new Error('x'))).toBe('generic');
   });
-  it('403 MFA_REQUIRED — global signal (auth yo\'llaridan tashqari)', () => {
+  it("403 MFA_REQUIRED — global signal (auth yo'llaridan tashqari)", () => {
     expect(isMfaRequiredError(err(403, 'MFA_REQUIRED'))).toBe(true);
     expect(isMfaRequiredError(err(403, 'FORBIDDEN'))).toBe(false);
     expect(shouldSignalMfa('/me/playlists', 403, 'MFA_REQUIRED')).toBe(true);

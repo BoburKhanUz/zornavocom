@@ -16,18 +16,34 @@ import { setSkipLimitHandler } from '@/stores/player-instance';
 export function FreeTierSync() {
   const authed = useIsAuthed();
   const setEntitlements = useFreeTier((s) => s.setEntitlements);
-  const { data } = useQuery({ queryKey: qk.entitlements, queryFn: () => api.entitlements(), enabled: authed, staleTime: 5 * 60_000 });
+  const { data } = useQuery({
+    queryKey: qk.entitlements,
+    queryFn: () => api.entitlements(),
+    enabled: authed,
+    staleTime: 5 * 60_000,
+  });
 
   useEffect(() => {
     if (!authed) setEntitlements({ shuffleOnly: false, trialEndsAt: null });
-    else if (data) setEntitlements({ shuffleOnly: data.shuffleOnly ?? false, trialEndsAt: data.trialEndsAt ?? null, skipLimitPerHour: data.premium ? null : data.skipLimitPerHour });
+    else if (data)
+      setEntitlements({
+        shuffleOnly: data.shuffleOnly ?? false,
+        trialEndsAt: data.trialEndsAt ?? null,
+        skipLimitPerHour: data.premium ? null : data.skipLimitPerHour,
+      });
   }, [authed, data, setEntitlements]);
 
   useEffect(() => {
     setSkipLimitHandler((details) => {
       const d = skipLimitDetailsSchema.safeParse(details ?? {});
       const sec = d.success ? d.data.retryAfterSec : 3600;
-      useFreeTier.getState().openUpsell({ reason: 'skip', retryAt: Date.now() + sec * 1000, limit: d.success ? (d.data.limit ?? null) : null });
+      useFreeTier
+        .getState()
+        .openUpsell({
+          reason: 'skip',
+          retryAt: Date.now() + sec * 1000,
+          limit: d.success ? (d.data.limit ?? null) : null,
+        });
     });
   }, []);
 

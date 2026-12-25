@@ -12,7 +12,15 @@ import { LOGGER } from './logger';
 import { WorkerMetrics } from './metrics';
 import { BULL_CONNECTION, QueueService } from './queues';
 
-const STATES = ['waiting', 'active', 'delayed', 'failed', 'completed', 'paused', 'prioritized'] as const;
+const STATES = [
+  'waiting',
+  'active',
+  'delayed',
+  'failed',
+  'completed',
+  'paused',
+  'prioritized',
+] as const;
 
 /**
  * Ichki HTTP: `/metrics` (Prometheus, Bearer METRICS_TOKEN bilan — API bilan bir xil) va `/health`
@@ -62,14 +70,24 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
     clamav: ClamavHealth;
   }> {
     const [redis, db] = await Promise.all([
-      this.redis.ping().then((r) => r === 'PONG').catch(() => false),
+      this.redis
+        .ping()
+        .then((r) => r === 'PONG')
+        .catch(() => false),
       this.prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
     ]);
     const { state, missing } = this.smtp.current();
     const clamav = this.clamav.health();
     const ok = redis && db;
     const smtpOk = state === 'ok' || state === 'not_required';
-    return { ok, status: !ok ? 'down' : smtpOk && !clamav.stale ? 'ok' : 'degraded', redis, db, smtp: { state, missing }, clamav };
+    return {
+      ok,
+      status: !ok ? 'down' : smtpOk && !clamav.stale ? 'ok' : 'degraded',
+      redis,
+      db,
+      smtp: { state, missing },
+      clamav,
+    };
   }
 
   async onApplicationBootstrap(): Promise<void> {
@@ -81,7 +99,9 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
             res.writeHead(405).end();
           } else if (req.url === '/health' || req.url === '/health/live') {
             const h = req.url === '/health/live' ? { ok: true } : await this.health();
-            res.writeHead(h.ok ? 200 : 503, { 'content-type': 'application/json' }).end(JSON.stringify(h));
+            res
+              .writeHead(h.ok ? 200 : 503, { 'content-type': 'application/json' })
+              .end(JSON.stringify(h));
           } else if (req.url === '/metrics' && this.config.get('METRICS_ENABLED')) {
             if (!this.authorized(req.headers.authorization)) {
               res.writeHead(401).end();
@@ -105,6 +125,8 @@ export class MetricsServer implements OnApplicationBootstrap, OnApplicationShutd
   }
 
   async onApplicationShutdown(): Promise<void> {
-    await new Promise<void>((resolve) => (this.server ? this.server.close(() => resolve()) : resolve()));
+    await new Promise<void>((resolve) =>
+      this.server ? this.server.close(() => resolve()) : resolve(),
+    );
   }
 }

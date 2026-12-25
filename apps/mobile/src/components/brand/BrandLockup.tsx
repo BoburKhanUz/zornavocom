@@ -7,11 +7,27 @@ import { ZornavoMark } from '../ui/ZornavoMark';
  * belgi). Rastrlar `packages/brand/scripts/build-logo-assets.py` bilan yaratiladi — shakl o'zgartirilmaydi, `ʻ` oltin.
  * Ekran o'quvchi uchun bitta rasm: `brand.name`.
  */
-export function BrandLockup({ style, testID = 'brand-lockup' }: { style?: StyleProp<ViewStyle>; testID?: string }) {
+export function BrandLockup({
+  style,
+  testID = 'brand-lockup',
+}: {
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
   return (
-    <View style={[styles.row, style]} accessible accessibilityRole="image" accessibilityLabel={brand.name} testID={testID}>
+    <View
+      style={[styles.row, style]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={brand.name}
+      testID={testID}
+    >
       <ZornavoMark size={48} />
-      <Image source={require('../../../assets/brand/wordmark-lg.png')} style={styles.wordmark} resizeMode="contain" />
+      <Image
+        source={require('../../../assets/brand/wordmark-lg.png')}
+        style={styles.wordmark}
+        resizeMode="contain"
+      />
     </View>
   );
 }

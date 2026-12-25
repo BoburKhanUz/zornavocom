@@ -22,7 +22,7 @@ export type UpdateStatus = 'updated' | 'not_due' | 'locked' | 'failed';
 /** freshclam.conf (bir martalik ishga tushirish, `-d` yo'q). Mirror — rasmiy standart (database.clamav.net). */
 export function renderFreshclamConf(o: { dbDir: string }): string {
   return [
-    '# Zornavo worker (CLAMAV_MODE=ondemand) — ish vaqtida yoziladi, qo\'lda tahrirlamang.',
+    "# Zornavo worker (CLAMAV_MODE=ondemand) — ish vaqtida yoziladi, qo'lda tahrirlamang.",
     `DatabaseDirectory ${o.dbDir}`,
     'DatabaseMirror database.clamav.net',
     'Foreground yes',
@@ -37,7 +37,11 @@ export function renderFreshclamConf(o: { dbDir: string }): string {
   ].join('\n');
 }
 
-export type FreshclamRunner = (cmd: string, args: string[], timeoutMs: number) => Promise<{ output: string }>;
+export type FreshclamRunner = (
+  cmd: string,
+  args: string[],
+  timeoutMs: number,
+) => Promise<{ output: string }>;
 
 const defaultRunner: FreshclamRunner = async (cmd, args, timeoutMs) => {
   const r = await run(cmd, args, { timeoutMs, maxStdoutBytes: 1024 * 1024 });
@@ -84,7 +88,10 @@ export class ClamavUpdater {
   }
 
   private async lastAttempt(): Promise<number | null> {
-    return stat(join(this.o.dbDir, ATTEMPT_MARKER)).then((s) => s.mtimeMs, () => null);
+    return stat(join(this.o.dbDir, ATTEMPT_MARKER)).then(
+      (s) => s.mtimeMs,
+      () => null,
+    );
   }
 
   /** Hozir freshclam ishga tushirish mumkinmi (oxirgi urinishdan beri yetarli vaqt o'tganmi). */
@@ -127,11 +134,23 @@ export class ClamavUpdater {
       const conf = join(this.o.runDir, 'freshclam.conf');
       await writeFile(conf, renderFreshclamConf({ dbDir: this.o.dbDir }), { mode: 0o600 });
       const t0 = Date.now();
-      await this.runner(this.o.freshclamPath, [`--config-file=${conf}`, `--datadir=${this.o.dbDir}`, '--stdout', '--no-warnings'], FRESHCLAM_TIMEOUT_MS);
+      await this.runner(
+        this.o.freshclamPath,
+        [`--config-file=${conf}`, `--datadir=${this.o.dbDir}`, '--stdout', '--no-warnings'],
+        FRESHCLAM_TIMEOUT_MS,
+      );
       const after = await this.info();
-      if (!after) throw new Error('freshclam tugadi, lekin baza to\'liq emas (main/daily yo\'q)');
+      if (!after) throw new Error("freshclam tugadi, lekin baza to'liq emas (main/daily yo'q)");
       const updated = !before || before.version !== after.version;
-      this.o.log.info({ version: after.version, builtAt: after.builtAt.toISOString(), updated, seconds: Math.round((Date.now() - t0) / 1000) }, 'ClamAV imzolari tekshirildi');
+      this.o.log.info(
+        {
+          version: after.version,
+          builtAt: after.builtAt.toISOString(),
+          updated,
+          seconds: Math.round((Date.now() - t0) / 1000),
+        },
+        'ClamAV imzolari tekshirildi',
+      );
       await this.o.onDatabase?.(after, updated);
       this.o.onResult?.('updated');
       return 'updated';
@@ -155,7 +174,7 @@ export class ClamavUpdater {
         if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
         const s = await stat(path).catch(() => null);
         if (s && Date.now() - s.mtimeMs > STALE_LOCK_MS) {
-          this.o.log.warn({ path }, 'eski freshclam lock fayli o\'chirildi');
+          this.o.log.warn({ path }, "eski freshclam lock fayli o'chirildi");
           await rm(path, { force: true });
           continue;
         }
@@ -176,12 +195,20 @@ export class ClamavUpdater {
       // Boshqa replika yuklayapti — baza paydo bo'lishini kutamiz.
       const until = Date.now() + (this.o.lockWaitMs ?? FRESHCLAM_TIMEOUT_MS);
       while (Date.now() < until && !(await this.info())) {
-        if (!(await stat(join(this.o.dbDir, LOCK_FILE)).then(() => true, () => false))) break;
+        if (
+          !(await stat(join(this.o.dbDir, LOCK_FILE)).then(
+            () => true,
+            () => false,
+          ))
+        )
+          break;
         await new Promise((r) => setTimeout(r, this.o.lockPollMs ?? 5000));
       }
     }
     if (!(await this.info())) {
-      throw new ClamdUnavailableError(`ClamAV imzo bazasi yo'q (${this.o.dbDir}); freshclam: ${status}`);
+      throw new ClamdUnavailableError(
+        `ClamAV imzo bazasi yo'q (${this.o.dbDir}); freshclam: ${status}`,
+      );
     }
   }
 }

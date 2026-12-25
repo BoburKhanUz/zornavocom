@@ -40,7 +40,12 @@ function Header({ track }: { track: TrackDetail }) {
   return (
     <View style={styles.headerWrap}>
       <View style={styles.header}>
-        <Cover uri={track.coverUrl} size={56} radius={6} label={t('a11y.cover', { title: track.title })} />
+        <Cover
+          uri={track.coverUrl}
+          size={56}
+          radius={6}
+          label={t('a11y.cover', { title: track.title })}
+        />
         <View style={styles.headerText}>
           <Text variant="subheading" numberOfLines={2} accessibilityRole="header">
             {track.title}
@@ -52,19 +57,35 @@ function Header({ track }: { track: TrackDetail }) {
             </Text>
           </View>
         </View>
-        <PlayPauseButton size={48} playing={isCurrent && playing} onPress={() => (isCurrent ? void togglePlay() : void playTracks([track], 0, { source: track.title }))} />
+        <PlayPauseButton
+          size={48}
+          playing={isCurrent && playing}
+          onPress={() =>
+            isCurrent ? void togglePlay() : void playTracks([track], 0, { source: track.title })
+          }
+        />
       </View>
       {/* Amallar alohida qatorda: bitta qatorda nom ustuni 390pt ekranda harfma-harf o'ralib qolardi. */}
       <View style={styles.headerActions}>
         <HeartButton liked={liked} onToggle={toggle} />
         <WaveButton target={{ type: 'track', track }} color={colors.text} />
-        <IconButton icon="share-social-outline" label={st('share')} onPress={() => void shareTarget('track', track.id, track.title)} />
+        <IconButton
+          icon="share-social-outline"
+          label={st('share')}
+          onPress={() => void shareTarget('track', track.id, track.title)}
+        />
       </View>
     </View>
   );
 }
 
-function Tabs({ tab, onChange }: { tab: 'lyrics' | 'comments'; onChange: (t: 'lyrics' | 'comments') => void }) {
+function Tabs({
+  tab,
+  onChange,
+}: {
+  tab: 'lyrics' | 'comments';
+  onChange: (t: 'lyrics' | 'comments') => void;
+}) {
   const { t } = useTranslation();
   const { t: st } = useSocialT();
   const items = [
@@ -74,7 +95,13 @@ function Tabs({ tab, onChange }: { tab: 'lyrics' | 'comments'; onChange: (t: 'ly
   return (
     <View style={styles.tabs} accessibilityRole="tablist">
       {items.map((it) => (
-        <PressableScale key={it.key} onPress={() => onChange(it.key)} style={[styles.tab, tab === it.key ? styles.tabOn : null]} accessibilityRole="tab" accessibilityState={{ selected: tab === it.key }}>
+        <PressableScale
+          key={it.key}
+          onPress={() => onChange(it.key)}
+          style={[styles.tab, tab === it.key ? styles.tabOn : null]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === it.key }}
+        >
           <Text variant="label" color={tab === it.key ? colors.onAccent : colors.text}>
             {it.label}
           </Text>
@@ -100,9 +127,17 @@ export default function TrackScreen() {
   const base = getCoverColor(q.data?.coverUrl);
 
   return (
-    <LinearGradient colors={[darken(base, 0.35), darken(base, 0.75), colors.bg]} locations={[0, 0.5, 1]} style={[styles.root, { paddingTop: insets.top }]}>
+    <LinearGradient
+      colors={[darken(base, 0.35), darken(base, 0.75), colors.bg]}
+      locations={[0, 0.5, 1]}
+      style={[styles.root, { paddingTop: insets.top }]}
+    >
       <View style={styles.top}>
-        <IconButton icon="chevron-down" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconButton
+          icon="chevron-down"
+          label={t('common.back')}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
         <Text variant="overline" style={styles.topTitle} numberOfLines={1}>
           {q.data?.title ?? t('player.lyrics')}
         </Text>
@@ -124,7 +159,12 @@ export default function TrackScreen() {
             {tab === 'comments' ? (
               <CommentsPanel trackId={q.data.id} />
             ) : q.data.lyrics ? (
-              <LyricsView lyrics={q.data.lyrics} positionSec={position} active={isCurrent} onSeek={isCurrent ? (s) => void seek(s) : undefined} />
+              <LyricsView
+                lyrics={q.data.lyrics}
+                positionSec={position}
+                active={isCurrent}
+                onSeek={isCurrent ? (s) => void seek(s) : undefined}
+              />
             ) : (
               <EmptyState icon="document-text-outline" title={t('player.noLyrics')} />
             )}
@@ -143,12 +183,24 @@ const styles = StyleSheet.create({
   spacer: { width: 44 },
   headerWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginLeft: -10 },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+    marginLeft: -10,
+  },
   headerText: { flex: 1, gap: 4 },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pad: { paddingHorizontal: 16, gap: 8 },
   skLine: { marginTop: 14 },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  tab: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  tab: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
   tabOn: { backgroundColor: colors.accent },
 });

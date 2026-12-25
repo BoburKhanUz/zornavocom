@@ -26,12 +26,29 @@ export const accountKeys = {
   ticket: (id: string) => ['account', 'ticket', id] as const,
 };
 
-const inputClass = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none focus:border-accent';
+const inputClass =
+  'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-base outline-none focus:border-accent';
 
-function Card({ title, icon, children, tone }: { title: string; icon: ReactNode; children: ReactNode; tone?: 'danger' }) {
+function Card({
+  title,
+  icon,
+  children,
+  tone,
+}: {
+  title: string;
+  icon: ReactNode;
+  children: ReactNode;
+  tone?: 'danger';
+}) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={cn('rounded-2xl border bg-surface p-5 md:p-6', tone === 'danger' ? 'border-danger/30' : 'border-white/[0.06]')}>
+    <section
+      aria-labelledby={id}
+      className={cn(
+        'rounded-2xl border bg-surface p-5 md:p-6',
+        tone === 'danger' ? 'border-danger/30' : 'border-white/[0.06]',
+      )}
+    >
       <h2 id={id} className="mb-3 flex items-center gap-2 text-lg font-bold">
         {icon}
         {title}
@@ -61,13 +78,24 @@ function RequestRow({ r }: { r: DataRequestView }) {
   return (
     <li className="flex flex-wrap items-center gap-3 py-3" data-testid="data-request-row">
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{r.type === 'export' ? t('typeExport') : t('typeDelete')}</span>
+        <span className="block font-medium">
+          {r.type === 'export' ? t('typeExport') : t('typeDelete')}
+        </span>
         <span className="block text-sm text-fg-2">
           {t('requestedAt', { date: formatDate(r.createdAt, locale) })}
-          {r.downloadReady && r.expiresAt ? ` · ${t('availableUntil', { date: formatDate(r.expiresAt, locale) })}` : ''}
+          {r.downloadReady && r.expiresAt
+            ? ` · ${t('availableUntil', { date: formatDate(r.expiresAt, locale) })}`
+            : ''}
         </span>
       </span>
-      <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', r.status === 'completed' && !expired ? 'bg-accent/15 text-accent' : 'bg-white/10 text-fg-2')}>
+      <span
+        className={cn(
+          'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+          r.status === 'completed' && !expired
+            ? 'bg-accent/15 text-accent'
+            : 'bg-white/10 text-fg-2',
+        )}
+      >
         {expired ? t('expired') : t(`status.${r.status}`)}
       </span>
       {r.downloadReady && (
@@ -134,27 +162,39 @@ function Reauth({ methods, onDone }: { methods: ReauthMethod[]; onDone(): void }
       setBusy(false);
     }
   };
-  const label = method === 'password' ? t('reauthPassword') : method === 'sms' ? t('reauthSms') : t('reauthTotp');
+  const label =
+    method === 'password'
+      ? t('reauthPassword')
+      : method === 'sms'
+        ? t('reauthSms')
+        : t('reauthTotp');
   return (
     <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
       {methods.length > 1 && (
         <div role="radiogroup" aria-label={t('reauthTitle')} className="flex gap-2">
-          {methods.filter((m): m is 'password' | 'sms' => m === 'password' || m === 'sms').map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={method === m}
-              onClick={() => {
-                setMethod(m);
-                setValue('');
-                setError(null);
-              }}
-              className={cn('h-9 rounded-full border px-4 text-sm font-medium', method === m ? 'border-accent bg-accent/10 text-fg' : 'border-white/15 text-fg-2 hover:border-white/30')}
-            >
-              {t(`useMethod.${m}`)}
-            </button>
-          ))}
+          {methods
+            .filter((m): m is 'password' | 'sms' => m === 'password' || m === 'sms')
+            .map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={method === m}
+                onClick={() => {
+                  setMethod(m);
+                  setValue('');
+                  setError(null);
+                }}
+                className={cn(
+                  'h-9 rounded-full border px-4 text-sm font-medium',
+                  method === m
+                    ? 'border-accent bg-accent/10 text-fg'
+                    : 'border-white/15 text-fg-2 hover:border-white/30',
+                )}
+              >
+                {t(`useMethod.${m}`)}
+              </button>
+            ))}
         </div>
       )}
       <label htmlFor={id} className="block text-sm font-medium text-fg-2">
@@ -192,7 +232,15 @@ function Reauth({ methods, onDone }: { methods: ReauthMethod[]; onDone(): void }
   );
 }
 
-function DeleteDialog({ open, status, onClose }: { open: boolean; status: AccountDeletionStatus; onClose(): void }) {
+function DeleteDialog({
+  open,
+  status,
+  onClose,
+}: {
+  open: boolean;
+  status: AccountDeletionStatus;
+  onClose(): void;
+}) {
   const t = useTranslations('account.privacy');
   const toMessage = useErrorMessage();
   const qc = useQueryClient();
@@ -222,7 +270,12 @@ function DeleteDialog({ open, status, onClose }: { open: boolean; status: Accoun
     onClose();
   };
   return (
-    <Modal open={open} onClose={close} title={step === 'confirm' ? t('confirmTitle') : t('reauthTitle')} description={step === 'confirm' ? t('grace', { days: status.graceDays }) : undefined}>
+    <Modal
+      open={open}
+      onClose={close}
+      title={step === 'confirm' ? t('confirmTitle') : t('reauthTitle')}
+      description={step === 'confirm' ? t('grace', { days: status.graceDays }) : undefined}
+    >
       {step === 'confirm' ? (
         <form
           className="mt-5 space-y-4"
@@ -237,10 +290,24 @@ function DeleteDialog({ open, status, onClose }: { open: boolean; status: Accoun
             <label htmlFor={ids.reason} className="mb-1.5 block text-sm font-medium text-fg-2">
               {t('reason')}
             </label>
-            <textarea id={ids.reason} rows={3} maxLength={1000} value={reason} placeholder={t('reasonPlaceholder')} onChange={(e) => setReason(e.target.value)} className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base outline-none placeholder:text-fg-3 focus:border-accent" />
+            <textarea
+              id={ids.reason}
+              rows={3}
+              maxLength={1000}
+              value={reason}
+              placeholder={t('reasonPlaceholder')}
+              onChange={(e) => setReason(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base outline-none placeholder:text-fg-3 focus:border-accent"
+            />
           </div>
           <label htmlFor={ids.agree} className="flex items-start gap-3 text-sm">
-            <input id={ids.agree} type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--color-danger,#ef4444)]" />
+            <input
+              id={ids.agree}
+              type="checkbox"
+              checked={agree}
+              onChange={(e) => setAgree(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-[var(--color-danger,#ef4444)]"
+            />
             <span>{t('understand', { days: status.graceDays })}</span>
           </label>
           {error && (
@@ -252,7 +319,12 @@ function DeleteDialog({ open, status, onClose }: { open: boolean; status: Accoun
             <Button variant="ghost" onClick={close}>
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={!agree} loading={del.isPending} className="bg-danger-strong text-white shadow-none hover:brightness-95">
+            <Button
+              type="submit"
+              disabled={!agree}
+              loading={del.isPending}
+              className="bg-danger-strong text-white shadow-none hover:brightness-95"
+            >
               {t('deleteSubmit')}
             </Button>
           </div>
@@ -274,8 +346,16 @@ export function PrivacyView() {
   const status = useAuth((s) => s.status);
   const [deleteOpen, setDeleteOpen] = useState(false);
   usePageChrome(t('title'));
-  const requests = useQuery({ queryKey: accountKeys.dataRequests, queryFn: () => accountApi().dataRequests(), enabled: Boolean(user) });
-  const deletion = useQuery({ queryKey: accountKeys.deletion, queryFn: () => accountApi().deletionStatus(), enabled: Boolean(user) });
+  const requests = useQuery({
+    queryKey: accountKeys.dataRequests,
+    queryFn: () => accountApi().dataRequests(),
+    enabled: Boolean(user),
+  });
+  const deletion = useQuery({
+    queryKey: accountKeys.deletion,
+    queryFn: () => accountApi().deletionStatus(),
+    enabled: Boolean(user),
+  });
   const exportReq = useMutation({
     mutationFn: () => accountApi().requestExport(),
     onSuccess: () => {
@@ -296,7 +376,10 @@ export function PrivacyView() {
 
   const header = (
     <>
-      <Link href="/settings" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-2 hover:text-fg">
+      <Link
+        href="/settings"
+        className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-2 hover:text-fg"
+      >
         <ArrowLeft className="size-4" aria-hidden />
         {t('back')}
       </Link>
@@ -317,17 +400,25 @@ export function PrivacyView() {
     );
 
   const pending = deletion.data?.pending;
-  const exportBusy = requests.data?.some((r) => r.type === 'export' && (r.status === 'pending' || r.status === 'processing'));
+  const exportBusy = requests.data?.some(
+    (r) => r.type === 'export' && (r.status === 'pending' || r.status === 'processing'),
+  );
   return (
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8" data-testid="privacy-view">
       {header}
       <div className="space-y-4">
         {pending && (
-          <div role="status" className="flex flex-col gap-4 rounded-2xl border border-danger/40 bg-danger/10 p-5 sm:flex-row sm:items-center" data-testid="deletion-pending">
+          <div
+            role="status"
+            className="flex flex-col gap-4 rounded-2xl border border-danger/40 bg-danger/10 p-5 sm:flex-row sm:items-center"
+            data-testid="deletion-pending"
+          >
             <AlertTriangle className="size-6 shrink-0 text-danger" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="font-bold">{t('pendingTitle')}</p>
-              <p className="text-sm text-fg-2">{t('pendingHint', { date: formatDate(pending.scheduledFor, locale) })}</p>
+              <p className="text-sm text-fg-2">
+                {t('pendingHint', { date: formatDate(pending.scheduledFor, locale) })}
+              </p>
             </div>
             <Button variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate()}>
               {t('cancelDeletion')}
@@ -335,12 +426,21 @@ export function PrivacyView() {
           </div>
         )}
 
-        <Card title={t('exportTitle')} icon={<FileArchive className="size-5 text-accent" aria-hidden />}>
+        <Card
+          title={t('exportTitle')}
+          icon={<FileArchive className="size-5 text-accent" aria-hidden />}
+        >
           <p className="mb-4 text-sm text-fg-2">{t('exportHint')}</p>
-          <Button onClick={() => exportReq.mutate()} loading={exportReq.isPending} disabled={exportBusy}>
+          <Button
+            onClick={() => exportReq.mutate()}
+            loading={exportReq.isPending}
+            disabled={exportBusy}
+          >
             {t('exportRequest')}
           </Button>
-          <h3 className="mb-1 mt-6 text-sm font-semibold uppercase tracking-wide text-fg-3">{t('history')}</h3>
+          <h3 className="mb-1 mt-6 text-sm font-semibold uppercase tracking-wide text-fg-3">
+            {t('history')}
+          </h3>
           {requests.isError ? (
             <ErrorState onRetry={() => void requests.refetch()} />
           ) : requests.isLoading ? (
@@ -357,7 +457,11 @@ export function PrivacyView() {
         </Card>
 
         {!pending && deletion.data && (
-          <Card title={t('deleteTitle')} icon={<ShieldAlert className="size-5 text-danger" aria-hidden />} tone="danger">
+          <Card
+            title={t('deleteTitle')}
+            icon={<ShieldAlert className="size-5 text-danger" aria-hidden />}
+            tone="danger"
+          >
             <p className="text-sm text-fg-2">{t('deleteHint')}</p>
             <ul className="my-3 list-disc space-y-1 pl-5 text-sm">
               {(['deleteItem1', 'deleteItem2', 'deleteItem3', 'deleteItem4'] as const).map((k) => (
@@ -367,11 +471,20 @@ export function PrivacyView() {
             <p className="mb-2 text-sm">{t('grace', { days: deletion.data.graceDays })}</p>
             <p className="mb-2 text-sm text-fg-3">{t('deleteLegal')}</p>
             <p className="mb-4 text-sm text-fg-3">{t('exportFirst')}</p>
-            <Button variant="outline" onClick={() => setDeleteOpen(true)} className="border-danger/50 text-danger hover:border-danger hover:bg-danger/10" data-testid="delete-account">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteOpen(true)}
+              className="border-danger/50 text-danger hover:border-danger hover:bg-danger/10"
+              data-testid="delete-account"
+            >
               <Trash2 className="size-4" aria-hidden />
               {t('deleteStart')}
             </Button>
-            <DeleteDialog open={deleteOpen} status={deletion.data} onClose={() => setDeleteOpen(false)} />
+            <DeleteDialog
+              open={deleteOpen}
+              status={deletion.data}
+              onClose={() => setDeleteOpen(false)}
+            />
           </Card>
         )}
 

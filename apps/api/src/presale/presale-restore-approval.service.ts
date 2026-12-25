@@ -8,7 +8,10 @@ import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { isRestorable, PresaleRefundService } from './presale-refund.service';
 
-const payloadSchema = z.object({ purchaseId: z.string().uuid(), reason: z.string().min(3).max(500) });
+const payloadSchema = z.object({
+  purchaseId: z.string().uuid(),
+  reason: z.string().min(3).max(500),
+});
 
 /**
  * Admin: qaytarilgan presale xaridini qo'lda tiklash — to'rt ko'z (`presale.restore`), chunki artist balansiga pul
@@ -50,16 +53,26 @@ export class PresaleRestoreApprovalService implements OnModuleInit {
 
   /** POST /admin/presales/purchases/:id/restore — so'rov (202); boshqa admin tasdiqlagach bajariladi. */
   async request(purchaseId: string, reason: string, user: AuthUser): Promise<ApprovalView> {
-    const p = await this.prisma.presalePurchase.findUnique({ where: { id: purchaseId }, select: { id: true, provider: true, status: true, refundState: true, paidAt: true } });
+    const p = await this.prisma.presalePurchase.findUnique({
+      where: { id: purchaseId },
+      select: { id: true, provider: true, status: true, refundState: true, paidAt: true },
+    });
     if (!p) throw Errors.notFound('Xarid topilmadi', PRESALE_ERROR_CODES.notFound);
-    if (!isRestorable(p)) throw Errors.conflict(PRESALE_ERROR_CODES.notRestorable, 'Bu xaridni tiklab bo\'lmaydi');
+    if (!isRestorable(p))
+      throw Errors.conflict(PRESALE_ERROR_CODES.notRestorable, "Bu xaridni tiklab bo'lmaydi");
     const approval = await this.approvals.create(PRESALE_RESTORE_APPROVAL_ACTION, user.id, {
       entityType: 'presale_purchase',
       entityId: p.id,
       payload: { purchaseId: p.id, reason },
       reason,
     });
-    await this.audit.log({ actorUserId: user.id, action: 'presale.restore_requested', entityType: 'presale_purchase', entityId: p.id, meta: { approvalId: approval.id } });
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'presale.restore_requested',
+      entityType: 'presale_purchase',
+      entityId: p.id,
+      meta: { approvalId: approval.id },
+    });
     return approval;
   }
 }

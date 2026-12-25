@@ -1,9 +1,19 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { moderationDecideSchema, moderationQueueQuerySchema, type ModerationDecide, type ModerationQueueQuery } from '@zornavo/shared';
+import {
+  moderationDecideSchema,
+  moderationQueueQuerySchema,
+  type ModerationDecide,
+  type ModerationQueueQuery,
+} from '@zornavo/shared';
 import { z } from 'zod';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { ModerationService } from './moderation.service';
 
@@ -19,7 +29,10 @@ export class ModerationController {
   @RequirePermission('moderation.review')
   @Get('items')
   @ApiZodQuery(moderationQueueQuerySchema)
-  list(@ZodQuery(moderationQueueQuerySchema) q: ModerationQueueQuery, @CurrentUser() user: AuthUser) {
+  list(
+    @ZodQuery(moderationQueueQuerySchema) q: ModerationQueueQuery,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.moderation.list(q, user);
   }
 
@@ -39,7 +52,10 @@ export class ModerationController {
   @RequirePermission('moderation.review')
   @Get('items/:id/preview')
   @ApiZodQuery(previewQuery)
-  preview(@Param('id', new ParseUUIDPipe()) id: string, @ZodQuery(previewQuery) q: z.infer<typeof previewQuery>) {
+  preview(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodQuery(previewQuery) q: z.infer<typeof previewQuery>,
+  ) {
     return this.moderation.previewUrl(id, q.trackId);
   }
 

@@ -19,21 +19,114 @@ export const USERNAME_MAX_LENGTH = 30;
 
 /** Har doim band (tizim yo'llari, rollar, brend). Qo'shimchalari — `settings.username_reserved_extra`. */
 export const RESERVED_USERNAMES = [
-  'about', 'abuse', 'account', 'accounts', 'admin', 'administrator', 'ads', 'advertising', 'album', 'albums', 'api', 'app',
-  'apps', 'artist', 'artists', 'assets', 'auth', 'billing', 'blog', 'cdn', 'charts', 'collection', 'community', 'contact',
-  'copyright', 'discover', 'dmca', 'docs', 'download', 'editor', 'explore', 'genre', 'genres', 'guest', 'help', 'home',
-  'info', 'label', 'labels', 'legal', 'leybl', 'library', 'login', 'logout', 'mail', 'me', 'media', 'moderator', 'mood',
-  'moods', 'news', 'notifications', 'null', 'official', 'owner', 'partner', 'partners', 'pay', 'payment', 'payments',
-  'playlist', 'playlists', 'postmaster', 'premium', 'privacy', 'profile', 'radio', 'register', 'report', 'root', 'search',
-  'security', 'settings', 'signin', 'signup', 'staff', 'static', 'status', 'studio', 'superuser', 'support', 'sysadmin',
-  'system', 'team', 'terms', 'test', 'track', 'tracks', 'undefined', 'user', 'users', 'video', 'videos', 'webmaster',
-  'www', 'zornavo',
+  'about',
+  'abuse',
+  'account',
+  'accounts',
+  'admin',
+  'administrator',
+  'ads',
+  'advertising',
+  'album',
+  'albums',
+  'api',
+  'app',
+  'apps',
+  'artist',
+  'artists',
+  'assets',
+  'auth',
+  'billing',
+  'blog',
+  'cdn',
+  'charts',
+  'collection',
+  'community',
+  'contact',
+  'copyright',
+  'discover',
+  'dmca',
+  'docs',
+  'download',
+  'editor',
+  'explore',
+  'genre',
+  'genres',
+  'guest',
+  'help',
+  'home',
+  'info',
+  'label',
+  'labels',
+  'legal',
+  'leybl',
+  'library',
+  'login',
+  'logout',
+  'mail',
+  'me',
+  'media',
+  'moderator',
+  'mood',
+  'moods',
+  'news',
+  'notifications',
+  'null',
+  'official',
+  'owner',
+  'partner',
+  'partners',
+  'pay',
+  'payment',
+  'payments',
+  'playlist',
+  'playlists',
+  'postmaster',
+  'premium',
+  'privacy',
+  'profile',
+  'radio',
+  'register',
+  'report',
+  'root',
+  'search',
+  'security',
+  'settings',
+  'signin',
+  'signup',
+  'staff',
+  'static',
+  'status',
+  'studio',
+  'superuser',
+  'support',
+  'sysadmin',
+  'system',
+  'team',
+  'terms',
+  'test',
+  'track',
+  'tracks',
+  'undefined',
+  'user',
+  'users',
+  'video',
+  'videos',
+  'webmaster',
+  'www',
+  'zornavo',
 ] as const;
 
 /** Shu bo'lakni o'z ichiga olgan nomlar ham band (rasmiy akkauntga o'xshatishga qarshi). */
 export const RESERVED_USERNAME_FRAGMENTS = ['zornavo'] as const;
 /** Shu so'zlar bilan boshlanadigan nomlar band (`admin_uz`, `support.team`). */
-export const RESERVED_USERNAME_PREFIXES = ['admin', 'support', 'moderator', 'official', 'staff'] as const;
+export const RESERVED_USERNAME_PREFIXES = [
+  'admin',
+  'support',
+  'moderator',
+  'official',
+  'staff',
+] as const;
 
 /** Kiritilgan qiymatni solishtirish shakliga keltiradi: bo'shliqlar, boshidagi `@`, kichik harf. */
 export function normalizeUsername(v: string): string {
@@ -54,7 +147,11 @@ export function usernameIssue(v: string): ValidationCode | null {
 /** Band nommi (shared ro'yxat, bo'laklar va sozlamadagi qo'shimchalar). Qiymat normallashtirilgan bo'lsin. */
 export function isReservedUsername(v: string, extra: readonly string[] = []): boolean {
   const compact = v.replace(/[._]/g, '');
-  if ((RESERVED_USERNAMES as readonly string[]).includes(v) || (RESERVED_USERNAMES as readonly string[]).includes(compact)) return true;
+  if (
+    (RESERVED_USERNAMES as readonly string[]).includes(v) ||
+    (RESERVED_USERNAMES as readonly string[]).includes(compact)
+  )
+    return true;
   if (RESERVED_USERNAME_FRAGMENTS.some((f) => compact.includes(f))) return true;
   if (RESERVED_USERNAME_PREFIXES.some((p) => compact.startsWith(p))) return true;
   return extra.some((x) => {
@@ -67,7 +164,10 @@ export function isReservedUsername(v: string, extra: readonly string[] = []): bo
 export function containsBlockedWord(v: string, blocked: readonly string[]): boolean {
   const compact = v.replace(/[._]/g, '');
   return blocked.some((w) => {
-    const n = w.trim().toLowerCase().replace(/[._\s]/g, '');
+    const n = w
+      .trim()
+      .toLowerCase()
+      .replace(/[._\s]/g, '');
     return n.length > 0 && compact.includes(n);
   });
 }

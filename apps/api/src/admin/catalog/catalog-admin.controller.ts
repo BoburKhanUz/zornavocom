@@ -20,7 +20,12 @@ import {
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { CatalogAdminService } from './catalog-admin.service';
@@ -30,7 +35,8 @@ const pairId = z.string().regex(/^(meta-[0-9a-f-]{36}-[0-9a-f-]{36}|[0-9a-f-]{36
 const PairParam = () =>
   Param('id', {
     transform: (v: string) => {
-      if (!pairId.safeParse(v).success) throw Errors.badRequest('VALIDATION_ERROR', 'Juftlik ID noto\'g\'ri');
+      if (!pairId.safeParse(v).success)
+        throw Errors.badRequest('VALIDATION_ERROR', "Juftlik ID noto'g'ri");
       return v;
     },
   });
@@ -58,7 +64,11 @@ export class CatalogAdminController {
   @Audit('catalog.artist.update', { entityType: 'artist', entityIdParam: 'id' })
   @Patch('artists/:id')
   @ApiZodBody(catalogArtistPatchSchema)
-  patchArtist(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(catalogArtistPatchSchema) body: z.infer<typeof catalogArtistPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchArtist(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(catalogArtistPatchSchema) body: z.infer<typeof catalogArtistPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.patchArtist(id, body, user);
   }
 
@@ -74,7 +84,11 @@ export class CatalogAdminController {
   @Audit('catalog.album.update', { entityType: 'album', entityIdParam: 'id' })
   @Patch('albums/:id')
   @ApiZodBody(catalogAlbumPatchSchema)
-  patchAlbum(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(catalogAlbumPatchSchema) body: z.infer<typeof catalogAlbumPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchAlbum(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(catalogAlbumPatchSchema) body: z.infer<typeof catalogAlbumPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.patchAlbum(id, body, user);
   }
 
@@ -90,7 +104,11 @@ export class CatalogAdminController {
   @Audit('catalog.track.update', { entityType: 'track', entityIdParam: 'id' })
   @Patch('tracks/:id')
   @ApiZodBody(catalogTrackPatchSchema)
-  patchTrack(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(catalogTrackPatchSchema) body: z.infer<typeof catalogTrackPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchTrack(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(catalogTrackPatchSchema) body: z.infer<typeof catalogTrackPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.patchTrack(id, body, user);
   }
 
@@ -106,7 +124,10 @@ export class CatalogAdminController {
   @Audit('catalog.genre.create', { entityType: 'genre' })
   @Post('genres')
   @ApiZodBody(genreUpsertSchema)
-  createGenre(@ZodBody(genreUpsertSchema) body: z.infer<typeof genreUpsertSchema>, @CurrentUser() user: AuthUser) {
+  createGenre(
+    @ZodBody(genreUpsertSchema) body: z.infer<typeof genreUpsertSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.createGenre(body, user);
   }
 
@@ -115,7 +136,11 @@ export class CatalogAdminController {
   @Audit('catalog.genre.update', { entityType: 'genre', entityIdParam: 'id' })
   @Patch('genres/:id')
   @ApiZodBody(genrePatchSchema)
-  patchGenre(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(genrePatchSchema) body: z.infer<typeof genrePatchSchema>, @CurrentUser() user: AuthUser) {
+  patchGenre(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(genrePatchSchema) body: z.infer<typeof genrePatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.patchGenre(id, body, user);
   }
 
@@ -132,7 +157,10 @@ export class CatalogAdminController {
   @Audit('catalog.video.create', { entityType: 'video' })
   @Post('videos')
   @ApiZodBody(videoCreateSchema)
-  createVideo(@ZodBody(videoCreateSchema) body: z.infer<typeof videoCreateSchema>, @CurrentUser() user: AuthUser) {
+  createVideo(
+    @ZodBody(videoCreateSchema) body: z.infer<typeof videoCreateSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.createVideo(body, user);
   }
 
@@ -141,7 +169,11 @@ export class CatalogAdminController {
   @Audit('catalog.video.update', { entityType: 'video', entityIdParam: 'id' })
   @Patch('videos/:id')
   @ApiZodBody(videoPatchSchema)
-  patchVideo(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(videoPatchSchema) body: z.infer<typeof videoPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchVideo(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(videoPatchSchema) body: z.infer<typeof videoPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.patchVideo(id, body, user);
   }
 
@@ -157,7 +189,10 @@ export class CatalogAdminController {
   @Audit('catalog.ringtone.create', { entityType: 'ringtone' })
   @Post('ringtones')
   @ApiZodBody(ringtoneCreateSchema)
-  createRingtone(@ZodBody(ringtoneCreateSchema) body: z.infer<typeof ringtoneCreateSchema>, @CurrentUser() user: AuthUser) {
+  createRingtone(
+    @ZodBody(ringtoneCreateSchema) body: z.infer<typeof ringtoneCreateSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.createRingtone(body, user);
   }
 
@@ -166,7 +201,11 @@ export class CatalogAdminController {
   @Audit('catalog.ringtone.update', { entityType: 'ringtone', entityIdParam: 'id' })
   @Patch('ringtones/:id')
   @ApiZodBody(ringtonePatchSchema)
-  patchRingtone(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(ringtonePatchSchema) body: z.infer<typeof ringtonePatchSchema>, @CurrentUser() user: AuthUser) {
+  patchRingtone(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(ringtonePatchSchema) body: z.infer<typeof ringtonePatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.catalog.patchRingtone(id, body, user);
   }
 
@@ -209,7 +248,11 @@ export class CatalogAdminController {
   @Post('duplicates/:id/merge')
   @HttpCode(200)
   @ApiZodBody(duplicateMergeSchema)
-  mergeDuplicate(@PairParam() id: string, @ZodBody(duplicateMergeSchema) body: z.infer<typeof duplicateMergeSchema>, @CurrentUser() user: AuthUser) {
+  mergeDuplicate(
+    @PairParam() id: string,
+    @ZodBody(duplicateMergeSchema) body: z.infer<typeof duplicateMergeSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.ops.mergeDuplicate(id, body.primary, user);
   }
 
@@ -219,7 +262,10 @@ export class CatalogAdminController {
   @Post('merge')
   @HttpCode(200)
   @ApiZodBody(mergeRequestSchema)
-  merge(@ZodBody(mergeRequestSchema) body: z.infer<typeof mergeRequestSchema>, @CurrentUser() user: AuthUser) {
+  merge(
+    @ZodBody(mergeRequestSchema) body: z.infer<typeof mergeRequestSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.ops.merge(body, user);
   }
 
@@ -229,7 +275,10 @@ export class CatalogAdminController {
   @Post('import')
   @HttpCode(200)
   @ApiZodBody(bulkImportRequestSchema)
-  importCsv(@ZodBody(bulkImportRequestSchema) body: z.infer<typeof bulkImportRequestSchema>, @CurrentUser() user: AuthUser) {
+  importCsv(
+    @ZodBody(bulkImportRequestSchema) body: z.infer<typeof bulkImportRequestSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.ops.importCsv(body, user);
   }
 

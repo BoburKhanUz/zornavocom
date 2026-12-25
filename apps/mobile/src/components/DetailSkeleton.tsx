@@ -41,7 +41,12 @@ export function DetailError({ error, onRetry }: { error: unknown; onRetry: () =>
   const { t } = useTranslation();
   return (
     <View style={[styles.root, { paddingTop: insets.top + 4 }]}>
-      <IconButton icon="chevron-back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={styles.back} />
+      <IconButton
+        icon="chevron-back"
+        label={t('common.back')}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        style={styles.back}
+      />
       <ErrorState error={error} onRetry={onRetry} />
     </View>
   );

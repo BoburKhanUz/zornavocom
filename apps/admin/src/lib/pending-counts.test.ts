@@ -13,7 +13,12 @@ describe('navbat sonlari: menyu belgisi va dashboard kartasi bir manbadan (W21)'
   });
 
   it('mock dashboard pending = mock navbatlardagi haqiqiy son (avval 0, menyuda qattiq 14)', async () => {
-    const data: Record<string, unknown[]> = { moderation: moderationQueue, approvals, tickets: [], fraud: [] };
+    const data: Record<string, unknown[]> = {
+      moderation: moderationQueue,
+      approvals,
+      tickets: [],
+      fraud: [],
+    };
     const p = await mockPendingCounts({ list: async (k: never) => data[k as string] ?? [] });
     expect(p.moderation).toBe(moderationQueue.length);
     expect(p.moderation).toBeGreaterThan(0);

@@ -25,7 +25,12 @@ export function createWebEngine(): PlayerEngine {
     audio.addEventListener('timeupdate', () => {
       const a = audio!;
       const buffered = a.buffered.length ? a.buffered.end(a.buffered.length - 1) : 0;
-      emit({ type: 'progress', position: a.currentTime, duration: Number.isFinite(a.duration) ? a.duration : 0, buffered });
+      emit({
+        type: 'progress',
+        position: a.currentTime,
+        duration: Number.isFinite(a.duration) ? a.duration : 0,
+        buffered,
+      });
     });
     audio.addEventListener('ended', () => {
       if (repeat === 'one') {
@@ -60,17 +65,31 @@ export function createWebEngine(): PlayerEngine {
   return {
     async setup() {
       if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
-        navigator.mediaSession.setActionHandler('play', () => emit({ type: 'remote', action: 'play' }));
-        navigator.mediaSession.setActionHandler('pause', () => emit({ type: 'remote', action: 'pause' }));
-        navigator.mediaSession.setActionHandler('nexttrack', () => emit({ type: 'remote', action: 'next' }));
-        navigator.mediaSession.setActionHandler('previoustrack', () => emit({ type: 'remote', action: 'previous' }));
+        navigator.mediaSession.setActionHandler('play', () =>
+          emit({ type: 'remote', action: 'play' }),
+        );
+        navigator.mediaSession.setActionHandler('pause', () =>
+          emit({ type: 'remote', action: 'pause' }),
+        );
+        navigator.mediaSession.setActionHandler('nexttrack', () =>
+          emit({ type: 'remote', action: 'next' }),
+        );
+        navigator.mediaSession.setActionHandler('previoustrack', () =>
+          emit({ type: 'remote', action: 'previous' }),
+        );
       }
     },
     async setRemoteControls(c) {
       // Reklama vaqtida klaviatura/qulf ekranidagi "keyingi"/"oldingi" tugmalari yashiriladi (null — handler yo'q).
       if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
-      navigator.mediaSession.setActionHandler('nexttrack', c.next ? () => emit({ type: 'remote', action: 'next' }) : null);
-      navigator.mediaSession.setActionHandler('previoustrack', c.previous ? () => emit({ type: 'remote', action: 'previous' }) : null);
+      navigator.mediaSession.setActionHandler(
+        'nexttrack',
+        c.next ? () => emit({ type: 'remote', action: 'next' }) : null,
+      );
+      navigator.mediaSession.setActionHandler(
+        'previoustrack',
+        c.previous ? () => emit({ type: 'remote', action: 'previous' }) : null,
+      );
     },
     async setQueue(tracks, startIndex, autoplay) {
       queue = [...tracks];
@@ -108,7 +127,9 @@ export function createWebEngine(): PlayerEngine {
       load(i, !el().paused);
     },
     async play() {
-      await el().play().catch(() => undefined);
+      await el()
+        .play()
+        .catch(() => undefined);
     },
     async pause() {
       el().pause();
@@ -121,7 +142,8 @@ export function createWebEngine(): PlayerEngine {
     },
     async setNormalize(enabled) {
       normalize = enabled;
-      if (audio && queue[index]) audio.volume = normalizationVolume(queue[index]!.gainDb, normalize);
+      if (audio && queue[index])
+        audio.volume = normalizationVolume(queue[index]!.gainDb, normalize);
     },
     async reset() {
       queue = [];

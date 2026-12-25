@@ -225,10 +225,24 @@ function EditableTracks({ playlist }: { playlist: PlaylistDetail }) {
   );
 }
 
-function FollowPlaylistButton({ playlist, queryKey }: { playlist: PlaylistDetail; queryKey: readonly unknown[] }) {
+function FollowPlaylistButton({
+  playlist,
+  queryKey,
+}: {
+  playlist: PlaylistDetail;
+  queryKey: readonly unknown[];
+}) {
   const t = useTranslations('social');
   const { followed, toggle, pending } = useFollowPlaylist(playlist, queryKey);
-  return <ToggleChip active={followed} onClick={toggle} busy={pending} label={t('follow')} activeLabel={t('following')} />;
+  return (
+    <ToggleChip
+      active={followed}
+      onClick={toggle}
+      busy={pending}
+      label={t('follow')}
+      activeLabel={t('following')}
+    />
+  );
 }
 
 /** `shareToken` berilsa — maxfiy havola orqali (`/playlist/shared/:token`) ochiladi. */
@@ -283,12 +297,21 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
         color={color}
         coverUrl={data.coverUrl}
         title={data.title}
-        label={shareToken ? t('social.sharedPlaylist') : data.editorial ? t('playlist.editorial') : t('playlist.label')}
+        label={
+          shareToken
+            ? t('social.sharedPlaylist')
+            : data.editorial
+              ? t('playlist.editorial')
+              : t('playlist.label')
+        }
         description={data.description}
         meta={
           <>
             {data.owner && !data.editorial ? (
-              <Link href={`/user/${data.owner.id}`} className="font-bold text-white hover:underline">
+              <Link
+                href={`/user/${data.owner.id}`}
+                className="font-bold text-white hover:underline"
+              >
                 {data.owner.displayName}
               </Link>
             ) : (
@@ -351,7 +374,9 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
         >
           <Shuffle className="size-6" aria-hidden />
         </IconButton>
-        {!own && (data.editorial || data.isPublic) && <FollowPlaylistButton playlist={data} queryKey={queryKey} />}
+        {!own && (data.editorial || data.isPublic) && (
+          <FollowPlaylistButton playlist={data} queryKey={queryKey} />
+        )}
         <ShareButton
           target={{ type: 'playlist', id: pid, title: data.title }}
           shareToken={own && !data.isPublic ? data.shareToken : null}
@@ -367,7 +392,9 @@ export function PlaylistView({ id, shareToken }: { id: string; shareToken?: stri
             <Pencil className="size-5" aria-hidden />
           </IconButton>
         ) : (
-          !data.editorial && <ReportButton targetType="playlist" targetId={data.id} className="ml-auto" />
+          !data.editorial && (
+            <ReportButton targetType="playlist" targetId={data.id} className="ml-auto" />
+          )
         )}
       </ActionBar>
       {own && (

@@ -1,7 +1,15 @@
 'use client';
 import { useCallback } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { Badge, Card, CardBody, CardHeader, PageHeader, RecoveryCodesCard, useStepUp } from '@zornavo/panel-ui';
+import {
+  Badge,
+  Card,
+  CardBody,
+  CardHeader,
+  PageHeader,
+  RecoveryCodesCard,
+  useStepUp,
+} from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { getApi } from '@/lib/api';
 import { useSession } from '@/components/session';
@@ -16,15 +24,26 @@ export default function AccountSecurityPage() {
   const api = getApi();
   const stepUp = useStepUp();
   const load = useCallback(() => api.recoveryStatus(), [api]);
-  const regenerate = useCallback(async () => ((await stepUp('mfa.recovery_codes')) ? api.regenerateRecoveryCodes() : null), [api, stepUp]);
+  const regenerate = useCallback(
+    async () => ((await stepUp('mfa.recovery_codes')) ? api.regenerateRecoveryCodes() : null),
+    [api, stepUp],
+  );
   return (
     <>
       <PageHeader title={t('accountSecurity.title')} description={t('accountSecurity.subtitle')} />
       <Card className="max-w-3xl">
         <CardHeader
-          title={<span className="flex items-center gap-2"><ShieldCheck className="size-5 text-accent" /> {t('accountSecurity.twofa')}</span>}
+          title={
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="size-5 text-accent" /> {t('accountSecurity.twofa')}
+            </span>
+          }
           description={me.email}
-          action={<Badge tone="success" dot>{t('accountSecurity.twofaOn')}</Badge>}
+          action={
+            <Badge tone="success" dot>
+              {t('accountSecurity.twofaOn')}
+            </Badge>
+          }
         />
         <CardBody>
           <RecoveryCodesCard load={load} regenerate={regenerate} product="Admin" locale={locale} />

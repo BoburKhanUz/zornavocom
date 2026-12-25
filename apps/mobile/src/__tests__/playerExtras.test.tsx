@@ -22,32 +22,54 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-const artist = (name: string, avatarUrl: string | null = null): ArtistSummary => ({ id: '00000000-0000-4000-8000-000000000001', name, slug: 'x', avatarUrl, verified: true });
+const artist = (name: string, avatarUrl: string | null = null): ArtistSummary => ({
+  id: '00000000-0000-4000-8000-000000000001',
+  name,
+  slug: 'x',
+  avatarUrl,
+  verified: true,
+});
 
 beforeAll(async () => {
   await i18n.changeLanguage('uz-Latn');
 });
 
-describe('to\'liq pleyer qo\'shimchalari', () => {
-  it('artist rasmi: bosh harflar zaxirasi, i18n yorlig\'i, bosilganda artistga', async () => {
+describe("to'liq pleyer qo'shimchalari", () => {
+  it("artist rasmi: bosh harflar zaxirasi, i18n yorlig'i, bosilganda artistga", async () => {
     expect(artistInitials('Sherali Joʻrayev')).toBe('SJ');
     expect(artistInitials('  konsta ')).toBe('K');
     expect(artistInitials('Ozoda Nur Saidova')).toBe('OS');
     const onPress = jest.fn();
-    await render(<ArtistAvatar artists={[artist('Yulduz Usmonova'), artist('Konsta')]} coverUrl={null} onPress={onPress} />);
+    await render(
+      <ArtistAvatar
+        artists={[artist('Yulduz Usmonova'), artist('Konsta')]}
+        coverUrl={null}
+        onPress={onPress}
+      />,
+    );
     expect(screen.getByTestId('player-artist-initials')).toHaveTextContent('YU');
     const btn = screen.getByLabelText('Sanʼatkor: Yulduz Usmonova');
     await fireEvent.press(btn);
     expect(onPress).toHaveBeenCalledTimes(1);
     // Rasm bor — bosh harflar ko'rsatilmaydi; ijrochi yo'q — hech narsa.
-    await render(<ArtistAvatar artists={[artist('Rayhon', 'https://cdn.example/a.jpg')]} coverUrl={null} onPress={onPress} />);
+    await render(
+      <ArtistAvatar
+        artists={[artist('Rayhon', 'https://cdn.example/a.jpg')]}
+        coverUrl={null}
+        onPress={onPress}
+      />,
+    );
     expect(screen.queryByTestId('player-artist-initials')).toBeNull();
-    expect((await render(<ArtistAvatar artists={[]} coverUrl={null} onPress={onPress} />)).toJSON()).toBeNull();
+    expect(
+      (await render(<ArtistAvatar artists={[]} coverUrl={null} onPress={onPress} />)).toJSON(),
+    ).toBeNull();
   });
 
-  it('qo\'shiq matni tugmasi: matn yo\'q — o\'chiq; bayroq o\'chiq — yashirin', async () => {
+  it("qo'shiq matni tugmasi: matn yo'q — o'chiq; bayroq o'chiq — yashirin", async () => {
     const onPress = jest.fn();
-    const { rerender } = await render(<LyricsButton enabled hasLyrics={false} color="#fff" onPress={onPress} />);
+    const { rerender } = await render(
+      <LyricsButton enabled hasLyrics={false} color="#fff" onPress={onPress} />,
+    );
     const off = screen.getByLabelText('Bu trekda qoʻshiq matni yoʻq');
     expect(off).toBeDisabled();
     await fireEvent.press(off);
@@ -59,8 +81,15 @@ describe('to\'liq pleyer qo\'shimchalari', () => {
     expect(screen.queryByTestId('player-lyrics')).toBeNull();
   });
 
-  it('yuklab olish holatlari: yashirin / bo\'sh / yuklanmoqda / yuklangan / Premium qulfi', () => {
-    const base = { supported: true, authed: true, flagOn: true, downloaded: false, busy: false, allowed: true };
+  it("yuklab olish holatlari: yashirin / bo'sh / yuklanmoqda / yuklangan / Premium qulfi", () => {
+    const base = {
+      supported: true,
+      authed: true,
+      flagOn: true,
+      downloaded: false,
+      busy: false,
+      allowed: true,
+    };
     expect(downloadButtonState(base)).toBe('idle');
     expect(downloadButtonState({ ...base, busy: true })).toBe('downloading');
     expect(downloadButtonState({ ...base, downloaded: true })).toBe('downloaded');
@@ -74,7 +103,9 @@ describe('to\'liq pleyer qo\'shimchalari', () => {
   });
 
   it('progress: bosqich → ulush, halqa burchaklari', () => {
-    expect(downloadFraction({ phase: 'licensing' })).toBeLessThan(downloadFraction({ phase: 'segments', done: 0, total: 4 }));
+    expect(downloadFraction({ phase: 'licensing' })).toBeLessThan(
+      downloadFraction({ phase: 'segments', done: 0, total: 4 }),
+    );
     expect(downloadFraction({ phase: 'segments', done: 2, total: 4 })).toBeCloseTo(0.51);
     expect(downloadFraction({ phase: 'done' })).toBe(1);
     expect(downloadFraction({ phase: 'failed' })).toBe(0);
@@ -95,7 +126,15 @@ describe('to\'liq pleyer qo\'shimchalari', () => {
 
   it('i18n: yangi kalitlar 4 tilda', () => {
     for (const lng of ['uz-Latn', 'uz-Cyrl', 'ru', 'en']) {
-      for (const k of ['artistAvatar', 'noLyricsShort', 'download', 'downloading', 'downloaded', 'downloadPremium']) expect(i18n.exists(`player.${k}`, { lng })).toBe(true);
+      for (const k of [
+        'artistAvatar',
+        'noLyricsShort',
+        'download',
+        'downloading',
+        'downloaded',
+        'downloadPremium',
+      ])
+        expect(i18n.exists(`player.${k}`, { lng })).toBe(true);
     }
   });
 });

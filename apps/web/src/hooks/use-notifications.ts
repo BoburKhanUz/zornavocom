@@ -38,7 +38,11 @@ export function useNotificationsList(filter: 'all' | 'unread') {
   return useInfiniteQuery({
     queryKey: qk.notifications(filter),
     queryFn: ({ pageParam }) =>
-      api.notifications.list({ cursor: pageParam, limit: PAGE_SIZE, unreadOnly: filter === 'unread' }),
+      api.notifications.list({
+        cursor: pageParam,
+        limit: PAGE_SIZE,
+        unreadOnly: filter === 'unread',
+      }),
     initialPageParam: null as string | null,
     getNextPageParam: (last: Page) => last.nextCursor,
     enabled: authed,
@@ -82,7 +86,9 @@ export function useNotificationActions() {
   const markRead = useMutation({
     mutationFn: (ids: string[]) => api.notifications.markRead(ids),
     onMutate: (ids) =>
-      patchLists(qc, (n) => (ids.includes(n.id) ? { ...n, read: true, readAt: n.readAt ?? now() } : n)),
+      patchLists(qc, (n) =>
+        ids.includes(n.id) ? { ...n, read: true, readAt: n.readAt ?? now() } : n,
+      ),
     onSuccess: (r) => setUnread(r.unread),
     onError,
   });
@@ -125,7 +131,9 @@ export function useUpdateNotificationPreference() {
       await qc.cancelQueries({ queryKey: qk.notificationPrefs });
       const prev = qc.getQueryData<NotificationPreferenceItem[]>(qk.notificationPrefs);
       qc.setQueryData<NotificationPreferenceItem[]>(qk.notificationPrefs, (items) =>
-        items?.map((p) => (p.type === item.type && p.channel === item.channel ? { ...p, enabled: item.enabled } : p)),
+        items?.map((p) =>
+          p.type === item.type && p.channel === item.channel ? { ...p, enabled: item.enabled } : p,
+        ),
       );
       return { prev };
     },

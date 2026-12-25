@@ -25,17 +25,38 @@ function arrival(share, exec) {
   const maxVUs = Math.max(10, Math.round(MAX_VUS * share));
   switch (PROFILE) {
     case 'smoke':
-      return { executor: 'constant-arrival-rate', exec, rate: Math.max(1, Math.round(20 * share)), timeUnit: '1s', duration: DURATION || '20s', preAllocatedVUs: 5, maxVUs: 20 };
+      return {
+        executor: 'constant-arrival-rate',
+        exec,
+        rate: Math.max(1, Math.round(20 * share)),
+        timeUnit: '1s',
+        duration: DURATION || '20s',
+        preAllocatedVUs: 5,
+        maxVUs: 20,
+      };
     case 'stress':
       // Sinish nuqtasini topish: 0 → RATE*2 gacha bosqichma-bosqich.
       return {
-        executor: 'ramping-arrival-rate', exec, startRate: Math.round(rate * 0.1), timeUnit: '1s', preAllocatedVUs: vus, maxVUs,
-        stages: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((m) => ({ target: Math.round(rate * m), duration: __ENV.STEP || '30s' })),
+        executor: 'ramping-arrival-rate',
+        exec,
+        startRate: Math.round(rate * 0.1),
+        timeUnit: '1s',
+        preAllocatedVUs: vus,
+        maxVUs,
+        stages: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((m) => ({
+          target: Math.round(rate * m),
+          duration: __ENV.STEP || '30s',
+        })),
       };
     case 'spike':
       // Odatiy yuk → 3x sakrash (masalan, mashhur reliz e'loni) → qaytish.
       return {
-        executor: 'ramping-arrival-rate', exec, startRate: Math.round(rate * 0.3), timeUnit: '1s', preAllocatedVUs: vus, maxVUs,
+        executor: 'ramping-arrival-rate',
+        exec,
+        startRate: Math.round(rate * 0.3),
+        timeUnit: '1s',
+        preAllocatedVUs: vus,
+        maxVUs,
         stages: [
           { target: Math.round(rate * 0.3), duration: '30s' },
           { target: Math.round(rate * 1.0), duration: '10s' },
@@ -45,10 +66,26 @@ function arrival(share, exec) {
         ],
       };
     case 'soak':
-      return { executor: 'constant-arrival-rate', exec, rate, timeUnit: '1s', duration: DURATION || '30m', preAllocatedVUs: vus, maxVUs };
+      return {
+        executor: 'constant-arrival-rate',
+        exec,
+        rate,
+        timeUnit: '1s',
+        duration: DURATION || '30m',
+        preAllocatedVUs: vus,
+        maxVUs,
+      };
     case 'load':
     default:
-      return { executor: 'constant-arrival-rate', exec, rate, timeUnit: '1s', duration: DURATION || '2m', preAllocatedVUs: vus, maxVUs };
+      return {
+        executor: 'constant-arrival-rate',
+        exec,
+        rate,
+        timeUnit: '1s',
+        duration: DURATION || '2m',
+        preAllocatedVUs: vus,
+        maxVUs,
+      };
   }
 }
 

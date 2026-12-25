@@ -3,7 +3,25 @@ import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { cn } from '../lib/cn';
 
 /** 6 xonali kod kiritish: avtomatik keyingi katakka o'tish, nusxa qo'yish, SMS autofill. */
-export function OtpInput({ value, onChange, length = 6, autoFocus, invalid, label, disabled, onComplete }: { value: string; onChange: (v: string) => void; length?: number; autoFocus?: boolean; invalid?: boolean; label: string; disabled?: boolean; onComplete?: (v: string) => void }) {
+export function OtpInput({
+  value,
+  onChange,
+  length = 6,
+  autoFocus,
+  invalid,
+  label,
+  disabled,
+  onComplete,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  length?: number;
+  autoFocus?: boolean;
+  invalid?: boolean;
+  label: string;
+  disabled?: boolean;
+  onComplete?: (v: string) => void;
+}) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? '');
   const set = (next: string) => {

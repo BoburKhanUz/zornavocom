@@ -1,4 +1,11 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
 import type { ClientNotification, NotificationPreferenceItem } from '@zornavo/shared';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
@@ -19,7 +26,13 @@ type Page = { items: ClientNotification[]; nextCursor: string | null };
 /** O'qilmaganlar soni: 60 soniyada bir va ilova oldingi planga qaytganda yangilanadi. */
 export function useUnreadCount() {
   const authed = useAuth((s) => s.status === 'authed');
-  const q = useQuery({ queryKey: NOTIF_KEYS.unread, queryFn: api.notifications.unreadCount, enabled: authed, refetchInterval: UNREAD_POLL_MS, staleTime: 15_000 });
+  const q = useQuery({
+    queryKey: NOTIF_KEYS.unread,
+    queryFn: api.notifications.unreadCount,
+    enabled: authed,
+    refetchInterval: UNREAD_POLL_MS,
+    staleTime: 15_000,
+  });
   const { refetch } = q;
   useEffect(() => {
     if (!authed) return;
@@ -35,7 +48,8 @@ export function useNotificationsList(filter: 'all' | 'unread') {
   const authed = useAuth((s) => s.status === 'authed');
   return useInfiniteQuery({
     queryKey: NOTIF_KEYS.list(filter),
-    queryFn: ({ pageParam }) => api.notifications.list({ cursor: pageParam, unreadOnly: filter === 'unread', limit: 20 }),
+    queryFn: ({ pageParam }) =>
+      api.notifications.list({ cursor: pageParam, unreadOnly: filter === 'unread', limit: 20 }),
     initialPageParam: null as string | null,
     getNextPageParam: (last: Page) => last.nextCursor,
     enabled: authed,
@@ -43,10 +57,24 @@ export function useNotificationsList(filter: 'all' | 'unread') {
 }
 
 /** Keshdagi sahifalarda elementni optimistik yangilash (null — olib tashlash). */
-export function patchNotificationLists(qc: QueryClient, fn: (n: ClientNotification) => ClientNotification | null) {
+export function patchNotificationLists(
+  qc: QueryClient,
+  fn: (n: ClientNotification) => ClientNotification | null,
+) {
   for (const filter of ['all', 'unread'] as const) {
     qc.setQueryData<InfiniteData<Page, string | null>>(NOTIF_KEYS.list(filter), (data) =>
-      data ? { ...data, pages: data.pages.map((p) => ({ ...p, items: p.items.flatMap((n) => { const r = fn(n); return r ? [r] : []; }) })) } : data,
+      data
+        ? {
+            ...data,
+            pages: data.pages.map((p) => ({
+              ...p,
+              items: p.items.flatMap((n) => {
+                const r = fn(n);
+                return r ? [r] : [];
+              }),
+            })),
+          }
+        : data,
     );
   }
 }
@@ -61,13 +89,17 @@ export function useNotificationActions() {
   const now = () => new Date().toISOString();
   const markRead = useMutation({
     mutationFn: (ids: string[]) => api.notifications.markRead(ids),
-    onMutate: (ids) => patchNotificationLists(qc, (n) => (ids.includes(n.id) ? { ...n, read: true, readAt: n.readAt ?? now() } : n)),
+    onMutate: (ids) =>
+      patchNotificationLists(qc, (n) =>
+        ids.includes(n.id) ? { ...n, read: true, readAt: n.readAt ?? now() } : n,
+      ),
     onSuccess: (r) => qc.setQueryData(NOTIF_KEYS.unread, r.unread),
     onError,
   });
   const markAllRead = useMutation({
     mutationFn: () => api.notifications.markRead(),
-    onMutate: () => patchNotificationLists(qc, (n) => ({ ...n, read: true, readAt: n.readAt ?? now() })),
+    onMutate: () =>
+      patchNotificationLists(qc, (n) => ({ ...n, read: true, readAt: n.readAt ?? now() })),
     onSuccess: (r) => {
       qc.setQueryData(NOTIF_KEYS.unread, r.unread);
       void qc.invalidateQueries({ queryKey: NOTIF_KEYS.list('unread') });
@@ -78,7 +110,8 @@ export function useNotificationActions() {
     mutationFn: (n: ClientNotification) => api.notifications.remove(n.id),
     onMutate: (target) => {
       patchNotificationLists(qc, (n) => (n.id === target.id ? null : n));
-      if (!target.read && !target.readAt) qc.setQueryData<number>(NOTIF_KEYS.unread, (c) => Math.max(0, (c ?? 1) - 1));
+      if (!target.read && !target.readAt)
+        qc.setQueryData<number>(NOTIF_KEYS.unread, (c) => Math.max(0, (c ?? 1) - 1));
     },
     onSuccess: () => toast({ message: t('inbox.deleted'), tone: 'success' }),
     onError,
@@ -88,7 +121,11 @@ export function useNotificationActions() {
 
 export function useNotificationPreferences() {
   const authed = useAuth((s) => s.status === 'authed');
-  return useQuery({ queryKey: NOTIF_KEYS.prefs, queryFn: api.notifications.preferences, enabled: authed });
+  return useQuery({
+    queryKey: NOTIF_KEYS.prefs,
+    queryFn: api.notifications.preferences,
+    enabled: authed,
+  });
 }
 
 export function useUpdateNotificationPreference() {
@@ -100,7 +137,9 @@ export function useUpdateNotificationPreference() {
       await qc.cancelQueries({ queryKey: NOTIF_KEYS.prefs });
       const prev = qc.getQueryData<NotificationPreferenceItem[]>(NOTIF_KEYS.prefs);
       qc.setQueryData<NotificationPreferenceItem[]>(NOTIF_KEYS.prefs, (items) =>
-        items?.map((p) => (p.type === item.type && p.channel === item.channel ? { ...p, enabled: item.enabled } : p)),
+        items?.map((p) =>
+          p.type === item.type && p.channel === item.channel ? { ...p, enabled: item.enabled } : p,
+        ),
       );
       return { prev };
     },

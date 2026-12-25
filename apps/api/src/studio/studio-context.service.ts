@@ -12,7 +12,14 @@ export class StudioContextService {
   ) {}
 
   /** Kabinet konteksti: artist (va uning barcha leybl a'zoliklari), leybl va rol, oxirgi ariza, 2FA holati. */
-  async context(user: AuthUser): Promise<StudioContextResponse & { artists: { id: string; name: string; role: string }[]; labels: { id: string; name: string; role: string }[] }> {
+  async context(
+    user: AuthUser,
+  ): Promise<
+    StudioContextResponse & {
+      artists: { id: string; name: string; role: string }[];
+      labels: { id: string; name: string; role: string }[];
+    }
+  > {
     const [u, artistMembers, labelMembers, app] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { mfaEnabled: true } }),
       this.prisma.artistMember.findMany({
@@ -38,7 +45,9 @@ export class StudioContextService {
       : [];
     // Bir juftlik uchun eng so'nggi bog'lanish (faol bo'lsa — faol).
     const seen = new Set<string>();
-    const memberships = links.filter((l) => (seen.has(l.labelId) ? false : (seen.add(l.labelId), true)));
+    const memberships = links.filter((l) =>
+      seen.has(l.labelId) ? false : (seen.add(l.labelId), true),
+    );
     const label = labelMembers[0];
     return {
       artist: primary
@@ -52,17 +61,31 @@ export class StudioContextService {
               labelVerified: Boolean(l.label.verifiedAt),
               status: l.status,
               joinedAt: l.startedAt.toISOString(),
-              permissions: { canUpload: l.canUpload, canEditProfile: l.canEditProfile, canViewRevenue: l.canViewRevenue },
+              permissions: {
+                canUpload: l.canUpload,
+                canEditProfile: l.canEditProfile,
+                canViewRevenue: l.canViewRevenue,
+              },
             })),
           }
         : null,
-      label: label ? { id: label.label.id, name: label.label.name, role: label.role, verified: Boolean(label.label.verifiedAt) } : null,
+      label: label
+        ? {
+            id: label.label.id,
+            name: label.label.name,
+            role: label.role,
+            verified: Boolean(label.label.verifiedAt),
+          }
+        : null,
       application: app
         ? {
             kind: app.kind,
             status: app.status,
             submittedAt: app.submittedAt?.toISOString() ?? null,
-            rejectionReason: app.status === 'rejected' || app.status === 'needs_changes' ? (app.decisionNote ?? null) : null,
+            rejectionReason:
+              app.status === 'rejected' || app.status === 'needs_changes'
+                ? (app.decisionNote ?? null)
+                : null,
           }
         : null,
       totpEnabled: u.mfaEnabled,
@@ -72,21 +95,37 @@ export class StudioContextService {
   }
 
   async genres() {
-    const rows = await this.prisma.genre.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }], select: { id: true, slug: true, nameI18n: true } });
+    const rows = await this.prisma.genre.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }],
+      select: { id: true, slug: true, nameI18n: true },
+    });
     return rows.map((g) => {
       const n = (g.nameI18n ?? {}) as Record<string, string>;
       const uz = n['uz-Latn'] ?? g.slug;
-      return { id: g.id, slug: g.slug, names: { 'uz-Latn': uz, 'uz-Cyrl': n['uz-Cyrl'] ?? uz, ru: n.ru ?? uz, en: n.en ?? uz } };
+      return {
+        id: g.id,
+        slug: g.slug,
+        names: { 'uz-Latn': uz, 'uz-Cyrl': n['uz-Cyrl'] ?? uz, ru: n.ru ?? uz, en: n.en ?? uz },
+      };
     });
   }
 
   /** Trek kayfiyat teglari uchun ro'yxat (oqim: wizard trek qadamida ixtiyoriy tanlov). */
   async moods() {
-    const rows = await this.prisma.mood.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }], select: { id: true, slug: true, nameI18n: true } });
+    const rows = await this.prisma.mood.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }],
+      select: { id: true, slug: true, nameI18n: true },
+    });
     return rows.map((m) => {
       const n = (m.nameI18n ?? {}) as Record<string, string>;
       const uz = n['uz-Latn'] ?? m.slug;
-      return { id: m.id, slug: m.slug, names: { 'uz-Latn': uz, 'uz-Cyrl': n['uz-Cyrl'] ?? uz, ru: n.ru ?? uz, en: n.en ?? uz } };
+      return {
+        id: m.id,
+        slug: m.slug,
+        names: { 'uz-Latn': uz, 'uz-Cyrl': n['uz-Cyrl'] ?? uz, ru: n.ru ?? uz, en: n.en ?? uz },
+      };
     });
   }
 }

@@ -31,7 +31,9 @@ export default function CollectionScreen() {
   const authed = useAuth((s) => s.status === 'authed');
   const followed = useFollowedPlaylists();
   const follow = useFollowPlaylist(id);
-  const isFollowed = follow.isPending ? Boolean(follow.variables) : (followed.data?.some((p) => p.id === id) ?? q.data?.followed ?? false);
+  const isFollowed = follow.isPending
+    ? Boolean(follow.variables)
+    : (followed.data?.some((p) => p.id === id) ?? q.data?.followed ?? false);
 
   if (q.isPending) return <DetailSkeleton />;
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
@@ -53,7 +55,18 @@ export default function CollectionScreen() {
       }
       actions={
         <>
-          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: c.title, playSource: 'playlist', contextId: c.id, shuffle: true })} />
+          <IconButton
+            icon="shuffle"
+            label={t('common.shufflePlay')}
+            onPress={() =>
+              void playTracks(tracks, 0, {
+                source: c.title,
+                playSource: 'playlist',
+                contextId: c.id,
+                shuffle: true,
+              })
+            }
+          />
           {c.isPublic && c.owner?.id !== me ? (
             <ToggleChip
               on={isFollowed}
@@ -64,15 +77,38 @@ export default function CollectionScreen() {
               onPress={() => (authed ? follow.mutate(!isFollowed) : router.push('/login'))}
             />
           ) : null}
-          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('playlist', c.id, c.title)} />
+          <IconButton
+            icon="share-outline"
+            label={t('common.share')}
+            color={colors.textSecondary}
+            onPress={() => void shareTarget('playlist', c.id, c.title)}
+          />
           <View style={styles.flex} />
-          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: c.title, playSource: 'playlist', contextId: c.id }))} size={56} />
+          <PlayPauseButton
+            playing={playingHere}
+            onPress={() =>
+              playingHere
+                ? void togglePlay()
+                : void playTracks(tracks, 0, {
+                    source: c.title,
+                    playSource: 'playlist',
+                    contextId: c.id,
+                  })
+            }
+            size={56}
+          />
         </>
       }
     >
       {tracks.length > 0 ? <ShuffleOnlyHint style={styles.shuffleHint} /> : null}
       {tracks.map((tr, i) => (
-        <TrackRow key={tr.id} track={tr} onPress={() => void playTracks(tracks, i, { source: c.title, playSource: 'playlist', contextId: c.id })} />
+        <TrackRow
+          key={tr.id}
+          track={tr}
+          onPress={() =>
+            void playTracks(tracks, i, { source: c.title, playSource: 'playlist', contextId: c.id })
+          }
+        />
       ))}
       {hidden > 0 ? (
         <Text variant="caption" style={styles.note}>

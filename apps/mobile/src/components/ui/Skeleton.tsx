@@ -1,20 +1,52 @@
 import { useEffect } from 'react';
-import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, Easing } from 'react-native-reanimated';
+import {
+  StyleSheet,
+  View,
+  type DimensionValue,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import { colors, radius } from '@/theme';
 
-export function Skeleton({ width, height, round, style }: { width: DimensionValue; height: number; round?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Skeleton({
+  width,
+  height,
+  round,
+  style,
+}: {
+  width: DimensionValue;
+  height: number;
+  round?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
   const reduce = useReducedMotion();
   const v = useSharedValue(0);
   useEffect(() => {
-    if (!reduce) v.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.ease) }), -1, true);
+    if (!reduce)
+      v.value = withRepeat(
+        withTiming(1, { duration: 900, easing: Easing.inOut(Easing.ease) }),
+        -1,
+        true,
+      );
   }, [reduce, v]);
   const anim = useAnimatedStyle(() => ({ opacity: 0.55 + v.value * 0.45 }));
   return (
     <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[{ width, height, borderRadius: round ? 9999 : radius.sm, backgroundColor: colors.skeleton }, anim, style]}
+      style={[
+        { width, height, borderRadius: round ? 9999 : radius.sm, backgroundColor: colors.skeleton },
+        anim,
+        style,
+      ]}
     />
   );
 }

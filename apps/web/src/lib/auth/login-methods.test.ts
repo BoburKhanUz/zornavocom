@@ -5,7 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => {
   process.env.ZORNAVO_MOCKS_COMPILED = 'true';
 });
-import { createMockIdentityApi, makeIdentity, MOCK_TAKEN_EMAIL, MOCK_TAKEN_PHONE, type MockIdentityState } from '../api/mock/identities';
+import {
+  createMockIdentityApi,
+  makeIdentity,
+  MOCK_TAKEN_EMAIL,
+  MOCK_TAKEN_PHONE,
+  type MockIdentityState,
+} from '../api/mock/identities';
 import { MOCK_OTP_CODE } from '../api/mock/seed';
 import { canUnlink, missingProviders, stepUpMethods } from './login-methods';
 
@@ -17,14 +23,14 @@ describe('kirish usullari — UI qoidalari', () => {
   const email = makeIdentity('email', { verified: false });
   const google = makeIdentity('google');
 
-  it('oxirgi tasdiqlangan usulni uzib bo\'lmaydi (tasdiqlanmagan email hisobga olinmaydi)', () => {
+  it("oxirgi tasdiqlangan usulni uzib bo'lmaydi (tasdiqlanmagan email hisobga olinmaydi)", () => {
     expect(canUnlink([phone], phone.id)).toBe(false);
     expect(canUnlink([phone, email], phone.id)).toBe(false);
     expect(canUnlink([phone, email], email.id)).toBe(true);
     expect(canUnlink([phone, google], phone.id)).toBe(true);
   });
 
-  it('bog\'lanmagan usullar: telefon/email doim, ijtimoiylar faqat sozlangan bo\'lsa', () => {
+  it("bog'lanmagan usullar: telefon/email doim, ijtimoiylar faqat sozlangan bo'lsa", () => {
     expect(missingProviders([phone], all)).toEqual(['email', 'google', 'apple', 'telegram']);
     expect(missingProviders([phone], none)).toEqual(['email']);
     expect(missingProviders([phone, email, google], all)).toEqual(['apple', 'telegram']);
@@ -33,7 +39,10 @@ describe('kirish usullari — UI qoidalari', () => {
   it('step-up usullari tasdiqlangan identifikatorlardan; 2FA talab qilinsa — faqat TOTP', () => {
     expect(stepUpMethods([phone, email, google], all, false)).toEqual(['sms', 'google']);
     expect(stepUpMethods([google], none, false)).toEqual([]);
-    expect(stepUpMethods([makeIdentity('email'), makeIdentity('telegram')], all, false)).toEqual(['password', 'telegram']);
+    expect(stepUpMethods([makeIdentity('email'), makeIdentity('telegram')], all, false)).toEqual([
+      'password',
+      'telegram',
+    ]);
     expect(stepUpMethods([phone], all, true)).toEqual(['totp']);
   });
 });
@@ -52,7 +61,10 @@ describe('mock kirish usullari API (skrinshot/demo rejim)', () => {
   } as UserMe;
   const setup = () => {
     const state: MockIdentityState = {};
-    return { state, api: createMockIdentityApi({ state, save: () => {}, requireUser: () => user }) };
+    return {
+      state,
+      api: createMockIdentityApi({ state, save: () => {}, requireUser: () => user }),
+    };
   };
   const code = (e: () => unknown) => {
     try {
@@ -63,19 +75,21 @@ describe('mock kirish usullari API (skrinshot/demo rejim)', () => {
     return null;
   };
 
-  it('foydalanuvchidan boshlang\'ich ro\'yxat; step-up\'siz bog\'lash rad', () => {
+  it("foydalanuvchidan boshlang'ich ro'yxat; step-up'siz bog'lash rad", () => {
     const { api } = setup();
     expect(api.identities().map((i: IdentityInfo) => i.provider)).toEqual(['phone']);
     expect(code(() => api.linkGoogle())).toBe('STEP_UP_REQUIRED');
     expect(code(() => api.stepUp({ method: 'sms', code: '000000' }))).toBe('OTP_INVALID');
   });
 
-  it('bog\'lash, takroriy provayder, band qiymat, tasdiqlanmagan email va uzish qoidalari', () => {
+  it("bog'lash, takroriy provayder, band qiymat, tasdiqlanmagan email va uzish qoidalari", () => {
     const { api } = setup();
     api.stepUp({ method: 'sms', code: MOCK_OTP_CODE });
     expect(api.linkGoogle().map((i) => i.provider)).toEqual(['phone', 'google']);
     expect(code(() => api.linkGoogle())).toBe('PROVIDER_ALREADY_LINKED');
-    expect(code(() => api.linkEmail({ email: MOCK_TAKEN_EMAIL, password: 'Passw0rd!' }))).toBe('IDENTITY_IN_USE');
+    expect(code(() => api.linkEmail({ email: MOCK_TAKEN_EMAIL, password: 'Passw0rd!' }))).toBe(
+      'IDENTITY_IN_USE',
+    );
     const list = api.linkEmail({ email: 'new@zornavo.uz', password: 'Passw0rd!' });
     expect(list.find((i) => i.provider === 'email')?.verified).toBe(false);
     expect(api.linkApple().find((i) => i.provider === 'apple')?.privateRelay).toBe(true);
@@ -88,12 +102,22 @@ describe('mock kirish usullari API (skrinshot/demo rejim)', () => {
     expect(code(() => api.unlinkIdentity('nope'))).toBe('NOT_FOUND');
   });
 
-  it('telefon bog\'lash: noto\'g\'ri kod va band raqam', () => {
+  it("telefon bog'lash: noto'g'ri kod va band raqam", () => {
     const state: MockIdentityState = {};
-    const api = createMockIdentityApi({ state, save: () => {}, requireUser: () => ({ ...user, phone: null, email: 'a@b.uz' }) });
+    const api = createMockIdentityApi({
+      state,
+      save: () => {},
+      requireUser: () => ({ ...user, phone: null, email: 'a@b.uz' }),
+    });
     api.stepUp({ method: 'password', password: 'Passw0rd!' });
-    expect(code(() => api.linkPhoneVerify({ phone: '+998901112233', code: '111111' }))).toBe('OTP_INVALID');
-    expect(code(() => api.linkPhoneVerify({ phone: MOCK_TAKEN_PHONE, code: MOCK_OTP_CODE }))).toBe('IDENTITY_IN_USE');
-    expect(api.linkPhoneVerify({ phone: '+998901112233', code: MOCK_OTP_CODE }).map((i) => i.provider)).toEqual(['email', 'phone']);
+    expect(code(() => api.linkPhoneVerify({ phone: '+998901112233', code: '111111' }))).toBe(
+      'OTP_INVALID',
+    );
+    expect(code(() => api.linkPhoneVerify({ phone: MOCK_TAKEN_PHONE, code: MOCK_OTP_CODE }))).toBe(
+      'IDENTITY_IN_USE',
+    );
+    expect(
+      api.linkPhoneVerify({ phone: '+998901112233', code: MOCK_OTP_CODE }).map((i) => i.provider),
+    ).toEqual(['email', 'phone']);
   });
 });

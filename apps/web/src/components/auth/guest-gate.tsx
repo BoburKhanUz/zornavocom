@@ -21,7 +21,8 @@ export function guestGateState(o: {
   status: 'unknown' | 'authenticated' | 'anonymous';
   pathname: string;
 }): GuestGateState {
-  if (o.guestAccessWeb !== false || isGuestOpenPath(o.pathname) || o.status === 'authenticated') return 'open';
+  if (o.guestAccessWeb !== false || isGuestOpenPath(o.pathname) || o.status === 'authenticated')
+    return 'open';
   return o.status === 'unknown' ? 'checking' : 'redirect';
 }
 
@@ -41,13 +42,24 @@ export function useGuestGate(): GuestGateState {
     staleTime: LISTENER_CONFIG_STALE_MS,
     retry: 1,
   });
-  const state = guestGateState({ guestAccessWeb: data ? guestAccessAllowed(data, 'web') : undefined, status, pathname });
+  const state = guestGateState({
+    guestAccessWeb: data ? guestAccessAllowed(data, 'web') : undefined,
+    status,
+    pathname,
+  });
 
   // Server rejimni yopgan, klient keshi esa eski: API javobi sozlamalarni darhol yangilatadi.
-  useEffect(() => onLoginRequired(() => void qc.invalidateQueries({ queryKey: listenerConfigKeys.settings })), [qc]);
+  useEffect(
+    () =>
+      onLoginRequired(() => void qc.invalidateQueries({ queryKey: listenerConfigKeys.settings })),
+    [qc],
+  );
 
   useEffect(() => {
-    if (state === 'redirect') router.replace(loginPathFor(pathname, typeof window === 'undefined' ? '' : window.location.search));
+    if (state === 'redirect')
+      router.replace(
+        loginPathFor(pathname, typeof window === 'undefined' ? '' : window.location.search),
+      );
   }, [state, pathname, router]);
 
   return state;
@@ -57,7 +69,12 @@ export function useGuestGate(): GuestGateState {
 export function GuestGateScreen() {
   const t = useTranslations('auth');
   return (
-    <div role="status" aria-live="polite" className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center" data-testid="guest-gate">
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center"
+      data-testid="guest-gate"
+    >
       <Logo />
       <Loader2 className="size-6 animate-spin text-accent" aria-hidden />
       <p className="max-w-sm text-sm text-fg-2">{t('loginRequiredRedirecting')}</p>

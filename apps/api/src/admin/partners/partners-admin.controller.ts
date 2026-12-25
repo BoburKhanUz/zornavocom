@@ -1,4 +1,15 @@
-import { Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   adminListQuerySchema,
@@ -15,14 +26,25 @@ import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import { requestMeta } from '../../common/http/request-meta';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PartnersAdminService } from './partners-admin.service';
 
 const appsQuery = adminListQuerySchema.extend({ status: z.enum(['open', 'all']).default('all') });
 const linksQuery = z.object({ labelId: z.string().uuid().optional() });
-const labelPatchSchema = z.object({ status: z.enum(['active', 'suspended']).optional(), verified: z.boolean().optional(), autoApprove: z.boolean().optional() }).strict();
+const labelPatchSchema = z
+  .object({
+    status: z.enum(['active', 'suspended']).optional(),
+    verified: z.boolean().optional(),
+    autoApprove: z.boolean().optional(),
+  })
+  .strict();
 type B<T extends z.ZodTypeAny> = z.infer<T>;
 const Uuid = (name: string) => Param(name, new ParseUUIDPipe());
 
@@ -55,7 +77,11 @@ export class PartnersAdminController {
   @StepUp(600)
   @Get('partners/applications/:id/documents/:assetId')
   @Header('Cache-Control', 'no-store')
-  document(@Uuid('id') id: string, @Uuid('assetId') assetId: string, @CurrentUser() user: AuthUser) {
+  document(
+    @Uuid('id') id: string,
+    @Uuid('assetId') assetId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.documentUrl(id, assetId, user);
   }
 
@@ -64,7 +90,11 @@ export class PartnersAdminController {
   @Post('partners/applications/:id/decision')
   @HttpCode(200)
   @ApiZodBody(applicationDecisionSchema)
-  decideApplication(@Uuid('id') id: string, @ZodBody(applicationDecisionSchema) body: B<typeof applicationDecisionSchema>, @CurrentUser() user: AuthUser) {
+  decideApplication(
+    @Uuid('id') id: string,
+    @ZodBody(applicationDecisionSchema) body: B<typeof applicationDecisionSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.decideApplication(id, body, user);
   }
 
@@ -80,7 +110,11 @@ export class PartnersAdminController {
   @Post('partners/claims/:id/decision')
   @HttpCode(200)
   @ApiZodBody(claimDecisionSchema)
-  decideClaim(@Uuid('id') id: string, @ZodBody(claimDecisionSchema) body: B<typeof claimDecisionSchema>, @CurrentUser() user: AuthUser) {
+  decideClaim(
+    @Uuid('id') id: string,
+    @ZodBody(claimDecisionSchema) body: B<typeof claimDecisionSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.decideClaim(id, body, user);
   }
 
@@ -95,7 +129,11 @@ export class PartnersAdminController {
   @StepUp(1800)
   @Patch('partners/labels/:id')
   @ApiZodBody(labelPatchSchema)
-  patchLabel(@Uuid('id') id: string, @ZodBody(labelPatchSchema) body: B<typeof labelPatchSchema>, @CurrentUser() user: AuthUser) {
+  patchLabel(
+    @Uuid('id') id: string,
+    @ZodBody(labelPatchSchema) body: B<typeof labelPatchSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.patchLabel(id, body, user);
   }
 
@@ -110,7 +148,10 @@ export class PartnersAdminController {
   @StepUp(1800)
   @Post('partners/label-artists')
   @ApiZodBody(labelArtistLinkSchema)
-  link(@ZodBody(labelArtistLinkSchema) body: B<typeof labelArtistLinkSchema>, @CurrentUser() user: AuthUser) {
+  link(
+    @ZodBody(labelArtistLinkSchema) body: B<typeof labelArtistLinkSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.link(body, user);
   }
 
@@ -119,7 +160,11 @@ export class PartnersAdminController {
   @Delete('partners/label-artists/:id')
   @HttpCode(204)
   @ApiZodBody(labelArtistUnlinkSchema)
-  unlink(@Uuid('id') id: string, @ZodBody(labelArtistUnlinkSchema) body: B<typeof labelArtistUnlinkSchema>, @CurrentUser() user: AuthUser) {
+  unlink(
+    @Uuid('id') id: string,
+    @ZodBody(labelArtistUnlinkSchema) body: B<typeof labelArtistUnlinkSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.unlink(id, body.reason, user);
   }
 
@@ -135,7 +180,10 @@ export class PartnersAdminController {
   @StepUp(1800)
   @Post('contracts/templates')
   @ApiZodBody(contractTemplateCreateSchema)
-  createTemplate(@ZodBody(contractTemplateCreateSchema) body: B<typeof contractTemplateCreateSchema>, @CurrentUser() user: AuthUser) {
+  createTemplate(
+    @ZodBody(contractTemplateCreateSchema) body: B<typeof contractTemplateCreateSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.createTemplate(body, user);
   }
 
@@ -145,7 +193,11 @@ export class PartnersAdminController {
   @Post('contracts/templates/:id/draft')
   @HttpCode(200)
   @ApiZodBody(contractVersionDraftSchema)
-  saveDraft(@Uuid('id') id: string, @ZodBody(contractVersionDraftSchema) body: B<typeof contractVersionDraftSchema>, @CurrentUser() user: AuthUser) {
+  saveDraft(
+    @Uuid('id') id: string,
+    @ZodBody(contractVersionDraftSchema) body: B<typeof contractVersionDraftSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.saveDraft(id, body, user);
   }
 
@@ -155,7 +207,11 @@ export class PartnersAdminController {
   @Post('contracts/versions/:id/publish')
   @HttpCode(200)
   @ApiZodBody(contractPublishSchema)
-  publish(@Uuid('id') id: string, @ZodBody(contractPublishSchema) body: B<typeof contractPublishSchema>, @CurrentUser() user: AuthUser) {
+  publish(
+    @Uuid('id') id: string,
+    @ZodBody(contractPublishSchema) body: B<typeof contractPublishSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.publishVersion(id, body.effectiveAt, user);
   }
 
@@ -171,7 +227,11 @@ export class PartnersAdminController {
   @Post('contracts/signatures/:id/countersign')
   @HttpCode(200)
   @ApiZodBody(countersignSchema)
-  countersign(@Uuid('id') id: string, @ZodBody(countersignSchema) body: B<typeof countersignSchema>, @CurrentUser() user: AuthUser) {
+  countersign(
+    @Uuid('id') id: string,
+    @ZodBody(countersignSchema) body: B<typeof countersignSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.partners.countersign(id, body.note, user);
   }
 }

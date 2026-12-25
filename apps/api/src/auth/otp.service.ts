@@ -46,16 +46,26 @@ export class OtpService {
   ): Promise<{ retryAfterSec: number; expiresInSec: number }> {
     const prefixes = await this.settings.get('otp_allowed_phone_prefixes');
     if (!prefixes.some((p) => phone.startsWith(p))) {
-      throw Errors.badRequest('PHONE_NOT_ALLOWED', 'Bu raqamga SMS yuborib bo\'lmaydi');
+      throw Errors.badRequest('PHONE_NOT_ALLOWED', "Bu raqamga SMS yuborib bo'lmaydi");
     }
 
     const locked = await this.lockRemaining(phone);
-    if (locked > 0) throw Errors.tooManyRequests(locked, 'OTP_LOCKED', 'Juda ko\'p noto\'g\'ri urinish. Keyinroq qayta urinib ko\'ring');
+    if (locked > 0)
+      throw Errors.tooManyRequests(
+        locked,
+        'OTP_LOCKED',
+        "Juda ko'p noto'g'ri urinish. Keyinroq qayta urinib ko'ring",
+      );
 
     const limits = await this.settings.get('otp_limits');
 
     // Bloklangan qurilma (firibgarlik) — qaysi akkauntda bo'lmasin, shu o'rnatish ID'siga SMS yuborilmaydi.
-    if (meta.deviceInstallId && (await this.prisma.device.count({ where: { installId: meta.deviceInstallId, blockedAt: { not: null } } })) > 0) {
+    if (
+      meta.deviceInstallId &&
+      (await this.prisma.device.count({
+        where: { installId: meta.deviceInstallId, blockedAt: { not: null } },
+      })) > 0
+    ) {
       throw Errors.forbidden('Bu qurilma bloklangan', 'DEVICE_BLOCKED');
     }
 
@@ -78,12 +88,16 @@ export class OtpService {
     if (meta.ip) checks.push([`otp:ip:${meta.ip}`, limits.perIpPerHour, 3600]);
     // X-Device-Id yo'q bo'lsa qurilma "noma'lum": qurilma cheklovi o'rniga faqat telefon va IP cheklovlari
     // (yuqorida, har doim) ishlaydi; blok esa sessiya yaratishda tekshiriladi (DEVICE_ID_REQUIRED).
-    if (meta.deviceInstallId) checks.push([`otp:dev:${meta.deviceInstallId}`, limits.perDevicePerHour, 3600]);
+    if (meta.deviceInstallId)
+      checks.push([`otp:dev:${meta.deviceInstallId}`, limits.perDevicePerHour, 3600]);
 
     for (const [key, limit, window] of checks) {
       const r = await this.limiter.hit(key, limit, window);
       if (!r.allowed) {
-        this.logger.warn({ phone: maskPhone(phone), ip: meta.ip, key: key.split(':')[1], window }, 'OTP cheklovi');
+        this.logger.warn(
+          { phone: maskPhone(phone), ip: meta.ip, key: key.split(':')[1], window },
+          'OTP cheklovi',
+        );
         throw Errors.tooManyRequests(r.retryAfterSec);
       }
     }
@@ -110,7 +124,14 @@ export class OtpService {
     });
 
     // Matn SmsService.sendOtp'da (sms-text.ts: 4 til, `sms_text_policy.forceLatinOtp`); logga kod yashirilib yoziladi.
-    const locale = opts.userId ? (await this.prisma.user.findUnique({ where: { id: opts.userId }, select: { locale: true } }))?.locale : null;
+    const locale = opts.userId
+      ? (
+          await this.prisma.user.findUnique({
+            where: { id: opts.userId },
+            select: { locale: true },
+          })
+        )?.locale
+      : null;
     await this.sms.sendOtp(phone, code, { otpCodeId: otp.id, purpose, locale });
 
     return { retryAfterSec: 60, expiresInSec: limits.ttlSeconds };
@@ -121,16 +142,33 @@ export class OtpService {
    * `opts.userId` berilsa kod aynan shu foydalanuvchi so'ragan bo'lishi shart (bog'lash, step-up):
    * boshqa akkaunt so'ragan kod bilan raqamni o'ziga bog'lab bo'lmaydi.
    */
-  async verify(phone: string, purpose: OtpPurpose, code: string, opts: { userId?: string } = {}): Promise<string> {
+  async verify(
+    phone: string,
+    purpose: OtpPurpose,
+    code: string,
+    opts: { userId?: string } = {},
+  ): Promise<string> {
     const locked = await this.lockRemaining(phone);
-    if (locked > 0) throw Errors.tooManyRequests(locked, 'OTP_LOCKED', 'Juda ko\'p noto\'g\'ri urinish. Keyinroq qayta urinib ko\'ring');
+    if (locked > 0)
+      throw Errors.tooManyRequests(
+        locked,
+        'OTP_LOCKED',
+        "Juda ko'p noto'g'ri urinish. Keyinroq qayta urinib ko'ring",
+      );
 
     const otp = await this.prisma.otpCode.findFirst({
       where: { target: phone, purpose, consumedAt: null },
       orderBy: { createdAt: 'desc' },
     });
-    if (!otp || otp.expiresAt <= new Date() || (opts.userId !== undefined && otp.userId !== opts.userId)) {
-      throw Errors.badRequest('OTP_EXPIRED', 'Kod muddati tugagan yoki topilmadi. Yangi kod so\'rang');
+    if (
+      !otp ||
+      otp.expiresAt <= new Date() ||
+      (opts.userId !== undefined && otp.userId !== opts.userId)
+    ) {
+      throw Errors.badRequest(
+        'OTP_EXPIRED',
+        "Kod muddati tugagan yoki topilmadi. Yangi kod so'rang",
+      );
     }
 
     // attempts ni atomar oshiramiz (parallel taxminlarga qarshi).
@@ -139,18 +177,33 @@ export class OtpService {
       data: { attempts: { increment: 1 } },
     });
     if (updated.count === 0) {
-      throw Errors.badRequest('OTP_EXPIRED', 'Kod muddati tugagan yoki topilmadi. Yangi kod so\'rang');
+      throw Errors.badRequest(
+        'OTP_EXPIRED',
+        "Kod muddati tugagan yoki topilmadi. Yangi kod so'rang",
+      );
     }
 
     if (!safeEqual(otp.codeHash, this.hashCode(phone, purpose, code))) {
       const attempts = otp.attempts + 1;
       if (attempts >= otp.maxAttempts) {
-        await this.prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
+        await this.prisma.otpCode.update({
+          where: { id: otp.id },
+          data: { consumedAt: new Date() },
+        });
         const lockSec = await this.applyLock(phone);
-        this.logger.warn({ phone: maskPhone(phone), lockSec }, 'OTP: urinishlar tugadi, raqam bloklandi');
-        throw Errors.tooManyRequests(lockSec, 'OTP_LOCKED', 'Juda ko\'p noto\'g\'ri urinish. Keyinroq qayta urinib ko\'ring');
+        this.logger.warn(
+          { phone: maskPhone(phone), lockSec },
+          'OTP: urinishlar tugadi, raqam bloklandi',
+        );
+        throw Errors.tooManyRequests(
+          lockSec,
+          'OTP_LOCKED',
+          "Juda ko'p noto'g'ri urinish. Keyinroq qayta urinib ko'ring",
+        );
       }
-      throw Errors.badRequest('OTP_INVALID', 'Kod noto\'g\'ri', { attemptsLeft: otp.maxAttempts - attempts });
+      throw Errors.badRequest('OTP_INVALID', "Kod noto'g'ri", {
+        attemptsLeft: otp.maxAttempts - attempts,
+      });
     }
 
     const consumed = await this.prisma.otpCode.updateMany({
@@ -168,7 +221,11 @@ export class OtpService {
 
   /** Eksponensial bloklash: 1-marta 2 daq, keyin 4, 8 ... (24 soat ichidagi bloklar soni bo'yicha), max 24 soat. */
   private async applyLock(phone: string): Promise<number> {
-    const { count } = await this.limiter.hit(`otp:fail:${phone}`, Number.MAX_SAFE_INTEGER, LOCK_WINDOW_SEC);
+    const { count } = await this.limiter.hit(
+      `otp:fail:${phone}`,
+      Number.MAX_SAFE_INTEGER,
+      LOCK_WINDOW_SEC,
+    );
     const seconds = Math.min(60 * 2 ** count, LOCK_WINDOW_SEC);
     await this.limiter.setLock(`otp:${phone}`, seconds);
     return seconds;

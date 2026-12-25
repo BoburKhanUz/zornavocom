@@ -31,14 +31,22 @@ export interface HlsModule {
 }
 
 /** Manbani ulaydi va tozalash funksiyasini qaytaradi. `load` — testlarda hls.js o'rnini bosish uchun. */
-export async function attachAudioSource(audio: HTMLMediaElement, src: string, load: () => Promise<HlsModule> = loadHls): Promise<() => void> {
+export async function attachAudioSource(
+  audio: HTMLMediaElement,
+  src: string,
+  load: () => Promise<HlsModule> = loadHls,
+): Promise<() => void> {
   if (!isHlsUrl(src)) {
     audio.src = src;
     return () => undefined;
   }
   const Hls = await load().catch(() => null);
   if (Hls?.isSupported()) {
-    const hls = new Hls({ xhrSetup: (xhr, url) => { xhr.withCredentials = isKeyRequest(url); } });
+    const hls = new Hls({
+      xhrSetup: (xhr, url) => {
+        xhr.withCredentials = isKeyRequest(url);
+      },
+    });
     hls.loadSource(src);
     hls.attachMedia(audio);
     return () => hls.destroy();

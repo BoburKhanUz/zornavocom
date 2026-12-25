@@ -20,22 +20,37 @@ const setPlayerMuted = (p: VideoPlayer, muted: boolean) => {
   p.muted = muted;
 };
 
-export const openAdUrl = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
+export const openAdUrl = (url: string) =>
+  void WebBrowser.openBrowserAsync(url).catch(() => undefined);
 
 /**
  * Klip oldidan video reklama (expo-video, iOS/Android/web). Mantiq `@zornavo/shared` `createVideoAdSession` da:
  * impression faqat ijro boshlanganda (bir marta), `complete`/`skip` server tekshiradi, havola xavfsiz sxemada.
  * Reklama xato bersa — klip reklamasiz boshlanadi.
  */
-export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: VideoAdOutcome) => void }) {
+export function VideoAdOverlay({
+  ad,
+  onDone,
+}: {
+  ad: VideoAd;
+  onDone: (outcome: VideoAdOutcome) => void;
+}) {
   const { t } = useTranslation();
-  const session = useMemo(() => createVideoAdSession(ad, { api: adsApi, openUrl: openAdUrl }), [ad]);
+  const session = useMemo(
+    () => createVideoAdSession(ad, { api: adsApi, openUrl: openAdUrl }),
+    [ad],
+  );
   const [muted, setMuted] = useState(false);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
-  const player = useVideoPlayer(ad.mediaUrl ? { uri: ad.mediaUrl, contentType: /\.m3u8(\?|$)/i.test(ad.mediaUrl) ? 'hls' : 'progressive' } : null, (p) => p.play());
+  const player = useVideoPlayer(
+    ad.mediaUrl
+      ? { uri: ad.mediaUrl, contentType: /\.m3u8(\?|$)/i.test(ad.mediaUrl) ? 'hls' : 'progressive' }
+      : null,
+    (p) => p.play(),
+  );
   const status = useEvent(player, 'statusChange');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [started, setStarted] = useState(false);
@@ -70,11 +85,14 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- faqat holat o'zgarganda
   }, [status, session]);
   useEffect(() => {
-    const sub = player.addListener('playToEnd', () => done.current(session.ended(player.currentTime * 1000)));
+    const sub = player.addListener('playToEnd', () =>
+      done.current(session.ended(player.currentTime * 1000)),
+    );
     return () => sub.remove();
   }, [player, session]);
   useEffect(() => {
-    if (started && ad.durationMs && elapsedMs >= ad.durationMs + OVERRUN_MS) done.current(session.ended(elapsedMs));
+    if (started && ad.durationMs && elapsedMs >= ad.durationMs + OVERRUN_MS)
+      done.current(session.ended(elapsedMs));
   }, [elapsedMs, started, ad.durationMs, session]);
 
   const clock = session.clock(elapsedMs);
@@ -82,8 +100,18 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
   const pct = ad.durationMs ? Math.min(100, (elapsedMs / ad.durationMs) * 100) : 0;
 
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityLabel={t('ads.videoRegion')} testID="video-ad">
-      <VideoView player={player} style={StyleSheet.absoluteFill} nativeControls={false} contentFit="contain" accessible={false} />
+    <View
+      style={StyleSheet.absoluteFill}
+      accessibilityLabel={t('ads.videoRegion')}
+      testID="video-ad"
+    >
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        nativeControls={false}
+        contentFit="contain"
+        accessible={false}
+      />
       <View style={styles.top} pointerEvents="box-none">
         <View style={styles.row}>
           <View style={styles.badge}>
@@ -119,7 +147,9 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
                 void session.click();
               }}
               accessibilityRole="link"
-              accessibilityLabel={ad.title ? `${t('ads.learnMore')}: ${ad.title}` : t('ads.learnMore')}
+              accessibilityLabel={
+                ad.title ? `${t('ads.learnMore')}: ${ad.title}` : t('ads.learnMore')
+              }
               style={styles.learn}
             >
               <Text variant="label" style={styles.learnText}>
@@ -128,7 +158,11 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
               <Icon name="open-outline" size={16} color={colors.onAccent} />
             </PressableScale>
           ) : null}
-          <PressableScale onPress={() => router.push('/premium')} accessibilityRole="link" hitSlop={8}>
+          <PressableScale
+            onPress={() => router.push('/premium')}
+            accessibilityRole="link"
+            hitSlop={8}
+          >
             <Text variant="caption" style={styles.accent} numberOfLines={1}>
               {t('ads.removeVideoAds')}
             </Text>
@@ -140,7 +174,9 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
               if (session.skip(elapsedMs)) done.current('skipped');
             }}
             disabled={!clock.canSkip}
-            accessibilityLabel={clock.canSkip ? t('ads.skipAd') : t('ads.skipIn', { seconds: clock.skipInSec })}
+            accessibilityLabel={
+              clock.canSkip ? t('ads.skipAd') : t('ads.skipIn', { seconds: clock.skipInSec })
+            }
             accessibilityState={{ disabled: !clock.canSkip }}
             style={[styles.skip, !clock.canSkip && styles.skipWaiting]}
             testID="video-ad-skip"
@@ -163,20 +199,78 @@ export function VideoAdOverlay({ ad, onDone }: { ad: VideoAd; onDone: (outcome: 
 }
 
 const styles = StyleSheet.create({
-  top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10, backgroundColor: 'rgba(0,0,0,0.35)' },
+  top: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 10,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  badge: { backgroundColor: colors.accent, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  badge: {
+    backgroundColor: colors.accent,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
   badgeText: { color: colors.onAccent, fontFamily: 'Inter_700Bold' },
   white: { color: '#fff' },
   accent: { color: colors.accent },
-  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' },
-  bottom: { position: 'absolute', bottom: 4, left: 0, right: 0, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, padding: 10 },
+  round: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  bottom: {
+    position: 'absolute',
+    bottom: 4,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 10,
+    padding: 10,
+  },
   cta: { flexShrink: 1, gap: 6 },
-  learn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: colors.accent },
+  learn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+  },
   learnText: { color: colors.onAccent },
-  skip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', backgroundColor: 'rgba(0,0,0,0.7)' },
+  skip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+  },
   skipWaiting: { opacity: 0.85 },
-  track: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.15)' },
+  track: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+  },
   progress: { height: 3, backgroundColor: colors.accent },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });

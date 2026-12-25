@@ -18,7 +18,10 @@ export function ToastHost() {
 
   useEffect(() => {
     if (!current) return;
-    const h = setTimeout(() => dismiss(current.id), current.durationMs ?? (current.onAction ? 5000 : 3000));
+    const h = setTimeout(
+      () => dismiss(current.id),
+      current.durationMs ?? (current.onAction ? 5000 : 3000),
+    );
     return () => clearTimeout(h);
   }, [current, dismiss]);
 
@@ -33,8 +36,12 @@ export function ToastHost() {
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
       >
-        {current.tone === 'error' ? <Icon name="alert-circle" size={20} color={colors.error} /> : null}
-        {current.tone === 'success' ? <Icon name="checkmark-circle" size={20} color={colors.accent} /> : null}
+        {current.tone === 'error' ? (
+          <Icon name="alert-circle" size={20} color={colors.error} />
+        ) : null}
+        {current.tone === 'success' ? (
+          <Icon name="checkmark-circle" size={20} color={colors.accent} />
+        ) : null}
         <Text variant="label" style={styles.msg} numberOfLines={2}>
           {current.message}
         </Text>

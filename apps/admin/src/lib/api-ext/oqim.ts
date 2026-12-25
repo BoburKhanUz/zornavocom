@@ -29,7 +29,9 @@ export interface MoodOption {
 
 export interface OqimAdminApi {
   settings(): Promise<OqimAdminSettings>;
-  save(changes: { key: 'oqim_access' | 'oqim_config' | 'audio_features_config'; value: unknown }[]): Promise<SettingsUpdateResult>;
+  save(
+    changes: { key: 'oqim_access' | 'oqim_config' | 'audio_features_config'; value: unknown }[],
+  ): Promise<SettingsUpdateResult>;
   moods(): Promise<MoodOption[]>;
   trackTags(trackId: string): Promise<TrackOqimTagsView>;
   setTrackTags(trackId: string, tags: TrackOqimTags): Promise<TrackOqimTagsView>;
@@ -44,12 +46,17 @@ const real = (): OqimAdminApi => {
       const val = (k: string) => {
         const v = raw[k] as unknown;
         // GET /admin/settings: { key: value } yoki { key: { value } } — ikkalasini qabul qilamiz.
-        return v && typeof v === 'object' && 'value' in (v as object) ? (v as { value: unknown }).value : v;
+        return v && typeof v === 'object' && 'value' in (v as object)
+          ? (v as { value: unknown }).value
+          : v;
       };
       return {
         access: (val('oqim_access') as OqimAccessMode) ?? 'premium',
         config: { ...OQIM_CONFIG_DEFAULT, ...((val('oqim_config') as Partial<OqimConfig>) ?? {}) },
-        audioFeatures: { ...AUDIO_FEATURES_CONFIG_DEFAULT, ...((val('audio_features_config') as Partial<AudioFeaturesConfig>) ?? {}) },
+        audioFeatures: {
+          ...AUDIO_FEATURES_CONFIG_DEFAULT,
+          ...((val('audio_features_config') as Partial<AudioFeaturesConfig>) ?? {}),
+        },
       };
     },
     save: (changes) => getApi().updateSettings(changes),
@@ -64,9 +71,13 @@ const real = (): OqimAdminApi => {
 };
 
 const mock = (): OqimAdminApi => {
-  let s: OqimAdminSettings = { access: 'premium', config: structuredClone(OQIM_CONFIG_DEFAULT), audioFeatures: { ...AUDIO_FEATURES_CONFIG_DEFAULT } };
+  let s: OqimAdminSettings = {
+    access: 'premium',
+    config: structuredClone(OQIM_CONFIG_DEFAULT),
+    audioFeatures: { ...AUDIO_FEATURES_CONFIG_DEFAULT },
+  };
   const tags = new Map<string, TrackOqimTags>();
-  const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
+  const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
   const MOODS: MoodOption[] = [
     { id: 'f0000000-0000-4000-8000-000000000001', name: 'Quvnoq' },
     { id: 'f0000000-0000-4000-8000-000000000002', name: 'Romantik' },
@@ -76,7 +87,15 @@ const mock = (): OqimAdminApi => {
   ];
   const view = (id: string): TrackOqimTagsView => ({
     ...(tags.get(id) ?? { moodIds: [], activities: [] }),
-    features: { tempoBpm: 118, energy: 0.64, loudnessLufs: -9.2, dynamicRangeDb: 7.5, instrumentalHint: 0.2, speechHint: 0.1, computedAt: new Date().toISOString() },
+    features: {
+      tempoBpm: 118,
+      energy: 0.64,
+      loudnessLufs: -9.2,
+      dynamicRangeDb: 7.5,
+      instrumentalHint: 0.2,
+      speechHint: 0.1,
+      computedAt: new Date().toISOString(),
+    },
   });
   return {
     settings: () => wait(structuredClone(s)),
@@ -84,7 +103,8 @@ const mock = (): OqimAdminApi => {
       for (const ch of changes) {
         if (ch.key === 'oqim_access') s = { ...s, access: ch.value as OqimAccessMode };
         if (ch.key === 'oqim_config') s = { ...s, config: ch.value as OqimConfig };
-        if (ch.key === 'audio_features_config') s = { ...s, audioFeatures: ch.value as AudioFeaturesConfig };
+        if (ch.key === 'audio_features_config')
+          s = { ...s, audioFeatures: ch.value as AudioFeaturesConfig };
       }
       return wait({ applied: changes.map((c) => c.key), pending: [], pendingKeys: [] });
     },

@@ -8,7 +8,11 @@ import { PayoutRequestsService } from './payout-requests.service';
 
 @Module({
   imports: [RoyaltyModule, AdminModule],
-  controllers: [AdminRoyaltiesController, AdminPayoutAccountsController, AdminPayoutRequestsController],
+  controllers: [
+    AdminRoyaltiesController,
+    AdminPayoutAccountsController,
+    AdminPayoutRequestsController,
+  ],
   providers: [PayoutRequestsService],
 })
 export class AdminRoyaltiesModule {}

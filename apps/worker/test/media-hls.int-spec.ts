@@ -52,7 +52,20 @@ d('media: haqiqiy ffmpeg bilan (5 s sinus)', () => {
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'hls-int-'));
     sine = join(dir, 'sine.wav');
-    execFileSync(FFMPEG, ['-hide_banner', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=5:sample_rate=44100', '-ac', '2', '-c:a', 'pcm_s16le', sine]);
+    execFileSync(FFMPEG, [
+      '-hide_banner',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=440:duration=5:sample_rate=44100',
+      '-ac',
+      '2',
+      '-c:a',
+      'pcm_s16le',
+      sine,
+    ]);
   });
   afterAll(() => rm(dir, { recursive: true, force: true }));
 
@@ -99,7 +112,42 @@ d('media: haqiqiy ffmpeg bilan (5 s sinus)', () => {
       // Xuddi shu sozlamalar bilan shifrsiz kodlash — natija bayt-baayt bir xil bo'lishi kerak (AAC/TS deterministik).
       const ref = join(dir, 'ref');
       await mkdir(ref);
-      execFileSync(FFMPEG, ['-hide_banner', '-v', 'error', '-y', '-i', sine, '-map', '0:a:0', '-vn', '-sn', '-dn', '-map_metadata', '-1', '-c:a', 'aac', '-b:a', `${r.kbps}k`, '-ar', '44100', '-ac', '2', '-f', 'hls', '-hls_time', '6', '-hls_playlist_type', 'vod', '-hls_segment_type', 'mpegts', '-hls_flags', 'independent_segments', '-hls_segment_filename', join(ref, 'seg_%05d.ts'), join(ref, 'index.m3u8')]);
+      execFileSync(FFMPEG, [
+        '-hide_banner',
+        '-v',
+        'error',
+        '-y',
+        '-i',
+        sine,
+        '-map',
+        '0:a:0',
+        '-vn',
+        '-sn',
+        '-dn',
+        '-map_metadata',
+        '-1',
+        '-c:a',
+        'aac',
+        '-b:a',
+        `${r.kbps}k`,
+        '-ar',
+        '44100',
+        '-ac',
+        '2',
+        '-f',
+        'hls',
+        '-hls_time',
+        '6',
+        '-hls_playlist_type',
+        'vod',
+        '-hls_segment_type',
+        'mpegts',
+        '-hls_flags',
+        'independent_segments',
+        '-hls_segment_filename',
+        join(ref, 'seg_%05d.ts'),
+        join(ref, 'index.m3u8'),
+      ]);
       const plain: Buffer[] = [];
       for (const seg of pl.segments) {
         const enc = await readFile(join(out, seg.uri));
@@ -131,10 +179,26 @@ d('media: haqiqiy ffmpeg bilan (5 s sinus)', () => {
       expect(probe.durationSec).toBeGreaterThan(4.5);
       expect(probe.durationSec).toBeLessThan(5.6);
 
-
       // To'liq ijro: ffmpeg playlist'ni HTTP kalit bilan dekodlaydi
       // (asinxron: kalit serveri shu jarayonda — execFileSync event loop'ni bloklab qo'yardi)
-      const { stderr } = await execFileAsync(FFMPEG, ['-hide_banner', '-v', 'error', '-allowed_extensions', 'ALL', '-protocol_whitelist', 'file,http,tcp,crypto', '-i', join(out, 'index.m3u8'), '-f', 'null', '-'], { timeout: 60_000 });
+      const { stderr } = await execFileAsync(
+        FFMPEG,
+        [
+          '-hide_banner',
+          '-v',
+          'error',
+          '-allowed_extensions',
+          'ALL',
+          '-protocol_whitelist',
+          'file,http,tcp,crypto',
+          '-i',
+          join(out, 'index.m3u8'),
+          '-f',
+          'null',
+          '-',
+        ],
+        { timeout: 60_000 },
+      );
       expect(stderr.trim()).toBe('');
       expect(keyRequests).toBeGreaterThanOrEqual(1);
     } finally {
@@ -159,22 +223,53 @@ d('media: haqiqiy ffmpeg bilan (5 s sinus)', () => {
 
   it('muqova variantlari: WebP + JPEG, EXIF/metadata olib tashlanadi', async () => {
     const plainJpg = join(dir, 'plain.jpg');
-    execFileSync(FFMPEG, ['-hide_banner', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=1000x1000:rate=1', '-frames:v', '1', plainJpg]);
+    execFileSync(FFMPEG, [
+      '-hide_banner',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc=size=1000x1000:rate=1',
+      '-frames:v',
+      '1',
+      plainJpg,
+    ]);
     // APP1 (Exif) segmentini qo'lda qo'shamiz: GPS/kamera ma'lumoti o'rnida maxfiy matn.
     const jpg = await readFile(plainJpg);
-    const payload = Buffer.concat([Buffer.from('Exif\0\0'), Buffer.from('II*\0'), Buffer.from('GPS 41.31N 69.24E SECRET-EXIF-MARKER')]);
-    const app1 = Buffer.concat([Buffer.from([0xff, 0xe1]), Buffer.from([(payload.length + 2) >> 8, (payload.length + 2) & 0xff]), payload]);
+    const payload = Buffer.concat([
+      Buffer.from('Exif\0\0'),
+      Buffer.from('II*\0'),
+      Buffer.from('GPS 41.31N 69.24E SECRET-EXIF-MARKER'),
+    ]);
+    const app1 = Buffer.concat([
+      Buffer.from([0xff, 0xe1]),
+      Buffer.from([(payload.length + 2) >> 8, (payload.length + 2) & 0xff]),
+      payload,
+    ]);
     const src = join(dir, 'cover.jpg');
     await writeFile(src, Buffer.concat([jpg.subarray(0, 2), app1, jpg.subarray(2)]));
     expect((await readFile(src)).includes('SECRET-EXIF-MARKER')).toBe(true);
     const out = join(dir, 'img');
     await mkdir(out);
-    const vars = await renderImageVariants(FFMPEG, src, out, 300, true, { width: 1000, height: 1000 }, 60_000);
+    const vars = await renderImageVariants(
+      FFMPEG,
+      src,
+      out,
+      300,
+      true,
+      { width: 1000, height: 1000 },
+      60_000,
+    );
     expect(vars.map((v) => v.format)).toEqual(['webp', 'jpeg']);
     for (const v of vars) {
       expect((await readFile(v.path)).includes('SECRET-EXIF-MARKER')).toBe(false);
       expect((await readFile(v.path)).includes('Exif')).toBe(false);
-      const meta = execFileSync(FFPROBE, ['-v', 'error', '-show_format', '-show_streams', '-of', 'json', v.path], { encoding: 'utf8' });
+      const meta = execFileSync(
+        FFPROBE,
+        ['-v', 'error', '-show_format', '-show_streams', '-of', 'json', v.path],
+        { encoding: 'utf8' },
+      );
       const j = JSON.parse(meta) as { streams: { width: number; height: number }[] };
       expect([j.streams[0].width, j.streams[0].height]).toEqual([300, 300]);
     }

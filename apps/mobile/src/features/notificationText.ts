@@ -9,8 +9,8 @@ import { formatDate } from '@zornavo/shared';
  * ISO sanalar joriy tilda formatlanadi; yetishmagan o'rinbosarlar bo'sh qoladi.
  */
 const KEY_RE = /^notifications\.([a-z0-9_]+(?:\.[a-z0-9_]+)?)$/;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
-
+const ISO_DATE_RE =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
 /** Sana (Toshkent vaqti). O'zbek tillari uchun o'z formatimiz — Hermes/ICU'da `uz` ma'lumoti to'liq emas. */
 export function formatDateParam(iso: string, locale = 'uz-Latn'): string | null {
@@ -20,9 +20,17 @@ export function formatDateParam(iso: string, locale = 'uz-Latn'): string | null 
   const t = iso.length === 10 ? d : new Date(d.getTime() + 5 * 3600_000);
   const [y, m, day] = [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()];
   // O'zbekcha oy nomlari — @zornavo/shared (ICU'siz)
-  if (locale === 'uz-Latn' || locale === 'uz-Cyrl') return formatDate(new Date(Date.UTC(y, m, day, 12)), locale);
+  if (locale === 'uz-Latn' || locale === 'uz-Cyrl')
+    return formatDate(new Date(Date.UTC(y, m, day, 12)), locale);
   try {
-    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m, day))).replace(/\s*г\.$/, '');
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+      .format(new Date(Date.UTC(y, m, day)))
+      .replace(/\s*г\.$/, '');
   } catch {
     return `${String(day).padStart(2, '0')}.${String(m + 1).padStart(2, '0')}.${y}`;
   }
@@ -38,7 +46,11 @@ export function formatParam(v: unknown, locale?: string): string | number | null
   return v.slice(0, 300);
 }
 
-export type RelativeTime = { kind: 'justNow' } | { kind: 'minutes' | 'hours' | 'days'; count: number } | { kind: 'yesterday' } | { kind: 'date'; text: string };
+export type RelativeTime =
+  | { kind: 'justNow' }
+  | { kind: 'minutes' | 'hours' | 'days'; count: number }
+  | { kind: 'yesterday' }
+  | { kind: 'date'; text: string };
 
 /** Nisbiy vaqt (matn — i18n kalitlari bilan `inbox.ago.*`); 7 kundan eski — sana. */
 export function relativeTime(iso: string, locale: string, now = Date.now()): RelativeTime {
@@ -68,12 +80,18 @@ export function notificationText(
   // Mobil lug'at ikki darajali: `billing.renewed` → `notifications.billing_renewed_title`.
   const key = m?.[1]?.replace('.', '_');
   const tt = t as unknown as (k: string, o?: Record<string, unknown>) => string;
-  const exists = (k: string) => (t as unknown as { (k: string, o: { defaultValue: string }): string })(k, { defaultValue: '\u0000' }) !== '\u0000';
+  const exists = (k: string) =>
+    (t as unknown as { (k: string, o: { defaultValue: string }): string })(k, {
+      defaultValue: '\u0000',
+    }) !== '\u0000';
   // Yetishmagan `{{param}}` lar ko'rinib qolmasin.
   const render = (k: string) => tt(k, values).replace(/\{\{\s*\w+\s*\}\}/g, '');
   if (key && exists(`notifications.${key}_title`)) {
     const bodyKey = `notifications.${key}_body`;
-    return { title: render(`notifications.${key}_title`), body: exists(bodyKey) ? render(bodyKey) : null };
+    return {
+      title: render(`notifications.${key}_title`),
+      body: exists(bodyKey) ? render(bodyKey) : null,
+    };
   }
   return { title: tt('notifications.fallback'), body: null };
 }

@@ -38,7 +38,9 @@ export class RoyaltyEngineNotIntegrated implements RoyaltyEngine {
 
 export class RoyaltyEngineMissingError extends Error {
   constructor() {
-    super('royalti dvigateli ulanmagan (apps/api/src/royalty servisini ROYALTY_ENGINE ga bog\'lang)');
+    super(
+      "royalti dvigateli ulanmagan (apps/api/src/royalty servisini ROYALTY_ENGINE ga bog'lang)",
+    );
     this.name = 'RoyaltyEngineMissingError';
   }
 }

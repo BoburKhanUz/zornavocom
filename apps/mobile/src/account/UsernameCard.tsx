@@ -1,4 +1,10 @@
-import { USERNAME_MAX_LENGTH, formatDate, normalizeUsername, type Locale, type UsernameAvailability } from '@zornavo/shared';
+import {
+  USERNAME_MAX_LENGTH,
+  formatDate,
+  normalizeUsername,
+  type Locale,
+  type UsernameAvailability,
+} from '@zornavo/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
@@ -17,7 +23,11 @@ import { Card, Field, accountStyles, useErrorText } from './ui';
 import { localUsernameCheck, usernameKeys, usernamesApi, usernameUrl } from './usernames';
 
 const DEBOUNCE_MS = 400;
-type Check = { kind: 'idle' } | { kind: 'checking' } | { kind: 'invalid'; code: string } | { kind: 'result'; result: UsernameAvailability };
+type Check =
+  | { kind: 'idle' }
+  | { kind: 'checking' }
+  | { kind: 'invalid'; code: string }
+  | { kind: 'result'; result: UsernameAvailability };
 
 /** Profil tahriri → ommaviy `@username`: jonli bandlik tekshiruvi, cooldown (settings), profil havolasini ulashish. */
 export function UsernameCard() {
@@ -26,12 +36,19 @@ export function UsernameCard() {
   const errorText = useErrorText();
   const qc = useQueryClient();
   const user = useAuth((s) => s.user);
-  const status = useQuery({ queryKey: usernameKeys.status, queryFn: () => usernamesApi.status(), enabled: Boolean(user) });
+  const status = useQuery({
+    queryKey: usernameKeys.status,
+    queryFn: () => usernamesApi.status(),
+    enabled: Boolean(user),
+  });
   const current = status.data?.username ?? user?.username ?? null;
   // Tahrirlanmagan bo'lsa — joriy nom (effekt bilan sinxronlash shart emas).
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? current ?? '';
-  const [remote, setRemote] = useState<{ value: string; result: UsernameAvailability | null } | null>(null);
+  const [remote, setRemote] = useState<{
+    value: string;
+    result: UsernameAvailability | null;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const local = localUsernameCheck(value, current);
@@ -51,7 +68,13 @@ export function UsernameCard() {
       clearTimeout(timer);
     };
   }, [value, needsRemote]);
-  const check: Check = local ?? (remote?.value === value ? (remote.result ? { kind: 'result', result: remote.result } : { kind: 'idle' }) : { kind: 'checking' });
+  const check: Check =
+    local ??
+    (remote?.value === value
+      ? remote.result
+        ? { kind: 'result', result: remote.result }
+        : { kind: 'idle' }
+      : { kind: 'checking' });
 
   if (!user) return null;
   const s = status.data;
@@ -85,7 +108,10 @@ export function UsernameCard() {
       case 'result': {
         const r = check.result;
         if (r.available) return { text: t('username.available'), color: colors.success };
-        const text = r.reason === 'invalid' ? (validationText(r.validationCode) ?? t('username.hint')) : t(`username.${r.reason ?? 'taken'}`);
+        const text =
+          r.reason === 'invalid'
+            ? (validationText(r.validationCode) ?? t('username.hint'))
+            : t(`username.${r.reason ?? 'taken'}`);
         return { text, color: r.reason === 'current' ? colors.textMuted : colors.error };
       }
       default:
@@ -93,7 +119,11 @@ export function UsernameCard() {
     }
   })();
   const link = current ? usernameUrl(env.webUrl, current) : null;
-  const rules = s ? (s.cooldownDays > 0 ? t('username.rules', { days: s.cooldownDays, count: s.releaseDays }) : t('username.rulesNoCooldown', { count: s.releaseDays })) : '';
+  const rules = s
+    ? s.cooldownDays > 0
+      ? t('username.rules', { days: s.cooldownDays, count: s.releaseDays })
+      : t('username.rulesNoCooldown', { count: s.releaseDays })
+    : '';
 
   return (
     <Card>
@@ -115,7 +145,12 @@ export function UsernameCard() {
       />
       {!current && !hint ? <Text variant="caption">{t('username.notSet')}</Text> : null}
       {hint ? (
-        <Text variant="caption" color={hint.color} accessibilityLiveRegion="polite" testID="username-status">
+        <Text
+          variant="caption"
+          color={hint.color}
+          accessibilityLiveRegion="polite"
+          testID="username-status"
+        >
           {hint.text}
         </Text>
       ) : null}
@@ -130,12 +165,23 @@ export function UsernameCard() {
           <Text variant="caption" numberOfLines={1} style={styles.link}>
             {t('username.profileLink', { link: link.replace(/^https?:\/\//, '') })}
           </Text>
-          <IconButton icon="share-social-outline" label={st('share')} color={colors.textSecondary} onPress={() => void Share.share({ message: link, url: link })} />
+          <IconButton
+            icon="share-social-outline"
+            label={st('share')}
+            color={colors.textSecondary}
+            onPress={() => void Share.share({ message: link, url: link })}
+          />
         </View>
       ) : null}
       {!locked ? (
         <View style={accountStyles.end}>
-          <Button title={t('username.save')} loading={saving} disabled={!canSave} onPress={() => void save()} testID="username-save" />
+          <Button
+            title={t('username.save')}
+            loading={saving}
+            disabled={!canSave}
+            onPress={() => void save()}
+            testID="username-save"
+          />
         </View>
       ) : null}
     </Card>

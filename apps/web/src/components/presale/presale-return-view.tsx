@@ -45,13 +45,36 @@ export function PresaleReturnView() {
   }, []);
 
   const d = q.data;
-  let view: { icon: typeof CheckCircle2; tone: string; title: string; text?: string; spin?: boolean };
-  if (!valid || (isApiError(q.error) && q.error.statusCode === 404)) view = { icon: XCircle, tone: 'text-danger', title: t('missing') };
-  else if (q.isError) view = { icon: XCircle, tone: 'text-danger', title: t('failed'), text: t('failedText') };
-  else if (d?.status === 'paid') view = { icon: CheckCircle2, tone: 'text-success', title: t('success', { number: d.supporterNumber ?? 0 }), text: t('successText') };
-  else if (d && (d.status === 'failed' || d.status === 'canceled')) view = { icon: XCircle, tone: 'text-danger', title: t('failed'), text: t('failedText') };
-  else if (timedOut && d) view = { icon: Clock, tone: 'text-accent', title: t('pending'), text: t('pendingText') };
-  else view = { icon: Loader2, tone: 'text-accent', title: t('checking'), text: t('checkingHint'), spin: true };
+  let view: {
+    icon: typeof CheckCircle2;
+    tone: string;
+    title: string;
+    text?: string;
+    spin?: boolean;
+  };
+  if (!valid || (isApiError(q.error) && q.error.statusCode === 404))
+    view = { icon: XCircle, tone: 'text-danger', title: t('missing') };
+  else if (q.isError)
+    view = { icon: XCircle, tone: 'text-danger', title: t('failed'), text: t('failedText') };
+  else if (d?.status === 'paid')
+    view = {
+      icon: CheckCircle2,
+      tone: 'text-success',
+      title: t('success', { number: d.supporterNumber ?? 0 }),
+      text: t('successText'),
+    };
+  else if (d && (d.status === 'failed' || d.status === 'canceled'))
+    view = { icon: XCircle, tone: 'text-danger', title: t('failed'), text: t('failedText') };
+  else if (timedOut && d)
+    view = { icon: Clock, tone: 'text-accent', title: t('pending'), text: t('pendingText') };
+  else
+    view = {
+      icon: Loader2,
+      tone: 'text-accent',
+      title: t('checking'),
+      text: t('checkingHint'),
+      spin: true,
+    };
   const Icon = view.icon;
   const receipt = safeUrl(d?.fiscalReceiptUrl);
 
@@ -63,7 +86,9 @@ export function PresaleReturnView() {
         </span>
         <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{view.title}</h1>
         {view.text && <p className="mt-3 text-fg-2">{view.text}</p>}
-        {d?.status === 'paid' && d.supporterNumber && <SupporterBadge number={d.supporterNumber} className="mt-4" />}
+        {d?.status === 'paid' && d.supporterNumber && (
+          <SupporterBadge number={d.supporterNumber} className="mt-4" />
+        )}
       </div>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {d?.status === 'paid' && (
@@ -72,7 +97,12 @@ export function PresaleReturnView() {
           </Button>
         )}
         {receipt && (
-          <a href={receipt} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: 'outline' })}>
+          <a
+            href={receipt}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClass({ variant: 'outline' })}
+          >
             {t('receipt')}
           </a>
         )}

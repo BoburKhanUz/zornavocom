@@ -9,7 +9,9 @@ import { toast } from '@/stores/toast';
 import { Section, Switch } from './controls';
 
 /** Erta tinglash nishonlari ommaviy profilda ko'rinadimi: standart — ha (eski API javobida maydon bo'lmasa ham). */
-export function supporterBadgesShown(user: Pick<UserMe, 'preferences'> | null | undefined): boolean {
+export function supporterBadgesShown(
+  user: Pick<UserMe, 'preferences'> | null | undefined,
+): boolean {
   return user?.preferences?.showSupporterBadges !== false;
 }
 
@@ -40,7 +42,12 @@ export function PrivacySection() {
   return (
     <Section title={t('privacy')}>
       <div data-testid="settings-supporter-badges">
-        <Switch checked={shown} onChange={change} label={t('supporterBadges')} hint={t('supporterBadgesHint')} />
+        <Switch
+          checked={shown}
+          onChange={change}
+          label={t('supporterBadges')}
+          hint={t('supporterBadgesHint')}
+        />
       </div>
     </Section>
   );

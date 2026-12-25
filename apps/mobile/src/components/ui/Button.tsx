@@ -20,7 +20,19 @@ export interface ButtonProps {
   fullWidth?: boolean;
 }
 
-export function Button({ title, onPress, kind = 'primary', icon, loading, disabled, size = 'md', style, accessibilityLabel, testID, fullWidth }: ButtonProps) {
+export function Button({
+  title,
+  onPress,
+  kind = 'primary',
+  icon,
+  loading,
+  disabled,
+  size = 'md',
+  style,
+  accessibilityLabel,
+  testID,
+  fullWidth,
+}: ButtonProps) {
   const fg = kind === 'primary' ? colors.onAccent : kind === 'danger' ? colors.error : colors.text;
   const height = size === 'lg' ? 54 : size === 'sm' ? HIT : 48;
   return (
@@ -46,7 +58,12 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
       ) : (
         <View style={styles.row}>
           {icon ? <Icon name={icon} size={size === 'sm' ? 16 : 20} color={fg} /> : null}
-          <Text variant="label" color={fg} style={size === 'lg' ? styles.lgText : null} numberOfLines={1}>
+          <Text
+            variant="label"
+            color={fg}
+            style={size === 'lg' ? styles.lgText : null}
+            numberOfLines={1}
+          >
             {title}
           </Text>
         </View>
@@ -56,11 +73,20 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  base: {
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
   full: { alignSelf: 'stretch' },
   primary: { backgroundColor: colors.accent },
   primaryDisabled: { backgroundColor: '#5c5228' },
-  secondary: { borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: 'rgba(255,255,255,0.04)' },
+  secondary: {
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lgText: { fontSize: 16 },
 });

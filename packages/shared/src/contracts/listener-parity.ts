@@ -41,7 +41,10 @@ export const clientFlagsSchema = z.object({ flags: z.record(z.string(), z.boolea
 export type ClientFlags = z.infer<typeof clientFlagsSchema>;
 
 /** Bayroq qiymati: serverdan kelgan bo'lsa — o'sha, aks holda ro'yxatdagi standart. */
-export function resolveListenerFlag(flags: Record<string, boolean> | null | undefined, key: ListenerFlagKey): boolean {
+export function resolveListenerFlag(
+  flags: Record<string, boolean> | null | undefined,
+  key: ListenerFlagKey,
+): boolean {
   const v = flags?.[key];
   return typeof v === 'boolean' ? v : LISTENER_FLAGS[key].default;
 }
@@ -91,7 +94,10 @@ export type ClientPublicSettings = z.infer<typeof clientPublicSettingsSchema>;
 export const DEFAULT_PUBLIC_SETTINGS: ClientPublicSettings = clientPublicSettingsSchema.parse({});
 
 /** Texnik ishlar xabari joriy tilda (bo'lmasa uz-Latn, keyin istalgan). Xabar yo'q bo'lsa — null. */
-export function maintenanceMessage(settings: Pick<ClientPublicSettings, 'maintenance_mode'>, locale: string): string | null {
+export function maintenanceMessage(
+  settings: Pick<ClientPublicSettings, 'maintenance_mode'>,
+  locale: string,
+): string | null {
   const m = settings.maintenance_mode;
   if (!m.enabled) return null;
   const msg = m.message ?? {};
@@ -123,7 +129,9 @@ export function guestAccessAllowed(
   settings: Pick<ClientPublicSettings, 'guest_access_web' | 'guest_access_mobile'>,
   scope: GuestAccessScope,
 ): boolean {
-  return scope === 'mobile' ? settings.guest_access_mobile !== false : settings.guest_access_web !== false;
+  return scope === 'mobile'
+    ? settings.guest_access_mobile !== false
+    : settings.guest_access_web !== false;
 }
 
 // =====================================================================
@@ -140,7 +148,10 @@ export type AppUpdateState = 'none' | 'soft' | 'force';
  *  - yangi versiya bor → yumshoq banner;
  *  - aks holda — hech narsa.
  */
-export function appUpdateState(gate: Pick<AppVersionGate, 'updateRequired' | 'updateAvailable' | 'forceUpdate'> | null | undefined): AppUpdateState {
+export function appUpdateState(
+  gate:
+    Pick<AppVersionGate, 'updateRequired' | 'updateAvailable' | 'forceUpdate'> | null | undefined,
+): AppUpdateState {
   if (!gate) return 'none';
   if (gate.updateRequired) return 'force';
   if (gate.updateAvailable) return gate.forceUpdate ? 'force' : 'soft';
@@ -170,9 +181,15 @@ export const clientQueuedPlaySchema = z.object({
   clientEventId: z.string().uuid(),
   trackId: z.string().uuid(),
   occurredAt: z.string().datetime({ offset: true }),
-  durationListenedMs: z.number().int().min(0).max(24 * 3600_000),
+  durationListenedMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 3600_000),
   source: z.enum(PLAY_SOURCES),
-  contextType: z.enum(['album', 'playlist', 'artist', 'radio', 'chart', 'search', 'queue', 'other']).optional(),
+  contextType: z
+    .enum(['album', 'playlist', 'artist', 'radio', 'chart', 'search', 'queue', 'other'])
+    .optional(),
   contextId: z.string().uuid().optional(),
   skipped: z.boolean(),
   quality: z.enum(AUDIO_QUALITIES).optional(),
@@ -187,12 +204,19 @@ export const clientPlayIngestResultSchema = z.object({
   accepted: z.number().int(),
   duplicates: z.number().int(),
   counted: z.number().int(),
-  rejected: z.array(z.object({ index: z.number().int(), clientEventId: z.string().nullable(), code: z.string() })).default([]),
+  rejected: z
+    .array(
+      z.object({ index: z.number().int(), clientEventId: z.string().nullable(), code: z.string() }),
+    )
+    .default([]),
 });
 export type ClientPlayIngestResult = z.infer<typeof clientPlayIngestResultSchema>;
 
 /** `429 SKIP_LIMIT_REACHED` xatosining `details` qismi. */
-export const skipLimitDetailsSchema = z.object({ retryAfterSec: z.number().int().min(0).catch(3600), limit: z.number().int().optional() });
+export const skipLimitDetailsSchema = z.object({
+  retryAfterSec: z.number().int().min(0).catch(3600),
+  limit: z.number().int().optional(),
+});
 export function skipLimitRetryMinutes(details: unknown): number {
   const r = skipLimitDetailsSchema.safeParse(details);
   const sec = r.success ? r.data.retryAfterSec : 3600;

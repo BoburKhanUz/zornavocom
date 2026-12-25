@@ -16,7 +16,12 @@ const VIEW_MS = 1000;
 
 export function useAdsAllowed(): boolean {
   const authed = useAuth((s) => s.status === 'authenticated');
-  const ent = useQuery({ queryKey: ['player', 'entitlements'], queryFn: () => adsApi().entitlements(), enabled: authed, staleTime: 5 * 60_000 });
+  const ent = useQuery({
+    queryKey: ['player', 'entitlements'],
+    queryFn: () => adsApi().entitlements(),
+    enabled: authed,
+    staleTime: 5 * 60_000,
+  });
   return authed && adsAllowed(ent.data);
 }
 
@@ -26,7 +31,13 @@ export function useAdsAllowed(): boolean {
  */
 export function AdBanner({ className }: { className?: string }) {
   const allowed = useAdsAllowed();
-  const q = useQuery({ queryKey: ['ads', 'banner'], queryFn: () => adsApi().next('banner'), enabled: allowed, staleTime: 10 * 60_000, retry: false });
+  const q = useQuery({
+    queryKey: ['ads', 'banner'],
+    queryFn: () => adsApi().next('banner'),
+    enabled: allowed,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
   const ad = q.data?.ad;
   if (!allowed || !ad || !ad.mediaUrl) return null;
   return <BannerView ad={ad} className={className} />;
@@ -61,15 +72,32 @@ function BannerView({ ad, className }: { ad: ServedAd; className?: string }) {
   }, [ad]);
 
   return (
-    <div ref={ref} data-testid="ad-banner" className={cn('relative overflow-hidden rounded-2xl border border-white/[0.06] bg-surface', className)}>
-      <button type="button" onClick={() => void getAdController().click(ad)} className="flex w-full items-center gap-4 p-3 text-left md:p-4">
+    <div
+      ref={ref}
+      data-testid="ad-banner"
+      className={cn(
+        'relative overflow-hidden rounded-2xl border border-white/[0.06] bg-surface',
+        className,
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => void getAdController().click(ad)}
+        className="flex w-full items-center gap-4 p-3 text-left md:p-4"
+      >
         <CoverImage src={ad.mediaUrl} alt="" className="size-16 shrink-0 md:size-20" rounded="lg" />
         <span className="min-w-0 flex-1">
-          <span className="mb-1 inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg-2">{t('sponsored')}</span>
+          <span className="mb-1 inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg-2">
+            {t('sponsored')}
+          </span>
           <span className="block truncate font-semibold">{ad.title}</span>
           {ad.body && <span className="line-clamp-2 text-sm text-fg-2">{ad.body}</span>}
         </span>
-        {ad.clickUrl && <span className="hidden shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent sm:inline">{t('learnMore')}</span>}
+        {ad.clickUrl && (
+          <span className="hidden shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent sm:inline">
+            {t('learnMore')}
+          </span>
+        )}
       </button>
     </div>
   );

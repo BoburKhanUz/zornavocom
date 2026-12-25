@@ -102,7 +102,9 @@ export default function PlaylistScreen() {
   // Statistika va bepul tarif cheklovi uchun manba: "Yoqqanlar" — library/liked, tarix va yuklanganlar — library,
   // foydalanuvchi pleylistlari — playlist.
   const ctx: { playSource: 'library' | 'playlist'; contextId: string } =
-    id === 'liked' || id === 'history' || id === 'downloads' ? { playSource: 'library', contextId: id } : { playSource: 'playlist', contextId: id };
+    id === 'liked' || id === 'history' || id === 'downloads'
+      ? { playSource: 'library', contextId: id }
+      : { playSource: 'playlist', contextId: id };
   const playingHere = usePlayer((s) => s.source === title && s.status === 'playing');
   const togglePlay = usePlayer((s) => s.togglePlay);
 
@@ -171,7 +173,11 @@ export default function PlaylistScreen() {
       () => {
         // Tarix serverda ham o'chiriladi (barcha qurilmalarda) — shu sababli "bekor qilish" yo'q.
         void clearServerHistory().then((ok) =>
-          toast(ok ? { message: t('toast.historyCleared') } : { message: t('errors.generic'), tone: 'error' }),
+          toast(
+            ok
+              ? { message: t('toast.historyCleared') }
+              : { message: t('errors.generic'), tone: 'error' },
+          ),
         );
       },
     );
@@ -234,7 +240,9 @@ export default function PlaylistScreen() {
             <PlayPauseButton
               playing={playingHere}
               onPress={() =>
-                playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title, ...ctx })
+                playingHere
+                  ? void togglePlay()
+                  : void playTracks(tracks, 0, { source: title, ...ctx })
               }
               size={56}
             />
@@ -265,7 +273,9 @@ export default function PlaylistScreen() {
         </View>
       ) : (
         <>
-          {shuffleContextOf(ctx.playSource, ctx.contextId) ? <ShuffleOnlyHint style={styles.shuffleHint} /> : null}
+          {shuffleContextOf(ctx.playSource, ctx.contextId) ? (
+            <ShuffleOnlyHint style={styles.shuffleHint} />
+          ) : null}
           {tracks.map((tr, i) => (
             <TrackRow
               key={tr.id}

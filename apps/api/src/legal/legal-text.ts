@@ -3,10 +3,59 @@ import { latinToCyrillic } from '../search/transliterate';
 
 /** So'z sifatida o'girilmaydigan nomlar (brend, texnologiya, qonun qisqartmalari). */
 const KEEP_WORDS = new Set([
-  'ZoʻrNavo', 'Zornavo', 'Premium', 'Google', 'Telegram', 'Apple', 'iOS', 'Android', 'App', 'Store', 'Play', 'Sign', 'in', 'with',
-  'SMS', 'OTP', 'Email', 'email', 'E-IMZO', 'IMZO', 'PDF', 'HLS', 'FLAC', 'Lossless', 'Payme', 'Click', 'Uzum', 'Octo',
-  'Cloudflare', 'R2', 'S3', 'CDN', 'Sentry', 'Expo', 'Duo', 'IP', 'URL', 'ID', 'API', 'DPO',
-  'ISRC', 'UPC', 'DDEX', 'DMCA', 'GDPR', 'cookie', 'cookies', 'Cookie', 'Face-ID', 'Meta', 'TikTok', 'YouTube', 'Instagram',
+  'ZoʻrNavo',
+  'Zornavo',
+  'Premium',
+  'Google',
+  'Telegram',
+  'Apple',
+  'iOS',
+  'Android',
+  'App',
+  'Store',
+  'Play',
+  'Sign',
+  'in',
+  'with',
+  'SMS',
+  'OTP',
+  'Email',
+  'email',
+  'E-IMZO',
+  'IMZO',
+  'PDF',
+  'HLS',
+  'FLAC',
+  'Lossless',
+  'Payme',
+  'Click',
+  'Uzum',
+  'Octo',
+  'Cloudflare',
+  'R2',
+  'S3',
+  'CDN',
+  'Sentry',
+  'Expo',
+  'Duo',
+  'IP',
+  'URL',
+  'ID',
+  'API',
+  'DPO',
+  'ISRC',
+  'UPC',
+  'DDEX',
+  'DMCA',
+  'GDPR',
+  'cookie',
+  'cookies',
+  'Cookie',
+  'Face-ID',
+  'Meta',
+  'TikTok',
+  'YouTube',
+  'Instagram',
 ]);
 
 /**
@@ -15,7 +64,8 @@ const KEEP_WORDS = new Set([
  */
 export function transliterateMarkdown(md: string): string {
   // Himoyalangan bo'laklar: inline kod, havola manzili, avtomatik havola, URL, email, domen.
-  const protectedRe = /(`[^`\n]*`)|(\]\([^)\s]*\))|(<[^>\s]+>)|(https?:\/\/[^\s)]+)|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|(\b[\w-]+\.(?:com|uz|ru|org|net|io)\b(?:\/[^\s)]*)?)/g;
+  const protectedRe =
+    /(`[^`\n]*`)|(\]\([^)\s]*\))|(<[^>\s]+>)|(https?:\/\/[^\s)]+)|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|(\b[\w-]+\.(?:com|uz|ru|org|net|io)\b(?:\/[^\s)]*)?)/g;
   let out = '';
   let last = 0;
   for (const m of md.matchAll(protectedRe)) {
@@ -57,13 +107,20 @@ export function pickLocalizedText<T extends { locale: string; body: string }>(
     const t = byLocale.get(l);
     if (!t) continue;
     if (l === requested) return { text: t, body: t.body, locale: l, fallback: 'none' };
-    if (requested === 'uz-Cyrl' && l === 'uz-Latn') return { text: t, body: transliterateMarkdown(t.body), locale: 'uz-Cyrl', fallback: 'transliterated' };
+    if (requested === 'uz-Cyrl' && l === 'uz-Latn')
+      return {
+        text: t,
+        body: transliterateMarkdown(t.body),
+        locale: 'uz-Cyrl',
+        fallback: 'transliterated',
+      };
     return { text: t, body: t.body, locale: l, fallback: 'other_locale' };
   }
   return null;
 }
 
-export const asLocale = (v: unknown): Locale | null => (typeof v === 'string' && (LOCALES as readonly string[]).includes(v) ? (v as Locale) : null);
+export const asLocale = (v: unknown): Locale | null =>
+  typeof v === 'string' && (LOCALES as readonly string[]).includes(v) ? (v as Locale) : null;
 
 /** Accept-Language → Zornavo tili (web/mobil cookie bo'lmasa). */
 export function localeFromHeader(header: string | undefined): Locale {

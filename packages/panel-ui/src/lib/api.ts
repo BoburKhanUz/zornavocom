@@ -54,7 +54,11 @@ let csrfFromResponse: string | null = null;
 
 /** Auth javobidan (`csrfToken`) CSRF tokenini eslab qoladi. */
 export function rememberCsrfToken(json: unknown): void {
-  if (json && typeof json === 'object' && typeof (json as { csrfToken?: unknown }).csrfToken === 'string') {
+  if (
+    json &&
+    typeof json === 'object' &&
+    typeof (json as { csrfToken?: unknown }).csrfToken === 'string'
+  ) {
     csrfFromResponse = (json as { csrfToken: string }).csrfToken;
   }
 }
@@ -62,7 +66,8 @@ export function rememberCsrfToken(json: unknown): void {
 /** Barcha brauzer so'rovlari uchun umumiy auth sarlavhalari (tokenlar faqat cookie'da). */
 export function authHeaders(method: string): Record<string, string> {
   const h: Record<string, string> = { [TRANSPORT_HEADER]: TRANSPORT_COOKIE };
-  if (method !== 'GET' && method !== 'HEAD') h[CSRF_HEADER] = readCookie(CSRF_COOKIE) ?? csrfFromResponse ?? '';
+  if (method !== 'GET' && method !== 'HEAD')
+    h[CSRF_HEADER] = readCookie(CSRF_COOKIE) ?? csrfFromResponse ?? '';
   return h;
 }
 
@@ -80,7 +85,9 @@ export class ApiRequestError extends Error {
 
 export function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
-  const m = document.cookie.match(new RegExp(`(?:^|; )${name.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&')}=([^;]*)`));
+  const m = document.cookie.match(
+    new RegExp(`(?:^|; )${name.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&')}=([^;]*)`),
+  );
   return m ? decodeURIComponent(m[1]) : null;
 }
 
@@ -122,10 +129,22 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
     return refreshing;
   }
 
-  async function request<T = unknown>(method: Method, path: string, opts: RequestOptions<T> = {}, retried = false, steppedUp = false): Promise<T> {
+  async function request<T = unknown>(
+    method: Method,
+    path: string,
+    opts: RequestOptions<T> = {},
+    retried = false,
+    steppedUp = false,
+  ): Promise<T> {
     const url = new URL(path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
-    if (opts.query) for (const [k, v] of Object.entries(opts.query)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
-    const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers, ...authHeaders(method) };
+    if (opts.query)
+      for (const [k, v] of Object.entries(opts.query))
+        if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      ...opts.headers,
+      ...authHeaders(method),
+    };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     // 503 OVERLOADED / 429 Retry-After: faqat idempotent so'rovlar takrorlanadi (@zornavo/shared http-retry).
     const res = await runWithRetry(
@@ -137,8 +156,27 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
           body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
           signal: opts.signal,
         }),
-      async (r) => ({ status: r.status, code: r.status === 503 || r.status === 429 ? await r.clone().json().then((j: { code?: string }) => j?.code ?? null, () => null) : null, retryAfter: r.headers.get('retry-after') }),
-      { ...retryOverrides, method, headers, idempotent: opts.idempotent, onGiveUp: (info) => overloadedHandler?.(info) },
+      async (r) => ({
+        status: r.status,
+        code:
+          r.status === 503 || r.status === 429
+            ? await r
+                .clone()
+                .json()
+                .then(
+                  (j: { code?: string }) => j?.code ?? null,
+                  () => null,
+                )
+            : null,
+        retryAfter: r.headers.get('retry-after'),
+      }),
+      {
+        ...retryOverrides,
+        method,
+        headers,
+        idempotent: opts.idempotent,
+        onGiveUp: (info) => overloadedHandler?.(info),
+      },
     );
     if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('/auth/')) {
       if (await refresh()) return request(method, path, opts, true, steppedUp);
@@ -154,11 +192,24 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
     if (res.ok) rememberCsrfToken(json);
     if (!res.ok) {
       const parsed = apiErrorSchema.safeParse(json);
-      if (res.status === 403 && parsed.success && parsed.data.code === STEP_UP_REQUIRED && !steppedUp && stepUpHandler) {
+      if (
+        res.status === 403 &&
+        parsed.success &&
+        parsed.data.code === STEP_UP_REQUIRED &&
+        !steppedUp &&
+        stepUpHandler
+      ) {
         // Sessiya qayta tasdiqlanadi (POST /auth/step-up), keyin asl so'rov bir marta takrorlanadi.
-        if (await stepUpHandler().catch(() => false)) return request(method, path, opts, retried, true);
+        if (await stepUpHandler().catch(() => false))
+          return request(method, path, opts, retried, true);
       }
-      if (parsed.success) throw new ApiRequestError(parsed.data.statusCode, parsed.data.code, parsed.data.message, parsed.data.details);
+      if (parsed.success)
+        throw new ApiRequestError(
+          parsed.data.statusCode,
+          parsed.data.code,
+          parsed.data.message,
+          parsed.data.details,
+        );
       throw new ApiRequestError(res.status, 'HTTP_ERROR', res.statusText);
     }
     return opts.schema ? opts.schema.parse(json) : (json as T);
@@ -166,9 +217,12 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
 
   return {
     get: <T>(path: string, opts?: RequestOptions<T>) => request<T>('GET', path, opts),
-    post: <T>(path: string, body?: unknown, opts?: RequestOptions<T>) => request<T>('POST', path, { ...opts, body }),
-    put: <T>(path: string, body?: unknown, opts?: RequestOptions<T>) => request<T>('PUT', path, { ...opts, body }),
-    patch: <T>(path: string, body?: unknown, opts?: RequestOptions<T>) => request<T>('PATCH', path, { ...opts, body }),
+    post: <T>(path: string, body?: unknown, opts?: RequestOptions<T>) =>
+      request<T>('POST', path, { ...opts, body }),
+    put: <T>(path: string, body?: unknown, opts?: RequestOptions<T>) =>
+      request<T>('PUT', path, { ...opts, body }),
+    patch: <T>(path: string, body?: unknown, opts?: RequestOptions<T>) =>
+      request<T>('PATCH', path, { ...opts, body }),
     delete: <T>(path: string, opts?: RequestOptions<T>) => request<T>('DELETE', path, opts),
   };
 }
@@ -181,5 +235,7 @@ export function mockDelay<T>(value: T, ms = 250 + Math.random() * 350): Promise<
 }
 
 export function mockError(status: number, code: string, message: string): Promise<never> {
-  return new Promise((_, reject) => setTimeout(() => reject(new ApiRequestError(status, code, message)), 300));
+  return new Promise((_, reject) =>
+    setTimeout(() => reject(new ApiRequestError(status, code, message)), 300),
+  );
 }

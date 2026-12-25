@@ -17,13 +17,22 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { SupportService } from './support.service';
 
 const uuid = new ParseUUIDPipe();
-const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20), offset: z.coerce.number().int().min(0).max(10_000).default(0) });
+const listQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
+});
 
 /** Tinglovchi murojaatlari ("Yordam / Qo'llab-quvvatlash"). Hammasi kirish talab qiladi va faqat o'z murojaatlari. */
 @ApiTags('support')
@@ -44,7 +53,11 @@ export class SupportController {
   @Post('tickets')
   @ApiZodBody(createSupportTicketSchema)
   @ApiZodResponse(userSupportTicketDetailSchema)
-  create(@CurrentUser() user: AuthUser, @ZodBody(createSupportTicketSchema) body: CreateSupportTicket, @Req() req: FastifyRequest) {
+  create(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(createSupportTicketSchema) body: CreateSupportTicket,
+    @Req() req: FastifyRequest,
+  ) {
     return this.support.create(user.id, body, requestMeta(req));
   }
 
@@ -58,7 +71,11 @@ export class SupportController {
   @Post('tickets/:id/messages')
   @ApiZodBody(supportReplySchema)
   @ApiZodResponse(userSupportTicketDetailSchema)
-  reply(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(supportReplySchema) body: SupportReply) {
+  reply(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(supportReplySchema) body: SupportReply,
+  ) {
     return this.support.reply(user.id, id, body);
   }
 
@@ -81,14 +98,21 @@ export class SupportController {
   @Post('attachments')
   @ApiZodBody(supportAttachmentUploadSchema)
   @ApiZodResponse(uploadTicketSchema)
-  attachment(@CurrentUser() user: AuthUser, @ZodBody(supportAttachmentUploadSchema) body: SupportAttachmentUpload) {
+  attachment(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(supportAttachmentUploadSchema) body: SupportAttachmentUpload,
+  ) {
     return this.support.attachmentUpload(user.id, body);
   }
 
   @Throttle({ default: { limit: 60, ttl: 3600_000 } })
   @Get('tickets/:id/attachments/:assetId')
   @ApiZodResponse(dataExportDownloadSchema)
-  attachmentUrl(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @Param('assetId', uuid) assetId: string) {
+  attachmentUrl(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @Param('assetId', uuid) assetId: string,
+  ) {
     return this.support.attachmentUrl(user.id, id, assetId);
   }
 }

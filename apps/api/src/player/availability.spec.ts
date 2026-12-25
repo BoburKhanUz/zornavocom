@@ -1,7 +1,11 @@
 import { isAvailableIn } from './availability';
 
 describe('isAvailableIn', () => {
-  const rule = (mode: 'include' | 'exclude', territories: string[], extra: Partial<{ startsAt: Date; endsAt: Date }> = {}) => ({
+  const rule = (
+    mode: 'include' | 'exclude',
+    territories: string[],
+    extra: Partial<{ startsAt: Date; endsAt: Date }> = {},
+  ) => ({
     mode,
     territories,
     startsAt: extra.startsAt ?? null,

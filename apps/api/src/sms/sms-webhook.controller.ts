@@ -12,7 +12,12 @@ import { IntegrationConfigService } from '../integrations/integration-config.ser
 import { REDIS } from '../redis/redis.module';
 import { onlineGroupWebhookSchema, SmsDeliveryService } from './sms-delivery.service';
 import { SmsMetrics } from './sms-metrics';
-import { SMS_WEBHOOK_SEEN_TTL_SEC, timestampWithinWindow, webhookSeenKey, webhookTimestamp } from './webhook-replay';
+import {
+  SMS_WEBHOOK_SEEN_TTL_SEC,
+  timestampWithinWindow,
+  webhookSeenKey,
+  webhookTimestamp,
+} from './webhook-replay';
 import { verifyWebhookSignature } from './webhook-signature';
 
 export const ONLINEGROUP_WEBHOOK_PATH = '/webhooks/sms/onlinegroup';
@@ -33,7 +38,8 @@ export function registerSmsWebhookRawBody(fastify: FastifyInstance): void {
   fastify.addHook('preParsing', async (req, reply, payload) => {
     if (req.method !== 'POST' || req.url.split('?')[0] !== ONLINEGROUP_WEBHOOK_PATH) return payload;
     const declared = Number(req.headers['content-length'] ?? 0);
-    const tooLarge = () => Object.assign(new Error('Payload too large'), { statusCode: 413, code: 'PAYLOAD_TOO_LARGE' });
+    const tooLarge = () =>
+      Object.assign(new Error('Payload too large'), { statusCode: 413, code: 'PAYLOAD_TOO_LARGE' });
     if (declared > SMS_WEBHOOK_BODY_LIMIT) throw tooLarge();
     const chunks: Buffer[] = [];
     let size = 0;
@@ -72,9 +78,19 @@ export class SmsWebhookController {
 
   /** Webhook sirlari: seyf (`sms.onlinegroup`) > env. */
   private async webhookConfig(): Promise<{ secret: string; ips: string[] }> {
-    if (!this.integrations) return { secret: this.config.get('ONLINEGROUP_WEBHOOK_SECRET'), ips: this.config.get('ONLINEGROUP_WEBHOOK_IPS') };
+    if (!this.integrations)
+      return {
+        secret: this.config.get('ONLINEGROUP_WEBHOOK_SECRET'),
+        ips: this.config.get('ONLINEGROUP_WEBHOOK_IPS'),
+      };
     const c = await this.integrations.get('sms.onlinegroup');
-    return { secret: c.webhookSecret ?? '', ips: (c.webhookIps ?? '').split(',').map((x) => x.trim()).filter(Boolean) };
+    return {
+      secret: c.webhookSecret ?? '',
+      ips: (c.webhookIps ?? '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    };
   }
 
   private reject(reason: string, err: AppException): never {
@@ -91,36 +107,59 @@ export class SmsWebhookController {
   async onlineGroup(@Req() req: FastifyRequest): Promise<{ ok: true; result: string }> {
     const { secret, ips: allowIps } = await this.webhookConfig();
     if (!secret) {
-      this.logger.error({ alert: 'sms_webhook_unconfigured' }, 'ALERT: ONLINEGROUP_WEBHOOK_SECRET sozlanmagan — webhook rad etildi');
-      this.reject('unconfigured', Errors.serviceUnavailable('WEBHOOK_NOT_CONFIGURED', 'Webhook sozlanmagan'));
+      this.logger.error(
+        { alert: 'sms_webhook_unconfigured' },
+        'ALERT: ONLINEGROUP_WEBHOOK_SECRET sozlanmagan — webhook rad etildi',
+      );
+      this.reject(
+        'unconfigured',
+        Errors.serviceUnavailable('WEBHOOK_NOT_CONFIGURED', 'Webhook sozlanmagan'),
+      );
     }
     if (allowIps.length) {
       const ip = clientIp(req);
-      if (!ip || !allowIps.includes(ip)) this.reject('ip', Errors.forbidden('Ruxsat yo\'q', 'WEBHOOK_IP_FORBIDDEN'));
+      if (!ip || !allowIps.includes(ip))
+        this.reject('ip', Errors.forbidden("Ruxsat yo'q", 'WEBHOOK_IP_FORBIDDEN'));
     }
     if (!verifyWebhookSignature(req.smsRawBody, req.headers['x-signature'], secret)) {
-      this.reject('signature', Errors.unauthorized('Imzo noto\'g\'ri', 'INVALID_SIGNATURE'));
+      this.reject('signature', Errors.unauthorized("Imzo noto'g'ri", 'INVALID_SIGNATURE'));
     }
     let json: unknown;
     try {
       json = JSON.parse(req.smsRawBody!.toString('utf8'));
     } catch {
-      this.reject('format', Errors.badRequest('VALIDATION_ERROR', 'JSON noto\'g\'ri'));
+      this.reject('format', Errors.badRequest('VALIDATION_ERROR', "JSON noto'g'ri"));
     }
     const parsed = onlineGroupWebhookSchema.safeParse(json);
     if (!parsed.success) {
-      this.reject('format', Errors.badRequest('VALIDATION_ERROR', 'Webhook tanasi noto\'g\'ri', parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))));
+      this.reject(
+        'format',
+        Errors.badRequest(
+          'VALIDATION_ERROR',
+          "Webhook tanasi noto'g'ri",
+          parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        ),
+      );
     }
     // SEC2-N04: vaqt tamg'asi (gateway yuborsa) ±5 daqiqa, aynan shu hodisa qayta kelsa — duplicate.
     if (!timestampWithinWindow(webhookTimestamp(req.headers, parsed.data))) {
-      this.reject('replay', Errors.unauthorized('Webhook vaqt tamg\'asi eskirgan', 'WEBHOOK_TIMESTAMP_INVALID'));
+      this.reject(
+        'replay',
+        Errors.unauthorized("Webhook vaqt tamg'asi eskirgan", 'WEBHOOK_TIMESTAMP_INVALID'),
+      );
     }
-    const seenKey = webhookSeenKey('onlinegroup', req.headers, parsed.data, String(req.headers['x-signature']));
+    const seenKey = webhookSeenKey(
+      'onlinegroup',
+      req.headers,
+      parsed.data,
+      String(req.headers['x-signature']),
+    );
     if (await this.redis.exists(seenKey)) return { ok: true, result: 'duplicate' };
     if (parsed.data.event !== 'message.status') return { ok: true, result: 'ignored' };
     const outcome = await this.delivery.applyOnlineGroupEvent(parsed.data);
     // Noma'lum xabar belgilanmaydi: gateway qayta uradi va keyingi urinish qo'llanishi kerak.
-    if (outcome === 'unknown_message') throw Errors.notFound('Xabar topilmadi', 'SMS_MESSAGE_NOT_FOUND');
+    if (outcome === 'unknown_message')
+      throw Errors.notFound('Xabar topilmadi', 'SMS_MESSAGE_NOT_FOUND');
     await this.redis.set(seenKey, '1', 'EX', SMS_WEBHOOK_SEEN_TTL_SEC, 'NX');
     return { ok: true, result: outcome };
   }

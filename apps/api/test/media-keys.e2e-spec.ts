@@ -24,8 +24,19 @@ describe('HLS kalitlari', () => {
   let publishedKeyId = '';
 
   /** Trek + shifrlangan `normal` HLS varianti; kalit ID'sini qaytaradi. */
-  async function trackWithKey(status: 'published' | 'in_review', artistId: string): Promise<string> {
-    const original = await prisma.mediaAsset.create({ data: { kind: 'audio_original', usage: 'track_audio', status: 'ready', bucket: 'orig', storageKey: `orig/${randomBytes(6).toString('hex')}.wav` } });
+  async function trackWithKey(
+    status: 'published' | 'in_review',
+    artistId: string,
+  ): Promise<string> {
+    const original = await prisma.mediaAsset.create({
+      data: {
+        kind: 'audio_original',
+        usage: 'track_audio',
+        status: 'ready',
+        bucket: 'orig',
+        storageKey: `orig/${randomBytes(6).toString('hex')}.wav`,
+      },
+    });
     await prisma.track.create({
       data: {
         slug: `k-${randomBytes(4).toString('hex')}`,
@@ -40,9 +51,21 @@ describe('HLS kalitlari', () => {
       },
     });
     const key = await prisma.mediaEncryptionKey.create({ data: { keyEnc: 'x' } });
-    await prisma.mediaEncryptionKey.update({ where: { id: key.id }, data: { keyEnc: app.get(FieldEncryptionService).encrypt(raw.toString('base64'), key.id) } });
+    await prisma.mediaEncryptionKey.update({
+      where: { id: key.id },
+      data: { keyEnc: app.get(FieldEncryptionService).encrypt(raw.toString('base64'), key.id) },
+    });
     await prisma.mediaAsset.create({
-      data: { kind: 'audio_stream', usage: 'track_audio', status: 'ready', bucket: 'media', storageKey: `hls/${key.id}/normal/index.m3u8`, audioQuality: 'normal', parentId: original.id, encryptionKeyId: key.id },
+      data: {
+        kind: 'audio_stream',
+        usage: 'track_audio',
+        status: 'ready',
+        bucket: 'media',
+        storageKey: `hls/${key.id}/normal/index.m3u8`,
+        audioQuality: 'normal',
+        parentId: original.id,
+        encryptionKeyId: key.id,
+      },
     });
     return key.id;
   }
@@ -56,7 +79,9 @@ describe('HLS kalitlari', () => {
     moderator = await h.makeAdmin('+998903600001', 'moderation.review');
     finance = await h.makeAdmin('+998903600002', 'royalty.read');
     listener = await h.makeUser('+998903600003');
-    const artist = await prisma.artist.create({ data: { slug: `kalit-${randomBytes(3).toString('hex')}`, name: 'Kalit Artist' } });
+    const artist = await prisma.artist.create({
+      data: { slug: `kalit-${randomBytes(3).toString('hex')}`, name: 'Kalit Artist' },
+    });
     draftKeyId = await trackWithKey('in_review', artist.id);
     publishedKeyId = await trackWithKey('published', artist.id);
   });
@@ -66,18 +91,37 @@ describe('HLS kalitlari', () => {
   });
 
   it('chop etilgan trek kaliti tinglovchiga beriladi', async () => {
-    const r = await http({ method: 'GET', url: `/media/keys/${publishedKeyId}`, headers: bearer(listener.at) });
+    const r = await http({
+      method: 'GET',
+      url: `/media/keys/${publishedKeyId}`,
+      headers: bearer(listener.at),
+    });
     expect(r.statusCode).toBe(200);
     expect(r.rawPayload.equals(raw)).toBe(true);
   });
 
   it('tekshiruvdagi trek kaliti tinglovchiga va boshqa xodimga berilmaydi', async () => {
-    expect((await http({ method: 'GET', url: `/media/keys/${draftKeyId}`, headers: bearer(listener.at) })).statusCode).toBe(404);
-    expect((await http({ method: 'GET', url: `/media/keys/${draftKeyId}`, headers: bearer(finance.at) })).statusCode).toBe(404);
+    expect(
+      (
+        await http({
+          method: 'GET',
+          url: `/media/keys/${draftKeyId}`,
+          headers: bearer(listener.at),
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (await http({ method: 'GET', url: `/media/keys/${draftKeyId}`, headers: bearer(finance.at) }))
+        .statusCode,
+    ).toBe(404);
   });
 
   it('moderator tekshiruvdagi trek kalitini oladi (oldindan tinglash)', async () => {
-    const r = await http({ method: 'GET', url: `/media/keys/${draftKeyId}`, headers: bearer(moderator.at) });
+    const r = await http({
+      method: 'GET',
+      url: `/media/keys/${draftKeyId}`,
+      headers: bearer(moderator.at),
+    });
     expect(r.statusCode).toBe(200);
     expect(r.rawPayload.equals(raw)).toBe(true);
   });

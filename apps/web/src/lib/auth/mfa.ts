@@ -18,7 +18,10 @@ export const MFA_ERROR_CODES = {
 /** Kiritilgan qiymatni API kutgan ko'rinishga keltiradi (bo'shliqlar olib tashlanadi). */
 export function normalizeMfaCode(input: string, mode: MfaMode): string {
   if (mode === 'totp') return input.replace(/\D/g, '').slice(0, 6);
-  const raw = input.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+  const raw = input
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 16);
   return raw.length === 8 ? `${raw.slice(0, 4)}-${raw.slice(4)}` : raw;
 }
 
@@ -33,7 +36,9 @@ export const isMfaRequiredError = (e: unknown): boolean =>
   isApiError(e) && e.statusCode === 403 && e.code === MFA_ERROR_CODES.required;
 
 /** API xatosini `mfa.errors.*` i18n kalitiga aylantiradi. */
-export function mfaErrorKey(e: unknown): 'invalid' | 'notEnrolled' | 'tooMany' | 'expired' | 'network' | 'generic' {
+export function mfaErrorKey(
+  e: unknown,
+): 'invalid' | 'notEnrolled' | 'tooMany' | 'expired' | 'network' | 'generic' {
   if (!isApiError(e)) return 'generic';
   if (e.code === MFA_ERROR_CODES.invalidCode) return 'invalid';
   if (e.code === MFA_ERROR_CODES.notEnrolled) return 'notEnrolled';
@@ -58,7 +63,11 @@ export function onMfaRequired(listener: Listener): () => void {
 }
 
 /** `/auth/*` yo'llari (kirish, chiqish, 2FA tasdiqlashning o'zi) global oynani ochmaydi — ular o'z oqimida ishlanadi. */
-export function shouldSignalMfa(path: string, statusCode: number, code: string | undefined): boolean {
+export function shouldSignalMfa(
+  path: string,
+  statusCode: number,
+  code: string | undefined,
+): boolean {
   return statusCode === 403 && code === MFA_ERROR_CODES.required && !path.startsWith('/auth/');
 }
 

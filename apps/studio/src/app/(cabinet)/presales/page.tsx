@@ -4,7 +4,20 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Sparkles, X } from 'lucide-react';
 import type { PresaleStudioView } from '@zornavo/shared';
-import { Badge, Button, ConfirmDialog, DataTable, EmptyState, Field, PageHeader, Textarea, formatDateTime, formatUzs, toast, type Column } from '@zornavo/panel-ui';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  Field,
+  PageHeader,
+  Textarea,
+  formatDateTime,
+  formatUzs,
+  toast,
+  type Column,
+} from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorMessage } from '@/lib/api';
 import { getPresaleApi } from '@/lib/presale-api';
@@ -18,15 +31,21 @@ export default function PresalesPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const api = getPresaleApi();
-  const q = useQuery({ queryKey: ['presale', 'list', mode], queryFn: () => (mode === 'label' ? api.labelList() : api.artistList()) });
+  const q = useQuery({
+    queryKey: ['presale', 'list', mode],
+    queryFn: () => (mode === 'label' ? api.labelList() : api.artistList()),
+  });
   const canDecide = mode === 'label' && can('release.uploadOnBehalf');
   const [rejecting, setRejecting] = useState<PresaleStudioView | null>(null);
   const [reason, setReason] = useState('');
   const decide = useMutation({
-    mutationFn: (v: { id: string; decision: 'approve' | 'reject'; reason?: string }) => api.labelDecide(v.id, { decision: v.decision, reason: v.reason }),
+    mutationFn: (v: { id: string; decision: 'approve' | 'reject'; reason?: string }) =>
+      api.labelDecide(v.id, { decision: v.decision, reason: v.reason }),
     onSuccess: (v) => {
       void qc.invalidateQueries({ queryKey: ['presale'] });
-      toast.success(v.labelApproval === 'approved' ? t('presale.label.approved') : t('presale.label.rejected'));
+      toast.success(
+        v.labelApproval === 'approved' ? t('presale.label.approved') : t('presale.label.rejected'),
+      );
       setRejecting(null);
       setReason('');
     },
@@ -46,9 +65,26 @@ export default function PresalesPage() {
         </div>
       ),
     },
-    { id: 'status', header: t('presale.colStatus'), sortValue: (p) => p.status, cell: (p) => <PresaleStatusBadge status={p.status} /> },
-    { id: 'price', header: t('presale.colPrice'), align: 'right', sortValue: (p) => p.priceUzs, cell: (p) => <span className="tabular-nums">{formatUzs(p.priceUzs, locale)}</span> },
-    { id: 'premiere', header: t('presale.colPremiere'), sortValue: (p) => p.premiereAt, cell: (p) => formatDateTime(p.premiereAt, locale), hideOnMobile: true },
+    {
+      id: 'status',
+      header: t('presale.colStatus'),
+      sortValue: (p) => p.status,
+      cell: (p) => <PresaleStatusBadge status={p.status} />,
+    },
+    {
+      id: 'price',
+      header: t('presale.colPrice'),
+      align: 'right',
+      sortValue: (p) => p.priceUzs,
+      cell: (p) => <span className="tabular-nums">{formatUzs(p.priceUzs, locale)}</span>,
+    },
+    {
+      id: 'premiere',
+      header: t('presale.colPremiere'),
+      sortValue: (p) => p.premiereAt,
+      cell: (p) => formatDateTime(p.premiereAt, locale),
+      hideOnMobile: true,
+    },
     {
       id: 'label',
       header: t('presale.colLabel'),
@@ -56,7 +92,11 @@ export default function PresalesPage() {
       cell: (p) =>
         canDecide && p.labelApproval === 'pending' ? (
           <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-            <Button size="sm" loading={decide.isPending && decide.variables?.id === p.id} onClick={() => decide.mutate({ id: p.id, decision: 'approve' })}>
+            <Button
+              size="sm"
+              loading={decide.isPending && decide.variables?.id === p.id}
+              onClick={() => decide.mutate({ id: p.id, decision: 'approve' })}
+            >
               <Check /> {t('presale.label.approve')}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setRejecting(p)}>
@@ -64,7 +104,17 @@ export default function PresalesPage() {
             </Button>
           </div>
         ) : (
-          <Badge tone={p.labelApproval === 'approved' ? 'success' : p.labelApproval === 'rejected' ? 'danger' : p.labelApproval === 'pending' ? 'warning' : 'neutral'}>
+          <Badge
+            tone={
+              p.labelApproval === 'approved'
+                ? 'success'
+                : p.labelApproval === 'rejected'
+                  ? 'danger'
+                  : p.labelApproval === 'pending'
+                    ? 'warning'
+                    : 'neutral'
+            }
+          >
             {t(`presale.labelApproval.${p.labelApproval}`)}
           </Badge>
         ),
@@ -73,7 +123,10 @@ export default function PresalesPage() {
 
   return (
     <>
-      <PageHeader title={mode === 'label' ? t('presale.label.title') : t('presale.title')} description={mode === 'label' ? t('presale.label.subtitle') : t('presale.subtitle')} />
+      <PageHeader
+        title={mode === 'label' ? t('presale.label.title') : t('presale.title')}
+        description={mode === 'label' ? t('presale.label.subtitle') : t('presale.subtitle')}
+      />
       <DataTable
         label={t('presale.title')}
         rows={q.data}
@@ -86,7 +139,13 @@ export default function PresalesPage() {
         storageKey={`studio-presales-${mode}`}
         initialSort={{ id: 'premiere', dir: 'asc' }}
         onRowClick={(p) => router.push(`/releases/${p.albumId}?tab=presale`)}
-        empty={<EmptyState icon={<Sparkles />} title={mode === 'label' ? t('presale.label.queueEmpty') : t('presale.empty')} description={t('presale.emptyBody')} />}
+        empty={
+          <EmptyState
+            icon={<Sparkles />}
+            title={mode === 'label' ? t('presale.label.queueEmpty') : t('presale.empty')}
+            description={t('presale.emptyBody')}
+          />
+        }
       />
       <ConfirmDialog
         open={!!rejecting}
@@ -95,10 +154,19 @@ export default function PresalesPage() {
         confirmLabel={t('presale.label.reject')}
         cancelLabel={t('common.cancel')}
         loading={decide.isPending}
-        onConfirm={() => (rejecting && reason.trim().length >= 3 ? decide.mutateAsync({ id: rejecting.id, decision: 'reject', reason: reason.trim() }) : undefined)}
+        onConfirm={() =>
+          rejecting && reason.trim().length >= 3
+            ? decide.mutateAsync({ id: rejecting.id, decision: 'reject', reason: reason.trim() })
+            : undefined
+        }
       >
         <Field label={t('presale.label.rejectReason')}>
-          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} />
+          <Textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={3}
+            maxLength={500}
+          />
         </Field>
       </ConfirmDialog>
     </>

@@ -15,7 +15,11 @@ describe('LoadShedder', () => {
     return { open, promise };
   };
 
-  async function build(opts: { maxInFlight?: number; maxEventLoopDelayMs?: number; enabled?: boolean }) {
+  async function build(opts: {
+    maxInFlight?: number;
+    maxEventLoopDelayMs?: number;
+    enabled?: boolean;
+  }) {
     app = Fastify();
     const shedder = new LoadShedder({
       enabled: opts.enabled ?? true,
@@ -49,7 +53,12 @@ describe('LoadShedder', () => {
   it('in-flight chegarasidan oshganini 503 OVERLOADED + Retry-After bilan darhol rad etadi', async () => {
     const { base, shedder } = await build({ maxInFlight: 2 });
     gate = makeGate();
-    const call = () => fetch(`${base}/slow`).then(async (r) => ({ status: r.status, retry: r.headers.get('retry-after'), body: await r.json() }));
+    const call = () =>
+      fetch(`${base}/slow`).then(async (r) => ({
+        status: r.status,
+        retry: r.headers.get('retry-after'),
+        body: await r.json(),
+      }));
     // Avval 2 ta so'rov handler ichida "osilib" turadi, keyin qolgan 3 tasi yuboriladi — ular darhol rad etilishi kerak.
     const held = [call(), call()];
     while (entered < 2) await sleep(5);
@@ -71,7 +80,7 @@ describe('LoadShedder', () => {
     expect((await fetch(`${base}/slow`)).status).toBe(200);
   });
 
-  it('event-loop kechikishi oshsa rad etadi; healthcheck va webhook\'lar istisno', async () => {
+  it("event-loop kechikishi oshsa rad etadi; healthcheck va webhook'lar istisno", async () => {
     const { base, shedder } = await build({ maxEventLoopDelayMs: 30 });
     // Event loop'ni bir necha marta bloklaymiz (CPU to'yinishi).
     for (let i = 0; i < 4; i++) {
@@ -94,13 +103,15 @@ describe('LoadShedder', () => {
     expect((await fetch(`${base}/slow`)).status).toBe(200);
   });
 
-  it('o\'chirilgan bo\'lsa hech narsani rad etmaydi', async () => {
+  it("o'chirilgan bo'lsa hech narsani rad etmaydi", async () => {
     const { base } = await build({ enabled: false, maxInFlight: 1 });
-    const res = await Promise.all(Array.from({ length: 3 }, () => fetch(`${base}/slow`).then((r) => r.status)));
+    const res = await Promise.all(
+      Array.from({ length: 3 }, () => fetch(`${base}/slow`).then((r) => r.status)),
+    );
     expect(res).toEqual([200, 200, 200]);
   });
 
-  it('istisno yo\'llar', () => {
+  it("istisno yo'llar", () => {
     expect(isShedExempt('/health')).toBe(true);
     expect(isShedExempt('/health/live')).toBe(true);
     expect(isShedExempt('/health?x=1')).toBe(true);

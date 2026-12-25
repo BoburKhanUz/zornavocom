@@ -15,7 +15,9 @@ import type { NativeRingtoneModule, RingtoneKind } from '../../modules/zornavo-r
 export type RingtoneSetResult = 'applied' | 'saved' | 'ios_instructions' | 'unavailable';
 
 export class RingtoneSetError extends Error {
-  constructor(public readonly code: 'STORAGE_DENIED' | 'SAVE_FAILED' | 'APPLY_FAILED' | 'FORMAT_UNSUPPORTED') {
+  constructor(
+    public readonly code: 'STORAGE_DENIED' | 'SAVE_FAILED' | 'APPLY_FAILED' | 'FORMAT_UNSUPPORTED',
+  ) {
     super(code);
     this.name = 'RingtoneSetError';
   }
@@ -44,7 +46,10 @@ export function ringtoneMime(format: RingtoneFormat): string | null {
 }
 
 /** Android'da "o'rnatish" uchun format: tanlangan mp3/ogg, aks holda mavjud bo'lgani (mp3 afzal). */
-export function androidSetFormat(selected: RingtoneFormat, available: readonly RingtoneFormat[]): RingtoneFormat | null {
+export function androidSetFormat(
+  selected: RingtoneFormat,
+  available: readonly RingtoneFormat[],
+): RingtoneFormat | null {
   if (selected !== 'm4r' && available.includes(selected)) return selected;
   if (available.includes('mp3')) return 'mp3';
   if (available.includes('ogg')) return 'ogg';
@@ -59,19 +64,27 @@ export function createRingtoneSetter(deps: RingtoneSetterDeps) {
       if (deps.platform === 'ios') return 'ios_instructions';
       return canSet() ? 'native' : 'unavailable';
     },
-    async set(input: { url: string; fileName: string; title: string; format: RingtoneFormat; kind: RingtoneKind }): Promise<RingtoneSetResult> {
+    async set(input: {
+      url: string;
+      fileName: string;
+      title: string;
+      format: RingtoneFormat;
+      kind: RingtoneKind;
+    }): Promise<RingtoneSetResult> {
       if (deps.platform === 'ios') return 'ios_instructions';
       const native = deps.native;
       if (deps.platform !== 'android' || !native) return 'unavailable';
       const mime = ringtoneMime(input.format);
       if (!mime) throw new RingtoneSetError('FORMAT_UNSUPPORTED');
       const fileUri = await deps.download(input.url, input.fileName);
-      if (deps.androidApi < 29 && !(await deps.requestStoragePermission())) throw new RingtoneSetError('STORAGE_DENIED');
+      if (deps.androidApi < 29 && !(await deps.requestStoragePermission()))
+        throw new RingtoneSetError('STORAGE_DENIED');
       let contentUri: string;
       try {
         contentUri = await native.saveToMediaStore(fileUri, input.title, mime, input.kind);
       } catch (e) {
-        if ((e as { code?: string })?.code === 'ERR_STORAGE_PERMISSION') throw new RingtoneSetError('STORAGE_DENIED');
+        if ((e as { code?: string })?.code === 'ERR_STORAGE_PERMISSION')
+          throw new RingtoneSetError('STORAGE_DENIED');
         throw new RingtoneSetError('SAVE_FAILED');
       }
       if (!native.canWriteSettings()) {
@@ -91,7 +104,10 @@ export function createRingtoneSetter(deps: RingtoneSetterDeps) {
 }
 
 /** AppState asosida: keyingi `active` holatini kutadi (eng ko'pi `timeoutMs`). */
-export function waitForActive(appState: { addEventListener(t: 'change', l: (s: string) => void): { remove(): void } }, timeoutMs = 5 * 60_000): Promise<void> {
+export function waitForActive(
+  appState: { addEventListener(t: 'change', l: (s: string) => void): { remove(): void } },
+  timeoutMs = 5 * 60_000,
+): Promise<void> {
   return new Promise((resolve) => {
     let left = false;
     const done = () => {

@@ -6,14 +6,26 @@ import { ru } from '@/messages/ru';
 import { en } from '@/messages/en';
 
 /** Statik lug'atlar (uz-Cyrl — `messages/uz-Cyrl.ts`, uz-Latn'dan generatsiya qilinadi). */
-export const catalogs: Record<Locale, AdminMessages> = { 'uz-Latn': uz, 'uz-Cyrl': uzCyrl as AdminMessages, ru: ru as AdminMessages, en: en as AdminMessages };
+export const catalogs: Record<Locale, AdminMessages> = {
+  'uz-Latn': uz,
+  'uz-Cyrl': uzCyrl as AdminMessages,
+  ru: ru as AdminMessages,
+  en: en as AdminMessages,
+};
 
 /**
  * Ishlatiladigan lug'atlar: `apiErrors` — API'ning barcha xato kodlari matni; `validationCodes` — umumiy validatsiya
  * kodlari (OTP/TOTP/2FA/telefon) + panel kodlari (ikkalasi ham @zornavo/shared'dan, 4 tilda).
  */
 export const dictionaries = Object.fromEntries(
-  LOCALES.map((l) => [l, { ...catalogs[l], apiErrors: API_ERROR_MESSAGES[l], validationCodes: { ...VALIDATION_MESSAGES[l], ...catalogs[l].validationCodes } }]),
+  LOCALES.map((l) => [
+    l,
+    {
+      ...catalogs[l],
+      apiErrors: API_ERROR_MESSAGES[l],
+      validationCodes: { ...VALIDATION_MESSAGES[l], ...catalogs[l].validationCodes },
+    },
+  ]),
 ) as unknown as Record<Locale, Messages>;
 
 export function serverT(locale: Locale) {

@@ -16,7 +16,8 @@ declare module 'fastify' {
   }
 }
 
-const normalize = (ip: string) => (ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 ? ip.slice(7) : ip);
+const normalize = (ip: string) =>
+  ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 ? ip.slice(7) : ip;
 
 /** Manzil ishonchli proksilar ro'yxatidami. */
 export function isTrustedProxy(addr: string | undefined, trusted: BlockList): boolean {
@@ -31,7 +32,11 @@ export function isTrustedProxy(addr: string | undefined, trusted: BlockList): bo
  * `trusted` (TRUSTED_PROXY_CIDRS) dagi proksidan kelganda ishlatiladi; aks holda soket manzili —
  * sarlavhalarni soxtalashtirib rate limit/auditni chetlab bo'lmaydi.
  */
-export function resolveClientIp(req: FastifyRequest, trustProxy: boolean, trusted?: BlockList): string {
+export function resolveClientIp(
+  req: FastifyRequest,
+  trustProxy: boolean,
+  trusted?: BlockList,
+): string {
   const socketIp = req.socket?.remoteAddress ? normalize(req.socket.remoteAddress) : undefined;
   const fromTrustedProxy = trustProxy && (!trusted || isTrustedProxy(socketIp, trusted));
   if (!fromTrustedProxy) return socketIp ?? req.ip;
@@ -53,6 +58,7 @@ export function requestMeta(req: FastifyRequest): RequestMeta {
     ip,
     userAgent: typeof ua === 'string' ? ua.slice(0, 512) : null,
     requestId: String(req.id),
-    deviceInstallId: typeof device === 'string' && /^[A-Za-z0-9._-]{8,128}$/.test(device) ? device : null,
+    deviceInstallId:
+      typeof device === 'string' && /^[A-Za-z0-9._-]{8,128}$/.test(device) ? device : null,
   };
 }

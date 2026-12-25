@@ -1,4 +1,12 @@
-import { defaultJobId, JOB_QUEUE, jobPayloadSchemas, JOBS, QUEUE_JOB_DEFAULTS, QUEUES, type JobName } from '@zornavo/shared';
+import {
+  defaultJobId,
+  JOB_QUEUE,
+  jobPayloadSchemas,
+  JOBS,
+  QUEUE_JOB_DEFAULTS,
+  QUEUES,
+  type JobName,
+} from '@zornavo/shared';
 import { BillingProcessor } from '../billing/billing.processor';
 import { DiscoveryProcessor } from '../discovery/discovery.processor';
 import { DomainEventsProcessor } from '../domain-events/domain-events.processor';
@@ -13,9 +21,22 @@ import { SearchProcessor } from '../search/search.processor';
 import type { JobHandlers } from './job-runner';
 
 /** Handler xaritasi konstruktorsiz (bog'liqliklar faqat handler ichida, chaqirilganda kerak). */
-const handlersOf = (P: { prototype: { handlers(): JobHandlers } }) => (Object.create(P.prototype) as { handlers(): JobHandlers }).handlers();
+const handlersOf = (P: { prototype: { handlers(): JobHandlers } }) =>
+  (Object.create(P.prototype) as { handlers(): JobHandlers }).handlers();
 
-const PROCESSORS = [MediaProcessor, SearchProcessor, NotificationsProcessor, RoyaltyProcessor, BillingProcessor, MaintenanceProcessor, PrivacyProcessor, DiscoveryProcessor, DomainEventsProcessor, MailProcessor, PresaleProcessor];
+const PROCESSORS = [
+  MediaProcessor,
+  SearchProcessor,
+  NotificationsProcessor,
+  RoyaltyProcessor,
+  BillingProcessor,
+  MaintenanceProcessor,
+  PrivacyProcessor,
+  DiscoveryProcessor,
+  DomainEventsProcessor,
+  MailProcessor,
+  PresaleProcessor,
+];
 
 describe('navbat kontrakti (producer ↔ consumer)', () => {
   const all = PROCESSORS.flatMap((P) => Object.keys(handlersOf(P)));
@@ -43,17 +64,45 @@ describe('navbat kontrakti (producer ↔ consumer)', () => {
       [JOBS.transcodeVideo, { videoId: id, moderationItemId: id }],
       [JOBS.audioFeaturesExtract, { trackId: id }],
       [JOBS.audioFeaturesBackfill, { afterTrackId: id, force: true }],
-      [JOBS.validateUpload, { type: 'validate-upload', assetId: id, kind: 'audio', requestedByUserId: id }],
-      [JOBS.transcodeTrackRevision, { type: 'transcode-track-revision', revisionId: id, trackId: id, assetId: id, requestedByUserId: id }],
+      [
+        JOBS.validateUpload,
+        { type: 'validate-upload', assetId: id, kind: 'audio', requestedByUserId: id },
+      ],
+      [
+        JOBS.transcodeTrackRevision,
+        {
+          type: 'transcode-track-revision',
+          revisionId: id,
+          trackId: id,
+          assetId: id,
+          requestedByUserId: id,
+        },
+      ],
       [JOBS.searchIndex, { op: 'upsert', entity: 'track', ids: [id] }],
       [JOBS.searchIndex, { op: 'upsert', entity: 'track', ids: [id, id.replace('0b', '1c')] }],
       [JOBS.searchIndex, { op: 'reindex', entity: 'artist' }],
       [JOBS.releaseFanout, { targetType: 'album', targetId: id }],
       [JOBS.royaltyExecuteRun, { runId: id }],
-      [JOBS.privacyExport, { version: 1, requestId: id, userId: id, type: 'export', notBefore: new Date().toISOString(), requestedAt: new Date().toISOString() }],
+      [
+        JOBS.privacyExport,
+        {
+          version: 1,
+          requestId: id,
+          userId: id,
+          type: 'export',
+          notBefore: new Date().toISOString(),
+          requestedAt: new Date().toISOString(),
+        },
+      ],
       [JOBS.contractPdf, { type: 'contract-pdf', signatureId: id }],
-      [JOBS.releasePublished, { kind: 'release.published', albumId: id, trackIds: [id], artistIds: [id] }],
-      [JOBS.takedownApplied, { kind: 'takedown.applied', targetType: 'track', targetId: id, claimId: id }],
+      [
+        JOBS.releasePublished,
+        { kind: 'release.published', albumId: id, trackIds: [id], artistIds: [id] },
+      ],
+      [
+        JOBS.takedownApplied,
+        { kind: 'takedown.applied', targetType: 'track', targetId: id, claimId: id },
+      ],
       [JOBS.supportReplied, { kind: 'support.replied', ticketId: id, userId: id, messageId: id }],
     ];
     for (const [name, data] of samples) {
@@ -64,13 +113,30 @@ describe('navbat kontrakti (producer ↔ consumer)', () => {
     }
   });
 
-  it('support.replied: messageId bo\'yicha deterministik jobId (takror hodisa birlashadi)', () => {
+  it("support.replied: messageId bo'yicha deterministik jobId (takror hodisa birlashadi)", () => {
     const t = '0b4f2f3e-8a51-4c8e-9a39-2f0e7d1c9a10';
     const m = '1c4f2f3e-8a51-4c8e-9a39-2f0e7d1c9a11';
-    const a = defaultJobId(JOBS.supportReplied, { kind: 'support.replied', ticketId: t, userId: t, messageId: m });
-    const b = defaultJobId(JOBS.supportReplied, { kind: 'support.replied', ticketId: t, userId: t, messageId: m });
+    const a = defaultJobId(JOBS.supportReplied, {
+      kind: 'support.replied',
+      ticketId: t,
+      userId: t,
+      messageId: m,
+    });
+    const b = defaultJobId(JOBS.supportReplied, {
+      kind: 'support.replied',
+      ticketId: t,
+      userId: t,
+      messageId: m,
+    });
     expect(a).toBe(`support-replied-${m}`);
     expect(b).toBe(a);
-    expect(defaultJobId(JOBS.supportReplied, { kind: 'support.replied', ticketId: t, userId: t, messageId: t })).not.toBe(a);
+    expect(
+      defaultJobId(JOBS.supportReplied, {
+        kind: 'support.replied',
+        ticketId: t,
+        userId: t,
+        messageId: t,
+      }),
+    ).not.toBe(a);
   });
 });

@@ -43,16 +43,22 @@ export class PaymeSubscribeClient {
   constructor(private readonly config: BillingConfig) {}
 
   private async call<T>(method: string, params: Record<string, unknown>): Promise<T> {
-    const res = await BillingHttp.json<{ result?: T; error?: { code: number; message: string | Record<string, string> } }>(this.config.paymeApiUrl, {
+    const res = await BillingHttp.json<{
+      result?: T;
+      error?: { code: number; message: string | Record<string, string> };
+    }>(this.config.paymeApiUrl, {
       headers: { 'X-Auth': `${this.config.env.PAYME_MERCHANT_ID}:${this.config.paymeKey}` },
       body: { id: Date.now(), method, params },
       timeoutMs: this.config.env.BILLING_HTTP_TIMEOUT_MS,
     });
     if (res.error) {
-      const msg = typeof res.error.message === 'string' ? res.error.message : (res.error.message.en ?? res.error.message.ru ?? 'Payme error');
+      const msg =
+        typeof res.error.message === 'string'
+          ? res.error.message
+          : (res.error.message.en ?? res.error.message.ru ?? 'Payme error');
       throw new PaymeApiError(res.error.code, msg);
     }
-    if (res.result === undefined) throw new ProviderHttpError('Payme bo\'sh javob', 200);
+    if (res.result === undefined) throw new ProviderHttpError("Payme bo'sh javob", 200);
     return res.result;
   }
 
@@ -66,7 +72,12 @@ export class PaymeSubscribeClient {
     await this.call('cards.remove', { token });
   }
 
-  async createReceipt(amountMinor: bigint, account: Record<string, string>, detail?: unknown, description?: string): Promise<PaymeReceipt> {
+  async createReceipt(
+    amountMinor: bigint,
+    account: Record<string, string>,
+    detail?: unknown,
+    description?: string,
+  ): Promise<PaymeReceipt> {
     const r = await this.call<{ receipt: PaymeReceipt }>('receipts.create', {
       amount: Number(amountMinor),
       account,

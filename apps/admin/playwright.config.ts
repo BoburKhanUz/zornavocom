@@ -30,13 +30,23 @@ const browser = {
   ...devices['Desktop Chrome'],
   viewport: { width: 1440, height: 900 },
   deviceScaleFactor: 1,
-  launchOptions: { args: ['--disable-dev-shm-usage'], ...(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {}) },
+  launchOptions: {
+    args: ['--disable-dev-shm-usage'],
+    ...(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {}),
+  },
 };
 
 const webServer: NonNullable<PlaywrightTestConfig['webServer']> = [];
 if (runModeration) {
   webServer.push(
-    { command: 'node dist/main.js', cwd: apiDir, env: apiEnv(), url: `${API_URL}/health`, timeout: 60_000, reuseExistingServer: false },
+    {
+      command: 'node dist/main.js',
+      cwd: apiDir,
+      env: apiEnv(),
+      url: `${API_URL}/health`,
+      timeout: 60_000,
+      reuseExistingServer: false,
+    },
     {
       command: `pnpm exec next start -p ${PW.adminPort}`,
       env: { API_URL, USE_MOCKS: 'false', NODE_ENV: 'production' },
@@ -66,7 +76,11 @@ if (runOps && !opsExternal) {
     },
     {
       command: `pnpm exec next start -p ${opsAdminPort}`,
-      env: { API_URL: `http://localhost:${opsApiPort}`, USE_MOCKS: 'false', NODE_ENV: 'production' },
+      env: {
+        API_URL: `http://localhost:${opsApiPort}`,
+        USE_MOCKS: 'false',
+        NODE_ENV: 'production',
+      },
       url: `${OPS_ADMIN_URL}/health`,
       timeout: 60_000,
       reuseExistingServer: false,
@@ -85,8 +99,25 @@ export default defineConfig({
   ...(runModeration ? { globalSetup: './e2e/global-setup.ts' } : {}),
   use: { trace: 'retain-on-failure' },
   projects: [
-    ...(runModeration ? [{ name: 'moderation', testMatch: /.*\.e2e\.ts$/, timeout: 90_000, use: { ...browser, baseURL: ADMIN_URL } }] : []),
-    ...(runOps ? [{ name: 'ops', testMatch: /.*\.spec\.ts$/, use: { ...browser, baseURL: OPS_ADMIN_URL, locale: 'uz-UZ' } }] : []),
+    ...(runModeration
+      ? [
+          {
+            name: 'moderation',
+            testMatch: /.*\.e2e\.ts$/,
+            timeout: 90_000,
+            use: { ...browser, baseURL: ADMIN_URL },
+          },
+        ]
+      : []),
+    ...(runOps
+      ? [
+          {
+            name: 'ops',
+            testMatch: /.*\.spec\.ts$/,
+            use: { ...browser, baseURL: OPS_ADMIN_URL, locale: 'uz-UZ' },
+          },
+        ]
+      : []),
   ],
   webServer,
 });

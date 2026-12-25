@@ -14,7 +14,12 @@ import { QUEUE_CONNECTION, QueueProducer } from './queue-producer.service';
     {
       provide: QUEUE_CONNECTION,
       inject: [AppConfig],
-      useFactory: (config: AppConfig) => new Redis(config.get('REDIS_URL'), { maxRetriesPerRequest: 2, lazyConnect: true, enableOfflineQueue: true }),
+      useFactory: (config: AppConfig) =>
+        new Redis(config.get('REDIS_URL'), {
+          maxRetriesPerRequest: 2,
+          lazyConnect: true,
+          enableOfflineQueue: true,
+        }),
     },
     QueueProducer,
   ],

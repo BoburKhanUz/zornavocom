@@ -19,7 +19,21 @@ import { useDiscoverWeekly, useMoods, useRecommendations } from './hooks';
 import { useSocialT } from './i18n';
 
 /** Yoqish/o'chirish tugmasi (Saqlash, Obuna bo'lish): holat `accessibilityState.selected` orqali. */
-export function ToggleChip({ on, onPress, labelOn, labelOff, icon, busy }: { on: boolean; onPress: () => void; labelOn: string; labelOff: string; icon?: { on: IconName; off: IconName }; busy?: boolean }) {
+export function ToggleChip({
+  on,
+  onPress,
+  labelOn,
+  labelOff,
+  icon,
+  busy,
+}: {
+  on: boolean;
+  onPress: () => void;
+  labelOn: string;
+  labelOff: string;
+  icon?: { on: IconName; off: IconName };
+  busy?: boolean;
+}) {
   return (
     <PressableScale
       onPress={onPress}
@@ -29,7 +43,9 @@ export function ToggleChip({ on, onPress, labelOn, labelOff, icon, busy }: { on:
       accessibilityState={{ selected: on, busy }}
       accessibilityLabel={on ? labelOn : labelOff}
     >
-      {icon ? <Icon name={on ? icon.on : icon.off} size={16} color={on ? colors.accent : colors.text} /> : null}
+      {icon ? (
+        <Icon name={on ? icon.on : icon.off} size={16} color={on ? colors.accent : colors.text} />
+      ) : null}
       <Text variant="label" color={on ? colors.accent : colors.text}>
         {on ? labelOn : labelOff}
       </Text>
@@ -40,8 +56,18 @@ export function ToggleChip({ on, onPress, labelOn, labelOff, icon, busy }: { on:
 export function MoodTile({ mood, width }: { mood: ClientGenre; width: number }) {
   const { t } = useSocialT();
   return (
-    <PressableScale onPress={() => router.push(`/mood/${mood.id}`)} accessibilityRole="link" accessibilityLabel={`${t('moodLabel')}: ${mood.name}`} style={{ width }}>
-      <LinearGradient colors={mood.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.mood, { width, height: width * 0.56 }]}>
+    <PressableScale
+      onPress={() => router.push(`/mood/${mood.id}`)}
+      accessibilityRole="link"
+      accessibilityLabel={`${t('moodLabel')}: ${mood.name}`}
+      style={{ width }}
+    >
+      <LinearGradient
+        colors={mood.colors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.mood, { width, height: width * 0.56 }]}
+      >
         <Text variant="subheading" numberOfLines={2}>
           {mood.name}
         </Text>
@@ -53,7 +79,12 @@ export function MoodTile({ mood, width }: { mood: ClientGenre; width: number }) 
 export function PlaylistTile({ p, size }: { p: ClientPlaylistSummary; size: number }) {
   const { t } = useSocialT();
   return (
-    <PressableScale style={{ width: size }} onPress={() => router.push(`/collection/${p.id}`)} accessibilityRole="link" accessibilityLabel={p.title}>
+    <PressableScale
+      style={{ width: size }}
+      onPress={() => router.push(`/collection/${p.id}`)}
+      accessibilityRole="link"
+      accessibilityLabel={p.title}
+    >
       <Cover uri={p.coverUrl} size={size} radius={8} />
       <Text variant="label" numberOfLines={1} style={styles.tileTitle}>
         {p.title}
@@ -65,14 +96,26 @@ export function PlaylistTile({ p, size }: { p: ClientPlaylistSummary; size: numb
   );
 }
 
-function TrackShelf({ tracks, source, size }: { tracks: TrackSummary[]; source: string; size: number }) {
+function TrackShelf({
+  tracks,
+  source,
+  size,
+}: {
+  tracks: TrackSummary[];
+  source: string;
+  size: number;
+}) {
   const visible = useVisibleTracks(tracks);
   return (
     <HorizontalList
       data={visible}
       keyOf={(x) => x.id}
       renderItem={(tr) => (
-        <PressableScale style={{ width: size }} onPress={() => void playTracks(visible, visible.indexOf(tr), { source })} accessibilityLabel={`${tr.title}, ${joinArtists(tr.artists)}`}>
+        <PressableScale
+          style={{ width: size }}
+          onPress={() => void playTracks(visible, visible.indexOf(tr), { source })}
+          accessibilityLabel={`${tr.title}, ${joinArtists(tr.artists)}`}
+        >
           <Cover uri={tr.coverUrl} size={size} radius={8} />
           <Text variant="label" numberOfLines={1} style={styles.tileTitle}>
             {tr.title}
@@ -92,8 +135,19 @@ export function DiscoverWeeklyCard() {
   if (!q.data || q.data.tracks.length === 0) return null;
   const covers = q.data.tracks.slice(0, 3);
   return (
-    <PressableScale onPress={() => router.push('/discover-weekly')} accessibilityRole="link" accessibilityLabel={`${t('discoverWeekly')}. ${t('discoverWeeklyHint')}`} style={styles.dwWrap} scaleTo={0.985}>
-      <LinearGradient colors={['#312e81', '#1e1b4b', '#09090b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.dw}>
+    <PressableScale
+      onPress={() => router.push('/discover-weekly')}
+      accessibilityRole="link"
+      accessibilityLabel={`${t('discoverWeekly')}. ${t('discoverWeeklyHint')}`}
+      style={styles.dwWrap}
+      scaleTo={0.985}
+    >
+      <LinearGradient
+        colors={['#312e81', '#1e1b4b', '#09090b']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.dw}
+      >
         <View style={styles.dwText}>
           <Text variant="overline" color={colors.accent}>
             {t('madeForYou')}
@@ -105,7 +159,10 @@ export function DiscoverWeeklyCard() {
         </View>
         <View style={styles.dwCovers} pointerEvents="none">
           {covers.map((tr, i) => (
-            <View key={tr.id} style={[styles.dwCover, { marginLeft: i === 0 ? 0 : -28, zIndex: 3 - i }]}>
+            <View
+              key={tr.id}
+              style={[styles.dwCover, { marginLeft: i === 0 ? 0 : -28, zIndex: 3 - i }]}
+            >
               <Cover uri={tr.coverUrl} size={64} radius={radius.sm} />
             </View>
           ))}
@@ -135,19 +192,31 @@ export function HomeSocialSections({ cardSize, width }: { cardSize: number; widt
       {rec.data?.becauseYouListened.map((b) => (
         <View key={b.seed.id}>
           <SectionHeader title={t('becauseYouListened', { title: b.seed.title })} />
-          <TrackShelf tracks={b.tracks} source={t('becauseYouListened', { title: b.seed.title })} size={cardSize} />
+          <TrackShelf
+            tracks={b.tracks}
+            source={t('becauseYouListened', { title: b.seed.title })}
+            size={cardSize}
+          />
         </View>
       ))}
       {rec.data && rec.data.newFromFollowed.length > 0 ? (
         <>
           <SectionHeader title={t('newFromFollowed')} />
-          <HorizontalList data={rec.data.newFromFollowed} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={cardSize} />} />
+          <HorizontalList
+            data={rec.data.newFromFollowed}
+            keyOf={(a) => a.id}
+            renderItem={(a) => <AlbumCard album={a} size={cardSize} />}
+          />
         </>
       ) : null}
       {moodsOn && moods.data && moods.data.length > 0 ? (
         <>
           <SectionHeader title={t('moods')} />
-          <HorizontalList data={moods.data} keyOf={(m) => m.id} renderItem={(m) => <MoodTile mood={m} width={Math.min(width * 0.42, 200)} />} />
+          <HorizontalList
+            data={moods.data}
+            keyOf={(m) => m.id}
+            renderItem={(m) => <MoodTile mood={m} width={Math.min(width * 0.42, 200)} />}
+          />
         </>
       ) : null}
     </>
@@ -155,13 +224,31 @@ export function HomeSocialSections({ cardSize, width }: { cardSize: number; widt
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: radius.full, borderWidth: 1, borderColor: colors.borderStrong },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
   chipOn: { borderColor: colors.accent },
   busy: { opacity: 0.6 },
   mood: { borderRadius: radius.md, padding: 12, justifyContent: 'flex-end' },
   tileTitle: { marginTop: 8 },
   dwWrap: { marginHorizontal: 16, marginTop: 24 },
-  dw: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.lg, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' },
+  dw: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: radius.lg,
+    padding: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
   dwText: { flex: 1, gap: 4 },
   dwCovers: { flexDirection: 'row' },
   dwCover: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8, elevation: 6 },

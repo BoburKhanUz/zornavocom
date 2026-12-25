@@ -37,7 +37,11 @@ export default function SharedPlaylistScreen() {
         <>
           {p.description ? <Text variant="body">{p.description}</Text> : null}
           {p.owner ? (
-            <PressableScale onPress={() => router.push(`/user/${p.owner!.id}`)} accessibilityRole="link" style={styles.owner}>
+            <PressableScale
+              onPress={() => router.push(`/user/${p.owner!.id}`)}
+              accessibilityRole="link"
+              style={styles.owner}
+            >
               <Text variant="bodyStrong">{p.owner.displayName}</Text>
             </PressableScale>
           ) : null}
@@ -46,14 +50,28 @@ export default function SharedPlaylistScreen() {
       }
       actions={
         <>
-          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: p.title, shuffle: true })} />
+          <IconButton
+            icon="shuffle"
+            label={t('common.shufflePlay')}
+            onPress={() => void playTracks(tracks, 0, { source: p.title, shuffle: true })}
+          />
           <View style={styles.flex} />
-          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: p.title }))} size={56} />
+          <PlayPauseButton
+            playing={playingHere}
+            onPress={() =>
+              playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: p.title })
+            }
+            size={56}
+          />
         </>
       }
     >
       {tracks.map((tr, i) => (
-        <TrackRow key={tr.id} track={tr} onPress={() => void playTracks(tracks, i, { source: p.title })} />
+        <TrackRow
+          key={tr.id}
+          track={tr}
+          onPress={() => void playTracks(tracks, i, { source: p.title })}
+        />
       ))}
     </DetailLayout>
   );

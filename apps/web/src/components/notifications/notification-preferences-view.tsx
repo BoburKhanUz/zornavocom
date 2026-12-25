@@ -1,22 +1,41 @@
 'use client';
 
-import { NOTIFICATION_TYPES, USER_NOTIFICATION_CHANNELS, type NotificationType } from '@zornavo/shared';
+import {
+  NOTIFICATION_TYPES,
+  USER_NOTIFICATION_CHANNELS,
+  type NotificationType,
+} from '@zornavo/shared';
 import { Bell, ChevronLeft, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { usePageChrome } from '@/components/layout/page-chrome';
 import { Skel } from '@/components/ui/skeletons';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { useNotificationPreferences, useUpdateNotificationPreference } from '@/hooks/use-notifications';
+import {
+  useNotificationPreferences,
+  useUpdateNotificationPreference,
+} from '@/hooks/use-notifications';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
 import { useUi } from '@/stores/ui';
 
 type Channel = (typeof USER_NOTIFICATION_CHANNELS)[number];
 /** `system` — o'chirib bo'lmaydi (API `NOTIFICATION_TYPE_LOCKED`), alohida qulflangan qatorda. */
-const EDITABLE_TYPES = NOTIFICATION_TYPES.filter((x): x is Exclude<NotificationType, 'system'> => x !== 'system');
+const EDITABLE_TYPES = NOTIFICATION_TYPES.filter(
+  (x): x is Exclude<NotificationType, 'system'> => x !== 'system',
+);
 
-function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange?: (v: boolean) => void; label: string; disabled?: boolean }) {
+function Toggle({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange?: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -51,11 +70,15 @@ export function NotificationPreferencesView() {
   usePageChrome(t('prefs.title'));
 
   const enabled = (type: NotificationType, channel: Channel) =>
-    prefs.data?.find((p) => p.type === type && p.channel === channel)?.enabled ?? type !== 'marketing';
+    prefs.data?.find((p) => p.type === type && p.channel === channel)?.enabled ??
+    type !== 'marketing';
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 md:px-6 lg:px-8">
-      <Link href="/notifications" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-fg-2 hover:text-fg">
+      <Link
+        href="/notifications"
+        className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-fg-2 hover:text-fg"
+      >
         <ChevronLeft className="size-4" aria-hidden /> {t('prefs.back')}
       </Link>
       <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{t('prefs.title')}</h1>
@@ -70,7 +93,10 @@ export function NotificationPreferencesView() {
       ) : prefs.isError ? (
         <ErrorState onRetry={() => void prefs.refetch()} />
       ) : (
-        <section className="overflow-hidden rounded-2xl border border-white/[0.06] bg-surface" aria-label={t('prefs.title')}>
+        <section
+          className="overflow-hidden rounded-2xl border border-white/[0.06] bg-surface"
+          aria-label={t('prefs.title')}
+        >
           <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 border-b border-white/[0.06] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-fg-3 sm:gap-x-8 sm:px-6">
             <span>{t('prefs.type')}</span>
             <span className="w-12 text-center">{t('prefs.push')}</span>
@@ -78,7 +104,10 @@ export function NotificationPreferencesView() {
           </div>
           <ul className="divide-y divide-white/[0.06]" data-testid="notification-prefs">
             {EDITABLE_TYPES.map((type) => (
-              <li key={type} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 px-4 py-3 sm:gap-x-8 sm:px-6">
+              <li
+                key={type}
+                className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 px-4 py-3 sm:gap-x-8 sm:px-6"
+              >
                 <span className="text-[15px] font-medium">{t(`types.${type}`)}</span>
                 {USER_NOTIFICATION_CHANNELS.map((channel) =>
                   prefs.isLoading || status !== 'authenticated' ? (
@@ -87,14 +116,20 @@ export function NotificationPreferencesView() {
                     <Toggle
                       key={channel}
                       checked={enabled(type, channel)}
-                      label={t('prefs.toggle', { type: t(`types.${type}`), channel: t(`prefs.${channel}`) })}
+                      label={t('prefs.toggle', {
+                        type: t(`types.${type}`),
+                        channel: t(`prefs.${channel}`),
+                      })}
                       onChange={(v) => update.mutate({ type, channel, enabled: v })}
                     />
                   ),
                 )}
               </li>
             ))}
-            <li className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 bg-white/[0.02] px-4 py-3 sm:gap-x-8 sm:px-6" data-testid="notification-prefs-system">
+            <li
+              className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 bg-white/[0.02] px-4 py-3 sm:gap-x-8 sm:px-6"
+              data-testid="notification-prefs-system"
+            >
               <span>
                 <span className="flex items-center gap-2 text-[15px] font-medium">
                   <Lock className="size-4 text-fg-3" aria-hidden /> {t('prefs.systemTitle')}
@@ -106,7 +141,10 @@ export function NotificationPreferencesView() {
                   key={channel}
                   checked
                   disabled
-                  label={t('prefs.toggle', { type: t('prefs.systemTitle'), channel: t(`prefs.${channel}`) })}
+                  label={t('prefs.toggle', {
+                    type: t('prefs.systemTitle'),
+                    channel: t(`prefs.${channel}`),
+                  })}
                 />
               ))}
             </li>

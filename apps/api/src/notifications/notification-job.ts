@@ -1,7 +1,8 @@
 import type { NotificationChannel, NotificationType } from '@prisma/client';
 import type { NotificationJob } from '@zornavo/shared';
 
-const asRecord = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const asRecord = (v: unknown) =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
 /**
  * `notifications` qatoridan `deliver` vazifasi payloadi (`notificationJobSchema` v1). API (`NotificationsService.notify`)
@@ -9,7 +10,16 @@ const asRecord = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v
  * `channels` bo'sh — worker kutilayotgan yetkazishlar yoki tur bo'yicha standart kanallarni oladi.
  */
 export function notificationJobFromRow(
-  n: { id: string; userId: string; type: NotificationType; titleKey: string; params: unknown; data: unknown; imageUrl: string | null; createdAt: Date },
+  n: {
+    id: string;
+    userId: string;
+    type: NotificationType;
+    titleKey: string;
+    params: unknown;
+    data: unknown;
+    imageUrl: string | null;
+    createdAt: Date;
+  },
   channels: readonly NotificationChannel[] = [],
   bodyKey?: string | null,
 ): NotificationJob {

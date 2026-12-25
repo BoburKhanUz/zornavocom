@@ -6,7 +6,14 @@ import { MOCK_CAPTCHA_PHONE, MOCK_OTP_CODE } from '@/api/mock/data';
 import { createMockServer } from '@/api/mock/server';
 import { createAuthFlows } from '@/auth/flows';
 import { createMemoryTokenStore } from '@/auth/tokenStore';
-import { extractLocalDigits, formatLocalPhone, resendRemaining, sanitizeOtp, toE164, validateLocalPhone } from '@/auth/phone';
+import {
+  extractLocalDigits,
+  formatLocalPhone,
+  resendRemaining,
+  sanitizeOtp,
+  toE164,
+  validateLocalPhone,
+} from '@/auth/phone';
 
 function setup() {
   let now = 1_000_000;
@@ -25,8 +32,14 @@ function setup() {
         auth: 'none',
         schema: otpRequestResponseSchema,
       }),
-    verifyPhoneOtp: (phone, code) => client.post('/auth/phone/verify', { phone, code }, { auth: 'none', schema: loginResponseSchema }),
-    emailLogin: (body) => client.post('/auth/email/login', body, { auth: 'none', schema: loginResponseSchema }),
+    verifyPhoneOtp: (phone, code) =>
+      client.post(
+        '/auth/phone/verify',
+        { phone, code },
+        { auth: 'none', schema: loginResponseSchema },
+      ),
+    emailLogin: (body) =>
+      client.post('/auth/email/login', body, { auth: 'none', schema: loginResponseSchema }),
     setTokens: (t) => client.setTokens(t),
     getMe: () => client.get('/me', { auth: 'required', schema: userMeSchema }),
     now: () => now,
@@ -97,7 +110,9 @@ describe('auth flow', () => {
 
   it('logs in with email and maps bad credentials', async () => {
     const { flows } = setup();
-    expect(await flows.loginWithEmail('demo@zornavo.com', 'wrong')).toEqual({ kind: 'invalid_credentials' });
+    expect(await flows.loginWithEmail('demo@zornavo.com', 'wrong')).toEqual({
+      kind: 'invalid_credentials',
+    });
     const ok = await flows.loginWithEmail(' demo@zornavo.com ', 'zornavo123');
     expect(ok).toMatchObject({ kind: 'ok', needsName: false });
   });
@@ -155,7 +170,12 @@ describe('token refresh', () => {
 
   it('does not replay an already rotated refresh token after a late 401', async () => {
     const tokens = createMemoryTokenStore();
-    await tokens.set({ accessToken: 'a1', refreshToken: 'r1', expiresIn: 900, expiresAt: Date.now() + 900_000 });
+    await tokens.set({
+      accessToken: 'a1',
+      refreshToken: 'r1',
+      expiresIn: 900,
+      expiresAt: Date.now() + 900_000,
+    });
     const ended: string[] = [];
     let refreshCalls = 0;
     let rotated!: () => void;
@@ -168,7 +188,11 @@ describe('token refresh', () => {
         if (req.path === '/auth/refresh') {
           refreshCalls += 1;
           const used = (req.body as { refreshToken: string }).refreshToken;
-          if (used !== 'r1' || refreshCalls > 1) return { status: 401, body: { statusCode: 401, code: 'REFRESH_TOKEN_REUSED', message: 'reused' } };
+          if (used !== 'r1' || refreshCalls > 1)
+            return {
+              status: 401,
+              body: { statusCode: 401, code: 'REFRESH_TOKEN_REUSED', message: 'reused' },
+            };
           setTimeout(rotated, 0);
           return { status: 200, body: { accessToken: 'a2', refreshToken: 'r2', expiresIn: 900 } };
         }
@@ -176,12 +200,18 @@ describe('token refresh', () => {
           staleCalls += 1;
           // B so'rovining 401 javobi A tokenni aylantirib bo'lgandan keyin keladi.
           if (staleCalls === 2) await rotatedP;
-          return { status: 401, body: { statusCode: 401, code: 'UNAUTHORIZED', message: 'expired' } };
+          return {
+            status: 401,
+            body: { statusCode: 401, code: 'UNAUTHORIZED', message: 'expired' },
+          };
         }
         return { status: 200, body: { ok: true } };
       },
     });
-    await expect(Promise.all([client.get('/a'), client.get('/b')])).resolves.toEqual([{ ok: true }, { ok: true }]);
+    await expect(Promise.all([client.get('/a'), client.get('/b')])).resolves.toEqual([
+      { ok: true },
+      { ok: true },
+    ]);
     expect(refreshCalls).toBe(1);
     expect(ended).toEqual([]);
     expect((await tokens.get())?.refreshToken).toBe('r2');
@@ -198,14 +228,18 @@ describe('token refresh', () => {
       tokenStore: tokens,
       onSessionEnd: (r) => ended.push(r),
     });
-    await expect(client.get('/me', { auth: 'required' })).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    await expect(client.get('/me', { auth: 'required' })).rejects.toMatchObject({
+      code: 'NETWORK_ERROR',
+    });
     expect(ended).toEqual([]);
     expect(await tokens.get()).not.toBeNull();
   });
 
   it('does not send requests that require auth without tokens', async () => {
     const ctx = setup();
-    await expect(ctx.client.get('/me', { auth: 'required' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(ctx.client.get('/me', { auth: 'required' })).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
   });
 
   it('maps transport failures to NETWORK_ERROR', async () => {

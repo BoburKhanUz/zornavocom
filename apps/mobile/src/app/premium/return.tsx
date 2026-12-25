@@ -48,23 +48,56 @@ function CardBindReturn({ bindId }: { bindId: string }) {
   const card = q.data?.method;
   const missing = !valid || (q.error instanceof ApiError && q.error.statusCode === 404);
   const view = missing
-    ? { icon: 'close-circle' as const, color: colors.error, title: t('return.cardMissing'), text: '' }
+    ? {
+        icon: 'close-circle' as const,
+        color: colors.error,
+        title: t('return.cardMissing'),
+        text: '',
+      }
     : s === 'succeeded'
-      ? { icon: 'checkmark-circle' as const, color: colors.success, title: t('return.cardSucceeded'), text: t('return.cardSucceededText') }
+      ? {
+          icon: 'checkmark-circle' as const,
+          color: colors.success,
+          title: t('return.cardSucceeded'),
+          text: t('return.cardSucceededText'),
+        }
       : s === 'failed'
-        ? { icon: 'close-circle' as const, color: colors.error, title: t('return.cardFailed'), text: t('return.cardFailedText') }
+        ? {
+            icon: 'close-circle' as const,
+            color: colors.error,
+            title: t('return.cardFailed'),
+            text: t('return.cardFailedText'),
+          }
         : timedOut
-          ? { icon: 'time' as const, color: colors.accent, title: t('return.cardPending'), text: t('return.cardPendingText') }
+          ? {
+              icon: 'time' as const,
+              color: colors.accent,
+              title: t('return.cardPending'),
+              text: t('return.cardPendingText'),
+            }
           : null;
   return (
     <BillingScreen title={t('return.title')}>
       <View style={styles.center} accessibilityLiveRegion="polite">
-        {view ? <Icon name={view.icon} size={72} color={view.color} /> : <ActivityIndicator size="large" color={colors.accent} />}
-        <Text variant="title" style={styles.text}>{view?.title ?? t('return.cardChecking')}</Text>
-        {card ? <Text variant="bodyStrong">{`${(card.brand ?? '').toUpperCase()} •••• ${card.last4 ?? '••••'}`}</Text> : null}
-        <Text variant="body" style={styles.text}>{view ? view.text : t('return.checkingHint')}</Text>
+        {view ? (
+          <Icon name={view.icon} size={72} color={view.color} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.accent} />
+        )}
+        <Text variant="title" style={styles.text}>
+          {view?.title ?? t('return.cardChecking')}
+        </Text>
+        {card ? (
+          <Text variant="bodyStrong">{`${(card.brand ?? '').toUpperCase()} •••• ${card.last4 ?? '••••'}`}</Text>
+        ) : null}
+        <Text variant="body" style={styles.text}>
+          {view ? view.text : t('return.checkingHint')}
+        </Text>
         <View style={styles.actions}>
-          <Button title={t('return.toAccount')} onPress={() => router.replace('/premium/subscription')} />
+          <Button
+            title={t('return.toAccount')}
+            onPress={() => router.replace('/premium/subscription')}
+          />
         </View>
       </View>
     </BillingScreen>
@@ -97,24 +130,59 @@ function PaymentReturn() {
   const view = missing
     ? { icon: 'close-circle' as const, color: colors.error, title: t('return.missing'), text: '' }
     : s === 'succeeded'
-      ? { icon: 'checkmark-circle' as const, color: colors.success, title: t('return.succeeded'), text: t('return.succeededText') }
+      ? {
+          icon: 'checkmark-circle' as const,
+          color: colors.success,
+          title: t('return.succeeded'),
+          text: t('return.succeededText'),
+        }
       : s === 'failed' || s === 'canceled'
-        ? { icon: 'close-circle' as const, color: colors.error, title: t('return.failed'), text: t('return.failedText') }
+        ? {
+            icon: 'close-circle' as const,
+            color: colors.error,
+            title: t('return.failed'),
+            text: t('return.failedText'),
+          }
         : s === 'refunded' || s === 'partially_refunded'
-          ? { icon: 'refresh-circle' as const, color: colors.textSecondary, title: t('return.refunded'), text: '' }
+          ? {
+              icon: 'refresh-circle' as const,
+              color: colors.textSecondary,
+              title: t('return.refunded'),
+              text: '',
+            }
           : timedOut
-            ? { icon: 'time' as const, color: colors.accent, title: t('return.pending'), text: t('return.pendingText') }
+            ? {
+                icon: 'time' as const,
+                color: colors.accent,
+                title: t('return.pending'),
+                text: t('return.pendingText'),
+              }
             : null;
 
   return (
     <BillingScreen title={t('return.title')}>
       <View style={styles.center} accessibilityLiveRegion="polite">
-        {view ? <Icon name={view.icon} size={72} color={view.color} /> : <ActivityIndicator size="large" color={colors.accent} />}
-        <Text variant="title" style={styles.text}>{view?.title ?? t('return.checking')}</Text>
-        <Text variant="body" style={styles.text}>{view ? view.text : t('return.checkingHint')}</Text>
+        {view ? (
+          <Icon name={view.icon} size={72} color={view.color} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.accent} />
+        )}
+        <Text variant="title" style={styles.text}>
+          {view?.title ?? t('return.checking')}
+        </Text>
+        <Text variant="body" style={styles.text}>
+          {view ? view.text : t('return.checkingHint')}
+        </Text>
         <View style={styles.actions}>
-          {s === 'succeeded' ? <Button title={t('return.toAccount')} onPress={() => router.replace('/premium/subscription')} /> : null}
-          {s === 'failed' || s === 'canceled' ? <Button title={t('return.tryAgain')} onPress={() => router.replace('/premium')} /> : null}
+          {s === 'succeeded' ? (
+            <Button
+              title={t('return.toAccount')}
+              onPress={() => router.replace('/premium/subscription')}
+            />
+          ) : null}
+          {s === 'failed' || s === 'canceled' ? (
+            <Button title={t('return.tryAgain')} onPress={() => router.replace('/premium')} />
+          ) : null}
           <Button kind="secondary" title={t('return.toHome')} onPress={() => router.replace('/')} />
         </View>
       </View>

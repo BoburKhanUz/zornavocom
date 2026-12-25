@@ -27,9 +27,20 @@ export const financeOverviewSchema = z.object({
   churnRate: z.number(),
   failedPaymentRate: z.number(),
   allFree: z.boolean(),
-  series: z.array(z.object({ date: z.string(), revenueMinor: minorAmountSchema, payments: z.number().int() })),
-  byProvider: z.array(z.object({ provider: z.string(), revenueMinor: minorAmountSchema, payments: z.number().int(), failed: z.number().int() })),
-  byPlan: z.array(z.object({ plan: z.string(), active: z.number().int(), mrrMinor: minorAmountSchema })),
+  series: z.array(
+    z.object({ date: z.string(), revenueMinor: minorAmountSchema, payments: z.number().int() }),
+  ),
+  byProvider: z.array(
+    z.object({
+      provider: z.string(),
+      revenueMinor: minorAmountSchema,
+      payments: z.number().int(),
+      failed: z.number().int(),
+    }),
+  ),
+  byPlan: z.array(
+    z.object({ plan: z.string(), active: z.number().int(), mrrMinor: minorAmountSchema }),
+  ),
 });
 export type FinanceOverview = z.infer<typeof financeOverviewSchema>;
 
@@ -43,7 +54,10 @@ export const transactionsQuerySchema = z.object({
 
 export const refundRequestSchema = z.object({
   /** Bo'sh — to'liq qaytarish (qolgan summa). */
-  amountMinor: z.string().regex(/^\d{1,18}$/).optional(),
+  amountMinor: z
+    .string()
+    .regex(/^\d{1,18}$/)
+    .optional(),
   reason: z.string().min(3).max(1000),
 });
 export const refundResultSchema = z.object({
@@ -59,7 +73,14 @@ export const planUpsertSchema = z.object({
   name: localizedNameSchema,
   maxMembers: z.number().int().min(1).max(6),
   trialDays: z.number().int().min(0).max(90),
-  prices: z.array(z.object({ period: z.enum(['day', 'week', 'month', 'year']), amountUzs: z.number().int().min(0).max(100_000_000) })).max(4),
+  prices: z
+    .array(
+      z.object({
+        period: z.enum(['day', 'week', 'month', 'year']),
+        amountUzs: z.number().int().min(0).max(100_000_000),
+      }),
+    )
+    .max(4),
   active: z.boolean(),
 });
 export const planPatchSchema = planUpsertSchema.partial().omit({ code: true });
@@ -74,7 +95,10 @@ export const promoUpsertSchema = z.object({
 });
 export const promoPatchSchema = promoUpsertSchema.partial().omit({ code: true });
 
-export const allFreeRequestSchema = z.object({ enabled: z.boolean(), reason: z.string().max(500).optional() });
+export const allFreeRequestSchema = z.object({
+  enabled: z.boolean(),
+  reason: z.string().max(500).optional(),
+});
 
 // ---------------------------------------------------------------- reklama
 
@@ -96,9 +120,15 @@ export type AdvertiserView = z.infer<typeof advertiserSchema>;
 export const advertiserUpsertSchema = z.object({
   name: z.string().min(2).max(200),
   legalName: z.string().max(255).nullish(),
-  taxId: z.string().regex(/^\d{9,14}$/).nullish(),
+  taxId: z
+    .string()
+    .regex(/^\d{9,14}$/)
+    .nullish(),
   contactEmail: z.string().email().max(254).nullish(),
-  contactPhone: z.string().regex(/^\+?\d{9,15}$/).nullish(),
+  contactPhone: z
+    .string()
+    .regex(/^\+?\d{9,15}$/)
+    .nullish(),
   status: z.enum(['pending', 'active', 'suspended']).default('active'),
 });
 
@@ -113,24 +143,34 @@ export const adTargetingSchema = z.object({
 
 /** Kampaniya maydonlari (tekshiruvlarsiz) — PATCH sxemasi uchun (Zod 4 da refine'li obyektdan `.partial()` olinmaydi). */
 export const adCampaignFieldsSchema = z.object({
-    name: z.string().min(2).max(120),
-    advertiserId: z.string().uuid().nullish(),
-    advertiser: z.string().min(2).max(120).optional(),
-    type: z.enum(AD_TYPES),
-    status: z.enum(AD_STATUSES_UI).default('draft'),
-    startsAt: z.string().datetime(),
-    endsAt: z.string().datetime(),
-    targeting: adTargetingSchema,
-    frequencyEveryNTracks: z.number().int().min(1).max(50),
-    dailyCap: z.number().int().positive().nullable(),
-    perUserDailyCap: z.number().int().positive().max(100).nullish(),
-    clickUrl: z.string().url().max(1000).refine((u) => /^https?:\/\//i.test(u), 'http(s) havola'),
-    budgetUzs: z.number().int().min(0).nullish(),
-    priority: z.number().int().min(0).max(100).default(0),
-  });
+  name: z.string().min(2).max(120),
+  advertiserId: z.string().uuid().nullish(),
+  advertiser: z.string().min(2).max(120).optional(),
+  type: z.enum(AD_TYPES),
+  status: z.enum(AD_STATUSES_UI).default('draft'),
+  startsAt: z.string().datetime(),
+  endsAt: z.string().datetime(),
+  targeting: adTargetingSchema,
+  frequencyEveryNTracks: z.number().int().min(1).max(50),
+  dailyCap: z.number().int().positive().nullable(),
+  perUserDailyCap: z.number().int().positive().max(100).nullish(),
+  clickUrl: z
+    .string()
+    .url()
+    .max(1000)
+    .refine((u) => /^https?:\/\//i.test(u), 'http(s) havola'),
+  budgetUzs: z.number().int().min(0).nullish(),
+  priority: z.number().int().min(0).max(100).default(0),
+});
 export const adCampaignUpsertSchema = adCampaignFieldsSchema
-  .refine((v) => new Date(v.endsAt) > new Date(v.startsAt), { message: 'endsAt > startsAt', path: ['endsAt'] })
-  .refine((v) => v.targeting.ageMax >= v.targeting.ageMin, { message: 'ageMax >= ageMin', path: ['targeting', 'ageMax'] });
+  .refine((v) => new Date(v.endsAt) > new Date(v.startsAt), {
+    message: 'endsAt > startsAt',
+    path: ['endsAt'],
+  })
+  .refine((v) => v.targeting.ageMax >= v.targeting.ageMin, {
+    message: 'ageMax >= ageMin',
+    path: ['targeting', 'ageMax'],
+  });
 export type AdCampaignUpsert = z.infer<typeof adCampaignUpsertSchema>;
 
 export const adCreativeSchema = z.object({
@@ -157,7 +197,10 @@ export const adCreativeSchema = z.object({
 });
 export type AdCreativeView = z.infer<typeof adCreativeSchema>;
 /** Video kreativ faqat `video_preroll` joylashuvida; `video_preroll` faqat video kreativ uchun (W34). */
-export function adCreativePlacementsValid(format: (typeof AD_CREATIVE_FORMATS)[number], placements: readonly string[]): boolean {
+export function adCreativePlacementsValid(
+  format: (typeof AD_CREATIVE_FORMATS)[number],
+  placements: readonly string[],
+): boolean {
   const pre = placements.includes('video_preroll');
   return format === 'video' ? pre && placements.length === 1 : !pre;
 }
@@ -167,7 +210,12 @@ export const adCreativeUpsertSchema = z.object({
   placements: z.array(z.enum(AD_PLACEMENTS)).min(1).max(6),
   title: z.string().max(120).nullish(),
   body: z.string().max(500).nullish(),
-  clickUrl: z.string().url().max(1000).refine((u) => /^https?:\/\//i.test(u), 'http(s) havola').nullish(),
+  clickUrl: z
+    .string()
+    .url()
+    .max(1000)
+    .refine((u) => /^https?:\/\//i.test(u), 'http(s) havola')
+    .nullish(),
   assetId: z.string().uuid().nullish(),
   durationMs: z.number().int().min(1000).max(120_000).nullish(),
   skippableAfterMs: z.number().int().min(0).max(120_000).nullish(),
@@ -192,7 +240,9 @@ export const adStatsSchema = z.object({
   ctr: z.number(),
   /** Yakunlanish ulushi (completed / impressions), video reklama uchun asosiy ko'rsatkich (W34). */
   completionRate: z.number().default(0),
-  series: z.array(z.object({ date: z.string(), impressions: z.number().int(), clicks: z.number().int() })),
+  series: z.array(
+    z.object({ date: z.string(), impressions: z.number().int(), clicks: z.number().int() }),
+  ),
   byCreative: z.array(
     z.object({
       creativeId: z.string(),
@@ -223,15 +273,25 @@ export const pushCampaignRowSchema = z.object({
 export type PushCampaignRow = z.infer<typeof pushCampaignRowSchema>;
 
 const localizedText = (max: number) =>
-  z.object(Object.fromEntries(LOCALES.map((l) => [l, z.string().max(max)])) as Record<(typeof LOCALES)[number], z.ZodString>).refine((v) => v['uz-Latn'].trim().length > 0, {
-    message: 'uz-Latn majburiy',
-    path: ['uz-Latn'],
-  });
+  z
+    .object(
+      Object.fromEntries(LOCALES.map((l) => [l, z.string().max(max)])) as Record<
+        (typeof LOCALES)[number],
+        z.ZodString
+      >,
+    )
+    .refine((v) => v['uz-Latn'].trim().length > 0, {
+      message: 'uz-Latn majburiy',
+      path: ['uz-Latn'],
+    });
 
 export const pushAudienceSchema = z.object({
   segment: z.enum(PUSH_SEGMENTS),
   locales: z.array(z.enum(LOCALES)).max(4).default([]),
-  platforms: z.array(z.enum(['ios', 'android', 'web'])).max(3).default([]),
+  platforms: z
+    .array(z.enum(['ios', 'android', 'web']))
+    .max(3)
+    .default([]),
   plans: z.array(z.enum(PLAN_CODES)).max(5).default([]),
   inactiveDays: z.number().int().min(1).max(365).nullish(),
 });
@@ -258,18 +318,61 @@ export const pushCampaignDetailSchema = z.object({
   status: z.string(),
   scheduledAt: z.string().nullable(),
   sentAt: z.string().nullable(),
-  stats: z.object({ targeted: z.number().int(), sent: z.number().int(), delivered: z.number().int(), opened: z.number().int(), failed: z.number().int() }),
+  stats: z.object({
+    targeted: z.number().int(),
+    sent: z.number().int(),
+    delivered: z.number().int(),
+    opened: z.number().int(),
+    failed: z.number().int(),
+  }),
 });
 export type PushCampaignDetail = z.infer<typeof pushCampaignDetailSchema>;
-export const pushPreviewSchema = z.object({ audienceSize: z.number().int(), tokens: z.number().int(), byLocale: z.record(z.string(), z.number().int()), byPlatform: z.record(z.string(), z.number().int()) });
+export const pushPreviewSchema = z.object({
+  audienceSize: z.number().int(),
+  tokens: z.number().int(),
+  byLocale: z.record(z.string(), z.number().int()),
+  byPlatform: z.record(z.string(), z.number().int()),
+});
 
 // ---------------------------------------------------------------- tizim
 
-export const serviceHealthSchema = z.object({ name: z.string(), status: z.enum(['healthy', 'degraded', 'down', 'not_configured']), latencyMs: z.number(), uptime: z.number(), detail: z.string().nullable().optional() });
-export const queueStatSchema = z.object({ name: z.string(), waiting: z.number().int(), active: z.number().int(), failed: z.number().int(), delayed: z.number().int().optional(), completed: z.number().int().optional(), workers: z.number().int() });
-export const failedJobSchema = z.object({ id: z.string(), queue: z.string(), target: z.string(), error: z.string(), attempts: z.number().int(), failedAt: z.string() });
-export const smsStatSchema = z.object({ provider: z.string(), deliveryRate: z.number(), sent24h: z.number().int(), balanceUzs: z.number().nullable(), status: z.enum(['healthy', 'degraded', 'down']) });
-export const storageStatSchema = z.object({ bucket: z.string(), bytes: z.number(), objects: z.number().int(), costUsd: z.number().nullable() });
+export const serviceHealthSchema = z.object({
+  name: z.string(),
+  status: z.enum(['healthy', 'degraded', 'down', 'not_configured']),
+  latencyMs: z.number(),
+  uptime: z.number(),
+  detail: z.string().nullable().optional(),
+});
+export const queueStatSchema = z.object({
+  name: z.string(),
+  waiting: z.number().int(),
+  active: z.number().int(),
+  failed: z.number().int(),
+  delayed: z.number().int().optional(),
+  completed: z.number().int().optional(),
+  workers: z.number().int(),
+});
+export const failedJobSchema = z.object({
+  id: z.string(),
+  queue: z.string(),
+  target: z.string(),
+  error: z.string(),
+  attempts: z.number().int(),
+  failedAt: z.string(),
+});
+export const smsStatSchema = z.object({
+  provider: z.string(),
+  deliveryRate: z.number(),
+  sent24h: z.number().int(),
+  balanceUzs: z.number().nullable(),
+  status: z.enum(['healthy', 'degraded', 'down']),
+});
+export const storageStatSchema = z.object({
+  bucket: z.string(),
+  bytes: z.number(),
+  objects: z.number().int(),
+  costUsd: z.number().nullable(),
+});
 
 export const featureFlagUpsertSchema = z.object({
   key: z.string().regex(/^[a-z0-9_.-]{2,80}$/),
@@ -284,7 +387,10 @@ export const featureFlagUpsertSchema = z.object({
     plans: z.array(z.enum(PLAN_CODES)).max(5).default([]),
     roles: z.array(z.string().max(32)).max(10).default([]),
     userIds: z.array(z.string().uuid()).max(500).default([]),
-    minAppVersion: z.string().regex(/^\d+\.\d+\.\d+$/).nullish(),
+    minAppVersion: z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/)
+      .nullish(),
   }),
 });
 export const featureFlagPatchSchema = partialPatch(featureFlagUpsertSchema).omit({ key: true });
@@ -292,7 +398,10 @@ export const featureFlagPatchSchema = partialPatch(featureFlagUpsertSchema).omit
 /** Mijozlar uchun: `GET /flags?platform=ios&appVersion=1.2.0` → `{ flags: { key: boolean } }` (ochiq, foydalanuvchi bo'lsa shaxsiy). */
 export const flagsEvaluateQuerySchema = z.object({
   platform: z.enum(['ios', 'android', 'web', 'desktop']).optional(),
-  appVersion: z.string().regex(/^\d+\.\d+\.\d+$/).optional(),
+  appVersion: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+$/)
+    .optional(),
   locale: z.enum(LOCALES).optional(),
   deviceId: z.string().uuid().optional(),
 });
@@ -321,8 +430,17 @@ export const appVersionUpsertSchema = z.object({
 
 export const analyticsOverviewSchema = z.object({
   realtime: z.number().int(),
-  dau: z.array(z.object({ date: z.string(), dau: z.number().int(), wau: z.number().int(), mau: z.number().int() })),
-  cohorts: z.array(z.object({ cohort: z.string(), size: z.number().int(), weeks: z.array(z.number()) })),
+  dau: z.array(
+    z.object({
+      date: z.string(),
+      dau: z.number().int(),
+      wau: z.number().int(),
+      mau: z.number().int(),
+    }),
+  ),
+  cohorts: z.array(
+    z.object({ cohort: z.string(), size: z.number().int(), weeks: z.array(z.number()) }),
+  ),
   funnel: z.array(z.object({ step: z.string(), value: z.number().int() })),
   topSearches: z.array(z.object({ query: z.string(), count: z.number().int() })),
   zeroSearches: z.array(z.object({ query: z.string(), count: z.number().int() })),
@@ -333,9 +451,25 @@ export const analyticsOverviewSchema = z.object({
 export type AnalyticsOverview = z.infer<typeof analyticsOverviewSchema>;
 
 export const dashboardSummarySchema = z.object({
-  kpis: z.object({ dau: z.number().int(), mau: z.number().int(), playsToday: z.number().int(), newUsersToday: z.number().int(), activeSubscriptions: z.number().int(), revenue30dMinor: minorAmountSchema }),
-  pending: z.object({ moderation: z.number().int(), approvals: z.number().int(), reports: z.number().int(), tickets: z.number().int(), fraud: z.number().int(), failedJobs: z.number().int() }),
-  playsSeries: z.array(z.object({ date: z.string(), plays: z.number().int(), activeUsers: z.number().int() })),
+  kpis: z.object({
+    dau: z.number().int(),
+    mau: z.number().int(),
+    playsToday: z.number().int(),
+    newUsersToday: z.number().int(),
+    activeSubscriptions: z.number().int(),
+    revenue30dMinor: minorAmountSchema,
+  }),
+  pending: z.object({
+    moderation: z.number().int(),
+    approvals: z.number().int(),
+    reports: z.number().int(),
+    tickets: z.number().int(),
+    fraud: z.number().int(),
+    failedJobs: z.number().int(),
+  }),
+  playsSeries: z.array(
+    z.object({ date: z.string(), plays: z.number().int(), activeUsers: z.number().int() }),
+  ),
   generatedAt: z.string(),
 });
 export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;
@@ -353,21 +487,46 @@ export const adminAccountRowSchema = z.object({
   status: z.enum(['active', 'inactive']),
 });
 export const adminRoleUpsertSchema = z.object({
-  code: z.string().regex(/^[a-z][a-z0-9_]{2,40}$/).optional(),
+  code: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{2,40}$/)
+    .optional(),
   name: z.string().min(2).max(60),
   description: z.string().max(200).default(''),
   permissions: z.array(z.enum(ADMIN_PERMISSIONS)).max(ADMIN_PERMISSIONS.length),
 });
-export const roleGrantSchema = z.object({ userId: z.string().uuid(), roleId: z.string().uuid(), reason: z.string().max(500).optional() });
-export const adminCreateSchema = z.object({
-  userId: z.string().uuid().optional(),
-  phone: z.string().regex(/^\+998\d{9}$/).optional(),
-  email: z.string().email().optional(),
-  roleIds: z.array(z.string().uuid()).min(1).max(10),
+export const roleGrantSchema = z.object({
+  userId: z.string().uuid(),
+  roleId: z.string().uuid(),
   reason: z.string().max(500).optional(),
-}).refine((v) => v.userId || v.phone || v.email, { message: 'userId, phone yoki email kerak' });
-export const loginEventSchema = z.object({ id: z.string(), admin: z.string(), ip: z.string(), location: z.string(), device: z.string(), result: z.enum(['success', 'failed']), reason: z.string().nullable(), at: z.string() });
-export const ipAllowlistRowSchema = z.object({ id: z.string().optional(), cidr: z.string(), label: z.string() });
+});
+export const adminCreateSchema = z
+  .object({
+    userId: z.string().uuid().optional(),
+    phone: z
+      .string()
+      .regex(/^\+998\d{9}$/)
+      .optional(),
+    email: z.string().email().optional(),
+    roleIds: z.array(z.string().uuid()).min(1).max(10),
+    reason: z.string().max(500).optional(),
+  })
+  .refine((v) => v.userId || v.phone || v.email, { message: 'userId, phone yoki email kerak' });
+export const loginEventSchema = z.object({
+  id: z.string(),
+  admin: z.string(),
+  ip: z.string(),
+  location: z.string(),
+  device: z.string(),
+  result: z.enum(['success', 'failed']),
+  reason: z.string().nullable(),
+  at: z.string(),
+});
+export const ipAllowlistRowSchema = z.object({
+  id: z.string().optional(),
+  cidr: z.string(),
+  label: z.string(),
+});
 export const ipAllowlistChangeSchema = z.object({
   op: z.enum(['add', 'remove']),
   cidr: z.string().max(64),

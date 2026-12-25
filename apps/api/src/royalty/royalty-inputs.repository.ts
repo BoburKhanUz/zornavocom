@@ -41,7 +41,8 @@ export class RoyaltyInputsRepository {
 
   private windowsCte(windows: PlayWindow[], cutoff: Date, minPlayMs: number): Prisma.Sql {
     const rows = windows.map(
-      (w) => Prisma.sql`(${w.start}::timestamptz, ${w.end}::timestamptz, ${w.receivedAfter}::timestamptz, ${w.receivedAtOrBefore}::timestamptz)`,
+      (w) =>
+        Prisma.sql`(${w.start}::timestamptz, ${w.end}::timestamptz, ${w.receivedAfter}::timestamptz, ${w.receivedAtOrBefore}::timestamptz)`,
     );
     return Prisma.sql`
       WITH win(lo, hi, recv_after, recv_upto) AS (VALUES ${Prisma.join(rows)}),
@@ -78,8 +79,21 @@ export class RoyaltyInputsRepository {
       )`;
   }
 
-  async trackTotals(windows: PlayWindow[], cutoff: Date, minPlayMs: number): Promise<{ tracks: TrackPlayTotals[]; maxReceivedAt: Date | null }> {
-    const rows = await this.prisma.$queryRaw<Array<{ track_id: string; counted: bigint; held: bigint; excluded: bigint; premium: bigint; max_recv: Date | null }>>`
+  async trackTotals(
+    windows: PlayWindow[],
+    cutoff: Date,
+    minPlayMs: number,
+  ): Promise<{ tracks: TrackPlayTotals[]; maxReceivedAt: Date | null }> {
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        track_id: string;
+        counted: bigint;
+        held: bigint;
+        excluded: bigint;
+        premium: bigint;
+        max_recv: Date | null;
+      }>
+    >`
       ${this.windowsCte(windows, cutoff, minPlayMs)}
       SELECT track_id::text,
         count(*) FILTER (WHERE cls = 'c' AND hold_id IS NULL)::bigint AS counted,
@@ -89,16 +103,32 @@ export class RoyaltyInputsRepository {
         max(received_at) AS max_recv
       FROM c GROUP BY track_id ORDER BY track_id`;
     let maxReceivedAt: Date | null = null;
-    for (const r of rows) if (r.max_recv && (!maxReceivedAt || r.max_recv > maxReceivedAt)) maxReceivedAt = r.max_recv;
+    for (const r of rows)
+      if (r.max_recv && (!maxReceivedAt || r.max_recv > maxReceivedAt)) maxReceivedAt = r.max_recv;
     return {
-      tracks: rows.map((r) => ({ trackId: r.track_id, counted: BigInt(r.counted), held: BigInt(r.held), excluded: BigInt(r.excluded), premium: BigInt(r.premium) })),
+      tracks: rows.map((r) => ({
+        trackId: r.track_id,
+        counted: BigInt(r.counted),
+        held: BigInt(r.held),
+        excluded: BigInt(r.excluded),
+        premium: BigInt(r.premium),
+      })),
       maxReceivedAt,
     };
   }
 
   async segments(windows: PlayWindow[], cutoff: Date, minPlayMs: number): Promise<PlaySegment[]> {
     const rows = await this.prisma.$queryRaw<
-      Array<{ track_id: string; split_id: string | null; holder_type: HolderType; holder_id: string; share_bps: number; hold_id: string | null; plays: bigint; premium: bigint }>
+      Array<{
+        track_id: string;
+        split_id: string | null;
+        holder_type: HolderType;
+        holder_id: string;
+        share_bps: number;
+        hold_id: string | null;
+        plays: bigint;
+        premium: bigint;
+      }>
     >`
       ${this.windowsCte(windows, cutoff, minPlayMs)}
       SELECT c.track_id::text, s.id::text AS split_id,
@@ -128,7 +158,11 @@ export class RoyaltyInputsRepository {
   async holdsFor(trackIds: string[], from: Date, to: Date): Promise<HoldRow[]> {
     if (!trackIds.length) return [];
     return this.prisma.royaltyHold.findMany({
-      where: { trackId: { in: trackIds }, validFrom: { lt: to }, OR: [{ validTo: null }, { validTo: { gt: from } }] },
+      where: {
+        trackId: { in: trackIds },
+        validFrom: { lt: to },
+        OR: [{ validTo: null }, { validTo: { gt: from } }],
+      },
       select: { id: true, trackId: true, validFrom: true, validTo: true, resolution: true },
       orderBy: { id: 'asc' },
     });
@@ -137,7 +171,11 @@ export class RoyaltyInputsRepository {
   async splitsFor(trackIds: string[], from: Date, to: Date): Promise<SplitRow[]> {
     if (!trackIds.length) return [];
     const rows = await this.prisma.trackRightsSplit.findMany({
-      where: { trackId: { in: trackIds }, validFrom: { lt: to }, OR: [{ validTo: null }, { validTo: { gt: from } }] },
+      where: {
+        trackId: { in: trackIds },
+        validFrom: { lt: to },
+        OR: [{ validTo: null }, { validTo: { gt: from } }],
+      },
       orderBy: { id: 'asc' },
     });
     return rows.map((s) => ({
@@ -152,7 +190,16 @@ export class RoyaltyInputsRepository {
   }
 
   async revenueLines(periodId: string): Promise<RevenueLine[]> {
-    const rows = await this.prisma.royaltyRevenueInput.findMany({ where: { periodId }, orderBy: { id: 'asc' } });
-    return rows.map((r) => ({ id: r.id, source: r.source, grossMinor: r.grossMinor, feesMinor: r.feesMinor, taxesMinor: r.taxesMinor }));
+    const rows = await this.prisma.royaltyRevenueInput.findMany({
+      where: { periodId },
+      orderBy: { id: 'asc' },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      source: r.source,
+      grossMinor: r.grossMinor,
+      feesMinor: r.feesMinor,
+      taxesMinor: r.taxesMinor,
+    }));
   }
 }

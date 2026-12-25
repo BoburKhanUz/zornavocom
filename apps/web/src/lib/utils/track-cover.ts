@@ -5,7 +5,12 @@ import type { TrackSummary } from '@zornavo/shared';
  * boshqa relizda ham bor), albom muqovasi qo'yiladi. Navbat elementi shu trekdan quriladi — pleyer paneli muqovani
  * darhol ko'rsatadi.
  */
-export function withAlbumCover<T extends { coverUrl: string | null; tracks: TrackSummary[] }>(album: T): T {
+export function withAlbumCover<T extends { coverUrl: string | null; tracks: TrackSummary[] }>(
+  album: T,
+): T {
   if (!album.coverUrl || album.tracks.every((t) => t.coverUrl)) return album;
-  return { ...album, tracks: album.tracks.map((t) => (t.coverUrl ? t : { ...t, coverUrl: album.coverUrl })) };
+  return {
+    ...album,
+    tracks: album.tracks.map((t) => (t.coverUrl ? t : { ...t, coverUrl: album.coverUrl })),
+  };
 }

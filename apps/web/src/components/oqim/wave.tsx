@@ -1,6 +1,13 @@
 'use client';
 
-import { waveRoute, waveSettings, type TrackSummary, type WaveRoute, type WaveSeed, type WaveSeedType } from '@zornavo/shared';
+import {
+  waveRoute,
+  waveSettings,
+  type TrackSummary,
+  type WaveRoute,
+  type WaveSeed,
+  type WaveSeedType,
+} from '@zornavo/shared';
 import { AudioWaveform, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -21,7 +28,8 @@ import { openPremiumUpsell } from '@/stores/free-tier';
  * aks holda bepul radio dvigateli o'sha urug' va nom bilan + "Premium bilan to'lqin sizni o'rganadi" taklifi.
  * Mehmon — kirish oynasi. Tafsilotlar: docs/OQIM.md → "Kirish nuqtalari va marshrut".
  */
-export type WaveTarget = { type: 'track'; track: TrackSummary } | { type: 'artist' | 'album'; id: string; title: string };
+export type WaveTarget =
+  { type: 'track'; track: TrackSummary } | { type: 'artist' | 'album'; id: string; title: string };
 export interface WaveAccess {
   authed: boolean;
   canPlay: boolean;
@@ -31,13 +39,19 @@ export interface WaveAccess {
 }
 
 export const waveSeedOf = (t: WaveTarget): WaveSeed =>
-  t.type === 'track' ? { type: 'track', id: t.track.id, title: t.track.title } : { type: t.type, id: t.id, title: t.title };
+  t.type === 'track'
+    ? { type: 'track', id: t.track.id, title: t.track.title }
+    : { type: t.type, id: t.id, title: t.title };
 
 /** Kirish nuqtasi yorlig'i (i18n kaliti `oqim.*`). */
-export const waveLabelKey = (type: WaveSeedType) => (type === 'track' ? 'fromTrack' : type === 'artist' ? 'fromArtist' : 'fromAlbum');
+export const waveLabelKey = (type: WaveSeedType) =>
+  type === 'track' ? 'fromTrack' : type === 'artist' ? 'fromArtist' : 'fromAlbum';
 
 /** Yagona boshlash funksiyasi. @returns qaysi dvigatel ishladi va nechta trek keldi. */
-export async function startWave(target: WaveTarget, access: WaveAccess): Promise<{ route: WaveRoute; count: number }> {
+export async function startWave(
+  target: WaveTarget,
+  access: WaveAccess,
+): Promise<{ route: WaveRoute; count: number }> {
   const route = waveRoute(access);
   if (route === 'login') {
     useUi.getState().openLogin('play');
@@ -46,7 +60,10 @@ export async function startWave(target: WaveTarget, access: WaveAccess): Promise
   const seed = waveSeedOf(target);
   if (route === 'oqim') {
     const settings = waveSettings(access.canTune, useOqim.getState().settings);
-    const r = target.type === 'track' ? await startOqimFromTrack(target.track, settings) : await startOqimFromSeed({ ...seed, type: target.type }, settings);
+    const r =
+      target.type === 'track'
+        ? await startOqimFromTrack(target.track, settings)
+        : await startOqimFromSeed({ ...seed, type: target.type }, settings);
     return { route, count: r.count };
   }
   // Bepul dvigatel: oqim sessiyasi (bo'lsa) tugaydi — pleyer manbasi radio bo'ladi.
@@ -58,18 +75,28 @@ export async function startWave(target: WaveTarget, access: WaveAccess): Promise
   }
 }
 
-type T = (key: 'startError' | 'waveUpsell' | 'getPremium' | 'fromTrackStarted', values?: { title: string }) => string;
+type T = (
+  key: 'startError' | 'waveUpsell' | 'getPremium' | 'fromTrackStarted',
+  values?: { title: string },
+) => string;
 /**
  * Boshlash + xabarlar. Bepul dvigatel (radio) — xabar taklifning o'zi ("Premium bilan to'lqin sizni o'rganadi"),
  * tugma "Premium olish" (`/premium`); manba nomi "To'lqin: {nom}" pleyerda ko'rinadi. Mobil bilan bir xil.
  */
-export async function startWaveWithToast(target: WaveTarget, access: WaveAccess, t: T, goPremium: () => void): Promise<void> {
+export async function startWaveWithToast(
+  target: WaveTarget,
+  access: WaveAccess,
+  t: T,
+  goPremium: () => void,
+): Promise<void> {
   const seed = waveSeedOf(target);
   try {
     const { route, count } = await startWave(target, access);
     if (route === 'login') return;
-    if (!count && target.type !== 'track') return void toast({ message: t('startError'), tone: 'error' });
-    if (route === 'radio' && access.upsell !== false) toast({ message: t('waveUpsell'), action: { label: t('getPremium'), onClick: goPremium } });
+    if (!count && target.type !== 'track')
+      return void toast({ message: t('startError'), tone: 'error' });
+    if (route === 'radio' && access.upsell !== false)
+      toast({ message: t('waveUpsell'), action: { label: t('getPremium'), onClick: goPremium } });
     else toast({ message: t('fromTrackStarted', { title: seed.title }) });
   } catch (e) {
     if (e instanceof ApiError && e.code === 'PREMIUM_REQUIRED') goPremium();
@@ -95,7 +122,14 @@ export function useCurrentWave(): { engine: 'oqim' | 'radio'; seed: WaveSeed } |
 export function useWaveAccess(): WaveAccess & { loading: boolean; enabled: boolean } {
   const enabled = useFlag('listener.oqim');
   const a = useOqimAccess();
-  return { enabled, upsell: enabled, authed: a.authed, loading: a.loading, canPlay: enabled && a.canPlay, canTune: enabled && a.canTune };
+  return {
+    enabled,
+    upsell: enabled,
+    authed: a.authed,
+    loading: a.loading,
+    canPlay: enabled && a.canPlay,
+    canTune: enabled && a.canTune,
+  };
 }
 
 /** Sahifa tugmasi (trek / artist / albom): "Shu trekdan / Artistdan / Albomdan to'lqin". */
@@ -122,7 +156,13 @@ export function WaveButton({ target, size = 'lg' }: { target: WaveTarget; size?:
 }
 
 /** Kichik taklif: bepul dvigatelda ijro etilayotgan to'lqin uchun — "Premium bilan to'lqin sizni o'rganadi". */
-export function WaveUpsellHint({ className, onNavigate }: { className?: string; onNavigate?(): void }) {
+export function WaveUpsellHint({
+  className,
+  onNavigate,
+}: {
+  className?: string;
+  onNavigate?(): void;
+}) {
   const t = useTranslations('oqim');
   const wave = useCurrentWave();
   const enabled = useFlag('listener.oqim');

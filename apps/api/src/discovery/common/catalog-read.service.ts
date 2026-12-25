@@ -16,17 +16,27 @@ import type { AuthUser } from '../../common/security/auth-user';
 import { AppConfig } from '../../config/app-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SettingsService } from '../../settings/settings.service';
-import { countryFromRequest, localeFromAcceptLanguage, platformFromRequest, type Viewer } from './viewer';
+import {
+  countryFromRequest,
+  localeFromAcceptLanguage,
+  platformFromRequest,
+  type Viewer,
+} from './viewer';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const idOrSlugWhere = (v: string) => (UUID_RE.test(v) ? { id: v } : { slug: v.toLowerCase() });
+export const idOrSlugWhere = (v: string) =>
+  UUID_RE.test(v) ? { id: v } : { slug: v.toLowerCase() };
 
 /** Trekning asosiy relizi: e'lon qilingan eng birinchi albom. */
 const PRIMARY_RELEASE = {
   where: { album: { status: 'published', deletedAt: null } },
   orderBy: [{ album: { releaseDate: 'asc' } }, { albumId: 'asc' }],
   take: 1,
-  select: { album: { select: { id: true, title: true, releaseDate: true, cover: { select: { storageKey: true } } } } },
+  select: {
+    album: {
+      select: { id: true, title: true, releaseDate: true, cover: { select: { storageKey: true } } },
+    },
+  },
 } satisfies Prisma.Track$releaseTracksArgs;
 
 export const ARTIST_SELECT = {
@@ -83,7 +93,10 @@ export function pickI18n(json: unknown, locale: Locale, fallback: string): strin
 }
 
 export const activeWindow = (now: Date): Prisma.ReleaseAvailabilityWhereInput => ({
-  AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
+  AND: [
+    { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+    { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+  ],
 });
 
 /**
@@ -105,34 +118,64 @@ export class CatalogReadService {
   /** So'rovdan Viewer: foydalanuvchi sozlamalari (til, hideExplicit), Accept-Language, hudud, platforma. */
   async viewer(req: FastifyRequest, user?: AuthUser, platformQuery?: string): Promise<Viewer> {
     const u = user
-      ? await this.prisma.user.findUnique({ where: { id: user.id }, select: { locale: true, hideExplicit: true } })
+      ? await this.prisma.user.findUnique({
+          where: { id: user.id },
+          select: { locale: true, hideExplicit: true },
+        })
       : null;
-    const userLocale = u && (LOCALES as readonly string[]).includes(u.locale) ? (u.locale as Locale) : null;
+    const userLocale =
+      u && (LOCALES as readonly string[]).includes(u.locale) ? (u.locale as Locale) : null;
     // Til tanlovi: foydalanuvchi profili (UI'da tanlangan) → Accept-Language → uz-Latn.
-    const locale = userLocale ?? localeFromAcceptLanguage(req.headers['accept-language']) ?? DEFAULT_LOCALE;
+    const locale =
+      userLocale ?? localeFromAcceptLanguage(req.headers['accept-language']) ?? DEFAULT_LOCALE;
     const country =
-      countryFromRequest(req, this.config.get('TRUST_PROXY'), this.config.get('TRUSTED_PROXY_CIDRS')) ??
-      (await this.settings.get('default_territory'));
-    return { userId: user?.id, locale, hideExplicit: u?.hideExplicit ?? false, country, platform: platformFromRequest(req, platformQuery) };
+      countryFromRequest(
+        req,
+        this.config.get('TRUST_PROXY'),
+        this.config.get('TRUSTED_PROXY_CIDRS'),
+      ) ?? (await this.settings.get('default_territory'));
+    return {
+      userId: user?.id,
+      locale,
+      hideExplicit: u?.hideExplicit ?? false,
+      country,
+      platform: platformFromRequest(req, platformQuery),
+    };
   }
 
   // ---------- Ko'rinish filtrlari ----------
-  visibleTrackWhere(v: Pick<Viewer, 'hideExplicit' | 'country'>, now = new Date()): Prisma.TrackWhereInput {
+  visibleTrackWhere(
+    v: Pick<Viewer, 'hideExplicit' | 'country'>,
+    now = new Date(),
+  ): Prisma.TrackWhereInput {
     // Hudud (release_availability): exclude ro'yxatida bo'lmasin; include qoidasi bo'lsa — ro'yxatda bo'lsin.
     return {
       AND: [
         { status: 'published', deletedAt: null },
         { OR: [{ releaseAt: null }, { releaseAt: { lte: now } }] },
         v.hideExplicit ? { explicit: false } : {},
-        { availability: { none: { mode: 'exclude', territories: { has: v.country }, ...activeWindow(now) } } },
+        {
+          availability: {
+            none: { mode: 'exclude', territories: { has: v.country }, ...activeWindow(now) },
+          },
+        },
         {
           OR: [
             { availability: { none: { mode: 'include', ...activeWindow(now) } } },
-            { availability: { some: { mode: 'include', territories: { has: v.country }, ...activeWindow(now) } } },
+            {
+              availability: {
+                some: { mode: 'include', territories: { has: v.country }, ...activeWindow(now) },
+              },
+            },
           ],
         },
         // Relizlari bo'lsa, kamida bittasi shu hududda ochiq bo'lsin (albom darajasidagi cheklov).
-        { OR: [{ releaseTracks: { none: {} } }, { releaseTracks: { some: { album: this.albumAvailability(v.country, now) } } }] },
+        {
+          OR: [
+            { releaseTracks: { none: {} } },
+            { releaseTracks: { some: { album: this.albumAvailability(v.country, now) } } },
+          ],
+        },
       ],
     };
   }
@@ -141,15 +184,24 @@ export class CatalogReadService {
     return {
       status: 'published',
       deletedAt: null,
-      availability: { none: { mode: 'exclude', territories: { has: country }, ...activeWindow(now) } },
+      availability: {
+        none: { mode: 'exclude', territories: { has: country }, ...activeWindow(now) },
+      },
       OR: [
         { availability: { none: { mode: 'include', ...activeWindow(now) } } },
-        { availability: { some: { mode: 'include', territories: { has: country }, ...activeWindow(now) } } },
+        {
+          availability: {
+            some: { mode: 'include', territories: { has: country }, ...activeWindow(now) },
+          },
+        },
       ],
     };
   }
 
-  visibleAlbumWhere(v: Pick<Viewer, 'hideExplicit' | 'country'>, now = new Date()): Prisma.AlbumWhereInput {
+  visibleAlbumWhere(
+    v: Pick<Viewer, 'hideExplicit' | 'country'>,
+    now = new Date(),
+  ): Prisma.AlbumWhereInput {
     return {
       AND: [
         this.albumAvailability(v.country, now),
@@ -174,7 +226,10 @@ export class CatalogReadService {
             { kind: 'system', ownerUserId: null },
             {
               kind: 'editorial',
-              OR: [{ editorialStatus: 'published' }, { editorialStatus: 'scheduled', publishAt: { lte: now } }],
+              OR: [
+                { editorialStatus: 'published' },
+                { editorialStatus: 'scheduled', publishAt: { lte: now } },
+              ],
             },
           ],
         },
@@ -185,12 +240,23 @@ export class CatalogReadService {
   }
 
   editorialCollectionWhere(now = new Date()): Prisma.PlaylistWhereInput {
-    return { AND: [this.publicCollectionWhere(now), { kind: { in: ['editorial', 'system'] }, ownerUserId: null }] };
+    return {
+      AND: [
+        this.publicCollectionWhere(now),
+        { kind: { in: ['editorial', 'system'] }, ownerUserId: null },
+      ],
+    };
   }
 
   // ---------- Xaritalash ----------
   toArtist(a: ArtistRow): ArtistSummary {
-    return { id: a.id, name: a.name, slug: a.slug, avatarUrl: this.url(a.avatar?.storageKey), verified: Boolean(a.verifiedAt) };
+    return {
+      id: a.id,
+      name: a.name,
+      slug: a.slug,
+      avatarUrl: this.url(a.avatar?.storageKey),
+      verified: Boolean(a.verifiedAt),
+    };
   }
 
   toTrack(t: TrackRow, liked?: Set<string> | null): TrackSummary {
@@ -224,7 +290,10 @@ export class CatalogReadService {
     return {
       id: p.id,
       title: pickI18n(p.titleI18n, locale, p.title),
-      description: p.description || p.descriptionI18n ? pickI18n(p.descriptionI18n, locale, p.description ?? '') || null : null,
+      description:
+        p.description || p.descriptionI18n
+          ? pickI18n(p.descriptionI18n, locale, p.description ?? '') || null
+          : null,
       coverUrl: this.url(p.cover?.storageKey),
       coverColor: p.coverColor,
       owner: { id: p.owner?.id ?? 'zornavo', displayName: ownerName },
@@ -237,25 +306,47 @@ export class CatalogReadService {
   }
 
   toGenre(
-    g: { id: string; slug: string; nameI18n: unknown; color: string | null; icon?: { storageKey: string } | null },
+    g: {
+      id: string;
+      slug: string;
+      nameI18n: unknown;
+      color: string | null;
+      icon?: { storageKey: string } | null;
+    },
     locale: Locale,
   ): DiscoveryGenre {
-    return { id: g.id, slug: g.slug, name: pickI18n(g.nameI18n, locale, g.slug), colors: gradientFromColor(g.color), iconUrl: this.url(g.icon?.storageKey) };
+    return {
+      id: g.id,
+      slug: g.slug,
+      name: pickI18n(g.nameI18n, locale, g.slug),
+      colors: gradientFromColor(g.color),
+      iconUrl: this.url(g.icon?.storageKey),
+    };
   }
 
   // ---------- ID bo'yicha (tartib saqlanadi, ko'rinmaslari tashlanadi) ----------
   async tracksByIds(ids: string[], v: Viewer): Promise<TrackSummary[]> {
     if (!ids.length) return [];
-    const rows = await this.prisma.track.findMany({ where: { AND: [{ id: { in: ids } }, this.visibleTrackWhere(v)] }, include: TRACK_INCLUDE });
+    const rows = await this.prisma.track.findMany({
+      where: { AND: [{ id: { in: ids } }, this.visibleTrackWhere(v)] },
+      include: TRACK_INCLUDE,
+    });
     const byId = new Map(rows.map((r) => [r.id, r]));
-    const liked = await this.likedSet(v.userId, rows.map((r) => r.id));
+    const liked = await this.likedSet(
+      v.userId,
+      rows.map((r) => r.id),
+    );
     return ids.flatMap((id) => {
       const r = byId.get(id);
       return r ? [this.toTrack(r, liked)] : [];
     });
   }
 
-  async trackRows(where: Prisma.TrackWhereInput, v: Viewer, opts: { orderBy?: Prisma.TrackOrderByWithRelationInput[]; take: number; skip?: number }): Promise<TrackRow[]> {
+  async trackRows(
+    where: Prisma.TrackWhereInput,
+    v: Viewer,
+    opts: { orderBy?: Prisma.TrackOrderByWithRelationInput[]; take: number; skip?: number },
+  ): Promise<TrackRow[]> {
     return this.prisma.track.findMany({
       where: { AND: [where, this.visibleTrackWhere(v)] },
       orderBy: opts.orderBy ?? [{ playCount: 'desc' }, { id: 'asc' }],
@@ -265,23 +356,41 @@ export class CatalogReadService {
     });
   }
 
-  async tracks(where: Prisma.TrackWhereInput, v: Viewer, opts: { orderBy?: Prisma.TrackOrderByWithRelationInput[]; take: number; skip?: number }): Promise<TrackSummary[]> {
+  async tracks(
+    where: Prisma.TrackWhereInput,
+    v: Viewer,
+    opts: { orderBy?: Prisma.TrackOrderByWithRelationInput[]; take: number; skip?: number },
+  ): Promise<TrackSummary[]> {
     const rows = await this.trackRows(where, v, opts);
-    const liked = await this.likedSet(v.userId, rows.map((r) => r.id));
+    const liked = await this.likedSet(
+      v.userId,
+      rows.map((r) => r.id),
+    );
     return rows.map((r) => this.toTrack(r, liked));
   }
 
   async albumsByIds(ids: string[], v: Viewer): Promise<AlbumSummary[]> {
     if (!ids.length) return [];
-    const rows = await this.prisma.album.findMany({ where: { AND: [{ id: { in: ids } }, this.visibleAlbumWhere(v)] }, include: ALBUM_INCLUDE });
+    const rows = await this.prisma.album.findMany({
+      where: { AND: [{ id: { in: ids } }, this.visibleAlbumWhere(v)] },
+      include: ALBUM_INCLUDE,
+    });
     const byId = new Map(rows.map((r) => [r.id, r]));
     return ids.flatMap((id) => (byId.has(id) ? [this.toAlbum(byId.get(id)!)] : []));
   }
 
-  async albums(where: Prisma.AlbumWhereInput, v: Viewer, opts: { orderBy?: Prisma.AlbumOrderByWithRelationInput[]; take: number; skip?: number }): Promise<AlbumSummary[]> {
+  async albums(
+    where: Prisma.AlbumWhereInput,
+    v: Viewer,
+    opts: { orderBy?: Prisma.AlbumOrderByWithRelationInput[]; take: number; skip?: number },
+  ): Promise<AlbumSummary[]> {
     const rows = await this.prisma.album.findMany({
       where: { AND: [where, this.visibleAlbumWhere(v)] },
-      orderBy: opts.orderBy ?? [{ releaseDate: { sort: 'desc', nulls: 'last' } }, { publishedAt: 'desc' }, { id: 'asc' }],
+      orderBy: opts.orderBy ?? [
+        { releaseDate: { sort: 'desc', nulls: 'last' } },
+        { publishedAt: 'desc' },
+        { id: 'asc' },
+      ],
       take: opts.take,
       skip: opts.skip,
       include: ALBUM_INCLUDE,
@@ -291,21 +400,30 @@ export class CatalogReadService {
 
   async artistsByIds(ids: string[]): Promise<ArtistSummary[]> {
     if (!ids.length) return [];
-    const rows = await this.prisma.artist.findMany({ where: { id: { in: ids }, ...this.visibleArtistWhere() }, select: ARTIST_SELECT });
+    const rows = await this.prisma.artist.findMany({
+      where: { id: { in: ids }, ...this.visibleArtistWhere() },
+      select: ARTIST_SELECT,
+    });
     const byId = new Map(rows.map((r) => [r.id, r]));
     return ids.flatMap((id) => (byId.has(id) ? [this.toArtist(byId.get(id)!)] : []));
   }
 
   async collectionsByIds(ids: string[], locale: Locale): Promise<CollectionSummary[]> {
     if (!ids.length) return [];
-    const rows = await this.prisma.playlist.findMany({ where: { AND: [{ id: { in: ids } }, this.publicCollectionWhere()] }, include: PLAYLIST_INCLUDE });
+    const rows = await this.prisma.playlist.findMany({
+      where: { AND: [{ id: { in: ids } }, this.publicCollectionWhere()] },
+      include: PLAYLIST_INCLUDE,
+    });
     const byId = new Map(rows.map((r) => [r.id, r]));
     return ids.flatMap((id) => (byId.has(id) ? [this.toCollection(byId.get(id)!, locale)] : []));
   }
 
   async likedSet(userId: string | undefined, trackIds: string[]): Promise<Set<string> | null> {
     if (!userId || !trackIds.length) return null;
-    const rows = await this.prisma.trackLike.findMany({ where: { userId, trackId: { in: trackIds } }, select: { trackId: true } });
+    const rows = await this.prisma.trackLike.findMany({
+      where: { userId, trackId: { in: trackIds } },
+      select: { trackId: true },
+    });
     return new Set(rows.map((r) => r.trackId));
   }
 

@@ -10,7 +10,14 @@ import { logger } from '@/lib/logger';
 import { keyHeadersFor } from '@/lib/streamKeyTokens';
 import { fadeMultiplier, inFadeWindow, wasAutoAdvance } from './crossfade';
 import { normalizationVolume } from './loudness';
-import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, RemoteControls, RepeatMode } from './types';
+import type {
+  EngineEvent,
+  EngineTrack,
+  PlaybackStatus,
+  PlayerEngine,
+  RemoteControls,
+  RepeatMode,
+} from './types';
 
 const toRntp = (t: EngineTrack): Track => ({
   id: t.id,
@@ -55,9 +62,15 @@ export function rntpOptionsFor(c: RemoteControls) {
     ...(c.seek ? [Capability.SeekTo] : []),
   ];
   return {
-    android: { appKilledPlaybackBehavior: AppKilledPlaybackBehavior.StopPlaybackAndRemoveNotification },
+    android: {
+      appKilledPlaybackBehavior: AppKilledPlaybackBehavior.StopPlaybackAndRemoveNotification,
+    },
     capabilities: [Capability.Play, Capability.Pause, ...optional, Capability.Stop],
-    compactCapabilities: [Capability.Play, Capability.Pause, ...(c.next ? [Capability.SkipToNext] : [])],
+    compactCapabilities: [
+      Capability.Play,
+      Capability.Pause,
+      ...(c.next ? [Capability.SkipToNext] : []),
+    ],
     progressUpdateEventInterval: 1,
   };
 }
@@ -136,19 +149,27 @@ export function createNativeEngine(): PlayerEngine {
       emit({ type: 'state', state: mapped });
     });
     TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, ({ index, track }) => {
-      autoStartAt = crossfadeSec > 0 && wasAutoAdvance(fadeInput().position, last.duration, crossfadeSec) ? Date.now() : null;
+      autoStartAt =
+        crossfadeSec > 0 && wasAutoAdvance(fadeInput().position, last.duration, crossfadeSec)
+          ? Date.now()
+          : null;
       last = { position: 0, duration: Number(track?.duration) || 0, at: Date.now() };
       void applyGain(track);
       updateFadeTimer();
       if (typeof index === 'number') emit({ type: 'trackChanged', index });
     });
-    TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, ({ position, duration, buffered }) => {
-      last = { position, duration, at: Date.now() };
-      if (crossfadeSec > 0) updateFadeTimer();
-      emit({ type: 'progress', position, duration, buffered });
-    });
+    TrackPlayer.addEventListener(
+      Event.PlaybackProgressUpdated,
+      ({ position, duration, buffered }) => {
+        last = { position, duration, at: Date.now() };
+        if (crossfadeSec > 0) updateFadeTimer();
+        emit({ type: 'progress', position, duration, buffered });
+      },
+    );
     TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => emit({ type: 'queueEnded' }));
-    TrackPlayer.addEventListener(Event.PlaybackError, ({ message }) => emit({ type: 'error', message }));
+    TrackPlayer.addEventListener(Event.PlaybackError, ({ message }) =>
+      emit({ type: 'error', message }),
+    );
   }
 
   // Muvaffaqiyatsiz sozlash (masalan Android 12+ da ilova fonda bo'lganda `setupPlayer` rad etiladi) keshlanmaydi —
@@ -215,7 +236,8 @@ export function createNativeEngine(): PlayerEngine {
       await TrackPlayer.setRepeatMode(REPEAT[mode]);
     },
     async setRemoteControls(c) {
-      if (c.next === controls.next && c.previous === controls.previous && c.seek === controls.seek) return;
+      if (c.next === controls.next && c.previous === controls.previous && c.seek === controls.seek)
+        return;
       controls = c;
       if (ready) await TrackPlayer.updateOptions(rntpOptionsFor(c));
     },

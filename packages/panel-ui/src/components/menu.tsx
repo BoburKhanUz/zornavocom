@@ -8,14 +8,30 @@ import { cn } from '../lib/cn';
 
 export const DropdownMenu = DM.Root;
 export const DropdownMenuTrigger = DM.Trigger;
-export function DropdownMenuContent({ className, align = 'end', ...props }: ComponentPropsWithoutRef<typeof DM.Content>) {
+export function DropdownMenuContent({
+  className,
+  align = 'end',
+  ...props
+}: ComponentPropsWithoutRef<typeof DM.Content>) {
   return (
     <DM.Portal>
-      <DM.Content align={align} sideOffset={6} className={cn('z-50 min-w-48 rounded-lg border border-line-strong bg-bg-overlay p-1 shadow-pop animate-zoom-in', className)} {...props} />
+      <DM.Content
+        align={align}
+        sideOffset={6}
+        className={cn(
+          'z-50 min-w-48 rounded-lg border border-line-strong bg-bg-overlay p-1 shadow-pop animate-zoom-in',
+          className,
+        )}
+        {...props}
+      />
     </DM.Portal>
   );
 }
-export function DropdownMenuItem({ className, danger, ...props }: ComponentPropsWithoutRef<typeof DM.Item> & { danger?: boolean }) {
+export function DropdownMenuItem({
+  className,
+  danger,
+  ...props
+}: ComponentPropsWithoutRef<typeof DM.Item> & { danger?: boolean }) {
   return (
     <DM.Item
       className={cn(
@@ -28,13 +44,26 @@ export function DropdownMenuItem({ className, danger, ...props }: ComponentProps
   );
 }
 export const DropdownMenuSeparator = () => <DM.Separator className="my-1 h-px bg-line" />;
-export const DropdownMenuLabel = ({ children }: { children: ReactNode }) => <DM.Label className="px-2.5 py-1.5 text-xs font-medium text-fg-subtle">{children}</DM.Label>;
+export const DropdownMenuLabel = ({ children }: { children: ReactNode }) => (
+  <DM.Label className="px-2.5 py-1.5 text-xs font-medium text-fg-subtle">{children}</DM.Label>
+);
 
 export const Tabs = TabsPrimitive.Root;
-export function TabsList({ className, ...props }: ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn('-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1', className)} {...props} />;
+export function TabsList({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
+  return (
+    <TabsPrimitive.List
+      className={cn('-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1', className)}
+      {...props}
+    />
+  );
 }
-export function TabsTrigger({ className, ...props }: ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>) {
+export function TabsTrigger({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
       className={cn(
@@ -45,15 +74,32 @@ export function TabsTrigger({ className, ...props }: ComponentPropsWithoutRef<ty
     />
   );
 }
-export const TabsContent = ({ className, ...props }: ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) => <TabsPrimitive.Content className={cn('pt-5 focus-visible:outline-none', className)} {...props} />;
+export const TabsContent = ({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) => (
+  <TabsPrimitive.Content className={cn('pt-5 focus-visible:outline-none', className)} {...props} />
+);
 
 export const TooltipProvider = TooltipPrimitive.Provider;
-export function Tooltip({ content, children, side = 'top' }: { content: ReactNode; children: ReactNode; side?: 'top' | 'right' | 'bottom' | 'left' }) {
+export function Tooltip({
+  content,
+  children,
+  side = 'top',
+}: {
+  content: ReactNode;
+  children: ReactNode;
+  side?: 'top' | 'right' | 'bottom' | 'left';
+}) {
   return (
     <TooltipPrimitive.Root delayDuration={250}>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
-        <TooltipPrimitive.Content side={side} sideOffset={6} className="z-50 max-w-xs rounded-md border border-line-strong bg-bg-overlay px-2.5 py-1.5 text-xs text-fg shadow-pop animate-fade-in">
+        <TooltipPrimitive.Content
+          side={side}
+          sideOffset={6}
+          className="z-50 max-w-xs rounded-md border border-line-strong bg-bg-overlay px-2.5 py-1.5 text-xs text-fg shadow-pop animate-fade-in"
+        >
           {content}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
@@ -63,10 +109,22 @@ export function Tooltip({ content, children, side = 'top' }: { content: ReactNod
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
-export function PopoverContent({ className, align = 'end', ...props }: ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>) {
+export function PopoverContent({
+  className,
+  align = 'end',
+  ...props
+}: ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>) {
   return (
     <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Content align={align} sideOffset={6} className={cn('z-50 w-72 rounded-lg border border-line-strong bg-bg-overlay p-3 shadow-pop animate-zoom-in', className)} {...props} />
+      <PopoverPrimitive.Content
+        align={align}
+        sideOffset={6}
+        className={cn(
+          'z-50 w-72 rounded-lg border border-line-strong bg-bg-overlay p-3 shadow-pop animate-zoom-in',
+          className,
+        )}
+        {...props}
+      />
     </PopoverPrimitive.Portal>
   );
 }

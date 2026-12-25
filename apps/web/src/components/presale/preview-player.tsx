@@ -14,7 +14,15 @@ import { presaleApi } from './presale-api';
  * Ijro — hls.js (MSE, `blob:` manba), AES kalit so'roviga grant tokeni sarlavhada qo'shiladi. Hech qachon
  * to'g'ridan-to'g'ri audio fayl manbasi emas; grant faqat tugma bosilganda olinadi (sahifa HTML'ida havola yo'q).
  */
-export function PreviewPlayer({ presaleId, seconds, className }: { presaleId: string; seconds: number; className?: string }) {
+export function PreviewPlayer({
+  presaleId,
+  seconds,
+  className,
+}: {
+  presaleId: string;
+  seconds: number;
+  className?: string;
+}) {
   const t = useTranslations('presale');
   const audioRef = useRef<HTMLAudioElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -48,7 +56,10 @@ export function PreviewPlayer({ presaleId, seconds, className }: { presaleId: st
       getPlayerStore().getState().pause();
       const { default: HlsCtor } = await import('hls.js');
       if (HlsCtor.isSupported()) {
-        const hls = new HlsCtor({ enableWorker: true, xhrSetup: hlsXhrSetup(undefined, () => tokenRef.current) });
+        const hls = new HlsCtor({
+          enableWorker: true,
+          xhrSetup: hlsXhrSetup(undefined, () => tokenRef.current),
+        });
         hlsRef.current = hls;
         hls.on(HlsCtor.Events.ERROR, (_e, data) => {
           if (data.fatal) setState('error');
@@ -78,12 +89,21 @@ export function PreviewPlayer({ presaleId, seconds, className }: { presaleId: st
         aria-label={playing ? t('previewPause') : t('previewPlay')}
         className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-bg transition-transform active:scale-95 disabled:opacity-50"
       >
-        {playing ? <Pause className="size-5" aria-hidden /> : <Play className="ml-0.5 size-5" aria-hidden />}
+        {playing ? (
+          <Pause className="size-5" aria-hidden />
+        ) : (
+          <Play className="ml-0.5 size-5" aria-hidden />
+        )}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{state === 'error' ? t('previewUnavailable') : t('preview', { seconds })}</p>
+        <p className="text-sm font-semibold">
+          {state === 'error' ? t('previewUnavailable') : t('preview', { seconds })}
+        </p>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
-          <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.min(100, progress * 100)}%` }} />
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-300"
+            style={{ width: `${Math.min(100, progress * 100)}%` }}
+          />
         </div>
       </div>
       <audio

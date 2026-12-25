@@ -13,7 +13,8 @@ export interface AdAudience {
   birthDate: Date | null;
 }
 
-const list = (v: unknown): string[] | null => (Array.isArray(v) && v.length ? v.map((x) => String(x).toLowerCase()) : null);
+const list = (v: unknown): string[] | null =>
+  Array.isArray(v) && v.length ? v.map((x) => String(x).toLowerCase()) : null;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 export function ageOf(birthDate: Date | null, now = new Date()): number | null {
@@ -51,7 +52,10 @@ export function matchesTargeting(targeting: unknown, a: AdAudience, now = new Da
 }
 
 /** Ustuvorligi eng yuqori guruhdan og'irlik bo'yicha tasodifiy tanlov. */
-export function pickWeighted<T extends { priority: number; weight: number }>(items: T[], rnd: () => number = Math.random): T | null {
+export function pickWeighted<T extends { priority: number; weight: number }>(
+  items: T[],
+  rnd: () => number = Math.random,
+): T | null {
   if (!items.length) return null;
   const top = Math.max(...items.map((i) => i.priority));
   const group = items.filter((i) => i.priority === top);

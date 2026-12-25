@@ -6,7 +6,12 @@ import { maskPhone } from '../common/security/mask.util';
 import { AppConfig } from '../config/app-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
-import { ONLINEGROUP_STATUSES, OnlineGroupSmsProvider, type OnlineGroupMessage, type OnlineGroupStatus } from './providers/onlinegroup.provider';
+import {
+  ONLINEGROUP_STATUSES,
+  OnlineGroupSmsProvider,
+  type OnlineGroupMessage,
+  type OnlineGroupStatus,
+} from './providers/onlinegroup.provider';
 import { SmsMetrics } from './sms-metrics';
 
 /** Gateway webhook tanasi (hujjat: "Webhook va imzo"). Noma'lum qo'shimcha maydonlar e'tiborsiz qoldiriladi. */
@@ -93,16 +98,23 @@ export class SmsDeliveryService {
     return `sms:dlr:${provider}:${messageId}:${status}`;
   }
 
-  async applyOnlineGroupEvent(ev: OnlineGroupWebhookEvent | OnlineGroupMessage & { message_id?: string }): Promise<DeliveryOutcome> {
+  async applyOnlineGroupEvent(
+    ev: OnlineGroupWebhookEvent | (OnlineGroupMessage & { message_id?: string }),
+  ): Promise<DeliveryOutcome> {
     const provider = 'onlinegroup';
-    const messageId = 'message_id' in ev && ev.message_id ? ev.message_id : (ev as OnlineGroupMessage).id;
+    const messageId =
+      'message_id' in ev && ev.message_id ? ev.message_id : (ev as OnlineGroupMessage).id;
     const status = ev.status as OnlineGroupStatus;
     if (!(ONLINEGROUP_STATUSES as readonly string[]).includes(status)) return 'ignored';
     const key = this.dedupKey(provider, messageId, status);
     if (await this.redis.exists(key)) return 'duplicate';
 
     const log = await this.prisma.smsLog.findFirst({
-      where: { provider, providerMessageId: messageId, createdAt: { gte: new Date(Date.now() - LOOKBACK_MS) } },
+      where: {
+        provider,
+        providerMessageId: messageId,
+        createdAt: { gte: new Date(Date.now() - LOOKBACK_MS) },
+      },
       orderBy: { createdAt: 'desc' },
       select: { id: true, status: true, phone: true, responsePayload: true },
     });
@@ -118,7 +130,12 @@ export class SmsDeliveryService {
       deliveredAt: ev.delivered_at ?? null,
       receivedAt: new Date().toISOString(),
     };
-    const prev = log.responsePayload && typeof log.responsePayload === 'object' && !Array.isArray(log.responsePayload) ? (log.responsePayload as Record<string, unknown>) : { send: log.responsePayload };
+    const prev =
+      log.responsePayload &&
+      typeof log.responsePayload === 'object' &&
+      !Array.isArray(log.responsePayload)
+        ? (log.responsePayload as Record<string, unknown>)
+        : { send: log.responsePayload };
     const data: Prisma.SmsLogUpdateManyMutationInput = {
       status: target,
       responsePayload: JSON.parse(JSON.stringify({ ...prev, delivery })) as Prisma.InputJsonValue,
@@ -128,22 +145,41 @@ export class SmsDeliveryService {
     let outcome: DeliveryOutcome;
     if (target === log.status) {
       // Oraliq holatlar (claimed → dispatched → sent) — faqat payload yangilanadi, yakuniy holat tegilmaydi.
-      if (target === 'sent') await this.prisma.smsLog.updateMany({ where: { id: log.id, status: 'sent' }, data: { responsePayload: data.responsePayload } });
+      if (target === 'sent')
+        await this.prisma.smsLog.updateMany({
+          where: { id: log.id, status: 'sent' },
+          data: { responsePayload: data.responsePayload },
+        });
       outcome = target === 'sent' ? 'applied' : 'stale';
     } else {
-      const r = await this.prisma.smsLog.updateMany({ where: { id: log.id, status: { in: ALLOWED_FROM[target] } }, data });
+      const r = await this.prisma.smsLog.updateMany({
+        where: { id: log.id, status: { in: ALLOWED_FROM[target] } },
+        data,
+      });
       outcome = r.count > 0 ? 'applied' : 'stale';
     }
 
     await this.redis.set(key, '1', 'EX', DEDUP_TTL_SEC, 'NX');
     if (outcome === 'applied') {
-      this.metrics.deliveryEvents?.inc({ provider, status, error_code: normalizeErrorCode(errorCode) });
+      this.metrics.deliveryEvents?.inc({
+        provider,
+        status,
+        error_code: normalizeErrorCode(errorCode),
+      });
       if (errorCode === 'BLOCKED_NOT_ALLOWED') {
-        const msg = 'gateway raqamni SMS_ALLOWED_RECIPIENTS ro\'yxatida topmadi (dev/staging himoyasi) — SMS yuborilmadi';
-        if (this.config.isProduction) this.logger.error({ alert: 'sms_blocked_not_allowed', provider, phone: maskPhone(log.phone), messageId }, `ALERT: ${msg}`);
+        const msg =
+          "gateway raqamni SMS_ALLOWED_RECIPIENTS ro'yxatida topmadi (dev/staging himoyasi) — SMS yuborilmadi";
+        if (this.config.isProduction)
+          this.logger.error(
+            { alert: 'sms_blocked_not_allowed', provider, phone: maskPhone(log.phone), messageId },
+            `ALERT: ${msg}`,
+          );
         else this.logger.warn({ provider, phone: maskPhone(log.phone), messageId }, msg);
       } else if (target === 'failed') {
-        this.logger.warn({ provider, phone: maskPhone(log.phone), messageId, status, errorCode }, 'SMS yetkazilmadi');
+        this.logger.warn(
+          { provider, phone: maskPhone(log.phone), messageId, status, errorCode },
+          'SMS yetkazilmadi',
+        );
       }
     }
     return outcome;
@@ -153,7 +189,9 @@ export class SmsDeliveryService {
    * Webhook kelmay qolgan xabarlarni `GET /v1/sms/{id}` bilan solishtirish (worker/cron chaqiradi).
    * Gateway limiti 60 so'rov/daqiqa (yuborish bilan umumiy) — shuning uchun `limit` kichik (standart 20).
    */
-  async reconcileOnlineGroup(opts: { limit?: number; olderThanMs?: number; maxAgeMs?: number } = {}): Promise<{ checked: number; applied: number }> {
+  async reconcileOnlineGroup(
+    opts: { limit?: number; olderThanMs?: number; maxAgeMs?: number } = {},
+  ): Promise<{ checked: number; applied: number }> {
     if (!this.onlineGroup.isConfigured()) return { checked: 0, applied: 0 };
     const now = Date.now();
     const rows = await this.prisma.smsLog.findMany({
@@ -161,7 +199,10 @@ export class SmsDeliveryService {
         provider: 'onlinegroup',
         status: 'sent',
         providerMessageId: { not: null },
-        createdAt: { lte: new Date(now - (opts.olderThanMs ?? 10 * 60_000)), gte: new Date(now - (opts.maxAgeMs ?? 86_400_000)) },
+        createdAt: {
+          lte: new Date(now - (opts.olderThanMs ?? 10 * 60_000)),
+          gte: new Date(now - (opts.maxAgeMs ?? 86_400_000)),
+        },
       },
       orderBy: { createdAt: 'asc' },
       take: Math.min(50, opts.limit ?? 20),
@@ -171,7 +212,8 @@ export class SmsDeliveryService {
     for (const row of rows) {
       const m = await this.onlineGroup.getMessage(row.providerMessageId!);
       if (!m) continue;
-      if ((await this.applyOnlineGroupEvent({ ...m, message_id: m.id })) === 'applied') applied += 1;
+      if ((await this.applyOnlineGroupEvent({ ...m, message_id: m.id })) === 'applied')
+        applied += 1;
     }
     return { checked: rows.length, applied };
   }

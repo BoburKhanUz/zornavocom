@@ -12,7 +12,9 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks(['SIGTERM', 'SIGINT']);
   await app.init();
   logger.info({ pid: process.pid }, 'zornavo-worker ishga tushdi');
-  process.on('unhandledRejection', (err) => logger.error({ err: (err as Error)?.message }, 'unhandledRejection'));
+  process.on('unhandledRejection', (err) =>
+    logger.error({ err: (err as Error)?.message }, 'unhandledRejection'),
+  );
 }
 
 bootstrap().catch((err) => {

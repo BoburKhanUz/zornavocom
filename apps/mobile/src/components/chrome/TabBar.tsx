@@ -10,7 +10,12 @@ import { Text } from '@/components/ui/Text';
 import { usePlayerUi, type TabKey } from '@/stores/playerUi';
 import { colors, layout } from '@/theme';
 
-const TABS: { key: TabKey; href: '/' | '/search' | '/library' | '/profile'; icon: IconName; active: IconName }[] = [
+const TABS: {
+  key: TabKey;
+  href: '/' | '/search' | '/library' | '/profile';
+  icon: IconName;
+  active: IconName;
+}[] = [
   { key: 'home', href: '/', icon: 'home-outline', active: 'home' },
   { key: 'search', href: '/search', icon: 'search-outline', active: 'search' },
   { key: 'library', href: '/library', icon: 'library-outline', active: 'library' },
@@ -38,7 +43,13 @@ export function TabBar() {
   const active = current ?? lastTab;
 
   return (
-    <View style={[styles.bar, { paddingBottom: insets.bottom, height: layout.tabBarHeight + insets.bottom }]} accessibilityRole="tablist">
+    <View
+      style={[
+        styles.bar,
+        { paddingBottom: insets.bottom, height: layout.tabBarHeight + insets.bottom },
+      ]}
+      accessibilityRole="tablist"
+    >
       {TABS.map((tab) => {
         const selected = active === tab.key;
         return (
@@ -56,8 +67,18 @@ export function TabBar() {
               router.navigate(tab.href);
             }}
           >
-            <Icon name={selected ? tab.active : tab.icon} size={24} color={selected ? colors.accent : colors.textSecondary} />
-            <Text variant="overline" style={styles.label} color={selected ? colors.accent : colors.textSecondary} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+            <Icon
+              name={selected ? tab.active : tab.icon}
+              size={24}
+              color={selected ? colors.accent : colors.textSecondary}
+            />
+            <Text
+              variant="overline"
+              style={styles.label}
+              color={selected ? colors.accent : colors.textSecondary}
+              maxFontSizeMultiplier={1.15}
+              numberOfLines={1}
+            >
               {t(`tabs.${tab.key}`)}
             </Text>
           </PressableScale>
@@ -68,7 +89,18 @@ export function TabBar() {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', backgroundColor: 'rgba(9,9,11,0.97)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: layout.tabBarHeight },
+  bar: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(9,9,11,0.97)',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    minHeight: layout.tabBarHeight,
+  },
   label: { fontSize: 10.5, letterSpacing: 0.2, textTransform: 'none' },
 });

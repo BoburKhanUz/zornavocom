@@ -27,7 +27,11 @@ export class SecurityNotifier {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async notify(userId: string, event: SecurityEvent, params: Record<string, string | number | null> = {}): Promise<void> {
+  async notify(
+    userId: string,
+    event: SecurityEvent,
+    params: Record<string, string | number | null> = {},
+  ): Promise<void> {
     try {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
@@ -45,7 +49,10 @@ export class SecurityNotifier {
           params: { ...params, at: new Date().toISOString() } as Prisma.InputJsonValue,
           data: { kind: 'security', event },
           deliveries: {
-            create: channels.map((channel) => ({ channel, status: channel === 'in_app' ? 'delivered' : 'pending' })),
+            create: channels.map((channel) => ({
+              channel,
+              status: channel === 'in_app' ? 'delivered' : 'pending',
+            })),
           },
         },
       });

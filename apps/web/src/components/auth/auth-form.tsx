@@ -387,7 +387,12 @@ function EmailFlow({
     setBusy(true);
     try {
       if (mode === 'register') {
-        await api.auth.emailRegister({ email, password, displayName: name.trim(), captchaToken: token });
+        await api.auth.emailRegister({
+          email,
+          password,
+          displayName: name.trim(),
+          captchaToken: token,
+        });
         captcha.reset();
         switchMode('verifySent');
       } else if (mode === 'forgot') {
@@ -429,7 +434,13 @@ function EmailFlow({
           </p>
         )}
         {captcha.node}
-        <Button variant="outline" size="lg" className="w-full" loading={busy} onClick={() => void resend()}>
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full"
+          loading={busy}
+          onClick={() => void resend()}
+        >
           {t('resendLink')}
         </Button>
         <button

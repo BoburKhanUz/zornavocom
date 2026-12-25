@@ -22,7 +22,13 @@ export function ZornavoMark({ size = 32, className }: { size?: number; className
   // Har nusxaga alohida id: bir sahifada bir nechta belgi bo'lsa gradient/clip to'qnashmasin.
   const p = `zn-${useId().replace(/:/g, '')}`;
   return (
-    <svg width={size} height={size} viewBox={M.viewBox} className={cn('shrink-0', className)} aria-hidden>
+    <svg
+      width={size}
+      height={size}
+      viewBox={M.viewBox}
+      className={cn('shrink-0', className)}
+      aria-hidden
+    >
       <defs>
         <clipPath id={`${p}-r`}>
           <path fillRule="evenodd" d={M.ribbon.d} />
@@ -51,7 +57,13 @@ export function ZornavoMark({ size = 32, className }: { size?: number; className
  * Harflar `currentColor` (odatda `text-fg`: to'q fonda oq, yorug' fonda `#09090b`), ʻ belgisi doim oltin.
  * `height` — px dagi balandlik (≈ bosh harf balandligi); 12 px dan kichik qilinmaydi.
  */
-export function ZornavoWordmark({ height = 14, className }: { height?: number; className?: string }) {
+export function ZornavoWordmark({
+  height = 14,
+  className,
+}: {
+  height?: number;
+  className?: string;
+}) {
   const h = Math.max(12, height);
   return (
     <svg
@@ -74,7 +86,9 @@ export function BrandLockup({ product, className }: { product: string; className
       <ZornavoMark size={30} />
       <span className="flex items-center gap-2">
         <ZornavoWordmark height={13} />
-        <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">{product}</span>
+        <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">
+          {product}
+        </span>
       </span>
     </span>
   );

@@ -49,7 +49,10 @@ export class AdminCampaignsController {
   /** `useResource('pushCampaigns')` — pushCampaignSchema ko'rinishi. */
   @Get('pushCampaigns')
   async list(): Promise<PushCampaignRow[]> {
-    const rows = await this.prisma.pushCampaign.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
+    const rows = await this.prisma.pushCampaign.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
     const stats = await this.deliveryStats(rows.map((r) => r.id));
     return rows.map((r) => {
       const st = stats.get(r.id) ?? (r.stats as Stats | null) ?? EMPTY_STATS;
@@ -59,7 +62,12 @@ export class AdminCampaignsController {
         title: c.title['uz-Latn'] ?? r.name,
         body: c.body['uz-Latn'] ?? '',
         segment: audienceOf(r).segment,
-        status: r.status === 'sent' || r.status === 'sending' ? 'sent' : r.status === 'scheduled' ? 'scheduled' : 'draft',
+        status:
+          r.status === 'sent' || r.status === 'sending'
+            ? 'sent'
+            : r.status === 'scheduled'
+              ? 'scheduled'
+              : 'draft',
         sendAt: (r.scheduledAt ?? r.startedAt ?? r.createdAt).toISOString(),
         reach: st.sent || st.targeted,
         opened: st.opened,
@@ -75,9 +83,20 @@ export class AdminCampaignsController {
   @Audit('push_campaign.create', { entityType: 'push_campaign' })
   @Post('push-campaigns')
   @ApiZodBody(pushCampaignUpsertSchema)
-  async create(@ZodBody(pushCampaignUpsertSchema) b: z.infer<typeof pushCampaignUpsertSchema>, @CurrentUser() user: AuthUser): Promise<PushCampaignDetail> {
+  async create(
+    @ZodBody(pushCampaignUpsertSchema) b: z.infer<typeof pushCampaignUpsertSchema>,
+    @CurrentUser() user: AuthUser,
+  ): Promise<PushCampaignDetail> {
     const row = await this.prisma.pushCampaign.create({
-      data: { name: b.name, channels: ['push', 'in_app'], contentI18n: toContent(b.title, b.body), data: b.deepLink ? { deepLink: b.deepLink } : Prisma.JsonNull, segment: b.audience as Prisma.InputJsonValue, createdById: user.id, status: 'draft' },
+      data: {
+        name: b.name,
+        channels: ['push', 'in_app'],
+        contentI18n: toContent(b.title, b.body),
+        data: b.deepLink ? { deepLink: b.deepLink } : Prisma.JsonNull,
+        segment: b.audience as Prisma.InputJsonValue,
+        createdById: user.id,
+        status: 'draft',
+      },
     });
     if (b.scheduledAt) return this.schedule(row.id, { sendAt: b.scheduledAt }, user);
     return this.detail(row);
@@ -86,16 +105,24 @@ export class AdminCampaignsController {
   @Audit('push_campaign.update', { entityType: 'push_campaign', entityIdParam: 'id' })
   @Patch('push-campaigns/:id')
   @ApiZodBody(patchSchema)
-  async update(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(patchSchema) b: z.infer<typeof patchSchema>): Promise<PushCampaignDetail> {
+  async update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(patchSchema) b: z.infer<typeof patchSchema>,
+  ): Promise<PushCampaignDetail> {
     const cur = await this.must(id);
-    if (cur.status !== 'draft') throw Errors.conflict('CAMPAIGN_NOT_EDITABLE', 'Faqat qoralamani tahrirlash mumkin');
+    if (cur.status !== 'draft')
+      throw Errors.conflict('CAMPAIGN_NOT_EDITABLE', 'Faqat qoralamani tahrirlash mumkin');
     const c = content(cur);
     const row = await this.prisma.pushCampaign.update({
       where: { id },
       data: {
         ...(b.name ? { name: b.name } : {}),
-        ...(b.title || b.body ? { contentI18n: toContent(b.title ?? c.title, b.body ?? c.body) } : {}),
-        ...(b.deepLink !== undefined ? { data: b.deepLink ? { deepLink: b.deepLink } : Prisma.JsonNull } : {}),
+        ...(b.title || b.body
+          ? { contentI18n: toContent(b.title ?? c.title, b.body ?? c.body) }
+          : {}),
+        ...(b.deepLink !== undefined
+          ? { data: b.deepLink ? { deepLink: b.deepLink } : Prisma.JsonNull }
+          : {}),
         ...(b.audience ? { segment: b.audience as Prisma.InputJsonValue } : {}),
       },
     });
@@ -106,11 +133,15 @@ export class AdminCampaignsController {
   @Post('push-campaigns/preview')
   @ApiZodBody(pushAudienceSchema)
   async preview(@ZodBody(pushAudienceSchema) a: Audience) {
-    const rows = await this.prisma.$queryRaw<Array<{ users: bigint; tokens: bigint; locale: string; platform: string }>>(
+    const rows = await this.prisma.$queryRaw<
+      Array<{ users: bigint; tokens: bigint; locale: string; platform: string }>
+    >(
       Prisma.sql`SELECT count(DISTINCT t.user_id) AS users, count(*) AS tokens, t.loc AS locale, t.plat AS platform
                  FROM (${audienceSql(a)}) t GROUP BY t.loc, t.plat`,
     );
-    const [total] = await this.prisma.$queryRaw<Array<{ n: bigint }>>(Prisma.sql`SELECT count(DISTINCT t.user_id) AS n FROM (${audienceSql(a)}) t`);
+    const [total] = await this.prisma.$queryRaw<Array<{ n: bigint }>>(
+      Prisma.sql`SELECT count(DISTINCT t.user_id) AS n FROM (${audienceSql(a)}) t`,
+    );
     const byLocale: Record<string, number> = {};
     const byPlatform: Record<string, number> = {};
     let tokens = 0;
@@ -126,21 +157,48 @@ export class AdminCampaignsController {
   @Audit('push_campaign.schedule', { entityType: 'push_campaign', entityIdParam: 'id' })
   @Post('push-campaigns/:id/schedule')
   @ApiZodBody(scheduleSchema)
-  async schedule(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(scheduleSchema) b: z.infer<typeof scheduleSchema>, @CurrentUser() user: AuthUser): Promise<PushCampaignDetail> {
+  async schedule(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(scheduleSchema) b: z.infer<typeof scheduleSchema>,
+    @CurrentUser() user: AuthUser,
+  ): Promise<PushCampaignDetail> {
     const cur = await this.must(id);
-    if (!['draft', 'scheduled'].includes(cur.status)) throw Errors.conflict('CAMPAIGN_NOT_SCHEDULABLE', 'Kampaniya allaqachon yuborilgan yoki bekor qilingan');
+    if (!['draft', 'scheduled'].includes(cur.status))
+      throw Errors.conflict(
+        'CAMPAIGN_NOT_SCHEDULABLE',
+        'Kampaniya allaqachon yuborilgan yoki bekor qilingan',
+      );
     const at = b.sendAt ? new Date(b.sendAt) : new Date();
-    if (at.getTime() < Date.now() - 60_000) throw Errors.badRequest('SEND_AT_IN_PAST', 'Vaqt o\'tib ketgan');
-    if (at.getTime() > Date.now() + 90 * 86400_000) throw Errors.badRequest('SEND_AT_TOO_FAR', 'Ko\'pi bilan 90 kun oldin rejalashtiriladi');
-    const [aud] = await this.prisma.$queryRaw<Array<{ n: bigint }>>(Prisma.sql`SELECT count(DISTINCT t.user_id) AS n FROM (${audienceSql(audienceOf(cur))}) t`);
+    if (at.getTime() < Date.now() - 60_000)
+      throw Errors.badRequest('SEND_AT_IN_PAST', "Vaqt o'tib ketgan");
+    if (at.getTime() > Date.now() + 90 * 86400_000)
+      throw Errors.badRequest('SEND_AT_TOO_FAR', "Ko'pi bilan 90 kun oldin rejalashtiriladi");
+    const [aud] = await this.prisma.$queryRaw<Array<{ n: bigint }>>(
+      Prisma.sql`SELECT count(DISTINCT t.user_id) AS n FROM (${audienceSql(audienceOf(cur))}) t`,
+    );
     const row = await this.prisma.pushCampaign.update({
       where: { id },
-      data: { status: 'scheduled', scheduledAt: at, approvedById: user.id, stats: { ...EMPTY_STATS, targeted: Number(aud?.n ?? 0n) } },
+      data: {
+        status: 'scheduled',
+        scheduledAt: at,
+        approvedById: user.id,
+        stats: { ...EMPTY_STATS, targeted: Number(aud?.n ?? 0n) },
+      },
     });
     const jobId = campaignStartJobId(id);
     const existing = await this.queues.getJob(QUEUES.notifications, jobId);
-    if (existing && ((await existing.isDelayed()) || (await existing.isCompleted()) || (await existing.isFailed()))) await existing.remove();
-    await this.queues.add(JOBS.sendCampaign, { campaignId: id }, { jobId, delay: Math.max(0, at.getTime() - Date.now()) });
+    if (
+      existing &&
+      ((await existing.isDelayed()) ||
+        (await existing.isCompleted()) ||
+        (await existing.isFailed()))
+    )
+      await existing.remove();
+    await this.queues.add(
+      JOBS.sendCampaign,
+      { campaignId: id },
+      { jobId, delay: Math.max(0, at.getTime() - Date.now()) },
+    );
     return this.detail(row);
   }
 
@@ -148,10 +206,16 @@ export class AdminCampaignsController {
   @Post('push-campaigns/:id/cancel')
   async cancel(@Param('id', new ParseUUIDPipe()) id: string): Promise<PushCampaignDetail> {
     const cur = await this.must(id);
-    if (!['draft', 'scheduled'].includes(cur.status)) throw Errors.conflict('CAMPAIGN_NOT_CANCELLABLE', 'Yuborilayotgan kampaniyani bekor qilib bo\'lmaydi');
+    if (!['draft', 'scheduled'].includes(cur.status))
+      throw Errors.conflict(
+        'CAMPAIGN_NOT_CANCELLABLE',
+        "Yuborilayotgan kampaniyani bekor qilib bo'lmaydi",
+      );
     const job = await this.queues.getJob(QUEUES.notifications, campaignStartJobId(id));
     if (job && (await job.isDelayed())) await job.remove();
-    return this.detail(await this.prisma.pushCampaign.update({ where: { id }, data: { status: 'cancelled' } }));
+    return this.detail(
+      await this.prisma.pushCampaign.update({ where: { id }, data: { status: 'cancelled' } }),
+    );
   }
 
   // ----------------------------------------------------------------
@@ -184,7 +248,16 @@ export class AdminCampaignsController {
   private async deliveryStats(ids: string[]): Promise<Map<string, Stats>> {
     const out = new Map<string, Stats>();
     if (!ids.length) return out;
-    const rows = await this.prisma.$queryRaw<Array<{ campaign_id: string; targeted: bigint; opened: bigint; sent: bigint; delivered: bigint; failed: bigint }>>`
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        campaign_id: string;
+        targeted: bigint;
+        opened: bigint;
+        sent: bigint;
+        delivered: bigint;
+        failed: bigint;
+      }>
+    >`
       SELECT n.campaign_id::text,
              count(DISTINCT n.id) AS targeted,
              count(DISTINCT n.id) FILTER (WHERE n.read_at IS NOT NULL) AS opened,
@@ -193,13 +266,22 @@ export class AdminCampaignsController {
              count(d.id) FILTER (WHERE d.status = 'failed') AS failed
       FROM notifications n LEFT JOIN notification_deliveries d ON d.notification_id = n.id
       WHERE n.campaign_id = ANY(${ids}::uuid[]) GROUP BY 1`;
-    for (const r of rows) out.set(r.campaign_id, { targeted: Number(r.targeted), sent: Number(r.sent), delivered: Number(r.delivered), opened: Number(r.opened), failed: Number(r.failed) });
+    for (const r of rows)
+      out.set(r.campaign_id, {
+        targeted: Number(r.targeted),
+        sent: Number(r.sent),
+        delivered: Number(r.delivered),
+        opened: Number(r.opened),
+        failed: Number(r.failed),
+      });
     return out;
   }
 }
 
 function toContent(title: Record<string, string>, body: Record<string, string>) {
-  return Object.fromEntries(LOCALES.map((l) => [l, { title: title[l] ?? '', body: body[l] ?? '' }])) as Prisma.InputJsonValue;
+  return Object.fromEntries(
+    LOCALES.map((l) => [l, { title: title[l] ?? '', body: body[l] ?? '' }]),
+  ) as Prisma.InputJsonValue;
 }
 
 function content(r: PushCampaign): { title: Record<string, string>; body: Record<string, string> } {
@@ -224,14 +306,26 @@ function audienceOf(r: PushCampaign): Audience {
  * qoidalar bilan tanlashi kerak (segment JSON: {segment, locales, platforms, plans, inactiveDays}).
  */
 export function audienceSql(a: Audience): Prisma.Sql {
-  const conds: Prisma.Sql[] = [Prisma.sql`t.revoked_at IS NULL`, Prisma.sql`u.deleted_at IS NULL`, Prisma.sql`u.status = 'active'`];
+  const conds: Prisma.Sql[] = [
+    Prisma.sql`t.revoked_at IS NULL`,
+    Prisma.sql`u.deleted_at IS NULL`,
+    Prisma.sql`u.status = 'active'`,
+  ];
   const plat = Prisma.sql`COALESCE(dv.platform::text, CASE t.provider WHEN 'apns' THEN 'ios' WHEN 'web_push' THEN 'web' ELSE 'android' END)`;
   const loc = Prisma.sql`COALESCE(t.locale, u.locale)`;
-  if (a.segment === 'free') conds.push(Prisma.sql`(u.premium_until IS NULL OR u.premium_until < now())`);
+  if (a.segment === 'free')
+    conds.push(Prisma.sql`(u.premium_until IS NULL OR u.premium_until < now())`);
   if (a.segment === 'premium') conds.push(Prisma.sql`u.premium_until >= now()`);
-  if (a.segment === 'inactive7') conds.push(Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - interval '7 days')`);
-  if (a.segment === 'artists') conds.push(Prisma.sql`EXISTS (SELECT 1 FROM artist_members am WHERE am.user_id = u.id)`);
-  if (a.inactiveDays) conds.push(Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - make_interval(days => ${a.inactiveDays}::int))`);
+  if (a.segment === 'inactive7')
+    conds.push(
+      Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - interval '7 days')`,
+    );
+  if (a.segment === 'artists')
+    conds.push(Prisma.sql`EXISTS (SELECT 1 FROM artist_members am WHERE am.user_id = u.id)`);
+  if (a.inactiveDays)
+    conds.push(
+      Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - make_interval(days => ${a.inactiveDays}::int))`,
+    );
   if (a.locales.length) conds.push(Prisma.sql`${loc} = ANY(${a.locales}::text[])`);
   if (a.platforms.length) conds.push(Prisma.sql`${plat} = ANY(${a.platforms}::text[])`);
   if (a.plans.length) {

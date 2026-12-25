@@ -43,24 +43,60 @@ d('SEC2-N05 ffmpeg protocol whitelist', () => {
 
   it('mahalliy fayl ochiladi', async () => {
     const wav = join(dir, 'ok.wav');
-    await run('ffmpeg', ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '1', wav], { timeoutMs: 30_000 });
+    await run(
+      'ffmpeg',
+      [
+        '-hide_banner',
+        '-nostdin',
+        '-v',
+        'error',
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        'anullsrc=r=44100:cl=stereo',
+        '-t',
+        '1',
+        wav,
+      ],
+      { timeoutMs: 30_000 },
+    );
     const p = await ffprobe('ffprobe', wav, 30_000);
     expect(p.streams[0]?.codecType).toBe('audio');
-    await run('ffmpeg', ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(wav), '-f', 'null', '-'], { timeoutMs: 30_000 });
+    await run(
+      'ffmpeg',
+      ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(wav), '-f', 'null', '-'],
+      { timeoutMs: 30_000 },
+    );
   });
 
   it('playlist ichidagi http havolasi ochilmaydi (ffprobe va ffmpeg)', async () => {
     const m3u8 = join(dir, 'evil.m3u8');
-    await writeFile(m3u8, `#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nhttp://127.0.0.1:${port}/seg.ts\n#EXT-X-ENDLIST\n`);
+    await writeFile(
+      m3u8,
+      `#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nhttp://127.0.0.1:${port}/seg.ts\n#EXT-X-ENDLIST\n`,
+    );
     await expect(ffprobe('ffprobe', m3u8, 30_000)).rejects.toThrow();
-    await expect(run('ffmpeg', ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(m3u8), '-f', 'null', '-'], { timeoutMs: 30_000 })).rejects.toThrow();
+    await expect(
+      run(
+        'ffmpeg',
+        ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(m3u8), '-f', 'null', '-'],
+        { timeoutMs: 30_000 },
+      ),
+    ).rejects.toThrow();
     expect(connections).toBe(0);
   });
 
-  it('kirish yo\'li sifatida tarmoq protokoli (tcp:) rad etiladi — ulanish yo\'q', async () => {
+  it("kirish yo'li sifatida tarmoq protokoli (tcp:) rad etiladi — ulanish yo'q", async () => {
     const url = `tcp://127.0.0.1:${port}`;
     await expect(ffprobe('ffprobe', url, 10_000)).rejects.toThrow(/whitelist|Protocol|Invalid/i);
-    await expect(run('ffmpeg', ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(url), '-f', 'null', '-'], { timeoutMs: 10_000 })).rejects.toThrow();
+    await expect(
+      run(
+        'ffmpeg',
+        ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(url), '-f', 'null', '-'],
+        { timeoutMs: 10_000 },
+      ),
+    ).rejects.toThrow();
     expect(connections).toBe(0);
   });
 });

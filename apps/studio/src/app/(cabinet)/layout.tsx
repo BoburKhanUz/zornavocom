@@ -1,7 +1,26 @@
 'use client';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BellRing, Clapperboard, Disc3, FileSignature, Inbox, LayoutDashboard, LogOut, Mic2, MessageSquare, Repeat, Settings, ShieldCheck, Sparkles, Upload, UserCircle2, Users, Wallet } from 'lucide-react';
+import {
+  BarChart3,
+  BellRing,
+  Clapperboard,
+  Disc3,
+  FileSignature,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  Mic2,
+  MessageSquare,
+  Repeat,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  UserCircle2,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import {
   AppShell,
   Avatar,
@@ -31,26 +50,51 @@ function Shell({ children }: { children: ReactNode }) {
   const { user, ctx, mode, can, hasBothCabinets, limited } = useSession();
   const api = getApi();
   // Nishonlar (badge): javobsiz izohlar, imzolanmagan shartnomalar, kutilayotgan takliflar — sahifalar bilan bir xil kesh kalitlari.
-  const comments = useQuery({ queryKey: ['comments'], queryFn: () => api.comments(), enabled: mode === 'artist' && !limited, staleTime: 60_000 });
-  const contracts = useQuery({ queryKey: ['contracts'], queryFn: () => api.contracts(), enabled: !limited, staleTime: 60_000 });
+  const comments = useQuery({
+    queryKey: ['comments'],
+    queryFn: () => api.comments(),
+    enabled: mode === 'artist' && !limited,
+    staleTime: 60_000,
+  });
+  const contracts = useQuery({
+    queryKey: ['contracts'],
+    queryFn: () => api.contracts(),
+    enabled: !limited,
+    staleTime: 60_000,
+  });
   // Artist va xodim takliflari (bitta ro'yxat) — nishon har ikki kabinetda.
-  const invitations = useQuery({ queryKey: ['my-invitations'], queryFn: () => api.myInvitations(), staleTime: 60_000 });
+  const invitations = useQuery({
+    queryKey: ['my-invitations'],
+    queryFn: () => api.myInvitations(),
+    staleTime: 60_000,
+  });
   const count = (n: number | undefined) => (n ? n : undefined);
   const badges = {
     comments: count(comments.data?.filter((c) => !c.reply).length),
     contracts: count(contracts.data?.filter((c) => c.status === 'pending').length),
-    invitations: count(invitations.data?.filter((i) => i.status === 'pending' && (mode === 'label' || i.type === 'artist' || !user.roles.includes('label_member'))).length),
+    invitations: count(
+      invitations.data?.filter(
+        (i) =>
+          i.status === 'pending' &&
+          (mode === 'label' || i.type === 'artist' || !user.roles.includes('label_member')),
+      ).length,
+    ),
   };
   const groups: NavGroup[] =
     mode === 'artist'
       ? [
-          { id: 'main', items: [{ href: '/', label: t('nav.dashboard'), icon: LayoutDashboard, exact: true }] },
+          {
+            id: 'main',
+            items: [{ href: '/', label: t('nav.dashboard'), icon: LayoutDashboard, exact: true }],
+          },
           {
             id: 'content',
             label: t('nav.groupContent'),
             items: [
               { href: '/releases', label: t('nav.releases'), icon: Disc3 },
-              ...(can('release.upload') ? [{ href: '/releases/new', label: t('nav.upload'), icon: Upload, exact: true }] : []),
+              ...(can('release.upload')
+                ? [{ href: '/releases/new', label: t('nav.upload'), icon: Upload, exact: true }]
+                : []),
               { href: '/lyrics', label: t('nav.lyrics'), icon: Mic2 },
               { href: '/videos', label: t('nav.videos'), icon: Clapperboard },
               { href: '/ringtones', label: t('nav.ringtones'), icon: BellRing },
@@ -62,7 +106,12 @@ function Shell({ children }: { children: ReactNode }) {
             label: t('nav.groupAudience'),
             items: [
               { href: '/profile', label: t('nav.profile'), icon: UserCircle2 },
-              { href: '/comments', label: t('nav.comments'), icon: MessageSquare, badge: badges.comments },
+              {
+                href: '/comments',
+                label: t('nav.comments'),
+                icon: MessageSquare,
+                badge: badges.comments,
+              },
             ],
           },
           {
@@ -70,19 +119,34 @@ function Shell({ children }: { children: ReactNode }) {
             label: t('nav.groupBusiness'),
             items: [
               { href: '/revenue', label: t('nav.revenue'), icon: Wallet },
-              { href: '/contracts', label: t('nav.contracts'), icon: FileSignature, badge: badges.contracts },
-              { href: '/invitations', label: t('nav.invitations'), icon: Inbox, badge: badges.invitations },
+              {
+                href: '/contracts',
+                label: t('nav.contracts'),
+                icon: FileSignature,
+                badge: badges.contracts,
+              },
+              {
+                href: '/invitations',
+                label: t('nav.invitations'),
+                icon: Inbox,
+                badge: badges.invitations,
+              },
             ],
           },
         ]
       : [
-          { id: 'main', items: [{ href: '/', label: t('nav.dashboard'), icon: BarChart3, exact: true }] },
+          {
+            id: 'main',
+            items: [{ href: '/', label: t('nav.dashboard'), icon: BarChart3, exact: true }],
+          },
           {
             id: 'content',
             label: t('nav.groupContent'),
             items: [
               { href: '/releases', label: t('nav.releases'), icon: Disc3 },
-              ...(can('release.uploadOnBehalf') ? [{ href: '/releases/new', label: t('nav.upload'), icon: Upload, exact: true }] : []),
+              ...(can('release.uploadOnBehalf')
+                ? [{ href: '/releases/new', label: t('nav.upload'), icon: Upload, exact: true }]
+                : []),
               { href: '/lyrics', label: t('nav.lyrics'), icon: Mic2 },
               { href: '/videos', label: t('nav.videos'), icon: Clapperboard },
               { href: '/ringtones', label: t('nav.ringtones'), icon: BellRing },
@@ -102,19 +166,36 @@ function Shell({ children }: { children: ReactNode }) {
             label: t('nav.groupBusiness'),
             items: [
               { href: '/revenue', label: t('nav.revenue'), icon: Wallet },
-              { href: '/contracts', label: t('nav.contracts'), icon: FileSignature, badge: badges.contracts },
-              { href: '/invitations', label: t('invitationsX.navLabel'), icon: Inbox, badge: badges.invitations },
+              {
+                href: '/contracts',
+                label: t('nav.contracts'),
+                icon: FileSignature,
+                badge: badges.contracts,
+              },
+              {
+                href: '/invitations',
+                label: t('invitationsX.navLabel'),
+                icon: Inbox,
+                badge: badges.invitations,
+              },
             ],
           },
         ];
-  groups.push({ id: 'account', label: t('nav.account'), items: [{ href: '/settings', label: t('nav.settings'), icon: Settings }] });
+  groups.push({
+    id: 'account',
+    label: t('nav.account'),
+    items: [{ href: '/settings', label: t('nav.settings'), icon: Settings }],
+  });
 
   const logout = async () => {
     await api.logout().catch(() => undefined);
     window.location.href = '/login';
   };
   const other = mode === 'artist' ? 'label' : 'artist';
-  const displayName = mode === 'label' ? (ctx.label?.name ?? user.displayName) : (ctx.artist?.name ?? user.displayName);
+  const displayName =
+    mode === 'label'
+      ? (ctx.label?.name ?? user.displayName)
+      : (ctx.artist?.name ?? user.displayName);
 
   if (limited) {
     // Rolsiz foydalanuvchi: faqat taklifni qabul qilish sahifasi (menyusiz, oddiy sarlavha bilan).
@@ -146,8 +227,29 @@ function Shell({ children }: { children: ReactNode }) {
       brandCollapsed={<ZornavoMark size={30} />}
       banner={publicEnv.useMocks ? <MockBanner /> : undefined}
       commands={[
-        ...(hasBothCabinets ? [{ id: 'switch', label: other === 'label' ? t('nav.switchToLabel') : t('nav.switchToArtist'), group: t('nav.account'), icon: Repeat, action: () => (window.location.href = cabinetUrl(other, window.location.host, window.location.protocol)) }] : []),
-        { id: 'logout', label: t('common.logout'), group: t('nav.account'), icon: LogOut, action: logout },
+        ...(hasBothCabinets
+          ? [
+              {
+                id: 'switch',
+                label: other === 'label' ? t('nav.switchToLabel') : t('nav.switchToArtist'),
+                group: t('nav.account'),
+                icon: Repeat,
+                action: () =>
+                  (window.location.href = cabinetUrl(
+                    other,
+                    window.location.host,
+                    window.location.protocol,
+                  )),
+              },
+            ]
+          : []),
+        {
+          id: 'logout',
+          label: t('common.logout'),
+          group: t('nav.account'),
+          icon: LogOut,
+          action: logout,
+        },
       ]}
       topbarRight={
         <>
@@ -157,14 +259,28 @@ function Shell({ children }: { children: ReactNode }) {
               <Avatar name={displayName} size={32} />
               <span className="sr-only sm:hidden">{t('common.account')}</span>
               <span className="hidden min-w-0 text-left sm:block">
-                <span className="block max-w-40 truncate text-sm font-semibold leading-tight text-fg">{displayName}</span>
-                <span className="block text-xs leading-tight text-fg-subtle">{mode === 'artist' ? t('app.artistCabinet') : t('app.labelCabinet')}</span>
+                <span className="block max-w-40 truncate text-sm font-semibold leading-tight text-fg">
+                  {displayName}
+                </span>
+                <span className="block text-xs leading-tight text-fg-subtle">
+                  {mode === 'artist' ? t('app.artistCabinet') : t('app.labelCabinet')}
+                </span>
               </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-64">
-              <DropdownMenuLabel>{t('user.signedInAs', { name: user.displayName })}</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                {t('user.signedInAs', { name: user.displayName })}
+              </DropdownMenuLabel>
               {hasBothCabinets && (
-                <DropdownMenuItem onSelect={() => (window.location.href = cabinetUrl(other, window.location.host, window.location.protocol))}>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    (window.location.href = cabinetUrl(
+                      other,
+                      window.location.host,
+                      window.location.protocol,
+                    ))
+                  }
+                >
                   <Repeat /> {other === 'label' ? t('nav.switchToLabel') : t('nav.switchToArtist')}
                 </DropdownMenuItem>
               )}

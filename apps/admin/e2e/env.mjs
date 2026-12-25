@@ -1,6 +1,8 @@
 /** Admin Playwright e2e muhiti: lokal API + Postgres + Redis (o'zgaruvchilar bilan qayta sozlanadi). */
 export const PW = {
-  databaseUrl: process.env.PW_DATABASE_URL ?? 'postgresql://zornavo:zornavo@localhost:5432/zornavo_pw?schema=public',
+  databaseUrl:
+    process.env.PW_DATABASE_URL ??
+    'postgresql://zornavo:zornavo@localhost:5432/zornavo_pw?schema=public',
   redisUrl: process.env.PW_REDIS_URL ?? 'redis://localhost:6379/14',
   apiPort: Number(process.env.PW_API_PORT ?? 57444),
   adminPort: Number(process.env.PW_ADMIN_PORT ?? 58444),

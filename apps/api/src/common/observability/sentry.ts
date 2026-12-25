@@ -1,5 +1,12 @@
 import * as Sentry from '@sentry/node';
-import { SENTRY_DATA_COLLECTION, resolveObservabilityConfig, safeUserId, scrubBreadcrumb, scrubEvent, type ObservabilityConfig } from '@zornavo/shared';
+import {
+  SENTRY_DATA_COLLECTION,
+  resolveObservabilityConfig,
+  safeUserId,
+  scrubBreadcrumb,
+  scrubEvent,
+  type ObservabilityConfig,
+} from '@zornavo/shared';
 
 /**
  * API xatolarini kuzatish (Sentry SDK, o'z serverimizdagi GlitchTip bilan ham ishlaydi).
@@ -8,7 +15,9 @@ import { SENTRY_DATA_COLLECTION, resolveObservabilityConfig, safeUserId, scrubBr
  */
 let enabled = false;
 
-export function sentryConfigFromEnv(env: NodeJS.ProcessEnv = process.env): ObservabilityConfig | null {
+export function sentryConfigFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): ObservabilityConfig | null {
   return resolveObservabilityConfig(
     {
       dsn: env.SENTRY_DSN,
@@ -22,7 +31,10 @@ export function sentryConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Obser
 }
 
 /** Sentry `init` parametrlari (testlanadi): PII yuborilmaydi, har hodisa tozalanadi. */
-export function buildSentryOptions(cfg: ObservabilityConfig, serverName: string): Sentry.NodeOptions {
+export function buildSentryOptions(
+  cfg: ObservabilityConfig,
+  serverName: string,
+): Sentry.NodeOptions {
   const tracing = cfg.tracesSampleRate > 0;
   return {
     dsn: cfg.dsn,
@@ -56,10 +68,15 @@ export function buildSentryOptions(cfg: ObservabilityConfig, serverName: string)
 }
 
 /** Jarayon boshida bir marta. Qaytaradi: SDK yoqildimi. */
-export function initSentry(serverName: string, env: NodeJS.ProcessEnv = process.env, init: (o: Sentry.NodeOptions) => unknown = Sentry.init): boolean {
+export function initSentry(
+  serverName: string,
+  env: NodeJS.ProcessEnv = process.env,
+  init: (o: Sentry.NodeOptions) => unknown = Sentry.init,
+): boolean {
   const cfg = sentryConfigFromEnv(env);
   if (!cfg) {
-    if (env.SENTRY_DSN?.trim()) console.warn('[zornavo] SENTRY_DSN noto\'g\'ri — xatolarni kuzatish o\'chiq');
+    if (env.SENTRY_DSN?.trim())
+      console.warn("[zornavo] SENTRY_DSN noto'g'ri — xatolarni kuzatish o'chiq");
     enabled = false;
     return false;
   }
@@ -86,9 +103,19 @@ export interface ReportContext {
  * Xatoni yuborish. Scope global holatga yozilmaydi (parallel so'rovlar aralashmasin) — kontekst faqat shu hodisaga.
  * SDK o'chiq bo'lsa hech narsa qilmaydi.
  */
-export function reportException(err: unknown, ctx: ReportContext = {}, capture?: typeof Sentry.captureException): void {
+export function reportException(
+  err: unknown,
+  ctx: ReportContext = {},
+  capture?: typeof Sentry.captureException,
+): void {
   if (!enabled) return;
   const id = safeUserId(ctx.userId);
-  const tags = Object.fromEntries(Object.entries(ctx.tags ?? {}).filter(([, v]) => v !== undefined)) as Record<string, string | number>;
-  (capture ?? Sentry.captureException)(err, { ...(id ? { user: { id } } : {}), tags, extra: ctx.extra });
+  const tags = Object.fromEntries(
+    Object.entries(ctx.tags ?? {}).filter(([, v]) => v !== undefined),
+  ) as Record<string, string | number>;
+  (capture ?? Sentry.captureException)(err, {
+    ...(id ? { user: { id } } : {}),
+    tags,
+    extra: ctx.extra,
+  });
 }

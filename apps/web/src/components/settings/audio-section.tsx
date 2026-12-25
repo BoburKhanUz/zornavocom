@@ -79,7 +79,9 @@ export function AudioSection() {
               aria-checked={active}
               aria-disabled={locked}
               data-testid={`quality-${q}`}
-              onClick={() => (locked ? q !== 'lossless' && openPremiumUpsell('quality') : chooseQuality(q))}
+              onClick={() =>
+                locked ? q !== 'lossless' && openPremiumUpsell('quality') : chooseQuality(q)
+              }
               className={cn(
                 'flex min-h-14 w-full items-center gap-4 rounded-xl border px-4 py-2 text-left transition-colors',
                 active ? 'border-accent bg-accent/10' : 'border-white/10',

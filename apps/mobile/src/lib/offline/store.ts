@@ -68,7 +68,8 @@ const DAY = 24 * 3600_000;
 /** Soat orqaga surilishiga chidamlilik (vaqt zonasi/NTP tuzatishlari). */
 const CLOCK_SKEW_MS = 10 * 60_000;
 
-export type OfflineLicenseState = 'valid' | 'expired' | 'recheck_required' | 'clock_rollback' | 'missing';
+export type OfflineLicenseState =
+  'valid' | 'expired' | 'recheck_required' | 'clock_rollback' | 'missing';
 
 interface OpenItem {
   uri: string;
@@ -93,7 +94,8 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
     return `${DATA_DIR}/${id}.zdl`;
   };
   /** Tasodifiy 128-bit nom: trek ID'si fayl tizimida ko'rinmaydi va oldingi nusxa nomini taxmin qilib bo'lmaydi. */
-  const randomTmpPath = () => `${TMP_DIR}/${[...deps.random(16)].map((b) => b.toString(16).padStart(2, '0')).join('')}.m4a`;
+  const randomTmpPath = () =>
+    `${TMP_DIR}/${[...deps.random(16)].map((b) => b.toString(16).padStart(2, '0')).join('')}.m4a`;
   /** Ochiq ijro manbalari: trackId → URI (native URL yoki vaqtinchalik fayl). */
   const open = new Map<string, OpenItem>();
   const dropTmp = (path: string) => {
@@ -118,10 +120,12 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
     const body = { v: 2, lastSeenAt, entries: [...manifest.values()] };
     await deps.fs.write(MANIFEST, new TextEncoder().encode(JSON.stringify(body)));
   };
-  const encrypt = (key: Uint8Array, plain: Uint8Array, trackId: string) => encryptZdl2(key, plain, trackId, deps.random(8), deps.chunkSize);
+  const encrypt = (key: Uint8Array, plain: Uint8Array, trackId: string) =>
+    encryptZdl2(key, plain, trackId, deps.random(8), deps.chunkSize);
 
   /** Ijro mumkin bo'lgan oxirgi lahza: server muddati va onlayn qayta tekshiruv oralig'ining kichigi. */
-  const effectiveExpiry = (e: OfflineEntry) => Math.min(e.licenseExpiresAt, (e.lastValidatedAt ?? e.downloadedAt) + recheckMs());
+  const effectiveExpiry = (e: OfflineEntry) =>
+    Math.min(e.licenseExpiresAt, (e.lastValidatedAt ?? e.downloadedAt) + recheckMs());
 
   const licenseState = (trackId: string): OfflineLicenseState => {
     const e = manifest.get(trackId);
@@ -142,7 +146,11 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
 
   return {
     /** `license` — server litsenziyasi (`POST /downloads`): ID va muddat; berilmasa standart TTL. */
-    async save(trackId: string, plaintext: Uint8Array, license?: { id: string; expiresAt: number }): Promise<OfflineEntry> {
+    async save(
+      trackId: string,
+      plaintext: Uint8Array,
+      license?: { id: string; expiresAt: number },
+    ): Promise<OfflineEntry> {
       const key = await deps.keys.getKey();
       const blob = encrypt(key, plaintext, trackId);
       await deps.fs.write(dataPath(trackId), blob);
@@ -165,11 +173,19 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
     async hydrate() {
       if (!deps.fs.exists(MANIFEST)) return;
       try {
-        const parsed = JSON.parse(new TextDecoder().decode(await deps.fs.read(MANIFEST))) as OfflineEntry[] | { lastSeenAt?: number; entries?: OfflineEntry[] };
+        const parsed = JSON.parse(new TextDecoder().decode(await deps.fs.read(MANIFEST))) as
+          OfflineEntry[] | { lastSeenAt?: number; entries?: OfflineEntry[] };
         const rows = Array.isArray(parsed) ? parsed : (parsed.entries ?? []);
-        if (!Array.isArray(parsed) && typeof parsed.lastSeenAt === 'number') lastSeenAt = Math.max(lastSeenAt, parsed.lastSeenAt);
+        if (!Array.isArray(parsed) && typeof parsed.lastSeenAt === 'number')
+          lastSeenAt = Math.max(lastSeenAt, parsed.lastSeenAt);
         for (const r of rows) {
-          if (r && typeof r.trackId === 'string' && SAFE_ID.test(r.trackId) && deps.fs.exists(dataPath(r.trackId))) manifest.set(r.trackId, r);
+          if (
+            r &&
+            typeof r.trackId === 'string' &&
+            SAFE_ID.test(r.trackId) &&
+            deps.fs.exists(dataPath(r.trackId))
+          )
+            manifest.set(r.trackId, r);
         }
       } catch {
         // Buzilgan manifest — litsenziyalar onlayn qayta tasdiqlanadi.
@@ -182,7 +198,8 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
     /** Onlayn tekshiruv kerakmi: biror yozuvning oxirgi tekshiruvidan `recheckMs / 2` o'tgan (oldindan yangilash). */
     validationDue(): boolean {
       const t = now();
-      for (const e of manifest.values()) if ((e.lastValidatedAt ?? e.downloadedAt) + recheckMs() / 2 <= t) return true;
+      for (const e of manifest.values())
+        if ((e.lastValidatedAt ?? e.downloadedAt) + recheckMs() / 2 <= t) return true;
       return false;
     },
     /** Litsenziya onlayn qayta tasdiqlanganda (server javobi — ishonchli vaqt nuqtasi). */
@@ -190,7 +207,11 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
       const e = manifest.get(trackId);
       if (e) {
         const t = now();
-        manifest.set(trackId, { ...e, licenseExpiresAt: licenseExpiresAt ?? t + ttl, lastValidatedAt: t });
+        manifest.set(trackId, {
+          ...e,
+          licenseExpiresAt: licenseExpiresAt ?? t + ttl,
+          lastValidatedAt: t,
+        });
         lastSeenAt = t;
         await persist();
       }
@@ -202,7 +223,12 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
      */
     async openForPlayback(trackId: string): Promise<string> {
       const state = licenseState(trackId);
-      if (state !== 'valid') throw new Error(state === 'recheck_required' || state === 'clock_rollback' ? 'OFFLINE_RECHECK_REQUIRED' : 'OFFLINE_LICENSE_EXPIRED');
+      if (state !== 'valid')
+        throw new Error(
+          state === 'recheck_required' || state === 'clock_rollback'
+            ? 'OFFLINE_RECHECK_REQUIRED'
+            : 'OFFLINE_LICENSE_EXPIRED',
+        );
       const existing = open.get(trackId);
       if (existing && (!existing.tmpPath || deps.fs.exists(existing.tmpPath))) return existing.uri;
       const entry = manifest.get(trackId)!;
@@ -217,7 +243,12 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
           manifest.set(trackId, { ...entry, format: 2, sizeBytes: blob.length });
           await persist();
         }
-        const uri = await native.register(deps.fs.uri(dataPath(trackId)), trackId, key, effectiveExpiry(manifest.get(trackId)!));
+        const uri = await native.register(
+          deps.fs.uri(dataPath(trackId)),
+          trackId,
+          key,
+          effectiveExpiry(manifest.get(trackId)!),
+        );
         open.set(trackId, { uri });
         return uri;
       }
@@ -263,7 +294,11 @@ export function createOfflineStore(deps: OfflineStoreDeps) {
       manifest.delete(trackId);
       void persist();
     },
-    list: () => deps.fs.list(DATA_DIR).filter((n) => n.endsWith('.zdl')).map((n) => n.replace(/\.zdl$/, '')),
+    list: () =>
+      deps.fs
+        .list(DATA_DIR)
+        .filter((n) => n.endsWith('.zdl'))
+        .map((n) => n.replace(/\.zdl$/, '')),
     /** Ilova ishga tushganda: oldingi sessiyadan qolgan vaqtinchalik shifrsiz fayllarni tozalaydi. */
     purgeTemp() {
       for (const n of deps.fs.list(TMP_DIR)) dropTmp(`${TMP_DIR}/${n}`);

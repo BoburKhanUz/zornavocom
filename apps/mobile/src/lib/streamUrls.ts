@@ -57,7 +57,11 @@ export function isStreamItem(item: StreamItemLike): boolean {
 }
 
 /** Havola kerakmi: belgi (hali olinmagan) yoki muddati `minValidMs` dan kam qolgan. */
-export function needsStreamUrl(item: StreamItemLike, now: number, minValidMs = STREAM_MIN_VALID_MS): boolean {
+export function needsStreamUrl(
+  item: StreamItemLike,
+  now: number,
+  minValidMs = STREAM_MIN_VALID_MS,
+): boolean {
   if (!isStreamItem(item)) return false;
   if (isPendingStreamUrl(item.url)) return true;
   return typeof item.urlExpiresAt === 'number' && item.urlExpiresAt - now < minValidMs;
@@ -76,7 +80,10 @@ export function createStreamResolver(deps: StreamResolverDeps) {
   const now = deps.now ?? Date.now;
   const inflight = new Map<string, Promise<PreparedUrl>>();
 
-  async function resolve(item: StreamItemLike, opts: { force?: boolean; minValidMs?: number } = {}): Promise<PreparedUrl | null> {
+  async function resolve(
+    item: StreamItemLike,
+    opts: { force?: boolean; minValidMs?: number } = {},
+  ): Promise<PreparedUrl | null> {
     if (!isStreamItem(item)) return null;
     if (!opts.force && !needsStreamUrl(item, now(), opts.minValidMs)) return null;
     const k = `${item.key}|${opts.force ? 'f' : ''}`;

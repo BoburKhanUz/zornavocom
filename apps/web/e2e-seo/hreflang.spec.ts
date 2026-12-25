@@ -27,26 +27,39 @@ function headAlternates(html: string): Array<{ hreflang: string; href: string }>
 }
 
 for (const path of PAGES) {
-  test(`robot HTML: ${path} — 5 hreflang, canonical va <html lang> har tilda`, async ({ request, baseURL }) => {
+  test(`robot HTML: ${path} — 5 hreflang, canonical va <html lang> har tilda`, async ({
+    request,
+    baseURL,
+  }) => {
     for (const { code, lang } of LOCALES) {
       const url = `${path}${path.includes('?') ? '&' : '?'}lang=${code}`;
-      const res = await request.get(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } });
+      const res = await request.get(url, {
+        headers: {
+          'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        },
+      });
       expect(res.status(), url).toBe(200);
       const html = await res.text();
       expect(/<html[^>]*\blang="([^"]+)"/i.exec(html)?.[1], url).toBe(lang);
       const links = headAlternates(html);
       expect(links.map((l) => l.hreflang).sort(), url).toEqual(HREFLANGS);
       const base = `${baseURL}${path === '/' ? '' : path}`;
-      expect(links.find((l) => l.hreflang === 'x-default')?.href.replace(/\/$/, '')).toBe(base.replace(/\/$/, ''));
+      expect(links.find((l) => l.hreflang === 'x-default')?.href.replace(/\/$/, '')).toBe(
+        base.replace(/\/$/, ''),
+      );
       expect(links.find((l) => l.hreflang === code)?.href).toMatch(new RegExp(`[?&]lang=${code}$`));
-      expect(html.match(/<link\b[^>]*rel="canonical"/gi), `${url}: bitta canonical`).toHaveLength(1);
+      expect(html.match(/<link\b[^>]*rel="canonical"/gi), `${url}: bitta canonical`).toHaveLength(
+        1,
+      );
       const canonical = /<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/i.exec(html)?.[1];
       expect(canonical, url).toMatch(new RegExp(`[?&]lang=${code}$`));
     }
   });
 }
 
-test('brauzer: <html lang> va <head> dagi 5 hreflang har tilda; parametrsiz manzil cookie tilini saqlaydi', async ({ page }) => {
+test('brauzer: <html lang> va <head> dagi 5 hreflang har tilda; parametrsiz manzil cookie tilini saqlaydi', async ({
+  page,
+}) => {
   for (const { code, lang } of LOCALES) {
     await page.goto(`${TRACK}?lang=${code}`);
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -57,7 +70,7 @@ test('brauzer: <html lang> va <head> dagi 5 hreflang har tilda; parametrsiz manz
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-test('shaxsiy sahifada hreflang yo\'q', async ({ request }) => {
+test("shaxsiy sahifada hreflang yo'q", async ({ request }) => {
   const html = await (await request.get('/settings?lang=ru')).text();
   expect(headAlternates(html)).toEqual([]);
 });

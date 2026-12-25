@@ -66,7 +66,10 @@ export interface RetryRequestContext extends HttpRetryOptions {
 }
 
 /** `Retry-After`: soniyalar (`"7"`) yoki HTTP sana. Noto'g'ri qiymat — `null`. */
-export function parseRetryAfterMs(value: string | null | undefined, nowMs: number = Date.now()): number | null {
+export function parseRetryAfterMs(
+  value: string | null | undefined,
+  nowMs: number = Date.now(),
+): number | null {
   if (value == null) return null;
   const v = value.trim();
   if (!v) return null;
@@ -78,10 +81,16 @@ export function parseRetryAfterMs(value: string | null | undefined, nowMs: numbe
 
 export function hasIdempotencyKey(headers?: Record<string, string | undefined>): boolean {
   if (!headers) return false;
-  return Object.entries(headers).some(([k, v]) => k.toLowerCase() === 'idempotency-key' && typeof v === 'string' && v.length > 0);
+  return Object.entries(headers).some(
+    ([k, v]) => k.toLowerCase() === 'idempotency-key' && typeof v === 'string' && v.length > 0,
+  );
 }
 
-export function isIdempotentRequest(method: string, headers?: Record<string, string | undefined>, explicit?: boolean): boolean {
+export function isIdempotentRequest(
+  method: string,
+  headers?: Record<string, string | undefined>,
+  explicit?: boolean,
+): boolean {
   const m = method.toUpperCase();
   if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return true;
   if (explicit === true) return true;
@@ -99,12 +108,17 @@ export const GENERIC_RATE_LIMIT_CODE = 'TOO_MANY_REQUESTS';
 export function isRetryableSignal(s: RetrySignal, nowMs: number = Date.now()): boolean {
   const retryAfter = parseRetryAfterMs(s.retryAfter, nowMs);
   if (s.status === 503) return s.code === OVERLOADED_ERROR_CODE || retryAfter !== null;
-  if (s.status === 429) return retryAfter !== null && (s.code == null || s.code === GENERIC_RATE_LIMIT_CODE);
+  if (s.status === 429)
+    return retryAfter !== null && (s.code == null || s.code === GENERIC_RATE_LIMIT_CODE);
   return false;
 }
 
 /** `failedAttempts` — shu paytgacha muvaffaqiyatsiz urinishlar soni (1 dan). */
-export function computeRetryDelayMs(failedAttempts: number, retryAfterMs: number | null, opts: HttpRetryOptions = {}): number {
+export function computeRetryDelayMs(
+  failedAttempts: number,
+  retryAfterMs: number | null,
+  opts: HttpRetryOptions = {},
+): number {
   const base = opts.baseDelayMs ?? HTTP_RETRY_DEFAULTS.baseDelayMs;
   const jitter = opts.maxJitterMs ?? HTTP_RETRY_DEFAULTS.maxJitterMs;
   const random = opts.random ?? Math.random;
@@ -134,7 +148,12 @@ export async function runWithRetry<R>(
     const signal = await inspect(res);
     if (!isRetryableSignal(signal, now())) return res;
     const giveUp = () => {
-      ctx.onGiveUp?.({ status: signal.status, code: signal.code ?? null, attempts: attempt, nonIdempotent: !idempotent });
+      ctx.onGiveUp?.({
+        status: signal.status,
+        code: signal.code ?? null,
+        attempts: attempt,
+        nonIdempotent: !idempotent,
+      });
       return res;
     };
     if (!idempotent || attempt >= maxAttempts) return giveUp();
@@ -147,6 +166,7 @@ export async function runWithRetry<R>(
 
 /** Javob tanasidan (JSON) API xato kodini xavfsiz o'qish. */
 export function errorCodeOf(body: unknown): string | null {
-  if (body && typeof body === 'object' && typeof (body as { code?: unknown }).code === 'string') return (body as { code: string }).code;
+  if (body && typeof body === 'object' && typeof (body as { code?: unknown }).code === 'string')
+    return (body as { code: string }).code;
   return null;
 }

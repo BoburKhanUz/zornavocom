@@ -17,7 +17,10 @@ export function coverHash(key: string): number {
 }
 
 /** Xesh bo'yicha taqsimlash; band bo'lsa keyingisi. Tartib qat'iy — natija deterministik, takrorsiz. */
-export function assignCovers(keys: readonly string[], count = MOCK_COVER_COUNT): Map<string, number> {
+export function assignCovers(
+  keys: readonly string[],
+  count = MOCK_COVER_COUNT,
+): Map<string, number> {
   const used = new Set<number>();
   const out = new Map<string, number>();
   for (const k of keys) {

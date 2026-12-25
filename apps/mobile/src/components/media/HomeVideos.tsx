@@ -6,6 +6,10 @@ import { VideoShelf } from './VideoCard';
 /** Bosh sahifa: yangi kliplar qatori (`GET /videos`; bo'sh bo'lsa ko'rsatilmaydi). */
 export function HomeVideos() {
   const { t } = useTranslation();
-  const q = useQuery({ queryKey: ['videos', 'home'], queryFn: () => api.videos.list({ limit: 12 }), staleTime: 5 * 60_000 });
+  const q = useQuery({
+    queryKey: ['videos', 'home'],
+    queryFn: () => api.videos.list({ limit: 12 }),
+    staleTime: 5 * 60_000,
+  });
   return <VideoShelf title={t('media.homeVideos')} videos={q.data?.items ?? []} />;
 }

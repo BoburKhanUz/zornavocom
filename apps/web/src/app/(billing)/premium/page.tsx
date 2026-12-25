@@ -7,7 +7,10 @@ import { localeAlternates } from '@/lib/hreflang-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return { title: billingMessages[isLocale(locale) ? locale : 'uz-Latn'].paywall.title, alternates: await localeAlternates('/premium') };
+  return {
+    title: billingMessages[isLocale(locale) ? locale : 'uz-Latn'].paywall.title,
+    alternates: await localeAlternates('/premium'),
+  };
 }
 
 export default function Page() {

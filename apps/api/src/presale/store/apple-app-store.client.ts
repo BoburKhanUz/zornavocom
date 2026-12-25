@@ -69,7 +69,9 @@ export class AppleAppStoreClient {
   private rootCert(): X509Certificate {
     const raw = decodeSecret(this.config.env.APPLE_IAP_ROOT_CA);
     if (!raw) throw new AppleVerificationError('root_ca_missing');
-    return raw.startsWith('-----BEGIN') ? new X509Certificate(raw) : new X509Certificate(Buffer.from(this.config.env.APPLE_IAP_ROOT_CA.trim(), 'base64'));
+    return raw.startsWith('-----BEGIN')
+      ? new X509Certificate(raw)
+      : new X509Certificate(Buffer.from(this.config.env.APPLE_IAP_ROOT_CA.trim(), 'base64'));
   }
 
   /**
@@ -85,7 +87,8 @@ export class AppleAppStoreClient {
     } catch {
       throw new AppleVerificationError('malformed_header');
     }
-    if (header.alg !== 'ES256' || !Array.isArray(header.x5c) || header.x5c.length < 2) throw new AppleVerificationError('bad_header');
+    if (header.alg !== 'ES256' || !Array.isArray(header.x5c) || header.x5c.length < 2)
+      throw new AppleVerificationError('bad_header');
     let chain: X509Certificate[];
     try {
       chain = header.x5c.map((c) => new X509Certificate(Buffer.from(c, 'base64')));
@@ -96,15 +99,27 @@ export class AppleAppStoreClient {
     const root = this.rootCert();
     if (chain.length !== 3) throw new AppleVerificationError('bad_chain_length');
     const [leaf, intermediate, top] = chain;
-    if (top.fingerprint256 !== root.fingerprint256) throw new AppleVerificationError('untrusted_root');
+    if (top.fingerprint256 !== root.fingerprint256)
+      throw new AppleVerificationError('untrusted_root');
     for (let i = 0; i < chain.length - 1; i++) {
-      if (!chain[i].checkIssued(chain[i + 1]) || !chain[i].verify(chain[i + 1].publicKey)) throw new AppleVerificationError('chain_broken');
+      if (!chain[i].checkIssued(chain[i + 1]) || !chain[i].verify(chain[i + 1].publicKey))
+        throw new AppleVerificationError('chain_broken');
     }
     for (const c of chain) {
-      if (new Date(c.validFrom) > now || new Date(c.validTo) < now) throw new AppleVerificationError('certificate_expired');
+      if (new Date(c.validFrom) > now || new Date(c.validTo) < now)
+        throw new AppleVerificationError('certificate_expired');
     }
-    if (!leaf.raw.includes(APPLE_LEAF_OID_DER) || !intermediate.raw.includes(APPLE_INTERMEDIATE_OID_DER)) throw new AppleVerificationError('missing_apple_oid');
-    const ok = cryptoVerify('sha256', Buffer.from(`${parts[0]}.${parts[1]}`), { key: leaf.publicKey, dsaEncoding: 'ieee-p1363' }, b64url(parts[2]));
+    if (
+      !leaf.raw.includes(APPLE_LEAF_OID_DER) ||
+      !intermediate.raw.includes(APPLE_INTERMEDIATE_OID_DER)
+    )
+      throw new AppleVerificationError('missing_apple_oid');
+    const ok = cryptoVerify(
+      'sha256',
+      Buffer.from(`${parts[0]}.${parts[1]}`),
+      { key: leaf.publicKey, dsaEncoding: 'ieee-p1363' },
+      b64url(parts[2]),
+    );
     if (!ok) throw new AppleVerificationError('bad_signature');
     try {
       return JSON.parse(b64url(parts[1]).toString('utf8')) as T;
@@ -117,11 +132,18 @@ export class AppleAppStoreClient {
    * Tranzaksiya JWS'ini tekshirib, payload'ni qaytaradi. Xato bo'lsa AppleVerificationError.
    * `allowRevoked` — qaytarish bildirishnomasi uchun (unda `revocationDate` bo'lishi kutiladi).
    */
-  verifySignedTransaction(jws: string, now = new Date(), opts: { allowRevoked?: boolean } = {}): AppleTransaction {
+  verifySignedTransaction(
+    jws: string,
+    now = new Date(),
+    opts: { allowRevoked?: boolean } = {},
+  ): AppleTransaction {
     const payload = this.verifyJws<AppleTransaction>(jws, now);
-    if (!payload.transactionId || !payload.productId) throw new AppleVerificationError('incomplete_payload');
-    if (payload.bundleId !== this.config.env.APPLE_IAP_BUNDLE_ID) throw new AppleVerificationError('bundle_mismatch');
-    if (payload.environment === 'Sandbox' && !this.config.env.APPLE_IAP_ALLOW_SANDBOX) throw new AppleVerificationError('sandbox_not_allowed');
+    if (!payload.transactionId || !payload.productId)
+      throw new AppleVerificationError('incomplete_payload');
+    if (payload.bundleId !== this.config.env.APPLE_IAP_BUNDLE_ID)
+      throw new AppleVerificationError('bundle_mismatch');
+    if (payload.environment === 'Sandbox' && !this.config.env.APPLE_IAP_ALLOW_SANDBOX)
+      throw new AppleVerificationError('sandbox_not_allowed');
     if (payload.revocationDate && !opts.allowRevoked) throw new AppleVerificationError('revoked');
     return payload;
   }
@@ -132,11 +154,16 @@ export class AppleAppStoreClient {
    */
   verifyNotification(signedPayload: string, now = new Date()): AppleNotification {
     const n = this.verifyJws<AppleNotificationPayload>(signedPayload, now);
-    if (!n.notificationType || !n.notificationUUID) throw new AppleVerificationError('incomplete_notification');
+    if (!n.notificationType || !n.notificationUUID)
+      throw new AppleVerificationError('incomplete_notification');
     const data = n.data ?? {};
-    if (data.bundleId !== this.config.env.APPLE_IAP_BUNDLE_ID) throw new AppleVerificationError('bundle_mismatch');
-    if (data.environment === 'Sandbox' && !this.config.env.APPLE_IAP_ALLOW_SANDBOX) throw new AppleVerificationError('sandbox_not_allowed');
-    const transaction = data.signedTransactionInfo ? this.verifySignedTransaction(data.signedTransactionInfo, now, { allowRevoked: true }) : null;
+    if (data.bundleId !== this.config.env.APPLE_IAP_BUNDLE_ID)
+      throw new AppleVerificationError('bundle_mismatch');
+    if (data.environment === 'Sandbox' && !this.config.env.APPLE_IAP_ALLOW_SANDBOX)
+      throw new AppleVerificationError('sandbox_not_allowed');
+    const transaction = data.signedTransactionInfo
+      ? this.verifySignedTransaction(data.signedTransactionInfo, now, { allowRevoked: true })
+      : null;
     return {
       notificationType: n.notificationType,
       subtype: n.subtype ?? null,
@@ -153,8 +180,17 @@ export class AppleAppStoreClient {
     const key = createPrivateKey(decodeSecret(e.APPLE_IAP_PRIVATE_KEY));
     const iat = Math.floor(Date.now() / 1000);
     const head = b64urlJson({ alg: 'ES256', kid: e.APPLE_IAP_KEY_ID, typ: 'JWT' });
-    const body = b64urlJson({ iss: e.APPLE_IAP_ISSUER_ID, iat, exp: iat + 300, aud: 'appstoreconnect-v1', bid: e.APPLE_IAP_BUNDLE_ID });
-    const sig = createSign('sha256').update(`${head}.${body}`).sign({ key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+    const body = b64urlJson({
+      iss: e.APPLE_IAP_ISSUER_ID,
+      iat,
+      exp: iat + 300,
+      aud: 'appstoreconnect-v1',
+      bid: e.APPLE_IAP_BUNDLE_ID,
+    });
+    const sig = createSign('sha256')
+      .update(`${head}.${body}`)
+      .sign({ key, dsaEncoding: 'ieee-p1363' })
+      .toString('base64url');
     return `${head}.${body}.${sig}`;
   }
 
@@ -165,18 +201,25 @@ export class AppleAppStoreClient {
   async verify(jws: string): Promise<AppleTransaction> {
     const local = this.verifySignedTransaction(jws);
     if (!this.config.appleApiConfigured) return local;
-    const base = local.environment === 'Sandbox' ? this.config.env.APPLE_IAP_SANDBOX_API_URL : this.config.env.APPLE_IAP_API_URL;
-    const res = await BillingHttp.json<{ signedTransactionInfo?: string }>(`${base.replace(/\/$/, '')}/inApps/v1/transactions/${encodeURIComponent(local.transactionId)}`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${this.apiToken()}` },
-      timeoutMs: this.config.env.PRESALE_STORE_HTTP_TIMEOUT_MS,
-    }).catch((err: Error) => {
+    const base =
+      local.environment === 'Sandbox'
+        ? this.config.env.APPLE_IAP_SANDBOX_API_URL
+        : this.config.env.APPLE_IAP_API_URL;
+    const res = await BillingHttp.json<{ signedTransactionInfo?: string }>(
+      `${base.replace(/\/$/, '')}/inApps/v1/transactions/${encodeURIComponent(local.transactionId)}`,
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${this.apiToken()}` },
+        timeoutMs: this.config.env.PRESALE_STORE_HTTP_TIMEOUT_MS,
+      },
+    ).catch((err: Error) => {
       this.logger.warn({ err: err.message }, 'App Store Server API javob bermadi');
       throw new AppleVerificationError('server_api_unavailable');
     });
     if (!res.signedTransactionInfo) throw new AppleVerificationError('server_api_empty');
     const remote = this.verifySignedTransaction(res.signedTransactionInfo);
-    if (remote.transactionId !== local.transactionId || remote.productId !== local.productId) throw new AppleVerificationError('server_mismatch');
+    if (remote.transactionId !== local.transactionId || remote.productId !== local.productId)
+      throw new AppleVerificationError('server_mismatch');
     return remote;
   }
 }

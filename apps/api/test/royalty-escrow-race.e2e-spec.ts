@@ -41,8 +41,19 @@ describe('Royalti escrow: resolveHold ‖ postRun poygasi (SEC2-N11)', () => {
     blocker = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
     calcAdmin = await h.makeAdmin('+998903110001', 'royalty.read', 'royalty.calculate');
     approver = await h.makeAdmin('+998903110002', 'royalty.read', 'royalty.approve');
-    const a = await prisma.artist.create({ data: { slug: `race-${Date.now()}`, name: 'Race Artist' } });
-    const t = await prisma.track.create({ data: { slug: `race-t-${Date.now()}`, title: 'race', durationMs: 180_000, status: 'published', rightsHolderType: 'artist', ownerArtistId: a.id } });
+    const a = await prisma.artist.create({
+      data: { slug: `race-${Date.now()}`, name: 'Race Artist' },
+    });
+    const t = await prisma.track.create({
+      data: {
+        slug: `race-t-${Date.now()}`,
+        title: 'race',
+        durationMs: 180_000,
+        status: 'published',
+        rightsHolderType: 'artist',
+        ownerArtistId: a.id,
+      },
+    });
     artistId = a.id;
     trackId = t.id;
     for (let d = 1; d <= 3; d++) {
@@ -57,18 +68,47 @@ describe('Royalti escrow: resolveHold ‖ postRun poygasi (SEC2-N11)', () => {
     await app?.close();
   });
 
-  it('parallel tasdiq va hold release — escrow to\'liq hal qilinadi', async () => {
-    const period = await http({ method: 'POST', url: '/admin/royalties/periods', headers: bearer(calcAdmin.at), payload: { month: month.slice(0, 7) } });
+  it("parallel tasdiq va hold release — escrow to'liq hal qilinadi", async () => {
+    const period = await http({
+      method: 'POST',
+      url: '/admin/royalties/periods',
+      headers: bearer(calcAdmin.at),
+      payload: { month: month.slice(0, 7) },
+    });
     const periodId = period.json().id;
     await h.stepUp(calcAdmin);
-    expect((await http({ method: 'POST', url: `/admin/royalties/periods/${periodId}/revenue-inputs`, headers: bearer(calcAdmin.at), payload: { source: 'ads', description: 'Reklama', grossMinor: '10000000' } })).statusCode).toBe(201);
-    const hold = await http({ method: 'POST', url: '/admin/royalties/holds', headers: bearer(approver.at), payload: { trackId, validFrom: range.start.toISOString(), reason: 'Nizo' } });
+    expect(
+      (
+        await http({
+          method: 'POST',
+          url: `/admin/royalties/periods/${periodId}/revenue-inputs`,
+          headers: bearer(calcAdmin.at),
+          payload: { source: 'ads', description: 'Reklama', grossMinor: '10000000' },
+        })
+      ).statusCode,
+    ).toBe(201);
+    const hold = await http({
+      method: 'POST',
+      url: '/admin/royalties/holds',
+      headers: bearer(approver.at),
+      payload: { trackId, validFrom: range.start.toISOString(), reason: 'Nizo' },
+    });
     expect(hold.statusCode).toBe(201);
     const holdId: string = hold.json().id;
-    const run = await http({ method: 'POST', url: `/admin/royalties/periods/${periodId}/runs`, headers: bearer(calcAdmin.at), payload: { inline: true } });
+    const run = await http({
+      method: 'POST',
+      url: `/admin/royalties/periods/${periodId}/runs`,
+      headers: bearer(calcAdmin.at),
+      payload: { inline: true },
+    });
     expect(run.json().status).toBe('completed');
     const runId: string = run.json().id;
-    const req = await http({ method: 'POST', url: `/admin/royalties/runs/${runId}/request-approval`, headers: bearer(calcAdmin.at), payload: { reason: 'Oylik' } });
+    const req = await http({
+      method: 'POST',
+      url: `/admin/royalties/runs/${runId}/request-approval`,
+      headers: bearer(calcAdmin.at),
+      payload: { reason: 'Oylik' },
+    });
     expect(req.statusCode).toBe(201);
     const st = await prisma.royaltyStatement.findFirstOrThrow({ where: { runId, artistId } });
 
@@ -80,7 +120,17 @@ describe('Royalti escrow: resolveHold ‖ postRun poygasi (SEC2-N11)', () => {
     const blockerTx = blocker
       .$transaction(
         async (tx) => {
-          await tx.ledgerEntry.create({ data: { holderType: 'artist', artistId, type: 'royalty_hold', amountMinor: 1n, statementId: st.id, royaltyHoldId: holdId, note: 'blocker' } });
+          await tx.ledgerEntry.create({
+            data: {
+              holderType: 'artist',
+              artistId,
+              type: 'royalty_hold',
+              amountMinor: 1n,
+              statementId: st.id,
+              royaltyHoldId: holdId,
+              note: 'blocker',
+            },
+          });
           inserted();
           await held;
           throw new Error('rollback');
@@ -91,7 +141,13 @@ describe('Royalti escrow: resolveHold ‖ postRun poygasi (SEC2-N11)', () => {
     await ready;
 
     const lockWaiters = async () =>
-      Number((await prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`)[0].n);
+      Number(
+        (
+          await prisma.$queryRaw<
+            Array<{ n: bigint }>
+          >`SELECT count(*)::bigint AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`
+        )[0].n,
+      );
     const waitFor = async (cond: () => Promise<boolean>, ms = 15_000) => {
       const until = Date.now() + ms;
       while (Date.now() < until) {
@@ -101,10 +157,20 @@ describe('Royalti escrow: resolveHold ‖ postRun poygasi (SEC2-N11)', () => {
       return false;
     };
 
-    const approveP = http({ method: 'POST', url: `/admin/approval-requests/${req.json().id}/approve`, headers: bearer(approver.at), payload: { note: 'ok' } });
+    const approveP = http({
+      method: 'POST',
+      url: `/admin/approval-requests/${req.json().id}/approve`,
+      headers: bearer(approver.at),
+      payload: { note: 'ok' },
+    });
     expect(await waitFor(async () => (await lockWaiters()) >= 1)).toBe(true); // postRun INSERT'da kutyapti
     let resolveDone = false;
-    const resolveP = http({ method: 'POST', url: `/admin/royalties/holds/${holdId}/resolve`, headers: bearer(approver.at), payload: { resolution: 'released' } }).then((r) => {
+    const resolveP = http({
+      method: 'POST',
+      url: `/admin/royalties/holds/${holdId}/resolve`,
+      headers: bearer(approver.at),
+      payload: { resolution: 'released' },
+    }).then((r) => {
       resolveDone = true;
       return r;
     });
@@ -117,10 +183,16 @@ describe('Royalti escrow: resolveHold ‖ postRun poygasi (SEC2-N11)', () => {
     expect(resolved.statusCode).toBe(200);
 
     const entries = await prisma.ledgerEntry.findMany({ where: { royaltyHoldId: holdId } });
-    const sum = (type: string) => entries.filter((e) => e.type === type).reduce((a, e) => a + e.amountMinor, 0n);
+    const sum = (type: string) =>
+      entries.filter((e) => e.type === type).reduce((a, e) => a + e.amountMinor, 0n);
     expect(sum('royalty_hold')).toBeGreaterThan(0n);
     expect(sum('royalty_release')).toBe(sum('royalty_hold'));
-    const bal = (await http({ method: 'GET', url: '/admin/royalties/balances', headers: bearer(calcAdmin.at) })).json();
-    expect(bal.find((b: { holderId: string }) => b.holderId === artistId)).toMatchObject({ heldMinor: '0', availableMinor: sum('royalty_hold').toString() });
+    const bal = (
+      await http({ method: 'GET', url: '/admin/royalties/balances', headers: bearer(calcAdmin.at) })
+    ).json();
+    expect(bal.find((b: { holderId: string }) => b.holderId === artistId)).toMatchObject({
+      heldMinor: '0',
+      availableMinor: sum('royalty_hold').toString(),
+    });
   });
 });

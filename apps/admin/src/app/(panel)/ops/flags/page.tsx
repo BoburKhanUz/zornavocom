@@ -3,7 +3,23 @@ import { useState } from 'react';
 import { Flag, Plus } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, type FeatureFlag } from '@zornavo/shared';
-import { Badge, Button, Card, CardBody, Checkbox, Dialog, DialogContent, Field, Input, LOCALE_LABELS, PageHeader, Skeleton, Switch, formatRelative, toast } from '@zornavo/panel-ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  LOCALE_LABELS,
+  PageHeader,
+  Skeleton,
+  Switch,
+  formatRelative,
+  toast,
+} from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { useResource, useUpdateRow } from '@/lib/hooks';
 import { useSession } from '@/components/session';
@@ -26,44 +42,122 @@ export default function FlagsPage() {
   const create = async () => {
     try {
       // Yangi bayroq o'chiq va 0% bilan yaratiladi — keyin bosqichma-bosqich yoqiladi.
-      await opsApi().createFlag({ key: draft.key, description: draft.description.trim(), enabled: false, rolloutPercent: 0, targeting: {} });
+      await opsApi().createFlag({
+        key: draft.key,
+        description: draft.description.trim(),
+        enabled: false,
+        rolloutPercent: 0,
+        targeting: {},
+      });
       await qc.invalidateQueries({ queryKey: ['res', 'flags'] });
-      setCreating(false); setDraft({ key: '', description: '' });
+      setCreating(false);
+      setDraft({ key: '', description: '' });
       toast.success(t('common.created'));
     } catch (e) {
       toast.error(errorText(e, t));
     }
   };
-  const toggle = <T extends string>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const toggle = <T extends string>(list: T[], v: T) =>
+    list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
   return (
     <>
-      <PageHeader title={t('flags.title')} description={t('flags.subtitle')} actions={can('flags.manage') && <Button onClick={() => setCreating(true)}><Plus /> {t('xOps.flags.create')}</Button>} />
+      <PageHeader
+        title={t('flags.title')}
+        description={t('flags.subtitle')}
+        actions={
+          can('flags.manage') && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus /> {t('xOps.flags.create')}
+            </Button>
+          )
+        }
+      />
       <div className="flex flex-col gap-3">
         {q.isLoading && <Skeleton className="h-60 rounded-xl" />}
         {q.data?.map((f) => (
           <Card key={f.key}>
             <CardBody className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2"><Flag className="size-4 text-fg-subtle" /><span className="font-mono text-sm font-semibold text-fg">{f.key}</span></p>
+                <p className="flex items-center gap-2">
+                  <Flag className="size-4 text-fg-subtle" />
+                  <span className="font-mono text-sm font-semibold text-fg">{f.key}</span>
+                </p>
                 <p className="mt-0.5 text-sm text-fg-muted">{f.description}</p>
                 <p className="mt-2 flex flex-wrap gap-1">
-                  {[...f.targeting.platforms, ...f.targeting.locales.map((l) => LOCALE_LABELS[l].short), ...f.targeting.plans].map((x) => <Badge key={x}>{x}</Badge>)}
-                  {!f.targeting.platforms.length && !f.targeting.locales.length && !f.targeting.plans.length && <Badge>{t('flags.allUsers')}</Badge>}
-                  <Badge tone={f.public ? 'info' : undefined}>{f.public ? t('xOps.flags.publicBadge') : t('xOps.flags.internalBadge')}</Badge>
-                  <span className="ml-1 text-xs text-fg-subtle">{formatRelative(f.updatedAt, locale)}</span>
+                  {[
+                    ...f.targeting.platforms,
+                    ...f.targeting.locales.map((l) => LOCALE_LABELS[l].short),
+                    ...f.targeting.plans,
+                  ].map((x) => (
+                    <Badge key={x}>{x}</Badge>
+                  ))}
+                  {!f.targeting.platforms.length &&
+                    !f.targeting.locales.length &&
+                    !f.targeting.plans.length && <Badge>{t('flags.allUsers')}</Badge>}
+                  <Badge tone={f.public ? 'info' : undefined}>
+                    {f.public ? t('xOps.flags.publicBadge') : t('xOps.flags.internalBadge')}
+                  </Badge>
+                  <span className="ml-1 text-xs text-fg-subtle">
+                    {formatRelative(f.updatedAt, locale)}
+                  </span>
                 </p>
               </div>
               <div className="flex items-center gap-3 lg:w-72">
                 <label className="flex flex-1 flex-col gap-1 text-xs text-fg-subtle">
-                  <span className="flex justify-between"><span>{t('flags.rollout')}</span><span className="font-semibold tabular text-fg">{f.rolloutPercent}%</span></span>
-                  <input type="range" min={0} max={100} step={5} disabled={!f.enabled} defaultValue={f.rolloutPercent} aria-label={`${f.key}: ${t('flags.rollout')}`} className="h-11 w-full accent-[#facc15] disabled:opacity-40"
-                    onPointerUp={(e) => upd(f.key, { rolloutPercent: Number(e.currentTarget.value) }, { message: t('flags.saved'), undoLabel: t('common.undo'), before: { rolloutPercent: f.rolloutPercent } })}
-                    onKeyUp={(e) => { if (e.key.startsWith('Arrow')) upd(f.key, { rolloutPercent: Number(e.currentTarget.value) }, { message: t('flags.saved') }); }} />
+                  <span className="flex justify-between">
+                    <span>{t('flags.rollout')}</span>
+                    <span className="font-semibold tabular text-fg">{f.rolloutPercent}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    disabled={!f.enabled}
+                    defaultValue={f.rolloutPercent}
+                    aria-label={`${f.key}: ${t('flags.rollout')}`}
+                    className="h-11 w-full accent-[#facc15] disabled:opacity-40"
+                    onPointerUp={(e) =>
+                      upd(
+                        f.key,
+                        { rolloutPercent: Number(e.currentTarget.value) },
+                        {
+                          message: t('flags.saved'),
+                          undoLabel: t('common.undo'),
+                          before: { rolloutPercent: f.rolloutPercent },
+                        },
+                      )
+                    }
+                    onKeyUp={(e) => {
+                      if (e.key.startsWith('Arrow'))
+                        upd(
+                          f.key,
+                          { rolloutPercent: Number(e.currentTarget.value) },
+                          { message: t('flags.saved') },
+                        );
+                    }}
+                  />
                 </label>
               </div>
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setEdit(f)}>{t('common.edit')}</Button>
-                <Switch checked={f.enabled} aria-label={`${f.key}`} onCheckedChange={(v) => upd(f.key, { enabled: v }, { message: t('flags.saved'), undoLabel: t('common.undo'), before: { enabled: f.enabled } })} />
+                <Button size="sm" variant="ghost" onClick={() => setEdit(f)}>
+                  {t('common.edit')}
+                </Button>
+                <Switch
+                  checked={f.enabled}
+                  aria-label={`${f.key}`}
+                  onCheckedChange={(v) =>
+                    upd(
+                      f.key,
+                      { enabled: v },
+                      {
+                        message: t('flags.saved'),
+                        undoLabel: t('common.undo'),
+                        before: { enabled: f.enabled },
+                      },
+                    )
+                  }
+                />
               </div>
             </CardBody>
           </Card>
@@ -71,14 +165,62 @@ export default function FlagsPage() {
       </div>
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
         {edit && (
-          <DialogContent title={edit.key} description={edit.description} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setEdit(null)}>{t('common.cancel')}</Button><Button onClick={() => { upd(edit.key, { targeting: edit.targeting, public: edit.public ?? false }, { message: t('flags.saved') }); setEdit(null); }}>{t('common.save')}</Button></>}>
+          <DialogContent
+            title={edit.key}
+            description={edit.description}
+            closeLabel={t('common.close')}
+            footer={
+              <>
+                <Button variant="secondary" onClick={() => setEdit(null)}>
+                  {t('common.cancel')}
+                </Button>
+                <Button
+                  onClick={() => {
+                    upd(
+                      edit.key,
+                      { targeting: edit.targeting, public: edit.public ?? false },
+                      { message: t('flags.saved') },
+                    );
+                    setEdit(null);
+                  }}
+                >
+                  {t('common.save')}
+                </Button>
+              </>
+            }
+          >
             <div className="flex flex-col gap-4">
-              {([['platforms', PLATFORMS, (x: string) => x], ['locales', LOCALES, (x: string) => LOCALE_LABELS[x as (typeof LOCALES)[number]].name], ['plans', PLANS, (x: string) => x]] as const).map(([key, opts, label]) => (
+              {(
+                [
+                  ['platforms', PLATFORMS, (x: string) => x],
+                  [
+                    'locales',
+                    LOCALES,
+                    (x: string) => LOCALE_LABELS[x as (typeof LOCALES)[number]].name,
+                  ],
+                  ['plans', PLANS, (x: string) => x],
+                ] as const
+              ).map(([key, opts, label]) => (
                 <Field key={key} label={t(`flags.${key}`)} hint={t('flags.allUsers')}>
                   <div className="flex flex-wrap gap-x-4">
                     {opts.map((o) => (
-                      <label key={o} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
-                        <Checkbox checked={(edit.targeting[key] as string[]).includes(o)} onCheckedChange={() => setEdit({ ...edit, targeting: { ...edit.targeting, [key]: toggle(edit.targeting[key] as string[], o) } })} /> {label(o)}
+                      <label
+                        key={o}
+                        className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg"
+                      >
+                        <Checkbox
+                          checked={(edit.targeting[key] as string[]).includes(o)}
+                          onCheckedChange={() =>
+                            setEdit({
+                              ...edit,
+                              targeting: {
+                                ...edit.targeting,
+                                [key]: toggle(edit.targeting[key] as string[], o),
+                              },
+                            })
+                          }
+                        />{' '}
+                        {label(o)}
                       </label>
                     ))}
                   </div>
@@ -86,7 +228,11 @@ export default function FlagsPage() {
               ))}
               <Field label={t('xOps.flags.public')} hint={t('xOps.flags.publicHint')}>
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
-                  <Checkbox checked={edit.public ?? false} onCheckedChange={(v) => setEdit({ ...edit, public: v === true })} /> {t('xOps.flags.publicLabel')}
+                  <Checkbox
+                    checked={edit.public ?? false}
+                    onCheckedChange={(v) => setEdit({ ...edit, public: v === true })}
+                  />{' '}
+                  {t('xOps.flags.publicLabel')}
                 </label>
               </Field>
             </div>
@@ -94,10 +240,40 @@ export default function FlagsPage() {
         )}
       </Dialog>
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent title={t('xOps.flags.create')} closeLabel={t('common.close')} footer={<><Button variant="secondary" onClick={() => setCreating(false)}>{t('common.cancel')}</Button><Button disabled={!keyOk} onClick={() => void create()}>{t('common.create')}</Button></>}>
+        <DialogContent
+          title={t('xOps.flags.create')}
+          closeLabel={t('common.close')}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setCreating(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button disabled={!keyOk} onClick={() => void create()}>
+                {t('common.create')}
+              </Button>
+            </>
+          }
+        >
           <div className="grid gap-4">
-            <Field label={t('xOps.flags.key')} hint="a-z 0-9 _ . -" error={draft.key && !keyOk ? t('validation.invalid') : undefined}><Input className="font-mono" value={draft.key} maxLength={80} onChange={(e) => setDraft({ ...draft, key: e.target.value.toLowerCase().trim() })} /></Field>
-            <Field label={t('cols.description')} optionalLabel={t('common.optional')}><Input value={draft.description} maxLength={500} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
+            <Field
+              label={t('xOps.flags.key')}
+              hint="a-z 0-9 _ . -"
+              error={draft.key && !keyOk ? t('validation.invalid') : undefined}
+            >
+              <Input
+                className="font-mono"
+                value={draft.key}
+                maxLength={80}
+                onChange={(e) => setDraft({ ...draft, key: e.target.value.toLowerCase().trim() })}
+              />
+            </Field>
+            <Field label={t('cols.description')} optionalLabel={t('common.optional')}>
+              <Input
+                value={draft.description}
+                maxLength={500}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+              />
+            </Field>
           </div>
         </DialogContent>
       </Dialog>

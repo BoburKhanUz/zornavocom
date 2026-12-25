@@ -18,22 +18,33 @@ export function formatUzPhone(digits: string) {
   return [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
 }
 
-export const PhoneInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & { value: string; onChange: (digits: string) => void }>(
-  ({ value, onChange, className, ...props }, ref) => (
-    <div className={cn('flex h-12 items-center rounded-lg border border-line-strong bg-bg-raised focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30 has-[[aria-invalid=true]]:border-danger', className)}>
-      <span className="select-none border-r border-line px-3 text-base font-medium text-fg-muted">+998</span>
-      <input
-        ref={ref}
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel-national"
-        placeholder="90 123 45 67"
-        value={formatUzPhone(value)}
-        onChange={(e) => onChange(extractLocalDigits(e.target.value))}
-        className="tabular h-full flex-1 bg-transparent px-3 text-base tracking-wide text-fg outline-none placeholder:text-fg-subtle"
-        {...props}
-      />
-    </div>
-  ),
-);
+export const PhoneInput = forwardRef<
+  HTMLInputElement,
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & {
+    value: string;
+    onChange: (digits: string) => void;
+  }
+>(({ value, onChange, className, ...props }, ref) => (
+  <div
+    className={cn(
+      'flex h-12 items-center rounded-lg border border-line-strong bg-bg-raised focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30 has-[[aria-invalid=true]]:border-danger',
+      className,
+    )}
+  >
+    <span className="select-none border-r border-line px-3 text-base font-medium text-fg-muted">
+      +998
+    </span>
+    <input
+      ref={ref}
+      type="tel"
+      inputMode="numeric"
+      autoComplete="tel-national"
+      placeholder="90 123 45 67"
+      value={formatUzPhone(value)}
+      onChange={(e) => onChange(extractLocalDigits(e.target.value))}
+      className="tabular h-full flex-1 bg-transparent px-3 text-base tracking-wide text-fg outline-none placeholder:text-fg-subtle"
+      {...props}
+    />
+  </div>
+));
 PhoneInput.displayName = 'PhoneInput';

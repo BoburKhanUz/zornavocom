@@ -1,5 +1,13 @@
 import { oqimSky, skyKeyOf } from '@zornavo/brand';
-import { OQIM_ACTIVITIES, OQIM_DEFAULT_SETTINGS, OQIM_FAMILIARITY, OQIM_LANGUAGES, OQIM_MOODS, type OqimActivity, type OqimSettings } from '@zornavo/shared';
+import {
+  OQIM_ACTIVITIES,
+  OQIM_DEFAULT_SETTINGS,
+  OQIM_FAMILIARITY,
+  OQIM_LANGUAGES,
+  OQIM_MOODS,
+  type OqimActivity,
+  type OqimSettings,
+} from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -16,7 +24,19 @@ import { ACTIVITY_ICONS, FAMILIARITY_ICONS, LANGUAGE_ICONS, MOOD_ICONS } from '.
 import { oqimSummary } from './labels';
 import { OqimSky } from './OqimSky';
 
-function Card({ label, icon, selected, disabled, onPress }: { label: string; icon: IconName | { text: string }; selected: boolean; disabled: boolean; onPress: () => void }) {
+function Card({
+  label,
+  icon,
+  selected,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  icon: IconName | { text: string };
+  selected: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
   const fg = selected ? colors.onAccent : colors.text;
   return (
     <PressableScale
@@ -34,16 +54,38 @@ function Card({ label, icon, selected, disabled, onPress }: { label: string; ico
       style={[styles.card, selected && styles.cardOn, disabled && styles.off]}
     >
       <View style={[styles.cardIcon, selected && styles.cardIconOn]}>
-        {typeof icon === 'string' ? <Icon name={icon} size={16} color={fg} /> : <Text style={[styles.badge, { color: fg }]}>{icon.text}</Text>}
+        {typeof icon === 'string' ? (
+          <Icon name={icon} size={16} color={fg} />
+        ) : (
+          <Text style={[styles.badge, { color: fg }]}>{icon.text}</Text>
+        )}
       </View>
-      <Text variant="caption" color={selected ? colors.text : colors.textSecondary} numberOfLines={1} style={styles.cardLabel} maxFontSizeMultiplier={1.2}>
+      <Text
+        variant="caption"
+        color={selected ? colors.text : colors.textSecondary}
+        numberOfLines={1}
+        style={styles.cardLabel}
+        maxFontSizeMultiplier={1.2}
+      >
         {label}
       </Text>
     </PressableScale>
   );
 }
 
-function Tile({ activity, label, selected, disabled, onPress }: { activity: OqimActivity; label: string; selected: boolean; disabled: boolean; onPress: () => void }) {
+function Tile({
+  activity,
+  label,
+  selected,
+  disabled,
+  onPress,
+}: {
+  activity: OqimActivity;
+  label: string;
+  selected: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
   const p = oqimSky[activity];
   return (
     <PressableScale
@@ -60,12 +102,28 @@ function Tile({ activity, label, selected, disabled, onPress }: { activity: Oqim
       accessibilityLabel={label}
       style={[styles.tile, selected && styles.tileOn, disabled && styles.off]}
     >
-      <LinearGradient colors={[p.glow, p.wave, p.base]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient
+        colors={[p.glow, p.wave, p.base]}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']}
+        locations={[0.3, 1]}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={styles.tileIcon}>
         <Icon name={ACTIVITY_ICONS[activity]} size={16} color="#fff" />
       </View>
-      <Text variant="label" color="#fff" numberOfLines={1} style={styles.tileLabel} maxFontSizeMultiplier={1.2}>
+      <Text
+        variant="label"
+        color="#fff"
+        numberOfLines={1}
+        style={styles.tileLabel}
+        maxFontSizeMultiplier={1.2}
+      >
         {label}
       </Text>
       {selected ? (
@@ -78,7 +136,19 @@ function Tile({ activity, label, selected, disabled, onPress }: { activity: Oqim
 }
 
 /** To'lqin sozlamalari (pastki panel): jonli kayfiyat ko'rinishi, rangli mashg'ulot plitkalari, ikonkali kartalar; `canTune: false` — chiplar qulflangan + Premium taklifi. */
-export function OqimSheet({ visible, onClose, canTune, initial, onApply }: { visible: boolean; onClose: () => void; canTune: boolean; initial: OqimSettings; onApply: (s: OqimSettings) => void }) {
+export function OqimSheet({
+  visible,
+  onClose,
+  canTune,
+  initial,
+  onApply,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  canTune: boolean;
+  initial: OqimSettings;
+  onApply: (s: OqimSettings) => void;
+}) {
   const t = useOqimT();
   const [s, setS] = useState<OqimSettings>(initial);
   // Ochilganda joriy tanlovdan boshlanadi (render vaqtida holatni moslash — effektsiz).
@@ -89,7 +159,12 @@ export function OqimSheet({ visible, onClose, canTune, initial, onApply }: { vis
   }
   const locked = !canTune;
   const toggle = (k: 'moods' | 'languages', v: string) =>
-    setS((p) => ({ ...p, [k]: (p[k] as string[]).includes(v) ? (p[k] as string[]).filter((x) => x !== v) : [...p[k], v] }));
+    setS((p) => ({
+      ...p,
+      [k]: (p[k] as string[]).includes(v)
+        ? (p[k] as string[]).filter((x) => x !== v)
+        : [...p[k], v],
+    }));
   const header = (key: string, value?: string) => (
     <View style={styles.groupHead}>
       <Text variant="overline" color={colors.textMuted} accessibilityRole="header">
@@ -102,10 +177,23 @@ export function OqimSheet({ visible, onClose, canTune, initial, onApply }: { vis
       ) : null}
     </View>
   );
-  const cards = (items: readonly string[], selected: (v: string) => boolean, press: (v: string) => void, prefix: string, icons: Record<string, IconName | { text: string }>) => (
+  const cards = (
+    items: readonly string[],
+    selected: (v: string) => boolean,
+    press: (v: string) => void,
+    prefix: string,
+    icons: Record<string, IconName | { text: string }>,
+  ) => (
     <View style={styles.cards}>
       {items.map((v) => (
-        <Card key={v} label={t(`${prefix}.${v}`)} icon={icons[v]!} selected={selected(v)} disabled={locked} onPress={() => press(v)} />
+        <Card
+          key={v}
+          label={t(`${prefix}.${v}`)}
+          icon={icons[v]!}
+          selected={selected(v)}
+          disabled={locked}
+          onPress={() => press(v)}
+        />
       ))}
     </View>
   );
@@ -155,26 +243,62 @@ export function OqimSheet({ visible, onClose, canTune, initial, onApply }: { vis
         </View>
         <View style={styles.group}>
           {header('activity', s.activity ? t(`activity.${s.activity}`) : t('any'))}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tiles} style={styles.tilesWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tiles}
+            style={styles.tilesWrap}
+          >
             {OQIM_ACTIVITIES.map((a) => (
-              <Tile key={a} activity={a} label={t(`activity.${a}`)} selected={s.activity === a} disabled={locked} onPress={() => setS((p) => ({ ...p, activity: p.activity === a ? null : a }))} />
+              <Tile
+                key={a}
+                activity={a}
+                label={t(`activity.${a}`)}
+                selected={s.activity === a}
+                disabled={locked}
+                onPress={() => setS((p) => ({ ...p, activity: p.activity === a ? null : a }))}
+              />
             ))}
           </ScrollView>
         </View>
         <View style={styles.group}>
           {header('familiarity', t(`familiarity.${s.familiarity}`))}
-          {cards(OQIM_FAMILIARITY, (v) => s.familiarity === v, (v) => setS((p) => ({ ...p, familiarity: v as OqimSettings['familiarity'] })), 'familiarity', FAMILIARITY_ICONS)}
+          {cards(
+            OQIM_FAMILIARITY,
+            (v) => s.familiarity === v,
+            (v) => setS((p) => ({ ...p, familiarity: v as OqimSettings['familiarity'] })),
+            'familiarity',
+            FAMILIARITY_ICONS,
+          )}
         </View>
         <View style={styles.group}>
           {header('mood')}
-          {cards(OQIM_MOODS, (v) => (s.moods as string[]).includes(v), (v) => toggle('moods', v), 'mood', MOOD_ICONS)}
+          {cards(
+            OQIM_MOODS,
+            (v) => (s.moods as string[]).includes(v),
+            (v) => toggle('moods', v),
+            'mood',
+            MOOD_ICONS,
+          )}
         </View>
         <View style={styles.group}>
           {header('language')}
-          {cards(OQIM_LANGUAGES, (v) => (s.languages as string[]).includes(v), (v) => toggle('languages', v), 'language', LANGUAGE_ICONS)}
+          {cards(
+            OQIM_LANGUAGES,
+            (v) => (s.languages as string[]).includes(v),
+            (v) => toggle('languages', v),
+            'language',
+            LANGUAGE_ICONS,
+          )}
         </View>
         <View style={styles.actions}>
-          <Button title={t('reset')} kind="ghost" size="sm" disabled={locked} onPress={() => setS(OQIM_DEFAULT_SETTINGS)} />
+          <Button
+            title={t('reset')}
+            kind="ghost"
+            size="sm"
+            disabled={locked}
+            onPress={() => setS(OQIM_DEFAULT_SETTINGS)}
+          />
           <Button title={t('apply')} onPress={() => onApply(s)} testID="oqim-apply" />
         </View>
       </ScrollView>
@@ -185,27 +309,99 @@ export function OqimSheet({ visible, onClose, canTune, initial, onApply }: { vis
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingBottom: 8 },
   hint: { marginTop: 4 },
-  preview: { marginTop: 14, height: 84, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: colors.bg },
-  previewText: { flex: 1, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: 'rgba(0,0,0,0.3)' },
+  preview: {
+    marginTop: 14,
+    height: 84,
+    borderRadius: 18,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.bg,
+  },
+  previewText: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
   group: { marginTop: 16, gap: 8 },
   groupHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   tilesWrap: { marginHorizontal: -20 },
   tiles: { paddingHorizontal: 20, paddingVertical: 2, gap: 8 },
-  tile: { width: 94, height: 100, borderRadius: 16, padding: 8, overflow: 'hidden', justifyContent: 'space-between', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  tile: {
+    width: 94,
+    height: 100,
+    borderRadius: 16,
+    padding: 8,
+    overflow: 'hidden',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
   tileOn: { borderColor: colors.accent, boxShadow: `inset 0 0 0 1px ${colors.accent}` },
-  tileIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
+  tileIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tileLabel: { fontSize: 12, lineHeight: 16, letterSpacing: -0.1 },
-  check: { position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  check: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cards: { flexDirection: 'row', gap: 6 },
-  card: { flex: 1, minHeight: 66, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.04)' },
+  card: {
+    flex: 1,
+    minHeight: 66,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
   cardOn: { borderColor: colors.accent, backgroundColor: 'rgba(250,204,21,0.1)' },
-  cardIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)' },
+  cardIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.07)',
+  },
   cardIconOn: { backgroundColor: colors.accent },
   cardLabel: { fontSize: 11.5 },
   badge: { fontFamily: fonts.black, fontSize: 11 },
   off: { opacity: 0.5 },
-  locked: { marginTop: 14, flexDirection: 'row', gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)', backgroundColor: 'rgba(250,204,21,0.08)' },
+  locked: {
+    marginTop: 14,
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(250,204,21,0.3)',
+    backgroundColor: 'rgba(250,204,21,0.08)',
+  },
   flex: { flex: 1 },
   cta: { marginTop: 4 },
-  actions: { marginTop: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  actions: {
+    marginTop: 24,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
 });

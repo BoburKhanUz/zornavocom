@@ -8,7 +8,7 @@ describe('mock API: 2FA talab qiladigan akkaunt', () => {
     localStorage.clear();
   });
 
-  it('mfa@zornavo.com — mfaRequired, so\'rovlar 403 MFA_REQUIRED, kod bilan tasdiqlangach ochiladi (yangilanishdan keyin ham)', async () => {
+  it("mfa@zornavo.com — mfaRequired, so'rovlar 403 MFA_REQUIRED, kod bilan tasdiqlangach ochiladi (yangilanishdan keyin ham)", async () => {
     const { createMockApi } = await import('./mock');
     const { MOCK_MFA_EMAIL, MOCK_OTP_CODE } = await import('./mock/constants');
     expect(MOCK_MFA_EMAIL).toBe('mfa@zornavo.com');
@@ -20,13 +20,15 @@ describe('mock API: 2FA talab qiladigan akkaunt', () => {
     // Sahifa yangilandi (yangi mock instansiyasi, localStorage saqlangan) — hali ham 2FA kerak: global oyna ochiladi.
     const reloaded = createMockApi({ latencyMs: 0 });
     await expect(reloaded.me()).rejects.toMatchObject({ code: 'MFA_REQUIRED' });
-    await expect(reloaded.auth.verifyMfa('000000')).rejects.toMatchObject({ code: 'MFA_INVALID_CODE' });
+    await expect(reloaded.auth.verifyMfa('000000')).rejects.toMatchObject({
+      code: 'MFA_INVALID_CODE',
+    });
     const ok = await reloaded.auth.verifyMfa(MOCK_OTP_CODE);
     expect(ok.mfaRequired).toBe(false);
     await expect(reloaded.me()).resolves.toMatchObject({ email: MOCK_MFA_EMAIL });
   });
 
-  it('oddiy email — 2FA so\'ralmaydi', async () => {
+  it("oddiy email — 2FA so'ralmaydi", async () => {
     const { createMockApi } = await import('./mock');
     const api = createMockApi({ latencyMs: 0 });
     const s = await api.auth.emailLogin({ email: 'demo@zornavo.uz', password: 'password123' });

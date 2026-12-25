@@ -1,12 +1,33 @@
-import { Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Put, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { APPROVAL_STATUSES, approvalCreateSchema } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
 import { AuthService } from '../auth/auth.service';
-import { CurrentUser, RequirePermission, Roles, StepUp } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  CurrentUser,
+  RequirePermission,
+  Roles,
+  StepUp,
+} from '../common/decorators/auth.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { Errors } from '../common/errors/app-exception';
 import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,7 +41,10 @@ const approvalsQuery = z.object({
   action: z.string().max(64).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
-const decisionBody = z.object({ note: z.string().max(1000).optional() }).nullish().transform((v) => ({ note: v?.note }));
+const decisionBody = z
+  .object({ note: z.string().max(1000).optional() })
+  .nullish()
+  .transform((v) => ({ note: v?.note }));
 
 /**
  * Admin panel uchun boshlang'ich endpointlar. Hammasi: staff + 2FA + admin ruxsati (RolesGuard), o'zgartirishlar — step-up + audit.
@@ -68,10 +92,24 @@ export class AdminController {
     // Maxsus endpoint orqali boshqariladigan sozlamalar: u yerda qo'shimcha ruxsat (security.manage) va biznes tekshiruvlari
     // (bo'sh ro'yxat, so'rovchining IP'si — LOCKOUT_PREVENTED) bor. Umumiy PUT ularni chetlab o'tmasin.
     const dedicated = DEDICATED_SETTING_ENDPOINTS[key];
-    if (dedicated) throw Errors.badRequest('SETTING_DEDICATED_ENDPOINT', 'Bu sozlama alohida sahifa orqali o\'zgartiriladi', { endpoint: dedicated });
+    if (dedicated)
+      throw Errors.badRequest(
+        'SETTING_DEDICATED_ENDPOINT',
+        "Bu sozlama alohida sahifa orqali o'zgartiriladi",
+        { endpoint: dedicated },
+      );
     if (requiresFourEyes(key)) {
       void reply.status(202);
-      return { key, approvalRequired: true as const, approvalRequest: await this.approvals.requestSettingChange(key, body.value, user.id, body.reason) };
+      return {
+        key,
+        approvalRequired: true as const,
+        approvalRequest: await this.approvals.requestSettingChange(
+          key,
+          body.value,
+          user.id,
+          body.reason,
+        ),
+      };
     }
     return { key, value: await this.settings.set(key, body.value, user.id) };
   }
@@ -82,7 +120,10 @@ export class AdminController {
   @Roles('staff')
   @Get('approval-requests')
   @ApiZodQuery(approvalsQuery)
-  listApprovals(@ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>, @CurrentUser() user: AuthUser) {
+  listApprovals(
+    @ZodQuery(approvalsQuery) q: z.infer<typeof approvalsQuery>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.approvals.list(q.status, q.limit, user, q.action);
   }
 
@@ -102,7 +143,11 @@ export class AdminController {
   @StepUp(600)
   @Post('approval-requests')
   @ApiZodBody(approvalCreateSchema)
-  createApproval(@ZodBody(approvalCreateSchema) body: z.infer<typeof approvalCreateSchema>, @CurrentUser() user: AuthUser, @Res({ passthrough: true }) reply: FastifyReply) {
+  createApproval(
+    @ZodBody(approvalCreateSchema) body: z.infer<typeof approvalCreateSchema>,
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     void reply.status(202);
     return this.approvals.request(user, body.action, body.payload, body.reason);
   }
@@ -115,7 +160,11 @@ export class AdminController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiZodBody(decisionBody)
-  approve(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
+  approve(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(decisionBody) body: z.infer<typeof decisionBody>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.approvals.approve(id, user, body.note);
   }
 
@@ -125,7 +174,11 @@ export class AdminController {
   @Post('approval-requests/:id/reject')
   @HttpCode(200)
   @ApiZodBody(decisionBody)
-  reject(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(decisionBody) body: z.infer<typeof decisionBody>, @CurrentUser() user: AuthUser) {
+  reject(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(decisionBody) body: z.infer<typeof decisionBody>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.approvals.reject(id, user, body.note);
   }
 
@@ -139,7 +192,11 @@ export class AdminController {
   @Post('users/:id/mfa-enrolment-token')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  issueMfaEnrolmentToken(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: AuthUser, @Req() req: FastifyRequest) {
+  issueMfaEnrolmentToken(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthUser,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.issueMfaEnrolmentToken(user, id, req);
   }
 }

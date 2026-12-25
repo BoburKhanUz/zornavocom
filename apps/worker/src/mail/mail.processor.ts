@@ -42,14 +42,22 @@ export class MailProcessor implements QueueProcessor {
     try {
       url = new URL(String(raw));
     } catch {
-      throw new PermanentJobError('MAIL_LINK_INVALID', 'havola noto\'g\'ri');
+      throw new PermanentJobError('MAIL_LINK_INVALID', "havola noto'g'ri");
     }
-    const allowed = new Set([this.config.get('WEB_PUBLIC_URL'), this.config.get('PUBLIC_WEB_URL')].map((u) => new URL(u).origin));
-    if (!allowed.has(url.origin)) throw new PermanentJobError('MAIL_LINK_FOREIGN', 'havola sayt manzilida emas');
+    const allowed = new Set(
+      [this.config.get('WEB_PUBLIC_URL'), this.config.get('PUBLIC_WEB_URL')].map(
+        (u) => new URL(u).origin,
+      ),
+    );
+    if (!allowed.has(url.origin))
+      throw new PermanentJobError('MAIL_LINK_FOREIGN', 'havola sayt manzilida emas');
     return url.toString();
   }
 
-  async send(d: MailJob, ctx: JobContext): Promise<{ status: 'sent' | 'skipped'; messageId?: string }> {
+  async send(
+    d: MailJob,
+    ctx: JobContext,
+  ): Promise<{ status: 'sent' | 'skipped'; messageId?: string }> {
     const link = this.safeLink(d.params.link);
     if (!this.mailer.isConfigured()) {
       if (this.config.isProduction) throw new Error('SMTP sozlanmagan (email.smtp) — xat kutmoqda');
@@ -57,8 +65,13 @@ export class MailProcessor implements QueueProcessor {
       this.metrics.notificationsSent.inc({ channel: 'email', status: 'skipped' });
       return { status: 'skipped' };
     }
-    const params = Object.fromEntries(PARAM_KEYS.filter((k) => d.params[k] !== undefined).map((k) => [k, d.params[k]]));
-    const mail = renderEmail(`mail.${d.template}`, d.locale, params, link, { transactional: true, webUrl: this.config.get('PUBLIC_WEB_URL') });
+    const params = Object.fromEntries(
+      PARAM_KEYS.filter((k) => d.params[k] !== undefined).map((k) => [k, d.params[k]]),
+    );
+    const mail = renderEmail(`mail.${d.template}`, d.locale, params, link, {
+      transactional: true,
+      webUrl: this.config.get('PUBLIC_WEB_URL'),
+    });
     const { messageId } = await this.mailer.send({ to: d.to, ...mail });
     this.metrics.notificationsSent.inc({ channel: 'email', status: 'sent' });
     ctx.log.info({ template: d.template, locale: d.locale }, 'xat yuborildi');

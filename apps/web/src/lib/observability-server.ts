@@ -20,7 +20,9 @@ export async function initServerObservability(
 }
 
 /** Next.js `onRequestError` (server komponent/route xatolari). O'chiq bo'lsa — no-op. */
-export function captureServerRequestError(...args: Parameters<SentryServer['captureRequestError']>): void {
+export function captureServerRequestError(
+  ...args: Parameters<SentryServer['captureRequestError']>
+): void {
   sentry?.captureRequestError(...args);
 }
 

@@ -4,7 +4,8 @@
 import type { RingtoneFormat } from '@zornavo/shared';
 
 /** iOS — M4R (GarageBand / Finder orqali rington), Android va boshqalar — MP3. */
-export const recommendedRingtoneFormat = (os: string): RingtoneFormat => (os === 'ios' ? 'm4r' : 'mp3');
+export const recommendedRingtoneFormat = (os: string): RingtoneFormat =>
+  os === 'ios' ? 'm4r' : 'mp3';
 
 /** Ulashish oynasi uchun MIME va iOS UTI (M4R — `com.apple.m4a-audio` oilasi). */
 export function ringtoneShareType(format: RingtoneFormat): { mimeType: string; UTI: string } {
@@ -15,7 +16,11 @@ export function ringtoneShareType(format: RingtoneFormat): { mimeType: string; U
 
 /** Fayl nomini qurilma fayl tizimi uchun xavfsiz qilish. */
 export const safeFileName = (name: string): string =>
-  name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'ringtone';
+  name
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120) || 'ringtone';
 
 /** Ko'rish chegarasi: 30 s yoki qisqa videoda yarmi (API bilan bir xil qoida; aniq tekshiruv serverda). */
 export const viewThresholdSec = (durationSec: number | null, minPlaySec = 30): number =>
@@ -51,4 +56,5 @@ export function createViewTracker(thresholdSec: number, onReach: (watchedSec: nu
 }
 
 /** YouTube WebView ichida faqat embed domenida qolish (tashqi havolalar tizim brauzerida ochiladi). */
-export const isAllowedEmbedUrl = (url: string): boolean => /^https:\/\/(www\.)?youtube-nocookie\.com\/embed\//.test(url) || url === 'about:blank';
+export const isAllowedEmbedUrl = (url: string): boolean =>
+  /^https:\/\/(www\.)?youtube-nocookie\.com\/embed\//.test(url) || url === 'about:blank';

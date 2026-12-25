@@ -1,14 +1,28 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { adminListQuerySchema, fraudDecisionSchema, reportDecisionSchema, reportsQuerySchema, takedownActionSchema, takedownCreateSchema } from '@zornavo/shared';
+import {
+  adminListQuerySchema,
+  fraudDecisionSchema,
+  reportDecisionSchema,
+  reportsQuerySchema,
+  takedownActionSchema,
+  takedownCreateSchema,
+} from '@zornavo/shared';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { TrustAdminService } from './trust-admin.service';
 
-const fraudQuery = adminListQuerySchema.extend({ status: z.enum(['open', 'confirmed', 'dismissed']).optional() });
+const fraudQuery = adminListQuerySchema.extend({
+  status: z.enum(['open', 'confirmed', 'dismissed']).optional(),
+});
 type B<T extends z.ZodTypeAny> = z.infer<T>;
 const Uuid = (name: string) => Param(name, new ParseUUIDPipe());
 
@@ -32,7 +46,11 @@ export class TrustAdminController {
   @Post('fraud-flags/:id/decision')
   @HttpCode(200)
   @ApiZodBody(fraudDecisionSchema)
-  decideFraud(@Uuid('id') id: string, @ZodBody(fraudDecisionSchema) body: B<typeof fraudDecisionSchema>, @CurrentUser() user: AuthUser) {
+  decideFraud(
+    @Uuid('id') id: string,
+    @ZodBody(fraudDecisionSchema) body: B<typeof fraudDecisionSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.trust.decideFraud(id, body, user);
   }
 
@@ -47,7 +65,10 @@ export class TrustAdminController {
   @StepUp(1800)
   @Post('takedowns')
   @ApiZodBody(takedownCreateSchema)
-  createTakedown(@ZodBody(takedownCreateSchema) body: B<typeof takedownCreateSchema>, @CurrentUser() user: AuthUser) {
+  createTakedown(
+    @ZodBody(takedownCreateSchema) body: B<typeof takedownCreateSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.trust.createTakedown(body, user);
   }
 
@@ -56,7 +77,12 @@ export class TrustAdminController {
   @StepUp(1800)
   @Post('takedowns/:id/actions')
   @ApiZodBody(takedownActionSchema)
-  async takedownAction(@Uuid('id') id: string, @ZodBody(takedownActionSchema) body: B<typeof takedownActionSchema>, @CurrentUser() user: AuthUser, @Res({ passthrough: true }) reply: FastifyReply) {
+  async takedownAction(
+    @Uuid('id') id: string,
+    @ZodBody(takedownActionSchema) body: B<typeof takedownActionSchema>,
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const r = await this.trust.takedownAction(id, body, user);
     void reply.status(r.status);
     return r.body;
@@ -73,7 +99,11 @@ export class TrustAdminController {
   @Post('reports/:id/decision')
   @HttpCode(200)
   @ApiZodBody(reportDecisionSchema)
-  decideReport(@Uuid('id') id: string, @ZodBody(reportDecisionSchema) body: B<typeof reportDecisionSchema>, @CurrentUser() user: AuthUser) {
+  decideReport(
+    @Uuid('id') id: string,
+    @ZodBody(reportDecisionSchema) body: B<typeof reportDecisionSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.trust.decideReport(id, body, user);
   }
 }

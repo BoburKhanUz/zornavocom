@@ -18,7 +18,14 @@ import { LyricsService } from './lyrics/lyrics.service';
 @Module({
   imports: [DiscoveryCoreModule, SearchModule, ChartsModule, RecommendationsModule],
   controllers: [DiscoveryController],
-  providers: [HomeService, GenresService, CollectionsService, LyricsService, ArtistExtrasService, DiscoveryJobsService],
+  providers: [
+    HomeService,
+    GenresService,
+    CollectionsService,
+    LyricsService,
+    ArtistExtrasService,
+    DiscoveryJobsService,
+  ],
   exports: [DiscoveryJobsService, HomeService],
 })
 export class DiscoveryModule {}

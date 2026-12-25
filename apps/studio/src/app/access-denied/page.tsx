@@ -21,7 +21,9 @@ export default function AccessDeniedPage() {
           <ShieldAlert className="size-8" />
         </div>
         <h1 className="text-2xl font-bold text-fg text-balance">{t('denied.title')}</h1>
-        <p className="mt-3 text-fg-muted">{t('denied.body', { name: me.data?.displayName ?? '' })}</p>
+        <p className="mt-3 text-fg-muted">
+          {t('denied.body', { name: me.data?.displayName ?? '' })}
+        </p>
         <div className="mt-8 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <Button asChild size="lg">
             <Link href="/onboarding">{t('denied.apply')}</Link>

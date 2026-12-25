@@ -15,9 +15,14 @@ export class AuditInterceptor implements NestInterceptor {
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const opts = this.reflector.getAllAndOverride<AuditOptions | undefined>(AUDIT_KEY, [context.getHandler(), context.getClass()]);
+    const opts = this.reflector.getAllAndOverride<AuditOptions | undefined>(AUDIT_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     if (!opts) return next.handle();
-    const req = context.switchToHttp().getRequest<FastifyRequest & { user?: AuthUser; params?: Record<string, string> }>();
+    const req = context
+      .switchToHttp()
+      .getRequest<FastifyRequest & { user?: AuthUser; params?: Record<string, string> }>();
     const meta = requestMeta(req);
     return next.handle().pipe(
       tap((result) => {
@@ -27,7 +32,11 @@ export class AuditInterceptor implements NestInterceptor {
           entityType: opts.entityType,
           entityId: opts.entityIdParam ? req.params?.[opts.entityIdParam] : undefined,
           after: sanitize(req.body),
-          meta: { method: req.method, path: req.routeOptions?.url, resultId: (result as { id?: string } | undefined)?.id },
+          meta: {
+            method: req.method,
+            path: req.routeOptions?.url,
+            resultId: (result as { id?: string } | undefined)?.id,
+          },
           ip: meta.ip,
           userAgent: meta.userAgent,
           requestId: meta.requestId,
@@ -40,5 +49,10 @@ export class AuditInterceptor implements NestInterceptor {
 const SECRET_KEYS = /pass|token|secret|code|otp|card|account/i;
 function sanitize(body: unknown): unknown {
   if (!body || typeof body !== 'object') return body;
-  return Object.fromEntries(Object.entries(body as Record<string, unknown>).map(([k, v]) => [k, SECRET_KEYS.test(k) ? '[REDACTED]' : v]));
+  return Object.fromEntries(
+    Object.entries(body as Record<string, unknown>).map(([k, v]) => [
+      k,
+      SECRET_KEYS.test(k) ? '[REDACTED]' : v,
+    ]),
+  );
 }

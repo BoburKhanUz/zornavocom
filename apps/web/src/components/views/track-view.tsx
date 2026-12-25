@@ -68,7 +68,12 @@ function TrackActions({ track }: { track: TrackDetail }) {
         onClick={(e) => {
           if (!isAuthed()) return useUi.getState().openLogin('generic');
           const r = e.currentTarget.getBoundingClientRect();
-          showMenu(track, { x: r.left, y: r.bottom + 4 }, { initialView: 'playlists' }, e.currentTarget);
+          showMenu(
+            track,
+            { x: r.left, y: r.bottom + 4 },
+            { initialView: 'playlists' },
+            e.currentTarget,
+          );
         }}
       >
         <ListPlus className="size-5" aria-hidden />

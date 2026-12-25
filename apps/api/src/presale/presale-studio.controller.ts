@@ -1,4 +1,13 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -15,7 +24,12 @@ import {
 } from '@zornavo/shared';
 import { z } from 'zod';
 import { CurrentUser } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../common/security/auth-user';
 import { PolicyService } from '../policy/policy.service';
 import { StudioMfaGuard } from '../studio/common/studio-mfa.guard';
@@ -69,7 +83,11 @@ export class PresaleStudioController {
   @Patch('presales/:id')
   @ApiZodBody(presaleUpdateSchema)
   @ApiZodResponse(presaleStudioViewSchema)
-  update(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(presaleUpdateSchema) body: PresaleUpdate) {
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(presaleUpdateSchema) body: PresaleUpdate,
+  ) {
     return this.presales.update(user, id, body);
   }
 
@@ -85,7 +103,11 @@ export class PresaleStudioController {
   @HttpCode(200)
   @ApiZodBody(presaleCancelSchema)
   @ApiZodResponse(presaleStudioViewSchema)
-  async cancel(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(presaleCancelSchema) body: z.infer<typeof presaleCancelSchema>) {
+  async cancel(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(presaleCancelSchema) body: z.infer<typeof presaleCancelSchema>,
+  ) {
     const p = await this.presales.detail(user, id);
     await this.policy.assertContent(user, 'album', p.albumId, 'edit');
     await this.jobs.cancel(user, id, body.reason, { asArtist: true });
@@ -109,7 +131,17 @@ export class PresaleStudioController {
   @HttpCode(200)
   @ApiZodBody(presaleLabelDecisionSchema)
   @ApiZodResponse(presaleStudioViewSchema)
-  async labelDecide(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodQuery(studioScopeQuerySchema) q: Scope, @ZodBody(presaleLabelDecisionSchema) body: PresaleLabelDecision) {
-    return this.presales.labelDecide(user, await this.scope.labelId(user, q.labelId, 'manager'), id, body);
+  async labelDecide(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodQuery(studioScopeQuerySchema) q: Scope,
+    @ZodBody(presaleLabelDecisionSchema) body: PresaleLabelDecision,
+  ) {
+    return this.presales.labelDecide(
+      user,
+      await this.scope.labelId(user, q.labelId, 'manager'),
+      id,
+      body,
+    );
   }
 }

@@ -15,7 +15,11 @@ import { tokenFromHash } from '@/lib/utils/email-token';
 
 export type EmailActionKind = 'verify' | 'reset' | 'change';
 
-type State = { kind: 'working' } | { kind: 'done'; email?: string } | { kind: 'error'; message: string } | { kind: 'form' };
+type State =
+  | { kind: 'working' }
+  | { kind: 'done'; email?: string }
+  | { kind: 'error'; message: string }
+  | { kind: 'form' };
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -23,13 +27,25 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Link href="/" aria-label="ZoʻrNavo" className="self-start">
         <Logo compact />
       </Link>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</main>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        {children}
+      </main>
       <Toaster />
     </div>
   );
 }
 
-function Result({ ok, title, body, action }: { ok: boolean; title: string; body?: string; action: React.ReactNode }) {
+function Result({
+  ok,
+  title,
+  body,
+  action,
+}: {
+  ok: boolean;
+  title: string;
+  body?: string;
+  action: React.ReactNode;
+}) {
   return (
     <div className="space-y-5 text-center" role="status" aria-live="polite">
       {ok ? (
@@ -50,10 +66,18 @@ function Result({ ok, title, body, action }: { ok: boolean; title: string; body?
  * Eski `?token=` havolalar (bir reliz davomida) `queryToken` orqali qabul qilinadi.
  * Token faqat POST so'rov tanasida yuboriladi; sahifa yuklanishi bilan URL'dan tozalanadi (tarix/Referer'ga tushmasin).
  */
-export function EmailActionView({ kind, token: queryToken }: { kind: EmailActionKind; token: string }) {
+export function EmailActionView({
+  kind,
+  token: queryToken,
+}: {
+  kind: EmailActionKind;
+  token: string;
+}) {
   const t = useTranslations('auth.action');
   const toMessage = useErrorMessage();
-  const [state, setState] = useState<State>(kind === 'reset' ? { kind: 'form' } : { kind: 'working' });
+  const [state, setState] = useState<State>(
+    kind === 'reset' ? { kind: 'form' } : { kind: 'working' },
+  );
   const [token, setToken] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -73,7 +97,8 @@ export function EmailActionView({ kind, token: queryToken }: { kind: EmailAction
       setState({ kind: 'error', message: t('missingToken') });
       return;
     }
-    const call = kind === 'verify' ? api.auth.verifyEmail(token) : api.auth.confirmEmailChange(token);
+    const call =
+      kind === 'verify' ? api.auth.verifyEmail(token) : api.auth.confirmEmailChange(token);
     call.then(
       (r) => setState({ kind: 'done', email: r.email }),
       (e: unknown) => setState({ kind: 'error', message: toMessage(e) }),
@@ -103,9 +128,16 @@ export function EmailActionView({ kind, token: queryToken }: { kind: EmailAction
     );
   }
   if (state.kind === 'done') {
-    const title = kind === 'verify' ? t('verifiedTitle') : kind === 'change' ? t('changedTitle') : t('resetTitleDone');
+    const title =
+      kind === 'verify'
+        ? t('verifiedTitle')
+        : kind === 'change'
+          ? t('changedTitle')
+          : t('resetTitleDone');
     const body =
-      kind === 'reset' ? t('resetDone') : t(kind === 'verify' ? 'verifiedBody' : 'changedBody', { email: state.email ?? '' });
+      kind === 'reset'
+        ? t('resetDone')
+        : t(kind === 'verify' ? 'verifiedBody' : 'changedBody', { email: state.email ?? '' });
     return (
       <Shell>
         <Result ok title={title} body={body} action={loginLink} />
@@ -133,7 +165,8 @@ function ResetForm({ token, onDone }: { token: string; onDone(): void }) {
   const submit = async () => {
     setError(null);
     if (!token) return setError(t('missingToken'));
-    if (!passwordResetSchema.shape.password.safeParse(password).success) return setError(ta('errors.password'));
+    if (!passwordResetSchema.shape.password.safeParse(password).success)
+      return setError(ta('errors.password'));
     if (password !== confirm) return setError(t('mismatch'));
     setBusy(true);
     try {
@@ -182,7 +215,11 @@ function ResetForm({ token, onDone }: { token: string; onDone(): void }) {
             aria-pressed={show}
             className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-fg-3 hover:text-fg"
           >
-            {show ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+            {show ? (
+              <EyeOff className="size-5" aria-hidden />
+            ) : (
+              <Eye className="size-5" aria-hidden />
+            )}
           </button>
         </div>
         <p className="mt-1.5 text-xs text-fg-3">{ta('passwordHint')}</p>

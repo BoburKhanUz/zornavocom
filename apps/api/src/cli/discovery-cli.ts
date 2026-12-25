@@ -10,7 +10,13 @@
  */
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { CHART_PERIODS, DISCOVERY_QUEUE, SEARCH_ENTITIES, type ChartPeriod, type SearchEntity } from '@zornavo/shared';
+import {
+  CHART_PERIODS,
+  DISCOVERY_QUEUE,
+  SEARCH_ENTITIES,
+  type ChartPeriod,
+  type SearchEntity,
+} from '@zornavo/shared';
 import { AppModule } from '../app.module';
 import { validateEnv } from '../config/env.schema';
 import { DiscoveryJobsService } from '../discovery/discovery-jobs.service';
@@ -22,12 +28,15 @@ export async function runCli(argv: string[]): Promise<unknown> {
   const [cmd, a1, a2] = argv;
   if (!cmd) throw new Error(USAGE);
   validateEnv(process.env);
-  const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn', 'log'] });
+  const app = await NestFactory.createApplicationContext(AppModule, {
+    logger: ['error', 'warn', 'log'],
+  });
   try {
     const jobs = app.get(DiscoveryJobsService);
     switch (cmd) {
       case 'reindex': {
-        if (a1 && !(SEARCH_ENTITIES as readonly string[]).includes(a1)) throw new Error(`Noma'lum entity: ${a1}`);
+        if (a1 && !(SEARCH_ENTITIES as readonly string[]).includes(a1))
+          throw new Error(`Noma'lum entity: ${a1}`);
         return await app.get(SearchIndexService).reindexAll(a1 as SearchEntity | undefined);
       }
       case 'charts': {

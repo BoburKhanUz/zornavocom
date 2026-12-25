@@ -23,7 +23,8 @@ import { flushRedis, resetDb } from './utils';
 const PASSWORD = 'Zornavo-e2e-Passw0rd!';
 
 async function main() {
-  if (!/_test\b|zornavo_test/.test(process.env.DATABASE_URL ?? '')) throw new Error('Faqat test bazasida ishlaydi');
+  if (!/_test\b|zornavo_test/.test(process.env.DATABASE_URL ?? ''))
+    throw new Error('Faqat test bazasida ishlaydi');
   await flushRedis();
   const app = await createApp({ logger: false });
   await app.init();
@@ -33,9 +34,19 @@ async function main() {
 
   const passwords = app.get(PasswordService);
   const enc = app.get(FieldEncryptionService);
-  const superRole = await prisma.adminRole.upsert({ where: { code: 'super_admin' }, create: { code: 'super_admin', name: 'Super admin', grantsAll: true, isSystem: true }, update: { grantsAll: true } });
-  const admins: Record<string, { email: string; password: string; secret: string; userId: string }> = {};
-  for (const [key, name] of [['a', 'Aziza Karimova'], ['b', 'Bobur Aliyev']] as const) {
+  const superRole = await prisma.adminRole.upsert({
+    where: { code: 'super_admin' },
+    create: { code: 'super_admin', name: 'Super admin', grantsAll: true, isSystem: true },
+    update: { grantsAll: true },
+  });
+  const admins: Record<
+    string,
+    { email: string; password: string; secret: string; userId: string }
+  > = {};
+  for (const [key, name] of [
+    ['a', 'Aziza Karimova'],
+    ['b', 'Bobur Aliyev'],
+  ] as const) {
     const email = `${key}@e2e.zornavo.test`;
     const user = await prisma.user.create({
       data: {
@@ -44,13 +55,29 @@ async function main() {
         mfaEnabled: true,
         roles: { create: [{ role: 'listener' }, { role: 'staff' }] },
         emailVerifiedAt: new Date(),
-        identities: { create: { provider: 'email', providerUserId: email, email, verifiedAt: new Date(), passwordHash: await passwords.hash(PASSWORD), passwordUpdatedAt: new Date() } },
+        identities: {
+          create: {
+            provider: 'email',
+            providerUserId: email,
+            email,
+            verifiedAt: new Date(),
+            passwordHash: await passwords.hash(PASSWORD),
+            passwordUpdatedAt: new Date(),
+          },
+        },
       },
     });
-    await prisma.adminRoleAssignment.create({ data: { userId: user.id, adminRoleId: superRole.id } });
+    await prisma.adminRoleAssignment.create({
+      data: { userId: user.id, adminRoleId: superRole.id },
+    });
     const secret = authenticator.generateSecret(20);
-    const factor = await prisma.mfaFactor.create({ data: { userId: user.id, type: 'totp', label: 'Authenticator', verifiedAt: new Date() } });
-    await prisma.mfaFactor.update({ where: { id: factor.id }, data: { secretEnc: enc.encrypt(secret, factor.id) } });
+    const factor = await prisma.mfaFactor.create({
+      data: { userId: user.id, type: 'totp', label: 'Authenticator', verifiedAt: new Date() },
+    });
+    await prisma.mfaFactor.update({
+      where: { id: factor.id },
+      data: { secretEnc: enc.encrypt(secret, factor.id) },
+    });
     admins[key] = { email, password: PASSWORD, secret, userId: user.id };
   }
 
@@ -61,9 +88,36 @@ async function main() {
   const a1 = await prisma.artist.create({ data: { slug: 'shahzoda-e2e', name: 'Shahzoda' } });
   const a2 = await prisma.artist.create({ data: { slug: 'rayhon-e2e', name: 'Rayhon' } });
   const l1 = await prisma.label.create({ data: { slug: 'tarona-e2e', name: 'Tarona Records' } });
-  const t1 = await prisma.track.create({ data: { slug: 'soginch-e2e', title: 'Sog‘inch', durationMs: 180_000, status: 'published', rightsHolderType: 'artist', ownerArtistId: a1.id } });
-  const t2 = await prisma.track.create({ data: { slug: 'yuragim-e2e', title: 'Yuragim', durationMs: 200_000, status: 'published', rightsHolderType: 'label', ownerLabelId: l1.id } });
-  const t3 = await prisma.track.create({ data: { slug: 'bahor-e2e', title: 'Bahor', durationMs: 190_000, status: 'published', rightsHolderType: 'artist', ownerArtistId: a2.id } });
+  const t1 = await prisma.track.create({
+    data: {
+      slug: 'soginch-e2e',
+      title: 'Sog‘inch',
+      durationMs: 180_000,
+      status: 'published',
+      rightsHolderType: 'artist',
+      ownerArtistId: a1.id,
+    },
+  });
+  const t2 = await prisma.track.create({
+    data: {
+      slug: 'yuragim-e2e',
+      title: 'Yuragim',
+      durationMs: 200_000,
+      status: 'published',
+      rightsHolderType: 'label',
+      ownerLabelId: l1.id,
+    },
+  });
+  const t3 = await prisma.track.create({
+    data: {
+      slug: 'bahor-e2e',
+      title: 'Bahor',
+      durationMs: 190_000,
+      status: 'published',
+      rightsHolderType: 'artist',
+      ownerArtistId: a2.id,
+    },
+  });
   const play = (trackId: string, holderType: 'artist' | 'label', holderId: string, day: number) =>
     prisma.$executeRaw`INSERT INTO play_events (occurred_at, client_event_id, user_id, track_id, rights_holder_type, rights_holder_id, duration_listened_ms, track_duration_ms, counted, received_at)
       VALUES (${at(day)}, ${randomUUID()}::uuid, ${randomUUID()}::uuid, ${trackId}::uuid, ${holderType}::"RightsHolderType", ${holderId}::uuid, 90000, 180000, true, ${at(day)})`;
@@ -72,15 +126,30 @@ async function main() {
   for (let d = 1; d <= 3; d++) await play(t3.id, 'artist', a2.id, d);
   // Davr va kirim (UI'da "Davr ochish" idempotent — shu davr tanlanadi).
   const period = await app.get(RoyaltyCalculationService).ensurePeriod(month.slice(0, 7));
-  await app.get(RevenueRecognitionService).addManualInput(
-    period.id,
-    { source: 'ads', description: 'Reklama tushumi (e2e)', grossMinor: 50_000_000n, feesMinor: 0n, taxesMinor: 0n, originalCurrency: 'UZS', originalAmountMinor: null, fxRate: '1' },
-    admins.a!.userId,
-  );
+  await app
+    .get(RevenueRecognitionService)
+    .addManualInput(
+      period.id,
+      {
+        source: 'ads',
+        description: 'Reklama tushumi (e2e)',
+        grossMinor: 50_000_000n,
+        feesMinor: 0n,
+        taxesMinor: 0n,
+        originalCurrency: 'UZS',
+        originalAmountMinor: null,
+        fxRate: '1',
+      },
+      admins.a!.userId,
+    );
 
   const port = Number(process.env.API_PORT ?? 4105);
   await app.listen({ port, host: '127.0.0.1' });
-  if (process.env.UI_E2E_STATE) writeFileSync(process.env.UI_E2E_STATE, JSON.stringify({ admins, month: month.slice(0, 7) }, null, 2));
+  if (process.env.UI_E2E_STATE)
+    writeFileSync(
+      process.env.UI_E2E_STATE,
+      JSON.stringify({ admins, month: month.slice(0, 7) }, null, 2),
+    );
   // eslint-disable-next-line no-console
   console.log(`ui-e2e api ready on :${port}`);
 }

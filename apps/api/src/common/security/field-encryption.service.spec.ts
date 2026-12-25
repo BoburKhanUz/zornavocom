@@ -3,7 +3,9 @@ import { FieldEncryptionService } from './field-encryption.service';
 const k1 = Buffer.alloc(32, 1).toString('base64');
 const k2 = Buffer.alloc(32, 2).toString('base64');
 const make = (keys: string, active: number) =>
-  new FieldEncryptionService({ get: (k: string) => (k === 'FIELD_ENCRYPTION_KEYS' ? keys : active) } as never);
+  new FieldEncryptionService({
+    get: (k: string) => (k === 'FIELD_ENCRYPTION_KEYS' ? keys : active),
+  } as never);
 
 describe('FieldEncryptionService (AES-256-GCM)', () => {
   it('shifrlaydi va ochadi, har safar boshqa IV', () => {
@@ -23,7 +25,7 @@ describe('FieldEncryptionService (AES-256-GCM)', () => {
     expect(() => svc.decrypt([v, iv, tag, tampered.toString('base64')].join(':'))).toThrow();
   });
 
-  it('AAD mos kelmasa ochilmaydi (boshqa yozuvga ko\'chirib bo\'lmaydi)', () => {
+  it("AAD mos kelmasa ochilmaydi (boshqa yozuvga ko'chirib bo'lmaydi)", () => {
     const svc = make(`1:${k1}`, 1);
     const enc = svc.encrypt('secret', 'row-1');
     expect(svc.decrypt(enc, 'row-1')).toBe('secret');
@@ -55,6 +57,9 @@ describe('FieldEncryptionService (AES-256-GCM)', () => {
 
   it('JSON yordamchilari', () => {
     const svc = make(`1:${k1}`, 1);
-    expect(svc.decryptJson(svc.encryptJson({ mfo: '00014', acc: '2020' }))).toEqual({ mfo: '00014', acc: '2020' });
+    expect(svc.decryptJson(svc.encryptJson({ mfo: '00014', acc: '2020' }))).toEqual({
+      mfo: '00014',
+      acc: '2020',
+    });
   });
 });

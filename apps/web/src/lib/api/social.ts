@@ -82,7 +82,8 @@ export function createHttpSocialApi(request: HttpRequest): SocialApi {
     request(path, { method: on ? 'PUT' : 'DELETE', schema: toggleResultSchema });
   return {
     comments: {
-      list: (trackId, cursor) => request(EP.trackComments(trackId, cursor), { schema: pagedCommentsSchema }),
+      list: (trackId, cursor) =>
+        request(EP.trackComments(trackId, cursor), { schema: pagedCommentsSchema }),
       replies: (commentId, cursor) =>
         request(EP.commentReplies(commentId, cursor), { schema: pagedCommentsSchema }),
       create: (trackId, body) =>
@@ -96,7 +97,11 @@ export function createHttpSocialApi(request: HttpRequest): SocialApi {
     recommendations: () => request(EP.recommendations, { schema: recommendationsSchema }),
     discoverWeekly: () => request(EP.discoverWeekly, { schema: clientPlaylistDetailSchema }),
     startRadio: (seedType, seedId) =>
-      request(EP.radio, { method: 'POST', body: { seedType, seedId, limit: 20 }, schema: radioBatchSchema }),
+      request(EP.radio, {
+        method: 'POST',
+        body: { seedType, seedId, limit: 20 },
+        schema: radioBatchSchema,
+      }),
     radioNext: (sessionId) => request(EP.radioNext(sessionId), { schema: radioBatchSchema }),
     moods: () => request(EP.moods, { schema: clientListOf(clientGenreSchema) }),
     mood: (id) => request(EP.mood(id), { schema: clientMoodDetailSchema }),
@@ -106,16 +111,27 @@ export function createHttpSocialApi(request: HttpRequest): SocialApi {
     followPlaylist: async (playlistId, on) => {
       await toggle(EP.followedPlaylist(playlistId), on);
     },
-    sharedPlaylist: (token) => request(EP.sharedPlaylist(token), { schema: clientPlaylistDetailSchema }),
+    sharedPlaylist: (token) =>
+      request(EP.sharedPlaylist(token), { schema: clientPlaylistDetailSchema }),
     rotateShareToken: (playlistId) =>
-      request(EP.playlistShareToken(playlistId), { method: 'POST', body: {}, schema: clientPlaylistSummarySchema }),
+      request(EP.playlistShareToken(playlistId), {
+        method: 'POST',
+        body: {},
+        schema: clientPlaylistSummarySchema,
+      }),
     user: (userId) => request(EP.user(userId), { schema: publicUserProfileSchema }),
     userPlaylists: (userId) =>
       request(EP.userPlaylists(userId), { schema: clientListOf(clientPlaylistSummarySchema) }),
     followUser: (userId, on) => toggle(EP.followedUser(userId), on),
-    followedUsers: () => request(EP.followedUsers, { schema: clientListOf(publicUserSummarySchema) }),
+    followedUsers: () =>
+      request(EP.followedUsers, { schema: clientListOf(publicUserSummarySchema) }),
     createShare: (targetType, targetId, channel) =>
-      request(EP.shares, { method: 'POST', body: { targetType, targetId, channel }, schema: shareLinkSchema }),
-    resolveShortLink: (code) => request(EP.shortLink(code), { schema: shortLinkResolveSchema, noRefresh: true }),
+      request(EP.shares, {
+        method: 'POST',
+        body: { targetType, targetId, channel },
+        schema: shareLinkSchema,
+      }),
+    resolveShortLink: (code) =>
+      request(EP.shortLink(code), { schema: shortLinkResolveSchema, noRefresh: true }),
   };
 }

@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ApiError } from '@zornavo/shared';
@@ -39,11 +46,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let headers: Record<string, string> | undefined;
 
     if (exception instanceof AppException) {
-      body = { statusCode: exception.getStatus(), code: exception.code, message: exception.message };
+      body = {
+        statusCode: exception.getStatus(),
+        code: exception.code,
+        message: exception.message,
+      };
       if (exception.details !== undefined) body.details = exception.details;
       headers = exception.headers;
     } else if (exception instanceof ThrottlerException) {
-      body = { statusCode: 429, code: 'TOO_MANY_REQUESTS', message: 'Juda ko\'p so\'rov. Biroz kuting' };
+      body = {
+        statusCode: 429,
+        code: 'TOO_MANY_REQUESTS',
+        message: "Juda ko'p so'rov. Biroz kuting",
+      };
     } else if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const res = exception.getResponse();
@@ -51,30 +66,44 @@ export class AllExceptionsFilter implements ExceptionFilter {
         typeof res === 'string'
           ? res
           : Array.isArray((res as { message?: unknown }).message)
-            ? ((res as { message: string[] }).message.join('; '))
+            ? (res as { message: string[] }).message.join('; ')
             : String((res as { message?: unknown }).message ?? exception.message);
       body = { statusCode: status, code: DEFAULT_CODES[status] ?? 'ERROR', message };
     } else if (isFastifyError(exception)) {
       const status = exception.statusCode;
       body = {
         statusCode: status,
-        code: exception.code === 'FST_ERR_CTP_BODY_TOO_LARGE' ? 'PAYLOAD_TOO_LARGE' : (DEFAULT_CODES[status] ?? 'BAD_REQUEST'),
+        code:
+          exception.code === 'FST_ERR_CTP_BODY_TOO_LARGE'
+            ? 'PAYLOAD_TOO_LARGE'
+            : (DEFAULT_CODES[status] ?? 'BAD_REQUEST'),
         message: status >= 500 && !this.exposeInternalErrors ? 'Ichki xatolik' : exception.message,
       };
     } else {
       body = {
         statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
         code: 'INTERNAL_ERROR',
-        message: this.exposeInternalErrors && exception instanceof Error ? exception.message : 'Ichki xatolik',
+        message:
+          this.exposeInternalErrors && exception instanceof Error
+            ? exception.message
+            : 'Ichki xatolik',
       };
     }
 
     if (body.statusCode >= 500) {
-      this.logger.error({ err: exception, path: logSafePath(request.url), requestId: request.id }, 'Kutilmagan xato');
+      this.logger.error(
+        { err: exception, path: logSafePath(request.url), requestId: request.id },
+        'Kutilmagan xato',
+      );
       // Faqat 5xx/noma'lum xatolar kuzatuv tizimiga (4xx — klient xatosi, shovqin). So'rov tanasi/sarlavhalar yuborilmaydi.
       reportException(exception, {
         userId: (request as { user?: { id?: unknown } }).user?.id,
-        tags: { route: request.routeOptions?.url ?? 'unmatched', method: request.method, status: body.statusCode, code: body.code },
+        tags: {
+          route: request.routeOptions?.url ?? 'unmatched',
+          method: request.method,
+          status: body.statusCode,
+          code: body.code,
+        },
         extra: { requestId: request.id },
       });
     }

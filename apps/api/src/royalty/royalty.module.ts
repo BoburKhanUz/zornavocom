@@ -8,7 +8,12 @@ import { RoyaltyLedgerService } from './royalty-ledger.service';
 /** Royalti hisob dvigateli (API, worker va CLI uchun umumiy). */
 @Module({
   imports: [AdminModule],
-  providers: [RoyaltyInputsRepository, RoyaltyCalculationService, RoyaltyLedgerService, RevenueRecognitionService],
+  providers: [
+    RoyaltyInputsRepository,
+    RoyaltyCalculationService,
+    RoyaltyLedgerService,
+    RevenueRecognitionService,
+  ],
   exports: [RoyaltyCalculationService, RoyaltyLedgerService, RevenueRecognitionService],
 })
 export class RoyaltyModule {}

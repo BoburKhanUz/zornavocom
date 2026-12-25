@@ -29,9 +29,14 @@ const generatedDir = resolve(dirname(clientPkg), '../../.prisma/client');
 const stampFile = join(generatedDir, '.zornavo-schema-hash');
 const lockDir = join(dirname(generatedDir), '.zornavo-generate.lock');
 
-const hash = createHash('sha256').update(readFileSync(schema)).update(`\0${clientVersion}`).digest('hex');
+const hash = createHash('sha256')
+  .update(readFileSync(schema))
+  .update(`\0${clientVersion}`)
+  .digest('hex');
 const upToDate = () =>
-  existsSync(stampFile) && existsSync(join(generatedDir, 'index.js')) && readFileSync(stampFile, 'utf8').trim() === hash;
+  existsSync(stampFile) &&
+  existsSync(join(generatedDir, 'index.js')) &&
+  readFileSync(stampFile, 'utf8').trim() === hash;
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -46,11 +51,13 @@ function acquire() {
       if (e.code !== 'EEXIST') throw e;
       // Yiqilgan jarayondan qolgan eski qulf (2 daqiqadan eski) — olib tashlanadi.
       try {
-        if (Date.now() - statSync(lockDir).mtimeMs > 120_000) rmSync(lockDir, { recursive: true, force: true });
+        if (Date.now() - statSync(lockDir).mtimeMs > 120_000)
+          rmSync(lockDir, { recursive: true, force: true });
       } catch {
         /* boshqa jarayon allaqachon olib tashladi */
       }
-      if (Date.now() > deadline) throw new Error(`prisma-generate: qulf kutish vaqti tugadi (${lockDir})`);
+      if (Date.now() > deadline)
+        throw new Error(`prisma-generate: qulf kutish vaqti tugadi (${lockDir})`);
       sleep(250);
     }
   }
@@ -64,7 +71,9 @@ try {
   // Qulfni kutayotganda boshqa jarayon allaqachon generatsiya qilgan bo'lishi mumkin.
   if (force || !upToDate()) {
     const prismaBin = require.resolve('prisma/build/index.js');
-    const r = spawnSync(process.execPath, [prismaBin, 'generate', '--schema', schema], { stdio: 'inherit' });
+    const r = spawnSync(process.execPath, [prismaBin, 'generate', '--schema', schema], {
+      stdio: 'inherit',
+    });
     if (r.status !== 0) process.exit(r.status ?? 1);
     writeFileSync(stampFile, `${hash}\n`);
   }

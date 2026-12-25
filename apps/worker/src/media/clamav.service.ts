@@ -1,4 +1,10 @@
-import { Inject, Injectable, type OnApplicationBootstrap, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { QUEUES } from '@zornavo/shared';
 import type { Redis } from 'ioredis';
 import { constants } from 'node:fs';
@@ -38,9 +44,17 @@ export interface ClamavHealth {
 }
 
 async function findExecutable(p: string): Promise<string | null> {
-  const candidates = p.includes('/') ? [p] : (process.env.PATH ?? '/usr/bin:/bin').split(delimiter).map((d) => join(d, p));
+  const candidates = p.includes('/')
+    ? [p]
+    : (process.env.PATH ?? '/usr/bin:/bin').split(delimiter).map((d) => join(d, p));
   for (const c of candidates) {
-    if (await access(c, constants.X_OK).then(() => true, () => false)) return c;
+    if (
+      await access(c, constants.X_OK).then(
+        () => true,
+        () => false,
+      )
+    )
+      return c;
   }
   return null;
 }
@@ -49,19 +63,28 @@ async function findExecutable(p: string): Promise<string | null> {
  * ondemand rejimi ishga tushishdan oldin: clamd/freshclam bajariladigan va CLAMAV_DB_DIR yoziladigan bo'lishi shart.
  * Aks holda worker aniq xato bilan to'xtaydi (fayllar tekshiruvsiz qolib ketmasin).
  */
-export async function assertOndemandReady(o: { clamdPath: string; freshclamPath: string; dbDir: string }): Promise<void> {
+export async function assertOndemandReady(o: {
+  clamdPath: string;
+  freshclamPath: string;
+  dbDir: string;
+}): Promise<void> {
   const problems: string[] = [];
-  if (!(await findExecutable(o.clamdPath))) problems.push(`CLAMD_PATH: "${o.clamdPath}" topilmadi yoki bajarilmaydi`);
-  if (!(await findExecutable(o.freshclamPath))) problems.push(`FRESHCLAM_PATH: "${o.freshclamPath}" topilmadi yoki bajarilmaydi`);
+  if (!(await findExecutable(o.clamdPath)))
+    problems.push(`CLAMD_PATH: "${o.clamdPath}" topilmadi yoki bajarilmaydi`);
+  if (!(await findExecutable(o.freshclamPath)))
+    problems.push(`FRESHCLAM_PATH: "${o.freshclamPath}" topilmadi yoki bajarilmaydi`);
   try {
     await mkdir(o.dbDir, { recursive: true });
     const probe = join(o.dbDir, `.zornavo-write-test-${process.pid}`);
     await writeFile(probe, 'ok');
     await rm(probe, { force: true });
   } catch (err) {
-    problems.push(`CLAMAV_DB_DIR: "${o.dbDir}" ga yozib bo'lmadi (${errorMessage(err, 200)}) — doimiy volume ulang va egasi worker foydalanuvchisi bo'lsin`);
+    problems.push(
+      `CLAMAV_DB_DIR: "${o.dbDir}" ga yozib bo'lmadi (${errorMessage(err, 200)}) — doimiy volume ulang va egasi worker foydalanuvchisi bo'lsin`,
+    );
   }
-  if (problems.length) throw new Error(`CLAMAV_MODE=ondemand sozlanmagan:\n  - ${problems.join('\n  - ')}`);
+  if (problems.length)
+    throw new Error(`CLAMAV_MODE=ondemand sozlanmagan:\n  - ${problems.join('\n  - ')}`);
 }
 
 /**
@@ -98,7 +121,10 @@ export class ClamavService implements OnModuleInit, OnApplicationBootstrap, OnAp
       },
     };
     const onResult = (r: ScanResult, source: 'scan' | 'cache') =>
-      metrics.clamavScans.inc({ result: r.skipped ? 'skipped' : r.clean ? 'clean' : 'infected', source });
+      metrics.clamavScans.inc({
+        result: r.skipped ? 'skipped' : r.clean ? 'clean' : 'infected',
+        source,
+      });
 
     if (requested === 'ondemand') {
       this.mode = 'ondemand';
@@ -140,29 +166,44 @@ export class ClamavService implements OnModuleInit, OnApplicationBootstrap, OnAp
       for (const st of STATES) metrics.clamdState.set({ state: st }, st === 'stopped' ? 1 : 0);
       const timeoutMs = config.get('CLAMAV_TIMEOUT_MS');
       const inner: VersionedScanner = {
-        scanFile: (path) => supervisor.use((addr) => new ClamdScanner(addr, timeoutMs).scanFile(path)),
+        scanFile: (path) =>
+          supervisor.use((addr) => new ClamdScanner(addr, timeoutMs).scanFile(path)),
         // clamd ishlayotgan bo'lsa — u yuklagan versiya; aks holda diskdagi baza (clamd ishga tushsa aynan shuni yuklaydi).
-        currentDbVersion: async () => (supervisor.state === 'ready' ? await supervisor.loadedVersion() : ((await updater.info())?.version ?? null)),
+        currentDbVersion: async () =>
+          supervisor.state === 'ready'
+            ? await supervisor.loadedVersion()
+            : ((await updater.info())?.version ?? null),
       };
       this.supervisor = supervisor;
       this.updater = updater;
       this.scanner = new CachingScanner(inner, store, log, onResult);
-      if (config.get('CLAMAV_HOST')) log.warn('CLAMAV_MODE=ondemand: CLAMAV_HOST e\'tiborga olinmaydi');
+      if (config.get('CLAMAV_HOST'))
+        log.warn("CLAMAV_MODE=ondemand: CLAMAV_HOST e'tiborga olinmaydi");
     } else if (config.get('CLAMAV_HOST')) {
       this.mode = 'daemon';
-      const daemon = new ClamdScanner({ host: config.get('CLAMAV_HOST'), port: config.get('CLAMAV_PORT') }, config.get('CLAMAV_TIMEOUT_MS'));
-      const inner: VersionedScanner = { scanFile: (p) => daemon.scanFile(p), currentDbVersion: () => daemon.dbVersion() };
+      const daemon = new ClamdScanner(
+        { host: config.get('CLAMAV_HOST'), port: config.get('CLAMAV_PORT') },
+        config.get('CLAMAV_TIMEOUT_MS'),
+      );
+      const inner: VersionedScanner = {
+        scanFile: (p) => daemon.scanFile(p),
+        currentDbVersion: () => daemon.dbVersion(),
+      };
       this.scanner = new CachingScanner(inner, store, log, onResult);
     } else {
       this.mode = 'disabled';
-      log.warn('CLAMAV_HOST berilmagan — antivirus tekshiruvi o\'chiq (faqat dev/test)');
+      log.warn("CLAMAV_HOST berilmagan — antivirus tekshiruvi o'chiq (faqat dev/test)");
       this.scanner = new DisabledScanner();
     }
   }
 
   async onModuleInit(): Promise<void> {
     if (this.mode !== 'ondemand' || !this.scansHere) return;
-    await assertOndemandReady({ clamdPath: this.config.get('CLAMD_PATH'), freshclamPath: this.config.get('FRESHCLAM_PATH'), dbDir: this.config.get('CLAMAV_DB_DIR') });
+    await assertOndemandReady({
+      clamdPath: this.config.get('CLAMD_PATH'),
+      freshclamPath: this.config.get('FRESHCLAM_PATH'),
+      dbDir: this.config.get('CLAMAV_DB_DIR'),
+    });
   }
 
   async onApplicationBootstrap(): Promise<void> {
@@ -176,13 +217,20 @@ export class ClamavService implements OnModuleInit, OnApplicationBootstrap, OnAp
         // Umumiy volume'da boshqa replika yangilagan bo'lishi mumkin — holat (metrika, /health, clamd yangilanishi) diskdan.
         const now = await updater.info();
         if (now && now.version !== this.db?.version) await this.onDatabase(now, this.db !== null);
-      })().catch((err) => this.logger.error({ err: errorMessage(err) }, 'ClamAV yangilash taymeri xatosi'));
+      })().catch((err) =>
+        this.logger.error({ err: errorMessage(err) }, 'ClamAV yangilash taymeri xatosi'),
+      );
     };
     tick(); // birinchi ishga tushishda baza yo'q bo'lsa darhol yuklanadi (birinchi skan uni kutadi)
     this.timer = setInterval(tick, UPDATE_TICK_MS);
     this.timer.unref();
     this.logger.info(
-      { mode: this.mode, idleShutdownSec: this.config.get('CLAMAV_IDLE_SHUTDOWN_SEC'), updateHours: this.config.get('CLAMAV_UPDATE_HOURS'), dbVersion: info?.version ?? null },
+      {
+        mode: this.mode,
+        idleShutdownSec: this.config.get('CLAMAV_IDLE_SHUTDOWN_SEC'),
+        updateHours: this.config.get('CLAMAV_UPDATE_HOURS'),
+        dbVersion: info?.version ?? null,
+      },
       'ClamAV ondemand rejimi',
     );
   }
@@ -205,7 +253,8 @@ export class ClamavService implements OnModuleInit, OnApplicationBootstrap, OnAp
       .exec()
       .catch(() => undefined);
     // RELOAD emas (ConcurrentDatabaseReload no rejimida skanlarni bloklaydi): clamd bo'sh paytda qayta ishga tushadi.
-    if (updated && this.supervisor && (await this.supervisor.refreshDatabase()) !== 'not_running') this.metrics.clamdEvents.inc({ event: 'db_refresh' });
+    if (updated && this.supervisor && (await this.supervisor.refreshDatabase()) !== 'not_running')
+      this.metrics.clamdEvents.inc({ event: 'db_refresh' });
   }
 
   health(now = Date.now()): ClamavHealth {

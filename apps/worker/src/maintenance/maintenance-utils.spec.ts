@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs';
-import { csvCell, ensurePartitionsSqlPath, parseEnsureStatements, partitionMonth } from './partitions';
+import {
+  csvCell,
+  ensurePartitionsSqlPath,
+  parseEnsureStatements,
+  partitionMonth,
+} from './partitions';
 import { folderOf } from './retention';
 import { utcDay } from './stats';
 
 describe('stats davrlari', () => {
   it('utcDay', () => {
-    expect(utcDay('2026-03-05')).toEqual({ day: '2026-03-05', start: new Date('2026-03-05T00:00:00Z'), end: new Date('2026-03-06T00:00:00Z') });
+    expect(utcDay('2026-03-05')).toEqual({
+      day: '2026-03-05',
+      start: new Date('2026-03-05T00:00:00Z'),
+      end: new Date('2026-03-06T00:00:00Z'),
+    });
     expect(() => utcDay('nope')).toThrow();
     const y = utcDay();
     expect(y.end.getTime() - y.start.getTime()).toBe(86400_000);
@@ -23,10 +32,17 @@ describe('partitsiyalar', () => {
     for (const s of ensure) expect(s).toMatch(/,\s*12\s*\)$/);
   });
   it('parseEnsureStatements izohlarni tashlaydi', () => {
-    expect(parseEnsureStatements("-- izoh\nSELECT zv_ensure_monthly_partitions('play_events', 1, 3);\n", 12)).toEqual(["SELECT zv_ensure_monthly_partitions('play_events', 1, 12)"]);
+    expect(
+      parseEnsureStatements(
+        "-- izoh\nSELECT zv_ensure_monthly_partitions('play_events', 1, 3);\n",
+        12,
+      ),
+    ).toEqual(["SELECT zv_ensure_monthly_partitions('play_events', 1, 12)"]);
   });
   it('partitionMonth', () => {
-    expect(partitionMonth('play_events_2025_11', 'play_events')).toEqual(new Date('2025-11-01T00:00:00Z'));
+    expect(partitionMonth('play_events_2025_11', 'play_events')).toEqual(
+      new Date('2025-11-01T00:00:00Z'),
+    );
     expect(partitionMonth('play_events_default', 'play_events')).toBeNull();
     expect(partitionMonth('ad_clicks_2025_11', 'play_events')).toBeNull();
   });

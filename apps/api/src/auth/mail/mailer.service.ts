@@ -28,19 +28,25 @@ export class MailerService {
   async send(job: MailJob): Promise<void> {
     const data = mailJobSchema.parse(job);
     if (this.config.get('MAIL_TRANSPORT') === 'console') {
-      if (this.config.isProduction) throw Errors.serviceUnavailable('MAIL_UNAVAILABLE', 'Xat yuborish sozlanmagan');
+      if (this.config.isProduction)
+        throw Errors.serviceUnavailable('MAIL_UNAVAILABLE', 'Xat yuborish sozlanmagan');
       this.memory.push(data);
       if (this.memory.length > OUTBOX_LIMIT) this.memory.shift();
       if (!this.config.isTest) {
         // Faqat dev: havola ataylab ko'rsatiladi (Playwright e2e uni shu qatordan o'qiydi).
-        this.logger.log(`[dev-mail] to=${data.to} template=${data.template} link=${data.params.link ?? '-'}`);
+        this.logger.log(
+          `[dev-mail] to=${data.to} template=${data.template} link=${data.params.link ?? '-'}`,
+        );
       }
       return;
     }
     try {
       await this.producer.add(data.template, data);
     } catch (err) {
-      this.logger.error({ err: (err as Error).message, to: maskEmail(data.to), template: data.template }, 'Xat navbatga qo\'yilmadi');
+      this.logger.error(
+        { err: (err as Error).message, to: maskEmail(data.to), template: data.template },
+        "Xat navbatga qo'yilmadi",
+      );
       throw Errors.serviceUnavailable('MAIL_UNAVAILABLE', 'Xat yuborish vaqtincha mavjud emas');
     }
   }
@@ -49,6 +55,8 @@ export class MailerService {
   lastTo(to: string, template?: MailJob['template']): MailJob | undefined {
     if (this.config.isProduction) return undefined;
     const addr = to.toLowerCase();
-    return [...this.memory].reverse().find((m) => m.to === addr && (!template || m.template === template));
+    return [...this.memory]
+      .reverse()
+      .find((m) => m.to === addr && (!template || m.template === template));
   }
 }

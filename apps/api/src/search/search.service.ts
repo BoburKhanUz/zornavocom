@@ -22,7 +22,12 @@ import { VideosReadService } from '../media-extras/videos-read.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MeiliClient, type MeiliSearchParams } from './meili.client';
 import { INDEX_NAMES } from './search-index.service';
-import { latinToCyrillic, normalizeApostrophes, normalizeQuery, stripApostrophes } from './transliterate';
+import {
+  latinToCyrillic,
+  normalizeApostrophes,
+  normalizeQuery,
+  stripApostrophes,
+} from './transliterate';
 
 type Ranked = { id: string; score: number };
 type Hits = Record<SearchEntity, { hits: Ranked[]; total: number }>;
@@ -53,7 +58,15 @@ class Bulkhead {
         const timer = setTimeout(() => {
           const i = this.waiters.indexOf(wake);
           if (i >= 0) this.waiters.splice(i, 1);
-          reject(new AppException(HttpStatus.SERVICE_UNAVAILABLE, 'SEARCH_BUSY', 'Qidiruv vaqtincha band. Birozdan keyin qayta urinib ko\'ring', undefined, { 'Retry-After': '2' }));
+          reject(
+            new AppException(
+              HttpStatus.SERVICE_UNAVAILABLE,
+              'SEARCH_BUSY',
+              "Qidiruv vaqtincha band. Birozdan keyin qayta urinib ko'ring",
+              undefined,
+              { 'Retry-After': '2' },
+            ),
+          );
         }, timeoutMs);
         const wake = () => {
           clearTimeout(timer);
@@ -68,7 +81,8 @@ class Bulkhead {
       return await fn();
     } finally {
       const next = this.waiters.shift();
-      if (next) next(); // slot keyingisiga o'tadi (active o'zgarmaydi)
+      if (next)
+        next(); // slot keyingisiga o'tadi (active o'zgarmaydi)
       else this.active--;
     }
   }
@@ -85,7 +99,7 @@ export function decodeCursor(cursor: string | undefined): number {
   } catch {
     /* pastda xato */
   }
-  throw Errors.badRequest('INVALID_CURSOR', 'Kursor noto\'g\'ri');
+  throw Errors.badRequest('INVALID_CURSOR', "Kursor noto'g'ri");
 }
 
 /** LIKE uchun maxsus belgilarni ekranlash. */
@@ -96,7 +110,13 @@ export function queryVariants(q: string): string[] {
   const base = normalizeApostrophes(q.normalize('NFC')).toLowerCase().trim();
   const latin = normalizeQuery(q);
   // DB ustuni ham tutuq belgilarisiz solishtiriladi (`normCol`), shuning uchun variantlar ham tutuqsiz.
-  return [...new Set([base, latin, latinToCyrillic(latin).toLowerCase()].map(stripApostrophes).filter((s) => s.length > 0))];
+  return [
+    ...new Set(
+      [base, latin, latinToCyrillic(latin).toLowerCase()]
+        .map(stripApostrophes)
+        .filter((s) => s.length > 0),
+    ),
+  ];
 }
 
 /**
@@ -118,7 +138,9 @@ function matchSql(col: Prisma.Sql, variants: string[]): Prisma.Sql {
   const n = normCol(col);
   const short = variants.every((v) => v.length < MIN_TRGM_LEN);
   const parts = variants.flatMap((v) =>
-    short ? [Prisma.sql`${n} LIKE ${`${likeEscape(v)}%`}`] : [Prisma.sql`${n} ILIKE ${`%${likeEscape(v)}%`}`, Prisma.sql`${v} <% ${n}`],
+    short
+      ? [Prisma.sql`${n} LIKE ${`${likeEscape(v)}%`}`]
+      : [Prisma.sql`${n} ILIKE ${`%${likeEscape(v)}%`}`, Prisma.sql`${v} <% ${n}`],
   );
   return Prisma.sql`(${Prisma.join(parts, ' OR ')})`;
 }
@@ -157,7 +179,8 @@ export class SearchService {
    * qidiruvning asosiy narxi edi (~20 ms CPU/so'rov; docs/LOAD-TESTING.md).
    */
   async search(query: SearchQuery, viewer: Viewer): Promise<SearchResult> {
-    if (query.cursor && query.type === 'all') throw Errors.badRequest('INVALID_CURSOR', 'Kursor faqat aniq `type` bilan ishlaydi');
+    if (query.cursor && query.type === 'all')
+      throw Errors.badRequest('INVALID_CURSOR', 'Kursor faqat aniq `type` bilan ishlaydi');
     const hideExplicit = viewer.hideExplicit || query.explicit === false;
     const shared: Viewer = { ...viewer, userId: undefined };
     const key = [
@@ -171,14 +194,25 @@ export class SearchService {
       viewer.locale,
       normalizeQuery(query.q),
     ].join(':');
-    const r = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.search], HITS_TTL_SEC, () => this.searchShared(query, shared));
+    const r = await this.cache.wrap(
+      key,
+      [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.search],
+      HITS_TTL_SEC,
+      () => this.searchShared(query, shared),
+    );
     if (!viewer.userId) return r;
-    const liked = await this.read.likedSet(viewer.userId, [...r.tracks.map((t) => t.id), ...(r.topResult?.type === 'track' ? [r.topResult.track.id] : [])]);
+    const liked = await this.read.likedSet(viewer.userId, [
+      ...r.tracks.map((t) => t.id),
+      ...(r.topResult?.type === 'track' ? [r.topResult.track.id] : []),
+    ]);
     const mark = (t: TrackSummary) => ({ ...t, liked: liked?.has(t.id) ?? false });
     return {
       ...r,
       tracks: r.tracks.map(mark),
-      topResult: r.topResult?.type === 'track' ? { ...r.topResult, track: mark(r.topResult.track) } : r.topResult,
+      topResult:
+        r.topResult?.type === 'track'
+          ? { ...r.topResult, track: mark(r.topResult.track) }
+          : r.topResult,
     };
   }
 
@@ -190,38 +224,63 @@ export class SearchService {
     // Natija ID'lari qisqa muddat keshlanadi (mashhur so'rovlar takrorlanadi; single-flight bilan bir xil so'rov
     // bir vaqtda bir marta bajariladi). Kalitda shaxsiy ma'lumot yo'q — faqat so'rov parametrlari.
     const cacheKey = `search:${query.type}:${query.limit}:${offset}:${hideExplicit ? 1 : 0}:${query.genre ?? '-'}:${normalizeQuery(query.q)}`;
-    const { engine, hits } = await this.cache.wrap(cacheKey, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.search], HITS_TTL_SEC, async () => {
-      if (this.meili.enabled) {
-        try {
-          return { engine: 'meili' as const, hits: await this.meiliSearch(query.q, limits, offset, hideExplicit, query.genre) };
-        } catch (err) {
-          this.meili.logFailure(err, 'search');
+    const { engine, hits } = await this.cache.wrap(
+      cacheKey,
+      [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.search],
+      HITS_TTL_SEC,
+      async () => {
+        if (this.meili.enabled) {
+          try {
+            return {
+              engine: 'meili' as const,
+              hits: await this.meiliSearch(query.q, limits, offset, hideExplicit, query.genre),
+            };
+          } catch (err) {
+            this.meili.logFailure(err, 'search');
+          }
         }
-      }
-      const db = await this.dbBulkhead.run(() => this.dbSearch(query.q, limits, offset, hideExplicit, query.genre), DB_SEARCH_QUEUE_MS);
-      return { engine: 'db' as const, hits: db };
-    });
+        const db = await this.dbBulkhead.run(
+          () => this.dbSearch(query.q, limits, offset, hideExplicit, query.genre),
+          DB_SEARCH_QUEUE_MS,
+        );
+        return { engine: 'db' as const, hits: db };
+      },
+    );
 
     const v: Viewer = { ...viewer, hideExplicit };
     // Eski keshlangan natijada `video` bo'lmasligi mumkin (deploy paytida) — bo'sh deb olinadi.
     const videoHits = hits.video?.hits ?? [];
     const [tracks, albums, artists, playlists, videos] = await Promise.all([
-      this.read.tracksByIds(hits.track.hits.map((h) => h.id), v),
-      this.read.albumsByIds(hits.album.hits.map((h) => h.id), v),
+      this.read.tracksByIds(
+        hits.track.hits.map((h) => h.id),
+        v,
+      ),
+      this.read.albumsByIds(
+        hits.album.hits.map((h) => h.id),
+        v,
+      ),
       this.read.artistsByIds(hits.artist.hits.map((h) => h.id)),
-      this.read.collectionsByIds(hits.playlist.hits.map((h) => h.id), viewer.locale),
-      this.videos.byIds(videoHits.map((h) => h.id), v) as Promise<VideoSummary[]>,
+      this.read.collectionsByIds(
+        hits.playlist.hits.map((h) => h.id),
+        viewer.locale,
+      ),
+      this.videos.byIds(
+        videoHits.map((h) => h.id),
+        v,
+      ) as Promise<VideoSummary[]>,
     ]);
 
     let nextCursor: string | null = null;
     if (query.type !== 'all') {
       const h = hits[query.type] ?? { hits: [], total: 0 };
-      if (offset + h.hits.length < h.total && h.hits.length >= query.limit) nextCursor = encodeCursor(offset + query.limit);
+      if (offset + h.hits.length < h.total && h.hits.length >= query.limit)
+        nextCursor = encodeCursor(offset + query.limit);
     }
 
     return {
       query: query.q,
-      topResult: offset === 0 ? this.topResult(query.q, hits, { tracks, albums, artists, playlists }) : null,
+      topResult:
+        offset === 0 ? this.topResult(query.q, hits, { tracks, albums, artists, playlists }) : null,
       tracks,
       artists,
       albums,
@@ -239,52 +298,96 @@ export class SearchService {
   private topResult(
     q: string,
     hits: Hits,
-    items: { tracks: TrackSummary[]; albums: AlbumSummary[]; artists: ArtistSummary[]; playlists: CollectionSummary[] },
+    items: {
+      tracks: TrackSummary[];
+      albums: AlbumSummary[];
+      artists: ArtistSummary[];
+      playlists: CollectionSummary[];
+    },
   ): SearchTopResult | null {
     const norm = normalizeQuery(q);
-    const firstScore = (e: SearchEntity, id: string | undefined) => (id ? (hits[e].hits.find((h) => h.id === id)?.score ?? 0) : -1);
+    const firstScore = (e: SearchEntity, id: string | undefined) =>
+      id ? (hits[e].hits.find((h) => h.id === id)?.score ?? 0) : -1;
     const candidates: { score: number; result: SearchTopResult; order: number }[] = [];
     const artist = items.artists[0];
     if (artist) {
       const exact = normalizeQuery(artist.name) === norm ? 1 : 0;
-      candidates.push({ score: firstScore('artist', artist.id) + exact, result: { type: 'artist', artist }, order: 0 });
+      candidates.push({
+        score: firstScore('artist', artist.id) + exact,
+        result: { type: 'artist', artist },
+        order: 0,
+      });
     }
-    if (items.tracks[0]) candidates.push({ score: firstScore('track', items.tracks[0].id), result: { type: 'track', track: items.tracks[0] }, order: 1 });
-    if (items.albums[0]) candidates.push({ score: firstScore('album', items.albums[0].id), result: { type: 'album', album: items.albums[0] }, order: 2 });
-    if (items.playlists[0]) candidates.push({ score: firstScore('playlist', items.playlists[0].id) * 0.9, result: { type: 'playlist', playlist: items.playlists[0] }, order: 3 });
+    if (items.tracks[0])
+      candidates.push({
+        score: firstScore('track', items.tracks[0].id),
+        result: { type: 'track', track: items.tracks[0] },
+        order: 1,
+      });
+    if (items.albums[0])
+      candidates.push({
+        score: firstScore('album', items.albums[0].id),
+        result: { type: 'album', album: items.albums[0] },
+        order: 2,
+      });
+    if (items.playlists[0])
+      candidates.push({
+        score: firstScore('playlist', items.playlists[0].id) * 0.9,
+        result: { type: 'playlist', playlist: items.playlists[0] },
+        order: 3,
+      });
     candidates.sort((a, b) => b.score - a.score || a.order - b.order);
     return candidates[0]?.result ?? null;
   }
 
   // ---------- Meilisearch ----------
-  private async meiliSearch(q: string, limits: Record<SearchEntity, number>, offset: number, hideExplicit: boolean, genre?: string): Promise<Hits> {
+  private async meiliSearch(
+    q: string,
+    limits: Record<SearchEntity, number>,
+    offset: number,
+    hideExplicit: boolean,
+    genre?: string,
+  ): Promise<Hits> {
     const now = Math.floor(Date.now() / 1000);
     const query = normalizeQuery(q);
     const filters: Record<SearchEntity, string[]> = {
-      track: [`releaseAtTs <= ${now}`, ...(hideExplicit ? ['explicit = false'] : []), ...(genre ? [`genre = "${genre}"`] : [])],
-      album: [`releaseAtTs <= ${now}`, ...(hideExplicit ? ['explicit = false'] : []), ...(genre ? [`genre = "${genre}"`] : [])],
+      track: [
+        `releaseAtTs <= ${now}`,
+        ...(hideExplicit ? ['explicit = false'] : []),
+        ...(genre ? [`genre = "${genre}"`] : []),
+      ],
+      album: [
+        `releaseAtTs <= ${now}`,
+        ...(hideExplicit ? ['explicit = false'] : []),
+        ...(genre ? [`genre = "${genre}"`] : []),
+      ],
       artist: [],
-      playlist: [`publishAtTs <= ${now}`, `unpublishAtTs > ${now}`, ...(genre ? [`genre = "${genre}"`] : [])],
+      playlist: [
+        `publishAtTs <= ${now}`,
+        `unpublishAtTs > ${now}`,
+        ...(genre ? [`genre = "${genre}"`] : []),
+      ],
       video: [`releaseAtTs <= ${now}`, ...(hideExplicit ? ['explicit = false'] : [])],
     };
     // Janr filtri videolarga tegishli emas (videoda janr yo'q) — janr bilan qidirilganda videolar chiqmaydi.
     const entities = ENTITY_ORDER.filter((e) => limits[e] > 0 && !(genre && e === 'video'));
-    const queries = entities.map(
-      (e): MeiliSearchParams & { indexUid: string } => ({
-        indexUid: this.meili.index(INDEX_NAMES[e]),
-        q: query,
-        limit: limits[e],
-        offset,
-        filter: filters[e].length ? filters[e] : undefined,
-        attributesToRetrieve: ['id'],
-        showRankingScore: true,
-      }),
-    );
+    const queries = entities.map((e): MeiliSearchParams & { indexUid: string } => ({
+      indexUid: this.meili.index(INDEX_NAMES[e]),
+      q: query,
+      limit: limits[e],
+      offset,
+      filter: filters[e].length ? filters[e] : undefined,
+      attributesToRetrieve: ['id'],
+      showRankingScore: true,
+    }));
     const results = await this.meili.multiSearch(queries);
     const out: Hits = emptyHits();
     entities.forEach((e, i) => {
       const r = results[i];
-      out[e] = { hits: r.hits.map((h) => ({ id: String(h.id), score: h._rankingScore ?? 0 })), total: r.estimatedTotalHits ?? r.hits.length };
+      out[e] = {
+        hits: r.hits.map((h) => ({ id: String(h.id), score: h._rankingScore ?? 0 })),
+        total: r.estimatedTotalHits ?? r.hits.length,
+      };
     });
     return out;
   }
@@ -295,14 +398,23 @@ export class SearchService {
    * UNION), keyin faqat nomzodlar ballanadi. Oldingi variant har so'rovda butun jadvalni (200k trek) word_similarity
    * bilan skanerlardi (~2-8 s, yuk ostida DB pulini to'ldirib, butun API'ni to'xtatardi — docs/LOAD-TESTING.md).
    */
-  private async dbSearch(q: string, limits: Record<SearchEntity, number>, offset: number, hideExplicit: boolean, genre?: string): Promise<Hits> {
+  private async dbSearch(
+    q: string,
+    limits: Record<SearchEntity, number>,
+    offset: number,
+    hideExplicit: boolean,
+    genre?: string,
+  ): Promise<Hits> {
     const variants = queryVariants(q);
     const patterns = variants.map((v) => `%${likeEscape(v)}%`);
     const out: Hits = emptyHits();
     const explicitSql = hideExplicit ? Prisma.sql`AND x.explicit = false` : Prisma.empty;
-    const genreSql = genre ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})` : Prisma.empty;
+    const genreSql = genre
+      ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})`
+      : Prisma.empty;
     const take = (e: SearchEntity) => limits[e] + 1;
-    const simOf = (col: string) => Prisma.sql`(SELECT MAX(word_similarity(v, ${normCol(Prisma.raw(col))})) FROM unnest(${variants}::text[]) v)`;
+    const simOf = (col: string) =>
+      Prisma.sql`(SELECT MAX(word_similarity(v, ${normCol(Prisma.raw(col))})) FROM unnest(${variants}::text[]) v)`;
     const aliasMatch = Prisma.sql`cardinality(a.aliases) > 0 AND EXISTS (SELECT 1 FROM unnest(a.aliases) al WHERE ${normCol(Prisma.raw('al'))} ILIKE ANY(${patterns}::text[]))`;
     /**
      * Nom (yoki taxallus) bo'yicha mos artistlar va ularning nom o'xshashligi × `factor`. Nom sharti GIN indeksdan
@@ -378,7 +490,9 @@ export class SearchService {
       );
     }
     if (limits.playlist > 0) {
-      const pGenre = genre ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})` : Prisma.empty;
+      const pGenre = genre
+        ? Prisma.sql`AND x.genre_id = (SELECT id FROM genres WHERE slug = ${genre})`
+        : Prisma.empty;
       jobs.push(() =>
         this.prisma.$queryRaw<{ id: string; score: number }[]>`
           SELECT x.id, ${simOf('x.title')}::float8 AS score
@@ -426,7 +540,12 @@ export class SearchService {
   }
 
   /** Avtoto'ldirish: eng yaxshi natija, artistlar, treklar, albomlar, pleylistlar (+ foydalanuvchining so'nggi so'rovlari). */
-  async suggest(q: string, limit: number, viewer: Viewer, recentQueries: string[] = []): Promise<SearchSuggestions> {
+  async suggest(
+    q: string,
+    limit: number,
+    viewer: Viewer,
+    recentQueries: string[] = [],
+  ): Promise<SearchSuggestions> {
     const per = Math.max(2, Math.ceil(limit / 2));
     const r = await this.search({ q, type: 'all', limit: per }, viewer);
     const norm = normalizeQuery(q);
@@ -441,14 +560,53 @@ export class SearchService {
       suggestions.push(s);
     };
     const top = r.topResult;
-    if (top?.type === 'artist') push({ text: top.artist.name, type: 'artist', id: top.artist.id, imageUrl: top.artist.avatarUrl });
-    if (top?.type === 'track') push({ text: top.track.title, type: 'track', id: top.track.id, imageUrl: top.track.coverUrl });
-    if (top?.type === 'album') push({ text: top.album.title, type: 'album', id: top.album.id, imageUrl: top.album.coverUrl });
-    if (top?.type === 'playlist') push({ text: top.playlist.title, type: 'playlist', id: top.playlist.id, imageUrl: top.playlist.coverUrl });
-    r.artists.slice(0, 3).forEach((a) => push({ text: a.name, type: 'artist', id: a.id, imageUrl: a.avatarUrl }));
-    r.tracks.slice(0, 4).forEach((t) => push({ text: `${t.title} — ${t.artists.map((a) => a.name).join(', ')}`, type: 'track', id: t.id, imageUrl: t.coverUrl }));
-    r.albums.slice(0, 2).forEach((a) => push({ text: a.title, type: 'album', id: a.id, imageUrl: a.coverUrl }));
-    r.playlists.slice(0, 2).forEach((p) => push({ text: p.title, type: 'playlist', id: p.id, imageUrl: p.coverUrl }));
+    if (top?.type === 'artist')
+      push({
+        text: top.artist.name,
+        type: 'artist',
+        id: top.artist.id,
+        imageUrl: top.artist.avatarUrl,
+      });
+    if (top?.type === 'track')
+      push({
+        text: top.track.title,
+        type: 'track',
+        id: top.track.id,
+        imageUrl: top.track.coverUrl,
+      });
+    if (top?.type === 'album')
+      push({
+        text: top.album.title,
+        type: 'album',
+        id: top.album.id,
+        imageUrl: top.album.coverUrl,
+      });
+    if (top?.type === 'playlist')
+      push({
+        text: top.playlist.title,
+        type: 'playlist',
+        id: top.playlist.id,
+        imageUrl: top.playlist.coverUrl,
+      });
+    r.artists
+      .slice(0, 3)
+      .forEach((a) => push({ text: a.name, type: 'artist', id: a.id, imageUrl: a.avatarUrl }));
+    r.tracks
+      .slice(0, 4)
+      .forEach((t) =>
+        push({
+          text: `${t.title} — ${t.artists.map((a) => a.name).join(', ')}`,
+          type: 'track',
+          id: t.id,
+          imageUrl: t.coverUrl,
+        }),
+      );
+    r.albums
+      .slice(0, 2)
+      .forEach((a) => push({ text: a.title, type: 'album', id: a.id, imageUrl: a.coverUrl }));
+    r.playlists
+      .slice(0, 2)
+      .forEach((p) => push({ text: p.title, type: 'playlist', id: p.id, imageUrl: p.coverUrl }));
     return { query: q, suggestions: suggestions.slice(0, limit) };
   }
 }

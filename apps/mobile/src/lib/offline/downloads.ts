@@ -30,7 +30,10 @@ export function getOfflineDownloads() {
         // Kalit faqat API'dan, bearer + X-Device-Id bilan; javob keshlanmaydi (`no-store`), faqat xotirada ishlatiladi.
         fetchKey: async (keyId) => {
           const base = env.apiUrl.replace(/\/$/, '');
-          const res = await fetch(`${base}/media/keys/${encodeURIComponent(keyId)}`, { headers: await client.authHeaders(), cache: 'no-store' });
+          const res = await fetch(`${base}/media/keys/${encodeURIComponent(keyId)}`, {
+            headers: await client.authHeaders(),
+            cache: 'no-store',
+          });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return new Uint8Array(await res.arrayBuffer());
         },
@@ -92,7 +95,9 @@ export const useDownloads = create<DownloadsState>()((set, get) => ({
         await dl.remove(trackId);
         return 'removed';
       }
-      await dl.download(trackId, undefined, (p) => set((s) => ({ progress: { ...s.progress, [trackId]: downloadFraction(p) } })));
+      await dl.download(trackId, undefined, (p) =>
+        set((s) => ({ progress: { ...s.progress, [trackId]: downloadFraction(p) } })),
+      );
       return 'downloaded';
     } finally {
       set((s) => {

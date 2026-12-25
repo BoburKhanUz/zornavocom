@@ -19,12 +19,19 @@ export class PartnerApplicationCrypto {
 
   seal(applicationId: string, input: unknown): string {
     const parsed = partnerApplicationPayloadSchema.safeParse(input);
-    if (!parsed.success) throw Errors.badRequest('VALIDATION_ERROR', 'Ariza ma\'lumotlari noto\'g\'ri', z.flattenError(parsed.error));
+    if (!parsed.success)
+      throw Errors.badRequest(
+        'VALIDATION_ERROR',
+        "Ariza ma'lumotlari noto'g'ri",
+        z.flattenError(parsed.error),
+      );
     return this.enc.encryptJson(parsed.data, this.aad(applicationId));
   }
 
   open(applicationId: string, payloadEnc: string): PartnerApplicationPayload {
     // Shifrdan chiqqandan keyin ham sxema tekshiriladi (eski versiya/buzilgan yozuv aniqlanadi).
-    return partnerApplicationPayloadSchema.parse(this.enc.decryptJson(payloadEnc, this.aad(applicationId)));
+    return partnerApplicationPayloadSchema.parse(
+      this.enc.decryptJson(payloadEnc, this.aad(applicationId)),
+    );
   }
 }

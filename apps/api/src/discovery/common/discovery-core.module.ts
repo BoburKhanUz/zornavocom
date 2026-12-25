@@ -11,7 +11,12 @@ import { DiscoveryCacheService } from './discovery-cache.service';
 @Global()
 @Module({
   // SearchIndexProducer holatsiz (faqat QueueProducer) — SearchModule'dagi bilan bir xil navbatga yozadi.
-  providers: [CatalogReadService, DiscoveryCacheService, SearchIndexProducer, CatalogInvalidationService],
+  providers: [
+    CatalogReadService,
+    DiscoveryCacheService,
+    SearchIndexProducer,
+    CatalogInvalidationService,
+  ],
   exports: [CatalogReadService, DiscoveryCacheService, CatalogInvalidationService],
 })
 export class DiscoveryCoreModule {}

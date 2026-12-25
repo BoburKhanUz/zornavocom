@@ -49,7 +49,10 @@ export class CatalogAdminService {
 
   async listArtists(q: AdminListQuery) {
     const rows = await this.prisma.artist.findMany({
-      where: { deletedAt: null, ...(q.q ? { OR: [{ name: like(q.q) }, { slug: like(q.q) }] } : {}) },
+      where: {
+        deletedAt: null,
+        ...(q.q ? { OR: [{ name: like(q.q) }, { slug: like(q.q) }] } : {}),
+      },
       orderBy: { monthlyListeners: 'desc' },
       take: q.limit,
       skip: q.offset,
@@ -92,14 +95,33 @@ export class CatalogAdminService {
     if (patch.bio !== undefined) data.bio = patch.bio;
     if (patch.autoApprove !== undefined) data.autoApprove = patch.autoApprove;
     if (patch.isClaimable !== undefined) data.isClaimable = patch.isClaimable;
-    if (patch.verified !== undefined) data.verifiedAt = patch.verified ? (before.verifiedAt ?? new Date()) : null;
-    if (patch.status !== undefined) data.status = patch.status === 'taken_down' ? 'suspended' : 'active';
-    await this.applyUpdate('artist', id, before as unknown as Record<string, unknown>, data as Record<string, unknown>, user, async (tx) => {
-      if (patch.slug && patch.slug !== before.slug) await this.redirect(tx, 'artist', before.slug, id);
-      await tx.artist.update({ where: { id }, data });
+    if (patch.verified !== undefined)
+      data.verifiedAt = patch.verified ? (before.verifiedAt ?? new Date()) : null;
+    if (patch.status !== undefined)
+      data.status = patch.status === 'taken_down' ? 'suspended' : 'active';
+    await this.applyUpdate(
+      'artist',
+      id,
+      before as unknown as Record<string, unknown>,
+      data as Record<string, unknown>,
+      user,
+      async (tx) => {
+        if (patch.slug && patch.slug !== before.slug)
+          await this.redirect(tx, 'artist', before.slug, id);
+        await tx.artist.update({ where: { id }, data });
+      },
+    );
+    await this.jobs.searchIndex({
+      op: patch.status === 'taken_down' ? 'delete' : 'upsert',
+      entityType: 'artist',
+      entityIds: [id],
+      reason: patch.status !== undefined ? 'admin_status' : 'admin_edit',
     });
-    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'artist', entityIds: [id], reason: patch.status !== undefined ? 'admin_status' : 'admin_edit' });
-    return (await this.listArtists({ q: before.slug, limit: 200, offset: 0 })).find((a) => a.id === id) ?? { id };
+    return (
+      (await this.listArtists({ q: before.slug, limit: 200, offset: 0 })).find(
+        (a) => a.id === id,
+      ) ?? { id }
+    );
   }
 
   // ------------------------------------------------------------------ albomlar
@@ -145,28 +167,69 @@ export class CatalogAdminService {
     const before = await this.prisma.album.findFirst({ where: { id, deletedAt: null } });
     if (!before) throw Errors.notFound('Albom topilmadi');
     const data: Prisma.AlbumUncheckedUpdateInput = {};
-    for (const k of ['title', 'slug', 'type', 'explicit', 'upc', 'genreId'] as const) if (patch[k] !== undefined) (data as Record<string, unknown>)[k] = patch[k];
-    if (patch.releaseAt !== undefined) data.releaseAt = patch.releaseAt ? new Date(patch.releaseAt) : null;
-    if (patch.status !== undefined) Object.assign(data, await this.statusChange(user, before, patch.status, patch.takedownReason));
-    await this.applyUpdate('album', id, before as unknown as Record<string, unknown>, data as Record<string, unknown>, user, async (tx) => {
-      if (patch.slug && patch.slug !== before.slug) await this.redirect(tx, 'album', before.slug, id);
-      await tx.album.update({ where: { id }, data });
-      if (patch.status === 'taken_down') {
-        await tx.track.updateMany({
-          where: { releaseTracks: { some: { albumId: id } }, status: { in: ['published', 'scheduled'] }, NOT: { releaseTracks: { some: { albumId: { not: id }, album: { status: { in: ['published', 'scheduled'] } } } } } },
-          data: { status: 'taken_down', takenDownAt: new Date(), takedownReason: patch.takedownReason ?? 'policy_violation' },
-        });
-      }
+    for (const k of ['title', 'slug', 'type', 'explicit', 'upc', 'genreId'] as const)
+      if (patch[k] !== undefined) (data as Record<string, unknown>)[k] = patch[k];
+    if (patch.releaseAt !== undefined)
+      data.releaseAt = patch.releaseAt ? new Date(patch.releaseAt) : null;
+    if (patch.status !== undefined)
+      Object.assign(
+        data,
+        await this.statusChange(user, before, patch.status, patch.takedownReason),
+      );
+    await this.applyUpdate(
+      'album',
+      id,
+      before as unknown as Record<string, unknown>,
+      data as Record<string, unknown>,
+      user,
+      async (tx) => {
+        if (patch.slug && patch.slug !== before.slug)
+          await this.redirect(tx, 'album', before.slug, id);
+        await tx.album.update({ where: { id }, data });
+        if (patch.status === 'taken_down') {
+          await tx.track.updateMany({
+            where: {
+              releaseTracks: { some: { albumId: id } },
+              status: { in: ['published', 'scheduled'] },
+              NOT: {
+                releaseTracks: {
+                  some: {
+                    albumId: { not: id },
+                    album: { status: { in: ['published', 'scheduled'] } },
+                  },
+                },
+              },
+            },
+            data: {
+              status: 'taken_down',
+              takenDownAt: new Date(),
+              takedownReason: patch.takedownReason ?? 'policy_violation',
+            },
+          });
+        }
+      },
+    );
+    await this.jobs.searchIndex({
+      op: patch.status === 'taken_down' ? 'delete' : 'upsert',
+      entityType: 'album',
+      entityIds: [id],
+      reason: patch.status !== undefined ? 'admin_status' : 'admin_edit',
     });
-    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'album', entityIds: [id], reason: patch.status !== undefined ? 'admin_status' : 'admin_edit' });
-    return (await this.listAlbums({ q: patch.title ?? before.title, limit: 200, offset: 0 })).find((a) => a.id === id) ?? { id };
+    return (
+      (await this.listAlbums({ q: patch.title ?? before.title, limit: 200, offset: 0 })).find(
+        (a) => a.id === id,
+      ) ?? { id }
+    );
   }
 
   // ------------------------------------------------------------------ treklar
 
   async listTracks(q: AdminListQuery) {
     const rows = await this.prisma.track.findMany({
-      where: { deletedAt: null, ...(q.q ? { OR: [{ title: like(q.q) }, { isrc: q.q.toUpperCase() }] } : {}) },
+      where: {
+        deletedAt: null,
+        ...(q.q ? { OR: [{ title: like(q.q) }, { isrc: q.q.toUpperCase() }] } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take: q.limit,
       skip: q.offset,
@@ -221,18 +284,45 @@ export class CatalogAdminService {
     const before = await this.prisma.track.findFirst({ where: { id, deletedAt: null } });
     if (!before) throw Errors.notFound('Trek topilmadi');
     const data: Prisma.TrackUncheckedUpdateInput = {};
-    for (const k of ['title', 'slug', 'version', 'isrc', 'explicit', 'genreId', 'commentsEnabled'] as const) if (patch[k] !== undefined) (data as Record<string, unknown>)[k] = patch[k];
-    if (patch.status !== undefined) Object.assign(data, await this.statusChange(user, before, patch.status, patch.takedownReason));
+    for (const k of [
+      'title',
+      'slug',
+      'version',
+      'isrc',
+      'explicit',
+      'genreId',
+      'commentsEnabled',
+    ] as const)
+      if (patch[k] !== undefined) (data as Record<string, unknown>)[k] = patch[k];
+    if (patch.status !== undefined)
+      Object.assign(
+        data,
+        await this.statusChange(user, before, patch.status, patch.takedownReason),
+      );
     try {
-      await this.applyUpdate('track', id, before as unknown as Record<string, unknown>, data as Record<string, unknown>, user, async (tx) => {
-        if (patch.slug && patch.slug !== before.slug) await this.redirect(tx, 'track', before.slug, id);
-        await tx.track.update({ where: { id }, data });
-      });
+      await this.applyUpdate(
+        'track',
+        id,
+        before as unknown as Record<string, unknown>,
+        data as Record<string, unknown>,
+        user,
+        async (tx) => {
+          if (patch.slug && patch.slug !== before.slug)
+            await this.redirect(tx, 'track', before.slug, id);
+          await tx.track.update({ where: { id }, data });
+        },
+      );
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') throw Errors.conflict('ISRC_CONFLICT', 'ISRC boshqa jonli trekda band');
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
+        throw Errors.conflict('ISRC_CONFLICT', 'ISRC boshqa jonli trekda band');
       throw err;
     }
-    await this.jobs.searchIndex({ op: patch.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'track', entityIds: [id], reason: patch.status !== undefined ? 'admin_status' : 'admin_edit' });
+    await this.jobs.searchIndex({
+      op: patch.status === 'taken_down' ? 'delete' : 'upsert',
+      entityType: 'track',
+      entityIds: [id],
+      reason: patch.status !== undefined ? 'admin_status' : 'admin_edit',
+    });
     const row = await this.prisma.track.findUniqueOrThrow({
       where: { id },
       select: {
@@ -253,39 +343,82 @@ export class CatalogAdminService {
   }
 
   private async requireTakedown(user: AuthUser) {
-    if (!(await this.permissions.has(user, 'moderation.takedown'))) throw Errors.forbidden('Olib tashlash uchun moderation.takedown ruxsati kerak');
+    if (!(await this.permissions.has(user, 'moderation.takedown')))
+      throw Errors.forbidden('Olib tashlash uchun moderation.takedown ruxsati kerak');
   }
 
-  private async statusChange(user: AuthUser, before: { status: string; takedownReason: string | null; publishedAt: Date | null }, to: 'published' | 'taken_down', reason?: string) {
+  private async statusChange(
+    user: AuthUser,
+    before: { status: string; takedownReason: string | null; publishedAt: Date | null },
+    to: 'published' | 'taken_down',
+    reason?: string,
+  ) {
     await this.requireTakedown(user);
     if (to === 'taken_down') {
-      if (before.status !== 'published' && before.status !== 'scheduled') throw Errors.conflict('INVALID_STATUS', 'Faqat e\'lon qilingan kontent olib tashlanadi');
-      return { status: 'taken_down' as const, takenDownAt: new Date(), takedownReason: (reason ?? 'policy_violation') as never };
+      if (before.status !== 'published' && before.status !== 'scheduled')
+        throw Errors.conflict('INVALID_STATUS', "Faqat e'lon qilingan kontent olib tashlanadi");
+      return {
+        status: 'taken_down' as const,
+        takenDownAt: new Date(),
+        takedownReason: (reason ?? 'policy_violation') as never,
+      };
     }
-    if (before.status !== 'taken_down') throw Errors.conflict('INVALID_STATUS', 'Kontent olib tashlanmagan');
-    if (before.takedownReason === 'copyright') throw Errors.conflict('TAKEDOWN_RESTORE_REQUIRES_APPROVAL', 'Mualliflik huquqi bo\'yicha olib tashlangan — takedown jarayoni orqali qaytaring');
-    return { status: 'published' as const, takenDownAt: null, takedownReason: null, publishedAt: before.publishedAt ?? new Date() };
+    if (before.status !== 'taken_down')
+      throw Errors.conflict('INVALID_STATUS', 'Kontent olib tashlanmagan');
+    if (before.takedownReason === 'copyright')
+      throw Errors.conflict(
+        'TAKEDOWN_RESTORE_REQUIRES_APPROVAL',
+        "Mualliflik huquqi bo'yicha olib tashlangan — takedown jarayoni orqali qaytaring",
+      );
+    return {
+      status: 'published' as const,
+      takenDownAt: null,
+      takedownReason: null,
+      publishedAt: before.publishedAt ?? new Date(),
+    };
   }
 
   // ------------------------------------------------------------------ janrlar
 
   async listGenres() {
-    const rows = await this.prisma.genre.findMany({ orderBy: { sortOrder: 'asc' }, take: 500, include: { _count: { select: { tracks: true } } } });
+    const rows = await this.prisma.genre.findMany({
+      orderBy: { sortOrder: 'asc' },
+      take: 500,
+      include: { _count: { select: { tracks: true } } },
+    });
     return rows.map((g) => this.genreRow(g, g._count.tracks));
   }
 
-  private genreRow(g: { id: string; slug: string; nameI18n: Prisma.JsonValue; isActive: boolean }, trackCount: number) {
+  private genreRow(
+    g: { id: string; slug: string; nameI18n: Prisma.JsonValue; isActive: boolean },
+    trackCount: number,
+  ) {
     const n = (g.nameI18n ?? {}) as Record<string, string>;
-    return { id: g.id, slug: g.slug, names: Object.fromEntries(LOCALES.map((l) => [l, n[l] ?? n['uz-Latn'] ?? g.slug])), trackCount, active: g.isActive };
+    return {
+      id: g.id,
+      slug: g.slug,
+      names: Object.fromEntries(LOCALES.map((l) => [l, n[l] ?? n['uz-Latn'] ?? g.slug])),
+      trackCount,
+      active: g.isActive,
+    };
   }
 
   async createGenre(body: z.infer<typeof genreUpsertSchema>, user: AuthUser) {
     try {
-      const g = await this.prisma.genre.create({ data: { slug: body.slug, nameI18n: body.names, isActive: body.active } });
-      await this.audit.recordChange({ entityType: 'genre', entityId: g.id, diff: { created: { from: null, to: body.slug } }, actorUserId: user.id, source: 'admin' });
+      const g = await this.prisma.genre.create({
+        data: { slug: body.slug, nameI18n: body.names, isActive: body.active },
+      });
+      await this.audit.recordChange({
+        entityType: 'genre',
+        entityId: g.id,
+        diff: { created: { from: null, to: body.slug } },
+        actorUserId: user.id,
+        source: 'admin',
+      });
       return this.genreRow(g, 0);
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') throw Errors.conflict('SLUG_TAKEN', 'Bu slug band');
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
+        throw Errors.conflict('SLUG_TAKEN', 'Bu slug band');
       throw err;
     }
   }
@@ -295,10 +428,21 @@ export class CatalogAdminService {
     if (!before) throw Errors.notFound('Janr topilmadi');
     const data: Prisma.GenreUpdateInput = {};
     if (body.slug !== undefined) data.slug = body.slug;
-    if (body.names !== undefined) data.nameI18n = { ...((before.nameI18n ?? {}) as object), ...body.names };
+    if (body.names !== undefined)
+      data.nameI18n = { ...((before.nameI18n ?? {}) as object), ...body.names };
     if (body.active !== undefined) data.isActive = body.active;
-    await this.applyUpdate('genre', id, before as unknown as Record<string, unknown>, data as Record<string, unknown>, user, (tx) => tx.genre.update({ where: { id }, data }));
-    const g = await this.prisma.genre.findUniqueOrThrow({ where: { id }, include: { _count: { select: { tracks: true } } } });
+    await this.applyUpdate(
+      'genre',
+      id,
+      before as unknown as Record<string, unknown>,
+      data as Record<string, unknown>,
+      user,
+      (tx) => tx.genre.update({ where: { id }, data }),
+    );
+    const g = await this.prisma.genre.findUniqueOrThrow({
+      where: { id },
+      include: { _count: { select: { tracks: true } } },
+    });
     return this.genreRow(g, g._count.tracks);
   }
 
@@ -310,18 +454,55 @@ export class CatalogAdminService {
       orderBy: { createdAt: 'desc' },
       take: q.limit,
       skip: q.offset,
-      select: { id: true, title: true, type: true, source: true, youtubeVideoId: true, status: true, explicit: true, viewCount: true, createdAt: true, trackId: true, ownerArtist: { select: { name: true } } },
+      select: {
+        id: true,
+        title: true,
+        type: true,
+        source: true,
+        youtubeVideoId: true,
+        status: true,
+        explicit: true,
+        viewCount: true,
+        createdAt: true,
+        trackId: true,
+        ownerArtist: { select: { name: true } },
+      },
     });
-    return rows.map((v) => ({ ...v, artist: v.ownerArtist?.name ?? '', ownerArtist: undefined, viewCount: num(v.viewCount), createdAt: v.createdAt.toISOString() }));
+    return rows.map((v) => ({
+      ...v,
+      artist: v.ownerArtist?.name ?? '',
+      ownerArtist: undefined,
+      viewCount: num(v.viewCount),
+      createdAt: v.createdAt.toISOString(),
+    }));
   }
 
   /** Admin videosi: YouTube havolasi yoki yuklangan fayl (media_asset). Admin yaratgani darhol e'lon qilinishi mumkin. */
   async createVideo(body: VideoCreate, user: AuthUser) {
-    const artist = await this.prisma.artist.findFirst({ where: { id: body.artistId, deletedAt: null }, select: { id: true } });
+    const artist = await this.prisma.artist.findFirst({
+      where: { id: body.artistId, deletedAt: null },
+      select: { id: true },
+    });
     if (!artist) throw Errors.notFound('Artist topilmadi');
-    if (body.trackId && !(await this.prisma.track.findFirst({ where: { id: body.trackId, deletedAt: null }, select: { id: true } }))) throw Errors.notFound('Trek topilmadi');
-    for (const assetId of [body.originalAssetId, body.thumbnailAssetId].filter(Boolean) as string[]) {
-      const a = await this.prisma.mediaAsset.findFirst({ where: { id: assetId, deletedAt: null, status: { in: ['uploaded', 'processing', 'ready'] } }, select: { id: true } });
+    if (
+      body.trackId &&
+      !(await this.prisma.track.findFirst({
+        where: { id: body.trackId, deletedAt: null },
+        select: { id: true },
+      }))
+    )
+      throw Errors.notFound('Trek topilmadi');
+    for (const assetId of [body.originalAssetId, body.thumbnailAssetId].filter(
+      Boolean,
+    ) as string[]) {
+      const a = await this.prisma.mediaAsset.findFirst({
+        where: {
+          id: assetId,
+          deletedAt: null,
+          status: { in: ['uploaded', 'processing', 'ready'] },
+        },
+        select: { id: true },
+      });
       if (!a) throw Errors.badRequest('ASSET_NOT_READY', 'Fayl yuklanmagan', { assetId });
     }
     const youtubeVideoId = body.youtubeUrl ? parseYoutubeId(body.youtubeUrl) : null;
@@ -343,10 +524,30 @@ export class CatalogAdminService {
         uploadedByUserId: user.id,
       },
     });
-    await this.prisma.videoArtist.create({ data: { videoId: v.id, artistId: body.artistId, role: 'primary' } });
-    await this.audit.recordChange({ entityType: 'video', entityId: v.id, diff: { created: { from: null, to: v.title } }, actorUserId: user.id, source: 'admin' });
-    if (body.publish) await this.jobs.searchIndex({ op: 'upsert', entityType: 'video', entityIds: [v.id], reason: 'admin_create' });
-    return { id: v.id, title: v.title, source: v.source, youtubeVideoId: v.youtubeVideoId, status: v.status };
+    await this.prisma.videoArtist.create({
+      data: { videoId: v.id, artistId: body.artistId, role: 'primary' },
+    });
+    await this.audit.recordChange({
+      entityType: 'video',
+      entityId: v.id,
+      diff: { created: { from: null, to: v.title } },
+      actorUserId: user.id,
+      source: 'admin',
+    });
+    if (body.publish)
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: 'video',
+        entityIds: [v.id],
+        reason: 'admin_create',
+      });
+    return {
+      id: v.id,
+      title: v.title,
+      source: v.source,
+      youtubeVideoId: v.youtubeVideoId,
+      status: v.status,
+    };
   }
 
   async patchVideo(id: string, body: z.infer<typeof videoPatchSchema>, user: AuthUser) {
@@ -361,9 +562,21 @@ export class CatalogAdminService {
       else Object.assign(data, await this.statusChange(user, before, body.status));
       if (data.status === 'published') data.publishedAt = before.publishedAt ?? new Date();
     }
-    await this.applyUpdate('video', id, before as unknown as Record<string, unknown>, data as Record<string, unknown>, user, (tx) => tx.video.update({ where: { id }, data }));
+    await this.applyUpdate(
+      'video',
+      id,
+      before as unknown as Record<string, unknown>,
+      data as Record<string, unknown>,
+      user,
+      (tx) => tx.video.update({ where: { id }, data }),
+    );
     // Qidiruv indeksi (W34): takedown — o'chirish, boshqasi — qayta o'qish (ko'rinmas bo'lsa indeksdan chiqadi).
-    await this.jobs.searchIndex({ op: data.status === 'taken_down' ? 'delete' : 'upsert', entityType: 'video', entityIds: [id], reason: body.status !== undefined ? 'admin_status' : 'admin_edit' });
+    await this.jobs.searchIndex({
+      op: data.status === 'taken_down' ? 'delete' : 'upsert',
+      entityType: 'video',
+      entityIds: [id],
+      reason: body.status !== undefined ? 'admin_status' : 'admin_edit',
+    });
     return { id, ...body };
   }
 
@@ -375,20 +588,47 @@ export class CatalogAdminService {
       orderBy: { createdAt: 'desc' },
       take: q.limit,
       skip: q.offset,
-      select: { id: true, title: true, status: true, startMs: true, durationMs: true, downloadCount: true, trackId: true, artist: { select: { name: true } } },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        startMs: true,
+        durationMs: true,
+        downloadCount: true,
+        trackId: true,
+        artist: { select: { name: true } },
+      },
     });
     return rows.map((r) => ({ ...r, artist: r.artist?.name ?? '' }));
   }
 
   /** Ringtone trek bo'lagidan: worker `audio_ringtone` faylini kesib tayyorlaydi (status draft → published). */
   async createRingtone(body: z.infer<typeof ringtoneCreateSchema>, user: AuthUser) {
-    const t = await this.prisma.track.findFirst({ where: { id: body.trackId, deletedAt: null }, select: { id: true, durationMs: true, ownerArtistId: true } });
-    if (!t) throw Errors.notFound('Trek topilmadi');
-    if (body.startMs + body.durationMs > t.durationMs) throw Errors.badRequest('RINGTONE_OUT_OF_RANGE', 'Bo\'lak trek davomiyligidan oshadi');
-    const r = await this.prisma.ringtone.create({
-      data: { title: body.title, trackId: t.id, artistId: t.ownerArtistId, startMs: body.startMs, durationMs: body.durationMs, status: body.publish ? 'published' : 'draft', createdByUserId: user.id },
+    const t = await this.prisma.track.findFirst({
+      where: { id: body.trackId, deletedAt: null },
+      select: { id: true, durationMs: true, ownerArtistId: true },
     });
-    await this.audit.recordChange({ entityType: 'ringtone', entityId: r.id, diff: { created: { from: null, to: r.title } }, actorUserId: user.id, source: 'admin' });
+    if (!t) throw Errors.notFound('Trek topilmadi');
+    if (body.startMs + body.durationMs > t.durationMs)
+      throw Errors.badRequest('RINGTONE_OUT_OF_RANGE', "Bo'lak trek davomiyligidan oshadi");
+    const r = await this.prisma.ringtone.create({
+      data: {
+        title: body.title,
+        trackId: t.id,
+        artistId: t.ownerArtistId,
+        startMs: body.startMs,
+        durationMs: body.durationMs,
+        status: body.publish ? 'published' : 'draft',
+        createdByUserId: user.id,
+      },
+    });
+    await this.audit.recordChange({
+      entityType: 'ringtone',
+      entityId: r.id,
+      diff: { created: { from: null, to: r.title } },
+      actorUserId: user.id,
+      source: 'admin',
+    });
     return r;
   }
 
@@ -396,31 +636,73 @@ export class CatalogAdminService {
     const before = await this.prisma.ringtone.findFirst({ where: { id, deletedAt: null } });
     if (!before) throw Errors.notFound('Ringtone topilmadi');
     if (body.status === 'taken_down') await this.requireTakedown(user);
-    const data = { ...(body.title !== undefined ? { title: body.title } : {}), ...(body.status !== undefined ? { status: body.status } : {}) };
-    await this.applyUpdate('ringtone', id, before as unknown as Record<string, unknown>, data, user, (tx) => tx.ringtone.update({ where: { id }, data }));
+    const data = {
+      ...(body.title !== undefined ? { title: body.title } : {}),
+      ...(body.status !== undefined ? { status: body.status } : {}),
+    };
+    await this.applyUpdate(
+      'ringtone',
+      id,
+      before as unknown as Record<string, unknown>,
+      data,
+      user,
+      (tx) => tx.ringtone.update({ where: { id }, data }),
+    );
     return { id, ...data };
   }
 
   // ------------------------------------------------------------------ umumiy
 
   /** O'zgarish + entity_changes bitta tranzaksiyada. O'zgarish bo'lmasa hech narsa yozilmaydi. */
-  async applyUpdate(entityType: string, id: string, before: Record<string, unknown>, data: Record<string, unknown>, user: AuthUser, write: (tx: Prisma.TransactionClient) => Promise<unknown>, source = 'admin') {
-    const plain = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]));
+  async applyUpdate(
+    entityType: string,
+    id: string,
+    before: Record<string, unknown>,
+    data: Record<string, unknown>,
+    user: AuthUser,
+    write: (tx: Prisma.TransactionClient) => Promise<unknown>,
+    source = 'admin',
+  ) {
+    const plain = Object.fromEntries(
+      Object.entries(data).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]),
+    );
     const diff = diffOf(before, plain);
     if (!Object.keys(diff).length) return;
     try {
       await this.prisma.$transaction(async (tx) => {
         await write(tx);
-        await tx.entityChange.create({ data: { entityType, entityId: id, diff: diff as Prisma.InputJsonValue, actorUserId: user.id, source } });
+        await tx.entityChange.create({
+          data: {
+            entityType,
+            entityId: id,
+            diff: diff as Prisma.InputJsonValue,
+            actorUserId: user.id,
+            source,
+          },
+        });
       });
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002' && 'slug' in data) throw Errors.conflict('SLUG_TAKEN', 'Bu slug band');
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002' &&
+        'slug' in data
+      )
+        throw Errors.conflict('SLUG_TAKEN', 'Bu slug band');
       throw err;
     }
   }
 
-  async redirect(tx: Prisma.TransactionClient, entityType: SlugEntityType, oldSlug: string, entityId: string) {
-    await tx.slugRedirect.upsert({ where: { entityType_oldSlug: { entityType, oldSlug } }, create: { entityType, oldSlug, entityId }, update: { entityId } });
+  async redirect(
+    tx: Prisma.TransactionClient,
+    entityType: SlugEntityType,
+    oldSlug: string,
+    entityId: string,
+  ) {
+    await tx.slugRedirect.upsert({
+      where: { entityType_oldSlug: { entityType, oldSlug } },
+      create: { entityType, oldSlug, entityId },
+      update: { entityId },
+    });
   }
 
   static isoOrNull = iso;

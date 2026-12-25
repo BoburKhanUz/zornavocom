@@ -27,8 +27,17 @@ export function LegalUpdateBanner() {
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [done, setDone] = useState(false);
 
-  const updates = useQuery({ queryKey: ['legal', 'updates', locale], queryFn: () => api.legal.updates(locale), staleTime: 10 * 60_000 });
-  const acceptance = useQuery({ queryKey: ['legal', 'acceptance'], queryFn: () => api.legal.acceptance(), enabled: authed, staleTime: 10 * 60_000 });
+  const updates = useQuery({
+    queryKey: ['legal', 'updates', locale],
+    queryFn: () => api.legal.updates(locale),
+    staleTime: 10 * 60_000,
+  });
+  const acceptance = useQuery({
+    queryKey: ['legal', 'acceptance'],
+    queryFn: () => api.legal.acceptance(),
+    enabled: authed,
+    staleTime: 10 * 60_000,
+  });
   const accept = useMutation({
     mutationFn: () => api.legal.accept(),
     onSuccess: (data) => {
@@ -39,7 +48,9 @@ export function LegalUpdateBanner() {
 
   useEffect(() => {
     try {
-      const keys = (updates.data ?? []).map((u) => dismissKey(u.code, u.version)).filter((k) => localStorage.getItem(k) === '1');
+      const keys = (updates.data ?? [])
+        .map((u) => dismissKey(u.code, u.version))
+        .filter((k) => localStorage.getItem(k) === '1');
       setDismissed(new Set(keys));
     } catch {
       /* localStorage yo'q */
@@ -61,7 +72,10 @@ export function LegalUpdateBanner() {
         ) : (
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <p className="min-w-0 flex-1">{t('bannerAcceptRequired')}</p>
-            <Link href={`/${required?.slug ?? 'terms'}`} className="font-medium text-accent underline underline-offset-2">
+            <Link
+              href={`/${required?.slug ?? 'terms'}`}
+              className="font-medium text-accent underline underline-offset-2"
+            >
               {t('bannerMore')}
             </Link>
             <button
@@ -79,7 +93,9 @@ export function LegalUpdateBanner() {
   }
 
   // Hujjat sahifasining o'zida xabar matn ustida ko'rsatiladi — banner takrorlanmaydi.
-  const item = (updates.data ?? []).find((u) => !dismissed.has(dismissKey(u.code, u.version)) && pathname !== `/${u.slug}`);
+  const item = (updates.data ?? []).find(
+    (u) => !dismissed.has(dismissKey(u.code, u.version)) && pathname !== `/${u.slug}`,
+  );
   if (!item) return null;
   const close = () => {
     try {
@@ -93,12 +109,23 @@ export function LegalUpdateBanner() {
     <section role="region" aria-label={t('bannerRegion')} className={box}>
       <ScrollText className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
       <p className="min-w-0 flex-1">
-        {t('bannerUpcoming', { title: item.title, date: formatLegalDate(item.effectiveAt, locale) })}{' '}
-        <Link href={`/${item.slug}`} className="font-medium text-accent underline underline-offset-2">
+        {t('bannerUpcoming', {
+          title: item.title,
+          date: formatLegalDate(item.effectiveAt, locale),
+        })}{' '}
+        <Link
+          href={`/${item.slug}`}
+          className="font-medium text-accent underline underline-offset-2"
+        >
           {t('bannerMore')}
         </Link>
       </p>
-      <button type="button" onClick={close} aria-label={t('bannerDismiss')} className="rounded-full p-1 text-fg-2 hover:bg-hover hover:text-fg">
+      <button
+        type="button"
+        onClick={close}
+        aria-label={t('bannerDismiss')}
+        className="rounded-full p-1 text-fg-2 hover:bg-hover hover:text-fg"
+      >
         <X className="size-4" aria-hidden />
       </button>
     </section>

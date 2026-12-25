@@ -48,6 +48,20 @@ import { TurnstileService } from './turnstile.service';
     MaintenanceGuard,
     GuestAccessGuard,
   ],
-  exports: [AuthService, MailerService, SecurityNotifier, TurnstileService, TokenService, SessionService, RateLimiterService, JwtAuthGuard, CsrfGuard, RolesGuard, MaintenanceGuard, GuestAccessGuard, OtpService],
+  exports: [
+    AuthService,
+    MailerService,
+    SecurityNotifier,
+    TurnstileService,
+    TokenService,
+    SessionService,
+    RateLimiterService,
+    JwtAuthGuard,
+    CsrfGuard,
+    RolesGuard,
+    MaintenanceGuard,
+    GuestAccessGuard,
+    OtpService,
+  ],
 })
 export class AuthModule {}

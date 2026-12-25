@@ -12,12 +12,48 @@ import { LOCALES } from '../enums';
  * e'lon qilinadi → yangi versiya uchun `effectiveAt ≥ publishedAt + N kun` (`legal_change_notice_days`).
  */
 export const LEGAL_DOCUMENTS = [
-  { slug: 'terms', code: 'terms_of_use', file: 'terms-of-service', audience: 'listener', requiresAcceptance: true },
-  { slug: 'privacy', code: 'privacy_policy', file: 'privacy-policy', audience: 'listener', requiresAcceptance: true },
-  { slug: 'cookies', code: 'cookie_policy', file: 'cookie-policy', audience: 'listener', requiresAcceptance: false },
-  { slug: 'copyright', code: 'copyright_policy', file: 'copyright-policy', audience: 'listener', requiresAcceptance: false },
-  { slug: 'community-guidelines', code: 'community_guidelines', file: 'community-guidelines', audience: 'listener', requiresAcceptance: false },
-  { slug: 'advertising-policy', code: 'advertising_policy', file: 'advertising-policy', audience: 'advertiser', requiresAcceptance: false },
+  {
+    slug: 'terms',
+    code: 'terms_of_use',
+    file: 'terms-of-service',
+    audience: 'listener',
+    requiresAcceptance: true,
+  },
+  {
+    slug: 'privacy',
+    code: 'privacy_policy',
+    file: 'privacy-policy',
+    audience: 'listener',
+    requiresAcceptance: true,
+  },
+  {
+    slug: 'cookies',
+    code: 'cookie_policy',
+    file: 'cookie-policy',
+    audience: 'listener',
+    requiresAcceptance: false,
+  },
+  {
+    slug: 'copyright',
+    code: 'copyright_policy',
+    file: 'copyright-policy',
+    audience: 'listener',
+    requiresAcceptance: false,
+  },
+  {
+    slug: 'community-guidelines',
+    code: 'community_guidelines',
+    file: 'community-guidelines',
+    audience: 'listener',
+    requiresAcceptance: false,
+  },
+  {
+    slug: 'advertising-policy',
+    code: 'advertising_policy',
+    file: 'advertising-policy',
+    audience: 'advertiser',
+    requiresAcceptance: false,
+  },
 ] as const;
 
 /** Studio shartnomalari (artist.zornavo.com / leybl.zornavo.com) — docs/legal dan seed qilinadi. */
@@ -32,7 +68,9 @@ export type LegalCode = LegalDocumentDef['code'];
 export const LEGAL_SLUGS = LEGAL_DOCUMENTS.map((d) => d.slug) as [LegalSlug, ...LegalSlug[]];
 export const legalSlugSchema = z.enum(LEGAL_SLUGS);
 /** Ro'yxatdan o'tishda qabul qilinadigan (va yangilanganda qayta qabul qilinadigan) hujjatlar. */
-export const LEGAL_ACCEPTANCE_CODES = LEGAL_DOCUMENTS.filter((d) => d.requiresAcceptance).map((d) => d.code) as ['terms_of_use', 'privacy_policy'];
+export const LEGAL_ACCEPTANCE_CODES = LEGAL_DOCUMENTS.filter((d) => d.requiresAcceptance).map(
+  (d) => d.code,
+) as ['terms_of_use', 'privacy_policy'];
 export const legalDocBySlug = (slug: string) => LEGAL_DOCUMENTS.find((d) => d.slug === slug);
 export const legalDocByCode = (code: string) => LEGAL_DOCUMENTS.find((d) => d.code === code);
 
@@ -103,7 +141,13 @@ export const legalAcceptanceStatusSchema = z.object({
 export type LegalAcceptanceStatus = z.infer<typeof legalAcceptanceStatusSchema>;
 
 export const legalAcceptSchema = z
-  .object({ codes: z.array(z.enum(LEGAL_ACCEPTANCE_CODES)).min(1).max(LEGAL_ACCEPTANCE_CODES.length).optional() })
+  .object({
+    codes: z
+      .array(z.enum(LEGAL_ACCEPTANCE_CODES))
+      .min(1)
+      .max(LEGAL_ACCEPTANCE_CODES.length)
+      .optional(),
+  })
   .strict();
 export type LegalAccept = z.infer<typeof legalAcceptSchema>;
 

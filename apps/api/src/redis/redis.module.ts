@@ -19,7 +19,11 @@ class RedisLifecycle implements OnModuleDestroy {
       provide: REDIS,
       inject: [AppConfig],
       useFactory: (config: AppConfig) =>
-        new Redis(config.get('REDIS_URL'), { maxRetriesPerRequest: 2, enableOfflineQueue: true, lazyConnect: false }),
+        new Redis(config.get('REDIS_URL'), {
+          maxRetriesPerRequest: 2,
+          enableOfflineQueue: true,
+          lazyConnect: false,
+        }),
     },
     RedisLifecycle,
   ],

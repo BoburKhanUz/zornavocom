@@ -3,13 +3,23 @@ import type { TrackSummary } from '@zornavo/shared';
 import { TRACKS } from '@/api/mock/data';
 import { bindOfflinePlayback } from '@/features/offlinePlayback';
 import { createInstallKeyProvider } from '@/lib/offline/crypto';
-import { createOfflinePlaybackWindow, offlinePlaceholder, placeholderTrackId, windowIndices } from '@/lib/offline/playbackWindow';
+import {
+  createOfflinePlaybackWindow,
+  offlinePlaceholder,
+  placeholderTrackId,
+  windowIndices,
+} from '@/lib/offline/playbackWindow';
 import { createOfflineStore, type OfflineFs } from '@/lib/offline/store';
 import { createPlayerStore } from '@/player/store';
 import type { EngineEvent, PlayerEngine } from '@/player/types';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
-const IDS = ['b1000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000003', 'b1000000-0000-4000-8000-000000000004'];
+const IDS = [
+  'b1000000-0000-4000-8000-000000000001',
+  'b1000000-0000-4000-8000-000000000002',
+  'b1000000-0000-4000-8000-000000000003',
+  'b1000000-0000-4000-8000-000000000004',
+];
 
 function memoryFs(): OfflineFs & { files: Map<string, Uint8Array> } {
   const files = new Map<string, Uint8Array>();
@@ -23,19 +33,35 @@ function memoryFs(): OfflineFs & { files: Map<string, Uint8Array> } {
     },
     exists: (p) => files.has(p),
     remove: (p) => void files.delete(p),
-    list: (dir) => [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
+    list: (dir) =>
+      [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
     uri: (p) => `file:///cache/${p}`,
   };
 }
-const tmpFiles = (fs: { files: Map<string, Uint8Array> }) => [...fs.files.keys()].filter((k) => k.startsWith('offline-tmp/'));
+const tmpFiles = (fs: { files: Map<string, Uint8Array> }) =>
+  [...fs.files.keys()].filter((k) => k.startsWith('offline-tmp/'));
 
 function fakeEngine() {
   const calls: [string, ...unknown[]][] = [];
   let listener: ((e: EngineEvent) => void) | null = null;
-  const rec = (name: string) => async (...args: unknown[]) => void calls.push([name, ...args]);
+  const rec =
+    (name: string) =>
+    async (...args: unknown[]) =>
+      void calls.push([name, ...args]);
   const engine = {
-    setup: rec('setup'), setQueue: rec('setQueue'), rebuildAround: rec('rebuildAround'), add: rec('add'), remove: rec('remove'), replace: rec('replace'),
-    move: rec('move'), skipTo: rec('skipTo'), play: rec('play'), pause: rec('pause'), seekTo: rec('seekTo'), setRepeat: rec('setRepeat'), reset: rec('reset'),
+    setup: rec('setup'),
+    setQueue: rec('setQueue'),
+    rebuildAround: rec('rebuildAround'),
+    add: rec('add'),
+    remove: rec('remove'),
+    replace: rec('replace'),
+    move: rec('move'),
+    skipTo: rec('skipTo'),
+    play: rec('play'),
+    pause: rec('pause'),
+    seekTo: rec('seekTo'),
+    setRepeat: rec('setRepeat'),
+    reset: rec('reset'),
     subscribe: (l: (e: EngineEvent) => void) => {
       listener = l;
       return () => (listener = null);
@@ -46,18 +72,42 @@ function fakeEngine() {
 
 async function setup() {
   const fs = memoryFs();
-  const store = createOfflineStore({ fs, keys: createInstallKeyProvider({ get: async () => null, set: async () => undefined }, random), random, licenseTtlMs: 3600_000 });
+  const store = createOfflineStore({
+    fs,
+    keys: createInstallKeyProvider({ get: async () => null, set: async () => undefined }, random),
+    random,
+    licenseTtlMs: 3600_000,
+  });
   for (const id of IDS) await store.save(id, new TextEncoder().encode(`audio-${id}`));
   const win = createOfflinePlaybackWindow(store);
   const fe = fakeEngine();
   const player = createPlayerStore({ engine: fe.engine, prepare: (it) => win.prepare(it) });
   fe.engine.subscribe((e) => player.getState().handleEngineEvent(e));
   const listeners: ((s: string) => void)[] = [];
-  const appState = { addEventListener: (_: 'change', l: (s: string) => void) => (listeners.push(l), { remove: () => undefined }) };
+  const appState = {
+    addEventListener: (_: 'change', l: (s: string) => void) => (
+      listeners.push(l),
+      { remove: () => undefined }
+    ),
+  };
   const unbind = bindOfflinePlayback(player, win, appState, (u) => store.tempTrackOf(u));
-  const tracks = IDS.map((id, i) => ({ ...(TRACKS[i] as TrackSummary), id, url: offlinePlaceholder(id) }));
+  const tracks = IDS.map((id, i) => ({
+    ...(TRACKS[i] as TrackSummary),
+    id,
+    url: offlinePlaceholder(id),
+  }));
   const settle = () => new Promise((r) => setTimeout(r, 0));
-  return { fs, store, win, fe, player, tracks, appState: (s: string) => listeners.forEach((l) => l(s)), unbind, settle };
+  return {
+    fs,
+    store,
+    win,
+    fe,
+    player,
+    tracks,
+    appState: (s: string) => listeners.forEach((l) => l(s)),
+    unbind,
+    settle,
+  };
 }
 
 describe('offline ijro oynasi (W21)', () => {
@@ -71,7 +121,7 @@ describe('offline ijro oynasi (W21)', () => {
     expect(placeholderTrackId('https://cdn/x.m3u8')).toBeNull();
   });
 
-  it('vaqtinchalik nusxa tasodifiy nomli, faqat joriy+keyingi trek uchun; trek almashganda eskisi darhol o\'chadi', async () => {
+  it("vaqtinchalik nusxa tasodifiy nomli, faqat joriy+keyingi trek uchun; trek almashganda eskisi darhol o'chadi", async () => {
     const { fs, store, player, tracks, settle } = await setup();
     // Navbat qo'yilganda hech narsa ochilmaydi — faqat boshlang'ich trek (prepare) va keyingisi (oyna).
     await player.getState().playQueue(tracks, 0, { shuffle: false });
@@ -100,7 +150,7 @@ describe('offline ijro oynasi (W21)', () => {
     expect(tmpFiles(fs)).toHaveLength(1);
   });
 
-  it('to\'xtatish (navbat tozalandi) — barcha nusxalar o\'chadi', async () => {
+  it("to'xtatish (navbat tozalandi) — barcha nusxalar o'chadi", async () => {
     const { fs, player, tracks, settle } = await setup();
     await player.getState().playQueue(tracks, 1, { shuffle: false });
     await settle();
@@ -110,7 +160,7 @@ describe('offline ijro oynasi (W21)', () => {
     expect(tmpFiles(fs)).toEqual([]);
   });
 
-  it('fonga o\'tish: pauzada — hammasi o\'chadi va davom ettirilganda qayta ochiladi; ijroda — oyna saqlanadi', async () => {
+  it("fonga o'tish: pauzada — hammasi o'chadi va davom ettirilganda qayta ochiladi; ijroda — oyna saqlanadi", async () => {
     const { fs, fe, player, tracks, appState, settle } = await setup();
     await player.getState().playQueue(tracks, 0, { shuffle: false });
     await settle();
@@ -137,7 +187,7 @@ describe('offline ijro oynasi (W21)', () => {
     expect(tmpFiles(fs)).toHaveLength(2);
   });
 
-  it('ishga tushishda purgeTemp oldingi sessiya qoldiqlarini o\'chiradi', async () => {
+  it("ishga tushishda purgeTemp oldingi sessiya qoldiqlarini o'chiradi", async () => {
     const { fs, store } = await setup();
     await fs.write('offline-tmp/deadbeef.m4a', new Uint8Array([1, 2, 3]));
     store.purgeTemp();

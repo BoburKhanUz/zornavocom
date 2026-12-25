@@ -8,7 +8,10 @@ import { isValidMfaCode, normalizeMfaCode, type MfaMode } from './mfa';
  * ekran/xabar tanlaydi.
  */
 export interface AuthFlowDeps {
-  requestPhoneOtp: (phone: string, captchaToken?: string) => Promise<{ resendAfterSec: number; ttlSec: number }>;
+  requestPhoneOtp: (
+    phone: string,
+    captchaToken?: string,
+  ) => Promise<{ resendAfterSec: number; ttlSec: number }>;
   verifyPhoneOtp: (phone: string, code: string) => Promise<LoginResponse>;
   emailLogin: (body: { email: string; password: string }) => Promise<LoginResponse>;
   setTokens: (tokens: LoginResponse) => Promise<void>;
@@ -79,7 +82,8 @@ export function createAuthFlows(deps: AuthFlowDeps) {
       } catch (e) {
         if (isApiError(e)) {
           if (e.code === ERROR_CODES.captchaRequired) return { kind: 'captcha' };
-          if (e.code === ERROR_CODES.tooManyRequests) return { kind: 'rate_limited', retryAfterSec: retryAfter(e) };
+          if (e.code === ERROR_CODES.tooManyRequests)
+            return { kind: 'rate_limited', retryAfterSec: retryAfter(e) };
           return { kind: 'error', code: e.code };
         }
         return { kind: 'error', code: 'UNKNOWN_ERROR' };

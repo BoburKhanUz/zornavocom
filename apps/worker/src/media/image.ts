@@ -26,7 +26,11 @@ export interface ImageVariant {
 }
 
 /** Manbadan katta o'lchamlar yaratilmaydi; eng kichik o'lcham har doim bor. */
-export function plannedSizes(usage: string, width: number, height: number): { sizes: number[]; square: boolean } {
+export function plannedSizes(
+  usage: string,
+  width: number,
+  height: number,
+): { sizes: number[]; square: boolean } {
   const spec = IMAGE_SIZES[usage] ?? DEFAULT_IMAGE_SIZES;
   const limit = spec.square ? Math.min(width, height) : width;
   const sizes = spec.sizes.filter((s) => s <= limit);
@@ -53,10 +57,32 @@ export async function renderImageVariants(
   const out: ImageVariant[] = [];
   for (const format of ['webp', 'jpeg'] as const) {
     const path = join(outDir, `${size}.${format === 'jpeg' ? 'jpg' : 'webp'}`);
-    const codec = format === 'webp' ? ['-c:v', 'libwebp', '-quality', '82', '-compression_level', '4'] : ['-c:v', 'mjpeg', '-q:v', '3', '-pix_fmt', 'yuvj420p'];
+    const codec =
+      format === 'webp'
+        ? ['-c:v', 'libwebp', '-quality', '82', '-compression_level', '4']
+        : ['-c:v', 'mjpeg', '-q:v', '3', '-pix_fmt', 'yuvj420p'];
     await run(
       ffmpeg,
-      ['-hide_banner', '-nostdin', '-v', 'error', '-y', ...safeInput(input), '-map', '0:v:0', '-frames:v', '1', '-map_metadata', '-1', '-vf', `${vf},format=${format === 'webp' ? 'yuva420p' : 'yuvj420p'}`, ...codec, '-f', format === 'webp' ? 'webp' : 'image2', path],
+      [
+        '-hide_banner',
+        '-nostdin',
+        '-v',
+        'error',
+        '-y',
+        ...safeInput(input),
+        '-map',
+        '0:v:0',
+        '-frames:v',
+        '1',
+        '-map_metadata',
+        '-1',
+        '-vf',
+        `${vf},format=${format === 'webp' ? 'yuva420p' : 'yuvj420p'}`,
+        ...codec,
+        '-f',
+        format === 'webp' ? 'webp' : 'image2',
+        path,
+      ],
       { timeoutMs, maxStdoutBytes: 1024 * 1024 },
     );
     out.push({ size, format, path, width: size, height: h });
@@ -65,10 +91,38 @@ export async function renderImageVariants(
 }
 
 /** Video uchun muqova kadr (JPEG) — davomiylikning ~10% nuqtasidan. */
-export async function videoThumbnail(ffmpeg: string, input: string, outPath: string, atSec: number, timeoutMs: number): Promise<void> {
+export async function videoThumbnail(
+  ffmpeg: string,
+  input: string,
+  outPath: string,
+  atSec: number,
+  timeoutMs: number,
+): Promise<void> {
   await run(
     ffmpeg,
-    ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-ss', atSec.toFixed(2), ...safeInput(input), '-frames:v', '1', '-map_metadata', '-1', '-vf', 'scale=1280:-2:flags=lanczos', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2', outPath],
+    [
+      '-hide_banner',
+      '-nostdin',
+      '-v',
+      'error',
+      '-y',
+      '-ss',
+      atSec.toFixed(2),
+      ...safeInput(input),
+      '-frames:v',
+      '1',
+      '-map_metadata',
+      '-1',
+      '-vf',
+      'scale=1280:-2:flags=lanczos',
+      '-c:v',
+      'mjpeg',
+      '-q:v',
+      '3',
+      '-f',
+      'image2',
+      outPath,
+    ],
     { timeoutMs, maxStdoutBytes: 1024 * 1024 },
   );
 }

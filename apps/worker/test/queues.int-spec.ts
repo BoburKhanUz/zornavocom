@@ -18,9 +18,21 @@ import { SmtpFake } from './support/smtp-fake';
 const enabled = Boolean(process.env.TEST_DATABASE_URL && process.env.TEST_REDIS_URL);
 const d = enabled ? describe : describe.skip;
 
-const QUEUE_SUBSET = ['notifications', 'mail', 'privacy', 'search-index', 'billing', 'domain-events', 'documents'];
+const QUEUE_SUBSET = [
+  'notifications',
+  'mail',
+  'privacy',
+  'search-index',
+  'billing',
+  'domain-events',
+  'documents',
+];
 
-async function waitFor<T = any>(fn: () => Promise<T | null | undefined | false>, what: string, timeoutMs = 30_000): Promise<T> {
+async function waitFor<T = any>(
+  fn: () => Promise<T | null | undefined | false>,
+  what: string,
+  timeoutMs = 30_000,
+): Promise<T> {
   const until = Date.now() + timeoutMs;
   for (;;) {
     const v = await fn();
@@ -33,7 +45,12 @@ async function waitFor<T = any>(fn: () => Promise<T | null | undefined | false>,
 d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
   const s3 = new S3Mock();
   const smtp = new SmtpFake();
-  const B = { uploads: 'zv-uploads', originals: 'zv-originals', media: 'zv-media', private: 'zv-private' };
+  const B = {
+    uploads: 'zv-uploads',
+    originals: 'zv-originals',
+    media: 'zv-media',
+    private: 'zv-private',
+  };
   const searchCalls: Array<{ op?: string; entity?: string; ids?: string[] }> = [];
   let app: INestApplicationContext;
   let prisma: any;
@@ -46,12 +63,29 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     tmp = await mkdtemp(join(tmpdir(), 'queues-'));
     process.env.DATABASE_URL = await ensureWorkerTestDb(process.env.TEST_DATABASE_URL!);
     Object.assign(process.env, {
-      S3_ENDPOINT: s3.endpoint, S3_ACCESS_KEY_ID: 'test', S3_SECRET_ACCESS_KEY: 'test', S3_REGION: 'us-east-1', S3_FORCE_PATH_STYLE: 'true',
-      S3_BUCKET_UPLOADS: B.uploads, S3_BUCKET_ORIGINALS: B.originals, S3_BUCKET_MEDIA: B.media, S3_BUCKET_PRIVATE_LOCAL: B.private,
-      WORK_DIR: tmp, API_PUBLIC_URL: 'https://api.zornavo.test', PUBLIC_WEB_URL: 'https://zornavo.test', WEB_PUBLIC_URL: 'https://zornavo.test',
+      S3_ENDPOINT: s3.endpoint,
+      S3_ACCESS_KEY_ID: 'test',
+      S3_SECRET_ACCESS_KEY: 'test',
+      S3_REGION: 'us-east-1',
+      S3_FORCE_PATH_STYLE: 'true',
+      S3_BUCKET_UPLOADS: B.uploads,
+      S3_BUCKET_ORIGINALS: B.originals,
+      S3_BUCKET_MEDIA: B.media,
+      S3_BUCKET_PRIVATE_LOCAL: B.private,
+      WORK_DIR: tmp,
+      API_PUBLIC_URL: 'https://api.zornavo.test',
+      PUBLIC_WEB_URL: 'https://zornavo.test',
+      WEB_PUBLIC_URL: 'https://zornavo.test',
       // email.smtp — IntegrationConfigService env fallback (seyfda qiymat yo'q).
-      SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_USER: '', SMTP_PASSWORD: '', SMTP_FROM: 'Zornavo <no-reply@zornavo.test>',
-      MEILI_URL: '', WORKER_DISABLE_CONSUMERS: 'false', WORKER_QUEUES: QUEUE_SUBSET.join(','), WORKER_SCHEDULER_ENABLED: 'false',
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(smtp.port),
+      SMTP_USER: '',
+      SMTP_PASSWORD: '',
+      SMTP_FROM: 'Zornavo <no-reply@zornavo.test>',
+      MEILI_URL: '',
+      WORKER_DISABLE_CONSUMERS: 'false',
+      WORKER_QUEUES: QUEUE_SUBSET.join(','),
+      WORKER_SCHEDULER_ENABLED: 'false',
     });
 
     // Avvalgi ishga tushirishlardan qolgan vazifalar (Redis bazasi umumiy bo'lishi mumkin).
@@ -72,7 +106,10 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
       .overrideProvider(MeiliClient)
       .useValue({ enabled: true })
       .overrideProvider(SearchIndexService)
-      .useValue({ handleJob: async (job: { op?: string; entity?: string; ids?: string[] }) => void searchCalls.push(job) })
+      .useValue({
+        handleJob: async (job: { op?: string; entity?: string; ids?: string[] }) =>
+          void searchCalls.push(job),
+      })
       .compile();
     app = moduleRef;
     await moduleRef.init(); // onApplicationBootstrap → BullMQ Worker'lar (WORKER_QUEUES)
@@ -80,25 +117,41 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
 
     // --- API producer'lari (API manba klasslari, alohida Redis ulanishi — API jarayonidagi kabi) ---
     const { QueueProducer } = await import('../../api/src/queues/queue-producer.service');
-    const { ListenerQueuesService } = await import('../../api/src/notifications/listener-queues.service');
-    const { NotificationsService } = await import('../../api/src/notifications/notifications.service');
+    const { ListenerQueuesService } =
+      await import('../../api/src/notifications/listener-queues.service');
+    const { NotificationsService } =
+      await import('../../api/src/notifications/notifications.service');
     const { SearchIndexProducer } = await import('../../api/src/search/search-index.producer');
     const { JobQueueService } = await import('../../api/src/admin/common/job-queue.service');
-    const { DiscoveryCacheService } = await import('../../api/src/discovery/common/discovery-cache.service');
-    const { CatalogInvalidationService } = await import('../../api/src/discovery/common/catalog-invalidation.service');
+    const { DiscoveryCacheService } =
+      await import('../../api/src/discovery/common/discovery-cache.service');
+    const { CatalogInvalidationService } =
+      await import('../../api/src/discovery/common/catalog-invalidation.service');
     const { MailerService } = await import('../../api/src/auth/mail/mailer.service');
     const { StudioQueueService } = await import('../../api/src/studio/common/studio-queue.service');
-    apiRedis = new Redis(process.env.TEST_REDIS_URL!, { maxRetriesPerRequest: 2, lazyConnect: true, enableOfflineQueue: true });
+    apiRedis = new Redis(process.env.TEST_REDIS_URL!, {
+      maxRetriesPerRequest: 2,
+      lazyConnect: true,
+      enableOfflineQueue: true,
+    });
     const producer = new QueueProducer(apiRedis);
     const listener = new ListenerQueuesService(producer);
     const search = new SearchIndexProducer(producer);
-    const appConfig = { get: (k: string) => ({ MAIL_TRANSPORT: 'queue' })[k], isProduction: false, isTest: true };
+    const appConfig = {
+      get: (k: string) => ({ MAIL_TRANSPORT: 'queue' })[k],
+      isProduction: false,
+      isTest: true,
+    };
     api = {
       producer,
       listener,
       search,
       notifications: new NotificationsService(prisma, listener),
-      jobs: new JobQueueService(producer, listener, new CatalogInvalidationService(prisma, new DiscoveryCacheService(apiRedis), search)),
+      jobs: new JobQueueService(
+        producer,
+        listener,
+        new CatalogInvalidationService(prisma, new DiscoveryCacheService(apiRedis), search),
+      ),
       mailer: new MailerService(appConfig as never, producer),
       studio: new StudioQueueService(producer),
     };
@@ -112,63 +165,164 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
   });
 
   const newUser = async (over: Record<string, unknown> = {}) =>
-    prisma.user.create({ data: { displayName: 'Queue User', phone: `+99891${Math.floor(1e6 + Math.random() * 8e6)}`, phoneVerifiedAt: new Date(), ...over } });
+    prisma.user.create({
+      data: {
+        displayName: 'Queue User',
+        phone: `+99891${Math.floor(1e6 + Math.random() * 8e6)}`,
+        phoneVerifiedAt: new Date(),
+        ...over,
+      },
+    });
   const mailsTo = (to: string) => smtp.received.filter((m) => m.to.includes(to));
   /** quoted-printable → matn (nodemailer uzun qatorlarni bo'ladi). */
   const qp = (raw: string) =>
-    Buffer.from(raw.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('utf8');
+    Buffer.from(
+      raw
+        .replace(/=\r?\n/g, '')
+        .replace(/=([0-9A-F]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16))),
+      'latin1',
+    ).toString('utf8');
 
   it('notifications/deliver: NotificationsService.notify → yetkazish qatori + email (SMTP)', async () => {
     const email = `n-${randomUUID().slice(0, 8)}@example.com`;
     const user = await newUser({ email, emailVerifiedAt: new Date(), locale: 'ru' });
-    const { id } = await api.notifications.notify(user.id, { type: 'system', titleKey: 'notifications.system', params: { message: '<b>salom</b>' }, data: { route: '/settings' } });
+    const { id } = await api.notifications.notify(user.id, {
+      type: 'system',
+      titleKey: 'notifications.system',
+      params: { message: '<b>salom</b>' },
+      data: { route: '/settings' },
+    });
     const job = await api.producer.getJob('notifications', `notif-${id}`);
     expect(job?.name).toBe('deliver');
-    expect(job?.data).toMatchObject({ version: 1, notificationId: id, userId: user.id, channels: ['push', 'email'] });
-    const row = await waitFor<any>(() => prisma.notificationDelivery.findFirst({ where: { notificationId: id, channel: 'email', status: 'sent' } }), 'email delivery');
+    expect(job?.data).toMatchObject({
+      version: 1,
+      notificationId: id,
+      userId: user.id,
+      channels: ['push', 'email'],
+    });
+    const row = await waitFor<any>(
+      () =>
+        prisma.notificationDelivery.findFirst({
+          where: { notificationId: id, channel: 'email', status: 'sent' },
+        }),
+      'email delivery',
+    );
     expect(row.providerMessageId ?? row.sentAt).toBeTruthy();
-    const push = await waitFor<any>(() => prisma.notificationDelivery.findFirst({ where: { notificationId: id, channel: 'push' } }), 'push delivery');
+    const push = await waitFor<any>(
+      () =>
+        prisma.notificationDelivery.findFirst({ where: { notificationId: id, channel: 'push' } }),
+      'push delivery',
+    );
     expect(push.status).toBe('skipped'); // push tokeni yo'q
     const mail = qp(mailsTo(email)[0].data);
     expect(mail).toContain('href="https://zornavo.test/settings"');
     expect(mail).not.toContain('<b>salom</b>'); // foydalanuvchi qiymati escape qilingan
     // Idempotent: dedupeKey bilan ikkinchi chaqiruv yangi qator/xat yaratmaydi.
     const k = `queues-test:${user.id}`;
-    const a = await api.notifications.notify(user.id, { type: 'system', titleKey: 'notifications.system', dedupeKey: k });
-    const b = await api.notifications.notify(user.id, { type: 'system', titleKey: 'notifications.system', dedupeKey: k });
+    const a = await api.notifications.notify(user.id, {
+      type: 'system',
+      titleKey: 'notifications.system',
+      dedupeKey: k,
+    });
+    const b = await api.notifications.notify(user.id, {
+      type: 'system',
+      titleKey: 'notifications.system',
+      dedupeKey: k,
+    });
     expect(a.id).toBe(b.id);
-    await waitFor(() => prisma.notificationDelivery.findFirst({ where: { notificationId: a.id, channel: 'email', status: 'sent' } }), 'dedupe delivery');
+    await waitFor(
+      () =>
+        prisma.notificationDelivery.findFirst({
+          where: { notificationId: a.id, channel: 'email', status: 'sent' },
+        }),
+      'dedupe delivery',
+    );
     await new Promise((r) => setTimeout(r, 500));
-    expect(await prisma.notificationDelivery.count({ where: { notificationId: a.id, channel: 'email' } })).toBe(1);
+    expect(
+      await prisma.notificationDelivery.count({
+        where: { notificationId: a.id, channel: 'email' },
+      }),
+    ).toBe(1);
   });
 
   it('notifications/legal-change-notify: QueueProducer → worker → NotificationsService (faol foydalanuvchilar, email)', async () => {
     const code = `legal_q_${randomUUID().slice(0, 8)}`;
-    const tpl = await prisma.contractTemplate.create({ data: { code, audience: 'listener', titleI18n: { 'uz-Latn': 'Sinov shartlari', ru: 'Тестовые условия' }, requiresSignature: false } });
-    const v = await prisma.contractVersion.create({ data: { templateId: tpl.id, version: 2, status: 'draft' } });
-    await prisma.contractVersionText.create({ data: { versionId: v.id, locale: 'uz-Latn', body: 'v2', sha256: 'x'.repeat(64) } });
-    await prisma.contractVersion.update({ where: { id: v.id }, data: { status: 'published', publishedAt: new Date(), effectiveAt: new Date(Date.now() + 31 * 86400_000) } });
+    const tpl = await prisma.contractTemplate.create({
+      data: {
+        code,
+        audience: 'listener',
+        titleI18n: { 'uz-Latn': 'Sinov shartlari', ru: 'Тестовые условия' },
+        requiresSignature: false,
+      },
+    });
+    const v = await prisma.contractVersion.create({
+      data: { templateId: tpl.id, version: 2, status: 'draft' },
+    });
+    await prisma.contractVersionText.create({
+      data: { versionId: v.id, locale: 'uz-Latn', body: 'v2', sha256: 'x'.repeat(64) },
+    });
+    await prisma.contractVersion.update({
+      where: { id: v.id },
+      data: {
+        status: 'published',
+        publishedAt: new Date(),
+        effectiveAt: new Date(Date.now() + 31 * 86400_000),
+      },
+    });
     const email = `l-${randomUUID().slice(0, 8)}@example.com`;
     const active = await newUser({ email, emailVerifiedAt: new Date(), locale: 'ru' });
     const blocked = await newUser({ status: 'blocked' });
     const { JOBS } = await import('@zornavo/shared');
     await api.producer.add(JOBS.legalChangeNotify, { versionId: v.id, afterUserId: null });
-    const n = await waitFor<any>(() => prisma.notification.findFirst({ where: { userId: active.id, titleKey: 'notifications.legal_update' } }), 'legal notification');
+    const n = await waitFor<any>(
+      () =>
+        prisma.notification.findFirst({
+          where: { userId: active.id, titleKey: 'notifications.legal_update' },
+        }),
+      'legal notification',
+    );
     expect(n.type).toBe('system');
     expect(n.params).toMatchObject({ document: 'Тестовые условия', version: 2 });
-    await waitFor(() => prisma.notificationDelivery.findFirst({ where: { notificationId: n.id, channel: 'email', status: 'sent' } }), 'legal email');
+    await waitFor(
+      () =>
+        prisma.notificationDelivery.findFirst({
+          where: { notificationId: n.id, channel: 'email', status: 'sent' },
+        }),
+      'legal email',
+    );
     const mail = qp(mailsTo(email)[0].data);
     expect(mail).toContain('Тестовые условия');
-    expect(await prisma.notification.count({ where: { userId: blocked.id, titleKey: 'notifications.legal_update' } })).toBe(0);
+    expect(
+      await prisma.notification.count({
+        where: { userId: blocked.id, titleKey: 'notifications.legal_update' },
+      }),
+    ).toBe(0);
     // Qayta yuborilsa (boshqa jobId) dublikat bildirishnoma yo'q (dedupeKey).
-    await api.producer.add(JOBS.legalChangeNotify, { versionId: v.id, afterUserId: null }, { jobId: `legal-notify-${v.id}-again` });
-    await waitFor(async () => (await api.producer.getJob('notifications', `legal-notify-${v.id}-again`))?.finishedOn, 'second run');
-    expect(await prisma.notification.count({ where: { userId: active.id, titleKey: 'notifications.legal_update' } })).toBe(1);
+    await api.producer.add(
+      JOBS.legalChangeNotify,
+      { versionId: v.id, afterUserId: null },
+      { jobId: `legal-notify-${v.id}-again` },
+    );
+    await waitFor(
+      async () =>
+        (await api.producer.getJob('notifications', `legal-notify-${v.id}-again`))?.finishedOn,
+      'second run',
+    );
+    expect(
+      await prisma.notification.count({
+        where: { userId: active.id, titleKey: 'notifications.legal_update' },
+      }),
+    ).toBe(1);
   });
 
   it('mail/<template>: MailerService (MAIL_TRANSPORT=queue) → SMTP, 4 tilda shablon, havola faqat sayt originida', async () => {
     const to = `m-${randomUUID().slice(0, 8)}@example.com`;
-    await api.mailer.send({ to, template: 'email_verify', locale: 'uz-Cyrl', params: { link: 'https://zornavo.test/verify-email?token=abc%3Cx', ttlHours: 24 } });
+    await api.mailer.send({
+      to,
+      template: 'email_verify',
+      locale: 'uz-Cyrl',
+      params: { link: 'https://zornavo.test/verify-email?token=abc%3Cx', ttlHours: 24 },
+    });
     const mail = await waitFor(async () => mailsTo(to)[0], 'verify mail');
     expect(mail.data).toMatch(/Subject: =\?UTF-8\?/); // kirill sarlavha (MIME-encoded)
     expect(qp(mail.data)).toContain('href="https://zornavo.test/verify-email?token=abc%3Cx"');
@@ -177,8 +331,17 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
 
     // Begona domendagi havola — qaytarib bo'lmaydigan xato (DLQ), xat yuborilmaydi.
     const evil = `e-${randomUUID().slice(0, 8)}@example.com`;
-    await api.mailer.send({ to: evil, template: 'password_reset', locale: 'en', params: { link: 'https://evil.example/reset?token=x', ttlMinutes: 30 } });
-    await waitFor(async () => (await api.producer.queue('mail').getJobs(['failed'])).find((j: any) => j.data.to === evil), 'failed foreign-link mail');
+    await api.mailer.send({
+      to: evil,
+      template: 'password_reset',
+      locale: 'en',
+      params: { link: 'https://evil.example/reset?token=x', ttlMinutes: 30 },
+    });
+    await waitFor(
+      async () =>
+        (await api.producer.queue('mail').getJobs(['failed'])).find((j: any) => j.data.to === evil),
+      'failed foreign-link mail',
+    );
     expect(mailsTo(evil)).toHaveLength(0);
   });
 
@@ -186,7 +349,14 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     const user = await newUser({ displayName: 'Exporter Q' });
     const req = await prisma.dataRequest.create({ data: { userId: user.id, type: 'export' } });
     const now = new Date().toISOString();
-    await api.listener.privacy({ version: 1, requestId: req.id, userId: user.id, type: 'export', notBefore: now, requestedAt: now });
+    await api.listener.privacy({
+      version: 1,
+      requestId: req.id,
+      userId: user.id,
+      type: 'export',
+      notBefore: now,
+      requestedAt: now,
+    });
     expect((await api.producer.getJob('privacy', `privacy-${req.id}`))?.name).toBe('export');
     const done = await waitFor(async () => {
       const r = await prisma.dataRequest.findUnique({ where: { id: req.id } });
@@ -196,12 +366,23 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     const zip = s3.get(B.private, `exports/${user.id}/${req.id}.zip`);
     expect(zip?.contentType).toBe('application/zip');
     expect(zip!.body.readUInt32LE(0)).toBe(0x04034b50);
-    const n = await prisma.notification.findMany({ where: { userId: user.id, titleKey: 'notifications.data_export_ready' } });
+    const n = await prisma.notification.findMany({
+      where: { userId: user.id, titleKey: 'notifications.data_export_ready' },
+    });
     expect(n).toHaveLength(1);
 
     // O'chirish — notBefore gacha kechiktirilgan (delayed), bekor qilinsa olib tashlanadi.
-    const del = await prisma.dataRequest.create({ data: { userId: user.id, type: 'delete', expiresAt: new Date(Date.now() + 7 * 86400_000) } });
-    await api.listener.privacy({ version: 1, requestId: del.id, userId: user.id, type: 'delete', notBefore: del.expiresAt.toISOString(), requestedAt: now });
+    const del = await prisma.dataRequest.create({
+      data: { userId: user.id, type: 'delete', expiresAt: new Date(Date.now() + 7 * 86400_000) },
+    });
+    await api.listener.privacy({
+      version: 1,
+      requestId: del.id,
+      userId: user.id,
+      type: 'delete',
+      notBefore: del.expiresAt.toISOString(),
+      requestedAt: now,
+    });
     const dj = await api.producer.getJob('privacy', `privacy-${del.id}`);
     expect(dj?.name).toBe('delete');
     expect(await dj.getState()).toBe('delayed');
@@ -216,25 +397,42 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     // Oldingi testlar ham indeks vazifalarini qo'yadi — aynan shu ikki chaqiruvni kutamiz.
     await waitFor(
       async () =>
-        (searchCalls.some((c) => c.op === 'upsert' && c.entity === 'track' && JSON.stringify(c.ids) === JSON.stringify(ids)) &&
-          searchCalls.some((c) => c.op === 'delete' && c.entity === 'artist' && c.ids?.[0] === ids[0])) ||
+        (searchCalls.some(
+          (c) =>
+            c.op === 'upsert' &&
+            c.entity === 'track' &&
+            JSON.stringify(c.ids) === JSON.stringify(ids),
+        ) &&
+          searchCalls.some(
+            (c) => c.op === 'delete' && c.entity === 'artist' && c.ids?.[0] === ids[0],
+          )) ||
         null,
       'search calls',
     );
-    expect(searchCalls).toEqual(expect.arrayContaining([
-      expect.objectContaining({ op: 'upsert', entity: 'track', ids }),
-      expect.objectContaining({ op: 'delete', entity: 'artist', ids: [ids[0]] }),
-    ]));
+    expect(searchCalls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ op: 'upsert', entity: 'track', ids }),
+        expect.objectContaining({ op: 'delete', entity: 'artist', ids: [ids[0]] }),
+      ]),
+    );
   });
 
   it('billing/billing.sweep: QueueProducer → worker → API BillingJobsService (davri tugagan obuna yopiladi)', async () => {
     const user = await newUser();
     const code = `q${randomUUID().slice(0, 8)}`;
-    const plan = await prisma.plan.create({ data: { code, nameI18n: { 'uz-Latn': code }, features: {} } });
+    const plan = await prisma.plan.create({
+      data: { code, nameI18n: { 'uz-Latn': code }, features: {} },
+    });
     const sub = await prisma.subscription.create({
       data: {
-        userId: user.id, planId: plan.id, status: 'active', provider: 'payme', cancelAtPeriodEnd: true, autoRenew: false,
-        currentPeriodStart: new Date(Date.now() - 31 * 86400_000), currentPeriodEnd: new Date(Date.now() - 3600_000),
+        userId: user.id,
+        planId: plan.id,
+        status: 'active',
+        provider: 'payme',
+        cancelAtPeriodEnd: true,
+        autoRenew: false,
+        currentPeriodStart: new Date(Date.now() - 31 * 86400_000),
+        currentPeriodEnd: new Date(Date.now() - 3600_000),
       },
     });
     // Billing faqat pullik rejimda ishlaydi (settings: all_free_mode — standart true).
@@ -254,29 +452,90 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     const user = await newUser({ email, emailVerifiedAt: new Date() });
     const ticketId = randomUUID();
     await api.jobs.notify({ kind: 'support.replied', ticketId, userId: user.id });
-    const n = await waitFor<any>(() => prisma.notification.findFirst({ where: { userId: user.id, titleKey: 'notifications.support_reply' } }), 'support notification');
+    const n = await waitFor<any>(
+      () =>
+        prisma.notification.findFirst({
+          where: { userId: user.id, titleKey: 'notifications.support_reply' },
+        }),
+      'support notification',
+    );
     expect(n.data).toMatchObject({ route: `/support/${ticketId}`, ticketId });
-    await waitFor(() => prisma.notificationDelivery.findFirst({ where: { notificationId: n.id, channel: 'email', status: 'sent' } }), 'support email');
+    await waitFor(
+      () =>
+        prisma.notificationDelivery.findFirst({
+          where: { notificationId: n.id, channel: 'email', status: 'sent' },
+        }),
+      'support email',
+    );
     expect(qp(mailsTo(email)[0].data)).toContain(`https://zornavo.test/support/${ticketId}`);
 
     // support.replied messageId bilan: bir xabar uchun ikki marta qo'yilsa (takror/qayta urinish) — bitta bildirishnoma,
     // boshqa xabar — yangi bildirishnoma.
     const messageId = randomUUID();
     await api.jobs.notify({ kind: 'support.replied', ticketId, userId: user.id, messageId });
-    await api.producer.add('support.replied', { kind: 'support.replied', ticketId, userId: user.id, messageId }, { jobId: `support-replied-retry-${messageId}` });
-    await waitFor(async () => ((await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.support_reply' } })) >= 2 ? true : null), 'support notification #2');
+    await api.producer.add(
+      'support.replied',
+      { kind: 'support.replied', ticketId, userId: user.id, messageId },
+      { jobId: `support-replied-retry-${messageId}` },
+    );
+    await waitFor(
+      async () =>
+        (await prisma.notification.count({
+          where: { userId: user.id, titleKey: 'notifications.support_reply' },
+        })) >= 2
+          ? true
+          : null,
+      'support notification #2',
+    );
     await new Promise((r) => setTimeout(r, 1500));
-    expect(await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.support_reply' } })).toBe(2);
-    await api.jobs.notify({ kind: 'support.replied', ticketId, userId: user.id, messageId: randomUUID() });
-    await waitFor(async () => ((await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.support_reply' } })) >= 3 ? true : null), 'support notification #3');
+    expect(
+      await prisma.notification.count({
+        where: { userId: user.id, titleKey: 'notifications.support_reply' },
+      }),
+    ).toBe(2);
+    await api.jobs.notify({
+      kind: 'support.replied',
+      ticketId,
+      userId: user.id,
+      messageId: randomUUID(),
+    });
+    await waitFor(
+      async () =>
+        (await prisma.notification.count({
+          where: { userId: user.id, titleKey: 'notifications.support_reply' },
+        })) >= 3
+          ? true
+          : null,
+      'support notification #3',
+    );
 
     // Deterministik jobId'li hodisa takrorlansa (masalan, admin qayta bosdi) — bitta bildirishnoma.
     const applicationId = randomUUID();
-    await api.jobs.notify({ kind: 'partner.application_decided', applicationId, userId: user.id, approved: true });
-    await waitFor(() => prisma.notification.findFirst({ where: { userId: user.id, titleKey: 'notifications.partner_application_approved' } }), 'partner notification');
-    await api.jobs.notify({ kind: 'partner.application_decided', applicationId, userId: user.id, approved: true });
+    await api.jobs.notify({
+      kind: 'partner.application_decided',
+      applicationId,
+      userId: user.id,
+      approved: true,
+    });
+    await waitFor(
+      () =>
+        prisma.notification.findFirst({
+          where: { userId: user.id, titleKey: 'notifications.partner_application_approved' },
+        }),
+      'partner notification',
+    );
+    await api.jobs.notify({
+      kind: 'partner.application_decided',
+      applicationId,
+      userId: user.id,
+      approved: true,
+    });
     await new Promise((r) => setTimeout(r, 1500));
-    expect(await prisma.notification.count({ where: { userId: user.id, titleKey: 'notifications.partner_application_approved' } })).toBe(1);
+    expect(
+      await prisma.notification.count({
+        where: { userId: user.id, titleKey: 'notifications.partner_application_approved' },
+      }),
+    ).toBe(1);
   });
 
   it('documents/contract-pdf: StudioQueueService.documents → worker → PDF (S3) + contract_signatures.pdf_*', async () => {
@@ -284,10 +543,35 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     const user = await newUser({ displayName: 'Imzo Q' });
     const body = '# Shartnoma\n\nMatn.';
     const sha = createHash('sha256').update(body).digest('hex');
-    const tpl = await prisma.contractTemplate.create({ data: { code: `q_${randomUUID().slice(0, 8)}`, audience: 'artist', titleI18n: { 'uz-Latn': 'Shartnoma' } } });
-    const ver = await prisma.contractVersion.create({ data: { templateId: tpl.id, version: 1, texts: { create: [{ locale: 'uz-Latn', body, sha256: sha }] } } });
-    const sig = await prisma.contractSignature.create({ data: { versionId: ver.id, signerUserId: user.id, method: 'checkbox', locale: 'uz-Latn', textSha256: sha, ip: '203.0.113.9', userAgent: 'jest' } });
-    await api.studio.documents({ type: 'contract-pdf', signatureId: sig.id }, `contract-pdf-${sig.id}`);
+    const tpl = await prisma.contractTemplate.create({
+      data: {
+        code: `q_${randomUUID().slice(0, 8)}`,
+        audience: 'artist',
+        titleI18n: { 'uz-Latn': 'Shartnoma' },
+      },
+    });
+    const ver = await prisma.contractVersion.create({
+      data: {
+        templateId: tpl.id,
+        version: 1,
+        texts: { create: [{ locale: 'uz-Latn', body, sha256: sha }] },
+      },
+    });
+    const sig = await prisma.contractSignature.create({
+      data: {
+        versionId: ver.id,
+        signerUserId: user.id,
+        method: 'checkbox',
+        locale: 'uz-Latn',
+        textSha256: sha,
+        ip: '203.0.113.9',
+        userAgent: 'jest',
+      },
+    });
+    await api.studio.documents(
+      { type: 'contract-pdf', signatureId: sig.id },
+      `contract-pdf-${sig.id}`,
+    );
     const row = await waitFor(async () => {
       const r = await prisma.contractSignature.findUnique({ where: { id: sig.id } });
       return r.pdfStorageKey ? r : null;

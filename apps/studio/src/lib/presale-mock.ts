@@ -1,7 +1,14 @@
 /**
  * "Erta tinglash" studio mock qatlami (faqat dev/demo build). Holat xotirada; sahifa yangilanganda tiklanadi.
  */
-import type { PresaleLabelDecision, PresalePublicConfig, PresaleSalesDashboard, PresaleStudioView, PresaleUpdate, PresaleUpsert } from '@zornavo/shared';
+import type {
+  PresaleLabelDecision,
+  PresalePublicConfig,
+  PresaleSalesDashboard,
+  PresaleStudioView,
+  PresaleUpdate,
+  PresaleUpsert,
+} from '@zornavo/shared';
 import { mockDelay, mockError } from '@zornavo/panel-ui';
 import { CATALOG, LABEL, LABEL_SHARQ, mid } from './mock-data';
 import type { StudioPresaleApi } from './presale-api';
@@ -39,7 +46,8 @@ function view(n: number, albumN: number, patch: Partial<PresaleStudioView>): Pre
     status: 'draft',
     rightsWarrantyAccepted: true,
     labelApproval: r.labelId ? 'approved' : 'not_required',
-    labelName: r.labelId === LABEL.id ? LABEL.name : r.labelId === LABEL_SHARQ.id ? LABEL_SHARQ.name : null,
+    labelName:
+      r.labelId === LABEL.id ? LABEL.name : r.labelId === LABEL_SHARQ.id ? LABEL_SHARQ.name : null,
     rejectionReason: null,
     cancelReason: null,
     previewReady: true,
@@ -56,8 +64,23 @@ let presales: PresaleStudioView[] | null = null;
 function store(): PresaleStudioView[] {
   presales ??= [
     view(1, 3, { status: 'live', priceUzs: 15_000, premiereAt: at(7 * day + 5 * 3_600_000) }),
-    view(2, 4, { status: 'pending_review', labelApproval: 'pending', priceUzs: 12_000, startsAt: at(day), premiereAt: at(10 * day), previewReady: false, decidedAt: null }),
-    view(3, 10, { status: 'pending_review', labelApproval: 'pending', priceUzs: 20_000, startsAt: at(2 * day), premiereAt: at(14 * day), decidedAt: null }),
+    view(2, 4, {
+      status: 'pending_review',
+      labelApproval: 'pending',
+      priceUzs: 12_000,
+      startsAt: at(day),
+      premiereAt: at(10 * day),
+      previewReady: false,
+      decidedAt: null,
+    }),
+    view(3, 10, {
+      status: 'pending_review',
+      labelApproval: 'pending',
+      priceUzs: 20_000,
+      startsAt: at(2 * day),
+      premiereAt: at(14 * day),
+      decidedAt: null,
+    }),
   ];
   return presales;
 }
@@ -82,7 +105,13 @@ const DASHBOARD = (p: PresaleStudioView): PresaleSalesDashboard => {
     previewListeners: sales ? 9_840 : 0,
     conversion: sales ? sales / 9_840 : null,
     reminderSubscribers: sales ? 2_310 : 0,
-    payout: { heldUzs: gross - commission - storeFee, availableUzs: 0, paidUzs: 0, holdDays: 14, nextReleaseAt: sales ? at(21 * day) : null },
+    payout: {
+      heldUzs: gross - commission - storeFee,
+      availableUzs: 0,
+      paidUzs: 0,
+      holdDays: 14,
+      nextReleaseAt: sales ? at(21 * day) : null,
+    },
     byProvider: sales
       ? [
           { provider: 'click', count: 512, grossUzs: 512 * p.priceUzs },
@@ -99,7 +128,11 @@ const DASHBOARD = (p: PresaleStudioView): PresaleSalesDashboard => {
           { supporterNumber: 23, displayName: 'M.', amountUzs: 30_000 },
         ]
       : [],
-    daily: Array.from({ length: sales ? 6 : 0 }, (_, i) => ({ date: new Date(Date.now() - (5 - i) * day).toISOString().slice(0, 10), count: [412, 268, 191, 143, 156, 117][i]!, grossUzs: [412, 268, 191, 143, 156, 117][i]! * p.priceUzs })),
+    daily: Array.from({ length: sales ? 6 : 0 }, (_, i) => ({
+      date: new Date(Date.now() - (5 - i) * day).toISOString().slice(0, 10),
+      count: [412, 268, 191, 143, 156, 117][i]!,
+      grossUzs: [412, 268, 191, 143, 156, 117][i]! * p.priceUzs,
+    })),
   };
 };
 
@@ -114,7 +147,8 @@ export function mockPresaleApi(): StudioPresaleApi {
     config: () => mockDelay(CONFIG),
     byAlbum: (albumId) => mockDelay(store().find((p) => p.albumId === albumId) ?? null),
     create: (body: PresaleUpsert) => {
-      if (store().some((p) => p.albumId === body.albumId)) return mockError(409, 'PRESALE_EXISTS', 'exists');
+      if (store().some((p) => p.albumId === body.albumId))
+        return mockError(409, 'PRESALE_EXISTS', 'exists');
       const r = CATALOG.find((x) => x.id === body.albumId);
       if (!r) return mockError(404, 'NOT_FOUND', 'not found');
       const p = view(store().length + 1, Number(r.id.slice(-3)), {
@@ -138,22 +172,53 @@ export function mockPresaleApi(): StudioPresaleApi {
       const p = find(id);
       if (!p) return mockError(404, 'PRESALE_NOT_FOUND', 'not found');
       if (!p.editable) return mockError(409, 'PRESALE_NOT_EDITABLE', 'not editable');
-      return patch(id, { ...body, previewTrackId: body.previewTrackId ?? p.previewTrackId, rightsWarrantyAccepted: body.rightsWarrantyAccepted ?? p.rightsWarrantyAccepted });
+      return patch(id, {
+        ...body,
+        previewTrackId: body.previewTrackId ?? p.previewTrackId,
+        rightsWarrantyAccepted: body.rightsWarrantyAccepted ?? p.rightsWarrantyAccepted,
+      });
     },
     submit: (id) => {
       const p = find(id);
       if (!p) return mockError(404, 'PRESALE_NOT_FOUND', 'not found');
       if (!p.rightsWarrantyAccepted) return mockError(400, 'PRESALE_RIGHTS_REQUIRED', 'rights');
-      return patch(id, { status: 'pending_review', editable: false, submittedAt: new Date().toISOString(), rejectionReason: null });
+      return patch(id, {
+        status: 'pending_review',
+        editable: false,
+        submittedAt: new Date().toISOString(),
+        rejectionReason: null,
+      });
     },
-    cancel: (id, reason) => patch(id, { status: 'cancelled', cancelReason: reason, editable: false }),
+    cancel: (id, reason) =>
+      patch(id, { status: 'cancelled', cancelReason: reason, editable: false }),
     dashboard: (id) => {
       const p = find(id);
       return p ? mockDelay(DASHBOARD(p)) : mockError(404, 'PRESALE_NOT_FOUND', 'not found');
     },
     // Artist kabineti: faqat o'z relizlari (mock — Nurafshon); leybl navbati — leybl relizlari.
-    artistList: () => mockDelay(store().filter((p) => p.artistName === 'Nurafshon').map((p) => ({ ...p }))),
-    labelList: () => mockDelay(store().filter((p) => p.labelName).map((p) => ({ ...p }))),
-    labelDecide: (id, body: PresaleLabelDecision) => patch(id, body.decision === 'approve' ? { labelApproval: 'approved' } : { labelApproval: 'rejected', status: 'rejected', editable: true, rejectionReason: body.reason ?? null }),
+    artistList: () =>
+      mockDelay(
+        store()
+          .filter((p) => p.artistName === 'Nurafshon')
+          .map((p) => ({ ...p })),
+      ),
+    labelList: () =>
+      mockDelay(
+        store()
+          .filter((p) => p.labelName)
+          .map((p) => ({ ...p })),
+      ),
+    labelDecide: (id, body: PresaleLabelDecision) =>
+      patch(
+        id,
+        body.decision === 'approve'
+          ? { labelApproval: 'approved' }
+          : {
+              labelApproval: 'rejected',
+              status: 'rejected',
+              editable: true,
+              rejectionReason: body.reason ?? null,
+            },
+      ),
   };
 }

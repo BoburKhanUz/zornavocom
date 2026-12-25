@@ -47,7 +47,15 @@ export class PresaleAccessService {
         releaseTracks: {
           select: {
             album: {
-              select: { id: true, status: true, releaseAt: true, ownerArtistId: true, ownerLabelId: true, deletedAt: true, presale: { select: { id: true, status: true, premiereAt: true } } },
+              select: {
+                id: true,
+                status: true,
+                releaseAt: true,
+                ownerArtistId: true,
+                ownerLabelId: true,
+                deletedAt: true,
+                presale: { select: { id: true, status: true, premiereAt: true } },
+              },
             },
           },
         },
@@ -65,8 +73,22 @@ export class PresaleAccessService {
       releaseAt,
       earlyAccessAt: t.earlyAccessAt,
       presale: presaleAlbum?.presale ? { ...presaleAlbum.presale, albumId: presaleAlbum.id } : null,
-      artistIds: [...new Set([t.ownerArtistId, ...t.artists.map((a) => a.artistId), ...albums.map((a) => a.ownerArtistId)].filter((x): x is string => Boolean(x)))],
-      labelIds: [...new Set([t.ownerLabelId, ...albums.map((a) => a.ownerLabelId)].filter((x): x is string => Boolean(x)))],
+      artistIds: [
+        ...new Set(
+          [
+            t.ownerArtistId,
+            ...t.artists.map((a) => a.artistId),
+            ...albums.map((a) => a.ownerArtistId),
+          ].filter((x): x is string => Boolean(x)),
+        ),
+      ],
+      labelIds: [
+        ...new Set(
+          [t.ownerLabelId, ...albums.map((a) => a.ownerLabelId)].filter((x): x is string =>
+            Boolean(x),
+          ),
+        ),
+      ],
     };
   }
 
@@ -78,21 +100,38 @@ export class PresaleAccessService {
   async isTeam(userId: string, artistIds: string[], labelIds: string[]): Promise<boolean> {
     if (!artistIds.length && !labelIds.length) return false;
     const [a, l] = await Promise.all([
-      artistIds.length ? this.prisma.artistMember.count({ where: { userId, artistId: { in: artistIds } } }) : 0,
-      labelIds.length ? this.prisma.labelMember.count({ where: { userId, labelId: { in: labelIds } } }) : 0,
+      artistIds.length
+        ? this.prisma.artistMember.count({ where: { userId, artistId: { in: artistIds } } })
+        : 0,
+      labelIds.length
+        ? this.prisma.labelMember.count({ where: { userId, labelId: { in: labelIds } } })
+        : 0,
     ]);
     return a + l > 0;
   }
 
   async hasPurchase(userId: string, presaleId: string): Promise<boolean> {
-    return (await this.prisma.presalePurchase.count({ where: { presaleId, userId, status: 'paid' } })) > 0;
+    return (
+      (await this.prisma.presalePurchase.count({ where: { presaleId, userId, status: 'paid' } })) >
+      0
+    );
   }
 
   /** Foydalanuvchi trekni hozir tinglay oladimi va nima sababdan. */
-  async access(userId: string | null, gate: TrackGate, premium: boolean, now = new Date()): Promise<EarlyAccessReason | null> {
+  async access(
+    userId: string | null,
+    gate: TrackGate,
+    premium: boolean,
+    now = new Date(),
+  ): Promise<EarlyAccessReason | null> {
     if (gate.released) return 'released';
     if (!userId) return null;
-    if (gate.presale && gate.presale.status !== 'cancelled' && (await this.hasPurchase(userId, gate.presale.id))) return 'presale_buyer';
+    if (
+      gate.presale &&
+      gate.presale.status !== 'cancelled' &&
+      (await this.hasPurchase(userId, gate.presale.id))
+    )
+      return 'presale_buyer';
     if (premium && gate.earlyAccessAt && gate.earlyAccessAt <= now) return 'premium_early_access';
     if (await this.isTeam(userId, gate.artistIds, gate.labelIds)) return 'team';
     return null;

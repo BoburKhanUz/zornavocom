@@ -20,12 +20,18 @@ export class ListenerQueuesService {
   /** O'chirish — `notBefore` gacha kechiktiriladi (foydalanuvchi shu muddatda bekor qila oladi). */
   async privacy(job: PrivacyJob): Promise<void> {
     const delay = Math.max(0, new Date(job.notBefore).getTime() - Date.now());
-    await this.producer.add(job.type === 'export' ? JOBS.privacyExport : JOBS.privacyDelete, job, { delay });
+    await this.producer.add(job.type === 'export' ? JOBS.privacyExport : JOBS.privacyDelete, job, {
+      delay,
+    });
   }
 
   /** Bekor qilingan o'chirish so'rovi: kechiktirilgan job olib tashlanadi (worker baribir statusni tekshiradi). */
   async cancelPrivacy(requestId: string): Promise<void> {
     const job = await this.producer.getJob(QUEUES.privacy, `privacy-${requestId}`);
-    await job?.remove().catch((err: unknown) => this.logger.warn({ err, requestId }, 'privacy job olib tashlanmadi'));
+    await job
+      ?.remove()
+      .catch((err: unknown) =>
+        this.logger.warn({ err, requestId }, 'privacy job olib tashlanmadi'),
+      );
   }
 }

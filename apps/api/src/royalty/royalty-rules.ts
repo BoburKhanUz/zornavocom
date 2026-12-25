@@ -34,7 +34,11 @@ export interface PeriodState {
 /**
  * Hodisa qaysi davr hisobiga kiradi. Davr ro'yxatida yo'q oy — hali ochilmagan (ochiq deb hisoblanadi).
  */
-export function attributePlay(occurredAt: Date, receivedAt: Date, periods: PeriodState[]): { month: string; late: boolean } {
+export function attributePlay(
+  occurredAt: Date,
+  receivedAt: Date,
+  periods: PeriodState[],
+): { month: string; late: boolean } {
   const own = tashkentMonth(occurredAt);
   const byMonth = new Map(periods.map((p) => [p.month, p]));
   const closedBefore = (m: string) => {
@@ -80,7 +84,9 @@ export function invalidSplitTracks(splits: SplitWindow[], from: Date, to: Date):
       if (s.validTo && s.validTo > from && s.validTo < to) points.add(s.validTo.getTime());
     }
     for (const p of points) {
-      const active = list.filter((s) => s.validFrom.getTime() <= p && (!s.validTo || s.validTo.getTime() > p));
+      const active = list.filter(
+        (s) => s.validFrom.getTime() <= p && (!s.validTo || s.validTo.getTime() > p),
+      );
       const sum = active.reduce((acc, s) => acc + s.shareBps, 0);
       // Bu nuqtada split yo'q bo'lsa — snapshot egasiga; qisman bo'lsa — xato.
       if (active.length && sum !== 10_000) {
@@ -96,7 +102,10 @@ export function invalidSplitTracks(splits: SplitWindow[], from: Date, to: Date):
  * Pro-rata taqsimot (butun sonli, yaxlitlash qoldig'i alohida): amount_i = floor(pool × plays_i / total).
  * Held tinglashlar maxrajga kiradi (summasi escrow'ga), excluded kirmaydi — chaqiruvchi tayyorlab beradi.
  */
-export function proRata(poolMinor: bigint, plays: Map<string, bigint>): { amounts: Map<string, bigint>; remainder: bigint } {
+export function proRata(
+  poolMinor: bigint,
+  plays: Map<string, bigint>,
+): { amounts: Map<string, bigint>; remainder: bigint } {
   const total = [...plays.values()].reduce((a, b) => a + b, 0n);
   const amounts = new Map<string, bigint>();
   if (total === 0n) return { amounts, remainder: poolMinor };
@@ -128,10 +137,22 @@ export interface PlayWindow {
  *   occurred_at ∈ X, received_at > max(closedAt(X..target−1)) va ≤ target.closedAt.
  * Qabul oynasi 14 kun bo'lgani uchun 3 oylik lookback yetarli.
  */
-export function playWindowsFor(target: string, periods: PeriodState[], lookbackMonths = 3): PlayWindow[] {
+export function playWindowsFor(
+  target: string,
+  periods: PeriodState[],
+  lookbackMonths = 3,
+): PlayWindow[] {
   const byMonth = new Map(periods.map((p) => [p.month, p]));
   const targetClosed = byMonth.get(target)?.closedAt ?? null;
-  const out: PlayWindow[] = [{ month: target, ...tashkentMonthRange(target), receivedAfter: null, receivedAtOrBefore: targetClosed, late: false }];
+  const out: PlayWindow[] = [
+    {
+      month: target,
+      ...tashkentMonthRange(target),
+      receivedAfter: null,
+      receivedAtOrBefore: targetClosed,
+      late: false,
+    },
+  ];
   for (let back = 1; back <= lookbackMonths; back++) {
     let x = target;
     for (let i = 0; i < back; i++) x = prevMonth(x);
@@ -148,7 +169,13 @@ export function playWindowsFor(target: string, periods: PeriodState[], lookbackM
     }
     if (!ok || !maxClosed) continue;
     if (targetClosed && targetClosed <= maxClosed) continue;
-    out.push({ month: x, ...tashkentMonthRange(x), receivedAfter: maxClosed, receivedAtOrBefore: targetClosed, late: true });
+    out.push({
+      month: x,
+      ...tashkentMonthRange(x),
+      receivedAfter: maxClosed,
+      receivedAtOrBefore: targetClosed,
+      late: true,
+    });
   }
   return out;
 }

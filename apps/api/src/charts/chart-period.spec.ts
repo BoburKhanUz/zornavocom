@@ -1,4 +1,10 @@
-import { isoDate, lastCompletePeriod, parseIsoDate, periodContaining, previousPeriod } from './chart-period';
+import {
+  isoDate,
+  lastCompletePeriod,
+  parseIsoDate,
+  periodContaining,
+  previousPeriod,
+} from './chart-period';
 
 describe('chart davrlari', () => {
   const d = parseIsoDate('2026-12-23'); // chorshanba
@@ -11,7 +17,7 @@ describe('chart davrlari', () => {
     expect([isoDate(m.start), isoDate(m.end)]).toEqual(['2026-12-01', '2026-12-31']);
   });
 
-  it('oxirgi to\'liq davr', () => {
+  it("oxirgi to'liq davr", () => {
     const now = new Date('2026-12-23T10:00:00Z');
     expect(isoDate(lastCompletePeriod('daily', now).start)).toBe('2026-12-22');
     expect(isoDate(lastCompletePeriod('weekly', now).start)).toBe('2026-12-14');
@@ -19,7 +25,7 @@ describe('chart davrlari', () => {
     expect(isoDate(lastCompletePeriod('monthly', now).end)).toBe('2026-11-30');
   });
 
-  it('oldingi davr va noto\'g\'ri sana', () => {
+  it("oldingi davr va noto'g'ri sana", () => {
     expect(isoDate(previousPeriod('weekly', parseIsoDate('2026-12-21')).start)).toBe('2026-12-14');
     expect(isoDate(previousPeriod('monthly', parseIsoDate('2026-03-01')).start)).toBe('2026-02-01');
     expect(() => parseIsoDate('2026-02-30')).toThrow();

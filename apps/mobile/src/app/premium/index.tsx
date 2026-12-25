@@ -34,16 +34,25 @@ export default function PremiumScreen() {
   const publicSettings = usePublicSettings();
   const { t: lt } = useTranslation('listener');
   const premiumKbps = qualityKbps(publicSettings.premium_max_quality);
-  const quality = premiumKbps === null ? { key: 'paywall.features.qualityLossless', params: {} } : { key: 'paywall.features.quality', params: { kbps: premiumKbps } };
+  const quality =
+    premiumKbps === null
+      ? { key: 'paywall.features.qualityLossless', params: {} }
+      : { key: 'paywall.features.quality', params: { kbps: premiumKbps } };
   const errorText = useBillingError();
   const status = useAuth((s) => s.status);
   const plans = useQuery({ queryKey: ['billing', 'plans'], queryFn: () => billingApi().plans() });
-  const me = useQuery({ queryKey: ['billing', 'me'], queryFn: () => billingApi().me(), enabled: status === 'authed' });
+  const me = useQuery({
+    queryKey: ['billing', 'me'],
+    queryFn: () => billingApi().me(),
+    enabled: status === 'authed',
+  });
   const [period, setPeriod] = useState<'month' | 'year'>('month');
   const [planCode, setPlanCode] = useState('individual');
   const [provider, setProvider] = useState<CheckoutProvider>('payme');
   const [promo, setPromo] = useState('');
-  const [promoResult, setPromoResult] = useState<(PromoValidateResponse & { code: string; priceId: string }) | null>(null);
+  const [promoResult, setPromoResult] = useState<
+    (PromoValidateResponse & { code: string; priceId: string }) | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const idem = useRef<{ sig: string; key: string } | null>(null);
   const pendingPayment = useRef<string | null>(null);
@@ -68,7 +77,10 @@ export default function PremiumScreen() {
 
   const promoCode = promo.trim().toUpperCase();
   // Natija faqat shu kod va shu narx uchun amal qiladi (tarif o'zgarsa qayta tekshiriladi).
-  const promoApplied = promoResult && promoResult.code === promoCode && promoResult.priceId === selected?.price.id ? promoResult : null;
+  const promoApplied =
+    promoResult && promoResult.code === promoCode && promoResult.priceId === selected?.price.id
+      ? promoResult
+      : null;
   const validatePromo = useMutation({
     mutationFn: () => billingApi().validatePromo(promoCode, selected!.price.id),
     onSuccess: (r) => setPromoResult({ ...r, code: promoCode, priceId: selected!.price.id }),
@@ -81,17 +93,32 @@ export default function PremiumScreen() {
   };
 
   const freeMode = plans.data?.allFreeMode ?? false;
-  const hasPremium = me.data?.entitlement.source === 'subscription' || me.data?.entitlement.source === 'family';
-  const trialDays = selected && (status !== 'authed' || (me.data?.trialAvailable ?? true)) ? selected.price.trialDays : 0;
+  const hasPremium =
+    me.data?.entitlement.source === 'subscription' || me.data?.entitlement.source === 'family';
+  const trialDays =
+    selected && (status !== 'authed' || (me.data?.trialAvailable ?? true))
+      ? selected.price.trialDays
+      : 0;
 
-  const payAmount = promoApplied?.valid ? promoApplied.finalAmountMinor : (selected?.price.amountMinor ?? 0);
+  const payAmount = promoApplied?.valid
+    ? promoApplied.finalAmountMinor
+    : (selected?.price.amountMinor ?? 0);
 
   const checkout = useMutation({
     mutationFn: () => {
       // Bir xil tanlov uchun qayta urinish — bir xil Idempotency-Key (takroriy to'lov yaratilmaydi).
       // Tekshirilib yaroqsiz chiqqan kod yuborilmaydi; tekshirilmagan kodni server o'zi tekshiradi.
-      const sentPromo = promoApplied ? (promoApplied.valid ? promoApplied.code : undefined) : promoCode || undefined;
-      const input = { planPriceId: selected!.price.id, provider, promoCode: sentPromo, useTrial: trialDays > 0 };
+      const sentPromo = promoApplied
+        ? promoApplied.valid
+          ? promoApplied.code
+          : undefined
+        : promoCode || undefined;
+      const input = {
+        planPriceId: selected!.price.id,
+        provider,
+        promoCode: sentPromo,
+        useTrial: trialDays > 0,
+      };
       const sig = JSON.stringify(input);
       if (idem.current?.sig !== sig) idem.current = { sig, key: newIdempotencyKey() };
       return billingApi().checkout(input, idem.current.key);
@@ -111,7 +138,12 @@ export default function PremiumScreen() {
     checkout.mutate();
   };
 
-  if (plans.isError) return <BillingScreen title={t('paywall.title')}><ErrorState error={plans.error} onRetry={() => void plans.refetch()} /></BillingScreen>;
+  if (plans.isError)
+    return (
+      <BillingScreen title={t('paywall.title')}>
+        <ErrorState error={plans.error} onRetry={() => void plans.refetch()} />
+      </BillingScreen>
+    );
 
   return (
     <BillingScreen title={t('paywall.title')}>
@@ -125,7 +157,9 @@ export default function PremiumScreen() {
 
       {freeMode ? (
         <Panel style={styles.freeMode}>
-          <Text variant="subheading" color={colors.accent}>{t('paywall.freeModeTitle')}</Text>
+          <Text variant="subheading" color={colors.accent}>
+            {t('paywall.freeModeTitle')}
+          </Text>
           <Text variant="body">{t('paywall.freeModeText')}</Text>
           <Button title={t('paywall.freeModeCta')} onPress={() => router.replace('/')} />
         </Panel>
@@ -133,30 +167,56 @@ export default function PremiumScreen() {
       {hasPremium && !freeMode ? (
         <Panel>
           <Text variant="bodyStrong">{t('paywall.alreadyPremium')}</Text>
-          <Button kind="secondary" size="sm" title={t('paywall.manage')} onPress={() => router.push('/premium/subscription')} />
+          <Button
+            kind="secondary"
+            size="sm"
+            title={t('paywall.manage')}
+            onPress={() => router.push('/premium/subscription')}
+          />
         </Panel>
       ) : null}
 
       {!freeMode ? <TrialBanner /> : null}
       {!freeMode && status !== 'authed' && publicSettings.welcome_trial_days > 0 ? (
         <Panel style={styles.freeMode}>
-          <Text variant="subheading" color={colors.accent}>{lt('freeTierTrial.offer', { days: publicSettings.welcome_trial_days })}</Text>
+          <Text variant="subheading" color={colors.accent}>
+            {lt('freeTierTrial.offer', { days: publicSettings.welcome_trial_days })}
+          </Text>
           <Text variant="body">{lt('freeTierTrial.offerText')}</Text>
-          <Button title={lt('freeTierUpsell.ctaTrial', { days: publicSettings.welcome_trial_days })} onPress={() => router.push('/login')} />
+          <Button
+            title={lt('freeTierUpsell.ctaTrial', { days: publicSettings.welcome_trial_days })}
+            onPress={() => router.push('/login')}
+          />
         </Panel>
       ) : null}
 
-      <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t('paywall.periodLabel')}>
+      <View
+        style={styles.segment}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('paywall.periodLabel')}
+      >
         {(['month', 'year'] as const).map((p) => (
-          <PressableScale key={p} accessibilityRole="radio" accessibilityState={{ checked: period === p }} onPress={() => setPeriod(p)} style={[styles.segmentItem, period === p && styles.segmentActive]}>
+          <PressableScale
+            key={p}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: period === p }}
+            onPress={() => setPeriod(p)}
+            style={[styles.segmentItem, period === p && styles.segmentActive]}
+          >
             <Text variant="label" color={period === p ? colors.onAccent : colors.textSecondary}>
-              {p === 'month' ? t('paywall.monthly') : `${t('paywall.yearly')} · ${t('paywall.yearlySave')}`}
+              {p === 'month'
+                ? t('paywall.monthly')
+                : `${t('paywall.yearly')} · ${t('paywall.yearlySave')}`}
             </Text>
           </PressableScale>
         ))}
       </View>
 
-      <View accessibilityRole="radiogroup" accessibilityLabel={t('paywall.choose')} style={styles.plans}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('paywall.choose')}
+        style={styles.plans}
+      >
         {(plans.data?.plans ?? []).map((plan) => {
           const price = plan.prices.find((p) => p.period === period) ?? plan.prices[0]!;
           const active = selected?.plan.id === plan.id;
@@ -172,7 +232,11 @@ export default function PremiumScreen() {
             >
               <View style={styles.planHead}>
                 <Text variant="subheading">{t(`plans.${plan.code}`)}</Text>
-                <Icon name={active ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={active ? colors.accent : colors.textMuted} />
+                <Icon
+                  name={active ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={24}
+                  color={active ? colors.accent : colors.textMuted}
+                />
               </View>
               <Text variant="caption">{t('paywall.members', { count: plan.maxMembers })}</Text>
               <Text variant="title">
@@ -182,7 +246,11 @@ export default function PremiumScreen() {
                   {price.period === 'year' ? t('common.perYear') : t('common.perMonth')}
                 </Text>
               </Text>
-              {trialDays > 0 && !freeMode ? <Text variant="caption" color={colors.accent}>{t('paywall.trialBadge', { count: price.trialDays, days: price.trialDays })}</Text> : null}
+              {trialDays > 0 && !freeMode ? (
+                <Text variant="caption" color={colors.accent}>
+                  {t('paywall.trialBadge', { count: price.trialDays, days: price.trialDays })}
+                </Text>
+              ) : null}
             </PressableScale>
           );
         })}
@@ -193,7 +261,9 @@ export default function PremiumScreen() {
         {FEATURES.map(([k, icon]) => (
           <View key={k} style={styles.feature}>
             <Icon name={icon} size={20} color={colors.accent} />
-            <Text variant="body" style={styles.flex}>{k === 'quality' ? t(quality.key, quality.params) : t(`paywall.features.${k}`)}</Text>
+            <Text variant="body" style={styles.flex}>
+              {k === 'quality' ? t(quality.key, quality.params) : t(`paywall.features.${k}`)}
+            </Text>
           </View>
         ))}
       </Panel>
@@ -202,10 +272,23 @@ export default function PremiumScreen() {
 
       <Panel>
         <Text variant="label">{t('paywall.payWith')}</Text>
-        <View style={styles.providers} accessibilityRole="radiogroup" accessibilityLabel={t('paywall.payWith')}>
+        <View
+          style={styles.providers}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('paywall.payWith')}
+        >
           {(plans.data?.providers ?? []).map((p) => (
-            <PressableScale key={p} accessibilityRole="radio" accessibilityState={{ checked: provider === p, disabled: freeMode }} disabled={freeMode} onPress={() => setProvider(p)} style={[styles.provider, provider === p && styles.providerActive]}>
-              <Text variant="label" numberOfLines={1}>{t(`providers.${p}`)}</Text>
+            <PressableScale
+              key={p}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: provider === p, disabled: freeMode }}
+              disabled={freeMode}
+              onPress={() => setProvider(p)}
+              style={[styles.provider, provider === p && styles.providerActive]}
+            >
+              <Text variant="label" numberOfLines={1}>
+                {t(`providers.${p}`)}
+              </Text>
             </PressableScale>
           ))}
         </View>
@@ -223,20 +306,36 @@ export default function PremiumScreen() {
             accessibilityLabel={t('paywall.promoLabel')}
             style={[styles.input, styles.flex, noOutline]}
           />
-          <Button kind="secondary" size="sm" title={t('paywall.promoApply')} onPress={applyPromo} loading={validatePromo.isPending} disabled={freeMode || !promoCode || !selected} testID="promo-apply" />
+          <Button
+            kind="secondary"
+            size="sm"
+            title={t('paywall.promoApply')}
+            onPress={applyPromo}
+            loading={validatePromo.isPending}
+            disabled={freeMode || !promoCode || !selected}
+            testID="promo-apply"
+          />
         </View>
         {promoApplied ? (
-          <Text variant="caption" color={promoApplied.valid ? colors.success : colors.error} accessibilityLiveRegion="polite">
+          <Text
+            variant="caption"
+            color={promoApplied.valid ? colors.success : colors.error}
+            accessibilityLiveRegion="polite"
+          >
             {!promoApplied.valid
               ? t('paywall.promoInvalid')
               : promoApplied.extraDays > 0
                 ? t('paywall.promoExtraDays', { days: promoApplied.extraDays })
-                : t('paywall.promoValid', { amount: formatMoney(promoApplied.discountMinor, locale) })}
+                : t('paywall.promoValid', {
+                    amount: formatMoney(promoApplied.discountMinor, locale),
+                  })}
           </Text>
         ) : null}
         <View style={styles.total}>
           <Text variant="body">{t('paywall.total')}</Text>
-          <Text variant="heading">{t('common.sum', { amount: trialDays > 0 ? '0' : formatMoney(payAmount, locale) })}</Text>
+          <Text variant="heading">
+            {t('common.sum', { amount: trialDays > 0 ? '0' : formatMoney(payAmount, locale) })}
+          </Text>
         </View>
         {error ? (
           <Text variant="caption" color={colors.error} accessibilityRole="alert">
@@ -246,13 +345,19 @@ export default function PremiumScreen() {
         <Button
           size="lg"
           fullWidth
-          title={trialDays > 0 ? t('paywall.startTrial') : t('paywall.pay', { amount: formatMoney(payAmount, locale) })}
+          title={
+            trialDays > 0
+              ? t('paywall.startTrial')
+              : t('paywall.pay', { amount: formatMoney(payAmount, locale) })
+          }
           onPress={submit}
           loading={checkout.isPending}
           disabled={freeMode || hasPremium || !selected}
         />
         <Text variant="caption">{t('mobile.browserNote')}</Text>
-        <Text variant="caption" style={styles.muted}>{t('paywall.secureNote')}</Text>
+        <Text variant="caption" style={styles.muted}>
+          {t('paywall.secureNote')}
+        </Text>
       </Panel>
     </BillingScreen>
   );
@@ -260,22 +365,72 @@ export default function PremiumScreen() {
 
 const styles = StyleSheet.create({
   hero: { gap: 10, paddingVertical: 8 },
-  crown: { width: 56, height: 56, borderRadius: radius.lg, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  crown: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   freeMode: { borderColor: colors.accent },
-  segment: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 999, padding: 4, alignSelf: 'flex-start' },
-  segmentItem: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center' },
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    padding: 4,
+    alignSelf: 'flex-start',
+  },
+  segmentItem: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    justifyContent: 'center',
+  },
   segmentActive: { backgroundColor: colors.accent },
   plans: { gap: 12 },
-  plan: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 6 },
+  plan: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    gap: 6,
+  },
   planActive: { borderColor: colors.accent, backgroundColor: '#facc1512' },
   planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   feature: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
   providers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  provider: { minHeight: 44, flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  provider: {
+    minHeight: 44,
+    flexGrow: 1,
+    flexBasis: '45%',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
   providerActive: { borderColor: colors.accent, backgroundColor: '#facc1514' },
   promoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, color: colors.text, fontSize: 15 },
-  total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 },
+  input: {
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    color: colors.text,
+    fontSize: 15,
+  },
+  total: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingTop: 12,
+  },
   muted: { color: colors.textMuted },
 });

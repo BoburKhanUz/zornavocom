@@ -30,16 +30,22 @@ export class FieldEncryptionService {
 
   static parseKeys(raw: string, active: number): { keys: Map<number, Buffer>; active: number } {
     const keys = new Map<number, Buffer>();
-    for (const part of raw.split(',').map((s) => s.trim()).filter(Boolean)) {
+    for (const part of raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)) {
       const idx = part.indexOf(':');
       const version = Number(part.slice(0, idx));
       const key = Buffer.from(part.slice(idx + 1), 'base64');
       if (!Number.isInteger(version) || version <= 0 || key.length !== 32) {
-        throw new Error('FIELD_ENCRYPTION_KEYS noto\'g\'ri: har bir kalit `<versiya>:<base64 32 bayt>` bo\'lishi kerak');
+        throw new Error(
+          "FIELD_ENCRYPTION_KEYS noto'g'ri: har bir kalit `<versiya>:<base64 32 bayt>` bo'lishi kerak",
+        );
       }
       keys.set(version, key);
     }
-    if (!keys.has(active)) throw new Error(`FIELD_ENCRYPTION_ACTIVE_VERSION=${active} uchun kalit topilmadi`);
+    if (!keys.has(active))
+      throw new Error(`FIELD_ENCRYPTION_ACTIVE_VERSION=${active} uchun kalit topilmadi`);
     return { keys, active };
   }
 
@@ -57,14 +63,19 @@ export class FieldEncryptionService {
     const [v, ivB64, tagB64, ctB64] = payload.split(':');
     const version = Number(v?.slice(1));
     const key = this.keys.get(version);
-    if (!key || !ivB64 || !tagB64 || ctB64 === undefined) throw new Error('Shifrlangan qiymat formati noto\'g\'ri yoki kalit yo\'q');
+    if (!key || !ivB64 || !tagB64 || ctB64 === undefined)
+      throw new Error("Shifrlangan qiymat formati noto'g'ri yoki kalit yo'q");
     const iv = Buffer.from(ivB64, 'base64');
     const tag = Buffer.from(tagB64, 'base64');
-    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) throw new Error('Shifrlangan qiymat formati noto\'g\'ri (IV/teg uzunligi)');
+    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES)
+      throw new Error("Shifrlangan qiymat formati noto'g'ri (IV/teg uzunligi)");
     const decipher = createDecipheriv(ALGO, key, iv, { authTagLength: TAG_BYTES });
     if (aad) decipher.setAAD(Buffer.from(aad));
     decipher.setAuthTag(tag);
-    return Buffer.concat([decipher.update(Buffer.from(ctB64, 'base64')), decipher.final()]).toString('utf8');
+    return Buffer.concat([
+      decipher.update(Buffer.from(ctB64, 'base64')),
+      decipher.final(),
+    ]).toString('utf8');
   }
 
   encryptJson(value: unknown, aad?: string): string {

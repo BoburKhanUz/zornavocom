@@ -1,4 +1,13 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -28,7 +37,10 @@ export class StudioUploadsController {
   @HttpCode(201)
   @ApiZodBody(studioUploadCreateSchema)
   @ApiZodResponse(studioUploadTicketSchema)
-  create(@CurrentUser() user: AuthUser, @ZodBody(studioUploadCreateSchema) body: StudioUploadCreate) {
+  create(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(studioUploadCreateSchema) body: StudioUploadCreate,
+  ) {
     return this.uploads.create(user, body);
   }
 
@@ -37,7 +49,11 @@ export class StudioUploadsController {
   @HttpCode(200)
   @ApiZodBody(studioUploadCompleteSchema)
   @ApiZodResponse(studioUploadStateSchema)
-  complete(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @ZodBody(studioUploadCompleteSchema) body: StudioUploadComplete) {
+  complete(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(studioUploadCompleteSchema) body: StudioUploadComplete,
+  ) {
     return this.uploads.complete(user, id, body);
   }
 

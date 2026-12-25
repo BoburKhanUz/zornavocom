@@ -57,7 +57,11 @@ const defaultLoad = (): SentryRN => require('@sentry/react-native') as SentryRN;
  * Ilova boshida bir marta (index.ts). Qaytaradi: SDK yoqildimi. Xato bo'lsa ham ilova ishlashda davom etadi.
  * `load` — testlar uchun.
  */
-export function initObservability(appEnv?: string, load: () => SentryRN = defaultLoad, cfg = mobileSentryConfig(undefined, appEnv)): boolean {
+export function initObservability(
+  appEnv?: string,
+  load: () => SentryRN = defaultLoad,
+  cfg = mobileSentryConfig(undefined, appEnv),
+): boolean {
   if (sdk) return true;
   if (!cfg) return false;
   try {

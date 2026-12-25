@@ -54,7 +54,9 @@ async function main(): Promise<void> {
       default:
         throw new Error('Buyruq: open | sync-revenue | calculate | execute | verify');
     }
-    process.stdout.write(`${JSON.stringify(out, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))}\n`);
+    process.stdout.write(
+      `${JSON.stringify(out, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))}\n`,
+    );
   } finally {
     await app.close();
   }

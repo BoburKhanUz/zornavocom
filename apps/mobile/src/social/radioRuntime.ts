@@ -17,10 +17,12 @@ export const radio = createRadio({
   label: (title) => oqimT('seedSource', { title }),
   player: {
     getState: () => playerStore.getState(),
-    playQueue: (tracks, source, contextId) => playTracks(tracks, 0, { source, playSource: 'radio', contextId }),
+    playQueue: (tracks, source, contextId) =>
+      playTracks(tracks, 0, { source, playSource: 'radio', contextId }),
     continueWith: async (tracks, source, contextId) => {
       const s = playerStore.getState();
-      for (let i = s.queue.length - 1; i > s.index; i--) await playerStore.getState().removeFromQueue(i);
+      for (let i = s.queue.length - 1; i > s.index; i--)
+        await playerStore.getState().removeFromQueue(i);
       const visible = filterExplicit(tracks, useSettings.getState().hideExplicit);
       for (const item of await resolveUrls(visible)) await playerStore.getState().addToQueue(item);
       playerStore.setState({ source, playSource: 'radio', contextId });

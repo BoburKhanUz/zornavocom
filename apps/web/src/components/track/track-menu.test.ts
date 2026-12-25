@@ -16,11 +16,16 @@ describe('initialMenuView', () => {
   it('trek sahifasi tugmasi menyuni pleylistlar konteksti bilan ochadi', () => {
     const track = { id: 't1', title: 'Bahor' } as never;
     useContextMenu.getState().show(track, { x: 10, y: 20 }, { initialView: 'playlists' });
-    expect(useContextMenu.getState()).toMatchObject({ open: true, x: 10, y: 20, ctx: { initialView: 'playlists' } });
+    expect(useContextMenu.getState()).toMatchObject({
+      open: true,
+      x: 10,
+      y: 20,
+      ctx: { initialView: 'playlists' },
+    });
     useContextMenu.getState().close();
     expect(useContextMenu.getState().open).toBe(false);
   });
-  it("tugma yorliqlari 4 tilda bor", () => {
+  it('tugma yorliqlari 4 tilda bor', () => {
     for (const m of [uz, cy, ru, en]) {
       expect(m.menu.addToPlaylist).toBeTruthy();
       expect(m.menu.moreFor).toContain('{title}');

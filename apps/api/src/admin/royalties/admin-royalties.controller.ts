@@ -22,7 +22,12 @@ import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -32,9 +37,15 @@ import { monthOf, RoyaltyCalculationService } from '../../royalty/royalty-calcul
 import { RoyaltyLedgerService } from '../../royalty/royalty-ledger.service';
 import { QueueProducer } from '../../queues/queue-producer.service';
 
-const pageQuery = z.object({ cursor: z.string().uuid().optional(), limit: z.coerce.number().int().min(1).max(200).default(50) });
+const pageQuery = z.object({
+  cursor: z.string().uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(120).default(24) });
-const holdsQuery = z.object({ status: z.enum(['open', 'resolved', 'all']).default('all'), limit: z.coerce.number().int().min(1).max(200).default(100) });
+const holdsQuery = z.object({
+  status: z.enum(['open', 'resolved', 'all']).default('all'),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
 
 const s = (v: bigint) => v.toString();
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -62,18 +73,30 @@ export class AdminRoyaltiesController {
   @RequirePermission('royalty.read')
   @Get('royalties')
   @ApiZodQuery(listQuery)
-  async listPeriods(@ZodQuery(listQuery) q: z.infer<typeof listQuery>): Promise<RoyaltyPeriodRow[]> {
+  async listPeriods(
+    @ZodQuery(listQuery) q: z.infer<typeof listQuery>,
+  ): Promise<RoyaltyPeriodRow[]> {
     const periods = await this.prisma.royaltyPeriod.findMany({
       orderBy: { periodStart: 'desc' },
       take: q.limit,
-      include: { runs: { orderBy: { runNumber: 'desc' }, take: 1, include: { trackTotals: false } } },
+      include: {
+        runs: { orderBy: { runNumber: 'desc' }, take: 1, include: { trackTotals: false } },
+      },
     });
-    const runIds = periods.map((p) => p.approvedRunId ?? p.runs[0]?.id).filter((x): x is string => !!x);
+    const runIds = periods
+      .map((p) => p.approvedRunId ?? p.runs[0]?.id)
+      .filter((x): x is string => !!x);
     const excluded = runIds.length
-      ? await this.prisma.royaltyTrackTotal.groupBy({ by: ['runId'], where: { runId: { in: runIds } }, _sum: { excludedPlays: true } })
+      ? await this.prisma.royaltyTrackTotal.groupBy({
+          by: ['runId'],
+          where: { runId: { in: runIds } },
+          _sum: { excludedPlays: true },
+        })
       : [];
     const exMap = new Map(excluded.map((e) => [e.runId, e._sum.excludedPlays ?? 0n]));
-    const runs = runIds.length ? await this.prisma.royaltyCalculationRun.findMany({ where: { id: { in: runIds } } }) : [];
+    const runs = runIds.length
+      ? await this.prisma.royaltyCalculationRun.findMany({ where: { id: { in: runIds } } })
+      : [];
     const runMap = new Map(runs.map((r) => [r.id, r]));
     return periods.map((p) => {
       const run = runMap.get(p.approvedRunId ?? p.runs[0]?.id ?? '');
@@ -98,8 +121,14 @@ export class AdminRoyaltiesController {
   @Get('payees')
   async payees() {
     const run =
-      (await this.prisma.royaltyCalculationRun.findFirst({ where: { status: 'approved' }, orderBy: [{ period: { periodStart: 'desc' } }, { runNumber: 'desc' }] })) ??
-      (await this.prisma.royaltyCalculationRun.findFirst({ where: { status: 'completed' }, orderBy: { createdAt: 'desc' } }));
+      (await this.prisma.royaltyCalculationRun.findFirst({
+        where: { status: 'approved' },
+        orderBy: [{ period: { periodStart: 'desc' } }, { runNumber: 'desc' }],
+      })) ??
+      (await this.prisma.royaltyCalculationRun.findFirst({
+        where: { status: 'completed' },
+        orderBy: { createdAt: 'desc' },
+      }));
     if (!run) return [];
     const sts = await this.prisma.royaltyStatement.findMany({
       where: { runId: run.id },
@@ -121,7 +150,9 @@ export class AdminRoyaltiesController {
   @Audit('royalty.period.open', { entityType: 'royalty_period' })
   @Post('royalties/periods')
   @ApiZodBody(createRoyaltyPeriodSchema)
-  async openPeriod(@ZodBody(createRoyaltyPeriodSchema) body: z.infer<typeof createRoyaltyPeriodSchema>): Promise<RoyaltyPeriodDetail> {
+  async openPeriod(
+    @ZodBody(createRoyaltyPeriodSchema) body: z.infer<typeof createRoyaltyPeriodSchema>,
+  ): Promise<RoyaltyPeriodDetail> {
     const p = await this.calc.ensurePeriod(body.month);
     return this.periodDetail(p.id);
   }
@@ -190,7 +221,9 @@ export class AdminRoyaltiesController {
         await this.calc.execute(run.id);
       }
     }
-    return this.runSummary(await this.prisma.royaltyCalculationRun.findUniqueOrThrow({ where: { id: run.id } }));
+    return this.runSummary(
+      await this.prisma.royaltyCalculationRun.findUniqueOrThrow({ where: { id: run.id } }),
+    );
   }
 
   @RequirePermission('royalty.approve')
@@ -208,8 +241,14 @@ export class AdminRoyaltiesController {
   @RequirePermission('royalty.read')
   @Get('royalties/runs/:id')
   @ApiZodQuery(pageQuery)
-  async runDetail(@Param('id', new ParseUUIDPipe()) id: string, @ZodQuery(pageQuery) q: z.infer<typeof pageQuery>): Promise<RoyaltyRunDetail> {
-    const run = await this.prisma.royaltyCalculationRun.findUnique({ where: { id }, include: { period: true } });
+  async runDetail(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodQuery(pageQuery) q: z.infer<typeof pageQuery>,
+  ): Promise<RoyaltyRunDetail> {
+    const run = await this.prisma.royaltyCalculationRun.findUnique({
+      where: { id },
+      include: { period: true },
+    });
     if (!run) throw Errors.notFound('Run topilmadi');
     const statements = await this.prisma.royaltyStatement.findMany({
       where: { runId: id, ...(q.cursor ? { id: { gt: q.cursor } } : {}) },
@@ -259,7 +298,14 @@ export class AdminRoyaltiesController {
   async statement(@Param('id', new ParseUUIDPipe()) id: string): Promise<RoyaltyStatementDetail> {
     const st = await this.prisma.royaltyStatement.findUnique({
       where: { id },
-      include: { artist: { select: { name: true } }, label: { select: { name: true } }, lines: { include: { track: { select: { title: true } } }, orderBy: [{ amountMinor: 'desc' }, { id: 'asc' }] } },
+      include: {
+        artist: { select: { name: true } },
+        label: { select: { name: true } },
+        lines: {
+          include: { track: { select: { title: true } } },
+          orderBy: [{ amountMinor: 'desc' }, { id: 'asc' }],
+        },
+      },
     });
     if (!st) throw Errors.notFound('Hisobot topilmadi');
     return {
@@ -302,7 +348,11 @@ export class AdminRoyaltiesController {
   @Audit('royalty.run.request_approval', { entityType: 'royalty_run', entityIdParam: 'id' })
   @Post('royalties/runs/:id/request-approval')
   @ApiZodBody(approvalReasonSchema)
-  requestApproval(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(approvalReasonSchema) b: z.infer<typeof approvalReasonSchema>, @CurrentUser() user: AuthUser) {
+  requestApproval(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(approvalReasonSchema) b: z.infer<typeof approvalReasonSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.ledger.requestRunApproval(id, user.id, b.reason);
   }
 
@@ -313,13 +363,22 @@ export class AdminRoyaltiesController {
   @ApiZodQuery(holdsQuery)
   async holds(@ZodQuery(holdsQuery) q: z.infer<typeof holdsQuery>) {
     const rows = await this.prisma.royaltyHold.findMany({
-      where: q.status === 'open' ? { resolution: null } : q.status === 'resolved' ? { resolution: { not: null } } : {},
+      where:
+        q.status === 'open'
+          ? { resolution: null }
+          : q.status === 'resolved'
+            ? { resolution: { not: null } }
+            : {},
       orderBy: { createdAt: 'desc' },
       take: q.limit,
       include: { track: { select: { title: true } } },
     });
     const sums = rows.length
-      ? await this.prisma.ledgerEntry.groupBy({ by: ['royaltyHoldId'], where: { royaltyHoldId: { in: rows.map((r) => r.id) }, type: 'royalty_hold' }, _sum: { amountMinor: true } })
+      ? await this.prisma.ledgerEntry.groupBy({
+          by: ['royaltyHoldId'],
+          where: { royaltyHoldId: { in: rows.map((r) => r.id) }, type: 'royalty_hold' },
+          _sum: { amountMinor: true },
+        })
       : [];
     const sumMap = new Map(sums.map((x) => [x.royaltyHoldId, x._sum.amountMinor ?? 0n]));
     return rows.map((h) => ({
@@ -342,8 +401,20 @@ export class AdminRoyaltiesController {
   @Audit('royalty.hold.create', { entityType: 'royalty_hold' })
   @Post('royalties/holds')
   @ApiZodBody(royaltyHoldCreateSchema)
-  async createHold(@ZodBody(royaltyHoldCreateSchema) b: z.infer<typeof royaltyHoldCreateSchema>, @CurrentUser() user: AuthUser) {
-    const h = await this.ledger.createHold({ trackId: b.trackId, validFrom: new Date(b.validFrom), validTo: b.validTo ? new Date(b.validTo) : null, reason: b.reason, claimId: b.claimId ?? null }, user.id);
+  async createHold(
+    @ZodBody(royaltyHoldCreateSchema) b: z.infer<typeof royaltyHoldCreateSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const h = await this.ledger.createHold(
+      {
+        trackId: b.trackId,
+        validFrom: new Date(b.validFrom),
+        validTo: b.validTo ? new Date(b.validTo) : null,
+        reason: b.reason,
+        claimId: b.claimId ?? null,
+      },
+      user.id,
+    );
     return { id: h.id };
   }
 
@@ -353,7 +424,11 @@ export class AdminRoyaltiesController {
   @Post('royalties/holds/:id/resolve')
   @HttpCode(200)
   @ApiZodBody(royaltyHoldResolveSchema)
-  async resolveHold(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(royaltyHoldResolveSchema) b: z.infer<typeof royaltyHoldResolveSchema>, @CurrentUser() user: AuthUser) {
+  async resolveHold(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(royaltyHoldResolveSchema) b: z.infer<typeof royaltyHoldResolveSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     const r = await this.ledger.resolveHold(id, b.resolution, user.id);
     return { id: r.hold.id, resolution: r.hold.resolution, entries: r.entries };
   }
@@ -364,7 +439,12 @@ export class AdminRoyaltiesController {
   @Get('royalties/balances')
   async balances() {
     const rows = await this.ledger.balances({ limit: 500 });
-    return rows.map((b) => ({ ...b, availableMinor: s(b.availableMinor), heldMinor: s(b.heldMinor), inFlightMinor: s(b.inFlightMinor) }));
+    return rows.map((b) => ({
+      ...b,
+      availableMinor: s(b.availableMinor),
+      heldMinor: s(b.heldMinor),
+      inFlightMinor: s(b.inFlightMinor),
+    }));
   }
 
   @RequirePermission('payouts.execute')
@@ -372,14 +452,21 @@ export class AdminRoyaltiesController {
   @Audit('payouts.export.request', { entityType: 'payout_batch' })
   @Post('royalties/payouts/request-export')
   @ApiZodBody(approvalReasonSchema)
-  requestExport(@ZodBody(approvalReasonSchema) b: z.infer<typeof approvalReasonSchema>, @CurrentUser() user: AuthUser) {
+  requestExport(
+    @ZodBody(approvalReasonSchema) b: z.infer<typeof approvalReasonSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.ledger.requestPayoutExport(user.id, b.reason);
   }
 
   @RequirePermission('payouts.execute')
   @Get('royalties/payout-batches')
   async batches() {
-    const rows = await this.prisma.approvalRequest.findMany({ where: { actionType: 'payouts.export' }, orderBy: { createdAt: 'desc' }, take: 50 });
+    const rows = await this.prisma.approvalRequest.findMany({
+      where: { actionType: 'payouts.export' },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
     return rows.map((r) => ({
       approvalId: r.id,
       status: r.status,
@@ -408,7 +495,10 @@ export class AdminRoyaltiesController {
         paidAt: iso(p.paidAt),
         externalRef: p.externalRef,
       })),
-      skipped: ((approval.payload as { skipped?: PayoutBatchView['skipped'] }).skipped ?? []).slice(0, 1000),
+      skipped: ((approval.payload as { skipped?: PayoutBatchView['skipped'] }).skipped ?? []).slice(
+        0,
+        1000,
+      ),
     };
   }
 
@@ -418,9 +508,14 @@ export class AdminRoyaltiesController {
   @Audit('payouts.export.download', { entityType: 'payout_batch', entityIdParam: 'id' })
   @Get('royalties/payout-batches/:id/csv')
   @Header('Cache-Control', 'no-store')
-  async batchCsv(@Param('id', new ParseUUIDPipe()) id: string, @Res({ passthrough: true }) reply: FastifyReply) {
+  async batchCsv(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const csv = await this.ledger.batchCsv(id);
-    void reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', `attachment; filename="zornavo-payouts-${id}.csv"`);
+    void reply
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="zornavo-payouts-${id}.csv"`);
     return csv;
   }
 
@@ -430,7 +525,11 @@ export class AdminRoyaltiesController {
   @Post('royalties/payout-batches/:id/mark-paid')
   @HttpCode(200)
   @ApiZodBody(payoutMarkPaidSchema)
-  markPaid(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(payoutMarkPaidSchema) b: z.infer<typeof payoutMarkPaidSchema>, @CurrentUser() user: AuthUser) {
+  markPaid(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(payoutMarkPaidSchema) b: z.infer<typeof payoutMarkPaidSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.ledger.markPaid(id, b, user.id);
   }
 
@@ -440,7 +539,10 @@ export class AdminRoyaltiesController {
   @Post('royalties/payout-batches/:id/mark-failed')
   @HttpCode(200)
   @ApiZodBody(payoutMarkFailedSchema)
-  markFailed(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(payoutMarkFailedSchema) b: z.infer<typeof payoutMarkFailedSchema>) {
+  markFailed(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(payoutMarkFailedSchema) b: z.infer<typeof payoutMarkFailedSchema>,
+  ) {
     return this.ledger.markFailed(id, b);
   }
 
@@ -449,11 +551,18 @@ export class AdminRoyaltiesController {
   private async periodDetail(id: string): Promise<RoyaltyPeriodDetail> {
     const p = await this.prisma.royaltyPeriod.findUnique({
       where: { id },
-      include: { revenueInputs: { orderBy: { createdAt: 'asc' } }, runs: { orderBy: { runNumber: 'desc' }, take: 20 } },
+      include: {
+        revenueInputs: { orderBy: { createdAt: 'asc' } },
+        runs: { orderBy: { runNumber: 'desc' }, take: 20 },
+      },
     });
     if (!p) throw Errors.notFound('Davr topilmadi');
     const pending = await this.prisma.approvalRequest.findFirst({
-      where: { actionType: 'royalties.approve', status: 'pending', entityId: { in: p.runs.map((r) => r.id) } },
+      where: {
+        actionType: 'royalties.approve',
+        status: 'pending',
+        entityId: { in: p.runs.map((r) => r.id) },
+      },
       select: { id: true },
     });
     const range = this.calc.periodRange(p as RoyaltyPeriod);
@@ -481,7 +590,12 @@ export class AdminRoyaltiesController {
       runNumber: r.runNumber,
       status: r.status,
       inputsHash: r.inputsHash,
-      config: { platformShareBps: cfg.platformShareBps, minPlaySeconds: cfg.minPlaySeconds, fraudRulesVersion: cfg.fraudRulesVersion, cutoffAt: cfg.cutoffAt },
+      config: {
+        platformShareBps: cfg.platformShareBps,
+        minPlaySeconds: cfg.minPlaySeconds,
+        fraudRulesVersion: cfg.fraudRulesVersion,
+        cutoffAt: cfg.cutoffAt,
+      },
       netRevenueMinor: s(r.netRevenueMinor),
       platformShareMinor: s(r.platformShareMinor),
       poolMinor: s(r.poolMinor),
@@ -511,4 +625,3 @@ function revenueView(r: RoyaltyRevenueInput) {
     createdAt: r.createdAt.toISOString(),
   };
 }
-

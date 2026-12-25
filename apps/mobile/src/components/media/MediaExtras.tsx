@@ -27,10 +27,24 @@ export function useMediaExtras(kind: 'track' | 'artist', id: string | undefined)
   return { videos: videos.data ?? [], ringtones: ringtones.data ?? [] };
 }
 
-function RingtoneChip({ r, onPress, full }: { r: RingtoneSummary; onPress: () => void; full?: boolean }) {
+function RingtoneChip({
+  r,
+  onPress,
+  full,
+}: {
+  r: RingtoneSummary;
+  onPress: () => void;
+  full?: boolean;
+}) {
   const { t } = useTranslation();
   return (
-    <Pressable onPress={onPress} style={[styles.chip, full ? styles.chipFull : styles.chipCompact]} accessibilityRole="button" accessibilityLabel={t('ringtone.downloadNamed', { title: r.title })} testID={`ringtone-${r.id}`}>
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, full ? styles.chipFull : styles.chipCompact]}
+      accessibilityRole="button"
+      accessibilityLabel={t('ringtone.downloadNamed', { title: r.title })}
+      testID={`ringtone-${r.id}`}
+    >
       <Icon name="notifications-outline" size={18} color={colors.accent} />
       <View style={styles.chipText}>
         <Text variant="label" numberOfLines={1}>
@@ -70,7 +84,10 @@ export function ArtistMediaExtras({ artistId }: { artistId: string }) {
 export function TrackMediaStrip({ trackId }: { trackId: string }) {
   const { videos, ringtones } = useMediaExtras('track', trackId);
   const [open, setOpen] = useState<RingtoneSummary | null>(null);
-  const items = [...videos.map((v) => ({ kind: 'video' as const, v })), ...ringtones.map((r) => ({ kind: 'ringtone' as const, r }))];
+  const items = [
+    ...videos.map((v) => ({ kind: 'video' as const, v })),
+    ...ringtones.map((r) => ({ kind: 'ringtone' as const, r })),
+  ];
   if (!items.length) return null;
   return (
     <>
@@ -78,7 +95,13 @@ export function TrackMediaStrip({ trackId }: { trackId: string }) {
         horizontal
         data={items}
         keyExtractor={(it) => (it.kind === 'video' ? it.v.id : it.r.id)}
-        renderItem={({ item }) => (item.kind === 'video' ? <VideoCard video={item.v} width={168} /> : <RingtoneChip r={item.r} onPress={() => setOpen(item.r)} />)}
+        renderItem={({ item }) =>
+          item.kind === 'video' ? (
+            <VideoCard video={item.v} width={168} />
+          ) : (
+            <RingtoneChip r={item.r} onPress={() => setOpen(item.r)} />
+          )
+        }
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.strip}
         ItemSeparatorComponent={() => <View style={styles.sep} />}
@@ -91,7 +114,15 @@ export function TrackMediaStrip({ trackId }: { trackId: string }) {
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
   chipCompact: { maxWidth: 280, alignSelf: 'flex-start' },
   chipFull: { alignSelf: 'stretch' },
   chipText: { flexShrink: 1, flex: 1 },

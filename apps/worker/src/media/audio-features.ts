@@ -75,7 +75,10 @@ export function fft(re: Float64Array, im: Float64Array): void {
 }
 
 /** Onset konvertidan tempo: avtokorrelyatsiya 60–200 BPM, prior markazi 120 BPM. */
-export function estimateTempo(onset: Float64Array, framesPerSec: number): { bpm: number | null; confidence: number } {
+export function estimateTempo(
+  onset: Float64Array,
+  framesPerSec: number,
+): { bpm: number | null; confidence: number } {
   const n = onset.length;
   if (n < framesPerSec * 6) return { bpm: null, confidence: 0 };
   let mean = 0;
@@ -130,9 +133,22 @@ export function analyzePcm(pcm: Float32Array, sampleRate = FEATURE_SAMPLE_RATE):
   const frames = Math.max(0, Math.floor((pcm.length - FRAME) / HOP) + 1);
   const analyzedSeconds = Math.round(pcm.length / sampleRate);
   if (frames < 8) {
-    return { tempoBpm: null, tempoConfidence: 0, energy: 0, rmsDb: -100, dynamicRangeDb: 0, onsetRate: 0, speechHint: 0, instrumentalHint: 0, analyzedSeconds };
+    return {
+      tempoBpm: null,
+      tempoConfidence: 0,
+      energy: 0,
+      rmsDb: -100,
+      dynamicRangeDb: 0,
+      onsetRate: 0,
+      speechHint: 0,
+      instrumentalHint: 0,
+      analyzedSeconds,
+    };
   }
-  const win = Float64Array.from({ length: FRAME }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FRAME - 1)));
+  const win = Float64Array.from(
+    { length: FRAME },
+    (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FRAME - 1)),
+  );
   const bins = FRAME / 2;
   const binHz = sampleRate / FRAME;
   const vLo = Math.floor(300 / binHz);
@@ -153,7 +169,7 @@ export function analyzePcm(pcm: Float32Array, sampleRate = FEATURE_SAMPLE_RATE):
     for (let i = 0; i < FRAME; i++) {
       const v = pcm[off + i];
       sq += v * v;
-      if (i && (v >= 0) !== (pcm[off + i - 1] >= 0)) zc++;
+      if (i && v >= 0 !== pcm[off + i - 1] >= 0) zc++;
       re[i] = v * win[i];
       im[i] = 0;
     }
@@ -208,7 +224,12 @@ export function analyzePcm(pcm: Float32Array, sampleRate = FEATURE_SAMPLE_RATE):
   const gap = Math.round(fps * 0.05);
   let lastPeak = -gap;
   for (let i = 1; i < frames - 1; i++) {
-    if (onset[i] > thr && onset[i] >= onset[i - 1] && onset[i] > onset[i + 1] && i - lastPeak >= gap) {
+    if (
+      onset[i] > thr &&
+      onset[i] >= onset[i - 1] &&
+      onset[i] > onset[i + 1] &&
+      i - lastPeak >= gap
+    ) {
       peaks++;
       lastPeak = i;
     }
@@ -226,12 +247,17 @@ export function analyzePcm(pcm: Float32Array, sampleRate = FEATURE_SAMPLE_RATE):
   const lowEnergy = rmsDb.filter((x) => x < meanDb - 3).length / frames;
   const zMean = zcr.reduce((s, x) => s + x, 0) / frames;
   const zStd = Math.sqrt(zcr.reduce((s, x) => s + (x - zMean) ** 2, 0) / frames);
-  const speechHint = clamp01(0.6 * norm(lowEnergy, 0.3, 0.6) + 0.4 * norm(zStd / (zMean + 1e-6), 0.4, 1.2));
+  const speechHint = clamp01(
+    0.6 * norm(lowEnergy, 0.3, 0.6) + 0.4 * norm(zStd / (zMean + 1e-6), 0.4, 1.2),
+  );
   // Vokal diapazon ulushining modulyatsiyasi (ovoz bo'g'inlari ~4 Hz) — past bo'lsa instrumentalga yaqin.
   const vMean = vocal.reduce((s, x) => s + x, 0) / frames;
   const vStd = Math.sqrt(vocal.reduce((s, x) => s + (x - vMean) ** 2, 0) / frames);
-  const instrumentalHint = clamp01(1 - norm(vStd / (vMean + 1e-6), 0.08, 0.35)) * (audible > 0.5 ? 1 : 0.5);
-  const energy = clamp01(0.55 * norm(meanDb, -38, -8) + 0.3 * norm(onsetRate, 0.5, 5) + 0.15 * norm(hfShare, 0.02, 0.25));
+  const instrumentalHint =
+    clamp01(1 - norm(vStd / (vMean + 1e-6), 0.08, 0.35)) * (audible > 0.5 ? 1 : 0.5);
+  const energy = clamp01(
+    0.55 * norm(meanDb, -38, -8) + 0.3 * norm(onsetRate, 0.5, 5) + 0.15 * norm(hfShare, 0.02, 0.25),
+  );
 
   return {
     // Ishonchsiz tempo saqlanmaydi (shovqin, ambient, nutq).
@@ -248,17 +274,53 @@ export function analyzePcm(pcm: Float32Array, sampleRate = FEATURE_SAMPLE_RATE):
 }
 
 /** ffmpeg: trek o'rtasidan `seconds` soniyalik bo'lakni mono f32le PCM'ga dekodlash. */
-export async function decodeSegment(ffmpeg: string, file: string, durationSec: number, seconds: number, timeoutMs: number): Promise<Float32Array> {
-  const start = durationSec > seconds + 20 ? Math.max(0, Math.floor((durationSec - seconds) / 2)) : 0;
+export async function decodeSegment(
+  ffmpeg: string,
+  file: string,
+  durationSec: number,
+  seconds: number,
+  timeoutMs: number,
+): Promise<Float32Array> {
+  const start =
+    durationSec > seconds + 20 ? Math.max(0, Math.floor((durationSec - seconds) / 2)) : 0;
   const { stdout } = await run(
     ffmpeg,
-    ['-hide_banner', '-nostdin', '-v', 'error', '-ss', String(start), ...safeInput(file), '-t', String(seconds), '-vn', '-ac', '1', '-ar', String(FEATURE_SAMPLE_RATE), '-f', 'f32le', '-acodec', 'pcm_f32le', '-'],
+    [
+      '-hide_banner',
+      '-nostdin',
+      '-v',
+      'error',
+      '-ss',
+      String(start),
+      ...safeInput(file),
+      '-t',
+      String(seconds),
+      '-vn',
+      '-ac',
+      '1',
+      '-ar',
+      String(FEATURE_SAMPLE_RATE),
+      '-f',
+      'f32le',
+      '-acodec',
+      'pcm_f32le',
+      '-',
+    ],
     { timeoutMs, maxStdoutBytes: (seconds + 5) * FEATURE_SAMPLE_RATE * 4 },
   );
-  const buf = stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + (stdout.length - (stdout.length % 4)));
+  const buf = stdout.buffer.slice(
+    stdout.byteOffset,
+    stdout.byteOffset + (stdout.length - (stdout.length % 4)),
+  );
   return new Float32Array(buf);
 }
 
-export async function extractAudioFeatures(ffmpeg: string, file: string, durationSec: number, seconds: number, timeoutMs: number): Promise<AudioFeatures> {
+export async function extractAudioFeatures(
+  ffmpeg: string,
+  file: string,
+  durationSec: number,
+  seconds: number,
+  timeoutMs: number,
+): Promise<AudioFeatures> {
   return analyzePcm(await decodeSegment(ffmpeg, file, durationSec, seconds, timeoutMs));
 }

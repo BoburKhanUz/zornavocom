@@ -40,20 +40,33 @@ export class OutboxDispatcher {
   private async assets(): Promise<number> {
     const kinds = ['audio_original', 'image_original', 'video_original'] as const;
     const uploaded = await this.prisma.mediaAsset.findMany({
-      where: { status: 'uploaded', kind: { in: [...kinds] }, deletedAt: null, updatedAt: { lt: sec(5) } },
+      where: {
+        status: 'uploaded',
+        kind: { in: [...kinds] },
+        deletedAt: null,
+        updatedAt: { lt: sec(5) },
+      },
       select: { id: true },
       orderBy: { updatedAt: 'asc' },
       take: LIMIT,
     });
     const stuck = await this.prisma.mediaAsset.findMany({
-      where: { status: 'processing', kind: { in: [...kinds] }, deletedAt: null, updatedAt: { lt: sec(3 * 3600) } },
+      where: {
+        status: 'processing',
+        kind: { in: [...kinds] },
+        deletedAt: null,
+        updatedAt: { lt: sec(3 * 3600) },
+      },
       select: { id: true },
       take: 50,
     });
     const hour = new Date().toISOString().slice(0, 13).replace(/\D/g, '');
     await this.queues.addBulk(JOBS.processAsset, [
       ...uploaded.map((a) => ({ data: { assetId: a.id } })),
-      ...stuck.map((a) => ({ data: { assetId: a.id }, opts: { jobId: `asset-${a.id}-retry-${hour}` } })),
+      ...stuck.map((a) => ({
+        data: { assetId: a.id },
+        opts: { jobId: `asset-${a.id}-retry-${hour}` },
+      })),
     ]);
     return uploaded.length + stuck.length;
   }
@@ -71,7 +84,10 @@ export class OutboxDispatcher {
           SELECT 1 FROM media_assets v WHERE v.kind = 'audio_ringtone' AND v.deleted_at IS NULL AND v.metadata->>'ringtoneId' = r.id::text
         )
       ORDER BY r.created_at LIMIT ${LIMIT}`);
-    await this.queues.addBulk(JOBS.generateRingtone, rows.map((r) => ({ data: { ringtoneId: r.id } })));
+    await this.queues.addBulk(
+      JOBS.generateRingtone,
+      rows.map((r) => ({ data: { ringtoneId: r.id } })),
+    );
     return rows.length;
   }
 
@@ -87,7 +103,12 @@ export class OutboxDispatcher {
       take: LIMIT,
     });
     const orphan = await this.prisma.notification.findMany({
-      where: { createdAt: { gte: sec(3600), lt: sec(30) }, campaignId: null, type: { notIn: ['new_release', 'marketing'] }, deliveries: { none: {} } },
+      where: {
+        createdAt: { gte: sec(3600), lt: sec(30) },
+        campaignId: null,
+        type: { notIn: ['new_release', 'marketing'] },
+        deliveries: { none: {} },
+      },
       select: { id: true },
       take: LIMIT,
     });
@@ -96,7 +117,10 @@ export class OutboxDispatcher {
     // Bir xil `deliver` kontrakti (API NotificationsService bilan): kanallar bo'sh — worker kutilayotgan
     // yetkazishlar yoki tur bo'yicha standart kanallarni oladi.
     const rows = await this.prisma.notification.findMany({ where: { id: { in: ids } } });
-    await this.queues.addBulk(JOBS.deliverNotification, rows.map((n) => ({ data: notificationJobFromRow(n) })));
+    await this.queues.addBulk(
+      JOBS.deliverNotification,
+      rows.map((n) => ({ data: notificationJobFromRow(n) })),
+    );
     return rows.length;
   }
 
@@ -122,10 +146,18 @@ export class OutboxDispatcher {
     if (!albums.length && !tracks.length) return 0;
     const trackIds = tracks.map((t) => t.id);
     const artistRows = trackIds.length
-      ? await this.prisma.trackArtist.findMany({ where: { trackId: { in: trackIds } }, select: { artistId: true }, distinct: ['artistId'] })
+      ? await this.prisma.trackArtist.findMany({
+          where: { trackId: { in: trackIds } },
+          select: { artistId: true },
+          distinct: ['artistId'],
+        })
       : [];
     await this.catalog.changed(
-      { albums: albums.map((a) => a.id), tracks: trackIds, artists: artistRows.map((a) => a.artistId) },
+      {
+        albums: albums.map((a) => a.id),
+        tracks: trackIds,
+        artists: artistRows.map((a) => a.artistId),
+      },
       { visibility: true },
     );
     return albums.length + tracks.length;
@@ -134,22 +166,39 @@ export class OutboxDispatcher {
   /** Yangi chiqqan relizlar (oxirgi 2 kun) — obunachilarga xabar hali yuborilmagan bo'lsa. */
   private async releases(): Promise<number> {
     const now = new Date();
-    const albums = await this.prisma.$queryRaw<{ id: string; metadata: Prisma.JsonValue }[]>(Prisma.sql`
+    const albums = await this.prisma.$queryRaw<
+      { id: string; metadata: Prisma.JsonValue }[]
+    >(Prisma.sql`
       SELECT id, metadata FROM albums
       WHERE status = 'published' AND deleted_at IS NULL AND published_at >= ${new Date(now.getTime() - 2 * 86400_000)}
         AND (release_at IS NULL OR release_at <= ${now}) AND (metadata->>'followersNotifiedAt') IS NULL
       ORDER BY published_at LIMIT 100`);
     for (const a of albums) {
       await this.queues.add(JOBS.releaseFanout, { targetType: 'album', targetId: a.id });
-      const meta = a.metadata && typeof a.metadata === 'object' && !Array.isArray(a.metadata) ? (a.metadata as Record<string, unknown>) : {};
-      await this.prisma.album.update({ where: { id: a.id }, data: { metadata: { ...meta, followersNotifiedAt: now.toISOString() } as Prisma.InputJsonValue } });
+      const meta =
+        a.metadata && typeof a.metadata === 'object' && !Array.isArray(a.metadata)
+          ? (a.metadata as Record<string, unknown>)
+          : {};
+      await this.prisma.album.update({
+        where: { id: a.id },
+        data: {
+          metadata: { ...meta, followersNotifiedAt: now.toISOString() } as Prisma.InputJsonValue,
+        },
+      });
     }
     return albums.length;
   }
 
   private async campaigns(): Promise<number> {
-    const rows = await this.prisma.pushCampaign.findMany({ where: { status: 'scheduled', scheduledAt: { lte: new Date() } }, select: { id: true }, take: 20 });
-    await this.queues.addBulk(JOBS.sendCampaign, rows.map((c) => ({ data: { campaignId: c.id }, opts: { jobId: `campaign-${c.id}-start` } })));
+    const rows = await this.prisma.pushCampaign.findMany({
+      where: { status: 'scheduled', scheduledAt: { lte: new Date() } },
+      select: { id: true },
+      take: 20,
+    });
+    await this.queues.addBulk(
+      JOBS.sendCampaign,
+      rows.map((c) => ({ data: { campaignId: c.id }, opts: { jobId: `campaign-${c.id}-start` } })),
+    );
     return rows.length;
   }
 
@@ -162,29 +211,59 @@ export class OutboxDispatcher {
     const grace = await this.settings.get('account_deletion_grace_days');
     const now = new Date();
     const [exports, deletions] = await Promise.all([
-      this.prisma.dataRequest.findMany({ where: { type: 'export', status: 'pending', userId: { not: null } }, select: { id: true, userId: true, createdAt: true }, take: 50 }),
+      this.prisma.dataRequest.findMany({
+        where: { type: 'export', status: 'pending', userId: { not: null } },
+        select: { id: true, userId: true, createdAt: true },
+        take: 50,
+      }),
       this.prisma.dataRequest.findMany({
         where: {
           type: 'delete',
           status: 'pending',
           userId: { not: null },
-          OR: [{ expiresAt: { lte: now } }, { expiresAt: null, createdAt: { lte: new Date(now.getTime() - grace * 86400_000) } }],
+          OR: [
+            { expiresAt: { lte: now } },
+            { expiresAt: null, createdAt: { lte: new Date(now.getTime() - grace * 86400_000) } },
+          ],
         },
         select: { id: true, userId: true, createdAt: true },
         take: 50,
       }),
     ]);
-    const job = (r: { id: string; userId: string | null; createdAt: Date }, type: 'export' | 'delete') => ({
-      data: { version: 1 as const, requestId: r.id, userId: r.userId!, type, notBefore: now.toISOString(), requestedAt: r.createdAt.toISOString() },
+    const job = (
+      r: { id: string; userId: string | null; createdAt: Date },
+      type: 'export' | 'delete',
+    ) => ({
+      data: {
+        version: 1 as const,
+        requestId: r.id,
+        userId: r.userId!,
+        type,
+        notBefore: now.toISOString(),
+        requestedAt: r.createdAt.toISOString(),
+      },
     });
-    await this.queues.addBulk(JOBS.privacyExport, exports.map((r) => job(r, 'export')));
-    await this.queues.addBulk(JOBS.privacyDelete, deletions.map((r) => job(r, 'delete')));
+    await this.queues.addBulk(
+      JOBS.privacyExport,
+      exports.map((r) => job(r, 'export')),
+    );
+    await this.queues.addBulk(
+      JOBS.privacyDelete,
+      deletions.map((r) => job(r, 'delete')),
+    );
     return exports.length + deletions.length;
   }
 
   private async contracts(): Promise<number> {
-    const rows = await this.prisma.contractSignature.findMany({ where: { pdfStorageKey: null, revokedAt: null, signedAt: { lt: sec(30) } }, select: { id: true }, take: 100 });
-    await this.queues.addBulk(JOBS.contractPdf, rows.map((r) => ({ data: { type: 'contract-pdf' as const, signatureId: r.id } })));
+    const rows = await this.prisma.contractSignature.findMany({
+      where: { pdfStorageKey: null, revokedAt: null, signedAt: { lt: sec(30) } },
+      select: { id: true },
+      take: 100,
+    });
+    await this.queues.addBulk(
+      JOBS.contractPdf,
+      rows.map((r) => ({ data: { type: 'contract-pdf' as const, signatureId: r.id } })),
+    );
     return rows.length;
   }
 }

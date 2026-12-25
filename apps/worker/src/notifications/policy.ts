@@ -20,10 +20,20 @@ export const DEFAULT_CHANNELS: Record<NotificationType, NotificationChannel[]> =
 };
 
 /** Tranzaksion turlar: sokin soatlarga bo'ysunmaydi; SMS faqat shular uchun. */
-export const TRANSACTIONAL: ReadonlySet<NotificationType> = new Set(['payment', 'subscription', 'payout', 'contract_required', 'system']);
+export const TRANSACTIONAL: ReadonlySet<NotificationType> = new Set([
+  'payment',
+  'subscription',
+  'payout',
+  'contract_required',
+  'system',
+]);
 
 /** Marketing email/SMS faqat aniq rozilik (preference enabled=true) bilan. */
-export function channelAllowed(type: NotificationType, channel: NotificationChannel, pref: boolean | undefined): boolean {
+export function channelAllowed(
+  type: NotificationType,
+  channel: NotificationChannel,
+  pref: boolean | undefined,
+): boolean {
   if (channel === 'sms' && !TRANSACTIONAL.has(type)) return false;
   if (type === 'marketing' && (channel === 'email' || channel === 'sms')) return pref === true;
   return pref !== false;
@@ -47,12 +57,19 @@ const userQuietSchema = z.object({
 export function effectiveQuietHours(global: QuietHours, preferences: unknown): QuietHours {
   const p = (preferences as { quietHours?: unknown } | null)?.quietHours;
   const parsed = userQuietSchema.safeParse(p);
-  return parsed.success ? { ...global, ...parsed.data, timezone: parsed.data.timezone ?? global.timezone } : global;
+  return parsed.success
+    ? { ...global, ...parsed.data, timezone: parsed.data.timezone ?? global.timezone }
+    : global;
 }
 
 function minutesInZone(date: Date, timezone: string): number {
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date);
     const h = Number(parts.find((x) => x.type === 'hour')?.value ?? 0);
     const m = Number(parts.find((x) => x.type === 'minute')?.value ?? 0);
     return h * 60 + m;

@@ -31,9 +31,11 @@ export interface NotifyInput {
 
 type UserChannel = (typeof USER_NOTIFICATION_CHANNELS)[number];
 /** Sozlama yozuvi bo'lmasa: marketing — o'chirilgan (opt-in), qolganlari — yoqilgan. */
-export const defaultEnabled = (type: NotificationType, _channel: UserChannel) => type !== 'marketing';
+export const defaultEnabled = (type: NotificationType, _channel: UserChannel) =>
+  type !== 'marketing';
 const MAX_PUSH_TOKENS_PER_USER = 20;
-const asRecord = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const asRecord = (v: unknown) =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
 /**
  * Bildirishnomalar: inbox (`notifications`), sozlamalar, push tokenlar. Yetkazish (push/email) — worker:
@@ -60,9 +62,11 @@ export class NotificationsService {
       imageUrl: input.imageUrl ?? null,
     };
     const n = id
-      ? await this.prisma.notification.upsert({ where: { id }, create: data, update: {}, })
+      ? await this.prisma.notification.upsert({ where: { id }, create: data, update: {} })
       : await this.prisma.notification.create({ data });
-    const prefs = await this.prisma.notificationPreference.findMany({ where: { userId, type: input.type } });
+    const prefs = await this.prisma.notificationPreference.findMany({
+      where: { userId, type: input.type },
+    });
     const channels = USER_NOTIFICATION_CHANNELS.filter((ch) => {
       if (input.channels && !input.channels.includes(ch)) return false;
       if (input.type === 'system') return true;
@@ -74,7 +78,7 @@ export class NotificationsService {
         await this.queues.notification(notificationJobFromRow(n, channels, input.bodyKey));
       } catch (err) {
         // Inbox yozuvi bor; push keyin (worker qayta tekshiruvi) — so'rovni buzmaymiz.
-        this.logger.error({ err, notificationId: n.id }, 'notifications navbatiga qo\'yilmadi');
+        this.logger.error({ err, notificationId: n.id }, "notifications navbatiga qo'yilmadi");
       }
     }
     return { id: n.id };
@@ -114,9 +118,16 @@ export class NotificationsService {
   }
 
   /** O'qilgan deb belgilash: faqat o'z bildirishnomalari (begona ID'lar e'tiborsiz — IDOR yo'q). */
-  async markRead(userId: string, input: { ids: string[] } | { all: true }): Promise<{ updated: number; unread: number }> {
-    const where: Prisma.NotificationWhereInput = 'all' in input ? { userId, readAt: null } : { userId, readAt: null, id: { in: input.ids } };
-    const { count } = await this.prisma.notification.updateMany({ where, data: { readAt: new Date() } });
+  async markRead(
+    userId: string,
+    input: { ids: string[] } | { all: true },
+  ): Promise<{ updated: number; unread: number }> {
+    const where: Prisma.NotificationWhereInput =
+      'all' in input ? { userId, readAt: null } : { userId, readAt: null, id: { in: input.ids } };
+    const { count } = await this.prisma.notification.updateMany({
+      where,
+      data: { readAt: new Date() },
+    });
     return { updated: count, ...(await this.unreadCount(userId)) };
   }
 
@@ -141,7 +152,8 @@ export class NotificationsService {
   }
 
   async updatePreferences(userId: string, items: NotificationPreferenceItem[]) {
-    if (items.some((i) => i.type === 'system')) throw Errors.badRequest('NOTIFICATION_TYPE_LOCKED', 'Tizim xabarlarini o\'chirib bo\'lmaydi');
+    if (items.some((i) => i.type === 'system'))
+      throw Errors.badRequest('NOTIFICATION_TYPE_LOCKED', "Tizim xabarlarini o'chirib bo'lmaydi");
     await this.prisma.$transaction(
       items.map((i) =>
         this.prisma.notificationPreference.upsert({
@@ -156,15 +168,35 @@ export class NotificationsService {
 
   // ---------- Push tokenlar ----------
   /** Token qurilmaga tegishli: boshqa akkauntda bo'lsa, joriy foydalanuvchiga o'tkaziladi (qurilmada akkaunt almashgan). */
-  async registerPushToken(userId: string, input: { provider: PushProvider; token: string; locale?: string }, installId: string | null) {
+  async registerPushToken(
+    userId: string,
+    input: { provider: PushProvider; token: string; locale?: string },
+    installId: string | null,
+  ) {
     const device = installId
-      ? await this.prisma.device.findUnique({ where: { userId_installId: { userId, installId } }, select: { id: true } })
+      ? await this.prisma.device.findUnique({
+          where: { userId_installId: { userId, installId } },
+          select: { id: true },
+        })
       : null;
     const now = new Date();
     const t = await this.prisma.pushToken.upsert({
       where: { token: input.token },
-      create: { userId, provider: input.provider, token: input.token, locale: input.locale ?? null, deviceId: device?.id ?? null },
-      update: { userId, provider: input.provider, locale: input.locale ?? null, deviceId: device?.id ?? null, lastSeenAt: now, revokedAt: null },
+      create: {
+        userId,
+        provider: input.provider,
+        token: input.token,
+        locale: input.locale ?? null,
+        deviceId: device?.id ?? null,
+      },
+      update: {
+        userId,
+        provider: input.provider,
+        locale: input.locale ?? null,
+        deviceId: device?.id ?? null,
+        lastSeenAt: now,
+        revokedAt: null,
+      },
       select: { id: true },
     });
     // Eskilarini tozalash (bitta foydalanuvchida ko'pi bilan 20 ta faol token).
@@ -174,7 +206,8 @@ export class NotificationsService {
       skip: MAX_PUSH_TOKENS_PER_USER,
       select: { id: true },
     });
-    if (extra.length) await this.prisma.pushToken.deleteMany({ where: { id: { in: extra.map((e) => e.id) } } });
+    if (extra.length)
+      await this.prisma.pushToken.deleteMany({ where: { id: { in: extra.map((e) => e.id) } } });
     return { id: t.id, registered: true as const };
   }
 

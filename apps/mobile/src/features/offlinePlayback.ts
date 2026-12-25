@@ -11,7 +11,12 @@ export interface AppStateLike {
   addEventListener(type: 'change', listener: (state: string) => void): { remove(): void };
 }
 
-export function bindOfflinePlayback(player: PlayerStore, win: OfflinePlaybackWindow, appState?: AppStateLike, tempTrackOf?: (uri: string) => string | null): () => void {
+export function bindOfflinePlayback(
+  player: PlayerStore,
+  win: OfflinePlaybackWindow,
+  appState?: AppStateLike,
+  tempTrackOf?: (uri: string) => string | null,
+): () => void {
   let running: Promise<void> | null = null;
   let dirty = false;
   /** Fonda to'xtab turganda nusxalar o'chirilgan: ijro qayta boshlanmaguncha oyna ochilmaydi. */

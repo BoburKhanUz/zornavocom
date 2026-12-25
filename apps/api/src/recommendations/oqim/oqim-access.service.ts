@@ -17,7 +17,10 @@ export class OqimAccessService {
   ) {}
 
   async capabilities(userId: string): Promise<OqimCapabilities> {
-    const [mode, premium] = await Promise.all([this.settings.get('oqim_access'), this.entitlements.isPremium(userId)]);
+    const [mode, premium] = await Promise.all([
+      this.settings.get('oqim_access'),
+      this.entitlements.isPremium(userId),
+    ]);
     return oqimCapabilities(mode, premium);
   }
 
@@ -28,6 +31,7 @@ export class OqimAccessService {
   }
 
   async requireTune(userId: string): Promise<void> {
-    if (!(await this.capabilities(userId)).oqimCanTune) throw Errors.forbidden('Oqimni sozlash Premium uchun', 'PREMIUM_REQUIRED');
+    if (!(await this.capabilities(userId)).oqimCanTune)
+      throw Errors.forbidden('Oqimni sozlash Premium uchun', 'PREMIUM_REQUIRED');
   }
 }

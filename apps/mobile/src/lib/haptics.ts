@@ -27,10 +27,14 @@ function fire(run: () => Promise<void>): void {
 /** Tanlash (tab, ro'yxat elementi, rejim almashtirish). */
 export const tap = (): void => fire(() => Haptics.selectionAsync());
 export const light = (): void => fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-export const medium = (): void => fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
-export const success = (): void => fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-export const warning = (): void => fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
-export const error = (): void => fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
+export const medium = (): void =>
+  fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+export const success = (): void =>
+  fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+export const warning = (): void =>
+  fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+export const error = (): void =>
+  fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
 
 /** Sozlamalardagi "Vibratsiya" kaliti: holatni saqlaydi, yoqilganda tasdiq sifatida bitta yengil tebranish. */
 export function setHapticsEnabled(v: boolean): void {

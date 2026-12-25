@@ -21,12 +21,20 @@ test('artist: kirish → reliz → audio yuklash → moderatsiyaga yuborish', as
   const page = await newPage(browser);
   await login(page, PHONE.artist, 'artist');
   await page.goto('/releases/new');
-  await page.getByRole('heading', { name: 'New release' }).or(page.getByText('Release type')).first().waitFor();
+  await page
+    .getByRole('heading', { name: 'New release' })
+    .or(page.getByText('Release type'))
+    .first()
+    .waitFor();
   const restore = page.getByRole('button', { name: /Start over|Start fresh/i });
   if (await restore.isVisible().catch(() => false)) await restore.click();
 
   // 0: tur (nashriyotchi — mustaqil, standart)
-  await page.getByRole('button', { name: /^Single/ }).or(page.getByRole('radio', { name: /^Single/ })).first().click();
+  await page
+    .getByRole('button', { name: /^Single/ })
+    .or(page.getByRole('radio', { name: /^Single/ }))
+    .first()
+    .click();
   await page.getByRole('button', { name: 'Continue' }).first().click();
   // 1: ma'lumotlar
   await page.getByLabel('Release title').fill('Bahor kuylari');
@@ -75,7 +83,11 @@ test('leybl: artistni SMS orqali taklif qiladi → artist qabul qiladi', async (
   await expect(artist.getByText('Sado Records').first()).toBeVisible();
   await artist.getByRole('button', { name: 'Accept' }).first().click();
   // Tasdiqlash oynasi
-  await artist.getByRole('alertdialog').or(artist.getByRole('dialog')).getByRole('button', { name: 'Accept' }).click();
+  await artist
+    .getByRole('alertdialog')
+    .or(artist.getByRole('dialog'))
+    .getByRole('button', { name: 'Accept' })
+    .click();
   await expect(artist.getByText(ACCEPTED_TOAST)).toBeVisible();
   await artist.context().close();
 });

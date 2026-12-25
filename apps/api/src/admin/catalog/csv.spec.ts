@@ -14,7 +14,7 @@ describe('parseCsv', () => {
       ['A', 'B'],
     ]);
   });
-  it('ko\'p qatorli maydon', () => {
+  it("ko'p qatorli maydon", () => {
     expect(parseCsv('a\n"1\n2"')).toEqual([['a'], ['1\n2']]);
   });
 });

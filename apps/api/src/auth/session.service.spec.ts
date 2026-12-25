@@ -23,7 +23,9 @@ function fakePrisma() {
     device: { upsert: jest.fn(), count: async () => 0 },
     session: {
       create: async ({ data }: { data: Partial<S> }) => {
-        const id = `0000000${++n}-0000-4000-8000-000000000000`.slice(-36).replace(/^.{8}/, `0000000${n}`.slice(-8));
+        const id = `0000000${++n}-0000-4000-8000-000000000000`
+          .slice(-36)
+          .replace(/^.{8}/, `0000000${n}`.slice(-8));
         const s = { id, generation: 0, revokedAt: null, revokeReason: null, ...data } as S;
         sessions.set(id, s);
         return { ...s };
@@ -32,14 +34,18 @@ function fakePrisma() {
         const s = sessions.get(where.id);
         return s ? { ...s } : null;
       },
-      findUniqueOrThrow: async ({ where }: { where: { id: string } }) => ({ ...sessions.get(where.id)! }),
+      findUniqueOrThrow: async ({ where }: { where: { id: string } }) => ({
+        ...sessions.get(where.id)!,
+      }),
       updateMany: async ({ where, data }: { where: Partial<S>; data: Record<string, unknown> }) => {
         const s = sessions.get(where.id as string);
         if (!s) return { count: 0 };
-        if (where.refreshTokenHash !== undefined && s.refreshTokenHash !== where.refreshTokenHash) return { count: 0 };
+        if (where.refreshTokenHash !== undefined && s.refreshTokenHash !== where.refreshTokenHash)
+          return { count: 0 };
         if (where.revokedAt === null && s.revokedAt) return { count: 0 };
         for (const [k, v] of Object.entries(data)) {
-          if (v && typeof v === 'object' && 'increment' in (v as object)) (s as unknown as Record<string, number>)[k] += 1;
+          if (v && typeof v === 'object' && 'increment' in (v as object))
+            (s as unknown as Record<string, number>)[k] += 1;
           else (s as unknown as Record<string, unknown>)[k] = v;
         }
         return { count: 1 };
@@ -67,7 +73,7 @@ function setup() {
 const code = (e: unknown) => (e as AppException).code;
 
 describe('SessionService: refresh rotation va qayta ishlatishni aniqlash', () => {
-  it("refresh token har safar almashadi, eskisi xesh sifatida ham saqlanmaydi", async () => {
+  it('refresh token har safar almashadi, eskisi xesh sifatida ham saqlanmaydi', async () => {
     const { svc, prisma } = setup();
     const { session, refreshToken: t1 } = await svc.create('u1', meta, 'bearer');
     expect(prisma.sessions.get(session.id)!.refreshTokenHash).not.toContain(t1.split('.')[1]);
@@ -96,7 +102,9 @@ describe('SessionService: refresh rotation va qayta ishlatishni aniqlash', () =>
   it("noto'g'ri formatdagi token", async () => {
     const { svc } = setup();
     expect(code(await svc.rotate('garbage', meta).catch((e) => e))).toBe('INVALID_REFRESH_TOKEN');
-    expect(code(await svc.rotate('not-a-uuid.aaaaaaaaaaaaaaaaaaaaaaaaaaaa', meta).catch((e) => e))).toBe('INVALID_REFRESH_TOKEN');
+    expect(
+      code(await svc.rotate('not-a-uuid.aaaaaaaaaaaaaaaaaaaaaaaaaaaa', meta).catch((e) => e)),
+    ).toBe('INVALID_REFRESH_TOKEN');
   });
 
   it('muddati tugagan sessiya', async () => {
@@ -109,7 +117,10 @@ describe('SessionService: refresh rotation va qayta ishlatishni aniqlash', () =>
   it("parallel ikki refresh: faqat bittasi o'tadi, ikkinchisi oilani bekor qiladi", async () => {
     const { svc, prisma } = setup();
     const { session, refreshToken } = await svc.create('u1', meta, 'bearer');
-    const results = await Promise.allSettled([svc.rotate(refreshToken, meta), svc.rotate(refreshToken, meta)]);
+    const results = await Promise.allSettled([
+      svc.rotate(refreshToken, meta),
+      svc.rotate(refreshToken, meta),
+    ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(prisma.sessions.get(session.id)!.revokedAt).not.toBeNull();
   });
@@ -122,7 +133,7 @@ describe('SessionService: refresh rotation va qayta ishlatishni aniqlash', () =>
     expect(await svc.isRevoked(session.id)).toBe(true);
   });
 
-  it('M6: Redis yozilmasa revoke 503 bilan rad etiladi (fail closed), DB o\'zgarmaydi', async () => {
+  it("M6: Redis yozilmasa revoke 503 bilan rad etiladi (fail closed), DB o'zgarmaydi", async () => {
     const { svc, prisma, redis } = setup();
     const { session } = await svc.create('u1', meta, 'bearer');
     redis.failWrites = true;
@@ -139,9 +150,19 @@ describe('SessionService: refresh rotation va qayta ishlatishni aniqlash', () =>
 describe('TokenService', () => {
   it('access token imzosi, issuer/audience tekshiriladi', () => {
     const { tokens } = setup();
-    const t = tokens.signAccess({ sub: 'u', sid: 's', roles: ['listener'], mfa: false, mfae: false, tv: 3 });
+    const t = tokens.signAccess({
+      sub: 'u',
+      sid: 's',
+      roles: ['listener'],
+      mfa: false,
+      mfae: false,
+      tv: 3,
+    });
     expect(tokens.verifyAccess(t)).toMatchObject({ sub: 'u', sid: 's', typ: 'access', tv: 3 });
-    const other = new TokenService(new JwtService({}), fakeConfig({ JWT_ACCESS_SECRET: 'x'.repeat(32), JWT_ACCESS_TTL: 900 }) as never);
+    const other = new TokenService(
+      new JwtService({}),
+      fakeConfig({ JWT_ACCESS_SECRET: 'x'.repeat(32), JWT_ACCESS_TTL: 900 }) as never,
+    );
     expect(other.verifyAccess(t)).toBeNull();
     expect(tokens.verifyAccess(t.slice(0, -2) + 'xx')).toBeNull();
   });

@@ -16,7 +16,16 @@ export interface SkyPalette {
   base: string;
 }
 
-export const OQIM_SKY_KEYS = ['default', 'wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'] as const;
+export const OQIM_SKY_KEYS = [
+  'default',
+  'wake_up',
+  'commute',
+  'focus',
+  'workout',
+  'relax',
+  'sleep',
+  'celebration',
+] as const;
 export type OqimSkyKey = (typeof OQIM_SKY_KEYS)[number];
 
 export const oqimSky: Record<OqimSkyKey, SkyPalette> = {
@@ -31,7 +40,9 @@ export const oqimSky: Record<OqimSkyKey, SkyPalette> = {
 };
 
 export const skyKeyOf = (activity: string | null | undefined): OqimSkyKey =>
-  activity && (OQIM_SKY_KEYS as readonly string[]).includes(activity) ? (activity as OqimSkyKey) : 'default';
+  activity && (OQIM_SKY_KEYS as readonly string[]).includes(activity)
+    ? (activity as OqimSkyKey)
+    : 'default';
 
 export function hexToRgb(hex: string): Rgb {
   const h = hex.replace('#', '');
@@ -40,15 +51,29 @@ export function hexToRgb(hex: string): Rgb {
 }
 
 export function rgbToHex(c: Rgb): string {
-  return `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
+  return `#${c
+    .map((v) =>
+      Math.round(Math.min(1, Math.max(0, v)) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 }
 
-export const mixRgb = (a: Rgb, b: Rgb, k: number): Rgb => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+export const mixRgb = (a: Rgb, b: Rgb, k: number): Rgb => [
+  a[0] + (b[0] - a[0]) * k,
+  a[1] + (b[1] - a[1]) * k,
+  a[2] + (b[2] - a[2]) * k,
+];
 
 const GOLD = hexToRgb('#facc15');
 
 /** Shader/gradient uchun uch rang: [glow, wave, accent] (0..1). `cover` — muqova ranglari (1–3 ta), `k` — ulushi. */
-export function blendSkyPalette(key: OqimSkyKey, cover: readonly Rgb[] | null = null, k = 0.45): [Rgb, Rgb, Rgb] {
+export function blendSkyPalette(
+  key: OqimSkyKey,
+  cover: readonly Rgb[] | null = null,
+  k = 0.45,
+): [Rgb, Rgb, Rgb] {
   const p = oqimSky[key];
   const base: Rgb[] = [hexToRgb(p.glow), hexToRgb(p.wave), hexToRgb(p.accent)];
   const out = base.map((c, i) => {
@@ -67,16 +92,23 @@ export function blendSkyPalette(key: OqimSkyKey, cover: readonly Rgb[] | null = 
 export function dominantColors(data: ArrayLike<number>, max = 3): Rgb[] {
   const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
   for (let i = 0; i + 3 < data.length; i += 4) {
-    const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!, a = data[i + 3]!;
+    const r = data[i]!,
+      g = data[i + 1]!,
+      b = data[i + 2]!,
+      a = data[i + 3]!;
     if (a < 128) continue;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const mx = Math.max(r, g, b),
+      mn = Math.min(r, g, b);
     const l = (mx + mn) / 510;
     if (l < 0.08 || l > 0.94) continue;
     const sat = mx === 0 ? 0 : (mx - mn) / mx;
     const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
     const w = 0.25 + sat * sat * 2;
     const e = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
-    e.n += w; e.r += r * w; e.g += g * w; e.b += b * w;
+    e.n += w;
+    e.r += r * w;
+    e.g += g * w;
+    e.b += b * w;
     buckets.set(key, e);
   }
   const sorted = [...buckets.values()].sort((x, y) => y.n - x.n);
@@ -84,7 +116,10 @@ export function dominantColors(data: ArrayLike<number>, max = 3): Rgb[] {
   for (const e of sorted) {
     const c: Rgb = [e.r / e.n / 255, e.g / e.n / 255, e.b / e.n / 255];
     // bir-biriga juda yaqin ranglarni takrorlamaymiz
-    if (out.some((o) => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) + Math.abs(o[2] - c[2]) < 0.25)) continue;
+    if (
+      out.some((o) => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) + Math.abs(o[2] - c[2]) < 0.25)
+    )
+      continue;
     out.push(c);
     if (out.length >= max) break;
   }

@@ -6,9 +6,12 @@ import uzCyrl from '@/billing/locales/uz-Cyrl';
 import uzLatn from '@/billing/locales/uz-Latn';
 
 const keys = (o: object, p = ''): string[] =>
-  Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' && v !== null ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+  Object.entries(o).flatMap(([k, v]) =>
+    typeof v === 'object' && v !== null ? keys(v, `${p}${k}.`) : [`${p}${k}`],
+  );
 // Ko'plik shakllari (_one/_few/_many/_other) tilga qarab farq qiladi — asosiy kalit bo'yicha solishtiramiz.
-const baseKeys = (o: object) => [...new Set(keys(o).map((k) => k.replace(/_(zero|one|two|few|many|other)$/, '')))].sort();
+const baseKeys = (o: object) =>
+  [...new Set(keys(o).map((k) => k.replace(/_(zero|one|two|few|many|other)$/, '')))].sort();
 
 describe('billing (mobil)', () => {
   it.each([
@@ -37,14 +40,20 @@ describe('billing mock (mobil): promo, tarif almashtirish, karta biriktirish', (
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { createMockBillingApi } = require('@/billing/mock') as typeof import('@/billing/mock');
 
-  it('promo tekshiruvi, downgrade rejalashtiriladi va bekor qilinadi, karta qo\'shiladi/o\'chiriladi', async () => {
+  it("promo tekshiruvi, downgrade rejalashtiriladi va bekor qilinadi, karta qo'shiladi/o'chiriladi", async () => {
     const api = createMockBillingApi();
     const plans = await api.plans();
     const ind = plans.plans[0]!.prices[0]!;
-    expect(await api.validatePromo('ZORNAVO2027', ind.id)).toMatchObject({ valid: true, finalAmountMinor: ind.amountMinor / 2 });
+    expect(await api.validatePromo('ZORNAVO2027', ind.id)).toMatchObject({
+      valid: true,
+      finalAmountMinor: ind.amountMinor / 2,
+    });
     expect((await api.validatePromo('NOPE', ind.id)).valid).toBe(false);
 
-    await api.checkout({ planPriceId: plans.plans[2]!.prices[0]!.id, provider: 'payme', useTrial: true }, 'k');
+    await api.checkout(
+      { planPriceId: plans.plans[2]!.prices[0]!.id, provider: 'payme', useTrial: true },
+      'k',
+    );
     const r = await api.change(ind.id, 'payme');
     expect(r.kind).toBe('scheduled');
     expect((await api.me()).subscription?.pendingChange?.planPriceId).toBe(ind.id);

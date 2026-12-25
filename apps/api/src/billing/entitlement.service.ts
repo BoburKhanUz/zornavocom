@@ -22,7 +22,15 @@ interface CachedEntitlement {
   features: PlanFeatures;
 }
 
-const NONE: CachedEntitlement = { premium: false, source: 'none', planCode: null, subscriptionId: null, status: null, expiresAt: null, features: {} };
+const NONE: CachedEntitlement = {
+  premium: false,
+  source: 'none',
+  planCode: null,
+  subscriptionId: null,
+  status: null,
+  expiresAt: null,
+  features: {},
+};
 
 /**
  * **Yagona huquq manbai** — streaming (sifat), skip limiti, reklama va offline shu servisdan foydalanadi:
@@ -76,7 +84,21 @@ export class BillingEntitlementService {
       };
     }
     if (allFree) {
-      return { premium: true, source: 'all_free', planCode: null, subscriptionId: null, status: null, expiresAt: null, maxQuality: premiumQ, adFree: true, offline: true, unlimitedSkips: true, skipLimitPerHour: 0, earlyAccess: true, shuffleOnly: false };
+      return {
+        premium: true,
+        source: 'all_free',
+        planCode: null,
+        subscriptionId: null,
+        status: null,
+        expiresAt: null,
+        maxQuality: premiumQ,
+        adFree: true,
+        offline: true,
+        unlimitedSkips: true,
+        skipLimitPerHour: 0,
+        earlyAccess: true,
+        shuffleOnly: false,
+      };
     }
     const offlineRequiresPremium = await this.settings.get('offline_requires_premium');
     return {
@@ -100,7 +122,9 @@ export class BillingEntitlementService {
   async invalidate(userIds: Iterable<string | null | undefined>): Promise<void> {
     const keys = [...new Set([...userIds].filter((x): x is string => Boolean(x)))].map(KEY);
     if (!keys.length) return;
-    await this.redis.del(...keys).catch((err) => this.logger.warn({ err }, 'Entitlement keshi tozalanmadi'));
+    await this.redis
+      .del(...keys)
+      .catch((err) => this.logger.warn({ err }, 'Entitlement keshi tozalanmadi'));
   }
 
   private async cachedBase(userId: string): Promise<CachedEntitlement> {
@@ -112,7 +136,11 @@ export class BillingEntitlementService {
     }
     const base = await this.compute(userId);
     let ttl = MAX_TTL_SEC;
-    if (base.expiresAt) ttl = Math.max(1, Math.min(ttl, Math.floor((Date.parse(base.expiresAt) - Date.now()) / 1000)));
+    if (base.expiresAt)
+      ttl = Math.max(
+        1,
+        Math.min(ttl, Math.floor((Date.parse(base.expiresAt) - Date.now()) / 1000)),
+      );
     await this.redis.set(KEY(userId), JSON.stringify(base), 'EX', ttl).catch(() => undefined);
     return base;
   }
@@ -120,14 +148,19 @@ export class BillingEntitlementService {
   /** DB'dan hisoblash: faol a'zolik (egasi ham a'zo) + jonli obuna. */
   async compute(userId: string, now = new Date()): Promise<CachedEntitlement> {
     const m = await this.prisma.subscriptionMember.findFirst({
-      where: { userId, status: 'active', subscription: { status: { in: [...LIVE_SUBSCRIPTION_STATUSES] } } },
+      where: {
+        userId,
+        status: 'active',
+        subscription: { status: { in: [...LIVE_SUBSCRIPTION_STATUSES] } },
+      },
       include: { subscription: { include: { plan: true } } },
     });
     if (!m) return this.welcomeTrial(userId, now);
     const s = m.subscription;
     const graceDays = await this.settings.get('subscription_grace_days');
     const expires = effectiveExpiry(s, graceDays);
-    if (!expires || expires <= now) return { ...(await this.welcomeTrial(userId, now)), status: s.status };
+    if (!expires || expires <= now)
+      return { ...(await this.welcomeTrial(userId, now)), status: s.status };
     return {
       premium: true,
       source: m.role === 'owner' ? 'subscription' : 'family',
@@ -141,10 +174,21 @@ export class BillingEntitlementService {
 
   /** Obunasiz: faol xush kelibsiz sinov (`users.welcome_trial_ends_at`) — Premium, aks holda bepul. */
   private async welcomeTrial(userId: string, now: Date): Promise<CachedEntitlement> {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { welcomeTrialEndsAt: true } });
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { welcomeTrialEndsAt: true },
+    });
     const end = u?.welcomeTrialEndsAt;
     if (!end || end <= now) return NONE;
-    return { premium: true, source: 'trial', planCode: null, subscriptionId: null, status: null, expiresAt: end.toISOString(), features: {} };
+    return {
+      premium: true,
+      source: 'trial',
+      planCode: null,
+      subscriptionId: null,
+      status: null,
+      expiresAt: end.toISOString(),
+      features: {},
+    };
   }
 }
 
@@ -153,10 +197,16 @@ export class BillingEntitlementService {
  * active — currentPeriodEnd + grace (sweep kechiksa ham foydalanuvchi uzilib qolmaydi; sweep past_due qo'yadi).
  */
 export function effectiveExpiry(
-  s: { status: string; currentPeriodEnd: Date | null; trialEndsAt: Date | null; graceUntil: Date | null },
+  s: {
+    status: string;
+    currentPeriodEnd: Date | null;
+    trialEndsAt: Date | null;
+    graceUntil: Date | null;
+  },
   graceDays: number,
 ): Date | null {
-  if (s.status === 'past_due') return s.graceUntil ?? (s.currentPeriodEnd ? addDays(s.currentPeriodEnd, graceDays) : null);
+  if (s.status === 'past_due')
+    return s.graceUntil ?? (s.currentPeriodEnd ? addDays(s.currentPeriodEnd, graceDays) : null);
   const end = s.status === 'trialing' ? (s.trialEndsAt ?? s.currentPeriodEnd) : s.currentPeriodEnd;
   return end ? addDays(end, graceDays) : null;
 }

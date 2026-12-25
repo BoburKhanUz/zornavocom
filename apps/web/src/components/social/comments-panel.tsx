@@ -1,7 +1,12 @@
 'use client';
 
 import type { CommentView, ReportInput } from '@zornavo/shared';
-import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { Flag, Heart, MessageCircle, MoreHorizontal, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -23,16 +28,30 @@ import { toast } from '@/stores/toast';
 import { useUi } from '@/stores/ui';
 
 const MAX_LEN = 2000;
-export const COMMENT_REPORT_REASONS = ['spam', 'abuse', 'hate', 'sexual', 'violence', 'other'] as const;
+export const COMMENT_REPORT_REASONS = [
+  'spam',
+  'abuse',
+  'hate',
+  'sexual',
+  'violence',
+  'other',
+] as const;
 
 type Pages = InfiniteData<CommentPage, string | null>;
-const mapPages = (data: Pages | undefined, fn: (c: CommentView) => CommentView | null): Pages | undefined =>
+const mapPages = (
+  data: Pages | undefined,
+  fn: (c: CommentView) => CommentView | null,
+): Pages | undefined =>
   data && {
     ...data,
     pages: data.pages.map((p) => ({ ...p, items: p.items.flatMap((c) => fn(c) ?? []) })),
   };
 
-function useCommentList(key: readonly unknown[], fetch: (cursor: string | null) => Promise<CommentPage>, enabled = true) {
+function useCommentList(
+  key: readonly unknown[],
+  fetch: (cursor: string | null) => Promise<CommentPage>,
+  enabled = true,
+) {
   return useInfiniteQuery({
     queryKey: key,
     queryFn: ({ pageParam }) => fetch(pageParam),
@@ -66,7 +85,11 @@ function Composer({
   }, [autoFocus]);
 
   const post = useMutation({
-    mutationFn: () => api.social.comments.create(trackId, { body: body.trim(), ...(parent ? { parentId: parent.id } : {}) }),
+    mutationFn: () =>
+      api.social.comments.create(trackId, {
+        body: body.trim(),
+        ...(parent ? { parentId: parent.id } : {}),
+      }),
     onSuccess: (c) => {
       setBody('');
       toast({ message: c.status === 'pending' ? t('commentPending') : t('commentPosted') });
@@ -78,7 +101,12 @@ function Composer({
         );
       } else {
         qc.setQueryData<Pages>(sk.comments(trackId), (d) =>
-          d && d.pages[0] ? { ...d, pages: [{ ...d.pages[0], items: [c, ...d.pages[0].items] }, ...d.pages.slice(1)] } : d,
+          d && d.pages[0]
+            ? {
+                ...d,
+                pages: [{ ...d.pages[0], items: [c, ...d.pages[0].items] }, ...d.pages.slice(1)],
+              }
+            : d,
         );
       }
       onDone?.();
@@ -144,7 +172,11 @@ function ReportDialog({ comment, onClose }: { comment: CommentView | null; onClo
   const [details, setDetails] = useState('');
   const name = useId();
   const report = useMutation({
-    mutationFn: () => api.social.comments.report(comment!.id, { reason, ...(details.trim() ? { details: details.trim() } : {}) }),
+    mutationFn: () =>
+      api.social.comments.report(comment!.id, {
+        reason,
+        ...(details.trim() ? { details: details.trim() } : {}),
+      }),
     onSuccess: () => {
       toast({ message: t('reported') });
       setDetails('');
@@ -153,7 +185,12 @@ function ReportDialog({ comment, onClose }: { comment: CommentView | null; onClo
     onError: (e) => toast({ message: errorText(e) ?? t('actionFailed'), tone: 'error' }),
   });
   return (
-    <Modal open={Boolean(comment)} onClose={onClose} title={t('reportTitle')} description={t('reportHint')}>
+    <Modal
+      open={Boolean(comment)}
+      onClose={onClose}
+      title={t('reportTitle')}
+      description={t('reportHint')}
+    >
       <form
         className="mt-5 space-y-4"
         onSubmit={(e) => {
@@ -164,7 +201,10 @@ function ReportDialog({ comment, onClose }: { comment: CommentView | null; onClo
         <fieldset className="space-y-1">
           <legend className="sr-only">{t('reportTitle')}</legend>
           {COMMENT_REPORT_REASONS.map((r) => (
-            <label key={r} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-white/5">
+            <label
+              key={r}
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-white/5"
+            >
               <input
                 type="radio"
                 name={name}
@@ -252,7 +292,8 @@ function CommentItem({
 
   const like = useMutation({
     mutationFn: (on: boolean) => api.social.comments.like(comment.id, on),
-    onMutate: (on) => patch((c) => ({ ...c, liked: on, likeCount: Math.max(0, c.likeCount + (on ? 1 : -1)) })),
+    onMutate: (on) =>
+      patch((c) => ({ ...c, liked: on, likeCount: Math.max(0, c.likeCount + (on ? 1 : -1)) })),
     onSuccess: (r) => patch((c) => ({ ...c, liked: r.active, likeCount: r.count })),
     onError: (_e, on) => {
       patch((c) => ({ ...c, liked: !on, likeCount: Math.max(0, c.likeCount + (on ? -1 : 1)) }));
@@ -265,15 +306,21 @@ function CommentItem({
       patch(() => null);
       if (isReply && comment.rootId)
         qc.setQueryData<Pages>(sk.comments(trackId), (d) =>
-          mapPages(d, (x) => (x.id === comment.rootId ? { ...x, replyCount: Math.max(0, x.replyCount - 1) } : x)),
+          mapPages(d, (x) =>
+            x.id === comment.rootId ? { ...x, replyCount: Math.max(0, x.replyCount - 1) } : x,
+          ),
         );
       toast({ message: t('commentDeleted') });
     },
     onError: () => toast({ message: t('actionFailed'), tone: 'error' }),
   });
 
-  const href = comment.isArtistReply && comment.artist ? `/artist/${comment.artist.id}` : `/user/${comment.user.id}`;
-  const name = comment.isArtistReply && comment.artist ? comment.artist.name : comment.user.displayName;
+  const href =
+    comment.isArtistReply && comment.artist
+      ? `/artist/${comment.artist.id}`
+      : `/user/${comment.user.id}`;
+  const name =
+    comment.isArtistReply && comment.artist ? comment.artist.name : comment.user.displayName;
 
   return (
     <li className={cn('flex gap-3', comment.status === 'pending' && 'opacity-80')}>
@@ -292,26 +339,38 @@ function CommentItem({
           )}
           <span className="text-fg-3">{when(comment.createdAt)}</span>
           {comment.timestampMs !== null && (
-            <span className="text-fg-3">· {t('atTime', { time: formatDuration(Math.floor(comment.timestampMs / 1000)) })}</span>
+            <span className="text-fg-3">
+              · {t('atTime', { time: formatDuration(Math.floor(comment.timestampMs / 1000)) })}
+            </span>
           )}
         </div>
-        <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed text-fg [overflow-wrap:anywhere]">{comment.body}</p>
-        {comment.status === 'pending' && <p className="mt-1 text-xs font-medium text-accent">{t('pending')}</p>}
+        <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed text-fg [overflow-wrap:anywhere]">
+          {comment.body}
+        </p>
+        {comment.status === 'pending' && (
+          <p className="mt-1 text-xs font-medium text-accent">{t('pending')}</p>
+        )}
         <div className="mt-1 flex items-center gap-1 text-fg-2">
           <button
             type="button"
             aria-pressed={comment.liked}
             aria-label={comment.liked ? t('unlikeComment') : t('likeComment')}
-            onClick={() => (authed ? like.mutate(!comment.liked) : useUi.getState().openLogin('like'))}
+            onClick={() =>
+              authed ? like.mutate(!comment.liked) : useUi.getState().openLogin('like')
+            }
             className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm transition-colors hover:bg-white/8 hover:text-fg"
           >
             <Heart className={cn('size-4', comment.liked && 'fill-like text-like')} aria-hidden />
-            {comment.likeCount > 0 && <span className="tabular-nums">{formatCompact(comment.likeCount, locale)}</span>}
+            {comment.likeCount > 0 && (
+              <span className="tabular-nums">{formatCompact(comment.likeCount, locale)}</span>
+            )}
           </button>
           {!isReply && comment.status === 'published' && (
             <button
               type="button"
-              onClick={() => (authed ? setReplying((v) => !v) : useUi.getState().openLogin('generic'))}
+              onClick={() =>
+                authed ? setReplying((v) => !v) : useUi.getState().openLogin('generic')
+              }
               className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm transition-colors hover:bg-white/8 hover:text-fg"
             >
               <MessageCircle className="size-4" aria-hidden />
@@ -320,7 +379,12 @@ function CommentItem({
           )}
           {authed && (
             <div className="relative">
-              <IconButton size="sm" label={t('commentActions')} aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+              <IconButton
+                size="sm"
+                label={t('commentActions')}
+                aria-expanded={menu}
+                onClick={() => setMenu((v) => !v)}
+              >
                 <MoreHorizontal className="size-4" aria-hidden />
               </IconButton>
               {menu && (
@@ -386,15 +450,27 @@ function CommentItem({
             {showReplies ? t('hideReplies') : t('showReplies', { count: comment.replyCount })}
           </button>
         )}
-        {!isReply && showReplies && <Replies root={comment} trackId={trackId} onReport={onReport} />}
+        {!isReply && showReplies && (
+          <Replies root={comment} trackId={trackId} onReport={onReport} />
+        )}
       </div>
     </li>
   );
 }
 
-function Replies({ root, trackId, onReport }: { root: CommentView; trackId: string; onReport(c: CommentView): void }) {
+function Replies({
+  root,
+  trackId,
+  onReport,
+}: {
+  root: CommentView;
+  trackId: string;
+  onReport(c: CommentView): void;
+}) {
   const t = useTranslations('social');
-  const q = useCommentList(sk.replies(root.id), (cursor) => api.social.comments.replies(root.id, cursor));
+  const q = useCommentList(sk.replies(root.id), (cursor) =>
+    api.social.comments.replies(root.id, cursor),
+  );
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <div className="mt-2 border-l border-white/10 pl-4">
@@ -408,7 +484,13 @@ function Replies({ root, trackId, onReport }: { root: CommentView; trackId: stri
         </ul>
       )}
       {q.hasNextPage && (
-        <Button variant="ghost" size="sm" className="mt-2" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-2"
+          loading={q.isFetchingNextPage}
+          onClick={() => void q.fetchNextPage()}
+        >
           {t('loadMore')}
         </Button>
       )}
@@ -420,7 +502,9 @@ function Replies({ root, trackId, onReport }: { root: CommentView; trackId: stri
 export function CommentsPanel({ trackId }: { trackId: string }) {
   const t = useTranslations('social');
   const [reporting, setReporting] = useState<CommentView | null>(null);
-  const q = useCommentList(sk.comments(trackId), (cursor) => api.social.comments.list(trackId, cursor));
+  const q = useCommentList(sk.comments(trackId), (cursor) =>
+    api.social.comments.list(trackId, cursor),
+  );
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
@@ -441,7 +525,12 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <EmptyState icon={MessageCircle} title={t('emptyComments')} description={t('emptyCommentsHint')} className="rounded-2xl bg-surface" />
+        <EmptyState
+          icon={MessageCircle}
+          title={t('emptyComments')}
+          description={t('emptyCommentsHint')}
+          className="rounded-2xl bg-surface"
+        />
       ) : (
         <ul className="space-y-6">
           {items.map((c) => (
@@ -450,7 +539,12 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
         </ul>
       )}
       {q.hasNextPage && (
-        <Button variant="outline" size="sm" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+        <Button
+          variant="outline"
+          size="sm"
+          loading={q.isFetchingNextPage}
+          onClick={() => void q.fetchNextPage()}
+        >
           {t('loadMore')}
         </Button>
       )}

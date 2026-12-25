@@ -35,8 +35,13 @@ export function createLogger(level: string): Logger {
 export class PinoNestLogger implements LoggerService {
   constructor(private readonly logger: Logger) {}
 
-  private write(level: 'info' | 'warn' | 'error' | 'debug' | 'trace' | 'fatal', message: unknown, params: unknown[]): void {
-    const context = typeof params[params.length - 1] === 'string' ? (params.pop() as string) : undefined;
+  private write(
+    level: 'info' | 'warn' | 'error' | 'debug' | 'trace' | 'fatal',
+    message: unknown,
+    params: unknown[],
+  ): void {
+    const context =
+      typeof params[params.length - 1] === 'string' ? (params.pop() as string) : undefined;
     if (message && typeof message === 'object' && !(message instanceof Error)) {
       const msg = typeof params[0] === 'string' ? (params.shift() as string) : undefined;
       this.logger[level]({ context, ...(message as object) }, msg);

@@ -20,7 +20,11 @@ export class ReportsController {
   @Post()
   @ApiZodBody(createReportSchema)
   @ApiZodResponse(reportResultSchema)
-  create(@CurrentUser() user: AuthUser, @ZodBody(createReportSchema) body: CreateReport, @Req() req: FastifyRequest) {
+  create(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(createReportSchema) body: CreateReport,
+    @Req() req: FastifyRequest,
+  ) {
     return this.reports.create(user.id, body, requestMeta(req));
   }
 }

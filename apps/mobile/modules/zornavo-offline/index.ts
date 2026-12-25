@@ -8,7 +8,12 @@ import { bytesToBase64 } from './src/base64';
 
 interface NativeOfflineModule {
   readonly formatVersion: number;
-  register(fileUri: string, trackId: string, keyBase64: string, expiresAtMs: number): Promise<string>;
+  register(
+    fileUri: string,
+    trackId: string,
+    keyBase64: string,
+    expiresAtMs: number,
+  ): Promise<string>;
   unregister(urlOrHandle: string): void;
   unregisterAll(): void;
   stop(): void;
@@ -25,10 +30,13 @@ export interface NativeOfflineDecryptor {
   unregisterAll(): void;
 }
 
-export function createNativeOfflineDecryptor(mod: NativeOfflineModule | null): NativeOfflineDecryptor | null {
+export function createNativeOfflineDecryptor(
+  mod: NativeOfflineModule | null,
+): NativeOfflineDecryptor | null {
   if (!mod || mod.formatVersion !== 2) return null;
   return {
-    register: (fileUri, trackId, key, expiresAtMs) => mod.register(fileUri, trackId, bytesToBase64(key), expiresAtMs),
+    register: (fileUri, trackId, key, expiresAtMs) =>
+      mod.register(fileUri, trackId, bytesToBase64(key), expiresAtMs),
     unregister: (url) => mod.unregister(url),
     unregisterAll: () => mod.unregisterAll(),
   };

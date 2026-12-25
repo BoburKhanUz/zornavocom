@@ -27,12 +27,19 @@ export function Countdown({ premiereAt, now }: { premiereAt: string; now: number
     [p.s, t('units.s')],
   ];
   return (
-    <View accessibilityRole="timer" accessibilityLabel={`${t('premiereIn')} ${cells.map(([v, u]) => `${v} ${u}`).join(' ')}`}>
-      <Text variant="overline" style={styles.center}>{t('premiereIn')}</Text>
+    <View
+      accessibilityRole="timer"
+      accessibilityLabel={`${t('premiereIn')} ${cells.map(([v, u]) => `${v} ${u}`).join(' ')}`}
+    >
+      <Text variant="overline" style={styles.center}>
+        {t('premiereIn')}
+      </Text>
       <View style={styles.cells}>
         {cells.map(([v, u]) => (
           <View key={u} style={styles.cell}>
-            <Text variant="title" color={colors.accent}>{String(v).padStart(2, '0')}</Text>
+            <Text variant="title" color={colors.accent}>
+              {String(v).padStart(2, '0')}
+            </Text>
             <Text variant="caption">{u}</Text>
           </View>
         ))}
@@ -41,7 +48,17 @@ export function Countdown({ premiereAt, now }: { premiereAt: string; now: number
   );
 }
 
-export function Chip({ label, selected, onPress, testID }: { label: string; selected: boolean; onPress: () => void; testID?: string }) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  testID,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
   return (
     <PressableScale
       testID={testID}
@@ -50,14 +67,24 @@ export function Chip({ label, selected, onPress, testID }: { label: string; sele
       onPress={onPress}
       style={[styles.chip, selected && styles.chipOn]}
     >
-      <Text variant="label" color={selected ? colors.onAccent : colors.text}>{label}</Text>
+      <Text variant="label" color={selected ? colors.onAccent : colors.text}>
+        {label}
+      </Text>
     </PressableScale>
   );
 }
 
 export type PayMoreChoice = { multiplier?: number; custom?: number } | null;
 
-export function PayMoreChips({ multipliers, value, onChange }: { multipliers: number[]; value: PayMoreChoice; onChange: (v: PayMoreChoice) => void }) {
+export function PayMoreChips({
+  multipliers,
+  value,
+  onChange,
+}: {
+  multipliers: number[];
+  value: PayMoreChoice;
+  onChange: (v: PayMoreChoice) => void;
+}) {
   const { t } = usePresaleT();
   const customOn = value !== null && value.multiplier === undefined;
   return (
@@ -65,9 +92,18 @@ export function PayMoreChips({ multipliers, value, onChange }: { multipliers: nu
       <Text variant="label">{t('payMore')}</Text>
       <View style={styles.row}>
         {multipliers.map((m) => (
-          <Chip key={m} label={`×${m}`} selected={value?.multiplier === m} onPress={() => onChange(value?.multiplier === m ? null : { multiplier: m })} />
+          <Chip
+            key={m}
+            label={`×${m}`}
+            selected={value?.multiplier === m}
+            onPress={() => onChange(value?.multiplier === m ? null : { multiplier: m })}
+          />
         ))}
-        <Chip label={t('custom')} selected={customOn} onPress={() => onChange(customOn ? null : { custom: 0 })} />
+        <Chip
+          label={t('custom')}
+          selected={customOn}
+          onPress={() => onChange(customOn ? null : { custom: 0 })}
+        />
       </View>
       {customOn ? (
         <TextInput
@@ -89,10 +125,33 @@ export function PayMoreChips({ multipliers, value, onChange }: { multipliers: nu
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   cells: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 8 },
-  cell: { minWidth: 64, alignItems: 'center', paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  cell: {
+    minWidth: 64,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   block: { gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: colors.borderStrong },
+  chip: {
+    paddingHorizontal: 16,
+    minHeight: 40,
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  input: { height: 46, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong, color: colors.text, paddingHorizontal: 12, fontSize: 16 },
+  input: {
+    height: 46,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    color: colors.text,
+    paddingHorizontal: 12,
+    fontSize: 16,
+  },
 });

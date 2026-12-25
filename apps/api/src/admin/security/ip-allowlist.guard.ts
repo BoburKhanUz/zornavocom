@@ -54,7 +54,8 @@ export class IpAllowlistGuard implements CanActivate {
     config: AppConfig,
   ) {
     this.breakGlass = config.get('ADMIN_IP_ALLOWLIST_BREAK_GLASS');
-    if (this.breakGlass) this.logger.warn('ADMIN_IP_ALLOWLIST_BREAK_GLASS=true — admin IP cheklovi O\'CHIRILGAN');
+    if (this.breakGlass)
+      this.logger.warn("ADMIN_IP_ALLOWLIST_BREAK_GLASS=true — admin IP cheklovi O'CHIRILGAN");
   }
 
   invalidate(): void {

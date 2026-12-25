@@ -56,7 +56,7 @@ describe('validateDeepLink — open redirect sinfi (boshqaruv belgilari, backsla
   });
 });
 
-describe('validateDeepLink — premium (to\'lov qaytishi, taklif)', () => {
+describe("validateDeepLink — premium (to'lov qaytishi, taklif)", () => {
   const PAY = 'b1000000-0000-4000-8000-00000000abcd';
   const TOKEN = 'Inv1te_Token-ABCdef12';
   it.each([
@@ -74,7 +74,12 @@ describe('validateDeepLink — premium (to\'lov qaytishi, taklif)', () => {
     expect(validateDeepLink(input)).toBe(expected);
   });
 
-  it.each(['/premium/admin', '/premium/return/extra', 'https://evil.com/premium/return', '/premiumx'])('rejects %s', (input) => {
+  it.each([
+    '/premium/admin',
+    '/premium/return/extra',
+    'https://evil.com/premium/return',
+    '/premiumx',
+  ])('rejects %s', (input) => {
     expect(validateDeepLink(input)).toBeNull();
   });
 });

@@ -45,7 +45,11 @@ export const MEDIA_PROCESSING_QUEUE = 'media-processing' as const;
 /** Hujjatlar navbati: imzolangan shartnoma PDF'ini yaratish (maxfiy bucket'ga). */
 export const DOCUMENTS_QUEUE = 'documents' as const;
 
-export const MEDIA_PROCESSING_JOBS = ['validate-upload', 'transcode-release', 'transcode-track-revision'] as const;
+export const MEDIA_PROCESSING_JOBS = [
+  'validate-upload',
+  'transcode-release',
+  'transcode-track-revision',
+] as const;
 export type MediaProcessingJobName = (typeof MEDIA_PROCESSING_JOBS)[number];
 
 /**
@@ -79,7 +83,11 @@ export const transcodeTrackRevisionJobSchema = z.object({
   assetId: uuid,
   requestedByUserId: uuid,
 });
-export const mediaProcessingJobSchema = z.discriminatedUnion('type', [validateUploadJobSchema, transcodeReleaseJobSchema, transcodeTrackRevisionJobSchema]);
+export const mediaProcessingJobSchema = z.discriminatedUnion('type', [
+  validateUploadJobSchema,
+  transcodeReleaseJobSchema,
+  transcodeTrackRevisionJobSchema,
+]);
 export type MediaProcessingJob = z.infer<typeof mediaProcessingJobSchema>;
 
 /**
@@ -88,7 +96,10 @@ export type MediaProcessingJob = z.infer<typeof mediaProcessingJobSchema>;
  * PDF yaratadi, S3_BUCKET_PRIVATE_LOCAL ga `contracts/<signatureId>.pdf` qilib yozadi va
  * contract_signatures.pdf_storage_key / pdf_sha256 / pdf_asset_id ni to'ldiradi (trigger shu maydonlarga ruxsat beradi).
  */
-export const contractPdfJobSchema = z.object({ type: z.literal('contract-pdf'), signatureId: uuid });
+export const contractPdfJobSchema = z.object({
+  type: z.literal('contract-pdf'),
+  signatureId: uuid,
+});
 export type ContractPdfJob = z.infer<typeof contractPdfJobSchema>;
 export const documentsJobSchema = z.discriminatedUnion('type', [contractPdfJobSchema]);
 export type DocumentsJob = z.infer<typeof documentsJobSchema>;
@@ -98,7 +109,17 @@ export type DocumentsJob = z.infer<typeof documentsJobSchema>;
 // =====================================================================
 
 /** Studio yuklash turlari (UPLOAD_KINDS ichidan). */
-export const STUDIO_UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'thumbnail', 'ringtone'] as const;
+export const STUDIO_UPLOAD_KINDS = [
+  'audio',
+  'cover',
+  'avatar',
+  'banner',
+  'document',
+  'lyrics',
+  'video',
+  'thumbnail',
+  'ringtone',
+] as const;
 export type StudioUploadKind = (typeof STUDIO_UPLOAD_KINDS)[number];
 
 export const studioUploadCreateSchema = z.object({
@@ -119,14 +140,21 @@ export const studioUploadTicketSchema = z.object({
   headers: z.record(z.string(), z.string()).default({}),
   /** multipart rejimda: qism hajmi (oxirgisidan tashqari) va imzolangan havolalar. */
   partSize: z.number().int().positive().optional(),
-  parts: z.array(z.object({ partNumber: z.number().int().min(1), url: z.string().url() })).optional(),
+  parts: z
+    .array(z.object({ partNumber: z.number().int().min(1), url: z.string().url() }))
+    .optional(),
   expiresAt: z.string(),
 });
 export type StudioUploadTicket = z.infer<typeof studioUploadTicketSchema>;
 
 export const studioUploadCompleteSchema = z.object({
   parts: z
-    .array(z.object({ partNumber: z.number().int().min(1).max(10000), etag: z.string().min(1).max(128) }))
+    .array(
+      z.object({
+        partNumber: z.number().int().min(1).max(10000),
+        etag: z.string().min(1).max(128),
+      }),
+    )
     .max(10000)
     .optional(),
 });
@@ -146,8 +174,14 @@ export const studioArtistApplicationSchema = artistApplicationSchema.extend({
   birthDate: isoDate,
   phone: uzPhone.optional(),
   email: z.string().email().max(254).optional(),
-  pinfl: z.string().regex(/^\d{14}$/).optional(),
-  passportSeries: z.string().regex(/^[A-Z]{2}\d{7}$/).optional(),
+  pinfl: z
+    .string()
+    .regex(/^\d{14}$/)
+    .optional(),
+  passportSeries: z
+    .string()
+    .regex(/^[A-Z]{2}\d{7}$/)
+    .optional(),
   address: z.string().max(500).optional(),
   documentUploadIds: z.array(uuid).min(1).max(10),
 });
@@ -155,8 +189,14 @@ export type StudioArtistApplication = z.infer<typeof studioArtistApplicationSche
 
 export const studioLabelApplicationSchema = labelApplicationSchema.extend({
   directorFullName: z.string().trim().min(3).max(200).optional(),
-  bankAccount: z.string().regex(/^\d{20}$/).optional(),
-  bankMfo: z.string().regex(/^\d{5}$/).optional(),
+  bankAccount: z
+    .string()
+    .regex(/^\d{20}$/)
+    .optional(),
+  bankMfo: z
+    .string()
+    .regex(/^\d{5}$/)
+    .optional(),
   documentUploadIds: z.array(uuid).min(1).max(10),
 });
 export type StudioLabelApplication = z.infer<typeof studioLabelApplicationSchema>;
@@ -176,7 +216,12 @@ export const studioApplicationSchema = z.object({
 });
 export type StudioApplication = z.infer<typeof studioApplicationSchema>;
 
-export const claimableArtistSchema = z.object({ id: uuid, name: z.string(), avatarUrl: z.string().nullable(), trackCount: z.number().int() });
+export const claimableArtistSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  trackCount: z.number().int(),
+});
 export type ClaimableArtist = z.infer<typeof claimableArtistSchema>;
 
 export const artistClaimCreateSchema = z.object({
@@ -234,7 +279,16 @@ export type StudioArtistProfileUpdate = z.infer<typeof studioArtistProfileUpdate
 // Relizlar
 // =====================================================================
 
-export const LYRICS_LANGUAGES = ['uz-Latn', 'uz-Cyrl', 'ru', 'en', 'tg', 'kk', 'tr', 'other'] as const;
+export const LYRICS_LANGUAGES = [
+  'uz-Latn',
+  'uz-Cyrl',
+  'ru',
+  'en',
+  'tg',
+  'kk',
+  'tr',
+  'other',
+] as const;
 const releaseLanguage = z.enum(['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other']);
 
 export const studioCreditInputSchema = z.object({
@@ -250,12 +304,21 @@ export const rightsSplitInputSchema = z
     labelId: uuid.optional(),
     shareBps: z.number().int().min(1).max(10000),
   })
-  .refine((s) => (s.holderType === 'artist' ? Boolean(s.artistId) && !s.labelId : Boolean(s.labelId) && !s.artistId), {
-    message: 'holderType bilan artistId/labelId mos emas',
-  });
+  .refine(
+    (s) =>
+      s.holderType === 'artist'
+        ? Boolean(s.artistId) && !s.labelId
+        : Boolean(s.labelId) && !s.artistId,
+    {
+      message: 'holderType bilan artistId/labelId mos emas',
+    },
+  );
 export const rightsSplitsUpdateSchema = z
   .object({ splits: z.array(rightsSplitInputSchema).min(1).max(20) })
-  .refine((v) => v.splits.reduce((a, s) => a + s.shareBps, 0) === 10000, { message: "Ulushlar yig'indisi 100% (10000) bo'lishi kerak", path: ['splits'] });
+  .refine((v) => v.splits.reduce((a, s) => a + s.shareBps, 0) === 10000, {
+    message: "Ulushlar yig'indisi 100% (10000) bo'lishi kerak",
+    path: ['splits'],
+  });
 export type RightsSplitsUpdate = z.infer<typeof rightsSplitsUpdateSchema>;
 
 export const rightsSplitSchema = z.object({
@@ -275,7 +338,9 @@ export const lyricsUpdateSchema = z
     /** LRC formatidagi sinxron matn ([mm:ss.xx] qator). */
     syncedLrc: z.string().max(40000).nullable().optional(),
   })
-  .refine((v) => v.plainText !== undefined || v.syncedLrc !== undefined, { message: 'plainText yoki syncedLrc kerak' });
+  .refine((v) => v.plainText !== undefined || v.syncedLrc !== undefined, {
+    message: 'plainText yoki syncedLrc kerak',
+  });
 export type LyricsUpdate = z.infer<typeof lyricsUpdateSchema>;
 
 export const lyricsSchema = z.object({
@@ -290,7 +355,12 @@ export const studioTrackInputSchema = z.object({
   title: z.string().trim().min(1).max(200),
   version: z.string().trim().max(80).optional(),
   audioUploadId: uuid.optional(),
-  durationSec: z.number().int().positive().max(24 * 3600).optional(),
+  durationSec: z
+    .number()
+    .int()
+    .positive()
+    .max(24 * 3600)
+    .optional(),
   explicit: z.boolean().default(false),
   isrc: z
     .string()
@@ -304,7 +374,10 @@ export const studioTrackInputSchema = z.object({
   lyricsLrc: z.string().max(40000).optional(),
   /** Ixtiyoriy oqim teglari: kayfiyatlar (`GET /moods` id) va faoliyatlar (OQIM_ACTIVITIES). */
   moodIds: z.array(uuid).max(3).optional(),
-  activities: z.array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'])).max(3).optional(),
+  activities: z
+    .array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration']))
+    .max(3)
+    .optional(),
 });
 export type StudioTrackInput = z.infer<typeof studioTrackInputSchema>;
 export const studioTrackUpdateSchema = partialPatch(studioTrackInputSchema);
@@ -335,7 +408,11 @@ export const releaseUpdateSchema = z
     earlyAccessAt: isoDateTime.nullable(),
     copyrightLine: z.string().max(200).nullable(),
     phonographicLine: z.string().max(200).nullable(),
-    upc: z.string().regex(/^\d{12,13}$/).nullable().or(z.literal('')),
+    upc: z
+      .string()
+      .regex(/^\d{12,13}$/)
+      .nullable()
+      .or(z.literal('')),
     description: z.string().max(5000).nullable(),
     tracks: z.array(studioTrackInputSchema.extend({ id: uuid.optional() })).max(100),
   })
@@ -343,7 +420,10 @@ export const releaseUpdateSchema = z
 export type ReleaseUpdate = z.infer<typeof releaseUpdateSchema>;
 
 export const trackOrderSchema = z.object({
-  items: z.array(z.object({ trackId: uuid, discNumber: z.number().int().min(1).max(20).default(1) })).min(1).max(100),
+  items: z
+    .array(z.object({ trackId: uuid, discNumber: z.number().int().min(1).max(20).default(1) }))
+    .min(1)
+    .max(100),
 });
 
 export const availabilityUpdateSchema = z.object({
@@ -365,11 +445,17 @@ export const studioTrackSchema = z.object({
   explicit: z.boolean(),
   isrc: z.string().nullable(),
   language: z.string().nullable(),
-  audio: z.object({ uploadId: z.string(), status: z.string(), fileName: z.string().nullable() }).nullable(),
-  credits: z.array(z.object({ role: z.enum(CREDIT_ROLES), name: z.string(), artistId: z.string().nullable() })),
+  audio: z
+    .object({ uploadId: z.string(), status: z.string(), fileName: z.string().nullable() })
+    .nullable(),
+  credits: z.array(
+    z.object({ role: z.enum(CREDIT_ROLES), name: z.string(), artistId: z.string().nullable() }),
+  ),
   featuredArtistIds: z.array(z.string()),
   moodIds: z.array(z.string()).default([]),
-  activities: z.array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'])).default([]),
+  activities: z
+    .array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration']))
+    .default([]),
   lyrics: z.array(lyricsSchema),
   splits: z.array(rightsSplitSchema),
 });
@@ -394,10 +480,19 @@ export const releaseDetailSchema = z.object({
   description: z.string().nullable(),
   explicit: z.boolean(),
   tracks: z.array(studioTrackSchema),
-  availability: z.object({ mode: z.enum(AVAILABILITY_MODES), territories: z.array(z.string()), startsAt: z.string().nullable(), endsAt: z.string().nullable() }).nullable(),
+  availability: z
+    .object({
+      mode: z.enum(AVAILABILITY_MODES),
+      territories: z.array(z.string()),
+      startsAt: z.string().nullable(),
+      endsAt: z.string().nullable(),
+    })
+    .nullable(),
   rejectionReason: z.string().nullable(),
   /** E'lon qilingan relizga kutilayotgan tahrir. */
-  pendingRevision: z.object({ id: uuid, status: z.enum(REVISION_STATUSES), createdAt: z.string() }).nullable(),
+  pendingRevision: z
+    .object({ id: uuid, status: z.enum(REVISION_STATUSES), createdAt: z.string() })
+    .nullable(),
   takedownRequested: z.boolean(),
   editable: z.boolean(),
   submittedAt: z.string().nullable(),
@@ -409,7 +504,9 @@ export type ReleaseDetail = z.infer<typeof releaseDetailSchema>;
 export const releaseSubmitResultSchema = z.object({
   release: releaseDetailSchema,
   moderationItemId: uuid,
-  isrcConflicts: z.array(z.object({ trackId: z.string(), isrc: z.string(), conflictingTrackIds: z.array(z.string()) })),
+  isrcConflicts: z.array(
+    z.object({ trackId: z.string(), isrc: z.string(), conflictingTrackIds: z.array(z.string()) }),
+  ),
   jobId: z.string().nullable(),
 });
 export type ReleaseSubmitResult = z.infer<typeof releaseSubmitResultSchema>;
@@ -433,7 +530,10 @@ export const trackRevisionCreateSchema = z
     title: z.string().trim().min(1).max(200),
     version: z.string().trim().max(80).nullable(),
     explicit: z.boolean(),
-    isrc: z.string().regex(/^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/).nullable(),
+    isrc: z
+      .string()
+      .regex(/^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/)
+      .nullable(),
     credits: z.array(studioCreditInputSchema).max(50),
     audioUploadId: uuid,
     coverUploadId: uuid,
@@ -455,7 +555,10 @@ export const studioTakedownRequestSchema = z.object({
   reason: z.enum(TAKEDOWN_REASONS),
   note: z.string().trim().min(3).max(2000),
 });
-export const takedownResultSchema = z.object({ moderationItemId: uuid, status: z.literal('pending') });
+export const takedownResultSchema = z.object({
+  moderationItemId: uuid,
+  status: z.literal('pending'),
+});
 
 // =====================================================================
 // Leybl
@@ -504,11 +607,19 @@ export const labelArtistInviteSchema = z.object({
 export type LabelArtistInvite = z.infer<typeof labelArtistInviteSchema>;
 
 export const labelMemberInviteSchema = z
-  .object({ phone: uzPhone.optional(), email: z.string().email().max(254).optional(), role: z.enum(LABEL_MEMBER_ROLES) })
+  .object({
+    phone: uzPhone.optional(),
+    email: z.string().email().max(254).optional(),
+    role: z.enum(LABEL_MEMBER_ROLES),
+  })
   .refine((v) => Boolean(v.phone || v.email), { message: 'Telefon yoki email kerak' });
 export type LabelMemberInvite = z.infer<typeof labelMemberInviteSchema>;
 
-export const labelInviteResultSchema = z.object({ invitationId: uuid, inviteUrl: z.string(), expiresAt: z.string() });
+export const labelInviteResultSchema = z.object({
+  invitationId: uuid,
+  inviteUrl: z.string(),
+  expiresAt: z.string(),
+});
 
 export const sentInvitationSchema = z.object({
   id: uuid,
@@ -537,7 +648,10 @@ export const myInvitationSchema = z.object({
 });
 export type MyInvitation = z.infer<typeof myInvitationSchema>;
 export const invitationAcceptSchema = z.object({ artistId: uuid.optional() });
-export const invitationTokenAcceptSchema = z.object({ token: z.string().min(20).max(200), artistId: uuid.optional() });
+export const invitationTokenAcceptSchema = z.object({
+  token: z.string().min(20).max(200),
+  artistId: uuid.optional(),
+});
 /** I-11: havola-taklifni qabul qilishdan oldin ko'rish (leybl nomi, tur, rol/huquqlar). Token URL/logga tushmasligi uchun POST. */
 export const invitationTokenPreviewSchema = z.object({ token: z.string().min(20).max(200) });
 
@@ -545,8 +659,15 @@ export const invitationTokenPreviewSchema = z.object({ token: z.string().min(20)
 // Shartnomalar
 // =====================================================================
 
-export const contractSignRequestSchema = z.object({ agree: z.literal(true), locale: z.enum(['uz-Latn', 'uz-Cyrl', 'ru', 'en']).optional() });
-export const contractSignStartResultSchema = z.object({ sent: z.literal(true), expiresInSec: z.number().int(), phoneMasked: z.string() });
+export const contractSignRequestSchema = z.object({
+  agree: z.literal(true),
+  locale: z.enum(['uz-Latn', 'uz-Cyrl', 'ru', 'en']).optional(),
+});
+export const contractSignStartResultSchema = z.object({
+  sent: z.literal(true),
+  expiresInSec: z.number().int(),
+  phoneMasked: z.string(),
+});
 export const contractConfirmSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
 export const contractSignatureSchema = z.object({
   id: uuid,
@@ -559,7 +680,11 @@ export const contractSignatureSchema = z.object({
   pdfReady: z.boolean(),
 });
 export type ContractSignatureInfo = z.infer<typeof contractSignatureSchema>;
-export const signedUrlSchema = z.object({ url: z.string().url(), expiresAt: z.string(), disposition: z.enum(['inline', 'attachment']).optional() });
+export const signedUrlSchema = z.object({
+  url: z.string().url(),
+  expiresAt: z.string(),
+  disposition: z.enum(['inline', 'attachment']).optional(),
+});
 
 // =====================================================================
 // Statistika va daromad
@@ -568,8 +693,15 @@ export const signedUrlSchema = z.object({ url: z.string().url(), expiresAt: z.st
 export const itemStatsSchema = z.object({
   id: uuid,
   title: z.string(),
-  totals: z.object({ streams: z.number().int(), listeners: z.number().int(), likes: z.number().int(), playlistAdds: z.number().int() }),
-  series: z.array(z.object({ date: z.string(), streams: z.number().int(), listeners: z.number().int() })),
+  totals: z.object({
+    streams: z.number().int(),
+    listeners: z.number().int(),
+    likes: z.number().int(),
+    playlistAdds: z.number().int(),
+  }),
+  series: z.array(
+    z.object({ date: z.string(), streams: z.number().int(), listeners: z.number().int() }),
+  ),
   sources: z.array(z.object({ source: z.string(), streams: z.number().int() })),
   cities: z.array(z.object({ city: z.string(), streams: z.number().int() })),
   countries: z.array(z.object({ country: z.string(), streams: z.number().int() })),
@@ -577,7 +709,10 @@ export const itemStatsSchema = z.object({
 export type ItemStats = z.infer<typeof itemStatsSchema>;
 
 /** Kabinet ro'yxati: `revenueStatementSchema` + id va egasi turi (batafsil ko'rish/CSV uchun). */
-export const studioRevenueStatementSchema = revenueStatementSchema.extend({ id: uuid, holderType: z.enum(['artist', 'label']) });
+export const studioRevenueStatementSchema = revenueStatementSchema.extend({
+  id: uuid,
+  holderType: z.enum(['artist', 'label']),
+});
 export type StudioRevenueStatement = z.infer<typeof studioRevenueStatementSchema>;
 export const revenueQuerySchema = z.object({
   artistId: uuid.optional(),
@@ -593,7 +728,10 @@ export const revenueQuerySchema = z.object({
  */
 export const labelArtistRevenueQuerySchema = z.object({
   labelId: uuid.optional(),
-  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
+  period: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
   artistId: uuid.optional(),
 });
 export type LabelArtistRevenueQuery = z.infer<typeof labelArtistRevenueQuerySchema>;
@@ -612,7 +750,12 @@ export const labelArtistRevenueSchema = z.object({
   /** Filtr uchun mavjud davrlar (yangi → eski). */
   periods: z.array(z.string()),
   rows: z.array(labelArtistRevenueRowSchema),
-  totals: z.object({ countedStreams: z.number().int(), grossUzs: z.number(), labelShareUzs: z.number(), artistShareUzs: z.number() }),
+  totals: z.object({
+    countedStreams: z.number().int(),
+    grossUzs: z.number(),
+    labelShareUzs: z.number(),
+    artistShareUzs: z.number(),
+  }),
 });
 export type LabelArtistRevenue = z.infer<typeof labelArtistRevenueSchema>;
 
@@ -632,7 +775,14 @@ export const revenueStatementDetailSchema = z.object({
   heldAmountUzs: z.number(),
   status: z.enum(['open', 'calculated', 'paid']),
   lines: z.array(
-    z.object({ trackId: uuid, trackTitle: z.string(), countedStreams: z.number().int(), shareBps: z.number().int(), amountUzs: z.number(), heldAmountUzs: z.number() }),
+    z.object({
+      trackId: uuid,
+      trackTitle: z.string(),
+      countedStreams: z.number().int(),
+      shareBps: z.number().int(),
+      amountUzs: z.number(),
+      heldAmountUzs: z.number(),
+    }),
   ),
 });
 export type RevenueStatementDetail = z.infer<typeof revenueStatementDetailSchema>;
@@ -690,10 +840,22 @@ export const studioCommentsQuerySchema = z.object({
   cursor: uuid.optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
-export const studioFanCommentSchema = fanCommentSchema.extend({ status: z.enum(COMMENT_STATUSES), isPinned: z.boolean(), replyCount: z.number().int() });
+export const studioFanCommentSchema = fanCommentSchema.extend({
+  status: z.enum(COMMENT_STATUSES),
+  isPinned: z.boolean(),
+  replyCount: z.number().int(),
+});
 export type StudioFanComment = z.infer<typeof studioFanCommentSchema>;
-export const studioCommentsPageSchema = z.object({ items: z.array(studioFanCommentSchema), nextCursor: z.string().nullable() });
-export const commentModerationSchema = z.object({ action: z.enum(['hide', 'unhide', 'pin', 'unpin']) });
+export const studioCommentsPageSchema = z.object({
+  items: z.array(studioFanCommentSchema),
+  nextCursor: z.string().nullable(),
+});
+export const commentModerationSchema = z.object({
+  action: z.enum(['hide', 'unhide', 'pin', 'unpin']),
+});
 
 /** Kabinet konteksti tanlovi: so'rovlarda `?artistId=` / `?labelId=` (bir nechta a'zolik bo'lsa). */
-export const studioScopeQuerySchema = z.object({ artistId: uuid.optional(), labelId: uuid.optional() });
+export const studioScopeQuerySchema = z.object({
+  artistId: uuid.optional(),
+  labelId: uuid.optional(),
+});

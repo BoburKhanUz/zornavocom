@@ -30,7 +30,8 @@ process.env.SMOKE_ADMIN_URL = ADMIN_URL;
 
 const db = process.env.TEST_DATABASE_URL ?? '';
 const redis = process.env.TEST_REDIS_URL ?? '';
-if (!/_test\b/.test(db) || !redis) throw new Error('TEST_DATABASE_URL (*_test baza) va TEST_REDIS_URL kerak — baza tozalanadi');
+if (!/_test\b/.test(db) || !redis)
+  throw new Error('TEST_DATABASE_URL (*_test baza) va TEST_REDIS_URL kerak — baza tozalanadi');
 
 const tsNode = 'node -r ts-node/register/transpile-only -r ./test/setup-env.ts';
 /** API /health javob bermaguncha kutish (worker seed tugagach ishga tushsin). */

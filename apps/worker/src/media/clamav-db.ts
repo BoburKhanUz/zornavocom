@@ -41,15 +41,24 @@ async function readHeader(path: string): Promise<{ version: number; builtAt: Dat
   }
 }
 
-const exists = (p: string) => stat(p).then(() => true, () => false);
+const exists = (p: string) =>
+  stat(p).then(
+    () => true,
+    () => false,
+  );
 
 /**
  * Bazaning joriy holati. `daily.cld` (inkremental yangilangan) va `daily.cvd` dan versiyasi kattasi olinadi —
  * clamd ham shu fayllarni yuklaydi. `daily` yoki `main` bo'lmasa — null (baza hali yuklanmagan).
  */
 export async function readClamavDbInfo(dir: string): Promise<ClamavDbInfo | null> {
-  const [cld, cvd] = await Promise.all([readHeader(join(dir, 'daily.cld')), readHeader(join(dir, 'daily.cvd'))]);
-  const daily = [cld, cvd].filter((x): x is { version: number; builtAt: Date } => x !== null).sort((a, b) => b.version - a.version)[0];
+  const [cld, cvd] = await Promise.all([
+    readHeader(join(dir, 'daily.cld')),
+    readHeader(join(dir, 'daily.cvd')),
+  ]);
+  const daily = [cld, cvd]
+    .filter((x): x is { version: number; builtAt: Date } => x !== null)
+    .sort((a, b) => b.version - a.version)[0];
   if (!daily) return null;
   // `main` bo'lmasa clamd ishga tushmaydi — baza to'liq emas.
   if (!(await exists(join(dir, 'main.cvd'))) && !(await exists(join(dir, 'main.cld')))) return null;

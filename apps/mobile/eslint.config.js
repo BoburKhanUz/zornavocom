@@ -15,13 +15,21 @@ module.exports = defineConfig([
         'error',
         {
           selector: "MemberExpression[object.name='localStorage']",
-          message: 'Maxfiy ma’lumot localStorage ga yozilmaydi; lib/secure yoki lib/kvStorage ishlating.',
+          message:
+            'Maxfiy ma’lumot localStorage ga yozilmaydi; lib/secure yoki lib/kvStorage ishlating.',
         },
       ],
       // Tebranish faqat src/lib/haptics.ts orqali (foydalanuvchi sozlamasi va web hisobga olinadi).
       'no-restricted-imports': [
         'error',
-        { paths: [{ name: 'expo-haptics', message: "Haptics faqat '@/lib/haptics' orqali (Sozlamalar → Vibratsiya)." }] },
+        {
+          paths: [
+            {
+              name: 'expo-haptics',
+              message: "Haptics faqat '@/lib/haptics' orqali (Sozlamalar → Vibratsiya).",
+            },
+          ],
+        },
       ],
     },
   },

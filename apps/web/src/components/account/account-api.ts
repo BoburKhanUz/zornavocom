@@ -46,10 +46,14 @@ export interface AccountApi {
   report(input: CreateReport): Promise<ReportResult>;
 }
 
-const currentLocale = () => (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'uz-Latn';
+const currentLocale = () =>
+  (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'uz-Latn';
 
 export function createHttpAccountApi(baseUrl: string): AccountApi {
-  async function req<T>(path: string, opts: { method?: string; body?: unknown; schema?: ZodType<T> } = {}): Promise<T> {
+  async function req<T>(
+    path: string,
+    opts: { method?: string; body?: unknown; schema?: ZodType<T> } = {},
+  ): Promise<T> {
     const method = opts.method ?? 'GET';
     const send = () =>
       fetch(`${baseUrl}${path}`, {
@@ -69,7 +73,12 @@ export function createHttpAccountApi(baseUrl: string): AccountApi {
       res = await send();
       if (res.status === 401) {
         // Sessiyani yangilab bir marta qayta urinish (asosiy klient bilan bir xil oqim).
-        const r = await fetch(`${baseUrl}/auth/refresh`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', ...authHeaders('POST') }, body: '{}' });
+        const r = await fetch(`${baseUrl}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', ...authHeaders('POST') },
+          body: '{}',
+        });
         if (r.ok) res = await send();
       }
     } catch {
@@ -78,38 +87,80 @@ export function createHttpAccountApi(baseUrl: string): AccountApi {
     if (!res.ok) throw ApiError.from(await res.json().catch(() => null), res.status);
     if (!opts.schema || res.status === 204) return undefined as T;
     const parsed = opts.schema.safeParse(await res.json());
-    if (!parsed.success) throw new ApiError({ statusCode: res.status, code: ERROR_CODES.invalidResponse, message: 'Invalid response' });
+    if (!parsed.success)
+      throw new ApiError({
+        statusCode: res.status,
+        code: ERROR_CODES.invalidResponse,
+        message: 'Invalid response',
+      });
     return parsed.data;
   }
   const id = encodeURIComponent;
   return {
-    dataRequests: async () => (await req('/me/data-requests', { schema: dataRequestListSchema })).items,
-    requestExport: () => req('/me/data-export', { method: 'POST', body: {}, schema: dataRequestSchema }),
-    exportDownload: (rid) => req(`/me/data-requests/${id(rid)}/download`, { schema: dataExportDownloadSchema }),
+    dataRequests: async () =>
+      (await req('/me/data-requests', { schema: dataRequestListSchema })).items,
+    requestExport: () =>
+      req('/me/data-export', { method: 'POST', body: {}, schema: dataRequestSchema }),
+    exportDownload: (rid) =>
+      req(`/me/data-requests/${id(rid)}/download`, { schema: dataExportDownloadSchema }),
     deletionStatus: () => req('/me/account-deletion', { schema: accountDeletionStatusSchema }),
-    requestDeletion: (reason) => req('/me/account-deletion', { method: 'POST', body: reason ? { reason } : {}, schema: dataRequestSchema }),
-    cancelDeletion: () => req('/me/account-deletion', { method: 'DELETE', schema: dataRequestSchema }),
+    requestDeletion: (reason) =>
+      req('/me/account-deletion', {
+        method: 'POST',
+        body: reason ? { reason } : {},
+        schema: dataRequestSchema,
+      }),
+    cancelDeletion: () =>
+      req('/me/account-deletion', { method: 'DELETE', schema: dataRequestSchema }),
     sendStepUpSms: async () => {
       await req('/auth/step-up/sms', { method: 'POST', body: {} });
     },
-    tickets: async () => (await req('/support/tickets?limit=50', { schema: userSupportTicketListSchema })).items,
+    tickets: async () =>
+      (await req('/support/tickets?limit=50', { schema: userSupportTicketListSchema })).items,
     ticket: (tid) => req(`/support/tickets/${id(tid)}`, { schema: userSupportTicketDetailSchema }),
-    createTicket: (input) => req('/support/tickets', { method: 'POST', body: input, schema: userSupportTicketDetailSchema }),
-    replyTicket: (tid, input) => req(`/support/tickets/${id(tid)}/messages`, { method: 'POST', body: input, schema: userSupportTicketDetailSchema }),
-    resolveTicket: (tid) => req(`/support/tickets/${id(tid)}/resolve`, { method: 'POST', body: {}, schema: userSupportTicketDetailSchema }),
+    createTicket: (input) =>
+      req('/support/tickets', {
+        method: 'POST',
+        body: input,
+        schema: userSupportTicketDetailSchema,
+      }),
+    replyTicket: (tid, input) =>
+      req(`/support/tickets/${id(tid)}/messages`, {
+        method: 'POST',
+        body: input,
+        schema: userSupportTicketDetailSchema,
+      }),
+    resolveTicket: (tid) =>
+      req(`/support/tickets/${id(tid)}/resolve`, {
+        method: 'POST',
+        body: {},
+        schema: userSupportTicketDetailSchema,
+      }),
     uploadAttachment: async (file) => {
-      const ticket = await req('/support/attachments', { method: 'POST', body: { filename: file.name, contentType: file.type, sizeBytes: file.size }, schema: uploadTicketSchema });
+      const ticket = await req('/support/attachments', {
+        method: 'POST',
+        body: { filename: file.name, contentType: file.type, sizeBytes: file.size },
+        schema: uploadTicketSchema,
+      });
       let put: Response;
       try {
         put = await fetch(ticket.uploadUrl, { method: 'PUT', headers: ticket.headers, body: file });
       } catch {
         throw new ApiError({ statusCode: 0, code: ERROR_CODES.network, message: 'Upload failed' });
       }
-      if (!put.ok) throw new ApiError({ statusCode: put.status, code: 'UPLOAD_FAILED', message: 'Upload failed' });
+      if (!put.ok)
+        throw new ApiError({
+          statusCode: put.status,
+          code: 'UPLOAD_FAILED',
+          message: 'Upload failed',
+        });
       await req(`/media/uploads/${id(ticket.assetId)}/complete`, { method: 'POST', body: {} });
       return ticket.assetId;
     },
-    attachmentUrl: (tid, aid) => req(`/support/tickets/${id(tid)}/attachments/${id(aid)}`, { schema: dataExportDownloadSchema }),
+    attachmentUrl: (tid, aid) =>
+      req(`/support/tickets/${id(tid)}/attachments/${id(aid)}`, {
+        schema: dataExportDownloadSchema,
+      }),
     report: (input) => req('/reports', { method: 'POST', body: input, schema: reportResultSchema }),
   };
 }
@@ -121,7 +172,9 @@ export function accountApi(): AccountApi {
   const config = getRuntimeConfig();
   if (process.env.ZORNAVO_MOCKS_COMPILED === 'true' && config.useMocks) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = (require('./account-mock') as typeof import('./account-mock')).createMockAccountApi();
+    instance = (
+      require('./account-mock') as typeof import('./account-mock')
+    ).createMockAccountApi();
   } else {
     instance = createHttpAccountApi(config.apiUrl);
   }
@@ -132,7 +185,10 @@ export function accountApi(): AccountApi {
 export function isSafeDownloadUrl(url: string): boolean {
   try {
     const u = new URL(url);
-    return u.protocol === 'https:' || (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'));
+    return (
+      u.protocol === 'https:' ||
+      (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'))
+    );
   } catch {
     return false;
   }

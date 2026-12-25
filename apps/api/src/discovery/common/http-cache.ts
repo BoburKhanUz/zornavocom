@@ -12,7 +12,8 @@ export interface HttpCachePolicy {
   personalised: boolean;
 }
 
-export const weakEtag = (payload: string) => `W/"${createHash('sha1').update(payload).digest('base64url').slice(0, 27)}"`;
+export const weakEtag = (payload: string) =>
+  `W/"${createHash('sha1').update(payload).digest('base64url').slice(0, 27)}"`;
 
 /** `If-None-Match` ro'yxatida ETag bormi (`*` ham). */
 export function etagMatches(header: string | string[] | undefined, etag: string): boolean {
@@ -35,12 +36,20 @@ export function cacheControlValue(p: HttpCachePolicy): string {
  * farqlanadi; Cloudflare `Vary` ni (Accept-Encoding'dan tashqari) hisobga olmagani uchun kesh qoidasi
  * Authorization/auth-cookie bo'lgan so'rovlarni chetlab o'tishi kerak (docs: apps/api/src/discovery/README.md).
  */
-export function sendCached(req: FastifyRequest, reply: FastifyReply, body: unknown, policy: HttpCachePolicy): FastifyReply {
+export function sendCached(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  body: unknown,
+  policy: HttpCachePolicy,
+): FastifyReply {
   const payload = JSON.stringify(body);
   const etag = weakEtag(payload);
   void reply.header('ETag', etag);
   void reply.header('Cache-Control', cacheControlValue(policy));
-  void reply.header('Vary', 'Accept-Language, Authorization, Cookie, CF-IPCountry, X-Client-Platform');
+  void reply.header(
+    'Vary',
+    'Accept-Language, Authorization, Cookie, CF-IPCountry, X-Client-Platform',
+  );
   if (etagMatches(req.headers['if-none-match'], etag)) return reply.status(304).send();
   return reply.status(200).header('Content-Type', 'application/json; charset=utf-8').send(payload);
 }

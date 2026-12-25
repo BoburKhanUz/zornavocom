@@ -22,7 +22,10 @@ export class S3Mock {
   }
 
   keys(bucket: string, prefix = ''): string[] {
-    return [...this.objects.keys()].filter((k) => k.startsWith(`${bucket}/${prefix}`)).map((k) => k.slice(bucket.length + 1)).sort();
+    return [...this.objects.keys()]
+      .filter((k) => k.startsWith(`${bucket}/${prefix}`))
+      .map((k) => k.slice(bucket.length + 1))
+      .sort();
   }
 
   get(bucket: string, key: string): S3Object | undefined {
@@ -75,7 +78,9 @@ export class S3Mock {
     return Buffer.concat(out);
   }
 
-  private async handle(req: IncomingMessage): Promise<{ status: number; headers: Record<string, string>; body?: Buffer | string }> {
+  private async handle(
+    req: IncomingMessage,
+  ): Promise<{ status: number; headers: Record<string, string>; body?: Buffer | string }> {
     const url = new URL(req.url ?? '/', 'http://x');
     const [, bucket, ...rest] = url.pathname.split('/');
     const key = decodeURIComponent(rest.join('/'));
@@ -83,13 +88,27 @@ export class S3Mock {
     const xml = { 'content-type': 'application/xml' };
     if (req.method === 'PUT' && key) {
       const body = await this.readBody(req);
-      this.objects.set(id, { body, contentType: req.headers['content-type'], cacheControl: req.headers['cache-control'] as string | undefined, lastModified: new Date() });
+      this.objects.set(id, {
+        body,
+        contentType: req.headers['content-type'],
+        cacheControl: req.headers['cache-control'] as string | undefined,
+        lastModified: new Date(),
+      });
       return { status: 200, headers: { etag: '"mock"' } };
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && key) {
       const o = this.objects.get(id);
-      if (!o) return { status: 404, headers: xml, body: req.method === 'HEAD' ? undefined : '<Error><Code>NoSuchKey</Code></Error>' };
-      const headers: Record<string, string> = { 'content-length': String(o.body.length), 'last-modified': o.lastModified.toUTCString(), etag: '"mock"' };
+      if (!o)
+        return {
+          status: 404,
+          headers: xml,
+          body: req.method === 'HEAD' ? undefined : '<Error><Code>NoSuchKey</Code></Error>',
+        };
+      const headers: Record<string, string> = {
+        'content-length': String(o.body.length),
+        'last-modified': o.lastModified.toUTCString(),
+        etag: '"mock"',
+      };
       if (o.contentType) headers['content-type'] = o.contentType;
       return { status: 200, headers, body: req.method === 'HEAD' ? undefined : o.body };
     }
@@ -99,8 +118,13 @@ export class S3Mock {
     }
     if (req.method === 'POST' && url.searchParams.has('delete')) {
       const body = (await this.readBody(req)).toString();
-      for (const m of body.matchAll(/<Key>([^<]+)<\/Key>/g)) this.objects.delete(`${bucket}/${m[1].replace(/&amp;/g, '&')}`);
-      return { status: 200, headers: xml, body: '<?xml version="1.0" encoding="UTF-8"?><DeleteResult></DeleteResult>' };
+      for (const m of body.matchAll(/<Key>([^<]+)<\/Key>/g))
+        this.objects.delete(`${bucket}/${m[1].replace(/&amp;/g, '&')}`);
+      return {
+        status: 200,
+        headers: xml,
+        body: '<?xml version="1.0" encoding="UTF-8"?><DeleteResult></DeleteResult>',
+      };
     }
     if (req.method === 'GET' && !key) {
       const prefix = url.searchParams.get('prefix') ?? '';
@@ -110,7 +134,11 @@ export class S3Mock {
           return `<Contents><Key>${k}</Key><Size>${o.body.length}</Size><LastModified>${o.lastModified.toISOString()}</LastModified></Contents>`;
         })
         .join('');
-      return { status: 200, headers: xml, body: `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>${bucket}</Name><Prefix>${prefix}</Prefix><IsTruncated>false</IsTruncated>${items}</ListBucketResult>` };
+      return {
+        status: 200,
+        headers: xml,
+        body: `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>${bucket}</Name><Prefix>${prefix}</Prefix><IsTruncated>false</IsTruncated>${items}</ListBucketResult>`,
+      };
     }
     return { status: 400, headers: xml, body: '<Error><Code>NotImplemented</Code></Error>' };
   }

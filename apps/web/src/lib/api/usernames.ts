@@ -24,7 +24,8 @@ export function createHttpUsernamesApi(request: HttpRequest): UsernamesApi {
   return {
     status: () => request(EP.status, { schema: usernameStatusSchema }),
     check: (username) => request(EP.availability(username), { schema: usernameAvailabilitySchema }),
-    set: (username) => request(EP.set, { method: 'PUT', body: { username }, schema: usernameStatusSchema }),
+    set: (username) =>
+      request(EP.set, { method: 'PUT', body: { username }, schema: usernameStatusSchema }),
     profile: (username) => request(EP.profile(username), { schema: usernameProfileSchema }),
   };
 }

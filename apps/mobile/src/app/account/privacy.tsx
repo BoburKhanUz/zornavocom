@@ -6,7 +6,16 @@ import { useState } from 'react';
 import { Linking, StyleSheet, Switch, View } from 'react-native';
 import { accountApi, accountKeys, isSafeDownloadUrl } from '@/account/api';
 import { useAccountT } from '@/account/i18n';
-import { AccountScreen, Card, Choice, Field, LinkRow, Pill, accountStyles, useErrorText } from '@/account/ui';
+import {
+  AccountScreen,
+  Card,
+  Choice,
+  Field,
+  LinkRow,
+  Pill,
+  accountStyles,
+  useErrorText,
+} from '@/account/ui';
 import { isApiError } from '@/api/errors';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -50,14 +59,24 @@ function RequestRow({ r }: { r: DataRequestView }) {
   return (
     <View style={styles.reqRow} testID="data-request-row">
       <View style={styles.flex}>
-        <Text variant="bodyStrong">{r.type === 'export' ? t('privacy.typeExport') : t('privacy.typeDelete')}</Text>
+        <Text variant="bodyStrong">
+          {r.type === 'export' ? t('privacy.typeExport') : t('privacy.typeDelete')}
+        </Text>
         <Text variant="caption">
           {t('privacy.requestedAt', { date: date(r.createdAt) })}
-          {r.downloadReady && r.expiresAt ? ` · ${t('privacy.availableUntil', { date: date(r.expiresAt) })}` : ''}
+          {r.downloadReady && r.expiresAt
+            ? ` · ${t('privacy.availableUntil', { date: date(r.expiresAt) })}`
+            : ''}
         </Text>
       </View>
       {r.downloadReady ? (
-        <Button title={t('privacy.download')} icon="download-outline" size="sm" loading={busy} onPress={() => void download()} />
+        <Button
+          title={t('privacy.download')}
+          icon="download-outline"
+          size="sm"
+          loading={busy}
+          onPress={() => void download()}
+        />
       ) : (
         <Pill label={expired ? t('privacy.expired') : t(`privacy.status.${r.status}`)} />
       )}
@@ -94,7 +113,9 @@ function Reauth({ methods, onDone }: { methods: ReauthMethod[]; onDone(): void }
     setBusy(true);
     setError(null);
     try {
-      await accountApi().stepUp(method === 'password' ? { method, password: value } : { method, code: value.trim() });
+      await accountApi().stepUp(
+        method === 'password' ? { method, password: value } : { method, code: value.trim() },
+      );
       onDone();
     } catch (e) {
       setError(errorText(e));
@@ -114,8 +135,15 @@ function Reauth({ methods, onDone }: { methods: ReauthMethod[]; onDone(): void }
       setBusy(false);
     }
   };
-  const label = method === 'password' ? t('privacy.reauthPassword') : method === 'sms' ? t('privacy.reauthSms') : t('privacy.reauthTotp');
-  const switchable = methods.filter((m): m is 'password' | 'sms' => m === 'password' || m === 'sms');
+  const label =
+    method === 'password'
+      ? t('privacy.reauthPassword')
+      : method === 'sms'
+        ? t('privacy.reauthSms')
+        : t('privacy.reauthTotp');
+  const switchable = methods.filter(
+    (m): m is 'password' | 'sms' => m === 'password' || m === 'sms',
+  );
   return (
     <View style={accountStyles.gap}>
       <Text variant="subheading">{t('privacy.reauthTitle')}</Text>
@@ -136,7 +164,12 @@ function Reauth({ methods, onDone }: { methods: ReauthMethod[]; onDone(): void }
         </View>
       ) : null}
       {method === 'sms' && !smsSent ? (
-        <Button title={t('privacy.reauthSendSms')} kind="secondary" loading={busy} onPress={() => void sendSms()} />
+        <Button
+          title={t('privacy.reauthSendSms')}
+          kind="secondary"
+          loading={busy}
+          onPress={() => void sendSms()}
+        />
       ) : (
         <>
           <Field
@@ -150,7 +183,12 @@ function Reauth({ methods, onDone }: { methods: ReauthMethod[]; onDone(): void }
             textContentType={method === 'password' ? 'password' : 'oneTimeCode'}
             autoFocus
           />
-          <Button title={t('privacy.continue')} loading={busy} disabled={!value.trim()} onPress={() => void submit()} />
+          <Button
+            title={t('privacy.continue')}
+            loading={busy}
+            disabled={!value.trim()}
+            onPress={() => void submit()}
+          />
         </>
       )}
     </View>
@@ -178,14 +216,29 @@ function DeleteFlow({ status, onCancel }: { status: AccountDeletionStatus; onCan
       else setError(errorText(e));
     },
   });
-  if (step === 'reauth') return <Reauth methods={status.reauthMethods} onDone={() => del.mutate()} />;
+  if (step === 'reauth')
+    return <Reauth methods={status.reauthMethods} onDone={() => del.mutate()} />;
   return (
     <View style={accountStyles.gap}>
       <Text variant="subheading">{t('privacy.confirmTitle')}</Text>
       <Text variant="body">{t('privacy.grace', { days: status.graceDays })}</Text>
-      <Field label={t('privacy.reason')} placeholder={t('privacy.reasonPlaceholder')} value={reason} onChangeText={setReason} multiline maxLength={1000} />
+      <Field
+        label={t('privacy.reason')}
+        placeholder={t('privacy.reasonPlaceholder')}
+        value={reason}
+        onChangeText={setReason}
+        multiline
+        maxLength={1000}
+      />
       <View style={styles.agree}>
-        <Switch value={agree} onValueChange={setAgree} trackColor={{ true: colors.error, false: '#3f3f46' }} thumbColor={colors.text} accessibilityLabel={t('privacy.understand', { days: status.graceDays })} testID="delete-agree" />
+        <Switch
+          value={agree}
+          onValueChange={setAgree}
+          trackColor={{ true: colors.error, false: '#3f3f46' }}
+          thumbColor={colors.text}
+          accessibilityLabel={t('privacy.understand', { days: status.graceDays })}
+          testID="delete-agree"
+        />
         <Text variant="body" style={styles.flex}>
           {t('privacy.understand', { days: status.graceDays })}
         </Text>
@@ -197,7 +250,14 @@ function DeleteFlow({ status, onCancel }: { status: AccountDeletionStatus; onCan
       ) : null}
       <View style={accountStyles.end}>
         <Button title={t('privacy.cancel')} kind="ghost" onPress={onCancel} />
-        <Button title={t('privacy.deleteSubmit')} kind="danger" disabled={!agree} loading={del.isPending} onPress={() => (status.reauthFresh ? del.mutate() : setStep('reauth'))} testID="delete-submit" />
+        <Button
+          title={t('privacy.deleteSubmit')}
+          kind="danger"
+          disabled={!agree}
+          loading={del.isPending}
+          onPress={() => (status.reauthFresh ? del.mutate() : setStep('reauth'))}
+          testID="delete-submit"
+        />
       </View>
     </View>
   );
@@ -214,7 +274,8 @@ function SupporterBadgesCard() {
   const change = (v: boolean) => {
     setShow(v)
       .then((r) => {
-        if (r === 'saved' || r === 'unchanged') toast({ message: t('privacy.saved'), tone: 'success' });
+        if (r === 'saved' || r === 'unchanged')
+          toast({ message: t('privacy.saved'), tone: 'success' });
       })
       .catch(() => toast({ message: t('privacy.saveFailed'), tone: 'error' }));
   };
@@ -247,8 +308,16 @@ export default function PrivacyScreen() {
   const qc = useQueryClient();
   const authed = useAuth((s) => s.status === 'authed');
   const [deleting, setDeleting] = useState(false);
-  const requests = useQuery({ queryKey: accountKeys.dataRequests, queryFn: () => accountApi().dataRequests(), enabled: authed });
-  const deletion = useQuery({ queryKey: accountKeys.deletion, queryFn: () => accountApi().deletionStatus(), enabled: authed });
+  const requests = useQuery({
+    queryKey: accountKeys.dataRequests,
+    queryFn: () => accountApi().dataRequests(),
+    enabled: authed,
+  });
+  const deletion = useQuery({
+    queryKey: accountKeys.deletion,
+    queryFn: () => accountApi().deletionStatus(),
+    enabled: authed,
+  });
   const exportReq = useMutation({
     mutationFn: () => accountApi().requestExport(),
     onSuccess: () => {
@@ -278,7 +347,9 @@ export default function PrivacyScreen() {
     );
 
   const pending = deletion.data?.pending;
-  const exportBusy = requests.data?.some((r) => r.type === 'export' && (r.status === 'pending' || r.status === 'processing'));
+  const exportBusy = requests.data?.some(
+    (r) => r.type === 'export' && (r.status === 'pending' || r.status === 'processing'),
+  );
   return (
     <AccountScreen title={t('privacy.title')}>
       <Text variant="body">{t('privacy.subtitle')}</Text>
@@ -290,8 +361,15 @@ export default function PrivacyScreen() {
               {t('privacy.pendingTitle')}
             </Text>
           </View>
-          <Text variant="body">{t('privacy.pendingHint', { date: date(pending.scheduledFor) })}</Text>
-          <Button title={t('privacy.cancelDeletion')} kind="secondary" loading={cancel.isPending} onPress={() => cancel.mutate()} />
+          <Text variant="body">
+            {t('privacy.pendingHint', { date: date(pending.scheduledFor) })}
+          </Text>
+          <Button
+            title={t('privacy.cancelDeletion')}
+            kind="secondary"
+            loading={cancel.isPending}
+            onPress={() => cancel.mutate()}
+          />
         </View>
       ) : null}
 
@@ -300,7 +378,12 @@ export default function PrivacyScreen() {
       <Card>
         <Text variant="heading">{t('privacy.exportTitle')}</Text>
         <Text variant="body">{t('privacy.exportHint')}</Text>
-        <Button title={t('privacy.exportRequest')} loading={exportReq.isPending} disabled={exportBusy} onPress={() => exportReq.mutate()} />
+        <Button
+          title={t('privacy.exportRequest')}
+          loading={exportReq.isPending}
+          disabled={exportBusy}
+          onPress={() => exportReq.mutate()}
+        />
         <Text variant="overline" style={styles.overline}>
           {t('privacy.history')}
         </Text>
@@ -331,10 +414,18 @@ export default function PrivacyScreen() {
                   </Text>
                 </View>
               ))}
-              <Text variant="bodyStrong">{t('privacy.grace', { days: deletion.data.graceDays })}</Text>
+              <Text variant="bodyStrong">
+                {t('privacy.grace', { days: deletion.data.graceDays })}
+              </Text>
               <Text variant="caption">{t('privacy.deleteLegal')}</Text>
               <Text variant="caption">{t('privacy.exportFirst')}</Text>
-              <Button title={t('privacy.deleteStart')} kind="danger" icon="trash-outline" onPress={() => setDeleting(true)} testID="delete-account" />
+              <Button
+                title={t('privacy.deleteStart')}
+                kind="danger"
+                icon="trash-outline"
+                onPress={() => setDeleting(true)}
+                testID="delete-account"
+              />
             </>
           )}
         </Card>
@@ -343,8 +434,16 @@ export default function PrivacyScreen() {
       <Card>
         <Text variant="heading">{t('privacy.legalTitle')}</Text>
         <View style={accountStyles.divider} />
-        <LinkRow icon="shield-checkmark-outline" label={t('privacy.privacyPolicy')} onPress={() => openLegalPage('privacy')} />
-        <LinkRow icon="document-text-outline" label={t('privacy.terms')} onPress={() => openLegalPage('terms')} />
+        <LinkRow
+          icon="shield-checkmark-outline"
+          label={t('privacy.privacyPolicy')}
+          onPress={() => openLegalPage('privacy')}
+        />
+        <LinkRow
+          icon="document-text-outline"
+          label={t('privacy.terms')}
+          onPress={() => openLegalPage('terms')}
+        />
       </Card>
     </AccountScreen>
   );
@@ -353,7 +452,14 @@ export default function PrivacyScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   reqRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  pending: { gap: 10, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(239,68,68,0.5)', backgroundColor: 'rgba(239,68,68,0.1)' },
+  pending: {
+    gap: 10,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(239,68,68,0.5)',
+    backgroundColor: 'rgba(239,68,68,0.1)',
+  },
   overline: { marginTop: 8 },
   bullet: { flexDirection: 'row', gap: 8 },
   agree: { flexDirection: 'row', alignItems: 'center', gap: 12 },

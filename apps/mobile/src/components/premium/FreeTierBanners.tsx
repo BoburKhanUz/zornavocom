@@ -22,11 +22,17 @@ export function TrialBanner({ style }: { style?: StyleProp<ViewStyle> }) {
           <Icon name="diamond" size={20} color={colors.onAccent} />
         </View>
         <View style={styles.flex}>
-          <Text variant="subheading" color={colors.accent}>{t('freeTierTrial.banner', { days })}</Text>
+          <Text variant="subheading" color={colors.accent}>
+            {t('freeTierTrial.banner', { days })}
+          </Text>
           <Text variant="caption">{t('freeTierTrial.bannerText')}</Text>
         </View>
       </View>
-      <Button title={t('freeTierTrial.subscribe')} size="sm" onPress={() => router.push('/premium')} />
+      <Button
+        title={t('freeTierTrial.subscribe')}
+        size="sm"
+        onPress={() => router.push('/premium')}
+      />
     </View>
   );
 }
@@ -39,9 +45,18 @@ export function ShuffleOnlyHint({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.hint, style]} testID="shuffle-only-hint">
       <Icon name="shuffle" size={18} color={colors.accent} />
-      <Text variant="caption" style={styles.flex}>{t('freeTier.shuffleHint')}</Text>
-      <PressableScale onPress={() => openPremiumUpsell('shuffle')} style={styles.pill} accessibilityRole="button" accessibilityLabel={t('freeTier.shuffleHintCta')}>
-        <Text variant="label" color={colors.onAccent}>{t('freeTier.shuffleHintCta')}</Text>
+      <Text variant="caption" style={styles.flex}>
+        {t('freeTier.shuffleHint')}
+      </Text>
+      <PressableScale
+        onPress={() => openPremiumUpsell('shuffle')}
+        style={styles.pill}
+        accessibilityRole="button"
+        accessibilityLabel={t('freeTier.shuffleHintCta')}
+      >
+        <Text variant="label" color={colors.onAccent}>
+          {t('freeTier.shuffleHintCta')}
+        </Text>
       </PressableScale>
     </View>
   );
@@ -50,8 +65,37 @@ export function ShuffleOnlyHint({ style }: { style?: StyleProp<ViewStyle> }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  trial: { gap: 12, padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: 'rgba(250,204,21,0.4)', backgroundColor: 'rgba(250,204,21,0.1)' },
-  crown: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  hint: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)', backgroundColor: 'rgba(250,204,21,0.08)' },
-  pill: { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  trial: {
+    gap: 12,
+    padding: 16,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(250,204,21,0.4)',
+    backgroundColor: 'rgba(250,204,21,0.1)',
+  },
+  crown: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(250,204,21,0.3)',
+    backgroundColor: 'rgba(250,204,21,0.08)',
+  },
+  pill: {
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
 });

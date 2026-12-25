@@ -10,5 +10,17 @@ import { SocialModule } from './social/social.module';
 import { SocialGraphModule } from './social-graph/social-graph.module';
 
 /** Tinglovchi API: kutubxona, pleylistlar, tinglash, pleyer/offline, reklama, izohlar/ulashish, bildirishnomalar, maxfiylik. */
-@Module({ imports: [NotificationsModule, LibraryModule, PlaylistsModule, PlaysModule, PlayerModule, AdsModule, SocialModule, SocialGraphModule, PrivacyModule] })
+@Module({
+  imports: [
+    NotificationsModule,
+    LibraryModule,
+    PlaylistsModule,
+    PlaysModule,
+    PlayerModule,
+    AdsModule,
+    SocialModule,
+    SocialGraphModule,
+    PrivacyModule,
+  ],
+})
 export class ListenerModule {}

@@ -11,15 +11,30 @@ import { oqimT, useOqimT } from './i18n';
 import { oqim } from './runtime';
 
 /** Ruxsat bo'lsa "yoqmadi"/"kamroq" bajariladi, aks holda Premium taklifi (toast). */
-export function runOqimReject(kind: 'dislike' | 'less_like_this', canTune: boolean, trackId?: string) {
+export function runOqimReject(
+  kind: 'dislike' | 'less_like_this',
+  canTune: boolean,
+  trackId?: string,
+) {
   if (!canTune) {
-    toast({ message: oqimT('lockedTune'), actionLabel: oqimT('getPremium'), onAction: () => router.push('/premium') });
+    toast({
+      message: oqimT('lockedTune'),
+      actionLabel: oqimT('getPremium'),
+      onAction: () => router.push('/premium'),
+    });
     return;
   }
   haptics.light();
-  const job = kind === 'dislike' && trackId ? oqim.dislikeTrack(trackId).then(() => true) : oqim.rejectCurrent(kind);
+  const job =
+    kind === 'dislike' && trackId
+      ? oqim.dislikeTrack(trackId).then(() => true)
+      : oqim.rejectCurrent(kind);
   void job.then(
-    () => toast({ message: oqimT(kind === 'dislike' ? 'dislikedToast' : 'lessToast'), tone: 'success' }),
+    () =>
+      toast({
+        message: oqimT(kind === 'dislike' ? 'dislikedToast' : 'lessToast'),
+        tone: 'success',
+      }),
     () => toast({ message: oqimT('startError'), tone: 'error' }),
   );
 }
@@ -31,9 +46,26 @@ export function OqimActions({ color = colors.text }: { color?: string }) {
   const { canTune } = useOqimAccess();
   if (!active) return null;
   return (
-    <View style={styles.row} accessibilityRole="toolbar" accessibilityLabel={t('actionsLabel')} testID="oqim-actions">
-      <IconButton icon="thumbs-down-outline" label={t('dislike')} color={color} onPress={() => runOqimReject('dislike', canTune)} testID="oqim-dislike" />
-      <IconButton icon="remove-circle-outline" label={t('less')} color={color} onPress={() => runOqimReject('less_like_this', canTune)} testID="oqim-less" />
+    <View
+      style={styles.row}
+      accessibilityRole="toolbar"
+      accessibilityLabel={t('actionsLabel')}
+      testID="oqim-actions"
+    >
+      <IconButton
+        icon="thumbs-down-outline"
+        label={t('dislike')}
+        color={color}
+        onPress={() => runOqimReject('dislike', canTune)}
+        testID="oqim-dislike"
+      />
+      <IconButton
+        icon="remove-circle-outline"
+        label={t('less')}
+        color={color}
+        onPress={() => runOqimReject('less_like_this', canTune)}
+        testID="oqim-less"
+      />
     </View>
   );
 }

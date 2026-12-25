@@ -45,12 +45,13 @@ export class SmtpHealthService implements OnApplicationBootstrap, OnApplicationS
     metrics: WorkerMetrics,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {
-    const existing = metrics.registry.getSingleMetric('zornavo_worker_smtp_ready') as Gauge<'state'> | undefined;
+    const existing = metrics.registry.getSingleMetric('zornavo_worker_smtp_ready') as
+      Gauge<'state'> | undefined;
     this.gauge =
       existing ??
       new Gauge({
         name: 'zornavo_worker_smtp_ready',
-        help: 'SMTP (email.smtp) tayyor: 1 — ok yoki talab qilinmaydi, 0 — sozlanmagan/ulanib bo\'lmadi (state yorlig\'ida sabab)',
+        help: "SMTP (email.smtp) tayyor: 1 — ok yoki talab qilinmaydi, 0 — sozlanmagan/ulanib bo'lmadi (state yorlig'ida sabab)",
         labelNames: ['state'] as const,
         registers: [metrics.registry],
       });
@@ -89,10 +90,17 @@ export class SmtpHealthService implements OnApplicationBootstrap, OnApplicationS
     const prev = this.status.state;
     this.status = next;
     this.gauge.reset();
-    this.gauge.set({ state: next.state }, next.state === 'ok' || next.state === 'not_required' ? 1 : 0);
+    this.gauge.set(
+      { state: next.state },
+      next.state === 'ok' || next.state === 'not_required' ? 1 : 0,
+    );
     if (next.state !== prev && next.state !== 'not_required') {
       if (next.state === 'ok') this.logger.info('SMTP tayyor (email.smtp)');
-      else this.logger.error({ state: next.state, missing: next.missing }, 'SMTP tayyor emas — email xatlari navbatda kutadi (admin → Integratsiyalar → email.smtp)');
+      else
+        this.logger.error(
+          { state: next.state, missing: next.missing },
+          'SMTP tayyor emas — email xatlari navbatda kutadi (admin → Integratsiyalar → email.smtp)',
+        );
     }
     return next;
   }
@@ -100,7 +108,9 @@ export class SmtpHealthService implements OnApplicationBootstrap, OnApplicationS
   private async evaluate(): Promise<SmtpStatus> {
     const checkedAt = new Date().toISOString();
     if (!this.required()) return { state: 'not_required', missing: [], checkedAt };
-    const c = (await this.integrations.get('email.smtp')) as Partial<Record<(typeof REQUIRED)[number] | 'from', string>>;
+    const c = (await this.integrations.get('email.smtp')) as Partial<
+      Record<(typeof REQUIRED)[number] | 'from', string>
+    >;
     const missing: string[] = REQUIRED.filter((k) => !c[k]);
     if (c.port && !/^\d{1,5}$/.test(c.port)) missing.push('port');
     if (!c.from && !this.config.get('MAIL_FROM')) missing.push('from');

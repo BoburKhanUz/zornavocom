@@ -40,8 +40,16 @@ function summaryOf(r: ApprovalRequest): string {
  */
 function publicPayload(r: ApprovalRequest): unknown {
   if (r.actionType === 'integrations.update') {
-    const p = (r.payload ?? {}) as { integration?: unknown; changedFields?: unknown; clearedFields?: unknown };
-    return { integration: p.integration ?? r.entityId, changedFields: p.changedFields ?? [], clearedFields: p.clearedFields ?? [] };
+    const p = (r.payload ?? {}) as {
+      integration?: unknown;
+      changedFields?: unknown;
+      clearedFields?: unknown;
+    };
+    return {
+      integration: p.integration ?? r.entityId,
+      changedFields: p.changedFields ?? [],
+      clearedFields: p.clearedFields ?? [],
+    };
   }
   return r.payload;
 }

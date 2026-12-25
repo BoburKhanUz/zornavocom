@@ -25,7 +25,13 @@ export default function NewTicketScreen() {
   const [error, setError] = useState<string | null>(null);
   const valid = subject.trim().length >= 3 && body.trim().length >= SUPPORT_LIMITS.bodyMin;
   const create = useMutation({
-    mutationFn: () => accountApi().createTicket({ subject: subject.trim(), category, body: body.trim(), attachmentAssetIds: files.map((f) => f.id) }),
+    mutationFn: () =>
+      accountApi().createTicket({
+        subject: subject.trim(),
+        category,
+        body: body.trim(),
+        attachmentAssetIds: files.map((f) => f.id),
+      }),
     onSuccess: (tk) => {
       toast({ message: t('support.sent'), tone: 'success' });
       void qc.invalidateQueries({ queryKey: accountKeys.tickets });
@@ -39,28 +45,65 @@ export default function NewTicketScreen() {
         <Text variant="label">{t('support.category')}</Text>
         <View style={accountStyles.wrap} accessibilityRole="radiogroup">
           {USER_TICKET_CATEGORIES.map((c) => (
-            <PressableScale key={c} onPress={() => setCategory(c)} hitSlop={{ top: 4, bottom: 4 }} style={[styles.chip, category === c && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: category === c }} accessibilityLabel={t(`support.categories.${c}`)}>
+            <PressableScale
+              key={c}
+              onPress={() => setCategory(c)}
+              hitSlop={{ top: 4, bottom: 4 }}
+              style={[styles.chip, category === c && styles.chipOn]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: category === c }}
+              accessibilityLabel={t(`support.categories.${c}`)}
+            >
               <Text variant="caption" color={category === c ? colors.onAccent : colors.text}>
                 {t(`support.categories.${c}`)}
               </Text>
             </PressableScale>
           ))}
         </View>
-        <Field label={t('support.subject')} placeholder={t('support.subjectPlaceholder')} value={subject} onChangeText={setSubject} maxLength={SUPPORT_LIMITS.subjectMax} testID="ticket-subject" />
-        <Field label={t('support.message')} placeholder={t('support.messagePlaceholder')} hint={t('support.minChars', { count: SUPPORT_LIMITS.bodyMin })} value={body} onChangeText={setBody} multiline maxLength={SUPPORT_LIMITS.bodyMax} testID="ticket-body" />
+        <Field
+          label={t('support.subject')}
+          placeholder={t('support.subjectPlaceholder')}
+          value={subject}
+          onChangeText={setSubject}
+          maxLength={SUPPORT_LIMITS.subjectMax}
+          testID="ticket-subject"
+        />
+        <Field
+          label={t('support.message')}
+          placeholder={t('support.messagePlaceholder')}
+          hint={t('support.minChars', { count: SUPPORT_LIMITS.bodyMin })}
+          value={body}
+          onChangeText={setBody}
+          multiline
+          maxLength={SUPPORT_LIMITS.bodyMax}
+          testID="ticket-body"
+        />
         <Attachments items={files} onChange={setFiles} />
         {error ? (
           <Text variant="caption" color={colors.error} accessibilityRole="alert">
             {error}
           </Text>
         ) : null}
-        <Button title={t('support.send')} loading={create.isPending} disabled={!valid} onPress={() => create.mutate()} testID="ticket-send" />
+        <Button
+          title={t('support.send')}
+          loading={create.isPending}
+          disabled={!valid}
+          onPress={() => create.mutate()}
+          testID="ticket-send"
+        />
       </Card>
     </AccountScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  chip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surfaceRaised, minHeight: 36, justifyContent: 'center' },
+  chip: {
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surfaceRaised,
+    minHeight: 36,
+    justifyContent: 'center',
+  },
   chipOn: { backgroundColor: colors.accent },
 });

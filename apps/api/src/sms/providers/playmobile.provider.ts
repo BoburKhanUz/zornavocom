@@ -2,7 +2,15 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AppConfig } from '../../config/app-config.service';
 import { IntegrationConfigService } from '../../integrations/integration-config.service';
-import { FetchFn, readBody, SMS_FETCH, SmsProviderAdapter, SmsProviderError, SmsSendResult, toMsisdn } from '../sms.types';
+import {
+  FetchFn,
+  readBody,
+  SMS_FETCH,
+  SmsProviderAdapter,
+  SmsProviderError,
+  SmsSendResult,
+  toMsisdn,
+} from '../sms.types';
 
 /**
  * Playmobile (smsxabar.uz broker API): Basic auth, JSON `messages` massivi.
@@ -20,8 +28,19 @@ export class PlaymobileSmsProvider implements SmsProviderAdapter {
   /** Kalitlar: seyf (`sms.playmobile`) > env > default; seyf servisi bo'lmasa (unit test) — AppConfig. */
   private cfg(): { login: string; password: string; originator: string; apiUrl: string } {
     const c = this.integrations?.peek('sms.playmobile');
-    if (c) return { login: c.login ?? '', password: c.password ?? '', originator: c.originator ?? '', apiUrl: c.apiUrl ?? this.config.get('PLAYMOBILE_API_URL') };
-    return { login: this.config.get('PLAYMOBILE_LOGIN'), password: this.config.get('PLAYMOBILE_PASSWORD'), originator: this.config.get('PLAYMOBILE_ORIGINATOR'), apiUrl: this.config.get('PLAYMOBILE_API_URL') };
+    if (c)
+      return {
+        login: c.login ?? '',
+        password: c.password ?? '',
+        originator: c.originator ?? '',
+        apiUrl: c.apiUrl ?? this.config.get('PLAYMOBILE_API_URL'),
+      };
+    return {
+      login: this.config.get('PLAYMOBILE_LOGIN'),
+      password: this.config.get('PLAYMOBILE_PASSWORD'),
+      originator: this.config.get('PLAYMOBILE_ORIGINATOR'),
+      apiUrl: this.config.get('PLAYMOBILE_API_URL'),
+    };
   }
 
   isConfigured(): boolean {
@@ -35,7 +54,10 @@ export class PlaymobileSmsProvider implements SmsProviderAdapter {
     const auth = Buffer.from(`${c.login}:${c.password}`).toString('base64');
     const res = await this.fetchFn(c.apiUrl, {
       method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json; charset=utf-8' },
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/json; charset=utf-8',
+      },
       body: JSON.stringify({
         messages: [
           {

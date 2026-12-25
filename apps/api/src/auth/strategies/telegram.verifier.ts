@@ -24,8 +24,12 @@ export function verifyTelegramLogin(
     .join('\n');
   const secret = createHash('sha256').update(botToken).digest();
   const expected = createHmac('sha256', secret).update(checkString).digest('hex');
-  if (typeof hash !== 'string' || !safeEqual(expected, hash.toLowerCase())) return { ok: false, reason: 'bad_hash' };
-  if (nowSec - Number(data.auth_date) > TELEGRAM_MAX_AGE_SEC || Number(data.auth_date) > nowSec + 300) {
+  if (typeof hash !== 'string' || !safeEqual(expected, hash.toLowerCase()))
+    return { ok: false, reason: 'bad_hash' };
+  if (
+    nowSec - Number(data.auth_date) > TELEGRAM_MAX_AGE_SEC ||
+    Number(data.auth_date) > nowSec + 300
+  ) {
     return { ok: false, reason: 'expired' };
   }
   return { ok: true };

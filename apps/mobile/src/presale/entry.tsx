@@ -20,15 +20,33 @@ import { usePresaleT } from './i18n';
  */
 export function useActivePresales(): PresaleCard[] {
   const enabled = usePublicSettings().presale_enabled === true;
-  const q = useQuery({ queryKey: presaleKeys.premieres, queryFn: () => presaleApi().premieres(), enabled, staleTime: 60_000 });
+  const q = useQuery({
+    queryKey: presaleKeys.premieres,
+    queryFn: () => presaleApi().premieres(),
+    enabled,
+    staleTime: 60_000,
+  });
   return enabled ? (q.data ?? []) : [];
 }
 
 /** Faol presale qidirish (sof funksiya — testlanadi). Sotuvdagi (`live`) birinchi, keyin eng yaqin premyera. */
-export function findPresale(cards: readonly PresaleCard[], by: { albumId?: string; artistId?: string }): PresaleCard | null {
-  const match = cards.filter((c) => (by.albumId ? c.albumId === by.albumId : true) && (by.artistId ? c.artistId === by.artistId : true));
+export function findPresale(
+  cards: readonly PresaleCard[],
+  by: { albumId?: string; artistId?: string },
+): PresaleCard | null {
+  const match = cards.filter(
+    (c) =>
+      (by.albumId ? c.albumId === by.albumId : true) &&
+      (by.artistId ? c.artistId === by.artistId : true),
+  );
   if (!by.albumId && !by.artistId) return null;
-  return [...match].sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live') || Date.parse(a.premiereAt) - Date.parse(b.premiereAt))[0] ?? null;
+  return (
+    [...match].sort(
+      (a, b) =>
+        Number(b.status === 'live') - Number(a.status === 'live') ||
+        Date.parse(a.premiereAt) - Date.parse(b.premiereAt),
+    )[0] ?? null
+  );
 }
 
 export const presaleHref = (id: string) => `/presale/${id}` as const;
@@ -82,7 +100,10 @@ export function PresaleEntryBanner({ albumId, artistId }: { albumId?: string; ar
   const { t, locale } = usePresaleT();
   const card = usePresaleFor({ albumId, artistId });
   if (!card) return null;
-  const date = new Date(card.premiereAt).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+  const date = new Date(card.premiereAt).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'long',
+  });
   return (
     <PressableScale
       style={styles.banner}
@@ -113,9 +134,28 @@ export function PresaleEntryBanner({ albumId, artistId }: { albumId?: string; ar
 }
 
 const styles = StyleSheet.create({
-  pill: { position: 'absolute', left: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  pill: {
+    position: 'absolute',
+    left: 6,
+    top: 6,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
   pillText: { fontSize: 10 },
   cardTitle: { marginTop: 8 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginVertical: 8, padding: 12, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.accent },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginVertical: 8,
+    padding: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.accent,
+  },
   bannerText: { flex: 1, gap: 2 },
 });

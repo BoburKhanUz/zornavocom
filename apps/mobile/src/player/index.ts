@@ -12,7 +12,12 @@ import { rememberKeyToken } from '@/lib/streamKeyTokens';
 import { getInstallId } from '@/auth/deviceId';
 import { createEngine } from './engine';
 import { useFreeTier } from '@/stores/freeTier';
-import { createPlayerStore, remoteControlsFor, type PlayerActions, type PlayerState } from './store';
+import {
+  createPlayerStore,
+  remoteControlsFor,
+  type PlayerActions,
+  type PlayerState,
+} from './store';
 
 export const playerEngine = createEngine();
 const offlineStore = getOfflineStore();
@@ -29,7 +34,8 @@ export const streamResolver = createStreamResolver({ fetch: (trackId) => fetchSt
 export const playerStore = createPlayerStore({
   engine: playerEngine,
   // Avval offline nusxa (belgi bo'lsa ochiladi), aks holda CDN havolasi (belgi yoki eskirgan bo'lsa olinadi).
-  prepare: async (item) => (offlineWindow ? await offlineWindow.prepare(item) : null) ?? streamResolver.resolve(item),
+  prepare: async (item) =>
+    (offlineWindow ? await offlineWindow.prepare(item) : null) ?? streamResolver.resolve(item),
   // CDN 401/403 (muddati o'tgan imzo) — qayta imzolab bir marta takrorlash.
   recover: (item) => streamResolver.resolve(item, { force: true }),
   authorizeSkip: createSkipAuthorizer(fetchStream),
@@ -61,19 +67,25 @@ useSettings.subscribe((s, prev) => {
 const applyCrossfade = (sec: number) => void playerEngine.setCrossfade?.(sec);
 applyCrossfade(useSettings.getState().crossfadeSec);
 /** Ekvalayzer: RNTP audio sessiyasi ijro boshlanganda/trek almashganda qayta tekshiriladi. */
-export const audioFx = createAudioFx({ platform: Platform.OS, native: nativeAudioFx, nativeEngine: Boolean(playerEngine.setCrossfade) });
+export const audioFx = createAudioFx({
+  platform: Platform.OS,
+  native: nativeAudioFx,
+  nativeEngine: Boolean(playerEngine.setCrossfade),
+});
 audioFx.setPreset(useSettings.getState().eqPreset);
 useSettings.subscribe((s, prev) => {
   if (s.crossfadeSec !== prev.crossfadeSec) applyCrossfade(s.crossfadeSec);
   if (s.eqPreset !== prev.eqPreset) audioFx.setPreset(s.eqPreset);
 });
 playerStore.subscribe((s, prev) => {
-  if ((s.status === 'playing' && prev.status !== 'playing') || s.index !== prev.index) audioFx.sync();
+  if ((s.status === 'playing' && prev.status !== 'playing') || s.index !== prev.index)
+    audioFx.sync();
 });
 
 export function usePlayer<T>(selector: (s: PlayerState & PlayerActions) => T): T {
   return useStore(playerStore, selector);
 }
 
-export const useCurrentTrack = () => usePlayer((s) => (s.index >= 0 ? s.queue[s.index] ?? null : null));
+export const useCurrentTrack = () =>
+  usePlayer((s) => (s.index >= 0 ? (s.queue[s.index] ?? null) : null));
 export type { QueueItem, RepeatMode } from './types';

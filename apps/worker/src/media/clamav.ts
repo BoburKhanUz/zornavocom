@@ -24,13 +24,20 @@ export interface MalwareScanner {
 /** clamd manzili: TCP (daemon rejimi, alohida konteyner) yoki unix socket (ondemand rejimi, worker ichida). */
 export type ClamdAddress = { host: string; port: number } | { socketPath: string };
 
-const connectTo = (addr: ClamdAddress): Socket => ('socketPath' in addr ? connect({ path: addr.socketPath }) : connect({ host: addr.host, port: addr.port }));
+const connectTo = (addr: ClamdAddress): Socket =>
+  'socketPath' in addr
+    ? connect({ path: addr.socketPath })
+    : connect({ host: addr.host, port: addr.port });
 
 /**
  * Bitta clamd buyrug'i (`zPING\0`, `zVERSION\0`, `zRELOAD\0`) — javob matni (NUL va bo'shliqlarsiz).
  * Ulanish/vaqt xatosi — reject.
  */
-export function clamdCommand(addr: ClamdAddress, command: 'PING' | 'VERSION' | 'RELOAD', timeoutMs: number): Promise<string> {
+export function clamdCommand(
+  addr: ClamdAddress,
+  command: 'PING' | 'VERSION' | 'RELOAD',
+  timeoutMs: number,
+): Promise<string> {
   return new Promise((resolve, reject) => {
     let reply = '';
     let settled = false;
@@ -82,7 +89,9 @@ export class ClamdScanner implements MalwareScanner {
 
   /** Yuklangan imzo bazasi versiyasi (`VERSION`); kesh kaliti uchun. */
   async dbVersion(): Promise<number | null> {
-    return parseClamdVersion(await clamdCommand(this.address, 'VERSION', Math.min(this.timeoutMs, 10_000)));
+    return parseClamdVersion(
+      await clamdCommand(this.address, 'VERSION', Math.min(this.timeoutMs, 10_000)),
+    );
   }
 
   scanFile(path: string): Promise<ScanResult> {
@@ -136,6 +145,6 @@ export class ClamdScanner implements MalwareScanner {
     const m = /:\s*(.+)\s+FOUND$/.exec(text);
     if (m) return { clean: false, signature: m[1].trim().slice(0, 200) };
     // INSTREAM size limit exceeded, ERROR ... — skanerlanmadi: vaqtinchalik xato sifatida qaytariladi.
-    throw new Error(`clamd: kutilmagan javob: ${text.slice(0, 200) || '(bo\'sh)'}`);
+    throw new Error(`clamd: kutilmagan javob: ${text.slice(0, 200) || "(bo'sh)"}`);
   }
 }

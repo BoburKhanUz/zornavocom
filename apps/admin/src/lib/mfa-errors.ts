@@ -24,7 +24,14 @@ export function enrolErrorKey(code: string | null): AdminKey {
  * kiritgan — shu parol bilan `POST /auth/step-up` (method: password) va amal bir marta takrorlanadi.
  * Token bilan enrolment yoki parol yo'q bo'lsa xato o'zgarishsiz qaytadi.
  */
-export async function withBootstrapStepUp<T>(run: () => Promise<T>, opts: { enrolToken?: string; password?: string; stepUpPassword: (password: string) => Promise<void> }): Promise<T> {
+export async function withBootstrapStepUp<T>(
+  run: () => Promise<T>,
+  opts: {
+    enrolToken?: string;
+    password?: string;
+    stepUpPassword: (password: string) => Promise<void>;
+  },
+): Promise<T> {
   try {
     return await run();
   } catch (e) {

@@ -25,7 +25,8 @@ const JWKS_TTL_MS = 6 * 3600 * 1000;
 const JWKS_MIN_REFETCH_MS = 60_000;
 const CLOCK_SKEW_SEC = 60;
 
-const b64urlJson = (part: string): Record<string, unknown> => JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
+const b64urlJson = (part: string): Record<string, unknown> =>
+  JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
 const truthy = (v: unknown) => v === true || v === 'true';
 
 /**
@@ -47,13 +48,20 @@ export class AppleVerifier {
   /** Ruxsat etilgan `aud`: APPLE_CLIENT_IDS (iOS bundle ID'lar) ∪ seyf `auth.apple.serviceId` (web Services ID). */
   async audiences(): Promise<string[]> {
     const c = this.integrations ? await this.integrations.get('auth.apple') : {};
-    return [...new Set([...this.config.get('APPLE_CLIENT_IDS'), c.serviceId].filter((x): x is string => Boolean(x)))];
+    return [
+      ...new Set(
+        [...this.config.get('APPLE_CLIENT_IDS'), c.serviceId].filter((x): x is string =>
+          Boolean(x),
+        ),
+      ),
+    ];
   }
 
   async verify(identityToken: string, nonce?: string): Promise<AppleProfile> {
     const audiences = await this.audiences();
-    if (!audiences.length) throw Errors.serviceUnavailable('APPLE_NOT_CONFIGURED', 'Apple orqali kirish sozlanmagan');
-    const invalid = () => Errors.unauthorized('Apple tokeni noto\'g\'ri', 'INVALID_APPLE_TOKEN');
+    if (!audiences.length)
+      throw Errors.serviceUnavailable('APPLE_NOT_CONFIGURED', 'Apple orqali kirish sozlanmagan');
+    const invalid = () => Errors.unauthorized("Apple tokeni noto'g'ri", 'INVALID_APPLE_TOKEN');
     const parts = identityToken.split('.');
     if (parts.length !== 3) throw invalid();
     let header: Record<string, unknown>;
@@ -67,7 +75,9 @@ export class AppleVerifier {
     if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw invalid();
     const key = await this.key(header.kid);
     if (!key) throw invalid();
-    const ok = createVerify('RSA-SHA256').update(`${parts[0]}.${parts[1]}`).verify(key, Buffer.from(parts[2], 'base64url'));
+    const ok = createVerify('RSA-SHA256')
+      .update(`${parts[0]}.${parts[1]}`)
+      .verify(key, Buffer.from(parts[2], 'base64url'));
     if (!ok) throw invalid();
 
     const now = Math.floor(Date.now() / 1000);
@@ -79,15 +89,22 @@ export class AppleVerifier {
     if (typeof payload.sub !== 'string' || !payload.sub) throw invalid();
     if (nonce !== undefined) {
       const claimed = typeof payload.nonce === 'string' ? payload.nonce : '';
-      if (!claimed || !(safeEqual(claimed, nonce) || safeEqual(claimed, sha256Hex(nonce)))) throw invalid();
+      if (!claimed || !(safeEqual(claimed, nonce) || safeEqual(claimed, sha256Hex(nonce))))
+        throw invalid();
     }
     const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : null;
-    return { sub: payload.sub, email, emailVerified: Boolean(email) && truthy(payload.email_verified), isPrivateEmail: truthy(payload.is_private_email) };
+    return {
+      sub: payload.sub,
+      email,
+      emailVerified: Boolean(email) && truthy(payload.email_verified),
+      isPrivateEmail: truthy(payload.is_private_email),
+    };
   }
 
   private async key(kid: string): Promise<KeyObject | undefined> {
     const stale = Date.now() - this.fetchedAt > JWKS_TTL_MS;
-    if (stale || (!this.keys.has(kid) && Date.now() - this.fetchedAt > JWKS_MIN_REFETCH_MS)) await this.loadKeys();
+    if (stale || (!this.keys.has(kid) && Date.now() - this.fetchedAt > JWKS_MIN_REFETCH_MS))
+      await this.loadKeys();
     return this.keys.get(kid);
   }
 
@@ -104,7 +121,11 @@ export class AppleVerifier {
       this.keys = next;
       this.fetchedAt = Date.now();
     } catch {
-      if (!this.keys.size) throw Errors.serviceUnavailable('APPLE_UNAVAILABLE', 'Apple orqali kirish vaqtincha mavjud emas');
+      if (!this.keys.size)
+        throw Errors.serviceUnavailable(
+          'APPLE_UNAVAILABLE',
+          'Apple orqali kirish vaqtincha mavjud emas',
+        );
       // Eski kalitlar bilan davom etamiz; keyingi urinish JWKS_MIN_REFETCH_MS dan keyin.
       this.fetchedAt = Date.now() - JWKS_TTL_MS + JWKS_MIN_REFETCH_MS;
     }

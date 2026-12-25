@@ -1,4 +1,9 @@
-import type { AdClientPlacement, AdNextResult, PlayerEntitlements, ServedAd } from '@zornavo/shared';
+import type {
+  AdClientPlacement,
+  AdNextResult,
+  PlayerEntitlements,
+  ServedAd,
+} from '@zornavo/shared';
 import type { AdsApi } from './ads-api';
 
 /**
@@ -114,7 +119,9 @@ export function createMockAdsApi(): AdsApi {
         offline: { allowed: Boolean(s.premium), maxDevices: 3, licenseDays: 30 },
         hideExplicit: false,
         // eslint-disable-next-line @typescript-eslint/no-require-imports
-        ...(require('../api/mock/oqim') as typeof import('../api/mock/oqim')).mockOqimCapabilities(null),
+        ...(require('../api/mock/oqim') as typeof import('../api/mock/oqim')).mockOqimCapabilities(
+          null,
+        ),
       };
       return delay(e);
     },

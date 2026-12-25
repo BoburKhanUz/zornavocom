@@ -10,6 +10,8 @@ describe('play qabul oynasi', () => {
     expect(isPlayTimestampAccepted(new Date('invalid'), now)).toBe(false);
   });
   it('oynadan tashqari — 400', () => {
-    expect(() => assertPlayTimestamp(new Date('2020-01-01T00:00:00Z'), now)).toThrow(expect.objectContaining({ code: 'PLAY_TIMESTAMP_OUT_OF_RANGE' }));
+    expect(() => assertPlayTimestamp(new Date('2020-01-01T00:00:00Z'), now)).toThrow(
+      expect.objectContaining({ code: 'PLAY_TIMESTAMP_OUT_OF_RANGE' }),
+    );
   });
 });

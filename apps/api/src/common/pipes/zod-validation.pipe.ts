@@ -8,7 +8,11 @@ import { Errors } from '../errors/app-exception';
  */
 function isObjectLike(schema: z.ZodType): boolean {
   const def = schema._zod.def as { type: string; discriminator?: string };
-  return def.type === 'object' || def.type === 'pipe' || (def.type === 'union' && typeof def.discriminator === 'string');
+  return (
+    def.type === 'object' ||
+    def.type === 'pipe' ||
+    (def.type === 'union' && typeof def.discriminator === 'string')
+  );
 }
 
 /** `VALIDATION_ERROR.details[]` elementi — klientlar `message` (shared validatsiya kodi) va `path` ni o'qiydi. */
@@ -31,14 +35,20 @@ export function legacyIssueCode(issue: z.core.$ZodIssue): string {
     case 'invalid_value':
       return issue.values.length === 1 ? 'invalid_literal' : 'invalid_enum_value';
     case 'invalid_union':
-      return (issue as { note?: string }).note === 'No matching discriminator' ? 'invalid_union_discriminator' : 'invalid_union';
+      return (issue as { note?: string }).note === 'No matching discriminator'
+        ? 'invalid_union_discriminator'
+        : 'invalid_union';
     default:
       return issue.code;
   }
 }
 
 export const toValidationDetails = (error: z.ZodError): ValidationIssueDetail[] =>
-  error.issues.map((i) => ({ path: i.path.map(String).join('.'), message: i.message, code: legacyIssueCode(i) }));
+  error.issues.map((i) => ({
+    path: i.path.map(String).join('.'),
+    message: i.message,
+    code: legacyIssueCode(i),
+  }));
 
 /**
  * `@zornavo/shared` dagi Zod sxema bo'yicha tekshiradi va tozalangan qiymatni qaytaradi.
@@ -48,9 +58,15 @@ export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform<unk
   constructor(private readonly schema: T) {}
 
   transform(value: unknown): z.output<T> {
-    const result = this.schema.safeParse(value === undefined && isObjectLike(this.schema) ? {} : value);
+    const result = this.schema.safeParse(
+      value === undefined && isObjectLike(this.schema) ? {} : value,
+    );
     if (!result.success) {
-      throw Errors.badRequest('VALIDATION_ERROR', 'Ma\'lumotlar noto\'g\'ri', toValidationDetails(result.error));
+      throw Errors.badRequest(
+        'VALIDATION_ERROR',
+        "Ma'lumotlar noto'g'ri",
+        toValidationDetails(result.error),
+      );
     }
     return result.data;
   }

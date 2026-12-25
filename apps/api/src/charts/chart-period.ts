@@ -1,7 +1,8 @@
 import type { ChartPeriod } from '@zornavo/shared';
 
 /** UTC sana (vaqtsiz) — `daily_*_stats.date` va `charts.period_start` bilan bir xil. */
-export const utcDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+export const utcDay = (d: Date) =>
+  new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -26,10 +27,14 @@ export function periodContaining(period: ChartPeriod, date: Date): { start: Date
 }
 
 /** Oxirgi to'liq tugagan davr (`now` ga nisbatan): kecha / o'tgan hafta / o'tgan oy. */
-export function lastCompletePeriod(period: ChartPeriod, now = new Date()): { start: Date; end: Date } {
+export function lastCompletePeriod(
+  period: ChartPeriod,
+  now = new Date(),
+): { start: Date; end: Date } {
   const today = utcDay(now);
   if (period === 'daily') return periodContaining('daily', addDays(today, -1));
-  if (period === 'weekly') return periodContaining('weekly', addDays(periodContaining('weekly', today).start, -1));
+  if (period === 'weekly')
+    return periodContaining('weekly', addDays(periodContaining('weekly', today).start, -1));
   return periodContaining('monthly', addDays(periodContaining('monthly', today).start, -1));
 }
 

@@ -8,7 +8,12 @@ import { Platform } from 'react-native';
  * (`play` | `apk`, standart `play`) bilan belgilanadi — app.config.ts `extra.androidDistribution`.
  * Do'kon tekshiruvchisini aniqlash mantiqi YO'Q: xatti-harakat faqat sozlama va build turiga bog'liq.
  */
-export function presalePlatform(os: string = Platform.OS, distribution: unknown = (Constants.expoConfig?.extra as { androidDistribution?: unknown } | undefined)?.androidDistribution): PresaleClientPlatform {
+export function presalePlatform(
+  os: string = Platform.OS,
+  distribution: unknown = (
+    Constants.expoConfig?.extra as { androidDistribution?: unknown } | undefined
+  )?.androidDistribution,
+): PresaleClientPlatform {
   if (os === 'ios') return 'ios';
   if (os === 'android') return distribution === 'apk' ? 'android_apk' : 'android_play';
   return 'web';

@@ -25,7 +25,8 @@ export class MaintenanceProcessor implements QueueProcessor {
     return {
       [JOBS.dispatchOutbox]: () => this.dispatcher.run(),
       [JOBS.aggregateDailyStats]: (d) => this.stats.aggregate(d.date),
-      [JOBS.ensurePartitions]: (d, ctx) => this.partitions.ensure(d.monthsAhead, () => ctx.workDir()),
+      [JOBS.ensurePartitions]: (d, ctx) =>
+        this.partitions.ensure(d.monthsAhead, () => ctx.workDir()),
       [JOBS.retention]: (d) => this.retention.retention(d.dryRun),
       [JOBS.expireDownloads]: () => this.retention.expireDownloads(),
       [JOBS.staleUploadsGc]: (d) => this.retention.staleUploadsGc(d.dryRun),

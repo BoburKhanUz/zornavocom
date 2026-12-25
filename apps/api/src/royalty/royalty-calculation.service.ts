@@ -16,7 +16,14 @@ import {
   type TrackPlayTotals,
 } from './royalty-calc';
 import { RoyaltyInputsRepository } from './royalty-inputs.repository';
-import { invalidSplitTracks, nextMonth, playWindowsFor, tashkentMonth, tashkentMonthRange, type PlayWindow } from './royalty-rules';
+import {
+  invalidSplitTracks,
+  nextMonth,
+  playWindowsFor,
+  tashkentMonth,
+  tashkentMonthRange,
+  type PlayWindow,
+} from './royalty-rules';
 
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -32,7 +39,8 @@ export interface PreparedInputs {
 }
 
 /** 'YYYY-MM-01' (DB `date`) */
-export const monthOf = (p: Pick<RoyaltyPeriod, 'periodStart'>) => p.periodStart.toISOString().slice(0, 10);
+export const monthOf = (p: Pick<RoyaltyPeriod, 'periodStart'>) =>
+  p.periodStart.toISOString().slice(0, 10);
 
 /**
  * Royalti davrlari va hisob run'lari. Run'ni worker (`royalty` navbati) yoki CLI `execute(runId)` bilan bajaradi.
@@ -52,14 +60,18 @@ export class RoyaltyCalculationService {
   async ensurePeriod(month: string): Promise<RoyaltyPeriod> {
     if (!MONTH_RE.test(month)) throw Errors.badRequest('VALIDATION_ERROR', 'Oy formati YYYY-MM');
     const first = `${month}-01`;
-    if (first > tashkentMonth(new Date())) throw Errors.badRequest('PERIOD_IN_FUTURE', 'Kelajak oyi uchun davr ochib bo\'lmaydi');
+    if (first > tashkentMonth(new Date()))
+      throw Errors.badRequest('PERIOD_IN_FUTURE', "Kelajak oyi uchun davr ochib bo'lmaydi");
     const periodStart = new Date(`${first}T00:00:00Z`);
     const existing = await this.prisma.royaltyPeriod.findUnique({ where: { periodStart } });
     if (existing) return existing;
     try {
-      return await this.prisma.royaltyPeriod.create({ data: { periodStart, periodEnd: new Date(`${nextMonth(first)}T00:00:00Z`) } });
+      return await this.prisma.royaltyPeriod.create({
+        data: { periodStart, periodEnd: new Date(`${nextMonth(first)}T00:00:00Z`) },
+      });
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return this.prisma.royaltyPeriod.findUniqueOrThrow({ where: { periodStart } });
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+        return this.prisma.royaltyPeriod.findUniqueOrThrow({ where: { periodStart } });
       throw e;
     }
   }
@@ -78,7 +90,9 @@ export class RoyaltyCalculationService {
   /** Hisob kirimlarini yig'ish va xeshlash (DB'ga yozmaydi). */
   async prepare(period: RoyaltyPeriod, config: RoyaltyConfigSnapshot): Promise<PreparedInputs> {
     const month = monthOf(period);
-    const periods = await this.prisma.royaltyPeriod.findMany({ select: { periodStart: true, closedAt: true } });
+    const periods = await this.prisma.royaltyPeriod.findMany({
+      select: { periodStart: true, closedAt: true },
+    });
     const windows = playWindowsFor(
       month,
       periods.map((p) => ({ month: monthOf(p), closedAt: p.closedAt })),
@@ -93,12 +107,20 @@ export class RoyaltyCalculationService {
     const trackIds = totals.tracks.map((t) => t.trackId);
     const from = new Date(Math.min(...windows.map((w) => w.start.getTime())));
     const to = new Date(Math.max(...windows.map((w) => w.end.getTime())));
-    const [holds, splits] = await Promise.all([this.repo.holdsFor(trackIds, from, to), this.repo.splitsFor(trackIds, from, to)]);
+    const [holds, splits] = await Promise.all([
+      this.repo.holdsFor(trackIds, from, to),
+      this.repo.splitsFor(trackIds, from, to),
+    ]);
     const inputsHash = computeInputsHash({
       month,
       config,
       revenue,
-      holds: holds.map(({ id, trackId, validFrom, validTo }) => ({ id, trackId, validFrom, validTo })),
+      holds: holds.map(({ id, trackId, validFrom, validTo }) => ({
+        id,
+        trackId,
+        validFrom,
+        validTo,
+      })),
       splits,
       maxReceivedAt: totals.maxReceivedAt,
       tracks: totals.tracks,
@@ -107,8 +129,20 @@ export class RoyaltyCalculationService {
     // Split yig'indisi davr oralig'ida har nuqtada 10000 bo'lishi shart (docs/DB.md).
     const bad = new Set<string>();
     for (const w of windows) for (const t of invalidSplitTracks(splits, w.start, w.end)) bad.add(t);
-    if (bad.size) throw new RoyaltyCalcError('SPLIT_COVERAGE', 'Trek ulushlari yig\'indisi 10000 bps emas', { trackIds: [...bad].sort() });
-    return { month, config, windows, revenue, tracks: totals.tracks, segments, inputsHash, maxReceivedAt: totals.maxReceivedAt };
+    if (bad.size)
+      throw new RoyaltyCalcError('SPLIT_COVERAGE', "Trek ulushlari yig'indisi 10000 bps emas", {
+        trackIds: [...bad].sort(),
+      });
+    return {
+      month,
+      config,
+      windows,
+      revenue,
+      tracks: totals.tracks,
+      segments,
+      inputsHash,
+      maxReceivedAt: totals.maxReceivedAt,
+    };
   }
 
   /**
@@ -118,12 +152,24 @@ export class RoyaltyCalculationService {
   async createRun(periodId: string, actorId: string | null): Promise<RoyaltyCalculationRun> {
     return this.prisma.$transaction(async (tx) => {
       // Parallel ikki run yaratishda run_number to'qnashmasin: davr qatorini qulflaymiz.
-      const [period] = await tx.$queryRaw<Array<{ id: string; status: string }>>`SELECT id, status::text FROM royalty_periods WHERE id = ${periodId}::uuid FOR UPDATE`;
+      const [period] = await tx.$queryRaw<
+        Array<{ id: string; status: string }>
+      >`SELECT id, status::text FROM royalty_periods WHERE id = ${periodId}::uuid FOR UPDATE`;
       if (!period) throw Errors.notFound('Davr topilmadi');
-      if (!['open', 'calculated', 'calculating'].includes(period.status)) throw Errors.conflict('PERIOD_LOCKED', 'Davr tasdiqlangan yoki yopilgan — qayta hisoblab bo\'lmaydi');
-      const running = await tx.royaltyCalculationRun.count({ where: { periodId, status: 'running' } });
-      if (running) throw Errors.conflict('RUN_IN_PROGRESS', 'Bu davr uchun hisob allaqachon bajarilmoqda');
-      const last = await tx.royaltyCalculationRun.aggregate({ where: { periodId }, _max: { runNumber: true } });
+      if (!['open', 'calculated', 'calculating'].includes(period.status))
+        throw Errors.conflict(
+          'PERIOD_LOCKED',
+          "Davr tasdiqlangan yoki yopilgan — qayta hisoblab bo'lmaydi",
+        );
+      const running = await tx.royaltyCalculationRun.count({
+        where: { periodId, status: 'running' },
+      });
+      if (running)
+        throw Errors.conflict('RUN_IN_PROGRESS', 'Bu davr uchun hisob allaqachon bajarilmoqda');
+      const last = await tx.royaltyCalculationRun.aggregate({
+        where: { periodId },
+        _max: { runNumber: true },
+      });
       const cutoff = new Date();
       const config = await this.config(cutoff);
       const run = await tx.royaltyCalculationRun.create({
@@ -143,31 +189,64 @@ export class RoyaltyCalculationService {
 
   /** Run'ni bajarish (idempotent: `running` bo'lmasa hech narsa qilmaydi). Worker/CLI shu metodni chaqiradi. */
   async execute(runId: string): Promise<RoyaltyCalculationRun> {
-    const run = await this.prisma.royaltyCalculationRun.findUnique({ where: { id: runId }, include: { period: true } });
+    const run = await this.prisma.royaltyCalculationRun.findUnique({
+      where: { id: runId },
+      include: { period: true },
+    });
     if (!run) throw Errors.notFound('Run topilmadi');
     if (run.status !== 'running') return run;
     const config = run.configSnapshot as unknown as RoyaltyConfigSnapshot;
     try {
       const inputs = await this.prepare(run.period, config);
-      const result = calculateRoyalties({ config, revenue: inputs.revenue, tracks: inputs.tracks, segments: inputs.segments });
+      const result = calculateRoyalties({
+        config,
+        revenue: inputs.revenue,
+        tracks: inputs.tracks,
+        segments: inputs.segments,
+      });
       await this.persist(run, inputs, result);
-      this.logger.log({ runId, period: inputs.month, pool: result.poolMinor.toString(), statements: result.statements.length }, 'Royalti run tugadi');
+      this.logger.log(
+        {
+          runId,
+          period: inputs.month,
+          pool: result.poolMinor.toString(),
+          statements: result.statements.length,
+        },
+        'Royalti run tugadi',
+      );
     } catch (err) {
-      const msg = err instanceof RoyaltyCalcError ? `${err.code}: ${err.message} ${err.details ? JSON.stringify(err.details) : ''}` : String((err as Error).message ?? err);
+      const msg =
+        err instanceof RoyaltyCalcError
+          ? `${err.code}: ${err.message} ${err.details ? JSON.stringify(err.details) : ''}`
+          : String((err as Error).message ?? err);
       this.logger.error({ err, runId }, 'Royalti run xato');
       await this.prisma.$transaction([
-        this.prisma.royaltyCalculationRun.update({ where: { id: runId }, data: { status: 'failed', errorMessage: msg.slice(0, 4000), completedAt: new Date() } }),
-        this.prisma.royaltyPeriod.updateMany({ where: { id: run.periodId, status: 'calculating' }, data: { status: (await this.hasCompletedRun(run.periodId)) ? 'calculated' : 'open' } }),
+        this.prisma.royaltyCalculationRun.update({
+          where: { id: runId },
+          data: { status: 'failed', errorMessage: msg.slice(0, 4000), completedAt: new Date() },
+        }),
+        this.prisma.royaltyPeriod.updateMany({
+          where: { id: run.periodId, status: 'calculating' },
+          data: { status: (await this.hasCompletedRun(run.periodId)) ? 'calculated' : 'open' },
+        }),
       ]);
     }
     return this.prisma.royaltyCalculationRun.findUniqueOrThrow({ where: { id: runId } });
   }
 
   private async hasCompletedRun(periodId: string): Promise<boolean> {
-    return (await this.prisma.royaltyCalculationRun.count({ where: { periodId, status: 'completed' } })) > 0;
+    return (
+      (await this.prisma.royaltyCalculationRun.count({
+        where: { periodId, status: 'completed' },
+      })) > 0
+    );
   }
 
-  private async persist(run: RoyaltyCalculationRun, inputs: PreparedInputs, r: RoyaltyResult): Promise<void> {
+  private async persist(
+    run: RoyaltyCalculationRun,
+    inputs: PreparedInputs,
+    r: RoyaltyResult,
+  ): Promise<void> {
     await this.prisma.$transaction(
       async (tx) => {
         if (r.tracks.length) {
@@ -227,10 +306,16 @@ export class RoyaltyCalculationService {
             completedAt: new Date(),
           },
         });
-        if (done.count !== 1) throw new Error('Run holati o\'zgargan');
+        if (done.count !== 1) throw new Error("Run holati o'zgargan");
         // Oldingi yakunlangan run'lar eskiradi — faqat oxirgisi tasdiqlanadi.
-        await tx.royaltyCalculationRun.updateMany({ where: { periodId: run.periodId, status: 'completed', id: { not: run.id } }, data: { status: 'superseded' } });
-        await tx.royaltyPeriod.update({ where: { id: run.periodId }, data: { status: 'calculated' } });
+        await tx.royaltyCalculationRun.updateMany({
+          where: { periodId: run.periodId, status: 'completed', id: { not: run.id } },
+          data: { status: 'superseded' },
+        });
+        await tx.royaltyPeriod.update({
+          where: { id: run.periodId },
+          data: { status: 'calculated' },
+        });
       },
       { timeout: 120_000, maxWait: 10_000 },
     );
@@ -240,12 +325,28 @@ export class RoyaltyCalculationService {
    * Qayta hisob (DB'ga yozmasdan): run'ning config snapshot'i bilan kirimlarni qayta yig'adi, xesh va natija
    * barmoq izini saqlangan natija bilan solishtiradi. CLI `verify` va tasdiqdan oldingi eskirish tekshiruvi.
    */
-  async verify(runId: string): Promise<{ runId: string; storedHash: string; currentHash: string; inputsMatch: boolean; resultMatch: boolean }> {
-    const run = await this.prisma.royaltyCalculationRun.findUnique({ where: { id: runId }, include: { period: true } });
+  async verify(
+    runId: string,
+  ): Promise<{
+    runId: string;
+    storedHash: string;
+    currentHash: string;
+    inputsMatch: boolean;
+    resultMatch: boolean;
+  }> {
+    const run = await this.prisma.royaltyCalculationRun.findUnique({
+      where: { id: runId },
+      include: { period: true },
+    });
     if (!run) throw Errors.notFound('Run topilmadi');
     const config = run.configSnapshot as unknown as RoyaltyConfigSnapshot;
     const inputs = await this.prepare(run.period, config);
-    const fresh = calculateRoyalties({ config, revenue: inputs.revenue, tracks: inputs.tracks, segments: inputs.segments });
+    const fresh = calculateRoyalties({
+      config,
+      revenue: inputs.revenue,
+      tracks: inputs.tracks,
+      segments: inputs.segments,
+    });
     const stored = await this.loadResult(runId);
     return {
       runId,
@@ -259,8 +360,14 @@ export class RoyaltyCalculationService {
   /** Saqlangan natijani `RoyaltyResult` ko'rinishida (solishtirish uchun). */
   async loadResult(runId: string): Promise<RoyaltyResult> {
     const run = await this.prisma.royaltyCalculationRun.findUniqueOrThrow({ where: { id: runId } });
-    const tracks = await this.prisma.royaltyTrackTotal.findMany({ where: { runId }, orderBy: { trackId: 'asc' } });
-    const statements = await this.prisma.royaltyStatement.findMany({ where: { runId }, include: { lines: true, ledgerEntries: false } });
+    const tracks = await this.prisma.royaltyTrackTotal.findMany({
+      where: { runId },
+      orderBy: { trackId: 'asc' },
+    });
+    const statements = await this.prisma.royaltyStatement.findMany({
+      where: { runId },
+      include: { lines: true, ledgerEntries: false },
+    });
     return normalize({
       netRevenueMinor: run.netRevenueMinor,
       platformShareMinor: run.platformShareMinor,
@@ -268,7 +375,14 @@ export class RoyaltyCalculationService {
       totalCountedPlays: run.totalCountedPlays,
       totalHeldPlays: run.totalHeldPlays,
       roundingRemainderMinor: run.roundingRemainderMinor,
-      tracks: tracks.map((t) => ({ trackId: t.trackId, counted: t.countedPlays, held: t.heldPlays, excluded: t.excludedPlays, premium: t.premiumPlays, amountMinor: t.amountMinor })),
+      tracks: tracks.map((t) => ({
+        trackId: t.trackId,
+        counted: t.countedPlays,
+        held: t.heldPlays,
+        excluded: t.excludedPlays,
+        premium: t.premiumPlays,
+        amountMinor: t.amountMinor,
+      })),
       statements: statements.map((s) => ({
         holderType: s.holderType,
         holderId: (s.artistId ?? s.labelId)!,
@@ -305,7 +419,13 @@ function normalize(r: RoyaltyResult): RoyaltyResult {
     ...r,
     tracks: [...r.tracks].sort((a, b) => (a.trackId < b.trackId ? -1 : 1)),
     statements: [...r.statements]
-      .map((s) => ({ ...s, holdAmounts: new Map<string, bigint>(), lines: [...s.lines].sort((a, b) => (`${a.trackId}|${a.splitId ?? ''}` < `${b.trackId}|${b.splitId ?? ''}` ? -1 : 1)) }))
+      .map((s) => ({
+        ...s,
+        holdAmounts: new Map<string, bigint>(),
+        lines: [...s.lines].sort((a, b) =>
+          `${a.trackId}|${a.splitId ?? ''}` < `${b.trackId}|${b.splitId ?? ''}` ? -1 : 1,
+        ),
+      }))
       .sort((a, b) => (key(a) < key(b) ? -1 : 1)),
   };
 }

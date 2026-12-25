@@ -18,7 +18,17 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * Maslahat (tooltip) — hover va klaviatura fokusida ko'rinadi (CSS, `aria-hidden`: ekran o'quvchi aria-label'ni o'qiydi).
  */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { label, size = 'md', active, className, children, type = 'button', tooltip = 'top', tooltipAlign = 'center', ...rest },
+  {
+    label,
+    size = 'md',
+    active,
+    className,
+    children,
+    type = 'button',
+    tooltip = 'top',
+    tooltipAlign = 'center',
+    ...rest
+  },
   ref,
 ) {
   return (

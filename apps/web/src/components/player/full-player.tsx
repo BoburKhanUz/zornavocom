@@ -105,7 +105,9 @@ export function FullPlayer() {
               <ChevronDown className="size-7" aria-hidden />
             </IconButton>
             <div className="min-w-0 text-center">
-              <div className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">{t('nowPlaying')}</div>
+              <div className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">
+                {t('nowPlaying')}
+              </div>
               <WaveSourceLabel className="mt-0.5 truncate text-sm font-semibold" />
             </div>
             <SleepTimerButton placement="bottom" className="text-white" />
@@ -133,7 +135,11 @@ export function FullPlayer() {
               </div>
               <div className="mx-auto w-full max-w-[460px]">
                 <div className="flex items-center gap-3">
-                  <ArtistAvatar artists={track.artists} coverUrl={track.coverUrl} onNavigate={close} />
+                  <ArtistAvatar
+                    artists={track.artists}
+                    coverUrl={track.coverUrl}
+                    onNavigate={close}
+                  />
                   <div className="min-w-0 flex-1">
                     <NowPlayingMeta track={track} size="lg" onNavigate={close} />
                   </div>

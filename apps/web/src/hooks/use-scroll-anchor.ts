@@ -34,7 +34,9 @@ export function createScrollAnchor(env: ScrollAnchorEnv = browserEnv) {
   };
   const apply = () => {
     if (!anchor) return;
-    const target = anchor.el.isConnected ? env.scrollY() + anchor.el.getBoundingClientRect().top - anchor.top : anchor.y;
+    const target = anchor.el.isConnected
+      ? env.scrollY() + anchor.el.getBoundingClientRect().top - anchor.top
+      : anchor.y;
     if (Math.abs(target - env.scrollY()) >= 1) env.scrollTo(target);
     lastSetY = env.scrollY();
   };

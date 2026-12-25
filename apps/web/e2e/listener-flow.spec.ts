@@ -8,7 +8,10 @@ const a = messages.auth;
 
 /** Dev mailer (`MAIL_TRANSPORT=console`) logidan oxirgi havolani o'qiydi. */
 async function mailLink(email: string, template: string): Promise<string> {
-  const re = new RegExp(`\\[dev-mail\\] to=${email.replace(/[.+]/g, '\\$&')} template=${template} link=(\\S+)`, 'g');
+  const re = new RegExp(
+    `\\[dev-mail\\] to=${email.replace(/[.+]/g, '\\$&')} template=${template} link=(\\S+)`,
+    'g',
+  );
   for (let i = 0; i < 40; i++) {
     const found = [...readFileSync(API_LOG, 'utf8').matchAll(re)].pop();
     if (found?.[1]) return found[1];
@@ -21,11 +24,16 @@ async function openEmailTab(page: Page) {
   await page.getByRole('tab', { name: a.emailTab }).click();
 }
 
-test('roʻyxatdan oʻtish → email tasdiqlash → kirish → bosh sahifa → tinglash → layk → kutubxona', async ({ page }) => {
+test('roʻyxatdan oʻtish → email tasdiqlash → kirish → bosh sahifa → tinglash → layk → kutubxona', async ({
+  page,
+}) => {
   test.skip(!API_LOG, 'E2E_API_LOG berilmagan (API logi kerak)');
   if (process.env.E2E_DEBUG) {
     page.on('console', (m) => console.log('[console]', m.type(), m.text()));
-    page.on('request', (r) => r.url().includes(':4048') && console.log('[req]', r.method(), r.url()));
+    page.on(
+      'request',
+      (r) => r.url().includes(':4048') && console.log('[req]', r.method(), r.url()),
+    );
   }
   const email = `e2e+${Date.now()}@zornavo.test`;
   const password = 'Parol-e2e-12345';
@@ -80,14 +88,21 @@ test('roʻyxatdan oʻtish → email tasdiqlash → kirish → bosh sahifa → ti
   let title = '';
   await test.step('seed trekni tinglash (stream)', async () => {
     await page.goto(trackHref);
-    const stream = page.waitForResponse((r) => /\/tracks\/[^/]+\/stream/.test(new URL(r.url()).pathname), { timeout: 20_000 });
+    const stream = page.waitForResponse(
+      (r) => /\/tracks\/[^/]+\/stream/.test(new URL(r.url()).pathname),
+      { timeout: 20_000 },
+    );
     title = (await page.getByRole('heading', { level: 1 }).first().textContent())?.trim() ?? '';
-    await page.getByRole('button', { name: messages.a11y.playTrack.replace('{title}', title), exact: true }).click();
+    await page
+      .getByRole('button', { name: messages.a11y.playTrack.replace('{title}', title), exact: true })
+      .click();
     const res = await stream;
     if (res.status() !== 200 && !process.env.E2E_REQUIRE_AUDIO) {
       // Seed'da audio fayllar yo'q bo'lsa API AUDIO_NOT_READY qaytaradi — bu holat izohda qayd etiladi.
       const body = (await res.json().catch(() => ({}))) as { code?: string };
-      test.info().annotations.push({ type: 'stream', description: `${res.status()} ${body.code ?? ''}` });
+      test
+        .info()
+        .annotations.push({ type: 'stream', description: `${res.status()} ${body.code ?? ''}` });
       expect(['AUDIO_NOT_READY']).toContain(body.code);
     } else {
       expect(res.status()).toBe(200);
@@ -95,7 +110,9 @@ test('roʻyxatdan oʻtish → email tasdiqlash → kirish → bosh sahifa → ti
   });
 
   await test.step('layk', async () => {
-    const like = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/me\/likes\/tracks\//.test(r.url()));
+    const like = page.waitForResponse(
+      (r) => r.request().method() === 'PUT' && /\/me\/likes\/tracks\//.test(r.url()),
+    );
     await page.getByRole('button', { name: messages.menu.like }).first().click();
     expect((await like).ok()).toBe(true);
   });

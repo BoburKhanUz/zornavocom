@@ -1,6 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { LOCALES, type AcceptedResult, type EmailVerifyResult, type Locale, type MailTemplate } from '@zornavo/shared';
+import {
+  LOCALES,
+  type AcceptedResult,
+  type EmailVerifyResult,
+  type Locale,
+  type MailTemplate,
+} from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors/app-exception';
@@ -65,12 +71,22 @@ export class EmailAuthService {
    * Tasdiqlash xatini yuboradi (email bo'yicha cooldown/soatlik chegara oshsa — jimgina o'tkazib yuboradi).
    * Ro'yxatdan o'tish, email bog'lash va tasdiqlanmagan email bilan kirishda chaqiriladi.
    */
-  async sendVerification(identity: { id: string; userId: string; providerUserId: string }, locale: Locale): Promise<void> {
+  async sendVerification(
+    identity: { id: string; userId: string; providerUserId: string },
+    locale: Locale,
+  ): Promise<void> {
     const email = identity.providerUserId;
     if (!(await this.allowSend('verify', email))) return;
     const limits = await this.settings.get('auth_email_limits');
-    const token = await this.tokens.issue('verify', { userId: identity.userId, email, identityId: identity.id }, limits.verifyTtlHours * 3600);
-    await this.mail(email, 'email_verify', locale, { link: this.link('/verify-email', token), ttlHours: limits.verifyTtlHours });
+    const token = await this.tokens.issue(
+      'verify',
+      { userId: identity.userId, email, identityId: identity.id },
+      limits.verifyTtlHours * 3600,
+    );
+    await this.mail(email, 'email_verify', locale, {
+      link: this.link('/verify-email', token),
+      ttlHours: limits.verifyTtlHours,
+    });
   }
 
   async verifyEmail(token: string, req: FastifyRequest): Promise<EmailVerifyResult> {
@@ -79,15 +95,29 @@ export class EmailAuthService {
       where: { id: p.identityId, userId: p.userId, provider: 'email', providerUserId: p.email },
       include: { user: { select: { email: true, deletedAt: true } } },
     });
-    if (!identity || identity.user.deletedAt) throw Errors.badRequest('INVALID_EMAIL_TOKEN', 'Havola noto\'g\'ri yoki muddati tugagan');
+    if (!identity || identity.user.deletedAt)
+      throw Errors.badRequest('INVALID_EMAIL_TOKEN', "Havola noto'g'ri yoki muddati tugagan");
     const now = new Date();
-    await this.prisma.authIdentity.update({ where: { id: identity.id }, data: { verifiedAt: identity.verifiedAt ?? now } });
+    await this.prisma.authIdentity.update({
+      where: { id: identity.id },
+      data: { verifiedAt: identity.verifiedAt ?? now },
+    });
     await this.adoptPrimaryEmail(p.userId, p.email, identity.user.email);
-    await this.audit.log({ actorUserId: p.userId, action: 'auth.email.verify', entityType: 'auth_identity', entityId: identity.id, ...this.meta(req) });
+    await this.audit.log({
+      actorUserId: p.userId,
+      action: 'auth.email.verify',
+      entityType: 'auth_identity',
+      entityId: identity.id,
+      ...this.meta(req),
+    });
     return { status: 'verified', email: p.email };
   }
 
-  async resendVerification(emailRaw: string, captchaToken: string | undefined, req: FastifyRequest): Promise<AcceptedResult> {
+  async resendVerification(
+    emailRaw: string,
+    captchaToken: string | undefined,
+    req: FastifyRequest,
+  ): Promise<AcceptedResult> {
     const email = emailRaw.toLowerCase();
     await this.guardPublic(req, captchaToken);
     const identity = await this.prisma.authIdentity.findUnique({
@@ -102,21 +132,40 @@ export class EmailAuthService {
 
   // ------------------------------------------------------------------ Parol
 
-  async forgotPassword(emailRaw: string, captchaToken: string | undefined, req: FastifyRequest): Promise<AcceptedResult> {
+  async forgotPassword(
+    emailRaw: string,
+    captchaToken: string | undefined,
+    req: FastifyRequest,
+  ): Promise<AcceptedResult> {
     const email = emailRaw.toLowerCase();
     await this.guardPublic(req, captchaToken);
     const identity = await this.prisma.authIdentity.findUnique({
       where: { provider_providerUserId: { provider: 'email', providerUserId: email } },
       include: { user: { select: { locale: true, deletedAt: true, status: true } } },
     });
-    if (identity && !identity.user.deletedAt && identity.user.status === 'active' && (await this.allowSend('reset', email))) {
+    if (
+      identity &&
+      !identity.user.deletedAt &&
+      identity.user.status === 'active' &&
+      (await this.allowSend('reset', email))
+    ) {
       const limits = await this.settings.get('auth_email_limits');
-      const token = await this.tokens.issue('reset', { userId: identity.userId, email, identityId: identity.id }, limits.resetTtlMinutes * 60);
+      const token = await this.tokens.issue(
+        'reset',
+        { userId: identity.userId, email, identityId: identity.id },
+        limits.resetTtlMinutes * 60,
+      );
       await this.mail(email, 'password_reset', pickLocale(req, identity.user.locale), {
         link: this.link('/reset-password', token),
         ttlMinutes: limits.resetTtlMinutes,
       });
-      await this.audit.log({ actorUserId: identity.userId, action: 'auth.password.reset_request', entityType: 'user', entityId: identity.userId, ...this.meta(req) });
+      await this.audit.log({
+        actorUserId: identity.userId,
+        action: 'auth.password.reset_request',
+        entityType: 'user',
+        entityId: identity.userId,
+        ...this.meta(req),
+      });
     }
     return ACCEPTED;
   }
@@ -131,7 +180,8 @@ export class EmailAuthService {
       where: { id: p.identityId, userId: p.userId, provider: 'email', providerUserId: p.email },
       include: { user: { select: { email: true, deletedAt: true } } },
     });
-    if (!identity || identity.user.deletedAt) throw Errors.badRequest('INVALID_EMAIL_TOKEN', 'Havola noto\'g\'ri yoki muddati tugagan');
+    if (!identity || identity.user.deletedAt)
+      throw Errors.badRequest('INVALID_EMAIL_TOKEN', "Havola noto'g'ri yoki muddati tugagan");
     const now = new Date();
     const passwordHash = await this.passwords.hash(password);
     await this.prisma.$transaction([
@@ -146,29 +196,53 @@ export class EmailAuthService {
     ]);
     await this.adoptPrimaryEmail(p.userId, p.email, identity.user.email);
     await this.sessions.revokeAllForUser(p.userId, 'password_changed');
-    await this.audit.log({ actorUserId: p.userId, action: 'auth.password.reset', entityType: 'user', entityId: p.userId, ...this.meta(req) });
+    await this.audit.log({
+      actorUserId: p.userId,
+      action: 'auth.password.reset',
+      entityType: 'user',
+      entityId: p.userId,
+      ...this.meta(req),
+    });
     await this.notifier.notify(p.userId, 'password_reset');
   }
 
   /** Kirgan foydalanuvchi: joriy parol bilan almashtirish. Joriy sessiyadan boshqalari bekor qilinadi. */
-  async changePassword(user: AuthUser, currentPassword: string, newPassword: string, req: FastifyRequest): Promise<{ revoked: number }> {
+  async changePassword(
+    user: AuthUser,
+    currentPassword: string,
+    newPassword: string,
+    req: FastifyRequest,
+  ): Promise<{ revoked: number }> {
     const r = await this.limiter.hit(`pwchange:${user.id}`, 10, 900);
     if (!r.allowed) throw Errors.tooManyRequests(r.retryAfterSec);
-    const identity = await this.prisma.authIdentity.findFirst({ where: { userId: user.id, provider: 'email' } });
+    const identity = await this.prisma.authIdentity.findFirst({
+      where: { userId: user.id, provider: 'email' },
+    });
     if (!identity?.passwordHash) {
       await this.passwords.verify(null, currentPassword);
-      throw Errors.badRequest('NO_PASSWORD', 'Akkauntda parol o\'rnatilmagan');
+      throw Errors.badRequest('NO_PASSWORD', "Akkauntda parol o'rnatilmagan");
     }
     if (!(await this.passwords.verify(identity.passwordHash, currentPassword))) {
-      throw Errors.unauthorized('Parol noto\'g\'ri', 'INVALID_CREDENTIALS');
+      throw Errors.unauthorized("Parol noto'g'ri", 'INVALID_CREDENTIALS');
     }
     await this.prisma.authIdentity.update({
       where: { id: identity.id },
       data: { passwordHash: await this.passwords.hash(newPassword), passwordUpdatedAt: new Date() },
     });
     await this.tokens.revokeFor('reset', user.id);
-    const revoked = await this.sessions.revokeAllForUser(user.id, 'password_changed', user.sessionId);
-    await this.audit.log({ actorUserId: user.id, action: 'auth.password.change', entityType: 'user', entityId: user.id, meta: { revokedSessions: revoked }, ...this.meta(req) });
+    const revoked = await this.sessions.revokeAllForUser(
+      user.id,
+      'password_changed',
+      user.sessionId,
+    );
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'auth.password.change',
+      entityType: 'user',
+      entityId: user.id,
+      meta: { revokedSessions: revoked },
+      ...this.meta(req),
+    });
     await this.notifier.notify(user.id, 'password_changed');
     return { revoked };
   }
@@ -179,23 +253,48 @@ export class EmailAuthService {
    * Yangi manzilga tasdiqlash havolasi (step-up bilan chaqiriladi). Manzil band bo'lsa ham javob bir xil
    * (xat yuborilmaydi) — boshqa akkauntlar mavjudligi oshkor bo'lmaydi.
    */
-  async requestEmailChange(user: AuthUser, newEmailRaw: string, req: FastifyRequest): Promise<AcceptedResult> {
+  async requestEmailChange(
+    user: AuthUser,
+    newEmailRaw: string,
+    req: FastifyRequest,
+  ): Promise<AcceptedResult> {
     const newEmail = newEmailRaw.toLowerCase();
     const r = await this.limiter.hit(`email-change:${user.id}`, 5, 3600);
     if (!r.allowed) throw Errors.tooManyRequests(r.retryAfterSec);
-    const identity = await this.prisma.authIdentity.findFirst({ where: { userId: user.id, provider: 'email' } });
-    if (!identity) throw Errors.badRequest('NO_EMAIL_IDENTITY', 'Akkauntda email bilan kirish usuli yo\'q (avval emailni bog\'lang)');
-    if (identity.providerUserId === newEmail) throw Errors.badRequest('SAME_EMAIL', 'Bu sizning joriy emailingiz');
+    const identity = await this.prisma.authIdentity.findFirst({
+      where: { userId: user.id, provider: 'email' },
+    });
+    if (!identity)
+      throw Errors.badRequest(
+        'NO_EMAIL_IDENTITY',
+        "Akkauntda email bilan kirish usuli yo'q (avval emailni bog'lang)",
+      );
+    if (identity.providerUserId === newEmail)
+      throw Errors.badRequest('SAME_EMAIL', 'Bu sizning joriy emailingiz');
     if (!(await this.emailTaken(newEmail, user.id)) && (await this.allowSend('change', newEmail))) {
       const limits = await this.settings.get('auth_email_limits');
-      const u = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { locale: true } });
-      const token = await this.tokens.issue('change', { userId: user.id, email: newEmail, identityId: identity.id }, limits.changeTtlMinutes * 60);
+      const u = await this.prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { locale: true },
+      });
+      const token = await this.tokens.issue(
+        'change',
+        { userId: user.id, email: newEmail, identityId: identity.id },
+        limits.changeTtlMinutes * 60,
+      );
       await this.mail(newEmail, 'email_change_verify', pickLocale(req, u.locale), {
         link: this.link('/confirm-email', token),
         ttlMinutes: limits.changeTtlMinutes,
       });
     }
-    await this.audit.log({ actorUserId: user.id, action: 'auth.email.change_request', entityType: 'user', entityId: user.id, meta: { to: maskEmail(newEmail) }, ...this.meta(req) });
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'auth.email.change_request',
+      entityType: 'user',
+      entityId: user.id,
+      meta: { to: maskEmail(newEmail) },
+      ...this.meta(req),
+    });
     return ACCEPTED;
   }
 
@@ -205,23 +304,41 @@ export class EmailAuthService {
       where: { id: p.identityId, userId: p.userId, provider: 'email' },
       include: { user: { select: { email: true, locale: true, deletedAt: true } } },
     });
-    if (!identity || identity.user.deletedAt) throw Errors.badRequest('INVALID_EMAIL_TOKEN', 'Havola noto\'g\'ri yoki muddati tugagan');
-    if (await this.emailTaken(p.email, p.userId)) throw Errors.conflict('EMAIL_IN_USE', 'Bu email boshqa akkauntga bog\'langan');
+    if (!identity || identity.user.deletedAt)
+      throw Errors.badRequest('INVALID_EMAIL_TOKEN', "Havola noto'g'ri yoki muddati tugagan");
+    if (await this.emailTaken(p.email, p.userId))
+      throw Errors.conflict('EMAIL_IN_USE', "Bu email boshqa akkauntga bog'langan");
     const oldEmail = identity.providerUserId;
     const now = new Date();
     try {
       await this.prisma.$transaction([
-        this.prisma.authIdentity.update({ where: { id: identity.id }, data: { providerUserId: p.email, email: p.email, verifiedAt: now } }),
-        this.prisma.user.update({ where: { id: p.userId }, data: { email: p.email, emailVerifiedAt: now } }),
+        this.prisma.authIdentity.update({
+          where: { id: identity.id },
+          data: { providerUserId: p.email, email: p.email, verifiedAt: now },
+        }),
+        this.prisma.user.update({
+          where: { id: p.userId },
+          data: { email: p.email, emailVerifiedAt: now },
+        }),
       ]);
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw Errors.conflict('EMAIL_IN_USE', 'Bu email boshqa akkauntga bog\'langan');
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+        throw Errors.conflict('EMAIL_IN_USE', "Bu email boshqa akkauntga bog'langan");
       throw e;
     }
     await this.tokens.revokeFor('reset', p.userId);
     // Eski manzil egasi xabardor bo'lsin (akkaunt egallab olinganini sezishi uchun).
-    await this.mail(oldEmail, 'email_changed_notice', pickLocale(req, identity.user.locale), { newEmail: maskEmail(p.email) }).catch(() => undefined);
-    await this.audit.log({ actorUserId: p.userId, action: 'auth.email.change', entityType: 'auth_identity', entityId: identity.id, meta: { from: maskEmail(oldEmail), to: maskEmail(p.email) }, ...this.meta(req) });
+    await this.mail(oldEmail, 'email_changed_notice', pickLocale(req, identity.user.locale), {
+      newEmail: maskEmail(p.email),
+    }).catch(() => undefined);
+    await this.audit.log({
+      actorUserId: p.userId,
+      action: 'auth.email.change',
+      entityType: 'auth_identity',
+      entityId: identity.id,
+      meta: { from: maskEmail(oldEmail), to: maskEmail(p.email) },
+      ...this.meta(req),
+    });
     await this.notifier.notify(p.userId, 'email_changed');
     return { status: 'verified', email: p.email };
   }
@@ -231,8 +348,14 @@ export class EmailAuthService {
   /** Email boshqa (o'chirilmagan) foydalanuvchiga tegishlimi. */
   private async emailTaken(email: string, exceptUserId: string): Promise<boolean> {
     const [identity, user] = await Promise.all([
-      this.prisma.authIdentity.findUnique({ where: { provider_providerUserId: { provider: 'email', providerUserId: email } }, select: { userId: true } }),
-      this.prisma.user.findFirst({ where: { email, deletedAt: null, id: { not: exceptUserId } }, select: { id: true } }),
+      this.prisma.authIdentity.findUnique({
+        where: { provider_providerUserId: { provider: 'email', providerUserId: email } },
+        select: { userId: true },
+      }),
+      this.prisma.user.findFirst({
+        where: { email, deletedAt: null, id: { not: exceptUserId } },
+        select: { id: true },
+      }),
     ]);
     return Boolean((identity && identity.userId !== exceptUserId) || user);
   }
@@ -240,8 +363,18 @@ export class EmailAuthService {
   /** Tasdiqlangan emailni asosiy email sifatida o'rnatadi (bo'sh yoki aynan shu bo'lsa va boshqada band bo'lmasa). */
   private async adoptPrimaryEmail(userId: string, email: string, current: string | null) {
     if (current && current !== email) return;
-    if (!current && (await this.prisma.user.findFirst({ where: { email, deletedAt: null, id: { not: userId } }, select: { id: true } }))) return;
-    await this.prisma.user.update({ where: { id: userId }, data: { email, emailVerifiedAt: new Date() } });
+    if (
+      !current &&
+      (await this.prisma.user.findFirst({
+        where: { email, deletedAt: null, id: { not: userId } },
+        select: { id: true },
+      }))
+    )
+      return;
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { email, emailVerifiedAt: new Date() },
+    });
   }
 
   /** IP bo'yicha soatlik chegara (429) va captcha (`otp_captcha_mode` bo'yicha, IP chegarasidan oshganda). */
@@ -253,7 +386,10 @@ export class EmailAuthService {
     const mode = await this.settings.get('otp_captcha_mode');
     if (mode !== 'off' && this.turnstile.enabled) {
       const threshold = await this.settings.get('otp_captcha_ip_threshold');
-      if ((mode === 'always' || r.count > threshold) && !(await this.turnstile.verify(captchaToken, ip))) {
+      if (
+        (mode === 'always' || r.count > threshold) &&
+        !(await this.turnstile.verify(captchaToken, ip))
+      ) {
         throw Errors.badRequest('CAPTCHA_REQUIRED', 'Captcha tasdiqlash talab qilinadi');
       }
     }
@@ -262,17 +398,29 @@ export class EmailAuthService {
   /** Email bo'yicha cooldown va soatlik chegara. Oshsa false (javob baribir bir xil). */
   private async allowSend(purpose: EmailTokenPurpose, email: string): Promise<boolean> {
     const limits = await this.settings.get('auth_email_limits');
-    const cooldown = await this.limiter.hit(`email-send:${purpose}:${email}`, 1, limits.resendCooldownSec);
+    const cooldown = await this.limiter.hit(
+      `email-send:${purpose}:${email}`,
+      1,
+      limits.resendCooldownSec,
+    );
     if (!cooldown.allowed) return false;
     const hourly = await this.limiter.hit(`email-send-h:${email}`, limits.perEmailPerHour, 3600);
     return hourly.allowed;
   }
 
-  private async mail(to: string, template: MailTemplate, locale: Locale, params: Record<string, string | number>) {
+  private async mail(
+    to: string,
+    template: MailTemplate,
+    locale: Locale,
+    params: Record<string, string | number>,
+  ) {
     try {
       await this.mailer.send({ to, template, locale, params });
     } catch (err) {
-      this.logger.error({ err: (err as Error).message, to: maskEmail(to), template }, 'Xat yuborilmadi');
+      this.logger.error(
+        { err: (err as Error).message, to: maskEmail(to), template },
+        'Xat yuborilmadi',
+      );
       throw err;
     }
   }

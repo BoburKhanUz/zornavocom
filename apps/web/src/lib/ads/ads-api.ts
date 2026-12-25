@@ -32,10 +32,14 @@ export function createHttpAdsApi(baseUrl: string): AdsApi {
   const req = createJsonRequest(baseUrl);
   return {
     entitlements: () => req('/player/entitlements', { schema: playerEntitlementsSchema }),
-    next: (placement) => req(`/ads/next?placement=${encodeURIComponent(placement)}`, { schema: adNextResultSchema }),
-    impression: (input) => req('/ads/impressions', { method: 'POST', body: input, schema: adTrackResultSchema }),
-    click: (token) => req('/ads/clicks', { method: 'POST', body: { token }, schema: adTrackResultSchema }),
-    event: (input) => req('/ads/events', { method: 'POST', body: input, schema: adEventResultSchema }),
+    next: (placement) =>
+      req(`/ads/next?placement=${encodeURIComponent(placement)}`, { schema: adNextResultSchema }),
+    impression: (input) =>
+      req('/ads/impressions', { method: 'POST', body: input, schema: adTrackResultSchema }),
+    click: (token) =>
+      req('/ads/clicks', { method: 'POST', body: { token }, schema: adTrackResultSchema }),
+    event: (input) =>
+      req('/ads/events', { method: 'POST', body: input, schema: adEventResultSchema }),
   };
 }
 

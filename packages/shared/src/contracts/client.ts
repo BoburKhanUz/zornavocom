@@ -8,7 +8,12 @@
  */
 import { z } from 'zod';
 import { AUDIO_QUALITIES, LOCALES, PLAY_SOURCES } from '../enums';
-import { CHART_PERIODS, DOWNLOAD_STATUSES, NOTIFICATION_TYPES, PUSH_PROVIDERS } from '../domain-enums';
+import {
+  CHART_PERIODS,
+  DOWNLOAD_STATUSES,
+  NOTIFICATION_TYPES,
+  PUSH_PROVIDERS,
+} from '../domain-enums';
 import { albumSummarySchema, artistSummarySchema, paginated, trackSummarySchema } from '../schemas';
 import { authResultSchema } from '../api-schemas';
 import { videoSummarySchema } from './media-extras';
@@ -46,7 +51,10 @@ export const clientPlaylistSummarySchema = z.object({
 export type ClientPlaylistSummary = z.infer<typeof clientPlaylistSummarySchema>;
 
 /** `timeMs: null` — sinxronlanmagan qator. `plain` — sinxron bo'lmagan matn (bo'lsa). */
-export const clientLyricsLineSchema = z.object({ timeMs: z.number().int().nonnegative().nullable(), text: z.string() });
+export const clientLyricsLineSchema = z.object({
+  timeMs: z.number().int().nonnegative().nullable(),
+  text: z.string(),
+});
 export const clientLyricsSchema = z.object({
   synced: z.boolean(),
   lines: z.array(clientLyricsLineSchema),
@@ -60,12 +68,18 @@ export const CLIENT_CREDIT_ROLES = ['performer', 'lyrics', 'music', 'producer'] 
 /** API (`artistDetailSchema`) `followerCount` qaytaradi — klient nomi `followers`. */
 const withFollowers = (v: unknown) =>
   v && typeof v === 'object' && !('followers' in v) && 'followerCount' in v
-    ? { ...(v as Record<string, unknown>), followers: (v as { followerCount: unknown }).followerCount }
+    ? {
+        ...(v as Record<string, unknown>),
+        followers: (v as { followerCount: unknown }).followerCount,
+      }
     : v;
 /** API (`albumDetailSchema`) `durationSec` qaytaradi — klient nomi `totalDurationSec`. */
 const withTotalDuration = (v: unknown) =>
   v && typeof v === 'object' && !('totalDurationSec' in v) && 'durationSec' in v
-    ? { ...(v as Record<string, unknown>), totalDurationSec: (v as { durationSec: unknown }).durationSec }
+    ? {
+        ...(v as Record<string, unknown>),
+        totalDurationSec: (v as { durationSec: unknown }).durationSec,
+      }
     : v;
 
 const clientArtistDetailObject = artistSummarySchema.extend({
@@ -112,7 +126,9 @@ export const clientTrackDetailSchema = trackSummarySchema.extend({
     .transform((rows) =>
       rows.map((r) => ({
         name: r.name,
-        role: ((CLIENT_CREDIT_ROLES as readonly string[]).includes(r.role) ? r.role : 'performer') as (typeof CLIENT_CREDIT_ROLES)[number],
+        role: ((CLIENT_CREDIT_ROLES as readonly string[]).includes(r.role)
+          ? r.role
+          : 'performer') as (typeof CLIENT_CREDIT_ROLES)[number],
       })),
     ),
   moreByArtist: z.array(trackSummarySchema).default([]),
@@ -126,7 +142,9 @@ export const clientPlaylistDetailSchema = clientPlaylistSummarySchema.extend({
 export type ClientPlaylistDetail = z.infer<typeof clientPlaylistDetailSchema>;
 
 export const clientHomeFeedSchema = z.object({
-  premiere: z.object({ album: albumSummarySchema, tagline: z.string(), description: z.string() }).nullable(),
+  premiere: z
+    .object({ album: albumSummarySchema, tagline: z.string(), description: z.string() })
+    .nullable(),
   trending: z.array(trackSummarySchema),
   newReleases: z.array(albumSummarySchema),
   collections: z.array(clientPlaylistSummarySchema),
@@ -149,9 +167,17 @@ export const clientChartSchema = z.object({
   updatedAt: z.string(),
   // Trek chartida `track` doim bor; albom/artist chartlari elementlari (track yo'q) klient ro'yxatidan chiqariladi.
   items: z
-    .array(z.object({ rank: z.number().int(), previousRank: z.number().int().nullable(), track: trackSummarySchema.optional() }))
+    .array(
+      z.object({
+        rank: z.number().int(),
+        previousRank: z.number().int().nullable(),
+        track: trackSummarySchema.optional(),
+      }),
+    )
     .transform((rows) =>
-      rows.flatMap((r) => (r.track ? [{ rank: r.rank, previousRank: r.previousRank, track: r.track }] : [])),
+      rows.flatMap((r) =>
+        r.track ? [{ rank: r.rank, previousRank: r.previousRank, track: r.track }] : [],
+      ),
     ),
 });
 export type ClientChart = z.infer<typeof clientChartSchema>;
@@ -186,7 +212,10 @@ export type ClientStreamInfo = z.infer<typeof clientStreamInfoSchema>;
 
 // ---------- Kutubxona ----------
 
-export const clientHistoryItemSchema = z.object({ playedAt: z.string(), track: trackSummarySchema });
+export const clientHistoryItemSchema = z.object({
+  playedAt: z.string(),
+  track: trackSummarySchema,
+});
 export type ClientHistoryItem = z.infer<typeof clientHistoryItemSchema>;
 
 /** `POST /plays` (listener.ts `playEventInputSchema` ning klient qismi). `clientEventId` — idempotentlik kaliti. */
@@ -204,12 +233,16 @@ export const clientCreatePlaylistSchema = z.object({
   isPublic: z.boolean().optional(),
 });
 export type ClientCreatePlaylist = z.infer<typeof clientCreatePlaylistSchema>;
-export const clientPlaylistTracksSchema = z.object({ trackIds: z.array(z.string()).min(1).max(500) });
+export const clientPlaylistTracksSchema = z.object({
+  trackIds: z.array(z.string()).min(1).max(500),
+});
 
 // ---------- Auth (web cookie rejimi) ----------
 
 /** Web: tokenlar httpOnly cookie'da, javobdan faqat foydalanuvchi va belgilar olinadi. */
-export const clientAuthSessionSchema = authResultSchema.pick({ user: true, isNewUser: true, mfaRequired: true }).partial({ mfaRequired: true });
+export const clientAuthSessionSchema = authResultSchema
+  .pick({ user: true, isNewUser: true, mfaRequired: true })
+  .partial({ mfaRequired: true });
 export type ClientAuthSession = z.infer<typeof clientAuthSessionSchema>;
 
 // ---------- Bildirishnomalar va push ----------
@@ -244,7 +277,10 @@ export const clientNotificationPageSchema = paginated(clientNotificationSchema);
  * `POST /downloads` (sarlavha `X-Device-Id` majburiy): litsenziya + bir martalik yuklab olish havolasi.
  * Fayl qurilmada AES-256-GCM bilan shifrlanib saqlanadi; `licenseExpiresAt` dan keyin onlayn tekshiruv kerak.
  */
-export const clientDownloadRequestSchema = z.object({ trackId: z.string(), quality: z.enum(AUDIO_QUALITIES).optional() });
+export const clientDownloadRequestSchema = z.object({
+  trackId: z.string(),
+  quality: z.enum(AUDIO_QUALITIES).optional(),
+});
 export const clientDownloadLicenseSchema = z.object({
   /** Litsenziya ID — `DELETE /downloads/:id`, `POST /downloads/:id/renew`, validate shu ID bilan. */
   id: z.string(),

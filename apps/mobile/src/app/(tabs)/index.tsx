@@ -3,7 +3,14 @@ import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { brand } from '@zornavo/brand';
-import { Image, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Image,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useHome } from '@/api/hooks';
@@ -45,9 +52,18 @@ function greetingKey(h: number) {
 function Logo() {
   // Belgi + ZOʻRNAVO yozuvi (web yon paneli bilan bir xil). Qidiruv va Profil pastki tab barda bor — sarlavhada takrorlanmaydi.
   return (
-    <View style={styles.logoRow} accessible accessibilityRole="image" accessibilityLabel={brand.name}>
+    <View
+      style={styles.logoRow}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={brand.name}
+    >
       <ZornavoMark size={40} />
-      <Image source={require('../../../assets/brand/wordmark.png')} style={styles.wordmark} resizeMode="contain" />
+      <Image
+        source={require('../../../assets/brand/wordmark.png')}
+        style={styles.wordmark}
+        resizeMode="contain"
+      />
     </View>
   );
 }
@@ -63,16 +79,32 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
     setBusy(true);
     try {
       const album = await api.catalog.album(premiere.album.id);
-      await playTracks(album.tracks, 0, { source: album.title, playSource: 'album', contextId: album.id });
+      await playTracks(album.tracks, 0, {
+        source: album.title,
+        playSource: 'album',
+        contextId: album.id,
+      });
     } finally {
       setBusy(false);
     }
   };
   return (
     <View style={styles.heroWrap}>
-      <LinearGradient colors={['#141416', darken(base, 0.1), '#7c2d12']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <LinearGradient
+        colors={['#141416', darken(base, 0.1), '#7c2d12']}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.hero}
+      >
         {/* RN web: "Tinglash" tugmasi havola ichida bo'lmasligi uchun havola — butun kartani qoplovchi qo'shni qatlam. */}
-        <PressableScale scaleTo={0.985} onPress={() => router.push(href)} accessibilityRole="link" accessibilityLabel={`${t('home.premiere')}: ${premiere.tagline} — ${premiere.album.title}`} style={StyleSheet.absoluteFill} />
+        <PressableScale
+          scaleTo={0.985}
+          onPress={() => router.push(href)}
+          accessibilityRole="link"
+          accessibilityLabel={`${t('home.premiere')}: ${premiere.tagline} — ${premiere.album.title}`}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.heroCover} pointerEvents="none">
           <Cover uri={premiere.album.coverUrl} size={132} radius={radius.md} />
         </View>
@@ -85,14 +117,24 @@ function PremiereHero({ premiere }: { premiere: NonNullable<Home['premiere']> })
           <Text variant="display" style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
             {premiere.tagline.toUpperCase()}
           </Text>
-          <Text variant="subheading" color={colors.accent} style={styles.heroAlbum} numberOfLines={1}>
+          <Text
+            variant="subheading"
+            color={colors.accent}
+            style={styles.heroAlbum}
+            numberOfLines={1}
+          >
             “{premiere.album.title}”
           </Text>
           <Text variant="body" numberOfLines={2} style={styles.heroDesc}>
             {premiere.description}
           </Text>
         </View>
-        <Button title={t('home.listenNow')} icon="play" onPress={() => void play()} loading={busy} />
+        <Button
+          title={t('home.listenNow')}
+          icon="play"
+          onPress={() => void play()}
+          loading={busy}
+        />
       </LinearGradient>
     </View>
   );
@@ -146,7 +188,14 @@ export default function HomeScreen() {
     <ScrollView
       style={styles.root}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: bottom + 24 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
+        />
+      }
     >
       <View style={styles.topBar}>
         <Logo />
@@ -178,7 +227,16 @@ export default function HomeScreen() {
                 data={history}
                 keyOf={(x) => x.id}
                 renderItem={(tr) => (
-                  <PressableScale style={{ width: cardSize * 0.8 }} onPress={() => void playTracks(history, history.indexOf(tr), { source: t('home.recentlyPlayed'), playSource: 'library' })} accessibilityLabel={tr.title}>
+                  <PressableScale
+                    style={{ width: cardSize * 0.8 }}
+                    onPress={() =>
+                      void playTracks(history, history.indexOf(tr), {
+                        source: t('home.recentlyPlayed'),
+                        playSource: 'library',
+                      })
+                    }
+                    accessibilityLabel={tr.title}
+                  >
                     <Cover uri={tr.coverUrl} size={cardSize * 0.8} radius={8} />
                     <Text variant="label" numberOfLines={1} style={{ marginTop: 8 }}>
                       {tr.title}
@@ -189,25 +247,50 @@ export default function HomeScreen() {
             </>
           ) : null}
 
-          <SectionHeader title={t('home.trending')} actionLabel={t('common.seeAll')} onAction={() => void playTracks(trending, 0, { source: t('home.trending'), playSource: 'chart' })} />
+          <SectionHeader
+            title={t('home.trending')}
+            actionLabel={t('common.seeAll')}
+            onAction={() =>
+              void playTracks(trending, 0, { source: t('home.trending'), playSource: 'chart' })
+            }
+          />
           <View style={styles.listCard}>
             {trending.slice(0, 5).map((tr, i) => (
-              <TrackRow key={tr.id} track={tr} number={i + 1} onPress={() => void playTracks(trending, i, { source: t('home.trending'), playSource: 'chart' })} />
+              <TrackRow
+                key={tr.id}
+                track={tr}
+                number={i + 1}
+                onPress={() =>
+                  void playTracks(trending, i, { source: t('home.trending'), playSource: 'chart' })
+                }
+              />
             ))}
           </View>
 
           <HomeSocialSections cardSize={cardSize} width={width} />
 
           <SectionHeader title={t('home.newReleases')} />
-          <HorizontalList data={home.data.newReleases} keyOf={(a) => a.id} renderItem={(a) => <AlbumCard album={a} size={cardSize} />} />
+          <HorizontalList
+            data={home.data.newReleases}
+            keyOf={(a) => a.id}
+            renderItem={(a) => <AlbumCard album={a} size={cardSize} />}
+          />
 
           <HomeVideos />
 
           <SectionHeader title={t('home.collections')} />
-          <HorizontalList data={home.data.collections} keyOf={(c) => c.id} renderItem={(c) => <CollectionCard c={c} size={cardSize} />} />
+          <HorizontalList
+            data={home.data.collections}
+            keyOf={(c) => c.id}
+            renderItem={(c) => <CollectionCard c={c} size={cardSize} />}
+          />
 
           <SectionHeader title={t('home.popularArtists')} />
-          <HorizontalList data={home.data.popularArtists} keyOf={(a) => a.id} renderItem={(a) => <ArtistCircle artist={a} size={cardSize * 0.76} />} />
+          <HorizontalList
+            data={home.data.popularArtists}
+            keyOf={(a) => a.id}
+            renderItem={(a) => <ArtistCircle artist={a} size={cardSize * 0.76} />}
+          />
         </View>
       )}
     </ScrollView>
@@ -219,14 +302,41 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pad: { paddingHorizontal: 16 },
   tablet: { maxWidth: 1000, width: '100%', alignSelf: 'center' },
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, height: 52 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 16,
+    paddingRight: 8,
+    height: 52,
+  },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   wordmark: { width: 124, height: 19 },
   greeting: { paddingHorizontal: 16, marginTop: 12, marginBottom: 20 },
   heroWrap: { marginHorizontal: 16 },
-  hero: { borderRadius: radius.xl, padding: 22, paddingTop: 24, gap: 8, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, minHeight: 270 },
-  heroCover: { position: 'absolute', right: -18, top: 22, transform: [{ rotate: '8deg' }], opacity: 0.9 },
-  badge: { alignSelf: 'flex-start', backgroundColor: colors.accent, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 5 },
+  hero: {
+    borderRadius: radius.xl,
+    padding: 22,
+    paddingTop: 24,
+    gap: 8,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    minHeight: 270,
+  },
+  heroCover: {
+    position: 'absolute',
+    right: -18,
+    top: 22,
+    transform: [{ rotate: '8deg' }],
+    opacity: 0.9,
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.accent,
+    borderRadius: radius.full,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
   badgeText: { color: colors.onAccent, letterSpacing: 0.8 },
   heroTitle: { fontSize: 40, lineHeight: 46, marginTop: 6, maxWidth: '72%' },
   heroAlbum: { fontStyle: 'italic', maxWidth: '72%' },

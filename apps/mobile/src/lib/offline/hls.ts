@@ -28,10 +28,19 @@ export interface HlsSegment {
 }
 export type HlsPlaylist =
   | { kind: 'master'; variants: { uri: string; bandwidth: number; codecs: string | null }[] }
-  | { kind: 'media'; segments: HlsSegment[]; endList: boolean; targetDuration: number; mediaSequence: number };
+  | {
+      kind: 'media';
+      segments: HlsSegment[];
+      endList: boolean;
+      targetDuration: number;
+      mediaSequence: number;
+    };
 
 export class HlsError extends Error {
-  constructor(public readonly code: 'PLAYLIST_INVALID' | 'UNSUPPORTED_ENCRYPTION' | 'BYTERANGE_UNSUPPORTED' | 'TS_INVALID') {
+  constructor(
+    public readonly code:
+      'PLAYLIST_INVALID' | 'UNSUPPORTED_ENCRYPTION' | 'BYTERANGE_UNSUPPORTED' | 'TS_INVALID',
+  ) {
     super(code);
     this.name = 'HlsError';
   }
@@ -66,7 +75,11 @@ export function resolveUri(base: string, ref: string): string {
 }
 
 export function parsePlaylist(text: string, baseUrl: string): HlsPlaylist {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   if (lines[0] !== '#EXTM3U') throw new HlsError('PLAYLIST_INVALID');
   if (lines.some((l) => l.startsWith('#EXT-X-STREAM-INF'))) {
     const variants: { uri: string; bandwidth: number; codecs: string | null }[] = [];
@@ -76,7 +89,11 @@ export function parsePlaylist(text: string, baseUrl: string): HlsPlaylist {
       const a = parseAttributes(l.slice('#EXT-X-STREAM-INF:'.length));
       const uri = lines[i + 1];
       if (!uri || uri.startsWith('#')) throw new HlsError('PLAYLIST_INVALID');
-      variants.push({ uri: resolveUri(baseUrl, uri), bandwidth: Number(a.BANDWIDTH ?? 0) || 0, codecs: a.CODECS ?? null });
+      variants.push({
+        uri: resolveUri(baseUrl, uri),
+        bandwidth: Number(a.BANDWIDTH ?? 0) || 0,
+        codecs: a.CODECS ?? null,
+      });
     }
     if (!variants.length) throw new HlsError('PLAYLIST_INVALID');
     return { kind: 'master', variants };
@@ -96,12 +113,20 @@ export function parsePlaylist(text: string, baseUrl: string): HlsPlaylist {
       const a = parseAttributes(l.slice('#EXT-X-KEY:'.length));
       const method = a.METHOD ?? 'NONE';
       if (method !== 'NONE' && method !== 'AES-128') throw new HlsError('UNSUPPORTED_ENCRYPTION');
-      key = method === 'NONE' ? null : { method, uri: a.URI ? new URL(a.URI, baseUrl).toString() : null, iv: parseIv(a.IV) };
+      key =
+        method === 'NONE'
+          ? null
+          : { method, uri: a.URI ? new URL(a.URI, baseUrl).toString() : null, iv: parseIv(a.IV) };
       if (key && !key.uri) throw new HlsError('PLAYLIST_INVALID');
     } else if (l.startsWith('#EXTINF:')) pendingDuration = parseFloat(l.slice(8)) || 0;
     else if (!l.startsWith('#')) {
       if (pendingDuration === null) throw new HlsError('PLAYLIST_INVALID');
-      segments.push({ uri: resolveUri(baseUrl, l), duration: pendingDuration, seq: mediaSequence + segments.length, key });
+      segments.push({
+        uri: resolveUri(baseUrl, l),
+        duration: pendingDuration,
+        seq: mediaSequence + segments.length,
+        key,
+      });
       pendingDuration = null;
     }
   }
@@ -110,7 +135,10 @@ export function parsePlaylist(text: string, baseUrl: string): HlsPlaylist {
 }
 
 /** Master playlist'dan variant: so'ralgan maksimal bitreytdan oshmaydigan eng yaxshisi (bo'lmasa — eng kichigi). */
-export function pickVariant(p: Extract<HlsPlaylist, { kind: 'master' }>, maxBandwidth = Infinity): string {
+export function pickVariant(
+  p: Extract<HlsPlaylist, { kind: 'master' }>,
+  maxBandwidth = Infinity,
+): string {
   const sorted = [...p.variants].sort((a, b) => b.bandwidth - a.bandwidth);
   return (sorted.find((v) => v.bandwidth <= maxBandwidth) ?? sorted[sorted.length - 1]!).uri;
 }
@@ -136,11 +164,25 @@ export function decryptSegment(data: Uint8Array, key: Uint8Array, iv: Uint8Array
  * Lokal playlist: segment URI'lari `file://` yo'llarga, kalit — xavfsiz lokal URI'ga (masalan native resource
  * loader sxemasi). Boshqa teglar saqlanadi; IV aniq yoziladi (tartib raqami o'zgarmasin).
  */
-export function rewritePlaylist(p: Extract<HlsPlaylist, { kind: 'media' }>, segmentUri: (s: HlsSegment, i: number) => string, keyUri: string | null): string {
-  const out = ['#EXTM3U', '#EXT-X-VERSION:3', `#EXT-X-TARGETDURATION:${Math.max(p.targetDuration, Math.ceil(Math.max(...p.segments.map((s) => s.duration))))}`, `#EXT-X-MEDIA-SEQUENCE:${p.mediaSequence}`, '#EXT-X-PLAYLIST-TYPE:VOD'];
-  const hex = (b: Uint8Array) => `0x${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}`;
+export function rewritePlaylist(
+  p: Extract<HlsPlaylist, { kind: 'media' }>,
+  segmentUri: (s: HlsSegment, i: number) => string,
+  keyUri: string | null,
+): string {
+  const out = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:3',
+    `#EXT-X-TARGETDURATION:${Math.max(p.targetDuration, Math.ceil(Math.max(...p.segments.map((s) => s.duration))))}`,
+    `#EXT-X-MEDIA-SEQUENCE:${p.mediaSequence}`,
+    '#EXT-X-PLAYLIST-TYPE:VOD',
+  ];
+  const hex = (b: Uint8Array) =>
+    `0x${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}`;
   p.segments.forEach((s, i) => {
-    if (s.key && keyUri) out.push(`#EXT-X-KEY:METHOD=AES-128,URI="${keyUri.replace(/"/g, '%22')}",IV=${hex(segmentIv(s))}`);
+    if (s.key && keyUri)
+      out.push(
+        `#EXT-X-KEY:METHOD=AES-128,URI="${keyUri.replace(/"/g, '%22')}",IV=${hex(segmentIv(s))}`,
+      );
     out.push(`#EXTINF:${s.duration.toFixed(3)},`, segmentUri(s, i));
   });
   out.push('#EXT-X-ENDLIST');
@@ -184,7 +226,7 @@ export function demuxTsToAdts(ts: Uint8Array): Uint8Array {
       const sectionLen = ((ts[t + 1]! & 0x0f) << 8) | ts[t + 2]!;
       const progInfoLen = ((ts[t + 10]! & 0x0f) << 8) | ts[t + 11]!;
       const end = t + 3 + sectionLen - 4;
-      for (let i = t + 12 + progInfoLen; i + 5 <= end; ) {
+      for (let i = t + 12 + progInfoLen; i + 5 <= end;) {
         const streamType = ts[i]!;
         const epid = ((ts[i + 1]! & 0x1f) << 8) | ts[i + 2]!;
         const esInfoLen = ((ts[i + 3]! & 0x0f) << 8) | ts[i + 4]!;
@@ -194,7 +236,8 @@ export function demuxTsToAdts(ts: Uint8Array): Uint8Array {
     } else if (pid === audioPid && audioPid >= 0) {
       let payload = ts.subarray(p, off + PKT);
       if (pusi) {
-        if (payload[0] !== 0 || payload[1] !== 0 || payload[2] !== 1) throw new HlsError('TS_INVALID');
+        if (payload[0] !== 0 || payload[1] !== 0 || payload[2] !== 1)
+          throw new HlsError('TS_INVALID');
         const hdrLen = payload[8]!;
         payload = payload.subarray(9 + hdrLen);
         pesStarted = true;
@@ -229,7 +272,9 @@ export function concatBytes(parts: Uint8Array[]): Uint8Array {
 // ADTS → M4A (MP4, bitta audio trek, to'liq sample jadvali — ikkala platformada seek ishlaydi)
 // ---------------------------------------------------------------------------
 
-const SAMPLE_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+const SAMPLE_RATES = [
+  96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
+];
 
 interface AdtsInfo {
   objectType: number;
@@ -250,9 +295,11 @@ export function parseAdts(b: Uint8Array): AdtsInfo {
     const channels = ((b[off + 2]! & 0x01) << 2) | (b[off + 3]! >> 6);
     const len = ((b[off + 3]! & 0x03) << 11) | (b[off + 4]! << 3) | (b[off + 5]! >> 5);
     const hdr = protectionAbsent ? 7 : 9;
-    if (len <= hdr || off + len > b.length || freqIndex >= SAMPLE_RATES.length) throw new HlsError('TS_INVALID');
+    if (len <= hdr || off + len > b.length || freqIndex >= SAMPLE_RATES.length)
+      throw new HlsError('TS_INVALID');
     info ??= { objectType, freqIndex, channels };
-    if (info.freqIndex !== freqIndex || info.channels !== channels) throw new HlsError('TS_INVALID');
+    if (info.freqIndex !== freqIndex || info.channels !== channels)
+      throw new HlsError('TS_INVALID');
     frames.push(b.subarray(off + hdr, off + len));
     off += len;
   }
@@ -267,8 +314,23 @@ function box(type: string, ...parts: (number[] | Uint8Array)[]): Uint8Array {
   const body = concatBytes(parts.map((p) => (p instanceof Uint8Array ? p : new Uint8Array(p))));
   return concatBytes([new Uint8Array([...u32(body.length + 8), ...ascii(type)]), body]);
 }
-const fullBox = (type: string, version: number, flags: number, ...parts: (number[] | Uint8Array)[]) => box(type, [version, (flags >> 16) & 0xff, (flags >> 8) & 0xff, flags & 0xff], ...parts);
-const MATRIX = [...u32(0x00010000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x00010000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x40000000)];
+const fullBox = (
+  type: string,
+  version: number,
+  flags: number,
+  ...parts: (number[] | Uint8Array)[]
+) => box(type, [version, (flags >> 16) & 0xff, (flags >> 8) & 0xff, flags & 0xff], ...parts);
+const MATRIX = [
+  ...u32(0x00010000),
+  ...u32(0),
+  ...u32(0),
+  ...u32(0),
+  ...u32(0x00010000),
+  ...u32(0),
+  ...u32(0),
+  ...u32(0),
+  ...u32(0x40000000),
+];
 
 /** ADTS AAC → M4A (`ftyp` + `moov` oldinda + `mdat`). */
 export function adtsToM4a(adts: Uint8Array): Uint8Array {
@@ -281,9 +343,21 @@ export function adtsToM4a(adts: Uint8Array): Uint8Array {
   const avgBitrate = Math.round((totalBytes * 8) / Math.max(seconds, 0.001));
   const maxFrame = frames.reduce((m, f) => Math.max(m, f.length), 0);
   const esds = fullBox(
-    'esds', 0, 0,
+    'esds',
+    0,
+    0,
     [0x03, 23 + asc.length, ...u16(1), 0x00],
-    [0x04, 15 + asc.length, 0x40, 0x15, (maxFrame >> 16) & 0xff, (maxFrame >> 8) & 0xff, maxFrame & 0xff, ...u32(avgBitrate), ...u32(avgBitrate)],
+    [
+      0x04,
+      15 + asc.length,
+      0x40,
+      0x15,
+      (maxFrame >> 16) & 0xff,
+      (maxFrame >> 8) & 0xff,
+      maxFrame & 0xff,
+      ...u32(avgBitrate),
+      ...u32(avgBitrate),
+    ],
     [0x05, asc.length, ...asc],
     [0x06, 0x01, 0x02],
   );
@@ -291,24 +365,82 @@ export function adtsToM4a(adts: Uint8Array): Uint8Array {
   const moovFor = (dataOffset: number) =>
     box(
       'moov',
-      fullBox('mvhd', 0, 0, u32(0), u32(0), u32(rate), u32(duration), u32(0x00010000), u16(0x0100), new Array(10).fill(0), MATRIX, new Array(24).fill(0), u32(2)),
+      fullBox(
+        'mvhd',
+        0,
+        0,
+        u32(0),
+        u32(0),
+        u32(rate),
+        u32(duration),
+        u32(0x00010000),
+        u16(0x0100),
+        new Array(10).fill(0),
+        MATRIX,
+        new Array(24).fill(0),
+        u32(2),
+      ),
       box(
         'trak',
-        fullBox('tkhd', 0, 3, u32(0), u32(0), u32(1), u32(0), u32(duration), new Array(8).fill(0), u16(0), u16(0), u16(0x0100), u16(0), MATRIX, u32(0), u32(0)),
+        fullBox(
+          'tkhd',
+          0,
+          3,
+          u32(0),
+          u32(0),
+          u32(1),
+          u32(0),
+          u32(duration),
+          new Array(8).fill(0),
+          u16(0),
+          u16(0),
+          u16(0x0100),
+          u16(0),
+          MATRIX,
+          u32(0),
+          u32(0),
+        ),
         box(
           'mdia',
           fullBox('mdhd', 0, 0, u32(0), u32(0), u32(rate), u32(duration), u16(0x55c4), u16(0)),
-          fullBox('hdlr', 0, 0, u32(0), ascii('soun'), new Array(12).fill(0), [...ascii('SoundHandler'), 0]),
+          fullBox('hdlr', 0, 0, u32(0), ascii('soun'), new Array(12).fill(0), [
+            ...ascii('SoundHandler'),
+            0,
+          ]),
           box(
             'minf',
             fullBox('smhd', 0, 0, u16(0), u16(0)),
             box('dinf', fullBox('dref', 0, 0, u32(1), fullBox('url ', 0, 1))),
             box(
               'stbl',
-              fullBox('stsd', 0, 0, u32(1), box('mp4a', new Array(6).fill(0), u16(1), new Array(8).fill(0), u16(channels || 2), u16(16), u16(0), u16(0), u32(rate * 65536), esds)),
+              fullBox(
+                'stsd',
+                0,
+                0,
+                u32(1),
+                box(
+                  'mp4a',
+                  new Array(6).fill(0),
+                  u16(1),
+                  new Array(8).fill(0),
+                  u16(channels || 2),
+                  u16(16),
+                  u16(0),
+                  u16(0),
+                  u32(rate * 65536),
+                  esds,
+                ),
+              ),
               fullBox('stts', 0, 0, u32(1), u32(frames.length), u32(1024)),
               fullBox('stsc', 0, 0, u32(1), u32(1), u32(frames.length), u32(1)),
-              fullBox('stsz', 0, 0, u32(0), u32(frames.length), concatBytes(frames.map((f) => new Uint8Array(u32(f.length))))),
+              fullBox(
+                'stsz',
+                0,
+                0,
+                u32(0),
+                u32(frames.length),
+                concatBytes(frames.map((f) => new Uint8Array(u32(f.length)))),
+              ),
               fullBox('stco', 0, 0, u32(1), u32(dataOffset)),
             ),
           ),

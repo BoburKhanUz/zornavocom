@@ -12,7 +12,13 @@ import {
 } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { UsernamesService } from './usernames.service';
@@ -35,7 +41,10 @@ export class UsernamesController {
   @Get('me/username/availability')
   @ApiZodQuery(usernameAvailabilityQuerySchema)
   @ApiZodResponse(usernameAvailabilitySchema)
-  availability(@CurrentUser() user: AuthUser, @ZodQuery(usernameAvailabilityQuerySchema) q: UsernameAvailabilityQuery) {
+  availability(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(usernameAvailabilityQuerySchema) q: UsernameAvailabilityQuery,
+  ) {
     return this.usernames.availability(user.id, q.username);
   }
 
@@ -43,7 +52,11 @@ export class UsernamesController {
   @Put('me/username')
   @ApiZodBody(setUsernameSchema)
   @ApiZodResponse(usernameStatusSchema)
-  set(@CurrentUser() user: AuthUser, @ZodBody(setUsernameSchema) body: SetUsername, @Req() req: FastifyRequest) {
+  set(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(setUsernameSchema) body: SetUsername,
+    @Req() req: FastifyRequest,
+  ) {
     return this.usernames.set(user.id, body.username, requestMeta(req));
   }
 

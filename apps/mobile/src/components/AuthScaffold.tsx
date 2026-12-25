@@ -13,18 +13,50 @@ import { Text } from './ui/Text';
  * Kirish ekranlari uchun umumiy karkas: yopish/orqaga, sarlavha, klaviaturadan qochish.
  * `brand` — sarlavha ustida ZoʻrNavo lockupi (kirish, ro'yxatdan o'tish, ism ekranlari).
  */
-export function AuthScaffold({ title, subtitle, children, footer, back = 'back', onBack, brand = false }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; back?: 'back' | 'close' | 'none'; onBack?: () => void; brand?: boolean }) {
+export function AuthScaffold({
+  title,
+  subtitle,
+  children,
+  footer,
+  back = 'back',
+  onBack,
+  brand = false,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  back?: 'back' | 'close' | 'none';
+  onBack?: () => void;
+  brand?: boolean;
+}) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={styles.root}>
-      <LinearGradient colors={['rgba(250,204,21,0.10)', 'rgba(250,204,21,0)']} style={styles.glow} pointerEvents="none" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <LinearGradient
+        colors={['rgba(250,204,21,0.10)', 'rgba(250,204,21,0)']}
+        style={styles.glow}
+        pointerEvents="none"
+      />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
-          {back !== 'none' ? <IconButton icon={back === 'close' ? 'close' : 'chevron-back'} label={back === 'close' ? t('common.close') : t('common.back')} onPress={goBack} /> : null}
+          {back !== 'none' ? (
+            <IconButton
+              icon={back === 'close' ? 'close' : 'chevron-back'}
+              label={back === 'close' ? t('common.close') : t('common.back')}
+              onPress={goBack}
+            />
+          ) : null}
         </View>
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.inner}>
             {brand ? <BrandLockup style={styles.brand} /> : null}
             <Text variant="display" accessibilityRole="header">

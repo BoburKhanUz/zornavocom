@@ -30,7 +30,11 @@ export function CoverImage({
   const url = safeUrl(src);
   // Holat manzilga bog'langan: trek almashganda oldingi rasmning "yuklangan/xato" holati yangisiga o'tmaydi
   // (aks holda bitta xato rasmdan keyin pleyer paneli muqovasi doim bo'sh qolardi).
-  const [state, setState] = useState<{ url: string | null; loaded: boolean; failed: boolean }>({ url, loaded: false, failed: false });
+  const [state, setState] = useState<{ url: string | null; loaded: boolean; failed: boolean }>({
+    url,
+    loaded: false,
+    failed: false,
+  });
   const current = state.url === url ? state : { url, loaded: false, failed: false };
   const loaded = current.loaded;
   const failed = current.failed;

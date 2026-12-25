@@ -7,7 +7,10 @@ import { isLocale } from '@/i18n/config';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return { title: presaleMessages[isLocale(locale) ? locale : 'uz-Latn'].return.title, robots: { index: false } };
+  return {
+    title: presaleMessages[isLocale(locale) ? locale : 'uz-Latn'].return.title,
+    robots: { index: false },
+  };
 }
 
 export default function Page() {

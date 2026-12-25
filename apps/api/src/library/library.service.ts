@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { LibrarySummary, ListQuery, ToggleResult } from '@zornavo/shared';
-import { ALBUM_INCLUDE, ARTIST_SELECT, CatalogService, TRACK_INCLUDE, visibleAlbum, visibleTrack } from '../catalog/catalog.service';
+import {
+  ALBUM_INCLUDE,
+  ARTIST_SELECT,
+  CatalogService,
+  TRACK_INCLUDE,
+  visibleAlbum,
+  visibleTrack,
+} from '../catalog/catalog.service';
 import { Errors } from '../common/errors/app-exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { decodeCursor, pageOf } from './cursor';
@@ -22,8 +29,18 @@ const now = () => new Date();
 const TOGGLES = {
   track: { link: 'track_likes', key: 'track_id', target: 'tracks', counter: 'like_count' },
   album: { link: 'album_likes', key: 'album_id', target: 'albums', counter: 'like_count' },
-  artist: { link: 'artist_follows', key: 'artist_id', target: 'artists', counter: 'follower_count' },
-  playlist: { link: 'playlist_likes', key: 'playlist_id', target: 'playlists', counter: 'like_count' },
+  artist: {
+    link: 'artist_follows',
+    key: 'artist_id',
+    target: 'artists',
+    counter: 'follower_count',
+  },
+  playlist: {
+    link: 'playlist_likes',
+    key: 'playlist_id',
+    target: 'playlists',
+    counter: 'like_count',
+  },
 } as const;
 
 @Injectable()
@@ -40,9 +57,16 @@ export class LibraryService {
     return { OR: [{ createdAt: { lt: c.t } }, { createdAt: c.t, [key]: { lt: c.id } }] } as never;
   }
 
-  private async toggle(kind: keyof typeof TOGGLES, userId: string, targetId: string, on: boolean): Promise<number> {
+  private async toggle(
+    kind: keyof typeof TOGGLES,
+    userId: string,
+    targetId: string,
+    on: boolean,
+  ): Promise<number> {
     const t = TOGGLES[kind];
-    const [link, key, target, counter] = [t.link, t.key, t.target, t.counter].map((x) => Prisma.raw(`"${x}"`));
+    const [link, key, target, counter] = [t.link, t.key, t.target, t.counter].map((x) =>
+      Prisma.raw(`"${x}"`),
+    );
     const change = on
       ? Prisma.sql`INSERT INTO ${link} (user_id, ${key}) VALUES (${userId}::uuid, ${targetId}::uuid) ON CONFLICT DO NOTHING RETURNING 1`
       : Prisma.sql`DELETE FROM ${link} WHERE user_id = ${userId}::uuid AND ${key} = ${targetId}::uuid RETURNING 1`;
@@ -60,7 +84,10 @@ export class LibraryService {
   // ---------- Treklar ----------
   async likeTrack(userId: string, trackId: string, like: boolean): Promise<ToggleResult> {
     if (like) {
-      const exists = await this.prisma.track.findFirst({ where: { id: trackId, ...visibleTrack(false) }, select: { id: true } });
+      const exists = await this.prisma.track.findFirst({
+        where: { id: trackId, ...visibleTrack(false) },
+        select: { id: true },
+      });
       if (!exists) throw Errors.notFound('Trek topilmadi');
     }
     const count = await this.toggle('track', userId, trackId, like);
@@ -77,11 +104,17 @@ export class LibraryService {
     });
     const page = pageOf(rows, q.limit, (r) => ({ t: r.createdAt, id: r.trackId }));
     const liked = new Set(page.rows.map((r) => r.trackId));
-    return { items: page.rows.map((r) => this.catalog.toTrack(r.track, liked)), nextCursor: page.nextCursor };
+    return {
+      items: page.rows.map((r) => this.catalog.toTrack(r.track, liked)),
+      nextCursor: page.nextCursor,
+    };
   }
 
   async containsTracks(userId: string, ids: string[]): Promise<Record<string, boolean>> {
-    const rows = await this.prisma.trackLike.findMany({ where: { userId, trackId: { in: ids } }, select: { trackId: true } });
+    const rows = await this.prisma.trackLike.findMany({
+      where: { userId, trackId: { in: ids } },
+      select: { trackId: true },
+    });
     const set = new Set(rows.map((r) => r.trackId));
     return Object.fromEntries(ids.map((id) => [id, set.has(id)]));
   }
@@ -89,7 +122,10 @@ export class LibraryService {
   // ---------- Albomlar (saqlangan albomlar = album_likes) ----------
   async likeAlbum(userId: string, albumId: string, like: boolean): Promise<ToggleResult> {
     if (like) {
-      const exists = await this.prisma.album.findFirst({ where: { id: albumId, ...visibleAlbum(false) }, select: { id: true } });
+      const exists = await this.prisma.album.findFirst({
+        where: { id: albumId, ...visibleAlbum(false) },
+        select: { id: true },
+      });
       if (!exists) throw Errors.notFound('Albom topilmadi');
     }
     const count = await this.toggle('album', userId, albumId, like);
@@ -99,19 +135,29 @@ export class LibraryService {
   async savedAlbums(userId: string, q: ListQuery) {
     const hide = await this.catalog.hideExplicitFor(userId);
     const rows = await this.prisma.albumLike.findMany({
-      where: { userId, album: visibleAlbum(hide), ...(this.keyset(q.cursor, 'albumId') as Prisma.AlbumLikeWhereInput) },
+      where: {
+        userId,
+        album: visibleAlbum(hide),
+        ...(this.keyset(q.cursor, 'albumId') as Prisma.AlbumLikeWhereInput),
+      },
       orderBy: [{ createdAt: 'desc' }, { albumId: 'desc' }],
       take: q.limit + 1,
       include: { album: { include: ALBUM_INCLUDE } },
     });
     const page = pageOf(rows, q.limit, (r) => ({ t: r.createdAt, id: r.albumId }));
-    return { items: page.rows.map((r) => this.catalog.toAlbum(r.album)), nextCursor: page.nextCursor };
+    return {
+      items: page.rows.map((r) => this.catalog.toAlbum(r.album)),
+      nextCursor: page.nextCursor,
+    };
   }
 
   // ---------- Artistlar ----------
   async followArtist(userId: string, artistId: string, follow: boolean): Promise<ToggleResult> {
     if (follow) {
-      const exists = await this.prisma.artist.findFirst({ where: { id: artistId, deletedAt: null, status: 'active' }, select: { id: true } });
+      const exists = await this.prisma.artist.findFirst({
+        where: { id: artistId, deletedAt: null, status: 'active' },
+        select: { id: true },
+      });
       if (!exists) throw Errors.notFound('Artist topilmadi');
     }
     const count = await this.toggle('artist', userId, artistId, follow);
@@ -120,17 +166,27 @@ export class LibraryService {
 
   async followedArtists(userId: string, q: ListQuery) {
     const rows = await this.prisma.artistFollow.findMany({
-      where: { userId, artist: { deletedAt: null, status: 'active' }, ...(this.keyset(q.cursor, 'artistId') as Prisma.ArtistFollowWhereInput) },
+      where: {
+        userId,
+        artist: { deletedAt: null, status: 'active' },
+        ...(this.keyset(q.cursor, 'artistId') as Prisma.ArtistFollowWhereInput),
+      },
       orderBy: [{ createdAt: 'desc' }, { artistId: 'desc' }],
       take: q.limit + 1,
       include: { artist: { select: ARTIST_SELECT } },
     });
     const page = pageOf(rows, q.limit, (r) => ({ t: r.createdAt, id: r.artistId }));
-    return { items: page.rows.map((r) => this.catalog.toArtist(r.artist)), nextCursor: page.nextCursor };
+    return {
+      items: page.rows.map((r) => this.catalog.toArtist(r.artist)),
+      nextCursor: page.nextCursor,
+    };
   }
 
   async containsArtists(userId: string, ids: string[]): Promise<Record<string, boolean>> {
-    const rows = await this.prisma.artistFollow.findMany({ where: { userId, artistId: { in: ids } }, select: { artistId: true } });
+    const rows = await this.prisma.artistFollow.findMany({
+      where: { userId, artistId: { in: ids } },
+      select: { artistId: true },
+    });
     const set = new Set(rows.map((r) => r.artistId));
     return Object.fromEntries(ids.map((id) => [id, set.has(id)]));
   }
@@ -145,28 +201,36 @@ export class LibraryService {
           deletedAt: null,
           OR: [
             { visibility: { in: ['public', 'unlisted'] }, kind: 'user' },
-            { kind: 'editorial', editorialStatus: 'published', OR: [{ publishAt: null }, { publishAt: { lte: now() } }] },
+            {
+              kind: 'editorial',
+              editorialStatus: 'published',
+              OR: [{ publishAt: null }, { publishAt: { lte: now() } }],
+            },
             { kind: 'system', ownerUserId: userId },
           ],
         },
         select: { id: true, ownerUserId: true, kind: true },
       });
       if (!p) throw Errors.notFound('Pleylist topilmadi');
-      if (p.kind === 'user' && p.ownerUserId === userId) throw Errors.badRequest('PLAYLIST_OWN', 'O\'z pleylistingizga obuna bo\'lib bo\'lmaydi');
+      if (p.kind === 'user' && p.ownerUserId === userId)
+        throw Errors.badRequest('PLAYLIST_OWN', "O'z pleylistingizga obuna bo'lib bo'lmaydi");
     }
     const count = await this.toggle('playlist', userId, playlistId, follow);
     return { active: follow, count };
   }
 
   async counts(userId: string): Promise<LibrarySummary['counts']> {
-    const [likedTracks, savedAlbums, followedArtists, followedPlaylists, playlists, downloads] = await Promise.all([
-      this.prisma.trackLike.count({ where: { userId, track: visibleTrack(false) } }),
-      this.prisma.albumLike.count({ where: { userId, album: visibleAlbum(false) } }),
-      this.prisma.artistFollow.count({ where: { userId, artist: { deletedAt: null } } }),
-      this.prisma.playlistLike.count({ where: { userId, playlist: { deletedAt: null } } }),
-      this.prisma.playlist.count({ where: { ownerUserId: userId, deletedAt: null, kind: 'user' } }),
-      this.prisma.download.count({ where: { userId, status: 'active' } }),
-    ]);
+    const [likedTracks, savedAlbums, followedArtists, followedPlaylists, playlists, downloads] =
+      await Promise.all([
+        this.prisma.trackLike.count({ where: { userId, track: visibleTrack(false) } }),
+        this.prisma.albumLike.count({ where: { userId, album: visibleAlbum(false) } }),
+        this.prisma.artistFollow.count({ where: { userId, artist: { deletedAt: null } } }),
+        this.prisma.playlistLike.count({ where: { userId, playlist: { deletedAt: null } } }),
+        this.prisma.playlist.count({
+          where: { ownerUserId: userId, deletedAt: null, kind: 'user' },
+        }),
+        this.prisma.download.count({ where: { userId, status: 'active' } }),
+      ]);
     return { likedTracks, savedAlbums, followedArtists, followedPlaylists, playlists, downloads };
   }
 }

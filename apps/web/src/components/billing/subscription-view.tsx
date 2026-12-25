@@ -1,6 +1,13 @@
 'use client';
 
-import { CHECKOUT_PROVIDERS, type BillingMe, type CheckoutProvider, type PaymentMethodView, type SubscriptionMemberView, type SubscriptionView } from '@zornavo/shared';
+import {
+  CHECKOUT_PROVIDERS,
+  type BillingMe,
+  type CheckoutProvider,
+  type PaymentMethodView,
+  type SubscriptionMemberView,
+  type SubscriptionView,
+} from '@zornavo/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, CreditCard, Crown, Plus, Receipt, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -24,13 +31,21 @@ export function SubscriptionPageView() {
   usePageChrome(t('title'));
   const authStatus = useAuth((s) => s.status);
   const openLogin = useUi((s) => s.openLogin);
-  const me = useQuery({ queryKey: ME_KEY, queryFn: () => billingApi().me(), enabled: authStatus === 'authenticated' });
+  const me = useQuery({
+    queryKey: ME_KEY,
+    queryFn: () => billingApi().me(),
+    enabled: authStatus === 'authenticated',
+  });
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-2 md:px-6 lg:px-8">
       <h1 className="mb-6 text-3xl font-extrabold tracking-tight md:text-4xl">{t('title')}</h1>
       {authStatus === 'anonymous' ? (
-        <EmptyState icon={Crown} title={tc('loginRequired')} action={{ label: tc('login'), onClick: () => openLogin('generic') }} />
+        <EmptyState
+          icon={Crown}
+          title={tc('loginRequired')}
+          action={{ label: tc('login'), onClick: () => openLogin('generic') }}
+        />
       ) : me.isError ? (
         <ErrorState onRetry={() => void me.refetch()} />
       ) : !me.data ? (
@@ -51,7 +66,10 @@ function Content({ me }: { me: BillingMe }) {
   return (
     <div className="space-y-4">
       {me.allFreeMode && (
-        <p role="status" className="rounded-2xl border border-accent/30 bg-accent/10 px-5 py-4 text-sm font-medium text-accent">
+        <p
+          role="status"
+          className="rounded-2xl border border-accent/30 bg-accent/10 px-5 py-4 text-sm font-medium text-accent"
+        >
           {t('freeModeNote')}
         </p>
       )}
@@ -104,18 +122,29 @@ function PlanCard({ sub, allFreeMode }: { sub: SubscriptionView; allFreeMode: bo
   const owner = sub.role === 'owner';
   const canChange = owner && !allFreeMode && (sub.status === 'active' || sub.status === 'trialing');
 
-  const cancel = useSubMutation(() => billingApi().cancel(), () => toast({ message: t('canceled') }));
+  const cancel = useSubMutation(
+    () => billingApi().cancel(),
+    () => toast({ message: t('canceled') }),
+  );
   const resume = useSubMutation(() => billingApi().resume());
   const undo = useSubMutation(() => billingApi().cancelPendingChange());
   const leave = useSubMutation(() => billingApi().leave());
   const renew = useSubMutation(
     () => billingApi().renew(provider),
     (r) => {
-      if (r.kind === 'redirect' && isSafeRedirect(r.redirectUrl)) window.location.assign(r.redirectUrl);
+      if (r.kind === 'redirect' && isSafeRedirect(r.redirectUrl))
+        window.location.assign(r.redirectUrl);
     },
   );
 
-  const tone = sub.status === 'active' ? 'green' : sub.status === 'trialing' ? 'gold' : sub.status === 'past_due' ? 'red' : 'muted';
+  const tone =
+    sub.status === 'active'
+      ? 'green'
+      : sub.status === 'trialing'
+        ? 'gold'
+        : sub.status === 'past_due'
+          ? 'red'
+          : 'muted';
   const end = sub.status === 'trialing' ? sub.trialEndsAt : sub.currentPeriodEnd;
   const line =
     sub.status === 'past_due' && sub.graceUntil
@@ -144,13 +173,28 @@ function PlanCard({ sub, allFreeMode }: { sub: SubscriptionView; allFreeMode: bo
                 {sub.price.period === 'year' ? tc('perYear') : tc('perMonth')}
               </p>
             )}
-            {!owner && <p className="mt-1 text-sm text-fg-2">{t('memberOf', { plan: planName(sub.plan.code) })}</p>}
+            {!owner && (
+              <p className="mt-1 text-sm text-fg-2">
+                {t('memberOf', { plan: planName(sub.plan.code) })}
+              </p>
+            )}
             {owner && <p className="mt-3 text-[15px]">{line}</p>}
-            {owner && <p className="mt-1 text-sm text-fg-3">{sub.autoRenew ? t('autoRenewOn') : t('autoRenewOff')}</p>}
+            {owner && (
+              <p className="mt-1 text-sm text-fg-3">
+                {sub.autoRenew ? t('autoRenewOn') : t('autoRenewOff')}
+              </p>
+            )}
             {sub.pendingChange && (
               <p className="mt-3 text-sm text-accent">
-                {t('pendingChange', { date: date(sub.pendingChange.effectiveAt), plan: planName(sub.pendingChange.planCode) })}{' '}
-                <button type="button" className="font-semibold underline underline-offset-2" onClick={() => undo.mutate()}>
+                {t('pendingChange', {
+                  date: date(sub.pendingChange.effectiveAt),
+                  plan: planName(sub.pendingChange.planCode),
+                })}{' '}
+                <button
+                  type="button"
+                  className="font-semibold underline underline-offset-2"
+                  onClick={() => undo.mutate()}
+                >
                   {t('undoChange')}
                 </button>
               </p>
@@ -159,28 +203,31 @@ function PlanCard({ sub, allFreeMode }: { sub: SubscriptionView; allFreeMode: bo
         </div>
       </div>
 
-      {owner && !allFreeMode && (sub.status === 'past_due' || !sub.autoRenew) && !sub.cancelAtPeriodEnd && (
-        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl bg-white/[0.03] p-3">
-          <label htmlFor="renew-provider" className="sr-only">
-            {t('renewNow')}
-          </label>
-          <select
-            id="renew-provider"
-            value={provider}
-            onChange={(e) => setProvider(e.target.value as CheckoutProvider)}
-            className="h-10 rounded-full border border-white/10 bg-bg px-4 text-sm"
-          >
-            {(['payme', 'click', 'uzum', 'card'] as const).map((p) => (
-              <option key={p} value={p}>
-                {tp(p)}
-              </option>
-            ))}
-          </select>
-          <Button size="sm" onClick={() => renew.mutate()} loading={renew.isPending}>
-            {t('renewNow')}
-          </Button>
-        </div>
-      )}
+      {owner &&
+        !allFreeMode &&
+        (sub.status === 'past_due' || !sub.autoRenew) &&
+        !sub.cancelAtPeriodEnd && (
+          <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl bg-white/[0.03] p-3">
+            <label htmlFor="renew-provider" className="sr-only">
+              {t('renewNow')}
+            </label>
+            <select
+              id="renew-provider"
+              value={provider}
+              onChange={(e) => setProvider(e.target.value as CheckoutProvider)}
+              className="h-10 rounded-full border border-white/10 bg-bg px-4 text-sm"
+            >
+              {(['payme', 'click', 'uzum', 'card'] as const).map((p) => (
+                <option key={p} value={p}>
+                  {tp(p)}
+                </option>
+              ))}
+            </select>
+            <Button size="sm" onClick={() => renew.mutate()} loading={renew.isPending}>
+              {t('renewNow')}
+            </Button>
+          </div>
+        )}
 
       <div className="mt-6 flex flex-wrap gap-3 border-t border-white/[0.06] pt-5">
         {canChange && (
@@ -195,18 +242,30 @@ function PlanCard({ sub, allFreeMode }: { sub: SubscriptionView; allFreeMode: bo
             </Button>
           ) : (
             sub.status !== 'past_due' && (
-              <Button size="sm" variant="ghost" onClick={() => window.confirm(t('cancelConfirm')) && cancel.mutate()} loading={cancel.isPending}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => window.confirm(t('cancelConfirm')) && cancel.mutate()}
+                loading={cancel.isPending}
+              >
                 {t('cancel')}
               </Button>
             )
           ))}
         {!owner && (
-          <Button size="sm" variant="ghost" onClick={() => window.confirm(t('leaveConfirm')) && leave.mutate()} loading={leave.isPending}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => window.confirm(t('leaveConfirm')) && leave.mutate()}
+            loading={leave.isPending}
+          >
             {t('leave')}
           </Button>
         )}
       </div>
-      {canChange && <PlanChangeDialog open={changing} onClose={() => setChanging(false)} sub={sub} />}
+      {canChange && (
+        <PlanChangeDialog open={changing} onClose={() => setChanging(false)} sub={sub} />
+      )}
     </Card>
   );
 }
@@ -273,7 +332,12 @@ function Members({ sub }: { sub: SubscriptionView }) {
                 className="h-full min-w-0 flex-1 bg-transparent px-2 text-[15px] focus:outline-none"
               />
             </div>
-            <Button type="submit" variant="outline" loading={invite.isPending} disabled={phone !== '' && phone.replace(/\D/g, '').length !== 9}>
+            <Button
+              type="submit"
+              variant="outline"
+              loading={invite.isPending}
+              disabled={phone !== '' && phone.replace(/\D/g, '').length !== 9}
+            >
               <UserPlus className="size-4" aria-hidden />
               {t('inviteCreate')}
             </Button>
@@ -282,11 +346,21 @@ function Members({ sub }: { sub: SubscriptionView }) {
             <div role="status" className="mt-4">
               <p className="text-sm text-fg-2">{t('inviteLink', { date: date(link.expiresAt) })}</p>
               <div className="mt-2 flex items-center gap-2">
-                <input readOnly value={link.url} aria-label={t('invite')} className="h-10 min-w-0 flex-1 rounded-lg border border-white/10 bg-bg px-3 text-sm text-fg-2" onFocus={(e) => e.currentTarget.select()} />
+                <input
+                  readOnly
+                  value={link.url}
+                  aria-label={t('invite')}
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-white/10 bg-bg px-3 text-sm text-fg-2"
+                  onFocus={(e) => e.currentTarget.select()}
+                />
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={() => void navigator.clipboard?.writeText(link.url).then(() => toast({ message: tc('copied') }))}
+                  onClick={() =>
+                    void navigator.clipboard
+                      ?.writeText(link.url)
+                      .then(() => toast({ message: tc('copied') }))
+                  }
                 >
                   <Copy className="size-4" aria-hidden />
                   {tc('copy')}
@@ -307,18 +381,30 @@ function MemberRow({ m, onRemove }: { m: SubscriptionMemberView; onRemove(): voi
   return (
     <li className="flex items-center justify-between gap-3 py-3">
       <div className="flex min-w-0 items-center gap-3">
-        <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-fg-2">
+        <span
+          aria-hidden
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-fg-2"
+        >
           <Users className="size-5" />
         </span>
         <div className="min-w-0">
           <p className="truncate font-medium">{label}</p>
           <p className="text-xs text-fg-3">
-            {m.role === 'owner' ? t('owner') : m.status === 'invited' ? `${t('invited')} · ${date(m.inviteExpiresAt)}` : date(m.joinedAt)}
+            {m.role === 'owner'
+              ? t('owner')
+              : m.status === 'invited'
+                ? `${t('invited')} · ${date(m.inviteExpiresAt)}`
+                : date(m.joinedAt)}
           </p>
         </div>
       </div>
       {m.role !== 'owner' && (
-        <Button size="sm" variant="ghost" onClick={onRemove} aria-label={`${t('remove')}: ${label}`}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={onRemove}
+          aria-label={`${t('remove')}: ${label}`}
+        >
           {t('remove')}
         </Button>
       )}
@@ -331,7 +417,10 @@ function PaymentMethods({ me }: { me: BillingMe }) {
   const tp = useTranslations('billing.providers');
   const qc = useQueryClient();
   const errorText = useErrorText();
-  const providerLabel = (c: PaymentMethodView) => ((CHECKOUT_PROVIDERS as readonly string[]).includes(c.provider) ? tp(c.provider as CheckoutProvider) : c.provider);
+  const providerLabel = (c: PaymentMethodView) =>
+    (CHECKOUT_PROVIDERS as readonly string[]).includes(c.provider)
+      ? tp(c.provider as CheckoutProvider)
+      : c.provider;
   const add = useMutation({
     mutationFn: () => billingApi().startCardBind(me.paymentMethods.length === 0),
     onSuccess: (r) => {
@@ -364,27 +453,44 @@ function PaymentMethods({ me }: { me: BillingMe }) {
           {me.paymentMethods.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="flex items-center gap-3">
-                <span aria-hidden className="inline-flex h-9 w-12 items-center justify-center rounded-md bg-white/[0.06] text-fg-2">
+                <span
+                  aria-hidden
+                  className="inline-flex h-9 w-12 items-center justify-center rounded-md bg-white/[0.06] text-fg-2"
+                >
                   <CreditCard className="size-5" />
                 </span>
                 <div>
                   <p className="font-medium">
-                    <span className="uppercase">{c.brand ?? providerLabel(c)}</span> •••• {c.last4 ?? '••••'}
+                    <span className="uppercase">{c.brand ?? providerLabel(c)}</span> ••••{' '}
+                    {c.last4 ?? '••••'}
                   </p>
                   <p className="text-xs text-fg-3">
                     {providerLabel(c)}
-                    {c.expMonth && c.expYear ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}` : ''}
+                    {c.expMonth && c.expYear
+                      ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}`
+                      : ''}
                   </p>
                 </div>
                 {c.isDefault && <StatusPill tone="gold">{t('cardDefault')}</StatusPill>}
               </div>
               <div className="flex gap-1">
                 {!c.isDefault && (
-                  <Button size="sm" variant="ghost" onClick={() => action.mutate({ id: c.id, kind: 'default' })}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => action.mutate({ id: c.id, kind: 'default' })}
+                  >
                     {t('makeDefault')}
                   </Button>
                 )}
-                <Button size="sm" variant="ghost" onClick={() => window.confirm(t('removeCardConfirm')) && action.mutate({ id: c.id, kind: 'remove' })}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    window.confirm(t('removeCardConfirm')) &&
+                    action.mutate({ id: c.id, kind: 'remove' })
+                  }
+                >
                   {t('removeCard')}
                 </Button>
               </div>
@@ -426,15 +532,34 @@ function History() {
               <div className="min-w-0">
                 <p className="font-medium">{tc('sum', { amount: money(p.amountMinor) })}</p>
                 <p className="text-xs text-fg-3">
-                  {date(p.paidAt ?? p.createdAt)} · {p.provider === 'card' || p.provider === 'payme' || p.provider === 'click' || p.provider === 'uzum' ? tp(p.provider) : p.provider}
+                  {date(p.paidAt ?? p.createdAt)} ·{' '}
+                  {p.provider === 'card' ||
+                  p.provider === 'payme' ||
+                  p.provider === 'click' ||
+                  p.provider === 'uzum'
+                    ? tp(p.provider)
+                    : p.provider}
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <StatusPill tone={p.status === 'succeeded' ? 'green' : p.status === 'failed' || p.status === 'canceled' ? 'red' : 'muted'}>
+                <StatusPill
+                  tone={
+                    p.status === 'succeeded'
+                      ? 'green'
+                      : p.status === 'failed' || p.status === 'canceled'
+                        ? 'red'
+                        : 'muted'
+                  }
+                >
                   {t(`paymentStatus.${p.status}`)}
                 </StatusPill>
                 {p.receiptUrl && /^https:\/\//.test(p.receiptUrl) && (
-                  <a href={p.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-fg-2 hover:text-fg">
+                  <a
+                    href={p.receiptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-fg-2 hover:text-fg"
+                  >
                     <Receipt className="size-4" aria-hidden />
                     {t('receipt')}
                   </a>
@@ -445,7 +570,13 @@ function History() {
         </ul>
       )}
       {q.hasNextPage && (
-        <Button size="sm" variant="ghost" className="mt-3" onClick={() => void q.fetchNextPage()} loading={q.isFetchingNextPage}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mt-3"
+          onClick={() => void q.fetchNextPage()}
+          loading={q.isFetchingNextPage}
+        >
           {t('loadMore')}
         </Button>
       )}

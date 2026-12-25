@@ -12,24 +12,45 @@ const counter = () => ({ inc: jest.fn() });
 
 function makeRunner(processors: QueueProcessor[]) {
   const queues = { add: jest.fn().mockResolvedValue('x') };
-  const metrics = { jobs: counter(), deadLetters: counter(), jobDuration: { startTimer: jest.fn(() => jest.fn()) } };
+  const metrics = {
+    jobs: counter(),
+    deadLetters: counter(),
+    jobDuration: { startTimer: jest.fn(() => jest.fn()) },
+  };
   let workDir = '';
   const config = { get: (k: string) => (k === 'WORK_DIR' ? workDir : undefined) };
-  const runner = new JobRunner(processors, {} as never, pino({ level: 'silent' }), queues as never, metrics as never, config as never);
+  const runner = new JobRunner(
+    processors,
+    {} as never,
+    pino({ level: 'silent' }),
+    queues as never,
+    metrics as never,
+    config as never,
+  );
   return { runner, queues, metrics, setWorkDir: (d: string) => (workDir = d) };
 }
 
-const job = (name: string, data: unknown, over: Record<string, unknown> = {}) => ({ id: 'j1', name, queueName: QUEUES.maintenance, data, attemptsMade: 0, opts: { attempts: 3 }, ...over });
+const job = (name: string, data: unknown, over: Record<string, unknown> = {}) => ({
+  id: 'j1',
+  name,
+  queueName: QUEUES.maintenance,
+  data,
+  attemptsMade: 0,
+  opts: { attempts: 3 },
+  ...over,
+});
 
 describe('JobRunner', () => {
   let dir: string;
   beforeAll(async () => (dir = await mkdtemp(join(tmpdir(), 'runner-'))));
   afterAll(() => rm(dir, { recursive: true, force: true }));
 
-  it('payload Zod bilan tekshiriladi — noto\'g\'ri payload qaytarib bo\'lmaydigan xato', async () => {
+  it("payload Zod bilan tekshiriladi — noto'g'ri payload qaytarib bo'lmaydigan xato", async () => {
     const handler = jest.fn();
     const { runner } = makeRunner([{ handlers: () => ({ [JOBS.retention]: handler }) }]);
-    await expect(runner.process(job(JOBS.retention, { dryRun: 'yes' }) as never)).rejects.toBeInstanceOf(PermanentJobError);
+    await expect(
+      runner.process(job(JOBS.retention, { dryRun: 'yes' }) as never),
+    ).rejects.toBeInstanceOf(PermanentJobError);
     expect(handler).not.toHaveBeenCalled();
     await expect(runner.process(job('no-such-job', {}) as never)).rejects.toThrow(/UNKNOWN_JOB/);
   });
@@ -48,10 +69,16 @@ describe('JobRunner', () => {
       },
     ]);
     setWorkDir(dir);
-    await expect(runner.process(job(JOBS.retention, { dryRun: true }) as never)).resolves.toEqual({ dryRun: true });
+    await expect(runner.process(job(JOBS.retention, { dryRun: true }) as never)).resolves.toEqual({
+      dryRun: true,
+    });
     expect(created.startsWith(dir)).toBe(true);
     expect(existsSync(created)).toBe(false);
-    expect(metrics.jobs.inc).toHaveBeenCalledWith({ queue: QUEUES.maintenance, job: JOBS.retention, status: 'completed' });
+    expect(metrics.jobs.inc).toHaveBeenCalledWith({
+      queue: QUEUES.maintenance,
+      job: JOBS.retention,
+      status: 'completed',
+    });
   });
 
   it('bir vazifaga ikki handler — xato', () => {
@@ -61,19 +88,34 @@ describe('JobRunner', () => {
 
   it('dead-letter: oraliq xato — qayta urinish, oxirgi urinish yoki PermanentJobError — DLQ', async () => {
     const { runner, queues, metrics } = makeRunner([]);
-    await runner.onFailed(job(JOBS.retention, {}, { attemptsMade: 1 }) as never, new Error('db down'));
+    await runner.onFailed(
+      job(JOBS.retention, {}, { attemptsMade: 1 }) as never,
+      new Error('db down'),
+    );
     expect(queues.add).not.toHaveBeenCalled();
     expect(metrics.jobs.inc).toHaveBeenCalledWith(expect.objectContaining({ status: 'retry' }));
 
-    await runner.onFailed(job(JOBS.retention, { dryRun: true }, { attemptsMade: 3 }) as never, new Error('db down'));
+    await runner.onFailed(
+      job(JOBS.retention, { dryRun: true }, { attemptsMade: 3 }) as never,
+      new Error('db down'),
+    );
     expect(queues.add).toHaveBeenCalledWith(
       JOBS.deadLetter,
-      expect.objectContaining({ queue: QUEUES.maintenance, jobName: JOBS.retention, data: { dryRun: true }, attemptsMade: 3, failedReason: 'db down' }),
+      expect.objectContaining({
+        queue: QUEUES.maintenance,
+        jobName: JOBS.retention,
+        data: { dryRun: true },
+        attemptsMade: 3,
+        failedReason: 'db down',
+      }),
       { jobId: `dlq-${QUEUES.maintenance}-j1-3` },
     );
 
     queues.add.mockClear();
-    await runner.onFailed(job(JOBS.retention, {}, { attemptsMade: 1 }) as never, new PermanentJobError('BAD', 'x'));
+    await runner.onFailed(
+      job(JOBS.retention, {}, { attemptsMade: 1 }) as never,
+      new PermanentJobError('BAD', 'x'),
+    );
     expect(queues.add).toHaveBeenCalledTimes(1);
     expect(metrics.deadLetters.inc).toHaveBeenCalledTimes(2);
   });

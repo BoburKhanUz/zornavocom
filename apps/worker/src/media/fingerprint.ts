@@ -41,7 +41,11 @@ function popcount(x: number): number {
  * Ikki barmoq izining o'xshashligi (0..1): ±maxOffset siljishlar ichida eng yaxshi moslik, 1 − bit xato ulushi.
  * Kamida 10 ta umumiy qiymat kerak (juda qisqa fayllar solishtirilmaydi).
  */
-export function compareFingerprints(a: Uint32Array, b: Uint32Array, maxOffset = 30): { score: number; offset: number } {
+export function compareFingerprints(
+  a: Uint32Array,
+  b: Uint32Array,
+  maxOffset = 30,
+): { score: number; offset: number } {
   let best = { score: 0, offset: 0 };
   for (let off = -maxOffset; off <= maxOffset; off++) {
     let bits = 0;
@@ -59,12 +63,21 @@ export function compareFingerprints(a: Uint32Array, b: Uint32Array, maxOffset = 
 }
 
 /** Chromaprint barmoq izi: `fpcalc` bo'lsa u, aks holda ffmpeg'ning chromaprint muxeri (bir xil algoritm). */
-export async function computeFingerprint(opts: { ffmpeg: string; fpcalc?: string }, file: string, timeoutMs: number): Promise<Fingerprint | null> {
+export async function computeFingerprint(
+  opts: { ffmpeg: string; fpcalc?: string },
+  file: string,
+  timeoutMs: number,
+): Promise<Fingerprint | null> {
   if (opts.fpcalc) {
     try {
-      const { stdout } = await run(opts.fpcalc, ['-raw', '-json', '-length', String(FINGERPRINT_SECONDS), file], { timeoutMs, maxStdoutBytes: 4 * 1024 * 1024 });
+      const { stdout } = await run(
+        opts.fpcalc,
+        ['-raw', '-json', '-length', String(FINGERPRINT_SECONDS), file],
+        { timeoutMs, maxStdoutBytes: 4 * 1024 * 1024 },
+      );
       const j = JSON.parse(stdout.toString('utf8')) as { fingerprint: number[] };
-      if (Array.isArray(j.fingerprint) && j.fingerprint.length) return encodeFingerprint(Uint32Array.from(j.fingerprint));
+      if (Array.isArray(j.fingerprint) && j.fingerprint.length)
+        return encodeFingerprint(Uint32Array.from(j.fingerprint));
     } catch (err) {
       if (!(err instanceof ExecError) || err.code !== null) throw err;
       // fpcalc o'rnatilmagan — ffmpeg'ga o'tamiz
@@ -72,7 +85,21 @@ export async function computeFingerprint(opts: { ffmpeg: string; fpcalc?: string
   }
   const { stdout } = await run(
     opts.ffmpeg,
-    ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(file), '-t', String(FINGERPRINT_SECONDS), '-vn', '-f', 'chromaprint', '-fp_format', 'raw', '-'],
+    [
+      '-hide_banner',
+      '-nostdin',
+      '-v',
+      'error',
+      ...safeInput(file),
+      '-t',
+      String(FINGERPRINT_SECONDS),
+      '-vn',
+      '-f',
+      'chromaprint',
+      '-fp_format',
+      'raw',
+      '-',
+    ],
     { timeoutMs, maxStdoutBytes: 4 * 1024 * 1024 },
   );
   if (stdout.length < 4) return null;

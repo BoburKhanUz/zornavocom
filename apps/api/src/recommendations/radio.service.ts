@@ -67,49 +67,111 @@ export class RadioService {
     if (input.seedType === 'track') {
       const [track] = await this.read.tracksByIds([input.seedId], viewer);
       if (!track) throw Errors.notFound('Trek topilmadi');
-      const row = await this.prisma.track.findUnique({ where: { id: input.seedId }, select: { genreId: true } });
-      session = { seedType: 'track', seedId: track.id, title: track.title, genreId: row?.genreId ?? null, artistIds: track.artists.map((a) => a.id) };
+      const row = await this.prisma.track.findUnique({
+        where: { id: input.seedId },
+        select: { genreId: true },
+      });
+      session = {
+        seedType: 'track',
+        seedId: track.id,
+        title: track.title,
+        genreId: row?.genreId ?? null,
+        artistIds: track.artists.map((a) => a.id),
+      };
       first = [track];
     } else if (input.seedType === 'album') {
       // Bepul "Albomdan to'lqin": albom treklarining ijrochilari, eng ko'p janri va qo'shnilari.
-      const album = await this.prisma.album.findFirst({ where: { AND: [{ id: input.seedId }, this.read.visibleAlbumWhere(viewer)] }, select: { id: true, title: true } });
+      const album = await this.prisma.album.findFirst({
+        where: { AND: [{ id: input.seedId }, this.read.visibleAlbumWhere(viewer)] },
+        select: { id: true, title: true },
+      });
       if (!album) throw Errors.notFound('Albom topilmadi', 'ALBUM_NOT_FOUND');
       const rows = await this.prisma.track.findMany({
-        where: { AND: [{ releaseTracks: { some: { albumId: album.id } } }, this.read.visibleTrackWhere(viewer)] },
+        where: {
+          AND: [
+            { releaseTracks: { some: { albumId: album.id } } },
+            this.read.visibleTrackWhere(viewer),
+          ],
+        },
         select: { id: true, genreId: true, artists: { select: { artistId: true, role: true } } },
         take: 50,
       });
       const count = new Map<string, number>();
       for (const r of rows) if (r.genreId) count.set(r.genreId, (count.get(r.genreId) ?? 0) + 1);
       const genreId = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-      const artistIds = [...new Set(rows.flatMap((r) => r.artists.filter((a) => a.role === 'primary').map((a) => a.artistId)))];
-      session = { seedType: 'album', seedId: album.id, title: album.title, genreId, artistIds, seedTrackIds: rows.slice(0, 5).map((r) => r.id) };
+      const artistIds = [
+        ...new Set(
+          rows.flatMap((r) => r.artists.filter((a) => a.role === 'primary').map((a) => a.artistId)),
+        ),
+      ];
+      session = {
+        seedType: 'album',
+        seedId: album.id,
+        title: album.title,
+        genreId,
+        artistIds,
+        seedTrackIds: rows.slice(0, 5).map((r) => r.id),
+      };
     } else {
-      const artist = await this.prisma.artist.findFirst({ where: { id: input.seedId, ...this.read.visibleArtistWhere() }, select: { id: true, name: true } });
+      const artist = await this.prisma.artist.findFirst({
+        where: { id: input.seedId, ...this.read.visibleArtistWhere() },
+        select: { id: true, name: true },
+      });
       if (!artist) throw Errors.notFound('Artist topilmadi');
       const g = await this.prisma.track.groupBy({
         by: ['genreId'],
-        where: { artists: { some: { artistId: artist.id } }, genreId: { not: null }, status: 'published' },
+        where: {
+          artists: { some: { artistId: artist.id } },
+          genreId: { not: null },
+          status: 'published',
+        },
         _count: true,
         orderBy: { _count: { genreId: 'desc' } },
         take: 1,
       });
-      session = { seedType: 'artist', seedId: artist.id, title: artist.name, genreId: g[0]?.genreId ?? null, artistIds: [artist.id] };
+      session = {
+        seedType: 'artist',
+        seedId: artist.id,
+        title: artist.name,
+        genreId: g[0]?.genreId ?? null,
+        artistIds: [artist.id],
+      };
     }
     const sid = randomUUID();
-    await this.redis.set(sessionKey(viewer.userId, sid), JSON.stringify(session), 'EX', SESSION_TTL_SEC);
-    if (first.length) await this.markSeen(viewer.userId, sid, first.map((t) => t.id));
+    await this.redis.set(
+      sessionKey(viewer.userId, sid),
+      JSON.stringify(session),
+      'EX',
+      SESSION_TTL_SEC,
+    );
+    if (first.length)
+      await this.markSeen(
+        viewer.userId,
+        sid,
+        first.map((t) => t.id),
+      );
     const rest = await this.generate(viewer, sid, session, input.limit - first.length);
-    return { sessionId: sid, seed: { type: session.seedType, id: session.seedId, title: session.title }, tracks: [...first, ...rest] };
+    return {
+      sessionId: sid,
+      seed: { type: session.seedType, id: session.seedId, title: session.title },
+      tracks: [...first, ...rest],
+    };
   }
 
   async next(sid: string, limit: number, viewer: Viewer & { userId: string }): Promise<RadioBatch> {
-    const raw = /^[0-9a-f-]{36}$/i.test(sid) ? await this.redis.get(sessionKey(viewer.userId, sid)) : null;
-    if (!raw) throw Errors.notFound('Radio sessiyasi topilmadi yoki muddati tugagan', 'RADIO_NOT_FOUND');
+    const raw = /^[0-9a-f-]{36}$/i.test(sid)
+      ? await this.redis.get(sessionKey(viewer.userId, sid))
+      : null;
+    if (!raw)
+      throw Errors.notFound('Radio sessiyasi topilmadi yoki muddati tugagan', 'RADIO_NOT_FOUND');
     const session = JSON.parse(raw) as RadioSession;
     await this.redis.expire(sessionKey(viewer.userId, sid), SESSION_TTL_SEC);
     const tracks = await this.generate(viewer, sid, session, limit);
-    return { sessionId: sid, seed: { type: session.seedType, id: session.seedId, title: session.title }, tracks };
+    return {
+      sessionId: sid,
+      seed: { type: session.seedType, id: session.seedId, title: session.title },
+      tracks,
+    };
   }
 
   private async markSeen(userId: string, sid: string, ids: string[]) {
@@ -125,31 +187,80 @@ export class RadioService {
   }
 
   /** Nomzod manbalari tartib bilan (har biri — ID'lar ro'yxati), dangasa hisoblanadi. */
-  private sources(session: RadioSession, recent: string[], seen: Set<string>): (() => Promise<string[]>)[] {
+  private sources(
+    session: RadioSession,
+    recent: string[],
+    seen: Set<string>,
+  ): (() => Promise<string[]>)[] {
     const nb = async (ids: string[]) => {
       const lists = await Promise.all(ids.map((id) => this.neighbours.trackNeighbours(id, 100)));
       const acc = new Map<string, number>();
-      lists.forEach((l, i) => l.forEach((n) => acc.set(n.id, (acc.get(n.id) ?? 0) + n.score / (i + 1))));
+      lists.forEach((l, i) =>
+        l.forEach((n) => acc.set(n.id, (acc.get(n.id) ?? 0) + n.score / (i + 1))),
+      );
       return shuffleWithin([...acc.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id));
     };
     const relatedArtists = async () => {
-      const lists = await Promise.all(session.artistIds.map((a) => this.neighbours.artistNeighbours(a, 10)));
+      const lists = await Promise.all(
+        session.artistIds.map((a) => this.neighbours.artistNeighbours(a, 10)),
+      );
       return lists.flat().map((n) => n.id);
     };
     const exclude = () => [...seen].slice(-1000);
     return [
-      () => nb(session.seedType === 'track' ? [session.seedId, ...recent.slice(0, 5)] : [...(session.seedTrackIds ?? []), ...recent.slice(0, 5)]),
-      async () => shuffleWithin(await this.popularity.popularTrackIds({ days: 90, limit: 60, artistIds: session.artistIds, excludeIds: exclude() })),
+      () =>
+        nb(
+          session.seedType === 'track'
+            ? [session.seedId, ...recent.slice(0, 5)]
+            : [...(session.seedTrackIds ?? []), ...recent.slice(0, 5)],
+        ),
+      async () =>
+        shuffleWithin(
+          await this.popularity.popularTrackIds({
+            days: 90,
+            limit: 60,
+            artistIds: session.artistIds,
+            excludeIds: exclude(),
+          }),
+        ),
       async () => {
         const related = await relatedArtists();
-        return related.length ? shuffleWithin(await this.popularity.popularTrackIds({ days: 90, limit: 80, artistIds: related, excludeIds: exclude() })) : [];
+        return related.length
+          ? shuffleWithin(
+              await this.popularity.popularTrackIds({
+                days: 90,
+                limit: 80,
+                artistIds: related,
+                excludeIds: exclude(),
+              }),
+            )
+          : [];
       },
-      async () => (session.genreId ? shuffleWithin(await this.popularity.popularTrackIds({ days: 28, limit: 100, genreId: session.genreId, excludeIds: exclude() })) : []),
-      async () => shuffleWithin(await this.popularity.popularTrackIds({ days: 28, limit: 100, excludeIds: exclude() })),
+      async () =>
+        session.genreId
+          ? shuffleWithin(
+              await this.popularity.popularTrackIds({
+                days: 28,
+                limit: 100,
+                genreId: session.genreId,
+                excludeIds: exclude(),
+              }),
+            )
+          : [],
+      async () =>
+        shuffleWithin(
+          await this.popularity.popularTrackIds({ days: 28, limit: 100, excludeIds: exclude() }),
+        ),
     ];
   }
 
-  private async generate(viewer: Viewer & { userId: string }, sid: string, session: RadioSession, limit: number, retried = false): Promise<TrackSummary[]> {
+  private async generate(
+    viewer: Viewer & { userId: string },
+    sid: string,
+    session: RadioSession,
+    limit: number,
+    retried = false,
+  ): Promise<TrackSummary[]> {
     if (limit <= 0) return [];
     const { radioMaxPerArtist } = await this.settings.get('recs_config');
     const seen = new Set(await this.redis.smembers(seenKey(viewer.userId, sid)));
@@ -173,17 +284,29 @@ export class RadioService {
         }
       }
     }
-    await this.markSeen(viewer.userId, sid, out.map((t) => t.id));
+    await this.markSeen(
+      viewer.userId,
+      sid,
+      out.map((t) => t.id),
+    );
     if (out.length < limit && !retried) {
       // Katalog tugadi: eski "ko'rilgan"larni tozalab qayta aylanamiz (oxirgi 50 tasi takrorlanmaydi).
       const keep = await this.redis.lrange(recentKey(viewer.userId, sid), 0, 49);
-      await this.redis.multi().del(seenKey(viewer.userId, sid)).sadd(seenKey(viewer.userId, sid), ...(keep.length ? keep : ['-'])).exec();
+      await this.redis
+        .multi()
+        .del(seenKey(viewer.userId, sid))
+        .sadd(seenKey(viewer.userId, sid), ...(keep.length ? keep : ['-']))
+        .exec();
       const more = await this.generate(viewer, sid, session, limit - out.length, true);
       out.push(...more);
     }
     if ((await this.redis.scard(seenKey(viewer.userId, sid))) > MAX_SEEN) {
       const keep = await this.redis.lrange(recentKey(viewer.userId, sid), 0, 49);
-      await this.redis.multi().del(seenKey(viewer.userId, sid)).sadd(seenKey(viewer.userId, sid), ...(keep.length ? keep : ['-'])).exec();
+      await this.redis
+        .multi()
+        .del(seenKey(viewer.userId, sid))
+        .sadd(seenKey(viewer.userId, sid), ...(keep.length ? keep : ['-']))
+        .exec();
     }
     return out;
   }

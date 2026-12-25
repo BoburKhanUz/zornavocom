@@ -11,7 +11,13 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/stores/toast';
 import { colors, radius } from '@/theme';
-import { appVersion, storeUrlFor, useAppUpdate, useClientConfig, usePublicSettings } from './clientConfig';
+import {
+  appVersion,
+  storeUrlFor,
+  useAppUpdate,
+  useClientConfig,
+  usePublicSettings,
+} from './clientConfig';
 
 async function openStore(url: string, failMessage: string) {
   try {
@@ -28,8 +34,20 @@ export function ForceUpdateScreen() {
   const gate = useClientConfig((s) => s.gate);
   const url = storeUrlFor(gate);
   return (
-    <View style={[StyleSheet.absoluteFill, styles.force, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} accessibilityViewIsModal testID="force-update">
-      <LinearGradient colors={[colors.accentGlow, 'transparent']} style={styles.glow} pointerEvents="none" />
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        styles.force,
+        { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
+      ]}
+      accessibilityViewIsModal
+      testID="force-update"
+    >
+      <LinearGradient
+        colors={[colors.accentGlow, 'transparent']}
+        style={styles.glow}
+        pointerEvents="none"
+      />
       <View style={styles.forceBody}>
         <View style={styles.badge}>
           <Icon name="arrow-up-circle" size={56} color={colors.accent} />
@@ -45,7 +63,9 @@ export function ForceUpdateScreen() {
         </Text>
       </View>
       <Button
-        title={Platform.OS === 'android' ? t('update.forceStoreAndroid') : t('update.forceStoreIos')}
+        title={
+          Platform.OS === 'android' ? t('update.forceStoreAndroid') : t('update.forceStoreIos')
+        }
         icon="open-outline"
         size="lg"
         fullWidth
@@ -63,18 +83,36 @@ export function SoftUpdateBanner({ belowBanner = false }: { belowBanner?: boolea
   const gate = useClientConfig((s) => s.gate);
   const dismiss = useClientConfig((s) => s.dismissUpdate);
   return (
-    <Animated.View entering={FadeInDown} exiting={FadeOutDown} style={[styles.soft, { marginTop: belowBanner ? 8 : insets.top + 8 }]} accessibilityRole="alert" testID="soft-update">
+    <Animated.View
+      entering={FadeInDown}
+      exiting={FadeOutDown}
+      style={[styles.soft, { marginTop: belowBanner ? 8 : insets.top + 8 }]}
+      accessibilityRole="alert"
+      testID="soft-update"
+    >
       <Icon name="sparkles" size={20} color={colors.accent} />
       <View style={styles.softText}>
         <Text variant="label" numberOfLines={1}>
           {t('update.softTitle')}
         </Text>
         <Text variant="caption" numberOfLines={2}>
-          {gate?.latest ? t('update.softBody', { version: gate.latest }) : t('update.softBodyNoVersion')}
+          {gate?.latest
+            ? t('update.softBody', { version: gate.latest })
+            : t('update.softBodyNoVersion')}
         </Text>
       </View>
-      <Button title={t('update.action')} size="sm" onPress={() => void openStore(storeUrlFor(gate), t('update.openFailed'))} />
-      <IconButton icon="close" label={t('update.later')} size={20} color={colors.textSecondary} onPress={dismiss} />
+      <Button
+        title={t('update.action')}
+        size="sm"
+        onPress={() => void openStore(storeUrlFor(gate), t('update.openFailed'))}
+      />
+      <IconButton
+        icon="close"
+        label={t('update.later')}
+        size={20}
+        color={colors.textSecondary}
+        onPress={dismiss}
+      />
     </Animated.View>
   );
 }
@@ -87,12 +125,22 @@ export function MaintenanceBanner({ onClose }: { onClose: () => void }) {
   const settings = usePublicSettings();
   const msg = maintenanceMessage(settings, i18n.language) ?? t('maintenance.fallback');
   return (
-    <View style={[styles.maint, { paddingTop: insets.top + 6 }]} accessibilityRole="alert" testID="maintenance-banner">
+    <View
+      style={[styles.maint, { paddingTop: insets.top + 6 }]}
+      accessibilityRole="alert"
+      testID="maintenance-banner"
+    >
       <Icon name="construct-outline" size={18} color={colors.onAccent} />
       <Text variant="caption" color={colors.onAccent} style={styles.maintText} numberOfLines={3}>
         {`${t('maintenance.title')}: ${msg}`}
       </Text>
-      <IconButton icon="close" label={tc('common.close')} size={18} color={colors.onAccent} onPress={onClose} />
+      <IconButton
+        icon="close"
+        label={tc('common.close')}
+        size={18}
+        color={colors.onAccent}
+        onPress={onClose}
+      />
     </View>
   );
 }
@@ -117,10 +165,31 @@ export function AppUpdateGate() {
 }
 
 const styles = StyleSheet.create({
-  force: { backgroundColor: colors.bg, paddingHorizontal: 24, justifyContent: 'space-between', zIndex: 100, elevation: 100 },
+  force: {
+    backgroundColor: colors.bg,
+    paddingHorizontal: 24,
+    justifyContent: 'space-between',
+    zIndex: 100,
+    elevation: 100,
+  },
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 320 },
-  forceBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, maxWidth: 480, alignSelf: 'center' },
-  badge: { width: 104, height: 104, borderRadius: 52, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  forceBody: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+    maxWidth: 480,
+    alignSelf: 'center',
+  },
+  badge: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
   center: { textAlign: 'center' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50, elevation: 50 },
   soft: {
@@ -135,6 +204,13 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   softText: { flex: 1, gap: 2 },
-  maint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: colors.warning },
+  maint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    backgroundColor: colors.warning,
+  },
   maintText: { flex: 1, fontFamily: 'Inter_600SemiBold' },
 });

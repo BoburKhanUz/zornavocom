@@ -5,7 +5,17 @@ import { translitMessages } from '@zornavo/shared';
 import { commonEn, commonRu, commonUz } from '../i18n/common';
 import { I18nProvider } from '../i18n/provider';
 import { DateInput, DateTimeInput } from '../components/date-input';
-import { addDaysIso, displayToIsoDate, isoDateToDisplay, maskDateTyping, monthGrid, normalizeTime, todayIn, zonedParts, zonedToIso } from './datetime';
+import {
+  addDaysIso,
+  displayToIsoDate,
+  isoDateToDisplay,
+  maskDateTyping,
+  monthGrid,
+  normalizeTime,
+  todayIn,
+  zonedParts,
+  zonedToIso,
+} from './datetime';
 
 describe('platforma vaqti (Asia/Tashkent) — brauzer mintaqasidan mustaqil', () => {
   it('kiritilgan 19:00 Toshkent → 14:00Z va qaytib 19:00 (00:00 emas)', () => {
@@ -41,15 +51,32 @@ describe('platforma vaqti (Asia/Tashkent) — brauzer mintaqasidan mustaqil', ()
 });
 
 describe('DateInput / DateTimeInput (SSR)', () => {
-  const dicts = { 'uz-Latn': commonUz, 'uz-Cyrl': translitMessages(commonUz), ru: commonRu, en: commonEn } as never;
-  const render = (el: ReturnType<typeof createElement>, locale: 'uz-Latn' | 'en' = 'uz-Latn') => renderToStaticMarkup(createElement(I18nProvider, { initialLocale: locale, dictionaries: dicts, children: el }));
+  const dicts = {
+    'uz-Latn': commonUz,
+    'uz-Cyrl': translitMessages(commonUz),
+    ru: commonRu,
+    en: commonEn,
+  } as never;
+  const render = (el: ReturnType<typeof createElement>, locale: 'uz-Latn' | 'en' = 'uz-Latn') =>
+    renderToStaticMarkup(
+      createElement(I18nProvider, { initialLocale: locale, dictionaries: dicts, children: el }),
+    );
   it("brauzer formatisiz: dd.MM.yyyy va 24 soat, 'Toshkent vaqti' yorlig'i; type=date/datetime-local yo'q", () => {
-    const html = render(createElement(DateTimeInput, { value: '2026-12-24T14:00:00.000Z', onChange: () => undefined, 'aria-label': 'Boshlanish' }));
+    const html = render(
+      createElement(DateTimeInput, {
+        value: '2026-12-24T14:00:00.000Z',
+        onChange: () => undefined,
+        'aria-label': 'Boshlanish',
+      }),
+    );
     expect(html).toContain('value="24.12.2026"');
     expect(html).toContain('value="19:00"');
     expect(html).toContain('Toshkent vaqti');
     expect(html).not.toMatch(/type="(date|datetime-local|time)"/);
-    const en = render(createElement(DateInput, { value: '2026-03-07', onChange: () => undefined }), 'en');
+    const en = render(
+      createElement(DateInput, { value: '2026-03-07', onChange: () => undefined }),
+      'en',
+    );
     expect(en).toContain('value="07.03.2026"');
     expect(en).toContain('placeholder="dd.mm.yyyy"');
   });

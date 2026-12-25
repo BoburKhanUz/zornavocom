@@ -20,16 +20,42 @@ function Movement({ rank, previousRank }: { rank: number; previousRank: number |
   const { t } = useTranslation('listener');
   if (previousRank === null)
     return (
-      <Text variant="overline" color={colors.accent} accessibilityLabel={t('charts.new')} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.newBadge}>
+      <Text
+        variant="overline"
+        color={colors.accent}
+        accessibilityLabel={t('charts.new')}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={styles.newBadge}
+      >
         {t('charts.new')}
       </Text>
     );
   const d = previousRank - rank;
-  if (d === 0) return <Icon name="remove" size={14} color={colors.textMuted} accessibilityLabel={t('charts.same')} />;
+  if (d === 0)
+    return (
+      <Icon
+        name="remove"
+        size={14}
+        color={colors.textMuted}
+        accessibilityLabel={t('charts.same')}
+      />
+    );
   return d > 0 ? (
-    <Icon name="caret-up" size={14} color={colors.success} accessibilityLabel={t('charts.up', { count: d })} />
+    <Icon
+      name="caret-up"
+      size={14}
+      color={colors.success}
+      accessibilityLabel={t('charts.up', { count: d })}
+    />
   ) : (
-    <Icon name="caret-down" size={14} color={colors.error} accessibilityLabel={t('charts.down', { count: -d })} />
+    <Icon
+      name="caret-down"
+      size={14}
+      color={colors.error}
+      accessibilityLabel={t('charts.down', { count: -d })}
+    />
   );
 }
 
@@ -43,7 +69,8 @@ export default function ChartsScreen() {
   const items = q.data?.items ?? [];
   const visible = useVisibleTracks(items.map((i) => i.track));
   const rows = items.filter((i) => visible.some((v) => v.id === i.track.id));
-  const play = (i: number) => void playTracks(visible, i, { source: t('charts.title'), playSource: 'chart' });
+  const play = (i: number) =>
+    void playTracks(visible, i, { source: t('charts.title'), playSource: 'chart' });
 
   if (!enabled)
     return (
@@ -57,11 +84,29 @@ export default function ChartsScreen() {
       title={t('charts.title')}
       refreshing={q.isRefetching}
       onRefresh={() => void q.refetch()}
-      right={visible.length > 0 ? <IconButton icon="play-circle" size={36} color={colors.accent} label={tc('common.play')} onPress={() => play(0)} /> : undefined}
+      right={
+        visible.length > 0 ? (
+          <IconButton
+            icon="play-circle"
+            size={36}
+            color={colors.accent}
+            label={tc('common.play')}
+            onPress={() => play(0)}
+          />
+        ) : undefined
+      }
     >
       <View style={styles.tabs} accessibilityRole="tablist">
         {CHART_PERIODS.map((p) => (
-          <PressableScale key={p} hitSlop={{ top: 4, bottom: 4 }} style={[styles.tab, p === period && styles.tabActive]} onPress={() => setPeriod(p)} accessibilityRole="tab" accessibilityState={{ selected: p === period }} accessibilityLabel={t(`charts.${p}`)}>
+          <PressableScale
+            key={p}
+            hitSlop={{ top: 4, bottom: 4 }}
+            style={[styles.tab, p === period && styles.tabActive]}
+            onPress={() => setPeriod(p)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: p === period }}
+            accessibilityLabel={t(`charts.${p}`)}
+          >
             <Text variant="label" color={p === period ? colors.onAccent : colors.text}>
               {t(`charts.${p}`)}
             </Text>
@@ -70,7 +115,13 @@ export default function ChartsScreen() {
       </View>
       {q.data && rows.length > 0 ? (
         <Text variant="caption" style={styles.updated}>
-          {t('charts.updated', { date: formatDate(q.data.updatedAt, i18n.language, { month: 'short', year: false, time: true }) })}
+          {t('charts.updated', {
+            date: formatDate(q.data.updatedAt, i18n.language, {
+              month: 'short',
+              year: false,
+              time: true,
+            }),
+          })}
         </Text>
       ) : null}
       {q.isPending ? (
@@ -78,7 +129,11 @@ export default function ChartsScreen() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon="stats-chart-outline" title={t('charts.empty')} hint={t('charts.emptyHint')} />
+        <EmptyState
+          icon="stats-chart-outline"
+          title={t('charts.empty')}
+          hint={t('charts.emptyHint')}
+        />
       ) : (
         rows.map((r, i) => (
           <View key={`${r.rank}-${r.track.id}`} style={styles.row}>
@@ -100,7 +155,14 @@ export default function ChartsScreen() {
 
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  tab: { paddingHorizontal: 16, minHeight: 36, borderRadius: radius.full, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  tab: {
+    paddingHorizontal: 16,
+    minHeight: 36,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tabActive: { backgroundColor: colors.accent },
   updated: { paddingHorizontal: 16, paddingBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center' },

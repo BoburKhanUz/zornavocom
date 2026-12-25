@@ -28,7 +28,8 @@ import { client } from '@/api';
 import { ApiError, ERROR_CODES } from '@/api/errors';
 import { env } from '@/lib/env';
 
-export type StepUpInput = { method: 'password'; password: string } | { method: 'sms' | 'totp'; code: string };
+export type StepUpInput =
+  { method: 'password'; password: string } | { method: 'sms' | 'totp'; code: string };
 export interface PlaylistPatch {
   title?: string;
   description?: string | null;
@@ -84,7 +85,12 @@ async function putFile(uploadUrl: string, headers: Record<string, string>, file:
  * Yuklash jarayoni bilan PUT (XMLHttpRequest `upload.onprogress` — RN va web'da ishlaydi; `fetch` jarayonni bermaydi).
  * Mock rejimda (`mock://`) yuborilmaydi.
  */
-export function putFileWithProgress(uploadUrl: string, headers: Record<string, string>, file: LocalFile, onProgress: (fraction: number) => void): Promise<void> {
+export function putFileWithProgress(
+  uploadUrl: string,
+  headers: Record<string, string>,
+  file: LocalFile,
+  onProgress: (fraction: number) => void,
+): Promise<void> {
   if (uploadUrl.startsWith('mock://')) {
     onProgress(1);
     return Promise.resolve();
@@ -112,58 +118,131 @@ export function putFileWithProgress(uploadUrl: string, headers: Record<string, s
  * Rasm yuklash (`/media/uploads` → PUT → complete). Asosiy klient orqali, shuning uchun mock rejimda
  * mock server javob beradi.
  */
-export async function uploadImage(file: LocalFile, usage: 'avatar' | 'playlist_cover'): Promise<string> {
-  const ticket = await client.post('/media/uploads', { usage, contentType: file.type, sizeBytes: file.size, filename: file.name }, { auth: 'required', schema: uploadTicketSchema });
+export async function uploadImage(
+  file: LocalFile,
+  usage: 'avatar' | 'playlist_cover',
+): Promise<string> {
+  const ticket = await client.post(
+    '/media/uploads',
+    { usage, contentType: file.type, sizeBytes: file.size, filename: file.name },
+    { auth: 'required', schema: uploadTicketSchema },
+  );
   await putFile(ticket.uploadUrl, ticket.headers, file);
   // Mock rejimda lokal URI mock serverga beriladi (real API'ga yuborilmaydi).
-  await client.post(`/media/uploads/${enc(ticket.assetId)}/complete`, ticket.uploadUrl.startsWith('mock://') ? { mockUri: file.uri } : {}, { auth: 'required' });
+  await client.post(
+    `/media/uploads/${enc(ticket.assetId)}/complete`,
+    ticket.uploadUrl.startsWith('mock://') ? { mockUri: file.uri } : {},
+    { auth: 'required' },
+  );
   return ticket.assetId;
 }
 
 export const profileApi = {
   setAvatar: (assetId: string | null): Promise<UserMe> =>
-    assetId ? client.request('PUT', '/me/avatar', { body: { assetId }, auth: 'required', schema: userMeSchema }) : client.del('/me/avatar', { auth: 'required', schema: userMeSchema }),
+    assetId
+      ? client.request('PUT', '/me/avatar', {
+          body: { assetId },
+          auth: 'required',
+          schema: userMeSchema,
+        })
+      : client.del('/me/avatar', { auth: 'required', schema: userMeSchema }),
 };
 
 export const playlistEditApi = {
-  update: (id: string, patch: PlaylistPatch): Promise<ClientPlaylistSummary> => client.patch(`/playlists/${enc(id)}`, patch, { auth: 'required', schema: clientPlaylistSummarySchema }),
+  update: (id: string, patch: PlaylistPatch): Promise<ClientPlaylistSummary> =>
+    client.patch(`/playlists/${enc(id)}`, patch, {
+      auth: 'required',
+      schema: clientPlaylistSummarySchema,
+    }),
   setCover: (id: string, assetId: string | null): Promise<ClientPlaylistSummary> =>
     assetId
-      ? client.request('PUT', `/playlists/${enc(id)}/cover`, { body: { assetId }, auth: 'required', schema: clientPlaylistSummarySchema })
-      : client.del(`/playlists/${enc(id)}/cover`, { auth: 'required', schema: clientPlaylistSummarySchema }),
-  rotateShareLink: (id: string): Promise<ClientPlaylistSummary> => client.post(`/playlists/${enc(id)}/share-token`, {}, { auth: 'required', schema: clientPlaylistSummarySchema }),
+      ? client.request('PUT', `/playlists/${enc(id)}/cover`, {
+          body: { assetId },
+          auth: 'required',
+          schema: clientPlaylistSummarySchema,
+        })
+      : client.del(`/playlists/${enc(id)}/cover`, {
+          auth: 'required',
+          schema: clientPlaylistSummarySchema,
+        }),
+  rotateShareLink: (id: string): Promise<ClientPlaylistSummary> =>
+    client.post(
+      `/playlists/${enc(id)}/share-token`,
+      {},
+      { auth: 'required', schema: clientPlaylistSummarySchema },
+    ),
   remove: (id: string) => client.del(`/playlists/${enc(id)}`, { auth: 'required' }),
 };
 
 export function createHttpAccountApi(): MobileAccountApi {
   const auth = { auth: 'required' as const };
   return {
-    dataRequests: async () => (await client.get('/me/data-requests', { ...auth, schema: dataRequestListSchema })).items,
+    dataRequests: async () =>
+      (await client.get('/me/data-requests', { ...auth, schema: dataRequestListSchema })).items,
     requestExport: () => client.post('/me/data-export', {}, { ...auth, schema: dataRequestSchema }),
-    exportDownload: (id) => client.get(`/me/data-requests/${enc(id)}/download`, { ...auth, schema: dataExportDownloadSchema }),
-    deletionStatus: () => client.get('/me/account-deletion', { ...auth, schema: accountDeletionStatusSchema }),
-    requestDeletion: (reason) => client.post('/me/account-deletion', reason ? { reason } : {}, { ...auth, schema: dataRequestSchema }),
-    cancelDeletion: () => client.del('/me/account-deletion', { ...auth, schema: dataRequestSchema }),
+    exportDownload: (id) =>
+      client.get(`/me/data-requests/${enc(id)}/download`, {
+        ...auth,
+        schema: dataExportDownloadSchema,
+      }),
+    deletionStatus: () =>
+      client.get('/me/account-deletion', { ...auth, schema: accountDeletionStatusSchema }),
+    requestDeletion: (reason) =>
+      client.post('/me/account-deletion', reason ? { reason } : {}, {
+        ...auth,
+        schema: dataRequestSchema,
+      }),
+    cancelDeletion: () =>
+      client.del('/me/account-deletion', { ...auth, schema: dataRequestSchema }),
     stepUp: async (input) => {
       await client.post('/auth/step-up', input, auth);
     },
     sendStepUpSms: async () => {
       await client.post('/auth/step-up/sms', {}, auth);
     },
-    tickets: async () => (await client.get('/support/tickets?limit=50', { ...auth, schema: userSupportTicketListSchema })).items,
-    ticket: (id) => client.get(`/support/tickets/${enc(id)}`, { ...auth, schema: userSupportTicketDetailSchema }),
-    createTicket: (input) => client.post('/support/tickets', input, { ...auth, schema: userSupportTicketDetailSchema }),
-    replyTicket: (id, input) => client.post(`/support/tickets/${enc(id)}/messages`, input, { ...auth, schema: userSupportTicketDetailSchema }),
-    resolveTicket: (id) => client.post(`/support/tickets/${enc(id)}/resolve`, {}, { ...auth, schema: userSupportTicketDetailSchema }),
-    supportLimits: () => client.get(SUPPORT_ATTACHMENT_ENDPOINTS.limits, { ...auth, schema: supportAttachmentLimitsSchema }),
+    tickets: async () =>
+      (
+        await client.get('/support/tickets?limit=50', {
+          ...auth,
+          schema: userSupportTicketListSchema,
+        })
+      ).items,
+    ticket: (id) =>
+      client.get(`/support/tickets/${enc(id)}`, { ...auth, schema: userSupportTicketDetailSchema }),
+    createTicket: (input) =>
+      client.post('/support/tickets', input, { ...auth, schema: userSupportTicketDetailSchema }),
+    replyTicket: (id, input) =>
+      client.post(`/support/tickets/${enc(id)}/messages`, input, {
+        ...auth,
+        schema: userSupportTicketDetailSchema,
+      }),
+    resolveTicket: (id) =>
+      client.post(
+        `/support/tickets/${enc(id)}/resolve`,
+        {},
+        { ...auth, schema: userSupportTicketDetailSchema },
+      ),
+    supportLimits: () =>
+      client.get(SUPPORT_ATTACHMENT_ENDPOINTS.limits, {
+        ...auth,
+        schema: supportAttachmentLimitsSchema,
+      }),
     uploadAttachment: async (file, onProgress) => {
-      const ticket = await client.post('/support/attachments', { filename: file.name, contentType: file.type, sizeBytes: file.size }, { ...auth, schema: uploadTicketSchema });
+      const ticket = await client.post(
+        '/support/attachments',
+        { filename: file.name, contentType: file.type, sizeBytes: file.size },
+        { ...auth, schema: uploadTicketSchema },
+      );
       if (onProgress) await putFileWithProgress(ticket.uploadUrl, ticket.headers, file, onProgress);
       else await putFile(ticket.uploadUrl, ticket.headers, file);
       await client.post(`/media/uploads/${enc(ticket.assetId)}/complete`, {}, auth);
       return ticket.assetId;
     },
-    attachmentUrl: (tid, aid) => client.get(`/support/tickets/${enc(tid)}/attachments/${enc(aid)}`, { ...auth, schema: dataExportDownloadSchema }),
+    attachmentUrl: (tid, aid) =>
+      client.get(`/support/tickets/${enc(tid)}/attachments/${enc(aid)}`, {
+        ...auth,
+        schema: dataExportDownloadSchema,
+      }),
     report: (input) => client.post('/reports', input, { ...auth, schema: reportResultSchema }),
   };
 }
@@ -172,14 +251,18 @@ let instance: MobileAccountApi | null = null;
 export function accountApi(): MobileAccountApi {
   if (!instance) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = env.useMocks ? (require('./mock') as typeof import('./mock')).createMockAccountApi() : createHttpAccountApi();
+    instance = env.useMocks
+      ? (require('./mock') as typeof import('./mock')).createMockAccountApi()
+      : createHttpAccountApi();
   }
   return instance;
 }
 
 /** Faqat https havolalar (mock/dev'da localhost). */
 export function isSafeDownloadUrl(url: string): boolean {
-  return /^https:\/\//i.test(url) || (env.useMocks && /^http:\/\/(localhost|127\.0\.0\.1)/.test(url));
+  return (
+    /^https:\/\//i.test(url) || (env.useMocks && /^http:\/\/(localhost|127\.0\.0\.1)/.test(url))
+  );
 }
 
 export const accountKeys = {
@@ -191,8 +274,13 @@ export const accountKeys = {
 };
 
 /** Maxfiy havola (web sahifa: `/playlist/shared/:token`). */
-export const sharedPlaylistUrl = (base: string, token: string) => `${base.replace(/\/$/, '')}/playlist/shared/${encodeURIComponent(token)}`;
+export const sharedPlaylistUrl = (base: string, token: string) =>
+  `${base.replace(/\/$/, '')}/playlist/shared/${encodeURIComponent(token)}`;
 
 /** Shikoyat ekrani havolasi. */
-export const reportHref = (type: 'track' | 'album' | 'artist' | 'playlist' | 'user' | 'comment', id: string, title?: string) =>
+export const reportHref = (
+  type: 'track' | 'album' | 'artist' | 'playlist' | 'user' | 'comment',
+  id: string,
+  title?: string,
+) =>
   `/report?type=${type}&id=${encodeURIComponent(id)}${title ? `&title=${encodeURIComponent(title)}` : ''}`;

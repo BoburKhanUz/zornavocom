@@ -8,7 +8,10 @@ import { validateDeepLink } from '@/lib/deeplink';
  * - `external` — faqat https (admin kampaniyasi), tizim brauzerida;
  * - null — ilovada sahifasi yo'q (video, qo'llab-quvvatlash) — faqat o'qilgan qilinadi.
  */
-export type MobileAction = { kind: 'route'; path: string } | { kind: 'legal'; slug: string } | { kind: 'external'; url: string };
+export type MobileAction =
+  | { kind: 'route'; path: string }
+  | { kind: 'legal'; slug: string }
+  | { kind: 'external'; url: string };
 
 export function mobileAction(t: NotificationTarget | null): MobileAction | null {
   if (!t) return null;
@@ -37,9 +40,13 @@ export function mobileAction(t: NotificationTarget | null): MobileAction | null 
   }
 }
 
-export const notificationAction = (n: Parameters<typeof notificationTarget>[0]): MobileAction | null => {
+export const notificationAction = (
+  n: Parameters<typeof notificationTarget>[0],
+): MobileAction | null => {
   const t = notificationTarget(n);
   const a = mobileAction(t);
   // Izohga javob — trek ekranida izohlar yorlig'i ochiladi.
-  return a?.kind === 'route' && n.type === 'comment_reply' && t?.kind === 'track' ? { ...a, path: `${a.path}?comments=1` } : a;
+  return a?.kind === 'route' && n.type === 'comment_reply' && t?.kind === 'track'
+    ? { ...a, path: `${a.path}?comments=1` }
+    : a;
 };

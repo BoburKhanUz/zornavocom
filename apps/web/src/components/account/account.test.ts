@@ -33,7 +33,17 @@ describe('account HTTP klienti', () => {
   });
 
   it("o'chirish so'rovi: POST /me/account-deletion, CSRF bilan; STEP_UP_REQUIRED xato kodi va usullar saqlanadi", async () => {
-    responses.push(json({ statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x', details: { methods: ['password', 'sms'] } }, 403));
+    responses.push(
+      json(
+        {
+          statusCode: 403,
+          code: 'STEP_UP_REQUIRED',
+          message: 'x',
+          details: { methods: ['password', 'sms'] },
+        },
+        403,
+      ),
+    );
     const api = createHttpAccountApi('https://api.test');
     const err = await api.requestDeletion('sabab').catch((e: unknown) => e);
     expect(calls[0]!.url).toBe('https://api.test/me/account-deletion');
@@ -44,31 +54,60 @@ describe('account HTTP klienti', () => {
   });
 
   it('401 → /auth/refresh → qayta urinish', async () => {
-    responses.push(json({ statusCode: 401, code: 'UNAUTHORIZED', message: 'x' }, 401), json({ ok: true }), json({ items: [] }));
+    responses.push(
+      json({ statusCode: 401, code: 'UNAUTHORIZED', message: 'x' }, 401),
+      json({ ok: true }),
+      json({ items: [] }),
+    );
     const api = createHttpAccountApi('https://api.test');
     expect(await api.dataRequests()).toEqual([]);
-    expect(calls.map((c) => c.url)).toEqual(['https://api.test/me/data-requests', 'https://api.test/auth/refresh', 'https://api.test/me/data-requests']);
+    expect(calls.map((c) => c.url)).toEqual([
+      'https://api.test/me/data-requests',
+      'https://api.test/auth/refresh',
+      'https://api.test/me/data-requests',
+    ]);
   });
 
   it('murojaat yaratish: body kontraktga mos, javob sxema bilan tekshiriladi', async () => {
     const now = new Date().toISOString();
     responses.push(
-      json({ id: UUID, number: 7, subject: 'Salom dunyo', category: 'payment', status: 'open', createdAt: now, updatedAt: now, lastMessageAt: now, awaitingYou: false, messages: [] }),
+      json({
+        id: UUID,
+        number: 7,
+        subject: 'Salom dunyo',
+        category: 'payment',
+        status: 'open',
+        createdAt: now,
+        updatedAt: now,
+        lastMessageAt: now,
+        awaitingYou: false,
+        messages: [],
+      }),
     );
     const api = createHttpAccountApi('https://api.test');
-    const t = await api.createTicket({ subject: 'Salom dunyo', category: 'payment', body: 'Batafsil matn shu yerda', attachmentAssetIds: [] });
+    const t = await api.createTicket({
+      subject: 'Salom dunyo',
+      category: 'payment',
+      body: 'Batafsil matn shu yerda',
+      attachmentAssetIds: [],
+    });
     expect(t.number).toBe(7);
     expect(calls[0]!.url).toBe('https://api.test/support/tickets');
-    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({ category: 'payment', attachmentAssetIds: [] });
+    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({
+      category: 'payment',
+      attachmentAssetIds: [],
+    });
   });
 
   it("noto'g'ri javob — INVALID_RESPONSE", async () => {
     responses.push(json({ nope: true }));
     const api = createHttpAccountApi('https://api.test');
-    await expect(api.deletionStatus()).rejects.toMatchObject({ code: expect.stringMatching(/INVALID/i) });
+    await expect(api.deletionStatus()).rejects.toMatchObject({
+      code: expect.stringMatching(/INVALID/i),
+    });
   });
 
-  it("shikoyat: POST /reports", async () => {
+  it('shikoyat: POST /reports', async () => {
     responses.push(json({ reportId: UUID, created: true }));
     const api = createHttpAccountApi('https://api.test');
     await api.report({ targetType: 'track', targetId: UUID, reason: 'poor_quality' });
@@ -92,18 +131,29 @@ describe('account mock', () => {
     expect((await api.deletionStatus()).pending).toBeNull();
   });
 
-  it("murojaat: yaratish, javob (pending_staff), hal qilish", async () => {
+  it('murojaat: yaratish, javob (pending_staff), hal qilish', async () => {
     const api = createMockAccountApi(0);
-    const t = await api.createTicket({ subject: 'Ilova ochilmayapti', category: 'technical', body: 'Ilova ishga tushganda yopilib qoladi', attachmentAssetIds: [] });
+    const t = await api.createTicket({
+      subject: 'Ilova ochilmayapti',
+      category: 'technical',
+      body: 'Ilova ishga tushganda yopilib qoladi',
+      attachmentAssetIds: [],
+    });
     expect(t.status).toBe('open');
-    expect((await api.replyTicket(t.id, { body: "Qo'shimcha ma'lumot", attachmentAssetIds: [] })).status).toBe('pending_staff');
+    expect(
+      (await api.replyTicket(t.id, { body: "Qo'shimcha ma'lumot", attachmentAssetIds: [] })).status,
+    ).toBe('pending_staff');
     expect((await api.resolveTicket(t.id)).status).toBe('resolved');
   });
 
   it('shikoyat: takror yuborilsa created=false', async () => {
     const api = createMockAccountApi(0);
-    expect((await api.report({ targetType: 'album', targetId: UUID, reason: 'wrong_metadata' })).created).toBe(true);
-    expect((await api.report({ targetType: 'album', targetId: UUID, reason: 'wrong_metadata' })).created).toBe(false);
+    expect(
+      (await api.report({ targetType: 'album', targetId: UUID, reason: 'wrong_metadata' })).created,
+    ).toBe(true);
+    expect(
+      (await api.report({ targetType: 'album', targetId: UUID, reason: 'wrong_metadata' })).created,
+    ).toBe(false);
   });
 });
 
@@ -139,7 +189,9 @@ describe('rasm va fayl yordamchilari', () => {
     expect(isSafeDownloadUrl('https://s3.test/x?sig=1')).toBe(true);
     expect(isSafeDownloadUrl('javascript:alert(1)')).toBe(false);
     expect(isSafeDownloadUrl('http://evil.test/x')).toBe(false);
-    expect(sharedPlaylistUrl('https://zornavo.com', 'abc_DEF-123')).toBe('https://zornavo.com/playlist/shared/abc_DEF-123');
+    expect(sharedPlaylistUrl('https://zornavo.com', 'abc_DEF-123')).toBe(
+      'https://zornavo.com/playlist/shared/abc_DEF-123',
+    );
   });
 
   it('validateAttachment: PDF va rasmlar, 10 MB', () => {

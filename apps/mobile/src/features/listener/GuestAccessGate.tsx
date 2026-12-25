@@ -27,7 +27,11 @@ export function GuestAccessGate() {
   const status = useAuth((s) => s.status);
   const pathname = usePathname() ?? '/';
   const params = useGlobalSearchParams();
-  const decision = guestGateDecision({ closed: !guestAccessAllowed(settings, 'mobile'), status, pathname });
+  const decision = guestGateDecision({
+    closed: !guestAccessAllowed(settings, 'mobile'),
+    status,
+    pathname,
+  });
 
   useEffect(() => {
     const off = onLoginRequired(() => void refreshClientConfig(true));
@@ -38,7 +42,9 @@ export function GuestAccessGate() {
 
   useEffect(() => {
     if (decision !== 'redirect') return;
-    useGuestReturn.getState().remember(returnTargetOf(pathname, params as Record<string, string | string[] | undefined>));
+    useGuestReturn
+      .getState()
+      .remember(returnTargetOf(pathname, params as Record<string, string | string[] | undefined>));
     router.replace('/login');
     // params obyekti har renderda yangi — faqat yo'l va qaror o'zgarganda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,10 +53,23 @@ export function GuestAccessGate() {
   if (decision === 'allow') return null;
   // Yo'naltirish paytida katalog bir lahza ham ko'rinmasin.
   return (
-    <View style={[StyleSheet.absoluteFill, styles.cover]} testID="guest-gate" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View
+      style={[StyleSheet.absoluteFill, styles.cover]}
+      testID="guest-gate"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       <ActivityIndicator color={colors.accent} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({ cover: { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', zIndex: 90, elevation: 90 } });
+const styles = StyleSheet.create({
+  cover: {
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 90,
+    elevation: 90,
+  },
+});

@@ -140,7 +140,12 @@ export const TrackRow = memo(function TrackRow({
       )}
     >
       {showIndex && (
-        <div className={cn('relative h-8 w-8 items-center justify-center md:flex', rankOnMobile ? 'flex' : 'hidden')}>
+        <div
+          className={cn(
+            'relative h-8 w-8 items-center justify-center md:flex',
+            rankOnMobile ? 'flex' : 'hidden',
+          )}
+        >
           <span
             className={cn(
               'text-sm tabular-nums text-fg-2 group-hover:invisible group-focus-within:invisible',

@@ -20,11 +20,23 @@ export async function entityMetadata(kind: EntityKind, id: string): Promise<Meta
     }
     if (kind === 'album') {
       const a = await api.album(id);
-      return await og(path, `${a.title} — ${a.artists.map((x) => x.name).join(', ')}`, undefined, a.coverUrl, 'music.album');
+      return await og(
+        path,
+        `${a.title} — ${a.artists.map((x) => x.name).join(', ')}`,
+        undefined,
+        a.coverUrl,
+        'music.album',
+      );
     }
     if (kind === 'track') {
       const tr = await api.track(id);
-      return await og(path, `${tr.title} — ${tr.artists.map((x) => x.name).join(', ')}`, undefined, tr.coverUrl, 'music.song');
+      return await og(
+        path,
+        `${tr.title} — ${tr.artists.map((x) => x.name).join(', ')}`,
+        undefined,
+        tr.coverUrl,
+        'music.song',
+      );
     }
     if (kind === 'genre') {
       const g = await api.genre(id);
@@ -51,14 +63,21 @@ export async function entityMetadata(kind: EntityKind, id: string): Promise<Meta
   }
 }
 
-type OgType = 'website' | 'profile' | 'music.album' | 'music.song' | 'music.playlist' | 'video.other';
+type OgType =
+  'website' | 'profile' | 'music.album' | 'music.song' | 'music.playlist' | 'video.other';
 
 /** "Erta tinglash" sahifasi (artist muxlislarga ulashadigan havola): reliz nomi, artist va muqova — OG/Telegram preview. */
 export async function presaleMetadata(id: string, label: string): Promise<Metadata> {
   const path = `/presale/${encodeURIComponent(id)}`;
   try {
     const v = await presaleApi().view(id);
-    return await og(path, `${v.album.title} — ${v.artist.name} · ${label}`, undefined, v.album.coverUrl, 'music.album');
+    return await og(
+      path,
+      `${v.album.title} — ${v.artist.name} · ${label}`,
+      undefined,
+      v.album.coverUrl,
+      'music.album',
+    );
   } catch {
     return { title: label, alternates: await localeAlternates(path) };
   }
@@ -77,7 +96,13 @@ async function og(
     title,
     description,
     alternates,
-    openGraph: { type, url: alternates.canonical, title, description, images: img && !img.endsWith('.svg') ? [img] : undefined },
+    openGraph: {
+      type,
+      url: alternates.canonical,
+      title,
+      description,
+      images: img && !img.endsWith('.svg') ? [img] : undefined,
+    },
     twitter: { card: img ? 'summary_large_image' : 'summary', title, description },
   };
 }

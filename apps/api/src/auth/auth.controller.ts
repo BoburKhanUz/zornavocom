@@ -1,4 +1,14 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -50,7 +60,13 @@ import {
 } from '@zornavo/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { AllowMfaPending, CurrentUser, GuestAllowed, Public, StepUp } from '../common/decorators/auth.decorators';
+import {
+  AllowMfaPending,
+  CurrentUser,
+  GuestAllowed,
+  Public,
+  StepUp,
+} from '../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
@@ -74,7 +90,8 @@ const AUTH_THROTTLE = { default: { limit: 20, ttl: 60_000 } };
 const transportHeader = ApiHeader({
   name: 'X-Auth-Transport',
   required: false,
-  description: '`cookie` — web: tokenlar httpOnly cookie\'da (CSRF bilan). Bo\'lmasa — Bearer tokenlar javobda (mobil).',
+  description:
+    "`cookie` — web: tokenlar httpOnly cookie'da (CSRF bilan). Bo'lmasa — Bearer tokenlar javobda (mobil).",
 });
 
 @ApiTags('auth')
@@ -94,7 +111,10 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodBody(phoneOtpRequestSchema)
   @ApiZodResponse(otpRequestResultSchema)
-  async phoneRequest(@ZodBody(phoneOtpRequestSchema) body: PhoneOtpRequest, @Req() req: FastifyRequest) {
+  async phoneRequest(
+    @ZodBody(phoneOtpRequestSchema) body: PhoneOtpRequest,
+    @Req() req: FastifyRequest,
+  ) {
     const r = await this.auth.requestPhoneOtp(body.phone, body.captchaToken, req);
     return { sent: true as const, ...r };
   }
@@ -106,7 +126,11 @@ export class AuthController {
   @transportHeader
   @ApiZodBody(phoneOtpVerifySchema)
   @ApiZodResponse(authResultSchema)
-  phoneVerify(@ZodBody(phoneOtpVerifySchema) body: PhoneOtpVerify, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  phoneVerify(
+    @ZodBody(phoneOtpVerifySchema) body: PhoneOtpVerify,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     return this.auth.verifyPhoneOtp(body, { req, reply });
   }
 
@@ -153,7 +177,11 @@ export class AuthController {
   @HttpCode(202)
   @ApiZodBody(emailChangeSchema)
   @ApiZodResponse(acceptedResultSchema, 'Qabul qilindi')
-  requestEmailChange(@CurrentUser() user: AuthUser, @ZodBody(emailChangeSchema) body: EmailChange, @Req() req: FastifyRequest) {
+  requestEmailChange(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(emailChangeSchema) body: EmailChange,
+    @Req() req: FastifyRequest,
+  ) {
     return this.email.requestEmailChange(user, body.newEmail, req);
   }
 
@@ -164,7 +192,10 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodBody(emailChangeConfirmSchema)
   @ApiZodResponse(emailVerifyResultSchema)
-  confirmEmailChange(@ZodBody(emailChangeConfirmSchema) body: EmailVerify, @Req() req: FastifyRequest) {
+  confirmEmailChange(
+    @ZodBody(emailChangeConfirmSchema) body: EmailVerify,
+    @Req() req: FastifyRequest,
+  ) {
     return this.email.confirmEmailChange(body.token, req);
   }
 
@@ -187,7 +218,10 @@ export class AuthController {
   @Post('password/reset')
   @HttpCode(204)
   @ApiZodBody(passwordResetSchema)
-  async resetPassword(@ZodBody(passwordResetSchema) body: PasswordReset, @Req() req: FastifyRequest) {
+  async resetPassword(
+    @ZodBody(passwordResetSchema) body: PasswordReset,
+    @Req() req: FastifyRequest,
+  ) {
     await this.email.resetPassword(body.token, body.password, req);
   }
 
@@ -197,7 +231,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodBody(passwordChangeSchema)
   @ApiZodResponse(revokeSessionsResultSchema)
-  changePassword(@CurrentUser() user: AuthUser, @ZodBody(passwordChangeSchema) body: PasswordChange, @Req() req: FastifyRequest) {
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(passwordChangeSchema) body: PasswordChange,
+    @Req() req: FastifyRequest,
+  ) {
     return this.email.changePassword(user, body.currentPassword, body.newPassword, req);
   }
 
@@ -208,7 +246,11 @@ export class AuthController {
   @transportHeader
   @ApiZodBody(emailLoginSchema)
   @ApiZodResponse(authResultSchema)
-  login(@ZodBody(emailLoginSchema) body: EmailLogin, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  login(
+    @ZodBody(emailLoginSchema) body: EmailLogin,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     return this.auth.loginEmail(body, { req, reply });
   }
 
@@ -221,7 +263,11 @@ export class AuthController {
   @transportHeader
   @ApiZodBody(googleLoginSchema)
   @ApiZodResponse(authResultSchema)
-  google(@ZodBody(googleLoginSchema) body: GoogleLogin, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  google(
+    @ZodBody(googleLoginSchema) body: GoogleLogin,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     return this.auth.loginGoogle(body.idToken, { req, reply });
   }
 
@@ -232,7 +278,11 @@ export class AuthController {
   @transportHeader
   @ApiZodBody(telegramLoginSchema)
   @ApiZodResponse(authResultSchema)
-  telegram(@ZodBody(telegramLoginSchema) body: TelegramLogin, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  telegram(
+    @ZodBody(telegramLoginSchema) body: TelegramLogin,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     return this.auth.loginTelegram(body, { req, reply });
   }
 
@@ -243,7 +293,11 @@ export class AuthController {
   @transportHeader
   @ApiZodBody(appleLoginSchema)
   @ApiZodResponse(authResultSchema)
-  appleLogin(@ZodBody(appleLoginSchema) body: AppleLogin, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  appleLogin(
+    @ZodBody(appleLoginSchema) body: AppleLogin,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     return this.auth.loginApple(body, { req, reply });
   }
 
@@ -255,7 +309,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodBody(refreshRequestSchema)
   @ApiZodResponse(authResultSchema)
-  refresh(@ZodBody(refreshRequestSchema) body: RefreshRequest, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  refresh(
+    @ZodBody(refreshRequestSchema) body: RefreshRequest,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     return this.auth.refresh(body.refreshToken, { req, reply });
   }
 
@@ -300,7 +358,11 @@ export class AuthController {
   @Post('logout/all')
   @HttpCode(200)
   @ApiZodResponse(revokeSessionsResultSchema)
-  async logoutAll(@CurrentUser() user: AuthUser, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  async logoutAll(
+    @CurrentUser() user: AuthUser,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     return { revoked: await this.auth.logoutAll(user, { req, reply }) };
   }
 
@@ -321,7 +383,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodBody(phoneOtpRequestSchema)
   @ApiZodResponse(otpRequestResultSchema)
-  async linkPhoneRequest(@CurrentUser() user: AuthUser, @ZodBody(phoneOtpRequestSchema) body: PhoneOtpRequest, @Req() req: FastifyRequest) {
+  async linkPhoneRequest(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(phoneOtpRequestSchema) body: PhoneOtpRequest,
+    @Req() req: FastifyRequest,
+  ) {
     return { sent: true as const, ...(await this.auth.requestLinkPhoneOtp(user, body.phone, req)) };
   }
 
@@ -332,7 +398,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(linkPhoneVerifySchema)
-  linkPhone(@CurrentUser() user: AuthUser, @ZodBody(linkPhoneVerifySchema) body: z.infer<typeof linkPhoneVerifySchema>, @Req() req: FastifyRequest) {
+  linkPhone(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(linkPhoneVerifySchema) body: z.infer<typeof linkPhoneVerifySchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.linkPhone(user, body.phone, body.code, req);
   }
 
@@ -343,7 +413,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(linkEmailSchema)
-  linkEmail(@CurrentUser() user: AuthUser, @ZodBody(linkEmailSchema) body: z.infer<typeof linkEmailSchema>, @Req() req: FastifyRequest) {
+  linkEmail(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(linkEmailSchema) body: z.infer<typeof linkEmailSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.linkEmail(user, body.email, body.password, req);
   }
 
@@ -354,7 +428,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(googleLoginSchema)
-  linkGoogle(@CurrentUser() user: AuthUser, @ZodBody(googleLoginSchema) body: GoogleLogin, @Req() req: FastifyRequest) {
+  linkGoogle(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(googleLoginSchema) body: GoogleLogin,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.linkGoogle(user, body.idToken, req);
   }
 
@@ -365,7 +443,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(telegramLoginSchema)
-  linkTelegram(@CurrentUser() user: AuthUser, @ZodBody(telegramLoginSchema) body: TelegramLogin, @Req() req: FastifyRequest) {
+  linkTelegram(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(telegramLoginSchema) body: TelegramLogin,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.linkTelegram(user, body, req);
   }
 
@@ -376,7 +458,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodResponse(z.array(identitySchema))
   @ApiZodBody(appleLoginSchema)
-  linkApple(@CurrentUser() user: AuthUser, @ZodBody(appleLoginSchema) body: AppleLogin, @Req() req: FastifyRequest) {
+  linkApple(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(appleLoginSchema) body: AppleLogin,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.linkApple(user, body, req);
   }
 
@@ -385,7 +471,11 @@ export class AuthController {
   @Throttle(AUTH_THROTTLE)
   @Delete('identities/:id')
   @ApiZodResponse(z.array(identitySchema))
-  unlink(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string, @Req() req: FastifyRequest) {
+  unlink(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.unlinkIdentity(user, id, requestMeta(req));
   }
 
@@ -402,7 +492,10 @@ export class AuthController {
   @HttpCode(200)
   @ApiZodBody(totpSetupBodySchema)
   @ApiZodResponse(totpSetupResultSchema)
-  totpSetup(@CurrentUser() user: AuthUser, @ZodBody(totpSetupBodySchema) body: z.infer<typeof totpSetupBodySchema>) {
+  totpSetup(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(totpSetupBodySchema) body: z.infer<typeof totpSetupBodySchema>,
+  ) {
     return this.auth.startTotpSetup(user, body.enrolmentToken);
   }
 
@@ -476,7 +569,11 @@ export class AuthController {
   @Post('step-up')
   @HttpCode(200)
   @ApiZodBody(stepUpSchema)
-  stepUp(@CurrentUser() user: AuthUser, @ZodBody(stepUpSchema) body: StepUpRequest, @Req() req: FastifyRequest) {
+  stepUp(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(stepUpSchema) body: StepUpRequest,
+    @Req() req: FastifyRequest,
+  ) {
     return this.auth.stepUp(user, body, req);
   }
 }

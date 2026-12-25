@@ -1,7 +1,15 @@
 import { haptics } from '@/lib/haptics';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { HeartButton } from '@/components/ui/HeartButton';
 import { Cover } from '@/components/ui/Cover';
@@ -100,8 +108,18 @@ export function MiniPlayer() {
             </Animated.View>
           </PressableScale>
           <HeartButton liked={liked} onToggle={toggle} size={22} />
-          <PlayPauseButton playing={status === 'playing'} loading={status === 'loading'} onPress={() => void togglePlay()} size={44} variant="plain" />
-          <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <PlayPauseButton
+            playing={status === 'playing'}
+            loading={status === 'loading'}
+            onPress={() => void togglePlay()}
+            size={44}
+            variant="plain"
+          />
+          <View
+            style={styles.track}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
             <View style={[styles.fill, { width: `${progress * 100}%` }]} />
           </View>
         </View>
@@ -128,6 +146,14 @@ const styles = StyleSheet.create({
   meta: { flex: 1, gap: 2 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   flex: { flex: 1 },
-  track: { position: 'absolute', left: 10, right: 10, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 1 },
+  track: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    bottom: 0,
+    height: 2,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 1,
+  },
   fill: { height: 2, backgroundColor: colors.accent, borderRadius: 1 },
 });

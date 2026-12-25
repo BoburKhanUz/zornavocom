@@ -11,7 +11,8 @@ function mount(src: string | null) {
   host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
-  const render = (s: string | null) => act(() => root.render(createElement(CoverImage, { src: s, alt: '' })));
+  const render = (s: string | null) =>
+    act(() => root.render(createElement(CoverImage, { src: s, alt: '' })));
   return { render, ready: render(src) };
 }
 
@@ -28,8 +29,14 @@ describe('CoverImage — pleyer paneli muqovasi', () => {
   it('keshdagi (allaqachon yuklangan) rasm darhol koʻrinadi — onLoad kutilmaydi', async () => {
     const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
     const nw = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth');
-    Object.defineProperty(HTMLImageElement.prototype, 'complete', { configurable: true, get: () => true });
-    Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', { configurable: true, get: () => 600 });
+    Object.defineProperty(HTMLImageElement.prototype, 'complete', {
+      configurable: true,
+      get: () => true,
+    });
+    Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', {
+      configurable: true,
+      get: () => 600,
+    });
     try {
       const m = mount('https://cdn.test/c.jpg');
       await m.ready;

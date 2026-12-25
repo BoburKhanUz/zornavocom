@@ -1,6 +1,11 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { BILLING_JOBS, billingJobPayloadSchemas, type BillingJobName, type BillingJobResult } from '@zornavo/shared';
+import {
+  BILLING_JOBS,
+  billingJobPayloadSchemas,
+  type BillingJobName,
+  type BillingJobResult,
+} from '@zornavo/shared';
 import Redis from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
@@ -38,7 +43,17 @@ export class BillingJobsService implements OnModuleInit, OnModuleDestroy {
       case BILLING_JOBS.sweep: {
         const p = billingJobPayloadSchemas[name].parse(data);
         const r = await this.renewal.sweep(p.now ? new Date(p.now) : new Date(), p.limit);
-        return { processed: r.charged + r.chargeFailed + r.pastDue + r.expired + r.canceled + r.reminders + r.trialReminders, details: { ...r } };
+        return {
+          processed:
+            r.charged +
+            r.chargeFailed +
+            r.pastDue +
+            r.expired +
+            r.canceled +
+            r.reminders +
+            r.trialReminders,
+          details: { ...r },
+        };
       }
       case BILLING_JOBS.charge: {
         const p = billingJobPayloadSchemas[name].parse(data);
@@ -47,7 +62,9 @@ export class BillingJobsService implements OnModuleInit, OnModuleDestroy {
       }
       case BILLING_JOBS.expirePending: {
         const p = billingJobPayloadSchemas[name].parse(data);
-        return { processed: await this.renewal.expirePending(p.now ? new Date(p.now) : new Date()) };
+        return {
+          processed: await this.renewal.expirePending(p.now ? new Date(p.now) : new Date()),
+        };
       }
       case BILLING_JOBS.retention: {
         const p = billingJobPayloadSchemas[name].parse(data);
@@ -67,10 +84,22 @@ export class BillingJobsService implements OnModuleInit, OnModuleDestroy {
     const days = await this.settings.get('billing_raw_payload_retention_days');
     const before = new Date(now.getTime() - days * 86_400_000);
     const [a, b, c, d, e] = await this.prisma.$transaction([
-      this.prisma.paymentEvent.updateMany({ where: { createdAt: { lt: before }, NOT: { payload: { equals: {} } } }, data: { payload: {} } }),
-      this.prisma.payment.updateMany({ where: { createdAt: { lt: before }, rawPayload: { not: Prisma.DbNull } }, data: { rawPayload: Prisma.DbNull } }),
-      this.prisma.refund.updateMany({ where: { createdAt: { lt: before }, rawPayload: { not: Prisma.DbNull } }, data: { rawPayload: Prisma.DbNull } }),
-      this.prisma.fiscalReceipt.updateMany({ where: { createdAt: { lt: before }, rawPayload: { not: Prisma.DbNull } }, data: { rawPayload: Prisma.DbNull } }),
+      this.prisma.paymentEvent.updateMany({
+        where: { createdAt: { lt: before }, NOT: { payload: { equals: {} } } },
+        data: { payload: {} },
+      }),
+      this.prisma.payment.updateMany({
+        where: { createdAt: { lt: before }, rawPayload: { not: Prisma.DbNull } },
+        data: { rawPayload: Prisma.DbNull },
+      }),
+      this.prisma.refund.updateMany({
+        where: { createdAt: { lt: before }, rawPayload: { not: Prisma.DbNull } },
+        data: { rawPayload: Prisma.DbNull },
+      }),
+      this.prisma.fiscalReceipt.updateMany({
+        where: { createdAt: { lt: before }, rawPayload: { not: Prisma.DbNull } },
+        data: { rawPayload: Prisma.DbNull },
+      }),
       this.prisma.idempotencyKey.deleteMany({ where: { expiresAt: { lt: now } } }),
     ]);
     return a.count + b.count + c.count + d.count + e.count;
@@ -91,7 +120,9 @@ export class BillingJobsService implements OnModuleInit, OnModuleDestroy {
   /** Bitta instansiya bajaradi (Redis `SET NX`). */
   async tick(): Promise<void> {
     const lockTtl = Math.max(30, this.config.env.BILLING_SCHEDULER_INTERVAL_SEC - 5);
-    const got = await this.redis.set('billing:scheduler:lock', String(process.pid), 'EX', lockTtl, 'NX').catch(() => null);
+    const got = await this.redis
+      .set('billing:scheduler:lock', String(process.pid), 'EX', lockTtl, 'NX')
+      .catch(() => null);
     if (got !== 'OK') return;
     try {
       await this.run(BILLING_JOBS.sweep, {});

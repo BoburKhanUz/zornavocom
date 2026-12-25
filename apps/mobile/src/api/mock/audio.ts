@@ -15,7 +15,8 @@ export function demoAudioUrl(index: number): string {
     if (mod === undefined) throw new Error('demo audio not bundled'); // mock'siz build (audioAssets.stub.ts)
     const uri = Asset.fromModule(mod).uri;
     // Veb eksportda nisbiy yo'l qaytadi — stream sxemasi to'liq URL talab qiladi.
-    if (uri.startsWith('/') && typeof location !== 'undefined') return new URL(uri, location.origin).toString();
+    if (uri.startsWith('/') && typeof location !== 'undefined')
+      return new URL(uri, location.origin).toString();
     return uri;
   } catch {
     return `https://zornavo.com/demo/${(Math.abs(index) % DEMO_AUDIO_COUNT) + 1}.mp3`;

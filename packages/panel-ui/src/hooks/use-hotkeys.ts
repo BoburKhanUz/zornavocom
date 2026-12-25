@@ -4,7 +4,11 @@ import { useEffect, useRef } from 'react';
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
   if (!el) return false;
-  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.getAttribute('role') === 'combobox';
+  return (
+    el.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
+    el.getAttribute('role') === 'combobox'
+  );
 }
 
 /** Oddiy klaviatura yorliqlari. Kalit: 'a', 'shift+?', 'mod+k' (mod = Ctrl yoki Cmd). Matn kiritishda ishlamaydi (mod bundan mustasno). */
@@ -20,7 +24,11 @@ export function useHotkeys(map: Record<string, (e: KeyboardEvent) => void>, enab
       const fn = ref.current[combo];
       if (!fn) return;
       if (!mod && isTyping(e.target)) return;
-      if (document.querySelector('[role="dialog"][data-state="open"]') && !mod && !combo.startsWith('escape')) {
+      if (
+        document.querySelector('[role="dialog"][data-state="open"]') &&
+        !mod &&
+        !combo.startsWith('escape')
+      ) {
         // Dialog ochiq bo'lsa sahifa yorliqlari ishlamaydi
         const dlg = document.querySelector('[role="dialog"][data-state="open"]');
         if (dlg && !dlg.contains(e.target as Node)) return;

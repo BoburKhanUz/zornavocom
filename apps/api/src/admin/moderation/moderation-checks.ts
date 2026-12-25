@@ -6,7 +6,11 @@ import type { ModerationCheck } from '@zornavo/shared';
  */
 export interface AutoChecks {
   isrcConflict?: { trackId: string; isrc: string; conflictingTrackIds: string[] }[] | null;
-  loudness?: { lufs?: number; truePeakDb?: number; byTrack?: Record<string, { lufs?: number; truePeakDb?: number }> } | null;
+  loudness?: {
+    lufs?: number;
+    truePeakDb?: number;
+    byTrack?: Record<string, { lufs?: number; truePeakDb?: number }>;
+  } | null;
   fingerprint?: { matches?: { trackId?: string; matchedTrackId?: string; score: number }[] } | null;
   cover?: { width?: number; height?: number } | null;
   explicitLyrics?: { detected?: boolean; byTrack?: Record<string, boolean> } | null;
@@ -22,13 +26,31 @@ export interface TrackCheckInput {
 }
 
 /** Chegara qiymatlari (platforma talablari): LUFS va muqova o'lchami. */
-export const CHECK_LIMITS = { lufsMin: -18, lufsMax: -6, lufsHardMin: -24, lufsHardMax: -3, coverMin: 1400, coverRecommended: 3000, fpFail: 0.9, fpWarn: 0.75 } as const;
+export const CHECK_LIMITS = {
+  lufsMin: -18,
+  lufsMax: -6,
+  lufsHardMin: -24,
+  lufsHardMax: -3,
+  coverMin: 1400,
+  coverRecommended: 3000,
+  fpFail: 0.9,
+  fpWarn: 0.75,
+} as const;
 
-const worst = (a: ModerationCheck['status'], b: ModerationCheck['status']): ModerationCheck['status'] =>
+const worst = (
+  a: ModerationCheck['status'],
+  b: ModerationCheck['status'],
+): ModerationCheck['status'] =>
   a === 'fail' || b === 'fail' ? 'fail' : a === 'warn' || b === 'warn' ? 'warn' : 'pass';
 
 /** Avto-tekshiruvlar ro'yxati: loudness, fingerprint, muqova, so'kinish (lyrics), ISRC. */
-export function buildChecks(input: { tracks: TrackCheckInput[]; cover: { width: number | null; height: number | null } | null; isrcConflicts: number; needsAudio: boolean; needsCover: boolean }): ModerationCheck[] {
+export function buildChecks(input: {
+  tracks: TrackCheckInput[];
+  cover: { width: number | null; height: number | null } | null;
+  isrcConflicts: number;
+  needsAudio: boolean;
+  needsCover: boolean;
+}): ModerationCheck[] {
   const out: ModerationCheck[] = [];
   if (input.needsAudio) {
     let st: ModerationCheck['status'] = 'pass';
@@ -39,7 +61,12 @@ export function buildChecks(input: { tracks: TrackCheckInput[]; cover: { width: 
         notes.push(`${t.title}: o'lchanmagan`);
         continue;
       }
-      const s = t.lufs < CHECK_LIMITS.lufsHardMin || t.lufs > CHECK_LIMITS.lufsHardMax ? 'fail' : t.lufs < CHECK_LIMITS.lufsMin || t.lufs > CHECK_LIMITS.lufsMax ? 'warn' : 'pass';
+      const s =
+        t.lufs < CHECK_LIMITS.lufsHardMin || t.lufs > CHECK_LIMITS.lufsHardMax
+          ? 'fail'
+          : t.lufs < CHECK_LIMITS.lufsMin || t.lufs > CHECK_LIMITS.lufsMax
+            ? 'warn'
+            : 'pass';
       st = worst(st, s);
       notes.push(`${t.title}: ${t.lufs.toFixed(1)} LUFS`);
     }
@@ -63,18 +90,39 @@ export function buildChecks(input: { tracks: TrackCheckInput[]; cover: { width: 
         lxNotes.push(`${t.title}: so'kinish bor, explicit belgilanmagan`);
       }
     }
-    out.push({ code: 'explicit_lyrics', status: lx, detail: lxNotes.join('; ') || 'muammo yo\'q' });
+    out.push({ code: 'explicit_lyrics', status: lx, detail: lxNotes.join('; ') || "muammo yo'q" });
   }
   if (input.needsCover) {
     const w = input.cover?.width ?? null;
     const h = input.cover?.height ?? null;
-    if (w === null || h === null) out.push({ code: 'cover_size', status: input.cover ? 'warn' : 'fail', detail: input.cover ? 'o\'lchami hali aniqlanmagan' : 'muqova yo\'q' });
+    if (w === null || h === null)
+      out.push({
+        code: 'cover_size',
+        status: input.cover ? 'warn' : 'fail',
+        detail: input.cover ? "o'lchami hali aniqlanmagan" : "muqova yo'q",
+      });
     else {
       const min = Math.min(w, h);
-      const st = w !== h ? 'warn' : min >= CHECK_LIMITS.coverRecommended ? 'pass' : min >= CHECK_LIMITS.coverMin ? 'warn' : 'fail';
-      out.push({ code: 'cover_size', status: min < CHECK_LIMITS.coverMin ? 'fail' : st, detail: `${w}×${h}` });
+      const st =
+        w !== h
+          ? 'warn'
+          : min >= CHECK_LIMITS.coverRecommended
+            ? 'pass'
+            : min >= CHECK_LIMITS.coverMin
+              ? 'warn'
+              : 'fail';
+      out.push({
+        code: 'cover_size',
+        status: min < CHECK_LIMITS.coverMin ? 'fail' : st,
+        detail: `${w}×${h}`,
+      });
     }
   }
-  if (input.isrcConflicts > 0) out.push({ code: 'isrc_conflict', status: 'fail', detail: `${input.isrcConflicts} ta ISRC boshqa jonli trekda band` });
+  if (input.isrcConflicts > 0)
+    out.push({
+      code: 'isrc_conflict',
+      status: 'fail',
+      detail: `${input.isrcConflicts} ta ISRC boshqa jonli trekda band`,
+    });
   return out;
 }

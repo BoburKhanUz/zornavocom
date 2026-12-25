@@ -14,7 +14,7 @@ describe('latnToCyrl', () => {
     expect(latnToCyrl('eng yaxshi')).toBe('энг яхши');
     expect(latnToCyrl('teatr')).toBe('театр');
   });
-  it("tutuq belgisi ъ ga aylanadi", () => {
+  it('tutuq belgisi ъ ga aylanadi', () => {
     expect(latnToCyrl("ma'lumot")).toBe('маълумот');
   });
   it("placeholder, qisqartma va brendlar o'zgarmaydi", () => {
@@ -24,7 +24,7 @@ describe('latnToCyrl', () => {
 });
 
 describe('translator', () => {
-  it('interpolatsiya va zaxira lug\'at', () => {
+  it("interpolatsiya va zaxira lug'at", () => {
     expect(interpolate('Salom, {name}!', { name: 'Ali' })).toBe('Salom, Ali!');
     const t = createTranslator({ a: { b: 'B {x}' } }, { c: 'C' });
     expect(t('a.b', { x: 1 })).toBe('B 1');
@@ -33,8 +33,11 @@ describe('translator', () => {
 });
 
 describe('lookup', () => {
-  it("nuqtali kalitlarni (ruxsat nomlari) topadi", () => {
-    const t = createTranslator({ perms: { 'catalog.edit': 'Katalogni tahrirlash' }, a: { b: 'ok' } });
+  it('nuqtali kalitlarni (ruxsat nomlari) topadi', () => {
+    const t = createTranslator({
+      perms: { 'catalog.edit': 'Katalogni tahrirlash' },
+      a: { b: 'ok' },
+    });
     expect(t('perms.catalog.edit')).toBe('Katalogni tahrirlash');
     expect(t('a.b')).toBe('ok');
   });

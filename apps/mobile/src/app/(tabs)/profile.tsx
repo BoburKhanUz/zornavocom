@@ -27,7 +27,21 @@ import { openLegalPage } from '@/features/legal/LegalBanner';
 import { useUnreadCount } from '@/features/notifications/queries';
 import { TrialBanner } from '@/components/premium/FreeTierBanners';
 
-function SettingRow({ icon, label, value, hint, onPress, right }: { icon: IconName; label: string; value?: string; hint?: string; onPress?: () => void; right?: ReactNode }) {
+function SettingRow({
+  icon,
+  label,
+  value,
+  hint,
+  onPress,
+  right,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  hint?: string;
+  onPress?: () => void;
+  right?: ReactNode;
+}) {
   const content = (
     <>
       <View style={styles.rowIcon}>
@@ -42,12 +56,18 @@ function SettingRow({ icon, label, value, hint, onPress, right }: { icon: IconNa
           {value}
         </Text>
       ) : null}
-      {right ?? (onPress ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : null)}
+      {right ??
+        (onPress ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : null)}
     </>
   );
   if (!onPress) return <View style={styles.row}>{content}</View>;
   return (
-    <PressableScale style={styles.row} onPress={onPress} scaleTo={0.98} accessibilityLabel={value ? `${label}: ${value}` : label}>
+    <PressableScale
+      style={styles.row}
+      onPress={onPress}
+      scaleTo={0.98}
+      accessibilityLabel={value ? `${label}: ${value}` : label}
+    >
       {content}
     </PressableScale>
   );
@@ -70,7 +90,9 @@ export default function ProfileScreen() {
   const { data: unread = 0 } = useUnreadCount();
 
   const sleepValue = sleepEndsAt
-    ? t('profile.sleepActive', { time: new Date(sleepEndsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+    ? t('profile.sleepActive', {
+        time: new Date(sleepEndsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      })
     : sleepAtEnd
       ? t('profile.sleepEndOfTrack')
       : t('profile.sleepOff');
@@ -99,7 +121,14 @@ export default function ProfileScreen() {
       <ScreenHeader title={t('profile.title')} />
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         {status === 'authed' ? (
-          <PressableScale style={styles.card} onPress={() => router.push('/account/profile')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${name}. ${ta('profile.edit')}`} testID="profile-card">
+          <PressableScale
+            style={styles.card}
+            onPress={() => router.push('/account/profile')}
+            scaleTo={0.98}
+            accessibilityRole="button"
+            accessibilityLabel={`${name}. ${ta('profile.edit')}`}
+            testID="profile-card"
+          >
             {user?.avatarUrl ? (
               <Cover uri={user.avatarUrl} size={64} round label={name} />
             ) : (
@@ -114,7 +143,9 @@ export default function ProfileScreen() {
                 {name}
               </Text>
               <Text variant="caption" numberOfLines={1}>
-                {user?.phone ? formatE164ForDisplay(user.phone) : (user?.email ?? t('profile.listener'))}
+                {user?.phone
+                  ? formatE164ForDisplay(user.phone)
+                  : (user?.email ?? t('profile.listener'))}
               </Text>
             </View>
             <Icon name="create-outline" size={20} color={colors.textMuted} />
@@ -128,7 +159,12 @@ export default function ProfileScreen() {
             <Text variant="body" style={styles.center}>
               {t('profile.guestHint')}
             </Text>
-            <Button title={t('profile.loginCta')} onPress={() => router.push('/login')} style={styles.cta} size="lg" />
+            <Button
+              title={t('profile.loginCta')}
+              onPress={() => router.push('/login')}
+              style={styles.cta}
+              size="lg"
+            />
           </View>
         )}
 
@@ -138,12 +174,32 @@ export default function ProfileScreen() {
           {t('profile.settings')}
         </Text>
         <View style={styles.group}>
-          <SettingRow icon="diamond-outline" label={billingBundle(i18n.language).nav.premium} onPress={() => router.push('/premium')} />
+          <SettingRow
+            icon="diamond-outline"
+            label={billingBundle(i18n.language).nav.premium}
+            onPress={() => router.push('/premium')}
+          />
           {status === 'authed' ? (
-            <SettingRow icon="notifications-outline" label={t('inbox.title')} value={unread > 0 ? t('inbox.unreadCount', { count: unread }) : undefined} onPress={() => router.push('/notifications')} />
+            <SettingRow
+              icon="notifications-outline"
+              label={t('inbox.title')}
+              value={unread > 0 ? t('inbox.unreadCount', { count: unread }) : undefined}
+              onPress={() => router.push('/notifications')}
+            />
           ) : null}
-          {status === 'authed' ? <SettingRow icon="options-outline" label={t('inbox.settings')} onPress={() => router.push('/notifications/settings')} /> : null}
-          <SettingRow icon="language-outline" label={t('profile.language')} value={LOCALE_LABELS[(i18n.language as Locale) ?? 'uz-Latn']} onPress={() => openSheet({ kind: 'language' })} />
+          {status === 'authed' ? (
+            <SettingRow
+              icon="options-outline"
+              label={t('inbox.settings')}
+              onPress={() => router.push('/notifications/settings')}
+            />
+          ) : null}
+          <SettingRow
+            icon="language-outline"
+            label={t('profile.language')}
+            value={LOCALE_LABELS[(i18n.language as Locale) ?? 'uz-Latn']}
+            onPress={() => openSheet({ kind: 'language' })}
+          />
           <SettingRow
             icon="eye-off-outline"
             label={t('profile.hideExplicit')}
@@ -181,12 +237,28 @@ export default function ProfileScreen() {
           {t('profile.playback')}
         </Text>
         <View style={styles.group}>
-          <SettingRow icon="pulse-outline" label={t('profile.audioQuality')} value={t(`profile.quality_${quality}`)} onPress={() => openSheet({ kind: 'quality' })} />
-          <SettingRow icon="moon-outline" label={t('profile.sleepTimer')} value={sleepValue} onPress={() => openSheet({ kind: 'sleep' })} />
+          <SettingRow
+            icon="pulse-outline"
+            label={t('profile.audioQuality')}
+            value={t(`profile.quality_${quality}`)}
+            onPress={() => openSheet({ kind: 'quality' })}
+          />
+          <SettingRow
+            icon="moon-outline"
+            label={t('profile.sleepTimer')}
+            value={sleepValue}
+            onPress={() => openSheet({ kind: 'sleep' })}
+          />
           <SettingRow
             icon="options-outline"
             label={t('audioFx.title')}
-            value={settings.eqPreset !== 'flat' ? t(`audioFx.preset_${settings.eqPreset}`) : settings.crossfadeSec > 0 ? t('audioFx.secondsShort', { count: settings.crossfadeSec }) : undefined}
+            value={
+              settings.eqPreset !== 'flat'
+                ? t(`audioFx.preset_${settings.eqPreset}`)
+                : settings.crossfadeSec > 0
+                  ? t('audioFx.secondsShort', { count: settings.crossfadeSec })
+                  : undefined
+            }
             onPress={() => router.push('/audio-effects')}
           />
           <SettingRow
@@ -224,15 +296,62 @@ export default function ProfileScreen() {
         </Text>
 
         <View style={[styles.group, styles.groupGap]}>
-          <SettingRow icon="document-text-outline" label={t('legal.terms')} onPress={() => openLegalPage('terms')} />
-          <SettingRow icon="shield-checkmark-outline" label={t('legal.privacy')} onPress={() => openLegalPage('privacy')} />
-          <SettingRow icon="people-outline" label={t('legal.communityGuidelines')} onPress={() => openLegalPage('community-guidelines')} />
-          <SettingRow icon="information-circle-outline" label={t('profile.about')} value={t('profile.version', { version })} />
-          {status === 'authed' ? <SettingRow icon="key-outline" label={t('loginMethods.title')} onPress={() => router.push('/login-methods')} /> : null}
-          {status === 'authed' ? <SettingRow icon="lock-closed-outline" label={ta('links.privacy')} hint={ta('links.privacyHint')} onPress={() => router.push('/account/privacy')} /> : null}
-          <SettingRow icon="help-buoy-outline" label={ta('links.support')} hint={ta('links.supportHint')} onPress={() => router.push('/support')} />
-          {status === 'authed' ? <SettingRow icon="phone-portrait-outline" label={t('account.sessions')} hint={t('account.sessionsHint')} onPress={() => router.push('/sessions')} /> : null}
-          {status === 'authed' ? <SettingRow icon="log-out-outline" label={t('profile.logout')} onPress={confirmLogout} /> : null}
+          <SettingRow
+            icon="document-text-outline"
+            label={t('legal.terms')}
+            onPress={() => openLegalPage('terms')}
+          />
+          <SettingRow
+            icon="shield-checkmark-outline"
+            label={t('legal.privacy')}
+            onPress={() => openLegalPage('privacy')}
+          />
+          <SettingRow
+            icon="people-outline"
+            label={t('legal.communityGuidelines')}
+            onPress={() => openLegalPage('community-guidelines')}
+          />
+          <SettingRow
+            icon="information-circle-outline"
+            label={t('profile.about')}
+            value={t('profile.version', { version })}
+          />
+          {status === 'authed' ? (
+            <SettingRow
+              icon="key-outline"
+              label={t('loginMethods.title')}
+              onPress={() => router.push('/login-methods')}
+            />
+          ) : null}
+          {status === 'authed' ? (
+            <SettingRow
+              icon="lock-closed-outline"
+              label={ta('links.privacy')}
+              hint={ta('links.privacyHint')}
+              onPress={() => router.push('/account/privacy')}
+            />
+          ) : null}
+          <SettingRow
+            icon="help-buoy-outline"
+            label={ta('links.support')}
+            hint={ta('links.supportHint')}
+            onPress={() => router.push('/support')}
+          />
+          {status === 'authed' ? (
+            <SettingRow
+              icon="phone-portrait-outline"
+              label={t('account.sessions')}
+              hint={t('account.sessionsHint')}
+              onPress={() => router.push('/sessions')}
+            />
+          ) : null}
+          {status === 'authed' ? (
+            <SettingRow
+              icon="log-out-outline"
+              label={t('profile.logout')}
+              onPress={confirmLogout}
+            />
+          ) : null}
         </View>
       </ScrollView>
     </View>
@@ -242,18 +361,58 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   trial: { marginHorizontal: 16, marginTop: 16 },
   root: { flex: 1, backgroundColor: colors.bg },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 16, padding: 18, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginHorizontal: 16,
+    padding: 18,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   guest: { flexDirection: 'column', gap: 10, paddingVertical: 28 },
   center: { textAlign: 'center' },
   cta: { alignSelf: 'center', marginTop: 8 },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cardText: { flex: 1, gap: 4 },
   section: { paddingHorizontal: 20, marginTop: 28, marginBottom: 8 },
-  group: { marginHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  group: {
+    marginHorizontal: 16,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   groupGap: { marginTop: 24 },
   note: { paddingHorizontal: 20, marginTop: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  rowIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  rowIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowText: { flex: 1, gap: 2 },
   value: { maxWidth: '40%', textAlign: 'right' },
 });

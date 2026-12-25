@@ -5,4 +5,9 @@ import uzCyrl from './messages/uz-Cyrl.json';
 import uzLatn from './messages/uz-Latn.json';
 
 /** "Erta tinglash" tarjimalari (`presale.*` nomlar maydoni) — `i18n/request.ts` da umumiy xabarlarga qo'shiladi. */
-export const presaleMessages: Record<Locale, typeof uzLatn> = { 'uz-Latn': uzLatn, 'uz-Cyrl': uzCyrl, ru, en };
+export const presaleMessages: Record<Locale, typeof uzLatn> = {
+  'uz-Latn': uzLatn,
+  'uz-Cyrl': uzCyrl,
+  ru,
+  en,
+};

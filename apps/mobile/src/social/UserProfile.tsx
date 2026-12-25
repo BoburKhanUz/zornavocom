@@ -30,7 +30,10 @@ export function UserProfileView({ id }: { id: string }) {
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
   const u = q.data;
   const following = follow.isPending ? Boolean(follow.variables) : u.isFollowing;
-  const since = formatDate(`${u.memberSince}-15T12:00:00Z`, locale as Locale, { month: 'long', day: false });
+  const since = formatDate(`${u.memberSince}-15T12:00:00Z`, locale as Locale, {
+    month: 'long',
+    day: false,
+  });
   const tile = Math.floor((Math.min(width, 1000) - 16 * 2 - 12) / 2);
 
   return (
@@ -44,7 +47,11 @@ export function UserProfileView({ id }: { id: string }) {
       subtitle={
         <>
           <Text variant="caption">
-            {[t('followers', { count: u.followerCount }), t('followingCount', { count: u.followingCount }), t('publicPlaylistsCount', { count: u.publicPlaylistCount })].join(' · ')}
+            {[
+              t('followers', { count: u.followerCount }),
+              t('followingCount', { count: u.followingCount }),
+              t('publicPlaylistsCount', { count: u.publicPlaylistCount }),
+            ].join(' · ')}
           </Text>
           {u.username ? (
             <Text variant="caption" testID="profile-username">
@@ -65,9 +72,19 @@ export function UserProfileView({ id }: { id: string }) {
               onPress={() => (authed ? follow.mutate(!u.isFollowing) : router.push('/login'))}
             />
           ) : null}
-          <IconButton icon="share-social-outline" label={t('share')} color={colors.textSecondary} onPress={() => void shareTarget('user', u.id, u.displayName)} />
+          <IconButton
+            icon="share-social-outline"
+            label={t('share')}
+            color={colors.textSecondary}
+            onPress={() => void shareTarget('user', u.id, u.displayName)}
+          />
           {!u.isSelf ? (
-            <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('user', u.id, u.displayName))} />
+            <IconButton
+              icon="flag-outline"
+              label={ta('report.action')}
+              color={colors.textSecondary}
+              onPress={() => router.push(reportHref('user', u.id, u.displayName))}
+            />
           ) : null}
           <View style={styles.flex} />
         </>

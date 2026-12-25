@@ -31,29 +31,51 @@ function fakePrisma() {
     });
   return {
     rows,
-    device: { count: async ({ where }: { where: { installId: string } }) => (where.installId === 'blocked-device-1' ? 1 : 0) },
+    device: {
+      count: async ({ where }: { where: { installId: string } }) =>
+        where.installId === 'blocked-device-1' ? 1 : 0,
+    },
     user: { findUnique: async () => ({ locale: 'uz-Latn' }) },
     otpCode: {
       create: async ({ data }: { data: Partial<Row> }) => {
-        const row = { id: `otp-${++seq}`, attempts: 0, consumedAt: null, createdAt: new Date(Date.now() + seq), ...data } as Row;
+        const row = {
+          id: `otp-${++seq}`,
+          attempts: 0,
+          consumedAt: null,
+          createdAt: new Date(Date.now() + seq),
+          ...data,
+        } as Row;
         rows.push(row);
         return row;
       },
       findFirst: async ({ where }: { where: Record<string, unknown> }) => {
-        const r = rows.filter((x) => match(x, where)).sort((a, b) => +b.createdAt - +a.createdAt)[0];
+        const r = rows
+          .filter((x) => match(x, where))
+          .sort((a, b) => +b.createdAt - +a.createdAt)[0];
         return r ? { ...r } : null; // Prisma kabi nusxa qaytaradi
       },
-      updateMany: async ({ where, data }: { where: Record<string, unknown>; data: Record<string, unknown> }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: Record<string, unknown>;
+        data: Record<string, unknown>;
+      }) => {
         const hit = rows.filter((r) => match(r, where));
         for (const r of hit) {
           for (const [k, v] of Object.entries(data)) {
-            if (v && typeof v === 'object' && 'increment' in (v as object)) (r as unknown as Record<string, number>)[k] += (v as { increment: number }).increment;
+            if (v && typeof v === 'object' && 'increment' in (v as object))
+              (r as unknown as Record<string, number>)[k] += (v as { increment: number }).increment;
             else (r as unknown as Record<string, unknown>)[k] = v;
           }
         }
         return { count: hit.length };
       },
-      update: async ({ where, data }: { where: { id: string }; data: Partial<Row> }) => Object.assign(rows.find((r) => r.id === where.id)!, data),
+      update: async ({ where, data }: { where: { id: string }; data: Partial<Row> }) =>
+        Object.assign(
+          rows.find((r) => r.id === where.id)!,
+          data,
+        ),
     },
   };
 }
@@ -61,7 +83,12 @@ function fakePrisma() {
 function setup(settingsOverrides = {}) {
   const prisma = fakePrisma();
   const sent: { phone: string; text: string; logText?: string }[] = [];
-  const send = jest.fn(async (phone: string, text: string, o: { logText?: string }) => (sent.push({ phone, text, logText: o.logText }), { provider: 'mock' }));
+  const send = jest.fn(
+    async (phone: string, text: string, o: { logText?: string }) => (
+      sent.push({ phone, text, logText: o.logText }),
+      { provider: 'mock' }
+    ),
+  );
   const sms = {
     send,
     sendOtp: jest.fn(async (phone: string, code: string) => {
@@ -72,7 +99,14 @@ function setup(settingsOverrides = {}) {
   const redis = new FakeRedis();
   const limiter = new RateLimiterService(redis as never);
   const turnstile = { enabled: false, verify: jest.fn(async () => true) };
-  const svc = new OtpService(prisma as never, sms as never, fakeSettings(settingsOverrides) as never, limiter, turnstile as never, fakeConfig({ OTP_SECRET: 'unit-otp-secret-0123456789' }) as never);
+  const svc = new OtpService(
+    prisma as never,
+    sms as never,
+    fakeSettings(settingsOverrides) as never,
+    limiter,
+    turnstile as never,
+    fakeConfig({ OTP_SECRET: 'unit-otp-secret-0123456789' }) as never,
+  );
   return { svc, prisma, sent, sms, turnstile };
 }
 
@@ -88,7 +122,7 @@ const errCode = async (p: Promise<unknown>) => {
 };
 
 describe('OtpService', () => {
-  it("6 xonali kod yaratadi, bazada faqat HMAC xesh saqlaydi, logda kod yashiriladi", async () => {
+  it('6 xonali kod yaratadi, bazada faqat HMAC xesh saqlaydi, logda kod yashiriladi', async () => {
     const { svc, prisma, sent } = setup();
     const r = await svc.request('+998901234567', 'login', meta);
     expect(r).toEqual({ retryAfterSec: 60, expiresInSec: 300 });
@@ -112,7 +146,9 @@ describe('OtpService', () => {
   it('boshqa maqsad (purpose) uchun kod ishlamaydi', async () => {
     const { svc, sent } = setup();
     await svc.request('+998901234567', 'login', meta);
-    expect(await errCode(svc.verify('+998901234567', 'link_phone', codeOf(sent[0].text)))).toBe('OTP_EXPIRED');
+    expect(await errCode(svc.verify('+998901234567', 'link_phone', codeOf(sent[0].text)))).toBe(
+      'OTP_EXPIRED',
+    );
   });
 
   it("noto'g'ri kod: OTP_INVALID, 5-urinishda kod bekor va raqam bloklanadi", async () => {
@@ -120,41 +156,62 @@ describe('OtpService', () => {
     await svc.request('+998901234567', 'login', meta);
     const good = codeOf(sent[0].text);
     const bad = good === '000000' ? '111111' : '000000';
-    for (let i = 0; i < 4; i++) expect(await errCode(svc.verify('+998901234567', 'login', bad))).toBe('OTP_INVALID');
+    for (let i = 0; i < 4; i++)
+      expect(await errCode(svc.verify('+998901234567', 'login', bad))).toBe('OTP_INVALID');
     expect(await errCode(svc.verify('+998901234567', 'login', bad))).toBe('OTP_LOCKED');
     // To'g'ri kod ham endi ishlamaydi, yangi kod so'rash ham bloklangan.
     expect(await errCode(svc.verify('+998901234567', 'login', good))).toBe('OTP_LOCKED');
     expect(await errCode(svc.request('+998901234567', 'login', meta))).toBe('OTP_LOCKED');
   });
 
-  it('muddati o\'tgan kod rad etiladi', async () => {
+  it("muddati o'tgan kod rad etiladi", async () => {
     const { svc, prisma, sent } = setup();
     await svc.request('+998901234567', 'login', meta);
     prisma.rows[0].expiresAt = new Date(Date.now() - 1000);
-    expect(await errCode(svc.verify('+998901234567', 'login', codeOf(sent[0].text)))).toBe('OTP_EXPIRED');
+    expect(await errCode(svc.verify('+998901234567', 'login', codeOf(sent[0].text)))).toBe(
+      'OTP_EXPIRED',
+    );
   });
 
-  it('telefon bo\'yicha cheklov: daqiqasiga 1 ta', async () => {
+  it("telefon bo'yicha cheklov: daqiqasiga 1 ta", async () => {
     const { svc } = setup();
     await svc.request('+998901234567', 'login', meta);
     expect(await errCode(svc.request('+998901234567', 'login', meta))).toBe('TOO_MANY_REQUESTS');
   });
 
-  it('H2: userId bilan bog\'langan kod boshqa foydalanuvchi uchun ishlamaydi', async () => {
+  it("H2: userId bilan bog'langan kod boshqa foydalanuvchi uchun ishlamaydi", async () => {
     const { svc, sent } = setup();
     await svc.request('+998901234567', 'link_phone', meta, { userId: 'user-a' });
     const code = codeOf(sent[0].text);
-    expect(await errCode(svc.verify('+998901234567', 'link_phone', code, { userId: 'user-b' }))).toBe('OTP_EXPIRED');
-    await expect(svc.verify('+998901234567', 'link_phone', code, { userId: 'user-a' })).resolves.toMatch(/^otp-/);
+    expect(
+      await errCode(svc.verify('+998901234567', 'link_phone', code, { userId: 'user-b' })),
+    ).toBe('OTP_EXPIRED');
+    await expect(
+      svc.verify('+998901234567', 'link_phone', code, { userId: 'user-a' }),
+    ).resolves.toMatch(/^otp-/);
   });
 
-  it('L7: bloklangan qurilma ID\'si bilan SMS so\'rab bo\'lmaydi', async () => {
+  it("L7: bloklangan qurilma ID'si bilan SMS so'rab bo'lmaydi", async () => {
     const { svc } = setup();
-    expect(await errCode(svc.request('+998901234567', 'login', { ...meta, deviceInstallId: 'blocked-device-1' }))).toBe('DEVICE_BLOCKED');
+    expect(
+      await errCode(
+        svc.request('+998901234567', 'login', { ...meta, deviceInstallId: 'blocked-device-1' }),
+      ),
+    ).toBe('DEVICE_BLOCKED');
   });
 
-  it('IP bo\'yicha cheklov', async () => {
-    const { svc } = setup({ otp_limits: { perPhonePerMinute: 1, perPhonePerHour: 5, perPhonePerDay: 10, perIpPerHour: 2, perDevicePerHour: 5, maxAttempts: 5, ttlSeconds: 300 } });
+  it("IP bo'yicha cheklov", async () => {
+    const { svc } = setup({
+      otp_limits: {
+        perPhonePerMinute: 1,
+        perPhonePerHour: 5,
+        perPhonePerDay: 10,
+        perIpPerHour: 2,
+        perDevicePerHour: 5,
+        maxAttempts: 5,
+        ttlSeconds: 300,
+      },
+    });
     await svc.request('+998900000001', 'login', meta);
     await svc.request('+998900000002', 'login', meta);
     expect(await errCode(svc.request('+998900000003', 'login', meta))).toBe('TOO_MANY_REQUESTS');
@@ -170,18 +227,31 @@ describe('OtpService', () => {
     const { svc, turnstile, sms } = setup({ otp_captcha_mode: 'always' });
     turnstile.enabled = true;
     turnstile.verify.mockResolvedValueOnce(false);
-    expect(await errCode(svc.request('+998901234567', 'login', meta, { captchaToken: 'bad' }))).toBe('CAPTCHA_REQUIRED');
+    expect(
+      await errCode(svc.request('+998901234567', 'login', meta, { captchaToken: 'bad' })),
+    ).toBe('CAPTCHA_REQUIRED');
     expect(sms.send).not.toHaveBeenCalled();
   });
 
-  it('yangi kod so\'ralsa eskisi bekor bo\'ladi', async () => {
-    const { svc, sent, prisma } = setup({ otp_limits: { perPhonePerMinute: 5, perPhonePerHour: 5, perPhonePerDay: 10, perIpPerHour: 20, perDevicePerHour: 5, maxAttempts: 5, ttlSeconds: 300 } });
+  it("yangi kod so'ralsa eskisi bekor bo'ladi", async () => {
+    const { svc, sent, prisma } = setup({
+      otp_limits: {
+        perPhonePerMinute: 5,
+        perPhonePerHour: 5,
+        perPhonePerDay: 10,
+        perIpPerHour: 20,
+        perDevicePerHour: 5,
+        maxAttempts: 5,
+        ttlSeconds: 300,
+      },
+    });
     await svc.request('+998901234567', 'login', meta);
     const first = codeOf(sent[0].text);
     await svc.request('+998901234567', 'login', meta);
     expect(prisma.rows[0].consumedAt).not.toBeNull();
     const second = codeOf(sent[1].text);
-    if (first !== second) expect(await errCode(svc.verify('+998901234567', 'login', first))).toBe('OTP_INVALID');
+    if (first !== second)
+      expect(await errCode(svc.verify('+998901234567', 'login', first))).toBe('OTP_INVALID');
     await expect(svc.verify('+998901234567', 'login', second)).resolves.toBeDefined();
   });
 });

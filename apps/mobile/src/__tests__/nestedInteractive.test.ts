@@ -7,7 +7,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const ROOT = join(__dirname, '..');
-const INTERACTIVE = /<(PressableScale|Pressable|IconButton|HeartButton|PlayPauseButton|Button|TouchableOpacity|SheetRow|TrackRow)\b/g;
+const INTERACTIVE =
+  /<(PressableScale|Pressable|IconButton|HeartButton|PlayPauseButton|Button|TouchableOpacity|SheetRow|TrackRow)\b/g;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -39,13 +40,23 @@ export function nestedInteractive(src: string): { line: number; inner: string[] 
 
 describe("interaktiv ichida interaktiv yo'q (RN web)", () => {
   it('detektor ishlaydi', () => {
-    expect(nestedInteractive('<PressableScale onPress={() => {}}>\n<Text/>\n<IconButton icon="x" />\n</PressableScale>')).toEqual([{ line: 1, inner: ['IconButton'] }]);
-    expect(nestedInteractive('<View><PressableScale style={s} /><IconButton /></View>')).toEqual([]);
+    expect(
+      nestedInteractive(
+        '<PressableScale onPress={() => {}}>\n<Text/>\n<IconButton icon="x" />\n</PressableScale>',
+      ),
+    ).toEqual([{ line: 1, inner: ['IconButton'] }]);
+    expect(nestedInteractive('<View><PressableScale style={s} /><IconButton /></View>')).toEqual(
+      [],
+    );
   });
   it('src/ komponentlari va ekranlari (ui/ primitivlaridan tashqari)', () => {
     const bad = files(ROOT)
       .filter((f) => !relative(ROOT, f).startsWith(join('components', 'ui')))
-      .flatMap((f) => nestedInteractive(readFileSync(f, 'utf8')).map((h) => `${relative(ROOT, f)}:${h.line} ${h.inner.join(',')}`));
+      .flatMap((f) =>
+        nestedInteractive(readFileSync(f, 'utf8')).map(
+          (h) => `${relative(ROOT, f)}:${h.line} ${h.inner.join(',')}`,
+        ),
+      );
     expect(bad).toEqual([]);
   });
 });

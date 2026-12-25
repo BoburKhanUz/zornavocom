@@ -24,27 +24,71 @@ const CREATORS: Role[] = ['artist', 'label_member', 'staff'];
 export const UPLOAD_RULES: Partial<Record<MediaUsage, UploadRule>> = {
   track_audio: {
     kind: 'audio_original',
-    contentTypes: ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/flac', 'audio/x-flac', 'audio/mpeg'],
+    contentTypes: [
+      'audio/wav',
+      'audio/x-wav',
+      'audio/wave',
+      'audio/flac',
+      'audio/x-flac',
+      'audio/mpeg',
+    ],
     maxBytes: 1024 * MB,
     roles: CREATORS,
   },
-  ringtone: { kind: 'audio_original', contentTypes: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/flac'], maxBytes: 50 * MB, roles: CREATORS },
+  ringtone: {
+    kind: 'audio_original',
+    contentTypes: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/flac'],
+    maxBytes: 50 * MB,
+    roles: CREATORS,
+  },
   cover: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 30 * MB, roles: CREATORS },
   banner: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 20 * MB, roles: CREATORS },
   logo: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: CREATORS },
   // 2000 MB — ClamAV skanerlay oladigan eng katta hajm (StreamMaxLength 2000M); kattasi fail-closed rad etilardi.
-  video: { kind: 'video_original', contentTypes: ['video/mp4', 'video/quicktime'], maxBytes: 2000 * MB, roles: CREATORS },
+  video: {
+    kind: 'video_original',
+    contentTypes: ['video/mp4', 'video/quicktime'],
+    maxBytes: 2000 * MB,
+    roles: CREATORS,
+  },
   // Faqat matn/LRC: application/octet-stream (ixtiyoriy binar) qabul qilinmaydi.
-  lyrics: { kind: 'document', contentTypes: ['text/plain', 'text/x-lrc', 'application/x-lrc'], maxBytes: 1 * MB, roles: CREATORS },
-  application_document: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },
-  claim_evidence: { kind: 'document', contentTypes: ['application/pdf', ...IMAGES], maxBytes: 20 * MB, roles: [], private: true },
+  lyrics: {
+    kind: 'document',
+    contentTypes: ['text/plain', 'text/x-lrc', 'application/x-lrc'],
+    maxBytes: 1 * MB,
+    roles: CREATORS,
+  },
+  application_document: {
+    kind: 'document',
+    contentTypes: ['application/pdf', ...IMAGES],
+    maxBytes: 20 * MB,
+    roles: [],
+    private: true,
+  },
+  claim_evidence: {
+    kind: 'document',
+    contentTypes: ['application/pdf', ...IMAGES],
+    maxBytes: 20 * MB,
+    roles: [],
+    private: true,
+  },
   avatar: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
   playlist_cover: { kind: 'image_original', contentTypes: IMAGES, maxBytes: 10 * MB, roles: [] },
   // Reklama kreativlari (banner/audio/video/pleyer muqovasi) — faqat xodimlar (admin panel, ads.manage).
-  ad_creative: { kind: 'image_original', contentTypes: [...IMAGES, 'audio/mpeg', 'audio/aac', 'video/mp4'], maxBytes: 200 * MB, roles: ['staff'], permission: 'ads.manage' },
+  ad_creative: {
+    kind: 'image_original',
+    contentTypes: [...IMAGES, 'audio/mpeg', 'audio/aac', 'video/mp4'],
+    maxBytes: 200 * MB,
+    roles: ['staff'],
+    permission: 'ads.manage',
+  },
 };
 
 export function sanitizeFilename(name: string | undefined): string {
-  const base = (name ?? 'file').normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/^\.+/, '').slice(-100);
+  const base = (name ?? 'file')
+    .normalize('NFKD')
+    .replace(/[^\w.-]+/g, '_')
+    .replace(/^\.+/, '')
+    .slice(-100);
   return base || 'file';
 }

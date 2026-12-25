@@ -72,7 +72,12 @@ export default function LoginScreen() {
       if (env.useMocks) {
         if (kind === 'google') return api.auth.google('mock-google-id-token');
         if (kind === 'apple') return api.auth.apple({ identityToken: 'mock.apple.token' });
-        return api.auth.telegram({ id: 1, first_name: 'Demo', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' });
+        return api.auth.telegram({
+          id: 1,
+          first_name: 'Demo',
+          auth_date: Math.floor(Date.now() / 1000),
+          hash: 'mock',
+        });
       }
       try {
         return await social[kind]();
@@ -106,7 +111,12 @@ export default function LoginScreen() {
     >
       {loginOnly ? (
         <View style={styles.notice} accessibilityRole="text" testID="login-required-notice">
-          <Icon name="lock-closed-outline" size={18} color={colors.accent} accessibilityElementsHidden />
+          <Icon
+            name="lock-closed-outline"
+            size={18}
+            color={colors.accent}
+            accessibilityElementsHidden
+          />
           <Text variant="caption" style={styles.noticeText}>
             {t('auth.loginRequiredNotice')}
           </Text>
@@ -116,9 +126,20 @@ export default function LoginScreen() {
         <Text variant="label" style={styles.label} nativeID="phoneLabel">
           {t('auth.phoneLabel')}
         </Text>
-        <View style={[styles.phoneBox, focused && styles.phoneFocused, error ? styles.phoneError : null]}>
+        <View
+          style={[
+            styles.phoneBox,
+            focused && styles.phoneFocused,
+            error ? styles.phoneError : null,
+          ]}
+        >
           <View style={styles.prefix}>
-            <Text variant="bodyStrong" style={styles.flag} accessibilityElementsHidden importantForAccessibility="no">
+            <Text
+              variant="bodyStrong"
+              style={styles.flag}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            >
               🇺🇿
             </Text>
             <Text variant="bodyStrong" style={styles.prefixText}>
@@ -146,20 +167,46 @@ export default function LoginScreen() {
             maxFontSizeMultiplier={1.4}
             testID="phone-input"
           />
-          {validation === 'ok' ? <Icon name="checkmark-circle" size={22} color={colors.success} style={styles.ok} accessibilityElementsHidden /> : null}
+          {validation === 'ok' ? (
+            <Icon
+              name="checkmark-circle"
+              size={22}
+              color={colors.success}
+              style={styles.ok}
+              accessibilityElementsHidden
+            />
+          ) : null}
         </View>
         {error ? (
-          <Text variant="caption" color={colors.error} style={styles.error} accessibilityLiveRegion="polite" accessibilityRole="alert">
+          <Text
+            variant="caption"
+            color={colors.error}
+            style={styles.error}
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+          >
             {error}
           </Text>
         ) : null}
       </View>
 
-      <Button title={t('auth.getCode')} size="lg" fullWidth onPress={() => void submit()} loading={busy === 'phone'} disabled={busy !== null && busy !== 'phone'} testID="get-code" />
+      <Button
+        title={t('auth.getCode')}
+        size="lg"
+        fullWidth
+        onPress={() => void submit()}
+        loading={busy === 'phone'}
+        disabled={busy !== null && busy !== 'phone'}
+        testID="get-code"
+      />
 
       {env.useMocks ? (
         <Text variant="caption" style={styles.demo}>
-          {t('auth.demoHint', { code: MOCK_OTP_CODE })}{'\n'}{t('auth.demoCaptchaHint', { phone: `+998 ${formatLocalPhone(MOCK_CAPTCHA_PHONE.slice(4))}` })}
+          {t('auth.demoHint', { code: MOCK_OTP_CODE })}
+          {'\n'}
+          {t('auth.demoCaptchaHint', {
+            phone: `+998 ${formatLocalPhone(MOCK_CAPTCHA_PHONE.slice(4))}`,
+          })}
         </Text>
       ) : null}
 
@@ -170,34 +217,106 @@ export default function LoginScreen() {
       </View>
 
       {show('apple') ? (
-        <Button title={t('auth.continueApple')} kind="secondary" icon="logo-apple" size="lg" fullWidth onPress={() => void provider('apple')} loading={busy === 'apple'} disabled={busy !== null && busy !== 'apple'} />
+        <Button
+          title={t('auth.continueApple')}
+          kind="secondary"
+          icon="logo-apple"
+          size="lg"
+          fullWidth
+          onPress={() => void provider('apple')}
+          loading={busy === 'apple'}
+          disabled={busy !== null && busy !== 'apple'}
+        />
       ) : null}
       {show('google') ? (
-        <Button title={t('auth.continueGoogle')} kind="secondary" icon="logo-google" size="lg" fullWidth onPress={() => void provider('google')} loading={busy === 'google'} disabled={busy !== null && busy !== 'google'} />
+        <Button
+          title={t('auth.continueGoogle')}
+          kind="secondary"
+          icon="logo-google"
+          size="lg"
+          fullWidth
+          onPress={() => void provider('google')}
+          loading={busy === 'google'}
+          disabled={busy !== null && busy !== 'google'}
+        />
       ) : null}
       {show('telegram') ? (
-        <Button title={t('auth.continueTelegram')} kind="secondary" icon="paper-plane" size="lg" fullWidth onPress={() => void provider('telegram')} loading={busy === 'telegram'} disabled={busy !== null && busy !== 'telegram'} />
+        <Button
+          title={t('auth.continueTelegram')}
+          kind="secondary"
+          icon="paper-plane"
+          size="lg"
+          fullWidth
+          onPress={() => void provider('telegram')}
+          loading={busy === 'telegram'}
+          disabled={busy !== null && busy !== 'telegram'}
+        />
       ) : null}
-      <Button title={t('auth.continueEmail')} kind="ghost" icon="mail-outline" size="lg" fullWidth onPress={() => router.replace('/email')} />
+      <Button
+        title={t('auth.continueEmail')}
+        kind="ghost"
+        icon="mail-outline"
+        size="lg"
+        fullWidth
+        onPress={() => router.replace('/email')}
+      />
     </AuthScaffold>
   );
 }
 
 const styles = StyleSheet.create({
   label: { marginBottom: 8, color: colors.textSecondary },
-  phoneBox: { flexDirection: 'row', alignItems: 'center', minHeight: 60, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border, overflow: 'hidden' },
+  phoneBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 60,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
   phoneFocused: { borderColor: colors.accent },
   phoneError: { borderColor: colors.error },
-  prefix: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, alignSelf: 'stretch', borderRightWidth: 1, borderRightColor: colors.border },
+  prefix: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    alignSelf: 'stretch',
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+  },
   flag: { fontSize: 18 },
   prefixText: { fontSize: 18, fontVariant: ['tabular-nums'] },
-  phoneInput: { flex: 1, minWidth: 0, ...noOutline, color: colors.text, fontFamily: 'Inter_600SemiBold', fontSize: 20, letterSpacing: 0.5, paddingHorizontal: 14, paddingVertical: 14, fontVariant: ['tabular-nums'] },
+  phoneInput: {
+    flex: 1,
+    minWidth: 0,
+    ...noOutline,
+    color: colors.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 20,
+    letterSpacing: 0.5,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    fontVariant: ['tabular-nums'],
+  },
   ok: { marginRight: 14 },
   error: { marginTop: 8 },
   demo: { textAlign: 'center', color: colors.accent },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
   divider: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
   terms: { textAlign: 'center', marginTop: 24 },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surfaceRaised },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.surfaceRaised,
+  },
   noticeText: { flex: 1, color: colors.text },
 });

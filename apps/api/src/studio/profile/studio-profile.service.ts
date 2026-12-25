@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { socialLinksSchema, type StudioArtistProfile, type StudioArtistProfileUpdate } from '@zornavo/shared';
+import {
+  socialLinksSchema,
+  type StudioArtistProfile,
+  type StudioArtistProfileUpdate,
+} from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import { AuditService } from '../../audit/audit.service';
 import { requestMeta } from '../../common/http/request-meta';
@@ -33,7 +37,9 @@ export class StudioProfileService {
 
   private async isPublished(artistId: string, verifiedAt: Date | null): Promise<boolean> {
     if (verifiedAt) return true;
-    const live = await this.prisma.trackArtist.count({ where: { artistId, track: { status: { in: ['published', 'scheduled'] }, deletedAt: null } } });
+    const live = await this.prisma.trackArtist.count({
+      where: { artistId, track: { status: { in: ['published', 'scheduled'] }, deletedAt: null } },
+    });
     return live > 0;
   }
 
@@ -43,7 +49,10 @@ export class StudioProfileService {
       include: {
         avatar: { select: { bucket: true, storageKey: true, status: true } },
         banner: { select: { bucket: true, storageKey: true, status: true } },
-        labelLinks: { where: { status: 'active' }, include: { label: { select: { id: true, name: true } } } },
+        labelLinks: {
+          where: { status: 'active' },
+          include: { label: { select: { id: true, name: true } } },
+        },
       },
     });
     const pending = await this.prisma.moderationItem.findFirst({
@@ -63,19 +72,35 @@ export class StudioProfileService {
       labels: a.labelLinks.map((l) => ({ id: l.label.id, name: l.label.name })),
       countryCode: a.countryCode,
       city: a.city,
-      pendingChanges: pending && proposed ? { moderationItemId: pending.id, ...proposed, submittedAt: pending.updatedAt.toISOString() } : null,
+      pendingChanges:
+        pending && proposed
+          ? {
+              moderationItemId: pending.id,
+              ...proposed,
+              submittedAt: pending.updatedAt.toISOString(),
+            }
+          : null,
       editable: await this.policy.canArtist(user, artistId, 'edit_profile'),
     };
   }
 
-  async update(user: AuthUser, artistId: string, body: StudioArtistProfileUpdate, req: FastifyRequest): Promise<StudioArtistProfile> {
+  async update(
+    user: AuthUser,
+    artistId: string,
+    body: StudioArtistProfileUpdate,
+    req: FastifyRequest,
+  ): Promise<StudioArtistProfile> {
     await this.policy.assertArtist(user, artistId, 'edit_profile');
-    const artist = await this.prisma.artist.findFirstOrThrow({ where: { id: artistId, deletedAt: null } });
+    const artist = await this.prisma.artist.findFirstOrThrow({
+      where: { id: artistId, deletedAt: null },
+    });
     const published = await this.isPublished(artistId, artist.verifiedAt);
     await this.prisma.$transaction(async (tx) => {
       const owner = { type: 'artist', id: artistId };
-      if (body.avatarUploadId) await this.uploads.requireUploaded(tx, user.id, body.avatarUploadId, 'avatar', owner);
-      if (body.bannerUploadId) await this.uploads.requireUploaded(tx, user.id, body.bannerUploadId, 'banner', owner);
+      if (body.avatarUploadId)
+        await this.uploads.requireUploaded(tx, user.id, body.avatarUploadId, 'avatar', owner);
+      if (body.bannerUploadId)
+        await this.uploads.requireUploaded(tx, user.id, body.bannerUploadId, 'banner', owner);
 
       const direct: Prisma.ArtistUpdateInput = {};
       if (body.bio !== undefined) direct.bio = body.bio;
@@ -94,15 +119,43 @@ export class StudioProfileService {
         if (body.avatarUploadId) direct.avatar = { connect: { id: body.avatarUploadId } };
         if (body.bannerUploadId) direct.banner = { connect: { id: body.bannerUploadId } };
       }
-      if (Object.keys(direct).length) await tx.artist.update({ where: { id: artistId }, data: direct });
-      await this.uploads.attach(tx, [body.avatarUploadId, body.bannerUploadId].filter((x): x is string => Boolean(x)), owner);
+      if (Object.keys(direct).length)
+        await tx.artist.update({ where: { id: artistId }, data: direct });
+      await this.uploads.attach(
+        tx,
+        [body.avatarUploadId, body.bannerUploadId].filter((x): x is string => Boolean(x)),
+        owner,
+      );
 
       if (Object.keys(proposed).length) {
-        const open = await tx.moderationItem.findFirst({ where: { targetType: 'artist', targetId: artistId, status: { in: [...OPEN_ITEM] } } });
+        const open = await tx.moderationItem.findFirst({
+          where: { targetType: 'artist', targetId: artistId, status: { in: [...OPEN_ITEM] } },
+        });
         const prev = ((open?.snapshot ?? {}) as { proposed?: ProposedProfile }).proposed ?? {};
-        const snapshot = { proposed: { ...prev, ...proposed }, current: { stageName: artist.name } } as Prisma.InputJsonValue;
-        if (open) await tx.moderationItem.update({ where: { id: open.id }, data: { snapshot, status: 'pending', revision: open.revision + 1, submittedById: user.id } });
-        else await tx.moderationItem.create({ data: { targetType: 'artist', targetId: artistId, artistId, snapshot, submittedById: user.id } });
+        const snapshot = {
+          proposed: { ...prev, ...proposed },
+          current: { stageName: artist.name },
+        } as Prisma.InputJsonValue;
+        if (open)
+          await tx.moderationItem.update({
+            where: { id: open.id },
+            data: {
+              snapshot,
+              status: 'pending',
+              revision: open.revision + 1,
+              submittedById: user.id,
+            },
+          });
+        else
+          await tx.moderationItem.create({
+            data: {
+              targetType: 'artist',
+              targetId: artistId,
+              artistId,
+              snapshot,
+              submittedById: user.id,
+            },
+          });
       }
     });
     // E'lon qilingan artistning to'g'ridan-to'g'ri maydonlari (bio, ijtimoiy tarmoqlar, shahar) darhol ko'rinadi —

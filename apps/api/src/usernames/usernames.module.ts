@@ -4,5 +4,9 @@ import { SocialGraphModule } from '../social-graph/social-graph.module';
 import { UsernamesController } from './usernames.controller';
 import { UsernamesService } from './usernames.service';
 
-@Module({ imports: [AuthModule, SocialGraphModule], controllers: [UsernamesController], providers: [UsernamesService] })
+@Module({
+  imports: [AuthModule, SocialGraphModule],
+  controllers: [UsernamesController],
+  providers: [UsernamesService],
+})
 export class UsernamesModule {}

@@ -20,7 +20,8 @@ const digit = (c: string): number => {
 };
 
 export function toKey(n: number): string {
-  if (!Number.isInteger(n) || n <= 0 || n >= KEY_SPACE) throw new RangeError('lexorank: diapazondan tashqari');
+  if (!Number.isInteger(n) || n <= 0 || n >= KEY_SPACE)
+    throw new RangeError('lexorank: diapazondan tashqari');
   let s = '';
   for (let i = 0; i < KEY_WIDTH; i++) {
     s = DIGITS[n % BASE] + s;
@@ -39,7 +40,7 @@ export function fromKey(s: string): number | null {
 
 /** a < natija < b (null — chegarasiz). a va b '0' bilan tugamasligi kerak (bu funksiya shunday kalit bermaydi). */
 export function between(a: string | null, b: string | null): string {
-  if (a !== null && b !== null && a >= b) throw new Error('lexorank: a < b bo\'lishi kerak');
+  if (a !== null && b !== null && a >= b) throw new Error("lexorank: a < b bo'lishi kerak");
   let res = '';
   let upper: string | null = b;
   for (let i = 0; ; i++) {
@@ -64,7 +65,10 @@ export function ranksBetween(prev: string | null, next: string | null, count: nu
   const n = next === null ? KEY_SPACE : fromKey(next);
   // Ikkala chegara oddiy 6 belgili kalit bo'lsa va oraliq yetarli — teng qadamlar bilan.
   if (p !== null && n !== null && n - p > count) {
-    const step = next === null ? Math.min(STEP, Math.floor((n - p - 1) / (count + 1))) : Math.floor((n - p) / (count + 1));
+    const step =
+      next === null
+        ? Math.min(STEP, Math.floor((n - p - 1) / (count + 1)))
+        : Math.floor((n - p) / (count + 1));
     if (step >= 1) {
       for (let i = 1; i <= count; i++) out.push(toKey(p + step * i));
       return out;
@@ -84,4 +88,5 @@ export function evenRanks(n: number): string[] {
   return Array.from({ length: n }, (_, i) => toKey(step * (i + 1)));
 }
 
-export const needsRebalance = (ranks: string[]): boolean => ranks.some((r) => r.length > MAX_RANK_LENGTH);
+export const needsRebalance = (ranks: string[]): boolean =>
+  ranks.some((r) => r.length > MAX_RANK_LENGTH);

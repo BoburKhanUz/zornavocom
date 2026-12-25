@@ -4,5 +4,10 @@ import { MediaModule } from '../media/media.module';
 import { PlaysController } from './plays.controller';
 import { PlaysService } from './plays.service';
 
-@Module({ imports: [CatalogModule, MediaModule], controllers: [PlaysController], providers: [PlaysService], exports: [PlaysService] })
+@Module({
+  imports: [CatalogModule, MediaModule],
+  controllers: [PlaysController],
+  providers: [PlaysService],
+  exports: [PlaysService],
+})
 export class PlaysModule {}

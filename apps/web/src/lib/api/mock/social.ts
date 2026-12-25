@@ -74,13 +74,48 @@ const DEMO_USERS: Array<{ n: number; name: string }> = [
   { n: 204, name: 'Sardor' },
   { n: 205, name: 'Nodira' },
 ];
-const MOODS: Array<{ id: string; colors: [string, string]; name: Record<Locale, string>; pick: (n: number) => boolean }> = [
-  { id: 'f0000000-0000-4000-8000-000000000001', colors: ['#f59e0b', '#7c2d12'], name: { 'uz-Latn': 'Quvnoq', 'uz-Cyrl': 'Қувноқ', ru: 'Весёлое', en: 'Happy' }, pick: (n) => n % 3 === 0 },
-  { id: 'f0000000-0000-4000-8000-000000000002', colors: ['#6366f1', '#1e1b4b'], name: { 'uz-Latn': 'Romantik', 'uz-Cyrl': 'Романтик', ru: 'Романтика', en: 'Romantic' }, pick: (n) => n % 3 === 1 },
-  { id: 'f0000000-0000-4000-8000-000000000003', colors: ['#0ea5e9', '#082f49'], name: { 'uz-Latn': 'Xotirjam', 'uz-Cyrl': 'Хотиржам', ru: 'Спокойное', en: 'Chill' }, pick: (n) => n % 3 === 2 },
-  { id: 'f0000000-0000-4000-8000-000000000004', colors: ['#ef4444', '#450a0a'], name: { 'uz-Latn': 'Energiya', 'uz-Cyrl': 'Энергия', ru: 'Энергия', en: 'Energy' }, pick: (n) => n % 2 === 0 },
-  { id: 'f0000000-0000-4000-8000-000000000005', colors: ['#a855f7', '#3b0764'], name: { 'uz-Latn': 'Gʻamgin', 'uz-Cyrl': 'Ғамгин', ru: 'Грустное', en: 'Sad' }, pick: (n) => n % 4 === 1 },
-  { id: 'f0000000-0000-4000-8000-000000000006', colors: ['#22c55e', '#052e16'], name: { 'uz-Latn': 'Toʻy', 'uz-Cyrl': 'Тўй', ru: 'Свадьба', en: 'Wedding' }, pick: (n) => n % 5 === 0 },
+const MOODS: Array<{
+  id: string;
+  colors: [string, string];
+  name: Record<Locale, string>;
+  pick: (n: number) => boolean;
+}> = [
+  {
+    id: 'f0000000-0000-4000-8000-000000000001',
+    colors: ['#f59e0b', '#7c2d12'],
+    name: { 'uz-Latn': 'Quvnoq', 'uz-Cyrl': 'Қувноқ', ru: 'Весёлое', en: 'Happy' },
+    pick: (n) => n % 3 === 0,
+  },
+  {
+    id: 'f0000000-0000-4000-8000-000000000002',
+    colors: ['#6366f1', '#1e1b4b'],
+    name: { 'uz-Latn': 'Romantik', 'uz-Cyrl': 'Романтик', ru: 'Романтика', en: 'Romantic' },
+    pick: (n) => n % 3 === 1,
+  },
+  {
+    id: 'f0000000-0000-4000-8000-000000000003',
+    colors: ['#0ea5e9', '#082f49'],
+    name: { 'uz-Latn': 'Xotirjam', 'uz-Cyrl': 'Хотиржам', ru: 'Спокойное', en: 'Chill' },
+    pick: (n) => n % 3 === 2,
+  },
+  {
+    id: 'f0000000-0000-4000-8000-000000000004',
+    colors: ['#ef4444', '#450a0a'],
+    name: { 'uz-Latn': 'Energiya', 'uz-Cyrl': 'Энергия', ru: 'Энергия', en: 'Energy' },
+    pick: (n) => n % 2 === 0,
+  },
+  {
+    id: 'f0000000-0000-4000-8000-000000000005',
+    colors: ['#a855f7', '#3b0764'],
+    name: { 'uz-Latn': 'Gʻamgin', 'uz-Cyrl': 'Ғамгин', ru: 'Грустное', en: 'Sad' },
+    pick: (n) => n % 4 === 1,
+  },
+  {
+    id: 'f0000000-0000-4000-8000-000000000006',
+    colors: ['#22c55e', '#052e16'],
+    name: { 'uz-Latn': 'Toʻy', 'uz-Cyrl': 'Тўй', ru: 'Свадьба', en: 'Wedding' },
+    pick: (n) => n % 5 === 0,
+  },
 ];
 const DISCOVER_TITLE: Record<Locale, string> = {
   'uz-Latn': 'Haftalik kashfiyot',
@@ -185,7 +220,8 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
   const viewerId = () => ctx.user()?.id;
   const notFound = (what: string): never => ctx.fail(404, 'NOT_FOUND', `${what} not found`);
 
-  const replyCount = (id: string) => db.comments.filter((c) => c.rootId === id && visible(c)).length;
+  const replyCount = (id: string) =>
+    db.comments.filter((c) => c.rootId === id && visible(c)).length;
   const visible = (c: MockComment) => c.status === 'published' || c.userId === viewerId();
   const toView = (c: MockComment): CommentView => ({
     id: c.id,
@@ -193,7 +229,11 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
     timestampMs: c.timestampMs,
     parentId: c.parentId,
     rootId: c.rootId,
-    user: { id: c.userId.startsWith('artist-') ? ids.user(900) : c.userId, displayName: c.displayName, avatarUrl: null },
+    user: {
+      id: c.userId.startsWith('artist-') ? ids.user(900) : c.userId,
+      displayName: c.displayName,
+      avatarUrl: null,
+    },
     isArtistReply: c.artistN !== undefined,
     artist: c.artistN !== undefined ? ctx.artistSummary(c.artistN) : null,
     likeCount: c.likeCount + (db.likedComments.includes(c.id) ? 1 : 0),
@@ -208,24 +248,41 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
   const page = (rows: MockComment[], cursor?: string | null, size = 20) => {
     const start = cursor ? Number(cursor) : 0;
     const slice = rows.slice(start, start + size);
-    return { items: slice.map(toView), nextCursor: start + size < rows.length ? String(start + size) : null };
+    return {
+      items: slice.map(toView),
+      nextCursor: start + size < rows.length ? String(start + size) : null,
+    };
   };
-  const findComment = (id: string) => db.comments.find((c) => c.id === id && visible(c)) ?? notFound('Comment');
+  const findComment = (id: string) =>
+    db.comments.find((c) => c.id === id && visible(c)) ?? notFound('Comment');
 
   const trackNs = () => TRACKS.map((t) => t.n);
-  const shuffle = <T,>(xs: T[], seed: number) =>
+  const shuffle = <T>(xs: T[], seed: number) =>
     xs
       .map((x, i) => ({ x, k: Math.sin(seed * 9301 + i * 49297) }))
       .sort((a, b) => a.k - b.k)
       .map((p) => p.x);
 
-  const radioSessions = new Map<string, { seedType: 'track' | 'artist' | 'album'; seedId: string; title: string; pool: number[]; pos: number }>();
+  const radioSessions = new Map<
+    string,
+    {
+      seedType: 'track' | 'artist' | 'album';
+      seedId: string;
+      title: string;
+      pool: number[];
+      pos: number;
+    }
+  >();
   const radioBatch = (sid: string) => {
     const s = radioSessions.get(sid) ?? notFound('Radio session');
     const take: number[] = [];
     for (let i = 0; i < 10; i++) take.push(s.pool[(s.pos + i) % s.pool.length]!);
     s.pos += 10;
-    return { sessionId: sid, seed: { type: s.seedType, id: s.seedId, title: s.title }, tracks: take.map(ctx.trackSummary) };
+    return {
+      sessionId: sid,
+      seed: { type: s.seedType, id: s.seedId, title: s.title },
+      tracks: take.map(ctx.trackSummary),
+    };
   };
 
   const demoUser = (id: string) => DEMO_USERS.find((u) => ids.user(u.n) === id);
@@ -233,7 +290,9 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
     const d = demoUser(id);
     if (d) return { id, displayName: d.name, avatarUrl: null, username: mockUsernameOf(id) };
     const me = ctx.user();
-    return me && me.id === id ? { id, displayName: me.displayName, avatarUrl: me.avatarUrl, username: me.username ?? null } : null;
+    return me && me.id === id
+      ? { id, displayName: me.displayName, avatarUrl: me.avatarUrl, username: me.username ?? null }
+      : null;
   };
   const demoPlaylists = (userN: number): ClientPlaylistSummary[] =>
     COLLECTIONS.filter((_, i) => (i + userN) % 2 === 0).map((c) => ({
@@ -260,7 +319,9 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
       replies: (id, cursor) =>
         ctx.delay(() =>
           page(
-            db.comments.filter((c) => c.rootId === id && visible(c)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+            db.comments
+              .filter((c) => c.rootId === id && visible(c))
+              .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
             cursor,
           ),
         ),
@@ -269,7 +330,8 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
           const me = ctx.requireUser();
           const now = Date.now();
           db.commentTimes = db.commentTimes.filter((ts) => now - ts < 3600_000);
-          if (db.commentTimes.length >= COMMENT_LIMIT_PER_HOUR) ctx.fail(429, 'COMMENT_RATE_LIMIT', 'Too many comments');
+          if (db.commentTimes.length >= COMMENT_LIMIT_PER_HOUR)
+            ctx.fail(429, 'COMMENT_RATE_LIMIT', 'Too many comments');
           const parent = input.parentId ? findComment(input.parentId) : null;
           const lower = input.body.toLowerCase();
           const c: MockComment = {
@@ -294,7 +356,8 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
       remove: (id) =>
         ctx.delay(() => {
           const me = ctx.requireUser();
-          const c = db.comments.find((x) => x.id === id && x.userId === me.id) ?? notFound('Comment');
+          const c =
+            db.comments.find((x) => x.id === id && x.userId === me.id) ?? notFound('Comment');
           db.comments = db.comments.filter((x) => x.id !== c.id && x.rootId !== c.id);
           save();
         }),
@@ -326,7 +389,9 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
           const g = TRACKS.find((t) => t.n === s)!.genre;
           return {
             seed: ctx.trackSummary(s),
-            tracks: TRACKS.filter((t) => t.genre === g && t.n !== s).slice(0, 8).map((t) => ctx.trackSummary(t.n)),
+            tracks: TRACKS.filter((t) => t.genre === g && t.n !== s)
+              .slice(0, 8)
+              .map((t) => ctx.trackSummary(t.n)),
           };
         });
         const followed = new Set(ctx.following().map(nOf));
@@ -361,24 +426,47 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
         if (seedType === 'track') {
           const tr = TRACKS.find((t) => t.n === n) ?? notFound('Track');
           title = tr.title;
-          pool = [n, ...shuffle(TRACKS.filter((t) => t.n !== n).map((t) => t.n), n)];
+          pool = [
+            n,
+            ...shuffle(
+              TRACKS.filter((t) => t.n !== n).map((t) => t.n),
+              n,
+            ),
+          ];
         } else if (seedType === 'album') {
           const al = ALBUMS.find((x) => x.n === n) ?? notFound('Album');
           title = al.title;
-          const own = TRACKS.filter((t) => t.album === n || t.artists.includes(al.artist)).map((t) => t.n);
-          pool = [...own, ...shuffle(TRACKS.filter((t) => !own.includes(t.n)).map((t) => t.n), n)];
+          const own = TRACKS.filter((t) => t.album === n || t.artists.includes(al.artist)).map(
+            (t) => t.n,
+          );
+          pool = [
+            ...own,
+            ...shuffle(
+              TRACKS.filter((t) => !own.includes(t.n)).map((t) => t.n),
+              n,
+            ),
+          ];
         } else {
           const a = ARTISTS.find((x) => x.n === n) ?? notFound('Artist');
           title = a.name;
           const own = TRACKS.filter((t) => t.artists.includes(n)).map((t) => t.n);
-          pool = [...own, ...shuffle(TRACKS.filter((t) => !own.includes(t.n)).map((t) => t.n), n)];
+          pool = [
+            ...own,
+            ...shuffle(
+              TRACKS.filter((t) => !own.includes(t.n)).map((t) => t.n),
+              n,
+            ),
+          ];
         }
         const sid = `mock-radio-${seedType}-${n}-${Date.now().toString(36)}`;
         radioSessions.set(sid, { seedType, seedId, title, pool, pos: 0 });
         return radioBatch(sid);
       }),
     radioNext: (sid) => ctx.delay(() => (ctx.requireUser(), radioBatch(sid))),
-    moods: () => ctx.delay((): ClientGenre[] => MOODS.map((m) => ({ id: m.id, slug: m.id, name: m.name[ctx.locale()], colors: m.colors }))),
+    moods: () =>
+      ctx.delay((): ClientGenre[] =>
+        MOODS.map((m) => ({ id: m.id, slug: m.id, name: m.name[ctx.locale()], colors: m.colors })),
+      ),
     mood: (id) =>
       ctx.delay(() => {
         const m = MOODS.find((x) => x.id === id) ?? notFound('Mood');
@@ -401,7 +489,8 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
     followPlaylist: (playlistId, on) =>
       ctx.delay(() => {
         ctx.requireUser();
-        if (ctx.myPlaylists().some((p) => p.summary.id === playlistId)) ctx.fail(400, 'CANNOT_FOLLOW_OWN', 'Own playlist');
+        if (ctx.myPlaylists().some((p) => p.summary.id === playlistId))
+          ctx.fail(400, 'CANNOT_FOLLOW_OWN', 'Own playlist');
         db.followedPlaylists = db.followedPlaylists.filter((x) => x !== playlistId);
         if (on) db.followedPlaylists.unshift(playlistId);
         save();
@@ -409,20 +498,29 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
     sharedPlaylist: (token) =>
       ctx.delay((): ClientPlaylistDetail => {
         if (!SHARE_TOKEN_RE.test(token)) notFound('Playlist');
-        const mine = ctx.myPlaylists().find((p) => shareTokenOf(p.summary.id) === token) ?? notFound('Playlist');
+        const mine =
+          ctx.myPlaylists().find((p) => shareTokenOf(p.summary.id) === token) ??
+          notFound('Playlist');
         return {
           ...mine.summary,
           isOwner: false,
           shareToken: null,
           tracks: mine.trackNs.map(ctx.trackSummary),
-          totalDurationSec: mine.trackNs.reduce((s, n) => s + TRACKS.find((t) => t.n === n)!.durationSec, 0),
+          totalDurationSec: mine.trackNs.reduce(
+            (s, n) => s + TRACKS.find((t) => t.n === n)!.durationSec,
+            0,
+          ),
         };
       }),
     rotateShareToken: (playlistId) =>
       ctx.delay(() => {
         ctx.requireUser();
-        const mine = ctx.myPlaylists().find((p) => p.summary.id === playlistId) ?? notFound('Playlist');
-        db.rotatedTokens[playlistId] = `tok${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`.slice(0, 24).padEnd(20, 'x');
+        const mine =
+          ctx.myPlaylists().find((p) => p.summary.id === playlistId) ?? notFound('Playlist');
+        db.rotatedTokens[playlistId] =
+          `tok${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
+            .slice(0, 24)
+            .padEnd(20, 'x');
         save();
         return { ...mine.summary, shareToken: db.rotatedTokens[playlistId]! };
       }),
@@ -435,7 +533,9 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
           ...s,
           followerCount: (d ? d.n * 3 - 590 : 0) + (db.followedUsers.includes(userId) ? 1 : 0),
           followingCount: self ? db.followedUsers.length : d ? d.n % 7 : 0,
-          publicPlaylistCount: d ? demoPlaylists(d.n).length : ctx.myPlaylists().filter((p) => p.summary.isPublic).length,
+          publicPlaylistCount: d
+            ? demoPlaylists(d.n).length
+            : ctx.myPlaylists().filter((p) => p.summary.isPublic).length,
           isFollowing: db.followedUsers.includes(userId),
           isSelf: self,
           memberSince: '2026-03',
@@ -445,7 +545,11 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
       ctx.delay(() => {
         const d = demoUser(userId);
         if (d) return demoPlaylists(d.n);
-        if (viewerId() === userId) return ctx.myPlaylists().filter((p) => p.summary.isPublic).map((p) => p.summary);
+        if (viewerId() === userId)
+          return ctx
+            .myPlaylists()
+            .filter((p) => p.summary.isPublic)
+            .map((p) => p.summary);
         return notFound('User');
       }),
     followUser: (userId, on) =>
@@ -494,7 +598,12 @@ export function createMockSocialApi(ctx: MockSocialCtx): {
       ctx.delay(() => {
         const t = db.shortLinks[code] ?? notFound('Link');
         const origin = typeof location !== 'undefined' ? location.origin : 'https://zornavo.com';
-        return { targetType: t.type, targetId: t.id, path: `/${t.type}/${t.id}`, url: `${origin}/${t.type}/${t.id}` };
+        return {
+          targetType: t.type,
+          targetId: t.id,
+          path: `/${t.type}/${t.id}`,
+          url: `${origin}/${t.type}/${t.id}`,
+        };
       }),
   };
 

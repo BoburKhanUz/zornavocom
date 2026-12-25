@@ -45,7 +45,15 @@ export type AccountDeletionStatus = z.infer<typeof accountDeletionStatusSchema>;
 // =====================================================================
 
 /** Tinglovchi tanlay oladigan toifalar (`artist`/`label` — studiyadan). */
-export const USER_TICKET_CATEGORIES = ['account', 'payment', 'subscription', 'content', 'copyright', 'technical', 'other'] as const;
+export const USER_TICKET_CATEGORIES = [
+  'account',
+  'payment',
+  'subscription',
+  'content',
+  'copyright',
+  'technical',
+  'other',
+] as const;
 export type UserTicketCategory = (typeof USER_TICKET_CATEGORIES)[number];
 
 /** Ilova cheklovlari (API ham shu qiymatlar bilan tekshiradi). */
@@ -83,7 +91,11 @@ export const supportAttachmentUploadSchema = z.object({
 });
 export type SupportAttachmentUpload = z.infer<typeof supportAttachmentUploadSchema>;
 
-export const supportAttachmentSchema = z.object({ id: uuid, filename: z.string(), contentType: z.string().nullable() });
+export const supportAttachmentSchema = z.object({
+  id: uuid,
+  filename: z.string(),
+  contentType: z.string().nullable(),
+});
 
 export const supportMessageSchema = z.object({
   id: uuid,
@@ -111,7 +123,9 @@ export const userSupportTicketSchema = z.object({
 });
 export type UserSupportTicket = z.infer<typeof userSupportTicketSchema>;
 
-export const userSupportTicketDetailSchema = userSupportTicketSchema.extend({ messages: z.array(supportMessageSchema) });
+export const userSupportTicketDetailSchema = userSupportTicketSchema.extend({
+  messages: z.array(supportMessageSchema),
+});
 export type UserSupportTicketDetail = z.infer<typeof userSupportTicketDetailSchema>;
 
 export const userSupportTicketListSchema = z.object({ items: z.array(userSupportTicketSchema) });
@@ -123,12 +137,31 @@ export const formatTicketNumber = (n: number): string => `Z-${String(n).padStart
 // Shikoyatlar (foydalanuvchi belgilari)
 // =====================================================================
 
-export const REPORTABLE_TARGETS = ['track', 'album', 'playlist', 'artist', 'user', 'comment'] as const;
+export const REPORTABLE_TARGETS = [
+  'track',
+  'album',
+  'playlist',
+  'artist',
+  'user',
+  'comment',
+] as const;
 export type ReportableTarget = (typeof REPORTABLE_TARGETS)[number];
 
 /** Nishon turiga mos sabablar (UI shu ro'yxatni ko'rsatadi; API ham tekshiradi). */
-export const REPORT_REASONS_BY_TARGET: Record<ReportableTarget, readonly (typeof REPORT_REASONS)[number][]> = {
-  track: ['copyright', 'explicit_unmarked', 'wrong_metadata', 'poor_quality', 'hate', 'violence', 'sexual', 'other'],
+export const REPORT_REASONS_BY_TARGET: Record<
+  ReportableTarget,
+  readonly (typeof REPORT_REASONS)[number][]
+> = {
+  track: [
+    'copyright',
+    'explicit_unmarked',
+    'wrong_metadata',
+    'poor_quality',
+    'hate',
+    'violence',
+    'sexual',
+    'other',
+  ],
   album: ['copyright', 'explicit_unmarked', 'wrong_metadata', 'poor_quality', 'other'],
   playlist: ['spam', 'abuse', 'hate', 'sexual', 'copyright', 'other'],
   artist: ['impersonation', 'copyright', 'wrong_metadata', 'hate', 'other'],
@@ -143,7 +176,10 @@ export const createReportSchema = z
     reason: z.enum(REPORT_REASONS),
     details: z.string().trim().max(2000).optional(),
   })
-  .refine((v) => REPORT_REASONS_BY_TARGET[v.targetType].includes(v.reason), { message: 'Bu nishon uchun sabab mos emas', path: ['reason'] });
+  .refine((v) => REPORT_REASONS_BY_TARGET[v.targetType].includes(v.reason), {
+    message: 'Bu nishon uchun sabab mos emas',
+    path: ['reason'],
+  });
 export type CreateReport = z.infer<typeof createReportSchema>;
 
 /** `created: false` — shu foydalanuvchining ochiq shikoyati allaqachon bor (takroran yaratilmaydi). */
@@ -178,7 +214,9 @@ export const adminReportSchema = z.object({
   openCount: z.number().int(),
   target: adminReportTargetSchema.nullable(),
   /** Eski klient uchun (izoh shikoyatlari). */
-  comment: z.object({ body: z.string(), status: z.string(), authorId: z.string(), author: z.string() }).nullable(),
+  comment: z
+    .object({ body: z.string(), status: z.string(), authorId: z.string(), author: z.string() })
+    .nullable(),
 });
 export type AdminReport = z.infer<typeof adminReportSchema>;
 

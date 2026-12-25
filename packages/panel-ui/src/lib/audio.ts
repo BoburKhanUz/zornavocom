@@ -5,7 +5,8 @@
 function writeWav(samples: Float32Array, sampleRate: number): Blob {
   const buffer = new ArrayBuffer(44 + samples.length * 2);
   const view = new DataView(buffer);
-  const w = (o: number, s: string) => [...s].forEach((c, i) => view.setUint8(o + i, c.charCodeAt(0)));
+  const w = (o: number, s: string) =>
+    [...s].forEach((c, i) => view.setUint8(o + i, c.charCodeAt(0)));
   w(0, 'RIFF');
   view.setUint32(4, 36 + samples.length * 2, true);
   w(8, 'WAVE');
@@ -19,7 +20,8 @@ function writeWav(samples: Float32Array, sampleRate: number): Blob {
   view.setUint16(34, 16, true);
   w(36, 'data');
   view.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 0x7fff, true);
+  for (let i = 0; i < samples.length; i++)
+    view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 0x7fff, true);
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
@@ -29,7 +31,7 @@ export function synthDemoSong(seconds = 48, seed = 1): Blob {
   const out = new Float32Array(Math.floor(seconds * sr));
   const scale = [220, 247, 277, 330, 370, 440, 494, 554];
   let s = seed;
-  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   const beat = 0.375;
   for (let t = 0, idx = 0; t < seconds; t += beat, idx++) {
     const f = scale[Math.floor(rnd() * scale.length)];
@@ -39,16 +41,23 @@ export function synthDemoSong(seconds = 48, seed = 1): Blob {
     for (let i = 0; i < len && start + i < out.length; i++) {
       const env = Math.min(1, i / 200) * Math.exp((-3 * i) / len);
       const x = i / sr;
-      out[start + i] += section * env * (0.5 * Math.sin(2 * Math.PI * f * x) + 0.2 * Math.sin(4 * Math.PI * f * x));
+      out[start + i] +=
+        section * env * (0.5 * Math.sin(2 * Math.PI * f * x) + 0.2 * Math.sin(4 * Math.PI * f * x));
       if (idx % 2 === 0) out[start + i] += 0.25 * env * Math.sin(2 * Math.PI * 55 * x);
     }
   }
   return writeWav(out, sr);
 }
 
-export async function computePeaks(src: string | Blob, buckets = 160): Promise<{ peaks: number[]; duration: number }> {
-  const data = typeof src === 'string' ? await (await fetch(src)).arrayBuffer() : await src.arrayBuffer();
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+export async function computePeaks(
+  src: string | Blob,
+  buckets = 160,
+): Promise<{ peaks: number[]; duration: number }> {
+  const data =
+    typeof src === 'string' ? await (await fetch(src)).arrayBuffer() : await src.arrayBuffer();
+  const Ctx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new Ctx();
   try {
     const audio = await ctx.decodeAudioData(data);
@@ -57,7 +66,8 @@ export async function computePeaks(src: string | Blob, buckets = 160): Promise<{
     const peaks: number[] = [];
     for (let b = 0; b < buckets; b++) {
       let max = 0;
-      for (let i = b * size; i < (b + 1) * size && i < ch.length; i += 8) max = Math.max(max, Math.abs(ch[i]));
+      for (let i = b * size; i < (b + 1) * size && i < ch.length; i += 8)
+        max = Math.max(max, Math.abs(ch[i]));
       peaks.push(max);
     }
     const top = Math.max(...peaks, 0.001);

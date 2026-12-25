@@ -15,7 +15,8 @@ interface SmokeState {
   track: { id: string; title: string };
   pending: { albumId: string; albumTitle: string; itemId: string };
 }
-const state = (): SmokeState => JSON.parse(readFileSync(process.env.SMOKE_STATE!, 'utf8')) as SmokeState;
+const state = (): SmokeState =>
+  JSON.parse(readFileSync(process.env.SMOKE_STATE!, 'utf8')) as SmokeState;
 const WEB = process.env.SMOKE_WEB_URL!;
 const STUDIO = process.env.SMOKE_STUDIO_URL!;
 const ADMIN = process.env.SMOKE_ADMIN_URL!;
@@ -26,7 +27,8 @@ const COOKIE = { 'X-Auth-Transport': 'cookie' };
 function totp(secretB32: string, at = Date.now()): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
-  for (const ch of secretB32.replace(/=+$/, '').toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
+  for (const ch of secretB32.replace(/=+$/, '').toUpperCase())
+    bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
   const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
@@ -36,9 +38,20 @@ function totp(secretB32: string, at = Date.now()): string {
   return String(n % 1_000_000).padStart(6, '0');
 }
 
-async function newContext(browser: Browser, locale: string, cookieLocale?: string): Promise<BrowserContext> {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale });
-  if (cookieLocale) await ctx.addCookies([{ name: 'zn_locale', value: cookieLocale, domain: 'localhost', path: '/' }]);
+async function newContext(
+  browser: Browser,
+  locale: string,
+  cookieLocale?: string,
+): Promise<BrowserContext> {
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    locale,
+  });
+  if (cookieLocale)
+    await ctx.addCookies([
+      { name: 'zn_locale', value: cookieLocale, domain: 'localhost', path: '/' },
+    ]);
   return ctx;
 }
 
@@ -64,11 +77,11 @@ test.describe.serial('cross-app smoke', () => {
     listener = await (await newContext(browser, 'uz-UZ')).newPage();
   });
 
-  test('tinglovchi: ro\'yxatdan o\'tish → tasdiqlash → tinglash → layk → obuna → inbox', async () => {
+  test("tinglovchi: ro'yxatdan o'tish → tasdiqlash → tinglash → layk → obuna → inbox", async () => {
     const s = state();
     const page = listener;
 
-    await test.step('ro\'yxatdan o\'tish', async () => {
+    await test.step("ro'yxatdan o'tish", async () => {
       await page.goto(`${WEB}/login?mode=register`);
       await page.getByRole('tab', { name: a.emailTab }).click();
       await page.getByRole('textbox', { name: a.displayName }).fill('Smoke Tinglovchi');
@@ -95,27 +108,40 @@ test.describe.serial('cross-app smoke', () => {
 
     await test.step('trekni tinglash (stream 200)', async () => {
       await page.goto(`${WEB}/track/${s.track.id}`);
-      const stream = page.waitForResponse((r) => new URL(r.url()).pathname === `/tracks/${s.track.id}/stream`);
-      await page.getByRole('button', { name: messages.a11y.playTrack.replace('{title}', s.track.title), exact: true }).click();
+      const stream = page.waitForResponse(
+        (r) => new URL(r.url()).pathname === `/tracks/${s.track.id}/stream`,
+      );
+      await page
+        .getByRole('button', {
+          name: messages.a11y.playTrack.replace('{title}', s.track.title),
+          exact: true,
+        })
+        .click();
       const res = await stream;
       expect(res.status()).toBe(200);
       expect(((await res.json()) as { url: string }).url).toMatch(/sig=/);
     });
 
     await test.step('layk', async () => {
-      const like = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes(`/me/likes/tracks/${s.track.id}`));
+      const like = page.waitForResponse(
+        (r) => r.request().method() === 'PUT' && r.url().includes(`/me/likes/tracks/${s.track.id}`),
+      );
       await page.getByRole('button', { name: messages.menu.like }).first().click();
       expect((await like).ok()).toBe(true);
     });
 
     await test.step('artistga obuna', async () => {
       await page.goto(`${WEB}/artist/${s.artist.artistId}`);
-      const follow = page.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes(`/me/following/artists/${s.artist.artistId}`));
+      const follow = page.waitForResponse(
+        (r) =>
+          r.request().method() !== 'GET' &&
+          r.url().includes(`/me/following/artists/${s.artist.artistId}`),
+      );
       await page.getByRole('button', { name: messages.artist.follow, exact: true }).first().click();
       expect((await follow).ok()).toBe(true);
     });
 
-    await test.step('inbox ochiladi (hozircha bo\'sh)', async () => {
+    await test.step("inbox ochiladi (hozircha bo'sh)", async () => {
       await page.getByTestId('notification-bell').click();
       await page.waitForURL(/\/notifications$/);
       await expect(page.getByRole('heading', { name: messages.inbox.title })).toBeVisible();
@@ -136,10 +162,20 @@ test.describe.serial('cross-app smoke', () => {
     await expect(page).not.toHaveURL(/\/login/, { timeout: 30_000 });
 
     await page.goto(`${STUDIO}/releases/new`);
-    await page.getByRole('heading', { name: 'New release' }).or(page.getByText('Release type')).first().waitFor();
-    await page.getByRole('button', { name: /^Single/ }).or(page.getByRole('radio', { name: /^Single/ })).first().click();
+    await page
+      .getByRole('heading', { name: 'New release' })
+      .or(page.getByText('Release type'))
+      .first()
+      .waitFor();
+    await page
+      .getByRole('button', { name: /^Single/ })
+      .or(page.getByRole('radio', { name: /^Single/ }))
+      .first()
+      .click();
     await page.getByRole('button', { name: 'Continue' }).first().click();
-    const created = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/studio/releases');
+    const created = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/studio/releases',
+    );
     await page.getByLabel('Release title').fill('Smoke qoralama');
     await page.getByRole('combobox').nth(0).click();
     await page.getByRole('option', { name: 'Pop' }).click();
@@ -154,7 +190,9 @@ test.describe.serial('cross-app smoke', () => {
     await ctx.close();
   });
 
-  test('admin: TOTP bilan kirish → moderatsiyada tasdiqlash → tinglovchiga bildirishnoma', async ({ browser }) => {
+  test('admin: TOTP bilan kirish → moderatsiyada tasdiqlash → tinglovchiga bildirishnoma', async ({
+    browser,
+  }) => {
     const s = state();
     const ctx = await newContext(browser, 'uz-UZ');
     const page = await ctx.newPage();
@@ -174,13 +212,19 @@ test.describe.serial('cross-app smoke', () => {
       await page.goto(`${ADMIN}/moderation`);
       await expect(page.getByText(s.pending.albumTitle).first()).toBeVisible();
       await page.getByText(s.pending.albumTitle).first().click();
-      await page.getByRole('button', { name: /^Tasdiqlash/ }).first().click();
+      await page
+        .getByRole('button', { name: /^Tasdiqlash/ })
+        .first()
+        .click();
       await expect(page.getByText('Tasdiqlandi').first()).toBeVisible();
       // 5 s "qaytarish" oynasidan keyin API'ga ketadi.
       await expect
         .poll(
           async () => {
-            const r = await page.request.get(`${s.apiUrl}/admin/moderation/items/${s.pending.itemId}`, { headers: COOKIE });
+            const r = await page.request.get(
+              `${s.apiUrl}/admin/moderation/items/${s.pending.itemId}`,
+              { headers: COOKIE },
+            );
             return r.ok() ? ((await r.json()) as { status: string }).status : `http-${r.status()}`;
           },
           { timeout: 30_000, intervals: [1000] },
@@ -189,13 +233,15 @@ test.describe.serial('cross-app smoke', () => {
     });
     await ctx.close();
 
-    await test.step('tinglovchi: qo\'ng\'iroqchada belgi, inboxda yangi reliz, bosilganda albom sahifasi', async () => {
+    await test.step("tinglovchi: qo'ng'iroqchada belgi, inboxda yangi reliz, bosilganda albom sahifasi", async () => {
       const page2 = listener;
       // Worker: moderation.decided / release.published → release-fanout → inbox.
       await expect
         .poll(
           async () => {
-            const r = await page2.request.get(`${s.apiUrl}/me/notifications/unread-count`, { headers: COOKIE });
+            const r = await page2.request.get(`${s.apiUrl}/me/notifications/unread-count`, {
+              headers: COOKIE,
+            });
             return r.ok() ? ((await r.json()) as { unread: number }).unread : -1;
           },
           { timeout: 60_000, intervals: [1000] },
@@ -203,7 +249,10 @@ test.describe.serial('cross-app smoke', () => {
         .toBeGreaterThan(0);
       await page2.goto(`${WEB}/notifications`);
       await expect(page2.getByTestId('notification-badge')).toBeVisible();
-      const item = page2.getByTestId('notification-item').filter({ hasText: s.pending.albumTitle }).first();
+      const item = page2
+        .getByTestId('notification-item')
+        .filter({ hasText: s.pending.albumTitle })
+        .first();
       await expect(item).toBeVisible();
       await expect(item).toContainText(s.artist.name);
       await item.click();
@@ -220,7 +269,9 @@ test.describe.serial('cross-app smoke', () => {
       await expect
         .poll(
           async () => {
-            const n = await fetch(`${s.apiUrl}/me/notifications`, { headers: { Authorization: `Bearer ${tokens.accessToken}` } });
+            const n = await fetch(`${s.apiUrl}/me/notifications`, {
+              headers: { Authorization: `Bearer ${tokens.accessToken}` },
+            });
             const body = (await n.json()) as { items: { type: string }[] };
             return body.items.map((x) => x.type);
           },

@@ -30,9 +30,17 @@ export async function runLegalChangeNotify(
 ): Promise<{ users: number; notified: number; next: boolean; skipped?: string }> {
   const v = await deps.prisma.contractVersion.findUnique({
     where: { id: data.versionId },
-    select: { id: true, version: true, status: true, effectiveAt: true, publishedAt: true, template: { select: { code: true, audience: true, titleI18n: true, isActive: true } } },
+    select: {
+      id: true,
+      version: true,
+      status: true,
+      effectiveAt: true,
+      publishedAt: true,
+      template: { select: { code: true, audience: true, titleI18n: true, isActive: true } },
+    },
   });
-  if (!v || v.status !== 'published' || !v.template.isActive) return { users: 0, notified: 0, next: false, skipped: 'version_not_published' };
+  if (!v || v.status !== 'published' || !v.template.isActive)
+    return { users: 0, notified: 0, next: false, skipped: 'version_not_published' };
 
   const audienceWhere: Prisma.UserWhereInput =
     v.template.audience === 'artist'
@@ -44,7 +52,12 @@ export async function runLegalChangeNotify(
           : {};
   const chunk = await deps.settings.get('release_fanout_chunk_size');
   const users = await deps.prisma.user.findMany({
-    where: { deletedAt: null, status: 'active', ...audienceWhere, ...(data.afterUserId ? { id: { gt: data.afterUserId } } : {}) },
+    where: {
+      deletedAt: null,
+      status: 'active',
+      ...audienceWhere,
+      ...(data.afterUserId ? { id: { gt: data.afterUserId } } : {}),
+    },
     select: { id: true, locale: true },
     orderBy: { id: 'asc' },
     take: chunk,
@@ -61,7 +74,11 @@ export async function runLegalChangeNotify(
         deps.notifications.notify(u.id, {
           type: 'system',
           titleKey: 'notifications.legal_update',
-          params: { document: titles[u.locale] ?? titles['uz-Latn'] ?? v.template.code, date: effectiveAt.slice(0, 10), version: v.version },
+          params: {
+            document: titles[u.locale] ?? titles['uz-Latn'] ?? v.template.code,
+            date: effectiveAt.slice(0, 10),
+            version: v.version,
+          },
           data: { route, code: v.template.code, versionId: v.id, effectiveAt },
           dedupeKey: `legal:${v.id}:${u.id}`,
           channels: ['email'],
@@ -76,6 +93,9 @@ export async function runLegalChangeNotify(
     const last = users[users.length - 1].id;
     await deps.queues.add(JOBS.legalChangeNotify, { versionId: v.id, afterUserId: last });
   }
-  ctx.log.info({ versionId: v.id, code: v.template.code, users: users.length, next }, 'huquqiy hujjat o\'zgarishi: bildirishnoma bo\'lagi');
+  ctx.log.info(
+    { versionId: v.id, code: v.template.code, users: users.length, next },
+    "huquqiy hujjat o'zgarishi: bildirishnoma bo'lagi",
+  );
   return { users: users.length, notified, next };
 }

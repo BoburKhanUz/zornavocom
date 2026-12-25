@@ -7,19 +7,23 @@ describe('LRC', () => {
     expect(formatLrcTime(65.437)).toBe('01:05.44');
     expect(formatLrcTime(600)).toBe('10:00.00');
   });
-  it('eksport: metama\'lumot, vaqtsiz qatorlar tashlanadi', () => {
+  it("eksport: metama'lumot, vaqtsiz qatorlar tashlanadi", () => {
     const out = exportLrc(
       [
         { time: 1.5, text: 'Birinchi qator' },
         { time: null, text: 'vaqtsiz' },
-        { time: 12.25, text: "  Ikkinchi\tqator " },
+        { time: 12.25, text: '  Ikkinchi\tqator ' },
       ],
       { title: 'Bahor', artist: 'Nurafshon' },
     );
-    expect(out).toBe('[ti:Bahor]\n[ar:Nurafshon]\n[00:01.50]Birinchi qator\n[00:12.25]Ikkinchi qator\n');
+    expect(out).toBe(
+      '[ti:Bahor]\n[ar:Nurafshon]\n[00:01.50]Birinchi qator\n[00:12.25]Ikkinchi qator\n',
+    );
   });
   it('import: bir nechta teg, offset, millisekund, tartiblash', () => {
-    const p = parseLrc('\ufeff[ti:Test]\n[offset:500]\n[00:10.00][00:30.5]Naqarot\n[00:05.123]Boshlanish\nmatn tegsiz\n');
+    const p = parseLrc(
+      '\ufeff[ti:Test]\n[offset:500]\n[00:10.00][00:30.5]Naqarot\n[00:05.123]Boshlanish\nmatn tegsiz\n',
+    );
     expect(p.meta.title).toBe('Test');
     expect(p.invalid).toBe(1);
     expect(p.lines).toEqual([

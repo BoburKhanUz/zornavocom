@@ -1,9 +1,25 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { BackHandler, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  BackHandler,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, Extrapolation } from 'react-native-reanimated';
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  Extrapolation,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useTrack } from '@/api/hooks';
@@ -70,7 +86,9 @@ export function FullPlayer() {
   const tint = useSharedValue<string>(colors.surface);
 
   useEffect(() => {
-    progress.value = reduce ? withTiming(expanded ? 1 : 0, { duration: 150 }) : withSpring(expanded ? 1 : 0, SPRING);
+    progress.value = reduce
+      ? withTiming(expanded ? 1 : 0, { duration: 150 })
+      : withSpring(expanded ? 1 : 0, SPRING);
     if (expanded) drag.value = 0;
   }, [expanded, progress, drag, reduce]);
 
@@ -119,7 +137,9 @@ export function FullPlayer() {
 
   // Landshaft (telefon yonboshlab): muqova chapda, boshqaruv o'ngda — balandlik kam
   const landscape = width > height && height < 600;
-  const coverSize = landscape ? Math.max(120, Math.min(height - insets.top - insets.bottom - 96, width * 0.38)) : Math.min(width - 48, height * 0.42, 520);
+  const coverSize = landscape
+    ? Math.max(120, Math.min(height - insets.top - insets.bottom - 96, width * 0.38))
+    : Math.min(width - 48, height * 0.42, 520);
   const repeatIcon = repeat === 'one' ? 'repeat' : 'repeat';
   const lyrics = lyricsOn ? (detail.data?.lyrics ?? null) : null;
   const upNext = queue[index + 1] ?? (repeat === 'all' ? queue[0] : undefined);
@@ -137,9 +157,20 @@ export function FullPlayer() {
   };
 
   const cover = (
-    <View style={[styles.coverWrap, { height: coverSize + 24 }, landscape ? { width: coverSize + 48 } : null]}>
+    <View
+      style={[
+        styles.coverWrap,
+        { height: coverSize + 24 },
+        landscape ? { width: coverSize + 48 } : null,
+      ]}
+    >
       <View style={styles.coverShadow}>
-        <Cover uri={track.coverUrl} size={coverSize} radius={radius.md} label={t('a11y.cover', { title: track.title })} />
+        <Cover
+          uri={track.coverUrl}
+          size={coverSize}
+          radius={radius.md}
+          label={t('a11y.cover', { title: track.title })}
+        />
       </View>
     </View>
   );
@@ -153,14 +184,28 @@ export function FullPlayer() {
       accessibilityElementsHidden={!expanded}
     >
       <Animated.View style={[StyleSheet.absoluteFill, tintStyle]} />
-      <LinearGradient colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.65)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient
+        colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.65)', colors.bg]}
+        locations={[0, 0.55, 1]}
+        style={StyleSheet.absoluteFill}
+      />
 
       {/* Scroll maydoni status bar ostidan boshlanadi: aylantirilganda kontent soat/batareya ostiga kirmaydi. */}
-      <ScrollView style={{ marginTop: insets.top }} contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 32 }} showsVerticalScrollIndicator={false} bounces={false}>
+      <ScrollView
+        style={{ marginTop: insets.top }}
+        contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 32 }}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
         <GestureDetector gesture={pan}>
           <View>
             <View style={styles.header}>
-              <IconButton icon="chevron-down" label={t('player.minimize')} onPress={close} size={28} />
+              <IconButton
+                icon="chevron-down"
+                label={t('player.minimize')}
+                onPress={close}
+                size={28}
+              />
               <View style={styles.headerCenter}>
                 <Text variant="overline" color={ON_TINT} numberOfLines={1}>
                   {t('player.playingFrom')}
@@ -169,7 +214,12 @@ export function FullPlayer() {
                   {source ?? t('player.nowPlaying')}
                 </Text>
               </View>
-              <IconButton icon="ellipsis-horizontal" testID="full-player-more" label={t('a11y.moreOptions', { title: track.title })} onPress={() => openSheet({ kind: 'track', track, fromPlayer: true })} />
+              <IconButton
+                icon="ellipsis-horizontal"
+                testID="full-player-more"
+                label={t('a11y.moreOptions', { title: track.title })}
+                onPress={() => openSheet({ kind: 'track', track, fromPlayer: true })}
+              />
             </View>
 
             {landscape ? null : cover}
@@ -177,111 +227,190 @@ export function FullPlayer() {
         </GestureDetector>
 
         <View style={landscape ? styles.landRow : undefined}>
-        {landscape ? cover : null}
-        <View style={[styles.body, landscape ? styles.bodyLand : null]}>
-          <View style={styles.titleRow}>
-            <ArtistAvatar artists={track.artists} coverUrl={track.coverUrl} onPress={goArtist} />
-            <View style={styles.titleCol}>
-              <Marquee variant="title">{track.title}</Marquee>
-              <View style={styles.artistRow}>
-                {track.explicit ? <ExplicitBadge /> : null}
-                <PressableScale onPress={goArtist} accessibilityRole="link" style={styles.artistBtn}>
-                  <Text variant="subheading" color={ON_TINT} numberOfLines={1}>
-                    {joinArtists(track.artists)}
-                  </Text>
-                </PressableScale>
+          {landscape ? cover : null}
+          <View style={[styles.body, landscape ? styles.bodyLand : null]}>
+            <View style={styles.titleRow}>
+              <ArtistAvatar artists={track.artists} coverUrl={track.coverUrl} onPress={goArtist} />
+              <View style={styles.titleCol}>
+                <Marquee variant="title">{track.title}</Marquee>
+                <View style={styles.artistRow}>
+                  {track.explicit ? <ExplicitBadge /> : null}
+                  <PressableScale
+                    onPress={goArtist}
+                    accessibilityRole="link"
+                    style={styles.artistBtn}
+                  >
+                    <Text variant="subheading" color={ON_TINT} numberOfLines={1}>
+                      {joinArtists(track.artists)}
+                    </Text>
+                  </PressableScale>
+                </View>
               </View>
+              <OqimActions />
+              <HeartButton liked={liked} onToggle={toggle} size={28} />
             </View>
-            <OqimActions />
-            <HeartButton liked={liked} onToggle={toggle} size={28} />
-          </View>
 
-          <SeekBar />
+            <SeekBar />
 
-          <View style={styles.controls}>
-            <IconButton icon="shuffle" label={shuffle ? t('player.shuffleOn') : t('player.shuffleOff')} selected={shuffle} color={shuffle ? colors.accent : colors.text} onPress={() => {
-              haptics.tap();
-              void toggleShuffle();
-            }} />
-            <IconButton icon="play-skip-back" label={t('player.previous')} size={32} box={56} onPress={() => {
-              haptics.tap();
-              void previous();
-            }} />
-            <PlayPauseButton playing={status === 'playing'} loading={status === 'loading'} onPress={() => {
-              haptics.light();
-              void togglePlay();
-            }} size={72} />
-            <IconButton icon="play-skip-forward" label={t('player.next')} size={32} box={56} onPress={() => {
-              haptics.tap();
-              void skipNext();
-            }} />
-            <View>
+            <View style={styles.controls}>
               <IconButton
-                icon={repeatIcon}
-                label={repeat === 'off' ? t('player.repeatOff') : repeat === 'all' ? t('player.repeatAll') : t('player.repeatOne')}
-                selected={repeat !== 'off'}
-                color={repeat === 'off' ? colors.text : colors.accent}
+                icon="shuffle"
+                label={shuffle ? t('player.shuffleOn') : t('player.shuffleOff')}
+                selected={shuffle}
+                color={shuffle ? colors.accent : colors.text}
                 onPress={() => {
                   haptics.tap();
-                  void cycleRepeat();
+                  void toggleShuffle();
                 }}
               />
-              {repeat === 'one' ? (
-                <View style={styles.repeatOne} pointerEvents="none">
-                  <Text variant="overline" color={colors.onAccent} style={styles.repeatOneText} maxFontSizeMultiplier={1}>
-                    1
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          </View>
-
-          <View style={styles.secondary}>
-            <LyricsButton enabled={lyricsOn} hasLyrics={Boolean(lyrics)} color={ON_TINT} onPress={() => goTo(`/track/${track.id}`)} />
-            <DownloadButton track={track} color={ON_TINT} onRequirePremium={() => openPremiumUpsell('offline')} />
-            <IconButton icon={sleepOn ? 'moon' : 'moon-outline'} label={t('player.sleepTimer')} color={sleepOn ? colors.accent : ON_TINT} size={22} onPress={() => openSheet({ kind: 'sleep' })} />
-            <IconButton icon="share-outline" label={t('common.share')} color={ON_TINT} size={22} onPress={() => void shareLink(`/track/${track.id}`, `${track.title} — ${joinArtists(track.artists)}`)} />
-            <IconButton icon="list" label={t('player.openQueue')} color={ON_TINT} size={24} onPress={() => openSheet({ kind: 'queue' })} />
-          </View>
-
-          {lyrics ? (
-            <PressableScale
-              style={[styles.lyricsCard]}
-              scaleTo={0.99}
-              accessibilityLabel={t('player.lyrics')}
-              onPress={() => {
-                close();
-                router.push(`/track/${track.id}`);
-              }}
-            >
-              <Text variant="overline" color={colors.text} style={styles.lyricsTitle}>
-                {t('player.lyrics')}
-              </Text>
-              {/* Karta — bitta tugma (to'liq matnga o'tish); qatorlar bu yerda surilmaydi (tugma ichida tugma bo'lmasligi uchun). */}
-              <LyricsView lyrics={lyrics} positionSec={position} compact active />
-            </PressableScale>
-          ) : upNext ? (
-            <PressableScale style={styles.lyricsCard} scaleTo={0.99} onPress={() => openSheet({ kind: 'queue' })} accessibilityLabel={`${t('player.nextUp')}: ${upNext.title}, ${joinArtists(upNext.artists)}`}>
-              <Text variant="overline" color={colors.text}>
-                {t('player.nextUp')}
-              </Text>
-              <View style={styles.upNextRow}>
-                <Cover uri={upNext.coverUrl} size={48} radius={6} />
-                <View style={styles.titleCol}>
-                  <Text variant="bodyStrong" numberOfLines={1}>
-                    {upNext.title}
-                  </Text>
-                  <Text variant="caption" color={ON_TINT} numberOfLines={1}>
-                    {joinArtists(upNext.artists)}
-                  </Text>
-                </View>
-                <Icon name="chevron-forward" size={18} color={ON_TINT} />
+              <IconButton
+                icon="play-skip-back"
+                label={t('player.previous')}
+                size={32}
+                box={56}
+                onPress={() => {
+                  haptics.tap();
+                  void previous();
+                }}
+              />
+              <PlayPauseButton
+                playing={status === 'playing'}
+                loading={status === 'loading'}
+                onPress={() => {
+                  haptics.light();
+                  void togglePlay();
+                }}
+                size={72}
+              />
+              <IconButton
+                icon="play-skip-forward"
+                label={t('player.next')}
+                size={32}
+                box={56}
+                onPress={() => {
+                  haptics.tap();
+                  void skipNext();
+                }}
+              />
+              <View>
+                <IconButton
+                  icon={repeatIcon}
+                  label={
+                    repeat === 'off'
+                      ? t('player.repeatOff')
+                      : repeat === 'all'
+                        ? t('player.repeatAll')
+                        : t('player.repeatOne')
+                  }
+                  selected={repeat !== 'off'}
+                  color={repeat === 'off' ? colors.text : colors.accent}
+                  onPress={() => {
+                    haptics.tap();
+                    void cycleRepeat();
+                  }}
+                />
+                {repeat === 'one' ? (
+                  <View style={styles.repeatOne} pointerEvents="none">
+                    <Text
+                      variant="overline"
+                      color={colors.onAccent}
+                      style={styles.repeatOneText}
+                      maxFontSizeMultiplier={1}
+                    >
+                      1
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            </PressableScale>
-          ) : null}
+            </View>
 
-          <WaveFromTrackCard track={track} onRequireLogin={() => goTo('/login')} onRequirePremium={() => goTo('/premium')} />
-        </View>
+            <View style={styles.secondary}>
+              <LyricsButton
+                enabled={lyricsOn}
+                hasLyrics={Boolean(lyrics)}
+                color={ON_TINT}
+                onPress={() => goTo(`/track/${track.id}`)}
+              />
+              <DownloadButton
+                track={track}
+                color={ON_TINT}
+                onRequirePremium={() => openPremiumUpsell('offline')}
+              />
+              <IconButton
+                icon={sleepOn ? 'moon' : 'moon-outline'}
+                label={t('player.sleepTimer')}
+                color={sleepOn ? colors.accent : ON_TINT}
+                size={22}
+                onPress={() => openSheet({ kind: 'sleep' })}
+              />
+              <IconButton
+                icon="share-outline"
+                label={t('common.share')}
+                color={ON_TINT}
+                size={22}
+                onPress={() =>
+                  void shareLink(
+                    `/track/${track.id}`,
+                    `${track.title} — ${joinArtists(track.artists)}`,
+                  )
+                }
+              />
+              <IconButton
+                icon="list"
+                label={t('player.openQueue')}
+                color={ON_TINT}
+                size={24}
+                onPress={() => openSheet({ kind: 'queue' })}
+              />
+            </View>
+
+            {lyrics ? (
+              <PressableScale
+                style={[styles.lyricsCard]}
+                scaleTo={0.99}
+                accessibilityLabel={t('player.lyrics')}
+                onPress={() => {
+                  close();
+                  router.push(`/track/${track.id}`);
+                }}
+              >
+                <Text variant="overline" color={colors.text} style={styles.lyricsTitle}>
+                  {t('player.lyrics')}
+                </Text>
+                {/* Karta — bitta tugma (to'liq matnga o'tish); qatorlar bu yerda surilmaydi (tugma ichida tugma bo'lmasligi uchun). */}
+                <LyricsView lyrics={lyrics} positionSec={position} compact active />
+              </PressableScale>
+            ) : upNext ? (
+              <PressableScale
+                style={styles.lyricsCard}
+                scaleTo={0.99}
+                onPress={() => openSheet({ kind: 'queue' })}
+                accessibilityLabel={`${t('player.nextUp')}: ${upNext.title}, ${joinArtists(upNext.artists)}`}
+              >
+                <Text variant="overline" color={colors.text}>
+                  {t('player.nextUp')}
+                </Text>
+                <View style={styles.upNextRow}>
+                  <Cover uri={upNext.coverUrl} size={48} radius={6} />
+                  <View style={styles.titleCol}>
+                    <Text variant="bodyStrong" numberOfLines={1}>
+                      {upNext.title}
+                    </Text>
+                    <Text variant="caption" color={ON_TINT} numberOfLines={1}>
+                      {joinArtists(upNext.artists)}
+                    </Text>
+                  </View>
+                  <Icon name="chevron-forward" size={18} color={ON_TINT} />
+                </View>
+              </PressableScale>
+            ) : null}
+
+            <WaveFromTrackCard
+              track={track}
+              onRequireLogin={() => goTo('/login')}
+              onRequirePremium={() => goTo('/premium')}
+            />
+          </View>
         </View>
       </ScrollView>
     </Animated.View>
@@ -293,7 +422,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 56 },
   headerCenter: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 8 },
   coverWrap: { alignItems: 'center', justifyContent: 'center' },
-  coverShadow: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 16, borderRadius: radius.md },
+  coverShadow: {
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 16,
+    borderRadius: radius.md,
+  },
   body: { paddingHorizontal: 24, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
   landRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 16 },
   bodyLand: { flex: 1, width: undefined, alignSelf: 'auto' },
@@ -301,11 +437,32 @@ const styles = StyleSheet.create({
   titleCol: { flex: 1, gap: 4 },
   artistRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   artistBtn: { flexShrink: 1, minHeight: 28, justifyContent: 'center' },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  repeatOne: { position: 'absolute', right: 8, top: 8, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  repeatOne: {
+    position: 'absolute',
+    right: 8,
+    top: 8,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   repeatOneText: { fontSize: 9, lineHeight: 11, letterSpacing: 0 },
   secondary: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  lyricsCard: { marginTop: 16, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: radius.lg, padding: 18, gap: 8 },
+  lyricsCard: {
+    marginTop: 16,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: radius.lg,
+    padding: 18,
+    gap: 8,
+  },
   lyricsTitle: { marginBottom: 4 },
   upNextRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

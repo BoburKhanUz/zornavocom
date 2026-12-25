@@ -1,5 +1,18 @@
 import { z } from 'zod';
-import { AUDIO_FEATURES_CONFIG_DEFAULT, AUDIO_QUALITIES, audioFeaturesConfigSchema, HOME_SECTION_TYPES, OQIM_ACCESS_MODES, OQIM_CONFIG_DEFAULT, type OqimAccessMode, oqimConfigSchema, SUPPORT_LIMITS, supportAttachmentLimitsSchema, type SupportAttachmentLimits, FOUR_EYES_SETTING_KEYS as SHARED_FOUR_EYES_SETTING_KEYS } from '@zornavo/shared';
+import {
+  AUDIO_FEATURES_CONFIG_DEFAULT,
+  AUDIO_QUALITIES,
+  audioFeaturesConfigSchema,
+  HOME_SECTION_TYPES,
+  OQIM_ACCESS_MODES,
+  OQIM_CONFIG_DEFAULT,
+  type OqimAccessMode,
+  oqimConfigSchema,
+  SUPPORT_LIMITS,
+  supportAttachmentLimitsSchema,
+  type SupportAttachmentLimits,
+  FOUR_EYES_SETTING_KEYS as SHARED_FOUR_EYES_SETTING_KEYS,
+} from '@zornavo/shared';
 
 import { PRESALE_SETTINGS } from '../presale/presale.settings';
 
@@ -20,7 +33,11 @@ export const SETTINGS = {
   /** Xush kelibsiz sinov: yangi foydalanuvchiga N kun bepul Premium (karta talab qilinmaydi). 0 — o'chiq. */
   welcome_trial_days: { schema: z.number().int().min(0).max(365), default: 30, public: true },
   /** Sinov tugashidan necha kun oldin eslatma (har biri bir marta). */
-  welcome_trial_reminder_days: { schema: z.array(z.number().int().min(1).max(30)).max(5), default: [3, 1] as number[], public: false },
+  welcome_trial_reminder_days: {
+    schema: z.array(z.number().int().min(1).max(30)).max(5),
+    default: [3, 1] as number[],
+    public: false,
+  },
   /** Tinglash necha soniyadan keyin hisoblanadi. */
   min_play_seconds: { schema: z.number().int().min(1).max(600), default: 30, public: true },
   ads_enabled: { schema: z.boolean(), default: false, public: true },
@@ -31,9 +48,17 @@ export const SETTINGS = {
   /** Video pre-roll (W34): har nechta (o'zimizda joylashgan) klip ijrosidan keyin reklama. 0 — video reklama o'chirilgan. */
   video_ad_every_n_views: { schema: z.number().int().min(0).max(100), default: 3, public: false },
   /** Pre-roll'ni necha soniyadan keyin o'tkazib yuborish mumkin (platforma chegarasi; kreativ kamroq bera oladi). */
-  video_ad_skippable_after_sec: { schema: z.number().int().min(0).max(60), default: 5, public: false },
+  video_ad_skippable_after_sec: {
+    schema: z.number().int().min(0).max(60),
+    default: 5,
+    public: false,
+  },
   /** Video kreativ maksimal davomiyligi (s) — worker uzunroq faylni rad etadi. */
-  video_ad_max_duration_sec: { schema: z.number().int().min(5).max(180), default: 60, public: false },
+  video_ad_max_duration_sec: {
+    schema: z.number().int().min(5).max(180),
+    default: 60,
+    public: false,
+  },
   /** Video kreativ fayli maksimal hajmi (MB) — admin yuklash bileti berilmaydi. */
   video_ad_max_upload_mb: { schema: z.number().int().min(1).max(200), default: 100, public: false },
   platform_share_bps: { schema: z.number().int().min(0).max(10000), default: 3000, public: false },
@@ -42,7 +67,11 @@ export const SETTINGS = {
   /** Bepul foydalanuvchi davr ichida yuklab oladigan ringtonlar soni (0 — faqat Premium). Premium — cheksiz. */
   ringtone_free_downloads: { schema: z.number().int().min(0).max(1000), default: 3, public: true },
   /** Ringtonlar limiti davri (kun, sirpanuvchi oyna). */
-  ringtone_free_period_days: { schema: z.number().int().min(1).max(365), default: 30, public: true },
+  ringtone_free_period_days: {
+    schema: z.number().int().min(1).max(365),
+    default: 30,
+    public: true,
+  },
   offline_requires_premium: { schema: z.boolean(), default: true, public: true },
   free_max_quality: { schema: z.enum(AUDIO_QUALITIES), default: 'normal' as const, public: true },
   premium_max_quality: { schema: z.enum(AUDIO_QUALITIES), default: 'high' as const, public: true },
@@ -62,7 +91,11 @@ export const SETTINGS = {
   /** SMS provayderlar tartibi (bo'sh bo'lsa SMS_PROVIDERS env ishlatiladi). */
   sms_providers_order: { schema: z.array(z.string()), default: [] as string[], public: false },
   /** Kunlik SMS soni chegarasi (budjet). Oshsa SMS yuborilmaydi va alert yoziladi. 0 — umuman yuborilmaydi. */
-  sms_daily_budget: { schema: z.number().int().min(0).max(1_000_000), default: 5000, public: false },
+  sms_daily_budget: {
+    schema: z.number().int().min(0).max(1_000_000),
+    default: 5000,
+    public: false,
+  },
   /**
    * SMS matn siyosati (narx): `normalizeApostrophes` — o'zbek apostroflari (ʻ ʼ ‘ ’) ASCII ' ga (GSM-7, 160 belgi);
    * `forceLatinOtp` — OTP kirill lokallarda ham lotincha (docs/SMS.md).
@@ -95,7 +128,11 @@ export const SETTINGS = {
     public: false,
   },
   /** Turnstile: off | auto (IP chegarasidan oshganda) | always. */
-  otp_captcha_mode: { schema: z.enum(['off', 'auto', 'always']), default: 'auto' as 'off' | 'auto' | 'always', public: true },
+  otp_captcha_mode: {
+    schema: z.enum(['off', 'auto', 'always']),
+    default: 'auto' as 'off' | 'auto' | 'always',
+    public: true,
+  },
   /** auto rejimda: IP bo'yicha soatiga shuncha so'rovdan keyin captcha talab qilinadi. */
   otp_captcha_ip_threshold: { schema: z.number().int().min(0), default: 3, public: false },
   /** Ruxsat etilgan telefon prefikslari. */
@@ -113,14 +150,29 @@ export const SETTINGS = {
       perEmailPerHour: z.number().int().min(1).max(10),
       perIpPerHour: z.number().int().min(1).max(200),
     }),
-    default: { verifyTtlHours: 24, resetTtlMinutes: 30, changeTtlMinutes: 60, resendCooldownSec: 60, perEmailPerHour: 5, perIpPerHour: 20 },
+    default: {
+      verifyTtlHours: 24,
+      resetTtlMinutes: 30,
+      changeTtlMinutes: 60,
+      resendCooldownSec: 60,
+      perEmailPerHour: 5,
+      perIpPerHour: 20,
+    },
     public: false,
   },
   // ---------- Tinglovchi: kutubxona, pleyer, offline, izohlar, maxfiylik ----------
   /** Bitta pleylistdagi maksimal treklar soni. */
-  playlist_max_tracks: { schema: z.number().int().min(1).max(100_000), default: 10_000, public: true },
+  playlist_max_tracks: {
+    schema: z.number().int().min(1).max(100_000),
+    default: 10_000,
+    public: true,
+  },
   /** Bitta foydalanuvchi yaratishi mumkin bo'lgan pleylistlar soni. */
-  playlist_max_per_user: { schema: z.number().int().min(1).max(100_000), default: 1_000, public: true },
+  playlist_max_per_user: {
+    schema: z.number().int().min(1).max(100_000),
+    default: 1_000,
+    public: true,
+  },
   /** Offline: bitta akkaunt nechta qurilmada yuklab olishi mumkin. */
   offline_max_devices: { schema: z.number().int().min(1).max(20), default: 3, public: true },
   /** Offline litsenziya muddati (kun) — keyin ilova onlayn qayta tekshiradi. */
@@ -128,52 +180,112 @@ export const SETTINGS = {
   /** Offline: mobil ilova shu oraliqda (kun) onlayn qayta tekshirmasa offline ijro to'xtaydi (bekor qilingan obuna/qurilma tezroq aniqlanadi). */
   offline_recheck_days: { schema: z.number().int().min(1).max(90), default: 7, public: true },
   /** Bitta qurilmadagi maksimal offline treklar. */
-  offline_max_tracks_per_device: { schema: z.number().int().min(1).max(100_000), default: 10_000, public: true },
+  offline_max_tracks_per_device: {
+    schema: z.number().int().min(1).max(100_000),
+    default: 10_000,
+    public: true,
+  },
   /** Bitta foydalanuvchi soatiga yozishi mumkin bo'lgan izohlar. */
-  comment_rate_limit_per_hour: { schema: z.number().int().min(1).max(1000), default: 30, public: false },
+  comment_rate_limit_per_hour: {
+    schema: z.number().int().min(1).max(1000),
+    default: 30,
+    public: false,
+  },
   /** So'kinish filtri: taqiqlangan so'zlar (kichik harfda, butun so'z bo'yicha). */
-  comment_blocked_words: { schema: z.array(z.string().min(2).max(64)).max(5000), default: [] as string[], public: false },
+  comment_blocked_words: {
+    schema: z.array(z.string().min(2).max(64)).max(5000),
+    default: [] as string[],
+    public: false,
+  },
   /** Filtrga tushgan izoh: `pending` — moderatsiyaga, `reject` — rad etiladi. */
-  comment_profanity_action: { schema: z.enum(['pending', 'reject']), default: 'pending' as 'pending' | 'reject', public: false },
+  comment_profanity_action: {
+    schema: z.enum(['pending', 'reject']),
+    default: 'pending' as 'pending' | 'reject',
+    public: false,
+  },
   /** Barcha izohlar avval moderatsiyadan o'tadi. */
   comment_premoderation: { schema: z.boolean(), default: false, public: false },
   /** Bitta foydalanuvchi bitta trekni soatiga shundan ko'p hisoblangan tinglasa — firibgarlik belgisi. */
-  play_fraud_max_repeats_per_hour: { schema: z.number().int().min(1).max(1000), default: 12, public: false },
+  play_fraud_max_repeats_per_hour: {
+    schema: z.number().int().min(1).max(1000),
+    default: 12,
+    public: false,
+  },
   /** Shaxsiy seans necha soatdan keyin avtomatik o'chadi. */
   private_session_hours: { schema: z.number().int().min(1).max(72), default: 6, public: true },
   /** Akkauntni o'chirish so'rovi necha kundan keyin bajariladi (shu muddatda bekor qilish mumkin). */
-  account_deletion_grace_days: { schema: z.number().int().min(0).max(60), default: 14, public: true },
+  account_deletion_grace_days: {
+    schema: z.number().int().min(0).max(60),
+    default: 14,
+    public: true,
+  },
   /** Ma'lumot eksporti so'rovlari orasidagi minimal vaqt (soat). */
-  data_export_cooldown_hours: { schema: z.number().int().min(0).max(720), default: 24, public: false },
+  data_export_cooldown_hours: {
+    schema: z.number().int().min(0).max(720),
+    default: 24,
+    public: false,
+  },
   /** Parol ham telefon ham bog'lanmagan (faqat Google/Apple/Telegram) akkaunt: qayta kirgandan keyin shuncha daqiqa ichida o'chirish tasdiqlanadi. */
-  account_deletion_relogin_minutes: { schema: z.number().int().min(1).max(60), default: 10, public: false },
+  account_deletion_relogin_minutes: {
+    schema: z.number().int().min(1).max(60),
+    default: 10,
+    public: false,
+  },
   /** Qo'llab-quvvatlash: bitta foydalanuvchining kunlik yangi murojaatlari va bir vaqtdagi ochiq murojaatlari chegarasi. */
   support_tickets_per_day: { schema: z.number().int().min(1).max(100), default: 5, public: false },
-  support_open_tickets_max: { schema: z.number().int().min(1).max(100), default: 10, public: false },
+  support_open_tickets_max: {
+    schema: z.number().int().min(1).max(100),
+    default: 10,
+    public: false,
+  },
   /** Murojaat ilovalari: hajm, soni va ruxsat etilgan turlar (klientlar `GET /support/limits` orqali oladi). */
   support_attachment_limits: {
     schema: supportAttachmentLimitsSchema,
-    default: { maxBytes: SUPPORT_LIMITS.attachmentMaxBytes, maxCount: SUPPORT_LIMITS.attachmentsMax, types: [...SUPPORT_LIMITS.attachmentTypes] } as SupportAttachmentLimits,
+    default: {
+      maxBytes: SUPPORT_LIMITS.attachmentMaxBytes,
+      maxCount: SUPPORT_LIMITS.attachmentsMax,
+      types: [...SUPPORT_LIMITS.attachmentTypes],
+    } as SupportAttachmentLimits,
     public: true,
   },
 
   // ----- Username (ommaviy @nom) -----
   /** Username o'zgartirishlar orasidagi minimal muddat (kun). 0 — cheklovsiz. Birinchi o'rnatish cheklanmaydi. */
-  username_change_cooldown_days: { schema: z.number().int().min(0).max(365), default: 30, public: true },
+  username_change_cooldown_days: {
+    schema: z.number().int().min(0).max(365),
+    default: 30,
+    public: true,
+  },
   /** Eski username shuncha kun eski egasiga band va yangi profilga yo'naltiriladi, keyin bo'shaydi. */
   username_release_days: { schema: z.number().int().min(0).max(365), default: 14, public: true },
   /** Qo'shimcha band nomlar (shared `RESERVED_USERNAMES` ga qo'shimcha). */
-  username_reserved_extra: { schema: z.array(z.string().max(64)).max(5000), default: [] as string[], public: false },
+  username_reserved_extra: {
+    schema: z.array(z.string().max(64)).max(5000),
+    default: [] as string[],
+    public: false,
+  },
   /** Taqiqlangan bo'laklar (so'kinish va h.k.) — nom ichida uchrasa rad etiladi. */
-  username_blocked_words: { schema: z.array(z.string().max(64)).max(5000), default: [] as string[], public: false },
+  username_blocked_words: {
+    schema: z.array(z.string().max(64)).max(5000),
+    default: [] as string[],
+    public: false,
+  },
   /** Bandlikni tekshirish: bitta foydalanuvchi daqiqasiga shuncha so'rov. */
-  username_availability_per_minute: { schema: z.number().int().min(1).max(600), default: 30, public: false },
+  username_availability_per_minute: {
+    schema: z.number().int().min(1).max(600),
+    default: 30,
+    public: false,
+  },
 
   // ----- 2FA zaxira kodlari -----
   /** 2FA yoqilganda / qayta yaratilganda beriladigan bir martalik zaxira kodlar soni. */
   mfa_recovery_code_count: { schema: z.number().int().min(5).max(20), default: 10, public: false },
   /** Qolgan zaxira kodlar shundan kam bo'lsa klient yangilashni taklif qiladi. */
-  mfa_recovery_low_threshold: { schema: z.number().int().min(0).max(20), default: 3, public: false },
+  mfa_recovery_low_threshold: {
+    schema: z.number().int().min(0).max(20),
+    default: 3,
+    public: false,
+  },
 
   /** Shikoyatlar: bitta foydalanuvchining soatlik shikoyatlari chegarasi. */
   reports_per_hour: { schema: z.number().int().min(1).max(500), default: 20, public: false },
@@ -195,7 +307,7 @@ export const SETTINGS = {
         'xip-xop': ['hip-hop', 'hiphop'],
         'hip-hop': ['xip-xop'],
         estrada: ['pop'],
-        qoshiq: ['qo\'shiq'],
+        qoshiq: ["qo'shiq"],
         remiks: ['remix'],
         remix: ['remiks'],
       } as Record<string, string[]>,
@@ -212,14 +324,29 @@ export const SETTINGS = {
     }),
     default: {
       defaultLimit: 12,
-      defaultLayout: ['hero_banner', 'premieres', 'recommendations', 'trending', 'new_releases', 'editorial_playlists', 'charts', 'artists', 'genres', 'moods'] as (typeof HOME_SECTION_TYPES)[number][],
+      defaultLayout: [
+        'hero_banner',
+        'premieres',
+        'recommendations',
+        'trending',
+        'new_releases',
+        'editorial_playlists',
+        'charts',
+        'artists',
+        'genres',
+        'moods',
+      ] as (typeof HOME_SECTION_TYPES)[number][],
       trendingDays: 7,
     },
     public: false,
   },
   /** Chartlar: o'lcham va mamlakat chartlari ro'yxati. */
   charts_config: {
-    schema: z.object({ size: z.number().int().min(10).max(200), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20), genreCharts: z.boolean() }),
+    schema: z.object({
+      size: z.number().int().min(10).max(200),
+      countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20),
+      genreCharts: z.boolean(),
+    }),
     default: { size: 100, countries: ['UZ'], genreCharts: true },
     public: false,
   },
@@ -233,7 +360,14 @@ export const SETTINGS = {
       discoverWeeklySize: z.number().int().min(5).max(100),
       radioMaxPerArtist: z.number().int().min(1).max(20),
     }),
-    default: { windowDays: 90, minCooccurrence: 2, neighbours: 50, maxTracksPerUser: 200, discoverWeeklySize: 30, radioMaxPerArtist: 3 },
+    default: {
+      windowDays: 90,
+      minCooccurrence: 2,
+      neighbours: 50,
+      maxTracksPerUser: 200,
+      discoverWeeklySize: 30,
+      radioMaxPerArtist: 3,
+    },
     public: false,
   },
   /**
@@ -241,16 +375,28 @@ export const SETTINGS = {
    * xarakter → manba ulushlari, faoliyat/kayfiyat → tempo/energiya oraliqlari, til guruhlari, filtr bo'shatish tartibi.
    */
   /** Oqim kirish rejimi: premium (standart) | tuning_premium | all. `all_free_mode` ustun (amalda all). */
-  oqim_access: { schema: z.enum(OQIM_ACCESS_MODES), default: 'premium' as OqimAccessMode, public: true },
+  oqim_access: {
+    schema: z.enum(OQIM_ACCESS_MODES),
+    default: 'premium' as OqimAccessMode,
+    public: true,
+  },
   oqim_config: { schema: oqimConfigSchema, default: OQIM_CONFIG_DEFAULT, public: false },
   /** Audio xususiyatlari tahlili (worker): bo'lak uzunligi, BPM yozish ishonchi, backfill bo'lagi. */
-  audio_features_config: { schema: audioFeaturesConfigSchema, default: AUDIO_FEATURES_CONFIG_DEFAULT, public: false },
+  audio_features_config: {
+    schema: audioFeaturesConfigSchema,
+    default: AUDIO_FEATURES_CONFIG_DEFAULT,
+    public: false,
+  },
   /** Admin kontent (W4): moderator elementni necha daqiqaga qulflaydi (claim). */
   moderation_lock_minutes: { schema: z.number().int().min(1).max(240), default: 15, public: false },
   /** Maxfiylik so'rovlari (eksport/o'chirish) SLA, kunlarda. */
   privacy_request_sla_days: { schema: z.number().int().min(1).max(90), default: 30, public: false },
   /** Moderatsiyada audio tinglash havolasi amal qilish muddati (soniya). */
-  moderation_preview_ttl_sec: { schema: z.number().int().min(30).max(900), default: 120, public: false },
+  moderation_preview_ttl_sec: {
+    schema: z.number().int().min(30).max(900),
+    default: 120,
+    public: false,
+  },
   /** Admin "view-as" (faqat o'qish) sessiyasi davomiyligi, daqiqalarda. */
   impersonation_minutes: { schema: z.number().int().min(5).max(120), default: 30, public: false },
 
@@ -262,19 +408,43 @@ export const SETTINGS = {
     public: true,
   },
   /** Kutilayotgan (pending) to'lov necha daqiqadan keyin bekor qilinadi (Payme o'z tranzaksiyasini 12 soat ushlaydi). */
-  billing_pending_payment_ttl_minutes: { schema: z.number().int().min(15).max(1440), default: 720, public: false },
+  billing_pending_payment_ttl_minutes: {
+    schema: z.number().int().min(15).max(1440),
+    default: 720,
+    public: false,
+  },
   /** Saqlangan karta bilan yechish: davr tugashidan necha soat oldin urinib ko'riladi. */
-  billing_renewal_lead_hours: { schema: z.number().int().min(0).max(72), default: 12, public: false },
+  billing_renewal_lead_hours: {
+    schema: z.number().int().min(0).max(72),
+    default: 12,
+    public: false,
+  },
   /** Muvaffaqiyatsiz avtomatik yechishdan keyingi qayta urinishlar oralig'i (soat), imtiyoz davri ichida. */
-  billing_renewal_retry_hours: { schema: z.array(z.number().int().min(1).max(240)).max(10), default: [24, 48] as number[], public: false },
+  billing_renewal_retry_hours: {
+    schema: z.array(z.number().int().min(1).max(240)).max(10),
+    default: [24, 48] as number[],
+    public: false,
+  },
   /** Karta saqlanmagan obunalar uchun eslatma: davr tugashidan necha kun oldin. */
-  billing_renewal_reminder_days: { schema: z.number().int().min(0).max(14), default: 3, public: false },
+  billing_renewal_reminder_days: {
+    schema: z.number().int().min(0).max(14),
+    default: 3,
+    public: false,
+  },
   /** Oila/Duo taklif havolasi amal qilish muddati (soat). */
-  billing_invite_ttl_hours: { schema: z.number().int().min(1).max(720), default: 72, public: false },
+  billing_invite_ttl_hours: {
+    schema: z.number().int().min(1).max(720),
+    default: 72,
+    public: false,
+  },
   /** Sinov muddati bir foydalanuvchiga faqat bir marta. */
   billing_trial_once_per_user: { schema: z.boolean(), default: true, public: false },
   /** To'lov provayderlarining xom payload'i necha kundan keyin tozalanadi (docs/DB.md 5a). */
-  billing_raw_payload_retention_days: { schema: z.number().int().min(30).max(3650), default: 365, public: false },
+  billing_raw_payload_retention_days: {
+    schema: z.number().int().min(30).max(3650),
+    default: 365,
+    public: false,
+  },
   /**
    * Fiskal chek (OFD) uchun mahsulot ma'lumotlari: IKPU (MXIK, tasnif.soliq.uz), qadoq kodi, QQS foizi.
    * `ikpuCode` bo'sh — provayderga fiskal ma'lumot yuborilmaydi (chek `pending` qoladi).
@@ -286,7 +456,12 @@ export const SETTINGS = {
       vatPercent: z.number().int().min(0).max(100),
       title: localized,
     }),
-    default: { ikpuCode: '', packageCode: '', vatPercent: 12, title: { 'uz-Latn': 'ZoʻrNavo Premium obunasi', ru: 'Подписка ZoʻrNavo Premium' } } as {
+    default: {
+      ikpuCode: '',
+      packageCode: '',
+      vatPercent: 12,
+      title: { 'uz-Latn': 'ZoʻrNavo Premium obunasi', ru: 'Подписка ZoʻrNavo Premium' },
+    } as {
       ikpuCode: string;
       packageCode: string;
       vatPercent: number;
@@ -298,8 +473,16 @@ export const SETTINGS = {
   media_processing_limits: {
     schema: z.object({
       minAudioDurationSec: z.number().int().min(1).max(600),
-      maxAudioDurationSec: z.number().int().min(10).max(4 * 3600),
-      maxVideoDurationSec: z.number().int().min(10).max(4 * 3600),
+      maxAudioDurationSec: z
+        .number()
+        .int()
+        .min(10)
+        .max(4 * 3600),
+      maxVideoDurationSec: z
+        .number()
+        .int()
+        .min(10)
+        .max(4 * 3600),
       /** Asl fayl bitreyti (kbps) — 24 bit / 192 kHz stereo WAV ~9216 kbps. */
       maxAudioBitrateKbps: z.number().int().min(64).max(20_000),
       maxVideoBitrateKbps: z.number().int().min(500).max(200_000),
@@ -337,9 +520,17 @@ export const SETTINGS = {
     public: false,
   },
   /** Reliz bildirishnomalari: obunachilar shuncha-shunchadan bo'laklarda qayta ishlanadi. */
-  release_fanout_chunk_size: { schema: z.number().int().min(100).max(5000), default: 1000, public: false },
+  release_fanout_chunk_size: {
+    schema: z.number().int().min(100).max(5000),
+    default: 1000,
+    public: false,
+  },
   /** Huquqiy hujjat (oferta, maxfiylik, shartnoma) yangi versiyasi kuchga kirishigacha minimal kunlar (Elektron tijorat qonuni 13²: ≥ 30). */
-  legal_change_notice_days: { schema: z.number().int().min(30).max(365), default: 30, public: false },
+  legal_change_notice_days: {
+    schema: z.number().int().min(30).max(365),
+    default: 30,
+    public: false,
+  },
   /** play_events jonli saqlanadigan oylar (keyin partitsiya arxivlanadi va DROP qilinadi, docs/DB.md §4). */
   play_events_hot_months: { schema: z.number().int().min(13).max(60), default: 13, public: false },
   /** Saqlash muddatlari (docs/DB.md §5a). Worker `retention` vazifasi har kuni qo'llaydi. */
@@ -350,11 +541,22 @@ export const SETTINGS = {
       paymentRawPayloadDays: z.number().int().min(30).max(3650),
       notificationsDays: z.number().int().min(7).max(3650),
       /** Yuklanmay qolgan / tasdiqlanmagan fayllar (soat). */
-      staleUploadHours: z.number().int().min(1).max(24 * 30),
+      staleUploadHours: z
+        .number()
+        .int()
+        .min(1)
+        .max(24 * 30),
       /** Ma'lumot eksporti arxivi (kun) — keyin maxfiy bucket'dan o'chiriladi. */
       dataExportDays: z.number().int().min(1).max(90),
     }),
-    default: { otpCodesDays: 7, smsLogsDays: 90, paymentRawPayloadDays: 365, notificationsDays: 90, staleUploadHours: 48, dataExportDays: 7 },
+    default: {
+      otpCodesDays: 7,
+      smsLogsDays: 90,
+      paymentRawPayloadDays: 365,
+      notificationsDays: 90,
+      staleUploadHours: 48,
+      dataExportDays: 7,
+    },
     public: false,
   },
   // ----- Erta tinglash (presale) va oqim himoyasi: src/presale/presale.settings.ts -----
@@ -371,7 +573,9 @@ export type SettingKey = keyof typeof SETTINGS;
 // Ro'yxat `@zornavo/shared` da — admin panel (mock ham) qaysi kalit darhol qo'llanishini shu yerdan biladi.
 export const FOUR_EYES_SETTING_KEYS = SHARED_FOUR_EYES_SETTING_KEYS satisfies readonly SettingKey[];
 
-export const requiresFourEyes = (key: SettingKey): boolean => (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);
+export const requiresFourEyes = (key: SettingKey): boolean =>
+  (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);
 export type SettingValue<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]['schema']>;
 
-export const isSettingKey = (key: string): key is SettingKey => Object.prototype.hasOwnProperty.call(SETTINGS, key);
+export const isSettingKey = (key: string): key is SettingKey =>
+  Object.prototype.hasOwnProperty.call(SETTINGS, key);

@@ -1,5 +1,13 @@
 import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
-import { defaultJobId, JOB_QUEUE, jobPayloadSchemas, QUEUE_JOB_DEFAULTS, type JobName, type JobPayload, type WorkerQueueName } from '@zornavo/shared';
+import {
+  defaultJobId,
+  JOB_QUEUE,
+  jobPayloadSchemas,
+  QUEUE_JOB_DEFAULTS,
+  type JobName,
+  type JobPayload,
+  type WorkerQueueName,
+} from '@zornavo/shared';
 import { Queue, type Job, type JobsOptions } from 'bullmq';
 import type Redis from 'ioredis';
 
@@ -24,23 +32,36 @@ export class QueueProducer implements OnApplicationShutdown {
   queue(name: WorkerQueueName): Queue {
     let q = this.queues.get(name);
     if (!q) {
-      q = new Queue(name, { connection: this.connection, defaultJobOptions: QUEUE_JOB_DEFAULTS[name] });
+      q = new Queue(name, {
+        connection: this.connection,
+        defaultJobOptions: QUEUE_JOB_DEFAULTS[name],
+      });
       this.queues.set(name, q);
     }
     return q;
   }
 
   /** Payload tekshiriladi (Zod); jobId — `opts.jobId` yoki kontraktdagi deterministik qiymat. Qaytaradi: job id. */
-  async add<N extends JobName>(name: N, data: JobPayload<N>, opts: JobsOptions = {}): Promise<string | undefined> {
+  async add<N extends JobName>(
+    name: N,
+    data: JobPayload<N>,
+    opts: JobsOptions = {},
+  ): Promise<string | undefined> {
     const parsed = jobPayloadSchemas[name].parse(data) as JobPayload<N>;
     const jobId = opts.jobId ?? defaultJobId(name, parsed);
     if (jobId?.includes(':')) throw new Error(`jobId ':' belgisiz bo'lishi kerak: ${jobId}`);
-    const job = await this.queue(JOB_QUEUE[name]).add(name, parsed, { ...opts, ...(jobId ? { jobId } : {}) });
+    const job = await this.queue(JOB_QUEUE[name]).add(name, parsed, {
+      ...opts,
+      ...(jobId ? { jobId } : {}),
+    });
     return job.id;
   }
 
   /** Ko'p vazifani bitta so'rovda (fan-out). */
-  async addBulk<N extends JobName>(name: N, items: { data: JobPayload<N>; opts?: JobsOptions }[]): Promise<void> {
+  async addBulk<N extends JobName>(
+    name: N,
+    items: { data: JobPayload<N>; opts?: JobsOptions }[],
+  ): Promise<void> {
     if (!items.length) return;
     await this.queue(JOB_QUEUE[name]).addBulk(
       items.map(({ data, opts }) => {

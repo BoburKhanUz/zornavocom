@@ -22,14 +22,16 @@ function audit(roots: Record<string, unknown>): string[] {
         const inner = def.innerType as z.ZodType;
         const value = (s as unknown as z.ZodDefault<z.ZodType>).def.defaultValue;
         const r = inner.safeParse(value);
-        if (!r.success || !isDeepStrictEqual(r.data, value)) problems.add(`default != parse(default) ${where}`);
+        if (!r.success || !isDeepStrictEqual(r.data, value))
+          problems.add(`default != parse(default) ${where}`);
       }
     }
     if (seen.has(s) && !underOptional) return;
     seen.add(s);
     switch (def.type) {
       case 'object':
-        for (const [k, v] of Object.entries(def.shape as Record<string, unknown>)) walk(v, `${where}.${k}`, false);
+        for (const [k, v] of Object.entries(def.shape as Record<string, unknown>))
+          walk(v, `${where}.${k}`, false);
         break;
       case 'optional':
       case 'nullable':
@@ -38,7 +40,11 @@ function audit(roots: Record<string, unknown>): string[] {
       case 'catch':
       case 'readonly':
       case 'nonoptional':
-        walk(def.innerType, where, def.type === 'optional' || (def.type === 'nullable' && underOptional));
+        walk(
+          def.innerType,
+          where,
+          def.type === 'optional' || (def.type === 'nullable' && underOptional),
+        );
         break;
       case 'array':
         walk(def.element, `${where}[]`, false);
@@ -67,22 +73,33 @@ function audit(roots: Record<string, unknown>): string[] {
 }
 
 describe('Zod 4 semantikasi: shared kontraktlar va sozlamalar', () => {
-  it('@zornavo/shared: optional(default) yo\'q va har bir default o\'z sxemasidan o\'zgarmay o\'tadi', () => {
-    const schemas = Object.fromEntries(Object.entries(shared).filter(([, v]) => v instanceof z.ZodType));
+  it("@zornavo/shared: optional(default) yo'q va har bir default o'z sxemasidan o'zgarmay o'tadi", () => {
+    const schemas = Object.fromEntries(
+      Object.entries(shared).filter(([, v]) => v instanceof z.ZodType),
+    );
     expect(Object.keys(schemas).length).toBeGreaterThan(300);
     expect(audit(schemas)).toEqual([]);
   });
 
   it('settings registry sxemalari ham shu qoidaga mos', () => {
-    expect(audit(Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.schema])))).toEqual([]);
+    expect(
+      audit(Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.schema]))),
+    ).toEqual([]);
   });
 
-  it('auditor o\'zi ishlaydi (optional(default) va prefault talab qiladigan default aniqlanadi)', () => {
+  it("auditor o'zi ishlaydi (optional(default) va prefault talab qiladigan default aniqlanadi)", () => {
     const inner = z.object({ a: z.number().default(1) });
-    expect(audit({ x: z.object({ f: z.boolean().default(true) }).partial(), y: z.object({ s: inner.default({} as never) }) })).toEqual([
-      'optional(default) x.f',
-      'default != parse(default) y.s',
-    ]);
-    expect(audit({ ok: shared.partialPatch(z.object({ f: z.boolean().default(true) })), p: z.object({ s: inner.prefault({}) }) })).toEqual([]);
+    expect(
+      audit({
+        x: z.object({ f: z.boolean().default(true) }).partial(),
+        y: z.object({ s: inner.default({} as never) }),
+      }),
+    ).toEqual(['optional(default) x.f', 'default != parse(default) y.s']);
+    expect(
+      audit({
+        ok: shared.partialPatch(z.object({ f: z.boolean().default(true) })),
+        p: z.object({ s: inner.prefault({}) }),
+      }),
+    ).toEqual([]);
   });
 });

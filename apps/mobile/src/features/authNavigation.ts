@@ -19,7 +19,11 @@ export function completeLogin(res: Extract<LoginResult, { kind: 'ok' | 'mfa_requ
     return;
   }
   closeAuth();
-  if (res.user.displayName) toast({ message: i18n.t('toast.welcome', { name: res.user.displayName.split(' ')[0] }), tone: 'success' });
+  if (res.user.displayName)
+    toast({
+      message: i18n.t('toast.welcome', { name: res.user.displayName.split(' ')[0] }),
+      tone: 'success',
+    });
 }
 
 /**

@@ -42,7 +42,12 @@ export default function PlaylistEditScreen() {
     if (authed && p && !p.remoteId) void sync();
   }, [authed, p, sync]);
 
-  if (!p) return <AccountScreen title={t('playlistEdit.title')} fallback="/library">{null}</AccountScreen>;
+  if (!p)
+    return (
+      <AccountScreen title={t('playlistEdit.title')} fallback="/library">
+        {null}
+      </AccountScreen>
+    );
   const remoteId = p.remoteId;
 
   const save = async () => {
@@ -50,7 +55,8 @@ export default function PlaylistEditScreen() {
     if (!name) return setError(t('playlistEdit.nameRequired'));
     const patch: PlaylistPatch = {};
     if (name !== p.title) patch.title = name;
-    if ((description.trim() || null) !== (p.description ?? null)) patch.description = description.trim() || null;
+    if ((description.trim() || null) !== (p.description ?? null))
+      patch.description = description.trim() || null;
     if (visibility !== (p.visibility ?? 'private')) patch.visibility = visibility;
     if (!Object.keys(patch).length) return router.back();
     setError(null);
@@ -58,7 +64,12 @@ export default function PlaylistEditScreen() {
     try {
       if (remoteId) {
         const s = await playlistEditApi.update(remoteId, patch);
-        apply(p.id, { title: s.title, description: s.description, visibility: s.visibility ?? visibility, shareToken: s.shareToken ?? p.shareToken ?? null });
+        apply(p.id, {
+          title: s.title,
+          description: s.description,
+          visibility: s.visibility ?? visibility,
+          shareToken: s.shareToken ?? p.shareToken ?? null,
+        });
       } else apply(p.id, { title: name });
       toast({ message: t('playlistEdit.saved'), tone: 'success' });
       router.back();
@@ -74,7 +85,8 @@ export default function PlaylistEditScreen() {
     const r = await pickSquareImage('cover.jpg');
     if (!r.ok) {
       if (r.reason === 'type') toast({ message: t('profile.avatarBadType'), tone: 'error' });
-      else if (r.reason === 'size') toast({ message: t('profile.avatarTooBig', { mb: MB }), tone: 'error' });
+      else if (r.reason === 'size')
+        toast({ message: t('profile.avatarTooBig', { mb: MB }), tone: 'error' });
       return;
     }
     setUploading(true);
@@ -135,18 +147,54 @@ export default function PlaylistEditScreen() {
         <View style={styles.coverRow}>
           <Cover uri={p.coverUrl ?? null} size={112} label={p.title} />
           <View style={styles.coverActions}>
-            <Button title={t('playlistEdit.changeCover')} icon="image-outline" kind="secondary" size="sm" loading={uploading} disabled={!remoteId} onPress={() => void changeCover()} />
-            {p.coverUrl && remoteId ? <Button title={t('playlistEdit.removeCover')} kind="ghost" size="sm" onPress={() => void removeCover()} /> : null}
+            <Button
+              title={t('playlistEdit.changeCover')}
+              icon="image-outline"
+              kind="secondary"
+              size="sm"
+              loading={uploading}
+              disabled={!remoteId}
+              onPress={() => void changeCover()}
+            />
+            {p.coverUrl && remoteId ? (
+              <Button
+                title={t('playlistEdit.removeCover')}
+                kind="ghost"
+                size="sm"
+                onPress={() => void removeCover()}
+              />
+            ) : null}
             <Text variant="caption">{t('playlistEdit.coverHint', { mb: MB })}</Text>
           </View>
         </View>
-        <Field label={t('playlistEdit.name')} value={title} onChangeText={setTitle} maxLength={200} testID="playlist-title" />
-        <Field label={t('playlistEdit.description')} placeholder={t('playlistEdit.descriptionPlaceholder')} value={description} onChangeText={setDescription} multiline maxLength={1000} editable={Boolean(remoteId)} />
+        <Field
+          label={t('playlistEdit.name')}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={200}
+          testID="playlist-title"
+        />
+        <Field
+          label={t('playlistEdit.description')}
+          placeholder={t('playlistEdit.descriptionPlaceholder')}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          maxLength={1000}
+          editable={Boolean(remoteId)}
+        />
       </Card>
       <Card>
         <Text variant="label">{t('playlistEdit.visibility')}</Text>
         {VISIBILITIES.map((v) => (
-          <Choice key={v} label={t(`playlistEdit.vis.${v}`)} hint={t(`playlistEdit.visHint.${v}`)} selected={visibility === v} onPress={() => remoteId && setVisibility(v)} testID={`vis-${v}`} />
+          <Choice
+            key={v}
+            label={t(`playlistEdit.vis.${v}`)}
+            hint={t(`playlistEdit.visHint.${v}`)}
+            selected={visibility === v}
+            onPress={() => remoteId && setVisibility(v)}
+            testID={`vis-${v}`}
+          />
         ))}
         {link && visibility !== 'public' ? (
           <View style={accountStyles.gap}>
@@ -156,8 +204,20 @@ export default function PlaylistEditScreen() {
               {link}
             </Text>
             <View style={accountStyles.row}>
-              <Button title={t('playlistEdit.copyLink')} icon="share-outline" kind="secondary" size="sm" onPress={() => void shareLink()} />
-              <Button title={t('playlistEdit.resetLink')} icon="refresh" kind="ghost" size="sm" onPress={() => void rotate()} />
+              <Button
+                title={t('playlistEdit.copyLink')}
+                icon="share-outline"
+                kind="secondary"
+                size="sm"
+                onPress={() => void shareLink()}
+              />
+              <Button
+                title={t('playlistEdit.resetLink')}
+                icon="refresh"
+                kind="ghost"
+                size="sm"
+                onPress={() => void rotate()}
+              />
             </View>
           </View>
         ) : null}
@@ -167,19 +227,41 @@ export default function PlaylistEditScreen() {
           {error}
         </Text>
       ) : null}
-      <Button title={t('playlistEdit.save')} loading={saving && !confirmDelete} disabled={!title.trim()} onPress={() => void save()} testID="playlist-save" />
+      <Button
+        title={t('playlistEdit.save')}
+        loading={saving && !confirmDelete}
+        disabled={!title.trim()}
+        onPress={() => void save()}
+        testID="playlist-save"
+      />
       <Card tone="danger">
         {confirmDelete ? (
           <>
             <Text variant="subheading">{t('playlistEdit.deleteConfirm', { title: p.title })}</Text>
             <Text variant="body">{t('playlistEdit.deleteConfirmHint')}</Text>
             <View style={accountStyles.end}>
-              <Button title={t('playlistEdit.cancel')} kind="ghost" onPress={() => setConfirmDelete(false)} />
-              <Button title={t('playlistEdit.deleteAction')} kind="danger" loading={saving} onPress={() => void remove()} testID="confirm-delete-playlist" />
+              <Button
+                title={t('playlistEdit.cancel')}
+                kind="ghost"
+                onPress={() => setConfirmDelete(false)}
+              />
+              <Button
+                title={t('playlistEdit.deleteAction')}
+                kind="danger"
+                loading={saving}
+                onPress={() => void remove()}
+                testID="confirm-delete-playlist"
+              />
             </View>
           </>
         ) : (
-          <Button title={t('playlistEdit.delete')} icon="trash-outline" kind="danger" onPress={() => setConfirmDelete(true)} testID="delete-playlist" />
+          <Button
+            title={t('playlistEdit.delete')}
+            icon="trash-outline"
+            kind="danger"
+            onPress={() => setConfirmDelete(true)}
+            testID="delete-playlist"
+          />
         )}
       </Card>
     </AccountScreen>

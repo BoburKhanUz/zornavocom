@@ -14,11 +14,26 @@ import { IMAGE_MAX_BYTES, IMAGE_TYPES, imageSrc, validateImage } from './image-c
 
 const MB = IMAGE_MAX_BYTES / 1024 / 1024;
 
-export function Avatar({ name, url: raw, size = 96 }: { name: string; url: string | null; size?: number }) {
+export function Avatar({
+  name,
+  url: raw,
+  size = 96,
+}: {
+  name: string;
+  url: string | null;
+  size?: number;
+}) {
   const url = imageSrc(raw, safeUrl);
   return url ? (
     // eslint-disable-next-line @next/next/no-img-element -- foydalanuvchi rasmi (CDN/imzolangan URL)
-    <img src={url} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+    <img
+      src={url}
+      alt=""
+      width={size}
+      height={size}
+      className="shrink-0 rounded-full object-cover"
+      style={{ width: size, height: size }}
+    />
   ) : (
     <span
       aria-hidden
@@ -66,7 +81,11 @@ export function ProfileSection() {
   const pick = (f: File | undefined) => {
     if (!f) return;
     const bad = validateImage(f);
-    if (bad) return toast({ message: bad === 'type' ? t('avatarBadType') : t('avatarTooBig', { mb: MB }), tone: 'error' });
+    if (bad)
+      return toast({
+        message: bad === 'type' ? t('avatarBadType') : t('avatarTooBig', { mb: MB }),
+        tone: 'error',
+      });
     setFile(f);
   };
 
@@ -94,26 +113,49 @@ export function ProfileSection() {
   };
 
   return (
-    <section aria-labelledby={ids.title} className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6" data-testid="profile-section">
+    <section
+      aria-labelledby={ids.title}
+      className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
+      data-testid="profile-section"
+    >
       <h2 id={ids.title} className="mb-4 text-lg font-bold">
         {t('title')}
       </h2>
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <div className="flex flex-col items-center gap-3">
           <Avatar name={user.displayName} url={user.avatarUrl} />
-          <input ref={input} type="file" accept={IMAGE_TYPES.join(',')} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+          <input
+            ref={input}
+            type="file"
+            accept={IMAGE_TYPES.join(',')}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
           <div className="flex gap-1">
             <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
               <Camera className="size-4" aria-hidden />
               {t('changeAvatar')}
             </Button>
             {user.avatarUrl && (
-              <Button size="sm" variant="ghost" onClick={() => void removeAvatar()} aria-label={t('removeAvatar')} title={t('removeAvatar')}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void removeAvatar()}
+                aria-label={t('removeAvatar')}
+                title={t('removeAvatar')}
+              >
                 <Trash2 className="size-4" aria-hidden />
               </Button>
             )}
           </div>
-          <p className="max-w-[12rem] text-center text-xs text-fg-3">{t('avatarHint', { mb: MB })}</p>
+          <p className="max-w-[12rem] text-center text-xs text-fg-3">
+            {t('avatarHint', { mb: MB })}
+          </p>
         </div>
         <form onSubmit={save} className="min-w-0 flex-1 space-y-3" noValidate>
           <label htmlFor={ids.name} className="block text-sm font-medium text-fg-2">
@@ -137,12 +179,22 @@ export function ProfileSection() {
               {error}
             </p>
           )}
-          <Button type="submit" loading={saving} disabled={!name.trim() || name.trim() === user.displayName}>
+          <Button
+            type="submit"
+            loading={saving}
+            disabled={!name.trim() || name.trim() === user.displayName}
+          >
             {t('save')}
           </Button>
         </form>
       </div>
-      <ImageCropDialog file={file} round busy={uploading} onCancel={() => setFile(null)} onApply={(b) => void upload(b)} />
+      <ImageCropDialog
+        file={file}
+        round
+        busy={uploading}
+        onCancel={() => setFile(null)}
+        onApply={(b) => void upload(b)}
+      />
     </section>
   );
 }

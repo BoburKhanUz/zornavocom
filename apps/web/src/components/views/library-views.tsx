@@ -240,14 +240,14 @@ export function LikedView() {
             />
           ) : (
             <>
-            <ShuffleOnlyHint className="mx-1 mb-3" />
-            <TrackList
-              tracks={data}
-              source="library"
-              contextId="liked"
-              showHeader
-              label={t('library.liked')}
-            />
+              <ShuffleOnlyHint className="mx-1 mb-3" />
+              <TrackList
+                tracks={data}
+                source="library"
+                contextId="liked"
+                showHeader
+                label={t('library.liked')}
+              />
             </>
           )}
         </div>

@@ -36,8 +36,19 @@ const ERROR_FNS: Record<string, { code: number; message: number; def?: string }>
 
 /** Global filtr va freymvork darajasidagi kodlar (all-exceptions.filter.ts). */
 export const FRAMEWORK_CODES = [
-  'BAD_REQUEST', 'UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'METHOD_NOT_ALLOWED', 'CONFLICT', 'PAYLOAD_TOO_LARGE',
-  'UNSUPPORTED_MEDIA_TYPE', 'UNPROCESSABLE_ENTITY', 'TOO_MANY_REQUESTS', 'SERVICE_UNAVAILABLE', 'INTERNAL_ERROR', 'ERROR',
+  'BAD_REQUEST',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'METHOD_NOT_ALLOWED',
+  'CONFLICT',
+  'PAYLOAD_TOO_LARGE',
+  'UNSUPPORTED_MEDIA_TYPE',
+  'UNPROCESSABLE_ENTITY',
+  'TOO_MANY_REQUESTS',
+  'SERVICE_UNAVAILABLE',
+  'INTERNAL_ERROR',
+  'ERROR',
 ];
 
 function listTs(dir: string): string[] {
@@ -46,19 +57,29 @@ function listTs(dir: string): string[] {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) {
       if (name !== 'node_modules' && name !== 'test-utils') out.push(...listTs(p));
-    } else if (name.endsWith('.ts') && !/\.(spec|test|e2e-spec)\.ts$/.test(name) && !name.endsWith('.d.ts')) out.push(p);
+    } else if (
+      name.endsWith('.ts') &&
+      !/\.(spec|test|e2e-spec)\.ts$/.test(name) &&
+      !name.endsWith('.d.ts')
+    )
+      out.push(p);
   }
   return out;
 }
 
 type Lookup = Record<string, unknown>;
 
-export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports: Lookup): ExtractResult {
+export function extractApiErrorCodes(
+  apiSrc: string,
+  root: string,
+  sharedExports: Lookup,
+): ExtractResult {
   const codes = new Map<string, ExtractedCode[]>();
   const unresolved: ExtractResult['unresolved'] = [];
   for (const file of listTs(apiSrc)) {
     const src = readFileSync(file, 'utf8');
-    if (!src.includes('Errors.') && !src.includes('AppException(') && !src.includes('statusCode')) continue;
+    if (!src.includes('Errors.') && !src.includes('AppException(') && !src.includes('statusCode'))
+      continue;
     const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true);
     const rel = relative(root, file);
     // Shu fayldagi `const X = 'CODE'` va `const X = { a: 'CODE' }` konstantalari
@@ -67,11 +88,18 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
     const collect = (n: ts.Node) => {
       if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
         let init: ts.Expression = n.initializer;
-        while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init) || ts.isParenthesizedExpression(init)) init = init.expression;
+        while (
+          ts.isAsExpression(init) ||
+          ts.isSatisfiesExpression(init) ||
+          ts.isParenthesizedExpression(init)
+        )
+          init = init.expression;
         if (ts.isStringLiteral(init)) localStr.set(n.name.text, init.text);
         else if (ts.isObjectLiteralExpression(init)) {
           const o: Record<string, string> = {};
-          for (const p of init.properties) if (ts.isPropertyAssignment(p) && ts.isStringLiteral(p.initializer)) o[p.name.getText(sf).replace(/['"]/g, '')] = p.initializer.text;
+          for (const p of init.properties)
+            if (ts.isPropertyAssignment(p) && ts.isStringLiteral(p.initializer))
+              o[p.name.getText(sf).replace(/['"]/g, '')] = p.initializer.text;
           localObj.set(n.name.text, o);
         }
       }
@@ -81,7 +109,8 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
 
     const resolve = (e: ts.Expression | undefined): string[] | null => {
       if (!e) return null;
-      while (ts.isAsExpression(e) || ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e)) e = e.expression;
+      while (ts.isAsExpression(e) || ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e))
+        e = e.expression;
       if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return [e.text];
       if (ts.isConditionalExpression(e)) {
         const a = resolve(e.whenTrue);
@@ -99,7 +128,8 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
       }
       return null;
     };
-    const textOf = (e: ts.Expression | undefined) => (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : undefined);
+    const textOf = (e: ts.Expression | undefined) =>
+      e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : undefined;
 
     const add = (code: string, message: string | undefined, node: ts.Node) => {
       const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
@@ -109,7 +139,12 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
     };
 
     const visit = (n: ts.Node) => {
-      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'Errors') {
+      if (
+        ts.isCallExpression(n) &&
+        ts.isPropertyAccessExpression(n.expression) &&
+        ts.isIdentifier(n.expression.expression) &&
+        n.expression.expression.text === 'Errors'
+      ) {
         const spec = ERROR_FNS[n.expression.name.text];
         if (spec) {
           const arg = n.arguments[spec.code];
@@ -118,20 +153,44 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
           else {
             const r = resolve(arg);
             if (r) r.forEach((c) => add(c, msg, n));
-            else unresolved.push({ file: rel, line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, expr: arg?.getText(sf) ?? '' });
+            else
+              unresolved.push({
+                file: rel,
+                line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1,
+                expr: arg?.getText(sf) ?? '',
+              });
           }
         }
-      } else if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'AppException' && n.arguments) {
+      } else if (
+        ts.isNewExpression(n) &&
+        ts.isIdentifier(n.expression) &&
+        n.expression.text === 'AppException' &&
+        n.arguments
+      ) {
         const r = resolve(n.arguments[1]);
         const msg = textOf(n.arguments[2]);
         if (r) r.forEach((c) => add(c, msg, n));
-        else unresolved.push({ file: rel, line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, expr: n.arguments[1]?.getText(sf) ?? '' });
+        else
+          unresolved.push({
+            file: rel,
+            line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1,
+            expr: n.arguments[1]?.getText(sf) ?? '',
+          });
       } else if (ts.isObjectLiteralExpression(n)) {
         // To'g'ridan-to'g'ri javob: `reply.send({ statusCode: 503, code: 'OVERLOADED', message })` (middleware/hook'lar)
-        const prop = (name: string) => n.properties.find((p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && p.name.getText(sf) === name);
+        const prop = (name: string) =>
+          n.properties.find(
+            (p): p is ts.PropertyAssignment =>
+              ts.isPropertyAssignment(p) && p.name.getText(sf) === name,
+          );
         const status = prop('statusCode');
         const code = prop('code');
-        if (status && code && ts.isNumericLiteral(status.initializer) && Number(status.initializer.text) >= 400) {
+        if (
+          status &&
+          code &&
+          ts.isNumericLiteral(status.initializer) &&
+          Number(status.initializer.text) >= 400
+        ) {
           const c = textOf(code.initializer);
           if (c && /^[A-Z][A-Z0-9_]+$/.test(c)) add(c, textOf(prop('message')?.initializer), n);
         }
@@ -140,6 +199,10 @@ export function extractApiErrorCodes(apiSrc: string, root: string, sharedExports
     };
     visit(sf);
   }
-  for (const c of FRAMEWORK_CODES) if (!codes.has(c)) codes.set(c, [{ code: c, file: 'apps/api/src/common/filters/all-exceptions.filter.ts', line: 0 }]);
+  for (const c of FRAMEWORK_CODES)
+    if (!codes.has(c))
+      codes.set(c, [
+        { code: c, file: 'apps/api/src/common/filters/all-exceptions.filter.ts', line: 0 },
+      ]);
   return { codes, unresolved };
 }

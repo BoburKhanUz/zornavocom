@@ -82,7 +82,12 @@ export function DetailHero({
 /** Tor ekranda (390px) tugmalar ko'p bo'lsa keyingi qatorga o'tadi — sahifa gorizontal surilmasin. */
 export function ActionBar({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-4 sm:gap-x-3 md:gap-x-4 md:px-6 lg:px-8', className)}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-4 sm:gap-x-3 md:gap-x-4 md:px-6 lg:px-8',
+        className,
+      )}
+    >
       {children}
     </div>
   );

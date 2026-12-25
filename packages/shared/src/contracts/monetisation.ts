@@ -47,7 +47,9 @@ export const CARD_BIND_ERROR_CODES = {
  * Reklama so'rash kerakmi — klientda tejamkor oldindan tekshiruv (server baribir premium/ads_enabled ni tekshiradi).
  * `GET /player/entitlements` javobidan: premium yoki `adsEnabled=false` (ishga tushishda bepul rejim) — reklama yo'q.
  */
-export function adsAllowed(e: { premium: boolean; adsEnabled: boolean; allFreeMode?: boolean } | null | undefined): boolean {
+export function adsAllowed(
+  e: { premium: boolean; adsEnabled: boolean; allFreeMode?: boolean } | null | undefined,
+): boolean {
   if (!e) return false;
   return !e.premium && !e.allFreeMode && e.adsEnabled;
 }

@@ -26,7 +26,11 @@ export async function waitOtp(since: number): Promise<string> {
 }
 
 export async function newPage(browser: Browser, width = 1440, height = 900): Promise<Page> {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: 'en-US' });
+  const ctx = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: 1,
+    locale: 'en-US',
+  });
   await ctx.addCookies([{ name: 'zn_locale', value: 'en', domain: 'localhost', path: '/' }]);
   return ctx.newPage();
 }
@@ -34,7 +38,8 @@ export async function newPage(browser: Browser, width = 1440, height = 900): Pro
 /** Telefon + SMS kod bilan kirish (haqiqiy API, mock SMS). `phone` — 9 raqam. */
 export async function login(page: Page, phone: string, mode: 'artist' | 'label') {
   // OTP so'rov cheklovi (1/daq.) — lokal test Redis'ini tozalash buyrug'i (ixtiyoriy).
-  if (process.env.STUDIO_E2E_RESET_CMD) execSync(process.env.STUDIO_E2E_RESET_CMD, { stdio: 'ignore' });
+  if (process.env.STUDIO_E2E_RESET_CMD)
+    execSync(process.env.STUDIO_E2E_RESET_CMD, { stdio: 'ignore' });
   await page.goto(`/login?mode=${mode}`);
   const since = logSize();
   await page.getByPlaceholder('90 123 45 67').fill(phone);
@@ -50,7 +55,8 @@ export async function login(page: Page, phone: string, mode: 'artist' | 'label')
  * `STUDIO_E2E_OTP_RESET_CMD` (masalan `redis-cli -n 14 --scan --pattern 'rl:otp:*' | xargs -r redis-cli -n 14 del`).
  */
 export function resetOtpLimits() {
-  if (process.env.STUDIO_E2E_OTP_RESET_CMD) execSync(process.env.STUDIO_E2E_OTP_RESET_CMD, { stdio: 'ignore', shell: '/bin/sh' });
+  if (process.env.STUDIO_E2E_OTP_RESET_CMD)
+    execSync(process.env.STUDIO_E2E_OTP_RESET_CMD, { stdio: 'ignore', shell: '/bin/sh' });
 }
 
 /**
@@ -71,13 +77,26 @@ export async function confirmStepUpSms(page: Page, trigger: () => Promise<void>)
   await trigger();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Confirm it’s you' });
   // Klient yaqinda tasdiqlangan sessiyani eslab qoladi (4 daq.) — oyna ochilmasa, step-up shart emas.
-  if (!(await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false))) return;
+  if (
+    !(await dialog.waitFor({ state: 'visible', timeout: 5_000 }).then(
+      () => true,
+      () => false,
+    ))
+  )
+    return;
   const code = await waitOtp(since);
   await dialog.locator('input[autocomplete="one-time-code"]').fill(code);
   // 6 raqam kiritilishi bilan oyna o'zi yuboradi (onComplete). Tugmani faqat oyna hali ochiq bo'lsa va qisqa kutish bilan bosamiz:
   // aks holda yopilib ketgan tugmani bosish test vaqti tugaguncha osilib qoladi.
-  const closed = await dialog.waitFor({ state: 'hidden', timeout: 3_000 }).then(() => true, () => false);
-  if (!closed) await dialog.getByRole('button', { name: 'Confirm and continue' }).click({ timeout: 2_000 }).catch(() => undefined);
+  const closed = await dialog.waitFor({ state: 'hidden', timeout: 3_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!closed)
+    await dialog
+      .getByRole('button', { name: 'Confirm and continue' })
+      .click({ timeout: 2_000 })
+      .catch(() => undefined);
   await expect(dialog).toBeHidden({ timeout: 20_000 });
 }
 
@@ -127,7 +146,15 @@ export function writePng(path: string, size: number) {
   const row = Buffer.alloc(1 + size * 3);
   for (let x = 0; x < size; x++) row.set([250, 204, 21], 1 + x * 3);
   const raw = Buffer.concat(Array.from({ length: size }, () => row));
-  writeFileSync(path, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+  writeFileSync(
+    path,
+    Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk('IHDR', ihdr),
+      chunk('IDAT', deflateSync(raw)),
+      chunk('IEND', Buffer.alloc(0)),
+    ]),
+  );
 }
 
 /** 2 soniyalik sokin WAV (16-bit mono 44.1 kHz). */

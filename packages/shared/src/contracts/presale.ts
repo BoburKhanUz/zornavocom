@@ -15,9 +15,23 @@ const isoDate = z.string().datetime({ offset: true });
 const uzs = z.number().int().nonnegative();
 
 // ---------- Enumlar (Prisma bilan bir xil — apps/api/src/prisma/enum-consistency.spec.ts) ----------
-export const PRESALE_STATUSES = ['draft', 'pending_review', 'approved', 'rejected', 'live', 'ended', 'cancelled'] as const;
+export const PRESALE_STATUSES = [
+  'draft',
+  'pending_review',
+  'approved',
+  'rejected',
+  'live',
+  'ended',
+  'cancelled',
+] as const;
 export type PresaleStatus = (typeof PRESALE_STATUSES)[number];
-export const PRESALE_PURCHASE_STATUSES = ['pending', 'paid', 'failed', 'canceled', 'refunded'] as const;
+export const PRESALE_PURCHASE_STATUSES = [
+  'pending',
+  'paid',
+  'failed',
+  'canceled',
+  'refunded',
+] as const;
 export type PresalePurchaseStatus = (typeof PRESALE_PURCHASE_STATUSES)[number];
 /** Qaytarish holati: `manual_required` — provayderda API orqali qaytarish yo'q, admin merchant kabinetidan qaytaradi. */
 export const PRESALE_REFUND_STATES = ['none', 'requested', 'manual_required', 'refunded'] as const;
@@ -40,7 +54,11 @@ export const PRESALE_LEDGER_TYPES = [
 export type PresaleLedgerType = (typeof PRESALE_LEDGER_TYPES)[number];
 
 /** Xarid qaysi to'lov kanali orqali: mahalliy provayderlar yoki ilova do'konlari. */
-export const PRESALE_PURCHASE_PROVIDERS = [...PAYMENT_PROVIDERS, 'app_store', 'google_play'] as const;
+export const PRESALE_PURCHASE_PROVIDERS = [
+  ...PAYMENT_PROVIDERS,
+  'app_store',
+  'google_play',
+] as const;
 export type PresalePurchaseProvider = (typeof PRESALE_PURCHASE_PROVIDERS)[number];
 
 /** Klient platformasi (mobil ilova qaysi do'kondan o'rnatilgani bilan). Web — har doim mahalliy provayderlar. */
@@ -94,7 +112,10 @@ export const STREAM_PROTECTION_ERROR_CODES = {
 /** Kalit tokeni sarlavhasi: player AES-128 kalit so'roviga qo'shadi (`/media/keys/:id`). */
 export const STREAM_KEY_TOKEN_HEADER = 'x-zn-key-token';
 /** Qisqa muddatli, foydalanuvchi + sessiya + trekka bog'langan kalit tokeni (`StreamGrant.keyToken`). */
-export const streamKeyTokenSchema = z.object({ token: z.string().min(20).max(512), expiresAt: isoDate });
+export const streamKeyTokenSchema = z.object({
+  token: z.string().min(20).max(512),
+  expiresAt: isoDate,
+});
 export type StreamKeyToken = z.infer<typeof streamKeyTokenSchema>;
 
 // ---------- Sozlamalar (ochiq qismi) ----------
@@ -184,15 +205,36 @@ export const presaleSalesDashboardSchema = z.object({
     holdDays: z.number().int().nonnegative(),
     nextReleaseAt: isoDate.nullable(),
   }),
-  byProvider: z.array(z.object({ provider: z.enum(PRESALE_PURCHASE_PROVIDERS), count: z.number().int(), grossUzs: uzs })),
+  byProvider: z.array(
+    z.object({
+      provider: z.enum(PRESALE_PURCHASE_PROVIDERS),
+      count: z.number().int(),
+      grossUzs: uzs,
+    }),
+  ),
   /** Top qo'llab-quvvatlovchilar — anonimlashtirilgan (ism bosh harfi). */
-  topSupporters: z.array(z.object({ supporterNumber: z.number().int().positive(), displayName: z.string(), amountUzs: uzs })),
-  daily: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), count: z.number().int(), grossUzs: uzs })),
+  topSupporters: z.array(
+    z.object({
+      supporterNumber: z.number().int().positive(),
+      displayName: z.string(),
+      amountUzs: uzs,
+    }),
+  ),
+  daily: z.array(
+    z.object({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      count: z.number().int(),
+      grossUzs: uzs,
+    }),
+  ),
 });
 export type PresaleSalesDashboard = z.infer<typeof presaleSalesDashboardSchema>;
 
 /** Leybl: o'z artistlari presale'ini tasdiqlash/rad etish. */
-export const presaleLabelDecisionSchema = z.object({ decision: z.enum(['approve', 'reject']), reason: z.string().trim().max(500).optional() });
+export const presaleLabelDecisionSchema = z.object({
+  decision: z.enum(['approve', 'reject']),
+  reason: z.string().trim().max(500).optional(),
+});
 export type PresaleLabelDecision = z.infer<typeof presaleLabelDecisionSchema>;
 
 // ---------- Admin ----------
@@ -208,8 +250,14 @@ export const presaleAdminListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 export const presaleModerationDecisionSchema = z
-  .object({ decision: z.enum(['approve', 'reject']), reason: z.string().trim().max(1000).optional() })
-  .refine((v) => v.decision === 'approve' || (v.reason && v.reason.length >= 3), { message: 'reason', path: ['reason'] });
+  .object({
+    decision: z.enum(['approve', 'reject']),
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .refine((v) => v.decision === 'approve' || (v.reason && v.reason.length >= 3), {
+    message: 'reason',
+    path: ['reason'],
+  });
 export type PresaleModerationDecision = z.infer<typeof presaleModerationDecisionSchema>;
 export const presaleCancelSchema = z.object({ reason: z.string().trim().min(3).max(1000) });
 export const presaleRefundRequestSchema = z.object({ reason: z.string().trim().min(3).max(500) });
@@ -219,7 +267,13 @@ export const presaleRefundRequestSchema = z.object({ reason: z.string().trim().m
  * Avtomatik: Apple `REFUND_REVERSED`. Qo'lda: admin — to'rt ko'z (`presale.restore`), chunki artist balansiga pul qaytadi.
  */
 export const PRESALE_RESTORE_APPROVAL_ACTION = 'presale.restore';
-export const PRESALE_RESTORE_OUTCOMES = ['restored', 'already_active', 'stale', 'not_restorable', 'conflict'] as const;
+export const PRESALE_RESTORE_OUTCOMES = [
+  'restored',
+  'already_active',
+  'stale',
+  'not_restorable',
+  'conflict',
+] as const;
 export type PresaleRestoreOutcome = (typeof PRESALE_RESTORE_OUTCOMES)[number];
 export const presaleRestoreRequestSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 export type PresaleRestoreRequest = z.infer<typeof presaleRestoreRequestSchema>;
@@ -249,15 +303,25 @@ export const presalePurchaseListQuerySchema = z.object({
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
-export const presalePagedSchema = <T extends z.ZodTypeAny>(item: T) => z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+export const presalePagedSchema = <T extends z.ZodTypeAny>(item: T) =>
+  z.object({ items: z.array(item), nextCursor: z.string().nullable() });
 
 // ---------- Tinglovchi ----------
-export const presalePlatformQuerySchema = z.object({ platform: z.enum(PRESALE_CLIENT_PLATFORMS).default('web') });
+export const presalePlatformQuerySchema = z.object({
+  platform: z.enum(PRESALE_CLIENT_PLATFORMS).default('web'),
+});
 
 export const presalePublicViewSchema = z.object({
   id: uuid,
   status: z.enum(PRESALE_STATUSES),
-  album: z.object({ id: uuid, slug: z.string(), title: z.string(), type: z.string(), coverUrl: z.string().nullable(), trackCount: z.number().int() }),
+  album: z.object({
+    id: uuid,
+    slug: z.string(),
+    title: z.string(),
+    type: z.string(),
+    coverUrl: z.string().nullable(),
+    trackCount: z.number().int(),
+  }),
   artist: z.object({ id: uuid, name: z.string(), slug: z.string().nullable() }),
   previewTrack: z.object({ id: uuid, title: z.string(), durationMs: z.number().int() }).nullable(),
   priceUzs: uzs,
@@ -341,9 +405,14 @@ export const presalePurchaseStatusSchema = z.object({
 export type PresalePurchaseStatusView = z.infer<typeof presalePurchaseStatusSchema>;
 
 /** `POST /presales/:id/store/apple` — StoreKit 2 `jwsRepresentation` (App Store imzolagan JWS). */
-export const presaleAppleVerifySchema = z.object({ signedTransaction: z.string().min(50).max(20_000) });
+export const presaleAppleVerifySchema = z.object({
+  signedTransaction: z.string().min(50).max(20_000),
+});
 /** `POST /presales/:id/store/google` — Play Billing purchase token. */
-export const presaleGoogleVerifySchema = z.object({ productId: z.string().min(1).max(150), purchaseToken: z.string().min(10).max(4096) });
+export const presaleGoogleVerifySchema = z.object({
+  productId: z.string().min(1).max(150),
+  purchaseToken: z.string().min(10).max(4096),
+});
 export type PresaleAppleVerify = z.infer<typeof presaleAppleVerifySchema>;
 export type PresaleGoogleVerify = z.infer<typeof presaleGoogleVerifySchema>;
 
@@ -392,7 +461,10 @@ export const PRESALE_JOBS = {
 } as const;
 export type PresaleJobName = (typeof PRESALE_JOBS)[keyof typeof PRESALE_JOBS];
 export const presaleJobPayloadSchemas = {
-  [PRESALE_JOBS.sweep]: z.object({ now: isoDate.optional(), limit: z.number().int().min(1).max(5000).optional() }),
+  [PRESALE_JOBS.sweep]: z.object({
+    now: isoDate.optional(),
+    limit: z.number().int().min(1).max(5000).optional(),
+  }),
   [PRESALE_JOBS.digest]: z.object({ now: isoDate.optional() }),
   [PRESALE_JOBS.refund]: z.object({ purchaseId: uuid, reason: z.string().max(200) }),
   [PRESALE_JOBS.storeVoidedPoll]: z.object({ now: isoDate.optional() }),

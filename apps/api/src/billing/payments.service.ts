@@ -8,7 +8,13 @@ import { PaymentPurposeRegistry } from './payment-purpose.registry';
 import { PromoService } from './promo.service';
 import { SubscriptionLifecycle, type Tx } from './subscription-lifecycle.service';
 
-export type NotPayableReason = 'not_found' | 'not_pending' | 'expired' | 'already_premium' | 'subscription_gone' | 'already_paid';
+export type NotPayableReason =
+  | 'not_found'
+  | 'not_pending'
+  | 'expired'
+  | 'already_premium'
+  | 'subscription_gone'
+  | 'already_paid';
 
 /**
  * To'lov holatlari (provayderdan qat'i nazar yagona joy). Barcha o'tishlar tranzaksiyada, to'lov qatori
@@ -32,7 +38,11 @@ export class PaymentsService {
   }
 
   /** To'lovni qabul qilish mumkinmi (Payme CheckPerform, Click prepare, Uzum check/create). */
-  async notPayableReason(payment: Payment | null, now = new Date(), db: Tx | PrismaService = this.prisma): Promise<NotPayableReason | null> {
+  async notPayableReason(
+    payment: Payment | null,
+    now = new Date(),
+    db: Tx | PrismaService = this.prisma,
+  ): Promise<NotPayableReason | null> {
     if (!payment) return 'not_found';
     if (payment.status === 'succeeded') return 'already_paid';
     if (payment.status !== 'pending' && payment.status !== 'processing') return 'not_pending';
@@ -47,7 +57,8 @@ export class PaymentsService {
     const sub = await db.subscription.findUnique({ where: { id: payment.subscriptionId } });
     if (!sub) return 'subscription_gone';
     if (meta.kind === 'new') {
-      if (await this.lifecycle.otherLivePremium(db as Tx, payment.userId, sub.id)) return 'already_premium';
+      if (await this.lifecycle.otherLivePremium(db as Tx, payment.userId, sub.id))
+        return 'already_premium';
     } else if (!(LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(sub.status)) {
       return 'subscription_gone';
     }
@@ -66,7 +77,8 @@ export class PaymentsService {
     const run = async (tx: Tx) => {
       await this.lifecycle.lockPayment(tx, paymentId);
       const p = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
-      if (p.status === 'succeeded' || p.status === 'refunded' || p.status === 'partially_refunded') return { changed: false, conflict: false, affectedUserIds: [] };
+      if (p.status === 'succeeded' || p.status === 'refunded' || p.status === 'partially_refunded')
+        return { changed: false, conflict: false, affectedUserIds: [] };
       const updated = await tx.payment.update({
         where: { id: p.id },
         data: {
@@ -75,13 +87,21 @@ export class PaymentsService {
           providerTransactionId: p.providerTransactionId ?? info.providerTransactionId ?? null,
           failureCode: null,
           failureMessage: null,
-          ...(info.raw !== undefined ? { rawPayload: toJson(info.raw) as Prisma.InputJsonValue } : {}),
+          ...(info.raw !== undefined
+            ? { rawPayload: toJson(info.raw) as Prisma.InputJsonValue }
+            : {}),
         },
       });
       const handler = this.purposes.get(updated.purpose);
-      const res: { affectedUserIds: string[]; conflict?: boolean } = handler ? await handler.onSucceeded(tx, updated) : await this.lifecycle.applySucceededPayment(tx, updated);
+      const res: { affectedUserIds: string[]; conflict?: boolean } = handler
+        ? await handler.onSucceeded(tx, updated)
+        : await this.lifecycle.applySucceededPayment(tx, updated);
       await this.fiscal.createSaleReceipt(tx, updated);
-      return { changed: true, conflict: Boolean(res.conflict), affectedUserIds: res.affectedUserIds };
+      return {
+        changed: true,
+        conflict: Boolean(res.conflict),
+        affectedUserIds: res.affectedUserIds,
+      };
     };
     const result = db ? await run(db) : await this.prisma.$transaction(run);
     if (result.changed && !db) await this.afterSucceeded(paymentId, result.affectedUserIds);
@@ -91,28 +111,61 @@ export class PaymentsService {
   /** Commit'dan keyingi ishlar (kesh, Click OFD). Tashqi tranzaksiya ishlatilganda chaqiruvchi o'zi chaqiradi. */
   async afterSucceeded(paymentId: string, affectedUserIds: string[]): Promise<void> {
     await this.entitlements.invalidate(affectedUserIds);
-    void this.fiscal.submitClickSale(paymentId).catch((err) => this.logger.warn({ err, paymentId }, 'Fiskal chek yuborilmadi'));
+    void this.fiscal
+      .submitClickSale(paymentId)
+      .catch((err) => this.logger.warn({ err, paymentId }, 'Fiskal chek yuborilmadi'));
   }
 
   /** Kutilayotgan to'lovni bekor qilish (provayder rad etdi / muddati o'tdi). Promo band qilish bo'shatiladi. */
-  async markCanceled(paymentId: string, status: Extract<PaymentStatus, 'canceled' | 'failed'>, failure?: { code?: string; message?: string }, db?: Tx): Promise<boolean> {
+  async markCanceled(
+    paymentId: string,
+    status: Extract<PaymentStatus, 'canceled' | 'failed'>,
+    failure?: { code?: string; message?: string },
+    db?: Tx,
+  ): Promise<boolean> {
     const run = async (tx: Tx) => {
       await this.lifecycle.lockPayment(tx, paymentId);
       const p = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
       if (p.status !== 'pending' && p.status !== 'processing') return false;
       await tx.payment.update({
         where: { id: p.id },
-        data: { status, canceledAt: new Date(), failureCode: failure?.code?.slice(0, 64) ?? null, failureMessage: failure?.message ?? null },
+        data: {
+          status,
+          canceledAt: new Date(),
+          failureCode: failure?.code?.slice(0, 64) ?? null,
+          failureMessage: failure?.message ?? null,
+        },
       });
       if (p.promoRedemptionId) await this.promo.release(tx, p.promoRedemptionId);
       await this.purposes.get(p.purpose)?.onCanceled(tx, p);
       if (p.subscriptionId) {
         // Hech qachon faollashmagan (pending) obuna — yopiladi.
         const sub = await tx.subscription.findUnique({ where: { id: p.subscriptionId } });
-        const otherPending = await tx.payment.count({ where: { subscriptionId: p.subscriptionId, status: { in: ['pending', 'processing'] }, id: { not: p.id } } });
+        const otherPending = await tx.payment.count({
+          where: {
+            subscriptionId: p.subscriptionId,
+            status: { in: ['pending', 'processing'] },
+            id: { not: p.id },
+          },
+        });
         if (sub?.status === 'pending' && !otherPending) {
-          await tx.subscription.update({ where: { id: sub.id }, data: { status: 'canceled', canceledAt: new Date(), cancelReason: 'payment_not_completed', endedAt: new Date() } });
-          await this.lifecycle.recordEvent(tx, sub.id, 'pending', 'canceled', 'payment_not_completed', { paymentId: p.id });
+          await tx.subscription.update({
+            where: { id: sub.id },
+            data: {
+              status: 'canceled',
+              canceledAt: new Date(),
+              cancelReason: 'payment_not_completed',
+              endedAt: new Date(),
+            },
+          });
+          await this.lifecycle.recordEvent(
+            tx,
+            sub.id,
+            'pending',
+            'canceled',
+            'payment_not_completed',
+            { paymentId: p.id },
+          );
         }
       }
       return true;
@@ -128,7 +181,15 @@ export class PaymentsService {
   async applyRefund(
     tx: Tx,
     paymentId: string,
-    input: { amountMinor: bigint; provider: Payment['provider']; providerRefundId: string | null; reason: string; requestedById?: string | null; raw?: unknown; refundId?: string },
+    input: {
+      amountMinor: bigint;
+      provider: Payment['provider'];
+      providerRefundId: string | null;
+      reason: string;
+      requestedById?: string | null;
+      raw?: unknown;
+      refundId?: string;
+    },
   ): Promise<{ affectedUserIds: string[]; refundId: string }> {
     await this.lifecycle.lockPayment(tx, paymentId);
     const p = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
@@ -136,15 +197,31 @@ export class PaymentsService {
     if (input.refundId) {
       refund = await tx.refund.update({
         where: { id: input.refundId },
-        data: { status: 'succeeded', processedAt: new Date(), providerRefundId: input.providerRefundId, rawPayload: input.raw === undefined ? undefined : (toJson(input.raw) as Prisma.InputJsonValue) },
+        data: {
+          status: 'succeeded',
+          processedAt: new Date(),
+          providerRefundId: input.providerRefundId,
+          rawPayload:
+            input.raw === undefined ? undefined : (toJson(input.raw) as Prisma.InputJsonValue),
+        },
       });
     } else {
       if (input.providerRefundId) {
-        const dup = await tx.refund.findUnique({ where: { provider_providerRefundId: { provider: input.provider, providerRefundId: input.providerRefundId } } });
+        const dup = await tx.refund.findUnique({
+          where: {
+            provider_providerRefundId: {
+              provider: input.provider,
+              providerRefundId: input.providerRefundId,
+            },
+          },
+        });
         if (dup) return { affectedUserIds: [], refundId: dup.id };
       }
       // Admin boshlagan (provayder tasdig'ini kutayotgan) qaytarish bo'lsa — o'shani yakunlaymiz.
-      const waiting = await tx.refund.findFirst({ where: { paymentId, status: 'pending', amountMinor: input.amountMinor }, orderBy: { createdAt: 'asc' } });
+      const waiting = await tx.refund.findFirst({
+        where: { paymentId, status: 'pending', amountMinor: input.amountMinor },
+        orderBy: { createdAt: 'asc' },
+      });
       if (waiting) return this.applyRefund(tx, paymentId, { ...input, refundId: waiting.id });
       refund = await tx.refund.create({
         data: {
@@ -157,23 +234,51 @@ export class PaymentsService {
           providerRefundId: input.providerRefundId,
           requestedById: input.requestedById ?? null,
           processedAt: new Date(),
-          rawPayload: input.raw === undefined ? undefined : (toJson(input.raw) as Prisma.InputJsonValue),
+          rawPayload:
+            input.raw === undefined ? undefined : (toJson(input.raw) as Prisma.InputJsonValue),
         },
       });
     }
-    const refunded = p.refundedMinor + input.amountMinor > p.amountMinor ? p.amountMinor : p.refundedMinor + input.amountMinor;
+    const refunded =
+      p.refundedMinor + input.amountMinor > p.amountMinor
+        ? p.amountMinor
+        : p.refundedMinor + input.amountMinor;
     const full = refunded >= p.amountMinor;
-    await tx.payment.update({ where: { id: p.id }, data: { refundedMinor: refunded, status: full ? 'refunded' : 'partially_refunded' } });
+    await tx.payment.update({
+      where: { id: p.id },
+      data: { refundedMinor: refunded, status: full ? 'refunded' : 'partially_refunded' },
+    });
     await this.fiscal.createRefundReceipt(tx, refund);
 
     let affected: string[] = [];
     const purposeHandler = this.purposes.get(p.purpose);
-    if (purposeHandler) affected = (await purposeHandler.onRefunded(tx, p, { amountMinor: input.amountMinor, full, reason: input.reason })).affectedUserIds;
+    if (purposeHandler)
+      affected = (
+        await purposeHandler.onRefunded(tx, p, {
+          amountMinor: input.amountMinor,
+          full,
+          reason: input.reason,
+        })
+      ).affectedUserIds;
     if (full && p.subscriptionId) {
       const sub = await tx.subscription.findUnique({ where: { id: p.subscriptionId } });
-      const latest = await tx.payment.findFirst({ where: { subscriptionId: p.subscriptionId, status: { in: ['succeeded', 'refunded'] } }, orderBy: { paidAt: 'desc' } });
-      if (sub && latest?.id === p.id && (LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(sub.status)) {
-        const r = await this.lifecycle.end(tx, sub, 'canceled', 'refund', new Date(), input.requestedById);
+      const latest = await tx.payment.findFirst({
+        where: { subscriptionId: p.subscriptionId, status: { in: ['succeeded', 'refunded'] } },
+        orderBy: { paidAt: 'desc' },
+      });
+      if (
+        sub &&
+        latest?.id === p.id &&
+        (LIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(sub.status)
+      ) {
+        const r = await this.lifecycle.end(
+          tx,
+          sub,
+          'canceled',
+          'refund',
+          new Date(),
+          input.requestedById,
+        );
         affected = r.affectedUserIds;
       }
     }

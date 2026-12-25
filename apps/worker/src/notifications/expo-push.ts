@@ -12,8 +12,10 @@ export interface ExpoMessage {
   channelId?: string;
 }
 
-export type ExpoTicket = { status: 'ok'; id: string } | { status: 'error'; message: string; details?: { error?: string } };
-export type ExpoReceipt = { status: 'ok' } | { status: 'error'; message: string; details?: { error?: string } };
+export type ExpoTicket =
+  { status: 'ok'; id: string } | { status: 'error'; message: string; details?: { error?: string } };
+export type ExpoReceipt =
+  { status: 'ok' } | { status: 'error'; message: string; details?: { error?: string } };
 
 /** Expo push API bir so'rovda ko'pi bilan 100 ta xabar qabul qiladi. */
 export const EXPO_BATCH = 100;
@@ -36,7 +38,11 @@ export class ExpoPushClient {
 
   /** Expo access token — seyf `push.expo` (admin panel) > env `EXPO_ACCESS_TOKEN`. */
   private async headers(): Promise<Record<string, string>> {
-    const h: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json', 'accept-encoding': 'gzip, deflate' };
+    const h: Record<string, string> = {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'accept-encoding': 'gzip, deflate',
+    };
     const token = (await this.integrations.get('push.expo')).accessToken;
     if (token) h.authorization = `Bearer ${token}`;
     return h;
@@ -46,9 +52,17 @@ export class ExpoPushClient {
     const tickets: ExpoTicket[] = [];
     for (let i = 0; i < messages.length; i += EXPO_BATCH) {
       const batch = messages.slice(i, i + EXPO_BATCH);
-      const res = await this.fetchFn(this.config.get('EXPO_PUSH_URL'), { method: 'POST', headers: await this.headers(), body: JSON.stringify(batch), signal: AbortSignal.timeout(15_000) });
+      const res = await this.fetchFn(this.config.get('EXPO_PUSH_URL'), {
+        method: 'POST',
+        headers: await this.headers(),
+        body: JSON.stringify(batch),
+        signal: AbortSignal.timeout(15_000),
+      });
       if (res.status === 429 || res.status >= 500) throw new Error(`expo push: HTTP ${res.status}`);
-      const json = (await res.json().catch(() => ({}))) as { data?: ExpoTicket[]; errors?: { message: string }[] };
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: ExpoTicket[];
+        errors?: { message: string }[];
+      };
       if (!res.ok || !Array.isArray(json.data)) {
         // So'rov butunlay rad etildi (masalan noto'g'ri token formati) — har xabar xato.
         const msg = json.errors?.[0]?.message ?? `HTTP ${res.status}`;

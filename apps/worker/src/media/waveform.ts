@@ -27,10 +27,30 @@ export function computePeaks(pcm: Buffer, points = WAVEFORM_POINTS): number[] {
   return raw.map((v) => Math.round((v / globalMax) * 255));
 }
 
-export async function computeWaveform(ffmpeg: string, file: string, timeoutMs: number): Promise<number[]> {
+export async function computeWaveform(
+  ffmpeg: string,
+  file: string,
+  timeoutMs: number,
+): Promise<number[]> {
   const { stdout } = await run(
     ffmpeg,
-    ['-hide_banner', '-nostdin', '-v', 'error', ...safeInput(file), '-vn', '-ac', '1', '-ar', String(PCM_RATE), '-f', 's16le', '-acodec', 'pcm_s16le', '-'],
+    [
+      '-hide_banner',
+      '-nostdin',
+      '-v',
+      'error',
+      ...safeInput(file),
+      '-vn',
+      '-ac',
+      '1',
+      '-ar',
+      String(PCM_RATE),
+      '-f',
+      's16le',
+      '-acodec',
+      'pcm_s16le',
+      '-',
+    ],
     // 4 soatlik audio: 4000 * 14400 * 2 ≈ 115 MB
     { timeoutMs, maxStdoutBytes: 128 * 1024 * 1024 },
   );

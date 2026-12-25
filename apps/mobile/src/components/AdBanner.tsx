@@ -16,7 +16,13 @@ const VIEW_MS = 1000;
 export function AdBanner() {
   const { t } = useTranslation();
   const allowed = useAdState((s) => s.allowed);
-  const q = useQuery({ queryKey: ['ads', 'banner'], queryFn: () => adsApi().next('banner'), enabled: allowed, staleTime: 10 * 60_000, retry: false });
+  const q = useQuery({
+    queryKey: ['ads', 'banner'],
+    queryFn: () => adsApi().next('banner'),
+    enabled: allowed,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
   const ad = allowed ? q.data?.ad : null;
   useEffect(() => {
     if (!ad) return;
@@ -33,7 +39,9 @@ export function AdBanner() {
       style={styles.card}
       scaleTo={0.98}
     >
-      {ad.mediaUrl && /^https:\/\//.test(ad.mediaUrl) ? <Cover uri={ad.mediaUrl} size={56} radius={8} /> : null}
+      {ad.mediaUrl && /^https:\/\//.test(ad.mediaUrl) ? (
+        <Cover uri={ad.mediaUrl} size={56} radius={8} />
+      ) : null}
       <View style={styles.meta}>
         <View style={styles.badge}>
           <Text variant="caption" style={styles.badgeText}>
@@ -61,8 +69,24 @@ export function AdBanner() {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginHorizontal: 16, marginBottom: 12, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   meta: { flex: 1, gap: 2 },
-  badge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 4, paddingHorizontal: 6 },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 4,
+    paddingHorizontal: 6,
+  },
   badgeText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
 });

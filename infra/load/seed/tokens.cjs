@@ -16,12 +16,16 @@ const { uid } = require('./ids.cjs');
 const apiDist = path.resolve(__dirname, '../../../apps/api/dist');
 const { validateEnv } = require(path.join(apiDist, 'config/env.schema.js'));
 const { TokenService } = require(path.join(apiDist, 'auth/token.service.js'));
-const { JwtService } = require(require.resolve('@nestjs/jwt', { paths: [path.resolve(__dirname, '../../../apps/api')] }));
+const { JwtService } = require(
+  require.resolve('@nestjs/jwt', { paths: [path.resolve(__dirname, '../../../apps/api')] }),
+);
 
 const env = validateEnv(process.env);
 const dbName = new URL(env.DATABASE_URL).pathname.replace(/^\//, '');
 if (!/_load$/.test(dbName)) {
-  console.error(`tokens.cjs: DATABASE_URL bazasi "${dbName}" — faqat *_load bazalari uchun token yaratiladi`);
+  console.error(
+    `tokens.cjs: DATABASE_URL bazasi "${dbName}" — faqat *_load bazalari uchun token yaratiladi`,
+  );
   process.exit(1);
 }
 const count = Number(process.argv[2] ?? 20000);
@@ -32,7 +36,14 @@ for (let n = 1; n <= count; n++) {
   list.push({
     n,
     userId: uid('u', n),
-    token: tokens.signAccess({ sub: uid('u', n), sid: uid('s', n), roles: ['listener'], mfa: false, mfae: false, tv: 0 }),
+    token: tokens.signAccess({
+      sub: uid('u', n),
+      sid: uid('s', n),
+      roles: ['listener'],
+      mfa: false,
+      mfae: false,
+      tv: 0,
+    }),
   });
 }
 fs.mkdirSync(path.dirname(out), { recursive: true });

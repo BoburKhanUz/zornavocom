@@ -33,7 +33,10 @@ export const emailRegisterSchema = z.object({
 });
 export type EmailRegister = z.infer<typeof emailRegisterSchema>;
 
-export const emailLoginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+export const emailLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
 export type EmailLogin = z.infer<typeof emailLoginSchema>;
 
 export const googleLoginSchema = z.object({ idToken: z.string().min(10) });
@@ -141,7 +144,7 @@ export const paginated = <T extends z.ZodTypeAny>(item: T) =>
 /** Barcha API xatolari shu ko'rinishda qaytadi. */
 export const apiErrorSchema = z.object({
   statusCode: z.number(),
-  code: z.string().describe('mashina o\'qiydigan kod, masalan OTP_EXPIRED'),
+  code: z.string().describe("mashina o'qiydigan kod, masalan OTP_EXPIRED"),
   message: z.string(),
   details: z.unknown().optional(),
 });

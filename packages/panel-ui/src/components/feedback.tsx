@@ -1,5 +1,13 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Toaster as SonnerToaster, toast } from 'sonner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ShieldCheck, FlaskConical } from 'lucide-react';
@@ -20,7 +28,14 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             // 503 OVERLOADED / 429: API klienti Retry-After bo'yicha allaqachon takrorlagan — bu yerda yana urinilmaydi.
-            retry: (count, e) => count < 1 && !(e instanceof Error && 'code' in e && ((e as { code?: string }).code === 'OVERLOADED' || (e as { status?: number }).status === 429)),
+            retry: (count, e) =>
+              count < 1 &&
+              !(
+                e instanceof Error &&
+                'code' in e &&
+                ((e as { code?: string }).code === 'OVERLOADED' ||
+                  (e as { status?: number }).status === 429)
+              ),
             staleTime: 30_000,
             refetchOnWindowFocus: false,
           },
@@ -38,7 +53,13 @@ export function Toaster() {
   const { t } = useI18n();
   // API qayta urinishlardan keyin ham band — `apiErrors.OVERLOADED` (4 til); bir nechta so'rov bir vaqtda
   // taslim bo'lsa bitta toast (sonner id bo'yicha almashtiradi).
-  useEffect(() => setOverloadedHandler(() => void toast.error(t('apiErrors.OVERLOADED'), { id: 'api-overloaded' })), [t]);
+  useEffect(
+    () =>
+      setOverloadedHandler(
+        () => void toast.error(t('apiErrors.OVERLOADED'), { id: 'api-overloaded' }),
+      ),
+    [t],
+  );
   return (
     <SonnerToaster
       theme="dark"
@@ -67,7 +88,31 @@ export { toast };
  * Tasdiqlash dialogi. `onConfirm` Promise qaytarsa: bajarilguncha tugma "yuklanmoqda" holatida (ikki marta bosish
  * bo'lmaydi) va rad etilsa (API xatosi) — lokalizatsiya qilingan toast; dialog ochiq qoladi.
  */
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel, onConfirm, danger = true, requireText, children, loading }: { open: boolean; onOpenChange: (o: boolean) => void; title: ReactNode; description?: ReactNode; confirmLabel: string; cancelLabel: string; onConfirm: () => unknown; danger?: boolean; requireText?: string; children?: ReactNode; loading?: boolean }) {
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  danger = true,
+  requireText,
+  children,
+  loading,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: ReactNode;
+  description?: ReactNode;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => unknown;
+  danger?: boolean;
+  requireText?: string;
+  children?: ReactNode;
+  loading?: boolean;
+}) {
   const { t } = useI18n();
   const [typed, setTyped] = useState('');
   const [pending, setPending] = useState(false);
@@ -97,14 +142,27 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               {cancelLabel}
             </Button>
-            <Button variant={danger ? 'danger' : 'primary'} onClick={() => void confirm()} loading={loading || pending} disabled={!!requireText && typed !== requireText}>
+            <Button
+              variant={danger ? 'danger' : 'primary'}
+              onClick={() => void confirm()}
+              loading={loading || pending}
+              disabled={!!requireText && typed !== requireText}
+            >
               {confirmLabel}
             </Button>
           </>
         }
       >
         {children}
-        {requireText && <Input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={requireText} placeholder={requireText} autoComplete="off" />}
+        {requireText && (
+          <Input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            aria-label={requireText}
+            placeholder={requireText}
+            autoComplete="off"
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -149,20 +207,23 @@ export function StepUpProvider({
   const validUntil = useRef(0);
   const recovery = mode === 'recovery' && !!verifyRecovery;
 
-  const require: StepUpFn = useCallback((action, force = false) => {
-    if (!force && Date.now() < validUntil.current) return Promise.resolve(true);
-    if (force) validUntil.current = 0;
-    // Oldingi ochiq so'rov bo'lsa, u bekor qilinadi (bitta dialog).
-    pending.current?.resolve(false);
-    return new Promise<boolean>((resolve) => {
-      pending.current = { action, resolve };
-      onRequest?.(action);
-      setCode('');
-      setError(null);
-      setMode('code');
-      setOpen(true);
-    });
-  }, [onRequest]);
+  const require: StepUpFn = useCallback(
+    (action, force = false) => {
+      if (!force && Date.now() < validUntil.current) return Promise.resolve(true);
+      if (force) validUntil.current = 0;
+      // Oldingi ochiq so'rov bo'lsa, u bekor qilinadi (bitta dialog).
+      pending.current?.resolve(false);
+      return new Promise<boolean>((resolve) => {
+        pending.current = { action, resolve };
+        onRequest?.(action);
+        setCode('');
+        setError(null);
+        setMode('code');
+        setOpen(true);
+      });
+    },
+    [onRequest],
+  );
 
   const switchMode = (next: StepUpEntryMode) => {
     setMode(next);
@@ -196,7 +257,11 @@ export function StepUpProvider({
 
   useEffect(() => setStepUpHandler(() => require('session', true)), [require]);
 
-  const description = recovery ? t('stepUp.descriptionRecovery') : method === 'sms' ? t('stepUp.descriptionSms') : t('stepUp.description');
+  const description = recovery
+    ? t('stepUp.descriptionRecovery')
+    : method === 'sms'
+      ? t('stepUp.descriptionSms')
+      : t('stepUp.description');
   return (
     <StepUpCtx.Provider value={require}>
       {children}
@@ -218,7 +283,11 @@ export function StepUpProvider({
           }
           description={description}
           footer={
-            <Button onClick={() => submit()} loading={busy} disabled={recovery ? !code.trim() : code.length !== 6}>
+            <Button
+              onClick={() => submit()}
+              loading={busy}
+              disabled={recovery ? !code.trim() : code.length !== 6}
+            >
               {t('stepUp.confirm')}
             </Button>
           }
@@ -251,7 +320,15 @@ export function useStepUp(): StepUpFn {
 }
 
 // ---------- Faolsizlik taymeri ----------
-export function IdleTimeout({ timeoutMs, warnMs = 60_000, onTimeout }: { timeoutMs: number; warnMs?: number; onTimeout: () => void }) {
+export function IdleTimeout({
+  timeoutMs,
+  warnMs = 60_000,
+  onTimeout,
+}: {
+  timeoutMs: number;
+  warnMs?: number;
+  onTimeout: () => void;
+}) {
   const { t } = useI18n();
   const last = useRef(Date.now());
   const [remaining, setRemaining] = useState<number | null>(null);

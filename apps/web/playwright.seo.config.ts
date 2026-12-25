@@ -27,7 +27,11 @@ export default defineConfig({
     ? undefined
     : {
         command: `pnpm exec next dev -p ${port}`,
-        env: { NEXT_PUBLIC_USE_MOCKS: 'true', NEXT_PUBLIC_SITE_URL: baseURL, NEXT_TELEMETRY_DISABLED: '1' },
+        env: {
+          NEXT_PUBLIC_USE_MOCKS: 'true',
+          NEXT_PUBLIC_SITE_URL: baseURL,
+          NEXT_TELEMETRY_DISABLED: '1',
+        },
         url: `${baseURL}/health`,
         timeout: 240_000,
         reuseExistingServer: false,

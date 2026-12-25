@@ -10,7 +10,17 @@ import { i18n } from '@/i18n';
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (claims: object) => `${b64({ alg: 'HS256' })}.${b64(claims)}.sig`;
-const user = { id: '00000000-0000-4000-8000-000000000001', displayName: 'Ali', avatarUrl: null, phone: '+998901234567', email: null, locale: 'uz-Latn', roles: ['listener'], hideExplicit: false, createdAt: '2026-01-01T00:00:00Z' };
+const user = {
+  id: '00000000-0000-4000-8000-000000000001',
+  displayName: 'Ali',
+  avatarUrl: null,
+  phone: '+998901234567',
+  email: null,
+  locale: 'uz-Latn',
+  roles: ['listener'],
+  hideExplicit: false,
+  createdAt: '2026-01-01T00:00:00Z',
+};
 
 /** API'ning 2FA xatti-harakati: kirish `mfaRequired`, tasdiqlanmagan token bilan himoyalangan yo'l — 403 MFA_REQUIRED. */
 function fakeApi() {
@@ -21,11 +31,17 @@ function fakeApi() {
   const transport: Transport = async ({ method, path, body, headers }) => {
     calls.push(`${method} ${path}`);
     const auth = headers.Authorization?.replace('Bearer ', '');
-    const tokens = (at: string) => ({ user, tokens: { accessToken: at, refreshToken: `rt-${at.length}`, expiresIn: 900 }, transport: 'bearer', mfaRequired: at === pending });
+    const tokens = (at: string) => ({
+      user,
+      tokens: { accessToken: at, refreshToken: `rt-${at.length}`, expiresIn: 900 },
+      transport: 'bearer',
+      mfaRequired: at === pending,
+    });
     if (path === '/auth/phone/verify') return { status: 200, body: tokens(pending) };
     if (path === '/me') return { status: 200, body: user };
     if (path === '/auth/mfa/verify') {
-      if (auth !== pending && auth !== verified) return { status: 401, body: { statusCode: 401, code: 'UNAUTHORIZED', message: 'x' } };
+      if (auth !== pending && auth !== verified)
+        return { status: 401, body: { statusCode: 401, code: 'UNAUTHORIZED', message: 'x' } };
       const code = (body as { code: string }).code;
       if (code === '123456' || (code === 'abcd-efgh' && !usedRecovery.has(code))) {
         usedRecovery.add(code);
@@ -33,7 +49,8 @@ function fakeApi() {
       }
       return { status: 400, body: { statusCode: 400, code: 'MFA_INVALID_CODE', message: 'x' } };
     }
-    if (auth !== verified) return { status: 403, body: { statusCode: 403, code: 'MFA_REQUIRED', message: '2FA' } };
+    if (auth !== verified)
+      return { status: 403, body: { statusCode: 403, code: 'MFA_REQUIRED', message: '2FA' } };
     return { status: 200, body: { items: [], nextCursor: null } };
   };
   return { transport, calls, pending, verified };
@@ -43,16 +60,26 @@ function setup() {
   const f = fakeApi();
   const store = createMemoryTokenStore();
   const mfaSignals: number[] = [];
-  const client = createApiClient({ transport: f.transport, tokenStore: store, onMfaRequired: () => mfaSignals.push(1) });
+  const client = createApiClient({
+    transport: f.transport,
+    tokenStore: store,
+    onMfaRequired: () => mfaSignals.push(1),
+  });
   const flows = createAuthFlows({
     requestPhoneOtp: async () => ({ resendAfterSec: 60, ttlSec: 300 }),
-    verifyPhoneOtp: (phone, code) => client.post('/auth/phone/verify', { phone, code }, { auth: 'none', schema: loginResponseSchema }),
+    verifyPhoneOtp: (phone, code) =>
+      client.post(
+        '/auth/phone/verify',
+        { phone, code },
+        { auth: 'none', schema: loginResponseSchema },
+      ),
     emailLogin: async () => {
       throw new Error('unused');
     },
     setTokens: (t) => client.setTokens(t),
     getMe: () => client.get('/me', { auth: 'required', schema: userMeSchema }),
-    verifyMfa: (code) => client.post('/auth/mfa/verify', { code }, { auth: 'required', schema: loginResponseSchema }),
+    verifyMfa: (code) =>
+      client.post('/auth/mfa/verify', { code }, { auth: 'required', schema: loginResponseSchema }),
   });
   return { ...f, store, client, flows, mfaSignals };
 }
@@ -80,7 +107,9 @@ describe('SEC2-N01: mobil 2FA', () => {
     const s = setup();
     expect(await s.flows.verifyOtp('+998901234567', '111111')).toEqual({ kind: 'mfa_required' });
     expect((await s.store.get())?.accessToken).toBe(s.pending);
-    await expect(s.client.get('/me/playlists', { auth: 'required', schema: z.any() })).rejects.toMatchObject({ statusCode: 403, code: 'MFA_REQUIRED' });
+    await expect(
+      s.client.get('/me/playlists', { auth: 'required', schema: z.any() }),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'MFA_REQUIRED' });
     expect(s.mfaSignals).toHaveLength(1);
     expect(await s.flows.verifyMfa('12345', 'totp')).toEqual({ kind: 'invalid_format' });
     expect(await s.flows.verifyMfa('654321', 'totp')).toEqual({ kind: 'invalid_code' });
@@ -88,7 +117,9 @@ describe('SEC2-N01: mobil 2FA', () => {
     const ok = await s.flows.verifyMfa('123456', 'totp');
     expect(ok).toMatchObject({ kind: 'ok', user: { id: user.id } });
     expect((await s.store.get())?.accessToken).toBe(s.verified);
-    await expect(s.client.get('/me/playlists', { auth: 'required', schema: z.any() })).resolves.toEqual({ items: [], nextCursor: null });
+    await expect(
+      s.client.get('/me/playlists', { auth: 'required', schema: z.any() }),
+    ).resolves.toEqual({ items: [], nextCursor: null });
   });
 
   it('tiklash kodi: bir marta ishlaydi', async () => {
@@ -103,7 +134,14 @@ describe('SEC2-N01: mobil 2FA', () => {
 describe('notifications.legal_update (4 til)', () => {
   it.each(['uz-Latn', 'uz-Cyrl', 'ru', 'en'])('%s', async (lng) => {
     await i18n.changeLanguage(lng);
-    const r = notificationText({ titleKey: 'notifications.legal_update', params: { document: 'Shartlar', date: '2027-01-25', version: 2 } }, i18n.t, lng);
+    const r = notificationText(
+      {
+        titleKey: 'notifications.legal_update',
+        params: { document: 'Shartlar', date: '2027-01-25', version: 2 },
+      },
+      i18n.t,
+      lng,
+    );
     expect(r.title).toContain('Shartlar');
     // Sana joriy tilda formatlanadi ("25-yanvar, 2027", "25 января 2027", "January 25, 2027").
     expect(r.body).toContain('2027');
@@ -112,6 +150,8 @@ describe('notifications.legal_update (4 til)', () => {
   });
   it("noma'lum kalit — umumiy matn", async () => {
     await i18n.changeLanguage('en');
-    expect(notificationText({ titleKey: 'notifications.other_thing', params: null }, i18n.t)).toEqual({ title: 'New notification', body: null });
+    expect(
+      notificationText({ titleKey: 'notifications.other_thing', params: null }, i18n.t),
+    ).toEqual({ title: 'New notification', body: null });
   });
 });

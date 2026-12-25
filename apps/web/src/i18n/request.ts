@@ -14,14 +14,21 @@ export default getRequestConfig(async () => {
   const h = await headers();
   const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale =
-    parseLangParam(h.get(LANG_HEADER)) ?? (isLocale(cookieLocale) ? cookieLocale : negotiateLocale(h.get('accept-language')));
+    parseLangParam(h.get(LANG_HEADER)) ??
+    (isLocale(cookieLocale) ? cookieLocale : negotiateLocale(h.get('accept-language')));
   const messages = (await import(`../messages/${locale}.json`)).default;
   return {
     locale,
     // `apiErrors.*` — API'ning barcha xato kodlari matni; `validationCodes.*` — umumiy validatsiya kodlari
     // `presale.*` — "Erta tinglash" (bosh sahifa, trek, profil va presale sahifalarida kerak).
     // (Zod `message` / API `VALIDATION_ERROR.details[].message`), ikkalasi ham @zornavo/shared'dan, 4 tilda.
-    messages: { ...messages, account: accountMessages[locale], presale: presaleMessages[locale], apiErrors: API_ERROR_MESSAGES[locale], validationCodes: VALIDATION_MESSAGES[locale] },
+    messages: {
+      ...messages,
+      account: accountMessages[locale],
+      presale: presaleMessages[locale],
+      apiErrors: API_ERROR_MESSAGES[locale],
+      validationCodes: VALIDATION_MESSAGES[locale],
+    },
     timeZone: 'Asia/Tashkent',
   };
 });

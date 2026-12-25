@@ -18,13 +18,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = config.siteUrl.replace(/\/+$/, '');
   const open = config.useMocks ? true : await fetchGuestAccessWeb(config.apiUrl);
   const abs = (p: string) => `${site}${p === '/' ? '' : p}`;
-  return SITEMAP_PATHS.filter(({ path }) => open || isGuestOpenPath(path)).flatMap(({ path, priority, changeFrequency }) => {
-    const alternates = { languages: alternateLanguages(path, site) };
-    return [null, ...LOCALES].map((locale) => ({
-      url: abs(localizedPath(path, locale)),
-      changeFrequency,
-      priority,
-      alternates,
-    }));
-  });
+  return SITEMAP_PATHS.filter(({ path }) => open || isGuestOpenPath(path)).flatMap(
+    ({ path, priority, changeFrequency }) => {
+      const alternates = { languages: alternateLanguages(path, site) };
+      return [null, ...LOCALES].map((locale) => ({
+        url: abs(localizedPath(path, locale)),
+        changeFrequency,
+        priority,
+        alternates,
+      }));
+    },
+  );
 }

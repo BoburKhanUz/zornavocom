@@ -31,7 +31,11 @@ export function BillingScreen({ title, children }: { title: string; children: Re
           {title}
         </Text>
       </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + 32 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottom + 32 }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         {children}
       </ScrollView>
     </View>
@@ -43,7 +47,14 @@ export function Panel({ children, style }: { children: ReactNode; style?: object
 }
 
 export function Pill({ label, tone }: { label: string; tone: 'gold' | 'green' | 'red' | 'muted' }) {
-  const c = tone === 'gold' ? colors.accent : tone === 'green' ? colors.success : tone === 'red' ? colors.error : colors.textSecondary;
+  const c =
+    tone === 'gold'
+      ? colors.accent
+      : tone === 'green'
+        ? colors.success
+        : tone === 'red'
+          ? colors.error
+          : colors.textSecondary;
   return (
     <View style={[styles.pill, { backgroundColor: `${c}26` }]}>
       <Text variant="caption" color={c} style={styles.pillText}>
@@ -63,11 +74,24 @@ export function useBillingError() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, minHeight: 56, gap: 4 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    minHeight: 56,
+    gap: 4,
+  },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   title: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  panel: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 16, gap: 12 },
+  panel: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 16,
+    gap: 12,
+  },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, alignSelf: 'flex-start' },
   pillText: { fontSize: 12 },
 });

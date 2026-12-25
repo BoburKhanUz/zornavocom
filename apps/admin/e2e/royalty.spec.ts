@@ -20,20 +20,24 @@ test('royalti run: preview → toʻrt koʻz tasdiq', async ({ browser }) => {
   await expect(a.getByText(/deterministik/)).toBeVisible();
   await shot(a, 'royalty-preview-1440');
 
-  await a.getByRole('button', { name: "Tasdiq soʻrash" }).click();
-  await expect(a.getByText("Tasdiq soʻrovi yuborildi")).toBeVisible();
-  await expect(a.getByRole('status').filter({ hasText: "Oʻzingiz yaratgan soʻrovni tasdiqlay olmaysiz" })).toBeVisible();
+  await a.getByRole('button', { name: 'Tasdiq soʻrash' }).click();
+  await expect(a.getByText('Tasdiq soʻrovi yuborildi')).toBeVisible();
+  await expect(
+    a.getByRole('status').filter({ hasText: 'Oʻzingiz yaratgan soʻrovni tasdiqlay olmaysiz' }),
+  ).toBeVisible();
   await expect(a.getByRole('button', { name: 'Tasdiqlash', exact: true })).toBeDisabled();
   await shot(a, 'royalty-awaiting-1440');
   await a.context().close();
 
   const b = await login(browser, s.admins.b);
   await b.goto('/royalties');
-  await expect(b.getByRole('status').filter({ hasText: "Ikkinchi admin tasdigʻi kerak" })).toBeVisible();
+  await expect(
+    b.getByRole('status').filter({ hasText: 'Ikkinchi admin tasdigʻi kerak' }),
+  ).toBeVisible();
   await b.getByRole('button', { name: 'Tasdiqlash', exact: true }).click();
   await expect(b.getByText('Royalti tasdiqlandi').first()).toBeVisible();
   await expect(b.getByRole('button', { name: 'Hisoblashni boshlash' })).toHaveCount(0);
-  await expect(b.getByRole('button', { name: "Toʻlov paketini soʻrash" })).toBeEnabled();
+  await expect(b.getByRole('button', { name: 'Toʻlov paketini soʻrash' })).toBeEnabled();
   await shot(b, 'royalty-approved-1440');
   await b.context().close();
 

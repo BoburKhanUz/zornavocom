@@ -32,7 +32,7 @@ export class SmsMetrics {
     });
     this.webhookRejected = new Counter({
       name: 'zornavo_sms_webhook_rejected_total',
-      help: 'Rad etilgan SMS webhook so\'rovlari (sabab)',
+      help: "Rad etilgan SMS webhook so'rovlari (sabab)",
       labelNames: ['provider', 'reason'] as const,
       registers,
     });

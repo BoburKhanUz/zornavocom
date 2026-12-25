@@ -35,11 +35,22 @@ export class PermissionService {
     }
     const assignments = await this.prisma.adminRoleAssignment.findMany({
       where: { userId },
-      select: { adminRole: { select: { grantsAll: true, permissions: { select: { permission: { select: { code: true } } } } } } },
+      select: {
+        adminRole: {
+          select: {
+            grantsAll: true,
+            permissions: { select: { permission: { select: { code: true } } } },
+          },
+        },
+      },
     });
     const all = assignments.some((a) => a.adminRole.grantsAll);
-    const codes = new Set(assignments.flatMap((a) => a.adminRole.permissions.map((p) => p.permission.code)));
-    await this.redis.set(key(userId), JSON.stringify({ all, codes: [...codes] }), 'EX', CACHE_TTL_SEC).catch(() => undefined);
+    const codes = new Set(
+      assignments.flatMap((a) => a.adminRole.permissions.map((p) => p.permission.code)),
+    );
+    await this.redis
+      .set(key(userId), JSON.stringify({ all, codes: [...codes] }), 'EX', CACHE_TTL_SEC)
+      .catch(() => undefined);
     return { all, codes };
   }
 

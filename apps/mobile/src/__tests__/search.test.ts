@@ -1,4 +1,10 @@
-import { cyrillicToLatin, levenshtein, matchScore, normalizeForSearch, searchItems } from '@/lib/search';
+import {
+  cyrillicToLatin,
+  levenshtein,
+  matchScore,
+  normalizeForSearch,
+  searchItems,
+} from '@/lib/search';
 import { ARTISTS, TRACKS } from '@/api/mock/data';
 
 const trackFields = (t: (typeof TRACKS)[number]) => [t.title, ...t.artists.map((a) => a.name)];
@@ -17,7 +23,9 @@ describe('search helpers', () => {
   });
 
   it('treats h/x and leading ye/e as equivalent', () => {
-    expect(normalizeForSearch('Shohruxon')).toBe(normalizeForSearch('Shohruhxon'.replace('hx', 'x')));
+    expect(normalizeForSearch('Shohruxon')).toBe(
+      normalizeForSearch('Shohruhxon'.replace('hx', 'x')),
+    );
     expect(matchScore('Ербол', 'Erbol')).toBeGreaterThan(0);
   });
 
@@ -35,7 +43,9 @@ describe('search helpers', () => {
 
   it('tolerates small typos', () => {
     expect(searchItems(TRACKS, 'malikom', trackFields)[0]?.title).toBe('Malikam');
-    expect(searchItems(ARTISTS, 'yulduz usmanova', (a) => [a.name])[0]?.name).toBe('Yulduz Usmonova');
+    expect(searchItems(ARTISTS, 'yulduz usmanova', (a) => [a.name])[0]?.name).toBe(
+      'Yulduz Usmonova',
+    );
   });
 
   it('matches by prefix and ranks exact matches first', () => {

@@ -1,5 +1,13 @@
 'use client';
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 import { Pause, Play } from 'lucide-react';
 import { computePeaks } from '../lib/audio';
 import { attachAudioSource, isHlsUrl } from '../lib/hls-source';
@@ -14,8 +22,32 @@ export interface AudioPreviewHandle {
 }
 
 /** Audio pleyer + waveform (bosib yoki ←/→ bilan siljitish). */
-export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null; label: string; bars?: number; className?: string; onTime?: (t: number) => void; height?: number; playLabel?: string; pauseLabel?: string }>(
-  ({ src, label, bars = 120, className, onTime, height = 56, playLabel = 'Play', pauseLabel = 'Pause' }, ref) => {
+export const AudioPreview = forwardRef<
+  AudioPreviewHandle,
+  {
+    src: string | null;
+    label: string;
+    bars?: number;
+    className?: string;
+    onTime?: (t: number) => void;
+    height?: number;
+    playLabel?: string;
+    pauseLabel?: string;
+  }
+>(
+  (
+    {
+      src,
+      label,
+      bars = 120,
+      className,
+      onTime,
+      height = 56,
+      playLabel = 'Play',
+      pauseLabel = 'Pause',
+    },
+    ref,
+  ) => {
     const audioRef = useRef<HTMLAudioElement>(null);
     const [peaks, setPeaks] = useState<number[] | null>(null);
     const [duration, setDuration] = useState(0);
@@ -36,7 +68,13 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
             setDuration(r.duration);
           }
         })
-        .catch(() => !cancelled && setPeaks(Array.from({ length: bars }, (_, i) => 0.3 + 0.5 * Math.abs(Math.sin(i * 0.37)))));
+        .catch(
+          () =>
+            !cancelled &&
+            setPeaks(
+              Array.from({ length: bars }, (_, i) => 0.3 + 0.5 * Math.abs(Math.sin(i * 0.37))),
+            ),
+        );
       return () => {
         cancelled = true;
       };
@@ -71,7 +109,12 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
       if (a.paused) void a.play();
       else a.pause();
     };
-    useImperativeHandle(ref, () => ({ toggle, seek, seekBy: (d: number) => seek((audioRef.current?.currentTime ?? 0) + d), audio: audioRef.current }));
+    useImperativeHandle(ref, () => ({
+      toggle,
+      seek,
+      seekBy: (d: number) => seek((audioRef.current?.currentTime ?? 0) + d),
+      audio: audioRef.current,
+    }));
 
     const onClick = (e: MouseEvent<HTMLDivElement>) => {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -94,7 +137,9 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onEnded={() => setPlaying(false)}
-          onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
+          onLoadedMetadata={(e) =>
+            Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)
+          }
           onTimeUpdate={(e) => {
             setTime(e.currentTarget.currentTime);
             onTime?.(e.currentTarget.currentTime);
@@ -107,7 +152,11 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
           aria-label={playing ? pauseLabel : playLabel}
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg transition-transform hover:scale-105 disabled:opacity-40"
         >
-          {playing ? <Pause className="size-5" fill="currentColor" /> : <Play className="ml-0.5 size-5" fill="currentColor" />}
+          {playing ? (
+            <Pause className="size-5" fill="currentColor" />
+          ) : (
+            <Play className="ml-0.5 size-5" fill="currentColor" />
+          )}
         </button>
         <div className="min-w-0 flex-1">
           <div
@@ -126,7 +175,11 @@ export const AudioPreview = forwardRef<AudioPreviewHandle, { src: string | null;
             {(peaks ?? Array.from({ length: bars }, () => 0.15)).map((p, i) => (
               <span
                 key={i}
-                className={cn('flex-1 rounded-full transition-colors', !peaks && 'animate-pulse', i / bars < progress ? 'bg-accent' : 'bg-white/20')}
+                className={cn(
+                  'flex-1 rounded-full transition-colors',
+                  !peaks && 'animate-pulse',
+                  i / bars < progress ? 'bg-accent' : 'bg-white/20',
+                )}
                 style={{ height: `${Math.max(6, p * 100)}%` }}
               />
             ))}

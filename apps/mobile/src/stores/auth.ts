@@ -40,13 +40,23 @@ export type SupporterBadgesSaveResult = 'saved' | 'unchanged' | 'superseded' | '
 
 const withSupporterBadges = (user: UserMe, show: boolean): UserMe => ({
   ...user,
-  preferences: { ...(user.preferences ?? { audioQuality: 'auto', privateSession: false, privateSessionExpiresAt: null, showSupporterBadges: true }), showSupporterBadges: show },
+  preferences: {
+    ...(user.preferences ?? {
+      audioQuality: 'auto',
+      privateSession: false,
+      privateSessionExpiresAt: null,
+      showSupporterBadges: true,
+    }),
+    showSupporterBadges: show,
+  },
 });
 
 /** Nishon sozlamasini saqlash navbati (modul darajasida — store bitta). */
 const badgeSave = { inFlight: null as Promise<unknown> | null, seq: 0, confirmed: true };
 
-export function supporterBadgesShown(user: Pick<UserMe, 'preferences'> | null | undefined): boolean {
+export function supporterBadgesShown(
+  user: Pick<UserMe, 'preferences'> | null | undefined,
+): boolean {
   return user?.preferences?.showSupporterBadges !== false;
 }
 
@@ -54,7 +64,12 @@ export const authFlows = createAuthFlows({
   requestPhoneOtp: api.auth.requestPhoneOtp,
   verifyPhoneOtp: api.auth.verifyPhoneOtp,
   emailLogin: api.auth.emailLogin,
-  setTokens: (t: LoginResponse) => client.setTokens({ accessToken: t.accessToken, refreshToken: t.refreshToken, expiresIn: t.expiresIn }),
+  setTokens: (t: LoginResponse) =>
+    client.setTokens({
+      accessToken: t.accessToken,
+      refreshToken: t.refreshToken,
+      expiresIn: t.expiresIn,
+    }),
   getMe: api.me.get,
   verifyMfa: api.auth.verifyMfa,
 });
@@ -151,9 +166,11 @@ export const useAuth = create<AuthState>()((set, get) => ({
     // Bo'sh bo'lsa — darhol; aks holda parvozdagi so'rov tugagach (bir vaqtda faqat bitta PATCH).
     const prior = badgeSave.inFlight;
     const run = prior ? prior.then(send) : send();
-    const tracked: Promise<unknown> = run.catch(() => undefined).then(() => {
-      if (badgeSave.inFlight === tracked) badgeSave.inFlight = null;
-    });
+    const tracked: Promise<unknown> = run
+      .catch(() => undefined)
+      .then(() => {
+        if (badgeSave.inFlight === tracked) badgeSave.inFlight = null;
+      });
     badgeSave.inFlight = tracked;
     return run;
   },

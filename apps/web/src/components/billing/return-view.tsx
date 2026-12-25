@@ -49,14 +49,47 @@ function CardBindReturn({ bindId }: { bindId: string }) {
     return () => clearTimeout(id);
   }, []);
   const status = q.data?.status;
-  let view: { icon: typeof CheckCircle2; tone: string; title: string; text?: string; spin?: boolean };
-  if (!valid || (isApiError(q.error) && q.error.statusCode === 404)) view = { icon: XCircle, tone: 'text-danger', title: t('cardMissing') };
-  else if (authStatus === 'anonymous') view = { icon: Clock, tone: 'text-fg-2', title: tc('loginRequired') };
+  let view: {
+    icon: typeof CheckCircle2;
+    tone: string;
+    title: string;
+    text?: string;
+    spin?: boolean;
+  };
+  if (!valid || (isApiError(q.error) && q.error.statusCode === 404))
+    view = { icon: XCircle, tone: 'text-danger', title: t('cardMissing') };
+  else if (authStatus === 'anonymous')
+    view = { icon: Clock, tone: 'text-fg-2', title: tc('loginRequired') };
   else if (q.isError) view = { icon: XCircle, tone: 'text-danger', title: tc('error') };
-  else if (status === 'succeeded') view = { icon: CheckCircle2, tone: 'text-success', title: t('cardSucceeded'), text: t('cardSucceededText') };
-  else if (status === 'failed') view = { icon: XCircle, tone: 'text-danger', title: t('cardFailed'), text: t('cardFailedText') };
-  else if (timedOut && status) view = { icon: Clock, tone: 'text-accent', title: t('cardPending'), text: t('cardPendingText') };
-  else view = { icon: Loader2, tone: 'text-accent', title: t('cardChecking'), text: t('checkingHint'), spin: true };
+  else if (status === 'succeeded')
+    view = {
+      icon: CheckCircle2,
+      tone: 'text-success',
+      title: t('cardSucceeded'),
+      text: t('cardSucceededText'),
+    };
+  else if (status === 'failed')
+    view = {
+      icon: XCircle,
+      tone: 'text-danger',
+      title: t('cardFailed'),
+      text: t('cardFailedText'),
+    };
+  else if (timedOut && status)
+    view = {
+      icon: Clock,
+      tone: 'text-accent',
+      title: t('cardPending'),
+      text: t('cardPendingText'),
+    };
+  else
+    view = {
+      icon: Loader2,
+      tone: 'text-accent',
+      title: t('cardChecking'),
+      text: t('checkingHint'),
+      spin: true,
+    };
   const Icon = view.icon;
   const card = q.data?.method;
   return (
@@ -111,18 +144,47 @@ function PaymentReturn() {
   }, []);
 
   const status = q.data?.status;
-  let view: { icon: typeof CheckCircle2; tone: string; title: string; text?: string; spin?: boolean };
-  if (!valid || (isApiError(q.error) && q.error.statusCode === 404)) view = { icon: XCircle, tone: 'text-danger', title: t('missing') };
-  else if (authStatus === 'anonymous') view = { icon: Clock, tone: 'text-fg-2', title: tc('loginRequired') };
+  let view: {
+    icon: typeof CheckCircle2;
+    tone: string;
+    title: string;
+    text?: string;
+    spin?: boolean;
+  };
+  if (!valid || (isApiError(q.error) && q.error.statusCode === 404))
+    view = { icon: XCircle, tone: 'text-danger', title: t('missing') };
+  else if (authStatus === 'anonymous')
+    view = { icon: Clock, tone: 'text-fg-2', title: tc('loginRequired') };
   else if (q.isError) view = { icon: XCircle, tone: 'text-danger', title: tc('error') };
-  else if (status === 'succeeded') view = { icon: CheckCircle2, tone: 'text-success', title: t('succeeded'), text: t('succeededText') };
-  else if (status === 'failed' || status === 'canceled') view = { icon: XCircle, tone: 'text-danger', title: t('failed'), text: t('failedText') };
-  else if (status === 'refunded' || status === 'partially_refunded') view = { icon: CheckCircle2, tone: 'text-fg-2', title: t('refunded') };
-  else if (timedOut && status) view = { icon: Clock, tone: 'text-accent', title: t('pending'), text: t('pendingText') };
-  else view = { icon: Loader2, tone: 'text-accent', title: t('checking'), text: t('checkingHint'), spin: true };
+  else if (status === 'succeeded')
+    view = {
+      icon: CheckCircle2,
+      tone: 'text-success',
+      title: t('succeeded'),
+      text: t('succeededText'),
+    };
+  else if (status === 'failed' || status === 'canceled')
+    view = { icon: XCircle, tone: 'text-danger', title: t('failed'), text: t('failedText') };
+  else if (status === 'refunded' || status === 'partially_refunded')
+    view = { icon: CheckCircle2, tone: 'text-fg-2', title: t('refunded') };
+  else if (timedOut && status)
+    view = { icon: Clock, tone: 'text-accent', title: t('pending'), text: t('pendingText') };
+  else
+    view = {
+      icon: Loader2,
+      tone: 'text-accent',
+      title: t('checking'),
+      text: t('checkingHint'),
+      spin: true,
+    };
 
   const Icon = view.icon;
-  const resume = q.data?.redirectUrl && (status === 'pending' || status === 'processing') && isSafeRedirect(q.data.redirectUrl) ? q.data.redirectUrl : null;
+  const resume =
+    q.data?.redirectUrl &&
+    (status === 'pending' || status === 'processing') &&
+    isSafeRedirect(q.data.redirectUrl)
+      ? q.data.redirectUrl
+      : null;
 
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center px-4 pb-16 pt-10 text-center md:pt-16">

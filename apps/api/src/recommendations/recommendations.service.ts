@@ -1,6 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DISCOVERY_CACHE_TAGS, LOCALES, type AlbumSummary, type CollectionDetail, type Locale, type Recommendations, type TrackSummary } from '@zornavo/shared';
+import {
+  DISCOVERY_CACHE_TAGS,
+  LOCALES,
+  type AlbumSummary,
+  type CollectionDetail,
+  type Locale,
+  type Recommendations,
+  type TrackSummary,
+} from '@zornavo/shared';
 import { randomBytes } from 'node:crypto';
 import { isoDate, periodContaining } from '../charts/chart-period';
 import { CatalogReadService, PLAYLIST_INCLUDE } from '../discovery/common/catalog-read.service';
@@ -24,7 +32,7 @@ const DW_TITLE: Record<Locale, string> = {
   en: 'Discover Weekly',
 };
 const DW_DESCRIPTION: Record<Locale, string> = {
-  'uz-Latn': "Siz uchun har dushanba yangilanadigan tanlov: yangi qoʻshiqlar va artistlar.",
+  'uz-Latn': 'Siz uchun har dushanba yangilanadigan tanlov: yangi qoʻshiqlar va artistlar.',
   'uz-Cyrl': 'Сиз учун ҳар душанба янгиланадиган танлов: янги қўшиқлар ва артистлар.',
   ru: 'Подборка для вас, обновляется каждый понедельник: новые песни и артисты.',
   en: 'Your personal mix of new music, refreshed every Monday.',
@@ -53,7 +61,11 @@ export class RecommendationsService {
   ) {}
 
   /** Foydalanuvchining oxirgi `days` kunda eng ko'p tinglagan treklari (urug'lar). */
-  async seeds(userId: string, days: number, limit: number): Promise<{ trackId: string; n: number }[]> {
+  async seeds(
+    userId: string,
+    days: number,
+    limit: number,
+  ): Promise<{ trackId: string; n: number }[]> {
     const rows = await this.prisma.$queryRaw<{ track_id: string; n: number }[]>`
       SELECT pe.track_id::text AS track_id, count(*)::int AS n
       FROM play_events pe
@@ -72,9 +84,14 @@ export class RecommendationsService {
   }
 
   /** Urug'lar qo'shnilarini og'irlik bilan yig'adi (seed og'irligi = log(1 + tinglashlar)). */
-  async scoreCandidates(seeds: { trackId: string; n: number }[], exclude: Set<string>): Promise<string[]> {
+  async scoreCandidates(
+    seeds: { trackId: string; n: number }[],
+    exclude: Set<string>,
+  ): Promise<string[]> {
     const acc = new Map<string, number>();
-    const lists = await Promise.all(seeds.map((s) => this.neighbours.trackNeighbours(s.trackId, 50)));
+    const lists = await Promise.all(
+      seeds.map((s) => this.neighbours.trackNeighbours(s.trackId, 50)),
+    );
     seeds.forEach((s, i) => {
       const w = Math.log1p(s.n);
       for (const nb of lists[i]) {
@@ -82,13 +99,21 @@ export class RecommendationsService {
         acc.set(nb.id, (acc.get(nb.id) ?? 0) + w * nb.score);
       }
     });
-    return [...acc.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([id]) => id);
+    return [...acc.entries()]
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+      .map(([id]) => id);
   }
 
   /** Urug' treklar janrlari (sovuq start zaxirasi uchun). */
   private async seedGenres(trackIds: string[]): Promise<string[]> {
     if (!trackIds.length) return [];
-    const rows = await this.prisma.track.groupBy({ by: ['genreId'], where: { id: { in: trackIds }, genreId: { not: null } }, _count: true, orderBy: { _count: { genreId: 'desc' } }, take: 3 });
+    const rows = await this.prisma.track.groupBy({
+      by: ['genreId'],
+      where: { id: { in: trackIds }, genreId: { not: null } },
+      _count: true,
+      orderBy: { _count: { genreId: 'desc' } },
+      take: 3,
+    });
     return rows.flatMap((r) => (r.genreId ? [r.genreId] : []));
   }
 
@@ -108,10 +133,17 @@ export class RecommendationsService {
     );
     // "Yoqmadi" — keshdan keyin ham filtrlanadi (yangi dislike 5 daqiqa kutmasin).
     const disliked = await this.dislikes.ids(userId);
-    return this.read.annotateLiked(tracks.filter((t) => !disliked.has(t.id)), userId);
+    return this.read.annotateLiked(
+      tracks.filter((t) => !disliked.has(t.id)),
+      userId,
+    );
   }
 
-  private async computeForYou(userId: string, viewer: Viewer, limit: number): Promise<TrackSummary[]> {
+  private async computeForYou(
+    userId: string,
+    viewer: Viewer,
+    limit: number,
+  ): Promise<TrackSummary[]> {
     const seeds = await this.seeds(userId, 30, 20);
     const recent = await this.playedSet(userId, 14);
     for (const id of await this.dislikes.ids(userId)) recent.add(id);
@@ -120,7 +152,10 @@ export class RecommendationsService {
     if (out.length < limit) {
       const seen = new Set([...recent, ...out.map((t) => t.id)]);
       for (const genreId of [...(await this.seedGenres(seeds.map((s) => s.trackId))), null]) {
-        const more = await this.popularity.popularTracks({ days: 28, limit: limit - out.length, genreId, excludeIds: seen }, viewer);
+        const more = await this.popularity.popularTracks(
+          { days: 28, limit: limit - out.length, genreId, excludeIds: seen },
+          viewer,
+        );
         for (const t of more) {
           seen.add(t.id);
           out.push(t);
@@ -131,7 +166,11 @@ export class RecommendationsService {
     return out.slice(0, limit);
   }
 
-  async becauseYouListened(viewer: Viewer, seedsCount = 3, perSeed = 10): Promise<Recommendations['becauseYouListened']> {
+  async becauseYouListened(
+    viewer: Viewer,
+    seedsCount = 3,
+    perSeed = 10,
+  ): Promise<Recommendations['becauseYouListened']> {
     if (!viewer.userId) return [];
     const seeds = await this.seeds(viewer.userId, 14, seedsCount * 2);
     const recent = await this.playedSet(viewer.userId, 7);
@@ -141,12 +180,19 @@ export class RecommendationsService {
       if (out.length >= seedsCount) break;
       const [seedTrack] = await this.read.tracksByIds([s.trackId], viewer);
       if (!seedTrack) continue;
-      const nb = (await this.neighbours.trackNeighbours(s.trackId, perSeed * 3)).map((n) => n.id).filter((id) => !recent.has(id) && id !== s.trackId);
+      const nb = (await this.neighbours.trackNeighbours(s.trackId, perSeed * 3))
+        .map((n) => n.id)
+        .filter((id) => !recent.has(id) && id !== s.trackId);
       let tracks = (await this.read.tracksByIds(nb, viewer)).slice(0, perSeed);
       if (!tracks.length) {
         // Qo'shni yo'q (yangi trek) — shu artistlarning boshqa mashhur treklari.
         tracks = await this.popularity.popularTracks(
-          { days: 28, limit: perSeed, artistIds: seedTrack.artists.map((a) => a.id), excludeIds: [s.trackId, ...recent] },
+          {
+            days: 28,
+            limit: perSeed,
+            artistIds: seedTrack.artists.map((a) => a.id),
+            excludeIds: [s.trackId, ...recent],
+          },
           viewer,
         );
       }
@@ -181,32 +227,54 @@ export class RecommendationsService {
   // ---------- Discover Weekly ----------
   private async findDiscoverWeekly(userId: string) {
     return this.prisma.playlist.findFirst({
-      where: { ownerUserId: userId, kind: 'system', deletedAt: null, metadata: { path: ['system'], equals: DISCOVER_WEEKLY } },
+      where: {
+        ownerUserId: userId,
+        kind: 'system',
+        deletedAt: null,
+        metadata: { path: ['system'], equals: DISCOVER_WEEKLY },
+      },
       include: PLAYLIST_INCLUDE,
     });
   }
 
   /** Foydalanuvchi uchun shu haftaning pleylistini yaratadi/yangilaydi (idempotent). */
   async generateDiscoverWeekly(userId: string): Promise<string | null> {
-    const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true, hideExplicit: true, locale: true } });
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true, hideExplicit: true, locale: true },
+    });
     if (!user) return null;
     const cfg = await this.settings.get('recs_config');
     const viewer: Viewer = {
       userId,
       hideExplicit: user.hideExplicit,
-      locale: ((LOCALES as readonly string[]).includes(user.locale) ? user.locale : 'uz-Latn') as Locale,
+      locale: ((LOCALES as readonly string[]).includes(user.locale)
+        ? user.locale
+        : 'uz-Latn') as Locale,
       country: await this.settings.get('default_territory'),
     };
     const seeds = await this.seeds(userId, 28, 30);
     const heard = await this.playedSet(userId, cfg.windowDays);
-    const liked = await this.prisma.trackLike.findMany({ where: { userId }, select: { trackId: true } });
-    const exclude = new Set([...heard, ...liked.map((l) => l.trackId), ...(await this.dislikes.ids(userId))]);
+    const liked = await this.prisma.trackLike.findMany({
+      where: { userId },
+      select: { trackId: true },
+    });
+    const exclude = new Set([
+      ...heard,
+      ...liked.map((l) => l.trackId),
+      ...(await this.dislikes.ids(userId)),
+    ]);
     const ids = await this.scoreCandidates(seeds, exclude);
-    const tracks = (await this.read.tracksByIds(ids.slice(0, cfg.discoverWeeklySize * 2), viewer)).slice(0, cfg.discoverWeeklySize);
+    const tracks = (
+      await this.read.tracksByIds(ids.slice(0, cfg.discoverWeeklySize * 2), viewer)
+    ).slice(0, cfg.discoverWeeklySize);
     if (tracks.length < cfg.discoverWeeklySize) {
       const seen = new Set([...exclude, ...tracks.map((t) => t.id)]);
       for (const genreId of [...(await this.seedGenres(seeds.map((s) => s.trackId))), null]) {
-        const more = await this.popularity.popularTracks({ days: 28, limit: cfg.discoverWeeklySize - tracks.length, genreId, excludeIds: seen }, viewer);
+        const more = await this.popularity.popularTracks(
+          { days: 28, limit: cfg.discoverWeeklySize - tracks.length, genreId, excludeIds: seen },
+          viewer,
+        );
         more.forEach((t) => {
           seen.add(t.id);
           tracks.push(t);
@@ -223,7 +291,10 @@ export class RecommendationsService {
       return n < 3;
     });
     const weekStart = isoDate(periodContaining('weekly', new Date()).start);
-    const durations = await this.prisma.track.findMany({ where: { id: { in: picked.map((t) => t.id) } }, select: { durationMs: true } });
+    const durations = await this.prisma.track.findMany({
+      where: { id: { in: picked.map((t) => t.id) } },
+      select: { durationMs: true },
+    });
     const durationSec = Math.round(durations.reduce((s, t) => s + t.durationMs, 0) / 1000);
     const existing = await this.findDiscoverWeekly(userId);
     const data = {
@@ -234,17 +305,29 @@ export class RecommendationsService {
       coverColor: 'linear-gradient(135deg, #facc15, #09090b)',
       trackCount: picked.length,
       durationSec,
-      metadata: { system: DISCOVER_WEEKLY, weekStart, generatedAt: new Date().toISOString() } as Prisma.InputJsonValue,
+      metadata: {
+        system: DISCOVER_WEEKLY,
+        weekStart,
+        generatedAt: new Date().toISOString(),
+      } as Prisma.InputJsonValue,
     };
     return this.prisma.$transaction(async (tx) => {
       const pl = existing
         ? await tx.playlist.update({ where: { id: existing.id }, data })
         : await tx.playlist.create({
-            data: { ...data, ownerUserId: userId, kind: 'system', visibility: 'private', shareToken: randomBytes(12).toString('base64url').slice(0, 16) },
+            data: {
+              ...data,
+              ownerUserId: userId,
+              kind: 'system',
+              visibility: 'private',
+              shareToken: randomBytes(12).toString('base64url').slice(0, 16),
+            },
           });
       await tx.playlistTrack.deleteMany({ where: { playlistId: pl.id } });
       if (picked.length) {
-        await tx.playlistTrack.createMany({ data: picked.map((t, i) => ({ playlistId: pl.id, trackId: t.id, rank: rankAt(i) })) });
+        await tx.playlistTrack.createMany({
+          data: picked.map((t, i) => ({ playlistId: pl.id, trackId: t.id, rank: rankAt(i) })),
+        });
       }
       return pl.id;
     });
@@ -259,9 +342,19 @@ export class RecommendationsService {
       pl = await this.findDiscoverWeekly(viewer.userId);
     }
     if (!pl) throw new Error('Discover Weekly yaratilmadi');
-    const items = await this.prisma.playlistTrack.findMany({ where: { playlistId: pl.id }, orderBy: { rank: 'asc' }, select: { trackId: true } });
-    const tracks = await this.read.tracksByIds(items.map((i) => i.trackId), viewer);
-    const rows = await this.prisma.track.findMany({ where: { id: { in: tracks.map((t) => t.id) } }, select: { durationMs: true } });
+    const items = await this.prisma.playlistTrack.findMany({
+      where: { playlistId: pl.id },
+      orderBy: { rank: 'asc' },
+      select: { trackId: true },
+    });
+    const tracks = await this.read.tracksByIds(
+      items.map((i) => i.trackId),
+      viewer,
+    );
+    const rows = await this.prisma.track.findMany({
+      where: { id: { in: tracks.map((t) => t.id) } },
+      select: { durationMs: true },
+    });
     return {
       ...this.read.toCollection(pl, viewer.locale),
       trackCount: tracks.length,

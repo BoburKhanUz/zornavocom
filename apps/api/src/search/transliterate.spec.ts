@@ -1,7 +1,14 @@
-import { cyrillicToLatin, latinToCyrillic, normalizeApostrophes, normalizeQuery, searchForms, stripApostrophes } from './transliterate';
+import {
+  cyrillicToLatin,
+  latinToCyrillic,
+  normalizeApostrophes,
+  normalizeQuery,
+  searchForms,
+  stripApostrophes,
+} from './transliterate';
 
 describe('transliterate', () => {
-  it('kirill → lotin (o\'zbek harflari)', () => {
+  it("kirill → lotin (o'zbek harflari)", () => {
     expect(cyrillicToLatin('Ўзбекистон')).toBe("O'zbekiston");
     expect(cyrillicToLatin('ғалаба')).toBe("g'alaba");
     expect(cyrillicToLatin('Ҳаёт')).toBe('Hayot');
@@ -23,18 +30,25 @@ describe('transliterate', () => {
   });
 
   it('apostrof variantlari bir xil', () => {
-    for (const v of ['oʻzbek', 'o‘zbek', 'o’zbek', 'oʼzbek', 'o`zbek', "o'zbek"]) expect(normalizeApostrophes(v)).toBe("o'zbek");
+    for (const v of ['oʻzbek', 'o‘zbek', 'o’zbek', 'oʼzbek', 'o`zbek', "o'zbek"])
+      expect(normalizeApostrophes(v)).toBe("o'zbek");
     expect(stripApostrophes("o'zbek")).toBe('ozbek');
   });
 
-  it('normalizeQuery: kirill va lotin so\'rovi bir xil kalitga keladi', () => {
+  it("normalizeQuery: kirill va lotin so'rovi bir xil kalitga keladi", () => {
     expect(normalizeQuery('  ЎЗБЕК   қўшиқлари ')).toBe("o'zbek qo'shiqlari");
     expect(normalizeQuery('Oʻzbek QOʻSHIQLARI')).toBe("o'zbek qo'shiqlari");
   });
 
   it('searchForms: lotin, kirill va tutuqsiz shakllar', () => {
-    const forms = searchForms("Sevara Nazarxon - Oʻzbegim");
-    expect(forms).toEqual(expect.arrayContaining(["sevara nazarxon - o'zbegim", 'севара назархон - ўзбегим', 'sevara nazarxon - ozbegim']));
+    const forms = searchForms('Sevara Nazarxon - Oʻzbegim');
+    expect(forms).toEqual(
+      expect.arrayContaining([
+        "sevara nazarxon - o'zbegim",
+        'севара назархон - ўзбегим',
+        'sevara nazarxon - ozbegim',
+      ]),
+    );
     const cyr = searchForms('Шаҳзода');
     expect(cyr).toEqual(expect.arrayContaining(['shahzoda']));
     expect(searchForms('')).toEqual([]);

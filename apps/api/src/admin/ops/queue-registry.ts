@@ -10,7 +10,8 @@ import { QueueProducer } from '../../queues/queue-producer.service';
  */
 export const KNOWN_QUEUES: readonly WorkerQueueName[] = WORKER_QUEUE_LIST;
 export type QueueName = WorkerQueueName;
-export const isKnownQueue = (q: string): q is QueueName => (KNOWN_QUEUES as readonly string[]).includes(q);
+export const isKnownQueue = (q: string): q is QueueName =>
+  (KNOWN_QUEUES as readonly string[]).includes(q);
 
 @Injectable()
 export class QueueRegistry {

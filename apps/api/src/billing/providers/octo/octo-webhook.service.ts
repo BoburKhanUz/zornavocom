@@ -22,7 +22,15 @@ const callbackSchema = z
   .passthrough();
 
 /** Octo holati → ppt.state: 0 yaratilgan, 1 kutmoqda, 2 muvaffaqiyatli, -1 bekor, -2 qaytarilgan. */
-const STATE: Record<string, number> = { created: 0, wait_user_action: 1, waiting_for_capture: 1, succeeded: 2, canceled: -1, cancelled: -1, refunded: -2 };
+const STATE: Record<string, number> = {
+  created: 0,
+  wait_user_action: 1,
+  waiting_for_capture: 1,
+  succeeded: 2,
+  canceled: -1,
+  cancelled: -1,
+  refunded: -2,
+};
 
 /**
  * Octo `notify_url` callback'i. Ikki qavatli tekshiruv: (1) imzo `sha1(unique_key + uuid + status)`
@@ -61,30 +69,59 @@ export class OctoWebhookService {
     const total = sumToTiyin(totalSum);
     if (total === null) return 'amount_unverified';
     if (total !== payment.amountMinor) return 'amount_mismatch';
-    if (currency && currency.toUpperCase() !== payment.currency.toUpperCase()) return 'currency_mismatch';
+    if (currency && currency.toUpperCase() !== payment.currency.toUpperCase())
+      return 'currency_mismatch';
     return null;
   }
 
-  async handle(body: unknown): Promise<{ status: number; body: Record<string, unknown>; paymentId?: string; error?: string }> {
+  async handle(
+    body: unknown,
+  ): Promise<{
+    status: number;
+    body: Record<string, unknown>;
+    paymentId?: string;
+    error?: string;
+  }> {
     const p = callbackSchema.safeParse(body);
-    if (!p.success || !ORDER_REF_RE.test(p.data.shop_transaction_id)) return { status: 400, body: { error: 'bad_request' }, error: 'bad_request' };
-    const payment = await this.prisma.payment.findUnique({ where: { orderRef: p.data.shop_transaction_id } });
-    if (!payment || payment.provider !== 'card') return { status: 404, body: { error: 'not_found' }, error: 'not_found' };
+    if (!p.success || !ORDER_REF_RE.test(p.data.shop_transaction_id))
+      return { status: 400, body: { error: 'bad_request' }, error: 'bad_request' };
+    const payment = await this.prisma.payment.findUnique({
+      where: { orderRef: p.data.shop_transaction_id },
+    });
+    if (!payment || payment.provider !== 'card')
+      return { status: 404, body: { error: 'not_found' }, error: 'not_found' };
 
     // Server-server tasdiq: haqiqiy holat Octo'dan.
     const verify = await this.client.checkStatus(payment.orderRef);
-    const data = verify.data ?? { octo_payment_UUID: verify.octo_payment_UUID ?? '', status: verify.status ?? '', total_sum: verify.total_sum, currency: verify.currency };
+    const data = verify.data ?? {
+      octo_payment_UUID: verify.octo_payment_UUID ?? '',
+      status: verify.status ?? '',
+      total_sum: verify.total_sum,
+      currency: verify.currency,
+    };
     if (verify.error !== 0 || data.octo_payment_UUID !== p.data.octo_payment_UUID) {
-      return { status: 409, body: { error: 'status_mismatch' }, paymentId: payment.id, error: 'status_mismatch' };
+      return {
+        status: 409,
+        body: { error: 'status_mismatch' },
+        paymentId: payment.id,
+        error: 'status_mismatch',
+      };
     }
     const status = data.status;
     // SEC2-N02: muvaffaqiyatli holatda summa va valyuta server-server javobi bo'yicha majburiy tekshiriladi.
     // `total_sum` javobda bo'lmasa — fail-closed (409, Octo callback'ni qayta yuboradi); callback tanasidagi
     // summaga ishonilmaydi.
     if (status === 'succeeded') {
-      const mismatch = this.amountMismatch(payment, data.total_sum ?? verify.total_sum, data.currency ?? verify.currency);
+      const mismatch = this.amountMismatch(
+        payment,
+        data.total_sum ?? verify.total_sum,
+        data.currency ?? verify.currency,
+      );
       if (mismatch) {
-        this.logger.error({ paymentId: payment.id, reason: mismatch }, 'Octo summasi/valyutasi tasdiqlanmadi');
+        this.logger.error(
+          { paymentId: payment.id, reason: mismatch },
+          'Octo summasi/valyutasi tasdiqlanmadi',
+        );
         return { status: 409, body: { error: mismatch }, paymentId: payment.id, error: mismatch };
       }
     }
@@ -93,34 +130,79 @@ export class OctoWebhookService {
     let refundUsers: string[] = [];
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`;
-      const existing = await tx.paymentProviderTransaction.findUnique({ where: { provider_providerTransactionId: { provider: 'card', providerTransactionId: data.octo_payment_UUID } } });
+      const existing = await tx.paymentProviderTransaction.findUnique({
+        where: {
+          provider_providerTransactionId: {
+            provider: 'card',
+            providerTransactionId: data.octo_payment_UUID,
+          },
+        },
+      });
       const now = new Date();
       const t =
         existing ??
-        (await tx.paymentProviderTransaction.create({ data: { paymentId: payment.id, provider: 'card', providerTransactionId: data.octo_payment_UUID, state: 0, createTime: now, amountMinor: payment.amountMinor } }));
+        (await tx.paymentProviderTransaction.create({
+          data: {
+            paymentId: payment.id,
+            provider: 'card',
+            providerTransactionId: data.octo_payment_UUID,
+            state: 0,
+            createTime: now,
+            amountMinor: payment.amountMinor,
+          },
+        }));
       if (t.state === state) return;
       if (state === 2 && t.state !== -1 && t.state !== -2) {
-        await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: 2, performTime: now } });
-        const r = await this.payments.markSucceeded(payment.id, { providerTransactionId: data.octo_payment_UUID, paidAt: now, raw: { status, uuid: data.octo_payment_UUID } }, tx);
+        await tx.paymentProviderTransaction.update({
+          where: { id: t.id },
+          data: { state: 2, performTime: now },
+        });
+        const r = await this.payments.markSucceeded(
+          payment.id,
+          {
+            providerTransactionId: data.octo_payment_UUID,
+            paidAt: now,
+            raw: { status, uuid: data.octo_payment_UUID },
+          },
+          tx,
+        );
         if (r.changed) after = { users: r.affectedUserIds };
       } else if (state === -1 && t.state < 2) {
-        await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: -1, cancelTime: now } });
+        await tx.paymentProviderTransaction.update({
+          where: { id: t.id },
+          data: { state: -1, cancelTime: now },
+        });
         await this.payments.markCanceled(payment.id, 'canceled', { code: 'octo_canceled' }, tx);
       } else if (state === -2 && t.state === 2) {
-        await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: -2, cancelTime: now } });
+        await tx.paymentProviderTransaction.update({
+          where: { id: t.id },
+          data: { state: -2, cancelTime: now },
+        });
         const fresh = await tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
         const remaining = fresh.amountMinor - fresh.refundedMinor;
         if (remaining <= 0n) return; // admin refund allaqachon qayd etilgan
-        const r = await this.payments.applyRefund(tx, payment.id, { amountMinor: remaining, provider: 'card', providerRefundId: `octo:${data.octo_payment_UUID}`, reason: 'octo_refunded' });
+        const r = await this.payments.applyRefund(tx, payment.id, {
+          amountMinor: remaining,
+          provider: 'card',
+          providerRefundId: `octo:${data.octo_payment_UUID}`,
+          reason: 'octo_refunded',
+        });
         refundUsers = r.affectedUserIds;
       } else if (state === 1 && t.state === 0) {
         await tx.paymentProviderTransaction.update({ where: { id: t.id }, data: { state: 1 } });
-        await tx.payment.updateMany({ where: { id: payment.id, status: 'pending' }, data: { status: 'processing' } });
+        await tx.payment.updateMany({
+          where: { id: payment.id, status: 'pending' },
+          data: { status: 'processing' },
+        });
       }
     });
     if (after) await this.payments.afterSucceeded(payment.id, (after as { users: string[] }).users);
     await this.entitlements.invalidate(refundUsers);
     // Ikki bosqichli rejimda Octo `accept_status` kutadi; biz auto_capture ishlatamiz — baribir tasdiqlaymiz.
-    return { status: 200, body: status === 'waiting_for_capture' ? { accept_status: 'capture' } : { ok: true }, paymentId: payment.id };
+    return {
+      status: 200,
+      body: status === 'waiting_for_capture' ? { accept_status: 'capture' } : { ok: true },
+      paymentId: payment.id,
+    };
   }
 }

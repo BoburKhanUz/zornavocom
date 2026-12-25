@@ -13,7 +13,9 @@ import { IntegrationConfigService } from './integration-config.service';
  * e'tiborsiz qolardi. Xarita: eski maydon → yangi maydon (`null` — mos maydon yo'q, admin qayta kiritishi kerak).
  * Moslik registrdagi env taxalluslariga asoslangan (masalan `serviceId` ← `UZUM_TERMINAL_ID`, `secret` ← `CARD_SECRET_KEY`).
  */
-export const LEGACY_INTEGRATION_FIELDS: Partial<Record<IntegrationId, Record<string, string | null>>> = {
+export const LEGACY_INTEGRATION_FIELDS: Partial<
+  Record<IntegrationId, Record<string, string | null>>
+> = {
   'payments.uzum': { terminalId: 'serviceId', webhookSecret: 'hmacSecret', apiKey: null },
   'payments.card': { secretKey: 'secret', webhookSecret: 'uniqueKey', publishableKey: null },
 };
@@ -75,8 +77,14 @@ export interface LegacyMigrationDeps {
  * Idempotent: yangi maydon bor bo'lsa ustidan yozilmaydi; ko'chirilgan eski qator o'chiriladi, shuning uchun takroriy
  * ishga tushirish hech narsa qilmaydi. Qiymatlar hech qachon hisobotga/logga chiqmaydi.
  */
-export async function migrateLegacyIntegrationRows(tx: Prisma.TransactionClient, deps: LegacyMigrationDeps, opts: LegacyMigrationOptions = {}): Promise<LegacyFinding[]> {
-  const rows: Row[] = await tx.integrationSecret.findMany({ select: { integration: true, field: true, valueEnc: true } });
+export async function migrateLegacyIntegrationRows(
+  tx: Prisma.TransactionClient,
+  deps: LegacyMigrationDeps,
+  opts: LegacyMigrationOptions = {},
+): Promise<LegacyFinding[]> {
+  const rows: Row[] = await tx.integrationSecret.findMany({
+    select: { integration: true, field: true, valueEnc: true },
+  });
   const present = new Set(rows.map((r) => `${r.integration}\u0000${r.field}`));
   const has = (integration: string, field: string) => present.has(`${integration}\u0000${field}`);
   const findings: LegacyFinding[] = [];
@@ -84,7 +92,13 @@ export async function migrateLegacyIntegrationRows(tx: Prisma.TransactionClient,
 
   for (const row of rows) {
     if (!isIntegrationId(row.integration)) {
-      findings.push({ integration: row.integration, field: row.field, reason: 'unknown_field', needsReentry: false, removed: false });
+      findings.push({
+        integration: row.integration,
+        field: row.field,
+        reason: 'unknown_field',
+        needsReentry: false,
+        removed: false,
+      });
       continue;
     }
     const def = integrationDef(row.integration);
@@ -96,11 +110,23 @@ export async function migrateLegacyIntegrationRows(tx: Prisma.TransactionClient,
         try {
           value = deps.decrypt(row.valueEnc, vaultAad(row.integration, row.field));
         } catch {
-          findings.push({ integration: row.integration, field: row.field, reason: 'undecryptable', needsReentry: true, removed: false });
+          findings.push({
+            integration: row.integration,
+            field: row.field,
+            reason: 'undecryptable',
+            needsReentry: true,
+            removed: false,
+          });
           continue;
         }
         if (value && !current.options.includes(value)) {
-          findings.push({ integration: row.integration, field: row.field, reason: 'invalid_value', needsReentry: true, removed: false });
+          findings.push({
+            integration: row.integration,
+            field: row.field,
+            reason: 'invalid_value',
+            needsReentry: true,
+            removed: false,
+          });
           if (opts.purge) toRemove.push(row);
         }
       }
@@ -108,18 +134,37 @@ export async function migrateLegacyIntegrationRows(tx: Prisma.TransactionClient,
     }
     const map = LEGACY_INTEGRATION_FIELDS[row.integration];
     if (!map || !(row.field in map)) {
-      findings.push({ integration: row.integration, field: row.field, reason: 'unknown_field', needsReentry: false, removed: false });
+      findings.push({
+        integration: row.integration,
+        field: row.field,
+        reason: 'unknown_field',
+        needsReentry: false,
+        removed: false,
+      });
       if (opts.purge) toRemove.push(row);
       continue;
     }
     const target = map[row.field];
     if (target === null || target === undefined) {
-      findings.push({ integration: row.integration, field: row.field, reason: 'no_equivalent', needsReentry: true, removed: false });
+      findings.push({
+        integration: row.integration,
+        field: row.field,
+        reason: 'no_equivalent',
+        needsReentry: true,
+        removed: false,
+      });
       if (opts.purge) toRemove.push(row);
       continue;
     }
     if (has(row.integration, target)) {
-      findings.push({ integration: row.integration, field: row.field, to: target, reason: 'superseded', needsReentry: false, removed: false });
+      findings.push({
+        integration: row.integration,
+        field: row.field,
+        to: target,
+        reason: 'superseded',
+        needsReentry: false,
+        removed: false,
+      });
       if (opts.purge) toRemove.push(row);
       continue;
     }
@@ -127,22 +172,50 @@ export async function migrateLegacyIntegrationRows(tx: Prisma.TransactionClient,
     try {
       plain = deps.decrypt(row.valueEnc, vaultAad(row.integration, row.field));
     } catch {
-      findings.push({ integration: row.integration, field: row.field, to: target, reason: 'undecryptable', needsReentry: true, removed: false });
+      findings.push({
+        integration: row.integration,
+        field: row.field,
+        to: target,
+        reason: 'undecryptable',
+        needsReentry: true,
+        removed: false,
+      });
       continue;
     }
     const f = def.fields.find((x) => x.key === target)!;
     if (!opts.dryRun) {
-      const last4 = f.kind === 'secret' && f.showLast4 && plain.length >= LAST4_MIN_LENGTH ? plain.slice(-4) : null;
-      await tx.integrationSecret.create({ data: { integration: row.integration, field: target, valueEnc: deps.encrypt(plain, vaultAad(row.integration, target)), last4 } });
-      await tx.integrationSecret.delete({ where: { integration_field: { integration: row.integration, field: row.field } } });
+      const last4 =
+        f.kind === 'secret' && f.showLast4 && plain.length >= LAST4_MIN_LENGTH
+          ? plain.slice(-4)
+          : null;
+      await tx.integrationSecret.create({
+        data: {
+          integration: row.integration,
+          field: target,
+          valueEnc: deps.encrypt(plain, vaultAad(row.integration, target)),
+          last4,
+        },
+      });
+      await tx.integrationSecret.delete({
+        where: { integration_field: { integration: row.integration, field: row.field } },
+      });
     }
     present.add(`${row.integration}\u0000${target}`);
-    findings.push({ integration: row.integration, field: row.field, to: target, reason: 'mapped', needsReentry: false, removed: !opts.dryRun });
+    findings.push({
+      integration: row.integration,
+      field: row.field,
+      to: target,
+      reason: 'mapped',
+      needsReentry: false,
+      removed: !opts.dryRun,
+    });
   }
 
   if (opts.purge && !opts.dryRun) {
     for (const row of toRemove) {
-      await tx.integrationSecret.delete({ where: { integration_field: { integration: row.integration, field: row.field } } });
+      await tx.integrationSecret.delete({
+        where: { integration_field: { integration: row.integration, field: row.field } },
+      });
       const fi = findings.find((x) => x.integration === row.integration && x.field === row.field);
       if (fi) fi.removed = true;
     }
@@ -172,33 +245,69 @@ export class IntegrationLegacyMigrationService implements OnApplicationBootstrap
       await this.run();
     } catch (err) {
       // Ishga tushishni to'xtatmaydi: eski qatorlar baribir e'tiborsiz qoladi, keyingi deployda qayta urinadi.
-      this.logger.error({ err: (err as Error)?.name }, 'Integratsiyalar seyfi: eski qatorlarni ko\'chirib bo\'lmadi');
+      this.logger.error(
+        { err: (err as Error)?.name },
+        "Integratsiyalar seyfi: eski qatorlarni ko'chirib bo'lmadi",
+      );
     }
   }
 
   async run(opts: LegacyMigrationOptions = {}): Promise<LegacyMigrationReport> {
     const dryRun = Boolean(opts.dryRun);
     const result = await this.prisma.$transaction(async (tx) => {
-      const [{ locked }] = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(${ADVISORY_LOCK_KEY}::bigint) AS locked`;
+      const [{ locked }] = await tx.$queryRaw<
+        { locked: boolean }[]
+      >`SELECT pg_try_advisory_xact_lock(${ADVISORY_LOCK_KEY}::bigint) AS locked`;
       if (!locked) return null;
-      return migrateLegacyIntegrationRows(tx, { encrypt: (p, a) => this.crypto.encrypt(p, a), decrypt: (p, a) => this.crypto.decrypt(p, a) }, opts);
+      return migrateLegacyIntegrationRows(
+        tx,
+        {
+          encrypt: (p, a) => this.crypto.encrypt(p, a),
+          decrypt: (p, a) => this.crypto.decrypt(p, a),
+        },
+        opts,
+      );
     });
     if (result === null) return { dryRun, findings: [], skipped: true };
     for (const f of result) {
-      const ctx = { integration: f.integration, field: f.field, to: f.to, reason: f.reason, removed: f.removed, dryRun };
-      if (f.needsReentry) this.logger.warn(ctx, 'Integratsiyalar seyfi: eski qator — admin panelda qayta kiritish kerak');
-      else if (f.reason === 'mapped') this.logger.log(ctx, 'Integratsiyalar seyfi: eski maydon yangisiga ko\'chirildi');
-      else this.logger.warn(ctx, 'Integratsiyalar seyfi: e\'tiborsiz qolgan eski qator (purge bilan o\'chiriladi)');
+      const ctx = {
+        integration: f.integration,
+        field: f.field,
+        to: f.to,
+        reason: f.reason,
+        removed: f.removed,
+        dryRun,
+      };
+      if (f.needsReentry)
+        this.logger.warn(
+          ctx,
+          'Integratsiyalar seyfi: eski qator — admin panelda qayta kiritish kerak',
+        );
+      else if (f.reason === 'mapped')
+        this.logger.log(ctx, "Integratsiyalar seyfi: eski maydon yangisiga ko'chirildi");
+      else
+        this.logger.warn(
+          ctx,
+          "Integratsiyalar seyfi: e'tiborsiz qolgan eski qator (purge bilan o'chiriladi)",
+        );
     }
     const changed = result.filter((f) => f.removed);
     if (!dryRun && changed.length) {
-      for (const id of new Set(changed.map((f) => f.integration))) if (isIntegrationId(id)) await this.config.invalidate(id);
+      for (const id of new Set(changed.map((f) => f.integration)))
+        if (isIntegrationId(id)) await this.config.invalidate(id);
       await this.audit.log({
         actorUserId: null,
         action: 'integrations.legacy_migrate',
         entityType: 'integration',
         entityId: null,
-        meta: { changes: changed.map((f) => ({ integration: f.integration, field: f.field, to: f.to ?? null, reason: f.reason })) },
+        meta: {
+          changes: changed.map((f) => ({
+            integration: f.integration,
+            field: f.field,
+            to: f.to ?? null,
+            reason: f.reason,
+          })),
+        },
       });
     }
     return { dryRun, findings: result };

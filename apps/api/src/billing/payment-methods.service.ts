@@ -49,23 +49,47 @@ function isHttpsOrDevLocal(url: string): boolean {
   try {
     const u = new URL(url);
     if (u.protocol === 'https:') return true;
-    return process.env.NODE_ENV !== 'production' && u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+    return (
+      process.env.NODE_ENV !== 'production' &&
+      u.protocol === 'http:' &&
+      (u.hostname === 'localhost' || u.hostname === '127.0.0.1')
+    );
   } catch {
     return false;
   }
 }
 
-const OK_STATUSES = new Set(['succeeded', 'success', 'successful', 'ok', 'active', 'binded', 'bound', 'verified']);
+const OK_STATUSES = new Set([
+  'succeeded',
+  'success',
+  'successful',
+  'ok',
+  'active',
+  'binded',
+  'bound',
+  'verified',
+]);
 
 /**
  * Octo bind callback tanasini normallashtirish. Maydon nomlari Octo hujjatiga ko'ra (`card_token`, `masked_pan`/
  * `card_mask`, `expire`/`card_expire` MM/YY yoki MMYY), turli versiyalar uchun muqobil nomlar ham qabul qilinadi.
  * To'liq karta raqami kelsa ham saqlanmaydi: faqat oxirgi 4 raqam olinadi.
  */
-export function parseBindCallback(body: unknown): { ok: boolean; status: string | null; token: string | null; masked: string | null; expMonth: number | null; expYear: number | null } | null {
+export function parseBindCallback(
+  body: unknown,
+): {
+  ok: boolean;
+  status: string | null;
+  token: string | null;
+  masked: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+} | null {
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
-  const d = (b.data && typeof b.data === 'object' ? (b.data as Record<string, unknown>) : {}) as Record<string, unknown>;
+  const d = (
+    b.data && typeof b.data === 'object' ? (b.data as Record<string, unknown>) : {}
+  ) as Record<string, unknown>;
   const pick = (...keys: string[]) => {
     for (const k of keys) {
       const v = b[k] ?? d[k];
@@ -91,7 +115,9 @@ export function parseBindCallback(body: unknown): { ok: boolean; status: string 
     }
   }
   const errorCode = b.error ?? d.error;
-  const ok = (status === null ? true : OK_STATUSES.has(status)) && (errorCode === undefined || errorCode === 0 || errorCode === '0');
+  const ok =
+    (status === null ? true : OK_STATUSES.has(status)) &&
+    (errorCode === undefined || errorCode === 0 || errorCode === '0');
   // Niqob: faqat oxirgi 4 raqam saqlanadi (brendni aniqlash uchun birinchi raqamlar ham kerak — 6 tagacha, PCI ruxsat etadi).
   const digits = masked ? masked.replace(/\D/g, '') : '';
   const bin = digits.length >= 10 ? digits.slice(0, 6) : '';
@@ -117,7 +143,10 @@ export class PaymentMethodsService {
   ) {}
 
   async list(userId: string): Promise<PaymentMethodView[]> {
-    const rows = await this.prisma.paymentMethod.findMany({ where: { userId, status: 'active' }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }] });
+    const rows = await this.prisma.paymentMethod.findMany({
+      where: { userId, status: 'active' },
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+    });
     return rows.map(paymentMethodView);
   }
 
@@ -127,31 +156,69 @@ export class PaymentMethodsService {
 
   /** Payme: klientda `cards.create` + `cards.verify` qilingan tokenni serverda `cards.check` bilan tekshirib saqlash. */
   async addPayme(userId: string, token: string, makeDefault: boolean): Promise<PaymentMethodView> {
-    if (!this.config.isConfigured('payme')) throw Errors.badRequest(BILLING_ERROR_CODES.providerDisabled, 'Payme sozlanmagan');
+    if (!this.config.isConfigured('payme'))
+      throw Errors.badRequest(BILLING_ERROR_CODES.providerDisabled, 'Payme sozlanmagan');
     let card;
     try {
       card = await this.payme.checkCard(token);
     } catch (err) {
-      if (err instanceof PaymeApiError) throw Errors.badRequest(BILLING_ERROR_CODES.paymentMethodInvalid, 'Karta tokeni yaroqsiz', { providerCode: err.code });
+      if (err instanceof PaymeApiError)
+        throw Errors.badRequest(BILLING_ERROR_CODES.paymentMethodInvalid, 'Karta tokeni yaroqsiz', {
+          providerCode: err.code,
+        });
       throw err;
     }
-    if (!card.verify || !card.recurrent) throw Errors.badRequest(BILLING_ERROR_CODES.paymentMethodInvalid, 'Karta tasdiqlanmagan yoki rekurrent to\'lovni qo\'llamaydi');
+    if (!card.verify || !card.recurrent)
+      throw Errors.badRequest(
+        BILLING_ERROR_CODES.paymentMethodInvalid,
+        "Karta tasdiqlanmagan yoki rekurrent to'lovni qo'llamaydi",
+      );
     const [mm, yy] = [card.expire?.slice(0, 2), card.expire?.slice(2, 4)];
-    return this.save(userId, 'payme', token, { masked: card.number, expMonth: mm ? Number(mm) : null, expYear: yy ? 2000 + Number(yy) : null }, makeDefault);
+    return this.save(
+      userId,
+      'payme',
+      token,
+      {
+        masked: card.number,
+        expMonth: mm ? Number(mm) : null,
+        expYear: yy ? 2000 + Number(yy) : null,
+      },
+      makeDefault,
+    );
   }
 
-  async clickRequest(cardNumber: string, expireDate: string): Promise<{ cardToken: string; phoneMasked: string | null }> {
+  async clickRequest(
+    cardNumber: string,
+    expireDate: string,
+  ): Promise<{ cardToken: string; phoneMasked: string | null }> {
     this.assertClickTokens();
     const r = await this.click.requestCardToken(cardNumber, expireDate);
-    if (r.error_code !== 0 || !r.card_token) throw Errors.badRequest(BILLING_ERROR_CODES.paymentMethodInvalid, 'Karta qabul qilinmadi', { providerCode: r.error_code });
+    if (r.error_code !== 0 || !r.card_token)
+      throw Errors.badRequest(BILLING_ERROR_CODES.paymentMethodInvalid, 'Karta qabul qilinmadi', {
+        providerCode: r.error_code,
+      });
     return { cardToken: r.card_token, phoneMasked: r.phone_number ?? null };
   }
 
-  async clickVerify(userId: string, cardToken: string, smsCode: string, makeDefault: boolean): Promise<PaymentMethodView> {
+  async clickVerify(
+    userId: string,
+    cardToken: string,
+    smsCode: string,
+    makeDefault: boolean,
+  ): Promise<PaymentMethodView> {
     this.assertClickTokens();
     const r = await this.click.verifyCardToken(cardToken, smsCode);
-    if (r.error_code !== 0) throw Errors.badRequest(BILLING_ERROR_CODES.paymentMethodInvalid, 'SMS kod noto\'g\'ri', { providerCode: r.error_code });
-    return this.save(userId, 'click', cardToken, { masked: r.card_number ?? '', expMonth: null, expYear: null }, makeDefault);
+    if (r.error_code !== 0)
+      throw Errors.badRequest(BILLING_ERROR_CODES.paymentMethodInvalid, "SMS kod noto'g'ri", {
+        providerCode: r.error_code,
+      });
+    return this.save(
+      userId,
+      'click',
+      cardToken,
+      { masked: r.card_number ?? '', expMonth: null, expYear: null },
+      makeDefault,
+    );
   }
 
   // ---------- Octo: hosted karta biriktirish (karta raqami bizdan o'tmaydi) ----------
@@ -160,13 +227,27 @@ export class PaymentMethodsService {
    * Octo `bind_card` sessiyasini boshlash. `bindId` — 192 bit tasodifiy, bir martalik, Redis'da 1 soat;
    * callback manzili shu ID'ni o'z ichiga oladi (taxmin qilib bo'lmaydi) + Octo IP allowlist.
    */
-  async octoBindStart(userId: string, req: CardBindStartRequest, locale: string): Promise<CardBindStartResponse> {
-    if (!this.config.isConfigured('card')) throw Errors.badRequest(BILLING_ERROR_CODES.cardTokensDisabled, 'Octo sozlanmagan');
+  async octoBindStart(
+    userId: string,
+    req: CardBindStartRequest,
+    locale: string,
+  ): Promise<CardBindStartResponse> {
+    if (!this.config.isConfigured('card'))
+      throw Errors.badRequest(BILLING_ERROR_CODES.cardTokensDisabled, 'Octo sozlanmagan');
     const bindId = randomBytes(24).toString('base64url');
     const expiresAt = new Date(Date.now() + BIND_TTL_SEC * 1000);
-    const session: BindSession = { userId, makeDefault: req.makeDefault, status: 'pending', methodId: null, failureCode: null };
+    const session: BindSession = {
+      userId,
+      makeDefault: req.makeDefault,
+      status: 'pending',
+      methodId: null,
+      failureCode: null,
+    };
     await this.redis.set(bindKey(bindId), JSON.stringify(session), 'EX', BIND_TTL_SEC);
-    const base = req.returnTo === 'mobile' ? this.config.env.BILLING_MOBILE_RETURN_URL : this.config.env.BILLING_WEB_RETURN_URL;
+    const base =
+      req.returnTo === 'mobile'
+        ? this.config.env.BILLING_MOBILE_RETURN_URL
+        : this.config.env.BILLING_WEB_RETURN_URL;
     const returnUrl = `${base}${base.includes('?') ? '&' : '?'}bind=${encodeURIComponent(bindId)}`;
     const apiBase = process.env.API_PUBLIC_URL ?? 'http://localhost:4000';
     let url: string | null = null;
@@ -180,11 +261,14 @@ export class PaymentMethodsService {
       url = r.error === 0 ? octoBindUrl(r) : null;
       if (!url) this.logger.warn({ error: r.error, msg: r.errMessage }, 'Octo bind_card xatosi');
     } catch (err) {
-      this.logger.warn({ err: (err as Error).message }, 'Octo bind_card bilan aloqa yo\'q');
+      this.logger.warn({ err: (err as Error).message }, "Octo bind_card bilan aloqa yo'q");
     }
     if (!url || !isHttpsOrDevLocal(url)) {
       await this.redis.del(bindKey(bindId));
-      throw Errors.serviceUnavailable('PROVIDER_UNAVAILABLE', 'To\'lov tizimi vaqtincha ishlamayapti');
+      throw Errors.serviceUnavailable(
+        'PROVIDER_UNAVAILABLE',
+        "To'lov tizimi vaqtincha ishlamayapti",
+      );
     }
     return { bindId, redirectUrl: url, expiresAt: expiresAt.toISOString() };
   }
@@ -192,7 +276,11 @@ export class PaymentMethodsService {
   /** Qaytish sahifasi so'raydi. Boshqa foydalanuvchi sessiyasi — 404 (IDOR yo'q). */
   async octoBindStatus(userId: string, bindId: string): Promise<CardBindStatusView> {
     const s = await this.readBind(bindId);
-    if (!s || s.userId !== userId) throw Errors.notFound('Karta biriktirish sessiyasi topilmadi', CARD_BIND_ERROR_CODES.sessionNotFound);
+    if (!s || s.userId !== userId)
+      throw Errors.notFound(
+        'Karta biriktirish sessiyasi topilmadi',
+        CARD_BIND_ERROR_CODES.sessionNotFound,
+      );
     let method: PaymentMethodView | null = null;
     if (s.methodId) {
       const m = await this.prisma.paymentMethod.findFirst({ where: { id: s.methodId, userId } });
@@ -205,7 +293,10 @@ export class PaymentMethodsService {
    * Octo `bind_notify_url` callback'i. Natija: karta tokeni saqlanadi (shifrlangan) yoki sessiya `failed`.
    * Takroriy callback — bir xil javob (idempotent). Karta raqami (PAN) kelmaydi — faqat niqoblangan raqam.
    */
-  async octoBindCallback(bindId: string, body: unknown): Promise<{ status: number; body: Record<string, unknown>; error?: string }> {
+  async octoBindCallback(
+    bindId: string,
+    body: unknown,
+  ): Promise<{ status: number; body: Record<string, unknown>; error?: string }> {
     const s = await this.readBind(bindId);
     if (!s) return { status: 404, body: { error: 'not_found' }, error: 'not_found' };
     if (s.status !== 'pending') return { status: 200, body: { ok: true } };
@@ -218,8 +309,19 @@ export class PaymentMethodsService {
     // Bir vaqtning o'zida kelgan ikki callback'dan faqat bittasi saqlaydi.
     const lock = await this.redis.set(`${bindKey(bindId)}:lock`, '1', 'EX', 60, 'NX');
     if (!lock) return { status: 200, body: { ok: true } };
-    const view = await this.save(s.userId, 'card', p.token, { masked: p.masked ?? '', expMonth: p.expMonth, expYear: p.expYear }, s.makeDefault);
-    await this.writeBind(bindId, { ...s, status: 'succeeded', methodId: view.id, failureCode: null });
+    const view = await this.save(
+      s.userId,
+      'card',
+      p.token,
+      { masked: p.masked ?? '', expMonth: p.expMonth, expYear: p.expYear },
+      s.makeDefault,
+    );
+    await this.writeBind(bindId, {
+      ...s,
+      status: 'succeeded',
+      methodId: view.id,
+      failureCode: null,
+    });
     return { status: 200, body: { ok: true } };
   }
 
@@ -235,15 +337,31 @@ export class PaymentMethodsService {
   }
 
   private assertClickTokens(): void {
-    if (!this.config.env.CLICK_CARD_TOKENS_ENABLED || !this.config.isConfigured('click')) throw Errors.badRequest(BILLING_ERROR_CODES.cardTokensDisabled, 'Click karta saqlash o\'chirilgan');
+    if (!this.config.env.CLICK_CARD_TOKENS_ENABLED || !this.config.isConfigured('click'))
+      throw Errors.badRequest(
+        BILLING_ERROR_CODES.cardTokensDisabled,
+        "Click karta saqlash o'chirilgan",
+      );
   }
 
-  private async save(userId: string, provider: BillingProvider, token: string, card: { masked: string; expMonth: number | null; expYear: number | null }, makeDefault: boolean): Promise<PaymentMethodView> {
+  private async save(
+    userId: string,
+    provider: BillingProvider,
+    token: string,
+    card: { masked: string; expMonth: number | null; expYear: number | null },
+    makeDefault: boolean,
+  ): Promise<PaymentMethodView> {
     const digits = card.masked.replace(/\D/g, '');
     const m = await this.prisma.$transaction(async (tx) => {
-      const hasDefault = await tx.paymentMethod.count({ where: { userId, isDefault: true, status: 'active' } });
+      const hasDefault = await tx.paymentMethod.count({
+        where: { userId, isDefault: true, status: 'active' },
+      });
       const isDefault = makeDefault || !hasDefault;
-      if (isDefault) await tx.paymentMethod.updateMany({ where: { userId, isDefault: true }, data: { isDefault: false } });
+      if (isDefault)
+        await tx.paymentMethod.updateMany({
+          where: { userId, isDefault: true },
+          data: { isDefault: false },
+        });
       const created = await tx.paymentMethod.create({
         data: {
           userId,
@@ -265,16 +383,26 @@ export class PaymentMethodsService {
 
   /** Egasining jonli obunasiga kartani ulash (avtomatik uzaytirish yoqiladi, agar bekor qilinmagan bo'lsa). */
   private async attachToSubscription(tx: Tx, userId: string, methodId: string): Promise<void> {
-    const sub = await tx.subscription.findFirst({ where: { userId, status: { in: [...LIVE_SUBSCRIPTION_STATUSES] } } });
+    const sub = await tx.subscription.findFirst({
+      where: { userId, status: { in: [...LIVE_SUBSCRIPTION_STATUSES] } },
+    });
     if (!sub) return;
-    await tx.subscription.update({ where: { id: sub.id }, data: { paymentMethodId: methodId, autoRenew: !sub.cancelAtPeriodEnd } });
+    await tx.subscription.update({
+      where: { id: sub.id },
+      data: { paymentMethodId: methodId, autoRenew: !sub.cancelAtPeriodEnd },
+    });
   }
 
   async setDefault(userId: string, id: string): Promise<PaymentMethodView[]> {
-    const m = await this.prisma.paymentMethod.findFirst({ where: { id, userId, status: 'active' } });
+    const m = await this.prisma.paymentMethod.findFirst({
+      where: { id, userId, status: 'active' },
+    });
     if (!m) throw Errors.notFound('Karta topilmadi');
     await this.prisma.$transaction(async (tx) => {
-      await tx.paymentMethod.updateMany({ where: { userId, isDefault: true }, data: { isDefault: false } });
+      await tx.paymentMethod.updateMany({
+        where: { userId, isDefault: true },
+        data: { isDefault: false },
+      });
       await tx.paymentMethod.update({ where: { id }, data: { isDefault: true } });
       await this.attachToSubscription(tx, userId, id);
     });
@@ -282,11 +410,19 @@ export class PaymentMethodsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    const m = await this.prisma.paymentMethod.findFirst({ where: { id, userId, status: 'active' } });
+    const m = await this.prisma.paymentMethod.findFirst({
+      where: { id, userId, status: 'active' },
+    });
     if (!m) throw Errors.notFound('Karta topilmadi');
     await this.prisma.$transaction(async (tx) => {
-      await tx.paymentMethod.update({ where: { id }, data: { status: 'removed', isDefault: false } });
-      await tx.subscription.updateMany({ where: { paymentMethodId: id }, data: { paymentMethodId: null, autoRenew: false } });
+      await tx.paymentMethod.update({
+        where: { id },
+        data: { status: 'removed', isDefault: false },
+      });
+      await tx.subscription.updateMany({
+        where: { paymentMethodId: id },
+        data: { paymentMethodId: null, autoRenew: false },
+      });
     });
     // Provayderdagi tokenni ham o'chirishga urinamiz (xato bo'lsa ham karta bizda o'chirilgan).
     try {
@@ -295,7 +431,7 @@ export class PaymentMethodsService {
       else if (m.provider === 'click') await this.click.deleteCardToken(token);
       else if (m.provider === 'card') await this.octo.blockCardToken(token);
     } catch (err) {
-      this.logger.warn({ err: (err as Error).message, id }, 'Provayder tokeni o\'chirilmadi');
+      this.logger.warn({ err: (err as Error).message, id }, "Provayder tokeni o'chirilmadi");
     }
   }
 }

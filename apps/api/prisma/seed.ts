@@ -156,7 +156,11 @@ const PERMISSIONS: [AdminPermission, string, string][] = [
   ['roles.manage', 'security', 'Admin rollari va ruxsatlar matritsasi'],
   ['security.manage', 'security', "Xavfsizlik: to'rt ko'z tasdiqlari, IP ro'yxati, kirishlar"],
   ['audit.read', 'security', 'Audit jurnali'],
-  ['integrations.manage', 'security', "Integratsiya kalitlari seyfi (SMS, to'lov, OAuth, SMTP...) — faqat super admin"],
+  [
+    'integrations.manage',
+    'security',
+    "Integratsiya kalitlari seyfi (SMS, to'lov, OAuth, SMTP...) — faqat super admin",
+  ],
 ];
 
 /** Tizim rollari nomlari; ruxsatlari — @zornavo/shared DEFAULT_ROLE_PERMISSIONS. */
@@ -174,26 +178,55 @@ const ADMIN_ROLE_NAMES: Record<BuiltinAdminRole, string> = {
 // API `moderation_reasons.code` bo'yicha bog'laydi (aks holda sabab bog'lanmaydi va izohga `[kod]` tushadi).
 // Eski kodlar (poor_audio, bad_cover, ...) migratsiyada (20261224020000_moderation_reason_codes) qayta nomlangan.
 export const MODERATION_REASONS: [RejectionReason, ReturnType<typeof i18n>][] = [
-  ['low_audio_quality', i18n('Audio sifati past', 'Аудио сифати паст', 'Низкое качество аудио', 'Low audio quality')],
+  [
+    'low_audio_quality',
+    i18n('Audio sifati past', 'Аудио сифати паст', 'Низкое качество аудио', 'Low audio quality'),
+  ],
   [
     'cover_low_resolution',
-    i18n('Muqova sifati past', 'Муқова сифати паст', 'Низкое разрешение обложки', 'Cover resolution too low'),
+    i18n(
+      'Muqova sifati past',
+      'Муқова сифати паст',
+      'Низкое разрешение обложки',
+      'Cover resolution too low',
+    ),
   ],
-  ['cover_inappropriate', i18n('Muqova nomaqbul', 'Муқова номақбул', 'Недопустимая обложка', 'Inappropriate cover')],
+  [
+    'cover_inappropriate',
+    i18n('Muqova nomaqbul', 'Муқова номақбул', 'Недопустимая обложка', 'Inappropriate cover'),
+  ],
   [
     'metadata_incorrect',
-    i18n('Metamaʼlumotlar notoʻgʻri', 'Метамаълумотлар нотўғри', 'Неверные метаданные', 'Incorrect metadata'),
+    i18n(
+      'Metamaʼlumotlar notoʻgʻri',
+      'Метамаълумотлар нотўғри',
+      'Неверные метаданные',
+      'Incorrect metadata',
+    ),
   ],
   [
     'copyright_infringement',
-    i18n('Mualliflik huquqi buzilgan', 'Муаллифлик ҳуқуқи бузилган', 'Нарушение авторских прав', 'Copyright infringement'),
+    i18n(
+      'Mualliflik huquqi buzilgan',
+      'Муаллифлик ҳуқуқи бузилган',
+      'Нарушение авторских прав',
+      'Copyright infringement',
+    ),
   ],
   ['duplicate', i18n('Dublikat', 'Дубликат', 'Дубликат', 'Duplicate')],
   [
     'explicit_not_marked',
-    i18n('“E” belgisi qoʻyilmagan', '“E” белгиси қўйилмаган', 'Не отмечен знак «E»', 'Explicit flag missing'),
+    i18n(
+      '“E” belgisi qoʻyilmagan',
+      '“E” белгиси қўйилмаган',
+      'Не отмечен знак «E»',
+      'Explicit flag missing',
+    ),
   ],
-  ['offensive_content', i18n('Haqoratli kontent', 'Ҳақоратли контент', 'Оскорбительный контент', 'Offensive content')],
+  [
+    'offensive_content',
+    i18n('Haqoratli kontent', 'Ҳақоратли контент', 'Оскорбительный контент', 'Offensive content'),
+  ],
   ['spam', i18n('Spam', 'Спам', 'Спам', 'Spam')],
   ['other', i18n('Boshqa sabab', 'Бошқа сабаб', 'Другая причина', 'Other')],
 ];
@@ -351,12 +384,19 @@ async function seedReference() {
     });
   }
   // Ro'yxatdan chiqarilgan (eski nomdagi) ruxsatlar o'chiriladi — role_permissions kaskad bilan tozalanadi.
-  const removed = await prisma.permission.deleteMany({ where: { code: { notIn: [...ADMIN_PERMISSIONS] } } });
+  const removed = await prisma.permission.deleteMany({
+    where: { code: { notIn: [...ADMIN_PERMISSIONS] } },
+  });
   if (removed.count) console.log(`Eskirgan ruxsatlar o'chirildi: ${removed.count}`);
   // Super admin: barcha ruxsatlar (grantsAll), faqat boshqa super admin tayinlaydi.
   await prisma.adminRole.upsert({
     where: { code: 'super_admin' },
-    create: { code: 'super_admin', name: ADMIN_ROLE_NAMES.super_admin, isSystem: true, grantsAll: true },
+    create: {
+      code: 'super_admin',
+      name: ADMIN_ROLE_NAMES.super_admin,
+      isSystem: true,
+      grantsAll: true,
+    },
     update: { grantsAll: true, isSystem: true },
   });
   // Qolgan tizim rollari: ruxsatlar to'plami DEFAULT_ROLE_PERMISSIONS bilan aynan bir xil qilinadi.

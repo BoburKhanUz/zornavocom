@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { DISCOVERY_CACHE_TAGS, type AlbumDetail, type AlbumSummary, type ArtistDetail, type ArtistSummary, type TrackDetail, type TrackSummary } from '@zornavo/shared';
+import {
+  DISCOVERY_CACHE_TAGS,
+  type AlbumDetail,
+  type AlbumSummary,
+  type ArtistDetail,
+  type ArtistSummary,
+  type TrackDetail,
+  type TrackSummary,
+} from '@zornavo/shared';
 import { AppConfig } from '../config/app-config.service';
 import { Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
@@ -24,7 +32,11 @@ const PRIMARY_RELEASE = {
   where: { album: { status: 'published', deletedAt: null } },
   orderBy: [{ album: { releaseDate: 'asc' } }, { albumId: 'asc' }],
   take: 1,
-  select: { album: { select: { id: true, title: true, releaseDate: true, cover: { select: { storageKey: true } } } } },
+  select: {
+    album: {
+      select: { id: true, title: true, releaseDate: true, cover: { select: { storageKey: true } } },
+    },
+  },
 } satisfies Prisma.Track$releaseTracksArgs;
 
 export const ARTIST_SELECT = {
@@ -91,8 +103,14 @@ export class CatalogService {
   }
 
   /** `liked` belgisi (faqat kirgan foydalanuvchi uchun; anonimga maydon qo'shilmaydi — avvalgi javob shakli). */
-  private async markLiked<T extends TrackSummary>(userId: string | undefined, tracks: T[]): Promise<T[]> {
-    const liked = await this.likedSet(userId, tracks.map((t) => t.id));
+  private async markLiked<T extends TrackSummary>(
+    userId: string | undefined,
+    tracks: T[],
+  ): Promise<T[]> {
+    const liked = await this.likedSet(
+      userId,
+      tracks.map((t) => t.id),
+    );
     return liked ? tracks.map((t) => ({ ...t, liked: liked.has(t.id) })) : tracks;
   }
 
@@ -102,18 +120,30 @@ export class CatalogService {
 
   async hideExplicitFor(userId?: string): Promise<boolean> {
     if (!userId) return false;
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { hideExplicit: true } });
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { hideExplicit: true },
+    });
     return u?.hideExplicit ?? false;
   }
 
   async likedSet(userId: string | undefined, trackIds: string[]): Promise<Set<string> | null> {
     if (!userId || !trackIds.length) return null;
-    const rows = await this.prisma.trackLike.findMany({ where: { userId, trackId: { in: trackIds } }, select: { trackId: true } });
+    const rows = await this.prisma.trackLike.findMany({
+      where: { userId, trackId: { in: trackIds } },
+      select: { trackId: true },
+    });
     return new Set(rows.map((r) => r.trackId));
   }
 
   toArtist(a: ArtistRow): ArtistSummary {
-    return { id: a.id, name: a.name, slug: a.slug, avatarUrl: this.url(a.avatar?.storageKey), verified: Boolean(a.verifiedAt) };
+    return {
+      id: a.id,
+      name: a.name,
+      slug: a.slug,
+      avatarUrl: this.url(a.avatar?.storageKey),
+      verified: Boolean(a.verifiedAt),
+    };
   }
 
   toTrack(t: TrackRow, liked?: Set<string> | null): TrackSummary {
@@ -147,7 +177,12 @@ export class CatalogService {
     if (!id) throw Errors.notFound('Trek topilmadi');
     const [hide, base] = await Promise.all([
       this.hideExplicitFor(userId),
-      this.cache.wrap(`cat:track:${id}`, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.track(id)], DETAIL_TTL_SEC, () => this.loadTrack(id)),
+      this.cache.wrap(
+        `cat:track:${id}`,
+        [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.track(id)],
+        DETAIL_TTL_SEC,
+        () => this.loadTrack(id),
+      ),
     ]);
     if (!base || (hide && base.explicit)) throw Errors.notFound('Trek topilmadi');
     const [marked] = await this.markLiked(userId, [base]);
@@ -169,16 +204,23 @@ export class CatalogService {
     return {
       ...this.toTrack(t),
       language: t.language,
-      genre: t.genre ? { id: t.genre.id, slug: t.genre.slug, name: names['uz-Latn'] ?? t.genre.slug } : null,
+      genre: t.genre
+        ? { id: t.genre.id, slug: t.genre.slug, name: names['uz-Latn'] ?? t.genre.slug }
+        : null,
       releaseDate:
-        t.releaseTracks[0]?.album.releaseDate?.toISOString().slice(0, 10) ?? t.publishedAt?.toISOString().slice(0, 10) ?? null,
+        t.releaseTracks[0]?.album.releaseDate?.toISOString().slice(0, 10) ??
+        t.publishedAt?.toISOString().slice(0, 10) ??
+        null,
       hasLyrics: t.lyrics.length > 0,
       credits: t.credits.map((c) => ({ role: c.role, name: c.name, artistId: c.artistId })),
     };
   }
 
   async album(idOrSlugValue: string, userId?: string): Promise<AlbumDetail> {
-    const [hide, id] = await Promise.all([this.hideExplicitFor(userId), this.resolveId('album', idOrSlugValue)]);
+    const [hide, id] = await Promise.all([
+      this.hideExplicitFor(userId),
+      this.resolveId('album', idOrSlugValue),
+    ]);
     if (!id) throw Errors.notFound('Albom topilmadi');
     const base = await this.cache.wrap(
       `cat:album:${id}:${hide ? 1 : 0}`,
@@ -214,7 +256,10 @@ export class CatalogService {
   }
 
   async artist(idOrSlugValue: string, userId?: string): Promise<ArtistDetail> {
-    const [hide, id] = await Promise.all([this.hideExplicitFor(userId), this.resolveId('artist', idOrSlugValue)]);
+    const [hide, id] = await Promise.all([
+      this.hideExplicitFor(userId),
+      this.resolveId('artist', idOrSlugValue),
+    ]);
     if (!id) throw Errors.notFound('Artist topilmadi');
     const base = await this.cache.wrap(
       `cat:artist:${id}:${hide ? 1 : 0}`,
@@ -229,7 +274,10 @@ export class CatalogService {
   private async loadArtist(idOrSlugValue: string, hide: boolean): Promise<ArtistDetail | null> {
     const a = await this.prisma.artist.findFirst({
       where: { ...idOrSlug(idOrSlugValue), deletedAt: null, status: 'active' },
-      include: { avatar: { select: { storageKey: true } }, banner: { select: { storageKey: true } } },
+      include: {
+        avatar: { select: { storageKey: true } },
+        banner: { select: { storageKey: true } },
+      },
     });
     if (!a) return null;
     const [topTracks, albums] = await Promise.all([

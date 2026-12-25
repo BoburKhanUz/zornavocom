@@ -1,5 +1,19 @@
-import type { FiscalReceipt, Payment, PaymentMethod, Plan, PlanPrice, Subscription, SubscriptionMember } from '@prisma/client';
-import type { PaymentMethodView, PaymentView, PlanCode, SubscriptionMemberView, SubscriptionView } from '@zornavo/shared';
+import type {
+  FiscalReceipt,
+  Payment,
+  PaymentMethod,
+  Plan,
+  PlanPrice,
+  Subscription,
+  SubscriptionMember,
+} from '@prisma/client';
+import type {
+  PaymentMethodView,
+  PaymentView,
+  PlanCode,
+  SubscriptionMemberView,
+  SubscriptionView,
+} from '@zornavo/shared';
 import { minorToNumber } from './core/money';
 import { readPaymentMeta, readSubMeta } from './core/payment-meta';
 
@@ -11,14 +25,32 @@ export function maskPhone(p: string | null | undefined): string | null {
 }
 
 export function priceView(p: PlanPrice) {
-  return { id: p.id, period: p.period, intervalCount: p.intervalCount, currency: p.currency, amountMinor: minorToNumber(p.amountMinor), trialDays: p.trialDays };
+  return {
+    id: p.id,
+    period: p.period,
+    intervalCount: p.intervalCount,
+    currency: p.currency,
+    amountMinor: minorToNumber(p.amountMinor),
+    trialDays: p.trialDays,
+  };
 }
 
 export function paymentMethodView(m: PaymentMethod): PaymentMethodView {
-  return { id: m.id, provider: m.provider, brand: m.brand ?? null, last4: m.last4 ?? null, expMonth: m.expMonth ?? null, expYear: m.expYear ?? null, isDefault: m.isDefault, status: m.status };
+  return {
+    id: m.id,
+    provider: m.provider,
+    brand: m.brand ?? null,
+    last4: m.last4 ?? null,
+    expMonth: m.expMonth ?? null,
+    expYear: m.expYear ?? null,
+    isDefault: m.isDefault,
+    status: m.status,
+  };
 }
 
-export function memberView(m: SubscriptionMember & { user: { displayName: string } | null }): SubscriptionMemberView {
+export function memberView(
+  m: SubscriptionMember & { user: { displayName: string } | null },
+): SubscriptionMemberView {
   return {
     id: m.id,
     userId: m.userId,
@@ -32,7 +64,11 @@ export function memberView(m: SubscriptionMember & { user: { displayName: string
 }
 
 export function subscriptionView(
-  s: Subscription & { plan: Plan; planPrice: PlanPrice | null; paymentMethod?: PaymentMethod | null },
+  s: Subscription & {
+    plan: Plan;
+    planPrice: PlanPrice | null;
+    paymentMethod?: PaymentMethod | null;
+  },
   role: 'owner' | 'member',
   members: (SubscriptionMember & { user: { displayName: string } | null })[],
   pendingPlanCode: PlanCode | null,
@@ -42,7 +78,12 @@ export function subscriptionView(
     id: s.id,
     role,
     status: s.status,
-    plan: { id: s.plan.id, code: s.plan.code as PlanCode, name: s.plan.nameI18n as Record<string, string>, maxMembers: s.plan.maxMembers },
+    plan: {
+      id: s.plan.id,
+      code: s.plan.code as PlanCode,
+      name: s.plan.nameI18n as Record<string, string>,
+      maxMembers: s.plan.maxMembers,
+    },
     price: s.planPrice ? priceView(s.planPrice) : null,
     provider: s.provider,
     currentPeriodStart: iso(s.currentPeriodStart),
@@ -51,16 +92,35 @@ export function subscriptionView(
     graceUntil: iso(s.graceUntil),
     autoRenew: s.autoRenew,
     cancelAtPeriodEnd: s.cancelAtPeriodEnd,
-    paymentMethod: role === 'owner' && s.paymentMethod && s.paymentMethod.status === 'active' ? paymentMethodView(s.paymentMethod) : null,
-    members: role === 'owner' ? members.filter((m) => m.status === 'active' || m.status === 'invited').map(memberView) : [],
-    pendingChange: meta.pendingChange && pendingPlanCode ? { planPriceId: meta.pendingChange.planPriceId, planCode: pendingPlanCode, effectiveAt: meta.pendingChange.effectiveAt } : null,
+    paymentMethod:
+      role === 'owner' && s.paymentMethod && s.paymentMethod.status === 'active'
+        ? paymentMethodView(s.paymentMethod)
+        : null,
+    members:
+      role === 'owner'
+        ? members.filter((m) => m.status === 'active' || m.status === 'invited').map(memberView)
+        : [],
+    pendingChange:
+      meta.pendingChange && pendingPlanCode
+        ? {
+            planPriceId: meta.pendingChange.planPriceId,
+            planCode: pendingPlanCode,
+            effectiveAt: meta.pendingChange.effectiveAt,
+          }
+        : null,
   };
 }
 
-export function paymentView(p: Payment & { subscription?: { plan: { code: string } } | null; fiscalReceipts?: FiscalReceipt[] }): PaymentView {
+export function paymentView(
+  p: Payment & {
+    subscription?: { plan: { code: string } } | null;
+    fiscalReceipts?: FiscalReceipt[];
+  },
+): PaymentView {
   const meta = readPaymentMeta(p.metadata);
   const receipt = p.fiscalReceipts?.find((r) => r.type === 'sale' && r.status === 'issued');
-  const pending = p.status === 'pending' && meta?.expiresAt && Date.parse(meta.expiresAt) > Date.now();
+  const pending =
+    p.status === 'pending' && meta?.expiresAt && Date.parse(meta.expiresAt) > Date.now();
   return {
     id: p.id,
     status: p.status,

@@ -11,7 +11,12 @@ import { playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { useLibrary } from '@/stores/library';
 import { useFreeTier } from '@/stores/freeTier';
-import { appVersion, devicePlatform, useClientConfig, type ClientConfigFetchers } from './clientConfig';
+import {
+  appVersion,
+  devicePlatform,
+  useClientConfig,
+  type ClientConfigFetchers,
+} from './clientConfig';
 import { createPlayReporter, type PlayReporter } from './playReporting';
 
 const fetchers: ClientConfigFetchers = {
@@ -53,8 +58,12 @@ export async function refreshClientConfig(force = false) {
 export async function syncSkipLimit() {
   try {
     const e = await listenerApi.entitlements();
-    playerStore.getState().setSkipLimit(e.skipLimitPerHour && e.skipLimitPerHour > 0 ? e.skipLimitPerHour : null);
-    useFreeTier.getState().setEntitlements({ shuffleOnly: e.shuffleOnly ?? false, trialEndsAt: e.trialEndsAt ?? null });
+    playerStore
+      .getState()
+      .setSkipLimit(e.skipLimitPerHour && e.skipLimitPerHour > 0 ? e.skipLimitPerHour : null);
+    useFreeTier
+      .getState()
+      .setEntitlements({ shuffleOnly: e.shuffleOnly ?? false, trialEndsAt: e.trialEndsAt ?? null });
   } catch (e) {
     logger.warn('entitlements fetch failed', e);
   }
@@ -80,7 +89,13 @@ export function useListenerWiring() {
     const unsubSkip = playerStore.subscribe((s, p) => {
       if (!s.skipDenied || s.skipDenied === p.skipDenied) return;
       const sec = s.skipDenied.retryAfterSec;
-      useFreeTier.getState().openUpsell({ reason: 'skip', retryAt: sec ? Date.now() + sec * 1000 : null, limit: s.skipLimit });
+      useFreeTier
+        .getState()
+        .openUpsell({
+          reason: 'skip',
+          retryAt: sec ? Date.now() + sec * 1000 : null,
+          limit: s.skipLimit,
+        });
     });
     const unsubNet = NetInfo.addEventListener((n) => {
       if (n.isConnected && n.isInternetReachable !== false) void rep.flush();

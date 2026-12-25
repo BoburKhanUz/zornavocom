@@ -10,9 +10,15 @@ export interface NativeRingtoneModule {
   canWriteSettings(): boolean;
   openWriteSettings(): void;
   /** Faylni tizim rington ro'yxatiga yozadi (MediaStore). Qaytaradi: `content://` URI. */
-  saveToMediaStore(fileUri: string, title: string, mimeType: string, kind: RingtoneKind): Promise<string>;
+  saveToMediaStore(
+    fileUri: string,
+    title: string,
+    mimeType: string,
+    kind: RingtoneKind,
+  ): Promise<string>;
   /** Standart rington/bildirishnoma/budilnik qilib o'rnatadi (WRITE_SETTINGS kerak). */
   setDefault(contentUri: string, kind: RingtoneKind): Promise<boolean>;
 }
 
-export const nativeRingtone: NativeRingtoneModule | null = requireOptionalNativeModule<NativeRingtoneModule>('ZornavoRingtone');
+export const nativeRingtone: NativeRingtoneModule | null =
+  requireOptionalNativeModule<NativeRingtoneModule>('ZornavoRingtone');

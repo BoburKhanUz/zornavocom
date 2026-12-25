@@ -6,7 +6,12 @@ import { ru } from '@/messages/ru';
 import { en } from '@/messages/en';
 
 /** Statik lug'atlar (uz-Cyrl — `messages/uz-Cyrl.ts`, uz-Latn'dan generatsiya qilinadi). */
-export const catalogs: Record<Locale, StudioMessages> = { 'uz-Latn': uz, 'uz-Cyrl': uzCyrl as StudioMessages, ru: ru as StudioMessages, en: en as StudioMessages };
+export const catalogs: Record<Locale, StudioMessages> = {
+  'uz-Latn': uz,
+  'uz-Cyrl': uzCyrl as StudioMessages,
+  ru: ru as StudioMessages,
+  en: en as StudioMessages,
+};
 
 /**
  * Ishlatiladigan lug'atlar: `apiErrors` — API'ning barcha xato kodlari (@zornavo/shared) + Studio'ga xos aniqroq matnlar;

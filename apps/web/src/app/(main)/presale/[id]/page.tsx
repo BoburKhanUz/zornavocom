@@ -9,7 +9,10 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await getLocale();
-  return presaleMetadata((await params).id, presaleMessages[isLocale(locale) ? locale : 'uz-Latn'].label);
+  return presaleMetadata(
+    (await params).id,
+    presaleMessages[isLocale(locale) ? locale : 'uz-Latn'].label,
+  );
 }
 
 export default async function PresalePage({ params }: Props) {

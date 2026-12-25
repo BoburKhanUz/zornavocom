@@ -1,4 +1,14 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -22,7 +32,13 @@ import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
 import { CurrentUser, RequirePermission } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { CatalogReadService } from '../../discovery/common/catalog-read.service';
 import { QueueProducer } from '../../queues/queue-producer.service';
@@ -59,7 +75,10 @@ export class OqimController {
   @Put('oqim/preferences')
   @ApiZodBody(oqimSettingsSchema)
   @ApiZodResponse(oqimPreferencesSchema)
-  async savePreferences(@ZodBody(oqimSettingsSchema) body: z.output<typeof oqimSettingsSchema>, @CurrentUser() user: AuthUser) {
+  async savePreferences(
+    @ZodBody(oqimSettingsSchema) body: z.output<typeof oqimSettingsSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     if (!isDefaultOqimSettings(body)) await this.access.requireTune(user.id);
     return this.oqim.savePreferences(user.id, body);
   }
@@ -69,11 +88,21 @@ export class OqimController {
   @HttpCode(200)
   @ApiZodBody(oqimStartSchema)
   @ApiZodResponse(oqimBatchSchema)
-  async start(@ZodBody(oqimStartSchema) body: z.output<typeof oqimStartSchema>, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
+  async start(
+    @ZodBody(oqimStartSchema) body: z.output<typeof oqimStartSchema>,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user: AuthUser,
+  ) {
     const caps = await this.access.requirePlay(user.id);
-    if (!caps.oqimCanTune && !isDefaultOqimSettings(body.settings)) await this.access.requireTune(user.id);
+    if (!caps.oqimCanTune && !isDefaultOqimSettings(body.settings))
+      await this.access.requireTune(user.id);
     const viewer = await this.read.viewer(req, user);
-    return this.oqim.start(body.settings, body.limit, { ...viewer, userId: user.id }, { trackId: body.seedTrackId, artistId: body.seedArtistId, albumId: body.seedAlbumId });
+    return this.oqim.start(
+      body.settings,
+      body.limit,
+      { ...viewer, userId: user.id },
+      { trackId: body.seedTrackId, artistId: body.seedArtistId, albumId: body.seedAlbumId },
+    );
   }
 
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
@@ -96,9 +125,14 @@ export class OqimController {
   @HttpCode(200)
   @ApiZodBody(oqimFeedbackSchema)
   @ApiZodResponse(oqimFeedbackResultSchema)
-  async feedback(@Param('sessionId') sessionId: string, @ZodBody(oqimFeedbackSchema) body: z.output<typeof oqimFeedbackSchema>, @CurrentUser() user: AuthUser) {
+  async feedback(
+    @Param('sessionId') sessionId: string,
+    @ZodBody(oqimFeedbackSchema) body: z.output<typeof oqimFeedbackSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     // Passiv signallar (like/skip/complete) — tinglay oladigan har kimdan; faol sozlash (dislike/kamroq) — oqimCanTune.
-    if (body.kind === 'dislike' || body.kind === 'less_like_this') await this.access.requireTune(user.id);
+    if (body.kind === 'dislike' || body.kind === 'less_like_this')
+      await this.access.requireTune(user.id);
     else await this.access.requirePlay(user.id);
     return this.oqim.feedback(sessionId, body, user.id);
   }
@@ -107,7 +141,11 @@ export class OqimController {
   @Get('me/dislikes')
   @ApiZodQuery(dislikesQuerySchema)
   @ApiZodResponse(dislikesPageSchema)
-  async listDislikes(@ZodQuery(dislikesQuerySchema) q: z.infer<typeof dislikesQuerySchema>, @Req() req: FastifyRequest, @CurrentUser() user: AuthUser) {
+  async listDislikes(
+    @ZodQuery(dislikesQuerySchema) q: z.infer<typeof dislikesQuerySchema>,
+    @Req() req: FastifyRequest,
+    @CurrentUser() user: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
     return this.dislikes.list({ ...viewer, userId: user.id }, q);
   }
@@ -116,7 +154,10 @@ export class OqimController {
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Put('me/dislikes/:trackId')
   @HttpCode(200)
-  async addDislike(@Param('trackId', new ParseUUIDPipe()) trackId: string, @CurrentUser() user: AuthUser) {
+  async addDislike(
+    @Param('trackId', new ParseUUIDPipe()) trackId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     await this.access.requireTune(user.id);
     await this.dislikes.add(user.id, trackId, 'menu');
     return { active: true };
@@ -125,7 +166,10 @@ export class OqimController {
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Delete('me/dislikes/:trackId')
   @HttpCode(200)
-  async removeDislike(@Param('trackId', new ParseUUIDPipe()) trackId: string, @CurrentUser() user: AuthUser) {
+  async removeDislike(
+    @Param('trackId', new ParseUUIDPipe()) trackId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     await this.dislikes.remove(user.id, trackId);
     return { active: false };
   }
@@ -143,7 +187,10 @@ export class OqimController {
   @Put('admin/oqim/tracks/:id/tags')
   @ApiZodBody(trackOqimTagsSchema)
   @ApiZodResponse(trackOqimTagsViewSchema)
-  async setTrackTags(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(trackOqimTagsSchema) body: z.infer<typeof trackOqimTagsSchema>) {
+  async setTrackTags(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(trackOqimTagsSchema) body: z.infer<typeof trackOqimTagsSchema>,
+  ) {
     await this.tags.set(id, body, 'editorial');
     return this.tags.view(id);
   }
@@ -155,8 +202,14 @@ export class OqimController {
   @HttpCode(200)
   @ApiZodBody(audioFeaturesBackfillSchema)
   @ApiZodResponse(audioFeaturesBackfillResultSchema)
-  async backfill(@ZodBody(audioFeaturesBackfillSchema) body: z.output<typeof audioFeaturesBackfillSchema>) {
-    const jobId = await this.queues.add(JOBS.audioFeaturesBackfill, { afterTrackId: null, force: body.force, ...(body.limit ? { remaining: body.limit } : {}) });
+  async backfill(
+    @ZodBody(audioFeaturesBackfillSchema) body: z.output<typeof audioFeaturesBackfillSchema>,
+  ) {
+    const jobId = await this.queues.add(JOBS.audioFeaturesBackfill, {
+      afterTrackId: null,
+      force: body.force,
+      ...(body.limit ? { remaining: body.limit } : {}),
+    });
     return { enqueued: true as const, jobId: jobId ?? null };
   }
 }

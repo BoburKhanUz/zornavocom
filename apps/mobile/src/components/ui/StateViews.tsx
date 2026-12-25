@@ -7,7 +7,19 @@ import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-export function EmptyState({ icon, title, hint, actionLabel, onAction }: { icon: IconName; title: string; hint?: string; actionLabel?: string; onAction?: () => void }) {
+export function EmptyState({
+  icon,
+  title,
+  hint,
+  actionLabel,
+  onAction,
+}: {
+  icon: IconName;
+  title: string;
+  hint?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   return (
     <View style={styles.wrap} accessibilityRole="summary">
       <View style={styles.iconCircle}>
@@ -21,7 +33,9 @@ export function EmptyState({ icon, title, hint, actionLabel, onAction }: { icon:
           {hint}
         </Text>
       ) : null}
-      {actionLabel && onAction ? <Button title={actionLabel} onPress={onAction} style={styles.action} /> : null}
+      {actionLabel && onAction ? (
+        <Button title={actionLabel} onPress={onAction} style={styles.action} />
+      ) : null}
     </View>
   );
 }
@@ -32,12 +46,21 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const network = isApiError(error) && error.code === 'NETWORK_ERROR';
   const notFound = isApiError(error) && error.statusCode === 404;
   // Server band (503 OVERLOADED, qayta urinishlardan keyin ham) — maxsus matn (apiErrors.OVERLOADED).
-  const overloaded = isApiError(error) && error.code === 'OVERLOADED' ? apiErrorText('OVERLOADED') : null;
+  const overloaded =
+    isApiError(error) && error.code === 'OVERLOADED' ? apiErrorText('OVERLOADED') : null;
   return (
     <EmptyState
-      icon={network ? 'cloud-offline-outline' : notFound ? 'search-outline' : 'alert-circle-outline'}
+      icon={
+        network ? 'cloud-offline-outline' : notFound ? 'search-outline' : 'alert-circle-outline'
+      }
       title={network ? t('errors.network') : notFound ? t('errors.notFound') : t('errors.generic')}
-      hint={network ? t('errors.networkHint') : notFound ? t('errors.notFoundHint') : (overloaded ?? t('errors.genericHint'))}
+      hint={
+        network
+          ? t('errors.networkHint')
+          : notFound
+            ? t('errors.notFoundHint')
+            : (overloaded ?? t('errors.genericHint'))
+      }
       actionLabel={onRetry && !notFound ? t('common.retry') : undefined}
       onAction={onRetry}
     />
@@ -45,8 +68,22 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingVertical: 48, gap: 10 },
-  iconCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(250,204,21,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  wrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    paddingVertical: 48,
+    gap: 10,
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(250,204,21,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
   center: { textAlign: 'center' },
   action: { alignSelf: 'center', marginTop: 10 },
 });

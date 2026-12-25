@@ -23,7 +23,11 @@ export interface StreamRefreshOptions {
   leadSec?: number;
 }
 
-export function bindStreamRefresh(player: PlayerStore, resolver: StreamResolver, opts: StreamRefreshOptions = {}): () => void {
+export function bindStreamRefresh(
+  player: PlayerStore,
+  resolver: StreamResolver,
+  opts: StreamRefreshOptions = {},
+): () => void {
   const now = opts.now ?? Date.now;
   const lookahead = opts.lookahead ?? STREAM_LOOKAHEAD;
   const leadSec = opts.leadSec ?? STREAM_REFRESH_LEAD_SEC;
@@ -41,7 +45,8 @@ export function bindStreamRefresh(player: PlayerStore, resolver: StreamResolver,
       if (!r || disposed) return;
       // Kutish davomida element ko'chgan bo'lishi mumkin — kalit bo'yicha.
       const at = player.getState().queue.findIndex((q) => q.key === key);
-      if (at >= 0) await player.getState().replaceUrl(at, r.url, { expiresAt: r.expiresAt, gainDb: r.gainDb });
+      if (at >= 0)
+        await player.getState().replaceUrl(at, r.url, { expiresAt: r.expiresAt, gainDb: r.gainDb });
     } catch {
       // Tarmoq xatosi: element belgi bo'lib qoladi — o'tishda `prepare` yoki xatoda `recover` qayta urinadi.
     }
@@ -51,7 +56,10 @@ export function bindStreamRefresh(player: PlayerStore, resolver: StreamResolver,
     const s = player.getState();
     if (s.index < 0) return;
     const win = windowIndices(s.queue.length, s.index, s.repeat, lookahead);
-    const remainingSec = Math.max(0, (s.duration || s.queue[s.index]?.durationSec || 0) - s.position);
+    const remainingSec = Math.max(
+      0,
+      (s.duration || s.queue[s.index]?.durationSec || 0) - s.position,
+    );
     const nearEnd = remainingSec <= leadSec;
     for (const [n, i] of win.entries()) {
       const it = s.queue[i];

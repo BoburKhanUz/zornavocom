@@ -35,7 +35,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} className="dark" suppressHydrationWarning>
       <body>
-        <RootProviders locale={locale} mode={mode} nonce={nonce} runtime={readServerRuntimeConfig()}>
+        <RootProviders
+          locale={locale}
+          mode={mode}
+          nonce={nonce}
+          runtime={readServerRuntimeConfig()}
+        >
           {children}
         </RootProviders>
       </body>

@@ -21,7 +21,8 @@ import { logger } from '@/lib/logger';
 export const CLIENT_CONFIG_TTL_MS = 5 * 60_000;
 
 export const appVersion = (): string => Constants.expoConfig?.version ?? '0.0.0';
-export const devicePlatform = (): 'ios' | 'android' | 'web' => (Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web');
+export const devicePlatform = (): 'ios' | 'android' | 'web' =>
+  Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web';
 
 export interface ClientConfigFetchers {
   flags: (q: FlagsQuery) => Promise<{ flags: Record<string, boolean> }>;
@@ -36,7 +37,10 @@ interface ClientConfigState {
   gate: AppVersionGate | null;
   /** Yumshoq yangilash bannerini yopgan versiya (shu versiya uchun qayta ko'rsatilmaydi). */
   dismissedUpdate: string | null;
-  refresh(fetchers: ClientConfigFetchers, opts?: { force?: boolean; locale?: string; deviceId?: string }): Promise<void>;
+  refresh(
+    fetchers: ClientConfigFetchers,
+    opts?: { force?: boolean; locale?: string; deviceId?: string },
+  ): Promise<void>;
   checkVersion(fetchers: ClientConfigFetchers): Promise<void>;
   dismissUpdate(): void;
 }
@@ -54,7 +58,8 @@ export const useClientConfig = create<ClientConfigState>()(
       dismissedUpdate: null,
 
       refresh(fetchers, opts = {}) {
-        if (!opts.force && Date.now() - get().fetchedAt < CLIENT_CONFIG_TTL_MS) return Promise.resolve();
+        if (!opts.force && Date.now() - get().fetchedAt < CLIENT_CONFIG_TTL_MS)
+          return Promise.resolve();
         if (inflight) return inflight;
         const platform = devicePlatform();
         const version = appVersion();
@@ -73,7 +78,8 @@ export const useClientConfig = create<ClientConfigState>()(
           else logger.warn('flags fetch failed', flags.reason);
           if (settings.status === 'fulfilled') patch.settings = settings.value;
           else logger.warn('public settings fetch failed', settings.reason);
-          if (flags.status === 'fulfilled' && settings.status === 'fulfilled') patch.fetchedAt = Date.now();
+          if (flags.status === 'fulfilled' && settings.status === 'fulfilled')
+            patch.fetchedAt = Date.now();
           set(patch);
         })().finally(() => {
           inflight = null;
@@ -101,11 +107,21 @@ export const useClientConfig = create<ClientConfigState>()(
     {
       name: 'zornavo.client-config.v1',
       storage: createJSONStorage(() => kvStorage),
-      partialize: (s) => ({ flags: s.flags, settings: s.settings, gate: s.gate, dismissedUpdate: s.dismissedUpdate }),
+      partialize: (s) => ({
+        flags: s.flags,
+        settings: s.settings,
+        gate: s.gate,
+        dismissedUpdate: s.dismissedUpdate,
+      }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ClientConfigState>;
         const settings = clientPublicSettingsSchema.safeParse(p.settings ?? {});
-        return { ...current, ...p, settings: settings.success ? settings.data : DEFAULT_PUBLIC_SETTINGS, fetchedAt: 0 };
+        return {
+          ...current,
+          ...p,
+          settings: settings.success ? settings.data : DEFAULT_PUBLIC_SETTINGS,
+          fetchedAt: 0,
+        };
       },
     },
   ),
@@ -114,7 +130,8 @@ export const useClientConfig = create<ClientConfigState>()(
 export function useFlag(key: ListenerFlagKey): boolean {
   return useClientConfig((s) => resolveListenerFlag(s.flags, key));
 }
-export const isFlagOn = (key: ListenerFlagKey) => resolveListenerFlag(useClientConfig.getState().flags, key);
+export const isFlagOn = (key: ListenerFlagKey) =>
+  resolveListenerFlag(useClientConfig.getState().flags, key);
 
 export function usePublicSettings(): ClientPublicSettings {
   return useClientConfig((s) => s.settings);
@@ -125,15 +142,26 @@ export function usePublicSettings(): ClientPublicSettings {
  * shuning uchun `force` faqat server shu versiya uchun javob bergandan keyin ishonchli; yangilangandan so'ng
  * birinchi tekshiruv uni darhol yangilaydi.
  */
-export function useAppUpdate(): { state: AppUpdateState; gate: AppVersionGate | null; dismissed: boolean } {
+export function useAppUpdate(): {
+  state: AppUpdateState;
+  gate: AppVersionGate | null;
+  dismissed: boolean;
+} {
   const gate = useClientConfig((s) => s.gate);
   const dismissed = useClientConfig((s) => s.dismissedUpdate);
   const state = appUpdateState(gate);
-  return { state, gate, dismissed: state === 'soft' && dismissed !== null && dismissed === gate?.latest };
+  return {
+    state,
+    gate,
+    dismissed: state === 'soft' && dismissed !== null && dismissed === gate?.latest,
+  };
 }
 
 /** Do'kon havolasi: admin `storeUrl` → env → standart (Android: Google Play paket bo'yicha). */
-export function storeUrlFor(gate: Pick<AppVersionGate, 'storeUrl'> | null, platform = devicePlatform()): string {
+export function storeUrlFor(
+  gate: Pick<AppVersionGate, 'storeUrl'> | null,
+  platform = devicePlatform(),
+): string {
   const fromServer = gate?.storeUrl;
   if (fromServer && /^(https:\/\/|itms-apps:\/\/|market:\/\/)/i.test(fromServer)) return fromServer;
   if (platform === 'android') {

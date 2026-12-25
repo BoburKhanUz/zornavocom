@@ -19,5 +19,14 @@ export default defineConfig({
     launchOptions: { args: ['--disable-dev-shm-usage'] },
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        deviceScaleFactor: 1,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+  ],
 });

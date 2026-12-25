@@ -17,7 +17,13 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { CurrentUser } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { NotificationsService } from './notifications.service';
@@ -31,7 +37,10 @@ export class NotificationsController {
   @Get('notifications')
   @ApiZodQuery(notificationListQuerySchema)
   @ApiZodResponse(pagedNotificationsSchema)
-  list(@CurrentUser() user: AuthUser, @ZodQuery(notificationListQuerySchema) q: z.infer<typeof notificationListQuerySchema>) {
+  list(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(notificationListQuerySchema) q: z.infer<typeof notificationListQuerySchema>,
+  ) {
     return this.notifications.list(user.id, q);
   }
 
@@ -67,20 +76,30 @@ export class NotificationsController {
   @Put('notification-preferences')
   @ApiZodBody(updateNotificationPreferencesSchema)
   @ApiZodResponse(notificationPreferencesSchema)
-  updatePrefs(@CurrentUser() user: AuthUser, @ZodBody(updateNotificationPreferencesSchema) body: { items: NotificationPreferenceItem[] }) {
+  updatePrefs(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(updateNotificationPreferencesSchema) body: { items: NotificationPreferenceItem[] },
+  ) {
     return this.notifications.updatePreferences(user.id, body.items);
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('push-tokens')
   @ApiZodBody(registerPushTokenSchema)
-  register(@CurrentUser() user: AuthUser, @ZodBody(registerPushTokenSchema) body: RegisterPushToken, @Req() req: FastifyRequest) {
+  register(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(registerPushTokenSchema) body: RegisterPushToken,
+    @Req() req: FastifyRequest,
+  ) {
     return this.notifications.registerPushToken(user.id, body, requestMeta(req).deviceInstallId);
   }
 
   @Post('push-tokens/unregister')
   @ApiZodBody(unregisterPushTokenSchema)
-  unregister(@CurrentUser() user: AuthUser, @ZodBody(unregisterPushTokenSchema) body: { token: string }) {
+  unregister(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(unregisterPushTokenSchema) body: { token: string },
+  ) {
     return this.notifications.unregisterPushToken(user.id, body.token);
   }
 }

@@ -38,8 +38,20 @@ export class SkipLimiterService {
   }
 
   async consume(userId: string, limit: number, now = Date.now()): Promise<SkipResult> {
-    const [ok, used, oldest] = (await this.redis.eval(CONSUME, 1, this.key(userId), now, WINDOW_MS, limit, `${now}:${randomUUID()}`)) as [number, number, number];
-    return { allowed: ok === 1, used, retryAfterSec: ok === 1 ? 0 : Math.max(1, Math.ceil((oldest + WINDOW_MS - now) / 1000)) };
+    const [ok, used, oldest] = (await this.redis.eval(
+      CONSUME,
+      1,
+      this.key(userId),
+      now,
+      WINDOW_MS,
+      limit,
+      `${now}:${randomUUID()}`,
+    )) as [number, number, number];
+    return {
+      allowed: ok === 1,
+      used,
+      retryAfterSec: ok === 1 ? 0 : Math.max(1, Math.ceil((oldest + WINDOW_MS - now) / 1000)),
+    };
   }
 
   async used(userId: string, now = Date.now()): Promise<number> {

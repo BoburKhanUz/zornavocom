@@ -1,5 +1,35 @@
 /** O'zbekiston mobil operatorlari kodlari (+998 XX). */
-export const UZ_OPERATOR_CODES = ['20', '33', '50', '55', '61', '62', '65', '66', '67', '69', '70', '71', '72', '73', '74', '75', '76', '77', '78', '79', '88', '90', '91', '93', '94', '95', '97', '98', '99'];
+export const UZ_OPERATOR_CODES = [
+  '20',
+  '33',
+  '50',
+  '55',
+  '61',
+  '62',
+  '65',
+  '66',
+  '67',
+  '69',
+  '70',
+  '71',
+  '72',
+  '73',
+  '74',
+  '75',
+  '76',
+  '77',
+  '78',
+  '79',
+  '88',
+  '90',
+  '91',
+  '93',
+  '94',
+  '95',
+  '97',
+  '98',
+  '99',
+];
 
 /** Kiritilgan matndan +998 dan keyingi 9 ta raqamni ajratadi (joylashtirilgan to'liq raqam ham qabul qilinadi). */
 export function extractLocalDigits(input: string): string {

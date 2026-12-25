@@ -24,7 +24,10 @@ export interface KeyProvider {
   getKey(): Promise<Uint8Array>;
 }
 
-export function createInstallKeyProvider(storage: KeyValueSecureStorage, random: RandomBytes): KeyProvider {
+export function createInstallKeyProvider(
+  storage: KeyValueSecureStorage,
+  random: RandomBytes,
+): KeyProvider {
   let cached: Promise<Uint8Array> | null = null;
   return {
     getKey() {
@@ -46,7 +49,12 @@ export function createInstallKeyProvider(storage: KeyValueSecureStorage, random:
   };
 }
 
-export function encryptBytes(key: Uint8Array, plaintext: Uint8Array, aad: string, random: RandomBytes): Uint8Array {
+export function encryptBytes(
+  key: Uint8Array,
+  plaintext: Uint8Array,
+  aad: string,
+  random: RandomBytes,
+): Uint8Array {
   const nonce = random(NONCE_LEN);
   const sealed = gcm(key, nonce, utf8(aad)).encrypt(plaintext);
   const out = new Uint8Array(1 + NONCE_LEN + sealed.length);

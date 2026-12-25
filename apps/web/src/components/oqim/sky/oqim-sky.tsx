@@ -31,12 +31,29 @@ const STATIC_T = 12;
  * "Kayfiyat osmoni": to'liq maydonli WebGL osmon. Hero ko'rinmasa yoki tab yashirin bo'lsa render to'xtaydi,
  * DPR cheklanadi, "harakatni kamaytirish" — bitta statik kadr. WebGL bo'lmasa — CSS gradient fallback.
  */
-export function OqimSky({ skyKey, cover, playing, paused = false, audio = true, onFrame, className, quality = 0.5 }: SkyProps) {
+export function OqimSky({
+  skyKey,
+  cover,
+  playing,
+  paused = false,
+  audio = true,
+  onFrame,
+  className,
+  quality = 0.5,
+}: SkyProps) {
   const reduce = useReducedMotion() ?? false;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
-  const target = useRef({ palette: blendSkyPalette(skyKey, playing ? cover : null), mix: playing ? 1 : 0, dim: paused ? 1 : 0 });
-  target.current = { palette: blendSkyPalette(skyKey, playing || paused ? cover : null), mix: playing ? 1 : 0, dim: paused ? 1 : 0 };
+  const target = useRef({
+    palette: blendSkyPalette(skyKey, playing ? cover : null),
+    mix: playing ? 1 : 0,
+    dim: paused ? 1 : 0,
+  });
+  target.current = {
+    palette: blendSkyPalette(skyKey, playing || paused ? cover : null),
+    mix: playing ? 1 : 0,
+    dim: paused ? 1 : 0,
+  };
   const frameCb = useRef(onFrame);
   frameCb.current = onFrame;
   const redraw = useRef<(() => void) | null>(null);
@@ -49,7 +66,13 @@ export function OqimSky({ skyKey, cover, playing, paused = false, audio = true, 
       setFallback(true);
       return;
     }
-    const st = { palette: target.current.palette.map((c) => [...c] as unknown as Rgb), mix: target.current.mix, dim: target.current.dim, level: 0, bass: 0 };
+    const st = {
+      palette: target.current.palette.map((c) => [...c] as unknown as Rgb),
+      mix: target.current.mix,
+      dim: target.current.dim,
+      level: 0,
+      bass: 0,
+    };
     const spec = new Float32Array(SKY_BINS);
     const calm = new Float32Array(SKY_BINS);
     let bytes: Uint8Array<ArrayBuffer> | null = null;
@@ -62,7 +85,10 @@ export function OqimSky({ skyKey, cover, playing, paused = false, audio = true, 
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const k = dpr * quality;
-      r.resize(Math.max(2, Math.min(1600, Math.round(rect.width * k))), Math.max(2, Math.min(1000, Math.round(rect.height * k))));
+      r.resize(
+        Math.max(2, Math.min(1600, Math.round(rect.width * k))),
+        Math.max(2, Math.min(1000, Math.round(rect.height * k))),
+      );
     };
     const frame = (now: number, still = false) => {
       const t = still ? STATIC_T : (now - t0) / 1000;
@@ -71,14 +97,17 @@ export function OqimSky({ skyKey, cover, playing, paused = false, audio = true, 
       const tg = target.current;
       st.mix = approach(st.mix, tg.mix, dt);
       st.dim = approach(st.dim, tg.dim, dt);
-      st.palette = st.palette.map((c, i) => mixRgb(c, tg.palette[i]!, 1 - Math.exp(-dt / 0.28))) as unknown as typeof st.palette;
+      st.palette = st.palette.map((c, i) =>
+        mixRgb(c, tg.palette[i]!, 1 - Math.exp(-dt / 0.28)),
+      ) as unknown as typeof st.palette;
       // spektr: haqiqiy (analyser) → aks holda sintetik; tinch holatda sekin "nafas"
       syntheticSpectrum(t * 0.3, calm);
       let live = false;
       if (audio && tg.mix > 0) {
         const an = getAudioAnalyser();
         if (an) {
-          if (!bytes || bytes.length !== an.frequencyBinCount) bytes = new Uint8Array(an.frequencyBinCount);
+          if (!bytes || bytes.length !== an.frequencyBinCount)
+            bytes = new Uint8Array(an.frequencyBinCount);
           an.getByteFrequencyData(bytes);
           live = foldBytes(bytes, spec);
         }
@@ -90,7 +119,14 @@ export function OqimSky({ skyKey, cover, playing, paused = false, audio = true, 
       }
       st.level = levelOf(spec);
       st.bass = bassOf(spec);
-      r.render({ time: t, mix: st.mix, level: st.level, bass: st.bass, dim: st.dim, palette: st.palette as unknown as [Rgb, Rgb, Rgb] });
+      r.render({
+        time: t,
+        mix: st.mix,
+        level: st.level,
+        bass: st.bass,
+        dim: st.dim,
+        palette: st.palette as unknown as [Rgb, Rgb, Rgb],
+      });
       frameCb.current?.(spec, st.level);
     };
     const loop = (now: number) => {
@@ -152,7 +188,11 @@ export function OqimSky({ skyKey, cover, playing, paused = false, audio = true, 
 
   const p = oqimSky[skyKey];
   return (
-    <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)} data-sky={skyKey}>
+    <div
+      aria-hidden
+      className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
+      data-sky={skyKey}
+    >
       {fallback ? (
         <div
           className="absolute inset-0 transition-[background] duration-700"

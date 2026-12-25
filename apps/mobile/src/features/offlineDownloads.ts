@@ -1,5 +1,19 @@
-import type { AudioQuality, ClientDownloadLicense, ClientDownloadValidateResult } from '@zornavo/shared';
-import { adtsToM4a, concatBytes, decryptSegment, demuxTsToAdts, HlsError, parsePlaylist, pickVariant, segmentIv, type HlsPlaylist } from '@/lib/offline/hls';
+import type {
+  AudioQuality,
+  ClientDownloadLicense,
+  ClientDownloadValidateResult,
+} from '@zornavo/shared';
+import {
+  adtsToM4a,
+  concatBytes,
+  decryptSegment,
+  demuxTsToAdts,
+  HlsError,
+  parsePlaylist,
+  pickVariant,
+  segmentIv,
+  type HlsPlaylist,
+} from '@/lib/offline/hls';
 import type { OfflineStore } from '@/lib/offline/store';
 
 /**
@@ -52,7 +66,8 @@ export class DownloadError extends Error {
 }
 
 /** Yuklab olish holatlari (UI progress va testlar uchun). */
-export type DownloadPhase = 'licensing' | 'playlist' | 'key' | 'segments' | 'packaging' | 'saving' | 'done' | 'failed';
+export type DownloadPhase =
+  'licensing' | 'playlist' | 'key' | 'segments' | 'packaging' | 'saving' | 'done' | 'failed';
 export interface DownloadProgress {
   phase: DownloadPhase;
   /** `segments` bosqichida: yuklangan / jami. */
@@ -83,7 +98,11 @@ export function trustedKeyId(keyUri: string, allowed: readonly string[]): string
   return allowed.some((k) => k.toLowerCase() === id) ? id : null;
 }
 
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T, i: number) => Promise<R>,
+): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   const worker = async () => {
@@ -98,7 +117,8 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number
 
 export function createOfflineDownloads(deps: OfflineDownloadsDeps) {
   const now = deps.now ?? Date.now;
-  const fetchText = deps.fetchText ?? (async (url: string) => new TextDecoder().decode(await deps.fetchBytes(url)));
+  const fetchText =
+    deps.fetchText ?? (async (url: string) => new TextDecoder().decode(await deps.fetchBytes(url)));
   const fetchOr = async <T>(p: Promise<T>, code: DownloadErrorCode): Promise<T> => {
     try {
       return await p;
@@ -109,7 +129,11 @@ export function createOfflineDownloads(deps: OfflineDownloadsDeps) {
   };
 
   /** HLS → M4A baytlari. Kontent kaliti faqat xotirada. */
-  async function downloadHls(lic: ClientDownloadLicense, url: string, onProgress: (p: DownloadProgress) => void): Promise<Uint8Array> {
+  async function downloadHls(
+    lic: ClientDownloadLicense,
+    url: string,
+    onProgress: (p: DownloadProgress) => void,
+  ): Promise<Uint8Array> {
     if (!deps.fetchKey) throw new DownloadError('UNSUPPORTED_FORMAT');
     onProgress({ phase: 'playlist' });
     let playlist: HlsPlaylist;
@@ -118,21 +142,31 @@ export function createOfflineDownloads(deps: OfflineDownloadsDeps) {
       playlist = parsePlaylist(await fetchOr(fetchText(playlistUrl), 'FETCH_FAILED'), playlistUrl);
       if (playlist.kind === 'master') {
         playlistUrl = pickVariant(playlist);
-        playlist = parsePlaylist(await fetchOr(fetchText(playlistUrl), 'FETCH_FAILED'), playlistUrl);
+        playlist = parsePlaylist(
+          await fetchOr(fetchText(playlistUrl), 'FETCH_FAILED'),
+          playlistUrl,
+        );
       }
     } catch (e) {
       if (e instanceof DownloadError) throw e;
-      throw new DownloadError(e instanceof HlsError && e.code === 'UNSUPPORTED_ENCRYPTION' ? 'UNSUPPORTED_FORMAT' : 'PLAYLIST_INVALID');
+      throw new DownloadError(
+        e instanceof HlsError && e.code === 'UNSUPPORTED_ENCRYPTION'
+          ? 'UNSUPPORTED_FORMAT'
+          : 'PLAYLIST_INVALID',
+      );
     }
     if (playlist.kind !== 'media' || !playlist.endList) throw new DownloadError('PLAYLIST_INVALID');
     const segments = playlist.segments;
 
     // Kalitlar: litsenziya hali amal qilayotgan bo'lsagina (muddati o'tgan/bekor qilingan — kalit so'ralmaydi).
-    const keyUris = [...new Set(segments.map((s) => s.key?.uri).filter((u): u is string => Boolean(u)))];
+    const keyUris = [
+      ...new Set(segments.map((s) => s.key?.uri).filter((u): u is string => Boolean(u))),
+    ];
     const keys = new Map<string, Uint8Array>();
     if (keyUris.length) {
       onProgress({ phase: 'key' });
-      if (Date.parse(lic.licenseExpiresAt) <= now() || lic.status !== 'active') throw new DownloadError('LICENSE_EXPIRED');
+      if (Date.parse(lic.licenseExpiresAt) <= now() || lic.status !== 'active')
+        throw new DownloadError('LICENSE_EXPIRED');
       for (const uri of keyUris) {
         const keyId = trustedKeyId(uri, lic.keyIds);
         if (!keyId) throw new DownloadError('KEY_NOT_ALLOWED');
@@ -166,11 +200,16 @@ export function createOfflineDownloads(deps: OfflineDownloadsDeps) {
   }
 
   return {
-    async download(trackId: string, quality?: AudioQuality, onProgress: (p: DownloadProgress) => void = () => undefined) {
+    async download(
+      trackId: string,
+      quality?: AudioQuality,
+      onProgress: (p: DownloadProgress) => void = () => undefined,
+    ) {
       onProgress({ phase: 'licensing' });
       const lic = await deps.api.request(trackId, quality);
       try {
-        if (lic.status !== 'active' && lic.status !== 'pending') throw new DownloadError('NOT_ACTIVE');
+        if (lic.status !== 'active' && lic.status !== 'pending')
+          throw new DownloadError('NOT_ACTIVE');
         if (!lic.url) throw new DownloadError('NO_URL');
         let bytes: Uint8Array;
         if (isHls(lic.url)) {
@@ -181,7 +220,10 @@ export function createOfflineDownloads(deps: OfflineDownloadsDeps) {
           onProgress({ phase: 'segments', done: 1, total: 1 });
         }
         onProgress({ phase: 'saving' });
-        const entry = await deps.store.save(trackId, bytes, { id: lic.id, expiresAt: Date.parse(lic.licenseExpiresAt) });
+        const entry = await deps.store.save(trackId, bytes, {
+          id: lic.id,
+          expiresAt: Date.parse(lic.licenseExpiresAt),
+        });
         onProgress({ phase: 'done' });
         return entry;
       } catch (e) {
@@ -199,7 +241,9 @@ export function createOfflineDownloads(deps: OfflineDownloadsDeps) {
         .map((trackId) => ({ trackId, licenseId: deps.store.entry(trackId)?.licenseId }));
       const renewed: string[] = [];
       const removed: string[] = [];
-      const withLicense = entries.filter((e): e is { trackId: string; licenseId: string } => Boolean(e.licenseId));
+      const withLicense = entries.filter((e): e is { trackId: string; licenseId: string } =>
+        Boolean(e.licenseId),
+      );
       for (const e of entries) {
         if (!e.licenseId) {
           deps.store.remove(e.trackId);

@@ -1,4 +1,10 @@
-import { FREE_FOR_ALL_FEATURES, PLAN_COMPARISON_ROWS, PREMIUM_UPSELL_BENEFITS, PREMIUM_UPSELL_REASONS, type PlanCell } from '@zornavo/shared';
+import {
+  FREE_FOR_ALL_FEATURES,
+  PLAN_COMPARISON_ROWS,
+  PREMIUM_UPSELL_BENEFITS,
+  PREMIUM_UPSELL_REASONS,
+  type PlanCell,
+} from '@zornavo/shared';
 import { describe, expect, it } from 'vitest';
 import en from '@/messages/en.json';
 import ru from '@/messages/ru.json';
@@ -6,7 +12,18 @@ import uzCyrl from '@/messages/uz-Cyrl.json';
 import uzLatn from '@/messages/uz-Latn.json';
 import { useFreeTier } from '@/stores/free-tier';
 
-const CELL_KINDS: PlanCell['kind'][] = ['yes', 'no', 'unlimited', 'perHour', 'kbps', 'lossless', 'shuffleOnly', 'basic', 'withAds', 'noAds'];
+const CELL_KINDS: PlanCell['kind'][] = [
+  'yes',
+  'no',
+  'unlimited',
+  'perHour',
+  'kbps',
+  'lossless',
+  'shuffleOnly',
+  'basic',
+  'withAds',
+  'noAds',
+];
 
 describe('bepul tarif: tarjimalar', () => {
   it.each([

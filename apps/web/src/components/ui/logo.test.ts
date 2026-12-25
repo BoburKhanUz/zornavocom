@@ -5,7 +5,7 @@ import { brand } from '@zornavo/brand';
 import { Logo, Wordmark } from './logo';
 
 describe('Wordmark', () => {
-  it("odatda role=img + brand.name, ʻ oltin", () => {
+  it('odatda role=img + brand.name, ʻ oltin', () => {
     const html = renderToStaticMarkup(createElement(Wordmark, { height: 14 }));
     expect(html).toContain('role="img"');
     expect(html).toContain(`aria-label="${brand.name}"`);

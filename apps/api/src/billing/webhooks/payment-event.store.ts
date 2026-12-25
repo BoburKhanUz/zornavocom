@@ -5,14 +5,16 @@ import { isIP } from 'node:net';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toJson } from '../core/payment-meta';
 
-const SENSITIVE_KEYS = /^(token|card_token|cardToken|card_number|cardNumber|number|expire|expire_date|password|secret)$/i;
+const SENSITIVE_KEYS =
+  /^(token|card_token|cardToken|card_number|cardNumber|number|expire|expire_date|password|secret)$/i;
 
 /** Xom payload'dan karta/token kabi maydonlarni olib tashlaydi (summa va identifikatorlar qoladi). */
 export function scrubPayload(v: unknown, depth = 0): unknown {
   if (depth > 8 || v === null || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map((x) => scrubPayload(x, depth + 1));
   const out: Record<string, unknown> = {};
-  for (const [k, val] of Object.entries(v as Record<string, unknown>)) out[k] = SENSITIVE_KEYS.test(k) ? '[redacted]' : scrubPayload(val, depth + 1);
+  for (const [k, val] of Object.entries(v as Record<string, unknown>))
+    out[k] = SENSITIVE_KEYS.test(k) ? '[redacted]' : scrubPayload(val, depth + 1);
   return out;
 }
 
@@ -34,8 +36,12 @@ export class PaymentEventStore {
     ip: string | null;
     signatureValid: boolean;
   }): Promise<{ id: string; duplicate: boolean }> {
-    const externalEventId = createHash('sha256').update(`${input.eventType}\n${input.raw}`).digest('hex');
-    const existing = await this.prisma.paymentEvent.findUnique({ where: { provider_externalEventId: { provider: input.provider, externalEventId } } });
+    const externalEventId = createHash('sha256')
+      .update(`${input.eventType}\n${input.raw}`)
+      .digest('hex');
+    const existing = await this.prisma.paymentEvent.findUnique({
+      where: { provider_externalEventId: { provider: input.provider, externalEventId } },
+    });
     if (existing) return { id: existing.id, duplicate: true };
     try {
       const row = await this.prisma.paymentEvent.create({
@@ -51,15 +57,27 @@ export class PaymentEventStore {
       return { id: row.id, duplicate: false };
     } catch {
       // Parallel takror: unikal kalit to'qnashdi.
-      const again = await this.prisma.paymentEvent.findUnique({ where: { provider_externalEventId: { provider: input.provider, externalEventId } } });
+      const again = await this.prisma.paymentEvent.findUnique({
+        where: { provider_externalEventId: { provider: input.provider, externalEventId } },
+      });
       if (again) return { id: again.id, duplicate: true };
       throw new Error('payment_event yozilmadi');
     }
   }
 
-  async finish(id: string, result: { paymentId?: string | null; error?: string | null }): Promise<void> {
+  async finish(
+    id: string,
+    result: { paymentId?: string | null; error?: string | null },
+  ): Promise<void> {
     await this.prisma.paymentEvent
-      .update({ where: { id }, data: { paymentId: result.paymentId ?? undefined, error: result.error ?? null, processedAt: new Date() } })
+      .update({
+        where: { id },
+        data: {
+          paymentId: result.paymentId ?? undefined,
+          error: result.error ?? null,
+          processedAt: new Date(),
+        },
+      })
       .catch((err) => this.logger.warn({ err, id }, 'payment_event yangilanmadi'));
   }
 }

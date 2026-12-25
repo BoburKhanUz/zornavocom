@@ -15,7 +15,16 @@ import type { ClientPublicSettings } from './listener-parity';
 // =====================================================================
 
 /** Jadval qatorlari (tartib — ko'rsatish tartibi). i18n: `premium.compare.rows.<row>`. */
-export const PLAN_COMPARISON_ROWS = ['ads', 'pickTrack', 'skips', 'quality', 'offline', 'repeatOne', 'oqimTuning', 'earlyAccess'] as const;
+export const PLAN_COMPARISON_ROWS = [
+  'ads',
+  'pickTrack',
+  'skips',
+  'quality',
+  'offline',
+  'repeatOne',
+  'oqimTuning',
+  'earlyAccess',
+] as const;
 export type PlanComparisonRow = (typeof PLAN_COMPARISON_ROWS)[number];
 
 /** Katak qiymati. i18n: `premium.compare.cell.<kind>` (`count`/`kbps` parametrlari bilan). */
@@ -39,7 +48,13 @@ export interface PlanComparisonLine {
 
 type ComparisonSettings = Pick<
   ClientPublicSettings,
-  'ads_enabled' | 'free_skip_limit_per_hour' | 'free_shuffle_only' | 'free_max_quality' | 'premium_max_quality' | 'offline_requires_premium' | 'oqim_access'
+  | 'ads_enabled'
+  | 'free_skip_limit_per_hour'
+  | 'free_shuffle_only'
+  | 'free_max_quality'
+  | 'premium_max_quality'
+  | 'offline_requires_premium'
+  | 'oqim_access'
 >;
 
 const qualityCell = (q: AudioQuality): PlanCell => {
@@ -56,19 +71,43 @@ export function buildPlanComparison(s: ComparisonSettings): PlanComparisonLine[]
   const no: PlanCell = { kind: 'no' };
   const skip = s.free_skip_limit_per_hour;
   return [
-    { row: 'ads', free: s.ads_enabled ? { kind: 'withAds' } : { kind: 'noAds' }, premium: { kind: 'noAds' } },
+    {
+      row: 'ads',
+      free: s.ads_enabled ? { kind: 'withAds' } : { kind: 'noAds' },
+      premium: { kind: 'noAds' },
+    },
     { row: 'pickTrack', free: s.free_shuffle_only ? { kind: 'shuffleOnly' } : yes, premium: yes },
-    { row: 'skips', free: skip > 0 ? { kind: 'perHour', count: skip } : { kind: 'unlimited' }, premium: { kind: 'unlimited' } },
-    { row: 'quality', free: qualityCell(s.free_max_quality), premium: qualityCell(s.premium_max_quality) },
+    {
+      row: 'skips',
+      free: skip > 0 ? { kind: 'perHour', count: skip } : { kind: 'unlimited' },
+      premium: { kind: 'unlimited' },
+    },
+    {
+      row: 'quality',
+      free: qualityCell(s.free_max_quality),
+      premium: qualityCell(s.premium_max_quality),
+    },
     { row: 'offline', free: s.offline_requires_premium ? no : yes, premium: yes },
     { row: 'repeatOne', free: s.free_shuffle_only ? no : yes, premium: yes },
-    { row: 'oqimTuning', free: s.oqim_access === 'all' ? yes : s.oqim_access === 'tuning_premium' ? { kind: 'basic' } : no, premium: yes },
+    {
+      row: 'oqimTuning',
+      free:
+        s.oqim_access === 'all' ? yes : s.oqim_access === 'tuning_premium' ? { kind: 'basic' } : no,
+      premium: yes,
+    },
     { row: 'earlyAccess', free: no, premium: yes },
   ];
 }
 
 /** Hamma uchun bepul imkoniyatlar (i18n: `premium.compare.freeForAll.<key>`). */
-export const FREE_FOR_ALL_FEATURES = ['lyrics', 'playlists', 'recommendations', 'radio', 'sleepTimer', 'wrapped'] as const;
+export const FREE_FOR_ALL_FEATURES = [
+  'lyrics',
+  'playlists',
+  'recommendations',
+  'radio',
+  'sleepTimer',
+  'wrapped',
+] as const;
 export type FreeForAllFeature = (typeof FREE_FOR_ALL_FEATURES)[number];
 
 // =====================================================================
@@ -76,11 +115,28 @@ export type FreeForAllFeature = (typeof FREE_FOR_ALL_FEATURES)[number];
 // =====================================================================
 
 /** Upsell oynasi sababi (i18n: `premium.upsell.reasons.<reason>.title|text`). */
-export const PREMIUM_UPSELL_REASONS = ['shuffle', 'repeat', 'skip', 'offline', 'quality', 'oqim', 'earlyAccess', 'generic'] as const;
+export const PREMIUM_UPSELL_REASONS = [
+  'shuffle',
+  'repeat',
+  'skip',
+  'offline',
+  'quality',
+  'oqim',
+  'earlyAccess',
+  'generic',
+] as const;
 export type PremiumUpsellReason = (typeof PREMIUM_UPSELL_REASONS)[number];
 
 /** Upsell oynasidagi afzalliklar ro'yxati (i18n: `premium.upsell.benefits.<key>`). */
-export const PREMIUM_UPSELL_BENEFITS = ['pickTrack', 'skips', 'adFree', 'quality', 'offline', 'oqim', 'earlyAccess'] as const;
+export const PREMIUM_UPSELL_BENEFITS = [
+  'pickTrack',
+  'skips',
+  'adFree',
+  'quality',
+  'offline',
+  'oqim',
+  'earlyAccess',
+] as const;
 export type PremiumUpsellBenefit = (typeof PREMIUM_UPSELL_BENEFITS)[number];
 
 // =====================================================================
@@ -95,7 +151,10 @@ export const isShuffleOnlyContext = (ctx: string | null | undefined): ctx is Shu
   (SHUFFLE_ONLY_CONTEXTS as readonly string[]).includes(ctx ?? '');
 
 /** Ijro manbasi (`PlaySource`) va kontekst id bo'yicha cheklanadigan to'plam turi: albom, pleylist, "Yoqqanlar" (`library` + `liked`). */
-export function shuffleContextOf(source: string | null | undefined, contextId: string | null | undefined): ShuffleOnlyContext | null {
+export function shuffleContextOf(
+  source: string | null | undefined,
+  contextId: string | null | undefined,
+): ShuffleOnlyContext | null {
   if (source === 'album') return 'album';
   if (source === 'playlist') return 'playlist';
   if (source === 'library' && contextId === 'liked') return 'liked';
@@ -117,19 +176,32 @@ export interface CollectionPlayIntent {
  * `random` — testlar uchun (standart `Math.random`).
  */
 export function collectionPlayIntent(
-  opts: { shuffleOnly: boolean; context: string | null | undefined; index: number; total: number; shuffle?: boolean },
+  opts: {
+    shuffleOnly: boolean;
+    context: string | null | undefined;
+    index: number;
+    total: number;
+    shuffle?: boolean;
+  },
   random: () => number = Math.random,
 ): CollectionPlayIntent {
   const total = Math.max(0, opts.total);
   const index = Math.min(Math.max(0, opts.index), Math.max(0, total - 1));
   if (opts.shuffleOnly && isShuffleOnlyContext(opts.context) && total > 0) {
-    return { startIndex: Math.min(total - 1, Math.floor(random() * total)), shuffle: true, restricted: true };
+    return {
+      startIndex: Math.min(total - 1, Math.floor(random() * total)),
+      shuffle: true,
+      restricted: true,
+    };
   }
   return { startIndex: index, shuffle: Boolean(opts.shuffle), restricted: false };
 }
 
 /** Takrorlash rejimlari aylanmasi: bepul tarifda (`shuffleOnly`) "bittasini takrorlash" o'tkazib yuboriladi. */
-export function nextRepeatMode(current: 'off' | 'all' | 'one', shuffleOnly: boolean): 'off' | 'all' | 'one' {
+export function nextRepeatMode(
+  current: 'off' | 'all' | 'one',
+  shuffleOnly: boolean,
+): 'off' | 'all' | 'one' {
   if (current === 'off') return 'all';
   if (current === 'all') return shuffleOnly ? 'off' : 'one';
   return 'off';

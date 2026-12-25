@@ -18,13 +18,20 @@ export const buttonVariants = cva(
         'danger-ghost': 'bg-transparent text-red-400 hover:bg-danger/10',
         link: 'h-auto px-0 text-accent underline-offset-4 hover:underline',
       },
-      size: { sm: 'h-8 px-3 text-xs', md: 'h-10 px-4', lg: 'h-12 px-6 text-base', icon: 'size-10 p-0', 'icon-sm': 'size-8 p-0' },
+      size: {
+        sm: 'h-8 px-3 text-xs',
+        md: 'h-10 px-4',
+        lg: 'h-12 px-6 text-base',
+        icon: 'size-10 p-0',
+        'icon-sm': 'size-8 p-0',
+      },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },
 );
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+export interface ButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
 }
@@ -33,32 +40,38 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Va
  * Faqat ikonkali tugma (`size="icon" | "icon-sm"`) uchun tooltip: `title` berilmagan bo'lsa `aria-label` dan olinadi —
  * sichqoncha bilan ishlovchilar ham tugma vazifasini ko'radi (ekran o'quvchi uchun `aria-label` o'zi yetarli).
  */
-export function iconButtonTitle(size: ButtonProps['size'], ariaLabel: unknown, title: unknown): string | undefined {
+export function iconButtonTitle(
+  size: ButtonProps['size'],
+  ariaLabel: unknown,
+  title: unknown,
+): string | undefined {
   if (typeof title === 'string') return title;
   if ((size === 'icon' || size === 'icon-sm') && typeof ariaLabel === 'string') return ariaLabel;
   return undefined;
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant, size, asChild, loading, disabled, children, title, ...props }, ref) => {
-  const Comp = asChild ? Slot : 'button';
-  return (
-    <Comp
-      ref={ref}
-      className={cn(buttonVariants({ variant, size }), className)}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      title={iconButtonTitle(size, props['aria-label'], title)}
-      {...props}
-    >
-      {asChild ? (
-        children
-      ) : (
-        <>
-          {loading && <Loader2 className="animate-spin" aria-hidden />}
-          {children}
-        </>
-      )}
-    </Comp>
-  );
-});
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild, loading, disabled, children, title, ...props }, ref) => {
+    const Comp = asChild ? Slot : 'button';
+    return (
+      <Comp
+        ref={ref}
+        className={cn(buttonVariants({ variant, size }), className)}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
+        title={iconButtonTitle(size, props['aria-label'], title)}
+        {...props}
+      >
+        {asChild ? (
+          children
+        ) : (
+          <>
+            {loading && <Loader2 className="animate-spin" aria-hidden />}
+            {children}
+          </>
+        )}
+      </Comp>
+    );
+  },
+);
 Button.displayName = 'Button';

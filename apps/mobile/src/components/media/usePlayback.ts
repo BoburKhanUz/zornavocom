@@ -30,7 +30,10 @@ export function useVideoPlayback(video: VideoSummary) {
       const playback = await api.videos.play(video.id);
       setState({ kind: 'ready', playback, adDone: !needsPreroll(playback) });
     } catch (e) {
-      setState({ kind: 'error', code: isApiError(e) && e.code === 'VIDEO_NOT_READY' ? 'notReady' : 'error' });
+      setState({
+        kind: 'error',
+        code: isApiError(e) && e.code === 'VIDEO_NOT_READY' ? 'notReady' : 'error',
+      });
     }
   };
   const fail = () => setState({ kind: 'error', code: 'error' });
@@ -38,4 +41,5 @@ export function useVideoPlayback(video: VideoSummary) {
   return { authed, state, start, fail, adFinished };
 }
 
-export const reportView = (id: string, sec: number) => void api.videos.reportView(id, sec).catch(() => undefined);
+export const reportView = (id: string, sec: number) =>
+  void api.videos.reportView(id, sec).catch(() => undefined);

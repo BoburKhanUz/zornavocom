@@ -42,7 +42,13 @@ export class TokenService {
   signAccess(p: Omit<AccessPayload, 'typ'>): string {
     return this.jwt.sign(
       { ...p, typ: 'access' },
-      { secret: this.config.get('JWT_ACCESS_SECRET'), expiresIn: this.accessTtl, issuer: ISSUER, audience: AUDIENCE, algorithm: 'HS256' },
+      {
+        secret: this.config.get('JWT_ACCESS_SECRET'),
+        expiresIn: this.accessTtl,
+        issuer: ISSUER,
+        audience: AUDIENCE,
+        algorithm: 'HS256',
+      },
     );
   }
 
@@ -55,7 +61,8 @@ export class TokenService {
 
   private accessVerifyKey(): KeyObject {
     const secret = this.config.get('JWT_ACCESS_SECRET');
-    if (this.verifyKey?.secret !== secret) this.verifyKey = { secret, key: createSecretKey(Buffer.from(secret)) };
+    if (this.verifyKey?.secret !== secret)
+      this.verifyKey = { secret, key: createSecretKey(Buffer.from(secret)) };
     return this.verifyKey.key;
   }
 
@@ -68,7 +75,9 @@ export class TokenService {
         audience: AUDIENCE,
         algorithms: ['HS256'],
       });
-      return p.typ === 'access' && typeof p.sub === 'string' && typeof p.sid === 'string' ? p : null;
+      return p.typ === 'access' && typeof p.sub === 'string' && typeof p.sid === 'string'
+        ? p
+        : null;
     } catch {
       return null;
     }

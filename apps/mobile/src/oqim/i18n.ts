@@ -17,8 +17,12 @@ export type OqimT = (key: string, opts?: Record<string, unknown>) => string;
 export function useOqimT(): OqimT {
   const { i18n: inst } = useTranslation();
   const lng = inst.language;
-  return useCallback<OqimT>((key, opts) => (inst.t as unknown as OqimT)(key, { ...opts, ns: OQIM_NS, lng }), [inst, lng]);
+  return useCallback<OqimT>(
+    (key, opts) => (inst.t as unknown as OqimT)(key, { ...opts, ns: OQIM_NS, lng }),
+    [inst, lng],
+  );
 }
 
 /** Komponentdan tashqarida (toast). */
-export const oqimT: OqimT = (key, opts) => (i18n.t as unknown as OqimT)(key, { ...opts, ns: OQIM_NS });
+export const oqimT: OqimT = (key, opts) =>
+  (i18n.t as unknown as OqimT)(key, { ...opts, ns: OQIM_NS });

@@ -11,7 +11,10 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { visibleNotificationTypes } from '@/features/notifications/preferenceTypes';
-import { useNotificationPreferences, useUpdateNotificationPreference } from '@/features/notifications/queries';
+import {
+  useNotificationPreferences,
+  useUpdateNotificationPreference,
+} from '@/features/notifications/queries';
 import { useAuth } from '@/stores/auth';
 import { colors, radius } from '@/theme';
 
@@ -26,14 +29,32 @@ export default function NotificationSettingsScreen() {
   const roles = useAuth((s) => s.user?.roles);
   const prefs = useNotificationPreferences();
   const update = useUpdateNotificationPreference();
-  const enabled = (type: NotificationType, channel: Channel) => prefs.data?.find((p) => p.type === type && p.channel === channel)?.enabled ?? type !== 'marketing';
+  const enabled = (type: NotificationType, channel: Channel) =>
+    prefs.data?.find((p) => p.type === type && p.channel === channel)?.enabled ??
+    type !== 'marketing';
 
-  const header = <ScreenHeader title={t('inbox.prefs_title')} right={<IconButton icon="close" label={t('common.close')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/notifications'))} />} />;
+  const header = (
+    <ScreenHeader
+      title={t('inbox.prefs_title')}
+      right={
+        <IconButton
+          icon="close"
+          label={t('common.close')}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/notifications'))}
+        />
+      }
+    />
+  );
   if (!authed) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         {header}
-        <EmptyState icon="notifications-outline" title={t('inbox.loginTitle')} actionLabel={t('profile.loginCta')} onAction={() => router.push('/login')} />
+        <EmptyState
+          icon="notifications-outline"
+          title={t('inbox.loginTitle')}
+          actionLabel={t('profile.loginCta')}
+          onAction={() => router.push('/login')}
+        />
       </View>
     );
   }
@@ -50,7 +71,10 @@ export default function NotificationSettingsScreen() {
           trackColor={{ true: colors.accent, false: '#3f3f46' }}
           thumbColor={colors.text}
           {...({ activeThumbColor: colors.text } as object)}
-          accessibilityLabel={t('inbox.prefs_toggle', { type: label, channel: t(`inbox.prefs_${channel}`) })}
+          accessibilityLabel={t('inbox.prefs_toggle', {
+            type: label,
+            channel: t(`inbox.prefs_${channel}`),
+          })}
         />
       )}
     </View>
@@ -98,7 +122,9 @@ export default function NotificationSettingsScreen() {
                   {t('inbox.prefs_systemLocked')}
                 </Text>
               </View>
-              {USER_NOTIFICATION_CHANNELS.map((c) => toggle('system', c, t('inbox.prefs_systemTitle'), true))}
+              {USER_NOTIFICATION_CHANNELS.map((c) =>
+                toggle('system', c, t('inbox.prefs_systemTitle'), true),
+              )}
             </View>
           </View>
         )}
@@ -110,8 +136,23 @@ export default function NotificationSettingsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   hint: { paddingHorizontal: 20, marginBottom: 12 },
-  group: { marginHorizontal: 16, borderRadius: radius.lg, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  group: {
+    marginHorizontal: 16,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   headRow: { minHeight: 40 },
   lockedRow: { paddingVertical: 10, backgroundColor: colors.surfaceRaised, borderBottomWidth: 0 },
   lockedTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -20,7 +20,13 @@ import {
 } from '@zornavo/shared';
 import { z } from 'zod';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import type { AuthUser } from '../common/security/auth-user';
 import { CommentsService } from './comments.service';
@@ -43,7 +49,11 @@ export class SocialController {
   @Get('tracks/:id/comments')
   @ApiZodQuery(listQuerySchema)
   @ApiZodResponse(pagedCommentsSchema)
-  trackComments(@Param('id', uuid) id: string, @ZodQuery(listQuerySchema) q: ListQuery, @CurrentUser() user?: AuthUser) {
+  trackComments(
+    @Param('id', uuid) id: string,
+    @ZodQuery(listQuerySchema) q: ListQuery,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.comments.listForTrack(id, user?.id, q);
   }
 
@@ -51,7 +61,11 @@ export class SocialController {
   @Get('comments/:id/replies')
   @ApiZodQuery(listQuerySchema)
   @ApiZodResponse(pagedCommentsSchema)
-  replies(@Param('id', uuid) id: string, @ZodQuery(listQuerySchema) q: ListQuery, @CurrentUser() user?: AuthUser) {
+  replies(
+    @Param('id', uuid) id: string,
+    @ZodQuery(listQuerySchema) q: ListQuery,
+    @CurrentUser() user?: AuthUser,
+  ) {
     return this.comments.replies(id, user?.id, q);
   }
 
@@ -60,7 +74,11 @@ export class SocialController {
   @Post('tracks/:id/comments')
   @ApiZodBody(createCommentSchema)
   @ApiZodResponse(commentSchema)
-  create(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(createCommentSchema) body: CreateComment) {
+  create(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(createCommentSchema) body: CreateComment,
+  ) {
     return this.comments.create(user, id, body);
   }
 
@@ -84,7 +102,11 @@ export class SocialController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('comments/:id/report')
   @ApiZodBody(reportSchema)
-  report(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string, @ZodBody(reportSchema) body: ReportInput) {
+  report(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @ZodBody(reportSchema) body: ReportInput,
+  ) {
     return this.comments.report(user.id, id, body);
   }
 
@@ -94,7 +116,10 @@ export class SocialController {
   @Throttle({ default: { limit: 300, ttl: 60_000 } })
   @Get('share/:type/:id')
   @ApiZodResponse(shareMetaSchema)
-  meta(@Param('type', shareType) type: (typeof SHAREABLE_TYPES)[number], @Param('id', uuid) id: string) {
+  meta(
+    @Param('type', shareType) type: (typeof SHAREABLE_TYPES)[number],
+    @Param('id', uuid) id: string,
+  ) {
     return this.shares.meta(type, id);
   }
 

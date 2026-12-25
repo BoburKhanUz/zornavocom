@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Prisma, type ApprovalRequest, type IntegrationSecret, type IntegrationState } from '@prisma/client';
+import {
+  Prisma,
+  type ApprovalRequest,
+  type IntegrationSecret,
+  type IntegrationState,
+} from '@prisma/client';
 import {
   integrationDef,
   integrationFieldSchema,
@@ -52,7 +57,8 @@ interface ApprovalPayload {
   valuesEnc: string;
 }
 
-const approvalAad = (integration: string, requestedById: string) => `integration-approval:${integration}:${requestedById}`;
+const approvalAad = (integration: string, requestedById: string) =>
+  `integration-approval:${integration}:${requestedById}`;
 
 /**
  * Integratsiyalar seyfi: holat (sirlarsiz), yozish (to'g'ridan-to'g'ri yoki to'rt ko'z), tekshirish, tarix.
@@ -72,7 +78,8 @@ export class IntegrationVaultService {
   ) {}
 
   parseId(raw: string): IntegrationId {
-    if (!isIntegrationId(raw)) throw Errors.notFound('Integratsiya topilmadi', 'INTEGRATION_NOT_FOUND');
+    if (!isIntegrationId(raw))
+      throw Errors.notFound('Integratsiya topilmadi', 'INTEGRATION_NOT_FOUND');
     return raw;
   }
 
@@ -108,10 +115,21 @@ export class IntegrationVaultService {
       where: { entityType: 'integration', entityId: id },
       orderBy: { createdAt: 'desc' },
       take: limit,
-      select: { id: true, action: true, actorUserId: true, createdAt: true, after: true, meta: true },
+      select: {
+        id: true,
+        action: true,
+        actorUserId: true,
+        createdAt: true,
+        after: true,
+        meta: true,
+      },
     });
     return rows.map((r) => {
-      const after = (r.after ?? {}) as { changedFields?: unknown; clearedFields?: unknown; code?: unknown };
+      const after = (r.after ?? {}) as {
+        changedFields?: unknown;
+        clearedFields?: unknown;
+        code?: unknown;
+      };
       const meta = (r.meta ?? {}) as { approvalRequestId?: unknown };
       return {
         id: r.id,
@@ -120,7 +138,8 @@ export class IntegrationVaultService {
         at: r.createdAt.toISOString(),
         changedFields: stringArray(after.changedFields),
         clearedFields: stringArray(after.clearedFields),
-        approvalRequestId: typeof meta.approvalRequestId === 'string' ? meta.approvalRequestId : null,
+        approvalRequestId:
+          typeof meta.approvalRequestId === 'string' ? meta.approvalRequestId : null,
         testCode: typeof after.code === 'string' ? after.code : null,
       };
     });
@@ -130,7 +149,11 @@ export class IntegrationVaultService {
 
   async update(id: IntegrationId, input: UpdateInput, actor: ActorContext): Promise<UpdateResult> {
     const def = integrationDef(id);
-    if (def.readOnly) throw Errors.forbidden('Bu integratsiya faqat server (env) orqali sozlanadi', 'INTEGRATION_READ_ONLY');
+    if (def.readOnly)
+      throw Errors.forbidden(
+        'Bu integratsiya faqat server (env) orqali sozlanadi',
+        'INTEGRATION_READ_ONLY',
+      );
     const { values, clear } = this.validate(id, input);
     await this.assertEndpointChangeSafe(id, values, clear);
     const changedFields = Object.keys(values).sort();
@@ -138,7 +161,11 @@ export class IntegrationVaultService {
 
     if (def.fourEyes) {
       const existing = await this.pendingApprovals(id);
-      if (existing.has(id)) throw Errors.conflict('INTEGRATION_APPROVAL_PENDING', 'Bu integratsiya uchun tasdiq kutilayotgan so\'rov bor');
+      if (existing.has(id))
+        throw Errors.conflict(
+          'INTEGRATION_APPROVAL_PENDING',
+          "Bu integratsiya uchun tasdiq kutilayotgan so'rov bor",
+        );
       const payload: ApprovalPayload = {
         integration: id,
         changedFields,
@@ -156,12 +183,24 @@ export class IntegrationVaultService {
           expiresAt: new Date(Date.now() + APPROVAL_TTL_MS),
         },
       });
-      await this.auditLog('integrations.update.requested', id, actor, { changedFields, clearedFields }, { approvalRequestId: row.id });
+      await this.auditLog(
+        'integrations.update.requested',
+        id,
+        actor,
+        { changedFields, clearedFields },
+        { approvalRequestId: row.id },
+      );
       return { approvalRequired: true, approvalRequest: approvalView(row) };
     }
 
     await this.write(id, values, clear, actor.userId);
-    await this.auditLog('integrations.update', id, actor, { changedFields, clearedFields }, input.reason ? { reason: input.reason } : undefined);
+    await this.auditLog(
+      'integrations.update',
+      id,
+      actor,
+      { changedFields, clearedFields },
+      input.reason ? { reason: input.reason } : undefined,
+    );
     return { applied: true, integration: await this.status(id) };
   }
 
@@ -169,14 +208,21 @@ export class IntegrationVaultService {
   async applyApproved(row: ApprovalRequest): Promise<void> {
     const payload = row.payload as unknown as Partial<ApprovalPayload>;
     const id = row.entityId ?? '';
-    if (!isIntegrationId(id) || payload.integration !== id || typeof payload.valuesEnc !== 'string') {
-      throw new Error('Integratsiya so\'rovi formati noto\'g\'ri');
+    if (
+      !isIntegrationId(id) ||
+      payload.integration !== id ||
+      typeof payload.valuesEnc !== 'string'
+    ) {
+      throw new Error("Integratsiya so'rovi formati noto'g'ri");
     }
     let values: Record<string, string>;
     try {
-      values = this.crypto.decryptJson<Record<string, string>>(payload.valuesEnc, approvalAad(id, row.requestedById));
+      values = this.crypto.decryptJson<Record<string, string>>(
+        payload.valuesEnc,
+        approvalAad(id, row.requestedById),
+      );
     } catch {
-      throw new Error('Integratsiya so\'rovi qiymatlari ochilmadi');
+      throw new Error("Integratsiya so'rovi qiymatlari ochilmadi");
     }
     // Registry o'zgargan bo'lishi mumkin — qayta tekshiramiz (xato matnida qiymat yo'q).
     const validated = this.validate(id, { values, clear: stringArray(payload.clearedFields) });
@@ -187,23 +233,47 @@ export class IntegrationVaultService {
       'integrations.update',
       id,
       { userId: approverId, ip: null, userAgent: null, requestId: null },
-      { changedFields: Object.keys(validated.values).sort(), clearedFields: [...validated.clear].sort() },
+      {
+        changedFields: Object.keys(validated.values).sort(),
+        clearedFields: [...validated.clear].sort(),
+      },
       { approvalRequestId: row.id, requestedBy: row.requestedById },
     );
   }
 
   async runTest(id: IntegrationId, actor: ActorContext): Promise<IntegrationTestResult> {
     const def = integrationDef(id);
-    if (def.readOnly) throw Errors.forbidden('Bu integratsiya faqat server (env) orqali sozlanadi', 'INTEGRATION_READ_ONLY');
+    if (def.readOnly)
+      throw Errors.forbidden(
+        'Bu integratsiya faqat server (env) orqali sozlanadi',
+        'INTEGRATION_READ_ONLY',
+      );
     const cfg = await this.config.get(id);
     const r = await this.tester.test(id, cfg);
     const at = new Date();
     if (r.code !== 'NOT_SUPPORTED') {
-      const data = { lastTestAt: at, lastTestOk: r.ok, lastTestCode: r.code, lastTestDetail: r.detail, lastTestLatencyMs: r.latencyMs, lastTestById: actor.userId };
-      await this.prisma.integrationState.upsert({ where: { integration: id }, create: { integration: id, ...data }, update: data });
+      const data = {
+        lastTestAt: at,
+        lastTestOk: r.ok,
+        lastTestCode: r.code,
+        lastTestDetail: r.detail,
+        lastTestLatencyMs: r.latencyMs,
+        lastTestById: actor.userId,
+      };
+      await this.prisma.integrationState.upsert({
+        where: { integration: id },
+        create: { integration: id, ...data },
+        update: data,
+      });
     }
     await this.auditLog('integrations.test', id, actor, { code: r.code, ok: r.ok });
-    return { ok: r.ok, code: r.code, detail: r.detail, latencyMs: r.latencyMs, at: at.toISOString() };
+    return {
+      ok: r.ok,
+      code: r.code,
+      detail: r.detail,
+      latencyMs: r.latencyMs,
+      at: at.toISOString(),
+    };
   }
 
   /**
@@ -223,7 +293,10 @@ export class IntegrationVaultService {
         ) AS allowed`;
       if (allowed) return;
     }
-    throw Errors.forbidden('Bu IP manzildan integratsiyalarni boshqarish taqiqlangan', 'IP_NOT_ALLOWED');
+    throw Errors.forbidden(
+      'Bu IP manzildan integratsiyalarni boshqarish taqiqlangan',
+      'IP_NOT_ALLOWED',
+    );
   }
 
   // ---------------------------------------------------------------- ichki
@@ -241,7 +314,8 @@ export class IntegrationVaultService {
         continue;
       }
       const parsed = integrationFieldSchema(f).safeParse(raw);
-      if (!parsed.success) issues.push({ field: key, code: parsed.error.issues[0]?.code ?? 'invalid' });
+      if (!parsed.success)
+        issues.push({ field: key, code: parsed.error.issues[0]?.code ?? 'invalid' });
       else values[key] = parsed.data;
     }
     const clear = [...new Set(input.clear)];
@@ -249,7 +323,12 @@ export class IntegrationVaultService {
       if (!known.has(key)) issues.push({ field: key.slice(0, 64), code: 'unknown_field' });
       else if (key in values) issues.push({ field: key, code: 'set_and_clear' });
     }
-    if (issues.length) throw Errors.badRequest('INVALID_INTEGRATION_VALUE', 'Integratsiya qiymatlari noto\'g\'ri', issues);
+    if (issues.length)
+      throw Errors.badRequest(
+        'INVALID_INTEGRATION_VALUE',
+        "Integratsiya qiymatlari noto'g'ri",
+        issues,
+      );
     return { values, clear };
   }
 
@@ -258,42 +337,83 @@ export class IntegrationVaultService {
    * 1) URL faqat `https://`, IP literal, localhost va ichki nomlar (`.local`, `.internal`, bitta yorliqli) taqiqlangan (SSRF);
    * 2) shu integratsiyaning sozlangan (DB yoki env) barcha sirlari o'sha so'rovda qayta kiritilishi yoki tozalanishi shart.
    */
-  private async assertEndpointChangeSafe(id: IntegrationId, values: Record<string, string>, clear: string[]): Promise<void> {
+  private async assertEndpointChangeSafe(
+    id: IntegrationId,
+    values: Record<string, string>,
+    clear: string[],
+  ): Promise<void> {
     const def = integrationDef(id);
-    const endpointFields = def.fields.filter((f) => f.kind === 'public' && (f.format === 'url' || f.format === 'host') && f.key in values);
+    const endpointFields = def.fields.filter(
+      (f) => f.kind === 'public' && (f.format === 'url' || f.format === 'host') && f.key in values,
+    );
     if (!endpointFields.length) return;
     const issues: { field: string; code: string }[] = [];
     for (const f of endpointFields) {
       const host = f.format === 'url' ? safeUrlHost(values[f.key]) : values[f.key].toLowerCase();
-      if (!host || isForbiddenHost(host)) issues.push({ field: f.key, code: f.format === 'url' ? 'https_public_host_required' : 'public_host_required' });
+      if (!host || isForbiddenHost(host))
+        issues.push({
+          field: f.key,
+          code: f.format === 'url' ? 'https_public_host_required' : 'public_host_required',
+        });
     }
-    const rows = await this.prisma.integrationSecret.findMany({ where: { integration: id }, select: { field: true } });
+    const rows = await this.prisma.integrationSecret.findMany({
+      where: { integration: id },
+      select: { field: true },
+    });
     const stored = new Set(rows.map((r) => r.field));
     for (const f of def.fields) {
       if (f.kind !== 'secret' || f.key in values || clear.includes(f.key)) continue;
       const configured = stored.has(f.key) || resolveField(f, undefined, this.env).source === 'env';
       if (configured) issues.push({ field: f.key, code: 'secret_required_on_endpoint_change' });
     }
-    if (issues.length) throw Errors.badRequest('INVALID_INTEGRATION_VALUE', 'Manzil o\'zgarganda sirlarni qayta kiriting', issues);
+    if (issues.length)
+      throw Errors.badRequest(
+        'INVALID_INTEGRATION_VALUE',
+        "Manzil o'zgarganda sirlarni qayta kiriting",
+        issues,
+      );
   }
 
-  private async write(id: IntegrationId, values: Record<string, string>, clear: string[], actorUserId: string): Promise<void> {
+  private async write(
+    id: IntegrationId,
+    values: Record<string, string>,
+    clear: string[],
+    actorUserId: string,
+  ): Promise<void> {
     const def = integrationDef(id);
     await this.prisma.$transaction(async (tx) => {
       for (const [field, value] of Object.entries(values)) {
         const f = def.fields.find((x) => x.key === field)!;
-        const last4 = f.kind === 'secret' && f.showLast4 && value.length >= LAST4_MIN_LENGTH ? value.slice(-4) : null;
-        const data = { valueEnc: this.crypto.encrypt(value, vaultAad(id, field)), last4, updatedById: actorUserId };
-        await tx.integrationSecret.upsert({ where: { integration_field: { integration: id, field } }, create: { integration: id, field, ...data }, update: data });
+        const last4 =
+          f.kind === 'secret' && f.showLast4 && value.length >= LAST4_MIN_LENGTH
+            ? value.slice(-4)
+            : null;
+        const data = {
+          valueEnc: this.crypto.encrypt(value, vaultAad(id, field)),
+          last4,
+          updatedById: actorUserId,
+        };
+        await tx.integrationSecret.upsert({
+          where: { integration_field: { integration: id, field } },
+          create: { integration: id, field, ...data },
+          update: data,
+        });
       }
-      if (clear.length) await tx.integrationSecret.deleteMany({ where: { integration: id, field: { in: clear } } });
+      if (clear.length)
+        await tx.integrationSecret.deleteMany({ where: { integration: id, field: { in: clear } } });
       // Kalit o'zgardi — eski tekshiruv natijasi endi haqiqiy emas.
       await tx.integrationState.deleteMany({ where: { integration: id } });
     });
     await this.config.invalidate(id);
   }
 
-  private async auditLog(action: string, id: IntegrationId, actor: ActorContext, after: Record<string, unknown>, meta?: Record<string, unknown>) {
+  private async auditLog(
+    action: string,
+    id: IntegrationId,
+    actor: ActorContext,
+    after: Record<string, unknown>,
+    meta?: Record<string, unknown>,
+  ) {
     await this.audit.log({
       actorUserId: actor.userId,
       action,
@@ -309,13 +429,23 @@ export class IntegrationVaultService {
 
   private async pendingApprovals(id?: IntegrationId) {
     const rows = await this.prisma.approvalRequest.findMany({
-      where: { actionType: INTEGRATION_APPROVAL_ACTION, status: 'pending', expiresAt: { gt: new Date() }, ...(id ? { entityId: id } : {}) },
+      where: {
+        actionType: INTEGRATION_APPROVAL_ACTION,
+        status: 'pending',
+        expiresAt: { gt: new Date() },
+        ...(id ? { entityId: id } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       select: { id: true, entityId: true, createdAt: true, requestedById: true },
     });
     const map = new Map<string, { id: string; requestedAt: string; requestedBy: string }>();
     for (const r of rows) {
-      if (r.entityId && !map.has(r.entityId)) map.set(r.entityId, { id: r.id, requestedAt: r.createdAt.toISOString(), requestedBy: r.requestedById });
+      if (r.entityId && !map.has(r.entityId))
+        map.set(r.entityId, {
+          id: r.id,
+          requestedAt: r.createdAt.toISOString(),
+          requestedBy: r.requestedById,
+        });
     }
     return map;
   }
@@ -337,7 +467,10 @@ export class IntegrationVaultService {
           try {
             dbValue = this.crypto.decrypt(row.valueEnc, vaultAad(id, f.key));
           } catch {
-            this.logger.error({ integration: id, field: f.key }, 'Integratsiya qiymati deshifrlanmadi');
+            this.logger.error(
+              { integration: id, field: f.key },
+              'Integratsiya qiymati deshifrlanmadi',
+            );
           }
         } else dbValue = '\u0000';
       }
@@ -358,7 +491,10 @@ export class IntegrationVaultService {
       };
     });
     const sources = new Set(fields.filter((f) => f.configured).map((f) => f.source));
-    const latest = rows.reduce<IntegrationSecret | null>((acc, r) => (!acc || r.updatedAt > acc.updatedAt ? r : acc), null);
+    const latest = rows.reduce<IntegrationSecret | null>(
+      (acc, r) => (!acc || r.updatedAt > acc.updatedAt ? r : acc),
+      null,
+    );
     return {
       id,
       category: def.category,
@@ -366,7 +502,8 @@ export class IntegrationVaultService {
       fourEyes: def.fourEyes ?? false,
       test: def.test,
       configured: isComplete(def, effective),
-      source: sources.size === 0 ? 'none' : sources.size > 1 ? 'mixed' : sources.has('db') ? 'db' : 'env',
+      source:
+        sources.size === 0 ? 'none' : sources.size > 1 ? 'mixed' : sources.has('db') ? 'db' : 'env',
       fields,
       lastTest:
         state?.lastTestAt && state.lastTestCode

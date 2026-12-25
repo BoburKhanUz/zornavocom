@@ -19,7 +19,12 @@ export interface AudioFxCapabilities {
 }
 
 /** Preset (dB) → qurilma polosalari (millibel). Kotlin `EqMapping.levelsMb` bilan bir xil algoritm. */
-export function levelsForDevice(preset: EqPresetId, centersHz: readonly number[], minMb: number, maxMb: number): number[] {
+export function levelsForDevice(
+  preset: EqPresetId,
+  centersHz: readonly number[],
+  minMb: number,
+  maxMb: number,
+): number[] {
   const hz = EQ_BANDS_HZ;
   const db = EQ_PRESET_GAINS[preset];
   return centersHz.map((c) => {
@@ -57,7 +62,8 @@ export function createAudioFx(deps: AudioFxDeps) {
   const capabilities = (): AudioFxCapabilities => {
     const crossfade = deps.nativeEngine;
     if (deps.platform === 'ios') return { eq: false, eqReason: 'platform', crossfade };
-    if (deps.platform !== 'android' || !deps.native) return { eq: false, eqReason: 'no_module', crossfade };
+    if (deps.platform !== 'android' || !deps.native)
+      return { eq: false, eqReason: 'no_module', crossfade };
     if (unsupported) return { eq: false, eqReason: 'unsupported', crossfade };
     return session > 0 ? { eq: true, crossfade } : { eq: false, eqReason: 'no_session', crossfade };
   };
@@ -78,7 +84,11 @@ export function createAudioFx(deps: AudioFxDeps) {
         native.setEqualizer(session, false, []);
       } else {
         const info = native.getEqualizerInfo(session);
-        native.setEqualizer(session, true, levelsForDevice(wanted, info.centersHz, info.minLevelMb, info.maxLevelMb));
+        native.setEqualizer(
+          session,
+          true,
+          levelsForDevice(wanted, info.centersHz, info.minLevelMb, info.maxLevelMb),
+        );
       }
       applied = { session, preset: wanted };
     } catch (e) {

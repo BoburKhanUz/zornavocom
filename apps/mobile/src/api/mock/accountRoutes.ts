@@ -19,8 +19,14 @@ interface Ctx {
 }
 
 const json = (status: number, body: unknown): TransportResponse => ({ status, body });
-const error = (statusCode: number, code: string, message: string) => json(statusCode, { statusCode, code, message });
-const shareToken = () => Array.from({ length: 22 }, () => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 56)]).join('');
+const error = (statusCode: number, code: string, message: string) =>
+  json(statusCode, { statusCode, code, message });
+const shareToken = () =>
+  Array.from(
+    { length: 22 },
+    () =>
+      'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 56)],
+  ).join('');
 
 /**
  * Mock server kengaytmasi: avatar, rasm yuklash va pleylist tahriri (`PATCH /playlists/:id`, muqova, maxfiy havola).
@@ -42,20 +48,41 @@ export function createAccountRoutes(ctx: Ctx) {
   /** `playlistSummary` ga qo'shiladigan maydonlar (mock'da pleylistni faqat egasi ko'radi). */
   const summaryExtra = (id: string) => {
     const m = metaOf(id);
-    return { description: m.description, visibility: m.visibility, isPublic: m.visibility === 'public', shareToken: m.shareToken, isOwner: true, ...(m.coverUrl ? { coverUrl: m.coverUrl } : {}) };
+    return {
+      description: m.description,
+      visibility: m.visibility,
+      isPublic: m.visibility === 'public',
+      shareToken: m.shareToken,
+      isOwner: true,
+      ...(m.coverUrl ? { coverUrl: m.coverUrl } : {}),
+    };
   };
 
-  function handle(route: string, id: string, req: TransportRequest, userId: string | null, body: Record<string, unknown>): TransportResponse | null {
+  function handle(
+    route: string,
+    id: string,
+    req: TransportRequest,
+    userId: string | null,
+    body: Record<string, unknown>,
+  ): TransportResponse | null {
     switch (route) {
       case 'POST /media/uploads': {
         if (!userId) return error(401, 'TOKEN_EXPIRED', 'Unauthorized');
         const usage = String(body.usage ?? '');
-        if (!['avatar', 'playlist_cover'].includes(usage)) return error(400, 'VALIDATION_ERROR', 'usage');
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(String(body.contentType))) return error(400, 'UNSUPPORTED_CONTENT_TYPE', 'type');
+        if (!['avatar', 'playlist_cover'].includes(usage))
+          return error(400, 'VALIDATION_ERROR', 'usage');
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(String(body.contentType)))
+          return error(400, 'UNSUPPORTED_CONTENT_TYPE', 'type');
         if (Number(body.sizeBytes) > 10 * 1024 * 1024) return error(400, 'FILE_TOO_LARGE', 'size');
         const assetId = `00000000-0000-4000-a000-${String(++seq).padStart(12, '0')}`;
         uploads.set(assetId, { userId, uri: null, usage });
-        return json(201, { assetId, uploadUrl: `mock://upload/${assetId}`, method: 'PUT', headers: {}, expiresAt: new Date(ctx.now() + 600_000).toISOString() });
+        return json(201, {
+          assetId,
+          uploadUrl: `mock://upload/${assetId}`,
+          method: 'PUT',
+          headers: {},
+          expiresAt: new Date(ctx.now() + 600_000).toISOString(),
+        });
       }
       case 'POST /media/uploads/:id/complete': {
         const u = uploads.get(id);
@@ -69,7 +96,8 @@ export function createAccountRoutes(ctx: Ctx) {
         let avatarUrl: string | null = null;
         if (route === 'PUT /me/avatar') {
           const u = uploads.get(String(body.assetId));
-          if (!u || u.userId !== userId || u.usage !== 'avatar') return error(400, 'INVALID_AVATAR_ASSET', 'Asset');
+          if (!u || u.userId !== userId || u.usage !== 'avatar')
+            return error(400, 'INVALID_AVATAR_ASSET', 'Asset');
           avatarUrl = u.uri;
         }
         const next = { ...ctx.users.get(userId)!, avatarUrl };
@@ -90,11 +118,21 @@ export function createAccountRoutes(ctx: Ctx) {
             if (!title) return error(400, 'VALIDATION_ERROR', 'title');
             p.title = title.slice(0, 200);
           }
-          if (body.description !== undefined) m.description = typeof body.description === 'string' && body.description.trim() ? body.description.trim().slice(0, 1000) : null;
-          if (body.visibility === 'public' || body.visibility === 'unlisted' || body.visibility === 'private') m.visibility = body.visibility;
+          if (body.description !== undefined)
+            m.description =
+              typeof body.description === 'string' && body.description.trim()
+                ? body.description.trim().slice(0, 1000)
+                : null;
+          if (
+            body.visibility === 'public' ||
+            body.visibility === 'unlisted' ||
+            body.visibility === 'private'
+          )
+            m.visibility = body.visibility;
         } else if (route === 'PUT /playlists/:id/cover') {
           const u = uploads.get(String(body.assetId));
-          if (!u || u.userId !== userId || u.usage !== 'playlist_cover') return error(400, 'INVALID_COVER_ASSET', 'Asset');
+          if (!u || u.userId !== userId || u.usage !== 'playlist_cover')
+            return error(400, 'INVALID_COVER_ASSET', 'Asset');
           m.coverUrl = u.uri;
         } else if (route === 'DELETE /playlists/:id/cover') m.coverUrl = null;
         else m.shareToken = shareToken();

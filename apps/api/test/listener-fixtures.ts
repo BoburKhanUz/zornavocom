@@ -18,7 +18,10 @@ let seq = 0;
 const uniq = () => `${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /** Foydalanuvchi + sessiya + access token (bearer). `X-Device-Id` sarlavhasi bilan. */
-export async function makeUser(app: NestFastifyApplication, opts: { name?: string; roles?: Role[]; premium?: boolean; country?: string } = {}): Promise<TestUser> {
+export async function makeUser(
+  app: NestFastifyApplication,
+  opts: { name?: string; roles?: Role[]; premium?: boolean; country?: string } = {},
+): Promise<TestUser> {
   const prisma = app.get(PrismaService);
   const roles = opts.roles ?? ['listener'];
   const user = await prisma.user.create({
@@ -30,12 +33,46 @@ export async function makeUser(app: NestFastifyApplication, opts: { name?: strin
     },
   });
   const deviceId = `dev-${uniq()}-e2e`;
-  const { session } = await app.get(SessionService).create(user.id, { ip: '127.0.0.1', userAgent: 'Zornavo-e2e/1.0', requestId: 'e2e', deviceInstallId: deviceId }, 'bearer', { platform: 'android' });
-  const token = app.get(TokenService).signAccess({ sub: user.id, sid: session.id, roles, mfa: false, mfae: false, tv: user.tokenVersion });
-  return { id: user.id, token, deviceId, headers: { authorization: `Bearer ${token}`, 'x-device-id': deviceId, 'user-agent': 'Zornavo-e2e/1.0' } };
+  const { session } = await app
+    .get(SessionService)
+    .create(
+      user.id,
+      {
+        ip: '127.0.0.1',
+        userAgent: 'Zornavo-e2e/1.0',
+        requestId: 'e2e',
+        deviceInstallId: deviceId,
+      },
+      'bearer',
+      { platform: 'android' },
+    );
+  const token = app
+    .get(TokenService)
+    .signAccess({
+      sub: user.id,
+      sid: session.id,
+      roles,
+      mfa: false,
+      mfae: false,
+      tv: user.tokenVersion,
+    });
+  return {
+    id: user.id,
+    token,
+    deviceId,
+    headers: {
+      authorization: `Bearer ${token}`,
+      'x-device-id': deviceId,
+      'user-agent': 'Zornavo-e2e/1.0',
+    },
+  };
 }
 
-export async function setSetting(app: NestFastifyApplication, key: SettingKey, value: unknown): Promise<void> {
+export async function setSetting(
+  app: NestFastifyApplication,
+  key: SettingKey,
+  value: unknown,
+): Promise<void> {
   await app.get(SettingsService).set(key, value);
 }
 
@@ -68,20 +105,44 @@ export async function makeCatalog(app: NestFastifyApplication, n = 4): Promise<C
   });
   const trackIds: string[] = [];
   for (let i = 0; i < n + 1; i++) {
-    const id = await makeTrack(app, { artistId: artist.id, slug: `trk-${s}-${i}`, explicit: i === n });
+    const id = await makeTrack(app, {
+      artistId: artist.id,
+      slug: `trk-${s}-${i}`,
+      explicit: i === n,
+    });
     await prisma.releaseTrack.create({ data: { albumId: album.id, trackId: id, position: i + 1 } });
     trackIds.push(id);
   }
-  return { artistId: artist.id, artist2Id: artist2.id, albumId: album.id, trackIds: trackIds.slice(0, n), explicitTrackId: trackIds[n] };
+  return {
+    artistId: artist.id,
+    artist2Id: artist2.id,
+    albumId: album.id,
+    trackIds: trackIds.slice(0, n),
+    explicitTrackId: trackIds[n],
+  };
 }
 
 export async function makeTrack(
   app: NestFastifyApplication,
-  opts: { artistId: string; slug?: string; explicit?: boolean; durationMs?: number; releaseAt?: Date; earlyAccessAt?: Date; qualities?: AudioQuality[] },
+  opts: {
+    artistId: string;
+    slug?: string;
+    explicit?: boolean;
+    durationMs?: number;
+    releaseAt?: Date;
+    earlyAccessAt?: Date;
+    qualities?: AudioQuality[];
+  },
 ): Promise<string> {
   const prisma = app.get(PrismaService);
   const original = await prisma.mediaAsset.create({
-    data: { kind: 'audio_original', usage: 'track_audio', status: 'ready', bucket: 'orig', storageKey: `orig/${randomUUID()}.wav` },
+    data: {
+      kind: 'audio_original',
+      usage: 'track_audio',
+      status: 'ready',
+      bucket: 'orig',
+      storageKey: `orig/${randomUUID()}.wav`,
+    },
   });
   const track = await prisma.track.create({
     data: {
@@ -101,7 +162,15 @@ export async function makeTrack(
   });
   for (const q of opts.qualities ?? (['low', 'normal', 'high'] as AudioQuality[])) {
     await prisma.mediaAsset.create({
-      data: { kind: 'audio_stream', usage: 'track_audio', status: 'ready', bucket: 'media', storageKey: `hls/${track.id}/${q}/index.m3u8`, audioQuality: q, parentId: original.id },
+      data: {
+        kind: 'audio_stream',
+        usage: 'track_audio',
+        status: 'ready',
+        bucket: 'media',
+        storageKey: `hls/${track.id}/${q}/index.m3u8`,
+        audioQuality: q,
+        parentId: original.id,
+      },
     });
   }
   return track.id;

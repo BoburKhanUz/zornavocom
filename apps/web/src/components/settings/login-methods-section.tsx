@@ -31,7 +31,14 @@ import { Modal } from '@/components/ui/modal';
 import { Tabs } from '@/components/ui/tabs';
 import { api, isApiError } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
-import { PROVIDER_ORDER, canUnlink, missingProviders, stepUpMethods, type SocialProvider, type StepUpMethod } from '@/lib/auth/login-methods';
+import {
+  PROVIDER_ORDER,
+  canUnlink,
+  missingProviders,
+  stepUpMethods,
+  type SocialProvider,
+  type StepUpMethod,
+} from '@/lib/auth/login-methods';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 
@@ -54,7 +61,11 @@ function ProviderIcon({ provider }: { provider: AuthProvider }) {
     ) : (
       TelegramIcon
     );
-  return <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-fg-2">{icon}</span>;
+  return (
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-fg-2">
+      {icon}
+    </span>
+  );
 }
 
 // ------------------------------------------------------------------ Step-up
@@ -117,7 +128,13 @@ function StepUpDialog({
     }
   };
   const label = (m: StepUpMethod) =>
-    m === 'sms' ? t('stepUp.sms') : m === 'password' ? t('stepUp.password') : m === 'totp' ? t('stepUp.totp') : t('stepUp.social', { name: tp(m) });
+    m === 'sms'
+      ? t('stepUp.sms')
+      : m === 'password'
+        ? t('stepUp.password')
+        : m === 'totp'
+          ? t('stepUp.totp')
+          : t('stepUp.social', { name: tp(m) });
 
   let body: ReactNode;
   if (!method) body = <p className="text-sm text-fg-2">{t('stepUp.noMethods')}</p>;
@@ -125,8 +142,19 @@ function StepUpDialog({
     body = smsSent ? (
       <div className="space-y-3">
         <p className="text-sm text-fg-2">{t('stepUp.smsSent', { phone })}</p>
-        <OtpInput value={code} onChange={setCode} onComplete={(c) => void submit({ method: 'sms', code: c })} disabled={busy} invalid={Boolean(error)} />
-        <Button className="w-full" loading={busy} disabled={code.length < 6} onClick={() => void submit({ method: 'sms', code })}>
+        <OtpInput
+          value={code}
+          onChange={setCode}
+          onComplete={(c) => void submit({ method: 'sms', code: c })}
+          disabled={busy}
+          invalid={Boolean(error)}
+        />
+        <Button
+          className="w-full"
+          loading={busy}
+          disabled={code.length < 6}
+          onClick={() => void submit({ method: 'sms', code })}
+        >
           {t('stepUp.confirm')}
         </Button>
       </div>
@@ -148,7 +176,15 @@ function StepUpDialog({
         <label className="block text-sm font-medium text-fg-2" htmlFor={`${tabsId}-pw`}>
           {t('stepUp.password')}
         </label>
-        <input id={`${tabsId}-pw`} type="password" autoComplete="current-password" data-autofocus value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+        <input
+          id={`${tabsId}-pw`}
+          type="password"
+          autoComplete="current-password"
+          data-autofocus
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className={inputClass}
+        />
         <Button type="submit" className="w-full" loading={busy} disabled={!password}>
           {t('stepUp.confirm')}
         </Button>
@@ -158,8 +194,19 @@ function StepUpDialog({
     body = (
       <div className="space-y-3">
         <p className="text-sm text-fg-2">{t('stepUp.totpHint')}</p>
-        <OtpInput value={code} onChange={setCode} onComplete={(c) => void submit({ method: 'totp', code: c })} disabled={busy} invalid={Boolean(error)} />
-        <Button className="w-full" loading={busy} disabled={code.length < 6} onClick={() => void submit({ method: 'totp', code })}>
+        <OtpInput
+          value={code}
+          onChange={setCode}
+          onComplete={(c) => void submit({ method: 'totp', code: c })}
+          disabled={busy}
+          invalid={Boolean(error)}
+        />
+        <Button
+          className="w-full"
+          loading={busy}
+          disabled={code.length < 6}
+          onClick={() => void submit({ method: 'totp', code })}
+        >
           {t('stepUp.confirm')}
         </Button>
       </div>
@@ -169,17 +216,35 @@ function StepUpDialog({
       <div className="space-y-3">
         <p className="text-sm text-fg-2">{t('stepUp.socialHint', { name: tp(method) })}</p>
         {method === 'google' && (
-          <GoogleCredentialButton label={tp('google')} text="signin_with" busy={busy} onCredential={(idToken) => void submit({ method: 'google', idToken })} onError={(e) => setError(toMessage(e))} />
+          <GoogleCredentialButton
+            label={tp('google')}
+            text="signin_with"
+            busy={busy}
+            onCredential={(idToken) => void submit({ method: 'google', idToken })}
+            onError={(e) => setError(toMessage(e))}
+          />
         )}
         {method === 'apple' && (
           <AppleCredentialButton
             label={tp('apple')}
             busy={busy}
-            onCredential={(b: AppleLogin) => void submit({ method: 'apple', identityToken: b.identityToken, ...(b.nonce ? { nonce: b.nonce } : {}) })}
+            onCredential={(b: AppleLogin) =>
+              void submit({
+                method: 'apple',
+                identityToken: b.identityToken,
+                ...(b.nonce ? { nonce: b.nonce } : {}),
+              })
+            }
             onError={(e) => setError(toMessage(e))}
           />
         )}
-        {method === 'telegram' && <TelegramCredentialButton label={tp('telegram')} busy={busy} onCredential={(data: TelegramLogin) => void submit({ method: 'telegram', data })} />}
+        {method === 'telegram' && (
+          <TelegramCredentialButton
+            label={tp('telegram')}
+            busy={busy}
+            onCredential={(data: TelegramLogin) => void submit({ method: 'telegram', data })}
+          />
+        )}
       </div>
     );
 
@@ -199,7 +264,11 @@ function StepUpDialog({
             items={methods.map((m) => ({ value: m, label: label(m) }))}
           />
         )}
-        <div role={methods.length > 1 ? 'tabpanel' : undefined} id={method ? `${tabsId}-panel-${method}` : undefined} aria-labelledby={methods.length > 1 && method ? `${tabsId}-tab-${method}` : undefined}>
+        <div
+          role={methods.length > 1 ? 'tabpanel' : undefined}
+          id={method ? `${tabsId}-panel-${method}` : undefined}
+          aria-labelledby={methods.length > 1 && method ? `${tabsId}-tab-${method}` : undefined}
+        >
           {body}
         </div>
         {error && (
@@ -239,7 +308,14 @@ function useStepUp(identities: IdentityInfo[]) {
     else p?.reject(new StepUpCancelled());
   };
   const dialog = (
-    <StepUpDialog key={state.key} open={state.open} identities={identities} forceTotp={false} onDone={() => close(true)} onCancel={() => close(false)} />
+    <StepUpDialog
+      key={state.key}
+      open={state.open}
+      identities={identities}
+      forceTotp={false}
+      onDone={() => close(true)}
+      onCancel={() => close(false)}
+    />
   );
   return { guard, dialog, active: state.open };
 }
@@ -291,7 +367,16 @@ function LinkPhoneDialog({
     });
 
   return (
-    <Modal open={open} onClose={onClose} title={t('linkNamed', { name: t('provider.phone') })} description={step === 'phone' ? t('phoneHint') : t('codeSentTo', { phone: `+998 ${formatLocal(digits)}` })}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t('linkNamed', { name: t('provider.phone') })}
+      description={
+        step === 'phone'
+          ? t('phoneHint')
+          : t('codeSentTo', { phone: `+998 ${formatLocal(digits)}` })
+      }
+    >
       {step === 'phone' ? (
         <form
           className="mt-5 space-y-4"
@@ -334,13 +419,24 @@ function LinkPhoneDialog({
         </form>
       ) : (
         <div className="mt-5 space-y-4">
-          <OtpInput value={code} onChange={setCode} onComplete={(c) => void verify(c)} disabled={busy} invalid={Boolean(error)} />
+          <OtpInput
+            value={code}
+            onChange={setCode}
+            onComplete={(c) => void verify(c)}
+            disabled={busy}
+            invalid={Boolean(error)}
+          />
           {error && (
             <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
-          <Button className="w-full" loading={busy} disabled={code.length < 6} onClick={() => void verify(code)}>
+          <Button
+            className="w-full"
+            loading={busy}
+            disabled={code.length < 6}
+            onClick={() => void verify(code)}
+          >
             {t('verify')}
           </Button>
           <Button variant="ghost" size="sm" className="w-full" onClick={() => setStep('phone')}>
@@ -387,16 +483,36 @@ function LinkEmailDialog({
     }
   };
   return (
-    <Modal open={open} onClose={onClose} title={t('linkNamed', { name: t('provider.email') })} description={t('emailHint')}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t('linkNamed', { name: t('provider.email') })}
+      description={t('emailHint')}
+    >
       <form onSubmit={(e) => void submit(e)} className="mt-5 space-y-3" noValidate>
         <label htmlFor={ids.e} className="block text-sm font-medium text-fg-2">
           {tAuth('email')}
         </label>
-        <input id={ids.e} type="email" autoComplete="email" data-autofocus value={email} onChange={(e) => setEmail(e.target.value.trim())} className={inputClass} />
+        <input
+          id={ids.e}
+          type="email"
+          autoComplete="email"
+          data-autofocus
+          value={email}
+          onChange={(e) => setEmail(e.target.value.trim())}
+          className={inputClass}
+        />
         <label htmlFor={ids.p} className="block text-sm font-medium text-fg-2">
           {t('password')}
         </label>
-        <input id={ids.p} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+        <input
+          id={ids.p}
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className={inputClass}
+        />
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -435,10 +551,16 @@ function IdentityRow({
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 font-medium">
           <span>{name}</span>
-          {unverified && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">{t('unverified')}</span>}
+          {unverified && (
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+              {t('unverified')}
+            </span>
+          )}
         </p>
         {detail && <p className="break-words text-sm text-fg-2">{detail}</p>}
-        <p className="text-xs text-fg-3">{t('linkedOn', { date: formatDate(identity.createdAt, locale) })}</p>
+        <p className="text-xs text-fg-3">
+          {t('linkedOn', { date: formatDate(identity.createdAt, locale) })}
+        </p>
         {unverified && <p className="mt-1 text-xs text-amber-200/80">{t('unverifiedHint')}</p>}
         {!unlinkable && (
           <p id={hintId} className="mt-1 text-xs text-fg-3">
@@ -469,7 +591,11 @@ export function LoginMethodsSection() {
   const user = useAuth((s) => s.user);
   const qc = useQueryClient();
   const titleId = useId();
-  const query = useQuery({ queryKey: qk.identities, queryFn: () => api.auth.identities(), enabled: Boolean(user) });
+  const query = useQuery({
+    queryKey: qk.identities,
+    queryFn: () => api.auth.identities(),
+    enabled: Boolean(user),
+  });
   const list = query.data ?? [];
   const { guard, dialog, active: stepUpOpen } = useStepUp(list);
   const [open, setOpen] = useState<'phone' | 'email' | null>(null);
@@ -485,12 +611,14 @@ export function LoginMethodsSection() {
     apply(next);
     toast({ message: t('linked', { name: t(`provider.${provider}`) }) });
   };
-  const linkSocial = <C,>(provider: SocialProvider, fn: (c: C) => Promise<IdentityInfo[]>) => (c: C) => {
-    setBusy(provider);
-    guard(() => fn(c))
-      .then(linked(provider), fail)
-      .finally(() => setBusy(null));
-  };
+  const linkSocial =
+    <C,>(provider: SocialProvider, fn: (c: C) => Promise<IdentityInfo[]>) =>
+    (c: C) => {
+      setBusy(provider);
+      guard(() => fn(c))
+        .then(linked(provider), fail)
+        .finally(() => setBusy(null));
+    };
   const unlink = (identity: IdentityInfo) => {
     setConfirm(null);
     setBusy(identity.id);
@@ -505,7 +633,11 @@ export function LoginMethodsSection() {
   if (!user) return null;
   const missing = missingProviders(list, available);
   return (
-    <section aria-labelledby={titleId} className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6" data-testid="login-methods">
+    <section
+      aria-labelledby={titleId}
+      className="rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
+      data-testid="login-methods"
+    >
       <h2 id={titleId} className="mb-1 text-lg font-bold">
         {t('title')}
       </h2>
@@ -525,8 +657,13 @@ export function LoginMethodsSection() {
           {[...list]
             .sort((a, b) => PROVIDER_ORDER.indexOf(a.provider) - PROVIDER_ORDER.indexOf(b.provider))
             .map((i) => (
-              <IdentityRow key={i.id} identity={i} unlinkable={canUnlink(list, i.id)}
-                busy={busy === i.id} onUnlink={() => setConfirm(i)} />
+              <IdentityRow
+                key={i.id}
+                identity={i}
+                unlinkable={canUnlink(list, i.id)}
+                busy={busy === i.id}
+                onUnlink={() => setConfirm(i)}
+              />
             ))}
         </ul>
       )}
@@ -544,17 +681,51 @@ export function LoginMethodsSection() {
                   return (
                     <ProviderButton
                       key={p}
-                      icon={p === 'phone' ? <Smartphone className="size-5" aria-hidden /> : <Mail className="size-5" aria-hidden />}
+                      icon={
+                        p === 'phone' ? (
+                          <Smartphone className="size-5" aria-hidden />
+                        ) : (
+                          <Mail className="size-5" aria-hidden />
+                        )
+                      }
                       onClick={() => setOpen(p)}
                     >
                       {label}
                     </ProviderButton>
                   );
                 if (p === 'google')
-                  return <GoogleCredentialButton key={p} label={label} text="signin_with" busy={busy === 'google'} onCredential={linkSocial('google', (idToken: string) => api.auth.linkGoogle({ idToken }))} onError={fail} />;
+                  return (
+                    <GoogleCredentialButton
+                      key={p}
+                      label={label}
+                      text="signin_with"
+                      busy={busy === 'google'}
+                      onCredential={linkSocial('google', (idToken: string) =>
+                        api.auth.linkGoogle({ idToken }),
+                      )}
+                      onError={fail}
+                    />
+                  );
                 if (p === 'apple')
-                  return <AppleCredentialButton key={p} label={label} busy={busy === 'apple'} onCredential={linkSocial('apple', (b: AppleLogin) => api.auth.linkApple(b))} onError={fail} />;
-                return <TelegramCredentialButton key={p} label={label} busy={busy === 'telegram'} onCredential={linkSocial('telegram', (d: TelegramLogin) => api.auth.linkTelegram(d))} />;
+                  return (
+                    <AppleCredentialButton
+                      key={p}
+                      label={label}
+                      busy={busy === 'apple'}
+                      onCredential={linkSocial('apple', (b: AppleLogin) => api.auth.linkApple(b))}
+                      onError={fail}
+                    />
+                  );
+                return (
+                  <TelegramCredentialButton
+                    key={p}
+                    label={label}
+                    busy={busy === 'telegram'}
+                    onCredential={linkSocial('telegram', (d: TelegramLogin) =>
+                      api.auth.linkTelegram(d),
+                    )}
+                  />
+                );
               })}
             </div>
           )}
@@ -592,7 +763,10 @@ export function LoginMethodsSection() {
           <Button variant="ghost" onClick={() => setConfirm(null)} data-autofocus>
             {t('cancel')}
           </Button>
-          <Button className="bg-danger-strong text-white shadow-none hover:brightness-95" onClick={() => confirm && unlink(confirm)}>
+          <Button
+            className="bg-danger-strong text-white shadow-none hover:brightness-95"
+            onClick={() => confirm && unlink(confirm)}
+          >
             {t('unlink')}
           </Button>
         </div>

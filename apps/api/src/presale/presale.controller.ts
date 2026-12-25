@@ -1,4 +1,14 @@
-import { Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -22,7 +32,13 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser, Public } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { PresaleCheckoutService } from './presale-checkout.service';
@@ -39,7 +55,10 @@ const localeOf = (h?: string) => {
   return 'uz-Latn';
 };
 const STRICT = { default: { limit: 10, ttl: 60_000 } };
-const badgeQuery = z.object({ albumId: z.string().uuid().optional(), trackId: z.string().uuid().optional() });
+const badgeQuery = z.object({
+  albumId: z.string().uuid().optional(),
+  trackId: z.string().uuid().optional(),
+});
 
 /**
  * Tinglovchi: "Erta tinglash" sahifasi, preview, checkout (mahalliy provayderlar), do'kon xaridini tasdiqlash,
@@ -81,7 +100,11 @@ export class PresaleController {
   @Get('presales/:id')
   @ApiZodQuery(presalePlatformQuerySchema)
   @ApiZodResponse(presalePublicViewSchema)
-  view(@CurrentUser() user: AuthUser | undefined, @Param('id', uuidPipe()) id: string, @ZodQuery(presalePlatformQuerySchema) q: z.infer<typeof presalePlatformQuerySchema>) {
+  view(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('id', uuidPipe()) id: string,
+    @ZodQuery(presalePlatformQuerySchema) q: z.infer<typeof presalePlatformQuerySchema>,
+  ) {
     return this.presales.publicView(id, user?.id ?? null, q.platform);
   }
 
@@ -91,9 +114,17 @@ export class PresaleController {
   @Post('presales/:id/preview')
   @HttpCode(200)
   @ApiZodResponse(presalePreviewGrantSchema)
-  previewGrant(@CurrentUser() user: AuthUser | undefined, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  previewGrant(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     const m = requestMeta(req);
-    return this.preview.grant(user, id, { deviceInstallId: m.deviceInstallId, ip: m.ip, userAgent: m.userAgent });
+    return this.preview.grant(user, id, {
+      deviceInstallId: m.deviceInstallId,
+      ip: m.ip,
+      userAgent: m.userAgent,
+    });
   }
 
   /** Relizning treklari: premyeradan oldin faqat xaridor/jamoa/Premium erta kirish (aks holda 403). */
@@ -117,7 +148,11 @@ export class PresaleController {
     @Headers('accept-language') lang?: string,
   ) {
     const m = requestMeta(req);
-    return this.checkoutSvc.checkout(user.id, id, body, { locale: localeOf(lang), ip: m.ip, deviceInstallId: m.deviceInstallId });
+    return this.checkoutSvc.checkout(user.id, id, body, {
+      locale: localeOf(lang),
+      ip: m.ip,
+      deviceInstallId: m.deviceInstallId,
+    });
   }
 
   @Get('presales/purchases/:purchaseId')
@@ -131,9 +166,18 @@ export class PresaleController {
   @Throttle(STRICT)
   @ApiZodBody(presaleAppleVerifySchema)
   @ApiZodResponse(presalePurchaseStatusSchema)
-  apple(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(presaleAppleVerifySchema) body: PresaleAppleVerify, @Req() req: FastifyRequest) {
+  apple(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(presaleAppleVerifySchema) body: PresaleAppleVerify,
+    @Req() req: FastifyRequest,
+  ) {
     const m = requestMeta(req);
-    return this.store.verifyApple(user.id, id, body.signedTransaction, { locale: 'uz-Latn', ip: m.ip, deviceInstallId: m.deviceInstallId });
+    return this.store.verifyApple(user.id, id, body.signedTransaction, {
+      locale: 'uz-Latn',
+      ip: m.ip,
+      deviceInstallId: m.deviceInstallId,
+    });
   }
 
   @Post('presales/:id/store/google')
@@ -141,9 +185,18 @@ export class PresaleController {
   @Throttle(STRICT)
   @ApiZodBody(presaleGoogleVerifySchema)
   @ApiZodResponse(presalePurchaseStatusSchema)
-  google(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(presaleGoogleVerifySchema) body: PresaleGoogleVerify, @Req() req: FastifyRequest) {
+  google(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(presaleGoogleVerifySchema) body: PresaleGoogleVerify,
+    @Req() req: FastifyRequest,
+  ) {
     const m = requestMeta(req);
-    return this.store.verifyGoogle(user.id, id, body.productId, body.purchaseToken, { locale: 'uz-Latn', ip: m.ip, deviceInstallId: m.deviceInstallId });
+    return this.store.verifyGoogle(user.id, id, body.productId, body.purchaseToken, {
+      locale: 'uz-Latn',
+      ip: m.ip,
+      deviceInstallId: m.deviceInstallId,
+    });
   }
 
   @Post('presales/:id/remind')
@@ -162,7 +215,10 @@ export class PresaleController {
   @Get('me/supporter-badges')
   @ApiZodQuery(badgeQuery)
   @ApiZodResponse(supporterBadgesSchema)
-  async myBadges(@CurrentUser() user: AuthUser, @ZodQuery(badgeQuery) q: z.infer<typeof badgeQuery>) {
+  async myBadges(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(badgeQuery) q: z.infer<typeof badgeQuery>,
+  ) {
     return { items: await this.presales.badges(user.id, q) };
   }
 

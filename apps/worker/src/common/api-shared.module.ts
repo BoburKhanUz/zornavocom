@@ -5,7 +5,10 @@ import { CatalogInvalidationService } from '../../../api/src/discovery/common/ca
 import { CatalogReadService } from '../../../api/src/discovery/common/catalog-read.service';
 import { DiscoveryCacheService } from '../../../api/src/discovery/common/discovery-cache.service';
 import { DiscoveryJobsService } from '../../../api/src/discovery/discovery-jobs.service';
-import { IntegrationConfigService, INTEGRATIONS_ENV } from '../../../api/src/integrations/integration-config.service';
+import {
+  IntegrationConfigService,
+  INTEGRATIONS_ENV,
+} from '../../../api/src/integrations/integration-config.service';
 import { MetricsService } from '../../../api/src/metrics/metrics.service';
 import { ListenerQueuesService } from '../../../api/src/notifications/listener-queues.service';
 import { NotificationsService } from '../../../api/src/notifications/notifications.service';
@@ -35,7 +38,11 @@ import { BULL_CONNECTION, createBullConnection, QueueService } from './queues';
     MetricsService,
     { provide: INTEGRATIONS_ENV, useValue: process.env },
     IntegrationConfigService,
-    { provide: BULL_CONNECTION, inject: [WorkerConfig], useFactory: (c: WorkerConfig) => createBullConnection(c.get('REDIS_URL')) },
+    {
+      provide: BULL_CONNECTION,
+      inject: [WorkerConfig],
+      useFactory: (c: WorkerConfig) => createBullConnection(c.get('REDIS_URL')),
+    },
     QueueService,
     { provide: QueueProducer, useExisting: QueueService },
     ListenerQueuesService,

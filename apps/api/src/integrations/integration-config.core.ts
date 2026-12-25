@@ -36,10 +36,14 @@ export interface ResolvedField {
 }
 
 /** Shifrlash AAD'si: qiymatni boshqa integratsiya/maydonga ko'chirib bo'lmaydi. */
-export const vaultAad = (integration: string, field: string) => `integration:${integration}:${field}`;
+export const vaultAad = (integration: string, field: string) =>
+  `integration:${integration}:${field}`;
 
 /** Env zaxirasi: birinchi bo'sh bo'lmagan o'zgaruvchi (vergulli ro'yxatlar — masalan GOOGLE_CLIENT_IDS — qo'llanmaydi). */
-export function envValue(f: IntegrationFieldDef, env: Readonly<Record<string, string | undefined>>): string | undefined {
+export function envValue(
+  f: IntegrationFieldDef,
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
   for (const name of f.env ?? []) {
     const v = env[name];
     if (typeof v === 'string' && v.trim() !== '') return v;
@@ -47,7 +51,11 @@ export function envValue(f: IntegrationFieldDef, env: Readonly<Record<string, st
   return undefined;
 }
 
-export function resolveField(f: IntegrationFieldDef, dbValue: string | undefined, env: Readonly<Record<string, string | undefined>>): ResolvedField {
+export function resolveField(
+  f: IntegrationFieldDef,
+  dbValue: string | undefined,
+  env: Readonly<Record<string, string | undefined>>,
+): ResolvedField {
   if (dbValue !== undefined) return { value: dbValue, source: 'db' };
   const e = envValue(f, env);
   if (e !== undefined) return { value: e, source: 'env' };
@@ -56,12 +64,18 @@ export function resolveField(f: IntegrationFieldDef, dbValue: string | undefined
 }
 
 /** Barcha majburiy maydonlar bormi. */
-export function isComplete(def: IntegrationDef, cfg: Readonly<Record<string, string | undefined>>): boolean {
+export function isComplete(
+  def: IntegrationDef,
+  cfg: Readonly<Record<string, string | undefined>>,
+): boolean {
   return def.fields.every((f) => !f.required || (cfg[f.key] !== undefined && cfg[f.key] !== ''));
 }
 
 export class IntegrationConfigResolver {
-  private readonly cache = new Map<IntegrationId, { value: Record<string, string | undefined>; expiresAt: number }>();
+  private readonly cache = new Map<
+    IntegrationId,
+    { value: Record<string, string | undefined>; expiresAt: number }
+  >();
   private readonly inflight = new Map<IntegrationId, Promise<Record<string, string | undefined>>>();
   private readonly ttlMs: number;
   private readonly now: () => number;
@@ -81,7 +95,8 @@ export class IntegrationConfigResolver {
     if (!p) {
       const gen = this.generation;
       p = this.load(id).then((value) => {
-        if (gen === this.generation) this.cache.set(id, { value, expiresAt: this.now() + this.ttlMs });
+        if (gen === this.generation)
+          this.cache.set(id, { value, expiresAt: this.now() + this.ttlMs });
         return value;
       });
       this.inflight.set(id, p);
@@ -99,7 +114,9 @@ export class IntegrationConfigResolver {
     if (!hit || hit.expiresAt <= this.now()) void this.get(id).catch(() => undefined);
     if (hit) return hit.value as IntegrationConfig<I>;
     const def = integrationDef(id);
-    return Object.fromEntries(def.fields.map((f) => [f.key, resolveField(f, undefined, this.deps.env).value])) as IntegrationConfig<I>;
+    return Object.fromEntries(
+      def.fields.map((f) => [f.key, resolveField(f, undefined, this.deps.env).value]),
+    ) as IntegrationConfig<I>;
   }
 
   /** Hamma integratsiyalarni bitta so'rov bilan oldindan yuklash (ishga tushishda). */
@@ -107,8 +124,12 @@ export class IntegrationConfigResolver {
     const rows = await this.deps.loadRows();
     const gen = this.generation;
     for (const id of INTEGRATION_IDS) {
-      const value = this.build(id, rows.filter((r) => r.integration === id));
-      if (gen === this.generation) this.cache.set(id, { value, expiresAt: this.now() + this.ttlMs });
+      const value = this.build(
+        id,
+        rows.filter((r) => r.integration === id),
+      );
+      if (gen === this.generation)
+        this.cache.set(id, { value, expiresAt: this.now() + this.ttlMs });
     }
   }
 

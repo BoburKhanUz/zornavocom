@@ -32,7 +32,9 @@ export class RetentionService {
   /** `DELETE ... WHERE id IN (SELECT id ... LIMIT n)` takrorlanadi. Jadval/ustun nomlari kod ichidan (foydalanuvchi kiritmaydi). */
   private async batchDelete(table: string, where: Prisma.Sql, dryRun: boolean): Promise<number> {
     if (dryRun) {
-      const [{ n }] = await this.prisma.$queryRaw<{ n: bigint }[]>(Prisma.sql`SELECT count(*) AS n FROM ${Prisma.raw(`"${table}"`)} WHERE ${where}`);
+      const [{ n }] = await this.prisma.$queryRaw<{ n: bigint }[]>(
+        Prisma.sql`SELECT count(*) AS n FROM ${Prisma.raw(`"${table}"`)} WHERE ${where}`,
+      );
       return Number(n);
     }
     let total = 0;
@@ -47,9 +49,16 @@ export class RetentionService {
     return total;
   }
 
-  private async batchUpdate(table: string, set: Prisma.Sql, where: Prisma.Sql, dryRun: boolean): Promise<number> {
+  private async batchUpdate(
+    table: string,
+    set: Prisma.Sql,
+    where: Prisma.Sql,
+    dryRun: boolean,
+  ): Promise<number> {
     if (dryRun) {
-      const [{ n }] = await this.prisma.$queryRaw<{ n: bigint }[]>(Prisma.sql`SELECT count(*) AS n FROM ${Prisma.raw(`"${table}"`)} WHERE ${where}`);
+      const [{ n }] = await this.prisma.$queryRaw<{ n: bigint }[]>(
+        Prisma.sql`SELECT count(*) AS n FROM ${Prisma.raw(`"${table}"`)} WHERE ${where}`,
+      );
       return Number(n);
     }
     let total = 0;
@@ -67,16 +76,52 @@ export class RetentionService {
   async retention(dryRun = false): Promise<Record<string, number>> {
     const p = await this.settings.get('retention_policy');
     const out: Record<string, number> = {};
-    out.otp_codes = await this.batchDelete('otp_codes', Prisma.sql`created_at < ${days(p.otpCodesDays)}`, dryRun);
-    out.sms_logs = await this.batchDelete('sms_logs', Prisma.sql`created_at < ${days(p.smsLogsDays)}`, dryRun);
-    out.notifications = await this.batchDelete('notifications', Prisma.sql`created_at < ${days(p.notificationsDays)}`, dryRun);
-    out.idempotency_keys = await this.batchDelete('idempotency_keys', Prisma.sql`expires_at < now()`, dryRun);
+    out.otp_codes = await this.batchDelete(
+      'otp_codes',
+      Prisma.sql`created_at < ${days(p.otpCodesDays)}`,
+      dryRun,
+    );
+    out.sms_logs = await this.batchDelete(
+      'sms_logs',
+      Prisma.sql`created_at < ${days(p.smsLogsDays)}`,
+      dryRun,
+    );
+    out.notifications = await this.batchDelete(
+      'notifications',
+      Prisma.sql`created_at < ${days(p.notificationsDays)}`,
+      dryRun,
+    );
+    out.idempotency_keys = await this.batchDelete(
+      'idempotency_keys',
+      Prisma.sql`expires_at < now()`,
+      dryRun,
+    );
     const payCut = days(p.paymentRawPayloadDays);
     // Summalar va holat qoladi; provayderning xom javobi (karta niqobi, telefon va h.k.) olib tashlanadi.
-    out.payments_raw = await this.batchUpdate('payments', Prisma.sql`raw_payload = NULL`, Prisma.sql`created_at < ${payCut} AND raw_payload IS NOT NULL`, dryRun);
-    out.payment_events_payload = await this.batchUpdate('payment_events', Prisma.sql`payload = '{}'::jsonb`, Prisma.sql`created_at < ${payCut} AND payload <> '{}'::jsonb`, dryRun);
-    out.refunds_raw = await this.batchUpdate('refunds', Prisma.sql`raw_payload = NULL`, Prisma.sql`created_at < ${payCut} AND raw_payload IS NOT NULL`, dryRun);
-    out.fiscal_receipts_raw = await this.batchUpdate('fiscal_receipts', Prisma.sql`raw_payload = NULL`, Prisma.sql`created_at < ${payCut} AND raw_payload IS NOT NULL`, dryRun);
+    out.payments_raw = await this.batchUpdate(
+      'payments',
+      Prisma.sql`raw_payload = NULL`,
+      Prisma.sql`created_at < ${payCut} AND raw_payload IS NOT NULL`,
+      dryRun,
+    );
+    out.payment_events_payload = await this.batchUpdate(
+      'payment_events',
+      Prisma.sql`payload = '{}'::jsonb`,
+      Prisma.sql`created_at < ${payCut} AND payload <> '{}'::jsonb`,
+      dryRun,
+    );
+    out.refunds_raw = await this.batchUpdate(
+      'refunds',
+      Prisma.sql`raw_payload = NULL`,
+      Prisma.sql`created_at < ${payCut} AND raw_payload IS NOT NULL`,
+      dryRun,
+    );
+    out.fiscal_receipts_raw = await this.batchUpdate(
+      'fiscal_receipts',
+      Prisma.sql`raw_payload = NULL`,
+      Prisma.sql`created_at < ${payCut} AND raw_payload IS NOT NULL`,
+      dryRun,
+    );
     out.data_exports = await this.expireDataExports(p.dataExportDays, dryRun);
     this.logger.info({ dryRun, ...out }, 'retention bajarildi');
     return out;
@@ -85,19 +130,33 @@ export class RetentionService {
   /** Muddati o'tgan ma'lumot eksporti arxivlari (maxfiy bucket) o'chiriladi. */
   private async expireDataExports(keepDays: number, dryRun: boolean): Promise<number> {
     const reqs = await this.prisma.dataRequest.findMany({
-      where: { type: 'export', status: 'completed', resultAssetId: { not: null }, processedAt: { lt: days(keepDays) } },
+      where: {
+        type: 'export',
+        status: 'completed',
+        resultAssetId: { not: null },
+        processedAt: { lt: days(keepDays) },
+      },
       select: { id: true, resultAssetId: true },
       take: 500,
     });
     if (dryRun) return reqs.length;
     let n = 0;
     for (const r of reqs) {
-      const asset = await this.prisma.mediaAsset.findUnique({ where: { id: r.resultAssetId! }, select: { id: true, bucket: true, storageKey: true, deletedAt: true } });
+      const asset = await this.prisma.mediaAsset.findUnique({
+        where: { id: r.resultAssetId! },
+        select: { id: true, bucket: true, storageKey: true, deletedAt: true },
+      });
       if (asset && !asset.deletedAt) {
         await this.storage.delete(asset.bucket, asset.storageKey);
-        await this.prisma.mediaAsset.update({ where: { id: asset.id }, data: { status: 'deleted', deletedAt: new Date() } });
+        await this.prisma.mediaAsset.update({
+          where: { id: asset.id },
+          data: { status: 'deleted', deletedAt: new Date() },
+        });
       }
-      await this.prisma.dataRequest.update({ where: { id: r.id }, data: { resultAssetId: null, notes: 'export archive expired' } });
+      await this.prisma.dataRequest.update({
+        where: { id: r.id },
+        data: { resultAssetId: null, notes: 'export archive expired' },
+      });
       n++;
     }
     return n;
@@ -109,17 +168,30 @@ export class RetentionService {
    */
   async expireDownloads(): Promise<{ expired: number; revoked: number }> {
     const now = new Date();
-    const expired = await this.prisma.download.updateMany({ where: { status: { in: ['active', 'pending'] }, licenseExpiresAt: { lt: now } }, data: { status: 'expired' } });
+    const expired = await this.prisma.download.updateMany({
+      where: { status: { in: ['active', 'pending'] }, licenseExpiresAt: { lt: now } },
+      data: { status: 'expired' },
+    });
     let revoked = 0;
-    const [requiresPremium, allFree] = await Promise.all([this.settings.get('offline_requires_premium'), this.settings.get('all_free_mode')]);
+    const [requiresPremium, allFree] = await Promise.all([
+      this.settings.get('offline_requires_premium'),
+      this.settings.get('all_free_mode'),
+    ]);
     if (requiresPremium && !allFree) {
       const r = await this.prisma.download.updateMany({
-        where: { status: 'active', user: { OR: [{ premiumUntil: null }, { premiumUntil: { lt: now } }] } },
+        where: {
+          status: 'active',
+          user: { OR: [{ premiumUntil: null }, { premiumUntil: { lt: now } }] },
+        },
         data: { status: 'revoked', revokedAt: now },
       });
       revoked = r.count;
     }
-    if (expired.count || revoked) this.metrics.retentionRows.inc({ table: 'downloads', action: 'expire' }, expired.count + revoked);
+    if (expired.count || revoked)
+      this.metrics.retentionRows.inc(
+        { table: 'downloads', action: 'expire' },
+        expired.count + revoked,
+      );
     return { expired: expired.count, revoked };
   }
 
@@ -135,12 +207,21 @@ export class RetentionService {
     const out = { abandoned: 0, rejected: 0, purgedVariants: 0, orphanObjects: 0 };
 
     const abandoned = await this.prisma.mediaAsset.findMany({
-      where: { status: 'pending_upload', deletedAt: null, OR: [{ uploadExpiresAt: { lt: cut } }, { uploadExpiresAt: null, createdAt: { lt: cut } }] },
+      where: {
+        status: 'pending_upload',
+        deletedAt: null,
+        OR: [{ uploadExpiresAt: { lt: cut } }, { uploadExpiresAt: null, createdAt: { lt: cut } }],
+      },
       select: { id: true, bucket: true, storageKey: true },
       take: 1000,
     });
     const rejected = await this.prisma.mediaAsset.findMany({
-      where: { status: 'failed', deletedAt: null, updatedAt: { lt: cut }, bucket: this.storage.buckets.uploads },
+      where: {
+        status: 'failed',
+        deletedAt: null,
+        updatedAt: { lt: cut },
+        bucket: this.storage.buckets.uploads,
+      },
       select: { id: true, bucket: true, storageKey: true },
       take: 1000,
     });
@@ -148,13 +229,31 @@ export class RetentionService {
     out.rejected = rejected.length;
     if (!dryRun) {
       for (const a of [...abandoned, ...rejected]) {
-        await this.storage.delete(a.bucket, a.storageKey).catch((err) => this.logger.warn({ assetId: a.id, err: errorMessage(err) }, 'obyektni o\'chirib bo\'lmadi'));
+        await this.storage
+          .delete(a.bucket, a.storageKey)
+          .catch((err) =>
+            this.logger.warn(
+              { assetId: a.id, err: errorMessage(err) },
+              "obyektni o'chirib bo'lmadi",
+            ),
+          );
       }
       const ids = [...abandoned, ...rejected].map((a) => a.id);
-      if (ids.length) await this.prisma.mediaAsset.updateMany({ where: { id: { in: ids } }, data: { status: 'deleted', deletedAt: new Date() } });
+      if (ids.length)
+        await this.prisma.mediaAsset.updateMany({
+          where: { id: { in: ids } },
+          data: { status: 'deleted', deletedAt: new Date() },
+        });
     }
 
-    const VARIANT_KINDS = ['audio_stream', 'video_stream', 'image_variant', 'waveform', 'video_thumbnail', 'audio_ringtone'] as const;
+    const VARIANT_KINDS = [
+      'audio_stream',
+      'video_stream',
+      'image_variant',
+      'waveform',
+      'video_thumbnail',
+      'audio_ringtone',
+    ] as const;
     const retired = await this.prisma.mediaAsset.findMany({
       where: { status: 'deleted', kind: { in: [...VARIANT_KINDS] }, deletedAt: { lt: days(1) } },
       select: { id: true, kind: true, bucket: true, storageKey: true, encryptionKeyId: true },
@@ -163,14 +262,17 @@ export class RetentionService {
     out.purgedVariants = retired.length;
     if (!dryRun && retired.length) {
       for (const v of retired) {
-        if (v.kind === 'audio_stream' || v.kind === 'video_stream') await this.storage.deletePrefix(v.bucket, folderOf(v.storageKey));
+        if (v.kind === 'audio_stream' || v.kind === 'video_stream')
+          await this.storage.deletePrefix(v.bucket, folderOf(v.storageKey));
         else await this.storage.delete(v.bucket, v.storageKey);
       }
       const keyIds = retired.map((v) => v.encryptionKeyId).filter((k): k is string => Boolean(k));
       await this.prisma.$transaction([
         // video.thumbnailAssetId SetNull; boshqa FK'lar variantlarga ishora qilmaydi.
         this.prisma.mediaAsset.deleteMany({ where: { id: { in: retired.map((v) => v.id) } } }),
-        this.prisma.mediaEncryptionKey.deleteMany({ where: { id: { in: keyIds }, assets: { none: {} } } }),
+        this.prisma.mediaEncryptionKey.deleteMany({
+          where: { id: { in: keyIds }, assets: { none: {} } },
+        }),
       ]);
       this.metrics.retentionRows.inc({ table: 'media_assets', action: 'purge' }, retired.length);
     }
@@ -181,7 +283,12 @@ export class RetentionService {
     const flush = async () => {
       if (!batch.length) return;
       const known = new Set(
-        (await this.prisma.mediaAsset.findMany({ where: { bucket, storageKey: { in: batch }, status: { not: 'deleted' } }, select: { storageKey: true } })).map((r) => r.storageKey),
+        (
+          await this.prisma.mediaAsset.findMany({
+            where: { bucket, storageKey: { in: batch }, status: { not: 'deleted' } },
+            select: { storageKey: true },
+          })
+        ).map((r) => r.storageKey),
       );
       for (const key of batch.filter((k) => !known.has(k))) {
         out.orphanObjects++;

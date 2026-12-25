@@ -7,7 +7,15 @@ export interface OctoPrepareResponse {
   error: number;
   errMessage?: string;
   status?: string;
-  data?: { shop_transaction_id: string; octo_payment_UUID: string; status: string; octo_pay_url?: string; total_sum?: number | string; refunded_sum?: number; currency?: string };
+  data?: {
+    shop_transaction_id: string;
+    octo_payment_UUID: string;
+    status: string;
+    octo_pay_url?: string;
+    total_sum?: number | string;
+    refunded_sum?: number;
+    currency?: string;
+  };
   /** Ba'zi javoblarda maydonlar ildizda keladi. */
   shop_transaction_id?: string;
   octo_payment_UUID?: string;
@@ -19,7 +27,13 @@ export interface OctoPrepareResponse {
 export interface OctoBindResponse {
   error: number;
   errMessage?: string;
-  data?: { bind_url?: string; octo_bind_url?: string; url?: string; redirect_url?: string; status?: string };
+  data?: {
+    bind_url?: string;
+    octo_bind_url?: string;
+    url?: string;
+    redirect_url?: string;
+    status?: string;
+  };
   bind_url?: string;
   octo_bind_url?: string;
   url?: string;
@@ -29,11 +43,28 @@ export interface OctoBindResponse {
 /** `bind_card` javobidan hosted sahifa havolasini ajratish (Octo javob maydonlari versiyaga qarab farq qiladi). */
 export function octoBindUrl(r: OctoBindResponse): string | null {
   const d = r.data ?? {};
-  return d.bind_url ?? d.octo_bind_url ?? d.redirect_url ?? d.url ?? r.bind_url ?? r.octo_bind_url ?? r.redirect_url ?? r.url ?? null;
+  return (
+    d.bind_url ??
+    d.octo_bind_url ??
+    d.redirect_url ??
+    d.url ??
+    r.bind_url ??
+    r.octo_bind_url ??
+    r.redirect_url ??
+    r.url ??
+    null
+  );
 }
 
 /** Octo holatlari: created, wait_user_action, waiting_for_capture, succeeded, canceled, (refunded). */
-export type OctoStatus = 'created' | 'wait_user_action' | 'waiting_for_capture' | 'succeeded' | 'canceled' | 'refunded' | string;
+export type OctoStatus =
+  | 'created'
+  | 'wait_user_action'
+  | 'waiting_for_capture'
+  | 'succeeded'
+  | 'canceled'
+  | 'refunded'
+  | string;
 
 /**
  * Octo (https://help.octo.uz) — O'zbekiston merchantlari uchun xalqaro Visa/Mastercard (3-D Secure) va
@@ -47,7 +78,11 @@ export class OctoClient {
 
   private post<T>(method: string, body: Record<string, unknown>): Promise<T> {
     return BillingHttp.json<T>(`${this.config.env.OCTO_API_URL}/${method}`, {
-      body: { octo_shop_id: Number(this.config.env.OCTO_SHOP_ID), octo_secret: this.config.env.OCTO_SECRET, ...body },
+      body: {
+        octo_shop_id: Number(this.config.env.OCTO_SHOP_ID),
+        octo_secret: this.config.env.OCTO_SECRET,
+        ...body,
+      },
       timeoutMs: this.config.env.BILLING_HTTP_TIMEOUT_MS,
     });
   }
@@ -62,7 +97,11 @@ export class OctoClient {
   }
 
   refund(octoPaymentUuid: string, shopRefundId: string, amountSum: number) {
-    return this.post<{ error: number; errMessage?: string; data?: { refund_id?: string; status?: string } }>('refund', {
+    return this.post<{
+      error: number;
+      errMessage?: string;
+      data?: { refund_id?: string; status?: string };
+    }>('refund', {
       shop_refund_id: shopRefundId,
       octo_payment_UUID: octoPaymentUuid,
       amount: amountSum,
@@ -89,6 +128,9 @@ export class OctoClient {
 
   /** Callback imzosi: sha1(unique_key + octo_payment_UUID + status), katta harf (Octo hujjati). */
   signature(uuid: string, status: string): string {
-    return createHash('sha1').update(`${this.config.env.OCTO_UNIQUE_KEY}${uuid}${status}`).digest('hex').toUpperCase();
+    return createHash('sha1')
+      .update(`${this.config.env.OCTO_UNIQUE_KEY}${uuid}${status}`)
+      .digest('hex')
+      .toUpperCase();
   }
 }

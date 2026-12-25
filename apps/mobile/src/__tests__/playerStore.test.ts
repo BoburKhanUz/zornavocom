@@ -32,7 +32,12 @@ function fakeEngine() {
       return () => (listener = null);
     },
   };
-  return { engine, calls, emit: (e: EngineEvent) => listener?.(e), names: () => calls.map((c) => c[0]) };
+  return {
+    engine,
+    calls,
+    emit: (e: EngineEvent) => listener?.(e),
+    names: () => calls.map((c) => c[0]),
+  };
 }
 
 const withUrl = (t: TrackSummary) => ({ ...t, url: `https://cdn.test/${t.id}.m3u8` });
@@ -98,7 +103,11 @@ describe('player store', () => {
       await store.getState().cycleRepeat();
       expect(store.getState().repeat).toBe(expected);
     }
-    expect(calls.filter((c) => c[0] === 'setRepeat').map((c) => c[1])).toEqual(['all', 'one', 'off']);
+    expect(calls.filter((c) => c[0] === 'setRepeat').map((c) => c[1])).toEqual([
+      'all',
+      'one',
+      'off',
+    ]);
   });
 
   it('shuffle keeps the current track first and can restore the original order', async () => {
@@ -271,28 +280,87 @@ describe('player store', () => {
 
 describe('remoteControlsFor / rntpOptionsFor — reklama vaqtida tashqi tugmalar', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { remoteControlsFor, adSkippableAt } = require('@/player/store') as typeof import('@/player/store');
-  const ad = { token: 't', creativeId: 'c', campaignId: 'k', format: 'audio', placement: 'between_tracks', title: null, body: null, clickUrl: null, mediaUrl: 'https://cdn/x.mp3', durationMs: 30_000, skippableAfterMs: 5_000 } as never;
-  const item = (over: object = {}) => ({ id: 'x', key: 'x:1', url: 'u', title: 't', durationSec: 30, explicit: false, coverUrl: null, artists: [], album: null, playCount: 0, ...over }) as never;
+  const { remoteControlsFor, adSkippableAt } =
+    require('@/player/store') as typeof import('@/player/store');
+  const ad = {
+    token: 't',
+    creativeId: 'c',
+    campaignId: 'k',
+    format: 'audio',
+    placement: 'between_tracks',
+    title: null,
+    body: null,
+    clickUrl: null,
+    mediaUrl: 'https://cdn/x.mp3',
+    durationMs: 30_000,
+    skippableAfterMs: 5_000,
+  } as never;
+  const item = (over: object = {}) =>
+    ({
+      id: 'x',
+      key: 'x:1',
+      url: 'u',
+      title: 't',
+      durationSec: 30,
+      explicit: false,
+      coverUrl: null,
+      artists: [],
+      album: null,
+      playCount: 0,
+      ...over,
+    }) as never;
 
   it('oddiy trek — hammasi ruxsat', () => {
-    expect(remoteControlsFor({ queue: [item()], index: 0, position: 0 })).toEqual({ next: true, previous: true, seek: true });
-    expect(remoteControlsFor({ queue: [], index: -1, position: 0 })).toEqual({ next: true, previous: true, seek: true });
+    expect(remoteControlsFor({ queue: [item()], index: 0, position: 0 })).toEqual({
+      next: true,
+      previous: true,
+      seek: true,
+    });
+    expect(remoteControlsFor({ queue: [], index: -1, position: 0 })).toEqual({
+      next: true,
+      previous: true,
+      seek: true,
+    });
   });
 
-  it('reklama — surish/oldingi yo\'q; keyingi faqat skippableAfterMs dan keyin', () => {
-    expect(remoteControlsFor({ queue: [item({ ad })], index: 0, position: 4.9 })).toEqual({ next: false, previous: false, seek: false });
-    expect(remoteControlsFor({ queue: [item({ ad })], index: 0, position: 5 })).toEqual({ next: true, previous: false, seek: false });
-    expect(adSkippableAt(item({ ad: { ...(ad as object), skippableAfterMs: null } }), 100)).toBe(false);
+  it("reklama — surish/oldingi yo'q; keyingi faqat skippableAfterMs dan keyin", () => {
+    expect(remoteControlsFor({ queue: [item({ ad })], index: 0, position: 4.9 })).toEqual({
+      next: false,
+      previous: false,
+      seek: false,
+    });
+    expect(remoteControlsFor({ queue: [item({ ad })], index: 0, position: 5 })).toEqual({
+      next: true,
+      previous: false,
+      seek: false,
+    });
+    expect(adSkippableAt(item({ ad: { ...(ad as object), skippableAfterMs: null } }), 100)).toBe(
+      false,
+    );
   });
 
-  it('native: capability ro\'yxati reklama rejimida qisqaradi', () => {
+  it("native: capability ro'yxati reklama rejimida qisqaradi", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { rntpOptionsFor } = require('@/player/engine.native') as typeof import('@/player/engine.native');
+    const { rntpOptionsFor } =
+      require('@/player/engine.native') as typeof import('@/player/engine.native');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Capability } = require('react-native-track-player');
-    Object.assign(Capability, { Play: 'play', Pause: 'pause', Stop: 'stop', SkipToNext: 'next', SkipToPrevious: 'prev', SeekTo: 'seek' });
-    expect(rntpOptionsFor({ next: true, previous: true, seek: true }).capabilities).toEqual(['play', 'pause', 'next', 'prev', 'seek', 'stop']);
+    Object.assign(Capability, {
+      Play: 'play',
+      Pause: 'pause',
+      Stop: 'stop',
+      SkipToNext: 'next',
+      SkipToPrevious: 'prev',
+      SeekTo: 'seek',
+    });
+    expect(rntpOptionsFor({ next: true, previous: true, seek: true }).capabilities).toEqual([
+      'play',
+      'pause',
+      'next',
+      'prev',
+      'seek',
+      'stop',
+    ]);
     const locked = rntpOptionsFor({ next: false, previous: false, seek: false });
     expect(locked.capabilities).toEqual(['play', 'pause', 'stop']);
     expect(locked.compactCapabilities).toEqual(['play', 'pause']);
@@ -305,7 +373,10 @@ describe('player store — sekin prepare poygasi', () => {
     let releaseSlow!: (v: string) => void;
     const store = createPlayerStore({
       engine: fe.engine,
-      prepare: (item) => (item.id === tracks[0]!.id ? new Promise<string>((r) => (releaseSlow = r)) : Promise.resolve(null)),
+      prepare: (item) =>
+        item.id === tracks[0]!.id
+          ? new Promise<string>((r) => (releaseSlow = r))
+          : Promise.resolve(null),
     });
     const slow = store.getState().playQueue([tracks[0]!], 0); // offline: shifr ochilmoqda
     await store.getState().playQueue([tracks[1]!], 0); // foydalanuvchi boshqa trekni bosdi
@@ -319,7 +390,11 @@ describe('player store — sekin prepare poygasi', () => {
     const fe = fakeEngine();
     let release!: (v: string | null) => void;
     let hold = false;
-    const store = createPlayerStore({ engine: fe.engine, prepare: () => (hold ? new Promise<string | null>((r) => (release = r)) : Promise.resolve(null)) });
+    const store = createPlayerStore({
+      engine: fe.engine,
+      prepare: () =>
+        hold ? new Promise<string | null>((r) => (release = r)) : Promise.resolve(null),
+    });
     await store.getState().playQueue(tracks, 0);
     hold = true;
     const jump = store.getState().skipTo(3);

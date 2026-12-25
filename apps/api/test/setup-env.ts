@@ -7,7 +7,9 @@ const defaults: Record<string, string> = {
   NODE_ENV: 'test',
   APP_ENV: 'test',
   LOG_LEVEL: 'silent',
-  DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public',
+  DATABASE_URL:
+    process.env.TEST_DATABASE_URL ??
+    'postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public',
   REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:6379/15',
   JWT_ACCESS_SECRET: 'test-access-secret-0123456789abcdef',
   JWT_REFRESH_SECRET: 'test-refresh-secret-0123456789abcdef',
@@ -27,7 +29,8 @@ const defaults: Record<string, string> = {
   LOAD_SHED_ENABLED: 'false',
 };
 for (const [k, v] of Object.entries(defaults)) {
-  if (k === 'DATABASE_URL' || k === 'REDIS_URL' || process.env[k] === undefined || k === 'NODE_ENV') process.env[k] = v;
+  if (k === 'DATABASE_URL' || k === 'REDIS_URL' || process.env[k] === undefined || k === 'NODE_ENV')
+    process.env[k] = v;
 }
 
 // Testlarda Nest logger shovqinini o'chiramiz.

@@ -29,7 +29,12 @@ export default function DiscoverWeeklyScreen() {
   if (!authed) {
     return (
       <DetailLayout title={title} coverUri={null} accentColor="#312e81">
-        <EmptyState icon="lock-closed-outline" title={t('errors.loginRequired')} actionLabel={t('profile.loginCta')} onAction={() => router.push('/login')} />
+        <EmptyState
+          icon="lock-closed-outline"
+          title={t('errors.loginRequired')}
+          actionLabel={t('profile.loginCta')}
+          onAction={() => router.push('/login')}
+        />
       </DetailLayout>
     );
   }
@@ -52,14 +57,28 @@ export default function DiscoverWeeklyScreen() {
       }
       actions={
         <>
-          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: title, shuffle: true })} />
+          <IconButton
+            icon="shuffle"
+            label={t('common.shufflePlay')}
+            onPress={() => void playTracks(tracks, 0, { source: title, shuffle: true })}
+          />
           <View style={styles.flex} />
-          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title }))} size={56} />
+          <PlayPauseButton
+            playing={playingHere}
+            onPress={() =>
+              playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title })
+            }
+            size={56}
+          />
         </>
       }
     >
       {tracks.map((tr, i) => (
-        <TrackRow key={tr.id} track={tr} onPress={() => void playTracks(tracks, i, { source: title })} />
+        <TrackRow
+          key={tr.id}
+          track={tr}
+          onPress={() => void playTracks(tracks, i, { source: title })}
+        />
       ))}
     </DetailLayout>
   );

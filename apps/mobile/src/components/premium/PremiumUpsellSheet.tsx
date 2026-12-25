@@ -45,17 +45,23 @@ export function PremiumUpsellSheet() {
         <View style={styles.crown}>
           <Icon name="diamond" size={24} color={colors.onAccent} />
         </View>
-        <Text variant="heading" accessibilityRole="header">{t(`freeTierReasons.${reason}_title`)}</Text>
+        <Text variant="heading" accessibilityRole="header">
+          {t(`freeTierReasons.${reason}_title`)}
+        </Text>
         <Text variant="body">{t(`freeTierReasons.${reason}_text`, { count: limit })}</Text>
         {reason === 'skip' ? (
           <View style={styles.timer} accessibilityLiveRegion="polite">
             <Icon name="timer-outline" size={18} color={colors.accent} />
             <Text variant="label" color={colors.accent}>
-              {left > 0 ? t('freeTierUpsell.skipCountdown', { time: formatCountdown(left) }) : t('freeTierUpsell.skipReady')}
+              {left > 0
+                ? t('freeTierUpsell.skipCountdown', { time: formatCountdown(left) })
+                : t('freeTierUpsell.skipReady')}
             </Text>
           </View>
         ) : null}
-        <Text variant="overline" style={styles.benefitsTitle}>{t('freeTierUpsell.benefitsTitle')}</Text>
+        <Text variant="overline" style={styles.benefitsTitle}>
+          {t('freeTierUpsell.benefitsTitle')}
+        </Text>
         {PREMIUM_UPSELL_BENEFITS.map((b) => (
           <View key={b} style={styles.benefit}>
             <Icon name="checkmark-circle" size={20} color={colors.accent} />
@@ -81,8 +87,25 @@ export function PremiumUpsellSheet() {
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingBottom: 8, gap: 8 },
-  crown: { width: 48, height: 48, borderRadius: radius.lg, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(250,204,21,0.12)', borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, marginTop: 4 },
+  crown: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  timer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(250,204,21,0.12)',
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
   benefitsTitle: { marginTop: 10 },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },
   cta: { marginTop: 14 },

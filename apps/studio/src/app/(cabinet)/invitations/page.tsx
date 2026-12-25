@@ -5,7 +5,22 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Inbox, MailOpen, Users, X } from 'lucide-react';
 import type { MyInvitation } from '@zornavo/shared';
-import { Avatar, Badge, Button, Callout, Card, CardBody, CardHeader, ConfirmDialog, EmptyState, PageHeader, Skeleton, StatusBadge, formatDate, toast } from '@zornavo/panel-ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Callout,
+  Card,
+  CardBody,
+  CardHeader,
+  ConfirmDialog,
+  EmptyState,
+  PageHeader,
+  Skeleton,
+  StatusBadge,
+  formatDate,
+  toast,
+} from '@zornavo/panel-ui';
 import { MyLabelsCard } from '@/components/publisher';
 import { useSession } from '@/components/session';
 import { useT } from '@/lib/i18n';
@@ -15,7 +30,17 @@ import { cabinetUrl } from '@/lib/mode';
 
 const PERM_KEYS = ['canUpload', 'canEditProfile', 'canViewRevenue'] as const;
 
-function InvitationCard({ inv, onAccept, onDecline, declining }: { inv: MyInvitation; onAccept: () => void; onDecline: () => void; declining: boolean }) {
+function InvitationCard({
+  inv,
+  onAccept,
+  onDecline,
+  declining,
+}: {
+  inv: MyInvitation;
+  onAccept: () => void;
+  onDecline: () => void;
+  declining: boolean;
+}) {
   const { t, locale } = useT();
   return (
     <Card className={inv.status === 'pending' ? 'border-accent/30' : undefined}>
@@ -25,13 +50,20 @@ function InvitationCard({ inv, onAccept, onDecline, declining }: { inv: MyInvita
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold text-fg">{inv.labelName}</p>
             <StatusBadge status={inv.status} />
-            {inv.type === 'member' && inv.role && <Badge tone="info">{t(`team.roles.${inv.role}`)}</Badge>}
+            {inv.type === 'member' && inv.role && (
+              <Badge tone="info">{t(`team.roles.${inv.role}`)}</Badge>
+            )}
           </div>
           <p className="text-xs text-fg-subtle">
             {t('invitations.invitedAt', { date: formatDate(inv.invitedAt, locale) })}
-            {inv.status === 'pending' && ` · ${t('invitationsX.expires', { date: formatDate(inv.expiresAt, locale) })}`}
+            {inv.status === 'pending' &&
+              ` · ${t('invitationsX.expires', { date: formatDate(inv.expiresAt, locale) })}`}
           </p>
-          {inv.message && <p className="mt-3 whitespace-pre-line rounded-lg bg-white/[0.03] p-3 text-sm text-fg-muted">{inv.message}</p>}
+          {inv.message && (
+            <p className="mt-3 whitespace-pre-line rounded-lg bg-white/[0.03] p-3 text-sm text-fg-muted">
+              {inv.message}
+            </p>
+          )}
           {inv.type === 'artist' && inv.permissions && (
             <>
               <p className="mt-3 text-sm text-fg-muted">{t('invitations.permissionsTitle')}</p>
@@ -39,15 +71,21 @@ function InvitationCard({ inv, onAccept, onDecline, declining }: { inv: MyInvita
                 {PERM_KEYS.map((k) => {
                   const on = inv.permissions![k];
                   return (
-                    <li key={k} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${on ? 'bg-emerald-500/10 text-emerald-300' : 'bg-white/5 text-fg-subtle line-through'}`}>
-                      {on ? <Check className="size-3" /> : <X className="size-3" />} {t(`perms.${k}`)}
+                    <li
+                      key={k}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${on ? 'bg-emerald-500/10 text-emerald-300' : 'bg-white/5 text-fg-subtle line-through'}`}
+                    >
+                      {on ? <Check className="size-3" /> : <X className="size-3" />}{' '}
+                      {t(`perms.${k}`)}
                     </li>
                   );
                 })}
               </ul>
             </>
           )}
-          {inv.type === 'member' && inv.role && <p className="mt-3 text-sm text-fg-muted">{t(`team.roleHints.${inv.role}`)}</p>}
+          {inv.type === 'member' && inv.role && (
+            <p className="mt-3 text-sm text-fg-muted">{t(`team.roleHints.${inv.role}`)}</p>
+          )}
         </div>
         {inv.status === 'pending' && (
           <div className="flex gap-2 sm:flex-col">
@@ -77,19 +115,37 @@ function InvitationsInner() {
   const [confirm, setConfirm] = useState<MyInvitation | null>(null);
   const [tokenDone, setTokenDone] = useState(false);
   // I-11: havola-taklif kartasi leybl nomini va taklif turini ko'rsatadi ("Sizga taklif yuborildi" o'rniga).
-  const preview = useQuery({ queryKey: ['invitation-token', token], queryFn: () => api.previewInvitationToken(token!), enabled: !!token && !tokenDone, retry: false });
+  const preview = useQuery({
+    queryKey: ['invitation-token', token],
+    queryFn: () => api.previewInvitationToken(token!),
+    enabled: !!token && !tokenDone,
+    retry: false,
+  });
 
   /** Qabul qilingandan keyin: rollar/kontekst yangilanadi; xodim taklifi — leybl kabinetiga, artist taklifi — artist kabinetiga. */
   const afterAccept = async (inv: MyInvitation) => {
-    toast.success(inv.type === 'member' ? t('invitationsX.joinedTeam', { label: inv.labelName }) : t('invitations.accepted'));
+    toast.success(
+      inv.type === 'member'
+        ? t('invitationsX.joinedTeam', { label: inv.labelName })
+        : t('invitations.accepted'),
+    );
     setConfirm(null);
-    await Promise.all([qc.invalidateQueries({ queryKey: ['my-invitations'] }), qc.invalidateQueries({ queryKey: ['me'] }), qc.invalidateQueries({ queryKey: ['studio-context'] })]);
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ['my-invitations'] }),
+      qc.invalidateQueries({ queryKey: ['me'] }),
+      qc.invalidateQueries({ queryKey: ['studio-context'] }),
+    ]);
     const target = inv.type === 'member' ? 'label' : 'artist';
-    if (target !== mode || limited) window.location.href = cabinetUrl(target, window.location.host, window.location.protocol);
+    if (target !== mode || limited)
+      window.location.href = cabinetUrl(target, window.location.host, window.location.protocol);
   };
   const onError = (e: unknown) => {
     const code = errorCode(e);
-    toast.error(code === 'ARTIST_OWNER_REQUIRED' || code === 'ARTIST_REQUIRED' ? t('invitationsX.needArtist') : errorMessage(t, e));
+    toast.error(
+      code === 'ARTIST_OWNER_REQUIRED' || code === 'ARTIST_REQUIRED'
+        ? t('invitationsX.needArtist')
+        : errorMessage(t, e),
+    );
     // 409 INVITATION_NOT_PENDING: taklif boshqa qurilmada qabul/rad qilingan, bekor qilingan yoki muddati o'tgan —
     // dialog yopiladi va ro'yxat yangilanadi (eskirgan "Qabul qilish" tugmasi qolmaydi).
     if (code === 'INVITATION_NOT_PENDING') {
@@ -99,7 +155,10 @@ function InvitationsInner() {
     }
   };
   const respond = useMutation({
-    mutationFn: ({ inv, accept }: { inv: MyInvitation; accept: boolean }) => (accept ? api.acceptInvitation(inv.id, inv.type === 'artist' ? ctx.artist?.id : undefined) : api.declineInvitation(inv.id)),
+    mutationFn: ({ inv, accept }: { inv: MyInvitation; accept: boolean }) =>
+      accept
+        ? api.acceptInvitation(inv.id, inv.type === 'artist' ? ctx.artist?.id : undefined)
+        : api.declineInvitation(inv.id),
     onSuccess: (inv, v) => {
       if (v.accept) return afterAccept(inv);
       toast.success(t('invitations.declined'));
@@ -129,7 +188,16 @@ function InvitationsInner() {
 
   return (
     <>
-      <PageHeader title={limited ? t('invitationsX.title') : mode === 'artist' ? t('invitations.title') : t('invitationsX.title')} description={t('invitationsX.subtitle')} />
+      <PageHeader
+        title={
+          limited
+            ? t('invitationsX.title')
+            : mode === 'artist'
+              ? t('invitations.title')
+              : t('invitationsX.title')
+        }
+        description={t('invitationsX.subtitle')}
+      />
       <div className="flex max-w-3xl flex-col gap-6">
         {badToken && <Callout tone="danger">{t('invitationsX.badToken')}</Callout>}
         {token && !tokenDone && (
@@ -147,14 +215,25 @@ function InvitationsInner() {
                   <Skeleton className="h-10 w-full max-w-sm" />
                 ) : (
                   <>
-                    <p className="font-semibold text-fg" data-testid="token-title">{preview.data ? t('invitationsX.tokenTitleLabel', { label: preview.data.labelName }) : t('invitationsX.tokenTitle')}</p>
+                    <p className="font-semibold text-fg" data-testid="token-title">
+                      {preview.data
+                        ? t('invitationsX.tokenTitleLabel', { label: preview.data.labelName })
+                        : t('invitationsX.tokenTitle')}
+                    </p>
                     <p className="mt-1 text-sm text-fg-muted">{tokenBody(preview.data)}</p>
-                    {preview.isError && <p className="mt-2 text-sm text-danger">{errorMessage(t, preview.error)}</p>}
+                    {preview.isError && (
+                      <p className="mt-2 text-sm text-danger">{errorMessage(t, preview.error)}</p>
+                    )}
                   </>
                 )}
               </div>
               <div className="flex gap-2 sm:flex-col">
-                <Button className="flex-1" disabled={preview.isError} loading={byToken.isPending} onClick={() => byToken.mutate()}>
+                <Button
+                  className="flex-1"
+                  disabled={preview.isError}
+                  loading={byToken.isPending}
+                  onClick={() => byToken.mutate()}
+                >
                   <Check /> {t('invitations.accept')}
                 </Button>
                 <Button className="flex-1" variant="secondary" onClick={dismissToken}>
@@ -177,14 +256,32 @@ function InvitationsInner() {
             </h2>
             {artistInvites.length === 0 ? (
               <Card>
-                <EmptyState icon={<Inbox />} title={t('invitations.emptyTitle')} description={t('invitations.emptyBody')} />
+                <EmptyState
+                  icon={<Inbox />}
+                  title={t('invitations.emptyTitle')}
+                  description={t('invitations.emptyBody')}
+                />
               </Card>
             ) : (
               artistInvites.map((inv) => (
-                <InvitationCard key={inv.id} inv={inv} onAccept={() => setConfirm(inv)} onDecline={() => respond.mutate({ inv, accept: false })} declining={respond.isPending && respond.variables?.inv.id === inv.id && !respond.variables.accept} />
+                <InvitationCard
+                  key={inv.id}
+                  inv={inv}
+                  onAccept={() => setConfirm(inv)}
+                  onDecline={() => respond.mutate({ inv, accept: false })}
+                  declining={
+                    respond.isPending &&
+                    respond.variables?.inv.id === inv.id &&
+                    !respond.variables.accept
+                  }
+                />
               ))
             )}
-            {mode === 'artist' && <Callout tone="info" icon={<Building2 />}>{t('invitations.leaveNote')}</Callout>}
+            {mode === 'artist' && (
+              <Callout tone="info" icon={<Building2 />}>
+                {t('invitations.leaveNote')}
+              </Callout>
+            )}
           </section>
         )}
 
@@ -195,11 +292,25 @@ function InvitationsInner() {
             </h2>
             {teamInvites.length === 0 ? (
               <Card>
-                <EmptyState icon={<Users />} title={t('invitationsX.teamEmptyTitle')} description={t('invitationsX.teamEmptyBody')} />
+                <EmptyState
+                  icon={<Users />}
+                  title={t('invitationsX.teamEmptyTitle')}
+                  description={t('invitationsX.teamEmptyBody')}
+                />
               </Card>
             ) : (
               teamInvites.map((inv) => (
-                <InvitationCard key={inv.id} inv={inv} onAccept={() => setConfirm(inv)} onDecline={() => respond.mutate({ inv, accept: false })} declining={respond.isPending && respond.variables?.inv.id === inv.id && !respond.variables.accept} />
+                <InvitationCard
+                  key={inv.id}
+                  inv={inv}
+                  onAccept={() => setConfirm(inv)}
+                  onDecline={() => respond.mutate({ inv, accept: false })}
+                  declining={
+                    respond.isPending &&
+                    respond.variables?.inv.id === inv.id &&
+                    !respond.variables.accept
+                  }
+                />
               ))
             )}
           </section>
@@ -207,7 +318,10 @@ function InvitationsInner() {
 
         {limited && (
           <Card>
-            <CardHeader title={t('invitationsX.noCabinetTitle')} description={t('invitationsX.noCabinetBody')} />
+            <CardHeader
+              title={t('invitationsX.noCabinetTitle')}
+              description={t('invitationsX.noCabinetBody')}
+            />
             <CardBody>
               <Button variant="secondary" asChild>
                 <Link href="/onboarding">{t('denied.apply')}</Link>
@@ -219,8 +333,18 @@ function InvitationsInner() {
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title={confirm?.type === 'member' ? t('invitationsX.teamConfirmTitle', { label: confirm.labelName }) : t('invitations.acceptConfirmTitle', { label: confirm?.labelName ?? '' })}
-        description={confirm?.type === 'member' ? t('invitationsX.teamConfirmBody', { role: confirm.role ? t(`team.roles.${confirm.role}`) : '' }) : t('invitations.acceptConfirmBody')}
+        title={
+          confirm?.type === 'member'
+            ? t('invitationsX.teamConfirmTitle', { label: confirm.labelName })
+            : t('invitations.acceptConfirmTitle', { label: confirm?.labelName ?? '' })
+        }
+        description={
+          confirm?.type === 'member'
+            ? t('invitationsX.teamConfirmBody', {
+                role: confirm.role ? t(`team.roles.${confirm.role}`) : '',
+              })
+            : t('invitations.acceptConfirmBody')
+        }
         confirmLabel={t('invitations.accept')}
         cancelLabel={t('common.cancel')}
         danger={false}

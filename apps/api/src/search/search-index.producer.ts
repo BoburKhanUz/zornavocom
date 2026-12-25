@@ -18,16 +18,18 @@ export class SearchIndexProducer {
       await this.producer.add(JOBS.searchIndex, job);
     } catch (err) {
       // Indeks keyingi `sync-changed`/to'liq reindeksda tuzaladi; foydalanuvchi so'rovi to'xtamasin.
-      this.logger.error({ err, job: { op: job.op } }, 'search-index navbatiga qo\'shilmadi');
+      this.logger.error({ err, job: { op: job.op } }, "search-index navbatiga qo'shilmadi");
     }
   }
 
   /** 500 tadan bo'laklab upsert. */
   async changed(entity: SearchEntity, ids: string[]): Promise<void> {
-    for (let i = 0; i < ids.length; i += 500) await this.enqueue({ op: 'upsert', entity, ids: ids.slice(i, i + 500) });
+    for (let i = 0; i < ids.length; i += 500)
+      await this.enqueue({ op: 'upsert', entity, ids: ids.slice(i, i + 500) });
   }
 
   async removed(entity: SearchEntity, ids: string[]): Promise<void> {
-    for (let i = 0; i < ids.length; i += 500) await this.enqueue({ op: 'delete', entity, ids: ids.slice(i, i + 500) });
+    for (let i = 0; i < ids.length; i += 500)
+      await this.enqueue({ op: 'delete', entity, ids: ids.slice(i, i + 500) });
   }
 }

@@ -46,8 +46,10 @@ export default function ProfileEditScreen() {
     const r = await pickSquareImage('avatar.jpg');
     if (!r.ok) {
       if (r.reason === 'type') toast({ message: t('profile.avatarBadType'), tone: 'error' });
-      else if (r.reason === 'size') toast({ message: t('profile.avatarTooBig', { mb: MB }), tone: 'error' });
-      else if (r.reason === 'failed' || r.reason === 'permission') toast({ message: errorText(null), tone: 'error' });
+      else if (r.reason === 'size')
+        toast({ message: t('profile.avatarTooBig', { mb: MB }), tone: 'error' });
+      else if (r.reason === 'failed' || r.reason === 'permission')
+        toast({ message: errorText(null), tone: 'error' });
       return;
     }
     setUploading(true);
@@ -86,16 +88,48 @@ export default function ProfileEditScreen() {
             </View>
           )}
           <View style={styles.avatarActions}>
-            <Button title={t('profile.changeAvatar')} icon="camera-outline" kind="secondary" size="sm" loading={uploading} onPress={() => void changeAvatar()} testID="change-avatar" />
-            {user.avatarUrl ? <Button title={t('profile.removeAvatar')} kind="ghost" size="sm" onPress={() => void removeAvatar()} /> : null}
+            <Button
+              title={t('profile.changeAvatar')}
+              icon="camera-outline"
+              kind="secondary"
+              size="sm"
+              loading={uploading}
+              onPress={() => void changeAvatar()}
+              testID="change-avatar"
+            />
+            {user.avatarUrl ? (
+              <Button
+                title={t('profile.removeAvatar')}
+                kind="ghost"
+                size="sm"
+                onPress={() => void removeAvatar()}
+              />
+            ) : null}
             <Text variant="caption">{t('profile.avatarHint', { mb: MB })}</Text>
           </View>
         </View>
       </Card>
       <Card>
-        <Field label={t('profile.displayName')} hint={t('profile.displayNameHint')} error={error} value={name} onChangeText={setName} maxLength={80} autoCapitalize="words" autoComplete="name" returnKeyType="done" onSubmitEditing={() => void save()} testID="display-name" />
+        <Field
+          label={t('profile.displayName')}
+          hint={t('profile.displayNameHint')}
+          error={error}
+          value={name}
+          onChangeText={setName}
+          maxLength={80}
+          autoCapitalize="words"
+          autoComplete="name"
+          returnKeyType="done"
+          onSubmitEditing={() => void save()}
+          testID="display-name"
+        />
         <View style={accountStyles.end}>
-          <Button title={t('profile.save')} loading={saving} disabled={!name.trim() || name.trim() === user.displayName} onPress={() => void save()} />
+          <Button
+            title={t('profile.save')}
+            loading={saving}
+            disabled={!name.trim() || name.trim() === user.displayName}
+            onPress={() => void save()}
+          />
         </View>
       </Card>
       <UsernameCard />
@@ -105,6 +139,13 @@ export default function ProfileEditScreen() {
 
 const styles = StyleSheet.create({
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  avatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  avatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarActions: { flex: 1, gap: 8, alignItems: 'flex-start' },
 });

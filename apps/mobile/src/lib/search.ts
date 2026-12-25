@@ -4,10 +4,43 @@
  */
 
 const CYR_TO_LAT: Record<string, string> = {
-  а: 'a', б: 'b', в: 'v', г: 'g', ғ: "g'", д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i',
-  й: 'y', к: 'k', қ: 'q', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't',
-  у: 'u', ў: "o'", ф: 'f', х: 'x', ҳ: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: "'", ь: '',
-  ы: 'i', э: 'e', ю: 'yu', я: 'ya',
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  ғ: "g'",
+  д: 'd',
+  е: 'e',
+  ё: 'yo',
+  ж: 'j',
+  з: 'z',
+  и: 'i',
+  й: 'y',
+  к: 'k',
+  қ: 'q',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ў: "o'",
+  ф: 'f',
+  х: 'x',
+  ҳ: 'h',
+  ц: 'ts',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'sh',
+  ъ: "'",
+  ь: '',
+  ы: 'i',
+  э: 'e',
+  ю: 'yu',
+  я: 'ya',
 };
 
 const APOSTROPHES = /[ʻʼ’‘`´']/g;
@@ -97,7 +130,11 @@ export function matchScore(query: string, text: string): number {
 }
 
 /** Elementlarni so'rov bo'yicha filtrlab, moslik darajasiga qarab saralaydi. */
-export function searchItems<T>(items: readonly T[], query: string, fields: (item: T) => string[]): T[] {
+export function searchItems<T>(
+  items: readonly T[],
+  query: string,
+  fields: (item: T) => string[],
+): T[] {
   if (!normalizeForSearch(query)) return [];
   return items
     .map((item) => ({ item, score: Math.max(0, ...fields(item).map((f) => matchScore(query, f))) }))

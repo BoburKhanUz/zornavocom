@@ -11,7 +11,12 @@
  *    ruxsat beradi — `Settings.ACTION_MANAGE_WRITE_SETTINGS`) va Android 9 va pastida `WRITE_EXTERNAL_STORAGE`
  *    (`maxSdkVersion=28`; Android 10+ MediaStore ruxsatsiz).
  */
-const { withAndroidManifest, withDangerousMod, withInfoPlist, AndroidConfig } = require('expo/config-plugins');
+const {
+  withAndroidManifest,
+  withDangerousMod,
+  withInfoPlist,
+  AndroidConfig,
+} = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -63,7 +68,10 @@ function withZornavoNative(config, props = {}) {
     async (cfg) => {
       const dir = path.join(cfg.modRequest.platformProjectRoot, 'app/src/main/res/xml');
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, `${NSC_NAME}.xml`), buildNetworkSecurityXml({ allowCleartextAll }));
+      fs.writeFileSync(
+        path.join(dir, `${NSC_NAME}.xml`),
+        buildNetworkSecurityXml({ allowCleartextAll }),
+      );
       return cfg;
     },
   ]);

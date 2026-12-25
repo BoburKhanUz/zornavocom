@@ -7,7 +7,13 @@ import { DataTable, type Column } from './data-table';
 
 type Row = { id: string; title: string; updatedAt: string };
 const cols: Column<Row>[] = [
-  { id: 'title', header: 'Title', primary: true, cell: (r) => `[${r.title}]`, sortValue: (r) => r.title },
+  {
+    id: 'title',
+    header: 'Title',
+    primary: true,
+    cell: (r) => `[${r.title}]`,
+    sortValue: (r) => r.title,
+  },
   { id: 'updated', header: 'Updated', cell: (r) => r.updatedAt, sortValue: (r) => r.updatedAt },
 ];
 const rows: Row[] = [
@@ -21,7 +27,13 @@ const order = (input: Row[]) => {
     createElement(I18nProvider, {
       initialLocale: 'uz-Latn',
       dictionaries: { 'uz-Latn': commonUz } as never,
-      children: createElement(DataTable<Row>, { rows: input, columns: cols, getRowId: (r) => r.id, initialSort: { id: 'updated', dir: 'desc' }, label: 't' }),
+      children: createElement(DataTable<Row>, {
+        rows: input,
+        columns: cols,
+        getRowId: (r) => r.id,
+        initialSort: { id: 'updated', dir: 'desc' },
+        label: 't',
+      }),
     }),
   );
   return [...new Set([...html.matchAll(/\[([A-D])\]/g)].map((m) => m[1]))].join('');

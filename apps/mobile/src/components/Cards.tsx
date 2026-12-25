@@ -36,7 +36,12 @@ export function AlbumCard({ album, size = CARD }: { album: AlbumSummary; size?: 
 export function CollectionCard({ c, size = CARD }: { c: Collection; size?: number }) {
   const { t } = useTranslation();
   return (
-    <PressableScale style={{ width: size }} onPress={() => router.push(`/collection/${c.id}`)} accessibilityLabel={`${c.title}. ${c.description ?? ''}`} accessibilityRole="link">
+    <PressableScale
+      style={{ width: size }}
+      onPress={() => router.push(`/collection/${c.id}`)}
+      accessibilityLabel={`${c.title}. ${c.description ?? ''}`}
+      accessibilityRole="link"
+    >
       <Cover uri={c.coverUrl} size={size} radius={8} />
       <Text variant="caption" numberOfLines={2} style={styles.title}>
         {c.description ?? t('common.tracksCount', { count: c.trackCount })}
@@ -48,19 +53,39 @@ export function CollectionCard({ c, size = CARD }: { c: Collection; size?: numbe
 export function ArtistCircle({ artist, size = 112 }: { artist: ArtistSummary; size?: number }) {
   const { t } = useTranslation();
   return (
-    <PressableScale style={[styles.artist, { width: size }]} onPress={() => router.push(`/artist/${artist.id}`)} accessibilityLabel={artist.name} accessibilityRole="link">
+    <PressableScale
+      style={[styles.artist, { width: size }]}
+      onPress={() => router.push(`/artist/${artist.id}`)}
+      accessibilityLabel={artist.name}
+      accessibilityRole="link"
+    >
       <Cover uri={artist.avatarUrl} size={size} round />
       <View style={styles.artistName}>
         <Text variant="label" numberOfLines={1} style={styles.center}>
           {artist.name}
         </Text>
-        {artist.verified ? <Icon name="checkmark-circle" size={14} color={colors.accent} accessibilityLabel={t('common.verified')} /> : null}
+        {artist.verified ? (
+          <Icon
+            name="checkmark-circle"
+            size={14}
+            color={colors.accent}
+            accessibilityLabel={t('common.verified')}
+          />
+        ) : null}
       </View>
     </PressableScale>
   );
 }
 
-export function HorizontalList<T>({ data, renderItem, keyOf }: { data: T[]; renderItem: (item: T) => React.ReactElement; keyOf: (item: T) => string }) {
+export function HorizontalList<T>({
+  data,
+  renderItem,
+  keyOf,
+}: {
+  data: T[];
+  renderItem: (item: T) => React.ReactElement;
+  keyOf: (item: T) => string;
+}) {
   return (
     <FlatList
       horizontal

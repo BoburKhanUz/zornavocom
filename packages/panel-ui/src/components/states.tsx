@@ -5,21 +5,52 @@ import { Button } from './button';
 import { useI18n } from '../i18n/provider';
 import { cn } from '../lib/cn';
 
-export function EmptyState({ icon, title, description, action, className }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+  className,
+}: {
+  icon?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
-      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-accent/10 text-accent [&_svg]:size-6">{icon ?? <Inbox />}</div>
+    <div
+      className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}
+    >
+      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-accent/10 text-accent [&_svg]:size-6">
+        {icon ?? <Inbox />}
+      </div>
       <h3 className="text-base font-semibold text-fg text-balance">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-fg-muted text-balance">{description}</p>}
+      {description && (
+        <p className="mt-1 max-w-sm text-sm text-fg-muted text-balance">{description}</p>
+      )}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
-export function ErrorState({ onRetry, title, description, className }: { onRetry?: () => void; title?: ReactNode; description?: ReactNode; className?: string }) {
+export function ErrorState({
+  onRetry,
+  title,
+  description,
+  className,
+}: {
+  onRetry?: () => void;
+  title?: ReactNode;
+  description?: ReactNode;
+  className?: string;
+}) {
   const { t } = useI18n();
   return (
-    <div role="alert" className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
+    <div
+      role="alert"
+      className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}
+    >
       <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-danger/10 text-red-400">
         <AlertTriangle className="size-6" />
       </div>
@@ -34,12 +65,31 @@ export function ErrorState({ onRetry, title, description, className }: { onRetry
   );
 }
 
-export function PageHeader({ title, description, actions, breadcrumb, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; breadcrumb?: ReactNode; className?: string }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  breadcrumb,
+  className,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  breadcrumb?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cn('mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)}>
+    <div
+      className={cn(
+        'mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between',
+        className,
+      )}
+    >
       <div className="min-w-0">
         {breadcrumb && <div className="mb-1.5 text-sm text-fg-subtle">{breadcrumb}</div>}
-        <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-[28px] text-balance">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-[28px] text-balance">
+          {title}
+        </h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-fg-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -47,7 +97,19 @@ export function PageHeader({ title, description, actions, breadcrumb, className 
   );
 }
 
-export function Callout({ tone = 'info', title, children, icon, className }: { tone?: 'info' | 'warning' | 'danger' | 'success' | 'accent'; title?: ReactNode; children?: ReactNode; icon?: ReactNode; className?: string }) {
+export function Callout({
+  tone = 'info',
+  title,
+  children,
+  icon,
+  className,
+}: {
+  tone?: 'info' | 'warning' | 'danger' | 'success' | 'accent';
+  title?: ReactNode;
+  children?: ReactNode;
+  icon?: ReactNode;
+  className?: string;
+}) {
   const tones = {
     info: 'border-blue-400/25 bg-blue-500/10 text-blue-100',
     warning: 'border-amber-400/25 bg-amber-500/10 text-amber-100',

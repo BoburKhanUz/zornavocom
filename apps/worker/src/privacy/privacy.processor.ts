@@ -68,41 +68,92 @@ export class PrivacyProcessor implements QueueProcessor {
     if (!user) throw new PermanentJobError('USER_NOT_FOUND', userId);
     const sections: Section[] = [
       { name: 'profile', rows: [user] },
-      { name: 'sessions', rows: await p.session.findMany({ where, orderBy: { createdAt: 'desc' } }) },
+      {
+        name: 'sessions',
+        rows: await p.session.findMany({ where, orderBy: { createdAt: 'desc' } }),
+      },
       { name: 'devices', rows: await p.device.findMany({ where }) },
-      { name: 'auth_identities', rows: await p.authIdentity.findMany({ where, select: { provider: true, createdAt: true } }) },
-      { name: 'notification_preferences', rows: await p.notificationPreference.findMany({ where }) },
-      { name: 'liked_tracks', rows: await p.trackLike.findMany({ where, select: { trackId: true, createdAt: true, track: { select: { title: true } } } }) },
+      {
+        name: 'auth_identities',
+        rows: await p.authIdentity.findMany({ where, select: { provider: true, createdAt: true } }),
+      },
+      {
+        name: 'notification_preferences',
+        rows: await p.notificationPreference.findMany({ where }),
+      },
+      {
+        name: 'liked_tracks',
+        rows: await p.trackLike.findMany({
+          where,
+          select: { trackId: true, createdAt: true, track: { select: { title: true } } },
+        }),
+      },
       { name: 'liked_albums', rows: await p.albumLike.findMany({ where }) },
       { name: 'liked_playlists', rows: await p.playlistLike.findMany({ where }) },
       { name: 'liked_videos', rows: await p.videoLike.findMany({ where }) },
-      { name: 'followed_artists', rows: await p.artistFollow.findMany({ where, select: { artistId: true, createdAt: true, artist: { select: { name: true } } } }) },
+      {
+        name: 'followed_artists',
+        rows: await p.artistFollow.findMany({
+          where,
+          select: { artistId: true, createdAt: true, artist: { select: { name: true } } },
+        }),
+      },
       {
         name: 'playlists',
         rows: await p.playlist.findMany({
           where: { ownerUserId: userId },
-          select: { id: true, title: true, description: true, visibility: true, createdAt: true, tracks: { select: { trackId: true, addedAt: true } } },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            visibility: true,
+            createdAt: true,
+            tracks: { select: { trackId: true, addedAt: true } },
+          },
         }),
       },
       { name: 'comments', rows: await p.comment.findMany({ where }) },
       { name: 'shares', rows: await p.share.findMany({ where }) },
       { name: 'search_history', rows: await p.searchHistory.findMany({ where }) },
       { name: 'downloads', rows: await p.download.findMany({ where }) },
-      { name: 'subscriptions', rows: await p.subscription.findMany({ where, omit: { metadata: true } }) },
+      {
+        name: 'subscriptions',
+        rows: await p.subscription.findMany({ where, omit: { metadata: true } }),
+      },
       { name: 'payments', rows: await p.payment.findMany({ where, omit: { rawPayload: true } }) },
       { name: 'payment_methods', rows: await p.paymentMethod.findMany({ where }) },
       { name: 'support_tickets', rows: await p.supportTicket.findMany({ where }) },
       { name: 'data_requests', rows: await p.dataRequest.findMany({ where }) },
       {
         name: 'contract_signatures',
-        rows: await p.contractSignature.findMany({ where: { signerUserId: userId }, omit: { eimzoSignature: true, eimzoCertificate: true, otpCodeId: true } }),
+        rows: await p.contractSignature.findMany({
+          where: { signerUserId: userId },
+          omit: { eimzoSignature: true, eimzoCertificate: true, otpCodeId: true },
+        }),
       },
-      { name: 'notifications', rows: await p.notification.findMany({ where, orderBy: { createdAt: 'desc' }, take: NOTIFICATIONS_MAX }) },
+      {
+        name: 'notifications',
+        rows: await p.notification.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          take: NOTIFICATIONS_MAX,
+        }),
+      },
       {
         name: 'play_history',
         rows: await p.playEvent.findMany({
           where: { userId, occurredAt: { gte: since } },
-          select: { occurredAt: true, trackId: true, albumId: true, source: true, platform: true, durationListenedMs: true, skipped: true, countryCode: true, city: true },
+          select: {
+            occurredAt: true,
+            trackId: true,
+            albumId: true,
+            source: true,
+            platform: true,
+            durationListenedMs: true,
+            skipped: true,
+            countryCode: true,
+            city: true,
+          },
           orderBy: { occurredAt: 'desc' },
           take: PLAY_HISTORY_MAX,
         }),
@@ -111,10 +162,15 @@ export class PrivacyProcessor implements QueueProcessor {
     return sections.map((s) => ({ name: s.name, rows: s.rows.map(sanitize) }));
   }
 
-  async dataExport(d: ParsedJobPayload<typeof JOBS.privacyExport>, ctx: JobContext): Promise<{ status: string; assetId?: string }> {
+  async dataExport(
+    d: ParsedJobPayload<typeof JOBS.privacyExport>,
+    ctx: JobContext,
+  ): Promise<{ status: string; assetId?: string }> {
     const req = await this.prisma.dataRequest.findUnique({ where: { id: d.requestId } });
-    if (!req || req.type !== 'export') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
-    if (req.status === 'completed' || req.status === 'cancelled' || req.status === 'rejected') return { status: req.status };
+    if (!req || req.type !== 'export')
+      throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
+    if (req.status === 'completed' || req.status === 'cancelled' || req.status === 'rejected')
+      return { status: req.status };
     if (!req.userId) throw new PermanentJobError('DATA_REQUEST_NO_USER', d.requestId);
     await this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'processing' } });
 
@@ -122,41 +178,83 @@ export class PrivacyProcessor implements QueueProcessor {
     const dir = await ctx.workDir();
     const file = join(dir, 'export.zip');
     const generatedAt = new Date().toISOString();
-    const json = JSON.stringify({ generatedAt, userId: req.userId, sections: Object.fromEntries(sections.map((s) => [s.name, s.rows])) }, null, 2);
+    const json = JSON.stringify(
+      {
+        generatedAt,
+        userId: req.userId,
+        sections: Object.fromEntries(sections.map((s) => [s.name, s.rows])),
+      },
+      null,
+      2,
+    );
     await writeZip(file, [
       { name: 'README.txt', content: EXPORT_README },
       { name: 'data.json', content: json },
-      ...sections.filter((s) => s.rows.length).map((s) => ({ name: `csv/${s.name}.csv`, content: toCsv(s.rows.map(flattenRow)) })),
+      ...sections
+        .filter((s) => s.rows.length)
+        .map((s) => ({ name: `csv/${s.name}.csv`, content: toCsv(s.rows.map(flattenRow)) })),
     ]);
     const { dataExportDays } = await this.settings.get('retention_policy');
     const assetId = stableUuid(`data-export:${req.id}`);
     const key = `exports/${req.userId}/${req.id}.zip`;
     const size = (await stat(file)).size;
-    await this.storage.uploadFile(this.storage.buckets.private, key, file, { contentType: 'application/zip', cacheControl: CACHE_PRIVATE });
+    await this.storage.uploadFile(this.storage.buckets.private, key, file, {
+      contentType: 'application/zip',
+      cacheControl: CACHE_PRIVATE,
+    });
     const sha = await sha256File(file);
     const expiresAt = new Date(Date.now() + dataExportDays * 86400_000);
     await this.prisma.$transaction([
       this.prisma.mediaAsset.upsert({
         where: { id: assetId },
         create: {
-          id: assetId, kind: 'document', usage: 'data_export', status: 'ready', bucket: this.storage.buckets.private, storageKey: key, mimeType: 'application/zip',
-          sizeBytes: BigInt(size), checksumSha256: sha, originalFilename: 'zornavo-data.zip', uploadedById: req.userId, ownerEntityType: 'user', ownerEntityId: req.userId, validatedAt: new Date(),
+          id: assetId,
+          kind: 'document',
+          usage: 'data_export',
+          status: 'ready',
+          bucket: this.storage.buckets.private,
+          storageKey: key,
+          mimeType: 'application/zip',
+          sizeBytes: BigInt(size),
+          checksumSha256: sha,
+          originalFilename: 'zornavo-data.zip',
+          uploadedById: req.userId,
+          ownerEntityType: 'user',
+          ownerEntityId: req.userId,
+          validatedAt: new Date(),
         },
         update: { status: 'ready', sizeBytes: BigInt(size), checksumSha256: sha, deletedAt: null },
       }),
-      this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'completed', resultAssetId: assetId, processedAt: new Date(), expiresAt } }),
+      this.prisma.dataRequest.update({
+        where: { id: req.id },
+        data: { status: 'completed', resultAssetId: assetId, processedAt: new Date(), expiresAt },
+      }),
     ]);
 
     // Havola: S3 presign maksimal 7 kun; eksport muddati qisqaroq bo'lsa — shu muddat.
     const ttl = Math.min(dataExportDays, 7) * 86400;
-    const user = await this.prisma.user.findUnique({ where: { id: req.userId }, select: { email: true, emailVerifiedAt: true, locale: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: req.userId },
+      select: { email: true, emailVerifiedAt: true, locale: true },
+    });
     let emailed = false;
     if (user?.email && user.emailVerifiedAt && this.mailer.isConfigured()) {
       const sentKey = `privacy:export-mail:${req.id}`;
       if (await this.redis.set(sentKey, '1', 'EX', 30 * 86400, 'NX')) {
         try {
-          const link = await this.storage.presignGet(this.storage.buckets.private, key, ttl, 'zornavo-data.zip');
-          const mail = renderEmail('notifications.data_export_ready', user.locale, { days: Math.floor(ttl / 86400), link: '' }, link, { webUrl: this.config.get('PUBLIC_WEB_URL') });
+          const link = await this.storage.presignGet(
+            this.storage.buckets.private,
+            key,
+            ttl,
+            'zornavo-data.zip',
+          );
+          const mail = renderEmail(
+            'notifications.data_export_ready',
+            user.locale,
+            { days: Math.floor(ttl / 86400), link: '' },
+            link,
+            { webUrl: this.config.get('PUBLIC_WEB_URL') },
+          );
           await this.mailer.send({ to: user.email, ...mail });
           emailed = true;
         } catch (err) {
@@ -169,57 +267,106 @@ export class PrivacyProcessor implements QueueProcessor {
     await this.notifications.notify(req.userId, {
       type: 'system',
       titleKey: 'notifications.data_export_ready',
-      params: { days: Math.floor(ttl / 86400), link: `${this.config.get('PUBLIC_WEB_URL')}/settings/privacy` },
+      params: {
+        days: Math.floor(ttl / 86400),
+        link: `${this.config.get('PUBLIC_WEB_URL')}/settings/privacy`,
+      },
       data: { route: '/settings/privacy', dataRequestId: req.id },
       channels: ['push'],
       dedupeKey: `data-export:${req.id}`,
     });
-    ctx.log.info({ dataRequestId: req.id, sizeBytes: size, sections: sections.length, emailed }, 'ma\'lumotlar eksporti tayyor');
+    ctx.log.info(
+      { dataRequestId: req.id, sizeBytes: size, sections: sections.length, emailed },
+      "ma'lumotlar eksporti tayyor",
+    );
     return { status: 'completed', assetId };
   }
 
   // ------------------------------------------------------------------ o'chirish
 
-  async accountDeletion(d: ParsedJobPayload<typeof JOBS.privacyDelete>, ctx: JobContext): Promise<{ status: string }> {
+  async accountDeletion(
+    d: ParsedJobPayload<typeof JOBS.privacyDelete>,
+    ctx: JobContext,
+  ): Promise<{ status: string }> {
     const req = await this.prisma.dataRequest.findUnique({ where: { id: d.requestId } });
-    if (!req || req.type !== 'delete') throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
+    if (!req || req.type !== 'delete')
+      throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
     if (req.status !== 'pending' && req.status !== 'processing') return { status: req.status };
     // Grace muddati: so'rovdagi `expiresAt` (API: notBefore) va payload `notBefore`. Erta kelgan vazifa hech narsa
     // qilmaydi — muddat kelgach outbox dispatcheri qayta qo'yadi.
     const notBefore = Math.max(new Date(d.notBefore).getTime(), req.expiresAt?.getTime() ?? 0);
     if (notBefore > Date.now() + 1000) return { status: 'deferred' };
     if (!req.userId) {
-      await this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'completed', processedAt: new Date() } });
+      await this.prisma.dataRequest.update({
+        where: { id: req.id },
+        data: { status: 'completed', processedAt: new Date() },
+      });
       return { status: 'completed' };
     }
-    const user = await this.prisma.user.findUnique({ where: { id: req.userId }, select: { id: true, status: true, email: true, emailVerifiedAt: true, locale: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: req.userId },
+      select: { id: true, status: true, email: true, emailVerifiedAt: true, locale: true },
+    });
     if (!user) throw new PermanentJobError('USER_NOT_FOUND', req.userId);
     // Shartli: foydalanuvchi shu orada o'chirishni bekor qilgan bo'lsa (status `cancelled`) — anonimlashtirilmaydi.
-    const claimed = await this.prisma.dataRequest.updateMany({ where: { id: req.id, status: { in: ['pending', 'processing'] } }, data: { status: 'processing' } });
+    const claimed = await this.prisma.dataRequest.updateMany({
+      where: { id: req.id, status: { in: ['pending', 'processing'] } },
+      data: { status: 'processing' },
+    });
     if (claimed.count === 0) return { status: 'cancelled' };
 
     // Kontakt ma'lumotlari o'chirilishidan oldin tasdiq xati (bir marta).
-    if (user.status !== 'deleted' && user.email && user.emailVerifiedAt && this.mailer.isConfigured()) {
+    if (
+      user.status !== 'deleted' &&
+      user.email &&
+      user.emailVerifiedAt &&
+      this.mailer.isConfigured()
+    ) {
       if (await this.redis.set(`privacy:delete-mail:${req.id}`, '1', 'EX', 30 * 86400, 'NX')) {
         try {
-          await this.mailer.send({ to: user.email, ...renderEmail('notifications.account_deleted', user.locale, {}, null, { webUrl: this.config.get('PUBLIC_WEB_URL') }) });
+          await this.mailer.send({
+            to: user.email,
+            ...renderEmail('notifications.account_deleted', user.locale, {}, null, {
+              webUrl: this.config.get('PUBLIC_WEB_URL'),
+            }),
+          });
         } catch (err) {
-          ctx.log.warn({ dataRequestId: req.id, err: errorMessage(err) }, 'o\'chirish xatini yuborib bo\'lmadi');
+          ctx.log.warn(
+            { dataRequestId: req.id, err: errorMessage(err) },
+            "o'chirish xatini yuborib bo'lmadi",
+          );
         }
       }
     }
     if (user.status !== 'deleted') await this.users.anonymize(user.id);
     // Faol obunalar avtomatik yangilanmasin (to'lov yozuvlari qonuniy saqlanadi).
-    await this.prisma.subscription.updateMany({ where: { userId: user.id, status: { in: ['active', 'trialing', 'past_due', 'paused'] } }, data: { autoRenew: false, cancelAtPeriodEnd: true, canceledAt: new Date(), cancelReason: 'account_deleted' } });
-    await this.prisma.download.updateMany({ where: { userId: user.id, status: { in: ['active', 'pending'] } }, data: { status: 'revoked', revokedAt: new Date() } });
-    await this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'completed', processedAt: new Date() } });
+    await this.prisma.subscription.updateMany({
+      where: { userId: user.id, status: { in: ['active', 'trialing', 'past_due', 'paused'] } },
+      data: {
+        autoRenew: false,
+        cancelAtPeriodEnd: true,
+        canceledAt: new Date(),
+        cancelReason: 'account_deleted',
+      },
+    });
+    await this.prisma.download.updateMany({
+      where: { userId: user.id, status: { in: ['active', 'pending'] } },
+      data: { status: 'revoked', revokedAt: new Date() },
+    });
+    await this.prisma.dataRequest.update({
+      where: { id: req.id },
+      data: { status: 'completed', processedAt: new Date() },
+    });
     ctx.log.info({ dataRequestId: req.id }, 'akkaunt anonimlashtirildi');
     return { status: 'completed' };
   }
 
   // ------------------------------------------------------------------ shartnoma PDF
 
-  async contractPdf(d: ParsedJobPayload<typeof JOBS.contractPdf>, ctx: JobContext): Promise<{ status: string; key?: string }> {
+  async contractPdf(
+    d: ParsedJobPayload<typeof JOBS.contractPdf>,
+    ctx: JobContext,
+  ): Promise<{ status: string; key?: string }> {
     const sig = await this.prisma.contractSignature.findUnique({
       where: { id: d.signatureId },
       include: {
@@ -233,9 +380,12 @@ export class PrivacyProcessor implements QueueProcessor {
     if (sig.pdfStorageKey) return { status: 'exists', key: sig.pdfStorageKey };
     const locale = normalizeLocale(sig.locale);
     // Imzolangan matn — imzodagi xesh bilan mos keladigan til varianti (boshqasi emas).
-    const text = sig.version.texts.find((t) => t.sha256 === sig.textSha256) ?? sig.version.texts.find((t) => t.locale === sig.locale);
+    const text =
+      sig.version.texts.find((t) => t.sha256 === sig.textSha256) ??
+      sig.version.texts.find((t) => t.locale === sig.locale);
     if (!text) throw new PermanentJobError('CONTRACT_TEXT_NOT_FOUND', sig.versionId);
-    if (text.sha256 !== sig.textSha256) throw new PermanentJobError('CONTRACT_TEXT_HASH_MISMATCH', sig.id);
+    if (text.sha256 !== sig.textSha256)
+      throw new PermanentJobError('CONTRACT_TEXT_HASH_MISMATCH', sig.id);
     const titles = (sig.version.template.titleI18n ?? {}) as Record<string, string>;
     const pdf = await renderContractPdf(
       {
@@ -257,19 +407,36 @@ export class PrivacyProcessor implements QueueProcessor {
     const sha = createHash('sha256').update(pdf).digest('hex');
     const key = `contracts/${sig.signerUserId}/${sig.id}.pdf`;
     const assetId = stableUuid(`contract-pdf:${sig.id}`);
-    await this.storage.putBuffer(this.storage.buckets.private, key, pdf, { contentType: 'application/pdf', cacheControl: CACHE_PRIVATE });
+    await this.storage.putBuffer(this.storage.buckets.private, key, pdf, {
+      contentType: 'application/pdf',
+      cacheControl: CACHE_PRIVATE,
+    });
     await this.prisma.$transaction([
       this.prisma.mediaAsset.upsert({
         where: { id: assetId },
         create: {
-          id: assetId, kind: 'document', usage: 'contract', status: 'ready', bucket: this.storage.buckets.private, storageKey: key, mimeType: 'application/pdf',
-          sizeBytes: BigInt(pdf.length), checksumSha256: sha, originalFilename: `contract-${sig.id}.pdf`, ownerEntityType: 'contract_signature', ownerEntityId: sig.id, validatedAt: new Date(),
+          id: assetId,
+          kind: 'document',
+          usage: 'contract',
+          status: 'ready',
+          bucket: this.storage.buckets.private,
+          storageKey: key,
+          mimeType: 'application/pdf',
+          sizeBytes: BigInt(pdf.length),
+          checksumSha256: sha,
+          originalFilename: `contract-${sig.id}.pdf`,
+          ownerEntityType: 'contract_signature',
+          ownerEntityId: sig.id,
+          validatedAt: new Date(),
           metadata: { textSha256: sig.textSha256 } as Prisma.InputJsonValue,
         },
         update: { status: 'ready', sizeBytes: BigInt(pdf.length), checksumSha256: sha },
       }),
       // Imzo o'zgarmas (trigger): faqat pdf_* ustunlariga ruxsat, va faqat bo'sh bo'lsa.
-      this.prisma.contractSignature.updateMany({ where: { id: sig.id, pdfStorageKey: null }, data: { pdfAssetId: assetId, pdfStorageKey: key, pdfSha256: sha } }),
+      this.prisma.contractSignature.updateMany({
+        where: { id: sig.id, pdfStorageKey: null },
+        data: { pdfAssetId: assetId, pdfStorageKey: key, pdfSha256: sha },
+      }),
     ]);
     ctx.log.info({ signatureId: sig.id, sizeBytes: pdf.length }, 'shartnoma PDF yaratildi');
     return { status: 'created', key };
@@ -278,5 +445,7 @@ export class PrivacyProcessor implements QueueProcessor {
 
 /** CSV uchun: ichki obyektlar JSON matn sifatida (csvCell buni qiladi), qolgani o'zgarmaydi. */
 function flattenRow(r: unknown): Record<string, unknown> {
-  return r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { value: r };
+  return r && typeof r === 'object' && !Array.isArray(r)
+    ? (r as Record<string, unknown>)
+    : { value: r };
 }

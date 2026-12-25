@@ -47,13 +47,13 @@ export class WorkerMetrics {
     });
     this.deadLetters = new Counter({
       name: 'zornavo_worker_dead_letter_total',
-      help: 'Barcha urinishlari tugab dead-letter navbatiga o\'tgan vazifalar',
+      help: "Barcha urinishlari tugab dead-letter navbatiga o'tgan vazifalar",
       labelNames: ['queue', 'job'] as const,
       registers,
     });
     this.queueJobs = new Gauge({
       name: 'zornavo_worker_queue_jobs',
-      help: 'Navbatdagi vazifalar soni holat bo\'yicha (scrape paytida o\'qiladi)',
+      help: "Navbatdagi vazifalar soni holat bo'yicha (scrape paytida o'qiladi)",
       labelNames: ['queue', 'state'] as const,
       registers,
     });
@@ -69,7 +69,11 @@ export class WorkerMetrics {
       labelNames: ['reason'] as const,
       registers,
     });
-    this.malwareDetected = new Counter({ name: 'zornavo_media_malware_detected_total', help: 'ClamAV topgan zararli fayllar', registers });
+    this.malwareDetected = new Counter({
+      name: 'zornavo_media_malware_detected_total',
+      help: 'ClamAV topgan zararli fayllar',
+      registers,
+    });
     this.notificationsSent = new Counter({
       name: 'zornavo_notifications_sent_total',
       help: 'Bildirishnoma yetkazish urinishlari (kanal, natija)',
@@ -84,20 +88,20 @@ export class WorkerMetrics {
     });
     this.retentionRows = new Counter({
       name: 'zornavo_retention_rows_total',
-      help: 'Saqlash muddati tugab o\'chirilgan/tozalangan qatorlar',
+      help: "Saqlash muddati tugab o'chirilgan/tozalangan qatorlar",
       labelNames: ['table', 'action'] as const,
       registers,
     });
     // ClamAV (docs/CLAMAV.md). ondemand rejimida clamd holati va imzo bazasi yoshi shu yerda ko'rinadi.
     this.clamdState = new Gauge({
       name: 'zornavo_worker_clamd_state',
-      help: 'Worker ichidagi clamd holati (CLAMAV_MODE=ondemand): joriy holat yorlig\'i = 1',
+      help: "Worker ichidagi clamd holati (CLAMAV_MODE=ondemand): joriy holat yorlig'i = 1",
       labelNames: ['state'] as const,
       registers,
     });
     this.clamdStartSeconds = new Histogram({
       name: 'zornavo_worker_clamd_start_seconds',
-      help: 'clamd ishga tushirishdan tayyor bo\'lguncha (imzo bazasini yuklash) vaqt, soniya',
+      help: "clamd ishga tushirishdan tayyor bo'lguncha (imzo bazasini yuklash) vaqt, soniya",
       buckets: [2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180],
       registers,
     });
@@ -119,7 +123,11 @@ export class WorkerMetrics {
       labelNames: ['result'] as const,
       registers,
     });
-    this.clamavDbVersion = new Gauge({ name: 'zornavo_worker_clamav_db_version', help: 'ClamAV daily imzo bazasi versiyasi (ondemand)', registers });
+    this.clamavDbVersion = new Gauge({
+      name: 'zornavo_worker_clamav_db_version',
+      help: 'ClamAV daily imzo bazasi versiyasi (ondemand)',
+      registers,
+    });
     this.clamavDbBuilt = new Gauge({
       name: 'zornavo_worker_clamav_db_built_timestamp_seconds',
       help: 'ClamAV daily imzo bazasi qurilgan vaqt (unix soniya, ondemand). Yoshi: time() - qiymat',

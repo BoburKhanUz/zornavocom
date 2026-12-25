@@ -1,5 +1,13 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import type { AdminMe, AdminPermission } from '@zornavo/shared';
@@ -9,7 +17,10 @@ import { hasPermission } from '@/lib/permissions';
 import { useT } from '@/lib/i18n';
 import { setObservabilityUser } from '@/lib/observability';
 
-interface Impersonation { id: string; name: string }
+interface Impersonation {
+  id: string;
+  name: string;
+}
 interface SessionValue {
   me: AdminMe;
   can: (p: AdminPermission) => boolean;
@@ -30,7 +41,11 @@ export function useSession() {
 function Loader() {
   const { t } = useT();
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4" role="status" aria-label={t('common.loading')}>
+    <div
+      className="flex min-h-dvh flex-col items-center justify-center gap-4"
+      role="status"
+      aria-label={t('common.loading')}
+    >
       <ZornavoMark size={44} className="animate-pulse" />
       <Skeleton className="h-2 w-32" />
     </div>
@@ -40,7 +55,12 @@ function Loader() {
 export function SessionGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const api = getApi();
-  const q = useQuery({ queryKey: ['admin-me'], queryFn: () => api.me(), retry: false, staleTime: 60_000 });
+  const q = useQuery({
+    queryKey: ['admin-me'],
+    queryFn: () => api.me(),
+    retry: false,
+    staleTime: 60_000,
+  });
   const [impersonation, setImp] = useState<Impersonation | null>(null);
   useEffect(() => {
     const raw = sessionStorage.getItem(IMP_KEY);

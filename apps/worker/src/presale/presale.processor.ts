@@ -42,15 +42,25 @@ export class PresaleProcessor implements QueueProcessor {
 
   handlers(): JobHandlers {
     return {
-      [JOBS.presaleSweep]: (d: ParsedJobPayload<typeof JOBS.presaleSweep>) => this.jobs.sweep(d.now ? new Date(d.now) : new Date(), d.limit),
-      [JOBS.presaleDigest]: async (d: ParsedJobPayload<typeof JOBS.presaleDigest>) => ({ sent: await this.jobs.digest(d.now ? new Date(d.now) : new Date()) }),
-      [JOBS.presaleRefund]: async (d: ParsedJobPayload<typeof JOBS.presaleRefund>) => ({ outcome: await this.jobs.refundOne(d.purchaseId, d.reason) }),
-      [JOBS.presaleStoreVoidedPoll]: (d: ParsedJobPayload<typeof JOBS.presaleStoreVoidedPoll>) => this.storeRefunds.pollGoogleVoided(d.now ? new Date(d.now) : new Date()),
-      [JOBS.presalePreview]: (d: ParsedJobPayload<typeof JOBS.presalePreview>, ctx: JobContext) => this.generatePreview(d, ctx),
+      [JOBS.presaleSweep]: (d: ParsedJobPayload<typeof JOBS.presaleSweep>) =>
+        this.jobs.sweep(d.now ? new Date(d.now) : new Date(), d.limit),
+      [JOBS.presaleDigest]: async (d: ParsedJobPayload<typeof JOBS.presaleDigest>) => ({
+        sent: await this.jobs.digest(d.now ? new Date(d.now) : new Date()),
+      }),
+      [JOBS.presaleRefund]: async (d: ParsedJobPayload<typeof JOBS.presaleRefund>) => ({
+        outcome: await this.jobs.refundOne(d.purchaseId, d.reason),
+      }),
+      [JOBS.presaleStoreVoidedPoll]: (d: ParsedJobPayload<typeof JOBS.presaleStoreVoidedPoll>) =>
+        this.storeRefunds.pollGoogleVoided(d.now ? new Date(d.now) : new Date()),
+      [JOBS.presalePreview]: (d: ParsedJobPayload<typeof JOBS.presalePreview>, ctx: JobContext) =>
+        this.generatePreview(d, ctx),
     };
   }
 
-  async generatePreview(data: ParsedJobPayload<typeof JOBS.presalePreview>, ctx: JobContext): Promise<{ status: string; assetId?: string }> {
+  async generatePreview(
+    data: ParsedJobPayload<typeof JOBS.presalePreview>,
+    ctx: JobContext,
+  ): Promise<{ status: string; assetId?: string }> {
     const presale = await this.prisma.presale.findUnique({
       where: { id: data.presaleId },
       select: {
@@ -58,21 +68,33 @@ export class PresaleProcessor implements QueueProcessor {
         status: true,
         previewTrackId: true,
         previewAssetId: true,
-        album: { select: { releaseTracks: { orderBy: [{ discNumber: 'asc' }, { position: 'asc' }], select: { track: { select: { id: true, previewStartMs: true, audio: true } } } } } },
+        album: {
+          select: {
+            releaseTracks: {
+              orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+              select: { track: { select: { id: true, previewStartMs: true, audio: true } } },
+            },
+          },
+        },
       },
     });
     if (!presale) throw new PermanentJobError('PRESALE_NOT_FOUND', data.presaleId);
     if (presale.status === 'cancelled') return { status: 'skipped' };
     const tracks = presale.album.releaseTracks.map((r) => r.track);
-    const track = (presale.previewTrackId ? tracks.find((t) => t.id === presale.previewTrackId) : null) ?? tracks.find((t) => t.audio);
+    const track =
+      (presale.previewTrackId ? tracks.find((t) => t.id === presale.previewTrackId) : null) ??
+      tracks.find((t) => t.audio);
     const source = track?.audio;
-    if (!track || !source || source.deletedAt) throw new PermanentJobError('PRESALE_PREVIEW_SOURCE_MISSING', 'preview uchun audio yo\'q');
-    if (source.status !== 'ready') throw new Error(`manba audio hali tayyor emas (${source.status})`); // qayta uriniladi
+    if (!track || !source || source.deletedAt)
+      throw new PermanentJobError('PRESALE_PREVIEW_SOURCE_MISSING', "preview uchun audio yo'q");
+    if (source.status !== 'ready')
+      throw new Error(`manba audio hali tayyor emas (${source.status})`); // qayta uriniladi
 
     const seconds = await this.settings.get('presale_preview_seconds');
     const sourceMs = source.durationMs ?? 0;
     let startMs = Math.max(0, track.previewStartMs ?? 0);
-    if (sourceMs && startMs + seconds * 1000 > sourceMs) startMs = Math.max(0, sourceMs - seconds * 1000);
+    if (sourceMs && startMs + seconds * 1000 > sourceMs)
+      startMs = Math.max(0, sourceMs - seconds * 1000);
     const durMs = sourceMs ? Math.min(seconds * 1000, sourceMs) : seconds * 1000;
 
     const dir = await ctx.workDir();
@@ -83,31 +105,73 @@ export class PresaleProcessor implements QueueProcessor {
     const fade = `afade=t=in:d=0.5,afade=t=out:st=${Math.max(0, durMs / 1000 - 1.5).toFixed(3)}:d=1.5`;
     await run(
       this.config.get('FFMPEG_PATH'),
-      ['-hide_banner', '-nostdin', '-v', 'error', '-y', '-ss', (startMs / 1000).toFixed(3), '-t', (durMs / 1000).toFixed(3), ...safeInput(input), '-vn', '-map_metadata', '-1', '-af', fade, '-ar', '44100', '-ac', '2', clip],
+      [
+        '-hide_banner',
+        '-nostdin',
+        '-v',
+        'error',
+        '-y',
+        '-ss',
+        (startMs / 1000).toFixed(3),
+        '-t',
+        (durMs / 1000).toFixed(3),
+        ...safeInput(input),
+        '-vn',
+        '-map_metadata',
+        '-1',
+        '-af',
+        fade,
+        '-ar',
+        '44100',
+        '-ac',
+        '2',
+        clip,
+      ],
       { timeoutMs: 300_000, maxStdoutBytes: 1024 * 1024 },
     );
     // 2) Kesmadan shifrlangan HLS (o'z AES-128 kaliti).
-    const keyUriBase = this.config.get('HLS_KEY_URI_BASE') || `${this.config.get('API_PUBLIC_URL').replace(/\/$/, '')}/media/keys/`;
+    const keyUriBase =
+      this.config.get('HLS_KEY_URI_BASE') ||
+      `${this.config.get('API_PUBLIC_URL').replace(/\/$/, '')}/media/keys/`;
     const outDir = join(dir, 'hls');
     await mkdir(outDir, { recursive: true });
     const keyId = randomUUID();
     const key = newContentKey();
-    const hls = await transcodeAudioHls(this.config.get('FFMPEG_PATH'), clip, outDir, PREVIEW_RENDITION, { key, keyUri: `${keyUriBase}${keyId}` }, 300_000);
+    const hls = await transcodeAudioHls(
+      this.config.get('FFMPEG_PATH'),
+      clip,
+      outDir,
+      PREVIEW_RENDITION,
+      { key, keyUri: `${keyUriBase}${keyId}` },
+      300_000,
+    );
     const prefix = `hls/p/${presale.id}/${Date.now().toString(36)}`;
     let bytes = 0;
     for (const seg of hls.segments) {
       const p = join(hls.dir, seg);
       bytes += (await stat(p)).size;
-      await this.storage.uploadFile(this.storage.buckets.media, `${prefix}/${seg}`, p, { contentType: 'video/mp2t', cacheControl: CACHE_IMMUTABLE });
+      await this.storage.uploadFile(this.storage.buckets.media, `${prefix}/${seg}`, p, {
+        contentType: 'video/mp2t',
+        cacheControl: CACHE_IMMUTABLE,
+      });
     }
     const pl = join(hls.dir, hls.playlist);
     bytes += (await stat(pl)).size;
-    await this.storage.uploadFile(this.storage.buckets.media, `${prefix}/${hls.playlist}`, pl, { contentType: 'application/vnd.apple.mpegurl', cacheControl: CACHE_PLAYLIST });
+    await this.storage.uploadFile(this.storage.buckets.media, `${prefix}/${hls.playlist}`, pl, {
+      contentType: 'application/vnd.apple.mpegurl',
+      cacheControl: CACHE_PLAYLIST,
+    });
 
     const assetId = randomUUID();
     await this.prisma.$transaction(async (tx) => {
-      await tx.mediaEncryptionKey.create({ data: { id: keyId, keyEnc: this.crypto.encrypt(key.toString('base64'), keyId) } });
-      if (presale.previewAssetId) await tx.mediaAsset.updateMany({ where: { id: presale.previewAssetId, deletedAt: null }, data: { status: 'deleted', deletedAt: new Date() } });
+      await tx.mediaEncryptionKey.create({
+        data: { id: keyId, keyEnc: this.crypto.encrypt(key.toString('base64'), keyId) },
+      });
+      if (presale.previewAssetId)
+        await tx.mediaAsset.updateMany({
+          where: { id: presale.previewAssetId, deletedAt: null },
+          data: { status: 'deleted', deletedAt: new Date() },
+        });
       await tx.mediaAsset.create({
         data: {
           id: assetId,
@@ -130,10 +194,22 @@ export class PresaleProcessor implements QueueProcessor {
           validatedAt: new Date(),
           ownerEntityType: 'presale',
           ownerEntityId: presale.id,
-          metadata: { presaleId: presale.id, trackId: track.id, startMs, segments: hls.segments.length, encryption: 'AES-128' } as Prisma.InputJsonValue,
+          metadata: {
+            presaleId: presale.id,
+            trackId: track.id,
+            startMs,
+            segments: hls.segments.length,
+            encryption: 'AES-128',
+          } as Prisma.InputJsonValue,
         },
       });
-      await tx.presale.update({ where: { id: presale.id }, data: { previewAssetId: assetId, ...(presale.previewTrackId ? {} : { previewTrackId: track.id }) } });
+      await tx.presale.update({
+        where: { id: presale.id },
+        data: {
+          previewAssetId: assetId,
+          ...(presale.previewTrackId ? {} : { previewTrackId: track.id }),
+        },
+      });
     });
     this.metrics.mediaProcessed.inc({ kind: 'audio_preview', result: 'ready' });
     ctx.log.info({ presaleId: presale.id, assetId, durMs }, 'presale preview tayyor');

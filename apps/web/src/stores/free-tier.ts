@@ -16,7 +16,11 @@ interface FreeTierState {
   /** Soatlik skip limiti (`skipLimitPerHour`; Premium/mehmon — null). Navbat oxiridagi mahalliy skip hisobi uchun. */
   skipLimitPerHour: number | null;
   upsell: UpsellRequest | null;
-  setEntitlements(e: { shuffleOnly: boolean; trialEndsAt: string | null; skipLimitPerHour?: number | null }): void;
+  setEntitlements(e: {
+    shuffleOnly: boolean;
+    trialEndsAt: string | null;
+    skipLimitPerHour?: number | null;
+  }): void;
   /** Yagona Premium upsell oynasini ochish (PremiumGate) — har bir cheklov shu orqali. */
   openUpsell(req: UpsellRequest | PremiumUpsellReason): void;
   closeUpsell(): void;
@@ -27,9 +31,15 @@ export const useFreeTier = create<FreeTierState>()((set) => ({
   trialEndsAt: null,
   skipLimitPerHour: null,
   upsell: null,
-  setEntitlements: (e) => set({ shuffleOnly: e.shuffleOnly, trialEndsAt: e.trialEndsAt, skipLimitPerHour: e.skipLimitPerHour ?? null }),
+  setEntitlements: (e) =>
+    set({
+      shuffleOnly: e.shuffleOnly,
+      trialEndsAt: e.trialEndsAt,
+      skipLimitPerHour: e.skipLimitPerHour ?? null,
+    }),
   openUpsell: (req) => set({ upsell: typeof req === 'string' ? { reason: req } : req }),
   closeUpsell: () => set({ upsell: null }),
 }));
 
-export const openPremiumUpsell = (req: UpsellRequest | PremiumUpsellReason) => useFreeTier.getState().openUpsell(req);
+export const openPremiumUpsell = (req: UpsellRequest | PremiumUpsellReason) =>
+  useFreeTier.getState().openUpsell(req);

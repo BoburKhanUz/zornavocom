@@ -27,7 +27,13 @@ export function OfflineBanner() {
 
   if (!offline) return null;
   return (
-    <Animated.View entering={FadeInUp} exiting={FadeOutUp} style={[styles.banner, { paddingTop: insets.top + 6 }]} accessibilityLiveRegion="assertive" accessibilityRole="alert">
+    <Animated.View
+      entering={FadeInUp}
+      exiting={FadeOutUp}
+      style={[styles.banner, { paddingTop: insets.top + 6 }]}
+      accessibilityLiveRegion="assertive"
+      accessibilityRole="alert"
+    >
       <Icon name="cloud-offline-outline" size={18} color={colors.bg} />
       <Text variant="caption" color={colors.bg} style={styles.text} numberOfLines={2}>
         {t('offline.banner')}
@@ -37,6 +43,17 @@ export function OfflineBanner() {
 }
 
 const styles = StyleSheet.create({
-  banner: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: colors.accent },
+  banner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    backgroundColor: colors.accent,
+  },
   text: { flex: 1, fontFamily: 'Inter_600SemiBold' },
 });

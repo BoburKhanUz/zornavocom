@@ -18,7 +18,9 @@ const bool = (def: boolean) =>
   z
     .string()
     .optional()
-    .transform((v) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())));
+    .transform((v) =>
+      v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase()),
+    );
 const str = z.string().optional().default('');
 
 /**
@@ -49,7 +51,10 @@ export const billingEnvSchema = z.object({
   /** Subscribe API (cards/receipts) manzili. */
   PAYME_API_URL: str,
   /** Merchant kabinetida sozlangan hisob maydoni nomi (`account.order_id`). */
-  PAYME_ACCOUNT_FIELD: z.string().regex(/^[a-z_]{2,32}$/).default('order_id'),
+  PAYME_ACCOUNT_FIELD: z
+    .string()
+    .regex(/^[a-z_]{2,32}$/)
+    .default('order_id'),
   PAYME_IP_ALLOWLIST: csv,
 
   CLICK_SERVICE_ID: str,
@@ -97,8 +102,12 @@ export class BillingConfig {
   constructor(@Optional() private readonly integrations?: IntegrationConfigService) {
     this.baseEnv = billingEnvSchema.parse(process.env);
     const prod = this.env.NODE_ENV === 'production' && this.env.APP_ENV === 'production';
-    this.sandbox = this.env.BILLING_SANDBOX === undefined || this.env.BILLING_SANDBOX === '' ? !prod : ['1', 'true', 'yes', 'on'].includes(this.env.BILLING_SANDBOX.toLowerCase());
-    if (prod && this.sandbox) throw new Error('BILLING_SANDBOX=true production muhitida taqiqlangan');
+    this.sandbox =
+      this.env.BILLING_SANDBOX === undefined || this.env.BILLING_SANDBOX === ''
+        ? !prod
+        : ['1', 'true', 'yes', 'on'].includes(this.env.BILLING_SANDBOX.toLowerCase());
+    if (prod && this.sandbox)
+      throw new Error('BILLING_SANDBOX=true production muhitida taqiqlangan');
 
     const lists: Record<WebhookProvider, string[]> = {
       payme: this.env.PAYME_IP_ALLOWLIST,
@@ -112,7 +121,10 @@ export class BillingConfig {
       else if (this.env.NODE_ENV === 'production') {
         // Fail-closed: productionda allowlist berilmasa webhook'lar rad etiladi (aniq `*` bilan ochish mumkin).
         // Kalitlar keyinroq seyfga kiritilishi mumkin — shuning uchun sozlanmagan provayder uchun ham yopiq.
-        if (this.isConfigured(p)) this.logger.error(`${p.toUpperCase()}_IP_ALLOWLIST bo'sh — productionda ${p} webhook'lari rad etiladi`);
+        if (this.isConfigured(p))
+          this.logger.error(
+            `${p.toUpperCase()}_IP_ALLOWLIST bo'sh — productionda ${p} webhook'lari rad etiladi`,
+          );
       } else this.allowlists.set(p, 'any');
     }
   }
@@ -178,14 +190,19 @@ export class BillingConfig {
     return this.sandbox ? this.env.PAYME_TEST_KEY || this.env.PAYME_KEY : this.env.PAYME_KEY;
   }
   get paymeCheckoutUrl(): string {
-    return this.env.PAYME_CHECKOUT_URL || (this.sandbox ? PAYME_SANDBOX_CHECKOUT : PAYME_PROD_CHECKOUT);
+    return (
+      this.env.PAYME_CHECKOUT_URL || (this.sandbox ? PAYME_SANDBOX_CHECKOUT : PAYME_PROD_CHECKOUT)
+    );
   }
   get paymeApiUrl(): string {
-    return this.env.PAYME_API_URL || `${this.sandbox ? PAYME_SANDBOX_CHECKOUT : PAYME_PROD_CHECKOUT}/api`;
+    return (
+      this.env.PAYME_API_URL || `${this.sandbox ? PAYME_SANDBOX_CHECKOUT : PAYME_PROD_CHECKOUT}/api`
+    );
   }
 
   returnUrl(target: 'web' | 'mobile', paymentId: string): string {
-    const base = target === 'mobile' ? this.env.BILLING_MOBILE_RETURN_URL : this.env.BILLING_WEB_RETURN_URL;
+    const base =
+      target === 'mobile' ? this.env.BILLING_MOBILE_RETURN_URL : this.env.BILLING_WEB_RETURN_URL;
     return `${base}${base.includes('?') ? '&' : '?'}paymentId=${encodeURIComponent(paymentId)}`;
   }
 }

@@ -8,12 +8,35 @@ import { join } from 'node:path';
 import { validateWorkerEnv } from '../config/worker-env';
 import { clamdCommand, parseClamdVersion, type ScanResult } from './clamav';
 import { parseCvdHeader, readClamavDbInfo } from './clamav-db';
-import { ClamavUpdater, FRESHCLAM_MIN_INTERVAL_MS, FRESHCLAM_MISSING_RETRY_MS, renderFreshclamConf } from './clamav-updater';
+import {
+  ClamavUpdater,
+  FRESHCLAM_MIN_INTERVAL_MS,
+  FRESHCLAM_MISSING_RETRY_MS,
+  renderFreshclamConf,
+} from './clamav-updater';
 import { assertOndemandReady } from './clamav.service';
-import { ClamdSupervisor, ClamdUnavailableError, renderClamdConf, type ChildLike, type ClamdSupervisorOptions, type Launcher } from './clamd-supervisor';
-import { CachingScanner, cleanKey, infectedKey, type CacheStore, type VersionedScanner } from './scan-cache';
+import {
+  ClamdSupervisor,
+  ClamdUnavailableError,
+  renderClamdConf,
+  type ChildLike,
+  type ClamdSupervisorOptions,
+  type Launcher,
+} from './clamd-supervisor';
+import {
+  CachingScanner,
+  cleanKey,
+  infectedKey,
+  type CacheStore,
+  type VersionedScanner,
+} from './scan-cache';
 
-const silent = { debug: () => undefined, info: () => undefined, warn: () => undefined, error: () => undefined };
+const silent = {
+  debug: () => undefined,
+  info: () => undefined,
+  warn: () => undefined,
+  error: () => undefined,
+};
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let root: string;
@@ -38,7 +61,12 @@ class FakeClamd extends EventEmitter implements ChildLike {
 
   constructor(
     private readonly socketPath: string,
-    private readonly o: { startDelayMs?: number; exitImmediately?: number; neverListen?: boolean; version?: number },
+    private readonly o: {
+      startDelayMs?: number;
+      exitImmediately?: number;
+      neverListen?: boolean;
+      version?: number;
+    },
   ) {
     super();
     FakeClamd.launched++;
@@ -64,7 +92,10 @@ class FakeClamd extends EventEmitter implements ChildLike {
           const cmd = buf.subarray(0, nul).toString();
           buf = buf.subarray(nul + 1);
           if (cmd === 'zPING') return void sock.end('PONG\0');
-          if (cmd === 'zVERSION') return void sock.end(`ClamAV 1.4.6/${this.o.version ?? 27000}/Tue Dec 23 07:24:00 2026\0`);
+          if (cmd === 'zVERSION')
+            return void sock.end(
+              `ClamAV 1.4.6/${this.o.version ?? 27000}/Tue Dec 23 07:24:00 2026\0`,
+            );
           if (cmd === 'zRELOAD') return void sock.end('RELOADING\0');
           if (cmd !== 'zINSTREAM') return void sock.end('UNKNOWN COMMAND\0');
           streaming = true;
@@ -104,7 +135,11 @@ class FakeClamd extends EventEmitter implements ChildLike {
   }
 }
 
-function supervisor(over: Partial<ClamdSupervisorOptions> & { fake?: ConstructorParameters<typeof FakeClamd>[1] } = {}) {
+function supervisor(
+  over: Partial<ClamdSupervisorOptions> & {
+    fake?: ConstructorParameters<typeof FakeClamd>[1];
+  } = {},
+) {
   const children: FakeClamd[] = [];
   const events: string[] = [];
   const runDir = join(root, 'r');
@@ -143,7 +178,9 @@ describe('ClamdSupervisor (lazy clamd)', () => {
   it('parallel skanlar bitta clamd ishga tushirishini kutadi (single-flight), keyin issiq clamd qayta ishlatiladi', async () => {
     const { sup, children, events } = supervisor({ fake: { startDelayMs: 150 } });
     expect(sup.state).toBe('stopped');
-    const results = await Promise.all(Array.from({ length: 5 }, () => sup.use((addr) => clamdCommand(addr, 'PING', 1000))));
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => sup.use((addr) => clamdCommand(addr, 'PING', 1000))),
+    );
     expect(results).toEqual(Array(5).fill('PONG'));
     expect(children).toHaveLength(1);
     expect(sup.state).toBe('ready');
@@ -157,7 +194,7 @@ describe('ClamdSupervisor (lazy clamd)', () => {
     await sup.stop();
   });
 
-  it('bo\'sh turgach to\'xtaydi (RAM bo\'shaydi), skan davomida esa to\'xtamaydi; keyingi skan qayta ishga tushiradi', async () => {
+  it("bo'sh turgach to'xtaydi (RAM bo'shaydi), skan davomida esa to'xtamaydi; keyingi skan qayta ishga tushiradi", async () => {
     const { sup, children, events } = supervisor({ idleShutdownMs: 120 });
     await sup.use(async (addr) => {
       await sleep(300); // idle muddatidan uzun skan — to'xtatilmasligi kerak
@@ -186,7 +223,7 @@ describe('ClamdSupervisor (lazy clamd)', () => {
     expect(events).toEqual(['start_failed']);
   });
 
-  it('PING javob bermasa — start timeout, jarayon o\'ldiriladi', async () => {
+  it("PING javob bermasa — start timeout, jarayon o'ldiriladi", async () => {
     const { sup, children } = supervisor({ fake: { neverListen: true }, startTimeoutMs: 200 });
     await expect(sup.use(async () => 'x')).rejects.toThrow(/tayyor bo'lmadi/);
     await sleep(20);
@@ -194,13 +231,15 @@ describe('ClamdSupervisor (lazy clamd)', () => {
     expect(sup.state).toBe('stopped');
   });
 
-  it('imzo bazasi yo\'q (ensureDatabase xato) — clamd ishga tushirilmaydi, xato vaqtinchalik', async () => {
-    const { sup, children } = supervisor({ ensureDatabase: async () => Promise.reject(new ClamdUnavailableError('baza yo\'q')) });
+  it("imzo bazasi yo'q (ensureDatabase xato) — clamd ishga tushirilmaydi, xato vaqtinchalik", async () => {
+    const { sup, children } = supervisor({
+      ensureDatabase: async () => Promise.reject(new ClamdUnavailableError("baza yo'q")),
+    });
     await expect(sup.use(async () => 'x')).rejects.toBeInstanceOf(ClamdUnavailableError);
     expect(children).toHaveLength(0);
   });
 
-  it('ishlab turgan clamd crash bo\'lsa — joriy skan xato beradi, keyingisi clamd\'ni qayta ishga tushiradi', async () => {
+  it("ishlab turgan clamd crash bo'lsa — joriy skan xato beradi, keyingisi clamd'ni qayta ishga tushiradi", async () => {
     const { sup, children, events } = supervisor();
     await sup.ensureReady();
     children[0]!.crash();
@@ -212,7 +251,7 @@ describe('ClamdSupervisor (lazy clamd)', () => {
     await sup.stop();
   });
 
-  it('yangi imzolar: bo\'sh clamd darhol to\'xtatiladi, skan ketayotgan bo\'lsa — skan tugagach (RELOAD ishlatilmaydi)', async () => {
+  it("yangi imzolar: bo'sh clamd darhol to'xtatiladi, skan ketayotgan bo'lsa — skan tugagach (RELOAD ishlatilmaydi)", async () => {
     const { sup, children } = supervisor({ fake: { version: 27123 } });
     expect(await sup.refreshDatabase()).toBe('not_running');
     expect(await sup.loadedVersion()).toBeNull();
@@ -236,7 +275,13 @@ describe('ClamdSupervisor (lazy clamd)', () => {
   });
 
   it('clamd.conf va freshclam.conf', () => {
-    const c = renderClamdConf({ dbDir: '/var/lib/clamav', socketPath: '/tmp/z/clamd.sock', tempDir: '/work/clamd-tmp', maxThreads: 2, streamMaxMb: 2000 });
+    const c = renderClamdConf({
+      dbDir: '/var/lib/clamav',
+      socketPath: '/tmp/z/clamd.sock',
+      tempDir: '/work/clamd-tmp',
+      maxThreads: 2,
+      streamMaxMb: 2000,
+    });
     expect(c).toMatch(/^StreamMaxLength 2000M$/m);
     expect(c).toMatch(/^MaxFileSize 2000M$/m);
     expect(c).toMatch(/^MaxThreads 2$/m);
@@ -247,7 +292,7 @@ describe('ClamdSupervisor (lazy clamd)', () => {
     expect(f).not.toMatch(/^Checks/m);
   });
 
-  it('VERSION javobini o\'qish', () => {
+  it("VERSION javobini o'qish", () => {
     expect(parseClamdVersion('ClamAV 1.4.6/27859/Tue Dec 23 07:24:00 2026')).toBe(27859);
     expect(parseClamdVersion('ClamAV 1.4.6')).toBeNull();
   });
@@ -270,7 +315,10 @@ function memStore(fail = false): CacheStore & { data: Map<string, string> } {
   };
 }
 
-function fakeScanner(result: ScanResult, version: number | null): VersionedScanner & { scans: number; version: number | null } {
+function fakeScanner(
+  result: ScanResult,
+  version: number | null,
+): VersionedScanner & { scans: number; version: number | null } {
   const s = {
     scans: 0,
     version,
@@ -298,7 +346,7 @@ describe('CachingScanner (sha256 + imzo bazasi versiyasi)', () => {
     expect(sources).toEqual(['scan', 'cache']);
   });
 
-  it('baza versiyasi o\'zgarsa (yangi imzolar) — qayta skanerlanadi', async () => {
+  it("baza versiyasi o'zgarsa (yangi imzolar) — qayta skanerlanadi", async () => {
     const store = memStore();
     const inner = fakeScanner({ clean: true }, 100);
     const c = new CachingScanner(inner, store, silent);
@@ -313,15 +361,22 @@ describe('CachingScanner (sha256 + imzo bazasi versiyasi)', () => {
     const store = memStore();
     const inner = fakeScanner({ clean: false, signature: 'Eicar-Test-Signature' }, 100);
     const c = new CachingScanner(inner, store, silent);
-    expect(await c.scanFile('/x', { sha256: sha })).toEqual({ clean: false, signature: 'Eicar-Test-Signature' });
+    expect(await c.scanFile('/x', { sha256: sha })).toEqual({
+      clean: false,
+      signature: 'Eicar-Test-Signature',
+    });
     expect(store.data.get(infectedKey(sha))).toBe('Eicar-Test-Signature');
     expect([...store.data.keys()].some((k) => k.startsWith('clamav:clean:'))).toBe(false);
     inner.version = 200;
-    expect(await c.scanFile('/x', { sha256: sha })).toEqual({ clean: false, signature: 'Eicar-Test-Signature', cached: true });
+    expect(await c.scanFile('/x', { sha256: sha })).toEqual({
+      clean: false,
+      signature: 'Eicar-Test-Signature',
+      cached: true,
+    });
     expect(inner.scans).toBe(1);
   });
 
-  it('versiya noma\'lum, Redis ishlamaydi yoki xesh yo\'q — har doim haqiqiy skan (fail closed)', async () => {
+  it("versiya noma'lum, Redis ishlamaydi yoki xesh yo'q — har doim haqiqiy skan (fail closed)", async () => {
     const inner = fakeScanner({ clean: true }, null);
     const store = memStore();
     const c = new CachingScanner(inner, store, silent);
@@ -343,7 +398,7 @@ describe('CachingScanner (sha256 + imzo bazasi versiyasi)', () => {
     expect(inner3.scans).toBe(2);
   });
 
-  it('skandan oldin clamd to\'xtagan (versiya null) — skandan keyingi (yuklangan) versiya bilan yoziladi', async () => {
+  it("skandan oldin clamd to'xtagan (versiya null) — skandan keyingi (yuklangan) versiya bilan yoziladi", async () => {
     const store = memStore();
     const inner = fakeScanner({ clean: true }, null);
     inner.scanFile = async () => {
@@ -359,7 +414,12 @@ describe('CachingScanner (sha256 + imzo bazasi versiyasi)', () => {
 // ------------------------------------------------------------------ imzo bazasi va freshclam
 
 const cvdHeader = (version: number, stime: number) =>
-  Buffer.concat([Buffer.from(`ClamAV-VDB:23 Dec 2026 06-28 +0000:${version}:355843:90:md5:dsig:builder:${stime}`), Buffer.alloc(512)]).subarray(0, 512);
+  Buffer.concat([
+    Buffer.from(
+      `ClamAV-VDB:23 Dec 2026 06-28 +0000:${version}:355843:90:md5:dsig:builder:${stime}`,
+    ),
+    Buffer.alloc(512),
+  ]).subarray(0, 512);
 
 async function writeDb(dir: string, version: number, stime = Math.floor(Date.now() / 1000)) {
   await mkdir(dir, { recursive: true });
@@ -369,18 +429,27 @@ async function writeDb(dir: string, version: number, stime = Math.floor(Date.now
 
 describe('ClamAV imzo bazasi (sarlavha) va ClamavUpdater (freshclam)', () => {
   it('CVD/CLD sarlavhasi: versiya va qurilgan vaqt; cld va cvd dan kattasi', async () => {
-    expect(parseCvdHeader(cvdHeader(28220, 1798007288).toString('latin1'))).toEqual({ version: 28220, builtAt: new Date(1798007288 * 1000) });
+    expect(parseCvdHeader(cvdHeader(28220, 1798007288).toString('latin1'))).toEqual({
+      version: 28220,
+      builtAt: new Date(1798007288 * 1000),
+    });
     expect(parseCvdHeader('garbage')).toBeNull();
     const dir = join(root, 'db');
     expect(await readClamavDbInfo(dir)).toBeNull();
     await writeDb(dir, 500, 1798000000);
     await writeFile(join(dir, 'daily.cvd'), cvdHeader(480, 1797000000));
-    expect(await readClamavDbInfo(dir)).toEqual({ version: 500, builtAt: new Date(1798000000 * 1000) });
+    expect(await readClamavDbInfo(dir)).toEqual({
+      version: 500,
+      builtAt: new Date(1798000000 * 1000),
+    });
     await rm(join(dir, 'main.cvd'));
     expect(await readClamavDbInfo(dir)).toBeNull(); // main yo'q — baza to'liq emas
   });
 
-  function updater(runner: (args: string[]) => Promise<void>, over: Partial<ConstructorParameters<typeof ClamavUpdater>[0]> = {}) {
+  function updater(
+    runner: (args: string[]) => Promise<void>,
+    over: Partial<ConstructorParameters<typeof ClamavUpdater>[0]> = {},
+  ) {
     const calls: string[][] = [];
     const seen: { version: number; updated: boolean }[] = [];
     const u = new ClamavUpdater({
@@ -411,7 +480,9 @@ describe('ClamAV imzo bazasi (sarlavha) va ClamavUpdater (freshclam)', () => {
     expect(await u.tick()).toBe('updated');
     expect(calls[0]).toEqual(expect.arrayContaining([`--datadir=${join(root, 'db')}`, '--stdout']));
     expect(seen).toEqual([{ version: 1000, updated: true }]);
-    expect(await readFile(join(root, 'r', 'freshclam.conf'), 'utf8')).toContain(`DatabaseDirectory ${join(root, 'db')}`);
+    expect(await readFile(join(root, 'r', 'freshclam.conf'), 'utf8')).toContain(
+      `DatabaseDirectory ${join(root, 'db')}`,
+    );
     v = 1001;
     expect(await u.tick()).toBe('not_due');
     expect(await u.update()).toBe('not_due'); // qo'lda chaqirish ham chegarani buzmaydi
@@ -423,8 +494,10 @@ describe('ClamAV imzo bazasi (sarlavha) va ClamavUpdater (freshclam)', () => {
     expect(seen[1]).toEqual({ version: 1001, updated: true });
   });
 
-  it('oraliq kamida 1 soat (ClamAV CDN talabi); baza yo\'q bo\'lsa muvaffaqiyatsiz urinishdan 10 daqiqa keyin', async () => {
-    const { u } = updater(async () => Promise.reject(new Error('network')), { updateIntervalMs: 60_000 });
+  it("oraliq kamida 1 soat (ClamAV CDN talabi); baza yo'q bo'lsa muvaffaqiyatsiz urinishdan 10 daqiqa keyin", async () => {
+    const { u } = updater(async () => Promise.reject(new Error('network')), {
+      updateIntervalMs: 60_000,
+    });
     expect(u.intervalMs).toBe(FRESHCLAM_MIN_INTERVAL_MS);
     await mkdir(join(root, 'db'), { recursive: true });
     expect(await u.tick()).toBe('failed');
@@ -435,7 +508,7 @@ describe('ClamAV imzo bazasi (sarlavha) va ClamavUpdater (freshclam)', () => {
     expect(await u.isDue(Date.now() + FRESHCLAM_MIN_INTERVAL_MS + 1000)).toBe(true);
   });
 
-  it('boshqa replika lock\'ni ushlab tursa — locked; eski (tashlab ketilgan) lock o\'chiriladi', async () => {
+  it("boshqa replika lock'ni ushlab tursa — locked; eski (tashlab ketilgan) lock o'chiriladi", async () => {
     const { u, calls } = updater(async () => writeDb(join(root, 'db'), 9));
     await mkdir(join(root, 'db'), { recursive: true });
     const lock = join(root, 'db', '.zornavo-freshclam.lock');
@@ -448,7 +521,7 @@ describe('ClamAV imzo bazasi (sarlavha) va ClamavUpdater (freshclam)', () => {
     expect(existsSync(lock)).toBe(false);
   });
 
-  it('ensureDatabase: baza yo\'q — freshclam kutiladi; muvaffaqiyatsiz bo\'lsa ClamdUnavailableError', async () => {
+  it("ensureDatabase: baza yo'q — freshclam kutiladi; muvaffaqiyatsiz bo'lsa ClamdUnavailableError", async () => {
     const ok = updater(async () => writeDb(join(root, 'db'), 11));
     await mkdir(join(root, 'db'), { recursive: true });
     await expect(ok.u.ensureDatabase()).resolves.toBeUndefined();
@@ -496,25 +569,44 @@ describe('CLAMAV_MODE muhit tekshiruvi', () => {
 
   it('ondemand: CLAMAV_HOST shart emas; standart qiymatlar', () => {
     const env = validateWorkerEnv(prod({ CLAMAV_MODE: 'ondemand' }));
-    expect(env).toMatchObject({ CLAMAV_MODE: 'ondemand', CLAMAV_IDLE_SHUTDOWN_SEC: 300, CLAMAV_UPDATE_HOURS: 6, CLAMAV_DB_DIR: '/var/lib/clamav' });
+    expect(env).toMatchObject({
+      CLAMAV_MODE: 'ondemand',
+      CLAMAV_IDLE_SHUTDOWN_SEC: 300,
+      CLAMAV_UPDATE_HOURS: 6,
+      CLAMAV_DB_DIR: '/var/lib/clamav',
+    });
   });
 
-  it('noto\'g\'ri qiymatlar rad etiladi (rejim, soatiga bir martadan tez yangilash)', () => {
+  it("noto'g'ri qiymatlar rad etiladi (rejim, soatiga bir martadan tez yangilash)", () => {
     expect(() => validateWorkerEnv(prod({ CLAMAV_MODE: 'off' }))).toThrow(/CLAMAV_MODE/);
-    expect(() => validateWorkerEnv(prod({ CLAMAV_MODE: 'ondemand', CLAMAV_UPDATE_HOURS: '0' }))).toThrow(/CLAMAV_UPDATE_HOURS/);
-    expect(() => validateWorkerEnv(prod({ CLAMAV_MODE: 'ondemand', CLAMAV_IDLE_SHUTDOWN_SEC: '5' }))).toThrow(/CLAMAV_IDLE_SHUTDOWN_SEC/);
-    expect(validateWorkerEnv({ ...prod({ CLAMAV_HOST: 'clamav' }), CLAMAV_MODE: '' }).CLAMAV_MODE).toBe('daemon');
+    expect(() =>
+      validateWorkerEnv(prod({ CLAMAV_MODE: 'ondemand', CLAMAV_UPDATE_HOURS: '0' })),
+    ).toThrow(/CLAMAV_UPDATE_HOURS/);
+    expect(() =>
+      validateWorkerEnv(prod({ CLAMAV_MODE: 'ondemand', CLAMAV_IDLE_SHUTDOWN_SEC: '5' })),
+    ).toThrow(/CLAMAV_IDLE_SHUTDOWN_SEC/);
+    expect(
+      validateWorkerEnv({ ...prod({ CLAMAV_HOST: 'clamav' }), CLAMAV_MODE: '' }).CLAMAV_MODE,
+    ).toBe('daemon');
   });
 
-  it('ondemand ishga tushish tekshiruvi: dastur yo\'q yoki DB papkasi yozilmaydi — aniq xato', async () => {
+  it("ondemand ishga tushish tekshiruvi: dastur yo'q yoki DB papkasi yozilmaydi — aniq xato", async () => {
     const exe = join(root, 'clamd');
     await writeFile(exe, '#!/bin/sh\n', { mode: 0o755 });
-    await expect(assertOndemandReady({ clamdPath: exe, freshclamPath: exe, dbDir: join(root, 'db') })).resolves.toBeUndefined();
+    await expect(
+      assertOndemandReady({ clamdPath: exe, freshclamPath: exe, dbDir: join(root, 'db') }),
+    ).resolves.toBeUndefined();
     expect((await stat(join(root, 'db'))).isDirectory()).toBe(true);
-    await expect(assertOndemandReady({ clamdPath: join(root, 'nope'), freshclamPath: 'definitely-not-freshclam-xyz', dbDir: join(root, 'db') })).rejects.toThrow(
-      /CLAMD_PATH[\s\S]*FRESHCLAM_PATH/,
-    );
+    await expect(
+      assertOndemandReady({
+        clamdPath: join(root, 'nope'),
+        freshclamPath: 'definitely-not-freshclam-xyz',
+        dbDir: join(root, 'db'),
+      }),
+    ).rejects.toThrow(/CLAMD_PATH[\s\S]*FRESHCLAM_PATH/);
     await writeFile(join(root, 'file'), 'x');
-    await expect(assertOndemandReady({ clamdPath: exe, freshclamPath: exe, dbDir: join(root, 'file', 'sub') })).rejects.toThrow(/CLAMAV_DB_DIR/);
+    await expect(
+      assertOndemandReady({ clamdPath: exe, freshclamPath: exe, dbDir: join(root, 'file', 'sub') }),
+    ).rejects.toThrow(/CLAMAV_DB_DIR/);
   });
 });

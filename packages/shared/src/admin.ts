@@ -4,8 +4,21 @@
  */
 import { z } from 'zod';
 import { httpUrlSchema } from './http-url';
-import { ADMIN_PERMISSIONS, CONTENT_STATUSES, LOCALES, PAYMENT_PROVIDERS, PLAN_CODES, SMS_PROVIDERS, type AdminPermission } from './enums';
-import { APPROVAL_STATUSES, BILLING_PERIODS, HOME_SECTION_TYPES, ROYALTY_PERIOD_STATUSES } from './domain-enums';
+import {
+  ADMIN_PERMISSIONS,
+  CONTENT_STATUSES,
+  LOCALES,
+  PAYMENT_PROVIDERS,
+  PLAN_CODES,
+  SMS_PROVIDERS,
+  type AdminPermission,
+} from './enums';
+import {
+  APPROVAL_STATUSES,
+  BILLING_PERIODS,
+  HOME_SECTION_TYPES,
+  ROYALTY_PERIOD_STATUSES,
+} from './domain-enums';
 
 // ---------- Ruxsatlar ----------
 // ADMIN_PERMISSIONS / AdminPermission — `./enums` da (API guard'lari, seed va UI uchun yagona ro'yxat).
@@ -14,25 +27,85 @@ import { APPROVAL_STATUSES, BILLING_PERIODS, HOME_SECTION_TYPES, ROYALTY_PERIOD_
  * Tizim (o'rnatilgan) admin rollari — API seed (`admin_roles.is_system = true`) va admin UI shu ro'yxatdan foydalanadi.
  * `super_admin` DB'da `grants_all = true` (ruxsatlar ro'yxati shart emas, lekin UI uchun hammasi ko'rsatiladi).
  */
-export const BUILTIN_ADMIN_ROLES = ['super_admin', 'admin', 'moderator', 'catalog_editor', 'finance', 'support', 'marketing'] as const;
+export const BUILTIN_ADMIN_ROLES = [
+  'super_admin',
+  'admin',
+  'moderator',
+  'catalog_editor',
+  'finance',
+  'support',
+  'marketing',
+] as const;
 export type BuiltinAdminRole = (typeof BUILTIN_ADMIN_ROLES)[number];
 
 /** Faqat super admin'da bo'ladigan ruxsatlar (admin rollari va xavfsizlikni boshqarish). */
-export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly AdminPermission[] = ['roles.manage', 'admins.manage', 'security.manage', 'integrations.manage'];
+export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly AdminPermission[] = [
+  'roles.manage',
+  'admins.manage',
+  'security.manage',
+  'integrations.manage',
+];
 
 /** O'rnatilgan rollar uchun standart ruxsatlar. Maxsus rollar admin panelda yaratiladi. */
 export const DEFAULT_ROLE_PERMISSIONS: Record<BuiltinAdminRole, readonly AdminPermission[]> = {
   super_admin: ADMIN_PERMISSIONS,
   admin: ADMIN_PERMISSIONS.filter((p) => !SUPER_ADMIN_ONLY_PERMISSIONS.includes(p)),
-  moderator: ['dashboard.view', 'moderation.review', 'moderation.takedown', 'catalog.read', 'users.read', 'support.manage', 'fraud.review', 'copyright.manage'],
-  catalog_editor: ['dashboard.view', 'catalog.read', 'catalog.write', 'catalog.merge', 'catalog.import', 'editorial.manage', 'cms.manage'],
-  finance: ['dashboard.view', 'analytics.view', 'billing.read', 'billing.refund', 'plans.manage', 'royalty.read', 'royalty.calculate', 'royalty.approve', 'payouts.execute'],
+  moderator: [
+    'dashboard.view',
+    'moderation.review',
+    'moderation.takedown',
+    'catalog.read',
+    'users.read',
+    'support.manage',
+    'fraud.review',
+    'copyright.manage',
+  ],
+  catalog_editor: [
+    'dashboard.view',
+    'catalog.read',
+    'catalog.write',
+    'catalog.merge',
+    'catalog.import',
+    'editorial.manage',
+    'cms.manage',
+  ],
+  finance: [
+    'dashboard.view',
+    'analytics.view',
+    'billing.read',
+    'billing.refund',
+    'plans.manage',
+    'royalty.read',
+    'royalty.calculate',
+    'royalty.approve',
+    'payouts.execute',
+  ],
   support: ['dashboard.view', 'users.read', 'support.manage', 'privacy.manage', 'billing.read'],
-  marketing: ['dashboard.view', 'analytics.view', 'ads.manage', 'notifications.send', 'editorial.manage', 'cms.manage'],
+  marketing: [
+    'dashboard.view',
+    'analytics.view',
+    'ads.manage',
+    'notifications.send',
+    'editorial.manage',
+    'cms.manage',
+  ],
 };
 
 /** Ikki kishilik tasdiq (four-eyes) talab qilinadigan amallar. */
-export const FOUR_EYES_ACTIONS = ['roles.grant', 'royalties.approve', 'payouts.export', 'payouts.request', 'settings.update', 'admins.create', 'ip_allowlist.update', 'integrations.update', 'staff.mfa_reset', 'takedown.restore', 'admins.deactivate_super', 'presale.restore'] as const;
+export const FOUR_EYES_ACTIONS = [
+  'roles.grant',
+  'royalties.approve',
+  'payouts.export',
+  'payouts.request',
+  'settings.update',
+  'admins.create',
+  'ip_allowlist.update',
+  'integrations.update',
+  'staff.mfa_reset',
+  'takedown.restore',
+  'admins.deactivate_super',
+  'presale.restore',
+] as const;
 export type FourEyesAction = (typeof FOUR_EYES_ACTIONS)[number];
 /**
  * To'rt ko'z talab qilinadigan `settings` kalitlari: `PUT /admin/settings/:key` darhol qo'llamaydi — `settings.update`
@@ -62,7 +135,8 @@ export const FOUR_EYES_SETTING_KEYS = [
   'admin_ip_allowlist_enabled',
   'presale_commission_percent',
 ] as const;
-export const isFourEyesSettingKey = (key: string): boolean => (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);
+export const isFourEyesSettingKey = (key: string): boolean =>
+  (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);
 
 export const adminRoleSchema = z.object({
   id: z.string(),
@@ -103,7 +177,9 @@ export const REJECTION_REASONS = [
 ] as const;
 export type RejectionReason = (typeof REJECTION_REASONS)[number];
 
-export const metadataDiffSchema = z.array(z.object({ field: z.string(), before: z.string().nullable(), after: z.string().nullable() }));
+export const metadataDiffSchema = z.array(
+  z.object({ field: z.string(), before: z.string().nullable(), after: z.string().nullable() }),
+);
 
 export const moderationItemSchema = z.object({
   id: z.string(),
@@ -123,7 +199,9 @@ export const moderationItemSchema = z.object({
   explicit: z.boolean(),
   body: z.string().nullable().describe('izoh yoki bio matni — oddiy matn'),
   diff: metadataDiffSchema,
-  checks: z.array(z.object({ code: z.string(), status: z.enum(['pass', 'warn', 'fail']), detail: z.string() })),
+  checks: z.array(
+    z.object({ code: z.string(), status: z.enum(['pass', 'warn', 'fail']), detail: z.string() }),
+  ),
   autoApproveEligible: z.boolean(),
 });
 export type ModerationItem = z.infer<typeof moderationItemSchema>;
@@ -138,11 +216,20 @@ export type ModerationDecision = z.infer<typeof moderationDecisionSchema>;
 
 // ---------- Katalog ----------
 export const localizedNameSchema = z.object(
-  Object.fromEntries(LOCALES.map((l) => [l, z.string().min(1).max(80)])) as Record<(typeof LOCALES)[number], z.ZodString>,
+  Object.fromEntries(LOCALES.map((l) => [l, z.string().min(1).max(80)])) as Record<
+    (typeof LOCALES)[number],
+    z.ZodString
+  >,
 );
 export type LocalizedName = z.infer<typeof localizedNameSchema>;
 
-export const genreSchema = z.object({ id: z.string(), slug: z.string(), names: localizedNameSchema, trackCount: z.number().int(), active: z.boolean() });
+export const genreSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  names: localizedNameSchema,
+  trackCount: z.number().int(),
+  active: z.boolean(),
+});
 export type Genre = z.infer<typeof genreSchema>;
 
 export const homeBannerSchema = z.object({
@@ -184,14 +271,19 @@ export const editHistoryEntrySchema = z.object({
 
 // ---------- Tariflar ----------
 /** Admin UI tarif narxi uchun taklif qiladigan davrlar (BILLING_PERIODS ichidan). */
-export const PLAN_UI_BILLING_PERIODS = ['month', 'year'] as const satisfies readonly (typeof BILLING_PERIODS)[number][];
+export const PLAN_UI_BILLING_PERIODS = [
+  'month',
+  'year',
+] as const satisfies readonly (typeof BILLING_PERIODS)[number][];
 export const planSchema = z.object({
   code: z.enum(PLAN_CODES),
   name: localizedNameSchema,
   maxMembers: z.number().int().min(1).max(6),
   trialDays: z.number().int().min(0).max(90),
   /** DB `BillingPeriod` to'liq ro'yxati; admin UI hozircha faqat `PLAN_UI_BILLING_PERIODS` ni taklif qiladi. */
-  prices: z.array(z.object({ period: z.enum(BILLING_PERIODS), amountUzs: z.number().int().min(0) })),
+  prices: z.array(
+    z.object({ period: z.enum(BILLING_PERIODS), amountUzs: z.number().int().min(0) }),
+  ),
   active: z.boolean(),
 });
 export type Plan = z.infer<typeof planSchema>;
@@ -257,7 +349,11 @@ export const adCampaignSchema = z.object({
   frequencyEveryNTracks: z.number().int().min(1).max(50),
   dailyCap: z.number().int().positive().nullable(),
   clickUrl: httpUrlSchema,
-  stats: z.object({ impressions: z.number().int(), clicks: z.number().int(), completed: z.number().int() }),
+  stats: z.object({
+    impressions: z.number().int(),
+    clicks: z.number().int(),
+    completed: z.number().int(),
+  }),
 });
 export type AdCampaign = z.infer<typeof adCampaignSchema>;
 
@@ -266,7 +362,12 @@ export const notificationComposeSchema = z.object({
   channel: z.enum(['push', 'email']),
   audience: z.enum(['all', 'segment']),
   segment: z
-    .object({ locales: z.array(z.enum(LOCALES)), plans: z.array(z.enum(PLAN_CODES)), cities: z.array(z.string()), inactiveDays: z.number().int().min(0).optional() })
+    .object({
+      locales: z.array(z.enum(LOCALES)),
+      plans: z.array(z.enum(PLAN_CODES)),
+      cities: z.array(z.string()),
+      inactiveDays: z.number().int().min(0).optional(),
+    })
     .optional(),
   title: z.string().min(1).max(80),
   body: z.string().min(1).max(500),
@@ -284,16 +385,29 @@ export const ANNOUNCEMENT_TEXT_REQUIRED = 'ANNOUNCEMENT_TEXT_REQUIRED';
 export const announcementSettingsSchema = z
   .object({
     enabled: z.boolean(),
-    text: z.object(Object.fromEntries(LOCALES.map((l) => [l, z.string().max(80).optional()])) as Record<(typeof LOCALES)[number], z.ZodOptional<z.ZodString>>),
+    text: z.object(
+      Object.fromEntries(LOCALES.map((l) => [l, z.string().max(80).optional()])) as Record<
+        (typeof LOCALES)[number],
+        z.ZodOptional<z.ZodString>
+      >,
+    ),
     tone: z.enum(['info', 'warning']),
   })
   .superRefine((a, ctx) => {
-    if (a.enabled && !a.text['uz-Latn']?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['text', 'uz-Latn'], message: ANNOUNCEMENT_TEXT_REQUIRED });
+    if (a.enabled && !a.text['uz-Latn']?.trim())
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['text', 'uz-Latn'],
+        message: ANNOUNCEMENT_TEXT_REQUIRED,
+      });
   });
 export type AnnouncementSettings = z.infer<typeof announcementSettingsSchema>;
 
 /** Banner matni berilgan tilda; boʻsh boʻlsa — uz-Latn (asosiy til). */
-export function announcementText(a: Pick<AnnouncementSettings, 'text'>, locale: (typeof LOCALES)[number]): string {
+export function announcementText(
+  a: Pick<AnnouncementSettings, 'text'>,
+  locale: (typeof LOCALES)[number],
+): string {
   return a.text[locale]?.trim() || a.text['uz-Latn']?.trim() || '';
 }
 
@@ -335,7 +449,11 @@ export const featureFlagSchema = z.object({
   /** Ochiq `GET /flags` da ko'rinadimi (SEC2-N13). */
   public: z.boolean().optional(),
   rolloutPercent: z.number().int().min(0).max(100),
-  targeting: z.object({ platforms: z.array(z.enum(DEVICE_TYPES)), locales: z.array(z.enum(LOCALES)), plans: z.array(z.enum(PLAN_CODES)) }),
+  targeting: z.object({
+    platforms: z.array(z.enum(DEVICE_TYPES)),
+    locales: z.array(z.enum(LOCALES)),
+    plans: z.array(z.enum(PLAN_CODES)),
+  }),
   updatedAt: z.string(),
 });
 export type FeatureFlag = z.infer<typeof featureFlagSchema>;
@@ -350,7 +468,14 @@ export const supportTicketSchema = z.object({
   userName: z.string(),
   assignee: z.string().nullable(),
   createdAt: z.string(),
-  messages: z.array(z.object({ from: z.enum(['user', 'agent']), author: z.string(), body: z.string(), at: z.string() })),
+  messages: z.array(
+    z.object({
+      from: z.enum(['user', 'agent']),
+      author: z.string(),
+      body: z.string(),
+      at: z.string(),
+    }),
+  ),
 });
 export type SupportTicket = z.infer<typeof supportTicketSchema>;
 
@@ -421,7 +546,9 @@ export const approvalRequestSchema = z.object({
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>;
 
 export const ipAllowlistEntrySchema = z.object({
-  cidr: z.string().regex(/^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/, 'IPv4 yoki CIDR, masalan 213.230.64.0/24'),
+  cidr: z
+    .string()
+    .regex(/^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/, 'IPv4 yoki CIDR, masalan 213.230.64.0/24'),
   label: z.string().max(80),
 });
 

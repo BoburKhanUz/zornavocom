@@ -21,7 +21,10 @@ export type AcceptedResult = z.infer<typeof acceptedResultSchema>;
 /** `POST /auth/email/verify` — havoladagi token. */
 export const emailVerifySchema = z.object({ token: emailTokenField });
 export type EmailVerify = z.infer<typeof emailVerifySchema>;
-export const emailVerifyResultSchema = z.object({ status: z.literal('verified'), email: z.string().email() });
+export const emailVerifyResultSchema = z.object({
+  status: z.literal('verified'),
+  email: z.string().email(),
+});
 export type EmailVerifyResult = z.infer<typeof emailVerifyResultSchema>;
 
 /** `POST /auth/email/verify/resend` — javob doim `202 {status:'accepted'}`. */
@@ -39,7 +42,10 @@ export const passwordResetSchema = z.object({ token: emailTokenField, password: 
 export type PasswordReset = z.infer<typeof passwordResetSchema>;
 
 /** `POST /auth/password/change` (kirgan foydalanuvchi): joriy sessiyadan boshqa barcha sessiyalar bekor qilinadi. */
-export const passwordChangeSchema = z.object({ currentPassword: z.string().min(1).max(128), newPassword: passwordField });
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: passwordField,
+});
 export type PasswordChange = z.infer<typeof passwordChangeSchema>;
 
 // ---------- Email almashtirish ----------
@@ -103,7 +109,13 @@ export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[keyof typeof AUTH_ERROR_CO
 
 /** BullMQ navbati nomi. API faqat qo'yadi; worker SMTP orqali yuboradi. Job nomi = shablon. */
 export const MAIL_QUEUE = 'mail';
-export const MAIL_TEMPLATES = ['email_verify', 'password_reset', 'email_change_verify', 'email_changed_notice', 'password_changed_notice'] as const;
+export const MAIL_TEMPLATES = [
+  'email_verify',
+  'password_reset',
+  'email_change_verify',
+  'email_changed_notice',
+  'password_changed_notice',
+] as const;
 export type MailTemplate = (typeof MAIL_TEMPLATES)[number];
 
 /**

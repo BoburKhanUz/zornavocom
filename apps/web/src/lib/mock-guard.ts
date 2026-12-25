@@ -25,7 +25,11 @@ type EnvLike = Record<string, string | undefined>;
  * @param raw so'ralgan qiymat (runtime env yoki build vaqtidagi zaxira)
  * @returns mock yoqilganmi; ruxsat etilmagan holatda MockModeRefusedError
  */
-export function resolveUseMocks(raw: string | undefined, env: EnvLike, compiled: boolean = mocksCompiled()): boolean {
+export function resolveUseMocks(
+  raw: string | undefined,
+  env: EnvLike,
+  compiled: boolean = mocksCompiled(),
+): boolean {
   if ((raw ?? '').trim().toLowerCase() !== 'true') return false;
   if (env['NODE_ENV'] === 'production' && env['ALLOW_MOCKS_IN_PROD'] !== 'true') {
     throw new MockModeRefusedError(

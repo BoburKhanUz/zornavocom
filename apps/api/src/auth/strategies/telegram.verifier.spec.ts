@@ -8,7 +8,9 @@ function sign(data: Record<string, string | number>, bot = BOT) {
     .sort()
     .map((k) => `${k}=${data[k]}`)
     .join('\n');
-  return createHmac('sha256', createHash('sha256').update(bot).digest()).update(check).digest('hex');
+  return createHmac('sha256', createHash('sha256').update(bot).digest())
+    .update(check)
+    .digest('hex');
 }
 
 describe('verifyTelegramLogin', () => {
@@ -21,27 +23,42 @@ describe('verifyTelegramLogin', () => {
 
   it("o'zgartirilgan maydonni rad etadi", () => {
     const hash = sign(base);
-    expect(verifyTelegramLogin({ ...base, id: 43, hash }, BOT, now)).toEqual({ ok: false, reason: 'bad_hash' });
+    expect(verifyTelegramLogin({ ...base, id: 43, hash }, BOT, now)).toEqual({
+      ok: false,
+      reason: 'bad_hash',
+    });
   });
 
   it('boshqa bot tokeni bilan imzolanganini rad etadi', () => {
-    expect(verifyTelegramLogin({ ...base, hash: sign(base, '999:OTHER') }, BOT, now)).toEqual({ ok: false, reason: 'bad_hash' });
+    expect(verifyTelegramLogin({ ...base, hash: sign(base, '999:OTHER') }, BOT, now)).toEqual({
+      ok: false,
+      reason: 'bad_hash',
+    });
   });
 
   it('L6: 10 daqiqadan eski auth_date ni rad etadi', () => {
     const old = { ...base, auth_date: now - 601 };
-    expect(verifyTelegramLogin({ ...old, hash: sign(old) }, BOT, now)).toEqual({ ok: false, reason: 'expired' });
+    expect(verifyTelegramLogin({ ...old, hash: sign(old) }, BOT, now)).toEqual({
+      ok: false,
+      reason: 'expired',
+    });
     const fresh = { ...base, auth_date: now - 599 };
     expect(verifyTelegramLogin({ ...fresh, hash: sign(fresh) }, BOT, now)).toEqual({ ok: true });
   });
 
   it('kelajakdagi auth_date ni rad etadi', () => {
     const future = { ...base, auth_date: now + 3600 };
-    expect(verifyTelegramLogin({ ...future, hash: sign(future) }, BOT, now)).toEqual({ ok: false, reason: 'expired' });
+    expect(verifyTelegramLogin({ ...future, hash: sign(future) }, BOT, now)).toEqual({
+      ok: false,
+      reason: 'expired',
+    });
   });
 
   it("bot tokeni bo'lmasa not_configured", () => {
-    expect(verifyTelegramLogin({ ...base, hash: sign(base) }, '', now)).toEqual({ ok: false, reason: 'not_configured' });
+    expect(verifyTelegramLogin({ ...base, hash: sign(base) }, '', now)).toEqual({
+      ok: false,
+      reason: 'not_configured',
+    });
   });
 
   it('ixtiyoriy maydonlar (undefined) imzoga kirmaydi', () => {

@@ -131,7 +131,10 @@ export class LibraryController {
 
   @Get('following/artists/contains')
   @ApiZodResponse(containsResultSchema)
-  followsContain(@CurrentUser() user: AuthUser, @ZodQuery(containsQuerySchema) q: { ids: string[] }) {
+  followsContain(
+    @CurrentUser() user: AuthUser,
+    @ZodQuery(containsQuerySchema) q: { ids: string[] },
+  ) {
     return this.library.containsArtists(user.id, q.ids);
   }
 

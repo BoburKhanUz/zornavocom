@@ -48,11 +48,17 @@ export function canonicalHostRedirect(host: string | null | undefined): string |
 }
 
 /** Boshqa kabinetning manzili (noto'g'ri rol bo'lsa yo'naltirish uchun). */
-export function cabinetUrl(target: StudioMode, currentHost: string, protocol = 'https:', path = '/'): string {
+export function cabinetUrl(
+  target: StudioMode,
+  currentHost: string,
+  protocol = 'https:',
+  path = '/',
+): string {
   const h = stripPort(currentHost);
   const port = currentHost.match(/:(\d+)$/)?.[1];
   if (isLocalHost(currentHost)) {
-    if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0') return `${path}${path.includes('?') ? '&' : '?'}mode=${target}`;
+    if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0')
+      return `${path}${path.includes('?') ? '&' : '?'}mode=${target}`;
     return `${protocol}//${target === 'artist' ? 'artist' : 'leybl'}.localhost${port ? `:${port}` : ''}${path}`;
   }
   const parts = h.split('.');

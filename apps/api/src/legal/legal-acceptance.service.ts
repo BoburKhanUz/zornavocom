@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { LEGAL_ACCEPTANCE_CODES, legalDocByCode, type LegalAcceptanceStatus, type Locale } from '@zornavo/shared';
+import {
+  LEGAL_ACCEPTANCE_CODES,
+  legalDocByCode,
+  type LegalAcceptanceStatus,
+  type Locale,
+} from '@zornavo/shared';
 import { isIP } from 'node:net';
 import { PrismaService } from '../prisma/prisma.service';
 import { asLocale, pickLocalizedText } from './legal-text';
@@ -26,7 +31,12 @@ export class LegalAcceptanceService {
   async currentVersions(codes: readonly string[] = LEGAL_ACCEPTANCE_CODES, now = new Date()) {
     const templates = await this.prisma.contractTemplate.findMany({
       where: { code: { in: [...codes] }, isActive: true },
-      include: { versions: { where: { status: 'published' }, include: { texts: { select: { locale: true, body: true, sha256: true } } } } },
+      include: {
+        versions: {
+          where: { status: 'published' },
+          include: { texts: { select: { locale: true, body: true, sha256: true } } },
+        },
+      },
     });
     type Version = (typeof templates)[number]['versions'][number];
     const out = new Map<string, Version>();
@@ -61,11 +71,23 @@ export class LegalAcceptanceService {
   }
 
   /** Joriy versiyalarni qabul qilish (idempotent: bir versiya — bitta yozuv). */
-  async accept(userId: string, codes: readonly AcceptanceCode[] | undefined, source: 'registration' | 'banner' | 'settings', meta: AcceptanceMeta, localeHint?: string): Promise<number> {
+  async accept(
+    userId: string,
+    codes: readonly AcceptanceCode[] | undefined,
+    source: 'registration' | 'banner' | 'settings',
+    meta: AcceptanceMeta,
+    localeHint?: string,
+  ): Promise<number> {
     const list = codes?.length ? codes : LEGAL_ACCEPTANCE_CODES;
     const current = await this.currentVersions(list);
     if (!current.size) return 0;
-    const locale: Locale = asLocale(localeHint) ?? asLocale((await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true } }))?.locale) ?? 'uz-Latn';
+    const locale: Locale =
+      asLocale(localeHint) ??
+      asLocale(
+        (await this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true } }))
+          ?.locale,
+      ) ??
+      'uz-Latn';
     const ip = meta.ip && isIP(meta.ip) ? meta.ip : null;
     const res = await this.prisma.userTermsAcceptance.createMany({
       data: [...current.entries()].map(([code, v]) => {
@@ -93,7 +115,7 @@ export class LegalAcceptanceService {
     try {
       await this.accept(userId, undefined, 'registration', meta, locale);
     } catch (err) {
-      this.logger.error({ err, userId }, 'ro\'yxatdan o\'tishda shartlarni qabul qilish yozilmadi');
+      this.logger.error({ err, userId }, "ro'yxatdan o'tishda shartlarni qabul qilish yozilmadi");
     }
   }
 }

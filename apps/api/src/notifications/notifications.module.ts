@@ -5,5 +5,9 @@ import { NotificationsService } from './notifications.service';
 
 /** Global: boshqa modullar (izohlar, maxfiylik ...) `NotificationsService.notify()` va navbatlardan foydalanadi. */
 @Global()
-@Module({ controllers: [NotificationsController], providers: [NotificationsService, ListenerQueuesService], exports: [NotificationsService, ListenerQueuesService] })
+@Module({
+  controllers: [NotificationsController],
+  providers: [NotificationsService, ListenerQueuesService],
+  exports: [NotificationsService, ListenerQueuesService],
+})
 export class NotificationsModule {}

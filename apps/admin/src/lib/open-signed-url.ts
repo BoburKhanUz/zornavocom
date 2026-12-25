@@ -23,7 +23,10 @@ const browserDeps = (): OpenDeps => ({
   },
 });
 
-export async function openSignedUrl(fetchUrl: () => Promise<SignedUrl>, deps: OpenDeps = browserDeps()): Promise<void> {
+export async function openSignedUrl(
+  fetchUrl: () => Promise<SignedUrl>,
+  deps: OpenDeps = browserDeps(),
+): Promise<void> {
   const w = deps.open('about:blank', '_blank');
   try {
     const r = await fetchUrl();

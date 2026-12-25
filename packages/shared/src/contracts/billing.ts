@@ -155,7 +155,12 @@ export const subscriptionViewSchema = z.object({
   /** Joriy foydalanuvchining roli: to'lovchi (owner) yoki taklif qilingan a'zo. */
   role: z.enum(SUBSCRIPTION_MEMBER_ROLES),
   status: z.enum(SUBSCRIPTION_STATUSES),
-  plan: z.object({ id: uuid, code: z.enum(PLAN_CODES), name: localized, maxMembers: z.number().int() }),
+  plan: z.object({
+    id: uuid,
+    code: z.enum(PLAN_CODES),
+    name: localized,
+    maxMembers: z.number().int(),
+  }),
   price: billingPlanPriceSchema.nullable(),
   provider: z.enum(BILLING_PROVIDERS),
   currentPeriodStart: isoDate.nullable(),
@@ -169,7 +174,9 @@ export const subscriptionViewSchema = z.object({
   /** Faqat egasi uchun (a'zolar ro'yxati). */
   members: z.array(subscriptionMemberViewSchema),
   /** Davr oxirida qo'llanadigan pasaytirish (downgrade). */
-  pendingChange: z.object({ planPriceId: uuid, planCode: z.enum(PLAN_CODES), effectiveAt: isoDate }).nullable(),
+  pendingChange: z
+    .object({ planPriceId: uuid, planCode: z.enum(PLAN_CODES), effectiveAt: isoDate })
+    .nullable(),
 });
 export type SubscriptionView = z.infer<typeof subscriptionViewSchema>;
 
@@ -214,7 +221,12 @@ export const checkoutResponseSchema = z.discriminatedUnion('kind', [
     currency: z.string().length(3),
     expiresAt: isoDate,
   }),
-  z.object({ kind: z.literal('activated'), subscriptionId: uuid, status: z.enum(SUBSCRIPTION_STATUSES), reason: z.enum(['trial', 'promo', 'free']) }),
+  z.object({
+    kind: z.literal('activated'),
+    subscriptionId: uuid,
+    status: z.enum(SUBSCRIPTION_STATUSES),
+    reason: z.enum(['trial', 'promo', 'free']),
+  }),
 ]);
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 
@@ -255,11 +267,16 @@ export const paymentListQuerySchema = z.object({
   cursor: uuid.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
-export const paymentListSchema = z.object({ items: z.array(paymentViewSchema), nextCursor: z.string().nullable() });
+export const paymentListSchema = z.object({
+  items: z.array(paymentViewSchema),
+  nextCursor: z.string().nullable(),
+});
 export type PaymentList = z.infer<typeof paymentListSchema>;
 
 // ---------- Obunani boshqarish ----------
-export const cancelSubscriptionRequestSchema = z.object({ reason: z.string().trim().max(255).optional() });
+export const cancelSubscriptionRequestSchema = z.object({
+  reason: z.string().trim().max(255).optional(),
+});
 export const changePlanRequestSchema = z.object({
   planPriceId: uuid,
   provider: z.enum(CHECKOUT_PROVIDERS),
@@ -353,11 +370,17 @@ export const BILLING_JOBS = {
 } as const;
 export type BillingJobName = (typeof BILLING_JOBS)[keyof typeof BILLING_JOBS];
 export const billingJobPayloadSchemas = {
-  [BILLING_JOBS.sweep]: z.object({ now: isoDate.optional(), limit: z.number().int().min(1).max(5000).default(500) }),
+  [BILLING_JOBS.sweep]: z.object({
+    now: isoDate.optional(),
+    limit: z.number().int().min(1).max(5000).default(500),
+  }),
   [BILLING_JOBS.charge]: z.object({ subscriptionId: uuid }),
   [BILLING_JOBS.expirePending]: z.object({ now: isoDate.optional() }),
   [BILLING_JOBS.retention]: z.object({ now: isoDate.optional() }),
   [BILLING_JOBS.fiscalRetry]: z.object({ limit: z.number().int().min(1).max(1000).default(100) }),
 } as const;
-export const billingJobResultSchema = z.object({ processed: z.number().int(), details: z.record(z.string(), z.number()).optional() });
+export const billingJobResultSchema = z.object({
+  processed: z.number().int(),
+  details: z.record(z.string(), z.number()).optional(),
+});
 export type BillingJobResult = z.infer<typeof billingJobResultSchema>;

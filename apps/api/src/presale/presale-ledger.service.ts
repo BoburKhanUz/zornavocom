@@ -26,7 +26,12 @@ export class PresaleLedgerService {
     private readonly settings: SettingsService,
   ) {}
 
-  async recordSale(tx: Tx, purchase: PresalePurchase, presale: { id: string; artistId: string }, opts: { paidAt: Date; viaStore: boolean; grossMinor?: bigint }): Promise<void> {
+  async recordSale(
+    tx: Tx,
+    purchase: PresalePurchase,
+    presale: { id: string; artistId: string },
+    opts: { paidAt: Date; viaStore: boolean; grossMinor?: bigint },
+  ): Promise<void> {
     const [commissionPct, storePct, holdDays] = await Promise.all([
       this.settings.get('presale_commission_percent'),
       this.settings.get('presale_store_fee_percent'),
@@ -36,11 +41,28 @@ export class PresaleLedgerService {
     const availableAt = new Date(opts.paidAt.getTime() + holdDays * DAY_MS);
     const rows: { type: PresaleLedgerType; amountMinor: bigint; note?: string }[] = [
       { type: 'sale', amountMinor: gross },
-      { type: 'commission', amountMinor: -percentOf(gross, commissionPct), note: `${commissionPct}%` },
+      {
+        type: 'commission',
+        amountMinor: -percentOf(gross, commissionPct),
+        note: `${commissionPct}%`,
+      },
     ];
-    if (opts.viaStore) rows.push({ type: 'store_fee', amountMinor: -percentOf(gross, storePct), note: `${storePct}%` });
+    if (opts.viaStore)
+      rows.push({
+        type: 'store_fee',
+        amountMinor: -percentOf(gross, storePct),
+        note: `${storePct}%`,
+      });
     await tx.presaleLedgerEntry.createMany({
-      data: rows.map((r) => ({ presaleId: presale.id, artistId: presale.artistId, purchaseId: purchase.id, type: r.type, amountMinor: r.amountMinor, availableAt, note: r.note ?? null })),
+      data: rows.map((r) => ({
+        presaleId: presale.id,
+        artistId: presale.artistId,
+        purchaseId: purchase.id,
+        type: r.type,
+        amountMinor: r.amountMinor,
+        availableAt,
+        note: r.note ?? null,
+      })),
       skipDuplicates: true,
     });
   }
@@ -50,7 +72,11 @@ export class PresaleLedgerService {
    * Sikl (`cycle`) = shu xariddagi oldingi tiklashlar soni: tiklangan xarid yana qaytarilsa — yangi sikl, ikki marta yozilmaydi.
    * Qaytaradi: yozuv kiritilgan sikl (sotuv yo'q bo'lsa `null`).
    */
-  async recordRefund(tx: Tx, purchaseId: string, fraction: { num: bigint; den: bigint } = { num: 1n, den: 1n }): Promise<number | null> {
+  async recordRefund(
+    tx: Tx,
+    purchaseId: string,
+    fraction: { num: bigint; den: bigint } = { num: 1n, den: 1n },
+  ): Promise<number | null> {
     const entries = await tx.presaleLedgerEntry.findMany({ where: { purchaseId } });
     const by = (t: PresaleLedgerType) => entries.find((e) => e.type === t);
     const sale = by('sale');
@@ -58,13 +84,25 @@ export class PresaleLedgerService {
     const cycle = entries.filter((e) => e.type === 'refund_reversal').length;
     const scale = (v: bigint) => (v * fraction.num) / fraction.den;
     const now = new Date();
-    const rows: { type: PresaleLedgerType; amountMinor: bigint }[] = [{ type: 'refund', amountMinor: -scale(sale.amountMinor) }];
+    const rows: { type: PresaleLedgerType; amountMinor: bigint }[] = [
+      { type: 'refund', amountMinor: -scale(sale.amountMinor) },
+    ];
     const commission = by('commission');
-    if (commission) rows.push({ type: 'refund_commission', amountMinor: -scale(commission.amountMinor) });
+    if (commission)
+      rows.push({ type: 'refund_commission', amountMinor: -scale(commission.amountMinor) });
     const storeFee = by('store_fee');
-    if (storeFee) rows.push({ type: 'refund_store_fee', amountMinor: -scale(storeFee.amountMinor) });
+    if (storeFee)
+      rows.push({ type: 'refund_store_fee', amountMinor: -scale(storeFee.amountMinor) });
     await tx.presaleLedgerEntry.createMany({
-      data: rows.map((r) => ({ presaleId: sale.presaleId, artistId: sale.artistId, purchaseId, type: r.type, amountMinor: r.amountMinor, availableAt: now, cycle })),
+      data: rows.map((r) => ({
+        presaleId: sale.presaleId,
+        artistId: sale.artistId,
+        purchaseId,
+        type: r.type,
+        amountMinor: r.amountMinor,
+        availableAt: now,
+        cycle,
+      })),
       skipDuplicates: true,
     });
     return cycle;
@@ -87,7 +125,9 @@ export class PresaleLedgerService {
     const refund = at('refund');
     if (!refund) return null;
     const holdDays = await this.settings.get('presale_payout_hold_days');
-    const availableAt = new Date(Math.max(sale.availableAt.getTime(), now.getTime() + holdDays * DAY_MS));
+    const availableAt = new Date(
+      Math.max(sale.availableAt.getTime(), now.getTime() + holdDays * DAY_MS),
+    );
     const pairs: [PresaleLedgerType, PresaleLedgerType][] = [
       ['refund', 'refund_reversal'],
       ['refund_commission', 'refund_commission_reversal'],
@@ -98,7 +138,15 @@ export class PresaleLedgerService {
       return e ? [{ type: to, amountMinor: -e.amountMinor }] : [];
     });
     await tx.presaleLedgerEntry.createMany({
-      data: rows.map((r) => ({ presaleId: sale.presaleId, artistId: sale.artistId, purchaseId, type: r.type, amountMinor: r.amountMinor, availableAt, cycle })),
+      data: rows.map((r) => ({
+        presaleId: sale.presaleId,
+        artistId: sale.artistId,
+        purchaseId,
+        type: r.type,
+        amountMinor: r.amountMinor,
+        availableAt,
+        cycle,
+      })),
       skipDuplicates: true,
     });
     return cycle;
@@ -106,16 +154,34 @@ export class PresaleLedgerService {
 
   /** Dashboard uchun yig'indilar (tiyin). */
   async totals(presaleId: string, now = new Date()) {
-    const rows = await this.prisma.presaleLedgerEntry.groupBy({ by: ['type'], where: { presaleId }, _sum: { amountMinor: true } });
+    const rows = await this.prisma.presaleLedgerEntry.groupBy({
+      by: ['type'],
+      where: { presaleId },
+      _sum: { amountMinor: true },
+    });
     const sum = (t: PresaleLedgerType) => rows.find((r) => r.type === t)?._sum.amountMinor ?? 0n;
     const [held, available, nextRelease] = await Promise.all([
-      this.prisma.presaleLedgerEntry.aggregate({ where: { presaleId, availableAt: { gt: now }, type: { not: 'payout' } }, _sum: { amountMinor: true } }),
-      this.prisma.presaleLedgerEntry.aggregate({ where: { presaleId, availableAt: { lte: now } }, _sum: { amountMinor: true } }),
-      this.prisma.presaleLedgerEntry.findFirst({ where: { presaleId, availableAt: { gt: now } }, orderBy: { availableAt: 'asc' }, select: { availableAt: true } }),
+      this.prisma.presaleLedgerEntry.aggregate({
+        where: { presaleId, availableAt: { gt: now }, type: { not: 'payout' } },
+        _sum: { amountMinor: true },
+      }),
+      this.prisma.presaleLedgerEntry.aggregate({
+        where: { presaleId, availableAt: { lte: now } },
+        _sum: { amountMinor: true },
+      }),
+      this.prisma.presaleLedgerEntry.findFirst({
+        where: { presaleId, availableAt: { gt: now } },
+        orderBy: { availableAt: 'asc' },
+        select: { availableAt: true },
+      }),
     ]);
     return {
       gross: sum('sale'),
-      commission: -(sum('commission') + sum('refund_commission') + sum('refund_commission_reversal')),
+      commission: -(
+        sum('commission') +
+        sum('refund_commission') +
+        sum('refund_commission_reversal')
+      ),
       storeFee: -(sum('store_fee') + sum('refund_store_fee') + sum('refund_store_fee_reversal')),
       refunded: -(sum('refund') + sum('refund_reversal')),
       paid: -sum('payout'),

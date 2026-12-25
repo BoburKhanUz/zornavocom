@@ -6,7 +6,17 @@ import { cn } from '@/lib/utils/cn';
 import { countdownParts } from './presale-api';
 
 /** Premyeragacha teskari sanoq (har soniyada). SSR'da "—" (gidratsiya farqi bo'lmasligi uchun), keyin jonli. */
-export function Countdown({ target, className, onDone, compact }: { target: string; className?: string; onDone?: () => void; compact?: boolean }) {
+export function Countdown({
+  target,
+  className,
+  onDone,
+  compact,
+}: {
+  target: string;
+  className?: string;
+  onDone?: () => void;
+  compact?: boolean;
+}) {
   const t = useTranslations('presale');
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -35,8 +45,14 @@ export function Countdown({ target, className, onDone, compact }: { target: stri
   return (
     <div className={cn('flex gap-2', className)} role="timer" aria-label={t('premiereIn')}>
       {cells.map(([k, label]) => (
-        <div key={k} className="flex min-w-16 flex-col items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2">
-          <span className="text-2xl font-extrabold tabular-nums md:text-3xl" aria-live={k === 'm' ? 'polite' : undefined}>
+        <div
+          key={k}
+          className="flex min-w-16 flex-col items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2"
+        >
+          <span
+            className="text-2xl font-extrabold tabular-nums md:text-3xl"
+            aria-live={k === 'm' ? 'polite' : undefined}
+          >
             {parts ? String(parts[k] as number).padStart(2, '0') : '—'}
           </span>
           <span className="text-[11px] uppercase tracking-wide text-fg-3">{label}</span>

@@ -1,5 +1,10 @@
 import { randomBytes } from 'crypto';
-import { createInstallKeyProvider, decryptBytes, encryptBytes, OFFLINE_KEY_NAME } from '@/lib/offline/crypto';
+import {
+  createInstallKeyProvider,
+  decryptBytes,
+  encryptBytes,
+  OFFLINE_KEY_NAME,
+} from '@/lib/offline/crypto';
 import { createOfflineStore, type OfflineFs } from '@/lib/offline/store';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
@@ -7,7 +12,11 @@ const ID = 'a3000000-0000-4000-8000-000000000001';
 
 function memoryStorage() {
   const m = new Map<string, string>();
-  return { m, get: async (k: string) => m.get(k) ?? null, set: async (k: string, v: string) => void m.set(k, v) };
+  return {
+    m,
+    get: async (k: string) => m.get(k) ?? null,
+    set: async (k: string, v: string) => void m.set(k, v),
+  };
 }
 
 function memoryFs(): OfflineFs & { files: Map<string, Uint8Array> } {
@@ -22,7 +31,8 @@ function memoryFs(): OfflineFs & { files: Map<string, Uint8Array> } {
     },
     exists: (p) => files.has(p),
     remove: (p) => void files.delete(p),
-    list: (dir) => [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
+    list: (dir) =>
+      [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
     uri: (p) => `file:///cache/${p}`,
   };
 }
@@ -59,7 +69,13 @@ describe('offline crypto', () => {
 describe('offline store', () => {
   function makeStore(now = () => 0) {
     const fs = memoryFs();
-    const store = createOfflineStore({ fs, keys: createInstallKeyProvider(memoryStorage(), random), random, now, licenseTtlMs: 1000 });
+    const store = createOfflineStore({
+      fs,
+      keys: createInstallKeyProvider(memoryStorage(), random),
+      random,
+      now,
+      licenseTtlMs: 1000,
+    });
     return { fs, store };
   }
 
@@ -91,6 +107,8 @@ describe('offline store', () => {
 
   it('rejects unsafe track ids (path traversal)', async () => {
     const { store } = makeStore();
-    await expect(store.save('../../etc/passwd', new Uint8Array([1]))).rejects.toThrow('INVALID_TRACK_ID');
+    await expect(store.save('../../etc/passwd', new Uint8Array([1]))).rejects.toThrow(
+      'INVALID_TRACK_ID',
+    );
   });
 });

@@ -94,14 +94,20 @@ export const totpSetupResultSchema = z.object({
 });
 export type TotpSetupResult = z.infer<typeof totpSetupResultSchema>;
 
-export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/, vmsg('TOTP_CODE_INVALID')) });
+export const totpCodeSchema = z.object({
+  code: z.string().regex(/^\d{6}$/, vmsg('TOTP_CODE_INVALID')),
+});
 
 /**
  * 2FA kodi: 6 xonali TOTP yoki zaxira kod (xxxx-xxxx; registr, bo'shliq va chiziqchalar e'tiborsiz).
  * Xato `message` — `MFA_CODE_INVALID` (4 tilda tarjima klientda).
  */
 export const MFA_CODE_RE = /^\s*(\d{3}\s?\d{3}|[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4})\s*$/;
-export const mfaCodeField = z.string().min(6, vmsg('MFA_CODE_INVALID')).max(20, vmsg('MFA_CODE_INVALID')).regex(MFA_CODE_RE, vmsg('MFA_CODE_INVALID'));
+export const mfaCodeField = z
+  .string()
+  .min(6, vmsg('MFA_CODE_INVALID'))
+  .max(20, vmsg('MFA_CODE_INVALID'))
+  .regex(MFA_CODE_RE, vmsg('MFA_CODE_INVALID'));
 
 /** 2FA tasdiqlash: 6 xonali TOTP yoki zaxira kod (xxxx-xxxx). */
 export const mfaVerifySchema = z.object({ code: mfaCodeField });
@@ -120,7 +126,11 @@ export const stepUpSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('sms'), code: otpCodeSchema }),
   /** Faqat ijtimoiy usul bilan kirgan foydalanuvchi: allaqachon BOG'LANGAN provayder orqali qayta kirish. */
   z.object({ method: z.literal('google'), idToken: z.string().min(10).max(8192) }),
-  z.object({ method: z.literal('apple'), identityToken: z.string().min(20).max(8192), nonce: z.string().min(8).max(256).optional() }),
+  z.object({
+    method: z.literal('apple'),
+    identityToken: z.string().min(20).max(8192),
+    nonce: z.string().min(8).max(256).optional(),
+  }),
   z.object({ method: z.literal('telegram'), data: telegramLoginSchema }),
 ]);
 export type StepUpRequest = z.infer<typeof stepUpSchema>;
@@ -168,7 +178,9 @@ export const trackDetailSchema = trackSummarySchema.extend({
   genre: z.object({ id: z.string().uuid(), slug: z.string(), name: z.string() }).nullable(),
   releaseDate: z.string().nullable(),
   hasLyrics: z.boolean(),
-  credits: z.array(z.object({ role: z.string(), name: z.string(), artistId: z.string().uuid().nullable() })),
+  credits: z.array(
+    z.object({ role: z.string(), name: z.string(), artistId: z.string().uuid().nullable() }),
+  ),
 });
 export type TrackDetail = z.infer<typeof trackDetailSchema>;
 
@@ -213,7 +225,10 @@ export type StreamUrl = z.infer<typeof streamUrlSchema>;
 export const partnerApplicationSummarySchema = z.object({
   displayName: z.string().trim().min(1).max(200),
   genres: z.array(z.string().max(64)).max(10).default([]),
-  links: z.array(httpUrlSchema.pipe(z.string().max(500))).max(10).default([]),
+  links: z
+    .array(httpUrlSchema.pipe(z.string().max(500)))
+    .max(10)
+    .default([]),
   city: z.string().max(100).optional(),
 });
 export type PartnerApplicationSummary = z.infer<typeof partnerApplicationSummarySchema>;
@@ -233,7 +248,10 @@ export const partnerApplicationPayloadSchema = z.discriminatedUnion('kind', [
     phone: uzPhoneSchema,
     email: z.string().email().max(254).optional(),
     pinfl: pinflSchema.optional(),
-    passportSeries: z.string().regex(/^[A-Z]{2}\d{7}$/).optional(),
+    passportSeries: z
+      .string()
+      .regex(/^[A-Z]{2}\d{7}$/)
+      .optional(),
     address: z.string().max(500).optional(),
     /** To'lov rekvizitlari (ariza tasdiqlangach payout_accounts'ga ko'chiriladi). */
     bank: bankDetailsSchema.optional(),
@@ -246,8 +264,14 @@ export const partnerApplicationPayloadSchema = z.discriminatedUnion('kind', [
     phone: uzPhoneSchema,
     email: z.string().email().max(254),
     legalAddress: z.string().max(500),
-    bankAccount: z.string().regex(/^\d{20}$/).optional(),
-    bankMfo: z.string().regex(/^\d{5}$/).optional(),
+    bankAccount: z
+      .string()
+      .regex(/^\d{20}$/)
+      .optional(),
+    bankMfo: z
+      .string()
+      .regex(/^\d{5}$/)
+      .optional(),
   }),
 ]);
 export type PartnerApplicationPayload = z.infer<typeof partnerApplicationPayloadSchema>;

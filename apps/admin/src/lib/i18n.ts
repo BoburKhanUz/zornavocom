@@ -8,5 +8,9 @@ export type AdminKey = Path<AdminMessages>;
 
 export function useT() {
   const { t, locale, setLocale } = useI18n();
-  return { t: t as (key: AdminKey, vars?: Record<string, string | number>) => string, locale, setLocale };
+  return {
+    t: t as (key: AdminKey, vars?: Record<string, string | number>) => string,
+    locale,
+    setLocale,
+  };
 }

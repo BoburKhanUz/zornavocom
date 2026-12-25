@@ -42,15 +42,22 @@ export class PopularityService {
     const pool = Math.ceil((opts.limit + exclude.size) / POOL_STEP) * POOL_STEP;
     const artists = [...new Set(opts.artistIds ?? [])].sort();
     const key = `pop:${opts.days}:${opts.genreId ?? '-'}:${opts.moodId ?? '-'}:${artists.join(',') || '-'}:${pool}`;
-    const ids = await this.cache.wrap(key, [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.charts], POPULAR_TTL_SEC, () =>
-      this.queryPopular({ ...opts, artistIds: artists, limit: pool }),
+    const ids = await this.cache.wrap(
+      key,
+      [DISCOVERY_CACHE_TAGS.catalog, DISCOVERY_CACHE_TAGS.charts],
+      POPULAR_TTL_SEC,
+      () => this.queryPopular({ ...opts, artistIds: artists, limit: pool }),
     );
     return ids.filter((id) => !exclude.has(id)).slice(0, opts.limit);
   }
 
   private async queryPopular(opts: Omit<PopularOpts, 'excludeIds'>): Promise<string[]> {
-    const genreSql = opts.genreId ? Prisma.sql`AND t.genre_id = ${opts.genreId}::uuid` : Prisma.empty;
-    const moodSql = opts.moodId ? Prisma.sql`AND EXISTS (SELECT 1 FROM track_moods tm WHERE tm.track_id = t.id AND tm.mood_id = ${opts.moodId}::uuid)` : Prisma.empty;
+    const genreSql = opts.genreId
+      ? Prisma.sql`AND t.genre_id = ${opts.genreId}::uuid`
+      : Prisma.empty;
+    const moodSql = opts.moodId
+      ? Prisma.sql`AND EXISTS (SELECT 1 FROM track_moods tm WHERE tm.track_id = t.id AND tm.mood_id = ${opts.moodId}::uuid)`
+      : Prisma.empty;
     const artistSql = opts.artistIds?.length
       ? Prisma.sql`AND EXISTS (SELECT 1 FROM track_artists ta WHERE ta.track_id = t.id AND ta.artist_id = ANY(${opts.artistIds}::uuid[]))`
       : Prisma.empty;

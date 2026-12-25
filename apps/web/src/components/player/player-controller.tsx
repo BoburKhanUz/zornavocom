@@ -150,7 +150,9 @@ export function PlayerController() {
           }
         }
       }
-      syncTitle(track && s.isPlaying ? `${track.title} • ${track.artists[0]?.name ?? ''} — ZoʻrNavo` : null);
+      syncTitle(
+        track && s.isPlaying ? `${track.title} • ${track.artists[0]?.name ?? ''} — ZoʻrNavo` : null,
+      );
     });
     return () => unsub();
   }, [t]);

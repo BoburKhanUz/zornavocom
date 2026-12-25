@@ -4,7 +4,23 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Clock, Disc3, Flag, Pencil, Send } from 'lucide-react';
-import { Avatar, Button, Callout, Card, CardBody, DefinitionList, EmptyState, PageHeader, Skeleton, StatusBadge, Tabs, TabsContent, TabsList, TabsTrigger, formatDateTime } from '@zornavo/panel-ui';
+import {
+  Avatar,
+  Button,
+  Callout,
+  Card,
+  CardBody,
+  DefinitionList,
+  EmptyState,
+  PageHeader,
+  Skeleton,
+  StatusBadge,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  formatDateTime,
+} from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorCode, errorMessage, getApi } from '@/lib/api';
 import { releaseActions } from '@/lib/api-gaps';
@@ -12,14 +28,25 @@ import { canEditSplits } from '@/lib/permissions';
 import { useSession } from '@/components/session';
 import { PublisherBadge } from '@/components/publisher';
 import { PresalePanel } from '@/components/presale-panel';
-import { AvailabilityCard, ReleaseStatsCard, RevisionsCard, TakedownDialog, TracksCard, releaseFacts } from '@/components/release-detail';
+import {
+  AvailabilityCard,
+  ReleaseStatsCard,
+  RevisionsCard,
+  TakedownDialog,
+  TracksCard,
+  releaseFacts,
+} from '@/components/release-detail';
 
 export default function ReleaseDetailPage() {
   const { t, locale } = useT();
   const { id } = useParams<{ id: string }>();
   const { mode, can, ctx } = useSession();
   const api = getApi();
-  const q = useQuery({ queryKey: ['release', id], queryFn: () => api.getRelease(id), retry: (n, e) => errorCode(e) !== 'NOT_FOUND' && n < 2 });
+  const q = useQuery({
+    queryKey: ['release', id],
+    queryFn: () => api.getRelease(id),
+    retry: (n, e) => errorCode(e) !== 'NOT_FOUND' && n < 2,
+  });
   const [takedown, setTakedown] = useState(false);
   const initialTab = useSearchParams().get('tab') === 'presale' ? 'presale' : 'overview';
   const r = q.data;
@@ -42,13 +69,20 @@ export default function ReleaseDetailPage() {
     );
   }
 
-  const canEdit = mode === 'artist' ? can('release.upload', r.publisherLabel?.id ?? undefined) : can('release.uploadOnBehalf');
+  const canEdit =
+    mode === 'artist'
+      ? can('release.upload', r.publisherLabel?.id ?? undefined)
+      : can('release.uploadOnBehalf');
   const a = releaseActions(r, canEdit);
 
   return (
     <>
       <PageHeader
-        breadcrumb={<Link href="/releases" className="hover:text-fg">{t('nav.releases')}</Link>}
+        breadcrumb={
+          <Link href="/releases" className="hover:text-fg">
+            {t('nav.releases')}
+          </Link>
+        }
         title={r.title}
         description={`${r.primaryArtist.name} · ${t(`releaseTypes.${r.type}`)}`}
         actions={
@@ -56,7 +90,10 @@ export default function ReleaseDetailPage() {
             {a.edit && (
               <Button asChild>
                 <Link href={`/releases/new?from=${r.id}`}>
-                  {r.status === 'rejected' ? <Send /> : <Pencil />} {r.status === 'rejected' ? t('releases.fixAndResubmit') : t('releases.continueDraft')}
+                  {r.status === 'rejected' ? <Send /> : <Pencil />}{' '}
+                  {r.status === 'rejected'
+                    ? t('releases.fixAndResubmit')
+                    : t('releases.continueDraft')}
                 </Link>
               </Button>
             )}
@@ -71,7 +108,13 @@ export default function ReleaseDetailPage() {
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center">
         {r.cover?.url ? (
-          <img src={r.cover.url} alt={t('wizard.coverTitle')} width={112} height={112} className="size-28 rounded-xl object-cover ring-1 ring-line" />
+          <img
+            src={r.cover.url}
+            alt={t('wizard.coverTitle')}
+            width={112}
+            height={112}
+            className="size-28 rounded-xl object-cover ring-1 ring-line"
+          />
         ) : (
           <Avatar name={r.title} square size={112} />
         )}
@@ -87,13 +130,19 @@ export default function ReleaseDetailPage() {
       <div className="mb-6 flex flex-col gap-3">
         {r.status === 'rejected' && (
           <Callout tone="danger" icon={<AlertTriangle />} title={t('releases.rejectedReason')}>
-            <p className="whitespace-pre-line">{r.rejectionReason ?? t('releaseDetail.noReason')}</p>
-            {a.resubmit && <p className="mt-2 text-sm opacity-90">{t('releaseDetail.resubmitHint')}</p>}
+            <p className="whitespace-pre-line">
+              {r.rejectionReason ?? t('releaseDetail.noReason')}
+            </p>
+            {a.resubmit && (
+              <p className="mt-2 text-sm opacity-90">{t('releaseDetail.resubmitHint')}</p>
+            )}
           </Callout>
         )}
         {r.pendingRevision && (
           <Callout tone="info" icon={<Clock />}>
-            {t('releaseDetail.pendingRevision', { date: formatDateTime(r.pendingRevision.createdAt, locale) })}
+            {t('releaseDetail.pendingRevision', {
+              date: formatDateTime(r.pendingRevision.createdAt, locale),
+            })}
           </Callout>
         )}
         {r.takedownRequested && (
@@ -108,12 +157,20 @@ export default function ReleaseDetailPage() {
           <TabsTrigger value="overview">{t('releaseDetail.tabOverview')}</TabsTrigger>
           <TabsTrigger value="stats">{t('releaseDetail.tabStats')}</TabsTrigger>
           <TabsTrigger value="availability">{t('releaseDetail.tabAvailability')}</TabsTrigger>
-          {r.status !== 'draft' && <TabsTrigger value="revisions">{t('releaseDetail.tabRevisions')}</TabsTrigger>}
+          {r.status !== 'draft' && (
+            <TabsTrigger value="revisions">{t('releaseDetail.tabRevisions')}</TabsTrigger>
+          )}
           <TabsTrigger value="presale">{t('presale.tab')}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <TracksCard release={r} canSplits={a.splits && canEditSplits(ctx, r)} splitsOwnerOnly={a.splits && !canEditSplits(ctx, r)} canLyrics={a.lyrics} canRevise={a.revise} />
+            <TracksCard
+              release={r}
+              canSplits={a.splits && canEditSplits(ctx, r)}
+              splitsOwnerOnly={a.splits && !canEditSplits(ctx, r)}
+              canLyrics={a.lyrics}
+              canRevise={a.revise}
+            />
             <Card>
               <CardBody>
                 <DefinitionList items={releaseFacts(r, t, locale)} />

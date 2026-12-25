@@ -39,13 +39,17 @@ export const NON_TEXT_MIN = 3;
 export const TEXT_MIN = 4.5;
 
 /** Oltinni `#09090b` bilan aralashtirish (alpha 0..1) — opaque hex. */
-export const goldMix = (alpha: number) => toHex(GOLD.map((ch, i) => ch * alpha + BASE[i]! * (1 - alpha)) as unknown as Rgb);
+export const goldMix = (alpha: number) =>
+  toHex(GOLD.map((ch, i) => ch * alpha + BASE[i]! * (1 - alpha)) as unknown as Rgb);
 
-const minAgainstBgs = (hex: string) => Math.min(contrastRatio(hex, HEAT_PAGE_BG), contrastRatio(hex, HEAT_CARD_BG));
+const minAgainstBgs = (hex: string) =>
+  Math.min(contrastRatio(hex, HEAT_PAGE_BG), contrastRatio(hex, HEAT_CARD_BG));
 const textOn = (hex: string) => {
   const dark = contrastRatio(hex, HEAT_TEXT_DARK);
   const light = contrastRatio(hex, HEAT_TEXT_LIGHT);
-  return dark >= light ? { color: HEAT_TEXT_DARK, ratio: dark } : { color: HEAT_TEXT_LIGHT, ratio: light };
+  return dark >= light
+    ? { color: HEAT_TEXT_DARK, ratio: dark }
+    : { color: HEAT_TEXT_LIGHT, ratio: light };
 };
 
 /** Eng past alpha: katak ikkala fon bilan ham >= 3:1 (ikkilik qidiruv, modul yuklanganda bir marta). */

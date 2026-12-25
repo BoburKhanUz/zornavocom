@@ -2,8 +2,29 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, FlaskConical, History, Lock, TriangleAlert } from 'lucide-react';
-import { integrationDef, integrationFieldSchema, isIntegrationId, type IntegrationFieldStatus, type IntegrationStatus } from '@zornavo/shared';
-import { ApiRequestError, Badge, Button, Callout, Checkbox, Field, formatDateTime, Input, Select, Sheet, Skeleton, Textarea, toast, useStepUp } from '@zornavo/panel-ui';
+import {
+  integrationDef,
+  integrationFieldSchema,
+  isIntegrationId,
+  type IntegrationFieldStatus,
+  type IntegrationStatus,
+} from '@zornavo/shared';
+import {
+  ApiRequestError,
+  Badge,
+  Button,
+  Callout,
+  Checkbox,
+  Field,
+  formatDateTime,
+  Input,
+  Select,
+  Sheet,
+  Skeleton,
+  Textarea,
+  toast,
+  useStepUp,
+} from '@zornavo/panel-ui';
 import { useT } from '@/lib/i18n';
 import { errorCode } from '@/lib/errors';
 import { integrationsApi } from './api';
@@ -28,7 +49,13 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
   const api = integrationsApi();
   const qc = useQueryClient();
   const stepUp = useStepUp();
-  const initial = useMemo(() => Object.fromEntries(i.fields.filter((f) => f.kind === 'public').map((f) => [f.key, f.value ?? ''])), [i]);
+  const initial = useMemo(
+    () =>
+      Object.fromEntries(
+        i.fields.filter((f) => f.kind === 'public').map((f) => [f.key, f.value ?? '']),
+      ),
+    [i],
+  );
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [clear, setClear] = useState<Set<string>>(new Set());
   const [reveal, setReveal] = useState<Set<string>>(new Set());
@@ -42,7 +69,11 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
     setErrors({});
   }, [initial]);
 
-  const history = useQuery({ queryKey: ['integration-history', i.id], queryFn: () => api.history(i.id), enabled: open });
+  const history = useQuery({
+    queryKey: ['integration-history', i.id],
+    queryFn: () => api.history(i.id),
+    enabled: open,
+  });
   const name = t(`integrations.names.${integrationKey(i.id)}` as 'integrations.names.sms_eskiz');
   const def = isIntegrationId(i.id) ? integrationDef(i.id) : null;
   const label = (key: string) => t(`integrations.fields.${key}` as FieldKeyLabel);
@@ -52,7 +83,8 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
     for (const f of i.fields) {
       if (clear.has(f.key)) continue;
       const v = values[f.key] ?? '';
-      if (f.kind === 'secret' ? v !== '' : v !== (initial[f.key] ?? '') && v.trim() !== '') out[f.key] = v;
+      if (f.kind === 'secret' ? v !== '' : v !== (initial[f.key] ?? '') && v.trim() !== '')
+        out[f.key] = v;
     }
     return out;
   };
@@ -62,7 +94,8 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
     const errs: Record<string, string> = {};
     for (const [k, v] of Object.entries(out)) {
       const fd = def?.fields.find((f) => f.key === k);
-      if (fd && !integrationFieldSchema(fd).safeParse(v).success) errs[k] = t('integrations.invalidField');
+      if (fd && !integrationFieldSchema(fd).safeParse(v).success)
+        errs[k] = t('integrations.invalidField');
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -78,17 +111,39 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
     if (!(await stepUp('integrations.update'))) return;
     setSaving(true);
     try {
-      const r = await api.update(i.id, { values: out, clear: [...clear], ...(reason.trim() ? { reason: reason.trim() } : {}) });
+      const r = await api.update(i.id, {
+        values: out,
+        clear: [...clear],
+        ...(reason.trim() ? { reason: reason.trim() } : {}),
+      });
       if ('approvalRequired' in r) toast.success(t('integrations.sentForApproval'));
       else toast.success(t('integrations.saved'));
-      setValues((v) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, i.fields.find((f) => f.key === k)?.kind === 'secret' ? '' : x])));
+      setValues((v) =>
+        Object.fromEntries(
+          Object.entries(v).map(([k, x]) => [
+            k,
+            i.fields.find((f) => f.key === k)?.kind === 'secret' ? '' : x,
+          ]),
+        ),
+      );
       setReason('');
       void qc.invalidateQueries({ queryKey: ['integrations'] });
       void qc.invalidateQueries({ queryKey: ['integration-history', i.id] });
       void qc.invalidateQueries({ queryKey: ['res', 'approvals'] });
     } catch (e) {
-      if (e instanceof ApiRequestError && e.code === 'INVALID_INTEGRATION_VALUE' && Array.isArray(e.details)) {
-        setErrors(Object.fromEntries((e.details as { field: string }[]).map((d) => [d.field, t('integrations.invalidField')])));
+      if (
+        e instanceof ApiRequestError &&
+        e.code === 'INVALID_INTEGRATION_VALUE' &&
+        Array.isArray(e.details)
+      ) {
+        setErrors(
+          Object.fromEntries(
+            (e.details as { field: string }[]).map((d) => [
+              d.field,
+              t('integrations.invalidField'),
+            ]),
+          ),
+        );
       }
       toast.error(errorMessage(t, errorCode(e)));
     } finally {
@@ -97,12 +152,21 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
   };
 
   const footer = i.readOnly ? (
-    <Button variant="secondary" onClick={() => onOpenChange(false)}>{t('common.close')}</Button>
+    <Button variant="secondary" onClick={() => onOpenChange(false)}>
+      {t('common.close')}
+    </Button>
   ) : (
     <>
-      <Button variant="secondary" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
+      <Button variant="secondary" onClick={() => onOpenChange(false)}>
+        {t('common.cancel')}
+      </Button>
       {i.test !== 'none' && (
-        <Button variant="secondary" onClick={onTest} loading={testing} disabled={!i.configured || dirty}>
+        <Button
+          variant="secondary"
+          onClick={onTest}
+          loading={testing}
+          disabled={!i.configured || dirty}
+        >
           <FlaskConical /> {t('integrations.test')}
         </Button>
       )}
@@ -113,16 +177,36 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
   );
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={name} description={t(`integrations.descriptions.${integrationKey(i.id)}` as 'integrations.descriptions.sms_eskiz')} footer={footer} closeLabel={t('common.close')} width="max-w-2xl">
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={name}
+      description={t(
+        `integrations.descriptions.${integrationKey(i.id)}` as 'integrations.descriptions.sms_eskiz',
+      )}
+      footer={footer}
+      closeLabel={t('common.close')}
+      width="max-w-2xl"
+    >
       <div className="flex flex-col gap-5">
         <StatusChips integration={i} />
         {i.readOnly ? (
           <Callout tone="info">{t('integrations.serverNote')}</Callout>
         ) : (
-          <Callout tone="warning" icon={<TriangleAlert />}>{t('integrations.showOnce')}</Callout>
+          <Callout tone="warning" icon={<TriangleAlert />}>
+            {t('integrations.showOnce')}
+          </Callout>
         )}
-        {i.fourEyes && !i.readOnly && <Callout tone="accent">{t('integrations.fourEyesNote')}</Callout>}
-        {i.pendingApproval && <Callout tone="warning">{t('integrations.pendingNote', { date: formatDateTime(i.pendingApproval.requestedAt, locale) })}</Callout>}
+        {i.fourEyes && !i.readOnly && (
+          <Callout tone="accent">{t('integrations.fourEyesNote')}</Callout>
+        )}
+        {i.pendingApproval && (
+          <Callout tone="warning">
+            {t('integrations.pendingNote', {
+              date: formatDateTime(i.pendingApproval.requestedAt, locale),
+            })}
+          </Callout>
+        )}
 
         <form
           className="flex flex-col gap-4"
@@ -149,7 +233,13 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
           ))}
           {i.fourEyes && !i.readOnly && (
             <Field label={t('integrations.reason')} optionalLabel={t('common.optional')}>
-              <Textarea value={reason} maxLength={500} rows={2} placeholder={t('integrations.reasonPlaceholder')} onChange={(e) => setReason(e.target.value)} />
+              <Textarea
+                value={reason}
+                maxLength={500}
+                rows={2}
+                placeholder={t('integrations.reasonPlaceholder')}
+                onChange={(e) => setReason(e.target.value)}
+              />
             </Field>
           )}
           <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
@@ -158,28 +248,58 @@ export function IntegrationSheet({ integration: i, open, onOpenChange, onTest, t
         {i.lastTest && (
           <p className="text-sm text-fg-subtle">
             {t('integrations.lastTest', { date: formatDateTime(i.lastTest.at, locale) })} —{' '}
-            <span className={i.lastTest.ok ? 'text-success' : 'text-danger'}>{t(`integrations.testCodes.${i.lastTest.code}` as 'integrations.testCodes.OK')}</span>
+            <span className={i.lastTest.ok ? 'text-success' : 'text-danger'}>
+              {t(`integrations.testCodes.${i.lastTest.code}` as 'integrations.testCodes.OK')}
+            </span>
             {i.lastTest.detail ? ` · ${i.lastTest.detail}` : ''}
           </p>
         )}
 
         {!i.readOnly && (
           <section aria-labelledby="int-history" className="border-t border-line pt-4">
-            <h3 id="int-history" className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-fg"><History className="size-4 text-fg-subtle" aria-hidden="true" />{t('integrations.history')}</h3>
+            <h3
+              id="int-history"
+              className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-fg"
+            >
+              <History className="size-4 text-fg-subtle" aria-hidden="true" />
+              {t('integrations.history')}
+            </h3>
             {history.isLoading && <Skeleton className="h-16" />}
-            {history.data && history.data.length === 0 && <p className="text-sm text-fg-subtle">{t('integrations.noHistory')}</p>}
+            {history.data && history.data.length === 0 && (
+              <p className="text-sm text-fg-subtle">{t('integrations.noHistory')}</p>
+            )}
             <ol className="flex flex-col gap-2">
               {history.data?.map((h) => (
                 <li key={h.id} className="rounded-lg border border-line px-3 py-2 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-fg">{t(`integrations.actions.${h.action}` as 'integrations.actions.integrations.update') || h.action}</span>
-                    <time className="text-xs text-fg-subtle" dateTime={h.at}>{formatDateTime(h.at, locale)}</time>
+                    <span className="font-medium text-fg">
+                      {t(
+                        `integrations.actions.${h.action}` as 'integrations.actions.integrations.update',
+                      ) || h.action}
+                    </span>
+                    <time className="text-xs text-fg-subtle" dateTime={h.at}>
+                      {formatDateTime(h.at, locale)}
+                    </time>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-fg-subtle">
-                    {h.actorUserId && <span className="font-mono">{h.actorUserId.slice(0, 8)}</span>}
-                    {h.changedFields.map((k) => <Badge key={`c-${k}`} tone="neutral">{label(k)}</Badge>)}
-                    {h.clearedFields.map((k) => <Badge key={`x-${k}`} tone="danger">− {label(k)}</Badge>)}
-                    {h.testCode && <Badge tone={h.testCode === 'OK' ? 'success' : 'danger'}>{t(`integrations.testCodes.${h.testCode}` as 'integrations.testCodes.OK')}</Badge>}
+                    {h.actorUserId && (
+                      <span className="font-mono">{h.actorUserId.slice(0, 8)}</span>
+                    )}
+                    {h.changedFields.map((k) => (
+                      <Badge key={`c-${k}`} tone="neutral">
+                        {label(k)}
+                      </Badge>
+                    ))}
+                    {h.clearedFields.map((k) => (
+                      <Badge key={`x-${k}`} tone="danger">
+                        − {label(k)}
+                      </Badge>
+                    ))}
+                    {h.testCode && (
+                      <Badge tone={h.testCode === 'OK' ? 'success' : 'danger'}>
+                        {t(`integrations.testCodes.${h.testCode}` as 'integrations.testCodes.OK')}
+                      </Badge>
+                    )}
                   </div>
                 </li>
               ))}
@@ -217,26 +337,49 @@ function FieldRow(props: {
     t('integrations.fieldStatus', { source: sourceText }),
     f.last4 ? t('integrations.last4', { last4: f.last4 }) : null,
     f.updatedAt ? t('integrations.updatedAt', { date: formatDateTime(f.updatedAt, locale) }) : null,
-  ].filter(Boolean).join(' · ');
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const aside = (
     <span className="flex items-center gap-1.5">
-      {f.configured ? <Badge tone={f.source === 'db' ? 'accent' : 'info'}>{f.source === 'db' ? t('integrations.chips.db') : t('integrations.chips.env')}</Badge> : <Badge tone="neutral">{t('integrations.chips.notConfigured')}</Badge>}
+      {f.configured ? (
+        <Badge tone={f.source === 'db' ? 'accent' : 'info'}>
+          {f.source === 'db' ? t('integrations.chips.db') : t('integrations.chips.env')}
+        </Badge>
+      ) : (
+        <Badge tone="neutral">{t('integrations.chips.notConfigured')}</Badge>
+      )}
     </span>
   );
 
   if (readOnly) {
     return (
       <Field label={props.label} labelAside={aside} hint={meta}>
-        <Input value={f.configured ? '••••••••' : ''} placeholder={t('integrations.emptyPlaceholder')} readOnly disabled />
+        <Input
+          value={f.configured ? '••••••••' : ''}
+          placeholder={t('integrations.emptyPlaceholder')}
+          readOnly
+          disabled
+        />
       </Field>
     );
   }
 
   const optional = f.required ? undefined : t('common.optional');
-  const secretPlaceholder = f.configured ? t('integrations.keepPlaceholder') : t('integrations.emptyPlaceholder');
+  const secretPlaceholder = f.configured
+    ? t('integrations.keepPlaceholder')
+    : t('integrations.emptyPlaceholder');
   let control;
   if (f.format === 'select' && f.options) {
-    control = <Select value={value || undefined} onValueChange={props.onChange} options={f.options.map((o) => ({ value: o, label: o }))} placeholder={t('common.select')} disabled={cleared} />;
+    control = (
+      <Select
+        value={value || undefined}
+        onValueChange={props.onChange}
+        options={f.options.map((o) => ({ value: o, label: o }))}
+        placeholder={t('common.select')}
+        disabled={cleared}
+      />
+    );
   } else if (f.format === 'multiline') {
     control = (
       <Textarea
@@ -258,7 +401,9 @@ function FieldRow(props: {
         value={value}
         autoComplete={f.kind === 'secret' ? 'new-password' : 'off'}
         spellCheck={false}
-        className={f.kind === 'secret' || f.format === 'url' || f.format === 'host' ? 'font-mono' : undefined}
+        className={
+          f.kind === 'secret' || f.format === 'url' || f.format === 'host' ? 'font-mono' : undefined
+        }
         placeholder={f.kind === 'secret' ? secretPlaceholder : t('integrations.emptyPlaceholder')}
         disabled={cleared}
         onChange={(e) => props.onChange(e.target.value)}
@@ -268,19 +413,41 @@ function FieldRow(props: {
 
   return (
     <div className="flex flex-col gap-2">
-      <Field label={props.label} optionalLabel={optional} labelAside={aside} hint={meta} error={props.error}>
+      <Field
+        label={props.label}
+        optionalLabel={optional}
+        labelAside={aside}
+        hint={meta}
+        error={props.error}
+      >
         {control}
       </Field>
       <div className="flex flex-wrap items-center gap-4">
         {f.kind === 'secret' && (
-          <button type="button" className="inline-flex items-center gap-1 text-xs text-fg-subtle hover:text-fg" onClick={props.onToggleReveal} aria-pressed={props.revealed}>
-            {props.revealed ? <EyeOff className="size-3.5" aria-hidden="true" /> : <Eye className="size-3.5" aria-hidden="true" />}
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 text-xs text-fg-subtle hover:text-fg"
+            onClick={props.onToggleReveal}
+            aria-pressed={props.revealed}
+          >
+            {props.revealed ? (
+              <EyeOff className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Eye className="size-3.5" aria-hidden="true" />
+            )}
             {props.revealed ? t('integrations.hide') : t('integrations.show')}
           </button>
         )}
         {f.source === 'db' && (
-          <label className="inline-flex items-center gap-2 text-xs text-fg-subtle" title={t('integrations.clearHint')}>
-            <Checkbox checked={cleared} onCheckedChange={(c) => props.onToggleClear(c === true)} aria-label={`${t('integrations.clear')}: ${props.label}`} />
+          <label
+            className="inline-flex items-center gap-2 text-xs text-fg-subtle"
+            title={t('integrations.clearHint')}
+          >
+            <Checkbox
+              checked={cleared}
+              onCheckedChange={(c) => props.onToggleClear(c === true)}
+              aria-label={`${t('integrations.clear')}: ${props.label}`}
+            />
             {t('integrations.clear')}
           </label>
         )}

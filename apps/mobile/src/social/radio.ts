@@ -33,7 +33,12 @@ interface RadioState {
   /** Urug' — bepul "To'lqin" (trek/artist/albom). */
   seed: { type: RadioSeedType; id: string; title: string } | null;
 }
-export const useRadio = create<RadioState>()(() => ({ sessionId: null, source: null, fetching: false, seed: null }));
+export const useRadio = create<RadioState>()(() => ({
+  sessionId: null,
+  source: null,
+  fetching: false,
+  seed: null,
+}));
 export const radioContextId = (sid: string) => `radio:${sid}`;
 
 export function createRadio(deps: RadioDeps) {
@@ -41,12 +46,21 @@ export function createRadio(deps: RadioDeps) {
   async function start(seedType: RadioSeedType, seedId: string): Promise<string | null> {
     const batch = await deps.start(seedType, seedId);
     const source = deps.label(batch.seed.title);
-    useRadio.setState({ sessionId: batch.sessionId, source, fetching: false, seed: { type: seedType, id: seedId, title: batch.seed.title } });
+    useRadio.setState({
+      sessionId: batch.sessionId,
+      source,
+      fetching: false,
+      seed: { type: seedType, id: seedId, title: batch.seed.title },
+    });
     if (batch.tracks.length === 0) return null;
     const ctx = radioContextId(batch.sessionId);
     const p = deps.player.getState();
     if (seedType === 'track' && p.queue[p.index]?.id === seedId && deps.player.continueWith) {
-      await deps.player.continueWith(batch.tracks.filter((t) => t.id !== seedId), source, ctx);
+      await deps.player.continueWith(
+        batch.tracks.filter((t) => t.id !== seedId),
+        source,
+        ctx,
+      );
     } else {
       await deps.player.playQueue(batch.tracks, source, ctx);
     }

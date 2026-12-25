@@ -4,7 +4,10 @@ import { toast } from '@zornavo/panel-ui';
 import { getApi, rowId, type ResourceKey, type Resources, type Row } from './api';
 
 export function useResource<K extends ResourceKey>(k: K) {
-  return useQuery({ queryKey: ['res', k], queryFn: () => getApi().list(k) as Promise<Resources[K]> });
+  return useQuery({
+    queryKey: ['res', k],
+    queryFn: () => getApi().list(k) as Promise<Resources[K]>,
+  });
 }
 
 /** Optimistik yangilash + "Qaytarish" (Undo) tugmali toast. */
@@ -16,7 +19,9 @@ export function useUpdateRow<K extends ResourceKey>(k: K) {
     onMutate: async ({ id, patch }) => {
       await qc.cancelQueries({ queryKey: ['res', k] });
       const prev = qc.getQueryData<Resources[K]>(['res', k]);
-      qc.setQueryData<Row<K>[]>(['res', k], (l) => l?.map((r) => (rowId(k, r) === id ? { ...r, ...patch } : r)));
+      qc.setQueryData<Row<K>[]>(['res', k], (l) =>
+        l?.map((r) => (rowId(k, r) === id ? { ...r, ...patch } : r)),
+      );
       return { prev };
     },
     onError: (_e, _v, c) => {
@@ -24,10 +29,17 @@ export function useUpdateRow<K extends ResourceKey>(k: K) {
       toast.error('—');
     },
   });
-  return (id: string, patch: Partial<Row<K>>, opts?: { message?: string; undoLabel?: string; before?: Partial<Row<K>> }) => {
+  return (
+    id: string,
+    patch: Partial<Row<K>>,
+    opts?: { message?: string; undoLabel?: string; before?: Partial<Row<K>> },
+  ) => {
     m.mutate({ id, patch });
     if (opts?.message) {
-      if (opts.before && opts.undoLabel) toast.success(opts.message, { action: { label: opts.undoLabel, onClick: () => m.mutate({ id, patch: opts.before! }) } });
+      if (opts.before && opts.undoLabel)
+        toast.success(opts.message, {
+          action: { label: opts.undoLabel, onClick: () => m.mutate({ id, patch: opts.before! }) },
+        });
       else toast.success(opts.message);
     }
   };

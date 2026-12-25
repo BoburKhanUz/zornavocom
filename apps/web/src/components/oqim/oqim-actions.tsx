@@ -17,7 +17,10 @@ export function useOqimReject(): (kind: 'dislike' | 'less_like_this') => void {
   const { canTune } = useOqimAccess();
   return (kind) => {
     if (!canTune) {
-      toast({ message: t('lockedTune'), action: { label: t('getPremium'), onClick: () => router.push('/premium') } });
+      toast({
+        message: t('lockedTune'),
+        action: { label: t('getPremium'), onClick: () => router.push('/premium') },
+      });
       return;
     }
     void rejectCurrent(kind)
@@ -36,11 +39,26 @@ export function OqimTrackActions({ size = 'sm' }: { size?: 'sm' | 'md' | 'lg' })
   if (!active) return null;
   const icon = size === 'sm' ? 'size-[18px]' : 'size-5';
   return (
-    <span role="group" aria-label={t('actionsLabel')} className="inline-flex items-center" data-testid="oqim-actions">
-      <IconButton label={t('dislike')} size={size} onClick={() => run('dislike')} data-testid="oqim-dislike">
+    <span
+      role="group"
+      aria-label={t('actionsLabel')}
+      className="inline-flex items-center"
+      data-testid="oqim-actions"
+    >
+      <IconButton
+        label={t('dislike')}
+        size={size}
+        onClick={() => run('dislike')}
+        data-testid="oqim-dislike"
+      >
         <ThumbsDown className={icon} aria-hidden />
       </IconButton>
-      <IconButton label={t('less')} size={size} onClick={() => run('less_like_this')} data-testid="oqim-less">
+      <IconButton
+        label={t('less')}
+        size={size}
+        onClick={() => run('less_like_this')}
+        data-testid="oqim-less"
+      >
         <CircleMinus className={icon} aria-hidden />
       </IconButton>
     </span>

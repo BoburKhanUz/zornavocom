@@ -45,7 +45,13 @@ export interface TrackRowProps {
  * Trek qatori: bosish — ijro, uzoq bosish — amallar menyusi (haptik bilan),
  * o'ngga surish — navbatga qo'shish, "⋮" — menyu. Hozir yangrayotgan bo'lsa ekvalayzer.
  */
-export const TrackRow = memo(function TrackRow({ track, onPress, number, showCover = true, showDuration }: TrackRowProps) {
+export const TrackRow = memo(function TrackRow({
+  track,
+  onPress,
+  number,
+  showCover = true,
+  showDuration,
+}: TrackRowProps) {
   const { t } = useTranslation();
   const isCurrent = usePlayer((s) => s.queue[s.index]?.id === track.id);
   const isPlaying = usePlayer((s) => s.status === 'playing');
@@ -80,9 +86,17 @@ export const TrackRow = memo(function TrackRow({ track, onPress, number, showCov
           delayLongPress={350}
           scaleTo={0.985}
           style={styles.main}
-          accessibilityLabel={t('a11y.trackRow', { title: track.title, artist: artists }) + (track.explicit ? `, ${t('a11y.explicitBadge')}` : '') + (isCurrent ? `, ${t('a11y.playing')}` : '')}
+          accessibilityLabel={
+            t('a11y.trackRow', { title: track.title, artist: artists }) +
+            (track.explicit ? `, ${t('a11y.explicitBadge')}` : '') +
+            (isCurrent ? `, ${t('a11y.playing')}` : '')
+          }
           accessibilityHint={t('a11y.swipeToQueue')}
-          accessibilityActions={[{ name: 'longpress', label: t('a11y.moreOptions', { title: track.title }) }, { name: 'activate' }, { name: 'magicTap', label: t('trackMenu.addToQueue') }]}
+          accessibilityActions={[
+            { name: 'longpress', label: t('a11y.moreOptions', { title: track.title }) },
+            { name: 'activate' },
+            { name: 'magicTap', label: t('trackMenu.addToQueue') },
+          ]}
           onAccessibilityAction={(e) => {
             if (e.nativeEvent.actionName === 'longpress') openMenu();
             else if (e.nativeEvent.actionName === 'magicTap') void addToQueue(track);
@@ -91,7 +105,13 @@ export const TrackRow = memo(function TrackRow({ track, onPress, number, showCov
         >
           {number !== undefined ? (
             <View style={styles.number}>
-              {isCurrent ? <Equalizer active={isPlaying} /> : <Text variant="caption" style={styles.numText}>{number}</Text>}
+              {isCurrent ? (
+                <Equalizer active={isPlaying} />
+              ) : (
+                <Text variant="caption" style={styles.numText}>
+                  {number}
+                </Text>
+              )}
             </View>
           ) : null}
           {showCover ? (
@@ -105,7 +125,11 @@ export const TrackRow = memo(function TrackRow({ track, onPress, number, showCov
             </View>
           ) : null}
           <View style={styles.meta}>
-            <Text variant="bodyStrong" numberOfLines={1} color={isCurrent ? colors.accent : colors.text}>
+            <Text
+              variant="bodyStrong"
+              numberOfLines={1}
+              color={isCurrent ? colors.accent : colors.text}
+            >
               {track.title}
             </Text>
             <View style={styles.sub}>
@@ -121,21 +145,53 @@ export const TrackRow = memo(function TrackRow({ track, onPress, number, showCov
             </Text>
           ) : null}
         </PressableScale>
-        <IconButton icon="ellipsis-vertical" label={t('a11y.moreOptions', { title: track.title })} size={18} color={colors.textSecondary} onPress={openMenu} />
+        <IconButton
+          icon="ellipsis-vertical"
+          label={t('a11y.moreOptions', { title: track.title })}
+          size={18}
+          color={colors.textSecondary}
+          onPress={openMenu}
+        />
       </View>
     </Swipeable>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 4, minHeight: 64, backgroundColor: colors.bg },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingRight: 8, minHeight: 64 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: 4,
+    minHeight: 64,
+    backgroundColor: colors.bg,
+  },
+  main: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingLeft: 16,
+    paddingRight: 8,
+    minHeight: 64,
+  },
   number: { width: 22, alignItems: 'center' },
   numText: { fontVariant: ['tabular-nums'] },
-  eqOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  eqOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   meta: { flex: 1, gap: 3 },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   flex: { flexShrink: 1 },
   duration: { fontVariant: ['tabular-nums'] },
-  swipeAction: { width: 96, backgroundColor: colors.accent, alignItems: 'flex-start', justifyContent: 'center', paddingLeft: 28 },
+  swipeAction: {
+    width: 96,
+    backgroundColor: colors.accent,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    paddingLeft: 28,
+  },
 });

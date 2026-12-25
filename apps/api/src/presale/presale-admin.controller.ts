@@ -21,7 +21,13 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../common/decorators/zod-api.decorators';
 import { requestMeta } from '../common/http/request-meta';
 import type { AuthUser } from '../common/security/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
@@ -58,7 +64,9 @@ export class PresaleAdminController {
   @Get('purchases')
   @ApiZodQuery(presalePurchaseListQuerySchema)
   @ApiZodResponse(presalePagedSchema(presalePurchaseAdminItemSchema))
-  async purchases(@ZodQuery(presalePurchaseListQuerySchema) q: z.infer<typeof presalePurchaseListQuerySchema>): Promise<{ items: PresalePurchaseAdminItem[]; nextCursor: string | null }> {
+  async purchases(
+    @ZodQuery(presalePurchaseListQuerySchema) q: z.infer<typeof presalePurchaseListQuerySchema>,
+  ): Promise<{ items: PresalePurchaseAdminItem[]; nextCursor: string | null }> {
     const where: Prisma.PresalePurchaseWhereInput = {
       ...(q.presaleId ? { presaleId: q.presaleId } : {}),
       ...(q.status ? { status: q.status } : {}),
@@ -72,7 +80,11 @@ export class PresaleAdminController {
       include: {
         user: { select: { displayName: true, phone: true } },
         presale: { select: { album: { select: { title: true } } } },
-        payment: { select: { fiscalReceipts: { where: { type: 'sale' }, select: { status: true }, take: 1 } } },
+        payment: {
+          select: {
+            fiscalReceipts: { where: { type: 'sale' }, select: { status: true }, take: 1 },
+          },
+        },
       },
     });
     const page = rows.slice(0, q.limit);
@@ -113,7 +125,11 @@ export class PresaleAdminController {
   @Audit('presale.moderate', { entityType: 'presale', entityIdParam: 'id' })
   @ApiZodBody(presaleModerationDecisionSchema)
   @ApiZodResponse(presaleStudioViewSchema)
-  decide(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(presaleModerationDecisionSchema) body: PresaleModerationDecision) {
+  decide(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(presaleModerationDecisionSchema) body: PresaleModerationDecision,
+  ) {
     return this.presales.moderate(user, id, body);
   }
 
@@ -123,7 +139,11 @@ export class PresaleAdminController {
   @HttpCode(200)
   @ApiZodBody(presaleCancelSchema)
   @ApiZodResponse(presaleStudioViewSchema)
-  async cancel(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(presaleCancelSchema) body: z.infer<typeof presaleCancelSchema>) {
+  async cancel(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(presaleCancelSchema) body: z.infer<typeof presaleCancelSchema>,
+  ) {
     await this.jobs.cancel(user, id, body.reason);
     return this.presales.adminDetail(id);
   }
@@ -134,10 +154,23 @@ export class PresaleAdminController {
   @HttpCode(200)
   @Audit('presale.refund', { entityType: 'presale_purchase', entityIdParam: 'purchaseId' })
   @ApiZodBody(presaleRefundRequestSchema)
-  @ApiZodResponse(z.object({ outcome: z.enum(['refunded', 'pending', 'manual_required', 'skipped']) }))
-  async refund(@CurrentUser() user: AuthUser, @Param('purchaseId', uuidPipe()) purchaseId: string, @ZodBody(presaleRefundRequestSchema) body: z.infer<typeof presaleRefundRequestSchema>, @Req() req: FastifyRequest) {
+  @ApiZodResponse(
+    z.object({ outcome: z.enum(['refunded', 'pending', 'manual_required', 'skipped']) }),
+  )
+  async refund(
+    @CurrentUser() user: AuthUser,
+    @Param('purchaseId', uuidPipe()) purchaseId: string,
+    @ZodBody(presaleRefundRequestSchema) body: z.infer<typeof presaleRefundRequestSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     const m = requestMeta(req);
-    return { outcome: await this.refunds.refund(purchaseId, body.reason, { userId: user.id, ip: m.ip, userAgent: m.userAgent }) };
+    return {
+      outcome: await this.refunds.refund(purchaseId, body.reason, {
+        userId: user.id,
+        ip: m.ip,
+        userAgent: m.userAgent,
+      }),
+    };
   }
 
   @RequirePermission('billing.refund')
@@ -160,7 +193,9 @@ export class PresaleAdminController {
   @Post('purchases/:purchaseId/restore')
   @Audit('presale.restore.request', { entityType: 'presale_purchase', entityIdParam: 'purchaseId' })
   @ApiZodBody(presaleRestoreRequestSchema)
-  @ApiZodResponse(z.object({ approvalRequired: z.literal(true), approvalRequest: approvalRequestSchema }))
+  @ApiZodResponse(
+    z.object({ approvalRequired: z.literal(true), approvalRequest: approvalRequestSchema }),
+  )
   async restore(
     @CurrentUser() user: AuthUser,
     @Param('purchaseId', uuidPipe()) purchaseId: string,
@@ -168,6 +203,9 @@ export class PresaleAdminController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     void reply.status(202);
-    return { approvalRequired: true as const, approvalRequest: await this.restores.request(purchaseId, body.reason, user) };
+    return {
+      approvalRequired: true as const,
+      approvalRequest: await this.restores.request(purchaseId, body.reason, user),
+    };
   }
 }

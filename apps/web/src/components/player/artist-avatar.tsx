@@ -11,14 +11,24 @@ import { safeUrl } from '@/lib/utils/safe-url';
 export function artistInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const pick = (w: string) => Array.from(w)[0] ?? '';
-  return (parts.length > 1 ? pick(parts[0]!) + pick(parts[parts.length - 1]!) : pick(parts[0] ?? '')).toUpperCase();
+  return (
+    parts.length > 1 ? pick(parts[0]!) + pick(parts[parts.length - 1]!) : pick(parts[0] ?? '')
+  ).toUpperCase();
 }
 
 /**
  * To'liq pleyer: sarlavha yonidagi kichik dumaloq artist rasmi (bir nechta ijrochi — birinchisi). Rasm bo'lmasa
  * yoki yuklanmasa — muqova rangidagi doira va bosh harflar. Bosilganda artist sahifasi (pleyer yopiladi).
  */
-export function ArtistAvatar({ artists, coverUrl, onNavigate }: { artists: ArtistSummary[]; coverUrl: string | null | undefined; onNavigate?(): void }) {
+export function ArtistAvatar({
+  artists,
+  coverUrl,
+  onNavigate,
+}: {
+  artists: ArtistSummary[];
+  coverUrl: string | null | undefined;
+  onNavigate?(): void;
+}) {
   const t = useTranslations('player');
   const artist = artists[0];
   const bg = useDominantColor(coverUrl, '#3f3f46');
@@ -37,7 +47,13 @@ export function ArtistAvatar({ artists, coverUrl, onNavigate }: { artists: Artis
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- CDN rasmi, kichik doira
-        <img src={src} alt="" className="size-full object-cover" draggable={false} onError={() => setFailed(true)} />
+        <img
+          src={src}
+          alt=""
+          className="size-full object-cover"
+          draggable={false}
+          onError={() => setFailed(true)}
+        />
       ) : (
         <span aria-hidden className="text-sm">
           {artistInitials(artist.name)}

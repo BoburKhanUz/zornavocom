@@ -53,14 +53,16 @@ export function detectEncoding(text: string): SmsEncoding {
 
 /** Segmentlar soni. Ko'p qismli xabarda ESC-juftlik yoki surrogat juftlik ikki segmentga bo'linmaydi. */
 export function countSegments(text: string): SmsSegmentInfo {
-  if (text.length === 0) return { encoding: 'GSM-7', units: 0, segments: 0, singleLimit: 160, multipartLimit: 153 };
+  if (text.length === 0)
+    return { encoding: 'GSM-7', units: 0, segments: 0, singleLimit: 160, multipartLimit: 153 };
   const gsm = isGsm7(text);
   const singleLimit = gsm ? 160 : 70;
   const multipartLimit = gsm ? 153 : 67;
   const widths: number[] = [];
   for (const ch of text) widths.push(gsm ? (EXTENDED.has(ch) ? 2 : 1) : ch.length);
   const units = widths.reduce((a, b) => a + b, 0);
-  if (units <= singleLimit) return { encoding: gsm ? 'GSM-7' : 'UCS-2', units, segments: 1, singleLimit, multipartLimit };
+  if (units <= singleLimit)
+    return { encoding: gsm ? 'GSM-7' : 'UCS-2', units, segments: 1, singleLimit, multipartLimit };
   let segments = 1;
   let used = 0;
   for (const w of widths) {
@@ -81,7 +83,10 @@ export interface SmsTextPolicy {
   forceLatinOtp: boolean;
 }
 
-export const DEFAULT_SMS_TEXT_POLICY: SmsTextPolicy = { normalizeApostrophes: true, forceLatinOtp: true };
+export const DEFAULT_SMS_TEXT_POLICY: SmsTextPolicy = {
+  normalizeApostrophes: true,
+  forceLatinOtp: true,
+};
 
 /** Chiquvchi matnga siyosatni qo'llaydi. */
 export function prepareSmsText(text: string, policy: SmsTextPolicy): string {
@@ -99,7 +104,10 @@ export const SMS_BRAND = "Zo'rNavo";
  * Kirill variantlari faqat `forceLatinOtp = false` bo'lsa ishlatiladi (UCS-2, baribir < 70 belgi → 1 segment).
  * SMS matni klient i18n kataloglaridan tashqarida: API tomonida (provayderga yuboriladigan matn), 4 til.
  */
-const OTP_TEMPLATES: Record<Locale, { latin: (code: string) => string; native: (code: string) => string }> = {
+const OTP_TEMPLATES: Record<
+  Locale,
+  { latin: (code: string) => string; native: (code: string) => string }
+> = {
   'uz-Latn': {
     latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
     native: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
@@ -123,8 +131,12 @@ export function resolveSmsLocale(locale: string | null | undefined): Locale {
 }
 
 /** OTP SMS matni. `code` faqat raqamlardan iborat bo'lishi kerak. */
-export function otpSmsText(code: string, locale: string | null | undefined, policy: Pick<SmsTextPolicy, 'forceLatinOtp'> = DEFAULT_SMS_TEXT_POLICY): string {
-  if (!/^\d{4,8}$/.test(code)) throw new Error('OTP kodi 4–8 ta raqam bo\'lishi kerak');
+export function otpSmsText(
+  code: string,
+  locale: string | null | undefined,
+  policy: Pick<SmsTextPolicy, 'forceLatinOtp'> = DEFAULT_SMS_TEXT_POLICY,
+): string {
+  if (!/^\d{4,8}$/.test(code)) throw new Error("OTP kodi 4–8 ta raqam bo'lishi kerak");
   const t = OTP_TEMPLATES[resolveSmsLocale(locale)];
   return policy.forceLatinOtp ? t.latin(code) : t.native(code);
 }

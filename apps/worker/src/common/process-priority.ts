@@ -21,8 +21,16 @@ export interface LowPriorityConfig {
 let active: LowPriorityConfig | null = null;
 
 /** PATH'dan bajariladigan faylni topish (bir marta, ishga tushishda). */
-export function findExecutable(name: string, pathEnv = process.env.PATH ?? '/usr/bin:/bin'): string | null {
-  const candidates = isAbsolute(name) ? [name] : pathEnv.split(delimiter).filter(Boolean).map((d) => join(d, name));
+export function findExecutable(
+  name: string,
+  pathEnv = process.env.PATH ?? '/usr/bin:/bin',
+): string | null {
+  const candidates = isAbsolute(name)
+    ? [name]
+    : pathEnv
+        .split(delimiter)
+        .filter(Boolean)
+        .map((d) => join(d, name));
   for (const c of candidates) {
     try {
       accessSync(c, constants.X_OK);
@@ -35,7 +43,11 @@ export function findExecutable(name: string, pathEnv = process.env.PATH ?? '/usr
 }
 
 /** argv: `[ionice -c3 -t] [nice -n N] cmd ...args`. Sof funksiya (testlanadi). */
-export function buildLowPriorityArgv(cmd: string, args: string[], cfg: LowPriorityConfig | null): { cmd: string; args: string[] } {
+export function buildLowPriorityArgv(
+  cmd: string,
+  args: string[],
+  cfg: LowPriorityConfig | null,
+): { cmd: string; args: string[] } {
   if (!cfg || !cfg.commands.includes(cmd)) return { cmd, args };
   const prefix: string[] = [];
   if (cfg.ioniceIdle && cfg.ionicePath) prefix.push(cfg.ionicePath, '-c3', '-t');
@@ -48,7 +60,10 @@ export function buildLowPriorityArgv(cmd: string, args: string[], cfg: LowPriori
  * Ishga tushishda bir marta chaqiriladi: `nice`/`ionice` mavjudligi tekshiriladi, yo'q bo'lsa jimgina o'tkaziladi.
  * Qaytaradi — amaldagi holat (log uchun).
  */
-export function configureLowPriority(opts: { commands: string[]; nice: number; ioniceIdle: boolean }, find: (n: string) => string | null = findExecutable): LowPriorityConfig {
+export function configureLowPriority(
+  opts: { commands: string[]; nice: number; ioniceIdle: boolean },
+  find: (n: string) => string | null = findExecutable,
+): LowPriorityConfig {
   const cfg: LowPriorityConfig = {
     commands: opts.commands.filter(Boolean),
     nice: opts.nice,

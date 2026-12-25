@@ -13,7 +13,13 @@ import { SearchService } from './search.service';
  */
 @Module({
   controllers: [SearchController],
-  providers: [MeiliClient, SearchService, SearchIndexService, SearchIndexProducer, RecentSearchesService],
+  providers: [
+    MeiliClient,
+    SearchService,
+    SearchIndexService,
+    SearchIndexProducer,
+    RecentSearchesService,
+  ],
   exports: [MeiliClient, SearchService, SearchIndexService, SearchIndexProducer],
 })
 export class SearchModule {}

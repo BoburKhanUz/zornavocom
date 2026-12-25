@@ -10,7 +10,13 @@ export default function NotFound() {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.root, { paddingTop: insets.top + 40 }]}>
-      <EmptyState icon="compass-outline" title={t('errors.notFound')} hint={t('errors.notFoundHint')} actionLabel={t('errors.goHome')} onAction={() => router.replace('/')} />
+      <EmptyState
+        icon="compass-outline"
+        title={t('errors.notFound')}
+        hint={t('errors.notFoundHint')}
+        actionLabel={t('errors.goHome')}
+        onAction={() => router.replace('/')}
+      />
     </View>
   );
 }

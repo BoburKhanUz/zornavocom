@@ -18,7 +18,10 @@ export class MockModeRefusedError extends Error {
  * Standart — o'chiq. `production` profili (APP_ENV=production) mock'ni hech qachon qabul qilmaydi:
  * app.config.ts build'ni to'xtatadi, bu yerda esa ilova ishga tushishda xato beradi (fail closed).
  */
-export function resolveMobileUseMocks(raw: string | undefined, appEnv: string | undefined): boolean {
+export function resolveMobileUseMocks(
+  raw: string | undefined,
+  appEnv: string | undefined,
+): boolean {
   if ((raw ?? '').trim().toLowerCase() !== 'true') return false;
   if (appEnv === 'production') {
     throw new MockModeRefusedError('EXPO_PUBLIC_USE_MOCKS=true production profilida rad etildi');

@@ -35,7 +35,14 @@ export function formatDate(
   if (!iso) return '';
   const out = sharedDate(iso, locale, {
     day: !!opts.day,
-    month: opts.month === 'long' ? 'long' : opts.month === 'numeric' || opts.month === '2-digit' ? 'numeric' : opts.month ? 'short' : false,
+    month:
+      opts.month === 'long'
+        ? 'long'
+        : opts.month === 'numeric' || opts.month === '2-digit'
+          ? 'numeric'
+          : opts.month
+            ? 'short'
+            : false,
     year: !!opts.year,
     time: !!opts.hour,
     weekday: !!opts.weekday,

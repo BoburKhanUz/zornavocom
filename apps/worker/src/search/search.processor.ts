@@ -41,16 +41,30 @@ export class SearchProcessor implements QueueProcessor {
   async handleIndex(d: ParsedJobPayload<typeof JOBS.searchIndex>): Promise<unknown> {
     if (!this.meili.enabled) return { skipped: 'meili_disabled' };
     const res = await this.index.handleJob(d);
-    if (d.op !== 'reindex') this.metrics.searchDocuments.inc({ index: d.entity, op: d.op }, d.ids.length);
+    if (d.op !== 'reindex')
+      this.metrics.searchDocuments.inc({ index: d.entity, op: d.op }, d.ids.length);
     return res;
   }
 
   private table(entity: SearchEntity): Prisma.Sql {
-    return Prisma.raw({ track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists', video: 'videos' }[entity]);
+    return Prisma.raw(
+      {
+        track: 'tracks',
+        album: 'albums',
+        artist: 'artists',
+        playlist: 'playlists',
+        video: 'videos',
+      }[entity],
+    );
   }
 
   /** Kursordan keyin o'zgargan yozuvlar (`updated_at` bo'yicha tartiblangan). */
-  async changedIds(entity: SearchEntity, after: Date, until: Date, take: number): Promise<{ id: string; at: Date }[]> {
+  async changedIds(
+    entity: SearchEntity,
+    after: Date,
+    until: Date,
+    take: number,
+  ): Promise<{ id: string; at: Date }[]> {
     return this.prisma.$queryRaw<{ id: string; at: Date }[]>(Prisma.sql`
       SELECT id, updated_at AS at FROM ${this.table(entity)}
       WHERE updated_at > ${after} AND updated_at <= ${until} ORDER BY updated_at, id LIMIT ${take}`);
@@ -78,11 +92,16 @@ export class SearchProcessor implements QueueProcessor {
       }
       let cursor = new Date(raw);
       const released = await this.releasedIds(entity, cursor, now);
-      for (let i = 0; i < released.length; i += SYNC_BATCH) await this.index.upsert(entity, released.slice(i, i + SYNC_BATCH));
+      for (let i = 0; i < released.length; i += SYNC_BATCH)
+        await this.index.upsert(entity, released.slice(i, i + SYNC_BATCH));
       let total = released.length;
       for (let i = 0; i < MAX_BATCHES; i++) {
         const rows = await this.changedIds(entity, cursor, now, SYNC_BATCH);
-        if (rows.length) await this.index.upsert(entity, rows.map((r) => r.id));
+        if (rows.length)
+          await this.index.upsert(
+            entity,
+            rows.map((r) => r.id),
+          );
         total += rows.length;
         if (rows.length < SYNC_BATCH) {
           cursor = now;

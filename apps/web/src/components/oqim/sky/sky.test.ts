@@ -1,4 +1,12 @@
-import { blendSkyPalette, dominantColors, hexToRgb, oqimSky, rgbToHex, skyKeyOf, OQIM_SKY_KEYS } from '@zornavo/brand';
+import {
+  blendSkyPalette,
+  dominantColors,
+  hexToRgb,
+  oqimSky,
+  rgbToHex,
+  skyKeyOf,
+  OQIM_SKY_KEYS,
+} from '@zornavo/brand';
 import { OQIM_ACTIVITIES } from '@zornavo/shared';
 import { describe, expect, it } from 'vitest';
 import { SKY_BINS, approach, bassOf, foldBytes, levelOf, syntheticSpectrum } from './spectrum';
@@ -24,10 +32,19 @@ describe('oqim osmoni palitralari', () => {
 });
 
 describe('dominantColors', () => {
-  const px = (rgba: number[][], n: number) => new Uint8ClampedArray(rgba.flatMap((c) => Array.from({ length: n }, () => c)).flat());
+  const px = (rgba: number[][], n: number) =>
+    new Uint8ClampedArray(rgba.flatMap((c) => Array.from({ length: n }, () => c)).flat());
   it('ko‘p uchraydigan to‘yingan rang birinchi, qorong‘i/shaffof/oq piksellar tashlanadi', () => {
     const data = px([[220, 30, 40, 255]], 60);
-    const extra = px([[0, 0, 0, 255], [255, 255, 255, 255], [40, 200, 90, 0], [30, 90, 220, 255]], 20);
+    const extra = px(
+      [
+        [0, 0, 0, 255],
+        [255, 255, 255, 255],
+        [40, 200, 90, 0],
+        [30, 90, 220, 255],
+      ],
+      20,
+    );
     const all = new Uint8ClampedArray([...data, ...extra]);
     const c = dominantColors(all);
     expect(c.length).toBe(2);

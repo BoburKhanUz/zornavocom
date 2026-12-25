@@ -26,9 +26,18 @@ const ad = (o: Partial<VideoAd> = {}): VideoAd => ({
 function fakeApi() {
   const calls: { kind: string; body: unknown }[] = [];
   const api = {
-    impression: vi.fn(async (b: unknown) => (calls.push({ kind: 'impression', body: b }), { recorded: true })),
-    event: vi.fn(async (b: unknown) => (calls.push({ kind: 'event', body: b }), { recorded: true })),
-    click: vi.fn(async (token: string) => (calls.push({ kind: 'click', body: token }), { recorded: true, clickUrl: null })),
+    impression: vi.fn(
+      async (b: unknown) => (calls.push({ kind: 'impression', body: b }), { recorded: true }),
+    ),
+    event: vi.fn(
+      async (b: unknown) => (calls.push({ kind: 'event', body: b }), { recorded: true }),
+    ),
+    click: vi.fn(
+      async (token: string) => (
+        calls.push({ kind: 'click', body: token }),
+        { recorded: true, clickUrl: null }
+      ),
+    ),
   };
   return { api, calls };
 }
@@ -58,7 +67,10 @@ describe('video pre-roll sessiyasi', () => {
     expect(s.outcome).toBeNull();
     expect(s.skip(5_000)).toBe(true);
     expect(s.outcome).toBe('skipped');
-    expect(calls.at(-1)).toEqual({ kind: 'event', body: { token: 'tok-1234567890', event: 'skip', viewedMs: 5_000 } });
+    expect(calls.at(-1)).toEqual({
+      kind: 'event',
+      body: { token: 'tok-1234567890', event: 'skip', viewedMs: 5_000 },
+    });
     const locked = createVideoAdSession(ad({ skippableAfterMs: null }), { api: () => api });
     locked.started();
     expect(locked.skip(14_000)).toBe(false);
@@ -103,7 +115,11 @@ describe('VideoAdOverlay — render (a11y, xavfsiz havola)', () => {
       `<body>${renderToStaticMarkup(
         createElement(
           NextIntlClientProvider,
-          { locale, messages: messages as never, timeZone: 'Asia/Tashkent' } as unknown as ComponentProps<typeof NextIntlClientProvider>,
+          {
+            locale,
+            messages: messages as never,
+            timeZone: 'Asia/Tashkent',
+          } as unknown as ComponentProps<typeof NextIntlClientProvider>,
           createElement(VideoAdOverlay, { ad: a, onDone: () => undefined }),
         ),
       )}</body>`,
@@ -115,7 +131,9 @@ describe('VideoAdOverlay — render (a11y, xavfsiz havola)', () => {
     const region = el.querySelector('[role="region"]')!;
     expect(region.getAttribute('aria-label')).toBe('Klip oldidan reklama');
     expect(el.textContent).toContain('Reklama');
-    const skip = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('oʻtkazish'))!;
+    const skip = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('oʻtkazish'),
+    )!;
     expect(skip.hasAttribute('disabled')).toBe(true);
     expect(skip.textContent).toBe('5 soniyadan keyin oʻtkazish');
     expect(el.querySelector('[aria-live="polite"]')).not.toBeNull();
@@ -126,12 +144,16 @@ describe('VideoAdOverlay — render (a11y, xavfsiz havola)', () => {
     const link = render(ad()).querySelector('a[target="_blank"]')!;
     expect(link.getAttribute('href')).toBe('https://example.uz/aksiya');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer sponsored');
-    expect(render(ad({ clickUrl: 'javascript:alert(1)' })).querySelector('a[target="_blank"]')).toBeNull();
+    expect(
+      render(ad({ clickUrl: 'javascript:alert(1)' })).querySelector('a[target="_blank"]'),
+    ).toBeNull();
   });
 
   it('o‘tkazib bo‘lmaydigan reklama — skip tugmasi yo‘q; inglizcha matnlar', () => {
     const el = render(ad({ skippableAfterMs: null }), en, 'en');
     expect(el.textContent).not.toMatch(/Skip/);
-    expect(el.querySelector('[role="region"]')!.getAttribute('aria-label')).toBe('Ad before the video');
+    expect(el.querySelector('[role="region"]')!.getAttribute('aria-label')).toBe(
+      'Ad before the video',
+    );
   });
 });

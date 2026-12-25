@@ -23,7 +23,10 @@ export function SleepTimerSheet({ onClose }: { onClose: () => void }) {
   const choose = (v: number | 'end' | null, label: string) => {
     setSleepTimer(v);
     onClose();
-    toast({ message: v === null ? t('profile.sleepCancelled') : t('profile.sleepSet', { label }), tone: 'success' });
+    toast({
+      message: v === null ? t('profile.sleepCancelled') : t('profile.sleepSet', { label }),
+      tone: 'success',
+    });
   };
   return (
     <View>
@@ -32,15 +35,31 @@ export function SleepTimerSheet({ onClose }: { onClose: () => void }) {
       </Text>
       {endsAt ? (
         <Text variant="caption" style={styles.hint}>
-          {t('profile.sleepActive', { time: new Date(endsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}
+          {t('profile.sleepActive', {
+            time: new Date(endsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          })}
         </Text>
       ) : null}
       {SLEEP_OPTIONS.map((m) => {
         const label = t('common.minutes', { count: m });
-        return <SheetRow key={m} icon="time-outline" label={label} onPress={() => choose(m, label)} />;
+        return (
+          <SheetRow key={m} icon="time-outline" label={label} onPress={() => choose(m, label)} />
+        );
       })}
-      <SheetRow icon="musical-note-outline" label={t('profile.sleepEndOfTrack')} selected={atEnd} onPress={() => choose('end', t('profile.sleepEndOfTrack'))} />
-      {endsAt || atEnd ? <SheetRow icon="close-circle-outline" destructive label={t('profile.sleepOff')} onPress={() => choose(null, '')} /> : null}
+      <SheetRow
+        icon="musical-note-outline"
+        label={t('profile.sleepEndOfTrack')}
+        selected={atEnd}
+        onPress={() => choose('end', t('profile.sleepEndOfTrack'))}
+      />
+      {endsAt || atEnd ? (
+        <SheetRow
+          icon="close-circle-outline"
+          destructive
+          label={t('profile.sleepOff')}
+          onPress={() => choose(null, '')}
+        />
+      ) : null}
     </View>
   );
 }

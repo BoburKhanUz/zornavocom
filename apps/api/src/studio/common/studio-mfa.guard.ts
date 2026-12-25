@@ -12,7 +12,8 @@ export class StudioMfaGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const user = context.switchToHttp().getRequest<{ user?: AuthUser }>().user;
     if (!user) throw Errors.unauthorized();
-    if (user.mfaEnabled && !user.mfa) throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
+    if (user.mfaEnabled && !user.mfa)
+      throw Errors.forbidden('2FA tasdiqlash talab qilinadi', 'MFA_REQUIRED');
     return true;
   }
 }

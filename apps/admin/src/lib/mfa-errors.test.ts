@@ -5,11 +5,17 @@ import { dictionaries } from './i18n';
 
 describe('enrolErrorKey', () => {
   it('yangi API kodlari uchun alohida xabarlar (4 tilda)', () => {
-    for (const code of ['MFA_ENROLMENT_TOKEN_REQUIRED', 'MFA_ENROLMENT_TOKEN_INVALID', 'MFA_ALREADY_ENABLED']) {
+    for (const code of [
+      'MFA_ENROLMENT_TOKEN_REQUIRED',
+      'MFA_ENROLMENT_TOKEN_INVALID',
+      'MFA_ALREADY_ENABLED',
+    ]) {
       const key = enrolErrorKey(code);
       expect(key).not.toBe('auth.invalidCode');
       for (const loc of ['uz-Latn', 'uz-Cyrl', 'ru', 'en'] as const) {
-        const v = key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], dictionaries[loc]);
+        const v = key
+          .split('.')
+          .reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], dictionaries[loc]);
         expect(typeof v, `${loc}:${key}`).toBe('string');
       }
     }
@@ -38,8 +44,22 @@ describe('withBootstrapStepUp', () => {
     const stepUpPassword = async () => {
       throw new Error('should not be called');
     };
-    await expect(withBootstrapStepUp(async () => { throw stepUpErr; }, { enrolToken: 'tok', password: 'p', stepUpPassword })).rejects.toBe(stepUpErr);
+    await expect(
+      withBootstrapStepUp(
+        async () => {
+          throw stepUpErr;
+        },
+        { enrolToken: 'tok', password: 'p', stepUpPassword },
+      ),
+    ).rejects.toBe(stepUpErr);
     const other = new ApiRequestError(403, 'MFA_ENROLMENT_TOKEN_REQUIRED', 'x');
-    await expect(withBootstrapStepUp(async () => { throw other; }, { password: 'p', stepUpPassword })).rejects.toBe(other);
+    await expect(
+      withBootstrapStepUp(
+        async () => {
+          throw other;
+        },
+        { password: 'p', stepUpPassword },
+      ),
+    ).rejects.toBe(other);
   });
 });

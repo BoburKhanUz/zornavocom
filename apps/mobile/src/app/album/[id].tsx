@@ -39,7 +39,9 @@ export default function AlbumScreen() {
   const authed = useAuth((s) => s.status === 'authed');
   const saved = useSavedAlbums();
   const save = useSaveAlbum(id);
-  const isSaved = save.isPending ? Boolean(save.variables) : (saved.data?.some((x) => x.id === id) ?? false);
+  const isSaved = save.isPending
+    ? Boolean(save.variables)
+    : (saved.data?.some((x) => x.id === id) ?? false);
 
   if (q.isPending) return <DetailSkeleton />;
   if (q.isError) return <DetailError error={q.error} onRetry={() => void q.refetch()} />;
@@ -57,11 +59,20 @@ export default function AlbumScreen() {
       subtitle={
         <>
           {artist ? (
-            <PressableScale onPress={() => router.push(`/artist/${artist.id}`)} accessibilityRole="link" style={styles.artist}>
+            <PressableScale
+              onPress={() => router.push(`/artist/${artist.id}`)}
+              accessibilityRole="link"
+              style={styles.artist}
+            >
               <Text variant="bodyStrong">{joinArtists(a.artists)}</Text>
             </PressableScale>
           ) : null}
-          <Text variant="caption">{t('album.summary', { tracks: t('common.tracksCount', { count: a.tracks.length }), duration: formatDuration(a.totalDurationSec) })}</Text>
+          <Text variant="caption">
+            {t('album.summary', {
+              tracks: t('common.tracksCount', { count: a.tracks.length }),
+              duration: formatDuration(a.totalDurationSec),
+            })}
+          </Text>
           {/* "Albomdan to'lqin" alohida qatorda: amallar qatori 390pt ekranda yana bitta ikonka sig'dirmaydi. */}
           <View style={styles.waveRow}>
             <WaveChip target={{ type: 'album', id: a.id, title: a.title }} />
@@ -70,7 +81,18 @@ export default function AlbumScreen() {
       }
       actions={
         <>
-          <IconButton icon="shuffle" label={t('common.shufflePlay')} onPress={() => void playTracks(tracks, 0, { source: a.title, playSource: 'album', contextId: a.id, shuffle: true })} />
+          <IconButton
+            icon="shuffle"
+            label={t('common.shufflePlay')}
+            onPress={() =>
+              void playTracks(tracks, 0, {
+                source: a.title,
+                playSource: 'album',
+                contextId: a.id,
+                shuffle: true,
+              })
+            }
+          />
           <ToggleChip
             on={isSaved}
             busy={save.isPending}
@@ -79,10 +101,32 @@ export default function AlbumScreen() {
             icon={{ on: 'checkmark-circle', off: 'add-circle-outline' }}
             onPress={() => (authed ? save.mutate(!isSaved) : router.push('/login'))}
           />
-          <IconButton icon="share-outline" label={t('common.share')} color={colors.textSecondary} onPress={() => void shareTarget('album', a.id, a.title)} />
-          <IconButton icon="flag-outline" label={ta('report.action')} color={colors.textSecondary} onPress={() => router.push(reportHref('album', a.id, a.title))} />
+          <IconButton
+            icon="share-outline"
+            label={t('common.share')}
+            color={colors.textSecondary}
+            onPress={() => void shareTarget('album', a.id, a.title)}
+          />
+          <IconButton
+            icon="flag-outline"
+            label={ta('report.action')}
+            color={colors.textSecondary}
+            onPress={() => router.push(reportHref('album', a.id, a.title))}
+          />
           <View style={styles.flex} />
-          <PlayPauseButton playing={playingHere} onPress={() => (playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: a.title, playSource: 'album', contextId: a.id }))} size={56} />
+          <PlayPauseButton
+            playing={playingHere}
+            onPress={() =>
+              playingHere
+                ? void togglePlay()
+                : void playTracks(tracks, 0, {
+                    source: a.title,
+                    playSource: 'album',
+                    contextId: a.id,
+                  })
+            }
+            size={56}
+          />
         </>
       }
     >
@@ -90,7 +134,16 @@ export default function AlbumScreen() {
       {q.isRefetching && tracks.length === 0 ? <TrackRowSkeleton /> : null}
       {tracks.length > 0 ? <ShuffleOnlyHint style={styles.shuffleHint} /> : null}
       {tracks.map((tr, i) => (
-        <TrackRow key={tr.id} track={tr} number={i + 1} showCover={false} showDuration onPress={() => void playTracks(tracks, i, { source: a.title, playSource: 'album', contextId: a.id })} />
+        <TrackRow
+          key={tr.id}
+          track={tr}
+          number={i + 1}
+          showCover={false}
+          showDuration
+          onPress={() =>
+            void playTracks(tracks, i, { source: a.title, playSource: 'album', contextId: a.id })
+          }
+        />
       ))}
       {a.label ? (
         <Text variant="caption" style={styles.label}>

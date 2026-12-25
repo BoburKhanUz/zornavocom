@@ -15,11 +15,37 @@ type UzScript = 'uz-Latn' | 'uz-Cyrl';
 
 export const UZ_MONTHS: Record<UzScript, { long: readonly string[]; short: readonly string[] }> = {
   'uz-Latn': {
-    long: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+    long: [
+      'yanvar',
+      'fevral',
+      'mart',
+      'aprel',
+      'may',
+      'iyun',
+      'iyul',
+      'avgust',
+      'sentabr',
+      'oktabr',
+      'noyabr',
+      'dekabr',
+    ],
     short: ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'],
   },
   'uz-Cyrl': {
-    long: ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'],
+    long: [
+      'январ',
+      'феврал',
+      'март',
+      'апрел',
+      'май',
+      'июн',
+      'июл',
+      'август',
+      'сентябр',
+      'октябр',
+      'ноябр',
+      'декабр',
+    ],
     short: ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
   },
 };
@@ -33,7 +59,7 @@ export const UZ_WEEKDAYS: Record<UzScript, readonly string[]> = {
 };
 
 const UNITS = {
-  'uz-Latn': { k: 'ming', m: 'mln', b: 'mlrd', sum: "soʻm" },
+  'uz-Latn': { k: 'ming', m: 'mln', b: 'mlrd', sum: 'soʻm' },
   'uz-Cyrl': { k: 'минг', m: 'млн', b: 'млрд', sum: 'сўм' },
   ru: { k: 'тыс.', m: 'млн', b: 'млрд', sum: 'сум' },
   en: { k: 'K', m: 'M', b: 'B', sum: 'UZS' },
@@ -41,7 +67,15 @@ const UNITS = {
 
 /** Intl uchun BCP-47 teg. */
 export function intlLocale(locale: AnyLocale): string {
-  return locale === 'uz-Latn' ? 'uz-Latn-UZ' : locale === 'uz-Cyrl' ? 'uz-Cyrl-UZ' : locale === 'ru' ? 'ru-RU' : locale === 'en' ? 'en-GB' : locale;
+  return locale === 'uz-Latn'
+    ? 'uz-Latn-UZ'
+    : locale === 'uz-Cyrl'
+      ? 'uz-Cyrl-UZ'
+      : locale === 'ru'
+        ? 'ru-RU'
+        : locale === 'en'
+          ? 'en-GB'
+          : locale;
 }
 
 export const isUzLocale = (l: AnyLocale): l is UzScript => l === 'uz-Latn' || l === 'uz-Cyrl';
@@ -66,7 +100,10 @@ export function formatNumber(value: number, locale: AnyLocale, opts: NumberOptio
   if (!Number.isFinite(value)) return '—';
   const { maxFraction = 0, minFraction = 0, signed = false } = opts;
   if (!spaceGrouped(locale)) {
-    const s = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: maxFraction, minimumFractionDigits: minFraction }).format(value);
+    const s = new Intl.NumberFormat(intlLocale(locale), {
+      maximumFractionDigits: maxFraction,
+      minimumFractionDigits: minFraction,
+    }).format(value);
     return signed && value > 0 ? `+${s}` : s;
   }
   const neg = value < 0;
@@ -91,18 +128,35 @@ export function formatCompact(value: number, locale: AnyLocale): string {
 }
 
 /** So'm (butun so'm, tiyinsiz): "25 000 so'm", "25 000 сўм", "25 000 сум", "25,000 UZS". */
-export function formatUzs(amount: number, locale: AnyLocale, opts: { fraction?: boolean } = {}): string {
-  const n = formatNumber(opts.fraction ? amount : Math.round(amount), locale, opts.fraction ? { maxFraction: 2 } : {});
+export function formatUzs(
+  amount: number,
+  locale: AnyLocale,
+  opts: { fraction?: boolean } = {},
+): string {
+  const n = formatNumber(
+    opts.fraction ? amount : Math.round(amount),
+    locale,
+    opts.fraction ? { maxFraction: 2 } : {},
+  );
   return `${n}${NBSP}${units(locale).sum}`;
 }
 
 /** Tiyin (minor) → so'm matni. */
-export function formatUzsMinor(minor: number, locale: AnyLocale, opts: { fraction?: boolean } = {}): string {
+export function formatUzsMinor(
+  minor: number,
+  locale: AnyLocale,
+  opts: { fraction?: boolean } = {},
+): string {
   return formatUzs(minor / 100, locale, opts);
 }
 
 /** 0.125 → "12,5%" (uz/ru), "12.5%" (en). */
-export function formatPercent(ratio: number, locale: AnyLocale, digits = 1, opts: { signed?: boolean } = {}): string {
+export function formatPercent(
+  ratio: number,
+  locale: AnyLocale,
+  digits = 1,
+  opts: { signed?: boolean } = {},
+): string {
   const s = formatNumber(ratio * 100, locale, { maxFraction: digits, signed: opts.signed });
   return locale === 'ru' ? `${s}${NBSP}%` : `${s}%`;
 }
@@ -120,7 +174,14 @@ export interface TashkentParts {
 export function tashkentParts(d: Date): TashkentParts {
   // Toshkent: doimiy UTC+5, yozgi vaqt yo'q — Intl timeZone ma'lumoti bo'lmagan muhitlarda ham to'g'ri.
   const t = new Date(d.getTime() + 5 * 3_600_000);
-  return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate(), hour: t.getUTCHours(), minute: t.getUTCMinutes(), weekday: t.getUTCDay() };
+  return {
+    year: t.getUTCFullYear(),
+    month: t.getUTCMonth() + 1,
+    day: t.getUTCDate(),
+    hour: t.getUTCHours(),
+    minute: t.getUTCMinutes(),
+    weekday: t.getUTCDay(),
+  };
 }
 
 export type DateInput = string | number | Date | null | undefined;
@@ -128,7 +189,10 @@ export type DateInput = string | number | Date | null | undefined;
 export function toDate(v: DateInput): Date | null {
   if (v === null || v === undefined || v === '') return null;
   // "2026-12-12" — kalendar sanasi: Toshkent yarim tuni sifatida talqin qilinadi
-  const d = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00+05:00`) : new Date(v);
+  const d =
+    typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+      ? new Date(`${v}T00:00:00+05:00`)
+      : new Date(v);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -158,12 +222,21 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function formatDate(value: DateInput, locale: AnyLocale, opts: DateOptions = {}): string {
   const d = toDate(value);
   if (!d) return '—';
-  const { month = 'long', day = true, year = true, time = false, weekday = false, yearFirst = false } = opts;
+  const {
+    month = 'long',
+    day = true,
+    year = true,
+    time = false,
+    weekday = false,
+    yearFirst = false,
+  } = opts;
   if (isUzLocale(locale)) {
     const p = tashkentParts(d);
     let out: string;
     if (month === 'numeric') {
-      out = [day ? pad(p.day) : null, pad(p.month), year ? p.year : null].filter((x) => x !== null).join('.');
+      out = [day ? pad(p.day) : null, pad(p.month), year ? p.year : null]
+        .filter((x) => x !== null)
+        .join('.');
     } else {
       const m = month ? UZ_MONTHS[locale][month][p.month - 1] : '';
       out = day && m ? `${p.day}-${m}` : m || (day ? String(p.day) : '');
@@ -183,7 +256,11 @@ export function formatDate(value: DateInput, locale: AnyLocale, opts: DateOption
   return new Intl.DateTimeFormat(intlLocale(locale), o).format(d).replace(/\s*г\.$/, '');
 }
 
-export function formatDateTime(value: DateInput, locale: AnyLocale, opts: Omit<DateOptions, 'time'> = { month: 'short' }): string {
+export function formatDateTime(
+  value: DateInput,
+  locale: AnyLocale,
+  opts: Omit<DateOptions, 'time'> = { month: 'short' },
+): string {
   return formatDate(value, locale, { ...opts, time: true });
 }
 
@@ -203,7 +280,13 @@ export function formatMonth(value: DateInput, locale: AnyLocale, short = false):
     const p = tashkentParts(d);
     return `${UZ_MONTHS[locale][short ? 'short' : 'long'][p.month - 1]} ${p.year}`;
   }
-  return new Intl.DateTimeFormat(intlLocale(locale), { timeZone: UZ_TIMEZONE, month: short ? 'short' : 'long', year: 'numeric' }).format(d).replace(/\s*г\.$/, '');
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: UZ_TIMEZONE,
+    month: short ? 'short' : 'long',
+    year: 'numeric',
+  })
+    .format(d)
+    .replace(/\s*г\.$/, '');
 }
 
 const REL = {
@@ -214,7 +297,11 @@ const REL = {
 } as const;
 
 /** Nisbiy vaqt ("5 daq. oldin"); 7 kundan eski bo'lsa — qisqa sana. */
-export function formatRelative(value: DateInput, locale: AnyLocale, now: number = Date.now()): string {
+export function formatRelative(
+  value: DateInput,
+  locale: AnyLocale,
+  now: number = Date.now(),
+): string {
   const d = toDate(value);
   if (!d) return '—';
   const min = Math.round((now - d.getTime()) / 60_000);

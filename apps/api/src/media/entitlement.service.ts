@@ -14,7 +14,10 @@ export class EntitlementService {
 
   async isPremium(userId: string): Promise<boolean> {
     if (await this.settings.get('all_free_mode')) return true;
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { premiumUntil: true } });
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { premiumUntil: true },
+    });
     return this.premiumFrom(u?.premiumUntil ?? null);
   }
 
@@ -29,7 +32,9 @@ export class EntitlementService {
   }
 
   maxQualityFor(premium: boolean): Promise<AudioQuality> {
-    return premium ? this.settings.get('premium_max_quality') : this.settings.get('free_max_quality');
+    return premium
+      ? this.settings.get('premium_max_quality')
+      : this.settings.get('free_max_quality');
   }
 
   allows(max: AudioQuality, requested: AudioQuality): boolean {

@@ -26,39 +26,70 @@ export const sk = {
 
 export const useRecommendations = () => {
   const uid = useUid();
-  return useQuery({ queryKey: sk.recommendations(uid), queryFn: socialApi.recommendations, enabled: useAuthed() });
+  return useQuery({
+    queryKey: sk.recommendations(uid),
+    queryFn: socialApi.recommendations,
+    enabled: useAuthed(),
+  });
 };
 export const useDiscoverWeekly = () => {
   const uid = useUid();
-  return useQuery({ queryKey: sk.discoverWeekly(uid), queryFn: socialApi.discoverWeekly, enabled: useAuthed() });
+  return useQuery({
+    queryKey: sk.discoverWeekly(uid),
+    queryFn: socialApi.discoverWeekly,
+    enabled: useAuthed(),
+  });
 };
 /** `enabled` — `listener.moods` bayrog'i (o'chiq bo'lsa so'rov yuborilmaydi). */
-export const useMoods = (enabled = true) => useQuery({ queryKey: sk.moods, queryFn: socialApi.moods, staleTime: 3600_000, enabled });
+export const useMoods = (enabled = true) =>
+  useQuery({ queryKey: sk.moods, queryFn: socialApi.moods, staleTime: 3600_000, enabled });
 export const useMood = (id: string, enabled = true) => {
   const uid = useUid();
-  return useQuery({ queryKey: sk.mood(id, uid), queryFn: () => socialApi.mood(id), enabled: Boolean(id) && enabled });
+  return useQuery({
+    queryKey: sk.mood(id, uid),
+    queryFn: () => socialApi.mood(id),
+    enabled: Boolean(id) && enabled,
+  });
 };
 export const useSavedAlbums = () => {
   const uid = useUid();
-  return useQuery({ queryKey: sk.savedAlbums(uid), queryFn: socialApi.savedAlbums, enabled: useAuthed() });
+  return useQuery({
+    queryKey: sk.savedAlbums(uid),
+    queryFn: socialApi.savedAlbums,
+    enabled: useAuthed(),
+  });
 };
 export const useFollowedPlaylists = () => {
   const uid = useUid();
-  return useQuery({ queryKey: sk.followedPlaylists(uid), queryFn: socialApi.followedPlaylists, enabled: useAuthed() });
+  return useQuery({
+    queryKey: sk.followedPlaylists(uid),
+    queryFn: socialApi.followedPlaylists,
+    enabled: useAuthed(),
+  });
 };
 export const useFollowedUsers = () => {
   const uid = useUid();
-  return useQuery({ queryKey: sk.followedUsers(uid), queryFn: socialApi.followedUsers, enabled: useAuthed() });
+  return useQuery({
+    queryKey: sk.followedUsers(uid),
+    queryFn: socialApi.followedUsers,
+    enabled: useAuthed(),
+  });
 };
 export const usePublicUser = (id: string) => {
   const uid = useUid();
   return useQuery({ queryKey: sk.user(id, uid), queryFn: () => socialApi.user(id) });
 };
-export const useUserPlaylists = (id: string) => useQuery({ queryKey: sk.userPlaylists(id), queryFn: () => socialApi.userPlaylists(id) });
-export const useSharedPlaylist = (token: string) => useQuery({ queryKey: sk.sharedPlaylist(token), queryFn: () => socialApi.sharedPlaylist(token) });
+export const useUserPlaylists = (id: string) =>
+  useQuery({ queryKey: sk.userPlaylists(id), queryFn: () => socialApi.userPlaylists(id) });
+export const useSharedPlaylist = (token: string) =>
+  useQuery({ queryKey: sk.sharedPlaylist(token), queryFn: () => socialApi.sharedPlaylist(token) });
 
 /** Umumiy "yoqish/o'chirish" mutatsiyasi: xatoda toast, muvaffaqiyatda tegishli kesh yangilanadi. */
-function useToggle(fn: (on: boolean) => Promise<ToggleResult>, invalidate: readonly (readonly string[])[], messages?: { on: string; off: string }) {
+function useToggle(
+  fn: (on: boolean) => Promise<ToggleResult>,
+  invalidate: readonly (readonly string[])[],
+  messages?: { on: string; off: string },
+) {
   return useMutation({
     mutationFn: fn,
     onSuccess: (_r, on) => {
@@ -70,7 +101,24 @@ function useToggle(fn: (on: boolean) => Promise<ToggleResult>, invalidate: reado
 }
 
 export const useSaveAlbum = (albumId: string) =>
-  useToggle((on) => socialApi.saveAlbum(albumId, on), [['social', 'saved-albums']], { on: 'albumSaved', off: 'albumRemoved' });
+  useToggle((on) => socialApi.saveAlbum(albumId, on), [['social', 'saved-albums']], {
+    on: 'albumSaved',
+    off: 'albumRemoved',
+  });
 export const useFollowPlaylist = (playlistId: string) =>
-  useToggle((on) => socialApi.followPlaylist(playlistId, on), [['social', 'followed-playlists'], ['social', 'mood']], { on: 'playlistFollowed', off: 'playlistUnfollowed' });
-export const useFollowUser = (userId: string) => useToggle((on) => socialApi.followUser(userId, on), [['social', 'user', userId], ['social', 'followed-users']]);
+  useToggle(
+    (on) => socialApi.followPlaylist(playlistId, on),
+    [
+      ['social', 'followed-playlists'],
+      ['social', 'mood'],
+    ],
+    { on: 'playlistFollowed', off: 'playlistUnfollowed' },
+  );
+export const useFollowUser = (userId: string) =>
+  useToggle(
+    (on) => socialApi.followUser(userId, on),
+    [
+      ['social', 'user', userId],
+      ['social', 'followed-users'],
+    ],
+  );

@@ -65,10 +65,16 @@ export interface VideoAdClock {
  * Pre-roll taymeri (web va mobil bir xil): ko'rilgan vaqt bo'yicha qolgan vaqt va o'tkazib yuborish holati.
  * `skippableAfterMs=null` — reklama o'tkazib yuborilmaydi (oxirigacha); 0 — darhol.
  */
-export function videoAdClock(elapsedMs: number, ad: Pick<VideoAd, 'durationMs' | 'skippableAfterMs'>): VideoAdClock {
+export function videoAdClock(
+  elapsedMs: number,
+  ad: Pick<VideoAd, 'durationMs' | 'skippableAfterMs'>,
+): VideoAdClock {
   const elapsed = Math.max(0, Number.isFinite(elapsedMs) ? elapsedMs : 0);
-  const remainingSec = ad.durationMs ? Math.max(0, Math.ceil((ad.durationMs - elapsed) / 1000)) : null;
-  if (ad.skippableAfterMs === null) return { remainingSec, canSkip: false, skipInSec: remainingSec ?? 0 };
+  const remainingSec = ad.durationMs
+    ? Math.max(0, Math.ceil((ad.durationMs - elapsed) / 1000))
+    : null;
+  if (ad.skippableAfterMs === null)
+    return { remainingSec, canSkip: false, skipInSec: remainingSec ?? 0 };
   const skipInSec = Math.max(0, Math.ceil((ad.skippableAfterMs - elapsed) / 1000));
   return { remainingSec, canSkip: skipInSec === 0, skipInSec };
 }
@@ -109,7 +115,12 @@ export interface VideoAdSession {
 
 /** Reklama API'ning pre-roll uchun kerakli qismi (web va mobil klientlari shunga mos). */
 export interface VideoAdApi {
-  impression(input: { token: string; viewedMs?: number; completed: boolean; skipped: boolean }): Promise<unknown>;
+  impression(input: {
+    token: string;
+    viewedMs?: number;
+    completed: boolean;
+    skipped: boolean;
+  }): Promise<unknown>;
   event(input: AdEventInput): Promise<unknown>;
   click(token: string): Promise<{ clickUrl?: string | null } | unknown>;
 }

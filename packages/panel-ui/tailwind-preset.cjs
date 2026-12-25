@@ -34,14 +34,40 @@ module.exports = {
         danger: { DEFAULT: colors.status.error, strong: colors.status.errorStrong },
         info: colors.status.info,
       },
-      borderRadius: { sm: `${radius.sm - 2}px`, DEFAULT: `${radius.sm}px`, md: `${radius.sm}px`, lg: `${radius.md}px`, xl: `${radius.lg}px`, '2xl': `${radius.xl}px` },
-      fontFamily: { sans: [`'${typography.fontFamily} Variable'`, typography.fontFamily, 'system-ui', 'sans-serif'] },
-      boxShadow: { glow: `0 0 0 1px ${colors.accent.glow}, 0 8px 32px -8px ${colors.accent.glow}`, pop: '0 16px 48px -12px rgba(0,0,0,0.6)' },
+      borderRadius: {
+        sm: `${radius.sm - 2}px`,
+        DEFAULT: `${radius.sm}px`,
+        md: `${radius.sm}px`,
+        lg: `${radius.md}px`,
+        xl: `${radius.lg}px`,
+        '2xl': `${radius.xl}px`,
+      },
+      fontFamily: {
+        sans: [
+          `'${typography.fontFamily} Variable'`,
+          typography.fontFamily,
+          'system-ui',
+          'sans-serif',
+        ],
+      },
+      boxShadow: {
+        glow: `0 0 0 1px ${colors.accent.glow}, 0 8px 32px -8px ${colors.accent.glow}`,
+        pop: '0 16px 48px -12px rgba(0,0,0,0.6)',
+      },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
-        'slide-in-right': { from: { transform: 'translateX(100%)' }, to: { transform: 'translateX(0)' } },
-        'slide-in-left': { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(0)' } },
-        'zoom-in': { from: { opacity: '0', transform: 'scale(.97)' }, to: { opacity: '1', transform: 'scale(1)' } },
+        'slide-in-right': {
+          from: { transform: 'translateX(100%)' },
+          to: { transform: 'translateX(0)' },
+        },
+        'slide-in-left': {
+          from: { transform: 'translateX(-100%)' },
+          to: { transform: 'translateX(0)' },
+        },
+        'zoom-in': {
+          from: { opacity: '0', transform: 'scale(.97)' },
+          to: { opacity: '1', transform: 'scale(1)' },
+        },
         shimmer: { '100%': { transform: 'translateX(100%)' } },
       },
       animation: {

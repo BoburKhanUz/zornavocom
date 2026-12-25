@@ -10,7 +10,11 @@ import { startWaveWithToast, useCurrentWave, useWaveAccess, WaveUpsellHint } fro
 export type WaveCardState = 'hidden' | 'idle' | 'starting' | 'active';
 
 /** Holat (sof funksiya — testlanadi). Mehmon ham ko'radi (bosilganda kirish); bepul foydalanuvchi ham — bepul dvigatel. */
-export function waveCardState(i: { flagOn: boolean; starting: boolean; activeForTrack: boolean }): WaveCardState {
+export function waveCardState(i: {
+  flagOn: boolean;
+  starting: boolean;
+  activeForTrack: boolean;
+}): WaveCardState {
   if (!i.flagOn) return 'hidden';
   if (i.activeForTrack) return 'active';
   return i.starting ? 'starting' : 'idle';
@@ -27,7 +31,11 @@ export function WaveFromTrack({ track, onNavigate }: { track: TrackSummary; onNa
   const access = useWaveAccess();
   const starting = useOqim((s) => s.starting);
   const wave = useCurrentWave();
-  const state = waveCardState({ flagOn: access.enabled, starting, activeForTrack: wave?.seed.type === 'track' && wave.seed.id === track.id });
+  const state = waveCardState({
+    flagOn: access.enabled,
+    starting,
+    activeForTrack: wave?.seed.type === 'track' && wave.seed.id === track.id,
+  });
   if (state === 'hidden') return null;
   const free = access.enabled && access.authed && !access.loading && !access.canPlay;
 
@@ -51,18 +59,30 @@ export function WaveFromTrack({ track, onNavigate }: { track: TrackSummary; onNa
         data-testid="player-wave-card"
         className="group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-accent/35 bg-[linear-gradient(120deg,rgb(255_255_255/0.06),rgb(250_204_21/0.12))] px-4 py-3 text-left transition hover:border-accent/60 disabled:cursor-default"
       >
-        <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-36 rounded-full bg-accent/20 blur-2xl" />
-        <span className={`grid size-10 shrink-0 place-items-center rounded-full ${active ? 'border border-accent/50 bg-accent/15 text-accent' : 'bg-accent text-black'}`}>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-12 size-36 rounded-full bg-accent/20 blur-2xl"
+        />
+        <span
+          className={`grid size-10 shrink-0 place-items-center rounded-full ${active ? 'border border-accent/50 bg-accent/15 text-accent' : 'bg-accent text-black'}`}
+        >
           <AudioWaveform className="size-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{active ? t('fromTrackActive') : t('fromTrack')}</span>
-          <span className="block truncate text-sm text-white/70">{active ? t('seedSource', { title: track.title }) : t('fromTrackHint')}</span>
+          <span className="block truncate font-semibold">
+            {active ? t('fromTrackActive') : t('fromTrack')}
+          </span>
+          <span className="block truncate text-sm text-white/70">
+            {active ? t('seedSource', { title: track.title }) : t('fromTrackHint')}
+          </span>
         </span>
         {state === 'starting' ? (
           <Loader2 className="size-5 animate-spin text-accent" aria-hidden />
         ) : active ? null : (
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-black transition group-hover:scale-105">
+          <span
+            aria-hidden
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-black transition group-hover:scale-105"
+          >
             <Play className="ml-0.5 size-4 fill-current" />
           </span>
         )}
@@ -70,7 +90,12 @@ export function WaveFromTrack({ track, onNavigate }: { track: TrackSummary; onNa
       {wave?.engine === 'radio' ? (
         <WaveUpsellHint onNavigate={onNavigate} />
       ) : free ? (
-        <button type="button" onClick={premium} data-testid="wave-upsell-idle" className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent/90 hover:text-accent">
+        <button
+          type="button"
+          onClick={premium}
+          data-testid="wave-upsell-idle"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent/90 hover:text-accent"
+        >
           <Sparkles className="size-3.5" aria-hidden />
           {t('waveUpsell')}
         </button>

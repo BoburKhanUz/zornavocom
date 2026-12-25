@@ -4,7 +4,10 @@ import { createScrollAnchor, type ScrollAnchorEnv } from './use-scroll-anchor';
 /** Soxta sahifa: element hujjatdagi o'rni `docTop`, ekrandagi o'rni = docTop - scrollY. */
 function fakePage(scrollY: number, docTop: number) {
   const s = { y: scrollY, docTop, frames: [] as (() => void)[] };
-  const el = { isConnected: true, getBoundingClientRect: () => ({ top: s.docTop - s.y }) } as unknown as Element;
+  const el = {
+    isConnected: true,
+    getBoundingClientRect: () => ({ top: s.docTop - s.y }),
+  } as unknown as Element;
   const env: ScrollAnchorEnv = {
     scrollY: () => s.y,
     scrollTo: (y) => (s.y = Math.max(0, y)),

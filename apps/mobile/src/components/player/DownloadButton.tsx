@@ -17,7 +17,15 @@ import { downloadButtonState } from './extrasState';
 import { ProgressRing } from './ProgressRing';
 
 /** To'liq pleyer: yuklab olish (offline). Mavjud `useDownloads().toggle` amali ishlatiladi — yangi ombor mantig'i yo'q. */
-export function DownloadButton({ track, color, onRequirePremium }: { track: TrackSummary; color: string; onRequirePremium: () => void }) {
+export function DownloadButton({
+  track,
+  color,
+  onRequirePremium,
+}: {
+  track: TrackSummary;
+  color: string;
+  onRequirePremium: () => void;
+}) {
   const { t } = useTranslation();
   const authed = useAuth((s) => s.status === 'authed');
   const downloaded = useDownloads((s) => s.ids.includes(track.id));
@@ -25,13 +33,31 @@ export function DownloadButton({ track, color, onRequirePremium }: { track: Trac
   const progress = useDownloads((s) => s.progress[track.id]);
   const flagOn = useFlag('listener.offline_downloads');
   const supported = getOfflineDownloads() !== null;
-  const ent = useQuery({ queryKey: ['entitlements'], queryFn: api.player.entitlements, enabled: authed && supported, staleTime: 5 * 60_000 });
-  const state = downloadButtonState({ supported, authed, flagOn, downloaded, busy, allowed: ent.data?.offline.allowed });
+  const ent = useQuery({
+    queryKey: ['entitlements'],
+    queryFn: api.player.entitlements,
+    enabled: authed && supported,
+    staleTime: 5 * 60_000,
+  });
+  const state = downloadButtonState({
+    supported,
+    authed,
+    flagOn,
+    downloaded,
+    busy,
+    allowed: ent.data?.offline.allowed,
+  });
   if (state === 'hidden') return null;
 
   const percent = Math.round((progress ?? 0) * 100);
   const label =
-    state === 'downloaded' ? t('player.downloaded') : state === 'downloading' ? t('player.downloading', { percent }) : state === 'locked' ? t('player.downloadPremium') : t('player.download');
+    state === 'downloaded'
+      ? t('player.downloaded')
+      : state === 'downloading'
+        ? t('player.downloading', { percent })
+        : state === 'locked'
+          ? t('player.downloadPremium')
+          : t('player.download');
 
   const onPress = () => {
     if (state === 'locked') return onRequirePremium();
@@ -41,10 +67,20 @@ export function DownloadButton({ track, color, onRequirePremium }: { track: Trac
       .getState()
       .toggle(track.id)
       .then(
-        (r) => toast({ message: r === 'downloaded' ? t('downloads.done', { title: track.title }) : t('downloads.removed'), tone: 'success' }),
+        (r) =>
+          toast({
+            message:
+              r === 'downloaded'
+                ? t('downloads.done', { title: track.title })
+                : t('downloads.removed'),
+            tone: 'success',
+          }),
         (e: unknown) => {
           if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') return onRequirePremium();
-          toast({ message: (isApiError(e) ? apiErrorText(e.code) : null) ?? t('downloads.failed'), tone: 'error' });
+          toast({
+            message: (isApiError(e) ? apiErrorText(e.code) : null) ?? t('downloads.failed'),
+            tone: 'error',
+          });
         },
       );
   };
@@ -64,7 +100,13 @@ export function DownloadButton({ track, color, onRequirePremium }: { track: Trac
           {progress === undefined ? (
             <ActivityIndicator size="small" color={colors.accent} />
           ) : (
-            <ProgressRing size={24} stroke={2.5} progress={progress} color={colors.accent} track="rgba(255,255,255,0.22)" />
+            <ProgressRing
+              size={24}
+              stroke={2.5}
+              progress={progress}
+              color={colors.accent}
+              track="rgba(255,255,255,0.22)"
+            />
           )}
           <View style={styles.stop} />
         </View>
@@ -87,9 +129,38 @@ export function DownloadButton({ track, color, onRequirePremium }: { track: Trac
 }
 
 const styles = StyleSheet.create({
-  btn: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
+  btn: {
+    width: HIT,
+    height: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+  },
   ringBox: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  stop: { position: 'absolute', width: 7, height: 7, borderRadius: 1.5, backgroundColor: colors.accent },
-  done: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  lock: { position: 'absolute', right: -3, bottom: -2, width: 13, height: 13, borderRadius: 7, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  stop: {
+    position: 'absolute',
+    width: 7,
+    height: 7,
+    borderRadius: 1.5,
+    backgroundColor: colors.accent,
+  },
+  done: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lock: {
+    position: 'absolute',
+    right: -3,
+    bottom: -2,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

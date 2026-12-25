@@ -19,7 +19,19 @@ export interface IconButtonProps {
   onLongPress?: () => void;
 }
 
-export function IconButton({ icon, label, onPress, size = 24, color = colors.text, disabled, selected, style, box = HIT, testID, onLongPress }: IconButtonProps) {
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  size = 24,
+  color = colors.text,
+  disabled,
+  selected,
+  style,
+  box = HIT,
+  testID,
+  onLongPress,
+}: IconButtonProps) {
   return (
     <PressableScale
       testID={testID}
@@ -30,7 +42,11 @@ export function IconButton({ icon, label, onPress, size = 24, color = colors.tex
       onLongPress={onLongPress}
       hitSlop={Math.max(0, (HIT - box) / 2)}
       scaleTo={0.88}
-      style={[styles.btn, { width: Math.max(box, HIT), height: Math.max(box, HIT), opacity: disabled ? 0.4 : 1 }, style]}
+      style={[
+        styles.btn,
+        { width: Math.max(box, HIT), height: Math.max(box, HIT), opacity: disabled ? 0.4 : 1 },
+        style,
+      ]}
     >
       <Icon name={icon} size={size} color={color} />
     </PressableScale>

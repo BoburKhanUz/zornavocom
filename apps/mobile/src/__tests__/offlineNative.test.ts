@@ -1,5 +1,8 @@
 import { randomBytes } from 'crypto';
-import { createNativeOfflineDecryptor, type NativeOfflineDecryptor } from '../../modules/zornavo-offline';
+import {
+  createNativeOfflineDecryptor,
+  type NativeOfflineDecryptor,
+} from '../../modules/zornavo-offline';
 import { decryptRange, isZdl2, parseHeader } from '../../modules/zornavo-offline/src/zdl';
 import { createInstallKeyProvider, encryptBytes } from '@/lib/offline/crypto';
 import { createOfflineStore, type OfflineFs } from '@/lib/offline/store';
@@ -21,7 +24,8 @@ function memoryFs(): OfflineFs & { files: Map<string, Uint8Array> } {
     },
     exists: (p) => files.has(p),
     remove: (p) => void files.delete(p),
-    list: (dir) => [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
+    list: (dir) =>
+      [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
     uri: (p) => `file:///data/${p}`,
   };
 }
@@ -31,9 +35,15 @@ function memoryFs(): OfflineFs & { files: Map<string, Uint8Array> } {
  * `serve(url, start, end)` — server Range javobini JS etaloni bilan beradi (native kod shu vektorlardan o'tadi).
  */
 function fakeNative(fs: ReturnType<typeof memoryFs>, now: () => number) {
-  const handles = new Map<string, { path: string; trackId: string; key: Uint8Array; exp: number }>();
+  const handles = new Map<
+    string,
+    { path: string; trackId: string; key: Uint8Array; exp: number }
+  >();
   let n = 0;
-  const dec: NativeOfflineDecryptor & { handles: typeof handles; serve(url: string, a: number, b: number): Uint8Array | 410 | 404 } = {
+  const dec: NativeOfflineDecryptor & {
+    handles: typeof handles;
+    serve(url: string, a: number, b: number): Uint8Array | 410 | 404;
+  } = {
     handles,
     async register(fileUri, trackId, key, exp) {
       const path = fileUri.replace('file:///data/', '');
@@ -60,9 +70,21 @@ function setup(opts: { recheckDays?: number; t?: { v: number } } = {}) {
   const fs = memoryFs();
   const t = opts.t ?? { v: 1_000_000 };
   const storage = new Map<string, string>();
-  const keys = createInstallKeyProvider({ get: async (k) => storage.get(k) ?? null, set: async (k, v) => void storage.set(k, v) }, random);
+  const keys = createInstallKeyProvider(
+    { get: async (k) => storage.get(k) ?? null, set: async (k, v) => void storage.set(k, v) },
+    random,
+  );
   const native = fakeNative(fs, () => t.v);
-  const store = createOfflineStore({ fs, keys, random, now: () => t.v, licenseTtlMs: 30 * DAY, recheckMs: () => (opts.recheckDays ?? 7) * DAY, native, chunkSize: 1024 });
+  const store = createOfflineStore({
+    fs,
+    keys,
+    random,
+    now: () => t.v,
+    licenseTtlMs: 30 * DAY,
+    recheckMs: () => (opts.recheckDays ?? 7) * DAY,
+    native,
+    chunkSize: 1024,
+  });
   return { fs, t, keys, native, store };
 }
 
@@ -80,7 +102,9 @@ describe('offline: native decryption (no plaintext on disk)', () => {
     expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\//);
     expect([...fs.files.keys()].some((k) => k.startsWith('offline-tmp'))).toBe(false);
     // Server Range javobi = ochiq matn bo'lagi (seek).
-    expect(Buffer.from(native.serve(url, 1000, 3999) as Uint8Array)).toEqual(Buffer.from(plain.subarray(1000, 4000)));
+    expect(Buffer.from(native.serve(url, 1000, 3999) as Uint8Array)).toEqual(
+      Buffer.from(plain.subarray(1000, 4000)),
+    );
     // Shu trek qayta so'ralsa — o'sha URL (yangi handle ochilmaydi).
     expect(await store.openForPlayback(ID)).toBe(url);
     expect(store.tempTrackOf(url)).toBe(ID);
@@ -110,7 +134,14 @@ describe('offline: native decryption (no plaintext on disk)', () => {
     const entry = store.entry(ID)!;
     const { format: _f, ...legacy } = entry;
     fs.files.set('offline/manifest.json', new TextEncoder().encode(JSON.stringify([legacy])));
-    const fresh = createOfflineStore({ fs, keys, random, now: () => 1_000_000, native: fakeNative(fs, () => 0), chunkSize: 1024 });
+    const fresh = createOfflineStore({
+      fs,
+      keys,
+      random,
+      now: () => 1_000_000,
+      native: fakeNative(fs, () => 0),
+      chunkSize: 1024,
+    });
     await fresh.hydrate();
     expect(fresh.entry(ID)?.format).toBeUndefined();
     await fresh.openForPlayback(ID);
@@ -122,7 +153,10 @@ describe('offline: native decryption (no plaintext on disk)', () => {
   it('JS fallback (no native module) still reads ZDL2 through the hardened temp copy', async () => {
     const fs = memoryFs();
     const storage = new Map<string, string>();
-    const keys = createInstallKeyProvider({ get: async (k) => storage.get(k) ?? null, set: async (k, v) => void storage.set(k, v) }, random);
+    const keys = createInstallKeyProvider(
+      { get: async (k) => storage.get(k) ?? null, set: async (k, v) => void storage.set(k, v) },
+      random,
+    );
     const store = createOfflineStore({ fs, keys, random, native: null, chunkSize: 16 });
     const plain = new Uint8Array(randomBytes(100));
     await store.save(ID, plain);
@@ -240,9 +274,18 @@ describe('native wrapper', () => {
   });
 
   it('passes the key as base64 and forwards calls', async () => {
-    const mod = { formatVersion: 2, register: jest.fn(async () => 'http://127.0.0.1:1/t/h'), unregister: jest.fn(), unregisterAll: jest.fn(), stop: jest.fn(), isRunning: () => true };
+    const mod = {
+      formatVersion: 2,
+      register: jest.fn(async () => 'http://127.0.0.1:1/t/h'),
+      unregister: jest.fn(),
+      unregisterAll: jest.fn(),
+      stop: jest.fn(),
+      isRunning: () => true,
+    };
     const d = createNativeOfflineDecryptor(mod)!;
-    await expect(d.register('file:///x.zdl', ID, new Uint8Array([1, 2, 3, 250]), 42)).resolves.toBe('http://127.0.0.1:1/t/h');
+    await expect(d.register('file:///x.zdl', ID, new Uint8Array([1, 2, 3, 250]), 42)).resolves.toBe(
+      'http://127.0.0.1:1/t/h',
+    );
     expect(mod.register).toHaveBeenCalledWith('file:///x.zdl', ID, 'AQID+g==', 42);
     d.unregister('u');
     d.unregisterAll();

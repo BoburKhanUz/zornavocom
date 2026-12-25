@@ -1,6 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Prisma, type ContentStatus, type ModerationItem, type ModerationStatus, type ModerationTargetType } from '@prisma/client';
-import type { AdminModerationItem, ModerationDecide, ModerationDecideResult, ModerationQueueQuery } from '@zornavo/shared';
+import {
+  Prisma,
+  type ContentStatus,
+  type ModerationItem,
+  type ModerationStatus,
+  type ModerationTargetType,
+} from '@prisma/client';
+import type {
+  AdminModerationItem,
+  ModerationDecide,
+  ModerationDecideResult,
+  ModerationQueueQuery,
+} from '@zornavo/shared';
 import type Redis from 'ioredis';
 import { AuditService } from '../../audit/audit.service';
 import { ReleaseService } from '../../catalog/release.service';
@@ -19,8 +30,27 @@ const LIVE: ContentStatus[] = ['scheduled', 'published'];
 const lockKey = (id: string) => `admin:mod:lock:${id}`;
 
 /** Trek reviziyasida moderator tasdiqlagach qo'llanadigan maydonlar (boshqa maydonlar e'tiborsiz). */
-const TRACK_REVISION_FIELDS = ['title', 'version', 'explicit', 'language', 'genreId', 'isrc', 'previewStartMs', 'bpm', 'musicalKey'] as const;
-const ALBUM_REVISION_FIELDS = ['title', 'description', 'explicit', 'genreId', 'language', 'copyrightLine', 'phonographicLine', 'upc'] as const;
+const TRACK_REVISION_FIELDS = [
+  'title',
+  'version',
+  'explicit',
+  'language',
+  'genreId',
+  'isrc',
+  'previewStartMs',
+  'bpm',
+  'musicalKey',
+] as const;
+const ALBUM_REVISION_FIELDS = [
+  'title',
+  'description',
+  'explicit',
+  'genreId',
+  'language',
+  'copyrightLine',
+  'phonographicLine',
+  'upc',
+] as const;
 
 /**
  * Artist/leybl profil o'zgarishi taklifi. Studio (studio-profile.service) `{ proposed: { stageName, avatarUploadId,
@@ -33,10 +63,20 @@ export interface ProfileProposal {
   bannerAssetId?: string;
 }
 export function profileProposal(snapshot: unknown): ProfileProposal {
-  const snap = (snapshot && typeof snapshot === 'object' ? snapshot : {}) as Record<string, unknown>;
-  const proposed = (snap.proposed && typeof snap.proposed === 'object' ? snap.proposed : {}) as Record<string, unknown>;
+  const snap = (snapshot && typeof snapshot === 'object' ? snapshot : {}) as Record<
+    string,
+    unknown
+  >;
+  const proposed = (
+    snap.proposed && typeof snap.proposed === 'object' ? snap.proposed : {}
+  ) as Record<string, unknown>;
   const out: ProfileProposal = {};
-  const name = typeof proposed.stageName === 'string' ? proposed.stageName : typeof snap.name === 'string' ? snap.name : undefined;
+  const name =
+    typeof proposed.stageName === 'string'
+      ? proposed.stageName
+      : typeof snap.name === 'string'
+        ? snap.name
+        : undefined;
   if (name !== undefined) out.name = name;
   const bio = 'bio' in proposed ? proposed.bio : 'bio' in snap ? snap.bio : undefined;
   if (typeof bio === 'string' || bio === null) out.bio = bio;
@@ -80,9 +120,14 @@ const trackSelect = {
   language: true,
   ownerArtistId: true,
   ownerLabelId: true,
-  audio: { select: { loudnessLufs: true, fingerprintMatches: { select: { score: true, verdict: true } } } },
+  audio: {
+    select: { loudnessLufs: true, fingerprintMatches: { select: { score: true, verdict: true } } },
+  },
   cover: { select: { width: true, height: true, storageKey: true } },
-  artists: { select: { artistId: true, role: true, artist: { select: { name: true } } }, orderBy: { position: 'asc' } },
+  artists: {
+    select: { artistId: true, role: true, artist: { select: { name: true } } },
+    orderBy: { position: 'asc' },
+  },
 } satisfies Prisma.TrackSelect;
 type TrackRow = Prisma.TrackGetPayload<{ select: typeof trackSelect }>;
 
@@ -108,12 +153,22 @@ export class ModerationService {
 
   async list(q: ModerationQueueQuery, viewer: AuthUser): Promise<AdminModerationItem[]> {
     const statusWhere: Prisma.ModerationItemWhereInput =
-      q.status === 'open' ? { status: { in: OPEN } } : q.status === 'resolved' ? { status: { in: ['approved', 'rejected', 'cancelled'] } } : { status: q.status };
+      q.status === 'open'
+        ? { status: { in: OPEN } }
+        : q.status === 'resolved'
+          ? { status: { in: ['approved', 'rejected', 'cancelled'] } }
+          : { status: q.status };
     const rows = await this.prisma.moderationItem.findMany({
       where: {
         ...statusWhere,
-        ...(q.type ? { targetType: q.type } : { targetType: { notIn: ['partner_application', 'ad_creative'] } }),
-        ...(q.priority ? (q.priority === 'high' ? { priority: { gt: 0 } } : { priority: { lte: 0 } }) : {}),
+        ...(q.type
+          ? { targetType: q.type }
+          : { targetType: { notIn: ['partner_application', 'ad_creative'] } }),
+        ...(q.priority
+          ? q.priority === 'high'
+            ? { priority: { gt: 0 } }
+            : { priority: { lte: 0 } }
+          : {}),
         ...(q.mine ? { assignedToId: viewer.id } : {}),
       },
       orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
@@ -130,8 +185,20 @@ export class ModerationService {
   }
 
   private async toViews(rows: ModerationItem[]): Promise<AdminModerationItem[]> {
-    const ids = (t: ModerationTargetType[]) => rows.filter((r) => t.includes(r.targetType)).map((r) => r.targetId);
-    const [albums, tracks, videos, comments, artists, labels, trackRevs, albumRevs, lyricsRows, ringtones] = await Promise.all([
+    const ids = (t: ModerationTargetType[]) =>
+      rows.filter((r) => t.includes(r.targetType)).map((r) => r.targetId);
+    const [
+      albums,
+      tracks,
+      videos,
+      comments,
+      artists,
+      labels,
+      trackRevs,
+      albumRevs,
+      lyricsRows,
+      ringtones,
+    ] = await Promise.all([
       this.prisma.album.findMany({
         where: { id: { in: ids(['album']) } },
         select: {
@@ -144,35 +211,130 @@ export class ModerationService {
           ownerLabelId: true,
           cover: { select: { width: true, height: true } },
           artists: { select: { artist: { select: { name: true } } }, orderBy: { position: 'asc' } },
-          releaseTracks: { select: { track: { select: trackSelect } }, orderBy: [{ discNumber: 'asc' }, { position: 'asc' }] },
+          releaseTracks: {
+            select: { track: { select: trackSelect } },
+            orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+          },
         },
       }),
       this.prisma.track.findMany({ where: { id: { in: ids(['track']) } }, select: trackSelect }),
-      this.prisma.video.findMany({ where: { id: { in: ids(['video']) } }, select: { id: true, title: true, explicit: true, youtubeVideoId: true, durationMs: true, thumbnailAssetId: true, ownerArtist: { select: { name: true } } } }),
-      this.prisma.comment.findMany({ where: { id: { in: ids(['comment']) } }, select: { id: true, body: true, user: { select: { displayName: true } }, track: { select: { title: true } } } }),
-      this.prisma.artist.findMany({ where: { id: { in: ids(['artist']) } }, select: { id: true, name: true, bio: true, autoApprove: true } }),
-      this.prisma.label.findMany({ where: { id: { in: ids(['label']) } }, select: { id: true, name: true, description: true, autoApprove: true } }),
-      this.prisma.trackRevision.findMany({ where: { id: { in: ids(['track_revision']) } }, include: { track: { select: trackSelect } } }),
-      this.prisma.albumRevision.findMany({ where: { id: { in: ids(['album_revision']) } }, include: { album: { select: { id: true, title: true, type: true, description: true, explicit: true, genreId: true, language: true, copyrightLine: true, phonographicLine: true, upc: true, coverAssetId: true } } } }),
-      this.prisma.lyrics.findMany({ where: { id: { in: ids(['lyrics']) } }, select: { id: true, language: true, plainText: true, syncedLrc: true, track: { select: { title: true, explicit: true, artists: { select: { artist: { select: { name: true } } }, orderBy: { position: 'asc' } } } } } }),
-      this.prisma.ringtone.findMany({ where: { id: { in: ids(['ringtone']) } }, select: { id: true, title: true, durationMs: true, audioAssetId: true, artist: { select: { name: true } } } }),
+      this.prisma.video.findMany({
+        where: { id: { in: ids(['video']) } },
+        select: {
+          id: true,
+          title: true,
+          explicit: true,
+          youtubeVideoId: true,
+          durationMs: true,
+          thumbnailAssetId: true,
+          ownerArtist: { select: { name: true } },
+        },
+      }),
+      this.prisma.comment.findMany({
+        where: { id: { in: ids(['comment']) } },
+        select: {
+          id: true,
+          body: true,
+          user: { select: { displayName: true } },
+          track: { select: { title: true } },
+        },
+      }),
+      this.prisma.artist.findMany({
+        where: { id: { in: ids(['artist']) } },
+        select: { id: true, name: true, bio: true, autoApprove: true },
+      }),
+      this.prisma.label.findMany({
+        where: { id: { in: ids(['label']) } },
+        select: { id: true, name: true, description: true, autoApprove: true },
+      }),
+      this.prisma.trackRevision.findMany({
+        where: { id: { in: ids(['track_revision']) } },
+        include: { track: { select: trackSelect } },
+      }),
+      this.prisma.albumRevision.findMany({
+        where: { id: { in: ids(['album_revision']) } },
+        include: {
+          album: {
+            select: {
+              id: true,
+              title: true,
+              type: true,
+              description: true,
+              explicit: true,
+              genreId: true,
+              language: true,
+              copyrightLine: true,
+              phonographicLine: true,
+              upc: true,
+              coverAssetId: true,
+            },
+          },
+        },
+      }),
+      this.prisma.lyrics.findMany({
+        where: { id: { in: ids(['lyrics']) } },
+        select: {
+          id: true,
+          language: true,
+          plainText: true,
+          syncedLrc: true,
+          track: {
+            select: {
+              title: true,
+              explicit: true,
+              artists: {
+                select: { artist: { select: { name: true } } },
+                orderBy: { position: 'asc' },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.ringtone.findMany({
+        where: { id: { in: ids(['ringtone']) } },
+        select: {
+          id: true,
+          title: true,
+          durationMs: true,
+          audioAssetId: true,
+          artist: { select: { name: true } },
+        },
+      }),
     ]);
     const owners = await this.prisma.artist.findMany({
-      where: { id: { in: [...new Set(rows.map((r) => r.artistId).filter((x): x is string => Boolean(x)))] } },
+      where: {
+        id: {
+          in: [...new Set(rows.map((r) => r.artistId).filter((x): x is string => Boolean(x)))],
+        },
+      },
       select: { id: true, autoApprove: true, name: true },
     });
     const labelOwners = await this.prisma.label.findMany({
-      where: { id: { in: [...new Set(rows.map((r) => r.labelId).filter((x): x is string => Boolean(x)))] } },
+      where: {
+        id: { in: [...new Set(rows.map((r) => r.labelId).filter((x): x is string => Boolean(x)))] },
+      },
       select: { id: true, autoApprove: true, name: true },
     });
     const ownerName = new Map([...owners, ...labelOwners].map((o) => [o.id, o.name]));
     const submitters = await this.prisma.user.findMany({
-      where: { id: { in: [...new Set(rows.map((r) => r.submittedById).filter((x): x is string => Boolean(x)))] } },
+      where: {
+        id: {
+          in: [...new Set(rows.map((r) => r.submittedById).filter((x): x is string => Boolean(x)))],
+        },
+      },
       select: { id: true, displayName: true, username: true },
     });
     // Moderatorga PII (telefon/email) ko'rsatilmaydi — ism va @username.
     // Standart ism ("Tinglovchi", auth.service) hech narsa demaydi — username bo'lmasa ko'rsatilmaydi.
-    const submitterLabel = new Map(submitters.flatMap((u) => (u.username ? [[u.id, `${u.displayName} · @${u.username}`] as const] : u.displayName !== DEFAULT_DISPLAY_NAME ? [[u.id, u.displayName] as const] : [])));
+    const submitterLabel = new Map(
+      submitters.flatMap((u) =>
+        u.username
+          ? [[u.id, `${u.displayName} · @${u.username}`] as const]
+          : u.displayName !== DEFAULT_DISPLAY_NAME
+            ? [[u.id, u.displayName] as const]
+            : [],
+      ),
+    );
     const auto = new Map([...owners, ...labelOwners].map((o) => [o.id, o.autoApprove]));
     const coverIds = [
       ...albums.map((a) => a.coverAssetId),
@@ -184,7 +346,9 @@ export class ModerationService {
     const urls = await this.view.assetUrls(coverIds);
     const names = await this.view.userNames(rows.flatMap((r) => [r.submittedById, r.assignedToId]));
     const locks = rows.length ? await this.redis.mget(...rows.map((r) => lockKey(r.id))) : [];
-    const lockTtls = await Promise.all(rows.map((r, i) => (locks[i] ? this.redis.pttl(lockKey(r.id)) : Promise.resolve(-2))));
+    const lockTtls = await Promise.all(
+      rows.map((r, i) => (locks[i] ? this.redis.pttl(lockKey(r.id)) : Promise.resolve(-2))),
+    );
 
     const out: AdminModerationItem[] = [];
     for (const [i, r] of rows.entries()) {
@@ -197,14 +361,19 @@ export class ModerationService {
         type: UI_TYPE[r.targetType] ?? 'profile',
         status: r.status,
         // I-10: "Yuborgan: Tinglovchi" (standart ism) o'rniga artist/leybl nomi; foydalanuvchi alohida (ism · @username).
-        submittedBy: (r.artistId && ownerName.get(r.artistId)) || (r.labelId && ownerName.get(r.labelId)) || (r.submittedById && submitterLabel.get(r.submittedById)) || '—',
+        submittedBy:
+          (r.artistId && ownerName.get(r.artistId)) ||
+          (r.labelId && ownerName.get(r.labelId)) ||
+          (r.submittedById && submitterLabel.get(r.submittedById)) ||
+          '—',
         submittedByUser: (r.submittedById && submitterLabel.get(r.submittedById)) || null,
         releaseType: null as AdminModerationItem['releaseType'],
         submittedAt: r.updatedAt.toISOString(),
         priority: (r.priority > 0 ? 'high' : 'normal') as 'high' | 'normal',
         revision: r.revision,
         assignedTo: (r.assignedToId && names.get(r.assignedToId)) || null,
-        lockedUntil: locks[i] && lockTtls[i]! > 0 ? new Date(Date.now() + lockTtls[i]!).toISOString() : null,
+        lockedUntil:
+          locks[i] && lockTtls[i]! > 0 ? new Date(Date.now() + lockTtls[i]!).toISOString() : null,
         isrcConflicts: conflicts,
         coverUrl: null as string | null,
         audioUrl: null as string | null,
@@ -218,7 +387,9 @@ export class ModerationService {
         title: '—',
         subtitle: '',
       };
-      const ownerAuto = Boolean((r.artistId && auto.get(r.artistId)) || (r.labelId && auto.get(r.labelId)));
+      const ownerAuto = Boolean(
+        (r.artistId && auto.get(r.artistId)) || (r.labelId && auto.get(r.labelId)),
+      );
       if (r.targetType === 'album') {
         const a = albums.find((x) => x.id === r.targetId);
         if (a) {
@@ -232,20 +403,41 @@ export class ModerationService {
             durationSec: Math.round(ts.reduce((s, t) => s + t.durationMs, 0) / 1000),
             tracks: ts.map((t) => this.trackLite(t)),
             audioUrl: await this.previewFor(ts[0]?.audioAssetId ?? null),
-            checks: buildChecks({ tracks: ts.map((t) => this.checkInput(t, checks)), cover: a.cover ?? (checks.cover ? { width: checks.cover.width ?? null, height: checks.cover.height ?? null } : null), isrcConflicts: conflicts.length, needsAudio: true, needsCover: true }),
+            checks: buildChecks({
+              tracks: ts.map((t) => this.checkInput(t, checks)),
+              cover:
+                a.cover ??
+                (checks.cover
+                  ? { width: checks.cover.width ?? null, height: checks.cover.height ?? null }
+                  : null),
+              isrcConflicts: conflicts.length,
+              needsAudio: true,
+              needsCover: true,
+            }),
           });
         }
       } else if (r.targetType === 'track') {
         const t = tracks.find((x) => x.id === r.targetId);
-        if (t) Object.assign(base, this.trackView(t, checks, urls, conflicts.length), { audioUrl: await this.previewFor(t.audioAssetId) });
+        if (t)
+          Object.assign(base, this.trackView(t, checks, urls, conflicts.length), {
+            audioUrl: await this.previewFor(t.audioAssetId),
+          });
       } else if (r.targetType === 'track_revision') {
         const rev = trackRevs.find((x) => x.id === r.targetId);
         if (rev) {
           const payload = (rev.payload ?? {}) as Record<string, unknown>;
           Object.assign(base, this.trackView(rev.track, checks, urls, conflicts.length), {
             audioUrl: await this.previewFor(rev.audioAssetId ?? rev.track.audioAssetId),
-            coverUrl: (rev.coverAssetId && urls.get(rev.coverAssetId)) || (rev.track.coverAssetId && urls.get(rev.track.coverAssetId)) || null,
-            diff: this.diffRows(rev.track as unknown as Record<string, unknown>, payload, TRACK_REVISION_FIELDS, { audio: rev.audioAssetId, cover: rev.coverAssetId }),
+            coverUrl:
+              (rev.coverAssetId && urls.get(rev.coverAssetId)) ||
+              (rev.track.coverAssetId && urls.get(rev.track.coverAssetId)) ||
+              null,
+            diff: this.diffRows(
+              rev.track as unknown as Record<string, unknown>,
+              payload,
+              TRACK_REVISION_FIELDS,
+              { audio: rev.audioAssetId, cover: rev.coverAssetId },
+            ),
           });
         }
       } else if (r.targetType === 'album_revision') {
@@ -255,9 +447,17 @@ export class ModerationService {
             releaseType: rev.album.type,
             title: rev.album.title,
             subtitle: `rev ${rev.revision}`,
-            coverUrl: (rev.coverAssetId && urls.get(rev.coverAssetId)) || (rev.album.coverAssetId && urls.get(rev.album.coverAssetId)) || null,
+            coverUrl:
+              (rev.coverAssetId && urls.get(rev.coverAssetId)) ||
+              (rev.album.coverAssetId && urls.get(rev.album.coverAssetId)) ||
+              null,
             explicit: rev.album.explicit,
-            diff: this.diffRows(rev.album as unknown as Record<string, unknown>, (rev.payload ?? {}) as Record<string, unknown>, ALBUM_REVISION_FIELDS, { cover: rev.coverAssetId }),
+            diff: this.diffRows(
+              rev.album as unknown as Record<string, unknown>,
+              (rev.payload ?? {}) as Record<string, unknown>,
+              ALBUM_REVISION_FIELDS,
+              { cover: rev.coverAssetId },
+            ),
           });
         }
       } else if (r.targetType === 'video') {
@@ -268,23 +468,42 @@ export class ModerationService {
             subtitle: v.ownerArtist?.name ?? '',
             explicit: v.explicit,
             durationSec: v.durationMs ? Math.round(v.durationMs / 1000) : null,
-            coverUrl: (v.thumbnailAssetId && urls.get(v.thumbnailAssetId)) || (v.youtubeVideoId ? `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg` : null),
+            coverUrl:
+              (v.thumbnailAssetId && urls.get(v.thumbnailAssetId)) ||
+              (v.youtubeVideoId
+                ? `https://i.ytimg.com/vi/${v.youtubeVideoId}/hqdefault.jpg`
+                : null),
             body: v.youtubeVideoId ? `https://www.youtube.com/watch?v=${v.youtubeVideoId}` : null,
           });
       } else if (r.targetType === 'comment') {
         const c = comments.find((x) => x.id === r.targetId);
-        if (c) Object.assign(base, { title: c.user.displayName, subtitle: c.track?.title ?? '', body: c.body });
+        if (c)
+          Object.assign(base, {
+            title: c.user.displayName,
+            subtitle: c.track?.title ?? '',
+            body: c.body,
+          });
       } else if (r.targetType === 'artist' || r.targetType === 'label') {
-        const p = r.targetType === 'artist' ? artists.find((x) => x.id === r.targetId) : labels.find((x) => x.id === r.targetId);
+        const p =
+          r.targetType === 'artist'
+            ? artists.find((x) => x.id === r.targetId)
+            : labels.find((x) => x.id === r.targetId);
         if (p) {
           const prop = profileProposal(r.snapshot);
           const bio = 'bio' in p ? p.bio : p.description;
           const diff: AdminModerationItem['diff'] = [];
-          if (prop.name !== undefined) diff.push({ field: 'name', before: p.name, after: prop.name });
-          if (prop.bio !== undefined) diff.push({ field: 'bio', before: bio ?? null, after: prop.bio });
+          if (prop.name !== undefined)
+            diff.push({ field: 'name', before: p.name, after: prop.name });
+          if (prop.bio !== undefined)
+            diff.push({ field: 'bio', before: bio ?? null, after: prop.bio });
           if (prop.avatarAssetId) diff.push({ field: 'avatar', before: null, after: 'yangi fayl' });
           if (prop.bannerAssetId) diff.push({ field: 'banner', before: null, after: 'yangi fayl' });
-          Object.assign(base, { title: p.name, subtitle: r.targetType, body: prop.bio !== undefined ? prop.bio : (bio ?? null), diff });
+          Object.assign(base, {
+            title: p.name,
+            subtitle: r.targetType,
+            body: prop.bio !== undefined ? prop.bio : (bio ?? null),
+            diff,
+          });
         }
       } else if (r.targetType === 'lyrics') {
         const l = lyricsRows.find((x) => x.id === r.targetId);
@@ -312,18 +531,39 @@ export class ModerationService {
   }
 
   private trackLite(t: TrackRow) {
-    return { id: t.id, title: t.title, isrc: t.isrc, durationSec: Math.round(t.durationMs / 1000), explicit: t.explicit };
+    return {
+      id: t.id,
+      title: t.title,
+      isrc: t.isrc,
+      durationSec: Math.round(t.durationMs / 1000),
+      explicit: t.explicit,
+    };
   }
 
   private checkInput(t: TrackRow, checks: AutoChecks): TrackCheckInput {
     const fromAuto = checks.loudness?.byTrack?.[t.id]?.lufs ?? null;
-    const lufs = t.audio?.loudnessLufs != null ? Number(t.audio.loudnessLufs) : (fromAuto ?? checks.loudness?.lufs ?? null);
+    const lufs =
+      t.audio?.loudnessLufs != null
+        ? Number(t.audio.loudnessLufs)
+        : (fromAuto ?? checks.loudness?.lufs ?? null);
     const scores = [
-      ...(t.audio?.fingerprintMatches ?? []).filter((m) => m.verdict !== 'dismissed').map((m) => Number(m.score)),
-      ...(checks.fingerprint?.matches ?? []).filter((m) => !m.trackId || m.trackId === t.id).map((m) => m.score),
+      ...(t.audio?.fingerprintMatches ?? [])
+        .filter((m) => m.verdict !== 'dismissed')
+        .map((m) => Number(m.score)),
+      ...(checks.fingerprint?.matches ?? [])
+        .filter((m) => !m.trackId || m.trackId === t.id)
+        .map((m) => m.score),
     ];
-    const explicitDetected = checks.explicitLyrics?.byTrack?.[t.id] ?? checks.explicitLyrics?.detected ?? null;
-    return { id: t.id, title: t.title, explicit: t.explicit, lufs, fingerprintScores: scores, explicitDetected };
+    const explicitDetected =
+      checks.explicitLyrics?.byTrack?.[t.id] ?? checks.explicitLyrics?.detected ?? null;
+    return {
+      id: t.id,
+      title: t.title,
+      explicit: t.explicit,
+      lufs,
+      fingerprintScores: scores,
+      explicitDetected,
+    };
   }
 
   private trackView(t: TrackRow, checks: AutoChecks, urls: Map<string, string>, conflicts: number) {
@@ -334,14 +574,32 @@ export class ModerationService {
       explicit: t.explicit,
       durationSec: Math.round(t.durationMs / 1000),
       tracks: [this.trackLite(t)],
-      checks: buildChecks({ tracks: [this.checkInput(t, checks)], cover: t.cover ?? (checks.cover ? { width: checks.cover.width ?? null, height: checks.cover.height ?? null } : null), isrcConflicts: conflicts, needsAudio: true, needsCover: true }),
+      checks: buildChecks({
+        tracks: [this.checkInput(t, checks)],
+        cover:
+          t.cover ??
+          (checks.cover
+            ? { width: checks.cover.width ?? null, height: checks.cover.height ?? null }
+            : null),
+        isrcConflicts: conflicts,
+        needsAudio: true,
+        needsCover: true,
+      }),
     };
   }
 
-  private diffRows(before: Record<string, unknown>, payload: Record<string, unknown>, fields: readonly string[], assets: Record<string, string | null | undefined>) {
+  private diffRows(
+    before: Record<string, unknown>,
+    payload: Record<string, unknown>,
+    fields: readonly string[],
+    assets: Record<string, string | null | undefined>,
+  ) {
     const s = (v: unknown) => (v === null || v === undefined ? null : String(v));
-    const rows = fields.filter((f) => f in payload).map((f) => ({ field: f, before: s(before[f]), after: s(payload[f]) }));
-    for (const [k, v] of Object.entries(assets)) if (v) rows.push({ field: k, before: null, after: 'yangi fayl' });
+    const rows = fields
+      .filter((f) => f in payload)
+      .map((f) => ({ field: f, before: s(before[f]), after: s(payload[f]) }));
+    for (const [k, v] of Object.entries(assets))
+      if (v) rows.push({ field: k, before: null, after: 'yangi fayl' });
     return rows;
   }
 
@@ -349,12 +607,23 @@ export class ModerationService {
   private async previewFor(audioAssetId: string | null): Promise<string | null> {
     if (!audioAssetId) return null;
     const variants = await this.prisma.mediaAsset.findMany({
-      where: { parentId: audioAssetId, kind: { in: ['audio_preview', 'audio_stream'] }, status: 'ready', deletedAt: null },
+      where: {
+        parentId: audioAssetId,
+        kind: { in: ['audio_preview', 'audio_stream'] },
+        status: 'ready',
+        deletedAt: null,
+      },
       select: { kind: true, storageKey: true, audioQuality: true },
     });
-    const pick = variants.find((v) => v.kind === 'audio_preview') ?? variants.find((v) => v.audioQuality === 'normal') ?? variants[0];
+    const pick =
+      variants.find((v) => v.kind === 'audio_preview') ??
+      variants.find((v) => v.audioQuality === 'normal') ??
+      variants[0];
     if (!pick) return null;
-    return this.media.signCdnUrl(pick.storageKey, await this.settings.get('moderation_preview_ttl_sec'));
+    return this.media.signCdnUrl(
+      pick.storageKey,
+      await this.settings.get('moderation_preview_ttl_sec'),
+    );
   }
 
   async previewUrl(itemId: string, trackId?: string): Promise<{ url: string; expiresAt: string }> {
@@ -363,10 +632,15 @@ export class ModerationService {
     if (!tid || !item.tracks.some((t) => t.id === tid)) throw Errors.notFound('Trek topilmadi');
     let audioId: string | null = null;
     if (item.targetType === 'track_revision') {
-      const rev = await this.prisma.trackRevision.findUnique({ where: { id: item.targetId }, select: { audioAssetId: true } });
+      const rev = await this.prisma.trackRevision.findUnique({
+        where: { id: item.targetId },
+        select: { audioAssetId: true },
+      });
       audioId = rev?.audioAssetId ?? null;
     }
-    audioId ??= (await this.prisma.track.findUnique({ where: { id: tid }, select: { audioAssetId: true } }))?.audioAssetId ?? null;
+    audioId ??=
+      (await this.prisma.track.findUnique({ where: { id: tid }, select: { audioAssetId: true } }))
+        ?.audioAssetId ?? null;
     const url = await this.previewFor(audioId);
     if (!url) throw Errors.notFound('Audio hali tayyor emas', 'AUDIO_NOT_READY');
     const ttl = await this.settings.get('moderation_preview_ttl_sec');
@@ -379,41 +653,84 @@ export class ModerationService {
   async claim(id: string, user: AuthUser): Promise<AdminModerationItem> {
     const item = await this.prisma.moderationItem.findUnique({ where: { id } });
     if (!item) throw Errors.notFound('Moderatsiya elementi topilmadi');
-    if (!OPEN.includes(item.status)) throw Errors.conflict('MODERATION_NOT_OPEN', 'Element allaqachon hal qilingan');
+    if (!OPEN.includes(item.status))
+      throw Errors.conflict('MODERATION_NOT_OPEN', 'Element allaqachon hal qilingan');
     const ttlMs = (await this.settings.get('moderation_lock_minutes')) * 60_000;
     const ok = await this.redis.set(lockKey(id), user.id, 'PX', ttlMs, 'NX');
     if (!ok) {
       const holder = await this.redis.get(lockKey(id));
-      if (holder !== user.id) throw Errors.conflict('MODERATION_LOCKED', 'Element boshqa moderator tomonidan ko\'rib chiqilmoqda');
+      if (holder !== user.id)
+        throw Errors.conflict(
+          'MODERATION_LOCKED',
+          "Element boshqa moderator tomonidan ko'rib chiqilmoqda",
+        );
       await this.redis.pexpire(lockKey(id), ttlMs);
     }
     await this.prisma.$transaction([
-      this.prisma.moderationItem.update({ where: { id }, data: { assignedToId: user.id, status: item.status === 'pending' ? 'in_review' : item.status } }),
-      this.prisma.moderationDecision.create({ data: { itemId: id, moderatorId: user.id, action: 'assign', fromStatus: item.status, toStatus: item.status === 'pending' ? 'in_review' : item.status } }),
+      this.prisma.moderationItem.update({
+        where: { id },
+        data: {
+          assignedToId: user.id,
+          status: item.status === 'pending' ? 'in_review' : item.status,
+        },
+      }),
+      this.prisma.moderationDecision.create({
+        data: {
+          itemId: id,
+          moderatorId: user.id,
+          action: 'assign',
+          fromStatus: item.status,
+          toStatus: item.status === 'pending' ? 'in_review' : item.status,
+        },
+      }),
     ]);
     return this.get(id);
   }
 
   async release(id: string, user: AuthUser): Promise<void> {
     const holder = await this.redis.get(lockKey(id));
-    if (holder && holder !== user.id) throw Errors.conflict('MODERATION_LOCKED', 'Element boshqa moderator qulfida');
+    if (holder && holder !== user.id)
+      throw Errors.conflict('MODERATION_LOCKED', 'Element boshqa moderator qulfida');
     await this.redis.del(lockKey(id));
-    await this.prisma.moderationItem.updateMany({ where: { id, assignedToId: user.id, status: 'in_review' }, data: { assignedToId: null, status: 'pending' } });
+    await this.prisma.moderationItem.updateMany({
+      where: { id, assignedToId: user.id, status: 'in_review' },
+      data: { assignedToId: null, status: 'pending' },
+    });
   }
 
   private async assertNotLockedByOther(id: string, user: AuthUser) {
     const holder = await this.redis.get(lockKey(id));
-    if (holder && holder !== user.id) throw Errors.conflict('MODERATION_LOCKED', 'Element boshqa moderator tomonidan ko\'rib chiqilmoqda');
+    if (holder && holder !== user.id)
+      throw Errors.conflict(
+        'MODERATION_LOCKED',
+        "Element boshqa moderator tomonidan ko'rib chiqilmoqda",
+      );
   }
 
   // ------------------------------------------------------------------ qarorlar
 
   async decide(body: ModerationDecide, user: AuthUser): Promise<ModerationDecideResult> {
-    if ((body.decision === 'reject' || body.decision === 'request_changes') && !body.reason && !body.note) {
-      throw Errors.badRequest('REASON_REQUIRED', 'Rad etish yoki o\'zgartirish so\'rash uchun sabab kerak');
+    if (
+      (body.decision === 'reject' || body.decision === 'request_changes') &&
+      !body.reason &&
+      !body.note
+    ) {
+      throw Errors.badRequest(
+        'REASON_REQUIRED',
+        "Rad etish yoki o'zgartirish so'rash uchun sabab kerak",
+      );
     }
-    const reasonId = body.reason ? ((await this.prisma.moderationReason.findUnique({ where: { code: body.reason }, select: { id: true } }))?.id ?? null) : null;
-    const note = [body.reason && !reasonId ? `[${body.reason}]` : null, body.note].filter(Boolean).join(' ') || undefined;
+    const reasonId = body.reason
+      ? ((
+          await this.prisma.moderationReason.findUnique({
+            where: { code: body.reason },
+            select: { id: true },
+          })
+        )?.id ?? null)
+      : null;
+    const note =
+      [body.reason && !reasonId ? `[${body.reason}]` : null, body.note].filter(Boolean).join(' ') ||
+      undefined;
     const results: ModerationDecideResult['results'] = [];
     for (const itemId of body.itemIds) {
       try {
@@ -431,10 +748,17 @@ export class ModerationService {
     return { results };
   }
 
-  private async decideOne(itemId: string, body: ModerationDecide, user: AuthUser, reasonId: string | null, note?: string): Promise<string> {
+  private async decideOne(
+    itemId: string,
+    body: ModerationDecide,
+    user: AuthUser,
+    reasonId: string | null,
+    note?: string,
+  ): Promise<string> {
     const item = await this.prisma.moderationItem.findUnique({ where: { id: itemId } });
     if (!item) throw Errors.notFound('Moderatsiya elementi topilmadi');
-    if (!OPEN.includes(item.status)) throw Errors.conflict('MODERATION_NOT_OPEN', 'Element allaqachon hal qilingan');
+    if (!OPEN.includes(item.status))
+      throw Errors.conflict('MODERATION_NOT_OPEN', 'Element allaqachon hal qilingan');
     const d = body.decision;
     let resultStatus: string;
 
@@ -459,31 +783,59 @@ export class ModerationService {
         const v = await tx.video.findFirst({ where: { id: item.targetId, deletedAt: null } });
         if (!v) throw Errors.notFound('Video topilmadi');
         const now = new Date();
-        const status: ContentStatus = d === 'approve' ? (v.releaseAt && v.releaseAt > now ? 'scheduled' : 'published') : d === 'reject' ? 'rejected' : 'draft';
-        await tx.video.update({ where: { id: v.id }, data: { status, ...(d === 'approve' ? { publishedAt: v.publishedAt ?? now } : {}) } });
+        const status: ContentStatus =
+          d === 'approve'
+            ? v.releaseAt && v.releaseAt > now
+              ? 'scheduled'
+              : 'published'
+            : d === 'reject'
+              ? 'rejected'
+              : 'draft';
+        await tx.video.update({
+          where: { id: v.id },
+          data: { status, ...(d === 'approve' ? { publishedAt: v.publishedAt ?? now } : {}) },
+        });
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return status;
       });
       // Har qanday qarorda qayta o'qiladi: tasdiq — indeksga, rad/o'zgartirish — (ilgari e'lon qilingan bo'lsa) indeksdan chiqadi.
-      await this.jobs.searchIndex({ op: 'upsert', entityType: 'video', entityIds: [item.targetId], reason: 'moderation' });
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: 'video',
+        entityIds: [item.targetId],
+        reason: 'moderation',
+      });
     } else if (item.targetType === 'lyrics') {
       const decided = await this.prisma.$transaction(async (tx) => {
-        const l = await tx.lyrics.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { id: true, trackId: true } });
-        if (!l) throw Errors.notFound('Qo\'shiq matni topilmadi');
+        const l = await tx.lyrics.findFirst({
+          where: { id: item.targetId, deletedAt: null },
+          select: { id: true, trackId: true },
+        });
+        if (!l) throw Errors.notFound("Qo'shiq matni topilmadi");
         // Tasdiq — matn tinglovchilarga ko'rinadi; rad — rejected; o'zgartirish so'rash — egasi tahrirlashi uchun draft.
-        const status: ContentStatus = d === 'approve' ? 'published' : d === 'reject' ? 'rejected' : 'draft';
+        const status: ContentStatus =
+          d === 'approve' ? 'published' : d === 'reject' ? 'rejected' : 'draft';
         await tx.lyrics.update({ where: { id: l.id }, data: { status } });
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return { status, trackId: l.trackId };
       });
       resultStatus = decided.status;
       // Trek sahifasi va `lyrics:<trackId>` keshi + qidiruv (matn bo'yicha qidiruv) yangilanadi.
-      await this.jobs.searchIndex({ op: 'upsert', entityType: 'track', entityIds: [decided.trackId], reason: 'moderation' });
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: 'track',
+        entityIds: [decided.trackId],
+        reason: 'moderation',
+      });
     } else if (item.targetType === 'ringtone') {
       resultStatus = await this.prisma.$transaction(async (tx) => {
-        const rt = await tx.ringtone.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { id: true } });
+        const rt = await tx.ringtone.findFirst({
+          where: { id: item.targetId, deletedAt: null },
+          select: { id: true },
+        });
         if (!rt) throw Errors.notFound('Ringtone topilmadi');
-        const status: ContentStatus = d === 'approve' ? 'published' : d === 'reject' ? 'rejected' : 'draft';
+        const status: ContentStatus =
+          d === 'approve' ? 'published' : d === 'reject' ? 'rejected' : 'draft';
         await tx.ringtone.update({ where: { id: rt.id }, data: { status } });
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return status;
@@ -491,10 +843,20 @@ export class ModerationService {
     } else if (item.targetType === 'comment') {
       resultStatus = await this.prisma.$transaction(async (tx) => {
         const status = d === 'approve' ? 'published' : 'removed';
-        const c = await tx.comment.findFirst({ where: { id: item.targetId }, select: { id: true } });
+        const c = await tx.comment.findFirst({
+          where: { id: item.targetId },
+          select: { id: true },
+        });
         if (!c) throw Errors.notFound('Izoh topilmadi');
         await tx.comment.update({ where: { id: item.targetId }, data: { status } });
-        await this.resolve(tx, item, user.id, d === 'request_changes' ? 'reject' : d, reasonId, note);
+        await this.resolve(
+          tx,
+          item,
+          user.id,
+          d === 'request_changes' ? 'reject' : d,
+          reasonId,
+          note,
+        );
         return status;
       });
     } else if (item.targetType === 'artist' || item.targetType === 'label') {
@@ -503,8 +865,14 @@ export class ModerationService {
           const prop = profileProposal(item.snapshot);
           const isArtist = item.targetType === 'artist';
           const current = isArtist
-            ? await tx.artist.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { status: true } })
-            : await tx.label.findFirst({ where: { id: item.targetId, deletedAt: null }, select: { status: true } });
+            ? await tx.artist.findFirst({
+                where: { id: item.targetId, deletedAt: null },
+                select: { status: true },
+              })
+            : await tx.label.findFirst({
+                where: { id: item.targetId, deletedAt: null },
+                select: { status: true },
+              });
           if (!current) throw Errors.notFound(isArtist ? 'Artist topilmadi' : 'Leybl topilmadi');
           const data: Record<string, unknown> = {};
           // Faqat kutilayotgan (yangi) profil faollashadi — to'xtatilgan profilni taklifni tasdiqlash qayta yoqmaydi.
@@ -513,10 +881,23 @@ export class ModerationService {
           if (prop.bio !== undefined) data[isArtist ? 'bio' : 'description'] = prop.bio;
           if (isArtist) {
             // Studio taklifidagi rasm: yuklash id'si = media_assets.id (faqat mavjud bo'lsa ulanadi).
-            const assetIds = [prop.avatarAssetId, prop.bannerAssetId].filter((x): x is string => Boolean(x));
-            const found = assetIds.length ? new Set((await tx.mediaAsset.findMany({ where: { id: { in: assetIds }, deletedAt: null }, select: { id: true } })).map((a) => a.id)) : new Set<string>();
-            if (prop.avatarAssetId && found.has(prop.avatarAssetId)) data.avatarAssetId = prop.avatarAssetId;
-            if (prop.bannerAssetId && found.has(prop.bannerAssetId)) data.bannerAssetId = prop.bannerAssetId;
+            const assetIds = [prop.avatarAssetId, prop.bannerAssetId].filter((x): x is string =>
+              Boolean(x),
+            );
+            const found = assetIds.length
+              ? new Set(
+                  (
+                    await tx.mediaAsset.findMany({
+                      where: { id: { in: assetIds }, deletedAt: null },
+                      select: { id: true },
+                    })
+                  ).map((a) => a.id),
+                )
+              : new Set<string>();
+            if (prop.avatarAssetId && found.has(prop.avatarAssetId))
+              data.avatarAssetId = prop.avatarAssetId;
+            if (prop.bannerAssetId && found.has(prop.bannerAssetId))
+              data.bannerAssetId = prop.bannerAssetId;
           }
           if (Object.keys(data).length) {
             if (isArtist) await tx.artist.update({ where: { id: item.targetId }, data });
@@ -526,7 +907,13 @@ export class ModerationService {
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return d === 'approve' ? 'active' : d;
       });
-      if (d === 'approve' && item.targetType === 'artist') await this.jobs.searchIndex({ op: 'upsert', entityType: 'artist', entityIds: [item.targetId], reason: 'moderation' });
+      if (d === 'approve' && item.targetType === 'artist')
+        await this.jobs.searchIndex({
+          op: 'upsert',
+          entityType: 'artist',
+          entityIds: [item.targetId],
+          reason: 'moderation',
+        });
     } else {
       resultStatus = await this.prisma.$transaction(async (tx) => {
         await this.resolve(tx, item, user.id, d, reasonId, note);
@@ -542,19 +929,45 @@ export class ModerationService {
       targetType: item.targetType,
       targetId: item.targetId,
     });
-    await this.audit.log({ actorUserId: user.id, action: `moderation.${d}`, entityType: item.targetType, entityId: item.targetId, meta: { itemId: item.id, reason: body.reason, resultStatus } });
+    await this.audit.log({
+      actorUserId: user.id,
+      action: `moderation.${d}`,
+      entityType: item.targetType,
+      entityId: item.targetId,
+      meta: { itemId: item.id, reason: body.reason, resultStatus },
+    });
     return resultStatus;
   }
 
-  private async decideTrack(item: ModerationItem, d: ModerationDecide['decision'], user: AuthUser, reasonId: string | null, note?: string, isrcResolution?: 'clear_new'): Promise<string> {
-    if (d === 'approve' && isrcResolution === 'clear_new') await this.clearConflictingIsrc(item, user);
+  private async decideTrack(
+    item: ModerationItem,
+    d: ModerationDecide['decision'],
+    user: AuthUser,
+    reasonId: string | null,
+    note?: string,
+    isrcResolution?: 'clear_new',
+  ): Promise<string> {
+    if (d === 'approve' && isrcResolution === 'clear_new')
+      await this.clearConflictingIsrc(item, user);
     try {
       const status = await this.prisma.$transaction(async (tx) => {
-        const t = await tx.track.findFirst({ where: { id: item.targetId, deletedAt: null, status: 'in_review' } });
-        if (!t) throw Errors.notFound('Ko\'rib chiqilayotgan trek topilmadi');
+        const t = await tx.track.findFirst({
+          where: { id: item.targetId, deletedAt: null, status: 'in_review' },
+        });
+        if (!t) throw Errors.notFound("Ko'rib chiqilayotgan trek topilmadi");
         const now = new Date();
-        const st: ContentStatus = d === 'approve' ? (t.releaseAt && t.releaseAt > now ? 'scheduled' : 'published') : d === 'reject' ? 'rejected' : 'draft';
-        await tx.track.update({ where: { id: t.id }, data: { status: st, ...(d === 'approve' ? { publishedAt: t.publishedAt ?? now } : {}) } });
+        const st: ContentStatus =
+          d === 'approve'
+            ? t.releaseAt && t.releaseAt > now
+              ? 'scheduled'
+              : 'published'
+            : d === 'reject'
+              ? 'rejected'
+              : 'draft';
+        await tx.track.update({
+          where: { id: t.id },
+          data: { status: st, ...(d === 'approve' ? { publishedAt: t.publishedAt ?? now } : {}) },
+        });
         await this.resolve(tx, item, user.id, d, reasonId, note);
         return st;
       });
@@ -562,23 +975,35 @@ export class ModerationService {
       return status;
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw Errors.conflict('ISRC_CONFLICT', 'ISRC boshqa jonli trekda band — avval to\'qnashuvni hal qiling');
+        throw Errors.conflict(
+          'ISRC_CONFLICT',
+          "ISRC boshqa jonli trekda band — avval to'qnashuvni hal qiling",
+        );
       }
       throw err;
     }
   }
 
   /** O'zgartirish so'rash: reliz va faqat shu reliz tufayli in_review treklar → draft (egasi tahrirlab qayta yuboradi). */
-  private async requestChangesAlbum(item: ModerationItem, moderatorId: string, reasonId: string | null, note?: string) {
+  private async requestChangesAlbum(
+    item: ModerationItem,
+    moderatorId: string,
+    reasonId: string | null,
+    note?: string,
+  ) {
     await this.prisma.$transaction(async (tx) => {
-      const album = await tx.album.findFirst({ where: { id: item.targetId, deletedAt: null, status: 'in_review' } });
-      if (!album) throw Errors.notFound('Ko\'rib chiqilayotgan reliz topilmadi');
+      const album = await tx.album.findFirst({
+        where: { id: item.targetId, deletedAt: null, status: 'in_review' },
+      });
+      if (!album) throw Errors.notFound("Ko'rib chiqilayotgan reliz topilmadi");
       await tx.album.update({ where: { id: album.id }, data: { status: 'draft' } });
       await tx.track.updateMany({
         where: {
           releaseTracks: { some: { albumId: album.id } },
           status: 'in_review',
-          NOT: { releaseTracks: { some: { albumId: { not: album.id }, album: { status: 'in_review' } } } },
+          NOT: {
+            releaseTracks: { some: { albumId: { not: album.id }, album: { status: 'in_review' } } },
+          },
         },
         data: { status: 'draft' },
       });
@@ -586,20 +1011,30 @@ export class ModerationService {
     });
   }
 
-  private async decideRevision(item: ModerationItem, d: ModerationDecide['decision'], moderatorId: string, reasonId: string | null, note?: string): Promise<string> {
+  private async decideRevision(
+    item: ModerationItem,
+    d: ModerationDecide['decision'],
+    moderatorId: string,
+    reasonId: string | null,
+    note?: string,
+  ): Promise<string> {
     const isTrack = item.targetType === 'track_revision';
     const changes = await this.prisma.$transaction(async (tx) => {
       const rev = isTrack
         ? await tx.trackRevision.findUnique({ where: { id: item.targetId } })
         : await tx.albumRevision.findUnique({ where: { id: item.targetId } });
-      if (!rev || rev.status !== 'pending_review') throw Errors.conflict('REVISION_NOT_PENDING', 'Reviziya ko\'rib chiqishda emas');
+      if (!rev || rev.status !== 'pending_review')
+        throw Errors.conflict('REVISION_NOT_PENDING', "Reviziya ko'rib chiqishda emas");
       let diff: Record<string, { from: unknown; to: unknown }> = {};
       if (d === 'approve') {
         const payload = (rev.payload ?? {}) as Record<string, unknown>;
         const fields = isTrack ? TRACK_REVISION_FIELDS : ALBUM_REVISION_FIELDS;
-        const data: Record<string, unknown> = Object.fromEntries(fields.filter((f) => f in payload).map((f) => [f, payload[f]]));
+        const data: Record<string, unknown> = Object.fromEntries(
+          fields.filter((f) => f in payload).map((f) => [f, payload[f]]),
+        );
         if (rev.coverAssetId) data.coverAssetId = rev.coverAssetId;
-        if (isTrack && (rev as unknown as { audioAssetId: string | null }).audioAssetId) data.audioAssetId = (rev as unknown as { audioAssetId: string | null }).audioAssetId;
+        if (isTrack && (rev as unknown as { audioAssetId: string | null }).audioAssetId)
+          data.audioAssetId = (rev as unknown as { audioAssetId: string | null }).audioAssetId;
         const before = isTrack
           ? await tx.track.findUniqueOrThrow({ where: { id: rev.entityId } })
           : await tx.album.findUniqueOrThrow({ where: { id: rev.entityId } });
@@ -622,8 +1057,19 @@ export class ModerationService {
       return { entityId: rev.entityId, diff };
     });
     if (d === 'approve' && Object.keys(changes.diff).length) {
-      await this.audit.recordChange({ entityType: isTrack ? 'track' : 'album', entityId: changes.entityId, diff: changes.diff, actorUserId: moderatorId, source: 'moderation' });
-      await this.jobs.searchIndex({ op: 'upsert', entityType: isTrack ? 'track' : 'album', entityIds: [changes.entityId], reason: 'revision' });
+      await this.audit.recordChange({
+        entityType: isTrack ? 'track' : 'album',
+        entityId: changes.entityId,
+        diff: changes.diff,
+        actorUserId: moderatorId,
+        source: 'moderation',
+      });
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: isTrack ? 'track' : 'album',
+        entityIds: [changes.entityId],
+        reason: 'revision',
+      });
     }
     return d === 'approve' ? 'applied' : d === 'reject' ? 'rejected' : 'changes_requested';
   }
@@ -635,50 +1081,153 @@ export class ModerationService {
   private async clearConflictingIsrc(item: ModerationItem, user: AuthUser) {
     const trackIds =
       item.targetType === 'album'
-        ? (await this.prisma.releaseTrack.findMany({ where: { albumId: item.targetId }, select: { trackId: true } })).map((r) => r.trackId)
+        ? (
+            await this.prisma.releaseTrack.findMany({
+              where: { albumId: item.targetId },
+              select: { trackId: true },
+            })
+          ).map((r) => r.trackId)
         : [item.targetId];
     const conflicts = await this.releases.findIsrcConflicts(trackIds);
     for (const c of conflicts) {
-      const t = await this.prisma.track.findUnique({ where: { id: c.trackId }, select: { status: true } });
+      const t = await this.prisma.track.findUnique({
+        where: { id: c.trackId },
+        select: { status: true },
+      });
       if (t && LIVE.includes(t.status)) continue; // jonli trekka tegmaymiz
       await this.prisma.track.update({ where: { id: c.trackId }, data: { isrc: null } });
-      await this.audit.recordChange({ entityType: 'track', entityId: c.trackId, diff: { isrc: { from: c.isrc, to: null } }, actorUserId: user.id, source: 'moderation.isrc_conflict' });
+      await this.audit.recordChange({
+        entityType: 'track',
+        entityId: c.trackId,
+        diff: { isrc: { from: c.isrc, to: null } },
+        actorUserId: user.id,
+        source: 'moderation.isrc_conflict',
+      });
     }
-    await this.prisma.moderationItem.update({ where: { id: item.id }, data: { autoChecks: { ...((item.autoChecks ?? {}) as object), isrcConflict: null } as Prisma.InputJsonValue } });
+    await this.prisma.moderationItem.update({
+      where: { id: item.id },
+      data: {
+        autoChecks: {
+          ...((item.autoChecks ?? {}) as object),
+          isrcConflict: null,
+        } as Prisma.InputJsonValue,
+      },
+    });
   }
 
   /** E'londan keyin: qidiruv indeksi va obunachilarga bildirishnoma (rejalashtirilgan bo'lsa — reliz vaqtida). */
-  private async afterPublish(albumId: string | null, trackIds: string[] | null, status: ContentStatus) {
-    const tracks = trackIds ?? (await this.prisma.releaseTrack.findMany({ where: { albumId: albumId!, track: { status: { in: LIVE } } }, select: { trackId: true } })).map((r) => r.trackId);
-    const artistRows = await this.prisma.trackArtist.findMany({ where: { trackId: { in: tracks }, role: 'primary' }, select: { artistId: true } });
+  private async afterPublish(
+    albumId: string | null,
+    trackIds: string[] | null,
+    status: ContentStatus,
+  ) {
+    const tracks =
+      trackIds ??
+      (
+        await this.prisma.releaseTrack.findMany({
+          where: { albumId: albumId!, track: { status: { in: LIVE } } },
+          select: { trackId: true },
+        })
+      ).map((r) => r.trackId);
+    const artistRows = await this.prisma.trackArtist.findMany({
+      where: { trackId: { in: tracks }, role: 'primary' },
+      select: { artistId: true },
+    });
     const artistIds = [...new Set(artistRows.map((a) => a.artistId))];
-    if (albumId) await this.jobs.searchIndex({ op: 'upsert', entityType: 'album', entityIds: [albumId], reason: 'publish' });
-    if (tracks.length) await this.jobs.searchIndex({ op: 'upsert', entityType: 'track', entityIds: tracks, reason: 'publish' });
-    if (artistIds.length) await this.jobs.searchIndex({ op: 'upsert', entityType: 'artist', entityIds: artistIds, reason: 'publish' });
+    if (albumId)
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: 'album',
+        entityIds: [albumId],
+        reason: 'publish',
+      });
+    if (tracks.length)
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: 'track',
+        entityIds: tracks,
+        reason: 'publish',
+      });
+    if (artistIds.length)
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType: 'artist',
+        entityIds: artistIds,
+        reason: 'publish',
+      });
     let delay = 0;
     if (status === 'scheduled') {
       const at = albumId
-        ? (await this.prisma.album.findUnique({ where: { id: albumId }, select: { releaseAt: true } }))?.releaseAt
-        : (await this.prisma.track.findUnique({ where: { id: tracks[0]! }, select: { releaseAt: true } }))?.releaseAt;
+        ? (
+            await this.prisma.album.findUnique({
+              where: { id: albumId },
+              select: { releaseAt: true },
+            })
+          )?.releaseAt
+        : (
+            await this.prisma.track.findUnique({
+              where: { id: tracks[0]! },
+              select: { releaseAt: true },
+            })
+          )?.releaseAt;
       delay = at ? Math.max(0, at.getTime() - Date.now()) : 0;
     }
-    await this.jobs.notify({ kind: 'release.published', albumId, trackIds: tracks, artistIds }, { delay, jobId: `release-published-${albumId ?? tracks[0]}` });
+    await this.jobs.notify(
+      { kind: 'release.published', albumId, trackIds: tracks, artistIds },
+      { delay, jobId: `release-published-${albumId ?? tracks[0]}` },
+    );
   }
 
-  private async resolve(tx: Prisma.TransactionClient, item: ModerationItem, moderatorId: string, d: ModerationDecide['decision'], reasonId: string | null, note?: string) {
-    const toStatus: ModerationStatus = d === 'approve' ? 'approved' : d === 'reject' ? 'rejected' : 'changes_requested';
+  private async resolve(
+    tx: Prisma.TransactionClient,
+    item: ModerationItem,
+    moderatorId: string,
+    d: ModerationDecide['decision'],
+    reasonId: string | null,
+    note?: string,
+  ) {
+    const toStatus: ModerationStatus =
+      d === 'approve' ? 'approved' : d === 'reject' ? 'rejected' : 'changes_requested';
     const res = await tx.moderationItem.updateMany({
       where: { id: item.id, status: { in: OPEN } },
-      data: { status: toStatus, resolvedAt: d === 'request_changes' ? null : new Date(), assignedToId: moderatorId },
+      data: {
+        status: toStatus,
+        resolvedAt: d === 'request_changes' ? null : new Date(),
+        assignedToId: moderatorId,
+      },
     });
-    if (res.count !== 1) throw Errors.conflict('MODERATION_NOT_OPEN', 'Element allaqachon hal qilingan');
-    await tx.moderationDecision.create({ data: { itemId: item.id, moderatorId, action: d, fromStatus: item.status, toStatus, note: note ?? null, reasonId } });
+    if (res.count !== 1)
+      throw Errors.conflict('MODERATION_NOT_OPEN', 'Element allaqachon hal qilingan');
+    await tx.moderationDecision.create({
+      data: {
+        itemId: item.id,
+        moderatorId,
+        action: d,
+        fromStatus: item.status,
+        toStatus,
+        note: note ?? null,
+        reasonId,
+      },
+    });
   }
 
   /** Element qarorlari tarixi. */
   async history(id: string) {
-    const rows = await this.prisma.moderationDecision.findMany({ where: { itemId: id }, orderBy: { createdAt: 'asc' }, include: { reason: { select: { code: true } } } });
+    const rows = await this.prisma.moderationDecision.findMany({
+      where: { itemId: id },
+      orderBy: { createdAt: 'asc' },
+      include: { reason: { select: { code: true } } },
+    });
     const names = await this.view.userNames(rows.map((r) => r.moderatorId));
-    return rows.map((r) => ({ id: r.id, action: r.action, fromStatus: r.fromStatus, toStatus: r.toStatus, reason: r.reason?.code ?? null, note: r.note, moderator: (r.moderatorId && names.get(r.moderatorId)) || null, at: iso(r.createdAt) }));
+    return rows.map((r) => ({
+      id: r.id,
+      action: r.action,
+      fromStatus: r.fromStatus,
+      toStatus: r.toStatus,
+      reason: r.reason?.code ?? null,
+      note: r.note,
+      moderator: (r.moderatorId && names.get(r.moderatorId)) || null,
+      at: iso(r.createdAt),
+    }));
   }
 }

@@ -27,7 +27,10 @@ export function bestAllowedQuality(max: AudioQuality | undefined): SelectableQua
  * Amaldagi sifat = tanlov, tarif chegarasi bilan cheklangan. `auto` → eng yuqori ruxsat etilgan.
  * Masalan Premium (`maxQuality: high`) + `auto` → `high`; obuna tugasa (`normal`) + tanlov `high` → `normal`.
  */
-export function effectiveQuality(pref: QualityPreference, max: AudioQuality | undefined): SelectableQuality {
+export function effectiveQuality(
+  pref: QualityPreference,
+  max: AudioQuality | undefined,
+): SelectableQuality {
   const best = bestAllowedQuality(max);
   if (pref === 'auto') return best;
   return qualityAllowed(pref, max) ? pref : best;

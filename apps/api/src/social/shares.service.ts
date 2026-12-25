@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type ShareChannel } from '@prisma/client';
 import type { ShareLink, ShareMeta, ShareableType } from '@zornavo/shared';
 import { randomBytes } from 'node:crypto';
-import { ALBUM_INCLUDE, CatalogService, TRACK_INCLUDE, visibleAlbum, visibleTrack } from '../catalog/catalog.service';
+import {
+  ALBUM_INCLUDE,
+  CatalogService,
+  TRACK_INCLUDE,
+  visibleAlbum,
+  visibleTrack,
+} from '../catalog/catalog.service';
 import { Errors } from '../common/errors/app-exception';
 import { publicMediaUrl } from '../common/http/media-url';
 import { AppConfig } from '../config/app-config.service';
@@ -15,7 +21,8 @@ const shortCode = (len = 8) => {
   for (const b of bytes) s += ALPHABET[b % ALPHABET.length];
   return s;
 };
-const clip = (s: string | null | undefined, n = 300) => (s ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : null);
+const clip = (s: string | null | undefined, n = 300) =>
+  s ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : null;
 
 /**
  * Ulashish: ommaviy OG metama'lumot (web `zornavo.com` server-render qiladi) va qisqa havolalar (`/s/<code>`).
@@ -41,7 +48,10 @@ export class SharesService {
     const notFound = () => Errors.notFound('Topilmadi');
     switch (type) {
       case 'track': {
-        const t = await this.prisma.track.findFirst({ where: { id, ...visibleTrack(false) }, include: TRACK_INCLUDE });
+        const t = await this.prisma.track.findFirst({
+          where: { id, ...visibleTrack(false) },
+          include: TRACK_INCLUDE,
+        });
         if (!t) throw notFound();
         const s = this.catalog.toTrack(t);
         return {
@@ -58,7 +68,10 @@ export class SharesService {
         };
       }
       case 'album': {
-        const a = await this.prisma.album.findFirst({ where: { id, ...visibleAlbum(false) }, include: ALBUM_INCLUDE });
+        const a = await this.prisma.album.findFirst({
+          where: { id, ...visibleAlbum(false) },
+          include: ALBUM_INCLUDE,
+        });
         if (!a) throw notFound();
         const s = this.catalog.toAlbum(a);
         return {
@@ -75,10 +88,24 @@ export class SharesService {
         };
       }
       case 'artist': {
-        const a = await this.prisma.artist.findFirst({ where: { id, deletedAt: null, status: 'active' }, include: { avatar: { select: { storageKey: true } } } });
+        const a = await this.prisma.artist.findFirst({
+          where: { id, deletedAt: null, status: 'active' },
+          include: { avatar: { select: { storageKey: true } } },
+        });
         if (!a) throw notFound();
         const s = this.catalog.toArtist(a);
-        return { type, id, title: a.name, subtitle: null, description: clip(a.bio), imageUrl: s.avatarUrl, url: this.web(`/artist/${id}`), explicit: false, durationSec: null, artists: [s] };
+        return {
+          type,
+          id,
+          title: a.name,
+          subtitle: null,
+          description: clip(a.bio),
+          imageUrl: s.avatarUrl,
+          url: this.web(`/artist/${id}`),
+          explicit: false,
+          durationSec: null,
+          artists: [s],
+        };
       }
       case 'playlist': {
         const now = new Date();
@@ -88,10 +115,17 @@ export class SharesService {
             deletedAt: null,
             OR: [
               { kind: 'user', visibility: 'public' },
-              { kind: 'editorial', editorialStatus: 'published', OR: [{ publishAt: null }, { publishAt: { lte: now } }] },
+              {
+                kind: 'editorial',
+                editorialStatus: 'published',
+                OR: [{ publishAt: null }, { publishAt: { lte: now } }],
+              },
             ],
           },
-          include: { owner: { select: { displayName: true } }, cover: { select: { storageKey: true } } },
+          include: {
+            owner: { select: { displayName: true } },
+            cover: { select: { storageKey: true } },
+          },
         });
         if (!p) throw notFound();
         return {
@@ -110,24 +144,42 @@ export class SharesService {
     }
   }
 
-  async create(userId: string, input: { targetType: ShareableType; targetId: string; channel: ShareChannel }): Promise<ShareLink> {
+  async create(
+    userId: string,
+    input: { targetType: ShareableType; targetId: string; channel: ShareChannel },
+  ): Promise<ShareLink> {
     const meta = await this.meta(input.targetType, input.targetId);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = shortCode();
       try {
-        await this.prisma.share.create({ data: { userId, targetType: input.targetType, targetId: input.targetId, channel: input.channel, shortCode: code } });
+        await this.prisma.share.create({
+          data: {
+            userId,
+            targetType: input.targetType,
+            targetId: input.targetId,
+            channel: input.channel,
+            shortCode: code,
+          },
+        });
         return { shortCode: code, url: this.web(`/s/${code}`), meta };
       } catch (e) {
         if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
       }
     }
-    throw Errors.serviceUnavailable('SHARE_CODE_EXHAUSTED', 'Qisqa havola yaratilmadi, qayta urinib ko\'ring');
+    throw Errors.serviceUnavailable(
+      'SHARE_CODE_EXHAUSTED',
+      "Qisqa havola yaratilmadi, qayta urinib ko'ring",
+    );
   }
 
   async resolve(code: string) {
     if (!/^[0-9A-Za-z]{4,16}$/.test(code)) throw Errors.notFound('Havola topilmadi');
-    const s = await this.prisma.share.findUnique({ where: { shortCode: code }, select: { id: true, targetType: true, targetId: true } });
-    if (!s || !['track', 'album', 'playlist', 'artist'].includes(s.targetType)) throw Errors.notFound('Havola topilmadi');
+    const s = await this.prisma.share.findUnique({
+      where: { shortCode: code },
+      select: { id: true, targetType: true, targetId: true },
+    });
+    if (!s || !['track', 'album', 'playlist', 'artist'].includes(s.targetType))
+      throw Errors.notFound('Havola topilmadi');
     const type = s.targetType as ShareableType;
     await this.meta(type, s.targetId); // obyekt hali ham ommaviymi
     await this.prisma.share.update({ where: { id: s.id }, data: { clickCount: { increment: 1 } } });

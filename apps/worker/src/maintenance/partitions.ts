@@ -32,7 +32,12 @@ export function parseEnsureStatements(sql: string, monthsAhead: number): string[
     .split(';')
     .map((s) => s.trim())
     .filter(Boolean)
-    .map((s) => s.replace(/(zv_ensure_monthly_partitions\(\s*'[a-z_]+'\s*,\s*\d+\s*,\s*)\d+(\s*\))/i, `$1${monthsAhead}$2`));
+    .map((s) =>
+      s.replace(
+        /(zv_ensure_monthly_partitions\(\s*'[a-z_]+'\s*,\s*\d+\s*,\s*)\d+(\s*\))/i,
+        `$1${monthsAhead}$2`,
+      ),
+    );
 }
 
 /** `play_events_2025_11` → 2025-11-01 (UTC). */
@@ -58,18 +63,28 @@ export class PartitionMaintenance {
   ) {}
 
   private ddlClient(): PrismaClient | null {
-    const url = this.config.get('MIGRATE_DATABASE_URL') || (this.config.isProduction ? '' : this.config.get('DATABASE_URL'));
+    const url =
+      this.config.get('MIGRATE_DATABASE_URL') ||
+      (this.config.isProduction ? '' : this.config.get('DATABASE_URL'));
     return url ? new PrismaClient({ datasourceUrl: url }) : null;
   }
 
-  async ensure(monthsAhead: number, workDir: () => Promise<string>): Promise<{ statements: number; archived: string[]; skipped?: string }> {
+  async ensure(
+    monthsAhead: number,
+    workDir: () => Promise<string>,
+  ): Promise<{ statements: number; archived: string[]; skipped?: string }> {
     const db = this.ddlClient();
     if (!db) {
-      this.logger.warn('MIGRATE_DATABASE_URL berilmagan — partitsiyalar yaratilmadi (deploy migrate.sh yaratadi)');
+      this.logger.warn(
+        'MIGRATE_DATABASE_URL berilmagan — partitsiyalar yaratilmadi (deploy migrate.sh yaratadi)',
+      );
       return { statements: 0, archived: [], skipped: 'no_migrator_url' };
     }
     try {
-      const stmts = parseEnsureStatements(await readFile(ensurePartitionsSqlPath(), 'utf8'), monthsAhead);
+      const stmts = parseEnsureStatements(
+        await readFile(ensurePartitionsSqlPath(), 'utf8'),
+        monthsAhead,
+      );
       for (const s of stmts) await db.$executeRawUnsafe(s);
       const archived = await this.archiveOld(db, workDir);
       return { statements: stmts.length, archived };
@@ -96,12 +111,17 @@ export class PartitionMaintenance {
         const file = join(dir, `${name}.csv.gz`);
         const rows = await this.exportPartition(db, name, file);
         const key = `archive/${parent}/${name}.csv.gz`;
-        await this.storage.uploadFile(this.storage.buckets.private, key, file, { contentType: 'application/gzip', cacheControl: CACHE_PRIVATE, metadata: { rows: String(rows) } });
+        await this.storage.uploadFile(this.storage.buckets.private, key, file, {
+          contentType: 'application/gzip',
+          cacheControl: CACHE_PRIVATE,
+          metadata: { rows: String(rows) },
+        });
         const head = await this.storage.head(this.storage.buckets.private, key);
-        if (!head || head.size !== (await stat(file)).size) throw new Error(`arxiv tekshiruvi o'tmadi: ${key}`);
+        if (!head || head.size !== (await stat(file)).size)
+          throw new Error(`arxiv tekshiruvi o'tmadi: ${key}`);
         await db.$executeRawUnsafe(`ALTER TABLE "${parent}" DETACH PARTITION "${name}"`);
         await db.$executeRawUnsafe(`DROP TABLE "${name}"`);
-        this.logger.info({ partition: name, rows, key }, 'partitsiya arxivlandi va o\'chirildi');
+        this.logger.info({ partition: name, rows, key }, "partitsiya arxivlandi va o'chirildi");
         done.push(name);
       }
     }
@@ -123,7 +143,11 @@ export class PartitionMaintenance {
     let header = false;
     for (;;) {
       const batch: Record<string, unknown>[] = after
-        ? await db.$queryRawUnsafe(`SELECT * FROM "${table}" WHERE (occurred_at, id) > ($1, $2::uuid) ORDER BY occurred_at, id LIMIT 5000`, after.t, after.id)
+        ? await db.$queryRawUnsafe(
+            `SELECT * FROM "${table}" WHERE (occurred_at, id) > ($1, $2::uuid) ORDER BY occurred_at, id LIMIT 5000`,
+            after.t,
+            after.id,
+          )
         : await db.$queryRawUnsafe(`SELECT * FROM "${table}" ORDER BY occurred_at, id LIMIT 5000`);
       if (!batch.length) break;
       if (!header) {
@@ -144,6 +168,7 @@ export class PartitionMaintenance {
 
 export function csvCell(v: unknown): string {
   if (v === null || v === undefined) return '';
-  const s = v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  const s =
+    v instanceof Date ? v.toISOString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }

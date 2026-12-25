@@ -13,7 +13,15 @@ const e = encodeURIComponent;
 
 // ---------------------------------------------------------------- sozlamalar guruhlari
 /** Faoliyat (bittasi yoki hech biri). */
-export const OQIM_ACTIVITIES = ['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'] as const;
+export const OQIM_ACTIVITIES = [
+  'wake_up',
+  'commute',
+  'focus',
+  'workout',
+  'relax',
+  'sleep',
+  'celebration',
+] as const;
 export type OqimActivity = (typeof OQIM_ACTIVITIES)[number];
 /** Xarakter (tanishlik): sevimlilar ↔ yangi kashfiyot ↔ mashhur. */
 export const OQIM_FAMILIARITY = ['familiar', 'mixed', 'discover', 'popular'] as const;
@@ -28,10 +36,24 @@ export type OqimLanguage = (typeof OQIM_LANGUAGES)[number];
 export const OQIM_FILTER_GROUPS = ['activity', 'mood', 'language', 'familiarity'] as const;
 export type OqimFilterGroup = (typeof OQIM_FILTER_GROUPS)[number];
 /** Fikr-mulohaza turlari. */
-export const OQIM_FEEDBACK_KINDS = ['like', 'dislike', 'skip', 'complete', 'less_like_this'] as const;
+export const OQIM_FEEDBACK_KINDS = [
+  'like',
+  'dislike',
+  'skip',
+  'complete',
+  'less_like_this',
+] as const;
 export type OqimFeedbackKind = (typeof OQIM_FEEDBACK_KINDS)[number];
 /** Nomzod manbalari (xarakter bo'yicha ulushlar shu nomlar bilan). */
-export const OQIM_SOURCES = ['known', 'top_artists', 'similar', 'neighbours', 'new_releases', 'popular', 'explore'] as const;
+export const OQIM_SOURCES = [
+  'known',
+  'top_artists',
+  'similar',
+  'neighbours',
+  'new_releases',
+  'popular',
+  'explore',
+] as const;
 export type OqimSource = (typeof OQIM_SOURCES)[number];
 
 /**
@@ -63,10 +85,20 @@ export const oqimSettingsSchema = z
   .transform((s) => ({ ...s, moods: [...new Set(s.moods)], languages: [...new Set(s.languages)] }));
 export type OqimSettings = z.output<typeof oqimSettingsSchema>;
 export type OqimSettingsInput = z.input<typeof oqimSettingsSchema>;
-export const OQIM_DEFAULT_SETTINGS: OqimSettings = { activity: null, familiarity: 'mixed', moods: [], languages: [] };
+export const OQIM_DEFAULT_SETTINGS: OqimSettings = {
+  activity: null,
+  familiarity: 'mixed',
+  moods: [],
+  languages: [],
+};
 /** Sozlama standartdan farq qiladimi (bepul foydalanuvchi `tuning_premium` rejimida faqat standartni boshlaydi). */
 export function isDefaultOqimSettings(s: OqimSettings): boolean {
-  return s.activity === null && s.familiarity === 'mixed' && s.moods.length === 0 && s.languages.length === 0;
+  return (
+    s.activity === null &&
+    s.familiarity === 'mixed' &&
+    s.moods.length === 0 &&
+    s.languages.length === 0
+  );
 }
 
 // ---------------------------------------------------------------- "To'lqin": yagona funksiya, bir nechta kirish nuqtasi
@@ -77,7 +109,11 @@ export function isDefaultOqimSettings(s: OqimSettings): boolean {
  */
 export const WAVE_SEED_TYPES = ['track', 'artist', 'album'] as const;
 export type WaveSeedType = (typeof WAVE_SEED_TYPES)[number];
-export const waveSeedSchema = z.object({ type: z.enum(WAVE_SEED_TYPES), id: uuid, title: z.string() });
+export const waveSeedSchema = z.object({
+  type: z.enum(WAVE_SEED_TYPES),
+  id: uuid,
+  title: z.string(),
+});
 export type WaveSeed = z.infer<typeof waveSeedSchema>;
 
 /**
@@ -117,11 +153,13 @@ export const oqimStartSchema = z
     seedAlbumId: uuid.optional(),
   })
   .refine((v) => [v.seedTrackId, v.seedArtistId, v.seedAlbumId].filter(Boolean).length <= 1, {
-    message: 'Faqat bitta urug\' (seedTrackId | seedArtistId | seedAlbumId)',
+    message: "Faqat bitta urug' (seedTrackId | seedArtistId | seedAlbumId)",
     path: ['seedTrackId'],
   });
 export type OqimStart = z.input<typeof oqimStartSchema>;
-export const oqimNextQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(20).optional() });
+export const oqimNextQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).optional(),
+});
 
 export const oqimBatchSchema = z.object({
   sessionId: z.string(),
@@ -140,7 +178,12 @@ export const oqimFeedbackSchema = z.object({
   trackId: uuid,
   kind: z.enum(OQIM_FEEDBACK_KINDS),
   /** Trekning qaysi joyida (ms) — skip uchun "erta skip" chegarasi shu bo'yicha. */
-  positionMs: z.number().int().min(0).max(24 * 3600_000).default(0),
+  positionMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 3600_000)
+    .default(0),
 });
 export type OqimFeedback = z.input<typeof oqimFeedbackSchema>;
 export const oqimFeedbackResultSchema = z.object({
@@ -152,14 +195,23 @@ export const oqimFeedbackResultSchema = z.object({
 });
 export type OqimFeedbackResult = z.infer<typeof oqimFeedbackResultSchema>;
 
-export const oqimPreferencesSchema = z.object({ settings: oqimSettingsSchema, updatedAt: z.string().nullable() });
+export const oqimPreferencesSchema = z.object({
+  settings: oqimSettingsSchema,
+  updatedAt: z.string().nullable(),
+});
 export type OqimPreferences = z.infer<typeof oqimPreferencesSchema>;
 
 export const dislikedTrackSchema = z.object({ track: trackSummarySchema, createdAt: z.string() });
 export type DislikedTrack = z.infer<typeof dislikedTrackSchema>;
-export const dislikesPageSchema = z.object({ items: z.array(dislikedTrackSchema), nextCursor: z.string().nullable() });
+export const dislikesPageSchema = z.object({
+  items: z.array(dislikedTrackSchema),
+  nextCursor: z.string().nullable(),
+});
 export type DislikesPage = z.infer<typeof dislikesPageSchema>;
-export const dislikesQuerySchema = z.object({ cursor: z.string().max(200).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) });
+export const dislikesQuerySchema = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
 
 /** Admin/studio: trek kayfiyat va faoliyat teglari. */
 export const trackOqimTagsSchema = z.object({
@@ -181,13 +233,20 @@ export const trackOqimTagsViewSchema = trackOqimTagsSchema.extend({
     .nullable(),
 });
 export type TrackOqimTagsView = z.infer<typeof trackOqimTagsViewSchema>;
-export const audioFeaturesBackfillSchema = z.object({ force: z.boolean().default(false), limit: z.number().int().min(1).max(5000).optional() });
-export const audioFeaturesBackfillResultSchema = z.object({ enqueued: z.literal(true), jobId: z.string().nullable() });
+export const audioFeaturesBackfillSchema = z.object({
+  force: z.boolean().default(false),
+  limit: z.number().int().min(1).max(5000).optional(),
+});
+export const audioFeaturesBackfillResultSchema = z.object({
+  enqueued: z.literal(true),
+  jobId: z.string().nullable(),
+});
 export type AudioFeaturesBackfillResult = z.infer<typeof audioFeaturesBackfillResultSchema>;
 
 export const OQIM_ENDPOINTS = {
   start: '/oqim/start',
-  next: (sessionId: string, limit?: number) => `/oqim/${e(sessionId)}/next${limit ? `?limit=${limit}` : ''}`,
+  next: (sessionId: string, limit?: number) =>
+    `/oqim/${e(sessionId)}/next${limit ? `?limit=${limit}` : ''}`,
   feedback: (sessionId: string) => `/oqim/${e(sessionId)}/feedback`,
   preferences: '/oqim/preferences',
   dislikes: (cursor?: string | null) => `/me/dislikes${cursor ? `?cursor=${e(cursor)}` : ''}`,
@@ -210,7 +269,9 @@ const profileSchema = z.object({
   moodSlugs: z.array(z.string().min(1).max(80)).max(30),
 });
 export type OqimProfile = z.infer<typeof profileSchema>;
-const sourceMix = z.object(Object.fromEntries(OQIM_SOURCES.map((s) => [s, unit])) as Record<OqimSource, typeof unit>);
+const sourceMix = z.object(
+  Object.fromEntries(OQIM_SOURCES.map((s) => [s, unit])) as Record<OqimSource, typeof unit>,
+);
 
 export const oqimConfigSchema = z.object({
   /** Birinchi to'plam (start) va keyingi to'plamlar hajmi. */
@@ -224,19 +285,54 @@ export const oqimConfigSchema = z.object({
   earlySkipSec: z.number().int().min(5).max(120),
   /** Fikr-mulohaza og'irliklari (artist/janr/kayfiyat/xususiyat-bucket bo'yicha qo'shiladi). */
   feedback: z.object({
-    like: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
-    complete: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
-    skip: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
-    earlySkip: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
-    dislike: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
-    lessLikeThis: z.object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) }),
+    like: z.object({
+      artist: z.number().min(-5).max(5),
+      genre: z.number().min(-5).max(5),
+      mood: z.number().min(-5).max(5),
+      bucket: z.number().min(-5).max(5),
+    }),
+    complete: z.object({
+      artist: z.number().min(-5).max(5),
+      genre: z.number().min(-5).max(5),
+      mood: z.number().min(-5).max(5),
+      bucket: z.number().min(-5).max(5),
+    }),
+    skip: z.object({
+      artist: z.number().min(-5).max(5),
+      genre: z.number().min(-5).max(5),
+      mood: z.number().min(-5).max(5),
+      bucket: z.number().min(-5).max(5),
+    }),
+    earlySkip: z.object({
+      artist: z.number().min(-5).max(5),
+      genre: z.number().min(-5).max(5),
+      mood: z.number().min(-5).max(5),
+      bucket: z.number().min(-5).max(5),
+    }),
+    dislike: z.object({
+      artist: z.number().min(-5).max(5),
+      genre: z.number().min(-5).max(5),
+      mood: z.number().min(-5).max(5),
+      bucket: z.number().min(-5).max(5),
+    }),
+    lessLikeThis: z.object({
+      artist: z.number().min(-5).max(5),
+      genre: z.number().min(-5).max(5),
+      mood: z.number().min(-5).max(5),
+      bucket: z.number().min(-5).max(5),
+    }),
   }),
   /**
    * "Shu trekdan to'lqin": urug' trekdan sessiya boshidagi og'irliklar (artist/janr/kayfiyat/xususiyat-bucket).
    * Eski saqlangan sozlamalarda yo'q — standart qiymat bilan to'ldiriladi.
    */
   seed: z
-    .object({ artist: z.number().min(-5).max(5), genre: z.number().min(-5).max(5), mood: z.number().min(-5).max(5), bucket: z.number().min(-5).max(5) })
+    .object({
+      artist: z.number().min(-5).max(5),
+      genre: z.number().min(-5).max(5),
+      mood: z.number().min(-5).max(5),
+      bucket: z.number().min(-5).max(5),
+    })
     .default({ artist: 2, genre: 0.8, mood: 0.6, bucket: 0.6 }),
   /** Yangi signal qo'shilganda eski og'irliklar shu koeffitsient bilan so'nadi (1 — so'nmaydi). */
   weightDecay: z.number().min(0.5).max(1),
@@ -248,15 +344,30 @@ export const oqimConfigSchema = z.object({
   jitter: z.number().min(0).max(2),
   /** Xarakter → nomzod manbalari ulushi va "eshitilgan"ni chiqarish (kun; 0 — chiqarilmaydi). */
   familiarity: z.object(
-    Object.fromEntries(OQIM_FAMILIARITY.map((f) => [f, z.object({ sources: sourceMix, excludeHeardDays: z.number().int().min(0).max(365) })])) as Record<
+    Object.fromEntries(
+      OQIM_FAMILIARITY.map((f) => [
+        f,
+        z.object({ sources: sourceMix, excludeHeardDays: z.number().int().min(0).max(365) }),
+      ]),
+    ) as Record<
       OqimFamiliarity,
       z.ZodObject<{ sources: typeof sourceMix; excludeHeardDays: z.ZodNumber }>
     >,
   ),
   /** Har manbadan olinadigan nomzodlar soni. */
   poolPerSource: z.number().int().min(10).max(500),
-  activities: z.object(Object.fromEntries(OQIM_ACTIVITIES.map((a) => [a, profileSchema])) as Record<OqimActivity, typeof profileSchema>),
-  moods: z.object(Object.fromEntries(OQIM_MOODS.map((m) => [m, profileSchema])) as Record<OqimMood, typeof profileSchema>),
+  activities: z.object(
+    Object.fromEntries(OQIM_ACTIVITIES.map((a) => [a, profileSchema])) as Record<
+      OqimActivity,
+      typeof profileSchema
+    >,
+  ),
+  moods: z.object(
+    Object.fromEntries(OQIM_MOODS.map((m) => [m, profileSchema])) as Record<
+      OqimMood,
+      typeof profileSchema
+    >,
+  ),
   /** Til guruhlari: ISO 639-1 kodlari; instrumental — kod(lar) yoki audio tahlil belgisi. */
   languages: z.object({
     uz: z.array(z.string().min(2).max(8)).min(1).max(10),
@@ -270,8 +381,21 @@ export const oqimConfigSchema = z.object({
 });
 export type OqimConfig = z.infer<typeof oqimConfigSchema>;
 
-const fb = (artist: number, genre: number, mood: number, bucket: number) => ({ artist, genre, mood, bucket });
-const mix = (known: number, top_artists: number, similar: number, neighbours: number, new_releases: number, popular: number, explore: number) => ({
+const fb = (artist: number, genre: number, mood: number, bucket: number) => ({
+  artist,
+  genre,
+  mood,
+  bucket,
+});
+const mix = (
+  known: number,
+  top_artists: number,
+  similar: number,
+  neighbours: number,
+  new_releases: number,
+  popular: number,
+  explore: number,
+) => ({
   known,
   top_artists,
   similar,
@@ -317,8 +441,16 @@ export const OQIM_CONFIG_DEFAULT: OqimConfig = {
   },
   moods: {
     energetic: { tempo: [115, 200], energy: [0.65, 1], moodSlugs: ['sport', 'energik', 'energy'] },
-    happy: { tempo: [95, 160], energy: [0.5, 1], moodSlugs: ['bayram', 'ertalabki', 'quvnoq', 'happy'] },
-    calm: { tempo: [50, 110], energy: [0, 0.45], moodSlugs: ['meditatsiya', 'tungi-sayr', 'sokin', 'chill'] },
+    happy: {
+      tempo: [95, 160],
+      energy: [0.5, 1],
+      moodSlugs: ['bayram', 'ertalabki', 'quvnoq', 'happy'],
+    },
+    calm: {
+      tempo: [50, 110],
+      energy: [0, 0.45],
+      moodSlugs: ['meditatsiya', 'tungi-sayr', 'sokin', 'chill'],
+    },
     sad: { tempo: [50, 105], energy: [0, 0.5], moodSlugs: ['gamgin', 'sad'] },
     romantic: { tempo: [60, 120], energy: [0.15, 0.65], moodSlugs: ['romantik', 'romantic'] },
   },
@@ -337,4 +469,8 @@ export const audioFeaturesConfigSchema = z.object({
   backfillBatch: z.number().int().min(10).max(2000),
 });
 export type AudioFeaturesConfig = z.infer<typeof audioFeaturesConfigSchema>;
-export const AUDIO_FEATURES_CONFIG_DEFAULT: AudioFeaturesConfig = { analyzeSeconds: 90, bpmConfidenceMin: 0.3, backfillBatch: 200 };
+export const AUDIO_FEATURES_CONFIG_DEFAULT: AudioFeaturesConfig = {
+  analyzeSeconds: 90,
+  bpmConfidenceMin: 0.3,
+  backfillBatch: 200,
+};

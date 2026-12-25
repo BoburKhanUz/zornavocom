@@ -2,8 +2,25 @@ import { createCipheriv, randomBytes } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import type { ClientDownloadLicense } from '@zornavo/shared';
-import { createOfflineDownloads, DownloadError, trustedKeyId, type DownloadProgress } from '@/features/offlineDownloads';
-import { adtsToM4a, concatBytes, decryptSegment, demuxTsToAdts, HlsError, parseAttributes, parsePlaylist, pickVariant, resolveUri, rewritePlaylist, segmentIv } from '@/lib/offline/hls';
+import {
+  createOfflineDownloads,
+  DownloadError,
+  trustedKeyId,
+  type DownloadProgress,
+} from '@/features/offlineDownloads';
+import {
+  adtsToM4a,
+  concatBytes,
+  decryptSegment,
+  demuxTsToAdts,
+  HlsError,
+  parseAttributes,
+  parsePlaylist,
+  pickVariant,
+  resolveUri,
+  rewritePlaylist,
+  segmentIv,
+} from '@/lib/offline/hls';
 import { createOfflineStore, type OfflineFs } from '@/lib/offline/store';
 
 /**
@@ -34,7 +51,11 @@ function adtsFrames(b: Uint8Array): number {
 
 describe('HLS playlist', () => {
   it('parses attributes with quoted commas', () => {
-    expect(parseAttributes('METHOD=AES-128,URI="https://a/b?x=1,2",IV=0x01')).toEqual({ METHOD: 'AES-128', URI: 'https://a/b?x=1,2', IV: '0x01' });
+    expect(parseAttributes('METHOD=AES-128,URI="https://a/b?x=1,2",IV=0x01')).toEqual({
+      METHOD: 'AES-128',
+      URI: 'https://a/b?x=1,2',
+      IV: '0x01',
+    });
   });
 
   it('parses the worker media playlist and carries the CDN signature to segments', () => {
@@ -42,14 +63,20 @@ describe('HLS playlist', () => {
     if (p.kind !== 'media') throw new Error('expected media');
     expect(p.endList).toBe(true);
     expect(p.segments).toHaveLength(4);
-    expect(p.segments[0]!.uri).toBe('https://cdn.test/hls/t1/128/seg_00000.tsseg?exp=99&p=%2Fhls%2Ft1%2F128%2F&sig=abc');
-    expect(p.segments[0]!.key).toMatchObject({ method: 'AES-128', uri: `https://api.test/media/keys/${KEY_ID}` });
+    expect(p.segments[0]!.uri).toBe(
+      'https://cdn.test/hls/t1/128/seg_00000.tsseg?exp=99&p=%2Fhls%2Ft1%2F128%2F&sig=abc',
+    );
+    expect(p.segments[0]!.key).toMatchObject({
+      method: 'AES-128',
+      uri: `https://api.test/media/keys/${KEY_ID}`,
+    });
     expect(p.segments.map((s) => s.seq)).toEqual([0, 1, 2, 3]);
     expect(p.segments[1]!.duration).toBeCloseTo(0.998, 3);
   });
 
   it('parses master playlists and picks the best variant under a cap', () => {
-    const text = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=320000,CODECS="mp4a.40.2"\n320/index.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n128/index.m3u8\n';
+    const text =
+      '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=320000,CODECS="mp4a.40.2"\n320/index.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n128/index.m3u8\n';
     const p = parsePlaylist(text, 'https://cdn.test/a/master.m3u8?sig=1');
     if (p.kind !== 'master') throw new Error('expected master');
     expect(pickVariant(p)).toBe('https://cdn.test/a/320/index.m3u8?sig=1');
@@ -60,9 +87,15 @@ describe('HLS playlist', () => {
   it('rejects invalid, byte-range and SAMPLE-AES playlists', () => {
     expect(() => parsePlaylist('not a playlist', BASE)).toThrow(HlsError);
     expect(() => parsePlaylist('#EXTM3U\n#EXT-X-ENDLIST\n', BASE)).toThrow('PLAYLIST_INVALID');
-    expect(() => parsePlaylist('#EXTM3U\n#EXTINF:1,\n#EXT-X-BYTERANGE:100@0\na.ts\n', BASE)).toThrow('BYTERANGE_UNSUPPORTED');
-    expect(() => parsePlaylist('#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="k"\n#EXTINF:1,\na.ts\n', BASE)).toThrow('UNSUPPORTED_ENCRYPTION');
-    expect(() => parsePlaylist('#EXTM3U\n#EXT-X-KEY:METHOD=AES-128\n#EXTINF:1,\na.ts\n', BASE)).toThrow('PLAYLIST_INVALID');
+    expect(() =>
+      parsePlaylist('#EXTM3U\n#EXTINF:1,\n#EXT-X-BYTERANGE:100@0\na.ts\n', BASE),
+    ).toThrow('BYTERANGE_UNSUPPORTED');
+    expect(() =>
+      parsePlaylist('#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="k"\n#EXTINF:1,\na.ts\n', BASE),
+    ).toThrow('UNSUPPORTED_ENCRYPTION');
+    expect(() =>
+      parsePlaylist('#EXTM3U\n#EXT-X-KEY:METHOD=AES-128\n#EXTINF:1,\na.ts\n', BASE),
+    ).toThrow('PLAYLIST_INVALID');
     expect(() => parsePlaylist('#EXTM3U\nseg.ts\n', BASE)).toThrow('PLAYLIST_INVALID');
   });
 
@@ -72,15 +105,27 @@ describe('HLS playlist', () => {
   });
 
   it('derives the IV from the media sequence when none is given', () => {
-    const p = parsePlaylist('#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:258\n#EXT-X-KEY:METHOD=AES-128,URI="https://api.test/k"\n#EXTINF:1,\na.ts\n#EXT-X-ENDLIST\n', BASE);
+    const p = parsePlaylist(
+      '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:258\n#EXT-X-KEY:METHOD=AES-128,URI="https://api.test/k"\n#EXTINF:1,\na.ts\n#EXT-X-ENDLIST\n',
+      BASE,
+    );
     if (p.kind !== 'media') throw new Error('expected media');
-    expect(Buffer.from(segmentIv(p.segments[0]!)).toString('hex')).toBe('00000000000000000000000000000102');
+    expect(Buffer.from(segmentIv(p.segments[0]!)).toString('hex')).toBe(
+      '00000000000000000000000000000102',
+    );
   });
 
   it('rewrites to a local playlist with file:// segments, a local key URI and explicit IVs', () => {
-    const p = parsePlaylist('#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:7\n#EXT-X-KEY:METHOD=AES-128,URI="https://api.test/k"\n#EXTINF:6.0,\na.ts\n#EXTINF:2.5,\nb.ts\n#EXT-X-ENDLIST\n', BASE);
+    const p = parsePlaylist(
+      '#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:7\n#EXT-X-KEY:METHOD=AES-128,URI="https://api.test/k"\n#EXTINF:6.0,\na.ts\n#EXTINF:2.5,\nb.ts\n#EXT-X-ENDLIST\n',
+      BASE,
+    );
     if (p.kind !== 'media') throw new Error('expected media');
-    const out = rewritePlaylist(p, (_s, i) => `file:///data/offline/${T1}/${i}.ts`, 'zornavo-key://k"1');
+    const out = rewritePlaylist(
+      p,
+      (_s, i) => `file:///data/offline/${T1}/${i}.ts`,
+      'zornavo-key://k"1',
+    );
     expect(out).toBe(
       [
         '#EXTM3U',
@@ -101,7 +146,10 @@ describe('HLS playlist', () => {
     // Qayta tahlil qilinadi va IV'lar saqlanadi.
     const again = parsePlaylist(out, 'file:///data/offline/x/index.m3u8');
     if (again.kind !== 'media') throw new Error('expected media');
-    expect(again.segments.map((s) => Buffer.from(segmentIv(s)).toString('hex').slice(-2))).toEqual(['07', '08']);
+    expect(again.segments.map((s) => Buffer.from(segmentIv(s)).toString('hex').slice(-2))).toEqual([
+      '07',
+      '08',
+    ]);
   });
 });
 
@@ -109,7 +157,9 @@ describe('AES-128 segments → AAC', () => {
   it('decrypts the ffmpeg segments and repackages them as a valid ADTS stream', () => {
     const key = fixture('k.key');
     const iv = new Uint8Array(16);
-    const parts = ['seg_00000.tsseg', 'seg_00001.tsseg', 'seg_00002.tsseg', 'seg_00003.tsseg'].map((f) => demuxTsToAdts(decryptSegment(fixture(f), key, iv)));
+    const parts = ['seg_00000.tsseg', 'seg_00001.tsseg', 'seg_00002.tsseg', 'seg_00003.tsseg'].map(
+      (f) => demuxTsToAdts(decryptSegment(fixture(f), key, iv)),
+    );
     const frames = parts.map(adtsFrames);
     // 3 s × 44100 / 1024 ≈ 130 kadr.
     expect(frames.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(125);
@@ -117,9 +167,13 @@ describe('AES-128 segments → AAC', () => {
   });
 
   it('fails with a wrong key and on non-TS data', () => {
-    expect(() => demuxTsToAdts(decryptSegment(fixture('seg_00001.tsseg'), random(16), new Uint8Array(16)))).toThrow();
+    expect(() =>
+      demuxTsToAdts(decryptSegment(fixture('seg_00001.tsseg'), random(16), new Uint8Array(16))),
+    ).toThrow();
     expect(() => demuxTsToAdts(new Uint8Array(188 * 2))).toThrow('TS_INVALID');
-    expect(() => decryptSegment(new Uint8Array(32), new Uint8Array(32), new Uint8Array(16))).toThrow('UNSUPPORTED_ENCRYPTION');
+    expect(() =>
+      decryptSegment(new Uint8Array(32), new Uint8Array(32), new Uint8Array(16)),
+    ).toThrow('UNSUPPORTED_ENCRYPTION');
   });
 
   it('round-trips with an encrypter (PKCS7) and sequence IV', () => {
@@ -135,9 +189,13 @@ describe('AES-128 segments → AAC', () => {
 
 function topBoxes(b: Uint8Array) {
   const out: { type: string; start: number; size: number }[] = [];
-  for (let off = 0; off + 8 <= b.length; ) {
+  for (let off = 0; off + 8 <= b.length;) {
     const size = Buffer.from(b.subarray(off, off + 4)).readUInt32BE(0);
-    out.push({ type: Buffer.from(b.subarray(off + 4, off + 8)).toString('ascii'), start: off, size });
+    out.push({
+      type: Buffer.from(b.subarray(off + 4, off + 8)).toString('ascii'),
+      start: off,
+      size,
+    });
     if (size < 8) throw new Error('bad box');
     off += size;
   }
@@ -147,7 +205,11 @@ function topBoxes(b: Uint8Array) {
 describe('ADTS → M4A', () => {
   const adts = () => {
     const key = fixture('k.key');
-    return concatBytes([0, 1, 2, 3].map((i) => demuxTsToAdts(decryptSegment(fixture(`seg_0000${i}.tsseg`), key, new Uint8Array(16)))));
+    return concatBytes(
+      [0, 1, 2, 3].map((i) =>
+        demuxTsToAdts(decryptSegment(fixture(`seg_0000${i}.tsseg`), key, new Uint8Array(16))),
+      ),
+    );
   };
 
   it('writes ftyp + moov (faststart) + mdat with a consistent sample table', () => {
@@ -169,7 +231,11 @@ describe('ADTS → M4A', () => {
     // AudioSpecificConfig: AAC-LC (2), 44.1 kHz (4), stereo (2) → 0x12 0x10.
     expect(buf.indexOf(Buffer.from([0x05, 0x02, 0x12, 0x10]))).toBeGreaterThan(0);
     // Birinchi kadr ADTS sarlavhasisiz yozilgan.
-    expect(buf.subarray(boxes[2]!.start + 8, boxes[2]!.start + 8 + 16).equals(Buffer.from(a.subarray(7, 23)))).toBe(true);
+    expect(
+      buf
+        .subarray(boxes[2]!.start + 8, boxes[2]!.start + 8 + 16)
+        .equals(Buffer.from(a.subarray(7, 23))),
+    ).toBe(true);
   });
 
   it('rejects broken ADTS', () => {
@@ -181,7 +247,9 @@ describe('ADTS → M4A', () => {
 describe('trusted key URI', () => {
   it('accepts only /media/keys/<licensed uuid>', () => {
     expect(trustedKeyId(`https://api.test/media/keys/${KEY_ID}`, [KEY_ID])).toBe(KEY_ID);
-    expect(trustedKeyId(`https://api.test/v1/media/keys/${KEY_ID.toUpperCase()}`, [KEY_ID])).toBe(KEY_ID);
+    expect(trustedKeyId(`https://api.test/v1/media/keys/${KEY_ID.toUpperCase()}`, [KEY_ID])).toBe(
+      KEY_ID,
+    );
     expect(trustedKeyId(`https://api.test/media/keys/${KEY_ID}`, [])).toBeNull();
     expect(trustedKeyId(`https://api.test/media/keys/${KEY_ID}/x`, [KEY_ID])).toBeNull();
     expect(trustedKeyId(`file:///media/keys/${KEY_ID}`, [KEY_ID])).toBeNull();
@@ -205,7 +273,8 @@ function memoryFs(): OfflineFs & { files: Map<string, Uint8Array> } {
     },
     exists: (p) => files.has(p),
     remove: (p) => void files.delete(p),
-    list: (dir) => [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
+    list: (dir) =>
+      [...files.keys()].filter((k) => k.startsWith(`${dir}/`)).map((k) => k.slice(dir.length + 1)),
     uri: (p) => `file:///cache/${p}`,
   };
 }
@@ -228,11 +297,19 @@ function license(over: Partial<ClientDownloadLicense> = {}): ClientDownloadLicen
   } as ClientDownloadLicense;
 }
 
-function harness(lic: ClientDownloadLicense, opts: { now?: number; keyFails?: boolean; segmentFails?: string } = {}) {
+function harness(
+  lic: ClientDownloadLicense,
+  opts: { now?: number; keyFails?: boolean; segmentFails?: string } = {},
+) {
   const fs = memoryFs();
   const deviceKey = random(32);
   let now = opts.now ?? 1_000;
-  const store = createOfflineStore({ fs, keys: { getKey: async () => deviceKey }, random, now: () => now });
+  const store = createOfflineStore({
+    fs,
+    keys: { getKey: async () => deviceKey },
+    random,
+    now: () => now,
+  });
   const fetched: string[] = [];
   const keyRequests: string[] = [];
   const released: string[] = [];
@@ -242,8 +319,12 @@ function harness(lic: ClientDownloadLicense, opts: { now?: number; keyFails?: bo
     api: {
       request: async () => lic,
       validate: async (ids) => ({
-        valid: ids.filter((i) => !revoked.has(i)).map((id) => ({ id, licenseExpiresAt: new Date(now + 100_000).toISOString() })),
-        revoked: ids.filter((i) => revoked.has(i)).map((id) => ({ id, reason: 'subscription_expired' })),
+        valid: ids
+          .filter((i) => !revoked.has(i))
+          .map((id) => ({ id, licenseExpiresAt: new Date(now + 100_000).toISOString() })),
+        revoked: ids
+          .filter((i) => revoked.has(i))
+          .map((id) => ({ id, reason: 'subscription_expired' })),
       }),
       remove: async (id) => void released.push(id),
     },
@@ -262,7 +343,18 @@ function harness(lic: ClientDownloadLicense, opts: { now?: number; keyFails?: bo
     now: () => now,
     concurrency: 2,
   });
-  return { fs, store, dl, fetched, keyRequests, released, revoked, progress, setNow: (n: number) => (now = n), onProgress: (p: DownloadProgress) => void progress.push(p) };
+  return {
+    fs,
+    store,
+    dl,
+    fetched,
+    keyRequests,
+    released,
+    revoked,
+    progress,
+    setNow: (n: number) => (now = n),
+    onProgress: (p: DownloadProgress) => void progress.push(p),
+  };
 }
 
 describe('offline HLS download state machine', () => {
@@ -272,12 +364,21 @@ describe('offline HLS download state machine', () => {
     expect(entry).toMatchObject({ trackId: T1, licenseId: `lic-${T1}`, licenseExpiresAt: 100_000 });
     expect(h.keyRequests).toEqual([KEY_ID]);
     expect(h.fetched[0]).toBe(BASE);
-    expect(h.fetched.slice(1).sort()).toEqual([0, 1, 2, 3].map((i) => `https://cdn.test/hls/t1/128/seg_0000${i}.tsseg?exp=99&p=%2Fhls%2Ft1%2F128%2F&sig=abc`));
+    expect(h.fetched.slice(1).sort()).toEqual(
+      [0, 1, 2, 3].map(
+        (i) =>
+          `https://cdn.test/hls/t1/128/seg_0000${i}.tsseg?exp=99&p=%2Fhls%2Ft1%2F128%2F&sig=abc`,
+      ),
+    );
     const phases = h.progress.map((p) => p.phase);
     expect(phases[0]).toBe('licensing');
     expect(phases.slice(1, 3)).toEqual(['playlist', 'key']);
     expect(phases.slice(-3)).toEqual(['packaging', 'saving', 'done']);
-    expect(h.progress.filter((p) => p.phase === 'segments').at(-1)).toEqual({ phase: 'segments', done: 4, total: 4 });
+    expect(h.progress.filter((p) => p.phase === 'segments').at(-1)).toEqual({
+      phase: 'segments',
+      done: 4,
+      total: 4,
+    });
     expect(h.released).toEqual([]);
 
     // Diskda: faqat shifrlangan fayl va manifest; kontent kaliti ham, shifrsiz AAC ham yo'q.
@@ -319,7 +420,9 @@ describe('offline HLS download state machine', () => {
 
   it('cleans up and releases the licence when the key or a segment fails', async () => {
     const k = harness(license(), { keyFails: true });
-    await k.dl.download(T1, undefined, k.onProgress).catch((e: unknown) => expect(e).toEqual(new DownloadError('KEY_FAILED')));
+    await k.dl
+      .download(T1, undefined, k.onProgress)
+      .catch((e: unknown) => expect(e).toEqual(new DownloadError('KEY_FAILED')));
     expect(k.progress.at(-1)).toEqual({ phase: 'failed', error: 'KEY_FAILED' });
     expect(k.fs.files.size).toBe(0);
     expect(k.released).toEqual([`lic-${T1}`]);
@@ -349,10 +452,18 @@ describe('offline HLS download state machine', () => {
   });
 
   it('falls back to UNSUPPORTED_FORMAT when no key fetcher is configured (web preview)', async () => {
-    const store = createOfflineStore({ fs: memoryFs(), keys: { getKey: async () => random(32) }, random });
+    const store = createOfflineStore({
+      fs: memoryFs(),
+      keys: { getKey: async () => random(32) },
+      random,
+    });
     const released: string[] = [];
     const dl = createOfflineDownloads({
-      api: { request: async () => license(), validate: async () => ({ valid: [], revoked: [] }), remove: async (id) => void released.push(id) },
+      api: {
+        request: async () => license(),
+        validate: async () => ({ valid: [], revoked: [] }),
+        remove: async (id) => void released.push(id),
+      },
       store,
       fetchBytes: async () => new Uint8Array(),
       now: () => 0,

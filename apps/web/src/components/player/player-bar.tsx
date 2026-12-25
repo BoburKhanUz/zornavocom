@@ -166,11 +166,7 @@ export function MiniPlayer() {
         ) : (
           <div className="size-11" />
         )}
-        <button
-          type="button"
-          onClick={open}
-          className="min-w-0 flex-1 text-left"
-        >
+        <button type="button" onClick={open} className="min-w-0 flex-1 text-left">
           {/* Nom ko'rinadigan matndan boshlanadi (WCAG 2.5.3), amal — ekran o'quvchi uchun qo'shimcha */}
           <span className="block truncate text-sm font-semibold">{track.title}</span>
           <span className="block truncate text-xs text-fg-2">

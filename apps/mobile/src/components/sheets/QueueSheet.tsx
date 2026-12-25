@@ -55,7 +55,14 @@ export function QueueSheet() {
           const qi = index + 1 + i;
           return (
             <View key={item.key} style={styles.row}>
-              <PressableScale style={styles.rowMain} onPress={() => void skipTo(qi)} accessibilityLabel={t('a11y.trackRow', { title: item.title, artist: joinArtists(item.artists) })}>
+              <PressableScale
+                style={styles.rowMain}
+                onPress={() => void skipTo(qi)}
+                accessibilityLabel={t('a11y.trackRow', {
+                  title: item.title,
+                  artist: joinArtists(item.artists),
+                })}
+              >
                 <Cover uri={item.coverUrl} size={44} radius={6} />
                 <View style={styles.meta}>
                   <Text variant="bodyStrong" numberOfLines={1}>
@@ -66,8 +73,21 @@ export function QueueSheet() {
                   </Text>
                 </View>
               </PressableScale>
-              <IconButton icon="chevron-up" label={`${item.title}: ↑`} size={18} color={colors.textSecondary} disabled={i === 0} onPress={() => void moveInQueue(qi, qi - 1)} />
-              <IconButton icon="remove-circle-outline" label={t('trackMenu.removeFromQueue')} size={22} color={colors.textSecondary} onPress={() => void removeFromQueue(qi)} />
+              <IconButton
+                icon="chevron-up"
+                label={`${item.title}: ↑`}
+                size={18}
+                color={colors.textSecondary}
+                disabled={i === 0}
+                onPress={() => void moveInQueue(qi, qi - 1)}
+              />
+              <IconButton
+                icon="remove-circle-outline"
+                label={t('trackMenu.removeFromQueue')}
+                size={22}
+                color={colors.textSecondary}
+                onPress={() => void removeFromQueue(qi)}
+              />
             </View>
           );
         })
@@ -80,7 +100,14 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 12 },
   title: { paddingHorizontal: 20, paddingBottom: 4 },
   section: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 20, paddingRight: 8, minHeight: 60 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingLeft: 20,
+    paddingRight: 8,
+    minHeight: 60,
+  },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   meta: { flex: 1, gap: 2, paddingRight: 8 },
   empty: { paddingHorizontal: 20 },

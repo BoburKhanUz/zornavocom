@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { createPlayingTitleSync } from './playing-title';
 
 describe('createPlayingTitleSync', () => {
-  it('ijro bo\'lmasa sarlavhaga tegmaydi', () => {
+  it("ijro bo'lmasa sarlavhaga tegmaydi", () => {
     const doc = { title: 'Albom — ZoʻrNavo' };
     const sync = createPlayingTitleSync(doc);
     sync(null);
     expect(doc.title).toBe('Albom — ZoʻrNavo');
   });
 
-  it('to\'xtaganda joriy (navigatsiyadan keyingi) sahifa sarlavhasini qaytaradi', () => {
+  it("to'xtaganda joriy (navigatsiyadan keyingi) sahifa sarlavhasini qaytaradi", () => {
     const doc = { title: 'Bosh sahifa' };
     const sync = createPlayingTitleSync(doc);
     sync('Yomgʻir • Rayhon — ZoʻrNavo');

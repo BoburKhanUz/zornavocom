@@ -19,7 +19,9 @@ export default function ShortLinkScreen() {
       .resolveShortLink(code)
       .then((r) => {
         // Serverdagi pleylist mobil ilovada to'plam ekrani orqali ochiladi.
-        const path = validateDeepLink(r.targetType === 'playlist' ? `/collection/${r.targetId}` : r.path);
+        const path = validateDeepLink(
+          r.targetType === 'playlist' ? `/collection/${r.targetId}` : r.path,
+        );
         if (!alive) return;
         if (path && !path.startsWith('/s/')) router.replace(path as never);
         else setFailed(true);
@@ -33,7 +35,12 @@ export default function ShortLinkScreen() {
   return (
     <View style={styles.root}>
       {failed ? (
-        <EmptyState icon="link-outline" title={t('shortLinkInvalid')} actionLabel={t('goHome')} onAction={() => router.replace('/')} />
+        <EmptyState
+          icon="link-outline"
+          title={t('shortLinkInvalid')}
+          actionLabel={t('goHome')}
+          onAction={() => router.replace('/')}
+        />
       ) : (
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />

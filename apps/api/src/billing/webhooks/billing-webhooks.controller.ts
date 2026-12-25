@@ -39,9 +39,21 @@ export class BillingWebhooksController {
     private readonly methods: PaymentMethodsService,
   ) {}
 
-  private async record(provider: BillingProvider, eventType: string, req: FastifyRequest, signatureValid: boolean) {
+  private async record(
+    provider: BillingProvider,
+    eventType: string,
+    req: FastifyRequest,
+    signatureValid: boolean,
+  ) {
     const body = req.body === INVALID_JSON ? null : req.body;
-    return this.events.record({ provider, eventType, raw: rawBodyOf(req) ?? JSON.stringify(body ?? null), payload: body ?? { invalid: true }, ip: clientIp(req), signatureValid });
+    return this.events.record({
+      provider,
+      eventType,
+      raw: rawBodyOf(req) ?? JSON.stringify(body ?? null),
+      payload: body ?? { invalid: true },
+      ip: clientIp(req),
+      signatureValid,
+    });
   }
 
   private ipOk(p: WebhookProvider, req: FastifyRequest): boolean {
@@ -53,13 +65,21 @@ export class BillingWebhooksController {
   @HttpCode(200)
   async paymeRpc(@Req() req: FastifyRequest) {
     const parsed = req.body === INVALID_JSON || req.body === undefined ? null : req.body;
-    const method = parsed && typeof parsed === 'object' && typeof (parsed as { method?: unknown }).method === 'string' ? String((parsed as { method: string }).method) : 'invalid';
+    const method =
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof (parsed as { method?: unknown }).method === 'string'
+        ? String((parsed as { method: string }).method)
+        : 'invalid';
     const ipOk = this.ipOk('payme', req);
     const auth = ipOk && this.payme.authorized(req.headers.authorization);
     const ev = await this.record('payme', `payme.${method}`.slice(0, 64), req, auth);
     if (!ipOk) {
       await this.events.finish(ev.id, { error: 'ip_denied' });
-      return { id: (parsed as { id?: unknown } | null)?.id ?? null, error: new PaymeError(PAYME_ERRORS.INSUFFICIENT_PRIVILEGE).toJSON() };
+      return {
+        id: (parsed as { id?: unknown } | null)?.id ?? null,
+        error: new PaymeError(PAYME_ERRORS.INSUFFICIENT_PRIVILEGE).toJSON(),
+      };
     }
     const out = await this.payme.handle(parsed, auth);
     await this.events.finish(ev.id, { error: out.error ? String(out.error.code) : null });
@@ -82,10 +102,20 @@ export class BillingWebhooksController {
     const p = normalizeClick(req.body);
     const ipOk = this.ipOk('click', req);
     const signOk = ipOk && this.click.verifySign(p, action);
-    const ev = await this.record('click', action === 0 ? 'click.prepare' : 'click.complete', req, signOk);
+    const ev = await this.record(
+      'click',
+      action === 0 ? 'click.prepare' : 'click.complete',
+      req,
+      signOk,
+    );
     if (!ipOk) {
       await this.events.finish(ev.id, { error: 'ip_denied' });
-      return { click_trans_id: p.click_trans_id ?? null, merchant_trans_id: p.merchant_trans_id ?? null, error: -8, error_note: 'Error in request from click' };
+      return {
+        click_trans_id: p.click_trans_id ?? null,
+        merchant_trans_id: p.merchant_trans_id ?? null,
+        error: -8,
+        error_note: 'Error in request from click',
+      };
     }
     const out = action === 0 ? await this.click.prepare(p) : await this.click.complete(p);
     await this.events.finish(ev.id, { error: out.error === 0 ? null : String(out.error) });
@@ -93,17 +123,29 @@ export class BillingWebhooksController {
   }
 
   @Post('uzum/:method')
-  async uzumHook(@Param('method') method: string, @Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  async uzumHook(
+    @Param('method') method: string,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const m = (UZUM_METHODS as readonly string[]).includes(method) ? (method as UzumMethod) : null;
     const body = req.body === INVALID_JSON ? null : (req.body ?? null);
     const ipOk = this.ipOk('uzum', req);
-    const auth = ipOk && this.uzum.authorized(req.headers.authorization) && this.uzum.signatureValid(rawBodyOf(req) ?? '', header(req, 'x-signature'));
+    const auth =
+      ipOk &&
+      this.uzum.authorized(req.headers.authorization) &&
+      this.uzum.signatureValid(rawBodyOf(req) ?? '', header(req, 'x-signature'));
     const ev = await this.record('uzum', `uzum.${m ?? 'unknown'}`, req, auth);
     let out;
     if (!m) out = { status: 404, body: { status: 'FAILED', errorCode: 10003 } };
     else if (!auth) out = this.uzum.authError(body);
     else out = await this.uzum.handle(m, body);
-    await this.events.finish(ev.id, { error: out.status === 200 ? null : String((out.body as { errorCode?: number }).errorCode ?? out.status) });
+    await this.events.finish(ev.id, {
+      error:
+        out.status === 200
+          ? null
+          : String((out.body as { errorCode?: number }).errorCode ?? out.status),
+    });
     void reply.status(out.status);
     return out.body;
   }
@@ -113,7 +155,12 @@ export class BillingWebhooksController {
     const body = req.body === INVALID_JSON ? null : req.body;
     const ipOk = this.ipOk('card', req);
     const sigOk = ipOk && this.octo.signatureValid(body);
-    const ev = await this.record('card', `octo.${String((body as { status?: unknown } | null)?.status ?? 'unknown').slice(0, 40)}`, req, sigOk);
+    const ev = await this.record(
+      'card',
+      `octo.${String((body as { status?: unknown } | null)?.status ?? 'unknown').slice(0, 40)}`,
+      req,
+      sigOk,
+    );
     if (!sigOk) {
       await this.events.finish(ev.id, { error: ipOk ? 'bad_signature' : 'ip_denied' });
       void reply.status(403);
@@ -130,10 +177,19 @@ export class BillingWebhooksController {
    * (faqat Octo'ga server-server yuborilgan, 1 soat). Xom payload'dan karta/token maydonlari tozalanadi.
    */
   @Post('octo/bind/:bindId')
-  async octoBindHook(@Req() req: FastifyRequest, @Param('bindId') bindId: string, @Res({ passthrough: true }) reply: FastifyReply) {
+  async octoBindHook(
+    @Req() req: FastifyRequest,
+    @Param('bindId') bindId: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const body = req.body === INVALID_JSON ? null : req.body;
     const ipOk = this.ipOk('card', req);
-    const ev = await this.record('card', `octo.bind.${String((body as { status?: unknown } | null)?.status ?? 'unknown').slice(0, 30)}`, req, ipOk);
+    const ev = await this.record(
+      'card',
+      `octo.bind.${String((body as { status?: unknown } | null)?.status ?? 'unknown').slice(0, 30)}`,
+      req,
+      ipOk,
+    );
     if (!ipOk) {
       await this.events.finish(ev.id, { error: 'ip_denied' });
       void reply.status(403);

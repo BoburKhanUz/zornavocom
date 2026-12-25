@@ -8,4 +8,4 @@ export const httpUrlSchema = z
   .string()
   .trim()
   .url()
-  .refine((v) => /^https?:\/\//i.test(v), { message: 'http(s) havola bo\'lishi kerak' });
+  .refine((v) => /^https?:\/\//i.test(v), { message: "http(s) havola bo'lishi kerak" });

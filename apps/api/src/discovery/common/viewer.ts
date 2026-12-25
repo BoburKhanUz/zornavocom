@@ -43,7 +43,11 @@ let cachedCidrs: { key: string; list: ReturnType<typeof parseCidrs> } | null = n
  * Mamlakat kodi: `CF-IPCountry` faqat ishonchli proksi (TRUST_PROXY + TRUSTED_PROXY_CIDRS) orqali kelganda —
  * aks holda soxtalashtirilgan sarlavha bilan hudud cheklovini chetlab o'tish mumkin bo'lardi.
  */
-export function countryFromRequest(req: FastifyRequest, trustProxy: boolean, trustedCidrs: readonly string[]): string | null {
+export function countryFromRequest(
+  req: FastifyRequest,
+  trustProxy: boolean,
+  trustedCidrs: readonly string[],
+): string | null {
   if (!trustProxy) return null;
   if (trustedCidrs.length) {
     const key = trustedCidrs.join(',');
@@ -56,7 +60,10 @@ export function countryFromRequest(req: FastifyRequest, trustProxy: boolean, tru
   return /^[A-Z]{2}$/.test(v) && v !== 'XX' && v !== 'T1' ? v : null;
 }
 
-export function platformFromRequest(req: FastifyRequest, queryValue?: string): DevicePlatform | undefined {
+export function platformFromRequest(
+  req: FastifyRequest,
+  queryValue?: string,
+): DevicePlatform | undefined {
   const raw = queryValue ?? req.headers['x-client-platform'];
   const v = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   return (DEVICE_PLATFORMS as readonly string[]).includes(v) ? (v as DevicePlatform) : undefined;

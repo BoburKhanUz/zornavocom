@@ -58,7 +58,10 @@ interface PickOptions {
 
 /** `media_assets.metadata.hlsMaster` (worker `processVideo` yozadi). */
 const hlsMasterOf = (metadata: unknown): string | null => {
-  const m = metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>).hlsMaster : null;
+  const m =
+    metadata && typeof metadata === 'object'
+      ? (metadata as Record<string, unknown>).hlsMaster
+      : null;
   return typeof m === 'string' && m ? m : null;
 };
 
@@ -90,12 +93,17 @@ export class AdsService {
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
-  async next(userId: string, placement: AdClientPlacement, ctx: AdClientCtx): Promise<AdNextResult> {
+  async next(
+    userId: string,
+    placement: AdClientPlacement,
+    ctx: AdClientCtx,
+  ): Promise<AdNextResult> {
     if (await this.entitlements.isPremium(userId)) return { ad: null, reason: 'premium' };
     if (!(await this.settings.get('ads_enabled'))) return { ad: null, reason: 'ads_disabled' };
     if (placement === 'audio_skip') {
       const since = Number((await this.redis.get(adTracksSinceKey(userId))) ?? 0);
-      if (since < (await this.settings.get('ad_frequency_tracks'))) return { ad: null, reason: 'frequency' };
+      if (since < (await this.settings.get('ad_frequency_tracks')))
+        return { ad: null, reason: 'frequency' };
     }
     return this.pick(userId, PLACEMENT_MAP[placement], ctx);
   }
@@ -111,17 +119,36 @@ export class AdsService {
     const every = await this.settings.get('video_ad_every_n_views');
     if (every <= 0) return { ad: null, reason: 'ads_disabled' };
     const key = adVideoPlaysSinceKey(userId);
-    const [[, n]] = (await this.redis.multi().incr(key).expire(key, AD_COUNTER_TTL_SEC).exec()) as [[unknown, number]];
+    const [[, n]] = (await this.redis.multi().incr(key).expire(key, AD_COUNTER_TTL_SEC).exec()) as [
+      [unknown, number],
+    ];
     if (Number(n) < every) return { ad: null, reason: 'frequency' };
     const maxSkip = (await this.settings.get('video_ad_skippable_after_sec')) * 1000;
-    return this.pick(userId, ['video_preroll'], ctx, { format: 'video', hls: true, maxSkippableAfterMs: maxSkip });
+    return this.pick(userId, ['video_preroll'], ctx, {
+      format: 'video',
+      hls: true,
+      maxSkippableAfterMs: maxSkip,
+    });
   }
 
-  private async pick(userId: string, placements: AdPlacement[], ctx: AdClientCtx, opts: PickOptions = {}): Promise<AdNextResult> {
+  private async pick(
+    userId: string,
+    placements: AdPlacement[],
+    ctx: AdClientCtx,
+    opts: PickOptions = {},
+  ): Promise<AdNextResult> {
     const now = new Date();
     const [user, device] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true, city: true, countryCode: true, gender: true, birthDate: true } }),
-      ctx.deviceInstallId ? this.prisma.device.findUnique({ where: { userId_installId: { userId, installId: ctx.deviceInstallId } }, select: { id: true, platform: true } }) : null,
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { locale: true, city: true, countryCode: true, gender: true, birthDate: true },
+      }),
+      ctx.deviceInstallId
+        ? this.prisma.device.findUnique({
+            where: { userId_installId: { userId, installId: ctx.deviceInstallId } },
+            select: { id: true, platform: true },
+          })
+        : null,
     ]);
     if (!user) throw Errors.unauthorized();
     const creatives = await this.prisma.adCreative.findMany({
@@ -135,12 +162,24 @@ export class AdsService {
         campaign: {
           status: 'active',
           deletedAt: null,
-          AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
+          AND: [
+            { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+            { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+          ],
         },
       },
       include: {
         asset: { select: { storageKey: true, metadata: true, durationMs: true } },
-        campaign: { select: { id: true, targeting: true, priority: true, frequencyCap: true, dailyImpressionCap: true, totalImpressionCap: true } },
+        campaign: {
+          select: {
+            id: true,
+            targeting: true,
+            priority: true,
+            frequencyCap: true,
+            dailyImpressionCap: true,
+            totalImpressionCap: true,
+          },
+        },
       },
       take: 200,
     });
@@ -153,7 +192,7 @@ export class AdsService {
       gender: user.gender,
       birthDate: user.birthDate,
     };
-    const eligible: (typeof creatives[number] & { priority: number })[] = [];
+    const eligible: ((typeof creatives)[number] & { priority: number })[] = [];
     for (const c of creatives) {
       if (opts.hls && !hlsMasterOf(c.asset?.metadata)) continue;
       if (!matchesTargeting(c.campaign.targeting, audience, now)) continue;
@@ -164,8 +203,10 @@ export class AdsService {
         adTotalCapKey(c.campaignId),
       );
       if (cap !== null && Number(userN ?? 0) >= cap) continue;
-      if (c.campaign.dailyImpressionCap && Number(dayN ?? 0) >= c.campaign.dailyImpressionCap) continue;
-      if (c.campaign.totalImpressionCap && Number(totalN ?? 0) >= c.campaign.totalImpressionCap) continue;
+      if (c.campaign.dailyImpressionCap && Number(dayN ?? 0) >= c.campaign.dailyImpressionCap)
+        continue;
+      if (c.campaign.totalImpressionCap && Number(totalN ?? 0) >= c.campaign.totalImpressionCap)
+        continue;
       eligible.push({ ...c, priority: c.campaign.priority });
     }
     const chosen = pickWeighted(eligible);
@@ -173,9 +214,13 @@ export class AdsService {
     const servedPlacement = placements.find((p) => chosen.placements.includes(p))!;
     const token = randomBytes(18).toString('base64url');
     const skippableAfterMs =
-      opts.maxSkippableAfterMs !== undefined ? Math.min(chosen.skippableAfterMs ?? opts.maxSkippableAfterMs, opts.maxSkippableAfterMs) : chosen.skippableAfterMs;
+      opts.maxSkippableAfterMs !== undefined
+        ? Math.min(chosen.skippableAfterMs ?? opts.maxSkippableAfterMs, opts.maxSkippableAfterMs)
+        : chosen.skippableAfterMs;
     const master = opts.hls ? hlsMasterOf(chosen.asset?.metadata) : null;
-    const mediaUrl = master ? this.media.signCdnUrl(master, SERVED_TTL_SEC) : publicMediaUrl(this.config.get('CDN_PUBLIC_URL'), chosen.asset?.storageKey);
+    const mediaUrl = master
+      ? this.media.signCdnUrl(master, SERVED_TTL_SEC)
+      : publicMediaUrl(this.config.get('CDN_PUBLIC_URL'), chosen.asset?.storageKey);
     const served: Served = {
       userId,
       impressionId: uuidv7(),
@@ -207,18 +252,32 @@ export class AdsService {
   private async served(userId: string, token: string): Promise<Served> {
     const raw = await this.redis.get(adServedKey(token));
     const s = raw ? (JSON.parse(raw) as Served) : null;
-    if (!s || s.userId !== userId) throw Errors.notFound('Reklama topilmadi yoki muddati o\'tgan', 'AD_TOKEN_INVALID');
+    if (!s || s.userId !== userId)
+      throw Errors.notFound("Reklama topilmadi yoki muddati o'tgan", 'AD_TOKEN_INVALID');
     return s;
   }
 
-  async impression(userId: string, input: { token: string; viewedMs?: number; completed: boolean; skipped: boolean }, ctx: AdClientCtx) {
+  async impression(
+    userId: string,
+    input: { token: string; viewedMs?: number; completed: boolean; skipped: boolean },
+    ctx: AdClientCtx,
+  ) {
     const s = await this.served(userId, input.token);
     const now = new Date();
     // Qiymat — ko'rsatish vaqti: `ad_impressions` (id, occurred_at) kaliti; yakun/skip hodisasi shu qatorni yangilaydi.
-    const first = await this.redis.set(adImpressionDedupeKey(input.token), now.toISOString(), 'EX', AD_COUNTER_TTL_SEC, 'NX');
+    const first = await this.redis.set(
+      adImpressionDedupeKey(input.token),
+      now.toISOString(),
+      'EX',
+      AD_COUNTER_TTL_SEC,
+      'NX',
+    );
     if (!first) return { recorded: false };
     const device = ctx.deviceInstallId
-      ? await this.prisma.device.findUnique({ where: { userId_installId: { userId, installId: ctx.deviceInstallId } }, select: { id: true, platform: true } })
+      ? await this.prisma.device.findUnique({
+          where: { userId_installId: { userId, installId: ctx.deviceInstallId } },
+          select: { id: true, platform: true },
+        })
       : null;
     await this.prisma.adImpression.create({
       data: {
@@ -244,8 +303,10 @@ export class AdsService {
       .incr(adDailyCapKey(s.campaignId, d))
       .expire(adDailyCapKey(s.campaignId, d), 2 * 86_400)
       .incr(adTotalCapKey(s.campaignId));
-    if (AUDIO_PLACEMENTS.includes(s.placement)) m.set(adTracksSinceKey(userId), '0', 'EX', AD_COUNTER_TTL_SEC);
-    if (s.placement === 'video_preroll') m.set(adVideoPlaysSinceKey(userId), '0', 'EX', AD_COUNTER_TTL_SEC);
+    if (AUDIO_PLACEMENTS.includes(s.placement))
+      m.set(adTracksSinceKey(userId), '0', 'EX', AD_COUNTER_TTL_SEC);
+    if (s.placement === 'video_preroll')
+      m.set(adVideoPlaysSinceKey(userId), '0', 'EX', AD_COUNTER_TTL_SEC);
     await m.exec();
     return { recorded: true };
   }
@@ -258,18 +319,29 @@ export class AdsService {
     const s = await this.served(userId, input.token);
     const at = await this.redis.get(adImpressionDedupeKey(input.token));
     const startedAt = at ? new Date(at) : null;
-    if (!startedAt || Number.isNaN(startedAt.getTime())) throw Errors.conflict('AD_NOT_STARTED', 'Reklama hali boshlanmagan');
+    if (!startedAt || Number.isNaN(startedAt.getTime()))
+      throw Errors.conflict('AD_NOT_STARTED', 'Reklama hali boshlanmagan');
     if (input.event === 'skip') {
       const allowed = s.skippableAfterMs ?? null;
       if (allowed === null || Date.now() - startedAt.getTime() + SKIP_TOLERANCE_MS < allowed) {
-        throw Errors.conflict('AD_NOT_SKIPPABLE', 'Reklamani hozircha o\'tkazib yuborib bo\'lmaydi');
+        throw Errors.conflict('AD_NOT_SKIPPABLE', "Reklamani hozircha o'tkazib yuborib bo'lmaydi");
       }
     }
-    const first = await this.redis.set(adEventDedupeKey(input.token), input.event, 'EX', AD_COUNTER_TTL_SEC, 'NX');
+    const first = await this.redis.set(
+      adEventDedupeKey(input.token),
+      input.event,
+      'EX',
+      AD_COUNTER_TTL_SEC,
+      'NX',
+    );
     if (!first) return { recorded: false };
     const r = await this.prisma.adImpression.updateMany({
       where: { id: s.impressionId, occurredAt: startedAt },
-      data: { completed: input.event === 'complete', skipped: input.event === 'skip', ...(input.viewedMs !== undefined ? { viewedMs: input.viewedMs } : {}) },
+      data: {
+        completed: input.event === 'complete',
+        skipped: input.event === 'skip',
+        ...(input.viewedMs !== undefined ? { viewedMs: input.viewedMs } : {}),
+      },
     });
     if (!r.count) {
       await this.redis.del(adEventDedupeKey(input.token));
@@ -280,10 +352,22 @@ export class AdsService {
 
   async click(userId: string, token: string) {
     const s = await this.served(userId, token);
-    const first = await this.redis.set(adClickDedupeKey(token), '1', 'EX', AD_COUNTER_TTL_SEC, 'NX');
+    const first = await this.redis.set(
+      adClickDedupeKey(token),
+      '1',
+      'EX',
+      AD_COUNTER_TTL_SEC,
+      'NX',
+    );
     if (first) {
       await this.prisma.adClick.create({
-        data: { occurredAt: new Date(), impressionId: s.impressionId, creativeId: s.creativeId, campaignId: s.campaignId, userId },
+        data: {
+          occurredAt: new Date(),
+          impressionId: s.impressionId,
+          creativeId: s.creativeId,
+          campaignId: s.campaignId,
+          userId,
+        },
       });
     }
     return { recorded: Boolean(first), clickUrl: s.clickUrl };

@@ -15,14 +15,15 @@ import { AdminFixture, bearer, type Staff } from './admin-helpers';
 import { makeUser, seedCatalog, seedDailyStats, type Catalog } from './discovery-fixtures';
 import { bootApp, flushRedis, injector, resetDb, type Inject } from './utils';
 
-describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin darhol yangilanadi', () => {
+describe("Ro'yxat keshlari: janr/kayfiyat/to'plam/chart takedown'dan keyin darhol yangilanadi", () => {
   let app: NestFastifyApplication;
   let raw: Inject;
   let fx: AdminFixture;
   let cat: Staff;
   let c: Catalog;
   let ipSeq = 0;
-  const http: Inject = (opts) => raw({ remoteAddress: `10.77.${Math.floor(++ipSeq / 250)}.${(ipSeq % 250) + 1}`, ...opts });
+  const http: Inject = (opts) =>
+    raw({ remoteAddress: `10.77.${Math.floor(++ipSeq / 250)}.${(ipSeq % 250) + 1}`, ...opts });
   const jobs: SearchIndexJob[] = [];
 
   before(async () => {
@@ -44,7 +45,9 @@ describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin da
     await app.get(DiscoveryJobsService).run({ type: 'charts.build', period: 'weekly' });
     // Qidiruv navbatiga qo'yilgan vazifalarni yozib boramiz.
     // CatalogInvalidationService ishlatadigan aynan o'sha producer (modullarda alohida instansiyalar bo'lishi mumkin).
-    const producer = (app.get(CatalogInvalidationService) as unknown as { search: SearchIndexProducer }).search;
+    const producer = (
+      app.get(CatalogInvalidationService) as unknown as { search: SearchIndexProducer }
+    ).search;
     const orig = producer.enqueue.bind(producer);
     producer.enqueue = async (job: SearchIndexJob) => {
       jobs.push(job);
@@ -57,14 +60,28 @@ describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin da
   });
 
   const trackIds = (xs: { id: string }[]) => xs.map((x) => x.id);
-  const genre = async (slug: string) => (await http({ method: 'GET', url: `/genres/${slug}` })).json();
-  const mood = async (slug: string) => (await http({ method: 'GET', url: `/moods/${slug}` })).json();
-  const chart = async () => (await http({ method: 'GET', url: '/charts/weekly' })).json().items.map((i: { track?: { id: string } }) => i.track?.id);
+  const genre = async (slug: string) =>
+    (await http({ method: 'GET', url: `/genres/${slug}` })).json();
+  const mood = async (slug: string) =>
+    (await http({ method: 'GET', url: `/moods/${slug}` })).json();
+  const chart = async () =>
+    (await http({ method: 'GET', url: '/charts/weekly' }))
+      .json()
+      .items.map((i: { track?: { id: string } }) => i.track?.id);
   const chartList = async () =>
-    (await http({ method: 'GET', url: '/charts' })).json().charts.find((x: { period: string; country: string | null; genre: unknown }) => x.period === 'weekly' && !x.country && !x.genre).top.map((t: { id: string }) => t.id);
-  const editorialPage = async () => (await http({ method: 'GET', url: `/playlists/${c.editorial}` })).json().items.map((i: { track: { id: string } }) => i.track.id);
+    (await http({ method: 'GET', url: '/charts' }))
+      .json()
+      .charts.find(
+        (x: { period: string; country: string | null; genre: unknown }) =>
+          x.period === 'weekly' && !x.country && !x.genre,
+      )
+      .top.map((t: { id: string }) => t.id);
+  const editorialPage = async () =>
+    (await http({ method: 'GET', url: `/playlists/${c.editorial}` }))
+      .json()
+      .items.map((i: { track: { id: string } }) => i.track.id);
 
-  it('trek takedown: janr, kayfiyat, chart, chartlar ro\'yxati va tahririy pleylist darhol; boshqa janr keshi saqlanadi', async () => {
+  it("trek takedown: janr, kayfiyat, chart, chartlar ro'yxati va tahririy pleylist darhol; boshqa janr keshi saqlanadi", async () => {
     // Keshlarni isitamiz.
     expect(trackIds((await genre('pop')).topTracks)).toContain(c.t1);
     expect(trackIds((await mood('chill')).tracks)).toContain(c.t1);
@@ -73,9 +90,17 @@ describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin da
     expect(await editorialPage()).toContain(c.t1);
     const rapBefore = await genre('rap');
     // Obyekt bo'yicha invalidatsiya isboti: rap janri nomini DB'da chetlab o'zgartiramiz — kesh saqlanib qolishi kerak.
-    await fx.prisma.genre.update({ where: { id: c.genreRap }, data: { nameI18n: { 'uz-Latn': 'Bypass', 'uz-Cyrl': 'Bypass', ru: 'Bypass', en: 'Bypass' } } });
+    await fx.prisma.genre.update({
+      where: { id: c.genreRap },
+      data: { nameI18n: { 'uz-Latn': 'Bypass', 'uz-Cyrl': 'Bypass', ru: 'Bypass', en: 'Bypass' } },
+    });
 
-    const down = await http({ method: 'PATCH', url: `/admin/catalog/tracks/${c.t1}`, headers: bearer(cat.at), payload: { status: 'taken_down', takedownReason: 'policy_violation' } });
+    const down = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/tracks/${c.t1}`,
+      headers: bearer(cat.at),
+      payload: { status: 'taken_down', takedownReason: 'policy_violation' },
+    });
     expect(down.statusCode).toBe(200);
 
     expect(trackIds((await genre('pop')).topTracks)).not.toContain(c.t1);
@@ -87,7 +112,12 @@ describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin da
     expect((await genre('rap')).name).toBe(rapBefore.name);
 
     // Tiklash ham darhol.
-    const back = await http({ method: 'PATCH', url: `/admin/catalog/tracks/${c.t1}`, headers: bearer(cat.at), payload: { status: 'published' } });
+    const back = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/tracks/${c.t1}`,
+      headers: bearer(cat.at),
+      payload: { status: 'published' },
+    });
     expect(back.statusCode).toBe(200);
     expect(trackIds((await genre('pop')).topTracks)).toContain(c.t1);
     expect(trackIds((await mood('chill')).tracks)).toContain(c.t1);
@@ -95,15 +125,25 @@ describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin da
     expect(await editorialPage()).toContain(c.t1);
   });
 
-  it('albom takedown: janr sahifasidagi albom va treklar darhol yo\'qoladi, treklari qidiruv indeksidan o\'chiriladi', async () => {
+  it("albom takedown: janr sahifasidagi albom va treklar darhol yo'qoladi, treklari qidiruv indeksidan o'chiriladi", async () => {
     const g0 = await genre('pop');
     expect(trackIds(g0.newReleases)).toContain(c.albumA);
     expect(await chart()).toContain(c.extra[0]);
-    const albumTracks = (await fx.prisma.releaseTrack.findMany({ where: { albumId: c.albumA }, select: { trackId: true } })).map((r) => r.trackId);
+    const albumTracks = (
+      await fx.prisma.releaseTrack.findMany({
+        where: { albumId: c.albumA },
+        select: { trackId: true },
+      })
+    ).map((r) => r.trackId);
     expect(albumTracks).toEqual(expect.arrayContaining([c.t1, c.extra[0], c.extra[1]]));
     jobs.length = 0;
 
-    const down = await http({ method: 'PATCH', url: `/admin/catalog/albums/${c.albumA}`, headers: bearer(cat.at), payload: { status: 'taken_down', takedownReason: 'policy_violation' } });
+    const down = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/albums/${c.albumA}`,
+      headers: bearer(cat.at),
+      payload: { status: 'taken_down', takedownReason: 'policy_violation' },
+    });
     expect(down.statusCode).toBe(200);
 
     const g1 = await genre('pop');
@@ -112,29 +152,55 @@ describe('Ro\'yxat keshlari: janr/kayfiyat/to\'plam/chart takedown\'dan keyin da
     expect(await chart()).not.toContain(c.extra[0]);
     expect(await editorialPage()).not.toContain(c.t1);
 
-    const deletedTracks = jobs.filter((j) => j.op === 'delete' && j.entity === 'track').flatMap((j) => ('ids' in j ? j.ids : []));
+    const deletedTracks = jobs
+      .filter((j) => j.op === 'delete' && j.entity === 'track')
+      .flatMap((j) => ('ids' in j ? j.ids : []));
     expect(deletedTracks).toEqual(expect.arrayContaining(albumTracks));
-    expect(jobs.some((j) => j.op === 'delete' && j.entity === 'album' && 'ids' in j && j.ids.includes(c.albumA))).toBe(true);
+    expect(
+      jobs.some(
+        (j) => j.op === 'delete' && j.entity === 'album' && 'ids' in j && j.ids.includes(c.albumA),
+      ),
+    ).toBe(true);
 
     // Albom tiklanganda treklari qayta indekslanadi.
     jobs.length = 0;
-    const back = await http({ method: 'PATCH', url: `/admin/catalog/albums/${c.albumA}`, headers: bearer(cat.at), payload: { status: 'published' } });
+    const back = await http({
+      method: 'PATCH',
+      url: `/admin/catalog/albums/${c.albumA}`,
+      headers: bearer(cat.at),
+      payload: { status: 'published' },
+    });
     expect(back.statusCode).toBe(200);
     expect(trackIds((await genre('pop')).newReleases)).toContain(c.albumA);
-    const upserted = jobs.filter((j) => j.op === 'upsert' && j.entity === 'track').flatMap((j) => ('ids' in j ? j.ids : []));
+    const upserted = jobs
+      .filter((j) => j.op === 'upsert' && j.entity === 'track')
+      .flatMap((j) => ('ids' in j ? j.ids : []));
     expect(upserted).toEqual(expect.arrayContaining(albumTracks));
   });
 
-  it('tahririy to\'plam yashirilsa: janr/kayfiyat sahifalari va to\'plamlar ro\'yxati darhol', async () => {
+  it("tahririy to'plam yashirilsa: janr/kayfiyat sahifalari va to'plamlar ro'yxati darhol", async () => {
     const list0 = (await http({ method: 'GET', url: '/collections?genre=pop' })).json();
     expect(list0.items.map((p: { id: string }) => p.id)).toContain(c.editorial);
     expect((await mood('chill')).playlists.map((p: { id: string }) => p.id)).toContain(c.editorial);
     expect((await genre('pop')).playlists.map((p: { id: string }) => p.id)).toContain(c.editorial);
-    await fx.prisma.playlist.update({ where: { id: c.editorial }, data: { editorialStatus: 'draft' } });
+    await fx.prisma.playlist.update({
+      where: { id: c.editorial },
+      data: { editorialStatus: 'draft' },
+    });
     // Tahririy holat o'zgarishi admin modulida `searchIndex(..., reason: 'editorial')` orqali shu ilgakka keladi.
-    await app.get(CatalogInvalidationService).changed({ playlists: [c.editorial] }, { visibility: true, index: 'delete' });
-    expect((await http({ method: 'GET', url: '/collections?genre=pop' })).json().items.map((p: { id: string }) => p.id)).not.toContain(c.editorial);
-    expect((await mood('chill')).playlists.map((p: { id: string }) => p.id)).not.toContain(c.editorial);
-    expect((await genre('pop')).playlists.map((p: { id: string }) => p.id)).not.toContain(c.editorial);
+    await app
+      .get(CatalogInvalidationService)
+      .changed({ playlists: [c.editorial] }, { visibility: true, index: 'delete' });
+    expect(
+      (await http({ method: 'GET', url: '/collections?genre=pop' }))
+        .json()
+        .items.map((p: { id: string }) => p.id),
+    ).not.toContain(c.editorial);
+    expect((await mood('chill')).playlists.map((p: { id: string }) => p.id)).not.toContain(
+      c.editorial,
+    );
+    expect((await genre('pop')).playlists.map((p: { id: string }) => p.id)).not.toContain(
+      c.editorial,
+    );
   });
 });

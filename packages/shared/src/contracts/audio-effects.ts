@@ -20,8 +20,10 @@ export const EQ_PRESET_GAINS = {
 
 export type EqPresetId = keyof typeof EQ_PRESET_GAINS;
 export const EQ_PRESET_LIST = Object.keys(EQ_PRESET_GAINS) as EqPresetId[];
-export const isEqPresetId = (v: unknown): v is EqPresetId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(EQ_PRESET_GAINS, v);
+export const isEqPresetId = (v: unknown): v is EqPresetId =>
+  typeof v === 'string' && Object.prototype.hasOwnProperty.call(EQ_PRESET_GAINS, v);
 
 /** Crossfade davomiyligi oralig'i (s). */
 export const CROSSFADE_LIMIT_SEC = 12;
-export const clampCrossfadeSec = (sec: number) => (Number.isFinite(sec) ? Math.max(0, Math.min(CROSSFADE_LIMIT_SEC, Math.round(sec))) : 0);
+export const clampCrossfadeSec = (sec: number) =>
+  Number.isFinite(sec) ? Math.max(0, Math.min(CROSSFADE_LIMIT_SEC, Math.round(sec))) : 0;

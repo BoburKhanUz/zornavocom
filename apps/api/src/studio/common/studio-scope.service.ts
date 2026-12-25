@@ -16,7 +16,11 @@ export class StudioScopeService {
     private readonly policy: PolicyService,
   ) {}
 
-  async artistId(user: AuthUser, requested: string | undefined, action: ArtistAction): Promise<string> {
+  async artistId(
+    user: AuthUser,
+    requested: string | undefined,
+    action: ArtistAction,
+  ): Promise<string> {
     if (requested) {
       await this.policy.assertArtist(user, requested, action);
       return requested;
@@ -32,7 +36,11 @@ export class StudioScopeService {
     return own[0].artistId;
   }
 
-  async labelId(user: AuthUser, requested: string | undefined, minRole: LabelMemberRole): Promise<string> {
+  async labelId(
+    user: AuthUser,
+    requested: string | undefined,
+    minRole: LabelMemberRole,
+  ): Promise<string> {
     if (requested) {
       await this.policy.assertLabel(user, requested, minRole);
       return requested;

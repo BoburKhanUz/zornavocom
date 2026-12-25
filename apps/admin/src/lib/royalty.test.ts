@@ -8,7 +8,8 @@ describe('royalty UI stages', () => {
     expect(royaltyUiStage('calculated', true)).toBe('awaiting_approval');
   });
   it('maps every DB status to a known stage', () => {
-    for (const s of ROYALTY_PERIOD_STATUSES) expect(ROYALTY_UI_STAGES).toContain(royaltyUiStage(s, false));
+    for (const s of ROYALTY_PERIOD_STATUSES)
+      expect(ROYALTY_UI_STAGES).toContain(royaltyUiStage(s, false));
     expect(royaltyUiStage('calculating', false)).toBe('open');
     expect(royaltyStatusLabel('calculating', false)).toBe('calculating');
     expect(royaltyStatusLabel('closed', false)).toBe('closed');

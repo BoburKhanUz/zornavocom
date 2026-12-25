@@ -16,7 +16,8 @@ const ID_HEADERS = ['x-event-id', 'x-webhook-id'] as const;
 
 type Headers = Record<string, string | string[] | undefined>;
 
-const first = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
+const first = (v: string | string[] | undefined): string | undefined =>
+  (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
 
 /** Unix soniya, millisoniya yoki ISO 8601 → ms. Tanib bo'lmasa `NaN`. */
 export function parseWebhookTimestamp(v: string | number): number {
@@ -29,7 +30,10 @@ export function parseWebhookTimestamp(v: string | number): number {
 }
 
 /** Gateway bergan vaqt tamg'asi (sarlavha ustun, keyin tana). Yo'q bo'lsa `undefined`. */
-export function webhookTimestamp(headers: Headers, body: { timestamp?: string | number | null }): string | number | undefined {
+export function webhookTimestamp(
+  headers: Headers,
+  body: { timestamp?: string | number | null },
+): string | number | undefined {
   for (const h of TS_HEADERS) {
     const v = first(headers[h]);
     if (v) return v;
@@ -38,17 +42,28 @@ export function webhookTimestamp(headers: Headers, body: { timestamp?: string | 
 }
 
 /** `true` — vaqt tamg'asi yo'q yoki oyna ichida. */
-export function timestampWithinWindow(ts: string | number | undefined, now = Date.now(), windowSec = SMS_WEBHOOK_REPLAY_WINDOW_SEC): boolean {
+export function timestampWithinWindow(
+  ts: string | number | undefined,
+  now = Date.now(),
+  windowSec = SMS_WEBHOOK_REPLAY_WINDOW_SEC,
+): boolean {
   if (ts === undefined || ts === '') return true;
   const ms = parseWebhookTimestamp(ts);
   return Number.isFinite(ms) && Math.abs(now - ms) <= windowSec * 1000;
 }
 
 /** Redis kaliti: hodisa ID'si bo'lsa shu, aks holda imzo xeshi. */
-export function webhookSeenKey(provider: string, headers: Headers, body: { event_id?: string | null }, signature: string): string {
+export function webhookSeenKey(
+  provider: string,
+  headers: Headers,
+  body: { event_id?: string | null },
+  signature: string,
+): string {
   let id: string | undefined;
   for (const h of ID_HEADERS) id ??= first(headers[h]);
   id ??= body.event_id ?? undefined;
-  const part = id ? `id:${createHash('sha256').update(id).digest('hex')}` : `sig:${createHash('sha256').update(signature.toLowerCase()).digest('hex')}`;
+  const part = id
+    ? `id:${createHash('sha256').update(id).digest('hex')}`
+    : `sig:${createHash('sha256').update(signature.toLowerCase()).digest('hex')}`;
   return `sms:wh:${provider}:${part}`;
 }

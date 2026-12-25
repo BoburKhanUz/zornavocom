@@ -1,4 +1,9 @@
-import { adsAllowed, isSafeAdClickUrl, type PlayerEntitlements, type ServedAd } from '@zornavo/shared';
+import {
+  adsAllowed,
+  isSafeAdClickUrl,
+  type PlayerEntitlements,
+  type ServedAd,
+} from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { adSkippableAt, type PlayerStore } from '@/player/store';
 import type { QueueItem } from '@/player/types';
@@ -39,7 +44,11 @@ export interface MobileAdDeps {
  * server `GET /ads/next` da o'z hisoblagichini ham tekshiradi; impression doim yuboriladi (hisoblagich nolga).
  */
 export function createMobileAdController(deps: MobileAdDeps): MobileAdController {
-  const store = createStore<MobileAdState>()(() => ({ allowed: false, frequency: null, current: null }));
+  const store = createStore<MobileAdState>()(() => ({
+    allowed: false,
+    frequency: null,
+    current: null,
+  }));
   const now = deps.now ?? Date.now;
   const viewed = new Set<string>();
   let player: PlayerStore | null = null;
@@ -84,9 +93,13 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
   }
 
   /** Joriy trekdan keyin ijro davom etadimi (reklama "treklar orasida" — navbat oxirida qo'yilmaydi). */
-  const hasNext = (s: ReturnType<PlayerStore['getState']>) => s.index >= 0 && (s.index + 1 < s.queue.length || (s.repeat === 'all' && s.queue.length > 1));
+  const hasNext = (s: ReturnType<PlayerStore['getState']>) =>
+    s.index >= 0 && (s.index + 1 < s.queue.length || (s.repeat === 'all' && s.queue.length > 1));
 
-  function onChange(s: ReturnType<PlayerStore['getState']>, prev: ReturnType<PlayerStore['getState']>) {
+  function onChange(
+    s: ReturnType<PlayerStore['getState']>,
+    prev: ReturnType<PlayerStore['getState']>,
+  ) {
     const cur = s.index >= 0 ? s.queue[s.index] : undefined;
     // Navbat reklama bilan tugadi (masalan, reklama qo'yilgach keyingi treklar navbatdan olib tashlandi): reklama
     // tugagan hisoblanadi, pleyer oldingi trekka ijrosiz qaytadi — aks holda "Reklama" paneli abadiy qolib ketardi.
@@ -94,7 +107,12 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
       const idx = s.index;
       if (idx > 0) {
         parking = true;
-        send(player.getState().cue(idx - 1).finally(() => (parking = false)));
+        send(
+          player
+            .getState()
+            .cue(idx - 1)
+            .finally(() => (parking = false)),
+        );
       } else {
         // Navbatda faqat reklama qolgan: navbat tozalanadi (impression — quyidagi "reklama tugadi" tarmog'ida).
         send(player.getState().reset());
@@ -171,7 +189,12 @@ export function createMobileAdController(deps: MobileAdDeps): MobileAdController
       viewed.add(ad.token);
       await deps
         .api()
-        .impression({ token: ad.token, viewedMs: Math.round(viewedMs), completed: true, skipped: false })
+        .impression({
+          token: ad.token,
+          viewedMs: Math.round(viewedMs),
+          completed: true,
+          skipped: false,
+        })
         .catch(() => undefined);
     },
     attach(p) {

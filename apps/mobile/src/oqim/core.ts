@@ -74,12 +74,21 @@ export function isOqimState(p: Pick<OqimPlayerState, 'playSource' | 'contextId'>
 export function createOqim(deps: OqimDeps) {
   let handled: string | null = null;
 
-  async function start(settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+  async function start(
+    settings: OqimSettings,
+  ): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
     useOqim.setState({ starting: true, settings });
     try {
       const batch = await deps.start(settings);
-      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: null, seed: null });
-      if (batch.tracks.length) await deps.player.playQueue(batch.tracks, oqimContextId(batch.sessionId));
+      useOqim.setState({
+        sessionId: batch.sessionId,
+        settings: batch.settings,
+        relaxed: batch.relaxed,
+        seedTrackId: null,
+        seed: null,
+      });
+      if (batch.tracks.length)
+        await deps.player.playQueue(batch.tracks, oqimContextId(batch.sessionId));
       return { count: batch.tracks.length, relaxed: batch.relaxed };
     } finally {
       useOqim.setState({ starting: false });
@@ -90,12 +99,21 @@ export function createOqim(deps: OqimDeps) {
    * "Shu trekdan to'lqin": oqim urug' trek atrofida. Urug' hozir ijroda bo'lsa — to'xtamaydi, undan keyingi navbat
    * oqim bilan almashtiriladi; aks holda urug' + oqim treklari ijro etiladi. Server urug'ni to'plamga qo'shmaydi.
    */
-  async function startFromTrack(seed: TrackSummary, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+  async function startFromTrack(
+    seed: TrackSummary,
+    settings: OqimSettings,
+  ): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
     useOqim.setState({ starting: true, settings });
     try {
       const batch = await deps.start(settings, { type: 'track', id: seed.id });
       const tracks = batch.tracks.filter((t) => t.id !== seed.id);
-      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: seed.id, seed: { type: 'track', id: seed.id, title: seed.title } });
+      useOqim.setState({
+        sessionId: batch.sessionId,
+        settings: batch.settings,
+        relaxed: batch.relaxed,
+        seedTrackId: seed.id,
+        seed: { type: 'track', id: seed.id, title: seed.title },
+      });
       const ctx = oqimContextId(batch.sessionId);
       const p = deps.player.getState();
       if (p.queue[p.index]?.id === seed.id) await deps.player.continueWith(tracks, ctx, seed.title);
@@ -107,13 +125,23 @@ export function createOqim(deps: OqimDeps) {
   }
 
   /** "Artistdan / Albomdan to'lqin": oqim artist yoki albom atrofida (`seedArtistId` / `seedAlbumId`). */
-  async function startFromSeed(seed: WaveSeed & { type: 'artist' | 'album' }, settings: OqimSettings): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
+  async function startFromSeed(
+    seed: WaveSeed & { type: 'artist' | 'album' },
+    settings: OqimSettings,
+  ): Promise<{ count: number; relaxed: OqimFilterGroup[] }> {
     useOqim.setState({ starting: true, settings });
     try {
       const batch = await deps.start(settings, { type: seed.type, id: seed.id });
       const s = batch.seed ?? seed;
-      useOqim.setState({ sessionId: batch.sessionId, settings: batch.settings, relaxed: batch.relaxed, seedTrackId: null, seed: s });
-      if (batch.tracks.length) await deps.player.playQueue(batch.tracks, oqimContextId(batch.sessionId), s.title);
+      useOqim.setState({
+        sessionId: batch.sessionId,
+        settings: batch.settings,
+        relaxed: batch.relaxed,
+        seedTrackId: null,
+        seed: s,
+      });
+      if (batch.tracks.length)
+        await deps.player.playQueue(batch.tracks, oqimContextId(batch.sessionId), s.title);
       return { count: batch.tracks.length, relaxed: batch.relaxed };
     } finally {
       useOqim.setState({ starting: false });
@@ -145,7 +173,11 @@ export function createOqim(deps: OqimDeps) {
   const send = (trackId: string, kind: OqimFeedbackKind, positionSec: number) => {
     const sid = useOqim.getState().sessionId;
     if (!sid) return Promise.resolve(null);
-    return deps.feedback(sid, { trackId, kind, positionMs: Math.max(0, Math.round(positionSec * 1000)) });
+    return deps.feedback(sid, {
+      trackId,
+      kind,
+      positionMs: Math.max(0, Math.round(positionSec * 1000)),
+    });
   };
 
   /**
@@ -160,7 +192,12 @@ export function createOqim(deps: OqimDeps) {
       handled = null;
       return;
     }
-    const kind = state.lastTransition === 'auto' ? 'complete' : state.lastTransition === 'skip' ? 'skip' : null;
+    const kind =
+      state.lastTransition === 'auto'
+        ? 'complete'
+        : state.lastTransition === 'skip'
+          ? 'skip'
+          : null;
     if (kind) void send(a.id, kind, prev.position).catch(() => undefined);
   }
 
@@ -192,7 +229,8 @@ export function createOqim(deps: OqimDeps) {
     }
     await deps.setDislike(trackId, true);
     const s = deps.player.getState();
-    for (let i = s.queue.length - 1; i > s.index; i--) if (s.queue[i]!.id === trackId) await deps.player.removeAt(i);
+    for (let i = s.queue.length - 1; i > s.index; i--)
+      if (s.queue[i]!.id === trackId) await deps.player.removeAt(i);
   }
 
   return { start, startFromTrack, startFromSeed, topUp, observe, rejectCurrent, dislikeTrack };

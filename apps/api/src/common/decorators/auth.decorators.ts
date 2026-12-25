@@ -21,7 +21,8 @@ export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
  * Admin ruxsati(lar) talab qilinadi (hammasi). `staff` roli + 2FA + AdminRole orqali berilgan ruxsat
  * (yoki grantsAll). Admin endpointlari faqat shu dekorator bilan himoyalanadi.
  */
-export const RequirePermission = (...permissions: AdminPermission[]) => SetMetadata(PERMISSIONS_KEY, permissions);
+export const RequirePermission = (...permissions: AdminPermission[]) =>
+  SetMetadata(PERMISSIONS_KEY, permissions);
 
 /** 2FA tasdiqlangan sessiya talab qilinadi. */
 export const RequireMfa = () => SetMetadata(REQUIRE_MFA_KEY, true);
@@ -49,7 +50,9 @@ export const GuestAllowed = () => SetMetadata(GUEST_ALLOWED_KEY, true);
 export const SkipCsrf = () => SetMetadata(SKIP_CSRF_KEY, true);
 
 /** Joriy foydalanuvchi (JWT'dan). Ochiq marshrutda token bo'lmasa `undefined`. */
-export const CurrentUser = createParamDecorator((_data: unknown, ctx: ExecutionContext): AuthUser | undefined => {
-  const req = ctx.switchToHttp().getRequest<{ user?: AuthUser }>();
-  return req.user;
-});
+export const CurrentUser = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): AuthUser | undefined => {
+    const req = ctx.switchToHttp().getRequest<{ user?: AuthUser }>();
+    return req.user;
+  },
+);

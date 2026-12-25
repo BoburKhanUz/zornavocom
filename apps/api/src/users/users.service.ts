@@ -10,7 +10,10 @@ import { applyPrivateSession, asStored, publicPreferences } from '../privacy/pre
 import { SettingsService } from '../settings/settings.service';
 import { WelcomeTrialService } from '../billing/welcome-trial.service';
 
-const ME_INCLUDE = { roles: true, avatar: { select: { storageKey: true } } } satisfies Prisma.UserInclude;
+const ME_INCLUDE = {
+  roles: true,
+  avatar: { select: { storageKey: true } },
+} satisfies Prisma.UserInclude;
 type UserWithRoles = Prisma.UserGetPayload<{ include: typeof ME_INCLUDE }>;
 
 @Injectable()
@@ -24,7 +27,10 @@ export class UsersService {
   ) {}
 
   async findActiveById(id: string): Promise<UserWithRoles> {
-    const user = await this.prisma.user.findFirst({ where: { id, deletedAt: null }, include: ME_INCLUDE });
+    const user = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      include: ME_INCLUDE,
+    });
     if (!user) throw Errors.unauthorized('Foydalanuvchi topilmadi', 'USER_NOT_FOUND');
     return user;
   }
@@ -33,7 +39,9 @@ export class UsersService {
     // Xush kelibsiz Premium sinovi (shartlar bajarilsa — birinchi so'rovda boshlanadi, `premium_until` qo'yiladi).
     await this.welcomeTrial.ensure(id);
     const user = await this.findActiveById(id);
-    const premium = (await this.settings.get('all_free_mode')) || Boolean(user.premiumUntil && user.premiumUntil > new Date());
+    const premium =
+      (await this.settings.get('all_free_mode')) ||
+      Boolean(user.premiumUntil && user.premiumUntil > new Date());
     return { ...this.toMe(user), premium };
   }
 
@@ -44,7 +52,11 @@ export class UsersService {
   async updateMe(id: string, patch: UpdateMe): Promise<UserMe> {
     const { audioQuality, privateSession, showSupporterBadges, ...profile } = patch;
     const data: Prisma.UserUpdateInput = { ...profile };
-    if (audioQuality !== undefined || privateSession !== undefined || showSupporterBadges !== undefined) {
+    if (
+      audioQuality !== undefined ||
+      privateSession !== undefined ||
+      showSupporterBadges !== undefined
+    ) {
       const current = await this.findActiveById(id);
       let prefs = { ...asStored(current.preferences) };
       if (audioQuality !== undefined) prefs.audioQuality = audioQuality;
@@ -52,7 +64,11 @@ export class UsersService {
       if (privateSession !== undefined) {
         const active = publicPreferences(prefs).privateSession;
         if (privateSession !== active || privateSession) {
-          prefs = applyPrivateSession(prefs, privateSession, await this.settings.get('private_session_hours'));
+          prefs = applyPrivateSession(
+            prefs,
+            privateSession,
+            await this.settings.get('private_session_hours'),
+          );
         }
       }
       data.preferences = prefs as Prisma.InputJsonValue;
@@ -72,7 +88,10 @@ export class UsersService {
    */
   async anonymize(userId: string): Promise<void> {
     const now = new Date();
-    const active = await this.prisma.session.findMany({ where: { userId, revokedAt: null }, select: { id: true } });
+    const active = await this.prisma.session.findMany({
+      where: { userId, revokedAt: null },
+      select: { id: true },
+    });
     await this.revocation.markSessionsRevoked(active.map((s) => s.id));
     await this.prisma.$transaction([
       this.prisma.authIdentity.deleteMany({ where: { userId } }),
@@ -81,11 +100,14 @@ export class UsersService {
       this.prisma.pushToken.deleteMany({ where: { userId } }),
       // Eski usernamelar ham darhol bo'shaydi (yo'naltirish o'chirilgan akkauntga olib bormasin).
       this.prisma.usernameHistory.deleteMany({ where: { userId } }),
-      this.prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokeReason: 'user_revoked' } }),
+      this.prisma.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now, revokeReason: 'user_revoked' },
+      }),
       this.prisma.user.update({
         where: { id: userId },
         data: {
-          displayName: 'O\'chirilgan foydalanuvchi',
+          displayName: "O'chirilgan foydalanuvchi",
           username: null,
           usernameSetAt: null,
           phone: null,
@@ -111,18 +133,33 @@ export class UsersService {
 
   /** Akkauntni bloklash: status `blocked` + barcha sessiyalar va access tokenlar darhol bekor. */
   async block(userId: string): Promise<void> {
-    const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true } });
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
+    });
     if (!user) throw Errors.notFound('Foydalanuvchi topilmadi');
     await this.prisma.user.update({ where: { id: userId }, data: { status: 'blocked' } });
     await this.revocation.revokeUser(userId, 'account_blocked');
   }
 
   /** Ban. `full` — kirish taqiqlanadi: sessiyalar va access tokenlar darhol bekor qilinadi. */
-  async ban(userId: string, opts: { scope: BanScope; reason: string; until?: Date | null; createdById: string }): Promise<{ id: string }> {
-    const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true } });
+  async ban(
+    userId: string,
+    opts: { scope: BanScope; reason: string; until?: Date | null; createdById: string },
+  ): Promise<{ id: string }> {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
+    });
     if (!user) throw Errors.notFound('Foydalanuvchi topilmadi');
     const ban = await this.prisma.userBan.create({
-      data: { userId, scope: opts.scope, reason: opts.reason, until: opts.until ?? null, createdById: opts.createdById },
+      data: {
+        userId,
+        scope: opts.scope,
+        reason: opts.reason,
+        until: opts.until ?? null,
+        createdById: opts.createdById,
+      },
       select: { id: true },
     });
     if (opts.scope === 'full') await this.revocation.revokeUser(userId, 'account_blocked');
@@ -136,17 +173,25 @@ export class UsersService {
 
   /** Bloklangan/o'chirilgan foydalanuvchi kira olmaydi. */
   async assertCanLogin(user: Pick<User, 'id' | 'status' | 'deletedAt'>): Promise<void> {
-    if (user.deletedAt || user.status === 'deleted') throw Errors.forbidden('Akkaunt o\'chirilgan', 'ACCOUNT_DELETED');
+    if (user.deletedAt || user.status === 'deleted')
+      throw Errors.forbidden("Akkaunt o'chirilgan", 'ACCOUNT_DELETED');
     if (user.status === 'blocked') throw Errors.forbidden('Akkaunt bloklangan', 'ACCOUNT_BLOCKED');
     const ban = await this.prisma.userBan.findFirst({
-      where: { userId: user.id, scope: 'full', liftedAt: null, OR: [{ until: null }, { until: { gt: new Date() } }] },
+      where: {
+        userId: user.id,
+        scope: 'full',
+        liftedAt: null,
+        OR: [{ until: null }, { until: { gt: new Date() } }],
+      },
       select: { id: true },
     });
     if (ban) throw Errors.forbidden('Akkaunt bloklangan', 'ACCOUNT_BLOCKED');
   }
 
   toMe(user: UserWithRoles): UserMe {
-    const locale = (LOCALES as readonly string[]).includes(user.locale) ? (user.locale as Locale) : 'uz-Latn';
+    const locale = (LOCALES as readonly string[]).includes(user.locale)
+      ? (user.locale as Locale)
+      : 'uz-Latn';
     return {
       id: user.id,
       displayName: user.displayName,

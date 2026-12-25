@@ -47,7 +47,10 @@ const TRACK_PARAMS: Record<string, RegExp> = { comments: /^1$/ };
  * faqat bo'lim nomi registrsiz solishtiriladi. Token/kod formati `@zornavo/shared` bilan bir xil.
  */
 const CASE_SENSITIVE: { re: RegExp; build: (m: RegExpExecArray) => string }[] = [
-  { re: /^\/playlist\/shared\/([A-Za-z0-9_-]{16,128})\/?$/i, build: (m) => `/playlist/shared/${m[1]}` },
+  {
+    re: /^\/playlist\/shared\/([A-Za-z0-9_-]{16,128})\/?$/i,
+    build: (m) => `/playlist/shared/${m[1]}`,
+  },
   { re: /^\/s\/([A-Za-z0-9_-]{4,32})\/?$/i, build: (m) => `/s/${m[1]}` },
 ];
 

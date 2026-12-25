@@ -300,14 +300,8 @@
       "base": "partial-last-chunk",
       "mutation": "flipByte",
       "offset": 69,
-      "okRange": [
-        0,
-        15
-      ],
-      "failRange": [
-        16,
-        31
-      ],
+      "okRange": [0, 15],
+      "failRange": [16, 31],
       "error": "ZDL_AUTH"
     },
     {
@@ -315,14 +309,8 @@
       "base": "partial-last-chunk",
       "mutation": "flipByte",
       "offset": 243,
-      "okRange": [
-        0,
-        95
-      ],
-      "failRange": [
-        96,
-        99
-      ],
+      "okRange": [0, 95],
+      "failRange": [96, 99],
       "error": "ZDL_AUTH"
     },
     {
@@ -330,10 +318,7 @@
       "base": "kb-chunks",
       "mutation": "flipByte",
       "offset": 19,
-      "failRange": [
-        0,
-        0
-      ],
+      "failRange": [0, 0],
       "error": "ZDL_FORMAT"
     },
     {
@@ -341,10 +326,7 @@
       "base": "kb-chunks",
       "mutation": "flipByte",
       "offset": 20,
-      "failRange": [
-        0,
-        0
-      ],
+      "failRange": [0, 0],
       "error": "ZDL_AUTH"
     },
     {
@@ -352,40 +334,28 @@
       "base": "kb-chunks",
       "mutation": "truncate",
       "offset": 1000,
-      "failRange": [
-        0,
-        0
-      ],
+      "failRange": [0, 0],
       "error": "ZDL_FORMAT"
     },
     {
       "name": "other track id (file swap)",
       "base": "hello",
       "mutation": "wrongTrackId",
-      "failRange": [
-        0,
-        4
-      ],
+      "failRange": [0, 4],
       "error": "ZDL_AUTH"
     },
     {
       "name": "other key (other device)",
       "base": "hello",
       "mutation": "wrongKey",
-      "failRange": [
-        0,
-        4
-      ],
+      "failRange": [0, 4],
       "error": "ZDL_AUTH"
     },
     {
       "name": "v1 / foreign file",
       "base": "hello",
       "mutation": "badMagic",
-      "failRange": [
-        0,
-        0
-      ],
+      "failRange": [0, 0],
       "error": "ZDL_FORMAT"
     }
   ],

@@ -41,7 +41,12 @@ const collectionsQuery = z.object({
 });
 
 /** Kesh siyosatlari: katalog ma'lumotlari tez-tez o'zgarmaydi; shaxsiy javoblar faqat brauzerda (private). */
-const policy = (user: AuthUser | undefined, maxAge: number, sMaxAge: number, swr = sMaxAge * 4): HttpCachePolicy => ({
+const policy = (
+  user: AuthUser | undefined,
+  maxAge: number,
+  sMaxAge: number,
+  swr = sMaxAge * 4,
+): HttpCachePolicy => ({
   maxAge,
   sMaxAge,
   staleWhileRevalidate: swr,
@@ -68,35 +73,68 @@ export class DiscoveryController {
   @Get('home')
   @ApiZodQuery(homeQuery)
   @ApiZodResponse(homeFeedSchema)
-  async homeFeed(@ZodQuery(homeQuery) q: z.infer<typeof homeQuery>, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async homeFeed(
+    @ZodQuery(homeQuery) q: z.infer<typeof homeQuery>,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user, q.platform);
     return sendCached(req, reply, await this.home.home(viewer), policy(user, 60, 120));
   }
 
   @Get('genres')
   @ApiZodResponse(z.array(discoveryGenreSchema))
-  async genreList(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async genreList(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
-    return sendCached(req, reply, await this.genres.genres(viewer), { maxAge: 3600, sMaxAge: 3600, staleWhileRevalidate: 86400, personalised: false });
+    return sendCached(req, reply, await this.genres.genres(viewer), {
+      maxAge: 3600,
+      sMaxAge: 3600,
+      staleWhileRevalidate: 86400,
+      personalised: false,
+    });
   }
 
   @Get('genres/:id')
   @ApiZodResponse(genreDetailSchema)
-  async genre(@Param('id', idParam) id: string, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async genre(
+    @Param('id', idParam) id: string,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
     return sendCached(req, reply, await this.genres.genre(id, viewer), policy(user, 120, 300));
   }
 
   @Get('moods')
   @ApiZodResponse(z.array(discoveryMoodSchema))
-  async moodList(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async moodList(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
-    return sendCached(req, reply, await this.genres.moods(viewer), { maxAge: 3600, sMaxAge: 3600, staleWhileRevalidate: 86400, personalised: false });
+    return sendCached(req, reply, await this.genres.moods(viewer), {
+      maxAge: 3600,
+      sMaxAge: 3600,
+      staleWhileRevalidate: 86400,
+      personalised: false,
+    });
   }
 
   @Get('moods/:id')
   @ApiZodResponse(moodDetailSchema)
-  async mood(@Param('id', idParam) id: string, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async mood(
+    @Param('id', idParam) id: string,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
     return sendCached(req, reply, await this.genres.mood(id, viewer), policy(user, 120, 300));
   }
@@ -104,15 +142,33 @@ export class DiscoveryController {
   @Get('collections')
   @ApiZodQuery(collectionsQuery)
   @ApiZodResponse(paginated(collectionSummarySchema))
-  async collectionList(@ZodQuery(collectionsQuery) q: z.infer<typeof collectionsQuery>, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async collectionList(
+    @ZodQuery(collectionsQuery) q: z.infer<typeof collectionsQuery>,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
-    const result = await this.collections.list({ genre: q.genre, mood: q.mood, limit: q.limit, offset: decodeCursor(q.cursor) }, viewer);
-    return sendCached(req, reply, result, { maxAge: 120, sMaxAge: 300, staleWhileRevalidate: 1200, personalised: false });
+    const result = await this.collections.list(
+      { genre: q.genre, mood: q.mood, limit: q.limit, offset: decodeCursor(q.cursor) },
+      viewer,
+    );
+    return sendCached(req, reply, result, {
+      maxAge: 120,
+      sMaxAge: 300,
+      staleWhileRevalidate: 1200,
+      personalised: false,
+    });
   }
 
   @Get('collections/:id')
   @ApiZodResponse(collectionDetailSchema)
-  async collection(@Param('id', idParam) id: string, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async collection(
+    @Param('id', idParam) id: string,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
     return sendCached(req, reply, await this.collections.detail(id, viewer), policy(user, 60, 300));
   }
@@ -128,27 +184,57 @@ export class DiscoveryController {
     @CurrentUser() user?: AuthUser,
   ) {
     const viewer = await this.read.viewer(req, user);
-    return sendCached(req, reply, await this.lyrics.get(id, q.lang, viewer), policy(user, 3600, 86400, 86400));
+    return sendCached(
+      req,
+      reply,
+      await this.lyrics.get(id, q.lang, viewer),
+      policy(user, 3600, 86400, 86400),
+    );
   }
 
   @Get('artists/:id/top-tracks')
   @ApiZodResponse(artistTopTracksSchema)
-  async artistTop(@Param('id', idParam) id: string, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async artistTop(
+    @Param('id', idParam) id: string,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
     return sendCached(req, reply, await this.artists.topTracks(id, viewer), policy(user, 300, 600));
   }
 
   @Get('artists/:id/discography')
   @ApiZodResponse(artistDiscographySchema)
-  async artistDiscography(@Param('id', idParam) id: string, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async artistDiscography(
+    @Param('id', idParam) id: string,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     const viewer = await this.read.viewer(req, user);
-    return sendCached(req, reply, await this.artists.discography(id, viewer), policy(user, 300, 600));
+    return sendCached(
+      req,
+      reply,
+      await this.artists.discography(id, viewer),
+      policy(user, 300, 600),
+    );
   }
 
   @Get('artists/:id/related')
   @ApiZodResponse(relatedArtistsSchema)
-  async artistRelated(@Param('id', idParam) id: string, @Req() req: FastifyRequest, @Res() reply: FastifyReply, @CurrentUser() user?: AuthUser) {
+  async artistRelated(
+    @Param('id', idParam) id: string,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @CurrentUser() user?: AuthUser,
+  ) {
     await this.read.viewer(req, user);
-    return sendCached(req, reply, await this.artists.related(id), { maxAge: 3600, sMaxAge: 3600, staleWhileRevalidate: 86400, personalised: false });
+    return sendCached(req, reply, await this.artists.related(id), {
+      maxAge: 3600,
+      sMaxAge: 3600,
+      staleWhileRevalidate: 86400,
+      personalised: false,
+    });
   }
 }

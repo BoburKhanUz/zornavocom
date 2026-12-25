@@ -45,7 +45,11 @@ export class HealthController {
     assertInternalAccess(req, this.config);
     const { ok, db, redis } = await this.probe();
     void reply.status(ok ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
-    return { status: ok ? 'ok' : 'degraded', checks: { database: db, redis }, uptimeSec: Math.round(process.uptime()) };
+    return {
+      status: ok ? 'ok' : 'degraded',
+      checks: { database: db, redis },
+      uptimeSec: Math.round(process.uptime()),
+    };
   }
 
   /** Jarayon tirikmi (liveness) — tashqi xizmatlarni tekshirmaydi. */
@@ -58,7 +62,10 @@ export class HealthController {
 async function timed(fn: () => Promise<unknown>): Promise<{ ok: boolean; latencyMs: number }> {
   const started = Date.now();
   try {
-    await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
+    await Promise.race([
+      fn(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000)),
+    ]);
     return { ok: true, latencyMs: Date.now() - started };
   } catch {
     return { ok: false, latencyMs: Date.now() - started };

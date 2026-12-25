@@ -1,8 +1,23 @@
-import { collectionPlayIntent, nextRepeatMode, shuffleContextOf, type PlaySource, type TrackSummary } from '@zornavo/shared';
+import {
+  collectionPlayIntent,
+  nextRepeatMode,
+  shuffleContextOf,
+  type PlaySource,
+  type TrackSummary,
+} from '@zornavo/shared';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { joinArtists } from '@/lib/format';
 import type { PreparedUrl } from '@/lib/streamUrls';
-import type { EngineEvent, EngineTrack, PlaybackStatus, PlayerEngine, QueueItem, RemoteAction, RemoteControls, RepeatMode } from './types';
+import type {
+  EngineEvent,
+  EngineTrack,
+  PlaybackStatus,
+  PlayerEngine,
+  QueueItem,
+  RemoteAction,
+  RemoteControls,
+  RepeatMode,
+} from './types';
 
 export interface PlayerState {
   queue: QueueItem[];
@@ -58,7 +73,9 @@ export function adSkippableAt(item: QueueItem | undefined, positionSec: number):
  * Tashqi boshqaruv tugmalari (lock screen, bildirishnoma, Media Session) qaysi amallarga ruxsat beradi.
  * Reklama vaqtida: oldinga/orqaga surish va "oldingi" yo'q; "keyingi" — faqat reklama o'tkazilishi mumkin bo'lganda.
  */
-export function remoteControlsFor(s: Pick<PlayerState, 'queue' | 'index' | 'position'>): RemoteControls {
+export function remoteControlsFor(
+  s: Pick<PlayerState, 'queue' | 'index' | 'position'>,
+): RemoteControls {
   const item = s.index >= 0 ? s.queue[s.index] : undefined;
   if (!item?.ad) return { next: true, previous: true, seek: true };
   return { next: adSkippableAt(item, s.position), previous: false, seek: false };
@@ -66,18 +83,26 @@ export function remoteControlsFor(s: Pick<PlayerState, 'queue' | 'index' | 'posi
 
 /** Server skip ruxsati: `GET /tracks/:id/stream?skip=1` (429 `SKIP_LIMIT_REACHED` — rad). */
 export type SkipDecision =
-  | { ok: true; /** Server ruxsat bilan birga yangi imzolangan havolani ham beradi (qayta so'ralmaydi). */ stream?: PreparedUrl }
+  | {
+      ok: true;
+      /** Server ruxsat bilan birga yangi imzolangan havolani ham beradi (qayta so'ralmaydi). */ stream?: PreparedUrl;
+    }
   | { ok: false; retryAfterSec?: number | null; limit?: number | null };
 
 /** `prepare`/`recover` natijasi: faqat URL (offline) yoki muddat va loudness bilan (CDN oqimi). */
 export type PrepareResult = string | PreparedUrl | null;
-const asPrepared = (r: PrepareResult): PreparedUrl | null => (r === null ? null : typeof r === 'string' ? { url: r } : r);
+const asPrepared = (r: PrepareResult): PreparedUrl | null =>
+  r === null ? null : typeof r === 'string' ? { url: r } : r;
 
 /** Ijro xatosidan keyin qayta imzolab urinish: bir trekda bir marta (shuncha soniya eshitilgandan keyin yana mumkin). */
 export const RECOVER_AGAIN_AFTER_SEC = 30;
 
 export interface PlayerActions {
-  playQueue(tracks: (TrackSummary & { url: string })[], startIndex?: number, opts?: PlayQueueOptions): Promise<void>;
+  playQueue(
+    tracks: (TrackSummary & { url: string })[],
+    startIndex?: number,
+    opts?: PlayQueueOptions,
+  ): Promise<void>;
   togglePlay(): Promise<void>;
   play(): Promise<void>;
   pause(): Promise<void>;
@@ -161,7 +186,10 @@ const HOUR = 3600_000;
 export const PREVIOUS_RESTART_THRESHOLD_SEC = 3;
 
 let keySeq = 0;
-const toItem = (t: TrackSummary & { url: string; gainDb?: number | null }): QueueItem => ({ ...t, key: `${t.id}:${++keySeq}` });
+const toItem = (t: TrackSummary & { url: string; gainDb?: number | null }): QueueItem => ({
+  ...t,
+  key: `${t.id}:${++keySeq}`,
+});
 
 export const toEngineTrack = (t: QueueItem): EngineTrack => ({
   id: t.key,
@@ -214,7 +242,12 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       if (get().playSource === 'oqim') return false;
       if (!get().canSkip()) {
         const oldest = get().skipLog.filter((x) => now() - x < HOUR)[0];
-        set({ skipDenied: { at: now(), retryAfterSec: oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null } });
+        set({
+          skipDenied: {
+            at: now(),
+            retryAfterSec: oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null,
+          },
+        });
         return false;
       }
       recordSkip();
@@ -236,7 +269,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       }
       if (!r || r.url === item.url) return false;
       // Kutish davomida navbat o'zgargan bo'lsa (element boshqa joyga ko'chgan) — kalit bo'yicha topamiz.
-      const at = get().queue[i]?.key === item.key ? i : get().queue.findIndex((q) => q.key === item.key);
+      const at =
+        get().queue[i]?.key === item.key ? i : get().queue.findIndex((q) => q.key === item.key);
       if (at < 0) return false;
       await get().replaceUrl(at, r.url, { expiresAt: r.expiresAt, gainDb: r.gainDb });
       return true;
@@ -248,7 +282,11 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       const item = queue[index];
       const fail = () => set({ status: 'error', error: message });
       if (!deps.recover || !item) return fail();
-      if (lastRecovery?.key === item.key && position - lastRecovery.position < RECOVER_AGAIN_AFTER_SEC) return fail();
+      if (
+        lastRecovery?.key === item.key &&
+        position - lastRecovery.position < RECOVER_AGAIN_AFTER_SEC
+      )
+        return fail();
       lastRecovery = { key: item.key, position };
       set({ status: 'loading', error: null });
       let r: PreparedUrl | null = null;
@@ -262,7 +300,12 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       if (!r) return fail();
       const at = get().index;
       const q = get().queue;
-      const next = { ...q[at]!, url: r.url, urlExpiresAt: r.expiresAt ?? null, ...(r.gainDb !== undefined ? { gainDb: r.gainDb } : {}) };
+      const next = {
+        ...q[at]!,
+        url: r.url,
+        urlExpiresAt: r.expiresAt ?? null,
+        ...(r.gainDb !== undefined ? { gainDb: r.gainDb } : {}),
+      };
       set({ queue: q.map((it, k) => (k === at ? next : it)) });
       // Joriy element — dvigatel uni qayta yuklaydi; so'ng pozitsiya tiklanadi.
       await engine.replace(at, toEngineTrack(next));
@@ -271,7 +314,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
     };
 
     /** `prepare` kutilayotganda navbat yoki joriy trek o'zgargan bo'lsa (yangi albom, boshqa tugma) — eski o'tish bekor. */
-    const moved = (queue: QueueItem[], index: number, target: number) => get().index !== index || get().queue[target]?.key !== queue[target]?.key;
+    const moved = (queue: QueueItem[], index: number, target: number) =>
+      get().index !== index || get().queue[target]?.key !== queue[target]?.key;
 
     const clearSleep = () => {
       if (sleepHandle !== null) clearTimer(sleepHandle);
@@ -289,7 +333,12 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         let originalOrder: string[] | null = null;
         // Bepul tarif: to'plamda trek tanlanmaydi — aralash rejim, tasodifiy trekdan.
         const intent = collectionPlayIntent(
-          { shuffleOnly: deps.shuffleOnly?.() ?? false, context: shuffleContextOf(opts.playSource, opts.contextId), index: start, total: items.length },
+          {
+            shuffleOnly: deps.shuffleOnly?.() ?? false,
+            context: shuffleContextOf(opts.playSource, opts.contextId),
+            index: start,
+            total: items.length,
+          },
           random,
         );
         if (intent.restricted) {
@@ -311,9 +360,32 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         if (deps.prepare) {
           const r = asPrepared(await deps.prepare(items[start]!).catch(() => null));
           if (gen !== playGen) return;
-          if (r) items = items.map((it, i) => (i === start ? { ...it, url: r.url, urlExpiresAt: r.expiresAt ?? null, ...(r.gainDb !== undefined ? { gainDb: r.gainDb } : {}) } : it));
+          if (r)
+            items = items.map((it, i) =>
+              i === start
+                ? {
+                    ...it,
+                    url: r.url,
+                    urlExpiresAt: r.expiresAt ?? null,
+                    ...(r.gainDb !== undefined ? { gainDb: r.gainDb } : {}),
+                  }
+                : it,
+            );
         }
-        set({ queue: items, index: start, originalOrder, shuffle, status: 'loading', position: 0, duration: items[start]!.durationSec, error: null, source: opts.source ?? null, playSource: opts.playSource ?? null, contextId: opts.contextId ?? null, lastTransition: 'jump' });
+        set({
+          queue: items,
+          index: start,
+          originalOrder,
+          shuffle,
+          status: 'loading',
+          position: 0,
+          duration: items[start]!.durationSec,
+          error: null,
+          source: opts.source ?? null,
+          playSource: opts.playSource ?? null,
+          contextId: opts.contextId ?? null,
+          lastTransition: 'jump',
+        });
         await engine.setQueue(items.map(toEngineTrack), start, true);
       },
 
@@ -356,7 +428,13 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         if (opts.userInitiated) {
           if (!get().canSkip()) {
             const oldest = get().skipLog.filter((x) => now() - x < HOUR)[0];
-            set({ skipDenied: { at: now(), retryAfterSec: oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null } });
+            set({
+              skipDenied: {
+                at: now(),
+                retryAfterSec:
+                  oldest !== undefined ? Math.ceil((oldest + HOUR - now()) / 1000) : null,
+              },
+            });
             return false;
           }
           // Server ruxsati trek uchun so'raladi: keyingi element reklama bo'lsa — undan keyingi birinchi trek (reklamaning
@@ -364,24 +442,45 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           let authIndex = target;
           while (authIndex < queue.length && queue[authIndex]!.ad) authIndex++;
           const authItem = queue[authIndex];
-          const decision: SkipDecision = deps.authorizeSkip && authItem ? await deps.authorizeSkip(authItem) : { ok: true };
+          const decision: SkipDecision =
+            deps.authorizeSkip && authItem ? await deps.authorizeSkip(authItem) : { ok: true };
           if (!decision.ok) {
-            set({ skipDenied: { at: now(), retryAfterSec: decision.retryAfterSec ?? null }, ...(decision.limit ? { skipLimit: decision.limit } : {}) });
+            set({
+              skipDenied: { at: now(), retryAfterSec: decision.retryAfterSec ?? null },
+              ...(decision.limit ? { skipLimit: decision.limit } : {}),
+            });
             return false;
           }
           // Kutish davomida navbat o'zgargan bo'lsa (boshqa trek tanlandi) — eskisiga o'tmaymiz.
-          if (get().queue[target]?.key !== queue[target]!.key || get().index !== index) return false;
+          if (get().queue[target]?.key !== queue[target]!.key || get().index !== index)
+            return false;
           recordSkip();
           // Ruxsat javobidagi yangi imzolangan havola (faqat CDN oqimi uchun; offline nusxa almashtirilmaydi).
           const fresh = decision.stream;
-          const t = authItem && get().queue[authIndex]?.key === authItem.key ? get().queue[authIndex]! : undefined;
-          if (fresh && t && !t.ad && (t.url.startsWith('zornavo-stream:') || /^https?:\/\//.test(t.url))) {
-            await get().replaceUrl(authIndex, fresh.url, { expiresAt: fresh.expiresAt, gainDb: fresh.gainDb });
+          const t =
+            authItem && get().queue[authIndex]?.key === authItem.key
+              ? get().queue[authIndex]!
+              : undefined;
+          if (
+            fresh &&
+            t &&
+            !t.ad &&
+            (t.url.startsWith('zornavo-stream:') || /^https?:\/\//.test(t.url))
+          ) {
+            await get().replaceUrl(authIndex, fresh.url, {
+              expiresAt: fresh.expiresAt,
+              gainDb: fresh.gainDb,
+            });
           }
         }
         await ensurePlayable(target);
         if (moved(queue, index, target)) return false;
-        set({ index: target, position: 0, duration: queue[target]!.durationSec, lastTransition: opts.userInitiated ? 'skip' : 'auto' });
+        set({
+          index: target,
+          position: 0,
+          duration: queue[target]!.durationSec,
+          lastTransition: opts.userInitiated ? 'skip' : 'auto',
+        });
         await engine.skipTo(target);
         await engine.play();
         return true;
@@ -398,7 +497,12 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
         const target = index === 0 ? queue.length - 1 : index - 1;
         await ensurePlayable(target);
         if (moved(queue, index, target)) return;
-        set({ index: target, position: 0, duration: queue[target]!.durationSec, lastTransition: 'previous' });
+        set({
+          index: target,
+          position: 0,
+          duration: queue[target]!.durationSec,
+          lastTransition: 'previous',
+        });
         await engine.skipTo(target);
         await engine.play();
       },
@@ -432,7 +536,11 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
 
       async toggleShuffle() {
         const { queue, index, shuffle, originalOrder } = get();
-        if (shuffle && deps.shuffleOnly?.() && shuffleContextOf(get().playSource, get().contextId)) {
+        if (
+          shuffle &&
+          deps.shuffleOnly?.() &&
+          shuffleContextOf(get().playSource, get().contextId)
+        ) {
           deps.onPremiumRequired?.('shuffle');
           return;
         }
@@ -450,7 +558,9 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           set({ originalOrder: queue.map((q) => q.key) });
         } else {
           const byKey = new Map(queue.map((q) => [q.key, q]));
-          const restored = (originalOrder ?? []).map((k) => byKey.get(k)).filter((q): q is QueueItem => Boolean(q));
+          const restored = (originalOrder ?? [])
+            .map((k) => byKey.get(k))
+            .filter((q): q is QueueItem => Boolean(q));
           // Shuffle paytida qo'shilgan treklar oxiriga qo'shiladi.
           const extra = queue.filter((q) => !originalOrder?.includes(q.key));
           next = [...restored, ...extra];
@@ -458,7 +568,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
           set({ originalOrder: null });
         }
         set({ queue: next, index: nextIndex, shuffle: !shuffle });
-        await engine.rebuildAround(next.slice(0, nextIndex).map(toEngineTrack), next.slice(nextIndex + 1).map(toEngineTrack));
+        await engine.rebuildAround(
+          next.slice(0, nextIndex).map(toEngineTrack),
+          next.slice(nextIndex + 1).map(toEngineTrack),
+        );
       },
 
       async cycleRepeat() {
@@ -474,7 +587,10 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
       async addToQueue(track) {
         if (get().index < 0) return get().playQueue([track]);
         const item = toItem(track);
-        set({ queue: [...get().queue, item], originalOrder: get().originalOrder ? [...get().originalOrder!, item.key] : null });
+        set({
+          queue: [...get().queue, item],
+          originalOrder: get().originalOrder ? [...get().originalOrder!, item.key] : null,
+        });
         await engine.add([toEngineTrack(item)]);
       },
 
@@ -562,12 +678,21 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
             set({ status: e.state, ...(e.state === 'error' ? {} : { error: null }) });
             return;
           case 'progress':
-            set({ position: e.position, duration: e.duration || get().duration, buffered: e.buffered });
+            set({
+              position: e.position,
+              duration: e.duration || get().duration,
+              buffered: e.buffered,
+            });
             return;
           case 'trackChanged': {
             const prev = get().index;
             if (e.index === prev || e.index < 0 || e.index >= get().queue.length) return;
-            set({ index: e.index, position: 0, duration: get().queue[e.index]!.durationSec, lastTransition: 'auto' });
+            set({
+              index: e.index,
+              position: 0,
+              duration: get().queue[e.index]!.durationSec,
+              lastTransition: 'auto',
+            });
             // "Trek oxirida to'xtatish" uyqu taymeri.
             if (get().sleepAtTrackEnd && prev >= 0) {
               set({ sleepAtTrackEnd: false });
@@ -587,7 +712,8 @@ export function createPlayerStore(deps: PlayerStoreDeps): PlayerStore {
             // Himoya (ushlovchi ulanmagan bo'lsa ham): reklama vaqtida lock screen/quloqchin "keyingi", "oldingi"
             // va surish reklamani erta tugatmaydi. O'tkazish — faqat reklama boshqaruvchisi orqali (skippableAfterMs).
             const cur = get().index >= 0 ? get().queue[get().index] : undefined;
-            if (cur?.ad && (e.action === 'next' || e.action === 'previous' || e.action === 'seek')) return;
+            if (cur?.ad && (e.action === 'next' || e.action === 'previous' || e.action === 'seek'))
+              return;
             switch (e.action) {
               case 'play':
                 void get().play();

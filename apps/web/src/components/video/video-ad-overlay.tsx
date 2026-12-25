@@ -111,12 +111,18 @@ export function VideoAdOverlay({
           aria-pressed={muted}
           className="pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
         >
-          {muted ? <VolumeX className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
+          {muted ? (
+            <VolumeX className="size-5" aria-hidden />
+          ) : (
+            <Volume2 className="size-5" aria-hidden />
+          )}
         </button>
       </div>
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/80 to-transparent p-3 pb-4 md:p-4 md:pb-5">
         <div className="min-w-0">
-          {ad.title && <p className="truncate text-sm font-semibold text-white md:text-base">{ad.title}</p>}
+          {ad.title && (
+            <p className="truncate text-sm font-semibold text-white md:text-base">{ad.title}</p>
+          )}
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {session.clickUrl && (
               <a
@@ -133,7 +139,10 @@ export function VideoAdOverlay({
                 <ExternalLink className="size-4" aria-hidden />
               </a>
             )}
-            <Link href="/premium" className="text-xs font-semibold text-accent hover:underline md:text-sm">
+            <Link
+              href="/premium"
+              className="text-xs font-semibold text-accent hover:underline md:text-sm"
+            >
               {t('removeVideoAds')}
             </Link>
           </div>
@@ -159,7 +168,10 @@ export function VideoAdOverlay({
         )}
       </div>
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-white/15">
-        <div className="h-full bg-accent transition-[width] duration-300 ease-linear" style={{ width: `${pct}%` }} />
+        <div
+          className="h-full bg-accent transition-[width] duration-300 ease-linear"
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <div aria-live="polite" className="sr-only">
         {started ? t('playingAd') : ''} {skipAnnounce}

@@ -6,7 +6,10 @@ import { SettingsService } from '../settings/settings.service';
 import { ProviderRegistry } from './providers/provider.registry';
 import { paymentView, priceView } from './views';
 
-const paymentInclude = { subscription: { select: { plan: { select: { code: true } } } }, fiscalReceipts: true } as const;
+const paymentInclude = {
+  subscription: { select: { plan: { select: { code: true } } } },
+  fiscalReceipts: true,
+} as const;
 
 @Injectable()
 export class BillingQueryService {
@@ -24,7 +27,13 @@ export class BillingQueryService {
       orderBy: { sortOrder: 'asc' },
       include: {
         prices: {
-          where: { isActive: true, AND: [{ OR: [{ validFrom: null }, { validFrom: { lte: now } }] }, { OR: [{ validTo: null }, { validTo: { gt: now } }] }] },
+          where: {
+            isActive: true,
+            AND: [
+              { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
+              { OR: [{ validTo: null }, { validTo: { gt: now } }] },
+            ],
+          },
           orderBy: [{ period: 'asc' }, { amountMinor: 'asc' }],
         },
       },
@@ -59,8 +68,11 @@ export class BillingQueryService {
   }
 
   async getPayment(userId: string, id: string): Promise<PaymentView> {
-    const p = await this.prisma.payment.findFirst({ where: { id, userId }, include: paymentInclude });
-    if (!p) throw Errors.notFound('To\'lov topilmadi');
+    const p = await this.prisma.payment.findFirst({
+      where: { id, userId },
+      include: paymentInclude,
+    });
+    if (!p) throw Errors.notFound("To'lov topilmadi");
     return paymentView(p);
   }
 }

@@ -23,7 +23,11 @@ export interface EmailTokenPayload {
 export class EmailTokenService {
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
-  async issue(purpose: EmailTokenPurpose, payload: EmailTokenPayload, ttlSec: number): Promise<string> {
+  async issue(
+    purpose: EmailTokenPurpose,
+    payload: EmailTokenPayload,
+    ttlSec: number,
+  ): Promise<string> {
     const token = randomToken(32);
     const hash = sha256Hex(`zv-email:${purpose}:${token}`);
     const lastKey = `etok:last:${purpose}:${payload.userId}`;
@@ -49,7 +53,8 @@ export class EmailTokenService {
     } catch {
       throw Errors.serviceUnavailable('EMAIL_TOKEN_UNAVAILABLE', 'Xizmat vaqtincha mavjud emas');
     }
-    if (!raw) throw Errors.badRequest('INVALID_EMAIL_TOKEN', 'Havola noto\'g\'ri yoki muddati tugagan');
+    if (!raw)
+      throw Errors.badRequest('INVALID_EMAIL_TOKEN', "Havola noto'g'ri yoki muddati tugagan");
     const payload = JSON.parse(raw) as EmailTokenPayload;
     await this.redis.del(`etok:last:${purpose}:${payload.userId}`).catch(() => undefined);
     return payload;

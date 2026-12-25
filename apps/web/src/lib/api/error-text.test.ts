@@ -18,15 +18,25 @@ const render = (locale: 'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en', error: unknown, mes
       NextIntlClientProvider,
       {
         locale,
-        messages: { apiErrors: API_ERROR_MESSAGES[locale], validationCodes: VALIDATION_MESSAGES[locale] },
+        messages: {
+          apiErrors: API_ERROR_MESSAGES[locale],
+          validationCodes: VALIDATION_MESSAGES[locale],
+        },
         timeZone: 'Asia/Tashkent',
-      } as Omit<ComponentProps<typeof NextIntlClientProvider>, 'children'> as ComponentProps<typeof NextIntlClientProvider>,
+      } as Omit<ComponentProps<typeof NextIntlClientProvider>, 'children'> as ComponentProps<
+        typeof NextIntlClientProvider
+      >,
       createElement(Probe, { error, message }),
     ),
   );
 
 describe('API xato matni: VALIDATION_ERROR → validatsiya kodi (4 tilda)', () => {
-  const err = new ApiError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'x', details: [{ path: 'code', message: 'OTP_CODE_INVALID' }] });
+  const err = new ApiError({
+    statusCode: 400,
+    code: 'VALIDATION_ERROR',
+    message: 'x',
+    details: [{ path: 'code', message: 'OTP_CODE_INVALID' }],
+  });
   for (const locale of ['uz-Latn', 'uz-Cyrl', 'ru', 'en'] as const) {
     it(locale, () => {
       const html = render(locale, err, 'PHONE_INVALID');
@@ -36,8 +46,17 @@ describe('API xato matni: VALIDATION_ERROR → validatsiya kodi (4 tilda)', () =
     });
   }
   it("noma'lum detal — umumiy VALIDATION_ERROR matni; kod emas — null", () => {
-    const other = new ApiError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'x', details: [{ path: 'a', message: 'Required' }] });
-    expect(render('en', other, 'Required')).toBe(`<p>${API_ERROR_MESSAGES.en.VALIDATION_ERROR}|null</p>`);
-    expect(render('en', new ApiError({ statusCode: 409, code: 'USERNAME_TAKEN', message: 'x' }))).toContain(API_ERROR_MESSAGES.en.USERNAME_TAKEN);
+    const other = new ApiError({
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'x',
+      details: [{ path: 'a', message: 'Required' }],
+    });
+    expect(render('en', other, 'Required')).toBe(
+      `<p>${API_ERROR_MESSAGES.en.VALIDATION_ERROR}|null</p>`,
+    );
+    expect(
+      render('en', new ApiError({ statusCode: 409, code: 'USERNAME_TAKEN', message: 'x' })),
+    ).toContain(API_ERROR_MESSAGES.en.USERNAME_TAKEN);
   });
 });

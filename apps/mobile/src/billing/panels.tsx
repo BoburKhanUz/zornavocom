@@ -1,4 +1,9 @@
-import type { BillingMe, CheckoutProvider, PaymentMethodView, SubscriptionView } from '@zornavo/shared';
+import type {
+  BillingMe,
+  CheckoutProvider,
+  PaymentMethodView,
+  SubscriptionView,
+} from '@zornavo/shared';
 import { CHECKOUT_PROVIDERS } from '@zornavo/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -48,12 +53,28 @@ function useInvalidate() {
   return () => void qc.invalidateQueries({ queryKey: ['billing'] });
 }
 
-function ProviderPicker({ value, onChange, providers, label }: { value: CheckoutProvider | null; onChange(p: CheckoutProvider): void; providers: readonly CheckoutProvider[]; label: string }) {
+function ProviderPicker({
+  value,
+  onChange,
+  providers,
+  label,
+}: {
+  value: CheckoutProvider | null;
+  onChange(p: CheckoutProvider): void;
+  providers: readonly CheckoutProvider[];
+  label: string;
+}) {
   const { t } = useBillingT();
   return (
     <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {providers.map((p) => (
-        <PressableScale key={p} accessibilityRole="radio" accessibilityState={{ checked: value === p }} onPress={() => onChange(p)} style={[styles.chip, value === p && styles.chipActive]}>
+        <PressableScale
+          key={p}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: value === p }}
+          onPress={() => onChange(p)}
+          style={[styles.chip, value === p && styles.chipActive]}
+        >
           <Text variant="label" numberOfLines={1}>
             {t(`providers.${p}`)}
           </Text>
@@ -72,18 +93,37 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [provider, setProvider] = useState<CheckoutProvider | null>(null);
-  const plans = useQuery({ queryKey: ['billing', 'plans'], queryFn: () => billingApi().plans(), enabled: open });
+  const plans = useQuery({
+    queryKey: ['billing', 'plans'],
+    queryFn: () => billingApi().plans(),
+    enabled: open,
+  });
   const providers = plans.data?.providers ?? [];
-  const effective = provider ?? (providers.includes(sub.provider as CheckoutProvider) ? (sub.provider as CheckoutProvider) : providers[0]) ?? null;
-  const undo = useMutation({ mutationFn: () => billingApi().cancelPendingChange(), onSuccess: invalidate, onError: (e) => toast({ message: errorText(e), tone: 'error' }) });
+  const effective =
+    provider ??
+    (providers.includes(sub.provider as CheckoutProvider)
+      ? (sub.provider as CheckoutProvider)
+      : providers[0]) ??
+    null;
+  const undo = useMutation({
+    mutationFn: () => billingApi().cancelPendingChange(),
+    onSuccess: invalidate,
+    onError: (e) => toast({ message: errorText(e), tone: 'error' }),
+  });
   const change = useMutation({
     mutationFn: () => billingApi().change(selected!, effective!),
     onSuccess: async (r) => {
       if (r.kind === 'redirect') {
-        if (isSafeRedirect(r.redirectUrl)) await openExternal(r.redirectUrl, { paymentId: r.paymentId });
+        if (isSafeRedirect(r.redirectUrl))
+          await openExternal(r.redirectUrl, { paymentId: r.paymentId });
         return;
       }
-      toast({ message: r.kind === 'scheduled' ? t('account.changeScheduled', { date: formatDate(r.effectiveAt) }) : t('account.changeApplied') });
+      toast({
+        message:
+          r.kind === 'scheduled'
+            ? t('account.changeScheduled', { date: formatDate(r.effectiveAt) })
+            : t('account.changeApplied'),
+      });
       setOpen(false);
       setSelected(null);
       invalidate();
@@ -96,19 +136,38 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
       {sub.pendingChange ? (
         <View style={styles.row}>
           <Text variant="body" color={colors.accent} style={styles.flex}>
-            {t('account.pendingChange', { date: formatDate(sub.pendingChange.effectiveAt), plan: t(`plans.${sub.pendingChange.planCode}`) })}
+            {t('account.pendingChange', {
+              date: formatDate(sub.pendingChange.effectiveAt),
+              plan: t(`plans.${sub.pendingChange.planCode}`),
+            })}
           </Text>
-          <Button size="sm" kind="ghost" title={t('account.undoChange')} onPress={() => undo.mutate()} loading={undo.isPending} />
+          <Button
+            size="sm"
+            kind="ghost"
+            title={t('account.undoChange')}
+            onPress={() => undo.mutate()}
+            loading={undo.isPending}
+          />
         </View>
       ) : null}
       {!open ? (
-        <Button kind="secondary" icon="swap-horizontal-outline" title={t('account.changePlan')} onPress={() => setOpen(true)} testID="change-plan" />
+        <Button
+          kind="secondary"
+          icon="swap-horizontal-outline"
+          title={t('account.changePlan')}
+          onPress={() => setOpen(true)}
+          testID="change-plan"
+        />
       ) : (
         <>
           <Text variant="subheading">{t('account.changePlanTitle')}</Text>
           <Text variant="caption">{t('account.changePlanText')}</Text>
           {plans.isPending ? <Text variant="body">{t('common.loading')}</Text> : null}
-          <View accessibilityRole="radiogroup" accessibilityLabel={t('account.changePlanTitle')} style={styles.options}>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('account.changePlanTitle')}
+            style={styles.options}
+          >
             {(plans.data?.plans ?? []).flatMap((plan) =>
               plan.prices.map((price) => {
                 const current = price.id === sub.price?.id;
@@ -124,7 +183,8 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
                   >
                     <View style={styles.flex}>
                       <Text variant="bodyStrong">
-                        {t(`plans.${plan.code}`)} · {price.period === 'year' ? t('paywall.yearly') : t('paywall.monthly')}
+                        {t(`plans.${plan.code}`)} ·{' '}
+                        {price.period === 'year' ? t('paywall.yearly') : t('paywall.monthly')}
                       </Text>
                       <Text variant="caption">
                         {t('paywall.members', { count: plan.maxMembers })}
@@ -140,8 +200,20 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
               }),
             )}
           </View>
-          {providers.length ? <ProviderPicker value={effective} onChange={setProvider} providers={providers} label={t('paywall.payWith')} /> : null}
-          <Button title={t('account.changePlanSubmit')} onPress={() => change.mutate()} loading={change.isPending} disabled={!selected || !effective} />
+          {providers.length ? (
+            <ProviderPicker
+              value={effective}
+              onChange={setProvider}
+              providers={providers}
+              label={t('paywall.payWith')}
+            />
+          ) : null}
+          <Button
+            title={t('account.changePlanSubmit')}
+            onPress={() => change.mutate()}
+            loading={change.isPending}
+            disabled={!selected || !effective}
+          />
           <Button kind="ghost" title={t('common.close')} onPress={() => setOpen(false)} />
         </>
       )}
@@ -161,20 +233,34 @@ export function RenewPanel() {
   const renew = useMutation({
     mutationFn: () => billingApi().renew(effective!),
     onSuccess: async (r) => {
-      if (r.kind === 'redirect' && isSafeRedirect(r.redirectUrl)) await openExternal(r.redirectUrl, { paymentId: r.paymentId });
+      if (r.kind === 'redirect' && isSafeRedirect(r.redirectUrl))
+        await openExternal(r.redirectUrl, { paymentId: r.paymentId });
     },
     onError: (e) => toast({ message: errorText(e), tone: 'error' }),
   });
   return (
     <Panel>
       <Text variant="label">{t('account.renewWith')}</Text>
-      <ProviderPicker value={effective} onChange={setProvider} providers={providers} label={t('account.renewWith')} />
-      <Button title={t('account.renewNow')} onPress={() => renew.mutate()} loading={renew.isPending} disabled={!effective} />
+      <ProviderPicker
+        value={effective}
+        onChange={setProvider}
+        providers={providers}
+        label={t('account.renewWith')}
+      />
+      <Button
+        title={t('account.renewNow')}
+        onPress={() => renew.mutate()}
+        loading={renew.isPending}
+        disabled={!effective}
+      />
     </Panel>
   );
 }
 
-const providerLabel = (t: (k: string) => string, c: PaymentMethodView) => ((CHECKOUT_PROVIDERS as readonly string[]).includes(c.provider) ? t(`providers.${c.provider}`) : c.provider);
+const providerLabel = (t: (k: string) => string, c: PaymentMethodView) =>
+  (CHECKOUT_PROVIDERS as readonly string[]).includes(c.provider)
+    ? t(`providers.${c.provider}`)
+    : c.provider;
 
 /** Saqlangan kartalar: asosiy qilish, o'chirish, yangi karta (Octo hosted sahifasi, PAN ilovaga kirmaydi). */
 export function PaymentMethodsPanel({ me }: { me: BillingMe }) {
@@ -183,12 +269,21 @@ export function PaymentMethodsPanel({ me }: { me: BillingMe }) {
   const invalidate = useInvalidate();
   const openExternal = useReturnOnForeground();
   const onError = (e: unknown) => toast({ message: errorText(e), tone: 'error' });
-  const makeDefault = useMutation({ mutationFn: (id: string) => billingApi().setDefaultCard(id), onSuccess: invalidate, onError });
-  const remove = useMutation({ mutationFn: (id: string) => billingApi().removeCard(id), onSuccess: invalidate, onError });
+  const makeDefault = useMutation({
+    mutationFn: (id: string) => billingApi().setDefaultCard(id),
+    onSuccess: invalidate,
+    onError,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => billingApi().removeCard(id),
+    onSuccess: invalidate,
+    onError,
+  });
   const add = useMutation({
     mutationFn: () => billingApi().startCardBind(me.paymentMethods.length === 0),
     onSuccess: async (r) => {
-      if (env.useMocks) return router.push({ pathname: '/premium/return', params: { bind: r.bindId } });
+      if (env.useMocks)
+        return router.push({ pathname: '/premium/return', params: { bind: r.bindId } });
       if (isSafeRedirect(r.redirectUrl)) await openExternal(r.redirectUrl, { bind: r.bindId });
     },
     onError,
@@ -206,19 +301,44 @@ export function PaymentMethodsPanel({ me }: { me: BillingMe }) {
             </Text>
             <Text variant="caption">
               {providerLabel(t, c)}
-              {c.expMonth && c.expYear ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}` : ''}
+              {c.expMonth && c.expYear
+                ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}`
+                : ''}
             </Text>
           </View>
-          {c.isDefault ? <Pill label={t('account.cardDefault')} tone="gold" /> : <Button size="sm" kind="ghost" title={t('account.makeDefault')} onPress={() => makeDefault.mutate(c.id)} />}
+          {c.isDefault ? (
+            <Pill label={t('account.cardDefault')} tone="gold" />
+          ) : (
+            <Button
+              size="sm"
+              kind="ghost"
+              title={t('account.makeDefault')}
+              onPress={() => makeDefault.mutate(c.id)}
+            />
+          )}
           <Button
             size="sm"
             kind="ghost"
             title={t('account.removeCard')}
-            onPress={() => confirmAction(t('account.removeCardConfirm'), () => remove.mutate(c.id), t('account.removeCard'), t('common.close'))}
+            onPress={() =>
+              confirmAction(
+                t('account.removeCardConfirm'),
+                () => remove.mutate(c.id),
+                t('account.removeCard'),
+                t('common.close'),
+              )
+            }
           />
         </View>
       ))}
-      <Button kind="secondary" icon="add" title={t('account.addCard')} onPress={() => add.mutate()} loading={add.isPending} testID="add-card" />
+      <Button
+        kind="secondary"
+        icon="add"
+        title={t('account.addCard')}
+        onPress={() => add.mutate()}
+        loading={add.isPending}
+        testID="add-card"
+      />
       <Text variant="caption" style={styles.muted}>
         {t('account.addCardNote')}
       </Text>
@@ -240,25 +360,53 @@ export function PaymentHistoryPanel({ enabled }: { enabled: boolean }) {
   return (
     <Panel>
       <Text variant="subheading">{t('account.history')}</Text>
-      {items.length === 0 && !q.isPending ? <Text variant="body">{t('account.noPayments')}</Text> : null}
+      {items.length === 0 && !q.isPending ? (
+        <Text variant="body">{t('account.noPayments')}</Text>
+      ) : null}
       {items.map((p) => (
         <View key={p.id} style={styles.row}>
           <View style={styles.flex}>
-            <Text variant="bodyStrong">{t('common.sum', { amount: formatMoney(p.amountMinor, locale) })}</Text>
+            <Text variant="bodyStrong">
+              {t('common.sum', { amount: formatMoney(p.amountMinor, locale) })}
+            </Text>
             <Text variant="caption">
               {formatDate(p.paidAt ?? p.createdAt)}
-              {(CHECKOUT_PROVIDERS as readonly string[]).includes(p.provider) ? ` · ${t(`providers.${p.provider}`)}` : ''}
+              {(CHECKOUT_PROVIDERS as readonly string[]).includes(p.provider)
+                ? ` · ${t(`providers.${p.provider}`)}`
+                : ''}
             </Text>
           </View>
-          <Pill label={t(`account.paymentStatus.${p.status}`)} tone={p.status === 'succeeded' ? 'green' : p.status === 'failed' || p.status === 'canceled' ? 'red' : 'muted'} />
+          <Pill
+            label={t(`account.paymentStatus.${p.status}`)}
+            tone={
+              p.status === 'succeeded'
+                ? 'green'
+                : p.status === 'failed' || p.status === 'canceled'
+                  ? 'red'
+                  : 'muted'
+            }
+          />
           {p.receiptUrl && /^https:\/\//.test(p.receiptUrl) ? (
-            <PressableScale accessibilityRole="link" accessibilityLabel={t('account.receiptOpen')} onPress={() => void Linking.openURL(p.receiptUrl!)} style={styles.receipt}>
+            <PressableScale
+              accessibilityRole="link"
+              accessibilityLabel={t('account.receiptOpen')}
+              onPress={() => void Linking.openURL(p.receiptUrl!)}
+              style={styles.receipt}
+            >
               <Icon name="receipt-outline" size={20} color={colors.textSecondary} />
             </PressableScale>
           ) : null}
         </View>
       ))}
-      {q.hasNextPage ? <Button size="sm" kind="ghost" title={t('account.loadMore')} onPress={() => void q.fetchNextPage()} loading={q.isFetchingNextPage} /> : null}
+      {q.hasNextPage ? (
+        <Button
+          size="sm"
+          kind="ghost"
+          title={t('account.loadMore')}
+          onPress={() => void q.fetchNextPage()}
+          loading={q.isFetchingNextPage}
+        />
+      ) : null}
     </Panel>
   );
 }
@@ -268,10 +416,29 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   muted: { color: colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  chip: {
+    minHeight: 44,
+    flexGrow: 1,
+    flexBasis: '45%',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
   chipActive: { borderColor: colors.accent, backgroundColor: '#facc1514' },
   options: { gap: 8 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 56,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 12,
+  },
   disabled: { opacity: 0.5 },
   receipt: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

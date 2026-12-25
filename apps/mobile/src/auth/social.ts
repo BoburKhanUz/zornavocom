@@ -60,7 +60,12 @@ export const GOOGLE_UNSET_CLIENT_ID = 'unset';
  * qiymatlar: bo'sh ID o'rniga placeholder (aks holda web'da "webClientId must be defined" bilan yiqiladi).
  */
 export function googleSignInConfig(platform: string, ids: GoogleClientIds) {
-  const current = platform === 'ios' ? ids.googleIosClientId : platform === 'android' ? ids.googleAndroidClientId : ids.googleWebClientId;
+  const current =
+    platform === 'ios'
+      ? ids.googleIosClientId
+      : platform === 'android'
+        ? ids.googleAndroidClientId
+        : ids.googleWebClientId;
   return {
     configured: Boolean(current.trim()),
     hookConfig: {

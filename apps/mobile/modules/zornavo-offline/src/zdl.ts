@@ -49,18 +49,27 @@ export interface ZdlHeader {
   raw: Uint8Array;
 }
 
-const u32be = (n: number) => new Uint8Array([(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]);
-const readU32 = (b: Uint8Array, o: number) => ((b[o]! << 24) >>> 0) + (b[o + 1]! << 16) + (b[o + 2]! << 8) + b[o + 3]!;
+const u32be = (n: number) =>
+  new Uint8Array([(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]);
+const readU32 = (b: Uint8Array, o: number) =>
+  ((b[o]! << 24) >>> 0) + (b[o + 1]! << 16) + (b[o + 2]! << 8) + b[o + 3]!;
 
-export const chunkCount = (plainLength: number, chunkSize: number) => Math.ceil(plainLength / chunkSize);
-export const encryptedLength = (plainLength: number, chunkSize: number) => ZDL2_HEADER_LEN + plainLength + ZDL2_TAG_LEN * chunkCount(plainLength, chunkSize);
+export const chunkCount = (plainLength: number, chunkSize: number) =>
+  Math.ceil(plainLength / chunkSize);
+export const encryptedLength = (plainLength: number, chunkSize: number) =>
+  ZDL2_HEADER_LEN + plainLength + ZDL2_TAG_LEN * chunkCount(plainLength, chunkSize);
 
 export function isZdl2(blob: Uint8Array): boolean {
   return blob.length >= 4 && ZDL2_MAGIC.every((b, i) => blob[i] === b);
 }
 
-export function buildHeader(chunkSize: number, plainLength: number, noncePrefix: Uint8Array): Uint8Array {
-  if (!Number.isInteger(chunkSize) || chunkSize < ZDL2_MIN_CHUNK || chunkSize > ZDL2_MAX_CHUNK) throw new ZdlError('ZDL_FORMAT');
+export function buildHeader(
+  chunkSize: number,
+  plainLength: number,
+  noncePrefix: Uint8Array,
+): Uint8Array {
+  if (!Number.isInteger(chunkSize) || chunkSize < ZDL2_MIN_CHUNK || chunkSize > ZDL2_MAX_CHUNK)
+    throw new ZdlError('ZDL_FORMAT');
   if (!Number.isSafeInteger(plainLength) || plainLength < 0) throw new ZdlError('ZDL_FORMAT');
   if (noncePrefix.length !== 8) throw new ZdlError('ZDL_FORMAT');
   const h = new Uint8Array(ZDL2_HEADER_LEN);
@@ -74,14 +83,21 @@ export function buildHeader(chunkSize: number, plainLength: number, noncePrefix:
 }
 
 export function parseHeader(blob: Uint8Array): ZdlHeader {
-  if (blob.length < ZDL2_HEADER_LEN || !isZdl2(blob) || blob[4] !== ZDL2_VERSION) throw new ZdlError('ZDL_FORMAT');
+  if (blob.length < ZDL2_HEADER_LEN || !isZdl2(blob) || blob[4] !== ZDL2_VERSION)
+    throw new ZdlError('ZDL_FORMAT');
   const raw = blob.slice(0, ZDL2_HEADER_LEN);
-  if (raw[5] || raw[6] || raw[7] || raw[28] || raw[29] || raw[30] || raw[31]) throw new ZdlError('ZDL_FORMAT');
+  if (raw[5] || raw[6] || raw[7] || raw[28] || raw[29] || raw[30] || raw[31])
+    throw new ZdlError('ZDL_FORMAT');
   const chunkSize = readU32(raw, 8);
   const hi = readU32(raw, 12);
   const lo = readU32(raw, 16);
   const plainLength = hi * 2 ** 32 + lo;
-  if (chunkSize < ZDL2_MIN_CHUNK || chunkSize > ZDL2_MAX_CHUNK || !Number.isSafeInteger(plainLength)) throw new ZdlError('ZDL_FORMAT');
+  if (
+    chunkSize < ZDL2_MIN_CHUNK ||
+    chunkSize > ZDL2_MAX_CHUNK ||
+    !Number.isSafeInteger(plainLength)
+  )
+    throw new ZdlError('ZDL_FORMAT');
   return { chunkSize, plainLength, noncePrefix: raw.slice(20, 28), raw };
 }
 
@@ -103,7 +119,13 @@ export function chunkAad(trackId: string, header: Uint8Array, index: number): Ui
 }
 
 /** Ochiq matnni ZDL2 ga shifrlaydi. `noncePrefix` — 8 tasodifiy bayt (har fayl uchun yangi). */
-export function encryptZdl2(key: Uint8Array, plaintext: Uint8Array, trackId: string, noncePrefix: Uint8Array, chunkSize = ZDL2_DEFAULT_CHUNK): Uint8Array {
+export function encryptZdl2(
+  key: Uint8Array,
+  plaintext: Uint8Array,
+  trackId: string,
+  noncePrefix: Uint8Array,
+  chunkSize = ZDL2_DEFAULT_CHUNK,
+): Uint8Array {
   if (key.length !== 32) throw new ZdlError('ZDL_FORMAT');
   const header = buildHeader(chunkSize, plaintext.length, noncePrefix);
   const n = chunkCount(plaintext.length, chunkSize);
@@ -118,7 +140,13 @@ export function encryptZdl2(key: Uint8Array, plaintext: Uint8Array, trackId: str
 }
 
 /** Bitta chunk'ni ochadi (`blob` — butun fayl). */
-export function decryptChunk(key: Uint8Array, blob: Uint8Array, trackId: string, header: ZdlHeader, index: number): Uint8Array {
+export function decryptChunk(
+  key: Uint8Array,
+  blob: Uint8Array,
+  trackId: string,
+  header: ZdlHeader,
+  index: number,
+): Uint8Array {
   const n = chunkCount(header.plainLength, header.chunkSize);
   if (index < 0 || index >= n) throw new ZdlError('ZDL_RANGE');
   const plainLen = Math.min(header.chunkSize, header.plainLength - index * header.chunkSize);
@@ -126,7 +154,11 @@ export function decryptChunk(key: Uint8Array, blob: Uint8Array, trackId: string,
   const sealed = blob.subarray(off, off + plainLen + ZDL2_TAG_LEN);
   if (sealed.length !== plainLen + ZDL2_TAG_LEN) throw new ZdlError('ZDL_FORMAT');
   try {
-    return gcm(key, chunkNonce(header.noncePrefix, index), chunkAad(trackId, header.raw, index)).decrypt(sealed);
+    return gcm(
+      key,
+      chunkNonce(header.noncePrefix, index),
+      chunkAad(trackId, header.raw, index),
+    ).decrypt(sealed);
   } catch {
     throw new ZdlError('ZDL_AUTH');
   }
@@ -150,10 +182,17 @@ export function decryptZdl2(key: Uint8Array, blob: Uint8Array, trackId: string):
  * Ochiq matndagi [start, endInclusive] oralig'i — faqat kerakli chunk'lar ochiladi (native loopback server xuddi
  * shunday ishlaydi; bu funksiya test vektorlari va JS testlari uchun etalon).
  */
-export function decryptRange(key: Uint8Array, blob: Uint8Array, trackId: string, start: number, endInclusive: number): Uint8Array {
+export function decryptRange(
+  key: Uint8Array,
+  blob: Uint8Array,
+  trackId: string,
+  start: number,
+  endInclusive: number,
+): Uint8Array {
   const h = parseHeader(blob);
   checkLength(blob, h);
-  if (start < 0 || endInclusive < start || endInclusive >= h.plainLength) throw new ZdlError('ZDL_RANGE');
+  if (start < 0 || endInclusive < start || endInclusive >= h.plainLength)
+    throw new ZdlError('ZDL_RANGE');
   const first = Math.floor(start / h.chunkSize);
   const last = Math.floor(endInclusive / h.chunkSize);
   const out = new Uint8Array(endInclusive - start + 1);
@@ -173,7 +212,8 @@ export function decryptRange(key: Uint8Array, blob: Uint8Array, trackId: string,
 // HTTP Range (RFC 9110 §14) — native serverlar bilan bir xil qoidalar (test vektorlarida ham bor)
 // ---------------------------------------------------------------------------
 
-export type RangeResult = { kind: 'full' } | { kind: 'partial'; start: number; end: number } | { kind: 'unsatisfiable' };
+export type RangeResult =
+  { kind: 'full' } | { kind: 'partial'; start: number; end: number } | { kind: 'unsatisfiable' };
 
 /**
  * `Range` sarlavhasi → oraliq. Faqat bitta `bytes=` oraliq qo'llab-quvvatlanadi (pleyerlar shuni yuboradi);
@@ -187,7 +227,8 @@ export function parseRange(header: string | null | undefined, total: number): Ra
   if (!a && !b) return { kind: 'full' };
   if (!a) {
     const suffix = Number(b);
-    if (!Number.isSafeInteger(suffix) || suffix === 0 || total === 0) return { kind: 'unsatisfiable' };
+    if (!Number.isSafeInteger(suffix) || suffix === 0 || total === 0)
+      return { kind: 'unsatisfiable' };
     return { kind: 'partial', start: Math.max(0, total - suffix), end: total - 1 };
   }
   const start = Number(a);

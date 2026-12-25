@@ -30,7 +30,9 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
 }
 
 /** Server nusxasidan tahrirlanadigan maydonlar. */
-export const remoteMeta = (d: Pick<ClientPlaylistSummary, 'description' | 'coverUrl' | 'visibility' | 'shareToken'>) => ({
+export const remoteMeta = (
+  d: Pick<ClientPlaylistSummary, 'description' | 'coverUrl' | 'visibility' | 'shareToken'>,
+) => ({
   description: d.description ?? null,
   coverUrl: d.coverUrl ?? null,
   ...(d.visibility ? { visibility: d.visibility } : {}),
@@ -64,7 +66,10 @@ export interface SyncResult {
  *    server holati bilan yangilanadi.
  * Bitta pleylistdagi xato boshqalarini to'xtatmaydi — u `dirty` bo'lib qoladi va keyingi safar qayta uriniladi.
  */
-export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDeps): Promise<SyncResult> {
+export async function syncPlaylists(
+  local: SyncPlaylist[],
+  deps: PlaylistSyncDeps,
+): Promise<SyncResult> {
   const now = deps.now ?? Date.now;
   const tracks: TrackSummary[] = [];
   let errors = 0;
@@ -94,7 +99,14 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
         const toRemove = serverIds.filter((id) => !p.trackIds.includes(id));
         if (toAdd.length) await deps.addTracks(p.remoteId, toAdd);
         for (const id of toRemove) await deps.removeTrack(p.remoteId, id);
-        if (p.trackIds.length > 1 && p.trackIds.join() !== serverIds.filter((id) => p.trackIds.includes(id)).concat(toAdd).join()) {
+        if (
+          p.trackIds.length > 1 &&
+          p.trackIds.join() !==
+            serverIds
+              .filter((id) => p.trackIds.includes(id))
+              .concat(toAdd)
+              .join()
+        ) {
           await deps.reorder(p.remoteId, p.trackIds);
         }
         out.push({ ...p, dirty: false, ...remoteMeta(detail) });
@@ -112,7 +124,14 @@ export async function syncPlaylists(local: SyncPlaylist[], deps: PlaylistSyncDep
     try {
       const detail = await deps.get(r.id);
       tracks.push(...detail.tracks);
-      out.push({ id: `remote-${r.id}`, remoteId: r.id, title: r.title, trackIds: detail.tracks.map((t) => t.id), createdAt: now(), ...remoteMeta(detail) });
+      out.push({
+        id: `remote-${r.id}`,
+        remoteId: r.id,
+        title: r.title,
+        trackIds: detail.tracks.map((t) => t.id),
+        createdAt: now(),
+        ...remoteMeta(detail),
+      });
     } catch {
       errors += 1;
     }

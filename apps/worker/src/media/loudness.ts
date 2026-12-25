@@ -24,7 +24,8 @@ export function parseLoudnorm(stderr: string, targetLufs: number): LoudnessResul
   };
   const integratedLufs = n('input_i');
   const truePeakDb = n('input_tp');
-  if (Number.isNaN(integratedLufs) || Number.isNaN(truePeakDb)) throw new Error('loudnorm: qiymatlar noto\'g\'ri');
+  if (Number.isNaN(integratedLufs) || Number.isNaN(truePeakDb))
+    throw new Error("loudnorm: qiymatlar noto'g'ri");
   return {
     integratedLufs,
     truePeakDb,
@@ -35,17 +36,37 @@ export function parseLoudnorm(stderr: string, targetLufs: number): LoudnessResul
   };
 }
 
-export function computeGain(integratedLufs: number, truePeakDb: number, targetLufs: number, ceilingDb = -1): number {
+export function computeGain(
+  integratedLufs: number,
+  truePeakDb: number,
+  targetLufs: number,
+  ceilingDb = -1,
+): number {
   if (integratedLufs <= -70) return 0; // jimjitlik — kuchaytirilmaydi
   const wanted = targetLufs - integratedLufs;
   const headroom = ceilingDb - truePeakDb;
   return Math.round(Math.min(wanted, Math.max(headroom, wanted < 0 ? wanted : 0)) * 100) / 100;
 }
 
-export async function analyzeLoudness(ffmpeg: string, file: string, targetLufs: number, timeoutMs: number): Promise<LoudnessResult> {
+export async function analyzeLoudness(
+  ffmpeg: string,
+  file: string,
+  targetLufs: number,
+  timeoutMs: number,
+): Promise<LoudnessResult> {
   const { stderr } = await run(
     ffmpeg,
-    ['-hide_banner', '-nostdin', ...safeInput(file), '-vn', '-af', `loudnorm=I=${targetLufs}:TP=-1:LRA=11:print_format=json`, '-f', 'null', '-'],
+    [
+      '-hide_banner',
+      '-nostdin',
+      ...safeInput(file),
+      '-vn',
+      '-af',
+      `loudnorm=I=${targetLufs}:TP=-1:LRA=11:print_format=json`,
+      '-f',
+      'null',
+      '-',
+    ],
     { timeoutMs, maxStdoutBytes: 1024 * 1024 },
   );
   return parseLoudnorm(stderr, targetLufs);

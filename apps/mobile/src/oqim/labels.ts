@@ -10,4 +10,5 @@ export function oqimSummary(s: OqimSettings, t: OqimT): string[] {
   if (s.familiarity !== 'mixed') out.push(t(`familiarity.${s.familiarity}`));
   return out;
 }
-export const relaxedText = (groups: OqimFilterGroup[], t: OqimT) => t('relaxed', { groups: groups.map((g) => t(`groups.${g}`)).join(', ') });
+export const relaxedText = (groups: OqimFilterGroup[], t: OqimT) =>
+  t('relaxed', { groups: groups.map((g) => t(`groups.${g}`)).join(', ') });

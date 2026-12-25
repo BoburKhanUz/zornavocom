@@ -47,7 +47,8 @@ export class WelcomeTrialService {
       select: { welcomeTrialStartedAt: true, welcomeTrialEndsAt: true, deletedAt: true },
     });
     if (!u || u.deletedAt) return null;
-    if (u.welcomeTrialStartedAt) return u.welcomeTrialEndsAt && u.welcomeTrialEndsAt > now ? u.welcomeTrialEndsAt : null;
+    if (u.welcomeTrialStartedAt)
+      return u.welcomeTrialEndsAt && u.welcomeTrialEndsAt > now ? u.welcomeTrialEndsAt : null;
     const days = await this.settings.get('welcome_trial_days');
     if (days <= 0 || (await this.settings.get('all_free_mode'))) return null;
     // Yangi foydalanuvchi emas (obunasi bo'lgan/bor) — sinov yo'q.
@@ -79,11 +80,16 @@ export class WelcomeTrialService {
    */
   async sweep(now = new Date(), limit = 500): Promise<{ reminders: number; ended: number }> {
     const res = { reminders: 0, ended: 0 };
-    const reminderDays = [...new Set(await this.settings.get('welcome_trial_reminder_days'))].sort((a, b) => a - b);
+    const reminderDays = [...new Set(await this.settings.get('welcome_trial_reminder_days'))].sort(
+      (a, b) => a - b,
+    );
     const maxDays = reminderDays.at(-1) ?? 0;
     if (maxDays > 0) {
       const soon = await this.prisma.user.findMany({
-        where: { deletedAt: null, welcomeTrialEndsAt: { gt: now, lte: new Date(now.getTime() + maxDays * DAY_MS) } },
+        where: {
+          deletedAt: null,
+          welcomeTrialEndsAt: { gt: now, lte: new Date(now.getTime() + maxDays * DAY_MS) },
+        },
         select: { id: true, welcomeTrialEndsAt: true, premiumUntil: true },
         take: limit,
       });
@@ -105,7 +111,10 @@ export class WelcomeTrialService {
       }
     }
     const ended = await this.prisma.user.findMany({
-      where: { deletedAt: null, welcomeTrialEndsAt: { lte: now, gt: new Date(now.getTime() - 2 * DAY_MS) } },
+      where: {
+        deletedAt: null,
+        welcomeTrialEndsAt: { lte: now, gt: new Date(now.getTime() - 2 * DAY_MS) },
+      },
       select: { id: true, welcomeTrialEndsAt: true, premiumUntil: true },
       take: limit,
     });
@@ -128,7 +137,10 @@ export class WelcomeTrialService {
  * Obuna tugaganda (`premium_until = null`) foydalanuvchining xush kelibsiz sinovi hali davom etsa — Premium sinov
  * oxirigacha qaytariladi (sinov paytida obuna olib, keyin bekor qilgan foydalanuvchi sinov kunlarini yo'qotmaydi).
  */
-export async function restoreWelcomeTrialPremium(tx: Prisma.TransactionClient, userIds: string[]): Promise<void> {
+export async function restoreWelcomeTrialPremium(
+  tx: Prisma.TransactionClient,
+  userIds: string[],
+): Promise<void> {
   if (!userIds.length) return;
   await tx.$executeRaw`UPDATE "users" SET "premium_until" = "welcome_trial_ends_at"
     WHERE "id" = ANY(${userIds}::uuid[]) AND "welcome_trial_ends_at" > now()

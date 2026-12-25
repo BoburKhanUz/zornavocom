@@ -12,7 +12,13 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { MeiliClient } from '../src/search/meili.client';
 import { SearchIndexService } from '../src/search/search-index.service';
 import { DiscoveryJobsService } from '../src/discovery/discovery-jobs.service';
-import { bearer, grantPermissions, makeUser, seedCatalog, type Catalog } from './discovery-fixtures';
+import {
+  bearer,
+  grantPermissions,
+  makeUser,
+  seedCatalog,
+  type Catalog,
+} from './discovery-fixtures';
 import { JobQueueService } from '../src/admin/common/job-queue.service';
 import { seedVideos, type VideoCatalog } from './video-search-fixtures';
 import { bootApp, flushRedis, injector, resetDb, type Inject } from './utils';
@@ -69,7 +75,8 @@ describe('Qidiruv: Meilisearch', { skip: !MEILI_AVAILABLE && 'TEST_MEILI_URL ber
 
   after(async () => {
     const meili = app.get(MeiliClient);
-    for (const name of ['tracks', 'albums', 'artists', 'playlists', 'videos']) await meili.deleteIndex(meili.index(name)).catch(() => undefined);
+    for (const name of ['tracks', 'albums', 'artists', 'playlists', 'videos'])
+      await meili.deleteIndex(meili.index(name)).catch(() => undefined);
     await app.close();
   });
 
@@ -99,8 +106,12 @@ describe('Qidiruv: Meilisearch', { skip: !MEILI_AVAILABLE && 'TEST_MEILI_URL ber
 
   it('filtrlar: explicit, janr, hudud va reliz vaqti (DB tekshiruvi), sahifalash', async () => {
     expect((await search('q=kocha&type=track')).tracks.map((t) => t.id)).toContain(c.t3);
-    expect((await search('q=kocha&type=track&explicit=false')).tracks.map((t) => t.id)).not.toContain(c.t3);
-    expect((await search('q=kocha&type=track', bearer(kid.token))).tracks.map((t) => t.id)).not.toContain(c.t3);
+    expect(
+      (await search('q=kocha&type=track&explicit=false')).tracks.map((t) => t.id),
+    ).not.toContain(c.t3);
+    expect(
+      (await search('q=kocha&type=track', bearer(kid.token))).tracks.map((t) => t.id),
+    ).not.toContain(c.t3);
     expect((await search('q=birga&type=track&genre=pop')).tracks).toEqual([]);
     expect((await search('q=birga&type=track&genre=rap')).tracks.map((t) => t.id)).toEqual([c.t4]);
     expect((await search('q=faqat')).tracks).toEqual([]); // faqat KZ
@@ -113,14 +124,25 @@ describe('Qidiruv: Meilisearch', { skip: !MEILI_AVAILABLE && 'TEST_MEILI_URL ber
     expect(p2.tracks.some((t) => p1.tracks.some((x) => x.id === t.id))).toBe(false);
   });
 
-  it('indeks sinxronlash vazifalari: upsert (yangi/takedown), delete; noto\'g\'ri payload rad etiladi', async () => {
+  it("indeks sinxronlash vazifalari: upsert (yangi/takedown), delete; noto'g'ri payload rad etiladi", async () => {
     const jobs = app.get(DiscoveryJobsService);
     const index = app.get(SearchIndexService);
     const meili = app.get(MeiliClient);
     const t = await prisma.track.create({
-      data: { slug: 'yangi-hit', title: 'Bahor nafasi', durationMs: 1000, status: 'published', publishedAt: new Date(), rightsHolderType: 'artist', ownerArtistId: c.yulduz, artists: { create: { artistId: c.yulduz } } },
+      data: {
+        slug: 'yangi-hit',
+        title: 'Bahor nafasi',
+        durationMs: 1000,
+        status: 'published',
+        publishedAt: new Date(),
+        rightsHolderType: 'artist',
+        ownerArtistId: c.yulduz,
+        artists: { create: { artistId: c.yulduz } },
+      },
     });
-    expect(await jobs.handle('search-index', { op: 'upsert', entity: 'track', ids: [t.id] })).toEqual({ indexed: 1, removed: 0 });
+    expect(
+      await jobs.handle('search-index', { op: 'upsert', entity: 'track', ids: [t.id] }),
+    ).toEqual({ indexed: 1, removed: 0 });
     await index.upsert('track', [t.id], true);
     expect((await search('q=bahor&type=track')).tracks.map((x) => x.id)).toEqual([t.id]);
     await prisma.track.update({ where: { id: t.id }, data: { status: 'taken_down' } });
@@ -130,11 +152,13 @@ describe('Qidiruv: Meilisearch', { skip: !MEILI_AVAILABLE && 'TEST_MEILI_URL ber
     await index.remove('artist', [c.rapper], true);
     await bust();
     expect((await search('q=rapper&type=artist')).artists).toEqual([]);
-    await expect(jobs.handle('search-index', { op: 'upsert', entity: 'label', ids: [t.id] })).rejects.toThrow();
+    await expect(
+      jobs.handle('search-index', { op: 'upsert', entity: 'label', ids: [t.id] }),
+    ).rejects.toThrow();
     expect(await meili.health()).toBe(true);
   });
 
-  it('klip/videolar (W34): bo\'lim, typo/kirill, explicit, hudud va reliz vaqti (DB tekshiruvi), sahifalash', async () => {
+  it("klip/videolar (W34): bo'lim, typo/kirill, explicit, hudud va reliz vaqti (DB tekshiruvi), sahifalash", async () => {
     const ids = (s: { videos: { id: string }[] }) => s.videos.map((x) => x.id);
     const klip = await search('q=klip&type=video');
     expect(klip.engine).toBe('meili');
@@ -156,32 +180,61 @@ describe('Qidiruv: Meilisearch', { skip: !MEILI_AVAILABLE && 'TEST_MEILI_URL ber
     expect(ids(p2)).not.toContain(p1.videos[0].id);
   });
 
-  it('klip/videolar indeksi hayot sikli: e\'lon (moderatsiya/admin) → indeks, takedown → o\'chadi, tiklash → qaytadi', async () => {
+  it("klip/videolar indeksi hayot sikli: e'lon (moderatsiya/admin) → indeks, takedown → o'chadi, tiklash → qaytadi", async () => {
     const index = app.get(SearchIndexService);
     const jobs = app.get(JobQueueService);
     const ids = async () => (await search('q=bahoriy&type=video')).videos.map((x) => x.id);
     const nv = await prisma.video.create({
-      data: { slug: 'bahoriy-klip', title: 'Bahoriy kuy', source: 'youtube', youtubeVideoId: 'bahor00001', status: 'published', publishedAt: new Date(), rightsHolderType: 'artist', ownerArtistId: c.yulduz, artists: { create: { artistId: c.yulduz } } },
+      data: {
+        slug: 'bahoriy-klip',
+        title: 'Bahoriy kuy',
+        source: 'youtube',
+        youtubeVideoId: 'bahor00001',
+        status: 'published',
+        publishedAt: new Date(),
+        rightsHolderType: 'artist',
+        ownerArtistId: c.yulduz,
+        artists: { create: { artistId: c.yulduz } },
+      },
     });
     // Admin/moderatsiya yo'li `JobQueueService.searchIndex` → `search-index` navbati; worker o'rniga shu yerda bajaramiz.
-    await jobs.searchIndex({ op: 'upsert', entityType: 'video', entityIds: [nv.id], reason: 'moderation' });
+    await jobs.searchIndex({
+      op: 'upsert',
+      entityType: 'video',
+      entityIds: [nv.id],
+      reason: 'moderation',
+    });
     expect(await index.upsert('video', [nv.id], true)).toEqual({ indexed: 1, removed: 0 });
     expect(await ids()).toEqual([nv.id]);
-    await prisma.video.update({ where: { id: nv.id }, data: { status: 'taken_down', takenDownAt: new Date() } });
+    await prisma.video.update({
+      where: { id: nv.id },
+      data: { status: 'taken_down', takenDownAt: new Date() },
+    });
     // Takedown yo'li: `delete` → indeksdan o'chadi va `search` keshi bekor qilinadi (CatalogInvalidationService).
-    await jobs.searchIndex({ op: 'delete', entityType: 'video', entityIds: [nv.id], reason: 'takedown' });
+    await jobs.searchIndex({
+      op: 'delete',
+      entityType: 'video',
+      entityIds: [nv.id],
+      reason: 'takedown',
+    });
     expect(await index.upsert('video', [nv.id], true)).toEqual({ indexed: 0, removed: 1 });
     expect(await ids()).toEqual([]);
-    await prisma.video.update({ where: { id: nv.id }, data: { status: 'published', takenDownAt: null, title: 'Bahoriy kuy (yangi)' } });
+    await prisma.video.update({
+      where: { id: nv.id },
+      data: { status: 'published', takenDownAt: null, title: 'Bahoriy kuy (yangi)' },
+    });
     await index.upsert('video', [nv.id], true);
     await bust();
-    expect((await search('q=bahoriy&type=video')).videos[0]).toMatchObject({ id: nv.id, title: 'Bahoriy kuy (yangi)' });
+    expect((await search('q=bahoriy&type=video')).videos[0]).toMatchObject({
+      id: nv.id,
+      title: 'Bahoriy kuy (yangi)',
+    });
     await index.remove('video', [nv.id], true);
     await bust();
     expect(await ids()).toEqual([]);
   });
 
-  it('Meili xatosi — pg_trgm zaxirasiga o\'tadi', async () => {
+  it("Meili xatosi — pg_trgm zaxirasiga o'tadi", async () => {
     const meili = app.get(MeiliClient);
     const orig = meili.multiSearch.bind(meili);
     meili.multiSearch = async () => {
@@ -200,8 +253,17 @@ describe('Qidiruv: Meilisearch', { skip: !MEILI_AVAILABLE && 'TEST_MEILI_URL ber
   it('admin reindeks endpointi (ruxsat bilan, 202)', async () => {
     const staff = await makeUser(app, 'Staff', { roles: ['listener', 'staff'], mfa: true });
     await grantPermissions(app, staff.id, ['catalog.read', 'catalog.write']);
-    expect((await http({ method: 'GET', url: '/admin/search/status', headers: bearer(staff.token) })).json()).toMatchObject({ enabled: true, healthy: true });
-    const r = await http({ method: 'POST', url: '/admin/search/reindex', headers: bearer(staff.token), payload: { entity: 'playlist' } });
+    expect(
+      (
+        await http({ method: 'GET', url: '/admin/search/status', headers: bearer(staff.token) })
+      ).json(),
+    ).toMatchObject({ enabled: true, healthy: true });
+    const r = await http({
+      method: 'POST',
+      url: '/admin/search/reindex',
+      headers: bearer(staff.token),
+      payload: { entity: 'playlist' },
+    });
     expect(r.statusCode).toBe(202);
     expect(r.json()).toEqual({ started: true, entity: 'playlist' });
     // Fondagi reindeks tugashini kutamiz (keyingi testlar/after indekslarni o'chiradi).

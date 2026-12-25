@@ -24,7 +24,8 @@ const config = fakeConfig({
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const calls = (m: jest.Mock): any[][] => m.mock.calls;
 
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 function fakePrisma() {
   const logs: Record<string, unknown>[] = [];
@@ -37,7 +38,10 @@ function fakePrisma() {
         return row;
       },
       update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) =>
-        Object.assign(logs.find((l) => l.id === where.id)!, data),
+        Object.assign(
+          logs.find((l) => l.id === where.id)!,
+          data,
+        ),
     },
   };
 }
@@ -50,7 +54,13 @@ function setup(fetchImpl: jest.Mock, settings = {}) {
     new OnlineGroupSmsProvider(config as never, fetchImpl as never),
     new MockSmsProvider(),
   ];
-  const svc = new SmsService(adapters, prisma as never, fakeSettings(settings) as never, config as never, new FakeRedis() as never);
+  const svc = new SmsService(
+    adapters,
+    prisma as never,
+    fakeSettings(settings) as never,
+    config as never,
+    new FakeRedis() as never,
+  );
   return { svc, prisma };
 }
 
@@ -59,11 +69,15 @@ describe('SmsService failover', () => {
     const fetchImpl = jest.fn(async (url: string) => {
       if (url.endsWith('/auth/login')) return json(200, { data: { token: 'T' } });
       if (url.includes('eskiz.test')) return json(500, { status: 'error', message: 'down' });
-      if (url === 'https://pm.test/send') return new Response('Request is received', { status: 200 });
+      if (url === 'https://pm.test/send')
+        return new Response('Request is received', { status: 200 });
       throw new Error('unexpected ' + url);
     });
     const { svc, prisma } = setup(fetchImpl);
-    const r = await svc.send('+998901234567', "Zo'rNavo tasdiqlash kodi: 123456", { purpose: 'login', logText: "Zo'rNavo tasdiqlash kodi: ******" });
+    const r = await svc.send('+998901234567', "Zo'rNavo tasdiqlash kodi: 123456", {
+      purpose: 'login',
+      logText: "Zo'rNavo tasdiqlash kodi: ******",
+    });
     expect(r.provider).toBe('playmobile');
     expect(prisma.logs.map((l) => [l.provider, l.status, l.attempt])).toEqual([
       ['eskiz', 'failed', 1],
@@ -86,15 +100,24 @@ describe('SmsService failover', () => {
       if (url.endsWith('/message/sms/send')) {
         sends++;
         const auth = (init.headers as Record<string, string>).Authorization;
-        return auth === 'Bearer NEW' ? json(200, { id: 'abc', status: 'waiting' }) : json(401, { message: 'Expired' });
+        return auth === 'Bearer NEW'
+          ? json(200, { id: 'abc', status: 'waiting' })
+          : json(401, { message: 'Expired' });
       }
       throw new Error('unexpected ' + url);
     });
     const { svc, prisma } = setup(fetchImpl);
-    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toMatchObject({ provider: 'eskiz' });
+    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toMatchObject({
+      provider: 'eskiz',
+    });
     expect(sends).toBe(2);
-    expect(prisma.logs[0]).toMatchObject({ provider: 'eskiz', status: 'sent', providerMessageId: 'abc' });
-    const form = calls(fetchImpl).find((c) => c[0].endsWith('/message/sms/send'))![1].body as FormData;
+    expect(prisma.logs[0]).toMatchObject({
+      provider: 'eskiz',
+      status: 'sent',
+      providerMessageId: 'abc',
+    });
+    const form = calls(fetchImpl).find((c) => c[0].endsWith('/message/sms/send'))![1]
+      .body as FormData;
     expect(form.get('mobile_phone')).toBe('998901234567');
     expect(form.get('from')).toBe('4546');
   });
@@ -102,21 +125,45 @@ describe('SmsService failover', () => {
   it('barcha provayderlar ishlamasa SMS_SEND_FAILED', async () => {
     const fetchImpl = jest.fn(async () => json(503, { error: 'x' }));
     const { svc, prisma } = setup(fetchImpl);
-    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).rejects.toMatchObject({ code: 'SMS_SEND_FAILED' });
+    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).rejects.toMatchObject({
+      code: 'SMS_SEND_FAILED',
+    });
     expect(prisma.logs.map((l) => l.status)).toEqual(['failed', 'failed', 'failed']);
   });
 
   it('tarmoq xatosi (timeout) ham failover qiladi; OnlineGroup formati (X-API-Key, /v1/sms)', async () => {
     const fetchImpl = jest.fn(async (url: string) => {
       if (url.includes('eskiz') || url.includes('pm.test')) throw new Error('ETIMEDOUT');
-      return json(201, { id: 'og-77', phone: '+998901234567', kind: 'transactional', status: 'queued', provider: 'device', segments: 1, attempts: 0, error_code: null });
+      return json(201, {
+        id: 'og-77',
+        phone: '+998901234567',
+        kind: 'transactional',
+        status: 'queued',
+        provider: 'device',
+        segments: 1,
+        attempts: 0,
+        error_code: null,
+      });
     });
     const { svc, prisma } = setup(fetchImpl);
-    await expect(svc.send('+998901234567', 'salom', { purpose: 'login' })).resolves.toEqual({ provider: 'onlinegroup', providerMessageId: 'og-77', segments: 1 });
+    await expect(svc.send('+998901234567', 'salom', { purpose: 'login' })).resolves.toEqual({
+      provider: 'onlinegroup',
+      providerMessageId: 'og-77',
+      segments: 1,
+    });
     expect(prisma.logs[2]).toMatchObject({ status: 'sent', providerMessageId: 'og-77' });
-    expect(prisma.logs[2].responsePayload).toMatchObject({ segments: 1, encoding: 'GSM-7', providerStatus: 'queued', duplicate: false });
+    expect(prisma.logs[2].responsePayload).toMatchObject({
+      segments: 1,
+      encoding: 'GSM-7',
+      providerStatus: 'queued',
+      duplicate: false,
+    });
     const og = calls(fetchImpl).find((c) => c[0] === 'https://og.test/v1/sms')!;
-    expect(JSON.parse(og[1].body)).toEqual({ phone: '+998901234567', text: 'salom', kind: 'transactional' });
+    expect(JSON.parse(og[1].body)).toEqual({
+      phone: '+998901234567',
+      text: 'salom',
+      kind: 'transactional',
+    });
     expect(og[1].headers['X-API-Key']).toBe('sk_test');
     expect(og[1].headers.Authorization).toBeUndefined();
   });
@@ -124,7 +171,9 @@ describe('SmsService failover', () => {
   it('sozlamadagi tartib env tartibidan ustun', async () => {
     const fetchImpl = jest.fn();
     const { svc } = setup(fetchImpl, { sms_providers_order: ['mock', 'eskiz'] });
-    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toMatchObject({ provider: 'mock' });
+    await expect(svc.send('+998901234567', 'x', { purpose: 'login' })).resolves.toMatchObject({
+      provider: 'mock',
+    });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -133,14 +182,18 @@ describe('SmsService failover', () => {
     const { svc } = setup(fetchImpl, { sms_providers_order: ['mock'], sms_daily_budget: 2 });
     await svc.send('+998901234567', 'x', { purpose: 'login' });
     await svc.send('+998901234567', 'x', { purpose: 'login' });
-    const err = await svc.send('+998901234567', 'x', { purpose: 'login' }).catch((e: AppException) => e);
+    const err = await svc
+      .send('+998901234567', 'x', { purpose: 'login' })
+      .catch((e: AppException) => e);
     expect((err as AppException).code).toBe('SMS_BUDGET_EXCEEDED');
   });
 
   it('M3: sms_daily_budget = 0 — hech narsa yuborilmaydi (cheksiz emas)', async () => {
     const fetchImpl = jest.fn();
     const { svc } = setup(fetchImpl, { sms_providers_order: ['mock'], sms_daily_budget: 0 });
-    const err = await svc.send('+998901234567', 'x', { purpose: 'login' }).catch((e: AppException) => e);
+    const err = await svc
+      .send('+998901234567', 'x', { purpose: 'login' })
+      .catch((e: AppException) => e);
     expect((err as AppException).code).toBe('SMS_BUDGET_EXCEEDED');
   });
 });

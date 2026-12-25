@@ -48,7 +48,16 @@ export class RenewalService {
   ) {}
 
   async sweep(now = new Date(), limit = 500): Promise<SweepResult> {
-    const res: SweepResult = { charged: 0, chargeFailed: 0, pastDue: 0, expired: 0, canceled: 0, reminders: 0, trialReminders: 0, skippedFreeMode: 0 };
+    const res: SweepResult = {
+      charged: 0,
+      chargeFailed: 0,
+      pastDue: 0,
+      expired: 0,
+      canceled: 0,
+      reminders: 0,
+      trialReminders: 0,
+      skippedFreeMode: 0,
+    };
     if (await this.settings.get('all_free_mode')) {
       res.skippedFreeMode = 1;
       return res;
@@ -85,7 +94,12 @@ export class RenewalService {
 
     // 2) Davr tugadi: bekor qilingan → canceled; to'lanmagan → past_due (imtiyoz).
     const ended = await this.prisma.subscription.findMany({
-      where: { OR: [{ status: 'active', currentPeriodEnd: { lte: now } }, { status: 'trialing', trialEndsAt: { lte: now } }] },
+      where: {
+        OR: [
+          { status: 'active', currentPeriodEnd: { lte: now } },
+          { status: 'trialing', trialEndsAt: { lte: now } },
+        ],
+      },
       take: limit,
     });
     for (const sub of ended) {
@@ -93,10 +107,12 @@ export class RenewalService {
         await this.lifecycle.lockSubscription(tx, sub.id);
         const cur = await tx.subscription.findUniqueOrThrow({ where: { id: sub.id } });
         const end = cur.status === 'trialing' ? cur.trialEndsAt : cur.currentPeriodEnd;
-        if ((cur.status !== 'active' && cur.status !== 'trialing') || !end || end > now) return null; // parallel uzaytirildi
+        if ((cur.status !== 'active' && cur.status !== 'trialing') || !end || end > now)
+          return null; // parallel uzaytirildi
         if (cur.cancelAtPeriodEnd) {
           res.canceled++;
-          return (await this.lifecycle.end(tx, cur, 'canceled', 'canceled_by_user', now)).affectedUserIds;
+          return (await this.lifecycle.end(tx, cur, 'canceled', 'canceled_by_user', now))
+            .affectedUserIds;
         }
         res.pastDue++;
         const r = await this.lifecycle.setPastDue(tx, cur, now);
@@ -107,7 +123,10 @@ export class RenewalService {
     }
 
     // 3) Imtiyoz davri tugadi → expired.
-    const graceOver = await this.prisma.subscription.findMany({ where: { status: 'past_due', graceUntil: { lte: now } }, take: limit });
+    const graceOver = await this.prisma.subscription.findMany({
+      where: { status: 'past_due', graceUntil: { lte: now } },
+      take: limit,
+    });
     for (const sub of graceOver) {
       const users = await this.prisma.$transaction(async (tx) => {
         await this.lifecycle.lockSubscription(tx, sub.id);
@@ -134,12 +153,23 @@ export class RenewalService {
         take: limit,
       });
       for (const sub of soon) {
-        const end = (sub.status === 'trialing' ? sub.trialEndsAt : sub.currentPeriodEnd)!.toISOString();
+        const end = (
+          sub.status === 'trialing' ? sub.trialEndsAt : sub.currentPeriodEnd
+        )!.toISOString();
         const meta = readSubMeta(sub.metadata);
         if (meta.lastReminderFor === end) continue;
         await this.prisma.$transaction(async (tx) => {
-          await tx.subscription.update({ where: { id: sub.id }, data: { metadata: toJson({ ...meta, lastReminderFor: end }) as Prisma.InputJsonValue } });
-          await this.lifecycle.notify(tx, sub.userId, 'subscription', 'notifications.billing.renewal_reminder', { until: end });
+          await tx.subscription.update({
+            where: { id: sub.id },
+            data: { metadata: toJson({ ...meta, lastReminderFor: end }) as Prisma.InputJsonValue },
+          });
+          await this.lifecycle.notify(
+            tx,
+            sub.userId,
+            'subscription',
+            'notifications.billing.renewal_reminder',
+            { until: end },
+          );
         });
         res.reminders++;
       }
@@ -151,7 +181,11 @@ export class RenewalService {
     return res;
   }
 
-  private async scheduleRetry(tx: Prisma.TransactionClient, sub: Subscription, now: Date): Promise<void> {
+  private async scheduleRetry(
+    tx: Prisma.TransactionClient,
+    sub: Subscription,
+    now: Date,
+  ): Promise<void> {
     const schedule = await this.settings.get('billing_renewal_retry_hours');
     const meta = readSubMeta(sub.metadata);
     const n = meta.retryCount ?? 0;
@@ -160,14 +194,30 @@ export class RenewalService {
     } else {
       meta.nextRetryAt = addHours(now, schedule[n]).toISOString();
     }
-    await tx.subscription.update({ where: { id: sub.id }, data: { metadata: toJson(meta) as Prisma.InputJsonValue } });
+    await tx.subscription.update({
+      where: { id: sub.id },
+      data: { metadata: toJson(meta) as Prisma.InputJsonValue },
+    });
   }
 
   /** Bitta obunani saqlangan karta bilan uzaytirish. Natija: succeeded | pending | failed | skipped. */
-  async charge(subscriptionId: string, now = new Date()): Promise<'succeeded' | 'pending' | 'failed' | 'skipped'> {
+  async charge(
+    subscriptionId: string,
+    now = new Date(),
+  ): Promise<'succeeded' | 'pending' | 'failed' | 'skipped'> {
     if (await this.settings.get('all_free_mode')) return 'skipped';
-    const sub = await this.prisma.subscription.findUnique({ where: { id: subscriptionId }, include: { plan: true, planPrice: true, paymentMethod: true } });
-    if (!sub || !sub.paymentMethod || sub.paymentMethod.status !== 'active' || !sub.autoRenew || sub.cancelAtPeriodEnd) return 'skipped';
+    const sub = await this.prisma.subscription.findUnique({
+      where: { id: subscriptionId },
+      include: { plan: true, planPrice: true, paymentMethod: true },
+    });
+    if (
+      !sub ||
+      !sub.paymentMethod ||
+      sub.paymentMethod.status !== 'active' ||
+      !sub.autoRenew ||
+      sub.cancelAtPeriodEnd
+    )
+      return 'skipped';
     if (!['active', 'trialing', 'past_due'].includes(sub.status)) return 'skipped';
     const periodStart = sub.status === 'trialing' ? sub.trialEndsAt : sub.currentPeriodEnd;
     if (!periodStart) return 'skipped';
@@ -185,7 +235,13 @@ export class RenewalService {
           amount: price.amountMinor,
           billingPeriodStart: periodStart,
           paymentMethodId: sub.paymentMethod!.id,
-          meta: { kind: 'renewal', planPriceId: price.id, returnTo: 'web', extraDays: 0, auto: true },
+          meta: {
+            kind: 'renewal',
+            planPriceId: price.id,
+            returnTo: 'web',
+            extraDays: 0,
+            auto: true,
+          },
         }),
       );
     } catch (err) {
@@ -195,23 +251,46 @@ export class RenewalService {
 
     const result = await adapter.chargeSaved(payment, this.methods.decryptToken(sub.paymentMethod));
     if (result.meta) {
-      await this.prisma.payment.update({ where: { id: payment.id }, data: { metadata: toJson({ ...(payment.metadata as object), ...result.meta }) as Prisma.InputJsonValue } });
+      await this.prisma.payment.update({
+        where: { id: payment.id },
+        data: {
+          metadata: toJson({
+            ...(payment.metadata as object),
+            ...result.meta,
+          }) as Prisma.InputJsonValue,
+        },
+      });
     }
     if (result.status === 'succeeded') {
       // Click: callback kelmasligi ham mumkin — providerTransactionId bilan o'zimiz yakunlaymiz (idempotent).
-      if (result.providerTransactionId) await this.payments.markSucceeded(payment.id, { providerTransactionId: result.providerTransactionId });
+      if (result.providerTransactionId)
+        await this.payments.markSucceeded(payment.id, {
+          providerTransactionId: result.providerTransactionId,
+        });
       return 'succeeded';
     }
     if (result.status === 'pending') return 'pending';
-    await this.payments.markCanceled(payment.id, 'failed', { code: result.failureCode, message: result.failureMessage });
+    await this.payments.markCanceled(payment.id, 'failed', {
+      code: result.failureCode,
+      message: result.failureMessage,
+    });
     await this.prisma.$transaction(async (tx) => {
       await this.lifecycle.lockSubscription(tx, sub.id);
       const cur = await tx.subscription.findUniqueOrThrow({ where: { id: sub.id } });
       const meta = readSubMeta(cur.metadata);
       meta.retryCount = (meta.retryCount ?? 0) + 1;
-      await tx.subscription.update({ where: { id: sub.id }, data: { metadata: toJson(meta) as Prisma.InputJsonValue } });
+      await tx.subscription.update({
+        where: { id: sub.id },
+        data: { metadata: toJson(meta) as Prisma.InputJsonValue },
+      });
       await this.scheduleRetry(tx, { ...cur, metadata: toJson(meta) as Prisma.JsonValue }, now);
-      await this.lifecycle.notify(tx, sub.userId, 'payment', 'notifications.billing.payment_failed', { code: result.failureCode ?? null });
+      await this.lifecycle.notify(
+        tx,
+        sub.userId,
+        'payment',
+        'notifications.billing.payment_failed',
+        { code: result.failureCode ?? null },
+      );
     });
     return 'failed';
   }
@@ -224,7 +303,10 @@ export class RenewalService {
         OR: [
           { status: 'pending', createdAt: { lt: new Date(now.getTime() - ttl * 60_000) } },
           // Provayder tranzaksiyasi ochilgan, lekin 24 soatdan beri yakunlanmagan.
-          { status: 'processing', createdAt: { lt: new Date(now.getTime() - Math.max(ttl, 1440) * 60_000) } },
+          {
+            status: 'processing',
+            createdAt: { lt: new Date(now.getTime() - Math.max(ttl, 1440) * 60_000) },
+          },
         ],
       },
       take: 1000,

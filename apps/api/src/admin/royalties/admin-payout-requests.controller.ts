@@ -12,7 +12,13 @@ import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodQuery,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PayoutRequestsService } from './payout-requests.service';
 
@@ -53,7 +59,10 @@ export class AdminPayoutRequestsController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     void reply.status(202);
-    return { approvalRequired: true as const, approvalRequest: await this.service.requestApproval(id, user, b.note) };
+    return {
+      approvalRequired: true as const,
+      approvalRequest: await this.service.requestApproval(id, user, b.note),
+    };
   }
 
   @StepUp(600)
@@ -61,7 +70,11 @@ export class AdminPayoutRequestsController {
   @HttpCode(200)
   @ApiZodBody(adminPayoutRequestMarkPaidSchema)
   @ApiZodResponse(adminPayoutRequestDetailSchema)
-  markPaid(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(adminPayoutRequestMarkPaidSchema) b: z.infer<typeof adminPayoutRequestMarkPaidSchema>, @CurrentUser() user: AuthUser) {
+  markPaid(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(adminPayoutRequestMarkPaidSchema) b: z.infer<typeof adminPayoutRequestMarkPaidSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.service.markPaid(id, b.externalRef, user);
   }
 
@@ -70,7 +83,11 @@ export class AdminPayoutRequestsController {
   @HttpCode(200)
   @ApiZodBody(adminPayoutRequestReasonSchema)
   @ApiZodResponse(adminPayoutRequestDetailSchema)
-  markFailed(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(adminPayoutRequestReasonSchema) b: z.infer<typeof adminPayoutRequestReasonSchema>, @CurrentUser() user: AuthUser) {
+  markFailed(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(adminPayoutRequestReasonSchema) b: z.infer<typeof adminPayoutRequestReasonSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.service.markFailed(id, b.reason, user);
   }
 
@@ -79,7 +96,11 @@ export class AdminPayoutRequestsController {
   @HttpCode(200)
   @ApiZodBody(adminPayoutRequestReasonSchema)
   @ApiZodResponse(adminPayoutRequestDetailSchema)
-  reject(@Param('id', new ParseUUIDPipe()) id: string, @ZodBody(adminPayoutRequestReasonSchema) b: z.infer<typeof adminPayoutRequestReasonSchema>, @CurrentUser() user: AuthUser) {
+  reject(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @ZodBody(adminPayoutRequestReasonSchema) b: z.infer<typeof adminPayoutRequestReasonSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.service.reject(id, b.reason, user);
   }
 }

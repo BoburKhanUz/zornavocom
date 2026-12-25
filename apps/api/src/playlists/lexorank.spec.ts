@@ -28,7 +28,7 @@ describe('lexorank', () => {
     }
   });
 
-  it('ikki qo\'shni orasiga ko\'p marta qo\'shish tartibni saqlaydi', () => {
+  it("ikki qo'shni orasiga ko'p marta qo'shish tartibni saqlaydi", () => {
     let lo = toKey(10);
     const hi = toKey(11);
     const seen = [lo, hi];
@@ -51,7 +51,7 @@ describe('lexorank', () => {
     expect(c[0] > a[4]).toBe(true);
   });
 
-  it('evenRanks: 10000 ta kalit 6 belgili va o\'sib boradi', () => {
+  it("evenRanks: 10000 ta kalit 6 belgili va o'sib boradi", () => {
     const r = evenRanks(10_000);
     expect(new Set(r).size).toBe(10_000);
     expect(sorted(r)).toEqual(r);

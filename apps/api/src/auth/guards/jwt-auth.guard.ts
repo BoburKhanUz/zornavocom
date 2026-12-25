@@ -25,7 +25,10 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [context.getHandler(), context.getClass()]);
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     const req = context.switchToHttp().getRequest<FastifyRequest & { user?: AuthUser }>();
 
     const header = req.headers.authorization;
@@ -62,7 +65,10 @@ export class JwtAuthGuard implements CanActivate {
     // foydalana olmasin (to'lov usullari, oila obunasi, eksport...). Faqat 2FA'ni yakunlash marshrutlari ochiq;
     // ochiq (`@Public`) marshrutlarda foydalanuvchi anonim hisoblanadi (shaxsiy ma'lumot qaytmaydi).
     if (req.user.mfaEnabled && !req.user.mfa) {
-      const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_MFA_PENDING_KEY, [context.getHandler(), context.getClass()]);
+      const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_MFA_PENDING_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
       if (!allowed) {
         if (isPublic) {
           req.user = undefined;

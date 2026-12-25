@@ -30,7 +30,15 @@ import { StudioUploadsService } from './uploads/studio-uploads.service';
 /** San'atkor va leybl kabinetlari API'si (`/studio/*`). */
 @Module({
   imports: [SecurityModule, AuthModule, CatalogModule, PartnersModule, SmsModule],
-  controllers: [StudioController, StudioUploadsController, StudioProfileController, StudioReleasesController, StudioLabelsController, StudioContractsController, StudioInsightsController],
+  controllers: [
+    StudioController,
+    StudioUploadsController,
+    StudioProfileController,
+    StudioReleasesController,
+    StudioLabelsController,
+    StudioContractsController,
+    StudioInsightsController,
+  ],
   providers: [
     StudioMfaGuard,
     StudioQueueService,

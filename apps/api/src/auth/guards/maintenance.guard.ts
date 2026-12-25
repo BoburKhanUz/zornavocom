@@ -18,6 +18,9 @@ export class MaintenanceGuard implements CanActivate {
     const mode = await this.settings.get('maintenance_mode');
     if (!mode.enabled) return true;
     if (req.user && isStaff(req.user.roles)) return true;
-    throw Errors.serviceUnavailable('MAINTENANCE', mode.message?.['uz-Latn'] ?? 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz');
+    throw Errors.serviceUnavailable(
+      'MAINTENANCE',
+      mode.message?.['uz-Latn'] ?? 'Texnik ishlar olib borilmoqda. Tez orada qaytamiz',
+    );
   }
 }

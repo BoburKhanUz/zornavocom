@@ -23,11 +23,18 @@ export class ExecError extends Error {
  * chiqish hajmi cheklangan. stderr oxirgi 64 KB saqlanadi (xato xabari uchun).
  * ffmpeg/ffprobe — `configureLowPriority` sozlagan bo'lsa `ionice`/`nice` ostida (process-priority.ts).
  */
-export function run(cmd: string, args: string[], opts: { timeoutMs: number; maxStdoutBytes?: number; input?: Buffer } = { timeoutMs: 600_000 }): Promise<ExecResult> {
+export function run(
+  cmd: string,
+  args: string[],
+  opts: { timeoutMs: number; maxStdoutBytes?: number; input?: Buffer } = { timeoutMs: 600_000 },
+): Promise<ExecResult> {
   const maxOut = opts.maxStdoutBytes ?? 64 * 1024 * 1024;
   return new Promise((resolve, reject) => {
     const argv = applyLowPriority(cmd, args);
-    const child = spawn(argv.cmd, argv.args, { stdio: ['pipe', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' } });
+    const child = spawn(argv.cmd, argv.args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' },
+    });
     const out: Buffer[] = [];
     let outLen = 0;
     let err = '';
@@ -55,9 +62,17 @@ export function run(cmd: string, args: string[], opts: { timeoutMs: number; maxS
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (killed) return reject(new ExecError(`${cmd}: vaqt yoki chiqish chegarasi oshdi`, code, err));
+      if (killed)
+        return reject(new ExecError(`${cmd}: vaqt yoki chiqish chegarasi oshdi`, code, err));
       const result = { stdout: Buffer.concat(out), stderr: err, code: code ?? -1 };
-      if (code !== 0) return reject(new ExecError(`${cmd} ${code} kodi bilan tugadi: ${err.trim().split('\n').slice(-3).join(' | ')}`, code, err));
+      if (code !== 0)
+        return reject(
+          new ExecError(
+            `${cmd} ${code} kodi bilan tugadi: ${err.trim().split('\n').slice(-3).join(' | ')}`,
+            code,
+            err,
+          ),
+        );
       resolve(result);
     });
     if (opts.input) child.stdin.end(opts.input);

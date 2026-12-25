@@ -50,9 +50,16 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     'img-src': ["'self'", 'data:', 'blob:', cdn, api, youtubeThumbs, ...storage].filter(Boolean),
     'font-src': ["'self'", 'data:'],
     'media-src': ["'self'", 'blob:', cdn].filter(Boolean),
-    'connect-src': ["'self'", api, cdn, turnstile, google, sentry, ...storage, ...(isDev ? ['ws:', 'wss:'] : [])].filter(
-      Boolean,
-    ),
+    'connect-src': [
+      "'self'",
+      api,
+      cdn,
+      turnstile,
+      google,
+      sentry,
+      ...storage,
+      ...(isDev ? ['ws:', 'wss:'] : []),
+    ].filter(Boolean),
     // Kirish provayderlari: Google Identity Services, Telegram Login Widget, Sign in with Apple JS.
     'frame-src': [
       turnstile,

@@ -5,7 +5,15 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Logger } from 'pino';
-import { JOB_QUEUE, jobPayloadSchemas, JOBS, QUEUES, type JobName, type ParsedJobPayload, type WorkerQueueName } from '@zornavo/shared';
+import {
+  JOB_QUEUE,
+  jobPayloadSchemas,
+  JOBS,
+  QUEUES,
+  type JobName,
+  type ParsedJobPayload,
+  type WorkerQueueName,
+} from '@zornavo/shared';
 import { WorkerConfig } from '../config/worker-config.service';
 import { errorMessage, PermanentJobError } from './errors';
 import { LOGGER } from './logger';
@@ -14,13 +22,18 @@ import { WorkerMetrics } from './metrics';
 import { BULL_CONNECTION, QueueService } from './queues';
 
 export interface JobContext {
-  job: Pick<Job, 'id' | 'name' | 'attemptsMade' | 'opts' | 'queueName' | 'timestamp'> & { updateProgress?: Job['updateProgress'] };
+  job: Pick<Job, 'id' | 'name' | 'attemptsMade' | 'opts' | 'queueName' | 'timestamp'> & {
+    updateProgress?: Job['updateProgress'];
+  };
   log: Logger;
   /** Vazifa uchun vaqtinchalik papka (WORK_DIR ichida); vazifa tugagach (xato bo'lsa ham) o'chiriladi. */
   workDir(): Promise<string>;
 }
 
-export type JobHandler<N extends JobName = JobName> = (data: ParsedJobPayload<N>, ctx: JobContext) => Promise<unknown>;
+export type JobHandler<N extends JobName = JobName> = (
+  data: ParsedJobPayload<N>,
+  ctx: JobContext,
+) => Promise<unknown>;
 export type JobHandlers = { [N in JobName]?: JobHandler<N> };
 
 /** Har bir processor (media, notifications, ...) o'z vazifa nomlari uchun handler beradi. */
@@ -30,7 +43,10 @@ export interface QueueProcessor {
 export const QUEUE_PROCESSORS = Symbol('QUEUE_PROCESSORS');
 
 /** Media navbatida vazifa uzoq davom etadi (ffmpeg): lock muddati katta, BullMQ uni avtomatik yangilaydi. */
-const LOCK_DURATION_MS: Partial<Record<WorkerQueueName, number>> = { [QUEUES.mediaProcessing]: 5 * 60_000, [QUEUES.privacy]: 2 * 60_000 };
+const LOCK_DURATION_MS: Partial<Record<WorkerQueueName, number>> = {
+  [QUEUES.mediaProcessing]: 5 * 60_000,
+  [QUEUES.privacy]: 2 * 60_000,
+};
 
 /**
  * BullMQ worker'larini yaratadi va boshqaradi: payload validatsiyasi (Zod), metrikalar, strukturali log,
@@ -74,7 +90,10 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
       if (queue === QUEUES.deadLetter) continue; // DLQ'ni odam ko'rib chiqadi — iste'molchi yo'q
       const names = [...this.handlers.keys()].filter((n) => JOB_QUEUE[n as JobName] === queue);
       if (!names.length) continue;
-      const concurrency = queue === QUEUES.mediaProcessing ? this.config.get('WORKER_MEDIA_CONCURRENCY') : this.config.get('WORKER_CONCURRENCY');
+      const concurrency =
+        queue === QUEUES.mediaProcessing
+          ? this.config.get('WORKER_MEDIA_CONCURRENCY')
+          : this.config.get('WORKER_CONCURRENCY');
       // Tashqaridan berilgan ulanishni BullMQ yopmaydi — har bir worker'ning nusxasi `onModuleDestroy`da yopiladi.
       const connection = this.connection.duplicate();
       this.connections.push(connection);
@@ -104,16 +123,24 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** Bitta vazifani bajarish (testlarda to'g'ridan-to'g'ri chaqiriladi). */
-  async process(job: Job | JobContext['job'] & { data: unknown }): Promise<unknown> {
+  async process(job: Job | (JobContext['job'] & { data: unknown })): Promise<unknown> {
     const name = job.name as JobName;
     const queue = job.queueName;
-    const log = this.logger.child({ queue, job: name, jobId: job.id, attempt: job.attemptsMade + 1 });
+    const log = this.logger.child({
+      queue,
+      job: name,
+      jobId: job.id,
+      attempt: job.attemptsMade + 1,
+    });
     const handler = this.handlers.get(name);
     if (!handler) throw new PermanentJobError('UNKNOWN_JOB', `noma'lum vazifa: ${name}`);
     const schema = jobPayloadSchemas[name];
     const parsed = schema.safeParse((job as { data: unknown }).data);
     if (!parsed.success) {
-      throw new PermanentJobError('INVALID_PAYLOAD', parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+      throw new PermanentJobError(
+        'INVALID_PAYLOAD',
+        parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      );
     }
     const dirs: string[] = [];
     const ctx: JobContext = {
@@ -134,11 +161,20 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
       log.info({ ms: Date.now() - started }, 'vazifa bajarildi');
       return result;
     } catch (err) {
-      log.warn({ ms: Date.now() - started, err: errorMessage(err), permanent: err instanceof UnrecoverableError }, 'vazifa xatosi');
+      log.warn(
+        {
+          ms: Date.now() - started,
+          err: errorMessage(err),
+          permanent: err instanceof UnrecoverableError,
+        },
+        'vazifa xatosi',
+      );
       throw err;
     } finally {
       end();
-      await Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true }).catch(() => undefined)));
+      await Promise.all(
+        dirs.map((d) => rm(d, { recursive: true, force: true }).catch(() => undefined)),
+      );
     }
   }
 
@@ -148,7 +184,10 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
     const queue = job.queueName;
     const name = job.name;
     const maxAttempts = job.opts.attempts ?? 1;
-    const final = err instanceof UnrecoverableError || err.name === 'UnrecoverableError' || job.attemptsMade >= maxAttempts;
+    const final =
+      err instanceof UnrecoverableError ||
+      err.name === 'UnrecoverableError' ||
+      job.attemptsMade >= maxAttempts;
     if (!final) {
       this.metrics.jobs.inc({ queue, job: name, status: 'retry' });
       return;
@@ -171,9 +210,15 @@ export class JobRunner implements OnApplicationBootstrap, OnModuleDestroy {
         },
         { jobId: `dlq-${queue}-${job.id ?? randomBytes(6).toString('hex')}-${job.attemptsMade}` },
       );
-      this.logger.error({ queue, job: name, jobId: job.id, attempts: job.attemptsMade, err: errorMessage(err) }, 'vazifa dead-letter navbatiga o\'tdi');
+      this.logger.error(
+        { queue, job: name, jobId: job.id, attempts: job.attemptsMade, err: errorMessage(err) },
+        "vazifa dead-letter navbatiga o'tdi",
+      );
     } catch (e) {
-      this.logger.error({ queue, job: name, jobId: job.id, err: errorMessage(e) }, 'dead-letter navbatiga yozib bo\'lmadi');
+      this.logger.error(
+        { queue, job: name, jobId: job.id, err: errorMessage(e) },
+        "dead-letter navbatiga yozib bo'lmadi",
+      );
     }
   }
 }

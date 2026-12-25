@@ -3,7 +3,13 @@ import { TRACKS } from '@/api/mock/data';
 import { createSkipAuthorizer } from '@/features/listener/skipLimit';
 import { bindStreamRefresh } from '@/features/streamRefresh';
 import { offlinePlaceholder } from '@/lib/offline/playbackWindow';
-import { createStreamResolver, isPendingStreamUrl, needsStreamUrl, pendingStreamUrl, toPrepared } from '@/lib/streamUrls';
+import {
+  createStreamResolver,
+  isPendingStreamUrl,
+  needsStreamUrl,
+  pendingStreamUrl,
+  toPrepared,
+} from '@/lib/streamUrls';
 import { createPlayerStore, RECOVER_AGAIN_AFTER_SEC } from '@/player/store';
 import type { EngineEvent, PlayerEngine } from '@/player/types';
 
@@ -15,7 +21,10 @@ const flush = async () => {
 function fakeEngine() {
   const calls: [string, ...unknown[]][] = [];
   let listener: ((e: EngineEvent) => void) | null = null;
-  const rec = (name: string) => async (...args: unknown[]) => void calls.push([name, ...args]);
+  const rec =
+    (name: string) =>
+    async (...args: unknown[]) =>
+      void calls.push([name, ...args]);
   const engine = {
     setup: rec('setup'),
     setQueue: rec('setQueue'),
@@ -43,7 +52,11 @@ function fakeApi(clock: { t: number }, ttlSec = 300) {
   let n = 0;
   const fetch = jest.fn(async (trackId: string) => {
     n++;
-    return { url: `https://cdn.test/${trackId}.m3u8?exp=${clock.t + ttlSec * 1000}&sig=s${n}`, expiresAt: new Date(clock.t + ttlSec * 1000).toISOString(), gainDb: -2 };
+    return {
+      url: `https://cdn.test/${trackId}.m3u8?exp=${clock.t + ttlSec * 1000}&sig=s${n}`,
+      expiresAt: new Date(clock.t + ttlSec * 1000).toISOString(),
+      gainDb: -2,
+    };
   });
   return fetch;
 }
@@ -67,19 +80,29 @@ function setup(opts: { ttlSec?: number } = {}) {
 
 describe('lib/streamUrls', () => {
   it('toPrepared / needsStreamUrl', () => {
-    expect(toPrepared({ url: 'https://x', expiresAt: '2026-12-23T10:05:00Z', gainDb: -1 })).toEqual({ url: 'https://x', expiresAt: T0 + 300_000, gainDb: -1 });
-    expect(toPrepared({ url: 'https://x', expiresAt: null })).toEqual({ url: 'https://x', expiresAt: null, gainDb: null });
+    expect(toPrepared({ url: 'https://x', expiresAt: '2026-12-23T10:05:00Z', gainDb: -1 })).toEqual(
+      { url: 'https://x', expiresAt: T0 + 300_000, gainDb: -1 },
+    );
+    expect(toPrepared({ url: 'https://x', expiresAt: null })).toEqual({
+      url: 'https://x',
+      expiresAt: null,
+      gainDb: null,
+    });
     const base = { id: 't1', key: 't1:1' };
     expect(needsStreamUrl({ ...base, url: pendingStreamUrl('t1') }, T0)).toBe(true);
-    expect(needsStreamUrl({ ...base, url: 'https://cdn/x', urlExpiresAt: T0 + 30_000 }, T0)).toBe(true);
-    expect(needsStreamUrl({ ...base, url: 'https://cdn/x', urlExpiresAt: T0 + 120_000 }, T0)).toBe(false);
+    expect(needsStreamUrl({ ...base, url: 'https://cdn/x', urlExpiresAt: T0 + 30_000 }, T0)).toBe(
+      true,
+    );
+    expect(needsStreamUrl({ ...base, url: 'https://cdn/x', urlExpiresAt: T0 + 120_000 }, T0)).toBe(
+      false,
+    );
     expect(needsStreamUrl({ ...base, url: 'https://cdn/x', urlExpiresAt: null }, T0)).toBe(false);
     expect(needsStreamUrl({ ...base, url: offlinePlaceholder('t1') }, T0)).toBe(false);
     expect(needsStreamUrl({ ...base, url: 'file:///tmp/t1.m4a' }, T0)).toBe(false);
     expect(needsStreamUrl({ ...base, url: pendingStreamUrl('t1'), ad: {} }, T0)).toBe(false);
   });
 
-  it('resolver: parallel so\'rovlar birlashtiriladi; kerak bo\'lmasa null; force — doim yangi', async () => {
+  it("resolver: parallel so'rovlar birlashtiriladi; kerak bo'lmasa null; force — doim yangi", async () => {
     const clock = { t: T0 };
     const fetch = fakeApi(clock);
     const r = createStreamResolver({ fetch, now: () => clock.t });
@@ -88,14 +111,16 @@ describe('lib/streamUrls', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(a).toEqual(b);
     expect(await r.resolve({ ...item, url: a!.url, urlExpiresAt: a!.expiresAt })).toBeNull();
-    expect(await r.resolve({ ...item, url: a!.url, urlExpiresAt: a!.expiresAt }, { force: true })).not.toBeNull();
+    expect(
+      await r.resolve({ ...item, url: a!.url, urlExpiresAt: a!.expiresAt }, { force: true }),
+    ).not.toBeNull();
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(await r.resolve({ ...item, url: offlinePlaceholder('t1') }, { force: true })).toBeNull();
   });
 });
 
 describe('pleyer: kechiktirilgan havolalar', () => {
-  it('playQueue: faqat boshlang\'ich trek havolasi olinadi (muddat va gainDb bilan), qolganlari belgi', async () => {
+  it("playQueue: faqat boshlang'ich trek havolasi olinadi (muddat va gainDb bilan), qolganlari belgi", async () => {
     const { store, fetch } = setup();
     await store.getState().playQueue(tracks.map(pending), 2);
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -107,7 +132,7 @@ describe('pleyer: kechiktirilgan havolalar', () => {
     expect(q.filter((i) => isPendingStreamUrl(i.url))).toHaveLength(5);
   });
 
-  it('keyingiga o\'tishdan oldin belgi yoki eskirgan havola yangilanadi', async () => {
+  it("keyingiga o'tishdan oldin belgi yoki eskirgan havola yangilanadi", async () => {
     const { store, fetch, clock } = setup();
     await store.getState().playQueue(tracks.map(pending), 0);
     await store.getState().next();
@@ -159,7 +184,7 @@ describe('pleyer: kechiktirilgan havolalar', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
-  it('qayta imzolash muvaffaqiyatsiz — xato ko\'rsatiladi; recover yo\'q — darhol xato', async () => {
+  it("qayta imzolash muvaffaqiyatsiz — xato ko'rsatiladi; recover yo'q — darhol xato", async () => {
     const { store, fetch } = setup();
     const emit = (e: EngineEvent) => store.getState().handleEngineEvent(e);
     await store.getState().playQueue(tracks.map(pending), 0);
@@ -175,40 +200,71 @@ describe('pleyer: kechiktirilgan havolalar', () => {
     expect(plain.getState()).toMatchObject({ status: 'error', error: 'boom' });
   });
 
-  it('skip ruxsati javobidagi havola ishlatiladi (stream qayta so\'ralmaydi)', async () => {
+  it("skip ruxsati javobidagi havola ishlatiladi (stream qayta so'ralmaydi)", async () => {
     const clock = { t: T0 };
     const fetch = fakeApi(clock);
     const resolver = createStreamResolver({ fetch, now: () => clock.t });
     const e = fakeEngine();
-    const streamApi = jest.fn(async (id: string) => ({ url: `https://cdn.test/${id}.m3u8?sig=skip`, expiresAt: new Date(T0 + 300_000).toISOString(), gainDb: -4, type: 'hls' }));
-    const store = createPlayerStore({ engine: e.engine, now: () => clock.t, prepare: (i) => resolver.resolve(i), authorizeSkip: createSkipAuthorizer(streamApi) });
+    const streamApi = jest.fn(async (id: string) => ({
+      url: `https://cdn.test/${id}.m3u8?sig=skip`,
+      expiresAt: new Date(T0 + 300_000).toISOString(),
+      gainDb: -4,
+      type: 'hls',
+    }));
+    const store = createPlayerStore({
+      engine: e.engine,
+      now: () => clock.t,
+      prepare: (i) => resolver.resolve(i),
+      authorizeSkip: createSkipAuthorizer(streamApi),
+    });
     await store.getState().playQueue(tracks.map(pending), 0);
     expect(fetch).toHaveBeenCalledTimes(1);
     await store.getState().next({ userInitiated: true });
     expect(streamApi).toHaveBeenCalledWith(tracks[1]!.id, { skip: true });
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(store.getState().queue[1]).toMatchObject({ url: expect.stringContaining('sig=skip'), urlExpiresAt: T0 + 300_000, gainDb: -4 });
+    expect(store.getState().queue[1]).toMatchObject({
+      url: expect.stringContaining('sig=skip'),
+      urlExpiresAt: T0 + 300_000,
+      gainDb: -4,
+    });
   });
 
   it('skip ruxsati offline nusxani CDN havolasi bilan almashtirmaydi', async () => {
     const e = fakeEngine();
-    const streamApi = jest.fn(async (id: string) => ({ url: `https://cdn.test/${id}.m3u8`, expiresAt: null }));
-    const store = createPlayerStore({ engine: e.engine, authorizeSkip: createSkipAuthorizer(streamApi) });
-    await store.getState().playQueue([{ ...tracks[0]!, url: 'https://cdn/a' }, { ...tracks[1]!, url: offlinePlaceholder(tracks[1]!.id) }], 0);
+    const streamApi = jest.fn(async (id: string) => ({
+      url: `https://cdn.test/${id}.m3u8`,
+      expiresAt: null,
+    }));
+    const store = createPlayerStore({
+      engine: e.engine,
+      authorizeSkip: createSkipAuthorizer(streamApi),
+    });
+    await store.getState().playQueue(
+      [
+        { ...tracks[0]!, url: 'https://cdn/a' },
+        { ...tracks[1]!, url: offlinePlaceholder(tracks[1]!.id) },
+      ],
+      0,
+    );
     await store.getState().next({ userInitiated: true });
     expect(store.getState().queue[1]!.url).toBe(offlinePlaceholder(tracks[1]!.id));
   });
 });
 
 describe('features/streamRefresh', () => {
-  it('oyna (joriy + 2): belgilar uchun havola olinadi, uzoqdagilar — yo\'q', async () => {
+  it("oyna (joriy + 2): belgilar uchun havola olinadi, uzoqdagilar — yo'q", async () => {
     const { store, fetch, resolver, clock } = setup();
     await store.getState().playQueue(tracks.map(pending), 0);
     const off = bindStreamRefresh(store, resolver, { now: () => clock.t });
     await flush();
     const ids = fetch.mock.calls.map((c) => c[0]);
     expect(ids).toEqual([tracks[0]!.id, tracks[1]!.id, tracks[2]!.id]);
-    expect(store.getState().queue.slice(3).every((i) => isPendingStreamUrl(i.url))).toBe(true);
+    expect(
+      store
+        .getState()
+        .queue.slice(3)
+        .every((i) => isPendingStreamUrl(i.url)),
+    ).toBe(true);
     // Native fonda keyingi trekka o'tdi → oyna siljiydi.
     store.getState().handleEngineEvent({ type: 'trackChanged', index: 1 });
     await flush();
@@ -225,24 +281,30 @@ describe('features/streamRefresh', () => {
     const calls = fetch.mock.calls.length;
     // 4,5 daqiqalik trek; 230 s o'tdi (havola 70 s qoldi) — hali tugashga 40 s: yangilanmaydi.
     clock.t += 230_000;
-    store.getState().handleEngineEvent({ type: 'progress', position: 230, duration: 270, buffered: 270 });
+    store
+      .getState()
+      .handleEngineEvent({ type: 'progress', position: 230, duration: 270, buffered: 270 });
     await flush();
     expect(fetch.mock.calls.length).toBe(calls);
     // 245 s: tugashga 25 s; keyingi havola 55 s qoldi < 25 s + 60 s zaxira → yangilanadi.
     clock.t += 15_000;
-    store.getState().handleEngineEvent({ type: 'progress', position: 245, duration: 270, buffered: 270 });
+    store
+      .getState()
+      .handleEngineEvent({ type: 'progress', position: 245, duration: 270, buffered: 270 });
     await flush();
     expect(fetch.mock.calls.length).toBe(calls + 1);
     expect(store.getState().queue[1]!.url).not.toBe(nextUrl);
     expect(store.getState().queue[1]!.urlExpiresAt).toBe(clock.t + 300_000);
     // Keyingi progress hodisalari qayta so'ramaydi.
-    store.getState().handleEngineEvent({ type: 'progress', position: 246, duration: 270, buffered: 270 });
+    store
+      .getState()
+      .handleEngineEvent({ type: 'progress', position: 246, duration: 270, buffered: 270 });
     await flush();
     expect(fetch.mock.calls.length).toBe(calls + 1);
     off();
   });
 
-  it('tarmoq xatosi — element belgi bo\'lib qoladi (o\'tishda yana urinadi); uzilgandan keyin ishlamaydi', async () => {
+  it("tarmoq xatosi — element belgi bo'lib qoladi (o'tishda yana urinadi); uzilgandan keyin ishlamaydi", async () => {
     const { store, fetch, resolver, clock } = setup();
     await store.getState().playQueue(tracks.map(pending), 0);
     fetch.mockRejectedValue(new Error('offline'));
@@ -258,13 +320,22 @@ describe('features/streamRefresh', () => {
 });
 
 describe('features/playback.resolveUrls', () => {
-  it('havola oldindan so\'ralmaydi: offline nusxa — offline belgi, qolganlari — stream belgisi', async () => {
+  it("havola oldindan so'ralmaydi: offline nusxa — offline belgi, qolganlari — stream belgisi", async () => {
     jest.resetModules();
     jest.doMock('expo-router', () => ({ router: { push: jest.fn() } }));
-    jest.doMock('@/lib/offline', () => ({ getOfflineStore: () => ({ has: (id: string) => id === tracks[1]!.id, isLicenseValid: () => true }) }));
+    jest.doMock('@/lib/offline', () => ({
+      getOfflineStore: () => ({
+        has: (id: string) => id === tracks[1]!.id,
+        isLicenseValid: () => true,
+      }),
+    }));
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { resolveUrls } = require('@/features/playback') as typeof import('@/features/playback');
     const out = await resolveUrls(tracks.slice(0, 3));
-    expect(out.map((t) => t.url)).toEqual([pendingStreamUrl(tracks[0]!.id), offlinePlaceholder(tracks[1]!.id), pendingStreamUrl(tracks[2]!.id)]);
+    expect(out.map((t) => t.url)).toEqual([
+      pendingStreamUrl(tracks[0]!.id),
+      offlinePlaceholder(tracks[1]!.id),
+      pendingStreamUrl(tracks[2]!.id),
+    ]);
   });
 });

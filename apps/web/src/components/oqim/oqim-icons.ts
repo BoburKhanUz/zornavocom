@@ -31,6 +31,22 @@ export const ACTIVITY_ICONS: Record<OqimActivity, LucideIcon> = {
   sleep: Moon,
   celebration: PartyPopper,
 };
-export const FAMILIARITY_ICONS: Record<OqimFamiliarity, LucideIcon> = { familiar: History, mixed: Shuffle, discover: Compass, popular: TrendingUp };
-export const MOOD_ICONS: Record<OqimMood, LucideIcon> = { energetic: Zap, happy: Smile, calm: Waves, sad: CloudRain, romantic: Heart };
-export const LANGUAGE_ICONS: Record<OqimLanguage, LucideIcon | string> = { uz: 'UZ', ru: 'RU', foreign: Globe, instrumental: Music };
+export const FAMILIARITY_ICONS: Record<OqimFamiliarity, LucideIcon> = {
+  familiar: History,
+  mixed: Shuffle,
+  discover: Compass,
+  popular: TrendingUp,
+};
+export const MOOD_ICONS: Record<OqimMood, LucideIcon> = {
+  energetic: Zap,
+  happy: Smile,
+  calm: Waves,
+  sad: CloudRain,
+  romantic: Heart,
+};
+export const LANGUAGE_ICONS: Record<OqimLanguage, LucideIcon | string> = {
+  uz: 'UZ',
+  ru: 'RU',
+  foreign: Globe,
+  instrumental: Music,
+};

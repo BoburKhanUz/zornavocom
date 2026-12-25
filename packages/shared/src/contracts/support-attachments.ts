@@ -17,12 +17,21 @@ export type SupportAttachmentLimits = z.infer<typeof supportAttachmentLimitsSche
 export const SUPPORT_ATTACHMENT_ENDPOINTS = { limits: '/support/limits' } as const;
 
 /** Klient tekshiruvi natijasi (API xato kodlari bilan bir xil). */
-export type SupportAttachmentIssue = 'ATTACHMENT_TYPE_NOT_ALLOWED' | 'ATTACHMENT_TOO_LARGE' | 'ATTACHMENTS_TOO_MANY';
+export type SupportAttachmentIssue =
+  'ATTACHMENT_TYPE_NOT_ALLOWED' | 'ATTACHMENT_TOO_LARGE' | 'ATTACHMENTS_TOO_MANY';
 
 /** Fayl kengaytmasidan MIME (ba'zi Android hujjat tanlagichlari `application/octet-stream` qaytaradi). */
 export function supportMimeFromName(name: string): string | null {
   const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
-  return ext === 'pdf' ? 'application/pdf' : ext === 'png' ? 'image/png' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : null;
+  return ext === 'pdf'
+    ? 'application/pdf'
+    : ext === 'png'
+      ? 'image/png'
+      : ext === 'jpg' || ext === 'jpeg'
+        ? 'image/jpeg'
+        : ext === 'webp'
+          ? 'image/webp'
+          : null;
 }
 
 /** Tanlangan faylni chegaralar bilan solishtirish (`already` — allaqachon biriktirilganlar soni). */
@@ -32,9 +41,13 @@ export function checkSupportAttachment(
   already = 0,
 ): SupportAttachmentIssue | null {
   if (already >= limits.maxCount) return 'ATTACHMENTS_TOO_MANY';
-  const declared = file.mimeType && file.mimeType !== 'application/octet-stream' ? file.mimeType.toLowerCase() : null;
+  const declared =
+    file.mimeType && file.mimeType !== 'application/octet-stream'
+      ? file.mimeType.toLowerCase()
+      : null;
   const mime = declared ?? supportMimeFromName(file.name);
-  if (!mime || !(limits.types as readonly string[]).includes(mime)) return 'ATTACHMENT_TYPE_NOT_ALLOWED';
+  if (!mime || !(limits.types as readonly string[]).includes(mime))
+    return 'ATTACHMENT_TYPE_NOT_ALLOWED';
   if (file.sizeBytes != null && file.sizeBytes > limits.maxBytes) return 'ATTACHMENT_TOO_LARGE';
   return null;
 }

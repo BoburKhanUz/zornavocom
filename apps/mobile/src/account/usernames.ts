@@ -17,10 +17,18 @@ import { client } from '@/api';
  * Kontrakt `@zornavo/shared` contracts/usernames; mock rejimda mock server javob beradi.
  */
 export const usernamesApi = {
-  status: (): Promise<UsernameStatus> => client.get(EP.status, { auth: 'required', schema: usernameStatusSchema }),
-  check: (username: string): Promise<UsernameAvailability> => client.get(EP.availability(username), { auth: 'required', schema: usernameAvailabilitySchema }),
-  set: (username: string): Promise<UsernameStatus> => client.request('PUT', EP.set, { body: { username }, auth: 'required', schema: usernameStatusSchema }),
-  profile: (username: string): Promise<UsernameProfile> => client.get(EP.profile(username), { auth: 'optional', schema: usernameProfileSchema }),
+  status: (): Promise<UsernameStatus> =>
+    client.get(EP.status, { auth: 'required', schema: usernameStatusSchema }),
+  check: (username: string): Promise<UsernameAvailability> =>
+    client.get(EP.availability(username), { auth: 'required', schema: usernameAvailabilitySchema }),
+  set: (username: string): Promise<UsernameStatus> =>
+    client.request('PUT', EP.set, {
+      body: { username },
+      auth: 'required',
+      schema: usernameStatusSchema,
+    }),
+  profile: (username: string): Promise<UsernameProfile> =>
+    client.get(EP.profile(username), { auth: 'optional', schema: usernameProfileSchema }),
 };
 
 export const usernameKeys = {
@@ -29,7 +37,10 @@ export const usernameKeys = {
 };
 
 /** Bandlikni so'rashdan oldin — tarmoqsiz holat: bo'sh/joriy — `idle`, strukturaviy xato — kod, aks holda null (server tekshiradi). */
-export function localUsernameCheck(raw: string, current: string | null): { kind: 'idle' } | { kind: 'invalid'; code: string } | null {
+export function localUsernameCheck(
+  raw: string,
+  current: string | null,
+): { kind: 'idle' } | { kind: 'invalid'; code: string } | null {
   const v = normalizeUsername(raw);
   if (!v || v === current) return { kind: 'idle' };
   const code = usernameIssue(v);
@@ -37,4 +48,5 @@ export function localUsernameCheck(raw: string, current: string | null): { kind:
 }
 
 /** Ulashiladigan profil havolasi (`https://zornavo.com/u/<nom>`). */
-export const usernameUrl = (webUrl: string, username: string) => `${webUrl.replace(/\/$/, '')}${usernamePath(username)}`;
+export const usernameUrl = (webUrl: string, username: string) =>
+  `${webUrl.replace(/\/$/, '')}${usernamePath(username)}`;

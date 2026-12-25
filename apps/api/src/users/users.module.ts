@@ -4,5 +4,10 @@ import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
 @Global()
-@Module({ imports: [WelcomeTrialModule], controllers: [UsersController], providers: [UsersService], exports: [UsersService] })
+@Module({
+  imports: [WelcomeTrialModule],
+  controllers: [UsersController],
+  providers: [UsersService],
+  exports: [UsersService],
+})
 export class UsersModule {}

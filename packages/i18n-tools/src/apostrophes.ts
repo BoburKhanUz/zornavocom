@@ -18,15 +18,39 @@ export const TUTUQ = 'ʼ'; // U+02BC
  * Soʻz ichidagi notoʻgʻri apostrof: harf + ['`‘’] + harf, yoki soʻz oxiridagi gʻ ("togʻ", "bogʻ")
  * — agar soʻz oʻzi tirnoq bilan ochilmagan boʻlsa ('blog' — iqtibos).
  */
-const WRONG_IN_WORD = /(\p{L})(['`‘’])(?=\p{L})|(?<!['`‘’][\p{L}ʻʼ]*)(?<=[\p{L}ʻʼ])([gG])(['`‘’])(?![\p{L}\d])/gu;
+const WRONG_IN_WORD =
+  /(\p{L})(['`‘’])(?=\p{L})|(?<!['`‘’][\p{L}ʻʼ]*)(?<=[\p{L}ʻʼ])([gG])(['`‘’])(?![\p{L}\d])/gu;
 
 /**
  * -o/-g bilan tugaydigan chet soʻzlar (qoʻshimcha tutuq bilan qoʻshiladi: "Studioʼga").
  * Bu yerda oʻ/gʻ emas, tutuq kerak.
  */
 const O_G_FOREIGN_STEMS = [
-  'studio', 'radio', 'video', 'audio', 'demo', 'promo', 'logo', 'foto', 'photo', 'stereo', 'info', 'euro', 'navo',
-  'zoʻrnavo', 'zornavo', 'blog', 'tag', 'log', 'hashtag', 'disco', 'kilo', 'turbo', 'expo', 'uzcard', 'mono',
+  'studio',
+  'radio',
+  'video',
+  'audio',
+  'demo',
+  'promo',
+  'logo',
+  'foto',
+  'photo',
+  'stereo',
+  'info',
+  'euro',
+  'navo',
+  'zoʻrnavo',
+  'zornavo',
+  'blog',
+  'tag',
+  'log',
+  'hashtag',
+  'disco',
+  'kilo',
+  'turbo',
+  'expo',
+  'uzcard',
+  'mono',
 ];
 
 function wordBefore(text: string, idx: number): string {
@@ -46,7 +70,10 @@ const BRAND_PLACEHOLDER = '\u0000';
 
 /** ASCII/tipografik apostroflarni ʻ/ʼ ga almashtiradi (faqat soʻz ichida); brend qoʻshimchasi — ’. */
 export function normalizeUzApostrophes(text: string): string {
-  return normalizeWords(text.replace(BRAND_SUFFIX_ANY, `ZoʻrNavo${BRAND_PLACEHOLDER}`)).replaceAll(BRAND_PLACEHOLDER, BRAND_SUFFIX_MARK);
+  return normalizeWords(text.replace(BRAND_SUFFIX_ANY, `ZoʻrNavo${BRAND_PLACEHOLDER}`)).replaceAll(
+    BRAND_PLACEHOLDER,
+    BRAND_SUFFIX_MARK,
+  );
 }
 
 function normalizeWords(text: string): string {
@@ -59,7 +86,14 @@ function normalizeWords(text: string): string {
     if (lower === 'o' || lower === 'g') {
       const word = wordBefore(whole, offset).toLowerCase();
       // "Studio'ga", "blog'ga" — chet soʻz + qoʻshimcha → tutuq
-      const isForeign = word.length > 1 && O_G_FOREIGN_STEMS.some((s) => word.endsWith(s) && word.length >= s.length && (word.length === s.length || !/\p{L}/u.test(word[word.length - s.length - 1] ?? '')));
+      const isForeign =
+        word.length > 1 &&
+        O_G_FOREIGN_STEMS.some(
+          (s) =>
+            word.endsWith(s) &&
+            word.length >= s.length &&
+            (word.length === s.length || !/\p{L}/u.test(word[word.length - s.length - 1] ?? '')),
+        );
       return letter + (isForeign ? TUTUQ : OKINA);
     }
     return letter + TUTUQ;
@@ -94,7 +128,11 @@ function lineOf(src: string, pos: number): number {
 }
 
 /** Bitta fayldagi uz-Latn satrlaridagi notoʻgʻri apostroflar. */
-export function scanSource(file: string, src: string, wholeFile = UZ_FILE.test(file)): ApostropheFinding[] {
+export function scanSource(
+  file: string,
+  src: string,
+  wholeFile = UZ_FILE.test(file),
+): ApostropheFinding[] {
   const out: ApostropheFinding[] = [];
   if (file.endsWith('.json')) {
     // JSON: barcha satr qiymatlari (kalitlar emas)
@@ -110,10 +148,17 @@ export function scanSource(file: string, src: string, wholeFile = UZ_FILE.test(f
     }
     return out;
   }
-  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const sf = ts.createSourceFile(
+    file,
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
   const visit = (node: ts.Node, inUz: boolean): void => {
     let uz = inUz;
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && UZ_VAR.test(node.name.text)) uz = true;
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && UZ_VAR.test(node.name.text))
+      uz = true;
     if (ts.isPropertyAssignment(node)) {
       const n = node.name;
       const key = ts.isIdentifier(n) || ts.isStringLiteral(n) ? n.text : undefined;
@@ -124,7 +169,14 @@ export function scanSource(file: string, src: string, wholeFile = UZ_FILE.test(f
     }
     // import/export yoʻllari va tur annotatsiyalari — matn emas
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node)) return;
-    if (uz && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node))) {
+    if (
+      uz &&
+      (ts.isStringLiteral(node) ||
+        ts.isNoSubstitutionTemplateLiteral(node) ||
+        ts.isTemplateHead(node) ||
+        ts.isTemplateMiddle(node) ||
+        ts.isTemplateTail(node))
+    ) {
       if (hasWrongUzApostrophe(node.text)) {
         const start = node.getStart(sf);
         out.push({ file, line: lineOf(src, start), text: node.text, start, end: node.getEnd() });
@@ -136,7 +188,18 @@ export function scanSource(file: string, src: string, wholeFile = UZ_FILE.test(f
   return out;
 }
 
-const SKIP_DIRS = new Set(['node_modules', '.next', 'dist', 'build', '.expo', '.turbo', 'coverage', '__tests__', 'android', 'ios']);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.next',
+  'dist',
+  'build',
+  '.expo',
+  '.turbo',
+  'coverage',
+  '__tests__',
+  'android',
+  'ios',
+]);
 
 export function listSourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -145,7 +208,11 @@ export function listSourceFiles(dir: string): string[] {
     const p = join(dir, name);
     const st = statSync(p);
     if (st.isDirectory()) out.push(...listSourceFiles(p));
-    else if (/\.(ts|tsx|json)$/.test(name) && !/\.(test|spec|stories|d)\.(ts|tsx)$/.test(name) && !/uz-Cyrl/.test(name)) {
+    else if (
+      /\.(ts|tsx|json)$/.test(name) &&
+      !/\.(test|spec|stories|d)\.(ts|tsx)$/.test(name) &&
+      !/uz-Cyrl/.test(name)
+    ) {
       if (name.endsWith('.json') && !UZ_FILE.test(name)) continue;
       out.push(p);
     }
@@ -172,7 +239,10 @@ export function fixSource(src: string, findings: ApostropheFinding[]): string {
   for (const f of [...findings].sort((a, b) => b.start - a.start)) {
     const lit = res.slice(f.start, f.end);
     const quote = lit[0]!;
-    const inner = lit.slice(1, quote === '`' ? (lit.endsWith('`') ? -1 : lit.endsWith('${') ? -2 : -1) : -1);
+    const inner = lit.slice(
+      1,
+      quote === '`' ? (lit.endsWith('`') ? -1 : lit.endsWith('${') ? -2 : -1) : -1,
+    );
     const tail = lit.slice(1 + inner.length);
     let fixed = normalizeUzApostrophes(inner.replace(/\\'/g, "'"));
     if (quote === "'") fixed = fixed.replace(/'/g, "\\'");

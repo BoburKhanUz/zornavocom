@@ -19,9 +19,17 @@ const activeSchema = z.object({ active: z.boolean() });
 
 /** `POST /oqim/start` urug'i (to'lqin): trek, artist yoki albom. */
 export type OqimStartSeed = { type: WaveSeedType; id: string };
-export function oqimSeedBody(seed?: OqimStartSeed): { seedTrackId?: string; seedArtistId?: string; seedAlbumId?: string } {
+export function oqimSeedBody(seed?: OqimStartSeed): {
+  seedTrackId?: string;
+  seedArtistId?: string;
+  seedAlbumId?: string;
+} {
   if (!seed) return {};
-  return seed.type === 'track' ? { seedTrackId: seed.id } : seed.type === 'artist' ? { seedArtistId: seed.id } : { seedAlbumId: seed.id };
+  return seed.type === 'track'
+    ? { seedTrackId: seed.id }
+    : seed.type === 'artist'
+      ? { seedArtistId: seed.id }
+      : { seedAlbumId: seed.id };
 }
 
 /** Shaxsiy cheksiz oqim (`/oqim/*`) va doimiy "yoqmadi" ro'yxati (`/me/dislikes`). */
@@ -39,11 +47,19 @@ export interface OqimApi {
 export function createHttpOqimApi(request: HttpRequest): OqimApi {
   return {
     preferences: () => request(EP.preferences, { schema: oqimPreferencesSchema }),
-    savePreferences: (settings) => request(EP.preferences, { method: 'PUT', body: settings, schema: oqimPreferencesSchema }),
-    start: (settings, seed) => request(EP.start, { method: 'POST', body: { settings, ...oqimSeedBody(seed) }, schema: oqimBatchSchema }),
+    savePreferences: (settings) =>
+      request(EP.preferences, { method: 'PUT', body: settings, schema: oqimPreferencesSchema }),
+    start: (settings, seed) =>
+      request(EP.start, {
+        method: 'POST',
+        body: { settings, ...oqimSeedBody(seed) },
+        schema: oqimBatchSchema,
+      }),
     next: (sid) => request(EP.next(sid), { schema: oqimBatchSchema }),
-    feedback: (sid, input) => request(EP.feedback(sid), { method: 'POST', body: input, schema: oqimFeedbackResultSchema }),
+    feedback: (sid, input) =>
+      request(EP.feedback(sid), { method: 'POST', body: input, schema: oqimFeedbackResultSchema }),
     dislikes: (cursor) => request(EP.dislikes(cursor), { schema: dislikesPageSchema }),
-    setDislike: (trackId, on) => request(EP.dislike(trackId), { method: on ? 'PUT' : 'DELETE', schema: activeSchema }),
+    setDislike: (trackId, on) =>
+      request(EP.dislike(trackId), { method: on ? 'PUT' : 'DELETE', schema: activeSchema }),
   };
 }

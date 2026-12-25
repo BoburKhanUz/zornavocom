@@ -22,7 +22,13 @@ export class CsrfGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<FastifyRequest & { user?: AuthUser }>();
     if (SAFE_METHODS.has(req.method)) return true;
-    if (this.reflector.getAllAndOverride<boolean>(SKIP_CSRF_KEY, [context.getHandler(), context.getClass()])) return true;
+    if (
+      this.reflector.getAllAndOverride<boolean>(SKIP_CSRF_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    )
+      return true;
     if (req.user?.via === 'cookie') assertCsrf(req, this.config, req.user.sessionId);
     return true;
   }

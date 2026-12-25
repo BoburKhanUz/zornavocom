@@ -13,7 +13,11 @@ export function BottomChrome() {
   if (!visible) return null;
   return (
     <View pointerEvents="box-none" style={styles.wrap}>
-      <LinearGradient pointerEvents="none" colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.92)']} style={styles.fade} />
+      <LinearGradient
+        pointerEvents="none"
+        colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.92)']}
+        style={styles.fade}
+      />
       {adPlaying ? <AdNowPlaying /> : <MiniPlayer />}
       <TabBar />
     </View>

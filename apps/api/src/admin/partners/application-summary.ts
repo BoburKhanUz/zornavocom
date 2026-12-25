@@ -18,12 +18,20 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
  * arizasi nomsiz ("—") ko'rinadi va tasdiqlanganda artist "Yangi hamkor" nomi bilan yaratiladi.
  */
 export function normalizeApplicationSummary(raw: unknown): NormalizedApplicationSummary {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<PartnerApplicationSummary> & Record<string, unknown>;
-  const socials = s.socials && typeof s.socials === 'object' ? Object.values(s.socials as Record<string, unknown>) : [];
-  const links = [...(Array.isArray(s.links) ? s.links : []), ...socials, s.website].map(str).filter((x): x is string => !!x);
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<PartnerApplicationSummary> &
+    Record<string, unknown>;
+  const socials =
+    s.socials && typeof s.socials === 'object'
+      ? Object.values(s.socials as Record<string, unknown>)
+      : [];
+  const links = [...(Array.isArray(s.links) ? s.links : []), ...socials, s.website]
+    .map(str)
+    .filter((x): x is string => !!x);
   return {
     name: str(s.displayName) ?? str(s.stageName) ?? str(s.companyName),
-    genres: Array.isArray(s.genres) ? s.genres.filter((g): g is string => typeof g === 'string') : [],
+    genres: Array.isArray(s.genres)
+      ? s.genres.filter((g): g is string => typeof g === 'string')
+      : [],
     links: [...new Set(links)],
     city: str(s.city),
   };

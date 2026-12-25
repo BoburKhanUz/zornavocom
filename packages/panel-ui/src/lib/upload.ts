@@ -5,19 +5,25 @@
 import { UPLOAD_RULES, presignUploadResponseSchema, type UploadKind } from '@zornavo/shared';
 import type { ApiClient } from './api';
 
-export type FileCheck = { ok: true } | { ok: false; reason: 'type' | 'size'; allowed: readonly string[]; maxBytes: number };
+export type FileCheck =
+  | { ok: true }
+  | { ok: false; reason: 'type' | 'size'; allowed: readonly string[]; maxBytes: number };
 
 export function fileExtension(name: string): string {
   const i = name.lastIndexOf('.');
   return i >= 0 ? name.slice(i + 1).toLowerCase() : '';
 }
 
-export function validateFile(file: { name: string; type: string; size: number }, kind: UploadKind): FileCheck {
+export function validateFile(
+  file: { name: string; type: string; size: number },
+  kind: UploadKind,
+): FileCheck {
   const rule = UPLOAD_RULES[kind];
   const ext = fileExtension(file.name);
   const typeOk = rule.ext.includes(ext) && (file.type === '' || rule.mime.includes(file.type));
   if (!typeOk) return { ok: false, reason: 'type', allowed: rule.ext, maxBytes: rule.maxBytes };
-  if (file.size > rule.maxBytes || file.size === 0) return { ok: false, reason: 'size', allowed: rule.ext, maxBytes: rule.maxBytes };
+  if (file.size > rule.maxBytes || file.size === 0)
+    return { ok: false, reason: 'size', allowed: rule.ext, maxBytes: rule.maxBytes };
   return { ok: true };
 }
 
@@ -34,13 +40,21 @@ export interface UploadParams {
   signal?: AbortSignal;
 }
 
-function putWithProgress(url: string, method: string, headers: Record<string, string>, file: File, onProgress?: (f: number) => void, signal?: AbortSignal) {
+function putWithProgress(
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  file: File,
+  onProgress?: (f: number) => void,
+  signal?: AbortSignal,
+) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, url);
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload ${xhr.status}`)));
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload ${xhr.status}`));
     xhr.onerror = () => reject(new Error('network'));
     xhr.onabort = () => reject(new DOMException('aborted', 'AbortError'));
     signal?.addEventListener('abort', () => xhr.abort());
@@ -74,7 +88,11 @@ function mockUpload({ file, onProgress, signal }: UploadParams): Promise<{ uploa
 export async function uploadFile(params: UploadParams): Promise<{ uploadId: string }> {
   const { file, kind, api, onProgress, signal } = params;
   if (!api) return mockUpload(params);
-  const presign = await api.post('/uploads/presign', { kind, fileName: file.name, contentType: file.type, size: file.size }, { schema: presignUploadResponseSchema, signal });
+  const presign = await api.post(
+    '/uploads/presign',
+    { kind, fileName: file.name, contentType: file.type, size: file.size },
+    { schema: presignUploadResponseSchema, signal },
+  );
   await putWithProgress(presign.url, presign.method, presign.headers, file, onProgress, signal);
   await api.post('/uploads/complete', { uploadId: presign.uploadId }, { signal });
   return { uploadId: presign.uploadId };

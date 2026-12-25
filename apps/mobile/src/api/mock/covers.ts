@@ -25,7 +25,10 @@ export function gradientCover(from: string, to: string, label = ''): string {
 }
 
 function escapeXml(s: string): string {
-  return s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
+  return s.replace(
+    /[<>&'"]/g,
+    (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!,
+  );
 }
 
 /** Mock muqovalar soni (assets/mock-covers/c01..c40.jpg; rasmlar `coverAssets.ts` da — faqat mock bundle'da). */
@@ -45,7 +48,10 @@ export function coverHash(key: string): number {
  * ID'larga muqova indekslarini taqsimlaydi: xesh bo'yicha, band bo'lsa keyingisi (ro'yxat tartibi qat'iy — natija
  * deterministik, katalogda bir xil muqova ikki marta chiqmaydi, toki ID'lar soni muqovalardan oshmaguncha).
  */
-export function assignCovers(keys: readonly string[], count = MOCK_COVER_COUNT): Map<string, number> {
+export function assignCovers(
+  keys: readonly string[],
+  count = MOCK_COVER_COUNT,
+): Map<string, number> {
   const used = new Set<number>();
   const out = new Map<string, number>();
   for (const k of keys) {
@@ -68,7 +74,8 @@ export function mockCoverUrl(index: number): string {
     const mod = COVER_MODULES[i];
     if (mod === undefined) throw new Error('mock covers not bundled'); // mock'siz build (coverAssets.stub.ts)
     uri = Asset.fromModule(mod).uri;
-    if (uri.startsWith('/') && typeof location !== 'undefined') uri = new URL(uri, location.origin).toString();
+    if (uri.startsWith('/') && typeof location !== 'undefined')
+      uri = new URL(uri, location.origin).toString();
     if (!/^[a-z][a-z0-9+.-]*:/i.test(uri)) throw new Error('not absolute'); // testdagi asset stub va h.k.
   } catch {
     uri = `https://zornavo.com/mock-covers/c${String(i + 1).padStart(2, '0')}.jpg`;

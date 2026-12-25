@@ -8,14 +8,28 @@ import { I18nProvider } from '../i18n/provider';
 // sonner'ning yopish tugmasi va hudud yorligʻi standart holda inglizcha ("Close toast", "Notifications").
 vi.mock('sonner', () => ({
   Toaster: (p: { containerAriaLabel?: string; toastOptions?: { closeButtonAriaLabel?: string } }) =>
-    createElement('section', { 'aria-label': p.containerAriaLabel, 'data-close-label': p.toastOptions?.closeButtonAriaLabel }),
+    createElement('section', {
+      'aria-label': p.containerAriaLabel,
+      'data-close-label': p.toastOptions?.closeButtonAriaLabel,
+    }),
   toast: Object.assign(() => undefined, { error: () => undefined, success: () => undefined }),
 }));
 
 const { Toaster } = await import('./feedback');
-const dicts = { 'uz-Latn': commonUz, 'uz-Cyrl': translitMessages(commonUz), ru: commonRu, en: commonEn } as never;
+const dicts = {
+  'uz-Latn': commonUz,
+  'uz-Cyrl': translitMessages(commonUz),
+  ru: commonRu,
+  en: commonEn,
+} as never;
 const render = (locale: 'uz-Latn' | 'uz-Cyrl' | 'ru' | 'en') =>
-  renderToStaticMarkup(createElement(I18nProvider, { initialLocale: locale, dictionaries: dicts, children: createElement(Toaster) }));
+  renderToStaticMarkup(
+    createElement(I18nProvider, {
+      initialLocale: locale,
+      dictionaries: dicts,
+      children: createElement(Toaster),
+    }),
+  );
 
 describe('Toaster — yopish tugmasi aria-label 4 tilda', () => {
   it.each([

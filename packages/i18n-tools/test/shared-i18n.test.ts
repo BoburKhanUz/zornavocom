@@ -50,8 +50,12 @@ describe('latnToCyrl', () => {
   it("placeholder, ICU, teg, URL, email, brend va qisqartmalar o'zgarmaydi", () => {
     expect(latnToCyrl('{count} ta trek ISRC Zornavo')).toBe('{count} та трек ISRC Zornavo');
     expect(latnToCyrl('SMS kod')).toBe('СМС код');
-    expect(latnToCyrl('{n, plural, one {# trek} other {# trek}}')).toBe('{n, plural, one {# трек} other {# трек}}');
-    expect(latnToCyrl('<b>Diqqat</b> https://zornavo.com/help yoki help@zornavo.com')).toBe('<b>Диққат</b> https://zornavo.com/help ёки help@zornavo.com');
+    expect(latnToCyrl('{n, plural, one {# trek} other {# trek}}')).toBe(
+      '{n, plural, one {# трек} other {# трек}}',
+    );
+    expect(latnToCyrl('<b>Diqqat</b> https://zornavo.com/help yoki help@zornavo.com')).toBe(
+      '<b>Диққат</b> https://zornavo.com/help ёки help@zornavo.com',
+    );
     expect(latnToCyrl("Zornavo Studio'ga kirish")).toBe("Zornavo Studio'га кириш");
     expect(latnToCyrl("Zornavo'da Premium")).toBe("Zornavo'да Premium");
   });
@@ -115,19 +119,33 @@ describe('formatlash', () => {
   });
 });
 
-describe('lug\'at tekshiruvi', () => {
+describe("lug'at tekshiruvi", () => {
   it('parametrlar: oddiy, ICU, i18next, teglar', () => {
     expect(extractParams('{a} va {b}')).toEqual(['a', 'b']);
-    expect(extractParams('{count, plural, one {# trek {name}} other {# trek}}')).toEqual(['count', 'name']);
+    expect(extractParams('{count, plural, one {# trek {name}} other {# trek}}')).toEqual([
+      'count',
+      'name',
+    ]);
     expect(extractParams('Salom {{name}}')).toEqual(['name']);
     expect(extractParams('<b>{x}</b>')).toEqual(['<b>', 'x']);
   });
   it("kalit, bo'sh qiymat, parametr va lotin qoldiqlari", () => {
     const issues = compareCatalogs(
       { a: 'Salom {name}', b: { c: 'Trek' }, d: 'Bor' },
-      { 'uz-Cyrl': { a: 'Салом {nom}', b: { c: 'Trek' }, d: 'Бор', x: 'ортиқча' }, en: { a: 'Hi {name}', b: { c: '' } } },
+      {
+        'uz-Cyrl': { a: 'Салом {nom}', b: { c: 'Trek' }, d: 'Бор', x: 'ортиқча' },
+        en: { a: 'Hi {name}', b: { c: '' } },
+      },
     );
-    expect(issues.map((i) => `${i.locale}:${i.problem}:${i.key}`).sort()).toEqual(['en:empty:b.c', 'en:missing:d', 'uz-Cyrl:extra:x', 'uz-Cyrl:latin:b.c', 'uz-Cyrl:params:a'].sort());
+    expect(issues.map((i) => `${i.locale}:${i.problem}:${i.key}`).sort()).toEqual(
+      [
+        'en:empty:b.c',
+        'en:missing:d',
+        'uz-Cyrl:extra:x',
+        'uz-Cyrl:latin:b.c',
+        'uz-Cyrl:params:a',
+      ].sort(),
+    );
     expect(latinLeftovers('Zornavo Premium · ISRC · {name} · 2FA')).toEqual([]);
     expect(latinLeftovers('ZoʻrNavo Premium · ZoʻrNavo’га · {name}')).toEqual([]);
   });

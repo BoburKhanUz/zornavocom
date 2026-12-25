@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { LEGAL_DOCUMENTS, legalDocBySlug, type LegalDocument, type LegalSlug, type LegalUpdate, type Locale } from '@zornavo/shared';
+import {
+  LEGAL_DOCUMENTS,
+  legalDocBySlug,
+  type LegalDocument,
+  type LegalSlug,
+  type LegalUpdate,
+  type Locale,
+} from '@zornavo/shared';
 import { Errors } from '../common/errors/app-exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { pickLocalizedText, seoDescription, transliterateMarkdown } from './legal-text';
@@ -27,9 +34,16 @@ export class LegalService {
     if (!def) throw Errors.notFound('Hujjat topilmadi', 'LEGAL_DOCUMENT_NOT_FOUND');
     const t = await this.prisma.contractTemplate.findFirst({
       where: { code: def.code, isActive: true },
-      include: { versions: { where: { status: 'published' }, include: { texts: { select: { locale: true, body: true, sha256: true } } } } },
+      include: {
+        versions: {
+          where: { status: 'published' },
+          include: { texts: { select: { locale: true, body: true, sha256: true } } },
+        },
+      },
     });
-    const { current, upcoming } = t ? pickVersions(t.versions, now) : { current: null, upcoming: null };
+    const { current, upcoming } = t
+      ? pickVersions(t.versions, now)
+      : { current: null, upcoming: null };
     const picked = current ? pickLocalizedText(current.texts, locale) : null;
     if (t && current && picked) {
       return {
@@ -47,15 +61,25 @@ export class LegalService {
         effectiveAt: effectiveOf(current)?.toISOString() ?? null,
         sha256: picked.text.sha256,
         upcoming: upcoming
-          ? { version: upcoming.version, versionId: upcoming.id, publishedAt: upcoming.publishedAt!.toISOString(), effectiveAt: effectiveOf(upcoming)!.toISOString(), changelog: upcoming.changelog }
+          ? {
+              version: upcoming.version,
+              versionId: upcoming.id,
+              publishedAt: upcoming.publishedAt!.toISOString(),
+              effectiveAt: effectiveOf(upcoming)!.toISOString(),
+              changelog: upcoming.changelog,
+            }
           : null,
         seoDescription: seoDescription(picked.body),
       };
     }
     // Zaxira: admin statik sahifasi (W4 editorial — 4 tilda, xom HTML rad etiladi). Versiyasiz.
-    const page = await this.prisma.cmsPage.findFirst({ where: { slug, status: 'published' }, include: { contents: true } });
+    const page = await this.prisma.cmsPage.findFirst({
+      where: { slug, status: 'published' },
+      include: { contents: true },
+    });
     const content = page ? pickLocalizedText(page.contents, locale) : null;
-    if (!page || !content) throw Errors.notFound('Hujjat hali e\'lon qilinmagan', 'LEGAL_DOCUMENT_NOT_FOUND');
+    if (!page || !content)
+      throw Errors.notFound("Hujjat hali e'lon qilinmagan", 'LEGAL_DOCUMENT_NOT_FOUND');
     const title = content.text.title || def.code;
     return {
       slug,
@@ -79,8 +103,17 @@ export class LegalService {
   /** E'lon qilingan, lekin hali kuchga kirmagan yangi versiyalar (birinchi versiyalar emas) — banner uchun. */
   async updates(locale: Locale, now = new Date()): Promise<{ items: LegalUpdate[] }> {
     const templates = await this.prisma.contractTemplate.findMany({
-      where: { code: { in: LEGAL_DOCUMENTS.map((d) => d.code) }, isActive: true, audience: 'listener' },
-      include: { versions: { where: { status: 'published' }, select: { id: true, version: true, status: true, publishedAt: true, effectiveAt: true } } },
+      where: {
+        code: { in: LEGAL_DOCUMENTS.map((d) => d.code) },
+        isActive: true,
+        audience: 'listener',
+      },
+      include: {
+        versions: {
+          where: { status: 'published' },
+          select: { id: true, version: true, status: true, publishedAt: true, effectiveAt: true },
+        },
+      },
     });
     const items: LegalUpdate[] = [];
     for (const t of templates) {
@@ -96,7 +129,12 @@ export class LegalService {
         effectiveAt: effectiveOf(upcoming)!.toISOString(),
       });
     }
-    items.sort((a, b) => a.effectiveAt.localeCompare(b.effectiveAt) || LEGAL_DOCUMENTS.findIndex((d) => d.slug === a.slug) - LEGAL_DOCUMENTS.findIndex((d) => d.slug === b.slug));
+    items.sort(
+      (a, b) =>
+        a.effectiveAt.localeCompare(b.effectiveAt) ||
+        LEGAL_DOCUMENTS.findIndex((d) => d.slug === a.slug) -
+          LEGAL_DOCUMENTS.findIndex((d) => d.slug === b.slug),
+    );
     return { items };
   }
 }

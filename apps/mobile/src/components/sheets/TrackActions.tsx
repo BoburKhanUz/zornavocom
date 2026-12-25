@@ -36,7 +36,17 @@ import { runOqimReject } from '@/oqim/OqimActions';
  * Trek amallari menyusi (ro'yxatdagi "⋯", navbat, to'liq pleyer "⋯"). `fromPlayer` — to'liq pleyerdan ochilganda
  * ijro sozlamalari (audio sifati, uyqu taymeri) ham shu yerda.
  */
-export function TrackActions({ track, queueIndex, fromPlayer, onClose }: { track: TrackSummary; queueIndex?: number; fromPlayer?: boolean; onClose: () => void }) {
+export function TrackActions({
+  track,
+  queueIndex,
+  fromPlayer,
+  onClose,
+}: {
+  track: TrackSummary;
+  queueIndex?: number;
+  fromPlayer?: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const { t: st } = useSocialT();
   const { t: ta } = useAccountT();
@@ -125,7 +135,13 @@ export function TrackActions({ track, queueIndex, fromPlayer, onClose }: { track
           />
         </View>
         {playlists.map((p) => (
-          <SheetRow key={p.id} icon="musical-notes-outline" label={p.title} hint={t('library.tracksCount', { count: p.trackIds.length })} onPress={() => pick(p.id, p.title)} />
+          <SheetRow
+            key={p.id}
+            icon="musical-notes-outline"
+            label={p.title}
+            hint={t('library.tracksCount', { count: p.trackIds.length })}
+            onPress={() => pick(p.id, p.title)}
+          />
         ))}
       </ScrollView>
     );
@@ -134,13 +150,45 @@ export function TrackActions({ track, queueIndex, fromPlayer, onClose }: { track
   return (
     <ScrollView>
       {header}
-      <SheetRow icon={liked ? 'heart' : 'heart-outline'} label={liked ? t('player.unlike') : t('player.like')} onPress={run(toggle)} />
-      <SheetRow icon="return-down-forward-outline" label={t('trackMenu.playNext')} onPress={run(() => void playNext(track))} />
-      <SheetRow icon="list-outline" label={t('trackMenu.addToQueue')} onPress={run(() => void addToQueue(track))} />
-      <SheetRow icon="add-circle-outline" label={t('trackMenu.addToPlaylist')} onPress={() => setMode('playlist')} />
-      <SheetRow icon="pulse" label={ot('fromTrack')} onPress={run(() => void startWaveWithToast({ type: 'track', track }, waveAccess, waveNav))} />
-      {oqimOn && authed ? <SheetRow icon="thumbs-down-outline" label={ot('dislike')} onPress={run(() => runOqimReject('dislike', oqimAccess.canTune, track.id))} /> : null}
-      {oqimOn && currentInOqim ? <SheetRow icon="remove-circle-outline" label={ot('less')} onPress={run(() => runOqimReject('less_like_this', oqimAccess.canTune))} /> : null}
+      <SheetRow
+        icon={liked ? 'heart' : 'heart-outline'}
+        label={liked ? t('player.unlike') : t('player.like')}
+        onPress={run(toggle)}
+      />
+      <SheetRow
+        icon="return-down-forward-outline"
+        label={t('trackMenu.playNext')}
+        onPress={run(() => void playNext(track))}
+      />
+      <SheetRow
+        icon="list-outline"
+        label={t('trackMenu.addToQueue')}
+        onPress={run(() => void addToQueue(track))}
+      />
+      <SheetRow
+        icon="add-circle-outline"
+        label={t('trackMenu.addToPlaylist')}
+        onPress={() => setMode('playlist')}
+      />
+      <SheetRow
+        icon="pulse"
+        label={ot('fromTrack')}
+        onPress={run(() => void startWaveWithToast({ type: 'track', track }, waveAccess, waveNav))}
+      />
+      {oqimOn && authed ? (
+        <SheetRow
+          icon="thumbs-down-outline"
+          label={ot('dislike')}
+          onPress={run(() => runOqimReject('dislike', oqimAccess.canTune, track.id))}
+        />
+      ) : null}
+      {oqimOn && currentInOqim ? (
+        <SheetRow
+          icon="remove-circle-outline"
+          label={ot('less')}
+          onPress={run(() => runOqimReject('less_like_this', oqimAccess.canTune))}
+        />
+      ) : null}
       {offlineAvailable && authed ? (
         <SheetRow
           icon={downloaded ? 'trash-outline' : 'arrow-down-circle-outline'}
@@ -153,41 +201,115 @@ export function TrackActions({ track, queueIndex, fromPlayer, onClose }: { track
               .getState()
               .toggle(track.id)
               .then(
-                (r) => toast({ message: r === 'downloaded' ? t('downloads.done', { title: track.title }) : t('downloads.removed'), tone: 'success' }),
+                (r) =>
+                  toast({
+                    message:
+                      r === 'downloaded'
+                        ? t('downloads.done', { title: track.title })
+                        : t('downloads.removed'),
+                    tone: 'success',
+                  }),
                 () => toast({ message: t('downloads.failed'), tone: 'error' }),
               );
           })}
         />
       ) : null}
-      {track.artists[0] ? <SheetRow icon="person-outline" label={t('trackMenu.goToArtist')} onPress={() => go(`/artist/${track.artists[0]!.id}`)} /> : null}
-      {track.album ? <SheetRow icon="disc-outline" label={t('trackMenu.goToAlbum')} onPress={() => go(`/album/${track.album!.id}`)} /> : null}
-      <SheetRow icon="document-text-outline" label={t('trackMenu.viewLyrics')} onPress={() => go(`/track/${track.id}`)} />
-      <SheetRow icon="chatbubbles-outline" label={st('comments')} onPress={() => go(`/track/${track.id}?comments=1`)} />
+      {track.artists[0] ? (
+        <SheetRow
+          icon="person-outline"
+          label={t('trackMenu.goToArtist')}
+          onPress={() => go(`/artist/${track.artists[0]!.id}`)}
+        />
+      ) : null}
+      {track.album ? (
+        <SheetRow
+          icon="disc-outline"
+          label={t('trackMenu.goToAlbum')}
+          onPress={() => go(`/album/${track.album!.id}`)}
+        />
+      ) : null}
+      <SheetRow
+        icon="document-text-outline"
+        label={t('trackMenu.viewLyrics')}
+        onPress={() => go(`/track/${track.id}`)}
+      />
+      <SheetRow
+        icon="chatbubbles-outline"
+        label={st('comments')}
+        onPress={() => go(`/track/${track.id}?comments=1`)}
+      />
       <SheetRow
         icon="share-social-outline"
         label={t('trackMenu.share')}
-        onPress={run(() => void shareTarget('track', track.id, `${track.title} — ${joinArtists(track.artists)}`))}
+        onPress={run(
+          () =>
+            void shareTarget('track', track.id, `${track.title} — ${joinArtists(track.artists)}`),
+        )}
       />
       {fromPlayer ? (
         <>
-          <SheetRow testID="track-action-quality" icon="pulse-outline" label={t('profile.audioQuality')} hint={t(`profile.quality_${quality}`)} onPress={() => openSheet({ kind: 'quality' })} />
-          <SheetRow icon={sleepOn ? 'moon' : 'moon-outline'} label={t('profile.sleepTimer')} onPress={() => openSheet({ kind: 'sleep' })} />
+          <SheetRow
+            testID="track-action-quality"
+            icon="pulse-outline"
+            label={t('profile.audioQuality')}
+            hint={t(`profile.quality_${quality}`)}
+            onPress={() => openSheet({ kind: 'quality' })}
+          />
+          <SheetRow
+            icon={sleepOn ? 'moon' : 'moon-outline'}
+            label={t('profile.sleepTimer')}
+            onPress={() => openSheet({ kind: 'sleep' })}
+          />
         </>
       ) : null}
-      <SheetRow icon="flag-outline" label={ta('report.action')} onPress={() => go(reportHref('track', track.id, track.title))} />
+      <SheetRow
+        icon="flag-outline"
+        label={ta('report.action')}
+        onPress={() => go(reportHref('track', track.id, track.title))}
+      />
       {queueIndex !== undefined ? (
-        <SheetRow icon="remove-circle-outline" destructive label={t('trackMenu.removeFromQueue')} onPress={run(() => void playerStore.getState().removeFromQueue(queueIndex))} />
+        <SheetRow
+          icon="remove-circle-outline"
+          destructive
+          label={t('trackMenu.removeFromQueue')}
+          onPress={run(() => void playerStore.getState().removeFromQueue(queueIndex))}
+        />
       ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 12, marginBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    marginBottom: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   headerText: { flex: 1, gap: 3 },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   flex: { flex: 1 },
   section: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
-  create: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingBottom: 8, alignItems: 'center' },
-  input: { flex: 1, minWidth: 0, ...noOutline, minHeight: 44, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, color: colors.text, paddingHorizontal: 14, fontSize: 15 },
+  create: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+    alignItems: 'center',
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    ...noOutline,
+    minHeight: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    color: colors.text,
+    paddingHorizontal: 14,
+    fontSize: 15,
+  },
 });

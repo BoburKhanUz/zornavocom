@@ -1,4 +1,10 @@
-import { SUPPORT_LIMITS, formatDate, formatTicketNumber, type SupportMessage, type UserSupportTicketDetail } from '@zornavo/shared';
+import {
+  SUPPORT_LIMITS,
+  formatDate,
+  formatTicketNumber,
+  type SupportMessage,
+  type UserSupportTicketDetail,
+} from '@zornavo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -36,12 +42,21 @@ function Bubble({ m, ticketId }: { m: SupportMessage; ticketId: string }) {
   };
   return (
     <View style={[styles.bubble, m.fromStaff ? styles.staff : styles.mine]}>
-      <Text variant="caption" style={styles.meta}>{`${m.fromStaff ? t('support.team') : t('support.you')} · ${when}`}</Text>
+      <Text
+        variant="caption"
+        style={styles.meta}
+      >{`${m.fromStaff ? t('support.team') : t('support.you')} · ${when}`}</Text>
       <Text variant="body" color={colors.text} selectable>
         {m.body}
       </Text>
       {m.attachments.map((a) => (
-        <PressableScale key={a.id} onPress={() => void open(a.id)} style={styles.file} accessibilityRole="link" accessibilityLabel={t('support.attachment', { name: a.filename })}>
+        <PressableScale
+          key={a.id}
+          onPress={() => void open(a.id)}
+          style={styles.file}
+          accessibilityRole="link"
+          accessibilityLabel={t('support.attachment', { name: a.filename })}
+        >
           <Icon name="attach" size={14} color={colors.text} />
           <Text variant="caption" numberOfLines={1}>
             {a.filename}
@@ -60,13 +75,21 @@ export default function TicketScreen() {
   const qc = useQueryClient();
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<Attached[]>([]);
-  const q = useQuery({ queryKey: accountKeys.ticket(id), queryFn: () => accountApi().ticket(id), enabled: Boolean(id) });
+  const q = useQuery({
+    queryKey: accountKeys.ticket(id),
+    queryFn: () => accountApi().ticket(id),
+    enabled: Boolean(id),
+  });
   const saved = (d: UserSupportTicketDetail) => {
     qc.setQueryData(accountKeys.ticket(id), d);
     void qc.invalidateQueries({ queryKey: accountKeys.tickets });
   };
   const reply = useMutation({
-    mutationFn: () => accountApi().replyTicket(id, { body: body.trim(), attachmentAssetIds: files.map((f) => f.id) }),
+    mutationFn: () =>
+      accountApi().replyTicket(id, {
+        body: body.trim(),
+        attachmentAssetIds: files.map((f) => f.id),
+      }),
     onSuccess: (d) => {
       saved(d);
       setBody('');
@@ -87,15 +110,24 @@ export default function TicketScreen() {
   return (
     <AccountScreen title={t('support.title')} fallback="/support">
       {q.isError ? (
-        isApiError(q.error) && q.error.statusCode === 404 ? <EmptyState icon="help-circle-outline" title={t('support.notFound')} /> : <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        isApiError(q.error) && q.error.statusCode === 404 ? (
+          <EmptyState icon="help-circle-outline" title={t('support.notFound')} />
+        ) : (
+          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        )
       ) : !tk ? (
         <Skeleton width="100%" height={220} />
       ) : (
         <>
           <View style={accountStyles.gap}>
-            <Text variant="caption">{t('support.number', { number: formatTicketNumber(tk.number) })}</Text>
+            <Text variant="caption">
+              {t('support.number', { number: formatTicketNumber(tk.number) })}
+            </Text>
             <Text variant="heading">{tk.subject}</Text>
-            <Pill label={t(`support.status.${tk.status}`)} tone={tk.status === 'pending_user' ? 'accent' : 'muted'} />
+            <Pill
+              label={t(`support.status.${tk.status}`)}
+              tone={tk.status === 'pending_user' ? 'accent' : 'muted'}
+            />
           </View>
           <View style={styles.thread}>
             {tk.messages.map((m) => (
@@ -108,12 +140,36 @@ export default function TicketScreen() {
             </Card>
           ) : (
             <Card>
-              {tk.status === 'resolved' ? <Text variant="body">{t('support.resolvedHint')}</Text> : null}
-              <Field label={t('support.reply')} placeholder={t('support.replyPlaceholder')} value={body} onChangeText={setBody} multiline maxLength={SUPPORT_LIMITS.bodyMax} />
+              {tk.status === 'resolved' ? (
+                <Text variant="body">{t('support.resolvedHint')}</Text>
+              ) : null}
+              <Field
+                label={t('support.reply')}
+                placeholder={t('support.replyPlaceholder')}
+                value={body}
+                onChangeText={setBody}
+                multiline
+                maxLength={SUPPORT_LIMITS.bodyMax}
+              />
               <Attachments items={files} onChange={setFiles} />
               <View style={accountStyles.end}>
-                {tk.status !== 'resolved' ? <Button title={t('support.markResolved')} icon="checkmark-circle-outline" kind="ghost" size="sm" loading={resolve.isPending} onPress={() => resolve.mutate()} /> : null}
-                <Button title={t('support.send')} size="sm" loading={reply.isPending} disabled={body.trim().length < SUPPORT_LIMITS.bodyMin} onPress={() => reply.mutate()} />
+                {tk.status !== 'resolved' ? (
+                  <Button
+                    title={t('support.markResolved')}
+                    icon="checkmark-circle-outline"
+                    kind="ghost"
+                    size="sm"
+                    loading={resolve.isPending}
+                    onPress={() => resolve.mutate()}
+                  />
+                ) : null}
+                <Button
+                  title={t('support.send')}
+                  size="sm"
+                  loading={reply.isPending}
+                  disabled={body.trim().length < SUPPORT_LIMITS.bodyMin}
+                  onPress={() => reply.mutate()}
+                />
               </View>
             </Card>
           )}
@@ -127,7 +183,20 @@ const styles = StyleSheet.create({
   thread: { gap: 10 },
   bubble: { maxWidth: '88%', gap: 4, padding: 12, borderRadius: radius.lg },
   staff: { alignSelf: 'flex-start', backgroundColor: colors.surfaceRaised, borderTopLeftRadius: 4 },
-  mine: { alignSelf: 'flex-end', backgroundColor: 'rgba(250,204,21,0.14)', borderTopRightRadius: 4 },
+  mine: {
+    alignSelf: 'flex-end',
+    backgroundColor: 'rgba(250,204,21,0.14)',
+    borderTopRightRadius: 4,
+  },
   meta: { fontSize: 12 },
-  file: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.3)' },
+  file: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
 });

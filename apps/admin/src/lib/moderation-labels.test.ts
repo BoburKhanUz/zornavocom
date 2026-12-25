@@ -5,7 +5,10 @@ import { ru } from '@/messages/ru';
 import { en } from '@/messages/en';
 import { uzCyrl as cy } from '@/messages/uz-Cyrl';
 
-const tr = (dict: unknown) => (key: string): string => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], dict) as string;
+const tr =
+  (dict: unknown) =>
+  (key: string): string =>
+    key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], dict) as string;
 
 describe('moderationTypeLabel (I-10)', () => {
   it('singl relizi "Albom" emas, "Singl"; reliz turi bo\'lmasa — umumiy tur', () => {
@@ -15,6 +18,8 @@ describe('moderationTypeLabel (I-10)', () => {
     expect(moderationTypeLabel({ type: 'track', releaseType: 'single' }, tr(en))).toBe('Track');
   });
   it('4 tilda barcha reliz turlari bor', () => {
-    for (const d of [uz, ru, en, cy]) for (const k of ['single', 'ep', 'album', 'compilation']) expect(tr(d)(`moderation.releaseTypes.${k}`)).toBeTruthy();
+    for (const d of [uz, ru, en, cy])
+      for (const k of ['single', 'ep', 'album', 'compilation'])
+        expect(tr(d)(`moderation.releaseTypes.${k}`)).toBeTruthy();
   });
 });

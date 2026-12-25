@@ -15,7 +15,8 @@ function fakeSmtp(opts: { authCode: number; starttls?: boolean; silent?: boolean
         const line = buf.slice(0, i);
         buf = buf.slice(i + 2);
         seen.push(line);
-        if (line.startsWith('EHLO')) sock.write(`250-fake\r\n${opts.starttls ? '250-STARTTLS\r\n' : ''}250 AUTH PLAIN\r\n`);
+        if (line.startsWith('EHLO'))
+          sock.write(`250-fake\r\n${opts.starttls ? '250-STARTTLS\r\n' : ''}250 AUTH PLAIN\r\n`);
         else if (line.startsWith('AUTH PLAIN')) sock.write(`${opts.authCode} result\r\n`);
         else if (line === 'QUIT') sock.end('221 bye\r\n');
       }
@@ -32,7 +33,14 @@ function fakeSmtp(opts: { authCode: number; starttls?: boolean; silent?: boolean
 describe('smtpProbe', () => {
   it('AUTH 235 → OK (faqat testda TLS talab qilinmaydi)', async () => {
     const s = await fakeSmtp({ authCode: 235 });
-    const r = await smtpProbe({ host: '127.0.0.1', port: s.port, user: 'u', password: 'p', timeoutMs: 3000, requireTls: false });
+    const r = await smtpProbe({
+      host: '127.0.0.1',
+      port: s.port,
+      user: 'u',
+      password: 'p',
+      timeoutMs: 3000,
+      requireTls: false,
+    });
     expect(r).toEqual({ code: 'OK' });
     expect(s.seen[0]).toMatch(/^EHLO/);
     await s.close();
@@ -40,14 +48,27 @@ describe('smtpProbe', () => {
 
   it('AUTH 535 → AUTH_FAILED', async () => {
     const s = await fakeSmtp({ authCode: 535 });
-    const r = await smtpProbe({ host: '127.0.0.1', port: s.port, user: 'u', password: 'p', timeoutMs: 3000, requireTls: false });
+    const r = await smtpProbe({
+      host: '127.0.0.1',
+      port: s.port,
+      user: 'u',
+      password: 'p',
+      timeoutMs: 3000,
+      requireTls: false,
+    });
     expect(r.code).toBe('AUTH_FAILED');
     await s.close();
   });
 
-  it('STARTTLS yo\'q server — parol yuborilmaydi (INVALID_CONFIG)', async () => {
+  it("STARTTLS yo'q server — parol yuborilmaydi (INVALID_CONFIG)", async () => {
     const s = await fakeSmtp({ authCode: 235 });
-    const r = await smtpProbe({ host: '127.0.0.1', port: s.port, user: 'u', password: 'p', timeoutMs: 3000 });
+    const r = await smtpProbe({
+      host: '127.0.0.1',
+      port: s.port,
+      user: 'u',
+      password: 'p',
+      timeoutMs: 3000,
+    });
     expect(r.code).toBe('INVALID_CONFIG');
     expect(s.seen.some((l) => l.startsWith('AUTH'))).toBe(false);
     await s.close();
@@ -55,15 +76,27 @@ describe('smtpProbe', () => {
 
   it('javob bermaydigan server → TIMEOUT', async () => {
     const s = await fakeSmtp({ authCode: 235, silent: true });
-    const r = await smtpProbe({ host: '127.0.0.1', port: s.port, user: 'u', password: 'p', timeoutMs: 300 });
+    const r = await smtpProbe({
+      host: '127.0.0.1',
+      port: s.port,
+      user: 'u',
+      password: 'p',
+      timeoutMs: 300,
+    });
     expect(r.code).toBe('TIMEOUT');
     await s.close();
   });
 
-  it('ulanib bo\'lmaydi → NETWORK_ERROR', async () => {
+  it("ulanib bo'lmaydi → NETWORK_ERROR", async () => {
     const s = await fakeSmtp({ authCode: 235 });
     await s.close();
-    const r = await smtpProbe({ host: '127.0.0.1', port: s.port, user: 'u', password: 'p', timeoutMs: 2000 });
+    const r = await smtpProbe({
+      host: '127.0.0.1',
+      port: s.port,
+      user: 'u',
+      password: 'p',
+      timeoutMs: 2000,
+    });
     expect(r.code).toBe('NETWORK_ERROR');
   });
 });

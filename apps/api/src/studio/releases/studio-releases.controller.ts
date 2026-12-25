@@ -1,4 +1,16 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -29,7 +41,12 @@ import {
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
-import { ApiZodBody, ApiZodResponse, ZodBody, ZodQuery } from '../../common/decorators/zod-api.decorators';
+import {
+  ApiZodBody,
+  ApiZodResponse,
+  ZodBody,
+  ZodQuery,
+} from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
 import { StudioMfaGuard } from '../common/studio-mfa.guard';
 import { StudioScopeService } from '../common/studio-scope.service';
@@ -67,7 +84,11 @@ export class StudioReleasesController {
   @HttpCode(201)
   @ApiZodBody(releaseCreateSchema)
   @ApiZodResponse(releaseDetailSchema)
-  create(@CurrentUser() user: AuthUser, @ZodBody(releaseCreateSchema) body: ReleaseCreate, @Req() req: FastifyRequest) {
+  create(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(releaseCreateSchema) body: ReleaseCreate,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.create(user, body, req);
   }
 
@@ -80,13 +101,22 @@ export class StudioReleasesController {
   @Patch('releases/:id')
   @ApiZodBody(releaseUpdateSchema)
   @ApiZodResponse(releaseDetailSchema)
-  update(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(releaseUpdateSchema) body: ReleaseUpdate, @Req() req: FastifyRequest) {
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(releaseUpdateSchema) body: ReleaseUpdate,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.update(user, id, body, req);
   }
 
   @Delete('releases/:id')
   @HttpCode(204)
-  async remove(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     await this.releases.remove(user, id, req);
   }
 
@@ -94,14 +124,24 @@ export class StudioReleasesController {
   @HttpCode(201)
   @ApiZodBody(studioTrackInputSchema)
   @ApiZodResponse(releaseDetailSchema)
-  addTrack(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(studioTrackInputSchema) body: StudioTrackInput, @Req() req: FastifyRequest) {
+  addTrack(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(studioTrackInputSchema) body: StudioTrackInput,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.addTrack(user, id, body, req);
   }
 
   @Put('releases/:id/tracks/order')
   @ApiZodBody(trackOrderSchema)
   @ApiZodResponse(releaseDetailSchema)
-  reorder(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(trackOrderSchema) body: z.infer<typeof trackOrderSchema>, @Req() req: FastifyRequest) {
+  reorder(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(trackOrderSchema) body: z.infer<typeof trackOrderSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.reorder(user, id, body.items, req);
   }
 
@@ -120,7 +160,12 @@ export class StudioReleasesController {
 
   @Delete('releases/:id/tracks/:trackId')
   @ApiZodResponse(releaseDetailSchema)
-  removeTrack(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Param('trackId', uuidPipe()) trackId: string, @Req() req: FastifyRequest) {
+  removeTrack(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Param('trackId', uuidPipe()) trackId: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.removeTrack(user, id, trackId, req);
   }
 
@@ -155,14 +200,23 @@ export class StudioReleasesController {
   @Put('releases/:id/availability')
   @ApiZodBody(availabilityUpdateSchema)
   @ApiZodResponse(releaseDetailSchema)
-  availability(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(availabilityUpdateSchema) body: AvailabilityUpdate, @Req() req: FastifyRequest) {
+  availability(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(availabilityUpdateSchema) body: AvailabilityUpdate,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.setAvailability(user, id, body, req);
   }
 
   /** Hududiy cheklovni olib tashlash — hamma joyda mavjud. */
   @Delete('releases/:id/availability')
   @ApiZodResponse(releaseDetailSchema)
-  worldwide(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  worldwide(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.setAvailability(user, id, null, req);
   }
 
@@ -170,7 +224,11 @@ export class StudioReleasesController {
   @Post('releases/:id/submit')
   @HttpCode(200)
   @ApiZodResponse(releaseSubmitResultSchema)
-  submit(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @Req() req: FastifyRequest) {
+  submit(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @Req() req: FastifyRequest,
+  ) {
     return this.releases.submit(user, id, req);
   }
 
@@ -184,7 +242,12 @@ export class StudioReleasesController {
   @HttpCode(201)
   @ApiZodBody(albumRevisionCreateSchema)
   @ApiZodResponse(revisionSchema)
-  albumRevision(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(albumRevisionCreateSchema) body: z.infer<typeof albumRevisionCreateSchema>, @Req() req: FastifyRequest) {
+  albumRevision(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(albumRevisionCreateSchema) body: z.infer<typeof albumRevisionCreateSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.revisions.createAlbumRevision(user, id, body, req);
   }
 
@@ -192,7 +255,12 @@ export class StudioReleasesController {
   @HttpCode(201)
   @ApiZodBody(trackRevisionCreateSchema)
   @ApiZodResponse(revisionSchema)
-  trackRevision(@CurrentUser() user: AuthUser, @Param('trackId', uuidPipe()) trackId: string, @ZodBody(trackRevisionCreateSchema) body: z.infer<typeof trackRevisionCreateSchema>, @Req() req: FastifyRequest) {
+  trackRevision(
+    @CurrentUser() user: AuthUser,
+    @Param('trackId', uuidPipe()) trackId: string,
+    @ZodBody(trackRevisionCreateSchema) body: z.infer<typeof trackRevisionCreateSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.revisions.createTrackRevision(user, trackId, body, req);
   }
 
@@ -201,7 +269,12 @@ export class StudioReleasesController {
   @HttpCode(201)
   @ApiZodBody(studioTakedownRequestSchema)
   @ApiZodResponse(takedownResultSchema)
-  takedown(@CurrentUser() user: AuthUser, @Param('id', uuidPipe()) id: string, @ZodBody(studioTakedownRequestSchema) body: z.infer<typeof studioTakedownRequestSchema>, @Req() req: FastifyRequest) {
+  takedown(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(studioTakedownRequestSchema) body: z.infer<typeof studioTakedownRequestSchema>,
+    @Req() req: FastifyRequest,
+  ) {
     return this.revisions.requestTakedown(user, id, body, req);
   }
 }

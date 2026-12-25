@@ -5,7 +5,8 @@
  */
 export type MockPersona = 'free' | 'premium' | 'trial';
 const KEY = 'zv-mock-persona';
-const isPersona = (v: unknown): v is MockPersona => v === 'free' || v === 'premium' || v === 'trial';
+const isPersona = (v: unknown): v is MockPersona =>
+  v === 'free' || v === 'premium' || v === 'trial';
 /** Sinov personasida qolgan kunlar. */
 export const MOCK_TRIAL_DAYS_LEFT = 12;
 
@@ -25,9 +26,18 @@ export function mockPersona(): MockPersona | null {
 }
 
 /** Persona bo'yicha huquqlar (persona yo'q — `fallbackPremium`). */
-export function mockPersonaEntitlement(fallbackPremium: boolean): { premium: boolean; trialEndsAt: string | null } {
+export function mockPersonaEntitlement(fallbackPremium: boolean): {
+  premium: boolean;
+  trialEndsAt: string | null;
+} {
   const p = mockPersona();
-  if (p === 'trial') return { premium: true, trialEndsAt: new Date(Date.now() + MOCK_TRIAL_DAYS_LEFT * 86_400_000 - 3_600_000).toISOString() };
+  if (p === 'trial')
+    return {
+      premium: true,
+      trialEndsAt: new Date(
+        Date.now() + MOCK_TRIAL_DAYS_LEFT * 86_400_000 - 3_600_000,
+      ).toISOString(),
+    };
   if (p === 'premium') return { premium: true, trialEndsAt: null };
   if (p === 'free') return { premium: false, trialEndsAt: null };
   return { premium: fallbackPremium, trialEndsAt: null };

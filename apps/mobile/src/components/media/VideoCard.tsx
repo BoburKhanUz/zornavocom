@@ -13,15 +13,39 @@ import { colors, radius } from '@/theme';
 export const VIDEO_CARD_WIDTH = 248;
 
 /** 16:9 muqova (rasm bo'lmasa — belgi). */
-export function VideoThumb({ uri, width, style }: { uri: string | null; width: number | '100%'; style?: object }) {
+export function VideoThumb({
+  uri,
+  width,
+  style,
+}: {
+  uri: string | null;
+  width: number | '100%';
+  style?: object;
+}) {
   return (
     <View style={[styles.thumb, { width }, style]}>
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} cachePolicy="memory-disk" /> : <Icon name="film-outline" size={28} color={colors.textMuted} />}
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+          cachePolicy="memory-disk"
+        />
+      ) : (
+        <Icon name="film-outline" size={28} color={colors.textMuted} />
+      )}
     </View>
   );
 }
 
-export function VideoCard({ video, width = VIDEO_CARD_WIDTH }: { video: VideoSummary; width?: number }) {
+export function VideoCard({
+  video,
+  width = VIDEO_CARD_WIDTH,
+}: {
+  video: VideoSummary;
+  width?: number;
+}) {
   const { t, i18n } = useTranslation();
   return (
     <PressableScale
@@ -74,9 +98,34 @@ export function VideoShelf({ title, videos }: { title: string; videos: VideoSumm
 }
 
 const styles = StyleSheet.create({
-  thumb: { aspectRatio: 16 / 9, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  playBadge: { position: 'absolute', left: 8, bottom: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  duration: { position: 'absolute', right: 6, bottom: 6, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: 'rgba(0,0,0,0.8)' },
+  thumb: {
+    aspectRatio: 16 / 9,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playBadge: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  duration: {
+    position: 'absolute',
+    right: 6,
+    bottom: 6,
+    borderRadius: 4,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+  },
   durationText: { color: '#fff', fontVariant: ['tabular-nums'] },
   title: { marginTop: 8, marginBottom: 2 },
   list: { paddingHorizontal: 16 },

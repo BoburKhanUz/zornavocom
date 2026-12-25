@@ -43,5 +43,7 @@ export function readSubMeta(raw: unknown): SubscriptionMeta {
 
 /** JSON'ga BigInt'siz yozish. */
 export function toJson<T>(v: T): T {
-  return JSON.parse(JSON.stringify(v, (_k, val) => (typeof val === 'bigint' ? val.toString() : val))) as T;
+  return JSON.parse(
+    JSON.stringify(v, (_k, val) => (typeof val === 'bigint' ? val.toString() : val)),
+  ) as T;
 }

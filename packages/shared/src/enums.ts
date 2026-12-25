@@ -92,7 +92,19 @@ export const AUDIO_BITRATES: Record<Exclude<AudioQuality, 'lossless'>, number> =
 };
 
 /** Tinglash qayerdan boshlangani (statistika uchun). */
-export const PLAY_SOURCES = ['search', 'recommendation', 'playlist', 'album', 'artist', 'radio', 'chart', 'library', 'share', 'other', 'oqim'] as const;
+export const PLAY_SOURCES = [
+  'search',
+  'recommendation',
+  'playlist',
+  'album',
+  'artist',
+  'radio',
+  'chart',
+  'library',
+  'share',
+  'other',
+  'oqim',
+] as const;
 export type PlaySource = (typeof PLAY_SOURCES)[number];
 
 export const PLAN_CODES = ['free', 'individual', 'duo', 'family', 'student'] as const;

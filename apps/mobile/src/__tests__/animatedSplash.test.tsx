@@ -50,7 +50,13 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 const mockHide = jest.fn(async () => undefined);
-jest.mock('@/lib/kvStorage', () => ({ kvStorage: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined } }));
+jest.mock('@/lib/kvStorage', () => ({
+  kvStorage: {
+    getItem: async () => null,
+    setItem: async () => undefined,
+    removeItem: async () => undefined,
+  },
+}));
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(async () => undefined),
   impactAsync: jest.fn(async () => undefined),
@@ -59,7 +65,10 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
 const mockImpact = Haptics.impactAsync as jest.Mock;
-jest.mock('expo-splash-screen', () => ({ hideAsync: () => mockHide(), preventAutoHideAsync: jest.fn(async () => undefined) }));
+jest.mock('expo-splash-screen', () => ({
+  hideAsync: () => mockHide(),
+  preventAutoHideAsync: jest.fn(async () => undefined),
+}));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -74,16 +83,19 @@ afterEach(() => {
 });
 
 describe('AnimatedSplash', () => {
-  it('native splash bilan bir xil o\'lcham: app.config imageWidth = SPLASH_IMAGE_DP', async () => {
+  it("native splash bilan bir xil o'lcham: app.config imageWidth = SPLASH_IMAGE_DP", async () => {
     const cfg = appConfig({ config: {} } as never);
-    const plugin = cfg.plugins?.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [string, { imageWidth: number }];
+    const plugin = cfg.plugins?.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [
+      string,
+      { imageWidth: number },
+    ];
     expect(plugin[1].imageWidth).toBe(SPLASH_IMAGE_DP);
     // Belgi Android 12+ niqobi (288 dp kanvasda 192 dp doira → radius 96 dp) ichida.
     const [x0, , x1] = splashMark.markBox;
     expect(Math.hypot((x1 - x0) / 2, (x1 - x0) / 2)).toBeLessThan(96);
   });
 
-  it('chiziladi, native splashni yashiradi va intro + so\'nishdan keyin onDone chaqiradi', async () => {
+  it("chiziladi, native splashni yashiradi va intro + so'nishdan keyin onDone chaqiradi", async () => {
     const onDone = jest.fn();
     await render(<AnimatedSplash ready onDone={onDone} />);
     expect(screen.getByTestId('animated-splash')).toBeTruthy();
@@ -97,7 +109,7 @@ describe('AnimatedSplash', () => {
     expect(splashIntroPlayed()).toBe(true);
   });
 
-  it('ilova tayyor bo\'lmaguncha oxirgi kadrda kutadi', async () => {
+  it("ilova tayyor bo'lmaguncha oxirgi kadrda kutadi", async () => {
     const onDone = jest.fn();
     const view = await render(<AnimatedSplash ready={false} onDone={onDone} />);
     await act(() => jest.advanceTimersByTime(600)); // rasm onLoad bo'lmasa — zaxira start
@@ -109,7 +121,7 @@ describe('AnimatedSplash', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('bosish intro\'ni o\'tkazib yuboradi', async () => {
+  it("bosish intro'ni o'tkazib yuboradi", async () => {
     const onDone = jest.fn();
     await render(<AnimatedSplash ready onDone={onDone} />);
     await fireEvent(screen.getByTestId('animated-splash'), 'responderRelease');
@@ -117,7 +129,7 @@ describe('AnimatedSplash', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('harakatni kamaytirish: belgi joyida, qisqa ko\'rsatib so\'nadi', async () => {
+  it("harakatni kamaytirish: belgi joyida, qisqa ko'rsatib so'nadi", async () => {
     mockReduced = true;
     const onDone = jest.fn();
     await render(<AnimatedSplash ready onDone={onDone} />);
@@ -130,7 +142,7 @@ describe('AnimatedSplash', () => {
   });
 
   describe('ʻ tushish tebranishi', () => {
-    it('to\'liq harakat: ʻ tushganda aynan bitta light()', async () => {
+    it("to'liq harakat: ʻ tushganda aynan bitta light()", async () => {
       await render(<AnimatedSplash ready onDone={jest.fn()} />);
       await fireEvent(screen.getByTestId('animated-splash-mark'), 'load');
       await act(() => jest.advanceTimersByTime(INTRO_MS + FADE_MS + 200));
@@ -140,7 +152,7 @@ describe('AnimatedSplash', () => {
       expect(TICK_LAND_MS).toBeLessThan(INTRO_MS);
     });
 
-    it('harakatni kamaytirish: tebranish yo\'q', async () => {
+    it("harakatni kamaytirish: tebranish yo'q", async () => {
       mockReduced = true;
       await render(<AnimatedSplash ready onDone={jest.fn()} />);
       await fireEvent(screen.getByTestId('animated-splash-mark'), 'load');
@@ -148,7 +160,7 @@ describe('AnimatedSplash', () => {
       expect(mockImpact).not.toHaveBeenCalled();
     });
 
-    it('Sozlamalarda vibratsiya o\'chiq: tebranish yo\'q', async () => {
+    it("Sozlamalarda vibratsiya o'chiq: tebranish yo'q", async () => {
       useSettings.setState({ hapticsEnabled: false });
       await render(<AnimatedSplash ready onDone={jest.fn()} />);
       await fireEvent(screen.getByTestId('animated-splash-mark'), 'load');
@@ -156,7 +168,7 @@ describe('AnimatedSplash', () => {
       expect(mockImpact).not.toHaveBeenCalled();
     });
 
-    it('bosib o\'tkazib yuborilganda: tebranish yo\'q', async () => {
+    it("bosib o'tkazib yuborilganda: tebranish yo'q", async () => {
       await render(<AnimatedSplash ready onDone={jest.fn()} />);
       await fireEvent(screen.getByTestId('animated-splash'), 'responderRelease');
       await act(() => jest.advanceTimersByTime(INTRO_MS + FADE_MS + 200));

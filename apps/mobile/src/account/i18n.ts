@@ -11,7 +11,8 @@ export const ACCOUNT_NS = 'acct';
 
 const bundles = { 'uz-Latn': uzLatn, 'uz-Cyrl': uzCyrl, ru, en } as const;
 for (const [lng, res] of Object.entries(bundles)) {
-  if (!i18n.hasResourceBundle(lng, ACCOUNT_NS)) i18n.addResourceBundle(lng, ACCOUNT_NS, res, true, true);
+  if (!i18n.hasResourceBundle(lng, ACCOUNT_NS))
+    i18n.addResourceBundle(lng, ACCOUNT_NS, res, true, true);
 }
 
 export type AccountTFn = (key: string, opts?: Record<string, unknown>) => string;
@@ -20,7 +21,10 @@ export type AccountTFn = (key: string, opts?: Record<string, unknown>) => string
 export function useAccountT(): { t: AccountTFn; locale: string } {
   const { i18n: inst } = useTranslation();
   const lng = inst.language;
-  const t = useCallback<AccountTFn>((key, opts) => (inst.t as unknown as AccountTFn)(key, { ...opts, ns: ACCOUNT_NS, lng }), [inst, lng]);
+  const t = useCallback<AccountTFn>(
+    (key, opts) => (inst.t as unknown as AccountTFn)(key, { ...opts, ns: ACCOUNT_NS, lng }),
+    [inst, lng],
+  );
   return { t, locale: lng };
 }
 

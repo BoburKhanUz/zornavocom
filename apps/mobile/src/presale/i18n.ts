@@ -10,7 +10,8 @@ export const PRESALE_NS = 'presale';
 
 const bundles = { 'uz-Latn': uzLatn, 'uz-Cyrl': uzCyrl, ru, en } as const;
 for (const [lng, res] of Object.entries(bundles)) {
-  if (!i18n.hasResourceBundle(lng, PRESALE_NS)) i18n.addResourceBundle(lng, PRESALE_NS, res, true, true);
+  if (!i18n.hasResourceBundle(lng, PRESALE_NS))
+    i18n.addResourceBundle(lng, PRESALE_NS, res, true, true);
 }
 
 type TFn = (key: string, opts?: Record<string, unknown>) => string;
@@ -19,7 +20,10 @@ type TFn = (key: string, opts?: Record<string, unknown>) => string;
 export function usePresaleT(): { t: TFn; locale: string } {
   const { i18n: inst } = useTranslation();
   const lng = inst.language;
-  const t = useCallback<TFn>((key, opts) => (inst.t as unknown as TFn)(key, { ...opts, ns: PRESALE_NS, lng }), [inst, lng]);
+  const t = useCallback<TFn>(
+    (key, opts) => (inst.t as unknown as TFn)(key, { ...opts, ns: PRESALE_NS, lng }),
+    [inst, lng],
+  );
   return { t, locale: lng };
 }
 

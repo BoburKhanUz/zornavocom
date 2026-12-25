@@ -14,9 +14,42 @@ export function normalizeApostrophes(s: string): string {
 }
 
 const CYR_TO_LAT: Record<string, string> = {
-  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
-  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh',
-  ъ: "'", ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h',
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  д: 'd',
+  ё: 'yo',
+  ж: 'j',
+  з: 'z',
+  и: 'i',
+  й: 'y',
+  к: 'k',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'x',
+  ц: 's',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'sh',
+  ъ: "'",
+  ы: 'i',
+  ь: '',
+  э: 'e',
+  ю: 'yu',
+  я: 'ya',
+  ў: "o'",
+  қ: 'q',
+  ғ: "g'",
+  ҳ: 'h',
 };
 const CYR_VOWELS = new Set('аеёиоуэюяўы');
 
@@ -32,10 +65,18 @@ export function cyrillicToLatin(input: string): string {
     if (lower === 'е') {
       // So'z boshida, unli yoki ъ/ь dan keyin "ye", aks holda "e".
       const prev = s[i - 1]?.toLowerCase();
-      rep = !prev || !/[\p{L}]/u.test(prev) || CYR_VOWELS.has(prev) || prev === 'ъ' || prev === 'ь' ? 'ye' : 'e';
+      rep =
+        !prev || !/[\p{L}]/u.test(prev) || CYR_VOWELS.has(prev) || prev === 'ъ' || prev === 'ь'
+          ? 'ye'
+          : 'e';
     } else if (lower === 'ц') {
       const prev = s[i - 1]?.toLowerCase();
-      rep = prev && /[\p{L}]/u.test(prev) && !CYR_VOWELS.has(prev) ? 's' : prev && CYR_VOWELS.has(prev) ? 'ts' : 's';
+      rep =
+        prev && /[\p{L}]/u.test(prev) && !CYR_VOWELS.has(prev)
+          ? 's'
+          : prev && CYR_VOWELS.has(prev)
+            ? 'ts'
+            : 's';
     } else {
       rep = CYR_TO_LAT[lower];
     }
@@ -53,8 +94,32 @@ export function latinToCyrillic(input: string): string {
   const s = normalizeApostrophes(input);
   let out = '';
   const map: Record<string, string> = {
-    a: 'а', b: 'б', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'ҳ', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н',
-    o: 'о', p: 'п', q: 'қ', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з', c: 'к', w: 'в',
+    a: 'а',
+    b: 'б',
+    d: 'д',
+    e: 'е',
+    f: 'ф',
+    g: 'г',
+    h: 'ҳ',
+    i: 'и',
+    j: 'ж',
+    k: 'к',
+    l: 'л',
+    m: 'м',
+    n: 'н',
+    o: 'о',
+    p: 'п',
+    q: 'қ',
+    r: 'р',
+    s: 'с',
+    t: 'т',
+    u: 'у',
+    v: 'в',
+    x: 'х',
+    y: 'й',
+    z: 'з',
+    c: 'к',
+    w: 'в',
   };
   const isLetter = (c: string | undefined) => !!c && /[A-Za-z]/.test(c);
   let i = 0;
@@ -122,6 +187,10 @@ export function searchForms(value: string | null | undefined): string[] {
   if (!original) return [];
   const latin = hasCyrillic(original) ? cyrillicToLatin(original) : original;
   const cyr = hasCyrillic(original) ? original : latinToCyrillic(original);
-  const forms = new Set([latin.toLowerCase(), cyr.toLowerCase(), stripApostrophes(latin.toLowerCase())]);
+  const forms = new Set([
+    latin.toLowerCase(),
+    cyr.toLowerCase(),
+    stripApostrophes(latin.toLowerCase()),
+  ]);
   return [...forms].filter(Boolean);
 }

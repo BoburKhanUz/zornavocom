@@ -1,8 +1,21 @@
 import { haptics } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { MOCK_OTP_CODE } from '@/api/mock/data';
 import { formatE164ForDisplay, resendRemaining, sanitizeOtp } from '@/auth/phone';
@@ -64,7 +77,13 @@ export default function OtpScreen() {
     haptics.error();
     setError(loginErrorMessage(t, res));
     setCode('');
-    if (!reduce) shake.value = withSequence(withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }), withTiming(-6, { duration: 50 }), withTiming(0, { duration: 50 }));
+    if (!reduce)
+      shake.value = withSequence(
+        withTiming(-10, { duration: 50 }),
+        withTiming(10, { duration: 50 }),
+        withTiming(-6, { duration: 50 }),
+        withTiming(0, { duration: 50 }),
+      );
     input.current?.focus();
   };
 
@@ -95,11 +114,27 @@ export default function OtpScreen() {
   const activeIndex = Math.min(code.length, LENGTH - 1);
 
   return (
-    <AuthScaffold onBack={() => router.replace('/login')} title={t('auth.otpTitle')} subtitle={t('auth.otpSubtitle', { phone: phone ? formatE164ForDisplay(phone) : '' })}>
+    <AuthScaffold
+      onBack={() => router.replace('/login')}
+      title={t('auth.otpTitle')}
+      subtitle={t('auth.otpSubtitle', { phone: phone ? formatE164ForDisplay(phone) : '' })}
+    >
       <Pressable onPress={() => input.current?.focus()} accessible={false}>
-        <Animated.View style={[styles.cells, shakeStyle]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Animated.View
+          style={[styles.cells, shakeStyle]}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
           {cells.map((c, i) => (
-            <View key={i} style={[styles.cell, c ? styles.cellFilled : null, i === activeIndex && !busy ? styles.cellActive : null, error ? styles.cellError : null]}>
+            <View
+              key={i}
+              style={[
+                styles.cell,
+                c ? styles.cellFilled : null,
+                i === activeIndex && !busy ? styles.cellActive : null,
+                error ? styles.cellError : null,
+              ]}
+            >
               <Text variant="title" style={styles.digit} maxFontSizeMultiplier={1.2}>
                 {c}
               </Text>
@@ -119,13 +154,21 @@ export default function OtpScreen() {
           caretHidden
           style={styles.hiddenInput}
           accessibilityLabel={t('auth.otpLabel')}
-          accessibilityHint={t('auth.otpSubtitle', { phone: phone ? formatE164ForDisplay(phone) : '' })}
+          accessibilityHint={t('auth.otpSubtitle', {
+            phone: phone ? formatE164ForDisplay(phone) : '',
+          })}
           testID="otp-input"
         />
       </Pressable>
 
       {error ? (
-        <Text variant="caption" color={colors.error} style={styles.center} accessibilityLiveRegion="assertive" accessibilityRole="alert">
+        <Text
+          variant="caption"
+          color={colors.error}
+          style={styles.center}
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
+        >
           {error}
         </Text>
       ) : busy ? (
@@ -146,9 +189,19 @@ export default function OtpScreen() {
             {t('auth.resendIn', { time: fmt(remaining) })}
           </Text>
         ) : (
-          <Button title={t('auth.resend')} kind="secondary" onPress={() => void resend()} fullWidth />
+          <Button
+            title={t('auth.resend')}
+            kind="secondary"
+            onPress={() => void resend()}
+            fullWidth
+          />
         )}
-        <Button title={t('auth.changeNumber')} kind="ghost" onPress={() => router.replace('/login')} fullWidth />
+        <Button
+          title={t('auth.changeNumber')}
+          kind="ghost"
+          onPress={() => router.replace('/login')}
+          fullWidth
+        />
       </View>
     </AuthScaffold>
   );
@@ -156,12 +209,28 @@ export default function OtpScreen() {
 
 const styles = StyleSheet.create({
   cells: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  cell: { flex: 1, maxWidth: 56, aspectRatio: 0.82, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  cell: {
+    flex: 1,
+    maxWidth: 56,
+    aspectRatio: 0.82,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cellFilled: { borderColor: colors.borderStrong },
   cellActive: { borderColor: colors.accent },
   cellError: { borderColor: colors.error },
   digit: { fontVariant: ['tabular-nums'] },
-  hiddenInput: { position: 'absolute', width: '100%', height: '100%', opacity: 0.011, color: 'transparent' },
+  hiddenInput: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+    opacity: 0.011,
+    color: 'transparent',
+  },
   center: { textAlign: 'center' },
   actions: { gap: 8, marginTop: 8 },
 });

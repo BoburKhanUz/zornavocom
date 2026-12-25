@@ -38,15 +38,31 @@ async function main() {
   try {
     const users = await prisma.user.count();
     const userId = uid('u', users);
-    const user = await prisma.user.update({ where: { id: userId }, data: { mfaEnabled: true }, select: { tokenVersion: true } });
-    await prisma.userRole.upsert({ where: { userId_role: { userId, role: 'staff' } }, create: { userId, role: 'staff' }, update: {} });
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { mfaEnabled: true },
+      select: { tokenVersion: true },
+    });
+    await prisma.userRole.upsert({
+      where: { userId_role: { userId, role: 'staff' } },
+      create: { userId, role: 'staff' },
+      update: {},
+    });
     const role = await prisma.adminRole.upsert({
       where: { code: 'load_analyst' },
-      create: { code: 'load_analyst', name: 'Load test analyst', description: 'infra/load/seed/admin-token.cjs' },
+      create: {
+        code: 'load_analyst',
+        name: 'Load test analyst',
+        description: 'infra/load/seed/admin-token.cjs',
+      },
       update: {},
     });
     for (const code of PERMS) {
-      const perm = await prisma.permission.upsert({ where: { code }, create: { code, group: code.split('.')[0] }, update: {} });
+      const perm = await prisma.permission.upsert({
+        where: { code },
+        create: { code, group: code.split('.')[0] },
+        update: {},
+      });
       await prisma.rolePermission.upsert({
         where: { adminRoleId_permissionId: { adminRoleId: role.id, permissionId: perm.id } },
         create: { adminRoleId: role.id, permissionId: perm.id },
@@ -70,13 +86,26 @@ async function main() {
         mfaVerifiedAt: now,
         expiresAt: new Date(now.getTime() + 86400_000),
       },
-      update: { mfaVerifiedAt: now, revokedAt: null, expiresAt: new Date(now.getTime() + 86400_000) },
+      update: {
+        mfaVerifiedAt: now,
+        revokedAt: null,
+        expiresAt: new Date(now.getTime() + 86400_000),
+      },
     });
     const tokens = new TokenService(new JwtService(), { get: (k) => env[k] });
-    const token = tokens.signAccess({ sub: userId, sid, roles: ['listener', 'staff'], mfa: true, mfae: true, tv: user.tokenVersion });
+    const token = tokens.signAccess({
+      sub: userId,
+      sid,
+      roles: ['listener', 'staff'],
+      mfa: true,
+      mfae: true,
+      tv: user.tokenVersion,
+    });
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, JSON.stringify({ userId, token }));
-    console.log(`admin-token.cjs: ${userId} (load_analyst: ${PERMS.join(', ')}) → ${out} (TTL ${env.JWT_ACCESS_TTL}s)`);
+    console.log(
+      `admin-token.cjs: ${userId} (load_analyst: ${PERMS.join(', ')}) → ${out} (TTL ${env.JWT_ACCESS_TTL}s)`,
+    );
   } finally {
     await prisma.$disconnect();
   }

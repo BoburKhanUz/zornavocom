@@ -4,33 +4,100 @@
  */
 import { z } from 'zod';
 import { httpUrlSchema } from './http-url';
-import { CONTENT_STATUSES, LABEL_MEMBER_ROLES, LOCALES, PLAY_SOURCES, RELEASE_TYPES } from './enums';
-import { APPLICATION_STATUSES, ARTIST_MEMBER_ROLES, CREDIT_ROLES, PAYOUT_ACCOUNT_STATUSES, type ApplicationStatus } from './domain-enums';
+import {
+  CONTENT_STATUSES,
+  LABEL_MEMBER_ROLES,
+  LOCALES,
+  PLAY_SOURCES,
+  RELEASE_TYPES,
+} from './enums';
+import {
+  APPLICATION_STATUSES,
+  ARTIST_MEMBER_ROLES,
+  CREDIT_ROLES,
+  PAYOUT_ACCOUNT_STATUSES,
+  type ApplicationStatus,
+} from './domain-enums';
 
 // ---------- Fayl yuklash (presigned URL) ----------
-export const UPLOAD_KINDS = ['audio', 'cover', 'avatar', 'banner', 'document', 'lyrics', 'video', 'thumbnail', 'ringtone', 'bulk_csv', 'bulk_zip'] as const;
+export const UPLOAD_KINDS = [
+  'audio',
+  'cover',
+  'avatar',
+  'banner',
+  'document',
+  'lyrics',
+  'video',
+  'thumbnail',
+  'ringtone',
+  'bulk_csv',
+  'bulk_zip',
+] as const;
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
 
 /** Har bir yuklash turi uchun ruxsat etilgan MIME turlari va maksimal hajm (bayt). Klient ham, API ham tekshiradi. */
-export const UPLOAD_RULES: Record<UploadKind, { mime: readonly string[]; ext: readonly string[]; maxBytes: number }> = {
+export const UPLOAD_RULES: Record<
+  UploadKind,
+  { mime: readonly string[]; ext: readonly string[]; maxBytes: number }
+> = {
   audio: {
     mime: ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/flac', 'audio/x-flac', 'audio/mpeg'],
     ext: ['wav', 'flac', 'mp3'],
     maxBytes: 500 * 1024 * 1024,
   },
-  cover: { mime: ['image/jpeg', 'image/png'], ext: ['jpg', 'jpeg', 'png'], maxBytes: 30 * 1024 * 1024 },
-  avatar: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 10 * 1024 * 1024 },
-  banner: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 15 * 1024 * 1024 },
-  document: { mime: ['application/pdf', 'image/jpeg', 'image/png'], ext: ['pdf', 'jpg', 'jpeg', 'png'], maxBytes: 20 * 1024 * 1024 },
-  lyrics: { mime: ['text/plain', 'application/octet-stream', ''], ext: ['lrc', 'txt'], maxBytes: 256 * 1024 },
+  cover: {
+    mime: ['image/jpeg', 'image/png'],
+    ext: ['jpg', 'jpeg', 'png'],
+    maxBytes: 30 * 1024 * 1024,
+  },
+  avatar: {
+    mime: ['image/jpeg', 'image/png', 'image/webp'],
+    ext: ['jpg', 'jpeg', 'png', 'webp'],
+    maxBytes: 10 * 1024 * 1024,
+  },
+  banner: {
+    mime: ['image/jpeg', 'image/png', 'image/webp'],
+    ext: ['jpg', 'jpeg', 'png', 'webp'],
+    maxBytes: 15 * 1024 * 1024,
+  },
+  document: {
+    mime: ['application/pdf', 'image/jpeg', 'image/png'],
+    ext: ['pdf', 'jpg', 'jpeg', 'png'],
+    maxBytes: 20 * 1024 * 1024,
+  },
+  lyrics: {
+    mime: ['text/plain', 'application/octet-stream', ''],
+    ext: ['lrc', 'txt'],
+    maxBytes: 256 * 1024,
+  },
   /** 2000 MB: antivirus (ClamAV) chegarasi; API `upload-policy` bilan bir xil. */
-  video: { mime: ['video/mp4', 'video/quicktime'], ext: ['mp4', 'mov'], maxBytes: 2000 * 1024 * 1024 },
+  video: {
+    mime: ['video/mp4', 'video/quicktime'],
+    ext: ['mp4', 'mov'],
+    maxBytes: 2000 * 1024 * 1024,
+  },
   /** Video muqova kadri (16:9). */
-  thumbnail: { mime: ['image/jpeg', 'image/png', 'image/webp'], ext: ['jpg', 'jpeg', 'png', 'webp'], maxBytes: 10 * 1024 * 1024 },
+  thumbnail: {
+    mime: ['image/jpeg', 'image/png', 'image/webp'],
+    ext: ['jpg', 'jpeg', 'png', 'webp'],
+    maxBytes: 10 * 1024 * 1024,
+  },
   /** Alohida yuklangan rington (trekdan kesilmagan) — worker 30 s gacha kesadi. */
-  ringtone: { mime: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/flac', 'audio/x-flac'], ext: ['mp3', 'wav', 'flac'], maxBytes: 50 * 1024 * 1024 },
-  bulk_csv: { mime: ['text/csv', 'application/vnd.ms-excel', ''], ext: ['csv'], maxBytes: 20 * 1024 * 1024 },
-  bulk_zip: { mime: ['application/zip', 'application/x-zip-compressed', ''], ext: ['zip'], maxBytes: 10 * 1024 * 1024 * 1024 },
+  ringtone: {
+    mime: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/flac', 'audio/x-flac'],
+    ext: ['mp3', 'wav', 'flac'],
+    maxBytes: 50 * 1024 * 1024,
+  },
+  bulk_csv: {
+    mime: ['text/csv', 'application/vnd.ms-excel', ''],
+    ext: ['csv'],
+    maxBytes: 20 * 1024 * 1024,
+  },
+  bulk_zip: {
+    mime: ['application/zip', 'application/x-zip-compressed', ''],
+    ext: ['zip'],
+    maxBytes: 10 * 1024 * 1024 * 1024,
+  },
 };
 
 /** Muqova talabi: kamida 3000x3000, kvadrat. */
@@ -70,7 +137,13 @@ export type SocialLinks = z.infer<typeof socialLinksSchema>;
  * tarjima qiladi (`validationCodes.<KOD>`, panel-ui umumiy lug'ati, 4 til); API esa `VALIDATION_ERROR.details[].message`
  * da shu kodni qaytaradi. Matnni sxemaga yozmang — u faqat bitta tilda bo'lib qoladi.
  */
-export const BANK_DETAILS_ERROR_CODES = ['HOLDER_NAME_INVALID', 'BANK_NAME_INVALID', 'ACCOUNT_NUMBER_INVALID', 'MFO_INVALID', 'INN_INVALID'] as const;
+export const BANK_DETAILS_ERROR_CODES = [
+  'HOLDER_NAME_INVALID',
+  'BANK_NAME_INVALID',
+  'ACCOUNT_NUMBER_INVALID',
+  'MFO_INVALID',
+  'INN_INVALID',
+] as const;
 export type BankDetailsErrorCode = (typeof BANK_DETAILS_ERROR_CODES)[number];
 export function isBankDetailsErrorCode(v: unknown): v is BankDetailsErrorCode {
   return typeof v === 'string' && (BANK_DETAILS_ERROR_CODES as readonly string[]).includes(v);
@@ -78,12 +151,23 @@ export function isBankDetailsErrorCode(v: unknown): v is BankDetailsErrorCode {
 const bankErr = (code: BankDetailsErrorCode) => ({ message: code });
 
 export const bankDetailsSchema = z.object({
-  holderName: z.string().min(3, bankErr('HOLDER_NAME_INVALID')).max(120, bankErr('HOLDER_NAME_INVALID')),
+  holderName: z
+    .string()
+    .min(3, bankErr('HOLDER_NAME_INVALID'))
+    .max(120, bankErr('HOLDER_NAME_INVALID')),
   bankName: z.string().min(2, bankErr('BANK_NAME_INVALID')).max(120, bankErr('BANK_NAME_INVALID')),
   /** 20 xonali hisob raqami yoki 16 xonali karta raqami */
   account: z.string().regex(/^(\d{16}|\d{20})$/, bankErr('ACCOUNT_NUMBER_INVALID')),
-  mfo: z.string().regex(/^\d{5}$/, bankErr('MFO_INVALID')).optional().or(z.literal('')),
-  inn: z.string().regex(/^\d{9}$/, bankErr('INN_INVALID')).optional().or(z.literal('')),
+  mfo: z
+    .string()
+    .regex(/^\d{5}$/, bankErr('MFO_INVALID'))
+    .optional()
+    .or(z.literal('')),
+  inn: z
+    .string()
+    .regex(/^\d{9}$/, bankErr('INN_INVALID'))
+    .optional()
+    .or(z.literal('')),
 });
 export type BankDetails = z.infer<typeof bankDetailsSchema>;
 
@@ -103,7 +187,10 @@ export type MaskedBankDetails = z.infer<typeof maskedBankDetailsSchema>;
 // ---------- Ulanish arizalari ----------
 // Holatlar — DB `ApplicationStatus` (domain-enums). Ariza yo'qligi — `application: null` (alohida 'none' qiymati yo'q).
 /** Ko'rib chiqilayotgan (foydalanuvchi kutayotgan) ariza holatlari. */
-export const APPLICATION_PENDING_STATUSES = ['submitted', 'in_review'] as const satisfies readonly ApplicationStatus[];
+export const APPLICATION_PENDING_STATUSES = [
+  'submitted',
+  'in_review',
+] as const satisfies readonly ApplicationStatus[];
 export function isApplicationPending(status: ApplicationStatus | null | undefined): boolean {
   return !!status && (APPLICATION_PENDING_STATUSES as readonly string[]).includes(status);
 }
@@ -151,7 +238,7 @@ export type Credit = z.infer<typeof creditSchema>;
 
 export const isrcSchema = z
   .string()
-  .regex(/^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/, "ISRC formati: UZ-ABC-26-00001")
+  .regex(/^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/, 'ISRC formati: UZ-ABC-26-00001')
   .optional()
   .or(z.literal(''));
 
@@ -169,7 +256,10 @@ export const releaseTrackInputSchema = z.object({
   lyricsLrc: z.string().max(40000).optional(),
   /** Ixtiyoriy oqim teglari (kayfiyat id'lari va faoliyatlar), har biri ≤ 3. */
   moodIds: z.array(z.string()).max(3).optional(),
-  activities: z.array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration'])).max(3).optional(),
+  activities: z
+    .array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration']))
+    .max(3)
+    .optional(),
 });
 export type ReleaseTrackInput = z.infer<typeof releaseTrackInputSchema>;
 
@@ -181,9 +271,13 @@ export const releaseInputSchema = z.object({
   secondaryGenreId: z.string().optional(),
   language: z.enum(['uz', 'ru', 'en', 'tg', 'kk', 'tr', 'other']),
   coverUploadId: z.string().min(1, 'Muqova yuklanmagan'),
-  releaseDate: z.string().describe('ISO sana; kelajakda bo\'lsa — rejalashtirilgan'),
+  releaseDate: z.string().describe("ISO sana; kelajakda bo'lsa — rejalashtirilgan"),
   copyrightLine: z.string().max(200).optional(),
-  upc: z.string().regex(/^\d{12,13}$/).optional().or(z.literal('')),
+  upc: z
+    .string()
+    .regex(/^\d{12,13}$/)
+    .optional()
+    .or(z.literal('')),
   tracks: z.array(releaseTrackInputSchema).min(1),
   /** Kim nashr qiladi: null — mustaqil (reliz san'atkorning o'ziniki), aks holda san'atkor faol a'zo bo'lgan leybl id. Leybl rejimida — shu leybl. */
   publisherLabelId: z.string().nullable(),
@@ -253,13 +347,33 @@ export type StatsPoint = z.infer<typeof statsPointSchema>;
 export const kpiSchema = z.object({ value: z.number(), previous: z.number() });
 
 export const statsOverviewSchema = z.object({
-  totals: z.object({ streams: kpiSchema, listeners: kpiSchema, followers: kpiSchema, likes: kpiSchema }),
+  totals: z.object({
+    streams: kpiSchema,
+    listeners: kpiSchema,
+    followers: kpiSchema,
+    likes: kpiSchema,
+  }),
   series: z.array(statsPointSchema),
   topTracks: z.array(
-    z.object({ id: z.string(), title: z.string(), artistName: z.string(), coverUrl: z.string().nullable(), streams: z.number().int(), listeners: z.number().int(), saves: z.number().int() }),
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      artistName: z.string(),
+      coverUrl: z.string().nullable(),
+      streams: z.number().int(),
+      listeners: z.number().int(),
+      saves: z.number().int(),
+    }),
   ),
   sources: z.array(z.object({ source: z.enum(PLAY_SOURCES), streams: z.number().int() })),
-  geography: z.array(z.object({ country: z.string(), city: z.string(), listeners: z.number().int(), streams: z.number().int() })),
+  geography: z.array(
+    z.object({
+      country: z.string(),
+      city: z.string(),
+      listeners: z.number().int(),
+      streams: z.number().int(),
+    }),
+  ),
   devices: z.array(z.object({ device: z.enum(['android', 'ios', 'web']), share: z.number() })),
 });
 export type StatsOverview = z.infer<typeof statsOverviewSchema>;
@@ -316,11 +430,16 @@ export const contractSummarySchema = z.object({
 });
 export type ContractSummary = z.infer<typeof contractSummarySchema>;
 
-export const contractDetailSchema = contractSummarySchema.extend({ body: z.string().describe('oddiy matn, HTML emas') });
+export const contractDetailSchema = contractSummarySchema.extend({
+  body: z.string().describe('oddiy matn, HTML emas'),
+});
 export type ContractDetail = z.infer<typeof contractDetailSchema>;
 
 export const contractSignStartSchema = z.object({ contractId: z.string(), agree: z.literal(true) });
-export const contractSignConfirmSchema = z.object({ contractId: z.string(), code: z.string().regex(/^\d{6}$/) });
+export const contractSignConfirmSchema = z.object({
+  contractId: z.string(),
+  code: z.string().regex(/^\d{6}$/),
+});
 
 // ---------- Leybl ----------
 export const labelArtistPermissionsSchema = z.object({
@@ -355,7 +474,10 @@ export const labelArtistSchema = z.object({
 export type LabelArtist = z.infer<typeof labelArtistSchema>;
 
 export const labelInviteSchema = z.object({
-  phone: z.string().regex(/^\+998\d{9}$/).optional(),
+  phone: z
+    .string()
+    .regex(/^\+998\d{9}$/)
+    .optional(),
   permissions: labelArtistPermissionsSchema,
 });
 export type LabelInvite = z.infer<typeof labelInviteSchema>;
@@ -405,9 +527,21 @@ export const localeSchema = z.enum(LOCALES);
 /** GET /studio/context — joriy foydalanuvchining kabinet konteksti (GET /me ustiga). */
 export const studioContextSchema = z.object({
   artist: z
-    .object({ id: z.string(), name: z.string(), verified: z.boolean(), labels: z.array(artistLabelMembershipSchema) })
+    .object({
+      id: z.string(),
+      name: z.string(),
+      verified: z.boolean(),
+      labels: z.array(artistLabelMembershipSchema),
+    })
     .nullable(),
-  label: z.object({ id: z.string(), name: z.string(), role: z.enum(LABEL_MEMBER_ROLES), verified: z.boolean() }).nullable(),
+  label: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      role: z.enum(LABEL_MEMBER_ROLES),
+      verified: z.boolean(),
+    })
+    .nullable(),
   application: applicationStateSchema.nullable(),
   totpEnabled: z.boolean(),
   /**
@@ -415,7 +549,11 @@ export const studioContextSchema = z.object({
    * UI pul amallarini (masalan daromad bo'linishi — faqat huquq egasining egasi, `SPLIT_OWNER_REQUIRED`) shu bo'yicha
    * yashiradi; haqiqiy tekshiruv API'da. Eski javoblar bilan moslik uchun ixtiyoriy.
    */
-  artists: z.array(z.object({ id: z.string(), name: z.string(), role: z.enum(ARTIST_MEMBER_ROLES) })).optional(),
-  labels: z.array(z.object({ id: z.string(), name: z.string(), role: z.enum(LABEL_MEMBER_ROLES) })).optional(),
+  artists: z
+    .array(z.object({ id: z.string(), name: z.string(), role: z.enum(ARTIST_MEMBER_ROLES) }))
+    .optional(),
+  labels: z
+    .array(z.object({ id: z.string(), name: z.string(), role: z.enum(LABEL_MEMBER_ROLES) }))
+    .optional(),
 });
 export type StudioContextResponse = z.infer<typeof studioContextSchema>;

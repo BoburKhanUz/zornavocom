@@ -20,4 +20,5 @@ export interface NativeAudioFxModule {
   release(): void;
 }
 
-export const nativeAudioFx: NativeAudioFxModule | null = requireOptionalNativeModule<NativeAudioFxModule>('ZornavoAudioFx');
+export const nativeAudioFx: NativeAudioFxModule | null =
+  requireOptionalNativeModule<NativeAudioFxModule>('ZornavoAudioFx');

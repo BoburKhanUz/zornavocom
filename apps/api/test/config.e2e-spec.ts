@@ -15,7 +15,7 @@ process.env.COOKIE_DOMAIN = '.zornavo.test';
 process.env.ADMIN_API_HOST = 'admin-api.zornavo.test';
 process.env.ADMIN_COOKIE_DOMAIN = '';
 
-describe('Konfiguratsiyaga bog\'liq himoya', () => {
+describe("Konfiguratsiyaga bog'liq himoya", () => {
   let app: NestFastifyApplication;
   let http: Inject;
   let lastOtp: (app: NestFastifyApplication, phone: string) => string;
@@ -45,9 +45,15 @@ describe('Konfiguratsiyaga bog\'liq himoya', () => {
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
-  it('M4: admin API hostida host-only __Host- cookie\'lar; asosiy domen cookie\'si u yerda qabul qilinmaydi', async () => {
+  it("M4: admin API hostida host-only __Host- cookie'lar; asosiy domen cookie'si u yerda qabul qilinmaydi", async () => {
     const login = async (phone: string, host: string) => {
-      await http({ method: 'POST', url: '/auth/phone/request', payload: { phone }, headers: { host }, remoteAddress: `10.66.0.${phone.slice(-1)}` });
+      await http({
+        method: 'POST',
+        url: '/auth/phone/request',
+        payload: { phone },
+        headers: { host },
+        remoteAddress: `10.66.0.${phone.slice(-1)}`,
+      });
       return http({
         method: 'POST',
         url: '/auth/phone/verify',
@@ -64,17 +70,48 @@ describe('Konfiguratsiyaga bog\'liq himoya', () => {
     expect(at).toMatch(/Secure/i);
     expect(at).toMatch(/Path=\//);
     expect(adminCookies.find((c) => c.startsWith(`__Host-${AUTH_COOKIES.csrf}=`))).toBeDefined();
-    expect(adminCookies.find((c) => c.startsWith(`__Secure-${AUTH_COOKIES.refresh}=`))).toMatch(/Path=\/auth/);
+    expect(adminCookies.find((c) => c.startsWith(`__Secure-${AUTH_COOKIES.refresh}=`))).toMatch(
+      /Path=\/auth/,
+    );
 
     const jar = Object.fromEntries(adminRes.cookies.map((c) => [c.name, c.value]));
-    expect((await http({ method: 'GET', url: '/me', headers: { host: 'admin-api.zornavo.test' }, cookies: jar })).statusCode).toBe(200);
+    expect(
+      (
+        await http({
+          method: 'GET',
+          url: '/me',
+          headers: { host: 'admin-api.zornavo.test' },
+          cookies: jar,
+        })
+      ).statusCode,
+    ).toBe(200);
 
     // Asosiy domen (.zornavo.test) cookie'lari admin hostda e'tiborsiz.
     const webRes = await login('+998903000002', 'zornavo.test');
     const webCookies = ([] as string[]).concat(webRes.headers['set-cookie'] as string[]);
-    expect(webCookies.find((c) => c.startsWith(`${AUTH_COOKIES.access}=`))).toMatch(/Domain=\.zornavo\.test/i);
+    expect(webCookies.find((c) => c.startsWith(`${AUTH_COOKIES.access}=`))).toMatch(
+      /Domain=\.zornavo\.test/i,
+    );
     const webJar = Object.fromEntries(webRes.cookies.map((c) => [c.name, c.value]));
-    expect((await http({ method: 'GET', url: '/me', headers: { host: 'zornavo.test' }, cookies: webJar })).statusCode).toBe(200);
-    expect((await http({ method: 'GET', url: '/me', headers: { host: 'admin-api.zornavo.test' }, cookies: webJar })).statusCode).toBe(401);
+    expect(
+      (
+        await http({
+          method: 'GET',
+          url: '/me',
+          headers: { host: 'zornavo.test' },
+          cookies: webJar,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await http({
+          method: 'GET',
+          url: '/me',
+          headers: { host: 'admin-api.zornavo.test' },
+          cookies: webJar,
+        })
+      ).statusCode,
+    ).toBe(401);
   });
 });

@@ -1,4 +1,9 @@
-import { LOCALES, type ClientPushTokenRegister, type DevicePlatform, type Locale } from '@zornavo/shared';
+import {
+  LOCALES,
+  type ClientPushTokenRegister,
+  type DevicePlatform,
+  type Locale,
+} from '@zornavo/shared';
 
 /**
  * Push token ro'yxatdan o'tkazish (`POST /me/push-tokens`). Ruxsat so'rash va tokenni olish platformaga bog'liq

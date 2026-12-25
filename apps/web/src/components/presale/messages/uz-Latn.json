@@ -40,7 +40,12 @@
     "redirectNote": "Toʻlov tizimi sahifasiga oʻtasiz. Toʻlovdan keyin shu yerga qaytasiz va tinglashni boshlaysiz.",
     "noProviders": "Hozir toʻlov usullari mavjud emas"
   },
-  "providers": { "click": "Click", "payme": "Payme", "uzum": "Uzum Bank", "card": "Visa / Mastercard" },
+  "providers": {
+    "click": "Click",
+    "payme": "Payme",
+    "uzum": "Uzum Bank",
+    "card": "Visa / Mastercard"
+  },
   "return": {
     "title": "Erta tinglash",
     "checking": "Toʻlov tekshirilmoqda…",
@@ -56,6 +61,14 @@
     "listen": "Tinglash",
     "back": "Erta tinglash sahifasiga"
   },
-  "premieres": { "title": "Premyeralar", "live": "Sotuvda", "soon": "Tez kunda", "from": "{amount} soʻm" },
-  "errors": { "default": "Xatolik yuz berdi. Qaytadan urinib koʻring.", "loginRequired": "Davom etish uchun hisobingizga kiring" }
+  "premieres": {
+    "title": "Premyeralar",
+    "live": "Sotuvda",
+    "soon": "Tez kunda",
+    "from": "{amount} soʻm"
+  },
+  "errors": {
+    "default": "Xatolik yuz berdi. Qaytadan urinib koʻring.",
+    "loginRequired": "Davom etish uchun hisobingizga kiring"
+  }
 }

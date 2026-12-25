@@ -22,7 +22,12 @@ export default function InviteScreen() {
   const params = useLocalSearchParams<{ token?: string }>();
   const [input, setInput] = useState(params.token ?? '');
   const token = extractInviteToken(input);
-  const preview = useQuery({ queryKey: ['billing', 'invite', token], queryFn: () => billingApi().previewInvite(token!), enabled: Boolean(token) && status === 'authed', retry: false });
+  const preview = useQuery({
+    queryKey: ['billing', 'invite', token],
+    queryFn: () => billingApi().previewInvite(token!),
+    enabled: Boolean(token) && status === 'authed',
+    retry: false,
+  });
   const accept = useMutation({
     mutationFn: () => billingApi().acceptInvite(token!),
     onSuccess: async () => {
@@ -30,7 +35,14 @@ export default function InviteScreen() {
       await qc.invalidateQueries({ queryKey: ['billing'] });
       router.replace('/premium/subscription');
     },
-    onError: (e) => toast({ message: e instanceof ApiError && e.code === 'ALREADY_PREMIUM' ? t('invite.alreadyPremium') : errorText(e), tone: 'error' }),
+    onError: (e) =>
+      toast({
+        message:
+          e instanceof ApiError && e.code === 'ALREADY_PREMIUM'
+            ? t('invite.alreadyPremium')
+            : errorText(e),
+        tone: 'error',
+      }),
   });
 
   if (status !== 'authed') {
@@ -41,7 +53,9 @@ export default function InviteScreen() {
       </BillingScreen>
     );
   }
-  const planName = preview.data ? (preview.data.planName[locale] ?? preview.data.planName['uz-Latn'] ?? preview.data.planCode) : '';
+  const planName = preview.data
+    ? (preview.data.planName[locale] ?? preview.data.planName['uz-Latn'] ?? preview.data.planCode)
+    : '';
   return (
     <BillingScreen title={t('invite.title')}>
       <Panel>
@@ -57,12 +71,28 @@ export default function InviteScreen() {
           style={[styles.input, noOutline]}
         />
       </Panel>
-      {token && preview.isError ? <Text variant="bodyStrong" color={colors.error}>{t('invite.invalid')}</Text> : null}
+      {token && preview.isError ? (
+        <Text variant="bodyStrong" color={colors.error}>
+          {t('invite.invalid')}
+        </Text>
+      ) : null}
       {preview.data ? (
         <Panel>
-          <Text variant="subheading">{t('invite.text', { owner: preview.data.ownerName ?? t('invite.someone'), plan: planName })}</Text>
-          <Text variant="caption">{t('invite.expires', { date: formatDate(preview.data.expiresAt) })}</Text>
-          <Button size="lg" title={t('invite.accept')} onPress={() => accept.mutate()} loading={accept.isPending} />
+          <Text variant="subheading">
+            {t('invite.text', {
+              owner: preview.data.ownerName ?? t('invite.someone'),
+              plan: planName,
+            })}
+          </Text>
+          <Text variant="caption">
+            {t('invite.expires', { date: formatDate(preview.data.expiresAt) })}
+          </Text>
+          <Button
+            size="lg"
+            title={t('invite.accept')}
+            onPress={() => accept.mutate()}
+            loading={accept.isPending}
+          />
         </Panel>
       ) : null}
     </BillingScreen>
@@ -70,5 +100,13 @@ export default function InviteScreen() {
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, color: colors.text, fontSize: 15 },
+  input: {
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    color: colors.text,
+    fontSize: 15,
+  },
 });

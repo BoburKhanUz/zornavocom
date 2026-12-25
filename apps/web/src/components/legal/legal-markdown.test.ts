@@ -5,7 +5,8 @@ import { headingId, LegalMarkdown, safeHref } from './legal-markdown';
 
 const render = (source: string) => renderToStaticMarkup(createElement(LegalMarkdown, { source }));
 /** Server renderi natijasini DOM sifatida tekshirish (DOMParser skriptlarni bajarmaydi). */
-const dom = (source: string) => new DOMParser().parseFromString(`<body>${render(source)}</body>`, 'text/html').body;
+const dom = (source: string) =>
+  new DOMParser().parseFromString(`<body>${render(source)}</body>`, 'text/html').body;
 
 describe('LegalMarkdown — xavfsiz render', () => {
   it('xom HTML (script, iframe, img onerror, style) DOM ga tushmaydi', () => {
@@ -33,18 +34,20 @@ describe('LegalMarkdown — xavfsiz render', () => {
   });
 
   it('xavfli havola protokollari (javascript:, data:, vbscript:) — havola emas, oddiy matn', () => {
-    const el = dom('[a](javascript:alert(1)) [b](data:text/html;base64,PHNjcmlwdD4=) [c](vbscript:x) [d](//evil.example/x)');
+    const el = dom(
+      '[a](javascript:alert(1)) [b](data:text/html;base64,PHNjcmlwdD4=) [c](vbscript:x) [d](//evil.example/x)',
+    );
     expect(el.querySelectorAll('a')).toHaveLength(0);
     expect(el.textContent).toContain('a');
     expect(el.textContent).toContain('d');
   });
 
-  it('rasm Markdown sintaksisi — rasm emas (kuzatuv pikseli yo\'q)', () => {
+  it("rasm Markdown sintaksisi — rasm emas (kuzatuv pikseli yo'q)", () => {
     const el = dom('![pixel](https://tracker.example/p.gif) matn');
     expect(el.querySelector('img')).toBeNull();
   });
 
-  it('ruxsat etilgan tuzilma: sarlavhalar bir pog\'ona past (h1 yo\'q), jadval, ro\'yxat, iqtibos, havolalar', () => {
+  it("ruxsat etilgan tuzilma: sarlavhalar bir pog'ona past (h1 yo'q), jadval, ro'yxat, iqtibos, havolalar", () => {
     const el = dom(
       [
         '# Hujjat',
@@ -68,7 +71,11 @@ describe('LegalMarkdown — xavfsiz render', () => {
     expect(el.querySelectorAll('ul li')).toHaveLength(2);
     expect(el.querySelector('blockquote strong')?.textContent).toBe('NAMUNA');
     const links = [...el.querySelectorAll('a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/privacy', 'https://lex.uz/docs/1', 'mailto:legal@zornavo.com']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/privacy',
+      'https://lex.uz/docs/1',
+      'mailto:legal@zornavo.com',
+    ]);
     const ext = links[1]!;
     expect(ext.getAttribute('target')).toBe('_blank');
     expect(ext.getAttribute('rel')).toContain('noopener');
@@ -86,7 +93,7 @@ describe('LegalMarkdown — xavfsiz render', () => {
 });
 
 describe('formatLegalDate', () => {
-  it('o\'zbek tillari — ICU ga bog\'liq emas; ru/en — Intl', async () => {
+  it("o'zbek tillari — ICU ga bog'liq emas; ru/en — Intl", async () => {
     const { formatLegalDate } = await import('@/lib/legal');
     expect(formatLegalDate('2027-01-22T20:00:00Z', 'uz-Latn')).toBe('23-yanvar, 2027'); // Toshkent vaqti (UTC+5)
     expect(formatLegalDate('2027-01-22T20:00:00Z', 'uz-Cyrl')).toBe('23-январ, 2027');
@@ -95,8 +102,8 @@ describe('formatLegalDate', () => {
   });
 });
 
-describe('LegalMarkdown — bo\'sh jadval sarlavhasi', () => {
-  it('`| | |` sarlavhasi chiqarilmaydi, ma\'lumot qatorlari qoladi', () => {
+describe("LegalMarkdown — bo'sh jadval sarlavhasi", () => {
+  it("`| | |` sarlavhasi chiqarilmaydi, ma'lumot qatorlari qoladi", () => {
     const el = dom('| | |\n| --- | --- |\n| Kompaniya | X |');
     expect(el.querySelector('thead')).toBeNull();
     expect(el.querySelector('td')?.textContent).toBe('Kompaniya');

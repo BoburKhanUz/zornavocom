@@ -33,14 +33,25 @@ interface GoogleId {
 }
 interface AppleIdAuth {
   auth: {
-    init(o: { clientId: string; scope: string; redirectURI: string; usePopup: boolean; nonce: string; state: string }): void;
+    init(o: {
+      clientId: string;
+      scope: string;
+      redirectURI: string;
+      usePopup: boolean;
+      nonce: string;
+      state: string;
+    }): void;
     signIn(): Promise<{
       authorization: { id_token: string; state?: string };
       user?: { name?: { firstName?: string; lastName?: string } };
     }>;
   };
 }
-type ProviderWindow = Window & { google?: GoogleId; AppleID?: AppleIdAuth; __zvTelegramAuth?: (u: TelegramLogin) => void };
+type ProviderWindow = Window & {
+  google?: GoogleId;
+  AppleID?: AppleIdAuth;
+  __zvTelegramAuth?: (u: TelegramLogin) => void;
+};
 
 const scripts = new Map<string, Promise<void>>();
 function loadScript(src: string): Promise<void> {
@@ -82,7 +93,13 @@ export function ProviderButton({
   busy?: boolean;
 }) {
   return (
-    <Button variant="outline" size="lg" className="w-full justify-center gap-3" onClick={onClick} loading={busy}>
+    <Button
+      variant="outline"
+      size="lg"
+      className="w-full justify-center gap-3"
+      onClick={onClick}
+      loading={busy}
+    >
       {!busy && icon}
       <span>{children}</span>
     </Button>
@@ -91,10 +108,19 @@ export function ProviderButton({
 
 export const GoogleIcon = (
   <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-    <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.3-4.7 3.3-8Z" />
-    <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23Z" />
+    <path
+      fill="#4285F4"
+      d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.3-4.7 3.3-8Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23Z"
+    />
     <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 10l3.7-2.9Z" />
-    <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4Z" />
+    <path
+      fill="#EA4335"
+      d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4Z"
+    />
   </svg>
 );
 export const TelegramIcon = (
@@ -170,14 +196,21 @@ export function GoogleCredentialButton({
 
   if (mockMode()) {
     return (
-      <ProviderButton icon={GoogleIcon} busy={busy} onClick={() => onCredential('mock-google-id-token')}>
+      <ProviderButton
+        icon={GoogleIcon}
+        busy={busy}
+        onClick={() => onCredential('mock-google-id-token')}
+      >
         {label}
       </ProviderButton>
     );
   }
   if (!clientId) return null;
   return (
-    <div className="relative flex h-11 w-full items-center justify-center" aria-busy={busy || undefined}>
+    <div
+      className="relative flex h-11 w-full items-center justify-center"
+      aria-busy={busy || undefined}
+    >
       <div ref={ref} className="flex w-full justify-center" data-testid="google-signin" />
     </div>
   );
@@ -205,17 +238,28 @@ export function AppleCredentialButton({
     }
     setOpening(true);
     try {
-      await loadScript('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js');
+      await loadScript(
+        'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js',
+      );
       const apple = (window as ProviderWindow).AppleID;
       if (!apple) throw new Error('AppleID');
       const nonce = randomNonce();
       const state = randomNonce();
-      apple.auth.init({ clientId, scope: 'name email', redirectURI: `${window.location.origin}/login`, usePopup: true, nonce, state });
+      apple.auth.init({
+        clientId,
+        scope: 'name email',
+        redirectURI: `${window.location.origin}/login`,
+        usePopup: true,
+        nonce,
+        state,
+      });
       const r = await apple.auth.signIn();
-      if (r.authorization.state !== undefined && r.authorization.state !== state) throw new Error('state');
+      if (r.authorization.state !== undefined && r.authorization.state !== state)
+        throw new Error('state');
       const body: AppleLogin = { identityToken: r.authorization.id_token, nonce };
       const name = r.user?.name;
-      if (name) body.fullName = { givenName: name.firstName ?? null, familyName: name.lastName ?? null };
+      if (name)
+        body.fullName = { givenName: name.firstName ?? null, familyName: name.lastName ?? null };
       onCredential(body);
     } catch (e) {
       // Foydalanuvchi oynani yopgan bo'lsa (`popup_closed_by_user`) — xato ko'rsatilmaydi.
@@ -270,7 +314,13 @@ export function TelegramCredentialButton({
         icon={TelegramIcon}
         busy={busy}
         onClick={() =>
-          onCredential({ id: 1, first_name: 'Telegram', username: 'zornavo_demo', auth_date: Math.floor(Date.now() / 1000), hash: 'mock' })
+          onCredential({
+            id: 1,
+            first_name: 'Telegram',
+            username: 'zornavo_demo',
+            auth_date: Math.floor(Date.now() / 1000),
+            hash: 'mock',
+          })
         }
       >
         {label}
@@ -278,7 +328,14 @@ export function TelegramCredentialButton({
     );
   }
   if (!bot) return null;
-  return <div ref={ref} className="flex h-11 w-full items-center justify-center" aria-busy={busy || undefined} aria-label={label} />;
+  return (
+    <div
+      ref={ref}
+      className="flex h-11 w-full items-center justify-center"
+      aria-busy={busy || undefined}
+      aria-label={label}
+    />
+  );
 }
 
 /** Credential → kirish so'rovi (busy holati bilan). */
@@ -295,19 +352,31 @@ function useSubmit<C>(submit: (c: C) => Promise<AuthSession>, onDone: Done, onEr
 
 function GoogleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
   const t = useTranslations('auth');
-  const { busy, run } = useSubmit((idToken: string) => api.auth.google({ idToken }), onDone, onError);
-  return <GoogleCredentialButton label={t('google')} busy={busy} onCredential={run} onError={onError} />;
+  const { busy, run } = useSubmit(
+    (idToken: string) => api.auth.google({ idToken }),
+    onDone,
+    onError,
+  );
+  return (
+    <GoogleCredentialButton label={t('google')} busy={busy} onCredential={run} onError={onError} />
+  );
 }
 
 function AppleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
   const t = useTranslations('auth');
   const { busy, run } = useSubmit((body: AppleLogin) => api.auth.apple(body), onDone, onError);
-  return <AppleCredentialButton label={t('apple')} busy={busy} onCredential={run} onError={onError} />;
+  return (
+    <AppleCredentialButton label={t('apple')} busy={busy} onCredential={run} onError={onError} />
+  );
 }
 
 function TelegramSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
   const t = useTranslations('auth');
-  const { busy, run } = useSubmit((data: TelegramLogin) => api.auth.telegram(data), onDone, onError);
+  const { busy, run } = useSubmit(
+    (data: TelegramLogin) => api.auth.telegram(data),
+    onDone,
+    onError,
+  );
   return <TelegramCredentialButton label={t('telegram')} busy={busy} onCredential={run} />;
 }
 
@@ -315,11 +384,23 @@ function TelegramSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
 export function availableProviders() {
   const c = getRuntimeConfig();
   const m = mockMode();
-  return { google: m || Boolean(c.googleClientId), apple: m || Boolean(c.appleClientId), telegram: m || Boolean(c.telegramBotName) };
+  return {
+    google: m || Boolean(c.googleClientId),
+    apple: m || Boolean(c.appleClientId),
+    telegram: m || Boolean(c.telegramBotName),
+  };
 }
 
 /** Provayderlar bloki. Hech biri sozlanmagan bo'lsa `null` (ajratgich ham ko'rsatilmaydi). */
-export function SocialButtons({ onDone, onError, divider }: { onDone: Done; onError: Fail; divider: ReactNode }) {
+export function SocialButtons({
+  onDone,
+  onError,
+  divider,
+}: {
+  onDone: Done;
+  onError: Fail;
+  divider: ReactNode;
+}) {
   const c = getRuntimeConfig();
   if (!mockMode() && !c.googleClientId && !c.appleClientId && !c.telegramBotName) return null;
   return (

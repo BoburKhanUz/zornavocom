@@ -5,7 +5,10 @@ import { createApiClient, setStepUpHandler } from './api';
 type Call = { url: string; init: RequestInit };
 
 function jsonResponse(status: number, body: unknown) {
-  return new Response(body === undefined ? '' : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(body === undefined ? '' : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 describe('panel API klienti — auth kelishuvi', () => {
@@ -16,10 +19,13 @@ describe('panel API klienti — auth kelishuvi', () => {
     calls = [];
     responses = [];
     vi.stubGlobal('document', { cookie: `${AUTH_COOKIES.csrf}=csrf123; other=1` });
-    vi.stubGlobal('fetch', vi.fn(async (url: string | URL, init: RequestInit) => {
-      calls.push({ url: String(url), init });
-      return responses.shift() ?? jsonResponse(200, { ok: true });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL, init: RequestInit) => {
+        calls.push({ url: String(url), init });
+        return responses.shift() ?? jsonResponse(200, { ok: true });
+      }),
+    );
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -28,7 +34,7 @@ describe('panel API klienti — auth kelishuvi', () => {
 
   const headersOf = (i: number) => calls[i]!.init.headers as Record<string, string>;
 
-  it('har bir so\'rovda X-Auth-Transport: cookie, mutatsiyada CSRF; step-up sarlavhasi yo\'q', async () => {
+  it("har bir so'rovda X-Auth-Transport: cookie, mutatsiyada CSRF; step-up sarlavhasi yo'q", async () => {
     const api = createApiClient({ baseUrl: 'https://api.test' });
     await api.get('/me');
     await api.post('/auth/email/login', { email: 'a@b.uz', password: 'x', captchaToken: 'cf' });
@@ -56,7 +62,11 @@ describe('panel API klienti — auth kelishuvi', () => {
   });
 
   it('refresh ham transport va CSRF sarlavhalari bilan', async () => {
-    responses.push(jsonResponse(401, { statusCode: 401, code: 'UNAUTHORIZED', message: 'x' }), jsonResponse(200, {}), jsonResponse(200, { id: 1 }));
+    responses.push(
+      jsonResponse(401, { statusCode: 401, code: 'UNAUTHORIZED', message: 'x' }),
+      jsonResponse(200, {}),
+      jsonResponse(200, { id: 1 }),
+    );
     const api = createApiClient({ baseUrl: 'https://api.test' });
     await expect(api.get('/me')).resolves.toEqual({ id: 1 });
     expect(calls[1]!.url).toBe('https://api.test/auth/refresh');
@@ -64,8 +74,11 @@ describe('panel API klienti — auth kelishuvi', () => {
     expect(headersOf(1)[AUTH_HEADERS.csrf]).toBe('csrf123');
   });
 
-  it('403 STEP_UP_REQUIRED: handler chaqiriladi va so\'rov bir marta takrorlanadi', async () => {
-    responses.push(jsonResponse(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' }), jsonResponse(200, { saved: true }));
+  it("403 STEP_UP_REQUIRED: handler chaqiriladi va so'rov bir marta takrorlanadi", async () => {
+    responses.push(
+      jsonResponse(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' }),
+      jsonResponse(200, { saved: true }),
+    );
     const handler = vi.fn(async () => true);
     setStepUpHandler(handler);
     const api = createApiClient({ baseUrl: 'https://api.test' });
@@ -75,18 +88,20 @@ describe('panel API klienti — auth kelishuvi', () => {
     expect(calls[1]!.init.method).toBe('PUT');
   });
 
-  it('step-up bekor qilinsa xato qaytadi, cheksiz takror yo\'q', async () => {
+  it("step-up bekor qilinsa xato qaytadi, cheksiz takror yo'q", async () => {
     responses.push(
       jsonResponse(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' }),
       jsonResponse(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' }),
     );
     setStepUpHandler(async () => false);
     const api = createApiClient({ baseUrl: 'https://api.test' });
-    await expect(api.post('/admin/actions/x', {})).rejects.toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    await expect(api.post('/admin/actions/x', {})).rejects.toMatchObject({
+      code: 'STEP_UP_REQUIRED',
+    });
     expect(calls).toHaveLength(1);
   });
 
-  it('tasdiqdan keyin ham 403 bo\'lsa — bir martadan ortiq so\'ralmaydi', async () => {
+  it("tasdiqdan keyin ham 403 bo'lsa — bir martadan ortiq so'ralmaydi", async () => {
     responses.push(
       jsonResponse(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' }),
       jsonResponse(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' }),
@@ -94,7 +109,9 @@ describe('panel API klienti — auth kelishuvi', () => {
     const handler = vi.fn(async () => true);
     setStepUpHandler(handler);
     const api = createApiClient({ baseUrl: 'https://api.test' });
-    await expect(api.post('/admin/actions/x', {})).rejects.toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    await expect(api.post('/admin/actions/x', {})).rejects.toMatchObject({
+      code: 'STEP_UP_REQUIRED',
+    });
     expect(handler).toHaveBeenCalledTimes(1);
     expect(calls).toHaveLength(2);
   });

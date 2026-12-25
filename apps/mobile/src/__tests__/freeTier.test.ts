@@ -30,7 +30,12 @@ function engine(): PlayerEngine {
 
 function setup(shuffleOnly: boolean, random = () => 0.99) {
   const onPremiumRequired = jest.fn();
-  const store = createPlayerStore({ engine: engine(), random, shuffleOnly: () => shuffleOnly, onPremiumRequired });
+  const store = createPlayerStore({
+    engine: engine(),
+    random,
+    shuffleOnly: () => shuffleOnly,
+    onPremiumRequired,
+  });
   return { store, onPremiumRequired };
 }
 
@@ -86,13 +91,21 @@ describe('freeTier store va mock persona', () => {
     expect(useFreeTier.getState().upsell).toBeNull();
   });
   it('persona: free (standart), trial, premium', () => {
-    expect(mockPersonaEntitlement(0)).toEqual({ premium: false, shuffleOnly: true, trialEndsAt: null });
+    expect(mockPersonaEntitlement(0)).toEqual({
+      premium: false,
+      shuffleOnly: true,
+      trialEndsAt: null,
+    });
     process.env.EXPO_PUBLIC_MOCK_PERSONA = 'trial';
     const t = mockPersonaEntitlement(0);
     expect(t.premium).toBe(true);
     expect(t.shuffleOnly).toBe(false);
     expect(t.trialEndsAt).not.toBeNull();
     process.env.EXPO_PUBLIC_MOCK_PERSONA = 'premium';
-    expect(mockPersonaEntitlement(0)).toEqual({ premium: true, shuffleOnly: false, trialEndsAt: null });
+    expect(mockPersonaEntitlement(0)).toEqual({
+      premium: true,
+      shuffleOnly: false,
+      trialEndsAt: null,
+    });
   });
 });

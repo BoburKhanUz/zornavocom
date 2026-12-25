@@ -102,7 +102,8 @@ export interface RoyaltyResult {
 
 export class RoyaltyCalcError extends Error {
   constructor(
-    public readonly code: 'NEGATIVE_REVENUE' | 'SPLIT_COVERAGE' | 'INVALID_SHARE' | 'INVALID_CONFIG',
+    public readonly code:
+      'NEGATIVE_REVENUE' | 'SPLIT_COVERAGE' | 'INVALID_SHARE' | 'INVALID_CONFIG',
     message: string,
     public readonly details?: unknown,
   ) {
@@ -117,11 +118,14 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * Og'irliklar yig'indisi 0 bo'lsa hammasi 0 (chaqiruvchi qoldiqni o'zi hisobga oladi).
  * Teng qoldiqlarda kalit (satr) bo'yicha o'sish tartibida — natija kirish tartibiga bog'liq emas.
  */
-export function largestRemainder(total: bigint, weights: Array<{ key: string; weight: bigint }>): Map<string, bigint> {
+export function largestRemainder(
+  total: bigint,
+  weights: Array<{ key: string; weight: bigint }>,
+): Map<string, bigint> {
   const out = new Map<string, bigint>();
-  if (total < 0n) throw new RangeError('total manfiy bo\'lishi mumkin emas');
+  if (total < 0n) throw new RangeError("total manfiy bo'lishi mumkin emas");
   const sumW = weights.reduce((a, w) => {
-    if (w.weight < 0n) throw new RangeError('og\'irlik manfiy');
+    if (w.weight < 0n) throw new RangeError("og'irlik manfiy");
     return a + w.weight;
   }, 0n);
   if (sumW === 0n) {
@@ -145,17 +149,26 @@ export function netRevenue(lines: RevenueLine[]): bigint {
   return lines.reduce((a, l) => a + l.grossMinor - l.feesMinor - l.taxesMinor, 0n);
 }
 
-export function poolFromNet(net: bigint, platformShareBps: number): { platformShare: bigint; pool: bigint } {
+export function poolFromNet(
+  net: bigint,
+  platformShareBps: number,
+): { platformShare: bigint; pool: bigint } {
   if (!Number.isInteger(platformShareBps) || platformShareBps < 0 || platformShareBps > 10_000) {
-    throw new RoyaltyCalcError('INVALID_CONFIG', 'platform_share_bps 0..10000 bo\'lishi kerak');
+    throw new RoyaltyCalcError('INVALID_CONFIG', "platform_share_bps 0..10000 bo'lishi kerak");
   }
-  if (net < 0n) throw new RoyaltyCalcError('NEGATIVE_REVENUE', 'Sof daromad manfiy — tuzatish kiritilishi kerak', { net: net.toString() });
+  if (net < 0n)
+    throw new RoyaltyCalcError(
+      'NEGATIVE_REVENUE',
+      'Sof daromad manfiy — tuzatish kiritilishi kerak',
+      { net: net.toString() },
+    );
   const platformShare = (net * BigInt(platformShareBps)) / 10_000n;
   return { platformShare, pool: net - platformShare };
 }
 
 const holderKey = (t: HolderType, id: string) => `${t}:${id}`;
-const segKey = (s: PlaySegment) => `${s.splitId ?? '-'}|${s.holderType}:${s.holderId}|${s.holdId ?? '-'}`;
+const segKey = (s: PlaySegment) =>
+  `${s.splitId ?? '-'}|${s.holderType}:${s.holderId}|${s.holdId ?? '-'}`;
 
 /** Asosiy hisob. Kirish tartibi natijaga ta'sir qilmaydi. */
 export function calculateRoyalties(input: {
@@ -171,7 +184,10 @@ export function calculateRoyalties(input: {
   const segByTrack = new Map<string, PlaySegment[]>();
   for (const s of input.segments) {
     if (!Number.isInteger(s.shareBps) || s.shareBps < 1 || s.shareBps > 10_000) {
-      throw new RoyaltyCalcError('INVALID_SHARE', `Noto'g'ri ulush: ${s.shareBps}`, { trackId: s.trackId, splitId: s.splitId });
+      throw new RoyaltyCalcError('INVALID_SHARE', `Noto'g'ri ulush: ${s.shareBps}`, {
+        trackId: s.trackId,
+        splitId: s.splitId,
+      });
     }
     const list = segByTrack.get(s.trackId) ?? [];
     list.push(s);
@@ -183,12 +199,20 @@ export function calculateRoyalties(input: {
   for (const t of tracks) {
     const segs = segByTrack.get(t.trackId) ?? [];
     const covered = segs.reduce((a, s) => a + s.plays * BigInt(s.shareBps), 0n);
-    const heldCovered = segs.filter((s) => s.holdId).reduce((a, s) => a + s.plays * BigInt(s.shareBps), 0n);
-    if (covered !== (t.counted + t.held) * 10_000n || heldCovered !== t.held * 10_000n) coverageErrors.push(t.trackId);
+    const heldCovered = segs
+      .filter((s) => s.holdId)
+      .reduce((a, s) => a + s.plays * BigInt(s.shareBps), 0n);
+    if (covered !== (t.counted + t.held) * 10_000n || heldCovered !== t.held * 10_000n)
+      coverageErrors.push(t.trackId);
   }
-  for (const trackId of segByTrack.keys()) if (!tracks.some((t) => t.trackId === trackId)) coverageErrors.push(trackId);
+  for (const trackId of segByTrack.keys())
+    if (!tracks.some((t) => t.trackId === trackId)) coverageErrors.push(trackId);
   if (coverageErrors.length) {
-    throw new RoyaltyCalcError('SPLIT_COVERAGE', 'Ijro paytidagi ulushlar yig\'indisi 10000 bps emas', { trackIds: [...new Set(coverageErrors)].sort() });
+    throw new RoyaltyCalcError(
+      'SPLIT_COVERAGE',
+      "Ijro paytidagi ulushlar yig'indisi 10000 bps emas",
+      { trackIds: [...new Set(coverageErrors)].sort() },
+    );
   }
 
   const totalCounted = tracks.reduce((a, t) => a + t.counted, 0n);
@@ -207,7 +231,9 @@ export function calculateRoyalties(input: {
     const a = trackAmounts.get(t.trackId) ?? 0n;
     trackResults.push({ ...t, amountMinor: a });
     distributed += a;
-    const segs = (segByTrack.get(t.trackId) ?? []).slice().sort((x, y) => cmp(segKey(x), segKey(y)));
+    const segs = (segByTrack.get(t.trackId) ?? [])
+      .slice()
+      .sort((x, y) => cmp(segKey(x), segKey(y)));
     const segAmounts = largestRemainder(
       a,
       segs.map((s) => ({ key: segKey(s), weight: s.plays * BigInt(s.shareBps) })),
@@ -217,13 +243,32 @@ export function calculateRoyalties(input: {
       const hk = holderKey(s.holderType, s.holderId);
       let st = statements.get(hk);
       if (!st) {
-        st = { holderType: s.holderType, holderId: s.holderId, countedPlays: 0n, heldPlays: 0n, sharePpm: 0, amountMinor: 0n, heldAmountMinor: 0n, holdAmounts: new Map(), lines: [] };
+        st = {
+          holderType: s.holderType,
+          holderId: s.holderId,
+          countedPlays: 0n,
+          heldPlays: 0n,
+          sharePpm: 0,
+          amountMinor: 0n,
+          heldAmountMinor: 0n,
+          holdAmounts: new Map(),
+          lines: [],
+        };
         statements.set(hk, st);
       }
       const lk = `${hk}|${t.trackId}|${s.splitId ?? '-'}`;
       let line = lines.get(lk);
       if (!line) {
-        line = { trackId: t.trackId, splitId: s.splitId, shareBps: s.shareBps, countedPlays: 0n, heldPlays: 0n, premiumPlays: 0n, amountMinor: 0n, heldAmountMinor: 0n };
+        line = {
+          trackId: t.trackId,
+          splitId: s.splitId,
+          shareBps: s.shareBps,
+          countedPlays: 0n,
+          heldPlays: 0n,
+          premiumPlays: 0n,
+          amountMinor: 0n,
+          heldAmountMinor: 0n,
+        };
         lines.set(lk, line);
         st.lines.push(line);
       }
@@ -243,10 +288,15 @@ export function calculateRoyalties(input: {
     }
   }
 
-  const statementList = [...statements.values()].sort((a, b) => cmp(holderKey(a.holderType, a.holderId), holderKey(b.holderType, b.holderId)));
+  const statementList = [...statements.values()].sort((a, b) =>
+    cmp(holderKey(a.holderType, a.holderId), holderKey(b.holderType, b.holderId)),
+  );
   for (const st of statementList) {
-    st.lines.sort((a, b) => cmp(`${a.trackId}|${a.splitId ?? ''}`, `${b.trackId}|${b.splitId ?? ''}`));
-    st.sharePpm = pool > 0n ? Number(((st.amountMinor + st.heldAmountMinor) * 1_000_000n) / pool) : 0;
+    st.lines.sort((a, b) =>
+      cmp(`${a.trackId}|${a.splitId ?? ''}`, `${b.trackId}|${b.splitId ?? ''}`),
+    );
+    st.sharePpm =
+      pool > 0n ? Number(((st.amountMinor + st.heldAmountMinor) * 1_000_000n) / pool) : 0;
   }
 
   return {
@@ -265,10 +315,15 @@ export function calculateRoyalties(input: {
 export function canonicalJson(v: unknown): string {
   if (typeof v === 'bigint') return JSON.stringify(v.toString());
   if (v instanceof Date) return JSON.stringify(v.toISOString());
-  if (v instanceof Map) return canonicalJson(Object.fromEntries([...v.entries()].sort(([a], [b]) => cmp(String(a), String(b)))));
+  if (v instanceof Map)
+    return canonicalJson(
+      Object.fromEntries([...v.entries()].sort(([a], [b]) => cmp(String(a), String(b)))),
+    );
   if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
   if (v && typeof v === 'object') {
-    const keys = Object.keys(v as object).filter((k) => (v as Record<string, unknown>)[k] !== undefined).sort();
+    const keys = Object.keys(v as object)
+      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .sort();
     return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(',')}}`;
   }
   return JSON.stringify(v ?? null);
@@ -283,7 +338,15 @@ export function computeInputsHash(input: {
   config: RoyaltyConfigSnapshot;
   revenue: RevenueLine[];
   holds: Array<{ id: string; trackId: string; validFrom: Date; validTo: Date | null }>;
-  splits: Array<{ id: string; trackId: string; holderType: string; holderId: string; shareBps: number; validFrom: Date; validTo: Date | null }>;
+  splits: Array<{
+    id: string;
+    trackId: string;
+    holderType: string;
+    holderId: string;
+    shareBps: number;
+    validFrom: Date;
+    validTo: Date | null;
+  }>;
   maxReceivedAt: Date | null;
   tracks: TrackPlayTotals[];
   segments: PlaySegment[];
@@ -297,7 +360,9 @@ export function computeInputsHash(input: {
     splits: [...input.splits].sort((a, b) => cmp(a.id, b.id)),
     maxReceivedAt: input.maxReceivedAt,
     tracks: [...input.tracks].sort((a, b) => cmp(a.trackId, b.trackId)),
-    segments: [...input.segments].sort((a, b) => cmp(`${a.trackId}|${segKey(a)}`, `${b.trackId}|${segKey(b)}`)),
+    segments: [...input.segments].sort((a, b) =>
+      cmp(`${a.trackId}|${segKey(a)}`, `${b.trackId}|${segKey(b)}`),
+    ),
   };
   return createHash('sha256').update(canonicalJson(payload)).digest('hex');
 }
@@ -320,8 +385,15 @@ export interface RecognitionSlice {
  * To'lovni Toshkent oylari bo'yicha teng bo'laklarga bo'lish (yillik tarif — 12 oy). Qoldiq eng katta qoldiq
  * usulida birinchi oylarga — Σ bo'laklar = to'lov summasi aniq.
  */
-export function sliceRevenue(input: { startMonth: string; months: number; grossMinor: bigint; feesMinor: bigint; taxesMinor: bigint }): RecognitionSlice[] {
-  if (!Number.isInteger(input.months) || input.months < 1 || input.months > 120) throw new RangeError('months 1..120');
+export function sliceRevenue(input: {
+  startMonth: string;
+  months: number;
+  grossMinor: bigint;
+  feesMinor: bigint;
+  taxesMinor: bigint;
+}): RecognitionSlice[] {
+  if (!Number.isInteger(input.months) || input.months < 1 || input.months > 120)
+    throw new RangeError('months 1..120');
   const months: string[] = [];
   let m = input.startMonth;
   for (let i = 0; i < input.months; i++) {
@@ -333,7 +405,12 @@ export function sliceRevenue(input: { startMonth: string; months: number; grossM
   const g = largestRemainder(input.grossMinor, w);
   const f = largestRemainder(input.feesMinor, w);
   const t = largestRemainder(input.taxesMinor, w);
-  return months.map((k) => ({ periodMonth: k, grossMinor: g.get(k)!, feesMinor: f.get(k)!, taxesMinor: t.get(k)! }));
+  return months.map((k) => ({
+    periodMonth: k,
+    grossMinor: g.get(k)!,
+    feesMinor: f.get(k)!,
+    taxesMinor: t.get(k)!,
+  }));
 }
 
 export function addMonths(month: string, n: number): string {

@@ -74,14 +74,25 @@ export function StepUpForm({
           </p>
         </div>
       ) : (
-        <OtpInput value={code} onChange={onCodeChange} label={t('stepUp.code')} autoFocus invalid={!!error} onComplete={(v) => onSubmit(v)} />
+        <OtpInput
+          value={code}
+          onChange={onCodeChange}
+          label={t('stepUp.code')}
+          autoFocus
+          invalid={!!error}
+          onComplete={(v) => onSubmit(v)}
+        />
       )}
       {error && (
         <p role="alert" className="text-sm text-red-400">
           {error}
         </p>
       )}
-      {mock && <p className="text-xs text-fg-subtle">{recovery ? t('stepUp.mockHintRecovery') : t('stepUp.mockHint')}</p>}
+      {mock && (
+        <p className="text-xs text-fg-subtle">
+          {recovery ? t('stepUp.mockHintRecovery') : t('stepUp.mockHint')}
+        </p>
+      )}
       {canUseRecovery && (
         <button
           type="button"
@@ -89,7 +100,12 @@ export function StepUpForm({
           onClick={() => onModeChange(recovery ? 'code' : 'recovery')}
           className="flex items-center gap-1.5 self-start rounded text-sm text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         >
-          <KeyRound className="size-3.5" aria-hidden /> {recovery ? (method === 'sms' ? t('stepUp.useSms') : t('stepUp.useTotp')) : t('stepUp.useRecovery')}
+          <KeyRound className="size-3.5" aria-hidden />{' '}
+          {recovery
+            ? method === 'sms'
+              ? t('stepUp.useSms')
+              : t('stepUp.useTotp')
+            : t('stepUp.useRecovery')}
         </button>
       )}
     </div>

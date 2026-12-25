@@ -78,7 +78,13 @@ export class Mailer {
         timer = setTimeout(() => resolve(false), timeoutMs);
         timer.unref();
       });
-      const ok = await Promise.race([verify().then(() => true, () => false), timeout]);
+      const ok = await Promise.race([
+        verify().then(
+          () => true,
+          () => false,
+        ),
+        timeout,
+      ]);
       if (timer) clearTimeout(timer);
       return ok;
     } catch {
@@ -88,7 +94,13 @@ export class Mailer {
 
   async send(msg: MailMessage): Promise<{ messageId: string }> {
     const { t, from } = await this.current();
-    const info = await t.sendMail({ from, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html });
+    const info = await t.sendMail({
+      from,
+      to: msg.to,
+      subject: msg.subject,
+      text: msg.text,
+      html: msg.html,
+    });
     return { messageId: String(info.messageId ?? '') };
   }
 }

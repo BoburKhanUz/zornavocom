@@ -6,7 +6,12 @@ import { listenerApi } from '@/api/listener';
 import { kvStorage } from '@/lib/kvStorage';
 import { logger } from '@/lib/logger';
 
-import { moveItem, syncPlaylists, type PendingPlaylistDelete, type SyncPlaylist } from '@/features/playlistSync';
+import {
+  moveItem,
+  syncPlaylists,
+  type PendingPlaylistDelete,
+  type SyncPlaylist,
+} from '@/features/playlistSync';
 
 /** Qurilmadagi pleylist; kirgan foydalanuvchida server bilan sinxronlanadi (`remoteId`). */
 export type LocalPlaylist = SyncPlaylist;
@@ -47,7 +52,12 @@ interface LibraryState {
   restorePlaylist(playlist: LocalPlaylist, index: number): void;
   pendingDeletes: PendingPlaylistDelete[];
   /** Server tasdiqlagan tahrir (nom, tavsif, muqova, ko'rinish, maxfiy havola) qurilmaga yoziladi. */
-  applyPlaylistMeta(playlistId: string, patch: Partial<Pick<LocalPlaylist, 'title' | 'description' | 'visibility' | 'coverUrl' | 'shareToken'>>): void;
+  applyPlaylistMeta(
+    playlistId: string,
+    patch: Partial<
+      Pick<LocalPlaylist, 'title' | 'description' | 'visibility' | 'coverUrl' | 'shareToken'>
+    >,
+  ): void;
   /** Kirgan foydalanuvchi: pleylistlarni server bilan sinxronlash (ilova ochilganda va o'zgarishdan keyin). */
   syncPlaylists(): Promise<void>;
   reset(): void;
@@ -106,10 +116,17 @@ export const useLibrary = create<LibraryState>()(
           const page = await listenerApi.history();
           const server = page.items.map((i) => i.track);
           set((s) => {
-            const local = recentLocal.map((id) => s.history.find((t) => t.id === id)).filter((t): t is TrackSummary => Boolean(t));
+            const local = recentLocal
+              .map((id) => s.history.find((t) => t.id === id))
+              .filter((t): t is TrackSummary => Boolean(t));
             const seen = new Set<string>();
-            const history = [...local, ...server].filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true))).slice(0, HISTORY_LIMIT);
-            return { history, trackCache: { ...s.trackCache, ...Object.fromEntries(server.map((t) => [t.id, t])) } };
+            const history = [...local, ...server]
+              .filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)))
+              .slice(0, HISTORY_LIMIT);
+            return {
+              history,
+              trackCache: { ...s.trackCache, ...Object.fromEntries(server.map((t) => [t.id, t])) },
+            };
           });
           recentLocal = [];
         } catch (e) {
@@ -139,7 +156,9 @@ export const useLibrary = create<LibraryState>()(
             if (liked) likedTracks[track.id] = track;
             else delete likedTracks[track.id];
             return {
-              likedIds: liked ? [track.id, ...s.likedIds.filter((x) => x !== track.id)] : s.likedIds.filter((x) => x !== track.id),
+              likedIds: liked
+                ? [track.id, ...s.likedIds.filter((x) => x !== track.id)]
+                : s.likedIds.filter((x) => x !== track.id),
               likedTracks,
             };
           });
@@ -157,7 +176,9 @@ export const useLibrary = create<LibraryState>()(
         const was = get().followedArtistIds.includes(artistId);
         const apply = (on: boolean) =>
           set((s) => ({
-            followedArtistIds: on ? [...s.followedArtistIds, artistId] : s.followedArtistIds.filter((x) => x !== artistId),
+            followedArtistIds: on
+              ? [...s.followedArtistIds, artistId]
+              : s.followedArtistIds.filter((x) => x !== artistId),
           }));
         apply(!was);
         try {
@@ -170,7 +191,10 @@ export const useLibrary = create<LibraryState>()(
       },
 
       pushHistory(track) {
-        recentLocal = [track.id, ...recentLocal.filter((x) => x !== track.id)].slice(0, HISTORY_LIMIT);
+        recentLocal = [track.id, ...recentLocal.filter((x) => x !== track.id)].slice(
+          0,
+          HISTORY_LIMIT,
+        );
         set((s) => ({
           history: [track, ...s.history.filter((t) => t.id !== track.id)].slice(0, HISTORY_LIMIT),
           trackCache: { ...s.trackCache, [track.id]: track },
@@ -198,7 +222,9 @@ export const useLibrary = create<LibraryState>()(
       addToPlaylist(playlistId, track) {
         set((s) => ({
           playlists: s.playlists.map((p) =>
-            p.id === playlistId && !p.trackIds.includes(track.id) ? { ...p, trackIds: [...p.trackIds, track.id], dirty: true } : p,
+            p.id === playlistId && !p.trackIds.includes(track.id)
+              ? { ...p, trackIds: [...p.trackIds, track.id], dirty: true }
+              : p,
           ),
           trackCache: { ...s.trackCache, [track.id]: track },
         }));
@@ -207,13 +233,19 @@ export const useLibrary = create<LibraryState>()(
 
       removeFromPlaylist(playlistId, trackId) {
         set((s) => ({
-          playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: p.trackIds.filter((x) => x !== trackId), dirty: true } : p)),
+          playlists: s.playlists.map((p) =>
+            p.id === playlistId
+              ? { ...p, trackIds: p.trackIds.filter((x) => x !== trackId), dirty: true }
+              : p,
+          ),
         }));
         scheduleSync();
       },
 
       applyPlaylistMeta(playlistId, patch) {
-        set((s) => ({ playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, ...patch } : p)) }));
+        set((s) => ({
+          playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, ...patch } : p)),
+        }));
       },
 
       insertIntoPlaylist(playlistId, trackId, index) {
@@ -230,7 +262,11 @@ export const useLibrary = create<LibraryState>()(
 
       movePlaylistTrack(playlistId, from, to) {
         set((s) => ({
-          playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, trackIds: moveItem(p.trackIds, from, to), dirty: true } : p)),
+          playlists: s.playlists.map((p) =>
+            p.id === playlistId
+              ? { ...p, trackIds: moveItem(p.trackIds, from, to), dirty: true }
+              : p,
+          ),
         }));
         scheduleSync();
       },
@@ -243,7 +279,10 @@ export const useLibrary = create<LibraryState>()(
         set((s) => ({
           playlists: s.playlists.filter((p) => p.id !== playlistId),
           pendingDeletes: playlist.remoteId
-            ? [...s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId), { remoteId: playlist.remoteId }]
+            ? [
+                ...s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId),
+                { remoteId: playlist.remoteId },
+              ]
             : s.pendingDeletes,
         }));
         if (playlist.remoteId) scheduleSync(DELETE_GRACE_MS);
@@ -253,13 +292,20 @@ export const useLibrary = create<LibraryState>()(
       restorePlaylist(playlist, index) {
         set((s) => {
           if (s.playlists.some((p) => p.id === playlist.id)) return s;
-          const stillPending = playlist.remoteId ? s.pendingDeletes.some((d) => d.remoteId === playlist.remoteId) : false;
+          const stillPending = playlist.remoteId
+            ? s.pendingDeletes.some((d) => d.remoteId === playlist.remoteId)
+            : false;
           // Serverdan allaqachon o'chirilgan bo'lsa — yangi pleylist sifatida qayta yaratiladi
           const restored: LocalPlaylist =
-            playlist.remoteId && !stillPending ? { ...playlist, remoteId: undefined, dirty: true } : playlist;
+            playlist.remoteId && !stillPending
+              ? { ...playlist, remoteId: undefined, dirty: true }
+              : playlist;
           const next = [...s.playlists];
           next.splice(Math.max(0, Math.min(next.length, index)), 0, restored);
-          return { playlists: next, pendingDeletes: s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId) };
+          return {
+            playlists: next,
+            pendingDeletes: s.pendingDeletes.filter((d) => d.remoteId !== playlist.remoteId),
+          };
         });
         scheduleSync();
       },
@@ -272,24 +318,36 @@ export const useLibrary = create<LibraryState>()(
           for (const d of get().pendingDeletes) {
             try {
               await api.playlists.remove(d.remoteId);
-              set((s) => ({ pendingDeletes: s.pendingDeletes.filter((x) => x.remoteId !== d.remoteId) }));
+              set((s) => ({
+                pendingDeletes: s.pendingDeletes.filter((x) => x.remoteId !== d.remoteId),
+              }));
             } catch (e) {
               // 404 — serverda allaqachon yo'q: ro'yxatdan olib tashlaymiz; boshqa xato — keyingi safar
               if ((e as { statusCode?: number }).statusCode === 404)
-                set((s) => ({ pendingDeletes: s.pendingDeletes.filter((x) => x.remoteId !== d.remoteId) }));
+                set((s) => ({
+                  pendingDeletes: s.pendingDeletes.filter((x) => x.remoteId !== d.remoteId),
+                }));
               else logger.warn('playlist delete failed', e);
             }
           }
           const before = get().playlists;
-          const res = await syncPlaylists(before, { ...api.playlists, ignoreRemoteIds: get().pendingDeletes.map((d) => d.remoteId) });
+          const res = await syncPlaylists(before, {
+            ...api.playlists,
+            ignoreRemoteIds: get().pendingDeletes.map((d) => d.remoteId),
+          });
           set((s) => {
             // Sinxronlash davomida qilingan mahalliy o'zgarishlar yo'qolmasin: ular keyingi safar yuboriladi.
             const changedMeanwhile = s.playlists.filter((p) => !before.includes(p));
-            const merged = res.playlists.map((p) => changedMeanwhile.find((c) => c.id === p.id) ?? p);
+            const merged = res.playlists.map(
+              (p) => changedMeanwhile.find((c) => c.id === p.id) ?? p,
+            );
             const fresh = changedMeanwhile.filter((c) => !merged.some((p) => p.id === c.id));
             return {
               playlists: [...fresh, ...merged],
-              trackCache: { ...s.trackCache, ...Object.fromEntries(res.tracks.map((t) => [t.id, t])) },
+              trackCache: {
+                ...s.trackCache,
+                ...Object.fromEntries(res.tracks.map((t) => [t.id, t])),
+              },
             };
           });
           if (res.errors) logger.warn('playlist sync: errors', res.errors);
@@ -302,13 +360,26 @@ export const useLibrary = create<LibraryState>()(
 
       reset: () => {
         recentLocal = [];
-        set({ likedIds: [], likedTracks: {}, followedArtistIds: [], history: [], playlists: [], pendingDeletes: [], trackCache: {} });
+        set({
+          likedIds: [],
+          likedTracks: {},
+          followedArtistIds: [],
+          history: [],
+          playlists: [],
+          pendingDeletes: [],
+          trackCache: {},
+        });
       },
     }),
     {
       name: 'zornavo.library.v1',
       storage: createJSONStorage(() => kvStorage),
-      partialize: (s) => ({ history: s.history, playlists: s.playlists, pendingDeletes: s.pendingDeletes, trackCache: s.trackCache }),
+      partialize: (s) => ({
+        history: s.history,
+        playlists: s.playlists,
+        pendingDeletes: s.pendingDeletes,
+        trackCache: s.trackCache,
+      }),
     },
   ),
 );

@@ -57,7 +57,13 @@ export function reasonFor(t: TrackTransition | null): PlayEndReason {
 const isLocalUrl = (url: string) => !/^https?:\/\//i.test(url);
 
 export function sessionStartFor(item: QueueItem, source: string | null): PlaySessionStart {
-  return { key: item.key, trackId: item.id, durationSec: item.durationSec, source, isOffline: isLocalUrl(item.url) };
+  return {
+    key: item.key,
+    trackId: item.id,
+    durationSec: item.durationSec,
+    source,
+    isOffline: isLocalUrl(item.url),
+  };
 }
 
 export interface PlayReporter {
@@ -143,7 +149,10 @@ export function createPlayReporter(deps: PlayReporterDeps): PlayReporter {
       if (s.status === 'ended' && prev?.status !== 'ended') tracker.end('completed');
       if (!item) {
         if (tracker.currentKey()) tracker.end('stopped');
-      } else if (tracker.currentKey() !== item.key && (s.status !== 'ended' || prev?.status === 'ended')) {
+      } else if (
+        tracker.currentKey() !== item.key &&
+        (s.status !== 'ended' || prev?.status === 'ended')
+      ) {
         // "Trek tugadi" holatida yangi seans faqat foydalanuvchi qayta tinglaganda ochiladi.
         tracker.begin(sessionStartFor(item, s.source), reasonFor(s.lastTransition));
         sessionUser = userId;

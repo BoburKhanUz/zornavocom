@@ -22,11 +22,18 @@ export function AdNowPlaying() {
   if (!ad) return null;
   const total = duration || (ad.durationMs ?? 0) / 1000;
   const left = Math.max(0, Math.ceil(total - position));
-  const skipAt = ad.skippableAfterMs === null ? null : Math.max(0, Math.ceil(ad.skippableAfterMs / 1000 - position));
+  const skipAt =
+    ad.skippableAfterMs === null
+      ? null
+      : Math.max(0, Math.ceil(ad.skippableAfterMs / 1000 - position));
   const progress = total > 0 ? Math.min(1, position / total) : 0;
   return (
     <View style={styles.wrap} testID="ad-now-playing">
-      <View style={styles.card} accessibilityRole="summary" accessibilityLabel={`${t('ads.label')}: ${ad.title ?? t('ads.sponsored')}`}>
+      <View
+        style={styles.card}
+        accessibilityRole="summary"
+        accessibilityLabel={`${t('ads.label')}: ${ad.title ?? t('ads.sponsored')}`}
+      >
         <View style={styles.icon}>
           <Icon name="megaphone" size={22} color={colors.accent} />
         </View>
@@ -40,19 +47,33 @@ export function AdNowPlaying() {
                 {t('ads.label')}
               </Text>
             </View>
-            <Text variant="caption" color={colors.accent} numberOfLines={1} accessibilityLabel={t('ads.endsIn', { seconds: left })}>
+            <Text
+              variant="caption"
+              color={colors.accent}
+              numberOfLines={1}
+              accessibilityLabel={t('ads.endsIn', { seconds: left })}
+            >
               {clock(left)}
             </Text>
           </View>
         </View>
         {ad.clickUrl ? (
-          <PressableScale accessibilityRole="link" accessibilityLabel={t('ads.learnMore')} onPress={() => void adController.click(ad)} style={styles.action}>
+          <PressableScale
+            accessibilityRole="link"
+            accessibilityLabel={t('ads.learnMore')}
+            onPress={() => void adController.click(ad)}
+            style={styles.action}
+          >
             <Icon name="open-outline" size={20} color={colors.text} />
           </PressableScale>
         ) : null}
         {skipAt !== null ? (
           skipAt > 0 ? (
-            <View style={styles.action} accessible accessibilityLabel={t('ads.skipIn', { seconds: skipAt })}>
+            <View
+              style={styles.action}
+              accessible
+              accessibilityLabel={t('ads.skipIn', { seconds: skipAt })}
+            >
               <View style={styles.countdown}>
                 <Text variant="caption" style={styles.countdownText}>
                   {skipAt}
@@ -60,17 +81,36 @@ export function AdNowPlaying() {
               </View>
             </View>
           ) : (
-            <PressableScale accessibilityRole="button" accessibilityLabel={t('ads.skip')} onPress={() => void adController.skip()} style={styles.action}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t('ads.skip')}
+              onPress={() => void adController.skip()}
+              style={styles.action}
+            >
               <Icon name="play-skip-forward" size={20} color={colors.text} />
             </PressableScale>
           )
         ) : null}
-        <PlayPauseButton playing={status === 'playing'} loading={status === 'loading'} onPress={() => void togglePlay()} size={44} variant="plain" />
-        <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <PlayPauseButton
+          playing={status === 'playing'}
+          loading={status === 'loading'}
+          onPress={() => void togglePlay()}
+          size={44}
+          variant="plain"
+        />
+        <View
+          style={styles.track}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           <View style={[styles.fill, { width: `${progress * 100}%` }]} />
         </View>
       </View>
-      <PressableScale accessibilityRole="link" onPress={() => router.push('/premium')} style={styles.removeAds}>
+      <PressableScale
+        accessibilityRole="link"
+        onPress={() => router.push('/premium')}
+        style={styles.removeAds}
+      >
         <Text variant="caption" color={colors.accent}>
           {t('ads.removeAds')}
         </Text>
@@ -94,15 +134,45 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(250,204,21,0.3)',
   },
-  icon: { width: 44, height: 44, borderRadius: 6, backgroundColor: 'rgba(250,204,21,0.15)', alignItems: 'center', justifyContent: 'center' },
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: 6,
+    backgroundColor: 'rgba(250,204,21,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   meta: { flex: 1, gap: 2 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: { backgroundColor: colors.accent, borderRadius: 4, paddingHorizontal: 5 },
   badgeText: { fontSize: 10, fontWeight: '700' },
   action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  countdown: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  countdown: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   countdownText: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  track: { position: 'absolute', left: 10, right: 10, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 1 },
+  track: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    bottom: 0,
+    height: 2,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 1,
+  },
   fill: { height: 2, backgroundColor: colors.accent, borderRadius: 1 },
-  removeAds: { alignSelf: 'center', minHeight: 24, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: colors.bg },
+  removeAds: {
+    alignSelf: 'center',
+    minHeight: 24,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
+  },
 });

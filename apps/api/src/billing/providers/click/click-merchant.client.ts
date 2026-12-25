@@ -28,7 +28,9 @@ export class ClickMerchantClient {
 
   private headers(): Record<string, string> {
     const ts = Math.floor(Date.now() / 1000).toString();
-    const digest = createHash('sha1').update(ts + this.config.env.CLICK_SECRET_KEY).digest('hex');
+    const digest = createHash('sha1')
+      .update(ts + this.config.env.CLICK_SECRET_KEY)
+      .digest('hex');
     return { Auth: `${this.config.env.CLICK_MERCHANT_USER_ID}:${digest}:${ts}` };
   }
 
@@ -47,7 +49,13 @@ export class ClickMerchantClient {
 
   /** Karta tokenini so'rash: Click foydalanuvchiga SMS yuboradi. `temporary: 0` — doimiy (rekurrent) token. */
   requestCardToken(cardNumber: string, expireDate: string) {
-    return this.req<{ error_code: number; error_note: string; card_token?: string; phone_number?: string; temporary?: number }>('POST', '/card_token/request', {
+    return this.req<{
+      error_code: number;
+      error_note: string;
+      card_token?: string;
+      phone_number?: string;
+      temporary?: number;
+    }>('POST', '/card_token/request', {
       service_id: this.serviceId,
       card_number: cardNumber,
       expire_date: expireDate,
@@ -56,16 +64,25 @@ export class ClickMerchantClient {
   }
 
   verifyCardToken(cardToken: string, smsCode: string) {
-    return this.req<{ error_code: number; error_note: string; card_number?: string }>('POST', '/card_token/verify', {
-      service_id: this.serviceId,
-      card_token: cardToken,
-      sms_code: Number(smsCode),
-    });
+    return this.req<{ error_code: number; error_note: string; card_number?: string }>(
+      'POST',
+      '/card_token/verify',
+      {
+        service_id: this.serviceId,
+        card_token: cardToken,
+        sms_code: Number(smsCode),
+      },
+    );
   }
 
   /** Token bilan to'lov. `transaction_parameter` = order_ref (Shop API callback'larida merchant_trans_id). */
   payWithToken(cardToken: string, amountMinor: bigint, orderRef: string) {
-    return this.req<{ error_code: number; error_note: string; payment_id?: number; payment_status?: number }>('POST', '/card_token/payment', {
+    return this.req<{
+      error_code: number;
+      error_note: string;
+      payment_id?: number;
+      payment_status?: number;
+    }>('POST', '/card_token/payment', {
       service_id: this.serviceId,
       card_token: cardToken,
       amount: Number(tiyinToSum(amountMinor)),
@@ -74,12 +91,18 @@ export class ClickMerchantClient {
   }
 
   deleteCardToken(cardToken: string) {
-    return this.req<{ error_code: number; error_note: string }>('DELETE', `/card_token/${this.serviceId}/${encodeURIComponent(cardToken)}`);
+    return this.req<{ error_code: number; error_note: string }>(
+      'DELETE',
+      `/card_token/${this.serviceId}/${encodeURIComponent(cardToken)}`,
+    );
   }
 
   /** To'liq qaytarish (reversal). */
   reversePayment(paymentId: string) {
-    return this.req<{ error_code: number; error_note: string; payment_id?: number }>('DELETE', `/payment/reversal/${this.serviceId}/${encodeURIComponent(paymentId)}`);
+    return this.req<{ error_code: number; error_note: string; payment_id?: number }>(
+      'DELETE',
+      `/payment/reversal/${this.serviceId}/${encodeURIComponent(paymentId)}`,
+    );
   }
 
   /** Qisman qaytarish. */
@@ -92,21 +115,28 @@ export class ClickMerchantClient {
 
   /** Fiskal ma'lumot (OFD) yuborish. */
   submitOfdItems(paymentId: string, items: ClickOfdItem[], receivedCardMinor: bigint) {
-    return this.req<{ error_code: number; error_note: string }>('POST', '/payment/ofd_data/submit_items', {
-      service_id: this.serviceId,
-      payment_id: Number(paymentId),
-      items,
-      received_ecash: 0,
-      received_cash: 0,
-      received_card: Number(receivedCardMinor),
-    });
+    return this.req<{ error_code: number; error_note: string }>(
+      'POST',
+      '/payment/ofd_data/submit_items',
+      {
+        service_id: this.serviceId,
+        payment_id: Number(paymentId),
+        items,
+        received_ecash: 0,
+        received_cash: 0,
+        received_card: Number(receivedCardMinor),
+      },
+    );
   }
 
   /** Fiskal chek QR havolasi. */
   getOfdQr(paymentId: string) {
-    return this.req<{ error_code: number; error_note?: string; qrCodeURL?: string; fiscal_sign?: string; terminal_id?: string }>(
-      'GET',
-      `/payment/ofd_data/${this.serviceId}/${encodeURIComponent(paymentId)}`,
-    );
+    return this.req<{
+      error_code: number;
+      error_note?: string;
+      qrCodeURL?: string;
+      fiscal_sign?: string;
+      terminal_id?: string;
+    }>('GET', `/payment/ofd_data/${this.serviceId}/${encodeURIComponent(paymentId)}`);
   }
 }

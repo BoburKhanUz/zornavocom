@@ -10,7 +10,14 @@ import { VideoPoster } from './VideoPoster';
 /** Veb (expo web): HLS — expo-video (<video>), YouTube — iframe (react-native-webview vebda yo'q). */
 function HlsPlayer({ url }: { url: string }) {
   const player = useVideoPlayer({ uri: url, contentType: 'hls' }, (p) => p.play());
-  return <VideoView player={player} style={StyleSheet.absoluteFill} nativeControls contentFit="contain" />;
+  return (
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      nativeControls
+      contentFit="contain"
+    />
+  );
 }
 
 export function VideoPlayerView({ video }: { video: VideoSummary }) {
@@ -36,7 +43,9 @@ export function VideoPlayerView({ video }: { video: VideoSummary }) {
             style: { width: '100%', height: '100%', border: 0 },
           })
         : null}
-      {!pb ? <VideoPoster video={video} state={state} authed={authed} onStart={() => void start()} /> : null}
+      {!pb ? (
+        <VideoPoster video={video} state={state} authed={authed} onStart={() => void start()} />
+      ) : null}
     </View>
   );
 }

@@ -20,8 +20,19 @@ import { PresaleRestoreApprovalService } from './presale-restore-approval.servic
  */
 @Module({
   imports: [PresaleCoreModule, BillingCoreModule, MediaModule, StudioModule, AdminModule],
-  controllers: [PresaleController, PresaleStudioController, PresaleAdminController, PresaleStoreNotificationsController],
-  providers: [PresaleService, PresaleCheckoutService, PresaleStoreService, PresalePreviewService, PresaleRestoreApprovalService],
+  controllers: [
+    PresaleController,
+    PresaleStudioController,
+    PresaleAdminController,
+    PresaleStoreNotificationsController,
+  ],
+  providers: [
+    PresaleService,
+    PresaleCheckoutService,
+    PresaleStoreService,
+    PresalePreviewService,
+    PresaleRestoreApprovalService,
+  ],
   exports: [PresaleService],
 })
 export class PresaleModule {}

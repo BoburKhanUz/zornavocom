@@ -6,7 +6,12 @@ import { guestGateDecision, returnTargetOf, useGuestReturn } from '@/features/gu
 
 const UUID = '0b1c2d3e-4f50-4617-8899-aabbccddeeff';
 
-const mockRouter = { replace: jest.fn(), back: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => false) };
+const mockRouter = {
+  replace: jest.fn(),
+  back: jest.fn(),
+  push: jest.fn(),
+  canGoBack: jest.fn(() => false),
+};
 let mockPath = '/';
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -18,7 +23,9 @@ jest.mock('expo-router', () => ({
 let mockSettings: ClientPublicSettings = DEFAULT_PUBLIC_SETTINGS;
 jest.mock('@/features/listener/clientConfig', () => ({ usePublicSettings: () => mockSettings }));
 const mockRefresh = jest.fn(async (_force?: boolean) => undefined);
-jest.mock('@/features/listener/wiring', () => ({ refreshClientConfig: (f?: boolean) => mockRefresh(f) }));
+jest.mock('@/features/listener/wiring', () => ({
+  refreshClientConfig: (f?: boolean) => mockRefresh(f),
+}));
 const mockLoginRequired = new Set<() => void>();
 jest.mock('@/api', () => ({
   onLoginRequired: (l: () => void) => {
@@ -37,9 +44,11 @@ jest.mock('@/i18n', () => ({ i18n: { t: (k: string) => k } }));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { useAuth } = require('@/stores/auth') as { useAuth: { setState: (s: object) => void } };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { GuestAccessGate } = require('@/features/listener/GuestAccessGate') as typeof import('@/features/listener/GuestAccessGate');
+const { GuestAccessGate } =
+  require('@/features/listener/GuestAccessGate') as typeof import('@/features/listener/GuestAccessGate');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { closeAuth } = require('@/features/authNavigation') as typeof import('@/features/authNavigation');
+const { closeAuth } =
+  require('@/features/authNavigation') as typeof import('@/features/authNavigation');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -53,12 +62,17 @@ beforeEach(() => {
 describe('guestGateDecision — "faqat akkaunt bilan" (mobil)', () => {
   it('ochiq rejim, kirgan foydalanuvchi va auth ekranlari — allow', () => {
     expect(guestGateDecision({ closed: false, status: 'guest', pathname: '/' })).toBe('allow');
-    expect(guestGateDecision({ closed: true, status: 'authed', pathname: '/artist/x' })).toBe('allow');
-    for (const p of ['/login', '/otp', '/captcha', '/email', '/mfa', '/name']) expect(guestGateDecision({ closed: true, status: 'guest', pathname: p })).toBe('allow');
+    expect(guestGateDecision({ closed: true, status: 'authed', pathname: '/artist/x' })).toBe(
+      'allow',
+    );
+    for (const p of ['/login', '/otp', '/captcha', '/email', '/mfa', '/name'])
+      expect(guestGateDecision({ closed: true, status: 'guest', pathname: p })).toBe('allow');
   });
   it('yopiq: mehmon — redirect; sessiya tiklanmoqda — wait', () => {
     expect(guestGateDecision({ closed: true, status: 'guest', pathname: '/' })).toBe('redirect');
-    expect(guestGateDecision({ closed: true, status: 'guest', pathname: '/search' })).toBe('redirect');
+    expect(guestGateDecision({ closed: true, status: 'guest', pathname: '/search' })).toBe(
+      'redirect',
+    );
     expect(guestGateDecision({ closed: true, status: 'loading', pathname: '/' })).toBe('wait');
   });
 });
@@ -68,9 +82,11 @@ describe('returnTargetOf — deep link manzili kirgandan keyin', () => {
     expect(returnTargetOf(`/artist/${UUID}`, { id: UUID })).toBe(`/artist/${UUID}`);
     expect(returnTargetOf(`/presale/${UUID}`, { id: UUID })).toBe(`/presale/${UUID}`);
     expect(returnTargetOf('/s/AbCd1234', { code: 'AbCd1234' })).toBe('/s/AbCd1234');
-    expect(returnTargetOf(`/track/${UUID}`, { id: UUID, comments: '1' })).toBe(`/track/${UUID}?comments=1`);
+    expect(returnTargetOf(`/track/${UUID}`, { id: UUID, comments: '1' })).toBe(
+      `/track/${UUID}?comments=1`,
+    );
   });
-  it('noma\'lum yoki xavfli yo\'l — bosh sahifa', () => {
+  it("noma'lum yoki xavfli yo'l — bosh sahifa", () => {
     expect(returnTargetOf('/artist/not-a-uuid', { id: 'not-a-uuid' })).toBe('/');
     expect(returnTargetOf('//evil.com')).toBe('/');
   });
@@ -89,7 +105,7 @@ describe('GuestAccessGate', () => {
     expect(useGuestReturn.getState().target).toBe(`/artist/${UUID}`);
   });
 
-  it('yopiq rejim: splashdan keyin bosh sahifa → /login (qaytish manzili yo\'q)', async () => {
+  it("yopiq rejim: splashdan keyin bosh sahifa → /login (qaytish manzili yo'q)", async () => {
     mockSettings = closed;
     await render(<GuestAccessGate />);
     expect(mockRouter.replace).toHaveBeenCalledWith('/login');
@@ -107,15 +123,19 @@ describe('GuestAccessGate', () => {
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
-  it('web yopiq bo\'lsa ham mobil ochiq — ta\'sir qilmaydi', async () => {
-    mockSettings = { ...DEFAULT_PUBLIC_SETTINGS, guest_access_web: false, guest_access_mobile: true };
+  it("web yopiq bo'lsa ham mobil ochiq — ta'sir qilmaydi", async () => {
+    mockSettings = {
+      ...DEFAULT_PUBLIC_SETTINGS,
+      guest_access_web: false,
+      guest_access_mobile: true,
+    };
     mockPath = '/search';
     await render(<GuestAccessGate />);
     expect(mockRouter.replace).not.toHaveBeenCalled();
     expect(screen.queryByTestId('guest-gate', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('sessiya tiklanmoqda — yopiladi, lekin yo\'naltirilmaydi', async () => {
+  it("sessiya tiklanmoqda — yopiladi, lekin yo'naltirilmaydi", async () => {
     mockSettings = closed;
     useAuth.setState({ status: 'loading' });
     await render(<GuestAccessGate />);
@@ -131,7 +151,7 @@ describe('GuestAccessGate', () => {
 });
 
 describe('closeAuth — kirgandan keyin eslab qolingan sahifa', () => {
-  it('manzil bo\'lsa — o\'sha sahifa (bir marta), bo\'lmasa — bosh sahifa', () => {
+  it("manzil bo'lsa — o'sha sahifa (bir marta), bo'lmasa — bosh sahifa", () => {
     useGuestReturn.getState().remember(`/presale/${UUID}`);
     closeAuth();
     expect(mockRouter.replace).toHaveBeenCalledWith(`/presale/${UUID}`);
@@ -158,20 +178,28 @@ describe('API klienti — mehmon doirasi', () => {
     return { client, calls, onLoginRequired };
   }
 
-  it('standart sarlavhalar har so\'rovga qo\'shiladi', async () => {
+  it("standart sarlavhalar har so'rovga qo'shiladi", async () => {
     const { client, calls } = setup(200, { ok: true });
     await client.get('/home');
     expect(calls[0]!.headers['x-client-platform']).toBe('ios');
   });
 
   it('401 LOGIN_REQUIRED (tokensiz) → onLoginRequired', async () => {
-    const { client, onLoginRequired } = setup(401, { statusCode: 401, code: 'LOGIN_REQUIRED', message: 'kiring' });
+    const { client, onLoginRequired } = setup(401, {
+      statusCode: 401,
+      code: 'LOGIN_REQUIRED',
+      message: 'kiring',
+    });
     await expect(client.get('/home')).rejects.toMatchObject({ code: 'LOGIN_REQUIRED' });
     expect(onLoginRequired).toHaveBeenCalledTimes(1);
   });
 
-  it('boshqa 401 — signal yo\'q', async () => {
-    const { client, onLoginRequired } = setup(401, { statusCode: 401, code: 'UNAUTHORIZED', message: 'x' });
+  it("boshqa 401 — signal yo'q", async () => {
+    const { client, onLoginRequired } = setup(401, {
+      statusCode: 401,
+      code: 'UNAUTHORIZED',
+      message: 'x',
+    });
     await expect(client.get('/me')).rejects.toBeTruthy();
     expect(onLoginRequired).not.toHaveBeenCalled();
   });

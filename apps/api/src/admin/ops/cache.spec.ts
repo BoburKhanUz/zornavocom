@@ -5,7 +5,7 @@ import { cachedSwr } from './cache';
 describe('cachedSwr (stale-while-revalidate)', () => {
   const tick = () => new Promise((r) => setImmediate(r));
 
-  it('sovuq: bir vaqtdagi so\'rovlar bitta hisoblashni kutadi; yangi oynada keshdan', async () => {
+  it("sovuq: bir vaqtdagi so'rovlar bitta hisoblashni kutadi; yangi oynada keshdan", async () => {
     const redis = new FakeRedis() as unknown as Redis;
     let calls = 0;
     const fn = async () => {
@@ -13,7 +13,10 @@ describe('cachedSwr (stale-while-revalidate)', () => {
       await new Promise((r) => setTimeout(r, 20));
       return { n: calls };
     };
-    const [a, b] = await Promise.all([cachedSwr(redis, 'k1', 60, 600, fn), cachedSwr(redis, 'k1', 60, 600, fn)]);
+    const [a, b] = await Promise.all([
+      cachedSwr(redis, 'k1', 60, 600, fn),
+      cachedSwr(redis, 'k1', 60, 600, fn),
+    ]);
     expect(a).toEqual({ n: 1 });
     expect(b).toEqual({ n: 1 });
     expect(await cachedSwr(redis, 'k1', 60, 600, fn)).toEqual({ n: 1 });
@@ -29,7 +32,10 @@ describe('cachedSwr (stale-while-revalidate)', () => {
     const key = 'zv:admin-cache:swr:k2';
     const raw = JSON.parse((await redis.get(key))!);
     await redis.set(key, JSON.stringify({ ...raw, at: Date.now() - 120_000 }), 'EX', 600);
-    const [x, y] = await Promise.all([cachedSwr(redis, 'k2', 60, 600, fn), cachedSwr(redis, 'k2', 60, 600, fn)]);
+    const [x, y] = await Promise.all([
+      cachedSwr(redis, 'k2', 60, 600, fn),
+      cachedSwr(redis, 'k2', 60, 600, fn),
+    ]);
     expect(x).toEqual({ n: 1 });
     expect(y).toEqual({ n: 1 });
     await tick();
@@ -39,7 +45,7 @@ describe('cachedSwr (stale-while-revalidate)', () => {
     expect(await redis.get(`${key}:lock`)).toBeNull();
   });
 
-  it('fon yangilanishi xato bersa eski qiymat qoladi va qulf bo\'shaydi', async () => {
+  it("fon yangilanishi xato bersa eski qiymat qoladi va qulf bo'shaydi", async () => {
     const redis = new FakeRedis() as unknown as Redis;
     await cachedSwr(redis, 'k3', 60, 600, async () => ({ ok: 1 }));
     const key = 'zv:admin-cache:swr:k3';

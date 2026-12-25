@@ -10,7 +10,11 @@ export function signWebhookBody(raw: Buffer | string, secret: string): string {
   return createHmac('sha256', secret).update(raw).digest('hex');
 }
 
-export function verifyWebhookSignature(raw: Buffer | undefined, given: string | string[] | undefined, secret: string): boolean {
+export function verifyWebhookSignature(
+  raw: Buffer | undefined,
+  given: string | string[] | undefined,
+  secret: string,
+): boolean {
   if (!secret || !raw || typeof given !== 'string') return false;
   const sig = given.trim();
   if (!/^[0-9a-fA-F]{64}$/.test(sig)) return false;

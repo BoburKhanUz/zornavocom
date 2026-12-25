@@ -1,6 +1,11 @@
 'use client';
 
-import { formatCountdown, PREMIUM_UPSELL_BENEFITS, trialDaysLeft, type PremiumUpsellBenefit } from '@zornavo/shared';
+import {
+  formatCountdown,
+  PREMIUM_UPSELL_BENEFITS,
+  trialDaysLeft,
+  type PremiumUpsellBenefit,
+} from '@zornavo/shared';
 import { Check, Crown, Timer } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -35,12 +40,23 @@ export function PremiumUpsellSheet() {
   const limit = upsell?.limit ?? settings.free_skip_limit_per_hour;
 
   return (
-    <Modal open={!!upsell} onClose={close} title={t(`upsell.reasons.${reason}.title`)} description={t(`upsell.reasons.${reason}.text`, { count: limit })}>
+    <Modal
+      open={!!upsell}
+      onClose={close}
+      title={t(`upsell.reasons.${reason}.title`)}
+      description={t(`upsell.reasons.${reason}.text`, { count: limit })}
+    >
       <div data-testid="premium-upsell" className="mt-5">
         {reason === 'skip' && (
-          <p role="timer" aria-live="polite" className="mb-4 flex items-center gap-2 rounded-xl bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">
+          <p
+            role="timer"
+            aria-live="polite"
+            className="mb-4 flex items-center gap-2 rounded-xl bg-accent/10 px-3 py-2 text-sm font-semibold text-accent"
+          >
             <Timer className="size-4" aria-hidden />
-            {left > 0 ? t('upsell.skipCountdown', { time: formatCountdown(left) }) : t('upsell.skipReady')}
+            {left > 0
+              ? t('upsell.skipCountdown', { time: formatCountdown(left) })
+              : t('upsell.skipReady')}
           </p>
         )}
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg-2">
@@ -58,10 +74,19 @@ export function PremiumUpsellSheet() {
           ))}
         </ul>
         <div className="mt-6 flex flex-col gap-2">
-          <Link href="/premium" onClick={close} className={buttonClass({ size: 'lg', className: 'w-full' })} data-autofocus>
+          <Link
+            href="/premium"
+            onClick={close}
+            className={buttonClass({ size: 'lg', className: 'w-full' })}
+            data-autofocus
+          >
             {t('upsell.cta')}
           </Link>
-          <button type="button" onClick={close} className={buttonClass({ variant: 'ghost', className: 'w-full' })}>
+          <button
+            type="button"
+            onClick={close}
+            className={buttonClass({ variant: 'ghost', className: 'w-full' })}
+          >
             {t('upsell.later')}
           </button>
         </div>
@@ -77,7 +102,11 @@ export function TrialBanner({ className }: { className?: string }) {
   const days = trialDaysLeft(endsAt);
   if (days <= 0) return null;
   return (
-    <div role="status" data-testid="trial-banner" className={`flex flex-col gap-3 rounded-2xl border border-accent/40 bg-gradient-to-r from-accent/15 to-transparent p-4 sm:flex-row sm:items-center sm:justify-between ${className ?? ''}`}>
+    <div
+      role="status"
+      data-testid="trial-banner"
+      className={`flex flex-col gap-3 rounded-2xl border border-accent/40 bg-gradient-to-r from-accent/15 to-transparent p-4 sm:flex-row sm:items-center sm:justify-between ${className ?? ''}`}
+    >
       <div className="flex items-start gap-3">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
           <Crown className="size-5" aria-hidden />

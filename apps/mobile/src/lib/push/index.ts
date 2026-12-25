@@ -17,7 +17,10 @@ async function getToken() {
   if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
   if (status !== 'granted') return null;
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', { name: 'ZoʻrNavo', importance: AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync('default', {
+      name: 'ZoʻrNavo',
+      importance: AndroidImportance.DEFAULT,
+    });
   }
   const t = await Notifications.getDevicePushTokenAsync();
   if (typeof t.data !== 'string' || t.data.length < 8) return null;
@@ -47,7 +50,9 @@ export function syncPushToken() {
  * Push bosilganda (ilova ochiq/fon yoki sovuq start): `data` — worker `pushMessage` (`notificationId`, `type`, `route` ...).
  * Qaytaradi: obunani bekor qilish funksiyasi.
  */
-export function listenNotificationOpens(handler: (data: Record<string, unknown>) => void): () => void {
+export function listenNotificationOpens(
+  handler: (data: Record<string, unknown>) => void,
+): () => void {
   const seen = new Set<string>();
   const onResponse = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;

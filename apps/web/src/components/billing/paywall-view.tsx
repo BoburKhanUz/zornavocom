@@ -1,8 +1,28 @@
 'use client';
 
-import { qualityKbps, type AudioQuality, type BillingMe, type BillingPlan, type BillingPlanPrice, type CheckoutProvider, type PromoValidateResponse } from '@zornavo/shared';
+import {
+  qualityKbps,
+  type AudioQuality,
+  type BillingMe,
+  type BillingPlan,
+  type BillingPlanPrice,
+  type CheckoutProvider,
+  type PromoValidateResponse,
+} from '@zornavo/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, CreditCard, Crown, Download, Gauge, Infinity as InfinityIcon, Lock, Megaphone, SkipForward, Sparkles, Users } from 'lucide-react';
+import {
+  Check,
+  CreditCard,
+  Crown,
+  Download,
+  Gauge,
+  Infinity as InfinityIcon,
+  Lock,
+  Megaphone,
+  SkipForward,
+  Sparkles,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -22,9 +42,14 @@ import { newIdempotencyKey, useErrorText, useMoney, usePlanName } from './shared
 type Period = 'month' | 'year';
 
 /** Premium sifat qatori: `high` → "Yuqori sifat (256 kbit/s)", `lossless` → alohida matn. */
-export function premiumQualityFeature(q: AudioQuality): { key: 'features.quality' | 'features.qualityLossless'; params: { kbps: number } } {
+export function premiumQualityFeature(q: AudioQuality): {
+  key: 'features.quality' | 'features.qualityLossless';
+  params: { kbps: number };
+} {
   const kbps = qualityKbps(q);
-  return kbps === null ? { key: 'features.qualityLossless', params: { kbps: 0 } } : { key: 'features.quality', params: { kbps } };
+  return kbps === null
+    ? { key: 'features.qualityLossless', params: { kbps: 0 } }
+    : { key: 'features.quality', params: { kbps } };
 }
 
 const FEATURE_ICONS = [
@@ -42,7 +67,14 @@ const FEATURE_ICONS = [
  * faqat `/billing/me` aniq `trialAvailable: true` desa va u allaqachon Premium (obuna, oila, sinov, bepul rejim)
  * bo'lmasa. Ma'lumot yuklanmagan yoki xato bo'lsa — yo'q (Premium foydalanuvchiga taklif miltillamasin).
  */
-export function trialOfferAvailable(authStatus: string, me: Pick<BillingMe, 'trialAvailable'> & { entitlement: Pick<BillingMe['entitlement'], 'premium'> } | undefined): boolean {
+export function trialOfferAvailable(
+  authStatus: string,
+  me:
+    | (Pick<BillingMe, 'trialAvailable'> & {
+        entitlement: Pick<BillingMe['entitlement'], 'premium'>;
+      })
+    | undefined,
+): boolean {
   if (authStatus !== 'authenticated') return true;
   if (!me) return false;
   return me.trialAvailable && !me.entitlement.premium;
@@ -64,14 +96,24 @@ export function PaywallView() {
   const authStatus = useAuth((s) => s.status);
   const openLogin = useUi((s) => s.openLogin);
 
-  const plans = useQuery({ queryKey: ['billing', 'plans'], queryFn: () => billingApi().plans(), staleTime: 60_000 });
-  const me = useQuery({ queryKey: ['billing', 'me'], queryFn: () => billingApi().me(), enabled: authStatus === 'authenticated' });
+  const plans = useQuery({
+    queryKey: ['billing', 'plans'],
+    queryFn: () => billingApi().plans(),
+    staleTime: 60_000,
+  });
+  const me = useQuery({
+    queryKey: ['billing', 'me'],
+    queryFn: () => billingApi().me(),
+    enabled: authStatus === 'authenticated',
+  });
 
   const [period, setPeriod] = useState<Period>('month');
   const [planCode, setPlanCode] = useState<string>('individual');
   const [provider, setProvider] = useState<CheckoutProvider | null>(null);
   const [promo, setPromo] = useState('');
-  const [promoResult, setPromoResult] = useState<(PromoValidateResponse & { code: string }) | null>(null);
+  const [promoResult, setPromoResult] = useState<(PromoValidateResponse & { code: string }) | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const idemKey = useRef(newIdempotencyKey());
 
@@ -96,7 +138,8 @@ export function PaywallView() {
   const trialAvailable = trialOfferAvailable(authStatus, me.data);
   const trialDays = selected && trialAvailable ? selected.price.trialDays : 0;
   const freeMode = plans.data?.allFreeMode ?? false;
-  const hasPremium = me.data?.entitlement.source === 'subscription' || me.data?.entitlement.source === 'family';
+  const hasPremium =
+    me.data?.entitlement.source === 'subscription' || me.data?.entitlement.source === 'family';
 
   const validate = useMutation({
     mutationFn: (code: string) => billingApi().validatePromo(code, selected!.price.id),
@@ -107,7 +150,12 @@ export function PaywallView() {
   const checkout = useMutation({
     mutationFn: () =>
       billingApi().checkout(
-        { planPriceId: selected!.price.id, provider: provider!, promoCode: promoResult?.valid ? promoResult.code : undefined, useTrial: trialDays > 0 },
+        {
+          planPriceId: selected!.price.id,
+          provider: provider!,
+          promoCode: promoResult?.valid ? promoResult.code : undefined,
+          useTrial: trialDays > 0,
+        },
         idemKey.current,
       ),
     onSuccess: (r) => {
@@ -127,12 +175,17 @@ export function PaywallView() {
 
   if (plans.isError) return <ErrorState onRetry={() => void plans.refetch()} />;
 
-  const total = promoResult?.valid ? promoResult.finalAmountMinor : (selected?.price.amountMinor ?? 0);
+  const total = promoResult?.valid
+    ? promoResult.finalAmountMinor
+    : (selected?.price.amountMinor ?? 0);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-2 md:px-6 lg:px-8">
       <header className="relative overflow-hidden rounded-3xl border border-accent/20 bg-gradient-to-br from-accent/15 via-surface to-bg px-6 py-10 md:px-10 md:py-14">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-accent/20 blur-3xl" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-accent/20 blur-3xl"
+        />
         <div className="relative flex flex-col items-start gap-4">
           <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-accent text-on-accent shadow-glow">
             <Crown className="size-7" aria-hidden />
@@ -143,7 +196,10 @@ export function PaywallView() {
       </header>
 
       {freeMode && (
-        <div role="status" className="mt-6 flex flex-col gap-4 rounded-2xl border border-accent/40 bg-accent/10 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+        <div
+          role="status"
+          className="mt-6 flex flex-col gap-4 rounded-2xl border border-accent/40 bg-accent/10 p-5 md:flex-row md:items-center md:justify-between md:p-6"
+        >
           <div>
             <h2 className="text-lg font-bold text-accent">{t('freeModeTitle')}</h2>
             <p className="mt-1 text-sm text-fg-2">{t('freeModeText')}</p>
@@ -156,9 +212,15 @@ export function PaywallView() {
 
       {!freeMode && <TrialBanner className="mt-6" />}
       {!freeMode && authStatus !== 'authenticated' && publicSettings.welcome_trial_days > 0 && (
-        <div role="status" data-testid="trial-offer" className="mt-6 flex flex-col gap-4 rounded-2xl border border-accent/40 bg-accent/10 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+        <div
+          role="status"
+          data-testid="trial-offer"
+          className="mt-6 flex flex-col gap-4 rounded-2xl border border-accent/40 bg-accent/10 p-5 md:flex-row md:items-center md:justify-between md:p-6"
+        >
           <div>
-            <h2 className="text-lg font-bold text-accent">{tf('trial.offer', { days: publicSettings.welcome_trial_days })}</h2>
+            <h2 className="text-lg font-bold text-accent">
+              {tf('trial.offer', { days: publicSettings.welcome_trial_days })}
+            </h2>
             <p className="mt-1 text-sm text-fg-2">{tf('trial.offerText')}</p>
           </div>
           <Button className="shrink-0" onClick={() => openLogin('generic')}>
@@ -168,9 +230,15 @@ export function PaywallView() {
       )}
 
       {hasPremium && !freeMode && (
-        <div role="status" className="mt-6 flex flex-col gap-4 rounded-2xl border border-success/30 bg-success/10 p-5 md:flex-row md:items-center md:justify-between">
+        <div
+          role="status"
+          className="mt-6 flex flex-col gap-4 rounded-2xl border border-success/30 bg-success/10 p-5 md:flex-row md:items-center md:justify-between"
+        >
           <p className="font-semibold">{t('alreadyPremium')}</p>
-          <Link href="/account/subscription" className={buttonClass({ variant: 'outline', size: 'sm' })}>
+          <Link
+            href="/account/subscription"
+            className={buttonClass({ variant: 'outline', size: 'sm' })}
+          >
             {t('manage')}
           </Link>
         </div>
@@ -178,7 +246,11 @@ export function PaywallView() {
 
       <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
-          <div role="radiogroup" aria-label={t('periodLabel')} className="inline-flex rounded-full border border-white/10 bg-surface p-1">
+          <div
+            role="radiogroup"
+            aria-label={t('periodLabel')}
+            className="inline-flex rounded-full border border-white/10 bg-surface p-1"
+          >
             {(['month', 'year'] as const).map((p) => (
               <button
                 key={p}
@@ -193,15 +265,28 @@ export function PaywallView() {
               >
                 {p === 'month' ? t('monthly') : t('yearly')}
                 {p === 'year' && (
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', period === p ? 'bg-black/15' : 'bg-accent/15 text-accent')}>{t('yearlySave')}</span>
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-[11px] font-bold',
+                      period === p ? 'bg-black/15' : 'bg-accent/15 text-accent',
+                    )}
+                  >
+                    {t('yearlySave')}
+                  </span>
                 )}
               </button>
             ))}
           </div>
 
-          <div role="radiogroup" aria-label={t('choose')} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div
+            role="radiogroup"
+            aria-label={t('choose')}
+            className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3"
+          >
             {plans.isPending
-              ? [0, 1, 2].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-surface" />)
+              ? [0, 1, 2].map((i) => (
+                  <div key={i} className="h-48 animate-pulse rounded-2xl bg-surface" />
+                ))
               : plans.data.plans.map((plan) => (
                   <PlanCard
                     key={plan.id}
@@ -214,7 +299,10 @@ export function PaywallView() {
                 ))}
           </div>
 
-          <section aria-labelledby="pw-features" className="mt-8 rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6">
+          <section
+            aria-labelledby="pw-features"
+            className="mt-8 rounded-2xl border border-white/[0.06] bg-surface p-5 md:p-6"
+          >
             <h2 id="pw-features" className="mb-4 text-lg font-bold">
               {t('featuresTitle')}
             </h2>
@@ -224,7 +312,11 @@ export function PaywallView() {
                   <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
                     <Icon className="size-[18px]" aria-hidden />
                   </span>
-                  <span className="text-[15px]">{key === 'quality' ? t(qualityFeature.key, qualityFeature.params) : t(`features.${key}`)}</span>
+                  <span className="text-[15px]">
+                    {key === 'quality'
+                      ? t(qualityFeature.key, qualityFeature.params)
+                      : t(`features.${key}`)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -233,7 +325,10 @@ export function PaywallView() {
           <PlanComparison className="mt-8" />
         </div>
 
-        <aside aria-labelledby="pw-checkout" className="h-fit rounded-2xl border border-white/[0.08] bg-elevated p-5 md:p-6 xl:sticky xl:top-[calc(var(--header-h)+16px)]">
+        <aside
+          aria-labelledby="pw-checkout"
+          className="h-fit rounded-2xl border border-white/[0.08] bg-elevated p-5 md:p-6 xl:sticky xl:top-[calc(var(--header-h)+16px)]"
+        >
           <h2 id="pw-checkout" className="text-lg font-bold">
             {selected ? planName(selected.plan.code) : '\u00a0'}
           </h2>
@@ -256,7 +351,9 @@ export function PaywallView() {
                   onClick={() => setProvider(p)}
                   className={cn(
                     'flex h-12 items-center justify-center gap-1.5 rounded-xl border px-2 text-center text-[13px] font-semibold leading-tight transition-colors disabled:opacity-50',
-                    provider === p ? 'border-accent bg-accent/10 text-fg' : 'border-white/10 text-fg-2 hover:border-white/25 hover:text-fg',
+                    provider === p
+                      ? 'border-accent bg-accent/10 text-fg'
+                      : 'border-white/10 text-fg-2 hover:border-white/25 hover:text-fg',
                   )}
                 >
                   {p === 'card' && <CreditCard className="size-4" aria-hidden />}
@@ -270,7 +367,8 @@ export function PaywallView() {
             className="mt-5"
             onSubmit={(e) => {
               e.preventDefault();
-              if (promo.trim().length >= 3 && selected && authStatus === 'authenticated') validate.mutate(promo.trim().toUpperCase());
+              if (promo.trim().length >= 3 && selected && authStatus === 'authenticated')
+                validate.mutate(promo.trim().toUpperCase());
               else if (authStatus !== 'authenticated') openLogin('generic');
             }}
           >
@@ -291,7 +389,12 @@ export function PaywallView() {
                 aria-describedby="pw-promo-status"
                 className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-bg px-3 text-[15px] uppercase placeholder:normal-case placeholder:text-fg-3 focus:border-accent focus:outline-none"
               />
-              <Button type="submit" variant="outline" disabled={freeMode || promo.trim().length < 3} loading={validate.isPending}>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={freeMode || promo.trim().length < 3}
+                loading={validate.isPending}
+              >
                 {t('promoApply')}
               </Button>
             </div>
@@ -311,9 +414,13 @@ export function PaywallView() {
 
           <div className="mt-3 flex items-baseline justify-between border-t border-white/10 pt-4">
             <span className="text-sm text-fg-2">{t('total')}</span>
-            <span className="text-2xl font-extrabold">{trialDays > 0 ? tc('sum', { amount: '0' }) : tc('sum', { amount: money(total) })}</span>
+            <span className="text-2xl font-extrabold">
+              {trialDays > 0 ? tc('sum', { amount: '0' }) : tc('sum', { amount: money(total) })}
+            </span>
           </div>
-          {trialDays > 0 && <p className="mt-1 text-right text-xs text-accent">{t('trial', { days: trialDays })}</p>}
+          {trialDays > 0 && (
+            <p className="mt-1 text-right text-xs text-accent">{t('trial', { days: trialDays })}</p>
+          )}
 
           {error && (
             <p role="alert" className="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">
@@ -321,8 +428,18 @@ export function PaywallView() {
             </p>
           )}
 
-          <Button size="lg" className="mt-5 w-full" onClick={submit} disabled={freeMode || hasPremium || !selected || !provider} loading={checkout.isPending}>
-            {checkout.isPending ? t('redirecting') : trialDays > 0 ? t('startTrial') : t('pay', { amount: money(total) })}
+          <Button
+            size="lg"
+            className="mt-5 w-full"
+            onClick={submit}
+            disabled={freeMode || hasPremium || !selected || !provider}
+            loading={checkout.isPending}
+          >
+            {checkout.isPending
+              ? t('redirecting')
+              : trialDays > 0
+                ? t('startTrial')
+                : t('pay', { amount: money(total) })}
           </Button>
           <p className="mt-4 flex gap-2 text-xs leading-relaxed text-fg-3">
             <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -335,7 +452,19 @@ export function PaywallView() {
   );
 }
 
-function PlanCard({ plan, price, selected, trialAvailable, onSelect }: { plan: BillingPlan; price: BillingPlanPrice; selected: boolean; trialAvailable: boolean; onSelect(): void }) {
+function PlanCard({
+  plan,
+  price,
+  selected,
+  trialAvailable,
+  onSelect,
+}: {
+  plan: BillingPlan;
+  price: BillingPlanPrice;
+  selected: boolean;
+  trialAvailable: boolean;
+  onSelect(): void;
+}) {
   const t = useTranslations('billing.paywall');
   const tc = useTranslations('billing.common');
   const money = useMoney();
@@ -348,14 +477,19 @@ function PlanCard({ plan, price, selected, trialAvailable, onSelect }: { plan: B
       onClick={onSelect}
       className={cn(
         'relative flex flex-col rounded-2xl border p-5 text-left transition-[border-color,background-color,transform] active:scale-[0.99]',
-        selected ? 'border-accent bg-accent/[0.07] shadow-glow' : 'border-white/[0.08] bg-surface hover:border-white/20',
+        selected
+          ? 'border-accent bg-accent/[0.07] shadow-glow'
+          : 'border-white/[0.08] bg-surface hover:border-white/20',
       )}
     >
       <span className="flex items-center justify-between">
         <span className="text-lg font-bold">{planName(plan.code)}</span>
         <span
           aria-hidden
-          className={cn('inline-flex size-6 items-center justify-center rounded-full border', selected ? 'border-accent bg-accent text-on-accent' : 'border-white/25')}
+          className={cn(
+            'inline-flex size-6 items-center justify-center rounded-full border',
+            selected ? 'border-accent bg-accent text-on-accent' : 'border-white/25',
+          )}
         >
           {selected && <Check className="size-4" strokeWidth={3} />}
         </span>
@@ -365,14 +499,18 @@ function PlanCard({ plan, price, selected, trialAvailable, onSelect }: { plan: B
         {t('members', { count: plan.maxMembers })}
       </span>
       <span className="mt-5 flex items-baseline gap-1">
-        <span className="text-[28px] font-extrabold leading-none tracking-tight">{money(price.amountMinor)}</span>
+        <span className="text-[28px] font-extrabold leading-none tracking-tight">
+          {money(price.amountMinor)}
+        </span>
         <span className="text-sm text-fg-2">
           {tc('currency')}
           {price.period === 'year' ? tc('perYear') : tc('perMonth')}
         </span>
       </span>
       {trialAvailable && price.trialDays > 0 && (
-        <span className="mt-4 inline-flex w-fit rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">{t('trialBadge', { days: price.trialDays })}</span>
+        <span className="mt-4 inline-flex w-fit rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">
+          {t('trialBadge', { days: price.trialDays })}
+        </span>
       )}
     </button>
   );

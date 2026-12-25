@@ -14,7 +14,7 @@ describe('admin shikoyatlar', () => {
     for (const r of seedReports()) expect(adminReportSchema.safeParse(r).success).toBe(true);
   });
 
-  it("mock: remove_content shu nishondagi ochiq shikoyatlarni yopadi, dismiss — faqat bittasini", async () => {
+  it('mock: remove_content shu nishondagi ochiq shikoyatlarni yopadi, dismiss — faqat bittasini', async () => {
     const active = await reportsApi.list({ status: 'active' });
     const first = active[0]!;
     await reportsApi.decide(first.id, 'remove_content');
@@ -23,15 +23,22 @@ describe('admin shikoyatlar', () => {
     const resolved = await reportsApi.list({ status: 'resolved' });
     expect(resolved.find((r) => r.id === first.id)?.target?.visible).toBe(false);
     await reportsApi.decide(after[0]!.id, 'dismiss');
-    expect((await reportsApi.list({ status: 'dismissed' })).map((r) => r.id)).toEqual([after[0]!.id]);
+    expect((await reportsApi.list({ status: 'dismissed' })).map((r) => r.id)).toEqual([
+      after[0]!.id,
+    ]);
   });
 
   it('real: GET /admin/trust/reports (active → status yuborilmaydi), POST decision', async () => {
     mock = false;
     await reportsApi.list({ status: 'active', targetType: 'playlist' });
-    expect(get).toHaveBeenCalledWith('/admin/trust/reports', { query: { status: undefined, targetType: 'playlist', limit: 100 } });
+    expect(get).toHaveBeenCalledWith('/admin/trust/reports', {
+      query: { status: undefined, targetType: 'playlist', limit: 100 },
+    });
     await reportsApi.decide('abc', 'resolve', '  trek yashirildi ');
-    expect(post).toHaveBeenCalledWith('/admin/trust/reports/abc/decision', { decision: 'resolve', note: 'trek yashirildi' });
+    expect(post).toHaveBeenCalledWith('/admin/trust/reports/abc/decision', {
+      decision: 'resolve',
+      note: 'trek yashirildi',
+    });
     mock = true;
   });
 

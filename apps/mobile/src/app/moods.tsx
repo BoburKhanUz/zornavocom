@@ -23,7 +23,11 @@ export default function MoodsScreen() {
       </StackScreen>
     );
   return (
-    <StackScreen title={t('mood.title')} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <StackScreen
+      title={t('mood.title')}
+      refreshing={q.isRefetching}
+      onRefresh={() => void q.refetch()}
+    >
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data && q.data.length === 0 ? (
@@ -31,9 +35,19 @@ export default function MoodsScreen() {
       ) : (
         <View style={styles.grid}>
           {(q.data ?? []).map((m) => (
-            <GenreTile key={m.id} name={m.name} colors={m.colors} icon="happy-outline" width={tileW} height={112} onPress={() => router.push(`/mood/${encodeURIComponent(m.id)}`)} />
+            <GenreTile
+              key={m.id}
+              name={m.name}
+              colors={m.colors}
+              icon="happy-outline"
+              width={tileW}
+              height={112}
+              onPress={() => router.push(`/mood/${encodeURIComponent(m.id)}`)}
+            />
           ))}
-          {q.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} width={tileW} height={112} />) : null}
+          {q.isPending
+            ? [0, 1, 2, 3].map((i) => <Skeleton key={i} width={tileW} height={112} />)
+            : null}
         </View>
       )}
     </StackScreen>
@@ -41,5 +55,13 @@ export default function MoodsScreen() {
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, maxWidth: 1000, alignSelf: 'center', width: '100%' },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingHorizontal: 16,
+    maxWidth: 1000,
+    alignSelf: 'center',
+    width: '100%',
+  },
 });

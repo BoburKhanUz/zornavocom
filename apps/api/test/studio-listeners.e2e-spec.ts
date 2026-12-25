@@ -33,14 +33,31 @@ describe('I-3: studio noyob tinglovchilar', () => {
     at = owner.at;
     const artist = await prisma.artist.create({ data: { slug: 'uniq', name: 'Uniq' } });
     ids.artist = artist.id;
-    await prisma.artistMember.create({ data: { artistId: artist.id, userId: owner.userId, role: 'owner' } });
+    await prisma.artistMember.create({
+      data: { artistId: artist.id, userId: owner.userId, role: 'owner' },
+    });
     const mk = (slug: string) =>
-      prisma.track.create({ data: { slug, title: slug, status: 'published', durationMs: 200_000, rightsHolderType: 'artist', ownerArtistId: artist.id, artists: { create: { artistId: artist.id, role: 'primary' } } } });
+      prisma.track.create({
+        data: {
+          slug,
+          title: slug,
+          status: 'published',
+          durationMs: 200_000,
+          rightsHolderType: 'artist',
+          ownerArtistId: artist.id,
+          artists: { create: { artistId: artist.id, role: 'primary' } },
+        },
+      });
     const t1 = await mk('t-one');
     const t2 = await mk('t-two');
     Object.assign(ids, { t1: t1.id, t2: t2.id });
     const [u1, u2, fraud] = [randomUUID(), randomUUID(), randomUUID()];
-    const play = (trackId: string, userId: string, when: Date, opts: { counted?: boolean; fraud?: boolean } = {}) =>
+    const play = (
+      trackId: string,
+      userId: string,
+      when: Date,
+      opts: { counted?: boolean; fraud?: boolean } = {},
+    ) =>
       prisma.$executeRaw`INSERT INTO play_events (occurred_at, client_event_id, user_id, track_id, artist_id, rights_holder_type, rights_holder_id, duration_listened_ms, track_duration_ms, counted, fraud_flagged)
         VALUES (${when}, ${randomUUID()}::uuid, ${userId}::uuid, ${trackId}::uuid, ${artist.id}::uuid, 'artist', ${artist.id}::uuid, 60000, 200000, ${opts.counted ?? true}, ${opts.fraud ?? false})`;
     // 3-kun oldin: u1 t1+t2, u2 t1; 2-kun oldin: u1 t1+t2. Firibgar va hisoblanmagan tinglash chiqariladi.
@@ -67,25 +84,43 @@ describe('I-3: studio noyob tinglovchilar', () => {
   });
 
   it("jami, kunlik grafik va top treklar — noyob tinglovchilar (yig'indi emas)", async () => {
-    const r = (await http({ method: 'GET', url: '/studio/artist/stats?range=7d', headers: bearer(at) })).json();
+    const r = (
+      await http({ method: 'GET', url: '/studio/artist/stats?range=7d', headers: bearer(at) })
+    ).json();
     expect(r.totals.streams.value).toBe(5);
     expect(r.totals.listeners.value).toBe(2);
-    const byDate = new Map(r.series.map((p: { date: string; listeners: number }) => [p.date, p.listeners]));
+    const byDate = new Map(
+      r.series.map((p: { date: string; listeners: number }) => [p.date, p.listeners]),
+    );
     expect(byDate.get(daysAgo(3).toISOString().slice(0, 10))).toBe(2);
     expect(byDate.get(daysAgo(2).toISOString().slice(0, 10))).toBe(1);
-    const top = new Map(r.topTracks.map((t: { id: string; listeners: number }) => [t.id, t.listeners]));
+    const top = new Map(
+      r.topTracks.map((t: { id: string; listeners: number }) => [t.id, t.listeners]),
+    );
     expect(top.get(ids.t1)).toBe(2);
     expect(top.get(ids.t2)).toBe(1);
     // Haftalik bo'lak ham noyob
-    const wk = (await http({ method: 'GET', url: '/studio/artist/stats?range=28d&granularity=week', headers: bearer(at) })).json();
-    expect(Math.max(...wk.series.map((p: { listeners: number }) => p.listeners))).toBeLessThanOrEqual(2);
+    const wk = (
+      await http({
+        method: 'GET',
+        url: '/studio/artist/stats?range=28d&granularity=week',
+        headers: bearer(at),
+      })
+    ).json();
+    expect(
+      Math.max(...wk.series.map((p: { listeners: number }) => p.listeners)),
+    ).toBeLessThanOrEqual(2);
     expect(wk.totals.listeners.value).toBe(2);
   });
 
   it("xom hodisalar yo'q davr: pastki chegara — eng katta kunlik trek qiymati (0 emas)", async () => {
-    await prisma.dailyTrackStats.create({ data: { date: daysAgo(20), trackId: ids.t1, plays: 9, uniqueListeners: 7 } });
+    await prisma.dailyTrackStats.create({
+      data: { date: daysAgo(20), trackId: ids.t1, plays: 9, uniqueListeners: 7 },
+    });
     await flushRedis();
-    const r = (await http({ method: 'GET', url: '/studio/artist/stats?range=28d', headers: bearer(at) })).json();
+    const r = (
+      await http({ method: 'GET', url: '/studio/artist/stats?range=28d', headers: bearer(at) })
+    ).json();
     expect(r.totals.listeners.value).toBe(7);
   });
 });

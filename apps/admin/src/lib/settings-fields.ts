@@ -34,10 +34,18 @@ export const SETTINGS_FIELDS: Record<Field, { tab: SettingsTab; label: AdminKey 
 const TAB_ORDER: SettingsTab[] = ['playback', 'sms', 'locales', 'access', 'app', 'money', 'oqim'];
 
 /** Xatoli maydonlar (react-hook-form `errors` ning yuqori kalitlari) → birinchi xatoli tab va maydon nomlari (tab tartibida). */
-export function settingsErrorSummary(errorFields: readonly string[]): { tab: SettingsTab | null; labels: AdminKey[] } {
+export function settingsErrorSummary(errorFields: readonly string[]): {
+  tab: SettingsTab | null;
+  labels: AdminKey[];
+} {
   const known = errorFields.filter((f): f is Field => f in SETTINGS_FIELDS);
-  known.sort((a, b) => TAB_ORDER.indexOf(SETTINGS_FIELDS[a].tab) - TAB_ORDER.indexOf(SETTINGS_FIELDS[b].tab));
-  return { tab: known[0] ? SETTINGS_FIELDS[known[0]].tab : null, labels: known.map((f) => SETTINGS_FIELDS[f].label) };
+  known.sort(
+    (a, b) => TAB_ORDER.indexOf(SETTINGS_FIELDS[a].tab) - TAB_ORDER.indexOf(SETTINGS_FIELDS[b].tab),
+  );
+  return {
+    tab: known[0] ? SETTINGS_FIELDS[known[0]].tab : null,
+    labels: known.map((f) => SETTINGS_FIELDS[f].label),
+  };
 }
 
 /** Birinchi xatoli maydonning to'liq yo'li (fokus uchun): `announcement.text.uz-Latn`. */

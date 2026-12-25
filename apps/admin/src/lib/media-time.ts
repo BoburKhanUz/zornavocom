@@ -7,4 +7,5 @@ export function parseClock(v: string): number | null {
 }
 
 /** Millisekund → "m:ss". */
-export const clock = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
+export const clock = (ms: number): string =>
+  `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;

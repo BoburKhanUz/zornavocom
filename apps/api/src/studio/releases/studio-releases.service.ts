@@ -37,21 +37,36 @@ const TRACK_INCLUDE = {
   moods: { select: { moodId: true } },
   activities: { select: { activity: true } },
   lyrics: { where: { deletedAt: null } },
-  rightsSplits: { where: { validTo: null }, include: { artist: { select: { name: true } }, label: { select: { name: true } } } },
+  rightsSplits: {
+    where: { validTo: null },
+    include: { artist: { select: { name: true } }, label: { select: { name: true } } },
+  },
 } satisfies Prisma.TrackInclude;
 
 const ALBUM_INCLUDE = {
   cover: { select: { id: true, bucket: true, storageKey: true, status: true } },
   ownerLabel: { select: { id: true, name: true } },
-  artists: { where: { role: 'primary' }, orderBy: { position: 'asc' }, include: { artist: { select: { id: true, name: true } } } },
-  releaseTracks: { orderBy: [{ discNumber: 'asc' }, { position: 'asc' }], include: { track: { include: TRACK_INCLUDE } } },
+  artists: {
+    where: { role: 'primary' },
+    orderBy: { position: 'asc' },
+    include: { artist: { select: { id: true, name: true } } },
+  },
+  releaseTracks: {
+    orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+    include: { track: { include: TRACK_INCLUDE } },
+  },
   availability: { orderBy: { createdAt: 'desc' }, take: 1 },
-  revisions: { where: { status: { in: ['draft', 'pending_review'] } }, orderBy: { revision: 'desc' }, take: 1 },
+  revisions: {
+    where: { status: { in: ['draft', 'pending_review'] } },
+    orderBy: { revision: 'desc' },
+    take: 1,
+  },
 } satisfies Prisma.AlbumInclude;
 type AlbumFull = Prisma.AlbumGetPayload<{ include: typeof ALBUM_INCLUDE }>;
 
 /** ISRC saqlanadigan ko'rinish: chiziqchalarsiz, katta harflar (VarChar(12)). */
-export const normIsrc = (v: string | null | undefined) => (v ? v.replace(/-/g, '').toUpperCase() : null);
+export const normIsrc = (v: string | null | undefined) =>
+  v ? v.replace(/-/g, '').toUpperCase() : null;
 const lyricsLang = (lang: string | null | undefined) => (lang === 'uz' || !lang ? 'uz-Latn' : lang);
 const dateOnly = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
@@ -73,7 +88,9 @@ export function slugify(title: string): string {
  * Har amal PolicyService orqali (album/track egaligi), ruxsat bo'lmasa 404.
  */
 /** Studio'ga ko'rsatiladigan rad etish matni: sabab nomi (`moderation_reasons.label_i18n`) + moderator izohi. */
-export function rejectionText(d: { note: string | null; reason: { labelI18n: unknown } | null } | undefined): string {
+export function rejectionText(
+  d: { note: string | null; reason: { labelI18n: unknown } | null } | undefined,
+): string {
   const labels = d?.reason?.labelI18n as Record<string, string> | undefined;
   return [labels?.['uz-Latn'] ?? null, d?.note].filter(Boolean).join(': ') || 'Rad etildi';
 }
@@ -90,9 +107,24 @@ export class StudioReleasesService {
     private readonly catalog: CatalogInvalidationService,
   ) {}
 
-  private async log(user: AuthUser, req: FastifyRequest, action: string, entityId: string, meta?: unknown) {
+  private async log(
+    user: AuthUser,
+    req: FastifyRequest,
+    action: string,
+    entityId: string,
+    meta?: unknown,
+  ) {
     const m = requestMeta(req);
-    await this.audit.log({ actorUserId: user.id, action, entityType: action.includes('.track') ? 'track' : 'album', entityId, meta, ip: m.ip, userAgent: m.userAgent, requestId: m.requestId });
+    await this.audit.log({
+      actorUserId: user.id,
+      action,
+      entityType: action.includes('.track') ? 'track' : 'album',
+      entityId,
+      meta,
+      ip: m.ip,
+      userAgent: m.userAgent,
+      requestId: m.requestId,
+    });
   }
 
   // ---------- Ro'yxat ----------
@@ -106,11 +138,18 @@ export class StudioReleasesService {
       include: {
         cover: { select: { bucket: true, storageKey: true, status: true } },
         ownerLabel: { select: { id: true, name: true } },
-        artists: { where: { role: 'primary' }, orderBy: { position: 'asc' }, take: 1, include: { artist: { select: { id: true, name: true } } } },
+        artists: {
+          where: { role: 'primary' },
+          orderBy: { position: 'asc' },
+          take: 1,
+          include: { artist: { select: { id: true, name: true } } },
+        },
         releaseTracks: { select: { track: { select: { playCount: true } } } },
       },
     });
-    const reasons = await this.rejectionReasons(rows.filter((r) => r.status === 'rejected').map((r) => r.id));
+    const reasons = await this.rejectionReasons(
+      rows.filter((r) => r.status === 'rejected').map((r) => r.id),
+    );
     return Promise.all(
       rows.map(async (a) => ({
         id: a.id,
@@ -146,7 +185,14 @@ export class StudioReleasesService {
     const items = await this.prisma.moderationItem.findMany({
       where: { targetType: 'album', targetId: { in: albumIds }, status: 'rejected' },
       orderBy: { resolvedAt: 'desc' },
-      include: { decisions: { where: { toStatus: 'rejected' }, orderBy: { createdAt: 'desc' }, take: 1, include: { reason: true } } },
+      include: {
+        decisions: {
+          where: { toStatus: 'rejected' },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          include: { reason: true },
+        },
+      },
     });
     const out = new Map<string, string>();
     for (const it of items) {
@@ -158,19 +204,39 @@ export class StudioReleasesService {
 
   // ---------- Nashriyotchi (publisher) ----------
 
-  private async resolvePublisher(user: AuthUser, artistId: string, labelId: string | null): Promise<{ rightsHolderType: RightsHolderType; ownerArtistId: string | null; ownerLabelId: string | null }> {
-    const artist = await this.prisma.artist.findFirst({ where: { id: artistId, deletedAt: null }, select: { id: true } });
+  private async resolvePublisher(
+    user: AuthUser,
+    artistId: string,
+    labelId: string | null,
+  ): Promise<{
+    rightsHolderType: RightsHolderType;
+    ownerArtistId: string | null;
+    ownerLabelId: string | null;
+  }> {
+    const artist = await this.prisma.artist.findFirst({
+      where: { id: artistId, deletedAt: null },
+      select: { id: true },
+    });
     if (!artist) throw Errors.notFound('Artist topilmadi');
     if (labelId === null) {
       // Mustaqil reliz — faqat artist a'zosi (yoki katalog xodimi) yaratadi; leybl a'zosi artist nomidan mustaqil reliz qila olmaydi.
       const member = await this.prisma.artistMember.count({ where: { artistId, userId: user.id } });
-      if (!member && !(isStaff(user.roles) && (await this.policy.canArtist(user, artistId, 'upload')))) {
-        throw Errors.forbidden('Bu artist nomidan mustaqil reliz yaratib bo\'lmaydi', 'PUBLISHER_NOT_ALLOWED');
+      if (
+        !member &&
+        !(isStaff(user.roles) && (await this.policy.canArtist(user, artistId, 'upload')))
+      ) {
+        throw Errors.forbidden(
+          "Bu artist nomidan mustaqil reliz yaratib bo'lmaydi",
+          'PUBLISHER_NOT_ALLOWED',
+        );
       }
       return { rightsHolderType: 'artist', ownerArtistId: artistId, ownerLabelId: null };
     }
     if (!(await this.policy.canActForLabel(user, artistId, labelId))) {
-      throw Errors.forbidden('Bu leybl nomidan reliz yaratish ruxsati yo\'q', 'PUBLISHER_NOT_ALLOWED');
+      throw Errors.forbidden(
+        "Bu leybl nomidan reliz yaratish ruxsati yo'q",
+        'PUBLISHER_NOT_ALLOWED',
+      );
     }
     return { rightsHolderType: 'label', ownerArtistId: null, ownerLabelId: labelId };
   }
@@ -178,7 +244,11 @@ export class StudioReleasesService {
   // ---------- Yaratish va o'qish ----------
 
   async create(user: AuthUser, body: ReleaseCreate, req: FastifyRequest): Promise<ReleaseDetail> {
-    const owner = await this.resolvePublisher(user, body.primaryArtistId, body.publisherLabelId ?? null);
+    const owner = await this.resolvePublisher(
+      user,
+      body.primaryArtistId,
+      body.publisherLabelId ?? null,
+    );
     const album = await this.prisma.album.create({
       data: {
         slug: slugify(body.title),
@@ -190,12 +260,20 @@ export class StudioReleasesService {
         artists: { create: { artistId: body.primaryArtistId, role: 'primary', position: 0 } },
       },
     });
-    await this.log(user, req, 'studio.release.create', album.id, { publisher: owner.ownerLabelId ?? 'independent' });
+    await this.log(user, req, 'studio.release.create', album.id, {
+      publisher: owner.ownerLabelId ?? 'independent',
+    });
     return this.detail(user, album.id);
   }
 
-  private async loadAlbum(id: string, tx: Prisma.TransactionClient = this.prisma): Promise<AlbumFull> {
-    const album = await tx.album.findFirst({ where: { id, deletedAt: null }, include: ALBUM_INCLUDE });
+  private async loadAlbum(
+    id: string,
+    tx: Prisma.TransactionClient = this.prisma,
+  ): Promise<AlbumFull> {
+    const album = await tx.album.findFirst({
+      where: { id, deletedAt: null },
+      include: ALBUM_INCLUDE,
+    });
     if (!album) throw Errors.notFound('Reliz topilmadi');
     return album;
   }
@@ -204,8 +282,17 @@ export class StudioReleasesService {
     await this.policy.assertContent(user, 'album', id, 'view');
     const a = await this.loadAlbum(id);
     const [reasons, takedown, canEdit] = await Promise.all([
-      a.status === 'rejected' ? this.rejectionReasons([id]) : Promise.resolve(new Map<string, string>()),
-      this.prisma.moderationItem.count({ where: { targetType: 'album', targetId: id, status: { in: [...OPEN_ITEM] }, snapshot: { path: ['request'], equals: 'takedown' } } }),
+      a.status === 'rejected'
+        ? this.rejectionReasons([id])
+        : Promise.resolve(new Map<string, string>()),
+      this.prisma.moderationItem.count({
+        where: {
+          targetType: 'album',
+          targetId: id,
+          status: { in: [...OPEN_ITEM] },
+          snapshot: { path: ['request'], equals: 'takedown' },
+        },
+      }),
       this.policy.canContent(user, 'album', id, 'edit'),
     ]);
     const primary = a.artists[0]?.artist;
@@ -217,7 +304,10 @@ export class StudioReleasesService {
       title: a.title,
       status: a.status,
       primaryArtist: { id: primary?.id ?? a.ownerArtistId ?? '', name: primary?.name ?? '' },
-      publisherLabel: a.rightsHolderType === 'label' && a.ownerLabel ? { id: a.ownerLabel.id, name: a.ownerLabel.name } : null,
+      publisherLabel:
+        a.rightsHolderType === 'label' && a.ownerLabel
+          ? { id: a.ownerLabel.id, name: a.ownerLabel.name }
+          : null,
       genreId: a.genreId,
       language: a.language,
       cover: a.cover ? { uploadId: a.cover.id, url: await this.uploads.previewUrl(a.cover) } : null,
@@ -242,7 +332,9 @@ export class StudioReleasesService {
           explicit: t.explicit,
           isrc: t.isrc,
           language: t.language,
-          audio: t.audio ? { uploadId: t.audio.id, status: t.audio.status, fileName: t.audio.originalFilename } : null,
+          audio: t.audio
+            ? { uploadId: t.audio.id, status: t.audio.status, fileName: t.audio.originalFilename }
+            : null,
           credits: t.credits.map((c) => ({ role: c.role, name: c.name, artistId: c.artistId })),
           featuredArtistIds: t.artists.filter((x) => x.role === 'featured').map((x) => x.artistId),
           moodIds: t.moods.map((m) => m.moodId),
@@ -265,9 +357,18 @@ export class StudioReleasesService {
           })),
         };
       }),
-      availability: av ? { mode: av.mode, territories: av.territories, startsAt: av.startsAt?.toISOString() ?? null, endsAt: av.endsAt?.toISOString() ?? null } : null,
+      availability: av
+        ? {
+            mode: av.mode,
+            territories: av.territories,
+            startsAt: av.startsAt?.toISOString() ?? null,
+            endsAt: av.endsAt?.toISOString() ?? null,
+          }
+        : null,
       rejectionReason: reasons.get(id) ?? null,
-      pendingRevision: rev ? { id: rev.id, status: rev.status, createdAt: rev.createdAt.toISOString() } : null,
+      pendingRevision: rev
+        ? { id: rev.id, status: rev.status, createdAt: rev.createdAt.toISOString() }
+        : null,
       takedownRequested: takedown > 0,
       editable: canEdit && EDITABLE.includes(a.status),
       submittedAt: a.submittedAt?.toISOString() ?? null,
@@ -278,24 +379,48 @@ export class StudioReleasesService {
 
   // ---------- Qoralamani tahrirlash ----------
 
-  private async editableAlbum(user: AuthUser, id: string, tx: Prisma.TransactionClient = this.prisma): Promise<AlbumFull> {
+  private async editableAlbum(
+    user: AuthUser,
+    id: string,
+    tx: Prisma.TransactionClient = this.prisma,
+  ): Promise<AlbumFull> {
     await this.policy.assertContent(user, 'album', id, 'edit');
     const album = await this.loadAlbum(id, tx);
     if (!EDITABLE.includes(album.status)) {
-      throw Errors.conflict('RELEASE_NOT_EDITABLE', 'E\'lon qilingan yoki ko\'rib chiqilayotgan relizni to\'g\'ridan-to\'g\'ri o\'zgartirib bo\'lmaydi');
+      throw Errors.conflict(
+        'RELEASE_NOT_EDITABLE',
+        "E'lon qilingan yoki ko'rib chiqilayotgan relizni to'g'ridan-to'g'ri o'zgartirib bo'lmaydi",
+      );
     }
     return album;
   }
 
-  private validateSchedule(releaseAt: Date | null | undefined, earlyAccessAt: Date | null | undefined) {
-    if (releaseAt && releaseAt.getTime() < Date.now() - 60_000) throw Errors.badRequest('RELEASE_DATE_IN_PAST', 'Reliz vaqti kelajakda bo\'lishi kerak');
+  private validateSchedule(
+    releaseAt: Date | null | undefined,
+    earlyAccessAt: Date | null | undefined,
+  ) {
+    if (releaseAt && releaseAt.getTime() < Date.now() - 60_000)
+      throw Errors.badRequest('RELEASE_DATE_IN_PAST', "Reliz vaqti kelajakda bo'lishi kerak");
     if (earlyAccessAt) {
-      if (!releaseAt) throw Errors.badRequest('EARLY_ACCESS_REQUIRES_RELEASE_AT', 'Erta kirish uchun reliz vaqti kerak');
-      if (earlyAccessAt >= releaseAt) throw Errors.badRequest('EARLY_ACCESS_AFTER_RELEASE', 'Erta kirish reliz vaqtidan oldin bo\'lishi kerak');
+      if (!releaseAt)
+        throw Errors.badRequest(
+          'EARLY_ACCESS_REQUIRES_RELEASE_AT',
+          'Erta kirish uchun reliz vaqti kerak',
+        );
+      if (earlyAccessAt >= releaseAt)
+        throw Errors.badRequest(
+          'EARLY_ACCESS_AFTER_RELEASE',
+          "Erta kirish reliz vaqtidan oldin bo'lishi kerak",
+        );
     }
   }
 
-  async update(user: AuthUser, id: string, body: ReleaseUpdate, req: FastifyRequest): Promise<ReleaseDetail> {
+  async update(
+    user: AuthUser,
+    id: string,
+    body: ReleaseUpdate,
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     try {
       await this.prisma.$transaction(
         async (tx) => {
@@ -308,39 +433,74 @@ export class StudioReleasesService {
           if (body.phonographicLine !== undefined) data.phonographicLine = body.phonographicLine;
           if (body.description !== undefined) data.description = body.description;
           if (body.upc !== undefined) data.upc = body.upc || null;
-          if (body.releaseDate !== undefined) data.releaseDate = body.releaseDate ? new Date(`${body.releaseDate}T00:00:00Z`) : null;
+          if (body.releaseDate !== undefined)
+            data.releaseDate = body.releaseDate ? new Date(`${body.releaseDate}T00:00:00Z`) : null;
           if (body.genreId !== undefined) {
-            if (body.genreId && !(await tx.genre.count({ where: { id: body.genreId, isActive: true } }))) throw Errors.badRequest('GENRE_NOT_FOUND', 'Janr topilmadi');
+            if (
+              body.genreId &&
+              !(await tx.genre.count({ where: { id: body.genreId, isActive: true } }))
+            )
+              throw Errors.badRequest('GENRE_NOT_FOUND', 'Janr topilmadi');
             data.genre = body.genreId ? { connect: { id: body.genreId } } : { disconnect: true };
           }
-          const releaseAt = body.releaseAt !== undefined ? (body.releaseAt ? new Date(body.releaseAt) : null) : album.releaseAt;
-          const earlyAccessAt = body.earlyAccessAt !== undefined ? (body.earlyAccessAt ? new Date(body.earlyAccessAt) : null) : album.earlyAccessAt;
+          const releaseAt =
+            body.releaseAt !== undefined
+              ? body.releaseAt
+                ? new Date(body.releaseAt)
+                : null
+              : album.releaseAt;
+          const earlyAccessAt =
+            body.earlyAccessAt !== undefined
+              ? body.earlyAccessAt
+                ? new Date(body.earlyAccessAt)
+                : null
+              : album.earlyAccessAt;
           if (body.releaseAt !== undefined || body.earlyAccessAt !== undefined) {
             this.validateSchedule(releaseAt, earlyAccessAt);
             data.releaseAt = releaseAt;
             data.earlyAccessAt = earlyAccessAt;
-            if (releaseAt && body.releaseDate === undefined) data.releaseDate = new Date(`${releaseAt.toISOString().slice(0, 10)}T00:00:00Z`);
+            if (releaseAt && body.releaseDate === undefined)
+              data.releaseDate = new Date(`${releaseAt.toISOString().slice(0, 10)}T00:00:00Z`);
           }
           if (body.coverUploadId !== undefined) {
             if (body.coverUploadId) {
-              await this.uploads.requireUploaded(tx, user.id, body.coverUploadId, 'cover', { type: 'album', id });
+              await this.uploads.requireUploaded(tx, user.id, body.coverUploadId, 'cover', {
+                type: 'album',
+                id,
+              });
               await this.uploads.attach(tx, [body.coverUploadId], { type: 'album', id });
               data.cover = { connect: { id: body.coverUploadId } };
             } else data.cover = { disconnect: true };
           }
-          let owner: { rightsHolderType: RightsHolderType; ownerArtistId: string | null; ownerLabelId: string | null } | null = null;
+          let owner: {
+            rightsHolderType: RightsHolderType;
+            ownerArtistId: string | null;
+            ownerLabelId: string | null;
+          } | null = null;
           if (body.publisherLabelId !== undefined) {
             const primaryId = album.artists[0]?.artistId ?? album.ownerArtistId!;
             owner = await this.resolvePublisher(user, primaryId, body.publisherLabelId);
             data.rightsHolderType = owner.rightsHolderType;
-            data.ownerArtist = owner.ownerArtistId ? { connect: { id: owner.ownerArtistId } } : { disconnect: true };
-            data.ownerLabel = owner.ownerLabelId ? { connect: { id: owner.ownerLabelId } } : { disconnect: true };
+            data.ownerArtist = owner.ownerArtistId
+              ? { connect: { id: owner.ownerArtistId } }
+              : { disconnect: true };
+            data.ownerLabel = owner.ownerLabelId
+              ? { connect: { id: owner.ownerLabelId } }
+              : { disconnect: true };
           }
           if (Object.keys(data).length) await tx.album.update({ where: { id }, data });
           if (owner) {
             await tx.track.updateMany({
-              where: { releaseTracks: { some: { albumId: id } }, status: { in: EDITABLE }, deletedAt: null },
-              data: { rightsHolderType: owner.rightsHolderType, ownerArtistId: owner.ownerArtistId, ownerLabelId: owner.ownerLabelId },
+              where: {
+                releaseTracks: { some: { albumId: id } },
+                status: { in: EDITABLE },
+                deletedAt: null,
+              },
+              data: {
+                rightsHolderType: owner.rightsHolderType,
+                ownerArtistId: owner.ownerArtistId,
+                ownerLabelId: owner.ownerLabelId,
+              },
             });
           }
           if (body.tracks !== undefined) await this.replaceTracks(tx, user, id, body.tracks);
@@ -358,33 +518,57 @@ export class StudioReleasesService {
   private mapUnique(err: unknown): unknown {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
       const target = String((err.meta as { target?: unknown })?.target ?? '');
-      if (target.includes('upc')) return Errors.conflict('UPC_CONFLICT', 'Bu UPC boshqa relizda ishlatilgan');
-      return Errors.conflict('CONFLICT', 'Ma\'lumot boshqa yozuv bilan to\'qnashdi');
+      if (target.includes('upc'))
+        return Errors.conflict('UPC_CONFLICT', 'Bu UPC boshqa relizda ishlatilgan');
+      return Errors.conflict('CONFLICT', "Ma'lumot boshqa yozuv bilan to'qnashdi");
     }
     // albums_upc_live_uniq — ifodali indeks: Prisma uni P2002 sifatida emas, raw xato sifatida qaytarishi mumkin.
-    if (err instanceof Prisma.PrismaClientUnknownRequestError && /albums_upc_live_uniq/.test(err.message)) return Errors.conflict('UPC_CONFLICT', 'Bu UPC boshqa relizda ishlatilgan');
-    if (err instanceof Prisma.PrismaClientKnownRequestError && /albums_upc_live_uniq/.test(err.message)) return Errors.conflict('UPC_CONFLICT', 'Bu UPC boshqa relizda ishlatilgan');
+    if (
+      err instanceof Prisma.PrismaClientUnknownRequestError &&
+      /albums_upc_live_uniq/.test(err.message)
+    )
+      return Errors.conflict('UPC_CONFLICT', 'Bu UPC boshqa relizda ishlatilgan');
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      /albums_upc_live_uniq/.test(err.message)
+    )
+      return Errors.conflict('UPC_CONFLICT', 'Bu UPC boshqa relizda ishlatilgan');
     return err;
   }
 
   /** Relizning treklar ro'yxatini to'liq almashtirish (tartib — massiv tartibi, disk 1). */
-  private async replaceTracks(tx: Prisma.TransactionClient, user: AuthUser, albumId: string, items: (StudioTrackInput & { id?: string })[]) {
-    const album = await tx.album.findUniqueOrThrow({ where: { id: albumId }, include: { releaseTracks: true, artists: { where: { role: 'primary' } } } });
+  private async replaceTracks(
+    tx: Prisma.TransactionClient,
+    user: AuthUser,
+    albumId: string,
+    items: (StudioTrackInput & { id?: string })[],
+  ) {
+    const album = await tx.album.findUniqueOrThrow({
+      where: { id: albumId },
+      include: { releaseTracks: true, artists: { where: { role: 'primary' } } },
+    });
     const current = new Set(album.releaseTracks.map((rt) => rt.trackId));
     const keep: string[] = [];
     for (const item of items) {
       if (item.id) {
-        if (!current.has(item.id)) throw Errors.badRequest('TRACK_NOT_IN_RELEASE', 'Trek bu relizda emas', { trackId: item.id });
+        if (!current.has(item.id))
+          throw Errors.badRequest('TRACK_NOT_IN_RELEASE', 'Trek bu relizda emas', {
+            trackId: item.id,
+          });
         await this.writeTrack(tx, user, album, item, item.id);
         keep.push(item.id);
       } else {
         keep.push(await this.writeTrack(tx, user, album, item));
       }
     }
-    if (new Set(keep).size !== keep.length) throw Errors.badRequest('DUPLICATE_TRACK', 'Trek ro\'yxatda takrorlangan');
+    if (new Set(keep).size !== keep.length)
+      throw Errors.badRequest('DUPLICATE_TRACK', "Trek ro'yxatda takrorlangan");
     const removed = [...current].filter((t) => !keep.includes(t));
     await tx.releaseTrack.deleteMany({ where: { albumId } });
-    if (keep.length) await tx.releaseTrack.createMany({ data: keep.map((trackId, i) => ({ albumId, trackId, discNumber: 1, position: i + 1 })) });
+    if (keep.length)
+      await tx.releaseTrack.createMany({
+        data: keep.map((trackId, i) => ({ albumId, trackId, discNumber: 1, position: i + 1 })),
+      });
     await this.dropOrphans(tx, removed);
   }
 
@@ -392,7 +576,11 @@ export class StudioReleasesService {
   private async dropOrphans(tx: Prisma.TransactionClient, trackIds: string[]) {
     if (!trackIds.length) return;
     await tx.track.updateMany({
-      where: { id: { in: trackIds }, status: { in: [...EDITABLE, 'processing'] }, releaseTracks: { none: {} } },
+      where: {
+        id: { in: trackIds },
+        status: { in: [...EDITABLE, 'processing'] },
+        releaseTracks: { none: {} },
+      },
       data: { deletedAt: new Date() },
     });
   }
@@ -400,7 +588,14 @@ export class StudioReleasesService {
   private async writeTrack(
     tx: Prisma.TransactionClient,
     user: AuthUser,
-    album: { id: string; genreId: string | null; rightsHolderType: RightsHolderType; ownerArtistId: string | null; ownerLabelId: string | null; artists: { artistId: string }[] },
+    album: {
+      id: string;
+      genreId: string | null;
+      rightsHolderType: RightsHolderType;
+      ownerArtistId: string | null;
+      ownerLabelId: string | null;
+      artists: { artistId: string }[];
+    },
     item: Partial<StudioTrackInput>,
     existingId?: string,
   ): Promise<string> {
@@ -409,7 +604,11 @@ export class StudioReleasesService {
       const t = await tx.track.findFirstOrThrow({ where: { id: existingId, deletedAt: null } });
       if (LIVE.includes(t.status) || t.status === 'in_review') {
         // Boshqa relizda allaqachon e'lon qilingan yozuv: metama'lumot revision orqali o'zgaradi.
-        if (Object.keys(item).some((k) => k !== 'id')) throw Errors.conflict('TRACK_NOT_EDITABLE', 'E\'lon qilingan trek revision orqali tahrirlanadi');
+        if (Object.keys(item).some((k) => k !== 'id'))
+          throw Errors.conflict(
+            'TRACK_NOT_EDITABLE',
+            "E'lon qilingan trek revision orqali tahrirlanadi",
+          );
         return existingId;
       }
     }
@@ -437,7 +636,13 @@ export class StudioReleasesService {
           ownerArtistId: album.ownerArtistId,
           ownerLabelId: album.ownerLabelId,
           uploadedByUserId: user.id,
-          artists: { create: album.artists.map((a, i) => ({ artistId: a.artistId, role: 'primary' as const, position: i })) },
+          artists: {
+            create: album.artists.map((a, i) => ({
+              artistId: a.artistId,
+              role: 'primary' as const,
+              position: i,
+            })),
+          },
         },
       });
       trackId = created.id;
@@ -445,41 +650,99 @@ export class StudioReleasesService {
       await tx.track.update({ where: { id: trackId }, data });
     }
     if (item.audioUploadId) {
-      const asset = await this.uploads.requireUploaded(tx, user.id, item.audioUploadId, 'audio', { type: 'track', id: trackId });
+      const asset = await this.uploads.requireUploaded(tx, user.id, item.audioUploadId, 'audio', {
+        type: 'track',
+        id: trackId,
+      });
       await this.uploads.attach(tx, [asset.id], { type: 'track', id: trackId });
-      await tx.track.update({ where: { id: trackId }, data: { audioAssetId: asset.id, ...(asset.durationMs ? { durationMs: asset.durationMs } : {}) } });
+      await tx.track.update({
+        where: { id: trackId },
+        data: {
+          audioAssetId: asset.id,
+          ...(asset.durationMs ? { durationMs: asset.durationMs } : {}),
+        },
+      });
     }
     if (item.credits !== undefined) {
       await tx.trackCredit.deleteMany({ where: { trackId } });
-      if (item.credits.length) await tx.trackCredit.createMany({ data: item.credits.map((c, i) => ({ trackId: trackId!, role: c.role, name: c.name, artistId: c.artistId ?? null, position: i })) });
+      if (item.credits.length)
+        await tx.trackCredit.createMany({
+          data: item.credits.map((c, i) => ({
+            trackId: trackId!,
+            role: c.role,
+            name: c.name,
+            artistId: c.artistId ?? null,
+            position: i,
+          })),
+        });
     }
     if (item.featuredArtistIds !== undefined) {
       const ids = [...new Set(item.featuredArtistIds)];
-      if (ids.length && (await tx.artist.count({ where: { id: { in: ids }, deletedAt: null } })) !== ids.length) throw Errors.badRequest('ARTIST_NOT_FOUND', 'Featured artist topilmadi');
+      if (
+        ids.length &&
+        (await tx.artist.count({ where: { id: { in: ids }, deletedAt: null } })) !== ids.length
+      )
+        throw Errors.badRequest('ARTIST_NOT_FOUND', 'Featured artist topilmadi');
       await tx.trackArtist.deleteMany({ where: { trackId, role: 'featured' } });
-      if (ids.length) await tx.trackArtist.createMany({ data: ids.map((artistId, i) => ({ trackId: trackId!, artistId, role: 'featured' as const, position: i + 1 })) });
+      if (ids.length)
+        await tx.trackArtist.createMany({
+          data: ids.map((artistId, i) => ({
+            trackId: trackId!,
+            artistId,
+            role: 'featured' as const,
+            position: i + 1,
+          })),
+        });
     }
     if (item.moodIds !== undefined) {
       const ids = [...new Set(item.moodIds)];
-      if (ids.length && (await tx.mood.count({ where: { id: { in: ids }, isActive: true } })) !== ids.length) throw Errors.badRequest('MOOD_NOT_FOUND', 'Kayfiyat topilmadi');
+      if (
+        ids.length &&
+        (await tx.mood.count({ where: { id: { in: ids }, isActive: true } })) !== ids.length
+      )
+        throw Errors.badRequest('MOOD_NOT_FOUND', 'Kayfiyat topilmadi');
       await tx.trackMood.deleteMany({ where: { trackId } });
-      if (ids.length) await tx.trackMood.createMany({ data: ids.map((moodId) => ({ trackId: trackId!, moodId })) });
+      if (ids.length)
+        await tx.trackMood.createMany({
+          data: ids.map((moodId) => ({ trackId: trackId!, moodId })),
+        });
     }
     if (item.activities !== undefined) {
       // Muharrir teglari saqlanadi; artist faqat o'z (source=artist) teglarini almashtiradi.
       await tx.trackActivity.deleteMany({ where: { trackId, source: 'artist' } });
       const acts = [...new Set(item.activities)];
-      if (acts.length) await tx.trackActivity.createMany({ data: acts.map((activity) => ({ trackId: trackId!, activity, source: 'artist' })), skipDuplicates: true });
+      if (acts.length)
+        await tx.trackActivity.createMany({
+          data: acts.map((activity) => ({ trackId: trackId!, activity, source: 'artist' })),
+          skipDuplicates: true,
+        });
     }
     if (item.lyricsPlain !== undefined || item.lyricsLrc !== undefined) {
-      const lang = lyricsLang(item.language ?? (await tx.track.findUniqueOrThrow({ where: { id: trackId }, select: { language: true } })).language);
-      await this.writeLyrics(tx, user, trackId, { language: lang as LyricsUpdate['language'], plainText: item.lyricsPlain, syncedLrc: item.lyricsLrc }, 'draft');
+      const lang = lyricsLang(
+        item.language ??
+          (await tx.track.findUniqueOrThrow({ where: { id: trackId }, select: { language: true } }))
+            .language,
+      );
+      await this.writeLyrics(
+        tx,
+        user,
+        trackId,
+        {
+          language: lang as LyricsUpdate['language'],
+          plainText: item.lyricsPlain,
+          syncedLrc: item.lyricsLrc,
+        },
+        'draft',
+      );
     }
     return trackId;
   }
 
   private async recompute(tx: Prisma.TransactionClient, albumId: string) {
-    const rts = await tx.releaseTrack.findMany({ where: { albumId }, include: { track: { select: { durationMs: true, explicit: true } } } });
+    const rts = await tx.releaseTrack.findMany({
+      where: { albumId },
+      include: { track: { select: { durationMs: true, explicit: true } } },
+    });
     await tx.album.update({
       where: { id: albumId },
       data: {
@@ -490,13 +753,26 @@ export class StudioReleasesService {
     });
   }
 
-  async addTrack(user: AuthUser, albumId: string, item: StudioTrackInput, req: FastifyRequest): Promise<ReleaseDetail> {
+  async addTrack(
+    user: AuthUser,
+    albumId: string,
+    item: StudioTrackInput,
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     await this.prisma.$transaction(async (tx) => {
       await this.editableAlbum(user, albumId, tx);
-      const album = await tx.album.findUniqueOrThrow({ where: { id: albumId }, include: { artists: { where: { role: 'primary' } } } });
+      const album = await tx.album.findUniqueOrThrow({
+        where: { id: albumId },
+        include: { artists: { where: { role: 'primary' } } },
+      });
       const trackId = await this.writeTrack(tx, user, album, item);
-      const last = await tx.releaseTrack.aggregate({ where: { albumId, discNumber: 1 }, _max: { position: true } });
-      await tx.releaseTrack.create({ data: { albumId, trackId, discNumber: 1, position: (last._max.position ?? 0) + 1 } });
+      const last = await tx.releaseTrack.aggregate({
+        where: { albumId, discNumber: 1 },
+        _max: { position: true },
+      });
+      await tx.releaseTrack.create({
+        data: { albumId, trackId, discNumber: 1, position: (last._max.position ?? 0) + 1 },
+      });
       await this.recompute(tx, albumId);
     });
     await this.log(user, req, 'studio.release.track.add', albumId);
@@ -504,30 +780,60 @@ export class StudioReleasesService {
   }
 
   private async assertTrackInAlbum(tx: Prisma.TransactionClient, albumId: string, trackId: string) {
-    const rt = await tx.releaseTrack.findUnique({ where: { albumId_trackId: { albumId, trackId } } });
+    const rt = await tx.releaseTrack.findUnique({
+      where: { albumId_trackId: { albumId, trackId } },
+    });
     if (!rt) throw Errors.notFound('Trek topilmadi');
   }
 
-  async updateTrack(user: AuthUser, albumId: string, trackId: string, item: Partial<StudioTrackInput>, req: FastifyRequest): Promise<ReleaseDetail> {
+  async updateTrack(
+    user: AuthUser,
+    albumId: string,
+    trackId: string,
+    item: Partial<StudioTrackInput>,
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     await this.prisma.$transaction(async (tx) => {
       const album = await this.editableAlbum(user, albumId, tx);
       await this.assertTrackInAlbum(tx, albumId, trackId);
-      await this.writeTrack(tx, user, { ...album, artists: album.artists.map((a) => ({ artistId: a.artistId })) }, item, trackId);
+      await this.writeTrack(
+        tx,
+        user,
+        { ...album, artists: album.artists.map((a) => ({ artistId: a.artistId })) },
+        item,
+        trackId,
+      );
       await this.recompute(tx, albumId);
     });
     await this.log(user, req, 'studio.release.track.update', trackId, { albumId });
     return this.detail(user, albumId);
   }
 
-  async removeTrack(user: AuthUser, albumId: string, trackId: string, req: FastifyRequest): Promise<ReleaseDetail> {
+  async removeTrack(
+    user: AuthUser,
+    albumId: string,
+    trackId: string,
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     await this.prisma.$transaction(async (tx) => {
       await this.editableAlbum(user, albumId, tx);
       await this.assertTrackInAlbum(tx, albumId, trackId);
       await tx.releaseTrack.delete({ where: { albumId_trackId: { albumId, trackId } } });
       // Pozitsiyalarni qayta tartiblash
-      const rest = await tx.releaseTrack.findMany({ where: { albumId }, orderBy: [{ discNumber: 'asc' }, { position: 'asc' }] });
+      const rest = await tx.releaseTrack.findMany({
+        where: { albumId },
+        orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+      });
       await tx.releaseTrack.deleteMany({ where: { albumId } });
-      if (rest.length) await tx.releaseTrack.createMany({ data: rest.map((r, i) => ({ albumId, trackId: r.trackId, discNumber: r.discNumber, position: i + 1 })) });
+      if (rest.length)
+        await tx.releaseTrack.createMany({
+          data: rest.map((r, i) => ({
+            albumId,
+            trackId: r.trackId,
+            discNumber: r.discNumber,
+            position: i + 1,
+          })),
+        });
       await this.dropOrphans(tx, [trackId]);
       await this.recompute(tx, albumId);
     });
@@ -536,12 +842,24 @@ export class StudioReleasesService {
   }
 
   /** Treklar tartibi (release_tracks): ro'yxat relizdagi treklar bilan aynan mos bo'lishi kerak. */
-  async reorder(user: AuthUser, albumId: string, items: { trackId: string; discNumber: number }[], req: FastifyRequest): Promise<ReleaseDetail> {
+  async reorder(
+    user: AuthUser,
+    albumId: string,
+    items: { trackId: string; discNumber: number }[],
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     await this.prisma.$transaction(async (tx) => {
       await this.editableAlbum(user, albumId, tx);
-      const current = await tx.releaseTrack.findMany({ where: { albumId }, select: { trackId: true } });
+      const current = await tx.releaseTrack.findMany({
+        where: { albumId },
+        select: { trackId: true },
+      });
       const ids = items.map((i) => i.trackId);
-      if (new Set(ids).size !== ids.length || ids.length !== current.length || current.some((c) => !ids.includes(c.trackId))) {
+      if (
+        new Set(ids).size !== ids.length ||
+        ids.length !== current.length ||
+        current.some((c) => !ids.includes(c.trackId))
+      ) {
         throw Errors.badRequest('TRACK_ORDER_MISMATCH', 'Tartib relizdagi treklar bilan mos emas');
       }
       await tx.releaseTrack.deleteMany({ where: { albumId } });
@@ -560,16 +878,28 @@ export class StudioReleasesService {
 
   // ---------- Qo'shiq matni ----------
 
-  private async writeLyrics(tx: Prisma.TransactionClient, user: AuthUser, trackId: string, body: LyricsUpdate, status: ContentStatus) {
+  private async writeLyrics(
+    tx: Prisma.TransactionClient,
+    user: AuthUser,
+    trackId: string,
+    body: LyricsUpdate,
+    status: ContentStatus,
+  ) {
     let syncedLines: Prisma.InputJsonValue | typeof Prisma.DbNull | undefined;
     if (body.syncedLrc !== undefined) {
       if (body.syncedLrc) {
         const parsed = parseLrc(body.syncedLrc);
-        if (!parsed) throw Errors.badRequest('LRC_INVALID', 'LRC formati noto\'g\'ri: har qator [mm:ss.xx] bilan boshlanishi kerak');
+        if (!parsed)
+          throw Errors.badRequest(
+            'LRC_INVALID',
+            "LRC formati noto'g'ri: har qator [mm:ss.xx] bilan boshlanishi kerak",
+          );
         syncedLines = parsed as unknown as Prisma.InputJsonValue;
       } else syncedLines = Prisma.DbNull;
     }
-    const existing = await tx.lyrics.findFirst({ where: { trackId, deletedAt: null, language: { equals: body.language, mode: 'insensitive' } } });
+    const existing = await tx.lyrics.findFirst({
+      where: { trackId, deletedAt: null, language: { equals: body.language, mode: 'insensitive' } },
+    });
     const data = {
       ...(body.plainText !== undefined ? { plainText: body.plainText || null } : {}),
       ...(body.syncedLrc !== undefined ? { syncedLrc: body.syncedLrc || null, syncedLines } : {}),
@@ -577,28 +907,59 @@ export class StudioReleasesService {
       source: 'studio',
     };
     if (existing) return tx.lyrics.update({ where: { id: existing.id }, data });
-    return tx.lyrics.create({ data: { trackId, language: body.language, createdByUserId: user.id, ...data } });
+    return tx.lyrics.create({
+      data: { trackId, language: body.language, createdByUserId: user.id, ...data },
+    });
   }
 
   /**
    * Matn (oddiy + sinxron LRC) saqlash. Qoralama trekda — reliz bilan birga moderatsiyadan o'tadi;
    * e'lon qilingan trekda — matn alohida moderatsiyaga tushadi (target=lyrics).
    */
-  async saveLyrics(user: AuthUser, albumId: string, trackId: string, body: LyricsUpdate, req: FastifyRequest): Promise<ReleaseDetail> {
+  async saveLyrics(
+    user: AuthUser,
+    albumId: string,
+    trackId: string,
+    body: LyricsUpdate,
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     await this.policy.assertContent(user, 'album', albumId, 'edit');
     await this.prisma.$transaction(async (tx) => {
       await this.assertTrackInAlbum(tx, albumId, trackId);
-      const track = await tx.track.findUniqueOrThrow({ where: { id: trackId }, select: { status: true, ownerArtistId: true, ownerLabelId: true } });
-      if (track.status === 'in_review') throw Errors.conflict('TRACK_NOT_EDITABLE', 'Trek ko\'rib chiqilmoqda');
+      const track = await tx.track.findUniqueOrThrow({
+        where: { id: trackId },
+        select: { status: true, ownerArtistId: true, ownerLabelId: true },
+      });
+      if (track.status === 'in_review')
+        throw Errors.conflict('TRACK_NOT_EDITABLE', "Trek ko'rib chiqilmoqda");
       const live = LIVE.includes(track.status);
       const row = await this.writeLyrics(tx, user, trackId, body, live ? 'in_review' : 'draft');
       if (live) {
-        const open = await tx.moderationItem.findFirst({ where: { targetType: 'lyrics', targetId: row.id, status: { in: [...OPEN_ITEM] } } });
-        if (open) await tx.moderationItem.update({ where: { id: open.id }, data: { status: 'pending', revision: open.revision + 1, submittedById: user.id } });
-        else await tx.moderationItem.create({ data: { targetType: 'lyrics', targetId: row.id, submittedById: user.id, artistId: track.ownerArtistId, labelId: track.ownerLabelId, snapshot: { trackId, language: body.language } } });
+        const open = await tx.moderationItem.findFirst({
+          where: { targetType: 'lyrics', targetId: row.id, status: { in: [...OPEN_ITEM] } },
+        });
+        if (open)
+          await tx.moderationItem.update({
+            where: { id: open.id },
+            data: { status: 'pending', revision: open.revision + 1, submittedById: user.id },
+          });
+        else
+          await tx.moderationItem.create({
+            data: {
+              targetType: 'lyrics',
+              targetId: row.id,
+              submittedById: user.id,
+              artistId: track.ownerArtistId,
+              labelId: track.ownerLabelId,
+              snapshot: { trackId, language: body.language },
+            },
+          });
       }
     });
-    await this.log(user, req, 'studio.release.track.lyrics', trackId, { albumId, language: body.language });
+    await this.log(user, req, 'studio.release.track.lyrics', trackId, {
+      albumId,
+      language: body.language,
+    });
     return this.detail(user, albumId);
   }
 
@@ -608,14 +969,24 @@ export class StudioReleasesService {
    * Yangi bo'linish to'plami: ochiq oynalar `valid_to = now` bilan yopiladi va yangi qatorlar `valid_from = now`
    * bilan qo'shiladi (DB triggeri o'chirish/o'zgartirishni taqiqlaydi). Yig'indi = 10000 (sxemada tekshirilgan).
    */
-  async saveSplits(user: AuthUser, albumId: string, trackId: string, body: RightsSplitsUpdate, req: FastifyRequest): Promise<ReleaseDetail> {
+  async saveSplits(
+    user: AuthUser,
+    albumId: string,
+    trackId: string,
+    body: RightsSplitsUpdate,
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     await this.policy.assertContent(user, 'album', albumId, 'edit');
     const keys = body.splits.map((s) => s.artistId ?? s.labelId);
-    if (new Set(keys).size !== keys.length) throw Errors.badRequest('SPLIT_DUPLICATE_HOLDER', 'Bir huquq egasi ikki marta ko\'rsatilgan');
+    if (new Set(keys).size !== keys.length)
+      throw Errors.badRequest('SPLIT_DUPLICATE_HOLDER', "Bir huquq egasi ikki marta ko'rsatilgan");
     await this.prisma.$transaction(async (tx) => {
       await this.assertTrackInAlbum(tx, albumId, trackId);
       if (!(await this.policy.canControlRevenue(user, 'track', trackId))) {
-        throw Errors.forbidden('Daromad bo\'linishini faqat huquq egasi (leybl yoki san\'atkor profili egasi) o\'zgartira oladi', 'SPLIT_OWNER_REQUIRED');
+        throw Errors.forbidden(
+          "Daromad bo'linishini faqat huquq egasi (leybl yoki san'atkor profili egasi) o'zgartira oladi",
+          'SPLIT_OWNER_REQUIRED',
+        );
       }
       const artistIds = body.splits.filter((s) => s.artistId).map((s) => s.artistId!);
       const labelIds = body.splits.filter((s) => s.labelId).map((s) => s.labelId!);
@@ -623,7 +994,8 @@ export class StudioReleasesService {
         tx.artist.count({ where: { id: { in: artistIds }, deletedAt: null } }),
         tx.label.count({ where: { id: { in: labelIds }, deletedAt: null } }),
       ]);
-      if (ac !== artistIds.length || lc !== labelIds.length) throw Errors.badRequest('SPLIT_HOLDER_NOT_FOUND', 'Huquq egasi topilmadi');
+      if (ac !== artistIds.length || lc !== labelIds.length)
+        throw Errors.badRequest('SPLIT_HOLDER_NOT_FOUND', 'Huquq egasi topilmadi');
       const now = new Date();
       const open = await tx.trackRightsSplit.findMany({ where: { trackId, validTo: null } });
       for (const s of open) {
@@ -631,22 +1003,45 @@ export class StudioReleasesService {
         const closeAt = s.validFrom >= now ? new Date(s.validFrom.getTime() + 1) : now;
         await tx.trackRightsSplit.update({ where: { id: s.id }, data: { validTo: closeAt } });
       }
-      const from = open.reduce((max, s) => (s.validFrom >= max ? new Date(s.validFrom.getTime() + 1) : max), now);
+      const from = open.reduce(
+        (max, s) => (s.validFrom >= max ? new Date(s.validFrom.getTime() + 1) : max),
+        now,
+      );
       await tx.trackRightsSplit.createMany({
-        data: body.splits.map((s) => ({ trackId, holderType: s.holderType, artistId: s.artistId ?? null, labelId: s.labelId ?? null, shareBps: s.shareBps, validFrom: from })),
+        data: body.splits.map((s) => ({
+          trackId,
+          holderType: s.holderType,
+          artistId: s.artistId ?? null,
+          labelId: s.labelId ?? null,
+          shareBps: s.shareBps,
+          validFrom: from,
+        })),
       });
     });
-    await this.log(user, req, 'studio.release.track.splits', trackId, { albumId, splits: body.splits.map((s) => ({ holder: s.artistId ?? s.labelId, bps: s.shareBps })) });
+    await this.log(user, req, 'studio.release.track.splits', trackId, {
+      albumId,
+      splits: body.splits.map((s) => ({ holder: s.artistId ?? s.labelId, bps: s.shareBps })),
+    });
     return this.detail(user, albumId);
   }
 
   // ---------- Hududlar ----------
 
-  async setAvailability(user: AuthUser, albumId: string, body: AvailabilityUpdate | null, req: FastifyRequest): Promise<ReleaseDetail> {
+  async setAvailability(
+    user: AuthUser,
+    albumId: string,
+    body: AvailabilityUpdate | null,
+    req: FastifyRequest,
+  ): Promise<ReleaseDetail> {
     await this.policy.assertContent(user, 'album', albumId, 'edit');
     const album = await this.loadAlbum(albumId);
-    if (album.status === 'in_review') throw Errors.conflict('RELEASE_NOT_EDITABLE', 'Reliz ko\'rib chiqilmoqda');
-    if (body?.startsAt && body.endsAt && new Date(body.endsAt) <= new Date(body.startsAt)) throw Errors.badRequest('AVAILABILITY_WINDOW_INVALID', 'Tugash vaqti boshlanishdan keyin bo\'lishi kerak');
+    if (album.status === 'in_review')
+      throw Errors.conflict('RELEASE_NOT_EDITABLE', "Reliz ko'rib chiqilmoqda");
+    if (body?.startsAt && body.endsAt && new Date(body.endsAt) <= new Date(body.startsAt))
+      throw Errors.badRequest(
+        'AVAILABILITY_WINDOW_INVALID',
+        "Tugash vaqti boshlanishdan keyin bo'lishi kerak",
+      );
     await this.prisma.$transaction(async (tx) => {
       await tx.releaseAvailability.deleteMany({ where: { albumId } });
       if (body) {
@@ -662,8 +1057,15 @@ export class StudioReleasesService {
       }
     });
     // Hududlar e'lon qilingan relizda darhol amal qiladi: albom/trek sahifalari, ro'yxatlar va qidiruv yangilanadi.
-    if (LIVE.includes(album.status)) await this.catalog.changed({ albums: [albumId] }, { visibility: true });
-    await this.log(user, req, 'studio.release.availability', albumId, body ? { mode: body.mode, count: body.territories.length } : { worldwide: true });
+    if (LIVE.includes(album.status))
+      await this.catalog.changed({ albums: [albumId] }, { visibility: true });
+    await this.log(
+      user,
+      req,
+      'studio.release.availability',
+      albumId,
+      body ? { mode: body.mode, count: body.territories.length } : { worldwide: true },
+    );
     return this.detail(user, albumId);
   }
 
@@ -688,28 +1090,57 @@ export class StudioReleasesService {
   async submit(user: AuthUser, albumId: string, req: FastifyRequest): Promise<ReleaseSubmitResult> {
     const album = await this.editableAlbum(user, albumId);
     const missing = this.missingFields(album);
-    if (missing.length) throw Errors.badRequest('RELEASE_INCOMPLETE', 'Reliz to\'liq emas', { missing });
-    if (album.releaseAt && album.releaseAt.getTime() < Date.now() - 60_000 && album.status === 'draft') {
+    if (missing.length)
+      throw Errors.badRequest('RELEASE_INCOMPLETE', "Reliz to'liq emas", { missing });
+    if (
+      album.releaseAt &&
+      album.releaseAt.getTime() < Date.now() - 60_000 &&
+      album.status === 'draft'
+    ) {
       // Rejalashtirilgan vaqt o'tib ketgan — darhol chiqariladi (releaseAt bekor).
-      await this.prisma.album.update({ where: { id: albumId }, data: { releaseAt: null, earlyAccessAt: null } });
+      await this.prisma.album.update({
+        where: { id: albumId },
+        data: { releaseAt: null, earlyAccessAt: null },
+      });
     }
     const res = await this.releases.submitRelease(user, albumId);
     const trackIds = album.releaseTracks.map((rt) => rt.trackId);
     let jobId: string | null = null;
     jobId = await this.queue.media(
-      { type: 'transcode-release', albumId, trackIds, moderationItemId: res.moderationItemId, requestedByUserId: user.id },
+      {
+        type: 'transcode-release',
+        albumId,
+        trackIds,
+        moderationItemId: res.moderationItemId,
+        requestedByUserId: user.id,
+      },
       `transcode-release-${albumId}-${Date.now()}`,
     );
-    await this.log(user, req, 'studio.release.submit', albumId, { moderationItemId: res.moderationItemId, isrcConflicts: res.isrcConflicts.length });
-    return { release: await this.detail(user, albumId), moderationItemId: res.moderationItemId, isrcConflicts: res.isrcConflicts, jobId };
+    await this.log(user, req, 'studio.release.submit', albumId, {
+      moderationItemId: res.moderationItemId,
+      isrcConflicts: res.isrcConflicts.length,
+    });
+    return {
+      release: await this.detail(user, albumId),
+      moderationItemId: res.moderationItemId,
+      isrcConflicts: res.isrcConflicts,
+      jobId,
+    };
   }
 
   async remove(user: AuthUser, albumId: string, req: FastifyRequest): Promise<void> {
     await this.policy.assertContent(user, 'album', albumId, 'delete');
     await this.prisma.$transaction(async (tx) => {
-      const album = await tx.album.findFirst({ where: { id: albumId, deletedAt: null }, include: { releaseTracks: true } });
+      const album = await tx.album.findFirst({
+        where: { id: albumId, deletedAt: null },
+        include: { releaseTracks: true },
+      });
       if (!album) throw Errors.notFound('Reliz topilmadi');
-      if (album.status !== 'draft') throw Errors.conflict('RELEASE_NOT_EDITABLE', 'Faqat qoralamani o\'chirish mumkin. E\'lon qilinganini olib tashlash uchun so\'rov yuboring');
+      if (album.status !== 'draft')
+        throw Errors.conflict(
+          'RELEASE_NOT_EDITABLE',
+          "Faqat qoralamani o'chirish mumkin. E'lon qilinganini olib tashlash uchun so'rov yuboring",
+        );
       const trackIds = album.releaseTracks.map((r) => r.trackId);
       await tx.releaseTrack.deleteMany({ where: { albumId } });
       await tx.album.update({ where: { id: albumId }, data: { deletedAt: new Date() } });

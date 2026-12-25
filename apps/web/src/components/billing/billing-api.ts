@@ -69,24 +69,87 @@ export function createHttpBillingApi(baseUrl: string): BillingApi {
   return {
     plans: () => req('/billing/plans', { schema: billingPlansResponseSchema }),
     me: () => req('/billing/me', { schema: billingMeSchema }),
-    checkout: (input, key) => req('/billing/checkout', { method: 'POST', body: { ...input, returnTo: 'web' }, headers: { 'Idempotency-Key': key }, schema: checkoutResponseSchema }),
-    validatePromo: (code, planPriceId) => req('/billing/promo/validate', { method: 'POST', body: { code, planPriceId }, schema: promoValidateResponseSchema }),
+    checkout: (input, key) =>
+      req('/billing/checkout', {
+        method: 'POST',
+        body: { ...input, returnTo: 'web' },
+        headers: { 'Idempotency-Key': key },
+        schema: checkoutResponseSchema,
+      }),
+    validatePromo: (code, planPriceId) =>
+      req('/billing/promo/validate', {
+        method: 'POST',
+        body: { code, planPriceId },
+        schema: promoValidateResponseSchema,
+      }),
     payment: (pid) => req(`/billing/payments/${id(pid)}`, { schema: paymentViewSchema }),
-    payments: (cursor) => req(`/billing/payments?limit=20${cursor ? `&cursor=${id(cursor)}` : ''}`, { schema: paymentListSchema }),
-    cancel: () => req('/billing/subscription/cancel', { method: 'POST', body: {}, schema: subscriptionViewSchema }),
-    resume: () => req('/billing/subscription/resume', { method: 'POST', body: {}, schema: subscriptionViewSchema }),
-    change: (planPriceId, provider) => req('/billing/subscription/change', { method: 'POST', body: { planPriceId, provider, returnTo: 'web' }, schema: changePlanResponseSchema }),
-    cancelPendingChange: () => req('/billing/subscription/pending-change', { method: 'DELETE', schema: subscriptionViewSchema }),
-    renew: (provider) => req('/billing/subscription/renew', { method: 'POST', body: { provider, returnTo: 'web' }, schema: checkoutResponseSchema }),
-    invite: (phone) => req('/billing/subscription/members', { method: 'POST', body: phone ? { phone } : {}, schema: inviteMemberResponseSchema }),
-    removeMember: (mid) => req(`/billing/subscription/members/${id(mid)}`, { method: 'DELETE', schema: subscriptionViewSchema }),
+    payments: (cursor) =>
+      req(`/billing/payments?limit=20${cursor ? `&cursor=${id(cursor)}` : ''}`, {
+        schema: paymentListSchema,
+      }),
+    cancel: () =>
+      req('/billing/subscription/cancel', {
+        method: 'POST',
+        body: {},
+        schema: subscriptionViewSchema,
+      }),
+    resume: () =>
+      req('/billing/subscription/resume', {
+        method: 'POST',
+        body: {},
+        schema: subscriptionViewSchema,
+      }),
+    change: (planPriceId, provider) =>
+      req('/billing/subscription/change', {
+        method: 'POST',
+        body: { planPriceId, provider, returnTo: 'web' },
+        schema: changePlanResponseSchema,
+      }),
+    cancelPendingChange: () =>
+      req('/billing/subscription/pending-change', {
+        method: 'DELETE',
+        schema: subscriptionViewSchema,
+      }),
+    renew: (provider) =>
+      req('/billing/subscription/renew', {
+        method: 'POST',
+        body: { provider, returnTo: 'web' },
+        schema: checkoutResponseSchema,
+      }),
+    invite: (phone) =>
+      req('/billing/subscription/members', {
+        method: 'POST',
+        body: phone ? { phone } : {},
+        schema: inviteMemberResponseSchema,
+      }),
+    removeMember: (mid) =>
+      req(`/billing/subscription/members/${id(mid)}`, {
+        method: 'DELETE',
+        schema: subscriptionViewSchema,
+      }),
     leave: () => req('/billing/subscription/leave', { method: 'POST', body: {} }),
     previewInvite: (token) => req(`/billing/invites/${id(token)}`, { schema: invitePreviewSchema }),
-    acceptInvite: (token) => req('/billing/invites/accept', { method: 'POST', body: { token }, schema: subscriptionViewSchema }),
-    setDefaultCard: (cid) => req(`/billing/payment-methods/${id(cid)}/default`, { method: 'POST', body: {}, schema: z.array(paymentMethodViewSchema) }),
+    acceptInvite: (token) =>
+      req('/billing/invites/accept', {
+        method: 'POST',
+        body: { token },
+        schema: subscriptionViewSchema,
+      }),
+    setDefaultCard: (cid) =>
+      req(`/billing/payment-methods/${id(cid)}/default`, {
+        method: 'POST',
+        body: {},
+        schema: z.array(paymentMethodViewSchema),
+      }),
     removeCard: (cid) => req(`/billing/payment-methods/${id(cid)}`, { method: 'DELETE' }),
-    startCardBind: (makeDefault) => req('/billing/payment-methods/octo/bind', { method: 'POST', body: { makeDefault, returnTo: 'web' }, schema: cardBindStartResponseSchema }),
-    cardBindStatus: (bindId) => req(`/billing/payment-methods/octo/bind/${id(bindId)}`, { schema: cardBindStatusSchema }),
+    startCardBind: (makeDefault) =>
+      req('/billing/payment-methods/octo/bind', {
+        method: 'POST',
+        body: { makeDefault, returnTo: 'web' },
+        schema: cardBindStartResponseSchema,
+      }),
+    cardBindStatus: (bindId) =>
+      req(`/billing/payment-methods/octo/bind/${id(bindId)}`, { schema: cardBindStatusSchema }),
   };
 }
 
@@ -98,7 +161,9 @@ export function billingApi(): BillingApi {
   const config = getRuntimeConfig();
   if (process.env.ZORNAVO_MOCKS_COMPILED === 'true' && config.useMocks) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = (require('./billing-mock') as typeof import('./billing-mock')).createMockBillingApi();
+    instance = (
+      require('./billing-mock') as typeof import('./billing-mock')
+    ).createMockBillingApi();
   } else {
     instance = createHttpBillingApi(config.apiUrl);
   }
@@ -109,7 +174,10 @@ export function billingApi(): BillingApi {
 export function isSafeRedirect(url: string): boolean {
   try {
     const u = new URL(url);
-    return u.protocol === 'https:' || (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'));
+    return (
+      u.protocol === 'https:' ||
+      (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'))
+    );
   } catch {
     return false;
   }

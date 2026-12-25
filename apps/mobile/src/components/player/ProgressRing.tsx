@@ -10,18 +10,50 @@ export function ringRotations(progress: number): { right: number; left: number }
   return { right: 45 + Math.min(p, 0.5) * 360 - 180, left: 45 + Math.max(0, p - 0.5) * 360 };
 }
 
-export function ProgressRing({ size, stroke, progress, color, track }: { size: number; stroke: number; progress: number; color: string; track: string }) {
+export function ProgressRing({
+  size,
+  stroke,
+  progress,
+  color,
+  track,
+}: {
+  size: number;
+  stroke: number;
+  progress: number;
+  color: string;
+  track: string;
+}) {
   const { right, left } = ringRotations(progress);
   const half = size / 2;
-  const arc = { width: size, height: size, borderRadius: half, borderWidth: stroke, borderColor: 'transparent', borderTopColor: color, borderRightColor: color };
+  const arc = {
+    width: size,
+    height: size,
+    borderRadius: half,
+    borderWidth: stroke,
+    borderColor: 'transparent',
+    borderTopColor: color,
+    borderRightColor: color,
+  };
   return (
     <View style={{ width: size, height: size }} pointerEvents="none">
-      <View style={[StyleSheet.absoluteFill, { borderRadius: half, borderWidth: stroke, borderColor: track }]} />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { borderRadius: half, borderWidth: stroke, borderColor: track },
+        ]}
+      />
       <View style={[styles.clip, { left: half, width: half, height: size }]}>
-        <View style={[arc, { position: 'absolute', left: -half, transform: [{ rotate: `${right}deg` }] }]} />
+        <View
+          style={[
+            arc,
+            { position: 'absolute', left: -half, transform: [{ rotate: `${right}deg` }] },
+          ]}
+        />
       </View>
       <View style={[styles.clip, { left: 0, width: half, height: size }]}>
-        <View style={[arc, { position: 'absolute', left: 0, transform: [{ rotate: `${left}deg` }] }]} />
+        <View
+          style={[arc, { position: 'absolute', left: 0, transform: [{ rotate: `${left}deg` }] }]}
+        />
       </View>
     </View>
   );

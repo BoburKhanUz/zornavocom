@@ -21,7 +21,11 @@ export const PRIVATE_PATHS = [
  * manzillari bilan hreflang to'plami ko'rinishida beradi (`lib/hreflang.ts`).
  * Katalog sahifalari (albom/artist/trek) ichki havolalar orqali topiladi.
  */
-export const SITEMAP_PATHS: Array<{ path: string; priority: number; changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly' }> = [
+export const SITEMAP_PATHS: Array<{
+  path: string;
+  priority: number;
+  changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+}> = [
   { path: '/', priority: 1, changeFrequency: 'daily' },
   { path: '/charts', priority: 0.8, changeFrequency: 'daily' },
   { path: '/genres', priority: 0.7, changeFrequency: 'weekly' },

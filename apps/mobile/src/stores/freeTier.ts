@@ -29,4 +29,5 @@ export const useFreeTier = create<FreeTierState>()((set) => ({
   closeUpsell: () => set({ upsell: null }),
 }));
 
-export const openPremiumUpsell = (req: UpsellRequest | PremiumUpsellReason) => useFreeTier.getState().openUpsell(req);
+export const openPremiumUpsell = (req: UpsellRequest | PremiumUpsellReason) =>
+  useFreeTier.getState().openUpsell(req);

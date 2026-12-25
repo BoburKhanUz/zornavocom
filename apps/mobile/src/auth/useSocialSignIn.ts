@@ -7,7 +7,13 @@ import { Platform } from 'react-native';
 import type { AppleLogin, TelegramLogin } from '@zornavo/shared';
 import { api, type LoginResponse } from '@/api';
 import { env } from '@/lib/env';
-import { googleSignInConfig, parseTelegramResult, randomNonce, TELEGRAM_RETURN_URL, telegramAuthUrl } from './social';
+import {
+  googleSignInConfig,
+  parseTelegramResult,
+  randomNonce,
+  TELEGRAM_RETURN_URL,
+  telegramAuthUrl,
+} from './social';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -50,7 +56,9 @@ export function useSocialSignIn<T = LoginResponse>(handlers?: SocialHandlers<T>)
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
-    void AppleAuthentication.isAvailableAsync().then(setAppleAvailable, () => setAppleAvailable(false));
+    void AppleAuthentication.isAvailableAsync().then(setAppleAvailable, () =>
+      setAppleAvailable(false),
+    );
   }, []);
 
   useEffect(() => {
@@ -81,15 +89,25 @@ export function useSocialSignIn<T = LoginResponse>(handlers?: SocialHandlers<T>)
     const hashed = await digestStringAsync(CryptoDigestAlgorithm.SHA256, nonce);
     try {
       const cred = await AppleAuthentication.signInAsync({
-        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
         nonce: hashed,
       });
       if (!cred.identityToken) throw new Error('APPLE_NO_TOKEN');
       const fullName =
         cred.fullName?.givenName || cred.fullName?.familyName
-          ? { givenName: cred.fullName.givenName ?? undefined, familyName: cred.fullName.familyName ?? undefined }
+          ? {
+              givenName: cred.fullName.givenName ?? undefined,
+              familyName: cred.fullName.familyName ?? undefined,
+            }
           : undefined;
-      return await h.apple({ identityToken: cred.identityToken, nonce, ...(fullName ? { fullName } : {}) });
+      return await h.apple({
+        identityToken: cred.identityToken,
+        nonce,
+        ...(fullName ? { fullName } : {}),
+      });
     } catch (e) {
       if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw new SocialCancelled();
       throw e;
@@ -97,7 +115,10 @@ export function useSocialSignIn<T = LoginResponse>(handlers?: SocialHandlers<T>)
   }, [h]);
 
   const telegram = useCallback(async (): Promise<T> => {
-    const res = await WebBrowser.openAuthSessionAsync(telegramAuthUrl(env.telegramBotId), TELEGRAM_RETURN_URL);
+    const res = await WebBrowser.openAuthSessionAsync(
+      telegramAuthUrl(env.telegramBotId),
+      TELEGRAM_RETURN_URL,
+    );
     if (res.type !== 'success') throw new SocialCancelled();
     const payload = parseTelegramResult(res.url);
     if (!payload) throw new Error('TELEGRAM_BAD_RESULT');

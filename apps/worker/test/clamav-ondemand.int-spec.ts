@@ -21,13 +21,21 @@ const clamd = process.env.CLAMD_PATH ?? '/usr/sbin/clamd';
 const freshclam = process.env.FRESHCLAM_PATH ?? '/usr/bin/freshclam';
 const enabled = Boolean(dbDir) && existsSync(clamd) && existsSync(freshclam);
 const d = enabled ? describe : describe.skip;
-if (!enabled) console.warn('clamav-ondemand.int-spec: CLAMAV_IT_DB_DIR/clamd/freshclam yo\'q — o\'tkazib yuborildi');
+if (!enabled)
+  console.warn(
+    "clamav-ondemand.int-spec: CLAMAV_IT_DB_DIR/clamd/freshclam yo'q — o'tkazib yuborildi",
+  );
 
-const log = { info: () => undefined, warn: () => undefined, error: (o: object, m: string) => console.error(m, o) };
+const log = {
+  info: () => undefined,
+  warn: () => undefined,
+  error: (o: object, m: string) => console.error(m, o),
+};
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** EICAR test qatori — repoda butun holda saqlanmaydi (gitleaks/AV), bo'laklardan yig'iladi. */
-const eicar = () => ['X5O!P%@AP[4\\PZX54(P^)7CC)7}', '$EICAR-STANDARD-', 'ANTIVIRUS-TEST-', 'FILE!$H+H*'].join('');
+const eicar = () =>
+  ['X5O!P%@AP[4\\PZX54(P^)7CC)7}', '$EICAR-STANDARD-', 'ANTIVIRUS-TEST-', 'FILE!$H+H*'].join('');
 
 async function clamdPids(): Promise<number[]> {
   const out: number[] = [];
@@ -43,7 +51,8 @@ const cgroupMb = async () => {
   const v = await readFile('/sys/fs/cgroup/memory.current', 'utf8').catch(() => '');
   return v ? Math.round(Number(v) / 1048576) : null;
 };
-const rssMb = async (pid: number) => Number(/VmRSS:\s+(\d+)/.exec(await readFile(`/proc/${pid}/status`, 'utf8'))?.[1] ?? 0) / 1024;
+const rssMb = async (pid: number) =>
+  Number(/VmRSS:\s+(\d+)/.exec(await readFile(`/proc/${pid}/status`, 'utf8'))?.[1] ?? 0) / 1024;
 
 d('ClamAV ondemand (haqiqiy clamd)', () => {
   let work: string;
@@ -54,13 +63,21 @@ d('ClamAV ondemand (haqiqiy clamd)', () => {
     await rm(work, { recursive: true, force: true });
   });
 
-  it('freshclam → lazy clamd → EICAR topiladi, toza fayl o\'tadi → bo\'sh turgach to\'xtaydi', async () => {
-    const updater = new ClamavUpdater({ freshclamPath: freshclam, dbDir: dbDir!, runDir: join(work, 'run'), updateIntervalMs: 6 * 3600_000, log });
+  it("freshclam → lazy clamd → EICAR topiladi, toza fayl o'tadi → bo'sh turgach to'xtaydi", async () => {
+    const updater = new ClamavUpdater({
+      freshclamPath: freshclam,
+      dbDir: dbDir!,
+      runDir: join(work, 'run'),
+      updateIntervalMs: 6 * 3600_000,
+      log,
+    });
     const t0 = Date.now();
     await updater.ensureDatabase();
     const info = await updater.info();
     expect(info?.version).toBeGreaterThan(0);
-    console.warn(`[clamav-it] baza: daily=${info!.version}, ensureDatabase ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    console.warn(
+      `[clamav-it] baza: daily=${info!.version}, ensureDatabase ${((Date.now() - t0) / 1000).toFixed(1)} s`,
+    );
 
     let readySec = 0;
     const sup = new ClamdSupervisor({
@@ -94,7 +111,9 @@ d('ClamAV ondemand (haqiqiy clamd)', () => {
     expect(await scan(good)).toEqual({ clean: true });
     const warmMs = Date.now() - t1;
     expect(await sup.loadedVersion()).toBe(info!.version);
-    console.warn(`[clamav-it] cold start ${readySec.toFixed(1)} s, clamd RSS ${rss.toFixed(0)} MB, issiq skan ${warmMs} ms`);
+    console.warn(
+      `[clamav-it] cold start ${readySec.toFixed(1)} s, clamd RSS ${rss.toFixed(0)} MB, issiq skan ${warmMs} ms`,
+    );
 
     // Yangi imzolar (freshclam) — bo'sh clamd to'xtatiladi, keyingi skan yangi bazani yuklaydi.
     expect(await sup.refreshDatabase()).toBe('restarting');
@@ -105,6 +124,8 @@ d('ClamAV ondemand (haqiqiy clamd)', () => {
     await sleep(6000);
     expect(sup.state).toBe('stopped');
     expect(await clamdPids()).toEqual([]);
-    console.warn(`[clamav-it] bo'sh turgach clamd to'xtadi; konteyner xotirasi ${cgPeak ?? '?'} MB → ${(await cgroupMb()) ?? '?'} MB`);
+    console.warn(
+      `[clamav-it] bo'sh turgach clamd to'xtadi; konteyner xotirasi ${cgPeak ?? '?'} MB → ${(await cgroupMb()) ?? '?'} MB`,
+    );
   });
 });
