@@ -3,24 +3,26 @@ import { Info } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { formatLegalDate, LEGAL_LINKS, LEGAL_TITLE_KEYS, LOCALE_NAME_KEYS } from '@/lib/legal';
+import { localeAlternates } from '@/lib/hreflang-server';
 import { loadLegalDocument } from '@/lib/legal-server';
 import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
 import { LegalMarkdown } from './legal-markdown';
 import { PrintButton } from './print-button';
 
-/** SEO: sarlavha, tavsif, kanonik manzil (til cookie'da — bitta URL), OpenGraph. */
+/** SEO: sarlavha, tavsif, kanonik manzil va hreflang (`?lang=` manzillari), OpenGraph. */
 export async function legalMetadata(slug: LegalSlug): Promise<Metadata> {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations('legal');
   const doc = await loadLegalDocument(slug, locale);
   const title = doc?.title ?? t(LEGAL_TITLE_KEYS[slug]);
   const description = doc?.seoDescription ?? undefined;
+  const alternates = await localeAlternates(`/${slug}`);
   return {
     title,
     description,
-    alternates: { canonical: `/${slug}` },
-    openGraph: { title, description, type: 'article', url: `/${slug}` },
+    alternates,
+    openGraph: { title, description, type: 'article', url: alternates.canonical },
     robots: { index: true, follow: true },
   };
 }

@@ -1,3 +1,4 @@
+import { AlternateLinks } from '@/components/seo/alternate-links';
 import { HomeView } from '@/components/views/home-view';
 
 function tashkentGreeting(): 'morning' | 'afternoon' | 'evening' | 'night' {
@@ -15,5 +16,10 @@ function tashkentGreeting(): 'morning' | 'afternoon' | 'evening' | 'night' {
 }
 
 export default function HomePage() {
-  return <HomeView greeting={tashkentGreeting()} />;
+  return (
+    <>
+      <AlternateLinks path="/" />
+      <HomeView greeting={tashkentGreeting()} />
+    </>
+  );
 }
