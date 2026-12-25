@@ -204,7 +204,7 @@ export class PresaleRefundService {
           data: { status: 'succeeded', refundedMinor: 0n },
         });
       }
-      const cycle = await this.ledger.recordRefundReversal(tx, p.id);
+      const cycle = await this.ledger.recordRefundReversal(tx, p);
       return { outcome: 'restored' as const, p, cycle };
     });
     const { outcome, p } = result;

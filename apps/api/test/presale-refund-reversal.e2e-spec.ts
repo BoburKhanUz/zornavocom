@@ -209,6 +209,7 @@ describe('Erta tinglash — qaytarishni bekor qilish (REFUND_REVERSED, admin tik
     expect(await hasAccess(buyer.id)).toBe(false);
     expect(await net(purchase.id)).toBe(0);
 
+    const revAt = Date.now();
     const rev = await notify('REFUND_REVERSED', buyer, 'T-REV-1', t0 + 60_000, 'assn-rev-1');
     expect(rev.statusCode).toBe(200);
     expect(rev.json()).toEqual({ ok: true, status: 'processed' });
@@ -240,9 +241,15 @@ describe('Erta tinglash — qaytarishni bekor qilish (REFUND_REVERSED, admin tik
       ['refund_store_fee_reversal', -300_000, 0],
     ]);
     expect(await net(purchase.id)).toBe(NET);
-    // Payout hold: qayta kredit darhol chiqarilmaydi.
-    for (const l of rows.filter((x) => x.type.endsWith('_reversal')))
-      expect(l.availableAt.getTime()).toBeGreaterThan(Date.now() + DAY);
+    // Payout hold: Apple tiklangan pulni keyingi to'lovida qo'shadi — qayta kredit
+    // `max(sotuvning availableAt, hozir + presale_payout_hold_days_apple)` gacha ushlanadi.
+    const sale = rows.find((x) => x.type === 'sale')!;
+    expect(sale.availableAt.getTime()).toBe(p.paidAt!.getTime() + 76 * DAY);
+    for (const l of rows.filter((x) => x.type.endsWith('_reversal'))) {
+      expect(l.availableAt.getTime()).toBeGreaterThanOrEqual(revAt + 76 * DAY);
+      expect(l.availableAt.getTime()).toBeLessThanOrEqual(Date.now() + 76 * DAY);
+      expect(l.availableAt.getTime()).toBeGreaterThanOrEqual(sale.availableAt.getTime());
+    }
     expect(
       await prisma.notification.count({
         where: { userId: buyer.id, titleKey: 'notifications.presale.restored' },
@@ -466,6 +473,7 @@ describe('Erta tinglash — qaytarishni bekor qilish (REFUND_REVERSED, admin tik
       payload: {},
     });
     expect(self.statusCode).toBe(403);
+    const approvedAt = Date.now();
     const ok = await http({
       method: 'POST',
       url: `/admin/approval-requests/${approval.id}/approve`,
@@ -474,6 +482,16 @@ describe('Erta tinglash — qaytarishni bekor qilish (REFUND_REVERSED, admin tik
     });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().status).toBe('executed');
+    // Google Play hold'i: sotuv `paidAt + 46 kun`, tiklangan pul — `max(sotuv, hozir + 46 kun)`.
+    const gRows = await ledger(purchase.id);
+    const gSale = gRows.find((x) => x.type === 'sale')!;
+    expect(gSale.availableAt.getTime()).toBe(purchase.paidAt!.getTime() + 46 * DAY);
+    const gRev = gRows.filter((x) => x.type.endsWith('_reversal'));
+    expect(gRev.length).toBeGreaterThan(0);
+    for (const l of gRev) {
+      expect(l.availableAt.getTime()).toBeGreaterThanOrEqual(approvedAt + 46 * DAY);
+      expect(l.availableAt.getTime()).toBeLessThanOrEqual(Date.now() + 46 * DAY);
+    }
     expect(
       await prisma.presalePurchase.findUniqueOrThrow({ where: { id: purchase.id } }),
     ).toMatchObject({ status: 'paid', refundState: 'none' });

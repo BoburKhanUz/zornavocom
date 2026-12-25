@@ -38,10 +38,25 @@ export const PRESALE_SETTINGS = {
   /** Sotuv oynasi (startsAt → premiereAt): minimal va maksimal kunlar. */
   presale_window_min_days: { schema: z.number().int().min(0).max(60), default: 1, public: true },
   presale_window_max_days: { schema: z.number().int().min(1).max(90), default: 30, public: true },
-  /** Chargeback/qaytarish oynasi: sotuvdan keyin shuncha kun artist balansida "hold". */
+  /** Mahalliy provayderlar (Click/Payme/Uzum/Octo) hold'i: chargeback/qaytarish oynasi — sotuvdan keyin shuncha kun artist balansida "hold". */
   presale_payout_hold_days: {
     schema: z.number().int().min(0).max(120),
     default: 14,
+    public: false,
+  },
+  /**
+   * Do'kon kanallari hold'i (kun): artistga pul platforma do'kondan pulni haqiqatan olgandan keyin chiqadi.
+   * Apple — Apple fiskal oyi tugagach ~45 kun ichida to'laydi (eng yomon holat sotuvdan ~76 kun);
+   * Google Play — sotuv oyidan keyingi oyning ~15-sanasida (eng yomon holat ~46 kun). Pul bilan bog'liq — to'rt ko'z.
+   */
+  presale_payout_hold_days_apple: {
+    schema: z.number().int().min(0).max(180),
+    default: 76,
+    public: false,
+  },
+  presale_payout_hold_days_google: {
+    schema: z.number().int().min(0).max(180),
+    default: 46,
     public: false,
   },
   /** Preview uzunligi (soniya) — worker shu uzunlikda alohida shifrlangan HLS tayyorlaydi. */

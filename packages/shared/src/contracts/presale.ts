@@ -198,11 +198,15 @@ export const presaleSalesDashboardSchema = z.object({
   conversion: z.number().min(0).nullable(),
   reminderSubscribers: z.number().int().nonnegative(),
   payout: z.object({
-    /** Hold muddati (`presale_payout_hold_days`) tugamagan sof summa. */
+    /** Hold muddati (kanal bo'yicha: mahalliy / App Store / Google Play) tugamagan sof summa. */
     heldUzs: z.number().int(),
     availableUzs: z.number().int(),
     paidUzs: uzs,
+    /** Mahalliy provayderlar hold'i (`presale_payout_hold_days`). */
     holdDays: z.number().int().nonnegative(),
+    /** Do'kon sotuvlari do'kon platformaga to'lagach ochiladi: `presale_payout_hold_days_apple` / `_google`. */
+    holdDaysApple: z.number().int().nonnegative(),
+    holdDaysGoogle: z.number().int().nonnegative(),
     nextReleaseAt: isoDate.nullable(),
   }),
   byProvider: z.array(

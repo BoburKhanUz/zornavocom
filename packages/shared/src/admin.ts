@@ -134,6 +134,8 @@ export const FOUR_EYES_SETTING_KEYS = [
   'subscription_grace_days',
   'admin_ip_allowlist_enabled',
   'presale_commission_percent',
+  'presale_payout_hold_days_apple',
+  'presale_payout_hold_days_google',
 ] as const;
 export const isFourEyesSettingKey = (key: string): boolean =>
   (FOUR_EYES_SETTING_KEYS as readonly string[]).includes(key);

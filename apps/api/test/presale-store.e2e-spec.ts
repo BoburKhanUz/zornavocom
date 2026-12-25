@@ -175,6 +175,8 @@ describe("Erta tinglash — do'kon kanallari", () => {
       ['commission', -150_000],
       ['store_fee', -300_000],
     ]);
+    // Apple platformaga kech to'laydi: artistga pul `paidAt + presale_payout_hold_days_apple` (76 kun) dan keyin.
+    for (const l of ledger) expect(l.availableAt.getTime()).toBe(pay.paidAt!.getTime() + 76 * DAY);
 
     // Ilova qayta yuborsa — o'sha xarid, dublikat yo'q.
     const replay = await http({
@@ -212,6 +214,8 @@ describe("Erta tinglash — do'kon kanallari", () => {
       where: { purchaseId: purchase.id, type: 'sale' },
     });
     expect(Number(sale.amountMinor)).toBe(0);
+    // Google Play hold'i: `paidAt + presale_payout_hold_days_google` (46 kun).
+    expect(sale.availableAt.getTime()).toBe(purchase.paidAt!.getTime() + 46 * DAY);
     const bad = await http({
       method: 'POST',
       url: `/presales/${presaleId}/store/google`,

@@ -404,7 +404,11 @@ describe('Erta tinglash (presale)', () => {
       ['sale', 2_000_000],
       ['commission', -300_000],
     ]);
-    expect(ledger[0].availableAt.getTime()).toBeGreaterThan(Date.now() + 13 * DAY);
+    // Mahalliy provayder: `paidAt + presale_payout_hold_days` (14 kun), do'kon komissiyasi yo'q.
+    const paidAt = (
+      await prisma.presalePurchase.findFirstOrThrow({ where: { presaleId, status: 'paid' } })
+    ).paidAt!;
+    for (const l of ledger) expect(l.availableAt.getTime()).toBe(paidAt.getTime() + 14 * DAY);
 
     const dup = await http({
       method: 'POST',

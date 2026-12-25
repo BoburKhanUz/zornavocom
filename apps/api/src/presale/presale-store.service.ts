@@ -9,6 +9,7 @@ import { isUniqueViolation } from '../billing/subscription-lifecycle.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PresaleCheckoutService, type CheckoutCtx } from './presale-checkout.service';
 import { PresalePaymentsHandler } from './presale-payments.handler';
+import { presaleHoldChannelOf } from './presale-ledger.service';
 import { PresaleService } from './presale.service';
 import { PresaleConfig } from './presale.config';
 import { AppleAppStoreClient, AppleVerificationError } from './store/apple-app-store.client';
@@ -265,7 +266,7 @@ export class PresaleStoreService {
         });
         const r = await this.handler.fulfil(tx, purchase.id, {
           paidAt: now,
-          viaStore: true,
+          channel: presaleHoldChannelOf(v.provider),
           grossMinor: v.sandbox ? 0n : gross,
         });
         return r.purchase.id;

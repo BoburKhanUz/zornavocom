@@ -6,7 +6,7 @@ import type {
 } from '../billing/payment-purpose.registry';
 import { PaymentPurposeRegistry } from '../billing/payment-purpose.registry';
 import type { PrismaService } from '../prisma/prisma.service';
-import { PresaleLedgerService } from './presale-ledger.service';
+import { type PresaleHoldChannel, PresaleLedgerService } from './presale-ledger.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -68,7 +68,10 @@ export class PresalePaymentsHandler implements PaymentPurposeHandler, OnModuleIn
       this.logger.error({ paymentId: payment.id }, "Presale to'lovi uchun xarid topilmadi");
       return { affectedUserIds: [] };
     }
-    await this.fulfil(tx, purchase.id, { paidAt: payment.paidAt ?? new Date(), viaStore: false });
+    await this.fulfil(tx, purchase.id, {
+      paidAt: payment.paidAt ?? new Date(),
+      channel: 'local',
+    });
     return { affectedUserIds: purchase.userId ? [purchase.userId] : [] };
   }
 
@@ -113,7 +116,7 @@ export class PresalePaymentsHandler implements PaymentPurposeHandler, OnModuleIn
   async fulfil(
     tx: Tx,
     purchaseId: string,
-    opts: { paidAt: Date; viaStore: boolean; grossMinor?: bigint },
+    opts: { paidAt: Date; channel: PresaleHoldChannel; grossMinor?: bigint },
   ): Promise<FulfilResult> {
     const purchase = await tx.presalePurchase.findUniqueOrThrow({ where: { id: purchaseId } });
     if (purchase.status === 'paid' || purchase.status === 'refunded')
@@ -154,7 +157,7 @@ export class PresalePaymentsHandler implements PaymentPurposeHandler, OnModuleIn
     });
     await this.ledger.recordSale(tx, updated, presale, {
       paidAt: opts.paidAt,
-      viaStore: opts.viaStore,
+      channel: opts.channel,
       grossMinor: opts.grossMinor,
     });
     return { purchase: updated, changed: true, refundQueued: false };

@@ -486,6 +486,8 @@ export class PresaleService {
       top,
       daily,
       holdDays,
+      holdDaysApple,
+      holdDaysGoogle,
     ] = await Promise.all([
       this.ledger.totals(p.id),
       this.prisma.presalePurchase.aggregate({
@@ -519,7 +521,9 @@ export class PresaleService {
         SELECT to_char(date_trunc('day', paid_at AT TIME ZONE 'Asia/Tashkent'), 'YYYY-MM-DD') AS day, count(*)::bigint AS n, sum(amount_minor)::bigint AS gross
         FROM presale_purchases WHERE presale_id = ${p.id}::uuid AND status = 'paid' AND paid_at IS NOT NULL
         GROUP BY 1 ORDER BY 1`,
-      this.settings.get('presale_payout_hold_days'),
+      this.ledger.holdDays('local'),
+      this.ledger.holdDays('apple'),
+      this.ledger.holdDays('google'),
     ]);
     const count = paid._count;
     const anon = (name: string | undefined) =>
@@ -544,6 +548,8 @@ export class PresaleService {
         availableUzs: uzsOf(totals.available),
         paidUzs: uzsOf(totals.paid),
         holdDays,
+        holdDaysApple,
+        holdDaysGoogle,
         nextReleaseAt: iso(totals.nextReleaseAt),
       },
       byProvider: byProvider.map((b) => ({
