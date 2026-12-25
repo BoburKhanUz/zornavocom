@@ -8,6 +8,7 @@ import { colors } from '@/theme';
 import { BrandLockup } from './brand/BrandLockup';
 import { IconButton } from './ui/IconButton';
 import { Text } from './ui/Text';
+import { useRevealFocusedInput } from '@/lib/useRevealFocusedInput';
 
 /**
  * Kirish ekranlari uchun umumiy karkas: yopish/orqaga, sarlavha, klaviaturadan qochish.
@@ -32,6 +33,7 @@ export function AuthScaffold({
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { scrollRef, onLayout, onScroll } = useRevealFocusedInput();
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={styles.root}>
@@ -40,9 +42,10 @@ export function AuthScaffold({
         style={styles.glow}
         pointerEvents="none"
       />
+      {/* Android edge-to-edge (SDK 54+) oynani klaviatura uchun qisqartirmaydi — ikkala platformada `padding`. */}
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'web' ? undefined : 'padding'}
       >
         <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
           {back !== 'none' ? (
@@ -54,6 +57,10 @@ export function AuthScaffold({
           ) : null}
         </View>
         <ScrollView
+          ref={scrollRef}
+          onLayout={onLayout}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
           keyboardShouldPersistTaps="handled"
         >

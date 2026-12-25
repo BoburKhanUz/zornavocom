@@ -200,7 +200,7 @@ export function OqimSheet({
   const skyKey = skyKeyOf(s.activity);
   const summary = oqimSummary(s, t);
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    <BottomSheet visible={visible} onClose={onClose} scrollable={false}>
       <ScrollView contentContainerStyle={styles.body} testID="oqim-sheet">
         <Text variant="heading" accessibilityRole="header">
           {t('settingsTitle')}

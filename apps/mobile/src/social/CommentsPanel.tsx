@@ -251,7 +251,7 @@ function ReportSheet({ comment, onClose }: { comment: CommentView | null; onClos
     onError: (e) => toast({ message: errorText(e, t('actionFailed')), tone: 'error' }),
   });
   return (
-    <BottomSheet visible={comment !== null} onClose={onClose}>
+    <BottomSheet visible={comment !== null} onClose={onClose} scrollable={false}>
       <ScrollView keyboardShouldPersistTaps="handled">
         <Text variant="subheading" style={styles.sheetTitle}>
           {t('reportTitle')}
@@ -349,7 +349,7 @@ export function CommentsPanel({ trackId }: { trackId: string }) {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
     >
       <ScrollView
         style={styles.flex}

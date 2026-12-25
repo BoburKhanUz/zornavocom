@@ -3,6 +3,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -25,15 +26,21 @@ import { useTranslation } from 'react-i18next';
 import { colors, radius } from '@/theme';
 import { SheetPortal } from './SheetPortal';
 
-/** Pastdan chiquvchi panel: fon bosilsa yoki pastga surilsa yopiladi. */
+/**
+ * Pastdan chiquvchi panel: fon bosilsa yoki pastga surilsa yopiladi. Balandligi ekranning 88% bilan cheklangan, shuning
+ * uchun tarkib standart holatda ScrollView ichida (kichik telefon, katta shrift yoki landshaftda pastki tugmalar
+ * kesilib, bosib bo'lmaydigan bo'lib qolmasin). O'z ScrollView'i bor tarkib `scrollable={false}` beradi.
+ */
 export function BottomSheet({
   visible,
   onClose,
   children,
+  scrollable = true,
 }: {
   visible: boolean;
   onClose: () => void;
   children: ReactNode;
+  scrollable?: boolean;
 }) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
@@ -91,10 +98,12 @@ export function BottomSheet({
     // davomida ostidagi tugmalar (masalan, profil → "Audio sifati") bosilsa hech narsa bo'lmasdi.
     <SheetPortal interactive={visible} onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.flex} pointerEvents={visible ? 'auto' : 'none'}>
-        {/* iOS: panel ichidagi matn maydoni (yangi pleylist nomi) klaviatura ostida qolmasin. */}
+        {/* Panel ichidagi matn maydoni (yangi pleylist nomi) klaviatura ostida qolmasin. Android edge-to-edge'da
+            (SDK 54+ majburiy) oyna klaviatura uchun qisqarmaydi, shuning uchun ikkala platformada `padding`:
+            KAV haqiqiy qoplanishni o'lchaydi, oyna baribir qisqarsa qo'shimcha joy qo'shilmaydi. */}
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'web' ? undefined : 'padding'}
         >
           <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
             <Pressable
@@ -117,7 +126,18 @@ export function BottomSheet({
                 <View style={styles.handle} />
               </View>
             </GestureDetector>
-            {children}
+            {scrollable ? (
+              <ScrollView
+                testID="bottom-sheet-scroll"
+                bounces={false}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {children}
+              </ScrollView>
+            ) : (
+              children
+            )}
           </Animated.View>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>

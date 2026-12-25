@@ -190,7 +190,7 @@ export function RingtoneSheet({
   };
 
   return (
-    <BottomSheet visible={Boolean(ringtone)} onClose={onClose}>
+    <BottomSheet visible={Boolean(ringtone)} onClose={onClose} scrollable={false}>
       {ringtone ? (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
           <View style={styles.head}>

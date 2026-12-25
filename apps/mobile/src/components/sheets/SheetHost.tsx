@@ -13,7 +13,12 @@ export function SheetHost() {
   // Yopilish animatsiyasi davomida oxirgi kontent ko'rinib turadi (bo'sh panel pastga sirg'anmasin).
   const content = useRetained(open);
   return (
-    <BottomSheet visible={open !== null} onClose={close}>
+    <BottomSheet
+      visible={open !== null}
+      onClose={close}
+      // Trek amallari va navbat o'z ScrollView'iga ega.
+      scrollable={content?.kind !== 'track' && content?.kind !== 'queue'}
+    >
       {content?.kind === 'track' ? (
         <TrackActions
           key={openId}
