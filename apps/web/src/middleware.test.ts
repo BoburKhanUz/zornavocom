@@ -54,3 +54,28 @@ describe('CSP — storage (R2) va CDN', () => {
     expect(csp.split('; ').find((d) => d.startsWith('connect-src '))).toContain('https://cdn.zornavo.com');
   });
 });
+
+describe('middleware — ?lang= (hreflang manzillari)', () => {
+  it('to\'g\'ri qiymat: so\'rov sarlavhasi va til cookie\'si', async () => {
+    const req = new NextRequest(new URL('/track/t1?lang=uz-cyrl', 'https://zornavo.localhost'));
+    const res = await middleware(req);
+    expect(res.headers.get('x-middleware-request-x-zornavo-lang')).toBe('uz-Cyrl');
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('uz-Cyrl');
+  });
+
+  it('noto\'g\'ri qiymat va klient soxtalashtirgan sarlavha e\'tiborsiz', async () => {
+    const req = new NextRequest(new URL('/track/t1?lang=de', 'https://zornavo.localhost'), {
+      headers: { 'x-zornavo-lang': 'ru' },
+    });
+    const res = await middleware(req);
+    expect(res.headers.get('x-middleware-request-x-zornavo-lang')).toBeNull();
+    expect(res.cookies.get('NEXT_LOCALE')).toBeUndefined();
+  });
+
+  it('cookie allaqachon shu til bo\'lsa — qayta yozilmaydi', async () => {
+    const req = new NextRequest(new URL('/?lang=ru', 'https://zornavo.localhost'), { headers: { cookie: 'NEXT_LOCALE=ru' } });
+    const res = await middleware(req);
+    expect(res.headers.get('x-middleware-request-x-zornavo-lang')).toBe('ru');
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+});

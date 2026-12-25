@@ -3,6 +3,8 @@ import { sentryDsnOrigin } from '@zornavo/shared';
 import { readServerRuntimeConfig } from '@/lib/runtime-config';
 import { hasSessionHint, isGuestOpenPath, loginPathFor } from '@/lib/guest-access';
 import { fetchGuestAccessWeb } from '@/lib/guest-access-server';
+import { LANG_HEADER, LANG_PARAM, parseLangParam } from '@/lib/hreflang';
+import { LOCALE_COOKIE } from '@/i18n/config';
 
 const origin = (url: string | undefined) => {
   if (!url) return '';
@@ -83,10 +85,25 @@ async function guestAccessClosed(): Promise<boolean> {
   return !(await fetchGuestAccessWeb(config.apiUrl));
 }
 
+/**
+ * `?lang=` (hreflang manzillari, docs/DECISIONS.md): shu so'rov tanlangan tilda render bo'ladi va til cookie'ga
+ * yoziladi — keyingi (parametrsiz) ichki o'tishlar ham shu tilda qoladi. Noto'g'ri qiymat e'tiborsiz.
+ */
+function persistLang(response: NextResponse, request: NextRequest, lang: string | null) {
+  if (!lang || request.cookies.get(LOCALE_COOKIE)?.value === lang) return;
+  response.cookies.set(LOCALE_COOKIE, lang, {
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: 'lax',
+    secure: request.nextUrl.protocol === 'https:',
+  });
+}
+
 export async function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce, process.env.NODE_ENV !== 'production');
-  const { pathname, search } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
+  const lang = parseLangParam(searchParams.get(LANG_PARAM));
   const open = isGuestOpenPath(pathname);
   const closed = open ? false : await guestAccessClosed();
 
@@ -95,16 +112,20 @@ export async function middleware(request: NextRequest) {
     res.headers.set('Content-Security-Policy', csp);
     res.headers.set('X-Robots-Tag', 'noindex, nofollow');
     res.headers.set('Cache-Control', 'private, no-store');
+    persistLang(res, request, lang);
     return res;
   }
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
+  requestHeaders.delete(LANG_HEADER);
+  if (lang) requestHeaders.set(LANG_HEADER, lang);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
   if (closed) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  persistLang(response, request, lang);
   return response;
 }
 

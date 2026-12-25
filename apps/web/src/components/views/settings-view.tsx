@@ -20,6 +20,7 @@ import { PrivacySection } from '@/components/settings/privacy-section';
 import { Button } from '@/components/ui/button';
 import { LOCALE_COOKIE, LOCALE_LABELS, locales } from '@/i18n/config';
 import { api } from '@/lib/api';
+import { LANG_PARAM } from '@/lib/hreflang';
 import { cn } from '@/lib/utils/cn';
 import { writeCookie } from '@/lib/utils/cookies';
 import { useAuth } from '@/stores/auth';
@@ -53,7 +54,12 @@ export function SettingsView() {
         .updateMe({ locale: l })
         .then(setUser)
         .catch(() => {});
-    startTransition(() => router.refresh());
+    // `?lang=` (hreflang manzili) cookie'dan ustun — tanlov ishlashi uchun URL'dan olib tashlanadi.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(LANG_PARAM)) {
+      url.searchParams.delete(LANG_PARAM);
+      startTransition(() => router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false }));
+    } else startTransition(() => router.refresh());
   };
 
   const changeExplicit = (v: boolean) => {
