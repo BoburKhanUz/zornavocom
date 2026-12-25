@@ -12,7 +12,14 @@
     "build": "tsc --noEmit && expo export --platform web --output-dir dist",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "test": "jest --ci"
+    "test": "jest --ci",
+    "mobile:qa": "node scripts/mobile-qa/run.js",
+    "mobile:qa:unit": "jest --ci",
+    "mobile:qa:check": "node scripts/mobile-qa/check.js",
+    "mobile:qa:audit": "node scripts/mobile-qa/capture.js",
+    "mobile:qa:visual": "node scripts/mobile-qa/compare.js",
+    "mobile:qa:android": "node scripts/mobile-qa/maestro.js android",
+    "mobile:qa:ios": "node scripts/mobile-qa/maestro.js ios"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
@@ -78,6 +85,9 @@
     "eslint-config-expo": "^58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.17",
+    "pixelmatch": "^7.2.0",
+    "playwright": "1.63.0",
+    "pngjs": "^7.0.0",
     "typescript": "^6.0.3"
   },
   "expo": {

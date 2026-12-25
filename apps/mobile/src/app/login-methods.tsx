@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,6 +24,7 @@ import {
 } from '@/auth/phone';
 import { SocialCancelled, useSocialSignIn, type SocialHandlers } from '@/auth/useSocialSignIn';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
+import { FormScrollView } from '@/components/FormScrollView';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
@@ -221,11 +222,7 @@ export default function LoginMethodsScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {header}
-      <ScrollView
-        contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
+      <FormScrollView contentContainerStyle={[contentColumn, { paddingBottom: bottom + 24 }]}>
         <Text variant="caption" style={styles.hint}>
           {t('loginMethods.hint')}
         </Text>
@@ -260,15 +257,32 @@ export default function LoginMethodsScreen() {
                       <Icon name={ICONS[i.provider]} size={18} color={colors.text} />
                     </View>
                     <View style={styles.rowText}>
-                      <View style={styles.titleLine}>
-                        <Text variant="bodyStrong">{name(i.provider)}</Text>
-                        {unverified ? (
-                          <View style={styles.badge}>
-                            <Text variant="caption" color={colors.warning} style={styles.badgeText}>
-                              {t('loginMethods.unverified')}
-                            </Text>
-                          </View>
-                        ) : null}
+                      <View style={styles.identityHead}>
+                        <View style={styles.titleLine}>
+                          <Text variant="bodyStrong">{name(i.provider)}</Text>
+                          {unverified ? (
+                            <View style={styles.badge}>
+                              <Text
+                                variant="caption"
+                                color={colors.warning}
+                                style={styles.badgeText}
+                              >
+                                {t('loginMethods.unverified')}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Button
+                          title={t('loginMethods.unlink')}
+                          size="sm"
+                          kind="danger"
+                          disabled={!unlinkable}
+                          loading={busy === i.id}
+                          accessibilityLabel={t('loginMethods.unlinkNamed', {
+                            name: name(i.provider),
+                          })}
+                          onPress={() => setSheet({ kind: 'confirm', identity: i })}
+                        />
                       </View>
                       {detail ? <Text variant="caption">{detail}</Text> : null}
                       <Text variant="caption" color={colors.textMuted}>
@@ -285,15 +299,6 @@ export default function LoginMethodsScreen() {
                         </Text>
                       ) : null}
                     </View>
-                    <Button
-                      title={t('loginMethods.unlink')}
-                      size="sm"
-                      kind="danger"
-                      disabled={!unlinkable}
-                      loading={busy === i.id}
-                      accessibilityLabel={t('loginMethods.unlinkNamed', { name: name(i.provider) })}
-                      onPress={() => setSheet({ kind: 'confirm', identity: i })}
-                    />
                   </View>
                 );
               })}
@@ -343,7 +348,7 @@ export default function LoginMethodsScreen() {
             )}
           </>
         )}
-      </ScrollView>
+      </FormScrollView>
 
       <BottomSheet
         visible={stepUp || sheet !== null}
@@ -853,7 +858,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowText: { flex: 1, gap: 2, minWidth: 0 },
-  titleLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  // Izohlar tugma yonida tor ustunga siqilmasin: tugma nom bilan bir qatorda, izohlar pastda to'liq kenglikda.
+  identityHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  titleLine: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 100,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   badge: {
     borderRadius: 999,
     paddingHorizontal: 8,

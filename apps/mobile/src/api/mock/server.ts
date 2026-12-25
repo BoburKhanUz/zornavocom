@@ -7,6 +7,7 @@ import {
   type ClientNotification,
   type UserMe,
 } from '@zornavo/shared';
+import { applyMockState } from './qaState';
 import { searchItems } from '@/lib/search';
 import type { Transport, TransportRequest, TransportResponse } from '../client';
 import type {
@@ -977,7 +978,7 @@ export function createMockServer(opts: MockServerOptions = {}) {
 
   const transport: Transport = async (req) => {
     if (opts.latencyMs) await new Promise((r) => setTimeout(r, opts.latencyMs));
-    const res = await handle(req);
+    const res = await applyMockState(req, () => handle(req));
     persist();
     return res;
   };

@@ -7,7 +7,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, "claude/**"]
+    branches: [main, 'claude/**']
 
 permissions:
   contents: read
@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  TURBO_TELEMETRY_DISABLED: "1"
-  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
 
 jobs:
   build-test:
@@ -32,7 +32,7 @@ jobs:
           POSTGRES_USER: zornavo
           POSTGRES_PASSWORD: zornavo
           POSTGRES_DB: zornavo_test
-        ports: ["5432:5432"]
+        ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U zornavo"
           --health-interval 5s
@@ -40,7 +40,7 @@ jobs:
           --health-retries 20
       redis:
         image: redis:8.4.10-alpine
-        ports: ["6379:6379"]
+        ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s
@@ -219,14 +219,69 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: api, context: ., file: apps/api/Dockerfile, target: runtime, healthcheck: true, smoke: node }
-          - { name: api-migrate, context: ., file: apps/api/Dockerfile, target: migrate, healthcheck: false, smoke: migrate }
-          - { name: worker, context: ., file: apps/worker/Dockerfile, target: runtime, healthcheck: true, smoke: worker }
-          - { name: web, context: ., file: apps/web/Dockerfile, target: "", healthcheck: true, smoke: http, port: 3000, cache: /app/apps/web/.next/cache }
-          - { name: studio, context: ., file: apps/studio/Dockerfile, target: "", healthcheck: true, smoke: http, port: 3001, cache: /app/apps/studio/.next/cache }
-          - { name: admin, context: ., file: apps/admin/Dockerfile, target: "", healthcheck: true, smoke: http, port: 3002, cache: /app/apps/admin/.next/cache }
+          - {
+              name: api,
+              context: .,
+              file: apps/api/Dockerfile,
+              target: runtime,
+              healthcheck: true,
+              smoke: node,
+            }
+          - {
+              name: api-migrate,
+              context: .,
+              file: apps/api/Dockerfile,
+              target: migrate,
+              healthcheck: false,
+              smoke: migrate,
+            }
+          - {
+              name: worker,
+              context: .,
+              file: apps/worker/Dockerfile,
+              target: runtime,
+              healthcheck: true,
+              smoke: worker,
+            }
+          - {
+              name: web,
+              context: .,
+              file: apps/web/Dockerfile,
+              target: '',
+              healthcheck: true,
+              smoke: http,
+              port: 3000,
+              cache: /app/apps/web/.next/cache,
+            }
+          - {
+              name: studio,
+              context: .,
+              file: apps/studio/Dockerfile,
+              target: '',
+              healthcheck: true,
+              smoke: http,
+              port: 3001,
+              cache: /app/apps/studio/.next/cache,
+            }
+          - {
+              name: admin,
+              context: .,
+              file: apps/admin/Dockerfile,
+              target: '',
+              healthcheck: true,
+              smoke: http,
+              port: 3002,
+              cache: /app/apps/admin/.next/cache,
+            }
           # PostgreSQL + WAL-G + age + rclone: postgres entrypoint o'zi gosu bilan foydalanuvchini almashtiradi (root USER kutiladi).
-          - { name: pg, context: infra, file: infra/backup/Dockerfile, target: "", healthcheck: false, smoke: pg }
+          - {
+              name: pg,
+              context: infra,
+              file: infra/backup/Dockerfile,
+              target: '',
+              healthcheck: false,
+              smoke: pg,
+            }
     env:
       IMAGE: zornavo-${{ matrix.name }}:ci
     steps:
@@ -323,7 +378,7 @@ jobs:
           version: v0.77.0
           severity: CRITICAL
           ignore-unfixed: true
-          exit-code: "1"
+          exit-code: '1'
           scanners: vuln,secret
           hide-progress: true
 

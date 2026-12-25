@@ -13,7 +13,7 @@ export function BottomChrome() {
   const adPlaying = useAdState((s) => s.current !== null);
   if (!visible) return null;
   return (
-    <View pointerEvents="box-none" style={styles.wrap}>
+    <View testID="bottom-chrome" pointerEvents="box-none" style={styles.wrap}>
       <LinearGradient
         pointerEvents="none"
         // Mini pleyer bilan tablar orasidagi tirqishda orqadagi matn ko'rinib qolmasin — o'rtagacha to'liq qorayadi.

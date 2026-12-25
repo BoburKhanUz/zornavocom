@@ -4,7 +4,7 @@ import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAccountT } from '@/account/i18n';
 import type { TrackSummary } from '@zornavo/shared';
-import { DetailLayout } from '@/components/DetailLayout';
+import { ActionsEnd, DetailLayout } from '@/components/DetailLayout';
 import { ReorderableTrackList } from '@/components/ReorderableTrackList';
 import { TrackRow } from '@/components/TrackRow';
 import { Button } from '@/components/ui/Button';
@@ -235,18 +235,19 @@ export default function PlaylistScreen() {
               testID="playlist-delete"
             />
           ) : null}
-          <View style={styles.flex} />
-          {tracks.length > 0 && !editing ? (
-            <PlayPauseButton
-              playing={playingHere}
-              onPress={() =>
-                playingHere
-                  ? void togglePlay()
-                  : void playTracks(tracks, 0, { source: title, ...ctx })
-              }
-              size={56}
-            />
-          ) : null}
+          <ActionsEnd>
+            {tracks.length > 0 && !editing ? (
+              <PlayPauseButton
+                playing={playingHere}
+                onPress={() =>
+                  playingHere
+                    ? void togglePlay()
+                    : void playTracks(tracks, 0, { source: title, ...ctx })
+                }
+                size={56}
+              />
+            ) : null}
+          </ActionsEnd>
         </>
       }
     >

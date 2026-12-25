@@ -54,6 +54,7 @@ function Bubble({ m, ticketId }: { m: SupportMessage; ticketId: string }) {
           key={a.id}
           onPress={() => void open(a.id)}
           style={styles.file}
+          hitSlop={9}
           accessibilityRole="link"
           accessibilityLabel={t('support.attachment', { name: a.filename })}
         >

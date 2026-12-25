@@ -5,7 +5,15 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'node_modules/*', 'expo-env.d.ts'],
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      'android/*',
+      'ios/*',
+      'node_modules/*',
+      'expo-env.d.ts',
+      '.mobile-qa/*',
+    ],
   },
   {
     rules: {
@@ -40,6 +48,12 @@ module.exports = defineConfig([
   {
     files: ['src/lib/kvStorage.web.ts'],
     rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    // Mobil QA buyruqlari (Node CLI): natija konsolga chiqadi.
+    files: ['scripts/**/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly', process: 'readonly' } },
+    rules: { 'no-console': 'off', 'no-restricted-syntax': 'off' },
   },
   {
     files: ['jest.setup.js', '**/*.test.ts', '**/*.test.tsx'],

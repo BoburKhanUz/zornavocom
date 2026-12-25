@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -15,6 +21,19 @@ export interface PressableScaleProps extends Omit<PressableProps, 'style' | 'chi
   children?: ReactNode;
   /** Bosilganda kichrayish darajasi. */
   scaleTo?: number;
+}
+
+/**
+ * react-native-web `hitSlop` ni qo'llamaydi: mobil QA auditi (scripts/mobile-qa) native'dagi haqiqiy bosish maydonini
+ * hisoblashi uchun qiymat DOM'ga `data-hitslop="top,right,bottom,left"` bo'lib yoziladi. Native'da — hech narsa.
+ */
+function hitSlopData(slop: PressableProps['hitSlop']): object | null {
+  if (Platform.OS !== 'web' || !slop) return null;
+  const s =
+    typeof slop === 'number' ? { top: slop, right: slop, bottom: slop, left: slop } : { ...slop };
+  return {
+    dataSet: { hitslop: [s.top, s.right, s.bottom, s.left].map((v) => v ?? 0).join(',') },
+  };
 }
 
 /** Bosilganda yengil kichrayadigan tugma (reduce motion yoqilsa faqat shaffoflik o'zgaradi). */
@@ -36,6 +55,7 @@ export function PressableScale({
     <AnimatedPressable
       accessibilityRole="button"
       {...rest}
+      {...hitSlopData(rest.hitSlop)}
       onPressIn={(e) => {
         pressed.value = withTiming(1, { duration: 90 });
         onPressIn?.(e);

@@ -1,0 +1,36 @@
+# Asosiy ekranlar: ochiladi, aylantiriladi, surat.
+appId: ${APP_ID}
+tags: [screens]
+---
+- runFlow: ../common/login.yaml
+- openLink: zornavo://charts
+- waitForAnimationToEnd
+- takeScreenshot: ${PROFILE}__charts
+- openLink: zornavo://notifications
+- extendedWaitUntil:
+    visible:
+      id: notification-item
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__notifications
+- openLink: zornavo://login-methods
+- waitForAnimationToEnd
+- takeScreenshot: ${PROFILE}__login-methods
+- openLink: zornavo://sessions
+- waitForAnimationToEnd
+- takeScreenshot: ${PROFILE}__sessions
+- openLink: zornavo://account/profile
+- extendedWaitUntil:
+    visible:
+      id: display-name
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__account-profile
+- openLink: zornavo://premium
+- waitForAnimationToEnd
+- takeScreenshot: ${PROFILE}__premium
+- tapOn:
+    id: tab-profile
+- scrollUntilVisible:
+    element:
+      id: settings-haptics
+    direction: DOWN
+- takeScreenshot: ${PROFILE}__profile

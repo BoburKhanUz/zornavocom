@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useArtist } from '@/api/hooks';
 import { AlbumCard, HorizontalList } from '@/components/Cards';
-import { DetailLayout } from '@/components/DetailLayout';
+import { ActionsEnd, DetailLayout } from '@/components/DetailLayout';
 import { ArtistMediaExtras } from '@/components/media/MediaExtras';
 import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
 import { TrackRow } from '@/components/TrackRow';
@@ -132,32 +132,33 @@ export default function ArtistScreen() {
             color={colors.textSecondary}
             onPress={() => router.push(reportHref('artist', a.id, a.name))}
           />
-          <View style={styles.flex} />
-          <IconButton
-            icon="shuffle"
-            label={t('common.shufflePlay')}
-            onPress={() =>
-              void playTracks(tracks, 0, {
-                source: a.name,
-                playSource: 'artist',
-                contextId: a.id,
-                shuffle: true,
-              })
-            }
-          />
-          <PlayPauseButton
-            playing={playingHere}
-            onPress={() =>
-              playingHere
-                ? void togglePlay()
-                : void playTracks(tracks, 0, {
-                    source: a.name,
-                    playSource: 'artist',
-                    contextId: a.id,
-                  })
-            }
-            size={56}
-          />
+          <ActionsEnd>
+            <IconButton
+              icon="shuffle"
+              label={t('common.shufflePlay')}
+              onPress={() =>
+                void playTracks(tracks, 0, {
+                  source: a.name,
+                  playSource: 'artist',
+                  contextId: a.id,
+                  shuffle: true,
+                })
+              }
+            />
+            <PlayPauseButton
+              playing={playingHere}
+              onPress={() =>
+                playingHere
+                  ? void togglePlay()
+                  : void playTracks(tracks, 0, {
+                      source: a.name,
+                      playSource: 'artist',
+                      contextId: a.id,
+                    })
+              }
+              size={56}
+            />
+          </ActionsEnd>
         </>
       }
     >

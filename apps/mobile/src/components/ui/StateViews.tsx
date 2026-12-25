@@ -21,7 +21,7 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <View style={styles.wrap} accessibilityRole="summary">
+    <View testID="empty-state" style={styles.wrap} accessibilityRole="summary">
       <View style={styles.iconCircle}>
         <Icon name={icon} size={30} color={colors.accent} />
       </View>

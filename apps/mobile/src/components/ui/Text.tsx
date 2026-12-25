@@ -1,5 +1,6 @@
 import { Text as RNText, type TextProps, StyleSheet } from 'react-native';
 import { colors, fonts } from '@/theme';
+import { qaFontScaleStyle } from '@/lib/qaFontScale';
 
 export type TextVariant = Variant;
 
@@ -85,11 +86,8 @@ export function Text({
   maxFontSizeMultiplier,
   ...rest
 }: AppTextProps) {
-  return (
-    <RNText
-      {...rest}
-      maxFontSizeMultiplier={maxFontSizeMultiplier ?? maxScale[variant]}
-      style={[variants[variant], color ? { color } : null, style]}
-    />
-  );
+  const cap = maxFontSizeMultiplier ?? maxScale[variant];
+  const base = [variants[variant], color ? { color } : null, style];
+  const qa = qaFontScaleStyle(base, cap);
+  return <RNText {...rest} maxFontSizeMultiplier={cap} style={qa ? [base, qa] : base} />;
 }

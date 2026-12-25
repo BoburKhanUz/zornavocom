@@ -15,6 +15,8 @@ module.exports = {
   testMatch: [
     '<rootDir>/src/**/*.test.ts',
     '<rootDir>/src/**/*.test.tsx',
+    '<rootDir>/tests/**/*.test.ts',
+    '<rootDir>/tests/**/*.test.tsx',
     '<rootDir>/modules/*/src/**/*.test.ts',
     '<rootDir>/modules/*/plugin/**/*.test.ts',
   ],

@@ -1,18 +1,11 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api/errors';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
+import { FormScrollView } from '@/components/FormScrollView';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -54,10 +47,7 @@ export function AccountScreen({
   const insets = useSafeAreaInsets();
   const bottom = useChromeInset();
   return (
-    <KeyboardAvoidingView
-      style={[styles.root, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'web' ? undefined : 'padding'}
-    >
+    <View style={[styles.root, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={title}
         right={
@@ -68,16 +58,15 @@ export function AccountScreen({
         }
       />
       {scroll ? (
-        <ScrollView
+        <FormScrollView
           contentContainerStyle={[styles.content, contentColumn, { paddingBottom: bottom + 32 }]}
-          keyboardShouldPersistTaps="handled"
         >
           {children}
-        </ScrollView>
+        </FormScrollView>
       ) : (
         <View style={[styles.flex, { paddingBottom: bottom }]}>{children}</View>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

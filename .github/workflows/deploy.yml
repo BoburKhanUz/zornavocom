@@ -38,15 +38,53 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { name: api, context: ., file: apps/api/Dockerfile, target: runtime, nonroot: true, healthcheck: true }
+          - {
+              name: api,
+              context: .,
+              file: apps/api/Dockerfile,
+              target: runtime,
+              nonroot: true,
+              healthcheck: true,
+            }
           # Migratsiya image'i (Prisma CLI + schema engine); runtime api image'ida CLI yo'q. deploy.sh `migrate` servisi.
-          - { name: api-migrate, context: ., file: apps/api/Dockerfile, target: migrate, nonroot: true, healthcheck: false }
-          - { name: worker, context: ., file: apps/worker/Dockerfile, nonroot: true, healthcheck: true }
+          - {
+              name: api-migrate,
+              context: .,
+              file: apps/api/Dockerfile,
+              target: migrate,
+              nonroot: true,
+              healthcheck: false,
+            }
+          - {
+              name: worker,
+              context: .,
+              file: apps/worker/Dockerfile,
+              nonroot: true,
+              healthcheck: true,
+            }
           - { name: web, context: ., file: apps/web/Dockerfile, nonroot: true, healthcheck: true }
-          - { name: studio, context: ., file: apps/studio/Dockerfile, nonroot: true, healthcheck: true }
-          - { name: admin, context: ., file: apps/admin/Dockerfile, nonroot: true, healthcheck: true }
+          - {
+              name: studio,
+              context: .,
+              file: apps/studio/Dockerfile,
+              nonroot: true,
+              healthcheck: true,
+            }
+          - {
+              name: admin,
+              context: .,
+              file: apps/admin/Dockerfile,
+              nonroot: true,
+              healthcheck: true,
+            }
           # PostgreSQL + WAL-G + backup (postgres entrypoint o'zi gosu bilan foydalanuvchini almashtiradi)
-          - { name: pg, context: infra, file: infra/backup/Dockerfile, nonroot: false, healthcheck: false }
+          - {
+              name: pg,
+              context: infra,
+              file: infra/backup/Dockerfile,
+              nonroot: false,
+              healthcheck: false,
+            }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,7 +175,7 @@ jobs:
           version: v0.77.0
           severity: CRITICAL
           ignore-unfixed: true
-          exit-code: "1"
+          exit-code: '1'
           scanners: vuln,secret
           hide-progress: true
 

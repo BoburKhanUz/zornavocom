@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { DetailLayout } from '@/components/DetailLayout';
+import { ActionsEnd, DetailLayout } from '@/components/DetailLayout';
 import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
 import { TrackRow } from '@/components/TrackRow';
 import { IconButton } from '@/components/ui/IconButton';
@@ -62,14 +61,15 @@ export default function DiscoverWeeklyScreen() {
             label={t('common.shufflePlay')}
             onPress={() => void playTracks(tracks, 0, { source: title, shuffle: true })}
           />
-          <View style={styles.flex} />
-          <PlayPauseButton
-            playing={playingHere}
-            onPress={() =>
-              playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title })
-            }
-            size={56}
-          />
+          <ActionsEnd>
+            <PlayPauseButton
+              playing={playingHere}
+              onPress={() =>
+                playingHere ? void togglePlay() : void playTracks(tracks, 0, { source: title })
+              }
+              size={56}
+            />
+          </ActionsEnd>
         </>
       }
     >
@@ -83,5 +83,3 @@ export default function DiscoverWeeklyScreen() {
     </DetailLayout>
   );
 }
-
-const styles = StyleSheet.create({ flex: { flex: 1 } });

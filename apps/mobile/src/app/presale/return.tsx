@@ -93,6 +93,7 @@ export default function PresaleReturnScreen() {
         <View style={styles.actions}>
           {d?.status === 'paid' ? (
             <Button
+              fullWidth
               icon="play"
               title={t('listen')}
               onPress={() => void playPurchased(d.presaleId, '').catch(() => undefined)}
@@ -100,12 +101,18 @@ export default function PresaleReturnScreen() {
           ) : null}
           {d ? (
             <Button
+              fullWidth
               kind="secondary"
               title={t('return.back')}
               onPress={() => router.replace(`/presale/${d.presaleId}`)}
             />
           ) : null}
-          <Button kind="ghost" title={t('return.home')} onPress={() => router.replace('/')} />
+          <Button
+            fullWidth
+            kind="ghost"
+            title={t('return.home')}
+            onPress={() => router.replace('/')}
+          />
         </View>
       </View>
     </BillingScreen>

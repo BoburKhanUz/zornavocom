@@ -8,6 +8,7 @@ import { IMAGE_MAX_BYTES, pickSquareImage } from '@/account/image';
 import { AccountScreen, Card, Choice, Field, accountStyles, useErrorText } from '@/account/ui';
 import { Button } from '@/components/ui/Button';
 import { Cover } from '@/components/ui/Cover';
+import { EmptyState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { env } from '@/lib/env';
 import { useAuth } from '@/stores/auth';
@@ -45,7 +46,13 @@ export default function PlaylistEditScreen() {
   if (!p)
     return (
       <AccountScreen title={t('playlistEdit.title')} fallback="/library">
-        {null}
+        <EmptyState
+          icon="musical-notes-outline"
+          title={i18n.t('errors.notFound')}
+          hint={i18n.t('errors.notFoundHint')}
+          actionLabel={i18n.t('tabs.library')}
+          onAction={() => router.replace('/library')}
+        />
       </AccountScreen>
     );
   const remoteId = p.remoteId;

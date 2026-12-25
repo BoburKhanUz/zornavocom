@@ -1,0 +1,44 @@
+# Demo hisob bilan kirish (mock server: istalgan raqam, kod 123456). Klaviatura ochiqligida maydon va tugma ko'rinishi shart.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 60000
+- openLink: zornavo://login
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 20000
+- tapOn:
+    id: phone-input
+- inputText: "901234567"
+- assertVisible:
+    id: phone-input
+- takeScreenshot: ${PROFILE}__login__keyboard
+- hideKeyboard
+- tapOn:
+    id: get-code
+- extendedWaitUntil:
+    visible:
+      id: otp-input
+    timeout: 20000
+- inputText: "123456"
+- extendedWaitUntil:
+    visible:
+      id: name-input
+    timeout: 20000
+- tapOn:
+    id: name-input
+- inputText: "Demo"
+- assertVisible:
+    id: name-input
+- hideKeyboard
+- tapOn:
+    id: name-submit
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 20000

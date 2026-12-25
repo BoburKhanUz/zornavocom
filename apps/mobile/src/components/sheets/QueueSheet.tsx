@@ -29,7 +29,7 @@ export function QueueSheet() {
           <Text variant="overline" style={styles.section}>
             {t('player.nowPlaying')}
           </Text>
-          <View style={styles.row}>
+          <View style={[styles.row, styles.current]}>
             <Cover uri={current.coverUrl} size={44} radius={6} />
             <View style={styles.meta}>
               <Text variant="bodyStrong" color={colors.accent} numberOfLines={1}>
@@ -108,6 +108,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
     minHeight: 60,
   },
+  current: { gap: 12, paddingRight: 20 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   meta: { flex: 1, gap: 2, paddingRight: 8 },
   empty: { paddingHorizontal: 20 },

@@ -1,7 +1,7 @@
 import type { ClientNotification, NotificationType } from '@zornavo/shared';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
@@ -42,11 +42,14 @@ const iconFor = (n: ClientNotification): IconName =>
   n.titleKey.startsWith('notifications.security.')
     ? 'shield-outline'
     : (TYPE_ICON[n.type] ?? 'notifications-outline');
+/** Tor telefonlarda amallar ustma-ust: matn ustuniga ~90 emas, ~135 dp qoladi. */
+const NARROW = 375;
 const isRead = (n: ClientNotification) => n.read ?? Boolean(n.readAt);
 
 function Row({ n }: { n: ClientNotification }) {
   const { t, i18n } = useTranslation();
   const { markRead, remove } = useNotificationActions();
+  const { width } = useWindowDimensions();
   const { title, body } = notificationText(n, t, i18n.language);
   const rel = relativeTime(n.createdAt, i18n.language);
   const when =
@@ -91,7 +94,7 @@ function Row({ n }: { n: ClientNotification }) {
         </View>
         {!read ? <View style={styles.dot} /> : null}
       </PressableScale>
-      <View style={styles.actions}>
+      <View style={[styles.actions, width < NARROW && styles.actionsNarrow]}>
         {!read ? (
           <IconButton
             icon="checkmark-done-outline"
@@ -271,7 +274,7 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  headerActions: { flexDirection: 'row', alignItems: 'center' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', marginRight: -10 },
   chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
   chip: {
     paddingHorizontal: 14,
@@ -307,6 +310,7 @@ const styles = StyleSheet.create({
   time: { marginTop: 2, fontSize: 12 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent, marginTop: 8 },
   actions: { flexDirection: 'row', alignItems: 'center' },
+  actionsNarrow: { flexDirection: 'column' },
   skeletons: { paddingHorizontal: 16, gap: 18, paddingTop: 8 },
   skelRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   footer: { marginTop: 8, borderRadius: radius.lg },

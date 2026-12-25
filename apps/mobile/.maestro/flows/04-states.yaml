@@ -1,0 +1,22 @@
+# Mavjud bo'lmagan manzillar: bo'sh ekran emas, tushunarli holat ko'rinadi.
+appId: ${APP_ID}
+tags: [layout, states]
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 60000
+- openLink: zornavo://s/abc123
+- extendedWaitUntil:
+    visible:
+      id: empty-state
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__short-link-404
+- openLink: zornavo://playlist/edit/yoq
+- extendedWaitUntil:
+    visible:
+      id: empty-state
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__playlist-edit-404

@@ -143,12 +143,23 @@ export default function SessionsScreen() {
                     />
                   </View>
                   <View style={styles.rowText}>
-                    <Text variant="bodyStrong" numberOfLines={1}>
-                      {describeSession(s) ?? t('account.unknownDevice')}
-                    </Text>
+                    <View style={styles.head}>
+                      <Text variant="bodyStrong" numberOfLines={2} style={styles.device}>
+                        {describeSession(s) ?? t('account.unknownDevice')}
+                      </Text>
+                      {!s.current ? (
+                        <Button
+                          title={t('account.revoke')}
+                          size="sm"
+                          kind="secondary"
+                          loading={revoke.isPending && revoke.variables === s.id}
+                          onPress={() => revoke.mutate(s.id)}
+                        />
+                      ) : null}
+                    </View>
                     <Text
                       variant="caption"
-                      numberOfLines={1}
+                      numberOfLines={2}
                       color={s.current ? colors.accent : undefined}
                     >
                       {s.current
@@ -157,15 +168,6 @@ export default function SessionsScreen() {
                       {place ? ` · ${place}` : ''}
                     </Text>
                   </View>
-                  {!s.current ? (
-                    <Button
-                      title={t('account.revoke')}
-                      size="sm"
-                      kind="secondary"
-                      loading={revoke.isPending && revoke.variables === s.id}
-                      onPress={() => revoke.mutate(s.id)}
-                    />
-                  ) : null}
                 </View>
               );
             })}
@@ -232,6 +234,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Faollik va shahar tugma yonida tor ustunga siqilmasin — pastda to'liq kenglikda.
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  device: { flexGrow: 1, flexShrink: 1, flexBasis: 100 },
   rowText: { flex: 1, gap: 2, minWidth: 0 },
   actions: { marginHorizontal: 16, marginTop: 20, gap: 8 },
 });

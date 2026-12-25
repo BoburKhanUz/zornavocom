@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAlbum } from '@/api/hooks';
-import { DetailLayout } from '@/components/DetailLayout';
+import { ActionsEnd, DetailLayout } from '@/components/DetailLayout';
 import { TrackRow } from '@/components/TrackRow';
 import { IconButton } from '@/components/ui/IconButton';
 import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
@@ -114,20 +114,22 @@ export default function AlbumScreen() {
             color={colors.textSecondary}
             onPress={() => router.push(reportHref('album', a.id, a.title))}
           />
-          <View style={styles.flex} />
-          <PlayPauseButton
-            playing={playingHere}
-            onPress={() =>
-              playingHere
-                ? void togglePlay()
-                : void playTracks(tracks, 0, {
-                    source: a.title,
-                    playSource: 'album',
-                    contextId: a.id,
-                  })
-            }
-            size={56}
-          />
+          <ActionsEnd>
+            <PlayPauseButton
+              testID="detail-play"
+              playing={playingHere}
+              onPress={() =>
+                playingHere
+                  ? void togglePlay()
+                  : void playTracks(tracks, 0, {
+                      source: a.title,
+                      playSource: 'album',
+                      contextId: a.id,
+                    })
+              }
+              size={56}
+            />
+          </ActionsEnd>
         </>
       }
     >

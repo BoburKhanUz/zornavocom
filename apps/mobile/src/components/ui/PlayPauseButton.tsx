@@ -18,12 +18,14 @@ export function PlayPauseButton({
   onPress,
   size = 64,
   variant = 'filled',
+  testID,
 }: {
   playing: boolean;
   loading?: boolean;
   onPress: () => void;
   size?: number;
   variant?: 'filled' | 'plain';
+  testID?: string;
 }) {
   const { t } = useTranslation();
   const reduce = useReducedMotion();
@@ -47,6 +49,7 @@ export function PlayPauseButton({
 
   return (
     <PressableScale
+      testID={testID}
       accessibilityLabel={playing ? t('player.pause') : t('player.play')}
       onPress={onPress}
       scaleTo={0.9}

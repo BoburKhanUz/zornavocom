@@ -100,6 +100,13 @@ export function DetailLayout({
               radius={8}
               label={t('a11y.cover', { title })}
             />
+            {round && !coverUri ? (
+              <View style={styles.initial} pointerEvents="none" accessible={false}>
+                <Text variant="display" maxFontSizeMultiplier={1} style={styles.initialText}>
+                  {(title.trim()[0] ?? '?').toUpperCase()}
+                </Text>
+              </View>
+            ) : null}
           </Animated.View>
         </LinearGradient>
         {/* Planshetda ma'lumot va ro'yxat markaziy ustunda (gradient fon to'liq kenglikda qoladi). */}
@@ -110,7 +117,9 @@ export function DetailLayout({
               {title}
             </Text>
             {subtitle}
-            {actions ? <View style={styles.actions}>{actions}</View> : null}
+            {actions ? (
+              <View style={[styles.actions, compactActions(width)]}>{actions}</View>
+            ) : null}
           </View>
           {children}
         </View>
@@ -144,6 +153,20 @@ export function DetailLayout({
   );
 }
 
+/**
+ * 320–360 dp telefonlarda 5 ta amal (aralash, saqlash, ulashish, shikoyat, ijro) bitta qatorga sig'ishi uchun: ikonka-tugma
+ * atrofida o'zining 10 dp bo'sh joyi bor, shuning uchun oraliq olinadi va birinchi ikonka matn chetiga tekislanadi.
+ */
+const compactActions = (width: number) => (width < 375 ? { columnGap: 0, marginLeft: -10 } : null);
+
+/**
+ * Amallar qatorining o'ng tomoni (aralash / ijro). Joy yetmasa (320 dp, uzun tarjima, katta shrift) butun blok yangi
+ * qatorga o'tadi — avval ijro tugmasi ekrandan chiqib ketardi.
+ */
+export function ActionsEnd({ children }: { children: ReactNode }) {
+  return <View style={styles.end}>{children}</View>;
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.bg },
   hero: { alignItems: 'center', paddingBottom: 20 },
@@ -155,7 +178,18 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   info: { paddingHorizontal: 16, gap: 6 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 8 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  // Rasmi yo'q profil/san'atkor: bo'sh kulrang doira o'rniga ismning bosh harfi (Profil ekranidagi kabi).
+  initial: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  initialText: { fontSize: 72, lineHeight: 86, color: colors.textSecondary },
+  end: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 'auto' },
   bar: {
     position: 'absolute',
     top: 0,

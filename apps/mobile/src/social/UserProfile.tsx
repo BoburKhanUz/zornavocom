@@ -86,7 +86,6 @@ export function UserProfileView({ id }: { id: string }) {
               onPress={() => router.push(reportHref('user', u.id, u.displayName))}
             />
           ) : null}
-          <View style={styles.flex} />
         </>
       }
     >

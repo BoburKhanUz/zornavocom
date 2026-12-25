@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/errors';
 import { apiErrorText } from '@/i18n';
 import { useChromeInset } from '@/components/chrome/useChromeInset';
+import { FormScrollView } from '@/components/FormScrollView';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
-import { colors, radius } from '@/theme';
+import { colors, contentColumn, radius } from '@/theme';
 import { useBillingT } from './i18n';
 
 /** Billing ekranlari uchun umumiy skelet: orqaga tugmasi, sarlavha, aylantiriladigan kontent. */
@@ -18,7 +19,7 @@ export function BillingScreen({ title, children }: { title: string; children: Re
   const { t } = useBillingT();
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <View style={[styles.header, contentColumn]}>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
@@ -27,17 +28,13 @@ export function BillingScreen({ title, children }: { title: string; children: Re
         >
           <Icon name="chevron-back" size={24} color={colors.text} />
         </PressableScale>
-        <Text variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.title}>
+        <Text variant="heading" accessibilityRole="header" numberOfLines={2} style={styles.title}>
           {title}
         </Text>
       </View>
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: bottom + 32 }]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
+      <FormScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + 32 }]}>
         {children}
-      </ScrollView>
+      </FormScrollView>
     </View>
   );
 }

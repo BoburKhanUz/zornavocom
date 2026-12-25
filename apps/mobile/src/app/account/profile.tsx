@@ -1,3 +1,4 @@
+import type { UserMe } from '@zornavo/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
@@ -15,17 +16,25 @@ import { colors } from '@/theme';
 
 const MB = IMAGE_MAX_BYTES / 1024 / 1024;
 
-/** Profilni tahrirlash: ism va avatar (galereya → 1:1 kesish → 512 px JPEG → `/media/uploads` → `PUT /me/avatar`). */
+/**
+ * Sovuq startda (deep link `/account/profile`) foydalanuvchi keyinroq yuklanadi: forma shundan keyin ochiladi, aks holda
+ * "Ism" maydoni bo'sh qolib ketardi.
+ */
 export default function ProfileEditScreen() {
   const { t } = useAccountT();
-  const errorText = useErrorText();
   const user = useAuth((s) => s.user);
-  const [name, setName] = useState(user?.displayName ?? '');
+  if (!user) return <AccountScreen title={t('profile.edit')}>{null}</AccountScreen>;
+  return <ProfileForm key={user.id} user={user} />;
+}
+
+/** Profilni tahrirlash: ism va avatar (galereya → 1:1 kesish → 512 px JPEG → `/media/uploads` → `PUT /me/avatar`). */
+function ProfileForm({ user }: { user: UserMe }) {
+  const { t } = useAccountT();
+  const errorText = useErrorText();
+  const [name, setName] = useState(user.displayName);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-
-  if (!user) return <AccountScreen title={t('profile.edit')}>{null}</AccountScreen>;
 
   const save = async () => {
     const v = name.trim();
@@ -138,7 +147,8 @@ export default function ProfileEditScreen() {
 }
 
 const styles = StyleSheet.create({
-  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  // 320 dp da tugmalar avatar ostiga tushadi (yonida 120 dp ga yozuv sig'maydi).
+  avatarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
   avatar: {
     width: 88,
     height: 88,
@@ -147,5 +157,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarActions: { flex: 1, gap: 8, alignItems: 'flex-start' },
+  avatarActions: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 8, alignItems: 'flex-start' },
 });

@@ -128,6 +128,9 @@ export default function SearchScreen() {
               actionLabel={t('common.seeAll')}
               onAction={() => router.push('/genres')}
             />
+            {genres.isError ? (
+              <ErrorState error={genres.error} onRetry={() => void genres.refetch()} />
+            ) : null}
             <View style={styles.grid}>
               {(genres.data ?? []).map((g) => (
                 <GenreTile

@@ -202,7 +202,11 @@ export default function PremiumScreen() {
             accessibilityState={{ checked: period === p }}
             onPress={() => setPeriod(p)}
             hitSlop={{ top: 2, bottom: 2 }}
-            style={[styles.segmentItem, period === p && styles.segmentActive]}
+            style={[
+              styles.segmentItem,
+              p === 'year' && styles.segmentLong,
+              period === p && styles.segmentActive,
+            ]}
           >
             <Text variant="label" color={period === p ? colors.onAccent : colors.textSecondary}>
               {p === 'month'
@@ -381,13 +385,16 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     padding: 4,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
   },
+  // Uzun tarjima (ru: "Ежегодно · 2 мес. бесплатно") 320 dp da ikki qatorga o'raladi.
   segmentItem: {
     minHeight: 40,
     paddingHorizontal: 16,
     borderRadius: 999,
     justifyContent: 'center',
   },
+  segmentLong: { flexShrink: 1 },
   segmentActive: { backgroundColor: colors.accent },
   plans: { gap: 12 },
   plan: {

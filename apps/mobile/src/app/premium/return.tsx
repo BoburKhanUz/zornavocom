@@ -95,6 +95,7 @@ function CardBindReturn({ bindId }: { bindId: string }) {
         </Text>
         <View style={styles.actions}>
           <Button
+            fullWidth
             title={t('return.toAccount')}
             onPress={() => router.replace('/premium/subscription')}
           />
@@ -176,14 +177,24 @@ function PaymentReturn() {
         <View style={styles.actions}>
           {s === 'succeeded' ? (
             <Button
+              fullWidth
               title={t('return.toAccount')}
               onPress={() => router.replace('/premium/subscription')}
             />
           ) : null}
           {s === 'failed' || s === 'canceled' ? (
-            <Button title={t('return.tryAgain')} onPress={() => router.replace('/premium')} />
+            <Button
+              fullWidth
+              title={t('return.tryAgain')}
+              onPress={() => router.replace('/premium')}
+            />
           ) : null}
-          <Button kind="secondary" title={t('return.toHome')} onPress={() => router.replace('/')} />
+          <Button
+            fullWidth
+            kind="secondary"
+            title={t('return.toHome')}
+            onPress={() => router.replace('/')}
+          />
         </View>
       </View>
     </BillingScreen>

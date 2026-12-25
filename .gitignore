@@ -12,3 +12,7 @@ coverage/
 infra/data/
 .claude/worktrees/
 dump.rdb
+apps/mobile/.mobile-qa/
+apps/mobile/screenshots/current/*
+apps/mobile/screenshots/diff/*
+!apps/mobile/screenshots/*/.gitkeep

@@ -1,0 +1,3 @@
+# Maestro ish maydoni. Ishga tushirish: npm run mobile:qa:android | mobile:qa:ios (scripts/mobile-qa/maestro.js).
+flows:
+  - flows/*.yaml

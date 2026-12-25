@@ -358,6 +358,7 @@ export function FullPlayer() {
               />
               <IconButton
                 icon="list"
+                testID="full-player-queue"
                 label={t('player.openQueue')}
                 color={ON_TINT}
                 size={24}

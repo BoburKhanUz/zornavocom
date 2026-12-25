@@ -1,0 +1,32 @@
+# Uzun forma: pastdagi maydon klaviatura ostida qolmasligi kerak (FormScrollView).
+appId: ${APP_ID}
+tags: [layout, forms]
+---
+- runFlow: ../common/login.yaml
+- openLink: zornavo://support/new
+- scrollUntilVisible:
+    element:
+      id: ticket-subject
+    direction: DOWN
+- tapOn:
+    id: ticket-subject
+- inputText: "Sinov murojaati"
+- assertVisible:
+    id: ticket-subject
+- takeScreenshot: ${PROFILE}__support-new__keyboard
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: ticket-body
+    direction: DOWN
+- tapOn:
+    id: ticket-body
+- inputText: "Sinov xabari"
+- assertVisible:
+    id: ticket-body
+- takeScreenshot: ${PROFILE}__support-new-body__keyboard
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: ticket-send
+    direction: DOWN

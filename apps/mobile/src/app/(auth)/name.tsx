@@ -32,6 +32,7 @@ export default function NameScreen() {
   return (
     <AuthScaffold brand title={t('auth.nameTitle')} subtitle={t('auth.nameSubtitle')} back="none">
       <TextInput
+        testID="name-input"
         value={name}
         onChangeText={setName}
         placeholder={t('auth.namePlaceholder')}
@@ -47,6 +48,7 @@ export default function NameScreen() {
         accessibilityLabel={t('auth.namePlaceholder')}
       />
       <Button
+        testID="name-submit"
         title={t('common.continue')}
         size="lg"
         fullWidth

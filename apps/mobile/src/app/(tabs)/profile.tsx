@@ -47,15 +47,13 @@ function SettingRow({
       <View style={styles.rowIcon}>
         <Icon name={icon} size={20} color={colors.text} />
       </View>
-      <View style={styles.rowText}>
-        <Text variant="bodyStrong">{label}</Text>
-        {hint ? <Text variant="caption">{hint}</Text> : null}
+      <View style={styles.rowBody}>
+        <View style={styles.rowText}>
+          <Text variant="bodyStrong">{label}</Text>
+          {hint ? <Text variant="caption">{hint}</Text> : null}
+        </View>
+        {value ? <Text variant="caption">{value}</Text> : null}
       </View>
-      {value ? (
-        <Text variant="caption" numberOfLines={1} style={styles.value}>
-          {value}
-        </Text>
-      ) : null}
       {right ??
         (onPress ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : null)}
     </>
@@ -413,6 +411,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowText: { flex: 1, gap: 2 },
-  value: { maxWidth: '40%', textAlign: 'right' },
+  // Qiymat o'ngda; nom bilan bitta qatorga sig'masa (320 dp, katta shrift) — nom so'z o'rtasidan bo'linmaydi, qiymat pastga
+  // tushadi.
+  rowBody: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 12,
+    rowGap: 2,
+  },
+  rowText: { flexGrow: 1, flexShrink: 1, gap: 2 },
 });

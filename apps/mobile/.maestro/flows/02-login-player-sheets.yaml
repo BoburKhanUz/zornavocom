@@ -1,0 +1,34 @@
+# Kirish → albom → ijro → mini-pleyer → to'liq pleyer → navbat va amallar varaqlari.
+appId: ${APP_ID}
+tags: [layout, main]
+---
+- runFlow: ../common/login.yaml
+- openLink: zornavo://album/a2000000-0000-4000-8000-000000000001
+- scrollUntilVisible:
+    element:
+      id: detail-play
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: ${PROFILE}__album
+- tapOn:
+    id: detail-play
+- extendedWaitUntil:
+    visible:
+      id: mini-player-open
+    timeout: 20000
+- takeScreenshot: ${PROFILE}__mini-player
+- tapOn:
+    id: mini-player-open
+- extendedWaitUntil:
+    visible:
+      id: full-player-more
+    timeout: 10000
+- takeScreenshot: ${PROFILE}__full-player
+- tapOn:
+    id: full-player-more
+- extendedWaitUntil:
+    visible:
+      id: track-action-quality
+    timeout: 5000
+    optional: true
+- takeScreenshot: ${PROFILE}__track-actions

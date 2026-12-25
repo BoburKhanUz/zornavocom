@@ -12,7 +12,14 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "e2e:smoke": "sh scripts/e2e-smoke.sh",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "mobile:qa": "npm --prefix apps/mobile run mobile:qa --",
+    "mobile:qa:unit": "npm --prefix apps/mobile run mobile:qa:unit --",
+    "mobile:qa:check": "npm --prefix apps/mobile run mobile:qa:check --",
+    "mobile:qa:audit": "npm --prefix apps/mobile run mobile:qa:audit --",
+    "mobile:qa:visual": "npm --prefix apps/mobile run mobile:qa:visual --",
+    "mobile:qa:android": "npm --prefix apps/mobile run mobile:qa:android --",
+    "mobile:qa:ios": "npm --prefix apps/mobile run mobile:qa:ios --"
   },
   "devDependencies": {
     "prettier": "^3.4.2",

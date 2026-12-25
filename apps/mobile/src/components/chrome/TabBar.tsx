@@ -55,6 +55,7 @@ export function TabBar() {
         return (
           <PressableScale
             key={tab.key}
+            testID={`tab-${tab.key}`}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={t(`tabs.${tab.key}`)}

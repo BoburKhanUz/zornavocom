@@ -61,8 +61,8 @@ export function Button({
           <Text
             variant="label"
             color={fg}
-            style={size === 'lg' ? styles.lgText : null}
-            numberOfLines={1}
+            style={[styles.text, size === 'lg' && styles.lgText]}
+            numberOfLines={2}
           >
             {title}
           </Text>
@@ -78,6 +78,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    paddingVertical: 6,
   },
   full: { alignSelf: 'stretch' },
   primary: { backgroundColor: colors.accent },
@@ -87,6 +89,8 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
+  // Tor joyda (320 dp, katta shrift, uzun tarjima) yozuv kesilmaydi — ikkinchi qatorga o'tadi, tugma balandlashadi.
+  text: { flexShrink: 1, textAlign: 'center' },
   lgText: { fontSize: 16 },
 });

@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "41 2 * * *"
+    - cron: '41 2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
           version: v0.77.0
           severity: CRITICAL
           ignore-unfixed: true
-          exit-code: "1"
+          exit-code: '1'
           scanners: vuln,secret,misconfig
           skip-dirs: node_modules,design
           hide-progress: true

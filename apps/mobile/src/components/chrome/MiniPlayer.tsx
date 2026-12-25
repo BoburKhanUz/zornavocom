@@ -84,8 +84,9 @@ export function MiniPlayer() {
   return (
     <View style={styles.wrap}>
       <GestureDetector gesture={pan}>
-        <View style={[styles.card, { backgroundColor: bg }]}>
+        <View testID="mini-player" style={[styles.card, { backgroundColor: bg }]}>
           <PressableScale
+            testID="mini-player-open"
             style={styles.main}
             scaleTo={0.98}
             onPress={() => setExpanded(true)}
@@ -109,6 +110,7 @@ export function MiniPlayer() {
           </PressableScale>
           <HeartButton liked={liked} onToggle={toggle} size={22} />
           <PlayPauseButton
+            testID="mini-player-toggle"
             playing={status === 'playing'}
             loading={status === 'loading'}
             onPress={() => void togglePlay()}

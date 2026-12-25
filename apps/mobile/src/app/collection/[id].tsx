@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCollection } from '@/api/hooks';
-import { DetailLayout } from '@/components/DetailLayout';
+import { ActionsEnd, DetailLayout } from '@/components/DetailLayout';
 import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
 import { TrackRow } from '@/components/TrackRow';
 import { IconButton } from '@/components/ui/IconButton';
@@ -83,20 +83,21 @@ export default function CollectionScreen() {
             color={colors.textSecondary}
             onPress={() => void shareTarget('playlist', c.id, c.title)}
           />
-          <View style={styles.flex} />
-          <PlayPauseButton
-            playing={playingHere}
-            onPress={() =>
-              playingHere
-                ? void togglePlay()
-                : void playTracks(tracks, 0, {
-                    source: c.title,
-                    playSource: 'playlist',
-                    contextId: c.id,
-                  })
-            }
-            size={56}
-          />
+          <ActionsEnd>
+            <PlayPauseButton
+              playing={playingHere}
+              onPress={() =>
+                playingHere
+                  ? void togglePlay()
+                  : void playTracks(tracks, 0, {
+                      source: c.title,
+                      playSource: 'playlist',
+                      contextId: c.id,
+                    })
+              }
+              size={56}
+            />
+          </ActionsEnd>
         </>
       }
     >

@@ -1,0 +1,24 @@
+# Ochilish va pastki navigatsiya (mehmon).
+appId: ${APP_ID}
+tags: [layout, smoke]
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 60000
+- takeScreenshot: ${PROFILE}__home-guest
+- tapOn:
+    id: tab-search
+- takeScreenshot: ${PROFILE}__search
+- tapOn:
+    id: tab-library
+- takeScreenshot: ${PROFILE}__library-guest
+- tapOn:
+    id: tab-profile
+- takeScreenshot: ${PROFILE}__profile-guest
+- tapOn:
+    id: tab-home
+- assertVisible:
+    id: oqim-play
