@@ -76,7 +76,7 @@ export function TabBar() {
               variant="overline"
               style={styles.label}
               color={selected ? colors.accent : colors.textSecondary}
-              maxFontSizeMultiplier={1.15}
+              maxFontSizeMultiplier={layout.tabLabelMaxFontScale}
               numberOfLines={1}
             >
               {t(`tabs.${tab.key}`)}

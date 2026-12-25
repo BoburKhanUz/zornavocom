@@ -300,6 +300,7 @@ export function OqimHero() {
                     accessibilityLabel={t(`activity.${a}`)}
                     accessibilityState={{ selected: on }}
                     style={[styles.chip, on && styles.chipOn]}
+                    hitSlop={CHIP_HIT_SLOP}
                     testID={`oqim-chip-${a}`}
                   >
                     <Icon
@@ -318,6 +319,7 @@ export function OqimHero() {
                 accessibilityRole="button"
                 accessibilityLabel={t('tune')}
                 style={styles.chip}
+                hitSlop={CHIP_HIT_SLOP}
                 testID="oqim-tune"
               >
                 <Icon
@@ -376,6 +378,9 @@ const glass = {
   borderWidth: 1,
   borderColor: 'rgba(255,255,255,0.18)',
 } as const;
+
+/** 42 dp chip + 2×2 dp = 46 dp bosish maydoni (HIG 44pt / Material 48dp ga yaqin), ko'rinish o'zgarmaydi. */
+const CHIP_HIT_SLOP = { top: 2, bottom: 2 };
 
 const styles = StyleSheet.create({
   hero: { marginTop: 8, marginBottom: 8, overflow: 'hidden', backgroundColor: colors.bg },

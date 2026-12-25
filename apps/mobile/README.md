@@ -138,6 +138,28 @@ segmentlar (worker aynan shunday chiqaradi).
   `challenges.cloudflare.com` ga ruxsat beradi, CSP bilan; token `X-Captcha-Token` sarlavhasida yuboriladi.
 - Produksiyada `console.log/info/debug` o'chiriladi; telefon raqamlar loglarda maskalanadi.
 
+## Ekran o'lchamlari, yo'nalish, katta shrift
+
+- **Yo'nalish:** telefon — faqat portret, planshet (eng qisqa tomoni ≥ 600 dp: iPad, Android `sw600dp+`, ochilgan foldable)
+  — erkin aylanadi; expo-video klipi to'liq ekranda telefonda ham aylanadi. Info.plist/manifest barcha yo'nalishlarni
+  e'lon qiladi (iPad Split View talabi), qulf runtime'da: `src/lib/orientation.ts` (`expo-screen-orientation`). Sabab —
+  `docs/DECISIONS.md`.
+- **O'lchamlar:** faqat `useWindowDimensions()` (aylantirish, Split View, foldable'da yangilanadi), `Dimensions.get`
+  modul yuklanishida ishlatilmaydi. Sof hisoblar `src/lib/responsive.ts` da (panjara ustunlari, planshet chegarasi).
+- **Planshet:** ro'yxat/matnli ekranlar `contentColumn` (`theme`) bilan markaziy ustunda, `layout.maxContentWidth`
+  (720) dan cho'zilmaydi; qidiruv/janr panjarasi 1000 dp gacha, 3–4 ustun.
+- **Xavfsiz hudud:** har ekran `useSafeAreaInsets()` (yoki `StackScreen`/`DetailLayout`/`AuthScaffold`/`AccountScreen`);
+  pastki panel va sheet'lar `insets.bottom` ni qo'shadi (Android edge-to-edge, iOS home indicator).
+- **Klaviatura:** `KeyboardAvoidingView` ikkala platformada `padding` (SDK 54+ Android edge-to-edge'da oyna
+  qisqarmaydi); kirish ekranlarida fokusdagi maydon avtomatik ko'rinadigan joyga suriladi (`useRevealFocusedInput`).
+- **Sheet'lar:** `BottomSheet` tarkibi standart holatda ScrollView ichida (ekranning 88% dan oshsa ham pastki tugmalar
+  bosiladi); o'z ScrollView'i bor tarkib `scrollable={false}` beradi.
+- **Katta shrift:** `Text` variantlari `maxFontSizeMultiplier` bilan cheklangan; belgilangan balandlikdagi tab bar
+  (56 dp) va mini pleyer (64 dp) fontScale 2.0 da ham kesilmasligi testda tekshiriladi (`__tests__/responsive.test.ts`).
+- **Tekshiruv:** Expo web + Playwright mobil emulyatsiya (320×568 … 1194×834, CDP safe-area simulyatsiyasi). Veb
+  native'ni taxminan aks ettiradi — Dynamic Island, Android gesture navigatsiyasi, foldable va haqiqiy klaviatura
+  qurilmada tekshiriladi.
+
 ## UX tafsilotlari
 
 Mini player (chapga/o'ngga surish — trek almashtirish, yuqoriga — ochish), to'liq pleyer (pastga surib yopish,

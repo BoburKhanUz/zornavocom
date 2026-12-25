@@ -1,6 +1,8 @@
 import { Text as RNText, type TextProps, StyleSheet } from 'react-native';
 import { colors, fonts } from '@/theme';
 
+export type TextVariant = Variant;
+
 type Variant =
   | 'display'
   | 'title'
@@ -61,6 +63,15 @@ const maxScale: Record<Variant, number> = {
   label: 1.4,
   overline: 1.2,
 };
+
+/**
+ * Variant qatorining tizim shrifti kattalashtirilgandagi haqiqiy balandligi (iOS Dynamic Type / Android "Shrift o'lchami").
+ * Belgilangan balandlikdagi UI (tab bar, mini pleyer) shu qiymat bilan tekshiriladi (`__tests__/responsive.test.ts`).
+ */
+export function scaledLineHeight(variant: Variant, fontScale: number, cap = maxScale[variant]) {
+  const lh = StyleSheet.flatten(variants[variant])?.lineHeight ?? 0;
+  return lh * Math.min(Math.max(fontScale, 1), cap);
+}
 
 export interface AppTextProps extends TextProps {
   variant?: Variant;
