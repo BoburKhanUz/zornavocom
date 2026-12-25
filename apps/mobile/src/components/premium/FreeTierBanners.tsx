@@ -51,6 +51,7 @@ export function ShuffleOnlyHint({ style }: { style?: StyleProp<ViewStyle> }) {
       <PressableScale
         onPress={() => openPremiumUpsell('shuffle')}
         style={styles.pill}
+        hitSlop={7}
         accessibilityRole="button"
         accessibilityLabel={t('freeTier.shuffleHintCta')}
       >

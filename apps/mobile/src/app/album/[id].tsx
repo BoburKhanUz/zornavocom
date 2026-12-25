@@ -62,6 +62,7 @@ export default function AlbumScreen() {
             <PressableScale
               onPress={() => router.push(`/artist/${artist.id}`)}
               accessibilityRole="link"
+              hitSlop={8}
               style={styles.artist}
             >
               <Text variant="bodyStrong">{joinArtists(a.artists)}</Text>

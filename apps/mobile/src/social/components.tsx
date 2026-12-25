@@ -38,6 +38,7 @@ export function ToggleChip({
     <PressableScale
       onPress={onPress}
       disabled={busy}
+      hitSlop={{ top: 4, bottom: 4 }}
       style={[styles.chip, on ? styles.chipOn : null, busy ? styles.busy : null]}
       accessibilityRole="button"
       accessibilityState={{ selected: on, busy }}

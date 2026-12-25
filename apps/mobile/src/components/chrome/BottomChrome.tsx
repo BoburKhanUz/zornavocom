@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAdState } from '@/ads';
+import { colors } from '@/theme';
 import { AdNowPlaying } from './AdNowPlaying';
 import { MiniPlayer } from './MiniPlayer';
 import { TabBar } from './TabBar';
@@ -15,7 +16,9 @@ export function BottomChrome() {
     <View pointerEvents="box-none" style={styles.wrap}>
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(9,9,11,0)', 'rgba(9,9,11,0.92)']}
+        // Mini pleyer bilan tablar orasidagi tirqishda orqadagi matn ko'rinib qolmasin — o'rtagacha to'liq qorayadi.
+        colors={['rgba(9,9,11,0)', colors.bg]}
+        locations={[0, 0.5]}
         style={styles.fade}
       />
       {adPlaying ? <AdNowPlaying /> : <MiniPlayer />}

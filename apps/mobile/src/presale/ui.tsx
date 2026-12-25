@@ -65,6 +65,7 @@ export function Chip({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
+      hitSlop={{ top: 2, bottom: 2 }}
       style={[styles.chip, selected && styles.chipOn]}
     >
       <Text variant="label" color={selected ? colors.onAccent : colors.text}>

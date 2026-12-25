@@ -238,6 +238,7 @@ export function FullPlayer() {
                   <PressableScale
                     onPress={goArtist}
                     accessibilityRole="link"
+                    hitSlop={8}
                     style={styles.artistBtn}
                   >
                     <Text variant="subheading" color={ON_TINT} numberOfLines={1}>

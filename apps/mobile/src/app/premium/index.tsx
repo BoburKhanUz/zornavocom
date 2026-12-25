@@ -201,6 +201,7 @@ export default function PremiumScreen() {
             accessibilityRole="radio"
             accessibilityState={{ checked: period === p }}
             onPress={() => setPeriod(p)}
+            hitSlop={{ top: 2, bottom: 2 }}
             style={[styles.segmentItem, period === p && styles.segmentActive]}
           >
             <Text variant="label" color={period === p ? colors.onAccent : colors.textSecondary}>
