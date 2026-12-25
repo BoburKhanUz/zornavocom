@@ -27,6 +27,17 @@ https://claude.ai/artifact/VinHXcFCv4UgAG15tX9ZqU (qisqa nusxasi: `docs/SPEC.md`
 - Kod va identifikatorlar inglizcha, izohlar va foydalanuvchi matnlari o'zbekcha bo'lishi mumkin.
 - Har bir ilovada `build`, `typecheck`, `lint`, `test` skriptlari bo'lishi shart (turbo shu orqali ishlaydi).
 
+## Mobile UI Quality
+`apps/mobile` uchun majburiy (batafsil: `docs/mobile-qa/`, buyruqlar: `/mobile-audit`, `/mobile-fix`, `/mobile-test`, `/mobile-screenshots`, `/mobile-report`):
+- Har yangi ekran moslashuvchan bo'ladi va `apps/mobile/scripts/mobile-qa/screens.js` ga qo'shiladi (`npm run mobile:qa:check` tekshiradi).
+- Har yangi umumiy komponentga test yoziladi (`apps/mobile/tests/components`).
+- Tekshirilmagan qat'iy o'lcham yozilmaydi: matnli blokda `height` emas `minHeight`, kenglik `useWindowDimensions` / `lib/responsive.ts` dan. Xato `overflow: 'hidden'` bilan yashirilmaydi.
+- Xavfsiz hudud (safe area) va klaviatura hisobga olinadi: matn maydonli ekran — `FormScrollView` / `AuthScaffold`; pastki joy — `useChromeInset`.
+- Eng kichik (320x640) va katta ekranda, 150% shriftda va ru/uz-Cyrl tillarida tekshiriladi; bosish maydoni kamida 44x44.
+- UI o'zgargach tegishli testlar ishga tushiriladi; sezilarli o'zgarishda suratlar olinadi. Baseline faqat foydalanuvchi o'zgarishni ma'qullagach, sababi bilan yangilanadi.
+- Surat olinmagan bo'lsa "ko'rib tekshirildi" deyilmaydi. Brauzer simulyatsiyasi, emulyator va haqiqiy qurilma alohida aytiladi.
+- Dizayn tizimi, brend va logo o'zgarmaydi.
+
 ## Lokal ishga tushirish
 ```bash
 cp .env.example .env

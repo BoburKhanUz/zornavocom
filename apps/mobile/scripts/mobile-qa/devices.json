@@ -1,14 +1,89 @@
 {
   "$comment": "Mobil QA qurilmalar matritsasi. width/height — mantiqiy (dp/pt) o'lcham. Brauzer auditi shu o'lchamni SIMULYATSIYA qiladi — haqiqiy qurilma/emulyator emas. `avd` — Android emulyatorda `adb shell wm size/density` bilan qo'yiladigan qiymatlar (CI).",
   "profiles": [
-    { "id": "android-320x640", "platform": "android", "name": "Kichik Android", "width": 320, "height": 640, "insets": { "top": 24, "bottom": 48 }, "keyboard": 250, "core": true, "avd": { "size": "640x1280", "density": 320 } },
-    { "id": "android-360x800", "platform": "android", "name": "Oddiy Android (Galaxy A)", "width": 360, "height": 800, "insets": { "top": 24, "bottom": 24 }, "keyboard": 280, "avd": { "size": "720x1600", "density": 320 } },
-    { "id": "android-412x915", "platform": "android", "name": "Katta Android (Pixel)", "width": 412, "height": 915, "insets": { "top": 32, "bottom": 24 }, "keyboard": 300, "core": true, "avd": { "size": "1080x2400", "density": 420 } },
-    { "id": "android-768x1024", "platform": "android", "name": "Android planshet", "width": 768, "height": 1024, "insets": { "top": 24, "bottom": 24 }, "keyboard": 340, "core": true, "tablet": true, "avd": { "size": "1536x2048", "density": 320 } },
-    { "id": "ios-375x667", "platform": "ios", "name": "iPhone SE", "width": 375, "height": 667, "insets": { "top": 20, "bottom": 0 }, "keyboard": 260 },
-    { "id": "ios-393x852", "platform": "ios", "name": "iPhone 15/16 (Dynamic Island)", "width": 393, "height": 852, "insets": { "top": 59, "bottom": 34 }, "keyboard": 336, "core": true },
-    { "id": "ios-430x932", "platform": "ios", "name": "iPhone Pro Max / Plus", "width": 430, "height": 932, "insets": { "top": 59, "bottom": 34 }, "keyboard": 346 },
-    { "id": "tablet-1024x768-landscape", "platform": "android", "name": "Planshet, landshaft", "width": 1024, "height": 768, "insets": { "top": 24, "bottom": 24 }, "keyboard": 340, "tablet": true, "landscape": true }
+    {
+      "id": "android-320x640",
+      "platform": "android",
+      "name": "Kichik Android",
+      "width": 320,
+      "height": 640,
+      "insets": { "top": 24, "bottom": 48 },
+      "keyboard": 250,
+      "core": true,
+      "avd": { "size": "640x1280", "density": 320 }
+    },
+    {
+      "id": "android-360x800",
+      "platform": "android",
+      "name": "Oddiy Android (Galaxy A)",
+      "width": 360,
+      "height": 800,
+      "insets": { "top": 24, "bottom": 24 },
+      "keyboard": 280,
+      "avd": { "size": "720x1600", "density": 320 }
+    },
+    {
+      "id": "android-412x915",
+      "platform": "android",
+      "name": "Katta Android (Pixel)",
+      "width": 412,
+      "height": 915,
+      "insets": { "top": 32, "bottom": 24 },
+      "keyboard": 300,
+      "core": true,
+      "avd": { "size": "1080x2400", "density": 420 }
+    },
+    {
+      "id": "android-768x1024",
+      "platform": "android",
+      "name": "Android planshet",
+      "width": 768,
+      "height": 1024,
+      "insets": { "top": 24, "bottom": 24 },
+      "keyboard": 340,
+      "core": true,
+      "tablet": true,
+      "avd": { "size": "1536x2048", "density": 320 }
+    },
+    {
+      "id": "ios-375x667",
+      "platform": "ios",
+      "name": "iPhone SE",
+      "width": 375,
+      "height": 667,
+      "insets": { "top": 20, "bottom": 0 },
+      "keyboard": 260
+    },
+    {
+      "id": "ios-393x852",
+      "platform": "ios",
+      "name": "iPhone 15/16 (Dynamic Island)",
+      "width": 393,
+      "height": 852,
+      "insets": { "top": 59, "bottom": 34 },
+      "keyboard": 336,
+      "core": true
+    },
+    {
+      "id": "ios-430x932",
+      "platform": "ios",
+      "name": "iPhone Pro Max / Plus",
+      "width": 430,
+      "height": 932,
+      "insets": { "top": 59, "bottom": 34 },
+      "keyboard": 346
+    },
+    {
+      "id": "tablet-1024x768-landscape",
+      "platform": "android",
+      "name": "Planshet, landshaft",
+      "width": 1024,
+      "height": 768,
+      "insets": { "top": 24, "bottom": 24 },
+      "keyboard": 340,
+      "tablet": true,
+      "landscape": true
+    }
   ],
   "variants": [
     { "id": "font120", "fontScale": 1.2, "profiles": ["android-320x640"] },
