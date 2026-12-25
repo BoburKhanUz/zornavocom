@@ -62,15 +62,13 @@ describe("Admin UI bo'shliqlari: maxfiy javoblar va xodim 2FA", () => {
         mimeType: 'application/pdf',
       },
     });
-    const payloadEnc = app
-      .get(PartnerApplicationCrypto)
-      .seal(id, {
-        kind: 'artist',
-        fullName: 'Asal Karimova',
-        birthDate: '1996-03-01',
-        phone: '+998903002605',
-        pinfl: '32109876543210',
-      });
+    const payloadEnc = app.get(PartnerApplicationCrypto).seal(id, {
+      kind: 'artist',
+      fullName: 'Asal Karimova',
+      birthDate: '1996-03-01',
+      phone: '+998903002605',
+      pinfl: '32109876543210',
+    });
     await fx.prisma.partnerApplication.create({
       data: {
         id,

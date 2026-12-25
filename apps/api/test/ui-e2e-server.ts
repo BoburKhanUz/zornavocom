@@ -126,22 +126,20 @@ async function main() {
   for (let d = 1; d <= 3; d++) await play(t3.id, 'artist', a2.id, d);
   // Davr va kirim (UI'da "Davr ochish" idempotent — shu davr tanlanadi).
   const period = await app.get(RoyaltyCalculationService).ensurePeriod(month.slice(0, 7));
-  await app
-    .get(RevenueRecognitionService)
-    .addManualInput(
-      period.id,
-      {
-        source: 'ads',
-        description: 'Reklama tushumi (e2e)',
-        grossMinor: 50_000_000n,
-        feesMinor: 0n,
-        taxesMinor: 0n,
-        originalCurrency: 'UZS',
-        originalAmountMinor: null,
-        fxRate: '1',
-      },
-      admins.a!.userId,
-    );
+  await app.get(RevenueRecognitionService).addManualInput(
+    period.id,
+    {
+      source: 'ads',
+      description: 'Reklama tushumi (e2e)',
+      grossMinor: 50_000_000n,
+      feesMinor: 0n,
+      taxesMinor: 0n,
+      originalCurrency: 'UZS',
+      originalAmountMinor: null,
+      fxRate: '1',
+    },
+    admins.a!.userId,
+  );
 
   const port = Number(process.env.API_PORT ?? 4105);
   await app.listen({ port, host: '127.0.0.1' });

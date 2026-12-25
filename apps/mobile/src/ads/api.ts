@@ -49,9 +49,9 @@ function createHttp(): MobileAdsApi {
 let instance: MobileAdsApi | null = null;
 export function adsApi(): MobileAdsApi {
   if (!instance) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     instance = env.useMocks
-      ? (require('./mock') as typeof import('./mock')).createMockAdsApi()
+      ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+        (require('./mock') as typeof import('./mock')).createMockAdsApi()
       : createHttp();
   }
   return instance;

@@ -22,9 +22,7 @@ export function artistLabelReleases(
 }
 
 /** Daromad ulushi xulosasi (barcha davrlar): null — tasdiqlangan daromad yo'q. */
-export function revenueShareSummary(
-  data: LabelArtistRevenue | undefined,
-): {
+export function revenueShareSummary(data: LabelArtistRevenue | undefined): {
   grossUzs: number;
   labelShareUzs: number;
   artistShareUzs: number;

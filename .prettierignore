@@ -25,3 +25,6 @@ packages/shared/src/i18n/catalog.ts
 **/*.yml
 *.yaml
 **/*.yaml
+
+# HLS audio segmentlari (.ts — MPEG-TS, TypeScript emas)
+**/public/audio

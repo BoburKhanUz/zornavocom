@@ -171,10 +171,8 @@ export function accountApi(): AccountApi {
   if (instance) return instance;
   const config = getRuntimeConfig();
   if (process.env.ZORNAVO_MOCKS_COMPILED === 'true' && config.useMocks) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = (
-      require('./account-mock') as typeof import('./account-mock')
-    ).createMockAccountApi();
+    instance = // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require('./account-mock') as typeof import('./account-mock')).createMockAccountApi();
   } else {
     instance = createHttpAccountApi(config.apiUrl);
   }

@@ -768,16 +768,14 @@ describe('Kashfiyot (discovery)', () => {
       rows.push({ userId: alice.id, trackId: c.t1, artistId: c.shahzoda, n: 5 });
       rows.push({ userId: kid.id, trackId: c.t1, artistId: c.shahzoda, n: 2 });
       await seedPlays(app, rows);
-      await app
-        .get(SettingsService)
-        .set('recs_config', {
-          windowDays: 30,
-          minCooccurrence: 2,
-          neighbours: 20,
-          maxTracksPerUser: 100,
-          discoverWeeklySize: 5,
-          radioMaxPerArtist: 3,
-        });
+      await app.get(SettingsService).set('recs_config', {
+        windowDays: 30,
+        minCooccurrence: 2,
+        neighbours: 20,
+        maxTracksPerUser: 100,
+        discoverWeeklySize: 5,
+        radioMaxPerArtist: 3,
+      });
     });
 
     it("qo'shnilarni hisoblash (admin, ruxsat bilan) va shaxsiy tavsiyalar", async () => {

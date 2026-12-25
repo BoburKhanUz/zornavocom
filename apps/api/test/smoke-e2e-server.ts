@@ -38,14 +38,12 @@ async function main() {
 
   const passwords = app.get(PasswordService);
   const enc = app.get(FieldEncryptionService);
-  await app
-    .get(SettingsService)
-    .set('notification_quiet_hours', {
-      enabled: false,
-      start: '22:00',
-      end: '08:00',
-      timezone: 'Asia/Tashkent',
-    });
+  await app.get(SettingsService).set('notification_quiet_hours', {
+    enabled: false,
+    start: '22:00',
+    end: '08:00',
+    timezone: 'Asia/Tashkent',
+  });
 
   // --- super admin (TOTP)
   const superRole = await prisma.adminRole.upsert({

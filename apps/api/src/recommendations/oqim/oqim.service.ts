@@ -577,16 +577,14 @@ export class OqimService {
     seedGenreId: string | null = null,
   ): Promise<string[]> {
     const tagged = await Promise.all(
-      moodIds
-        .slice(0, 6)
-        .map((moodId) =>
-          this.popularity.popularTrackIds({
-            days: 28,
-            limit: Math.ceil(pool / 2),
-            moodId,
-            excludeIds: exclude,
-          }),
-        ),
+      moodIds.slice(0, 6).map((moodId) =>
+        this.popularity.popularTrackIds({
+          days: 28,
+          limit: Math.ceil(pool / 2),
+          moodId,
+          excludeIds: exclude,
+        }),
+      ),
     );
     // Urug' trek janri — kayfiyat teglari bilan bir qatorda.
     if (seedGenreId)

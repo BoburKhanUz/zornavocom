@@ -591,16 +591,14 @@ export class SearchService {
     r.artists
       .slice(0, 3)
       .forEach((a) => push({ text: a.name, type: 'artist', id: a.id, imageUrl: a.avatarUrl }));
-    r.tracks
-      .slice(0, 4)
-      .forEach((t) =>
-        push({
-          text: `${t.title} — ${t.artists.map((a) => a.name).join(', ')}`,
-          type: 'track',
-          id: t.id,
-          imageUrl: t.coverUrl,
-        }),
-      );
+    r.tracks.slice(0, 4).forEach((t) =>
+      push({
+        text: `${t.title} — ${t.artists.map((a) => a.name).join(', ')}`,
+        type: 'track',
+        id: t.id,
+        imageUrl: t.coverUrl,
+      }),
+    );
     r.albums
       .slice(0, 2)
       .forEach((a) => push({ text: a.title, type: 'album', id: a.id, imageUrl: a.coverUrl }));

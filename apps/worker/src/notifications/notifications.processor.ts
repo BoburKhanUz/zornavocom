@@ -441,26 +441,22 @@ export class NotificationsProcessor implements QueueProcessor {
     const now = new Date();
     for (let i = 0; i < ok.length; i += 200) {
       await this.prisma.$transaction(
-        ok
-          .slice(i, i + 200)
-          .map((o) =>
-            this.prisma.notificationDelivery.update({
-              where: { id: o.id },
-              data: { status: 'sent', providerMessageId: o.ticket, sentAt: now, error: null },
-            }),
-          ),
+        ok.slice(i, i + 200).map((o) =>
+          this.prisma.notificationDelivery.update({
+            where: { id: o.id },
+            data: { status: 'sent', providerMessageId: o.ticket, sentAt: now, error: null },
+          }),
+        ),
       );
     }
     for (let i = 0; i < failed.length; i += 200) {
       await this.prisma.$transaction(
-        failed
-          .slice(i, i + 200)
-          .map((f) =>
-            this.prisma.notificationDelivery.update({
-              where: { id: f.id },
-              data: { status: 'failed', error: f.error },
-            }),
-          ),
+        failed.slice(i, i + 200).map((f) =>
+          this.prisma.notificationDelivery.update({
+            where: { id: f.id },
+            data: { status: 'failed', error: f.error },
+          }),
+        ),
       );
     }
     if (revoke.length)

@@ -83,14 +83,12 @@ export default function ViewAsUser({ params }: { params: Promise<{ id: string }>
       playlists: seed % 7,
       following: seed % 23,
       streams: u.streams30d,
-      recent: tracks.data
-        .slice(seed % 20, (seed % 20) + 8)
-        .map((tr, i) => ({
-          id: tr.id,
-          title: tr.title,
-          subtitle: tr.artist,
-          at: new Date(Date.now() - (i * 47 + 5) * 60_000),
-        })),
+      recent: tracks.data.slice(seed % 20, (seed % 20) + 8).map((tr, i) => ({
+        id: tr.id,
+        title: tr.title,
+        subtitle: tr.artist,
+        at: new Date(Date.now() - (i * 47 + 5) * 60_000),
+      })),
     };
   }
   if (real.failed)

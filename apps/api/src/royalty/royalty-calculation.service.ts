@@ -325,9 +325,7 @@ export class RoyaltyCalculationService {
    * Qayta hisob (DB'ga yozmasdan): run'ning config snapshot'i bilan kirimlarni qayta yig'adi, xesh va natija
    * barmoq izini saqlangan natija bilan solishtiradi. CLI `verify` va tasdiqdan oldingi eskirish tekshiruvi.
    */
-  async verify(
-    runId: string,
-  ): Promise<{
+  async verify(runId: string): Promise<{
     runId: string;
     storedHash: string;
     currentHash: string;

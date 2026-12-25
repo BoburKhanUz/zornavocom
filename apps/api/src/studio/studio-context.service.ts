@@ -12,9 +12,7 @@ export class StudioContextService {
   ) {}
 
   /** Kabinet konteksti: artist (va uning barcha leybl a'zoliklari), leybl va rol, oxirgi ariza, 2FA holati. */
-  async context(
-    user: AuthUser,
-  ): Promise<
+  async context(user: AuthUser): Promise<
     StudioContextResponse & {
       artists: { id: string; name: string; role: string }[];
       labels: { id: string; name: string; role: string }[];

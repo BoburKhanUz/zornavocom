@@ -69,13 +69,11 @@ describe('panel API klienti (studio/admin) — 503 OVERLOADED / 429 qayta urinis
       'Idempotency-Key': 'k',
     });
 
-    const f2 = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ statusCode: 429, code: 'TOO_MANY_REQUESTS', message: 'x' }), {
-          status: 429,
-        }),
-      );
+    const f2 = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ statusCode: 429, code: 'TOO_MANY_REQUESTS', message: 'x' }), {
+        status: 429,
+      }),
+    );
     vi.stubGlobal('fetch', f2);
     await expect(api.get('/x')).rejects.toMatchObject({ status: 429 });
     expect(f2).toHaveBeenCalledTimes(1);

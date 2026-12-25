@@ -89,13 +89,11 @@ export function useListenerWiring() {
     const unsubSkip = playerStore.subscribe((s, p) => {
       if (!s.skipDenied || s.skipDenied === p.skipDenied) return;
       const sec = s.skipDenied.retryAfterSec;
-      useFreeTier
-        .getState()
-        .openUpsell({
-          reason: 'skip',
-          retryAt: sec ? Date.now() + sec * 1000 : null,
-          limit: s.skipLimit,
-        });
+      useFreeTier.getState().openUpsell({
+        reason: 'skip',
+        retryAt: sec ? Date.now() + sec * 1000 : null,
+        limit: s.skipLimit,
+      });
     });
     const unsubNet = NetInfo.addEventListener((n) => {
       if (n.isConnected && n.isInternetReachable !== false) void rep.flush();

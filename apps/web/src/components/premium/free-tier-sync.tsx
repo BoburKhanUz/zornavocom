@@ -37,13 +37,11 @@ export function FreeTierSync() {
     setSkipLimitHandler((details) => {
       const d = skipLimitDetailsSchema.safeParse(details ?? {});
       const sec = d.success ? d.data.retryAfterSec : 3600;
-      useFreeTier
-        .getState()
-        .openUpsell({
-          reason: 'skip',
-          retryAt: Date.now() + sec * 1000,
-          limit: d.success ? (d.data.limit ?? null) : null,
-        });
+      useFreeTier.getState().openUpsell({
+        reason: 'skip',
+        retryAt: Date.now() + sec * 1000,
+        limit: d.success ? (d.data.limit ?? null) : null,
+      });
     });
   }, []);
 

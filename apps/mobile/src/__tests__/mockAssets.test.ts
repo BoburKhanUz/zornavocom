@@ -97,8 +97,8 @@ describe("mock'siz build: mockCoverUrl / demoAudioUrl zaxira URL qaytaradi (yiqi
   it('stub bilan', () => {
     jest.doMock('@/api/mock/coverAssets', () => jest.requireActual('@/api/mock/coverAssets.stub'));
     jest.doMock('@/api/mock/audioAssets', () => jest.requireActual('@/api/mock/audioAssets.stub'));
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { mockCoverUrl, MOCK_COVER_COUNT } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('@/api/mock/covers') as typeof import('@/api/mock/covers');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { demoAudioUrl } = require('@/api/mock/audio') as typeof import('@/api/mock/audio');
@@ -110,8 +110,8 @@ describe("mock'siz build: mockCoverUrl / demoAudioUrl zaxira URL qaytaradi (yiqi
 
   it('haqiqiy modul bilan muqovalar soni MOCK_COVER_COUNT ga teng', () => {
     jest.dontMock('@/api/mock/coverAssets');
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { COVER_MODULES } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('@/api/mock/coverAssets') as typeof import('@/api/mock/coverAssets');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { MOCK_COVER_COUNT } = require('@/api/mock/covers') as typeof import('@/api/mock/covers');

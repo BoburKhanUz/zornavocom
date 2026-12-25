@@ -40,15 +40,13 @@ describe('Admin hamkorlar va ishonch', () => {
   it('artist arizasi: shifr faqat ruxsat bilan ochiladi (audit), tasdiq artist + owner yaratadi', async () => {
     const applicant = await fx.listener('+998903000505');
     const id = randomUUID();
-    const payloadEnc = app
-      .get(PartnerApplicationCrypto)
-      .seal(id, {
-        kind: 'artist',
-        fullName: 'Ali Valiyev',
-        birthDate: '1995-01-01',
-        phone: '+998903000505',
-        pinfl: '12345678901234',
-      });
+    const payloadEnc = app.get(PartnerApplicationCrypto).seal(id, {
+      kind: 'artist',
+      fullName: 'Ali Valiyev',
+      birthDate: '1995-01-01',
+      phone: '+998903000505',
+      pinfl: '12345678901234',
+    });
     await fx.prisma.partnerApplication.create({
       data: {
         id,

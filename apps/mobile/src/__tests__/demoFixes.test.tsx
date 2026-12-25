@@ -191,10 +191,14 @@ describe('2. to\'liq pleyer "⋯" — trek amallari', () => {
     // Manba tekshiruvi: FullPlayer'ni to'liq render qilish (reanimated, gesture, pleyer) bu testga og'ir.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const src: string = require('fs').readFileSync(
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('path').join(__dirname, '../components/player/FullPlayer.tsx'),
       'utf8',
     );
-    const line = src.split('\n').find((l) => l.includes('testID="full-player-more"'));
+    // Formatlashga bog'liq bo'lmasin: butun JSX elementi (`<IconButton ... />`) olinadi.
+    const at = src.indexOf('testID="full-player-more"');
+    expect(at).toBeGreaterThan(-1);
+    const line = src.slice(src.lastIndexOf('<', at), src.indexOf('/>', at));
     expect(line).toContain("openSheet({ kind: 'track', track, fromPlayer: true })");
     expect(line).not.toContain('shareLink');
   });

@@ -29,14 +29,12 @@ export const useRadio = create<RadioState>()((set) => ({
 /** Radio boshlaydi (bepul "To'lqin" dvigateli). @returns to'plamdagi treklar soni. */
 export async function startRadio(seedType: RadioSeedType, seedId: string): Promise<number> {
   const batch = await api.social.startRadio(seedType, seedId);
-  useRadio
-    .getState()
-    .set({
-      sessionId: batch.sessionId,
-      title: batch.seed.title,
-      seed: batch.seed,
-      fetching: false,
-    });
+  useRadio.getState().set({
+    sessionId: batch.sessionId,
+    title: batch.seed.title,
+    seed: batch.seed,
+    fetching: false,
+  });
   if (batch.tracks.length === 0) return 0;
   const store = getPlayerStore();
   const p = store.getState();

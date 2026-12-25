@@ -43,8 +43,8 @@ describe('native engine crossfade (RNTP volume ramp)', () => {
   const lastVolume = () => setVolume.mock.calls[setVolume.mock.calls.length - 1]?.[0];
 
   it('ramps down at the end of a track and up after an automatic advance', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { createNativeEngine } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('@/player/engine.native') as typeof import('@/player/engine.native');
     const engine = createNativeEngine();
     await engine.setup();
@@ -74,8 +74,8 @@ describe('native engine crossfade (RNTP volume ramp)', () => {
   });
 
   it('manual skip in the middle of a track does not fade in; crossfade 0 keeps full volume', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { createNativeEngine } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('@/player/engine.native') as typeof import('@/player/engine.native');
     const engine = createNativeEngine();
     await engine.setup();
@@ -91,8 +91,8 @@ describe('native engine crossfade (RNTP volume ramp)', () => {
   });
 
   it('keeps loudness normalisation as the base volume', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { createNativeEngine } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('@/player/engine.native') as typeof import('@/player/engine.native');
     const engine = createNativeEngine();
     await engine.setup();

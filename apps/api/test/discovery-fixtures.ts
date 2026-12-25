@@ -33,16 +33,14 @@ export async function makeUser(
       reauthenticatedAt: opts.mfa ? new Date() : null,
     },
   });
-  const token = app
-    .get(TokenService)
-    .signAccess({
-      sub: user.id,
-      sid: session.id,
-      roles,
-      mfa: Boolean(opts.mfa),
-      mfae: Boolean(opts.mfa),
-      tv: user.tokenVersion,
-    });
+  const token = app.get(TokenService).signAccess({
+    sub: user.id,
+    sid: session.id,
+    roles,
+    mfa: Boolean(opts.mfa),
+    mfae: Boolean(opts.mfa),
+    tv: user.tokenVersion,
+  });
   return { id: user.id, token };
 }
 

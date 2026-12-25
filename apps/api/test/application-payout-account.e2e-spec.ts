@@ -175,21 +175,19 @@ describe("I-4: ariza rekvizitlari → to'lov rekviziti", () => {
         status: 'submitted',
         submittedAt: new Date(),
         summary: { displayName: 'Rekvizitli Artist', genres: [], links: [] },
-        payloadEnc: app
-          .get(PartnerApplicationCrypto)
-          .seal(id, {
-            kind: 'artist',
-            fullName: 'Yangi Egasi',
-            birthDate: '1990-01-01',
-            phone: '+998907393006',
-            bank: {
-              holderName: 'Yangi Egasi',
-              bankName: 'Xalq banki',
-              account: '8600123412341234',
-              mfo: '',
-              inn: '',
-            },
-          }),
+        payloadEnc: app.get(PartnerApplicationCrypto).seal(id, {
+          kind: 'artist',
+          fullName: 'Yangi Egasi',
+          birthDate: '1990-01-01',
+          phone: '+998907393006',
+          bank: {
+            holderName: 'Yangi Egasi',
+            bankName: 'Xalq banki',
+            account: '8600123412341234',
+            mfo: '',
+            inn: '',
+          },
+        }),
       },
     });
     expect(

@@ -279,8 +279,8 @@ describe('player store', () => {
 });
 
 describe('remoteControlsFor / rntpOptionsFor — reklama vaqtida tashqi tugmalar', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { remoteControlsFor, adSkippableAt } =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('@/player/store') as typeof import('@/player/store');
   const ad = {
     token: 't',
@@ -340,8 +340,8 @@ describe('remoteControlsFor / rntpOptionsFor — reklama vaqtida tashqi tugmalar
   });
 
   it("native: capability ro'yxati reklama rejimida qisqaradi", () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { rntpOptionsFor } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('@/player/engine.native') as typeof import('@/player/engine.native');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Capability } = require('react-native-track-player');

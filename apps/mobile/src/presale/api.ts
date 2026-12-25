@@ -118,9 +118,9 @@ export function createHttpPresaleApi(): MobilePresaleApi {
 let instance: MobilePresaleApi | null = null;
 export function presaleApi(): MobilePresaleApi {
   if (!instance) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     instance = env.useMocks
-      ? (require('./mock') as typeof import('./mock')).createMockPresaleApi()
+      ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+        (require('./mock') as typeof import('./mock')).createMockPresaleApi()
       : createHttpPresaleApi();
   }
   return instance;

@@ -33,29 +33,25 @@ export async function makeUser(
     },
   });
   const deviceId = `dev-${uniq()}-e2e`;
-  const { session } = await app
-    .get(SessionService)
-    .create(
-      user.id,
-      {
-        ip: '127.0.0.1',
-        userAgent: 'Zornavo-e2e/1.0',
-        requestId: 'e2e',
-        deviceInstallId: deviceId,
-      },
-      'bearer',
-      { platform: 'android' },
-    );
-  const token = app
-    .get(TokenService)
-    .signAccess({
-      sub: user.id,
-      sid: session.id,
-      roles,
-      mfa: false,
-      mfae: false,
-      tv: user.tokenVersion,
-    });
+  const { session } = await app.get(SessionService).create(
+    user.id,
+    {
+      ip: '127.0.0.1',
+      userAgent: 'Zornavo-e2e/1.0',
+      requestId: 'e2e',
+      deviceInstallId: deviceId,
+    },
+    'bearer',
+    { platform: 'android' },
+  );
+  const token = app.get(TokenService).signAccess({
+    sub: user.id,
+    sid: session.id,
+    roles,
+    mfa: false,
+    mfae: false,
+    tv: user.tokenVersion,
+  });
   return {
     id: user.id,
     token,

@@ -43,11 +43,11 @@ jest.mock('@/i18n', () => ({ i18n: { t: (k: string) => k } }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { useAuth } = require('@/stores/auth') as { useAuth: { setState: (s: object) => void } };
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { GuestAccessGate } =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@/features/listener/GuestAccessGate') as typeof import('@/features/listener/GuestAccessGate');
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { closeAuth } =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@/features/authNavigation') as typeof import('@/features/authNavigation');
 
 beforeEach(() => {

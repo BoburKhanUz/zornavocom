@@ -171,9 +171,9 @@ export function createHttpBillingApi(): MobileBillingApi {
 let instance: MobileBillingApi | null = null;
 export function billingApi(): MobileBillingApi {
   if (!instance) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     instance = env.useMocks
-      ? (require('./mock') as typeof import('./mock')).createMockBillingApi()
+      ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+        (require('./mock') as typeof import('./mock')).createMockBillingApi()
       : createHttpBillingApi();
   }
   return instance;

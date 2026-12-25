@@ -75,9 +75,7 @@ const OK_STATUSES = new Set([
  * `card_mask`, `expire`/`card_expire` MM/YY yoki MMYY), turli versiyalar uchun muqobil nomlar ham qabul qilinadi.
  * To'liq karta raqami kelsa ham saqlanmaydi: faqat oxirgi 4 raqam olinadi.
  */
-export function parseBindCallback(
-  body: unknown,
-): {
+export function parseBindCallback(body: unknown): {
   ok: boolean;
   status: string | null;
   token: string | null;

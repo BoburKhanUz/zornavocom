@@ -250,9 +250,9 @@ export function createHttpAccountApi(): MobileAccountApi {
 let instance: MobileAccountApi | null = null;
 export function accountApi(): MobileAccountApi {
   if (!instance) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     instance = env.useMocks
-      ? (require('./mock') as typeof import('./mock')).createMockAccountApi()
+      ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+        (require('./mock') as typeof import('./mock')).createMockAccountApi()
       : createHttpAccountApi();
   }
   return instance;

@@ -74,9 +74,7 @@ export class OctoWebhookService {
     return null;
   }
 
-  async handle(
-    body: unknown,
-  ): Promise<{
+  async handle(body: unknown): Promise<{
     status: number;
     body: Record<string, unknown>;
     paymentId?: string;

@@ -54,14 +54,12 @@ export async function startOqim(
   useOqim.getState().set({ starting: true, settings });
   try {
     const batch = await api.oqim.start(settings);
-    useOqim
-      .getState()
-      .set({
-        sessionId: batch.sessionId,
-        settings: batch.settings,
-        relaxed: batch.relaxed,
-        seed: null,
-      });
+    useOqim.getState().set({
+      sessionId: batch.sessionId,
+      settings: batch.settings,
+      relaxed: batch.relaxed,
+      seed: null,
+    });
     if (batch.tracks.length) {
       await getPlayerStore()
         .getState()
@@ -85,14 +83,12 @@ export async function startOqimFromTrack(
   try {
     const batch = await api.oqim.start(settings, { type: 'track', id: seed.id });
     const tracks = batch.tracks.filter((t) => t.id !== seed.id);
-    useOqim
-      .getState()
-      .set({
-        sessionId: batch.sessionId,
-        settings: batch.settings,
-        relaxed: batch.relaxed,
-        seed: { type: 'track', id: seed.id, title: seed.title },
-      });
+    useOqim.getState().set({
+      sessionId: batch.sessionId,
+      settings: batch.settings,
+      relaxed: batch.relaxed,
+      seed: { type: 'track', id: seed.id, title: seed.title },
+    });
     const store = getPlayerStore();
     const p = store.getState();
     const ctx = oqimContextId(batch.sessionId);
@@ -117,14 +113,12 @@ export async function startOqimFromSeed(
   useOqim.getState().set({ starting: true, settings });
   try {
     const batch = await api.oqim.start(settings, { type: seed.type, id: seed.id });
-    useOqim
-      .getState()
-      .set({
-        sessionId: batch.sessionId,
-        settings: batch.settings,
-        relaxed: batch.relaxed,
-        seed: batch.seed ?? seed,
-      });
+    useOqim.getState().set({
+      sessionId: batch.sessionId,
+      settings: batch.settings,
+      relaxed: batch.relaxed,
+      seed: batch.seed ?? seed,
+    });
     if (batch.tracks.length)
       await getPlayerStore()
         .getState()

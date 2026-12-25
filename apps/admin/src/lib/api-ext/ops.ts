@@ -358,14 +358,12 @@ const mock = (): OpsApi => {
     analytics: async (days) =>
       wait({
         realtime: 3_412,
-        dau: series
-          .slice(-days)
-          .map((s) => ({
-            date: s.date,
-            dau: s.dau,
-            wau: Math.round(s.dau * 3.1),
-            mau: Math.round(s.dau * 5.4),
-          })),
+        dau: series.slice(-days).map((s) => ({
+          date: s.date,
+          dau: s.dau,
+          wau: Math.round(s.dau * 3.1),
+          mau: Math.round(s.dau * 5.4),
+        })),
         cohorts: Array.from({ length: 6 }, (_, c) => ({
           cohort: day((5 - c) * 7),
           size: 4_000 + c * 350,
@@ -530,13 +528,11 @@ const mock = (): OpsApi => {
         completionRate: s.impressions ? s.completed / s.impressions : 0,
         uniqueUsers: Math.round(s.impressions * 0.4),
         ctr: s.impressions ? s.clicks / s.impressions : 0,
-        series: series
-          .slice(-14)
-          .map((x, i) => ({
-            date: x.date,
-            impressions: Math.round(s.impressions / 14) + i * 10,
-            clicks: Math.round(s.clicks / 14),
-          })),
+        series: series.slice(-14).map((x, i) => ({
+          date: x.date,
+          impressions: Math.round(s.impressions / 14) + i * 10,
+          clicks: Math.round(s.clicks / 14),
+        })),
         byCreative,
       });
     },

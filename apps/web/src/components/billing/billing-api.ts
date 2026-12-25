@@ -160,10 +160,8 @@ export function billingApi(): BillingApi {
   if (instance) return instance;
   const config = getRuntimeConfig();
   if (process.env.ZORNAVO_MOCKS_COMPILED === 'true' && config.useMocks) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    instance = (
-      require('./billing-mock') as typeof import('./billing-mock')
-    ).createMockBillingApi();
+    instance = // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require('./billing-mock') as typeof import('./billing-mock')).createMockBillingApi();
   } else {
     instance = createHttpBillingApi(config.apiUrl);
   }

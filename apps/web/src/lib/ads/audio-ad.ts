@@ -120,14 +120,12 @@ export function createAdController(deps: AdControllerDeps): AdController {
     const companion = store.getState().companion;
     store.setState({ ...initial });
     send(() =>
-      deps
-        .api()
-        .impression({
-          token: served.token,
-          viewedMs,
-          completed: result.completed,
-          skipped: result.skipped,
-        }),
+      deps.api().impression({
+        token: served.token,
+        viewedMs,
+        completed: result.completed,
+        skipped: result.skipped,
+      }),
     );
     if (companion) send(() => trackView(companion, viewedMs));
   }
