@@ -176,7 +176,7 @@ backup) — `infra/SECURITY.md`.
 - **HLS kalit endpointi** `GET /media/keys/:id` — autentifikatsiya + huquq (premium/offline) tekshiruvi,
   `Cache-Control: no-store`.
 
-## 7. To'lovlar (sxema tayyor, endpointlar keyingi bosqich)
+## 7. To'lovlar
 
 - Webhook'lar: provayder imzosi (Payme Basic auth, Click `sign_string` MD5, Uzum HMAC) **har doim**
   tekshiriladi, IP allowlist, xom payload `payment_events` da saqlanadi.
@@ -231,9 +231,6 @@ backup) — `infra/SECURITY.md`.
 
 ## 11. Ma'lum cheklovlar / keyingi ishlar
 
-- Email tasdiqlash (verification link) va parolni tiklash oqimi hali yo'q (email bilan ro'yxatdan o'tish
-  hozircha tasdiqlanmagan email bilan).
-- Apple Sign In yo'q.
 - Fayl turini haqiqiy tekshirish — worker vazifasi (6-bo'lim).
 - E-IMZO integratsiyasi — keyingi bosqich (sxemada maydonlar bor).
 - JWT kaliti HS256 (bitta xizmat). Boshqa xizmatlar tokenni tekshirishi kerak bo'lsa — EdDSA/RS256 + JWKS.
@@ -241,7 +238,5 @@ backup) — `infra/SECURITY.md`.
   alohida Traefik router), `ADMIN_API_HOST` shu host, `ADMIN_COOKIE_DOMAIN` bo'sh (host-only `__Host-` cookie'lar),
   shu host uchun CORS faqat `https://admin.zornavo.com`, ixtiyoriy IP allowlist; asosiy API'da `/admin/*`
   marshrutlarini proksi darajasida yopish. Hozir admin endpointlari asosiy API'da (`COOKIE_DOMAIN=.zornavo.com`).
-- Xodimning 2FA qurilmasi yo'qolganda admin tomonidan omilni tiklash (reset) oqimi hali yo'q — hozircha DB orqali
-  (audit bilan) qo'lda; keyin to'rt ko'z amali sifatida qo'shiladi.
 - Xavfsizlik bildirishnomalari `notifications` + `notification_deliveries (pending)` ga yoziladi; email/push
   yetkazish — worker vazifasi.

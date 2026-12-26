@@ -85,11 +85,11 @@ ochiqligida raqam, mavzu va xabar maydonlari ko'rinadi; raqam 320 dp da ham to'l
 
 ## Cheklovlar va qolgan ishlar
 
-- `android-320x640__login` baseline'i eskirgan: raqam maydoni tuzatilgani uchun 0,45% farq bor. Yangilash uchun tasdiq kerak.
+
 
 - Brauzer simulyatsiyasi haqiqiy klaviaturani, native Switch, tizim Dynamic Type va GPU effektlarini ko'rsatmaydi. Katta shrift QA kaliti bilan
   taqlid qilinadi.
-- Faol obunali "Obuna" ekrani qamralmagan: demo server har doim "obuna yo'q" qaytaradi.
+- Faol obuna ekrani endi demo holatlar bilan qamralgan: `family`, `past_due` (a'zolar, kartalar, tarif almashtirish, uzaytirish).
 - Baseline'ga kirmagan (vaqtga bog'liq): `otp`, `presale`, `presale-return`. Ular auditda tekshiriladi, surat solishtirishda emas.
 - Uzun nomlar uch nuqta bilan qisqaradi (info darajasidagi topilma) — ataylab.
 

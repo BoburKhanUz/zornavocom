@@ -7,6 +7,7 @@ import { createMockBillingApi } from '@/billing/mock';
 import { i18n } from '@/i18n';
 import { setWindow } from '../helpers/window';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('react-native-reanimated', () => require('../helpers/reanimatedMock'));
 
 beforeAll(() => i18n.changeLanguage('ru'));
