@@ -191,14 +191,14 @@ export class AdminOpsController {
           const q = this.queues.get(name);
           const [c, workers] = await withTimeout(
             Promise.all([
-              q.getJobCounts('waiting', 'active', 'failed', 'delayed', 'completed', 'paused'),
+              q.getJobCounts('waiting', 'active', 'failed', 'delayed', 'completed'),
               q.getWorkersCount(),
             ]),
             3000,
           );
           return {
             name,
-            waiting: (c.waiting ?? 0) + (c.paused ?? 0),
+            waiting: c.waiting ?? 0,
             active: c.active ?? 0,
             failed: c.failed ?? 0,
             delayed: c.delayed ?? 0,

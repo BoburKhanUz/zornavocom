@@ -12,15 +12,7 @@ import { LOGGER } from './logger';
 import { WorkerMetrics } from './metrics';
 import { BULL_CONNECTION, QueueService } from './queues';
 
-const STATES = [
-  'waiting',
-  'active',
-  'delayed',
-  'failed',
-  'completed',
-  'paused',
-  'prioritized',
-] as const;
+const STATES = ['waiting', 'active', 'delayed', 'failed', 'completed', 'prioritized'] as const;
 
 /**
  * Ichki HTTP: `/metrics` (Prometheus, Bearer METRICS_TOKEN bilan — API bilan bir xil) va `/health`
