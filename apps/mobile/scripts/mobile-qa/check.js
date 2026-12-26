@@ -44,6 +44,19 @@ for (const f of walk(path.join(ROOT, 'src')).filter((x) => x.endsWith('.tsx'))) 
         `${path.relative(ROOT, f)}: numberOfLines={1} + textAlign: 'center' — markazlashni konteynerga bering`,
       );
 }
+// Qator ko'chishi: Yoga (Android/iOS) `flexShrink: 1` elementni `minWidth` siz keyingi qatorga o'tkazmaydi, siqib matnni bo'lib
+// yuboradi — brauzer esa ko'chiradi, shuning uchun brauzer auditi buni ko'rmaydi.
+for (const f of walk(path.join(ROOT, 'src')).filter((x) => x.endsWith('.tsx'))) {
+  const code = fs.readFileSync(f, 'utf8');
+  for (const [, name, body] of code.matchAll(/(\w+): \{([^{}]*)\}/g))
+    if (/flexGrow: 1\b/.test(body) && /flexShrink: 1\b/.test(body)) {
+      const inline = new RegExp(`styles\\.${name}, \\{ minWidth`).test(code);
+      if (!/minWidth/.test(body) && !inline)
+        errors.push(
+          `${path.relative(ROOT, f)}: ${name} — flexGrow + flexShrink: 1 uchun minWidth kerak (Yoga qatorni ko'chirmaydi)`,
+        );
+    }
+}
 const flows = walk(path.join(ROOT, '.maestro')).filter((f) => f.endsWith('.yaml'));
 for (const f of flows) {
   const y = fs.readFileSync(f, 'utf8');

@@ -184,7 +184,7 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
                     onPress={() => setSelected(price.id)}
                     style={[styles.option, active && styles.chipActive, current && styles.disabled]}
                   >
-                    <View style={[styles.wrapText, { flexBasis: basis }]}>
+                    <View style={[styles.wrapText, { minWidth: basis }]}>
                       <Text variant="bodyStrong">
                         {t(`plans.${plan.code}`)} ·{' '}
                         {price.period === 'year' ? t('paywall.yearly') : t('paywall.monthly')}
@@ -301,7 +301,7 @@ export function PaymentMethodsPanel({ me }: { me: BillingMe }) {
         <View key={c.id} style={styles.card}>
           <View style={[styles.row, styles.wrap]}>
             <Icon name="card-outline" size={24} color={colors.textSecondary} />
-            <View style={[styles.wrapText, { flexBasis: basis }]}>
+            <View style={[styles.wrapText, { minWidth: basis }]}>
               <Text variant="bodyStrong">
                 {(c.brand ?? providerLabel(t, c)).toUpperCase()} •••• {c.last4 ?? '••••'}
               </Text>
@@ -374,7 +374,7 @@ export function PaymentHistoryPanel({ enabled }: { enabled: boolean }) {
       ) : null}
       {items.map((p) => (
         <View key={p.id} style={[styles.row, styles.wrap]}>
-          <View style={[styles.wrapText, { flexBasis: historyBasis }]}>
+          <View style={[styles.wrapText, { minWidth: historyBasis }]}>
             <Text variant="bodyStrong">
               {t('common.sum', { amount: formatMoney(p.amountMinor, locale) })}
             </Text>
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // Tor ekran yoki katta shrift: matnga joy yetmasa tugma keyingi qatorga o'tadi (matn harfma-harf bo'linmaydi).
   wrap: { flexWrap: 'wrap' },
-  wrapText: { flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  wrapText: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 160 },
   card: { gap: 4 },
   cardActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 4 },
   muted: { color: colors.textMuted },

@@ -47,7 +47,7 @@ function RequestRow({ r }: { r: DataRequestView }) {
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   // Yozuvga joy yetmasa holat/tugma keyingi qatorga o'tadi.
-  const flexBasis = textBasis(130, useFontScale());
+  const minWidth = textBasis(130, useFontScale());
   const expired = r.type === 'export' && r.status === 'completed' && !r.downloadReady;
   const download = async () => {
     setBusy(true);
@@ -62,7 +62,7 @@ function RequestRow({ r }: { r: DataRequestView }) {
   };
   return (
     <View style={styles.reqRow} testID="data-request-row">
-      <View style={[styles.reqText, { flexBasis }]}>
+      <View style={[styles.reqText, { minWidth }]}>
         <Text variant="bodyStrong">
           {r.type === 'export' ? t('privacy.typeExport') : t('privacy.typeDelete')}
         </Text>
@@ -457,7 +457,7 @@ export default function PrivacyScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  reqText: { flexGrow: 1, flexShrink: 1 },
+  reqText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   reqRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

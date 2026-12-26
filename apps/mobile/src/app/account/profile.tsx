@@ -157,5 +157,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarActions: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 8, alignItems: 'flex-start' },
+  avatarActions: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 180,
+    gap: 8,
+    alignItems: 'flex-start',
+  },
 });

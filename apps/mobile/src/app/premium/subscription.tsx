@@ -250,6 +250,6 @@ export default function SubscriptionScreen() {
 const styles = StyleSheet.create({
   // Tor ekran / katta shrift: "Chiqarish" keyingi qatorga o'tadi, ism harfma-harf bo'linmaydi.
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, minHeight: 48 },
-  memberName: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+  memberName: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 140 },
   invite: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.surfaceRaised },
 });

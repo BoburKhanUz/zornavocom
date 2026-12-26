@@ -9,7 +9,7 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 | Barcha ekranlar oxirigacha aylantirilib, 8 o'lcham, shrift/til/holat variantlari (1062 surat) | Brauzer simulyatsiyasi | PASS — 0 xato. 2026-12-26 gacha audit faqat ekranning birinchi ko'rinishini tekshirgan; kengaytirilgach topilgan xatolar tuzatildi (pastda) |
 | Typecheck, ESLint, komponent va mantiq testlari (617) | Node | PASS |
 | Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS — 110/110 bir xil. `android-320x640__login` 2026-12-26 da egasining tasdig'i bilan yangilandi (`LOGIN_320_BASELINE_REVIEW.md`) |
-| Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 5-yurish (95df000): 5 profilda 21/21, yiqilish yo'q. Oldingi yurishlar tarixi pastda |
+| Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 7 profilda 31/31 (ce56afd), shu jumladan 320 dp o'zbekcha va ruscha. Suratlarda topilgan bitta xato (pastda) keyingi commit'da tuzatildi |
 | Ketma-ket ochilish, yangi versiya (500 marta) | GitHub Actions emulyatori | PASS — 500/500, yiqilish 0, osilish 0. Eski versiyada 500 dan 4 ta (3 tasida izi bor) (`LAUNCH_CRASH_REPORT.md`) |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
 | Haqiqiy Android / iPhone | — | NOT TESTED |
@@ -64,6 +64,12 @@ Kengaytirilgan audit (2026-12-26) topganlari:
 | Uzun so'z o'rtasidan bo'linardi | haftalik kashfiyot, kayfiyat, janr plitkasi, maxfiylik | shrift chegarasi, muqova soni, chekkalar |
 | "To'lov kechikdi" yorlig'i kontrasti 4,3 | faol obuna | fon xiralashtirildi (4,5+) |
 
+**Brauzer va telefon farqi (emulyator suratida topildi).** Profilda "Bildirishnomalar" so'zi 320 dp da bo'linib qolgan edi, brauzer auditi
+buni ko'rmagan: brauzer sig'magan qiymatni keyingi qatorga tushiradi, React Native'ning Yoga dvigateli esa `flexShrink: 1` matnni siqadi.
+Yoga'da alohida takrorlandi. Shu naqsh 7 faylda bor ekan (profil, maxfiylik, profilni tahrirlash, kirish usullari, obuna, sessiyalar, to'lov
+panellari) — hammasi `minWidth` / `flexShrink: 0` ga o'tkazildi, `check.js` endi bu naqshni rad etadi. Faol obuna ekrani emulyatorda
+hali ko'rilmagan (NOT TESTED): u yerdagi oqimlarda faol obunali foydalanuvchi yo'q.
+
 Brend, logo, ranglar va navigatsiya o'zgarmadi.
 
 ## Emulyator yurishlari
@@ -91,7 +97,7 @@ ochiqligida raqam, mavzu va xabar maydonlari ko'rinadi; raqam 320 dp da ham to'l
   `android:gwpAsanMode="never"`. Yiqilish tasodifiy (~1%), shuning uchun bitta toza yurish uni to'liq isbotlamaydi.
 - Ba'zi suratlarda logo ortidagi kulrang to'rtburchak — taxminan Android'ning klaviatura/adb fokus belgisi (barmoq bilan ishlatganda
   chiqmaydi); haqiqiy telefonda ko'rib tasdiqlash kerak.
-- Oqimlar ingliz tilida yuradi (toza o'rnatish emulyator tilini oladi).
+- Oqimlar ingliz tilida yuradi; 320 dp da qo'shimcha o'zbekcha (lotin) va ruscha profil bor. Kirillcha emulyatorda sinalmagan.
 
 ## Cheklovlar va qolgan ishlar
 

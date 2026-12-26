@@ -44,8 +44,7 @@ describe("To'lov usullari", () => {
     let node = label.parent;
     let basis: unknown;
     while (node && basis === undefined) {
-      basis = (StyleSheet.flatten(node.props.style) as { flexBasis?: number } | undefined)
-        ?.flexBasis;
+      basis = (StyleSheet.flatten(node.props.style) as { minWidth?: number } | undefined)?.minWidth;
       node = node.parent;
     }
     expect(basis).toBe(195);

@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   },
   // Faollik va shahar tugma yonida tor ustunga siqilmasin — pastda to'liq kenglikda.
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  device: { flexGrow: 1, flexShrink: 1, flexBasis: 100 },
+  device: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 100 },
   rowText: { flex: 1, gap: 2, minWidth: 0 },
   actions: { marginHorizontal: 16, marginTop: 20, gap: 8 },
 });

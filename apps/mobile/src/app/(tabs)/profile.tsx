@@ -428,5 +428,6 @@ const styles = StyleSheet.create({
     columnGap: 12,
     rowGap: 2,
   },
-  rowText: { flexGrow: 1, flexShrink: 1, gap: 2 },
+  // `flexShrink: 1` bo'lsa Yoga (Android/iOS) qiymatni pastga tushirmay, nomni siqib bo'lib yuboradi (brauzer unday emas).
+  rowText: { flexGrow: 1, flexShrink: 0, maxWidth: '100%', gap: 2 },
 });

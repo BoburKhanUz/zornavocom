@@ -863,7 +863,8 @@ const styles = StyleSheet.create({
   titleLine: {
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: 100,
+    flexBasis: 0,
+    minWidth: 100,
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
