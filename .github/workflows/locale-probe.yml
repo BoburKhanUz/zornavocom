@@ -1,0 +1,37 @@
+# Vaqtinchalik: emulyatorda tizim tilini almashtirish usulini tekshiradi (topilgach o'chiriladi).
+name: Til sinovi (vaqtinchalik)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [.github/workflows/locale-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMG: system-images;android-34;google_apis;x86_64
+      ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
+    steps:
+      - name: Emulyator
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SDK/sdkmanager" --licenses > /dev/null
+          "$SDK/sdkmanager" --install "$IMG" "emulator" "platform-tools" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n p -k "$IMG" -d pixel_6 --force -p "$ANDROID_AVD_HOME/p.avd"
+          "$ANDROID_HOME/emulator/emulator" -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          boot() { for _ in $(seq 60); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && return; sleep 3; done; }
+          show() { sleep 8; echo "== $1: $("$ADB" shell am get-config | head -1 | cut -c1-60) | $("$ADB" shell getprop persist.sys.locale) | $("$ADB" shell settings get system system_locales) | uptime $("$ADB" shell pidof system_server)"; }
+          timeout 300 "$ADB" wait-for-device; boot; sleep 15; show boshlangich
+          "$ADB" root; sleep 3; "$ADB" wait-for-device; "$ADB" shell id -u
+          "$ADB" shell settings put system system_locales uz-Latn-UZ; "$ADB" shell setprop persist.sys.locale uz-Latn-UZ; sleep 6; show "A: sozlama yozildi"
+          "$ADB" shell setprop sys.boot_completed 0; "$ADB" shell stop; sleep 3; "$ADB" shell start; boot; show "B: kutib qayta ishga tushirish (uz)"
+          "$ADB" shell settings put system system_locales ru-RU; "$ADB" shell setprop persist.sys.locale ru-RU; sleep 6
+          "$ADB" shell setprop sys.boot_completed 0; "$ADB" shell stop; sleep 3; "$ADB" shell start; boot; show "C: xuddi shu (ru)"
+          "$ADB" shell setprop persist.sys.locale uz-Latn-UZ; "$ADB" shell settings delete system system_locales; sleep 6
+          "$ADB" reboot; sleep 10; "$ADB" wait-for-device; boot; show "D: sozlama o'chirilib, to'liq reboot (uz)"
