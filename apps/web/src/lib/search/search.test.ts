@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchScore, rankBy, searchKey } from './search';
+import { matchScore, rankBy, searchKey, suggestRecent } from './search';
 import { cyrillicToLatin, latinToCyrillic, normalizeApostrophes } from './translit';
 
 describe('translit', () => {
@@ -53,5 +53,14 @@ describe('matchScore va rankBy', () => {
   });
   it('mos kelmaydiganini qaytarmaydi', () => {
     expect(rankBy(items, 'zzzz', (i) => [i.name])).toHaveLength(0);
+  });
+  it('oldingi qidiruvlardan taklif: soʻz boshidan, yozuv farqsiz, aynan oʻzi emas', () => {
+    const recent = ['Yulduz Usmonova', 'Malikam', 'Ёмғир', 'yulduzcha', 'yulduzlar', 'mal'];
+    expect(suggestRecent('mal', recent)).toEqual(['Malikam']);
+    expect(suggestRecent('usm', recent)).toEqual(['Yulduz Usmonova']);
+    expect(suggestRecent('yomg', recent)).toEqual(['Ёмғир']);
+    expect(suggestRecent('юлдуз', recent)).toEqual(['Yulduz Usmonova', 'yulduzcha', 'yulduzlar']);
+    expect(suggestRecent('likam', recent)).toEqual([]);
+    expect(suggestRecent("  '", recent)).toEqual([]);
   });
 });

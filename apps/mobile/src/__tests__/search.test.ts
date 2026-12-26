@@ -4,12 +4,23 @@ import {
   matchScore,
   normalizeForSearch,
   searchItems,
+  suggestRecent,
 } from '@/lib/search';
 import { ARTISTS, TRACKS } from '@/api/mock/data';
 
 const trackFields = (t: (typeof TRACKS)[number]) => [t.title, ...t.artists.map((a) => a.name)];
 
 describe('search helpers', () => {
+  it('oldingi qidiruvlardan taklif: soʻz boshidan, yozuv farqsiz, aynan oʻzi emas', () => {
+    const recent = ['Yulduz Usmonova', 'Malikam', 'Ёмғир', 'yulduzcha', 'yulduzlar', 'mal'];
+    expect(suggestRecent('mal', recent)).toEqual(['Malikam']);
+    expect(suggestRecent('usm', recent)).toEqual(['Yulduz Usmonova']);
+    expect(suggestRecent('yomg', recent)).toEqual(['Ёмғир']);
+    expect(suggestRecent('юлдуз', recent)).toEqual(['Yulduz Usmonova', 'yulduzcha', 'yulduzlar']);
+    expect(suggestRecent('likam', recent)).toEqual([]);
+    expect(suggestRecent("  '", recent)).toEqual([]);
+  });
+
   it('transliterates Uzbek Cyrillic to Latin', () => {
     expect(cyrillicToLatin('Ёмғир')).toBe("yomg'ir");
     expect(cyrillicToLatin('Шоҳруҳхон')).toBe('shohruhxon');

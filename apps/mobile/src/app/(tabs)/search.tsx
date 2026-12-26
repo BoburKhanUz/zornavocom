@@ -32,6 +32,29 @@ import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { useRecentSearches } from '@/stores/recentSearches';
 import { colors, radius, noOutline } from '@/theme';
 import { GRID_MAX_WIDTH, gridTileWidth } from '@/lib/responsive';
+import { suggestRecent } from '@/lib/search';
+
+/** Qidiruv so'zlari (tarix yoki yozayotganda taklif): bosilsa maydonga qo'yiladi. */
+function QueryChips({ items, onPick }: { items: readonly string[]; onPick: (q: string) => void }) {
+  return (
+    <View style={styles.chips}>
+      {items.map((r) => (
+        <PressableScale
+          key={r}
+          style={styles.chip}
+          hitSlop={{ top: 2, bottom: 2 }}
+          onPress={() => onPick(r)}
+          accessibilityLabel={r}
+        >
+          <Icon name="time-outline" size={16} color={colors.textSecondary} />
+          <Text variant="label" numberOfLines={1} style={styles.chipText}>
+            {r}
+          </Text>
+        </PressableScale>
+      ))}
+    </View>
+  );
+}
 
 export default function SearchScreen() {
   const { t } = useTranslation();
@@ -48,6 +71,7 @@ export default function SearchScreen() {
   const tileW = gridTileWidth(width);
   const active = q.trim().length > 0;
   const remember = () => recent.add(q);
+  const past = suggestRecent(q, recent.items);
 
   const results = search.data;
   const empty =
@@ -96,6 +120,11 @@ export default function SearchScreen() {
         keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.column, { paddingBottom: bottom + 24 }]}
       >
+        {past.length > 0 ? (
+          <View style={styles.past} accessibilityLabel={t('search.recent')} testID="search-past">
+            <QueryChips items={past} onPick={setQ} />
+          </View>
+        ) : null}
         {!active ? (
           <>
             {recent.items.length > 0 ? (
@@ -105,21 +134,7 @@ export default function SearchScreen() {
                   actionLabel={t('search.clearRecent')}
                   onAction={recent.clear}
                 />
-                <View style={styles.chips}>
-                  {recent.items.map((r) => (
-                    <PressableScale
-                      key={r}
-                      style={styles.chip}
-                      onPress={() => setQ(r)}
-                      accessibilityLabel={r}
-                    >
-                      <Icon name="time-outline" size={16} color={colors.textSecondary} />
-                      <Text variant="label" numberOfLines={1}>
-                        {r}
-                      </Text>
-                    </PressableScale>
-                  ))}
-                </View>
+                <QueryChips items={recent.items} onPick={setQ} />
               </>
             ) : null}
             <BrowseShortcuts width={tileW} />
@@ -260,6 +275,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
+  past: { paddingTop: 12 },
+  chipText: { flexShrink: 1 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

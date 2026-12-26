@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Search, SearchX, X } from 'lucide-react';
+import { Clock, Loader2, Search, SearchX, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -26,6 +26,7 @@ import { useVisibleTracks } from '@/hooks/use-visible-tracks';
 import { api } from '@/lib/api';
 import type { SearchResult } from '@/lib/api/schemas';
 import { qk } from '@/lib/query-keys';
+import { suggestRecent } from '@/lib/search/search';
 import { getPlayerStore } from '@/stores/player-instance';
 import { useSettings } from '@/stores/settings';
 import { usePlayContext } from '@/components/cards/use-play-context';
@@ -155,6 +156,10 @@ export function SearchView() {
   const { data, isError, refetch, pending, debouncedQuery } = useSearch(query, 20);
   const tracks = useVisibleTracks(data?.tracks);
   const addRecent = useSettings((s) => s.addRecentSearch);
+  const past = suggestRecent(
+    query,
+    useSettings((s) => s.recentSearches),
+  );
 
   // URL bilan sinxron (orqaga tugmasi ishlashi uchun replace)
   useEffect(() => {
@@ -231,6 +236,22 @@ export function SearchView() {
             </button>
           )}
         </div>
+        {past.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label={t('search.recent')}>
+            {past.map((r) => (
+              <li key={r} className="max-w-full">
+                <button
+                  type="button"
+                  onClick={() => setQuery(r)}
+                  className="flex min-h-11 max-w-full items-center gap-2 rounded-full bg-white/[0.07] px-4 text-sm font-medium hover:bg-white/[0.12]"
+                >
+                  <Clock className="size-4 shrink-0 text-fg-3" aria-hidden />
+                  <span className="truncate">{r}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {hasQuery && data && !empty && (
           <Tabs
             idBase="search"

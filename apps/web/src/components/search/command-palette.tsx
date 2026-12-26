@@ -11,6 +11,7 @@ import { ExplicitBadge, VerifiedBadge } from '@/components/ui/badges';
 import { CoverImage } from '@/components/ui/cover-image';
 import { useFocusTrap } from '@/components/ui/modal';
 import { useVisibleTracks } from '@/hooks/use-visible-tracks';
+import { suggestRecent } from '@/lib/search/search';
 import { cn } from '@/lib/utils/cn';
 import { getPlayerStore } from '@/stores/player-instance';
 import { useSettings } from '@/stores/settings';
@@ -57,14 +58,14 @@ export function CommandPalette() {
       close();
       router.push(href);
     };
-    if (!q) {
-      return recent.map((r) => ({
+    const past = (items: readonly string[]) =>
+      items.map<Option>((r) => ({
         id: `recent-${r}`,
         kind: 'recent',
         title: r,
         run: () => setQuery(r),
       }));
-    }
+    if (!q) return past(recent);
     if (!data || debouncedQuery !== q) return [];
     const playTrack = (track: TrackSummary) => () => {
       remember();
@@ -106,6 +107,8 @@ export function CommandPalette() {
         cover: p.coverUrl,
         run: go(`/playlist/${p.id}`),
       })),
+      // Natijalardan keyin: Enter avvalgidek birinchi natijani ochadi.
+      ...past(suggestRecent(q, recent)),
       {
         id: 'all',
         kind: 'all',
@@ -137,9 +140,13 @@ export function CommandPalette() {
     }
   };
 
-  const noResults = query.trim() && data && debouncedQuery === query.trim() && options.length <= 1;
+  const noResults =
+    query.trim() &&
+    data &&
+    debouncedQuery === query.trim() &&
+    options.every((o) => o.kind === 'recent' || o.kind === 'all');
   const kindLabel: Record<Option['kind'], string> = {
-    recent: '',
+    recent: query.trim() ? t('search.recent') : '',
     track: t('search.tracks'),
     artist: t('search.artists'),
     album: t('search.albums'),

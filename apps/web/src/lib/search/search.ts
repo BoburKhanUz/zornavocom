@@ -83,3 +83,18 @@ export function rankBy<T>(
     .sort((a, b) => b.score - a.score)
     .map((x) => x.item);
 }
+
+/**
+ * Yozayotganda oldingi qidiruvlardan takliflar: so'z boshidan mos keladiganlari (lotin/kirill farqsiz). Katalog natijalari
+ * allaqachon jonli chiqadi, shuning uchun `GET /search/suggest` chaqirilmaydi — u xuddi shu qidiruvni ikkinchi marta bajaradi.
+ */
+export function suggestRecent(query: string, recent: readonly string[], limit = 3): string[] {
+  const q = searchKey(query);
+  if (!q) return [];
+  return recent
+    .filter((r) => {
+      const k = searchKey(r);
+      return k !== q && ` ${k}`.includes(` ${q}`);
+    })
+    .slice(0, limit);
+}
