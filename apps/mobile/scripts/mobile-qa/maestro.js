@@ -68,11 +68,15 @@ function setLocale(tag) {
   sh(ADB, ['wait-for-device']);
   if (sh(ADB, ['shell', 'id', '-u']).stdout.trim() !== '0')
     return "tilni almashtirish uchun root yo'q";
-  sh(ADB, [
-    'shell',
-    // `system_locales` sozlamasi bor bo'lsa u `persist.sys.locale` dan ustun — ikkalasi ham qo'yiladi.
-    `settings put system system_locales ${tag}; setprop persist.sys.locale ${tag}; sync; setprop sys.boot_completed 0; stop; start`,
-  ]);
+  // `system_locales` sozlamasi `persist.sys.locale` dan ustun. Android uni diskka kechikib yozadi: kutmasdan to'xtatilsa
+  // eski til qaytadi.
+  sh(ADB, ['shell', 'settings', 'put', 'system', 'system_locales', tag]);
+  sh(ADB, ['shell', 'setprop', 'persist.sys.locale', tag]);
+  sh('sleep', ['6']);
+  sh(ADB, ['shell', 'setprop', 'sys.boot_completed', '0']);
+  sh(ADB, ['shell', 'stop']);
+  sh('sleep', ['3']);
+  sh(ADB, ['shell', 'start']);
   for (let i = 0; i < 60; i++) {
     sh('sleep', ['3']);
     if (sh(ADB, ['shell', 'getprop', 'sys.boot_completed']).stdout.trim() !== '1') continue;
