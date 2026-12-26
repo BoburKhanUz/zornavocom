@@ -19,6 +19,8 @@ jobs:
     name: ${{ matrix.build }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # Nazorat (eski) APK yiqilishi kutiladi — ish qizil bo'lmasin; natijasi baribir artefakt va hisobotda.
+    continue-on-error: ${{ matrix.build == 'tuzatishsiz' }}
     strategy:
       fail-fast: false
       matrix:
@@ -73,7 +75,7 @@ jobs:
           "$ADB" shell am force-stop $PKG; "$ADB" shell am start -W -n "$ACT" > /dev/null; sleep 10
           snap 4-barmoqdan-keyin-qayta-ochilish
       - name: Ketma-ket ochilishlar
-        run: bash apps/mobile/scripts/mobile-qa/launch-stress.sh "$APK" 250 out 40
+        run: bash apps/mobile/scripts/mobile-qa/launch-stress.sh "$APK" 250 out 40 ${{ matrix.shard == 2 && 3 || 0 }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
