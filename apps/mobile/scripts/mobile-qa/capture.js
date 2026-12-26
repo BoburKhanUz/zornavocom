@@ -213,7 +213,7 @@ async function run(browser, base, sessions, job) {
       const seen = new Set(issues.map((i) => `${i.t}|${i.d}`));
       for (let n = 0; n < 14 && (await page.evaluate(scrollStep)); n++) {
         await page.waitForTimeout(150);
-        for (const i of await page.evaluate(pageAudit, { insets })) {
+        for (const i of await page.evaluate(pageAudit, { insets, scrolled: true })) {
           const key = `${i.t}|${i.d}`;
           if (!seen.has(key)) issues.push(i);
           seen.add(key);

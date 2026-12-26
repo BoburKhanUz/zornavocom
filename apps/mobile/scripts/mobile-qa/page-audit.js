@@ -174,6 +174,20 @@ function pageAudit(opts) {
     }
   }
   for (const s of [...new Map(small.map((x) => [x.d, x])).values()].slice(0, 12)) issues.push(s);
+  // Scroll konteyner ichidagi element — aylantirib yetiladi (faqat qotgan elementlar xavfsiz hududga kirmasligi kerak)
+  const inScroll = (el) => {
+    let p = el.parentElement;
+    while (p && p !== document.body) {
+      const s = getComputedStyle(p);
+      if (
+        (s.overflowY === 'auto' || s.overflowY === 'scroll') &&
+        p.scrollHeight > p.clientHeight + 2
+      )
+        return true;
+      p = p.parentElement;
+    }
+    return false;
+  };
   // 5) bir-birini qoplagan bosish maydonlari (ichma-ich emas)
   // Aylantirilganda sarlavha ostiga kirgan qism ko'rinmaydi — faqat ko'rinadigan qism solishtiriladi.
   const clipY = (el) => {
@@ -196,8 +210,18 @@ function pageAudit(opts) {
       if (a.contains(b) || b.contains(a)) continue;
       // Maydon ichidagi tugma (parolni ko'rsatish, tozalash) — ataylab ustma-ust, matn uchun paddingRight bor.
       if (a.matches('input,textarea') || b.matches('input,textarea')) continue;
+      // Aylantirilganda qotgan sarlavha/panel kontent ustida turadi — faqat bittasi scroll ichida bo'lsa xato emas.
+      if (opts.scrolled && inScroll(a) !== inScroll(b)) continue;
       const ra = clipY(a),
         rb = clipY(b);
+      // Butunlay bosiladigan karta ichidagi tugma (premyera bloki): kichigi kattasining ichida — ataylab.
+      const inside = (x, y) =>
+        x.left >= y.left - 1 &&
+        x.right <= y.right + 1 &&
+        x.top >= y.top - 1 &&
+        x.bottom <= y.bottom + 1 &&
+        y.right - y.left > (x.right - x.left) * 1.5;
+      if (inside(ra, rb) || inside(rb, ra)) continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left),
         h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 4 && h > 4) {
@@ -224,20 +248,6 @@ function pageAudit(opts) {
   // 7) xavfsiz hudud: matn/tugma status bar ostida yoki home indicator ostida
   const ins = opts.insets;
   const unsafe = [];
-  // Scroll konteyner ichidagi element — aylantirib yetiladi (faqat qotgan elementlar xavfsiz hududga kirmasligi kerak)
-  const inScroll = (el) => {
-    let p = el.parentElement;
-    while (p && p !== document.body) {
-      const s = getComputedStyle(p);
-      if (
-        (s.overflowY === 'auto' || s.overflowY === 'scroll') &&
-        p.scrollHeight > p.clientHeight + 2
-      )
-        return true;
-      p = p.parentElement;
-    }
-    return false;
-  };
   for (const el of targets) {
     const r = el.getBoundingClientRect();
     if (inScroll(el) && (r.top < (ins.top || 0) - 1 || r.bottom > vh - (ins.bottom || 0) + 1))

@@ -44,7 +44,7 @@ export function GenreTile({
             color="rgba(255,255,255,0.85)"
             numberOfLines={2}
             maxFontSizeMultiplier={TILE_MAX_SCALE}
-            style={styles.hint}
+            style={width < 150 ? null : styles.hint}
           >
             {hint}
           </Text>

@@ -1,7 +1,7 @@
 import type { ClientGenre, ClientPlaylistSummary, TrackSummary } from '@zornavo/shared';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AlbumCard, HorizontalList } from '@/components/Cards';
 import { Cover } from '@/components/ui/Cover';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -13,6 +13,7 @@ import { useFlag } from '@/features/listener/clientConfig';
 import { playTracks } from '@/features/playback';
 import { useVisibleTracks } from '@/features/useVisibleTracks';
 import { joinArtists } from '@/lib/format';
+import { useFontScale } from '@/lib/qaFontScale';
 import { useAuth } from '@/stores/auth';
 import { colors, radius } from '@/theme';
 import { useDiscoverWeekly, useMoods, useRecommendations } from './hooks';
@@ -69,7 +70,7 @@ export function MoodTile({ mood, width }: { mood: ClientGenre; width: number }) 
         end={{ x: 1, y: 1 }}
         style={[styles.mood, { width, height: width * 0.56 }]}
       >
-        <Text variant="subheading" numberOfLines={2}>
+        <Text variant="subheading" numberOfLines={2} maxFontSizeMultiplier={1.2}>
           {mood.name}
         </Text>
       </LinearGradient>
@@ -131,10 +132,13 @@ function TrackShelf({
 }
 
 export function DiscoverWeeklyCard() {
+  const { width } = useWindowDimensions();
+  const fontScale = useFontScale();
   const { t } = useSocialT();
   const q = useDiscoverWeekly();
   if (!q.data || q.data.tracks.length === 0) return null;
-  const covers = q.data.tracks.slice(0, 3);
+  // Tor ekran + katta shriftda muqovalar kamayadi: sarlavha so'z o'rtasidan bo'linmasin.
+  const covers = q.data.tracks.slice(0, width / fontScale < 300 ? 1 : 3);
   return (
     <PressableScale
       onPress={() => router.push('/discover-weekly')}

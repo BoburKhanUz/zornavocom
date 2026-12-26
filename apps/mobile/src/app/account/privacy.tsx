@@ -23,6 +23,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/StateViews';
 import { Text } from '@/components/ui/Text';
 import { openLegalPage } from '@/features/legal/LegalBanner';
+import { useFontScale } from '@/lib/qaFontScale';
+import { textBasis } from '@/lib/responsive';
 import { supporterBadgesShown, useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 import { colors } from '@/theme';
@@ -44,6 +46,8 @@ function RequestRow({ r }: { r: DataRequestView }) {
   const date = useDate();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
+  // Yozuvga joy yetmasa holat/tugma keyingi qatorga o'tadi.
+  const flexBasis = textBasis(130, useFontScale());
   const expired = r.type === 'export' && r.status === 'completed' && !r.downloadReady;
   const download = async () => {
     setBusy(true);
@@ -58,7 +62,7 @@ function RequestRow({ r }: { r: DataRequestView }) {
   };
   return (
     <View style={styles.reqRow} testID="data-request-row">
-      <View style={styles.flex}>
+      <View style={[styles.reqText, { flexBasis }]}>
         <Text variant="bodyStrong">
           {r.type === 'export' ? t('privacy.typeExport') : t('privacy.typeDelete')}
         </Text>
@@ -435,11 +439,13 @@ export default function PrivacyScreen() {
         <Text variant="heading">{t('privacy.legalTitle')}</Text>
         <View style={accountStyles.divider} />
         <LinkRow
+          inCard
           icon="shield-checkmark-outline"
           label={t('privacy.privacyPolicy')}
           onPress={() => openLegalPage('privacy')}
         />
         <LinkRow
+          inCard
           icon="document-text-outline"
           label={t('privacy.terms')}
           onPress={() => openLegalPage('terms')}
@@ -451,7 +457,14 @@ export default function PrivacyScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  reqRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  reqText: { flexGrow: 1, flexShrink: 1 },
+  reqRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+  },
   pending: {
     gap: 10,
     padding: 16,

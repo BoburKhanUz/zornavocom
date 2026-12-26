@@ -147,12 +147,15 @@ export function LinkRow({
   icon,
   label,
   hint,
+  inCard,
   onPress,
   testID,
 }: {
   icon: IconName;
   label: string;
   hint?: string;
+  /** Karta ichida: kartaning o'z chekkasi bor — ikki karra chekka uzun so'zni (ru, 320 dp) bo'lib yubormasin. */
+  inCard?: boolean;
   onPress: () => void;
   testID?: string;
 }) {
@@ -160,7 +163,7 @@ export function LinkRow({
     <PressableScale
       onPress={onPress}
       scaleTo={0.98}
-      style={styles.linkRow}
+      style={[styles.linkRow, inCard && styles.linkRowInCard]}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -245,6 +248,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     minHeight: 56,
   },
+  linkRowInCard: { paddingHorizontal: 2, gap: 10 },
   pill: {
     alignSelf: 'flex-start',
     borderRadius: 999,

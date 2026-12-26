@@ -1,7 +1,7 @@
 import type { VideoDetail } from '@zornavo/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api';
@@ -84,6 +84,7 @@ export default function VideoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const bottom = useChromeInset();
   const q = useQuery({
     queryKey: ['video', id],
@@ -130,7 +131,7 @@ export default function VideoScreen() {
                 <SectionHeader title={t('media.more')} />
                 <View style={styles.more}>
                   {others.map((v) => (
-                    <VideoCard key={v.id} video={v} width={320} />
+                    <VideoCard key={v.id} video={v} width={Math.min(320, width - 32)} />
                   ))}
                 </View>
               </>

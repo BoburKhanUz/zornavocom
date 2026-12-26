@@ -425,6 +425,8 @@ const styles = StyleSheet.create({
   promoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
     minHeight: 44,
+    // Web'da <input> o'z eng kichik kengligidan torayolmaydi va "Qo'llash" ekrandan chiqib ketardi.
+    minWidth: 0,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
