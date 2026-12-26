@@ -362,6 +362,23 @@ function pageAudit(opts) {
     if (ratio < (large ? 3 : 4.5) - 0.05) low.add(`${name(el).slice(0, 30)} ${ratio.toFixed(1)}`);
   }
   for (const c of [...low].slice(0, 8)) issues.push({ t: 'contrast', d: c });
+  // 9b) so'z o'rtasidan bo'lingan (joy yetmagan ustun: "MAS/TER/CARD")
+  const broken = new Set();
+  for (const el of document.querySelectorAll('[dir=auto]')) {
+    if (!vis(el) || offscreenLayer(el)) continue;
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3) continue;
+      for (const m of n.textContent.matchAll(/[\p{L}\p{N}ʻʼ’‘]{3,}/gu)) {
+        const range = document.createRange();
+        range.setStart(n, m.index);
+        range.setEnd(n, m.index + m[0].length);
+        const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top);
+        if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 4)
+          broken.add(m[0].slice(0, 30));
+      }
+    }
+  }
+  for (const w of [...broken].slice(0, 8)) issues.push({ t: 'word-break', d: w });
   // 10) proporsiyasi buzilgan rasm
   for (const el of document.querySelectorAll('img')) {
     if (!vis(el) || !el.naturalWidth) continue;
@@ -374,6 +391,30 @@ function pageAudit(opts) {
       issues.push({ t: 'image-distorted', d: el.src.slice(-40) });
   }
   return issues;
+}
+
+/**
+ * Asosiy aylantiriladigan konteynerni bir bosqich pastga suradi; oxiriga yetgan bo'lsa — false. pageAudit faqat ekrandagi
+ * qismni ko'radi, shuning uchun capture.js har bosqichda uni qayta ishga tushiradi.
+ */
+function scrollStep() {
+  const el = [...document.querySelectorAll('div')]
+    .filter((e) => {
+      const s = getComputedStyle(e);
+      const r = e.getBoundingClientRect();
+      return (
+        (s.overflowY === 'auto' || s.overflowY === 'scroll') &&
+        e.scrollHeight > e.clientHeight + 4 &&
+        e.clientHeight > innerHeight * 0.4 &&
+        r.top < innerHeight * 0.5 &&
+        r.bottom > innerHeight * 0.4
+      );
+    })
+    .at(-1);
+  if (!el) return false;
+  const before = el.scrollTop;
+  el.scrollTop = before + el.clientHeight * 0.6;
+  return el.scrollTop > before + 2;
 }
 
 // Hamma scroll konteynerlarini oxirigacha surib, oxirgi kontent pastki panel (tab+mini) ostida qolmaganini tekshirish
@@ -415,4 +456,4 @@ function bottomOverlapAudit() {
   return out;
 }
 
-module.exports = { pageAudit, bottomOverlapAudit };
+module.exports = { pageAudit, scrollStep, bottomOverlapAudit };

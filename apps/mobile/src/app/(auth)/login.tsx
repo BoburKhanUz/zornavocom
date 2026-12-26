@@ -22,6 +22,7 @@ import { useGuestAccessClosed } from '@/features/listener/GuestAccessGate';
 import { env } from '@/lib/env';
 import { SocialCancelled, useSocialSignIn, type SocialProvider } from '@/auth/useSocialSignIn';
 import { authFlows, useAuth } from '@/stores/auth';
+import { useFontScale } from '@/lib/qaFontScale';
 import { phoneFieldFit } from '@/lib/responsive';
 import { useAuthFlow } from '@/stores/authFlow';
 import { toast } from '@/stores/toast';
@@ -38,7 +39,8 @@ export default function LoginScreen() {
   const social = useSocialSignIn();
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const fontScale = useFontScale();
   const fit = phoneFieldFit(width, fontScale);
   const validation = validateLocalPhone(digits);
   // "Faqat akkaunt bilan" (`guest_access_mobile = false`): yopib bo'lmaydi — ilovaning qolgan qismi mehmonga yopiq.

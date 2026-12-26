@@ -8,7 +8,7 @@ const fs = require('fs'),
   path = require('path');
 const { ROOT, OUT, matrix, args, list, writeJson, serve, ensureBundle, launch } = require('./lib');
 const { SCREENS } = require('./screens');
-const { pageAudit, bottomOverlapAudit } = require('./page-audit');
+const { pageAudit, scrollStep, bottomOverlapAudit } = require('./page-audit');
 
 const SHOTS = path.join(ROOT, 'screenshots/current');
 // Suratlar takrorlanadigan bo'lishi uchun soat va tasodif qotiriladi.
@@ -125,6 +125,7 @@ async function run(browser, base, sessions, job) {
     ...(kb ? { bottom: 0 } : {}),
   };
   const session = s.guest ? undefined : sessions[s.persona || 'free'];
+  if (!s.guest && !session) throw new Error(`Sessiya yo'q: ${s.id}`); // jimgina mehmon bo'lib qolmasin
   const ctx = await browser.newContext({
     viewport: { width: p.width, height: p.height },
     deviceScaleFactor: 1,
@@ -207,6 +208,18 @@ async function run(browser, base, sessions, job) {
       caret: 'hide',
     });
     issues.push(...(await page.evaluate(pageAudit, { insets })));
+    // Ekran ostidagi qism: bosqichma-bosqich aylantirib, har safar qayta tekshiriladi (eng ko'pi 14 bosqich).
+    if (!kb && s.id !== 'full-player') {
+      const seen = new Set(issues.map((i) => `${i.t}|${i.d}`));
+      for (let n = 0; n < 14 && (await page.evaluate(scrollStep)); n++) {
+        await page.waitForTimeout(150);
+        for (const i of await page.evaluate(pageAudit, { insets })) {
+          const key = `${i.t}|${i.d}`;
+          if (!seen.has(key)) issues.push(i);
+          seen.add(key);
+        }
+      }
+    }
     if (!kb && !s.sheet && s.id !== 'full-player')
       issues.push(...(await page.evaluate(bottomOverlapAudit)));
     if (state === 'error' && !(await page.getByLabel('Qayta urinish').count()))
@@ -243,18 +256,20 @@ async function main() {
   const started = Date.now(),
     results = [];
   try {
-    const [free, premium] = await Promise.all([
-      login(browser, base, 'free'),
-      login(browser, base, 'premium'),
-    ]);
+    const personas = [
+      ...new Set(queue.filter((j) => !j.s.guest).map((j) => j.s.persona || 'free')),
+    ];
+    const sessions = Object.fromEntries(
+      await Promise.all(personas.map(async (p) => [p, await login(browser, base, p)])),
+    );
     const todo = [...queue];
     await Promise.all(
       Array.from({ length: Number(args.jobs) || 10 }, async () => {
         for (let j = todo.shift(); j; j = todo.shift()) {
-          let r = await run(browser, base, { free, premium }, j);
+          let r = await run(browser, base, sessions, j);
           // Skript xatosi (kutish vaqti) — bir marta qayta; maket xatolari qayta sinalmaydi.
           if (r.issues.some((i) => i.t === 'script-fail'))
-            r = { ...(await run(browser, base, { free, premium }, j)), retried: true };
+            r = { ...(await run(browser, base, sessions, j)), retried: true };
           results.push(r);
           if (results.length % 50 === 0)
             console.log(

@@ -91,6 +91,29 @@ const SCREENS = [
     persona: 'premium',
   },
   {
+    id: 'subscription-family',
+    file: 'premium/subscription',
+    route: '/premium/subscription',
+    persona: 'family',
+  },
+  {
+    id: 'subscription-change-plan',
+    file: 'premium/subscription',
+    route: '/premium/subscription',
+    persona: 'family',
+    act: async (page) => {
+      await tid(page, 'change-plan').click();
+      await page.waitForTimeout(600);
+      await tid(page, 'change-plan-submit').scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    id: 'subscription-past-due',
+    file: 'premium/subscription',
+    route: '/premium/subscription',
+    persona: 'past_due',
+  },
+  {
     id: 'presale',
     file: 'presale/[id]',
     route: '/presale/00000000-0000-4000-9000-000000000001',

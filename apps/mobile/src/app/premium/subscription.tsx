@@ -187,7 +187,7 @@ export default function SubscriptionScreen() {
               </Text>
               {members.map((m) => (
                 <View key={m.id} style={styles.row}>
-                  <View style={styles.flex}>
+                  <View style={styles.memberName}>
                     <Text variant="bodyStrong">{m.displayName ?? m.invitePhoneMasked ?? '—'}</Text>
                     <Text variant="caption">
                       {m.role === 'owner'
@@ -248,7 +248,8 @@ export default function SubscriptionScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  flex: { flex: 1 },
+  // Tor ekran / katta shrift: "Chiqarish" keyingi qatorga o'tadi, ism harfma-harf bo'linmaydi.
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, minHeight: 48 },
+  memberName: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
   invite: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.surfaceRaised },
 });

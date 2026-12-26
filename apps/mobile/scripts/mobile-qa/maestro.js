@@ -58,6 +58,31 @@ function setProfile(p, fontScale = '1.0') {
   console.log(`Emulyator uzildi: ${p.id}`);
   return false;
 }
+/**
+ * Tizim tili (faqat emulyator: `adb root` kerak): til qo'yiladi, Android qayta ishga tushadi. Ilova tilni qurilmadan oladi.
+ * Qaytaradi: null — tayyor, aks holda sababi.
+ */
+function setLocale(tag) {
+  sh(ADB, ['root']);
+  sh('sleep', ['3']);
+  sh(ADB, ['wait-for-device']);
+  if (sh(ADB, ['shell', 'id', '-u']).stdout.trim() !== '0')
+    return "tilni almashtirish uchun root yo'q";
+  sh(ADB, [
+    'shell',
+    `setprop persist.sys.locale ${tag}; setprop sys.boot_completed 0; stop; start`,
+  ]);
+  for (let i = 0; i < 60; i++) {
+    sh('sleep', ['3']);
+    if (sh(ADB, ['shell', 'getprop', 'sys.boot_completed']).stdout.trim() !== '1') continue;
+    sh('sleep', ['10']);
+    const conf = sh(ADB, ['shell', 'am', 'get-config']).stdout;
+    return new RegExp(`config: .*${tag.split('-')[0]}`).test(conf)
+      ? null
+      : `til o'zgarmadi: ${conf.slice(0, 80)}`;
+  }
+  return 'Android qayta ishga tushmadi';
+}
 const lost = (name) => ({
   profile: name,
   status: 'FAIL',
@@ -125,6 +150,16 @@ else {
         results.push(setProfile(p, '1.5') ? run(name, tags) : lost(name));
       }
     }
+    // Asosiy til (uz) va uzun matnli til (ru): eng kichik telefonda, haqiqiy Android matn chizishi bilan.
+    const small = android.find((p) => p.id === 'android-320x640');
+    if (small && !want)
+      for (const tag of ['uz-Latn-UZ', 'ru-RU']) {
+        const name = `${small.id}-${tag.split('-')[0]}`;
+        const why = setLocale(tag);
+        animations('0');
+        if (why) results.push({ ...lost(name), reason: why });
+        else results.push(setProfile(small) ? run(name, null) : lost(name));
+      }
   } finally {
     animations('1');
     reset();

@@ -14,6 +14,8 @@ import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
 import { env } from '@/lib/env';
+import { useFontScale } from '@/lib/qaFontScale';
+import { textBasis } from '@/lib/responsive';
 import { toast } from '@/stores/toast';
 import { colors, radius } from '@/theme';
 import { billingApi, isSafeRedirect } from './api';
@@ -86,6 +88,7 @@ function ProviderPicker({
 
 /** Tarifni o'zgartirish: upgrade — darhol (to'lov sahifasi), downgrade — davr oxirida. Kutilayotgan o'zgarishni bekor qilish. */
 export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
+  const basis = textBasis(120, useFontScale());
   const { t, locale } = useBillingT();
   const errorText = useBillingError();
   const invalidate = useInvalidate();
@@ -134,8 +137,8 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
   return (
     <Panel>
       {sub.pendingChange ? (
-        <View style={styles.row}>
-          <Text variant="body" color={colors.accent} style={styles.flex}>
+        <View style={[styles.row, styles.wrap]}>
+          <Text variant="body" color={colors.accent} style={styles.wrapText}>
             {t('account.pendingChange', {
               date: formatDate(sub.pendingChange.effectiveAt),
               plan: t(`plans.${sub.pendingChange.planCode}`),
@@ -181,7 +184,7 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
                     onPress={() => setSelected(price.id)}
                     style={[styles.option, active && styles.chipActive, current && styles.disabled]}
                   >
-                    <View style={styles.flex}>
+                    <View style={[styles.wrapText, { flexBasis: basis }]}>
                       <Text variant="bodyStrong">
                         {t(`plans.${plan.code}`)} ·{' '}
                         {price.period === 'year' ? t('paywall.yearly') : t('paywall.monthly')}
@@ -209,6 +212,7 @@ export function PlanChangePanel({ sub }: { sub: SubscriptionView }) {
             />
           ) : null}
           <Button
+            testID="change-plan-submit"
             title={t('account.changePlanSubmit')}
             onPress={() => change.mutate()}
             loading={change.isPending}
@@ -264,6 +268,7 @@ const providerLabel = (t: (k: string) => string, c: PaymentMethodView) =>
 
 /** Saqlangan kartalar: asosiy qilish, o'chirish, yangi karta (Octo hosted sahifasi, PAN ilovaga kirmaydi). */
 export function PaymentMethodsPanel({ me }: { me: BillingMe }) {
+  const basis = textBasis(130, useFontScale());
   const { t } = useBillingT();
   const errorText = useBillingError();
   const invalidate = useInvalidate();
@@ -293,42 +298,45 @@ export function PaymentMethodsPanel({ me }: { me: BillingMe }) {
       <Text variant="subheading">{t('account.paymentMethods')}</Text>
       {me.paymentMethods.length === 0 ? <Text variant="body">{t('account.noCards')}</Text> : null}
       {me.paymentMethods.map((c) => (
-        <View key={c.id} style={styles.row}>
-          <Icon name="card-outline" size={24} color={colors.textSecondary} />
-          <View style={styles.flex}>
-            <Text variant="bodyStrong">
-              {(c.brand ?? providerLabel(t, c)).toUpperCase()} •••• {c.last4 ?? '••••'}
-            </Text>
-            <Text variant="caption">
-              {providerLabel(t, c)}
-              {c.expMonth && c.expYear
-                ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}`
-                : ''}
-            </Text>
+        <View key={c.id} style={styles.card}>
+          <View style={[styles.row, styles.wrap]}>
+            <Icon name="card-outline" size={24} color={colors.textSecondary} />
+            <View style={[styles.wrapText, { flexBasis: basis }]}>
+              <Text variant="bodyStrong">
+                {(c.brand ?? providerLabel(t, c)).toUpperCase()} •••• {c.last4 ?? '••••'}
+              </Text>
+              <Text variant="caption">
+                {providerLabel(t, c)}
+                {c.expMonth && c.expYear
+                  ? ` · ${String(c.expMonth).padStart(2, '0')}/${String(c.expYear).slice(-2)}`
+                  : ''}
+              </Text>
+            </View>
+            {c.isDefault ? <Pill label={t('account.cardDefault')} tone="gold" /> : null}
           </View>
-          {c.isDefault ? (
-            <Pill label={t('account.cardDefault')} tone="gold" />
-          ) : (
+          <View style={styles.cardActions}>
+            {c.isDefault ? null : (
+              <Button
+                size="sm"
+                kind="ghost"
+                title={t('account.makeDefault')}
+                onPress={() => makeDefault.mutate(c.id)}
+              />
+            )}
             <Button
               size="sm"
               kind="ghost"
-              title={t('account.makeDefault')}
-              onPress={() => makeDefault.mutate(c.id)}
+              title={t('account.removeCard')}
+              onPress={() =>
+                confirmAction(
+                  t('account.removeCardConfirm'),
+                  () => remove.mutate(c.id),
+                  t('account.removeCard'),
+                  t('common.close'),
+                )
+              }
             />
-          )}
-          <Button
-            size="sm"
-            kind="ghost"
-            title={t('account.removeCard')}
-            onPress={() =>
-              confirmAction(
-                t('account.removeCardConfirm'),
-                () => remove.mutate(c.id),
-                t('account.removeCard'),
-                t('common.close'),
-              )
-            }
-          />
+          </View>
         </View>
       ))}
       <Button
@@ -348,6 +356,7 @@ export function PaymentMethodsPanel({ me }: { me: BillingMe }) {
 
 /** To'lovlar tarixi: sahifalash va fiskal chek havolasi (faqat https). */
 export function PaymentHistoryPanel({ enabled }: { enabled: boolean }) {
+  const historyBasis = textBasis(100, useFontScale());
   const { t, locale } = useBillingT();
   const q = useInfiniteQuery({
     queryKey: ['billing', 'payments'],
@@ -364,8 +373,8 @@ export function PaymentHistoryPanel({ enabled }: { enabled: boolean }) {
         <Text variant="body">{t('account.noPayments')}</Text>
       ) : null}
       {items.map((p) => (
-        <View key={p.id} style={styles.row}>
-          <View style={styles.flex}>
+        <View key={p.id} style={[styles.row, styles.wrap]}>
+          <View style={[styles.wrapText, { flexBasis: historyBasis }]}>
             <Text variant="bodyStrong">
               {t('common.sum', { amount: formatMoney(p.amountMinor, locale) })}
             </Text>
@@ -414,6 +423,11 @@ export function PaymentHistoryPanel({ enabled }: { enabled: boolean }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   flex: { flex: 1 },
+  // Tor ekran yoki katta shrift: matnga joy yetmasa tugma keyingi qatorga o'tadi (matn harfma-harf bo'linmaydi).
+  wrap: { flexWrap: 'wrap' },
+  wrapText: { flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  card: { gap: 4 },
+  cardActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 4 },
   muted: { color: colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -431,6 +445,7 @@ const styles = StyleSheet.create({
   options: { gap: 8 },
   option: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     minHeight: 56,

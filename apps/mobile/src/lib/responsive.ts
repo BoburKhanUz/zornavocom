@@ -83,3 +83,8 @@ export function phoneFieldFit(width: number, fontScale: number) {
   const effective = width / Math.min(Math.max(fontScale, 1), maxScale);
   return { tight: effective < 375, showFlag: effective >= 310, maxScale };
 }
+
+/** Yonida tugma/yorliq turgan matnning eng kichik kengligi: shu joy yetmasa qator keyingisiga o'tadi (`flexWrap`). */
+export function textBasis(base: number, fontScale: number) {
+  return Math.round(base * Math.min(Math.max(fontScale, 1), 1.5));
+}

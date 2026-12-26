@@ -53,7 +53,7 @@ export function Pill({ label, tone }: { label: string; tone: 'gold' | 'green' | 
           ? colors.error
           : colors.textSecondary;
   return (
-    <View style={[styles.pill, { backgroundColor: `${c}26` }]}>
+    <View style={[styles.pill, { backgroundColor: `${c}${tone === 'red' ? '14' : '26'}` }]}>
       <Text variant="caption" color={c} style={styles.pillText}>
         {label}
       </Text>

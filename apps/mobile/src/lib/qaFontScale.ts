@@ -1,4 +1,10 @@
-import { Platform, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import { env } from './env';
 
 /**
@@ -20,6 +26,11 @@ function read(): number {
 }
 
 const SCALE = read();
+
+/** Maket hisobi uchun shrift ko'paytmasi: native'da tizimniki, brauzer auditida — simulyatsiya qilingani. */
+export function useFontScale(): number {
+  return Math.max(useWindowDimensions().fontScale, SCALE);
+}
 
 /** `null` — o'zgarish shart emas. `cap` — `maxFontSizeMultiplier` (React Native bilan bir xil cheklash). */
 export function qaFontScaleStyle(

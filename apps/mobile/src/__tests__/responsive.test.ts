@@ -223,3 +223,13 @@ describe('useRevealFocusedInput: kichik telefonda klaviatura fokusdagi maydonni 
     focused.mockRestore();
   });
 });
+
+describe('textBasis: matn ustuni shrift bilan kattalashadi', () => {
+  const { textBasis } = jest.requireActual<typeof import('@/lib/responsive')>('@/lib/responsive');
+  it.each([
+    [1, 130],
+    [0.85, 130],
+    [1.5, 195],
+    [3, 195],
+  ])('shrift %f -> %i dp', (scale, dp) => expect(textBasis(130, scale)).toBe(dp));
+});

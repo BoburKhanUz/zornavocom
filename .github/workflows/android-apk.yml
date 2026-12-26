@@ -240,7 +240,7 @@ jobs:
 
       - name: Maestro E2E (emulyator)
         if: env.EXPO_PUBLIC_USE_MOCKS == 'true'
-        timeout-minutes: 40
+        timeout-minutes: 70
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'

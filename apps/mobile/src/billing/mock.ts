@@ -59,9 +59,82 @@ const PLANS: BillingPlan[] = [
 const iso = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 200));
 
+const card = (id: number, over: Partial<PaymentMethodView>): PaymentMethodView => ({
+  id: uuid(id),
+  provider: 'card',
+  brand: 'visa',
+  last4: '1234',
+  expMonth: 7,
+  expYear: 2029,
+  isDefault: true,
+  status: 'active',
+  ...over,
+});
+
+/** `family` / `past_due` personasi: obuna ekranining to'la holati (a'zolar, taklif, ikki karta). */
+function personaSubscription(): { sub: SubscriptionView; cards: PaymentMethodView[] } | null {
+  const persona = mockPersona();
+  if (persona !== 'family' && persona !== 'past_due') return null;
+  const late = persona === 'past_due';
+  const plan = PLANS[late ? 0 : 2]!;
+  const cards = [
+    card(202, { brand: 'mastercard', last4: '4477' }),
+    card(203, { provider: 'payme', brand: null, last4: '8600', isDefault: false }),
+  ];
+  const member = (
+    n: number,
+    displayName: string | null,
+    over: Partial<SubscriptionView['members'][number]> = {},
+  ): SubscriptionView['members'][number] => ({
+    id: uuid(300 + n),
+    userId: displayName ? uuid(400 + n) : null,
+    displayName,
+    role: 'member',
+    status: 'active',
+    invitePhoneMasked: null,
+    inviteExpiresAt: null,
+    joinedAt: iso(-20),
+    ...over,
+  });
+  return {
+    cards,
+    sub: {
+      id: uuid(100),
+      role: 'owner',
+      status: late ? 'past_due' : 'active',
+      plan: { id: plan.id, code: plan.code, name: plan.name, maxMembers: plan.maxMembers },
+      price: plan.prices[0]!,
+      provider: 'card',
+      currentPeriodStart: iso(late ? -31 : -10),
+      currentPeriodEnd: iso(late ? -1 : 20),
+      trialEndsAt: null,
+      graceUntil: late ? iso(2) : null,
+      autoRenew: true,
+      cancelAtPeriodEnd: false,
+      paymentMethod: cards[0]!,
+      members: late
+        ? [member(1, 'Dilnoza', { role: 'owner' })]
+        : [
+            member(1, 'Dilnoza', { role: 'owner' }),
+            member(2, 'Abdurahmon Mirzayevich Toʻxtasinov'),
+            member(3, null, {
+              status: 'invited',
+              invitePhoneMasked: '+998 90 *** ** 67',
+              inviteExpiresAt: iso(2),
+              joinedAt: null,
+            }),
+          ],
+      pendingChange: late
+        ? null
+        : { planPriceId: PLANS[1]!.prices[0]!.id, planCode: 'duo', effectiveAt: iso(20) },
+    },
+  };
+}
+
 export function createMockBillingApi(): MobileBillingApi {
-  let sub: SubscriptionView | null = null;
-  let cards: PaymentMethodView[] = [];
+  const seed = personaSubscription();
+  let sub: SubscriptionView | null = seed?.sub ?? null;
+  let cards: PaymentMethodView[] = seed?.cards ?? [];
   const payments: PaymentView[] = [0, 1, 2, 3].map((i) => ({
     id: uuid(500 + i),
     status: 'succeeded',
@@ -241,18 +314,7 @@ export function createMockBillingApi(): MobileBillingApi {
       }),
     cardBindStatus: (bindId) => {
       if (cards.length === 0) {
-        cards = [
-          {
-            id: uuid(201),
-            provider: 'card',
-            brand: 'visa',
-            last4: '1234',
-            expMonth: 7,
-            expYear: 2029,
-            isDefault: true,
-            status: 'active',
-          },
-        ];
+        cards = [card(201, {})];
         if (sub) sub = { ...sub, autoRenew: !sub.cancelAtPeriodEnd, paymentMethod: cards[0]! };
       }
       return wait({ bindId, status: 'succeeded' as const, method: cards[0]!, failureCode: null });

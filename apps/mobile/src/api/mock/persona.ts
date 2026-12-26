@@ -1,12 +1,12 @@
 /**
  * Mock rejim (faqat EXPO_PUBLIC_USE_MOCKS=true): tinglovchi "personasi" — bepul / Premium / sinov. Ekran rasmlari
- * va qo'lda sinov uchun: `EXPO_PUBLIC_MOCK_PERSONA=free|premium|trial`; expo web'da `?persona=...` (localStorage'ga
- * yoziladi). Tanlanmagan — `free` (avvalgi mock xatti-harakati: bepul tarif).
+ * va qo'lda sinov uchun: `EXPO_PUBLIC_MOCK_PERSONA=free|premium|trial|family|past_due`; expo web'da `?persona=...` (localStorage'ga
+ * yoziladi). `family` — faol "Oila" obunasi egasi, `past_due` — to'lovi kechikkan obuna. Tanlanmagan — `free` (avvalgi mock xatti-harakati: bepul tarif).
  */
-export type MockPersona = 'free' | 'premium' | 'trial';
+export type MockPersona = 'free' | 'premium' | 'trial' | 'family' | 'past_due';
 const KEY = 'zv-mock-persona';
-const isPersona = (v: unknown): v is MockPersona =>
-  v === 'free' || v === 'premium' || v === 'trial';
+const PERSONAS: readonly unknown[] = ['free', 'premium', 'trial', 'family', 'past_due'];
+const isPersona = (v: unknown): v is MockPersona => PERSONAS.includes(v);
 /** Sinov personasida qolgan kunlar. */
 export const MOCK_TRIAL_DAYS_LEFT = 12;
 
