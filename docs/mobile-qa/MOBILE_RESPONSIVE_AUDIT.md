@@ -8,7 +8,7 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 |---|---|---|
 | Barcha ekranlar, 8 o'lcham, shrift/til/holat variantlari (1020 surat) | Brauzer simulyatsiyasi | PASS — oxirgi yurishda 1 xato (captcha, 150% shrift) chiqdi, tuzatilib o'sha ekran qayta tekshirildi |
 | Typecheck, ESLint, komponent va mantiq testlari (610) | Node | PASS |
-| Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | FAIL — 109 tasi bir xil, 1 tasi (`android-320x640__login`) ataylab o'zgargan, baseline tasdiqni kutyapti |
+| Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS — 110/110 bir xil. `android-320x640__login` 2026-12-26 da egasining tasdig'i bilan yangilandi (`LOGIN_320_BASELINE_REVIEW.md`) |
 | Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 5-yurish (95df000): 5 profilda 21/21, yiqilish yo'q. Oldingi yurishlar tarixi pastda |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
 | Haqiqiy Android / iPhone | — | NOT TESTED |

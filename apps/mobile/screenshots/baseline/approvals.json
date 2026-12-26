@@ -4,5 +4,13 @@
   "reason": "Birinchi baseline: 2026-12 mobil audit tuzatishlaridan keyin",
   "count": 110,
   "names": "all"
+ },
+ {
+  "at": "2026-12-26",
+  "reason": "Egasi tasdiqladi (2026-12-26): 320 dp da telefon raqami to'liq ko'rinadi, 18 px shrift va 90 dp prefiks bloki; qolgan elementlar o'zgarmagan",
+  "count": 1,
+  "names": [
+   "android-320x640__login"
+  ]
  }
 ]

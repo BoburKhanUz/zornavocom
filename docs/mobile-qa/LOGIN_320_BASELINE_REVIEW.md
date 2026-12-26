@@ -1,6 +1,9 @@
 # 320 dp kirish ekrani: eski va yangi surat
 
-Holat: **egasining tasdig'i kutilmoqda**. `android-320x640__login` baseline'i almashtirilmagan.
+Holat: **egasi 2026-12-26 da tasdiqladi**. Faqat `android-320x640__login` baseline'i yangilandi, qolgan 109 tasiga tegilmadi.
+Eski surat Git tarixida: `git show 06796d5:apps/mobile/screenshots/baseline/android-320x640__login.png`.
+
+Bu tasdiq faqat shu suratga tegishli va **production release'ga ruxsat emas**: haqiqiy Android va iPhone tekshiruvlari qilinmagan.
 
 Suratlar: `evidence/login-320/` — `eski-yangi.png` (bo'sh va to'ldirilgan maydon), `eski-yangi-past.png` (pastga aylantirilgan),
 `eski-yangi-emulyator.png` (Android emulyator, klaviatura ochiq). Birinchi ikkitasi brauzer simulyatsiyasi: 320x640 dp, 2x,
