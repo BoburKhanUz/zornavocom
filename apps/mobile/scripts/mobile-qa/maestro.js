@@ -70,7 +70,8 @@ function setLocale(tag) {
     return "tilni almashtirish uchun root yo'q";
   sh(ADB, [
     'shell',
-    `setprop persist.sys.locale ${tag}; setprop sys.boot_completed 0; stop; start`,
+    // `system_locales` sozlamasi bor bo'lsa u `persist.sys.locale` dan ustun — ikkalasi ham qo'yiladi.
+    `settings put system system_locales ${tag}; setprop persist.sys.locale ${tag}; sync; setprop sys.boot_completed 0; stop; start`,
   ]);
   for (let i = 0; i < 60; i++) {
     sh('sleep', ['3']);
@@ -79,7 +80,10 @@ function setLocale(tag) {
     const conf = sh(ADB, ['shell', 'am', 'get-config']).stdout;
     return new RegExp(`config: .*${tag.split('-')[0]}`).test(conf)
       ? null
-      : `til o'zgarmadi: ${conf.slice(0, 80)}`;
+      : `til o'zgarmadi: ${conf.slice(0, 60)} | ${sh(ADB, [
+          'shell',
+          'getprop persist.sys.locale; settings get system system_locales',
+        ]).stdout.replace(/\s+/g, ' ')}`;
   }
   return 'Android qayta ishga tushmadi';
 }

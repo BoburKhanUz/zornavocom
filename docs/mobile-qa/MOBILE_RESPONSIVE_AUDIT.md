@@ -6,8 +6,8 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 
 | Tekshiruv | Qayerda | Holat |
 |---|---|---|
-| Barcha ekranlar, 8 o'lcham, shrift/til/holat variantlari (1020 surat) | Brauzer simulyatsiyasi | PASS — oxirgi yurishda 1 xato (captcha, 150% shrift) chiqdi, tuzatilib o'sha ekran qayta tekshirildi |
-| Typecheck, ESLint, komponent va mantiq testlari (610) | Node | PASS |
+| Barcha ekranlar oxirigacha aylantirilib, 8 o'lcham, shrift/til/holat variantlari (1062 surat) | Brauzer simulyatsiyasi | PASS — 0 xato. 2026-12-26 gacha audit faqat ekranning birinchi ko'rinishini tekshirgan; kengaytirilgach topilgan xatolar tuzatildi (pastda) |
+| Typecheck, ESLint, komponent va mantiq testlari (617) | Node | PASS |
 | Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS — 110/110 bir xil. `android-320x640__login` 2026-12-26 da egasining tasdig'i bilan yangilandi (`LOGIN_320_BASELINE_REVIEW.md`) |
 | Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 5-yurish (95df000): 5 profilda 21/21, yiqilish yo'q. Oldingi yurishlar tarixi pastda |
 | Ketma-ket ochilish, yangi versiya (500 marta) | GitHub Actions emulyatori | PASS — 500/500, yiqilish 0, osilish 0. Eski versiyada 500 dan 4 ta (3 tasida izi bor) (`LAUNCH_CRASH_REPORT.md`) |
@@ -53,6 +53,16 @@ Android 320x640, 360x800, 412x915, 768x1024; iPhone 375x667, 393x852, 430x932; p
 | Yuklanish paytida orqaga tugmasi yo'q edi | detal ekranlar | `DetailSkeleton` ga qo'shildi |
 | 44 dp dan kichik bosish joylari; mini-pleyer ortida ko'rinib turgan matn | ko'p ekran | `hitSlop`; pastki panel foni |
 | Planshetda sarlavha kontent bilan bir chiziqda emas edi | to'lov ekranlari | `contentColumn` |
+
+Kengaytirilgan audit (2026-12-26) topganlari:
+
+| Muammo | Qayerda | Yechim |
+|---|---|---|
+| Karta nomi harfma-harf bo'linardi, "O'chirish" ekrandan chiqardi | faol obuna (320 dp) | karta tugmalari alohida qatorda, `textBasis` + `flexWrap` |
+| Promokodning "Qo'llash" tugmasi ekrandan chiqib turardi (brauzerda ko'rilgan) | Premium (320-375 dp) | maydonga `minWidth: 0` |
+| Tavsiya kartalari ekrandan keng | video (320 dp) | kenglik ekrandan hisoblanadi |
+| Uzun so'z o'rtasidan bo'linardi | haftalik kashfiyot, kayfiyat, janr plitkasi, maxfiylik | shrift chegarasi, muqova soni, chekkalar |
+| "To'lov kechikdi" yorlig'i kontrasti 4,3 | faol obuna | fon xiralashtirildi (4,5+) |
 
 Brend, logo, ranglar va navigatsiya o'zgarmadi.
 
