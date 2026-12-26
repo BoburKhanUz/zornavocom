@@ -1,0 +1,32 @@
+--------- beginning of crash
+12-26 04:19:58.488 26781 26781 F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x7799e9b4b000 in tid 26781 (avo.app.preview), pid 26781 (avo.app.preview)
+12-26 04:19:58.868 26833 26833 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-26 04:19:58.868 26833 26833 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+12-26 04:19:58.868 26833 26833 F DEBUG   : Revision: '0'
+12-26 04:19:58.868 26833 26833 F DEBUG   : ABI: 'x86_64'
+12-26 04:19:58.868 26833 26833 F DEBUG   : Timestamp: 2026-12-26 04:19:58.559336992+0000
+12-26 04:19:58.868 26833 26833 F DEBUG   : Process uptime: 3s
+12-26 04:19:58.868 26833 26833 F DEBUG   : Cmdline: com.zornavo.app.preview
+12-26 04:19:58.868 26833 26833 F DEBUG   : pid: 26781, tid: 26781, name: avo.app.preview  >>> com.zornavo.app.preview <<<
+12-26 04:19:58.868 26833 26833 F DEBUG   : uid: 10192
+12-26 04:19:58.868 26833 26833 F DEBUG   : signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x00007799e9b4b000
+12-26 04:19:58.868 26833 26833 F DEBUG   :     rax 0000000000000001  rbx 0000000000000080  rcx 00007799e9b4aff8  rdx 0000000000000000
+12-26 04:19:58.868 26833 26833 F DEBUG   :     r8  0000000000000400  r9  00007799e71a3140  r10 0000000000002000  r11 0000000000000246
+12-26 04:19:58.868 26833 26833 F DEBUG   :     r12 00007799e9b4aff8  r13 00007799e71a31a0  r14 00007794efbfeff0  r15 00007fff5ec150d8
+12-26 04:19:58.868 26833 26833 F DEBUG   :     rdi 0000000000000000  rsi 00007794efbfefa0
+12-26 04:19:58.868 26833 26833 F DEBUG   :     rbp 00007794efbfefe0  rsp 00007794efbfefa0  rip 00007799e7194d45
+12-26 04:19:58.868 26833 26833 F DEBUG   : 13 total frames
+12-26 04:19:58.868 26833 26833 F DEBUG   : backtrace:
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #00 pc 00000000000cfd45  /apex/com.android.runtime/lib64/bionic/libc.so (android_unsafe_frame_pointer_chase+117) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #01 pc 0000000000051a77  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::AllocationMetadata::CallSiteInfo::RecordBacktrace(unsigned long (*)(unsigned long*, unsigned long))+87) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #02 pc 000000000005230c  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::GuardedPoolAllocator::deallocate(void*)+380) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #03 pc 0000000000135025  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #04 pc 0000000000134ea1  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #05 pc 0000000000137d75  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #06 pc 000000000015d9b1  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #07 pc 00000000001492c2  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #08 pc 0000000000161b52  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #09 pc 00000000001490aa  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #10 pc 000000000029413d  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #11 pc 00000000001bf753  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-26 04:19:58.868 26833 26833 F DEBUG   :       #12 pc 00000000000ce227  /data/app/~~hzs_46S9bHSyIDQU9LzvWA==/com.zornavo.app.preview-uwzb-qdjubZCshqTPM-H_A==/base.apk!libhermesvm.so (offset 0x34a8000) (hoost_make_fcontext+55) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)

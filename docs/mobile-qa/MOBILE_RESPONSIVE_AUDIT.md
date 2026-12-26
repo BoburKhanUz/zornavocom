@@ -10,10 +10,22 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 | Typecheck, ESLint, komponent va mantiq testlari (610) | Node | PASS |
 | Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS — 110/110 bir xil. `android-320x640__login` 2026-12-26 da egasining tasdig'i bilan yangilandi (`LOGIN_320_BASELINE_REVIEW.md`) |
 | Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 5-yurish (95df000): 5 profilda 21/21, yiqilish yo'q. Oldingi yurishlar tarixi pastda |
+| Ketma-ket ochilish, yangi versiya (500 marta) | GitHub Actions emulyatori | PASS — 500/500, yiqilish 0, osilish 0. Eski versiyada 500 dan 4 ta (3 tasida izi bor) (`LAUNCH_CRASH_REPORT.md`) |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
 | Haqiqiy Android / iPhone | — | NOT TESTED |
 | Yorug' mavzu | — | NOT TESTED: ilovada yorug' mavzu yo'q (dizayn qarori) |
 | Telefonda landshaft | — | NOT TESTED: telefon portretda qulflangan. Planshet landshafti (1024x768) — PASS (simulyatsiya) |
+
+## Ochiq qolgan masalalar
+
+1. **Bosh sahifada logo ortidagi kulrang to'rtburchak — OCHIQ.** Haqiqiy Android qurilmada tekshirilmagan (NOT TESTED). Emulyatorda sinaldi
+   (`evidence/logo-fokus-emulyator.png`): oddiy ochilishda yo'q, Tab tugmasidan keyin (klaviatura fokusi) chiqadi, barmoq tekkach
+   yo'qoladi. Demak Android'ning fokus belgisi, lekin haqiqiy telefonda ko'rilmaguncha yopilmaydi.
+2. **Tozalangandan keyingi uzoq ochilish — OCHIQ.** Bir yurishda 4 marta (4–44 daqiqa), keyingi 1000 ochilishda takrorlanmadi, sababi noma'lum.
+3. **Hermes + GWP-ASan xatosi** — chetlab o'tildi, ildizi Hermes'da (`LAUNCH_CRASH_REPORT.md`).
+4. **Haqiqiy Android va iPhone** — NOT TESTED; iOS build — BLOCKED.
+
+Baseline tasdig'i production release'ga ruxsat emas.
 
 **Relizga tayyorlik:** maket bo'yicha brauzer simulyatsiyasida ma'lum xato qolmadi. iOS build va kamida bitta haqiqiy iPhone hamda Android
 telefonda tekshirilmaguncha "to'liq tasdiqlangan" deb bo'lmaydi.
