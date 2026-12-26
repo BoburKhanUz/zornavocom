@@ -12,5 +12,18 @@
   "names": [
    "android-320x640__login"
   ]
+ },
+ {
+  "at": "2026-12-26",
+  "reason": "Yangi holatlar (oilaviy obuna, tarif almashtirish, kechikkan to'lov): egasi 2026-12-26 da tasdiqladi",
+  "count": 6,
+  "names": [
+   "android-320x640__subscription-family",
+   "ios-393x852__subscription-family",
+   "android-320x640__subscription-change-plan",
+   "ios-393x852__subscription-change-plan",
+   "android-320x640__subscription-past-due",
+   "ios-393x852__subscription-past-due"
+  ]
  }
 ]

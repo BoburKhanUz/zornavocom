@@ -8,7 +8,7 @@ Sana: 2026-12-25. Holatlar: **PASS** — ishga tushdi va o'tdi, **FAIL**, **BLOC
 |---|---|---|
 | Barcha ekranlar oxirigacha aylantirilib, 8 o'lcham, shrift/til/holat variantlari (1062 surat) | Brauzer simulyatsiyasi | PASS — 0 xato. 2026-12-26 gacha audit faqat ekranning birinchi ko'rinishini tekshirgan; kengaytirilgach topilgan xatolar tuzatildi (pastda) |
 | Typecheck, ESLint, komponent va mantiq testlari (617) | Node | PASS |
-| Vizual taqqoslash (110 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS — 110/110 bir xil. `android-320x640__login` 2026-12-26 da egasining tasdig'i bilan yangilandi (`LOGIN_320_BASELINE_REVIEW.md`) |
+| Vizual taqqoslash (116 baseline, 320x640 va 393x852) | Brauzer simulyatsiyasi | PASS — 116/116 bir xil. Obuna ekranining 6 ta yangi surati 2026-12-26 da egasining tasdig'i bilan qo'shildi (almashtirish emas). `android-320x640__login` 2026-12-26 da egasining tasdig'i bilan yangilandi (`LOGIN_320_BASELINE_REVIEW.md`) |
 | Android: Maestro oqimlari | GitHub Actions emulyatori | PASS — 7 profilda 31/31 (f68d4f5), shu jumladan 320 dp o'zbekcha va ruscha. Oldingi yurish suratida topilgan so'z bo'linishi tuzatilgani shu yurish suratlarida ko'rildi |
 | Ketma-ket ochilish, yangi versiya (500 marta) | GitHub Actions emulyatori | PASS — 500/500, yiqilish 0, osilish 0. Eski versiyada 500 dan 4 ta (3 tasida izi bor) (`LAUNCH_CRASH_REPORT.md`) |
 | iOS Simulator | — | BLOCKED: macOS + Xcode yo'q |
