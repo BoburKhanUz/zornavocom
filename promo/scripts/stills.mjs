@@ -1,9 +1,9 @@
-// Kadrlarni tez olish: node scripts/stills.mjs <chiqish papkasi> [kompozitsiya:kadr,...]
+// Kadrlarni tez olish: node scripts/stills.mjs <chiqish papkasi> kompozitsiya:kadr,...
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
 import path from 'node:path';
 const out = path.resolve(process.argv[2] ?? 'out/stills');
-const want = (process.argv[3] ?? ['style-16x9', 'style-9x16'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6].map((f) => `${c}:${f}`)).join(',')).split(',');
+const want = (process.argv[3] ?? '').split(',');
 const exe = '/opt/pw-browsers/chromium';
 const browserExecutable = process.env.CHROME ?? exe;
 const serveUrl = await bundle({ entryPoint: path.resolve('src/index.tsx') });
@@ -15,6 +15,6 @@ const work = async () => {
     await renderStill({ serveUrl, composition, frame: +f, output: path.join(out, `${id}-${String(f).padStart(4, '0')}.png`), puppeteerInstance: browser });
   }
 };
-await Promise.all([work(), work(), work()]);
+await Promise.all([work(), work(), work(), work()]);
 await browser.close({ silent: true });
 process.exit(0);
