@@ -1,4 +1,16 @@
-# BuildKit: apps/worker/Dockerfile uchun (kontekst — repo ildizi). Worker API manbasidan foydalanadi — apps/api qoladi.
+# Ruxsat ro'yxati (kontekst — repo ildizi): shu yo'llardan image hash'i ham hisoblanadi (infra/ci/image-src-tag.sh).
+# Worker API manbasidan foydalanadi — apps/api ham kerak.
+**
+!apps/worker
+!apps/api
+!packages
+!scripts
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!tsconfig.base.json
+!patches
 **/node_modules
 **/dist
 **/.next
@@ -6,16 +18,7 @@
 **/.expo
 **/coverage
 **/*.log
+**/*.tsbuildinfo
 **/.env
 **/.env.*
 !**/.env.example
-.git
-.github
-.claude
-infra
-design
-docs
-apps/web
-apps/studio
-apps/admin
-apps/mobile

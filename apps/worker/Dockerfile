@@ -49,7 +49,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
  && rm -rf node_modules/.pnpm/prisma@* node_modules/.pnpm/@prisma+config@* node_modules/.pnpm/@prisma+engines@* \
            node_modules/.pnpm/@prisma+fetch-engine@* node_modules/.pnpm/effect@* node_modules/.pnpm/deepmerge-ts@* \
            node_modules/.pnpm/c12@* node_modules/.bin/prisma \
- && node -e "require('/out/node_modules/@prisma/client')"
+ && node -e "require('/out/node_modules/@prisma/client')" \
+ && rm -f /out/node_modules/.modules.yaml /out/node_modules/.pnpm-workspace-state*.json \
+ && mv /out/node_modules /out-modules
 
 FROM base AS runtime
 # npm/npx/corepack ish vaqtida kerak emas: Node image'iga qo'shilgan npm ichidagi bog'liqliklar (masalan cross-spawn)
@@ -75,6 +77,10 @@ ENV NODE_ENV=production WORK_DIR=/work WORKER_METRICS_PORT=9464 \
     npm_config_cache=/tmp/.npm npm_config_update_notifier=false
 WORKDIR /app
 # Fayllar root'ga tegishli va faqat o'qish uchun; jarayon `node` (uid 1000).
+# node_modules alohida qatlam: bog'liqliklar o'zgarmasa uning tarkibi ham o'zgarmaydi va server uni qayta yuklab olmaydi
+# (deploy vaqtining eng katta qismi shu edi). Kod qatlami kichik. pnpm holat fayllari (ichida sana bor) shu sabab
+# o'chiriladi — aks holda qatlam har build'da o'zgarardi.
+COPY --from=build /out-modules /app/node_modules
 COPY --from=build /out /app
 USER node
 VOLUME ["/work", "/var/lib/clamav"]

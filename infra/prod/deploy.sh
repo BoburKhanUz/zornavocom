@@ -488,7 +488,10 @@ deploy() {
   log "deploy: ${old_tag:-<none>} -> ${new_tag} (edge: $(edge_mode), preset: $(preset))"
   set_tag "$new_tag"
 
-  if ! dc pull --quiet || { [[ "$ROLE" != "db" ]] && ! dc --profile migrate pull --quiet migrate; }; then
+  # migrate image'i ham qolganlari bilan parallel yuklanadi (ketma-ket bo'lsa deploy bir necha daqiqaga uzayardi).
+  local -a pull_profiles=()
+  [[ "$ROLE" == "db" ]] || pull_profiles=(--profile migrate)
+  if ! dc "${pull_profiles[@]}" pull --quiet; then
     log "pull muvaffaqiyatsiz — eski versiya qoladi"
     restore_tag "$old_tag"
     notify "❌ Deploy ${new_tag}: image pull xato, eski versiya (${old_tag}) qoldi"

@@ -1,16 +1,21 @@
-# BuildKit `apps/web/Dockerfile` uchun shu faylni ishlatadi (kontekst — repozitoriy ildizi)
+# Ruxsat ro'yxati (kontekst — repo ildizi): shu yo'llardan image hash'i ham hisoblanadi (infra/ci/image-src-tag.sh).
+**
+!apps/web
+!packages
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!tsconfig.base.json
+!patches
 **/node_modules
+**/dist
 **/.next
 **/.turbo
-**/dist
+**/.expo
 **/coverage
+**/*.log
 **/*.tsbuildinfo
-.git
-.github
-.claude
 **/.env
 **/.env.*
-!.env.example
-infra
-design
-docs
+!**/.env.example
