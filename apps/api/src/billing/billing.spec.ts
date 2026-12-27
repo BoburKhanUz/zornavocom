@@ -113,8 +113,12 @@ describe('BillingConfig', () => {
       NODE_ENV: 'production',
       APP_ENV: 'production',
       BILLING_SANDBOX: 'true',
+      BILLING_WEB_RETURN_URL: 'http://localhost:3000/premium/return',
+      BILLING_INVITE_URL: 'https://example.uz/premium/invite',
     });
-    expect(() => new BillingConfig()).toThrow();
+    expect(() => new BillingConfig()).toThrow(/BILLING_WEB_RETURN_URL/);
+    process.env.BILLING_WEB_RETURN_URL = 'https://example.uz/premium/return';
+    expect(() => new BillingConfig()).toThrow(/BILLING_SANDBOX/);
     Object.assign(process.env, {
       BILLING_SANDBOX: '',
       PAYME_MERCHANT_ID: 'm',

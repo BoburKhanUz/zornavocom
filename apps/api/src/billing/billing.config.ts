@@ -3,6 +3,7 @@ import type { BlockList } from 'node:net';
 import { z } from 'zod';
 import { parseCidrs } from '../config/env.schema';
 import { IntegrationConfigService } from '../integrations/integration-config.service';
+import { assertNoLocalUrls } from '../config/public-url';
 
 const csv = z
   .string()
@@ -101,6 +102,7 @@ export class BillingConfig {
 
   constructor(@Optional() private readonly integrations?: IntegrationConfigService) {
     this.baseEnv = billingEnvSchema.parse(process.env);
+    assertNoLocalUrls(this.baseEnv, ['BILLING_WEB_RETURN_URL', 'BILLING_INVITE_URL']);
     const prod = this.env.NODE_ENV === 'production' && this.env.APP_ENV === 'production';
     this.sandbox =
       this.env.BILLING_SANDBOX === undefined || this.env.BILLING_SANDBOX === ''

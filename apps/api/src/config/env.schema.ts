@@ -1,3 +1,4 @@
+import { LOCAL_URL_MESSAGE, localUrlKeys } from './public-url';
 import { BlockList, isIP } from 'node:net';
 import { z } from 'zod';
 
@@ -228,6 +229,15 @@ export const envSchema = z
         if (env[key].length < 32 || env[key].startsWith('change-me'))
           issue(key, 'productionda kamida 32 belgili tasodifiy qiymat kerak');
       }
+      for (const key of localUrlKeys(env, [
+        'API_PUBLIC_URL',
+        'WEB_PUBLIC_URL',
+        'STUDIO_ARTIST_URL',
+        'STUDIO_LABEL_URL',
+        'S3_ENDPOINT',
+        'CDN_PUBLIC_URL',
+      ]))
+        issue(key, LOCAL_URL_MESSAGE);
       // Ma'lum dev/namuna qiymatlari (repoda ochiq) — productionda taqiqlangan.
       const secretKeys = [
         'JWT_ACCESS_SECRET',

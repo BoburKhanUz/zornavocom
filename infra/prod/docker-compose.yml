@@ -52,6 +52,15 @@ x-app-env: &app-env
   S3_BUCKET_UPLOADS: zornavo-uploads
   S3_BUCKET_BACKUPS: zornavo-backups
   CDN_PUBLIC_URL: https://cdn.${DOMAIN:-zornavo.com}
+  # Foydalanuvchiga boradigan havolalar. Berilmasa standart http://localhost ketadi — API/worker endi bunday holda ishga tushmaydi.
+  # Leybl takliflari SMS'i (studio-labels inviteUrl):
+  STUDIO_ARTIST_URL: https://artist.${DOMAIN:-zornavo.com}
+  STUDIO_LABEL_URL: https://leybl.${DOMAIN:-zornavo.com}
+  # To'lovdan keyin qaytish va Duo/Oila taklifi (worker ham obunani uzaytiradi — shuning uchun umumiy):
+  BILLING_WEB_RETURN_URL: https://${DOMAIN:-zornavo.com}/premium/return
+  BILLING_MOBILE_RETURN_URL: ${BILLING_MOBILE_RETURN_URL:-zornavo://premium/return}
+  BILLING_INVITE_URL: https://${DOMAIN:-zornavo.com}/premium/invite
+  PRESALE_WEB_RETURN_URL: https://${DOMAIN:-zornavo.com}/presale/return
   MEILI_URL: http://meilisearch:7700
   MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?}
   # Xatolarni kuzatish (Sentry yoki o'z serverimizdagi GlitchTip, `--profile observability`). Bo'sh — o'chiq.
@@ -212,9 +221,11 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
       WEB_PUBLIC_URL: https://${DOMAIN:-zornavo.com}
-      # Leybl takliflari SMS'idagi havola (studio-labels inviteUrl). Berilmasa http://localhost:3001 ketardi.
-      STUDIO_ARTIST_URL: https://artist.${DOMAIN:-zornavo.com}
-      STUDIO_LABEL_URL: https://leybl.${DOMAIN:-zornavo.com}
+      # To'lov webhook'lari qabul qilinadigan IP'lar (CIDR, vergul bilan). Bo'sh — shu provayderning webhook'lari rad etiladi.
+      PAYME_IP_ALLOWLIST: ${PAYME_IP_ALLOWLIST:-}
+      CLICK_IP_ALLOWLIST: ${CLICK_IP_ALLOWLIST:-}
+      UZUM_IP_ALLOWLIST: ${UZUM_IP_ALLOWLIST:-}
+      OCTO_IP_ALLOWLIST: ${OCTO_IP_ALLOWLIST:-}
       MAIL_TRANSPORT: queue
       # API productionda bularsiz ishga tushmaydi (apps/api/src/config).
       OTP_SECRET: ${OTP_SECRET:?}
@@ -232,7 +243,6 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MEDIA_URL_TTL_SEC: ${MEDIA_URL_TTL_SEC:-300}
       # Erta tinglash (docs/PRESALE.md): qaytish manzillari, kalit tokeni siri, App Store / Google Play kalitlari.
-      PRESALE_WEB_RETURN_URL: https://${DOMAIN:-zornavo.com}/presale/return
       PRESALE_MOBILE_RETURN_URL: ${PRESALE_MOBILE_RETURN_URL:-zornavo://presale/return}
       STREAM_KEY_TOKEN_SECRET: ${STREAM_KEY_TOKEN_SECRET:-}
       APPLE_IAP_BUNDLE_ID: ${APPLE_IAP_BUNDLE_ID:-}
@@ -414,6 +424,11 @@ services:
       <<: *next-env
       PORT: "3000"
       NEXT_PUBLIC_SITE_URL: https://${DOMAIN:-zornavo.com}
+      # Havola bosilganda sayt o'rniga ilova ochilishi (/.well-known/assetlinks.json, apple-app-site-association). Bo'sh — 404.
+      APP_LINKS_ANDROID_PACKAGE: ${APP_LINKS_ANDROID_PACKAGE:-com.zornavo.app}
+      APP_LINKS_ANDROID_SHA256: ${APP_LINKS_ANDROID_SHA256:-}
+      APP_LINKS_APPLE_TEAM_ID: ${APP_LINKS_APPLE_TEAM_ID:-}
+      APP_LINKS_IOS_BUNDLE_IDS: ${APP_LINKS_IOS_BUNDLE_IDS:-com.zornavo.app}
     networks: [edge, observability]
     healthcheck:
       <<: *node-health

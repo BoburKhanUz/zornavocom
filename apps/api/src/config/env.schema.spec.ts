@@ -45,6 +45,17 @@ describe('envSchema (production)', () => {
     );
   });
 
+  it('serverda (APP_ENV=production) localhost manzillar rad etiladi', () => {
+    expect(issuesOf(prodEnv({ APP_ENV: 'production' }))).toEqual(
+      expect.arrayContaining([
+        'API_PUBLIC_URL',
+        'WEB_PUBLIC_URL',
+        'STUDIO_LABEL_URL',
+        'CDN_PUBLIC_URL',
+      ]),
+    );
+  });
+
   it('L3: productionda METRICS_TOKEN majburiy (≥ 32)', () => {
     expect(issuesOf(prodEnv({ METRICS_TOKEN: '' }))).toContain('METRICS_TOKEN');
     expect(issuesOf(prodEnv({ METRICS_TOKEN: 'short' }))).toContain('METRICS_TOKEN');

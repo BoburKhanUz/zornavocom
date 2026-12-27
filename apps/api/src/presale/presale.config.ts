@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
+import { assertNoLocalUrls } from '../config/public-url';
 
 const str = z.string().optional().default('');
 const bool = (def: boolean) =>
@@ -77,6 +78,10 @@ export type PresaleEnv = z.infer<typeof presaleEnvSchema>;
 @Injectable()
 export class PresaleConfig {
   readonly env: PresaleEnv = presaleEnvSchema.parse(process.env);
+
+  constructor() {
+    assertNoLocalUrls({ NODE_ENV: process.env.NODE_ENV, ...this.env }, ['PRESALE_WEB_RETURN_URL']);
+  }
 
   returnUrl(target: 'web' | 'mobile', purchaseId: string, paymentId: string): string {
     const base =
