@@ -62,7 +62,7 @@ export const Dawn: React.FC<{ t: number }> = ({ t }) => {
       {/* Play ufq ortidan chiqadi: yer uni to'sib turadi */}
       <AbsoluteFill style={{ clipPath: t < Q.night - 0.3 ? `inset(0 0 ${h - hz}px 0)` : undefined }}>
         <Glow x={x} y={y + bob} r={size * mix(0.95, 2.2, k)} c="#fde68a" o={0.5 * (1 - askOut)} />
-        <div style={{ position: 'absolute', left: x - size / 2, top: y - size / 2 + bob, transform: `rotate(${ez(t, Q.night - 0.35, Q.night + 0.8, 0, -8, IO) * (1 - k)}deg)`, opacity: askOut < 1 ? 1 : 0 }}>
+        <div style={{ position: 'absolute', left: x - size / 2, top: y - size / 2 + bob, transform: `rotate(${ez(t, Q.night - 0.35, Q.night + 0.8, 0, -8, IO) * (1 - k)}deg)`, opacity: t < Q.button ? 1 : 0 }}>
           <Play size={size} id="sun" dot={k} />
         </div>
       </AbsoluteFill>
