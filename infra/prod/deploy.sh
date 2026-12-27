@@ -228,6 +228,8 @@ render() {
 
   render_traefik
   render_pgbouncer_tls
+  # Bu fayllarda sir yo'q; konteynerlar (root emas yoki cap_drop: ALL) ularni server umask'idan qat'i nazar o'qiy olsin.
+  chmod -R u=rwX,go=rX "${RUNTIME_DIR}/traefik" "${RUNTIME_DIR}/pgbouncer"
   check_tls_files
   log "sirlar tayyor: ${RUN_DIR}"
 }
@@ -324,12 +326,13 @@ aop_ca_file() {
 render_pgbouncer_tls() {
   local out="${RUNTIME_DIR}/pgbouncer" certs="${here}/pgbouncer/certs"
   mkdir -p "$out"
+  # DIQQAT: bu fayl pgbouncer.ini oxirida, [pgbouncer] bo'limi ichida %include qilinadi. Unga `[pgbouncer]` sarlavhasi
+  # YOZILMAYDI: takror sarlavha yuqoridagi barcha sozlamalarni standartga qaytaradi (listen_addr yo'qoladi, port ochilmaydi).
   if [[ "$(env_get PGBOUNCER_CLIENT_TLS)" == "true" ]]; then
     [[ "$ROLE" == "app" ]] || [[ -s "${certs}/server.crt" && -s "${certs}/server.key" ]] \
       || die "PGBOUNCER_CLIENT_TLS=true, lekin ${certs}/server.crt yoki server.key yo'q"
     cat >"${out}/.tls.tmp" <<'INI'
 ; deploy.sh yaratadi (PGBOUNCER_CLIENT_TLS=true). Qo'lda o'zgartirmang.
-[pgbouncer]
 client_tls_sslmode = require
 client_tls_cert_file = /etc/pgbouncer/certs/server.crt
 client_tls_key_file = /etc/pgbouncer/certs/server.key
@@ -338,13 +341,15 @@ INI
   else
     cat >"${out}/.tls.tmp" <<'INI'
 ; deploy.sh yaratadi. PgBouncer client TLS o'chiq (bitta server: trafik faqat ichki docker tarmog'ida).
-[pgbouncer]
 client_tls_sslmode = disable
 INI
   fi
   # Konteynerdagi `postgres` foydalanuvchisi o'qiy olishi shart (server umask'i 027/077 bo'lsa ham).
   chmod 0644 "${out}/.tls.tmp"
   mv -f "${out}/.tls.tmp" "${out}/pgbouncer-tls.ini"
+  # Konfiguratsiya o'zgarsa compose konteynerni qayta yaratadi (bind-mount fayl mazmuni o'zgarganini o'zi sezmaydi).
+  PGBOUNCER_CONFIG_HASH="$(cat "${here}/pgbouncer/pgbouncer.ini" "${out}/pgbouncer-tls.ini" | sha256sum | cut -c1-16)"
+  export PGBOUNCER_CONFIG_HASH
 }
 
 render_allowlist() {

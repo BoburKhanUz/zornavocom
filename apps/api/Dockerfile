@@ -68,9 +68,11 @@ WORKDIR /app
 COPY --from=build /out-migrate /app
 # Huquqiy hujjatlar manbasi (scripts/migrate.sh → prisma/seed-legal.ts).
 COPY --from=build /repo/docs/legal /app/legal-docs
-# Bir martalik boshlang'ich seed (prisma/seed.ts — docs/runbooks/first-deploy.md 7-bosqich) settings registry'ni
-# manbadan import qiladi; paket `files` ro'yxatida src yo'q.
-COPY --from=build /repo/apps/api/src/settings/settings.registry.ts /app/src/settings/settings.registry.ts
+# Bir martalik boshlang'ich seed (prisma/seed.ts — docs/runbooks/first-deploy.md 7-bosqich) settings registry'ni va
+# u import qiladigan modullarni manbadan oladi; paket `files` ro'yxatida src yo'q. Butun src — yangi import qo'shilsa buzilmaydi.
+COPY --from=build /repo/apps/api/src /app/src
+# Image'da tsconfig.json yo'q: ts-node standart (NodeNext) sozlama bilan TS5109 xatosini beradi — aniq qiymat beriladi.
+ENV TS_NODE_COMPILER_OPTIONS='{"module":"CommonJS","moduleResolution":"Node","esModuleInterop":true}'
 ENV LEGAL_DOCS_DIR=/app/legal-docs
 USER node
 ENTRYPOINT []

@@ -355,7 +355,10 @@ jobs:
         run: |
           docker run --rm --read-only --tmpfs /tmp --entrypoint sh "$IMAGE" -c \
             './node_modules/.bin/prisma --version && ls prisma/migrations/*/migration.sql >/dev/null && test -f scripts/migrate.sh \
-             && test -x node_modules/.bin/ts-node && test -f prisma/seed.ts && test -f src/settings/settings.registry.ts'
+             && test -x node_modules/.bin/ts-node'
+          # Fayl borligi yetarli emas: seed'lar haqiqatan yuklanishi shart (import yoki ts-node sozlamasi buzilsa — xato).
+          docker run --rm --read-only --tmpfs /tmp --entrypoint sh "$IMAGE" -c \
+            './node_modules/.bin/ts-node --transpile-only -e "require(\"./prisma/seed-legal\"); require(\"./prisma/seed\"); process.exit(0)"'
 
       - name: Smoke — worker (ffmpeg, fpcalc, shrift, modul)
         if: matrix.smoke == 'worker'
