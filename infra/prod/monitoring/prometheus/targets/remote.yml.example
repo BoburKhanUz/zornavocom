@@ -1,0 +1,10 @@
+# DB server ajratilgandan keyin: shu faylni `db.yml` nomi bilan nusxalang va IP'larni o'zgartiring.
+# Portlar compose.db-host.yml'da faqat xususiy IP'da ochiladi.
+- targets: ["10.0.0.3:9100"]
+  labels:
+    job: node
+    host: db-1
+- targets: ["10.0.0.3:9187"]
+  labels:
+    job: postgres
+    host: db-1

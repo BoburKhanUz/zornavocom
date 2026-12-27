@@ -1,0 +1,275 @@
+# Android APK — Expo akkauntisiz: `expo prebuild` → Gradle (GitHub'ning Linux runner'ida).
+# Natija: o'rnatiladigan APK (artefakt "zornavo-android-<env>"). Release build'i hozircha Expo shablonidagi
+# debug kalit bilan imzolanadi — telefonga o'rnatib sinash uchun; Google Play uchun keyinroq upload keystore
+# (GitHub Secrets) qo'shiladi.
+# Ubuntu 24.04 runner'ida JDK 17 va Android SDK oldindan o'rnatilgan (JAVA_HOME_17_X64, ANDROID_HOME).
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      mocks:
+        description: Demo rejim (ichki mock server, server kerak emas)
+        type: boolean
+        default: true
+      api_url:
+        description: API manzili (mocks=false bo'lsa)
+        type: string
+        default: https://api.staging.zornavo.com
+  push:
+    branches: ['claude/**']
+    paths:
+      - apps/mobile/**
+      - packages/shared/**
+      - packages/brand/**
+      - pnpm-lock.yaml
+      - .github/workflows/android-apk.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      APP_ENV: preview
+      EXPO_PUBLIC_USE_MOCKS: ${{ github.event_name == 'workflow_dispatch' && (inputs.mocks && 'true' || 'false') || 'true' }}
+      EXPO_PUBLIC_API_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.api_url || 'https://api.staging.zornavo.com' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: JDK 17 va Android SDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          test -n "$ANDROID_HOME" || { echo "::error::ANDROID_HOME yo'q"; exit 1; }
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Gradle keshi
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**/build.gradle') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Umumiy paketlar
+        run: pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/brand build
+
+      - name: expo prebuild (android)
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Gradle assembleRelease
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
+        run: ./gradlew assembleRelease --no-daemon --continue --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+
+      - name: Local native modul testlari (JUnit)
+        if: always()
+        working-directory: apps/mobile/android
+        continue-on-error: true
+        run: |
+          tasks=$(./gradlew --no-daemon -q tasks --all | grep -oE '^zornavo-[a-z-]+:test[A-Za-z]*UnitTest' | sort -u | sed 's/^/:/' || true)
+          # Eslatma: "${tasks:-yo'q}" — qo'shtirnoq ichidagi ${...} da apostrof bash sintaksis xatosi beradi
+          # (qadam continue-on-error bo'lgani uchun testlar jimgina hech qachon ishlamas edi).
+          echo "Topilgan testlar: ${tasks:-none}"
+          if [ -z "$tasks" ]; then echo "::warning::zornavo-* unit test vazifalari topilmadi"; exit 0; fi
+          # shellcheck disable=SC2086
+          ./gradlew --no-daemon --continue $tasks
+
+      - name: APK nomi
+        id: apk
+        run: |
+          src=$(find apps/mobile/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)
+          name="zornavo-${APP_ENV}-$( [ "$EXPO_PUBLIC_USE_MOCKS" = true ] && echo demo || echo api )-${GITHUB_SHA::7}.apk"
+          mkdir -p out && cp "$src" "out/$name"
+          ls -la out
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zornavo-android-${{ env.APP_ENV }}
+          path: out/*.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      # Smoke: APK emulyatorda ochiladimi (ilova ochilishda yopilsa — workflow qizil). Avval bu tekshiruv yo'q edi va
+      # RN 0.88 da musiqa moduli yuklanmay ilova darhol yopilgani faqat foydalanuvchida aniqlandi.
+      - name: Emulyatorda ishga tushirish (smoke)
+        timeout-minutes: 20
+        env:
+          APK: out/${{ steps.apk.outputs.name }}
+          PKG: com.zornavo.app.preview
+          IMG: system-images;android-34;google_apis;x86_64
+          ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SDK/sdkmanager" --licenses > /dev/null
+          "$SDK/sdkmanager" --install "$IMG" "emulator" "platform-tools" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n smoke -k "$IMG" -d pixel_6 --force -p "$ANDROID_AVD_HOME/smoke.avd"
+          test -f "$ANDROID_AVD_HOME/smoke.ini" || { echo "::error::AVD yaratilmadi"; ls -la "$ANDROID_AVD_HOME" ~/.android/avd ~/.config/.android/avd 2>/dev/null; exit 1; }
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          timeout 300 "$ADB" wait-for-device || { echo "::error::Emulyator ulanmadi"; cat emulator.log; exit 1; }
+          booted=
+          for _ in $(seq 1 120); do [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && booted=1 && break; sleep 5; done
+          [ -n "$booted" ] || { echo "::error::Emulyator yuklanmadi"; tail -50 emulator.log; exit 1; }
+          "$ADB" install -r "$APK"
+          "$ADB" logcat -c
+          "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+          sleep 40
+          "$ADB" logcat -d -v time > app-logcat.txt || true
+          "$ADB" exec-out screencap -p > smoke-screen.png || true
+          if ! "$ADB" shell pidof "$PKG" > /dev/null; then
+            echo "::error::Ilova ochilgandan keyin yopildi"
+            grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|SoLoader|TurboModule" -A 20 app-logcat.txt | head -150
+            exit 1
+          fi
+          if grep -qE "FATAL EXCEPTION|ReactNativeJS.*(Invariant|Error:)" app-logcat.txt; then
+            echo "::error::Logcat'da jiddiy xato"
+            grep -E "FATAL EXCEPTION|ReactNativeJS" -A 15 app-logcat.txt | head -150
+            exit 1
+          fi
+          echo "Ilova ishlab turibdi ✓"
+
+      # Asosiy ekranlarning suratlari (o'zbek tilida): deep link orqali ochiladi + pleyer.
+      - name: Ekran suratlari (kirish + ijro; yiqilsa — qizil)
+        timeout-minutes: 12
+        env:
+          PKG: com.zornavo.app.preview
+        run: |
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          mkdir -p shots
+          # Ilova tilini o'zbekchaga (Android 13+ per-app locale; tizim qayta yoqilmaydi).
+          "$ADB" shell cmd locale set-app-locales "$PKG" --locales uz-Latn-UZ || true
+          shot() { sleep "${2:-7}"; "$ADB" exec-out screencap -p > "shots/$1.png"; echo "✓ $1"; }
+          open() { "$ADB" shell am start -W -a android.intent.action.VIEW -d "$2" "$PKG" > /dev/null; shot "$1" "${3:-7}"; }
+          # Element joyini UI daraxtidan topib bosadi (logotip/joylashuv o'zgarsa ham ishlaydi); topilmasa — zaxira koordinata.
+          tap_ui() {
+            local pat="$1" fx="$2" fy="$3" b
+            "$ADB" shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+            b=$("$ADB" exec-out cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n' | grep -E "$pat" | head -1 \
+              | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
+            if [ -n "$b" ]; then
+              read -r x1 y1 x2 y2 <<< "$b"; "$ADB" shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+            else
+              echo "⚠ topilmadi: $pat — koordinata ($fx,$fy)"; "$ADB" shell input tap "$fx" "$fy"
+            fi
+          }
+          launch() { "$ADB" shell am force-stop "$PKG"; "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null; }
+          launch; shot 00-mehmon-bosh 25
+          # Demo hisob bilan kirish (mock: istalgan raqam, kod 123456).
+          open 01-kirish "zornavo://login"
+          tap_ui 'class="android.widget.EditText"' 675 810; sleep 1; "$ADB" shell input text 901234567; sleep 1
+          "$ADB" shell input keyevent KEYCODE_BACK; sleep 1
+          tap_ui '(text|content-desc)="Kod olish"' 540 1005; shot 02-kod 6
+          "$ADB" shell input text 123456; shot 03-kod-kiritildi 8
+          # Yangi foydalanuvchi: ism so'raladi.
+          tap_ui 'class="android.widget.EditText"' 540 700; sleep 1
+          "$ADB" shell input text Demo; sleep 1; "$ADB" shell input keyevent KEYCODE_BACK; sleep 1
+          tap_ui '(text|content-desc)="Davom etish"' 540 831; shot 04-kirishdan-keyin 6
+          launch; shot 05-bosh 20
+          "$ADB" shell input swipe 540 1800 540 500 400; shot 06-bosh-pastroq 3
+          "$ADB" shell input swipe 540 1800 540 500 400; shot 07-bosh-yana-pastroq 3
+          open 08-qidiruv   "zornavo://search"
+          open 09-kutubxona "zornavo://library"
+          open 10-profil    "zornavo://profile"
+          open 11-albom     "zornavo://album/a2000000-0000-4000-8000-000000000001"
+          open 12-artist    "zornavo://artist/a1000000-0000-4000-8000-000000000001"
+          open 13-trek      "zornavo://track/a3000000-0000-4000-8000-000000000001"
+          open 14-toplam    "zornavo://collection/a4000000-0000-4000-8000-000000000001"
+          open 15-haftalik  "zornavo://discover-weekly"
+          open 16-premium   "zornavo://premium"
+          open 17-bildirishnomalar "zornavo://notifications"
+          open 18-pleylist-sevimli "zornavo://playlist/liked"
+          # Mening To'lqinim: bosh sahifa yuqorisidagi "Tinglash" → ijro → mini-pleyer → to'liq pleyer.
+          launch; sleep 20
+          tap_ui '(text|content-desc)="Tinglash"' 540 1163; shot 19-tolqin-ijro 10
+          "$ADB" shell input tap 540 2110; shot 20-pleyer 5
+          "$ADB" shell input swipe 540 1900 540 700 400; shot 21-pleyer-pastroq 3
+          "$ADB" shell input keyevent KEYCODE_POWER; sleep 2; "$ADB" shell input keyevent KEYCODE_WAKEUP; shot 22-qulf-ekrani 3
+          # Albomni ijro etish (katta sariq tugma) → orqa fon → ilovaga qaytish.
+          open 23-albom-ijro "zornavo://album/a2000000-0000-4000-8000-000000000001" 6
+          "$ADB" shell input tap 960 1449; shot 24-albom-ijroda 8
+          "$ADB" shell input keyevent KEYCODE_HOME; sleep 15
+          "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null; shot 25-fondan-qaytish 6
+          "$ADB" logcat -d -v time > shots-logcat.txt || true
+          "$ADB" logcat -b crash -d -v time > crash-logcat.txt || true
+          ls -la shots
+          # Crash buferida emulyatorning o'z ilovalari (masalan Google qidiruv) ham chiqadi — faqat bizning paket hisobga olinadi.
+          if grep -q "$PKG" crash-logcat.txt; then echo "::error::Kirish/ijro paytida ilova yiqildi"; grep -A 60 "$PKG" crash-logcat.txt | head -80; exit 1; fi
+          if [ -s crash-logcat.txt ]; then echo "::warning::Crash buferida boshqa ilova yozuvi bor (bizniki emas)"; head -5 crash-logcat.txt; fi
+
+      # Maestro E2E: o'sha emulyatorda 4 ta ekran o'lchami va 150% shrift (scripts/mobile-qa/devices.json, .maestro/).
+      - name: Maestro o'rnatish
+        env:
+          MAESTRO_TAG: cli-2.14.0
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/$MAESTRO_TAG/maestro.zip"
+          sha256sum "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Maestro E2E (emulyator)
+        if: env.EXPO_PUBLIC_USE_MOCKS == 'true'
+        timeout-minutes: 70
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+          MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+        run: npm run mobile:qa:android
+
+      - name: Maestro natijalari
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-android-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            apps/mobile/.mobile-qa/maestro-android.json
+            apps/mobile/.mobile-qa/junit-android-*.xml
+            apps/mobile/screenshots/current/maestro-android/**
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Smoke natijalari
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-smoke-${{ github.run_attempt }}
+          path: |
+            app-logcat.txt
+            smoke-screen.png
+            shots/*.png
+            shots-logcat.txt
+            crash-logcat.txt
+            emulator.log
+          retention-days: 7
+          if-no-files-found: ignore

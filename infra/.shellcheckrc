@@ -1,0 +1,3 @@
+# shellcheck konfiguratsiyasi (infra skriptlari)
+source-path=SCRIPTDIR
+external-sources=true

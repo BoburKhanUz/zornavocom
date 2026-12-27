@@ -1,0 +1,16 @@
+# sops konfiguratsiyasi: muhit fayllari age kalitlari bilan shifrlanadi.
+# Har bir muhit uchun ikkita (yoki ko'proq) qabul qiluvchi:
+#   1) server kaliti (serverda /etc/zornavo/age.key — deploy vaqtida shifrdan chiqarish uchun)
+#   2) egasining offline kaliti (YubiKey/qog'oz/parol menejeri — server yo'qolsa tiklash uchun)
+# Production public kalitlari haqiqiy (maxfiy emas; yopiq juftlari faqat serverda va egasining parol menejerida).
+# Staging server kaliti hali NAMUNA — staging kerak bo'lganda `age-keygen` bilan almashtiring (infra/README.md
+# "age kalitlari", SECURITY.md). Namuna turganda o'sha muhit uchun `prod/secrets.sh` ishlamaydi.
+creation_rules:
+  - path_regex: prod/secrets/production\.env\.sops$
+    age: >-
+      age1dhvgggc74ysv6hy5rwpdcduvnal0mech2mjxy6uqjv4nckww6ycqhf3kxm,
+      age10xc0y2ggw9d94m5k6ecwjqqcuyllzej5ajvh3gyetkz4mh2lve6sc0hgkn
+  - path_regex: prod/secrets/staging\.env\.sops$
+    age: >-
+      age1stagingserverxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,
+      age10xc0y2ggw9d94m5k6ecwjqqcuyllzej5ajvh3gyetkz4mh2lve6sc0hgkn

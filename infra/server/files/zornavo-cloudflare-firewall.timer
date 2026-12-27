@@ -1,0 +1,10 @@
+[Unit]
+Description=Zornavo: Cloudflare IP ro'yxatini haftalik yangilash
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

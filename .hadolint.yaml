@@ -1,0 +1,8 @@
+# hadolint (CI: "Infra tekshiruvlari" -> hadolint). Barcha Dockerfile'lar warning darajasida toza bo'lishi shart.
+failure-threshold: warning
+ignored:
+  # Distro paketlari (apt/apk) versiyasi qotirilmaydi: bazaviy image tegi qat'iy (node:22.x-bookworm-slim,
+  # postgres:16.x-bookworm), xavfsizlik yangilanishlari qayta build + Trivy orqali keladi. Debian/Alpine
+  # arxivlaridan eski paket versiyalari o'chirilgani uchun qotirish build'larni sindiradi.
+  - DL3008
+  - DL3018

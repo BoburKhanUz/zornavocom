@@ -1,0 +1,67 @@
+groups:
+  - name: postgres
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL javob bermayapti"
+
+      - alert: PostgresWalArchivingFailing
+        expr: increase(pg_stat_archiver_failed_count[15m]) > 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "WAL arxivlash (WAL-G -> R2) xato bermoqda"
+          description: "archive_command 15 daqiqadan beri muvaffaqiyatsiz. PITR uzilmoqda va pg_wal o'smoqda."
+
+      - alert: PostgresWalArchiveStale
+        expr: pg_stat_archiver_last_archive_age > 900
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Oxirgi WAL arxivi {{ $value | humanizeDuration }} oldin"
+          description: "archive_timeout=60s bo'lsa ham 15 daqiqadan beri WAL arxivlanmadi."
+
+      - alert: PostgresReplicationLagHigh
+        expr: pg_replication_lag_seconds > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Replika kechikishi {{ $value | humanizeDuration }}"
+
+      - alert: PostgresReplicaNotStreaming
+        expr: pg_replication_is_replica == 1 and pg_replication_lag_seconds > 300
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Read replica 5 daqiqadan ko'p ortda qolmoqda"
+
+      - alert: PostgresTooManyConnections
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL ulanishlari {{ $value | humanizePercentage }}"
+
+      - alert: PostgresLongRunningTransaction
+        expr: pg_long_running_transactions_oldest_timestamp_seconds > 1800
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "30 daqiqadan uzun tranzaksiya (autovacuum'ni bloklaydi)"
+
+      - alert: PostgresDeadlocks
+        expr: increase(pg_stat_database_deadlocks{datname="zornavo"}[10m]) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL deadlock'lar ko'paydi"

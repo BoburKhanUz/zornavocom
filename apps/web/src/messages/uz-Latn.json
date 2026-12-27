@@ -1,0 +1,1317 @@
+{
+  "meta": {
+    "title": "ZoʻrNavo — zoʻr navolar shu yerda",
+    "description": "Oʻzbek musiqasini tinglang: yangi relizlar, chartlar, artistlar va qoʻshiq matnlari."
+  },
+  "common": {
+    "play": "Tinglash",
+    "pause": "Pauza",
+    "shuffle": "Aralashtirib tinglash",
+    "more": "Yana",
+    "seeAll": "Barchasi",
+    "close": "Yopish",
+    "cancel": "Bekor qilish",
+    "save": "Saqlash",
+    "create": "Yaratish",
+    "retry": "Qayta urinish",
+    "loading": "Yuklanmoqda…",
+    "explicit": "18+ kontent",
+    "verified": "Tasdiqlangan",
+    "tracks": "{count, plural, other {# ta qoʻshiq}}",
+    "dot": "•"
+  },
+  "nav": {
+    "home": "Bosh sahifa",
+    "search": "Qidiruv",
+    "library": "Kutubxona",
+    "genres": "Janrlar",
+    "charts": "Chartlar",
+    "settings": "Sozlamalar",
+    "liked": "Sevimlilar",
+    "history": "Tarix",
+    "playlists": "Pleylistlar",
+    "createPlaylist": "Pleylist yaratish",
+    "discover": "Kashf qilish",
+    "yourLibrary": "Sizning kutubxonangiz",
+    "expandSidebar": "Yon panelni kengaytirish",
+    "collapseSidebar": "Yon panelni yigʻish",
+    "main": "Asosiy menyu"
+  },
+  "header": {
+    "searchPlaceholder": "Qoʻshiq, artist yoki albom",
+    "searchShortcut": "Qidiruvni ochish ({shortcut})",
+    "login": "Kirish",
+    "register": "Roʻyxatdan oʻtish",
+    "profile": "Profil",
+    "logout": "Chiqish",
+    "back": "Orqaga",
+    "account": "Hisob menyusi"
+  },
+  "greeting": {
+    "morning": "Xayrli tong",
+    "afternoon": "Xayrli kun",
+    "evening": "Xayrli kech",
+    "night": "Xayrli tun"
+  },
+  "home": {
+    "premiere": "Premyera",
+    "listenNow": "Tinglash",
+    "openAlbum": "Albomni ochish",
+    "trending": "Hozir trendda",
+    "newReleases": "Yangi relizlar",
+    "collections": "Kayfiyatingizga mos",
+    "popularArtists": "Mashhur artistlar",
+    "browseGenres": "Janrlar boʻyicha",
+    "recentlyPlayed": "Yaqinda tinglaganlaringiz",
+    "empty": "Hozircha bu yerda hech narsa yoʻq",
+    "emptyHint": "Katalog toʻldirilmoqda. Qidiruv orqali sevimli ijrochilaringizni toping.",
+    "videos": "Yangi kliplar"
+  },
+  "player": {
+    "artistAvatar": "Sanʼatkor: {name}",
+    "play": "Tinglash",
+    "pause": "Pauza",
+    "next": "Keyingisi",
+    "previous": "Oldingisi",
+    "shuffleOn": "Aralashtirishni yoqish",
+    "shuffleOff": "Aralashtirishni oʻchirish",
+    "repeatOff": "Takrorlashni yoqish",
+    "repeatAll": "Bittasini takrorlash",
+    "repeatOne": "Takrorlashni oʻchirish",
+    "mute": "Ovozni oʻchirish",
+    "unmute": "Ovozni yoqish",
+    "volume": "Ovoz balandligi",
+    "seek": "Ijro joyi",
+    "queue": "Navbat",
+    "lyrics": "Qoʻshiq matni",
+    "expand": "Pleyerni ochish",
+    "collapse": "Pleyerni yigʻish",
+    "nowPlaying": "Hozir ijroda",
+    "nothingPlaying": "Hech narsa ijro etilmayapti",
+    "nothingPlayingHint": "Istalgan qoʻshiqni tanlang",
+    "announce": "Hozir ijroda: {title} — {artist}",
+    "buffering": "Yuklanmoqda",
+    "error": "Bu qoʻshiqni ijro etib boʻlmadi",
+    "playingFrom": "{source} dan ijro",
+    "elapsed": "Oʻtgan vaqt",
+    "remaining": "Umumiy davomiylik"
+  },
+  "queue": {
+    "title": "Navbat",
+    "nowPlaying": "Hozir ijroda",
+    "nextUp": "Keyingilar",
+    "empty": "Navbat boʻsh",
+    "emptyHint": "Qoʻshiq ustida oʻng tugmani bosing va “Navbatga qoʻshish”ni tanlang",
+    "clear": "Navbatni tozalash",
+    "remove": "Navbatdan olib tashlash",
+    "dragHandle": "{title}: tartibni oʻzgartirish uchun torting",
+    "moved": "{title} {position}-oʻringa koʻchirildi"
+  },
+  "track": {
+    "label": "Qoʻshiq",
+    "title": "Nomi",
+    "album": "Albom",
+    "duration": "Davomiyligi",
+    "plays": "Tinglashlar",
+    "playsCount": "{count} marta tinglangan",
+    "likesCount": "{count} ta layk",
+    "lyrics": "Matn",
+    "overview": "Umumiy",
+    "credits": "Mualliflar",
+    "noLyrics": "Bu qoʻshiq uchun matn hali qoʻshilmagan",
+    "noLyricsHint": "Artist matnni qoʻshgach, u shu yerda paydo boʻladi",
+    "syncedHint": "Qatorni bosing — qoʻshiq oʻsha joydan davom etadi",
+    "playToSync": "Matn qoʻshiq bilan birga harakatlanishi uchun tinglang",
+    "moreBy": "{artist}ning boshqa qoʻshiqlari",
+    "released": "Chiqqan sana",
+    "genre": "Janr",
+    "role": {
+      "performer": "Ijrochi",
+      "lyrics": "Soʻz muallifi",
+      "music": "Musiqa muallifi",
+      "producer": "Prodyuser"
+    },
+    "video": "Klip",
+    "videos": "Kliplar",
+    "ringtones": "Ringtonlar"
+  },
+  "menu": {
+    "playNext": "Keyingisi qilib qoʻyish",
+    "addToQueue": "Navbatga qoʻshish",
+    "addToPlaylist": "Pleylistga qoʻshish",
+    "newPlaylist": "Yangi pleylist",
+    "goToArtist": "Artistga oʻtish",
+    "goToAlbum": "Albomga oʻtish",
+    "goToTrack": "Qoʻshiq sahifasi",
+    "share": "Havolani nusxalash",
+    "like": "Sevimlilarga qoʻshish",
+    "unlike": "Sevimlilardan olib tashlash",
+    "removeFromPlaylist": "Pleylistdan olib tashlash",
+    "moreFor": "{title}: boshqa amallar",
+    "noPlaylists": "Hali pleylistingiz yoʻq",
+    "moveUp": "Yuqoriga surish",
+    "moveDown": "Pastga surish"
+  },
+  "artist": {
+    "monthlyListeners": "{count} oylik tinglovchi",
+    "followers": "{count} obunachi",
+    "follow": "Obuna boʻlish",
+    "following": "Obunadasiz",
+    "popular": "Mashhur qoʻshiqlar",
+    "discography": "Diskografiya",
+    "about": "Artist haqida",
+    "related": "Oʻxshash artistlar",
+    "verified": "Tasdiqlangan artist",
+    "label": "Artist",
+    "showMore": "Yana koʻrsatish",
+    "showLess": "Kamroq koʻrsatish",
+    "noTracks": "Ijrochining qoʻshiqlari hali chiqmagan",
+    "videos": "Kliplar",
+    "ringtones": "Ringtonlar"
+  },
+  "album": {
+    "type": {
+      "single": "Singl",
+      "ep": "EP",
+      "album": "Albom",
+      "compilation": "Toʻplam"
+    },
+    "totalDuration": "{minutes} daq",
+    "totalDurationLong": "{hours} soat {minutes} daq",
+    "moreBy": "{artist}ning boshqa relizlari",
+    "label": "Leybl",
+    "released": "{date}da chiqqan"
+  },
+  "playlist": {
+    "label": "Pleylist",
+    "editorial": "ZoʻrNavo toʻplami",
+    "by": "{name} tomonidan",
+    "empty": "Bu pleylist hozircha boʻsh",
+    "emptyHint": "Yoqqan qoʻshiqlaringizni qidiring va bu yerga qoʻshing",
+    "emptyAction": "Qoʻshiq qidirish",
+    "public": "Ommaviy",
+    "private": "Yopiq",
+    "delete": "Pleylistni oʻchirish",
+    "reorderHint": "Qoʻshiqlar tartibini sudrab oʻzgartiring",
+    "name": "Pleylist nomi",
+    "namePlaceholder": "Masalan: Yoʻl uchun",
+    "createTitle": "Yangi pleylist",
+    "deleteTitle": "«{title}» pleylistini oʻchirasizmi?",
+    "deleteText": "Pleylist kutubxonangizdan va unga obuna boʻlganlardan butunlay oʻchiriladi. Buni qaytarib boʻlmaydi.",
+    "deleteConfirm": "Oʻchirish"
+  },
+  "library": {
+    "title": "Kutubxona",
+    "liked": "Sevimlilar",
+    "playlists": "Pleylistlar",
+    "artists": "Artistlar",
+    "history": "Tarix",
+    "likedSubtitle": "Sizga yoqqan barcha qoʻshiqlar",
+    "emptyLiked": "Sevimli qoʻshiqlaringiz shu yerda boʻladi",
+    "emptyLikedHint": "Qoʻshiq yonidagi yurakchani bosing — u shu yerga tushadi",
+    "emptyHistory": "Hali hech narsa tinglamadingiz",
+    "emptyHistoryHint": "Tinglagan qoʻshiqlaringiz shu yerda saqlanadi",
+    "emptyPlaylists": "Birinchi pleylistingizni yarating",
+    "emptyPlaylistsHint": "Sevimli qoʻshiqlaringizni kayfiyatga qarab jamlang",
+    "emptyArtists": "Hali hech kimga obuna boʻlmagansiz",
+    "emptyArtistsHint": "Artist sahifasida “Obuna boʻlish”ni bosing — yangi relizlarni oʻtkazib yubormaysiz",
+    "discover": "Musiqa kashf qilish",
+    "loginTitle": "Kutubxonangiz sizni kutmoqda",
+    "loginHint": "Sevimlilar, pleylistlar va tinglash tarixi barcha qurilmalaringizda saqlanadi"
+  },
+  "search": {
+    "title": "Qidiruv",
+    "placeholder": "Nimani tinglamoqchisiz?",
+    "label": "Qidiruv soʻrovi",
+    "recent": "Soʻnggi qidiruvlar",
+    "clearRecent": "Tozalash",
+    "removeRecent": "{query} — oʻchirish",
+    "noResults": "“{query}” boʻyicha hech narsa topilmadi",
+    "noResultsHint": "Imloni tekshiring yoki boshqa soʻz bilan qidirib koʻring. Lotin yoki kirill — farqi yoʻq.",
+    "all": "Hammasi",
+    "tracks": "Qoʻshiqlar",
+    "artists": "Artistlar",
+    "albums": "Albomlar",
+    "playlists": "Pleylistlar",
+    "topResult": "Eng mos natija",
+    "browse": "Janrlarni koʻrib chiqing",
+    "paletteHint": "Natijalar orasida ↑ ↓ bilan yuring, Enter — ochish",
+    "openPage": "Barcha natijalar",
+    "resultsCount": "{count, plural, other {# ta natija}}",
+    "videos": "Kliplar"
+  },
+  "genres": {
+    "title": "Janrlar",
+    "subtitle": "Har kayfiyatga oʻz musiqasi",
+    "empty": "Janrlar hali qoʻshilmagan",
+    "emptyHint": "Tez orada bu yerda janrlar paydo boʻladi."
+  },
+  "genre": {
+    "topTracks": "Eng koʻp tinglanganlar",
+    "albums": "Albomlar",
+    "artists": "Artistlar",
+    "playlists": "Toʻplamlar",
+    "empty": "Bu janrda hali qoʻshiqlar yoʻq"
+  },
+  "charts": {
+    "title": "Chartlar",
+    "subtitle": "Oʻzbekistonda eng koʻp tinglanayotgan qoʻshiqlar",
+    "daily": "Kunlik",
+    "weekly": "Haftalik",
+    "monthly": "Oylik",
+    "updated": "Yangilangan: {date}",
+    "new": "Yangi",
+    "up": "{count} pogʻona yuqoriladi",
+    "down": "{count} pogʻona tushdi",
+    "same": "Oʻzgarishsiz",
+    "rank": "Oʻrin",
+    "empty": "Reyting hali tayyor emas",
+    "emptyHint": "Tinglashlar yetarli boʻlgach, bu yerda eng mashhur qoʻshiqlar paydo boʻladi."
+  },
+  "settings": {
+    "title": "Sozlamalar",
+    "language": "Ilova tili",
+    "languageHint": "Interfeys tili. Qoʻshiq nomlari oʻzgarmaydi.",
+    "content": "Kontent",
+    "explicit": "18+ kontentni yashirish",
+    "explicitHint": "“E” belgili qoʻshiqlar roʻyxatlarda koʻrinmaydi va ijro etilmaydi",
+    "privacy": "Maxfiylik",
+    "supporterBadges": "Qoʻllab-quvvatlovchi nishonlarini profilda koʻrsatish",
+    "supporterBadgesHint": "Erta tinglashda sotib olgan relizlaringiz nishoni (#N) ommaviy profilingizda koʻrinadi. Oʻchirsangiz, faqat oʻzingiz koʻrasiz.",
+    "audio": "Tinglash",
+    "quality": "Audio sifati",
+    "qualityHint": "Yuqori sifat koʻproq internet trafigi sarflaydi",
+    "q": {
+      "low": "Tejamkor",
+      "normal": "Oddiy",
+      "high": "Yuqori",
+      "lossless": "Lossless"
+    },
+    "qDesc": {
+      "low": "64 kbit/s — mobil internet uchun",
+      "normal": "128 kbit/s — tavsiya etiladi",
+      "high": "256 kbit/s — Premium",
+      "lossless": "FLAC — tez orada"
+    },
+    "premium": "Premium",
+    "soon": "Tez orada",
+    "account": "Hisob",
+    "signedInAs": "{name} sifatida kirdingiz",
+    "logout": "Hisobdan chiqish",
+    "loggedOut": "Hisobdan chiqdingiz",
+    "shortcuts": "Klaviatura yorliqlari",
+    "sc": {
+      "playPause": "Ijro / pauza",
+      "seek": "5 soniya oldinga / orqaga",
+      "track": "Keyingi / oldingi qoʻshiq",
+      "volume": "Ovozni oshirish / pasaytirish",
+      "mute": "Ovozni oʻchirish",
+      "search": "Qidiruv",
+      "like": "Qoʻshiqni yoqtirish",
+      "palette": "Tezkor qidiruv",
+      "help": "Yorliqlar roʻyxati"
+    },
+    "saved": "Saqlandi",
+    "security": {
+      "title": "Xavfsizlik va qurilmalar",
+      "sessionsHint": "Hisobingizga kirilgan qurilmalar. Tanimagan qurilmani chiqarib yuboring.",
+      "sessions": "Faol sessiyalar",
+      "thisDevice": "Shu qurilma",
+      "unknownDevice": "Nomaʼlum qurilma",
+      "lastActive": "faol: {time}",
+      "revoke": "Chiqarish",
+      "revokeNamed": "{name} sessiyasini yakunlash",
+      "revoked": "Sessiya yakunlandi",
+      "revokeOthers": "Boshqa qurilmalardan chiqish",
+      "othersRevoked": "{count, plural, other {# ta sessiya yakunlandi}}",
+      "logoutAll": "Hamma joydan chiqish",
+      "loggedOutEverywhere": "Barcha qurilmalardan chiqdingiz",
+      "changePassword": "Parolni oʻzgartirish",
+      "currentPassword": "Joriy parol",
+      "newPassword": "Yangi parol (kamida 8 belgi)",
+      "passwordInvalid": "Joriy parolni kiriting; yangisi kamida 8 belgi boʻlsin",
+      "passwordChanged": "Parol oʻzgardi. {count, plural, =0 {} other {# ta boshqa qurilmadan chiqildi.}}",
+      "changeEmail": "Emailni oʻzgartirish",
+      "newEmail": "Yangi email",
+      "emailInvalid": "Yangi email va joriy parolni kiriting",
+      "emailChangeSent": "{email} manziliga tasdiqlash havolasi yuborildi",
+      "needsTotp": "Ikki bosqichli tekshiruv yoqilgan: bu amal uchun ilovadagi kod kerak",
+      "justNow": "hozirgina"
+    },
+    "loginMethods": {
+      "title": "Kirish usullari",
+      "hint": "Hisobingizga kirish yoʻllari. Telefon yoki parol yoʻqolsa ham kira olishingiz uchun yana bir usul bogʻlab qoʻying.",
+      "provider": {
+        "phone": "Telefon raqam",
+        "email": "Email",
+        "google": "Google",
+        "apple": "Apple ID",
+        "telegram": "Telegram"
+      },
+      "linkedOn": "Bogʻlangan: {date}",
+      "unverified": "Tasdiqlanmagan",
+      "unverifiedHint": "Email manzilingizga yuborilgan havolani oching — shundan soʻng u bilan kira olasiz",
+      "privateRelay": "Yashirin email manzili (Hide My Email)",
+      "unlink": "Uzish",
+      "unlinkNamed": "{name} usulini uzish",
+      "lastMethod": "Bu yagona tasdiqlangan kirish usuli. Uzishdan oldin boshqa usul bogʻlang.",
+      "addTitle": "Usul qoʻshish",
+      "link": "Bogʻlash",
+      "linkNamed": "{name} usulini bogʻlash",
+      "allLinked": "Barcha mavjud usullar bogʻlangan",
+      "phoneHint": "Raqamingizga SMS orqali tasdiqlash kodi yuboramiz",
+      "codeSentTo": "{phone} raqamiga kod yuborildi",
+      "changeNumber": "Raqamni oʻzgartirish",
+      "emailHint": "Email va parol — keyin shu email va parol bilan ham kira olasiz",
+      "password": "Parol (kamida 8 belgi)",
+      "emailInvalid": "Toʻgʻri email va kamida 8 belgili parol kiriting",
+      "emailSent": "{email} manziliga tasdiqlash havolasi yuborildi. Havolani ochganingizdan soʻng email faollashadi.",
+      "socialHint": "{name} oynasida hisobingizni tanlang",
+      "linked": "{name} bogʻlandi",
+      "unlinked": "{name} uzildi",
+      "confirmUnlinkTitle": "{name} usulini uzasizmi?",
+      "confirmUnlinkBody": "Shundan soʻng bu usul bilan hisobingizga kira olmaysiz. Bu haqda xavfsizlik bildirishnomasi yuboriladi.",
+      "cancel": "Bekor qilish",
+      "sendCode": "Kod yuborish",
+      "verify": "Tasdiqlash",
+      "stepUp": {
+        "title": "Bu sizmisiz?",
+        "hint": "Kirish usullarini oʻzgartirishdan oldin shaxsingizni tasdiqlang",
+        "sms": "SMS kod",
+        "password": "Parol",
+        "totp": "Autentifikator",
+        "social": "{name} orqali",
+        "sendSms": "{phone} raqamiga kod yuborish",
+        "smsSent": "{phone} raqamiga kod yuborildi",
+        "totpHint": "Autentifikator ilovasidagi 6 xonali kod",
+        "socialHint": "Bogʻlangan {name} hisobingiz bilan qayta kiring",
+        "confirm": "Tasdiqlash",
+        "methods": "Tasdiqlash usuli",
+        "noMethods": "Tasdiqlash usuli topilmadi. Hisobdan chiqib, qayta kiring."
+      }
+    },
+    "shortcutsHint": "Matn kiritilayotganda yorliqlar ishlamaydi. Istalgan joyda «?» — shu roʻyxat.",
+    "saveFailed": "Saqlab boʻlmadi. Qayta urinib koʻring",
+    "normalize": "Ovoz balandligini tenglashtirish",
+    "normalizeHint": "Barcha qoʻshiqlar bir xil balandlikda yangraydi",
+    "gapless": "Pauzasiz ijro",
+    "gaplessHint": "Keyingi qoʻshiq oldindan yuklanadi va oraliqsiz boshlanadi",
+    "crossfade": "Silliq oʻtish (crossfade)",
+    "crossfadeHint": "Qoʻshiq tugashidan oldin keyingisi asta-sekin qoʻshiladi",
+    "off": "Oʻchiq",
+    "seconds": "{count} s",
+    "eq": "Ekvalayzer",
+    "eqHint": "Ovoz uslubini tanlang (ushbu qurilmada saqlanadi)",
+    "eqPresets": {
+      "flat": "Oddiy",
+      "bass": "Kuchli bass",
+      "treble": "Yuqori chastotalar",
+      "vocal": "Vokal",
+      "pop": "Pop",
+      "rock": "Rok",
+      "electronic": "Elektron",
+      "acoustic": "Akustik"
+    }
+  },
+  "auth": {
+    "title": "ZoʻrNavoga xush kelibsiz",
+    "subtitle": "Musiqa tinglash uchun hisobingizga kiring yoki roʻyxatdan oʻting",
+    "slogan": "Zoʻr navolar shu yerda.",
+    "modalTitle": "Tinglash uchun kiring",
+    "modalSubtitle": "Roʻyxatdan oʻtish bepul va bir daqiqa ham olmaydi",
+    "phoneTab": "Telefon",
+    "emailTab": "Email",
+    "phone": "Telefon raqam",
+    "getCode": "Kod olish",
+    "codeSent": "Kodni {phone} raqamiga yubordik",
+    "changeNumber": "Raqamni oʻzgartirish",
+    "code": "SMS kod",
+    "codeDigit": "{index}-raqam",
+    "resendIn": "Kodni {time} dan keyin qayta yuborish mumkin",
+    "resend": "Kodni qayta yuborish",
+    "resent": "Yangi kod yuborildi",
+    "verify": "Tasdiqlash",
+    "email": "Email",
+    "password": "Parol",
+    "passwordHint": "Kamida 8 ta belgi",
+    "showPassword": "Parolni koʻrsatish",
+    "hidePassword": "Parolni yashirish",
+    "displayName": "Ismingiz",
+    "login": "Kirish",
+    "register": "Roʻyxatdan oʻtish",
+    "noAccount": "Hisobingiz yoʻqmi?",
+    "haveAccount": "Hisobingiz bormi?",
+    "google": "Google orqali davom etish",
+    "telegram": "Telegram orqali davom etish",
+    "or": "yoki",
+    "terms": "Davom etish orqali <terms>Foydalanish shartlari</terms> va <privacy>Maxfiylik siyosati</privacy>ga rozilik bildirasiz.",
+    "welcome": "Xush kelibsiz, {name}!",
+    "mockHint": "Demo rejim: istalgan raqamni kiriting, SMS kod — {code}",
+    "mockMfaHint": "Demo rejim: ikki bosqichli tasdiqlashni sinash uchun {email} bilan kiring (istalgan 8+ belgili parol)",
+    "captcha": "Davom etish uchun siz robot emasligingizni tasdiqlang",
+    "captchaFailed": "Tekshiruv yuklanmadi. Sahifani yangilab koʻring.",
+    "providerUnavailable": "Bu usul hozircha sozlanmagan",
+    "backToApp": "Bosh sahifaga qaytish",
+    "errors": {
+      "phone": "Raqamni +998 XX XXX XX XX koʻrinishida kiriting",
+      "code": "Kod 6 ta raqamdan iborat",
+      "otpInvalid": "Kod notoʻgʻri. Qaytadan tekshirib koʻring",
+      "otpExpired": "Kodning muddati tugadi. Yangisini oling",
+      "tooMany": "Juda koʻp urinish. Birozdan keyin qayta urinib koʻring",
+      "credentials": "Email yoki parol notoʻgʻri",
+      "emailTaken": "Bu email bilan hisob allaqachon bor. Kirib koʻring",
+      "registrationAccepted": "Agar bu email yangi boʻlsa, hisob yaratildi. Emailingizni tekshiring yoki parolingiz bilan kiring",
+      "email": "Email manzilini tekshiring",
+      "password": "Parol kamida 8 ta belgidan iborat boʻlsin",
+      "name": "Ismingizni kiriting",
+      "network": "Internet aloqasini tekshiring",
+      "generic": "Nimadir xato ketdi. Qayta urinib koʻring",
+      "emailNotVerified": "Email hali tasdiqlanmagan. Pochtangizdagi havolani oching",
+      "accountExists": "Bu email bilan hisob allaqachon bor. Avval oʻsha usul bilan kiring, soʻng Sozlamalarda bogʻlang",
+      "invalidToken": "Havola notoʻgʻri, muddati tugagan yoki allaqachon ishlatilgan"
+    },
+    "apple": "Apple orqali davom etish",
+    "forgotPassword": "Parolni unutdingizmi?",
+    "forgotHint": "Emailingizni kiriting — parolni tiklash havolasini yuboramiz.",
+    "sendLink": "Havola yuborish",
+    "checkEmailTitle": "Pochtangizni tekshiring",
+    "checkEmailVerify": "Agar {email} manzili roʻyxatdan oʻtgan boʻlsa, unga tasdiqlash havolasini yubordik. Havolani oching, soʻng kiring.",
+    "checkEmailReset": "Agar {email} bilan hisob boʻlsa, parolni tiklash havolasini yubordik. Havola 30 daqiqa amal qiladi.",
+    "resendLink": "Havolani qayta yuborish",
+    "linkResent": "Havola qayta yuborildi",
+    "backToLogin": "Kirishga qaytish",
+    "action": {
+      "meta": {
+        "verify": "Emailni tasdiqlash",
+        "reset": "Yangi parol",
+        "change": "Yangi emailni tasdiqlash"
+      },
+      "working": "Tekshirilmoqda…",
+      "missingToken": "Havola toʻliq emas. Emaildagi havolani qayta oching.",
+      "failedTitle": "Havola ishlamadi",
+      "verifiedTitle": "Email tasdiqlandi",
+      "verifiedBody": "{email} tasdiqlandi. Endi parolingiz bilan kirishingiz mumkin.",
+      "changedTitle": "Email yangilandi",
+      "changedBody": "Endi {email} bilan kirasiz.",
+      "resetTitle": "Yangi parol oʻrnating",
+      "resetHint": "Parol oʻzgargach, barcha qurilmalardagi sessiyalar yakunlanadi.",
+      "newPassword": "Yangi parol",
+      "confirmPassword": "Parolni takrorlang",
+      "mismatch": "Parollar mos kelmadi",
+      "resetSubmit": "Parolni saqlash",
+      "resetTitleDone": "Parol yangilandi",
+      "resetDone": "Yangi parol bilan kiring.",
+      "goLogin": "Kirish",
+      "telegramReturning": "Ilovaga qaytilmoqda…",
+      "telegramFailed": "Telegram javobi topilmadi. Ilovada qayta urinib koʻring.",
+      "openApp": "Ilovani ochish"
+    },
+    "loginRequiredNotice": "ZoʻrNavo’dan foydalanish uchun akkauntingizga kiring yoki roʻyxatdan oʻting.",
+    "loginRequiredRedirecting": "Kirish sahifasiga oʻtilmoqda…"
+  },
+  "mfa": {
+    "title": "Ikki bosqichli tekshiruv",
+    "subtitle": "Akkauntingiz himoyalangan. Kirishni yakunlash uchun tasdiqlash kodini kiriting.",
+    "totpLabel": "Autentifikator ilovasidagi kod",
+    "totpHint": "Autentifikator ilovasini (Google Authenticator, 1Password va h.k.) oching va 6 xonali kodni kiriting.",
+    "recoveryLabel": "Tiklash kodi",
+    "recoveryHint": "2FA yoqilganda saqlab qoʻygan bir martalik tiklash kodlaringizdan birini kiriting. Har bir kod faqat bir marta ishlaydi.",
+    "useRecovery": "Tiklash kodidan foydalanish",
+    "useTotp": "Ilovadagi koddan foydalanish",
+    "verify": "Tasdiqlash",
+    "cancel": "Boshqa akkaunt bilan kirish",
+    "success": "Xush kelibsiz, {name}!",
+    "mockHint": "Demo rejim: kod {code}, tiklash kodi {recovery}",
+    "errors": {
+      "totpFormat": "Kod 6 ta raqamdan iborat",
+      "recoveryFormat": "Tiklash kodini abcd-efgh koʻrinishida kiriting",
+      "invalid": "Kod notoʻgʻri yoki allaqachon ishlatilgan. Qaytadan urinib koʻring",
+      "notEnrolled": "Bu akkaunt uchun 2FA sozlanmagan. Qoʻllab-quvvatlash xizmatiga murojaat qiling",
+      "tooMany": "Juda koʻp urinish. Biroz kutib, qayta urinib koʻring",
+      "expired": "Sessiya muddati tugadi. Qaytadan kiring",
+      "network": "Internet aloqasini tekshiring",
+      "generic": "Nimadir xato ketdi. Qaytadan urinib koʻring"
+    }
+  },
+  "notifications": {
+    "legal_update": {
+      "title": "Hujjat yangilanmoqda: {document}",
+      "body": "«{document}»ning yangi tahriri {date}dan kuchga kiradi. Oʻzgarishlar bilan tanishib chiqing."
+    },
+    "fallback": "Yangi bildirishnoma",
+    "new_release": {
+      "title": "{artist}: yangi reliz",
+      "body": "«{title}» ZoʻrNavo’da chiqdi. Hozir tinglang!"
+    },
+    "new_follower": {
+      "title": "Yangi obunachi",
+      "body": "Sizga yangi obunachi qoʻshildi."
+    },
+    "comment_reply": {
+      "title": "Izohingizga javob",
+      "body": "{actorName} «{trackTitle}» ostidagi izohingizga javob yozdi."
+    },
+    "comment_like": {
+      "title": "Izohingiz yoqdi",
+      "body": "«{title}» ostidagi izohingiz kimgadir yoqdi."
+    },
+    "moderation_approved": {
+      "title": "Moderatsiyadan oʻtdi",
+      "body": "«{title}» tasdiqlandi."
+    },
+    "moderation_rejected": {
+      "title": "Moderatsiya natijasi",
+      "body": "«{title}» rad etildi. Tafsilotlar kabinetda."
+    },
+    "contract_required": {
+      "title": "Shartnomani imzolang",
+      "body": "Davom etish uchun yangi shartnoma versiyasini imzolang."
+    },
+    "label_invitation": {
+      "title": "Leybldan taklif",
+      "body": "«{label}» sizni taklif qildi."
+    },
+    "subscription_renewed": {
+      "title": "Obuna yangilandi",
+      "body": "Premium obunangiz {date}gacha uzaytirildi."
+    },
+    "subscription_expiring": {
+      "title": "Obuna tugamoqda",
+      "body": "Premium obunangiz {date} kuni tugaydi."
+    },
+    "subscription_expired": {
+      "title": "Obuna tugadi",
+      "body": "Premium obunangiz tugadi. Qayta yoqish uchun ilovaga kiring."
+    },
+    "payment_succeeded": {
+      "title": "Toʻlov qabul qilindi",
+      "body": "{amount} soʻm toʻlov muvaffaqiyatli."
+    },
+    "payment_failed": {
+      "title": "Toʻlov oʻtmadi",
+      "body": "Obuna toʻlovi amalga oshmadi. Kartangizni tekshiring."
+    },
+    "payout_sent": {
+      "title": "Toʻlov yuborildi",
+      "body": "{amount} soʻm hisobingizga yuborildi."
+    },
+    "payout_account_verified": {
+      "title": "Rekvizitlar tasdiqlandi",
+      "body": "{holder}: {account} hisobi tasdiqlandi. Toʻlovlar shu hisobga oʻtkaziladi."
+    },
+    "payout_account_rejected": {
+      "title": "Rekvizitlar rad etildi",
+      "body": "{holder}: {account} hisobi rad etildi. Sabab: {reason}. Studioda rekvizitlarni qayta kiriting."
+    },
+    "payout_request_approved": {
+      "title": "Toʻlov soʻrovi tasdiqlandi",
+      "body": "{holder}: {amount} soʻm chiqarib olish soʻrovi tasdiqlandi. Pul {account} hisobiga oʻtkazilmoqda."
+    },
+    "payout_request_paid": {
+      "title": "Pul oʻtkazildi",
+      "body": "{holder}: {amount} soʻm {account} hisobiga oʻtkazildi. Toʻlov raqami: {reference}."
+    },
+    "payout_request_rejected": {
+      "title": "Toʻlov soʻrovi rad etildi",
+      "body": "{holder}: {amount} soʻm chiqarib olish soʻrovi rad etildi. Sabab: {reason}. Summa balansingizga qaytarildi."
+    },
+    "payout_request_failed": {
+      "title": "Toʻlov amalga oshmadi",
+      "body": "{holder}: {amount} soʻm oʻtkazmasi bank tomonidan qaytarildi. Sabab: {reason}. Summa balansingizga qaytarildi — rekvizitlarni tekshirib, qayta soʻrov yuboring."
+    },
+    "royalty_statement": {
+      "title": "Royalti hisoboti tayyor",
+      "body": "{period} davri uchun hisobot kabinetda."
+    },
+    "support_reply": {
+      "title": "Qoʻllab-quvvatlash javobi",
+      "body": "Murojaatingizga javob berildi."
+    },
+    "data_export_ready": {
+      "title": "Maʼlumotlaringiz tayyor",
+      "body": "Shaxsiy maʼlumotlaringiz arxivi tayyor. Havola {days} kun amal qiladi: {link}"
+    },
+    "account_deleted": {
+      "title": "Akkaunt oʻchirildi",
+      "body": "Soʻrovingiz boʻyicha ZoʻrNavo akkauntingiz oʻchirildi."
+    },
+    "billing": {
+      "activated": {
+        "title": "Premium faollashtirildi",
+        "body": "Premium obunangiz {until} gacha faol. Yoqimli tinglash!"
+      },
+      "activation_conflict": {
+        "title": "Toʻlov tekshirilmoqda",
+        "body": "Toʻlovingiz qabul qilindi, lekin obunani faollashtirishda muammo boʻldi. Qoʻllab-quvvatlash xizmati bogʻlanadi."
+      },
+      "ended": {
+        "title": "Obuna tugadi",
+        "body": "Premium obunangiz yakunlandi."
+      },
+      "expired": {
+        "title": "Obuna muddati tugadi",
+        "body": "Premium obunangiz muddati tugadi. Qayta yoqish uchun ilovaga kiring."
+      },
+      "family_invite": {
+        "title": "Oilaviy obunaga taklif",
+        "body": "Sizni Premium Family obunasiga taklif qilishdi."
+      },
+      "member_joined": {
+        "title": "Oilaga aʼzo qoʻshildi",
+        "body": "Premium Family obunangizga yangi aʼzo qoʻshildi."
+      },
+      "past_due": {
+        "title": "Toʻlov kechikdi",
+        "body": "Obuna toʻlovi amalga oshmadi. Premium {until} gacha saqlanadi — kartani yangilang."
+      },
+      "payment_failed": {
+        "title": "Toʻlov oʻtmadi",
+        "body": "Obuna toʻlovi amalga oshmadi. Kartangizni tekshiring."
+      },
+      "renewal_reminder": {
+        "title": "Obuna yangilanadi",
+        "body": "Premium obunangiz {until} kuni yangilanadi."
+      },
+      "renewed": {
+        "title": "Obuna yangilandi",
+        "body": "Premium obunangiz {until} gacha uzaytirildi."
+      },
+      "trial_started": {
+        "title": "Sinov davri boshlandi",
+        "body": "Premium sinov davri {until} gacha. Yoqimli tinglash!"
+      },
+      "welcome_trial_started": {
+        "title": "Premium sinov boshlandi",
+        "body": "{days} kunlik bepul Premium sovgʻa! {until} gacha reklamasiz va istalgan trekni tinglang."
+      },
+      "welcome_trial_ending": {
+        "title": "Premium sinov tugayapti",
+        "body": "Sinovga {days} kun qoldi ({until}). Premiumʼni saqlab qolish uchun obunani rasmiylashtiring."
+      },
+      "welcome_trial_ended": {
+        "title": "Premium sinov tugadi",
+        "body": "Endi bepul tarifdasiz. Premium bilan reklamasiz va istalgan trekni tinglang."
+      }
+    },
+    "moderation_changes_requested": {
+      "title": "Oʻzgartirish soʻraldi",
+      "body": "«{title}» boʻyicha moderator oʻzgartirish soʻradi. Tafsilotlar kabinetda."
+    },
+    "takedown_applied": {
+      "title": "Kontent olib tashlandi",
+      "body": "Huquq egasining shikoyati boʻyicha «{title}» vaqtincha olib tashlandi."
+    },
+    "takedown_restored": {
+      "title": "Kontent tiklandi",
+      "body": "«{title}» qayta eʼlon qilindi."
+    },
+    "partner_application_approved": {
+      "title": "Ariza tasdiqlandi",
+      "body": "Hamkorlik arizangiz tasdiqlandi. Kabinetga kiring."
+    },
+    "partner_application_rejected": {
+      "title": "Ariza natijasi",
+      "body": "Afsuski, hamkorlik arizangiz rad etildi."
+    },
+    "security": {
+      "mfa_enabled": {
+        "title": "Ikki bosqichli himoya yoqildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_replaced": {
+        "title": "Ikki bosqichli himoya almashtirildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_disabled": {
+        "title": "Ikki bosqichli himoya oʻchirildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_recovery_codes_regenerated": {
+        "title": "Zaxira kodlar yangilandi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_recovery_code_used": {
+        "title": "Zaxira kod bilan kirildi",
+        "body": "Akkauntingizga 2FA zaxira kodi bilan kirildi. Qolgan kodlar: {remaining}. Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "mfa_enrolment_token_issued": {
+        "title": "2FA sozlash havolasi berildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "login_method_linked": {
+        "title": "Kirish usuli qoʻshildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "login_method_unlinked": {
+        "title": "Kirish usuli olib tashlandi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "register_attempt_existing_email": {
+        "title": "Roʻyxatdan oʻtishga urinish",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "password_reset": {
+        "title": "Parol tiklandi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "password_changed": {
+        "title": "Parol oʻzgartirildi",
+        "body": "Agar bu siz boʻlmasangiz, darhol parolni almashtiring va qoʻllab-quvvatlash xizmatiga yozing."
+      },
+      "email_changed": {
+        "title": "Parol oʻzgartirildi",
+        "body": "ZoʻrNavo akkauntingiz paroli oʻzgartirildi. Agar bu siz boʻlmasangiz, parolni tiklang va qoʻllab-quvvatlash xizmatiga yozing."
+      }
+    },
+    "campaign": {
+      "title": "{title}",
+      "body": "{body}"
+    },
+    "presale": {
+      "approved": {
+        "title": "Erta tinglash tasdiqlandi",
+        "body": "«{title}» erta tinglash sahifasi tasdiqlandi. Sotuv belgilangan vaqtda boshlanadi."
+      },
+      "rejected": {
+        "title": "Erta tinglash rad etildi",
+        "body": "«{title}»: {reason}"
+      },
+      "refund": {
+        "title": "Pul qaytarilmoqda",
+        "body": "«{title}» erta tinglash xaridingiz uchun toʻlov qaytarilmoqda."
+      },
+      "restored": {
+        "title": "Erta tinglash tiklandi",
+        "body": "«{title}» xaridingiz boʻyicha qaytarish bekor qilindi — tinglash yana ochiq."
+      },
+      "premiere_24h": {
+        "title": "Ertaga premyera",
+        "body": "{artist} — «{title}» premyerasiga 24 soat qoldi."
+      },
+      "premiere_24h_buyer": {
+        "title": "Ertaga premyera",
+        "body": "«{title}» ertaga hamma uchun chiqadi. Siz uni hozir ham tinglay olasiz — qoʻllab-quvvatlaganingiz uchun rahmat!"
+      },
+      "premiere_1h": {
+        "title": "1 soatdan keyin premyera",
+        "body": "{artist} — «{title}» bir soatdan keyin chiqadi."
+      },
+      "premiere_1h_buyer": {
+        "title": "1 soatdan keyin premyera",
+        "body": "«{title}» bir soatdan keyin hamma uchun ochiladi. Doʻstlaringizga ulashing!"
+      },
+      "digest": {
+        "title": "Erta tinglash: kunlik sotuv",
+        "body": "«{title}»: oxirgi sutkada {count} ta xarid ({amount} soʻm). Jami qoʻllab-quvvatlovchilar: {total}."
+      }
+    }
+  },
+  "toast": {
+    "liked": "Sevimlilarga qoʻshildi",
+    "unliked": "Sevimlilardan olib tashlandi",
+    "undo": "Qaytarish",
+    "addedToQueue": "Navbatga qoʻshildi",
+    "playingNext": "Keyingisi boʻlib ijro etiladi",
+    "addedToPlaylist": "“{playlist}” pleylistiga qoʻshildi",
+    "removedFromPlaylist": "Pleylistdan olib tashlandi",
+    "followed": "{name} — obuna boʻldingiz",
+    "unfollowed": "{name} — obuna bekor qilindi",
+    "linkCopied": "Havola nusxalandi",
+    "playlistCreated": "“{name}” pleylisti yaratildi",
+    "playlistDeleted": "Pleylist oʻchirildi",
+    "queueCleared": "Navbat tozalandi",
+    "error": "Amalni bajarib boʻlmadi. Qayta urinib koʻring",
+    "dismiss": "Xabarni yopish"
+  },
+  "errors": {
+    "title": "Nimadir xato ketdi",
+    "description": "Sahifani yuklab boʻlmadi. Internet aloqasini tekshirib, qayta urinib koʻring.",
+    "notFoundTitle": "Bunday sahifa yoʻq",
+    "notFoundText": "Havola eskirgan yoki notoʻgʻri boʻlishi mumkin.",
+    "goHome": "Bosh sahifaga"
+  },
+  "a11y": {
+    "skipToContent": "Asosiy kontentga oʻtish",
+    "playTrack": "{title} qoʻshigʻini tinglash",
+    "pauseTrack": "{title} — pauza",
+    "playCollection": "{title} — tinglash",
+    "trackList": "Qoʻshiqlar roʻyxati",
+    "playerRegion": "Pleyer",
+    "cover": "{title} muqovasi",
+    "nowPlayingIndicator": "Hozir ijro etilmoqda",
+    "pageChanged": "{title} sahifasi ochildi",
+    "shelfPrev": "{title}: oldingi",
+    "shelfNext": "{title}: keyingi"
+  },
+  "legal": {
+    "terms": "Foydalanish shartlari",
+    "privacy": "Maxfiylik siyosati",
+    "cookies": "Cookie siyosati",
+    "copyright": "Mualliflik huquqi siyosati",
+    "communityGuidelines": "Hamjamiyat qoidalari",
+    "advertisingPolicy": "Reklama siyosati",
+    "placeholder": "Hujjat matni tayyorlanmoqda va tez orada shu yerda eʼlon qilinadi.",
+    "documents": "Huquqiy hujjatlar",
+    "version": "{version}-tahrir",
+    "effectiveFrom": "Kuchga kirgan sana: {date}",
+    "print": "Chop etish",
+    "noticeTransliterated": "Bu matn lotin yozuvidagi asl nusxadan avtomatik tarzda kirillga oʻgirilgan. Farq boʻlsa, lotin yozuvidagi matn ustun turadi.",
+    "noticeOtherLocale": "Hujjat hozircha tanlangan tilda mavjud emas — {language} tilidagi matn koʻrsatilmoqda.",
+    "languageUzLatn": "oʻzbek",
+    "languageUzCyrl": "oʻzbek (kirill)",
+    "languageRu": "rus",
+    "languageEn": "ingliz",
+    "upcoming": "Yangi tahrir ({version}) {date}dan kuchga kiradi. Shu sanagacha quyidagi matn amal qiladi.",
+    "bannerUpcoming": "«{title}» yangilanmoqda: yangi tahrir {date}dan kuchga kiradi.",
+    "bannerMore": "Batafsil",
+    "bannerDismiss": "Yopish",
+    "bannerAcceptRequired": "Foydalanish shartlari yoki Maxfiylik siyosati yangilandi. Davom etish uchun tanishib chiqing va rozilik bildiring.",
+    "bannerAccept": "Roziman",
+    "bannerAccepted": "Rahmat! Roziligingiz qayd etildi.",
+    "bannerRegion": "Huquqiy hujjatlar haqida xabar",
+    "cookieNotice": "Biz faqat sayt ishlashi uchun zarur cookie fayllardan foydalanamiz.",
+    "cookieNoticeMore": "Cookie siyosati",
+    "cookieNoticeOk": "Tushunarli",
+    "footerRights": "© {year} ZoʻrNavo. Barcha huquqlar himoyalangan."
+  },
+  "inbox": {
+    "title": "Bildirishnomalar",
+    "bell": "Bildirishnomalar",
+    "bellUnread": "Bildirishnomalar: {count} ta oʻqilmagan",
+    "markAllRead": "Hammasini oʻqildi deb belgilash",
+    "markRead": "Oʻqildi deb belgilash",
+    "delete": "Oʻchirish",
+    "deleted": "Bildirishnoma oʻchirildi",
+    "all": "Hammasi",
+    "unread": "Oʻqilmagan",
+    "empty": "Hozircha bildirishnoma yoʻq",
+    "emptyHint": "Yangi relizlar, obuna va hisob xabarlari shu yerda paydo boʻladi.",
+    "emptyUnread": "Barchasi oʻqilgan",
+    "loadMore": "Yana yuklash",
+    "settings": "Bildirishnoma sozlamalari",
+    "loginTitle": "Bildirishnomalarni koʻrish uchun kiring",
+    "loginHint": "Sevimli ijrochilaringiz relizlari va hisob xabarlarini oʻtkazib yubormang.",
+    "justNow": "hozirgina",
+    "actions": "Amallar",
+    "unreadDot": "Oʻqilmagan",
+    "error": "Amalni bajarib boʻlmadi. Qayta urinib koʻring.",
+    "prefs": {
+      "title": "Bildirishnoma sozlamalari",
+      "hint": "Qaysi xabarlar push yoki email orqali kelishini tanlang. Ilova ichidagi inbox doim yangilanadi.",
+      "type": "Tur",
+      "push": "Push",
+      "email": "Email",
+      "systemTitle": "Tizim va xavfsizlik",
+      "systemLocked": "Muhim hisob va xavfsizlik xabarlari oʻchirilmaydi",
+      "saved": "Sozlamalar saqlandi",
+      "back": "Bildirishnomalarga qaytish",
+      "toggle": "{type} — {channel}"
+    },
+    "types": {
+      "new_release": "Yangi relizlar",
+      "comment_reply": "Izohlarga javoblar",
+      "comment_like": "Izohlarga layklar",
+      "new_follower": "Yangi obunachilar",
+      "moderation_result": "Moderatsiya natijalari",
+      "contract_required": "Shartnomalar",
+      "label_invitation": "Leybl takliflari",
+      "subscription": "Obuna",
+      "payment": "Toʻlovlar",
+      "payout": "Royalti toʻlovlari",
+      "royalty_statement": "Royalti hisobotlari",
+      "support": "Qoʻllab-quvvatlash",
+      "system": "Tizim",
+      "marketing": "Aksiya va yangiliklar"
+    },
+    "ago": {
+      "minutes": "{count, plural, other {# daqiqa oldin}}",
+      "hours": "{count, plural, other {# soat oldin}}",
+      "days": "{count, plural, other {# kun oldin}}",
+      "yesterday": "kecha"
+    }
+  },
+  "sleep": {
+    "title": "Uyqu taymeri",
+    "minutes": "{minutes} daqiqa",
+    "endOfTrack": "Qoʻshiq oxirida",
+    "off": "Taymerni oʻchirish",
+    "set": "Ijro {minutes} daqiqadan keyin toʻxtaydi",
+    "setTrack": "Ijro shu qoʻshiq oxirida toʻxtaydi",
+    "cancelled": "Uyqu taymeri oʻchirildi",
+    "activeMinutes": "Uyqu taymeri: {minutes} daqiqa qoldi",
+    "activeTrack": "Uyqu taymeri: qoʻshiq oxirida",
+    "stopped": "Uyqu taymeri: ijro toʻxtatildi"
+  },
+  "dnd": {
+    "instructions": "Koʻtarish uchun Probel yoki Enter bosing. Strelkalar bilan suring, yana Probel yoki Enter — qoʻyish, Escape — bekor qilish.",
+    "picked": "{title} koʻtarildi, {position}-oʻrinda",
+    "over": "{title} — {position}-oʻrin",
+    "dropped": "{title} {position}-oʻringa qoʻyildi",
+    "cancelled": "{title} — surish bekor qilindi"
+  },
+  "ads": {
+    "label": "Reklama",
+    "sponsored": "Homiylik",
+    "playingAd": "Reklama ijro etilmoqda",
+    "adEndsIn": "Reklama {seconds} soniyadan keyin tugaydi",
+    "skipIn": "{seconds} soniyadan keyin oʻtkazish",
+    "skip": "Reklamani oʻtkazish",
+    "learnMore": "Batafsil",
+    "removeAds": "Reklamasiz tinglash",
+    "play": "Reklamani davom ettirish",
+    "pause": "Reklamani pauza qilish",
+    "videoRegion": "Klip oldidan reklama",
+    "skipNow": "Endi reklamani oʻtkazish mumkin",
+    "mute": "Reklama ovozini oʻchirish",
+    "unmute": "Reklama ovozini yoqish",
+    "removeVideoAds": "Kliplarni reklamasiz koʻrish"
+  },
+  "social": {
+    "comments": "Izohlar",
+    "commentsCount": "{count, plural, other {# ta izoh}}",
+    "commentPlaceholder": "Fikringizni yozing…",
+    "replyPlaceholder": "Javob yozing…",
+    "commentLabel": "Izoh matni",
+    "post": "Yuborish",
+    "reply": "Javob berish",
+    "replyingTo": "{name} ga javob",
+    "showReplies": "{count, plural, other {# ta javob}}",
+    "hideReplies": "Javoblarni yashirish",
+    "loadMore": "Yana koʻrsatish",
+    "likeComment": "Izohni yoqtirish",
+    "unlikeComment": "Yoqtirishni bekor qilish",
+    "commentActions": "Izoh amallari",
+    "delete": "Oʻchirish",
+    "report": "Shikoyat qilish",
+    "reportTitle": "Izoh ustidan shikoyat",
+    "reportHint": "Moderatorlar shikoyatni koʻrib chiqadi. Sababini tanlang.",
+    "reportDetails": "Qoʻshimcha izoh (ixtiyoriy)",
+    "reportSubmit": "Shikoyat yuborish",
+    "reported": "Shikoyat yuborildi. Rahmat!",
+    "reason": {
+      "spam": "Spam yoki reklama",
+      "abuse": "Haqorat yoki tahdid",
+      "hate": "Nafrat tili",
+      "sexual": "Odobsiz kontent",
+      "violence": "Zoʻravonlik",
+      "other": "Boshqa"
+    },
+    "pending": "Moderatsiyada — hozircha faqat sizga koʻrinadi",
+    "artistBadge": "Artist",
+    "you": "Siz",
+    "atTime": "{time} da",
+    "emptyComments": "Hali izoh yoʻq",
+    "emptyCommentsHint": "Birinchi boʻlib fikr bildiring",
+    "loginToComment": "Izoh yozish uchun kiring",
+    "commentPosted": "Izoh joylandi",
+    "commentPending": "Izoh moderatsiyaga yuborildi",
+    "commentDeleted": "Izoh oʻchirildi",
+    "madeForYou": "Siz uchun",
+    "becauseYouListened": "«{title}» ni tinglaganingiz uchun",
+    "newFromFollowed": "Obuna boʻlgan artistlardan yangi",
+    "discoverWeekly": "Haftalik kashfiyot",
+    "discoverWeeklyHint": "Har dushanba yangilanadi — siz uchun tanlangan yangi qoʻshiqlar",
+    "discoverWeeklyOpen": "Ochish",
+    "moods": "Kayfiyatlar",
+    "moodLabel": "Kayfiyat",
+    "moodPlaylists": "Pleylistlar",
+    "albums": "Albomlar",
+    "people": "Obunalar",
+    "emptyAlbums": "Saqlangan albom yoʻq",
+    "emptyAlbumsHint": "Albom sahifasidagi «Saqlash» tugmasini bosing",
+    "emptyPeople": "Hali hech kimga obuna boʻlmagansiz",
+    "emptyPeopleHint": "Doʻstlaringiz profilini oching va «Obuna boʻlish»ni bosing",
+    "save": "Saqlash",
+    "saved": "Saqlangan",
+    "albumSaved": "Albom kutubxonaga saqlandi",
+    "albumRemoved": "Albom kutubxonadan olib tashlandi",
+    "actionFailed": "Amalni bajarib boʻlmadi. Qayta urinib koʻring",
+    "follow": "Obuna boʻlish",
+    "following": "Obunadasiz",
+    "playlistFollowed": "Pleylist kutubxonaga qoʻshildi",
+    "playlistUnfollowed": "Pleylist kutubxonadan olib tashlandi",
+    "profileLabel": "Profil",
+    "followers": "{count, plural, other {# obunachi}}",
+    "followingCount": "{count, plural, other {# obuna}}",
+    "publicPlaylistsCount": "{count, plural, other {# ommaviy pleylist}}",
+    "publicPlaylists": "Ommaviy pleylistlar",
+    "noPublicPlaylists": "Ommaviy pleylist yoʻq",
+    "memberSince": "{date}dan beri ZoʻrNavo’da",
+    "share": "Ulashish",
+    "linkCopied": "Havola nusxalandi",
+    "shareFailed": "Ulashib boʻlmadi",
+    "resetLink": "Ulashish havolasini yangilash",
+    "linkReset": "Eski havola oʻchirildi, yangisi nusxalandi",
+    "sharedPlaylist": "Sizga havola orqali ulashilgan pleylist",
+    "shortLinkOpening": "Havola ochilmoqda…",
+    "shortLinkInvalid": "Havola eskirgan yoki notoʻgʻri",
+    "goHome": "Bosh sahifaga"
+  },
+  "listener": {
+    "skip": {
+      "limitReached": "Oʻtkazib yuborish limiti tugadi. {minutes} daqiqadan keyin yana urinib koʻring.",
+      "limitReachedSoon": "Oʻtkazib yuborish limiti tugadi. Birozdan keyin yana urinib koʻring.",
+      "premium": "Premium"
+    },
+    "maintenance": {
+      "title": "Texnik ishlar",
+      "fallback": "Hozir texnik ishlar olib borilmoqda — baʼzi imkoniyatlar vaqtincha ishlamasligi mumkin."
+    },
+    "history": {
+      "clear": "Tarixni tozalash",
+      "clearConfirm": "Tinglash tarixi barcha qurilmalarda oʻchiriladi. Davom etasizmi?",
+      "cleared": "Tinglash tarixi tozalandi",
+      "clearFailed": "Tarixni tozalab boʻlmadi. Qayta urinib koʻring."
+    },
+    "charts": {
+      "unavailable": "Chartlar vaqtincha mavjud emas",
+      "unavailableHint": "Bu boʻlim hozircha oʻchirilgan. Keyinroq qaytib koʻring."
+    }
+  },
+  "video": {
+    "label": "Klip",
+    "views": "{count} koʻrish",
+    "play": "«{title}» videosini ijro etish",
+    "more": "Boshqa kliplar",
+    "openTrack": "Qoʻshiqni tinglash",
+    "loginToWatch": "Videoni koʻrish uchun hisobingizga kiring",
+    "login": "Kirish",
+    "notReady": "Video hali tayyorlanmoqda. Birozdan keyin qayta urinib koʻring",
+    "error": "Videoni yuklab boʻlmadi",
+    "retry": "Qayta urinish",
+    "playerTitle": "{title} — video pleyer",
+    "description": "Tavsif",
+    "published": "Chiqqan sana",
+    "duration": "Davomiyligi",
+    "notFound": "Video topilmadi",
+    "youtube": "YouTube orqali",
+    "types": {
+      "music_video": "Rasmiy klip",
+      "lyric_video": "Lyric video",
+      "live": "Jonli ijro",
+      "behind_the_scenes": "Sahna ortidan",
+      "visualizer": "Vizualizer",
+      "other": "Video"
+    }
+  },
+  "ringtone": {
+    "title": "Ringtonlar",
+    "download": "Yuklab olish",
+    "downloadNamed": "«{title}» ringtonini yuklab olish",
+    "dialogTitle": "Ringtonni yuklab olish",
+    "format": "Format",
+    "forIphone": "iPhone uchun",
+    "forAndroid": "Android uchun",
+    "recommended": "Tavsiya etiladi",
+    "quotaUnlimited": "Premium: cheksiz yuklab olish",
+    "quotaLeft": "Bepul: {remaining} ta qoldi ({limit} tadan, {days} kun ichida)",
+    "quotaEmpty": "Bepul limit tugadi. Premium bilan cheksiz yuklab oling",
+    "goPremium": "Premium olish",
+    "preparing": "Tayyorlanmoqda…",
+    "started": "Yuklab olish boshlandi",
+    "loginRequired": "Ringtonni yuklab olish uchun hisobingizga kiring",
+    "seconds": "{sec} soniya",
+    "downloads": "{count} marta yuklab olingan",
+    "howTo": "Telefonga qanday oʻrnatiladi?",
+    "tabIphone": "iPhone",
+    "tabAndroid": "Android",
+    "redownloadFree": "Avval yuklab olgan ringtonlaringiz limitga qayta hisoblanmaydi.",
+    "ios": {
+      "step1": "Faylni «Fayllar» ilovasiga saqlang (Yuklab olishlar papkasi).",
+      "step2": "GarageBand ilovasini oching (App Storeʼda bepul) va faylni «Fayllar» orqali yangi loyihaga qoʻshing.",
+      "step3": "Loyihalar roʻyxatida uni bosib turing → «Ulashish» → «Rington» → «Eksport».",
+      "step4": "Sozlamalar → Tovushlar va sezgirlik → Rington boʻlimida yangi ringtonni tanlang.",
+      "alt": "Kompyuter orqali: iPhoneʼni Mac (Finder) yoki Windows (Apple Devices / iTunes) ga ulang va .m4r faylni qurilmaga torting."
+    },
+    "android": {
+      "step1": "Faylni yuklab oling — u «Download» papkasiga saqlanadi.",
+      "step2": "Sozlamalar → Tovush va tebranish → Rington boʻlimini oching.",
+      "step3": "«+» yoki «Qurilmadan» tugmasini bosing va yuklab olingan faylni tanlang.",
+      "note": "ZoʻrNavo mobil ilovasida faylni «Ulashish» orqali toʻgʻridan-toʻgʻri boshqa ilovaga yuborish ham mumkin."
+    }
+  },
+  "oqim": {
+    "title": "Mening toʻlqinim",
+    "short": "Toʻlqinim",
+    "subtitle": "Shaxsiy cheksiz oqim — bir bosishda",
+    "play": "Mening toʻlqinimni boshlash",
+    "pause": "Pauza",
+    "resume": "Davom ettirish",
+    "tune": "Sozlash",
+    "playingNow": "Hozir toʻlqinda",
+    "summaryDefault": "Siz uchun aralash",
+    "settingsTitle": "Toʻlqinni sozlash",
+    "settingsHint": "Har bir guruh ixtiyoriy — tanlov saqlanadi.",
+    "groups": {
+      "activity": "Mashgʻulot",
+      "familiarity": "Tanishlik",
+      "mood": "Kayfiyat",
+      "language": "Til"
+    },
+    "activity": {
+      "wake_up": "Uygʻonish",
+      "commute": "Yoʻlda",
+      "focus": "Ish/Oʻqish",
+      "workout": "Sport",
+      "relax": "Dam olish",
+      "sleep": "Uyqu",
+      "celebration": "Bayram/Toʻy"
+    },
+    "familiarity": {
+      "familiar": "Tanish",
+      "mixed": "Aralash",
+      "discover": "Kashfiyot",
+      "popular": "Mashhur"
+    },
+    "mood": {
+      "energetic": "Energik",
+      "happy": "Quvnoq",
+      "calm": "Sokin",
+      "sad": "Gʻamgin",
+      "romantic": "Romantik"
+    },
+    "language": {
+      "uz": "Oʻzbekcha",
+      "ru": "Ruscha",
+      "foreign": "Xorijiy",
+      "instrumental": "Soʻzsiz"
+    },
+    "any": "Farqi yoʻq",
+    "apply": "Tinglash",
+    "reset": "Tozalash",
+    "relaxed": "Mos trek kam edi — filtrlar yumshatildi: {groups}",
+    "noMatch": "Bu sozlamalarga mos trek topilmadi",
+    "noMatchHint": "Filtrlarni kamaytirib koʻring yoki tozalang.",
+    "locked": "Premium bilan",
+    "lockedHint": "Shaxsiy cheksiz oqim Premium obunada ochiladi.",
+    "lockedTune": "Sozlash, \"Yoqmadi\" va \"Kamroq\" — Premium bilan",
+    "getPremium": "Premium olish",
+    "dislike": "Yoqmadi",
+    "less": "Bu oqimda kamroq",
+    "dislikedToast": "Bu trek endi tavsiya qilinmaydi",
+    "lessToast": "Bunday treklar kamroq boʻladi",
+    "startError": "Toʻlqinni boshlab boʻlmadi",
+    "seedSource": "Toʻlqin: {title}",
+    "fromTrack": "Shu trekdan toʻlqin",
+    "fromArtist": "Artistdan toʻlqin",
+    "fromAlbum": "Albomdan toʻlqin",
+    "waveUpsell": "Premium bilan toʻlqin sizni oʻrganadi",
+    "fromTrackHint": "Shunga oʻxshash treklardan cheksiz oqim",
+    "fromTrackActive": "Toʻlqin davom etmoqda",
+    "fromTrackStarted": "Toʻlqin boshlandi: «{title}»",
+    "actionsLabel": "Toʻlqin amallari",
+    "palette": {
+      "default": "Oltin oqim",
+      "wake_up": "Tong shafagʻi",
+      "commute": "Shahar chiroqlari",
+      "focus": "Sokin firuza",
+      "workout": "Olovli oltin",
+      "relax": "Bogʻ salqini",
+      "sleep": "Tungi indigo",
+      "celebration": "Oltin va qirmizi"
+    },
+    "preview": "Natijaviy kayfiyat",
+    "next": "Keyingi trek",
+    "quickActivity": "Mashgʻulotni tez tanlash"
+  },
+  "freeTier": {
+    "upsell": {
+      "cta": "Premiumʼga oʻtish",
+      "ctaTrial": "{days} kun bepul sinab koʻring",
+      "later": "Hozir emas",
+      "benefitsTitle": "Premium bilan",
+      "skipCountdown": "Keyingi oʻtkazish: {time}",
+      "skipReady": "Endi yana oʻtkazishingiz mumkin",
+      "reasons": {
+        "shuffle": {
+          "title": "Istalgan trekni tanlang",
+          "text": "Bepul tarifda albom va pleylistlar aralash tartibda ijro etiladi. Premium bilan istalgan trekni bosib tinglang."
+        },
+        "repeat": {
+          "title": "Sevimli trekni takrorlang",
+          "text": "“Bittasini takrorlash” — Premium imkoniyati."
+        },
+        "skip": {
+          "title": "Oʻtkazib yuborish limiti tugadi",
+          "text": "Bepul tarifda soatiga {count} marta oʻtkazish mumkin. Premium bilan — cheksiz."
+        },
+        "offline": {
+          "title": "Internetsiz tinglang",
+          "text": "Treklarni ilovaga yuklab olish — Premium imkoniyati."
+        },
+        "quality": {
+          "title": "Yuqori sifatda tinglang",
+          "text": "Yuqori audio sifati — Premium imkoniyati."
+        },
+        "oqim": {
+          "title": "Mening toʻlqinimni sozlang",
+          "text": "Toʻlqinni kayfiyat va faoliyatga moslash — Premium imkoniyati."
+        },
+        "earlyAccess": {
+          "title": "Premyeralarni birinchi boʻlib tinglang",
+          "text": "Relizlarga erta kirish — Premium imkoniyati."
+        },
+        "generic": {
+          "title": "ZoʻrNavo Premium",
+          "text": "Reklamasiz, cheklovsiz va yuqori sifatda tinglang."
+        }
+      },
+      "benefits": {
+        "pickTrack": "Istalgan trekni tanlash",
+        "skips": "Cheksiz oʻtkazib yuborish",
+        "adFree": "Reklamasiz tinglash",
+        "quality": "Yuqori sifat",
+        "offline": "Internetsiz tinglash",
+        "oqim": "Toʻlqinni toʻliq sozlash",
+        "earlyAccess": "Premyeralarga erta kirish"
+      }
+    },
+    "shuffleHint": "Bepul tarifda toʻplam aralash ijro etiladi. Premium bilan istalgan trekni tanlang",
+    "shuffleHintCta": "Premium",
+    "trial": {
+      "banner": "Premium sinov: {days} kun qoldi",
+      "bannerText": "Sinov tugagach bepul tarifga oʻtasiz. Premiumʼni saqlab qolish uchun obuna boʻling.",
+      "subscribe": "Obuna boʻlish",
+      "offer": "{days} kun Premium bepul — karta shart emas",
+      "offerText": "Roʻyxatdan oʻting va Premium imkoniyatlarini sinab koʻring."
+    },
+    "compare": {
+      "title": "Bepul va Premium farqi",
+      "feature": "Imkoniyat",
+      "free": "Bepul",
+      "premium": "Premium",
+      "allFreeNote": "Hozir barcha imkoniyatlar hamma uchun bepul. Jadval Premium yoqilgandan keyingi farqni koʻrsatadi.",
+      "rows": {
+        "ads": "Reklama",
+        "pickTrack": "Albom va pleylistda trek tanlash",
+        "skips": "Oʻtkazib yuborish (skip)",
+        "quality": "Audio sifati",
+        "offline": "Offline (ilova ichida)",
+        "repeatOne": "Bittasini takrorlash",
+        "oqimTuning": "Mening toʻlqinimni sozlash",
+        "earlyAccess": "Premyeralarga erta kirish"
+      },
+      "cell": {
+        "yes": "Bor",
+        "no": "Yoʻq",
+        "unlimited": "Cheksiz",
+        "perHour": "Soatiga {count} ta",
+        "kbps": "{kbps} kbit/s",
+        "lossless": "Lossless",
+        "shuffleOnly": "Faqat aralash",
+        "basic": "Oddiy",
+        "withAds": "Reklama bilan",
+        "noAds": "Reklamasiz"
+      },
+      "freeForAllTitle": "Hamma uchun bepul",
+      "freeForAll": {
+        "lyrics": "Qoʻshiq matnlari",
+        "playlists": "Pleylistlar",
+        "recommendations": "Tavsiyalar",
+        "radio": "Radio",
+        "sleepTimer": "Uyqu taymeri",
+        "wrapped": "Yil yakunlari"
+      }
+    }
+  }
+}

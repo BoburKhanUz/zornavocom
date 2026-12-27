@@ -1,0 +1,399 @@
+# CI: har bir PR va main'ga push'da — build, typecheck, lint, test (Postgres + Redis bilan),
+# infra tekshiruvlari (shellcheck, hadolint, compose, Prometheus/Alertmanager/Alloy, actionlint),
+# barcha Docker image'larni yig'ish + smoke (non-root, HEALTHCHECK, ishga tushish) + Trivy + SBOM.
+# Barcha action'lar commit SHA bilan qat'iy belgilangan (Dependabot yangilab turadi).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'claude/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  build-test:
+    name: Build, typecheck, lint, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: zornavo
+          POSTGRES_PASSWORD: zornavo
+          POSTGRES_DB: zornavo_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U zornavo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:8.4.10-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      APP_ENV: test # env.schema: local | test | staging | production
+      DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
+      DIRECT_DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      SMS_PROVIDERS: mock
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: auto
+      S3_ACCESS_KEY_ID: ci
+      S3_SECRET_ACCESS_KEY: ci-secret
+      MEILI_URL: http://localhost:7700
+      MEILI_MASTER_KEY: ci-master-key
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build, typecheck, lint, test
+        # Runner (4 vCPU / 16 GB): standart 10 parallel vazifa (Next build + jest + vitest) xotirani tugatib, runner
+        # agentini o'ldirardi ("received a shutdown signal"). 4 ta parallel — barqaror.
+        run: pnpm turbo run build typecheck lint test --cache-dir=.turbo/cache --continue --concurrency=4
+
+      # Worker integratsiya testlari: haqiqiy ffmpeg (AES-128 HLS shifrlash/ochish, loudness, rasm variantlari)
+      # va to'liq pipeline (PostgreSQL + Redis + in-process S3). Turbo strict env rejimida TEST_* uzatilmaydi —
+      # shuning uchun alohida qadam.
+      - name: Worker integratsiya testlari (ffmpeg + Postgres + Redis)
+        env:
+          TEST_DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
+          TEST_REDIS_URL: redis://localhost:6379/15
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core poppler-utils
+          # turbo keshidan tiklangan vazifalar `prisma generate` ni ishga tushirmaydi — klient bu yerda aniq yaratiladi
+          (cd apps/worker && node ../../scripts/prisma-generate.mjs ../api/prisma/schema.prisma)
+          # pipeline testi o'z bazasini (<baza>_worker) yaratadi va migratsiyalarni qo'llaydi
+          pnpm --filter @zornavo/worker exec jest --selectProjects integration
+
+  infra:
+    name: Infra tekshiruvlari
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          find infra apps/api/scripts -type f -name '*.sh' -print0 | xargs -0 shellcheck -x
+
+      - name: hadolint (barcha Dockerfile'lar, .hadolint.yaml)
+        env:
+          VERSION: 2.14.0
+          SHA256: 6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47
+        run: |
+          curl -fsSLo hadolint "https://github.com/hadolint/hadolint/releases/download/v${VERSION}/hadolint-linux-x86_64"
+          echo "${SHA256}  hadolint" | sha256sum -c -
+          sudo install -m 0755 hadolint /usr/local/bin/hadolint && rm -f hadolint
+          git ls-files '*Dockerfile' | xargs hadolint --config .hadolint.yaml
+
+      - name: docker compose config (dev)
+        run: docker compose -f infra/dev/docker-compose.yml config -q
+
+      - name: docker compose config (prod)
+        working-directory: infra/prod
+        run: |
+          ef=.env.prod.example
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml --profile worker config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.monitoring.yml --profile worker --profile observability config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.monitoring.yml config -q
+          DB_PRIVATE_IP=10.0.0.3 docker compose --env-file $ef -f compose.db.yml -f compose.db-host.yml config -q
+          # Umumiy server: edge Caddy rejimi va small preset (docs/DEPLOY-SHARED-SERVER.md)
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml --profile worker config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml -f presets/compose.small.yml --profile worker config -q
+          docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f presets/compose.small.yml --profile worker config -q
+          # Aynan umumiy server kombinatsiyasi (deploy.sh tartibi): edge + small + ClamAV ondemand (+ migrate profili)
+          WORKER_MEMORY_LIMIT_ONDEMAND=2560M docker compose --env-file $ef -f docker-compose.yml -f compose.db.yml -f compose.edge.yml \
+            -f presets/compose.small.yml -f compose.clamav-ondemand.yml --profile worker --profile migrate config -q
+
+      - name: Edge Caddy sayt fayli (render + caddy validate)
+        run: |
+          tmp="$(mktemp -d)" && mkdir -p "$tmp/sites"
+          printf 'import /etc/caddy/sites/*.caddy\n' > "$tmp/Caddyfile"
+          for cf in false true; do
+            DOMAIN=zornavo.com EDGE_CLOUDFLARE=$cf infra/prod/edge/render-caddy.sh > "$tmp/sites/zornavo.caddy"
+            docker run --rm -v "$tmp:/etc/caddy:ro" caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
+          EDGE_CLOUDFLARE=true EDGE_CLOUDFLARE_STRICT=true infra/prod/edge/render-caddy.sh > "$tmp/sites/zornavo.caddy"
+          docker run --rm -v "$tmp:/etc/caddy:ro" caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Prometheus qoidalari va konfiguratsiyasi (promtool)
+        run: |
+          # credentials_file mavjud bo'lishi kerak (prod'da Docker secret) — soxta token bilan tekshiramiz.
+          tok="$(mktemp)" && echo ci-token > "$tok" && chmod 0644 "$tok"
+          docker run --rm -v "$PWD/infra/prod/monitoring/prometheus:/etc/prometheus:ro" -v "$tok:/run/secrets/metrics_token:ro" \
+            --entrypoint promtool prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/infra/prod/monitoring/prometheus/rules:/rules:ro" \
+            --entrypoint sh prom/prometheus:v3.17.0 -c 'promtool check rules /rules/*.yml'
+          # Qoidalar unit-testlari (rules/tests/*.yml) — ogohlantirishlar haqiqatan ishga tushishini tekshiradi
+          docker run --rm -v "$PWD/infra/prod/monitoring/prometheus/rules:/rules:ro" -w /rules \
+            --entrypoint sh prom/prometheus:v3.17.0 -c 'promtool test rules tests/*.yml'
+
+      - name: Alertmanager konfiguratsiyasi (amtool)
+        run: |
+          tmp="$(mktemp -d)"
+          sed 's/__TELEGRAM_CHAT_ID__/-100123/; s/__APP_ENV__/ci/' infra/prod/monitoring/alertmanager/alertmanager.tmpl.yml > "$tmp/alertmanager.yml"
+          cp infra/prod/monitoring/alertmanager/telegram.tmpl "$tmp/"
+          echo "123:ci" > "$tmp/token"
+          # mktemp -d 0700 yaratadi; alertmanager image'i `nobody` sifatida ishlaydi — o'qishga ruxsat beramiz.
+          chmod 0755 "$tmp" && chmod 0644 "$tmp"/*
+          sed -i "s#/etc/alertmanager/telegram.tmpl#/cfg/telegram.tmpl#; s#/run/secrets/telegram_alert_bot_token#/cfg/token#" "$tmp/alertmanager.yml"
+          docker run --rm -v "$tmp:/cfg:ro" --entrypoint amtool prom/alertmanager:v0.35.1 check-config /cfg/alertmanager.yml
+
+      - name: Alloy konfiguratsiyasi
+        run: |
+          docker run --rm -v "$PWD/infra/prod/monitoring/alloy:/cfg:ro" grafana/alloy:v1.23.0 validate /cfg/config.alloy
+
+      - name: Loki konfiguratsiyasi
+        run: |
+          docker run --rm -v "$PWD/infra/prod/monitoring/loki:/cfg:ro" grafana/loki:3.6.24 \
+            -config.file=/cfg/loki.yml -verify-config
+
+      - name: actionlint
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+      - name: Sirlar shifrlanganini tekshirish
+        run: |
+          shopt -s nullglob
+          for f in infra/prod/secrets/*.env.sops; do
+            grep -q '^sops_version=' "$f" || { echo "::error file=$f::sops bilan shifrlanmagan!"; exit 1; }
+          done
+          # .env.development — Next.js/Expo faqat dev rejimda o'qiydigan, ataylab commit qilingan maxfiy bo'lmagan
+          # standartlar (masalan USE_MOCKS=true). Ularga ruxsat, lekin ichida sir nomli o'zgaruvchi bo'lmasligi shart.
+          if git ls-files | grep -E '(^|/)\.env(\.[a-z]+)?$' | grep -vE '\.(example|development)$'; then
+            echo "::error::Ochiq .env fayl git'da!"; exit 1
+          fi
+          if git ls-files -z '*.env.development' '.env.development' | xargs -0 -r grep -nHiE '^[^#]*(secret|token|password|passwd|private|_key|dsn)[^=]*='; then
+            echo "::error::.env.development faylida maxfiy qiymat bo'lishi mumkin!"; exit 1
+          fi
+
+      - name: Backup drill skripti (sintaksis)
+        run: bash -n infra/backup/drill.sh
+
+  images:
+    name: Image ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              name: api,
+              context: .,
+              file: apps/api/Dockerfile,
+              target: runtime,
+              healthcheck: true,
+              smoke: node,
+            }
+          - {
+              name: api-migrate,
+              context: .,
+              file: apps/api/Dockerfile,
+              target: migrate,
+              healthcheck: false,
+              smoke: migrate,
+            }
+          - {
+              name: worker,
+              context: .,
+              file: apps/worker/Dockerfile,
+              target: runtime,
+              healthcheck: true,
+              smoke: worker,
+            }
+          - {
+              name: web,
+              context: .,
+              file: apps/web/Dockerfile,
+              target: '',
+              healthcheck: true,
+              smoke: http,
+              port: 3000,
+              cache: /app/apps/web/.next/cache,
+            }
+          - {
+              name: studio,
+              context: .,
+              file: apps/studio/Dockerfile,
+              target: '',
+              healthcheck: true,
+              smoke: http,
+              port: 3001,
+              cache: /app/apps/studio/.next/cache,
+            }
+          - {
+              name: admin,
+              context: .,
+              file: apps/admin/Dockerfile,
+              target: '',
+              healthcheck: true,
+              smoke: http,
+              port: 3002,
+              cache: /app/apps/admin/.next/cache,
+            }
+          # PostgreSQL + WAL-G + age + rclone: postgres entrypoint o'zi gosu bilan foydalanuvchini almashtiradi (root USER kutiladi).
+          - {
+              name: pg,
+              context: infra,
+              file: infra/backup/Dockerfile,
+              target: '',
+              healthcheck: false,
+              smoke: pg,
+            }
+    env:
+      IMAGE: zornavo-${{ matrix.name }}:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Kesh: deploy.yml bilan bir xil scope (main'dagi kesh PR build'larida qayta ishlatiladi).
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          push: false
+          load: true
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=https://api.zornavo.com
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=ci-${{ matrix.name }}
+
+      - name: Smoke — non-root USER
+        if: matrix.smoke != 'pg'
+        run: |
+          user="$(docker inspect -f '{{.Config.User}}' "$IMAGE")"
+          uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+          echo "USER=${user:-<empty>} uid=${uid}"
+          if [[ -z "$user" || "$user" == "root" || "$user" == "0" || "$user" == 0:* || "$uid" == "0" ]]; then
+            echo "::error::$IMAGE root sifatida ishlaydi"; exit 1
+          fi
+
+      - name: Smoke — HEALTHCHECK bor
+        if: matrix.healthcheck
+        run: |
+          hc="$(docker inspect -f '{{if .Config.Healthcheck}}{{json .Config.Healthcheck.Test}}{{end}}' "$IMAGE")"
+          echo "HEALTHCHECK=${hc:-none}"
+          [[ -n "$hc" && "$hc" != "null" ]] || { echo "::error::$IMAGE da HEALTHCHECK yo'q"; exit 1; }
+
+      - name: Smoke — Next.js server ishga tushadi va healthy bo'ladi (read-only FS)
+        if: matrix.smoke == 'http'
+        env:
+          PORT: ${{ matrix.port }}
+          CACHE_DIR: ${{ matrix.cache }}
+        run: |
+          cid="$(docker run -d --read-only --tmpfs /tmp --tmpfs "$CACHE_DIR" --cap-drop ALL \
+            --security-opt no-new-privileges:true -e NODE_ENV=production -e HOSTNAME=0.0.0.0 -e PORT="$PORT" \
+            -e API_INTERNAL_URL=http://127.0.0.1:4000 -e NEXT_PUBLIC_API_URL=https://api.zornavo.com "$IMAGE")"
+          for _ in $(seq 1 60); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' "$cid")"
+            [[ "$status" == "healthy" ]] && break
+            [[ "$(docker inspect -f '{{.State.Running}}' "$cid")" == "true" ]] || break
+            sleep 3
+          done
+          docker logs "$cid" 2>&1 | tail -n 30
+          echo "health=${status}"
+          docker rm -f "$cid" >/dev/null
+          [[ "$status" == "healthy" ]] || { echo "::error::$IMAGE healthy bo'lmadi"; exit 1; }
+
+      - name: Smoke — API moduli yuklanadi (read-only FS)
+        if: matrix.smoke == 'node'
+        run: |
+          docker run --rm --read-only --tmpfs /tmp --entrypoint node "$IMAGE" -e \
+            "require('/app/node_modules/@prisma/client'); require('/app/dist/app.module'); process.exit(0)"
+
+      - name: Smoke — migrate image'da Prisma CLI va migratsiyalar bor
+        if: matrix.smoke == 'migrate'
+        run: |
+          docker run --rm --read-only --tmpfs /tmp --entrypoint sh "$IMAGE" -c \
+            './node_modules/.bin/prisma --version && ls prisma/migrations/*/migration.sql >/dev/null && test -f scripts/migrate.sh \
+             && test -x node_modules/.bin/ts-node && test -f prisma/seed.ts && test -f src/settings/settings.registry.ts'
+
+      - name: Smoke — worker (ffmpeg, fpcalc, shrift, modul)
+        if: matrix.smoke == 'worker'
+        run: |
+          docker run --rm --entrypoint sh "$IMAGE" -c 'ffmpeg -hide_banner -muxers | grep -q chromaprint && fpcalc -version && test -f "$PDF_FONT_REGULAR"'
+          docker run --rm --read-only --tmpfs /tmp --entrypoint node "$IMAGE" -e "require('/app/node_modules/@prisma/client'); require('/app/dist/apps/worker/src/worker.module'); process.exit(0)"
+
+      - name: Smoke — zornavo-pg (wal-g, rclone, age, skriptlar)
+        if: matrix.smoke == 'pg'
+        run: |
+          docker run --rm --entrypoint bash "$IMAGE" -c \
+            'wal-g --version && rclone version >/dev/null && age --version && age-keygen -y <(age-keygen 2>/dev/null) >/dev/null \
+             && for f in /opt/zornavo-backup/scripts/*.sh; do bash -n "$f"; done && test -f /opt/zornavo-backup/sql/sanity.sql'
+
+      - name: Trivy — image skaneri (CRITICAL -> xato)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          version: v0.77.0
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          scanners: vuln,secret
+          hide-progress: true
+
+      - name: SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          version: v0.77.0
+          format: cyclonedx
+          output: sbom-${{ matrix.name }}.cdx.json
+          skip-setup-trivy: true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.name }}
+          path: sbom-${{ matrix.name }}.cdx.json
+          retention-days: 30

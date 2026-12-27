@@ -1,0 +1,21 @@
+# Hisobga kirilgan holat: kirilmagan bo'lsa — common/login.yaml. Oxirida Profil tabi ochiq.
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-profile
+    timeout: 60000
+- tapOn:
+    id: tab-profile
+- runFlow:
+    when:
+      notVisible:
+        id: profile-card
+    file: login.yaml
+- tapOn:
+    id: tab-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-card
+    timeout: 20000

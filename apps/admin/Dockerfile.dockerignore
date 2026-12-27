@@ -1,0 +1,14 @@
+**
+!apps/admin
+!packages
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!tsconfig.base.json
+!patches
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/*.test.ts

@@ -1,0 +1,28 @@
+# Chastota cheklovlari — EDGE rejimi (ZORNAVO_EDGE=caddy). deploy.sh bu faylni dynamic/ratelimit.yml o'rniga
+# ko'chiradi (nomlar bir xil — router label'lari o'zgarmaydi).
+#
+# Klient IP'si: umumiy edge Caddy (infra/prod/edge/zornavo.caddy.tmpl) X-Forwarded-For'ni bitta haqiqiy klient
+# manzili bilan almashtiradi (EDGE_CLOUDFLARE=true bo'lsa — Cloudflare'dan kelgan so'rovda CF-Connecting-IP,
+# aks holda TCP manzili). Traefik X-Forwarded-For'ga faqat EDGE_PROXY_CIDRS (Caddy) dan ishonadi, shuning uchun
+# `depth: 1` (eng o'ngdagi qiymat) doim Caddy qo'ygan klient IP'si. Cloudflare'siz rejimda CF-Connecting-IP
+# sarlavhasi umuman bo'lmaydi — shu sababli u bo'yicha cheklab bo'lmaydi (hamma bitta "chelak"ka tushardi).
+http:
+  middlewares:
+    api-ratelimit:
+      rateLimit:
+        average: 30
+        period: 1s
+        burst: 60
+        sourceCriterion:
+          ipStrategy:
+            depth: 1
+
+    # Auth (SMS kod yuborish, login) — SMS-bombing'ga qarshi qo'shimcha qatlam (asosiy himoya API ichida).
+    auth-ratelimit:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 10
+        sourceCriterion:
+          ipStrategy:
+            depth: 1

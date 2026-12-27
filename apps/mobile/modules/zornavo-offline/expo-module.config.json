@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["ZornavoOfflineModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.zornavooffline.ZornavoOfflineModule"]
+  }
+}

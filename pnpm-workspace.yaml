@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - argon2
+# Bitta Zod nusxasi butun workspace bo'ylab (sxemalar @zornavo/shared'dan klientlar va API'ga o'tadi —
+# ikki xil nusxa `instanceof`/tur mosligini buzadi). Yangilash: faqat shu yerda.
+catalog:
+  zod: 4.6.7

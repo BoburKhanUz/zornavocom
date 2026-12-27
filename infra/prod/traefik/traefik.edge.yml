@@ -1,0 +1,82 @@
+# Traefik v3 — statik konfiguratsiya, EDGE rejimi (ZORNAVO_EDGE=caddy, docs/DEPLOY-SHARED-SERVER.md).
+#
+# Serverning 80/443 portlari boshqa loyiha bilan umumiy Caddy'da (edge-caddy-1). Caddy TLS'ni o'zi tugatadi
+# (Let's Encrypt), so'rovni oddiy HTTP bilan `zornavo-traefik:80` ga (umumiy `edge_default` Docker tarmog'i)
+# uzatadi. Shuning uchun bu yerda: TLS yo'q, HTTP->HTTPS yo'naltirish yo'q, Authenticated Origin Pulls yo'q,
+# `cloudflare-only` yo'q (Cloudflare tekshiruvi Caddy sayt faylida — infra/prod/edge/zornavo.caddy.tmpl).
+#
+# Entrypoint nomi ataylab `websecure`: router label'lari (docker-compose.yml, compose.monitoring.yml) o'zgarmaydi,
+# TLS esa entrypoint darajasida edi (`http.tls`) — bu yerda u yo'q. Tashqi tomondan ulanish baribir HTTPS
+# (Caddy), X-Forwarded-Proto=https Caddy'dan keladi.
+#
+# forwardedHeaders.trustedIPs — Caddy turgan tarmoq (EDGE_PROXY_CIDRS, standart 172.18.0.0/16 = edge_default).
+# deploy.sh BEGIN/END EDGE PROXY CIDRS orasini EDGE_PROXY_CIDRS bo'yicha qayta yozib, nusxani
+# /opt/zornavo/runtime/traefik/traefik.edge.yml ga qo'yadi. Boshqa manbadan kelgan X-Forwarded-* o'chiriladi.
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  level: INFO
+  format: json
+
+accessLog:
+  format: json
+  bufferingSize: 100
+  fields:
+    defaultMode: keep
+    headers:
+      defaultMode: drop
+      names:
+        X-Real-Ip: keep
+        CF-Connecting-IP: keep
+        CF-Ray: keep
+        CF-IPCountry: keep
+        User-Agent: keep
+        # Authorization, Cookie va boshqalar loglarga yozilmaydi.
+
+api:
+  dashboard: false
+
+ping:
+  entryPoint: ping
+
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addRoutersLabels: true
+    addServicesLabels: true
+
+entryPoints:
+  websecure:
+    # Faqat edge Docker tarmog'ida (host portlari ochilmaydi — compose.edge.yml `ports: !reset []`).
+    address: ":80"
+    http:
+      middlewares:
+        - security-headers@file
+        - compress@file
+    transport:
+      respondingTimeouts:
+        readTimeout: 120s   # katta bo'lmagan so'rovlar; fayllar R2'ga to'g'ridan-to'g'ri yuklanadi
+        writeTimeout: 120s
+        idleTimeout: 180s
+    forwardedHeaders:
+      trustedIPs:
+        # BEGIN EDGE PROXY CIDRS
+        - 172.18.0.0/16
+        # END EDGE PROXY CIDRS
+  ping:
+    address: "127.0.0.1:8082"
+  metrics:
+    address: ":8899"
+
+providers:
+  docker:
+    endpoint: "tcp://socket-proxy:2375"
+    exposedByDefault: false
+    network: zornavo_edge
+    watch: true
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true

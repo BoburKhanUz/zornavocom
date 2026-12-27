@@ -1,0 +1,23 @@
+# Chastota cheklovlari — standart rejim (Cloudflare -> Traefik :443). Edge rejimida (ZORNAVO_EDGE=caddy) bu fayl
+# o'rniga traefik/edge/ratelimit.yml ishlatiladi (deploy.sh render_traefik).
+http:
+  middlewares:
+    # API: umumiy chastota cheklovi. Haqiqiy klient IP'si CF-Connecting-IP sarlavhasidan olinadi
+    # (origin'ga faqat Cloudflare ulana oladi: firewall + Authenticated Origin Pulls).
+    api-ratelimit:
+      rateLimit:
+        average: 30
+        period: 1s
+        burst: 60
+        sourceCriterion:
+          requestHeaderName: CF-Connecting-IP
+
+    # Auth (SMS kod yuborish, login) uchun qattiqroq cheklov — SMS-bombing'ga qarshi.
+    # Asosiy himoya API ichida (raqam + IP bo'yicha), bu esa qo'shimcha qatlam.
+    auth-ratelimit:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 10
+        sourceCriterion:
+          requestHeaderName: CF-Connecting-IP

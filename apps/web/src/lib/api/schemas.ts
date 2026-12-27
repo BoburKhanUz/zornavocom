@@ -1,0 +1,46 @@
+/**
+ * Web ilova javob sxemalari — yagona manba `@zornavo/shared` (contracts/client.ts).
+ * Bu fayl faqat ilova ichidagi qisqa nomlarni saqlaydi (mobil ilova ham aynan shu sxemalardan foydalanadi).
+ */
+export {
+  CHART_PERIODS,
+  otpRequestResultSchema,
+  clientAlbumDetailSchema as albumDetailSchema,
+  clientArtistDetailSchema as artistDetailSchema,
+  clientAuthSessionSchema as authSessionSchema,
+  clientChartSchema as chartSchema,
+  clientGenreDetailSchema as genreDetailSchema,
+  clientGenreSchema as genreSchema,
+  clientHistoryItemSchema as historyItemSchema,
+  clientHomeFeedSchema as homeFeedSchema,
+  clientLyricsLineSchema as lyricsLineSchema,
+  clientLyricsSchema as lyricsSchema,
+  clientPlayEventSchema as playEventSchema,
+  clientPlaylistDetailSchema as playlistDetailSchema,
+  clientPlaylistSummarySchema as playlistSummarySchema,
+  clientSearchResultSchema as searchResultSchema,
+  clientStreamInfoSchema as streamInfoSchema,
+  clientTrackDetailSchema as trackDetailSchema,
+} from '@zornavo/shared';
+export type {
+  OtpRequestResult,
+  SessionInfo,
+  IdentityInfo,
+  ClientAlbumDetail as AlbumDetail,
+  ClientArtistDetail as ArtistDetail,
+  ClientAuthSession as AuthSession,
+  ClientChart as Chart,
+  ClientChartPeriod as ChartPeriod,
+  ClientGenre as Genre,
+  ClientGenreDetail as GenreDetail,
+  ClientHistoryItem as HistoryItem,
+  ClientHomeFeed as HomeFeed,
+  ClientLyrics as Lyrics,
+  ClientLyricsLine as LyricsLine,
+  ClientPlayEvent as PlayEvent,
+  ClientPlaylistDetail as PlaylistDetail,
+  ClientPlaylistSummary as PlaylistSummary,
+  ClientSearchResult as SearchResult,
+  ClientStreamInfo as StreamInfo,
+  ClientTrackDetail as TrackDetail,
+} from '@zornavo/shared';

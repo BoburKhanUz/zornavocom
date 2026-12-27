@@ -1,0 +1,15 @@
+# DB alohida serverda ishlaganda qo'shiladigan override:
+#   docker compose -f compose.db.yml -f compose.db-host.yml up -d
+#   docker compose -f compose.monitoring.yml up -d node-exporter cadvisor   (ixtiyoriy)
+# Portlar FAQAT xususiy tarmoq IP'sida ochiladi (DB_PRIVATE_IP), ufw'da faqat app server IP'siga ruxsat:
+#   ufw allow from <APP_PRIVATE_IP> to any port 6432,9187,9100 proto tcp
+# Serverlar orasidagi trafik afzal.cloud xususiy tarmog'i yoki WireGuard orqali bo'lishi kerak.
+services:
+  pgbouncer:
+    ports:
+      - "${DB_PRIVATE_IP:?}:6432:6432"
+    networks: [egress]
+  postgres-exporter:
+    ports:
+      - "${DB_PRIVATE_IP:?}:9187:9187"
+    networks: [egress]

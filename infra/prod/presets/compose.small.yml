@@ -1,0 +1,157 @@
+# Zornavo — "small" preset: ~8 GB RAM / 4 vCPU, boshqa loyiha bilan umumiy server (docs/DEPLOY-SHARED-SERVER.md).
+#
+# deploy.sh `ZORNAVO_PRESET=small` bo'lsa shu faylni oxirida ulaydi; standart (preset'siz) qiymatlar o'zgarmaydi.
+# Qo'shimcha: small preset'da compose.monitoring.yml ulanmaydi (MONITORING_ENABLED=true bilan yoqiladi), GlitchTip
+# (OBSERVABILITY_ENABLED) o'chiq qoldiriladi.
+#
+# MUHIM: standart compose'da worker va postgres `cpus: "6.0"` — 4 vCPU li hostda Docker konteynerni umuman yaratmaydi
+# ("range of CPUs is from 0.01 to 4.00"). Shu sababli bu yerda barcha CPU chegaralari <= 2.
+#
+# Xotira chegaralari (cgroup limit; odatiy RSS ancha past — jadval docs/DEPLOY-SHARED-SERVER.md -> "RAM byudjeti"):
+#   postgres 1.5G | pgbouncer 256M (o'zgarmagan) | backup 1G | postgres-exporter 128M
+#   api 768M x1   | worker 1.5G (FFmpeg/HLS 1 ta parallel) | clamav 1.5G | meilisearch 512M | redis 256M
+#   web 512M | studio 512M | admin 384M | traefik 256M | socket-proxy 64M
+# tmpfs ham konteyner xotirasiga hisoblanadi — Next.js keshlari kichraytirilgan.
+
+services:
+  # ---------------------------------------------------------------- data
+  postgres:
+    # postgresql.conf'dagi qiymatlar (6 GB shared_buffers, 200 ulanish) bu yerda `-c` bilan ustidan yoziladi.
+    # PgBouncer o'zgarmagan: amalda server ulanishlari API (connection_limit=10 x 1) + worker + migratsiya bilan
+    # ~30-40 dan oshmaydi; max_connections=100 zaxira bilan yetadi.
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - max_connections=100
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - autovacuum_work_mem=64MB
+      - -c
+      - wal_buffers=16MB
+      - -c
+      - temp_buffers=8MB
+      - -c
+      - max_worker_processes=4
+      - -c
+      - max_parallel_workers=2
+      - -c
+      - max_parallel_workers_per_gather=1
+      - -c
+      - max_parallel_maintenance_workers=1
+      - -c
+      - autovacuum_max_workers=2
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - min_wal_size=512MB
+      - -c
+      - wal_keep_size=512MB
+      - -c
+      - pg_stat_statements.max=2000
+    shm_size: 512m
+    environment:
+      WALG_UPLOAD_CONCURRENCY: "2"
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 1536M }
+
+  backup:
+    environment:
+      WALG_UPLOAD_CONCURRENCY: "2"
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+
+  redis:
+    # BullMQ navbatlari shu Redis'da: `noeviction` SHART (kalit o'chirilsa navbatdagi vazifalar yo'qoladi).
+    # maxmemory limitdan past: AOF rewrite (fork, copy-on-write) uchun joy qoladi.
+    command:
+      - sh
+      - -c
+      - exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD" --maxmemory 160mb --maxmemory-policy noeviction
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+
+  meilisearch:
+    environment:
+      MEILI_MAX_INDEXING_MEMORY: 256Mb
+      MEILI_MAX_INDEXING_THREADS: "1"
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+
+  # ---------------------------------------------------------------- apps
+  api:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=512
+    deploy:
+      replicas: 1
+      resources:
+        limits: { cpus: "2.0", memory: 768M }
+
+  worker:
+    environment:
+      # FFmpeg HLS bir vaqtda bitta trek; boshqa navbatlar (qidiruv, bildirishnomalar, royalti) 2 ta parallel.
+      WORKER_MEDIA_CONCURRENCY: "1"
+      WORKER_CONCURRENCY: "2"
+      NODE_OPTIONS: --max-old-space-size=512
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 1536M }
+
+  clamav:
+    environment:
+      # Imzo bazasini yangilashda ikkinchi nusxani xotiraga yuklamaydi (aks holda ~2x RAM, OOM). Evaziga
+      # yangilash paytida (~30-60 s) skanerlash kutib turadi — worker qayta urinadi.
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+      CLAMD_CONF_MaxThreads: "2"
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1536M }
+
+  web:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=320
+    tmpfs: !override
+      - /tmp:size=64m
+      - /app/apps/web/.next/cache:size=128m
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+
+  studio:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=320
+    tmpfs: !override
+      - /tmp:size=64m
+      - /app/apps/studio/.next/cache:size=96m
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+
+  admin:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=256
+    tmpfs: !override
+      - /tmp:size=32m
+      - /app/apps/admin/.next/cache:size=64m
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 384M }
+
+  traefik:
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 256M }
