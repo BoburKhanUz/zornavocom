@@ -385,7 +385,7 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
 
   it("privacy: eksport zip maxfiy bucket'da, maxfiy maydonlarsiz; o'chirish — anonimlashtirish", async () => {
     const user = await newUser({
-      email: 'u@example.com',
+      email: `u-${randomUUID()}@example.com`,
       emailVerifiedAt: new Date(),
       displayName: 'Exporter',
     });
@@ -434,7 +434,7 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     expect(json.sections.profile[0]).toMatchObject({
       id: user.id,
       displayName: 'Exporter',
-      email: 'u@example.com',
+      email: user.email,
     });
     expect(JSON.stringify(json)).not.toMatch(/refreshTokenHash|passwordHash|tokenVersion/);
     // Ilova ichidagi xabar navbatda (havolasiz — havola faqat emailda)
