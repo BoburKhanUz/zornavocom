@@ -109,20 +109,20 @@ const OTP_TEMPLATES: Record<
   { latin: (code: string) => string; native: (code: string) => string }
 > = {
   'uz-Latn': {
-    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
-    native: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
+    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}`,
+    native: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}`,
   },
   'uz-Cyrl': {
-    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}. Kodni hech kimga bermang.`,
-    native: (c) => `${SMS_BRAND} тасдиқлаш коди: ${c}. Кодни ҳеч кимга берманг.`,
+    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}`,
+    native: (c) => `${SMS_BRAND} тасдиқлаш коди: ${c}`,
   },
   ru: {
-    latin: (c) => `Kod ${SMS_BRAND}: ${c}. Nikomu ne soobshchayte ego.`,
-    native: (c) => `Код ${SMS_BRAND}: ${c}. Никому не сообщайте его.`,
+    latin: (c) => `Kod ${SMS_BRAND}: ${c}`,
+    native: (c) => `Код ${SMS_BRAND}: ${c}`,
   },
   en: {
-    latin: (c) => `${SMS_BRAND} verification code: ${c}. Do not share it.`,
-    native: (c) => `${SMS_BRAND} verification code: ${c}. Do not share it.`,
+    latin: (c) => `${SMS_BRAND} verification code: ${c}`,
+    native: (c) => `${SMS_BRAND} verification code: ${c}`,
   },
 };
 
