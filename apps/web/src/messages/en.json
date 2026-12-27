@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "ZoʻrNavo — great music lives here",
+    "title": "ZoʻrNavo — the music shelf you love",
     "description": "Stream Uzbek music: new releases, charts, artists and lyrics."
   },
   "common": {
@@ -416,7 +416,7 @@
   "auth": {
     "title": "Welcome to ZoʻrNavo",
     "subtitle": "Log in or sign up to start listening",
-    "slogan": "Great music lives here.",
+    "slogan": "The music shelf you love!",
     "modalTitle": "Log in to listen",
     "modalSubtitle": "Signing up is free and takes less than a minute",
     "phoneTab": "Phone",
