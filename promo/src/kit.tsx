@@ -62,6 +62,8 @@ export const Glow: React.FC<{ x: number; y: number; r: number; c: string; o?: nu
 
 /** Oltin Play — butun videoning qahramoni. `dot`: 0 — uchburchak, 1 — doira (nuqta). */
 export const Play: React.FC<{ size: number; id: string; dot?: number }> = ({ size, id, dot = 0 }) => {
+  // dot=1 da uchala nuqta ustma-ust tushib, brauzer nol uzunlikdagi chiziqni chizmaydi — nuqta yo'qolardi.
+  if (dot > 0.985) return <div style={{ width: size, height: size, borderRadius: size, background: `linear-gradient(215deg, #fde047, ${C.gold} 50%, ${C.amber})` }} />;
   const c = [mix2(37, 50, dot), 50];
   const p = [
     [12, 12],

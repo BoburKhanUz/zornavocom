@@ -33,7 +33,8 @@ export const Dawn: React.FC<{ t: number }> = ({ t }) => {
   const k = ez(t, Q.ask - 0.05, Q.ask + 0.75, 0, 1, IO);
   const x = mix(px + Math.sin(n * Math.PI) * (tall ? 90 : 120), ask.x, k);
   const y = mix(mix(day, moon, n), ask.y, k) - Math.sin(k * Math.PI) * 90;
-  const size = mix(S, ask.d, k);
+  // Savolda nuqta musiqa zarbida uradi va tugma chiqishi bilan nuri so'nadi.
+  const size = mix(S, ask.d, k) * (1 + 0.45 * k * beat(t, Q.press - 5 * BEAT));
   const bob = Math.sin(t * 1.3) * 7 * (1 - k);
   const askOut = ez(t, Q.button - 0.2, Q.button + 0.15, 0, 1, IN);
   const push = 1 + ez(t, 0, Q.ask, 0, 0.05, (v) => v);
@@ -60,7 +61,7 @@ export const Dawn: React.FC<{ t: number }> = ({ t }) => {
       </AbsoluteFill>
       {/* Play ufq ortidan chiqadi: yer uni to'sib turadi */}
       <AbsoluteFill style={{ clipPath: t < Q.night - 0.3 ? `inset(0 0 ${h - hz}px 0)` : undefined }}>
-        <Glow x={x} y={y + bob} r={size * 0.95} c="#fde68a" o={0.5} />
+        <Glow x={x} y={y + bob} r={size * mix(0.95, 2.2, k)} c="#fde68a" o={0.5 * (1 - askOut)} />
         <div style={{ position: 'absolute', left: x - size / 2, top: y - size / 2 + bob, transform: `rotate(${ez(t, Q.night - 0.35, Q.night + 0.8, 0, -8, IO) * (1 - k)}deg)`, opacity: askOut < 1 ? 1 : 0 }}>
           <Play size={size} id="sun" dot={k} />
         </div>
@@ -89,7 +90,7 @@ export const Dawn: React.FC<{ t: number }> = ({ t }) => {
       </div>
       {t > Q.ask && (
         <div
-          style={{ position: 'absolute', right: w - ask.right, top: ask.base - 0.8636 * ask.size, lineHeight: 1, fontSize: ask.size, fontFamily: FONT, fontWeight: 800, letterSpacing: -ask.size * 0.034, color: C.text, whiteSpace: 'nowrap', opacity: 1 - askOut, filter: askOut ? `blur(${askOut * 14}px)` : undefined, transform: `scale(${1 + askOut * 0.12})`, display: 'flex' }}
+          style={{ position: 'absolute', right: w - ask.right, top: ask.base - 0.8636 * ask.size, lineHeight: 1, fontSize: ask.size, fontFamily: FONT, fontWeight: 800, letterSpacing: -ask.size * 0.034, color: C.text, whiteSpace: 'nowrap', opacity: 1 - askOut, filter: askOut ? `blur(${askOut * 14}px)` : undefined, transform: `scale(${1 + askOut * 0.12})`, transformOrigin: `calc(100% - ${ask.right - ask.x}px) ${0.78 * ask.size}px`, display: 'flex' }}
         >
           {Array.from(ASK).map((c, i) => (
             <span key={i} style={{ opacity: ez(t, Q.ask + 0.18 + i * 0.03, Q.ask + 0.5 + i * 0.03, 0, 1), transform: `translateY(${ez(t, Q.ask + 0.18 + i * 0.03, Q.ask + 0.8 + i * 0.03, 60, 0)}px)` }}>
