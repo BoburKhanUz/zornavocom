@@ -453,6 +453,31 @@ d('worker pipeline (PG + Redis + S3 mock + ffmpeg)', () => {
     expect(JSON.stringify(nj?.data)).not.toContain('X-Amz-Signature');
     // Qayta ishga tushirish — idempotent
     await expect(mods.privacy.dataExport(pj(req), ctx())).resolves.toEqual({ status: 'completed' });
+
+    // Birinchi urinish email'da uzildi: arxiv tayyor, xabar yo'qolmasin — qayta urinish emailni yuboradi, inbox takrorlanmaydi.
+    const u2 = await newUser({
+      email: `exp-${randomUUID()}@example.uz`,
+      emailVerifiedAt: new Date(),
+    });
+    const req2 = await prisma.dataRequest.create({ data: { userId: u2.id, type: 'export' } });
+    const mailer = (mods.privacy as any).mailer;
+    const configured = jest.spyOn(mailer, 'isConfigured').mockReturnValue(true);
+    const send = jest
+      .spyOn(mailer, 'send')
+      .mockRejectedValueOnce(new Error('SMTP uzildi'))
+      .mockResolvedValue(undefined);
+    const readyCount = () =>
+      prisma.notification.count({
+        where: { userId: u2.id, titleKey: 'notifications.data_export_ready' },
+      });
+    await expect(mods.privacy.dataExport(pj(req2), ctx())).rejects.toThrow('SMTP uzildi');
+    expect(await readyCount()).toBe(1);
+    await mods.privacy.dataExport(pj(req2), ctx());
+    await mods.privacy.dataExport(pj(req2), ctx());
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(await readyCount()).toBe(1);
+    send.mockRestore();
+    configured.mockRestore();
     expect(
       await prisma.notification.count({
         where: { userId: user.id, titleKey: 'notifications.data_export_ready' },

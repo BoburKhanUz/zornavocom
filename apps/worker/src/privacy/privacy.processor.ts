@@ -169,8 +169,14 @@ export class PrivacyProcessor implements QueueProcessor {
     const req = await this.prisma.dataRequest.findUnique({ where: { id: d.requestId } });
     if (!req || req.type !== 'export')
       throw new PermanentJobError('DATA_REQUEST_NOT_FOUND', d.requestId);
-    if (req.status === 'completed' || req.status === 'cancelled' || req.status === 'rejected')
+    // Arxiv tayyor, lekin oldingi urinish xabar yuborishda uzilgan bo'lishi mumkin (SMTP xatosi) — xabarni yakunlaymiz
+    // (takror yuborilmaydi: dedupeKey va Redis NX kaliti).
+    if (req.status === 'completed') {
+      if (req.userId && req.resultAssetId && req.expiresAt && req.expiresAt > new Date())
+        await this.announceExport(req.id, req.userId, req.expiresAt);
       return { status: req.status };
+    }
+    if (req.status === 'cancelled' || req.status === 'rejected') return { status: req.status };
     if (!req.userId) throw new PermanentJobError('DATA_REQUEST_NO_USER', d.requestId);
     await this.prisma.dataRequest.update({ where: { id: req.id }, data: { status: 'processing' } });
 
@@ -231,15 +237,41 @@ export class PrivacyProcessor implements QueueProcessor {
       }),
     ]);
 
+    const emailed = await this.announceExport(req.id, req.userId, expiresAt);
+    ctx.log.info(
+      { dataRequestId: req.id, sizeBytes: size, sections: sections.length, emailed },
+      "ma'lumotlar eksporti tayyor",
+    );
+    return { status: 'completed', assetId };
+  }
+
+  /** "Arxiv tayyor" xabari: ilova ichida/push va email. Qayta chaqirilsa takrorlanmaydi. Email yuborilgan bo'lsa `true`. */
+  private async announceExport(
+    requestId: string,
+    userId: string,
+    expiresAt: Date,
+  ): Promise<boolean> {
+    const key = `exports/${userId}/${requestId}.zip`;
     // Havola: S3 presign maksimal 7 kun; eksport muddati qisqaroq bo'lsa — shu muddat.
-    const ttl = Math.min(dataExportDays, 7) * 86400;
+    const ttl = Math.min(Math.round((expiresAt.getTime() - Date.now()) / 1000), 7 * 86400);
+    const days = Math.max(1, Math.round(ttl / 86400));
+    // Ilova ichida (va push) — havolasiz: yuklab olish sozlamalar sahifasidan (API imzolangan havola beradi).
+    // Emaildan OLDIN: SMTP uzilsa ham foydalanuvchi xabarni ko'radi.
+    await this.notifications.notify(userId, {
+      type: 'system',
+      titleKey: 'notifications.data_export_ready',
+      params: { days, link: `${this.config.get('PUBLIC_WEB_URL')}/settings/privacy` },
+      data: { route: '/settings/privacy', dataRequestId: requestId },
+      channels: ['push'],
+      dedupeKey: `data-export:${requestId}`,
+    });
     const user = await this.prisma.user.findUnique({
-      where: { id: req.userId },
+      where: { id: userId },
       select: { email: true, emailVerifiedAt: true, locale: true },
     });
     let emailed = false;
     if (user?.email && user.emailVerifiedAt && this.mailer.isConfigured()) {
-      const sentKey = `privacy:export-mail:${req.id}`;
+      const sentKey = `privacy:export-mail:${requestId}`;
       if (await this.redis.set(sentKey, '1', 'EX', 30 * 86400, 'NX')) {
         try {
           const link = await this.storage.presignGet(
@@ -251,7 +283,7 @@ export class PrivacyProcessor implements QueueProcessor {
           const mail = renderEmail(
             'notifications.data_export_ready',
             user.locale,
-            { days: Math.floor(ttl / 86400), link: '' },
+            { days, link: '' },
             link,
             { webUrl: this.config.get('PUBLIC_WEB_URL') },
           );
@@ -263,23 +295,7 @@ export class PrivacyProcessor implements QueueProcessor {
         }
       }
     }
-    // Ilova ichida (va push) — havolasiz: yuklab olish sozlamalar sahifasidan (API imzolangan havola beradi).
-    await this.notifications.notify(req.userId, {
-      type: 'system',
-      titleKey: 'notifications.data_export_ready',
-      params: {
-        days: Math.floor(ttl / 86400),
-        link: `${this.config.get('PUBLIC_WEB_URL')}/settings/privacy`,
-      },
-      data: { route: '/settings/privacy', dataRequestId: req.id },
-      channels: ['push'],
-      dedupeKey: `data-export:${req.id}`,
-    });
-    ctx.log.info(
-      { dataRequestId: req.id, sizeBytes: size, sections: sections.length, emailed },
-      "ma'lumotlar eksporti tayyor",
-    );
-    return { status: 'completed', assetId };
+    return emailed;
   }
 
   // ------------------------------------------------------------------ o'chirish

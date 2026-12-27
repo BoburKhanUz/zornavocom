@@ -366,10 +366,10 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
     const zip = s3.get(B.private, `exports/${user.id}/${req.id}.zip`);
     expect(zip?.contentType).toBe('application/zip');
     expect(zip!.body.readUInt32LE(0)).toBe(0x04034b50);
-    const n = await prisma.notification.findMany({
-      where: { userId: user.id, titleKey: 'notifications.data_export_ready' },
-    });
-    expect(n).toHaveLength(1);
+    // Xabar holat `completed` bo'lgandan KEYIN yoziladi — kutamiz.
+    const ready = { userId: user.id, titleKey: 'notifications.data_export_ready' };
+    await waitFor(() => prisma.notification.findFirst({ where: ready }), 'export notification');
+    expect(await prisma.notification.count({ where: ready })).toBe(1);
 
     // O'chirish — notBefore gacha kechiktirilgan (delayed), bekor qilinsa olib tashlanadi.
     const del = await prisma.dataRequest.create({
