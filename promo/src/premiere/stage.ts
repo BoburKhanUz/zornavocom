@@ -71,8 +71,8 @@ export class Stage {
       vertexShader: 'varying vec3 w, n; varying float ex; void main(){ vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.); w = p.xyz; n = normalize(mat3(modelMatrix * instanceMatrix) * normal); ex = position.x * 4.; gl_Position = projectionMatrix * viewMatrix * p; }',
       // Metall: har ustun bir oz boshqa burchakda, shu sabab yorug'lik chiziqlari ustundan ustunga "yuguradi".
       fragmentShader: `uniform float s1, s2, on, warm; varying vec3 w, n; varying float ex;
-        void main(){ float x = w.x + n.x * 5. + ex * .55; float y = .35 + .65 * exp(-pow((w.y - 2.6) * .24, 2.));
-          vec3 c = vec3(.006, .006, .008) + vec3(.95, .93, 1.) * .15 * exp(-pow((x - s1) * .75, 2.)) + vec3(1., .72, .25) * .2 * exp(-pow((x - s2) * .5, 2.));
+        void main(){ float x = w.x + n.x * 2.2 + ex * .55; float y = .35 + .65 * exp(-pow((w.y - 2.6) * .24, 2.));
+          vec3 c = vec3(.006, .006, .008) + vec3(.95, .93, 1.) * .15 * exp(-pow((x - s1) * .75, 2.)) + vec3(1., .56, .17) * .2 * exp(-pow((x - s2) * .5, 2.));
           c += vec3(.02, .019, .022) * (1. - abs(ex)); c += vec3(.16) * smoothstep(.93, 1., abs(ex)) * (exp(-pow((w.x - s1) * .4, 2.)) + .08);
           c += vec3(1., .5, .1) * warm * exp(-abs(w.x) * .55) * (.05 + .8 * abs(n.x));
           gl_FragColor = vec4(c * y * on, 1.); }`,
@@ -630,7 +630,7 @@ const sl = (this.slats.material as THREE.ShaderMaterial).uniforms;
       mu.sweep.value = t > Q.name ? mix(-3, 5, ((t - Q.name) * 0.3) % 1) : -9;
       const nm = t > Q.name ? Math.exp(-(t - Q.name) * 2.2) : 0;
       this.shelfMat.color.set('#facc15').multiplyScalar((0.5 + 0.35 * beat(t, Q.name) + nm * 1.6) * (0.35 + 0.65 * dim));
-      fx.flash += (t > Q.name ? Math.exp(-(t - Q.name) * 8) * 0.4 : 0) + ez(t, Q.shelf, Q.shelf + 0.3, 0.5, 0);
+      fx.flash += (t > Q.name ? Math.exp(-(t - Q.name) * 8) * 0.4 : 0) + ez(t, Q.shelf, Q.shelf + 0.18, 0.5, 0);
       fx.zoom += ez(t, Q.shelf, Q.shelf + 0.45, 0.22, 0);
       fx.ab += nm * 3;
       fx.fade *= ez(t, Q.end - 0.55, Q.end - 0.05, 1, 0, IO);

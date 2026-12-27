@@ -7,11 +7,12 @@ import { loadAssets, Stage } from './stage';
 
 /** So'zma-so'z: xiralikdan aniqlikka, harf oralig'i yig'iladi, ustidan oltin yorug'lik o'tadi. */
 const Say: React.FC<{ t: number; at: number; out: number; text: string; size: number; weight?: number; step?: number; color?: string; shine?: boolean; style?: React.CSSProperties }> = ({ t, at, out, text, size, weight = 600, step = 0.11, color = C.text, shine, style }) => {
-  if (t < at || t > out + 0.4) return null;
+  // Ko'rinmasa ham joyini egallab turadi: keyingi so'z kelganda qator sakramaydi
+  const off = t < at || t > out + 0.4;
   const o = ez(t, out, out + 0.35, 0, 1, IN);
   const s = ez(t, at + 0.2, at + 1.7, 130, -40, (x) => x);
   return (
-    <div style={{ fontFamily: FONT, fontWeight: weight, fontSize: size, lineHeight: 1.1, letterSpacing: -size * 0.035, whiteSpace: 'pre', display: 'flex', opacity: 1 - o, filter: o ? `blur(${o * 18}px)` : undefined, transform: `scale(${1 + o * 0.08})`, ...style }}>
+    <div style={{ fontFamily: FONT, fontWeight: weight, fontSize: size, lineHeight: 1.1, letterSpacing: -size * 0.035, whiteSpace: 'pre', display: 'flex', visibility: off ? 'hidden' : undefined, opacity: 1 - o, filter: o ? `blur(${o * 18}px)` : undefined, transform: `scale(${1 + o * 0.08})`, ...style }}>
       {text.split(' ').map((w, i, a) => {
         const k = ez(t, at + i * step, at + i * step + 0.7, 0, 1);
         const paint: React.CSSProperties = shine
@@ -37,7 +38,7 @@ const LINES = ['Derazamni chertar yomgʻir', 'Esimga tushar sening koʻzing', 'H
 const Drum: React.FC<{ t: number }> = ({ t }) => {
   const { w, h, tall } = useFmt();
   if (t < Q.whip - 0.1 || t > Q.shelf + 0.2) return null;
-  const size = tall ? 118 : 138;
+  const size = tall ? 106 : 138;
   const inn = ez(t, Q.whip - 0.1, Q.whip + 0.55, 0, 1);
   const out = ez(t, Q.shelf - 0.25, Q.shelf + 0.1, 0, 1, IN);
   const sing = ez(t, Q.sing - 0.18, Q.sing + 0.12, 0, 1, IO);
@@ -57,7 +58,7 @@ const Drum: React.FC<{ t: number }> = ({ t }) => {
             const rows = tall ? [words.slice(0, 2), words.slice(2)] : [words];
             let n = -1;
             return (
-              <div key={i} style={{ position: 'absolute', width: 2400, left: -1200, top: -size * 0.6, textAlign: 'center', transform: `rotateX(${-d * (tall ? 29 : step)}deg) translateZ(${rad}px)`, opacity: Math.abs(d) > 2.3 ? 0 : mix(0.2, 1, near) * inn, filter: near < 0.95 ? `blur(${(1 - near) * 5}px)` : undefined, fontFamily: FONT, fontWeight: 800, fontSize: size, letterSpacing: -size * 0.036, lineHeight: 1.08, whiteSpace: 'nowrap', color: C.text }}>
+              <div key={i} style={{ position: 'absolute', width: 2400, left: -1200, top: -size * (tall ? 1.08 : 0.6), textAlign: 'center', transform: `rotateX(${-d * (tall ? 29 : step)}deg) translateZ(${rad}px)`, opacity: Math.abs(d) > 2.3 ? 0 : mix(0.2, 1, near) * inn, filter: near < 0.95 ? `blur(${(1 - near) * 5}px)` : undefined, fontFamily: FONT, fontWeight: 800, fontSize: size, letterSpacing: -size * 0.036, lineHeight: 1.08, whiteSpace: 'nowrap', color: C.text }}>
                 {rows.map((row, ri) => (
                   <div key={ri}>
                     {row.map((wd) => {
@@ -81,9 +82,9 @@ const Drum: React.FC<{ t: number }> = ({ t }) => {
       {sing > 0 && <AbsoluteFill style={{ background: 'linear-gradient(160deg,#fde047,#facc15 45%,#f59e0b)', clipPath: `circle(${ez(t, Q.sing - 0.16, Q.sing + 0.24, 0, 120, OUT)}% at 50% 46%)` }} />}
       {sing > 0 && (
         <div style={{ position: 'absolute', left: w / 2, top: h / 2, transform: `rotate(-7deg) scale(${mix(1.25, 1, sing) + 0.03 * beat(t, Q.sing)})`, opacity: sing }}>
-          {Array.from({ length: tall ? 15 : 9 }, (_, i) => {
-            const r = i - (tall ? 7 : 4);
-            const S = tall ? 210 : 214;
+          {Array.from({ length: tall ? 17 : 9 }, (_, i) => {
+            const r = i - (tall ? 8 : 4);
+            const S = tall ? 176 : 214;
             const on = r === 0;
             const k = ez(t, Q.sing - 0.1 + Math.abs(r) * 0.045, Q.sing + 0.3 + Math.abs(r) * 0.045, 0, 1);
             const x = (r % 2 ? 1 : -1) * (t - Q.sing) * (on ? 0 : 150) + (r % 2 ? -170 : 170) * (on ? 0 : 1);
@@ -115,7 +116,7 @@ const Copy: React.FC<{ t: number }> = ({ t }) => {
   const pill = ez(t, Q.listen, Q.listen + 0.75, 0, 1);
   const pw = tall ? 540 : 440;
   const ph = tall ? 156 : 126;
-  const bottom = tall ? h * 0.165 : h * 0.075;
+  const bottom = tall ? h * 0.138 : h * 0.075;
   const hit = t > Q.tapEnd ? ez(t, Q.tapEnd, Q.tapEnd + 1.1, 0, 1) : 0;
   const shade: React.CSSProperties = { textShadow: '0 6px 50px rgba(0,0,0,.65)' };
   return (
@@ -160,8 +161,8 @@ const Copy: React.FC<{ t: number }> = ({ t }) => {
       </Box>
       {/* 4. Bitta tugma → kayfiyat */}
       <Box top={tall ? h * 0.075 : h * 0.33} left={L} align={al} style={shade}>
-        <Say t={t} at={Q.press + 0.12} out={Q.whip - 0.35} text="Musiqa kayfiyatingizga" size={tall ? 80 : 66} color="#e4e4e7" step={0.14} />
-        <Say t={t} at={Q.press + 0.45} out={Q.whip - 0.33} text="moslashadi" size={tall ? 172 : 162} weight={800} />
+        <Say t={t} at={Q.press + (tall ? 0.42 : 0.12)} out={Q.whip - 0.35} text="Musiqa kayfiyatingizga" size={tall ? 80 : 66} color="#e4e4e7" step={0.14} />
+        <Say t={t} at={Q.press + (tall ? 0.62 : 0.45)} out={Q.whip - 0.33} text="moslashadi" size={tall ? 172 : 162} weight={800} />
         <div style={{ position: 'relative', height: 150, marginTop: tall ? 26 : 30, display: 'flex' }}>
           {MOOD.map(([m, c], i) => {
             const k = ez(t, Q.mood[i], Q.mood[i] + 0.4, 0, 1);
@@ -193,8 +194,8 @@ const Copy: React.FC<{ t: number }> = ({ t }) => {
       {/* 7. Chaqiriq */}
       <Box bottom={tall ? h * 0.325 : h * 0.265} style={{ ...shade, opacity: 1 }}>
         <div style={{ display: 'flex', gap: tall ? 30 : 34 }}>
-          <Say t={t} at={Q.today + 0.15} out={99} text="Bugundan." size={tall ? 128 : 116} weight={800} />
-          <Say t={t} at={Q.today + 0.75} out={99} text="Bepul." size={tall ? 128 : 116} weight={800} color={C.gold} />
+          <Say t={t} at={Q.today + 0.15} out={99} text="Bugundan." size={tall ? 110 : 116} weight={800} />
+          <Say t={t} at={Q.today + 0.75} out={99} text="Bepul." size={tall ? 110 : 116} weight={800} color={C.gold} />
         </div>
       </Box>
       <Box bottom={tall ? h * 0.225 : h * 0.115}>

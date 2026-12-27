@@ -10,6 +10,11 @@ cd promo && npm ci --ignore-scripts
 python3 scripts/build-audio.py        # ovoz + musiqa + SFX → public/audio/mix.wav (numpy, scipy, ffmpeg kerak)
 node scripts/render.mjs 16x9          # → renders/app-promo-16x9.mp4
 node scripts/render.mjs 9x16          # → renders/app-promo-9x16.mp4 (--nomusic — musiqasiz)
+
+# Premyera videosi (38 s, 3D): storyboard/PREMIERE.md, vaqtlar storyboard/premiere.json
+python3 scripts/build-audio.py storyboard/premiere.json
+CRF=18 node scripts/render.mjs 16x9 --premiere   # → renders/app-premiere-16x9.mp4
+CRF=18 node scripts/render.mjs 9x16 --premiere   # → renders/app-premiere-9x16.mp4
 ```
 
 ## Ovoz

@@ -46,7 +46,7 @@ export class Post {
        if (zoom > .002) { c = vec3(0.); float j = h(gl_FragCoord.xy); for(int i=0;i<14;i++) c += smp(mix(v, at, zoom * (float(i) + j) / 14.)); c /= 14.; } else c = smp(v);
        c += (texture2D(b1, v).rgb * .55 + texture2D(b2, v).rgb * .8) * bloom + texture2D(r, v).rgb * rays;
        vec2 q = (v - .5) * vec2(asp, 1.) / max(1., asp); c *= mix(1., 1. - .75 * smoothstep(.12, .62, dot(q, q) * 1.6), vig);
-       c += vec3(1., .86, .45) * flash;
+       c += vec3(1.5, 1.08, .62) * flash;
        c = sh(c * fade);
        c = mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1./2.4)) - .055, step(.0031308, c));
        gl_FragColor = vec4(c + (h(gl_FragCoord.xy * .37 + 3.) - .5) / 200., 1.); }`,
