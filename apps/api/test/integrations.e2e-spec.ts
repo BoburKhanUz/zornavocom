@@ -43,6 +43,8 @@ describe('Integratsiyalar seyfi', () => {
   });
 
   after(async () => {
+    // Keyingi fayl ishga tushganda (resetDb'dan oldin) sinov kalitlarini haqiqiy sozlama deb o'qib olmasin
+    await prisma.integrationSecret.deleteMany({});
     await app.close();
   });
 
