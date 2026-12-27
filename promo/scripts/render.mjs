@@ -23,8 +23,8 @@ await renderMedia({
   audioCodec: 'aac',
   audioBitrate: '320k',
   jpegQuality: 95,
-  concurrency: Number(process.env.CONCURRENCY ?? 4),
-  timeoutInMilliseconds: 90000,
+  concurrency: Number(process.env.CONCURRENCY ?? 2),
+  timeoutInMilliseconds: 240000,
   onProgress: ({ progress }) => {
     if (progress - last > 0.1) console.log(`${fmt} ${Math.round((last = progress) * 100)}%`);
   },

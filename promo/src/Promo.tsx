@@ -34,7 +34,7 @@ const End: React.FC<{ t: number }> = ({ t }) => {
     <AbsoluteFill>
       <Glow x={cx} y={my} r={h * (tall ? 0.36 : 0.66)} c="#a16207" o={ez(t, Q.end, Q.land, 0, 0.45) + hit * 0.5} />
       <div style={{ position: 'absolute', left: -w * 0.1, top: h * (tall ? 0.14 : 0), opacity: ez(t, Q.land, Q.land + 1.4, 0, 0.3) }}>
-        <Silk id="s3" w={w * 1.2} h={h * (tall ? 0.45 : 0.8)} t={t * 0.55} amp={tall ? 120 : 130} spread={260} n={40} sw={1.6} blur={2} />
+        <Silk w={w * 1.2} h={h * (tall ? 0.45 : 0.8)} t={t * 0.55} amp={tall ? 120 : 130} spread={260} n={40} sw={1.6} blur={2} />
       </div>
       {landed &&
         [0, 1].map((i) => {

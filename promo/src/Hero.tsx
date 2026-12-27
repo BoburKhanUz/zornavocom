@@ -155,7 +155,7 @@ export const Wave: React.FC<{ t: number }> = ({ t }) => {
       <Glow x={bx} y={by} r={w * (tall ? 1.1 : 0.62)} ry={h * (tall ? 0.45 : 0.8)} c="#b45309" o={lit * (0.5 + 0.12 * beat(t, Q.press))} />
       <Glow x={bx} y={by} r={150 * u} ry={90 * u} c="rgba(250,204,21,.55)" o={lit * (1 - 0.6 * pull)} />
       <div style={{ position: 'absolute', left: -w * 0.1 - whip * w * 0.9, top: cy - h * 0.5, width: w * 1.2, height: h, transform: 'rotate(-8deg)', opacity: flow, clipPath: `inset(-60% ${50 - 50 * flow}% -60% ${50 - 50 * flow}%)` }}>
-        <Silk id="s1" w={w * 1.2} h={h} t={st} amp={amp} spread={(tall ? 300 : 330) * (1 + 0.35 * surge)} n={64} sw={3} />
+        <Silk w={w * 1.2} h={h} t={st} amp={amp} spread={(tall ? 300 : 330) * (1 + 0.35 * surge)} n={64} sw={3} />
       </div>
       {t >= Q.press &&
         [0, 1, 2, 3].map((i) => {
@@ -176,7 +176,7 @@ export const Wave: React.FC<{ t: number }> = ({ t }) => {
         </div>
       </div>
       <div style={{ position: 'absolute', left: -w * 0.1 - whip * w * 1.2, top: cy - h * 0.5 + h * (tall ? 0.17 : 0.3), width: w * 1.2, height: h, transform: 'rotate(-8deg)', opacity: 0.9 * ez(t, Q.press + 0.7, Q.press + 1.7, 0, 1), clipPath: `inset(-60% ${100 - 100 * ez(t, Q.press + 0.7, Q.press + 2, 0, 1)}% -60% 0)` }}>
-        <Silk id="s2" w={w * 1.2} h={h} t={st * 1.2 + 2.2} amp={90 * (1 + 0.5 * surge)} spread={70} n={18} sw={3.4} blur={1.2} />
+        <Silk w={w * 1.2} h={h} t={st * 1.2 + 2.2} amp={90 * (1 + 0.5 * surge)} spread={70} n={18} sw={3.4} blur={1.2} />
       </div>
       <AbsoluteFill style={{ background: 'radial-gradient(circle at 50% 50%, #fff7d6, #facc15 45%, transparent 75%)', opacity: flash * 0.55 }} />
       {[

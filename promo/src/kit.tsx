@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 
 export const C = { bg: '#09090b', gold: '#facc15', amber: '#f59e0b', text: '#fafafa', dim: '#a1a1aa' };
@@ -94,48 +94,53 @@ export const Silk: React.FC<{
   hue?: [string, string, string];
   blur?: number;
   o?: number;
-  id: string;
   sw?: number;
-}> = ({ w, h, t, amp, n = 46, spread, hue = ['#fde047', C.gold, '#ea580c'], blur = 0, o = 1, id, sw = 2 }) => (
-  <svg
-    width={w}
-    height={h}
-    style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', opacity: o, filter: blur ? `blur(${blur}px)` : undefined }}
-  >
-    <defs>
-      <linearGradient id={id}>
-        <stop offset="0" stopColor={hue[2]} stopOpacity="0" />
-        <stop offset=".2" stopColor={hue[2]} />
-        <stop offset=".5" stopColor={hue[0]} />
-        <stop offset=".8" stopColor={hue[1]} />
-        <stop offset="1" stopColor={hue[2]} stopOpacity="0" />
-      </linearGradient>
-    </defs>
-    {Array.from({ length: n }, (_, i) => {
+}> = ({ w, h, t, amp, n = 46, spread, hue = ['#fde047', C.gold, '#ea580c'], blur = 0, o = 1, sw = 2 }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  // Canvas: bir kadrda 64 ta SVG chiziqdan ancha tez chiziladi. Chekkada PAD — amplituda balandlikdan oshsa kesilmaydi.
+  const PAD = Math.round(h * 0.35);
+  useLayoutEffect(() => {
+    const c = ref.current?.getContext('2d');
+    if (!c) return;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h + PAD * 2);
+    c.translate(0, PAD);
+    const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, `${hue[2]}00`);
+    g.addColorStop(0.2, hue[2]);
+    g.addColorStop(0.5, hue[0]);
+    g.addColorStop(0.8, hue[1]);
+    g.addColorStop(1, `${hue[2]}00`);
+    c.strokeStyle = g;
+    c.lineJoin = 'round';
+    for (let i = 0; i < n; i++) {
       const k = i / (n - 1);
-      const pts = Array.from({ length: 61 }, (_, j) => {
-        const u = j / 60;
+      c.globalAlpha = 0.16 + 0.6 * Math.pow(Math.sin(Math.PI * k), 2);
+      c.lineWidth = sw * (0.6 + 0.8 * Math.abs(Math.sin(i * 1.7)));
+      c.beginPath();
+      for (let j = 0; j <= 90; j++) {
+        const u = j / 90;
         const env = 0.25 + 0.75 * Math.sin(Math.PI * u);
-        const y =
+        c.lineTo(
+          u * w,
           h / 2 +
-          Math.sin(u * 5.2 + t * 1.1 + k * 1.5) * amp * env +
-          Math.sin(u * 9.1 - t * 0.8 + k * 2.6) * amp * 0.28 * env +
-          (k - 0.5) * spread * Math.cos(u * 4.1 + t * 0.6);
-        return `${(u * w).toFixed(1)},${y.toFixed(1)}`;
-      });
-      return (
-        <polyline
-          key={i}
-          points={pts.join(' ')}
-          fill="none"
-          stroke={`url(#${id})`}
-          strokeWidth={sw * (0.6 + 0.8 * Math.abs(Math.sin(i * 1.7)))}
-          opacity={0.16 + 0.6 * Math.pow(Math.sin(Math.PI * k), 2)}
-        />
-      );
-    })}
-  </svg>
-);
+            Math.sin(u * 5.2 + t * 1.1 + k * 1.5) * amp * env +
+            Math.sin(u * 9.1 - t * 0.8 + k * 2.6) * amp * 0.28 * env +
+            (k - 0.5) * spread * Math.cos(u * 4.1 + t * 0.6),
+        );
+      }
+      c.stroke();
+    }
+  });
+  return (
+    <canvas
+      ref={ref}
+      width={Math.round(w)}
+      height={Math.round(h + PAD * 2)}
+      style={{ position: 'absolute', left: 0, top: -PAD, opacity: o, filter: blur ? `blur(${blur}px)` : undefined }}
+    />
+  );
+};
 
 /** 3D telefon: ekran — ilovaning haqiqiy surati. w — ekranda ko'rinadigan kenglik. */
 export const Phone: React.FC<{
@@ -151,18 +156,20 @@ export const Phone: React.FC<{
   const h = (w * 852) / 393;
   const b = w * 0.028;
   const R = w * 0.145;
+  // Yon qirra qatlamlari: yaqin planda (yuz to'g'ridan) ko'rinmaydi — render tezligi uchun kamaytiriladi.
+  const N = w > 1100 ? 2 : 9;
   return (
     <div style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: origin, transform: `rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)` }}>
-      {Array.from({ length: 14 }, (_, i) => (
+      {Array.from({ length: N }, (_, i) => (
         <div
           key={i}
           style={{
             position: 'absolute',
             inset: -b,
             borderRadius: R + b,
-            transform: `translateZ(${-i * w * 0.0052}px)`,
+            transform: `translateZ(${(-i * w * 0.068) / (N - 1)}px)`,
             background: i === 0 ? '#050506' : `linear-gradient(120deg,#8a8a92,#2b2b30 30%,#5d5d66 60%,#1c1c20)`,
-            boxShadow: i === 13 ? `0 ${w * 0.16}px ${w * 0.4}px rgba(0,0,0,.75), 0 0 ${w * 0.5}px ${glow}` : undefined,
+            boxShadow: i === N - 1 ? `0 ${w * 0.16}px ${w * 0.4}px rgba(0,0,0,.75), 0 0 ${w * 0.5}px ${glow}` : undefined,
           }}
         />
       ))}
