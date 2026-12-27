@@ -41,6 +41,9 @@ const createConfig = (phase: string): NextConfig => ({
   transpilePackages: ['@zornavo/shared', '@zornavo/brand'],
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    // Yaqinda ochilgan sahifaga qaytganda server qayta kutilmaydi. Sahifa tanasi faqat id/tarjima —
+    // ma'lumotlar brauzerda TanStack Query orqali alohida yangilanadi.
+    staleTimes: { dynamic: 60, static: 300 },
   },
   env: { ZORNAVO_MOCKS_COMPILED: String(mocksCompiled(phase)) },
   async headers() {

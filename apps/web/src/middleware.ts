@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { sentryDsnOrigin } from '@zornavo/shared';
 import { readServerRuntimeConfig } from '@/lib/runtime-config';
 import { hasSessionHint, isGuestOpenPath, loginPathFor } from '@/lib/guest-access';
-import { fetchGuestAccessWeb } from '@/lib/guest-access-server';
+import { guestAccessWebOpen } from '@/lib/guest-access-server';
 import { LANG_HEADER, LANG_PARAM, parseLangParam } from '@/lib/hreflang';
 import { LOCALE_COOKIE } from '@/i18n/config';
 
@@ -87,9 +87,7 @@ export function buildCsp(nonce: string, isDev: boolean): string {
  * indekslanmaydi (`X-Robots-Tag: noindex`). Mock rejimida server API'ni so'ramaydi — klientdagi GuestGate hal qiladi.
  */
 async function guestAccessClosed(): Promise<boolean> {
-  const config = readServerRuntimeConfig();
-  if (config.useMocks || !config.apiUrl) return false;
-  return !(await fetchGuestAccessWeb(config.apiUrl));
+  return !(await guestAccessWebOpen());
 }
 
 /**
