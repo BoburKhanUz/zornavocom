@@ -10,6 +10,11 @@ Asosiy mexanizm: `infra/prod/deploy.sh` (serverda), `.github/workflows/deploy.ym
    Trivy + SBOM), `Gitleaks`, `Trivy (fayl tizimi)`, `CodeQL`.
 2. Merge → `Deploy` workflow: image'lar GHCR'ga (provenance + SBOM attestatsiya), non-root/HEALTHCHECK tekshiruvi,
    Trivy CRITICAL = to'xtash.
+   **Tez yo'l:** CI branch'da tekshirgan image tarkib tegi bilan (`src-<hash>`, `infra/ci/image-src-tag.sh`) GHCR'ga
+   yuklanadi. Merge'dan keyin fayllar va build argumentlari aynan bir xil bo'lsa, deploy uni qayta yig'maydi — faqat
+   `<sha>` tegini qo'yadi va tekshiruvlarni takrorlaydi. Shuning uchun CI yashil bo'lgach merge qilish eng tez yo'l.
+   Hammasini keshsiz qayta yig'ish (masalan Trivy bazaviy image'da CRITICAL topsa): Actions → Deploy → Run workflow →
+   `rebuild`. Tayyor image ham branch'ga push huquqi bor odam/bot kodidan chiqadi: bu huquqni faqat ishonchlilarga bering.
 3. Staging (agar `vars.STAGING_ENABLED == 'true'`) avtomatik; production — Environment "Required reviewers" tasdig'i.
 4. Serverda `deploy.sh production deploy <sha>`: sirlarni render → `pull` (api-migrate ham) → `postgres`, `pgbouncer`
    → **migratsiya** (`zornavo-api-migrate`, `zornavo_migrator`, PgBouncer session pool) → `up -d` → healthcheck'lar
