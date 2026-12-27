@@ -104,6 +104,7 @@ describe('OTP shablonlari', () => {
     expect(isGsm7(SMS_BRAND)).toBe(true);
     expect(isGsm7('Zo\u02BBrNavo')).toBe(false);
     for (const locale of locales) expect(otpSmsText('482913', locale)).toContain(SMS_BRAND);
+    expect(otpSmsText('072207', 'uz-Latn')).toBe("Zo'rNavo: Sizning tasdiqlash kodingiz 072207");
     // Bildirishnoma shablonlaridagi "ZoʻrNavo" SMS'ga ketishda ASCII ga normallashadi (sms_text_policy standarti)
     const notify = prepareSmsText(
       "Yangi reliz: «Qo‘shiq» ZoʻrNavo'da chiqdi",

@@ -92,7 +92,7 @@ function setup(settingsOverrides = {}) {
   const sms = {
     send,
     sendOtp: jest.fn(async (phone: string, code: string) => {
-      const text = `Zo'rNavo tasdiqlash kodi: ${code}`;
+      const text = `Zo'rNavo: Sizning tasdiqlash kodingiz ${code}`;
       return send(phone, text, { logText: text.replace(code, '******') });
     }),
   };
@@ -128,7 +128,7 @@ describe('OtpService', () => {
     expect(r).toEqual({ retryAfterSec: 60, expiresInSec: 300 });
     const code = codeOf(sent[0].text);
     expect(code).toMatch(/^\d{6}$/);
-    expect(sent[0].text).toContain("Zo'rNavo tasdiqlash kodi");
+    expect(sent[0].text).toContain("Zo'rNavo: Sizning tasdiqlash kodingiz");
     expect(sent[0].logText).not.toContain(code);
     expect(prisma.rows[0].codeHash).not.toContain(code);
     expect(prisma.rows[0].codeHash).toHaveLength(64);

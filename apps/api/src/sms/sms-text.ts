@@ -109,20 +109,20 @@ const OTP_TEMPLATES: Record<
   { latin: (code: string) => string; native: (code: string) => string }
 > = {
   'uz-Latn': {
-    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}`,
-    native: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}`,
+    latin: (c) => `${SMS_BRAND}: Sizning tasdiqlash kodingiz ${c}`,
+    native: (c) => `${SMS_BRAND}: Sizning tasdiqlash kodingiz ${c}`,
   },
   'uz-Cyrl': {
-    latin: (c) => `${SMS_BRAND} tasdiqlash kodi: ${c}`,
-    native: (c) => `${SMS_BRAND} тасдиқлаш коди: ${c}`,
+    latin: (c) => `${SMS_BRAND}: Sizning tasdiqlash kodingiz ${c}`,
+    native: (c) => `${SMS_BRAND}: Сизнинг тасдиқлаш кодингиз ${c}`,
   },
   ru: {
-    latin: (c) => `Kod ${SMS_BRAND}: ${c}`,
-    native: (c) => `Код ${SMS_BRAND}: ${c}`,
+    latin: (c) => `${SMS_BRAND}: Vash kod podtverzhdeniya ${c}`,
+    native: (c) => `${SMS_BRAND}: Ваш код подтверждения ${c}`,
   },
   en: {
-    latin: (c) => `${SMS_BRAND} verification code: ${c}`,
-    native: (c) => `${SMS_BRAND} verification code: ${c}`,
+    latin: (c) => `${SMS_BRAND}: Your verification code is ${c}`,
+    native: (c) => `${SMS_BRAND}: Your verification code is ${c}`,
   },
 };
 

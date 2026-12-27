@@ -485,7 +485,7 @@ describe('SmsService + OnlineGroup (failover qoidalari)', () => {
       purpose: 'login',
       locale: 'uz-Cyrl',
     });
-    expect(JSON.parse(requests[0].body).text).toBe("Zo'rNavo tasdiqlash kodi: 482913");
+    expect(JSON.parse(requests[0].body).text).toBe("Zo'rNavo: Sizning tasdiqlash kodingiz 482913");
     expect(String(logs[0].messagePreview)).not.toContain('482913');
   });
 
