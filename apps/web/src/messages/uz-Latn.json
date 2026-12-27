@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "ZoʻrNavo — zoʻr navolar shu yerda",
+    "title": "ZoʻrNavo — siz sevgan musiqiy javon",
     "description": "Oʻzbek musiqasini tinglang: yangi relizlar, chartlar, artistlar va qoʻshiq matnlari."
   },
   "common": {
@@ -416,7 +416,7 @@
   "auth": {
     "title": "ZoʻrNavoga xush kelibsiz",
     "subtitle": "Musiqa tinglash uchun hisobingizga kiring yoki roʻyxatdan oʻting",
-    "slogan": "Zoʻr navolar shu yerda.",
+    "slogan": "Siz sevgan musiqiy javon!",
     "modalTitle": "Tinglash uchun kiring",
     "modalSubtitle": "Roʻyxatdan oʻtish bepul va bir daqiqa ham olmaydi",
     "phoneTab": "Telefon",

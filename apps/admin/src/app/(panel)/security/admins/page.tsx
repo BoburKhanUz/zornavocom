@@ -131,7 +131,7 @@ export default function AdminsPage() {
           )
         }
       />
-      {boot.data?.active && (
+      {boot.data?.actions.includes('admins.create') && (
         <Callout tone="warning" title={t('xBootstrap.title')} className="mb-4">
           {t('xBootstrap.body')}{' '}
           <Link href="/security/approvals" className="font-medium underline">

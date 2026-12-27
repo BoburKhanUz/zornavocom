@@ -1,0 +1,218 @@
+{
+ "voice": "assets/voice/premyera-davronbek.wav",
+ "fps": 30,
+ "duration": 38.0,
+ "music": {
+  "file": "public/audio/music.mp3",
+  "bpm": 121.98,
+  "drop": 62.965
+ },
+ "cues": {
+  "hello": 1.0,
+  "moment": 3.7,
+  "present": 6.6,
+  "taqdim": 8.95,
+  "boom": 11.0,
+  "dive": 12.6,
+  "genre": [
+   13.459,
+   13.951,
+   14.32,
+   14.689
+  ],
+  "gather": 15.919,
+  "tap": 18.478,
+  "press": 19.854,
+  "mood": [
+   20.838,
+   21.821,
+   22.805
+  ],
+  "whip": 23.297,
+  "line": 23.4,
+  "sing": 25.2,
+  "shelf": 26.494,
+  "name": 27.232,
+  "tag": 28.45,
+  "today": 32.0,
+  "listen": 34.0,
+  "tapEnd": 35.594,
+  "end": 38
+ },
+ "lines": [
+  {
+   "at": 1.0,
+   "src": [
+    0.2,
+    1.93
+   ],
+   "text": "Qadrli musiqa ixlosmandlari!"
+  },
+  {
+   "at": 3.7,
+   "src": [
+    2.12,
+    3.97
+   ],
+   "text": "Siz uzoq kutgan lahza keldi!"
+  },
+  {
+   "at": 6.6,
+   "src": [
+    4.14,
+    7.47
+   ],
+   "text": "Biz sizga yangi musiqa ilovasini taqdim etamiz!"
+  },
+  {
+   "at": 11.0,
+   "src": [
+    23,
+    23.816
+   ],
+   "text": "ZoʻrNavo!"
+  },
+  {
+   "at": 13.5,
+   "src": [
+    7.85,
+    9.73
+   ],
+   "text": "Milliy popdan maqomgacha,"
+  },
+  {
+   "at": 15.7,
+   "src": [
+    10.0,
+    11.93
+   ],
+   "text": "sevimli ohanglaringiz bir joyda!"
+  },
+  {
+   "at": 18.6,
+   "src": [
+    12.3,
+    13.53
+   ],
+   "text": "Bitta tugma,"
+  },
+  {
+   "at": 19.95,
+   "src": [
+    13.62,
+    16.07
+   ],
+   "text": "va musiqa kayfiyatingizga moslashadi!"
+  },
+  {
+   "at": 23.4,
+   "src": [
+    16.2,
+    17.83
+   ],
+   "text": "Soʻzlari koʻz oldingizda,"
+  },
+  {
+   "at": 25.2,
+   "src": [
+    17.92,
+    18.72
+   ],
+   "text": "joʻr boʻling!"
+  },
+  {
+   "at": 27.23,
+   "src": [
+    23,
+    23.816
+   ],
+   "text": "ZoʻrNavo!"
+  },
+  {
+   "at": 28.45,
+   "src": [
+    24.816,
+    26.913
+   ],
+   "text": "Siz sevgan musiqiy javon!"
+  },
+  {
+   "at": 32.3,
+   "src": [
+    19.0,
+    20.28
+   ],
+   "text": "Bugundan siz bilan!"
+  },
+  {
+   "at": 34.0,
+   "src": [
+    20.5,
+    22.1
+   ],
+   "text": "Marhamat, tinglang!"
+  }
+ ],
+ "sfx": [
+  {
+   "s": "boom",
+   "at": 0.3,
+   "g": -12
+  },
+  {
+   "s": "boom",
+   "at": 3.3,
+   "g": -12
+  },
+  {
+   "s": "riser",
+   "at": 7.4,
+   "d": 3.55,
+   "g": -14
+  },
+  {
+   "s": "boom",
+   "at": 11.0,
+   "g": -4
+  },
+  {
+   "s": "shimmer",
+   "at": 11.05,
+   "g": -17
+  },
+  {
+   "s": "whoosh",
+   "at": 12.8,
+   "d": 0.8,
+   "g": -15
+  },
+  {
+   "s": "whoosh",
+   "at": 17.8,
+   "d": 0.8,
+   "g": -15
+  },
+  {
+   "s": "whoosh",
+   "at": 22.6,
+   "d": 0.8,
+   "g": -15
+  },
+  {
+   "s": "boom",
+   "at": 27.23,
+   "g": -6
+  },
+  {
+   "s": "shimmer",
+   "at": 27.3,
+   "g": -18
+  },
+  {
+   "s": "boom",
+   "at": 35.6,
+   "g": -7
+  }
+ ],
+ "out": "premiere/mix"
+}

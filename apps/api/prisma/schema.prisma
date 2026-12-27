@@ -1407,7 +1407,7 @@ model ApprovalRequest {
   executedAt     DateTime?      @map("executed_at") @db.Timestamptz(3)
   executionError String?        @map("execution_error") @db.Text
   expiresAt      DateTime?      @map("expires_at") @db.Timestamptz(3)
-  /// Yagona super admin bootstrap'i (I-2): so'rovchi o'zi tasdiqlagan (faqat admins.create / roles.grant, step-up).
+  /// Yagona super admin bootstrap'i (I-2): so'rovchi o'zi tasdiqlagan (faqat admins.create / roles.grant / settings.update, step-up).
   bootstrap      Boolean        @default(false)
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)

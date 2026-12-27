@@ -267,7 +267,8 @@ export function AppShell({
       <div
         className={cn(
           'flex min-h-dvh flex-col transition-[padding] duration-200',
-          collapsed ? 'lg:pl-[72px]' : 'lg:pl-64',
+          // `--sidebar-w` — `position: fixed` panellar (masalan, sozlamalardagi saqlash paneli) menyu ostida qolmasin.
+          collapsed ? 'lg:pl-[72px] lg:[--sidebar-w:72px]' : 'lg:pl-64 lg:[--sidebar-w:16rem]',
         )}
       >
         {banner}

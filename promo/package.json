@@ -13,10 +13,12 @@
     "@remotion/renderer": "4.0.551",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "remotion": "4.0.551"
+    "remotion": "4.0.551",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@types/react": "19.2.17",
+    "@types/three": "0.180.0",
     "typescript": "6.0.3"
   }
 }

@@ -1,6 +1,6 @@
 /**
  * I-2 (ACCEPTANCE-REPORT): yagona super admin ikkinchi adminni UI orqali qo'sha oladi (bootstrap) — faqat boshqa
- * tasdiqlovchi bo'lmaganda, faqat `admins.create` / `roles.grant`, step-up bilan, audit `approval.bootstrap`.
+ * tasdiqlovchi bo'lmaganda, faqat `admins.create` / `roles.grant` / `settings.update`, step-up bilan, audit `approval.bootstrap`.
  * Ikkinchi tasdiqlovchi paydo bo'lishi bilan oddiy to'rt ko'z qaytadi. I-6: tasdiq xulosasida xom UUID emas, ism.
  */
 import { after, before, describe, it } from 'node:test';
@@ -72,7 +72,7 @@ describe("I-2: yagona super admin bootstrap'i", () => {
   it("yagona super admin: holat faol, o'z admins.create so'rovini step-up bilan tasdiqlaydi (bootstrap, audit)", async () => {
     expect(await status(sa)).toMatchObject({
       active: true,
-      actions: expect.arrayContaining(['admins.create', 'roles.grant']),
+      actions: expect.arrayContaining(['admins.create', 'roles.grant', 'settings.update']),
     });
     expect(
       (
@@ -151,13 +151,55 @@ describe("I-2: yagona super admin bootstrap'i", () => {
     await prisma.approvalRequest.update({ where: { id }, data: { status: 'expired' } });
   });
 
+  it("yagona super admin sezgir sozlamani o'zi step-up bilan tasdiqlaydi: tasdiqgacha o'zgarmaydi, keyin qo'llanadi (audit)", async () => {
+    const put = async (value: number) => {
+      await h.stepUp(sa);
+      return http({
+        method: 'PUT',
+        url: '/admin/settings/free_skip_limit_per_hour',
+        headers: bearer(sa.at),
+        payload: { value },
+      });
+    };
+    const current = async () =>
+      (await http({ method: 'GET', url: '/admin/settings', headers: bearer(sa.at) })).json()
+        .free_skip_limit_per_hour;
+    const was = await current();
+    const req = await put(was + 5);
+    expect(req.statusCode).toBe(202);
+    const id = req.json().approvalRequest.id;
+    expect(await current()).toBe(was);
+
+    await h.expireStepUp(sa);
+    const noStep = await http({
+      method: 'POST',
+      url: `/admin/approval-requests/${id}/approve`,
+      headers: bearer(sa.at),
+      payload: {},
+    });
+    expect(noStep.json().code).toBe('STEP_UP_REQUIRED');
+    const ok = await post(sa, `/admin/approval-requests/${id}/approve`, {});
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ status: 'executed', bootstrap: true });
+    expect(await current()).toBe(was + 5);
+    const log = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'approval.bootstrap', entityId: 'free_skip_limit_per_hour' },
+    });
+    expect(log.actorUserId).toBe(sa.userId);
+  });
+
   it("ikkinchi tasdiqlovchi 2FA'ni yoqqach bootstrap tugaydi va oddiy to'rt ko'z qaytadi", async () => {
     // Yangi admin hali 2FA yoqmagan — tasdiqlay olmaydi, shuning uchun bootstrap hamon faol.
     expect((await status(sa)).active).toBe(true);
     await prisma.user.update({ where: { id: target.userId }, data: { mfaEnabled: true } });
     const s = await status(sa);
-    expect(s).toMatchObject({ active: false, actions: [] });
-    expect(s.eligibleApprovers).toEqual({ 'admins.create': 2, 'roles.grant': 2 });
+    // Ikkinchi adminda `settings.manage` yo'q — sozlamalar uchun yagona tasdiqlovchi hamon super admin.
+    expect(s).toMatchObject({ active: true, actions: ['settings.update'] });
+    expect(s.eligibleApprovers).toEqual({
+      'admins.create': 2,
+      'roles.grant': 2,
+      'settings.update': 1,
+    });
     const req = await post(sa, `/admin/users/${third.userId}/roles`, {
       roles: ['staff'],
       adminRoleIds: [roleId],
@@ -170,5 +212,27 @@ describe("I-2: yagona super admin bootstrap'i", () => {
     );
     const row = await prisma.approvalRequest.findUniqueOrThrow({ where: { id } });
     expect(row).toMatchObject({ status: 'pending', bootstrap: false });
+
+    // Sozlamani tasdiqlay oladigan ikkinchi xodim paydo bo'ldi — sozlamalarda ham to'rt ko'z qaytadi.
+    const perm = await prisma.permission.upsert({
+      where: { code: 'settings.manage' },
+      create: { code: 'settings.manage', group: 'settings' },
+      update: {},
+    });
+    await prisma.rolePermission.create({
+      data: { adminRoleId: roleId, permissionId: perm.id },
+    });
+    expect(await status(sa)).toMatchObject({ active: false, actions: [] });
+    await h.stepUp(sa);
+    const put = await http({
+      method: 'PUT',
+      url: '/admin/settings/free_skip_limit_per_hour',
+      headers: bearer(sa.at),
+      payload: { value: 9 },
+    });
+    const sid = put.json().approvalRequest.id;
+    expect((await post(sa, `/admin/approval-requests/${sid}/approve`, {})).json().code).toBe(
+      'FOUR_EYES_SELF',
+    );
   });
 });

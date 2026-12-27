@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
@@ -9,10 +10,10 @@ import {
   ANNOUNCEMENT_TEXT_REQUIRED,
   LOCALES,
   platformSettingsSchema,
+  SMS_PROVIDERS,
   type PlatformSettings,
 } from '@zornavo/shared';
 import {
-  Badge,
   Button,
   Callout,
   Card,
@@ -46,6 +47,7 @@ import {
   type SettingsTab,
 } from '@/lib/settings-fields';
 import { errorText } from '@/lib/api-ext/error-text';
+import { payoutRequestsApi } from '@/lib/api-ext/payout-requests';
 import { OqimSettingsPanel } from '@/components/oqim/oqim-settings';
 import { GuestAccessCard } from '@/components/settings/guest-access-card';
 import { useSession } from '@/components/session';
@@ -64,6 +66,12 @@ export default function SettingsPage() {
   const stepUp = useStepUp();
   const { can } = useSession();
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api.settings() });
+  // Yagona super admin sozlama so'rovini o'zi tasdiqlaydi (2FA kodi bilan) — matn va havola shunga mos.
+  const boot = useQuery({
+    queryKey: ['approval-bootstrap'],
+    queryFn: () => payoutRequestsApi().bootstrap(),
+  });
+  const selfApprove = !!boot.data?.actions.includes('settings.update');
   // Zod 4 + resolvers v5: forma qiymati — sxemaning kirish turi (default'li maydonlar ixtiyoriy), submit — chiqish turi.
   const form = useForm<z.input<typeof platformSettingsSchema>, unknown, PlatformSettings>({
     resolver: zodResolver(platformSettingsSchema),
@@ -108,7 +116,9 @@ export default function SettingsPage() {
         const applied = r.applied.length
           ? `${t('settings.appliedNow', { settings: count('settings.settingCount', r.applied.length) })} `
           : '';
-        toast.success(t('settings.sentForApproval'), { description: applied + body });
+        toast.success(t('settings.sentForApproval'), {
+          description: applied + (selfApprove ? t('settings.selfApproveNext') : body),
+        });
       } else toast.success(t('settings.saved'));
     },
     (errs) => {
@@ -142,7 +152,16 @@ export default function SettingsPage() {
         }
       />
       <Callout tone="info" icon={<ShieldCheck />} className="mb-5">
-        {t('settings.fourEyes')}
+        {selfApprove ? (
+          <>
+            {t('settings.selfApprove')}{' '}
+            <Link href="/security/approvals" className="font-medium underline">
+              {t('nav.approvals')}
+            </Link>
+          </>
+        ) : (
+          t('settings.fourEyes')
+        )}
       </Callout>
       <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)}>
         <TabsList className="max-w-full overflow-x-auto">
@@ -256,26 +275,53 @@ export default function SettingsPage() {
                 control={form.control}
                 name="smsProvidersOrder"
                 render={({ field }) => (
-                  <SortableList
-                    items={field.value}
-                    getId={(p) => p}
-                    onReorder={field.onChange}
-                    handleLabel={t('home.drag')}
-                    render={(p, i) => (
-                      <div className="flex flex-1 items-center gap-3">
-                        <span className="flex size-7 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-fg">
-                          {i + 1}
-                        </span>
+                  <div className="flex flex-col gap-2">
+                    <SortableList
+                      items={field.value}
+                      getId={(p) => p}
+                      onReorder={field.onChange}
+                      handleLabel={t('home.drag')}
+                      render={(p, i) => (
+                        <div className="flex flex-1 items-center gap-3">
+                          <span className="flex size-7 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-fg">
+                            {i + 1}
+                          </span>
+                          <MessageSquareText className="size-4 text-fg-subtle" />
+                          <span className="font-medium text-fg">{SMS_LABELS[p]}</span>
+                          <Switch
+                            className="ml-auto"
+                            checked
+                            disabled={field.value.length === 1}
+                            onCheckedChange={() =>
+                              field.onChange(field.value.filter((x) => x !== p))
+                            }
+                            aria-label={SMS_LABELS[p]}
+                          />
+                        </div>
+                      )}
+                    />
+                    {SMS_PROVIDERS.filter((p) => !field.value.includes(p)).map((p) => (
+                      <div
+                        key={p}
+                        className="flex min-h-11 items-center gap-3 rounded-lg border border-dashed border-line px-3 py-2"
+                      >
                         <MessageSquareText className="size-4 text-fg-subtle" />
-                        <span className="font-medium text-fg">{SMS_LABELS[p]}</span>
-                        {i === 0 && (
-                          <Badge tone="accent" className="ml-auto">
-                            1
-                          </Badge>
-                        )}
+                        <span className="text-fg-muted">{SMS_LABELS[p]}</span>
+                        <Switch
+                          className="ml-auto"
+                          checked={false}
+                          onCheckedChange={() => field.onChange([...field.value, p])}
+                          aria-label={SMS_LABELS[p]}
+                        />
                       </div>
-                    )}
-                  />
+                    ))}
+                    <p className="text-xs text-fg-subtle">
+                      {t('settings.smsKeysHint')}{' '}
+                      <Link href="/integrations" className="font-medium text-accent underline">
+                        {t('nav.integrations')}
+                      </Link>
+                    </p>
+                  </div>
                 )}
               />
             </CardBody>

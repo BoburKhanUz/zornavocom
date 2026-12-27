@@ -184,19 +184,19 @@ export const payoutRequestsEn: DeepStrings<typeof payoutRequestsUz> = {
 /** I-2: yagona super admin bootstrap (approvals va adminlar sahifalari). */
 export const bootstrapUz = {
   title: 'Yagona admin rejimi (bootstrap)',
-  body: 'Tizimda siz yagona faol super adminsiz va admin qoʻshish soʻrovlarini tasdiqlay oladigan boshqa xodim yoʻq. Ikkinchi adminni qoʻshish uchun oʻz soʻrovingizni qayta tasdiqlash (step-up) bilan tasdiqlashingiz mumkin — bu audit jurnalida «bootstrap» sifatida yoziladi. Ikkinchi admin 2FAʼni yoqqach, oddiy toʻrt koʻz qoidasi qaytadi.',
-  approveOwn: 'Oʻzim tasdiqlayman (bootstrap)',
+  body: 'Tizimda siz yagona faol super adminsiz va soʻrovlaringizni tasdiqlay oladigan boshqa xodim yoʻq. Admin qoʻshish va sozlamalarni oʻzgartirish soʻrovini oʻzingiz qayta tasdiqlash (step-up) bilan tasdiqlashingiz mumkin — bu audit jurnalida «bootstrap» sifatida yoziladi. Ikkinchi admin 2FAʼni yoqqach, oddiy toʻrt koʻz qoidasi qaytadi.',
+  approveOwn: 'Oʻzim tasdiqlayman',
   badge: 'Bootstrap',
 };
 export const bootstrapRu: DeepStrings<typeof bootstrapUz> = {
   title: 'Режим единственного админа (bootstrap)',
-  body: 'Вы единственный активный супер-админ, и других сотрудников, которые могут подтверждать добавление админов, нет. Чтобы добавить второго админа, вы можете подтвердить свой запрос с повторной проверкой (step-up) — это запишется в журнал аудита как «bootstrap». Когда второй админ включит 2FA, вернётся обычное правило четырёх глаз.',
-  approveOwn: 'Подтвердить самому (bootstrap)',
+  body: 'Вы единственный активный супер-админ, и других сотрудников, которые могут подтвердить ваши запросы, нет. Запросы на добавление админа и изменение настроек вы можете подтвердить сами с повторной проверкой (step-up) — это запишется в журнал аудита как «bootstrap». Когда второй админ включит 2FA, вернётся обычное правило четырёх глаз.',
+  approveOwn: 'Подтвердить самому',
   badge: 'Bootstrap',
 };
 export const bootstrapEn: DeepStrings<typeof bootstrapUz> = {
   title: 'Single-admin mode (bootstrap)',
-  body: 'You are the only active super admin and no other staff member can approve adding admins. To add a second admin you can approve your own request with step-up verification — it is recorded in the audit log as “bootstrap”. Once the second admin turns on 2FA, the normal four-eyes rule applies again.',
-  approveOwn: 'Approve myself (bootstrap)',
+  body: 'You are the only active super admin and no other staff member can approve your requests. You can approve your own requests to add an admin or change settings with step-up verification — it is recorded in the audit log as “bootstrap”. Once the second admin turns on 2FA, the normal four-eyes rule applies again.',
+  approveOwn: 'Approve myself',
   badge: 'Bootstrap',
 };

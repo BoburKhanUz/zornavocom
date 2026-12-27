@@ -114,11 +114,13 @@ Avval staging'da sinang — migrate image'da `ts-node` va `prisma/seed.ts` borli
   1. Ikkinchi odam zornavo.com'da telefon raqami bilan ro'yxatdan o'tadi.
   2. Birinchi admin: admin → Xavfsizlik → **Adminlar** → "Admin qo'shish" → telefon/email + `super_admin` roli.
      So'rov to'rt ko'z (`admins.create`) sifatida yaratiladi; sahifada sariq **"Yagona admin rejimi (bootstrap)"** banneri ko'rinadi.
-  3. Xavfsizlik → **To'rt ko'z tasdiqlari** → o'z so'rovingiz qatorida **"O'zim tasdiqlayman (bootstrap)"** → step-up (TOTP)
+  3. Xavfsizlik → **To'rt ko'z tasdiqlari** → o'z so'rovingiz qatorida **"O'zim tasdiqlayman"** → step-up (TOTP)
      → tasdiq. Javobda bir martalik **enrolment token** chiqadi — uni ikkinchi adminga shaxsan topshiring (24 soat).
      Bu faqat tizimda `admins.create`/`roles.grant` ni tasdiqlay oladigan boshqa faol (2FA yoqilgan) xodim bo'lmaganda va
      siz yagona faol super admin bo'lsangiz ishlaydi; audit jurnalida `approval.bootstrap` va `approval.execute
      {bootstrap: true}` yoziladi, so'rov `approval_requests.bootstrap = true` bilan belgilanadi (DB CHECK boshqa amallarga ruxsat bermaydi).
+     Xuddi shu tartib sezgir sozlamalarga (`settings.update`) ham amal qiladi: Sozlamalar → Saqlash → To'rt ko'z tasdiqlari
+     → "O'zim tasdiqlayman". To'lov kalitlari (`integrations.update`) uchun ikkinchi admin baribir kerak.
   4. Ikkinchi admin token bilan TOTP sozlaydi. Shu zahoti bootstrap avtomatik tugaydi (`GET /admin/approval-requests/bootstrap`
      → `active: false`) va barcha four-eyes amallari (to'lov kalitlari, `sms_daily_budget`, keyingi adminlar ...) oddiy
      ikki admin qoidasi bilan ishlaydi.

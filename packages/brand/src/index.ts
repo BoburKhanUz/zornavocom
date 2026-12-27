@@ -53,6 +53,6 @@ export const layout = {
 export const brand = {
   name: 'ZoʻrNavo',
   domain: 'zornavo.com',
-  tagline: "Zo'r navolar shu yerda",
+  tagline: "Siz sevgan musiqiy javon",
 } as const;
 export * from './oqim-sky';

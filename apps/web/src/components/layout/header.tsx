@@ -9,6 +9,7 @@ import { NotificationBell } from '@/components/notifications/notification-bell';
 import { buttonClass } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { brand } from '@zornavo/brand';
+import { usernamePath } from '@zornavo/shared';
 import { LogoMark, Wordmark } from '@/components/ui/logo';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/stores/auth';
@@ -89,7 +90,8 @@ function AccountMenu() {
           <div className="my-1 h-px bg-white/8" />
           <Link
             role="menuitem"
-            href="/library"
+            href={user.username ? usernamePath(user.username) : `/user/${user.id}`}
+            data-testid="menu-profile"
             onClick={() => setOpen(false)}
             className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm hover:bg-white/8"
           >

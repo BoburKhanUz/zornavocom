@@ -46,7 +46,7 @@ export interface ApprovalHandler {
   /**
    * I-2: yagona super admin bootstrap'i. true — tizimda shu amalni tasdiqlay oladigan boshqa faol xodim bo'lmasa,
    * so'rovchi super admin o'z so'rovini step-up bilan tasdiqlay oladi (`bootstrap = true`, audit `approval.bootstrap`).
-   * DB CHECK faqat `admins.create` / `roles.grant` ga ruxsat beradi.
+   * DB CHECK faqat `admins.create` / `roles.grant` / `settings.update` ga ruxsat beradi.
    */
   bootstrapSelfApproval?: boolean;
   /**
@@ -110,6 +110,8 @@ export class ApprovalService {
       approvePermission: 'settings.manage',
       payload: { parse: (v: unknown) => v } as unknown as ZodTypeAny,
       summary: (r) => `Sozlama: ${r.entityId}`,
+      // Yagona super admin sozlamani o'zi (step-up, audit) tasdiqlaydi; sozlamani tasdiqlay oladigan ikkinchi xodim bo'lsa — yo'q.
+      bootstrapSelfApproval: true,
       execute: async (row, approverId) => {
         const key = row.entityId ?? '';
         if (!isSettingKey(key)) throw new Error(`Noma'lum sozlama: ${key}`);

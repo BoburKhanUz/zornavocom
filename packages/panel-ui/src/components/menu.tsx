@@ -55,7 +55,10 @@ export function TabsList({
 }: ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn('-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1', className)}
+      className={cn(
+        '-mx-1 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line px-1 pb-px',
+        className,
+      )}
       {...props}
     />
   );

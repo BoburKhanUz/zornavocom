@@ -298,13 +298,13 @@ function mockApi(): PayoutRequestsApi {
         typeof document !== 'undefined' && document.cookie.includes('zn_mock_bootstrap=1')
           ? {
               active: true,
-              actions: ['admins.create', 'roles.grant'],
-              eligibleApprovers: { 'admins.create': 1, 'roles.grant': 1 },
+              actions: ['admins.create', 'roles.grant', 'settings.update'],
+              eligibleApprovers: { 'admins.create': 1, 'roles.grant': 1, 'settings.update': 1 },
             }
           : {
               active: false,
               actions: [],
-              eligibleApprovers: { 'admins.create': 2, 'roles.grant': 2 },
+              eligibleApprovers: { 'admins.create': 2, 'roles.grant': 2, 'settings.update': 2 },
             },
       ),
   };

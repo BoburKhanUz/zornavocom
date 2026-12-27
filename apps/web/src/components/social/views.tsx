@@ -387,7 +387,13 @@ export function UserProfileView({ id }: { id: string }) {
         }
       />
       <ActionBar>
-        {!p.isSelf && <FollowUserButton profile={p} />}
+        {p.isSelf ? (
+          <Link href="/settings" className={buttonClass({ variant: 'secondary' })}>
+            {t('account.profile.edit')}
+          </Link>
+        ) : (
+          <FollowUserButton profile={p} />
+        )}
         <ShareButton target={{ type: 'user', id: p.id, title: p.displayName }} />
         {!p.isSelf && <ReportButton targetType="user" targetId={p.id} className="ml-auto" />}
       </ActionBar>
