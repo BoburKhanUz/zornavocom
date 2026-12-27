@@ -1,0 +1,176 @@
+# Haqiqiy serverga ulanadigan APK (demo emas). "Android APK" ishi demo ma'lumotli sinov faylini yig'adi — uni odamlarga bermang.
+# Yig'ish: apps/mobile/server-apk.json dagi "build" raqamini oshirib push qiling (manzillar ham o'sha yerda) yoki qo'lda ishga tushiring.
+#
+# Imzo: GitHub Secrets'da ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD bo'lsa —
+# `com.zornavo.app` production fayli. Bo'lmasa — ochiq debug kalitli "preview" fayli (faqat o'z telefoningizda sinash uchun).
+# Ommaviy ID'lar (maxfiy emas) — repo Variables: MOBILE_TURNSTILE_SITE_KEY, MOBILE_GOOGLE_ANDROID_CLIENT_ID,
+# MOBILE_GOOGLE_WEB_CLIENT_ID, MOBILE_TELEGRAM_BOT_NAME, MOBILE_TELEGRAM_BOT_ID, MOBILE_SENTRY_DSN.
+name: Android APK (server)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**', main]
+    paths:
+      - apps/mobile/server-apk.json
+      - .github/workflows/android-server-apk.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-server-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      ANDROID_DISTRIBUTION: apk
+      EXPO_PUBLIC_USE_MOCKS: 'false'
+      EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.MOBILE_TURNSTILE_SITE_KEY }}
+      EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.MOBILE_GOOGLE_ANDROID_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.MOBILE_GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_TELEGRAM_BOT_NAME: ${{ vars.MOBILE_TELEGRAM_BOT_NAME }}
+      EXPO_PUBLIC_TELEGRAM_BOT_ID: ${{ vars.MOBILE_TELEGRAM_BOT_ID }}
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.MOBILE_SENTRY_DSN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Manzillar va muhit
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          for k in apiUrl webUrl; do
+            v=$(jq -er ".$k" apps/mobile/server-apk.json)
+            [[ "$v" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::server-apk.json: $k https:// manzil bo'lishi kerak"; exit 1; }
+          done
+          {
+            echo "EXPO_PUBLIC_API_URL=$(jq -r .apiUrl apps/mobile/server-apk.json)"
+            echo "EXPO_PUBLIC_WEB_URL=$(jq -r .webUrl apps/mobile/server-apk.json)"
+            if [ "$HAS_KEYSTORE" = true ]; then
+              echo "APP_ENV=production"; echo "PKG=com.zornavo.app"
+            else
+              echo "APP_ENV=preview"; echo "PKG=com.zornavo.app.preview"
+            fi
+          } >> "$GITHUB_ENV"
+          [ "$HAS_KEYSTORE" = true ] || echo "::warning::Imzo kaliti yo'q — faqat sinash uchun preview fayli yig'iladi, odamlarga tarqatmang"
+          [ -n "$EXPO_PUBLIC_TURNSTILE_SITE_KEY" ] || echo "::warning::MOBILE_TURNSTILE_SITE_KEY yo'q — serverda captcha yoqilsa SMS bilan kirish ishlamaydi"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: JDK 17 va Android SDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Gradle keshi
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**/build.gradle') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Umumiy paketlar
+        run: pnpm --filter @zornavo/shared build && pnpm --filter @zornavo/brand build
+
+      - name: expo prebuild (android)
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Gradle assembleRelease
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
+        run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Pandroid.injected.version.code=${{ github.run_number }}
+
+      # Kalit faqat shu qadamda ochiladi: npm va Gradle kodi uni ko'rmaydi.
+      - name: Imzolash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          src=$(find apps/mobile/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)
+          mkdir -p out && dst="out/zornavo-${APP_ENV}-server-${GITHUB_SHA::7}.apk"
+          cp "$src" "$dst"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            ks="$RUNNER_TEMP/upload.keystore"; trap 'rm -f "$ks"' EXIT
+            (umask 077; base64 -d <<< "$KEYSTORE_BASE64" > "$ks")
+            [ -n "$KEY_PASS" ] || export KEY_PASS="$KS_PASS"
+            "$BT/apksigner" sign --ks "$ks" --ks-key-alias "$KS_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS "$dst"
+          fi
+          rm -f out/*.idsig
+          "$BT/apksigner" verify --print-certs "$dst" | grep -E "SHA-256|DN"
+          if [ "$APP_ENV" = production ] && "$BT/apksigner" verify --print-certs "$dst" | grep -q "CN=Android Debug"; then
+            echo "::error::Production fayli debug kalit bilan imzolangan"; exit 1
+          fi
+          "$BT/aapt2" dump badging "$dst" | grep -E "^package|^application-label:"
+          echo "APK=$dst" >> "$GITHUB_ENV"
+
+      - name: Server manzili va demo rejim tekshiruvi
+        run: |
+          mkdir -p "$RUNNER_TEMP/x" && unzip -qo "$APK" 'assets/*' -d "$RUNNER_TEMP/x"
+          b="$RUNNER_TEMP/x/assets/index.android.bundle"
+          grep -qa "$EXPO_PUBLIC_API_URL" "$b" || { echo "::error::APK ichida $EXPO_PUBLIC_API_URL topilmadi"; exit 1; }
+          jq -e --arg e "$APP_ENV" '.extra.appEnv == $e and .extra.androidDistribution == "apk"' "$RUNNER_TEMP/x/assets/app.config"
+          echo "Server: $EXPO_PUBLIC_API_URL ✓"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zornavo-android-server-${{ env.APP_ENV }}
+          path: out/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Emulyatorda ochilishi
+        timeout-minutes: 15
+        env:
+          IMG: system-images;android-34;google_apis;x86_64
+          ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; ADB="$ANDROID_HOME/platform-tools/adb"
+          yes | "$SDK/sdkmanager" --licenses > /dev/null
+          "$SDK/sdkmanager" --install "$IMG" emulator platform-tools > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n s -k "$IMG" -d pixel_6 --force -p "$ANDROID_AVD_HOME/s.avd"
+          "$ANDROID_HOME/emulator/emulator" -avd s -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
+          timeout 300 "$ADB" wait-for-device
+          for _ in $(seq 60); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          "$ADB" install -r "$APK"; "$ADB" logcat -c
+          "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1; sleep 40
+          "$ADB" exec-out screencap -p > server-screen.png || true
+          "$ADB" logcat -d -v time > server-logcat.txt || true
+          "$ADB" shell pidof "$PKG" > /dev/null || { echo "::error::Ilova ochilgandan keyin yopildi"; tail -150 server-logcat.txt; exit 1; }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: server-apk-smoke-${{ github.run_attempt }}
+          path: |
+            server-screen.png
+            server-logcat.txt
+          retention-days: 7
+          if-no-files-found: ignore

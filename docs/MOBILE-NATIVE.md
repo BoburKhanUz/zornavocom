@@ -125,6 +125,11 @@ M4R ni ulashish oynasida beradi.
 
 Native modullar dev client / store build talab qiladi (Expo Go'da fallback ishlaydi):
 
+**Serverga ulanadigan APK (EAS'siz, GitHub Actions):** `apps/mobile/server-apk.json` dagi manzillarni tekshiring, `build`
+raqamini oshirib push qiling — "Android APK (server)" ishi yig'adi. "Android APK" ishi esa **demo** fayl beradi
+(soxta qo'shiqlar, serverga ulanmaydi). Imzo Secrets'i va ommaviy ID'lar ro'yxati —
+`.github/workflows/android-server-apk.yml` boshida. Secrets bo'lmasa fayl faqat sinash uchun (`.preview` paketi).
+
 ```bash
 cd apps/mobile
 eas build --profile development --platform android   # dev client (mocks)
