@@ -342,6 +342,8 @@ INI
 client_tls_sslmode = disable
 INI
   fi
+  # Konteynerdagi `postgres` foydalanuvchisi o'qiy olishi shart (server umask'i 027/077 bo'lsa ham).
+  chmod 0644 "${out}/.tls.tmp"
   mv -f "${out}/.tls.tmp" "${out}/pgbouncer-tls.ini"
 }
 
@@ -471,7 +473,8 @@ deploy() {
     # --wait: migratsiya postgres (birinchi ishga tushishda initdb + rollar) va pgbouncer haqiqatan tayyor
     # bo'lgandan keyin boshlanadi.
     dc up -d --wait --wait-timeout "$HEALTH_TIMEOUT" postgres pgbouncer \
-      || { restore_tag "$old_tag"; notify "❌ Deploy ${new_tag}: postgres/pgbouncer sog'lom emas"; die "postgres/pgbouncer sog'lom emas"; }
+      || { dc logs --no-color --tail 40 pgbouncer >&2 || true # sababi deploy logida ko'rinsin (postgres logi emas: SQL'da parol bo'lishi mumkin)
+           restore_tag "$old_tag"; notify "❌ Deploy ${new_tag}: postgres/pgbouncer sog'lom emas"; die "postgres/pgbouncer sog'lom emas"; }
   fi
   if ! migrate; then
     restore_tag "$old_tag"
