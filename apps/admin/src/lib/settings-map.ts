@@ -3,7 +3,12 @@
  * API'da hali kaliti yo'q maydonlar `unsupported` ga tushadi — ular yuborilmaydi (UI ogohlantiradi).
  * Pul qiymatlari API'da minor birlikda (tiyin) va foizlar bazis punktlarda (bps).
  */
-import type { ApprovalRequest, FourEyesAction, PlatformSettings } from '@zornavo/shared';
+import {
+  SMS_PROVIDERS,
+  type ApprovalRequest,
+  type FourEyesAction,
+  type PlatformSettings,
+} from '@zornavo/shared';
 
 export interface SettingChange {
   key: string;
@@ -163,7 +168,8 @@ export function fromApiSettings(raw: Record<string, unknown>): PlatformSettings 
     minPlaySeconds: num('min_play_seconds', 30),
     smsProvidersOrder: (Array.isArray(raw.sms_providers_order) && raw.sms_providers_order.length
       ? raw.sms_providers_order
-      : ['eskiz']) as PlatformSettings['smsProvidersOrder'],
+      : // Bo'sh — API muhitdagi standart ro'yxatni ishlatadi (hammasi); kaliti yo'q provayder o'tkazib yuboriladi.
+        [...SMS_PROVIDERS]) as PlatformSettings['smsProvidersOrder'],
     supportedLocales: ['uz-Latn', 'uz-Cyrl', 'ru', 'en'],
     defaultLocale: 'uz-Latn',
     platformSharePercent: num('platform_share_bps', 3000) / 100,
