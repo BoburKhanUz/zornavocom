@@ -682,6 +682,9 @@ networks:
     ipam:
       config:
         - subnet: ${EDGE_SUBNET:-172.30.10.0/24}
+          # Avtomatik manzillar faqat shu oraliqdan. Busiz Traefik'dan oldin ishga tushgan konteyner
+          # TRAEFIK_EDGE_IP ni egallab oladi va Traefik "Address already in use" bilan ko'tarilmaydi.
+          ip_range: ${EDGE_DYNAMIC_RANGE:-172.30.10.128/25}
   # API/worker <-> Redis, Meilisearch, PgBouncer.
   backend:
     name: ${COMPOSE_PROJECT_NAME:-zornavo}_backend

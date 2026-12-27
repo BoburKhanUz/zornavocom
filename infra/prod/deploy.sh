@@ -448,6 +448,26 @@ wait_healthy() {
   done
 }
 
+# API CF-Connecting-IP'ga faqat TRAEFIK_EDGE_IP'dan ishonadi. `edge` tarmog'i sozlamasi o'zgarsa, compose uni qayta
+# yaratadi, lekin eski Traefik konteynerini qat'iy manzilsiz ulaydi — bunday holda faqat Traefik qayta yaratiladi.
+traefik_edge_ip() {
+  local id net
+  id="$(dc ps -aq traefik | head -n 1)"
+  [[ -n "$id" ]] || return 0
+  net="$(env_get COMPOSE_PROJECT_NAME)"
+  docker inspect --format "{{with index .NetworkSettings.Networks \"${net:-zornavo}_edge\"}}{{.IPAddress}}{{end}}" "$id"
+}
+
+ensure_traefik_ip() {
+  local want
+  want="$(env_get TRAEFIK_EDGE_IP)"
+  want="${want:-172.30.10.2}"
+  [[ "$(traefik_edge_ip)" == "$want" ]] && return 0
+  log "traefik manzili ${want} emas — konteyner qayta yaratiladi"
+  dc up -d --no-deps --force-recreate traefik
+  [[ "$(traefik_edge_ip)" == "$want" ]] || die "traefik ${want} manzilini olmadi (edge tarmog'ini tekshiring)"
+}
+
 do_up() {
   check_edge_network
   if [[ "$ROLE" == "all" || "$ROLE" == "db" ]]; then
@@ -455,6 +475,7 @@ do_up() {
     dc up -d --remove-orphans postgres pgbouncer
   fi
   dc up -d --remove-orphans
+  [[ "$ROLE" == "db" ]] || ensure_traefik_ip
   clamav_cleanup
 }
 
