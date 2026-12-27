@@ -47,13 +47,17 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
  && rm -rf node_modules/.pnpm/prisma@* node_modules/.pnpm/@prisma+config@* node_modules/.pnpm/@prisma+engines@* \
            node_modules/.pnpm/@prisma+fetch-engine@* node_modules/.pnpm/effect@* node_modules/.pnpm/deepmerge-ts@* \
            node_modules/.pnpm/c12@* node_modules/.bin/prisma \
- && node -e "require('/out/node_modules/@prisma/client')"
+ && node -e "require('/out/node_modules/@prisma/client')" \
+ && rm -f /out/node_modules/.modules.yaml /out/node_modules/.pnpm-workspace-state*.json \
+ && mv /out/node_modules /out-modules
 # 4) Migratsiya: dev bog'liqliklari bilan (lockfile bo'yicha qat'iy versiyalar) — Prisma CLI + schema engine.
 # hadolint ignore=DL3003
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @zornavo/api deploy --legacy --config.allow-unused-patches=true /out-migrate \
  && cd /out-migrate && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma \
- && ./node_modules/.bin/prisma --version
+ && ./node_modules/.bin/prisma --version \
+ && rm -f /out-migrate/node_modules/.modules.yaml /out-migrate/node_modules/.pnpm-workspace-state*.json \
+ && mv /out-migrate/node_modules /out-migrate-modules
 
 # Ish vaqti uchun umumiy asos (migrate va runtime).
 FROM base AS node-runtime
@@ -65,6 +69,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
 FROM node-runtime AS migrate
 ENV NODE_ENV=production npm_config_cache=/tmp/.npm npm_config_update_notifier=false
 WORKDIR /app
+# node_modules alohida qatlam: bog'liqliklar o'zgarmasa uning tarkibi ham o'zgarmaydi va server uni qayta yuklab olmaydi
+# (deploy vaqtining eng katta qismi shu edi). Kod qatlami kichik. pnpm holat fayllari (ichida sana bor) shu sabab
+# o'chiriladi — aks holda qatlam har build'da o'zgarardi.
+COPY --from=build /out-migrate-modules /app/node_modules
 COPY --from=build /out-migrate /app
 # Huquqiy hujjatlar manbasi (scripts/migrate.sh → prisma/seed-legal.ts).
 COPY --from=build /repo/docs/legal /app/legal-docs
@@ -82,6 +90,7 @@ FROM node-runtime AS runtime
 ENV NODE_ENV=production API_PORT=4000 npm_config_cache=/tmp/.npm npm_config_update_notifier=false
 WORKDIR /app
 # Fayllar root'ga tegishli va faqat o'qish uchun; jarayon root bo'lmagan `node` (uid 1000) foydalanuvchida.
+COPY --from=build /out-modules /app/node_modules
 COPY --from=build /out /app
 USER node
 EXPOSE 4000
