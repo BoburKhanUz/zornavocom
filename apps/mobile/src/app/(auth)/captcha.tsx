@@ -24,7 +24,9 @@ export default function CaptchaScreen() {
   const phone = useAuthFlow((s) => s.phone);
   const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
-  const useStub = env.useMocks || !env.turnstileSiteKey;
+  // Soxta katakcha faqat demo yig'ilishda. Haqiqiy yig'ilishda kalit unutilgan bo'lsa server uni baribir rad etardi —
+  // foydalanuvchi berk ko'chaga kirmasin: sababini aytib, boshqa kirish usullariga qaytaramiz.
+  const unavailable = !env.useMocks && !env.turnstileSiteKey;
 
   const onToken = async (token: string) => {
     if (!phone) return router.replace('/login');
@@ -54,7 +56,11 @@ export default function CaptchaScreen() {
       <View style={styles.card}>
         {state === 'sending' ? (
           <ActivityIndicator color={colors.accent} accessibilityLabel={t('auth.verifying')} />
-        ) : useStub ? (
+        ) : unavailable ? (
+          <Text variant="body" accessibilityRole="alert" testID="captcha-unavailable">
+            {t('auth.captchaUnavailable')}
+          </Text>
+        ) : env.useMocks ? (
           // Sinov rejimi: haqiqiy Turnstile o'rniga belgilash katakchasi.
           <PressableScale
             style={styles.stub}
@@ -86,6 +92,13 @@ export default function CaptchaScreen() {
         <Text variant="caption" color={colors.error} accessibilityRole="alert">
           {message}
         </Text>
+      ) : null}
+      {unavailable ? (
+        <Button
+          title={t('auth.captchaOtherWays')}
+          fullWidth
+          onPress={() => router.replace('/login')}
+        />
       ) : null}
       {state === 'error' ? (
         <Button

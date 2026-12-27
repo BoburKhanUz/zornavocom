@@ -262,6 +262,8 @@ const uzLatn = {
     captchaSubtitle: 'Robot emasligingizni tasdiqlang — bu bir necha soniya oladi.',
     captchaCheckbox: 'Men robot emasman',
     captchaFailed: 'Tekshiruvdan oʻtib boʻlmadi. Qayta urinib koʻring.',
+    captchaUnavailable: 'Hozir SMS orqali kirib boʻlmayapti. Boshqa kirish usulini tanlang.',
+    captchaOtherWays: 'Boshqa kirish usullari',
     providerSoon: '{{provider}} orqali kirish tez orada ishga tushadi',
     demoHint: 'Sinov rejimi: kod — {{code}}',
     demoCaptchaHint: 'Captcha sinovi uchun: {{phone}}',

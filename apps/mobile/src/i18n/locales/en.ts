@@ -259,6 +259,9 @@ const en: LocaleResource = {
     captchaSubtitle: 'Confirm you’re not a robot — it takes a few seconds.',
     captchaCheckbox: 'I’m not a robot',
     captchaFailed: 'Verification failed. Please try again.',
+    captchaUnavailable:
+      'SMS sign-in is unavailable right now. Please choose another way to sign in.',
+    captchaOtherWays: 'Other sign-in methods',
     providerSoon: 'Log in with {{provider}} is coming soon',
     demoHint: 'Test mode: code is {{code}}',
     demoCaptchaHint: 'To test the captcha: {{phone}}',

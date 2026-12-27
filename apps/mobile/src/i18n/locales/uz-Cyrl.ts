@@ -253,6 +253,8 @@ const uzCyrl: LocaleResource = {
     captchaSubtitle: 'Робот эмаслигингизни тасдиқланг — бу бир неча сония олади.',
     captchaCheckbox: 'Мен робот эмасман',
     captchaFailed: 'Текширувдан ўтиб бўлмади. Қайта уриниб кўринг.',
+    captchaUnavailable: 'Ҳозир SMS орқали кириб бўлмаяпти. Бошқа кириш усулини танланг.',
+    captchaOtherWays: 'Бошқа кириш усуллари',
     providerSoon: '{{provider}} орқали кириш тез орада ишга тушади',
     demoHint: 'Синов режими: код — {{code}}',
     demoCaptchaHint: 'Captcha синови учун: {{phone}}',

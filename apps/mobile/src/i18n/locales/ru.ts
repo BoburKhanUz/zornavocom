@@ -265,6 +265,8 @@ const ru: LocaleResource = {
     captchaSubtitle: 'Подтвердите, что вы не робот — это займёт пару секунд.',
     captchaCheckbox: 'Я не робот',
     captchaFailed: 'Не удалось пройти проверку. Попробуйте ещё раз.',
+    captchaUnavailable: 'Вход по SMS сейчас недоступен. Выберите другой способ входа.',
+    captchaOtherWays: 'Другие способы входа',
     providerSoon: 'Вход через {{provider}} скоро появится',
     demoHint: 'Тестовый режим: код — {{code}}',
     demoCaptchaHint: 'Для проверки капчи: {{phone}}',
