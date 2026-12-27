@@ -1,0 +1,20 @@
+{
+  "voice": "assets/voice/vo-draft-davronbek.wav",
+  "fps": 30,
+  "duration": 33,
+  "lines": [
+    { "at": 1.5, "src": [0.23, 1.34], "text": "Ertalab — bir kayfiyat." },
+    { "at": 3.4, "src": [1.52, 2.9], "text": "Kechqurun — butunlay boshqa." },
+    { "at": 5.6, "src": [2.93, 3.8], "text": "Musiqangiz-chi?" },
+    { "at": 7.6, "src": [4.0, 5.2], "text": "Bitta tugmani bosing." },
+    { "at": 10.2, "src": [5.27, 7.42], "text": "Mening toʻlqinim kayfiyatingizni ilib oladi." },
+    { "at": 12.7, "src": [7.5, 8.32], "text": "Va toʻxtamaydi!" },
+    { "at": 14.6, "src": [8.37, 8.8], "text": "Yoʻlda." },
+    { "at": 15.9, "src": [8.98, 9.4], "text": "Ishda." },
+    { "at": 17.2, "src": [9.54, 10.14], "text": "Sportda." },
+    { "at": 19.4, "src": [10.28, 12.1], "text": "Qoʻshiq soʻzlari — koʻz oldingizda." },
+    { "at": 22.6, "src": [12.21, 14.84], "text": "Milliy popdan maqomgacha — hammasi bitta ilovada." },
+    { "at": 27.4, "src": [15.1, 15.78], "text": "ZoʻrNavo." },
+    { "at": 28.8, "src": [15.86, 17.18], "text": "Izlaganingiz — shu yerda!" }
+  ]
+}
