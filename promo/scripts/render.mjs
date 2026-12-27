@@ -7,7 +7,8 @@ const fmt = args[0] ?? '16x9';
 const inputProps = { music: !process.argv.includes('--nomusic') };
 const outputLocation = path.resolve(args[1] ?? `renders/app-promo-${fmt}.mp4`);
 const browserExecutable = process.env.CHROME ?? '/opt/pw-browsers/chromium';
-const serveUrl = await bundle({ entryPoint: path.resolve('src/index.tsx') });
+// BUNDLE_DIR: nusxani shu papkaga yozadi (diskni tejash uchun)
+const serveUrl = await bundle({ entryPoint: path.resolve('src/index.tsx'), outDir: process.env.BUNDLE_DIR });
 const o = { serveUrl, browserExecutable, chromeMode: 'chrome-for-testing', inputProps };
 const composition = await selectComposition({ ...o, id: `promo-${fmt}` });
 let last = 0;
