@@ -23,18 +23,20 @@ export function redactAuditPayload<T>(value: T, depth = 0): T {
   if (Array.isArray(value))
     return value.map((v) => redactAuditPayload(v, depth + 1)) as unknown as T;
   if (typeof value !== 'object' || value instanceof Date) return value;
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (DROP.test(k)) continue;
-    if (isDiffEntry(v)) out[k] = redactDiffEntry(k, v, depth);
-    else if (PHONE.test(k))
-      out[k] = typeof v === 'string' ? maskPhone(v) : v === null ? null : REDACTED;
-    else if (EMAIL.test(k))
-      out[k] = typeof v === 'string' ? maskEmail(v) : v === null ? null : REDACTED;
-    else if (PERSONAL.test(k)) out[k] = v === null ? null : REDACTED;
-    else out[k] = redactAuditPayload(v, depth + 1);
-  }
-  return out as T;
+  // Object.fromEntries: foydalanuvchi bergan `__proto__` kaliti prototipni almashtirmaydi.
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([k]) => !DROP.test(k))
+      .map(([k, v]) => [k, redactField(k, v, depth)]),
+  ) as T;
+}
+
+function redactField(k: string, v: unknown, depth: number): unknown {
+  if (isDiffEntry(v)) return redactDiffEntry(k, v, depth);
+  if (PHONE.test(k)) return typeof v === 'string' ? maskPhone(v) : v === null ? null : REDACTED;
+  if (EMAIL.test(k)) return typeof v === 'string' ? maskEmail(v) : v === null ? null : REDACTED;
+  if (PERSONAL.test(k)) return v === null ? null : REDACTED;
+  return redactAuditPayload(v, depth + 1);
 }
 
 /** entity_changes.diff formati: {"field": {"from": x, "to": y}} — maydon nomi bo'yicha qiymatlar ham redaksiya. */

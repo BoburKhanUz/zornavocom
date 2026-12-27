@@ -44,7 +44,7 @@ export class S3Mock {
           res.end(body);
         },
         (err: Error) => {
-          res.writeHead(500);
+          res.writeHead(500, { 'content-type': 'text/plain' });
           res.end(String(err.message));
         },
       );

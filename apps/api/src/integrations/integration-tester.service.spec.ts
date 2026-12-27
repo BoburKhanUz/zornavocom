@@ -141,7 +141,7 @@ describe('IntegrationTesterService', () => {
     expect(
       (await svc.test('auth.apple', { ...base, privateKey: ec.replace(/\n/g, '\\n') })).code,
     ).toBe('OK');
-    const rsa = generateKeyPairSync('rsa', { modulusLength: 1024 })
+    const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString();
     expect((await svc.test('auth.apple', { ...base, privateKey: rsa })).code).toBe(

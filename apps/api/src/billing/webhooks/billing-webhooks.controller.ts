@@ -209,12 +209,12 @@ function header(req: FastifyRequest, name: string): string | undefined {
 
 /** Click form yoki JSON tanasini satrlar xaritasiga keltirish (imzo satr qiymatlardan hisoblanadi). */
 function normalizeClick(body: unknown): ClickParams {
-  const out: ClickParams = {};
-  if (!body || typeof body !== 'object') return out;
+  if (!body || typeof body !== 'object') return {};
+  const out: [string, string][] = [];
   for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
-    if (typeof v === 'string') out[k] = v;
-    else if (typeof v === 'number' || typeof v === 'boolean') out[k] = String(v);
-    else if (Array.isArray(v) && typeof v[0] === 'string') out[k] = v[0];
+    if (typeof v === 'string') out.push([k, v]);
+    else if (typeof v === 'number' || typeof v === 'boolean') out.push([k, String(v)]);
+    else if (Array.isArray(v) && typeof v[0] === 'string') out.push([k, v[0]]);
   }
-  return out;
+  return Object.fromEntries(out);
 }

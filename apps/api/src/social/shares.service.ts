@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type ShareChannel } from '@prisma/client';
 import type { ShareLink, ShareMeta, ShareableType } from '@zornavo/shared';
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import {
   ALBUM_INCLUDE,
   CatalogService,
@@ -16,9 +16,9 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const shortCode = (len = 8) => {
-  const bytes = randomBytes(len);
   let s = '';
-  for (const b of bytes) s += ALPHABET[b % ALPHABET.length];
+  // randomInt — bir tekis taqsimot (bayt % 62 birinchi belgilarni ko'proq chiqarardi).
+  for (let i = 0; i < len; i++) s += ALPHABET[randomInt(ALPHABET.length)];
   return s;
 };
 const clip = (s: string | null | undefined, n = 300) =>

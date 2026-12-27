@@ -35,7 +35,10 @@ const isEntityKind = (k: string): k is EntityKind =>
 /** Ichki yo'lni (`/album/<id>` kabi) nishonga aylantirish; noma'lum yo'l — null. */
 export function targetFromPath(path: string): NotificationTarget | null {
   if (!path.startsWith('/') || path.startsWith('//')) return null;
-  const clean = path.split(/[?#]/)[0].replace(/\/+$/, '');
+  let end = path.search(/[?#]/);
+  if (end < 0) end = path.length;
+  while (end > 0 && path[end - 1] === '/') end--;
+  const clean = path.slice(0, end);
   const parts = clean.split('/').filter(Boolean);
   if (parts.length === 2 && isEntityKind(parts[0]) && SAFE_ID.test(parts[1]))
     return { kind: parts[0], id: parts[1] };

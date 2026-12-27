@@ -12,10 +12,13 @@ const SENSITIVE_KEYS =
 export function scrubPayload(v: unknown, depth = 0): unknown {
   if (depth > 8 || v === null || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map((x) => scrubPayload(x, depth + 1));
-  const out: Record<string, unknown> = {};
-  for (const [k, val] of Object.entries(v as Record<string, unknown>))
-    out[k] = SENSITIVE_KEYS.test(k) ? '[redacted]' : scrubPayload(val, depth + 1);
-  return out;
+  // Object.fromEntries: `__proto__` kaliti ham oddiy maydon bo'lib yoziladi (prototip almashmaydi).
+  return Object.fromEntries(
+    Object.entries(v as Record<string, unknown>).map(([k, val]) => [
+      k,
+      SENSITIVE_KEYS.test(k) ? '[redacted]' : scrubPayload(val, depth + 1),
+    ]),
+  );
 }
 
 /**

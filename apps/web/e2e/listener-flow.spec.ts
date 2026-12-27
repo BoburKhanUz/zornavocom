@@ -9,7 +9,7 @@ const a = messages.auth;
 /** Dev mailer (`MAIL_TRANSPORT=console`) logidan oxirgi havolani o'qiydi. */
 async function mailLink(email: string, template: string): Promise<string> {
   const re = new RegExp(
-    `\\[dev-mail\\] to=${email.replace(/[.+]/g, '\\$&')} template=${template} link=(\\S+)`,
+    `\\[dev-mail\\] to=${email.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')} template=${template} link=(\\S+)`,
     'g',
   );
   for (let i = 0; i < 40; i++) {

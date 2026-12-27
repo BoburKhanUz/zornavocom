@@ -52,4 +52,13 @@ describe('redactAuditPayload', () => {
     const d = new Date();
     expect(redactAuditPayload({ at: d, phone: null })).toEqual({ at: d, phone: null });
   });
+
+  it('`__proto__` kaliti prototipni almashtirmaydi va ichidagi sirlar ham olib tashlanadi', () => {
+    const out = redactAuditPayload(
+      JSON.parse('{"a":1,"__proto__":{"isAdmin":true,"password":"x"}}') as Record<string, unknown>,
+    );
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(out.isAdmin).toBeUndefined();
+    expect(JSON.stringify(out)).toBe('{"a":1,"__proto__":{"isAdmin":true}}');
+  });
 });

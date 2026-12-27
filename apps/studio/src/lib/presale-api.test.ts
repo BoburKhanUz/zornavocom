@@ -81,6 +81,8 @@ describe('listenerWebOrigin', () => {
     expect(listenerWebOrigin('artist.staging.zornavo.com')).toBe('https://staging.zornavo.com');
     expect(listenerWebOrigin('localhost:3001')).toBe('http://localhost:3000');
     expect(listenerWebOrigin('studio.example.org')).toBe('https://zornavo.com');
+    // Boshqa domen 'zornavo.com' bilan tugasa ham bizniki emas.
+    expect(listenerWebOrigin('evilzornavo.com')).toBe('https://zornavo.com');
   });
 });
 

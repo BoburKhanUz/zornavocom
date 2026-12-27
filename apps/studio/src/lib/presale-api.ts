@@ -137,5 +137,6 @@ export function listenerWebOrigin(host: string, protocol = 'https:'): string {
   const h = host.toLowerCase();
   if (h.startsWith('localhost') || h.startsWith('127.0.0.1')) return 'http://localhost:3000';
   const base = h.replace(/^(artist|leybl|label)\./, '');
-  return `${protocol}//${base === h && !h.endsWith('zornavo.com') ? 'zornavo.com' : base}`;
+  const own = h === 'zornavo.com' || h.endsWith('.zornavo.com');
+  return `${protocol}//${base === h && !own ? 'zornavo.com' : base}`;
 }
