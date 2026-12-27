@@ -71,7 +71,7 @@ export class Stage {
       vertexShader: 'varying vec3 w, n; varying float ex; void main(){ vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.); w = p.xyz; n = normalize(mat3(modelMatrix * instanceMatrix) * normal); ex = position.x * 4.; gl_Position = projectionMatrix * viewMatrix * p; }',
       // Metall: har ustun bir oz boshqa burchakda, shu sabab yorug'lik chiziqlari ustundan ustunga "yuguradi".
       fragmentShader: `uniform float s1, s2, on, warm; varying vec3 w, n; varying float ex;
-        void main(){ float x = w.x + abs(n.x) * 5. * sign(w.x) + ex * .55; float y = .35 + .65 * exp(-pow((w.y - 2.6) * .24, 2.));
+        void main(){ float x = w.x + n.x * 5. + ex * .55; float y = .35 + .65 * exp(-pow((w.y - 2.6) * .24, 2.));
           vec3 c = vec3(.006, .006, .008) + vec3(.95, .93, 1.) * .15 * exp(-pow((x - s1) * .75, 2.)) + vec3(1., .72, .25) * .2 * exp(-pow((x - s2) * .5, 2.));
           c += vec3(.02, .019, .022) * (1. - abs(ex)); c += vec3(.16) * smoothstep(.93, 1., abs(ex)) * (exp(-pow((w.x - s1) * .4, 2.)) + .08);
           c += vec3(1., .5, .1) * warm * exp(-abs(w.x) * .55) * (.05 + .8 * abs(n.x));
@@ -307,9 +307,9 @@ export class Stage {
       new THREE.PlaneGeometry(90, 60),
       new THREE.ShaderMaterial({
         transparent: true,
-        uniforms: { o: { value: 0.86 } },
+        uniforms: { o: { value: 0.86 }, f: { value: 1 } },
         vertexShader: 'varying float z; void main(){ z = (modelMatrix * vec4(position, 1.)).z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        fragmentShader: 'uniform float o; varying float z; void main(){ gl_FragColor = vec4(0., 0., 0., mix(o, 1., smoothstep(0., 5., z))); }',
+        fragmentShader: 'uniform float o, f; varying float z; void main(){ gl_FragColor = vec4(0., 0., 0., f * mix(o, 1., smoothstep(0., 5., z))); }',
       }),
     );
     this.floor.rotation.x = -Math.PI / 2;
@@ -682,6 +682,7 @@ const sl = (this.slats.material as THREE.ShaderMaterial).uniforms;
     this.dust.material.uniforms.on.value = ez(t, 0.4, 2.5, 0, 1) * (t < Q.boom ? 0.75 : 0.35);
     this.floor.visible = t < Q.boom + 0.5;
     this.floor.material.uniforms.o.value = 0.62;
+    this.floor.material.uniforms.f.value = ez(t, Q.boom - 0.12, Q.boom + 0.12, 1, 0);
     this.floor.position.set(0, FLOOR, 8);
     this.post.render(this.scene, this.cam);
   }

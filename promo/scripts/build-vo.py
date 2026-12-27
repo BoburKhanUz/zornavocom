@@ -4,7 +4,7 @@ import json, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-tl = json.loads((ROOT / "storyboard/timeline.json").read_text())
+tl = json.loads((Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "storyboard/timeline.json").read_text())
 src, out = ROOT / tl["voice"], Path(sys.argv[1])
 parts, names = [], []
 for i, c in enumerate(tl["lines"]):

@@ -15,7 +15,7 @@ const Say: React.FC<{ t: number; at: number; out: number; text: string; size: nu
       {text.split(' ').map((w, i, a) => {
         const k = ez(t, at + i * step, at + i * step + 0.7, 0, 1);
         const paint: React.CSSProperties = shine
-          ? { backgroundImage: `linear-gradient(100deg, ${color} ${s - 22}%, #fff7d6 ${s - 6}%, ${C.gold} ${s}%, ${color} ${s + 24}%)`, WebkitBackgroundClip: 'text', color: 'transparent' }
+          ? { backgroundImage: `linear-gradient(100deg, ${color} ${s - 22}%, #fff7d6 ${s - 6}%, ${C.gold} ${s}%, ${color} ${s + 24}%)`, WebkitBackgroundClip: 'text', color: 'transparent', textShadow: 'none' }
           : { color };
         return (
           <span key={i} style={{ display: 'inline-block', padding: '.06em .05em .16em', margin: '-.06em -.05em -.16em', opacity: k, filter: k < 0.995 ? `blur(${(1 - k) * size * 0.16}px)` : undefined, transform: `translateY(${(1 - k) * size * 0.45}px) scale(${mix(1.12, 1, k)})`, ...paint }}>
@@ -43,7 +43,7 @@ const Drum: React.FC<{ t: number }> = ({ t }) => {
   const sing = ez(t, Q.sing - 0.18, Q.sing + 0.12, 0, 1, IO);
   const step = 34;
   const pos = mix(-0.6, 0, inn) + ez(t, Q.line + 0.75, Q.line + 1.05, 0, 1, IO);
-  const rad = tall ? 620 : 520;
+  const rad = tall ? 960 : 520;
   return (
     <AbsoluteFill style={{ opacity: 1 - out }}>
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 45%, rgba(9,9,11,.35), rgba(9,9,11,.75))' }} />
@@ -57,7 +57,7 @@ const Drum: React.FC<{ t: number }> = ({ t }) => {
             const rows = tall ? [words.slice(0, 2), words.slice(2)] : [words];
             let n = -1;
             return (
-              <div key={i} style={{ position: 'absolute', width: 2400, left: -1200, top: -size * 0.6, textAlign: 'center', transform: `rotateX(${-d * (tall ? 44 : step)}deg) translateZ(${rad}px)`, opacity: Math.abs(d) > 2.3 ? 0 : mix(0.2, 1, near) * inn, filter: near < 0.95 ? `blur(${(1 - near) * 5}px)` : undefined, fontFamily: FONT, fontWeight: 800, fontSize: size, letterSpacing: -size * 0.036, lineHeight: 1.08, whiteSpace: 'nowrap', color: C.text }}>
+              <div key={i} style={{ position: 'absolute', width: 2400, left: -1200, top: -size * 0.6, textAlign: 'center', transform: `rotateX(${-d * (tall ? 29 : step)}deg) translateZ(${rad}px)`, opacity: Math.abs(d) > 2.3 ? 0 : mix(0.2, 1, near) * inn, filter: near < 0.95 ? `blur(${(1 - near) * 5}px)` : undefined, fontFamily: FONT, fontWeight: 800, fontSize: size, letterSpacing: -size * 0.036, lineHeight: 1.08, whiteSpace: 'nowrap', color: C.text }}>
                 {rows.map((row, ri) => (
                   <div key={ri}>
                     {row.map((wd) => {
@@ -115,7 +115,7 @@ const Copy: React.FC<{ t: number }> = ({ t }) => {
   const pill = ez(t, Q.listen, Q.listen + 0.75, 0, 1);
   const pw = tall ? 540 : 440;
   const ph = tall ? 156 : 126;
-  const bottom = tall ? h * 0.115 : h * 0.075;
+  const bottom = tall ? h * 0.165 : h * 0.075;
   const hit = t > Q.tapEnd ? ez(t, Q.tapEnd, Q.tapEnd + 1.1, 0, 1) : 0;
   const shade: React.CSSProperties = { textShadow: '0 6px 50px rgba(0,0,0,.65)' };
   return (
@@ -191,13 +191,13 @@ const Copy: React.FC<{ t: number }> = ({ t }) => {
         {tall && <Say t={t} at={Q.tag + 1.53} out={Q.today - 0.4} text="javon!" size={216} weight={800} color={C.gold} shine style={{ marginTop: -34 }} />}
       </Box>
       {/* 7. Chaqiriq */}
-      <Box bottom={tall ? h * 0.27 : h * 0.265} style={{ ...shade, opacity: 1 }}>
+      <Box bottom={tall ? h * 0.325 : h * 0.265} style={{ ...shade, opacity: 1 }}>
         <div style={{ display: 'flex', gap: tall ? 30 : 34 }}>
           <Say t={t} at={Q.today + 0.15} out={99} text="Bugundan." size={tall ? 128 : 116} weight={800} />
           <Say t={t} at={Q.today + 0.75} out={99} text="Bepul." size={tall ? 128 : 116} weight={800} color={C.gold} />
         </div>
       </Box>
-      <Box bottom={tall ? h * 0.165 : h * 0.115}>
+      <Box bottom={tall ? h * 0.225 : h * 0.115}>
         {t > Q.listen && (
           <div style={{ position: 'relative', width: pw, height: ph, transform: `scale(${mix(0.6, 1, pill) * (1 - 0.07 * tap) * (1 + 0.02 * beat(t, Q.listen))})`, opacity: ez(t, Q.listen, Q.listen + 0.2, 0, 1) }}>
             {hit > 0 &&
@@ -215,7 +215,7 @@ const Copy: React.FC<{ t: number }> = ({ t }) => {
           </div>
         )}
       </Box>
-      <Box bottom={tall ? h * 0.105 : h * 0.045}>
+      <Box bottom={tall ? h * 0.178 : h * 0.045}>
         <Say t={t} at={Q.listen + 0.5} out={99} text="zornavo.com" size={tall ? 50 : 42} weight={500} color="#d4d4d8" style={{ letterSpacing: 0 }} />
       </Box>
       <AbsoluteFill style={{ background: '#000', opacity: ez(t, Q.end - 0.55, Q.end - 0.05, 0, 1, IO) }} />

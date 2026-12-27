@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Ovoz + musiqa + effektlarni storyboard/timeline.json bo'yicha yig'adi.
 Chiqish: public/audio/mix.wav (to'liq) va public/audio/mix-nomusic.wav (musiqasiz). Kerak: numpy, scipy, ffmpeg."""
-import json, subprocess, tempfile
+import json, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt
 
 ROOT = Path(__file__).resolve().parent.parent
-TL = json.loads((ROOT / "storyboard/timeline.json").read_text())
+# python3 scripts/build-audio.py [storyboard/premiere.json]
+BOARD = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "storyboard/timeline.json")
+TL = json.loads(BOARD.read_text())
+PRE = "premiere-" if BOARD.stem == "premiere" else ""
 SR, N = 48000, int(48000 * TL["duration"])
 rng = np.random.default_rng(11)
 db = lambda g: 10 ** (g / 20)
@@ -83,17 +86,17 @@ for e in TL["sfx"]:
     place(fx, sfx(e) * db(e["g"]), e["at"])
 
 with tempfile.TemporaryDirectory() as d:
-    subprocess.run(["python3", str(ROOT / "scripts/build-vo.py"), f"{d}/vo.wav"], check=True)
+    subprocess.run(["python3", str(ROOT / "scripts/build-vo.py"), f"{d}/vo.wav", str(BOARD)], check=True)
     vo = load(f"{d}/vo.wav")
 vo = np.pad(vo, ((0, max(0, N - len(vo))), (0, 0)))[:N]
 
-m, press = TL["music"], TL["cues"]["press"]
+m, press = TL["music"], TL["cues"]["boom" if PRE else "press"]
 bgm = load(ROOT / m["file"], m["drop"] - press, TL["duration"] + 0.1)[:N]
 t = np.arange(N) / SR
 low = sosfilt(butter(2, 1400, "low", fs=SR, output="sos"), bgm, axis=0)
 mix = np.clip((t - press + 0.02) / 0.02, 0, 1)[:, None]
 bgm = (low * 0.8 * (1 - mix) + bgm * mix) * db(-5.5)
-bgm *= (np.clip(t / 1.5, 0, 1) * (1 - 0.35 * np.clip((t - 27.4) / 0.4, 0, 1)) * np.clip((33 - t) / 3.2, 0, 1) ** 1.3)[:, None]
+bgm *= (np.clip(t / 1.5, 0, 1) * (1 - 0.35 * np.clip((t - (99 if PRE else 27.4)) / 0.4, 0, 1)) * np.clip((TL["duration"] - t) / 3.2, 0, 1) ** 1.3)[:, None]
 # Ovoz ostida musiqa pasayadi (ducking)
 env = np.abs(vo).max(1)
 k = int(0.02 * SR)
@@ -110,7 +113,7 @@ duck = 10 ** (-7.5 * g / 20)
 def save(x, name):
     pk = np.abs(x).max()
     x = np.tanh(x / 0.95) * 0.95 if pk > 0.95 else x
-    p = ROOT / "public/audio" / name
+    p = ROOT / "public/audio" / (PRE + name)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af",
                     "loudnorm=I=-14.5:TP=-1.5:LRA=11,aresample=48000", "-c:a", "pcm_s16le", str(p)], input=x.astype(np.float32).tobytes(), check=True)
 
