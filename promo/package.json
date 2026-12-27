@@ -1,0 +1,22 @@
+{
+  "name": "zornavo-promo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZoʻrNavo promo videosi (Remotion): 16:9 va 9:16 bitta loyihadan",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

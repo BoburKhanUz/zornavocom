@@ -102,6 +102,8 @@ services:
   pgbouncer:
     image: edoburu/pgbouncer:v1.26.2-p0
     <<: *db-hardened
+    labels:
+      zornavo.config-hash: "${PGBOUNCER_CONFIG_HASH:-}" # deploy.sh: konfiguratsiya o'zgarsa qayta yaratiladi
     read_only: true
     tmpfs:
       - /tmp

@@ -1,0 +1,50 @@
+{
+  "voice": "assets/voice/vo-draft-davronbek.wav",
+  "fps": 30,
+  "duration": 33,
+  "music": { "file": "public/audio/music.mp3", "bpm": 121.98, "drop": 62.965 },
+  "cues": {
+    "night": 3.15, "ask": 5.4, "button": 7.45, "press": 8.9, "wave": 10.1, "endless": 12.65,
+    "road": 14.8, "work": 15.79, "sport": 16.77, "lyrics": 18.74, "genres": 22.67, "phone": 24.15,
+    "collapse": 25.62, "end": 26.61, "land": 27.59, "tag": 29.0, "url": 30.54
+  },
+  "lines": [
+    { "at": 1.5, "src": [0.23, 1.34], "text": "Ertalab — bir kayfiyat." },
+    { "at": 3.4, "src": [1.52, 2.9], "text": "Kechqurun — butunlay boshqa." },
+    { "at": 5.65, "src": [2.93, 3.8], "text": "Musiqangiz-chi?" },
+    { "at": 7.6, "src": [4.0, 5.2], "text": "Bitta tugmani bosing." },
+    { "at": 10.15, "src": [5.27, 7.42], "text": "Mening toʻlqinim kayfiyatingizni ilib oladi." },
+    { "at": 12.7, "src": [7.5, 8.32], "text": "Va toʻxtamaydi!" },
+    { "at": 14.86, "src": [8.37, 8.8], "text": "Yoʻlda." },
+    { "at": 15.84, "src": [8.98, 9.4], "text": "Ishda." },
+    { "at": 16.83, "src": [9.54, 10.14], "text": "Sportda." },
+    { "at": 19.1, "src": [10.28, 12.1], "text": "Qoʻshiq soʻzlari — koʻz oldingizda." },
+    { "at": 22.85, "src": [12.21, 14.84], "text": "Milliy popdan maqomgacha — hammasi bitta ilovada." },
+    { "at": 27.74, "src": [15.1, 15.78], "text": "ZoʻrNavo." },
+    { "at": 29.02, "src": [15.86, 17.18], "text": "Izlaganingiz — shu yerda!" }
+  ],
+  "sfx": [
+    { "at": 0.25, "s": "whoosh", "g": -20, "d": 2.2 },
+    { "at": 3.0, "s": "whoosh", "g": -19, "d": 1.2 },
+    { "at": 5.35, "s": "swish", "g": -20 },
+    { "at": 6.6, "s": "riser", "g": -17, "d": 2.25 },
+    { "at": 7.95, "s": "swish", "g": -18 },
+    { "at": 8.88, "s": "click", "g": -4 },
+    { "at": 8.9, "s": "boom", "g": -9 },
+    { "at": 9.0, "s": "whoosh", "g": -16, "d": 1.3 },
+    { "at": 12.55, "s": "swish", "g": -18 },
+    { "at": 14.45, "s": "whoosh", "g": -14, "d": 0.7 },
+    { "at": 15.66, "s": "chop", "g": -12 },
+    { "at": 16.64, "s": "chop", "g": -12 },
+    { "at": 16.77, "s": "boom", "g": -16 },
+    { "at": 18.5, "s": "whoosh", "g": -16, "d": 0.8 },
+    { "at": 19.2, "s": "shimmer", "g": -22 },
+    { "at": 22.45, "s": "whoosh", "g": -15, "d": 0.7 },
+    { "at": 23.3, "s": "swish", "g": -17 },
+    { "at": 24.0, "s": "whoosh", "g": -17, "d": 1.2 },
+    { "at": 25.6, "s": "riser", "g": -16, "d": 1.95 },
+    { "at": 27.57, "s": "boom", "g": -7 },
+    { "at": 27.59, "s": "shimmer", "g": -13 },
+    { "at": 29.0, "s": "swish", "g": -21 }
+  ]
+}
