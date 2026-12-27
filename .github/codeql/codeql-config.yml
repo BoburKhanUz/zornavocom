@@ -1,0 +1,22 @@
+# CodeQL faqat ishlaydigan kodni tahlil qiladi. Quyidagilar production'ga kirmaydi (test, mock, namuna).
+# Ilova kodi (apps/*/src, packages/*/src) bu yerga QO'SHILMAYDI — undagi ogohlantirish tuzatiladi yoki
+# GitHub'da sababi bilan yopiladi.
+name: zornavo-codeql
+paths-ignore:
+  # Testlar
+  - '**/*.test.ts'
+  - '**/*.test.tsx'
+  - '**/*.spec.ts'
+  - '**/*.spec.tsx'
+  - '**/*.e2e-spec.ts'
+  - '**/*.int-spec.ts'
+  - 'apps/*/test'
+  - 'apps/*/tests'
+  - 'apps/*/e2e'
+  - 'apps/*/e2e-smoke'
+  - 'apps/mobile/scripts/mobile-qa'
+  # Mock ma'lumotlar (faqat demo/dev rejimi)
+  - 'apps/studio/src/lib/mock-api.ts'
+  - 'apps/web/src/components/billing/billing-mock.ts'
+  # Dastlabki UI namunasi
+  - 'design'
