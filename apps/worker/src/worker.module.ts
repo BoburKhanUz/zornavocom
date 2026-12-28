@@ -32,6 +32,7 @@ import { PartitionMaintenance } from './maintenance/partitions';
 import { RetentionService } from './maintenance/retention';
 import { StatsAggregator } from './maintenance/stats';
 import { ExpoPushClient } from './notifications/expo-push';
+import { TelegramSender } from './notifications/telegram-sender';
 import { Mailer } from './notifications/mailer';
 import { NotificationsProcessor } from './notifications/notifications.processor';
 import { PresaleProcessor } from './presale/presale.processor';
@@ -95,6 +96,7 @@ const PROCESSORS = [
     WorkerMetrics,
     StorageService,
     ExpoPushClient,
+    TelegramSender,
     Mailer,
     SmtpHealthService,
     OutboxDispatcher,

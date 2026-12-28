@@ -77,6 +77,8 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
       PUBLIC_WEB_URL: 'https://zornavo.test',
       WEB_PUBLIC_URL: 'https://zornavo.test',
       // email.smtp — IntegrationConfigService env fallback (seyfda qiymat yo'q).
+      TELEGRAM_BOT_NAME: 'test_bot',
+      TELEGRAM_BOT_TOKEN: '1:T',
       SMTP_HOST: '127.0.0.1',
       SMTP_PORT: String(smtp.port),
       SMTP_USER: '',
@@ -243,6 +245,71 @@ d('navbatlar: API producer → worker consumer (PG + Redis)', () => {
         where: { notificationId: a.id, channel: 'email' },
       }),
     ).toBe(1);
+  });
+
+  it('Telegram kanali va kampaniya segmenti: faqat Premium + rozilik berganlarga', async () => {
+    const { JOBS } = await import('@zornavo/shared');
+    const { TelegramSender } = await import('../src/notifications/telegram-sender');
+    const sent: Array<Record<string, any>> = [];
+    app.get(TelegramSender).fetchFn = async (_u: unknown, init: any) => {
+      sent.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }));
+    };
+    const make = async (n: number, premium: boolean, optIn: boolean) => {
+      const u = await prisma.user.create({
+        data: {
+          displayName: `tg${n}`,
+          premiumUntil: premium ? new Date(Date.now() + 86400_000) : null,
+          telegramChat: { create: { telegramId: `77${Date.now()}${n}` } },
+          ...(optIn
+            ? {
+                notificationPrefs: {
+                  create: { type: 'marketing', channel: 'telegram', enabled: true },
+                },
+              }
+            : {}),
+        },
+        include: { telegramChat: true },
+      });
+      return u;
+    };
+    const vip = await make(1, true, true);
+    const free = await make(2, false, true);
+    const silent = await make(3, true, false);
+    // Sokin soat bo'lsa ham test natijasi bir xil: xabar kechiktirilmasin.
+    await prisma.user.updateMany({
+      where: { id: { in: [vip.id, free.id, silent.id] } },
+      data: { preferences: { quietHours: { enabled: false } } },
+    });
+    const campaign = await prisma.pushCampaign.create({
+      data: {
+        name: 'tg',
+        channels: ['telegram', 'in_app'],
+        contentI18n: { 'uz-Latn': { title: 'Yangilik', body: 'Matn' } },
+        data: { deepLink: 'zornavo://premium' },
+        segment: { segment: 'premium', locales: [], platforms: [], plans: [] },
+        status: 'scheduled',
+        scheduledAt: new Date(),
+      },
+    });
+    await api.producer.add(JOBS.sendCampaign, { campaignId: campaign.id });
+    await waitFor(
+      () => prisma.pushCampaign.findFirst({ where: { id: campaign.id, status: 'sent' } }),
+      'campaign',
+    );
+    // Test bazasi qayta ishlatiladi (oldingi ishga tushirish foydalanuvchilari qolishi mumkin) — faqat o'zimiznikilar.
+    const ours = [vip.id, free.id, silent.id];
+    const rows = await prisma.notification.findMany({
+      where: { campaignId: campaign.id, userId: { in: ours } },
+    });
+    expect(rows.map((r: any) => r.userId)).toEqual([vip.id]);
+    const toChat = (u: any) => sent.filter((m) => m.chat_id === u.telegramChat.telegramId);
+    await waitFor(async () => toChat(vip).length > 0, 'telegram xabari');
+    expect(toChat(vip)).toHaveLength(1);
+    expect([...toChat(free), ...toChat(silent)]).toEqual([]);
+    expect(toChat(vip)[0]).toMatchObject({
+      reply_markup: { inline_keyboard: [[{ url: 'https://zornavo.test/premium' }]] },
+    });
   });
 
   it('notifications/legal-change-notify: QueueProducer → worker → NotificationsService (faol foydalanuvchilar, email)', async () => {

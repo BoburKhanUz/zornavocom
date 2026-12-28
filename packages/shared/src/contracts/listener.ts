@@ -528,7 +528,18 @@ export type MarkRead = z.infer<typeof markReadSchema>;
 export const USER_NOTIFICATION_CHANNELS = [
   'push',
   'email',
+  'telegram',
 ] as const satisfies readonly (typeof NOTIFICATION_CHANNELS)[number][];
+/**
+ * Sozlama yozuvi bo'lmaganda kanal yoqilganmi. Marketing — faqat rozilik bilan. Telegram'da mayda ijtimoiy xabarlar
+ * (layk, yangi obunachi) sukut bo'yicha o'chiq: ko'p xabar odamni botni bloklashga undaydi.
+ */
+export const notificationDefaultEnabled = (
+  type: (typeof NOTIFICATION_TYPES)[number],
+  channel: (typeof USER_NOTIFICATION_CHANNELS)[number],
+): boolean =>
+  type !== 'marketing' &&
+  !(channel === 'telegram' && (type === 'comment_like' || type === 'new_follower'));
 export const notificationPreferenceSchema = z.object({
   type: z.enum(NOTIFICATION_TYPES),
   channel: z.enum(USER_NOTIFICATION_CHANNELS),

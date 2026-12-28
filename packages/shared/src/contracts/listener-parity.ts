@@ -89,6 +89,8 @@ export const clientPublicSettingsSchema = z
     guest_access_mobile: z.boolean().catch(true).default(true),
     /** "Erta tinglash" (presale) yoqilganmi — klientlar kirish nuqtalarini (premyeralar, artist/reliz sahifasi) shu bilan ko'rsatadi. */
     presale_enabled: z.boolean().catch(false).default(false),
+    /** Telegram orqali kirish va xabarlar boti (`@` siz). `null` — sozlanmagan. */
+    telegram_bot: z.string().nullable().catch(null).default(null),
     /** Saytdagi "Ilovani yuklab oling" taklifi (do'kon havolalari bo'sh bo'lsa chiqmaydi). */
     app_promo: appPromoSchema.catch(APP_PROMO_DEFAULT).default(APP_PROMO_DEFAULT),
   })

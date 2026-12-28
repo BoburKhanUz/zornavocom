@@ -18,6 +18,7 @@ import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QueueProducer } from '../../queues/queue-producer.service';
+import { audienceSql, telegramReach, userConds } from './campaign-audience';
 
 /**
  * Worker kontrakti: JOBS.sendCampaign (`notifications` navbati) — worker NotificationsProcessor.sendCampaign
@@ -90,7 +91,7 @@ export class AdminCampaignsController {
     const row = await this.prisma.pushCampaign.create({
       data: {
         name: b.name,
-        channels: ['push', 'in_app'],
+        channels: [...(b.channels ?? ['push']), 'in_app'],
         contentI18n: toContent(b.title, b.body),
         data: b.deepLink ? { deepLink: b.deepLink } : Prisma.JsonNull,
         segment: b.audience as Prisma.InputJsonValue,
@@ -123,6 +124,7 @@ export class AdminCampaignsController {
         ...(b.deepLink !== undefined
           ? { data: b.deepLink ? { deepLink: b.deepLink } : Prisma.JsonNull }
           : {}),
+        ...(b.channels ? { channels: [...b.channels, 'in_app'] } : {}),
         ...(b.audience ? { segment: b.audience as Prisma.InputJsonValue } : {}),
       },
     });
@@ -142,6 +144,9 @@ export class AdminCampaignsController {
     const [total] = await this.prisma.$queryRaw<Array<{ n: bigint }>>(
       Prisma.sql`SELECT count(DISTINCT t.user_id) AS n FROM (${audienceSql(a)}) t`,
     );
+    const [tg] = await this.prisma.$queryRaw<Array<{ n: bigint }>>(
+      Prisma.sql`SELECT count(*) AS n FROM users u WHERE ${userConds(a)} AND ${telegramReach}`,
+    );
     const byLocale: Record<string, number> = {};
     const byPlatform: Record<string, number> = {};
     let tokens = 0;
@@ -150,7 +155,13 @@ export class AdminCampaignsController {
       byPlatform[r.platform] = (byPlatform[r.platform] ?? 0) + Number(r.tokens);
       tokens += Number(r.tokens);
     }
-    return { audienceSize: Number(total?.n ?? 0n), tokens, byLocale, byPlatform };
+    return {
+      audienceSize: Number(total?.n ?? 0n),
+      tokens,
+      telegram: Number(tg?.n ?? 0n),
+      byLocale,
+      byPlatform,
+    };
   }
 
   /** Rejalashtirish yoki darhol yuborish (`sendAt` bo'sh): navbatga kechiktirilgan job. Takroriy chaqiruv — bitta job. */
@@ -182,6 +193,7 @@ export class AdminCampaignsController {
         status: 'scheduled',
         scheduledAt: at,
         approvedById: user.id,
+        // Taxminiy; yuborish boshlanganda worker haqiqiy sonni sanaydi.
         stats: { ...EMPTY_STATS, targeted: Number(aud?.n ?? 0n) },
       },
     });
@@ -298,41 +310,4 @@ function content(r: PushCampaign): { title: Record<string, string>; body: Record
 function audienceOf(r: PushCampaign): Audience {
   const parsed = pushAudienceSchema.safeParse(r.segment);
   return parsed.success ? parsed.data : { segment: 'all', locales: [], platforms: [], plans: [] };
-}
-
-/**
- * Auditoriya SQL'i: faol (bekor qilinmagan) push tokenlar × foydalanuvchi filtrlari. Natija ustunlari:
- * user_id, loc (token tili yoki foydalanuvchi tili), plat (qurilma platformasi yoki provayderdan). Worker ham shu
- * qoidalar bilan tanlashi kerak (segment JSON: {segment, locales, platforms, plans, inactiveDays}).
- */
-export function audienceSql(a: Audience): Prisma.Sql {
-  const conds: Prisma.Sql[] = [
-    Prisma.sql`t.revoked_at IS NULL`,
-    Prisma.sql`u.deleted_at IS NULL`,
-    Prisma.sql`u.status = 'active'`,
-  ];
-  const plat = Prisma.sql`COALESCE(dv.platform::text, CASE t.provider WHEN 'apns' THEN 'ios' WHEN 'web_push' THEN 'web' ELSE 'android' END)`;
-  const loc = Prisma.sql`COALESCE(t.locale, u.locale)`;
-  if (a.segment === 'free')
-    conds.push(Prisma.sql`(u.premium_until IS NULL OR u.premium_until < now())`);
-  if (a.segment === 'premium') conds.push(Prisma.sql`u.premium_until >= now()`);
-  if (a.segment === 'inactive7')
-    conds.push(
-      Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - interval '7 days')`,
-    );
-  if (a.segment === 'artists')
-    conds.push(Prisma.sql`EXISTS (SELECT 1 FROM artist_members am WHERE am.user_id = u.id)`);
-  if (a.inactiveDays)
-    conds.push(
-      Prisma.sql`(u.last_active_at IS NULL OR u.last_active_at < now() - make_interval(days => ${a.inactiveDays}::int))`,
-    );
-  if (a.locales.length) conds.push(Prisma.sql`${loc} = ANY(${a.locales}::text[])`);
-  if (a.platforms.length) conds.push(Prisma.sql`${plat} = ANY(${a.platforms}::text[])`);
-  if (a.plans.length) {
-    conds.push(Prisma.sql`EXISTS (SELECT 1 FROM subscriptions s JOIN plans p ON p.id = s.plan_id
-      WHERE s.user_id = u.id AND s.status IN ('active','trialing','past_due') AND p.code = ANY(${a.plans}::text[]))`);
-  }
-  return Prisma.sql`SELECT t.user_id, ${loc} AS loc, ${plat} AS plat
-    FROM push_tokens t JOIN users u ON u.id = t.user_id LEFT JOIN devices dv ON dv.id = t.device_id
-    WHERE ${Prisma.join(conds, ' AND ')}`;
 }

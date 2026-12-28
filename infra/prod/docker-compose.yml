@@ -219,6 +219,7 @@ services:
       ONLINEGROUP_WEBHOOK_IPS: ${ONLINEGROUP_WEBHOOK_IPS:-}
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_POLLING: ${TELEGRAM_BOT_POLLING:-true}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
       WEB_PUBLIC_URL: https://${DOMAIN:-zornavo.com}
       # To'lov webhook'lari qabul qilinadigan IP'lar (CIDR, vergul bilan). Bo'sh — shu provayderning webhook'lari rad etiladi.

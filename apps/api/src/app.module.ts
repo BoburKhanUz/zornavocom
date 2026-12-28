@@ -44,6 +44,7 @@ import { QueuesModule } from './queues/queues.module';
 import { REDIS, RedisModule } from './redis/redis.module';
 import { SettingsModule } from './settings/settings.module';
 import { StudioModule } from './studio/studio.module';
+import { TelegramModule } from './telegram/telegram.module';
 import { UsersModule } from './users/users.module';
 import { UsernamesModule } from './usernames/usernames.module';
 
@@ -119,6 +120,7 @@ function hasPinoPretty(): boolean {
     PartnersModule,
     ListenerModule,
     AccountExtrasModule,
+    TelegramModule,
     StudioModule,
     MediaExtrasModule,
     PresaleModule,

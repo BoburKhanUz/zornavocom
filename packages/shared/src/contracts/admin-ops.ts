@@ -295,6 +295,8 @@ export const pushAudienceSchema = z.object({
   plans: z.array(z.enum(PLAN_CODES)).max(5).default([]),
   inactiveDays: z.number().int().min(1).max(365).nullish(),
 });
+export const CAMPAIGN_CHANNELS = ['push', 'telegram'] as const;
+export type CampaignChannel = (typeof CAMPAIGN_CHANNELS)[number];
 export const pushCampaignUpsertSchema = z.object({
   name: z.string().min(2).max(200),
   title: localizedText(80),
@@ -305,6 +307,8 @@ export const pushCampaignUpsertSchema = z.object({
     .regex(/^(zornavo:\/\/|https:\/\/)[\w\-./?=&%#:]+$/, 'zornavo:// yoki https:// havola')
     .nullish(),
   audience: pushAudienceSchema,
+  /** Berilmasa — push. Ilova ichidagi inbox'ga doim tushadi. */
+  channels: z.array(z.enum(CAMPAIGN_CHANNELS)).min(1).max(2).optional(),
   scheduledAt: z.string().datetime().nullish(),
 });
 export type PushCampaignUpsert = z.infer<typeof pushCampaignUpsertSchema>;
@@ -330,6 +334,8 @@ export type PushCampaignDetail = z.infer<typeof pushCampaignDetailSchema>;
 export const pushPreviewSchema = z.object({
   audienceSize: z.number().int(),
   tokens: z.number().int(),
+  /** Telegram botni ulagan VA yangiliklarga rozi bo'lgan foydalanuvchilar. */
+  telegram: z.number().int(),
   byLocale: z.record(z.string(), z.number().int()),
   byPlatform: z.record(z.string(), z.number().int()),
 });

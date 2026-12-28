@@ -1,22 +1,23 @@
 import type { NotificationChannel, NotificationType } from '@prisma/client';
+import { notificationDefaultEnabled } from '@zornavo/shared';
 import { z } from 'zod';
 
 /** Tur bo'yicha standart kanallar (foydalanuvchi sozlamasi o'chirmagan bo'lsa). In-app — `notifications` qatorining o'zi. */
 export const DEFAULT_CHANNELS: Record<NotificationType, NotificationChannel[]> = {
-  new_release: ['in_app', 'push'],
-  comment_reply: ['in_app', 'push'],
+  new_release: ['in_app', 'push', 'telegram'],
+  comment_reply: ['in_app', 'push', 'telegram'],
   comment_like: ['in_app'],
-  new_follower: ['in_app', 'push'],
-  moderation_result: ['in_app', 'push', 'email'],
-  contract_required: ['in_app', 'push', 'email'],
-  label_invitation: ['in_app', 'push', 'email'],
-  subscription: ['in_app', 'push', 'email'],
-  payment: ['in_app', 'push', 'email'],
-  payout: ['in_app', 'push', 'email', 'sms'],
-  royalty_statement: ['in_app', 'email'],
-  support: ['in_app', 'push', 'email'],
-  system: ['in_app', 'email'],
-  marketing: ['in_app', 'push'],
+  new_follower: ['in_app', 'push', 'telegram'],
+  moderation_result: ['in_app', 'push', 'email', 'telegram'],
+  contract_required: ['in_app', 'push', 'email', 'telegram'],
+  label_invitation: ['in_app', 'push', 'email', 'telegram'],
+  subscription: ['in_app', 'push', 'email', 'telegram'],
+  payment: ['in_app', 'push', 'email', 'telegram'],
+  payout: ['in_app', 'push', 'email', 'sms', 'telegram'],
+  royalty_statement: ['in_app', 'email', 'telegram'],
+  support: ['in_app', 'push', 'email', 'telegram'],
+  system: ['in_app', 'email', 'telegram'],
+  marketing: ['in_app', 'push', 'telegram'],
 };
 
 /** Tranzaksion turlar: sokin soatlarga bo'ysunmaydi; SMS faqat shular uchun. */
@@ -28,7 +29,7 @@ export const TRANSACTIONAL: ReadonlySet<NotificationType> = new Set([
   'system',
 ]);
 
-/** Marketing email/SMS faqat aniq rozilik (preference enabled=true) bilan. */
+/** Marketing email/SMS/Telegram faqat aniq rozilik (preference enabled=true) bilan. */
 export function channelAllowed(
   type: NotificationType,
   channel: NotificationChannel,
@@ -36,6 +37,7 @@ export function channelAllowed(
 ): boolean {
   if (channel === 'sms' && !TRANSACTIONAL.has(type)) return false;
   if (type === 'marketing' && (channel === 'email' || channel === 'sms')) return pref === true;
+  if (channel === 'telegram') return pref ?? notificationDefaultEnabled(type, channel);
   return pref !== false;
 }
 

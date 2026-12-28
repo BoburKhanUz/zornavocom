@@ -803,6 +803,24 @@ export const TEMPLATES: Record<string, TemplateSet> = {
       body: "If this wasn't you, change your password now and contact support.",
     },
   },
+  'notifications.security.new_login': {
+    'uz-Latn': {
+      title: 'Yangi qurilmadan kirildi',
+      body: 'Akkauntingizga {device} orqali kirildi. Bu siz boʻlmasangiz, Sozlamalarda barcha qurilmalardan chiqing.',
+    },
+    'uz-Cyrl': {
+      title: 'Янги қурилмадан кирилди',
+      body: 'Аккаунтингизга {device} орқали кирилди. Бу сиз бўлмасангиз, Созламаларда барча қурилмалардан чиқинг.',
+    },
+    ru: {
+      title: 'Вход с нового устройства',
+      body: 'В ваш аккаунт вошли через {device}. Если это были не вы, выйдите на всех устройствах в настройках.',
+    },
+    en: {
+      title: 'New device sign-in',
+      body: 'Your account was signed in to from {device}. If this wasn’t you, sign out of all devices in Settings.',
+    },
+  },
   'notifications.security.email_changed': {
     'uz-Latn': {
       title: 'Email oʻzgartirildi',

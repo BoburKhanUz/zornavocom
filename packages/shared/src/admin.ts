@@ -364,7 +364,7 @@ export type AdCampaign = z.infer<typeof adCampaignSchema>;
 
 // ---------- Bildirishnomalar ----------
 export const notificationComposeSchema = z.object({
-  channel: z.enum(['push', 'email']),
+  channel: z.enum(['push', 'email', 'telegram']),
   audience: z.enum(['all', 'segment']),
   segment: z
     .object({
