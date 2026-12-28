@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Cover } from '@/components/ui/Cover';
+import { AiBadge } from '@/components/ui/AiBadge';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { Text } from '@/components/ui/Text';
 import { useTrackLike } from '@/components/player/useTrackLike';
@@ -92,6 +93,7 @@ export function TrackActions({
         </Text>
         <View style={styles.sub}>
           {track.explicit ? <ExplicitBadge /> : null}
+          {track.ai ? <AiBadge /> : null}
           <Text variant="caption" numberOfLines={1} style={styles.flex}>
             {joinArtists(track.artists)}
           </Text>

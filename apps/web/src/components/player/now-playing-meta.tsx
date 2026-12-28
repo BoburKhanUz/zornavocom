@@ -2,7 +2,7 @@
 
 import type { TrackSummary } from '@zornavo/shared';
 import Link from 'next/link';
-import { ExplicitBadge } from '@/components/ui/badges';
+import { AiBadge, ExplicitBadge } from '@/components/ui/badges';
 import { ArtistLinks } from '@/components/track/artist-links';
 import { cn } from '@/lib/utils/cn';
 
@@ -35,6 +35,7 @@ export function NowPlayingMeta({
         )}
       >
         {track.explicit && <ExplicitBadge />}
+        {track.ai && <AiBadge />}
         <span onClick={onNavigate} className="min-w-0 truncate">
           <ArtistLinks artists={track.artists} />
         </span>

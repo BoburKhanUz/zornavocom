@@ -155,6 +155,7 @@ export default function ArtistsPage() {
                         aria-label={t('catalog.verified')}
                       />
                     )}
+                    {a.ai && <Badge className="px-1 py-0 text-[10px]">AI</Badge>}
                   </span>
                 ),
               },

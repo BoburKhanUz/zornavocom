@@ -17,6 +17,8 @@
     "loading": "Загрузка…",
     "explicit": "Контент 18+",
     "verified": "Подтверждён",
+    "aiArtist": "ИИ-артист",
+    "aiTrack": "Создано с помощью ИИ",
     "tracks": "{count, plural, one {# песня} few {# песни} many {# песен} other {# песни}}",
     "dot": "•"
   },

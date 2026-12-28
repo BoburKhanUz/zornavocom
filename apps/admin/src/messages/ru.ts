@@ -9,6 +9,7 @@ import { oqimRu } from './ext/oqim';
 import { presaleRu } from './ext/presale';
 import { shareRu } from './ext/share';
 import { importTableRu } from './ext/import-table';
+import { aiRu } from './ext/ai';
 import { uploadRu } from './ext/upload';
 import { gapsRu } from './ext/gaps';
 import type { AdminMessages } from './uz';
@@ -1049,6 +1050,7 @@ export const ru: DeepStrings<AdminMessages> = {
   xUpload: uploadRu,
   xShare: shareRu,
   xTable: importTableRu,
+  xAi: aiRu,
   integrations: {
     title: 'Интеграции',
     subtitle: 'Ключи сторонних сервисов: SMS, платежи, вход, почта, push. Только супер-админ.',

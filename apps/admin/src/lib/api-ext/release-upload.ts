@@ -34,7 +34,7 @@ export interface ReleaseUploadApi {
     onProgress?: (f: number) => void,
     signal?: AbortSignal,
   ): Promise<string>;
-  createArtist(name: string): Promise<{ id: string; name: string }>;
+  createArtist(name: string, ai?: boolean): Promise<{ id: string; name: string }>;
   createRelease(body: AdminReleaseCreate): Promise<ReleaseSubmitResult>;
   release(id: string): Promise<ReleaseDetail>;
   /** Moderatsiyada tasdiqlash. Qaytadi: relizning yangi holati (`published` yoki `scheduled`). */
@@ -56,7 +56,7 @@ function real(): ReleaseUploadApi {
           basePath: `${BASE}/uploads`,
         })
       ).uploadId,
-    createArtist: (name) => c.post(`${BASE}/artists`, { name }),
+    createArtist: (name, ai) => c.post(`${BASE}/artists`, { name, ai }),
     createRelease: (body) => c.post(`${BASE}/releases`, body),
     release: (id) => c.get(`${BASE}/releases/${enc(id)}`),
     publish: async (itemId) => {

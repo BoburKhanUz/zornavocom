@@ -19,7 +19,7 @@ import { parseCsv } from './csv';
 
 /** Qaytarish (revert) mumkin bo'lgan maydonlar — boshqalari (masalan, egalik) tarixdan qaytarilmaydi. */
 const REVERTABLE: Record<string, readonly string[]> = {
-  artist: ['name', 'slug', 'bio', 'autoApprove', 'isClaimable', 'verifiedAt', 'status'],
+  artist: ['name', 'slug', 'bio', 'autoApprove', 'isClaimable', 'verifiedAt', 'isAi', 'status'],
   album: [
     'title',
     'slug',
@@ -38,6 +38,7 @@ const REVERTABLE: Record<string, readonly string[]> = {
     'version',
     'isrc',
     'explicit',
+    'isAi',
     'genreId',
     'commentsEnabled',
     'status',

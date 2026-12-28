@@ -230,6 +230,7 @@ export default function ImportPage() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [newArtists, setNewArtists] = useState<string[]>([]);
+  const [newArtistsAi, setNewArtistsAi] = useState(false);
   const [rights, setRights] = useState(false);
   const [checking, setChecking] = useState(false);
   const [running, setRunning] = useState(false);
@@ -434,7 +435,7 @@ export default function ImportPage() {
       for (const name of newArtists) {
         const key = name.toLowerCase();
         if (!artistIds.current.has(key))
-          artistIds.current.set(key, (await api.createArtist(name)).id);
+          artistIds.current.set(key, (await api.createArtist(name, newArtistsAi)).id);
       }
       setStep(2);
       let next = 0;
@@ -675,6 +676,13 @@ export default function ImportPage() {
           {newArtists.length > 0 && (
             <Callout tone="warning">
               {t('import.newArtists', { names: newArtists.join(', ') })}
+              <label className="mt-2 flex min-h-10 cursor-pointer items-center gap-3 text-fg">
+                <Checkbox
+                  checked={newArtistsAi}
+                  onCheckedChange={(v) => setNewArtistsAi(v === true)}
+                />
+                {t('xAi.newArtists')}
+              </label>
             </Callout>
           )}
           {!canWrite && <Callout tone="warning">{t('import.noWrite')}</Callout>}

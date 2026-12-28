@@ -169,6 +169,7 @@ export const catalogArtistPatchSchema = z
     slug: z.string().regex(/^[a-z0-9-]{2,120}$/),
     bio: z.string().max(5000).nullable(),
     verified: z.boolean(),
+    ai: z.boolean(),
     autoApprove: z.boolean(),
     isClaimable: z.boolean(),
     status: z.enum(['published', 'taken_down']),
@@ -202,6 +203,7 @@ export const catalogTrackPatchSchema = z
       .regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/)
       .nullable(),
     explicit: z.boolean(),
+    ai: z.boolean(),
     genreId: uuid.nullable(),
     commentsEnabled: z.boolean(),
     status: z.enum(['published', 'taken_down']),
@@ -348,6 +350,7 @@ export type AdminReleaseUpload = z.infer<typeof adminReleaseUploadSchema>;
 export const adminArtistCreateSchema = z.object({
   name: z.string().trim().min(1).max(120),
   city: z.string().trim().max(80).optional(),
+  ai: z.boolean().optional(),
 });
 export type AdminArtistCreate = z.infer<typeof adminArtistCreateSchema>;
 
@@ -383,7 +386,7 @@ export const adminReleaseCreateSchema = z.object({
           credits: true,
           featuredArtistIds: true,
         })
-        .extend({ audioUploadId: uuid }),
+        .extend({ audioUploadId: uuid, ai: z.boolean().optional() }),
     )
     .min(1)
     .max(100),

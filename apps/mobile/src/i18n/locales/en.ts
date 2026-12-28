@@ -17,6 +17,8 @@ const en: LocaleResource = {
     shufflePlay: 'Shuffle play',
     explicit: 'Explicit (18+)',
     verified: 'Verified',
+    aiArtist: 'AI artist',
+    aiTrack: 'AI-generated song',
     undo: 'Undo',
     soon: 'Soon',
     share: 'Share',

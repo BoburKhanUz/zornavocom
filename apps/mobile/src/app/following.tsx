@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useFollowedArtists } from '@/api/listenerHooks';
 import { StackScreen } from '@/components/StackScreen';
+import { AiBadge } from '@/components/ui/AiBadge';
 import { Cover } from '@/components/ui/Cover';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -66,7 +67,7 @@ export default function FollowingScreen() {
             style={styles.row}
             onPress={() => router.push(`/artist/${a.id}`)}
             accessibilityRole="link"
-            accessibilityLabel={a.name}
+            accessibilityLabel={a.ai ? `${a.name}, ${tc('common.aiArtist')}` : a.name}
             scaleTo={0.98}
           >
             <Cover uri={a.avatarUrl} size={56} round />
@@ -81,6 +82,7 @@ export default function FollowingScreen() {
                 accessibilityLabel={tc('common.verified')}
               />
             ) : null}
+            {a.ai ? <AiBadge kind="artist" /> : null}
             <Icon name="chevron-forward" size={18} color={colors.textMuted} />
           </PressableScale>
         ))

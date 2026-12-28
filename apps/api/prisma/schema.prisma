@@ -1438,6 +1438,8 @@ model Artist {
   countryCode      String?       @map("country_code") @db.Char(2)
   city             String?       @db.VarChar(100)
   isGroup          Boolean       @default(false) @map("is_group")
+  /// AI artist: sahifasi va barcha treklari tinglovchiga "AI" belgisi bilan ko'rinadi.
+  isAi             Boolean       @default(false) @map("is_ai")
   status           PartnerStatus @default(active)
   verifiedAt       DateTime?     @map("verified_at") @db.Timestamptz(3)
   /// Ishonchli artist: yuklamalari moderatsiyasiz chiqadi, tekshiruv keyin.
@@ -1858,6 +1860,8 @@ model Track {
   isrc             String?          @db.VarChar(12)
   durationMs       Int              @default(0) @map("duration_ms")
   explicit         Boolean          @default(false)
+  /// AI yaratgan qo'shiq (artisti AI bo'lsa, bu bayroqsiz ham belgi chiqadi).
+  isAi             Boolean          @default(false) @map("is_ai")
   /// Qo'shiq tili, ISO 639-1 (uz, ru, en ...); instrumental uchun "zxx".
   language         String?          @db.VarChar(8)
   genreId          String?          @map("genre_id") @db.Uuid

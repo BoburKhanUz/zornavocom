@@ -15,7 +15,7 @@ import {
 } from '@/components/cards/catalog-cards';
 import { useSearch } from '@/components/search/use-search';
 import { TrackList } from '@/components/track/track-list';
-import { VerifiedBadge } from '@/components/ui/badges';
+import { AiBadge, VerifiedBadge } from '@/components/ui/badges';
 import { CoverImage } from '@/components/ui/cover-image';
 import { PlayButton } from '@/components/ui/play-button';
 import { SectionHeader, Shelf } from '@/components/ui/shelf';
@@ -65,6 +65,9 @@ function TopResult({ result }: { result: SearchResult }) {
       >
         <span className="truncate">{isArtist ? artist!.name : track!.title}</span>
         {isArtist && artist!.verified && <VerifiedBadge />}
+        {(isArtist ? artist!.ai : track!.ai) && (
+          <AiBadge kind={isArtist ? 'artist' : 'track'} className="h-5 text-xs" />
+        )}
       </Link>
       <span className="mt-2 inline-block rounded-full bg-black/40 px-3 py-1 text-xs font-bold">
         {isArtist ? t('artist.label') : t('track.label')}

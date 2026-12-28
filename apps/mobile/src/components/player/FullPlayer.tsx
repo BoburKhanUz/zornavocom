@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useTrack } from '@/api/hooks';
 import { Cover } from '@/components/ui/Cover';
+import { AiBadge } from '@/components/ui/AiBadge';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { HeartButton } from '@/components/ui/HeartButton';
 import { OqimActions } from '@/oqim/OqimActions';
@@ -235,6 +236,7 @@ export function FullPlayer() {
                 <Marquee variant="title">{track.title}</Marquee>
                 <View style={styles.artistRow}>
                   {track.explicit ? <ExplicitBadge /> : null}
+                  {track.ai ? <AiBadge /> : null}
                   <PressableScale
                     onPress={goArtist}
                     accessibilityRole="link"

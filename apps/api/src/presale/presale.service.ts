@@ -842,6 +842,7 @@ export class PresaleService {
             version: true,
             durationMs: true,
             explicit: true,
+            isAi: true,
             playCount: true,
             cover: { select: { storageKey: true } },
             artists: {
@@ -853,6 +854,7 @@ export class PresaleService {
                     name: true,
                     slug: true,
                     verifiedAt: true,
+                    isAi: true,
                     avatar: { select: { storageKey: true } },
                   },
                 },
@@ -869,6 +871,7 @@ export class PresaleService {
       title: t.version ? `${t.title} (${t.version})` : t.title,
       durationSec: Math.round(t.durationMs / 1000),
       explicit: t.explicit,
+      ai: t.isAi || t.artists.some((x) => x.artist.isAi),
       coverUrl: publicMediaUrl(cdn, t.cover?.storageKey) ?? albumCover,
       artists: t.artists.map(({ artist: a }) => ({
         id: a.id,
@@ -876,6 +879,7 @@ export class PresaleService {
         slug: a.slug ?? a.id,
         avatarUrl: publicMediaUrl(cdn, a.avatar?.storageKey),
         verified: Boolean(a.verifiedAt),
+        ai: a.isAi,
       })),
       album: { id: p.album.id, title: p.album.title },
       playCount: Number(t.playCount),

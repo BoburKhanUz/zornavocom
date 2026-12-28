@@ -17,6 +17,8 @@
     "loading": "Юкланмоқда…",
     "explicit": "18+ контент",
     "verified": "Тасдиқланган",
+    "aiArtist": "AI артист",
+    "aiTrack": "AI яратган қўшиқ",
     "tracks": "{count, plural, other {# та қўшиқ}}",
     "dot": "•"
   },

@@ -17,6 +17,8 @@
     "loading": "Yuklanmoqda…",
     "explicit": "18+ kontent",
     "verified": "Tasdiqlangan",
+    "aiArtist": "AI artist",
+    "aiTrack": "AI yaratgan qoʻshiq",
     "tracks": "{count, plural, other {# ta qoʻshiq}}",
     "dot": "•"
   },

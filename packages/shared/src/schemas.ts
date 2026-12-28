@@ -103,6 +103,8 @@ export const artistSummarySchema = z.object({
   slug: z.string(),
   avatarUrl: z.string().url().nullable(),
   verified: z.boolean(),
+  /** AI artist ("AI" belgisi). */
+  ai: z.boolean().optional(),
 });
 export type ArtistSummary = z.infer<typeof artistSummarySchema>;
 
@@ -121,6 +123,8 @@ export const trackSummarySchema = z.object({
   title: z.string(),
   durationSec: z.number().int(),
   explicit: z.boolean(),
+  /** AI yaratgan: trekning o'z belgisi yoki artistlaridan biri AI. */
+  ai: z.boolean().optional(),
   coverUrl: z.string().url().nullable(),
   artists: z.array(artistSummarySchema),
   album: albumSummarySchema.pick({ id: true, title: true }).nullable(),

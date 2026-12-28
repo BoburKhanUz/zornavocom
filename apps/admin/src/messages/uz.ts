@@ -9,6 +9,7 @@ import { oqimUz } from './ext/oqim';
 import { presaleUz } from './ext/presale';
 import { shareUz } from './ext/share';
 import { importTableUz } from './ext/import-table';
+import { aiUz } from './ext/ai';
 import { uploadUz } from './ext/upload';
 import { gapsUz } from './ext/gaps';
 
@@ -1042,6 +1043,7 @@ export const uz = {
   xUpload: uploadUz,
   xShare: shareUz,
   xTable: importTableUz,
+  xAi: aiUz,
   integrations: {
     title: 'Integratsiyalar',
     subtitle:

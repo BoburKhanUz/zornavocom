@@ -44,6 +44,7 @@ export const ARTIST_SELECT = {
   name: true,
   slug: true,
   verifiedAt: true,
+  isAi: true,
   avatar: { select: { storageKey: true } },
 } satisfies Prisma.ArtistSelect;
 
@@ -143,6 +144,7 @@ export class CatalogService {
       slug: a.slug,
       avatarUrl: this.url(a.avatar?.storageKey),
       verified: Boolean(a.verifiedAt),
+      ai: a.isAi,
     };
   }
 
@@ -153,6 +155,7 @@ export class CatalogService {
       title: t.version ? `${t.title} (${t.version})` : t.title,
       durationSec: Math.round(t.durationMs / 1000),
       explicit: t.explicit,
+      ai: t.isAi || t.artists.some((x) => x.artist.isAi),
       coverUrl: this.url(t.cover?.storageKey ?? album?.cover?.storageKey),
       artists: t.artists.map((x) => this.toArtist(x.artist)),
       album: album ? { id: album.id, title: album.title } : null,

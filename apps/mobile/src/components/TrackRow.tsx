@@ -12,6 +12,7 @@ import { useSheet } from '@/stores/sheet';
 import { colors } from '@/theme';
 import { Cover } from './ui/Cover';
 import { Equalizer } from './ui/Equalizer';
+import { AiBadge } from './ui/AiBadge';
 import { ExplicitBadge } from './ui/ExplicitBadge';
 import { Icon } from './ui/Icon';
 import { IconButton } from './ui/IconButton';
@@ -89,6 +90,7 @@ export const TrackRow = memo(function TrackRow({
           accessibilityLabel={
             t('a11y.trackRow', { title: track.title, artist: artists }) +
             (track.explicit ? `, ${t('a11y.explicitBadge')}` : '') +
+            (track.ai ? `, ${t('common.aiTrack')}` : '') +
             (isCurrent ? `, ${t('a11y.playing')}` : '')
           }
           accessibilityHint={t('a11y.swipeToQueue')}
@@ -134,6 +136,7 @@ export const TrackRow = memo(function TrackRow({
             </Text>
             <View style={styles.sub}>
               {track.explicit ? <ExplicitBadge /> : null}
+              {track.ai ? <AiBadge /> : null}
               <Text variant="caption" numberOfLines={1} style={styles.flex}>
                 {artists}
               </Text>

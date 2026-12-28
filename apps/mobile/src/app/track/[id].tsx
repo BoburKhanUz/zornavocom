@@ -11,6 +11,7 @@ import { TrackMediaStrip } from '@/components/media/MediaExtras';
 import { LyricsView } from '@/components/player/LyricsView';
 import { useTrackLike } from '@/components/player/useTrackLike';
 import { Cover } from '@/components/ui/Cover';
+import { AiBadge } from '@/components/ui/AiBadge';
 import { ExplicitBadge } from '@/components/ui/ExplicitBadge';
 import { HeartButton } from '@/components/ui/HeartButton';
 import { IconButton } from '@/components/ui/IconButton';
@@ -52,6 +53,7 @@ function Header({ track }: { track: TrackDetail }) {
           </Text>
           <View style={styles.sub}>
             {track.explicit ? <ExplicitBadge /> : null}
+            {track.ai ? <AiBadge /> : null}
             <Text variant="caption" numberOfLines={1} style={styles.flex}>
               {joinArtists(track.artists)}
             </Text>

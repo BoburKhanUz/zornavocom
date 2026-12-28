@@ -94,7 +94,12 @@ export function ArtistView({ id }: { id: string }) {
         round
         title={data.name}
         label={
-          data.verified ? (
+          data.ai ? (
+            <span className="inline-flex items-center gap-1.5 normal-case tracking-normal">
+              {data.verified && <VerifiedBadge className="size-5" />}
+              <span className="text-sm font-semibold">{t('common.aiArtist')}</span>
+            </span>
+          ) : data.verified ? (
             <span className="inline-flex items-center gap-1.5 normal-case tracking-normal">
               <VerifiedBadge className="size-5" />
               <span className="text-sm font-semibold">{t('artist.verified')}</span>

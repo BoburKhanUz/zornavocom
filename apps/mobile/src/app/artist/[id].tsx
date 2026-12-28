@@ -12,6 +12,7 @@ import { ArtistMediaExtras } from '@/components/media/MediaExtras';
 import { DetailError, DetailSkeleton } from '@/components/DetailSkeleton';
 import { TrackRow } from '@/components/TrackRow';
 import { Button } from '@/components/ui/Button';
+import { AiBadge } from '@/components/ui/AiBadge';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
@@ -99,6 +100,7 @@ export default function ArtistScreen() {
                 accessibilityLabel={t('common.verified')}
               />
             ) : null}
+            {a.ai ? <AiBadge kind="artist" /> : null}
             <Text variant="caption">
               {t('artist.monthlyListeners', {
                 value: formatCount(a.monthlyListeners, i18n.language),

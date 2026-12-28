@@ -5,6 +5,7 @@ import { ApiError } from '@/api/errors';
 import { ActionsEnd } from '@/components/DetailLayout';
 import { GenreTile } from '@/components/GenreTile';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { AiBadge } from '@/components/ui/AiBadge';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { PlayPauseButton } from '@/components/ui/PlayPauseButton';
@@ -21,6 +22,16 @@ const style = (testID: string) =>
 
 beforeAll(() => i18n.changeLanguage('uz-Latn'));
 beforeEach(() => setWindow(393, 852));
+
+describe('AiBadge', () => {
+  it('artist va qo`shiq uchun ekran o`quvchiga alohida o`qiladi', async () => {
+    await render(<AiBadge kind="artist" />);
+    expect(screen.getByLabelText('AI artist')).toBeTruthy();
+    await render(<AiBadge />);
+    expect(screen.getByLabelText('AI yaratgan qoʻshiq')).toBeTruthy();
+    expect(screen.getByText('AI')).toBeTruthy();
+  });
+});
 
 describe('Button', () => {
   it('bosiladi, nomi ekran o`quvchiga ko`rinadi', async () => {

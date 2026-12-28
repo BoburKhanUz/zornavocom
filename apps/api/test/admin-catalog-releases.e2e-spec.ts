@@ -172,6 +172,73 @@ describe('Admin reliz yuklash', () => {
     expect(g.json().status).toBe('published');
   });
 
+  it("AI: artist belgisi barcha treklariga o'tadi, oddiy artistning bitta trekini ham belgilasa bo'ladi", async () => {
+    const mk = await post('/artists', { name: 'Neyro', ai: true });
+    expect(mk.statusCode).toBe(201);
+    const aiArtist = mk.json().id;
+    expect(await fx.prisma.artist.findUniqueOrThrow({ where: { id: aiArtist } })).toMatchObject({
+      isAi: true,
+      isClaimable: false,
+    });
+    const human = await artist('Odam');
+    const a = await post('/releases', await release(aiArtist, { title: 'Neyro qoʻshiq' }));
+    const h = await post(
+      '/releases',
+      await release(human, {
+        title: 'Aralash',
+        tracks: [
+          { title: 'Oddiy', audioUploadId: await upload('audio') },
+          { title: 'Mashina', ai: true, audioUploadId: await upload('audio') },
+        ],
+      }),
+    );
+    expect([a.statusCode, h.statusCode]).toEqual([201, 201]);
+    const albums = [a, h].map((r) => r.json().release.id as string);
+    const tracks = { releaseTracks: { some: { albumId: { in: albums } } } };
+    await fx.prisma.track.updateMany({
+      where: tracks,
+      data: { durationMs: 180_000, status: 'published', publishedAt: new Date(), releaseAt: null },
+    });
+    await fx.prisma.album.updateMany({
+      where: { id: { in: albums } },
+      data: { status: 'published', publishedAt: new Date(), releaseAt: null },
+    });
+    const rows = await fx.prisma.track.findMany({
+      where: tracks,
+      select: { id: true, title: true },
+    });
+    const seen = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          rows.map(async (t) => {
+            const r = await http({ method: 'GET', url: `/tracks/${t.id}` });
+            expect(r.statusCode).toBe(200);
+            return [t.title, [r.json().ai, r.json().artists[0].ai]];
+          }),
+        ),
+      );
+    expect(await seen()).toEqual({
+      Bahor: [true, true],
+      Oddiy: [false, false],
+      Mashina: [true, false],
+    });
+    // Katalogdan o'zgartirish: tinglovchi keshi ham darhol yangilanadi, tarixdan qaytarsa bo'ladi
+    const patch = (url: string, payload: object, at = cat.at) =>
+      http({ method: 'PATCH', url: `/admin/catalog${url}`, headers: bearer(at), payload });
+    expect((await patch(`/artists/${human}`, { ai: true }, reader.at)).statusCode).toBe(403);
+    expect((await patch(`/artists/${aiArtist}`, { ai: false })).json().ai).toBe(false);
+    const machine = rows.find((t) => t.title === 'Mashina')!;
+    expect((await patch(`/tracks/${machine.id}`, { ai: false })).json()).toMatchObject({
+      ai: false,
+      artistAi: false,
+    });
+    expect(await seen()).toEqual({
+      Bahor: [false, false],
+      Oddiy: [false, false],
+      Mashina: [false, false],
+    });
+  });
+
   it("sana: kelajak — rejalashtiriladi, o'tgan sana — faqat ko'rsatiladi", async () => {
     const artistId = await artist('Sana Artist');
     const future = await post(

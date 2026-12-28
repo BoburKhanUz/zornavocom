@@ -16,6 +16,8 @@ const uzLatn = {
     shufflePlay: 'Aralash tinglash',
     explicit: 'Ochiq kontent (18+)',
     verified: 'Tasdiqlangan',
+    aiArtist: 'AI artist',
+    aiTrack: 'AI yaratgan qoʻshiq',
     undo: 'Bekor qilish',
     soon: 'Tez orada',
     share: 'Ulashish',
