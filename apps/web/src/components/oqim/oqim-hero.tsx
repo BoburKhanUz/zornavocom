@@ -219,9 +219,27 @@ export function OqimHero({ greeting }: { greeting: string }) {
         >
           {t('title')}
         </h2>
-        <p className="mt-3 max-w-md text-[15px] font-medium text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.6)] sm:text-lg">
-          {locked ? t('lockedHint') : chips.length ? chips.join(' · ') : t('summaryDefault')}
-        </p>
+        {locked ? (
+          <p className="mt-3 max-w-md text-[15px] font-medium text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.6)] sm:text-lg">
+            {t('lockedHint')}
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => (access.authed ? setSheet(true) : useUi.getState().openLogin('play'))}
+            className="mt-5 inline-flex h-12 max-w-full items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.14] px-6 text-base font-semibold text-white backdrop-blur-xl transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            data-testid="oqim-tune"
+          >
+            {access.canTune ? (
+              <SlidersHorizontal className="size-[18px] shrink-0 text-accent" aria-hidden />
+            ) : (
+              <Lock className="size-4 shrink-0 text-accent" aria-hidden />
+            )}
+            {/* Filtr tanlangan bo'lsa, tugmaning o'zida ko'rinadi: "Sport · Energik". */}
+            {chips.length > 0 && <span className="sr-only">{t('tune')}: </span>}
+            <span className="truncate">{chips.length ? chips.join(' · ') : t('tune')}</span>
+          </button>
+        )}
         {locked && (
           <Link
             href="/premium"
@@ -232,7 +250,7 @@ export function OqimHero({ greeting }: { greeting: string }) {
           </Link>
         )}
         {!locked && (
-          <div className="mt-8 flex w-full flex-col items-center gap-3">
+          <div className="mt-7 flex w-full flex-col items-center gap-3">
             {noMatch ? (
               <div
                 role="status"
@@ -272,21 +290,6 @@ export function OqimHero({ greeting }: { greeting: string }) {
               className="relative -mx-5 flex w-[calc(100%+2.5rem)] gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:w-full md:flex-wrap md:px-1 md:justify-center md:overflow-visible [&::-webkit-scrollbar]:hidden"
               data-testid="oqim-chips"
             >
-              <button
-                type="button"
-                onClick={() =>
-                  access.authed ? setSheet(true) : useUi.getState().openLogin('play')
-                }
-                className={cn(
-                  glass,
-                  'inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-black/25 px-4 text-sm font-semibold text-white hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-                )}
-                data-testid="oqim-tune"
-              >
-                <SlidersHorizontal className="size-4 text-accent" aria-hidden />
-                {t('tune')}
-                {!access.canTune && <Lock className="size-3.5 text-accent" aria-hidden />}
-              </button>
               {OQIM_ACTIVITIES.map((a) => {
                 const Icon = ACTIVITY_ICONS[a];
                 const on = effective.activity === a;
