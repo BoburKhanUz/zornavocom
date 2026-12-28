@@ -13,6 +13,7 @@ import {
   type OqimActivity,
   type OqimSettings,
 } from '@zornavo/shared';
+import { CoverImage } from '@/components/ui/cover-image';
 import { PlayPauseIcon } from '@/components/ui/play-button';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api/errors';
@@ -29,7 +30,7 @@ import { useCoverPalette } from './sky/cover-palette';
 import { OqimSky } from './sky/oqim-sky';
 import { useOqimAccess } from './use-oqim-access';
 
-const glass = 'border border-white/15 bg-white/[0.08] backdrop-blur-xl backdrop-saturate-150';
+const glass = 'border border-white/15 bg-black/30 backdrop-blur-xl backdrop-saturate-150';
 const glassBtn = cn(
   glass,
   'inline-flex size-12 shrink-0 items-center justify-center rounded-full text-white transition-[background-color,transform] duration-150 hover:bg-white/15 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
@@ -37,8 +38,8 @@ const glassBtn = cn(
 
 /**
  * Bosh sahifa: "Mening to'lqinim". Fon ekran tepasidan (header ostidan) boshlanib sahifaga singib ketadi; markazda
- * bitta oltin tugma, undan ovozga qarab nur to'lqinlari taraladi. Ijroda joylashuv o'zgarmaydi: tugma pauzaga
- * aylanadi, yonida "Yoqmadi" va "Keyingi" chiqadi. Trek nomi takrorlanmaydi — u pastdagi pleyerda.
+ * bitta oltin tugma, undan ovozga qarab nur to'lqinlari taraladi. Ijroda shu joyga trek muqovasi chiqadi (ustida
+ * pauza), qolgan joylashuv o'zgarmaydi; yonida "Yoqmadi" va "Keyingi" chiqadi. Trek nomi takrorlanmaydi — u pastdagi pleyerda.
  */
 export function OqimHero({ greeting }: { greeting: string }) {
   const t = useTranslations('oqim');
@@ -121,7 +122,7 @@ export function OqimHero({ greeting }: { greeting: string }) {
   // Tugma atrofidagi halqa ovozga qarab kengayadi — React qayta chizilmasdan, to'g'ridan-to'g'ri DOM (har kadr).
   const halo = useRef<HTMLSpanElement>(null);
   const onFrame = useCallback((_: Float32Array, level: number) => {
-    if (halo.current) halo.current.style.transform = `scale(${(1 + level * 0.42).toFixed(3)})`;
+    if (halo.current) halo.current.style.transform = `scale(${(1 + level * 0.3).toFixed(3)})`;
   }, []);
 
   return (
@@ -154,11 +155,11 @@ export function OqimHero({ greeting }: { greeting: string }) {
         {greeting}
       </h1>
 
-      <div className="flex flex-1 flex-col items-center justify-center px-5 pb-7 pt-10 text-center md:pb-10">
+      <div className="flex flex-1 flex-col items-center justify-center px-5 pb-7 pt-3 text-center md:pb-10">
         <div
           role="group"
           aria-label={t('actionsLabel')}
-          className="grid grid-cols-[3rem_auto_3rem] items-center gap-7 sm:gap-10"
+          className="grid grid-cols-[3rem_auto_3rem] items-center gap-5 max-[359px]:gap-3 sm:gap-10"
         >
           {active ? (
             <button
@@ -173,12 +174,26 @@ export function OqimHero({ greeting }: { greeting: string }) {
           ) : (
             <span aria-hidden />
           )}
-          <span className="relative flex">
+          {/* Balandlik doimiy: tinchda oltin tugma, ijroda shu joyda muqova — pastdagi matn va tugmalar sakramaydi. */}
+          <span className="relative flex size-48 items-center justify-center max-[359px]:size-40 sm:size-60">
             <span
               ref={halo}
               aria-hidden
-              className="absolute inset-0 rounded-full bg-accent/25 blur-[2px]"
+              className={cn(
+                'absolute bg-accent/25 blur-[2px] transition-[border-radius,width,height] duration-300',
+                active ? 'size-[88%] rounded-[28px]' : 'size-28 rounded-full sm:size-32',
+              )}
             />
+            {active && (
+              <CoverImage
+                key={track?.id}
+                src={track?.coverUrl}
+                alt=""
+                rounded="lg"
+                priority
+                className="absolute! inset-0 rounded-3xl! shadow-[0_24px_60px_rgb(0_0_0/0.6)] motion-safe:animate-[zn-cover-in_.35s_ease-out]"
+              />
+            )}
             <button
               type="button"
               onClick={onMain}
@@ -187,14 +202,19 @@ export function OqimHero({ greeting }: { greeting: string }) {
               aria-pressed={active ? playing : undefined}
               aria-busy={starting || undefined}
               data-testid="oqim-play"
-              className="relative flex size-28 items-center justify-center rounded-full bg-gradient-to-b from-[#fde047] to-[#f5b800] text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_18px_50px_rgb(0_0_0/0.45),0_0_70px_rgb(250_204_21/0.45)] transition-transform duration-150 hover:scale-[1.03] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-white disabled:opacity-80 sm:size-32"
+              className={cn(
+                'relative flex items-center justify-center rounded-full bg-gradient-to-b from-[#fde047] to-[#f5b800] text-on-accent transition-[width,height,transform,box-shadow] duration-300 hover:scale-[1.03] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-white disabled:opacity-80',
+                active
+                  ? 'size-[72px] shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_30px_rgb(0_0_0/0.5)]'
+                  : 'size-28 shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_18px_50px_rgb(0_0_0/0.45),0_0_70px_rgb(250_204_21/0.45)] sm:size-32',
+              )}
             >
               {locked ? (
                 <Lock className="size-10" aria-hidden />
               ) : (
                 <PlayPauseIcon
                   playing={playing}
-                  className={cn('size-12 sm:size-14', !playing && 'ml-1')}
+                  className={cn(active ? 'size-8' : 'size-12 sm:size-14', !playing && 'ml-1')}
                 />
               )}
             </button>
@@ -215,7 +235,7 @@ export function OqimHero({ greeting }: { greeting: string }) {
         </div>
         <h2
           id="oqim-title"
-          className="mt-9 text-balance text-[42px] font-black leading-none tracking-[-0.04em] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.45)] sm:text-6xl lg:text-7xl"
+          className="relative mt-6 text-balance text-[clamp(32px,10.6vw,42px)] font-black leading-none tracking-[-0.04em] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.45)] sm:text-6xl lg:text-7xl"
         >
           {t('title')}
         </h2>

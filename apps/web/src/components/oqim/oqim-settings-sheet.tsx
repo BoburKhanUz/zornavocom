@@ -173,9 +173,9 @@ export function OqimSettingsSheet({
             <p className="text-lg font-extrabold text-white" aria-live="polite">
               {t(`palette.${skyKeyOf(s.activity)}`)}
             </p>
-            <p className="truncate text-xs text-white/90">
-              {(summary.length ? summary : [t('summaryDefault')]).join(' · ')}
-            </p>
+            {summary.length > 0 && (
+              <p className="truncate text-xs text-white/90">{summary.join(' · ')}</p>
+            )}
           </div>
         </div>
         <Group
@@ -183,7 +183,7 @@ export function OqimSettingsSheet({
           title={t('groups.activity')}
           value={s.activity ? t(`activity.${s.activity}`) : t('any')}
           // 7 ta plitka: gorizontal (yashirin scrollbar) lenta oxirgilarini kesib qo'yardi — endi qatorlarga o'raladi.
-          className="grid grid-cols-4 gap-2 py-1"
+          className="grid grid-cols-4 gap-2 py-1 max-[359px]:grid-cols-3"
           data-testid="oqim-activities"
         >
           {OQIM_ACTIVITIES.map((a) => {
@@ -238,7 +238,7 @@ export function OqimSettingsSheet({
           id="oqim-g-familiarity"
           title={t('groups.familiarity')}
           value={t(`familiarity.${s.familiarity}`)}
-          className="grid grid-cols-4 gap-2"
+          className="grid grid-cols-4 gap-2 max-[359px]:grid-cols-2"
         >
           {OQIM_FAMILIARITY.map((f) => (
             <Card
@@ -251,7 +251,11 @@ export function OqimSettingsSheet({
             />
           ))}
         </Group>
-        <Group id="oqim-g-mood" title={t('groups.mood')} className="grid grid-cols-5 gap-2">
+        <Group
+          id="oqim-g-mood"
+          title={t('groups.mood')}
+          className="grid grid-cols-5 gap-2 max-[359px]:grid-cols-3"
+        >
           {OQIM_MOODS.map((m) => (
             <Card
               key={m}
@@ -263,7 +267,11 @@ export function OqimSettingsSheet({
             />
           ))}
         </Group>
-        <Group id="oqim-g-language" title={t('groups.language')} className="grid grid-cols-4 gap-2">
+        <Group
+          id="oqim-g-language"
+          title={t('groups.language')}
+          className="grid grid-cols-4 gap-2 max-[359px]:grid-cols-2"
+        >
           {OQIM_LANGUAGES.map((l) => (
             <Card
               key={l}

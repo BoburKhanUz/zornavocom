@@ -25,7 +25,8 @@ export function useFocusTrap(
       const target =
         el?.querySelector<HTMLElement>('[data-autofocus]') ??
         el?.querySelector<HTMLElement>(FOCUSABLE);
-      target?.focus();
+      // Fokus uzun oynani pastga siljitib yubormasin — sarlavha ko'rinib ochiladi.
+      target?.focus({ preventScroll: true });
     }, 30);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
