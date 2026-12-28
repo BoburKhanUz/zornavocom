@@ -87,7 +87,6 @@ export function FormError({ children }: { children?: ReactNode }) {
 
 export interface CoverState {
   file: File;
-  url: string;
   uploadId: string | null;
   status: 'uploading' | 'done' | 'error';
   progress: number;
@@ -98,8 +97,6 @@ export function useCoverUpload() {
   const [cover, setCover] = useState<CoverState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
-  const url = cover?.url;
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
   useEffect(() => () => abort.current?.abort(), []);
 
   const upload = async (file: File) => {
@@ -114,7 +111,6 @@ export function useCoverUpload() {
     abort.current = ctl;
     setCover({
       file,
-      url: URL.createObjectURL(file),
       uploadId: null,
       status: 'uploading',
       progress: 0,
@@ -143,6 +139,45 @@ export function useCoverUpload() {
   return { cover, error, upload, reset };
 }
 
+/** Tanlangan fayl kichraytirilib canvas'ga chiziladi: fayldan havola yasalib sahifaga qo'yilmaydi. */
+function FilePreview({
+  file,
+  label,
+  className,
+}: {
+  file: File;
+  label: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let live = true;
+    void createImageBitmap(file)
+      .then((img) => {
+        const g = live ? ref.current?.getContext('2d') : null;
+        if (g) {
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(img, 0, 0, g.canvas.width, g.canvas.height);
+        }
+        img.close();
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [file]);
+  return (
+    <canvas
+      ref={ref}
+      width={640}
+      height={640}
+      role="img"
+      aria-label={label}
+      className={className}
+    />
+  );
+}
+
 export function CoverCard({
   state,
   currentUrl,
@@ -157,7 +192,8 @@ export function CoverCard({
 }) {
   const { t } = useT();
   const { cover, upload, reset } = state;
-  const shown = cover?.url ?? currentUrl;
+  const box =
+    'mx-auto aspect-square w-full max-w-48 rounded-xl border border-line object-cover lg:max-w-none';
   return (
     <Card>
       <CardHeader
@@ -165,12 +201,10 @@ export function CoverCard({
         description={t('xUpload.coverHint', { size: COVER_MIN_SIZE })}
       />
       <CardBody className="flex flex-col gap-3">
-        {shown && (
-          <img
-            src={shown}
-            alt={t('xUpload.cover')}
-            className="mx-auto aspect-square w-full max-w-48 rounded-xl border border-line object-cover lg:max-w-none"
-          />
+        {cover ? (
+          <FilePreview file={cover.file} label={t('xUpload.cover')} className={box} />
+        ) : (
+          currentUrl && <img src={currentUrl} alt={t('xUpload.cover')} className={box} />
         )}
         {cover && (
           <UploadRow
@@ -185,9 +219,9 @@ export function CoverCard({
         )}
         <FileDrop
           kind="cover"
-          compact={!!shown}
+          compact={!!cover || !!currentUrl}
           disabled={disabled}
-          title={shown ? t('xUpload.coverChange') : undefined}
+          title={cover || currentUrl ? t('xUpload.coverChange') : undefined}
           onFiles={([f]) => f && void upload(f)}
         />
         <FormError>{state.error ?? error}</FormError>
