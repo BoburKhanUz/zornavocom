@@ -4,8 +4,8 @@ import type { ListenerTranslation } from './uz-Latn';
 const uzCyrl: DeepStrings<ListenerTranslation> = {
   update: {
     softTitle: 'Янги версия чиқди',
-    softBody: '{{version}} версияси тайёр',
-    softBodyNoVersion: 'Янгилашга тайёр',
+    softBody: 'ZoʻrNavo {{version}} тайёр. Янгиликлар ва тузатишлар билан.',
+    softBodyNoVersion: 'Янгиликлар ва тузатишлар билан.',
     action: 'Янгилаш',
     later: 'Кейинроқ',
     forceTitle: 'Иловани янгиланг',
