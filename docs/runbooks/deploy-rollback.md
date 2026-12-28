@@ -6,8 +6,10 @@ Asosiy mexanizm: `infra/prod/deploy.sh` (serverda), `.github/workflows/deploy.ym
 
 ## 1. Oddiy deploy (main → staging → production)
 
-1. PR → CI yashil: `Build, typecheck, lint, test`, `Infra tekshiruvlari`, `Image <nom>` (7 ta image build + smoke +
-   Trivy + SBOM), `Gitleaks`, `Trivy (fayl tizimi)`, `CodeQL`.
+1. PR → CI yashil: `CI natijasi` (`Test <guruh>`, `Infra tekshiruvlari`, `Image <nom>` — build + smoke + Trivy + SBOM),
+   `Gitleaks`, `Trivy (fayl tizimi)`, `CodeQL`. PR'da faqat o'zgargan qism va unga bog'liq guruhlar tekshiriladi
+   (`infra/ci/ci-plan.sh`; noma'lum fayl — hammasi), o'zgarmagan image qayta yig'ilmaydi. To'liq tekshiruv — main'ga
+   push'da va har kecha 02:17 da (Actions → CI).
 2. Merge → `Deploy` workflow: image'lar GHCR'ga (provenance + SBOM attestatsiya), non-root/HEALTHCHECK tekshiruvi,
    Trivy CRITICAL = to'xtash.
    **Tez yo'l:** CI branch'da tekshirgan image tarkib tegi bilan (`src-<hash>`, `infra/ci/image-src-tag.sh`) GHCR'ga

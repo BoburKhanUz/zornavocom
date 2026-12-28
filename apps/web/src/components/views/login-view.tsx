@@ -57,7 +57,7 @@ export function LoginView({ mode, next }: { mode: 'login' | 'register'; next?: s
         </div>
 
         {/* Shakl */}
-        <main className="flex flex-col px-5 py-6 sm:px-10">
+        <main className="flex flex-col px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+var(--safe-top))] sm:px-10">
           <div className="flex items-center justify-between">
             {loginOnly ? (
               <span />

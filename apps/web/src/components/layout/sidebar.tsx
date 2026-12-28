@@ -98,7 +98,7 @@ export function Sidebar() {
     <>
       <div
         className={cn(
-          'flex h-[var(--header-h)] shrink-0 items-center',
+          'flex h-[var(--header-h)] shrink-0 items-center pt-[var(--safe-top)]',
           collapsed ? 'justify-center' : 'px-5',
         )}
       >

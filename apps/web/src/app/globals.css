@@ -39,7 +39,9 @@
   --mini-player-h: 64px;
   --sidebar-w: 260px;
   --sidebar-w-collapsed: 76px;
-  --header-h: 64px;
+  /* Telefon "ilova" (PWA) rejimida soat/batareya qatori sahifa ustida turadi (black-translucent). Oddiy brauzerda 0. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --header-h: calc(64px + var(--safe-top));
   color-scheme: dark;
 }
 

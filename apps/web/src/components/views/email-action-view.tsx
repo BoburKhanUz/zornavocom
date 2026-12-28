@@ -23,7 +23,7 @@ type State =
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col px-5 py-6 sm:px-10">
+    <div className="flex min-h-dvh flex-col px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+var(--safe-top))] sm:px-10">
       <Link href="/" aria-label="ZoʻrNavo" className="self-start">
         <Logo compact />
       </Link>

@@ -1,4 +1,6 @@
-# CI: har bir PR va main'ga push'da — build, typecheck, lint, test (Postgres + Redis bilan),
+# CI: build, typecheck, lint, test (Postgres + Redis bilan) — guruhlarga bo'lingan va parallel.
+# PR: faqat o'zgargan qism va unga bog'liqlar (infra/ci/ci-plan.sh). main'ga push va har kecha: hammasi.
+# Shuningdek:
 # infra tekshiruvlari (shellcheck, hadolint, compose, Prometheus/Alertmanager/Alloy, actionlint),
 # barcha Docker image'larni yig'ish + smoke (non-root, HEALTHCHECK, ishga tushish) + Trivy + SBOM.
 # Barcha action'lar commit SHA bilan qat'iy belgilangan (Dependabot yangilab turadi).
@@ -9,12 +11,14 @@ on:
   # Branch'larga push alohida tekshirilmaydi: PR hodisasi xuddi shu kodni (main bilan birlashtirilgan holda) tekshiradi.
   push:
     branches: [main]
+  schedule:
+    - cron: '17 21 * * *' # 02:17 Toshkent — to'liq tekshiruv
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -22,10 +26,41 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
 
 jobs:
-  build-test:
-    name: Build, typecheck, lint, test
+  plan:
+    name: Reja (nima o'zgargan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      tests: ${{ steps.plan.outputs.tests }}
+    steps:
+      # PR'da checkout — GitHub'ning birlashtirish commit'i: birinchi ota — main, farq — aynan shu PR o'zgarishlari.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Test guruhlarini tanlash
+        id: plan
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git rev-parse -q --verify 'HEAD^2' >/dev/null; then
+            git diff --name-only --no-renames 'HEAD^1' HEAD > "$RUNNER_TEMP/changed"
+            infra/ci/ci-plan.sh < "$RUNNER_TEMP/changed" > "$RUNNER_TEMP/plan"
+          else
+            infra/ci/ci-plan.sh --full < /dev/null > "$RUNNER_TEMP/plan"
+          fi
+          tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/plan"
+
+  test:
+    name: Test ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.tests != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.tests) }}
     services:
       postgres:
         image: postgres:16.16-alpine
@@ -75,33 +110,72 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # Faqat main saqlaydi (PR'lar undan foydalanadi): har PR × har guruh kesh limitini (10 GB) to'ldirib yuborardi.
+      # Testlar hech qachon keshdan olinmaydi (turbo.json) — ayrimlari boshqa ilovalar manbasini o'qiydi.
       - name: Turbo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-${{ runner.os }}-
+          key: turbo-${{ runner.os }}-${{ matrix.group }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-${{ matrix.group }}-
 
       - run: pnpm install --frozen-lockfile
 
+      # Runner 4 vCPU / 16 GB: ko'pi bilan 4 ta parallel vazifa (ko'prog'i xotirani tugatib runner'ni o'ldirardi).
+      # Worker integratsiya testlari: haqiqiy ffmpeg (AES-128 HLS, loudness, rasm variantlari) va to'liq pipeline
+      # (PostgreSQL + Redis + in-process S3). Turbo strict env rejimida TEST_* uzatilmaydi — jest to'g'ridan-to'g'ri.
       - name: Build, typecheck, lint, test
-        # Runner (4 vCPU / 16 GB): standart 10 parallel vazifa (Next build + jest + vitest) xotirani tugatib, runner
-        # agentini o'ldirardi ("received a shutdown signal"). 4 ta parallel — barqaror.
-        run: pnpm turbo run build typecheck lint test --cache-dir=.turbo/cache --continue --concurrency=4
-
-      # Worker integratsiya testlari: haqiqiy ffmpeg (AES-128 HLS shifrlash/ochish, loudness, rasm variantlari)
-      # va to'liq pipeline (PostgreSQL + Redis + in-process S3). Turbo strict env rejimida TEST_* uzatilmaydi —
-      # shuning uchun alohida qadam.
-      - name: Worker integratsiya testlari (ffmpeg + Postgres + Redis)
         env:
+          GROUP: ${{ matrix.group }}
+          E2E_SHARD: ${{ matrix.shard }}
           TEST_DATABASE_URL: postgresql://zornavo:zornavo@localhost:5432/zornavo_test?schema=public
           TEST_REDIS_URL: redis://localhost:6379/15
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core poppler-utils
-          # turbo keshidan tiklangan vazifalar `prisma generate` ni ishga tushirmaydi — klient bu yerda aniq yaratiladi
-          (cd apps/worker && node ../../scripts/prisma-generate.mjs ../api/prisma/schema.prisma)
-          # pipeline testi o'z bazasini (<baza>_worker) yaratadi va migratsiyalarni qo'llaydi
-          pnpm --filter @zornavo/worker exec jest --selectProjects integration
+          t() { pnpm turbo run "$@" --cache-dir=.turbo/cache --continue --concurrency=4; }
+          case "$GROUP" in
+            api) t build typecheck lint test:unit --filter=@zornavo/api ;;
+            api-e2e) t test:e2e --filter=@zornavo/api ;;
+            worker | web | mobile) t build typecheck lint test --filter="@zornavo/$GROUP" ;;
+            panels) t build typecheck lint test --filter=@zornavo/studio --filter=@zornavo/admin ;;
+            packages) t build typecheck lint test --filter='./packages/*' ;;
+            worker-integration)
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core poppler-utils
+              t build --filter='@zornavo/worker^...'
+              (cd apps/worker && node ../../scripts/prisma-generate.mjs ../api/prisma/schema.prisma)
+              # pipeline testi o'z bazasini (<baza>_worker) yaratadi va migratsiyalarni qo'llaydi
+              pnpm --filter @zornavo/worker exec jest --selectProjects integration
+              ;;
+            *) echo "noma'lum guruh: $GROUP" >&2; exit 1 ;;
+          esac
+
+      - name: Eski turbo keshini tozalash
+        if: github.ref == 'refs/heads/main' && matrix.group != 'api-e2e' && matrix.group != 'worker-integration'
+        run: find .turbo/cache -type f -mtime +7 -delete
+
+      - name: Turbo keshini saqlash
+        if: github.ref == 'refs/heads/main' && matrix.group != 'api-e2e' && matrix.group != 'worker-integration'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ matrix.group }}-${{ github.sha }}
+
+  result:
+    name: CI natijasi
+    needs: [plan, test, infra, images]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Hammasi o'tdimi
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          PLAN: ${{ needs.plan.result }}
+        run: |
+          echo "plan/test/infra/images: $RESULTS"
+          [[ "$PLAN" == success ]] || exit 1
+          # `skipped` — faqat o'zgarishga aloqasi yo'q testlar
+          for r in $RESULTS; do [[ "$r" == success || "$r" == skipped ]] || exit 1; done
 
   infra:
     name: Infra tekshiruvlari
@@ -209,11 +283,15 @@ jobs:
             echo "::error::.env.development faylida maxfiy qiymat bo'lishi mumkin!"; exit 1
           fi
 
+      - name: CI rejasi qoidalari
+        run: infra/ci/ci-plan.test.sh
+
       - name: Backup drill skripti (sintaksis)
         run: bash -n infra/backup/drill.sh
 
   images:
     name: Image ${{ matrix.name }}
+    needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -310,8 +388,24 @@ jobs:
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "remote=ghcr.io/${OWNER,,}/zornavo-${NAME}:${tag}" >> "$GITHUB_OUTPUT"
 
+      # PR: tarkibi o'zgarmagan image avval yig'ilib, smoke va Trivy'dan o'tgach shu teg bilan yuklangan — takrorlanmaydi.
+      # To'liq rejimda (main, tungi, CI qoidalari o'zgarganda) doim qayta yig'iladi.
+      - name: Tayyor image bormi
+        id: ready
+        if: needs.plan.outputs.full != 'true'
+        env:
+          REMOTE: ${{ steps.src.outputs.remote }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || true
+          if docker buildx imagetools inspect "$REMOTE" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${REMOTE##*/}: o'zgarmagan, tekshirilgan image bor"
+          fi
+
       # Kesh: deploy.yml bilan bir xil scope (main'dagi kesh PR build'larida qayta ishlatiladi).
       - name: Build
+        if: steps.ready.outputs.skip != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
@@ -330,7 +424,9 @@ jobs:
           cache-to: type=gha,mode=max,scope=ci-${{ matrix.name }}
 
       - name: Smoke — non-root USER
-        if: matrix.smoke != 'pg'
+        if: >-
+          steps.ready.outputs.skip != 'true' &&
+          (matrix.smoke != 'pg')
         run: |
           user="$(docker inspect -f '{{.Config.User}}' "$IMAGE")"
           uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
@@ -340,14 +436,18 @@ jobs:
           fi
 
       - name: Smoke — HEALTHCHECK bor
-        if: matrix.healthcheck
+        if: >-
+          steps.ready.outputs.skip != 'true' &&
+          (matrix.healthcheck)
         run: |
           hc="$(docker inspect -f '{{if .Config.Healthcheck}}{{json .Config.Healthcheck.Test}}{{end}}' "$IMAGE")"
           echo "HEALTHCHECK=${hc:-none}"
           [[ -n "$hc" && "$hc" != "null" ]] || { echo "::error::$IMAGE da HEALTHCHECK yo'q"; exit 1; }
 
       - name: Smoke — Next.js server ishga tushadi va healthy bo'ladi (read-only FS)
-        if: matrix.smoke == 'http'
+        if: >-
+          steps.ready.outputs.skip != 'true' &&
+          (matrix.smoke == 'http')
         env:
           PORT: ${{ matrix.port }}
           CACHE_DIR: ${{ matrix.cache }}
@@ -367,13 +467,17 @@ jobs:
           [[ "$status" == "healthy" ]] || { echo "::error::$IMAGE healthy bo'lmadi"; exit 1; }
 
       - name: Smoke — API moduli yuklanadi (read-only FS)
-        if: matrix.smoke == 'node'
+        if: >-
+          steps.ready.outputs.skip != 'true' &&
+          (matrix.smoke == 'node')
         run: |
           docker run --rm --read-only --tmpfs /tmp --entrypoint node "$IMAGE" -e \
             "require('/app/node_modules/@prisma/client'); require('/app/dist/app.module'); process.exit(0)"
 
       - name: Smoke — migrate image'da Prisma CLI va migratsiyalar bor
-        if: matrix.smoke == 'migrate'
+        if: >-
+          steps.ready.outputs.skip != 'true' &&
+          (matrix.smoke == 'migrate')
         run: |
           docker run --rm --read-only --tmpfs /tmp --entrypoint sh "$IMAGE" -c \
             './node_modules/.bin/prisma --version && ls prisma/migrations/*/migration.sql >/dev/null && test -f scripts/migrate.sh \
@@ -383,19 +487,24 @@ jobs:
             './node_modules/.bin/ts-node --transpile-only -e "require(\"./prisma/seed-legal\"); require(\"./prisma/seed\"); process.exit(0)"'
 
       - name: Smoke — worker (ffmpeg, fpcalc, shrift, modul)
-        if: matrix.smoke == 'worker'
+        if: >-
+          steps.ready.outputs.skip != 'true' &&
+          (matrix.smoke == 'worker')
         run: |
           docker run --rm --entrypoint sh "$IMAGE" -c 'ffmpeg -hide_banner -muxers | grep -q chromaprint && fpcalc -version && test -f "$PDF_FONT_REGULAR"'
           docker run --rm --read-only --tmpfs /tmp --entrypoint node "$IMAGE" -e "require('/app/node_modules/@prisma/client'); require('/app/dist/apps/worker/src/worker.module'); process.exit(0)"
 
       - name: Smoke — zornavo-pg (wal-g, rclone, age, skriptlar)
-        if: matrix.smoke == 'pg'
+        if: >-
+          steps.ready.outputs.skip != 'true' &&
+          (matrix.smoke == 'pg')
         run: |
           docker run --rm --entrypoint bash "$IMAGE" -c \
             'wal-g --version && rclone version >/dev/null && age --version && age-keygen -y <(age-keygen 2>/dev/null) >/dev/null \
              && for f in /opt/zornavo-backup/scripts/*.sh; do bash -n "$f"; done && test -f /opt/zornavo-backup/sql/sanity.sql'
 
       - name: Trivy — image skaneri (CRITICAL -> xato)
+        if: steps.ready.outputs.skip != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
@@ -413,8 +522,8 @@ jobs:
       # Fork va Dependabot PR'larida token faqat o'qish huquqiga ega — ularda yuklanmaydi (deploy o'zi yig'adi).
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: >-
-          github.event_name == 'push' ||
-          (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+          steps.ready.outputs.skip != 'true' &&
+          (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -422,8 +531,8 @@ jobs:
 
       - name: Tekshirilgan image'ni yuklash (src-<hash>)
         if: >-
-          github.event_name == 'push' ||
-          (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+          steps.ready.outputs.skip != 'true' &&
+          (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
@@ -442,6 +551,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: SBOM (CycloneDX)
+        if: steps.ready.outputs.skip != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
@@ -452,6 +562,7 @@ jobs:
           skip-setup-trivy: true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.skip != 'true'
         with:
           name: sbom-${{ matrix.name }}
           path: sbom-${{ matrix.name }}.cdx.json
