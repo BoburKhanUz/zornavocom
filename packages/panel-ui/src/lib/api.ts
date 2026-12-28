@@ -109,20 +109,33 @@ export interface RequestOptions<T> {
   idempotent?: boolean;
 }
 
-export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
-  let refreshing: Promise<boolean> | null = null;
+type RefreshOutcome = 'ok' | 'denied' | 'unavailable';
 
-  async function refresh(): Promise<boolean> {
-    refreshing ??= fetch(`${baseUrl}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: authHeaders('POST'),
-    })
-      .then(async (r) => {
+/** Bir necha oyna bir vaqtda yangilasa, ikkinchisi eski token bilan ketib sessiyani bekor qilardi — navbat bilan. */
+function withRefreshLock<T>(run: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  return locks ? (locks.request('zv-auth-refresh', run) as Promise<T>) : run();
+}
+
+export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
+  let refreshing: Promise<RefreshOutcome> | null = null;
+
+  async function refresh(): Promise<RefreshOutcome> {
+    refreshing ??= withRefreshLock(() =>
+      // keepalive: sahifa yopilsa ham yangi cookie saqlanadi (aks holda eski token qayta yuborilib, sessiya bekor bo'ladi).
+      fetch(`${baseUrl}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders('POST'),
+        keepalive: true,
+      }),
+    )
+      .then(async (r): Promise<RefreshOutcome> => {
         if (r.ok) rememberCsrfToken(await r.json().catch(() => null));
-        return r.ok;
+        if (r.ok) return 'ok';
+        return r.status >= 500 || r.status === 429 ? 'unavailable' : 'denied';
       })
-      .catch(() => false)
+      .catch((): RefreshOutcome => 'unavailable')
       .finally(() => {
         setTimeout(() => (refreshing = null), 0);
       });
@@ -179,7 +192,11 @@ export function createApiClient({ baseUrl, onUnauthorized }: ApiClientOptions) {
       },
     );
     if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('/auth/')) {
-      if (await refresh()) return request(method, path, opts, true, steppedUp);
+      const outcome = await refresh();
+      if (outcome === 'ok') return request(method, path, opts, true, steppedUp);
+      // Server vaqtincha javob bermadi (masalan yangilanish payti) — sessiya tirik bo'lishi mumkin, chiqarib yuborilmaydi.
+      if (outcome === 'unavailable')
+        throw new ApiRequestError(503, 'SERVICE_UNAVAILABLE', 'Service unavailable');
       onUnauthorized?.();
     }
     const text = await res.text();

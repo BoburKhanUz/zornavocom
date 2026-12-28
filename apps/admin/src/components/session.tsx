@@ -11,7 +11,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import type { AdminMe, AdminPermission } from '@zornavo/shared';
-import { Skeleton, ZornavoMark } from '@zornavo/panel-ui';
+import { ApiRequestError, ErrorState, Skeleton, ZornavoMark } from '@zornavo/panel-ui';
 import { getApi } from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
 import { useT } from '@/lib/i18n';
@@ -61,14 +61,17 @@ export function SessionGate({ children }: { children: ReactNode }) {
     retry: false,
     staleTime: 60_000,
   });
+  // Faqat sessiya haqiqatan tugagan bo'lsa kirish sahifasi; tarmoq/server uzilishida — «Qayta urinish».
+  const signedOut =
+    q.error instanceof ApiRequestError && (q.error.status === 401 || q.error.status === 403);
   const [impersonation, setImp] = useState<Impersonation | null>(null);
   useEffect(() => {
     const raw = sessionStorage.getItem(IMP_KEY);
     if (raw) setImp(JSON.parse(raw) as Impersonation);
   }, []);
   useEffect(() => {
-    if (q.isError) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
-  }, [q.isError, router]);
+    if (signedOut) router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+  }, [signedOut, router]);
   // Xatolarni kuzatish: faqat ichki xodim id.
   const userId = q.data?.id;
   useEffect(() => setObservabilityUser(userId ?? null), [userId]);
@@ -98,6 +101,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
         : null,
     [q.data, impersonation, logout],
   );
+  if (!value && q.isError && !signedOut)
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-4">
+        <ErrorState onRetry={() => void q.refetch()} />
+      </div>
+    );
   if (!value) return <Loader />;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

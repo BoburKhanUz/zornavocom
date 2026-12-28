@@ -2,6 +2,7 @@ import { sentryDsnOrigin } from '@zornavo/shared';
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   ACCESS_COOKIE,
+  CSRF_COOKIE,
   MOCK_SESSION_COOKIE,
   REFRESH_COOKIE,
   buildCsp,
@@ -32,9 +33,12 @@ export function middleware(req: NextRequest) {
 
   const path = req.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+  // Access cookie 15 daqiqa yashaydi, refresh cookie esa faqat `/auth` yo'liga yuboriladi — sahifa so'rovida ikkisi ham
+  // bo'lmasligi mumkin. Sessiya belgisi — u bilan bir muddatli CSRF cookie; haqiqiy holatni API (401 → refresh) hal qiladi.
   const hasSession =
     req.cookies.has(ACCESS_COOKIE) ||
     req.cookies.has(REFRESH_COOKIE) ||
+    req.cookies.has(CSRF_COOKIE) ||
     (rc.useMocks && req.cookies.has(MOCK_SESSION_COOKIE));
 
   let res: NextResponse;

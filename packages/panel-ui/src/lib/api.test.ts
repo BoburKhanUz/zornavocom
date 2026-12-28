@@ -74,6 +74,20 @@ describe('panel API klienti — auth kelishuvi', () => {
     expect(headersOf(1)[AUTH_HEADERS.csrf]).toBe('csrf123');
   });
 
+  it('refresh: server javob bermasa (deploy payti) chiqarib yuborilmaydi, rad etilsa — chiqariladi', async () => {
+    const onUnauthorized = vi.fn();
+    const api = createApiClient({ baseUrl: 'https://api.test', onUnauthorized });
+    const unauthorized = () =>
+      jsonResponse(401, { statusCode: 401, code: 'UNAUTHORIZED', message: 'x' });
+    responses.push(unauthorized(), jsonResponse(502, {}));
+    await expect(api.get('/me')).rejects.toMatchObject({ status: 503 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 1));
+    responses.push(unauthorized(), unauthorized());
+    await expect(api.get('/me')).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
   it("403 STEP_UP_REQUIRED: handler chaqiriladi va so'rov bir marta takrorlanadi", async () => {
     responses.push(
       jsonResponse(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' }),

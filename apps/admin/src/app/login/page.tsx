@@ -22,8 +22,10 @@ import {
   Turnstile,
   cn,
   publicEnv,
+  readCookie,
   safeNextPath,
 } from '@zornavo/panel-ui';
+import { CSRF_COOKIE } from '@zornavo/panel-ui/security';
 import { useT } from '@/lib/i18n';
 import { DEMO_LOGIN, getApi, MOCK_TOTP, PERSONAS, type Persona } from '@/lib/api';
 import { errorCode } from '@/lib/errors';
@@ -81,6 +83,24 @@ function LoginInner() {
         color: { dark: '#09090b', light: '#ffffff' },
       }).then(setQr);
   }, [setup]);
+  // Sessiya hali tirik bo'lsa parol qayta so'ralmaydi: 2FA amalda — panelga, muddati (12 soat) tugagan — faqat kod.
+  useEffect(() => {
+    if (publicEnv.useMocks || !readCookie(CSRF_COOKIE)) return;
+    let live = true;
+    getApi()
+      .me()
+      .then((me) => {
+        if (!live) return;
+        qc.setQueryData(['admin-me'], me);
+        router.replace(next);
+      })
+      .catch((e: unknown) => {
+        if (live && errorCode(e) === 'MFA_REQUIRED') setStage('totp');
+      });
+    return () => {
+      live = false;
+    };
+  }, [qc, router, next]);
   const enrolFail = (e: unknown) => {
     const k = enrolErrorKey(errorCode(e));
     if (k === 'login.errAlreadyEnabled') setStage('totp');
