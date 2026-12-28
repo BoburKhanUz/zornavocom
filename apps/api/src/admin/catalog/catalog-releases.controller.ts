@@ -1,19 +1,32 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   adminArtistCreateSchema,
   adminReleaseCreateSchema,
+  adminReleaseUpdateSchema,
   adminReleaseUploadSchema,
   releaseDetailSchema,
   studioUploadCompleteSchema,
   studioUploadTicketSchema,
   type AdminArtistCreate,
+  type AdminReleaseUpdate,
   type AdminReleaseUpload,
   type StudioUploadComplete,
 } from '@zornavo/shared';
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
+import { Audit } from '../../audit/audit.decorator';
 import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/auth.decorators';
 import { ApiZodBody, ApiZodResponse, ZodBody } from '../../common/decorators/zod-api.decorators';
 import type { AuthUser } from '../../common/security/auth-user';
@@ -98,5 +111,19 @@ export class CatalogReleasesController {
   @ApiZodResponse(releaseDetailSchema)
   release(@Param('id', uuidPipe()) id: string, @CurrentUser() user: AuthUser) {
     return this.releases.detail(user, id);
+  }
+
+  /** Tahrirlash sahifasi. Chiqqan relizni ham darhol o'zgartiradi — shuning uchun step-up. */
+  @StepUp(1800)
+  @Audit('catalog.release.update', { entityType: 'album', entityIdParam: 'id' })
+  @Patch('releases/:id')
+  @ApiZodBody(adminReleaseUpdateSchema)
+  @ApiZodResponse(releaseDetailSchema)
+  updateRelease(
+    @Param('id', uuidPipe()) id: string,
+    @ZodBody(adminReleaseUpdateSchema) body: AdminReleaseUpdate,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.catalog.updateRelease(id, body, user);
   }
 }

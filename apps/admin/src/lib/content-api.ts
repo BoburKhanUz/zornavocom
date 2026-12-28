@@ -108,7 +108,6 @@ export function contentApi(c: Client) {
             'upc',
             'releaseAt',
             'genreId',
-            'coverUploadId',
             'status',
             'takedownReason',
           ]),

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '@zornavo/panel-ui';
-import { saveWhenCoverReady } from './catalog-edit';
+import type { ReleaseDetail } from '@zornavo/shared';
+import { formFromRelease, releasePatch, saveWhenCoverReady } from './catalog-edit';
 
 const err = (code: string) => new ApiRequestError(409, code, code);
 
@@ -27,5 +28,50 @@ describe('saveWhenCoverReady', () => {
       code: 'COVER_NOT_READY',
     });
     expect(never).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('releasePatch', () => {
+  const was = formFromRelease({
+    title: 'Bahor',
+    type: 'single',
+    genreId: 'g1',
+    language: 'uz',
+    releaseDate: '2026-01-01',
+    copyrightLine: null,
+    tracks: [
+      {
+        id: 'a',
+        title: 'Bir',
+        isrc: 'UZABC2600001',
+        explicit: false,
+        credits: [
+          { role: 'performer', name: 'X' },
+          { role: 'composer', name: 'Ali' },
+          { role: 'composer', name: 'Vali' },
+        ],
+      },
+      { id: 'b', title: 'Ikki', isrc: null, explicit: false, credits: [] },
+    ],
+  } as unknown as ReleaseDetail);
+
+  it('o‘zgarmagan forma bo‘sh so‘rov beradi (ISRC chiziqchasi ham o‘zgarish emas)', () => {
+    expect(was.tracks[0]!.composer).toBe('Ali, Vali');
+    const now = structuredClone(was);
+    now.tracks[0]!.isrc = 'uz-abc-26-00001';
+    now.info.title = ' Bahor ';
+    expect(releasePatch(was, now)).toEqual({});
+  });
+  it('faqat o‘zgargan maydonlar; bitta trek o‘zgarsa ham ro‘yxat to‘liq va tartibda', () => {
+    const now = structuredClone(was);
+    now.info.title = 'Yoz';
+    now.info.date = '';
+    now.tracks.reverse();
+    now.tracks[1]!.composer = '';
+    expect(releasePatch(was, now, 'c1')).toEqual({
+      title: 'Yoz',
+      coverUploadId: 'c1',
+      tracks: [{ id: 'b' }, { id: 'a', composer: '' }],
+    });
   });
 });

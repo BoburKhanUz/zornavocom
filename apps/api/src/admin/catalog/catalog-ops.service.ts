@@ -27,7 +27,10 @@ const REVERTABLE: Record<string, readonly string[]> = {
     'explicit',
     'upc',
     'releaseAt',
+    'releaseDate',
     'genreId',
+    'language',
+    'copyrightLine',
     'coverAssetId',
     'status',
     'takenDownAt',
@@ -41,6 +44,7 @@ const REVERTABLE: Record<string, readonly string[]> = {
     'explicit',
     'isAi',
     'genreId',
+    'language',
     'commentsEnabled',
     'status',
     'takenDownAt',
@@ -49,7 +53,13 @@ const REVERTABLE: Record<string, readonly string[]> = {
   video: ['title', 'explicit', 'trackId', 'status'],
   genre: ['slug', 'nameI18n', 'isActive'],
 };
-const DATE_FIELDS = new Set(['verifiedAt', 'releaseAt', 'takenDownAt', 'publishedAt']);
+const DATE_FIELDS = new Set([
+  'verifiedAt',
+  'releaseAt',
+  'releaseDate',
+  'takenDownAt',
+  'publishedAt',
+]);
 
 const trackRowSelect = {
   id: true,

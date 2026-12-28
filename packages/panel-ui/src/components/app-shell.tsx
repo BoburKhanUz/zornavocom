@@ -76,7 +76,14 @@ function NavList({
             {open && (
               <ul className="flex flex-col gap-0.5">
                 {g.items.map((item) => {
-                  const active = isActive(pathname, item);
+                  // Ichki sahifaning o'z bandi bo'lsa (Katalog → Qo'shiq qo'shish), faqat shu band yonadi
+                  const active =
+                    isActive(pathname, item) &&
+                    !groups.some((x) =>
+                      x.items.some(
+                        (o) => o.href.length > item.href.length && isActive(pathname, o),
+                      ),
+                    );
                   const Icon = item.icon;
                   const link = (
                     <Link

@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma, type TrackCredit } from '@prisma/client';
 import type {
   AdminArtistCreate,
+  AdminReleaseUpdate,
   ReleaseSubmitResult,
   StudioTrackInput,
   adminReleaseCreateSchema,
@@ -11,9 +13,9 @@ import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
-import { StudioReleasesService } from '../../studio/releases/studio-releases.service';
+import { StudioReleasesService, normIsrc } from '../../studio/releases/studio-releases.service';
 import { StudioUploadsService } from '../../studio/uploads/studio-uploads.service';
-import { slugify } from '../common/admin-view.util';
+import { diffOf, slugify } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
 
 type ReleaseBody = z.output<typeof adminReleaseCreateSchema>;
@@ -145,6 +147,215 @@ export class CatalogReleasesService {
       await this.discard(draft.id, assetIds, user, req);
       throw err;
     }
+  }
+
+  /** Tahrirlash sahifasi: hamma o'zgarish bitta tranzaksiyada, har biri tarixga (`entity_changes`) yoziladi. */
+  async updateRelease(id: string, body: AdminReleaseUpdate, user: AuthUser) {
+    try {
+      await this.prisma.$transaction((tx) => this.writeRelease(tx, id, body, user), {
+        timeout: 30_000,
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
+        throw Errors.conflict('ISRC_CONFLICT', 'ISRC boshqa jonli trekda band');
+      throw err;
+    }
+    const trackIds = (
+      await this.prisma.releaseTrack.findMany({ where: { albumId: id }, select: { trackId: true } })
+    ).map((x) => x.trackId);
+    for (const [entityType, entityIds] of [
+      ['album', [id]],
+      ['track', trackIds],
+    ] as const)
+      await this.jobs.searchIndex({
+        op: 'upsert',
+        entityType,
+        entityIds: [...entityIds],
+        reason: 'admin_edit',
+      });
+    return this.releases.detail(user, id);
+  }
+
+  private async writeRelease(
+    tx: Prisma.TransactionClient,
+    id: string,
+    body: AdminReleaseUpdate,
+    user: AuthUser,
+  ) {
+    const before = await tx.album.findFirst({
+      where: { id, deletedAt: null },
+      include: {
+        releaseTracks: {
+          orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+          include: { track: { include: { credits: { orderBy: { position: 'asc' } } } } },
+        },
+      },
+    });
+    if (!before) throw Errors.notFound('Reliz topilmadi');
+    const { releaseTracks, ...album } = before;
+    const record = async (
+      entityType: 'album' | 'track',
+      entityId: string,
+      diff: ReturnType<typeof diffOf>,
+    ) => {
+      if (Object.keys(diff).length)
+        await tx.entityChange.create({
+          data: {
+            entityType,
+            entityId,
+            diff: diff as Prisma.InputJsonValue,
+            actorUserId: user.id,
+            source: 'admin',
+          },
+        });
+    };
+
+    const data: Prisma.AlbumUncheckedUpdateInput = {};
+    for (const k of ['title', 'type', 'genreId', 'language'] as const)
+      if (body[k] !== undefined) (data as Record<string, unknown>)[k] = body[k];
+    if (body.copyrightLine !== undefined) data.copyrightLine = body.copyrightLine || null;
+    if (body.genreId && body.genreId !== album.genreId) {
+      if (!(await tx.genre.count({ where: { id: body.genreId, isActive: true } })))
+        throw Errors.badRequest('GENRE_NOT_FOUND', 'Janr topilmadi');
+    }
+    if (
+      body.releaseDate !== undefined &&
+      body.releaseDate !== album.releaseDate?.toISOString().slice(0, 10)
+    )
+      Object.assign(data, await this.dateChange(tx, album, body.releaseDate));
+    if (body.coverUploadId) {
+      await this.attachCover(tx, user, body.coverUploadId, id);
+      data.coverAssetId = body.coverUploadId;
+    }
+
+    const items = new Map((body.tracks ?? []).map((t) => [t.id, t]));
+    if (
+      body.tracks &&
+      (items.size !== body.tracks.length ||
+        items.size !== releaseTracks.length ||
+        releaseTracks.some((rt) => !items.has(rt.trackId)))
+    )
+      throw Errors.badRequest('TRACK_ORDER_MISMATCH', 'Treklar relizdagi treklar bilan mos emas');
+
+    let explicit = false;
+    for (const { track } of releaseTracks) {
+      const item = items.get(track.id);
+      const patch: Prisma.TrackUncheckedUpdateInput = {};
+      if (item?.title !== undefined) patch.title = item.title;
+      if (item?.explicit !== undefined) patch.explicit = item.explicit;
+      if (item?.ai !== undefined) patch.isAi = item.ai;
+      if (item?.isrc !== undefined) patch.isrc = normIsrc(item.isrc);
+      // Janr va til relizdan meros: trekka alohida qiymat berilgan bo'lsa, u saqlanadi.
+      if (body.genreId && track.genreId === album.genreId) patch.genreId = body.genreId;
+      if (body.language && track.language === album.language) patch.language = body.language;
+      explicit ||= item?.explicit ?? track.explicit;
+      const diff = diffOf(track as Record<string, unknown>, patch as Record<string, unknown>);
+      if (Object.keys(diff).length) await tx.track.update({ where: { id: track.id }, data: patch });
+      await record('track', track.id, diff);
+      await record('track', track.id, await this.writeCredits(tx, track, item));
+    }
+    if (body.tracks) data.explicit = explicit;
+
+    const diff = diffOf(
+      album as Record<string, unknown>,
+      Object.fromEntries(
+        Object.entries(data).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]),
+      ),
+    );
+    if (Object.keys(diff).length) await tx.album.update({ where: { id }, data });
+    await record('album', id, diff);
+
+    const from = releaseTracks.map((rt) => rt.trackId);
+    const to = body.tracks?.map((t) => t.id) ?? from;
+    if (to.join() !== from.join()) {
+      const disc = new Map(releaseTracks.map((rt) => [rt.trackId, rt.discNumber]));
+      const pos = new Map<number, number>();
+      await tx.releaseTrack.deleteMany({ where: { albumId: id } });
+      await tx.releaseTrack.createMany({
+        data: to.map((trackId) => {
+          const discNumber = disc.get(trackId)!;
+          pos.set(discNumber, (pos.get(discNumber) ?? 0) + 1);
+          return { albumId: id, trackId, discNumber, position: pos.get(discNumber)! };
+        }),
+      });
+      const names = new Map(releaseTracks.map((rt) => [rt.trackId, rt.track.title]));
+      const show = (ids: string[]) => ids.map((x) => names.get(x)).join(' → ');
+      await record('album', id, { trackOrder: { from: show(from), to: show(to) } });
+    }
+  }
+
+  /** Chiqqan reliz kelajakka surilmaydi (tinglovchidan yashirinib qolardi); rejalashtirilgan — faqat kelajakka. */
+  private async dateChange(
+    tx: Prisma.TransactionClient,
+    album: { id: string; status: string; releaseAt: Date | null },
+    date: string,
+  ): Promise<Prisma.AlbumUncheckedUpdateInput> {
+    if (await tx.presale.count({ where: { albumId: album.id } }))
+      throw Errors.conflict('RELEASE_DATE_PRESALE', "Oldindan sotuvi bor reliz sanasi o'zgarmaydi");
+    const at = scheduledAt(date);
+    const out = ['published', 'taken_down'].includes(album.status);
+    if (out && at) throw Errors.badRequest('RELEASE_DATE_IN_FUTURE', 'Reliz allaqachon chiqqan');
+    if (album.status === 'scheduled' && !at)
+      throw Errors.badRequest('RELEASE_DATE_IN_PAST', "Reliz vaqti kelajakda bo'lishi kerak");
+    return {
+      releaseDate: new Date(`${date}T00:00:00Z`),
+      releaseAt: at
+        ? new Date(at)
+        : album.releaseAt && out
+          ? new Date(`${date}T00:00:00+05:00`)
+          : null,
+    };
+  }
+
+  /** Bastakor/matn muallifi almashadi; boshqa rollar (ijrochi, prodyuser…) tegilmaydi. */
+  private async writeCredits(
+    tx: Prisma.TransactionClient,
+    track: { id: string; credits: TrackCredit[] },
+    item?: { composer?: string; lyricist?: string },
+  ) {
+    const diff: Record<string, { from: unknown; to: unknown }> = {};
+    let next = Math.max(-1, ...track.credits.map((c) => c.position)) + 1;
+    for (const role of ['composer', 'lyricist'] as const) {
+      const value = item?.[role];
+      if (value === undefined) continue;
+      const old = track.credits.filter((c) => c.role === role);
+      const names = value
+        .split(',')
+        .map((x) => x.trim().slice(0, 200))
+        .filter(Boolean);
+      const from = old.map((c) => c.name).join(', ');
+      if (names.join(', ') === from) continue;
+      await tx.trackCredit.deleteMany({ where: { trackId: track.id, role } });
+      if (names.length)
+        await tx.trackCredit.createMany({
+          data: names.map((name) => ({
+            trackId: track.id,
+            role,
+            name,
+            artistId: old.find((c) => c.name === name)?.artistId ?? null,
+            position: next++,
+          })),
+        });
+      diff[role] = { from: from || null, to: names.join(', ') || null };
+    }
+    return diff;
+  }
+
+  /** Jonli relizda muqova faqat tayyor rasmga almashadi — aks holda tinglovchi ochilmaydigan havolani ko'rardi. */
+  private async attachCover(
+    tx: Prisma.TransactionClient,
+    user: AuthUser,
+    assetId: string,
+    albumId: string,
+  ) {
+    const own = { type: 'album', id: albumId };
+    const asset = await tx.mediaAsset.findFirst({ where: { id: assetId, uploadedById: user.id } });
+    if (asset?.status === 'failed')
+      throw Errors.badRequest('INVALID_COVER_ASSET', 'Muqova rasmi yaroqsiz');
+    const ready = await this.uploads.requireUploaded(tx, user.id, assetId, 'cover', own);
+    if (ready.status !== 'ready')
+      throw Errors.conflict('COVER_NOT_READY', 'Muqova hali qayta ishlanmoqda');
+    await this.uploads.attach(tx, [assetId], own);
   }
 
   /** Yaratilmagan relizning qoralamasi qolib ketmaydi; fayllar qayta urinish uchun bo'shatiladi. */

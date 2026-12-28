@@ -1,0 +1,392 @@
+'use client';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, ImageIcon } from 'lucide-react';
+import {
+  COVER_MIN_SIZE,
+  RELEASE_LANGUAGES,
+  RELEASE_TYPES,
+  type ReleaseType,
+} from '@zornavo/shared';
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Checkbox,
+  DateInput,
+  Field,
+  FileDrop,
+  Input,
+  Select,
+  UploadRow,
+  cn,
+  readImageSize,
+  toast,
+} from '@zornavo/panel-ui';
+import { useT } from '@/lib/i18n';
+import { getApi } from '@/lib/api';
+import { errorText } from '@/lib/api-ext/error-text';
+import { releaseUploadApi } from '@/lib/api-ext/release-upload';
+
+/** "Qo'shiq qo'shish" va "Relizni tahrirlash" sahifalarining umumiy qismlari: ko'rinish va qoidalar bir xil. */
+
+export type ReleaseLang = (typeof RELEASE_LANGUAGES)[number];
+
+export interface ReleaseInfo {
+  title: string;
+  type: ReleaseType;
+  genreId: string;
+  language: ReleaseLang | '';
+  date: string;
+  copyright: string;
+}
+export interface TrackInfo {
+  title: string;
+  isrc: string;
+  composer: string;
+  lyricist: string;
+  explicit: boolean;
+  ai: boolean;
+}
+
+/** Kompyuterda: chapda maydonlar, o'ngda muqova va saqlash (doim ko'rinib turadi). Telefonda — bitta ustun. */
+export function ReleaseLayout({
+  main,
+  side,
+  sideFirst,
+}: {
+  main: ReactNode;
+  side: ReactNode;
+  /** Telefonda yon ustun (muqova) tepada turadi. */
+  sideFirst?: boolean;
+}) {
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+      <div className="flex min-w-0 flex-col gap-4">{main}</div>
+      <aside
+        className={cn(
+          'flex min-w-0 flex-col gap-4 lg:sticky lg:top-24',
+          sideFirst && 'max-lg:order-first',
+        )}
+      >
+        {side}
+      </aside>
+    </div>
+  );
+}
+
+export function FormError({ children }: { children?: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p role="alert" className="text-xs text-red-400">
+      {children}
+    </p>
+  );
+}
+
+export interface CoverState {
+  file: File;
+  url: string;
+  uploadId: string | null;
+  status: 'uploading' | 'done' | 'error';
+  progress: number;
+}
+
+export function useCoverUpload() {
+  const { t } = useT();
+  const [cover, setCover] = useState<CoverState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const url = cover?.url;
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const upload = async (file: File) => {
+    setError(null);
+    const { width, height } = await readImageSize(file).catch(() => ({ width: 0, height: 0 }));
+    if (width !== height || width < COVER_MIN_SIZE) {
+      setError(t('xUpload.errors.coverSize', { size: COVER_MIN_SIZE, w: width, h: height }));
+      return;
+    }
+    abort.current?.abort();
+    const ctl = new AbortController();
+    abort.current = ctl;
+    setCover({
+      file,
+      url: URL.createObjectURL(file),
+      uploadId: null,
+      status: 'uploading',
+      progress: 0,
+    });
+    const patch = (p: Partial<CoverState>) =>
+      setCover((c) => (c?.file === file ? { ...c, ...p } : c));
+    try {
+      const uploadId = await releaseUploadApi().upload(
+        'cover',
+        file,
+        (progress) => patch({ progress }),
+        ctl.signal,
+      );
+      patch({ status: 'done', uploadId, progress: 1 });
+    } catch (e) {
+      if (ctl.signal.aborted) return;
+      patch({ status: 'error' });
+      toast.error(errorText(e, t));
+    }
+  };
+  const reset = () => {
+    abort.current?.abort();
+    setCover(null);
+    setError(null);
+  };
+  return { cover, error, upload, reset };
+}
+
+export function CoverCard({
+  state,
+  currentUrl,
+  error,
+  disabled,
+}: {
+  state: ReturnType<typeof useCoverUpload>;
+  /** Tahrirlashda — hozirgi muqova. */
+  currentUrl?: string | null;
+  error?: string;
+  disabled?: boolean;
+}) {
+  const { t } = useT();
+  const { cover, upload, reset } = state;
+  const shown = cover?.url ?? currentUrl;
+  return (
+    <Card>
+      <CardHeader
+        title={t('xUpload.cover')}
+        description={t('xUpload.coverHint', { size: COVER_MIN_SIZE })}
+      />
+      <CardBody className="flex flex-col gap-3">
+        {shown && (
+          <img
+            src={shown}
+            alt={t('xUpload.cover')}
+            className="mx-auto aspect-square w-full max-w-48 rounded-xl border border-line object-cover lg:max-w-none"
+          />
+        )}
+        {cover && (
+          <UploadRow
+            icon={<ImageIcon className="size-4" />}
+            name={cover.file.name}
+            size={cover.file.size}
+            status={cover.status}
+            progress={cover.progress}
+            onRetry={() => void upload(cover.file)}
+            onRemove={disabled ? undefined : reset}
+          />
+        )}
+        <FileDrop
+          kind="cover"
+          compact={!!shown}
+          disabled={disabled}
+          title={shown ? t('xUpload.coverChange') : undefined}
+          onFiles={([f]) => f && void upload(f)}
+        />
+        <FormError>{state.error ?? error}</FormError>
+      </CardBody>
+    </Card>
+  );
+}
+
+export function ReleaseInfoCard({
+  value,
+  onChange,
+  errors = {},
+  dateHint,
+  dateRequired,
+}: {
+  value: ReleaseInfo;
+  onChange: (p: Partial<ReleaseInfo>) => void;
+  errors?: Partial<Record<keyof ReleaseInfo, string>>;
+  dateHint?: string;
+  dateRequired?: boolean;
+}) {
+  const { t, locale } = useT();
+  const genres = useQuery({ queryKey: ['res', 'genres'], queryFn: () => getApi().list('genres') });
+  const genreOptions = useMemo(
+    () =>
+      (genres.data ?? [])
+        // Tahrirda relizning o'chirib qo'yilgan janri ham nomi bilan ko'rinadi
+        .filter((g) => g.active || g.id === value.genreId)
+        .map((g) => ({ value: g.id, label: g.names[locale] || g.names['uz-Latn'] })),
+    [genres.data, locale, value.genreId],
+  );
+  return (
+    <Card>
+      <CardHeader title={t('xUpload.release')} />
+      <CardBody className="grid gap-4 sm:grid-cols-2">
+        <Field
+          className="sm:col-span-2"
+          label={t('xUpload.releaseTitle')}
+          hint={t('xUpload.releaseTitleHint')}
+          error={errors.title}
+        >
+          <Input
+            value={value.title}
+            maxLength={200}
+            onChange={(e) => onChange({ title: e.target.value })}
+          />
+        </Field>
+        <Field label={t('xUpload.type')} error={errors.type}>
+          <Select
+            value={value.type}
+            onValueChange={(v) => onChange({ type: v as ReleaseType })}
+            options={RELEASE_TYPES.map((v) => ({ value: v, label: t(`xUpload.types.${v}`) }))}
+          />
+        </Field>
+        <Field label={t('xUpload.genre')} error={errors.genreId}>
+          <Select
+            value={value.genreId}
+            onValueChange={(genreId) => onChange({ genreId })}
+            placeholder={t('xUpload.choose')}
+            options={genreOptions}
+          />
+        </Field>
+        <Field label={t('xUpload.language')} error={errors.language}>
+          <Select
+            value={value.language}
+            onValueChange={(v) => onChange({ language: v as ReleaseLang })}
+            placeholder={t('xUpload.choose')}
+            options={RELEASE_LANGUAGES.map((v) => ({ value: v, label: t(`xUpload.langs.${v}`) }))}
+          />
+        </Field>
+        <Field
+          label={t('xUpload.date')}
+          optionalLabel={dateRequired ? undefined : t('xUpload.optional')}
+          hint={dateHint ?? t('xUpload.dateHint')}
+          error={errors.date}
+        >
+          <DateInput value={value.date} onChange={(date) => onChange({ date })} />
+        </Field>
+        <Field
+          className="sm:col-span-2"
+          label={t('xUpload.copyright')}
+          optionalLabel={t('xUpload.optional')}
+        >
+          <Input
+            value={value.copyright}
+            maxLength={200}
+            placeholder="℗ 2026 …"
+            onChange={(e) => onChange({ copyright: e.target.value })}
+          />
+        </Field>
+      </CardBody>
+    </Card>
+  );
+}
+
+/** Bitta qo'shiq maydonlari va tartib tugmalari. `children` — fayl qatori. */
+export function TrackFields({
+  index,
+  count,
+  value,
+  onChange,
+  onMove,
+  errors,
+  isrcRequired,
+  children,
+}: {
+  index: number;
+  count: number;
+  value: TrackInfo;
+  onChange: (p: Partial<TrackInfo>) => void;
+  onMove: (d: -1 | 1) => void;
+  errors: { title?: string; isrc?: string };
+  /** ISRC allaqachon berilgan: o'chirib bo'lmaydi. */
+  isrcRequired?: boolean;
+  children?: ReactNode;
+}) {
+  const { t } = useT();
+  const text = (k: 'composer' | 'lyricist') => (
+    <Field label={t(`xUpload.${k}`)} optionalLabel={t('xUpload.optional')}>
+      <Input value={value[k]} maxLength={120} onChange={(e) => onChange({ [k]: e.target.value })} />
+    </Field>
+  );
+  const check = (k: 'explicit' | 'ai', label: string) => (
+    <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-fg-muted">
+      <Checkbox checked={value[k]} onCheckedChange={(v) => onChange({ [k]: v === true })} />
+      {label}
+    </label>
+  );
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line p-3 sm:p-4">
+      {children}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={`${index + 1}. ${t('xUpload.trackTitle')}`} error={errors.title}>
+          <Input
+            value={value.title}
+            maxLength={200}
+            onChange={(e) => onChange({ title: e.target.value })}
+          />
+        </Field>
+        <Field
+          label="ISRC"
+          optionalLabel={isrcRequired ? undefined : t('xUpload.optional')}
+          hint={isrcRequired ? undefined : t('xUpload.isrcHint')}
+          error={errors.isrc}
+        >
+          <Input
+            value={value.isrc}
+            maxLength={20}
+            placeholder="UZ-XXX-26-00001"
+            onChange={(e) => onChange({ isrc: e.target.value.toUpperCase() })}
+          />
+        </Field>
+        {text('composer')}
+        {text('lyricist')}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex flex-wrap items-center gap-x-5">
+          {check('explicit', t('xUpload.explicit'))}
+          {check('ai', t('xAi.track'))}
+        </span>
+        {count > 1 && (
+          <span className="flex gap-1">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={index === 0}
+              aria-label={`${t('xUpload.up')}: ${value.title}`}
+              onClick={() => onMove(-1)}
+            >
+              <ArrowUp />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={index === count - 1}
+              aria-label={`${t('xUpload.down')}: ${value.title}`}
+              onClick={() => onMove(1)}
+            >
+              <ArrowDown />
+            </Button>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function moveItem<T>(list: T[], i: number, d: -1 | 1): T[] {
+  const n = [...list];
+  [n[i], n[i + d]] = [n[i + d]!, n[i]!];
+  return n;
+}
+
+/** Saqlanmagan ish tasodifan yo'qolmasin (sahifani yopish/yangilash). */
+export function useUnsavedGuard(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [dirty]);
+}

@@ -239,51 +239,159 @@ describe('Admin reliz yuklash', () => {
     });
   });
 
-  it("tahrir: chiqqan relizning nomi va muqovasi almashadi, muqova faqat tayyor bo'lgach; tarixdan qaytariladi", async () => {
-    const r = await post('/releases', await release(await artist('Tahrir')));
-    const albumId = r.json().release.id as string;
-    await fx.prisma.album.update({ where: { id: albumId }, data: { status: 'published' } });
-    const old = await fx.prisma.album.findUniqueOrThrow({ where: { id: albumId } });
-    const patch = (payload: object, at = cat.at) =>
+  describe('tahrirlash sahifasi', () => {
+    let albumId: string;
+    const patch = (payload: object, at = cat.at, id = albumId) =>
       http({
         method: 'PATCH',
-        url: `/admin/catalog/albums/${albumId}`,
+        url: `/admin/catalog/releases/${id}`,
         headers: bearer(at),
         payload,
       });
-    const coverUploadId = await upload('cover');
-    expect((await patch({ coverUploadId }, reader.at)).statusCode).toBe(403);
-    const early = await patch({ title: 'Yangi nom', coverUploadId });
-    expect([early.statusCode, early.json().code]).toEqual([409, 'COVER_NOT_READY']);
-    // Muqova tayyor bo'lmasa, nom ham o'zgarmaydi (yarim saqlanish yo'q)
-    expect(await fx.prisma.album.findUniqueOrThrow({ where: { id: albumId } })).toMatchObject({
-      title: old.title,
-      coverAssetId: old.coverAssetId,
+    const album = () => fx.prisma.album.findUniqueOrThrow({ where: { id: albumId } });
+    const code = async (r: ReturnType<typeof patch>) => {
+      const x = await r;
+      return [x.statusCode, x.json().code];
+    };
+    const create = async (name: string, over: object = {}) =>
+      (await post('/releases', await release(await artist(name), over))).json().release;
+
+    before(async () => {
+      const r = await create('Tahrir', {
+        title: 'Ikki',
+        tracks: [
+          {
+            title: 'Bir',
+            explicit: false,
+            audioUploadId: await upload('audio'),
+            credits: [{ role: 'composer', name: 'Eski Bastakor' }],
+          },
+          { title: 'Ikkinchi', explicit: false, audioUploadId: await upload('audio') },
+        ],
+      });
+      albumId = r.id;
+      await fx.prisma.album.update({ where: { id: albumId }, data: { status: 'published' } });
     });
-    await fx.prisma.mediaAsset.update({
-      where: { id: coverUploadId },
-      data: { status: 'ready', storageKey: 'img/x/1/display.jpg' },
+
+    it("ruxsatsiz va noma'lum maydon bilan o'zgarmaydi", async () => {
+      expect((await patch({ title: 'X' }, reader.at)).statusCode).toBe(403);
+      expect((await patch({ ownerArtistId: albumId })).statusCode).toBe(400);
+      expect(
+        (await patch({ title: 'X' }, cat.at, '00000000-0000-4000-8000-000000000000')).statusCode,
+      ).toBe(404);
     });
-    const ok = await patch({ title: 'Yangi nom', coverUploadId });
-    expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toMatchObject({ title: 'Yangi nom' });
-    expect(ok.json().coverUrl).toMatch(/img\/x\/1\/display\.jpg$/);
-    // Boshqa relizga tegishli yoki yaroqsiz rasm olinmaydi
-    const other = (await post('/releases', await release(await artist('Boshqa')))).json().release
-      .id as string;
-    const taken = await fx.prisma.album.findUniqueOrThrow({ where: { id: other } });
-    expect((await patch({ coverUploadId: taken.coverAssetId })).statusCode).toBe(409);
-    const bad = await upload('cover');
-    await fx.prisma.mediaAsset.update({ where: { id: bad }, data: { status: 'failed' } });
-    expect((await patch({ coverUploadId: bad })).json().code).toBe('INVALID_COVER_ASSET');
-    const change = await fx.prisma.entityChange.findFirstOrThrow({
-      where: { entityId: albumId, source: 'admin' },
-      orderBy: { createdAt: 'desc' },
+
+    it('hamma maydon birga saqlanadi, treklar tartibi va mualliflar yangilanadi', async () => {
+      const g2 = await fx.prisma.genre.create({
+        data: { slug: 'rel-maqom', nameI18n: { 'uz-Latn': 'Maqom' } },
+      });
+      const was = (
+        await http({
+          method: 'GET',
+          url: `/admin/catalog/releases/${albumId}`,
+          headers: bearer(cat.at),
+        })
+      ).json();
+      const [one, two] = was.tracks as { id: string }[];
+      const r = await patch({
+        title: 'Yangi nom',
+        type: 'ep',
+        genreId: g2.id,
+        language: 'ru',
+        releaseDate: '2020-02-03',
+        copyrightLine: '℗ 2020',
+        tracks: [
+          { id: two!.id, title: 'Ikkinchi (Remix)', explicit: true, isrc: 'UZ-ABC-26-00077' },
+          { id: one!.id, ai: true, composer: 'Eski Bastakor, Yangi Bastakor', lyricist: 'Shoir' },
+        ],
+      });
+      expect(r.statusCode).toBe(200);
+      const d = r.json();
+      expect(d).toMatchObject({
+        title: 'Yangi nom',
+        type: 'ep',
+        genreId: g2.id,
+        language: 'ru',
+        releaseDate: '2020-02-03',
+        releaseAt: null,
+        copyrightLine: '℗ 2020',
+        explicit: true,
+        status: 'published',
+      });
+      expect(d.tracks.map((x: { title: string }) => x.title)).toEqual(['Ikkinchi (Remix)', 'Bir']);
+      expect(d.tracks[0]).toMatchObject({ isrc: 'UZABC2600077', explicit: true, language: 'ru' });
+      expect(d.tracks[1]).toMatchObject({ ai: true, explicit: false });
+      expect(
+        d.tracks[1].credits.map((c: { role: string; name: string }) => `${c.role}:${c.name}`),
+      ).toEqual([
+        'performer:Tahrir',
+        'composer:Eski Bastakor',
+        'composer:Yangi Bastakor',
+        'lyricist:Shoir',
+      ]);
+      expect(
+        await fx.prisma.track.count({
+          where: { releaseTracks: { some: { albumId } }, genreId: g2.id },
+        }),
+      ).toBe(2);
     });
-    expect((await post(`/history/${change.id}/revert`, {})).statusCode).toBeLessThan(300);
-    expect(await fx.prisma.album.findUniqueOrThrow({ where: { id: albumId } })).toMatchObject({
-      title: old.title,
-      coverAssetId: old.coverAssetId,
+
+    it("treklar ro'yxati mos kelmasa yoki janr yo'q bo'lsa hech narsa saqlanmaydi", async () => {
+      const t = await fx.prisma.releaseTrack.findFirstOrThrow({ where: { albumId } });
+      expect(await code(patch({ title: 'Yarim', tracks: [{ id: t.trackId }] }))).toEqual([
+        400,
+        'TRACK_ORDER_MISMATCH',
+      ]);
+      expect(
+        await code(patch({ title: 'Yarim', genreId: '00000000-0000-4000-8000-000000000000' })),
+      ).toEqual([400, 'GENRE_NOT_FOUND']);
+      expect((await album()).title).toBe('Yangi nom');
+    });
+
+    it("muqova faqat tayyor bo'lgach almashadi va tarixdan qaytariladi", async () => {
+      const old = await album();
+      const coverUploadId = await upload('cover');
+      expect(await code(patch({ title: 'Yarim', coverUploadId }))).toEqual([
+        409,
+        'COVER_NOT_READY',
+      ]);
+      expect(await album()).toMatchObject({ title: old.title, coverAssetId: old.coverAssetId });
+      await fx.prisma.mediaAsset.update({
+        where: { id: coverUploadId },
+        data: { status: 'ready', storageKey: 'img/x/1/display.jpg' },
+      });
+      const ok = await patch({ title: 'Boshqa nom', coverUploadId });
+      expect(ok.json()).toMatchObject({ title: 'Boshqa nom', cover: { uploadId: coverUploadId } });
+      const other = await create('Boshqa');
+      expect((await patch({ coverUploadId: other.cover.uploadId })).statusCode).toBe(409);
+      const bad = await upload('cover');
+      await fx.prisma.mediaAsset.update({ where: { id: bad }, data: { status: 'failed' } });
+      expect((await patch({ coverUploadId: bad })).json().code).toBe('INVALID_COVER_ASSET');
+      const change = await fx.prisma.entityChange.findFirstOrThrow({
+        where: { entityId: albumId, source: 'admin' },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect((await post(`/history/${change.id}/revert`, {})).statusCode).toBeLessThan(300);
+      expect(await album()).toMatchObject({ title: old.title, coverAssetId: old.coverAssetId });
+    });
+
+    it('sana: chiqqan reliz kelajakka surilmaydi, rejalashtirilgan reliz faqat kelajakka', async () => {
+      expect(await code(patch({ releaseDate: '2099-01-01' }))).toEqual([
+        400,
+        'RELEASE_DATE_IN_FUTURE',
+      ]);
+      const s = await create('Keyingi', { releaseDate: '2099-01-01' });
+      await fx.prisma.album.update({ where: { id: s.id }, data: { status: 'scheduled' } });
+      expect(await code(patch({ releaseDate: '2020-01-01' }, cat.at, s.id))).toEqual([
+        400,
+        'RELEASE_DATE_IN_PAST',
+      ]);
+      const moved = await patch({ releaseDate: '2099-02-01' }, cat.at, s.id);
+      expect(moved.json()).toMatchObject({
+        status: 'scheduled',
+        releaseDate: '2099-02-01',
+        releaseAt: '2099-01-31T19:00:00.000Z',
+      });
     });
   });
 

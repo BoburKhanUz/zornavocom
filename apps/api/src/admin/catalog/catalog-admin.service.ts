@@ -20,7 +20,6 @@ import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PermissionService } from '../../rbac/permission.service';
-import { StudioUploadsService } from '../../studio/uploads/studio-uploads.service';
 import { AdminViewHelper, diffOf, iso, slugify } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
 
@@ -44,7 +43,6 @@ export class CatalogAdminService {
     private readonly audit: AuditService,
     private readonly permissions: PermissionService,
     private readonly jobs: JobQueueService,
-    private readonly uploads: StudioUploadsService,
     private readonly view: AdminViewHelper,
   ) {}
 
@@ -180,7 +178,6 @@ export class CatalogAdminService {
       if (patch[k] !== undefined) (data as Record<string, unknown>)[k] = patch[k];
     if (patch.releaseAt !== undefined)
       data.releaseAt = patch.releaseAt ? new Date(patch.releaseAt) : null;
-    if (patch.coverUploadId !== undefined) data.coverAssetId = patch.coverUploadId;
     if (patch.status !== undefined)
       Object.assign(
         data,
@@ -195,7 +192,6 @@ export class CatalogAdminService {
       async (tx) => {
         if (patch.slug && patch.slug !== before.slug)
           await this.redirect(tx, 'album', before.slug, id);
-        if (patch.coverUploadId) await this.attachCover(tx, user, patch.coverUploadId, id);
         await tx.album.update({ where: { id }, data });
         if (patch.status === 'taken_down') {
           await tx.track.updateMany({
@@ -233,23 +229,6 @@ export class CatalogAdminService {
     );
   }
 
-  /** Jonli relizda muqova faqat tayyor rasmga almashadi — aks holda tinglovchi ochilmaydigan havolani ko'rardi. */
-  private async attachCover(
-    tx: Prisma.TransactionClient,
-    user: AuthUser,
-    assetId: string,
-    albumId: string,
-  ) {
-    const own = { type: 'album', id: albumId };
-    const asset = await tx.mediaAsset.findFirst({ where: { id: assetId, uploadedById: user.id } });
-    if (asset?.status === 'failed')
-      throw Errors.badRequest('INVALID_COVER_ASSET', 'Muqova rasmi yaroqsiz');
-    const ready = await this.uploads.requireUploaded(tx, user.id, assetId, 'cover', own);
-    if (ready.status !== 'ready')
-      throw Errors.conflict('COVER_NOT_READY', 'Muqova hali qayta ishlanmoqda');
-    await this.uploads.attach(tx, [assetId], own);
-  }
-
   // ------------------------------------------------------------------ treklar
 
   async listTracks(q: AdminListQuery) {
@@ -277,7 +256,11 @@ export class CatalogAdminService {
           select: { artist: { select: { name: true, isAi: true } } },
           orderBy: { position: 'asc' },
         },
-        releaseTracks: { select: { album: { select: { title: true } } }, take: 1 },
+        releaseTracks: {
+          where: { album: { deletedAt: null } },
+          select: { album: { select: { id: true, title: true } } },
+          take: 1,
+        },
       },
     });
     return rows.map((t) => this.trackRow(t));
@@ -295,7 +278,7 @@ export class CatalogAdminService {
     status: string;
     genre: { slug: string; nameI18n: Prisma.JsonValue } | null;
     artists: { artist: { name: string; isAi: boolean } }[];
-    releaseTracks: { album: { title: string } }[];
+    releaseTracks: { album: { id: string; title: string } }[];
   }) {
     const gn = (t.genre?.nameI18n ?? {}) as Record<string, string>;
     return {
@@ -304,6 +287,7 @@ export class CatalogAdminService {
       slug: t.slug,
       artist: t.artists.map((x) => x.artist.name).join(', '),
       album: t.releaseTracks[0]?.album.title ?? '',
+      albumId: t.releaseTracks[0]?.album.id ?? null,
       genre: gn['uz-Latn'] ?? t.genre?.slug ?? '',
       durationSec: Math.round(t.durationMs / 1000),
       streams: num(t.playCount),
@@ -373,7 +357,11 @@ export class CatalogAdminService {
         status: true,
         genre: { select: { slug: true, nameI18n: true } },
         artists: { select: { artist: { select: { name: true, isAi: true } } } },
-        releaseTracks: { select: { album: { select: { title: true } } }, take: 1 },
+        releaseTracks: {
+          where: { album: { deletedAt: null } },
+          select: { album: { select: { id: true, title: true } } },
+          take: 1,
+        },
       },
     });
     return this.trackRow(row);

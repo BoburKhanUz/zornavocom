@@ -1209,6 +1209,16 @@ const T = {
     'Для этой платёжной системы возврат делается в кабинете мерчанта',
     'For this provider, refunds are made in the merchant dashboard',
   ],
+  RELEASE_DATE_IN_FUTURE: [
+    'Bu reliz allaqachon chiqqan. Sana bugundan keyin bo‘lmasligi kerak',
+    'Этот релиз уже вышел. Дата не может быть позже сегодняшней',
+    'This release is already out. The date cannot be later than today',
+  ],
+  RELEASE_DATE_PRESALE: [
+    'Oldindan sotuvi bor relizning sanasini o‘zgartirib bo‘lmaydi',
+    'Нельзя изменить дату релиза с предпродажей',
+    'The date of a release with a presale cannot be changed',
+  ],
   RELEASE_DATE_IN_PAST: [
     'Reliz vaqti kelajakda bo‘lishi kerak',
     'Время релиза должно быть в будущем',
