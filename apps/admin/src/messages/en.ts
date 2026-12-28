@@ -369,6 +369,13 @@ export const en: DeepStrings<AdminMessages> = {
     hidden: 'Hidden',
   },
   import: {
+    folder: 'Archive folder',
+    folderHint:
+      'Pick the whole folder: audio and covers are sorted automatically. If file names repeat, include the folder in the CSV, for example: Album/01.wav',
+    folderPick: 'Choose folder',
+    folderFound: 'Found {audio} audio files and {covers} images',
+    already:
+      '{count} rows belong to releases that are already uploaded. They will not be uploaded again.',
     title: 'Bulk import',
     subtitle: 'Upload many releases at once from a CSV table, audio files and covers',
     step1: 'Files',
@@ -410,6 +417,8 @@ export const en: DeepStrings<AdminMessages> = {
       audio_ext: 'Only WAV, FLAC or MP3',
       audio_duplicate: 'This audio is also in row {row}',
       not_selected: 'No file with this name is selected',
+      ambiguous_file:
+        'Several selected files have this name. Include the folder in the CSV, or clear the selection and pick again',
       image_ext: 'Only JPG or PNG',
       no_cover: 'The shared release cover will be used',
       cover_required: 'No row of this release has a cover',
@@ -419,7 +428,8 @@ export const en: DeepStrings<AdminMessages> = {
       server_rejected: 'The server rejected this value',
     },
     missingColumns: 'Missing required columns: {cols}',
-    importing: 'Uploading: {done} / {total}. Keep this page open',
+    importing:
+      'Uploading: {done} / {total}. Keep this page open. If it stops, pick the same files again to continue with the rest',
     done: 'Releases sent to moderation: {count}',
     doneFailed: 'Releases not uploaded: {count}',
     release: 'Release',

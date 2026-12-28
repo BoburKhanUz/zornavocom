@@ -620,6 +620,11 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
     "hidden": "Яширилган"
   },
   "import": {
+    "folder": "Архив папкаси",
+    "folderHint": "Бутун папкани танланг: аудио ва муқовалар ўзи ажратилади. Бир хил номли файллар бўлса, CSV га папкаси билан ёзинг, масалан: Альбом/01.wav",
+    "folderPick": "Папкани танлаш",
+    "folderFound": "Топилди: {audio} та аудио, {covers} та расм",
+    "already": "{count} та қатор олдин юкланган релизларга тегишли. Улар қайта юкланмайди.",
     "title": "Оммавий импорт",
     "subtitle": "CSV жадвал, аудио ва муқова файллари орқали кўп релизни бирдан юклаш",
     "step1": "Файллар",
@@ -660,6 +665,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
       "audio_ext": "Фақат WAV, FLAC ёки MP3",
       "audio_duplicate": "Бу аудио {row}-қаторда ҳам бор",
       "not_selected": "Бу номли файл танланмаган",
+      "ambiguous_file": "Бу номли бир нечта файл танланган. CSV га папкаси билан ёзинг ёки танловни тозалаб, қайта танланг",
       "image_ext": "Фақат JPG ёки PNG",
       "no_cover": "Релизнинг умумий муқоваси ишлатилади",
       "cover_required": "Релизнинг бирорта қаторида ҳам муқова йўқ",
@@ -669,7 +675,7 @@ export const uzCyrl: DeepStrings<AdminMessages> = {
       "server_rejected": "Сервер бу қийматни қабул қилмади"
     },
     "missingColumns": "Мажбурий устунлар йўқ: {cols}",
-    "importing": "Юкланмоқда: {done} / {total}. Саҳифани ёпманг",
+    "importing": "Юкланмоқда: {done} / {total}. Саҳифани ёпманг. Узилиб қолса, шу файлларни яна танланг: қолгани давом этади",
     "done": "{count} та релиз модерацияга юборилди",
     "doneFailed": "{count} та релиз юкланмади",
     "release": "Релиз",

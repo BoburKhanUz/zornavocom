@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { BulkImportReport } from '@zornavo/shared';
 import {
+  FileIndex,
+  addFiles,
   groupReleases,
+  resolveFiles,
   importRows,
   importableReleases,
   mergeServerReport,
@@ -35,8 +38,8 @@ describe('bulk import', () => {
     const r = validateImport(parseCsv('artist,track_title\nX,Y'));
     expect(r.missingColumns).toContain('audio_file');
     const z = validateImport(parseCsv(SAMPLE_CSV), {
-      audio: new Set(['yangi-yil.wav']),
-      cover: new Set(),
+      audio: new FileIndex(new Set(['yangi-yil.wav'])),
+      cover: new FileIndex(new Set()),
     });
     expect(z.issues.some((i) => i.row === 3 && i.message === 'not_selected')).toBe(true);
     expect(z.issues.some((i) => i.row === 2 && i.field === 'audio_file')).toBe(false);
@@ -76,5 +79,59 @@ describe('bulk import', () => {
     expect(lines).toHaveLength(6);
     expect(lines[2]).toContain('"Qor yog\'adi, sekin"');
     expect(lines[3]).toContain(',true,');
+  });
+});
+
+describe('katta arxiv', () => {
+  const file = (path: string, body = 'x', lastModified = 1) => {
+    const f = new File([body], path.split('/').pop()!, { lastModified });
+    if (path.includes('/')) Object.defineProperty(f, 'webkitRelativePath', { value: path });
+    return f;
+  };
+  const csv = (...audio: string[]) =>
+    parseCsv(
+      [
+        'release_title,artist,track_title,genre,language,audio_file,cover_file',
+        ...audio.map((a, i) => `R${i},A,T${i},Pop,uz,${a},c.jpg`),
+      ].join('\n'),
+    );
+  const cover = new FileIndex(new Set(['c.jpg']));
+
+  it("turli papkadagi bir xil nom: yo'l bilan ajratiladi, yo'lsiz — noaniq", () => {
+    const map = addFiles(new Map(), [file('Arxiv/Bir/01.wav'), file('Arxiv/Ikki/01.wav', 'yy')]);
+    const files = { audio: new FileIndex(new Set(map.keys())), cover };
+    const raw = csv('Bir/01.wav', 'ikki\\01.WAV', '01.wav', 'Uch/01.wav');
+    const r = validateImport(raw, files);
+    const of = (row: number) =>
+      r.issues.filter((i) => i.row === row && i.field === 'audio_file').map((i) => i.message);
+    expect([2, 3, 4, 5].map(of)).toEqual([[], [], ['ambiguous_file'], ['not_selected']]);
+    const rows = resolveFiles(importRows(raw), files);
+    expect(map.get(rows[1]!.audio)?.size).toBe(2);
+  });
+  it("bir xil nomli boshqa fayl eskisini bosib ketmaydi; aynan o'sha fayl ikki marta qo'shilmaydi", () => {
+    const a = file('01.wav');
+    const same = addFiles(addFiles(new Map(), [a]), [a]);
+    expect(same.size).toBe(1);
+    const both = addFiles(same, [file('01.wav', 'boshqa', 2)]);
+    expect(both.size).toBe(2);
+    expect(new FileIndex(new Set(both.keys())).find('01.wav')).toBe('ambiguous');
+  });
+  it('macOS dagi ajratilgan harflar (NFD) CSV dagi nomga mos keladi', () => {
+    const map = addFiles(new Map(), [file('Йўл.wav'.normalize('NFD'))]);
+    expect(new FileIndex(new Set(map.keys())).find('йўл.wav')).toEqual({ key: 'йўл.wav' });
+  });
+  it('oldin yuklangan reliz: xatosi hisobga olinmaydi va qayta import qilinmaydi', () => {
+    const raw = csv('yoq.wav', 'bor.wav');
+    const files = { audio: new FileIndex(new Set(['bor.wav'])), cover };
+    const rep = mergeServerReport(validateImport(raw, files), {
+      rows: [
+        { row: 2, status: 'skipped', errors: [], entityId: null, existingReleaseId: 'r1' },
+        { row: 3, status: 'pending', errors: [], entityId: null, existingReleaseId: null },
+      ],
+    } as unknown as BulkImportReport);
+    expect(rep.errors).toBe(0);
+    expect([...rep.skipped]).toEqual([2]);
+    expect(rep.ok + rep.warnings).toBe(1);
+    expect(importableReleases(importRows(raw), rep).map((g) => g.title)).toEqual(['R1']);
   });
 });

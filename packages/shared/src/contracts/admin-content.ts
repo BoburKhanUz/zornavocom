@@ -307,7 +307,7 @@ export const bulkImportRequestSchema = z.object({
   type: z.enum(['tracks']).default('tracks'),
   csv: z.string().min(1).max(5_000_000),
   /** Tanlangan fayllar nomi — audio_file/cover_file shu ro'yxatda borligi tekshiriladi. */
-  fileNames: z.array(z.string().max(255)).max(10_000).optional(),
+  fileNames: z.array(z.string().max(500)).max(10_000).optional(),
   /** Katalogda yo'q artist xato hisoblanmaydi (import paytida klient avval artistni yaratadi). */
   allowNewArtists: z.boolean().default(false),
   /** Import faqat tekshiradi: relizlar fayllari bilan `POST /admin/catalog/releases` orqali yaratiladi. */
@@ -331,6 +331,8 @@ export const bulkImportReportSchema = z.object({
       /** Topilgan artist va janr — klient relizni shu id'lar bilan yaratadi. */
       artistId: z.string().nullable().optional(),
       genreId: z.string().nullable().optional(),
+      /** Shu reliz (artist, nom va treklar ro'yxati bir xil) katalogda bor — qayta yuklanmaydi (`skipped`). */
+      existingReleaseId: z.string().nullable().optional(),
     }),
   ),
 });
