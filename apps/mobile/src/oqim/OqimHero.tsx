@@ -6,20 +6,24 @@ import {
   type OqimActivity,
   type OqimSettings,
 } from '@zornavo/shared';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { isApiError } from '@/api/errors';
 import { Cover } from '@/components/ui/Cover';
 import { Icon } from '@/components/ui/Icon';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Text } from '@/components/ui/Text';
+import { useDownloads } from '@/lib/offline/downloads';
 import { getCoverColor } from '@/lib/coverColor';
 import { haptics } from '@/lib/haptics';
 import { usePlayer, playerStore } from '@/player';
 import { useAuth } from '@/stores/auth';
 import { toast } from '@/stores/toast';
 import { colors, fonts } from '@/theme';
+import { TABLET_MIN_SIDE } from '@/lib/responsive';
 import { useOqimAccess } from './access';
 import { oqimApi } from './api';
 import { isOqimState, useOqim } from './core';
@@ -27,7 +31,7 @@ import { useOqimT } from './i18n';
 import { ACTIVITY_ICONS } from './icons';
 import { oqimSummary, relaxedText } from './labels';
 import { runOqimReject } from './OqimActions';
-import { OqimMeter } from './OqimMeter';
+import { DOWNLOADS_CONTEXT, isNetworkError, playOfflineMix, useOnline } from './offline';
 import { OqimSheet } from './OqimSheet';
 import { OqimSky } from './OqimSky';
 import { oqim } from './runtime';
@@ -38,22 +42,37 @@ const shadow = {
   textShadowOffset: { width: 0, height: 1 },
 } as const;
 
+const downloaded = (id: string) => useDownloads.getState().ids.includes(id);
+
 /**
- * Bosh sahifa: "Mening to'lqinim" — "Kayfiyat osmoni" (web bilan bir xil holatlar). To'liq kenglikdagi
- * jonli osmon, oltin "Tinglash" tugmasi, ijroda shisha karta, bir bosishda mashg'ulot chiplari, sozlash paneli.
+ * Bosh sahifa: "Mening to'lqinim" (web bilan bir xil). Fon ekran tepasidan boshlanadi — logo va salomlashuv (`header`)
+ * shu fon ustida turadi. Markazda bitta oltin tugma; ijroda shu joyga trek muqovasi chiqadi (ustida pauza), qolgan
+ * joylashuv o'zgarmaydi. Internet bo'lmasa, tugma yuklab olingan qo'shiqlarni aralash ijro etadi.
+ * Trek nomi takrorlanmaydi — u pastdagi mini-pleyerda.
  */
-export function OqimHero() {
+export function OqimHero({ header }: { header?: ReactNode }) {
   const t = useOqimT();
   const qc = useQueryClient();
-  const { height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const stage = width < 360 ? 160 : width >= TABLET_MIN_SIDE ? 240 : 192;
+  const [centerY, setCenterY] = useState(0);
+  const [contentY, setContentY] = useState(0);
   const access = useOqimAccess();
   const { settings, relaxed, starting, sessionId } = useOqim();
-  const active = usePlayer((s) => isOqimState(s) && s.queue.length > 0);
+  const offline = !useOnline() && access.authed;
+  const downloadCount = useDownloads((s) => s.ids.length);
+  // Internet yo'q: shu tugma yuklab olinganlarni boshqaradi, shuning uchun ularning navbati ham "faol" hisoblanadi.
+  const mixing = usePlayer(
+    (s) => s.playSource === 'library' && s.contextId === DOWNLOADS_CONTEXT && s.queue.length > 0,
+  );
+  const waving = usePlayer((s) => isOqimState(s) && s.queue.length > 0);
+  const active = waving || (offline && mixing);
   const playing = usePlayer((s) => s.status === 'playing') && active;
   const track = usePlayer((s) => (active ? (s.queue[s.index] ?? null) : null));
   const [sheet, setSheet] = useState(false);
   const [noMatch, setNoMatch] = useState(false);
-  const locked = access.authed && !access.loading && !access.canPlay;
+  const loading = access.loading && !offline;
+  const locked = access.authed && !offline && !loading && !access.canPlay;
 
   const prefs = useQuery({
     queryKey: ['oqim', 'preferences'],
@@ -69,6 +88,14 @@ export function OqimHero() {
   const requireLogin = () => {
     router.push('/login');
   };
+  const beginOffline = async () => {
+    const status = await playOfflineMix();
+    if (status !== 'ok')
+      toast({
+        message: t(status === 'expired' ? 'offlineExpired' : 'offlineEmpty'),
+        tone: 'error',
+      });
+  };
   const begin = async (s: OqimSettings) => {
     if (useAuth.getState().status !== 'authed') return requireLogin();
     setNoMatch(false);
@@ -77,12 +104,16 @@ export function OqimHero() {
       if (r.count === 0) setNoMatch(true);
     } catch (e) {
       if (isApiError(e) && e.code === 'PREMIUM_REQUIRED') router.push('/premium');
+      else if (isNetworkError(e)) await beginOffline();
       else toast({ message: t('startError'), tone: 'error' });
     }
   };
   const onMain = () => {
     if (locked) return router.push('/premium');
-    if (active) return void playerStore.getState().togglePlay();
+    // Tarmoqdan kelayotgan trek internetsiz davom eta olmaydi — yuklab olinganlarga o'tiladi.
+    const stuck = offline && !playing && !(track && downloaded(track.id));
+    if (active && !stuck) return void playerStore.getState().togglePlay();
+    if (offline) return void beginOffline();
     void begin(access.canTune ? settings : OQIM_DEFAULT_SETTINGS);
   };
   /** Bir bosishda mashg'ulot: ijroda — oqim qayta boshlanadi, aks holda tanlov saqlanadi. */
@@ -108,67 +139,83 @@ export function OqimHero() {
   const effective = access.canTune ? settings : OQIM_DEFAULT_SETTINGS;
   const skyKey = skyKeyOf(locked ? null : effective.activity);
   const chips = oqimSummary(effective, t);
+  // Tanlangan mashg'ulot gorizontal qatorda ko'rinib tursin.
+  const chipRow = useRef<ComponentRef<typeof ScrollView>>(null);
+  const chipX = useRef<Partial<Record<OqimActivity, number>>>({});
+  useEffect(() => {
+    const x = effective.activity ? chipX.current[effective.activity] : undefined;
+    if (x !== undefined) chipRow.current?.scrollTo({ x: Math.max(0, x - 90), animated: true });
+  }, [effective.activity]);
+  const reduce = useReducedMotion();
+  // Nom kichik telefonda ham bitta qatorda turadi.
+  const titleSize = Math.min(48, Math.max(30, Math.round(width * 0.106)));
   const label = locked ? t('locked') : active ? (playing ? t('pause') : t('resume')) : t('play');
 
   return (
-    <View
-      style={[styles.hero, { minHeight: Math.max(520, Math.round(height * 0.64)) }]}
-      testID="oqim-hero"
-    >
+    <View style={styles.hero} testID="oqim-hero">
       <OqimSky
         skyKey={skyKey}
         cover={track ? getCoverColor(track.coverUrl) : null}
         playing={playing}
         paused={active && !playing}
+        centerY={contentY + centerY}
       />
-      <View style={styles.content}>
-        {active && track ? (
-          <View style={styles.card} testID="oqim-card">
-            <Cover uri={track.coverUrl} size="100%" radius={18} style={styles.cardCover} />
-            <View style={styles.row}>
-              <View style={styles.dot} />
-              <Text
-                variant="overline"
-                color="#fff"
-                numberOfLines={1}
-                accessibilityRole="header"
-                style={styles.flex}
-              >
-                {`${t('title')} · ${t(`palette.${skyKey}`)}`}
-              </Text>
-            </View>
-            <Text variant="title" numberOfLines={1} testID="oqim-track">
-              {track.title}
-            </Text>
-            <Text variant="body" color="rgba(255,255,255,0.9)" numberOfLines={1}>
-              {track.artists.map((a) => a.name).join(', ')}
-            </Text>
-            <View
-              style={styles.controls}
-              accessibilityRole="toolbar"
-              accessibilityLabel={t('actionsLabel')}
-            >
+      {header}
+      <View style={styles.content} onLayout={(e) => setContentY(e.nativeEvent.layout.y)}>
+        <View
+          style={[styles.stageRow, { minHeight: stage }]}
+          onLayout={(e) => setCenterY(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2)}
+          accessibilityLabel={t('actionsLabel')}
+        >
+          <View style={styles.side}>
+            {waving && !offline ? (
               <GlassIcon
                 icon="thumbs-down-outline"
                 label={t('dislike')}
                 onPress={() => runOqimReject('dislike', access.canTune)}
                 testID="oqim-card-dislike"
               />
-              <PressableScale
-                onPress={onMain}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: playing }}
-                style={styles.pp}
-                testID="oqim-play"
+            ) : null}
+          </View>
+          {/* Balandlik doimiy: tugma o'rniga muqova chiqqanda pastdagi matn va tugmalar sakramaydi. */}
+          <View style={[styles.stage, { width: stage, height: stage }]}>
+            {active && track ? (
+              <Animated.View
+                key={track.id}
+                entering={reduce ? undefined : ZoomIn.duration(300)}
+                style={[StyleSheet.absoluteFill, styles.coverShadow]}
+                testID="oqim-cover"
               >
+                <Cover uri={track.coverUrl} size={stage} radius={26} />
+              </Animated.View>
+            ) : null}
+            <PressableScale
+              onPress={onMain}
+              disabled={starting || loading}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ busy: starting, selected: active ? playing : undefined }}
+              style={[styles.orb, active ? styles.orbSmall : styles.orbBig]}
+              testID="oqim-play"
+            >
+              <LinearGradient
+                colors={['#fde047', '#f5b800']}
+                style={[StyleSheet.absoluteFill, styles.orbFill]}
+              />
+              {starting ? (
+                <ActivityIndicator color={colors.onAccent} />
+              ) : (
                 <Icon
-                  name={playing ? 'pause' : 'play'}
-                  size={28}
+                  name={locked ? 'lock-closed' : playing ? 'pause' : 'play'}
+                  size={active ? 34 : locked ? 40 : 54}
                   color={colors.onAccent}
-                  style={!playing ? styles.playNudge : undefined}
+                  style={!locked && !playing ? styles.playNudge : undefined}
                 />
-              </PressableScale>
+              )}
+            </PressableScale>
+          </View>
+          <View style={styles.side}>
+            {active ? (
               <GlassIcon
                 icon="play-skip-forward"
                 label={t('next')}
@@ -178,78 +225,65 @@ export function OqimHero() {
                 }}
                 testID="oqim-card-next"
               />
-              <GlassIcon
-                icon="remove-circle-outline"
-                label={t('less')}
-                onPress={() => runOqimReject('less_like_this', access.canTune)}
-                testID="oqim-card-less"
-              />
-            </View>
-            <OqimMeter playing={playing} />
+            ) : null}
           </View>
-        ) : (
-          <View style={styles.idle}>
-            <View style={styles.row}>
-              <View style={styles.dot} />
-              <Text variant="overline" color="#fff" style={shadow}>
-                {locked ? t('locked') : t(`palette.${skyKey}`)}
+        </View>
+        <View style={styles.idle}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { fontSize: titleSize, lineHeight: titleSize * 1.12 }, shadow]}
+            maxFontSizeMultiplier={1.2}
+          >
+            {t('title')}
+          </Text>
+          {locked ? (
+            <>
+              <Text variant="body" color="rgba(255,255,255,0.92)" style={[styles.center, shadow]}>
+                {t('lockedHint')}
               </Text>
-            </View>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, shadow]}
-              maxFontSizeMultiplier={1.2}
-            >
-              {t('title')}
-            </Text>
-            <Text variant="body" color="rgba(255,255,255,0.92)" style={[styles.center, shadow]}>
-              {locked ? t('lockedHint') : t('subtitle')}
-            </Text>
-            <PressableScale
-              onPress={onMain}
-              disabled={starting || access.loading}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityState={{ busy: starting }}
-              style={styles.pill}
-              testID="oqim-play"
-            >
-              <View style={styles.pillIcon}>
-                {starting ? (
-                  <ActivityIndicator color={colors.accent} />
-                ) : (
-                  <Icon
-                    name={locked ? 'lock-closed' : 'play'}
-                    size={24}
-                    color={colors.accent}
-                    style={!locked ? styles.playNudge : undefined}
-                  />
-                )}
-              </View>
-              <Text style={styles.pillText}>{locked ? t('locked') : t('apply')}</Text>
-            </PressableScale>
-            {locked ? (
               <PressableScale
                 onPress={() => router.push('/premium')}
                 accessibilityRole="link"
+                style={styles.premium}
                 testID="oqim-premium-cta"
               >
                 <Text variant="label" color={colors.accent}>
                   {t('getPremium')}
                 </Text>
               </PressableScale>
-            ) : (
-              <Text
-                variant="caption"
-                color="rgba(255,255,255,0.88)"
-                style={[styles.center, shadow]}
-                accessibilityLabel={`${t('settingsTitle')}: ${(chips.length ? chips : [t('summaryDefault')]).join(', ')}`}
-              >
-                {(chips.length ? chips : [t('summaryDefault')]).join('  ·  ')}
+            </>
+          ) : offline ? (
+            <PressableScale
+              onPress={() => router.push('/playlist/downloads')}
+              accessibilityRole="link"
+              style={styles.tune}
+              testID="oqim-offline"
+            >
+              <Icon name="cloud-offline-outline" size={18} color={colors.accent} />
+              <Text variant="bodyStrong" color="#fff" numberOfLines={1} style={styles.shrink}>
+                {downloadCount ? `${t('offlineSource')} · ${downloadCount}` : t('offlineSource')}
               </Text>
-            )}
-          </View>
-        )}
+            </PressableScale>
+          ) : (
+            <PressableScale
+              onPress={() => (access.authed ? setSheet(true) : requireLogin())}
+              accessibilityRole="button"
+              accessibilityLabel={chips.length ? `${t('tune')}: ${chips.join(', ')}` : t('tune')}
+              style={styles.tune}
+              testID="oqim-tune"
+            >
+              <Icon
+                name={access.canTune ? 'options-outline' : 'lock-closed'}
+                size={18}
+                color={colors.accent}
+              />
+              {/* Filtr tanlangan bo'lsa, tugmaning o'zida ko'rinadi: "Sport · Energik". */}
+              <Text variant="bodyStrong" color="#fff" numberOfLines={1} style={styles.shrink}>
+                {chips.length ? chips.join(' · ') : t('tune')}
+              </Text>
+            </PressableScale>
+          )}
+        </View>
 
         {!locked ? (
           <View style={styles.bottom}>
@@ -280,6 +314,7 @@ export function OqimHero() {
               </Text>
             ) : null}
             <ScrollView
+              ref={chipRow}
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chips}
@@ -291,15 +326,18 @@ export function OqimHero() {
                 return (
                   <PressableScale
                     key={a}
+                    onLayout={(e) => {
+                      chipX.current[a] = e.nativeEvent.layout.x;
+                    }}
                     onPress={() => {
                       haptics.tap();
                       pickActivity(a);
                     }}
-                    disabled={starting}
+                    disabled={starting || offline}
                     accessibilityRole="button"
                     accessibilityLabel={t(`activity.${a}`)}
                     accessibilityState={{ selected: on }}
-                    style={[styles.chip, on && styles.chipOn]}
+                    style={[styles.chip, on && styles.chipOn, offline && styles.off]}
                     hitSlop={CHIP_HIT_SLOP}
                     testID={`oqim-chip-${a}`}
                   >
@@ -314,23 +352,6 @@ export function OqimHero() {
                   </PressableScale>
                 );
               })}
-              <PressableScale
-                onPress={() => (access.authed ? setSheet(true) : requireLogin())}
-                accessibilityRole="button"
-                accessibilityLabel={t('tune')}
-                style={styles.chip}
-                hitSlop={CHIP_HIT_SLOP}
-                testID="oqim-tune"
-              >
-                <Icon
-                  name={access.canTune ? 'options-outline' : 'lock-closed'}
-                  size={16}
-                  color={colors.accent}
-                />
-                <Text variant="label" color="#fff">
-                  {t('tune')}
-                </Text>
-              </PressableScale>
             </ScrollView>
           </View>
         ) : null}
@@ -355,7 +376,7 @@ function GlassIcon({
   onPress,
   testID,
 }: {
-  icon: 'thumbs-down-outline' | 'play-skip-forward' | 'remove-circle-outline';
+  icon: 'thumbs-down-outline' | 'play-skip-forward';
   label: string;
   onPress: () => void;
   testID: string;
@@ -383,75 +404,37 @@ const glass = {
 const CHIP_HIT_SLOP = { top: 2, bottom: 2 };
 
 const styles = StyleSheet.create({
-  hero: { marginTop: 8, marginBottom: 8, overflow: 'hidden', backgroundColor: colors.bg },
-  content: { flex: 1, paddingTop: 28, paddingBottom: 20 },
-  idle: { alignItems: 'center', paddingHorizontal: 22, gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.accent,
-    boxShadow: `0 0 10px ${colors.accent}`,
+  hero: { marginBottom: 8, backgroundColor: colors.bg },
+  content: { paddingTop: 4, paddingBottom: 12 },
+  stageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  side: { width: 48, alignItems: 'center' },
+  stage: { alignItems: 'center', justifyContent: 'center' },
+  coverShadow: { borderRadius: 26, boxShadow: '0 20px 44px rgba(0,0,0,0.6)' },
+  orb: { alignItems: 'center', justifyContent: 'center', borderRadius: 60 },
+  orbBig: {
+    width: 116,
+    height: 116,
+    boxShadow: '0 16px 44px rgba(0,0,0,0.45), 0 0 60px rgba(250,204,21,0.45)',
   },
-  title: {
-    fontFamily: fonts.black,
-    fontSize: 48,
-    lineHeight: 50,
-    letterSpacing: -2,
-    color: '#fff',
-    textAlign: 'center',
-    marginTop: 4,
-  },
+  orbSmall: { width: 72, height: 72, boxShadow: '0 10px 26px rgba(0,0,0,0.5)' },
+  orbFill: { borderRadius: 60 },
+  playNudge: { marginLeft: 5 },
+  idle: { alignItems: 'center', paddingHorizontal: 16, marginTop: 18, gap: 14 },
+  title: { fontFamily: fonts.black, letterSpacing: -1.6, color: '#fff', textAlign: 'center' },
   center: { textAlign: 'center' },
-  pill: {
-    marginTop: 16,
-    marginBottom: 6,
-    height: 72,
-    borderRadius: 36,
-    paddingLeft: 8,
-    paddingRight: 30,
+  shrink: { flexShrink: 1 },
+  premium: { minHeight: 44, justifyContent: 'center' },
+  tune: {
+    minHeight: 48,
+    maxWidth: '100%',
+    paddingHorizontal: 22,
+    paddingVertical: 8,
+    borderRadius: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: colors.accent,
-    boxShadow:
-      '0 0 0 8px rgba(250,204,21,0.16), 0 18px 40px rgba(0,0,0,0.4), 0 0 50px rgba(250,204,21,0.35)',
-  },
-  pillIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillText: { fontFamily: fonts.black, fontSize: 20, color: colors.onAccent, letterSpacing: -0.3 },
-  playNudge: { marginLeft: 3 },
-  card: {
-    marginHorizontal: 16,
-    padding: 16,
-    gap: 6,
-    borderRadius: 26,
+    gap: 10,
     ...glass,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-  },
-  cardCover: { aspectRatio: 16 / 10, marginBottom: 10 },
-  controls: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  pp: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 0 30px rgba(250,204,21,0.45)',
+    backgroundColor: 'rgba(255,255,255,0.15)',
   },
   glassIcon: {
     width: 48,
@@ -460,8 +443,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...glass,
+    backgroundColor: 'rgba(0,0,0,0.3)',
   },
-  bottom: { marginTop: 'auto', paddingTop: 20, gap: 10 },
+  bottom: { paddingTop: 22, gap: 10 },
   status: {
     marginHorizontal: 16,
     alignItems: 'center',
@@ -483,6 +467,7 @@ const styles = StyleSheet.create({
     ...glass,
     backgroundColor: 'rgba(0,0,0,0.28)',
   },
+  off: { opacity: 0.4 },
   chipOn: {
     backgroundColor: colors.accent,
     borderColor: colors.accent,

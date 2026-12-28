@@ -201,7 +201,7 @@ export function OqimSheet({
   const summary = oqimSummary(s, t);
   return (
     <BottomSheet visible={visible} onClose={onClose} scrollable={false}>
-      <ScrollView contentContainerStyle={styles.body} testID="oqim-sheet">
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.body} testID="oqim-sheet">
         <Text variant="heading" accessibilityRole="header">
           {t('settingsTitle')}
         </Text>
@@ -236,9 +236,11 @@ export function OqimSheet({
             <Text variant="heading" accessibilityLiveRegion="polite">
               {t(`palette.${skyKey}`)}
             </Text>
-            <Text variant="caption" color="rgba(255,255,255,0.9)" numberOfLines={1}>
-              {(summary.length ? summary : [t('summaryDefault')]).join(' · ')}
-            </Text>
+            {summary.length ? (
+              <Text variant="caption" color="rgba(255,255,255,0.9)" numberOfLines={1}>
+                {summary.join(' · ')}
+              </Text>
+            ) : null}
           </View>
         </View>
         <View style={styles.group}>
@@ -291,22 +293,24 @@ export function OqimSheet({
             LANGUAGE_ICONS,
           )}
         </View>
-        <View style={styles.actions}>
-          <Button
-            title={t('reset')}
-            kind="ghost"
-            size="sm"
-            disabled={locked}
-            onPress={() => setS(OQIM_DEFAULT_SETTINGS)}
-          />
-          <Button title={t('apply')} onPress={() => onApply(s)} testID="oqim-apply" />
-        </View>
       </ScrollView>
+      {/* Tugmalar doim ko'rinadi — faqat filtrlar aylanadi. */}
+      <View style={styles.actions}>
+        <Button
+          title={t('reset')}
+          kind="ghost"
+          size="sm"
+          disabled={locked}
+          onPress={() => setS(OQIM_DEFAULT_SETTINGS)}
+        />
+        <Button title={t('apply')} onPress={() => onApply(s)} testID="oqim-apply" />
+      </View>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: { flexShrink: 1 },
   body: { paddingHorizontal: 20, paddingBottom: 8 },
   hint: { marginTop: 4 },
   preview: {
@@ -399,7 +403,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   cta: { marginTop: 4 },
   actions: {
-    marginTop: 24,
+    paddingTop: 12,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
