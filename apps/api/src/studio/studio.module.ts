@@ -56,6 +56,12 @@ import { StudioUploadsService } from './uploads/studio-uploads.service';
     StudioRevenueService,
     StudioCommentsService,
   ],
-  exports: [StudioQueueService, StudioStorageService, StudioScopeService, StudioUploadsService],
+  exports: [
+    StudioQueueService,
+    StudioStorageService,
+    StudioScopeService,
+    StudioUploadsService,
+    StudioReleasesService,
+  ],
 })
 export class StudioModule {}

@@ -166,6 +166,16 @@ export class ReleaseService {
           where: { id: albumId, deletedAt: null, status: 'in_review' },
         });
         if (!album) throw Errors.notFound("Ko'rib chiqilayotgan reliz topilmadi");
+        // Audio hali qayta ishlanmagan (yoki xato bergan) trek e'lon qilinmaydi — tinglab bo'lmaydigan reliz chiqmasin.
+        const notReady = await tx.track.count({
+          where: {
+            releaseTracks: { some: { albumId } },
+            status: 'in_review',
+            deletedAt: null,
+            OR: [{ durationMs: { lte: 0 } }, { audio: { is: { status: { not: 'ready' } } } }],
+          },
+        });
+        if (notReady) throw Errors.conflict('AUDIO_NOT_READY', 'Audio hali tayyor emas');
         const now = new Date();
         const status: ContentStatus =
           album.releaseAt && album.releaseAt > now ? 'scheduled' : 'published';

@@ -11,6 +11,9 @@ import { SearchModule } from '../search/search.module';
 import { CatalogAdminController } from './catalog/catalog-admin.controller';
 import { CatalogAdminService } from './catalog/catalog-admin.service';
 import { CatalogOpsService } from './catalog/catalog-ops.service';
+import { CatalogReleasesController } from './catalog/catalog-releases.controller';
+import { CatalogReleasesService } from './catalog/catalog-releases.service';
+import { StudioModule } from '../studio/studio.module';
 import { EditorialController } from './editorial/editorial.controller';
 import { EditorialService } from './editorial/editorial.service';
 import { MfaEnrolmentService } from '../auth/mfa-enrolment.service';
@@ -27,12 +30,13 @@ import { ModerationController } from './moderation/moderation.controller';
 import { ModerationService } from './moderation/moderation.service';
 
 @Module({
-  imports: [AuthModule, CatalogModule, MediaModule, PartnersModule, SearchModule],
+  imports: [AuthModule, CatalogModule, MediaModule, PartnersModule, SearchModule, StudioModule],
   controllers: [
     AdminController,
     AdminMeController,
     ModerationController,
     CatalogAdminController,
+    CatalogReleasesController,
     EditorialController,
     UsersAdminController,
     PartnersAdminController,
@@ -45,6 +49,7 @@ import { ModerationService } from './moderation/moderation.service';
     ModerationService,
     CatalogAdminService,
     CatalogOpsService,
+    CatalogReleasesService,
     EditorialService,
     UsersAdminService,
     SupportPrivacyService,

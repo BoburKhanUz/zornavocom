@@ -7,6 +7,9 @@ export const cyrlOverrides: Record<string, string> = {
   'common.weekdaysShort': 'Ду,Се,Чо,Па,Жу,Ша,Як',
   // CSV ustun nomlari va qiymatlari — lotincha qoladi
   'import.csvHint': 'Устунлар: release_title, artist, track_title, isrc, genre, language, explicit, release_date, audio_file, cover_file',
+  'import.issues.language': 'Тил: uz, ru, en, tg, kk, tr ёки other',
+  'import.issues.date_format': 'Сана YYYY-MM-DD форматида бўлсин',
+  'import.issues.boolean': 'true/false бўлиши керак',
   // Mehmonlarga kirish: domen, API kodi, SEO atamalari va do'kon nomlari lotincha qoladi
   'settings.guestAccess.intro': 'Ўчирилса, аккаунтга кирмаган фойдаланувчи шу клиентда ҳеч нарсани кўра олмайди: бош саҳифа, қидирув, чартлар, артист, альбом, плейлист, трек ва эрта тинглаш саҳифалари ёпилади. Фақат кириш ва рўйхатдан ўтиш, парол ёки кодни тиклаш ҳамда ҳуқуқий ҳужжатлар (оферта, махфийлик) очиқ қолади. API ҳам меҳмонга «LOGIN_REQUIRED» қайтаради. Кирган фойдаланувчилар учун ҳеч нарса ўзгармайди.',
   'settings.guestAccess.web': 'Веб-сайт',

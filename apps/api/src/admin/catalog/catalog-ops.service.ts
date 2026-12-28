@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type SlugEntityType } from '@prisma/client';
 import {
   IMPORT_CSV_COLUMNS,
+  RELEASE_LANGUAGES,
   type BulkImportReport,
   type BulkImportRequest,
   type MergeRequest,
@@ -12,7 +13,7 @@ import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
 import { PrismaService } from '../../prisma/prisma.service';
-import { AdminViewHelper, slugify } from '../common/admin-view.util';
+import { AdminViewHelper } from '../common/admin-view.util';
 import { JobQueueService } from '../common/job-queue.service';
 import { parseCsv } from './csv';
 
@@ -576,9 +577,9 @@ export class CatalogOpsService {
   // ------------------------------------------------------------------ ommaviy import
 
   /**
-   * CSV (+ ixtiyoriy ZIP) importi. Har satr tekshiriladi: majburiy ustunlar, ISRC formati va jonli to'qnashuv, artist,
-   * janr, sana, ZIP ichidagi fayllar. `dryRun` — faqat hisobot (bulk_import_rows), aks holda yaroqli satrlar uchun
-   * qoralama treklar yaratiladi (audio ZIP'dan worker tomonidan biriktiriladi). Hisobot har doim saqlanadi.
+   * CSV importini tekshirish: majburiy ustunlar, ISRC formati va jonli to'qnashuv, artist, janr, til, sana, tanlangan
+   * fayllar. Hech narsa yaratmaydi — hisobot saqlanadi (bulk_import_rows), relizlarni klient fayllari bilan birma-bir
+   * `POST /admin/catalog/releases` orqali yaratadi (audio va muqovasiz trek katalogga tushmaydi).
    */
   async importCsv(body: BulkImportRequest, user: AuthUser): Promise<BulkImportReport> {
     const table = parseCsv(body.csv);
@@ -597,19 +598,7 @@ export class CatalogOpsService {
     const dataRows = table.slice(1).filter((r) => r.some((c) => c.trim()));
     if (dataRows.length > 5000)
       throw Errors.badRequest('IMPORT_TOO_LARGE', 'Bir importda 5000 satrgacha');
-    if (body.zipAssetId) {
-      const zip = await this.prisma.mediaAsset.findFirst({
-        where: {
-          id: body.zipAssetId,
-          deletedAt: null,
-          uploadedById: user.id,
-          status: { in: ['uploaded', 'ready'] },
-        },
-        select: { id: true },
-      });
-      if (!zip) throw Errors.badRequest('ASSET_NOT_READY', 'ZIP fayl yuklanmagan');
-    }
-    const zipEntries = new Set((body.zipEntries ?? []).map((e) => e.toLowerCase()));
+    const files = body.fileNames && new Set(body.fileNames.map((e) => e.toLowerCase()));
     const genres = new Map(
       (
         await this.prisma.genre.findMany({ select: { id: true, slug: true, nameI18n: true } })
@@ -623,14 +612,12 @@ export class CatalogOpsService {
     const artistNames = [
       ...new Set(dataRows.map((r) => (r[header.indexOf('artist')] ?? '').trim()).filter(Boolean)),
     ];
-    const artists = new Map(
-      (
-        await this.prisma.artist.findMany({
-          where: { deletedAt: null, name: { in: artistNames, mode: 'insensitive' } },
-          select: { id: true, name: true },
-        })
-      ).map((a) => [a.name.toLowerCase(), a.id]),
-    );
+    const artists = new Map<string, string[]>();
+    for (const a of await this.prisma.artist.findMany({
+      where: { deletedAt: null, name: { in: artistNames, mode: 'insensitive' } },
+      select: { id: true, name: true },
+    }))
+      artists.set(a.name.toLowerCase(), [...(artists.get(a.name.toLowerCase()) ?? []), a.id]);
     const normIsrc = (v: string) => v.replace(/[\s-]/g, '').toUpperCase();
     const isrcs = dataRows.map((r) => normIsrc(r[header.indexOf('isrc')] ?? '')).filter(Boolean);
     const liveIsrc = new Set(
@@ -651,8 +638,7 @@ export class CatalogOpsService {
       data: {
         type: 'tracks',
         status: 'running',
-        fileAssetId: body.zipAssetId ?? null,
-        dryRun: body.dryRun,
+        dryRun: true,
         totalRows: dataRows.length,
         createdById: user.id,
         startedAt: new Date(),
@@ -660,7 +646,7 @@ export class CatalogOpsService {
       },
     });
     const report: BulkImportReport['rows'] = [];
-    let created = 0;
+    const seenAudio = new Set<string>();
     for (const [i, cells] of dataRows.entries()) {
       const get = (c: string) =>
         header.includes(c) ? (cells[header.indexOf(c)] ?? '').trim() : '';
@@ -671,8 +657,11 @@ export class CatalogOpsService {
       if (!title) errors.push("title: bo'sh");
       if (title.length > 255) errors.push('title: juda uzun');
       if (!artistName) errors.push("artist: bo'sh");
-      const artistId = artists.get(artistName.toLowerCase());
-      if (artistName && !artistId) errors.push(`artist: "${artistName}" katalogda topilmadi`);
+      const found = artists.get(artistName.toLowerCase()) ?? [];
+      const artistId = found.length === 1 ? found[0]! : null;
+      if (artistName && !found.length && !body.allowNewArtists)
+        errors.push(`artist: "${artistName}" katalogda topilmadi`);
+      if (found.length > 1) errors.push(`artist: "${artistName}" nomli bir nechta artist bor`);
       if (isrc) {
         if (!/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc))
           errors.push("isrc: format noto'g'ri (CCXXXYYNNNNN)");
@@ -682,7 +671,11 @@ export class CatalogOpsService {
       }
       const genre = get('genre');
       const genreId = genre ? genres.get(genre.toLowerCase()) : undefined;
+      if (!genre) errors.push("genre: bo'sh");
       if (genre && !genreId) errors.push(`genre: "${genre}" topilmadi`);
+      const language = get('language').toLowerCase();
+      if (!(RELEASE_LANGUAGES as readonly string[]).includes(language))
+        errors.push(`language: ${RELEASE_LANGUAGES.join('/')}`);
       const explicitRaw = get('explicit').toLowerCase();
       if (
         explicitRaw &&
@@ -692,60 +685,23 @@ export class CatalogOpsService {
       const rd = get('release_date');
       if (rd && (!/^\d{4}-\d{2}-\d{2}$/.test(rd) || Number.isNaN(Date.parse(rd))))
         errors.push('release_date: YYYY-MM-DD');
-      for (const col of ['audio_file', 'cover_file']) {
-        const f = get(col);
-        if (f && body.zipEntries && !zipEntries.has(f.toLowerCase()))
-          errors.push(`${col}: ZIP ichida "${f}" yo'q`);
-        if (f && !body.zipAssetId) errors.push(`${col}: ZIP biriktirilmagan`);
+      const audio = get('audio_file').toLowerCase();
+      if (!audio) errors.push("audio_file: bo'sh");
+      else if (!/\.(wav|flac|mp3)$/.test(audio)) errors.push('audio_file: wav/flac/mp3');
+      else if (seenAudio.has(audio)) errors.push('audio_file: faylda takrorlangan');
+      seenAudio.add(audio);
+      for (const c of ['audio_file', 'cover_file']) {
+        const f = get(c);
+        if (f && files && !files.has(f.toLowerCase())) errors.push(`${c}: "${f}" tanlanmagan`);
       }
-      if (col(get('audio_file')) && !/\.(wav|flac|mp3|aiff?)$/i.test(get('audio_file')))
-        errors.push('audio_file: wav/flac/mp3/aiff');
-      let entityId: string | null = null;
-      let status: 'success' | 'failed' | 'pending' = errors.length
-        ? 'failed'
-        : body.dryRun
-          ? 'pending'
-          : 'success';
-      if (!errors.length && !body.dryRun) {
-        try {
-          const t = await this.prisma.track.create({
-            data: {
-              title,
-              slug: `${slugify(title)}-${Date.now().toString(36)}${i}`,
-              isrc: isrc || null,
-              explicit: ['true', '1', 'yes', 'ha'].includes(explicitRaw),
-              genreId: genreId ?? null,
-              status: 'draft',
-              rightsHolderType: 'artist',
-              ownerArtistId: artistId!,
-              uploadedByUserId: user.id,
-              metadata: {
-                import: {
-                  jobId: job.id,
-                  row: i + 2,
-                  audioFile: get('audio_file') || null,
-                  coverFile: get('cover_file') || null,
-                  album: get('album') || null,
-                  releaseDate: rd || null,
-                },
-              },
-            },
-          });
-          await this.prisma.trackArtist.create({
-            data: { trackId: t.id, artistId: artistId!, role: 'primary' },
-          });
-          entityId = t.id;
-          created++;
-        } catch (err) {
-          status = 'failed';
-          errors.push(
-            err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
-              ? 'isrc: band'
-              : "saqlab bo'lmadi",
-          );
-        }
-      }
-      report.push({ row: i + 2, status, errors, entityId });
+      report.push({
+        row: i + 2,
+        status: errors.length ? 'failed' : 'pending',
+        errors,
+        entityId: null,
+        artistId,
+        genreId: genreId ?? null,
+      });
     }
     await this.prisma.bulkImportRow.createMany({
       data: report.map((r, i) => ({
@@ -764,7 +720,7 @@ export class CatalogOpsService {
       action: 'catalog.import',
       entityType: 'bulk_import_job',
       entityId: job.id,
-      meta: { dryRun: body.dryRun, rows: report.length, failed, created },
+      meta: { dryRun: true, rows: report.length, failed },
     });
     await this.prisma.bulkImportJob.update({
       where: { id: job.id },
@@ -778,12 +734,12 @@ export class CatalogOpsService {
     });
     return {
       jobId: job.id,
-      dryRun: body.dryRun,
+      dryRun: true,
       status: 'completed',
       totalRows: report.length,
       validRows: report.length - failed,
       failedRows: failed,
-      createdTracks: created,
+      createdTracks: 0,
       rows: report,
     };
   }
@@ -812,5 +768,3 @@ export class CatalogOpsService {
     };
   }
 }
-
-const col = (v: string) => v.length > 0;

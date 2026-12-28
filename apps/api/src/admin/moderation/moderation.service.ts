@@ -953,8 +953,11 @@ export class ModerationService {
       const status = await this.prisma.$transaction(async (tx) => {
         const t = await tx.track.findFirst({
           where: { id: item.targetId, deletedAt: null, status: 'in_review' },
+          include: { audio: { select: { status: true } } },
         });
         if (!t) throw Errors.notFound("Ko'rib chiqilayotgan trek topilmadi");
+        if (d === 'approve' && (t.durationMs <= 0 || (t.audio && t.audio.status !== 'ready')))
+          throw Errors.conflict('AUDIO_NOT_READY', 'Audio hali tayyor emas');
         const now = new Date();
         const st: ContentStatus =
           d === 'approve'

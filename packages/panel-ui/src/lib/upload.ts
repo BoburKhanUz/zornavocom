@@ -2,7 +2,12 @@
  * Fayl yuklash abstraksiyasi: presigned URL -> to'g'ridan-to'g'ri storage'ga PUT (progress bilan) -> complete.
  * Fayl turi va hajmi klientda ham tekshiriladi (API ham qayta tekshiradi).
  */
-import { UPLOAD_RULES, presignUploadResponseSchema, type UploadKind } from '@zornavo/shared';
+import {
+  UPLOAD_RULES,
+  presignUploadResponseSchema,
+  studioUploadTicketSchema,
+  type UploadKind,
+} from '@zornavo/shared';
 import type { ApiClient } from './api';
 
 export type FileCheck =
@@ -129,4 +134,89 @@ export function readAudioDuration(file: Blob): Promise<number> {
     };
     a.src = url;
   });
+}
+
+const EXT_MIME: Record<string, string> = {
+  wav: 'audio/wav',
+  flac: 'audio/flac',
+  mp3: 'audio/mpeg',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+};
+
+/** Brauzer turini aniqlay olmasa (ko'pincha .flac) — kengaytmadan olinadi, aks holda API faylni rad etardi. */
+export function uploadContentType(file: { name: string; type: string }): string {
+  return file.type || EXT_MIME[fileExtension(file.name)] || 'application/octet-stream';
+}
+
+function putPart(
+  url: string,
+  headers: Record<string, string>,
+  body: Blob,
+  onProgress?: (loaded: number) => void,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded);
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve(xhr.getResponseHeader('ETag'))
+        : reject(new Error(`upload ${xhr.status}`));
+    xhr.onerror = () => reject(new Error('network'));
+    xhr.onabort = () => reject(new DOMException('aborted', 'AbortError'));
+    signal?.addEventListener('abort', () => xhr.abort());
+    xhr.send(body);
+  });
+}
+
+/**
+ * Bilet orqali yuklash: `POST {basePath}` → storage'ga to'g'ridan-to'g'ri PUT (katta audio/video — multipart, qismlar
+ * ketma-ket) → `POST {basePath}/:id/complete`. `basePath`: `/studio/uploads` yoki `/admin/catalog/uploads`.
+ * Multipart uchun bucket CORS'ida `ExposeHeaders: ETag` bo'lishi shart (qism ETag'i complete'ga yuboriladi).
+ */
+export async function ticketUpload(p: UploadParams & { basePath: string }): Promise<{
+  uploadId: string;
+}> {
+  const { file, kind, api: c, onProgress, signal, basePath } = p;
+  if (!c) return mockUpload(p);
+  const ticket = await c.post(
+    basePath,
+    { kind, fileName: file.name, contentType: uploadContentType(file), size: file.size },
+    { schema: studioUploadTicketSchema, signal },
+  );
+  try {
+    if (ticket.mode === 'single') {
+      await putPart(ticket.url!, ticket.headers, file, (l) => onProgress?.(l / file.size), signal);
+      await c.post(`${basePath}/${ticket.uploadId}/complete`, {}, { signal });
+    } else {
+      const partSize = ticket.partSize!;
+      const parts: { partNumber: number; etag: string }[] = [];
+      let done = 0;
+      for (const p of ticket.parts ?? []) {
+        const start = (p.partNumber - 1) * partSize;
+        const blob = file.slice(start, Math.min(file.size, start + partSize));
+        const etag = await putPart(
+          p.url,
+          {},
+          blob,
+          (l) => onProgress?.((done + l) / file.size),
+          signal,
+        );
+        if (!etag) throw new Error('etag');
+        parts.push({ partNumber: p.partNumber, etag });
+        done += blob.size;
+      }
+      await c.post(`${basePath}/${ticket.uploadId}/complete`, { parts }, { signal });
+    }
+  } catch (e) {
+    // Yarim yuklangan faylni tozalash (xato bo'lsa ham asosiy xatoni qaytaramiz).
+    void c.delete(`${basePath}/${ticket.uploadId}`).catch(() => undefined);
+    throw e;
+  }
+  onProgress?.(1);
+  return { uploadId: ticket.uploadId };
 }

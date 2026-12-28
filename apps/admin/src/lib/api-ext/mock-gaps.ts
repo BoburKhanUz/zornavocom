@@ -1,7 +1,6 @@
 /** `gapsApi()` mock rejimi: xotiradagi namuna ma'lumotlar (API'siz ko'rish va skrinshotlar uchun). */
 import type {
   AdvertiserView,
-  BulkImportReport,
   RoyaltyHoldView,
   RoyaltyRevenueInputView,
   RoyaltyStatementDetail,
@@ -534,17 +533,6 @@ export const mockGaps = (): GapsApi => {
     claimModeration: async () => wait({ ok: true }),
     releaseModeration: async () => wait(undefined),
     merge: async () => wait({ ok: true }, 500),
-    importJob: async (id) =>
-      wait({
-        jobId: id,
-        dryRun: false,
-        status: 'completed',
-        totalRows: 12,
-        validRows: 11,
-        failedRows: 1,
-        createdTracks: 11,
-        rows: [{ row: 4, status: 'failed', errors: ['isrc_duplicate'], entityId: null }],
-      } as unknown as BulkImportReport),
     uploadSupportAttachment: async (file, onProgress) => {
       const id = await mockUpload(file, onProgress);
       tickets.set(id, [{ id, filename: file.name }]);

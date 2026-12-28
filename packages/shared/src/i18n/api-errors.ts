@@ -985,6 +985,16 @@ const T = {
     'Слишком много неверных попыток. Попробуйте позже',
     'Too many incorrect attempts. Please try again later',
   ],
+  ARTIST_EXISTS: [
+    'Bu nomli artist katalogda bor. Uni roʻyxatdan tanlang',
+    'Артист с таким именем уже есть в каталоге. Выберите его из списка',
+    'An artist with this name is already in the catalogue. Pick them from the list',
+  ],
+  DUPLICATE_UPLOAD: [
+    'Bitta fayl ikki marta tanlangan',
+    'Один и тот же файл выбран дважды',
+    'The same file was selected twice',
+  ],
   PARTNER_REQUIRED: [
     'Bu amal faqat tasdiqlangan hamkorlar uchun',
     'Это действие доступно только подтверждённым партнёрам',

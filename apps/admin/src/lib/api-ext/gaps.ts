@@ -10,7 +10,6 @@
  */
 import type {
   AdvertiserView,
-  BulkImportReport,
   PartnerApplicationPayload,
   PayoutBatchView,
   RoyaltyHoldView,
@@ -310,7 +309,6 @@ const real = () => {
     // ---- katalog
     merge: (entityType: MergeEntity, targetId: string, sourceIds: string[]) =>
       c.post('/admin/catalog/merge', { entityType, targetId, sourceIds }),
-    importJob: (id: string) => c.get<BulkImportReport>(`/admin/catalog/import/${enc(id)}`),
     // ---- qo'llab-quvvatlash
     uploadSupportAttachment: (file: File, onProgress?: (f: number) => void) =>
       upload(

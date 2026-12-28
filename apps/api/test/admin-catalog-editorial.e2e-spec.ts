@@ -194,50 +194,45 @@ describe('Admin katalog va muharrirlik', () => {
     ).toBe(403);
   });
 
-  it('CSV import: dry run hisobot, keyin qoralama treklar', async () => {
-    await fx.artist('Import Artist');
+  it('CSV import tekshiruvi: hisobot, artist/janr id, hech narsa yaratilmaydi', async () => {
+    const artist = await fx.artist('Import Artist');
+    const genre = await fx.prisma.genre.findFirst({ select: { id: true, slug: true } });
+    const g =
+      genre ??
+      (await fx.prisma.genre.create({
+        data: { slug: 'import-pop', nameI18n: { 'uz-Latn': 'Import pop' } },
+        select: { id: true, slug: true },
+      }));
+    const before = await fx.prisma.track.count();
     const csv =
-      "title,artist,isrc,explicit\nYangi qo'shiq,Import Artist,UZA012600099,false\nXato,Yo'q Artist,BAD,maybe\n";
-    const dry = await http({
-      method: 'POST',
-      url: '/admin/catalog/import',
-      headers: bearer(cat.at),
-      payload: { csv, dryRun: true },
-    });
-    expect(dry.statusCode).toBeLessThan(300);
-    const rep = dry.json();
-    expect(rep.dryRun).toBe(true);
-    expect(rep.totalRows).toBe(2);
-    expect(rep.validRows).toBe(1);
-    expect(rep.failedRows).toBe(1);
-    expect(rep.createdTracks).toBe(0);
-    expect(rep.rows[1].errors.length).toBeGreaterThan(0);
-    const real = await http({
-      method: 'POST',
-      url: '/admin/catalog/import',
-      headers: bearer(cat.at),
-      payload: { csv, dryRun: false },
-    });
-    expect(real.json().createdTracks).toBe(1);
-    expect(await fx.prisma.track.count({ where: { isrc: 'UZA012600099', status: 'draft' } })).toBe(
-      1,
-    );
+      'title,artist,isrc,genre,language,explicit,audio_file\n' +
+      `Yangi qo'shiq,Import Artist,UZA012600099,${g.slug},uz,false,a.wav\n` +
+      `Yangi artist,Yo'q Artist,,${g.slug},uz,false,b.wav\n` +
+      'Xato,Import Artist,BAD,,xx,maybe,a.wav\n';
+    const check = (extra: object, at = cat.at) =>
+      http({
+        method: 'POST',
+        url: '/admin/catalog/import',
+        headers: bearer(at),
+        payload: { csv, ...extra },
+      });
+    const rep = (await check({ fileNames: ['A.wav'] })).json();
+    expect(rep).toMatchObject({ dryRun: true, totalRows: 3, validRows: 1, createdTracks: 0 });
+    expect(rep.rows[0]).toMatchObject({ artistId: artist.id, genreId: g.id, errors: [] });
+    expect(rep.rows[1].errors).toHaveLength(2); // artist yo'q + b.wav tanlanmagan
+    expect(rep.rows[2].errors).toHaveLength(5); // isrc, janr, til, explicit, audio takror
+    const withNew = (await check({ allowNewArtists: true })).json();
+    expect(withNew.rows[1]).toMatchObject({ errors: [], artistId: null });
+    // Import endi treklarni audiosiz yaratmaydi
+    expect((await check({ dryRun: false })).statusCode).toBe(400);
+    expect(await fx.prisma.track.count()).toBe(before);
     const job = await http({
       method: 'GET',
-      url: `/admin/catalog/import/${real.json().jobId}`,
+      url: `/admin/catalog/import/${rep.jobId}`,
       headers: bearer(cat.at),
     });
     expect(job.statusCode).toBe(200);
-    expect(
-      (
-        await http({
-          method: 'POST',
-          url: '/admin/catalog/import',
-          headers: bearer(reader.at),
-          payload: { csv },
-        })
-      ).statusCode,
-    ).toBe(403);
+    expect((await check({}, reader.at)).statusCode).toBe(403);
   });
 
   it('video: YouTube havolasi tekshiriladi', async () => {

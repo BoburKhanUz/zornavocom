@@ -123,10 +123,15 @@ export class StudioUploadsService {
     return a + l > 0;
   }
 
-  async create(user: AuthUser, body: StudioUploadCreate): Promise<StudioUploadTicket> {
+  /** `asStaff` — admin katalog endpointi (ruxsat guard'da tekshirilgan): artist/leybl a'zoligi talab qilinmaydi. */
+  async create(
+    user: AuthUser,
+    body: StudioUploadCreate,
+    opts: { asStaff?: boolean } = {},
+  ): Promise<StudioUploadTicket> {
     const policy = KIND_POLICY[body.kind];
     const rule = UPLOAD_RULES[body.kind];
-    if (policy.partnerOnly && !(await this.isPartner(user.id)))
+    if (policy.partnerOnly && !opts.asStaff && !(await this.isPartner(user.id)))
       throw Errors.forbidden("Faqat artist yoki leybl a'zolari yuklay oladi", 'PARTNER_REQUIRED');
     const contentType = body.contentType.toLowerCase().split(';')[0].trim();
     const ext = body.fileName.includes('.') ? body.fileName.split('.').pop()!.toLowerCase() : '';
@@ -318,6 +323,15 @@ export class StudioUploadsService {
     if (asset.ownerEntityId && !ownedHere)
       throw Errors.conflict('UPLOAD_IN_USE', 'Fayl boshqa joyda ishlatilgan');
     return asset;
+  }
+
+  /** Reliz yaratib bo'lmaganda: fayllar qayta ishlatilishi uchun o'chirilgan qoralamadan uziladi. */
+  async detach(assetIds: string[]): Promise<void> {
+    if (!assetIds.length) return;
+    await this.prisma.mediaAsset.updateMany({
+      where: { id: { in: assetIds } },
+      data: { ownerEntityType: null, ownerEntityId: null },
+    });
   }
 
   async attach(
