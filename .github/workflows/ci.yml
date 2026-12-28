@@ -22,6 +22,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  # Osilib qolgan git yuklashi: 60 s davomida < 1 KB/s bo'lsa git to'xtaydi, checkout esa o'zi qayta urinadi.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
   TURBO_TELEMETRY_DISABLED: '1'
   NEXT_TELEMETRY_DISABLED: '1'
 
@@ -502,6 +505,9 @@ jobs:
           docker run --rm --entrypoint bash "$IMAGE" -c \
             'wal-g --version && rclone version >/dev/null && age --version && age-keygen -y <(age-keygen 2>/dev/null) >/dev/null \
              && for f in /opt/zornavo-backup/scripts/*.sh; do bash -n "$f"; done && test -f /opt/zornavo-backup/sql/sanity.sql'
+          # Production'dagi kabi: postgres foydalanuvchisi, yangi nomlangan volume'lar, huquqsiz — ikkalasiga ham yozila olishi shart
+          docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --user postgres -v smoke-metrics:/metrics -v smoke-scratch:/scratch \
+            --entrypoint bash "$IMAGE" -c 'touch /metrics/ok /scratch/ok'
 
       - name: Trivy — image skaneri (CRITICAL -> xato)
         if: steps.ready.outputs.skip != 'true'
