@@ -19,6 +19,7 @@ import {
   type NotificationPreferenceItem,
   type NotificationView,
   NOTIFICATION_TYPES,
+  notificationDefaultEnabled,
   USER_NOTIFICATION_CHANNELS,
   type TrackSummary,
   type UserMe,
@@ -85,6 +86,13 @@ interface MockPlaylist {
 /** Mock: bepul tarif soatlik skip limiti (real qiymat `settings.free_skip_limit_per_hour`dan). */
 const MOCK_SKIP_LIMIT = 6;
 
+const telegramStatus = (linked: boolean) => ({
+  available: true,
+  linked,
+  username: linked ? 'zornavo_demo' : null,
+  blocked: false,
+});
+
 interface MockDb extends MockIdentityState {
   user: UserMe | null;
   liked: string[];
@@ -107,6 +115,8 @@ interface MockDb extends MockIdentityState {
   mfaPending?: boolean;
   notifications?: NotificationView[];
   notificationPrefs?: NotificationPreferenceItem[];
+  /** Telegram bot ulangan. */
+  telegram?: boolean;
   /** Yuklangan rasmlar (mock): assetId → data URL. */
   uploads?: Record<string, string>;
 }
@@ -604,6 +614,18 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
         delay(() =>
           signIn(makeUser({ displayName: input.first_name ?? input.username ?? 'Telegram' })),
         ),
+      telegramBotStart: () =>
+        delay(() => ({
+          requestId: 'mock-telegram-request-0001',
+          url: 'https://t.me/zornavo_demo_bot?start=demo',
+          expiresInSec: 600,
+        })),
+      telegramBotVerify: ({ code }) =>
+        delay(() => {
+          if (code !== MOCK_OTP_CODE) fail(400, ERROR_CODES.otpInvalid, 'Invalid code');
+          db.telegram = true;
+          return signIn(makeUser({ displayName: 'Telegram' }));
+        }),
       refresh: () => delay(() => void requireUser()),
       logout: () =>
         delay(() => {
@@ -1113,6 +1135,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
       publicSettings: () =>
         delay(() => ({
           ...DEFAULT_PUBLIC_SETTINGS,
+          telegram_bot: 'zornavo_demo_bot',
           free_skip_limit_per_hour: MOCK_SKIP_LIMIT,
           ads_enabled: true,
           welcome_trial_days: 30,
@@ -1165,6 +1188,22 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
           if (db.notifications.length === before) fail(404, 'NOT_FOUND', 'Not found');
           save();
         }),
+      telegram: () => delay(() => (requireUser(), telegramStatus(Boolean(db.telegram)))),
+      // Demo: havola olinishi bilan ulangan hisoblanadi (haqiqiy rejimda — botda Start bosilganda).
+      telegramLink: () =>
+        delay(() => {
+          requireUser();
+          db.telegram = true;
+          save();
+          return { url: 'https://t.me/zornavo_demo_bot?start=demo', expiresInSec: 600 };
+        }),
+      telegramUnlink: () =>
+        delay(() => {
+          requireUser();
+          db.telegram = false;
+          save();
+          return telegramStatus(false);
+        }),
       preferences: () =>
         delay(() => {
           requireUser();
@@ -1175,7 +1214,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
               channel,
               enabled:
                 stored.find((p) => p.type === type && p.channel === channel)?.enabled ??
-                type !== 'marketing',
+                notificationDefaultEnabled(type, channel),
             })),
           );
         }),
@@ -1197,7 +1236,7 @@ export function createMockApi(opts: { latencyMs?: number } = {}): ZornavoApi {
               channel,
               enabled:
                 stored.find((p) => p.type === type && p.channel === channel)?.enabled ??
-                type !== 'marketing',
+                notificationDefaultEnabled(type, channel),
             })),
           );
         }),

@@ -1,6 +1,11 @@
 'use client';
 
-import { emailLoginSchema, emailRegisterSchema, uzPhoneSchema } from '@zornavo/shared';
+import {
+  emailLoginSchema,
+  emailRegisterSchema,
+  uzPhoneSchema,
+  type TelegramBotStartResult,
+} from '@zornavo/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
@@ -12,6 +17,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { api, ERROR_CODES, isApiError } from '@/lib/api';
 import { useApiErrorText } from '@/lib/api/error-text';
 import type { AuthSession } from '@/lib/api/schemas';
+import { usePublicSettings } from '@/lib/listener-config';
 import { getRuntimeConfig } from '@/lib/runtime-config';
 import { z } from 'zod';
 import { formatDuration } from '@/lib/utils/format';
@@ -22,6 +28,7 @@ import { toast } from '@/stores/toast';
 import { MfaChallenge } from './mfa-challenge';
 import { OtpInput } from './otp-input';
 import { SocialButtons } from './social-buttons';
+import { loadPendingTelegram, savePendingTelegram, TelegramFlow } from './telegram-flow';
 import { Turnstile } from './turnstile';
 
 type Method = 'phone' | 'email';
@@ -638,6 +645,15 @@ export function AuthForm({
   const requireMfa = useAuth((s) => s.requireMfa);
   const tm = useTranslations('mfa');
   const [mfaStep, setMfaStep] = useState(false);
+  const telegramBot = usePublicSettings().telegram_bot;
+  const [telegram, setTelegram] = useState<TelegramBotStartResult | null>(null);
+  // Telegram'dan qaytganda sahifa qayta yuklangan bo'lsa — kod kiritish oynasi tiklanadi.
+  useEffect(() => setTelegram(loadPendingTelegram()), []);
+  const startTelegram = async () => {
+    const r = await api.auth.telegramBotStart();
+    savePendingTelegram(r);
+    setTelegram(r);
+  };
 
   const welcome = (session: AuthSession) => {
     toast({ message: t('welcome', { name: session.user.displayName }) });
@@ -670,6 +686,20 @@ export function AuthForm({
       </section>
     );
 
+  if (telegram)
+    return (
+      <TelegramFlow
+        pending={telegram}
+        onRestart={startTelegram}
+        onBack={() => {
+          savePendingTelegram(null);
+          setTelegram(null);
+        }}
+        onSuccess={done}
+        toMessage={toMessage}
+      />
+    );
+
   return (
     <div className="space-y-5">
       <Tabs
@@ -696,6 +726,7 @@ export function AuthForm({
       <SocialButtons
         onDone={done}
         onError={providerError}
+        onTelegram={telegramBot ? startTelegram : undefined}
         divider={
           <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-fg-3">
             <span className="h-px flex-1 bg-white/10" />

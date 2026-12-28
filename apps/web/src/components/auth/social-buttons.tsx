@@ -370,16 +370,6 @@ function AppleSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
   );
 }
 
-function TelegramSignIn({ onDone, onError }: { onDone: Done; onError: Fail }) {
-  const t = useTranslations('auth');
-  const { busy, run } = useSubmit(
-    (data: TelegramLogin) => api.auth.telegram(data),
-    onDone,
-    onError,
-  );
-  return <TelegramCredentialButton label={t('telegram')} busy={busy} onCredential={run} />;
-}
-
 /** Qaysi provayderlar ko'rsatiladi (sozlangan yoki demo rejim). */
 export function availableProviders() {
   const c = getRuntimeConfig();
@@ -395,21 +385,39 @@ export function availableProviders() {
 export function SocialButtons({
   onDone,
   onError,
+  onTelegram,
   divider,
 }: {
   onDone: Done;
   onError: Fail;
+  /** Telegram bot orqali kirish (bot sozlanmagan bo'lsa berilmaydi — tugma chiqmaydi). */
+  onTelegram?: () => Promise<void>;
   divider: ReactNode;
 }) {
+  const t = useTranslations('auth');
+  const [opening, setOpening] = useState(false);
   const c = getRuntimeConfig();
-  if (!mockMode() && !c.googleClientId && !c.appleClientId && !c.telegramBotName) return null;
+  if (!mockMode() && !c.googleClientId && !c.appleClientId && !onTelegram) return null;
   return (
     <>
       {divider}
       <div className="space-y-2.5">
+        {onTelegram && (
+          <ProviderButton
+            icon={TelegramIcon}
+            busy={opening}
+            onClick={() => {
+              setOpening(true);
+              onTelegram()
+                .catch(onError)
+                .finally(() => setOpening(false));
+            }}
+          >
+            {t('telegram')}
+          </ProviderButton>
+        )}
         <GoogleSignIn onDone={onDone} onError={onError} />
         <AppleSignIn onDone={onDone} onError={onError} />
-        <TelegramSignIn onDone={onDone} onError={onError} />
       </div>
     </>
   );

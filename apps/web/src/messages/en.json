@@ -444,7 +444,16 @@
     "noAccount": "Don’t have an account?",
     "haveAccount": "Already have an account?",
     "google": "Continue with Google",
-    "telegram": "Continue with Telegram",
+    "telegram": "Sign in with Telegram",
+    "telegramFlow": {
+      "title": "Sign in with Telegram",
+      "back": "Back",
+      "step1": "1. Open the bot, tap “Start” and share your number.",
+      "open": "Open Telegram",
+      "step2": "2. Enter the 6-digit code from the bot.",
+      "noCode": "No code?",
+      "restart": "Start again"
+    },
     "or": "or",
     "terms": "By continuing you agree to the <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.",
     "welcome": "Welcome, {name}!",
@@ -760,6 +769,10 @@
         "title": "Password changed",
         "body": "If this wasn't you, change your password now and contact support."
       },
+      "new_login": {
+        "title": "New device sign-in",
+        "body": "Your account was signed in to from {device}. If this wasn’t you, sign out of all devices in Settings."
+      },
       "email_changed": {
         "title": "Password changed",
         "body": "The password on your ZoʻrNavo account was changed. If this wasn't you, reset it and contact support."
@@ -897,12 +910,23 @@
     "actions": "Actions",
     "unreadDot": "Unread",
     "error": "Couldn't complete the action. Please try again.",
+    "telegram": {
+      "title": "Connect Telegram",
+      "hint": "Get new songs and important messages in Telegram.",
+      "connect": "Connect",
+      "open": "Open Telegram",
+      "waiting": "Tap “Start” in the bot and it will connect here.",
+      "linked": "Telegram connected",
+      "disconnect": "Disconnect",
+      "blocked": "The bot is blocked. Tap “Start” in the bot to reconnect."
+    },
     "prefs": {
       "title": "Notification settings",
-      "hint": "Choose which updates reach you by push or email. Your in-app inbox always stays up to date.",
+      "hint": "Choose where each message goes. Messages inside the app always arrive.",
       "type": "Type",
       "push": "Push",
       "email": "Email",
+      "telegram": "Telegram",
       "systemTitle": "System & security",
       "systemLocked": "Important account and security messages can't be turned off",
       "saved": "Settings saved",
