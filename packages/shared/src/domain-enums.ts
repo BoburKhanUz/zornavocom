@@ -33,6 +33,7 @@ export const OTP_PURPOSES = [
   'contract_sign',
   'step_up',
   'payout_confirm',
+  'artist_link',
 ] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
 

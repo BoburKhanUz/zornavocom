@@ -43,8 +43,13 @@ export class OtpService {
   async request(
     phone: string,
     purpose: OtpPurpose,
-    meta: RequestMeta,
-    opts: { captchaToken?: string; userId?: string } = {},
+    meta: Omit<RequestMeta, 'requestId'>,
+    opts: {
+      captchaToken?: string;
+      userId?: string;
+      /** `artist_link`: so'rovchi — 2FA'li xodim, captcha so'ralmaydi; telefon cheklovlari o'z kuchida. */
+      artistName?: string;
+    } = {},
   ): Promise<{ retryAfterSec: number; expiresInSec: number }> {
     const prefixes = await this.settings.get('otp_allowed_phone_prefixes');
     if (!prefixes.some((p) => phone.startsWith(p))) {
@@ -73,7 +78,7 @@ export class OtpService {
 
     // Captcha: IP bo'yicha joriy soatdagi so'rovlar soniga qarab.
     const captchaMode = await this.settings.get('otp_captcha_mode');
-    if (captchaMode !== 'off' && this.turnstile.enabled) {
+    if (captchaMode !== 'off' && this.turnstile.enabled && purpose !== 'artist_link') {
       const ipCount = meta.ip ? await this.limiter.peek(`otp:ip:${meta.ip}`, 3600) : 0;
       const threshold = await this.settings.get('otp_captcha_ip_threshold');
       const required = captchaMode === 'always' || ipCount >= threshold;
@@ -125,22 +130,24 @@ export class OtpService {
       },
     });
 
-    // Kirish kodi avval Telegram botga (raqamini botda tasdiqlaganlarga); bo'lmasa yoki qayta so'ralsa — SMS.
+    // Kirish va artistni biriktirish kodi avval Telegram botga (raqamini botda tasdiqlaganlarga); bo'lmasa yoki qayta so'ralsa — SMS.
     // Bog'lash va step-up kodlari doim SMS: ular aynan SIM karta egaligini tasdiqlaydi. Javob bir xil (kanal aytilmaydi).
     if (
-      purpose === 'login' &&
+      (purpose === 'login' || purpose === 'artist_link') &&
       (await this.telegram.send(phone, code, {
         ttlSeconds: limits.ttlSeconds,
         userAgent: meta.userAgent,
+        artistName: opts.artistName,
       }))
     )
       return { retryAfterSec: 60, expiresInSec: limits.ttlSeconds };
 
     // Matn SmsService.sendOtp'da (sms-text.ts: 4 til, `sms_text_policy.forceLatinOtp`); logga kod yashirilib yoziladi.
+    // Biriktirishda `userId` — xodim, kodni oladigan odam emas: til raqam egasidan olinadi.
     const locale = opts.userId
       ? (
-          await this.prisma.user.findUnique({
-            where: { id: opts.userId },
+          await this.prisma.user.findFirst({
+            where: purpose === 'artist_link' ? { phone, deletedAt: null } : { id: opts.userId },
             select: { locale: true },
           })
         )?.locale
@@ -225,7 +232,7 @@ export class OtpService {
     });
     if (consumed.count === 0) throw Errors.badRequest('OTP_EXPIRED', 'Kod allaqachon ishlatilgan');
     await this.limiter.reset(`otp:fail:${phone}`, LOCK_WINDOW_SEC);
-    if (purpose === 'login') await this.telegram.done(phone);
+    if (purpose === 'login' || purpose === 'artist_link') await this.telegram.done(phone);
     return otp.id;
   }
 

@@ -454,6 +454,7 @@ export const studioTrackSchema = z.object({
     z.object({ role: z.enum(CREDIT_ROLES), name: z.string(), artistId: z.string().nullable() }),
   ),
   featuredArtistIds: z.array(z.string()),
+  featuredArtists: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
   moodIds: z.array(z.string()).default([]),
   activities: z
     .array(z.enum(['wake_up', 'commute', 'focus', 'workout', 'relax', 'sleep', 'celebration']))

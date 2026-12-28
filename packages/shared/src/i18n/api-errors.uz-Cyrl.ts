@@ -222,6 +222,8 @@ export const apiErrorMessagesUzCyrl: Record<string, string> = {
   "OTP_EXPIRED": "Код муддати тугаган. Янги код сўранг",
   "OTP_INVALID": "Код нотўғри",
   "OTP_LOCKED": "Жуда кўп нотўғри уриниш. Кейинроқ қайта уриниб кўринг",
+  "ARTIST_HAS_OWNER": "Бу саҳифа бошқа ҳисобга бириктирилган",
+  "FEATURED_IS_PRIMARY": "Асосий санъаткорни иштирокчи қилиб қўшиб бўлмайди",
   "ARTIST_EXISTS": "Бу номли артист каталогда бор. Уни рўйхатдан танланг",
   "PLATFORM_SHARE_PAST": "Ўтган ой улушини ўзгартириб бўлмайди",
   "PLATFORM_SHARE_RAISE_CURRENT": "Платформа улуши фақат кейинги ойдан оширилади",

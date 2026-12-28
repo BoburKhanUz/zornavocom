@@ -130,6 +130,8 @@ enum OtpPurpose {
   contract_sign
   step_up
   payout_confirm
+  /// Admin artist sahifasini telefon egasining akkauntiga biriktiradi.
+  artist_link
 }
 
 enum MfaFactorType {

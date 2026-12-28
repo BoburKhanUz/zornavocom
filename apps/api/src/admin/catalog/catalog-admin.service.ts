@@ -15,6 +15,9 @@ import {
   type videoPatchSchema,
 } from '@zornavo/shared';
 import type { z } from 'zod';
+import { socialLinksSchema, type AdminArtistDetail } from '@zornavo/shared';
+import { StudioUploadsService } from '../../studio/uploads/studio-uploads.service';
+import { maskPhone } from '../../common/security/mask.util';
 import { AuditService } from '../../audit/audit.service';
 import { Errors } from '../../common/errors/app-exception';
 import type { AuthUser } from '../../common/security/auth-user';
@@ -44,6 +47,7 @@ export class CatalogAdminService {
     private readonly permissions: PermissionService,
     private readonly jobs: JobQueueService,
     private readonly view: AdminViewHelper,
+    private readonly uploads: StudioUploadsService,
   ) {}
 
   // ------------------------------------------------------------------ artistlar
@@ -69,6 +73,11 @@ export class CatalogAdminService {
         monthlyListeners: true,
         followerCount: true,
         labelLinks: { where: { status: 'active' }, select: { label: { select: { name: true } } } },
+        members: {
+          where: { role: 'owner' },
+          take: 1,
+          select: { user: { select: { displayName: true } } },
+        },
         _count: { select: { trackArtists: true } },
       },
     });
@@ -85,17 +94,66 @@ export class CatalogAdminService {
       status: a.status === 'suspended' ? ('taken_down' as const) : ('published' as const),
       autoApprove: a.autoApprove,
       isClaimable: a.isClaimable,
+      account: a.members[0]?.user.displayName ?? null,
     }));
+  }
+
+  /** Tahrirlash sahifasi: profil va sahifa egasi (telefon maskalangan). */
+  async artistDetail(id: string): Promise<AdminArtistDetail> {
+    const file = { select: { bucket: true, storageKey: true, status: true } } as const;
+    const a = await this.prisma.artist.findFirst({
+      where: { id, deletedAt: null },
+      include: {
+        avatar: file,
+        banner: file,
+        members: {
+          where: { role: 'owner' },
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+          include: { user: { select: { displayName: true, phone: true } } },
+        },
+        _count: { select: { trackArtists: true } },
+      },
+    });
+    if (!a) throw Errors.notFound('Artist topilmadi');
+    const socials = socialLinksSchema.safeParse(a.socialLinks ?? {});
+    const owner = a.members[0];
+    return {
+      id: a.id,
+      name: a.name,
+      slug: a.slug,
+      bio: a.bio ?? '',
+      city: a.city,
+      socials: socials.success ? socials.data : {},
+      avatarUrl: await this.uploads.previewUrl(a.avatar),
+      bannerUrl: await this.uploads.previewUrl(a.banner),
+      verified: Boolean(a.verifiedAt),
+      ai: a.isAi,
+      status: a.status === 'suspended' ? 'taken_down' : 'published',
+      tracks: a._count.trackArtists,
+      account: owner
+        ? {
+            userId: owner.userId,
+            name: owner.user.displayName,
+            phone: maskPhone(owner.user.phone) ?? '',
+            since: owner.createdAt.toISOString(),
+          }
+        : null,
+    };
   }
 
   async patchArtist(id: string, patch: ArtistPatch, user: AuthUser) {
     const before = await this.prisma.artist.findFirst({ where: { id, deletedAt: null } });
     if (!before) throw Errors.notFound('Artist topilmadi');
     if (patch.status !== undefined) await this.requireTakedown(user);
-    const data: Prisma.ArtistUpdateInput = {};
+    const data: Prisma.ArtistUncheckedUpdateInput = {};
     if (patch.name !== undefined) data.name = patch.name;
     if (patch.slug !== undefined) data.slug = patch.slug;
     if (patch.bio !== undefined) data.bio = patch.bio;
+    if (patch.city !== undefined) data.city = patch.city || null;
+    if (patch.socials !== undefined) data.socialLinks = patch.socials as Prisma.InputJsonValue;
+    if (patch.avatarUploadId) data.avatarAssetId = patch.avatarUploadId;
+    if (patch.bannerUploadId) data.bannerAssetId = patch.bannerUploadId;
     if (patch.ai !== undefined) data.isAi = patch.ai;
     if (patch.autoApprove !== undefined) data.autoApprove = patch.autoApprove;
     if (patch.isClaimable !== undefined) data.isClaimable = patch.isClaimable;
@@ -112,6 +170,11 @@ export class CatalogAdminService {
       async (tx) => {
         if (patch.slug && patch.slug !== before.slug)
           await this.redirect(tx, 'artist', before.slug, id);
+        const own = { type: 'artist', id };
+        if (patch.avatarUploadId)
+          await this.uploads.attachReadyImage(tx, user.id, patch.avatarUploadId, 'avatar', own);
+        if (patch.bannerUploadId)
+          await this.uploads.attachReadyImage(tx, user.id, patch.bannerUploadId, 'banner', own);
         await tx.artist.update({ where: { id }, data });
       },
     );

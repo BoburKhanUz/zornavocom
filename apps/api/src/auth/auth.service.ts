@@ -105,7 +105,23 @@ export class AuthService {
       phone: body.phone,
       verified: true,
     });
+    if (!isNew)
+      await this.legal.recordFirstLogin(userId, requestMeta(ctx.req), pickLocale(ctx.req));
     return this.startSession(userId, ctx, isNew);
+  }
+
+  /**
+   * Admin artist sahifasini biriktirayotgan raqam egasi (kod tekshirilgandan KEYIN chaqiriladi). Akkaunt bo'lmasa
+   * ochiladi — egasi keyin shu raqam bilan kirganda aynan shu akkauntga tushadi. Sessiya ochilmaydi.
+   */
+  async accountForVerifiedPhone(phone: string, displayName: string) {
+    const { userId, isNew } = await this.findOrCreateByIdentity('phone', phone, {
+      displayName,
+      phone,
+      verified: true,
+    });
+    await this.users.assertCanLogin(await this.users.findActiveById(userId));
+    return { userId, isNew };
   }
 
   // ------------------------------------------------------------------ Email

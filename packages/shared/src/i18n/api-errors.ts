@@ -990,6 +990,16 @@ const T = {
     'Слишком много неверных попыток. Попробуйте позже',
     'Too many incorrect attempts. Please try again later',
   ],
+  ARTIST_HAS_OWNER: [
+    'Bu sahifa boshqa hisobga biriktirilgan',
+    'Эта страница уже привязана к аккаунту',
+    'This page is already linked to an account',
+  ],
+  FEATURED_IS_PRIMARY: [
+    'Asosiy sanʼatkorni ishtirokchi qilib qoʻshib boʻlmaydi',
+    'Основного артиста нельзя добавить как участника',
+    'The main artist cannot be added as a featured artist',
+  ],
   ARTIST_EXISTS: [
     'Bu nomli artist katalogda bor. Uni roʻyxatdan tanlang',
     'Артист с таким именем уже есть в каталоге. Выберите его из списка',

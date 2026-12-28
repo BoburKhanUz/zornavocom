@@ -14,6 +14,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   adminListQuerySchema,
   applicationDecisionSchema,
+  artistAccountCodeSchema,
+  artistAccountLinkSchema,
   claimDecisionSchema,
   contractPublishSchema,
   contractTemplateCreateSchema,
@@ -22,6 +24,7 @@ import {
   labelArtistLinkSchema,
   labelArtistUnlinkSchema,
 } from '@zornavo/shared';
+import { Throttle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Audit } from '../../audit/audit.decorator';
@@ -116,6 +119,36 @@ export class PartnersAdminController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.partners.decideClaim(id, body, user);
+  }
+
+  /** Artist sahifasini akkauntga biriktirish, 1-qadam: telefonga kod. */
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('partners/artists/:id/account/code')
+  @HttpCode(200)
+  @ApiZodBody(artistAccountCodeSchema)
+  artistAccountCode(
+    @Uuid('id') id: string,
+    @ZodBody(artistAccountCodeSchema) body: B<typeof artistAccountCodeSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.partners.sendAccountCode(id, body.phone, user);
+  }
+
+  /** 2-qadam: kod bilan biriktirish. */
+  @RequirePermission('partners.manage')
+  @StepUp(1800)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('partners/artists/:id/account')
+  @HttpCode(200)
+  @ApiZodBody(artistAccountLinkSchema)
+  linkArtistAccount(
+    @Uuid('id') id: string,
+    @ZodBody(artistAccountLinkSchema) body: B<typeof artistAccountLinkSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.partners.linkAccount(id, body, user);
   }
 
   @RequirePermission('partners.manage')

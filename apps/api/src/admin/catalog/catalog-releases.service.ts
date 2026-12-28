@@ -85,6 +85,8 @@ export class CatalogReleasesService {
       select: { name: true },
     });
     if (!artist) throw Errors.notFound('Artist topilmadi');
+    if (body.tracks.some((t) => t.featuredArtistIds?.includes(body.artistId)))
+      throw Errors.badRequest('FEATURED_IS_PRIMARY', "Asosiy artist ishtirokchi bo'la olmaydi");
     const assetIds = [body.coverUploadId, ...body.tracks.map((t) => t.audioUploadId)];
     if (new Set(assetIds).size !== assetIds.length)
       throw Errors.badRequest('DUPLICATE_UPLOAD', "Bitta fayl ikki marta ko'rsatilgan");
@@ -151,8 +153,9 @@ export class CatalogReleasesService {
 
   /** Tahrirlash sahifasi: hamma o'zgarish bitta tranzaksiyada, har biri tarixga (`entity_changes`) yoziladi. */
   async updateRelease(id: string, body: AdminReleaseUpdate, user: AuthUser) {
+    let featured: string[] = [];
     try {
-      await this.prisma.$transaction((tx) => this.writeRelease(tx, id, body, user), {
+      featured = await this.prisma.$transaction((tx) => this.writeRelease(tx, id, body, user), {
         timeout: 30_000,
       });
     } catch (err) {
@@ -166,6 +169,8 @@ export class CatalogReleasesService {
     for (const [entityType, entityIds] of [
       ['album', [id]],
       ['track', trackIds],
+      // Ishtirokchi qo'shilgan/olingan artistlarning sahifasi ("Qo'shiqlar", "Ishtirok") ham yangilanadi
+      ['artist', featured],
     ] as const)
       await this.jobs.searchIndex({
         op: 'upsert',
@@ -181,7 +186,8 @@ export class CatalogReleasesService {
     id: string,
     body: AdminReleaseUpdate,
     user: AuthUser,
-  ) {
+  ): Promise<string[]> {
+    const featured = new Set<string>();
     const before = await tx.album.findFirst({
       where: { id, deletedAt: null },
       include: {
@@ -224,7 +230,10 @@ export class CatalogReleasesService {
     )
       Object.assign(data, await this.dateChange(tx, album, body.releaseDate));
     if (body.coverUploadId) {
-      await this.attachCover(tx, user, body.coverUploadId, id);
+      await this.uploads.attachReadyImage(tx, user.id, body.coverUploadId, 'cover', {
+        type: 'album',
+        id,
+      });
       data.coverAssetId = body.coverUploadId;
     }
 
@@ -253,6 +262,12 @@ export class CatalogReleasesService {
       if (Object.keys(diff).length) await tx.track.update({ where: { id: track.id }, data: patch });
       await record('track', track.id, diff);
       await record('track', track.id, await this.writeCredits(tx, track, item));
+      if (item?.featuredArtistIds)
+        await record(
+          'track',
+          track.id,
+          await this.writeFeatured(tx, track.id, item.featuredArtistIds, featured),
+        );
     }
     if (body.tracks) data.explicit = explicit;
 
@@ -282,6 +297,7 @@ export class CatalogReleasesService {
       const show = (ids: string[]) => ids.map((x) => names.get(x)).join(' → ');
       await record('album', id, { trackOrder: { from: show(from), to: show(to) } });
     }
+    return [...featured];
   }
 
   /** Chiqqan reliz kelajakka surilmaydi (tinglovchidan yashirinib qolardi); rejalashtirilgan — faqat kelajakka. */
@@ -304,6 +320,49 @@ export class CatalogReleasesService {
         : album.releaseAt && out
           ? new Date(`${date}T00:00:00+05:00`)
           : null,
+    };
+  }
+
+  /** Ishtirokchi (feat.) artistlar ro'yxati almashadi. `touched` — sahifasi yangilanadigan artistlar. */
+  private async writeFeatured(
+    tx: Prisma.TransactionClient,
+    trackId: string,
+    artistIds: string[],
+    touched: Set<string>,
+  ): Promise<ReturnType<typeof diffOf>> {
+    const ids = [...new Set(artistIds)];
+    const now = await tx.trackArtist.findMany({
+      where: { trackId },
+      orderBy: { position: 'asc' },
+      include: { artist: { select: { name: true } } },
+    });
+    if (now.some((a) => a.role !== 'featured' && ids.includes(a.artistId)))
+      throw Errors.badRequest('FEATURED_IS_PRIMARY', "Asosiy artist ishtirokchi bo'la olmaydi");
+    const old = now.filter((a) => a.role === 'featured');
+    if (old.map((a) => a.artistId).join() === ids.join()) return {};
+    const found = await tx.artist.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      select: { id: true, name: true },
+    });
+    if (found.length !== ids.length)
+      throw Errors.badRequest('ARTIST_NOT_FOUND', 'Artist topilmadi');
+    await tx.trackArtist.deleteMany({ where: { trackId, role: 'featured' } });
+    if (ids.length)
+      await tx.trackArtist.createMany({
+        data: ids.map((artistId, i) => ({
+          trackId,
+          artistId,
+          role: 'featured' as const,
+          position: i + 1,
+        })),
+      });
+    for (const x of [...ids, ...old.map((a) => a.artistId)]) touched.add(x);
+    const names = new Map(found.map((a) => [a.id, a.name]));
+    return {
+      featuredArtists: {
+        from: old.map((a) => a.artist.name).join(', ') || null,
+        to: ids.map((x) => names.get(x)).join(', ') || null,
+      },
     };
   }
 
@@ -339,23 +398,6 @@ export class CatalogReleasesService {
       diff[role] = { from: from || null, to: names.join(', ') || null };
     }
     return diff;
-  }
-
-  /** Jonli relizda muqova faqat tayyor rasmga almashadi — aks holda tinglovchi ochilmaydigan havolani ko'rardi. */
-  private async attachCover(
-    tx: Prisma.TransactionClient,
-    user: AuthUser,
-    assetId: string,
-    albumId: string,
-  ) {
-    const own = { type: 'album', id: albumId };
-    const asset = await tx.mediaAsset.findFirst({ where: { id: assetId, uploadedById: user.id } });
-    if (asset?.status === 'failed')
-      throw Errors.badRequest('INVALID_COVER_ASSET', 'Muqova rasmi yaroqsiz');
-    const ready = await this.uploads.requireUploaded(tx, user.id, assetId, 'cover', own);
-    if (ready.status !== 'ready')
-      throw Errors.conflict('COVER_NOT_READY', 'Muqova hali qayta ishlanmoqda');
-    await this.uploads.attach(tx, [assetId], own);
   }
 
   /** Yaratilmagan relizning qoralamasi qolib ketmaydi; fayllar qayta urinish uchun bo'shatiladi. */

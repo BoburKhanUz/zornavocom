@@ -1,6 +1,7 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  adminArtistDetailSchema,
   adminListQuerySchema,
   bulkImportRequestSchema,
   catalogAlbumPatchSchema,
@@ -23,6 +24,7 @@ import { CurrentUser, RequirePermission, StepUp } from '../../common/decorators/
 import {
   ApiZodBody,
   ApiZodQuery,
+  ApiZodResponse,
   ZodBody,
   ZodQuery,
 } from '../../common/decorators/zod-api.decorators';
@@ -57,6 +59,13 @@ export class CatalogAdminController {
   @ApiZodQuery(adminListQuerySchema)
   artists(@ZodQuery(adminListQuerySchema) q: AdminListQuery) {
     return this.catalog.listArtists(q);
+  }
+
+  @RequirePermission('catalog.read')
+  @Get('artists/:id')
+  @ApiZodResponse(adminArtistDetailSchema)
+  artist(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.catalog.artistDetail(id);
   }
 
   @RequirePermission('catalog.write')
