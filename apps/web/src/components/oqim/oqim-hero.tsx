@@ -363,7 +363,7 @@ export function OqimHero() {
               ref={chipRow}
               role="group"
               aria-label={t('quickActivity')}
-              className="relative flex w-full max-w-full gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:justify-center md:overflow-visible [&::-webkit-scrollbar]:hidden"
+              className="relative -mx-5 flex w-[calc(100%+2.5rem)] gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:w-full md:flex-wrap md:px-1 md:justify-center md:overflow-visible [&::-webkit-scrollbar]:hidden"
               data-testid="oqim-chips"
             >
               {OQIM_ACTIVITIES.map((a) => {

@@ -205,7 +205,7 @@ export function QueuePanel() {
           transition={{ type: 'spring', stiffness: 380, damping: 40 }}
           className="print:hidden fixed bottom-[var(--player-h)] right-0 top-0 z-30 hidden w-[360px] flex-col border-l border-white/[0.06] bg-surface/95 backdrop-blur-xl md:flex"
         >
-          <div className="flex h-[var(--header-h)] shrink-0 items-center justify-between px-5">
+          <div className="flex h-[var(--header-h)] shrink-0 items-center justify-between px-5 pt-[var(--safe-top)]">
             <h2 className="text-lg font-bold">{t('title')}</h2>
             <IconButton label={tc('close')} onClick={() => toggle(false)} size="sm">
               <X className="size-5" aria-hidden />

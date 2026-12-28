@@ -178,7 +178,7 @@ export function CommandPalette() {
             transition={{ type: 'spring', stiffness: 450, damping: 36 }}
             className="relative flex h-full w-full flex-col overflow-hidden bg-surface shadow-pop sm:h-auto sm:max-h-[70vh] sm:max-w-xl sm:rounded-2xl sm:border sm:border-white/10"
           >
-            <div className="flex items-center gap-3 border-b border-white/[0.08] px-4">
+            <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 pt-[var(--safe-top)] sm:pt-0">
               {pending && query ? (
                 <Loader2 className="size-5 animate-spin text-fg-3" aria-hidden />
               ) : (
