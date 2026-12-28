@@ -156,10 +156,13 @@ export function HomeView({ greeting }: { greeting: Greeting }) {
 
   return (
     <div className="space-y-10 px-4 pb-10 pt-2 md:space-y-12 md:px-6 lg:px-8">
-      <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-        {t(`greeting.${greeting}`)}
-      </h1>
-      {oqimOn && <OqimHero />}
+      {oqimOn ? (
+        <OqimHero greeting={t(`greeting.${greeting}`)} />
+      ) : (
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+          {t(`greeting.${greeting}`)}
+        </h1>
+      )}
       {isError ? (
         <ErrorState onRetry={() => void refetch()} />
       ) : isLoading || !data ? (
