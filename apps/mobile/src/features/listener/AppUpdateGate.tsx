@@ -16,7 +16,7 @@ import { useFreeTier } from '@/stores/freeTier';
 import { usePlayerUi } from '@/stores/playerUi';
 import { useSheet } from '@/stores/sheet';
 import { toast } from '@/stores/toast';
-import { colors, radius } from '@/theme';
+import { colors } from '@/theme';
 import {
   appVersion,
   storeUrlFor,
